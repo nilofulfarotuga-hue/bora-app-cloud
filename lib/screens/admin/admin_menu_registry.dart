@@ -5,10 +5,12 @@ import '../../utils/search_text.dart' show normalizarPesquisa;
 
 import 'admin_order_edits_screen.dart';
 import 'admin_pesquisas_sem_resultado_screen.dart';
+import 'admin_lupa_sugestoes_screen.dart';
 import 'admin_ajustes_peso_screen.dart';
 import 'admin_filas_estafetas_screen.dart';
 import 'admin_favor_diferencas_screen.dart';
 import 'admin_farmacias_screen.dart';
+import 'admin_impressao_screen.dart';
 import 'admin_robo_glovo_screen.dart';
 import 'admin_porteiro_screen.dart';
 import 'admin_caixa_guardados_screen.dart';
@@ -35,7 +37,9 @@ import 'admin_volta_screen.dart';
 import 'admin_category_mapping_screen.dart';
 import 'admin_cleaning_bookings_screen.dart';
 import 'admin_cleaning_cleaners_screen.dart';
+import 'admin_cleaning_plans_screen.dart';
 import 'admin_clients_screen.dart';
+import 'admin_clientes_contacto_screen.dart';
 import 'admin_complaints_screen.dart';
 import 'admin_bloqueios_screen.dart';
 import 'admin_folgas_screen.dart';
@@ -51,6 +55,7 @@ import 'admin_restaurante_do_dia_screen.dart';
 import 'admin_support_escalations_screen.dart';
 import 'admin_suporte_conversas_screen.dart';
 import 'admin_conversas_ao_vivo_screen.dart';
+import 'admin_chamadas_voz_screen.dart';
 import 'admin_tvde_chats_screen.dart';
 import 'admin_bora_motorista_fechado_screen.dart';
 import 'admin_connect_payments_screen.dart';
@@ -84,6 +89,9 @@ import 'admin_caca_clientes_screen.dart';
 import 'admin_assistentes_screen.dart';
 import 'admin_assistente_screen.dart';
 import 'admin_motores_screen.dart';
+import 'admin_autorizacoes_screen.dart';
+import 'admin_sentinela_screen.dart';
+import 'admin_licoes_robos_screen.dart';
 import 'admin_crash_logs_screen.dart';
 import 'admin_pagamentos_presos_screen.dart';
 import 'admin_stripe_contas_screen.dart';
@@ -324,6 +332,7 @@ List<AdminMenuSection> adminMenuSections() => [
       icon: Icons.phone_in_talk_outlined,
       color: AppColors.accent,
       builder: () => const AdminEncomendasTelefoneScreen(),
+      badge: 'encomendas_telefone',
       keywords: const ['telefone', 'ligar', 'encomenda', 'encomendado', 'loja', 'por do sol', 'balcao', 'nao parceira'],
     ),
     AdminMenuItem(
@@ -847,6 +856,15 @@ List<AdminMenuSection> adminMenuSections() => [
       keywords: const ['curso', 'feitas', 'limpezas', 'marcadas'],
     ),
     AdminMenuItem(
+      id: 'limpeza_planos',
+      title: 'Planos de limpeza e Bora Empresas',
+      subtitle: 'Planos com cartão (casas e empresas): ver, pausar, retomar e cancelar; cobranças pagas, falhadas e devolvidas; tabela de preços por frequência; código de atividade das profissionais',
+      icon: Icons.event_repeat,
+      color: const Color(0xFF0D9488),
+      builder: () => const AdminCleaningPlansScreen(),
+      keywords: const ['planos', 'assinatura', 'empresas', 'cobrancas', 'cartao', 'precos', 'cae', 'atividade'],
+    ),
+    AdminMenuItem(
       id: 'limpeza_profissionais_de_limpeza',
       title: 'Profissionais de limpeza',
       subtitle: 'Aprovar, recusar, editar, suspender e reativar profissionais de limpeza e acertar o dinheiro que receberam em mão',
@@ -946,6 +964,15 @@ List<AdminMenuSection> adminMenuSections() => [
       keywords: const ['banir', 'clientes', 'historico', 'listar', 'suspender'],
     ),
     AdminMenuItem(
+      id: 'clientes_sem_contacto',
+      title: 'Clientes sem telefone ou morada',
+      subtitle: 'Quem não consegue pedir por falta de telefone ou morada (SEM_TELEFONE / SEM_MORADA): quem parou no "Falta só isto", ligar ou WhatsApp, pôr o telefone',
+      icon: Icons.contact_phone_outlined,
+      color: Colors.teal,
+      builder: () => const AdminClientesContactoScreen(),
+      keywords: const ['telefone', 'morada', 'sem_telefone', 'sem_morada', 'falta so isto', 'contacto', 'whatsapp', 'estrangeiro'],
+    ),
+    AdminMenuItem(
       id: 'clientes_avaliacoes',
       title: 'Avaliações',
       subtitle: 'Ver as avaliações, achar quem tem nota baixa e sinalizar avaliações com problema ou denúncia',
@@ -991,6 +1018,16 @@ List<AdminMenuSection> adminMenuSections() => [
       color: Colors.green,
       builder: () => const AdminConversasAoVivoScreen(),
       keywords: const ['conversas', 'ao vivo', 'robôs', 'robo', 'amigo', 'whatsapp', 'lojas', 'suporte', 'assumir', 'responder', 'equipa', 'não lidas'],
+    ),
+    // 25/11/2026 (atendente-voz-2026-11-25): quem liga para a Bora é atendido por um assistente virtual.
+    AdminMenuItem(
+      id: 'clientes_chamadas_voz',
+      title: 'Chamadas (atendente de voz)',
+      subtitle: 'Cada chamada ao telefone da Bora atendida pelo assistente virtual: resumo, transcrição, áudio, custo da IA, marcar resolvida; ligar/desligar o atendente, saudação, voz e tetos de gasto',
+      icon: Icons.phone_in_talk,
+      color: Colors.green,
+      builder: () => const AdminChamadasVozScreen(),
+      keywords: const ['chamadas', 'telefone', 'voz', 'atendente', 'ligação', 'ligacao', 'assistente virtual', 'transcrição', 'áudio', 'gravação'],
     ),
     AdminMenuItem(
       id: 'clientes_reclamacoes',
@@ -1147,6 +1184,17 @@ List<AdminMenuSection> adminMenuSections() => [
       builder: () => const AdminPesquisasSemResultadoScreen(),
       keywords: const ['pesquisa', 'busca', 'sinonimo', 'sinonimos', 'sem resultado', 'nao achou', 'procuram', 'lupa'],
     ),
+    // [17/11, lupa-sugestoes] O que a lupa sugere com 1-2 letras (tabela
+    // lupa_sugestoes): ver, recalcular, esconder e ligar/desligar.
+    AdminMenuItem(
+      id: 'clientes_lupa_sugestoes',
+      title: 'Sugestões da lupa',
+      subtitle: 'O que a lupa mostra com 1 ou 2 letras (palavras, produtos, seções e lojas); ver o peso, recalcular agora, esconder uma sugestão e ligar/desligar',
+      icon: Icons.manage_search,
+      color: Colors.indigo,
+      builder: () => const AdminLupaSugestoesScreen(),
+      keywords: const ['lupa', 'sugestao', 'sugestoes', 'pesquisa', 'busca', 'autocompletar', 'letra', 'prefixo'],
+    ),
     AdminMenuItem(
       id: 'clientes_filtros_de_descoberta',
       title: 'Filtros de Descoberta',
@@ -1205,6 +1253,25 @@ List<AdminMenuSection> adminMenuSections() => [
       builder: () => const AdminFarmaciasScreen(),
       keywords: const ['farmacia', 'farmácia', 'receita', 'prescricao', 'prescrição', 'se', 'sé', 'teixeira', 'lista de permissao', 'escondida', 'comissao extra', 'email', 'e-mail', 'login', 'senha', 'nif', 'iban', 'certidao', 'certidão', 'horario', 'horário', 'extrato', 'receitas reais'],
     ),
+    // 17/11/2026 (a3-guarda parte 2): impressão e personalizados por loja + robô do catálogo da A3.
+    AdminMenuItem(
+      id: 'impressao',
+      title: 'Impressão e personalizados',
+      subtitle: 'Ver os pedidos de impressão e personalizados com os arquivos, ligar o serviço por loja, editar a tabela de preços e o robô do catálogo da A3',
+      icon: Icons.print,
+      color: Colors.green,
+      builder: () => const AdminImpressaoScreen(),
+      keywords: const ['impressao', 'impressão', 'imprimir', 'copias', 'cópias', 'pdf', 'personalizado', 'caneca', 'a3', 'a3 guarda', 'papelaria', 'tabela de precos', 'robo', 'robô', 'catalogo', 'catálogo'],
+    ),
+    AdminMenuItem(
+      id: 'robo-a3',
+      title: 'Robô do catálogo da A3',
+      subtitle: 'Atualização diária às 07:00 de preço e esgotado a partir da loja online da A3: ligar, desligar e atualizar agora',
+      icon: Icons.sync,
+      color: Colors.green,
+      builder: () => const AdminImpressaoScreen(abaInicial: 3),
+      keywords: const ['robo', 'robô', 'a3', 'catalogo', 'catálogo', 'loja online', 'atualizar agora', 'prestashop'],
+    ),
     // 14/11/2026 (farmacias-loja): extrato semanal só de leitura das farmácias, com CSV.
     AdminMenuItem(
       id: 'farmacias_extrato',
@@ -1233,6 +1300,16 @@ List<AdminMenuSection> adminMenuSections() => [
       color: Colors.green,
       builder: () => const AdminFarmaciasScreen(abaInicial: 1),
       keywords: const ['receita', 'prescricao', 'prescrição', 'farmacia', 'farmácia', 'medicamento', 'tenho receita', 'pedido especial', 'csv'],
+    ),
+    // 18/11/2026 (farmacia-peca-aqui): o que os clientes pediram às farmácias fora do catálogo.
+    AdminMenuItem(
+      id: 'farmacias_pedidos_especiais',
+      title: 'Pedidos especiais das farmácias',
+      subtitle: 'Ver o que os clientes pediram fora do catálogo ("Não encontra o produto? Peça aqui"), o estado, a resposta da farmácia e quanto tempo demorou a responder',
+      icon: Icons.manage_search,
+      color: Colors.green,
+      builder: () => const AdminFarmaciasScreen(abaInicial: 3),
+      keywords: const ['pedido livre', 'pedido especial', 'peça aqui', 'peca aqui', 'farmacia', 'farmácia', 'nao encontra', 'não encontra', 'tempo de resposta'],
     ),
     AdminMenuItem(
       id: 'parceiros_alergenos',
@@ -1548,6 +1625,37 @@ List<AdminMenuSection> adminMenuSections() => [
       color: AppColors.primary,
       builder: () => const AdminDecisoesScreen(),
       keywords: const ['decisoes', 'decisor', 'jev', 'typesafe', 'sombra', 'custo', 'noshow', 'suporte', 'despacho'],
+    ),
+    // [hermes-diretor-2026-11-20 · B10] o Danilo vê e manda no Hermes (o robô diretor).
+    AdminMenuItem(
+      id: 'robos_hermes_autorizacoes',
+      title: 'Autorizações do Hermes',
+      subtitle: 'Dizer Autorizo ou Recusar quando o Hermes quer mexer em valores ou apagar algo; ver quem decidiu e por onde',
+      icon: Icons.verified_user_outlined,
+      color: AppColors.primary,
+      builder: () => const AdminAutorizacoesScreen(),
+      keywords: const ['hermes', 'autorizo', 'autorizar', 'recusar', 'autorizacao', 'autorizacoes', 'aprovar', 'pedido', 'valor', 'apagar', 'dinheiro', 'travado'],
+      badge: 'novo',
+    ),
+    AdminMenuItem(
+      id: 'robos_sentinela',
+      title: 'Sentinela (vigia do Hermes)',
+      subtitle: 'Avisos do vigia por gravidade (pedido parado, pagamento estranho, erro repetido) e o que o Hermes fez em cada um',
+      icon: Icons.visibility_outlined,
+      color: AppColors.primary,
+      builder: () => const AdminSentinelaScreen(),
+      keywords: const ['sentinela', 'vigia', 'hermes', 'avisos', 'urgente', 'pedido', 'parado', 'pagamento', 'erro', 'robo', 'apuros', 'carrinho', 'visto'],
+      badge: 'novo',
+    ),
+    AdminMenuItem(
+      id: 'robos_licoes',
+      title: 'Lições dos robôs',
+      subtitle: 'O que cada robô errou e a regra certa (ligar, desligar, editar), com os testes que repetem as perguntas e o último resultado',
+      icon: Icons.menu_book_outlined,
+      color: AppColors.primary,
+      builder: () => const AdminLicoesRobosScreen(),
+      keywords: const ['licoes', 'licao', 'robos', 'regra', 'errou', 'aprender', 'testes', 'regressao', 'casos', 'suporte', 'amigo', 'whatsapp', 'hermes'],
+      badge: 'novo',
     ),
     // [Radar de vídeos · 24/09] o que o PC recolhe do YouTube todos os dias + o playbook das redes.
     AdminMenuItem(

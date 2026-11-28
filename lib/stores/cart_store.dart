@@ -9,6 +9,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/cart_item.dart';
 import '../models/order_model.dart';
 import '../models/partner_product.dart' show kCentimosPorEmbalagemVolta;
+import '../models/restaurant_model.dart' show kFestasPrateleiraEncomenda;
 import '../config/business_rules.dart' show BRTokens;
 import '../services/agendar_pedido_service.dart';
 import '../services/assistant_service.dart';
@@ -109,6 +110,17 @@ class CartStore extends ChangeNotifier {
   bool _vendorFechada = false;
   String _vendorAvisoFechada = '';
 
+  /// 27/11/2026: a loja não serve pedidos PARA AGORA (fora de horas ou em
+  /// pausa). Igual a [_vendorFechada] em todas as lojas menos nas Festas, que
+  /// fora de horas deixam encher o carrinho (encomenda) mas os itens "Na
+  /// hora" marcam-se para quando a loja abrir.
+  bool _vendorForaDeHoras = false;
+
+  /// 27/11/2026: a prateleira (`products.category`) de um produto do carrinho.
+  /// Ligado no arranque à [RestaurantStore.productCategoryById]; serve para
+  /// saber se o carrinho de Festas leva encomenda de festa.
+  String? Function(String productId)? categoriaDoProduto;
+
   /// Data/hora escolhida para a encomenda de festa (mínimo: dia seguinte).
   /// NULL = pedido imediato ("Na hora"). Enviada ao servidor no checkout.
   DateTime? _festasQuando;
@@ -176,6 +188,19 @@ class CartStore extends ChangeNotifier {
       unawaited(e.verificarLoja(id));
     }
     notifyListeners();
+  }
+
+  /// 27/11/2026 (regra 6): o convidado entrou na conta a meio do pedido. A
+  /// configuração e as janelas desta loja voltam a ser lidas (antes podiam ter
+  /// falhado sem conta); o carrinho fica como estava.
+  Future<void> relerAgendamento() async {
+    final e = AgendarPedidoEstado.instance;
+    await e.carregarConfig(forcar: true);
+    final id = _vendorRestaurantId;
+    if (_lojaPodeAgendar && id != null) {
+      await e.verificarLoja(id, forcar: true);
+    }
+    if (!_libertado) notifyListeners();
   }
 
   /// Agendar pedidos (30/10/2026): pergunta ao servidor se a loja desta sessão
@@ -478,16 +503,35 @@ class CartStore extends ChangeNotifier {
   /// o `_vendorFechada` de sempre.
   bool get lojaFechada => _vendorFechada && !agendamentoDisponivel;
 
-  /// A loja está fechada AGORA (sem contar com o agendamento).
-  bool get lojaFechadaAgora => _vendorFechada;
+  /// A loja está fechada AGORA (sem contar com o agendamento). Nas Festas
+  /// (27/11/2026) conta também fora de horas, para os itens "Na hora".
+  bool get lojaFechadaAgora => _vendorForaDeHoras;
+
+  /// 27/11/2026: o carrinho de Festas leva um item da prateleira de encomenda
+  /// (`Para festa (encomenda)`)? Então segue o fluxo da data de festa (mínimo
+  /// dia seguinte) e nunca é travado pela loja fechada; carrinho misto = festa
+  /// (regra de 25/08). Sem a ligação às prateleiras, vale a data de festa já
+  /// escolhida.
+  bool get carrinhoEncomendaFesta {
+    if (!_vendorIsFestas) return false;
+    final cat = categoriaDoProduto;
+    if (cat == null) return _festasQuando != null;
+    return _items.any((i) => cat(i.productId) == kFestasPrateleiraEncomenda);
+  }
+
+  /// 27/11/2026: a loja está fechada, não é encomenda de festa e não há como
+  /// marcar a hora (interruptor desligado ou loja sem janelas). O "Finalizar"
+  /// mostra o aviso da loja em vez de ir para o pagamento.
+  bool get fechadaSemHora =>
+      _vendorForaDeHoras && !carrinhoEncomendaFesta && !agendamentoDisponivel;
 
   /// O tipo de compra que PODE ter agendamento: entrega de restaurante ou de
-  /// loja/mercado (parceira ou não), nunca festas, "em breve", favores,
-  /// envios nem recolha. Quem decide se há mesmo é o servidor (janelas).
+  /// loja/mercado (parceira ou não), nunca "em breve", favores, envios nem
+  /// recolha. Quem decide se há mesmo é o servidor (janelas). Festas desde
+  /// 27/11/2026 (os itens "Na hora"; a encomenda de festa tem a data dela).
   bool get _lojaPodeAgendar =>
       (_serviceType == OrderServiceType.restaurant ||
           _serviceType == OrderServiceType.storeShopping) &&
-      !_vendorIsFestas &&
       !_vendorComingSoon &&
       _vendorRestaurantId != null;
 
@@ -498,12 +542,15 @@ class CartStore extends ChangeNotifier {
       _lojaPodeAgendar &&
       AgendarPedidoEstado.instance.lojaTemJanelas(_vendorRestaurantId) == true;
 
-  /// Interruptor ligado E loja que aceita agendamento.
+  /// Interruptor ligado E loja que aceita agendamento (e não é encomenda de
+  /// festa, que marca o dia no ecrã dela).
   bool get agendamentoDisponivel =>
-      lojaAgendavel && AgendarPedidoEstado.instance.ligado;
+      lojaAgendavel &&
+      AgendarPedidoEstado.instance.ligado &&
+      !carrinhoEncomendaFesta;
 
   /// Loja fechada agora + agendamento ligado: o cliente TEM de escolher uma hora.
-  bool get agendamentoObrigatorio => _vendorFechada && agendamentoDisponivel;
+  bool get agendamentoObrigatorio => _vendorForaDeHoras && agendamentoDisponivel;
 
   /// Falta escolher a janela (o "Finalizar pedido" espera).
   bool get agendamentoEmFalta =>
@@ -668,7 +715,9 @@ class CartStore extends ChangeNotifier {
         _temEntregaDeLoja &&
         SmallOrderFeeService.ehFarmacia(_vendorRestaurantId);
     final taxaFarmacia =
-        farmacia ? SmallOrderFeeService.taxaServicoFarmacia(base.subtotal) : null;
+        farmacia
+            ? SmallOrderFeeService.taxaServicoFarmacia(base.subtotal, restaurantId: _vendorRestaurantId)
+            : null;
     if (farmacia) {
       return OrderPricingBreakdown(
         distanceKm: base.distanceKm,
@@ -687,7 +736,15 @@ class CartStore extends ChangeNotifier {
       );
     }
 
-    if (!semSaco && !mudaTaxa) return base;
+    // Embalagem da loja (23/11/2026, AUTORIZO do Danilo 10:44): espelho do
+    // `pricing_calculate_loja` — no pedido de restaurante de uma loja com
+    // embalagem, o saco de 0,30 € dá lugar ao valor da loja (por escalão).
+    // Mesmo caminho do saco das festas: fora do PricingService (protegido).
+    final embalagem = embalagemLocal;
+    final mudaSaco = semSaco || embalagem != null;
+    final sacoFinal = embalagem ?? (semSaco ? 0.0 : base.bagFee);
+
+    if (!mudaSaco && !mudaTaxa) return base;
 
     final serviceFee = mudaTaxa ? taxaNova : base.serviceFee;
     return OrderPricingBreakdown(
@@ -705,11 +762,18 @@ class CartStore extends ChangeNotifier {
       driverEarnings: base.driverEarnings,
       apartmentSurcharge: base.apartmentSurcharge,
       apartmentDelivery: base.apartmentDelivery,
-      bagFee: semSaco ? 0 : base.bagFee,
+      bagFee: sacoFinal,
       partnerMarkupHidden: base.partnerMarkupHidden,
       isPartnerSelfDispatch: base.isPartnerSelfDispatch,
     );
   }
+
+  /// A embalagem da loja para a conta LOCAL (antes do quote), em euros.
+  /// `null` = esta loja não cobra embalagem e fica o saco normal. Só no
+  /// pedido de restaurante, como o servidor.
+  double? get embalagemLocal => _serviceType == OrderServiceType.restaurant
+      ? SmallOrderFeeService.embalagemEur(_vendorRestaurantId, subtotal)
+      : null;
 
   // ── TAXA DE SERVIÇO DO NÃO-PARCEIRO (2026-09-08) ─────────────────────────
 
@@ -949,6 +1013,11 @@ class CartStore extends ChangeNotifier {
       entrega: entrega < 0 ? 0 : entrega,
       apartamento: apartamento,
       saco: valor('bag_fee', local.bagFee),
+      // Embalagem da loja (23/11/2026): o nome da linha vem do servidor
+      // (`bag_label`); sem quote, da loja lida (`embalagem_cents`).
+      embalagemDaLoja: q != null
+          ? (q['embalagem_da_loja'] == true || q['bag_label'] == 'Embalagem')
+          : (!eFavor && embalagemLocal != null),
       taxaPedidoPequeno: taxaPedidoPequeno,
       total: (q?['customer_total'] as num?)?.toDouble() ??
           // Só aqui (conta local, que nunca traz o depósito) se soma.
@@ -1019,6 +1088,11 @@ class CartStore extends ChangeNotifier {
       if (_checkinValeId != null) 'checkin_vale_id': _checkinValeId,
       'include_debt': true, // BUG #1 frontend (2026-05-12): server inclui dívida wallet em charge_total + retorna debt_settle_cents
       'payment_method': 'card', // any non-cash, RPC ignora para quote
+      // Embalagem da loja (23/11/2026): esta versão da app mostra a linha
+      // "Embalagem". Sem esta chave o servidor devolve o saco normal (as
+      // apps antigas continuam certas sem atualizar). Ver app_mostra_embalagem.
+      // Só vai com o interruptor ligado: o create_order tem de a mandar também.
+      if (SmallOrderFeeService.appMostraEmbalagem) kMostraEmbalagemChave: true,
     };
   }
 
@@ -1194,6 +1268,9 @@ class CartStore extends ChangeNotifier {
     String? vendorName,
     String? vendorRestaurantId,
     bool vendorFechada = false,
+    // 27/11/2026: fora de horas para pedidos PARA AGORA. Por omissão igual a
+    // [vendorFechada]; nas Festas a página da loja passa-o à parte.
+    bool? vendorForaDeHoras,
     String vendorAvisoFechada = '',
     String? pickupStreet,
     String? pickupCity,
@@ -1226,6 +1303,7 @@ class CartStore extends ChangeNotifier {
     }
     _vendorRestaurantId = vendorRestaurantId;
     _vendorFechada = vendorFechada;
+    _vendorForaDeHoras = vendorForaDeHoras ?? vendorFechada;
     _vendorAvisoFechada = vendorAvisoFechada;
     // Agendar pedidos (C5 + 30/10): a configuração pode ainda não ter sido
     // lida, e quem diz se esta loja tem janelas é o servidor.
@@ -1637,6 +1715,9 @@ class CartStore extends ChangeNotifier {
   /// Marca a hora no servidor antes de criar o pedido. false = não criar (a
   /// hora escolhida não ficou marcada; o pedido nasceria "para agora").
   Future<bool> _prepararAgendamento() async {
+    // 27/11/2026: a encomenda de festa marca o dia no ecrã dela
+    // (festas_set_schedule); uma janela escolhida antes não segue com ela.
+    if (carrinhoEncomendaFesta) AgendarPedidoEstado.instance.limpar();
     _erroAgendamento = await AgendarPedidoEstado.instance.prepararAntesDeCriar(
       restaurantId: _vendorRestaurantId,
       tipo: _serviceType,
@@ -1975,7 +2056,15 @@ class ResumoDoCarrinho {
     this.descontoPremio = 0,
     this.depositoUnidades = 0,
     this.depositoCents = 0,
+    this.embalagemDaLoja = false,
   });
+
+  /// Embalagem da loja (23/11/2026): `true` = o [saco] é a "Embalagem" da
+  /// loja (100 % da loja, valor por escalão), não o saco normal.
+  final bool embalagemDaLoja;
+
+  /// O nome da linha do [saco], já traduzido pelo ecrã: "Embalagem" ou "Saco".
+  String get sacoRotulo => embalagemDaLoja ? 'Embalagem' : 'Saco';
 
   /// Depósito Volta (09/11/2026): embalagens e valor em cêntimos. Linha À
   /// PARTE (fora do [subtotal], sem markup, taxas nem tokens); já está

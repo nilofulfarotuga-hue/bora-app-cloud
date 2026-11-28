@@ -16,6 +16,43 @@
 library;
 
 const Map<String, String> kStringsEn = <String, String>{
+  // 27/11/2026 (loja-fechada-agendar-2026-11-27 — loja fechada deixa encher o
+  // carrinho e marcar). À mão; os mesmos pares estão em
+  // tool/l10n/traducoes/pt-en-43-loja-fechada-agendar.json.
+  'Esta loja está fechada agora. Volta às {0}. Podes marcar o teu pedido para mais tarde ou para outro dia.':
+      'This shop is closed right now. It\'s back at {0}. You can schedule your order for later or for another day.',
+  'Esta loja está fechada agora. Podes marcar o teu pedido para outro dia.':
+      'This shop is closed right now. You can schedule your order for another day.',
+  'Esta loja está fechada agora. Abre hoje às {0} e fecha às {1}. Podes marcar o teu pedido para hoje ou para outro dia.':
+      'This shop is closed right now. It opens today at {0} and closes at {1}. You can schedule your order for today or for another day.',
+  'Esta loja está fechada agora. Abre amanhã às {0} e fecha às {1}. Podes marcar o teu pedido para amanhã ou para outro dia.':
+      'This shop is closed right now. It opens tomorrow at {0} and closes at {1}. You can schedule your order for tomorrow or for another day.',
+  'Esta loja está fechada agora. Abre {0} às {1} e fecha às {2}. Podes marcar o teu pedido para {0} ou para outro dia.':
+      'This shop is closed right now. It opens {0} at {1} and closes at {2}. You can schedule your order for {0} or for another day.',
+  '{0} Volta ao carrinho e marca o pedido para quando a loja abrir.':
+      '{0} Go back to the cart and schedule the order for when the shop opens.',
+  '{0} Tenta quando abrir.': '{0} Try again when it opens.',
+  'A loja está fechada agora.': 'The shop is closed right now.',
+  // 24/11/2026 (limpeza-cancelamento-app-2026-11-24 — só se paga a deslocação
+  // com a profissional a caminho). À mão; os mesmos pares estão em
+  // tool/l10n/traducoes/pt-en-42-limpeza-cancelamento-deslocacao.json.
+  'Cancelamento grátis: a profissional ainda não começou {0} minutos depois da hora marcada.':
+      'Free cancellation: the cleaner still hasn\'t started {0} minutes after the booked time.',
+  'Cancelamento grátis: a profissional ainda não está a caminho.':
+      'Free cancellation: the cleaner is not on the way yet.',
+  '{0} profissionais já estão a caminho.': '{0} cleaners are already on the way.',
+  'A profissional já está a caminho.': 'The cleaner is already on the way.',
+  'Se cancelares agora, pagas só a deslocação: {0}.':
+      'If you cancel now, you only pay the travel fee: {0}.',
+  'O resto ({0}) volta para o teu cartão ou MB WAY.':
+      'The rest ({0}) goes back to your card or MB WAY.',
+  'Limpeza cancelada. Taxa de deslocação: {0}.':
+      'Cleaning cancelled. Travel fee: {0}.',
+  'Limpeza cancelada, sem custos.': 'Cleaning cancelled, no charge.',
+  'Taxa de deslocação (a profissional já estava a caminho): {0}':
+      'Travel fee (the cleaner was already on the way): {0}',
+  'Cancelamento grátis enquanto a profissional não estiver a caminho. Se já estiver a caminho, pagas só a deslocação dela (a partir de {0}).':
+      'Free cancellation while the cleaner is not on the way. If she is already on the way, you only pay her travel fee (from {0}).',
   // 17/11/2026 (noite-farmacia-17-11, 3.1 — janela do MB WAY pergunta antes de cancelar).
   // À mão; os mesmos pares estão em tool/l10n/traducoes/pt-en-41-mbway-espera.json.
   'Cancelar o pagamento?': 'Cancel the payment?',
@@ -229,6 +266,10 @@ const Map<String, String> kStringsEn = <String, String>{
   'O estafeta paga-te {0} em dinheiro quando vier buscar o pedido.': 'The courier pays you {0} in cash when picking up the order.',
   'Já pago pela app — não cobres nada ao estafeta. Recebes no fecho semanal.': 'Already paid in the app — do not charge the courier. You get paid in the weekly settlement.',
   'Recebido em mão na recolha: {0} (já descontado)': 'Received in cash at pickup: {0} (already deducted)',
+  // Embalagem da loja (23/11/2026).
+  'Embalagem': 'Packaging',
+  'Embalagem (é da loja)': 'Packaging (goes to the store)',
+  'Embalagem (é da loja): {0}': 'Packaging (goes to the store): {0}',
   'Recebido em mão na recolha (o estafeta pagou-te)': 'Received in cash at pickup (the courier paid you)',
   // 09/11/2026: depósito Volta (latas e garrafas). Acrescentado à mão.
   '+{0} depósito Volta': '+{0} Volta deposit',
@@ -276,6 +317,12 @@ const Map<String, String> kStringsEn = <String, String>{
       'I couldn\'t find "{0}" at {1}. Look in other shops or suggest a Favour.',
   'Não encontrei "{0}" na Bora. Procura noutras lojas ou propõe-me um Favor.':
       'I couldn\'t find "{0}" on Bora. Look in other shops or suggest a Favour.',
+  // 18/11/2026 (farmacia-peca-aqui): na farmácia parceira, pedir à farmácia primeiro.
+  'Pedir à {0}': 'Ask {0}',
+  'A farmácia confirma se tem e o preço. Só pagas depois de confirmar.':
+      'The pharmacy confirms if it has it and the price. You only pay after you confirm.',
+  'Não encontrei "{0}" na {1}. Ajuda-me a pedir à farmácia ou diz-me onde mais há.':
+      'I couldn\'t find "{0}" at {1}. Help me ask the pharmacy or tell me where else it\'s sold.',
   // 09/11/2026 (missão m11-amigo-rosto): o rosto do Amigo — ecrã, home e mosaico.
   'A ouvir… toca para enviar': 'Listening… tap to send',
   'Amigo': 'Amigo',
@@ -1552,6 +1599,16 @@ const Map<String, String> kStringsEn = <String, String>{
       '2 hours of cleaning at home',
   'Marca-se com pelo menos 12 horas de antecedência.':
       'Book at least 12 hours in advance.',
+  'Marca-se com pelo menos {0} horas de antecedência.':
+      'Book at least {0} hours in advance.',
+  'Podes marcar para hoje.':
+      'You can book for today.',
+  'Escolhe uma hora que ainda não passou.':
+      'Choose a time that has not passed yet.',
+  'O desconto de {0} € entra sozinho no carrinho quando os produtos chegarem a {1} €. Entrega e taxas pagam-se à parte.':
+      'The €{0} discount is applied automatically in the cart once your products reach €{1}. Delivery and fees are paid separately.',
+  'O desconto de {0} € entra sozinho no carrinho desta loja. Entrega e taxas pagam-se à parte.':
+      'The €{0} discount is applied automatically in this store\'s cart. Delivery and fees are paid separately.',
   'Lavagem exterior do carro':
       'Exterior car wash',
   'Só por fora (ducha exterior).':
@@ -2398,6 +2455,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Bora Tokens',
   'Buscar no menu...':
       'Search the menu...',
+  'Escreve mais letras para ver todos os produtos.':
+      'Type more letters to see all products.',
   'Buscar produtos...':
       'Search products...',
   'COBERTO PELO PLANO — não cobrar':
@@ -3546,8 +3605,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Not editable once payment is confirmed',
   'Não encontrei essa morada.':
       'I could not find that address.',
-  'Não encontrei uma resposta automática para isso. 😔\n\nContacta-nos diretamente:\n📧 boraappbora@gmail.com\n📞 +351 937 501 673':
-      'I could not find an automatic answer for that. 😔\n\nContact us directly:\n📧 boraappbora@gmail.com\n📞 +351 937 501 673',
+  'Não encontrei uma resposta automática para isso. 😔\n\nContacta-nos diretamente:\n📧 suporte@boraguarda.com\n📞 +351 937 501 673':
+      'I could not find an automatic answer for that. 😔\n\nContact us directly:\n📧 suporte@boraguarda.com\n📞 +351 937 501 673',
   'Não encontrámos esta loja.':
       'We could not find this store.',
   'Não encontrámos este serviço.':
@@ -4682,8 +4741,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'or sign up with email',
   'sem hora':
       'no time set',
-  'v1.0 · boraappbora@gmail.com':
-      'v1.0 · boraappbora@gmail.com',
+  'v1.0 · suporte@boraguarda.com':
+      'v1.0 · suporte@boraguarda.com',
   '{0}\nPodes reagendar mais 1 vez.':
       '{0}\nYou can reschedule 1 more time.',
   '{0}  ·  predefinido':
@@ -5083,8 +5142,8 @@ const Map<String, String> kStringsEn = <String, String>{
   'Escreve o teu nome.': 'Enter your name.',
   'Escreve um telefone válido.': 'Enter a valid phone number.',
   'Pedir para descobrir': 'Ask to discover',
-  'Escreve-nos para boraappbora@gmail.com':
-      'Write to us at boraappbora@gmail.com',
+  'Escreve-nos para suporte@boraguarda.com':
+      'Write to us at suporte@boraguarda.com',
   // 07/10/2026: missão maiores-18 — tabaco/álcool, documento na entrega.
   'Só para maiores de 18 anos':
       'Adults only (18+)',
@@ -5637,4 +5696,227 @@ const Map<String, String> kStringsEn = <String, String>{
       'This link has already been used. If you already saved your password, sign in with it.',
   'Essa palavra-passe é muito comum. Escolha outra, com letras e números.':
       'That password is too common. Choose another one, with letters and numbers.',
+  // Limpeza longe da Guarda (19/11/2026)
+  'Taxa de deslocação': 'Travel fee',
+  'Taxa de deslocação ({0} km de estrada)': 'Travel fee ({0} km by road)',
+  'Ainda não fazemos limpezas tão longe da Guarda.': "We don't do cleanings that far from Guarda yet.",
+  'Ainda não fazemos limpezas a mais de {0} km da Guarda.': "We don't do cleanings more than {0} km from Guarda yet.",
+  'inclui {0} de deslocação': 'includes {0} travel fee',
+  // Limpeza em equipa (19/11/2026)
+  "+ {0} × {1}": "+ {0} × {1}",
+  "A que escolheres fica na equipa; as outras vagas vão para as primeiras disponíveis.": "The one you choose joins the team; the other spots go to the first available.",
+  "A tua equipa · {0} de {1} confirmadas": "Your team · {0} of {1} confirmed",
+  "Cada profissional faz {0} h, todas à mesma hora.": "Each professional works {0} h, all at the same time.",
+  "Casa grande ou vivenda? Com 2 profissionais fica pronto mais depressa": "Big house or villa? With 2 professionals it gets done faster",
+  "Em dinheiro: entregas {0} a cada profissional.": "In cash: you give {0} to each professional.",
+  "Em dinheiro: {0}.": "In cash: {0}.",
+  "Equipa": "Team",
+  "Mais do que uma profissional só no modo Por hora.": "More than one professional only in the Per hour mode.",
+  "Quantas profissionais?": "How many professionals?",
+  "Vaga {0}": "Spot {0}",
+  "Vaga {0} — {1}": "Spot {0} — {1}",
+  "Vaga {0} — à espera de profissional": "Spot {0} — waiting for a professional",
+  "{0} profissionais": "{0} professionals",
+  "{0} profissionais × {1} h": "{0} professionals × {1} h",
+  "{0} × {1}": "{0} × {1}",
+  "{0} ✓ · {1}": "{0} ✓ · {1}",
+  // 28/11/2026 (limpeza-planos — planos de limpeza e Bora Empresas). À mão; os mesmos pares estão em
+  // tool/l10n/traducoes/pt-en-44-limpeza-planos.json.
+  "A cada limpeza": "Every cleaning",
+  "A cada limpeza (24 h antes)": "Every cleaning (24 h before)",
+  "A hora que a empresa quiser: antes de abrir, durante ou depois de fechar.": "Whatever time suits the business: before opening, during or after closing.",
+  "A limpeza de {0} não se faz e não é cobrada. As outras continuam.": "The cleaning on {0} won't happen and won't be charged. The others carry on.",
+  "A profissional leva (+3 €)": "The professional brings them (+3 €)",
+  "A profissional que aceitar a primeira limpeza fica a tua profissional fixa.": "The professional who accepts the first cleaning becomes your regular professional.",
+  "A tua profissional: {0}. Se faltar, outra vem no lugar dela.": "Your professional: {0}. If she can't come, another one comes instead.",
+  "Ainda não houve cobranças.": "No charges yet.",
+  "Ainda não tens um plano de limpeza.": "You don't have a cleaning plan yet.",
+  "As próximas limpezas aparecem aqui logo que o plano comece.": "Your next cleanings show up here as soon as the plan starts.",
+  "Ativo": "Active",
+  "Bora Empresas": "Bora Business",
+  "Cancelar o plano": "Cancel the plan",
+  "Cancelar o plano?": "Cancel the plan?",
+  "Cancelas quando quiseres, sem taxa, em Limpeza → O meu plano. Saltar uma limpeza é grátis até 24 h antes.": "Cancel whenever you like, with no fee, in Cleaning → My plan. Skipping a cleaning is free up to 24 h before.",
+  "Cartão guardado.": "Card saved.",
+  "Cartão {0} •••• {1} · {2}": "Card {0} •••• {1} · {2}",
+  "Cartão, MB Way ou dinheiro.": "Card, MB Way or cash.",
+  "Cliente de plano (limpeza fixa)": "Plan customer (regular cleaning)",
+  "Cobramos 24 h antes": "We charge 24 h before",
+  "Cobramos 24 h antes de cada limpeza, e só com a profissional confirmada.": "We charge 24 h before each cleaning, and only once the professional is confirmed.",
+  "Cobranças": "Charges",
+  "Com que frequência?": "How often?",
+  "Começa: {0}": "Starts: {0}",
+  "Começar plano": "Start plan",
+  "Como entrar": "How to get in",
+  "Como entrar (chave, código) — opcional": "How to get in (key, code) — optional",
+  "Como entrar: aparece aqui no dia da limpeza.": "How to get in: shows up here on the day of the cleaning.",
+  "Conta feita com {0} limpezas por mês, em média.": "Worked out with {0} cleanings a month, on average.",
+  "Criar plano para a casa": "Create a plan for my home",
+  "Dados da empresa": "Business details",
+  "De 15 em 15 dias ou todas as semanas, desde 9,80 €/h. Só cartão, cancelas quando quiseres.": "Every 2 weeks or every week, from 9,80 €/h. Card only, cancel whenever you like.",
+  "Em pausa": "Paused",
+  "Email de faturação": "Billing email",
+  "Escolhe a morada numa das sugestões, para sabermos onde é.": "Pick the address from one of the suggestions, so we know where it is.",
+  "Escolhe entre {0} e {1} dias da semana.": "Choose between {0} and {1} days of the week.",
+  "Escolhe {0} dia(s) da semana.": "Choose {0} day(s) of the week.",
+  "Falta guardar o cartão para o plano começar. Não cobramos nada agora.": "Save your card so the plan can start. We don't charge anything now.",
+  "Falta o email de faturação.": "The billing email is missing.",
+  "Falta o nome da empresa.": "The business name is missing.",
+  "Hora: {0}": "Time: {0}",
+  "Horas mudadas. O preço por hora é o mesmo.": "Hours changed. The price per hour stays the same.",
+  "Horas por limpeza": "Hours per cleaning",
+  "Horas por visita (mínimo 1 h)": "Hours per visit (minimum 1 h)",
+  "Horário mudado.": "Schedule changed.",
+  "Juntar cartão": "Add card",
+  "Leva os produtos (estão incluídos).": "Bring the products (they're included).",
+  "Limpeza para empresas": "Cleaning for businesses",
+  "Limpeza saltada.": "Cleaning skipped.",
+  "Lojas, escritórios, clínicas, cafés. À hora que quiseres, desde 12 €/h, produtos incluídos.": "Shops, offices, clinics, cafés. At the time you want, from 12 €/h, products included.",
+  "Manter o plano": "Keep the plan",
+  "Mudar dia e hora": "Change day and time",
+  "Mudar dia/hora": "Change day/time",
+  "Mudar horas": "Change hours",
+  "Mês": "Month",
+  "No início de cada mês cobramos as limpezas desse mês já confirmadas. Até lá, cobramos cada limpeza 24 h antes.": "At the start of each month we charge that month's cleanings that are already confirmed. Until then, we charge each cleaning 24 h before.",
+  "Nome da empresa": "Business name",
+  "Não foi possível abrir o cartão.": "Couldn't open the card form.",
+  "Não foi possível concluir.": "Couldn't finish this.",
+  "Não foi possível criar o plano.": "Couldn't create the plan.",
+  "Não há pagamento por confirmar.": "There's no payment to confirm.",
+  "O NIF tem de ter 9 algarismos.": "The tax number (NIF) must have 9 digits.",
+  "O cartão não foi guardado.": "The card wasn't saved.",
+  "O meu plano": "My plan",
+  "O mês de uma vez": "The whole month at once",
+  "O pagamento não ficou confirmado. Podes trocar o cartão.": "The payment wasn't confirmed. You can change your card.",
+  "O plano acaba hoje. As limpezas já pagas que ainda não foram feitas voltam para a tua carteira. Não há taxa. Se a limpeza das próximas 24 h já tiver profissional confirmada, essa mantém-se.": "The plan ends today. Cleanings already paid for that haven't happened yet go back to your wallet. There's no fee. If the cleaning in the next 24 h already has a confirmed professional, that one stays.",
+  "O plano ficou guardado sem cartão e sem cobrança. Junta o cartão em \"O meu plano\".": "The plan was saved with no card and no charge. Add your card in \"My plan\".",
+  "O preço por hora é o mesmo; cada uma recebe a sua parte.": "The price per hour is the same; each one gets her share.",
+  "O que precisa?": "What does it need?",
+  "O teu banco pede para confirmares um pagamento.": "Your bank is asking you to confirm a payment.",
+  "Onde é a casa?": "Where is the home?",
+  "Onde é a empresa?": "Where is the business?",
+  "Os planos com cartão fazem-se na app do telemóvel.": "Card plans are set up in the phone app.",
+  "Os produtos estão incluídos: a profissional leva-os.": "Products are included: the professional brings them.",
+  "Pagamento confirmado.": "Payment confirmed.",
+  "Pagamento: cartão (os planos são só com cartão). A seguir escolhes ou juntas o cartão — não cobramos nada agora.": "Payment: card (plans are card only). Next you pick or add your card — we don't charge anything now.",
+  "Plano (mais barato)": "Plan (cheaper)",
+  "Plano cancelado.": "Plan cancelled.",
+  "Plano de limpeza": "Cleaning plan",
+  "Popular": "Popular",
+  "Preço por hora": "Price per hour",
+  "Produtos incluídos.": "Products included.",
+  "Produtos levados pela profissional: {0}": "Products brought by the professional: {0}",
+  "Profissional confirmada": "Professional confirmed",
+  "Próximas limpezas": "Next cleanings",
+  "Que dia da semana?": "Which day of the week?",
+  "Que dias da semana?": "Which days of the week?",
+  "Que espaço é?": "What kind of space is it?",
+  "Que tamanho tem a casa?": "How big is the home?",
+  "Saltar esta limpeza?": "Skip this cleaning?",
+  "Sem cartão guardado.": "No card saved.",
+  "Sem preço — verifica a ligação.": "No price — check your connection.",
+  "Sugerimos {0} h para esta casa. Podes mudar.": "We suggest {0} h for this home. You can change it.",
+  "Só a profissional vê, e só no dia da limpeza.": "Only the professional sees it, and only on the day of the cleaning.",
+  "Tarefas": "Tasks",
+  "Taxa de deslocação: {0}": "Travel fee: {0}",
+  "Tenho em casa": "I have them at home",
+  "Trocar cartão": "Change card",
+  "Um pagamento não passou. Troca o cartão para não perderes a limpeza.": "A payment didn't go through. Change your card so you don't lose the cleaning.",
+  "Uma vez": "One-off",
+  "Vale a partir da próxima limpeza (as das próximas 24 h ficam como estão).": "Applies from the next cleaning (the ones in the next 24 h stay as they are).",
+  "Vêm 2 profissionais e acabam em metade do tempo": "2 professionals come and finish in half the time",
+  "profissionais": "professionals",
+  "{0} por limpeza": "{0} per cleaning",
+  "{0} por limpeza · {1}": "{0} per cleaning · {1}",
+  "{0} × {1} h{2}": "{0} × {1} h{2}",
+  "À espera do cartão": "Waiting for the card",
+  "Área aproximada (m²)": "Approximate area (m²)",
+  "≈ {0} por mês": "≈ {0} per month",
+  "≈ {0} por mês · pago este mês: {1}": "≈ {0} per month · paid this month: {1}",
+  // 28/11/2026 — passo "Falta só isto" (telemóvel de qualquer país + morada exata).
+  "Falta só isto": "Just one more thing",
+  "Para o estafeta te encontrar e falar contigo.":
+      "So the courier can find you and talk to you.",
+  "O teu telemóvel": "Your mobile number",
+  "A tua morada exata": "Your exact address",
+  "Rua e número da porta": "Street and door number",
+  "Andar e porta (opcional)": "Floor and flat (optional)",
+  "Indicações para o estafeta (opcional)": "Directions for the courier (optional)",
+  "Portão verde, tocar à campainha 3": "Green gate, ring bell 3",
+  "Confirma onde é a tua porta": "Confirm where your door is",
+  "Arrasta o pino ou toca no mapa até ficar em cima da tua porta.":
+      "Drag the pin or tap the map until it is right on your door.",
+  "Escreve a rua e o número da porta.": "Write the street and the door number.",
+  "Falta o número da porta (ex.: Rua do Comércio, 12).":
+      "The door number is missing (e.g.: Rua do Comércio, 12).",
+  "Número inválido para o país escolhido. Confirma o indicativo e o número.":
+      "Invalid number for the chosen country. Check the country code and the number.",
+  "O estafeta usa este número para te contactar (chamada ou WhatsApp) se precisar.":
+      "The courier uses this number to contact you (call or WhatsApp) if needed.",
+  "Indicativo do país": "Country code",
+  "Falta o teu telemóvel: o estafeta precisa dele para te contactar. Põe-no e tenta de novo.":
+      "Your mobile number is missing: the courier needs it to contact you. Add it and try again.",
+  "Falta a morada exata da entrega (rua e número da porta). Põe-na e tenta de novo.":
+      "The exact delivery address is missing (street and door number). Add it and try again.",
+  "Falta dizer onde está o carro (rua e número).":
+      "Tell us where the car is (street and number).",
+  // 28/11/2026 (prémios do check-in na marcação normal). À mão; os mesmos pares estão em
+  // tool/l10n/traducoes/pt-en-46-premios-marcacao.json.
+  "A pagar": "To pay",
+  "Com o prémio sobra tão pouco que só dá para pagar em dinheiro.": "With the reward, so little is left that it can only be paid in cash.",
+  "Guardas o prémio para outra vez.": "You keep the reward for another time.",
+  "Não pagas nada: o prémio cobre esta lavagem.": "You pay nothing: the reward covers this wash.",
+  "Não pagas nada: o prémio cobre esta limpeza.": "You pay nothing: the reward covers this cleaning.",
+  "O prémio paga a lavagem por fora. Pagas a diferença.": "The reward pays for the outside wash. You pay the difference.",
+  "O prémio paga {0} h de limpeza Standard. Pagas a diferença.": "The reward pays for {0} h of Standard cleaning. You pay the difference.",
+  "O teu prémio já não está disponível. Confirma outra vez sem o prémio.": "Your reward is no longer available. Confirm again without the reward.",
+  "O teu prémio já não está disponível. Pede outra vez sem o prémio.": "Your reward is no longer available. Order again without the reward.",
+  "Prémio do check-in": "Check-in reward",
+  "Tens uma lavagem por fora grátis (prémio do check-in)": "You have a free outside car wash (check-in reward)",
+  "Tens {0} h de limpeza grátis (prémio do check-in)": "You have {0} h of free cleaning (check-in reward)",
+  "Usar o meu prémio: menos {0}.": "Use my reward: {0} off.",
+  // 28/11/2026 (limpeza-ecras-didaticos — escolha em cartões e plano em passos). À mão; os mesmos pares
+  // estão em tool/l10n/traducoes/pt-en-45-limpeza-passos.json.
+  "A mesma profissional. Pagas no cartão e cancelas quando quiseres.": "The same professional. You pay by card and cancel whenever you like.",
+  "A profissional leva os produtos": "The professional brings the products",
+  "A que horas?": "What time?",
+  "A que quiseres: antes de abrir, durante ou depois de fechar.": "Whenever you like: before opening, during or after closing.",
+  "Acabam em metade do tempo. O preço por hora é o mesmo.": "They finish in half the time. The price per hour is the same.",
+  "Agora não pagas nada. Cancelas quando quiseres, sem taxa.": "You don't pay anything now. Cancel whenever you like, with no fee.",
+  "Chave, código da porta… Só a profissional vê, e só no dia.": "Key, door code… Only the professional sees it, and only on the day.",
+  "Começa a {0}": "Starts on {0}",
+  "Como entrar (opcional)": "How to get in (optional)",
+  "Como se entra?": "How do we get in?",
+  "Como é a tua casa?": "What is your home like?",
+  "Dados para a fatura": "Invoice details",
+  "Escolhe {0} dias.": "Choose {0} days.",
+  "Escolhe {0} ou mais dias.": "Choose {0} or more days.",
+  "Escolhes o dia. Pagas com cartão, MB Way ou dinheiro.": "You choose the day. Pay by card, MB Way or cash.",
+  "Está tudo certo?": "Is everything right?",
+  "Horas por visita": "Hours per visit",
+  "Inclui {0} de deslocação": "Includes {0} travel fee",
+  "Lojas, escritórios, cafés. À hora que quiseres, com produtos incluídos.": "Shops, offices, cafés. At the time you want, with products included.",
+  "Mais uma hora": "One more hour",
+  "Menos uma hora": "One hour less",
+  "No mínimo 1 h.": "At least 1 h.",
+  "Pagas no cartão na véspera de cada limpeza, só quando a profissional está confirmada.": "You pay by card the day before each cleaning, only once the professional is confirmed.",
+  "Pagas no cartão no início de cada mês, só as limpezas com profissional confirmada.": "You pay by card at the start of each month, only for cleanings with a confirmed professional.",
+  "Para a minha loja ou empresa": "For my shop or business",
+  "Passo {0} de {1}": "Step {0} of {1}",
+  "Poupas {0} por limpeza": "You save {0} per cleaning",
+  "Prefiro pagar o mês de uma vez": "I'd rather pay the whole month at once",
+  "Produtos incluídos": "Products included",
+  "Quando começa?": "When does it start?",
+  "Quanto mais vezes, mais barato fica cada hora.": "The more often, the cheaper each hour.",
+  "Que limpeza queres?": "Which cleaning do you want?",
+  "Só uma vez": "Just once",
+  "Tamanho": "Size",
+  "Toca em tudo o que queres. Os produtos estão incluídos.": "Tap everything you want. Products are included.",
+  "Todas as semanas, mais barato": "Every week, cheaper",
+  "Vêm 2 profissionais": "2 professionals come",
+  "cerca de {0} limpezas por mês": "about {0} cleanings a month",
+  "desde 12 €/h": "from 12 €/h",
+  "desde 9,80 €/h": "from 9,80 €/h",
+  "{0} h por limpeza": "{0} h per cleaning",
+  "{0} h · {1} profissionais": "{0} h · {1} professionals",
 };

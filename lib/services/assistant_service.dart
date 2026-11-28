@@ -141,7 +141,15 @@ class AssistantProposal {
     required this.savingsCents,
     required this.hasMaior18,
     required this.distanceKm,
+    this.bagLabel,
   });
+
+  /// Embalagem da loja (23/11/2026): o nome da linha do [bagFee] que o
+  /// servidor manda (`bag_label`: 'Embalagem' ou 'Saco'); `null` = não veio.
+  final String? bagLabel;
+
+  /// `true` quando o [bagFee] é a embalagem da loja e não o saco.
+  bool get bagFeeEEmbalagem => bagLabel == 'Embalagem';
 
   final String proposalId;
   final String restaurantId;
@@ -185,6 +193,7 @@ class AssistantProposal {
         serviceFee: _num(j['service_fee']),
         smallOrderFee: _num(j['small_order_fee']),
         bagFee: _num(j['bag_fee']),
+        bagLabel: j['bag_label'] is String ? j['bag_label'] as String : null,
         customerTotal: _num(j['customer_total']),
         savingsCents: _int(j['savings_cents']),
         hasMaior18: _bool(j['has_maior_18']),
@@ -481,8 +490,13 @@ Map<String, dynamic> montarCorpoAssistente({
     'dropoff_lat': dropoffLat,
     'dropoff_lng': dropoffLng,
     'apartment_delivery': apartmentDelivery,
+    // 18/11/2026: ações novas que esta versão sabe abrir (as antigas recebem abrir_loja).
+    'acoes_suportadas': kAssistantAcoesSuportadas,
   };
 }
+
+/// Ações do Amigo que só as versões novas da app sabem abrir.
+const List<String> kAssistantAcoesSuportadas = ['pedir_farmacia'];
 
 /// Chip de acção que o assistente sugere.
 class AssistantAcao {
@@ -1128,6 +1142,11 @@ class AssistantFlags {
   /// `amigo_mosaico_categorias`: o mosaico "Amigo" no início das categorias.
   static final ValueNotifier<bool> mosaico = ValueNotifier<bool>(true);
 
+  /// `home_convite_categorias` (27/11/2026, home-categorias-convite): a onda
+  /// curta e rara que convida a tocar nas categorias da home. Sem a linha:
+  /// ligado (a chave nasceu a true).
+  static final ValueNotifier<bool> conviteCategorias = ValueNotifier<bool>(true);
+
   /// `amigo_voz_servidor_ativo` (pendências 09/11/2026): sem voz pt-PT no
   /// aparelho, o Amigo pede a voz à Edge amigo-voz. Sem a linha: desligado.
   static final ValueNotifier<bool> vozServidor = ValueNotifier<bool>(false);
@@ -1155,6 +1174,7 @@ class AssistantFlags {
         'amigo_voz_velocidade',
         'amigo_mosaico_categorias',
         'amigo_voz_servidor_ativo',
+        'home_convite_categorias',
       ]);
       aplicar({
         for (final l in (linhas as List).whereType<Map>())
@@ -1190,6 +1210,7 @@ class AssistantFlags {
     vozVelocidade.value = vel == null ? 1 : vel.clamp(0.5, 2.0).toDouble();
     mosaico.value = sim('amigo_mosaico_categorias', true);
     vozServidor.value = sim('amigo_voz_servidor_ativo', false);
+    conviteCategorias.value = sim('home_convite_categorias', true);
     _carregado = true;
   }
 
@@ -1206,5 +1227,6 @@ class AssistantFlags {
     vozVelocidade.value = 1;
     mosaico.value = true;
     vozServidor.value = false;
+    conviteCategorias.value = true;
   }
 }

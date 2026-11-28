@@ -38,9 +38,31 @@ class CleaningTrackingScreen extends StatefulWidget {
 
 class _CleaningTrackingScreenState extends State<CleaningTrackingScreen> {
   Map<String, dynamic>? _cleanerProfile;
-  int _cancelFreeHours = 24;
-  int _cancelHalfHours = 2;
-  int _cancelGraceMinutes = 5;
+
+  /// Equipa (19/11/2026): nome da profissional de cada vaga (id da reserva →
+  /// nome), lido pela RPC pública da profissional.
+  final Map<String, String> _nomesEquipa = {};
+
+  /// Relê as vagas da equipa e os nomes de quem já aceitou.
+  Future<void> _carregarEquipa() async {
+    final b = _booking;
+    final g = b.teamGroupId;
+    if (!b.isTeam || g == null) return;
+    final store = context.read<CleaningStore>();
+    final team = await store.loadTeam(g);
+    for (final t in team) {
+      if (t.cleanerId == null || _nomesEquipa.containsKey(t.id)) continue;
+      final nome = await store.cleanerNameOf(t.id);
+      if (!mounted) return;
+      if (nome != null && nome.isNotEmpty) {
+        setState(() => _nomesEquipa[t.id] = nome);
+      }
+    }
+  }
+  // Regra de cancelamento de 24/11/2026: lidos das definições do servidor
+  // (os mesmos valores por omissão que o `cancel_cleaning_booking` usa).
+  int _cancelDeslocacaoMinCents = 500;
+  int _cancelAtrasoMinutos = 15;
   bool _rated = false;
 
   /// Trava de re-entrada LOCAL deste ecrã (PADRAO_BORA 3.13).
@@ -83,17 +105,10 @@ class _CleaningTrackingScreenState extends State<CleaningTrackingScreen> {
       final store = context.read<CleaningStore>();
       store.trackBooking(widget.booking);
       _carregarSerie();
-      final free = await store.getSettingInt('cleaning_cancel_free_hours', 24);
-      final half = await store.getSettingInt('cleaning_cancel_half_hours', 2);
-      final graca =
-          await store.getSettingInt('cleaning_cancel_grace_minutes', 5);
+      await _lerRegraCancelamento();
       if (!mounted) return;
-      setState(() {
-        _cancelFreeHours = free;
-        _cancelHalfHours = half;
-        _cancelGraceMinutes = graca;
-      });
       _loadCleanerProfile();
+      _carregarEquipa();
     });
   }
 
@@ -140,29 +155,77 @@ class _CleaningTrackingScreenState extends State<CleaningTrackingScreen> {
 
   // ── ações ────────────────────────────────────────────────────────────────
 
-  /// Pré-visualização da taxa de cancelamento (janelas do backend; o valor
-  /// final é SEMPRE decidido server-side).
+  /// Lê do servidor os números da regra de cancelamento (24/11/2026).
+  Future<void> _lerRegraCancelamento() async {
+    final store = context.read<CleaningStore>();
+    final minimo = await store.getSettingInt(
+        'cleaning_cancel_travel_comp_cents', _cancelDeslocacaoMinCents);
+    final atraso = await store.getSettingInt(
+        'cleaning_pro_late_no_fee_minutes', _cancelAtrasoMinutos);
+    if (!mounted) return;
+    setState(() {
+      _cancelDeslocacaoMinCents = minimo;
+      _cancelAtrasoMinutos = atraso;
+    });
+  }
+
+  /// O que o cliente paga se cancelar agora (regra de 24/11/2026). Só para
+  /// mostrar: o valor final é SEMPRE decidido no servidor.
+  CancelamentoLimpeza _previsaoCancelamento(CleaningBooking b) {
+    final equipa = context.read<CleaningStore>().teamOf(b);
+    // O servidor cancela a equipa toda pela vaga 1: a conta parte sempre dela.
+    final principal = b.isTeamSister
+        ? equipa.firstWhere((v) => v.teamSlot == 1, orElse: () => b)
+        : b;
+    return CancelamentoLimpeza.calcular(
+      principal: principal,
+      equipa: equipa,
+      agora: DateTime.now(),
+      minimoCents: _cancelDeslocacaoMinCents,
+      atrasoMinutos: _cancelAtrasoMinutos,
+    );
+  }
+
+  /// Texto do aviso antes de confirmar o cancelamento.
   String _cancelFeePreview(CleaningBooking b) {
-    // 31/10/2026: nos primeiros minutos depois de marcar não há taxa
-    // (cleaning_cancel_grace_minutes, já no servidor).
-    if (b.cancelaSemTaxaPorAcabarDeMarcar(DateTime.now(), _cancelGraceMinutes)) {
-      return 'Cancelamento sem taxa: marcaste há menos de {0} minutos.'
-          .trArgs([_cancelGraceMinutes]);
+    final p = _previsaoCancelamento(b);
+    if (p.profissionalAtrasada) {
+      return 'Cancelamento grátis: a profissional ainda não começou {0} minutos depois da hora marcada.'
+          .trArgs([_cancelAtrasoMinutos]);
     }
-    final hours =
-        b.scheduledAt.difference(DateTime.now()).inMinutes / 60.0;
-    if (hours >= _cancelFreeHours) return 'Cancelamento grátis.'.tr;
-    if (hours >= _cancelHalfHours) {
-      return 'Taxa de 50% ({0}).'.trArgs([CleaningLabels.euro((b.totalCents * 0.5).round())]);
+    if (p.gratis) {
+      return 'Cancelamento grátis: a profissional ainda não está a caminho.'.tr;
     }
-    return 'Taxa de 100% ({0}).'.trArgs([CleaningLabels.euro(b.totalCents)]);
+    final taxa = CleaningLabels.euro(p.taxaClienteCents);
+    final quem = p.profissionaisACaminho > 1
+        ? '{0} profissionais já estão a caminho.'
+            .trArgs([p.profissionaisACaminho])
+        : 'A profissional já está a caminho.'.tr;
+    var texto = '$quem ${'Se cancelares agora, pagas só a deslocação: {0}.'.trArgs([taxa])}';
+    final pagoPorApp = b.paymentStatus == 'held' &&
+        (b.paymentMethod == 'card' || b.paymentMethod == 'mbway');
+    if (pagoPorApp) {
+      final volta = CancelamentoLimpeza.devolvidoCents(
+          b.totalCents, p.taxaClienteCents);
+      if (volta > 0) {
+        texto +=
+            '\n${'O resto ({0}) volta para o teu cartão ou MB WAY.'.trArgs([CleaningLabels.euro(volta)])}';
+      }
+    }
+    return texto;
   }
 
   Future<void> _cancel() => _comTrava(_cancelarReserva);
 
   Future<void> _cancelarReserva() async {
-    final b = _booking;
     final store = context.read<CleaningStore>();
+    // A taxa depende de a profissional já estar a caminho: relê o estado (e o
+    // da equipa) antes de mostrar o valor, para não avisar com dados velhos.
+    await store.refreshTracked();
+    final g = _booking.teamGroupId;
+    if (_booking.isTeam && g != null) await store.loadTeam(g);
+    if (!mounted) return;
+    final b = _booking;
     // S2 (01/11/2026): numa série, cancelar é SÓ esta limpeza — a série
     // continua (o servidor já não a mata). Para acabar com ela, o segundo
     // botão leva ao "Parar a série toda".
@@ -219,15 +282,23 @@ class _CleaningTrackingScreenState extends State<CleaningTrackingScreen> {
     }
     if (escolha != _EscolhaCancelar.esta) return;
     try {
-      await store.cancelBooking(b.id);
-      // Liberta a retenção do cartão / estorna MB Way (no-op sem PI).
+      final cancelada = await store.cancelBooking(b.id);
+      // Liberta a retenção do cartão / estorna MB Way (no-op sem PI): o
+      // servidor devolve o total menos a taxa de deslocação, se houver.
       // Prémio do check-in: não houve pagamento; o vale volta sozinho.
       if (b.paymentMethod != 'cash' && b.paymentMethod != 'premio') {
-        store.reversePayment(b.id);
+        store.reversePayment(cancelada?.id ?? b.id);
       }
       if (!mounted) return;
+      // O valor que conta é o do servidor (a profissional pode ter saído
+      // entre o aviso e a confirmação).
+      final taxa = cancelada?.cancelFeeCents ?? 0;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Limpeza cancelada.'.tr)),
+        SnackBar(
+            content: Text(taxa > 0
+                ? 'Limpeza cancelada. Taxa de deslocação: {0}.'
+                    .trArgs([CleaningLabels.euro(taxa)])
+                : 'Limpeza cancelada, sem custos.'.tr)),
       );
       // A série continua: volta a ler a próxima data.
       _carregarSerie();
@@ -483,6 +554,15 @@ class _CleaningTrackingScreenState extends State<CleaningTrackingScreen> {
                   onPay: _payNow),
               const SizedBox(height: Spacing.lg),
             ],
+            if (b.isTeam) ...[
+              _TeamCard(
+                team: store.teamOf(b),
+                nomes: _nomesEquipa,
+                booking: b,
+                onRefresh: _carregarEquipa,
+              ),
+              const SizedBox(height: Spacing.lg),
+            ],
             if (b.cleanerId != null) ...[
               _CleanerCard(profile: _cleanerProfile, onCall: _callCleaner),
               // Chat disponível de "confirmada" até o cliente confirmar
@@ -736,7 +816,10 @@ class _CancelledBanner extends StatelessWidget {
                         color: AppColors.textPrimary)),
                 if (booking.cancelFeeCents > 0)
                   Text(
-                    'Taxa de cancelamento: {0}'.trArgs([CleaningLabels.euro(booking.cancelFeeCents)]),
+                    booking.cancelledBy == 'client'
+                        ? 'Taxa de deslocação (a profissional já estava a caminho): {0}'
+                            .trArgs([CleaningLabels.euro(booking.cancelFeeCents)])
+                        : 'Taxa de cancelamento: {0}'.trArgs([CleaningLabels.euro(booking.cancelFeeCents)]),
                     style: const TextStyle(
                         color: AppColors.textSecondary, fontSize: 13),
                   ),
@@ -814,6 +897,133 @@ class _CleanerCard extends StatelessWidget {
   }
 }
 
+/// Equipa (19/11/2026): cada vaga com a sua profissional ("Maria ✓",
+/// "Vaga 2 — à espera"), o chat com cada uma e, em dinheiro, quanto se
+/// entrega a cada uma.
+class _TeamCard extends StatelessWidget {
+  const _TeamCard({
+    required this.team,
+    required this.nomes,
+    required this.booking,
+    required this.onRefresh,
+  });
+  final List<CleaningBooking> team;
+  final Map<String, String> nomes;
+  final CleaningBooking booking;
+  final Future<void> Function() onRefresh;
+
+  @override
+  Widget build(BuildContext context) {
+    final vagas = team.isEmpty ? [booking] : team;
+    final confirmadas = vagas.where((t) => t.cleanerId != null).length;
+    final shares = {for (final t in vagas) t.myShareCents};
+    return Container(
+      key: const Key('limpeza_equipa_cartao'),
+      padding: const EdgeInsets.all(Spacing.lg),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(Radii.lg),
+        border: Border.all(color: AppColors.divider),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.groups_outlined, color: AppColors.primary),
+              const SizedBox(width: Spacing.sm),
+              Expanded(
+                child: Text(
+                  'A tua equipa · {0} de {1} confirmadas'
+                      .trArgs([confirmadas, booking.teamSize]),
+                  style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.textPrimary),
+                ),
+              ),
+              IconButton(
+                tooltip: 'Atualizar'.tr,
+                icon: const Icon(Icons.refresh, size: 20),
+                onPressed: onRefresh,
+              ),
+            ],
+          ),
+          for (final t in vagas)
+            Padding(
+              padding: const EdgeInsets.only(top: Spacing.xs),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(
+                        t.status.isCancelled
+                            ? Icons.cancel_outlined
+                            : t.cleanerId != null
+                                ? Icons.check_circle
+                                : Icons.hourglass_top,
+                        size: 18,
+                        color: t.cleanerId != null && !t.status.isCancelled
+                            ? AppColors.primary
+                            : AppColors.textSubtle,
+                      ),
+                      const SizedBox(width: Spacing.xs),
+                      Expanded(
+                        child: Text(
+                          t.status.isCancelled
+                              ? 'Vaga {0} — {1}'
+                                  .trArgs([t.teamSlot, t.status.labelPt])
+                              : t.cleanerId != null
+                                  ? '{0} ✓ · {1}'.trArgs([
+                                      nomes[t.id] ?? 'Vaga {0}'.trArgs([t.teamSlot]),
+                                      t.status.labelPt,
+                                    ])
+                                  : 'Vaga {0} — à espera de profissional'
+                                      .trArgs([t.teamSlot]),
+                          style: const TextStyle(color: AppColors.textPrimary),
+                        ),
+                      ),
+                    ],
+                  ),
+                  // Cada profissional tem o seu chat (vaga 1 usa o de cima).
+                  if (t.teamSlot > 1 &&
+                      t.cleanerId != null &&
+                      const [
+                        CleaningStatus.accepted,
+                        CleaningStatus.onTheWay,
+                        CleaningStatus.inProgress,
+                        CleaningStatus.done,
+                      ].contains(t.status))
+                    CleaningChatButton(
+                      bookingId: t.id,
+                      myRole: 'client',
+                      title: nomes[t.id] ?? 'Vaga {0}'.trArgs([t.teamSlot]),
+                    ),
+                ],
+              ),
+            ),
+          if (booking.paymentMethod == 'cash') ...[
+            const SizedBox(height: Spacing.sm),
+            Text(
+              shares.length == 1
+                  ? 'Em dinheiro: entregas {0} a cada profissional.'
+                      .trArgs([CleaningLabels.euro(shares.first)])
+                  : 'Em dinheiro: {0}.'.trArgs([
+                      vagas
+                          .map((t) => 'vaga ${t.teamSlot} ${CleaningLabels.euro(t.myShareCents)}')
+                          .join(' · ')
+                    ]),
+              key: const Key('limpeza_equipa_dinheiro'),
+              style: const TextStyle(
+                  color: AppColors.textSecondary, fontSize: 13),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
 class _DetailsCard extends StatelessWidget {
   const _DetailsCard({required this.booking});
   final CleaningBooking booking;
@@ -848,6 +1058,22 @@ class _DetailsCard extends StatelessWidget {
               }),
           if (b.notes.isNotEmpty) _row('Notas'.tr, b.notes),
           const Divider(height: Spacing.lg),
+          if (b.isTeam) ...[
+            // Equipa: o preço de uma profissional × N; produtos uma vez só;
+            // cada profissional conduz e recebe a sua deslocação.
+            _row('Equipa'.tr,
+                '{0} profissionais × {1} h'.trArgs([b.teamSize, b.hours ?? 0])),
+            _row('Trabalho'.tr,
+                '{0} × {1}'.trArgs([b.teamSize, CleaningLabels.euro(b.perProWorkCents)])),
+            if (b.teamProductsCents > 0)
+              _row('Produtos'.tr, '+ ${CleaningLabels.euro(b.teamProductsCents)}'),
+            if (b.travelFeeCents > 0)
+              _row(CleaningLabels.travelFeeLabel(b.travelDistanceKm),
+                  '+ {0} × {1}'.trArgs([b.teamSize, CleaningLabels.euro(b.travelFeeCents)])),
+            if (b.checkinPremioCents > 0)
+              _row('Prémio do check-in'.tr, '- ${CleaningLabels.euro(b.checkinPremioCents)}'),
+            _row('Total'.tr, CleaningLabels.euro(b.clientTotalCents), bold: true),
+          ] else ...[
           _row('Base'.tr, CleaningLabels.euro(b.baseCents)),
           if (b.typeSurchargeCents > 0)
             _row('Suplemento'.tr, '+ ${CleaningLabels.euro(b.typeSurchargeCents)}'),
@@ -856,7 +1082,16 @@ class _DetailsCard extends StatelessWidget {
                 '- ${CleaningLabels.euro(b.recurringDiscountCents)}'),
           if (b.productsFeeCents > 0)
             _row('Produtos'.tr, '+ ${CleaningLabels.euro(b.productsFeeCents)}'),
+          // Taxa de deslocação (19/11/2026): já dentro do total; km de estrada
+          // gravados pelo servidor na reserva.
+          if (b.travelFeeCents > 0)
+            _row(CleaningLabels.travelFeeLabel(b.travelDistanceKm),
+                '+ ${CleaningLabels.euro(b.travelFeeCents)}'),
+          // Prémio do check-in (28/11/2026): já descontado no total que o cliente paga.
+          if (b.checkinPremioCents > 0)
+            _row('Prémio do check-in'.tr, '- ${CleaningLabels.euro(b.checkinPremioCents)}'),
           _row('Total'.tr, CleaningLabels.euro(b.totalCents), bold: true),
+          ],
         ],
       ),
     );

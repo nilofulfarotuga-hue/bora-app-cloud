@@ -488,6 +488,12 @@ begin
     'tem_foto', (pp.receita_foto_path is not null or pp.pedido_foto_path is not null),
     'tem_codigos', (pp.receita_numero is not null),
     'dados_apagados_em', pp.dados_apagados_em,
+    -- 18/11/2026 (farmacia_peca_aqui): mantidos ao juntar a 28/11.
+    'descricao', case when pp.tipo = 'pedido_livre' then pp.descricao end,
+    'itens_disponiveis', pp.itens_disponiveis,
+    'motivo_texto', pp.motivo_texto,
+    'volta_a_ter', pp.volta_a_ter,
+    'lembrete_cliente_em', pp.lembrete_cliente_em,
     -- 17/11/2026: pedido ligado, estafeta e pagamento em curso.
     'order_id', pp.order_id,
     'pedido_estado', o.status,

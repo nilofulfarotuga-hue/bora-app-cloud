@@ -7,7 +7,10 @@ import '../../../models/cleaning_models.dart';
 import '../../../stores/cleaning_store.dart';
 import '../../../utils/hora_lisboa.dart';
 import '../../../widgets/bora/bora.dart';
+import '../../../widgets/escolha_tipo_limpeza.dart';
 import '../../../widgets/selo_serie_limpeza.dart';
+import 'cleaning_plan_screen.dart';
+import 'cleaning_plan_wizard_screen.dart';
 import 'cleaning_tracking_screen.dart';
 import 'cleaning_wizard_screen.dart';
 
@@ -46,10 +49,34 @@ class _CleaningBookingsScreenState extends State<CleaningBookingsScreen> {
     await store.carregarSeries();
   }
 
-  void _openWizard() {
+  /// 28/11/2026 (planos): primeiro escolhe-se "Uma vez", "Plano (mais barato)" ou
+  /// "Limpeza para empresas". "Uma vez" é o assistente de sempre, sem mudanças.
+  Future<void> _openWizard() async {
+    // 28/11/2026 (redesenho didático): três cartões grandes, com o preço grande.
+    final escolha = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (ctx) => SafeArea(
+        child: SingleChildScrollView(
+          child: EscolhaTipoLimpeza(onEscolha: (k) => Navigator.pop(ctx, k)),
+        ),
+      ),
+    );
+    if (!mounted || escolha == null) return;
+    final Widget destino = switch (escolha) {
+      'plano' => const CleaningPlanWizardScreen(segment: 'casa'),
+      'empresa' => const CleaningPlanWizardScreen(segment: 'empresa'),
+      _ => const CleaningWizardScreen(),
+    };
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => destino));
+    _recarregar();
+  }
+
+  void _openPlan() {
     Navigator.push(
       context,
-      MaterialPageRoute(builder: (_) => const CleaningWizardScreen()),
+      MaterialPageRoute(builder: (_) => const CleaningPlanScreen()),
     ).then((_) => _recarregar());
   }
 
@@ -96,7 +123,17 @@ class _CleaningBookingsScreenState extends State<CleaningBookingsScreen> {
     final past = store.pastBookings;
 
     return Scaffold(
-      appBar: BoraScreenAppBar(title: 'Limpeza da casa'.tr),
+      appBar: BoraScreenAppBar(
+        title: 'Limpeza da casa'.tr,
+        actions: [
+          TextButton.icon(
+            key: const Key('limpeza-o-meu-plano'),
+            onPressed: _openPlan,
+            icon: const Icon(Icons.event_repeat),
+            label: Text('O meu plano'.tr),
+          ),
+        ],
+      ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : store.bookings.isEmpty

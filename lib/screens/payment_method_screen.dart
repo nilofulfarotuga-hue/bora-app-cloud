@@ -49,6 +49,7 @@ import '../widgets/valor_com_risco.dart';
 import '../l10n/tr.dart';
 import '../widgets/mbway_espera_pedido_dialog.dart';
 import '../utils/euros.dart';
+import 'complete_profile_screen.dart' show garantirContactoDoCliente;
 
 /// Mensagem única do bloqueio de "Em breve" no pagamento (PT-PT).
 const String _kComingSoonPaymentMessage =
@@ -924,7 +925,10 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen>
                         // cobrada pelo servidor mas ausente deste resumo.
                         if (sacoMostrado > 0)
                           _SummaryRow(
-                              label: 'Saco para viagem'.tr,
+                              // 23/11/2026: nome e valor vêm da cotação.
+                              label: resumo.embalagemDaLoja
+                                  ? 'Embalagem'.tr
+                                  : 'Saco para viagem'.tr,
                               value: sacoMostrado),
                         if (smallOrderFee > 0)
                           _SummaryRow(
@@ -1244,6 +1248,14 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen>
     final agendar = _mensagemErroAgendamento(context.read<CartStore>());
     if (agendar != null) return agendar;
     final err = orderStore.lastCreateOrderError ?? '';
+    // 28/11/2026: o servidor recusa pedidos sem telemóvel ou sem morada exata
+    // (gatilho _a0_pedido_exige_contacto). Nunca o genérico.
+    if (err.contains('SEM_TELEFONE')) {
+      return 'Falta o teu telemóvel: o estafeta precisa dele para te contactar. Põe-no e tenta de novo.'.tr;
+    }
+    if (err.contains('SEM_MORADA') || err.contains('MISSING_DROPOFF_COORDS')) {
+      return 'Falta a morada exata da entrega (rua e número da porta). Põe-na e tenta de novo.'.tr;
+    }
     if (err.contains('delivery_distance_exceeded')) {
       final m = RegExp(r'>\s*(\d+(?:[.,]\d+)?)\s*km').firstMatch(err);
       final max = m?.group(1) ?? '15';
@@ -1263,13 +1275,32 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen>
     }
     // 11/11/2026: loja parceira fora do horário (a app trava antes do servidor).
     if (err.contains('STORE_CLOSED')) {
-      return 'A loja está fechada agora. Tenta quando abrir.'.tr;
+      return _mensagemLojaFechada(context.read<CartStore>());
     }
     if (err.contains('TAKEAWAY_NOT_ENABLED') ||
         err.contains('TAKEAWAY_REQUIRES_PARTNER')) {
       return 'Esta loja não aceita "Ir buscar". Escolhe entrega.'.tr;
     }
     return 'Não foi possível criar o pedido. Tente novamente.'.tr;
+  }
+
+  /// 27/11/2026 (caso Sabores do Brasil): loja fechada e pedido "para agora".
+  /// Diz quando abre (o aviso da loja) e o que fazer — voltar ao carrinho e
+  /// marcar a hora, quando a loja aceita agendamento. Nunca o genérico.
+  String _mensagemLojaFechada(CartStore cart) {
+    final aviso = cart.avisoLojaFechada.trim().isNotEmpty
+        ? cart.avisoLojaFechada.trim()
+        : 'A loja está fechada agora.'.tr;
+    // Só manda marcar quem ainda não marcou (com hora marcada ou encomenda de
+    // festa, "volta e marca" seria uma frase errada).
+    final jaMarcou =
+        AgendarPedidoEstado.instance.escolhaPara(cart.vendorRestaurantId) ||
+            cart.carrinhoEncomendaFesta;
+    if (cart.agendamentoDisponivel && !jaMarcou) {
+      return '{0} Volta ao carrinho e marca o pedido para quando a loja abrir.'
+          .trArgs([aviso]);
+    }
+    return '{0} Tenta quando abrir.'.trArgs([aviso]);
   }
 
   /// A frase para o cliente quando a hora marcada foi recusada antes de criar
@@ -1465,6 +1496,17 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen>
     // Pre-flight: block payment if delivery address is not set.
     // This prevents charging the user and then failing at order creation.
     final cartStore = context.read<CartStore>();
+    // 28/11/2026 (Danilo 09:38): "não tem como fazer pedido sem telefone e sem
+    // morada". Também os Favores (que chegam aqui sem passar pelo carrinho):
+    // falta o telemóvel ou a morada exata → passo "Falta só isto", e volta-se
+    // aqui com tudo como estava. "Ir buscar" só precisa do telemóvel.
+    final contactoOk = await garantirContactoDoCliente(
+      context,
+      precisaMorada: !cartStore.isTakeaway,
+      exigirMoradaGuardada: false,
+      categoria: cartStore.errandSession != null ? 'favor' : 'pagamento',
+    );
+    if (!contactoOk || !context.mounted) return;
     // "Ir buscar": o cliente vai à loja — não há morada de entrega a exigir.
     if (!cartStore.isTakeaway &&
         (cartStore.deliveryLocation == null ||
@@ -1651,7 +1693,10 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen>
         setState(() => _isProcessing = false);
         messenger.showSnackBar(SnackBar(
             content: Text(_mensagemErroAgendamento(cartStore) ??
-                'Não foi possível iniciar o pagamento. Tente novamente.'.tr)));
+                // 27/11/2026: loja fechada (o travão da app diz porquê).
+                ((orderStore.lastCreateOrderError ?? '').contains('STORE_CLOSED')
+                    ? _mensagemLojaFechada(cartStore)
+                    : 'Não foi possível iniciar o pagamento. Tente novamente.'.tr))));
         return;
       }
 

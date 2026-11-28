@@ -11,6 +11,7 @@ import '../models/order_model.dart' show PaymentMethod;
 import '../services/tip_service.dart';
 import '../services/wallet_service.dart';
 import '../services/weight_portions.dart';
+import '../auth/auth_store.dart';
 import '../stores/cart_store.dart';
 import '../stores/order_store.dart';
 import '../stores/restaurant_store.dart';
@@ -334,6 +335,18 @@ class _CheckoutPanelState extends State<_CheckoutPanel> {
       ..showSnackBar(SnackBar(content: Text('Escolhe a hora da entrega'.tr)));
   }
 
+  /// 27/11/2026: loja fechada sem como marcar a hora (agendamento desligado
+  /// ou loja sem janelas). Diz quando abre — nunca um botão mudo.
+  void _mostrarLojaFechadaSemHora() {
+    final aviso = context.read<CartStore>().avisoLojaFechada.trim();
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        key: const Key('snack-loja-fechada-sem-hora'),
+        content: Text(aviso.isNotEmpty ? aviso : 'A loja está fechada agora.'.tr),
+      ));
+  }
+
   Future<void> _comTravaPagamento(Future<void> Function() accao) async {
     if (_aAbrirPagamento) return;
     setState(() => _aAbrirPagamento = true);
@@ -607,7 +620,11 @@ class _CheckoutPanelState extends State<_CheckoutPanel> {
                       ),
                     if (resumo.saco > 0)
                       _SummaryRow(
-                          label: 'Saco para viagem'.tr, value: resumo.saco),
+                          // 23/11/2026: "Embalagem" quando a loja a cobra.
+                          label: resumo.embalagemDaLoja
+                              ? 'Embalagem'.tr
+                              : 'Saco para viagem'.tr,
+                          value: resumo.saco),
                     if (cartStore.smallOrderFee > 0)
                       _SummaryRow(
                         label: 'Taxa de pedido pequeno'.tr,
@@ -825,14 +842,33 @@ class _CheckoutPanelState extends State<_CheckoutPanel> {
                   ? null
                   : cartStore.agendamentoEmFalta
                   ? _mostrarAgendamentoEmFalta
+                  : cartStore.fechadaSemHora
+                  ? _mostrarLojaFechadaSemHora
                   : () => _comTravaPagamento(() async {
+                      // 27/11/2026 (regra 6): o convidado que entra na conta
+                      // a meio do pedido volta a ler o agendamento e as
+                      // janelas desta loja; o carrinho mantém-se.
+                      final eraConvidado =
+                          context.read<AuthStore>().currentClient == null;
                       // BLOCO C.3 (2026-09-05) — porta única de contacto: sem
                       // nome/telemóvel válidos, o cliente é bloqueado aqui
                       // antes de seguir para pagamento (ver
                       // garantirContactoDoCliente em complete_profile_screen.dart).
-                      final contactoOk =
-                          await garantirContactoDoCliente(context);
+                      // 28/11/2026 (Danilo): sem telemóvel e sem morada
+                      // exata não há pedido — o passo "Falta só isto".
+                      final contactoOk = await garantirContactoDoCliente(
+                          context,
+                          precisaMorada: !cartStore.isTakeaway,
+                          categoria: 'carrinho');
                       if (!contactoOk || !context.mounted) return;
+                      if (eraConvidado) {
+                        await cartStore.relerAgendamento();
+                        if (!context.mounted) return;
+                        if (cartStore.agendamentoEmFalta) {
+                          _mostrarAgendamentoEmFalta();
+                          return;
+                        }
+                      }
 
                       cartStore.setWalletApplied(
                           _useWalletBalance ? walletAppliedCents : 0);

@@ -6,9 +6,11 @@ import 'admin_order_edits_screen.dart';
 import '../../config/app_spacing.dart';
 import '../../widgets/admin/escolher_estafeta_sheet.dart';
 import '../../widgets/private_bucket_image.dart';
+import '../../widgets/saco_ou_embalagem.dart';
 import '../../widgets/admin/admin_fatura_nif_section.dart';
 import '../../widgets/admin/admin_substituicao_section.dart';
 import '../../widgets/admin/admin_rascunho_compra_section.dart';
+import '../../widgets/admin/admin_saco_viagem_section.dart';
 import '../../widgets/admin/admin_favor_passos_section.dart';
 import '../../widgets/admin/admin_entregue_sem_codigo_button.dart';
 import '../../widgets/admin/admin_recibo_cliente_section.dart';
@@ -469,6 +471,9 @@ class _SummaryTab extends StatelessWidget {
           // 14/11/2026 (compra guardada): o que o entregador já marcou na
           // lista de compras. Sem rascunho não desenha nada.
           AdminRascunhoCompraSection(orderId: order['id'] as String),
+          // 20/11/2026: sacola para viagem do restaurante não-parceiro —
+          // marcada por quem e quando, e alerta se fechou sem ela.
+          AdminSacoViagemSection(orderId: order['id'] as String),
           // 31/10/2026: peso variável dos mercados não-parceiros — o valor da
           // balança que o estafeta escreveu. Sem ajustes não desenha nada.
           AdminAjustesPesoSection(orderId: order['id'] as String),
@@ -1189,7 +1194,15 @@ class _CashBreakdownCardState extends State<_CashBreakdownCard> {
               _kv('Produtos', eur(_num('produtos'))),
               _kv('Entrega', eur(_num('entrega'))),
               _kv('Taxa de serviço', eur(_num('taxa_servico'))),
-              _kv('Sacos', eur(_num('sacos'))),
+              // Embalagem da loja (23/11/2026): o servidor diz se o bag_fee
+              // é a embalagem (100 % da loja, fora da receita da Bora).
+              SacoOuEmbalagem(
+                restaurantId: widget.order['restaurant_id']?.toString(),
+                bagFee: _num('sacos'),
+                builder: (context, embalagem) => _kv(
+                    embalagem ? 'Embalagem (da loja)' : 'Sacos',
+                    eur(_num('sacos'))),
+              ),
               _kv('Ganho do entregador', eur(_num('ganho_estafeta'))),
               _kv('Valor do talão da loja', eur(talao)),
               const Divider(),

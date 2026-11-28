@@ -51,6 +51,9 @@ import 'screens/admin/admin_agentes_email_screen.dart';
 import 'screens/admin/admin_decisoes_screen.dart';
 import 'screens/admin/admin_caixa_guardados_screen.dart';
 import 'screens/admin/admin_motores_screen.dart';
+import 'screens/admin/admin_autorizacoes_screen.dart';
+import 'screens/admin/admin_sentinela_screen.dart';
+import 'screens/admin/admin_licoes_robos_screen.dart';
 import 'screens/admin/admin_maiores_18_screen.dart';
 import 'screens/admin/admin_tvde_conformidade_screen.dart';
 import 'screens/admin/admin_dashboard_screen.dart';
@@ -79,6 +82,7 @@ import 'screens/admin/admin_web_health_screen.dart';
 import 'screens/admin/admin_orphan_payments_screen.dart';
 import 'screens/admin/admin_saude_chaves_screen.dart';
 import 'screens/admin/admin_vigia_servidor_screen.dart';
+import 'screens/admin/admin_lupa_sugestoes_screen.dart';
 import 'screens/admin/admin_motoristas_documentos_screen.dart';
 import 'screens/admin/admin_comprovativo_atividade_screen.dart';
 import 'screens/admin/admin_revisoes_screen.dart';
@@ -95,6 +99,7 @@ import 'screens/admin/admin_support_tickets_screen.dart';
 import 'screens/admin/admin_cancellations_screen.dart';
 import 'screens/admin/admin_suporte_conversas_screen.dart';
 import 'screens/admin/admin_conversas_ao_vivo_screen.dart';
+import 'screens/admin/admin_chamadas_voz_screen.dart';
 import 'screens/admin/admin_tvde_chats_screen.dart';
 import 'screens/admin/admin_tvde_pagos_sem_corrida_screen.dart';
 import 'screens/admin/admin_tvde_roundtrips_screen.dart';
@@ -938,7 +943,14 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
           create: (_) => DriverStore(),
         ),
         ChangeNotifierProvider<RestaurantStore>(
-          create: (_) => RestaurantStore(),
+          create: (context) {
+            final store = RestaurantStore();
+            // 27/11/2026: o carrinho de Festas sabe se leva encomenda de festa
+            // pela prateleira dos produtos.
+            context.read<CartStore>().categoriaDoProduto =
+                store.productCategoryById;
+            return store;
+          },
         ),
         ChangeNotifierProvider<ReservationStore>(
           create: (_) => ReservationStore(),
@@ -1090,6 +1102,12 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
           '/admin/agentes-email': (_) => const AdminAgentesEmailScreen(),
           // Missão 02/09/2026 (noite) — Motores: o roteador Motor Bora (quota, latência, pausar)
           '/admin/motores': (_) => const AdminMotoresScreen(),
+          // Missão hermes-diretor-2026-11-20 (B10) — o Danilo vê e manda no Hermes (o robô diretor):
+          // autorizações (o Hermes manda o link /admin/autorizacoes/<id>, tratado no onGenerateRoute),
+          // sentinela (o vigia) e lições dos robôs.
+          '/admin/autorizacoes': (_) => const AdminAutorizacoesScreen(),
+          '/admin/sentinela': (_) => const AdminSentinelaScreen(),
+          '/admin/licoes-robos': (_) => const AdminLicoesRobosScreen(),
           // Missão jev-decisor-2026-09-23 — Decisor (Jev/Gemini): lista, custo do dia, sombra/ativo.
           '/admin/decisoes': (_) => const AdminDecisoesScreen(),
           // Missão sistema-conteudo-14-11 (bloco 5.3) — Caixa de guardados + "Correr agora" do agente de segunda.
@@ -1163,6 +1181,8 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
           '/admin/system-health': (_) => const AdminSaudeChavesScreen(),
           // [16/11, servidor-nao-travar] deep link do aviso "SERVIDOR CARREGADO".
           '/admin/vigia-servidor': (_) => const AdminVigiaServidorScreen(),
+          // [17/11 · lupa-sugestoes] o que a lupa sugere com 1-2 letras.
+          '/admin/lupa-sugestoes': (_) => const AdminLupaSugestoesScreen(),
           // [Ficha legal · 23/09] deep link do aviso diário de documentos.
           '/admin/motoristas-documentos': (_) =>
               const AdminMotoristasDocumentosScreen(),
@@ -1225,6 +1245,8 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
           // Conversas ao vivo (15/11/2026): os 3 robôs numa lista só. A
           // conversa (/admin/conversas/<origem>/<id>) está no onGenerateRoute.
           '/admin/conversas': (_) => const AdminConversasAoVivoScreen(),
+          // Atendente de voz do telefone (25/11/2026): lista das chamadas.
+          kRotaChamadasVoz: (_) => const AdminChamadasVozScreen(),
           '/admin/carwash': (_) => const AdminCarwashScreen(),
           '/admin/encomendas-telefone': (_) =>
               const AdminEncomendasTelefoneScreen(),
@@ -1286,6 +1308,15 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
               );
             }
           }
+          // hermes-diretor B10: /admin/autorizacoes/<id> abre a lista com esse pedido em destaque.
+          if (name.startsWith('/admin/autorizacoes/')) {
+            final id = int.tryParse(Uri.decodeComponent(
+                name.substring('/admin/autorizacoes/'.length).split(RegExp(r'[?#]')).first));
+            return MaterialPageRoute<void>(
+              builder: (_) => AdminAutorizacoesScreen(destacarId: id),
+              settings: settings,
+            );
+          }
           // Adendo 1 m4 (08/11/2026): o aviso "cliente escreveu ao suporte"
           // (e o push do admin) abre logo a conversa dessa sessão.
           final sessaoSuporte = sessaoDoLink(name);
@@ -1299,6 +1330,15 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
           // Conversas ao vivo (15/11/2026): o aviso e o push de cada mensagem
           // de cliente (suporte da app, Amigo, lojas no WhatsApp) abrem logo
           // a conversa: /admin/conversas/<origem>/<id>.
+          // Atendente de voz (25/11/2026): o aviso e o push de cada chamada
+          // abrem logo a chamada: /admin/chamadas/<id>.
+          final chamadaVoz = chamadaVozDoLink(name);
+          if (chamadaVoz != null) {
+            return MaterialPageRoute<void>(
+              builder: (_) => AdminChamadaVozScreen(chamadaId: chamadaVoz),
+              settings: settings,
+            );
+          }
           final conversaAoVivo = conversaDoLink(name);
           if (conversaAoVivo != null) {
             return MaterialPageRoute<void>(

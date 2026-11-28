@@ -46,11 +46,14 @@ Nos Favores um estafeta faz um recado por ti: comprar alguma coisa numa loja, le
 ## Mercados e produtos ao quilo
 Nos mercados, os produtos ao quilo (fruta, carne, peixe) têm um preço estimado. O estafeta pesa e escreve o valor certo da etiqueta; pagas o valor real. Se ficar mais barato, a diferença volta para a tua carteira.
 
+## Farmácias: receita e pedidos especiais
+Nas farmácias parceiras há três botões no topo da loja. "Tenho receita": envias a foto da receita (ou o número e os códigos), assinas a autorização com o dedo e a farmácia diz se tem os medicamentos e quanto custam. "Não encontra o produto? Peça aqui": se o que procuras não aparece na loja, escreves o nome (podes juntar uma foto da caixa) e a farmácia confirma se tem e o preço. Também aparece o botão "Pedir à farmácia" quando pesquisas na loja e não encontras nada. Em ambos os casos só pagas depois de confirmares o valor; depois o estafeta vai buscar à farmácia e leva-te a casa. "Repetir todos os meses": depois de um pedido confirmado, a app avisa-te todos os meses para pedires outra vez. Em "Os meus pedidos à farmácia" vês o estado de cada pedido. A farmácia tem de estar aberta para receber o pedido.
+
 ## Reservas em restaurantes
 Para reservar mesa pagas 3 € adiantados. Quando chegas, o restaurante desconta 2 € na tua conta; o resto é a taxa da reserva. Podes cancelar sem custo até 2 horas antes da hora marcada. Se cancelares com menos de 2 horas ou não apareceres, os 3 € não são devolvidos.
 
 ## Limpezas
-Podes marcar uma limpeza em casa pela app, com preço fixo conforme o tamanho da casa. Os materiais custam 3 € a mais e as limpezas repetidas têm 10 % de desconto. Se cancelares nos primeiros 5 minutos depois de marcar, não pagas nada.
+Podes marcar uma limpeza em casa pela app, com preço fixo conforme o tamanho da casa. Os materiais custam 3 € a mais e as limpezas repetidas têm 10 % de desconto. Cancelar é grátis enquanto a profissional ainda não está a caminho. Se ela já estiver a caminho, pagas só a deslocação dela (5,00 €, ou a taxa de deslocação da limpeza se for maior); o resto do que pagaste por cartão ou MB Way volta sozinho. Se a profissional não começar 15 minutos depois da hora marcada, cancelar é grátis. A app mostra o valor antes de confirmares.
 
 ## Mudar o nome do perfil
 O nome do teu perfil não se muda na app. Para mudar o nome, fala com o Suporte e a equipa trata disso. A foto mudas tu no ecrã Perfil, tocando na câmara por cima da foto. O email é o teu acesso à conta e não se altera.

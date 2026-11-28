@@ -2,6 +2,7 @@
 // Model → Store → Screen. Todos os valores monetários em cents (int),
 // calculados SEMPRE server-side (RPC cleaning_quote / create_cleaning_booking).
 
+import '../l10n/tr.dart';
 import '../utils/hora_lisboa.dart';
 
 /// Estado da reserva de limpeza (espelha o CHECK de cleaning_bookings.status).
@@ -91,6 +92,27 @@ class CleaningLabels {
 
   static String euro(int cents) =>
       '€${(cents / 100).toStringAsFixed(2).replaceAll('.', ',')}';
+
+  /// "28,6" — km como o servidor os devolve (uma casa decimal, vírgula).
+  /// Sem casa decimal quando é redondo ("32").
+  static String km(double km) {
+    final t = km == km.roundToDouble()
+        ? km.toStringAsFixed(0)
+        : km.toStringAsFixed(1);
+    return t.replaceAll('.', ',');
+  }
+
+  /// Linha da taxa de deslocação: "Taxa de deslocação (28,6 km de estrada)".
+  static String travelFeeLabel(double? km) => km == null
+      ? 'Taxa de deslocação'.tr
+      : 'Taxa de deslocação ({0} km de estrada)'.trArgs([CleaningLabels.km(km)]);
+
+  /// "Ainda não fazemos limpezas a mais de 32 km da Guarda." — o número vem
+  /// SEMPRE do servidor (`max_distance_km`); sem ele, frase sem número.
+  static String outOfAreaMessage(double? maxKm) => maxKm == null
+      ? 'Ainda não fazemos limpezas tão longe da Guarda.'.tr
+      : 'Ainda não fazemos limpezas a mais de {0} km da Guarda.'
+          .trArgs([CleaningLabels.km(maxKm)]);
 
   /// "08/11 10:00" — dia/mês e hora de LISBOA de um instante (nunca o fuso
   /// do telemóvel). Para as linhas curtas da série ("próxima: …").
@@ -198,6 +220,37 @@ class CleaningBooking {
   final int cleanerEarningsCents;
   final int boraFeeCents;
   final int cancelFeeCents;
+
+  /// Deslocação que a profissional recebe quando o cliente cancela com ela
+  /// a caminho (24/11/2026): a taxa do cliente menos a parte da Bora. Entra
+  /// no acerto da semana. 0 nos outros cancelamentos.
+  final int cleanerCompensationCents;
+
+  /// Quando a profissional começou a limpeza (null enquanto não começou).
+  final DateTime? startedAt;
+
+  /// Taxa de deslocação (19/11/2026): já está DENTRO de [totalCents] e vai
+  /// inteira para a profissional. 0 a menos de 10 km de estrada da Guarda.
+  final int travelFeeCents;
+
+  /// Km de ESTRADA desde o centro da Guarda, calculados no servidor.
+  final double? travelDistanceKm;
+
+  /// Coordenadas da morada da limpeza.
+  final double? lat;
+  final double? lng;
+
+  /// Equipa (19/11/2026): uma reserva por profissional, ligadas por
+  /// [teamGroupId]. A vaga 1 tem o preço e o pagamento da equipa toda
+  /// ([totalCents] = total da equipa); as outras têm [totalCents] = 0.
+  final String? teamGroupId;
+  final int teamSize;
+  final int teamSlot;
+  final int? teamTotalCents;
+
+  /// Parte desta profissional (trabalho + a sua deslocação + parte dos
+  /// produtos). Em dinheiro é o que ela recebe do cliente.
+  final int? shareCents;
   final String? cancelReason;
   final String? cancelledBy;
   final String? offerCleanerId;
@@ -208,6 +261,16 @@ class CleaningBooking {
   /// Quando a marcação foi feita — os primeiros minutos
   /// (`cleaning_cancel_grace_minutes`) cancelam sem taxa (31/10/2026).
   final DateTime? createdAt;
+
+  /// Plano de limpeza (28/11/2026): a visita pertence a um plano (só cartão, cobrada
+  /// 24 h antes com a profissional confirmada). null nas reservas de sempre.
+  final String? planId;
+  bool get isPlanVisit => planId != null;
+
+  /// Prémio do check-in descontado nesta marcação (28/11/2026). 0 = sem prémio.
+  /// O total (totalCents) já vem com o prémio descontado; a Bora paga a diferença.
+  final int checkinPremioCents;
+  final String? checkinValeId;
 
   const CleaningBooking({
     required this.id,
@@ -238,6 +301,17 @@ class CleaningBooking {
     required this.cleanerEarningsCents,
     required this.boraFeeCents,
     required this.cancelFeeCents,
+    this.cleanerCompensationCents = 0,
+    this.startedAt,
+    this.travelFeeCents = 0,
+    this.travelDistanceKm,
+    this.lat,
+    this.lng,
+    this.teamGroupId,
+    this.teamSize = 1,
+    this.teamSlot = 1,
+    this.teamTotalCents,
+    this.shareCents,
     this.cancelReason,
     this.cancelledBy,
     this.offerCleanerId,
@@ -245,6 +319,9 @@ class CleaningBooking {
     this.doneAt,
     this.completedAt,
     this.createdAt,
+    this.planId,
+    this.checkinPremioCents = 0,
+    this.checkinValeId,
   });
 
   factory CleaningBooking.fromSupabase(Map<String, dynamic> m) {
@@ -280,6 +357,17 @@ class CleaningBooking {
       cleanerEarningsCents: i(m['cleaner_earnings_cents']),
       boraFeeCents: i(m['bora_fee_cents']),
       cancelFeeCents: i(m['cancel_fee_cents']),
+      cleanerCompensationCents: i(m['cleaner_compensation_cents']),
+      startedAt: ts(m['started_at']),
+      travelFeeCents: i(m['travel_fee_cents']),
+      travelDistanceKm: (m['travel_distance_km'] as num?)?.toDouble(),
+      lat: (m['lat'] as num?)?.toDouble(),
+      lng: (m['lng'] as num?)?.toDouble(),
+      teamGroupId: m['team_group_id'] as String?,
+      teamSize: (m['team_size'] as num?)?.toInt() ?? 1,
+      teamSlot: (m['team_slot'] as num?)?.toInt() ?? 1,
+      teamTotalCents: (m['team_total_cents'] as num?)?.toInt(),
+      shareCents: (m['share_cents'] as num?)?.toInt(),
       cancelReason: m['cancel_reason'] as String?,
       cancelledBy: m['cancelled_by'] as String?,
       offerCleanerId: m['offer_cleaner_id'] as String?,
@@ -287,6 +375,9 @@ class CleaningBooking {
       doneAt: ts(m['done_at']),
       completedAt: ts(m['completed_at']),
       createdAt: ts(m['created_at']),
+      planId: m['plan_id'] as String?,
+      checkinPremioCents: i(m['checkin_premio_cents']),
+      checkinValeId: m['checkin_vale_id'] as String?,
     );
   }
 
@@ -297,6 +388,31 @@ class CleaningBooking {
   String get recurrenceLabel =>
       CleaningLabels.recurrences[recurrence] ?? recurrence;
   bool get isRecurring => recurrence != 'single';
+
+  /// Limpeza com mais do que uma profissional.
+  bool get isTeam => teamGroupId != null && teamSize > 1;
+
+  /// Vaga 2..N de uma equipa: não aparece nas listas do cliente (o cliente
+  /// vê a equipa pela vaga 1, que tem o preço e o pagamento).
+  bool get isTeamSister => isTeam && teamSlot > 1;
+
+  /// Quanto ESTA profissional recebe do cliente em dinheiro. Fora de equipa
+  /// é o total de sempre.
+  int get myShareCents => isTeam ? (shareCents ?? 0) : totalCents;
+
+  /// Total que o cliente paga (a equipa toda).
+  int get clientTotalCents => isTeam ? (teamTotalCents ?? totalCents) : totalCents;
+
+  /// Trabalho de UMA profissional (base + extra do tipo − desconto da série).
+  int get perProWorkCents =>
+      baseCents + typeSurchargeCents - recurringDiscountCents;
+
+  /// Produtos de limpeza da equipa toda (uma vez só). Na vaga 1 sai do total
+  /// da equipa menos o trabalho e a deslocação de cada profissional.
+  int get teamProductsCents => isTeam
+      ? (clientTotalCents - teamSize * (perProWorkCents + travelFeeCents))
+          .clamp(0, 1 << 30)
+      : productsFeeCents;
 
   /// O cliente pediu esta profissional pelo nome (S4): "Cliente habitual".
   bool pedidaPor(String? cleanerId) =>
@@ -337,6 +453,104 @@ class CleaningBooking {
   }
 }
 
+/// Cancelamento pelo CLIENTE (regra do Danilo de 24/11/2026). Espelho, só
+/// para MOSTRAR antes de confirmar, da conta do servidor
+/// (`cancel_cleaning_booking`, migração 20261124055354); quem decide o valor
+/// é sempre o servidor. Os números vêm das definições
+/// `cleaning_cancel_travel_comp_cents`, `cleaning_cancel_bora_cut_cents` e
+/// `cleaning_pro_late_no_fee_minutes` — nunca cravados aqui.
+///
+///  * profissional atrasada (não começou [atrasoMinutos] depois da hora):
+///    ninguém paga nada;
+///  * nenhuma profissional a caminho: grátis;
+///  * cada profissional a caminho: o cliente paga a deslocação dela, o maior
+///    entre o mínimo e a taxa de deslocação dessa vaga; a profissional
+///    recebe isso menos a parte da Bora.
+class CancelamentoLimpeza {
+  const CancelamentoLimpeza({
+    required this.taxaClienteCents,
+    required this.profissionaisACaminho,
+    required this.profissionalAtrasada,
+  });
+
+  /// O que o cliente paga (0 = grátis).
+  final int taxaClienteCents;
+
+  /// Quantas profissionais já estavam a caminho (e contam para a taxa).
+  final int profissionaisACaminho;
+
+  /// A profissional não começou depois da tolerância: cancelamento sem taxa.
+  final bool profissionalAtrasada;
+
+  bool get gratis => taxaClienteCents <= 0;
+
+  /// O que volta ao cliente de um pagamento por cartão/MB Way: o total
+  /// menos a taxa (`cleaning-checkout`, ação reverse).
+  static int devolvidoCents(int totalPagoCents, int taxaCents) {
+    final r = totalPagoCents - taxaCents;
+    return r > 0 ? r : 0;
+  }
+
+  /// Deslocação de UMA vaga quando a profissional está a caminho.
+  static int deslocacaoDaVaga(CleaningBooking vaga, int minimoCents) =>
+      vaga.travelFeeCents > minimoCents ? vaga.travelFeeCents : minimoCents;
+
+  /// O que a profissional recebe de uma deslocação (taxa menos a parte da
+  /// Bora; nunca negativo).
+  static int compensacaoProfissional(int taxaVagaCents, int parteBoraCents) {
+    final r = taxaVagaCents - parteBoraCents;
+    return r > 0 ? r : 0;
+  }
+
+  static bool _aCaminho(CleaningBooking v) =>
+      v.status == CleaningStatus.onTheWay && v.startedAt == null;
+
+  /// Conta para a reserva [principal] (numa equipa, a vaga 1, onde está o
+  /// pagamento) e as outras vagas da [equipa] (pode trazer a principal; é
+  /// ignorada).
+  static CancelamentoLimpeza calcular({
+    required CleaningBooking principal,
+    Iterable<CleaningBooking> equipa = const [],
+    required DateTime agora,
+    required int minimoCents,
+    required int atrasoMinutos,
+  }) {
+    final atrasada = principal.startedAt == null &&
+        agora.toUtc().isAfter(principal.scheduledAt
+            .toUtc()
+            .add(Duration(minutes: atrasoMinutos)));
+    if (atrasada) {
+      return const CancelamentoLimpeza(
+          taxaClienteCents: 0,
+          profissionaisACaminho: 0,
+          profissionalAtrasada: true);
+    }
+    var taxa = 0;
+    var n = 0;
+    if (_aCaminho(principal)) {
+      taxa += deslocacaoDaVaga(principal, minimoCents);
+      n++;
+    }
+    if (principal.teamGroupId != null && principal.teamSlot == 1) {
+      for (final v in equipa) {
+        if (v.id == principal.id ||
+            v.teamGroupId != principal.teamGroupId ||
+            v.teamSlot <= 1) {
+          continue;
+        }
+        if (_aCaminho(v)) {
+          taxa += deslocacaoDaVaga(v, minimoCents);
+          n++;
+        }
+      }
+    }
+    return CancelamentoLimpeza(
+        taxaClienteCents: taxa,
+        profissionaisACaminho: n,
+        profissionalAtrasada: false);
+  }
+}
+
 /// Orçamento devolvido pela RPC cleaning_quote (preço live no wizard).
 class CleaningQuote {
   final int baseCents;
@@ -346,6 +560,23 @@ class CleaningQuote {
   final int totalCents;
   final int durationMin;
 
+  /// Taxa de deslocação (19/11/2026, RPC `cleaning_quote_at`). Já está
+  /// incluída em [totalCents]. 0 sem morada ou a menos de 10 km de estrada.
+  final int travelFeeCents;
+
+  /// Km de ESTRADA até ao centro da Guarda, como o servidor os devolve.
+  /// A app NUNCA calcula distâncias: só mostra este número.
+  final double? travelDistanceKm;
+
+  /// Morada além do máximo da limpeza ([maxDistanceKm], vem do servidor).
+  final bool outOfArea;
+  final double? maxDistanceKm;
+
+  /// Equipa (RPC `cleaning_quote_team`): nº de profissionais e a parte de
+  /// cada uma. Com 1 profissional, [shares] tem uma só linha (ou fica vazio).
+  final int teamSize;
+  final List<TeamShare> shares;
+
   const CleaningQuote({
     required this.baseCents,
     required this.typeSurchargeCents,
@@ -353,7 +584,20 @@ class CleaningQuote {
     required this.productsFeeCents,
     required this.totalCents,
     required this.durationMin,
+    this.travelFeeCents = 0,
+    this.travelDistanceKm,
+    this.outOfArea = false,
+    this.maxDistanceKm,
+    this.teamSize = 1,
+    this.shares = const [],
   });
+
+  /// Trabalho de UMA profissional (base + extra do tipo − desconto da série).
+  int get perProWorkCents =>
+      baseCents + typeSurchargeCents - recurringDiscountCents;
+
+  /// Deslocação da equipa toda (cada profissional conduz e recebe a sua).
+  int get teamTravelFeeCents => travelFeeCents * teamSize;
 
   factory CleaningQuote.fromJson(Map<String, dynamic> m) => CleaningQuote(
         baseCents: (m['base_cents'] as num?)?.toInt() ?? 0,
@@ -363,6 +607,35 @@ class CleaningQuote {
         productsFeeCents: (m['products_fee_cents'] as num?)?.toInt() ?? 0,
         totalCents: (m['total_cents'] as num?)?.toInt() ?? 0,
         durationMin: (m['duration_min'] as num?)?.toInt() ?? 180,
+        travelFeeCents: (m['travel_fee_cents'] as num?)?.toInt() ?? 0,
+        travelDistanceKm: (m['travel_distance_km'] as num?)?.toDouble(),
+        outOfArea: m['out_of_area'] == true,
+        maxDistanceKm: (m['max_distance_km'] as num?)?.toDouble(),
+        teamSize: (m['team_size'] as num?)?.toInt() ?? 1,
+        shares: [
+          for (final x in (m['shares'] as List? ?? const []))
+            TeamShare.fromJson(Map<String, dynamic>.from(x as Map)),
+        ],
+      );
+}
+
+/// A parte de uma profissional numa equipa (vem do servidor).
+class TeamShare {
+  final int slot;
+  final int shareCents;
+  final int cleanerEarningsCents;
+
+  const TeamShare({
+    required this.slot,
+    required this.shareCents,
+    required this.cleanerEarningsCents,
+  });
+
+  factory TeamShare.fromJson(Map<String, dynamic> m) => TeamShare(
+        slot: (m['slot'] as num?)?.toInt() ?? 1,
+        shareCents: (m['share_cents'] as num?)?.toInt() ?? 0,
+        cleanerEarningsCents:
+            (m['cleaner_earnings_cents'] as num?)?.toInt() ?? 0,
       );
 }
 

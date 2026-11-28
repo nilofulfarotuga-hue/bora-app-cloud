@@ -1,8 +1,15 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:latlong2/latlong.dart' as ll;
 import 'package:provider/provider.dart';
 
 import '../../../config/app_colors.dart';
 import '../../../config/app_spacing.dart';
+import '../../../config/maps_config.dart';
+import '../../../services/checkin_premios_service.dart';
+import '../../../services/place_autocomplete_service.dart';
+import '../../../widgets/address_autocomplete_field.dart';
 import '../../../widgets/card_mandate_notice.dart';
 import '../../../models/cleaning_models.dart';
 import '../../../stores/cart_store.dart';
@@ -10,6 +17,7 @@ import '../../../stores/cleaning_store.dart';
 import '../../../utils/hora_lisboa.dart';
 import '../../../widgets/bora/bora.dart';
 import '../../../widgets/checkout_legal_notice.dart';
+import '../../complete_profile_screen.dart' show garantirContactoDoCliente;
 import 'cleaning_payment_flow.dart';
 import 'cleaning_tracking_screen.dart';
 
@@ -21,7 +29,29 @@ import '../../../l10n/tr.dart';
 ///   3. Profissional & Pagamento (lista disponível + resumo + confirmar)
 /// Preço SEMPRE server-side (RPC cleaning_quote); aqui só se mostra.
 class CleaningWizardScreen extends StatefulWidget {
-  const CleaningWizardScreen({super.key, this.repeatOf, this.agora});
+  const CleaningWizardScreen(
+      {super.key,
+      this.repeatOf,
+      this.agora,
+      this.procurarMorada,
+      this.garantirContacto,
+      this.premioParaUsar});
+
+  /// Prémio do check-in por usar (28/11/2026). Só os testes o trocam; em produção é
+  /// [CheckinPremiosService.servicoParaUsar]('limpeza').
+  @visibleForTesting
+  final Future<PremioServico?> Function()? premioParaUsar;
+
+  /// Porta do telemóvel antes de confirmar (28/11/2026). Só os testes a
+  /// trocam; em produção é sempre [garantirContactoDoCliente].
+  @visibleForTesting
+  final Future<bool> Function(BuildContext context)? garantirContacto;
+
+  /// Procura das coordenadas da morada ESCRITA (sem sugestão tocada). Só os
+  /// testes a trocam; em produção é a procura do TVDE/Favores
+  /// ([PlaceAutocompleteService.procurarMoradaEscrita]).
+  @visibleForTesting
+  final Future<ll.LatLng?> Function(String morada)? procurarMorada;
 
   /// Relógio do ecrã — só os testes o trocam (para marcar no dia da mudança
   /// de hora). Em produção é sempre o instante real do telemóvel.
@@ -51,6 +81,14 @@ class _CleaningWizardScreenState extends State<CleaningWizardScreen> {
   CleaningQuote? _quote;
   bool _quoteLoading = false;
 
+  /// Equipa (19/11/2026): quantas profissionais. Só no modo "Por horas";
+  /// o máximo vem de `cleaning_max_professionals`.
+  int _teamSize = 1;
+  int _maxPros = 3;
+
+  /// Profissionais que contam para o preço e para a reserva.
+  int get _equipa => _pricingMode == 'hourly' ? _teamSize : 1;
+
   // Passo 2 — quando & onde
   /// INSTANTE (UTC) em que o relógio de Lisboa marca a hora escolhida. A Bora
   /// só opera em Portugal: o dia e a hora que o cliente vê e escolhe são os de
@@ -58,17 +96,63 @@ class _CleaningWizardScreenState extends State<CleaningWizardScreen> {
   /// O servidor guarda o mesmo instante (`scheduled_at` é timestamptz).
   DateTime? _scheduledAt;
   int _leadHours = 12;
+
+  /// Taxa de deslocação mínima quando se cancela com a profissional a
+  /// caminho (regra de 24/11/2026), lida de `platform_settings`.
+  int _cancelDeslocacaoMinCents = 500;
   final _streetCtrl = TextEditingController();
   final _cityCtrl = TextEditingController();
   final _postalCtrl = TextEditingController();
   final _notesCtrl = TextEditingController();
   bool _addressPrefilled = false;
 
+  /// Coordenadas DA MORADA DA LIMPEZA (19/11/2026). Antes iam as do carrinho
+  /// (`cart.deliveryLocation`, a morada de entregas): uma cliente de Celorico
+  /// com a morada de entregas na Guarda ficava sem taxa de deslocação e a
+  /// oferta ia para quem não cobre a zona. Agora:
+  ///  - sugestão tocada no campo da rua → coordenadas dessa sugestão;
+  ///  - morada escrita à mão → procura-se ao avançar do passo 2 (nunca trava:
+  ///    se não achar, segue sem coordenadas e o servidor cobra taxa 0);
+  ///  - qualquer mudança na rua/cidade/código postal apaga-as.
+  /// A distância e a taxa vêm SEMPRE do servidor (`cleaning_quote_at`).
+  ll.LatLng? _addrCoords;
+  late final PlaceAutocompleteService _places =
+      createPlaceAutocompleteService(googleApiKey);
+
+  /// Só a resposta do pedido de preço mais recente conta (a morada e as
+  /// escolhas podem mudar com um pedido ainda a caminho).
+  int _quoteSeq = 0;
+
   // Passo 3 — profissional & pagamento
   List<AvailableCleaner> _cleaners = const [];
   bool _cleanersLoading = false;
   String? _requestedCleanerId; // null = primeira disponível
   String _paymentMethod = 'cash';
+
+  // Prémio do check-in (28/11/2026, caso Divan): entra na marcação normal, ligado por defeito.
+  PremioServico? _premio;
+  bool _usarPremio = true;
+
+  /// Quanto o prémio desconta no total deste orçamento (o servidor é que decide de verdade).
+  int get _descontoPremio {
+    final p = _premio, q = _quote;
+    if (p == null || !_usarPremio || q == null) return 0;
+    return p.descontoEm(q.totalCents);
+  }
+
+  int get _aPagarCents => (_quote?.totalCents ?? 0) - _descontoPremio;
+  bool get _premioCobreTudo => _descontoPremio > 0 && _aPagarCents <= 0;
+
+  /// Resto de 1 a 49 cêntimos: o cartão e o MB Way não aceitam (mínimo da Stripe), só dinheiro.
+  bool get _restoSoDinheiro => _descontoPremio > 0 && _aPagarCents > 0 && _aPagarCents < 50;
+
+  /// O método que vai para o servidor: com o prémio a cobrir tudo, 'card' (o servidor marca 'premio'
+  /// e não se cobra nada); sem cartão ligado, dinheiro a 0 €.
+  String _metodoEfetivo(CleaningStore store) {
+    if (_premioCobreTudo) return store.stripeEnabled ? 'card' : 'cash';
+    if (_restoSoDinheiro) return 'cash';
+    return _paymentMethod;
+  }
 
   /// Trava de re-entrada LOCAL do botão de avançar (PADRAO_BORA 3.13).
   ///
@@ -99,7 +183,11 @@ class _CleaningWizardScreenState extends State<CleaningWizardScreen> {
       _postalCtrl.text = antiga.addressPostal;
       _notesCtrl.text = antiga.notes;
       _addressPrefilled = antiga.addressStreet.isNotEmpty;
+      if (antiga.lat != null && antiga.lng != null) {
+        _addrCoords = ll.LatLng(antiga.lat!, antiga.lng!);
+      }
       _requestedCleanerId = antiga.cleanerId;
+      if (antiga.isTeam) _teamSize = antiga.teamSize;
     }
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
@@ -107,12 +195,23 @@ class _CleaningWizardScreenState extends State<CleaningWizardScreen> {
       store.refreshStripeEnabled();
       _prefillAddress();
       _refreshQuote();
+      unawaited((widget.premioParaUsar?.call() ?? CheckinPremiosService.instance.servicoParaUsar('limpeza'))
+          .then((p) {
+        if (mounted && p != null) setState(() => _premio = p);
+      }));
       final lead = await store.getSettingInt('cleaning_min_lead_hours', 12);
       final minH = await store.getSettingInt('cleaning_min_hours', 2);
+      final maxPros =
+          await store.getSettingInt('cleaning_max_professionals', 3);
+      final deslocMin = await store.getSettingInt(
+          'cleaning_cancel_travel_comp_cents', _cancelDeslocacaoMinCents);
       if (!mounted) return;
       setState(() {
+        _cancelDeslocacaoMinCents = deslocMin;
         _leadHours = lead;
         _minHours = minH;
+        _maxPros = maxPros < 1 ? 1 : maxPros;
+        if (_teamSize > _maxPros) _teamSize = _maxPros;
         if (_hours < _minHours) _hours = _minHours;
       });
     });
@@ -135,11 +234,16 @@ class _CleaningWizardScreenState extends State<CleaningWizardScreen> {
     if (cart.dropoffPostalCode.isNotEmpty) {
       _postalCtrl.text = cart.dropoffPostalCode;
     }
+    // As coordenadas do carrinho só valem enquanto a morada for a do carrinho
+    // (que veio com elas). Mudou uma letra → apagam-se ([_moradaMudou]).
+    if (cart.dropoffStreet.isNotEmpty) _addrCoords = cart.deliveryLocation;
     _addressPrefilled = true;
   }
 
   Future<void> _refreshQuote() async {
+    final seq = ++_quoteSeq;
     setState(() => _quoteLoading = true);
+    final coords = _addrCoords;
     final quote = await context.read<CleaningStore>().quote(
           cleaningType: _cleaningType,
           pricingMode: _pricingMode,
@@ -147,12 +251,69 @@ class _CleaningWizardScreenState extends State<CleaningWizardScreen> {
           hours: _pricingMode == 'hourly' ? _hours : null,
           recurrence: _recurrence,
           productsBy: _productsBy,
+          lat: coords?.latitude,
+          lng: coords?.longitude,
+          teamSize: _equipa,
         );
-    if (!mounted) return;
+    if (!mounted || seq != _quoteSeq) return;
     setState(() {
       _quote = quote;
       _quoteLoading = false;
     });
+  }
+
+  // ── morada da limpeza ─────────────────────────────────────────────────────
+
+  String get _moradaEscrita => [
+        _streetCtrl.text.trim(),
+        '${_postalCtrl.text.trim()} ${_cityCtrl.text.trim()}'.trim(),
+      ].where((p) => p.isNotEmpty).join(', ');
+
+  /// O cliente mexeu na morada: as coordenadas antigas já não são dela.
+  void _moradaMudou() {
+    if (_addrCoords == null) return;
+    setState(() => _addrCoords = null);
+    _refreshQuote();
+  }
+
+  /// Sugestão tocada no campo da rua: coordenadas certas + preço com a taxa.
+  /// Preenche a cidade e o código postal a partir da sugestão quando os traz.
+  void _sugestaoEscolhida(String morada, ll.LatLng? coords) {
+    final postal = RegExp(r'\b\d{4}-\d{3}\b').firstMatch(morada)?.group(0);
+    final partes = morada
+        .split(',')
+        .map((p) => p.trim())
+        .where((p) => p.isNotEmpty && p.toLowerCase() != 'portugal')
+        .toList();
+    setState(() {
+      _addrCoords = coords;
+      if (postal != null) _postalCtrl.text = postal;
+      if (partes.length >= 2) {
+        final cidade =
+            partes.last.replaceAll(RegExp(r'\d{4}-\d{3}'), '').trim();
+        if (cidade.isNotEmpty) _cityCtrl.text = cidade;
+      }
+    });
+    _refreshQuote();
+  }
+
+  /// Morada escrita sem sugestão: procura as coordenadas (a mesma procura do
+  /// TVDE e dos Favores). Falhou → segue sem elas; nunca trava a marcação.
+  Future<void> _resolverMoradaEscrita() async {
+    if (_addrCoords != null) return;
+    final texto = _moradaEscrita;
+    if (texto.isEmpty) return;
+    ll.LatLng? achada;
+    try {
+      final procurar = widget.procurarMorada;
+      achada = procurar != null
+          ? await procurar(texto)
+          : (await _places.procurarMoradaEscrita(texto))?.coords;
+    } catch (_) {
+      achada = null;
+    }
+    if (!mounted || achada == null) return;
+    setState(() => _addrCoords = achada);
   }
 
   // ── navegação entre passos ────────────────────────────────────────────────
@@ -196,6 +357,21 @@ class _CleaningWizardScreenState extends State<CleaningWizardScreen> {
         _snack('Preenche a morada da limpeza.'.tr);
         return;
       }
+      // Preço com a morada da limpeza (taxa de deslocação do servidor) ANTES
+      // de mostrar o resumo e de pagar.
+      final semCoords = _addrCoords == null;
+      await _resolverMoradaEscrita();
+      if (!mounted) return;
+      if (semCoords || _quote == null || _quoteLoading) await _refreshQuote();
+      if (!mounted) return;
+      if (_quote == null) {
+        _snack('Sem orçamento — verifica a ligação e tenta de novo.'.tr);
+        return;
+      }
+      if (_quote!.outOfArea) {
+        _snack(CleaningLabels.outOfAreaMessage(_quote!.maxDistanceKm));
+        return;
+      }
       setState(() => _step = 2);
       await _loadCleaners();
       return;
@@ -216,8 +392,7 @@ class _CleaningWizardScreenState extends State<CleaningWizardScreen> {
     final quote = _quote;
     if (scheduled == null || quote == null) return;
     setState(() => _cleanersLoading = true);
-    final cart = context.read<CartStore>();
-    final loc = cart.deliveryLocation;
+    final loc = _addrCoords;
     final list = await context.read<CleaningStore>().listAvailableCleaners(
           scheduledAt: scheduled,
           durationMin: quote.durationMin,
@@ -239,9 +414,17 @@ class _CleaningWizardScreenState extends State<CleaningWizardScreen> {
     final store = context.read<CleaningStore>();
     final scheduled = _scheduledAt;
     if (scheduled == null) return;
+    if (_quote?.outOfArea == true) {
+      _snack(CleaningLabels.outOfAreaMessage(_quote!.maxDistanceKm));
+      return;
+    }
+    // 28/11/2026 (Danilo): sem telemóvel não há pedido. A morada já vem
+    // deste assistente; aqui só se garante o telemóvel ("Falta só isto").
+    final contactoOk = await (widget.garantirContacto?.call(context) ??
+        garantirContactoDoCliente(context, categoria: 'limpeza'));
+    if (!contactoOk || !mounted) return;
     try {
-      final cart = context.read<CartStore>();
-      final loc = cart.deliveryLocation;
+      final loc = _addrCoords;
       final booking = await store.createBooking(
         cleaningType: _cleaningType,
         pricingMode: _pricingMode,
@@ -250,7 +433,7 @@ class _CleaningWizardScreenState extends State<CleaningWizardScreen> {
         scheduledAt: scheduled,
         recurrence: _recurrence,
         productsBy: _productsBy,
-        paymentMethod: _paymentMethod,
+        paymentMethod: _metodoEfetivo(store),
         addressStreet: _streetCtrl.text.trim(),
         addressCity: _cityCtrl.text.trim(),
         addressPostal: _postalCtrl.text.trim(),
@@ -258,13 +441,16 @@ class _CleaningWizardScreenState extends State<CleaningWizardScreen> {
         lng: loc?.longitude,
         notes: _notesCtrl.text.trim(),
         requestedCleanerId: _requestedCleanerId,
+        teamSize: _equipa,
+        checkinValeId: _descontoPremio > 0 ? _premio?.valeId : null,
       );
       if (!mounted || booking == null) return;
 
       // Pagamento online ("vai" 2026-07-05): cartão retém já; MB Way cobra já.
       // Se falhar/abandonar, a reserva fica 'unpaid' e o tracking mostra o
       // banner "Pagar agora" para retomar.
-      if (_paymentMethod != 'cash') {
+      // Pago pelo prémio (método 'premio') ou em dinheiro: não há nada a cobrar aqui.
+      if (booking.paymentMethod == 'card' || booking.paymentMethod == 'mbway') {
         final paid = await CleaningPaymentFlow.pay(context, store, booking);
         if (!mounted) return;
         if (!paid) {
@@ -281,7 +467,13 @@ class _CleaningWizardScreenState extends State<CleaningWizardScreen> {
     } catch (e) {
       final msg = e.toString();
       String friendly = 'Não foi possível criar a reserva. Tenta de novo.'.tr;
-      if (msg.contains('lead_time_too_short')) {
+      if (msg.contains('checkin_premio_resto_so_dinheiro')) {
+        friendly = 'Com o prémio sobra tão pouco que só dá para pagar em dinheiro.'.tr;
+      } else if (msg.contains('checkin_premio_')) {
+        // o vale já foi usado, expirou ou não é deste cliente: tira-se o prémio do ecrã
+        setState(() => _premio = null);
+        friendly = 'O teu prémio já não está disponível. Confirma outra vez sem o prémio.'.tr;
+      } else if (msg.contains('lead_time_too_short')) {
         friendly = 'A limpeza tem de ser agendada com mais antecedência.'.tr;
       } else if (msg.contains('card_mbway_not_yet_enabled')) {
         friendly =
@@ -290,6 +482,18 @@ class _CleaningWizardScreenState extends State<CleaningWizardScreen> {
         friendly = 'As limpezas estão temporariamente indisponíveis.'.tr;
       } else if (msg.contains('cleaner_not_available')) {
         friendly = 'Essa profissional já não está disponível — escolhe outra.'.tr;
+      } else if (msg.contains('equipa_so_por_horas') ||
+          msg.contains('equipa_invalida')) {
+        friendly =
+            'Mais do que uma profissional só no modo Por hora.'.tr;
+      } else if (msg.contains('fora_da_area_limpeza')) {
+        // O número vem do servidor (no orçamento ou na própria mensagem).
+        final doErro = double.tryParse(
+            RegExp(r'mais de (\d+(?:[.,]\d+)?) km').firstMatch(msg)?.group(1)
+                    ?.replaceAll(',', '.') ??
+                '');
+        friendly = CleaningLabels.outOfAreaMessage(
+                _quote?.maxDistanceKm ?? doErro);
       }
       _snack(friendly);
     }
@@ -357,7 +561,8 @@ class _CleaningWizardScreenState extends State<CleaningWizardScreen> {
                   BoraPrimaryButton(
                     label: 'Encomenda com obrigação de pagar'.tr,
                     loading: _avancando,
-                    onPressed: _goNext,
+                    // Fora da área da limpeza: botão desligado (19/11/2026).
+                    onPressed: _quote?.outOfArea == true ? null : _goNext,
                   ),
                   TextButton(
                     onPressed: _goBack,
@@ -454,7 +659,64 @@ class _CleaningWizardScreenState extends State<CleaningWizardScreen> {
               ),
             ],
           ),
+          if (_maxPros > 1) ...[
+            const SizedBox(height: Spacing.md),
+            _sectionTitle('Quantas profissionais?'.tr),
+            _choiceRow([
+              for (var n = 1; n <= _maxPros; n++)
+                _choice('$n', _teamSize == n, () {
+                  setState(() => _teamSize = n);
+                  _refreshQuote();
+                }),
+            ]),
+            if (_teamSize > 1)
+              Padding(
+                padding: const EdgeInsets.only(top: Spacing.xs),
+                child: Text(
+                  'Cada profissional faz {0} h, todas à mesma hora.'
+                      .trArgs([_hours]),
+                  style: const TextStyle(
+                      color: AppColors.textSecondary, fontSize: 13),
+                ),
+              ),
+          ],
         ],
+        // Casa grande no modo por tamanho: sugere a equipa (19/11/2026).
+        if (_pricingMode == 'fixed' &&
+            (_homeSize == 't3' || _homeSize == 't4plus') &&
+            _maxPros > 1)
+          Padding(
+            padding: const EdgeInsets.only(top: Spacing.md),
+            child: InkWell(
+              key: const Key('limpeza_sugere_equipa'),
+              borderRadius: BorderRadius.circular(Radii.md),
+              onTap: _passarParaEquipa,
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(Spacing.md),
+                decoration: BoxDecoration(
+                  color: AppColors.primaryWash,
+                  borderRadius: BorderRadius.circular(Radii.md),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.groups_outlined, color: AppColors.primary),
+                    const SizedBox(width: Spacing.sm),
+                    Expanded(
+                      child: Text(
+                        'Casa grande ou vivenda? Com 2 profissionais fica pronto mais depressa'
+                            .tr,
+                        style: const TextStyle(
+                            color: AppColors.textPrimary,
+                            fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                    const Icon(Icons.chevron_right, color: AppColors.primary),
+                  ],
+                ),
+              ),
+            ),
+          ),
         const SizedBox(height: Spacing.lg),
         _sectionTitle('Tipo de limpeza'.tr),
         _choiceRow([
@@ -512,6 +774,21 @@ class _CleaningWizardScreenState extends State<CleaningWizardScreen> {
         _QuoteCard(quote: _quote, loading: _quoteLoading),
       ],
     );
+  }
+
+  /// Aviso da casa grande: passa a "Por hora" com 2 profissionais e as horas
+  /// de cada uma = metade do tempo da casa (arredondado para cima).
+  void _passarParaEquipa() {
+    final minutos = _quote?.durationMin ?? 240;
+    var porPro = (minutos / 60 / 2).ceil();
+    if (porPro < _minHours) porPro = _minHours;
+    if (porPro > 12) porPro = 12;
+    setState(() {
+      _pricingMode = 'hourly';
+      _teamSize = 2;
+      _hours = porPro;
+    });
+    _refreshQuote();
   }
 
   // ── Passo 2: quando & onde ────────────────────────────────────────────────
@@ -595,10 +872,18 @@ class _CleaningWizardScreenState extends State<CleaningWizardScreen> {
           ),
         const SizedBox(height: Spacing.lg),
         _sectionTitle('Morada da limpeza'.tr),
-        TextField(
+        // Com sugestões (como no TVDE): a sugestão traz as coordenadas da
+        // CASA a limpar. Não trava nada fora da Guarda — o limite da limpeza
+        // é o `max_distance_km` do servidor, mais nenhum.
+        AddressAutocompleteField(
           controller: _streetCtrl,
-          decoration: InputDecoration(
-              labelText: 'Rua e número'.tr, prefixIcon: const Icon(Icons.home)),
+          labelText: 'Rua e número'.tr,
+          prefixIcon: const Icon(Icons.home),
+          // A procura da morada escrita faz-se ao avançar, com a cidade e o
+          // código postal juntos (a rua sozinha cai numa rua da Guarda).
+          confirmarAoSair: false,
+          onSelected: _sugestaoEscolhida,
+          onChanged: (_) => _moradaMudou(),
         ),
         const SizedBox(height: Spacing.md),
         Row(
@@ -607,6 +892,7 @@ class _CleaningWizardScreenState extends State<CleaningWizardScreen> {
               flex: 3,
               child: TextField(
                 controller: _cityCtrl,
+                onChanged: (_) => _moradaMudou(),
                 decoration: InputDecoration(labelText: 'Cidade'.tr),
               ),
             ),
@@ -615,6 +901,7 @@ class _CleaningWizardScreenState extends State<CleaningWizardScreen> {
               flex: 2,
               child: TextField(
                 controller: _postalCtrl,
+                onChanged: (_) => _moradaMudou(),
                 keyboardType: TextInputType.number,
                 decoration:
                     InputDecoration(labelText: 'Código postal'.tr),
@@ -622,6 +909,8 @@ class _CleaningWizardScreenState extends State<CleaningWizardScreen> {
             ),
           ],
         ),
+        if (_addrCoords != null && _quote != null && !_quoteLoading)
+          _TravelInfo(quote: _quote!),
         const SizedBox(height: Spacing.lg),
         _sectionTitle('Notas para a profissional (opcional)'.tr),
         TextField(
@@ -643,6 +932,16 @@ class _CleaningWizardScreenState extends State<CleaningWizardScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _sectionTitle('Profissional'.tr),
+        if (_equipa > 1)
+          Padding(
+            padding: const EdgeInsets.only(bottom: Spacing.sm),
+            child: Text(
+              'A que escolheres fica na equipa; as outras vagas vão para as primeiras disponíveis.'
+                  .tr,
+              style: const TextStyle(
+                  color: AppColors.textSecondary, fontSize: 13),
+            ),
+          ),
         if (_cleanersLoading)
           const Center(
             child: Padding(
@@ -731,30 +1030,56 @@ class _CleaningWizardScreenState extends State<CleaningWizardScreen> {
             ),
         ],
         const SizedBox(height: Spacing.lg),
+        if (_premio != null) ...[
+          _PremioCartao(
+            premio: _premio!,
+            usar: _usarPremio,
+            diferenca: _usarPremio && _cleaningType != 'standard',
+            onMudar: (v) => setState(() => _usarPremio = v),
+          ),
+          const SizedBox(height: Spacing.lg),
+        ],
         _sectionTitle('Pagamento'.tr),
+        if (_premioCobreTudo)
+          Container(
+            key: const Key('limpeza_premio_cobre_tudo'),
+            width: double.infinity,
+            padding: const EdgeInsets.all(Spacing.md),
+            decoration: BoxDecoration(color: AppColors.primaryWash, borderRadius: BorderRadius.circular(Radii.lg)),
+            child: Text('Não pagas nada: o prémio cobre esta limpeza.'.tr,
+                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: AppColors.primaryDark)),
+          )
+        else ...[
+        if (_restoSoDinheiro)
+          Padding(
+            padding: const EdgeInsets.only(bottom: Spacing.sm),
+            child: Text('Com o prémio sobra tão pouco que só dá para pagar em dinheiro.'.tr,
+                style: const TextStyle(fontSize: 14, color: AppColors.textSecondary)),
+          ),
         _PaymentOption(
           icon: Icons.euro,
           label: 'Dinheiro (no local)'.tr,
-          selected: _paymentMethod == 'cash',
+          selected: _paymentMethod == 'cash' || _restoSoDinheiro,
           enabled: true,
           onTap: () => setState(() => _paymentMethod = 'cash'),
         ),
         _PaymentOption(
           icon: Icons.credit_card,
           label: store.stripeEnabled ? 'Cartão' : 'Cartão — brevemente',
-          selected: _paymentMethod == 'card',
-          enabled: store.stripeEnabled,
+          selected: _paymentMethod == 'card' && !_restoSoDinheiro,
+          enabled: store.stripeEnabled && !_restoSoDinheiro,
           onTap: () => setState(() => _paymentMethod = 'card'),
         ),
         _PaymentOption(
           icon: Icons.phone_iphone,
           label: store.stripeEnabled ? 'MB Way' : 'MB Way — brevemente',
-          selected: _paymentMethod == 'mbway',
-          enabled: store.stripeEnabled,
+          selected: _paymentMethod == 'mbway' && !_restoSoDinheiro,
+          enabled: store.stripeEnabled && !_restoSoDinheiro,
           onTap: () => setState(() => _paymentMethod = 'mbway'),
         ),
         // Mandato PSD2 — só no cartão e só até o 1.º ficar guardado.
-        if (_paymentMethod == 'card') const CardMandateNotice(),
+        if (_paymentMethod == 'card' && !_restoSoDinheiro) const CardMandateNotice(),
+        ],
         const SizedBox(height: Spacing.lg),
         _sectionTitle('Resumo'.tr),
         Container(
@@ -772,13 +1097,56 @@ class _CleaningWizardScreenState extends State<CleaningWizardScreen> {
                   'Serviço'.tr,
                   '${CleaningLabels.types[_cleaningType]} · '
                       '${_pricingMode == 'hourly' ? '$_hours h' : CleaningLabels.sizes[_homeSize]}'),
+              if (_equipa > 1)
+                _summaryRow('Equipa'.tr,
+                    '{0} profissionais × {1} h'.trArgs([_equipa, _hours])),
               if (_scheduledAt != null)
                 _summaryRow('Quando'.tr, _fmtDateTime(_scheduledAt!)),
               _summaryRow('Onde'.tr,
                   '${_streetCtrl.text.trim()}, ${_cityCtrl.text.trim()}'),
               _summaryRow(
                   'Recorrência'.tr, CleaningLabels.recurrences[_recurrence]!),
-              if (quote != null) ...[
+              if (quote != null && quote.teamSize > 1) ...[
+                const Divider(height: Spacing.lg),
+                _summaryRow(
+                    'Trabalho'.tr,
+                    '{0} × {1}'.trArgs([
+                      quote.teamSize,
+                      CleaningLabels.euro(quote.perProWorkCents)
+                    ])),
+                if (quote.productsFeeCents > 0)
+                  _summaryRow('Produtos'.tr,
+                      '+ ${CleaningLabels.euro(quote.productsFeeCents)}'),
+                if (quote.travelFeeCents > 0)
+                  _summaryRow(
+                      CleaningLabels.travelFeeLabel(quote.travelDistanceKm),
+                      '+ {0} × {1}'.trArgs([
+                        quote.teamSize,
+                        CleaningLabels.euro(quote.travelFeeCents)
+                      ])),
+                if (_descontoPremio > 0)
+                  _summaryRow('Prémio do check-in'.tr, '- ${CleaningLabels.euro(_descontoPremio)}'),
+                const Divider(height: Spacing.lg),
+                _summaryRow(_descontoPremio > 0 ? 'A pagar'.tr : 'Total'.tr, CleaningLabels.euro(_aPagarCents),
+                    bold: true),
+                if (_paymentMethod == 'cash' && _descontoPremio == 0 && quote.shares.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: Spacing.xs),
+                    child: Text(
+                      {for (final x in quote.shares) x.shareCents}.length == 1
+                          ? 'Em dinheiro: entregas {0} a cada profissional.'
+                              .trArgs([CleaningLabels.euro(quote.shares.first.shareCents)])
+                          : 'Em dinheiro: {0}.'.trArgs([
+                              quote.shares
+                                  .map((x) => 'vaga ${x.slot} ${CleaningLabels.euro(x.shareCents)}')
+                                  .join(' · ')
+                            ]),
+                      key: const Key('limpeza_equipa_dinheiro_resumo'),
+                      style: const TextStyle(
+                          color: AppColors.textSecondary, fontSize: 12),
+                    ),
+                  ),
+              ] else if (quote != null) ...[
                 const Divider(height: Spacing.lg),
                 _summaryRow('Base'.tr, CleaningLabels.euro(quote.baseCents)),
                 if (quote.typeSurchargeCents > 0)
@@ -790,16 +1158,32 @@ class _CleaningWizardScreenState extends State<CleaningWizardScreen> {
                 if (quote.productsFeeCents > 0)
                   _summaryRow('Produtos'.tr,
                       '+ ${CleaningLabels.euro(quote.productsFeeCents)}'),
+                // Taxa de deslocação (19/11/2026): só a partir dos 10 km de
+                // estrada; os km são os que o servidor devolve.
+                if (quote.travelFeeCents > 0)
+                  _summaryRow(
+                      CleaningLabels.travelFeeLabel(quote.travelDistanceKm),
+                      '+ ${CleaningLabels.euro(quote.travelFeeCents)}'),
+                // Prémio do check-in (28/11/2026): o servidor desconta o mesmo valor.
+                if (_descontoPremio > 0)
+                  _summaryRow('Prémio do check-in'.tr, '- ${CleaningLabels.euro(_descontoPremio)}'),
                 const Divider(height: Spacing.lg),
-                _summaryRow('Total'.tr, CleaningLabels.euro(quote.totalCents),
+                _summaryRow(_descontoPremio > 0 ? 'A pagar'.tr : 'Total'.tr, CleaningLabels.euro(_aPagarCents),
                     bold: true),
               ],
             ],
           ),
         ),
+        if (quote != null && quote.outOfArea)
+          Padding(
+            padding: const EdgeInsets.only(top: Spacing.md),
+            child: _TravelInfo(quote: quote),
+          ),
         const SizedBox(height: Spacing.md),
         Text(
-          'Cancelamento: grátis até 24 h antes · 50% entre 24 h e 2 h · 100% a menos de 2 h.'.tr,
+          'Cancelamento grátis enquanto a profissional não estiver a caminho. Se já estiver a caminho, pagas só a deslocação dela (a partir de {0}).'
+              .trArgs([CleaningLabels.euro(_cancelDeslocacaoMinCents)]),
+          key: const Key('limpeza_politica_cancelamento'),
           style: const TextStyle(color: AppColors.textSubtle, fontSize: 12),
         ),
       ],
@@ -944,11 +1328,64 @@ class _QuoteCard extends StatelessWidget {
                         style: const TextStyle(
                             color: AppColors.textSecondary, fontSize: 13),
                       ),
+                      if (q.teamSize > 1)
+                        Text(
+                          '{0} profissionais'.trArgs([q.teamSize]),
+                          style: const TextStyle(
+                              color: AppColors.textSecondary, fontSize: 13),
+                        ),
+                      if (q.travelFeeCents > 0)
+                        Text(
+                          'inclui {0} de deslocação'.trArgs(
+                              [CleaningLabels.euro(q.teamTravelFeeCents)]),
+                          style: const TextStyle(
+                              color: AppColors.textSecondary, fontSize: 13),
+                        ),
                     ],
                   ),
                 ),
               ],
             ),
+    );
+  }
+}
+
+/// Aviso por baixo da morada: a taxa de deslocação (com os km de estrada que
+/// o servidor devolveu) ou, fora da área, que ainda não se faz lá a limpeza.
+/// A menos de 10 km (taxa 0) não mostra nada.
+class _TravelInfo extends StatelessWidget {
+  const _TravelInfo({required this.quote});
+  final CleaningQuote quote;
+
+  @override
+  Widget build(BuildContext context) {
+    final fora = quote.outOfArea;
+    if (!fora && quote.travelFeeCents <= 0) return const SizedBox.shrink();
+    final texto = fora
+        ? CleaningLabels.outOfAreaMessage(quote.maxDistanceKm)
+        : '${CleaningLabels.travelFeeLabel(quote.travelDistanceKm)}: '
+            '+ ${CleaningLabels.euro(quote.travelFeeCents)}';
+    final cor = fora ? AppColors.error : AppColors.textSecondary;
+    return Padding(
+      padding: const EdgeInsets.only(top: Spacing.sm),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(fora ? Icons.block : Icons.directions_car_outlined,
+              size: 18, color: cor),
+          const SizedBox(width: Spacing.xs),
+          Expanded(
+            child: Text(
+              texto,
+              style: TextStyle(
+                color: cor,
+                fontSize: 13,
+                fontWeight: fora ? FontWeight.w700 : FontWeight.w500,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -1043,4 +1480,53 @@ class _PaymentOption extends StatelessWidget {
       ),
     );
   }
+}
+
+/// "Tens 2 h de limpeza grátis (prémio do check-in)" — ligado por defeito (28/11/2026).
+class _PremioCartao extends StatelessWidget {
+  const _PremioCartao({required this.premio, required this.usar, required this.diferenca, required this.onMudar});
+  final PremioServico premio;
+  final bool usar;
+  final bool diferenca;
+  final ValueChanged<bool> onMudar;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        key: const Key('limpeza_premio_checkin'),
+        padding: const EdgeInsets.all(Spacing.md),
+        decoration: BoxDecoration(
+          color: AppColors.primaryWash,
+          borderRadius: BorderRadius.circular(Radii.lg),
+          border: Border.all(color: AppColors.primary.withValues(alpha: 0.35)),
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            const Icon(Icons.card_giftcard, color: AppColors.primary),
+            const SizedBox(width: Spacing.sm),
+            Expanded(
+              child: Text(
+                'Tens {0} h de limpeza grátis (prémio do check-in)'.trArgs([premio.horas ?? 2]),
+                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+              ),
+            ),
+            Switch(
+              key: const Key('limpeza_premio_usar'),
+              value: usar,
+              activeThumbColor: AppColors.primary,
+              onChanged: onMudar,
+            ),
+          ]),
+          Text(
+            usar ? 'Usar o meu prémio: menos {0}.'.trArgs([CleaningLabels.euro(premio.valorCents)]) : 'Guardas o prémio para outra vez.'.tr,
+            style: const TextStyle(fontSize: 14, color: AppColors.textSecondary),
+          ),
+          if (diferenca)
+            Padding(
+              padding: const EdgeInsets.only(top: Spacing.xs),
+              child: Text('O prémio paga {0} h de limpeza Standard. Pagas a diferença.'.trArgs([premio.horas ?? 2]),
+                  key: const Key('limpeza_premio_diferenca'),
+                  style: const TextStyle(fontSize: 14, color: AppColors.textSecondary)),
+            ),
+        ]),
+      );
 }

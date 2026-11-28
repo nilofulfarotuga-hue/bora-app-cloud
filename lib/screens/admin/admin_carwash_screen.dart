@@ -438,6 +438,10 @@ Future<void> _abrirDetalhe(
               ? 'Prêmio do check-in (Bora paga)'
               : d['payment_method'].toString()),
           _kv('Total', '${((d['total_cents'] as num) / 100).toStringAsFixed(2)} €'),
+          // Prêmio do check-in (28/11/2026): já descontado no total; o lavador recebe o mesmo.
+          if (((d['checkin_premio_cents'] as num?) ?? 0) > 0)
+            _kv('Prêmio do check-in usado',
+                '${((d['checkin_premio_cents'] as num) / 100).toStringAsFixed(2)} € (custo para a Bora)'),
           _kv('Repasse ao lavador',
               '${((d['washer_earnings_cents'] as num) / 100).toStringAsFixed(2)} €'),
           _kv('Comissão Bora',
@@ -766,7 +770,12 @@ class _AbaLavadoresState extends State<_AbaLavadores> {
   /// aprovava com um toque, até a partir de recusado/suspenso).
   Future<void> _aprovar(Map<String, dynamic> l) async {
     // Adendo 3: avisa com mensagem clara (e o que o robô viu) se falta aprovar o comprovativo.
-    if (!await avisarSeAtividadePorAprovar(context, l)) return;
+    if (!await avisarSeAtividadePorAprovar(context, l,
+        papel: 'washer',
+        entidadeId: l['id']?.toString(),
+        aoAprovarComExcecao: _load)) {
+      return;
+    }
     if (!mounted) return;
     final falta =
         faltaDoPrestador('washer', l).map((f) => f.rotulo).toList();

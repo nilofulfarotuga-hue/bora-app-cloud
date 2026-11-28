@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../config/app_colors.dart';
 import '../../config/app_spacing.dart';
+import '../../services/admin_export_service.dart';
 import '../../widgets/bora/bora_screen_app_bar.dart';
 import '_admin_rpc_errors.dart';
 import '../../utils/hora_lisboa_ext.dart';
@@ -328,6 +329,105 @@ class _AdminCleaningBookingsScreenState
     }
   }
 
+  /// Exportar (CSV) as limpezas do filtro atual, com distância, taxa de
+  /// deslocação e equipa (19/11/2026).
+  Future<void> _exportar() async {
+    final rows = await _future;
+    if (!mounted) return;
+    if (rows.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Nada para exportar.')));
+      return;
+    }
+    String eur(dynamic c) =>
+        (((c as num?)?.toInt() ?? 0) / 100).toStringAsFixed(2).replaceAll('.', ',');
+    await AdminExportService.instance.exportCsv(
+      filename: 'bora_limpezas.csv',
+      headers: const [
+        'ID', 'Data', 'Estado', 'Cliente', 'Profissional', 'Cidade',
+        'Pagamento', 'Estado pagamento', 'Total (EUR)', 'Ganho profissional (EUR)',
+        'Bora (EUR)', 'Km de estrada', 'Taxa deslocação (EUR)',
+        'Equipa (grupo)', 'Vaga', 'Nº profissionais', 'Parte da profissional (EUR)',
+        'Total da equipa (EUR)',
+      ],
+      rows: rows
+          .map((r) => <dynamic>[
+                r['id'],
+                r['scheduled_at'],
+                r['status'],
+                r['client_email'] ?? '',
+                r['cleaner_name'] ?? '',
+                r['address_city'] ?? '',
+                r['payment_method'],
+                r['payment_status'],
+                eur(r['total_cents']),
+                eur(r['cleaner_earnings_cents']),
+                eur(r['bora_fee_cents']),
+                r['travel_distance_km'] ?? '',
+                eur(r['travel_fee_cents']),
+                r['team_group_id'] ?? '',
+                r['team_slot'] ?? 1,
+                r['team_size'] ?? 1,
+                eur(r['share_cents'] ?? r['total_cents']),
+                eur(r['team_total_cents'] ?? r['total_cents']),
+              ])
+          .toList(),
+      subject: 'Limpezas Bora',
+    );
+  }
+
+  /// Equipa / atribuição à mão (19/11/2026): escolhe uma profissional
+  /// aprovada para ESTA vaga (admin_assign_cleaning_cleaner, auditado).
+  Future<void> _assign(Map<String, dynamic> b) async {
+    List<Map<String, dynamic>> lista = const [];
+    try {
+      final res = await Supabase.instance.client
+          .rpc('admin_list_cleaners', params: {'p_status': 'approved'});
+      lista = ((res as List?) ?? const [])
+          .whereType<Map>()
+          .map((e) => Map<String, dynamic>.from(e))
+          .toList();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(humanizeAdminRpcError(e)),
+          backgroundColor: AppColors.error));
+      return;
+    }
+    if (!mounted) return;
+    final vaga = (b['team_size'] as num? ?? 1) > 1
+        ? ' (vaga ${b['team_slot']} de ${b['team_size']})'
+        : '';
+    final escolhida = await showDialog<Map<String, dynamic>>(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        title: Text('Atribuir profissional$vaga'),
+        children: [
+          for (final c in lista)
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(ctx, c),
+              child: Text(
+                  '${c['name'] ?? '—'} · raio ${(c['service_radius_km'] as num?)?.round() ?? '—'} km'),
+            ),
+          if (lista.isEmpty)
+            const Padding(
+              padding: EdgeInsets.all(16),
+              child: Text('Nenhuma profissional aprovada.'),
+            ),
+        ],
+      ),
+    );
+    if (escolhida == null || !mounted) return;
+    await _run(
+        () => Supabase.instance.client.rpc('admin_assign_cleaning_cleaner',
+                params: {
+                  'p_booking_id': b['id'],
+                  'p_cleaner_id': escolhida['id'],
+                  'p_motivo': 'painel admin',
+                }),
+        'Profissional atribuída: ${escolhida['name']}$vaga');
+  }
+
   Future<void> _run(Future<dynamic> Function() fn, String successMsg) async {
     setState(() => _busy = true);
     try {
@@ -366,6 +466,11 @@ class _AdminCleaningBookingsScreenState
               for (final e in _statusLabels.entries)
                 PopupMenuItem(value: e.key, child: Text(e.value)),
             ],
+          ),
+          IconButton(
+            icon: const Icon(Icons.download),
+            tooltip: 'Exportar (CSV)',
+            onPressed: _exportar,
           ),
           IconButton(
             icon: const Icon(Icons.refresh),
@@ -442,6 +547,7 @@ class _AdminCleaningBookingsScreenState
                       onViewChat: () => _viewChat(rows[i]),
                       onAdvance: () => _advance(rows[i]),
                       onRequestPayment: () => _requestPayment(rows[i]),
+                      onAssign: () => _assign(rows[i]),
                     ),
                   );
                 },
@@ -464,9 +570,11 @@ class _BookingCard extends StatelessWidget {
     required this.onViewChat,
     required this.onAdvance,
     required this.onRequestPayment,
+    required this.onAssign,
   });
 
   final Map<String, dynamic> data;
+  final VoidCallback onAssign;
   final bool busy;
   final Map<String, String> statusLabels;
   final VoidCallback onCancel;
@@ -550,6 +658,50 @@ class _BookingCard extends StatelessWidget {
               style:
                   const TextStyle(fontSize: 12, color: AppColors.textSubtle),
             ),
+            // Limpeza longe (19/11/2026): km de ESTRADA e taxa de deslocação
+            // (vai inteira para a profissional, já dentro do total).
+            if (data['travel_distance_km'] != null ||
+                ((data['travel_fee_cents'] as num?) ?? 0) > 0)
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Text(
+                  'Distância: ${data['travel_distance_km'] ?? '—'} km de estrada · '
+                  'taxa de deslocação ${_euro(data['travel_fee_cents'])}'
+                  '${((data['team_size'] as num?) ?? 1) > 1 ? ' (por profissional)' : ''}',
+                  key: const Key('admin_limpeza_deslocacao'),
+                  style: const TextStyle(
+                      fontSize: 12, color: AppColors.textSecondary),
+                ),
+              ),
+            // Equipa (19/11/2026): cada vaga é uma reserva; a vaga 1 tem o
+            // total da equipa (o que o cliente paga) e as outras 0.
+            if (((data['team_size'] as num?) ?? 1) > 1)
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Text(
+                  'Equipa: vaga ${data['team_slot']} de ${data['team_size']} '
+                  '(grupo ${(data['team_group_id'] as String? ?? '').split('-').first}) · '
+                  'parte desta profissional ${_euro(data['share_cents'])} · '
+                  'total da equipa ${_euro(data['team_total_cents'])}',
+                  key: const Key('admin_limpeza_equipa'),
+                  style: const TextStyle(
+                      fontSize: 12,
+                      color: AppColors.primary,
+                      fontWeight: FontWeight.w600),
+                ),
+              ),
+            // Prêmio do check-in (28/11/2026): já descontado no total do cliente; a profissional
+            // recebe as horas todas e a Bora fica com a taxa menos o prêmio.
+            if (((data['checkin_premio_cents'] as num?) ?? 0) > 0)
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Text(
+                  'Prêmio do check-in usado: ${_euro(data['checkin_premio_cents'])} '
+                  '(custo para a Bora: ${_euro(data['checkin_premio_cents'])}; cliente paga ${_euro(data['total_cents'])})',
+                  key: const Key('admin_limpeza_premio_checkin'),
+                  style: const TextStyle(fontSize: 12, color: AppColors.primary, fontWeight: FontWeight.w600),
+                ),
+              ),
             if ((data['recurrence'] as String? ?? 'single') != 'single')
               Padding(
                 padding: const EdgeInsets.only(top: 2),
@@ -562,6 +714,7 @@ class _BookingCard extends StatelessWidget {
                 ),
               ),
             if (data['payment_method'] != 'cash') _PagamentoLinha(data: data),
+            _CancelamentoDeslocacao(data: data),
             // RASTRO DO PAGAMENTO (2026-09-05) — é isto que se olha quando um
             // cliente diz que foi cobrado duas vezes. A chave de idempotência é
             // a que impede a repetição de rede de criar uma segunda reserva; se
@@ -585,6 +738,19 @@ class _BookingCard extends StatelessWidget {
                 label: const Text('Ver conversa'),
               ),
             ),
+            if (const ['scheduled', 'accepted'].contains(status)) ...[
+              const SizedBox(height: 4),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: busy ? null : onAssign,
+                  icon: const Icon(Icons.person_add_alt, size: 18),
+                  label: Text(data['cleaner_name'] == null
+                      ? 'Atribuir profissional à mão'
+                      : 'Trocar profissional'),
+                ),
+              ),
+            ],
             if (porPagarMbway) ...[
               const SizedBox(height: 4),
               SizedBox(
@@ -671,6 +837,109 @@ class _PagamentoLinha extends StatelessWidget {
       child: Text('Pagamento: $texto',
           style: TextStyle(
               fontSize: 12, fontWeight: FontWeight.w700, color: cor)),
+    );
+  }
+}
+
+/// Dinheiro de um cancelamento PELO CLIENTE (regra de 24/11/2026): quanto o
+/// cliente paga de deslocação, quanto a profissional desta vaga recebe e o
+/// que fica para a Bora. Tudo lido da linha (`cancel_fee_cents`,
+/// `cleaner_compensation_cents`), que o servidor gravou no cancelamento.
+///
+/// Equipa: a taxa do cliente fica só na vaga 1 (onde está o pagamento) e a
+/// compensação em cada vaga; a parte da Bora só se calcula fora de equipa
+/// (`boraCents` null numa equipa — soma-se vaga a vaga).
+///
+/// `null` = não é um cancelamento pelo cliente, ou não houve dinheiro nenhum.
+({int clienteCents, int profissionalCents, int? boraCents})?
+    resumoCancelamentoClienteLimpeza(Map<String, dynamic> linha) {
+  int n(dynamic v) => (v is num) ? v.toInt() : int.tryParse('${v ?? ''}') ?? 0;
+  if (linha['status'] != 'cancelled_client' ||
+      linha['cancelled_by'] != 'client') {
+    return null;
+  }
+  final cliente = n(linha['cancel_fee_cents']);
+  final prof = n(linha['cleaner_compensation_cents']);
+  if (cliente <= 0 && prof <= 0) return null;
+  final equipa = linha['team_group_id'] != null;
+  final bora = cliente - prof;
+  return (
+    clienteCents: cliente,
+    profissionalCents: prof,
+    boraCents: equipa ? null : (bora < 0 ? 0 : bora),
+  );
+}
+
+/// Ficha da limpeza cancelada pelo cliente com a profissional a caminho.
+class _CancelamentoDeslocacao extends StatelessWidget {
+  const _CancelamentoDeslocacao({required this.data});
+  final Map<String, dynamic> data;
+
+  static String _eur(int c) => '€${(c / 100).toStringAsFixed(2)}';
+
+  @override
+  Widget build(BuildContext context) {
+    final r = resumoCancelamentoClienteLimpeza(data);
+    if (r == null) return const SizedBox.shrink();
+    Widget linha(String rotulo, String valor) => Padding(
+          padding: const EdgeInsets.only(top: 2),
+          child: Row(
+            children: [
+              SizedBox(
+                width: 190,
+                child: Text(rotulo,
+                    style: const TextStyle(
+                        fontSize: 12, color: AppColors.textSecondary)),
+              ),
+              Text(valor,
+                  style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.textPrimary)),
+            ],
+          ),
+        );
+    return Container(
+      key: const Key('admin_limpeza_cancelamento_deslocacao'),
+      margin: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        color: AppColors.primary.withValues(alpha: 0.06),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+              // Cancelamentos de antes de 24/11/2026 (regra antiga de 50 %/100 %)
+              // não têm compensação gravada: não se chamam "deslocação".
+              r.profissionalCents > 0
+                  ? 'Cancelada pelo cliente com a profissional a caminho (deslocação)'
+                  : 'Cancelada pelo cliente: taxa sem compensação da profissional (regra antiga, antes de 24/11/2026)',
+              style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textPrimary)),
+          linha('Taxa paga pelo cliente', _eur(r.clienteCents)),
+          linha('Compensação da profissional', _eur(r.profissionalCents)),
+          if (r.boraCents != null)
+            linha('Parte da Bora', _eur(r.boraCents!))
+          else
+            const Padding(
+              padding: EdgeInsets.only(top: 2),
+              child: Text(
+                  'Equipe: a taxa do cliente fica na vaga 1 e a compensação em cada vaga. Parte da Bora = taxa − soma das compensações.',
+                  style:
+                      TextStyle(fontSize: 11, color: AppColors.textSubtle)),
+            ),
+          const Padding(
+            padding: EdgeInsets.only(top: 2),
+            child: Text(
+                'A compensação entra no acerto semanal da profissional.',
+                style: TextStyle(fontSize: 11, color: AppColors.textSubtle)),
+          ),
+        ],
+      ),
     );
   }
 }

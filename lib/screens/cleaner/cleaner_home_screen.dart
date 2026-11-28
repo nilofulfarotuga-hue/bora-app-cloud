@@ -28,6 +28,7 @@ import 'cleaner_availability_screen.dart';
 import '../ganhos_screen.dart';
 import '../../widgets/botao_rota.dart';
 import '../../widgets/guia_limpeza.dart';
+import '../../widgets/plano_limpeza_info_profissional.dart';
 import '../../widgets/ganho_de_hoje_card.dart';
 import '../../widgets/selo_serie_limpeza.dart';
 import '../../utils/hora_lisboa.dart';
@@ -628,6 +629,19 @@ String _fmtWhen(DateTime instante) {
   return '${two(d.day)}/${two(d.month)} às ${two(d.hour)}:${two(d.minute)}';
 }
 
+/// Taxa de deslocação (19/11/2026): já está dentro do "Ganhas" e é toda da
+/// profissional. "\ninclui €29,00 de deslocação (28,6 km de estrada)".
+String _deslocacao(CleaningBooking b) {
+  // Equipa (19/11/2026): "Equipa de 2 — tu e mais 1".
+  final equipa = b.isTeam
+      ? '\nEquipa de ${b.teamSize} — tu e mais ${b.teamSize - 1}'
+      : '';
+  if (b.travelFeeCents <= 0) return equipa;
+  final km = b.travelDistanceKm;
+  return '$equipa\ninclui ${CleaningLabels.euro(b.travelFeeCents)} de deslocação'
+      '${km == null ? '' : ' (${CleaningLabels.km(km)} km de estrada)'}';
+}
+
 /// S4 (01/11/2026): "Semanal"/"Quinzenal" e "Cliente habitual" na oferta e
 /// na agenda — a profissional percebe que é uma série que se repete com ela.
 class _SelosDaSerie extends StatelessWidget {
@@ -716,7 +730,8 @@ class _OfferCardState extends State<_OfferCard> {
             Text(
               '${_fmtWhen(b.scheduledAt)} · ${b.addressCity}\n'
               'Ganhas ${CleaningLabels.euro(b.cleanerEarningsCents)}'
-              '${b.productsBy == 'cleaner' ? ' (produtos incluídos)' : ''}',
+              '${b.productsBy == 'cleaner' ? ' (produtos incluídos)' : ''}'
+              '${_deslocacao(b)}',
               style: const TextStyle(
                   color: AppColors.textSecondary, height: 1.4),
             ),
@@ -850,7 +865,8 @@ class _AgendaCardState extends State<_AgendaCard> {
               '${b.addressStreet}, ${b.addressCity} ${b.addressPostal}'
               '${b.notes.isNotEmpty ? '\nNota: ${b.notes}' : ''}\n'
               'Ganhas ${CleaningLabels.euro(b.cleanerEarningsCents)} · '
-              '${b.paymentMethod == 'cash' ? 'Dinheiro no local' : 'Pago na app'}',
+              '${b.paymentMethod == 'cash' ? 'Dinheiro no local' : 'Pago na app'}'
+              '${_deslocacao(b)}',
               style: const TextStyle(
                   color: AppColors.textSecondary, height: 1.4),
             ),
@@ -868,6 +884,8 @@ class _AgendaCardState extends State<_AgendaCard> {
             ),
             // GUIA (15/10): o que fazer e o que levar nesta limpeza.
             GuiaLimpezaCaixa(booking: b),
+            // PLANOS (28/11): empresa, tarefas e acesso (só no dia).
+            PlanoLimpezaInfoProfissional(booking: b),
             // Badge de cobrança UNIFICADO (mesmo widget do delivery/TVDE):
             // dinheiro → cobrar o total; card/MB Way → já pago (não cobrar).
             const SizedBox(height: 6),
@@ -875,7 +893,8 @@ class _AgendaCardState extends State<_AgendaCard> {
               state: b.paymentMethod == 'cash'
                   ? CollectState.collectCash
                   : CollectState.paidOnline,
-              amountCents: b.paymentMethod == 'cash' ? b.totalCents : null,
+              // Equipa: cada profissional recebe só a sua parte.
+              amountCents: b.paymentMethod == 'cash' ? b.myShareCents : null,
             ),
             const SizedBox(height: Spacing.sm),
             // Cliente (nome/foto) + comunicação — só com serviço em curso.
@@ -906,7 +925,7 @@ class _AgendaCardState extends State<_AgendaCard> {
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
-                          'RECEBER ${CleaningLabels.euro(b.totalCents)} EM DINHEIRO',
+                          'RECEBER ${CleaningLabels.euro(b.myShareCents)} EM DINHEIRO',
                           style: TextStyle(
                             color: Colors.orange.shade900,
                             fontSize: 17,
@@ -972,19 +991,34 @@ class _AgendaCardState extends State<_AgendaCard> {
     final b = booking;
     switch (b.status) {
       case CleaningStatus.accepted:
-        return Row(
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Expanded(
-              child: FilledButton.icon(
-                style:
-                    FilledButton.styleFrom(backgroundColor: AppColors.primary),
-                onPressed:
-                    _agindo ? null : () => _safe(context, () => store.markOnTheWay(b.id)),
-                icon: const Icon(Icons.directions_walk, size: 18),
-                label: const Text('A caminho'),
+            Row(
+              children: [
+                Expanded(
+                  child: FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                        backgroundColor: AppColors.primary),
+                    onPressed: _agindo
+                        ? null
+                        : () => _safe(context, () => store.markOnTheWay(b.id)),
+                    icon: const Icon(Icons.directions_walk, size: 18),
+                    label: const Text('A caminho'),
+                  ),
+                ),
+                _menu(context),
+              ],
+            ),
+            // Regra de 24/11/2026: só há deslocação paga com "A caminho" marcado.
+            const Padding(
+              padding: EdgeInsets.only(top: Spacing.xs),
+              child: Text(
+                'Toca em «A caminho» quando saíres. Se o cliente cancelar quando já estás a caminho, recebes a deslocação.',
+                key: Key('limpeza_dica_deslocacao'),
+                style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
               ),
             ),
-            _menu(context),
           ],
         );
       case CleaningStatus.onTheWay:

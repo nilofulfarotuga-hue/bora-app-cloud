@@ -49,7 +49,8 @@ talão real em transação desfeita antes de aplicar.
   produto ao quilo ignorado; `toJson` e cópia da lista guardam o valor; textos do painel).
 - Os testes antigos do preço de balcão (`preco_balcao_b6b`, `pagar_na_loja`, `fechar_app_bloco2_3a`,
   `driver_item_options`) continuam verdes.
-- RESULTADO_TESTES_COMPLETOS
+- `flutter test` completo: 4167 testes verdes. `flutter analyze`: 0 erros, 0 avisos (as 296 notas de
+  estilo já existiam).
 - Juiz anti-trapaça: limpo (nenhum teste apagado, enfraquecido ou saltado).
 - Rubrica de ecrã: o ecrã do estafeta não muda de aspeto, só o número. No painel, um filtro, um texto
   verde e um botão a mais na aba Correções, e um ícone a mais em cada produto das lojas não-parceiras,
@@ -58,7 +59,11 @@ talão real em transação desfeita antes de aplicar.
 
 ## Publicação
 
-PUBLICACAO
+Pedido de revisão [#62](https://github.com/nilofulfarotuga-hue/bora-app-cloud/pull/62) para
+`autonomous-night-2026-04-29`, publicado pelo `publicar-pedido.mjs` quando os testes do GitHub ficarem
+verdes. A 1.ª tentativa parou: um commit só com o relatório não arrancou testes nenhuns no GitHub e o
+script ficou à espera até ao limite de 2 horas. Juntei de novo a linha principal (que tinha avançado
+com o pedido #57) e voltei a lançar. O resultado nas 3 plataformas fica escrito na conversa da sessão.
 
 ## O que fica para a Claude.ai aplicar no servidor
 
@@ -86,5 +91,5 @@ resumo do telefone e o menu único do KFC (com a prova no talão real antes).
 
 Não escrevi no `e2e_log` (esta sessão não corre SQL no Supabase). Passos para a Claude.ai registar:
 B1 feito (app do estafeta, 10 testes) · B2 feito (painel) · B3 feito (auditoria; SQL no bloco 2) ·
-B4 feito (SQL e provas nos blocos 3 a 5, por aplicar) · B5 PASSO_B5 · B6 feito (este relatório).
+B4 feito (SQL e provas nos blocos 3 a 5, por aplicar) · B5 pedido #62 aberto, testes locais verdes, publicação pelo script · B6 feito (este relatório).
 Digest no livro: não tenho acesso ao livro nesta sessão; este relatório serve de digest.

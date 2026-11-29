@@ -27,6 +27,7 @@ import '../../widgets/bora/bora_screen_app_bar.dart';
 import '../../utils/hora_lisboa.dart';
 import '_admin_rpc_errors.dart';
 import 'admin_agentes_hermes_tab.dart';
+import 'admin_racao_claude_card.dart';
 
 class AdminMotoresScreen extends StatefulWidget {
   const AdminMotoresScreen({super.key});
@@ -356,9 +357,10 @@ String _dia(DateTime? d) {
 }
 
 String _prioridade(int p) => switch (p) {
+      // 29/11/2026: quem usa o Claude decide a classe do robô (tabela ia_robos_regra), não a prioridade.
       1 => 'P1 (clientes: usa enquanto houver crédito)',
-      2 => 'P2 (decisões: até a parte do dia)',
-      _ => 'P$p (agentes e volume: até metade da parte do dia)',
+      2 => 'P2 (interno: só grátis desde 29/11, salvo o robô do Jai)',
+      _ => 'P$p (interno: só grátis desde 29/11)',
     };
 
 /// Cartão do crédito, interruptores por robô e lições dos robôs. Lê tudo do [CreditoClaudeStore].
@@ -410,6 +412,8 @@ class _SeccaoClaude extends StatelessWidget {
                     style: const TextStyle(fontSize: 12, color: AppColors.error)),
               ),
             _cartaoCredito(context, e),
+            const SizedBox(height: 8),
+            const CartaoRacaoClaude(),
             if (previsao != null) ...[
               const SizedBox(height: 8),
               CartaoPrevisaoClaude(store: previsao),
@@ -483,13 +487,11 @@ class _SeccaoClaude extends StatelessWidget {
       aviso = 'Crédito acabado: todos os robôs foram para a rotação grátis até o próximo crédito.';
       corAviso = AppColors.error;
     } else if (e.gastoHojeUsd >= parte) {
-      aviso = 'Parte do dia esgotada: só P1 (clientes) continua no Claude hoje; P2 e P3 foram para a rotação grátis.';
-      corAviso = AppColors.accent;
-    } else if (e.gastoHojeUsd >= parte * 0.5) {
-      aviso = 'Passou de metade da parte do dia: P3 (agentes e volume) foi para a rotação grátis hoje.';
+      // 29/11/2026: regra nova — interno sempre no grátis; ração acabada só para o robô do Jai.
+      aviso = 'Parte do dia esgotada: o robô do Jai espera por amanhã; clientes continuam no Claude enquanto houver saldo.';
       corAviso = AppColors.accent;
     } else {
-      aviso = 'Dentro do ritmo: todos os robôs ligados podem usar o Claude.';
+      aviso = 'Dentro do ritmo: só os robôs que falam com pessoas usam o Claude; o interno usa a rotação grátis.';
       corAviso = AppColors.primary;
     }
 

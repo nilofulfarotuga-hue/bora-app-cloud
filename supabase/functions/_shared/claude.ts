@@ -88,6 +88,12 @@ export interface PedidoClaude {
    * Sem isto, o pedido sai igual ao de sempre (e blocos de pesquisa antigos saem do histórico).
    */
   pesquisaWeb?: PesquisaWeb;
+  /**
+   * Opcional (29/11/2026, missão economia-api): quem está a falar. Conta de teste (robô da Google na Play
+   * Store, e2e @boraapp.test, demo*@bora.app, e2e_*: RPC ia_conta_de_teste) nunca chama o Claude — devolve
+   * null e a função segue a reserva grátis de sempre.
+   */
+  utilizadorId?: string | null;
 }
 
 /** Pesquisa na internet num pedido (11/11/2026). */
@@ -271,6 +277,27 @@ async function perguntarPorteiro(prioridade: number, robo: string): Promise<Port
   }
 }
 
+// ── Contas de teste (29/11/2026) ────────────────────────────────────────────
+/** true = conta de teste (RPC ia_conta_de_teste). Banco sem resposta → false (a conta real nunca fica sem Claude). */
+export async function contaDeTeste(utilizadorId: string | null | undefined): Promise<boolean> {
+  if (!utilizadorId) return false;
+  const url = Deno.env.get('SUPABASE_URL');
+  const chave = secretKey();
+  if (!url || !chave) return false;
+  try {
+    const r = await fetch(`${url}/rest/v1/rpc/ia_conta_de_teste`, {
+      method: 'POST',
+      headers: cabecalhosBanco(chave),
+      body: JSON.stringify({ p_user_id: utilizadorId }),
+      signal: AbortSignal.timeout(TIMEOUT_BANCO_MS),
+    });
+    if (!r.ok) { await r.text().catch(() => ''); return false; }
+    return (await r.json()) === true;
+  } catch {
+    return false;
+  }
+}
+
 // ── Livro de gastos ─────────────────────────────────────────────────────────
 // Exportada a 10/11/2026: a reserva grátis (_shared/ia_visao.ts) regista aqui também (custo 0).
 export async function registarGasto(linha: {
@@ -377,6 +404,12 @@ export async function claudePrimeiro(p: PedidoClaude): Promise<RespostaClaude | 
     // A API não aceita prefill nem conversa que comece pelo assistente: segue o Gemini.
     console.log(`[claude] robo=${p.robo} conversa mal formada (1.a/ultima mensagem nao e do user): reserva`);
     diag('conversa mal formada (1.a ou ultima mensagem nao e do utilizador)');
+    return null;
+  }
+
+  if (await contaDeTeste(p.utilizadorId)) {
+    console.log(`[claude] robo=${p.robo} conta de teste: reserva gratis`);
+    diag('conta de teste: sem Claude (regra de 29/11/2026)');
     return null;
   }
 

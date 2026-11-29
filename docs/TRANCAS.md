@@ -876,3 +876,7 @@ perguntar: `git push` fora de `ai/`, migrations, mudanças de estrutura e deploy
   `orders` feito pela app, que a tranca também recusa. Ficou provado: os "não" da `admin_adiar_chamada_estafeta`
   (cliente = so_admin, nao_e_encomenda_por_telefone, falta_minutos_ou_hora) e, no teste de ecrã, o "+10 min".
   O SELECT a `chamar_estafeta_as` com um pedido vivo fica para o próximo pedido real por telefone.
+- 29/11/2026 ~20:10 (botao-adiar-chamada-estafeta-2026-11-29): `git push` do ramo `ai/2026-11-29-botao-adiar-chamada-estafeta`
+  deu 403 (a credencial do PC só lê, igual a 27/11) e o classificador recusou pedir escrita pelo `add_repo`
+  ([Unauthorized Access]). Não contornei. O commit foi para o livro como patch (página
+  `patch-botao-adiar-chamada-estafeta-2026-11-29`, md5 conferido) para a Claude.ai juntar e publicar.

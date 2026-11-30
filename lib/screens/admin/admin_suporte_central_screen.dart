@@ -30,6 +30,7 @@ const Map<String, String> kFerramentasSuporte = {
   'agent_get_refund_status': 'Estado do reembolso',
   'agent_get_my_tokens_history': 'Tokens: saldo, quanto pode usar, a expirar',
   'agent_get_user_tokens_summary': 'Tokens: resumo curto',
+  'agent_get_my_premios': 'Prêmios do check-in: estado, prazo, o que falta para liberar',
   'agent_get_my_wallet_history': 'Carteira Bora: saldo e movimentos',
   'agent_get_user_wallet_summary': 'Carteira Bora: resumo curto',
   'agent_get_my_bookings': 'Marcações: limpeza, lavagem, mesa, serviços, Favores',

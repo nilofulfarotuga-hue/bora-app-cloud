@@ -1,5 +1,11 @@
 // Sessão 5A-1 B9 + 5C-β RAG + 5B-α B4 + 5B-β1 B5 + 5F B3 + 5F-α B2 — Edge Fn support-chatbot
-// v37 (2026-11-30, missão cancelar-escolha-reserva-2026-11-30, ordem do Danilo 30/11 05:09). Caso: a cliente
+// v38 (2026-11-30, missão robos-sabem-tudo-2026-11-30, ordem do Danilo 30/11 12:00). Caso: um cliente com o
+// prémio "um Big Mac" do check-in perguntou como o usar e o robô disse que "não há secção de prémios". Agora:
+// ferramenta própria agent_get_my_premios (Perfil > "Os meus prémios": estado, prazo, o que falta), o código
+// promocional (BEMVINDO) é em Perfil > "Tenho um código" e nunca no carrinho, e a regra "tenho direito? posso?":
+// o robô vai buscar, aplica a regra e responde sim ou não e porquê; só passa à equipa se os dados
+// contradisserem a regra ou a pessoa pedir uma exceção.
+// v37(2026-11-30, missão cancelar-escolha-reserva-2026-11-30, ordem do Danilo 30/11 05:09). Caso: a cliente
 // Isabel (pedido def452f4) pediu para cancelar; o robô não lhe perguntou para onde queria o dinheiro e disse
 // que o MB Way demora 5 a 10 dias (errado: volta normalmente na hora). Agora: (a) a ferramenta
 // agent_propose_action_cancel leva refund_destination ('carteira' = saldo Bora | 'meio' = cartão ou MB Way) e
@@ -91,6 +97,8 @@ const TOOL_WHITELIST = new Set([
   'agent_search_products',
   'agent_get_my_driver_summary',
   'agent_get_my_partner_today',
+  // v38 — prémios do check-in
+  'agent_get_my_premios',
 ]);
 
 const PROPOSE_ACTION_TOOL_NAMES = new Set([
@@ -245,6 +253,15 @@ function buildFunctionDeclarations() {
       description:
         'Tokens de quem fala: saldo, valor em euros, quanto pode usar na proxima compra (tokens e euros), o que expira nos ' +
         'proximos 30 dias e quando, ganhos recentes, usados em cada pedido e expirados.',
+      parameters: { type: 'object', properties: {} },
+    },
+    {
+      name: 'agent_get_my_premios',
+      description:
+        'Premios do check-in diario de quem fala (na app: Perfil > "Os meus premios"): cada premio ganho (Big Mac, ' +
+        'Whopper, salgados, acai, sushi, chocolate, descontos, limpeza ou lavagem), o estado em portugues, o prazo, ' +
+        'o_que_fazer (passos reais da app), dias seguidos agora, proximo premio da escada, se tem pedido pago nos ' +
+        'ultimos 30 dias e as regras. Chamar SEMPRE em perguntas sobre premios, check-in ou "tenho direito/posso usar".',
       parameters: { type: 'object', properties: {} },
     },
     {
@@ -521,6 +538,9 @@ const REGRAS_IR_BUSCAR = [
   '- Sem o pedido dito pela pessoa: usa o pedido em foco; se não houver, agent_get_user_orders_summary e confirma com ela o mais recente. Os clientes escrevem o pedido pelo código curto (#BBA0F5): passa-o tal e qual às ferramentas.',
   '- Onde está o pedido → agent_get_order_status (driver_eta_min são os minutos da app; vazio = não dês minutos).',
   '- Tokens → agent_get_my_tokens_history. Carteira ou "o meu dinheiro" → agent_get_my_wallet_history e, se houver pedido, agent_get_order_full. Reembolso → agent_get_order_full.',
+  '- Prémios, check-in, Big Mac/Whopper/salgados grátis, "tenho nos prémios" → agent_get_my_premios. A Bora TEM prémios: na app, Perfil > "Os meus prémios". Nunca digas que não há secção de prémios.',
+  '- Código promocional/BEMVINDO → Perfil > "Tenho um código" > escrever o código > "Resgatar" (nunca o carrinho: o carrinho não tem campo de código). Dá tokens; para ver se já o usou ou quanto pode usar → agent_get_my_tokens_history.',
+  '- "Tenho direito?", "posso?", "porque não aparece?": vais buscar os dados da pessoa, aplicas a regra e RESPONDES sim ou não e porquê, com o que ela tem de fazer. Nunca dizes "não consigo confirmar a regra" e nunca desdizes uma regra certa. Só passas à equipa depois disto, e só se os dados contradisserem a regra ou a pessoa pedir uma exceção.',
   '- Marcações (limpeza, lavagem, mesa, barbearia, Favor) → agent_get_my_bookings. Corridas de carro → agent_get_my_tvde_reservations.',
   '- Loja aberta, horário, entrega grátis → agent_get_store_info. Preço ou "tem X?" → agent_search_products (preço da app, nunca outro).',
   '- Estafeta a perguntar pelos ganhos dele → agent_get_my_driver_summary. Parceiro a perguntar pela loja dele ou como fazer algo na app → agent_get_my_partner_today e usa os passos de como_fazer.',
@@ -586,6 +606,9 @@ function buildSystemPrompt(
     'TOKENS (sistema SEPARADO da carteira):',
     '- Cliente: ganha tokens em cada pedido (ROUND(preco × 3), minimo 1 token por pedido).',
     '- 100 tokens = €0,50. Numa compra o cliente usa no MAXIMO METADE do valor dos tokens que tem. Expiram em 60 dias.',
+    '- Codigo promocional (BEMVINDO): Perfil > "Tenho um codigo" > "Resgatar" (ou no registo). Da tokens. NUNCA no carrinho.',
+    'PREMIOS DO CHECK-IN: Perfil > "Os meus premios". Dados da pessoa: agent_get_my_premios. Sem pedido pago nos ultimos 30 dias o premio fica',
+    '  ganho mas bloqueado ("Falta 1 pedido para desbloquear"), com 30 dias para fazer esse pedido; depois "Usar" (entrega e taxas pagam-se).',
     'STORESHOPPING NAO-PARCEIRO (mercado sem app integrada):',
     '- Driver compra fisicamente no mercado, fotografa o talao no fim.',
     '- Substituicoes: comprado / nao tem (refund parcial) / adicionado (cobra diff).',
@@ -693,6 +716,8 @@ const CLAUDE_SUPORTE_FIXO = [
   '- Cancelar um pedido: é na app. Enquanto nenhum estafeta aceitou é grátis; depois de um estafeta aceitar custa €2,50; depois de o estafeta recolher o pedido custa o valor total (não há reembolso). Um pedido para ir buscar que já está pronto já não se cancela. O valor certo aparece na app antes de confirmares.',
   '- Reembolso: a pessoa escolhe — saldo Bora (o valor todo, pode usar logo) ou devolução para o meio com que pagou, o valor todo: MB Way normalmente na hora; cartão 5 a 10 dias úteis.',
   '- Tokens: ganhas tokens em cada pedido e numa compra podes usar metade do valor dos tokens que tens (100 tokens = €0,50; expiram em 60 dias). O saldo e quanto podes usar vêm de agent_get_my_tokens_history.',
+  '- Código promocional (ex.: BEMVINDO): põe-se em Perfil > "Tenho um código" > "Resgatar" (ou no registo, em "Código de convite (opcional)"), uma vez por pessoa. Dá tokens, que se usam no pagamento de um pedido (até metade do valor dos tokens que tens). O carrinho não tem campo de código.',
+  '- Prémios do check-in: Perfil > "Os meus prémios". Check-in 1 vez por dia; a partir do dia 8 seguido cada dia abre um prémio maior; leva-se um prémio por sequência e um a cada 30 dias. Para desbloquear é preciso 1 pedido entregue e pago nos últimos 30 dias: quem ganha sem pedido TEM o prémio, fica "Falta 1 pedido para desbloquear" e tem 30 dias para fazer esse pedido em qualquer loja. Depois: "Usar", que abre a loja com o prémio no carrinho a 0 € (entrega e taxas pagam-se). Os dados da pessoa vêm de agent_get_my_premios.',
   '- Reservas de mesa: pagas €3 ao reservar e, quando chegas, há €2 de desconto na conta do restaurante. Cancelar sem custo até 2 h antes da hora marcada: reembolso total. Com menos de 2 h ou se não apareceres: sem reembolso.',
   '',
   'RESERVAS DE CORRIDA (TVDE / "Bora Motorista": corrida de carro marcada para depois; não é reserva de mesa)',

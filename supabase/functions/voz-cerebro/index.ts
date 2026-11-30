@@ -13,6 +13,8 @@ import { PROMPT_FIXO } from "./prompt.ts";
 //   -> {texto, novas_mensagens, custo_usd, uso, motor, escalado, terminar}
 //   27/11/2026: dados.canal="whatsapp" (+ conversa "<tenant>:<numero>", voz, push_name) = WhatsApp da Bora, pela VPS
 //   (bora_wa.py). Mesmas regras e ferramentas; bloco WHATSAPP muda a forma; quem/pedidos vêm daqui.
+//   30/11/2026 (v15): ferramenta ver_conta_de_quem_fala (voz_conta_de_quem_fala: tokens, Saldo Bora, prémios,
+//   códigos usados, marcações do próprio número); teste:true aceita dados.conta fictícia (como dados.pedidos).
 // POST {op:"resumir", dados:{falas:[{quem,texto}], escalado}}
 //   -> {resumo, etiquetas, estado, custo_usd}
 // POST {op:"aprender", dados:{chamada_id, forcar?}}  (27/11/2026, pedido do Danilo: "aprender com os erros")

@@ -10,6 +10,9 @@ import '../../services/roles_service.dart';
 import '../../services/tvde_visibilidade.dart';
 import '../../stores/cleaner_store.dart';
 import '../../stores/session_store.dart';
+import '../../models/cleaning_qualidade_models.dart' show mensagemQualidade;
+import '../../widgets/limpeza_qualidade/fotos_limpeza_profissional.dart';
+import '../../widgets/limpeza_qualidade/tempo_extra_profissional.dart';
 import '../../widgets/aviso_atividade_banner.dart';
 import '../../widgets/proximo_trabalho_card.dart';
 import '../../widgets/aviso_toque_banner.dart';
@@ -1022,30 +1025,47 @@ class _AgendaCardState extends State<_AgendaCard> {
           ],
         );
       case CleaningStatus.onTheWay:
-        return Row(
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Expanded(
-              child: FilledButton.icon(
-                style:
-                    FilledButton.styleFrom(backgroundColor: AppColors.primary),
-                onPressed:
-                    _agindo ? null : () => _safe(context, () => store.markStarted(b.id)),
-                icon: const Icon(Icons.play_arrow, size: 18),
-                label: const Text('Iniciar limpeza'),
-              ),
+            // 30/11/2026: fotos ANTES ao chegar (só com o servidor pronto).
+            FotosLimpezaProfissional(
+                bookingId: b.id, podeAntes: true, podeDepois: false),
+            Row(
+              children: [
+                Expanded(
+                  child: FilledButton.icon(
+                    style:
+                        FilledButton.styleFrom(backgroundColor: AppColors.primary),
+                    onPressed:
+                        _agindo ? null : () => _safe(context, () => store.markStarted(b.id)),
+                    icon: const Icon(Icons.play_arrow, size: 18),
+                    label: const Text('Iniciar limpeza'),
+                  ),
+                ),
+                _menu(context),
+              ],
             ),
-            _menu(context),
           ],
         );
       case CleaningStatus.inProgress:
-        return FilledButton.icon(
-          style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
-          onPressed: _agindo
-              ? null
-              : () => _safe(context, () => store.markDone(b.id),
-                  aoTerminar: true),
-          icon: const Icon(Icons.check, size: 18),
-          label: const Text('Concluir limpeza'),
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // 30/11/2026: «O cliente pede mais 1 h» e as fotos antes/depois.
+            PedidoTempoExtraProfissional(bookingId: b.id),
+            FotosLimpezaProfissional(
+                bookingId: b.id, podeAntes: true, podeDepois: true),
+            FilledButton.icon(
+              style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
+              onPressed: _agindo
+                  ? null
+                  : () => _safe(context, () => store.markDone(b.id),
+                      aoTerminar: true),
+              icon: const Icon(Icons.check, size: 18),
+              label: const Text('Concluir limpeza'),
+            ),
+          ],
         );
       case CleaningStatus.done:
         return Column(
@@ -1225,9 +1245,12 @@ class _AgendaCardState extends State<_AgendaCard> {
                 '"A minha Limpeza".')));
         if (navigator.canPop()) navigator.pop();
       }
-    } catch (_) {
-      messenger.showSnackBar(const SnackBar(
-          content: Text('Não foi possível concluir. Tenta de novo.')));
+    } catch (e) {
+      // 30/11/2026: o servidor recusa concluir sem as fotos (com o interruptor ligado).
+      messenger.showSnackBar(SnackBar(
+          content: Text(e.toString().contains('faltam_fotos')
+              ? mensagemQualidade(e)
+              : 'Não foi possível concluir. Tenta de novo.')));
     }
     // Reposto SEMPRE, também quando falha: um botão que fica a rodar para
     // sempre é o mesmo defeito por outra porta.

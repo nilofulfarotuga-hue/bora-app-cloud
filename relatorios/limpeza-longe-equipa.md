@@ -146,3 +146,27 @@ equipa (vaga 1 com o total, cada uma a sua parte, ganho €69,80).
   cliente vê a limpeza principal como cancelada, embora a equipa trabalhe; o alerta ao Danilo diz o
   que devolver. Caso raro; melhoria possível: promover a vaga com profissional a principal.
 - `admin_cancel_cleaning` não foi tocada: cancelar a vaga 1 pelo painel não arrasta as irmãs.
+
+## Envio do Bloco B e estado a 30/11/2026
+- Bloco B/C/D enviado a 19/11 (commit `7858118`, junção `4235666`). Os builds seguintes de Android
+  (runs 616–625), web e iPhone saíram verdes e levam este código: publicado nas 3.
+- O build Android do Bloco A (run 602) falhou no passo final por o Gradle não conseguir descarregar o
+  Kotlin do repositório de plugins (falha de rede do lado do GitHub, não do código); o APK de teste do
+  mesmo run compilou. Os builds a seguir passaram.
+- Migração da equipa (`20261119200000`): a minha aplicação foi recusada no pedido de aprovação; está no
+  ar na mesma — a migração de 24/11 da Claude.ai (`20261124055354`) já foi escrita por cima da
+  `cancel_cleaning_booking` com equipa, e os planos de 28/11 usam o nº de profissionais.
+- Estado `precisa-claude-ai`:
+  1. Confirmar se a migração dos robôs `20261119200100_robos_limpeza_equipa_2026_11_19.sql` está
+     aplicada (CLEANING_INFO sem a frase do WhatsApp; entrada nova em assistant_learned). Se não, aplicar.
+  2. Correr as provas do servidor `docs/propostas/limpeza-longe-equipa-2026-11-19/provas.sql` (Celorico
+     1 profissional = 99 €; equipa 2 × 4 h = 154 €, cada uma 69,80 €, Bora 14,40 €; Guarda sem taxa;
+     Pinhel recusado; pagamento da vaga 1 liberta a vaga 2; desistência só liberta a vaga dela; a série
+     gera a visita seguinte com a equipa e a taxa; o cliente cancela pela vaga 2 e cai a equipa). Tudo
+     dentro de uma transação desfeita no fim: não fica nada gravado, não toca a ninguém, não há reservas
+     de teste para arquivar.
+  3. Linha final no e2e_log (`limpeza-longe-equipa`, `bloco B publicado`) — não gravei por o pedido ao
+     Supabase ter sido recusado.
+- Não corrido nesta sessão: `/ctx doctor` e `/ctx stats` (só existem em sessões interativas no PC).
+- Visto a 30/11: o assistente de planos novo (`cleaning_plan_wizard_screen.dart`, outra sessão) segue a
+  mesma regra das coordenadas da morada da limpeza (as do carrinho só enquanto a morada é a dele).

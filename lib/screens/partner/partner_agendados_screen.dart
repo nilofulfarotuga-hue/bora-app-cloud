@@ -130,7 +130,11 @@ class _PartnerAgendadosScreenState extends State<PartnerAgendadosScreen> {
       'mbway' => 'MB Way',
       final outro => outro ?? '—',
     };
-    return p.pagamento == 'paid' ? '$m · pago' : m;
+    // 30/11/2026: 'authorized' = valor reservado no cartão do cliente; para a
+    // loja conta como pago (a cobrança faz-se quando a loja aceita).
+    return p.pagamento == 'paid' || p.pagamento == 'authorized'
+        ? '$m · pago'
+        : m;
   }
 
   String _euros(double v) => '${v.toStringAsFixed(2).replaceAll('.', ',')} €';

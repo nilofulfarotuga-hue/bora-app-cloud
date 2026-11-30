@@ -26,6 +26,7 @@ import '../widgets/deposito_volta_nota.dart';
 import '../widgets/fatura_nif_pedido.dart';
 import '../widgets/private_bucket_image.dart';
 import '../widgets/refund_choice_dialog.dart';
+import '../widgets/aviso_cartao_reservado.dart';
 import '../widgets/saco_ou_embalagem.dart';
 import 'chat_screen.dart';
 import 'wallet_history_screen.dart';
@@ -174,6 +175,12 @@ class OrderDetailsScreen extends StatelessWidget {
             ReportarProblemaPedido(order: liveOrder),
           ],
 
+          // ── Cartão só reservado, por cobrar (30/11/2026) ───────────────
+          if (mostraAvisoCartaoReservado(liveOrder)) ...[
+            const SizedBox(height: 16),
+            AvisoCartaoReservado(order: liveOrder),
+          ],
+
           // ── Cancel order (F1 — refund choice) ──────────────────────────
           if (_isCancelable(liveOrder)) ...[
             const SizedBox(height: 16),
@@ -239,7 +246,10 @@ class _RefundBanner extends StatelessWidget {
     final icon = isWallet ? Icons.flash_on : Icons.access_time;
     final text = isWallet
         ? '{0} € disponíveis no Saldo Bora — imediato.'.trArgs([refundEur.toStringAsFixed(2).replaceAll('.', ',')])
-        : 'Reembolso em curso. Pode demorar 5-10 dias úteis a aparecer no cartão.';
+        // 30/11/2026: o MB Way volta normalmente na hora; só o cartão demora.
+        : order.paymentMethod == PaymentMethod.mbway
+            ? 'Reembolso enviado para o teu MB Way. Normalmente chega na hora.'.tr
+            : 'Reembolso em curso. Pode demorar 5 a 10 dias úteis a aparecer no cartão.'.tr;
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.all(12),
@@ -461,11 +471,15 @@ class _CancelOrderButtonState extends State<_CancelOrderButton> {
           refundableEur: refundable,
           originalPaymentMethod: _paymentMethodStr(),
           tokensEur: order.tokensAppliedValueCents / 100.0,
+          // 30/11/2026: cartão só reservado → sem escolha; a reserva é libertada.
+          reservado: order.cartaoSoReservado,
         );
         if (res != null && context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(res.refundMethod == 'wallet'
+              content: Text(res.reservaLibertada
+                  ? 'Pedido cancelado. A reserva no teu cartão foi libertada: não pagaste nada.'.tr
+                  : res.refundMethod == 'wallet'
                   ? 'Cancelado. Saldo disponível imediatamente.'.tr
                   : (order.paymentMethod == PaymentMethod.mbway
                       ? 'Cancelado. Devolução por MB Way, normalmente na hora.'.tr
@@ -836,7 +850,10 @@ class _OrderInfoCard extends StatelessWidget {
           if (pagoPorCartaoOuMbWay(order) case final pago?)
             _Row(
                 key: const Key('linha_pago'),
-                label: 'Pago'.tr,
+                // 30/11/2026: reservado no cartão ainda não é "pago".
+                label: order.cartaoSoReservado
+                    ? 'Reservado no cartão'.tr
+                    : 'Pago'.tr,
                 value: eur(pago),
                 bold: true),
           if (dinheiro != null) ...[
@@ -854,7 +871,8 @@ class _OrderInfoCard extends StatelessWidget {
           _Row(
               label: 'Pagamento'.tr,
               // app-15-11: "Cartão", "MB Way", "Dinheiro" — não CARD/MBWAY/CASH.
-              value: order.paymentMethod.label),
+              // 30/11/2026: "Cartão (reservado)" enquanto o valor não é cobrado.
+              value: rotuloPagamentoDoPedido(order)),
           // Fatura com NIF (28/10/2026): só aparece se houver pedido de fatura.
           FaturaNifLinha(orderId: order.id),
           if (order.vendorName != null)

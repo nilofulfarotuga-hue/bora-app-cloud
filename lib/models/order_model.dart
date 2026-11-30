@@ -51,6 +51,9 @@ enum PaymentMethod {
   cash,
 }
 
+/// Texto do servidor para "valor reservado no cartão, ainda por cobrar".
+const String kPaymentStatusReservado = 'authorized';
+
 enum PaymentStatus {
   pending, // awaiting payment confirmation
   paid, // fully settled
@@ -110,6 +113,14 @@ class OrderModel {
   final PaymentMethod paymentMethod;
   // Mutable: updated by finalizePurchase reconciliation and processRefund/processExtraCharge.
   PaymentStatus paymentStatus;
+
+  /// Reservar e cobrar depois (30/11/2026): o servidor diz `payment_status =
+  /// 'authorized'` quando o cartão só tem o valor RESERVADO (ainda não cobrado;
+  /// cobra-se quando o estafeta aceita). Para a app conta como pago — o cliente
+  /// já fez a parte dele — por isso [paymentStatus] fica `paid`, e este sinal
+  /// serve só para os ecrãs dizerem "reservado" e para o cancelamento saber
+  /// que não há nada a devolver (a reserva é libertada).
+  final bool cartaoSoReservado;
   String? paymentIntentId;
   final DateTime createdAt;
   final String? clientPhone;
@@ -379,6 +390,7 @@ class OrderModel {
     this.orderType = OrderType.nonPartnerPurchase,
     this.paymentMethod = PaymentMethod.cash,
     this.paymentStatus = PaymentStatus.pending,
+    this.cartaoSoReservado = false,
     this.paymentIntentId,
     this.status = OrderStatus.created,
     String? id,
@@ -562,10 +574,14 @@ class OrderModel {
     );
 
     final paymentStatusStr = data['payment_status'] as String? ?? 'pending';
-    final paymentStatus = PaymentStatus.values.firstWhere(
-      (e) => e.name == paymentStatusStr,
-      orElse: () => PaymentStatus.pending,
-    );
+    // 'authorized' = valor reservado no cartão, por cobrar: conta como pago.
+    final cartaoSoReservado = paymentStatusStr == kPaymentStatusReservado;
+    final paymentStatus = cartaoSoReservado
+        ? PaymentStatus.paid
+        : PaymentStatus.values.firstWhere(
+            (e) => e.name == paymentStatusStr,
+            orElse: () => PaymentStatus.pending,
+          );
 
     DateTime? driverOfferExpiresAt;
     final expiresRaw = data['driver_offer_expires_at'];
@@ -677,6 +693,7 @@ class OrderModel {
       driverOfferHistory: offerHistory,
       triedDriverIds: triedDriverIds,
       paymentStatus: paymentStatus,
+      cartaoSoReservado: cartaoSoReservado,
       paymentIntentId: data['payment_intent_id'] as String?,
       estimatedTotal: (data['estimated_total'] as num?)?.toDouble(),
       finalPurchaseValue: (data['final_purchase_value'] as num?)?.toDouble(),
@@ -800,7 +817,11 @@ class OrderModel {
       'driver_phone': driverPhone,
       'driver_offer_expires_at': driverOfferExpiresAt?.toIso8601String(),
       'driver_offer_history': driverOfferHistory,
-      'payment_status': paymentStatus.name,
+      // O texto do servidor não se perde quando o pedido é relido a partir
+      // deste mapa (fusão com o que chega em tempo real).
+      'payment_status': cartaoSoReservado && paymentStatus == PaymentStatus.paid
+          ? kPaymentStatusReservado
+          : paymentStatus.name,
       'estimated_total': estimatedTotal,
       'payment_buffer_total': paymentBufferTotal,
       'is_purchase_finalized': isPurchaseFinalized,

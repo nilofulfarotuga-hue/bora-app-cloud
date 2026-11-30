@@ -344,6 +344,8 @@ class _AdminPedidosAgendadosScreenState extends State<AdminPedidosAgendadosScree
       'mbway' => 'MB Way',
       final outro => outro ?? '—',
     };
+    // 30/11/2026: 'authorized' = valor reservado no cartão, ainda por cobrar.
+    if (p.pagamento == 'authorized') return '$m · reservado';
     return p.pagamento == 'paid' ? '$m · pago' : m;
   }
 

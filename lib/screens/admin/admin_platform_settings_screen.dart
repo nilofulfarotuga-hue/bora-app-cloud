@@ -83,7 +83,8 @@ class _AdminPlatformSettingsScreenState extends State<AdminPlatformSettingsScree
             kRotulosLimpezaLonge[s.key] ??
             rotulosFavoresRecibos[s.key] ??
             rotulosRecibosVerdes[s.key] ??
-            kRotulosDepositoVolta[s.key];
+            kRotulosDepositoVolta[s.key] ??
+            kRotulosReservaCartao[s.key];
         // As chaves da limpeza de 23-24/11/2026 foram gravadas com a categoria
         // 'limpeza' (as outras são 'cleaning'): mostram-se no mesmo grupo.
         final categoria =
@@ -299,6 +300,10 @@ class _AdminPlatformSettingsScreenState extends State<AdminPlatformSettingsScree
     // caminho com motivo e auditoria (_isMoneyKey: "cents" e a lista
     // kChavesDinheiroSemMarca) — mudam o que o cliente paga.
     if (kRotulosDepositoVolta.containsKey(key)) return true;
+    // Reserva no cartão e alerta de cancelamento por aprovar (30/11/2026).
+    // O interruptor vai pelo caminho com motivo e auditoria
+    // (kChavesDinheiroSemMarca); os outros são afinações, não são preço.
+    if (kRotulosReservaCartao.containsKey(key)) return true;
     if (key.startsWith('robot_b_')) return true; // kill switches Robot B v4
     if (key.startsWith('dispatch_')) return true;
     // [fable-13-09] Minutos que o pedido de parceiro espera em 'preparing'
@@ -1194,6 +1199,9 @@ const String kNotaSessaoConvidadoDesligada =
 /// diálogo com motivo obrigatório e rasto no admin_audit_log.
 const Set<String> kChavesDinheiroSemMarca = <String>{
   'errand_cash_ceiling_multiplier',
+  // Reserva no cartão (30/11/2026): ligar muda QUANDO o cartão do cliente é
+  // cobrado — vai com motivo e fica auditado.
+  'cartao_reserva_ligado',
   // Depósito Volta (09/11/2026): ligar/desligar cobra ou deixa de cobrar o
   // depósito a todos os clientes — vai com motivo e fica auditado.
   'volta_deposit_enabled',
@@ -1238,6 +1246,32 @@ const Map<String, String> kRotulosLimpezaLonge = <String, String>{
       'Limpeza: taxa de deslocação MÍNIMA que o cliente paga se cancelar com a profissional já a caminho (centavos; 500 = 5,00 €), por profissional a caminho. Se a taxa de deslocação da limpeza for maior, vale essa. Sem profissional a caminho, cancelar é grátis.',
   'cleaning_cancel_bora_cut_cents':
       'Limpeza: parte da Bora em cada taxa de deslocação de cancelamento (centavos; 100 = 1,00 €). A profissional recebe o resto no acerto semanal.',
+};
+
+/// [cancelar-escolha-reserva · 30/11/2026] Reservar no cartão e cobrar depois
+/// (padrão Uber) e o alerta de cancelamento parado no suporte. Etiqueta PT-BR;
+/// estar aqui TORNA a chave editável. Nenhuma é preço, comissão nem taxa.
+const Map<String, String> kRotulosReservaCartao = <String, String>{
+  'cartao_reserva_ligado':
+      'Cartão: reservar o valor ao pagar e cobrar só quando o pedido avança (o restaurante '
+          'parceiro aceita ou o entregador aceita). Se o cliente cancelar antes, a reserva é '
+          'liberada e a Bora não paga taxa nenhuma. Desligado = cobra na hora, como sempre. '
+          'LIGAR SÓ depois de a Claude.ai confirmar que as funções do servidor estão publicadas.',
+  'cartao_reserva_servicos':
+      'Cartão: tipos de pedido que reservam em vez de cobrar na hora, separados por vírgula '
+          '(restaurant = restaurantes, storeShopping = mercados e lojas). Os outros cobram na hora.',
+  'cartao_reserva_max_dias_marcado':
+      'Cartão: pedido marcado para mais dias do que isto cobra na hora (a reserva do cartão '
+          'caduca: 4 a 7 dias conforme o banco). Hoje 4.',
+  'cartao_reserva_margem_horas':
+      'Cartão: faltando menos do que estas horas para a reserva caducar, o sistema cobra '
+          'sozinho para não perder o pagamento. Hoje 12.',
+  'cartao_reserva_piloto':
+      'Cartão: ENSAIO da reserva. Com ids de usuário aqui (separados por vírgula), só essas '
+          'contas reservam; os outros clientes são cobrados na hora. Vazio = vale para todos.',
+  'suporte_cancelamento_alerta_minutos':
+      'Suporte: minutos que um cancelamento pedido pelo cliente pode ficar esperando aprovação '
+          'antes de você ser avisado (painel e Telegram). Hoje 10. Com 0 não avisa.',
 };
 
 /// [Depósito Volta · 09/11/2026] Latas e garrafas de plástico (até 3 L) com

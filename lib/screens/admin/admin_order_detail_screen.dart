@@ -21,6 +21,7 @@ import '../../utils/conta_do_dinheiro_admin.dart';
 import '../../utils/deposito_volta_admin.dart'
     show DepositoVoltaPedido, eurosDeCentimos;
 import '../../utils/hora_lisboa.dart';
+import '../../widgets/admin/reserva_cartao_admin.dart';
 import '_admin_cancel_order_dialog.dart';
 import 'admin_ajustes_peso_screen.dart';
 import 'admin_chat_viewer_screen.dart';
@@ -858,7 +859,8 @@ class _PaymentTab extends StatelessWidget {
                   style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
               const SizedBox(height: 8),
               _row('Método', method ?? '—'),
-              _row('Estado', paymentStatus ?? '—'),
+              // 30/11/2026: 'authorized' aparece como "Reservado no cartão".
+              _row('Estado', rotuloEstadoPagamentoAdmin(paymentStatus)),
               _row('Total', '€${_amount(order)}'),
               if (_debtCents(order) > 0)
                 _row('Dívida anterior cobrada neste pedido',
@@ -867,6 +869,16 @@ class _PaymentTab extends StatelessWidget {
             ]),
           ),
         ),
+        // 30/11/2026: cartão só reservado (por cobrar) — o que está reservado e
+        // os botões de cobrar agora / liberar a reserva.
+        if (paymentStatus == 'authorized' && order['id'] is String) ...[
+          const SizedBox(height: 12),
+          ReservaCartaoAdmin(
+            orderId: order['id'] as String,
+            statusDoPedido: order['status'] as String? ?? '',
+            onFeito: onRefresh,
+          ),
+        ],
         // 10/11/2026 pagar-na-loja: situação da loja + correção do valor pago.
         const SizedBox(height: 12),
         AdminPagoLojaSection(order: order, onSalvo: onRefresh),

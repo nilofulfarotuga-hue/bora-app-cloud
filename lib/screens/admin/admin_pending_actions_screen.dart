@@ -16,6 +16,8 @@ import '../../config/app_spacing.dart';
 import '../../widgets/bora/bora_screen_app_bar.dart';
 import '../../utils/hora_lisboa_ext.dart';
 import '../../services/admin_nome_sync.dart';
+import '../../services/admin/previsao_cancelamento.dart';
+import '../../widgets/admin/destino_reembolso_admin.dart';
 
 class AdminPendingActionsScreen extends StatefulWidget {
   const AdminPendingActionsScreen({super.key});
@@ -227,28 +229,50 @@ class _AdminPendingActionsScreenState
       return;
     }
 
+    // 30/11/2026 (missão cancelar-escolha-reserva): num cancelamento de pedido
+    // o admin vê a escolha do cliente e decide para onde vai o dinheiro (saldo
+    // Bora ou meio original), com a taxa da Stripe que se perde ao devolver ao
+    // cartão. Sem resposta da previsão vale a escolha do cliente; sem escolha
+    // nenhuma o servidor usa o meio original.
+    final idDoPedido = payload['order_id']?.toString() ?? '';
+    final escolhaCliente = destinoEscolhidoPeloCliente(
+        payload['refund_destination'],
+        motivo: payload['reason']);
+    String? destinoEscolhido = escolhaCliente;
+
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Confirmar execução'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-                'Esta acção é IRREVERSÍVEL. Sistema vai despachar imediatamente.'),
-            const SizedBox(height: 12),
-            Text(_actionTypeLabels[actionType] ?? actionType,
-                style: const TextStyle(fontWeight: FontWeight.bold)),
-            const SizedBox(height: 8),
-            Text('Target: $dispatchTarget',
-                style: const TextStyle(
-                    fontFamily: 'monospace', fontSize: 12)),
-            const SizedBox(height: 8),
-            Text(_formatPayload(payload),
-                style: const TextStyle(
-                    fontFamily: 'monospace', fontSize: 12)),
-          ],
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                  'Esta acção é IRREVERSÍVEL. Sistema vai despachar imediatamente.'),
+              const SizedBox(height: 12),
+              Text(_actionTypeLabels[actionType] ?? actionType,
+                  style: const TextStyle(fontWeight: FontWeight.bold)),
+              const SizedBox(height: 8),
+              Text('Target: $dispatchTarget',
+                  style: const TextStyle(
+                      fontFamily: 'monospace', fontSize: 12)),
+              const SizedBox(height: 8),
+              Text(_formatPayload(payload),
+                  style: const TextStyle(
+                      fontFamily: 'monospace', fontSize: 12)),
+              if (dispatchTarget == 'admin-cancel-order' &&
+                  idDoPedido.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                DestinoReembolsoAdmin(
+                  orderId: idDoPedido,
+                  escolhaDoCliente: escolhaCliente,
+                  onMudou: (d) => destinoEscolhido = d ?? escolhaCliente,
+                ),
+              ],
+            ],
+          ),
         ),
         actions: [
           TextButton(
@@ -284,6 +308,8 @@ class _AdminPendingActionsScreenState
                 'order_id': orderId,
                 'reason_code': 'client_request',
                 'reason': reasonText,
+                if (destinoEscolhido != null)
+                  'refund_destination': destinoEscolhido,
               });
           data = (res.data as Map?)?.cast<String, dynamic>();
         }
@@ -414,6 +440,20 @@ class _AdminPendingActionsScreenState
       ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(backgroundColor: Colors.red, content: Text('Erro: $e')));
     }
+  }
+
+  /// 30/11/2026: 'carteira' | 'meio' quando a proposta é um cancelamento de
+  /// pedido e o cliente disse para onde quer o dinheiro (campo
+  /// refund_destination, ou "DINHEIRO PARA: …" no motivo).
+  String? _escolhaDoCliente(Map<String, dynamic> a) {
+    final tipo = a['action_type']?.toString() ?? '';
+    if (tipo != 'CANCEL_PRE_PURCHASE' && tipo != 'CANCEL_DURING_PURCHASE') {
+      return null;
+    }
+    final p = a['action_payload'];
+    if (p is! Map) return null;
+    return destinoEscolhidoPeloCliente(p['refund_destination'],
+        motivo: p['reason']);
   }
 
   String _formatPayload(dynamic payload) {
@@ -620,6 +660,28 @@ class _AdminPendingActionsScreenState
                   style: const TextStyle(
                       fontFamily: 'monospace', fontSize: 12)),
             ),
+            // 30/11/2026: num cancelamento, a escolha do cliente fica à vista
+            // (saldo Bora ou de volta ao cartão / MB Way).
+            if (_escolhaDoCliente(a) case final escolha?) ...[
+              const SizedBox(height: 6),
+              Row(children: [
+                const Icon(Icons.account_balance_wallet_outlined,
+                    size: 16, color: _boraGreen),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    escolha == kDestinoCarteira
+                        ? 'O cliente quer o dinheiro no saldo Bora'
+                        : 'O cliente quer o dinheiro de volta ao cartão ou MB Way',
+                    key: const Key('proposta_escolha_cliente'),
+                    style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: _boraGreen),
+                  ),
+                ),
+              ]),
+            ],
             if (a['agent_reasoning'] != null) ...[
               const SizedBox(height: 8),
               Text('Razão: ${a['agent_reasoning']}',

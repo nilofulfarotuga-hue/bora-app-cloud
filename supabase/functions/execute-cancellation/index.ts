@@ -13,6 +13,12 @@
 //   saldo se o método aprovado foi 'wallet', senão ao meio original (_shared/gorjeta_devolver.ts).
 //   PUBLICAR com _shared/cobranca_stripe.ts v3 + _shared/gorjeta_devolver.ts, depois da migração
 //   20261030145000 (tips.cobrada_junto).
+// v18 (30/11/2026, missão cancelar-escolha-reserva-2026-11-30, autorização do Danilo 30/11 05:09 e
+//   "eu autorizo" às 05:33): (a) guarda o destino aprovado em orders.refund_destino para o aviso do banco;
+//   (b) pedido com o valor só RESERVADO no cartão ('authorized'): aprovar com "cartão" deixa de dar erro
+//   "sem cobrança na Stripe" — não há nada a reembolsar; ao cancelar, o gatilho do banco manda libertar a
+//   reserva (capturar-reserva-pedido) e a parte paga com saldo volta ao saldo. Nenhuma conta muda.
+//   PUBLICAR DEPOIS das migrações 20261130060000 e 20261130061000.
 //
 // Flow:
 //   1. Auth admin via JWT
@@ -156,9 +162,20 @@ Deno.serve(async (req) => {
   let walletResult: any = null;
   let stripeCents = 0;
   let carteiraCents = 0;
+  // v18 (b): o cartão só tem o valor reservado (por cobrar) — a Stripe não cobrou nada.
+  const soReservado = order.payment_status === 'authorized';
+  // v18 (a): o destino aprovado fica no pedido antes do cancelamento (o aviso do banco lê-o).
+  if (method !== 'none') {
+    const { error: destErr } = await admin.from('orders')
+      .update({ refund_destino: method === 'wallet' ? 'carteira' : 'meio' }).eq('id', order.id);
+    if (destErr) console.error('[execute-cancellation] refund_destino não gravado (segue):', destErr.message);
+  }
 
   if (method !== 'none' && refundCents > 0) {
-    if (method === 'stripe') {
+    if (method === 'stripe' && soReservado) {
+      // v18 (b): nada a reembolsar pela Stripe; só a parte paga com saldo volta (ao saldo).
+      carteiraCents = repartirReembolso(refundCents, pago).carteiraCents;
+    } else if (method === 'stripe') {
       const parte = repartirReembolso(refundCents, pago);
       if (parte.stripeCents <= 0 || !order.payment_intent_id) {
         await libertar();
@@ -254,6 +271,9 @@ Deno.serve(async (req) => {
   try {
     // v16 (regra 28/10): MB Way volta na hora; cartão 5 a 10 dias úteis; saldo = 100% e já.
     let message = 'Cancelamento aprovado.';
+    if (soReservado && stripeCents === 0) {
+      message += ' O valor estava só reservado no teu cartão: a reserva foi libertada e não pagaste nada.'; // v18 (b)
+    }
     if (stripeCents > 0) {
       message += order.payment_method === 'mbway'
         ? ` Devolvemos €${(stripeCents / 100).toFixed(2)} ao teu MB Way. Normalmente chega na hora.`

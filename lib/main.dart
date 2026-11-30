@@ -97,6 +97,7 @@ import 'screens/admin/admin_reativacao_screen.dart';
 import 'screens/admin/admin_support_escalations_screen.dart';
 import 'screens/admin/admin_support_tickets_screen.dart';
 import 'screens/admin/admin_cancellations_screen.dart';
+import 'screens/admin/admin_pending_actions_screen.dart';
 import 'screens/admin/admin_suporte_conversas_screen.dart';
 import 'screens/admin/admin_conversas_ao_vivo_screen.dart';
 import 'screens/admin/admin_chamadas_voz_screen.dart';
@@ -1236,6 +1237,9 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
           // "Corridas" do Bora Motorista).
           '/admin/support': (_) => const AdminSupportTicketsScreen(),
           '/admin/cancellations': (_) => const AdminCancellationsScreen(),
+          // 30/11/2026: destino do alerta "cancelamento há mais de 10 min por
+          // aprovar" (_cron_alerta_cancelamento_por_aprovar).
+          '/admin/pending-actions': (_) => const AdminPendingActionsScreen(),
           '/admin/tvde/corridas': (_) => const AdminTvdeRidesScreen(),
           // Adendo 1 m4 (08/11/2026): todas as conversas do chat do suporte.
           // A conversa de uma sessão (/admin/support/sessions/<id>) está no

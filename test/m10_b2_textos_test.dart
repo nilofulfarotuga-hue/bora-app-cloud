@@ -53,8 +53,22 @@ void main() {
     test('duas opções grandes, com os mesmos textos do RefundChoiceDialog', () {
       expect(cancelar, contains("Key('opcao_reembolso_wallet')"));
       expect(cancelar, contains("Key('opcao_reembolso_meio')"));
-      expect(cancelar, contains("'Carteira Bora'.tr"));
-      expect(cancelar, contains("'Devolver para a minha conta'.tr"));
+      // 30/11/2026 (ordem do Danilo 30/11 05:09): os textos vêm das mesmas
+      // funções do RefundChoiceDialog — "Saldo Bora" primeiro, "o valor todo,
+      // já", e o meio pelo nome ("Devolver ao cartão" / "Devolver ao MB Way").
+      expect(cancelar, contains('titulo: tituloOpcaoSaldo()'));
+      expect(cancelar, contains('detalhe: detalheOpcaoSaldo()'));
+      expect(
+          cancelar,
+          matches(RegExp(
+              r'tituloDevolverAoMeio\(\s*widget\.order\.paymentMethod\.name\)')));
+      expect(cancelar, isNot(contains("'Carteira Bora'.tr")));
+      expect(cancelar, isNot(contains("'Devolver para a minha conta'.tr")));
+      expect(
+          cancelar.indexOf("Key('opcao_reembolso_wallet')") <
+              cancelar.indexOf("Key('opcao_reembolso_meio')"),
+          isTrue,
+          reason: 'o saldo Bora vem primeiro');
       // MB Way na hora / cartão 5 a 10 dias úteis, conforme o meio do pedido.
       expect(
           cancelar,

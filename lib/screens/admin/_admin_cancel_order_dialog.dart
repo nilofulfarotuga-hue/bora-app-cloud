@@ -3,10 +3,16 @@ import 'package:flutter/material.dart';
 import '../../config/app_colors.dart';
 import '../../config/app_spacing.dart';
 import '../../services/admin/admin_order_service.dart';
+import '../../widgets/admin/destino_reembolso_admin.dart';
 
 /// Modal para o admin cancelar um pedido. Recolhe `reason_code` (dropdown
-/// das 9 categorias canónicas) + `reason` livre (≥10 chars). Mostra banner
-/// amarelo se a ordem está paga (refund automático será gerado).
+/// das 9 categorias canónicas) + `reason` livre (≥10 chars).
+///
+/// 30/11/2026 (missão cancelar-escolha-reserva): num pedido de cartão ou MB
+/// Way mostra "Para onde vai o dinheiro" — a escolha do cliente, saldo Bora
+/// ou meio original, e a taxa da Stripe que a Bora perde se devolver ao
+/// cartão ([DestinoReembolsoAdmin]). Antes só havia o aviso amarelo "vai
+/// gerar um reembolso via Stripe" e o dinheiro ia sempre para o cartão.
 ///
 /// Uso:
 /// ```dart
@@ -17,9 +23,20 @@ import '../../services/admin/admin_order_service.dart';
 /// if (result != null) { /* refresh list */ }
 /// ```
 class AdminCancelOrderDialog extends StatefulWidget {
-  const AdminCancelOrderDialog({super.key, required this.order});
+  const AdminCancelOrderDialog({
+    super.key,
+    required this.order,
+    this.escolhaDoCliente,
+    this.carregarPrevisao,
+  });
 
   final Map<String, dynamic> order;
+
+  /// O que o cliente pediu ('carteira' | 'meio'), quando se sabe.
+  final String? escolhaDoCliente;
+
+  /// Só para testes.
+  final CarregarPrevisao? carregarPrevisao;
 
   @override
   State<AdminCancelOrderDialog> createState() => _AdminCancelOrderDialogState();
@@ -44,26 +61,20 @@ class _AdminCancelOrderDialogState extends State<AdminCancelOrderDialog> {
   final TextEditingController _reason = TextEditingController();
   bool _busy = false;
 
+  /// 'carteira' | 'meio' | null (sem escolha a mandar: o servidor decide).
+  String? _destino;
+
   @override
   void dispose() {
     _reason.dispose();
     super.dispose();
   }
 
-  /// True se a ordem é card/mbway com pagamento confirmado e há
-  /// payment_intent_id — i.e. a confirmação vai disparar refund Stripe.
-  bool get _willRefund {
+  /// Pedido de cartão ou MB Way: pode haver dinheiro a devolver (ou uma
+  /// reserva a liberar) — mostra-se o bloco "Para onde vai o dinheiro".
+  bool get _eletronico {
     final method = widget.order['payment_method'] as String?;
-    final status = widget.order['payment_status'] as String?;
-    final pi     = widget.order['payment_intent_id'] as String?;
-    return (method == 'card' || method == 'mbway') &&
-           status == 'paid' &&
-           (pi != null && pi.isNotEmpty);
-  }
-
-  double get _total {
-    final v = widget.order['total'] ?? widget.order['final_total'] ?? widget.order['price'];
-    return (v is num) ? v.toDouble() : 0.0;
+    return method == 'card' || method == 'mbway';
   }
 
   Future<void> _confirm() async {
@@ -78,6 +89,7 @@ class _AdminCancelOrderDialogState extends State<AdminCancelOrderDialog> {
         orderId:    orderId,
         reasonCode: _code,
         reason:     reasonText,
+        refundDestination: _destino,
       );
       if (!mounted) return;
       Navigator.of(context).pop(result);
@@ -130,26 +142,16 @@ class _AdminCancelOrderDialogState extends State<AdminCancelOrderDialog> {
               enabled: !_busy,
               onChanged: (_) => setState(() {}),
             ),
-            if (_willRefund) ...[
+            if (_eletronico && widget.order['id'] is String) ...[
               const SizedBox(height: 12),
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: AppColors.warning.withValues(alpha: 0.10),
-                  borderRadius: BorderRadius.circular(6),
-                  border: Border.all(color: AppColors.warning.withValues(alpha: 0.4)),
-                ),
-                child: Row(children: [
-                  const Icon(Icons.warning_amber_rounded, color: AppColors.warning, size: 20),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      'Esta acção vai gerar um reembolso automático de '
-                      '€${_total.toStringAsFixed(2)} via Stripe.',
-                      style: const TextStyle(fontSize: 12),
-                    ),
-                  ),
-                ]),
+              DestinoReembolsoAdmin(
+                orderId: widget.order['id'] as String,
+                escolhaDoCliente: widget.escolhaDoCliente,
+                bloqueado: _busy,
+                carregar: widget.carregarPrevisao,
+                onMudou: (d) {
+                  if (mounted) setState(() => _destino = d);
+                },
               ),
             ],
           ],

@@ -29,7 +29,15 @@ import '../widgets/partilhar_localizacao_card.dart';
 import '../widgets/partilhar_seguimento.dart';
 import '../widgets/pedido_agendado_aviso.dart';
 // M10 2.12 (09/11/2026): mesmo texto de prazo do diálogo de reembolso.
-import '../widgets/refund_choice_dialog.dart' show prazoDevolucaoAoMeio;
+import '../widgets/refund_choice_dialog.dart'
+    show
+        detalheOpcaoSaldo,
+        prazoDevolucaoAoMeio,
+        textoReservaLibertada,
+        tituloDevolverAoMeio,
+        tituloOpcaoSaldo;
+import '../services/taxas_cancelamento.dart';
+import '../widgets/aviso_cartao_reservado.dart';
 import '../widgets/takeaway/pickup_code_card.dart';
 import '../widgets/takeaway/preparing_countdown_banner.dart';
 import '../services/directions_service.dart';
@@ -842,6 +850,11 @@ class _BottomCardState extends State<_BottomCard> {
                   const SizedBox(height: 14),
                   AvisoPedidoAgendado(order: order),
                 ],
+                // ── Cartão só reservado, por cobrar (30/11/2026) ───────────
+                if (mostraAvisoCartaoReservado(order)) ...[
+                  const SizedBox(height: 14),
+                  AvisoCartaoReservado(order: order),
+                ],
                 // ── Festas: encomenda agendada + tempo anunciado ──────────
                 if (order.scheduledFor != null && _ehDeFestas(context, order)) ...[
                   const SizedBox(height: 14),
@@ -1341,7 +1354,10 @@ class _BottomCardState extends State<_BottomCard> {
                       if (pagoPorCartaoOuMbWay(order) case final pago?)
                         _SummaryRow(
                             key: const Key('linha_pago'),
-                            label: 'Pago'.tr,
+                            // 30/11/2026: reservado no cartão ainda não é "pago".
+                            label: order.cartaoSoReservado
+                                ? 'Reservado no cartão'.tr
+                                : 'Pago'.tr,
                             value: pago,
                             isStrong: true),
                       if (dinheiroDoCliente(order) case final d?) ...[
@@ -1393,28 +1409,12 @@ class _BottomCardState extends State<_BottomCard> {
   }
 
   // ── Client cancel (BR §8.3) ──────────────────────────────────────────────
-  String _feeLabelForStatus(OrderStatus status, double total) {
-    switch (status) {
-      case OrderStatus.created:
-      case OrderStatus.preparing:
-      case OrderStatus.callingDriver:
-        return '€1,00';
-      case OrderStatus.driverAccepted:
-        return '€2,50';
-      case OrderStatus.pickedUp:
-      case OrderStatus.onTheWay:
-        return '100% (${eur(total)})';
-      case OrderStatus.readyForPickup:
-        // Takeaway pronto não cancelável pelo cliente (suporte humano trata).
-        return '—';
-      case OrderStatus.delivered:
-      case OrderStatus.rejected:
-      case OrderStatus.cancelled:
-        return '—';
-    }
-  }
-
+  // 30/11/2026: a taxa mostrada vem do servidor (TaxasCancelamento). Antes
+  // estava fixa aqui ("€1,00" sem estafeta) e já não batia com o que o
+  // servidor cobra — quem via "€1,00" num pedido marcado ia ao suporte.
   Future<void> _confirmClientCancel(BuildContext context) async {
+    final taxas = await TaxasCancelamento.ler();
+    if (!context.mounted) return;
     // BUG #2 (2026-05-12) — dropdown 8 motivos fixos PT-PT + campo livre se "Outro motivo".
     const reasonOptions = <String>[
       'Esperei muito tempo',
@@ -1442,15 +1442,19 @@ class _BottomCardState extends State<_BottomCard> {
       OrderStatus.callingDriver,
       OrderStatus.driverAccepted,
     ];
-    final canChooseRefund =
-        isElectronic && refundableStatuses.contains(widget.order.status);
+    // 30/11/2026: o cartão só tem o valor RESERVADO (ainda não foi cobrado):
+    // cancelar liberta a reserva — não há reembolso, logo não há escolha.
+    final soReservado = widget.order.cartaoSoReservado;
+    final canChooseRefund = isElectronic &&
+        !soReservado &&
+        refundableStatuses.contains(widget.order.status);
     // M10 2.12 (09/11/2026): nada vem marcado à partida — o cliente escolhe
     // entre Carteira Bora e devolver ao meio original (regra do Danilo).
     // Os valores enviados ao servidor são os mesmos: 'wallet' | 'card'.
     String? refundTarget;
-    final feeLabel = isGrace
+    final feeLabel = isGrace || soReservado
         ? 'Grátis'.tr
-        : _feeLabelForStatus(widget.order.status, widget.order.total);
+        : taxas.rotulo(widget.order.status, widget.order.total);
 
     final confirmed = await showDialog<bool>(
       context: context,
@@ -1477,6 +1481,11 @@ class _BottomCardState extends State<_BottomCard> {
                 )
               else
                 Text('Tens a certeza que queres cancelar este pedido?'.tr),
+              if (soReservado && isElectronic) ...[
+                const SizedBox(height: 12),
+                Text(textoReservaLibertada(),
+                    key: const Key('texto_reserva_libertada')),
+              ],
               if (canChooseRefund) ...[
                 const SizedBox(height: 12),
                 Text('Como queres o reembolso?'.tr,
@@ -1490,10 +1499,9 @@ class _BottomCardState extends State<_BottomCard> {
                   key: const Key('opcao_reembolso_wallet'),
                   selecionada: refundTarget == 'wallet',
                   icon: Icons.account_balance_wallet_outlined,
-                  titulo: 'Carteira Bora'.tr,
-                  detalhe:
-                      'Fica já disponível: podes usar na mesma hora no próximo pedido.'
-                          .tr,
+                  // 30/11/2026: o saldo é a 1.ª opção e diz "o valor todo, já".
+                  titulo: tituloOpcaoSaldo(),
+                  detalhe: detalheOpcaoSaldo(),
                   onTap: () => setDialogState(() => refundTarget = 'wallet'),
                 ),
                 const SizedBox(height: 8),
@@ -1501,7 +1509,9 @@ class _BottomCardState extends State<_BottomCard> {
                   key: const Key('opcao_reembolso_meio'),
                   selecionada: refundTarget == 'card',
                   icon: Icons.undo_rounded,
-                  titulo: 'Devolver para a minha conta'.tr,
+                  // "Devolver ao cartão" / "Devolver ao MB Way", com o prazo.
+                  titulo: tituloDevolverAoMeio(
+                      widget.order.paymentMethod.name),
                   detalhe: prazoDevolucaoAoMeio(
                       widget.order.paymentMethod.name),
                   onTap: () => setDialogState(() => refundTarget = 'card'),
@@ -1599,7 +1609,9 @@ class _BottomCardState extends State<_BottomCard> {
         SnackBar(
           content: Text(result.feeEur != null && result.feeEur! > 0
               ? 'Pedido cancelado. Taxa: {0} €.'.trArgs([result.feeEur!.toStringAsFixed(2).replaceAll('.', ',')])
-              : 'Pedido cancelado.'),
+              : soReservado
+                  ? 'Pedido cancelado. A reserva no teu cartão foi libertada: não pagaste nada.'.tr
+                  : 'Pedido cancelado.'),
         ),
       );
       navigator.pop();

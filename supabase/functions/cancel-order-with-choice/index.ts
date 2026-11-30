@@ -15,6 +15,12 @@
 //   pedido volta INTEIRA, fora da taxa, pelo caminho escolhido (_shared/gorjeta_devolver.ts); a
 //   gorjeta cobrada no mesmo pagamento já não entra no reembolso da compra (_shared/cobranca_stripe.ts v3).
 //   PUBLICAR com os dois _shared e DEPOIS da migração 20261030145000 (tips.cobrada_junto).
+// v21 (2026-11-30 — missão cancelar-escolha-reserva-2026-11-30, autorização do Danilo 30/11 05:09 e
+//   "eu autorizo" às 05:33): (a) guarda a escolha do cliente em orders.refund_destino ('carteira' | 'meio')
+//   para o aviso do banco dizer o destino certo; (b) pedido com o valor só RESERVADO no cartão
+//   ('authorized'): não há reembolso — ao cancelar, o gatilho trg_zz_reserva_cartao_avanca manda
+//   libertar a reserva (capturar-reserva-pedido), e o texto ao cliente diz que não pagou nada.
+//   Nenhuma conta muda. PUBLICAR DEPOIS das migrações 20261130060000 e 20261130061000.
 
 import Stripe from 'https://esm.sh/stripe@14.21.0?target=deno';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
@@ -108,6 +114,17 @@ Deno.serve(async (req) => {
   const t = tier(order.status);
   if (t === 'invalid') {
     return json({ error: 'cannot_cancel_at_status', status: order.status }, 409);
+  }
+
+  // v21 (b): o cartão só tem o valor reservado (por cobrar)? Então a Stripe não cobrou nada.
+  const soReservado = order.payment_status === 'authorized';
+  // v21 (a): a escolha fica no pedido antes do cancelamento (o aviso do banco lê-a). É só uma
+  // etiqueta: falhar a gravá-la nunca trava o cancelamento.
+  if (order.payment_method !== 'cash') {
+    const { error: destErr } = await admin.from('orders')
+      .update({ refund_destino: refundMethod === 'wallet' ? 'carteira' : 'meio' })
+      .eq('id', orderId).eq('user_id', user.id);
+    if (destErr) console.error('[cancel-with-choice] refund_destino não gravado (segue):', destErr.message);
   }
 
   // v18 (ronda 04/10 A.6): trava contra duplo toque — reserva atómica do pedido
@@ -317,6 +334,12 @@ Deno.serve(async (req) => {
       message =
         `Pedido cancelado. Taxa de cancelamento €${fee.toFixed(2)} foi adicionada como dívida na tua conta. ` +
         `Será cobrada no próximo pedido.`;
+    } else if (soReservado && !stripeRefundId) {
+      // v21 (b): só reservado — a reserva é libertada, nada foi cobrado; o saldo usado (se houve) volta.
+      title = 'Pedido cancelado';
+      message = 'O valor estava só reservado no teu cartão: a reserva foi libertada e não pagaste nada.' +
+        ((walletResult && !walletResult.already_applied && Number(walletResult.free_cents ?? 0) > 0)
+          ? ` O saldo que usaste (€${(Number(walletResult.free_cents) / 100).toFixed(2)}) voltou ao teu saldo Bora.` : '');
     } else if (nothingToRefund) {
       title = 'Pedido cancelado';
       message = 'O pedido foi cancelado. Como ainda não tinhas pago, não há reembolso a processar.';
@@ -373,5 +396,6 @@ Deno.serve(async (req) => {
     wallet: walletResult,
     tokens_devolvidos: tokensDevolvidos, // v19: tokens que voltam como tokens (gatilho do banco)
     gorjeta_devolvida_cents: gorjeta.devolvidaCents, // v20: gorjeta inteira, fora da taxa
+    reserva_libertada: soReservado && !stripeRefundId, // v21: o cartão só tinha o valor reservado; nada foi cobrado
   });
 });

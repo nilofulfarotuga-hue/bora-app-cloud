@@ -5455,16 +5455,33 @@ const Map<String, String> kStringsEn = <String, String>{
       'This store is not accepting reservations yet.',
   'Esta loja ainda não está a aceitar pedidos.':
       'This store is not accepting orders yet.',
-  'Carteira Bora':
-      'Bora wallet',
-  'Fica já disponível: podes usar na mesma hora no próximo pedido.':
-      'Available right away: you can use it on your next order immediately.',
-  'Devolver para a minha conta':
-      'Refund to my account',
-  'MB Way: chega normalmente na hora.':
-      'MB Way: usually arrives immediately.',
-  'Cartão: 5 a 10 dias úteis.':
-      'Card: 5 to 10 business days.',
+  // 30/11/2026 (missão cancelar-escolha-reserva): o saldo é a 1.ª opção e diz
+  // "o valor todo, já"; a 2.ª diz o meio pelo nome. Saíram as frases antigas
+  // ("Carteira Bora", "Devolver para a minha conta").
+  'O valor todo, já. Podes usar na mesma hora no próximo pedido.':
+      'The full amount, right away. You can use it on your next order immediately.',
+  'Devolver ao cartão':
+      'Refund to my card',
+  'Devolver ao MB Way':
+      'Refund to MB Way',
+  'Normalmente na hora.':
+      'Usually immediately.',
+  '5 a 10 dias úteis.':
+      '5 to 10 business days.',
+  'O valor estava só reservado no teu cartão, ainda não foi cobrado. Ao cancelar, a reserva é libertada e não pagas nada.':
+      'The amount was only held on your card and has not been charged yet. If you cancel, the hold is released and you pay nothing.',
+  'Pedido cancelado. A reserva no teu cartão foi libertada: não pagaste nada.':
+      'Order cancelled. The hold on your card was released: you paid nothing.',
+  'Reservado no cartão':
+      'Held on card',
+  '{0} (reservado)':
+      '{0} (held)',
+  'Valor reservado no teu cartão. Só é cobrado quando o pedido avançar; se cancelares antes, não pagas nada.':
+      'Amount held on your card. It is only charged when the order moves forward; if you cancel before that, you pay nothing.',
+  'Reembolso enviado para o teu MB Way. Normalmente chega na hora.':
+      'Refund sent to your MB Way. It usually arrives immediately.',
+  'Reembolso em curso. Pode demorar 5 a 10 dias úteis a aparecer no cartão.':
+      'Refund in progress. It may take 5 to 10 business days to show on your card.',
   'Recebes €{0}':
       'You get €{0}',
   'Os teus tokens (€{0}) voltam como tokens, com a mesma validade.':

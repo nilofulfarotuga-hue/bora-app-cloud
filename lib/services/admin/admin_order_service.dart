@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'previsao_cancelamento.dart';
+
 /// Thrown by [AdminOrderService] when the admin-cancel-order Edge Function
 /// fails. Carries the canonical [code] (parsed from the server response or
 /// HTTP status) and a Portuguese [message] for direct display in a snackbar.
@@ -63,10 +65,15 @@ class AdminOrderService {
   /// [AdminOrderException] on any failure path (HTTP error, RPC error,
   /// validation error). Returns [AdminCancelOrderResult] on success
   /// (including idempotent paths).
+  ///
+  /// [refundDestination] (30/11/2026): 'carteira' = tudo no saldo Bora do
+  /// cliente, na hora, sem reembolso na Stripe; 'meio' = de volta ao cartão ou
+  /// MB Way. `null` = não se manda nada e o servidor usa o meio original.
   Future<AdminCancelOrderResult> cancelOrder({
     required String orderId,
     required String reasonCode, // ENUM cancellation_reason_code as string
     required String reason,
+    String? refundDestination,
   }) async {
     try {
       final response = await _client.functions.invoke(
@@ -75,6 +82,7 @@ class AdminOrderService {
           'order_id': orderId,
           'reason_code': reasonCode,
           'reason': reason,
+          if (refundDestination != null) 'refund_destination': refundDestination,
         },
       );
 
@@ -121,7 +129,8 @@ class AdminOrderService {
         refundStripeId: refundStripeId,
         refundError: refundError,
         notifications: notifications,
-        summary: _buildSummary(idempotent, refundResult, refundAmount, refundError, notifications),
+        summary: resumoDoCancelamento(body) ??
+            _buildSummary(idempotent, refundResult, refundAmount, refundError, notifications),
         raw: body,
       );
     } on AdminOrderException {
@@ -136,7 +145,63 @@ class AdminOrderService {
     }
   }
 
+  /// Pergunta ao servidor o que aconteceria se o pedido fosse cancelado agora
+  /// (`modo: previsao`, só leitura): quanto volta a cada sítio, a escolha do
+  /// cliente e a taxa da Stripe que se perde se o dinheiro voltar ao cartão.
+  /// Lança [AdminOrderException] se o servidor não souber responder (ex.: a
+  /// função no ar ainda é a antiga) — quem chama esconde a escolha.
+  Future<PrevisaoCancelamento> preverCancelamento(String orderId) async {
+    try {
+      final response = await _client.functions.invoke(
+        'admin-cancel-order',
+        body: <String, dynamic>{'order_id': orderId, 'modo': 'previsao'},
+      ).timeout(const Duration(seconds: 12));
+      final body = response.data;
+      if (body is! Map<String, dynamic> || body['previsao'] != true) {
+        throw AdminOrderException(
+          code: 'previsao_indisponivel',
+          message: 'Não foi possível ler o pagamento deste pedido.',
+        );
+      }
+      return PrevisaoCancelamento.fromJson(body);
+    } on AdminOrderException {
+      rethrow;
+    } catch (e) {
+      debugPrint('[AdminOrderService] preverCancelamento failed: $e');
+      throw AdminOrderException(
+        code: 'previsao_indisponivel',
+        message: 'Não foi possível ler o pagamento deste pedido.',
+        cause: e,
+      );
+    }
+  }
+
   // ── Internals ───────────────────────────────────────────────────────────
+
+  /// 30/11/2026: resumo (PT-BR) para os dois desfechos novos — tudo no saldo
+  /// Bora, ou reserva do cartão liberada. `null` = usa o resumo de sempre.
+  @visibleForTesting
+  static String? resumoDoCancelamento(Map<String, dynamic> body) {
+    if (body['idempotent'] == true) return null;
+    String reais(num cents) =>
+        '€ ${(cents / 100).toStringAsFixed(2).replaceAll('.', ',')}';
+    if (body['reserva_libertada'] == true) {
+      final c = body['reserva_cents'];
+      return 'Pedido cancelado. A reserva no cartão foi liberada'
+          '${c is num && c > 0 ? ' (${reais(c)})' : ''}: o cliente não pagou nada.';
+    }
+    final carteira = (body['carteira'] as Map?) ?? const {};
+    final cents = carteira['cents'];
+    if (body['refund_destination'] == kDestinoCarteira) {
+      if (carteira['result'] == 'failed') {
+        return 'Pedido cancelado mas o crédito no saldo FALHOU — conferir em Cancelamentos.';
+      }
+      if (cents is num && cents > 0) {
+        return 'Pedido cancelado. ${reais(cents)} já estão no saldo Bora do cliente (sem reembolso na Stripe).';
+      }
+    }
+    return null;
+  }
 
   String _buildSummary(
     bool idempotent,

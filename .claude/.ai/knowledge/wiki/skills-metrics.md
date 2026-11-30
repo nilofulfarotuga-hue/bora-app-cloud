@@ -117,3 +117,4 @@ confianca: auto
 | ceo-ai | 2026-11-05 | modo-automatico-seguro-2026-11-05 (PC, Opus) | inventário, trava testada em sessões reais, skill, CI e remendo preparados; ativação pendente do clique do Danilo (zonas da tranca) | parcial |
 | modo-automatico | 2026-11-05 | modo-automatico-seguro-2026-11-05 (criada) | skill nova a partir da missão | ok |
 | ceo-ai | 2026-11-08 | m1-dinheiro-favores (Favores diferença/tecto, entregue sem código, NIF+recibo, gorjeta, robô do talão) | 4 propostas SQL + 6 Edge + 3 frentes Flutter | sucesso parcial: preparado e provado (PGlite 60/60), aplicação bloqueada pela trava → Claude.ai |
+| ceo-ai | 2026-11-30 | cancelar-escolha-reserva-2026-11-30 (nuvem) | 3 migrações + 6 Edge (2 novas) + 3 propostas de funções trancadas + proposta do webhook + app cliente e painel; 59 testes de servidor com Stripe simulada, 9 provas SQL em base local | sucesso parcial: escrito e provado, por aplicar pela Claude.ai; reserva no cartão desligada |

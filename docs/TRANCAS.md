@@ -858,3 +858,14 @@ perguntar: `git push` fora de `ai/`, migrations, mudanças de estrutura e deploy
   desinstalar o Ollama). O classificador do auto mode negou tambem ler os nomes das variaveis dos ficheiros .env
   (procurava a chave publica do Supabase para o guardiao); usei a chave publicavel pelo MCP do Supabase.
   e2e_log fluxo pc-sem-travar.
+
+- 30/11/2026 (cancelar-escolha-reserva-2026-11-30, Claude Code na nuvem): (1) o classificador do modo
+  automático recusou a edição de `supabase/functions/_shared/stripe_webhook_core.ts` ("Undermining Oversight"),
+  apesar do "eu autorizo" do Danilo de 30/11 05:33. Não repeti nem contornei: as três inserções (evento
+  `payment_intent.amount_capturable_updated` + rede de segurança no `succeeded`) ficaram escritas em
+  `supabase/functions/_propostas/cancelar-escolha-reserva-2026-11-30/stripe_webhook_core.PROPOSTA.md`, para a
+  Claude.ai aplicar. (2) As regras `deny` do `.claude/settings.json` valem também na nuvem: não escrevi em
+  `create-payment-intent/`, `finalize-order-from-intent/` nem (lista do `zonas-vermelhas.json`) em
+  `client-cancel-order/`; as versões novas completas estão na mesma pasta de propostas. (3) Na nuvem o plugin
+  `bora-mods` não corre (é uma variável do Windows do PC) e os ganchos do `settings.json` apontam para caminhos do
+  PC que aqui não existem; segui as listas dele à mão.

@@ -18,6 +18,13 @@ import '../l10n/tr.dart';
 /// ecrã do pedido não abre este diálogo). A conta é do servidor
 /// (cancel-order-with-choice); aqui só se escolhe.
 ///
+/// 30/11/2026 (missão cancelar-escolha-reserva, ordem do Danilo 30/11 05:09):
+/// o saldo é a 1.ª opção e diz "o valor todo, já" (como o Uber Cash); a 2.ª
+/// diz o meio pelo nome — "Devolver ao cartão" (5 a 10 dias úteis) ou
+/// "Devolver ao MB Way" (normalmente na hora). Com [reservado] = true (o
+/// cartão só tinha o valor reservado, ainda por cobrar) não há escolha: a
+/// reserva é libertada e o cliente não paga nada.
+///
 /// Uso:
 /// ```dart
 /// final res = await showRefundChoiceDialog(
@@ -36,6 +43,7 @@ Future<RefundChoiceResult?> showRefundChoiceDialog(
   required double refundableEur,
   required String originalPaymentMethod,
   double tokensEur = 0,
+  bool reservado = false,
   CancelarComEscolha? cancelar,
 }) {
   return showDialog<RefundChoiceResult>(
@@ -45,6 +53,7 @@ Future<RefundChoiceResult?> showRefundChoiceDialog(
       refundableEur: refundableEur,
       originalPaymentMethod: originalPaymentMethod,
       tokensEur: tokensEur,
+      reservado: reservado,
       cancelar: cancelar,
     ),
   );
@@ -61,7 +70,14 @@ typedef CancelarComEscolha = Future<void> Function({
 class RefundChoiceResult {
   final String refundMethod; // 'stripe' | 'wallet'
   final String reason;
-  RefundChoiceResult({required this.refundMethod, required this.reason});
+
+  /// O cartão só tinha o valor reservado: nada foi cobrado, nada a devolver.
+  final bool reservaLibertada;
+  RefundChoiceResult({
+    required this.refundMethod,
+    required this.reason,
+    this.reservaLibertada = false,
+  });
 }
 
 /// Há escolha de reembolso a fazer? Só quando o pedido foi pago por MB Way
@@ -73,13 +89,31 @@ bool escolhaDeReembolsoNecessaria({
   return pago && (paymentMethod == 'card' || paymentMethod == 'mbway');
 }
 
+/// Título da 1.ª opção (o saldo vem sempre primeiro).
+String tituloOpcaoSaldo() => 'Saldo Bora'.tr;
+
+/// O que a 1.ª opção promete: tudo, e já.
+String detalheOpcaoSaldo() =>
+    'O valor todo, já. Podes usar na mesma hora no próximo pedido.'.tr;
+
+/// Título da 2.ª opção: diz o meio pelo nome.
+String tituloDevolverAoMeio(String paymentMethod) {
+  if (paymentMethod == 'mbway') return 'Devolver ao MB Way'.tr;
+  return 'Devolver ao cartão'.tr;
+}
+
 /// Texto do prazo da devolução ao meio original, conforme o meio.
 String prazoDevolucaoAoMeio(String paymentMethod) {
   if (paymentMethod == 'mbway') {
-    return 'MB Way: chega normalmente na hora.'.tr;
+    return 'Normalmente na hora.'.tr;
   }
-  return 'Cartão: 5 a 10 dias úteis.'.tr;
+  return '5 a 10 dias úteis.'.tr;
 }
+
+/// Pedido com o valor só reservado no cartão: o que acontece ao cancelar.
+String textoReservaLibertada() =>
+    'O valor estava só reservado no teu cartão, ainda não foi cobrado. Ao cancelar, a reserva é libertada e não pagas nada.'
+        .tr;
 
 String _eur(double v) => v.toStringAsFixed(2).replaceAll('.', ',');
 
@@ -88,6 +122,9 @@ class RefundChoiceDialog extends StatefulWidget {
   final double refundableEur;
   final String originalPaymentMethod;
   final double tokensEur;
+
+  /// O cartão só tem o valor reservado (por cobrar): sem escolha de destino.
+  final bool reservado;
   final CancelarComEscolha? cancelar;
   const RefundChoiceDialog({
     super.key,
@@ -95,6 +132,7 @@ class RefundChoiceDialog extends StatefulWidget {
     required this.refundableEur,
     required this.originalPaymentMethod,
     this.tokensEur = 0,
+    this.reservado = false,
     this.cancelar,
   });
 
@@ -115,7 +153,9 @@ class _RefundChoiceDialogState extends State<RefundChoiceDialog> {
   }
 
   Future<void> _submit() async {
-    final method = _method;
+    // Reservado: nada foi cobrado; o servidor liberta a reserva ('stripe' =
+    // meio original, o caminho por defeito).
+    final method = widget.reservado ? 'stripe' : _method;
     if (method == null) return;
     final reason = _reasonCtrl.text.trim();
     if (reason.length < 3) {
@@ -140,8 +180,10 @@ class _RefundChoiceDialogState extends State<RefundChoiceDialog> {
         refundMethod: method,
       );
       if (mounted) {
-        Navigator.of(context)
-            .pop(RefundChoiceResult(refundMethod: method, reason: reason));
+        Navigator.of(context).pop(RefundChoiceResult(
+            refundMethod: method,
+            reason: reason,
+            reservaLibertada: widget.reservado));
       }
     } catch (e) {
       if (mounted) {
@@ -213,30 +255,36 @@ class _RefundChoiceDialogState extends State<RefundChoiceDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final podeConfirmar = _method != null && !_submitting;
+    final podeConfirmar =
+        (widget.reservado || _method != null) && !_submitting;
     return AlertDialog(
-      title: Text('Como queres receber o reembolso de €{0}?'
-          .trArgs([_eur(widget.refundableEur)])),
+      title: Text(widget.reservado
+          ? 'Cancelar pedido'.tr
+          : 'Como queres receber o reembolso de €{0}?'
+              .trArgs([_eur(widget.refundableEur)])),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _opcao(
-              value: 'wallet',
-              icon: Icons.account_balance_wallet_outlined,
-              titulo: 'Carteira Bora'.tr,
-              detalhe:
-                  'Fica já disponível: podes usar na mesma hora no próximo pedido.'
-                      .tr,
-            ),
-            const SizedBox(height: 10),
-            _opcao(
-              value: 'stripe',
-              icon: Icons.undo_rounded,
-              titulo: 'Devolver para a minha conta'.tr,
-              detalhe: prazoDevolucaoAoMeio(widget.originalPaymentMethod),
-            ),
+            if (widget.reservado)
+              Text(textoReservaLibertada(),
+                  key: const Key('texto_reserva_libertada'))
+            else ...[
+              _opcao(
+                value: 'wallet',
+                icon: Icons.account_balance_wallet_outlined,
+                titulo: tituloOpcaoSaldo(),
+                detalhe: detalheOpcaoSaldo(),
+              ),
+              const SizedBox(height: 10),
+              _opcao(
+                value: 'stripe',
+                icon: Icons.undo_rounded,
+                titulo: tituloDevolverAoMeio(widget.originalPaymentMethod),
+                detalhe: prazoDevolucaoAoMeio(widget.originalPaymentMethod),
+              ),
+            ],
             if (widget.tokensEur > 0.004) ...[
               const SizedBox(height: 10),
               Text(

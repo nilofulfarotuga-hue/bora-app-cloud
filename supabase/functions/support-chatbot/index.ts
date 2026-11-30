@@ -1359,6 +1359,7 @@ Deno.serve(async (req: Request) => {
         messages: claudeMsgs,
         tools: claudeTools,
         maxTokens: Math.min(4096, settings.max_output_tokens_per_call),
+        utilizadorId: userId,   // 29/11: conta de teste nunca chama o Claude
       };
       let r = await claudePrimeiro({ ...pedidoClaude, modelo: modeloClaude });
       // v36: o Sonnet falhou → Haiku antes do Gemini (o porteiro decide se pode; nunca para outros robôs).

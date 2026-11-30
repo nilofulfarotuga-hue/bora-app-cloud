@@ -1867,6 +1867,7 @@ Deno.serve(async (req: Request) => {
         contexto: notaSistema ? `${systemContexto}${blocoLicoes(licoesTxt)}\n\n${notaSistema}` : systemContexto + blocoLicoes(licoesTxt),
         // v12: mínimo 1024 (o Sonnet passou a fazer a conversa livre)
         messages: claudeMsgs, tools: claudeTools, maxTokens: conversaLivre ? 1024 : 2048, modelo: modeloClaude,
+        utilizadorId: userId,   // 29/11: conta de teste nunca chama o Claude (segue o Gemini)
         ...(pesquisasQueSobram > 0 ? { pesquisaWeb: { maxUsos: pesquisasQueSobram, local: LOCAL_PESQUISA }, timeoutMs: 40_000 } : {}),
       });
       if (!r) break; // sem crédito / 429 / erro / timeout → Gemini abaixo, como sempre

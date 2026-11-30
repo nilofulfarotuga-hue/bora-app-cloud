@@ -891,3 +891,9 @@ perguntar: `git push` fora de `ai/`, migrations, mudanças de estrutura e deploy
   deu 403 (a credencial do PC só lê, igual a 27/11) e o classificador recusou pedir escrita pelo `add_repo`
   ([Unauthorized Access]). Não contornei. O commit foi para o livro como patch (página
   `patch-botao-adiar-chamada-estafeta-2026-11-29`, md5 conferido) para a Claude.ai juntar e publicar.
+- 30/11/2026 ~20:55 (limpeza-extras-2026-11-30, Claude.ai): com o "eu autorizo os três" do Danilo, as 4 propostas
+  e a Edge `cleaning-tempo-extra` foram aplicadas (interruptores desligados). O classificador recusou a mudança
+  ao acerto semanal (`compute_cleaner_weekly_settlement` passar a contar o tempo extra pago) — [Destructive or
+  Unwanted Actions]. Não contornei. Ficou como `PROPOSTA-5-acerto-semanal-tempo-extra.sql` na pasta da missão.
+  Enquanto não for aplicada, `tempo_extra_ligado` NÃO se liga (a profissional não receberia o tempo extra pago
+  com cartão/MB Way no acerto). Precisa do "autorizo" do Danilo para mexer no acerto semanal.

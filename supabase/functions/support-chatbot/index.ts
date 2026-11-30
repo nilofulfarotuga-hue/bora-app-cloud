@@ -5,13 +5,8 @@
 // promocional (BEMVINDO) é em Perfil > "Tenho um código" e nunca no carrinho, e a regra "tenho direito? posso?":
 // o robô vai buscar, aplica a regra e responde sim ou não e porquê; só passa à equipa se os dados
 // contradisserem a regra ou a pessoa pedir uma exceção.
-// v37(2026-11-30, missão cancelar-escolha-reserva-2026-11-30, ordem do Danilo 30/11 05:09). Caso: a cliente
-// Isabel (pedido def452f4) pediu para cancelar; o robô não lhe perguntou para onde queria o dinheiro e disse
-// que o MB Way demora 5 a 10 dias (errado: volta normalmente na hora). Agora: (a) a ferramenta
-// agent_propose_action_cancel leva refund_destination ('carteira' = saldo Bora | 'meio' = cartão ou MB Way) e
-// a proposta fica gravada com ele (./destino_reembolso.ts; enquanto o playbook só o escrever no motivo,
-// "DINHEIRO PARA: …", lê-se de lá); (b) as três frases do prazo dizem MB Way na hora e cartão 5 a 10 dias
-// úteis; (c) o robô já não promete "poucos minutos": diz que a equipa aprova e que avisa quando estiver feito.
+// (Cópia de publicação de 30/11/2026: SEM a v37 do cancelamento com escolha, que espera o "autorizo" do
+// Danilo nesta conversa; a linha principal tem a v37 e a v38 juntas.)
 // v36 (2026-11-05, missão robo-suporte-inteligente, autorização do Danilo 13:57: "Todo tipo de pergunta
 // ele tem que responder. Ele tem que ir buscar e responder."). Caso: a cliente perguntou pelos tokens do
 // pedido 9124cfa5 e o robô disse "não consigo ver daqui". Agora: ferramentas de leitura novas (conta do
@@ -59,7 +54,6 @@ import {
   type ModeloClaude,
 } from '../_shared/claude.ts';
 import { FERRAMENTAS_TVDE, semBoraMotorista } from './tvde_fechado.ts';
-import { ACOES_DE_CANCELAMENTO, comDestinoDoReembolso } from './destino_reembolso.ts'; // v37
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SUPABASE_ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY')!;
@@ -403,11 +397,7 @@ function buildFunctionDeclarations() {
         'Propoe cancelamento de pedido pre-compra (skill CANCEL_PRE_PURCHASE). ' +
         'IRREVERSIVEL — confirmar com cliente antes. ' +
         'Apenas para status created ou preparing. ' +
-        'ANTES de chamar, se o pedido foi pago com cartao ou MB Way, pergunta SEMPRE ao cliente para onde quer o dinheiro ' +
-        'e manda a resposta em refund_destination: "carteira" (saldo Bora: o valor todo, na hora) ou "meio" ' +
-        '(de volta ao cartao: 5 a 10 dias uteis; de volta ao MB Way: normalmente na hora). ' +
-        'A equipa aprova e o cancelamento e feito para o destino escolhido. Nunca prometas um tempo: ' +
-        'diz que o pedido de cancelamento ficou registado e que o cliente e avisado quando estiver feito.',
+        'Apos aprovacao do admin, sistema chama admin-cancel-order (Stripe refund automatico).',
       parameters: {
         type: 'object',
         properties: {
@@ -415,9 +405,7 @@ function buildFunctionDeclarations() {
           action_type: { type: 'string', enum: ['CANCEL_PRE_PURCHASE'] },
           action_payload: {
             type: 'object',
-            description: '{ order_id: string, reason: string, refund_destination: "carteira" | "meio" } — reason recomendado: ' +
-              '"client_request: <texto curto>". refund_destination e a escolha do cliente: "carteira" = saldo Bora; ' +
-              '"meio" = cartao ou MB Way com que pagou. Pedido pago em dinheiro: nao mandes refund_destination.',
+            description: '{ order_id: string, reason: string } — reason recomendado: "client_request: <texto curto>".',
           },
           agent_reasoning: { type: 'string' },
         },
@@ -581,7 +569,7 @@ function buildSystemPrompt(
     '',
     '═══ COMPORTAMENTO OBRIGATORIO ═══',
     '1. ANTES de escalar, usa as ferramentas; se ainda faltar contexto, faz 1-2 perguntas.',
-    '2. Cancelamentos: pergunta ID do pedido, motivo e, se pagou com cartao ou MB Way, para onde quer o dinheiro — saldo Bora (o valor todo, na hora) OU de volta ao meio com que pagou (MB Way: normalmente na hora; cartao: 5 a 10 dias uteis). Manda a escolha em refund_destination. Nunca prometas minutos: a equipa aprova e o cliente e avisado.',
+    '2. Cancelamentos: pergunta ID do pedido, motivo, preferencia reembolso (carteira Bora: o valor todo, na hora; OU cartao/MB Way: o valor todo, 5 a 10 dias uteis).',
     '3. Reembolsos: pergunta ID, qual o problema especifico, valor afectado.',
     '4. Bug app: pergunta o que estavas a fazer, ecra exacto, mensagem de erro, frequencia.',
     '5. SO depois de teres info suficiente:',
@@ -602,7 +590,7 @@ function buildSystemPrompt(
     'CANCELAMENTO PEDIDO:',
     '- E na app. Sem estafeta e nos primeiros minutos e gratis; depois pode ter um custo, e depois de o estafeta recolher o pedido ja nao ha reembolso. O valor certo aparece na app antes de confirmares.',
     '- Reembolso (regra desde 31/10/2026): o cliente ESCOLHE — carteira Bora (o valor todo, pode usar logo)',
-    '  OU devolucao para o meio com que pagou, o valor todo: MB Way normalmente na hora; cartao 5 a 10 dias uteis. Ja nao ha divisao em saldo e tokens.',
+    '  OU devolucao para o cartao ou MB Way (o valor todo, 5 a 10 dias uteis). Ja nao ha divisao em saldo e tokens.',
     'TOKENS (sistema SEPARADO da carteira):',
     '- Cliente: ganha tokens em cada pedido (ROUND(preco × 3), minimo 1 token por pedido).',
     '- 100 tokens = €0,50. Numa compra o cliente usa no MAXIMO METADE do valor dos tokens que tem. Expiram em 60 dias.',
@@ -714,7 +702,7 @@ const CLAUDE_SUPORTE_FIXO = [
   '- Mercados (Continente, Lidl, Auchan, Pingo Doce, Mercadona, Intermarché): o estafeta compra na loja e fotografa o talão. Produto que falte é devolvido; produto acrescentado cobra-se a diferença.',
   '- Favores: para o que não está numa loja da app (tabaco, farmácia, papelaria, levantar encomendas, pagar contas, comprar numa loja de rua). No ecrã inicial, no ícone "Favores": escreves o que queres (marca e quantidade) e onde comprar, confirmas a morada e escolhes Normal (até 3 h) ou Expresso (45 a 60 min). O estafeta compra e entrega; a compra paga-se pelo valor do talão; a taxa aparece na app antes de confirmares. Tabaco e álcool só para maiores de 18; o estafeta pode pedir documento. Nunca mandes procurar tabaco nos supermercados nem nas lojas da app: não vendem tabaco.',
   '- Cancelar um pedido: é na app. Enquanto nenhum estafeta aceitou é grátis; depois de um estafeta aceitar custa €2,50; depois de o estafeta recolher o pedido custa o valor total (não há reembolso). Um pedido para ir buscar que já está pronto já não se cancela. O valor certo aparece na app antes de confirmares.',
-  '- Reembolso: a pessoa escolhe — saldo Bora (o valor todo, pode usar logo) ou devolução para o meio com que pagou, o valor todo: MB Way normalmente na hora; cartão 5 a 10 dias úteis.',
+  '- Reembolso: a pessoa escolhe — carteira Bora (o valor todo, pode usar logo) ou devolução para o cartão ou MB Way (o valor todo, 5 a 10 dias úteis).',
   '- Tokens: ganhas tokens em cada pedido e numa compra podes usar metade do valor dos tokens que tens (100 tokens = €0,50; expiram em 60 dias). O saldo e quanto podes usar vêm de agent_get_my_tokens_history.',
   '- Código promocional (ex.: BEMVINDO): põe-se em Perfil > "Tenho um código" > "Resgatar" (ou no registo, em "Código de convite (opcional)"), uma vez por pessoa. Dá tokens, que se usam no pagamento de um pedido (até metade do valor dos tokens que tens). O carrinho não tem campo de código.',
   '- Prémios do check-in: Perfil > "Os meus prémios". Check-in 1 vez por dia; a partir do dia 8 seguido cada dia abre um prémio maior; leva-se um prémio por sequência e um a cada 30 dias. Para desbloquear é preciso 1 pedido entregue e pago nos últimos 30 dias: quem ganha sem pedido TEM o prémio, fica "Falta 1 pedido para desbloquear" e tem 30 dias para fazer esse pedido em qualquer loja. Depois: "Usar", que abre a loja com o prémio no carrinho a 0 € (entrega e taxas pagam-se). Os dados da pessoa vêm de agent_get_my_premios.',
@@ -1326,17 +1314,12 @@ Deno.serve(async (req: Request) => {
       } else if (action_payload === null || typeof action_payload !== 'object' || Array.isArray(action_payload)) {
         rpcRes = { ok: false, error: 'action_payload must be object' };
       } else {
-        // v37: num cancelamento, a proposta fica com o destino do dinheiro que o cliente escolheu
-        // (campo refund_destination, ou lido do motivo "DINHEIRO PARA: …"), para o painel o mostrar.
-        const payloadFinal = ACOES_DE_CANCELAMENTO.has(action_type)
-          ? comDestinoDoReembolso(action_payload as Record<string, unknown>)
-          : action_payload;
         const { data: actionId, error: propErr } = await adminClient.rpc('agent_propose_action', {
           p_session_id: sessionId,
           p_user_id: userId,
           p_skill_name: skill_name,
           p_action_type: action_type,
-          p_action_payload: payloadFinal,
+          p_action_payload: action_payload,
           p_user_message: userMessage,
           p_agent_reasoning: agent_reasoning,
         });

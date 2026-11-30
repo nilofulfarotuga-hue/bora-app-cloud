@@ -161,6 +161,21 @@ e ficou corrigido (o rastreio lê agora a taxa do servidor, como o ecrã de deta
 - Testes da app: `test/cancelar_escolha_reserva_test.dart` (novo) e os dois testes de textos atualizados.
 - Juiz: `anti_trapaca.py` limpo; `zonas_diff.py` sem zonas protegidas no envio; `flutter analyze` sem erros.
 
+## Envio e publicação
+
+- Enviado para `autonomous-night-2026-04-29` no commit `2fe036d` (30/11/2026, 06:33 UTC). Antes de enviar, a
+  cópia local foi atualizada para o ramo do servidor (estava 96 envios atrás); só o ficheiro `docs/TRANCAS.md`
+  teve conflito.
+- Não foi aberto pedido de revisão: o envio foi direto para o ramo de produção, como a missão mandou, e esse
+  ramo é a própria base dos pedidos de revisão deste repositório.
+- Corridas do CI deste commit: web (n.º 319) verde; teste visual olho-golden (n.º 457) verde; Android (n.º 626)
+  verde às 07:13 UTC, publicado na Play Store com o versionCode 768; iPhone (n.º 454) a compilar desde as 06:58
+  UTC (estas corridas demoram entre 1 h 30 e 2 h 50): ver o estado final no relatório da sessão.
+- O endereço público da web (`app.boraguarda.com`) não abre a partir da sessão da nuvem (a rede da sessão não
+  o permite). A corrida da web acabou verde, mas **a página no ar não foi conferida por mim**; fica para a
+  Claude.ai conferir nas 3.
+- Registado no Córtex (`hermes-reporte`, ref-f8d3d2, por rever).
+
 ## B3 — o que não se mexeu
 
 Preços, comissões, `cancel_fee_before_dispatch_cents` (continua 0), taxas. Não há taxa nenhuma para quem pede o

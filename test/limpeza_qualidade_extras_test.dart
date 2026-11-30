@@ -211,7 +211,9 @@ void main() {
                 responderAte: agora.add(const Duration(minutes: 5))),
           ]));
       await t.pumpWidget(_app(TempoExtraCliente(bookingId: 'b', api: s, intervalo: Duration.zero, agora: () => agora)));
-      await t.pumpAndSettle();
+      // o círculo de espera gira sempre: pump() em vez de pumpAndSettle()
+      await t.pump();
+      await t.pump();
       expect(find.byKey(const Key('limpeza_tempo_extra_a_espera')), findsOneWidget);
       expect(find.textContaining('5:00'), findsOneWidget);
       expect(find.byKey(const Key('limpeza_tempo_extra_botao')), findsNothing);
@@ -317,6 +319,7 @@ void main() {
       expect(find.text('Forno por dentro · +30 min · +6,00 €'), findsOneWidget);
       expect(find.byKey(const Key('limpeza_extras_soma')), findsNothing);
       await t.tap(find.byKey(const Key('limpeza_extra_forno')));
+      await t.pump();
       await t.tap(find.byKey(const Key('limpeza_extra_engomar')));
       await t.pump();
       expect(escolhidos, {'forno', 'engomar'});

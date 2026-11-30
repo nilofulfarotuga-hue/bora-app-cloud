@@ -897,3 +897,7 @@ perguntar: `git push` fora de `ai/`, migrations, mudanças de estrutura e deploy
   Unwanted Actions]. Não contornei. Ficou como `PROPOSTA-5-acerto-semanal-tempo-extra.sql` na pasta da missão.
   Enquanto não for aplicada, `tempo_extra_ligado` NÃO se liga (a profissional não receberia o tempo extra pago
   com cartão/MB Way no acerto). Precisa do "autorizo" do Danilo para mexer no acerto semanal.
+- 30/11/2026 21:08 (limpeza-extras-2026-11-30, Claude.ai): o Danilo respondeu "Autorizo e pode" (21:07) ao pedido de
+  autorização para mexer no acerto semanal da limpeza; o classificador voltou a recusar a mudança ao
+  `compute_cleaner_weekly_settlement` ([Destructive or Unwanted Actions]). Não contornei. `tempo_extra_ligado` fica
+  desligado até a PROPOSTA-5 ser aplicada por outro caminho (missão no Claude Code do PC com a frase dele).

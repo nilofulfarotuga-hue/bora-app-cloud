@@ -162,6 +162,10 @@ class OrderModel {
   /// 28/10 (missao-geral, C3): entra na conta do que o estafeta cobra.
   final int tokensAppliedValueCents;
 
+  /// Cents cobrados no cartão/MB Way (`stripe_charge_cents`). Num pedido a
+  /// dinheiro só é > 0 quando parte foi paga online (30/11/2026).
+  final int stripeChargeCents;
+
   /// BUG #1 frontend (§54 / 2026-05-12) — cents da dívida prévia da wallet
   /// do cliente que é cobrada via este pedido. Populado pela RPC create_order
   /// quando v_wallet_balance_pre<0. Default 0. Driver UI em CASH cobra:
@@ -425,6 +429,7 @@ class OrderModel {
     this.walletAppliedCents = 0,
     this.menuCreditAppliedCents = 0,
     this.tokensAppliedValueCents = 0,
+    this.stripeChargeCents = 0,
     this.debtCollectedCents = 0,
     this.extraChargeAmount,
     this.cashTotalDue,
@@ -518,6 +523,23 @@ class OrderModel {
   double get jaPagoSemDinheiro =>
       (walletAppliedCents + tokensAppliedValueCents + menuCreditAppliedCents) /
       100.0;
+
+  /// 30/11/2026 (pedido 531f02be): a entrega só fecha com o código do
+  /// cliente se QUALQUER parte foi paga online — saldo, tokens, crédito de
+  /// menu ou cartão/MB Way. Só o pedido 100% em dinheiro fecha sem código.
+  /// Mesma regra do servidor (`order_precisa_codigo`).
+  bool get precisaCodigoEntrega => precisaCodigoEntregaRegra(
+        paymentMethod: paymentMethod,
+        saldoCents: walletAppliedCents,
+        tokensCents: tokensAppliedValueCents,
+        menuCents: menuCreditAppliedCents,
+        cartaoCents: stripeChargeCents,
+      );
+
+  /// Pedido a dinheiro com parte já paga online: o estafeta cobra só o
+  /// resto e tem de pedir o código.
+  bool get pagoEmParteOnline =>
+      paymentMethod == PaymentMethod.cash && precisaCodigoEntrega;
 
   /// True se este pedido inclui cobrança de dívida prévia da wallet do cliente.
   bool get hasCashDebt => debtCollectedCents > 0;
@@ -707,6 +729,7 @@ class OrderModel {
           (data['menu_credit_applied_cents'] as num?)?.toInt() ?? 0,
       tokensAppliedValueCents:
           (data['tokens_applied_value_cents'] as num?)?.toInt() ?? 0,
+      stripeChargeCents: (data['stripe_charge_cents'] as num?)?.toInt() ?? 0,
       debtCollectedCents:
           (data['debt_collected_cents'] as num?)?.toInt() ?? 0,
       extraChargeAmount: (data['extra_charge_amount'] as num?)?.toDouble(),
@@ -832,6 +855,7 @@ class OrderModel {
         'menu_credit_applied_cents': menuCreditAppliedCents,
       if (tokensAppliedValueCents > 0)
         'tokens_applied_value_cents': tokensAppliedValueCents,
+      if (stripeChargeCents > 0) 'stripe_charge_cents': stripeChargeCents,
       if (debtCollectedCents > 0) 'debt_collected_cents': debtCollectedCents,
       if (extraChargeAmount != null) 'extra_charge_amount': extraChargeAmount,
       if (cashTotalDue != null) 'cash_total_due': cashTotalDue,
@@ -979,4 +1003,20 @@ extension PaymentMethodLabel on PaymentMethod {
         return 'Dinheiro';
     }
   }
+}
+
+/// 30/11/2026 — regra "pede código ou não", igual a
+/// `public.order_precisa_codigo_regra` no servidor: pede sempre que o
+/// pagamento não é dinheiro OU que alguma parte foi paga online (saldo Bora,
+/// tokens, crédito de menu, cartão/MB Way). Sem contas de dinheiro: só olha
+/// para o que o servidor gravou no pedido.
+bool precisaCodigoEntregaRegra({
+  required PaymentMethod paymentMethod,
+  int saldoCents = 0,
+  int tokensCents = 0,
+  int menuCents = 0,
+  int cartaoCents = 0,
+}) {
+  if (paymentMethod != PaymentMethod.cash) return true;
+  return saldoCents + tokensCents + menuCents + cartaoCents > 0;
 }

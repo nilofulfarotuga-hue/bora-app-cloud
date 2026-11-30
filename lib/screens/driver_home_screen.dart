@@ -23,6 +23,7 @@ import '../widgets/bora_support_fab.dart';
 import '../widgets/cancel_blocked_pickup_sheet.dart';
 import '../widgets/payments/loja_pagamento.dart';
 import '../widgets/payments/conta_curta_dinheiro_texto.dart';
+import '../utils/conta_curta_dinheiro.dart' show avisoCodigoPagoOnline;
 import '../utils/favor_passos.dart';
 import '../widgets/favor_passos_card.dart';
 import '../widgets/bora/bora_bottom_action_bar.dart';
@@ -1761,6 +1762,15 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                   const Text(
                     'Peça ao cliente o código de 4 dígitos para confirmar a entrega.',
                   ),
+                  // 30/11/2026: pedido a dinheiro pago em parte online.
+                  if (avisoCodigoPagoOnline(order) != null) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      avisoCodigoPagoOnline(order)!,
+                      key: const Key('aviso_codigo_pago_online_dialogo'),
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                  ],
                   const SizedBox(height: 16),
                   TextFormField(
                     controller: controller,

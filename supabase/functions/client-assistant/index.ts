@@ -467,7 +467,8 @@ function buildFunctionDeclarations() {
       description: 'A CONTA COMPLETA de um pedido do cliente, igual à da app: produtos, taxas, entrega, sacos, desconto de tokens, carteira usada, total, quanto foi cobrado, estado do pagamento e do pedido, reembolso e produtos em falta ou trocados. Chama SEMPRE em perguntas de dinheiro, desconto, tokens ou reembolso de um pedido.',
       parameters: { type: 'object', properties: { p_order: { type: 'string', description: 'Id longo ou código curto do pedido, como o cliente o escreve (ex.: #BBA0F5).' } }, required: ['p_order'] },
     },
-    { name: 'get_tokens_history', description: 'Tokens do cliente: saldo, valor em euros, quanto pode usar na próxima compra, o que expira em breve, ganhos e usos recentes.', parameters: { type: 'object', properties: {} } },
+    // 30/11/2026 (missão robos-sabem-tudo): a resposta traz também premios_checkin (Perfil > "Os meus prémios").
+    { name: 'get_tokens_history', description: 'Tokens do cliente: saldo, valor em euros, quanto pode usar na próxima compra, o que expira em breve, ganhos e usos recentes; e premios_checkin, os prémios do check-in (Perfil > "Os meus prémios": cada prémio, estado, prazo, o que falta para desbloquear e o que fazer). Chama SEMPRE em perguntas de tokens, prémios, check-in ou "tenho direito/posso usar" e responde sim ou não com a regra.', parameters: { type: 'object', properties: {} } },
     { name: 'get_wallet_history', description: 'Carteira Bora do cliente: saldo e os últimos movimentos (data, valor, motivo e pedido).', parameters: { type: 'object', properties: {} } },
     { name: 'get_bookings', description: 'O que o cliente tem marcado ou teve nos últimos 30 dias fora das entregas: limpezas, lavagens, reservas de mesa, serviços, Favores e encomendas marcadas.', parameters: { type: 'object', properties: {} } },
     {

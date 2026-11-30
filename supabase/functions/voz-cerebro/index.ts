@@ -13,6 +13,8 @@ import { PROMPT_FIXO } from "./prompt.ts";
 //   -> {texto, novas_mensagens, custo_usd, uso, motor, escalado, terminar}
 //   27/11/2026: dados.canal="whatsapp" (+ conversa "<tenant>:<numero>", voz, push_name) = WhatsApp da Bora, pela VPS
 //   (bora_wa.py). Mesmas regras e ferramentas; bloco WHATSAPP muda a forma; quem/pedidos vêm daqui.
+//   30/11/2026 (v15): ferramenta ver_conta_de_quem_fala (voz_conta_de_quem_fala: tokens, Saldo Bora, prémios,
+//   códigos usados, marcações do próprio número); teste:true aceita dados.conta fictícia (como dados.pedidos).
 // POST {op:"resumir", dados:{falas:[{quem,texto}], escalado}}
 //   -> {resumo, etiquetas, estado, custo_usd}
 // POST {op:"aprender", dados:{chamada_id, forcar?}}  (27/11/2026, pedido do Danilo: "aprender com os erros")
@@ -54,6 +56,14 @@ const FERRAMENTAS = [
   {
     name: "ver_pedidos_de_quem_liga",
     description: "Estado atual dos pedidos dos últimos 14 dias do número que está a ligar (loja, estado, hora, se já tem estafeta, primeiro nome no pedido). Só deste número.",
+    strict: true,
+    input_schema: { type: "object", properties: {}, required: [], additionalProperties: false },
+  },
+  {
+    // 30/11/2026 (missão robos-sabem-tudo): o cliente perguntou pelo Big Mac dos prémios e a assistente não tinha
+    // como ver a conta dele. Só a conta do PRÓPRIO número; número sem conta não devolve nada de ninguém.
+    name: "ver_conta_de_quem_fala",
+    description: "A conta Bora do número que está a escrever ou a ligar: tokens (saldo e quanto pode usar numa compra), Saldo Bora, prémios do check-in (estado, prazo, o que falta para desbloquear e o que fazer), códigos promocionais já usados e marcações próximas. Chamar SEMPRE em perguntas sobre tokens, saldo, prémios, check-in, códigos (BEMVINDO) ou \"tenho direito/posso\". Só deste número.",
     strict: true,
     input_schema: { type: "object", properties: {}, required: [], additionalProperties: false },
   },
@@ -286,13 +296,21 @@ async function lerStream(resp: Response, onTexto: (s: string) => void) {
 }
 
 // deno-lint-ignore no-explicit-any
-async function correrFerramenta(nome: string, inp: any, ctx: { telefone: string; userId: string | null; chamadaId: string; teste: boolean; quem: string; pedidosTeste: unknown[] | null; canal?: Canal; conversa?: string }) {
+async function correrFerramenta(nome: string, inp: any, ctx: { telefone: string; userId: string | null; chamadaId: string; teste: boolean; quem: string; pedidosTeste: unknown[] | null; contaTeste?: Record<string, unknown> | null; canal?: Canal; conversa?: string }) {
   if (nome === "ver_pedidos_de_quem_liga") {
     // Chamadas de teste (simular_texto.mjs) trazem pedidos fictícios: a ferramenta devolve esses,
     // para não usar dados de clientes reais. Chamadas reais leem sempre a base.
     if (ctx.teste && ctx.pedidosTeste) return { pedidos: ctx.pedidosTeste };
     const { data } = await sb.rpc("voz_pedidos_recentes", { p_tel: ctx.telefone, p_user_id: ctx.userId });
     return { pedidos: data ?? [] };
+  }
+  if (nome === "ver_conta_de_quem_fala") {
+    // Teste (simular / provas): devolve a conta fictícia que veio no pedido, nunca a de um cliente real.
+    if (ctx.teste && ctx.contaTeste) return ctx.contaTeste;
+    if (!ctx.telefone) return { encontrado: false, nota: "Sem número: não há conta para ver." };
+    const { data, error } = await sb.rpc("voz_conta_de_quem_fala", { p_tel: ctx.telefone });
+    if (error) return { erro: "não consegui ver a conta agora; diz que a equipa confirma" };
+    return data ?? { encontrado: false };
   }
   if (nome === "procurar_loja") {
     // 27/11/2026: procura por nomes PARECIDOS (letras e som): o reconhecimento de voz escreve "Josemim" ou
@@ -523,7 +541,8 @@ Deno.serve(async (req: Request) => {
   const telefone = txt(d.telefone, 40);
   // No WhatsApp não há chamada aberta pela voz-ferramentas: quem escreve e os pedidos dele vêm daqui.
   if (wa && !d.quem && telefone) {
-    const { data: q } = await sb.rpc("voz_identificar", { p_telefone: telefone });
+    // 30/11/2026: o parâmetro chama-se p_tel (com p_telefone a chamada falhava e a pessoa ficava "desconhecido").
+    const { data: q } = await sb.rpc("voz_identificar", { p_tel: telefone });
     d.quem = q ?? {};
   }
   if (wa && !Array.isArray(d.pedidos) && telefone) {
@@ -551,6 +570,7 @@ Deno.serve(async (req: Request) => {
   const ctx = {
     telefone, userId: quemObj.user_id ?? null, chamadaId: txt(d.chamada_id, 40), teste: !!d.teste, quem,
     pedidosTeste: d.teste && Array.isArray(d.pedidos) && d.pedidos.length ? d.pedidos : null,
+    contaTeste: d.teste && d.conta && typeof d.conta === "object" ? d.conta as Record<string, unknown> : null,
     canal, conversa: txt(d.conversa, 120),
   };
   let custo = 0, escalado = false, terminar = false, motor = principal, falado = "", antesDeFerramenta = "";

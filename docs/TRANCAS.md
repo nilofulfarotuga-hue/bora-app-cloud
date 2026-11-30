@@ -880,3 +880,14 @@ perguntar: `git push` fora de `ai/`, migrations, mudanças de estrutura e deploy
 - bora-tranca recusou o Edit em `lib/stores/order_store.dart` (zona vermelha por causa do finalizePurchase).
   A regra "pede código" ficou nos ecrãs do estafeta (`driver_map_screen.dart`, `driver_home_screen.dart`) e no
   modelo (`OrderModel.precisaCodigoEntrega`); o `finishOrder` da loja de pedidos ficou igual.
+- 29/11/2026 ~20:00 (botao-adiar-chamada-estafeta-2026-11-29, Claude Code no PC, Opus 5.5): a bora-tranca negou,
+  pelo MCP do Supabase, a prova com um pedido de teste a dinheiro (INSERT direto em `orders`, mesmo dentro de uma
+  transação que se desfaz). Não contornei. Refiz a prova pela `create_order` da app, mas o pedido não-parceiro só
+  passa a `callingDriver` (e só então o porteiro cria a linha em `encomendas_telefone`) com um UPDATE direto em
+  `orders` feito pela app, que a tranca também recusa. Ficou provado: os "não" da `admin_adiar_chamada_estafeta`
+  (cliente = so_admin, nao_e_encomenda_por_telefone, falta_minutos_ou_hora) e, no teste de ecrã, o "+10 min".
+  O SELECT a `chamar_estafeta_as` com um pedido vivo fica para o próximo pedido real por telefone.
+- 29/11/2026 ~20:10 (botao-adiar-chamada-estafeta-2026-11-29): `git push` do ramo `ai/2026-11-29-botao-adiar-chamada-estafeta`
+  deu 403 (a credencial do PC só lê, igual a 27/11) e o classificador recusou pedir escrita pelo `add_repo`
+  ([Unauthorized Access]). Não contornei. O commit foi para o livro como patch (página
+  `patch-botao-adiar-chamada-estafeta-2026-11-29`, md5 conferido) para a Claude.ai juntar e publicar.

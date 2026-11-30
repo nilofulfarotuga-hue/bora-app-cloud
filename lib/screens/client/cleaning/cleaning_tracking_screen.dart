@@ -10,6 +10,8 @@ import '../../../stores/cleaning_store.dart';
 import '../../../utils/hora_lisboa.dart';
 import '../../../widgets/bora/bora.dart';
 import '../../../widgets/cleaning_chat_button.dart';
+import '../../../widgets/limpeza_qualidade/fotos_e_garantia_cliente.dart';
+import '../../../widgets/limpeza_qualidade/tempo_extra_cliente.dart';
 import '../../../widgets/selo_serie_limpeza.dart';
 import '../../../widgets/ver_nas_minhas_reservas.dart';
 import 'cleaning_payment_flow.dart';
@@ -587,8 +589,15 @@ class _CleaningTrackingScreenState extends State<CleaningTrackingScreen> {
               ],
               const SizedBox(height: Spacing.lg),
             ],
+            // 30/11/2026 (adendo 05:47): «Precisa de mais tempo?» com a limpeza em curso.
+            if (b.status == CleaningStatus.inProgress && !b.isTeam)
+              TempoExtraCliente(bookingId: b.id),
             _DetailsCard(booking: b),
             const SizedBox(height: Spacing.lg),
+            // 30/11/2026: fotos antes/depois e garantia de 48 h no recibo.
+            if (b.status == CleaningStatus.done ||
+                b.status == CleaningStatus.completed)
+              FotosEGarantiaCliente(bookingId: b.id),
             // S1 (01/11/2026): "Semanal · próxima: 08/11 10:00" ou "Série
             // parada" (cleaning_recurrence_stops / cleaning_series_next_at).
             if (emSerie) ...[
@@ -1090,7 +1099,15 @@ class _DetailsCard extends StatelessWidget {
           // Prémio do check-in (28/11/2026): já descontado no total que o cliente paga.
           if (b.checkinPremioCents > 0)
             _row('Prémio do check-in'.tr, '- ${CleaningLabels.euro(b.checkinPremioCents)}'),
+          // Extras (30/11/2026): já dentro do total.
+          if (b.extrasCents > 0)
+            _row('Extras (+{0} min)'.trArgs([b.extrasMin]),
+                '+ ${CleaningLabels.euro(b.extrasCents)}'),
           _row('Total'.tr, CleaningLabels.euro(b.totalCents), bold: true),
+          // Tempo extra (30/11/2026): cobrado à parte, depois de a profissional aceitar.
+          if (b.tempoExtraCents > 0)
+            _row('Tempo extra (+{0} min)'.trArgs([b.tempoExtraMin]),
+                CleaningLabels.euro(b.tempoExtraCents)),
           ],
         ],
       ),

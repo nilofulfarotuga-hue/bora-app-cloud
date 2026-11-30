@@ -7,6 +7,19 @@
 > Regra de segurança desta lista: **o interruptor `cartao_reserva_ligado` nasce desligado e só se liga no
 > passo 9.** Até lá, tudo o que se aplica aqui não muda o comportamento de nenhum pedido de cartão.
 
+## APLICADO a 30/11/2026 (Claude.ai, "eu autorizo os três" do Danilo às 20:26)
+
+- Passo 1: as três migrações aplicadas (versões 20261130202810, 20261130202908, 20261130202921 — os ficheiros
+  foram renomeados para estas versões). Mais duas: 20261130202937 fecha as funções novas a anon e
+  authenticated (o REVOKE FROM PUBLIC não chegava: os privilégios por defeito davam EXECUTE a authenticated)
+  e 20261130202953 deixa `_texto_destino_reembolso` (só texto) a authenticated, porque o gatilho do aviso
+  corre na sessão de quem cancela. Provas 1 a 6 conferidas.
+- Passo 2: admin-cancel-order, cancel-order-with-choice, execute-cancellation e support-chatbot publicadas
+  com o carregador da linha principal; client-cancel-order v35 copiada da proposta para a pasta oficial e
+  publicada pelo carregador deste ramo. As versões no ar antes eram iguais ao repo de antes da missão.
+- Passos 3 a 9 (B2, reserva no cartão): NÃO aplicados. `cartao_reserva_ligado` continua false.
+
+
 ## Antes de tudo: o repo não é igual ao ar em três funções
 
 As pastas `create-payment-intent/`, `finalize-order-from-intent/` e `client-cancel-order/` estão trancadas neste
@@ -26,11 +39,11 @@ chega enquanto os pedidos de entrega forem para a conta da empresa.
 
 Pela ordem do nome:
 
-1. `supabase/migrations/20261130060000_cancelar_destino_do_reembolso.sql`
+1. `supabase/migrations/20261130202810_cancelar_destino_do_reembolso.sql`
    Coluna `orders.refund_destino`; o aviso de cancelamento passa a dizer o destino; alerta dos 10 minutos.
-2. `supabase/migrations/20261130061000_cartao_reserva_cobrar_depois.sql`
+2. `supabase/migrations/20261130202908_cartao_reserva_cobrar_depois.sql`
    Settings da reserva (desligada), colunas `orders.reserva_*`, gatilho e ronda de 2 em 2 minutos.
-3. `supabase/migrations/20261130062000_cartao_reserva_portoes_aceitam_reservado.sql`
+3. `supabase/migrations/20261130202921_cartao_reserva_portoes_aceitam_reservado.sql`
    Dois portões passam a aceitar "reservado". Muda as funções pelo texto que está no ar; se rebentar com
    "linha do pagamento nao encontrada", a função no ar já não é a do repo: ver à mão, não forçar.
 

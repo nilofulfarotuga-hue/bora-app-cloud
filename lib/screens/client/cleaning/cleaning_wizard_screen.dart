@@ -8,7 +8,10 @@ import '../../../config/app_colors.dart';
 import '../../../config/app_spacing.dart';
 import '../../../config/maps_config.dart';
 import '../../../services/checkin_premios_service.dart';
+import '../../../services/limpeza_qualidade_service.dart';
 import '../../../services/place_autocomplete_service.dart';
+import '../../../models/cleaning_qualidade_models.dart';
+import '../../../widgets/limpeza_qualidade/escolha_extras_limpeza.dart';
 import '../../../widgets/address_autocomplete_field.dart';
 import '../../../widgets/card_mandate_notice.dart';
 import '../../../models/cleaning_models.dart';
@@ -35,7 +38,12 @@ class CleaningWizardScreen extends StatefulWidget {
       this.agora,
       this.procurarMorada,
       this.garantirContacto,
-      this.premioParaUsar});
+      this.premioParaUsar,
+      this.qualidadeApi});
+
+  /// Extras contados em tempo (30/11/2026). Só os testes o trocam.
+  @visibleForTesting
+  final LimpezaQualidadeApi? qualidadeApi;
 
   /// Prémio do check-in por usar (28/11/2026). Só os testes o trocam; em produção é
   /// [CheckinPremiosService.servicoParaUsar]('limpeza').
@@ -68,6 +76,27 @@ class CleaningWizardScreen extends StatefulWidget {
 }
 
 class _CleaningWizardScreenState extends State<CleaningWizardScreen> {
+  // ─── Extras contados em tempo (30/11/2026, missão limpeza-extras) ───
+  // Só aparecem com o interruptor «extras_ligados» do painel e com 1 profissional.
+  late final LimpezaQualidadeApi _qualidade = widget.qualidadeApi ?? LimpezaQualidadeService();
+  List<CleaningExtra> _extrasCatalogo = const [];
+  int _extrasCentsHora = 1200;
+  Set<String> _extras = {};
+
+  Future<void> _carregarExtras() async {
+    final defs = await _qualidade.definicoes();
+    if (!defs.extrasLigados) return;
+    final cat = await _qualidade.catalogoExtras();
+    final cph = await _qualidade.centsPorHora();
+    if (!mounted) return;
+    setState(() {
+      _extrasCatalogo = cat;
+      _extrasCentsHora = cph;
+    });
+  }
+
+  bool get _mostraExtras => _extrasCatalogo.isNotEmpty && _equipa == 1;
+
   int _step = 0;
 
   // Passo 1 — serviço
@@ -171,6 +200,7 @@ class _CleaningWizardScreenState extends State<CleaningWizardScreen> {
   @override
   void initState() {
     super.initState();
+    _carregarExtras();
     final antiga = widget.repeatOf;
     if (antiga != null) {
       _pricingMode = antiga.pricingMode;
@@ -425,7 +455,7 @@ class _CleaningWizardScreenState extends State<CleaningWizardScreen> {
     if (!contactoOk || !mounted) return;
     try {
       final loc = _addrCoords;
-      final booking = await store.createBooking(
+      final criada = await store.createBooking(
         cleaningType: _cleaningType,
         pricingMode: _pricingMode,
         homeSize: _pricingMode == 'fixed' ? _homeSize : null,
@@ -444,7 +474,19 @@ class _CleaningWizardScreenState extends State<CleaningWizardScreen> {
         teamSize: _equipa,
         checkinValeId: _descontoPremio > 0 ? _premio?.valeId : null,
       );
-      if (!mounted || booking == null) return;
+      if (!mounted || criada == null) return;
+      var booking = criada;
+
+      // Extras (30/11/2026): juntam-se ANTES de pagar; o servidor recalcula o total.
+      if (_mostraExtras && _extras.isNotEmpty) {
+        try {
+          final m = await _qualidade.juntarExtras(booking.id, _extras.toList());
+          if (m != null) booking = CleaningBooking.fromSupabase(m);
+        } catch (e) {
+          _snack(mensagemQualidade(e).tr);
+        }
+        if (!mounted) return;
+      }
 
       // Pagamento online ("vai" 2026-07-05): cartão retém já; MB Way cobra já.
       // Se falhar/abandonar, a reserva fica 'unpaid' e o tracking mostra o
@@ -772,6 +814,15 @@ class _CleaningWizardScreenState extends State<CleaningWizardScreen> {
           ),
         const SizedBox(height: Spacing.xl),
         _QuoteCard(quote: _quote, loading: _quoteLoading),
+        if (_mostraExtras) ...[
+          const SizedBox(height: Spacing.lg),
+          EscolhaExtrasLimpeza(
+            catalogo: _extrasCatalogo,
+            escolhidos: _extras,
+            centsPorHora: _extrasCentsHora,
+            onChanged: (v) => setState(() => _extras = v),
+          ),
+        ],
       ],
     );
   }

@@ -1,4 +1,20 @@
 // ============================================================================
+// supabase/functions/client-cancel-order/index.ts — v35 (publicada pela Claude.ai a 30/11/2026, "eu autorizo os três" 20:26)
+// Missão cancelar-escolha-reserva-2026-11-30 (autorização do Danilo 30/11/2026 05:09 e "eu autorizo" às
+// 05:33). A pasta client-cancel-order/ está na lista das zonas vermelhas (bora-mods/zonas-vermelhas.json);
+// este ficheiro é a versão completa pronta a copiar para lá (o mbway_pendente.ts fica igual) e publicar
+// (verify_jwt=true, como hoje). Base: a v34 do repo. ⚠️ ANTES DE PUBLICAR: comparar com a versão NO AR.
+// PUBLICAR DEPOIS da migração 20261130060000 (coluna orders.refund_destino) e com os _shared do repo.
+//
+// O que muda na v35 (e SÓ isto):
+//   (a) guarda o destino que o cliente escolheu em orders.refund_destino ('carteira' | 'meio') antes de
+//       cancelar, para o aviso ao cliente (gatilho _notify_on_order_cancel) dizer o sítio certo;
+//   (b) RESERVA NO CARTÃO: se o pedido estava só reservado ('authorized'), depois de o cancelar
+//       liberta-se a reserva na Stripe (_shared/reserva_cartao.ts) — custa zero, não há reembolso. Se a
+//       cobrança tiver entrado no mesmo instante, lê-se o pago outra vez e segue o reembolso normal;
+//   (c) a resposta diz `reserva_libertada` e `reserva_cents`, para a app mostrar "não pagaste nada".
+// Tudo o resto (taxas, graça, escolha, gorjeta, MB Way pendente, duas contas) fica igual à v34.
+//
 // client-cancel-order v34 = v33 no ar (duas contas Stripe, deploy v40) + MB WAY pendente cancelado na Stripe antes de cancelar o pedido (manha-15-11 C1; noite-farmacia-17-11 3.1)
 // Missão stripe-empresa-2026-11-01 (autorização do Danilo 01/11/2026 22:03). A tranca do repo
 // não deixa esta sessão escrever em supabase/functions/client-cancel-order/; este ficheiro é a
@@ -40,6 +56,7 @@ import { secretKey } from '../_shared/keys.ts'
 import { chamarFuncao } from '../_shared/chamadas.ts'; // v32 (a)
 import { devolverGorjetasDoPedido } from '../_shared/gorjeta_devolver.ts'; // v32 (b) (gorjetas 30/10)
 import { type ContaStripe, chaveSecreta, stripeDaLinha } from '../_shared/stripe_contas.ts'; // v33
+import { libertarReservaDoPedido, PAGAMENTO_RESERVADO } from '../_shared/reserva_cartao.ts'; // v35 (b)
 
 const jsonResponse = (body: any, status = 200) =>
   new Response(JSON.stringify(body), {
@@ -163,19 +180,31 @@ Deno.serve(async (req: Request) => {
     return jsonResponse({ error: 'payment_read_failed', retry: true }, 503);
   }
   // v30: com o _shared v2, pago.tokensCents é sempre 0 (tokens não são dinheiro)
-  const paidCents = pago.stripeCents + pago.walletCents + pago.tokensCents;
-  const nothingToRefund = paidCents === 0;
+  // v35: as três contas são `let` porque, numa reserva em que a cobrança entrou no último instante,
+  // o pago lê-se outra vez depois do cancelamento (bloco v35 (b) mais abaixo).
+  let paidCents = pago.stripeCents + pago.walletCents + pago.tokensCents;
+  let nothingToRefund = paidCents === 0;
   // v30 (regra 28/10): tokens registados pelo servidor voltam como TOKENS (gatilho do banco);
   // a taxa sai do dinheiro, por isso o valor deles sai da base. Contagem 0 = como antes.
   const tokensDevolvidos = Math.max(0, Number(order.tokens_applied_count ?? 0));
   const tokensVoltamEur = tokensDevolvidos > 0
     ? Math.max(0, Number(order.tokens_applied_value_cents ?? 0)) / 100 : 0;
-  const refundEur = Math.max(0, Math.min(
+  const reembolsoDe = (pagoCents: number) => Math.max(0, Math.min(
     Number((totalEur - feeEur - tokensVoltamEur).toFixed(2)),
-    paidCents / 100,
+    pagoCents / 100,
   ));
+  let refundEur = reembolsoDe(paidCents);
 
   const now = new Date().toISOString();
+
+  // v35 (a) — o destino escolhido fica no pedido ANTES do cancelamento, para o aviso ao cliente dizer
+  // o sítio certo. É só uma etiqueta: falhar a gravá-la nunca trava o cancelamento.
+  if (order.payment_method !== 'cash') {
+    const { error: destErr } = await admin.from('orders')
+      .update({ refund_destino: refundTarget === 'wallet' ? 'carteira' : 'meio' })
+      .eq('id', orderId).eq('user_id', user.id);
+    if (destErr) console.error('[client-cancel] refund_destino não gravado (segue):', destErr.message);
+  }
 
   // CORRECAO #10 — claim ATOMICO antes de mover dinheiro (compare-and-swap).
   const { data: claimed, error: claimErr } = await admin
@@ -188,6 +217,29 @@ Deno.serve(async (req: Request) => {
   if (claimErr) return jsonResponse({ error: 'db_claim_failed', details: claimErr.message }, 500);
   if (!claimed || claimed.length === 0) {
     return jsonResponse({ error: 'already_finalized', idempotent: true }, 409);
+  }
+
+  // v35 (b) — RESERVA NO CARTÃO. O pedido já está cancelado (claim acima): agora liberta-se a reserva.
+  // Só depois do claim: se o cancelamento não tivesse entrado, libertar deixava um pedido vivo sem pagamento.
+  let reservaLibertada = false;
+  let reservaCents = 0;
+  if (order.payment_status === PAGAMENTO_RESERVADO && order.payment_intent_id) {
+    try {
+      const lib = await libertarReservaDoPedido(admin, chaveConta, orderId);
+      if (lib.acao === 'libertada' || lib.acao === 'ja_libertada') {
+        reservaLibertada = true;
+        reservaCents = lib.reservadoCents;
+      } else if (lib.acao === 'ja_cobrada') {
+        // a cobrança entrou no mesmo instante: o pedido está pago → reembolso normal, com o pago relido
+        pago = await lerPagoDoPedido(admin, chaveConta, orderId);
+        paidCents = pago.stripeCents + pago.walletCents + pago.tokensCents;
+        nothingToRefund = paidCents === 0;
+        refundEur = reembolsoDe(paidCents);
+      }
+    } catch (e) {
+      // A ronda capturar-reserva-pedido (2 em 2 min) e o gatilho do banco libertam-na a seguir.
+      console.error('[client-cancel] reserva não libertada agora (a ronda liberta):', e);
+    }
   }
 
   let refundId: string | undefined;
@@ -337,6 +389,8 @@ Deno.serve(async (req: Request) => {
     gorjeta_devolvida_cents: gorjeta.devolvidaCents, // v32: gorjeta inteira, fora da taxa
     gorjeta_carteira_cents: gorjeta.carteiraCents,   // v32: parte que foi para o saldo
     stripe_account: conta,                            // v33
+    reserva_libertada: reservaLibertada,              // v35: o cartão só tinha o valor reservado; nada foi cobrado
+    reserva_cents: reservaCents,                      // v35
     refund_pending: refundFailed,
     refund_id: refundId ?? null, charge_missing: chargeMissing,
     nothing_to_refund: nothingToRefund, cancel_fee_debited: cancelFeeDebited, cancel_fee_debit: cancelFeeDebitResult,

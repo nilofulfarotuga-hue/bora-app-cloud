@@ -38,6 +38,7 @@ import 'admin_category_mapping_screen.dart';
 import 'admin_cleaning_bookings_screen.dart';
 import 'admin_cleaning_cleaners_screen.dart';
 import 'admin_cleaning_plans_screen.dart';
+import 'admin_cleaning_qualidade_screen.dart';
 import 'admin_clients_screen.dart';
 import 'admin_clientes_contacto_screen.dart';
 import 'admin_complaints_screen.dart';
@@ -863,6 +864,15 @@ List<AdminMenuSection> adminMenuSections() => [
       color: const Color(0xFF0D9488),
       builder: () => const AdminCleaningPlansScreen(),
       keywords: const ['planos', 'assinatura', 'empresas', 'cobrancas', 'cartao', 'precos', 'cae', 'atividade'],
+    ),
+    AdminMenuItem(
+      id: 'limpeza_qualidade_extras',
+      title: 'Qualidade e extras da limpeza',
+      subtitle: 'Fotos antes e depois, garantia de 48 h, extras por tempo (janelas, forno, frigorífico, engomar, varanda) e «Precisa de mais tempo?»: ligar/desligar, minutos, pedidos e auditoria',
+      icon: Icons.verified,
+      color: const Color(0xFF16A34A),
+      builder: () => const AdminCleaningQualidadeScreen(),
+      keywords: const ['fotos', 'garantia', 'extras', 'tempo extra', 'mais tempo', 'forno', 'janelas', 'engomar'],
     ),
     AdminMenuItem(
       id: 'limpeza_profissionais_de_limpeza',

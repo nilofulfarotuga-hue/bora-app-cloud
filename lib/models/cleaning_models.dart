@@ -272,6 +272,14 @@ class CleaningBooking {
   final int checkinPremioCents;
   final String? checkinValeId;
 
+  /// Extras contados em tempo (30/11/2026, PROPOSTA-2): já dentro de [totalCents].
+  final int extrasMin;
+  final int extrasCents;
+
+  /// «Precisa de mais tempo?» (30/11/2026, PROPOSTA-4): cobrado À PARTE, fora de [totalCents].
+  final int tempoExtraMin;
+  final int tempoExtraCents;
+
   const CleaningBooking({
     required this.id,
     required this.clientUserId,
@@ -322,6 +330,10 @@ class CleaningBooking {
     this.planId,
     this.checkinPremioCents = 0,
     this.checkinValeId,
+    this.extrasMin = 0,
+    this.extrasCents = 0,
+    this.tempoExtraMin = 0,
+    this.tempoExtraCents = 0,
   });
 
   factory CleaningBooking.fromSupabase(Map<String, dynamic> m) {
@@ -378,6 +390,10 @@ class CleaningBooking {
       planId: m['plan_id'] as String?,
       checkinPremioCents: i(m['checkin_premio_cents']),
       checkinValeId: m['checkin_vale_id'] as String?,
+      extrasMin: (m['extras_min'] as num?)?.toInt() ?? 0,
+      extrasCents: (m['extras_cents'] as num?)?.toInt() ?? 0,
+      tempoExtraMin: (m['tempo_extra_min'] as num?)?.toInt() ?? 0,
+      tempoExtraCents: (m['tempo_extra_cents'] as num?)?.toInt() ?? 0,
     );
   }
 

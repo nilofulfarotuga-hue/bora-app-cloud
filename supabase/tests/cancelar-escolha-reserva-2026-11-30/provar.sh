@@ -28,9 +28,9 @@ grep -q "<> 'paid' THEN" /tmp/prova_porteiro.sql
 p -c "SET check_function_bodies = off" -f /tmp/prova_agendados.sql -f /tmp/prova_porteiro.sql
 
 for volta in 1 2; do
-  for m in 20261130060000_cancelar_destino_do_reembolso.sql \
-           20261130061000_cartao_reserva_cobrar_depois.sql \
-           20261130062000_cartao_reserva_portoes_aceitam_reservado.sql; do
+  for m in 20261130202810_cancelar_destino_do_reembolso.sql \
+           20261130202908_cartao_reserva_cobrar_depois.sql \
+           20261130202921_cartao_reserva_portoes_aceitam_reservado.sql; do
     echo "== aplicar ($volta.ª vez) $m"
     p -1 -f "$mig/$m"
   done

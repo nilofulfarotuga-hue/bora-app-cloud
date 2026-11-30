@@ -71,6 +71,7 @@ import '../utils/favor_passos.dart';
 import '../widgets/bora_foto_ecra_inteiro.dart';
 import '../widgets/favor_passos_card.dart';
 import '../widgets/payments/conta_curta_dinheiro_texto.dart';
+import '../utils/conta_curta_dinheiro.dart' show avisoCodigoPagoOnline;
 import '../widgets/substituicao_seletor.dart';
 import '../utils/premio_checkin_linha.dart';
 import '../widgets/bora/bora_bottom_action_bar.dart';
@@ -1648,6 +1649,15 @@ class _BottomPanelState extends State<_BottomPanel> {
                     const Text(
                       'Pede ao cliente o código de 4 dígitos para confirmar a entrega.',
                     ),
+                    // 30/11/2026: pedido a dinheiro pago em parte online.
+                    if (avisoCodigoPagoOnline(order) != null) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        avisoCodigoPagoOnline(order)!,
+                        key: const Key('aviso_codigo_pago_online_dialogo'),
+                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                    ],
                     const SizedBox(height: 16),
                     Semantics(
                       identifier: 'fld_codigo_entrega',
@@ -1821,17 +1831,29 @@ class _BottomPanelState extends State<_BottomPanel> {
                 setState(() => _isLoading = false);
                 if (!podeSeguir) return;
               }
-              // BUG 33: cash skips the 4-digit code (driver receives physical
-              // cash = real validation). Card/MBWay still require code.
-              final isCash = order.paymentMethod == PaymentMethod.cash;
-              if (willFinish && !isCash) {
+              // BUG 33: só o pedido 100% em dinheiro salta o código (o
+              // estafeta recebe tudo em mão). 30/11/2026 (pedido 531f02be):
+              // pedido a dinheiro com parte paga online (saldo, tokens,
+              // crédito de menu, cartão) pede o código como o cartão.
+              if (willFinish && order.precisaCodigoEntrega) {
                 await _showDeliveryCodeDialog(action, order);
                 return;
               }
               final messenger = ScaffoldMessenger.of(context);
               final nav = Navigator.of(context);
+              final orderStore = context.read<OrderStore>();
               setState(() => _isLoading = true);
               final success = await action.execute();
+              // O servidor pediu o código (pedido misto): abre a caixa em vez
+              // de deixar o estafeta preso com "não foi possível".
+              if (!success &&
+                  willFinish &&
+                  orderStore.lastUpdateError == 'pin_required') {
+                if (mounted) setState(() => _isLoading = false);
+                if (!mounted) return;
+                await _showDeliveryCodeDialog(action, order);
+                return;
+              }
               if (success) {
                 if (mounted) setState(() => _isLoading = false);
                 messenger.showSnackBar(

@@ -39,6 +39,21 @@ String? contaCurtaDinheiro(OrderModel o) {
   return partes.join(' · ');
 }
 
+/// 30/11/2026 (pedido 531f02be): aviso ao estafeta de que o pedido a dinheiro
+/// já foi pago em parte online e por isso só fecha com o código do cliente.
+/// O valor a cobrar é [OrderModel.totalToCollectCash] (servidor primeiro:
+/// `cash_total_due`). null quando o pedido é 100% dinheiro ou não é dinheiro.
+String? avisoCodigoPagoOnline(OrderModel o) {
+  if (!o.pagoEmParteOnline) return null;
+  final cobrar = o.totalToCollectCash;
+  if (cobrar <= 0) {
+    return 'Já está tudo pago online. Não cobras nada: '
+        'pede o código de entrega ao cliente.';
+  }
+  return 'Parte já foi paga online (saldo/tokens). Cobra só ${eur(cobrar)} '
+      'em dinheiro e pede o código de entrega ao cliente.';
+}
+
 /// 05/11/2026 (caso do pedido 9124cfa5): pago por cartão ou MB Way com tokens,
 /// saldo ou crédito — o valor que saiu de facto, para o cliente ver a conta
 /// fechar (total menos desconto = pago). Só mostra o que já está no pedido; não

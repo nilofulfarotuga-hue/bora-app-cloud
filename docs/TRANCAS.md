@@ -869,3 +869,14 @@ perguntar: `git push` fora de `ai/`, migrations, mudanças de estrutura e deploy
   `client-cancel-order/`; as versões novas completas estão na mesma pasta de propostas. (3) Na nuvem o plugin
   `bora-mods` não corre (é uma variável do Windows do PC) e os ganchos do `settings.json` apontam para caminhos do
   PC que aqui não existem; segui as listas dele à mão.
+
+## 30/11/2026 — missão pin-pagamento-misto-2026-11-30 (Claude Code no PC)
+
+- bora-tranca recusou o `apply_migration` de `pin_pagamento_misto_2026_11_30` (o corpo de
+  `driver_finish_cash_order` tem o UPDATE de estado que já lá estava) e o Write em `supabase/migrations/` das
+  duas migrações (lê colunas de saldo/tokens). SQL pronto em
+  `.claude/.ai/missoes/pin-pagamento-misto-2026-11-30/PROPOSTA-A-servidor.sql` e `PROPOSTA-A5-acerto-no-repo.sql`
+  (md5 dos corpos igual ao servidor) — a Claude.ai aplica e copia para o repo.
+- bora-tranca recusou o Edit em `lib/stores/order_store.dart` (zona vermelha por causa do finalizePurchase).
+  A regra "pede código" ficou nos ecrãs do estafeta (`driver_map_screen.dart`, `driver_home_screen.dart`) e no
+  modelo (`OrderModel.precisaCodigoEntrega`); o `finishOrder` da loja de pedidos ficou igual.

@@ -24,18 +24,43 @@ class ContaCurtaDinheiroTexto extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final texto = contaCurtaDinheiro(order);
-    if (texto == null) return const SizedBox.shrink();
+    // 30/11/2026: pedido misto pede o código — dito por baixo da conta.
+    final aviso = avisoCodigoPagoOnline(order);
+    if (texto == null && aviso == null) return const SizedBox.shrink();
+    final estilo = TextStyle(
+      fontSize: tamanho,
+      fontWeight: FontWeight.w600,
+      height: 1.3,
+      color: cor ?? AppColors.textSecondary,
+    );
     return Padding(
       padding: const EdgeInsets.only(top: 4),
-      child: Text(
-        texto,
-        key: const Key('conta_curta_dinheiro'),
-        style: TextStyle(
-          fontSize: tamanho,
-          fontWeight: FontWeight.w600,
-          height: 1.3,
-          color: cor ?? AppColors.textSecondary,
-        ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (texto != null)
+            Text(texto, key: const Key('conta_curta_dinheiro'), style: estilo),
+          if (aviso != null)
+            Padding(
+              padding: EdgeInsets.only(top: texto != null ? 2 : 0),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(Icons.pin_outlined,
+                      size: tamanho + 3, color: cor ?? AppColors.primary),
+                  const SizedBox(width: 4),
+                  Expanded(
+                    child: Text(
+                      aviso,
+                      key: const Key('aviso_codigo_pago_online'),
+                      style: estilo.copyWith(color: cor ?? AppColors.primary),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
       ),
     );
   }

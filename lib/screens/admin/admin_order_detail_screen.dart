@@ -13,6 +13,7 @@ import '../../widgets/admin/admin_rascunho_compra_section.dart';
 import '../../widgets/admin/admin_saco_viagem_section.dart';
 import '../../widgets/admin/admin_favor_passos_section.dart';
 import '../../widgets/admin/admin_entregue_sem_codigo_button.dart';
+import '../../widgets/admin/admin_codigo_entrega_section.dart';
 import '../../widgets/admin/admin_recibo_cliente_section.dart';
 import '../../widgets/admin/admin_talao_pedido_section.dart';
 import '../../widgets/admin/admin_pago_loja_section.dart';
@@ -83,6 +84,8 @@ class _AdminOrderDetailScreenState extends State<AdminOrderDetailScreen>
               // T1.1: payment breakdown columns
               'wallet_applied_cents, tokens_applied_count, '
               'tokens_applied_value_cents, stripe_charge_cents, '
+              // 30/11/2026: "Fecha com código" precisa do crédito de menu.
+              'menu_credit_applied_cents, '
               // FASE 3 admin cash display
               'driver_earnings, customer_total, '
               // FAVORES (errand) — campos do favor + foto + valor real
@@ -882,6 +885,9 @@ class _PaymentTab extends StatelessWidget {
         // 10/11/2026 pagar-na-loja: situação da loja + correção do valor pago.
         const SizedBox(height: 12),
         AdminPagoLojaSection(order: order, onSalvo: onRefresh),
+        // 30/11/2026: fecha com código sim/não + tentativas de código.
+        const SizedBox(height: 12),
+        AdminCodigoEntregaSection(order: order),
         if (volta != null && !volta.vazio) ...[
           const SizedBox(height: 12),
           Card(

@@ -1,8 +1,10 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter_stripe/flutter_stripe.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/cleaning_qualidade_models.dart';
 import '../models/falha_de_acao.dart';
+import 'stripe_contas.dart';
 
 /// O que os ecrãs da qualidade da limpeza pedem ao servidor. Interface para os testes
 /// poderem trocar o servidor por um falso (sem rede).
@@ -21,6 +23,10 @@ abstract class LimpezaQualidadeApi {
   Future<TempoExtraPedido> responderTempoExtra(String pedidoId, bool aceitar);
   Future<String> cobrarTempoExtra(String pedidoId, {String? telefone});
   Future<String> confirmarTempoExtra(String pedidoId);
+
+  /// 3D Secure (01/12): o banco pediu confirmação ao cobrar o cartão guardado. Abre a confirmação do
+  /// banco no telemóvel e relê o pagamento. Devolve o estado ('pago', 'a_cobrar', 'falhou').
+  Future<String> autenticarTempoExtra(String pedidoId);
   Future<GarantiaEstado> garantia(String bookingId);
   Future<void> pedirGarantia(String bookingId, String motivo, DateTime quando);
 }
@@ -159,6 +165,42 @@ class LimpezaQualidadeService implements LimpezaQualidadeApi {
 
   @override
   Future<String> confirmarTempoExtra(String pedidoId) => _edge({'action': 'confirmar', 'pedido_id': pedidoId});
+
+  @override
+  Future<String> autenticarTempoExtra(String pedidoId) async {
+    // A confirmação do banco usa o SDK nativo da Stripe (o cartão do plano só se guarda no telemóvel).
+    if (kIsWeb) throw Exception('confirma_no_telemovel');
+    final res = await _sb.functions
+        .invoke('cleaning-tempo-extra', body: {'action': 'autenticar', 'pedido_id': pedidoId})
+        .timeout(const Duration(seconds: 40));
+    final d = res.data is Map ? Map<String, dynamic>.from(res.data as Map) : const <String, dynamic>{};
+    if (d['error'] != null) throw Exception('${d['error']}');
+    final cs = d['client_secret'] as String?;
+    final pm = d['payment_method_id'] as String?;
+    if (cs == null || pm == null) return '${d['estado'] ?? 'a_cobrar'}';
+    // O plano é da conta Stripe da EMPRESA: a chave publicável tem de ser a dessa conta.
+    await StripeContas.usarChave(StripeContas.chavePara(d['stripe_account'] as String?));
+    await Stripe.instance.confirmPayment(
+      paymentIntentClientSecret: cs,
+      data: PaymentMethodParams.cardFromMethodId(
+        paymentMethodData: PaymentMethodDataCardFromMethod(paymentMethodId: pm),
+      ),
+    );
+    return confirmarTempoExtra(pedidoId);
+  }
+
+  /// PAINEL ADMIN (PT-BR): devolução manual de um tempo extra pago. Marca no servidor (com motivo e
+  /// auditoria) e, no cartão/MB Way, pede a devolução à Stripe pela Edge. Devolve o estado final.
+  Future<String> adminDevolverTempoExtra(String pedidoId, String motivo, {required bool pagarProfissional}) async {
+    final res = await _sb.rpc('admin_cleaning_tempo_extra_devolver', params: {
+      'p_id': pedidoId,
+      'p_motivo': motivo,
+      'p_pagar_profissional': pagarProfissional,
+    }).timeout(kAcaoTimeout);
+    final estado = res is Map ? '${res['estado'] ?? ''}' : '';
+    if (estado != 'a_devolver') return estado;
+    return _edge({'action': 'devolver', 'pedido_id': pedidoId});
+  }
 
   @override
   Future<GarantiaEstado> garantia(String bookingId) async {

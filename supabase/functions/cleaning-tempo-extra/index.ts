@@ -7,6 +7,13 @@
 // Quem chama: a app do cliente, com sessão, DEPOIS de a profissional aceitar (estado 'a_cobrar').
 //   { action: 'cobrar', pedido_id, phone? }  → cartão guardado do plano (off_session) ou MB Way
 //   { action: 'confirmar', pedido_id }       → relê o PaymentIntent (MB Way aprovado no telemóvel)
+// 01/12/2026 (PROPOSTA-6, ainda NÃO publicada):
+//   · 'cobrar' no cartão também pode vir da app da PROFISSIONAL logo ao aceitar (cobrança automática,
+//     sem depender de o cliente ter a app aberta). O banco decide quem pode (para_cobrar → quem).
+//   · { action: 'autenticar', pedido_id } → só o cliente: devolve o client_secret e o cartão para a app
+//     confirmar o 3D Secure no telemóvel; depois a app chama 'confirmar'.
+//   · { action: 'devolver', pedido_id }   → só admin, e só pedidos que o admin pôs em 'a_devolver'
+//     (admin_cleaning_tempo_extra_devolver): devolução na Stripe com chave idempotente.
 // O valor, a conta Stripe e a chave de idempotência vêm SEMPRE do banco
 // (cleaning_tempo_extra_para_cobrar). A Stripe nunca cobra duas vezes: a chave é uma por pedido.
 // O resultado grava-se em cleaning_tempo_extra_resultado; só com 'pago' a hora fica marcada.
@@ -17,7 +24,9 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import type Stripe from 'https://esm.sh/stripe@14.21.0?target=deno';
 import { chaveSecreta, exigirServidorOuUtilizador } from '../_shared/chaves.ts';
 import { contaGravada, localizarPaymentIntent, stripePara } from '../_shared/stripe_contas.ts';
-import { chaveValida, descricao, lerPedido, saidaDoPi, telefoneE164 } from './regras.ts';
+import {
+  chaveDevolucaoValida, chaveValida, descricao, lerPedido, saidaComAutenticacao, saidaDoPi, telefoneE164,
+} from './regras.ts';
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -44,7 +53,35 @@ Deno.serve(async (req: Request) => {
   const { data: c, error: cErr } = await admin.rpc('cleaning_tempo_extra_para_cobrar',
     { p_id: pedido.pedidoId, p_user_id: user.id });
   if (cErr) return json({ error: 'pedido_nao_encontrado' }, 404);
+
+  // ── DEVOLVER (admin) ──
+  if (pedido.acao === 'devolver') {
+    if (user.app_metadata?.role !== 'admin') return json({ error: 'so_admin' }, 403);
+    if (c?.estado !== 'a_devolver') return json({ estado: c?.estado ?? 'desconhecido' });
+    if (!c.payment_intent_id || !chaveDevolucaoValida(c.stripe_refund_key)) return json({ error: 'servidor' }, 500);
+    const contaDev = contaGravada(c.stripe_account);
+    try {
+      const refund = await stripePara(contaDev).refunds.create(
+        { payment_intent: String(c.payment_intent_id), metadata: { kind: 'cleaning_tempo_extra', pedido_id: pedido.pedidoId } },
+        { idempotencyKey: c.stripe_refund_key });
+      await admin.rpc('cleaning_tempo_extra_devolvido',
+        { p_id: pedido.pedidoId, p_ok: true, p_refund_id: refund.id, p_erro: null });
+      return json({ estado: 'devolvido' });
+    } catch (e) {
+      // deno-lint-ignore no-explicit-any
+      const msg = String((e as any)?.message ?? e).slice(0, 300);
+      console.error('[cleaning-tempo-extra] devolução falhou:', msg);
+      await admin.rpc('cleaning_tempo_extra_devolvido',
+        { p_id: pedido.pedidoId, p_ok: false, p_refund_id: null, p_erro: msg });
+      return json({ estado: 'pago', error: 'devolucao_falhou' }, 502);
+    }
+  }
+
   if (c?.estado !== 'a_cobrar') return json({ estado: c?.estado ?? 'desconhecido' });
+  // MB Way e a confirmação do 3D Secure são do cliente; a profissional só manda cobrar o cartão guardado.
+  if (c.quem !== 'cliente' && (pedido.acao !== 'cobrar' || c.metodo !== 'card')) {
+    return json({ error: 'so_o_cliente' }, 403);
+  }
 
   const conta = contaGravada(c.stripe_account);
   let stripe: Stripe;
@@ -68,10 +105,27 @@ Deno.serve(async (req: Request) => {
     if (pi.metadata?.kind !== 'cleaning_tempo_extra' || pi.metadata?.pedido_id !== pedido.pedidoId) {
       return json({ error: 'pi_nao_corresponde' }, 400);
     }
-    const s = saidaDoPi(pi.status);
+    const s = saidaComAutenticacao(pi.status, c.requer_autenticacao === true);
     if (s === 'succeeded') await gravar('succeeded', pi.id, null);
     if (s === 'failed') await gravar('failed', pi.id, 'pagamento recusado');
     return json({ estado: s === 'succeeded' ? 'pago' : s === 'failed' ? 'falhou' : 'a_cobrar', status: pi.status });
+  }
+
+  // ── AUTENTICAR (3D Secure): a app do cliente confirma o PI com o cartão guardado ──
+  if (pedido.acao === 'autenticar') {
+    if (c.metodo !== 'card' || !c.payment_intent_id || !c.payment_method_id) return json({ estado: 'a_cobrar' });
+    const achado = await localizarPaymentIntent(String(c.payment_intent_id), conta);
+    if (!achado) return json({ estado: 'a_cobrar' });
+    const pi = achado.pi;
+    if (pi.metadata?.kind !== 'cleaning_tempo_extra' || pi.metadata?.pedido_id !== pedido.pedidoId) {
+      return json({ error: 'pi_nao_corresponde' }, 400);
+    }
+    if (pi.status === 'succeeded') {
+      await gravar('succeeded', pi.id, null);
+      return json({ estado: 'pago' });
+    }
+    return json({ estado: 'a_cobrar', status: 'requires_action', client_secret: pi.client_secret,
+      payment_method_id: String(c.payment_method_id), stripe_account: conta });
   }
 
   // ── COBRAR ──
@@ -101,16 +155,15 @@ Deno.serve(async (req: Request) => {
       }, { idempotencyKey: chave });
     }
     const s = saidaDoPi(pi.status);
-    await gravar(s === 'succeeded' ? 'succeeded' : s === 'failed' ? 'failed' : 'processing', pi.id,
-      s === 'failed' ? 'pagamento recusado' : null);
-    return json({ estado: s === 'succeeded' ? 'pago' : s === 'failed' ? 'falhou' : 'a_cobrar', status: pi.status,
-      client_secret: s === 'requires_action' ? pi.client_secret : undefined });
+    await gravar(s, pi.id, s === 'failed' ? 'pagamento recusado' : null);
+    return json({ estado: s === 'succeeded' ? 'pago' : s === 'failed' ? 'falhou' : 'a_cobrar', status: pi.status });
   } catch (e) {
     // deno-lint-ignore no-explicit-any
     const err = e as any;
     const piId = err?.raw?.payment_intent?.id ?? null;
     if (err?.code === 'authentication_required') {
-      await gravar('processing', piId, null);
+      // o banco pede 3D Secure: o servidor avisa o cliente para confirmar na app ('autenticar')
+      await gravar('requires_action', piId, null);
       return json({ estado: 'a_cobrar', status: 'requires_action' });
     }
     const cartao = err?.type === 'StripeCardError';

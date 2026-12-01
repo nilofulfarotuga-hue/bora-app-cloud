@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../config/app_colors.dart';
 import '../../config/app_spacing.dart';
+import '../../services/limpeza_qualidade_service.dart';
 import '../../utils/hora_lisboa.dart';
 import '../../widgets/bora/bora_screen_app_bar.dart';
 
@@ -464,6 +465,8 @@ const _estadosTempo = {
   'pago': 'Pago',
   'falhou': 'Pagamento falhou',
   'cancelado': 'Cancelado',
+  'a_devolver': 'Devolvendo (estorno em andamento)',
+  'devolvido': 'Devolvido ao cliente',
 };
 const _metodos = {'card': 'Cartão', 'mbway': 'MB Way', 'cash': 'Dinheiro'};
 
@@ -519,17 +522,73 @@ class _AbaTempoExtraState extends State<_AbaTempoExtra> {
             for (final t in _lista)
               Card(
                 child: ListTile(
-                  title: Text('+${t['horas']} h · ${_eur(t['cents'])} · ${_metodos[t['metodo']] ?? t['metodo']}'),
+                  title: Text('+${t['horas']} h · ${_eur(t['cents'])} · ${_metodos[t['metodo']] ?? t['metodo']}'
+                      '${((t['profissionais'] as num?) ?? 1) > 1 ? ' · equipe de ${t['profissionais']}' : ''}'),
                   subtitle: Text('${_estadosTempo[t['estado']] ?? t['estado']} · ${t['cleaner_nome'] ?? '—'}\n'
-                      '${dataHoraLisboa(t['created_at'])} (hora de Lisboa) · profissional recebe ${_eur(t['pro_cents'])}'
+                      '${dataHoraLisboa(t['created_at'])} (hora de Lisboa) · cada profissional recebe ${_eur(t['pro_cents'])}'
+                      '${t['devolucao_motivo'] != null ? '\nDevolução: ${t['devolucao_motivo']}' : ''}'
                       '${t['erro'] != null ? '\nErro: ${t['erro']}' : ''}'),
                   isThreeLine: true,
+                  trailing: t['estado'] == 'pago'
+                      ? TextButton(
+                          key: Key('admin_tempo_extra_devolver_${t['id']}'),
+                          onPressed: () => _devolver(t),
+                          child: const Text('Devolver'),
+                        )
+                      : null,
                 ),
               ),
           ],
         ),
       ),
     );
+  }
+
+  /// Devolução manual (estorno) com motivo obrigatório e auditoria no servidor.
+  Future<void> _devolver(Map<String, dynamic> t) async {
+    final motivo = TextEditingController();
+    var pagarPro = true;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, set) => AlertDialog(
+          title: Text('Devolver ${_eur(t['cents'])} ao cliente?'),
+          content: Column(mainAxisSize: MainAxisSize.min, children: [
+            Text(t['metodo'] == 'cash'
+                ? 'Foi pago em dinheiro: fica registrado como devolvido e a devolução ao cliente é feita à mão.'
+                : 'O estorno (devolução) vai para o mesmo cartão ou MB Way que o cliente usou.'),
+            TextField(
+              controller: motivo,
+              decoration: const InputDecoration(labelText: 'Motivo (obrigatório)'),
+            ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              value: pagarPro,
+              onChanged: (v) => set(() => pagarPro = v),
+              title: const Text('A profissional fica com a parte dela'),
+              subtitle: const Text('Ligado = a Bora assume o custo (ela trabalhou a hora).'),
+            ),
+          ]),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, motivo.text.trim().length >= 5),
+              child: const Text('Devolver'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (ok != true || !mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final estado = await LimpezaQualidadeService()
+          .adminDevolverTempoExtra('${t['id']}', motivo.text.trim(), pagarProfissional: pagarPro);
+      messenger.showSnackBar(SnackBar(content: Text('Estado: ${_estadosTempo[estado] ?? estado}')));
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(_erroAdmin(e))));
+    }
+    await _ler();
   }
 }
 

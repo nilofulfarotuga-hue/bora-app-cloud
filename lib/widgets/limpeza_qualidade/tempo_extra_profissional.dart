@@ -7,6 +7,7 @@ import '../../config/app_colors.dart';
 import '../../config/app_spacing.dart';
 import '../../models/cleaning_qualidade_models.dart';
 import '../../services/limpeza_qualidade_service.dart';
+import 'tempo_extra_cliente.dart' show horaCurta;
 
 /// App da PROFISSIONAL — «O cliente pede mais 1 h». Adendo do Danilo de 30/11 05:47.
 ///
@@ -62,7 +63,9 @@ class _PedidoTempoExtraProfissionalState extends State<PedidoTempoExtraProfissio
     if (!mounted) return;
     setState(() => _estado = e);
     final p = e.pedidoAberto;
-    if (p != null && p.estado == 'pedido' && widget.intervalo > Duration.zero) {
+    // Toca enquanto ELA não respondeu (na equipa, depois de aceitar fica à espera das outras sem tocar).
+    if (p != null && p.estado == 'pedido' && p.respostaDe(widget.bookingId) == null &&
+        widget.intervalo > Duration.zero) {
       SystemSound.play(SystemSoundType.alert);
       HapticFeedback.heavyImpact();
     }
@@ -74,10 +77,15 @@ class _PedidoTempoExtraProfissionalState extends State<PedidoTempoExtraProfissio
     setState(() => _aResponder = true);
     try {
       final r = await _api.responderTempoExtra(p.id, aceitar);
+      // Cartão guardado: cobra-se já, sem depender de o cliente ter a app aberta (01/12).
+      if (r.estado == 'a_cobrar' && r.metodo == 'card') {
+        unawaited(_api.cobrarTempoExtra(r.id).then((_) => _ler()).catchError((_) {}));
+      }
       messenger.showSnackBar(SnackBar(
           content: Text(switch (r.estado) {
         'pago' => 'Combinado: ficas mais ${r.horas} h. Recebes ${euros(r.proCents)} em dinheiro do cliente.',
         'a_cobrar' => 'Aceite. Assim que o cliente pagar, ficas mais ${r.horas} h.',
+        'pedido' => 'Aceite. À espera das outras profissionais da equipa.',
         'recusado' when r.erro == 'outra_limpeza_a_seguir' => 'Tens outra limpeza a seguir: o pedido foi recusado.',
         'recusado' => 'Pedido recusado.',
         'expirado' => 'O tempo para responder acabou.',
@@ -97,9 +105,11 @@ class _PedidoTempoExtraProfissionalState extends State<PedidoTempoExtraProfissio
     if (p == null) {
       final pago = _estado.horasPagas;
       if (pago == 0) return const SizedBox.shrink();
+      final acaba = _estado.acabaAs;
       return Padding(
         padding: const EdgeInsets.only(bottom: Spacing.sm),
-        child: Text('Tempo extra pago: +$pago h',
+        child: Text(
+            acaba == null ? 'Tempo extra pago: +$pago h' : 'Tempo extra pago: +$pago h · agora acabas às ${horaCurta(acaba)}',
             key: const Key('limpeza_tempo_extra_pago_pro'),
             style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.w600)),
       );
@@ -112,8 +122,19 @@ class _PedidoTempoExtraProfissionalState extends State<PedidoTempoExtraProfissio
             style: TextStyle(color: AppColors.textSecondary)),
       );
     }
+    // Equipa: ela já aceitou, faltam as outras.
+    if (p.respostaDe(widget.bookingId) == 'aceite') {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: Spacing.sm),
+        child: Text('Aceitaste. À espera das outras profissionais (${p.aceites} de ${p.profissionais}).',
+            key: const Key('limpeza_tempo_extra_espera_equipa'),
+            style: const TextStyle(color: AppColors.textSecondary)),
+      );
+    }
     final s = p.segundosParaResponder(_agora);
     final relogio = '${s ~/ 60}:${(s % 60).toString().padLeft(2, '0')}';
+    final acaba = _estado.acabaAs;
+    final ate = acaba == null ? '' : ' (até às ${horaCurta(acaba.add(Duration(hours: p.horas)))})';
     return Container(
       key: const Key('limpeza_tempo_extra_pedido_pro'),
       margin: const EdgeInsets.only(bottom: Spacing.sm),
@@ -126,7 +147,8 @@ class _PedidoTempoExtraProfissionalState extends State<PedidoTempoExtraProfissio
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('O cliente pede mais ${p.horas} h',
+          Text('O cliente pede mais ${p.horas} h$ate',
+              key: const Key('limpeza_tempo_extra_titulo_pro'),
               style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
           const SizedBox(height: Spacing.xs),
           Text('+${euros(p.proCents)}',

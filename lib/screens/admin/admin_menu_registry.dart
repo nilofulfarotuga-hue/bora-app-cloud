@@ -12,6 +12,7 @@ import 'admin_favor_diferencas_screen.dart';
 import 'admin_farmacias_screen.dart';
 import 'admin_impressao_screen.dart';
 import 'admin_robo_glovo_screen.dart';
+import 'admin_robo_glovo_restaurantes_screen.dart';
 import 'admin_porteiro_screen.dart';
 import 'admin_caixa_guardados_screen.dart';
 import 'admin_pedidos_agendados_screen.dart';
@@ -1301,6 +1302,16 @@ List<AdminMenuSection> adminMenuSections() => [
       color: Colors.green,
       builder: () => const AdminRoboGlovoScreen(),
       keywords: const ['robo', 'robô', 'glovo', 'farmacia', 'farmácia', 'preco', 'preço', 'esgotado', 'stock', 'atualizar', 'sé', 'teixeira'],
+    ),
+    // 01/12/2026 (robo-glovo-mcdonalds-2026-12-01): catálogo do McDonald's igual ao Glovo, toda segunda.
+    AdminMenuItem(
+      id: 'parceiros_robo_glovo_restaurantes',
+      title: 'Robô Glovo — Restaurantes',
+      subtitle: 'McDonald\'s igual ao Glovo toda segunda 06:30: preços (só sobem), produtos que saíram, novos por confirmar (Aprovar/Ignorar) e atualizar agora',
+      icon: Icons.fastfood,
+      color: Colors.green,
+      builder: () => const AdminRoboGlovoRestaurantesScreen(),
+      keywords: const ['robo', 'robô', 'glovo', 'mcdonalds', 'mcdonald', 'restaurante', 'catalogo', 'catálogo', 'preco', 'preço', 'por confirmar', 'burger king', 'kfc'],
     ),
     AdminMenuItem(
       id: 'pedidos_receita',

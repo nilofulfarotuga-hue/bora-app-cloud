@@ -1,0 +1,94 @@
+Resumo: preços de balcão iguais ao site em todos os pratos e tamanhos emparelhados. Diferenças: (1) 'Teriyaki' e 'Gingiber' do site são 'Molho Teriyaki' e 'Gengibre' na app (mesmo preço); (2) a app tem 34 produtos que não estão no takeaway do site (sobremesas, destilados, cafés e chás, alguns vinhos e águas) - estão no menu da sala/à la carte do site; (3) o site tem 6 sangrias (7/13/7,50/14 EUR) só na sala, não estão na app; (4) 21 produtos da app sem foto e o site também não tem foto deles. Nada foi mudado.
+
+Comparação takeaway strangeroasis.com/encomendas vs app Bora (02/12/2026). Site 86 itens · app 117 produtos. Preço da app comparado = partner_shelf_price (balcão).
+
+== Preço de balcão diferente (0) ==
+
+== Tamanhos S/M (0) ==
+
+== Só no site, faltam na app (2) ==
+E03 Teriyaki — 1 €
+E06 Gingiber — 0.5 €
+
+== Só na app, não estão no takeaway do site (34) ==
+Mochicream Morango (Sobremesas) · balcão 3.9 €
+Mochicream Pistachio (Sobremesas) · balcão 3.9 €
+Petit Gâteau com Gelado (Sobremesas) · balcão 4 €
+Água Fastio 500ml (Bebidas) · balcão 2 €
+Água Fastio 1L (Bebidas) · balcão 3 €
+Limonada (Bebidas) · balcão 3 €
+Água com Gás San Pellegrino 50cl (Bebidas) · balcão 3.5 €
+D. João Tinto (copo) (Vinhos) · balcão 2.5 €
+D. João Branco (copo) (Vinhos) · balcão 2.5 €
+Vodka Rodanov 50ml (Destilados) · balcão 4 €
+Macieira 50ml (Destilados) · balcão 4 €
+Gin Bombay 50ml (Destilados) · balcão 4 €
+Bushmills 50ml (Destilados) · balcão 4.5 €
+Jameson 50ml (Destilados) · balcão 4.5 €
+J&B 50ml (Destilados) · balcão 4.5 €
+Jack Daniel's 50ml (Destilados) · balcão 4.5 €
+Martini Branco 50ml (Destilados) · balcão 4 €
+Martini Rosso 50ml (Destilados) · balcão 4 €
+Martini Dry 50ml (Destilados) · balcão 4 €
+Johnnie Walker Double Black 50ml (Destilados) · balcão 5.5 €
+Famous Grouse 50ml (Destilados) · balcão 4 €
+Grant's 50ml (Destilados) · balcão 4 €
+Saké Japonês 150ml (Destilados) · balcão 4.5 €
+Café (Bebidas quentes) · balcão 1 €
+Descafeinado (Bebidas quentes) · balcão 1.2 €
+Chá Verde 70cl (Bebidas quentes) · balcão 3 €
+Chá de Jasmim 70cl (Bebidas quentes) · balcão 3.5 €
+Mochicream Manga (Sobremesas) · balcão 3.9 €
+Gelado Panado (Sobremesas) · balcão 4 €
+Gelado (baunilha, chocolate ou morango) (Sobremesas) · balcão 3 €
+Frutas Mistas (Sobremesas) · balcão 3 €
+Sumo de Laranja Fresco (Bebidas) · balcão 3.5 €
+Molho Teriyaki (Extras) · balcão 1 €
+Gengibre (Extras) · balcão 0.5 €
+
+== Emparelhamentos a confirmar (5) ==
+BSA04 "Cola Zero -33cl" ↔ app "Coca-Cola Zero 33cl" (0.75)
+BSA10 "Fuze Limon-33cl" ↔ app "Fuze Limão 33cl" (0.67)
+BV10 "MarquesD'Almedia Branco-75cl" ↔ app "Marquês d'Almeida Branco 75cl" (0.75)
+BV11 "MarquesD'Almedia Tinto-75cl" ↔ app "Marquês d'Almeida Tinto 75cl" (0.75)
+E02 "Sweet chili" ↔ app "Molho Sweet Chili" (0.67)
+
+== Fotos que a app não tem e o site tem (0) ==
+
+== Tamanhos (site vs app, preço de balcão de cada tamanho) ==
+igual · Camarão Panado: site S 9.00€ (10 pç) / M 10.00€ (12 pç) · app Pequena (10 peças) 9.00€ / Média (12 peças) 10.00€
+igual · Crepe de Camarão: site S 9.00€ (10 pç) / M 10.00€ (12 pç) · app Pequena (10 peças) 9.00€ / Média (12 peças) 10.00€
+igual · Camarão com Amêndoas: site S 10.00€ (10 pç) / M 11.00€ (12 pç) · app Pequena (10 peças) 10.00€ / Média (12 peças) 11.00€
+igual · Crepe de Legumes: site S 7.00€ (7 pç) / M 8.00€ (9 pç) · app Pequena (7 peças) 7.00€ / Média (9 peças) 8.00€
+igual · Frango Panado: site S 7.00€ (undefined pç) / M 8.00€ (undefined pç) · app Pequena 7.00€ / Média 8.00€
+igual · Mix de Fritos: site S 9.00€ (10 pç) / M 11.00€ (15 pç) · app Pequena (10 peças) 9.00€ / Média (15 peças) 11.00€
+igual · Gyoza Frio: site S 8.00€ (8 pç) / M 9.00€ (10 pç) · app Pequena (8 peças) 8.00€ / Média (10 peças) 9.00€
+igual · Lula Frita: site S 9.00€ (10 pç) / M 10.00€ (12 pç) · app Pequena (10 peças) 9.00€ / Média (12 peças) 10.00€
+igual · Queijo Frito: site S 6.00€ (6 pç) / M 8.00€ (10 pç) · app Pequena (6 peças) 6.00€ / Média (10 peças) 8.00€
+igual · Algas com Oyster: site S 8.00€ (undefined pç) / M 10.00€ (undefined pç) · app Pequena 8.00€ / Média 10.00€
+igual · Porco com Oyster: site S 9.00€ (undefined pç) / M 11.00€ (undefined pç) · app Pequena 9.00€ / Média 11.00€
+igual · Frango Agridoce e Mel: site S 7.00€ (undefined pç) / M 8.00€ (undefined pç) · app Pequena 7.00€ / Média 8.00€
+igual · Legumes e Cogumelos: site S 5.50€ (undefined pç) / M 7.00€ (undefined pç) · app Pequena 5.50€ / Média 7.00€
+igual · Cogumelos Salteados: site S 6.50€ (undefined pç) / M 7.50€ (undefined pç) · app Pequena 6.50€ / Média 7.50€
+igual · Vitela Salteada: site S 7.50€ (undefined pç) / M 8.50€ (undefined pç) · app Pequena 7.50€ / Média 8.50€
+igual · Camarão Salteado: site S 8.50€ (undefined pç) / M 9.50€ (undefined pç) · app Pequena 8.50€ / Média 9.50€
+igual · Arroz Branco: site S 3.50€ (undefined pç) / M 4.50€ (undefined pç) · app Pequena 3.50€ / Média 4.50€
+igual · Arroz chau-chau: site S 4.00€ (undefined pç) / M 5.00€ (undefined pç) · app Pequena 4.00€ / Média 5.00€
+igual · Massa com Legumes: site S 5.50€ (undefined pç) / M 6.50€ (undefined pç) · app Pequena 5.50€ / Média 6.50€
+igual · Massa Salteada com Frango: site S 6.50€ (undefined pç) / M 7.50€ (undefined pç) · app Pequena 6.50€ / Média 7.50€
+igual · Massa Salteada com Porco: site S 7.00€ (undefined pç) / M 8.00€ (undefined pç) · app Pequena 7.00€ / Média 8.00€
+igual · Massa com Camarão: site S 7.50€ (undefined pç) / M 8.50€ (undefined pç) · app Pequena 7.50€ / Média 8.50€
+igual · Massa com Vitela: site S 7.50€ (undefined pç) / M 8.50€ (undefined pç) · app Pequena 7.50€ / Média 8.50€
+igual · Massa Fina: site S 5.50€ (undefined pç) / M 6.50€ (undefined pç) · app Pequena 5.50€ / Média 6.50€
+igual · Sushi Tradicional: site S 11.50€ (12 pç) / M 14.00€ (18 pç) / L 30.00€ (44 pç) · app Pequena (12 peças) 11.50€ / Média (18 peças) 14.00€ / Grande (44 peças) 30.00€
+igual · Caixa Premium com Sushi Fritos: site S 11.00€ (12 pç) / M 12.50€ (18 pç) / L 27.00€ (44 pç) · app Pequena (12 peças) 11.00€ / Média (18 peças) 12.50€ / Grande (44 peças) 27.00€
+igual · Caixa Premium sem Sushi Fritos: site S 11.50€ (12 pç) / M 13.00€ (18 pç) / L 28.00€ (44 pç) · app Pequena (12 peças) 11.50€ / Média (18 peças) 13.00€ / Grande (44 peças) 28.00€
+igual · Caixa de Sushi Fritos: site S 11.00€ (12 pç) / M 13.00€ (18 pç) / L 28.00€ (44 pç) · app Pequena (12 peças) 11.00€ / Média (18 peças) 13.00€ / Grande (44 peças) 28.00€
+igual · Sushi Braseado: site S 11.50€ (12 pç) / M 14.00€ (18 pç) / L 30.00€ (44 pç) · app Pequena (12 peças) 11.50€ / Média (18 peças) 14.00€ / Grande (44 peças) 30.00€
+igual · Hossomaki Mix: site S 10.00€ (20 pç) / M 11.00€ (24 pç) · app Pequena (20 peças) 10.00€ / Média (24 peças) 11.00€
+igual · Nigiri Misto: site S 11.50€ (12 pç) / M 14.00€ (18 pç) · app Pequena (12 peças) 11.50€ / Média (18 peças) 14.00€
+igual · Sashimi Mix: site S 12.00€ (12 pç) / M 14.00€ (18 pç) · app Pequena (12 peças) 12.00€ / Média (18 peças) 14.00€
+RESOLVIDO pela Claude.ai (02/12, adendo 3: as variantes com bebida grátis ficaram indisponíveis; o Jyosmi não oferece bebidas grátis) · Especial JYOSMI: site S 12.00€ (12 pç) / M 15.00€ (18 pç) / L 33.00€ (44 pç) · app Pequena (12 peças) 12.00€ / Média (18 peças) + Coca-Cola 33cl grátis 15.00€ / Média (18 peças) + Pepsi 33cl grátis 15.00€ / Média (18 peças) + Ice Tea 33cl grátis 15.00€ / Média (18 peças) + Água 500ml grátis 15.00€ / Grande (44 peças) + Coca-Cola 33cl grátis 33.00€ / Grande (44 peças) + Pepsi 33cl grátis 33.00€ / Grande (44 peças) + Ice Tea 33cl grátis 33.00€ / Grande (44 peças) + Água 500ml grátis 33.00€
+igual · Combinado Tradicional: site S 12.00€ (12 pç) / M 15.00€ (18 pç) / L 33.00€ (44 pç) · app Pequena (12 peças) 12.00€ / Média (18 peças) 15.00€ / Grande (44 peças) 33.00€
+igual · Combinado de Fusão: site S 12.00€ (12 pç) / M 15.00€ (18 pç) / L 33.00€ (44 pç) · app Pequena (12 peças) 12.00€ / Média (18 peças) 15.00€ / Grande (44 peças) 33.00€
+igual · Combinado Vegan: site S 10.00€ (12 pç) / M 12.00€ (18 pç) / L 25.00€ (44 pç) · app Pequena (12 peças) 10.00€ / Média (18 peças) 12.00€ / Grande (44 peças) 25.00€

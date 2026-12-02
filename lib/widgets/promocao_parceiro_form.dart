@@ -7,6 +7,7 @@ import '../models/promocao.dart';
 import '../services/partner_price_rules.dart';
 import '../services/promocoes_service.dart';
 
+import '../l10n/tr.dart';
 /// Promoção de um produto, no ecrã de editar produto do parceiro
 /// (adendo 5 · item 4, 29/10/2026).
 ///
@@ -156,7 +157,7 @@ class _PromocaoParceiroFormState extends State<PromocaoParceiroForm> {
     final x = _ler(_preco.text);
     if (x == null || x <= 0 || x >= _normal) {
       setState(() => _erro =
-          'O preço promocional tem de ser maior que zero e menor que o preço normal (${_eur(_normal)}).');
+          'O preço promocional tem de ser maior que zero e menor que o preço normal ({0}).'.trArgs([_eur(_normal)]));
       return;
     }
     double catalogo = x;
@@ -164,18 +165,18 @@ class _PromocaoParceiroFormState extends State<PromocaoParceiroForm> {
       final regras = widget.regras;
       if (regras == null) {
         setState(() => _erro =
-            'Não foi possível ler as percentagens da plataforma. Verifica a ligação e tenta outra vez.');
+            'Não foi possível ler as percentagens da plataforma. Verifica a ligação e tenta outra vez.'.tr);
         return;
       }
       catalogo = regras.appPriceFromShelf(x);
     }
     if (catalogo >= widget.product.price) {
       setState(() => _erro =
-          'O preço promocional tem de ficar abaixo do preço que o cliente vê hoje.');
+          'O preço promocional tem de ficar abaixo do preço que o cliente vê hoje.'.tr);
       return;
     }
     if (_inicio != null && _fim != null && !_fim!.isAfter(_inicio!)) {
-      setState(() => _erro = 'O fim tem de ser depois do início.');
+      setState(() => _erro = 'O fim tem de ser depois do início.'.tr);
       return;
     }
     setState(() => _ocupado = true);
@@ -187,7 +188,7 @@ class _PromocaoParceiroFormState extends State<PromocaoParceiroForm> {
         fim: _fim,
       );
       if (!mounted) return;
-      setState(() => _ok = 'Promoção guardada.');
+      setState(() => _ok = 'Promoção guardada.'.tr);
       await _carregar();
       widget.aoGuardar?.call();
     } catch (e) {
@@ -212,7 +213,7 @@ class _PromocaoParceiroFormState extends State<PromocaoParceiroForm> {
         _atual = null;
         _inicio = null;
         _fim = null;
-        _ok = 'Promoção terminada.';
+        _ok = 'Promoção terminada.'.tr;
       });
       widget.aoGuardar?.call();
     } catch (e) {
@@ -237,17 +238,17 @@ class _PromocaoParceiroFormState extends State<PromocaoParceiroForm> {
     );
     switch (estado) {
       case EstadoPromocao.ativa:
-        return 'Promoção ativa agora.';
+        return 'Promoção ativa agora.'.tr;
       case EstadoPromocao.agendada:
-        return 'Promoção agendada: ainda não começou.';
+        return 'Promoção agendada: ainda não começou.'.tr;
       case EstadoPromocao.expirada:
-        return 'Esta promoção já terminou.';
+        return 'Esta promoção já terminou.'.tr;
       case EstadoPromocao.desligada:
-        return 'Promoção desligada pela Bora. Fala com o suporte se for engano.';
+        return 'Promoção desligada pela Bora. Fala com o suporte se for engano.'.tr;
       case EstadoPromocao.semDatas:
-        return 'Guarda com um início para a promoção começar.';
+        return 'Guarda com um início para a promoção começar.'.tr;
       case EstadoPromocao.invalida:
-        return 'O preço promocional já não é menor que o preço normal.';
+        return 'O preço promocional já não é menor que o preço normal.'.tr;
     }
   }
 
@@ -258,7 +259,7 @@ class _PromocaoParceiroFormState extends State<PromocaoParceiroForm> {
     String? vistaCliente;
     if (widget.lojaParceira && widget.regras != null && x != null && x > 0) {
       vistaCliente =
-          'O cliente vê ${_eur(widget.regras!.appPriceFromShelf(x))} em vez de ${_eur(widget.product.price)}.';
+          'O cliente vê {0} em vez de {1}.'.trArgs([_eur(widget.regras!.appPriceFromShelf(x)), _eur(widget.product.price)]);
     }
     final estado = _estadoTexto();
     return Container(
@@ -273,16 +274,15 @@ class _PromocaoParceiroFormState extends State<PromocaoParceiroForm> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(children: [
+          Row(children: [
             Icon(Icons.local_offer_outlined, size: 20, color: AppColors.primary),
             SizedBox(width: 8),
-            Text('Promoção',
+            Text('Promoção'.tr,
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
           ]),
           const SizedBox(height: 6),
           Text(
-            'O cliente vê o preço normal riscado e este preço novo. A app mostra '
-            'também, sozinha, o preço mais baixo dos últimos 30 dias, como a lei pede.',
+            'O cliente vê o preço normal riscado e este preço novo. A app mostra também, sozinha, o preço mais baixo dos últimos 30 dias, como a lei pede.'.tr,
             style: TextStyle(fontSize: 12.5, color: Colors.grey.shade700, height: 1.3),
           ),
           if (estado != null) ...[
@@ -300,9 +300,9 @@ class _PromocaoParceiroFormState extends State<PromocaoParceiroForm> {
             onChanged: (_) => setState(() {}),
             decoration: InputDecoration(
               labelText: widget.lojaParceira
-                  ? 'Preço promocional que recebes (€)'
-                  : 'Preço promocional (€)',
-              helperText: vistaCliente ?? 'Preço normal: ${_eur(_normal)}',
+                  ? 'Preço promocional que recebes (€)'.tr
+                  : 'Preço promocional (€)'.tr,
+              helperText: vistaCliente ?? 'Preço normal: {0}'.trArgs([_eur(_normal)]),
               border: const OutlineInputBorder(),
             ),
           ),
@@ -315,13 +315,13 @@ class _PromocaoParceiroFormState extends State<PromocaoParceiroForm> {
                 key: const Key('promo_inicio'),
                 onPressed: _ocupado ? null : () => _escolher(inicio: true),
                 icon: const Icon(Icons.event_available_outlined, size: 18),
-                label: Text(_inicio == null ? 'Início: agora' : 'Início: ${_data(_inicio!)}'),
+                label: Text(_inicio == null ? 'Início: agora'.tr : 'Início: {0}'.trArgs([_data(_inicio!)])),
               ),
               OutlinedButton.icon(
                 key: const Key('promo_fim'),
                 onPressed: _ocupado ? null : () => _escolher(inicio: false),
                 icon: const Icon(Icons.event_busy_outlined, size: 18),
-                label: Text(_fim == null ? 'Fim: sem fim' : 'Fim: ${_data(_fim!)}'),
+                label: Text(_fim == null ? 'Fim: sem fim'.tr : 'Fim: {0}'.trArgs([_data(_fim!)])),
               ),
               if (_fim != null || _inicio != null)
                 TextButton(
@@ -331,7 +331,7 @@ class _PromocaoParceiroFormState extends State<PromocaoParceiroForm> {
                             _inicio = null;
                             _fim = null;
                           }),
-                  child: const Text('Limpar datas'),
+                  child: Text('Limpar datas'.tr),
                 ),
             ],
           ),
@@ -353,7 +353,7 @@ class _PromocaoParceiroFormState extends State<PromocaoParceiroForm> {
               child: FilledButton(
                 key: const Key('promo_guardar'),
                 onPressed: _ocupado ? null : _guardar,
-                child: Text(_ocupado ? 'A guardar…' : 'Guardar promoção'),
+                child: Text(_ocupado ? 'A guardar…'.tr : 'Guardar promoção'.tr),
               ),
             ),
             if (_atual?.existe ?? false) ...[
@@ -361,7 +361,7 @@ class _PromocaoParceiroFormState extends State<PromocaoParceiroForm> {
               TextButton(
                 key: const Key('promo_terminar'),
                 onPressed: _ocupado ? null : _terminar,
-                child: const Text('Terminar promoção'),
+                child: Text('Terminar promoção'.tr),
               ),
             ],
           ]),

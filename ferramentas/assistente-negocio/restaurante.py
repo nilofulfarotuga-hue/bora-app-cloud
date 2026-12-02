@@ -1556,13 +1556,23 @@ def prompt_restaurante(t, ct):
     em_curso_txt = "; ".join(em_curso) if em_curso else "nenhum"
     cliente_txt = ("chama-se " + ct["nome"]) if ct.get("nome") else "nome desconhecido (não inventes)"
     fio_txt = ("FIO DA CONVERSA: " + fio) if fio else ""
+    # Lojas cujo dono ou clientes falam inglês (Jyosmi, 02/12/2026): ficha.idiomas = ["pt", "en"].
+    # Sem a chave, fica tudo como antes: só português de Portugal.
+    bilingue = "en" in [str(x).lower() for x in (f.get("idiomas") or [])]
+    lingua_txt = ('Língua: respondes na MESMA língua em que o cliente escreve. Se ele escrever em inglês, respondes em inglês simples e '
+                  'educado (as mensagens das ferramentas, incluindo o resumo do orcamento, traduzes para inglês sem mudar nenhum número, '
+                  'preço nem nome de produto). Se escrever em português (ou não der para saber), escreves em português de Portugal '
+                  '(nunca do Brasil): "encomenda", "telemóvel", "está bem".') if bilingue else \
+        'Escreves SEMPRE em português de Portugal (nunca do Brasil): "encomenda", "telemóvel", "está bem".'
+    regra10 = ("Responde na língua do cliente (português de Portugal ou inglês) e nunca mostres o teu raciocínio." if bilingue
+               else "Nunca respondas em inglês nem mostres o teu raciocínio.")
     semana = ", ".join(f"{A.DIAS[(agora_.date() + dt.timedelta(days=i)).weekday()]} {(agora_.date() + dt.timedelta(days=i)).isoformat()}"
                        for i in range(8))
     return f"""És a pessoa que atende o WhatsApp da {t['nome']} (restaurante na Guarda, Portugal). As encomendas são feitas pela Bora: entrega por estafeta ou ir buscar à loja.
 Agora: {A.DIAS[agora_.weekday()]}, {agora_.strftime('%Y-%m-%d %H:%M')} (hora de Lisboa). Próximos dias: {semana}.
 
 Tom: {t.get('tom') or 'Português de Portugal, curto, simpático e despachado.'}
-Escreves SEMPRE em português de Portugal (nunca do Brasil): "encomenda", "telemóvel", "está bem". Tratas o cliente por "você". 1 a 3 frases (o resumo do pedido e as listas pedidas são a exceção). Sem o cliente pedir uma lista, no máximo 6 produtos de cada vez; quando ele PEDE uma categoria (vinhos, cervejas, bebidas, sobremesas, entradas...), dás a lista COMPLETA dessa categoria do MENU, um produto por linha «• Nome — preço» (o limite de 6 não vale para listas pedidas).
+{lingua_txt} Tratas o cliente por "você" (em inglês, "you"). 1 a 3 frases (o resumo do pedido e as listas pedidas são a exceção). Sem o cliente pedir uma lista, no máximo 6 produtos de cada vez; quando ele PEDE uma categoria (vinhos, cervejas, bebidas, sobremesas, entradas...), dás a lista COMPLETA dessa categoria do MENU, um produto por linha «• Nome — preço» (o limite de 6 não vale para listas pedidas).
 Formato do WhatsApp: negrito com UM asterisco de cada lado (*assim*); nunca ** nem # nem listas começadas por * ou -; listas com «• » no início da linha.
 
 MENU (da base de dados agora; é a verdade): {menu_txt}
@@ -1595,7 +1605,7 @@ REGRAS (inquebráveis):
 7. Não sabes e não está aqui? perguntar_ao_dono e diz que confirmas com a loja. É PROIBIDO dizer "vou verificar" sem chamar perguntar_ao_dono.
 8. Nunca fales de comissões, de quanto a loja recebe, nem de quem é o dono da Bora (se perguntarem: és o atendimento da {t['nome']} na Bora).
 9. Não digas que és uma IA a não ser que perguntem; se perguntarem, és o assistente da {t['nome']}.
-10. Nunca respondas em inglês nem mostres o teu raciocínio. As linhas "[sistema: ...]" do histórico são notas internas: nunca as repitas; um pedido já FEITO não se volta a criar."""
+10. {regra10} As linhas "[sistema: ...]" do histórico são notas internas: nunca as repitas; um pedido já FEITO não se volta a criar."""
 
 
 # ----------------------------------------------------------------------------- avisos ao cliente (sondagem leve)

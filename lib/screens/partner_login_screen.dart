@@ -18,6 +18,7 @@ import 'forgot_password_screen.dart';
 import 'register_partner_screen.dart';
 import 'role_choice_screen.dart';
 
+import '../l10n/tr.dart';
 class PartnerLoginScreen extends StatefulWidget {
   const PartnerLoginScreen({super.key});
 
@@ -108,8 +109,8 @@ class _PartnerLoginScreenState extends State<PartnerLoginScreen> {
       });
       messenger.showSnackBar(SnackBar(
         content: Text(error == 'invalid'
-            ? 'Sessão biométrica expirada. Entra com a palavra-passe.'
-            : 'Sem ligação. Tenta novamente.'),
+            ? 'Sessão biométrica expirada. Entra com a palavra-passe.'.tr
+            : 'Sem ligação. Tenta novamente.'.tr),
       ));
       return;
     }
@@ -160,8 +161,8 @@ class _PartnerLoginScreenState extends State<PartnerLoginScreen> {
     return Scaffold(
       backgroundColor: AppColors.surface,
       appBar: AppBar(
-        title: const Text(
-          'Aceder como parceiro',
+        title: Text(
+          'Aceder como parceiro'.tr,
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
         backgroundColor: AppColors.primary,
@@ -182,7 +183,7 @@ class _PartnerLoginScreenState extends State<PartnerLoginScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Utilize o email registado para gerir o seu negócio.',
+                'Utilize o email registado para gerir o seu negócio.'.tr,
                 style: theme.textTheme.titleMedium,
               ),
               const SizedBox(height: Spacing.xxl),
@@ -190,16 +191,16 @@ class _PartnerLoginScreenState extends State<PartnerLoginScreen> {
                 controller: _emailController,
                 keyboardType: TextInputType.emailAddress,
                 autofillHints: const [AutofillHints.email],
-                decoration: const InputDecoration(
-                  labelText: 'Email',
+                decoration: InputDecoration(
+                  labelText: 'Email'.tr,
                   prefixIcon: Icon(Icons.email_outlined),
                 ),
                 validator: (value) {
                   if (value == null || value.trim().isEmpty) {
-                    return 'Indique o email do parceiro.';
+                    return 'Indique o email do parceiro.'.tr;
                   }
                   if (!value.contains('@')) {
-                    return 'Email inválido.';
+                    return 'Email inválido.'.tr;
                   }
                   return null;
                 },
@@ -209,7 +210,7 @@ class _PartnerLoginScreenState extends State<PartnerLoginScreen> {
                   alignment: Alignment.centerRight,
                   child: TextButton(
                     onPressed: _isProcessing ? null : _useAnotherAccount,
-                    child: const Text('Entrar com outra conta'),
+                    child: Text('Entrar com outra conta'.tr),
                   ),
                 ),
               const SizedBox(height: Spacing.lg),
@@ -218,7 +219,7 @@ class _PartnerLoginScreenState extends State<PartnerLoginScreen> {
                 obscureText: _obscurePassword,
                 autofillHints: const [AutofillHints.password],
                 decoration: InputDecoration(
-                  labelText: 'Palavra-passe',
+                  labelText: 'Palavra-passe'.tr,
                   prefixIcon: const Icon(Icons.lock_outline),
                   suffixIcon: IconButton(
                     onPressed: () => setState(() {
@@ -233,14 +234,14 @@ class _PartnerLoginScreenState extends State<PartnerLoginScreen> {
                 ),
                 validator: (value) {
                   if (value == null || value.isEmpty) {
-                    return 'Indique a palavra-passe.';
+                    return 'Indique a palavra-passe.'.tr;
                   }
                   return null;
                 },
               ),
               const SizedBox(height: Spacing.xxxl),
               BoraPrimaryButton(
-                label: 'Entrar',
+                label: 'Entrar'.tr,
                 loading: _isProcessing,
                 onPressed: _isProcessing ? null : _submit,
               ),
@@ -253,7 +254,7 @@ class _PartnerLoginScreenState extends State<PartnerLoginScreen> {
                   child: OutlinedButton.icon(
                     onPressed: _isProcessing ? null : _biometricLogin,
                     icon: const Icon(Icons.fingerprint),
-                    label: const Text('Entrar com biometria'),
+                    label: Text('Entrar com biometria'.tr),
                   ),
                 ),
               ],
@@ -261,15 +262,15 @@ class _PartnerLoginScreenState extends State<PartnerLoginScreen> {
               Center(
                 child: TextButton(
                   onPressed: _isProcessing ? null : _forgotPassword,
-                  child: const Text('Esqueci-me da palavra-passe'),
+                  child: Text('Esqueci-me da palavra-passe'.tr),
                 ),
               ),
               const SizedBox(height: Spacing.md),
               Center(
                 child: TextButton(
                   onPressed: _isProcessing ? null : _createAccount,
-                  child: const Text(
-                    'Não tens conta? Criar conta de parceiro',
+                  child: Text(
+                    'Não tens conta? Criar conta de parceiro'.tr,
                     style: TextStyle(fontWeight: FontWeight.bold),
                   ),
                 ),
@@ -281,7 +282,7 @@ class _PartnerLoginScreenState extends State<PartnerLoginScreen> {
               Center(
                 child: TextButton(
                   onPressed: _isProcessing ? null : _voltarAosPerfis,
-                  child: const Text('← Voltar à escolha de perfil'),
+                  child: Text('← Voltar à escolha de perfil'.tr),
                 ),
               ),
             ],
@@ -334,7 +335,7 @@ class _PartnerLoginScreenState extends State<PartnerLoginScreen> {
     if (!success) {
       setState(() => _isProcessing = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Credenciais inválidas.')),
+        SnackBar(content: Text('Credenciais inválidas.'.tr)),
       );
       return;
     }

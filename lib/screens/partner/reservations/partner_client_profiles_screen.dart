@@ -6,6 +6,7 @@ import '../../../models/client_restaurant_profile.dart';
 import '../../../stores/partner_reservas_store.dart';
 import '../../../widgets/bora/bora_bottom_action_bar.dart';
 
+import '../../../l10n/tr.dart';
 /// Reservas PRO F4 — guest book partner-side.
 ///
 /// Layout inspirado em SevenRooms guest book + OpenTable guest profiles.
@@ -63,21 +64,21 @@ class _PartnerClientProfilesScreenState
   }
 
   String _relativeLastVisit(DateTime? lastVisit) {
-    if (lastVisit == null) return 'Nunca visitou';
+    if (lastVisit == null) return 'Nunca visitou'.tr;
     final diff = DateTime.now().difference(lastVisit);
-    if (diff.inDays == 0) return 'Hoje';
-    if (diff.inDays == 1) return 'Ontem';
-    if (diff.inDays < 7) return 'Há ${diff.inDays} dias';
+    if (diff.inDays == 0) return 'Hoje'.tr;
+    if (diff.inDays == 1) return 'Ontem'.tr;
+    if (diff.inDays < 7) return 'Há {0} dias'.trArgs([diff.inDays]);
     if (diff.inDays < 30) {
       final w = (diff.inDays / 7).floor();
-      return 'Há $w ${w == 1 ? "semana" : "semanas"}';
+      return 'Há {0} {1}'.trArgs([w, w == 1 ? "semana" : "semanas"]);
     }
     if (diff.inDays < 365) {
       final m = (diff.inDays / 30).floor();
-      return 'Há $m ${m == 1 ? "mês" : "meses"}';
+      return 'Há {0} {1}'.trArgs([m, m == 1 ? "mês".tr : "meses"]);
     }
     final y = (diff.inDays / 365).floor();
-    return 'Há $y ${y == 1 ? "ano" : "anos"}';
+    return 'Há {0} {1}'.trArgs([y, y == 1 ? "ano" : "anos"]);
   }
 
   List<ClientRestaurantProfile> _filter(
@@ -114,8 +115,8 @@ class _PartnerClientProfilesScreenState
         flexibleSpace: const DecoratedBox(
           decoration: BoxDecoration(gradient: AppColors.headerGradient),
         ),
-        title: const Text(
-          'Clientes',
+        title: Text(
+          'Clientes'.tr,
           style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
         ),
         bottom: TabBar(
@@ -124,10 +125,10 @@ class _PartnerClientProfilesScreenState
           labelColor: Colors.white,
           unselectedLabelColor: Colors.white70,
           indicatorColor: Colors.white,
-          tabs: const [
-            Tab(text: 'Todos'),
+          tabs: [
+            Tab(text: 'Todos'.tr),
             Tab(text: 'VIP'),
-            Tab(text: 'Bloqueados'),
+            Tab(text: 'Bloqueados'.tr),
           ],
         ),
       ),
@@ -136,9 +137,9 @@ class _PartnerClientProfilesScreenState
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
             child: TextField(
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 prefixIcon: Icon(Icons.search),
-                hintText: 'Procurar por nome ou telefone',
+                hintText: 'Procurar por nome ou telefone'.tr,
                 border: OutlineInputBorder(),
                 isDense: true,
               ),
@@ -171,7 +172,7 @@ class _PartnerClientProfilesScreenState
                           const SizedBox(height: 12),
                           ElevatedButton(
                             onPressed: _refresh,
-                            child: const Text('Tentar de novo'),
+                            child: Text('Tentar de novo'.tr),
                           ),
                         ],
                       ),
@@ -185,13 +186,13 @@ class _PartnerClientProfilesScreenState
                     onRefresh: () async => _refresh(),
                     child: ListView(
                       physics: const AlwaysScrollableScrollPhysics(),
-                      children: const [
+                      children: [
                         SizedBox(height: 80),
                         Center(
                           child: Padding(
                             padding: EdgeInsets.all(24),
                             child: Text(
-                              'Sem perfis para mostrar.',
+                              'Sem perfis para mostrar.'.tr,
                               style:
                                   TextStyle(color: AppColors.textSecondary),
                             ),
@@ -231,7 +232,7 @@ class _PartnerClientProfilesScreenState
                             children: [
                               Expanded(
                                 child: Text(
-                                  p.clientName ?? 'Cliente',
+                                  p.clientName ?? 'Cliente'.tr,
                                   style: const TextStyle(
                                     fontWeight: FontWeight.w700,
                                   ),
@@ -244,8 +245,8 @@ class _PartnerClientProfilesScreenState
                                   color: Color(0xFFD4AF37),
                                 ),
                               if (p.isBlocked)
-                                const _SmallBadge(
-                                  label: 'Bloqueado',
+                                _SmallBadge(
+                                  label: 'Bloqueado'.tr,
                                   color: Colors.red,
                                 ),
                             ],
@@ -259,9 +260,7 @@ class _PartnerClientProfilesScreenState
                                   style: const TextStyle(fontSize: 12),
                                 ),
                               Text(
-                                '${p.totalVisits} visitas • '
-                                '${p.totalNoShows} no-shows • '
-                                '${p.totalLateCancels} cancels',
+                                '{0} visitas • {1} no-shows • {2} cancels'.trArgs([p.totalVisits, p.totalNoShows, p.totalLateCancels]),
                                 style: const TextStyle(fontSize: 12),
                               ),
                               Text(
@@ -370,22 +369,22 @@ class _ProfileEditorSheetState extends State<_ProfileEditorSheet> {
       final got = await showDialog<String>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: const Text('Motivo do bloqueio'),
+          title: Text('Motivo do bloqueio'.tr),
           content: TextField(
             controller: ctrl,
-            decoration: const InputDecoration(
-              labelText: 'Motivo (opcional)',
+            decoration: InputDecoration(
+              labelText: 'Motivo (opcional)'.tr,
             ),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('Cancelar'),
+              child: Text('Cancelar'.tr),
             ),
             FilledButton(
               style: FilledButton.styleFrom(backgroundColor: Colors.red),
               onPressed: () => Navigator.pop(ctx, ctrl.text.trim()),
-              child: const Text('Bloquear'),
+              child: Text('Bloquear'.tr),
             ),
           ],
         ),
@@ -425,7 +424,7 @@ class _ProfileEditorSheetState extends State<_ProfileEditorSheet> {
       widget.onChanged();
       if (!mounted) return;
       messenger.showSnackBar(
-        const SnackBar(content: Text('Notas guardadas.')),
+        SnackBar(content: Text('Notas guardadas.'.tr)),
       );
       navigator.pop();
     } catch (e) {
@@ -452,7 +451,7 @@ class _ProfileEditorSheetState extends State<_ProfileEditorSheet> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              p.clientName ?? 'Cliente',
+              p.clientName ?? 'Cliente'.tr,
               style: const TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w800,
@@ -468,26 +467,26 @@ class _ProfileEditorSheetState extends State<_ProfileEditorSheet> {
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               title: const Text('VIP'),
-              subtitle: const Text('Cliente preferencial'),
+              subtitle: Text('Cliente preferencial'.tr),
               value: _isVip,
               activeThumbColor: const Color(0xFFD4AF37),
               onChanged: _toggleVip,
             ),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('Bloqueado'),
+              title: Text('Bloqueado'.tr),
               subtitle: Text(
                 p.isBlocked && (p.blockedReason ?? '').isNotEmpty
-                    ? 'Motivo: ${p.blockedReason}'
-                    : 'Não pode fazer reservas',
+                    ? 'Motivo: {0}'.trArgs([p.blockedReason])
+                    : 'Não pode fazer reservas'.tr,
               ),
               value: _isBlocked,
               activeThumbColor: Colors.red,
               onChanged: _toggleBlock,
             ),
             const SizedBox(height: 8),
-            const Text(
-              'Notas privadas',
+            Text(
+              'Notas privadas'.tr,
               style: TextStyle(fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 6),
@@ -495,9 +494,9 @@ class _ProfileEditorSheetState extends State<_ProfileEditorSheet> {
               controller: _notesCtrl,
               maxLength: 500,
               maxLines: 3,
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 border: OutlineInputBorder(),
-                hintText: 'Preferências, dietas, alergias...',
+                hintText: 'Preferências, dietas, alergias...'.tr,
               ),
             ),
             const SizedBox(height: 12),
@@ -510,7 +509,7 @@ class _ProfileEditorSheetState extends State<_ProfileEditorSheet> {
                   foregroundColor: Colors.white,
                 ),
                 icon: const Icon(Icons.save),
-                label: const Text('Guardar notas'),
+                label: Text('Guardar notas'.tr),
               ),
             ),
           ],

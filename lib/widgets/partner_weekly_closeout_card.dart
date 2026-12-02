@@ -32,19 +32,19 @@ double _num(dynamic v) =>
 /// "Sem saldo esta semana" (cinza).
 (String, Color) _netLabel(String direction, double net) {
   if (direction.startsWith('bora_pays')) {
-    return ('${_euros(net)} a receber da Bora', AppColors.primary);
+    return ('{0} a receber da Bora'.trArgs([_euros(net)]), AppColors.primary);
   }
   if (direction.endsWith('_pays_bora')) {
-    return ('${_euros(net)} a entregar à Bora', AppColors.accent);
+    return ('{0} a entregar à Bora'.trArgs([_euros(net)]), AppColors.accent);
   }
-  return ('Sem saldo esta semana', AppColors.textSecondary);
+  return ('Sem saldo esta semana'.tr, AppColors.textSecondary);
 }
 
 String _statusPt(String? status) => switch (status) {
-      'pending' => 'Pendente',
-      'paid' => 'Pago',
-      'received' => 'Recebido',
-      'disputed' => 'Em análise',
+      'pending' => 'Pendente'.tr,
+      'paid' => 'Pago'.tr,
+      'received' => 'Recebido'.tr,
+      'disputed' => 'Em análise'.tr,
       _ => status ?? '',
     };
 
@@ -122,30 +122,25 @@ class _PartnerWeeklyCloseoutCardState extends State<PartnerWeeklyCloseoutCard> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Row(
+                Row(
                   children: [
                     Icon(Icons.receipt_long_outlined,
                         size: 18, color: AppColors.primary),
                     SizedBox(width: Spacing.xs),
-                    Text('O meu fecho semanal',
+                    Text('O meu fecho semanal'.tr,
                         style: TextStyle(
                             fontSize: 14, fontWeight: FontWeight.w700)),
                   ],
                 ),
                 const SizedBox(height: Spacing.xs),
                 Text(
-                  'Esta semana (${_fmtDate(current['week_start']?.toString())}'
-                  ' → ${_fmtDate(current['week_end']?.toString())}): '
-                  '$orders pedido${orders == 1 ? '' : 's'} · '
-                  '${_euros(gross)} brutos',
+                  'Esta semana ({0} → {1}): {2} · {3} brutos'.trArgs([_fmtDate(current['week_start']?.toString()), _fmtDate(current['week_end']?.toString()), orders == 1 ? '1 pedido'.tr : '{0} pedidos'.trArgs([orders]), _euros(gross)]),
                   style: const TextStyle(
                       fontSize: 12, color: AppColors.textSecondary),
                 ),
                 // Contas claras (20/09/2026): a parte da Bora diz sobre o quê.
                 Text(
-                  'Parte da Bora ${_euros(_num(current['commission_total']))} '
-                  'sobre ${_euros(gross)} de vendas · fica para ti '
-                  '${_euros(_num(current['partner_share']))}',
+                  'Parte da Bora {0} sobre {1} de vendas · fica para ti {2}'.trArgs([_euros(_num(current['commission_total'])), _euros(gross), _euros(_num(current['partner_share']))]),
                   style: const TextStyle(
                       fontSize: 12, color: AppColors.textSecondary),
                 ),
@@ -185,15 +180,15 @@ class _PartnerWeeklyCloseoutCardState extends State<PartnerWeeklyCloseoutCard> {
                   Padding(
                     padding: const EdgeInsets.only(top: Spacing.xxs),
                     child: Text(
-                      'Pague por MB Way para ${data['bora_mbway']}',
+                      'Pague por MB Way para {0}'.trArgs([data['bora_mbway']]),
                       style: const TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
                           color: AppColors.textSecondary),
                     ),
                   ),
-                const Text(
-                  'O fecho é feito todas as segundas-feiras.',
+                Text(
+                  'O fecho é feito todas as segundas-feiras.'.tr,
                   style:
                       TextStyle(fontSize: 11, color: AppColors.textSubtle),
                 ),
@@ -207,8 +202,8 @@ class _PartnerWeeklyCloseoutCardState extends State<PartnerWeeklyCloseoutCard> {
                       children: [
                         Text(
                           _showHistory
-                              ? 'Esconder semanas anteriores'
-                              : 'Ver semanas anteriores (${history.length})',
+                              ? 'Esconder semanas anteriores'.tr
+                              : 'Ver semanas anteriores ({0})'.trArgs([history.length]),
                           style: const TextStyle(
                               fontSize: 12,
                               color: AppColors.primary,
@@ -249,9 +244,7 @@ class _PartnerWeeklyCloseoutCardState extends State<PartnerWeeklyCloseoutCard> {
         children: [
           Expanded(
             child: Text(
-              'Semana ${_fmtDate(h['week_start']?.toString())} → '
-              '${_fmtDate(h['week_end']?.toString())} · '
-              '$orders pedido${orders == 1 ? '' : 's'}',
+              'Semana {0} → {1} · {2}'.trArgs([_fmtDate(h['week_start']?.toString()), _fmtDate(h['week_end']?.toString()), orders == 1 ? '1 pedido'.tr : '{0} pedidos'.trArgs([orders])]),
               style: const TextStyle(
                   fontSize: 11, color: AppColors.textSecondary),
             ),
@@ -338,22 +331,19 @@ class _ProviderWeeklyPayoutCardState extends State<ProviderWeeklyPayoutCard> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Row(
+                Row(
                   children: [
                     Icon(Icons.receipt_long_outlined,
                         size: 18, color: AppColors.primary),
                     SizedBox(width: Spacing.xs),
-                    Text('O meu fecho semanal',
+                    Text('O meu fecho semanal'.tr,
                         style: TextStyle(
                             fontSize: 14, fontWeight: FontWeight.w700)),
                   ],
                 ),
                 const SizedBox(height: Spacing.xs),
                 Text(
-                  'Último fecho (${_fmtDate(latest['week_start_at']?.toString())}'
-                  ' → ${_fmtDate(latest['week_end_at']?.toString())}): '
-                  '$count marcaç${count == 1 ? 'ão' : 'ões'} · '
-                  '${_euros(revenue)} em serviços',
+                  'Último fecho ({0} → {1}): {2} · {3} em serviços'.trArgs([_fmtDate(latest['week_start_at']?.toString()), _fmtDate(latest['week_end_at']?.toString()), count == 1 ? '1 marcação'.tr : '{0} marcações'.trArgs([count]), _euros(revenue)]),
                   style: const TextStyle(
                       fontSize: 12, color: AppColors.textSecondary),
                 ),
@@ -373,8 +363,8 @@ class _ProviderWeeklyPayoutCardState extends State<ProviderWeeklyPayoutCard> {
                               fontSize: 11, color: AppColors.textSubtle)),
                   ],
                 ),
-                const Text(
-                  'O fecho é feito todas as segundas-feiras.',
+                Text(
+                  'O fecho é feito todas as segundas-feiras.'.tr,
                   style:
                       TextStyle(fontSize: 11, color: AppColors.textSubtle),
                 ),
@@ -388,8 +378,8 @@ class _ProviderWeeklyPayoutCardState extends State<ProviderWeeklyPayoutCard> {
                       children: [
                         Text(
                           _showHistory
-                              ? 'Esconder semanas anteriores'
-                              : 'Ver semanas anteriores (${history.length})',
+                              ? 'Esconder semanas anteriores'.tr
+                              : 'Ver semanas anteriores ({0})'.trArgs([history.length]),
                           style: const TextStyle(
                               fontSize: 12,
                               color: AppColors.primary,
@@ -430,9 +420,7 @@ class _ProviderWeeklyPayoutCardState extends State<ProviderWeeklyPayoutCard> {
         children: [
           Expanded(
             child: Text(
-              'Semana ${_fmtDate(h['week_start_at']?.toString())} → '
-              '${_fmtDate(h['week_end_at']?.toString())} · '
-              '$count marcaç${count == 1 ? 'ão' : 'ões'}',
+              'Semana {0} → {1} · {2}'.trArgs([_fmtDate(h['week_start_at']?.toString()), _fmtDate(h['week_end_at']?.toString()), count == 1 ? '1 marcação'.tr : '{0} marcações'.trArgs([count])]),
               style: const TextStyle(
                   fontSize: 11, color: AppColors.textSecondary),
             ),

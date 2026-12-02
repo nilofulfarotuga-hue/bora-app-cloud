@@ -8,6 +8,7 @@ import '../../../stores/partner_reservas_store.dart';
 import '../../../widgets/bora/bora_screen_app_bar.dart';
 import 'partner_table_form_screen.dart';
 
+import '../../../l10n/tr.dart';
 /// Reservas PRO F4 — editor visual planta de sala.
 ///
 /// Drag&drop com Stack + Positioned + GestureDetector (sem packages
@@ -109,22 +110,22 @@ class _PartnerFloorPlanEditorScreenState
     final name = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Novo plano'),
+        title: Text('Novo plano'.tr),
         content: TextField(
           controller: ctrl,
-          decoration: const InputDecoration(
-            labelText: 'Nome do plano',
-            hintText: 'Ex: Esplanada de Verão',
+          decoration: InputDecoration(
+            labelText: 'Nome do plano'.tr,
+            hintText: 'Ex: Esplanada de Verão'.tr,
           ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancelar'),
+            child: Text('Cancelar'.tr),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, ctrl.text.trim()),
-            child: const Text('Criar'),
+            child: Text('Criar'.tr),
           ),
         ],
       ),
@@ -181,17 +182,17 @@ class _PartnerFloorPlanEditorScreenState
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Eliminar mesa?'),
-        content: Text('Mesa ${t.numero} será removida.'),
+        title: Text('Eliminar mesa?'.tr),
+        content: Text('Mesa {0} será removida.'.trArgs([t.numero])),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Não'),
+            child: Text('Não'.tr),
           ),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: Colors.red),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Eliminar'),
+            child: Text('Eliminar'.tr),
           ),
         ],
       ),
@@ -213,7 +214,7 @@ class _PartnerFloorPlanEditorScreenState
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: BoraScreenAppBar(
-        title: 'Planta de sala',
+        title: 'Planta de sala'.tr,
         actions: [
           PopupMenuButton<String>(
             onSelected: (v) {
@@ -244,13 +245,13 @@ class _PartnerFloorPlanEditorScreenState
                   ),
                 ),
               if (_floorPlans.isNotEmpty) const PopupMenuDivider(),
-              const PopupMenuItem(
+              PopupMenuItem(
                 value: 'new',
                 child: Row(
                   children: [
                     Icon(Icons.add, size: 18),
                     SizedBox(width: 8),
-                    Text('Novo plano'),
+                    Text('Novo plano'.tr),
                   ],
                 ),
               ),
@@ -282,16 +283,16 @@ class _PartnerFloorPlanEditorScreenState
           children: [
             const Icon(Icons.grid_off, size: 64, color: Colors.grey),
             const SizedBox(height: 16),
-            const Text(
-              'Sem planos de sala',
+            Text(
+              'Sem planos de sala'.tr,
               style: TextStyle(
                 fontSize: 17,
                 fontWeight: FontWeight.w700,
               ),
             ),
             const SizedBox(height: 6),
-            const Text(
-              'Cria o primeiro plano para começar a configurar mesas.',
+            Text(
+              'Cria o primeiro plano para começar a configurar mesas.'.tr,
               textAlign: TextAlign.center,
               style: TextStyle(color: AppColors.textSecondary),
             ),
@@ -303,7 +304,7 @@ class _PartnerFloorPlanEditorScreenState
                 foregroundColor: Colors.white,
               ),
               icon: const Icon(Icons.add),
-              label: const Text('Criar plano padrão'),
+              label: Text('Criar plano padrão'.tr),
             ),
           ],
         ),
@@ -331,11 +332,11 @@ class _PartnerFloorPlanEditorScreenState
             children: [
               for (final t in _tables) _buildTableWidget(t),
               if (_tables.isEmpty)
-                const Center(
+                Center(
                   child: Padding(
                     padding: EdgeInsets.all(24),
                     child: Text(
-                      'Plano vazio.\nUsa o + para adicionar mesas.',
+                      'Plano vazio.\nUsa o + para adicionar mesas.'.tr,
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         color: AppColors.textSecondary,

@@ -3,8 +3,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 /// Idiomas que a app do cliente fala.
 ///
-/// O painel admin continua em PT-BR e as apps de estafeta/parceiro em PT-PT —
-/// este alternador só existe no lado do cliente (ordem 2026-09-01).
+/// O painel admin continua em PT-BR e a app do estafeta em PT-PT. O alternador
+/// existe no lado do cliente (ordem 2026-09-01) e, desde 02/12/2026 (missão
+/// jyosmi-parceiro), também no painel do parceiro: aí a escolha fica gravada na
+/// conta (`restaurants.partner_lang`, ver `widgets/partner/partner_lang_sync.dart`).
 enum AppLang { pt, en }
 
 /// Estado GLOBAL do idioma do cliente.

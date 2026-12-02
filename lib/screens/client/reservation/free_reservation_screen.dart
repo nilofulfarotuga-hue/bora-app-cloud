@@ -1,0 +1,424 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../../auth/auth_store.dart';
+import '../../../config/app_colors.dart';
+import '../../../l10n/bora_lang.dart';
+import '../../../l10n/tr.dart';
+import '../../../utils/hora_lisboa.dart';
+import '../../../widgets/bora/bora_screen_app_bar.dart';
+
+/// Reserva de mesa GRÁTIS, com mesa escolhida pelo cliente (missão
+/// jyosmi-parceiro-2026-12-02). Só abre nas lojas com
+/// `restaurants.reservation_mode = 'free'` — as outras continuam no
+/// pré-pagamento de 3 € ([ReservationAvailabilityScreen]).
+///
+/// Copia o formulário do site do Jyosmi (strangeroasis.com/#booking): dia,
+/// almoço ou jantar, hora, pessoas e uma mesa livre da lista da loja. A mesa
+/// fica presa enquanto o pedido está pendente; um grupo maior do que a maior
+/// mesa é um pedido sem mesa presa, que o restaurante organiza.
+///
+/// O servidor decide tudo (`client_reserva_mesas_livres`,
+/// `client_create_free_reservation`): este ecrã só mostra e envia.
+class FreeReservationScreen extends StatefulWidget {
+  const FreeReservationScreen({
+    super.key,
+    required this.restaurantId,
+    required this.restaurantName,
+  });
+
+  final String restaurantId;
+  final String restaurantName;
+
+  @override
+  State<FreeReservationScreen> createState() => _FreeReservationScreenState();
+}
+
+class _FreeReservationScreenState extends State<FreeReservationScreen> {
+  final _nameCtrl = TextEditingController();
+  final _phoneCtrl = TextEditingController();
+  final _notesCtrl = TextEditingController();
+
+  late DateTime _date;
+  String _meal = 'dinner';
+  int _people = 2;
+  String? _time;
+  String? _tableId;
+
+  bool _loading = false;
+  bool _sending = false;
+  Map<String, dynamic>? _avail;
+  String? _erro;
+  int _pedido = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    final hoje = horaLisboa(DateTime.now());
+    _date = DateTime(hoje.year, hoje.month, hoje.day);
+    if (hoje.hour >= 14) _meal = 'dinner';
+    final client = context.read<AuthStore>().currentClient;
+    if (client != null) {
+      _nameCtrl.text = client.name;
+      _phoneCtrl.text = client.phone;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) => _carregar());
+  }
+
+  @override
+  void dispose() {
+    _nameCtrl.dispose();
+    _phoneCtrl.dispose();
+    _notesCtrl.dispose();
+    super.dispose();
+  }
+
+  String get _dataIso =>
+      '${_date.year.toString().padLeft(4, '0')}-${_date.month.toString().padLeft(2, '0')}-${_date.day.toString().padLeft(2, '0')}';
+
+  Future<void> _carregar() async {
+    final meu = ++_pedido;
+    setState(() {
+      _loading = true;
+      _erro = null;
+      _tableId = null;
+      _time = null;
+    });
+    try {
+      final res = await Supabase.instance.client.rpc(
+        'client_reserva_mesas_livres',
+        params: {
+          'p_restaurant_id': widget.restaurantId,
+          'p_date': _dataIso,
+          'p_meal': _meal,
+          'p_people': _people,
+        },
+      );
+      if (!mounted || meu != _pedido) return;
+      setState(() => _avail = Map<String, dynamic>.from(res as Map));
+    } catch (e) {
+      if (!mounted || meu != _pedido) return;
+      setState(() {
+        _avail = null;
+        _erro = 'Não foi possível ver as mesas. Tente de novo.'.tr;
+      });
+    } finally {
+      if (mounted && meu == _pedido) setState(() => _loading = false);
+    }
+  }
+
+  /// Horas possíveis de 15 em 15 minutos dentro do turno.
+  List<String> get _horas {
+    final a = _avail;
+    if (a == null || a['ok'] != true) return const [];
+    int min(String s) {
+      final p = s.split(':');
+      return int.parse(p[0]) * 60 + int.parse(p[1]);
+    }
+
+    final ini = min(a['inicio'] as String);
+    final fim = min(a['fim'] as String);
+    final agora = horaLisboa(DateTime.now());
+    final hoje = DateTime(agora.year, agora.month, agora.day) == _date;
+    final limite = hoje ? agora.hour * 60 + agora.minute + 30 : -1;
+    final out = <String>[];
+    for (var m = ini; m <= fim; m += 15) {
+      if (m < limite) continue;
+      out.add('${(m ~/ 60).toString().padLeft(2, '0')}:${(m % 60).toString().padLeft(2, '0')}');
+    }
+    return out;
+  }
+
+  bool get _grupo => _avail?['large_group'] == true;
+
+  List<Map<String, dynamic>> get _mesas => ((_avail?['mesas'] as List?) ?? const [])
+      .map((e) => Map<String, dynamic>.from(e as Map))
+      .toList();
+
+  String _motivo(String? m) {
+    switch (m) {
+      case 'fechado':
+        return 'O restaurante está fechado neste turno. Escolha outro dia ou turno.'.tr;
+      case 'reservas_desligadas':
+        return 'Este restaurante ainda não aceita reservas pela app.'.tr;
+      case 'data_fora_do_prazo':
+        return 'Escolha um dia nos próximos 60 dias.'.tr;
+      case 'sem_mesas':
+        return 'O restaurante ainda não tem mesas na app.'.tr;
+      default:
+        return 'Não foi possível ver as mesas. Tente de novo.'.tr;
+    }
+  }
+
+  Future<void> _escolherDia() async {
+    final hoje = horaLisboa(DateTime.now());
+    final d = await showDatePicker(
+      context: context,
+      initialDate: _date,
+      firstDate: DateTime(hoje.year, hoje.month, hoje.day),
+      lastDate: hoje.add(const Duration(days: 60)),
+      locale: BoraLang.locale,
+    );
+    if (d != null && mounted) {
+      setState(() => _date = d);
+      _carregar();
+    }
+  }
+
+  String _erroServidor(Object e) {
+    final s = e.toString();
+    if (s.contains('mesa_ocupada')) return 'Essa mesa acabou de ser reservada. Escolha outra.'.tr;
+    if (s.contains('ja_tem_reserva_neste_turno')) return 'Já tem uma reserva neste restaurante para este turno.'.tr;
+    if (s.contains('demasiadas_pendentes')) return 'Tem demasiadas reservas à espera de resposta.'.tr;
+    if (s.contains('hora_ja_passou')) return 'Essa hora já passou. Escolha outra.'.tr;
+    if (s.contains('hora_fora_do_turno')) return 'Escolha uma hora dentro do turno.'.tr;
+    if (s.contains('nome_obrigatorio')) return 'Escreva o seu nome.'.tr;
+    if (s.contains('convidado_sem_conta')) return 'Entre ou crie conta para reservar.'.tr;
+    return 'Não foi possível enviar o pedido. Tente de novo.'.tr;
+  }
+
+  Future<void> _enviar() async {
+    String? falta;
+    if (_time == null) falta = 'Escolha a hora.'.tr;
+    if (!_grupo && _tableId == null) falta = 'Escolha uma mesa.'.tr;
+    if (_nameCtrl.text.trim().length < 2) falta = 'Escreva o seu nome.'.tr;
+    if (_phoneCtrl.text.replaceAll(RegExp(r'\D'), '').length < 9) {
+      falta = 'Escreva o seu número de telemóvel.'.tr;
+    }
+    if (falta != null) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(falta)));
+      return;
+    }
+    setState(() => _sending = true);
+    try {
+      final res = await Supabase.instance.client.rpc(
+        'client_create_free_reservation',
+        params: {
+          'p_restaurant_id': widget.restaurantId,
+          'p_date': _dataIso,
+          'p_meal': _meal,
+          'p_time': '$_time:00',
+          'p_people': _people,
+          'p_table_id': _grupo ? null : _tableId,
+          'p_client_name': _nameCtrl.text.trim(),
+          'p_client_phone': _phoneCtrl.text.trim(),
+          'p_notes': _notesCtrl.text.trim(),
+        },
+      );
+      if (!mounted) return;
+      final mesa = (res as Map)['mesa'] as String?;
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text('Pedido de reserva enviado'.tr),
+          content: Text(
+            (mesa != null
+                    ? 'Mesa {0}, {1} às {2}, {3} pessoas.'.trArgs([mesa, _dataCurta, _time, _people])
+                    : 'Pedido de grupo, {0} às {1}, {2} pessoas.'.trArgs([_dataCurta, _time, _people])) +
+                '\n\n' +
+                'Ainda não está confirmada: o restaurante vai responder e recebe a confirmação aqui na app.'.tr,
+          ),
+          actions: [
+            FilledButton(onPressed: () => Navigator.pop(ctx), child: Text('Ok'.tr)),
+          ],
+        ),
+      );
+      if (mounted) Navigator.of(context).pop(true);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_erroServidor(e))));
+      if (e.toString().contains('mesa_ocupada')) _carregar();
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
+
+  String get _dataCurta => '${_date.day.toString().padLeft(2, '0')}/${_date.month.toString().padLeft(2, '0')}';
+
+  @override
+  Widget build(BuildContext context) {
+    final a = _avail;
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      appBar: BoraScreenAppBar(title: 'Reservar mesa — {0}'.trArgs([widget.restaurantName])),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+          children: [
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: AppColors.primaryWash,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Row(children: [
+                const Icon(Icons.event_seat_outlined, color: AppColors.primary),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    'Reserva grátis: não paga nada para reservar. O restaurante confirma o pedido.'.tr,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                ),
+              ]),
+            ),
+            const SizedBox(height: 16),
+            _titulo('Dia'.tr),
+            OutlinedButton.icon(
+              onPressed: _escolherDia,
+              icon: const Icon(Icons.calendar_today_outlined),
+              label: Text(_dataCurta),
+            ),
+            const SizedBox(height: 16),
+            _titulo('Turno'.tr),
+            SegmentedButton<String>(
+              segments: [
+                ButtonSegment(value: 'lunch', label: Text('Almoço'.tr), icon: const Icon(Icons.wb_sunny_outlined)),
+                ButtonSegment(value: 'dinner', label: Text('Jantar'.tr), icon: const Icon(Icons.nightlight_outlined)),
+              ],
+              selected: {_meal},
+              onSelectionChanged: (s) {
+                setState(() => _meal = s.first);
+                _carregar();
+              },
+            ),
+            const SizedBox(height: 16),
+            _titulo('Pessoas'.tr),
+            Row(children: [
+              IconButton.filledTonal(
+                onPressed: _people > 1
+                    ? () {
+                        setState(() => _people--);
+                        _carregar();
+                      }
+                    : null,
+                icon: const Icon(Icons.remove),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Text('$_people', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
+              ),
+              IconButton.filledTonal(
+                onPressed: _people < 30
+                    ? () {
+                        setState(() => _people++);
+                        _carregar();
+                      }
+                    : null,
+                icon: const Icon(Icons.add),
+              ),
+            ]),
+            const SizedBox(height: 16),
+            if (_loading)
+              const Padding(
+                padding: EdgeInsets.all(24),
+                child: Center(child: CircularProgressIndicator()),
+              )
+            else if (_erro != null)
+              Text(_erro!, style: const TextStyle(color: AppColors.error))
+            else if (a != null && a['ok'] != true)
+              Text(_motivo(a['motivo'] as String?), style: const TextStyle(color: AppColors.error))
+            else if (a != null) ...[
+              _titulo('Hora'.tr),
+              Text('Entre {0} e {1}'.trArgs([a['inicio'], a['fim']]),
+                  style: const TextStyle(color: AppColors.textSecondary)),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final h in _horas)
+                    ChoiceChip(
+                      label: Text(h),
+                      selected: _time == h,
+                      onSelected: (_) => setState(() => _time = h),
+                    ),
+                ],
+              ),
+              if (_horas.isEmpty)
+                Text('Já não há horas para hoje neste turno.'.tr,
+                    style: const TextStyle(color: AppColors.error)),
+              const SizedBox(height: 16),
+              if (_grupo)
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: AppColors.surface2,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    'Grupo grande: este pedido não prende nenhuma mesa. O restaurante organiza as mesas e confirma.'.tr,
+                  ),
+                )
+              else ...[
+                _titulo('Mesa'.tr),
+                if (_mesas.isEmpty)
+                  Text('Não há mesas livres para este grupo neste turno. Escolha outro turno ou dia.'.tr,
+                      style: const TextStyle(color: AppColors.error))
+                else
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final m in _mesas)
+                        ChoiceChip(
+                          avatar: const Icon(Icons.table_restaurant_outlined, size: 18),
+                          label: Text('{0} · até {1}'.trArgs([m['numero'], m['capacity']])),
+                          selected: _tableId == m['id'],
+                          onSelected: (_) => setState(() => _tableId = m['id'] as String),
+                        ),
+                    ],
+                  ),
+                const SizedBox(height: 6),
+                Text('A mesa fica guardada para si enquanto o restaurante responde.'.tr,
+                    style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+              ],
+              const SizedBox(height: 16),
+              _titulo('Os seus dados'.tr),
+              TextField(
+                controller: _nameCtrl,
+                textCapitalization: TextCapitalization.words,
+                decoration: InputDecoration(labelText: 'Nome'.tr, border: const OutlineInputBorder()),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: _phoneCtrl,
+                keyboardType: TextInputType.phone,
+                decoration: InputDecoration(labelText: 'Telemóvel'.tr, border: const OutlineInputBorder()),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: _notesCtrl,
+                maxLines: 3,
+                maxLength: 500,
+                decoration: InputDecoration(
+                  labelText: 'Notas (opcional)'.tr,
+                  hintText: 'Ex.: aniversário, cadeira de bebé, alergias'.tr,
+                  border: const OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 16),
+              SizedBox(
+                height: 52,
+                child: FilledButton(
+                  onPressed: _sending ? null : _enviar,
+                  child: _sending
+                      ? const SizedBox(
+                          width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                      : Text('Pedir reserva (grátis)'.tr,
+                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _titulo(String t) => Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Text(t, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+      );
+}

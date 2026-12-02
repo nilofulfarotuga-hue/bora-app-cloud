@@ -12,6 +12,7 @@ import '../../screens/partner/partner_agendados_screen.dart';
 import '../../services/agendar_pedido.dart';
 import '../../services/agendar_pedido_service.dart';
 
+import '../../l10n/tr.dart';
 class PartnerAgendadosAtalho extends StatefulWidget {
   const PartnerAgendadosAtalho({
     super.key,
@@ -65,8 +66,8 @@ class _PartnerAgendadosAtalhoState extends State<PartnerAgendadosAtalho> {
     final agora = _agora();
     final proximo = _pedidos.isEmpty ? null : _pedidos.first;
     final descricao = proximo == null
-        ? 'Os pedidos marcados para mais tarde, com o aviso 30 minutos antes.'
-        : '${_pedidos.length} agendado${_pedidos.length == 1 ? '' : 's'} · próximo: ${faltaTexto(proximo.quando, agora)}.';
+        ? 'Os pedidos marcados para mais tarde, com o aviso 30 minutos antes.'.tr
+        : '{0} agendado{1} · próximo: {2}.'.trArgs([_pedidos.length, _pedidos.length == 1 ? '' : 's', faltaTexto(proximo.quando, agora)]);
     final theme = Theme.of(context);
     return Padding(
       padding: const EdgeInsets.only(top: 12),
@@ -107,7 +108,7 @@ class _PartnerAgendadosAtalhoState extends State<PartnerAgendadosAtalho> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Pedidos agendados',
+                      'Pedidos agendados'.tr,
                       style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
                     ),
                     const SizedBox(height: 6),

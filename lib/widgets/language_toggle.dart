@@ -11,7 +11,10 @@ import '../l10n/bora_lang.dart';
 /// activo a cheio. Não usa laranja de propósito — o acento laranja está
 /// reservado à acção principal de cada ecrã (regra "1 laranja por ecrã").
 class LanguageToggle extends StatelessWidget {
-  const LanguageToggle({super.key, this.onDark = true});
+  const LanguageToggle({super.key, this.onDark = true, this.onChanged});
+
+  /// Chamado depois de mudar o idioma (o painel do parceiro grava-o na conta).
+  final ValueChanged<AppLang>? onChanged;
 
   /// True quando assenta sobre o header verde (predefinição).
   /// False para fundos claros — ex.: uma linha do ecrã de perfil.
@@ -36,7 +39,10 @@ class LanguageToggle extends StatelessWidget {
               color: Colors.transparent,
               child: InkWell(
                 borderRadius: BorderRadius.circular(999),
-                onTap: BoraLang.toggle,
+                onTap: () async {
+                  await BoraLang.toggle();
+                  onChanged?.call(BoraLang.current);
+                },
                 child: Container(
                   padding: const EdgeInsets.all(2),
                   decoration: BoxDecoration(

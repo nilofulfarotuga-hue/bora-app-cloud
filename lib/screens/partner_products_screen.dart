@@ -16,6 +16,7 @@ import '../widgets/editor_destaque_loja.dart';
 import 'add_product_screen.dart';
 import 'product_options_manage_screen.dart';
 
+import '../l10n/tr.dart';
 class PartnerProductsScreen extends StatefulWidget {
   const PartnerProductsScreen({super.key, required this.restaurant});
 
@@ -69,7 +70,7 @@ class _PartnerProductsScreenState extends State<PartnerProductsScreen> {
     if (!mounted) return;
     if (created == true) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Produto adicionado com sucesso.')),
+        SnackBar(content: Text('Produto adicionado com sucesso.'.tr)),
       );
     }
   }
@@ -90,18 +91,18 @@ class _PartnerProductsScreenState extends State<PartnerProductsScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               ListTile(
-                title: Text('${product.name} esgotado',
+                title: Text('{0} esgotado'.trArgs([product.name]),
                     style: const TextStyle(fontWeight: FontWeight.w700)),
               ),
               ListTile(
                 leading: const Icon(Icons.schedule),
-                title: const Text('Esgotado só hoje'),
-                subtitle: const Text('Volta a aparecer sozinho amanhã.'),
+                title: Text('Esgotado só hoje'.tr),
+                subtitle: Text('Volta a aparecer sozinho amanhã.'.tr),
                 onTap: () => Navigator.of(sheetCtx).pop('ate_amanha'),
               ),
               ListTile(
                 leading: const Icon(Icons.block),
-                title: const Text('Esgotado até eu voltar a ligar'),
+                title: Text('Esgotado até eu voltar a ligar'.tr),
                 onTap: () => Navigator.of(sheetCtx).pop('sem_data'),
               ),
               const SizedBox(height: 8),
@@ -127,8 +128,8 @@ class _PartnerProductsScreenState extends State<PartnerProductsScreen> {
       }
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Não foi possível atualizar a disponibilidade.'),
+          SnackBar(
+            content: Text('Não foi possível atualizar a disponibilidade.'.tr),
           ),
         );
       }
@@ -148,8 +149,8 @@ class _PartnerProductsScreenState extends State<PartnerProductsScreen> {
         return;
       }
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Não foi possível atualizar a disponibilidade.'),
+        SnackBar(
+          content: Text('Não foi possível atualizar a disponibilidade.'.tr),
         ),
       );
     }
@@ -171,7 +172,7 @@ class _PartnerProductsScreenState extends State<PartnerProductsScreen> {
     if (!mounted) return;
     if (updated == true) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Produto atualizado.')),
+        SnackBar(content: Text('Produto atualizado.'.tr)),
       );
     }
   }
@@ -182,17 +183,17 @@ class _PartnerProductsScreenState extends State<PartnerProductsScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('Apagar ${product.name}?'),
-        content: const Text('Esta ação não pode ser desfeita.'),
+        title: Text('Apagar {0}?'.trArgs([product.name])),
+        content: Text('Esta ação não pode ser desfeita.'.tr),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancelar'),
+            child: Text('Cancelar'.tr),
           ),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: AppColors.error),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Apagar'),
+            child: Text('Apagar'.tr),
           ),
         ],
       ),
@@ -212,8 +213,8 @@ class _PartnerProductsScreenState extends State<PartnerProductsScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(success
-            ? 'Produto apagado.'
-            : 'Não foi possível apagar o produto.'),
+            ? 'Produto apagado.'.tr
+            : 'Não foi possível apagar o produto.'.tr),
       ),
     );
   }
@@ -230,11 +231,11 @@ class _PartnerProductsScreenState extends State<PartnerProductsScreen> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: BoraScreenAppBar(
-          title: 'Produtos de ${widget.restaurant.name}'),
+          title: 'Produtos de {0}'.trArgs([widget.restaurant.name])),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _openAddProduct(),
         icon: const Icon(Icons.add),
-        label: const Text('Adicionar produto'),
+        label: Text('Adicionar produto'.tr),
       ),
       body: Stack(
         children: [
@@ -263,7 +264,7 @@ class _PartnerProductsScreenState extends State<PartnerProductsScreen> {
                           controller: _pesquisa,
                           onChanged: (_) => setState(() {}),
                           decoration: InputDecoration(
-                            hintText: 'Pesquisar produto…',
+                            hintText: 'Pesquisar produto…'.tr,
                             prefixIcon: const Icon(Icons.search),
                             suffixIcon: _pesquisa.text.isEmpty
                                 ? null
@@ -283,8 +284,8 @@ class _PartnerProductsScreenState extends State<PartnerProductsScreen> {
                       ),
                       Expanded(
                         child: products.isEmpty
-                            ? const Center(
-                                child: Text('Nenhum produto encontrado.'))
+                            ? Center(
+                                child: Text('Nenhum produto encontrado.'.tr))
                             : ListView.separated(
                                 padding: const EdgeInsets.all(16),
                                 itemCount: products.length,
@@ -397,13 +398,13 @@ class _ProductTile extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Recebes ${formatEurPt(shelf)}',
+                              'Recebes {0}'.trArgs([formatEurPt(shelf)]),
                               style: theme.textTheme.titleMedium?.copyWith(
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
                             Text(
-                              'O cliente vê ${formatEurPt(product.price)}',
+                              'O cliente vê {0}'.trArgs([formatEurPt(product.price)]),
                               style: theme.textTheme.bodySmall?.copyWith(
                                 color: theme.textTheme.bodySmall?.color,
                               ),
@@ -421,7 +422,7 @@ class _ProductTile extends StatelessWidget {
                             ),
                             if (precoUnico)
                               Text(
-                                'O cliente paga e recebes este valor',
+                                'O cliente paga e recebes este valor'.tr,
                                 style: theme.textTheme.bodySmall?.copyWith(
                                   color: theme.textTheme.bodySmall?.color,
                                 ),
@@ -432,7 +433,7 @@ class _ProductTile extends StatelessWidget {
                 Row(
                   children: [
                     Text(
-                      product.isAvailable ? 'Disponível' : 'Esgotado',
+                      product.isAvailable ? 'Disponível'.tr : 'Esgotado'.tr,
                       style: theme.textTheme.bodyMedium,
                     ),
                     const SizedBox(width: 8),
@@ -447,8 +448,8 @@ class _ProductTile extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               product.category.trim().isEmpty
-                  ? 'Sem categoria'
-                  : 'Categoria: ${product.category}',
+                  ? 'Sem categoria'.tr
+                  : 'Categoria: {0}'.trArgs([product.category]),
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.textTheme.bodySmall?.color,
                 fontStyle: product.category.trim().isEmpty
@@ -463,7 +464,7 @@ class _ProductTile extends StatelessWidget {
                 TextButton.icon(
                   onPressed: onEdit,
                   icon: const Icon(Icons.edit_outlined, size: 18),
-                  label: const Text('Editar produto'),
+                  label: Text('Editar produto'.tr),
                 ),
                 TextButton.icon(
                   onPressed: () => Navigator.of(context).push(
@@ -473,13 +474,13 @@ class _ProductTile extends StatelessWidget {
                     ),
                   ),
                   icon: const Icon(Icons.tune, size: 18),
-                  label: const Text('Gerir opções'),
+                  label: Text('Gerir opções'.tr),
                 ),
                 TextButton.icon(
                   onPressed: onDelete,
                   style: TextButton.styleFrom(foregroundColor: AppColors.error),
                   icon: const Icon(Icons.delete_outline, size: 18),
-                  label: const Text('Apagar'),
+                  label: Text('Apagar'.tr),
                 ),
               ],
             ),
@@ -555,13 +556,13 @@ class _EmptyProducts extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             Text(
-              'Ainda não existem produtos registados',
+              'Ainda não existem produtos registados'.tr,
               style: theme.textTheme.titleMedium,
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 8),
             Text(
-              'Comece por adicionar o primeiro produto para $restaurantName.',
+              'Comece por adicionar o primeiro produto para {0}.'.trArgs([restaurantName]),
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: theme.textTheme.bodySmall?.color,
               ),

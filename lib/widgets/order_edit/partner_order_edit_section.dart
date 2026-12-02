@@ -12,6 +12,7 @@ import '../../services/interruptores_app.dart';
 import '../../utils/search_text.dart';
 import 'janela_troca_em_falta.dart';
 
+import '../../l10n/tr.dart';
 /// Loja PARCEIRA mexe num pedido já feito (PT-PT):
 ///   • "Acrescentar produto" — o cliente pediu mais; fica à espera dele aceitar.
 ///   • "Marcar em falta" — não há; sai do pedido e o cliente recebe a diferença.
@@ -84,7 +85,7 @@ class _PartnerOrderEditSectionState extends State<PartnerOrderEditSection> {
                               ? null
                               : () => _abrirAcrescentar(context),
                           icon: const Icon(Icons.add_shopping_cart_outlined, size: 18),
-                          label: const Text('Acrescentar produto'),
+                          label: Text('Acrescentar produto'.tr),
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -95,7 +96,7 @@ class _PartnerOrderEditSectionState extends State<PartnerOrderEditSection> {
                               ? null
                               : () => _abrirEmFalta(context),
                           icon: const Icon(Icons.remove_shopping_cart_outlined, size: 18),
-                          label: const Text('Marcar em falta'),
+                          label: Text('Marcar em falta'.tr),
                         ),
                       ),
                     ],
@@ -104,7 +105,7 @@ class _PartnerOrderEditSectionState extends State<PartnerOrderEditSection> {
                     Padding(
                       padding: const EdgeInsets.only(top: 4),
                       child: Text(
-                        'Há uma proposta à espera do cliente.',
+                        'Há uma proposta à espera do cliente.'.tr,
                         style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
                       ),
                     ),
@@ -204,8 +205,8 @@ class _PartnerOrderEditSectionState extends State<PartnerOrderEditSection> {
       if (!context.mounted) return;
       messenger.showSnackBar(SnackBar(
         content: Text(tirar
-            ? 'Feito. O cliente foi avisado e recebe a diferença.'
-            : 'Enviado. À espera que o cliente aceite.'),
+            ? 'Feito. O cliente foi avisado e recebe a diferença.'.tr
+            : 'Enviado. À espera que o cliente aceite.'.tr),
       ));
     } catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(mensagemErroEdicao(e))));
@@ -284,25 +285,25 @@ class _ResumoDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final devolucao = switch (pagamento) {
-      PaymentMethod.cash => 'O cliente paga menos na entrega.',
-      PaymentMethod.card => 'A diferença volta ao cartão do cliente.',
-      _ => 'A diferença volta à carteira Bora do cliente.',
+      PaymentMethod.cash => 'O cliente paga menos na entrega.'.tr,
+      PaymentMethod.card => 'A diferença volta ao cartão do cliente.'.tr,
+      _ => 'A diferença volta à carteira Bora do cliente.'.tr,
     };
     return AlertDialog(
-      title: Text(tirar ? 'Marcar em falta' : 'Acrescentar ao pedido'),
+      title: Text(tirar ? 'Marcar em falta'.tr : 'Acrescentar ao pedido'.tr),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           for (final l in linhas) Text('• $l'),
           const Divider(height: 20),
-          _linha('Total antes', _eur(totalAntes)),
-          _linha('Total novo', _eur(totalDepois), forte: true),
-          _linha(tirar ? 'Devolvido ao cliente' : 'A mais para o cliente',
+          _linha('Total antes'.tr, _eur(totalAntes)),
+          _linha('Total novo'.tr, _eur(totalDepois), forte: true),
+          _linha(tirar ? 'Devolvido ao cliente'.tr : 'A mais para o cliente'.tr,
               _eur(diferenca.abs())),
           const SizedBox(height: 10),
           Text(
-            tirar ? devolucao : 'O cliente recebe um aviso para aceitar ou recusar.',
+            tirar ? devolucao : 'O cliente recebe um aviso para aceitar ou recusar.'.tr,
             style: TextStyle(fontSize: 12.5, color: Colors.grey.shade700),
           ),
         ],
@@ -310,12 +311,12 @@ class _ResumoDialog extends StatelessWidget {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context, false),
-          child: const Text('Voltar'),
+          child: Text('Voltar'.tr),
         ),
         FilledButton(
           key: const Key('btn_confirmar_edicao'),
           onPressed: () => Navigator.pop(context, true),
-          child: Text(tirar ? 'Confirmar' : 'Enviar ao cliente'),
+          child: Text(tirar ? 'Confirmar'.tr : 'Enviar ao cliente'.tr),
         ),
       ],
     );
@@ -359,10 +360,10 @@ class _EmFaltaSheetState extends State<_EmFaltaSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text('O que não há?',
+            Text('O que não há?'.tr,
                 style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
             const SizedBox(height: 4),
-            Text('Escolhe quantas unidades saem de cada linha.',
+            Text('Escolhe quantas unidades saem de cada linha.'.tr,
                 style: TextStyle(color: Colors.grey.shade600)),
             const SizedBox(height: 12),
             Flexible(
@@ -422,7 +423,7 @@ class _EmFaltaSheetState extends State<_EmFaltaSheet> {
                       }
                       Navigator.pop(context, r);
                     },
-              child: Text(total == 0 ? 'Escolhe o que falta' : 'Ver resumo ($total)'),
+              child: Text(total == 0 ? 'Escolhe o que falta'.tr : 'Ver resumo ({0})'.trArgs([total])),
             ),
           ],
         ),
@@ -513,7 +514,7 @@ class _AcrescentarSheetState extends State<_AcrescentarSheet> {
   Future<void> _carregar() async {
     final rid = widget.order.restaurantId;
     if (rid == null) {
-      setState(() => _erro = 'Loja desconhecida.');
+      setState(() => _erro = 'Loja desconhecida.'.tr);
       return;
     }
     try {
@@ -535,7 +536,7 @@ class _AcrescentarSheetState extends State<_AcrescentarSheet> {
           .toList();
       if (mounted) setState(() => _produtos = lista);
     } catch (e) {
-      if (mounted) setState(() => _erro = 'Não foi possível carregar os produtos.');
+      if (mounted) setState(() => _erro = 'Não foi possível carregar os produtos.'.tr);
     }
   }
 
@@ -566,7 +567,7 @@ class _AcrescentarSheetState extends State<_AcrescentarSheet> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text('Acrescentar produto',
+              Text('Acrescentar produto'.tr,
                   style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
               const SizedBox(height: 10),
               TextField(
@@ -574,7 +575,7 @@ class _AcrescentarSheetState extends State<_AcrescentarSheet> {
                 controller: _pesquisa,
                 autofocus: false,
                 decoration: InputDecoration(
-                  hintText: 'Pesquisar produto…',
+                  hintText: 'Pesquisar produto…'.tr,
                   prefixIcon: const Icon(Icons.search),
                   suffixIcon: q.isEmpty
                       ? null
@@ -606,7 +607,7 @@ class _AcrescentarSheetState extends State<_AcrescentarSheet> {
                     : _produtos == null
                         ? const Center(child: CircularProgressIndicator())
                         : filtrados.isEmpty
-                            ? const Center(child: Text('Nenhum produto encontrado.'))
+                            ? Center(child: Text('Nenhum produto encontrado.'.tr))
                             : ListView.separated(
                                 itemCount: filtrados.length,
                                 separatorBuilder: (_, __) => const Divider(height: 1),
@@ -656,8 +657,8 @@ class _AcrescentarSheetState extends State<_AcrescentarSheet> {
                         Navigator.pop(context, r);
                       },
                 child: Text(_escolhas.isEmpty
-                    ? 'Escolhe um produto'
-                    : 'Ver resumo (${_escolhas.length})'),
+                    ? 'Escolhe um produto'.tr
+                    : 'Ver resumo ({0})'.trArgs([_escolhas.length])),
               ),
             ],
           ),
@@ -803,7 +804,7 @@ class _OpcoesProdutoSheetState extends State<_OpcoesProdutoSheet> {
               const SizedBox(height: 8),
               Row(
                 children: [
-                  const Text('Quantidade'),
+                  Text('Quantidade'.tr),
                   const Spacer(),
                   _Stepper(
                     valor: _qtd,
@@ -821,7 +822,7 @@ class _OpcoesProdutoSheetState extends State<_OpcoesProdutoSheet> {
                           context,
                           _Escolha(widget.produto, _qtd, _opcoes, unit),
                         ),
-                child: Text('Juntar · ${_eur(unit * _qtd)}'),
+                child: Text('Juntar · {0}'.trArgs([_eur(unit * _qtd)])),
               ),
             ],
           ),

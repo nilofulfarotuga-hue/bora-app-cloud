@@ -21,6 +21,7 @@ import '../stores/restaurant_store.dart';
 import '../widgets/etiquetas_menu_editor.dart';
 import '../widgets/promocao_parceiro_form.dart';
 
+import '../l10n/tr.dart';
 /// Sentinel do dropdown de categoria — seleciona-lo abre o campo livre para
 /// criar uma categoria nova (BUG 1, 2026-07-17).
 const String _kNewCategorySentinel = '__nova_categoria__';
@@ -211,7 +212,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
     final parsedPrice = _parsePrice(_priceController.text);
     if (parsedPrice == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Introduza um preço válido.')),
+        SnackBar(content: Text('Introduza um preço válido.'.tr)),
       );
       return;
     }
@@ -232,9 +233,8 @@ class _AddProductScreenState extends State<AddProductScreen> {
           return;
         }
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Não foi possível ler as percentagens da '
-                'plataforma. Verifica a ligação e tenta outra vez.'),
+          SnackBar(
+            content: Text('Não foi possível ler as percentagens da plataforma. Verifica a ligação e tenta outra vez.'.tr),
           ),
         );
         if (!_rulesLoading) _loadRules();
@@ -250,7 +250,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
     if (_soldByWeight) {
       if (parsedPrice <= 0) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Indica o preço por quilo.')),
+          SnackBar(content: Text('Indica o preço por quilo.'.tr)),
         );
         return;
       }
@@ -266,7 +266,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
     final category = _resolveCategory(_existingCategories);
     if (category.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Indica a categoria do produto.')),
+        SnackBar(content: Text('Indica a categoria do produto.'.tr)),
       );
       return;
     }
@@ -352,9 +352,9 @@ class _AddProductScreenState extends State<AddProductScreen> {
           etiquetas: _dietTags,
         );
         if (!ok && mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
               content: Text(
-                  'O produto ficou guardado, mas não foi possível guardar as etiquetas.')));
+                  'O produto ficou guardado, mas não foi possível guardar as etiquetas.'.tr)));
         }
       }
     } catch (error) {
@@ -364,7 +364,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
       }
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Não foi possível guardar o produto: $error')),
+          SnackBar(content: Text('Não foi possível guardar o produto: {0}'.trArgs([error]))),
         );
       }
       if (mounted) {
@@ -396,8 +396,8 @@ class _AddProductScreenState extends State<AddProductScreen> {
       debugPrint('[AddProduct] takePhoto: $e');
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Não foi possível abrir a câmara.'),
+        SnackBar(
+          content: Text('Não foi possível abrir a câmara.'.tr),
           backgroundColor: Colors.red,
         ),
       );
@@ -421,8 +421,8 @@ class _AddProductScreenState extends State<AddProductScreen> {
       debugPrint('[AddProduct] pickFromGallery: $e');
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Não foi possível abrir a galeria.'),
+        SnackBar(
+          content: Text('Não foi possível abrir a galeria.'.tr),
           backgroundColor: Colors.red,
         ),
       );
@@ -434,7 +434,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
     final url = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Colar URL da imagem'),
+        title: Text('Colar URL da imagem'.tr),
         content: TextField(
           controller: ctrl,
           keyboardType: TextInputType.url,
@@ -446,11 +446,11 @@ class _AddProductScreenState extends State<AddProductScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancelar'),
+            child: Text('Cancelar'.tr),
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(ctx, ctrl.text.trim()),
-            child: const Text('Usar URL'),
+            child: Text('Usar URL'.tr),
           ),
         ],
       ),
@@ -497,7 +497,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
       if (!mounted) return null;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Erro a enviar foto: $e'),
+          content: Text('Erro a enviar foto: {0}'.trArgs([e])),
           backgroundColor: Colors.red,
         ),
       );
@@ -518,28 +518,28 @@ class _AddProductScreenState extends State<AddProductScreen> {
         final rules = _rules;
         if (rules == null) {
           if (_rulesLoading) {
-            return Text('A preparar o preço para o cliente…',
+            return Text('A preparar o preço para o cliente…'.tr,
                 style: theme.textTheme.bodySmall?.copyWith(color: subtle));
           }
           return Row(
             children: [
               Expanded(
                 child: Text(
-                  'Não foi possível ler as percentagens da plataforma.',
+                  'Não foi possível ler as percentagens da plataforma.'.tr,
                   style: theme.textTheme.bodySmall
                       ?.copyWith(color: AppColors.error),
                 ),
               ),
               TextButton(
                 onPressed: _rulesLoading ? null : _loadRules,
-                child: const Text('Tentar outra vez'),
+                child: Text('Tentar outra vez'.tr),
               ),
             ],
           );
         }
         final shelf = _parsePrice(value.text);
         if (shelf == null || shelf < 0) {
-          return Text('Escreve o preço de balcão para veres o que o cliente paga.',
+          return Text('Escreve o preço de balcão para veres o que o cliente paga.'.tr,
               style: theme.textTheme.bodySmall?.copyWith(color: subtle));
         }
         final clientPrice = rules.appPriceFromShelf(shelf);
@@ -555,9 +555,9 @@ class _AddProductScreenState extends State<AddProductScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Recebes: ${formatEurPt(shelf)}', style: strong),
+              Text('Recebes: {0}'.trArgs([formatEurPt(shelf)]), style: strong),
               const SizedBox(height: 2),
-              Text('O cliente vê: ${formatEurPt(clientPrice)}',
+              Text('O cliente vê: {0}'.trArgs([formatEurPt(clientPrice)]),
                   style: strong),
             ],
           ),
@@ -577,27 +577,27 @@ class _AddProductScreenState extends State<AddProductScreen> {
       builder: (context, value, _) {
         if (_usaRegraDeBalcao && _rules == null) {
           if (_rulesLoading) {
-            return Text('A preparar o preço para o cliente…',
+            return Text('A preparar o preço para o cliente…'.tr,
                 style: theme.textTheme.bodySmall?.copyWith(color: subtle));
           }
           return Row(
             children: [
               Expanded(
                 child: Text(
-                  'Não foi possível ler as percentagens da plataforma.',
+                  'Não foi possível ler as percentagens da plataforma.'.tr,
                   style: theme.textTheme.bodySmall?.copyWith(color: subtle),
                 ),
               ),
               TextButton(
                 onPressed: _rulesLoading ? null : _loadRules,
-                child: const Text('Tentar outra vez'),
+                child: Text('Tentar outra vez'.tr),
               ),
             ],
           );
         }
         final perKg = _parsePrice(value.text);
         if (perKg == null || perKg <= 0) {
-          return Text('Escreve o preço do quilo para veres as porções.',
+          return Text('Escreve o preço do quilo para veres as porções.'.tr,
               style: theme.textTheme.bodySmall?.copyWith(color: subtle));
         }
         final rules = _usaRegraDeBalcao ? _rules : null;
@@ -615,9 +615,9 @@ class _AddProductScreenState extends State<AddProductScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Recebes: ${formatEurPt(perKg)} por kg', style: strong),
+              Text('Recebes: {0} por kg'.trArgs([formatEurPt(perKg)]), style: strong),
               const SizedBox(height: 2),
-              Text('O cliente vê: ${formatEurPt(clientPerKg)} por kg',
+              Text('O cliente vê: {0} por kg'.trArgs([formatEurPt(clientPerKg)]),
                   style: strong),
               const SizedBox(height: 6),
               for (final p in portions)
@@ -641,25 +641,25 @@ class _AddProductScreenState extends State<AddProductScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'Categoria',
+        Text(
+          'Categoria'.tr,
           style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
         ),
         const SizedBox(height: 8),
         if (existingCategories.isNotEmpty)
           DropdownButtonFormField<String>(
             value: _selectedCategoryOption,
-            decoration: const InputDecoration(
-              labelText: 'Categoria do produto',
+            decoration: InputDecoration(
+              labelText: 'Categoria do produto'.tr,
               prefixIcon: Icon(Icons.category_outlined),
             ),
-            hint: const Text('Escolhe a categoria'),
+            hint: Text('Escolhe a categoria'.tr),
             items: [
               for (final category in existingCategories)
                 DropdownMenuItem(value: category, child: Text(category)),
-              const DropdownMenuItem(
+              DropdownMenuItem(
                 value: _kNewCategorySentinel,
-                child: Text('+ Criar nova categoria'),
+                child: Text('+ Criar nova categoria'.tr),
               ),
             ],
             onChanged: (value) =>
@@ -670,9 +670,9 @@ class _AddProductScreenState extends State<AddProductScreen> {
           TextFormField(
             controller: _newCategoryController,
             textCapitalization: TextCapitalization.sentences,
-            decoration: const InputDecoration(
-              labelText: 'Nome da categoria',
-              hintText: 'Ex.: Pizzas, Sobremesas, Bebidas...',
+            decoration: InputDecoration(
+              labelText: 'Nome da categoria'.tr,
+              hintText: 'Ex.: Pizzas, Sobremesas, Bebidas...'.tr,
               prefixIcon: Icon(Icons.new_label_outlined),
             ),
           ),
@@ -685,8 +685,8 @@ class _AddProductScreenState extends State<AddProductScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'Foto do produto',
+        Text(
+          'Foto do produto'.tr,
           style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
         ),
         const SizedBox(height: 8),
@@ -769,13 +769,13 @@ class _AddProductScreenState extends State<AddProductScreen> {
               color: Colors.grey[200],
               borderRadius: BorderRadius.circular(8),
             ),
-            child: const Center(
+            child: Center(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Icon(Icons.image_outlined, size: 60, color: Colors.grey),
                   SizedBox(height: 8),
-                  Text('Sem foto', style: TextStyle(color: Colors.grey)),
+                  Text('Sem foto'.tr, style: TextStyle(color: Colors.grey)),
                 ],
               ),
             ),
@@ -787,7 +787,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
               child: ElevatedButton.icon(
                 onPressed: _uploading ? null : _takePhoto,
                 icon: const Icon(Icons.camera_alt),
-                label: const Text('Tirar foto'),
+                label: Text('Tirar foto'.tr),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.primary,
                   foregroundColor: Colors.white,
@@ -799,7 +799,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
               child: ElevatedButton.icon(
                 onPressed: _uploading ? null : _pickFromGallery,
                 icon: const Icon(Icons.photo_library),
-                label: const Text('Galeria'),
+                label: Text('Galeria'.tr),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.primary,
                   foregroundColor: Colors.white,
@@ -813,17 +813,17 @@ class _AddProductScreenState extends State<AddProductScreen> {
           child: TextButton.icon(
             onPressed: _uploading ? null : _showUrlDialog,
             icon: const Icon(Icons.link, size: 18),
-            label: const Text('Ou colar URL'),
+            label: Text('Ou colar URL'.tr),
           ),
         ),
         if (_uploading) ...[
           const SizedBox(height: 8),
           const LinearProgressIndicator(),
-          const Center(
+          Center(
             child: Padding(
               padding: EdgeInsets.only(top: 4),
               child: Text(
-                'A enviar imagem...',
+                'A enviar imagem...'.tr,
                 style: TextStyle(fontSize: 12, color: Colors.grey),
               ),
             ),
@@ -840,7 +840,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
       backgroundColor: AppColors.surface,
       appBar: AppBar(
         title: Text(
-          widget.isEditing ? 'Editar produto' : 'Adicionar produto',
+          widget.isEditing ? 'Editar produto'.tr : 'Adicionar produto'.tr,
           style: const TextStyle(fontWeight: FontWeight.bold),
         ),
         backgroundColor: AppColors.primary,
@@ -862,21 +862,21 @@ class _AddProductScreenState extends State<AddProductScreen> {
                 children: [
                   Text(
                     widget.isEditing
-                        ? 'Editar ${widget.product!.name}'
-                        : 'Novo produto para ${widget.restaurant.name}',
+                        ? 'Editar {0}'.trArgs([widget.product!.name])
+                        : 'Novo produto para {0}'.trArgs([widget.restaurant.name]),
                     style: theme.textTheme.titleMedium,
                   ),
                   const SizedBox(height: 16),
                   TextFormField(
                     controller: _nameController,
                     textCapitalization: TextCapitalization.sentences,
-                    decoration: const InputDecoration(
-                      labelText: 'Nome do produto',
+                    decoration: InputDecoration(
+                      labelText: 'Nome do produto'.tr,
                       prefixIcon: Icon(Icons.short_text),
                     ),
                     validator: (value) {
                       if (value == null || value.trim().isEmpty) {
-                        return 'Escreve o nome do produto';
+                        return 'Escreve o nome do produto'.tr;
                       }
                       return null;
                     },
@@ -885,15 +885,15 @@ class _AddProductScreenState extends State<AddProductScreen> {
                   TextFormField(
                     controller: _descriptionController,
                     textCapitalization: TextCapitalization.sentences,
-                    decoration: const InputDecoration(
-                      labelText: 'Descrição',
+                    decoration: InputDecoration(
+                      labelText: 'Descrição'.tr,
                       prefixIcon: Icon(Icons.notes_outlined),
                     ),
                     minLines: 2,
                     maxLines: 4,
                     validator: (value) {
                       if (value == null || value.trim().isEmpty) {
-                        return 'Descreva o produto';
+                        return 'Descreva o produto'.tr;
                       }
                       return null;
                     },
@@ -906,10 +906,9 @@ class _AddProductScreenState extends State<AddProductScreen> {
                   if (!_isFarmacia || _soldByWeight)
                   SwitchListTile.adaptive(
                     contentPadding: EdgeInsets.zero,
-                    title: const Text('Vendido ao peso'),
-                    subtitle: const Text(
-                        'Escreves o preço do quilo; o cliente escolhe 200 g, '
-                        '300 g, 400 g, meio quilo ou 1 kg.'),
+                    title: Text('Vendido ao peso'.tr),
+                    subtitle: Text(
+                        'Escreves o preço do quilo; o cliente escolhe 200 g, 300 g, 400 g, meio quilo ou 1 kg.'.tr),
                     value: _soldByWeight,
                     onChanged: (v) => setState(() => _soldByWeight = v),
                   ),
@@ -921,32 +920,29 @@ class _AddProductScreenState extends State<AddProductScreen> {
                     decoration: InputDecoration(
                       labelText: _soldByWeight
                           ? (_isPartnerStore
-                              ? 'Preço por kg que recebes'
-                              : 'Preço por kg')
-                          : (_usaRegraDeBalcao ? 'Preço que recebes' : 'Preço'),
+                              ? 'Preço por kg que recebes'.tr
+                              : 'Preço por kg'.tr)
+                          : (_usaRegraDeBalcao ? 'Preço que recebes'.tr : 'Preço'.tr),
                       helperText: _soldByWeight
-                          ? 'O preço do quilo. As porções e o preço para o '
-                              'cliente são calculados sozinhos.'
+                          ? 'O preço do quilo. As porções e o preço para o cliente são calculados sozinhos.'.tr
                           : (_isFarmacia
-                              ? 'O cliente paga este preço e a farmácia '
-                                  'recebe o valor inteiro.'
+                              ? 'O cliente paga este preço e a farmácia recebe o valor inteiro.'.tr
                               : (_isPartnerStore
-                                  ? 'O preço de balcão da tua loja. A app soma a '
-                                      'comissão por cima, sozinha.'
+                                  ? 'O preço de balcão da tua loja. A app soma a comissão por cima, sozinha.'.tr
                                   : null)),
                       helperMaxLines: 2,
                       prefixIcon: const Icon(Icons.euro),
                     ),
                     validator: (value) {
                       if (value == null || value.trim().isEmpty) {
-                        return 'Indica o preço';
+                        return 'Indica o preço'.tr;
                       }
                       final parsed = _parsePrice(value);
                       if (parsed == null || parsed < 0) {
-                        return 'Preço inválido';
+                        return 'Preço inválido'.tr;
                       }
                       if (_soldByWeight && parsed <= 0) {
-                        return 'Indica o preço por quilo';
+                        return 'Indica o preço por quilo'.tr;
                       }
                       return null;
                     },
@@ -966,14 +962,13 @@ class _AddProductScreenState extends State<AddProductScreen> {
                   if (widget.restaurant.category ==
                       BusinessCategory.restaurant) ...[
                     Text(
-                      'Alergénios',
+                      'Alergénios'.tr,
                       style: theme.textTheme.bodyMedium
                           ?.copyWith(fontWeight: FontWeight.w600),
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Seleciona os alergénios presentes neste produto '
-                      '(Reg. UE 1169/2011).',
+                      'Seleciona os alergénios presentes neste produto (Reg. UE 1169/2011).'.tr,
                       style: theme.textTheme.bodySmall
                           ?.copyWith(color: AppColors.textSubtle),
                     ),
@@ -1018,9 +1013,9 @@ class _AddProductScreenState extends State<AddProductScreen> {
                           BusinessCategory.pharmacy) ...[
                     SwitchListTile.adaptive(
                       contentPadding: EdgeInsets.zero,
-                      title: const Text('Requer receita médica'),
-                      subtitle: const Text(
-                          'Só medicamentos não sujeitos a receita (OTC) devem ser vendidos aqui.'),
+                      title: Text('Requer receita médica'.tr),
+                      subtitle: Text(
+                          'Só medicamentos não sujeitos a receita (OTC) devem ser vendidos aqui.'.tr),
                       value: _requiresPrescription,
                       onChanged: (v) =>
                           setState(() => _requiresPrescription = v),
@@ -1030,7 +1025,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
                   _buildPhotoSection(),
                   const SizedBox(height: 16),
                   SwitchListTile.adaptive(
-                    title: const Text('Disponível para venda'),
+                    title: Text('Disponível para venda'.tr),
                     value: _isAvailable,
                     onChanged: (value) => setState(() => _isAvailable = value),
                   ),
@@ -1057,10 +1052,10 @@ class _AddProductScreenState extends State<AddProductScreen> {
                             )
                           : const Icon(Icons.save_outlined),
                       label: Text(_isSaving
-                          ? 'A guardar...'
+                          ? 'A guardar...'.tr
                           : widget.isEditing
-                              ? 'Guardar alterações'
-                              : 'Guardar produto'),
+                              ? 'Guardar alterações'.tr
+                              : 'Guardar produto'.tr),
                     ),
                   ),
                 ],

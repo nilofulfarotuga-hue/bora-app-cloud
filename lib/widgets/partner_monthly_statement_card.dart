@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../config/app_colors.dart';
 
+import '../l10n/tr.dart';
 /// "Este mês" — extrato mensal da loja parceira (missão fecho-mensal-2026-09, B5).
 ///
 /// Lê a RPC `partner_monthly_statement` (a mesma que vai por email no dia 1):
@@ -61,7 +62,7 @@ class _PartnerMonthlyStatementCardState
       if (!mounted) return;
       setState(() => _ext = r is Map ? Map<String, dynamic>.from(r) : null);
     } catch (e) {
-      if (mounted) setState(() => _erro = 'Não foi possível carregar o extrato.');
+      if (mounted) setState(() => _erro = 'Não foi possível carregar o extrato.'.tr);
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -82,7 +83,7 @@ class _PartnerMonthlyStatementCardState
 
   String _estado(String? s) => switch (s) {
         'paid' => 'pago',
-        'pending' => 'por pagar',
+        'pending' => 'por pagar'.tr,
         null => '',
         _ => s,
       };
@@ -98,7 +99,7 @@ class _PartnerMonthlyStatementCardState
       pageFormat: PdfPageFormat.a4,
       margin: const pw.EdgeInsets.all(28),
       build: (ctx) => [
-        pw.Text('Bora — Extrato de ${per['nome']} de ${per['ano']}',
+        pw.Text('Bora — Extrato de {0} de {1}'.trArgs([per['nome'], per['ano']]),
             style: pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold)),
         pw.SizedBox(height: 4),
         pw.Text('${p['nome']}${p['nif'] != null ? ' · NIF ${p['nif']}' : ''}',
@@ -120,7 +121,7 @@ class _PartnerMonthlyStatementCardState
           cellStyle: const pw.TextStyle(fontSize: 10),
         ),
         pw.SizedBox(height: 14),
-        pw.Text('Pedidos do mês',
+        pw.Text('Pedidos do mês'.tr,
             style: pw.TextStyle(fontWeight: pw.FontWeight.bold)),
         pw.SizedBox(height: 6),
         pw.TableHelper.fromTextArray(
@@ -141,7 +142,7 @@ class _PartnerMonthlyStatementCardState
           cellStyle: const pw.TextStyle(fontSize: 9),
         ),
         pw.SizedBox(height: 14),
-        pw.Text('Acertos semanais',
+        pw.Text('Acertos semanais'.tr,
             style: pw.TextStyle(fontWeight: pw.FontWeight.bold)),
         pw.SizedBox(height: 6),
         pw.TableHelper.fromTextArray(
@@ -161,7 +162,7 @@ class _PartnerMonthlyStatementCardState
           cellStyle: const pw.TextStyle(fontSize: 9),
         ),
         pw.SizedBox(height: 18),
-        pw.Text('Bora App · extrato gerado na app',
+        pw.Text('Bora App · extrato gerado na app'.tr,
             style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey)),
       ],
     ));
@@ -177,7 +178,7 @@ class _PartnerMonthlyStatementCardState
   Widget build(BuildContext context) {
     final x = _ext;
     final t = x == null ? null : Map<String, dynamic>.from(x['totais'] as Map);
-    final nomeMes = x == null ? '' : '${x['periodo']['nome']} de ${x['periodo']['ano']}';
+    final nomeMes = x == null ? '' : '{0} de {1}'.trArgs([x['periodo']['nome'], x['periodo']['ano']]);
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(14),
@@ -187,13 +188,13 @@ class _PartnerMonthlyStatementCardState
             Row(
               children: [
                 IconButton(
-                    tooltip: 'Mês anterior',
+                    tooltip: 'Mês anterior'.tr,
                     onPressed: () => _mudarMes(-1),
                     icon: const Icon(Icons.chevron_left)),
                 Expanded(
                   child: Column(
                     children: [
-                      Text(_eMesAtual ? 'Este mês' : 'Extrato do mês',
+                      Text(_eMesAtual ? 'Este mês'.tr : 'Extrato do mês'.tr,
                           style: const TextStyle(
                               fontSize: 16, fontWeight: FontWeight.w800)),
                       Text(nomeMes,
@@ -203,7 +204,7 @@ class _PartnerMonthlyStatementCardState
                   ),
                 ),
                 IconButton(
-                    tooltip: 'Mês seguinte',
+                    tooltip: 'Mês seguinte'.tr,
                     onPressed: _eMesAtual ? null : () => _mudarMes(1),
                     icon: const Icon(Icons.chevron_right)),
               ],
@@ -217,24 +218,24 @@ class _PartnerMonthlyStatementCardState
             else if (_erro != null)
               Text(_erro!, style: const TextStyle(color: Colors.red))
             else if (x != null && t != null) ...[
-              _linha('Pedidos entregues', '${t['pedidos']}'),
-              _linha('Vendas', _eur(t['vendas'])),
-              _linha('Comissão Bora', '−${_eur(t['comissao'])}'),
-              _linha('A sua parte', _eur(t['parte_loja']), forte: true),
-              _linha('Pago no mês', _eur(x['total_pago_no_mes'])),
-              _linha('Saldo', _eur(x['saldo']), forte: true),
+              _linha('Pedidos entregues'.tr, '${t['pedidos']}'),
+              _linha('Vendas'.tr, _eur(t['vendas'])),
+              _linha('Comissão Bora'.tr, '−${_eur(t['comissao'])}'),
+              _linha('A sua parte'.tr, _eur(t['parte_loja']), forte: true),
+              _linha('Pago no mês'.tr, _eur(x['total_pago_no_mes'])),
+              _linha('Saldo'.tr, _eur(x['saldo']), forte: true),
               if (_lista(x['acertos_semanais']).isNotEmpty) ...[
                 const Divider(),
                 for (final a in _lista(x['acertos_semanais']))
-                  _linha('Semana ${a['semana']}',
+                  _linha('Semana {0}'.trArgs([a['semana']]),
                       '${_eur(a['valor'])} · ${_estado(a['estado']?.toString())}'),
               ],
               if (_lista(x['pedidos']).isNotEmpty)
                 TextButton(
                   onPressed: () => setState(() => _abrirPedidos = !_abrirPedidos),
                   child: Text(_abrirPedidos
-                      ? 'Esconder pedidos'
-                      : 'Ver os ${_lista(x['pedidos']).length} pedidos'),
+                      ? 'Esconder pedidos'.tr
+                      : 'Ver os {0} pedidos'.trArgs([_lista(x['pedidos']).length])),
                 ),
               if (_abrirPedidos)
                 for (final o in _lista(x['pedidos']))
@@ -244,7 +245,7 @@ class _PartnerMonthlyStatementCardState
               OutlinedButton.icon(
                 onPressed: _descarregarPdf,
                 icon: const Icon(Icons.picture_as_pdf_outlined),
-                label: const Text('Descarregar extrato (PDF)'),
+                label: Text('Descarregar extrato (PDF)'.tr),
               ),
             ],
           ],

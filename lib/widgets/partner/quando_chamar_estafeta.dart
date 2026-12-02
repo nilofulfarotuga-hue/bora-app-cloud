@@ -5,6 +5,7 @@ import '../../models/restaurant_model.dart';
 import '../../utils/fica_pronto.dart';
 import '../../utils/hora_lisboa.dart';
 
+import '../../l10n/tr.dart';
 /// "QUANDO CHAMAMOS O ESTAFETA?" (17/11/2026, pedido do Danilo às 05:06 — a A3
 /// tem trabalhos rápidos e trabalhos demorados: impressões, personalizados,
 /// encomendas). Só nas lojas que não são de comida
@@ -108,9 +109,9 @@ bool diaAbre(RestaurantModel loja, DateTime dia) =>
 
 String _horarioDoDia(DayHours d) {
   final pausa = (d.breakStart != null && d.breakEnd != null)
-      ? ' (pausa ${d.breakStart}–${d.breakEnd})'
+      ? ' (pausa {0}–{1})'.trArgs([d.breakStart, d.breakEnd])
       : '';
-  return 'das ${d.open} às ${d.close}$pausa';
+  return 'das {0} às {1}{2}'.trArgs([d.open, d.close, pausa]);
 }
 
 /// Valida um dia + hora escolhidos no calendário (relógio de Lisboa, como a
@@ -127,17 +128,17 @@ String _horarioDoDia(DayHours d) {
   if (instante.isBefore(agora.add(kMinimoChamada))) {
     return (
       instante: null,
-      erro: 'Escolhe uma hora daqui a mais de ${kMinimoChamada.inMinutes} minutos.'
+      erro: 'Escolhe uma hora daqui a mais de {0} minutos.'.trArgs([kMinimoChamada.inMinutes])
     );
   }
   if (instante.isAfter(agora.add(const Duration(days: kDiasMaxChamada + 1)))) {
-    return (instante: null, erro: 'No máximo $kDiasMaxChamada dias.');
+    return (instante: null, erro: 'No máximo {0} dias.'.trArgs([kDiasMaxChamada]));
   }
   if (!loja.dentroDoHorarioEm(instante)) {
     final d = loja.businessHours.diaEm(DateTime.utc(dia.year, dia.month, dia.day));
     return (
       instante: null,
-      erro: 'A loja está fechada a essa hora. Nesse dia abre ${_horarioDoDia(d)}.'
+      erro: 'A loja está fechada a essa hora. Nesse dia abre {0}.'.trArgs([_horarioDoDia(d)])
     );
   }
   return (instante: instante, erro: null);
@@ -173,14 +174,14 @@ Future<DateTime?> _calendario(
       firstDate: primeiro,
       lastDate: ultimo,
       selectableDayPredicate: podeEscolher,
-      helpText: 'Fica pronto em que dia?',
+      helpText: 'Fica pronto em que dia?'.tr,
     );
 
 Future<TimeOfDay?> _relogio24h(BuildContext context, TimeOfDay inicial) =>
     showTimePicker(
       context: context,
       initialTime: inicial,
-      helpText: 'Fica pronto a que horas?',
+      helpText: 'Fica pronto a que horas?'.tr,
       builder: (ctx, child) => MediaQuery(
         data: MediaQuery.of(ctx).copyWith(alwaysUse24HourFormat: true),
         child: child ?? const SizedBox.shrink(),
@@ -258,7 +259,7 @@ class _FolhaQuandoChamarState extends State<FolhaQuandoChamar> {
       final abertos = dias.where((d) => diaAbre(widget.loja, d)).toList();
       if (abertos.isEmpty) {
         setState(() => _erro =
-            'A loja não tem nenhum dia aberto nos próximos $kDiasMaxChamada dias.');
+            'A loja não tem nenhum dia aberto nos próximos {0} dias.'.trArgs([kDiasMaxChamada]));
         return;
       }
       final dia = await (widget.escolherDia ?? _calendario)(
@@ -315,18 +316,18 @@ class _FolhaQuandoChamarState extends State<FolhaQuandoChamar> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                widget.titulo,
+                widget.titulo.tr,
                 style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: 4),
-              const Text(
-                'Quando fica pronto? Chamamos o estafeta perto dessa hora.',
+              Text(
+                'Quando fica pronto? Chamamos o estafeta perto dessa hora.'.tr,
                 style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary),
               ),
               if (pedidoPara != null) ...[
                 const SizedBox(height: 6),
                 Text(
-                  'O cliente marcou para ${textoDiaHoraLisboa(pedidoPara, agora)}.',
+                  'O cliente marcou para {0}.'.trArgs([textoDiaHoraLisboa(pedidoPara, agora)]),
                   style: const TextStyle(
                       fontSize: 13, fontWeight: FontWeight.w600),
                 ),
@@ -353,7 +354,7 @@ class _FolhaQuandoChamarState extends State<FolhaQuandoChamar> {
                 style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
                 onPressed: _aEscolher ? null : _escolherDiaHora,
                 icon: const Icon(Icons.calendar_month_outlined),
-                label: const Text('Escolher dia e hora'),
+                label: Text('Escolher dia e hora'.tr),
               ),
               if (_erro != null) ...[
                 const SizedBox(height: 8),

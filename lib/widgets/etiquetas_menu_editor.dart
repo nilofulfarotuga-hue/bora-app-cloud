@@ -5,11 +5,12 @@ import '../config/app_colors.dart';
 import '../models/etiquetas_dieta.dart';
 import '../services/interruptores_app.dart';
 
+import '../l10n/tr.dart';
 /// O que a Edge Function `etiquetas-menu-ia` respondeu, em palavras que o
 /// parceiro lê. Função pura (testada sem rede).
 ({List<String>? etiquetas, String mensagem}) interpretarRespostaDaIa(Object? r) {
   if (r is! Map) {
-    return (etiquetas: null, mensagem: 'Não foi possível pedir a sugestão. Tenta outra vez.');
+    return (etiquetas: null, mensagem: 'Não foi possível pedir a sugestão. Tenta outra vez.'.tr);
   }
   if (r['ok'] == true) {
     final lista = r['resultados'];
@@ -18,32 +19,32 @@ import '../services/interruptores_app.dart';
       if (primeiro['saltado'] == 'sem_descricao') {
         return (
           etiquetas: null,
-          mensagem: 'O prato precisa de uma descrição guardada para a IA sugerir.',
+          mensagem: 'O prato precisa de uma descrição guardada para a IA sugerir.'.tr,
         );
       }
       if (primeiro['saltado'] == 'escolhido_pelo_parceiro') {
         return (
           etiquetas: null,
-          mensagem: 'Já escolheste as etiquetas deste prato. A IA não as muda.',
+          mensagem: 'Já escolheste as etiquetas deste prato. A IA não as muda.'.tr,
         );
       }
       if (primeiro['erro'] != null) {
-        return (etiquetas: null, mensagem: 'A IA não respondeu. Tenta outra vez daqui a pouco.');
+        return (etiquetas: null, mensagem: 'A IA não respondeu. Tenta outra vez daqui a pouco.'.tr);
       }
       return (
         etiquetas: etiquetasDeLinha(primeiro['tags']),
-        mensagem: 'Sugerido pela IA a partir da descrição. Confirma ou corrige.',
+        mensagem: 'Sugerido pela IA a partir da descrição. Confirma ou corrige.'.tr,
       );
     }
-    return (etiquetas: null, mensagem: 'A IA não tem nada para sugerir.');
+    return (etiquetas: null, mensagem: 'A IA não tem nada para sugerir.'.tr);
   }
   switch (r['reason']) {
     case 'desligado':
-      return (etiquetas: null, mensagem: 'A sugestão por IA está desligada.');
+      return (etiquetas: null, mensagem: 'A sugestão por IA está desligada.'.tr);
     case 'gemini_nao_configurado':
-      return (etiquetas: null, mensagem: 'A IA ainda não está configurada.');
+      return (etiquetas: null, mensagem: 'A IA ainda não está configurada.'.tr);
   }
-  return (etiquetas: null, mensagem: 'Não foi possível pedir a sugestão. Tenta outra vez.');
+  return (etiquetas: null, mensagem: 'Não foi possível pedir a sugestão. Tenta outra vez.'.tr);
 }
 
 /// Editor das etiquetas do menu no ecrã do produto (adendo 4 · item 5): três
@@ -117,12 +118,12 @@ class _EtiquetasMenuEditorState extends State<EtiquetasMenuEditor> {
       key: const Key('editor_etiquetas_menu'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Etiquetas do menu',
+        Text('Etiquetas do menu'.tr,
             style: theme.textTheme.bodyMedium
                 ?.copyWith(fontWeight: FontWeight.w600)),
         const SizedBox(height: 4),
         Text(
-          'O cliente vê estas etiquetas no prato. Não substituem os alergénios.',
+          'O cliente vê estas etiquetas no prato. Não substituem os alergénios.'.tr,
           style: theme.textTheme.bodySmall?.copyWith(color: AppColors.textSubtle),
         ),
         const SizedBox(height: 8),
@@ -160,7 +161,7 @@ class _EtiquetasMenuEditorState extends State<EtiquetasMenuEditor> {
                     height: 16,
                     child: CircularProgressIndicator(strokeWidth: 2))
                 : const Icon(Icons.auto_awesome, size: 18),
-            label: const Text('Sugerir com IA'),
+            label: Text('Sugerir com IA'.tr),
           ),
         ],
         if (_mensagem != null)

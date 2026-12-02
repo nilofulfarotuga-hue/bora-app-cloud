@@ -6,6 +6,7 @@ import '../../config/app_colors.dart';
 import '../../widgets/bora/bora_bottom_action_bar.dart';
 import '../../widgets/bora/bora_screen_app_bar.dart';
 
+import '../../l10n/tr.dart';
 /// "Receber pagamentos" — Stripe Connect Express, Fase 1 (2026-08-06).
 ///
 /// Mostra o estado da conta de recebimentos do próprio utilizador e abre o
@@ -52,7 +53,7 @@ class _ConnectPaymentsScreenState extends State<ConnectPaymentsScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = 'Não foi possível carregar o estado. Tenta novamente.';
+        _error = 'Não foi possível carregar o estado. Tenta novamente.'.tr;
         _loading = false;
       });
       debugPrint('[ConnectPayments] load error: $e');
@@ -76,9 +77,9 @@ class _ConnectPaymentsScreenState extends State<ConnectPaymentsScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+          SnackBar(
             content:
-                Text('Não foi possível abrir. Verifica a ligação e tenta de novo.'),
+                Text('Não foi possível abrir. Verifica a ligação e tenta de novo.'.tr),
           ),
         );
       }
@@ -109,7 +110,7 @@ class _ConnectPaymentsScreenState extends State<ConnectPaymentsScreen> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: BoraScreenAppBar(
-        title: 'Receber pagamentos',
+        title: 'Receber pagamentos'.tr,
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh),
@@ -143,11 +144,8 @@ class _ConnectPaymentsScreenState extends State<ConnectPaymentsScreen> {
                     ],
                     _actionButton(),
                     const SizedBox(height: 24),
-                    const Text(
-                      'Os pagamentos são processados por uma entidade '
-                      'certificada. Depois de configurado, o dinheiro das '
-                      'tuas vendas cai diretamente na tua conta bancária, '
-                      'todas as semanas.',
+                    Text(
+                      'Os pagamentos são processados por uma entidade certificada. Depois de configurado, o dinheiro das tuas vendas cai diretamente na tua conta bancária, todas as semanas.'.tr,
                       style: TextStyle(
                           color: AppColors.textSecondary, fontSize: 13),
                     ),
@@ -161,27 +159,27 @@ class _ConnectPaymentsScreenState extends State<ConnectPaymentsScreen> {
   Widget _statusCard() {
     final (label, color, icon) = switch (_statusCode) {
       'enabled' => (
-          'A receber normalmente',
+          'A receber normalmente'.tr,
           AppColors.success,
           Icons.check_circle
         ),
       'pending' => (
-          'Em verificação',
+          'Em verificação'.tr,
           AppColors.warning,
           Icons.hourglass_top
         ),
       'restricted' => (
-          'Bloqueado — faltam dados',
+          'Bloqueado — faltam dados'.tr,
           AppColors.error,
           Icons.error_outline
         ),
       'disabled' => (
-          'Bloqueado — faltam dados',
+          'Bloqueado — faltam dados'.tr,
           AppColors.error,
           Icons.block
         ),
       _ => (
-          'Ainda não configurado',
+          'Ainda não configurado'.tr,
           AppColors.textSecondary,
           Icons.account_balance_outlined
         ),
@@ -205,9 +203,8 @@ class _ConnectPaymentsScreenState extends State<ConnectPaymentsScreen> {
             ),
             if (_statusCode == 'none') ...[
               const SizedBox(height: 8),
-              const Text(
-                'Configura uma vez e recebe as tuas vendas '
-                'diretamente na tua conta.',
+              Text(
+                'Configura uma vez e recebe as tuas vendas diretamente na tua conta.'.tr,
                 textAlign: TextAlign.center,
                 style: TextStyle(color: AppColors.textSecondary),
               ),
@@ -225,8 +222,8 @@ class _ConnectPaymentsScreenState extends State<ConnectPaymentsScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'O que falta:',
+            Text(
+              'O que falta:'.tr,
               style: TextStyle(fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 8),
@@ -244,8 +241,8 @@ class _ConnectPaymentsScreenState extends State<ConnectPaymentsScreen> {
               ),
             ),
             const SizedBox(height: 4),
-            const Text(
-              'Toca em "Continuar" para completar.',
+            Text(
+              'Toca em "Continuar" para completar.'.tr,
               style:
                   TextStyle(color: AppColors.textSecondary, fontSize: 13),
             ),
@@ -257,10 +254,10 @@ class _ConnectPaymentsScreenState extends State<ConnectPaymentsScreen> {
 
   Widget _actionButton() {
     final label = _isEnabled
-        ? 'Ver os meus pagamentos'
+        ? 'Ver os meus pagamentos'.tr
         : _statusCode == 'none'
-            ? 'Começar'
-            : 'Continuar';
+            ? 'Começar'.tr
+            : 'Continuar'.tr;
     return SizedBox(
       width: double.infinity,
       child: ElevatedButton.icon(
@@ -286,19 +283,19 @@ class _ConnectPaymentsScreenState extends State<ConnectPaymentsScreen> {
   /// Traduz as chaves de requisitos da Stripe para PT-PT simples.
   String _ptRequirement(String key) {
     if (key.contains('external_account')) {
-      return 'IBAN da tua conta bancária';
+      return 'IBAN da tua conta bancária'.tr;
     }
     if (key.contains('verification.document') || key.contains('document')) {
-      return 'Documento de identificação (frente e verso)';
+      return 'Documento de identificação (frente e verso)'.tr;
     }
-    if (key.contains('dob')) return 'Data de nascimento';
-    if (key.contains('address')) return 'Morada';
-    if (key.contains('phone')) return 'Número de telemóvel';
-    if (key.contains('email')) return 'Email';
-    if (key.contains('tos_acceptance')) return 'Aceitar os termos de utilização';
-    if (key.contains('business_profile')) return 'Dados do negócio';
-    if (key.contains('tax') || key.contains('vat')) return 'NIF / dados fiscais';
-    if (key.contains('bank_account')) return 'Conta bancária';
-    return 'Dados adicionais pedidos na verificação';
+    if (key.contains('dob')) return 'Data de nascimento'.tr;
+    if (key.contains('address')) return 'Morada'.tr;
+    if (key.contains('phone')) return 'Número de telemóvel'.tr;
+    if (key.contains('email')) return 'Email'.tr;
+    if (key.contains('tos_acceptance')) return 'Aceitar os termos de utilização'.tr;
+    if (key.contains('business_profile')) return 'Dados do negócio'.tr;
+    if (key.contains('tax') || key.contains('vat')) return 'NIF / dados fiscais'.tr;
+    if (key.contains('bank_account')) return 'Conta bancária'.tr;
+    return 'Dados adicionais pedidos na verificação'.tr;
   }
 }

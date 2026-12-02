@@ -8,6 +8,7 @@ import '../../utils/hora_lisboa.dart';
 import '../modo_ocupado_ligado.dart';
 import 'quando_chamar_estafeta.dart';
 
+import '../../l10n/tr.dart';
 /// "Modo ocupado" no painel do parceiro (C6 · 29/10/2026) — como o "busy mode" da
 /// Uber Eats / Glovo / iFood. Botões +10 / +20 / +30 min e "Desligar".
 ///
@@ -68,15 +69,15 @@ class _CartaoModoOcupadoState extends State<CartaoModoOcupado> {
       });
       messenger?.showSnackBar(SnackBar(
         content: Text(minutos == 0
-            ? 'Modo ocupado desligado. Os clientes voltam a ver o tempo normal.'
-            : 'Modo ocupado: +$minutos min${novo.ate == null ? '' : ' até às ${hhmmLisboa(novo.ate!)}'}. Desliga-se sozinho.'),
+            ? 'Modo ocupado desligado. Os clientes voltam a ver o tempo normal.'.tr
+            : 'Modo ocupado: +{0} min{1}. Desliga-se sozinho.'.trArgs([minutos, novo.ate == null ? '' : ' até às {0}'.trArgs([hhmmLisboa(novo.ate!)])])),
       ));
     } else {
       setState(() => _aMudar = false);
       messenger?.showSnackBar(SnackBar(
         content: Text(_api.ultimoErro == 'desligado'
-            ? 'O modo ocupado não está ligado na plataforma.'
-            : 'Não foi possível mudar o modo ocupado. Tenta de novo.'),
+            ? 'O modo ocupado não está ligado na plataforma.'.tr
+            : 'Não foi possível mudar o modo ocupado. Tenta de novo.'.tr),
       ));
     }
   }
@@ -105,8 +106,8 @@ class _CartaoModoOcupadoState extends State<CartaoModoOcupado> {
                       color: ativo ? AppColors.warning : AppColors.primary,
                     ),
                     const SizedBox(width: 10),
-                    const Expanded(
-                      child: Text('Modo ocupado',
+                    Expanded(
+                      child: Text('Modo ocupado'.tr,
                           style: TextStyle(
                               fontSize: 16, fontWeight: FontWeight.w800)),
                     ),
@@ -116,7 +117,7 @@ class _CartaoModoOcupadoState extends State<CartaoModoOcupado> {
                 Text(
                   ativo
                       ? _estado.textoEm(agora)
-                      : 'Muitos pedidos? Avisa os clientes de que vai demorar mais. Volta ao normal sozinho ao fim de 2 horas.',
+                      : 'Muitos pedidos? Avisa os clientes de que vai demorar mais. Volta ao normal sozinho ao fim de 2 horas.'.tr,
                   key: const Key('modo_ocupado_texto'),
                   style: TextStyle(
                     fontSize: 16,
@@ -142,7 +143,7 @@ class _CartaoModoOcupadoState extends State<CartaoModoOcupado> {
                         key: const Key('btn_ocupado_desligar'),
                         style: TextButton.styleFrom(minimumSize: const Size(0, 48)),
                         onPressed: _aMudar ? null : () => _mudar(0),
-                        child: const Text('Desligar'),
+                        child: Text('Desligar'.tr),
                       ),
                   ],
                 ),
@@ -156,7 +157,7 @@ class _CartaoModoOcupadoState extends State<CartaoModoOcupado> {
 
   Widget _botaoMinutos(int m, {required bool selecionado}) {
     const estilo = Size(0, 48);
-    final texto = Text('+$m min');
+    final texto = Text('+{0} min'.trArgs([m]));
     return selecionado
         ? FilledButton(
             key: Key('btn_ocupado_$m'),
@@ -181,7 +182,7 @@ Future<TimeOfDay?> _relogio24h(BuildContext context, TimeOfDay inicial) {
   return showTimePicker(
     context: context,
     initialTime: inicial,
-    helpText: 'Fica pronto às…',
+    helpText: 'Fica pronto às…'.tr,
     builder: (ctx, child) => MediaQuery(
       data: MediaQuery.of(ctx).copyWith(alwaysUse24HourFormat: true),
       child: child ?? const SizedBox.shrink(),
@@ -259,8 +260,8 @@ class _BotaoFicaProntoAsState extends State<BotaoFicaProntoAs> {
     final instante = instanteDoFicaPronto(
         hora: t.hour, minuto: t.minute, agora: _agora());
     if (instante == null) {
-      messenger?.showSnackBar(const SnackBar(
-          content: Text('Escolhe uma hora que seja daqui a menos de 4 horas.')));
+      messenger?.showSnackBar(SnackBar(
+          content: Text('Escolhe uma hora que seja daqui a menos de 4 horas.'.tr)));
       return;
     }
     await _gravar(instante, messenger);
@@ -276,13 +277,12 @@ class _BotaoFicaProntoAsState extends State<BotaoFicaProntoAs> {
     });
     messenger?.showSnackBar(SnackBar(
       content: Text(!ok
-          ? 'Não foi possível guardar a hora. Tenta de novo.'
+          ? 'Não foi possível guardar a hora. Tenta de novo.'.tr
           : instante == null
-              ? 'Hora retirada.'
+              ? 'Hora retirada.'.tr
               : _longo
-                  ? 'Combinado: ${textoFicaPronto(instante, _agora()).toLowerCase()}. '
-                      'O cliente foi avisado e o estafeta é chamado a tempo.'
-                  : 'Combinado: fica pronto às ${hhmmLisboa(instante)}. O estafeta é chamado a tempo.'),
+                  ? 'Combinado: {0}. O cliente foi avisado e o estafeta é chamado a tempo.'.trArgs([textoFicaPronto(instante, _agora()).toLowerCase()])
+                  : 'Combinado: fica pronto às {0}. O estafeta é chamado a tempo.'.trArgs([hhmmLisboa(instante)])),
     ));
   }
 
@@ -310,8 +310,8 @@ class _BotaoFicaProntoAsState extends State<BotaoFicaProntoAs> {
         onPressed: _aMudar ? null : _mudarLongo,
         icon: const Icon(Icons.edit_calendar_outlined),
         label: Text(hora == null
-            ? 'Mudar quando fica pronto'
-            : '${textoFicaPronto(hora, _agora())} · mudar'),
+            ? 'Mudar quando fica pronto'.tr
+            : '{0} · mudar'.trArgs([textoFicaPronto(hora, _agora())])),
       ),
     );
   }
@@ -335,15 +335,15 @@ class _BotaoFicaProntoAsState extends State<BotaoFicaProntoAs> {
                 onPressed: _aMudar ? null : _escolher,
                 icon: const Icon(Icons.schedule),
                 label: Text(hora == null
-                    ? 'Fica pronto às…'
-                    : 'Pronto às ${hhmmLisboa(hora)} · mudar'),
+                    ? 'Fica pronto às…'.tr
+                    : 'Pronto às {0} · mudar'.trArgs([hhmmLisboa(hora)])),
               ),
               if (hora != null)
                 TextButton(
                   key: const Key('btn_tirar_hora'),
                   style: TextButton.styleFrom(minimumSize: const Size(0, 48)),
                   onPressed: _aMudar ? null : () => _gravar(null, ScaffoldMessenger.maybeOf(context)),
-                  child: const Text('Tirar'),
+                  child: Text('Tirar'.tr),
                 ),
             ],
           ),

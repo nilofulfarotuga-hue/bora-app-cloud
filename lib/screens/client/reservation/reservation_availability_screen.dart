@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../config/app_colors.dart';
 import '../../../stores/reservation_store.dart';
 import '../../../utils/hora_lisboa.dart';
 import '../../../widgets/bora/bora_screen_app_bar.dart';
+import 'free_reservation_screen.dart';
 import 'reservation_checkout_screen.dart';
 import 'reservation_notify_join_screen.dart';
 import 'reservation_waitlist_join_screen.dart';
@@ -41,6 +43,31 @@ class _ReservationAvailabilityScreenState
   TimeOfDay? _selectedTime;
   Map<String, dynamic>? _availabilityResult;
   bool _searching = false;
+
+  /// Loja com reserva GRÁTIS e mesas com nome (restaurants.reservation_mode =
+  /// 'free', ex.: Jyosmi, 02/12/2026): abre o [FreeReservationScreen] em vez
+  /// do fluxo com pré-pagamento. Lido do servidor ao abrir; na dúvida fica o
+  /// fluxo de sempre.
+  bool? _gratis;
+
+  @override
+  void initState() {
+    super.initState();
+    _lerModoReserva();
+  }
+
+  Future<void> _lerModoReserva() async {
+    try {
+      final row = await Supabase.instance.client
+          .from('restaurants')
+          .select('reservation_mode')
+          .eq('id', widget.restaurantId)
+          .maybeSingle();
+      if (mounted) setState(() => _gratis = row?['reservation_mode'] == 'free');
+    } catch (_) {
+      if (mounted) setState(() => _gratis = false);
+    }
+  }
 
   Future<void> _pickDate() async {
     // BUG #12 (2026-05-13) — try/catch defensivo. Causa principal corrigida
@@ -176,6 +203,18 @@ class _ReservationAvailabilityScreenState
 
   @override
   Widget build(BuildContext context) {
+    if (_gratis == null) {
+      return const Scaffold(
+        backgroundColor: AppColors.background,
+        body: Center(child: CircularProgressIndicator()),
+      );
+    }
+    if (_gratis == true) {
+      return FreeReservationScreen(
+        restaurantId: widget.restaurantId,
+        restaurantName: widget.restaurantName,
+      );
+    }
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: BoraScreenAppBar(

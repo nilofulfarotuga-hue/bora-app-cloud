@@ -58,6 +58,10 @@ class ReservationModel {
     this.reminder24hSentAt,
     this.reminder2hSentAt,
     this.confirmationSentAt,
+    // Reserva grátis com mesa (02/12/2026).
+    this.meal,
+    this.isGroupRequest = false,
+    this.origem = 'app',
     // JOIN restaurants (extras opcionais — populados quando fetch faz JOIN).
     this.restaurantName,
     this.restaurantPhotoUrl,
@@ -92,6 +96,18 @@ class ReservationModel {
   final DateTime? reminder24hSentAt;
   final DateTime? reminder2hSentAt;
   final DateTime? confirmationSentAt;
+
+  /// 'lunch' | 'dinner' nas reservas grátis com mesa; null nas antigas.
+  final String? meal;
+
+  /// Grupo maior do que a maior mesa: pedido sem mesa presa.
+  final bool isGroupRequest;
+
+  /// 'app' | 'whatsapp' | 'admin' | 'telefone'.
+  final String origem;
+
+  /// Reserva sem sinal (loja em modo grátis): não há crédito nem devolução.
+  bool get isGratis => prepaymentCents == 0;
 
   // JOIN restaurants extras (não no schema reservations).
   final String? restaurantName;
@@ -138,6 +154,9 @@ class ReservationModel {
       reminder24hSentAt: parseTs(row['reminder_24h_sent_at']),
       reminder2hSentAt: parseTs(row['reminder_2h_sent_at']),
       confirmationSentAt: parseTs(row['confirmation_sent_at']),
+      meal: row['meal'] as String?,
+      isGroupRequest: (row['is_group_request'] as bool?) ?? false,
+      origem: (row['origem'] as String?) ?? 'app',
       restaurantName: restaurantName,
       restaurantPhotoUrl: restaurantPhotoUrl,
     );
@@ -187,6 +206,9 @@ class ReservationModel {
         reminder24hSentAt: reminder24hSentAt,
         reminder2hSentAt: reminder2hSentAt,
         confirmationSentAt: confirmationSentAt,
+        meal: meal,
+        isGroupRequest: isGroupRequest,
+        origem: origem,
         restaurantName: name ?? restaurantName,
         restaurantPhotoUrl: photoUrl ?? restaurantPhotoUrl,
       );

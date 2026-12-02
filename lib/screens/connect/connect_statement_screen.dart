@@ -5,6 +5,7 @@ import '../../config/app_colors.dart';
 import '../../services/admin_export_service.dart';
 import '../../widgets/bora/bora_screen_app_bar.dart';
 
+import '../../l10n/tr.dart';
 /// "Extrato" — Stripe Connect Express, Fase 1 (2026-08-06).
 ///
 /// Lê a RPC `get_statement` (o servidor resolve o dono pelo JWT — o ecrã nunca
@@ -76,7 +77,7 @@ class _ConnectStatementScreenState extends State<ConnectStatementScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = 'Não foi possível carregar o extrato. Tenta novamente.';
+        _error = 'Não foi possível carregar o extrato. Tenta novamente.'.tr;
         _loading = false;
       });
       debugPrint('[ConnectStatement] load error: $e');
@@ -95,11 +96,11 @@ class _ConnectStatementScreenState extends State<ConnectStatementScreen> {
   }
 
   String _kindLabel(String kind) => switch (kind) {
-        'sale' => 'Venda',
-        'commission' => 'Comissão Bora',
-        'stripe_fee' => 'Taxa de pagamento',
-        'payout' => 'Pagamento',
-        'adjustment' => 'Acerto',
+        'sale' => 'Venda'.tr,
+        'commission' => 'Comissão Bora'.tr,
+        'stripe_fee' => 'Taxa de pagamento'.tr,
+        'payout' => 'Pagamento'.tr,
+        'adjustment' => 'Acerto'.tr,
         _ => kind,
       };
 
@@ -113,9 +114,9 @@ class _ConnectStatementScreenState extends State<ConnectStatementScreen> {
       };
 
   String get _periodLabel => switch (_period) {
-        _Period.today => 'Hoje',
-        _Period.week => 'Esta semana',
-        _Period.month => 'Este mês',
+        _Period.today => 'Hoje'.tr,
+        _Period.week => 'Esta semana'.tr,
+        _Period.month => 'Este mês'.tr,
       };
 
   Future<void> _exportPdf() async {
@@ -133,7 +134,7 @@ class _ConnectStatementScreenState extends State<ConnectStatementScreen> {
     rows.add(['', '', '', 'Taxas de pagamento', '-${_euro(_totals['stripe_fee_cents'] as num?)}']);
     rows.add(['', '', '', 'Líquido', _euro(_totals['net_cents'] as num?)]);
     await AdminExportService.instance.exportPdfTable(
-      title: 'Extrato Bora',
+      title: 'Extrato Bora'.tr,
       subtitle: _periodLabel,
       headers: const ['Data', 'Descrição', 'Tipo', 'Ref.', 'Valor'],
       rows: rows,
@@ -146,11 +147,11 @@ class _ConnectStatementScreenState extends State<ConnectStatementScreen> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: BoraScreenAppBar(
-        title: 'Extrato',
+        title: 'Extrato'.tr,
         actions: [
           IconButton(
             icon: const Icon(Icons.picture_as_pdf_outlined),
-            tooltip: 'Exportar PDF',
+            tooltip: 'Exportar PDF'.tr,
             onPressed: _loading || _lines.isEmpty ? null : _exportPdf,
           ),
         ],
@@ -160,10 +161,10 @@ class _ConnectStatementScreenState extends State<ConnectStatementScreen> {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
             child: SegmentedButton<_Period>(
-              segments: const [
-                ButtonSegment(value: _Period.today, label: Text('Hoje')),
-                ButtonSegment(value: _Period.week, label: Text('Esta semana')),
-                ButtonSegment(value: _Period.month, label: Text('Este mês')),
+              segments: [
+                ButtonSegment(value: _Period.today, label: Text('Hoje'.tr)),
+                ButtonSegment(value: _Period.week, label: Text('Esta semana'.tr)),
+                ButtonSegment(value: _Period.month, label: Text('Este mês'.tr)),
               ],
               selected: {_period},
               onSelectionChanged: (s) {
@@ -186,12 +187,12 @@ class _ConnectStatementScreenState extends State<ConnectStatementScreen> {
                           padding: const EdgeInsets.all(16),
                           children: [
                             if (_lines.isEmpty)
-                              const Card(
+                              Card(
                                 child: Padding(
                                   padding: EdgeInsets.all(24),
                                   child: Center(
                                     child: Text(
-                                      'Sem movimentos neste período.',
+                                      'Sem movimentos neste período.'.tr,
                                       style: TextStyle(
                                           color: AppColors.textSecondary),
                                     ),
@@ -250,33 +251,33 @@ class _ConnectStatementScreenState extends State<ConnectStatementScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Totais — $_periodLabel',
+              'Totais — {0}'.trArgs([_periodLabel]),
               style: const TextStyle(fontWeight: FontWeight.w800),
             ),
             const SizedBox(height: 12),
-            _totalRow('Total vendido', _euro(_totals['sold_cents'] as num?)),
-            _totalRow('Comissão Bora',
+            _totalRow('Total vendido'.tr, _euro(_totals['sold_cents'] as num?)),
+            _totalRow('Comissão Bora'.tr,
                 '- ${_euro(_totals['commission_cents'] as num?)}'),
-            _totalRow('Taxas de pagamento',
+            _totalRow('Taxas de pagamento'.tr,
                 '- ${_euro(_totals['stripe_fee_cents'] as num?)}'),
             if (((_totals['adjustment_cents'] as num?) ?? 0) != 0)
               _totalRow(
-                  'Acertos', _euro(_totals['adjustment_cents'] as num?)),
+                  'Acertos'.tr, _euro(_totals['adjustment_cents'] as num?)),
             const Divider(),
-            _totalRow('Líquido', _euro(_totals['net_cents'] as num?),
+            _totalRow('Líquido'.tr, _euro(_totals['net_cents'] as num?),
                 bold: true),
             const SizedBox(height: 8),
             if (lastPayout != null)
               Text(
-                'Pago pela Stripe ✅ a ${_dateShort(lastPayout)}',
+                'Pago pela Stripe ✅ a {0}'.trArgs([_dateShort(lastPayout)]),
                 style: const TextStyle(
                     color: AppColors.success, fontWeight: FontWeight.w600),
               ),
             if (!_connectEnabled)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.only(top: 4),
                 child: Text(
-                  'Pagamento ainda por transferência bancária.',
+                  'Pagamento ainda por transferência bancária.'.tr,
                   style: TextStyle(
                       color: AppColors.textSecondary, fontSize: 13),
                 ),

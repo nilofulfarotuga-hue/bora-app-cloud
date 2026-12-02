@@ -6,6 +6,7 @@ import '../../../models/restaurant_table.dart';
 import '../../../widgets/bora/bora_screen_app_bar.dart';
 import '../../../stores/partner_reservas_store.dart';
 
+import '../../../l10n/tr.dart';
 /// Reservas PRO F4 — form add/edit mesa.
 ///
 /// Modo dual via constructor `existing`:
@@ -76,7 +77,7 @@ class _PartnerTableFormScreenState extends State<PartnerTableFormScreen> {
     final numero = _numeroCtrl.text.trim();
     if (numero.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Número da mesa é obrigatório.')),
+        SnackBar(content: Text('Número da mesa é obrigatório.'.tr)),
       );
       return;
     }
@@ -109,7 +110,7 @@ class _PartnerTableFormScreenState extends State<PartnerTableFormScreen> {
       if (!mounted) return;
       messenger.showSnackBar(
         SnackBar(
-          content: Text(widget.isEdit ? 'Mesa actualizada.' : 'Mesa criada.'),
+          content: Text(widget.isEdit ? 'Mesa actualizada.'.tr : 'Mesa criada.'.tr),
           backgroundColor: AppColors.primary,
         ),
       );
@@ -130,7 +131,7 @@ class _PartnerTableFormScreenState extends State<PartnerTableFormScreen> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: BoraScreenAppBar(
-        title: widget.isEdit ? 'Editar mesa' : 'Adicionar mesa',
+        title: widget.isEdit ? 'Editar mesa'.tr : 'Adicionar mesa'.tr,
       ),
       body: SafeArea(
         child: Column(
@@ -148,18 +149,18 @@ class _PartnerTableFormScreenState extends State<PartnerTableFormScreen> {
                         TextField(
                           controller: _numeroCtrl,
                           maxLength: 20,
-                          decoration: const InputDecoration(
-                            labelText: 'Número / Identificação',
-                            hintText: 'Ex: 12, A1, T-3',
+                          decoration: InputDecoration(
+                            labelText: 'Número / Identificação'.tr,
+                            hintText: 'Ex: 12, A1, T-3'.tr,
                             border: OutlineInputBorder(),
                           ),
                         ),
                         const SizedBox(height: 12),
                         Row(
                           children: [
-                            const Expanded(
+                            Expanded(
                               child: Text(
-                                'Capacidade',
+                                'Capacidade'.tr,
                                 style: TextStyle(
                                   fontWeight: FontWeight.w700,
                                   color: AppColors.textPrimary,
@@ -194,8 +195,8 @@ class _PartnerTableFormScreenState extends State<PartnerTableFormScreen> {
                         const SizedBox(height: 12),
                         DropdownButtonFormField<String>(
                           initialValue: _zona,
-                          decoration: const InputDecoration(
-                            labelText: 'Zona',
+                          decoration: InputDecoration(
+                            labelText: 'Zona'.tr,
                             border: OutlineInputBorder(),
                           ),
                           items: [
@@ -212,8 +213,8 @@ class _PartnerTableFormScreenState extends State<PartnerTableFormScreen> {
                         const SizedBox(height: 12),
                         DropdownButtonFormField<String>(
                           initialValue: _shape,
-                          decoration: const InputDecoration(
-                            labelText: 'Forma',
+                          decoration: InputDecoration(
+                            labelText: 'Forma'.tr,
                             border: OutlineInputBorder(),
                           ),
                           items: [
@@ -232,8 +233,8 @@ class _PartnerTableFormScreenState extends State<PartnerTableFormScreen> {
                           controller: _notesCtrl,
                           maxLength: 200,
                           maxLines: 2,
-                          decoration: const InputDecoration(
-                            labelText: 'Notas (opcional)',
+                          decoration: InputDecoration(
+                            labelText: 'Notas (opcional)'.tr,
                             border: OutlineInputBorder(),
                           ),
                         ),
@@ -266,7 +267,7 @@ class _PartnerTableFormScreenState extends State<PartnerTableFormScreen> {
                         )
                       : Icon(widget.isEdit ? Icons.save : Icons.add),
                   label: Text(
-                    widget.isEdit ? 'Guardar' : 'Adicionar mesa',
+                    widget.isEdit ? 'Guardar'.tr : 'Adicionar mesa'.tr,
                     style: const TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w700,

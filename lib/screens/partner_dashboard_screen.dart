@@ -60,6 +60,8 @@ import 'partner/farmacia/parceiro_prescricoes_screen.dart';
 import 'partner/impressao/parceiro_impressoes_screen.dart' show ImpressaoPedidosCartao;
 import '../widgets/partner/farmacia_painel.dart';
 
+import '../widgets/partner/partner_lang_sync.dart';
+import '../l10n/tr.dart';
 class PartnerDashboardScreen extends StatefulWidget {
   const PartnerDashboardScreen({super.key, required this.restaurant});
 
@@ -69,24 +71,24 @@ class PartnerDashboardScreen extends StatefulWidget {
   /// a página única comprida passou a 4 separadores na barra de baixo.
   /// Pedidos (o de todos os dias), Menu (os produtos), Ganhos e Loja (o
   /// resto, em lista simples com ícone e texto). Lidos também pelos testes.
-  static const List<BoraSeparador> separadores = [
+  static List<BoraSeparador> get separadores => [
     BoraSeparador(
-      rotulo: 'Pedidos',
+      rotulo: 'Pedidos'.tr,
       icone: Icons.receipt_long_outlined,
       iconeAtivo: Icons.receipt_long,
     ),
     BoraSeparador(
-      rotulo: 'Menu',
+      rotulo: 'Menu'.tr,
       icone: Icons.restaurant_menu_outlined,
       iconeAtivo: Icons.restaurant_menu,
     ),
     BoraSeparador(
-      rotulo: 'Ganhos',
+      rotulo: 'Ganhos'.tr,
       icone: Icons.bar_chart_outlined,
       iconeAtivo: Icons.bar_chart,
     ),
     BoraSeparador(
-      rotulo: 'Loja',
+      rotulo: 'Loja'.tr,
       icone: Icons.storefront_outlined,
       iconeAtivo: Icons.storefront,
     ),
@@ -113,29 +115,29 @@ List<BoraLigacao> ligacoesDosGanhosParceiro({
       BoraLigacao(
         chave: 'detalhe_ganhos',
         icone: Icons.bar_chart,
-        titulo: 'Ver detalhe de ganhos',
-        subtitulo: 'Já transferido, por transferir e a entregar à Bora',
+        titulo: 'Ver detalhe de ganhos'.tr,
+        subtitulo: 'Já transferido, por transferir e a entregar à Bora'.tr,
         aoTocar: aoVerDetalhe,
       ),
       BoraLigacao(
         chave: 'receber_pagamentos',
         icone: Icons.account_balance_outlined,
-        titulo: 'Receber pagamentos',
-        subtitulo: 'Configura como recebes pelo Bora',
+        titulo: 'Receber pagamentos'.tr,
+        subtitulo: 'Configura como recebes pelo Bora'.tr,
         aoTocar: aoReceberPagamentos,
       ),
       BoraLigacao(
         chave: 'extrato',
         icone: Icons.receipt_long_outlined,
-        titulo: 'Extrato',
-        subtitulo: 'Movimentos, comissões e pagamentos',
+        titulo: 'Extrato'.tr,
+        subtitulo: 'Movimentos, comissões e pagamentos'.tr,
         aoTocar: aoVerExtrato,
       ),
       BoraLigacao(
         chave: 'dados_fiscais',
         icone: Icons.verified_user_outlined,
-        titulo: 'Dados fiscais',
-        subtitulo: 'O que falta para a loja abrir ao público',
+        titulo: 'Dados fiscais'.tr,
+        subtitulo: 'O que falta para a loja abrir ao público'.tr,
         aoTocar: aoDadosFiscais,
       ),
     ];
@@ -156,38 +158,38 @@ List<BoraLigacao> ligacoesDaLojaParceiro({
       BoraLigacao(
         chave: 'horarios',
         icone: Icons.schedule,
-        titulo: 'Horários de funcionamento',
-        subtitulo: 'Quando a loja abre e fecha',
+        titulo: 'Horários de funcionamento'.tr,
+        subtitulo: 'Quando a loja abre e fecha'.tr,
         aoTocar: aoAbrirHorarios,
       ),
       if (reservasPro)
         BoraLigacao(
           chave: 'reservas_pro',
           icone: Icons.event_seat,
-          titulo: 'Reservas Pro',
-          subtitulo: 'Mesas e reservas dos clientes',
+          titulo: 'Reservas Pro'.tr,
+          subtitulo: 'Mesas e reservas dos clientes'.tr,
           aoTocar: aoAbrirReservasPro,
         ),
       if (agendaMarcacoes)
         BoraLigacao(
           chave: 'agenda_marcacoes',
           icone: Icons.calendar_month,
-          titulo: 'Agenda de Marcações',
-          subtitulo: 'Marcações, serviços, profissionais e financeiro',
+          titulo: 'Agenda de Marcações'.tr,
+          subtitulo: 'Marcações, serviços, profissionais e financeiro'.tr,
           aoTocar: aoAbrirAgenda,
         ),
       BoraLigacao(
         chave: 'minha_conta',
         icone: Icons.account_circle_outlined,
-        titulo: 'A minha conta',
-        subtitulo: 'Perfil, dados da conta e terminar sessão',
+        titulo: 'A minha conta'.tr,
+        subtitulo: 'Perfil, dados da conta e terminar sessão'.tr,
         aoTocar: aoAbrirConta,
       ),
       BoraLigacao(
         chave: 'mudar_modo',
         icone: Icons.swap_horiz,
-        titulo: 'Mudar modo',
-        subtitulo: 'Voltar a escolher: cliente, estafeta ou parceiro',
+        titulo: 'Mudar modo'.tr,
+        subtitulo: 'Voltar a escolher: cliente, estafeta ou parceiro'.tr,
         aoTocar: aoMudarModo,
       ),
     ];
@@ -412,17 +414,17 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
         });
         messenger.showSnackBar(SnackBar(
           content: Text(ate == null
-              ? 'Loja a receber pedidos outra vez.'
-              : 'Loja em pausa até às ${r['volta_as']}. Volta sozinha.'),
+              ? 'Loja a receber pedidos outra vez.'.tr
+              : 'Loja em pausa até às {0}. Volta sozinha.'.trArgs([r['volta_as']])),
         ));
       } else {
-        messenger.showSnackBar(const SnackBar(
-            content: Text('Não foi possível mudar a pausa. Tenta de novo.')));
+        messenger.showSnackBar(SnackBar(
+            content: Text('Não foi possível mudar a pausa. Tenta de novo.'.tr)));
       }
     } catch (e) {
       debugPrint('[PartnerDashboard] partner_pausar_loja: $e');
-      messenger.showSnackBar(const SnackBar(
-          content: Text('Não foi possível mudar a pausa. Tenta de novo.')));
+      messenger.showSnackBar(SnackBar(
+          content: Text('Não foi possível mudar a pausa. Tenta de novo.'.tr)));
     } finally {
       if (mounted) setState(() => _aMudarPausa = false);
     }
@@ -435,21 +437,21 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const ListTile(
-              title: Text('Pausar a loja',
+            ListTile(
+              title: Text('Pausar a loja'.tr,
                   style: TextStyle(fontWeight: FontWeight.w700)),
               subtitle: Text(
-                  'Os clientes veem "Fechada temporariamente" e não fazem pedidos. A loja volta sozinha.'),
+                  'Os clientes veem "Fechada temporariamente" e não fazem pedidos. A loja volta sozinha.'.tr),
             ),
             for (final m in const [15, 30, 60])
               ListTile(
                 leading: const Icon(Icons.pause_circle_outline),
-                title: Text('$m minutos'),
+                title: Text('{0} minutos'.trArgs([m])),
                 onTap: () => Navigator.of(sheetCtx).pop(m),
               ),
             ListTile(
               leading: const Icon(Icons.nightlight_outlined),
-              title: const Text('Até fechar hoje'),
+              title: Text('Até fechar hoje'.tr),
               onTap: () => Navigator.of(sheetCtx).pop(-1),
             ),
             const SizedBox(height: 8),
@@ -533,7 +535,7 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
                     : 'cliente';
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: Text('Nova reserva de $clientName'),
+                content: Text('Nova reserva de {0}'.trArgs([clientName])),
                 backgroundColor: AppColors.warning,
                 duration: const Duration(seconds: 4),
               ),
@@ -659,7 +661,7 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
     // usamos 1200s como gate mínimo aqui (≈20 min).
     if (attempts < 1200) return;
     _shownDispatchModalForOrderIds.add(id);
-    final vendorName = rec['vendor_name'] as String? ?? 'Pedido';
+    final vendorName = rec['vendor_name'] as String? ?? 'Pedido'.tr;
     final totalRaw = rec['estimated_total'] ?? rec['price'];
     final total = totalRaw is num ? totalRaw.toDouble() : 0.0;
     unawaited(_showDispatchDecisionModal(
@@ -685,24 +687,23 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
       builder: (ctx) => AlertDialog(
         icon: const Icon(Icons.local_shipping_outlined,
             size: 36, color: AppColors.warning),
-        title: const Text('Sem estafetas disponíveis'),
+        title: Text('Sem estafetas disponíveis'.tr),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Já tentámos atribuir um estafeta ao pedido de "$vendorName" '
-              'durante $minutes minutos sem sucesso.',
+              'Já tentámos atribuir um estafeta ao pedido de "{0}" durante {1} minutos sem sucesso.'.trArgs([vendorName, minutes]),
               style: const TextStyle(fontSize: 15),
             ),
             const SizedBox(height: 12),
-            const Text(
-              'O que pretende fazer?',
+            Text(
+              'O que pretende fazer?'.tr,
               style: TextStyle(fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 8),
             Text(
-              'Total: ${euros.eur(total)}',
+              'Total: {0}'.trArgs([euros.eur(total)]),
               style: const TextStyle(
                   fontSize: 13, color: Colors.black54),
             ),
@@ -712,12 +713,12 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
           TextButton(
             style: TextButton.styleFrom(foregroundColor: AppColors.error),
             onPressed: () => Navigator.pop(ctx, 'cancel'),
-            child: const Text('Cancelar pedido'),
+            child: Text('Cancelar pedido'.tr),
           ),
           FilledButton.icon(
             onPressed: () => Navigator.pop(ctx, 'continue_10min'),
             icon: const Icon(Icons.timer_outlined),
-            label: const Text('Continuar +10 min'),
+            label: Text('Continuar +10 min'.tr),
           ),
         ],
       ),
@@ -733,8 +734,8 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
       );
       if (!mounted) return;
       final msg = action == 'continue_10min'
-          ? 'Continuamos a procurar estafeta…'
-          : 'Pedido cancelado.';
+          ? 'Continuamos a procurar estafeta…'.tr
+          : 'Pedido cancelado.'.tr;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(msg),
@@ -754,7 +755,7 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
       _shownDispatchModalForOrderIds.remove(orderId);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(_semDetalhe(e, 'Não foi possível registar a decisão. Tente outra vez.')),
+          content: Text(_semDetalhe(e, 'Não foi possível registar a decisão. Tente outra vez.'.tr)),
           backgroundColor: AppColors.error,
         ),
       );
@@ -806,17 +807,17 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Padding(
+              Padding(
                 padding: EdgeInsets.fromLTRB(20, 16, 20, 4),
                 child: Text(
-                  'Aceitar pedido — fica pronto em quanto tempo?',
+                  'Aceitar pedido — fica pronto em quanto tempo?'.tr,
                   style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
                 ),
               ),
-              const Padding(
+              Padding(
                 padding: EdgeInsets.fromLTRB(20, 0, 20, 8),
                 child: Text(
-                  'Chamamos o estafeta a tempo de chegar quando estiver pronto.',
+                  'Chamamos o estafeta a tempo de chegar quando estiver pronto.'.tr,
                   style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
                 ),
               ),
@@ -828,7 +829,7 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
                   children: [
                     for (final m in _kTempoPreparacao)
                       ChoiceChip(
-                        label: Text('$m min'),
+                        label: Text('{0} min'.trArgs([m])),
                         selected: m == padrao,
                         onSelected: (_) => Navigator.of(sheetCtx).pop(m),
                       ),
@@ -889,8 +890,8 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
           IncomingJobAlert.show(
             id: order.id,
             type: 'new_order',
-            title: '🔔 Novo pedido!',
-            body: 'Toca para abrir e aceitar o pedido.',
+            title: '🔔 Novo pedido!'.tr,
+            body: 'Toca para abrir e aceitar o pedido.'.tr,
             extraPayload: {'orderId': order.id},
           );
         }
@@ -909,7 +910,7 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
   }
 
   String _ordersLabel(int count) {
-    return count == 1 ? '1 pedido entregue' : '$count pedidos entregues';
+    return count == 1 ? '1 pedido entregue'.tr : '{0} pedidos entregues'.trArgs([count]);
   }
 
   // ── Lojas que não são de comida (17/11/2026) — "Quando chamamos o estafeta?"
@@ -952,10 +953,8 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
     final agora = DateTime.now();
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(accepted
-          ? 'Pedido aceite — #$shortId. '
-              '${textoFicaPronto(escolha.prontoEm(agora), agora)}.'
-          : 'Não foi possível aceitar o pedido — #$shortId.'
-              '${motivoAceitarComHora(erro)}'),
+          ? 'Pedido aceite — #{0}. {1}.'.trArgs([shortId, textoFicaPronto(escolha.prontoEm(agora), agora)])
+          : 'Não foi possível aceitar o pedido — #{0}.{1}'.trArgs([shortId, motivoAceitarComHora(erro)])),
     ));
   }
 
@@ -1089,9 +1088,9 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
                     } catch (_) {
                       // 2026-10-03: a falha deixou de ser muda (o store já repôs
                       // o estado real no ecrã).
-                      messenger.showSnackBar(const SnackBar(
+                      messenger.showSnackBar(SnackBar(
                           content: Text(
-                              'Não foi possível mudar o estado da loja. Verifica a ligação e tenta de novo.')));
+                              'Não foi possível mudar o estado da loja. Verifica a ligação e tenta de novo.'.tr)));
                     }
                   },
                   child: Padding(
@@ -1110,7 +1109,7 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
                         ),
                         const SizedBox(width: 4),
                         Text(
-                          currentRestaurant.isOnline ? 'Aberta' : 'Fechada',
+                          currentRestaurant.isOnline ? 'Aberta'.tr : 'Fechada'.tr,
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: currentRestaurant.isOnline
                                 ? Colors.greenAccent
@@ -1142,6 +1141,8 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
         // m10_consertos_m8 procura-a depois do Aberta/Fechada do título.
         // ignore: prefer_const_literals_to_create_immutables
         actions: [
+          // [02/12/2026] PT/EN do painel, gravado na conta do parceiro.
+          const PartnerLanguageToggle(),
           const NotificationBell(),
           // MULTI-PAPEL (2026-08-06) — só aparece com 2+ papéis; troca para
           // Cliente sem sair da sessão (ver `ProfileSwitcherButton`).
@@ -1250,7 +1251,7 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
                           context, historicalPartnerOrders),
                       icon: const Icon(Icons.history, size: 18),
                       label: Text(
-                          'Ver Histórico (${historicalPartnerOrders.length})'),
+                          'Ver Histórico ({0})'.trArgs([historicalPartnerOrders.length])),
                     ),
                   ),
                 _OrdersSection(
@@ -1296,8 +1297,8 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
                         ? order.id.substring(0, 6).toUpperCase()
                         : order.id.toUpperCase();
                     final message = accepted
-                        ? 'Pedido aceite — #$shortId. Pronto em $prep min.'
-                        : 'Não foi possível aceitar o pedido — #$shortId.';
+                        ? 'Pedido aceite — #{0}. Pronto em {1} min.'.trArgs([shortId, prep])
+                        : 'Não foi possível aceitar o pedido — #{0}.'.trArgs([shortId]);
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(content: Text(message)),
                     );
@@ -1311,8 +1312,8 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
                         ? order.id.substring(0, 6).toUpperCase()
                         : order.id.toUpperCase();
                     final message = rejected
-                        ? 'Pedido rejeitado — #$shortId.'
-                        : 'Não foi possível rejeitar o pedido — #$shortId.';
+                        ? 'Pedido rejeitado — #{0}.'.trArgs([shortId])
+                        : 'Não foi possível rejeitar o pedido — #{0}.'.trArgs([shortId]);
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(content: Text(message)),
                     );
@@ -1324,8 +1325,8 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
                         ? order.id.substring(0, 6).toUpperCase()
                         : order.id.toUpperCase();
                     final message = ready
-                        ? 'Estafeta a caminho — #$shortId'
-                        : 'Não foi possível chamar o estafeta — #$shortId.';
+                        ? 'Estafeta a caminho — #{0}'.trArgs([shortId])
+                        : 'Não foi possível chamar o estafeta — #{0}.'.trArgs([shortId]);
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(content: Text(message)),
                     );
@@ -1333,7 +1334,7 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
                 ),
                 const SizedBox(height: 24),
                 Text(
-                  'Ações rápidas',
+                  'Ações rápidas'.tr,
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
                 const SizedBox(height: 12),
@@ -1341,9 +1342,9 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
                 // separador "Menu" da barra de baixo.
                 _ActionButton(
                   icon: Icons.local_shipping_outlined,
-                  label: 'Chamar estafeta',
+                  label: 'Chamar estafeta'.tr,
                   description:
-                      'Cliente pediu ao balcão ou por telefone? Chama um estafeta para lhe levar a encomenda.',
+                      'Cliente pediu ao balcão ou por telefone? Chama um estafeta para lhe levar a encomenda.'.tr,
                   onPressed: () {
                     Navigator.of(context).push(
                       MaterialPageRoute(
@@ -1574,7 +1575,7 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
                       const Icon(Icons.history),
                       const SizedBox(width: 8),
                       Text(
-                        'Histórico (${history.length})',
+                        'Histórico ({0})'.trArgs([history.length]),
                         style: Theme.of(sheetCtx).textTheme.titleMedium?.copyWith(
                               fontWeight: FontWeight.w700,
                             ),
@@ -1599,10 +1600,10 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
                           ? Colors.green.shade700
                           : Colors.red.shade700;
                       final statusLabel = o.status == OrderStatus.delivered
-                          ? 'Entregue'
+                          ? 'Entregue'.tr
                           : o.status == OrderStatus.cancelled
-                              ? 'Cancelado'
-                              : 'Rejeitado';
+                              ? 'Cancelado'.tr
+                              : 'Rejeitado'.tr;
                       final when = _formatHistoryDate(o.createdAt);
                       return Card(
                         margin: EdgeInsets.zero,
@@ -1640,7 +1641,7 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
                                   Text(
                                     _recebe(o) == null
                                         ? ''
-                                        : 'Recebes ${euros.eur(_recebe(o)!)}',
+                                        : 'Recebes {0}'.trArgs([euros.eur(_recebe(o)!)]),
                                     style: const TextStyle(
                                       fontWeight: FontWeight.w700,
                                     ),
@@ -1718,7 +1719,7 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
         dt.day == now.day;
     final hh = dt.hour.toString().padLeft(2, '0');
     final mm = dt.minute.toString().padLeft(2, '0');
-    if (sameDay) return 'Hoje · $hh:$mm';
+    if (sameDay) return 'Hoje · {0}:{1}'.trArgs([hh, mm]);
     final dd = dt.day.toString().padLeft(2, '0');
     final mo = dt.month.toString().padLeft(2, '0');
     return '$dd/$mo · $hh:$mm';
@@ -1766,9 +1767,9 @@ class _OrdersSection extends StatelessWidget {
               Icon(Icons.event_available,
                   color: Theme.of(context).colorScheme.primary),
               const SizedBox(width: 12),
-              const Expanded(
+              Expanded(
                 child: Text(
-                  'Nenhum pedido pendente no momento.',
+                  'Nenhum pedido pendente no momento.'.tr,
                   style: TextStyle(fontWeight: FontWeight.w500),
                 ),
               ),
@@ -1947,7 +1948,7 @@ class _PartnerOrderCardState extends State<_PartnerOrderCard>
                     ),
                   ),
                   Text(
-                    isNew ? 'Novo pedido' : order.status.label,
+                    isNew ? 'Novo pedido'.tr : order.status.label,
                     style: theme.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w700,
                       color: isNew ? theme.colorScheme.primary : null,
@@ -1960,7 +1961,7 @@ class _PartnerOrderCardState extends State<_PartnerOrderCard>
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Text(
-                  'Recebes',
+                  'Recebes'.tr,
                   style: theme.textTheme.labelSmall
                       ?.copyWith(color: Colors.grey.shade600),
                 ),
@@ -1993,7 +1994,7 @@ class _PartnerOrderCardState extends State<_PartnerOrderCard>
             if ((order.clientPhone ?? '').isNotEmpty)
               IconButton(
                 icon: const Icon(Icons.phone, size: 20),
-                tooltip: 'Ligar cliente',
+                tooltip: 'Ligar cliente'.tr,
                 onPressed: () async {
                   final uri = Uri(scheme: 'tel', path: order.clientPhone!);
                   if (await canLaunchUrl(uri)) {
@@ -2009,7 +2010,7 @@ class _PartnerOrderCardState extends State<_PartnerOrderCard>
               order: order,
               senderType: ChatSenderType.partner,
               chatTarget: ChatTarget.client,
-              label: 'Chat cliente',
+              label: 'Chat cliente'.tr,
               compact: true,
             ),
           ],
@@ -2024,7 +2025,7 @@ class _PartnerOrderCardState extends State<_PartnerOrderCard>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Estafeta',
+                      'Estafeta'.tr,
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: Colors.grey.shade600,
                       ),
@@ -2032,7 +2033,7 @@ class _PartnerOrderCardState extends State<_PartnerOrderCard>
                     Text(
                       (order.driverPhone ?? '').isNotEmpty
                           ? order.driverPhone!
-                          : 'Em trânsito',
+                          : 'Em trânsito'.tr,
                       style: const TextStyle(fontWeight: FontWeight.w600),
                     ),
                   ],
@@ -2041,7 +2042,7 @@ class _PartnerOrderCardState extends State<_PartnerOrderCard>
               if ((order.driverPhone ?? '').isNotEmpty)
                 IconButton(
                   icon: const Icon(Icons.phone, size: 20),
-                  tooltip: 'Ligar estafeta',
+                  tooltip: 'Ligar estafeta'.tr,
                   onPressed: () async {
                     final uri = Uri(scheme: 'tel', path: order.driverPhone!);
                     if (await canLaunchUrl(uri)) {
@@ -2055,7 +2056,7 @@ class _PartnerOrderCardState extends State<_PartnerOrderCard>
                 order: order,
                 senderType: ChatSenderType.partner,
                 chatTarget: ChatTarget.driver,
-                label: 'Chat estafeta',
+                label: 'Chat estafeta'.tr,
                 compact: true,
               ),
             ],
@@ -2064,7 +2065,7 @@ class _PartnerOrderCardState extends State<_PartnerOrderCard>
         if ((order.dropoffAddress ?? '').isNotEmpty ||
             order.destination != null)
           _InfoRow(
-            label: 'Entrega',
+            label: 'Entrega'.tr,
             value: '',
             valueWidget: AddressText(
               rawAddress: order.dropoffAddress,
@@ -2102,12 +2103,7 @@ class _PartnerOrderCardState extends State<_PartnerOrderCard>
             ),
             child: Text(
               // app-15-11: dia e hora de Lisboa, não os do aparelho.
-              '📅 Encomenda para '
-              '${horaLisboa(order.scheduledFor!).day.toString().padLeft(2, '0')}/'
-              '${horaLisboa(order.scheduledFor!).month.toString().padLeft(2, '0')} às '
-              '${horaLisboa(order.scheduledFor!).hour.toString().padLeft(2, '0')}:'
-              '${horaLisboa(order.scheduledFor!).minute.toString().padLeft(2, '0')}'
-              '${order.prepTimeMinutes != null ? ' · aceite (${order.prepTimeMinutes} min)' : ''}',
+              '📅 Encomenda para {0}/{1} às {2}:{3}{4}'.trArgs([horaLisboa(order.scheduledFor!).day.toString().padLeft(2, '0'), horaLisboa(order.scheduledFor!).month.toString().padLeft(2, '0'), horaLisboa(order.scheduledFor!).hour.toString().padLeft(2, '0'), horaLisboa(order.scheduledFor!).minute.toString().padLeft(2, '0'), order.prepTimeMinutes != null ? ' · aceite (${order.prepTimeMinutes} min)' : '']),
               style: const TextStyle(
                 fontWeight: FontWeight.w700,
                 fontSize: 13,
@@ -2118,7 +2114,7 @@ class _PartnerOrderCardState extends State<_PartnerOrderCard>
           const SizedBox(height: 10),
         ],
         Text(
-          'Itens',
+          'Itens'.tr,
           style:
               theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
         ),
@@ -2127,7 +2123,7 @@ class _PartnerOrderCardState extends State<_PartnerOrderCard>
           Text(
             order.customerNotes?.isNotEmpty == true
                 ? order.customerNotes!
-                : 'Detalhes indisponíveis.',
+                : 'Detalhes indisponíveis.'.tr,
           )
         else
           ...order.items.map(
@@ -2137,7 +2133,7 @@ class _PartnerOrderCardState extends State<_PartnerOrderCard>
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '• ${item.quantity} × ${item.name} — ${euros.eur(item.price * item.quantity)}',
+                    '• {0} × {1} — {2}'.trArgs([item.quantity, item.name, euros.eur(item.price * item.quantity)]),
                   ),
                   // Opções escolhidas pelo cliente (acompanhamentos, extras,
                   // toppings...) — o parceiro precisa de as ver para preparar.
@@ -2199,7 +2195,7 @@ class _PartnerOrderCardState extends State<_PartnerOrderCard>
                 child: ElevatedButton.icon(
                   onPressed: () => _showTakeawayEtaPicker(order),
                   icon: const Icon(Icons.timer_outlined),
-                  label: const Text('Aceitar com ETA'),
+                  label: Text('Aceitar com ETA'.tr),
                 ),
               ),
               const SizedBox(width: 12),
@@ -2207,7 +2203,7 @@ class _PartnerOrderCardState extends State<_PartnerOrderCard>
                 child: OutlinedButton.icon(
                   onPressed: () => widget.onReject(order),
                   icon: const Icon(Icons.close),
-                  label: const Text('Rejeitar'),
+                  label: Text('Rejeitar'.tr),
                 ),
               ),
             ] else if (order.status == OrderStatus.created) ...[
@@ -2219,7 +2215,7 @@ class _PartnerOrderCardState extends State<_PartnerOrderCard>
                       widget.onAccept(order);
                     },
                     icon: const Icon(Icons.check),
-                    label: const Text('Aceitar pedido'),
+                    label: Text('Aceitar pedido'.tr),
                   ),
                 ),
               ),
@@ -2232,7 +2228,7 @@ class _PartnerOrderCardState extends State<_PartnerOrderCard>
                       widget.onReject(order);
                     },
                     icon: const Icon(Icons.close),
-                    label: const Text('Rejeitar'),
+                    label: Text('Rejeitar'.tr),
                   ),
                 ),
               ),
@@ -2317,19 +2313,19 @@ class _PartnerOrderCardState extends State<_PartnerOrderCard>
                 ),
               ),
               const SizedBox(height: 12),
-              const Padding(
+              Padding(
                 padding: EdgeInsets.symmetric(horizontal: 20),
                 child: Text(
-                  'Aceitar pedido — tempo de preparação',
+                  'Aceitar pedido — tempo de preparação'.tr,
                   style:
                       TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
                 ),
               ),
-              const Padding(
+              Padding(
                 padding:
                     EdgeInsets.symmetric(horizontal: 20, vertical: 4),
                 child: Text(
-                  'O cliente será notificado com este tempo.',
+                  'O cliente será notificado com este tempo.'.tr,
                   style: TextStyle(fontSize: 12, color: Colors.grey),
                 ),
               ),
@@ -2342,7 +2338,7 @@ class _PartnerOrderCardState extends State<_PartnerOrderCard>
                     color: isDefault ? AppColors.success : null,
                   ),
                   title: Text(
-                    '$mins minutos',
+                    '{0} minutos'.trArgs([mins]),
                     style: TextStyle(
                       fontWeight:
                           isDefault ? FontWeight.w700 : FontWeight.w500,
@@ -2350,8 +2346,8 @@ class _PartnerOrderCardState extends State<_PartnerOrderCard>
                     ),
                   ),
                   trailing: isDefault
-                      ? const Text(
-                          'Padrão',
+                      ? Text(
+                          'Padrão'.tr,
                           style: TextStyle(
                             fontSize: 12,
                             color: AppColors.success,
@@ -2394,7 +2390,7 @@ class _PartnerOrderCardState extends State<_PartnerOrderCard>
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Pedido aceite — pronto em $chosen min'),
+            content: Text('Pedido aceite — pronto em {0} min'.trArgs([chosen])),
             duration: const Duration(seconds: 3),
           ),
         );
@@ -2403,7 +2399,7 @@ class _PartnerOrderCardState extends State<_PartnerOrderCard>
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(_semDetalhe(e, 'Não foi possível aceitar o pedido. Tente outra vez.')),
+            content: Text(_semDetalhe(e, 'Não foi possível aceitar o pedido. Tente outra vez.'.tr)),
             backgroundColor: Colors.red.shade700,
           ),
         );
@@ -2430,8 +2426,8 @@ class _PartnerOrderCardState extends State<_PartnerOrderCard>
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(code.isEmpty
-                ? 'Cliente notificado'
-                : 'Cliente notificado — código de levantamento: $code'),
+                ? 'Cliente notificado'.tr
+                : 'Cliente notificado — código de levantamento: {0}'.trArgs([code])),
             duration: const Duration(seconds: 4),
           ),
         );
@@ -2440,7 +2436,7 @@ class _PartnerOrderCardState extends State<_PartnerOrderCard>
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(_semDetalhe(e, 'Não foi possível marcar como pronto. Tente outra vez.')),
+            content: Text(_semDetalhe(e, 'Não foi possível marcar como pronto. Tente outra vez.'.tr)),
             backgroundColor: Colors.red.shade700,
           ),
         );
@@ -2464,8 +2460,8 @@ class _PartnerOrderCardState extends State<_PartnerOrderCard>
       );
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Levantamento confirmado — bom dia!'),
+          SnackBar(
+            content: Text('Levantamento confirmado — bom dia!'.tr),
             duration: Duration(seconds: 2),
           ),
         );
@@ -2474,7 +2470,7 @@ class _PartnerOrderCardState extends State<_PartnerOrderCard>
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(_semDetalhe(e, 'Não foi possível marcar como levantado. Tente outra vez.')),
+            content: Text(_semDetalhe(e, 'Não foi possível marcar como levantado. Tente outra vez.'.tr)),
             backgroundColor: Colors.red.shade700,
           ),
         );
@@ -2504,7 +2500,7 @@ class _PartnerOrderCardState extends State<_PartnerOrderCard>
                     ),
                   )
                 : const Icon(Icons.notifications_active),
-            label: Text(busy ? 'A marcar...' : 'Marcar como Pronto'),
+            label: Text(busy ? 'A marcar...'.tr : 'Marcar como Pronto'.tr),
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.accent,
               foregroundColor: Colors.white,
@@ -2528,8 +2524,8 @@ class _PartnerOrderCardState extends State<_PartnerOrderCard>
                   )
                 : const Icon(Icons.check_circle_outline),
             label: Text(busy
-                ? 'A confirmar...'
-                : 'Cliente apareceu — Confirmar levantamento'),
+                ? 'A confirmar...'.tr
+                : 'Cliente apareceu — Confirmar levantamento'.tr),
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.primary,
               foregroundColor: Colors.white,
@@ -2543,7 +2539,7 @@ class _PartnerOrderCardState extends State<_PartnerOrderCard>
           child: ElevatedButton.icon(
             onPressed: null,
             icon: const Icon(Icons.check_circle),
-            label: const Text('Levantado ✓'),
+            label: Text('Levantado ✓'.tr),
             style: ElevatedButton.styleFrom(
               disabledBackgroundColor: AppColors.primary,
               disabledForegroundColor: Colors.white,
@@ -2596,7 +2592,7 @@ class _PartnerOrderCardState extends State<_PartnerOrderCard>
                       ),
                     )
                   : const Icon(Icons.delivery_dining),
-              label: Text(busy ? 'A chamar...' : 'Chamar estafeta já'),
+              label: Text(busy ? 'A chamar...'.tr : 'Chamar estafeta já'.tr),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.accent,
                 foregroundColor: Colors.white,
@@ -2619,7 +2615,7 @@ class _PartnerOrderCardState extends State<_PartnerOrderCard>
                 color: Colors.white70,
               ),
             ),
-            label: const Text('À procura de estafeta...'),
+            label: Text('À procura de estafeta...'.tr),
             style: ElevatedButton.styleFrom(
               disabledBackgroundColor: Colors.grey.shade400,
               disabledForegroundColor: Colors.white,
@@ -2636,7 +2632,7 @@ class _PartnerOrderCardState extends State<_PartnerOrderCard>
           child: ElevatedButton.icon(
             onPressed: null,
             icon: const Icon(Icons.directions_bike),
-            label: const Text('Estafeta a caminho'),
+            label: Text('Estafeta a caminho'.tr),
             style: ElevatedButton.styleFrom(
               disabledBackgroundColor: Colors.grey.shade400,
               disabledForegroundColor: Colors.white,
@@ -2651,7 +2647,7 @@ class _PartnerOrderCardState extends State<_PartnerOrderCard>
           child: ElevatedButton.icon(
             onPressed: null,
             icon: const Icon(Icons.check_circle),
-            label: const Text('Entregue ✓'),
+            label: Text('Entregue ✓'.tr),
             style: ElevatedButton.styleFrom(
               disabledBackgroundColor: AppColors.primary,
               disabledForegroundColor: Colors.white,
@@ -2703,16 +2699,16 @@ class _TakeawayBadge extends StatelessWidget {
 
     String detail;
     if (order.status == OrderStatus.readyForPickup && code != null) {
-      detail = 'Código: $code';
+      detail = 'Código: {0}'.trArgs([code]);
     } else if (order.status == OrderStatus.preparing && readyAt != null) {
       final pronto = horaLisboa(readyAt); // app-15-11: hora de Lisboa, não UTC
       final hh = pronto.hour.toString().padLeft(2, '0');
       final mm = pronto.minute.toString().padLeft(2, '0');
-      detail = 'Pronto às $hh:$mm';
+      detail = 'Pronto às {0}:{1}'.trArgs([hh, mm]);
     } else if (order.status == OrderStatus.preparing && prep != null) {
-      detail = '~$prep min';
+      detail = '~{0} min'.trArgs([prep]);
     } else {
-      detail = 'Cliente vai levantar';
+      detail = 'Cliente vai levantar'.tr;
     }
 
     return Container(
@@ -2730,7 +2726,7 @@ class _TakeawayBadge extends StatelessWidget {
               size: 16, color: AppColors.success),
           const SizedBox(width: 6),
           Text(
-            'Takeaway · $detail',
+            'Takeaway · {0}'.trArgs([detail]),
             style: const TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w600,
@@ -2762,15 +2758,15 @@ class _TakeawayPaymentIndicator extends StatelessWidget {
     if (isCash) {
       color = Colors.orange.shade800;
       icon = Icons.payments_outlined;
-      label = 'Receber ${euros.eur(order.total)} na loja';
+      label = 'Receber {0} na loja'.trArgs([euros.eur(order.total)]);
     } else if (isPaid) {
       color = AppColors.success;
       icon = Icons.check_circle_outline;
-      label = 'Pago online';
+      label = 'Pago online'.tr;
     } else {
       color = Colors.grey.shade700;
       icon = Icons.hourglass_empty;
-      label = 'Pagamento online pendente';
+      label = 'Pagamento online pendente'.tr;
     }
 
     return Container(
@@ -2825,7 +2821,7 @@ class _CurbsideAlert extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'CURBSIDE — cliente espera no carro',
+                  'CURBSIDE — cliente espera no carro'.tr,
                   style: TextStyle(
                     fontWeight: FontWeight.w700,
                     color: Colors.orange.shade900,
@@ -2899,19 +2895,19 @@ class _EarningsSummary extends StatelessWidget {
         final isCompact = constraints.maxWidth < 600;
         final cards = <Widget>[
           _EarningCard(
-            title: 'Ganhos hoje',
+            title: 'Ganhos hoje'.tr,
             subtitle: todayLabel,
             amount: todayAmount,
             icon: Icons.today_outlined,
           ),
           _EarningCard(
-            title: 'Ganhos semana',
+            title: 'Ganhos semana'.tr,
             subtitle: weekLabel,
             amount: weekAmount,
             icon: Icons.date_range_outlined,
           ),
           _EarningCard(
-            title: 'Ganhos totais',
+            title: 'Ganhos totais'.tr,
             subtitle: totalLabel,
             amount: totalAmount,
             icon: Icons.savings_outlined,
@@ -3029,7 +3025,7 @@ class _OverviewCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Resumo do catálogo',
+              'Resumo do catálogo'.tr,
               style: theme.textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.w600,
               ),
@@ -3038,21 +3034,21 @@ class _OverviewCard extends StatelessWidget {
             Row(
               children: [
                 _OverviewStat(
-                  label: 'Total',
+                  label: 'Total'.tr,
                   value: '$totalProducts',
                   icon: Icons.layers_outlined,
                   color: theme.colorScheme.primary,
                 ),
                 const SizedBox(width: 16),
                 _OverviewStat(
-                  label: 'Disponíveis',
+                  label: 'Disponíveis'.tr,
                   value: '$availableProducts',
                   icon: Icons.check_circle_outline,
                   color: Colors.green.shade600,
                 ),
                 const SizedBox(width: 16),
                 _OverviewStat(
-                  label: 'Indisponíveis',
+                  label: 'Indisponíveis'.tr,
                   value: '$unavailable',
                   icon: Icons.pause_circle_outline,
                   color: Colors.orange.shade600,
@@ -3135,14 +3131,14 @@ class _ReservationsToggleCard extends StatelessWidget {
         value: enabled,
         onChanged: onChanged,
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-        title: const Text(
-          'Aceitar reservas de mesa',
+        title: Text(
+          'Aceitar reservas de mesa'.tr,
           style: TextStyle(fontWeight: FontWeight.w600),
         ),
         subtitle: Text(
           enabled
-              ? 'O botão "Reservar mesa" aparece aos clientes.'
-              : 'Desligado — reservas ocultas aos clientes. (BR §14.10)',
+              ? 'O botão "Reservar mesa" aparece aos clientes.'.tr
+              : 'Desligado — reservas ocultas aos clientes. (BR §14.10)'.tr,
           style: const TextStyle(fontSize: 12),
         ),
         activeColor: AppColors.primary,
@@ -3231,14 +3227,14 @@ class _TakeawayToggleCardState extends State<_TakeawayToggleCard> {
             onChanged: widget.onToggleTakeaway,
             contentPadding:
                 const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-            title: const Text(
-              'Aceitar pedidos para levantamento (Takeaway)',
+            title: Text(
+              'Aceitar pedidos para levantamento (Takeaway)'.tr,
               style: TextStyle(fontWeight: FontWeight.w600),
             ),
             subtitle: Text(
               takeawayEnabled
-                  ? 'O botão "Ir buscar" aparece aos clientes.'
-                  : 'Desligado — só entrega. (BR §14.9)',
+                  ? 'O botão "Ir buscar" aparece aos clientes.'.tr
+                  : 'Desligado — só entrega. (BR §14.9)'.tr,
               style: const TextStyle(fontSize: 12),
             ),
             activeColor: AppColors.primary,
@@ -3250,14 +3246,14 @@ class _TakeawayToggleCardState extends State<_TakeawayToggleCard> {
               onChanged: widget.onToggleCurbside,
               contentPadding:
                   const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-              title: const Text(
-                'Permitir levantamento no carro (Curbside)',
+              title: Text(
+                'Permitir levantamento no carro (Curbside)'.tr,
                 style: TextStyle(fontWeight: FontWeight.w600),
               ),
               subtitle: Text(
                 curbsideEnabled
-                    ? 'Cliente pode informar matrícula e esperar no carro.'
-                    : 'Apenas levantamento ao balcão.',
+                    ? 'Cliente pode informar matrícula e esperar no carro.'.tr
+                    : 'Apenas levantamento ao balcão.'.tr,
                 style: const TextStyle(fontSize: 12),
               ),
               activeColor: AppColors.accent,
@@ -3267,16 +3263,16 @@ class _TakeawayToggleCardState extends State<_TakeawayToggleCard> {
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
               child: Row(
                 children: [
-                  const Expanded(
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Tempo de preparação padrão',
+                          'Tempo de preparação padrão'.tr,
                           style: TextStyle(fontWeight: FontWeight.w600),
                         ),
                         Text(
-                          'Em minutos (3-60). Aparece pré-seleccionado ao aceitar.',
+                          'Em minutos (3-60). Aparece pré-seleccionado ao aceitar.'.tr,
                           style: TextStyle(fontSize: 12, color: Colors.grey),
                         ),
                       ],
@@ -3390,8 +3386,8 @@ class _PendingReservationsBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final label = count == 1
-        ? '1 reserva pendente'
-        : '$count reservas pendentes';
+        ? '1 reserva pendente'.tr
+        : '{0} reservas pendentes'.trArgs([count]);
     return Material(
       color: AppColors.warning,
       borderRadius: BorderRadius.circular(12),
@@ -3417,8 +3413,8 @@ class _PendingReservationsBadge extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 2),
-                    const Text(
-                      'Toca para abrir Reservas Pro',
+                    Text(
+                      'Toca para abrir Reservas Pro'.tr,
                       style: TextStyle(
                         color: Colors.white,
                         fontSize: 12,
@@ -3467,8 +3463,8 @@ class _PausaLojaCard extends StatelessWidget {
             Expanded(
               child: Text(
                 emPausa
-                    ? 'Loja em pausa — volta às ${voltaAs ?? '--:--'}'
-                    : 'Muito trabalho? Pausa a loja uns minutos.',
+                    ? 'Loja em pausa — volta às {0}'.trArgs([voltaAs ?? '--:--'])
+                    : 'Muito trabalho? Pausa a loja uns minutos.'.tr,
                 style: const TextStyle(fontWeight: FontWeight.w600),
               ),
             ),
@@ -3481,7 +3477,7 @@ class _PausaLojaCard extends StatelessWidget {
                   )
                 : TextButton(
                     onPressed: emPausa ? onRetomar : onPausar,
-                    child: Text(emPausa ? 'Retomar' : 'Pausar'),
+                    child: Text(emPausa ? 'Retomar'.tr : 'Pausar'.tr),
                   ),
           ],
         ),

@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../../config/app_colors.dart';
 import '../../../stores/partner_reservas_store.dart';
 
+import '../../../l10n/tr.dart';
 /// Reservas PRO F4 — configurações partner: turn times + pacing rules.
 ///
 /// 2 tabs (OpenTable pacing manager + Tock turn time inspired).
@@ -99,7 +100,7 @@ class _PartnerPacingRulesScreenState extends State<PartnerPacingRulesScreen>
   }
 
   Future<void> _deleteTurnTime(String id) async {
-    final ok = await _confirmDelete('Remover este tempo?');
+    final ok = await _confirmDelete('Remover este tempo?'.tr);
     if (ok != true || !mounted) return;
     try {
       await context.read<PartnerReservasStore>().deleteTurnTime(id);
@@ -108,7 +109,7 @@ class _PartnerPacingRulesScreenState extends State<PartnerPacingRulesScreen>
   }
 
   Future<void> _deletePacingRule(String id) async {
-    final ok = await _confirmDelete('Remover esta regra?');
+    final ok = await _confirmDelete('Remover esta regra?'.tr);
     if (ok != true || !mounted) return;
     try {
       await context.read<PartnerReservasStore>().deletePacingRule(id);
@@ -124,12 +125,12 @@ class _PartnerPacingRulesScreenState extends State<PartnerPacingRulesScreen>
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Não'),
+            child: Text('Não'.tr),
           ),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: Colors.red),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Remover'),
+            child: Text('Remover'.tr),
           ),
         ],
       ),
@@ -137,7 +138,7 @@ class _PartnerPacingRulesScreenState extends State<PartnerPacingRulesScreen>
   }
 
   String _dayLabel(int? day) =>
-      day == null ? 'Todos os dias' : _dayNames[day.clamp(0, 6)];
+      day == null ? 'Todos os dias'.tr : _dayNames[day.clamp(0, 6)];
 
   @override
   Widget build(BuildContext context) {
@@ -151,8 +152,8 @@ class _PartnerPacingRulesScreenState extends State<PartnerPacingRulesScreen>
         flexibleSpace: const DecoratedBox(
           decoration: BoxDecoration(gradient: AppColors.headerGradient),
         ),
-        title: const Text(
-          'Configurações',
+        title: Text(
+          'Configurações'.tr,
           style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
         ),
         bottom: TabBar(
@@ -160,9 +161,9 @@ class _PartnerPacingRulesScreenState extends State<PartnerPacingRulesScreen>
           labelColor: Colors.white,
           unselectedLabelColor: Colors.white70,
           indicatorColor: Colors.white,
-          tabs: const [
-            Tab(text: 'Tempos de mesa'),
-            Tab(text: 'Pacing'),
+          tabs: [
+            Tab(text: 'Tempos de mesa'.tr),
+            Tab(text: 'Pacing'.tr),
           ],
         ),
       ),
@@ -194,8 +195,8 @@ class _PartnerPacingRulesScreenState extends State<PartnerPacingRulesScreen>
         final list = snap.data ?? const [];
         if (list.isEmpty) {
           return _emptyBox(
-            'Sem tempos definidos.',
-            'Define quanto tempo a mesa fica ocupada por tamanho de grupo.',
+            'Sem tempos definidos.'.tr,
+            'Define quanto tempo a mesa fica ocupada por tamanho de grupo.'.tr,
           );
         }
         return RefreshIndicator(
@@ -212,8 +213,7 @@ class _PartnerPacingRulesScreenState extends State<PartnerPacingRulesScreen>
                   leading: const Icon(Icons.timer_outlined,
                       color: AppColors.primary),
                   title: Text(
-                    'Pessoas ${r['party_size_min']}-${r['party_size_max']}'
-                    ' • ${r['minutes']} min',
+                    'Pessoas {0}-{1} • {2} min'.trArgs([r['party_size_min'], r['party_size_max'], r['minutes']]),
                   ),
                   subtitle: Text(_dayLabel(r['day_of_week'] as int?)),
                   trailing: IconButton(
@@ -243,8 +243,8 @@ class _PartnerPacingRulesScreenState extends State<PartnerPacingRulesScreen>
         final list = snap.data ?? const [];
         if (list.isEmpty) {
           return _emptyBox(
-            'Sem regras de pacing.',
-            'Limita reservas por slot para evitar sobrecargas.',
+            'Sem regras de pacing.'.tr,
+            'Limita reservas por slot para evitar sobrecargas.'.tr,
           );
         }
         return RefreshIndicator(
@@ -293,7 +293,7 @@ class _PartnerPacingRulesScreenState extends State<PartnerPacingRulesScreen>
       child: Padding(
         padding: const EdgeInsets.all(24),
         child: Text(
-          err.toString().replaceFirst('Exception: ', ''),
+          err.toString().replaceFirst('Exception: '.tr, ''),
           textAlign: TextAlign.center,
         ),
       ),
@@ -344,14 +344,14 @@ class _TurnTimeDialogState extends State<_TurnTimeDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Novo tempo de mesa'),
+      title: Text('Novo tempo de mesa'.tr),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-                'Pessoas: ${_range.start.toInt()} - ${_range.end.toInt()}'),
+                'Pessoas: {0} - {1}'.trArgs([_range.start.toInt(), _range.end.toInt()])),
             RangeSlider(
               values: _range,
               min: 1,
@@ -365,7 +365,7 @@ class _TurnTimeDialogState extends State<_TurnTimeDialog> {
               onChanged: (v) => setState(() => _range = v),
             ),
             const SizedBox(height: 8),
-            Text('Tempo de mesa: $_minutes min'),
+            Text('Tempo de mesa: {0} min'.trArgs([_minutes])),
             Slider(
               value: _minutes.toDouble(),
               min: 30,
@@ -378,14 +378,14 @@ class _TurnTimeDialogState extends State<_TurnTimeDialog> {
             const SizedBox(height: 8),
             DropdownButtonFormField<int?>(
               initialValue: _day,
-              decoration: const InputDecoration(
-                labelText: 'Dia',
+              decoration: InputDecoration(
+                labelText: 'Dia'.tr,
                 border: OutlineInputBorder(),
               ),
               items: [
-                const DropdownMenuItem(
+                DropdownMenuItem(
                   value: null,
-                  child: Text('Todos os dias'),
+                  child: Text('Todos os dias'.tr),
                 ),
                 for (var i = 0; i < 7; i++)
                   DropdownMenuItem(
@@ -401,7 +401,7 @@ class _TurnTimeDialogState extends State<_TurnTimeDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Cancelar'),
+          child: Text('Cancelar'.tr),
         ),
         FilledButton(
           onPressed: () => Navigator.pop(context, {
@@ -411,7 +411,7 @@ class _TurnTimeDialogState extends State<_TurnTimeDialog> {
             'day_of_week': _day,
             'active': true,
           }),
-          child: const Text('Guardar'),
+          child: Text('Guardar'.tr),
         ),
       ],
     );
@@ -458,7 +458,7 @@ class _PacingRuleDialogState extends State<_PacingRuleDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Nova regra de pacing'),
+      title: Text('Nova regra de pacing'.tr),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -466,8 +466,8 @@ class _PacingRuleDialogState extends State<_PacingRuleDialog> {
           children: [
             DropdownButtonFormField<int>(
               initialValue: _day,
-              decoration: const InputDecoration(
-                labelText: 'Dia da semana',
+              decoration: InputDecoration(
+                labelText: 'Dia da semana'.tr,
                 border: OutlineInputBorder(),
               ),
               items: [
@@ -507,8 +507,8 @@ class _PacingRuleDialogState extends State<_PacingRuleDialog> {
             TextField(
               controller: _coversCtrl,
               keyboardType: TextInputType.number,
-              decoration: const InputDecoration(
-                labelText: 'Máx. cobertos (opcional)',
+              decoration: InputDecoration(
+                labelText: 'Máx. cobertos (opcional)'.tr,
                 border: OutlineInputBorder(),
               ),
             ),
@@ -516,13 +516,13 @@ class _PacingRuleDialogState extends State<_PacingRuleDialog> {
             TextField(
               controller: _reservasCtrl,
               keyboardType: TextInputType.number,
-              decoration: const InputDecoration(
-                labelText: 'Máx. reservas (opcional)',
+              decoration: InputDecoration(
+                labelText: 'Máx. reservas (opcional)'.tr,
                 border: OutlineInputBorder(),
               ),
             ),
             const SizedBox(height: 12),
-            Text('Walk-in reservado: $_walkInPct%'),
+            Text('Walk-in reservado: {0}%'.trArgs([_walkInPct])),
             Slider(
               value: _walkInPct.toDouble(),
               min: 0,
@@ -538,7 +538,7 @@ class _PacingRuleDialogState extends State<_PacingRuleDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Cancelar'),
+          child: Text('Cancelar'.tr),
         ),
         FilledButton(
           onPressed: () {
@@ -554,7 +554,7 @@ class _PacingRuleDialogState extends State<_PacingRuleDialog> {
               'active': true,
             });
           },
-          child: const Text('Guardar'),
+          child: Text('Guardar'.tr),
         ),
       ],
     );

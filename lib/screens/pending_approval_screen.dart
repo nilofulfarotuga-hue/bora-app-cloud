@@ -10,6 +10,7 @@ import '../stores/session_store.dart';
 import '../widgets/aviso_atividade_banner.dart';
 import '../widgets/bora/bora_primary_button.dart';
 
+import '../l10n/tr.dart';
 /// Tela mostrada APÓS parceiro submeter o signup com sucesso.
 /// Status: ⏳ Pendente de aprovação admin (análise típica 24-48h).
 ///
@@ -34,17 +35,17 @@ class PendingApprovalScreen extends StatefulWidget {
   static String _businessNoun(String? category) {
     switch (category) {
       case 'beauty':
-        return 'O teu salão';
+        return 'O teu salão'.tr;
       case 'store':
-        return 'A tua loja';
+        return 'A tua loja'.tr;
       case 'pharmacy':
-        return 'A tua farmácia';
+        return 'A tua farmácia'.tr;
       case 'supermarket':
-        return 'O teu supermercado';
+        return 'O teu supermercado'.tr;
       case 'restaurant':
-        return 'O teu restaurante';
+        return 'O teu restaurante'.tr;
       default:
-        return 'O teu negócio';
+        return 'O teu negócio'.tr;
     }
   }
 
@@ -90,8 +91,8 @@ class _PendingApprovalScreenState extends State<PendingApprovalScreen> {
 
       setState(() => _isChecking = false);
       final message = status == 'rejected'
-          ? 'A candidatura foi recusada. Contacta o suporte para mais informação.'
-          : 'Ainda em análise. Tenta novamente dentro de algum tempo.';
+          ? 'A candidatura foi recusada. Contacta o suporte para mais informação.'.tr
+          : 'Ainda em análise. Tenta novamente dentro de algum tempo.'.tr;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(message)),
       );
@@ -99,8 +100,8 @@ class _PendingApprovalScreenState extends State<PendingApprovalScreen> {
       if (!mounted) return;
       setState(() => _isChecking = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Não foi possível verificar o estado. Tenta novamente.'),
+        SnackBar(
+          content: Text('Não foi possível verificar o estado. Tenta novamente.'.tr),
         ),
       );
     }
@@ -135,7 +136,7 @@ class _PendingApprovalScreenState extends State<PendingApprovalScreen> {
 
               // Título
               Text(
-                'Submetido para Análise',
+                'Submetido para Análise'.tr,
                 textAlign: TextAlign.center,
                 style: theme.textTheme.headlineSmall?.copyWith(
                   fontWeight: FontWeight.bold,
@@ -146,7 +147,7 @@ class _PendingApprovalScreenState extends State<PendingApprovalScreen> {
 
               // Subtítulo
               Text(
-                'Obrigado por se registar!',
+                'Obrigado por se registar!'.tr,
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodyLarge?.copyWith(
                   color: Colors.grey.shade700,
@@ -173,7 +174,7 @@ class _PendingApprovalScreenState extends State<PendingApprovalScreen> {
                           const SizedBox(width: Spacing.sm),
                           Expanded(
                             child: Text(
-                              '${PendingApprovalScreen._businessNoun(categoryName)} está sob análise',
+                              '{0} está sob análise'.trArgs([PendingApprovalScreen._businessNoun(categoryName)]),
                               style: theme.textTheme.bodyMedium?.copyWith(
                                 fontWeight: FontWeight.w600,
                               ),
@@ -183,14 +184,14 @@ class _PendingApprovalScreenState extends State<PendingApprovalScreen> {
                       ),
                       const SizedBox(height: Spacing.md),
                       Text(
-                        'Verificaremos os teus documentos e dados (24-48h típico).',
+                        'Verificaremos os teus documentos e dados (24-48h típico).'.tr,
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: Colors.grey.shade600,
                         ),
                       ),
                       const SizedBox(height: Spacing.md),
                       Text(
-                        'Receberás uma notificação assim que formos aprovados.',
+                        'Receberás uma notificação assim que formos aprovados.'.tr,
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: Colors.grey.shade600,
                         ),
@@ -203,7 +204,7 @@ class _PendingApprovalScreenState extends State<PendingApprovalScreen> {
 
               // Botão: Gerir a minha loja
               BoraPrimaryButton(
-                label: _isChecking ? 'A verificar...' : 'Gerir a Minha Loja',
+                label: _isChecking ? 'A verificar...'.tr : 'Gerir a Minha Loja'.tr,
                 color: AppColors.primary,
                 onPressed: _isChecking ? null : _handleManageStore,
               ),
@@ -220,7 +221,7 @@ class _PendingApprovalScreenState extends State<PendingApprovalScreen> {
                   if (!context.mounted) return;
                   Navigator.of(context).popUntil((route) => route.isFirst);
                 },
-                child: const Text('Voltar ao Login'),
+                child: Text('Voltar ao Login'.tr),
               ),
 
               const SizedBox(height: Spacing.xl),

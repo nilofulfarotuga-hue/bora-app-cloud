@@ -9,6 +9,7 @@ import 'partner_reservations_screen.dart';
 import 'partner_reservations_stats_screen.dart';
 import 'partner_walk_in_screen.dart';
 
+import '../../../l10n/tr.dart';
 /// Reservas PRO F4 — hub central partner-side.
 ///
 /// Layout 6 entries inspirado em SevenRooms (Reservations / Floor /
@@ -28,7 +29,7 @@ class PartnerReservationsHomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: const BoraScreenAppBar(title: 'Reservas Pro'),
+      appBar: BoraScreenAppBar(title: 'Reservas Pro'.tr),
       body: ListView(
         children: [
           Container(
@@ -46,8 +47,8 @@ class PartnerReservationsHomeScreen extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 4),
-                const Text(
-                  'Gestão de reservas, mesas e clientes.',
+                Text(
+                  'Gestão de reservas, mesas e clientes.'.tr,
                   style: TextStyle(color: AppColors.textSecondary),
                 ),
               ],
@@ -55,8 +56,8 @@ class PartnerReservationsHomeScreen extends StatelessWidget {
           ),
           _Tile(
             icon: Icons.list_alt,
-            title: 'Reservas',
-            subtitle: 'Pendentes, hoje, histórico',
+            title: 'Reservas'.tr,
+            subtitle: 'Pendentes, hoje, histórico'.tr,
             onTap: () => _push(
               context,
               PartnerReservationsScreen(
@@ -67,8 +68,8 @@ class PartnerReservationsHomeScreen extends StatelessWidget {
           ),
           _Tile(
             icon: Icons.directions_walk,
-            title: 'Walk-in',
-            subtitle: 'Sentar cliente sem reserva',
+            title: 'Walk-in'.tr,
+            subtitle: 'Sentar cliente sem reserva'.tr,
             onTap: () => _push(
               context,
               PartnerWalkInScreen(restaurantId: restaurantId),
@@ -76,8 +77,8 @@ class PartnerReservationsHomeScreen extends StatelessWidget {
           ),
           _Tile(
             icon: Icons.grid_view_rounded,
-            title: 'Planta de sala',
-            subtitle: 'Configurar mesas e zonas',
+            title: 'Planta de sala'.tr,
+            subtitle: 'Configurar mesas e zonas'.tr,
             onTap: () => _push(
               context,
               PartnerFloorPlanEditorScreen(restaurantId: restaurantId),
@@ -85,8 +86,8 @@ class PartnerReservationsHomeScreen extends StatelessWidget {
           ),
           _Tile(
             icon: Icons.tune,
-            title: 'Configurações',
-            subtitle: 'Tempos de mesa e pacing',
+            title: 'Configurações'.tr,
+            subtitle: 'Tempos de mesa e pacing'.tr,
             onTap: () => _push(
               context,
               PartnerPacingRulesScreen(restaurantId: restaurantId),
@@ -94,8 +95,8 @@ class PartnerReservationsHomeScreen extends StatelessWidget {
           ),
           _Tile(
             icon: Icons.people_alt_outlined,
-            title: 'Clientes',
-            subtitle: 'VIP, bloqueios e notas',
+            title: 'Clientes'.tr,
+            subtitle: 'VIP, bloqueios e notas'.tr,
             onTap: () => _push(
               context,
               PartnerClientProfilesScreen(restaurantId: restaurantId),
@@ -103,8 +104,8 @@ class PartnerReservationsHomeScreen extends StatelessWidget {
           ),
           _Tile(
             icon: Icons.bar_chart,
-            title: 'Estatísticas',
-            subtitle: 'KPIs de reservas e cobertos',
+            title: 'Estatísticas'.tr,
+            subtitle: 'KPIs de reservas e cobertos'.tr,
             onTap: () => _push(
               context,
               PartnerReservationsStatsScreen(restaurantId: restaurantId),

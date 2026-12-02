@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../config/app_colors.dart';
 import '../services/pedido_origem_service.dart';
 
+import '../l10n/tr.dart';
 /// Etiqueta pequena "WhatsApp" para pedidos feitos pelo robô de WhatsApp.
 /// Só aparece quando [origem] == 'whatsapp'; com 'app' ou `null` não mostra
 /// nada (ocupa zero espaço). Verde Bora, sem laranja.
@@ -21,13 +22,13 @@ class OrigemWhatsAppChip extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColors.success.withValues(alpha: 0.5)),
       ),
-      child: const Row(
+      child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(Icons.chat, size: 12, color: AppColors.success),
           SizedBox(width: 4),
           Text(
-            'WhatsApp',
+            'WhatsApp'.tr,
             style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w700,
@@ -72,7 +73,7 @@ class ClienteDoPedido extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              'Cliente',
+              'Cliente'.tr,
               style: theme.textTheme.bodySmall?.copyWith(
                 color: Colors.grey.shade600,
               ),
@@ -84,7 +85,7 @@ class ClienteDoPedido extends StatelessWidget {
           ],
         ),
         Text(
-          nome ?? 'Cliente BORA',
+          nome ?? 'Cliente BORA'.tr,
           style: const TextStyle(fontWeight: FontWeight.w600),
         ),
         if (telefone != null)
@@ -111,7 +112,7 @@ class OrigemPedidoLinha extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const Text('Origem: ', style: estilo),
+        Text('Origem: '.tr, style: estilo),
         if (origemEhWhatsApp(origem))
           OrigemWhatsAppChip(origem: origem)
         else

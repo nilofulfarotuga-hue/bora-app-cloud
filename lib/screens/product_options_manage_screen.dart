@@ -7,6 +7,7 @@ import '../models/product_option.dart';
 import '../widgets/bora/bora_primary_button.dart';
 import '../widgets/bora/bora_screen_app_bar.dart';
 
+import '../l10n/tr.dart';
 /// Partner panel — manage option groups (modifiers) for one product.
 /// Reads/writes product_option_groups + product_option_items (RLS lets only the
 /// owning partner write). Self-contained CRUD; does NOT touch pricing/orders.
@@ -50,7 +51,7 @@ class _ProductOptionsManageScreenState
       debugPrint('OptionsManage._load: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Erro a carregar opções: $e')),
+          SnackBar(content: Text('Erro a carregar opções: {0}'.trArgs([e]))),
         );
       }
     } finally {
@@ -75,16 +76,16 @@ class _ProductOptionsManageScreenState
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Apagar grupo?'),
-        content: Text('"${g.name}" e os seus ${g.items.length} itens serão removidos.'),
+        title: Text('Apagar grupo?'.tr),
+        content: Text('"{0}" e os seus {1} itens serão removidos.'.trArgs([g.name, g.items.length])),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancelar')),
+              child: Text('Cancelar'.tr)),
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: AppColors.error),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Apagar'),
+            child: Text('Apagar'.tr),
           ),
         ],
       ),
@@ -96,7 +97,7 @@ class _ProductOptionsManageScreenState
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Não foi possível apagar: $e')),
+          SnackBar(content: Text('Não foi possível apagar: {0}'.trArgs([e]))),
         );
       }
     }
@@ -106,12 +107,12 @@ class _ProductOptionsManageScreenState
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: BoraScreenAppBar(title: 'Opções · ${widget.product.name}'),
+      appBar: BoraScreenAppBar(title: 'Opções · {0}'.trArgs([widget.product.name])),
       floatingActionButton: FloatingActionButton.extended(
         backgroundColor: AppColors.primary,
         onPressed: () => _openEditor(),
         icon: const Icon(Icons.add),
-        label: const Text('Adicionar grupo'),
+        label: Text('Adicionar grupo'.tr),
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
@@ -134,11 +135,11 @@ class _ProductOptionsManageScreenState
             children: [
               const Icon(Icons.tune, size: 64, color: AppColors.primary),
               const SizedBox(height: 16),
-              Text('Sem grupos de opções',
+              Text('Sem grupos de opções'.tr,
                   style: Theme.of(context).textTheme.titleMedium),
               const SizedBox(height: 8),
-              const Text(
-                'Adiciona grupos como "Escolha os Acompanhamentos" ou "Extras".',
+              Text(
+                'Adiciona grupos como "Escolha os Acompanhamentos" ou "Extras".'.tr,
                 textAlign: TextAlign.center,
                 style: TextStyle(color: AppColors.textSecondary),
               ),
@@ -182,7 +183,7 @@ class _ProductOptionsManageScreenState
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
-                        g.isRequired ? 'Obrigatório' : 'Opcional',
+                        g.isRequired ? 'Obrigatório'.tr : 'Opcional'.tr,
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
@@ -196,7 +197,7 @@ class _ProductOptionsManageScreenState
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Min ${g.minChoices} · Max ${g.maxChoices} · ${g.items.length} itens',
+                  'Min {0} · Max {1} · {2} itens'.trArgs([g.minChoices, g.maxChoices, g.items.length]),
                   style: const TextStyle(
                       fontSize: 12.5, color: AppColors.textSecondary),
                 ),
@@ -284,15 +285,15 @@ class _GroupEditorScreenState extends State<_GroupEditorScreen> {
   }
 
   String? _validate() {
-    if (_nameCtrl.text.trim().isEmpty) return 'Indica o nome do grupo.';
-    if (_min > _max) return 'O mínimo não pode ser maior que o máximo.';
+    if (_nameCtrl.text.trim().isEmpty) return 'Indica o nome do grupo.'.tr;
+    if (_min > _max) return 'O mínimo não pode ser maior que o máximo.'.tr;
     if (_required && _min < 1) {
-      return 'Um grupo obrigatório precisa de mínimo ≥ 1.';
+      return 'Um grupo obrigatório precisa de mínimo ≥ 1.'.tr;
     }
     final named = _items.where((i) => i.nameCtrl.text.trim().isNotEmpty).toList();
-    if (named.isEmpty) return 'Adiciona pelo menos um item.';
+    if (named.isEmpty) return 'Adiciona pelo menos um item.'.tr;
     if (_max > named.length) {
-      return 'O máximo ($_max) não pode exceder o nº de itens (${named.length}).';
+      return 'O máximo ({0}) não pode exceder o nº de itens ({1}).'.trArgs([_max, named.length]);
     }
     return null;
   }
@@ -350,7 +351,7 @@ class _GroupEditorScreenState extends State<_GroupEditorScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Não foi possível guardar: $e')),
+          SnackBar(content: Text('Não foi possível guardar: {0}'.trArgs([e]))),
         );
         setState(() => _saving = false);
       }
@@ -362,7 +363,7 @@ class _GroupEditorScreenState extends State<_GroupEditorScreen> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: BoraScreenAppBar(
-          title: widget.group == null ? 'Novo grupo' : 'Editar grupo'),
+          title: widget.group == null ? 'Novo grupo'.tr : 'Editar grupo'.tr),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
@@ -370,40 +371,40 @@ class _GroupEditorScreenState extends State<_GroupEditorScreen> {
             TextField(
               controller: _nameCtrl,
               textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(
-                labelText: 'Nome do grupo',
-                hintText: 'ex: Escolha os Acompanhamentos',
+              decoration: InputDecoration(
+                labelText: 'Nome do grupo'.tr,
+                hintText: 'ex: Escolha os Acompanhamentos'.tr,
                 border: OutlineInputBorder(),
               ),
             ),
             const SizedBox(height: 8),
             SwitchListTile.adaptive(
               contentPadding: EdgeInsets.zero,
-              title: const Text('Obrigatório'),
-              subtitle: const Text('O cliente tem de escolher para adicionar'),
+              title: Text('Obrigatório'.tr),
+              subtitle: Text('O cliente tem de escolher para adicionar'.tr),
               value: _required,
               onChanged: (v) => setState(() {
                 _required = v;
                 if (v && _min < 1) _min = 1;
               }),
             ),
-            _stepperRow('Mínimo de escolhas', _min, (v) {
+            _stepperRow('Mínimo de escolhas'.tr, _min, (v) {
               setState(() => _min = v < 0 ? 0 : v);
             }),
-            _stepperRow('Máximo de escolhas', _max, (v) {
+            _stepperRow('Máximo de escolhas'.tr, _max, (v) {
               setState(() => _max = v < 1 ? 1 : v);
             }),
             const SizedBox(height: 16),
             Row(
               children: [
-                const Text('Itens',
+                Text('Itens'.tr,
                     style:
                         TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
                 const Spacer(),
                 TextButton.icon(
                   onPressed: () => setState(() => _items.add(_ItemDraft())),
                   icon: const Icon(Icons.add, size: 18),
-                  label: const Text('Adicionar item'),
+                  label: Text('Adicionar item'.tr),
                 ),
               ],
             ),
@@ -411,7 +412,7 @@ class _GroupEditorScreenState extends State<_GroupEditorScreen> {
             ..._items.asMap().entries.map((e) => _itemRow(e.key, e.value)),
             const SizedBox(height: 24),
             BoraPrimaryButton(
-              label: 'Guardar grupo',
+              label: 'Guardar grupo'.tr,
               icon: Icons.save_outlined,
               loading: _saving,
               onPressed: _saving ? null : _save,
@@ -460,9 +461,9 @@ class _GroupEditorScreenState extends State<_GroupEditorScreen> {
             flex: 5,
             child: TextField(
               controller: it.nameCtrl,
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 isDense: true,
-                labelText: 'Nome',
+                labelText: 'Nome'.tr,
                 border: OutlineInputBorder(),
               ),
             ),
@@ -483,7 +484,7 @@ class _GroupEditorScreenState extends State<_GroupEditorScreen> {
             ),
           ),
           IconButton(
-            tooltip: it.available ? 'Disponível' : 'Indisponível',
+            tooltip: it.available ? 'Disponível'.tr : 'Indisponível'.tr,
             icon: Icon(
               it.available ? Icons.visibility : Icons.visibility_off,
               color: it.available ? AppColors.primary : AppColors.textSubtle,

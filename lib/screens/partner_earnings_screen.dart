@@ -244,7 +244,7 @@ class _PartnerEarningsScreenState extends State<PartnerEarningsScreen> {
     return Scaffold(
       backgroundColor: AppColors.background,
       floatingActionButton: const BoraSupportFab(),
-      appBar: const BoraScreenAppBar(title: 'Ganhos'),
+      appBar: BoraScreenAppBar(title: 'Ganhos'.tr),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(Spacing.lg),
@@ -260,7 +260,7 @@ class _PartnerEarningsScreenState extends State<PartnerEarningsScreen> {
                   : totalEarnings + _reservationUsedCents / 100.0,
               periodLabel: _periodLabel(_period),
               nota: _extratoErro != null
-                  ? 'Sem ligação ao servidor: $_extratoErro'
+                  ? 'Sem ligação ao servidor: {0}'.trArgs([_extratoErro])
                   : (_extratoLoading ? 'A carregar…' : null),
             ),
             const SizedBox(height: Spacing.lg),
@@ -271,7 +271,7 @@ class _PartnerEarningsScreenState extends State<PartnerEarningsScreen> {
               commission: totalCommission,
               commissionSobre: totais == null
                   ? null
-                  : 'sobre ${_eurPt(((totais['produtos_cents'] as num?)?.toDouble() ?? 0) / 100.0)} de vendas',
+                  : 'sobre {0} de vendas'.trArgs([_eurPt(((totais['produtos_cents'] as num?)?.toDouble() ?? 0) / 100.0)]),
             ),
             const SizedBox(height: Spacing.lg),
             _ReservationsSection(
@@ -313,7 +313,7 @@ class _PartnerEarningsScreenState extends State<PartnerEarningsScreen> {
                     size: 20, color: AppColors.textPrimary),
                 const SizedBox(width: 8),
                 Text(
-                  'Pedidos entregues (${totais == null ? '—' : pedidosRpc.length})',
+                  'Pedidos entregues ({0})'.trArgs([totais == null ? '—' : pedidosRpc.length]),
                   style: const TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
@@ -329,18 +329,18 @@ class _PartnerEarningsScreenState extends State<PartnerEarningsScreen> {
                 child: Center(
                   child: Text(
                     _extratoLoading
-                        ? 'A carregar…'
-                        : 'Sem ligação ao servidor — os pedidos aparecem assim que voltar.',
+                        ? 'A carregar…'.tr
+                        : 'Sem ligação ao servidor — os pedidos aparecem assim que voltar.'.tr,
                     style: const TextStyle(color: AppColors.textSecondary),
                   ),
                 ),
               )
             else if (pedidosRpc.isEmpty)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.symmetric(vertical: 32),
                 child: Center(
                   child: Text(
-                    'Ainda não há pedidos entregues neste período.',
+                    'Ainda não há pedidos entregues neste período.'.tr,
                     style: TextStyle(color: AppColors.textSecondary),
                   ),
                 ),
@@ -359,11 +359,11 @@ class _PartnerEarningsScreenState extends State<PartnerEarningsScreen> {
   String _periodLabel(_Period p) {
     switch (p) {
       case _Period.today:
-        return 'Hoje';
+        return 'Hoje'.tr;
       case _Period.week:
-        return 'Últimos 7 dias';
+        return 'Últimos 7 dias'.tr;
       case _Period.month:
-        return 'Últimos 30 dias';
+        return 'Últimos 30 dias'.tr;
     }
   }
 }
@@ -378,11 +378,11 @@ class _PeriodSelector extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        _chip(context, 'Hoje', _Period.today),
+        _chip(context, 'Hoje'.tr, _Period.today),
         const SizedBox(width: 8),
-        _chip(context, 'Semana', _Period.week),
+        _chip(context, 'Semana'.tr, _Period.week),
         const SizedBox(width: 8),
-        _chip(context, 'Mês', _Period.month),
+        _chip(context, 'Mês'.tr, _Period.month),
       ],
     );
   }
@@ -459,7 +459,7 @@ class _HeroCard extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             nota ??
-                'Fica para ti (já sem a parte da Bora) — números do servidor',
+                'Fica para ti (já sem a parte da Bora) — números do servidor'.tr,
             style: const TextStyle(color: Colors.white70, fontSize: 12),
           ),
         ],
@@ -492,7 +492,7 @@ class _KpiRow extends StatelessWidget {
         Expanded(
           child: _kpi(
             icon: Icons.shopping_bag_outlined,
-            label: 'Pedidos',
+            label: 'Pedidos'.tr,
             value: ordersCount == null ? '—' : '$ordersCount',
           ),
         ),
@@ -500,7 +500,7 @@ class _KpiRow extends StatelessWidget {
         Expanded(
           child: _kpi(
             icon: Icons.trending_up,
-            label: 'Média por pedido',
+            label: 'Média por pedido'.tr,
             value: _eur(avgTicket),
           ),
         ),
@@ -509,8 +509,8 @@ class _KpiRow extends StatelessWidget {
           child: _kpi(
             icon: Icons.percent,
             label: commissionSobre == null
-                ? 'Comissão Bora'
-                : 'Comissão Bora\n$commissionSobre',
+                ? 'Comissão Bora'.tr
+                : 'Comissão Bora\n{0}'.trArgs([commissionSobre]),
             value: _eur(commission),
           ),
         ),
@@ -670,8 +670,8 @@ class _PedidoExtratoTile extends StatelessWidget {
 
   static String _pagamento(String? p) => switch (p) {
         'cash' => 'dinheiro',
-        'mbway' => 'MB Way',
-        'card' => 'cartão',
+        'mbway' => 'MB Way'.tr,
+        'card' => 'cartão'.tr,
         _ => p ?? '',
       };
 
@@ -679,7 +679,7 @@ class _PedidoExtratoTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final cliente = (pedido['cliente'] as String?)?.trim().isNotEmpty ?? false
         ? pedido['cliente'] as String
-        : 'Cliente';
+        : 'Cliente'.tr;
     final hora = (pedido['quando_txt'] as String? ?? '');
     final pct = pedido['parte_bora_pct'];
     return Container(
@@ -717,18 +717,17 @@ class _PedidoExtratoTile extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           // A3 (04/10/2026): vendas ao preço da loja; comissão Bora 10 %.
-          _linha('Vendas (preço da loja)', _eur(pedido['produtos_cents'])),
-          _linha('Entrega e taxas (pagas pelo cliente à Bora)',
+          _linha('Vendas (preço da loja)'.tr, _eur(pedido['produtos_cents'])),
+          _linha('Entrega e taxas (pagas pelo cliente à Bora)'.tr,
               _eur(pedido['entrega_e_taxas_cents'])),
           _linha(
-              'Comissão Bora ${pedido['sobre_txt'] ?? ''}'
-              '${pct == null ? '' : ' (${pct.toString().replaceAll('.', ',')} %)'}',
+              'Comissão Bora {0}{1}'.trArgs([pedido['sobre_txt'] ?? '', pct == null ? '' : ' (${pct.toString().replaceAll('.', ',')} %)']),
               _eur(pedido['parte_bora_cents'])),
           // Embalagem da loja (23/11/2026): 100 % tua, já somada ao "Fica
           // para ti" (extrato_parceiro.embalagem_cents).
           if (((pedido['embalagem_cents'] as num?) ?? 0) > 0)
             _linha('Embalagem (é da loja)'.tr, _eur(pedido['embalagem_cents'])),
-          _linha('Fica para ti', _eur(pedido['fica_para_o_parceiro_cents']),
+          _linha('Fica para ti'.tr, _eur(pedido['fica_para_o_parceiro_cents']),
               bold: true),
           // pagar-na-loja (10/11/2026): pedido da app pago em dinheiro — o
           // estafeta pagou-te na recolha.
@@ -736,7 +735,7 @@ class _PedidoExtratoTile extends StatelessWidget {
             _linha('Recebido em mão na recolha (o estafeta pagou-te)'.tr,
                 _eur(pedido['recebido_em_mao_na_recolha_cents']))
           else if (((pedido['recebido_pelo_parceiro_cents'] as num?) ?? 0) > 0)
-            _linha('Recebeste em dinheiro (abate no fecho)',
+            _linha('Recebeste em dinheiro (abate no fecho)'.tr,
                 _eur(pedido['recebido_pelo_parceiro_cents'])),
         ],
       ),
@@ -799,8 +798,8 @@ class _ReservationsSection extends StatelessWidget {
                 const Icon(Icons.event_seat,
                     size: 20, color: AppColors.primary),
                 const SizedBox(width: 8),
-                const Text(
-                  'Reservas',
+                Text(
+                  'Reservas'.tr,
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
@@ -819,19 +818,19 @@ class _ReservationsSection extends StatelessWidget {
             const SizedBox(height: 12),
             _Row(
               label:
-                  'Créditos usados ($periodLabel)',
+                  'Créditos usados ({0})'.trArgs([periodLabel]),
               detail: _label(usedCount, 'reserva', 'reservas'),
               amount: _euros(usedCents),
               amountColor: AppColors.primary,
-              hint: 'A receber no acerto semanal',
+              hint: 'A receber no acerto semanal'.tr,
             ),
             const SizedBox(height: 10),
             _Row(
-              label: 'Créditos pendentes',
+              label: 'Créditos pendentes'.tr,
               detail: _label(pendingCount, 'reserva', 'reservas'),
               amount: _euros(pendingCents),
               amountColor: AppColors.textSecondary,
-              hint: 'Cliente ainda não usou no restaurante',
+              hint: 'Cliente ainda não usou no restaurante'.tr,
             ),
           ],
         ),
@@ -934,11 +933,11 @@ class _TopProductsSection extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            children: const [
+            children: [
               Icon(Icons.trending_up, size: 20, color: AppColors.textPrimary),
               SizedBox(width: 8),
               Text(
-                'Produtos mais vendidos',
+                'Produtos mais vendidos'.tr,
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
@@ -949,8 +948,8 @@ class _TopProductsSection extends StatelessWidget {
           ),
           const SizedBox(height: Spacing.md),
           if (top.isEmpty)
-            const Text(
-              'Sem vendas neste período.',
+            Text(
+              'Sem vendas neste período.'.tr,
               style: TextStyle(color: AppColors.textSecondary),
             )
           else
@@ -988,7 +987,7 @@ class _TopProductsSection extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      '$qty un.',
+                      '{0} un.'.trArgs([qty]),
                       style: const TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
@@ -1038,11 +1037,11 @@ class _PeakHoursSection extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            children: const [
+            children: [
               Icon(Icons.access_time, size: 20, color: AppColors.textPrimary),
               SizedBox(width: 8),
               Text(
-                'Horário de pico',
+                'Horário de pico'.tr,
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
@@ -1054,8 +1053,8 @@ class _PeakHoursSection extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             maxCount == 0
-                ? 'Sem pedidos neste período.'
-                : 'Hora mais movimentada: ${peakHour.toString().padLeft(2, '0')}:00 — $maxCount pedido${maxCount == 1 ? '' : 's'}',
+                ? 'Sem pedidos neste período.'.tr
+                : 'Hora mais movimentada: {0}:00 — {1} pedido{2}'.trArgs([peakHour.toString().padLeft(2, '0'), maxCount, maxCount == 1 ? '' : 's']),
             style: const TextStyle(
               fontSize: 12,
               color: AppColors.textSecondary,
@@ -1138,11 +1137,11 @@ class _WeeklyCloseoutSection extends StatelessWidget {
   String _eur(num? v) => euros.eur((v ?? 0).toDouble().abs());
 
   String _statusLabel(String? s) => switch (s) {
-        'pending' => 'Aberto',
-        'closed' => 'Fechado',
-        'paid' => 'Pago',
-        'received' => 'Recebido',
-        'disputed' => 'Em análise',
+        'pending' => 'Aberto'.tr,
+        'closed' => 'Fechado'.tr,
+        'paid' => 'Pago'.tr,
+        'received' => 'Recebido'.tr,
+        'disputed' => 'Em análise'.tr,
         _ => '—',
       };
 
@@ -1162,13 +1161,13 @@ class _WeeklyCloseoutSection extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Row(
             children: [
               Icon(Icons.calendar_month_outlined,
                   size: 20, color: AppColors.textPrimary),
               SizedBox(width: 8),
               Text(
-                'Fecho semanal',
+                'Fecho semanal'.tr,
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
@@ -1185,31 +1184,28 @@ class _WeeklyCloseoutSection extends StatelessWidget {
               child: CircularProgressIndicator(),
             ))
           else if (current == null)
-            const Text(
-              'Sem dados ainda — o fecho aparece aqui após as primeiras vendas.',
+            Text(
+              'Sem dados ainda — o fecho aparece aqui após as primeiras vendas.'.tr,
               style:
                   TextStyle(fontSize: 12, color: AppColors.textSecondary),
             )
           else ...[
             Text(
-              'Esta semana: ${current['total_orders'] ?? 0} pedidos · '
-              '${_eur(current['gross_sales'] as num?)} em vendas',
+              'Esta semana: {0} pedidos · {1} em vendas'.trArgs([current['total_orders'] ?? 0, _eur(current['gross_sales'] as num?)]),
               style: const TextStyle(
                   fontSize: 13, color: AppColors.textPrimary),
             ),
             const SizedBox(height: 2),
             Text(
-              'Comissão Bora: ${_eur(current['commission_total'] as num?)} '
-              'sobre ${_eur(current['gross_sales'] as num?)} de vendas · '
-              'fica para ti ${_eur(current['partner_share'] as num?)}',
+              'Comissão Bora: {0} sobre {1} de vendas · fica para ti {2}'.trArgs([_eur(current['commission_total'] as num?), _eur(current['gross_sales'] as num?), _eur(current['partner_share'] as num?)]),
               style: const TextStyle(
                   fontSize: 12, color: AppColors.textSecondary),
             ),
             const SizedBox(height: 4),
             Text(
               (current['direction'] == 'partner_pays_bora')
-                  ? 'A entregar à Bora: ${_eur(current['net_balance'] as num?)}'
-                  : 'A receber da Bora: ${_eur(current['net_balance'] as num?)}',
+                  ? 'A entregar à Bora: {0}'.trArgs([_eur(current['net_balance'] as num?)])
+                  : 'A receber da Bora: {0}'.trArgs([_eur(current['net_balance'] as num?)]),
               style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w800,
@@ -1219,16 +1215,16 @@ class _WeeklyCloseoutSection extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 2),
-            const Text(
-              'A Bora fecha a semana todas as segundas e transfere após o fecho.',
+            Text(
+              'A Bora fecha a semana todas as segundas e transfere após o fecho.'.tr,
               style:
                   TextStyle(fontSize: 11, color: AppColors.textSecondary),
             ),
             if (extrato != null) ...[
               const Divider(height: 20, color: AppColors.divider),
               Row(children: [
-                const Expanded(
-                    child: Text('Já transferido',
+                Expanded(
+                    child: Text('Já transferido'.tr,
                         style: TextStyle(
                             fontSize: 12, fontWeight: FontWeight.w700))),
                 Text(
@@ -1239,13 +1235,12 @@ class _WeeklyCloseoutSection extends StatelessWidget {
               ]),
               const SizedBox(height: 2),
               Row(children: [
-                const Expanded(
-                    child: Text('Por transferir',
+                Expanded(
+                    child: Text('Por transferir'.tr,
                         style: TextStyle(
                             fontSize: 12, fontWeight: FontWeight.w700))),
                 Text(
-                  '${_eurC((extrato!['por_transferir'] as Map?)?['total_cents'])}'
-                  ' (${(extrato!['por_transferir'] as Map?)?['semanas'] ?? 0} semana(s))',
+                  '{0} ({1} semana(s))'.trArgs([_eurC((extrato!['por_transferir'] as Map?)?['total_cents']), (extrato!['por_transferir'] as Map?)?['semanas'] ?? 0]),
                   style: const TextStyle(fontSize: 12),
                 ),
               ]),
@@ -1253,8 +1248,8 @@ class _WeeklyCloseoutSection extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.only(top: 2),
                   child: Row(children: [
-                    const Expanded(
-                        child: Text('A entregar à Bora',
+                    Expanded(
+                        child: Text('A entregar à Bora'.tr,
                             style: TextStyle(
                                 fontSize: 12, fontWeight: FontWeight.w700))),
                     Text(_eurC((extrato!['por_transferir'] as Map)['a_entregar_a_bora_cents']),
@@ -1262,18 +1257,18 @@ class _WeeklyCloseoutSection extends StatelessWidget {
                   ]),
                 ),
               if ((extrato!['stripe'] as Map?)?['transferencias_activas'] == false)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.only(top: 4),
                   child: Text(
-                    'Transferências automáticas (Stripe) desligadas — os pagamentos saem por MB Way / transferência, marcados pela Bora.',
+                    'Transferências automáticas (Stripe) desligadas — os pagamentos saem por MB Way / transferência, marcados pela Bora.'.tr,
                     style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
                   ),
                 ),
             ],
             if (history.isNotEmpty) ...[
               const Divider(height: 20, color: AppColors.divider),
-              const Text(
-                'Semanas anteriores',
+              Text(
+                'Semanas anteriores'.tr,
                 style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,

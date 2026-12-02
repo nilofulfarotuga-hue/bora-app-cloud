@@ -5,20 +5,21 @@ import '../../config/app_colors.dart';
 import '../../services/interruptores_app.dart';
 import '../../services/prato_visitas_service.dart';
 
+import '../../l10n/tr.dart';
 /// Texto para o parceiro a partir da resposta da Edge Function
 /// `resumo-avaliacoes` (`null` = correu bem).
 String? avisoDaRespostaDoResumo(Object? r) {
-  if (r is! Map) return 'Não foi possível atualizar o resumo.';
+  if (r is! Map) return 'Não foi possível atualizar o resumo.'.tr;
   if (r['ok'] == true) return null;
   switch (r['reason']) {
     case 'poucos_comentarios':
-      return 'Ainda há poucos comentários para fazer um resumo.';
+      return 'Ainda há poucos comentários para fazer um resumo.'.tr;
     case 'desligado':
-      return 'O resumo por IA está desligado.';
+      return 'O resumo por IA está desligado.'.tr;
     case 'gemini_nao_configurado':
-      return 'A IA ainda não está configurada.';
+      return 'A IA ainda não está configurada.'.tr;
   }
-  return 'Não foi possível atualizar o resumo.';
+  return 'Não foi possível atualizar o resumo.'.tr;
 }
 
 /// Resumo das avaliações escrito por IA, para o painel do parceiro (adendo 4 ·
@@ -117,12 +118,12 @@ class _ResumoAvaliacoesCardState extends State<ResumoAvaliacoesCard> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Row(
+            Row(
               children: [
                 Icon(Icons.auto_awesome, color: AppColors.primary, size: 22),
                 SizedBox(width: 8),
                 Expanded(
-                  child: Text('O que dizem as avaliações',
+                  child: Text('O que dizem as avaliações'.tr,
                       style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
                 ),
               ],
@@ -134,11 +135,11 @@ class _ResumoAvaliacoesCardState extends State<ResumoAvaliacoesCard> {
                   style: const TextStyle(fontSize: 16, height: 1.35)),
               const SizedBox(height: 4),
               Text(
-                'Resumo escrito por IA com base em $_comentarios comentários. Pode errar: confirma nas avaliações.',
+                'Resumo escrito por IA com base em {0} comentários. Pode errar: confirma nas avaliações.'.trArgs([_comentarios]),
                 style: const TextStyle(fontSize: 14, color: AppColors.textSecondary),
               ),
             ] else
-              const Text('Ainda não há resumo. Carrega no botão para o criar.',
+              Text('Ainda não há resumo. Carrega no botão para o criar.'.tr,
                   style: TextStyle(fontSize: 16)),
             if (_aviso != null)
               Padding(
@@ -159,7 +160,7 @@ class _ResumoAvaliacoesCardState extends State<ResumoAvaliacoesCard> {
                         height: 16,
                         child: CircularProgressIndicator(strokeWidth: 2))
                     : const Icon(Icons.refresh),
-                label: Text(_resumo == null ? 'Criar resumo' : 'Atualizar resumo'),
+                label: Text(_resumo == null ? 'Criar resumo'.tr : 'Atualizar resumo'.tr),
               ),
             ],
           ],
@@ -226,24 +227,24 @@ class _FunilPratosCardState extends State<FunilPratosCard> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Row(
+            Row(
               children: [
                 Icon(Icons.filter_alt_outlined, color: AppColors.primary, size: 22),
                 SizedBox(width: 8),
                 Expanded(
-                  child: Text('Muito vistos, pouco pedidos',
+                  child: Text('Muito vistos, pouco pedidos'.tr,
                       style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
                 ),
               ],
             ),
             const SizedBox(height: 4),
             Text(
-              'Pratos cuja ficha foi aberta muitas vezes nos últimos ${widget.dias} dias e quase ninguém pediu. Vê a foto, a descrição e o preço.',
+              'Pratos cuja ficha foi aberta muitas vezes nos últimos {0} dias e quase ninguém pediu. Vê a foto, a descrição e o preço.'.trArgs([widget.dias]),
               style: const TextStyle(fontSize: 14, color: AppColors.textSecondary),
             ),
             const SizedBox(height: 8),
             if (_lista.isEmpty)
-              const Text('Ainda não há nenhum prato nesta situação.',
+              Text('Ainda não há nenhum prato nesta situação.'.tr,
                   key: Key('funil_vazio'), style: TextStyle(fontSize: 16))
             else
               for (final p in _lista.take(8))
@@ -260,7 +261,7 @@ class _FunilPratosCardState extends State<FunilPratosCard> {
                                 fontSize: 16, fontWeight: FontWeight.w600)),
                       ),
                       const SizedBox(width: 8),
-                      Text('${p.aberturas} vistas · ${p.pedidos} pedidos',
+                      Text('{0} vistas · {1} pedidos'.trArgs([p.aberturas, p.pedidos]),
                           style: const TextStyle(fontSize: 14)),
                     ],
                   ),

@@ -10,6 +10,7 @@ import '../widgets/bora/bora_primary_button.dart';
 import '../widgets/bora/bora_screen_app_bar.dart';
 import '../widgets/pausa_do_dia_editor.dart';
 
+import '../l10n/tr.dart';
 class PartnerHoursScreen extends StatefulWidget {
   const PartnerHoursScreen({super.key, required this.restaurant});
 
@@ -28,14 +29,14 @@ class _PartnerHoursScreenState extends State<PartnerHoursScreen> {
   bool _diasCarregados = false;
   bool _aGuardarDias = false;
 
-  static const _days = <({int weekday, String label})>[
-    (weekday: DateTime.monday, label: 'Segunda-feira'),
-    (weekday: DateTime.tuesday, label: 'Terça-feira'),
-    (weekday: DateTime.wednesday, label: 'Quarta-feira'),
-    (weekday: DateTime.thursday, label: 'Quinta-feira'),
-    (weekday: DateTime.friday, label: 'Sexta-feira'),
-    (weekday: DateTime.saturday, label: 'Sábado'),
-    (weekday: DateTime.sunday, label: 'Domingo'),
+  static List<({int weekday, String label})> get _days => [
+    (weekday: DateTime.monday, label: 'Segunda-feira'.tr),
+    (weekday: DateTime.tuesday, label: 'Terça-feira'.tr),
+    (weekday: DateTime.wednesday, label: 'Quarta-feira'.tr),
+    (weekday: DateTime.thursday, label: 'Quinta-feira'.tr),
+    (weekday: DateTime.friday, label: 'Sexta-feira'.tr),
+    (weekday: DateTime.saturday, label: 'Sábado'.tr),
+    (weekday: DateTime.sunday, label: 'Domingo'.tr),
   ];
 
   @override
@@ -71,9 +72,9 @@ class _PartnerHoursScreenState extends State<PartnerHoursScreen> {
       if (ok) _diasFechados = (List<DateTime>.of(novos)..sort());
     });
     if (!ok) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text(
-              'Não foi possível guardar os dias fechados. Tenta de novo.')));
+              'Não foi possível guardar os dias fechados. Tenta de novo.'.tr)));
     }
   }
 
@@ -84,7 +85,7 @@ class _PartnerHoursScreenState extends State<PartnerHoursScreen> {
       initialDate: hoje,
       firstDate: DateTime(hoje.year, hoje.month, hoje.day),
       lastDate: hoje.add(const Duration(days: 365)),
-      helpText: 'Dia em que a loja está fechada',
+      helpText: 'Dia em que a loja está fechada'.tr,
     );
     if (escolhido == null || !mounted) return;
     final d = DateTime(escolhido.year, escolhido.month, escolhido.day);
@@ -165,14 +166,14 @@ class _PartnerHoursScreenState extends State<PartnerHoursScreen> {
     if (!ok) {
       // 2026-10-03: antes dizia "guardados" mesmo quando falhava.
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
             content: Text(
-                'Não foi possível guardar os horários. Verifica a ligação e tenta de novo.')),
+                'Não foi possível guardar os horários. Verifica a ligação e tenta de novo.'.tr)),
       );
       return;
     }
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Horários guardados.')),
+      SnackBar(content: Text('Horários guardados.'.tr)),
     );
     Navigator.of(context).pop();
   }
@@ -181,13 +182,13 @@ class _PartnerHoursScreenState extends State<PartnerHoursScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: const BoraScreenAppBar(title: 'Horários de funcionamento'),
+      appBar: BoraScreenAppBar(title: 'Horários de funcionamento'.tr),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(Spacing.lg),
           children: [
-            const Text(
-              'Define as horas de abertura e fecho. Os clientes só conseguem fazer pedidos dentro destas janelas.',
+            Text(
+              'Define as horas de abertura e fecho. Os clientes só conseguem fazer pedidos dentro destas janelas.'.tr,
               style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
             ),
             const SizedBox(height: Spacing.lg),
@@ -196,7 +197,7 @@ class _PartnerHoursScreenState extends State<PartnerHoursScreen> {
               child: TextButton.icon(
                 onPressed: _copyMondayToWeekdays,
                 icon: const Icon(Icons.copy_all_outlined, size: 18),
-                label: const Text('Copiar Seg para dias úteis'),
+                label: Text('Copiar Seg para dias úteis'.tr),
               ),
             ),
             const SizedBox(height: Spacing.sm),
@@ -214,18 +215,18 @@ class _PartnerHoursScreenState extends State<PartnerHoursScreen> {
               ),
             const SizedBox(height: Spacing.xl),
             BoraPrimaryButton(
-              label: 'Guardar',
+              label: 'Guardar'.tr,
               loading: _saving,
               onPressed: _saving ? null : _save,
             ),
             const SizedBox(height: Spacing.xl),
-            const Text(
-              'Dias fechados (feriados, férias)',
+            Text(
+              'Dias fechados (feriados, férias)'.tr,
               style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 4),
-            const Text(
-              'Nestes dias a loja aparece fechada o dia todo. Fica guardado logo.',
+            Text(
+              'Nestes dias a loja aparece fechada o dia todo. Fica guardado logo.'.tr,
               style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
             ),
             const SizedBox(height: Spacing.sm),
@@ -255,7 +256,7 @@ class _PartnerHoursScreenState extends State<PartnerHoursScreen> {
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
                         : const Icon(Icons.add, size: 18),
-                    label: const Text('Adicionar dia'),
+                    label: Text('Adicionar dia'.tr),
                     onPressed: _aGuardarDias ? null : _adicionarDiaFechado,
                   ),
                 ],
@@ -329,7 +330,7 @@ class _DayRow extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      hours.closed ? 'Fechado' : '${hours.open} – ${hours.close}',
+                      hours.closed ? 'Fechado'.tr : '${hours.open} – ${hours.close}',
                       style: TextStyle(
                         fontSize: 12,
                         color: hours.closed

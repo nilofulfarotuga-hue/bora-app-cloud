@@ -6,6 +6,7 @@ import '../../../models/restaurant_table.dart';
 import '../../../widgets/bora/bora_screen_app_bar.dart';
 import '../../../stores/partner_reservas_store.dart';
 
+import '../../../l10n/tr.dart';
 /// Reservas PRO F4 — walk-in rápido (Toast TablesReady-like).
 ///
 /// Form mínimo: pessoas → mesa filtrada por capacidade → nome opcional.
@@ -22,7 +23,7 @@ class PartnerWalkInScreen extends StatefulWidget {
 class _PartnerWalkInScreenState extends State<PartnerWalkInScreen> {
   int _party = 2;
   RestaurantTable? _selectedTable;
-  final _nameCtrl = TextEditingController(text: 'Walk-in');
+  final _nameCtrl = TextEditingController(text: 'Walk-in'.tr);
   final _phoneCtrl = TextEditingController();
   bool _submitting = false;
   Future<List<RestaurantTable>>? _tablesFuture;
@@ -46,10 +47,9 @@ class _PartnerWalkInScreenState extends State<PartnerWalkInScreen> {
     await showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Grupos grandes'),
-        content: const Text(
-          'Para grupos com mais de 12 pessoas, combina mesas no '
-          'editor da planta antes de sentar.',
+        title: Text('Grupos grandes'.tr),
+        content: Text(
+          'Para grupos com mais de 12 pessoas, combina mesas no editor da planta antes de sentar.'.tr,
         ),
         actions: [
           TextButton(
@@ -65,7 +65,7 @@ class _PartnerWalkInScreenState extends State<PartnerWalkInScreen> {
     if (_submitting) return;
     if (_selectedTable == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Escolhe uma mesa.')),
+        SnackBar(content: Text('Escolhe uma mesa.'.tr)),
       );
       return;
     }
@@ -86,7 +86,7 @@ class _PartnerWalkInScreenState extends State<PartnerWalkInScreen> {
       messenger.showSnackBar(
         SnackBar(
           content:
-              Text('Sentado na mesa ${_selectedTable!.numero}.'),
+              Text('Sentado na mesa {0}.'.trArgs([_selectedTable!.numero])),
           backgroundColor: AppColors.primary,
         ),
       );
@@ -106,7 +106,7 @@ class _PartnerWalkInScreenState extends State<PartnerWalkInScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: const BoraScreenAppBar(title: 'Walk-in'),
+      appBar: BoraScreenAppBar(title: 'Walk-in'.tr),
       body: SafeArea(
         child: FutureBuilder<List<RestaurantTable>>(
           future: _tablesFuture,
@@ -119,7 +119,7 @@ class _PartnerWalkInScreenState extends State<PartnerWalkInScreen> {
                 child: Padding(
                   padding: const EdgeInsets.all(24),
                   child: Text(
-                    snap.error.toString().replaceFirst('Exception: ', ''),
+                    snap.error.toString().replaceFirst('Exception: '.tr, ''),
                     textAlign: TextAlign.center,
                   ),
                 ),
@@ -151,8 +151,8 @@ class _PartnerWalkInScreenState extends State<PartnerWalkInScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Text(
-                                  'Pessoas',
+                                Text(
+                                  'Pessoas'.tr,
                                   style: TextStyle(
                                     fontWeight: FontWeight.w700,
                                     color: AppColors.textPrimary,
@@ -195,8 +195,8 @@ class _PartnerWalkInScreenState extends State<PartnerWalkInScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Text(
-                                  'Mesa',
+                                Text(
+                                  'Mesa'.tr,
                                   style: TextStyle(
                                     fontWeight: FontWeight.w700,
                                     color: AppColors.textPrimary,
@@ -204,10 +204,10 @@ class _PartnerWalkInScreenState extends State<PartnerWalkInScreen> {
                                 ),
                                 const SizedBox(height: 8),
                                 if (eligible.isEmpty)
-                                  const Padding(
+                                  Padding(
                                     padding: EdgeInsets.symmetric(vertical: 8),
                                     child: Text(
-                                      'Sem mesas com capacidade suficiente.',
+                                      'Sem mesas com capacidade suficiente.'.tr,
                                       style: TextStyle(
                                         color: AppColors.textSecondary,
                                       ),
@@ -221,7 +221,7 @@ class _PartnerWalkInScreenState extends State<PartnerWalkInScreen> {
                                       for (final t in eligible)
                                         ChoiceChip(
                                           label: Text(
-                                              'Mesa ${t.numero} (${t.capacity})'),
+                                              'Mesa {0} ({1})'.trArgs([t.numero, t.capacity])),
                                           selected: _selectedTable?.id == t.id,
                                           selectedColor: AppColors.primary,
                                           labelStyle: TextStyle(
@@ -247,8 +247,8 @@ class _PartnerWalkInScreenState extends State<PartnerWalkInScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Text(
-                                  'Identificação (opcional)',
+                                Text(
+                                  'Identificação (opcional)'.tr,
                                   style: TextStyle(
                                     fontWeight: FontWeight.w700,
                                     color: AppColors.textPrimary,
@@ -257,8 +257,8 @@ class _PartnerWalkInScreenState extends State<PartnerWalkInScreen> {
                                 const SizedBox(height: 8),
                                 TextField(
                                   controller: _nameCtrl,
-                                  decoration: const InputDecoration(
-                                    labelText: 'Nome',
+                                  decoration: InputDecoration(
+                                    labelText: 'Nome'.tr,
                                     border: OutlineInputBorder(),
                                   ),
                                 ),
@@ -266,8 +266,8 @@ class _PartnerWalkInScreenState extends State<PartnerWalkInScreen> {
                                 TextField(
                                   controller: _phoneCtrl,
                                   keyboardType: TextInputType.phone,
-                                  decoration: const InputDecoration(
-                                    labelText: 'Telefone',
+                                  decoration: InputDecoration(
+                                    labelText: 'Telefone'.tr,
                                     border: OutlineInputBorder(),
                                   ),
                                 ),
@@ -301,8 +301,8 @@ class _PartnerWalkInScreenState extends State<PartnerWalkInScreen> {
                               ),
                             )
                           : const Icon(Icons.directions_walk),
-                      label: const Text(
-                        'Sentar agora',
+                      label: Text(
+                        'Sentar agora'.tr,
                         style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w700,
@@ -320,7 +320,7 @@ class _PartnerWalkInScreenState extends State<PartnerWalkInScreen> {
   }
 
   Widget _emptyTablesState() {
-    return const Center(
+    return Center(
       child: Padding(
         padding: EdgeInsets.all(32),
         child: Column(
@@ -330,7 +330,7 @@ class _PartnerWalkInScreenState extends State<PartnerWalkInScreen> {
                 size: 64, color: Colors.grey),
             SizedBox(height: 16),
             Text(
-              'Sem mesas configuradas',
+              'Sem mesas configuradas'.tr,
               style: TextStyle(
                 fontSize: 17,
                 fontWeight: FontWeight.w700,
@@ -338,7 +338,7 @@ class _PartnerWalkInScreenState extends State<PartnerWalkInScreen> {
             ),
             SizedBox(height: 6),
             Text(
-              'Configura primeiro a planta da sala.',
+              'Configura primeiro a planta da sala.'.tr,
               style: TextStyle(color: AppColors.textSecondary),
             ),
           ],

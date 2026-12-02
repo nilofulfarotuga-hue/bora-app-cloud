@@ -6,6 +6,7 @@ import '../services/partner_fatura_service.dart';
 import '../utils/euros.dart';
 import '../utils/nif_pt.dart';
 
+import '../l10n/tr.dart';
 /// Junto ao "Recebes", no cartão e no histórico do pedido da loja parceira
 /// (28/10/2026): o que a loja fatura ao cliente e com que NIF.
 ///
@@ -37,7 +38,7 @@ class PartnerFaturaLinha extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Fatura ao cliente: ${eur(f.valorEur)} (preço de balcão)',
+            'Fatura ao cliente: {0} (preço de balcão)'.trArgs([eur(f.valorEur)]),
             style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
           ),
           if (f.temNif)
@@ -47,27 +48,27 @@ class PartnerFaturaLinha extends StatelessWidget {
                   child: Text(
                     nome == null
                         ? 'NIF ${formatarNif(f.nif)}'
-                        : 'NIF ${formatarNif(f.nif)} · $nome',
+                        : 'NIF {0} · {1}'.trArgs([formatarNif(f.nif), nome]),
                     style: const TextStyle(fontSize: 13),
                   ),
                 ),
                 IconButton(
                   key: const Key('partner_fatura_copiar'),
-                  tooltip: 'Copiar NIF',
+                  tooltip: 'Copiar NIF'.tr,
                   visualDensity: VisualDensity.compact,
                   icon: const Icon(Icons.copy, size: 18),
                   onPressed: () {
                     Clipboard.setData(ClipboardData(text: soDigitosNif(f.nif)));
                     ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('NIF copiado.')));
+                        SnackBar(content: Text('NIF copiado.'.tr)));
                   },
                 ),
               ],
             )
           else
-            const Padding(
+            Padding(
               padding: EdgeInsets.only(top: 2, bottom: 2),
-              child: Text('Consumidor final', style: TextStyle(fontSize: 13)),
+              child: Text('Consumidor final'.tr, style: TextStyle(fontSize: 13)),
             ),
         ],
       ),

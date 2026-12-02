@@ -28,6 +28,7 @@ import '../screens/notifications_screen.dart';
 import '../screens/shared/documentos_em_falta_screen.dart';
 import '../screens/order_details_screen.dart';
 import '../screens/partner/services/partner_agenda_screen.dart';
+import '../screens/partner/reservations/partner_reservations_screen.dart';
 import 'ajustes_peso_service.dart';
 import 'farmacia_chegada_service.dart' show kTipoFarmaciaChegada;
 import 'fcm_token_helper.dart';
@@ -818,6 +819,12 @@ void _onLocalNotifTap(NotificationResponse response) {
       NotificationService.instance.openPartnerAgendaFromNotification();
       return;
     }
+    // [02/12/2026] Tocar no aviso de reserva abre as reservas da loja.
+    if (_kTiposReservaParceiro.contains(data['type'])) {
+      NotificationService.instance.openPartnerReservationsFromNotification(
+          data['restaurantId']?.toString() ?? '');
+      return;
+    }
     // [09/10 · Mayra] Botões Aceitar/Recusar da oferta de limpeza/lavagem. O
     // Aceitar abre a app e chega aqui; o Recusar normalmente vai pelo isolate
     // de fundo, mas se o sistema o entregar aqui (app viva) trata-se igual.
@@ -1553,6 +1560,18 @@ const Set<String> _kPersistentCategoryTypes = <String>{
   // [24/10/2026] Ligado mas sem sinal: religa o serviço de fundo (ver o
   // `case 'driver_wake'` em _showPersistentCategoryNotification).
   'driver_wake',
+  // [02/12/2026 jyosmi-parceiro] Reservas de mesa ao parceiro
+  // (_reservas_pro_notify_partner_push → notify-partner, type = kind).
+  // Antes não estavam aqui (PADRAO_BORA §7.4 ponto 2): com a app em segundo
+  // plano o pedido de reserva não aparecia. A nova toca em ciclo como um pedido.
+  ..._kTiposReservaParceiro,
+};
+
+const Set<String> _kTiposReservaParceiro = <String>{
+  'reservation_new_pending',
+  'reservation_pending_alert',
+  'reservation_cancelled',
+  'reservation_late_cancel',
 };
 
 /// [20/10/2026] `kind` do push "Falta o comprovativo de atividade" (enviado
@@ -2153,6 +2172,30 @@ Future<void> _showPersistentCategoryNotification(RemoteMessage message) async {
         },
         channelOverride: 'bora_admin_urgent',
         channelNameOverride: 'Bora Admin — Ações pendentes',
+      );
+      return;
+    case 'reservation_new_pending':
+    case 'reservation_pending_alert':
+    case 'reservation_cancelled':
+    case 'reservation_late_cancel':
+      // [02/12/2026] Reserva de mesa nova (ou à espera há muito): toca em
+      // ciclo até o parceiro abrir, como um pedido. Cancelamento: informativo.
+      final urgenteReserva =
+          type == 'reservation_new_pending' || type == 'reservation_pending_alert';
+      final reservaId = data['orderId']?.toString() ?? '';
+      await _showPersistentStatusNotification(
+        type: type,
+        title: data['title']?.toString() ??
+            notif?.title ??
+            (urgenteReserva ? '🔔 Nova reserva de mesa' : 'Reserva cancelada'),
+        body: data['body']?.toString() ?? notif?.body ?? '',
+        notificationId:
+            reservaId.isNotEmpty ? reservaId.hashCode : type.hashCode,
+        payload: {
+          'reservationId': reservaId,
+          'restaurantId': data['restaurantId']?.toString() ?? '',
+        },
+        urgent: urgenteReserva,
       );
       return;
     case 'appointment_new':
@@ -2811,6 +2854,10 @@ class NotificationService {
           debugPrint('[NotificationService] cold start de notif de marcação → '
               'abrir agenda do parceiro');
           openPartnerAgendaFromNotification();
+        }
+        if (_kTiposReservaParceiro.contains(data['type'])) {
+          openPartnerReservationsFromNotification(
+              data['restaurantId']?.toString() ?? '');
         }
       }
     } catch (e) {
@@ -3893,6 +3940,32 @@ class NotificationService {
   }
 
   bool _openingPartnerAgenda = false;
+
+  /// [02/12/2026] Toque num aviso de reserva de mesa: abre as reservas da
+  /// loja (separador Pendentes). Sem id da loja, não abre nada.
+  Future<void> openPartnerReservationsFromNotification(String restaurantId) async {
+    if (restaurantId.isEmpty || _openingPartnerReservas) return;
+    _openingPartnerReservas = true;
+    try {
+      for (var attempt = 0; attempt < 6; attempt++) {
+        final ctx = navigatorKey.currentContext;
+        if (ctx != null && ctx.mounted) {
+          Navigator.of(ctx).push(MaterialPageRoute<void>(
+            builder: (_) => PartnerReservationsScreen(
+              restaurantId: restaurantId,
+              restaurantName: '',
+            ),
+          ));
+          return;
+        }
+        await Future.delayed(const Duration(milliseconds: 900));
+      }
+    } finally {
+      _openingPartnerReservas = false;
+    }
+  }
+
+  bool _openingPartnerReservas = false;
 
   /// [17/10/2026 · cancelamento tardio] Toque numa mensagem do painel
   /// (`admin_message`): abre o ecrã de notificações quando já houver sessão e

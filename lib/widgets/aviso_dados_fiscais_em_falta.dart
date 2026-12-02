@@ -16,6 +16,7 @@ import '../config/app_colors.dart';
 import '../screens/shared/comprovativo_atividade_screen.dart';
 import 'prestador_documentos_em_falta.dart' show PrestadorDadosFiscaisScreen;
 
+import '../l10n/tr.dart';
 /// O que falta a este utilizador neste papel ('limpeza', 'casa', 'lavagem',
 /// 'loja_parceira' ou 'estafeta'), a partir da resposta do servidor.
 List<String> faltaDoPapel(Object? resposta, String papel) {
@@ -35,8 +36,8 @@ String textoFaltaDadosFiscais(List<String> falta) {
   if (falta.isEmpty) return '';
   final l = falta.length == 1
       ? falta.first
-      : '${falta.sublist(0, falta.length - 1).join(', ')} e ${falta.last}';
-  return 'Faltam dados para as Finanças: $l.';
+      : '{0} e {1}'.trArgs([falta.sublist(0, falta.length - 1).join(', '), falta.last]);
+  return 'Faltam dados para as Finanças: {0}.'.trArgs([l]);
 }
 
 class AvisoDadosFiscaisEmFalta extends StatefulWidget {
@@ -101,7 +102,7 @@ class _AvisoDadosFiscaisEmFaltaState extends State<AvisoDadosFiscaisEmFalta> {
     }
   }
 
-  bool get _faltaComprovativo => _falta.contains('comprovativo de atividade');
+  bool get _faltaComprovativo => _falta.contains('comprovativo de atividade'.tr);
   bool get _faltaFormulario => _falta.any((f) => f != 'comprovativo de atividade');
 
   Future<void> _abrirFormulario() async {
@@ -142,12 +143,11 @@ class _AvisoDadosFiscaisEmFaltaState extends State<AvisoDadosFiscaisEmFalta> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Dados para as Finanças',
+                Text('Dados para as Finanças'.tr,
                     style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
                 const SizedBox(height: 6),
                 Text(
-                  'A lei obriga a Bora a comunicar às Finanças os dados de quem trabalha pela '
-                  'plataforma. ${textoFaltaDadosFiscais(_falta)}',
+                  'A lei obriga a Bora a comunicar às Finanças os dados de quem trabalha pela plataforma. {0}'.trArgs([textoFaltaDadosFiscais(_falta)]),
                   style: const TextStyle(fontSize: 14),
                 ),
                 const SizedBox(height: 12),
@@ -161,7 +161,7 @@ class _AvisoDadosFiscaisEmFaltaState extends State<AvisoDadosFiscaisEmFalta> {
                         await _abrirFormulario();
                       },
                       icon: const Icon(Icons.badge_outlined),
-                      label: const Text('Completar os dados fiscais'),
+                      label: Text('Completar os dados fiscais'.tr),
                     ),
                   ),
                 if (_faltaComprovativo) ...[
@@ -176,7 +176,7 @@ class _AvisoDadosFiscaisEmFaltaState extends State<AvisoDadosFiscaisEmFalta> {
                             builder: (_) => const ComprovativoAtividadeScreen()));
                       },
                       icon: const Icon(Icons.upload_file_outlined),
-                      label: const Text('Enviar o comprovativo de atividade'),
+                      label: Text('Enviar o comprovativo de atividade'.tr),
                     ),
                   ),
                 ],
@@ -209,7 +209,7 @@ class _AvisoDadosFiscaisEmFaltaState extends State<AvisoDadosFiscaisEmFalta> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    '${textoFaltaDadosFiscais(_falta)} Toque para completar.',
+                    '{0} Toque para completar.'.trArgs([textoFaltaDadosFiscais(_falta)]),
                     style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
                   ),
                 ),

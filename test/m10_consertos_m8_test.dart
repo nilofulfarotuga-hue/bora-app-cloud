@@ -9,7 +9,8 @@ String _ler(String caminho) => File(caminho).readAsStringSync();
 void main() {
   test('a barra do parceiro diz Aberta/Fechada e não aperta o nome da loja', () {
     final src = _ler('lib/screens/partner_dashboard_screen.dart');
-    expect(src, contains("currentRestaurant.isOnline ? 'Aberta' : 'Fechada'"));
+    // 02/12/2026: o painel do parceiro passou a ter inglês (.tr); o texto PT continua igual.
+    expect(src, contains("currentRestaurant.isOnline ? 'Aberta'.tr : 'Fechada'.tr"));
     expect(src, isNot(contains("'Loja aberta' : 'Loja fechada'")),
         reason: 'o texto comprido cortava o nome da loja em "Loj…"');
     // Emulador M10: mesmo curto, o botão nos ícones da barra cortava em

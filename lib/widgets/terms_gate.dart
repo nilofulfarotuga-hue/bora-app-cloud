@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../config/app_colors.dart';
 
+import '../l10n/tr.dart';
 /// Categorias de loja (`restaurants.category` / `extra_categories`) que têm de
 /// aceitar os Termos do Parceiro de 28/10/2026: comida e mercado. A mesma
 /// lista está no servidor (`_categoria_com_termos_parceiro`, proposta F3).
@@ -214,7 +215,7 @@ class _TermsGateState extends State<TermsGate> {
     } catch (e) {
       if (mounted) {
         setState(() => _erro =
-            'Não foi possível gravar a aceitação. Verifique a ligação e tente outra vez.');
+            'Não foi possível gravar a aceitação. Verifique a ligação e tente outra vez.'.tr);
       }
     } finally {
       if (mounted) setState(() => _aGravar = false);
@@ -270,7 +271,7 @@ class _TermosPorCimaState extends State<_TermosPorCima> {
     } catch (e) {
       if (mounted) {
         setState(() => _erro =
-            'Não foi possível gravar a aceitação. Verifique a ligação e tente outra vez.');
+            'Não foi possível gravar a aceitação. Verifique a ligação e tente outra vez.'.tr);
       }
     } finally {
       if (mounted) setState(() => _aGravar = false);
@@ -357,7 +358,7 @@ class _EcraDosTermos extends StatelessWidget {
                           height: 22,
                           child: CircularProgressIndicator(
                               strokeWidth: 2, color: Colors.white))
-                      : const Text('Aceito',
+                      : Text('Aceito'.tr,
                           style: TextStyle(
                               fontSize: 16, fontWeight: FontWeight.w700)),
                 ),

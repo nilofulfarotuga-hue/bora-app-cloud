@@ -140,7 +140,7 @@ class _AdminPartnerDetailScreenState extends State<AdminPartnerDetailScreen>
               'owner_doc_url, activity_doc_url, lat, lng, partner_commission_billing, user_id, '
               'whatsapp, social_facebook, social_instagram, about_text, extra_categories, '
               'min_order_cents_override, small_order_fee_cents_override, free_delivery_min_cents, '
-              'embalagem_cents, embalagem_escalao_cents')
+              'embalagem_cents, embalagem_escalao_cents, partner_lang, reservation_mode')
           .eq('id', widget.restaurantId)
           .single();
       final openData = await Supabase.instance.client.rpc('is_partner_open', params: {
@@ -942,6 +942,25 @@ class _AdminPartnerDetailScreenState extends State<AdminPartnerDetailScreen>
     }
   }
 
+  /// [02/12/2026 jyosmi-parceiro] Campos simples da loja editados pelo admin
+  /// (idioma do painel do parceiro, modo de reserva). Grava e relê.
+  Future<void> _setCampoLoja(String coluna, Object valor, String aviso) async {
+    try {
+      await Supabase.instance.client
+          .from('restaurants')
+          .update({coluna: valor}).eq('id', widget.restaurantId);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(aviso)));
+      }
+      await _loadAll();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Erro ao salvar: $e'), backgroundColor: Colors.red));
+      }
+    }
+  }
+
   /// BLOCO 7 — activar/desactivar reservas para QUALQUER loja (mesmo padrão
   /// já usado para takeaway/curbside em _setAdminTakeawayEnabled).
   Future<void> _setAdminReservationsEnabled(bool enabled) async {
@@ -1658,6 +1677,55 @@ class _AdminPartnerDetailScreenState extends State<AdminPartnerDetailScreen>
                 style: TextStyle(fontSize: 12),
               ),
               activeColor: AppColors.success,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Card(
+            elevation: 0,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(Radii.lg),
+              side: const BorderSide(color: AppColors.divider),
+            ),
+            child: SwitchListTile.adaptive(
+              value: _restaurant?['reservation_mode'] == 'free',
+              onChanged: (v) => _setCampoLoja('reservation_mode', v ? 'free' : 'prepaid',
+                  v ? 'Reserva grátis ligada nesta loja' : 'Reserva volta a ter pré-pagamento de 3 €'),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              title: const Text('Reserva grátis (sem pré-pagamento)',
+                  style: TextStyle(fontWeight: FontWeight.w600)),
+              subtitle: const Text(
+                'O cliente escolhe dia, almoço/jantar, hora e mesa, sem pagar nada; '
+                'a Bora não cobra nada. Só vale para esta loja. As mesas editam-se em Mesas.',
+                style: TextStyle(fontSize: 12),
+              ),
+              activeColor: AppColors.success,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Card(
+            elevation: 0,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(Radii.lg),
+              side: const BorderSide(color: AppColors.divider),
+            ),
+            child: ListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              leading: const Icon(Icons.translate),
+              title: const Text('Idioma do painel do parceiro',
+                  style: TextStyle(fontWeight: FontWeight.w600)),
+              subtitle: const Text(
+                'O que o parceiro escolheu no botão PT/EN do painel. Mudar aqui vale no próximo login dele.',
+                style: TextStyle(fontSize: 12),
+              ),
+              trailing: SegmentedButton<String>(
+                segments: const [
+                  ButtonSegment(value: 'pt', label: Text('PT')),
+                  ButtonSegment(value: 'en', label: Text('EN')),
+                ],
+                selected: {(_restaurant?['partner_lang'] as String?) ?? 'pt'},
+                onSelectionChanged: (sel) => _setCampoLoja('partner_lang', sel.first,
+                    sel.first == 'en' ? 'Painel do parceiro em inglês' : 'Painel do parceiro em português'),
+              ),
             ),
           ),
           const SizedBox(height: 16),

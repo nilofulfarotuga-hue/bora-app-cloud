@@ -29,7 +29,7 @@ class _AdminMesasScreenState extends State<AdminMesasScreen> {
     try {
       final rows = await Supabase.instance.client
           .from('restaurant_tables')
-          .select('id, numero, capacity, zona, active, notes')
+          .select('id, numero, capacity, capacity_min, zona, active, notes')
           .eq('restaurant_id', loja)
           .order('numero');
       if (!mounted) return;
@@ -49,6 +49,7 @@ class _AdminMesasScreenState extends State<AdminMesasScreen> {
   Future<void> _editar(Map<String, dynamic> m) async {
     final numero = TextEditingController(text: '${m['numero'] ?? ''}');
     final lugares = TextEditingController(text: '${m['capacity'] ?? ''}');
+    final minimo = TextEditingController(text: '${m['capacity_min'] ?? 1}');
     final zona = TextEditingController(text: '${m['zona'] ?? ''}');
     var ativa = m['active'] != false;
     final ok = await showDialog<bool>(
@@ -64,6 +65,12 @@ class _AdminMesasScreenState extends State<AdminMesasScreen> {
                 controller: lugares,
                 keyboardType: TextInputType.number,
                 decoration: const InputDecoration(labelText: 'Lugares')),
+            TextField(
+                controller: minimo,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(
+                    labelText: 'Mínimo de pessoas',
+                    helperText: 'Reserva grátis: a mesa só aparece a grupos a partir deste número')),
             TextField(
                 controller: zona,
                 decoration: const InputDecoration(labelText: 'Zona')),
@@ -88,6 +95,7 @@ class _AdminMesasScreenState extends State<AdminMesasScreen> {
     final novo = {
       'numero': numero.text.trim(),
       'capacity': int.tryParse(lugares.text.trim()) ?? m['capacity'],
+      'capacity_min': int.tryParse(minimo.text.trim()) ?? m['capacity_min'] ?? 1,
       'zona': zona.text.trim().isEmpty ? null : zona.text.trim(),
       'active': ativa,
     };
@@ -165,7 +173,7 @@ class _AdminMesasScreenState extends State<AdminMesasScreen> {
                                       : AppColors.textSecondary),
                               title: Text('Mesa ${m['numero'] ?? '—'}'),
                               subtitle: Text(
-                                  '${m['capacity'] ?? '?'} lugares'
+                                  '${m['capacity_min'] != null && m['capacity_min'] != 1 ? '${m['capacity_min']}–' : ''}${m['capacity'] ?? '?'} lugares'
                                   '${(m['zona'] ?? '').toString().isEmpty ? '' : ' · ${m['zona']}'}'
                                   '${ativa ? '' : ' · inativa'}'),
                               trailing: const Icon(Icons.edit, size: 18),

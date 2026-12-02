@@ -20,6 +20,7 @@ import '../../services/notification_service.dart';
 import '../../utils/contact_validators.dart';
 import '../../utils/hora_lisboa.dart';
 
+import '../../l10n/tr.dart';
 /// true se a loja é uma farmácia.
 bool eFarmacia(RestaurantModel r) => r.category == BusinessCategory.pharmacy;
 
@@ -68,15 +69,15 @@ class _FarmaciaAbrirFecharCartaoState extends State<FarmaciaAbrirFecharCartao> {
       final confirmou = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: const Text('Fechar a loja agora?'),
-          content: const Text(
-              'Os clientes deixam de poder fazer pedidos até voltar a abrir. Os pedidos que já tem continuam.'),
+          title: Text('Fechar a loja agora?'.tr),
+          content: Text(
+              'Os clientes deixam de poder fazer pedidos até voltar a abrir. Os pedidos que já tem continuam.'.tr),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Voltar')),
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('Voltar'.tr)),
             FilledButton(
               style: FilledButton.styleFrom(backgroundColor: AppColors.error),
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Fechar'),
+              child: Text('Fechar'.tr),
             ),
           ],
         ),
@@ -91,7 +92,7 @@ class _FarmaciaAbrirFecharCartaoState extends State<FarmaciaAbrirFecharCartao> {
     messenger.showSnackBar(SnackBar(
       content: Text(ok
           ? (abrir ? 'Loja aberta. Já pode receber pedidos.' : 'Loja fechada.')
-          : 'Não foi possível mudar o estado da loja. Verifique a ligação e tente de novo.'),
+          : 'Não foi possível mudar o estado da loja. Verifique a ligação e tente de novo.'.tr),
     ));
   }
 
@@ -102,13 +103,13 @@ class _FarmaciaAbrirFecharCartaoState extends State<FarmaciaAbrirFecharCartao> {
     final ligada = r.isOnline;
     final abertaAgora = r.isOpenNow();
     final titulo = !ligada
-        ? 'Loja fechada'
-        : (abertaAgora ? 'Loja aberta' : 'Loja ligada, fora do horário');
+        ? 'Loja fechada'.tr
+        : (abertaAgora ? 'Loja aberta'.tr : 'Loja ligada, fora do horário'.tr);
     final subtitulo = !ligada
-        ? 'Os clientes não conseguem fazer pedidos.'
+        ? 'Os clientes não conseguem fazer pedidos.'.tr
         : (abertaAgora
-            ? 'Os clientes podem fazer pedidos agora.'
-            : 'Recebe pedidos quando chegar a hora de abrir.');
+            ? 'Os clientes podem fazer pedidos agora.'.tr
+            : 'Recebe pedidos quando chegar a hora de abrir.'.tr);
     final cor = ligada ? AppColors.primary : AppColors.error;
     return Card(
       key: const Key('farmacia_abrir_fechar'),
@@ -147,7 +148,7 @@ class _FarmaciaAbrirFecharCartaoState extends State<FarmaciaAbrirFecharCartao> {
                       ),
                       onPressed: _aMudar ? null : () => _mudar(false),
                       icon: const Icon(Icons.lock_outline),
-                      label: const Text('Fechar a loja agora'),
+                      label: Text('Fechar a loja agora'.tr),
                     )
                   : FilledButton.icon(
                       key: const Key('farmacia_abrir_loja'),
@@ -157,7 +158,7 @@ class _FarmaciaAbrirFecharCartaoState extends State<FarmaciaAbrirFecharCartao> {
                       ),
                       onPressed: _aMudar ? null : () => _mudar(true),
                       icon: const Icon(Icons.lock_open),
-                      label: const Text('Abrir a loja agora'),
+                      label: Text('Abrir a loja agora'.tr),
                     ),
             ),
             const SizedBox(height: 4),
@@ -165,7 +166,7 @@ class _FarmaciaAbrirFecharCartaoState extends State<FarmaciaAbrirFecharCartao> {
               key: const Key('farmacia_horario'),
               onPressed: widget.aoAbrirHorario,
               icon: const Icon(Icons.schedule, size: 18),
-              label: const Text('Horário de cada dia (domingo incluído)'),
+              label: Text('Horário de cada dia (domingo incluído)'.tr),
             ),
           ],
         ),
@@ -186,9 +187,9 @@ String textoCondicoesFarmacia({
   int meses = 3,
   DateTime? agora,
 }) {
-  const pagamento = 'Pagamento semanal.';
+  final pagamento = 'Pagamento semanal.'.tr;
   if (pct == null || pct <= 0) {
-    return 'Sem comissão sobre as vendas. $pagamento';
+    return 'Sem comissão sobre as vendas. {0}'.trArgs([pagamento]);
   }
   // 0.10 * 100 dá 10.000000000000002: arredonda-se à décima antes de escrever.
   final p = (pct * 1000).round() / 10;
@@ -196,17 +197,15 @@ String textoCondicoesFarmacia({
       ? '${p.round()} %'
       : '${p.toStringAsFixed(1).replaceAll('.', ',')} %';
   final m = meses > 0 ? meses : 3;
-  final mesesTxt = m == 1 ? '1 mês' : '$m meses';
+  final mesesTxt = m == 1 ? '1 mês'.tr : '{0} meses'.trArgs([m]);
   if (inicio == null) {
-    return '$mesesTxt sem comissão a contar do dia em que a loja abrir ao público. '
-        'Depois, $pctTxt sobre as vendas. $pagamento';
+    return '{0} sem comissão a contar do dia em que a loja abrir ao público. Depois, {1} sobre as vendas. {2}'.trArgs([mesesTxt, pctTxt, pagamento]);
   }
   final now = agora ?? DateTime.now();
   if (inicio.isAfter(now)) {
-    return '$mesesTxt sem comissão até ${ddmmFarmacia(inicio)}. '
-        'Depois, $pctTxt sobre as vendas. $pagamento';
+    return '{0} sem comissão até {1}. Depois, {2} sobre as vendas. {3}'.trArgs([mesesTxt, ddmmFarmacia(inicio), pctTxt, pagamento]);
   }
-  return 'Comissão de $pctTxt sobre as vendas desde ${ddmmFarmacia(inicio)}. $pagamento';
+  return 'Comissão de {0} sobre as vendas desde {1}. {2}'.trArgs([pctTxt, ddmmFarmacia(inicio), pagamento]);
 }
 
 class _Condicoes {
@@ -282,10 +281,10 @@ class _FarmaciaCondicoesCartaoState extends State<FarmaciaCondicoesCartao> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Row(children: [
+                Row(children: [
                   Icon(Icons.handshake_outlined, color: AppColors.primary),
                   SizedBox(width: 8),
-                  Text('As suas condições',
+                  Text('As suas condições'.tr,
                       style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                 ]),
                 const SizedBox(height: 8),
@@ -294,8 +293,8 @@ class _FarmaciaCondicoesCartaoState extends State<FarmaciaCondicoesCartao> {
                   style: const TextStyle(fontSize: 15, height: 1.35),
                 ),
                 const SizedBox(height: 4),
-                const Text(
-                  'O cliente paga o preço do catálogo e a farmácia recebe o valor inteiro dos produtos.',
+                Text(
+                  'O cliente paga o preço do catálogo e a farmácia recebe o valor inteiro dos produtos.'.tr,
                   style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
                 ),
                 if (widget.aoVerExtrato != null) ...[
@@ -304,7 +303,7 @@ class _FarmaciaCondicoesCartaoState extends State<FarmaciaCondicoesCartao> {
                     key: const Key('farmacia_ver_extrato'),
                     onPressed: widget.aoVerExtrato,
                     icon: const Icon(Icons.receipt_long_outlined, size: 18),
-                    label: const Text('Ver extrato pedido a pedido'),
+                    label: Text('Ver extrato pedido a pedido'.tr),
                   ),
                 ],
               ],
@@ -350,13 +349,13 @@ class BotaoWhatsAppCliente extends StatelessWidget {
     return IconButton(
       key: const Key('farmacia_whatsapp_cliente'),
       icon: const Icon(Icons.chat_outlined, size: 20, color: AppColors.primary),
-      tooltip: 'WhatsApp do cliente',
+      tooltip: 'WhatsApp do cliente'.tr,
       onPressed: () async {
         final messenger = ScaffoldMessenger.of(context);
         final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
         if (!ok) {
-          messenger.showSnackBar(const SnackBar(
-              content: Text('Não foi possível abrir o WhatsApp neste telemóvel.')));
+          messenger.showSnackBar(SnackBar(
+              content: Text('Não foi possível abrir o WhatsApp neste telemóvel.'.tr)));
         }
       },
     );
@@ -418,8 +417,7 @@ class _FarmaciaChegadaParceiroState extends State<FarmaciaChegadaParceiro> {
       );
       unawaited(cancelPartnerOrderNotification(widget.order.id));
       messenger.showSnackBar(SnackBar(
-        content: Text('Cliente avisado. O pedido fica guardado até às '
-            '${hhmmFarmacia(escolha.chegaAs)} enquanto ele não responde.'),
+        content: Text('Cliente avisado. O pedido fica guardado até às {0} enquanto ele não responde.'.trArgs([hhmmFarmacia(escolha.chegaAs)])),
       ));
     } on FarmaciaChegadaErro catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(e.mensagem)));
@@ -433,11 +431,11 @@ class _FarmaciaChegadaParceiroState extends State<FarmaciaChegadaParceiro> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Anular a hora marcada?'),
-        content: const Text('O pedido volta a seguir já, sem esperar. O cliente é avisado.'),
+        title: Text('Anular a hora marcada?'.tr),
+        content: Text('O pedido volta a seguir já, sem esperar. O cliente é avisado.'.tr),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Voltar')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Anular')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('Voltar'.tr)),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text('Anular'.tr)),
         ],
       ),
     );
@@ -446,7 +444,7 @@ class _FarmaciaChegadaParceiroState extends State<FarmaciaChegadaParceiro> {
     final messenger = ScaffoldMessenger.of(context);
     try {
       await FarmaciaChegadaService.instance.anular(c.id);
-      messenger.showSnackBar(const SnackBar(content: Text('Feito. O cliente foi avisado.')));
+      messenger.showSnackBar(SnackBar(content: Text('Feito. O cliente foi avisado.'.tr)));
     } on FarmaciaChegadaErro catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(e.mensagem)));
     } finally {
@@ -481,8 +479,8 @@ class _FarmaciaChegadaParceiroState extends State<FarmaciaChegadaParceiro> {
                 onPressed: _aEnviar ? null : _marcar,
                 icon: const Icon(Icons.schedule, size: 18),
                 label: Text(widget.order.status == OrderStatus.created
-                    ? 'Aceitar — um produto só chega mais tarde'
-                    : 'Um produto só chega mais tarde'),
+                    ? 'Aceitar — um produto só chega mais tarde'.tr
+                    : 'Um produto só chega mais tarde'.tr),
               ),
             ],
           ],
@@ -504,23 +502,22 @@ class _EstadoChegadaParceiro extends StatelessWidget {
     final quem = chegada.produtoNome != null ? '"${chegada.produtoNome}"' : 'O pedido';
     final (String texto, Color cor, IconData icone) = switch (chegada.estado) {
       EstadoChegada.pendente => (
-          '$quem só chega às $hora. À espera da resposta do cliente — o pedido fica guardado até lá.',
+          '{0} só chega às {1}. À espera da resposta do cliente — o pedido fica guardado até lá.'.trArgs([quem, hora]),
           AppColors.warning,
           Icons.hourglass_top,
         ),
       EstadoChegada.esperar => (
-          'O cliente espera. Pedido agendado para as $hora — o estafeta é chamado perto da hora.',
+          'O cliente espera. Pedido agendado para as {0} — o estafeta é chamado perto da hora.'.trArgs([hora]),
           AppColors.primary,
           Icons.event_available,
         ),
       EstadoChegada.tirar => (
-          'O cliente prefere sem ${chegada.produtoNome != null ? '"${chegada.produtoNome}"' : 'o produto'}. '
-              'Tire-o em "Marcar em falta" — o cliente recebe a diferença.',
+          'O cliente prefere sem {0}. Tire-o em "Marcar em falta" — o cliente recebe a diferença.'.trArgs([chegada.produtoNome != null ? '"${chegada.produtoNome}"' : 'o produto']),
           AppColors.error,
           Icons.remove_shopping_cart_outlined,
         ),
       EstadoChegada.cancelar => (
-          'O cliente cancelou sem custo. Já não precisa de preparar.',
+          'O cliente cancelou sem custo. Já não precisa de preparar.'.tr,
           AppColors.error,
           Icons.cancel_outlined,
         ),
@@ -547,7 +544,7 @@ class _EstadoChegadaParceiro extends StatelessWidget {
           if (aoAnular != null)
             TextButton(
               onPressed: aoAnular,
-              child: Text(chegada.estado == EstadoChegada.esperar ? 'Já chegou' : 'Anular'),
+              child: Text(chegada.estado == EstadoChegada.esperar ? 'Já chegou'.tr : 'Anular'.tr),
             ),
         ],
       ),
@@ -594,7 +591,7 @@ class _EscolherChegadaSheetState extends State<_EscolherChegadaSheet> {
     final t = await showTimePicker(
       context: context,
       initialTime: TimeOfDay(hour: sugestao.hour, minute: sugestao.minute),
-      helpText: 'A que horas chega?',
+      helpText: 'A que horas chega?'.tr,
     );
     if (t == null || !mounted) return;
     final hoje = horaLisboa(agora);
@@ -630,11 +627,11 @@ class _EscolherChegadaSheetState extends State<_EscolherChegadaSheet> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text('O que só chega mais tarde?',
+              Text('O que só chega mais tarde?'.tr,
                   style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
               const SizedBox(height: 4),
-              const Text(
-                'O cliente é avisado e escolhe: esperar, tirar o produto ou cancelar sem custo.',
+              Text(
+                'O cliente é avisado e escolhe: esperar, tirar o produto ou cancelar sem custo.'.tr,
                 style: TextStyle(color: AppColors.textSecondary),
               ),
               const SizedBox(height: 8),
@@ -642,7 +639,7 @@ class _EscolherChegadaSheetState extends State<_EscolherChegadaSheet> {
                 opcao(i, '${itens[i].quantity} × ${itens[i].name}'),
               opcao(-1, 'O pedido todo'),
               const SizedBox(height: 8),
-              const Text('A que horas chega?', style: TextStyle(fontWeight: FontWeight.w700)),
+              Text('A que horas chega?'.tr, style: TextStyle(fontWeight: FontWeight.w700)),
               const SizedBox(height: 8),
               Wrap(
                 spacing: 8,
@@ -650,20 +647,20 @@ class _EscolherChegadaSheetState extends State<_EscolherChegadaSheet> {
                 children: [
                   for (final h in const [1, 2, 3, 4])
                     ChoiceChip(
-                      label: Text('Daqui a $h h'),
+                      label: Text('Daqui a {0} h'.trArgs([h])),
                       selected: _horasEscolhidas == h,
                       onSelected: (_) => _daquiA(h),
                     ),
                   ActionChip(
                     avatar: const Icon(Icons.access_time, size: 18),
-                    label: const Text('Outra hora'),
+                    label: Text('Outra hora'.tr),
                     onPressed: _outraHora,
                   ),
                 ],
               ),
               if (_chegaAs != null) ...[
                 const SizedBox(height: 8),
-                Text('Chega às ${hhmmFarmacia(_chegaAs!)}',
+                Text('Chega às {0}'.trArgs([hhmmFarmacia(_chegaAs!)]),
                     style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
               ],
               const SizedBox(height: 16),
@@ -678,11 +675,11 @@ class _EscolherChegadaSheetState extends State<_EscolherChegadaSheet> {
                           ),
                         )
                     : null,
-                child: const Text('Avisar o cliente'),
+                child: Text('Avisar o cliente'.tr),
               ),
               TextButton(
                 onPressed: () => Navigator.pop(context),
-                child: const Text('Voltar'),
+                child: Text('Voltar'.tr),
               ),
             ],
           ),

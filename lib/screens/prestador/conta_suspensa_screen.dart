@@ -11,6 +11,7 @@ import '../../services/prestador_suspensao_service.dart';
 import '../../widgets/bora/bora_screen_app_bar.dart';
 import 'como_o_bora_decide_screen.dart';
 
+import '../../l10n/tr.dart';
 /// "A minha conta foi suspensa" — o mesmo ecrã em todas as apps de prestador
 /// (estafeta, motorista, limpeza, lavagem, Casa, parceiro).
 ///
@@ -157,7 +158,7 @@ class _ContaSuspensaViewState extends State<ContaSuspensaView> {
     if (ok || !mounted) return;
     final alvo = uri.scheme == 'mailto' ? uri.path : uri.toString();
     ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-      SnackBar(content: Text('Não foi possível abrir $alvo')),
+      SnackBar(content: Text('Não foi possível abrir {0}'.trArgs([alvo]))),
     );
   }
 
@@ -185,7 +186,7 @@ class _ContaSuspensaViewState extends State<ContaSuspensaView> {
               size: 64, color: AppColors.error),
           const SizedBox(height: Spacing.md),
           Text(
-            r?.titulo ?? widget.tituloSemRegisto,
+            r?.titulo ?? widget.tituloSemRegisto.tr,
             textAlign: TextAlign.center,
             style: const TextStyle(
               fontSize: 20,
@@ -203,21 +204,21 @@ class _ContaSuspensaViewState extends State<ContaSuspensaView> {
             ),
             if (_falhouLeitura) ...[
               const SizedBox(height: Spacing.md),
-              const Text(
-                'Não conseguimos ler os detalhes agora. Verifica a rede.',
+              Text(
+                'Não conseguimos ler os detalhes agora. Verifica a rede.'.tr,
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 13, color: AppColors.textSubtle),
               ),
               TextButton(
                 onPressed: _carregar,
-                child: const Text('Tentar de novo'),
+                child: Text('Tentar de novo'.tr),
               ),
             ],
           ] else
             ..._detalhes(r),
           const SizedBox(height: Spacing.xl),
-          const Text(
-            'Falar com uma pessoa da equipa Bora',
+          Text(
+            'Falar com uma pessoa da equipa Bora'.tr,
             style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w700,
@@ -227,14 +228,14 @@ class _ContaSuspensaViewState extends State<ContaSuspensaView> {
           const SizedBox(height: Spacing.xs),
           _Contacto(
             icone: Icons.chat_outlined,
-            titulo: 'WhatsApp da Bora',
+            titulo: 'WhatsApp da Bora'.tr,
             subtitulo: whatsapp,
             onTap: () => _abrir(Uri.parse(
                 'https://wa.me/${whatsapp.replaceAll(RegExp(r'[^0-9]'), '')}')),
           ),
           _Contacto(
             icone: Icons.email_outlined,
-            titulo: 'Email da Bora',
+            titulo: 'Email da Bora'.tr,
             subtitulo: email,
             onTap: () => _abrir(Uri(scheme: 'mailto', path: email)),
           ),
@@ -251,34 +252,32 @@ class _ContaSuspensaViewState extends State<ContaSuspensaView> {
 
   List<Widget> _detalhes(SuspensaoInfo r) {
     final ate = r.encerramento
-        ? 'Não tem data de fim (conta encerrada).'
+        ? 'Não tem data de fim (conta encerrada).'.tr
         : r.ate != null
             ? diaEHoraSuspensao(r.ate!)
-            : 'Sem data de fim.';
+            : 'Sem data de fim.'.tr;
     final estadoRevisao = r.estadoRevisao;
     return [
       _Caixa(
         children: [
-          const _Rotulo('Motivo'),
+          _Rotulo('Motivo'.tr),
           Text(r.motivo ?? '—',
               style: const TextStyle(
                   fontSize: 15, color: AppColors.textPrimary, height: 1.45)),
           const SizedBox(height: Spacing.md),
-          _Linha('Data da decisão',
+          _Linha('Data da decisão'.tr,
               r.decididoEm != null ? diaEHoraSuspensao(r.decididoEm!) : '—'),
-          _Linha('Até quando', ate),
+          _Linha('Até quando'.tr, ate),
           _Linha(
-              'Decidido por',
+              'Decidido por'.tr,
               (r.decididoPor ?? '').contains('Equipa Bora')
                   ? r.decididoPor!
-                  : 'Equipa Bora'),
+                  : 'Equipa Bora'.tr),
         ],
       ),
       const SizedBox(height: Spacing.md),
-      const Text(
-        'Esta decisão foi tomada por uma pessoa da equipa Bora, não pela app. '
-        'Se não concordares, pede revisão: uma pessoa revê o teu caso e '
-        'responde por escrito, com os motivos, em 7 dias.',
+      Text(
+        'Esta decisão foi tomada por uma pessoa da equipa Bora, não pela app. Se não concordares, pede revisão: uma pessoa revê o teu caso e responde por escrito, com os motivos, em 7 dias.'.tr,
         style: TextStyle(
             fontSize: 13, color: AppColors.textSecondary, height: 1.45),
       ),
@@ -295,8 +294,8 @@ class _ContaSuspensaViewState extends State<ContaSuspensaView> {
         _Caixa(
           children: [
             _Rotulo(r.revistoEm != null
-                ? 'Resposta da equipa Bora (${diaSuspensao(r.revistoEm!)})'
-                : 'Resposta da equipa Bora'),
+                ? 'Resposta da equipa Bora ({0})'.trArgs([diaSuspensao(r.revistoEm!)])
+                : 'Resposta da equipa Bora'.tr),
             Text(r.revisaoResposta!,
                 style: const TextStyle(
                     fontSize: 14, color: AppColors.textPrimary, height: 1.45)),
@@ -317,12 +316,12 @@ class _ContaSuspensaViewState extends State<ContaSuspensaView> {
               _mensagemOk = null;
             }),
             icon: const Icon(Icons.rate_review_outlined),
-            label: const Text('Pedir revisão'),
+            label: Text('Pedir revisão'.tr),
           )
         else
           _Caixa(
             children: [
-              const _Rotulo('Conta o teu lado'),
+              _Rotulo('Conta o teu lado'.tr),
               TextField(
                 key: const ValueKey('texto-revisao'),
                 controller: _texto,
@@ -331,8 +330,7 @@ class _ContaSuspensaViewState extends State<ContaSuspensaView> {
                 maxLength: 1000,
                 enabled: !_aEnviar,
                 decoration: InputDecoration(
-                  hintText: 'O que aconteceu e porque achas que a decisão '
-                      'deve mudar',
+                  hintText: 'O que aconteceu e porque achas que a decisão deve mudar'.tr,
                   errorText: _erroPedido,
                   errorMaxLines: 3,
                   border: const OutlineInputBorder(),
@@ -356,7 +354,7 @@ class _ContaSuspensaViewState extends State<ContaSuspensaView> {
                               _formAberto = false;
                               _erroPedido = null;
                             }),
-                    child: const Text('Cancelar'),
+                    child: Text('Cancelar'.tr),
                   ),
                   FilledButton(
                     key: const ValueKey('enviar-revisao'),
@@ -370,7 +368,7 @@ class _ContaSuspensaViewState extends State<ContaSuspensaView> {
                             child: CircularProgressIndicator(
                                 strokeWidth: 2, color: Colors.white),
                           )
-                        : const Text('Enviar pedido'),
+                        : Text('Enviar pedido'.tr),
                   ),
                 ],
               ),
@@ -410,7 +408,7 @@ class ContaSuspensaScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: const BoraScreenAppBar(title: 'A minha conta'),
+      appBar: BoraScreenAppBar(title: 'A minha conta'.tr),
       body: SafeArea(
         top: false,
         child: ContaSuspensaView(
@@ -427,7 +425,7 @@ class ContaSuspensaScreen extends StatelessWidget {
                   Navigator.of(context).maybePop();
                 },
             icon: const Icon(Icons.logout),
-            label: Text(rotuloSair),
+            label: Text(rotuloSair.tr),
           ),
         ),
       ),
@@ -499,15 +497,14 @@ Future<void> verificarContaDoMotorista(BuildContext context) async {
 /// agora com os contactos por baixo em vez de só "Contacta o suporte".
 String textoContaEstafetaSemRegisto(String status, {DateTime? ate}) =>
     switch (status) {
-      'deleted' => 'A tua conta foi removida. Fala connosco se precisares.',
+      'deleted' => 'A tua conta foi removida. Fala connosco se precisares.'.tr,
       'suspended' => ate != null
-          ? 'A tua conta está suspensa até ${diaEHoraSuspensao(ate)}. '
-              'Fala connosco se tiveres dúvidas.'
+          ? 'A tua conta está suspensa até {0}. Fala connosco se tiveres dúvidas.'.trArgs([diaEHoraSuspensao(ate)])
           : 'A tua conta foi suspensa. Fala connosco se tiveres dúvidas.',
-      'banned' => 'A tua conta foi suspensa. Fala connosco se tiveres dúvidas.',
+      'banned' => 'A tua conta foi suspensa. Fala connosco se tiveres dúvidas.'.tr,
       'rejected' =>
-        'A tua candidatura foi rejeitada. Fala connosco se tiveres dúvidas.',
-      _ => 'A tua conta não está ativa. Fala connosco se tiveres dúvidas.',
+        'A tua candidatura foi rejeitada. Fala connosco se tiveres dúvidas.'.tr,
+      _ => 'A tua conta não está ativa. Fala connosco se tiveres dúvidas.'.tr,
     };
 
 /// Parceiro (loja ou barbearia): o painel nunca mostrava que a loja tinha
@@ -517,15 +514,14 @@ String textoContaEstafetaSemRegisto(String status, {DateTime? ate}) =>
 /// ele entra — regra de 27/08/2026 do `PartnerEntryScreen`).
 /// Enquanto lê, ou se a leitura falhar, mostra o painel (não tranca ninguém).
 class PortaoContaSuspensa extends StatefulWidget {
-  const PortaoContaSuspensa({
+  PortaoContaSuspensa({
     super.key,
     required this.child,
     this.desligado,
     this.lerDesligado,
     this.tiposConta = const {'parceiro', 'servico'},
     this.textoSemRegisto =
-        'A tua loja foi desligada pela equipa Bora e não aparece aos '
-            'clientes. Fala connosco para saberes o motivo.',
+        'A tua loja foi desligada pela equipa Bora e não aparece aos clientes. Fala connosco para saberes o motivo.',
     this.carregar,
   });
 
@@ -574,7 +570,7 @@ class _PortaoContaSuspensaState extends State<PortaoContaSuspensa> {
     if (!_desligado || _entrarNaMesma) return widget.child;
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: const BoraScreenAppBar(title: 'A minha conta'),
+      appBar: BoraScreenAppBar(title: 'A minha conta'.tr),
       body: SafeArea(
         top: false,
         child: ContaSuspensaView(
@@ -585,7 +581,7 @@ class _PortaoContaSuspensaState extends State<PortaoContaSuspensa> {
           rodape: OutlinedButton.icon(
             onPressed: () => setState(() => _entrarNaMesma = true),
             icon: const Icon(Icons.storefront_outlined),
-            label: const Text('Entrar no painel na mesma'),
+            label: Text('Entrar no painel na mesma'.tr),
           ),
         ),
       ),

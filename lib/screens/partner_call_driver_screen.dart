@@ -12,6 +12,7 @@ import '../stores/partner_product_store.dart';
 import '../utils/euros.dart' as euros;
 import '../widgets/address_autocomplete_field.dart';
 
+import '../l10n/tr.dart';
 class PartnerCallDriverScreen extends StatefulWidget {
   const PartnerCallDriverScreen({super.key, required this.restaurant});
 
@@ -140,8 +141,8 @@ class _PartnerCallDriverScreenState extends State<PartnerCallDriverScreen> {
     return Scaffold(
       backgroundColor: AppColors.surface,
       appBar: AppBar(
-        title: const Text(
-          'Chamar estafeta',
+        title: Text(
+          'Chamar estafeta'.tr,
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
         backgroundColor: AppColors.primary,
@@ -165,9 +166,7 @@ class _PartnerCallDriverScreenState extends State<PartnerCallDriverScreen> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'O cliente pediu-te ao balcão ou por telefone? Chama um estafeta para lhe levar a encomenda. '
-                  'O cliente paga em dinheiro os produtos ao teu preço, mais a comissão Bora (10%), '
-                  'a taxa de serviço (5%) e a entrega. Tu ficas com o valor dos produtos.',
+                  'O cliente pediu-te ao balcão ou por telefone? Chama um estafeta para lhe levar a encomenda. O cliente paga em dinheiro os produtos ao teu preço, mais a comissão Bora (10%), a taxa de serviço (5%) e a entrega. Tu ficas com o valor dos produtos.'.tr,
                   style: theme.textTheme.bodyMedium
                       ?.copyWith(color: Colors.grey.shade700),
                 ),
@@ -175,13 +174,13 @@ class _PartnerCallDriverScreenState extends State<PartnerCallDriverScreen> {
                 TextFormField(
                   controller: _customerNameController,
                   textCapitalization: TextCapitalization.words,
-                  decoration: const InputDecoration(
-                    labelText: 'Nome do cliente',
+                  decoration: InputDecoration(
+                    labelText: 'Nome do cliente'.tr,
                     prefixIcon: Icon(Icons.person_outline),
                   ),
                   validator: (value) {
                     if (value == null || value.trim().isEmpty) {
-                      return 'Indica o nome do cliente';
+                      return 'Indica o nome do cliente'.tr;
                     }
                     return null;
                   },
@@ -190,13 +189,13 @@ class _PartnerCallDriverScreenState extends State<PartnerCallDriverScreen> {
                 TextFormField(
                   controller: _phoneController,
                   keyboardType: TextInputType.phone,
-                  decoration: const InputDecoration(
-                    labelText: 'Telefone do cliente',
+                  decoration: InputDecoration(
+                    labelText: 'Telefone do cliente'.tr,
                     prefixIcon: Icon(Icons.phone_outlined),
                   ),
                   validator: (value) {
                     if (value == null || value.trim().isEmpty) {
-                      return 'Indica o telefone do cliente';
+                      return 'Indica o telefone do cliente'.tr;
                     }
                     return null;
                   },
@@ -204,7 +203,7 @@ class _PartnerCallDriverScreenState extends State<PartnerCallDriverScreen> {
                 const SizedBox(height: 16),
                 AddressAutocompleteField(
                   controller: _addressController,
-                  labelText: 'Morada de entrega',
+                  labelText: 'Morada de entrega'.tr,
                   prefixIcon: const Icon(Icons.location_on_outlined),
                   onSelected: (address, coords) {
                     debugPrint(
@@ -227,7 +226,7 @@ class _PartnerCallDriverScreenState extends State<PartnerCallDriverScreen> {
                   Padding(
                     padding: const EdgeInsets.only(top: 4, left: 12),
                     child: Text(
-                      'Escolhe uma sugestão para confirmar a morada.',
+                      'Escolhe uma sugestão para confirmar a morada.'.tr,
                       style: TextStyle(
                         color: Theme.of(context).colorScheme.error,
                         fontSize: 12,
@@ -236,7 +235,7 @@ class _PartnerCallDriverScreenState extends State<PartnerCallDriverScreen> {
                   ),
                 const SizedBox(height: 24),
                 Text(
-                  'Escolhe os produtos para esta entrega',
+                  'Escolhe os produtos para esta entrega'.tr,
                   style: theme.textTheme.titleMedium,
                 ),
                 const SizedBox(height: 12),
@@ -250,7 +249,7 @@ class _PartnerCallDriverScreenState extends State<PartnerCallDriverScreen> {
                     child: Padding(
                       padding: const EdgeInsets.all(16),
                       child: Text(
-                        'Ainda não há produtos disponíveis. Adiciona produtos em "Gerir produtos" para criar pedidos.',
+                        'Ainda não há produtos disponíveis. Adiciona produtos em "Gerir produtos" para criar pedidos.'.tr,
                         style: theme.textTheme.bodyMedium,
                       ),
                     ),
@@ -275,8 +274,8 @@ class _PartnerCallDriverScreenState extends State<PartnerCallDriverScreen> {
                 const SizedBox(height: 16),
                 TextFormField(
                   controller: _notesController,
-                  decoration: const InputDecoration(
-                    labelText: 'Notas adicionais (opcional)',
+                  decoration: InputDecoration(
+                    labelText: 'Notas adicionais (opcional)'.tr,
                     prefixIcon: Icon(Icons.note_outlined),
                   ),
                   minLines: 2,
@@ -287,7 +286,7 @@ class _PartnerCallDriverScreenState extends State<PartnerCallDriverScreen> {
                 if (!canSubmit && products.isNotEmpty) ...[
                   const SizedBox(height: 8),
                   Text(
-                    'Escolhe pelo menos um produto para chamar um estafeta.',
+                    'Escolhe pelo menos um produto para chamar um estafeta.'.tr,
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: Colors.grey.shade700,
                     ),
@@ -307,8 +306,8 @@ class _PartnerCallDriverScreenState extends State<PartnerCallDriverScreen> {
                         : const Icon(Icons.local_shipping_outlined),
                     label: Text(
                       _isSubmitting
-                          ? 'A chamar estafeta...'
-                          : 'Chamar estafeta',
+                          ? 'A chamar estafeta...'.tr
+                          : 'Chamar estafeta'.tr,
                     ),
                   ),
                 ),
@@ -333,15 +332,15 @@ class _PartnerCallDriverScreenState extends State<PartnerCallDriverScreen> {
 
     if (_addressController.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Indica a morada de entrega.')),
+        SnackBar(content: Text('Indica a morada de entrega.'.tr)),
       );
       return;
     }
 
     if (!_addressSuggestionSelected) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Escolhe uma morada da lista de sugestões.'),
+        SnackBar(
+          content: Text('Escolhe uma morada da lista de sugestões.'.tr),
         ),
       );
       return;
@@ -355,8 +354,8 @@ class _PartnerCallDriverScreenState extends State<PartnerCallDriverScreen> {
     final selectedItems = _buildSelectedItems(products);
     if (selectedItems.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Escolhe pelo menos um produto para criar o pedido.'),
+        SnackBar(
+          content: Text('Escolhe pelo menos um produto para criar o pedido.'.tr),
         ),
       );
       return;
@@ -398,13 +397,9 @@ class _PartnerCallDriverScreenState extends State<PartnerCallDriverScreen> {
     await showDialog<void>(
       context: context,
       builder: (dCtx) => AlertDialog(
-        title: const Text('Estafeta chamado'),
+        title: Text('Estafeta chamado'.tr),
         content: Text(
-          'Total a cobrar ao cliente em dinheiro: ${eur(resultado['total'])}\n\n'
-          'Produtos ${eur(resultado['subtotal'])} · comissão ${eur(resultado['comissao'])} · '
-          'taxa de serviço ${eur(resultado['taxa_servico'])} · entrega ${eur(resultado['entrega'])}.\n\n'
-          'O estafeta paga-te este total na recolha e cobra o mesmo ao cliente. '
-          'Ficas com ${eur(resultado['subtotal'])}; o resto acerta-se no fecho semanal.',
+          'Total a cobrar ao cliente em dinheiro: {0}\n\nProdutos {1} · comissão {2} · taxa de serviço {3} · entrega {4}.\n\nO estafeta paga-te este total na recolha e cobra o mesmo ao cliente. Ficas com {5}; o resto acerta-se no fecho semanal.'.trArgs([eur(resultado['total']), eur(resultado['subtotal']), eur(resultado['comissao']), eur(resultado['taxa_servico']), eur(resultado['entrega']), eur(resultado['subtotal'])]),
         ),
         actions: [
           TextButton(
@@ -423,22 +418,22 @@ class _PartnerCallDriverScreenState extends State<PartnerCallDriverScreen> {
     switch (code) {
       case 'produto_nao_encontrado':
       case 'produto_sem_preco':
-        return 'Um dos produtos já não está disponível. Atualiza a lista e tenta de novo.';
+        return 'Um dos produtos já não está disponível. Atualiza a lista e tenta de novo.'.tr;
       case 'morada_em_falta':
-        return 'Indica a morada de entrega.';
+        return 'Indica a morada de entrega.'.tr;
       case 'loja_nao_parceira':
       case 'forbidden':
-        return 'Esta loja não pode chamar estafetas. Fala com a Bora.';
+        return 'Esta loja não pode chamar estafetas. Fala com a Bora.'.tr;
       // [05/10/2026] Interruptor `dispatch_parceiro_chama_estafeta_ligado`:
       // ligado a 15/10, com o acerto destes pedidos corrigido (regras 2.4.1).
       // Só cai aqui se o desligarem outra vez no painel.
       case 'indisponivel':
-        return 'Chamar estafeta por aqui ainda não está disponível. A Bora avisa-te quando abrir.';
+        return 'Chamar estafeta por aqui ainda não está disponível. A Bora avisa-te quando abrir.'.tr;
       default:
         if (error.toString().contains('CASH_LIMIT_EXCEEDED')) {
-          return 'O total passa o limite de pagamento em dinheiro. Divide a encomenda.';
+          return 'O total passa o limite de pagamento em dinheiro. Divide a encomenda.'.tr;
         }
-        return 'Não foi possível chamar o estafeta. Tenta de novo.';
+        return 'Não foi possível chamar o estafeta. Tenta de novo.'.tr;
     }
   }
 }
@@ -540,32 +535,31 @@ class _OrderSummaryCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Resumo (estimativa)',
+              'Resumo (estimativa)'.tr,
               style: theme.textTheme.titleMedium,
             ),
             const SizedBox(height: 12),
             _SummaryRow(
-                label: 'Produtos (preço da loja)', value: _format(subtotal)),
-            _SummaryRow(label: 'Comissão Bora (10%)', value: _format(comissao)),
-            _SummaryRow(label: 'Taxa de serviço (5%)', value: _format(taxa)),
+                label: 'Produtos (preço da loja)'.tr, value: _format(subtotal)),
+            _SummaryRow(label: 'Comissão Bora (10%)'.tr, value: _format(comissao)),
+            _SummaryRow(label: 'Taxa de serviço (5%)'.tr, value: _format(taxa)),
             _SummaryRow(
-                label: 'Entrega (depende da distância)',
+                label: 'Entrega (depende da distância)'.tr,
                 value: 'desde ${_format(entregaDesde)}'),
             const Divider(height: 24),
             _SummaryRow(
-              label: 'O cliente paga em dinheiro (aprox.)',
+              label: 'O cliente paga em dinheiro (aprox.)'.tr,
               value: _format(subtotal + comissao + taxa + entregaDesde),
               emphasize: true,
             ),
             _SummaryRow(
-              label: 'Ficas com',
+              label: 'Ficas com'.tr,
               value: _format(subtotal),
               emphasize: true,
             ),
             const SizedBox(height: 8),
             Text(
-              'O total certo aparece quando chamares o estafeta. O estafeta '
-              'paga-te esse total na recolha e cobra o mesmo ao cliente.',
+              'O total certo aparece quando chamares o estafeta. O estafeta paga-te esse total na recolha e cobra o mesmo ao cliente.'.tr,
               style: theme.textTheme.bodySmall
                   ?.copyWith(color: Colors.grey.shade700),
             ),

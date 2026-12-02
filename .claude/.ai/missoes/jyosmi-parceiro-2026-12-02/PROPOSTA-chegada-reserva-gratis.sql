@@ -1,0 +1,17 @@
+-- PROPOSTA (NÃO APLICADA) — missão jyosmi-parceiro-2026-12-02, 02/12/2026.
+-- Precisa do "autorizo" do Danilo: mexe numa função que credita 2 EUR ao cliente e regista 2 EUR a pagar ao parceiro.
+--
+-- Problema: partner_mark_arrival(p_reservation_id) dá SEMPRE o crédito e a obrigação de pagamento,
+-- mesmo numa reserva GRÁTIS (prepayment_cents = 0, lojas com reservation_mode = 'free', ex.: Jyosmi).
+-- Numa reserva grátis ninguém pagou os 3 EUR, por isso esse dinheiro sairia do bolso da Bora.
+--
+-- Correção: logo a seguir à verificação "not_your_restaurant", acrescentar este bloco:
+--
+--   IF coalesce(v_rsv.prepayment_cents, 0) = 0 THEN
+--     UPDATE public.reservations SET arrived_at = NOW(), status = 'arrived' WHERE id = p_reservation_id;
+--     RETURN jsonb_build_object('success', true, 'credit_cents', 0, 'payout_cents', 0, 'gratis', true);
+--   END IF;
+--
+-- O resto da função (reservas pagas) fica exatamente igual.
+-- Enquanto não for aplicada, a app esconde o botão "Chegou" nas reservas grátis
+-- (lib/screens/partner/reservations/partner_reservations_screen.dart) e usa "Sentar à mesa".

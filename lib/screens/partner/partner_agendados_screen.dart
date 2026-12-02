@@ -20,6 +20,7 @@ import '../../services/agendar_pedido_service.dart';
 import '../../services/sound_service.dart';
 import '../../utils/hora_lisboa.dart';
 
+import '../../l10n/tr.dart';
 class PartnerAgendadosScreen extends StatefulWidget {
   const PartnerAgendadosScreen({
     super.key,
@@ -102,7 +103,7 @@ class _PartnerAgendadosScreenState extends State<PartnerAgendadosScreen> {
       setState(() {
         _carregando = false;
         if (!silencioso || _pedidos.isEmpty) {
-          _erro = 'Não consegui carregar os pedidos agendados. Puxa para atualizar.';
+          _erro = 'Não consegui carregar os pedidos agendados. Puxa para atualizar.'.tr;
         }
       });
     }
@@ -125,15 +126,15 @@ class _PartnerAgendadosScreenState extends State<PartnerAgendadosScreen> {
 
   String _metodo(PedidoAgendado p) {
     final m = switch (p.metodo) {
-      'cash' => 'Dinheiro',
-      'card' => 'Cartão',
-      'mbway' => 'MB Way',
+      'cash' => 'Dinheiro'.tr,
+      'card' => 'Cartão'.tr,
+      'mbway' => 'MB Way'.tr,
       final outro => outro ?? '—',
     };
     // 30/11/2026: 'authorized' = valor reservado no cartão do cliente; para a
     // loja conta como pago (a cobrança faz-se quando a loja aceita).
     return p.pagamento == 'paid' || p.pagamento == 'authorized'
-        ? '$m · pago'
+        ? '{0} · pago'.trArgs([m])
         : m;
   }
 
@@ -145,7 +146,7 @@ class _PartnerAgendadosScreenState extends State<PartnerAgendadosScreen> {
     final urgentes =
         _pedidos.where((p) => deviaAvisarParceiro(p.quando, agora)).toList();
     return Scaffold(
-      appBar: AppBar(title: const Text('Pedidos agendados')),
+      appBar: AppBar(title: Text('Pedidos agendados'.tr)),
       body: _carregando
           ? const Center(child: CircularProgressIndicator())
           : RefreshIndicator(
@@ -179,8 +180,8 @@ class _PartnerAgendadosScreenState extends State<PartnerAgendadosScreen> {
                           Expanded(
                             child: Text(
                               urgentes.length == 1
-                                  ? 'Pedido agendado: ${faltaTexto(urgentes.first.quando, agora)}. Comece a preparar.'
-                                  : '${urgentes.length} pedidos agendados a 30 minutos ou menos. Comece a preparar.',
+                                  ? 'Pedido agendado: {0}. Comece a preparar.'.trArgs([faltaTexto(urgentes.first.quando, agora)])
+                                  : '{0} pedidos agendados a 30 minutos ou menos. Comece a preparar.'.trArgs([urgentes.length]),
                               style: const TextStyle(fontWeight: FontWeight.w700),
                             ),
                           ),
@@ -188,10 +189,10 @@ class _PartnerAgendadosScreenState extends State<PartnerAgendadosScreen> {
                       ),
                     ),
                   if (_pedidos.isEmpty && _erro == null)
-                    const Padding(
+                    Padding(
                       padding: EdgeInsets.symmetric(vertical: 32),
                       child: Text(
-                        'Nenhum pedido agendado de momento.',
+                        'Nenhum pedido agendado de momento.'.tr,
                         key: Key('agendados-vazio'),
                         textAlign: TextAlign.center,
                         style: TextStyle(color: AppColors.textSecondary),
@@ -228,8 +229,8 @@ class _PartnerAgendadosScreenState extends State<PartnerAgendadosScreen> {
   String _tituloDoDia(DateTime dia, DateTime agora) {
     final hoje = paredeLisboa(agora);
     final diff = dia.difference(DateTime.utc(hoje.year, hoje.month, hoje.day)).inDays;
-    if (diff == 0) return 'Hoje';
-    if (diff == 1) return 'Amanhã';
+    if (diff == 0) return 'Hoje'.tr;
+    if (diff == 1) return 'Amanhã'.tr;
     const nomes = ['segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado', 'domingo'];
     return '${nomes[dia.weekday - 1]} ${dataCurta(dia)}';
   }
@@ -289,8 +290,8 @@ class _PartnerAgendadosScreenState extends State<PartnerAgendadosScreen> {
             const SizedBox(height: 6),
             Text(
               p.aceite
-                  ? 'Aceite${p.prepMin != null ? ' · preparação ${p.prepMin} min' : ''}'
-                  : 'Por aceitar — aceita no ecrã principal',
+                  ? 'Aceite{0}'.trArgs([p.prepMin != null ? ' · preparação ${p.prepMin} min' : ''])
+                  : 'Por aceitar — aceita no ecrã principal'.tr,
               key: Key('agendado-estado-${p.id}'),
               style: TextStyle(
                 fontSize: 12,

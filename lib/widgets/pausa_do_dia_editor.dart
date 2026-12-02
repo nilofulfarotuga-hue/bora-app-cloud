@@ -4,6 +4,7 @@ import '../config/app_colors.dart';
 import '../config/app_spacing.dart';
 import '../models/restaurant_model.dart';
 
+import '../l10n/tr.dart';
 /// Pausa do dia de uma loja (27/10/2026, Boom! Burger: 14:30–19:00).
 ///
 /// Usado no ecrã de horários do parceiro (PT-PT) e no painel admin (PT-BR,
@@ -68,7 +69,7 @@ class PausaDoDiaEditor extends StatelessWidget {
               const Icon(Icons.free_breakfast_outlined,
                   size: 18, color: AppColors.textSecondary),
               const SizedBox(width: Spacing.xs),
-              const Text('Pausa',
+              Text('Pausa'.tr,
                   style:
                       TextStyle(fontSize: 13, color: AppColors.textSecondary)),
               const SizedBox(width: Spacing.sm),
@@ -90,7 +91,7 @@ class PausaDoDiaEditor extends StatelessWidget {
               ),
               const Spacer(),
               IconButton(
-                tooltip: ptBr ? 'Remover pausa' : 'Tirar pausa',
+                tooltip: ptBr ? 'Remover pausa'.tr : 'Tirar pausa'.tr,
                 icon: const Icon(Icons.close, size: 20),
                 color: AppColors.error,
                 onPressed: () => onChanged(day.copyWith(semPausa: true)),
@@ -103,7 +104,7 @@ class PausaDoDiaEditor extends StatelessWidget {
             child: TextButton.icon(
               onPressed: () => onChanged(_comPausaSugerida()),
               icon: const Icon(Icons.free_breakfast_outlined, size: 18),
-              label: const Text('Adicionar pausa'),
+              label: Text('Adicionar pausa'.tr),
             ),
           ),
         if (erro != null)

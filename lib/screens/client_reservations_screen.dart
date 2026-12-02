@@ -182,6 +182,36 @@ class _ClientReservationsScreenState extends State<ClientReservationsScreen>
     final prepaymentEur = eurCents(r.prepaymentCents);
     final horas = hoursUntil.toStringAsFixed(1).replaceAll('.', ',');
 
+    // [02/12/2026] Reserva grátis (loja sem sinal): não há dinheiro a
+    // devolver nem a perder — pergunta simples e RPC própria.
+    if (r.isGratis) {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text('Cancelar reserva?'.tr),
+          content: Text('A mesa fica livre para outra pessoa.'.tr),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('Voltar'.tr)),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text('Cancelar reserva'.tr)),
+          ],
+        ),
+      );
+      if (ok != true || !mounted) return;
+      try {
+        await Supabase.instance.client.rpc('client_cancel_free_reservation',
+            params: {'p_reservation_id': r.id, 'p_reason': null});
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Reserva cancelada.'.tr)));
+        await context.read<ReservationStore>().fetchMyReservations();
+      } catch (e) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Erro ao cancelar: {0}'.trArgs([e]))),
+        );
+      }
+      return;
+    }
+
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(

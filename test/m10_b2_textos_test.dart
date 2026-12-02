@@ -156,7 +156,8 @@ void main() {
       expect(tvde, greaterThan(i));
       expect(tvde - i, lessThan(200),
           reason: 'o texto das corridas TVDE tem de estar debaixo do controlo');
-      expect(s, contains(": 'Os acertos fecham à segunda-feira.',"));
+      // 02/12/2026: o painel do parceiro passou a ter inglês (.tr); o texto PT continua igual.
+      expect(s, contains(": 'Os acertos fecham à segunda-feira.'.tr,"));
     });
 
     test('casa da limpeza: o convite fala só de Entregas com o TVDE fechado',

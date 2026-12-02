@@ -8,6 +8,7 @@ import '../services/legal_fields_service.dart';
 import '../utils/conformidade_mensagem.dart';
 import '../widgets/legal_fields_section.dart';
 
+import '../l10n/tr.dart';
 /// Lê os dados fiscais da loja (por defeito `parceiro_dados_fiscais`).
 typedef CarregarDadosFiscais = Future<DadosFiscaisParceiro> Function();
 
@@ -87,8 +88,7 @@ class _PartnerDadosFiscaisScreenState extends State<PartnerDadosFiscaisScreen> {
       debugPrint('[PartnerDadosFiscais] leitura falhou: $e');
       if (!mounted) return;
       setState(() {
-        _erro = 'Não foi possível ler os dados fiscais. Verifica a ligação '
-            'e tenta de novo.';
+        _erro = 'Não foi possível ler os dados fiscais. Verifica a ligação e tenta de novo.'.tr;
         _carregando = false;
       });
     }
@@ -110,7 +110,7 @@ class _PartnerDadosFiscaisScreenState extends State<PartnerDadosFiscaisScreen> {
     final falta = await _legal.validateAndReveal();
     if (!mounted) return;
     if (falta != null) {
-      _msg('Falta: $falta');
+      _msg('Falta: {0}'.trArgs([falta]));
       return;
     }
     setState(() => _aGravar = true);
@@ -121,7 +121,7 @@ class _PartnerDadosFiscaisScreenState extends State<PartnerDadosFiscaisScreen> {
       } else {
         await _legal.save('partner');
       }
-      _msg('Dados fiscais guardados.', ok: true);
+      _msg('Dados fiscais guardados.'.tr, ok: true);
       await _carregar();
     } catch (e) {
       _msg(LegalFieldsService.messageFor(e));
@@ -133,7 +133,7 @@ class _PartnerDadosFiscaisScreenState extends State<PartnerDadosFiscaisScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Dados fiscais')),
+      appBar: AppBar(title: Text('Dados fiscais'.tr)),
       body: _corpo(),
     );
   }
@@ -150,12 +150,12 @@ class _PartnerDadosFiscaisScreenState extends State<PartnerDadosFiscaisScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(_erro ?? 'Sem dados.', textAlign: TextAlign.center),
+              Text(_erro ?? 'Sem dados.'.tr, textAlign: TextAlign.center),
               const SizedBox(height: Spacing.md),
               OutlinedButton.icon(
                 onPressed: _carregar,
                 icon: const Icon(Icons.refresh),
-                label: const Text('Tentar de novo'),
+                label: Text('Tentar de novo'.tr),
               ),
             ],
           ),
@@ -182,7 +182,7 @@ class _PartnerDadosFiscaisScreenState extends State<PartnerDadosFiscaisScreen> {
           if (!pedirMorada) ...[
             const SizedBox(height: Spacing.sm),
             Text(
-              'Morada fiscal (a da loja): ${d.address}',
+              'Morada fiscal (a da loja): {0}'.trArgs([d.address]),
               style: const TextStyle(
                   fontSize: 13, color: AppColors.textSecondary),
             ),
@@ -201,7 +201,7 @@ class _PartnerDadosFiscaisScreenState extends State<PartnerDadosFiscaisScreen> {
                       child: CircularProgressIndicator(
                           strokeWidth: 2, color: Colors.white))
                   : const Icon(Icons.save_outlined),
-              label: const Text('Guardar dados fiscais'),
+              label: Text('Guardar dados fiscais'.tr),
             ),
           ),
         ],
@@ -243,8 +243,8 @@ class DadosFiscaisEstadoCard extends StatelessWidget {
               children: [
                 Text(
                   completo
-                      ? 'Dados fiscais completos'
-                      : 'Para a loja poder abrir ao público, falta:',
+                      ? 'Dados fiscais completos'.tr
+                      : 'Para a loja poder abrir ao público, falta:'.tr,
                   style: const TextStyle(
                       fontWeight: FontWeight.w700,
                       fontSize: 15,
@@ -252,8 +252,8 @@ class DadosFiscaisEstadoCard extends StatelessWidget {
                 ),
                 const SizedBox(height: Spacing.xs),
                 if (completo)
-                  const Text(
-                    'A loja pode abrir ao público.',
+                  Text(
+                    'A loja pode abrir ao público.'.tr,
                     style: TextStyle(
                         fontSize: 13, color: AppColors.textSecondary),
                   )
@@ -266,9 +266,8 @@ class DadosFiscaisEstadoCard extends StatelessWidget {
                               fontSize: 14, color: AppColors.textPrimary)),
                     ),
                   const SizedBox(height: Spacing.sm),
-                  const Text(
-                    'Preenche os dados abaixo e toca em "Guardar dados '
-                    'fiscais". A lei (DAC7) obriga a Bora a tê-los.',
+                  Text(
+                    'Preenche os dados abaixo e toca em "Guardar dados fiscais". A lei (DAC7) obriga a Bora a tê-los.'.tr,
                     style: TextStyle(
                         fontSize: 13, color: AppColors.textSecondary),
                   ),

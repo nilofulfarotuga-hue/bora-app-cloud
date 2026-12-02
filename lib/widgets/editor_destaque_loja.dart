@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../config/app_colors.dart';
 import '../services/destaque_loja_service.dart';
 
+import '../l10n/tr.dart';
 /// Textos do editor: o painel do parceiro é PT-PT, o do admin PT-BR.
 class EditorDestaqueTextos {
   const EditorDestaqueTextos({
@@ -46,8 +47,7 @@ class EditorDestaqueTextos {
   /// Painel admin (PT-BR).
   static const admin = EditorDestaqueTextos(
     titulo: '🔥 Produto em destaque',
-    ajuda: 'Aparece grande no topo da loja no app (ex.: hambúrguer do mês). '
-        'O parceiro também pode trocar pelo painel dele.',
+    ajuda: 'Aparece grande no topo da loja no app (ex.: hambúrguer do mês). O parceiro também pode trocar pelo painel dele.',
     produto: 'Produto',
     semDestaque: 'Sem destaque',
     selo: 'Selo (ex.: Hambúrguer do mês)',
@@ -135,11 +135,11 @@ class _EditorDestaqueLojaState extends State<EditorDestaqueLoja> {
       if (!mounted) return;
       if (produtoId == null) setState(() => _produtoId = null);
       ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(produtoId == null ? t.tirado : t.guardado)));
+          SnackBar(content: Text(produtoId == null ? t.tirado.tr : t.guardado.tr)));
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(t.erro)));
+          .showSnackBar(SnackBar(content: Text(t.erro.tr)));
     } finally {
       if (mounted) setState(() => _aGuardar = false);
     }
@@ -159,10 +159,10 @@ class _EditorDestaqueLojaState extends State<EditorDestaqueLoja> {
         side: const BorderSide(color: AppColors.divider),
       ),
       child: ExpansionTile(
-        title: Text(t.titulo,
+        title: Text(t.titulo.tr,
             style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
         subtitle: Text(
-          atual == null ? t.semDestaque : '$atual · ${widget.inicial!.rotulo}',
+          atual == null ? t.semDestaque.tr : '$atual · ${widget.inicial!.rotulo}',
           key: const Key('editor_destaque_estado'),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
@@ -171,7 +171,7 @@ class _EditorDestaqueLojaState extends State<EditorDestaqueLoja> {
         children: [
           Align(
             alignment: Alignment.centerLeft,
-            child: Text(t.ajuda,
+            child: Text(t.ajuda.tr,
                 style: const TextStyle(fontSize: 14, color: AppColors.textSecondary)),
           ),
           const SizedBox(height: 12),
@@ -180,9 +180,9 @@ class _EditorDestaqueLojaState extends State<EditorDestaqueLoja> {
             initialValue: valido ? _produtoId : null,
             isExpanded: true,
             decoration: InputDecoration(
-                labelText: t.produto, border: const OutlineInputBorder()),
+                labelText: t.produto.tr, border: const OutlineInputBorder()),
             items: [
-              DropdownMenuItem<String?>(value: null, child: Text(t.semDestaque)),
+              DropdownMenuItem<String?>(value: null, child: Text(t.semDestaque.tr)),
               for (final p in widget.produtos)
                 DropdownMenuItem<String?>(
                   value: p.id,
@@ -197,7 +197,7 @@ class _EditorDestaqueLojaState extends State<EditorDestaqueLoja> {
             controller: _selo,
             maxLength: 40,
             decoration: InputDecoration(
-                labelText: t.selo, border: const OutlineInputBorder()),
+                labelText: t.selo.tr, border: const OutlineInputBorder()),
           ),
           Row(
             children: [
@@ -205,13 +205,13 @@ class _EditorDestaqueLojaState extends State<EditorDestaqueLoja> {
                 TextButton(
                   key: const Key('editor_destaque_tirar'),
                   onPressed: _aGuardar ? null : () => _guardar(null),
-                  child: Text(t.tirar),
+                  child: Text(t.tirar.tr),
                 ),
               const Spacer(),
               FilledButton(
                 key: const Key('editor_destaque_guardar'),
                 onPressed: _aGuardar ? null : () => _guardar(_produtoId),
-                child: Text(t.guardar),
+                child: Text(t.guardar.tr),
               ),
             ],
           ),

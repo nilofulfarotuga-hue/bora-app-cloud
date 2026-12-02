@@ -4,6 +4,7 @@ import '../../config/app_colors.dart';
 import '../../config/app_spacing.dart';
 import '../../models/weekly_hours.dart';
 
+import '../../l10n/tr.dart';
 /// BLOCO C (2026-07-28) — editor de horário semanal partilhado.
 ///
 /// Usado pelo ecrã do parceiro (PT-PT) e pelo painel admin (PT-BR): a mesma
@@ -106,7 +107,7 @@ class _DayCard extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  kWeekdayNamesPt[dow],
+                  kWeekdayNamesPt[dow].tr,
                   style: const TextStyle(
                     fontWeight: FontWeight.w700,
                     fontSize: 15,
@@ -116,8 +117,8 @@ class _DayCard extends StatelessWidget {
               ),
               Text(
                 hours.isWorking
-                    ? (ptBr ? 'Aberto' : 'Aberto')
-                    : (ptBr ? 'Fechado' : 'Fechado'),
+                    ? 'Aberto'.tr
+                    : 'Fechado'.tr,
                 style: TextStyle(
                   fontSize: 12.5,
                   color: hours.isWorking
@@ -140,7 +141,7 @@ class _DayCard extends StatelessWidget {
               children: [
                 Expanded(
                   child: _TimeField(
-                    label: ptBr ? 'Abertura' : 'Abertura',
+                    label: ptBr ? 'Abertura'.tr : 'Abertura'.tr,
                     value: hours.start,
                     enabled: enabled,
                     onTap: () => onPickTime(context, hours.start,
@@ -150,7 +151,7 @@ class _DayCard extends StatelessWidget {
                 const SizedBox(width: Spacing.sm),
                 Expanded(
                   child: _TimeField(
-                    label: ptBr ? 'Fechamento' : 'Fecho',
+                    label: ptBr ? 'Fechamento'.tr : 'Fecho'.tr,
                     value: hours.end,
                     enabled: enabled,
                     onTap: () => onPickTime(context, hours.end,
@@ -165,7 +166,7 @@ class _DayCard extends StatelessWidget {
                 children: [
                   Expanded(
                     child: _TimeField(
-                      label: ptBr ? 'Início da pausa' : 'Início da pausa',
+                      label: ptBr ? 'Início da pausa'.tr : 'Início da pausa'.tr,
                       value: hours.breakStart!,
                       enabled: enabled,
                       onTap: () => onPickTime(context, hours.breakStart!,
@@ -175,7 +176,7 @@ class _DayCard extends StatelessWidget {
                   const SizedBox(width: Spacing.sm),
                   Expanded(
                     child: _TimeField(
-                      label: ptBr ? 'Fim da pausa' : 'Fim da pausa',
+                      label: ptBr ? 'Fim da pausa'.tr : 'Fim da pausa'.tr,
                       value: hours.breakEnd!,
                       enabled: enabled,
                       onTap: () => onPickTime(context, hours.breakEnd!,
@@ -183,7 +184,7 @@ class _DayCard extends StatelessWidget {
                     ),
                   ),
                   IconButton(
-                    tooltip: ptBr ? 'Remover pausa' : 'Remover pausa',
+                    tooltip: ptBr ? 'Remover pausa'.tr : 'Remover pausa'.tr,
                     icon: const Icon(Icons.close, size: 20),
                     color: AppColors.error,
                     onPressed: enabled
@@ -203,7 +204,7 @@ class _DayCard extends StatelessWidget {
                           ))
                       : null,
                   icon: const Icon(Icons.free_breakfast_outlined, size: 18),
-                  label: Text(ptBr ? 'Adicionar pausa' : 'Adicionar pausa'),
+                  label: Text(ptBr ? 'Adicionar pausa'.tr : 'Adicionar pausa'.tr),
                 ),
               ),
           ],

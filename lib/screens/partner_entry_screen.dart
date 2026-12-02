@@ -12,7 +12,9 @@ import 'partner_login_screen.dart';
 import 'pending_approval_screen.dart';
 import 'prestador/conta_suspensa_screen.dart';
 import 'register_partner_screen.dart';
+import '../widgets/partner/partner_lang_sync.dart';
 
+import '../l10n/tr.dart';
 class PartnerEntryScreen extends StatelessWidget {
   const PartnerEntryScreen({super.key});
 
@@ -33,7 +35,10 @@ class PartnerEntryScreen extends StatelessWidget {
           key: ValueKey('portao-loja-${partnerRestaurant.id}'),
           lerDesligado:
               PortaoContaSuspensa.lerDe('restaurants', partnerRestaurant.id),
-          child: PartnerDashboardScreen(restaurant: partnerRestaurant),
+          child: PartnerLangSync(
+            restaurantId: partnerRestaurant.id,
+            child: PartnerDashboardScreen(restaurant: partnerRestaurant),
+          ),
         );
       }
 
@@ -183,13 +188,13 @@ class _PartnerNoRestaurantRouterState
                   child: Padding(
                     padding: const EdgeInsets.all(24),
                     child: Column(mainAxisSize: MainAxisSize.min, children: [
-                      const Text('Não foi possível ver o estado da sua loja. Verifique a internet.',
+                      Text('Não foi possível ver o estado da sua loja. Verifique a internet.'.tr,
                           textAlign: TextAlign.center),
                       const SizedBox(height: 16),
                       OutlinedButton(
                         key: const Key('parceiro_entrada_tentar_de_novo'),
                         onPressed: _recarregar,
-                        child: const Text('Tentar de novo'),
+                        child: Text('Tentar de novo'.tr),
                       ),
                     ]),
                   ),

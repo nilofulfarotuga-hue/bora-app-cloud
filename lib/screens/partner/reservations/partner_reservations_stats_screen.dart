@@ -6,6 +6,7 @@ import '../../../config/app_colors.dart';
 import '../../../stores/partner_reservas_store.dart';
 import '../../../widgets/bora/bora_screen_app_bar.dart';
 
+import '../../../l10n/tr.dart';
 /// Reservas PRO F4 — analytics partner.
 ///
 /// KPIs essenciais (SevenRooms-inspired):
@@ -50,23 +51,23 @@ class _PartnerReservationsStatsScreenState
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: const BoraScreenAppBar(title: 'Estatísticas'),
+      appBar: BoraScreenAppBar(title: 'Estatísticas'.tr),
       body: Column(
         children: [
           Padding(
             padding: const EdgeInsets.all(16),
             child: Row(
               children: [
-                const Text(
-                  'Período: ',
+                Text(
+                  'Período: '.tr,
                   style: TextStyle(fontWeight: FontWeight.w600),
                 ),
                 DropdownButton<int>(
                   value: _days,
-                  items: const [
-                    DropdownMenuItem(value: 7, child: Text('Últimos 7 dias')),
-                    DropdownMenuItem(value: 30, child: Text('Últimos 30 dias')),
-                    DropdownMenuItem(value: 90, child: Text('Últimos 90 dias')),
+                  items: [
+                    DropdownMenuItem(value: 7, child: Text('Últimos 7 dias'.tr)),
+                    DropdownMenuItem(value: 30, child: Text('Últimos 30 dias'.tr)),
+                    DropdownMenuItem(value: 90, child: Text('Últimos 90 dias'.tr)),
                   ],
                   onChanged: (v) {
                     if (v == null) return;
@@ -103,7 +104,7 @@ class _PartnerReservationsStatsScreenState
                           const SizedBox(height: 12),
                           ElevatedButton(
                             onPressed: _refresh,
-                            child: const Text('Tentar de novo'),
+                            child: Text('Tentar de novo'.tr),
                           ),
                         ],
                       ),
@@ -156,25 +157,25 @@ class _PartnerReservationsStatsScreenState
         crossAxisSpacing: 12,
         childAspectRatio: 1.6,
         children: [
-          _kpiCard('Total reservas', '$total', Icons.event_note,
+          _kpiCard('Total reservas'.tr, '$total', Icons.event_note,
               AppColors.primary),
-          _kpiCard('Cobertos servidos', '$totalCovers',
+          _kpiCard('Cobertos servidos'.tr, '$totalCovers',
               Icons.restaurant, AppColors.primary),
-          _kpiCard('Aprovação',
+          _kpiCard('Aprovação'.tr,
               '${approvalRate.toStringAsFixed(0)}%', Icons.check_circle,
               AppColors.primary),
-          _kpiCard('No-shows',
+          _kpiCard('No-shows'.tr,
               '${noShowRate.toStringAsFixed(1)}%',
               Icons.person_off, noShowColor),
-          _kpiCard('Walk-ins', '$walkIns', Icons.directions_walk,
+          _kpiCard('Walk-ins'.tr, '$walkIns', Icons.directions_walk,
               AppColors.accent),
-          _kpiCard('Sentados', '$seated', Icons.event_seat,
+          _kpiCard('Sentados'.tr, '$seated', Icons.event_seat,
               AppColors.primary),
         ],
       ),
       const SizedBox(height: 24),
-      const Text(
-        'Distribuição',
+      Text(
+        'Distribuição'.tr,
         style: TextStyle(
           fontSize: 16,
           fontWeight: FontWeight.w800,
@@ -183,11 +184,11 @@ class _PartnerReservationsStatsScreenState
       ),
       const SizedBox(height: 12),
       if (total == 0)
-        const Padding(
+        Padding(
           padding: EdgeInsets.symmetric(vertical: 32),
           child: Center(
             child: Text(
-              'Sem dados no período seleccionado.',
+              'Sem dados no período seleccionado.'.tr,
               style: TextStyle(color: AppColors.textSecondary),
             ),
           ),
@@ -296,14 +297,14 @@ class _PartnerReservationsStatsScreenState
   }
 
   Widget _legend() {
-    return const Wrap(
+    return Wrap(
       spacing: 12,
       runSpacing: 8,
       children: [
-        _LegendDot(color: AppColors.primary, label: 'Aprovadas'),
-        _LegendDot(color: Colors.red, label: 'Rejeitadas'),
-        _LegendDot(color: Colors.orange, label: 'No-shows'),
-        _LegendDot(color: AppColors.accent, label: 'Walk-ins'),
+        _LegendDot(color: AppColors.primary, label: 'Aprovadas'.tr),
+        _LegendDot(color: Colors.red, label: 'Rejeitadas'.tr),
+        _LegendDot(color: Colors.orange, label: 'No-shows'.tr),
+        _LegendDot(color: AppColors.accent, label: 'Walk-ins'.tr),
       ],
     );
   }

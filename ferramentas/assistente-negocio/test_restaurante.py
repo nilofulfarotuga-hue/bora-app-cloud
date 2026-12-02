@@ -975,6 +975,20 @@ class TestOutros(Base):
         self.assertIn("Boom! Kamikaze 21,10 €", p)
         self.assertIn("Pagamento: só dinheiro", p)
 
+    def test_lingua_so_portugues_por_defeito(self):
+        p = R.prompt_restaurante(self.t, {"numero": DANILO})
+        self.assertIn("Escreves SEMPRE em português de Portugal", p)
+        self.assertIn("Nunca respondas em inglês", p)
+
+    def test_lingua_do_cliente_com_ficha_bilingue(self):
+        # Jyosmi (02/12/2026): ficha.idiomas = ["pt", "en"] → responde na língua do cliente.
+        self.t["knowledge"] = dict(self.t.get("knowledge") or {})
+        self.t["knowledge"]["ficha"] = dict(self.t["knowledge"].get("ficha") or {}, idiomas=["pt", "en"])
+        p = R.prompt_restaurante(self.t, {"numero": DANILO})
+        self.assertIn("MESMA língua em que o cliente escreve", p)
+        self.assertNotIn("Nunca respondas em inglês", p)
+        self.assertNotIn("Escreves SEMPRE em português", p)
+
     def test_alergenios_sem_dados_nao_inventa(self):
         r = self.turno().executar("alergenios", {"produto": "Clássico"})
         self.assertTrue(r["sem_dados"])

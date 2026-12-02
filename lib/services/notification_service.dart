@@ -1572,6 +1572,9 @@ const Set<String> _kTiposReservaParceiro = <String>{
   'reservation_pending_alert',
   'reservation_cancelled',
   'reservation_late_cancel',
+  // [02/12/2026 reserva-sugerir-horario] O cliente aceitou, recusou ou deixou
+  // caducar a hora sugerida pela loja (_reserva_proposta_fechar). Informativo.
+  'reservation_proposal_answer',
 };
 
 /// [20/10/2026] `kind` do push "Falta o comprovativo de atividade" (enviado
@@ -2178,6 +2181,7 @@ Future<void> _showPersistentCategoryNotification(RemoteMessage message) async {
     case 'reservation_pending_alert':
     case 'reservation_cancelled':
     case 'reservation_late_cancel':
+    case 'reservation_proposal_answer':
       // [02/12/2026] Reserva de mesa nova (ou à espera há muito): toca em
       // ciclo até o parceiro abrir, como um pedido. Cancelamento: informativo.
       final urgenteReserva =

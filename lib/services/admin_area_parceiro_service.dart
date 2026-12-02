@@ -213,6 +213,7 @@ String aprovacaoLojaPtBr(String? s) {
 /// Estado da reserva de mesa em palavras do painel (PT-BR).
 String estadoReservaPtBr(String status) => switch (status) {
       'pending' => 'por decidir',
+      'suggested_other_time' => 'hora sugerida, à espera do cliente',
       'pending_payment' => 'esperando pagamento',
       'approved' || 'confirmed' || 'accepted' => 'aceita',
       'arrived' || 'customer_arrived' => 'cliente chegou',

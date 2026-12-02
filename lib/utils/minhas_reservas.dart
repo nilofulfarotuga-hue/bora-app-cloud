@@ -37,6 +37,9 @@ enum GrupoReserva { proximas, passadas, canceladas }
 enum EstadoReserva {
   aguardaPagamento,
   aguardaConfirmacao,
+
+  /// Mesa: a loja sugeriu outra hora e espera a resposta do cliente.
+  horaSugerida,
   agendada,
   procuraMotorista,
   confirmada,
@@ -180,6 +183,8 @@ ItemReserva _mesa(ReservationModel r, DateTime agora) {
     estado = EstadoReserva.aguardaPagamento;
   } else if (r.status == ReservationStatus.pending) {
     estado = EstadoReserva.aguardaConfirmacao;
+  } else if (r.isSuggestedOtherTime) {
+    estado = EstadoReserva.horaSugerida;
   } else if (grupo == GrupoReserva.passadas) {
     estado = EstadoReserva.concluida;
   } else if (r.isArrived) {

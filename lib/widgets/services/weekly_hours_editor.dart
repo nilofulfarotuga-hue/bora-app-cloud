@@ -107,7 +107,7 @@ class _DayCard extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  kWeekdayNamesPt[dow],
+                  kWeekdayNamesPt[dow].tr,
                   style: const TextStyle(
                     fontWeight: FontWeight.w700,
                     fontSize: 15,
@@ -117,8 +117,8 @@ class _DayCard extends StatelessWidget {
               ),
               Text(
                 hours.isWorking
-                    ? (ptBr ? 'Aberto' : 'Aberto')
-                    : (ptBr ? 'Fechado' : 'Fechado'),
+                    ? 'Aberto'.tr
+                    : 'Fechado'.tr,
                 style: TextStyle(
                   fontSize: 12.5,
                   color: hours.isWorking

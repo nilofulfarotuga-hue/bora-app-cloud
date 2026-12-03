@@ -301,11 +301,23 @@ void main() {
 
   test('mesa com estado que o modelo não conhece nunca diz "Confirmada"', () {
     final r = juntarReservas(agora: _agora, mesas: [
+      _mesa('estado-novo',
+          quando: DateTime.utc(2026, 10, 12, 20),
+          status: 'estado_que_ainda_nao_existe'),
+    ]);
+    expect(r.proximas.single.estado, EstadoReserva.aguardaConfirmacao);
+  });
+
+  // 02/12/2026 (reserva-sugerir-horario): 'suggested_other_time' deixou de ser
+  // desconhecido; tem estado próprio e continua a nunca dizer "Confirmada".
+  test('mesa com outra hora sugerida pela loja fica "Hora sugerida"', () {
+    final r = juntarReservas(agora: _agora, mesas: [
       _mesa('outra-hora',
           quando: DateTime.utc(2026, 10, 12, 20),
           status: ReservationStatus.suggestedOtherTime),
     ]);
-    expect(r.proximas.single.estado, EstadoReserva.aguardaConfirmacao);
+    expect(r.proximas.single.estado, EstadoReserva.horaSugerida);
+    expect(r.proximas.single.estado, isNot(EstadoReserva.confirmada));
   });
 
   test('sem nada marcado: as três abas vazias', () {

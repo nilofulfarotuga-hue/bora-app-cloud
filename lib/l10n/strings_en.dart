@@ -4835,6 +4835,11 @@ const Map<String, String> kStringsEn = <String, String>{
       '⚡  Express',
   '📅 Encomenda para {0}/{1} às {2}:{3}{4}':
       '📅 Order for {0}/{1} at {2}:{3}{4}',
+  // pedido-agendado-pronto (03/12/2026): as duas horas no cartão da loja.
+  '📅 Encomenda para {0}/{1}{2}': '📅 Order for {0}/{1}{2}',
+  'Entrega ao cliente às {0}': 'Delivery to customer at {0}',
+  'Entrega ao cliente às {0} · Ter PRONTO às {1}':
+      'Delivery to customer at {0} · Have it READY by {1}',
   '🕐  Normal':
       '🕐  Normal',
   '🛍️ Saco plástico — {0}× {1} €':

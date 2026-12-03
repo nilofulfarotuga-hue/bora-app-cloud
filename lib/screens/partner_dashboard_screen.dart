@@ -61,6 +61,7 @@ import 'partner/impressao/parceiro_impressoes_screen.dart' show ImpressaoPedidos
 import '../widgets/partner/farmacia_painel.dart';
 
 import '../widgets/partner/partner_lang_sync.dart';
+import '../widgets/horas_pedido_agendado.dart';
 import '../l10n/tr.dart';
 class PartnerDashboardScreen extends StatefulWidget {
   const PartnerDashboardScreen({super.key, required this.restaurant});
@@ -2101,14 +2102,34 @@ class _PartnerOrderCardState extends State<_PartnerOrderCard>
               borderRadius: BorderRadius.circular(8),
               border: Border.all(color: const Color(0xFFFBCFE8)),
             ),
-            child: Text(
-              // app-15-11: dia e hora de Lisboa, não os do aparelho.
-              '📅 Encomenda para {0}/{1} às {2}:{3}{4}'.trArgs([horaLisboa(order.scheduledFor!).day.toString().padLeft(2, '0'), horaLisboa(order.scheduledFor!).month.toString().padLeft(2, '0'), horaLisboa(order.scheduledFor!).hour.toString().padLeft(2, '0'), horaLisboa(order.scheduledFor!).minute.toString().padLeft(2, '0'), order.prepTimeMinutes != null ? ' · aceite (${order.prepTimeMinutes} min)' : '']),
-              style: const TextStyle(
-                fontWeight: FontWeight.w700,
-                fontSize: 13,
-                color: Color(0xFF9D174D),
-              ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  // app-15-11: dia de Lisboa, não o do aparelho.
+                  '📅 Encomenda para {0}/{1}{2}'.trArgs([horaLisboa(order.scheduledFor!).day.toString().padLeft(2, '0'), horaLisboa(order.scheduledFor!).month.toString().padLeft(2, '0'), order.prepTimeMinutes != null ? ' · aceite (${order.prepTimeMinutes} min)' : '']),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 12,
+                    color: Color(0xFF9D174D),
+                  ),
+                ),
+                const SizedBox(height: 2),
+                // 03/12/2026 (pedido-agendado-pronto): a hora marcada é a
+                // chegada ao cliente; a loja vê também a hora de ter PRONTO.
+                HorasPedidoAgendado(
+                  orderId: order.id,
+                  entrega: order.scheduledFor!,
+                  distanciaKm:
+                      order.distanceKm > 0 ? order.distanceKm : null,
+                  readyAtPromised: order.readyAtPromised,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 14,
+                    color: Color(0xFF9D174D),
+                  ),
+                ),
+              ],
             ),
           ),
           const SizedBox(height: 10),

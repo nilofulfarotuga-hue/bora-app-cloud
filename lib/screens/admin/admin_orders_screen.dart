@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../config/app_colors.dart';
 import '../../config/app_spacing.dart';
 import '../../widgets/bora/bora_screen_app_bar.dart';
+import '../../widgets/horas_pedido_agendado.dart';
 import '../../widgets/origem_whatsapp_chip.dart';
 import '../../services/admin_export_service.dart';
 import '../../services/pedido_origem_service.dart';
@@ -119,7 +120,9 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
           'loja_pagamento_estado, loja_pagar_valor, is_purchase_finalized, '
           'final_purchase_value, '
           // 17/11/2026: "Pronto em" (hora prometida pela loja)
-          'ready_at_promised');
+          'ready_at_promised, '
+          // 03/12/2026: distância para a hora de PRONTO dos agendados
+          'distance_km');
       var query = _statusFilter == 'all' ? base : base.eq('status', _statusFilter);
       if (_paymentFilter != 'all') {
         // 'mixed' covers any order with wallet OR tokens applied.
@@ -859,6 +862,31 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
                                                   color: Colors.green.shade800,
                                                   fontSize: 12,
                                                   fontWeight: FontWeight.w600),
+                                            ),
+                                          ),
+                                        // 03/12/2026 (pedido-agendado-pronto):
+                                        // a hora marcada é a entrega ao cliente;
+                                        // mostra também a hora de ter PRONTO.
+                                        if (DateTime.tryParse(
+                                                '${o['scheduled_for'] ?? ''}') !=
+                                            null)
+                                          Padding(
+                                            padding: const EdgeInsets.only(
+                                                top: 2),
+                                            child: HorasPedidoAgendado(
+                                              orderId: '${o['id']}',
+                                              entrega: DateTime.parse(
+                                                  '${o['scheduled_for']}'),
+                                              distanciaKm:
+                                                  (o['distance_km'] as num?)
+                                                      ?.toDouble(),
+                                              readyAtPromised: DateTime.tryParse(
+                                                  '${o['ready_at_promised'] ?? ''}'),
+                                              painelAdmin: true,
+                                              style: const TextStyle(
+                                                  color: AppColors.primary,
+                                                  fontSize: 12,
+                                                  fontWeight: FontWeight.w700),
                                             ),
                                           ),
                                         // 17/11/2026: "Pronto em" — hora que a

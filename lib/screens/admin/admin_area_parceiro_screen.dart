@@ -43,6 +43,7 @@ import '../../widgets/admin/admin_entregue_sem_codigo_button.dart'
 import '../../widgets/admin/escolher_estafeta_sheet.dart'
     show escolherEstafetaParaPedido;
 import '../../widgets/bora/bora_screen_app_bar.dart';
+import '../../widgets/horas_pedido_agendado.dart';
 import '../partner_call_driver_screen.dart' show PartnerCallDriverScreen;
 import '_admin_cancel_order_dialog.dart' show AdminCancelOrderDialog;
 import '_admin_rpc_errors.dart' show humanizeAdminRpcError;
@@ -1579,6 +1580,19 @@ class _AdminAreaParceiroScreenState extends State<AdminAreaParceiroScreen> {
           const SizedBox(height: Spacing.xs),
           Text(detalhe,
               style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+          // 03/12/2026 (pedido-agendado-pronto): as duas horas do agendado,
+          // a de pronto vinda do servidor (a mesma que chama o entregador).
+          if (agendado != null && !p.retirada)
+            HorasPedidoAgendado(
+              orderId: p.id,
+              entrega: agendado,
+              painelAdmin: true,
+              usarContaLocal: false,
+              style: const TextStyle(
+                  fontSize: 12,
+                  color: AppColors.primary,
+                  fontWeight: FontWeight.w700),
+            ),
           const SizedBox(height: Spacing.sm),
           Wrap(
             spacing: Spacing.sm,

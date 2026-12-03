@@ -23,6 +23,7 @@ import '../../utils/deposito_volta_admin.dart'
     show DepositoVoltaPedido, eurosDeCentimos;
 import '../../utils/hora_lisboa.dart';
 import '../../widgets/admin/reserva_cartao_admin.dart';
+import '../../widgets/horas_pedido_agendado.dart';
 import '_admin_cancel_order_dialog.dart';
 import 'admin_ajustes_peso_screen.dart';
 import 'admin_chat_viewer_screen.dart';
@@ -101,6 +102,8 @@ class _AdminOrderDetailScreenState extends State<AdminOrderDetailScreen>
               'is_purchase_finalized, subtotal, customer_name, '
               // FESTAS (2026-08-25) — agendamento + tempo de preparo
               'scheduled_for, prep_time_minutes, customer_notes, '
+              // 03/12/2026: hora de PRONTO dos agendados
+              'distance_km, ready_at_promised, '
               // ronda 04/10 — aceite pela loja + prova de entrega
               'accepted_at, deixar_a_porta, foto_entrega_url, foto_entrega_em, '
               // Missão maiores-18 (07/10/2026)
@@ -410,6 +413,26 @@ class _SummaryTab extends StatelessWidget {
                   const Divider(),
                   _row(Icons.event, 'Agendado para',
                       _fmtScheduled(order['scheduled_for'])),
+                  // 03/12/2026 (pedido-agendado-pronto): a hora marcada é a
+                  // entrega ao cliente; a loja tem de ter pronto antes.
+                  if (DateTime.tryParse('${order['scheduled_for'] ?? ''}') !=
+                      null)
+                    Padding(
+                      padding: const EdgeInsets.only(left: 30, bottom: 6),
+                      child: HorasPedidoAgendado(
+                        orderId: '${order['id']}',
+                        entrega: DateTime.parse('${order['scheduled_for']}'),
+                        distanciaKm:
+                            (order['distance_km'] as num?)?.toDouble(),
+                        readyAtPromised: DateTime.tryParse(
+                            '${order['ready_at_promised'] ?? ''}'),
+                        painelAdmin: true,
+                        style: const TextStyle(
+                            color: AppColors.primary,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700),
+                      ),
+                    ),
                   _row(
                       Icons.timer_outlined,
                       'Tempo de preparo',

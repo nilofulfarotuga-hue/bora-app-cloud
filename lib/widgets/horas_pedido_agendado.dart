@@ -99,10 +99,23 @@ class _HorasPedidoAgendadoState extends State<HorasPedidoAgendado> {
     final texto = widget.painelAdmin
         ? textoHorasAgendadoPainel(widget.entrega, pronto)
         : textoHorasAgendadoLoja(widget.entrega, pronto);
-    return Text(
-      texto,
+    final partes = texto.split(' · ');
+    if (widget.painelAdmin || partes.length != 2) {
+      return Text(
+        texto,
+        key: Key('horas_agendado_${widget.orderId}'),
+        style: widget.style,
+      );
+    }
+    // Loja (telemóvel estreito): "Ter PRONTO às 19:45" passa inteiro para a
+    // linha de baixo em vez de partir a hora.
+    return Wrap(
       key: Key('horas_agendado_${widget.orderId}'),
-      style: widget.style,
+      spacing: 6,
+      children: [
+        Text('${partes[0]} ·', style: widget.style),
+        Text(partes[1], style: widget.style),
+      ],
     );
   }
 }

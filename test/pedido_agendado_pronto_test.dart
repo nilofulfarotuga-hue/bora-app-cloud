@@ -134,11 +134,11 @@ void main() {
               orderId: 'p1', entrega: entrega, distanciaKm: 2.749),
         ),
       ));
-      expect(find.text('Entrega ao cliente às 20:00 · Ter PRONTO às 19:45'),
-          findsOneWidget);
+      expect(find.text('Entrega ao cliente às 20:00 ·'), findsOneWidget);
+      expect(find.text('Ter PRONTO às 19:45'), findsOneWidget);
       await tester.pumpAndSettle();
-      expect(find.text('Entrega ao cliente às 20:00 · Ter PRONTO às 19:50'),
-          findsOneWidget);
+      expect(find.text('Ter PRONTO às 19:50'), findsOneWidget);
+      expect(find.text('Ter PRONTO às 19:45'), findsNothing);
     });
 
     testWidgets('servidor em baixo: fica a conta local', (tester) async {
@@ -151,8 +151,8 @@ void main() {
         ),
       ));
       await tester.pumpAndSettle();
-      expect(find.text('Entrega ao cliente às 20:00 · Ter PRONTO às 19:45'),
-          findsOneWidget);
+      expect(find.text('Entrega ao cliente às 20:00 ·'), findsOneWidget);
+      expect(find.text('Ter PRONTO às 19:45'), findsOneWidget);
     });
 
     testWidgets('painel sem distância e sem servidor: só a entrega',

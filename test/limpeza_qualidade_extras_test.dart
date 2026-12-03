@@ -415,14 +415,38 @@ void main() {
           defs: _ligado,
           tempo: TempoExtraEstado(
               ligado: true, emCurso: true, equipa: true, profissionais: 2, horasRestantes: 2, centsPorHora: 1000,
-              metodoReserva: 'mbway', acabaAs: fim, aceitaDinheiro: false, bookingIdPedido: 'slot1'));
+              cartaoLast4: '4242', metodoReserva: 'mbway', acabaAs: fim, aceitaDinheiro: false,
+              bookingIdPedido: 'slot1'));
       await t.pumpWidget(_app(TempoExtraCliente(bookingId: 'slot2', api: s, intervalo: Duration.zero)));
       await t.pumpAndSettle();
       await t.tap(find.byKey(const Key('limpeza_tempo_extra_botao')));
       await t.pumpAndSettle();
       expect(find.text('+1 h · 20,00 €'), findsOneWidget);
+      // Com cartão guardado há o que trocar: a lista abre e não traz dinheiro.
       await t.tap(find.byKey(const Key('limpeza_tempo_extra_trocar')));
       await t.pumpAndSettle();
+      expect(find.byKey(const Key('limpeza_tempo_extra_m_card')), findsOneWidget);
+      expect(find.byKey(const Key('limpeza_tempo_extra_m_mbway')), findsOneWidget);
+      expect(find.byKey(const Key('limpeza_tempo_extra_m_cash')), findsNothing);
+      await t.tap(find.byKey(const Key('limpeza_tempo_extra_m_mbway')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('limpeza_tempo_extra_pedir')));
+      await t.pumpAndSettle();
+      expect(s.chamadas, contains('pedir:1:mbway'));
+    });
+
+    testWidgets('cliente: equipa só com MB Way (sem cartão nem dinheiro) não tem «Trocar»', (t) async {
+      final s = _ServidorFalso(
+          defs: _ligado,
+          tempo: TempoExtraEstado(
+              ligado: true, emCurso: true, equipa: true, profissionais: 2, horasRestantes: 2, centsPorHora: 1000,
+              metodoReserva: 'mbway', acabaAs: fim, aceitaDinheiro: false, bookingIdPedido: 'slot1'));
+      await t.pumpWidget(_app(TempoExtraCliente(bookingId: 'slot2', api: s, intervalo: Duration.zero)));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('limpeza_tempo_extra_botao')));
+      await t.pumpAndSettle();
+      expect(find.text('Pagas com: MB Way'), findsOneWidget);
+      expect(find.byKey(const Key('limpeza_tempo_extra_trocar')), findsNothing);
       expect(find.byKey(const Key('limpeza_tempo_extra_m_cash')), findsNothing);
       await t.tap(find.byKey(const Key('limpeza_tempo_extra_pedir')));
       await t.pumpAndSettle();

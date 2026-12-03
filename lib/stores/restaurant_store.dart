@@ -628,6 +628,17 @@ class RestaurantStore extends ChangeNotifier {
         debugPrint('RestaurantStore: required-options flag load error => $e');
       }
 
+      // 03/12/2026 (caso Jyosmi, pedido bfefe16b de 28/11): o
+      // _productFromRow lê o hasRequiredOptions DESTE conjunto, por isso ele
+      // tem de estar trocado ANTES de se montarem os produtos. Antes trocava-se
+      // no fim: na primeira carga o conjunto estava vazio, todos os pratos
+      // vinham sem opção obrigatória e o "+" do menu juntava a "Caixa de
+      // Sushi" ao carrinho sem abrir a escolha do tamanho. Continua sem awaits
+      // entre a troca e o fim (regra de 27/10).
+      _requiredOptionProductIds
+        ..clear()
+        ..addAll(obrigatorios);
+
       final porLoja = <String, List<PartnerProduct>>{};
       final vistos = <String>{};
       for (final record in allRecords) {
@@ -647,9 +658,6 @@ class RestaurantStore extends ChangeNotifier {
       // ponto onde cada mercado grande ia também: com o ponto antigo, uma
       // nova tentativa retomava mais à frente e saltava produtos.
       _storeCursor.clear();
-      _requiredOptionProductIds
-        ..clear()
-        ..addAll(obrigatorios);
       notifyListeners();
       debugPrint(
           'RestaurantStore: loaded products for ${_productsByRestaurant.length} restaurants');

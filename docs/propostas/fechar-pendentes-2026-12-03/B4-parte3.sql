@@ -1,5 +1,5 @@
 -- =====================================================================================
--- B4 PARTE 3 — Equipa de limpeza: uma vaga fica sem profissional (missão fechar-pendentes-2026-12-03)
+-- B4 PARTE 3 [APLICADA no ar a 03/12 22:18 pela Claude.ai: migração 20261203220626_limpeza_equipa_continua_sem_vaga, prova no ar ok] — Equipa de limpeza: uma vaga fica sem profissional (missão fechar-pendentes-2026-12-03)
 -- Decisão do Danilo (03/12, 21:39): "você decide, como os melhores fazem" (regra Handy / Uber).
 --
 -- O QUE MUDA (só a função do cron _cleaning_cron_expire_no_cleaner + uma ajudante nova):

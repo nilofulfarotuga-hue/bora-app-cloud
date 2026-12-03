@@ -2,7 +2,12 @@
 // estafeta (ele está a acabar outro pedido). O cliente vê-o aqui e recebe o
 // mesmo aviso por notificação (gatilho trg_fila_avisar_cliente, um por pedido).
 // Só pedidos de ENTREGA — o Favor nunca avisa (o cliente escolheu a janela de
-// até 3 h). Lê `cliente_fila_do_meu_pedido`; sem resposta não desenha nada.
+// até 3 h).
+//
+// Viagem 03/12/2026: primeiro pergunta à viagem do estafeta
+// (cliente_viagem_do_pedido) — "O estafeta tem mais 1 entrega antes da sua"
+// e a hora prevista vinda da viagem. Sem viagem, fica o aviso de 14/11
+// (cliente_fila_do_meu_pedido). Sem resposta não desenha nada.
 
 import 'dart:async';
 
@@ -10,6 +15,22 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/order_model.dart';
+
+/// Texto do aviso a partir da resposta de cliente_viagem_do_pedido. null = não mostrar.
+@visibleForTesting
+String? textoViagemCliente(Map<dynamic, dynamic>? r) {
+  if (r == null || r['ok'] != true || r['ativo'] != true) return null;
+  final antes = (r['entregas_antes'] as num?)?.toInt() ?? 0;
+  if (antes <= 0) return null;
+  final eta = DateTime.tryParse('${r['eta'] ?? ''}')?.toLocal();
+  final estimada = r['tempo_estimado'] != false;
+  final hora = eta == null
+      ? ''
+      : ' Chega por volta das ${estimada ? '~' : ''}'
+          '${eta.hour.toString().padLeft(2, '0')}:${eta.minute.toString().padLeft(2, '0')}.';
+  final quantas = antes == 1 ? 'mais 1 entrega' : 'mais $antes entregas';
+  return 'O estafeta tem $quantas antes da sua.$hora';
+}
 
 class AvisoEstafetaNoutroPedido extends StatefulWidget {
   const AvisoEstafetaNoutroPedido({super.key, required this.order});
@@ -22,11 +43,11 @@ class AvisoEstafetaNoutroPedido extends StatefulWidget {
 }
 
 class _AvisoEstafetaNoutroPedidoState extends State<AvisoEstafetaNoutroPedido> {
-  bool _emEspera = false;
+  String? _texto;
   String? _chaveLida;
 
-  /// O pedido continua driverAccepted quando o estafeta acaba o outro e vem
-  /// para este: enquanto o aviso está à vista, volta a perguntar a cada minuto.
+  /// Enquanto o aviso está à vista, volta a perguntar a cada minuto (a viagem
+  /// do estafeta anda e a hora prevista muda).
   Timer? _reler;
 
   @override
@@ -36,7 +57,7 @@ class _AvisoEstafetaNoutroPedidoState extends State<AvisoEstafetaNoutroPedido> {
   }
 
   void _acertarReleitura() {
-    if (_emEspera && _aplicavel) {
+    if (_texto != null && _aplicavel) {
       _reler ??= Timer.periodic(const Duration(seconds: 60), (_) {
         _chaveLida = null;
         _ler();
@@ -49,7 +70,9 @@ class _AvisoEstafetaNoutroPedidoState extends State<AvisoEstafetaNoutroPedido> {
 
   bool get _aplicavel =>
       widget.order.serviceType != OrderServiceType.errand &&
-      widget.order.status == OrderStatus.driverAccepted;
+      (widget.order.status == OrderStatus.driverAccepted ||
+          widget.order.status == OrderStatus.pickedUp ||
+          widget.order.status == OrderStatus.onTheWay);
 
   @override
   void initState() {
@@ -69,25 +92,39 @@ class _AvisoEstafetaNoutroPedidoState extends State<AvisoEstafetaNoutroPedido> {
     if (_chaveLida == chave) return;
     _chaveLida = chave;
     if (!_aplicavel) {
-      if (_emEspera && mounted) setState(() => _emEspera = false);
+      if (_texto != null && mounted) setState(() => _texto = null);
       _acertarReleitura();
       return;
     }
+    String? novo;
     try {
-      final res = await Supabase.instance.client.rpc(
-          'cliente_fila_do_meu_pedido',
+      final r = await Supabase.instance.client.rpc('cliente_viagem_do_pedido',
           params: {'p_order_id': widget.order.id});
-      final v = res is Map && res['em_espera'] == true;
-      if (mounted && v != _emEspera) setState(() => _emEspera = v);
+      novo = textoViagemCliente(r is Map ? r : null);
     } catch (_) {
-      // Sem rede ou função por publicar: não mostra nada.
+      // Sem a função da viagem: o aviso de 14/11.
     }
+    if (novo == null && widget.order.status == OrderStatus.driverAccepted) {
+      try {
+        final res = await Supabase.instance.client.rpc(
+            'cliente_fila_do_meu_pedido',
+            params: {'p_order_id': widget.order.id});
+        if (res is Map && res['em_espera'] == true) {
+          novo = 'O estafeta está noutro pedido perto de si. Assim que o '
+              'terminar, segue para o seu.';
+        }
+      } catch (_) {
+        // Sem rede: não mostra nada.
+      }
+    }
+    if (mounted && novo != _texto) setState(() => _texto = novo);
     if (mounted) _acertarReleitura();
   }
 
   @override
   Widget build(BuildContext context) {
-    if (!_emEspera || !_aplicavel) return const SizedBox.shrink();
+    final texto = _texto;
+    if (texto == null || !_aplicavel) return const SizedBox.shrink();
     return Container(
       key: const Key('aviso_estafeta_noutro_pedido'),
       width: double.infinity,
@@ -102,11 +139,10 @@ class _AvisoEstafetaNoutroPedidoState extends State<AvisoEstafetaNoutroPedido> {
         children: [
           Icon(Icons.delivery_dining, color: Colors.blue.shade700),
           const SizedBox(width: 10),
-          const Expanded(
+          Expanded(
             child: Text(
-              'O estafeta está noutro pedido perto de si. Assim que o '
-              'terminar, segue para o seu.',
-              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+              texto,
+              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
             ),
           ),
         ],

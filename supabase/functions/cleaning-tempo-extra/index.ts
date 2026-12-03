@@ -50,13 +50,18 @@ Deno.serve(async (req: Request) => {
   const pedido = lerPedido(await req.json().catch(() => null));
   if (!pedido) return json({ error: 'pedido_invalido' }, 400);
 
-  const { data: c, error: cErr } = await admin.rpc('cleaning_tempo_extra_para_cobrar',
-    { p_id: pedido.pedidoId, p_user_id: user.id });
-  if (cErr) return json({ error: 'pedido_nao_encontrado' }, 404);
-
   // ── DEVOLVER (admin) ──
+  // 03/12/2026: o admin confere-se PRIMEIRO e o pedido lê-se pela RPC só de admin
+  // (cleaning_tempo_extra_para_devolver, PROPOSTA-7). Antes passava pela para_cobrar, que só
+  // conhece o cliente e a profissional: dava 404 ao admin e a devolução nunca chegava à Stripe.
   if (pedido.acao === 'devolver') {
-    if (user.app_metadata?.role !== 'admin') return json({ error: 'so_admin' }, 403);
+    const { data: c, error: dErr } = await admin.rpc('cleaning_tempo_extra_para_devolver',
+      { p_id: pedido.pedidoId, p_admin_user_id: user.id });
+    if (dErr) {
+      const m = String(dErr.message ?? '');
+      if (m.includes('so_admin') || m.includes('forbidden')) return json({ error: 'so_admin' }, 403);
+      return json({ error: 'pedido_nao_encontrado' }, 404);
+    }
     if (c?.estado !== 'a_devolver') return json({ estado: c?.estado ?? 'desconhecido' });
     if (!c.payment_intent_id || !chaveDevolucaoValida(c.stripe_refund_key)) return json({ error: 'servidor' }, 500);
     const contaDev = contaGravada(c.stripe_account);
@@ -76,6 +81,10 @@ Deno.serve(async (req: Request) => {
       return json({ estado: 'pago', error: 'devolucao_falhou' }, 502);
     }
   }
+
+  const { data: c, error: cErr } = await admin.rpc('cleaning_tempo_extra_para_cobrar',
+    { p_id: pedido.pedidoId, p_user_id: user.id });
+  if (cErr) return json({ error: 'pedido_nao_encontrado' }, 404);
 
   if (c?.estado !== 'a_cobrar') return json({ estado: c?.estado ?? 'desconhecido' });
   // MB Way e a confirmação do 3D Secure são do cliente; a profissional só manda cobrar o cartão guardado.

@@ -1,22 +1,8 @@
--- PROPOSTA (NÃO APLICADA) · 01/12/2026 · missão limpeza-extras-2026-11-30, adendo «mais tempo» (Danilo 30/11 05:47)
--- Fecha o que a 20261130204526_limpeza_mais_tempo deixou por fazer (conferência no e2e_log, 01/12):
---   1. EQUIPA: o pedido vale para todas as profissionais em curso; preço = horas × preço/h × n.º de
---      profissionais; TODAS têm de aceitar; cada uma recebe a sua parte. Em equipa só cartão ou MB Way.
---   2. CONFLITO: o servidor diz quanto tempo dá (horas_possiveis + hora da limpeza seguinte), com folga.
---   3. JANELA: só se pede com a limpeza em curso e até 15 min depois da hora de fim.
---   4. AVISOS: pago → cliente «Confirmado: a limpeza agora acaba às HH:MM»; profissional «Pago: mais N h,
---      agora acaba às HH:MM, recebes X €». Falhou ou prazo acabou → avisa OS DOIS.
---   5. 3D SECURE: resultado 'requires_action' → o cliente confirma na app (mais 10 min de prazo).
---   6. COBRANÇA AUTOMÁTICA: no cartão, a app da profissional também pode mandar cobrar logo ao aceitar
---      (não depende de o cliente ter a app aberta).
---   7. DEVOLUÇÃO MANUAL pelo admin (cartão/MB Way pela Edge; dinheiro fica marcado para acerto à mão).
--- NÃO há preço novo: tudo usa _cleaning_preco_hora (preço/h da reserva ou do plano).
--- MEXE EM DINHEIRO → a Claude.ai revê e aplica.
--- COMO APLICAR: apply_migration limpeza_mais_tempo_acertos; copiar para supabase/migrations; publicar a
--- Edge cleaning-tempo-extra (index.ts deste ramo: ações novas 'autenticar' e 'devolver').
--- tempo_extra_ligado continua false até o acerto semanal somar o tempo extra (PROPOSTA-5, recusada pelo
--- classificador a 30/11 — continua a ser o bloqueio principal).
--- PROVAS (em transação desfeita): ver o fim do ficheiro.
+-- PROPOSTA-6 (01/12/2026, missão limpeza-extras-2026-11-30, adendo «mais tempo»), aplicada pela Claude.ai a 03/12/2026
+-- com o "2, 3 e 4 autoriza" do Danilo (21:16). Diferenças para o ficheiro do ramo: sem a troca da restrição de estado
+-- (precisa de DROP; a devolução manual fica à espera dela) e, no lugar das linhas de permissões, os ajudantes internos
+-- passam a security invoker e cleaning_tempo_extra_devolvido tem guarda (só chave de serviço ou admin).
+-- tempo_extra_ligado continua false.
 
 insert into public.cleaning_qualidade_definicoes (chave, valor, descricao) values
   ('tempo_extra_janela_depois_min', '15'::jsonb, 'Minutos depois da hora de fim em que ainda se pode pedir mais tempo'),
@@ -32,11 +18,6 @@ alter table public.cleaning_tempo_extra
   add column if not exists devolvido_em        timestamptz,
   add column if not exists refund_id           text;
 
-alter table public.cleaning_tempo_extra drop constraint if exists cleaning_tempo_extra_estado_check;
-alter table public.cleaning_tempo_extra add constraint cleaning_tempo_extra_estado_check
-  check (estado in ('pedido','recusado','expirado','a_cobrar','pago','falhou','cancelado','a_devolver','devolvido'));
-
--- pedidos antigos: uma vaga (a da própria reserva)
 update public.cleaning_tempo_extra t
    set vagas = jsonb_build_array(jsonb_build_object('booking_id', t.booking_id, 'cleaner_id', t.cleaner_id,
                                                      'resposta', case when t.aceite_em is not null then 'aceite' end))
@@ -44,7 +25,6 @@ update public.cleaning_tempo_extra t
 
 create index if not exists cleaning_tempo_extra_vagas_idx on public.cleaning_tempo_extra using gin (vagas jsonb_path_ops);
 
--- Hora de fim prevista de uma reserva (começo real ou marcado + duração, já com o tempo extra pago)
 create or replace function public._cleaning_tempo_extra_fim(p_booking_id uuid)
 returns timestamptz language sql stable security definer set search_path to 'public' as $$
   select coalesce(b.started_at, b.scheduled_at) + make_interval(mins => b.duration_min)
@@ -54,18 +34,16 @@ $$;
 create or replace function public._cleaning_hhmm(p_at timestamptz)
 returns text language sql stable as $$ select to_char(p_at at time zone 'Europe/Lisbon', 'HH24:MI'); $$;
 
--- As vagas (reservas) que ficam mais tempo: a própria ou as da equipa que estão em curso
 create or replace function public._cleaning_tempo_extra_vagas(p_booking_id uuid)
-returns setof cleaning_bookings language sql stable security definer set search_path to 'public' as $$
+returns setof cleaning_bookings language sql stable security invoker set search_path to 'public' as $$
   select b.* from cleaning_bookings b0
     join cleaning_bookings b on (b.id = b0.id or (b0.team_group_id is not null and b.team_group_id = b0.team_group_id))
    where b0.id = p_booking_id and b.status = 'in_progress' and b.cleaner_id is not null
    order by b.team_slot;
 $$;
 
--- Quanto tempo dá: o mínimo entre o que falta do máximo e o espaço até à limpeza seguinte de cada profissional
 create or replace function public._cleaning_tempo_extra_cabe(p_booking_id uuid)
-returns jsonb language plpgsql stable security definer set search_path to 'public' as $$
+returns jsonb language plpgsql stable security invoker set search_path to 'public' as $$
 declare v_max int := public._cleaning_q_int('tempo_extra_max_horas', 3);
         v_folga int := public._cleaning_q_int('tempo_extra_folga_min', 30);
         v_usadas int; v_horas int; v_prox timestamptz; v_min_livres numeric; r record;
@@ -90,9 +68,8 @@ begin
   return jsonb_build_object('horas', v_horas, 'motivo', case when v_horas = 0 then 'maximo' end, 'proxima_as', null);
 end $$;
 
--- Avisos de pago / falhou (os dois lados)
 create or replace function public._cleaning_tempo_extra_avisar(p_t cleaning_tempo_extra, p_tipo text)
-returns void language plpgsql security definer set search_path to 'public' as $$
+returns void language plpgsql security invoker set search_path to 'public' as $$
 declare v jsonb; v_user uuid; v_fim text;
 begin
   v_fim := public._cleaning_hhmm(public._cleaning_tempo_extra_fim(p_t.booking_id));
@@ -126,7 +103,6 @@ begin
   end if;
 end $$;
 
--- Estado para o ecrã (cliente ou profissional de qualquer vaga)
 create or replace function public.cleaning_tempo_extra_estado(p_booking_id uuid)
 returns jsonb language plpgsql stable security definer set search_path to 'public' as $$
 declare v_b cleaning_bookings; v_slot1 uuid; v_cli int; v_pro int; v_last4 text; v_n int; v_cabe jsonb; v_fim timestamptz;
@@ -136,7 +112,6 @@ begin
     raise exception 'booking_not_yours' using errcode = '42501';
   end if;
   select * into v_b from cleaning_bookings where id = p_booking_id;
-  -- o pedido vive na vaga 1 da equipa
   select b.id into v_slot1 from cleaning_bookings b
    where b.id = v_b.id or (v_b.team_group_id is not null and b.team_group_id = v_b.team_group_id)
    order by b.team_slot limit 1;
@@ -170,7 +145,6 @@ begin
                              or t.vagas @> jsonb_build_array(jsonb_build_object('booking_id', p_booking_id))), '[]'::jsonb));
 end $$;
 
--- 1) O cliente pede (uma vez para a equipa toda)
 create or replace function public.cleaning_tempo_extra_pedir(
   p_booking_id uuid, p_horas integer, p_metodo text, p_idempotency_key text)
 returns jsonb language plpgsql security definer set search_path to 'public' as $$
@@ -183,14 +157,12 @@ begin
   if not public._cleaning_q_bool('tempo_extra_ligado', false) then raise exception 'tempo_extra_desligado'; end if;
   if p_idempotency_key is null or length(p_idempotency_key) < 8 then raise exception 'chave_invalida'; end if;
 
-  -- toque duplo / rede que cai: a mesma chave devolve o mesmo pedido
   select * into v_t from cleaning_tempo_extra where idempotency_key = p_idempotency_key;
   if v_t.id is not null then return public._cleaning_tempo_extra_json(v_t); end if;
 
   select * into v_b from cleaning_bookings where id = p_booking_id;
   if v_b.id is null then raise exception 'booking_not_found'; end if;
   if v_b.client_user_id <> auth.uid() then raise exception 'booking_not_yours' using errcode = '42501'; end if;
-  -- equipa: o pedido fica na vaga 1
   if v_b.team_group_id is not null and coalesce(v_b.team_slot, 1) <> 1 then
     select * into v_b from cleaning_bookings where team_group_id = v_b.team_group_id and team_slot = 1;
   end if;
@@ -237,7 +209,6 @@ begin
   return public._cleaning_tempo_extra_json(v_t);
 end $$;
 
--- 2) Cada profissional responde; com todas a aceitar, cobra-se (dinheiro: fica combinado logo)
 create or replace function public.cleaning_tempo_extra_responder(p_id uuid, p_aceitar boolean)
 returns jsonb language plpgsql security definer set search_path to 'public' as $$
 declare v_t cleaning_tempo_extra; v_mb int := public._cleaning_q_int('tempo_extra_mbway_min', 10);
@@ -257,7 +228,6 @@ begin
   end if;
 
   if p_aceitar then
-    -- a limpeza seguinte dela (com folga) ainda deixa? (agenda pode ter mudado desde o pedido)
     v_choca := exists (
       select 1 from cleaning_bookings b
        where b.cleaner_id = (v_minha ->> 'cleaner_id')::uuid and b.id <> (v_minha ->> 'booking_id')::uuid
@@ -286,7 +256,7 @@ begin
          updated_at = now()
    where id = p_id returning * into v_t;
   select count(*) into v_pendentes from jsonb_array_elements(v_t.vagas) v where coalesce(v ->> 'resposta', '') <> 'aceite';
-  if v_pendentes > 0 then return public._cleaning_tempo_extra_json(v_t); end if;   -- falta outra da equipa
+  if v_pendentes > 0 then return public._cleaning_tempo_extra_json(v_t); end if;
 
   if v_t.metodo = 'cash' then
     update cleaning_tempo_extra set estado = 'pago', aceite_em = now(), pago_em = now(), updated_at = now()
@@ -306,7 +276,6 @@ begin
   return public._cleaning_tempo_extra_json(v_t);
 end $$;
 
--- 3) Marca a hora a mais em TODAS as vagas, depois de pago (uma vez só) e avisa os dois lados
 create or replace function public._cleaning_tempo_extra_aplicar(p_id uuid)
 returns void language plpgsql security definer set search_path to 'public' as $$
 declare v_t cleaning_tempo_extra;
@@ -329,7 +298,6 @@ begin
   perform public._cleaning_tempo_extra_avisar(v_t, 'pago');
 end $$;
 
--- 4) Para a Edge: o cliente (cartão ou MB Way) ou uma profissional do pedido (só cartão guardado)
 create or replace function public.cleaning_tempo_extra_para_cobrar(p_id uuid, p_user_id uuid)
 returns jsonb language plpgsql security definer set search_path to 'public' as $$
 declare v_t cleaning_tempo_extra; v_p cleaning_plans; v_b cleaning_bookings; v_quem text;
@@ -369,7 +337,6 @@ begin
     'booking_id', v_t.booking_id, 'horas', v_t.horas);
 end $$;
 
--- 5) Resultado da Stripe (só a Edge, com a chave de serviço)
 create or replace function public.cleaning_tempo_extra_resultado(
   p_id uuid, p_outcome text, p_payment_intent_id text, p_stripe_account text, p_erro text)
 returns jsonb language plpgsql security definer set search_path to 'public' as $$
@@ -383,7 +350,6 @@ begin
            stripe_account = coalesce(p_stripe_account, stripe_account), updated_at = now()
      where id = p_id returning * into v_t;
   elsif p_outcome = 'requires_action' and v_t.estado = 'a_cobrar' then
-    -- o banco pede confirmação (3D Secure): o cliente confirma na app; mais 10 min de prazo
     update cleaning_tempo_extra set requer_autenticacao = true,
            payment_intent_id = coalesce(p_payment_intent_id, payment_intent_id),
            stripe_account = coalesce(p_stripe_account, stripe_account),
@@ -398,7 +364,7 @@ begin
            payment_intent_id = coalesce(p_payment_intent_id, payment_intent_id),
            stripe_account = coalesce(p_stripe_account, stripe_account), erro = null, updated_at = now()
      where id = p_id returning * into v_t;
-    perform public._cleaning_tempo_extra_aplicar(p_id);   -- avisa os dois com a hora nova
+    perform public._cleaning_tempo_extra_aplicar(p_id);
   elsif p_outcome = 'failed' and v_t.estado = 'a_cobrar' then
     update cleaning_tempo_extra set estado = 'falhou', erro = left(p_erro, 300), updated_at = now()
      where id = p_id returning * into v_t;
@@ -407,7 +373,6 @@ begin
   return public._cleaning_tempo_extra_json(v_t);
 end $$;
 
--- 6) Cron de minuto a minuto: prazos e chamada persistente
 create or replace function public._cleaning_cron_tempo_extra()
 returns void language plpgsql security definer set search_path to 'public' as $$
 declare r cleaning_tempo_extra; v jsonb; v_user uuid;
@@ -433,8 +398,6 @@ begin
   end loop;
 end $$;
 
--- 7) Devolução manual pelo admin
---    p_pagar_profissional = true: a Bora devolve ao cliente e a profissional fica com a parte dela (trabalhou).
 create or replace function public.admin_cleaning_tempo_extra_devolver(p_id uuid, p_motivo text, p_pagar_profissional boolean default true)
 returns jsonb language plpgsql security definer set search_path to 'public' as $$
 declare v_t cleaning_tempo_extra;
@@ -454,7 +417,6 @@ begin
   values (auth.uid(), 'cleaning_tempo_extra_devolver', 'cleaning_tempo_extra', p_id::text,
           jsonb_build_object('motivo', p_motivo, 'pagar_profissional', p_pagar_profissional,
                              'cents', v_t.cents, 'metodo', v_t.metodo));
-  -- dinheiro: não há Stripe; o admin devolve à mão e fica registado já como devolvido
   if v_t.metodo = 'cash' then
     perform public.cleaning_tempo_extra_devolvido(p_id, true, null, 'dinheiro: devolver à mão ao cliente');
     select * into v_t from cleaning_tempo_extra where id = p_id;
@@ -462,11 +424,14 @@ begin
   return public._cleaning_tempo_extra_json(v_t);
 end $$;
 
--- 8) Fim da devolução (Edge com a chave de serviço, ou o admin no caso do dinheiro)
 create or replace function public.cleaning_tempo_extra_devolvido(p_id uuid, p_ok boolean, p_refund_id text, p_erro text)
 returns jsonb language plpgsql security definer set search_path to 'public' as $$
 declare v_t cleaning_tempo_extra;
 begin
+  -- só a Edge (chave de serviço) ou um admin (03/12: guarda no lugar das permissões)
+  if coalesce(auth.role(), '') <> 'service_role' and not public.is_admin() then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
   select * into v_t from cleaning_tempo_extra where id = p_id for update;
   if v_t.id is null then raise exception 'pedido_nao_encontrado'; end if;
   if v_t.estado <> 'a_devolver' then return public._cleaning_tempo_extra_json(v_t); end if;
@@ -479,7 +444,6 @@ begin
   update cleaning_tempo_extra set estado = 'devolvido', devolvido_em = now(), refund_id = p_refund_id,
          erro = p_erro, updated_at = now()
    where id = p_id returning * into v_t;
-  -- o recibo do cliente deixa de contar; a parte da profissional só sai se o admin o escolheu
   update cleaning_bookings b set
     tempo_extra_cents     = greatest(0, b.tempo_extra_cents - case when b.id = v_t.booking_id then v_t.cents else 0 end),
     tempo_extra_pro_cents = case when coalesce(v_t.devolucao_pagar_pro, true) then b.tempo_extra_pro_cents
@@ -492,7 +456,6 @@ begin
   return public._cleaning_tempo_extra_json(v_t);
 end $$;
 
--- 9) Lista do painel: com as vagas, quem é a profissional e o custo para a Bora quando paga à profissional
 create or replace function public.admin_cleaning_tempo_extra(p_dias integer default 30)
 returns jsonb language plpgsql stable security definer set search_path to 'public' as $$
 begin
@@ -505,41 +468,8 @@ begin
                     where t.created_at > now() - make_interval(days => greatest(1, least(p_dias, 365)))), '[]'::jsonb);
 end $$;
 
--- Permissões
-revoke execute on function public._cleaning_tempo_extra_fim(uuid) from public, anon, authenticated;
-revoke execute on function public._cleaning_hhmm(timestamptz) from public, anon, authenticated;
-revoke execute on function public._cleaning_tempo_extra_vagas(uuid) from public, anon, authenticated;
-revoke execute on function public._cleaning_tempo_extra_cabe(uuid) from public, anon, authenticated;
-revoke execute on function public._cleaning_tempo_extra_avisar(cleaning_tempo_extra, text) from public, anon, authenticated;
-revoke execute on function public._cleaning_tempo_extra_aplicar(uuid) from public, anon, authenticated;
-revoke execute on function public._cleaning_cron_tempo_extra() from public, anon, authenticated;
-revoke execute on function public.cleaning_tempo_extra_para_cobrar(uuid, uuid) from public, anon, authenticated;
-revoke execute on function public.cleaning_tempo_extra_resultado(uuid, text, text, text, text) from public, anon, authenticated;
-revoke execute on function public.cleaning_tempo_extra_devolvido(uuid, boolean, text, text) from public, anon, authenticated;
-revoke execute on function public.cleaning_tempo_extra_estado(uuid) from public, anon;
-revoke execute on function public.cleaning_tempo_extra_pedir(uuid, integer, text, text) from public, anon;
-revoke execute on function public.cleaning_tempo_extra_responder(uuid, boolean) from public, anon;
-revoke execute on function public.admin_cleaning_tempo_extra(integer) from public, anon;
-revoke execute on function public.admin_cleaning_tempo_extra_devolver(uuid, text, boolean) from public, anon;
 grant execute on function public.cleaning_tempo_extra_estado(uuid) to authenticated;
 grant execute on function public.cleaning_tempo_extra_pedir(uuid, integer, text, text) to authenticated;
 grant execute on function public.cleaning_tempo_extra_responder(uuid, boolean) to authenticated;
 grant execute on function public.admin_cleaning_tempo_extra(integer) to authenticated;
 grant execute on function public.admin_cleaning_tempo_extra_devolver(uuid, text, boolean) to authenticated;
-
--- ============================================================================
--- PROVAS (correr DEPOIS de aplicar, numa transação que acaba em ROLLBACK; tempo_extra_ligado
--- liga-se só dentro da transação). Precisa de uma limpeza de teste em curso (is_test_order).
---   P1 conflito: reserva da mesma profissional 1 h 20 min depois do fim → _cleaning_tempo_extra_cabe = 0 h
---      ('outra_limpeza'); 2 h 40 min depois → 1 h (folga 30 min).
---   P2 janela: started_at + duração + 16 min < now() → pedir dá 'ja_passou_a_hora_de_fim'.
---   P3 equipa de 2 em curso: pedir +1 h cartão → cents = 2 × preço/h, pro_cents = 1 × pro/h;
---      a 1.ª aceita → continua 'pedido'; a 2.ª aceita → 'a_cobrar'. Uma recusa → 'recusado'.
---   P4 dinheiro numa só profissional: aceita → 'pago', duration_min +60, tempo_extra_cents = preço/h,
---      notificações 'cleaning_tempo_extra_pago' para os dois com a hora nova.
---   P5 resultado 'requires_action' → requer_autenticacao = true, pagar_ate +10 min, aviso ao cliente;
---      'succeeded' → 'pago' uma vez só (chamar 2× não soma 2×).
---   P6 cron com pagar_ate no passado → 'falhou' e 2 avisos (cliente e profissional).
---   P7 devolver como admin (pagar_profissional = true) → 'a_devolver'; devolvido(ok) → tempo_extra_cents
---      volta a 0 e tempo_extra_pro_cents fica; com false sai também a parte dela.
--- ============================================================================

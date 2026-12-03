@@ -50,10 +50,20 @@ class _ServidorFalso implements LimpezaQualidadeApi {
     return TempoExtraPedido(id: 'p1', horas: horas, cents: horas * 1200, proCents: horas * 1020, metodo: metodo, estado: 'pedido');
   }
 
+  /// O que o servidor responde quando a profissional aceita (por omissão: dinheiro, pago logo).
+  TempoExtraPedido? respostaAoAceitar;
+
   @override
   Future<TempoExtraPedido> responderTempoExtra(String pedidoId, bool aceitar) async {
     chamadas.add('responder:$pedidoId:$aceitar');
+    if (aceitar && respostaAoAceitar != null) return respostaAoAceitar!;
     return TempoExtraPedido(id: pedidoId, horas: 1, cents: 1200, proCents: 1020, metodo: 'cash', estado: aceitar ? 'pago' : 'recusado');
+  }
+
+  @override
+  Future<String> autenticarTempoExtra(String pedidoId) async {
+    chamadas.add('autenticar:$pedidoId');
+    return 'pago';
   }
 
   @override
@@ -324,6 +334,157 @@ void main() {
       await t.pump();
       expect(escolhidos, {'forno', 'engomar'});
       expect(find.text('Extras: +1 h 30 · +18,00 € (somados ao total)'), findsOneWidget);
+    });
+  });
+
+  // 01/12/2026 — acertos do adendo «mais tempo» (PROPOSTA-6): equipa, conflito, janela, 3D Secure.
+  group('mais tempo — acertos', () {
+    final fim = DateTime(2026, 12, 1, 14, 0);
+
+    test('equipa com o servidor novo: pode pedir, preço × profissionais, sem dinheiro', () {
+      final e = TempoExtraEstado.fromJson({
+        'ligado': true, 'em_curso': true, 'equipa': true, 'profissionais': 2, 'horas_restantes': 2,
+        'cents_por_hora': 1000, 'cartao_last4': '4242', 'aceita_dinheiro': false,
+        'acaba_as': fim.toUtc().toIso8601String(), 'dentro_da_janela': true, 'booking_id': 'slot1',
+      });
+      expect(e.servidorNovo, isTrue);
+      expect(e.podePedir, isTrue);
+      expect(e.centsPorHoraTotal, 2000);
+      expect(e.metodos, ['card', 'mbway']);
+      expect(e.bookingIdPedido, 'slot1');
+    });
+
+    test('fora da janela (15 min depois do fim) já não se pede; conflito sem tempo nenhum', () {
+      final fora = TempoExtraEstado.fromJson({
+        'ligado': true, 'em_curso': true, 'horas_restantes': 2,
+        'acaba_as': fim.toIso8601String(), 'dentro_da_janela': false,
+      });
+      expect(fora.podePedir, isFalse);
+      final conflito = TempoExtraEstado.fromJson({
+        'ligado': true, 'em_curso': true, 'horas_restantes': 0, 'limite_motivo': 'outra_limpeza',
+        'acaba_as': fim.toIso8601String(), 'dentro_da_janela': true,
+      });
+      expect(conflito.podePedir, isFalse);
+      expect(conflito.semTempoPorOutraLimpeza, isTrue);
+    });
+
+    test('pedido de equipa: conta as que aceitaram e a resposta de cada vaga', () {
+      final p = TempoExtraPedido.fromJson({
+        'id': 'p', 'horas': 1, 'cents': 2000, 'pro_cents': 850, 'metodo': 'card', 'estado': 'pedido',
+        'requer_autenticacao': false,
+        'vagas': [
+          {'booking_id': 'b1', 'resposta': 'aceite'},
+          {'booking_id': 'b2', 'resposta': null},
+        ],
+      });
+      expect(p.profissionais, 2);
+      expect(p.aceites, 1);
+      expect(p.respostaDe('b1'), 'aceite');
+      expect(p.respostaDe('b2'), isNull);
+    });
+
+    testWidgets('cliente: «A limpeza acaba às 14:00», limite pela limpeza seguinte, Trocar e botão com preço', (t) async {
+      final s = _ServidorFalso(
+          defs: _ligado,
+          tempo: TempoExtraEstado(
+              ligado: true, emCurso: true, horasRestantes: 1, centsPorHora: 1200, cartaoLast4: '4242',
+              metodoReserva: 'card', acabaAs: fim, limiteMotivo: 'outra_limpeza',
+              proximaAs: DateTime(2026, 12, 1, 15, 45)));
+      await t.pumpWidget(_app(TempoExtraCliente(bookingId: 'b', api: s, intervalo: Duration.zero)));
+      await t.pumpAndSettle();
+      expect(find.text('A limpeza acaba às 14:00'), findsOneWidget);
+      await t.tap(find.byKey(const Key('limpeza_tempo_extra_botao')));
+      await t.pumpAndSettle();
+      expect(find.text('A profissional tem outra limpeza às 15:45: dá no máximo +1 h.'), findsOneWidget);
+      expect(find.byKey(const Key('limpeza_tempo_extra_h2')), findsNothing, reason: 'só dá 1 h');
+      expect(find.text('Pagas com: Cartão •••• 4242'), findsOneWidget);
+      expect(find.byKey(const Key('limpeza_tempo_extra_m_mbway')), findsNothing, reason: 'lista só abre no Trocar');
+      await t.tap(find.byKey(const Key('limpeza_tempo_extra_trocar')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('limpeza_tempo_extra_m_mbway')));
+      await t.pumpAndSettle();
+      expect(find.text('Pagas com: MB Way'), findsOneWidget);
+      expect(find.text('Pedir mais 1 hora — 12,00 €'), findsOneWidget);
+      await t.tap(find.byKey(const Key('limpeza_tempo_extra_pedir')));
+      await t.pumpAndSettle();
+      expect(s.chamadas, contains('pedir:1:mbway'));
+    });
+
+    testWidgets('cliente: equipa de 2 paga o dobro e não vê dinheiro', (t) async {
+      final s = _ServidorFalso(
+          defs: _ligado,
+          tempo: TempoExtraEstado(
+              ligado: true, emCurso: true, equipa: true, profissionais: 2, horasRestantes: 2, centsPorHora: 1000,
+              metodoReserva: 'mbway', acabaAs: fim, aceitaDinheiro: false, bookingIdPedido: 'slot1'));
+      await t.pumpWidget(_app(TempoExtraCliente(bookingId: 'slot2', api: s, intervalo: Duration.zero)));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('limpeza_tempo_extra_botao')));
+      await t.pumpAndSettle();
+      expect(find.text('+1 h · 20,00 €'), findsOneWidget);
+      await t.tap(find.byKey(const Key('limpeza_tempo_extra_trocar')));
+      await t.pumpAndSettle();
+      expect(find.byKey(const Key('limpeza_tempo_extra_m_cash')), findsNothing);
+      await t.tap(find.byKey(const Key('limpeza_tempo_extra_pedir')));
+      await t.pumpAndSettle();
+      expect(s.chamadas, contains('pedir:1:mbway'));
+    });
+
+    testWidgets('cliente: a limpeza seguinte não deixa tempo nenhum → diz porquê, sem botão', (t) async {
+      final s = _ServidorFalso(
+          defs: _ligado,
+          tempo: TempoExtraEstado(ligado: true, emCurso: true, horasRestantes: 0, acabaAs: fim, limiteMotivo: 'outra_limpeza'));
+      await t.pumpWidget(_app(TempoExtraCliente(bookingId: 'b', api: s, intervalo: Duration.zero)));
+      await t.pumpAndSettle();
+      expect(find.byKey(const Key('limpeza_tempo_extra_botao')), findsNothing);
+      expect(find.byKey(const Key('limpeza_tempo_extra_sem_tempo')), findsOneWidget);
+    });
+
+    testWidgets('cliente: o banco pede confirmação (3D Secure) → botão Confirmar pagamento', (t) async {
+      final s = _ServidorFalso(
+          defs: _ligado,
+          tempo: const TempoExtraEstado(ligado: true, emCurso: true, horasRestantes: 2, cartaoLast4: '4242', pedidos: [
+            TempoExtraPedido(id: 'p3', horas: 1, cents: 1200, proCents: 1020, metodo: 'card', estado: 'a_cobrar',
+                requerAutenticacao: true),
+          ]));
+      await t.pumpWidget(_app(TempoExtraCliente(bookingId: 'b', api: s, intervalo: Duration.zero)));
+      await t.pumpAndSettle();
+      expect(find.text('O teu banco pede confirmação para pagar 12,00 €.'), findsOneWidget);
+      await t.tap(find.byKey(const Key('limpeza_tempo_extra_confirmar_banco')));
+      await t.pumpAndSettle();
+      expect(s.chamadas, contains('autenticar:p3'));
+    });
+
+    testWidgets('profissional: aceitar no cartão manda cobrar logo (não espera pelo cliente)', (t) async {
+      final agora = DateTime(2026, 12, 1, 13, 50);
+      final s = _ServidorFalso(
+          defs: _ligado,
+          tempo: TempoExtraEstado(ligado: true, emCurso: true, horasRestantes: 2, acabaAs: fim, pedidos: [
+            TempoExtraPedido(id: 'c1', horas: 1, cents: 1200, proCents: 1020, metodo: 'card', estado: 'pedido',
+                responderAte: agora.add(const Duration(minutes: 5))),
+          ]))
+        ..respostaAoAceitar =
+            const TempoExtraPedido(id: 'c1', horas: 1, cents: 1200, proCents: 1020, metodo: 'card', estado: 'a_cobrar');
+      await t.pumpWidget(_app(PedidoTempoExtraProfissional(bookingId: 'b', api: s, intervalo: Duration.zero, agora: () => agora)));
+      await t.pumpAndSettle();
+      expect(find.text('O cliente pede mais 1 h (até às 15:00)'), findsOneWidget);
+      await t.tap(find.byKey(const Key('limpeza_tempo_extra_aceitar')));
+      await t.pumpAndSettle();
+      expect(s.chamadas, containsAllInOrder(['responder:c1:true', 'cobrar:c1:-']));
+    });
+
+    testWidgets('profissional da equipa que já aceitou: espera pelas outras, sem botões', (t) async {
+      final agora = DateTime(2026, 12, 1, 13, 50);
+      final s = _ServidorFalso(
+          defs: _ligado,
+          tempo: TempoExtraEstado(ligado: true, emCurso: true, horasRestantes: 2, acabaAs: fim, pedidos: [
+            TempoExtraPedido(id: 'e1', horas: 1, cents: 2400, proCents: 1020, metodo: 'card', estado: 'pedido',
+                responderAte: agora.add(const Duration(minutes: 4)),
+                vagas: const [(bookingId: 'b1', resposta: 'aceite'), (bookingId: 'b2', resposta: null)]),
+          ]));
+      await t.pumpWidget(_app(PedidoTempoExtraProfissional(bookingId: 'b1', api: s, intervalo: Duration.zero, agora: () => agora)));
+      await t.pumpAndSettle();
+      expect(find.text('Aceitaste. À espera das outras profissionais (1 de 2).'), findsOneWidget);
+      expect(find.byKey(const Key('limpeza_tempo_extra_aceitar')), findsNothing);
     });
   });
 }

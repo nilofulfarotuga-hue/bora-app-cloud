@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart' show TimeOfDay;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../l10n/tr.dart';
 import '../models/falha_de_acao.dart';
 import '../models/notify_entry.dart';
 import '../models/reservation_model.dart';
@@ -312,6 +313,38 @@ class ReservationStore extends ChangeNotifier {
     }
   }
 
+  /// Reserva grátis: o cliente responde à hora sugerida pela loja
+  /// (RPC `client_respond_time_proposal`). Devolve o estado final:
+  /// 'approved' (aceite), 'cancelled' (recusada) ou [RespostaSugestao.caducou].
+  Future<RespostaSugestao> respondTimeProposal(
+    String reservationId, {
+    required bool aceitar,
+  }) async {
+    Map<String, dynamic> res;
+    try {
+      res = Map<String, dynamic>.from(await _supabase.rpc(
+        'client_respond_time_proposal',
+        params: {'p_reservation_id': reservationId, 'p_accept': aceitar},
+      ).timeout(kAcaoTimeout) as Map);
+    } on PostgrestException catch (e) {
+      final m = '${e.message} ${e.code ?? ''}';
+      if (m.contains('mesa_ocupada')) {
+        throw Exception(
+            'Entretanto essa mesa ficou ocupada. Escolhe outra hora na app.'.tr);
+      }
+      if (m.contains('sem_sugestao_em_aberto')) {
+        throw Exception(
+            'Esta sugestão já não está em aberto. Atualiza a lista.'.tr);
+      }
+      throw Exception('Não foi possível responder. Tenta de novo.'.tr);
+    } catch (e) {
+      throw Exception('Não foi possível responder. Tenta de novo.'.tr);
+    }
+    await fetchMyReservations();
+    if (res['motivo'] == 'sugestao_caducou') return RespostaSugestao.caducou;
+    return aceitar ? RespostaSugestao.aceite : RespostaSugestao.recusada;
+  }
+
   /// Cliente carrega "estou aqui" (RPC F2). Push parceiro automático.
   Future<Map<String, dynamic>> markArrived(String reservationId) async {
     try {
@@ -551,3 +584,6 @@ class ReservationStore extends ChangeNotifier {
     return 'Ocorreu um erro. Tenta de novo.';
   }
 }
+
+/// Como acabou a resposta do cliente à hora sugerida pela loja.
+enum RespostaSugestao { aceite, recusada, caducou }

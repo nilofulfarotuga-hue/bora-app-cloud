@@ -28,6 +28,59 @@ Depois de aplicar cada uma: copiar para `supabase/migrations/<versão>_<nome>.sq
 2. Garantia: gatilhos `trg_00a_exige_contacto` e `trg_cleaning_paid_offer` com a reserva a 0 €.
 3. O `_cleaning_next_offer` dá a oferta primeiro à `requested_cleaner_id` (garantia).
 
+## 01/12/2026 — acertos do «mais tempo» (ramo `ai/2026-12-01-limpeza-mais-tempo`)
+
+As 1 a 5 já estão no ar (20261130204237 … 204526, aplicadas pela Claude.ai a 30/11 20:48).
+Falta aplicar, por esta ordem:
+
+| # | Ficheiro | O que faz | Dinheiro? |
+|---|---|---|---|
+| 6 | `PROPOSTA-6-mais-tempo-acertos.sql` | equipa (× profissionais, todas aceitam, só cartão/MB Way); quanto tempo dá antes da limpeza seguinte (folga 30 min); janela até 15 min depois do fim; avisos completos (pago com a hora nova e o ganho; falhou aos dois); 3D Secure (`requires_action` → o cliente confirma); a profissional pode mandar cobrar o cartão ao aceitar; devolução manual do admin | sim |
+| 7 | `supabase/functions/cleaning-tempo-extra/` (deste ramo) | ações novas `autenticar` (cliente, 3D Secure) e `devolver` (admin, só pedidos em `a_devolver`); `cobrar` também da profissional (só cartão guardado) | sim (Stripe) |
+
+Provas no PC (01/12): `pglast` analisa as 41 instruções e os 12 corpos plpgsql sem erros;
+`deno test regras_test.ts` → 7 passed; `deno check --node-modules-dir=none index.ts` → sem erros;
+`dart analyze` dos 7 ficheiros da app → No issues found. As PROVAS P1-P7 (fim da PROPOSTA-6)
+correm-se no servidor numa transação desfeita depois de aplicar.
+A app deste ramo funciona com o servidor antigo (equipa continua escondida, sem cartão «acaba às»)
+e com o novo.
+
 ## Interruptores (todos nascem DESLIGADOS; o admin liga no painel «Qualidade e extras da limpeza»)
 `fotos_obrigatorias` (só com a app nova nas 3 lojas), `garantia_ligada`, `extras_ligados`,
 `tempo_extra_ligado`.
+
+## 03/12/2026 — o que está no ar e o que falta (missão fechar-pendentes-2026-12-03)
+
+Aplicado pela Claude.ai a 03/12 com o autorizo do Danilo (21:16):
+- `PROPOSTA-6` como migração `20261203212317_limpeza_mais_tempo_acertos` — o ficheiro deste ramo
+  foi posto **igual ao que está no ar** (texto da migração aplicada). Ficou de fora: a troca da
+  restrição `cleaning_tempo_extra_estado_check` e as linhas de `revoke` (o conector pede
+  confirmação para DROP e REVOKE). No lugar das permissões, `_cleaning_tempo_extra_vagas`, `_cabe`
+  e `_avisar` passaram a security invoker e `cleaning_tempo_extra_devolvido` tem guarda (só chave
+  de serviço ou admin).
+- `PROPOSTA-5` como `20261203212351_limpeza_acerto_semanal_tempo_extra`, a contar **por vaga** (a
+  do ramo só pagava a profissional da vaga 1). Ficheiro deste ramo igual ao do ar.
+- Cópias em `supabase/migrations/` com as mesmas versões.
+- `tempo_extra_ligado` continua **false**.
+
+**PENDENTE — troca da restrição de estado.** No ar (SELECT 03/12) a `cleaning_tempo_extra_estado_check`
+ainda só aceita `pedido, recusado, expirado, a_cobrar, pago, falhou, cancelado`. Enquanto não aceitar
+`a_devolver` e `devolvido`, a devolução manual do painel (`admin_cleaning_tempo_extra_devolver`) falha
+no UPDATE. SQL (precisa de DROP, por isso fica para quem o puder confirmar):
+
+    alter table public.cleaning_tempo_extra drop constraint if exists cleaning_tempo_extra_estado_check;
+    alter table public.cleaning_tempo_extra add constraint cleaning_tempo_extra_estado_check
+      check (estado in ('pedido','recusado','expirado','a_cobrar','pago','falhou','cancelado','a_devolver','devolvido'));
+
+Também ficaram por fazer os `revoke` (hoje `_cleaning_tempo_extra_fim` continua security definer e
+executável por `authenticated`: só devolve a hora de fim de uma limpeza, mas não devia ser público).
+
+**Falta aplicar (por esta ordem):**
+
+| # | Ficheiro | O que faz | Dinheiro? |
+|---|---|---|---|
+| 7 | `PROPOSTA-7-devolver-leitura-admin.sql` | `cleaning_tempo_extra_para_devolver(p_id, p_admin_user_id)`: lê o pedido para a devolução só se quem pede for admin (guarda dentro da função, sem DROP nem REVOKE) | sim (devolução Stripe) |
+| 8 | `supabase/functions/cleaning-tempo-extra/` deste ramo | na ação `devolver` confere o admin PRIMEIRO e lê o pedido pela PROPOSTA-7 (antes ia pela `para_cobrar`, que dava 404 ao admin e nunca devolvia) | sim (Stripe) |
+
+A Edge só se publica depois da PROPOSTA-7 (sem ela a ação `devolver` responde 404). `cobrar`,
+`confirmar` e `autenticar` não mudam.

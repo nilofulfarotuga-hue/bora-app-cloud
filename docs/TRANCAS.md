@@ -901,3 +901,8 @@ perguntar: `git push` fora de `ai/`, migrations, mudanças de estrutura e deploy
   autorização para mexer no acerto semanal da limpeza; o classificador voltou a recusar a mudança ao
   `compute_cleaner_weekly_settlement` ([Destructive or Unwanted Actions]). Não contornei. `tempo_extra_ligado` fica
   desligado até a PROPOSTA-5 ser aplicada por outro caminho (missão no Claude Code do PC com a frase dele).
+- 02/12/2026 ~22:40 (reserva-sugerir-horario-2026-12-02, Claude Code no PC): o `git push` do ramo
+  `ai/2026-12-02-reserva-sugerir-horario` deu 403 (`gh auth status`: "Token scopes: none", credencial só lê) e o
+  `add_repo` com escrita foi recusado pelo classificador ([Unauthorized Access]). Não contornei. O commit foi para o
+  livro como patch (página `patch-reserva-sugerir-horario-2026-12-02`, md5 conferido) para quem tem escrita juntar,
+  abrir o pedido de revisão e publicar. O servidor (migração 20261202220108) JÁ está aplicado e provado.

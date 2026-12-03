@@ -165,6 +165,12 @@ class TempoExtraPedido {
   final DateTime? pagarAte;
   final String? erro;
 
+  /// 01/12: o banco pediu confirmação (3D Secure) ao cobrar o cartão guardado.
+  final bool requerAutenticacao;
+
+  /// 01/12: uma resposta por profissional (equipa). resposta = null | 'aceite' | 'recusado'.
+  final List<({String bookingId, String? resposta})> vagas;
+
   const TempoExtraPedido({
     required this.id,
     required this.horas,
@@ -175,6 +181,8 @@ class TempoExtraPedido {
     this.responderAte,
     this.pagarAte,
     this.erro,
+    this.requerAutenticacao = false,
+    this.vagas = const [],
   });
 
   factory TempoExtraPedido.fromJson(Map<String, dynamic> m) => TempoExtraPedido(
@@ -187,10 +195,27 @@ class TempoExtraPedido {
         responderAte: _data(m['responder_ate']),
         pagarAte: _data(m['pagar_ate']),
         erro: m['erro'] as String?,
+        requerAutenticacao: _bool(m['requer_autenticacao'], false),
+        vagas: [
+          for (final v in (m['vagas'] as List? ?? const []))
+            if (v is Map) (bookingId: '${v['booking_id'] ?? ''}', resposta: v['resposta'] as String?),
+        ],
       );
 
   /// Ainda à espera (da profissional ou do pagamento).
   bool get aberto => estado == 'pedido' || estado == 'a_cobrar';
+
+  /// Equipa: quantas já aceitaram e quantas são.
+  int get aceites => vagas.where((v) => v.resposta == 'aceite').length;
+  int get profissionais => vagas.isEmpty ? 1 : vagas.length;
+
+  /// A resposta desta reserva (profissional): null = ainda não respondeu.
+  String? respostaDe(String bookingId) {
+    for (final v in vagas) {
+      if (v.bookingId == bookingId) return v.resposta;
+    }
+    return null;
+  }
 
   /// Segundos que faltam para a profissional responder (0 = acabou o tempo).
   int segundosParaResponder(DateTime agora) {
@@ -212,6 +237,26 @@ class TempoExtraEstado {
   final String metodoReserva;
   final List<TempoExtraPedido> pedidos;
 
+  // 01/12 (PROPOSTA-6). Com o servidor antigo vêm vazios e o ecrã comporta-se como antes.
+  /// Reserva onde vive o pedido (a vaga 1 da equipa).
+  final String? bookingIdPedido;
+
+  /// Profissionais que ficam mais tempo (equipa: todas as que estão em curso).
+  final int profissionais;
+
+  /// Hora prevista do fim (começo + duração, já com o tempo extra pago).
+  final DateTime? acabaAs;
+
+  /// Pode-se pedir até 15 min depois da hora de fim.
+  final bool dentroDaJanela;
+
+  /// 'outra_limpeza' quando a limpeza seguinte da profissional limita as horas.
+  final String? limiteMotivo;
+  final DateTime? proximaAs;
+
+  /// Em equipa só cartão ou MB Way.
+  final bool aceitaDinheiro;
+
   const TempoExtraEstado({
     this.ligado = false,
     this.emCurso = false,
@@ -222,9 +267,19 @@ class TempoExtraEstado {
     this.cartaoLast4,
     this.metodoReserva = 'cash',
     this.pedidos = const [],
+    this.bookingIdPedido,
+    this.profissionais = 1,
+    this.acabaAs,
+    this.dentroDaJanela = true,
+    this.limiteMotivo,
+    this.proximaAs,
+    this.aceitaDinheiro = true,
   });
 
   static const nada = TempoExtraEstado();
+
+  /// O servidor já é o da PROPOSTA-6 (sabe de equipas, hora de fim e conflitos)?
+  bool get servidorNovo => acabaAs != null;
 
   factory TempoExtraEstado.fromJson(Map<String, dynamic> m) => TempoExtraEstado(
         ligado: _bool(m['ligado'], false),
@@ -239,7 +294,20 @@ class TempoExtraEstado {
           for (final p in (m['pedidos'] as List? ?? const []))
             if (p is Map) TempoExtraPedido.fromJson(Map<String, dynamic>.from(p)),
         ],
+        bookingIdPedido: m['booking_id'] as String?,
+        profissionais: _int(m['profissionais'], 1).clamp(1, 10),
+        acabaAs: _data(m['acaba_as']),
+        dentroDaJanela: _bool(m['dentro_da_janela'], true),
+        limiteMotivo: m['limite_motivo'] as String?,
+        proximaAs: _data(m['proxima_as']),
+        aceitaDinheiro: _bool(m['aceita_dinheiro'], true),
       );
+
+  /// Preço de 1 hora a mais para o cliente (equipa: vezes o n.º de profissionais).
+  int get centsPorHoraTotal => centsPorHora * profissionais;
+
+  /// A limpeza seguinte da profissional não deixa ficar mais tempo nenhum.
+  bool get semTempoPorOutraLimpeza => limiteMotivo == 'outra_limpeza' && horasRestantes == 0;
 
   /// O pedido ainda em aberto (só pode haver um), ou o mais recente.
   TempoExtraPedido? get pedidoAberto {
@@ -257,11 +325,18 @@ class TempoExtraEstado {
   /// +1 h / +2 h, sem passar do máximo que ainda falta.
   List<int> get opcoesHoras => [for (final h in const [1, 2]) if (h <= horasRestantes) h];
 
-  /// Mostra o botão «Precisa de mais tempo?».
-  bool get podePedir => ligado && emCurso && !equipa && pedidoAberto == null && opcoesHoras.isNotEmpty;
+  /// Mostra o botão «Precisa de mais tempo?». Equipa só com o servidor novo (que cobra × profissionais);
+  /// só até 15 min depois da hora de fim.
+  bool get podePedir =>
+      ligado &&
+      emCurso &&
+      (!equipa || servidorNovo) &&
+      dentroDaJanela &&
+      pedidoAberto == null &&
+      opcoesHoras.isNotEmpty;
 
-  /// Formas de pagar: cartão só com cartão guardado (plano); MB Way e dinheiro sempre.
-  List<String> get metodos => [if (cartaoLast4 != null) 'card', 'mbway', 'cash'];
+  /// Formas de pagar: cartão só com cartão guardado (plano); MB Way sempre; dinheiro só sem equipa.
+  List<String> get metodos => [if (cartaoLast4 != null) 'card', 'mbway', if (aceitaDinheiro) 'cash'];
 }
 
 /// Garantia de uma limpeza (cleaning_garantia_estado).
@@ -320,6 +395,10 @@ String mensagemQualidade(Object e) {
     'garantia_fora_do_prazo': 'O prazo da garantia já passou.',
     'garantia_hora_invalida': 'Escolhe outra hora para a visita.',
     'extras_so_antes_de_pagar': 'Os extras só se juntam antes de pagar.',
+    // 01/12 (PROPOSTA-6)
+    'ja_passou_a_hora_de_fim': 'Já passou a hora de fim desta limpeza.',
+    'equipa_so_cartao_ou_mbway': 'Em equipa, o tempo extra paga-se com cartão ou MB Way.',
+    'confirma_no_telemovel': 'Confirma o pagamento na app do telemóvel.',
   };
   for (final k in mapa.keys) {
     if (s.contains(k)) return mapa[k]!;

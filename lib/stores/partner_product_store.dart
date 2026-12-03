@@ -30,6 +30,9 @@ class PartnerProductStore extends ChangeNotifier {
       return;
     }
     _selectedRestaurant = restaurant;
+    // 03/12/2026 (Bloco 5): o realtime dos produtos já não ouve a tabela
+    // inteira — ouve a loja do parceiro enquanto ela está selecionada.
+    _restaurantStore?.verLojaDoParceiro(restaurant.id);
     notifyListeners();
   }
 
@@ -38,6 +41,7 @@ class PartnerProductStore extends ChangeNotifier {
       return;
     }
     _selectedRestaurant = null;
+    _restaurantStore?.verLojaDoParceiro(null);
     notifyListeners();
   }
 

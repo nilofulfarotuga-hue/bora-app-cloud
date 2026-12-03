@@ -6817,4 +6817,6 @@ const Map<String, String> kStringsEn = <String, String>{
   "Preço por kg que recebes": "Price per kg you receive",
   "Preço por kg": "Price per kg",
   "Preço que recebes": "Price you receive",
+  // 03/12/2026 (app-leve-sem-fechar): loja grande por secções.
+  "Ver os {0} produtos de {1}": "See all {0} products in {1}",
 };

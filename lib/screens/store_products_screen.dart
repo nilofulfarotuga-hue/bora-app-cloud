@@ -6,6 +6,7 @@ import '../config/app_colors.dart';
 import '../models/cart_item.dart';
 import '../models/partner_product.dart';
 import '../models/product_variant.dart';
+import '../models/secao_loja.dart';
 import '../services/pesquisa_aprendizagem.dart';
 import '../services/pricing_service.dart';
 import '../services/registo_pesquisa.dart';
@@ -24,6 +25,7 @@ import '../widgets/bora/peso_variavel_nota.dart';
 import '../widgets/bora/weight_price_text.dart';
 import '../widgets/bora/bora_screen_app_bar.dart';
 import '../widgets/bora/coming_soon.dart';
+import '../widgets/bora/foto_rede.dart';
 import '../widgets/bora_assistant_fab.dart';
 import '../widgets/deposito_volta_nota.dart';
 import '../widgets/entrega_gratis_da_loja.dart';
@@ -76,6 +78,8 @@ class _StoreProductsScreenState extends State<StoreProductsScreen> {
   // com ela respondida é que se mostra "Não encontrei X aqui".
   String? _rpcQuery;
   CartStore? _cart;
+  late final RestaurantStore _restaurantStore;
+  bool _abriuLoja = false;
 
   // 14/11/2026 (farmacias-loja B4): a capa (avisos + botões da farmácia) sai
   // do ecrã ao descer e fica presa em cima uma barra fina com a lupa e as
@@ -112,11 +116,13 @@ class _StoreProductsScreenState extends State<StoreProductsScreen> {
     // Hotfix (2026-06-12): carrega a loja INTEIRA ao abrir (full-load
     // on-demand). Necessário para o filtro/secções por categoria verem todas
     // as categorias. Idempotente (não recarrega se já carregada).
+    // 03/12/2026 (app-leve-sem-fechar, Bloco 3): as lojas grandes abrem por
+    // secções (o servidor decide); as outras continuam a vir inteiras.
+    _restaurantStore = context.read<RestaurantStore>();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      context
-          .read<RestaurantStore>()
-          .loadFullStoreProducts(widget.restaurantId);
+      _abriuLoja = true;
+      _restaurantStore.abrirLoja(widget.restaurantId);
       // m11 (09/11): o que o cliente põe no carrinho depois de uma pesquisa
       // sem resultado ensina a pesquisa (PesquisaAprendizagem).
       _cart = context.read<CartStore>()..addListener(_aoMudarCarrinho);
@@ -141,6 +147,7 @@ class _StoreProductsScreenState extends State<StoreProductsScreen> {
     _scroll.removeListener(_aoRolar);
     _scroll.dispose();
     _searchFocus.dispose();
+    if (_abriuLoja) _restaurantStore.sairDaLoja(widget.restaurantId);
     super.dispose();
   }
 
@@ -165,11 +172,28 @@ class _StoreProductsScreenState extends State<StoreProductsScreen> {
 
   void _aoRolar() {
     if (!_scroll.hasClients) return;
+    _talvezCarregarMais();
     final fundo = _farmaciaVisivel ? _fundoBotaoReceita() : null;
     final escondido = fundo != null && fundo > 0 && _scroll.offset >= fundo;
     if (escondido != _botaoReceitaEscondido) {
       setState(() => _botaoReceitaEscondido = escondido);
     }
+  }
+
+  /// 03/12/2026 (Bloco 3): loja por secções com uma categoria escolhida —
+  /// quando faltam menos de ~2 ecrãs para o fim, pede a página seguinte.
+  /// Também corre depois de cada desenho, para encher o ecrã logo à entrada
+  /// (a 1.ª página tem só 12). Não repete: o store ignora pedidos enquanto
+  /// um está a correr ou quando a secção acabou.
+  void _talvezCarregarMais() {
+    if (_selectedCategory == 'Todos' || _emPesquisa) return;
+    if (!_restaurantStore.lojaPorPartes(widget.restaurantId)) return;
+    final secao =
+        _restaurantStore.secaoDaLoja(widget.restaurantId, _selectedCategory);
+    if (secao == null || secao.carregando || secao.esgotada) return;
+    if (_scroll.hasClients && _scroll.position.extentAfter > 1600) return;
+    _restaurantStore.carregarMaisDaSecao(
+        widget.restaurantId, _selectedCategory);
   }
 
   void _aoVerFarmacia(bool visivel) {
@@ -496,12 +520,39 @@ class _StoreProductsScreenState extends State<StoreProductsScreen> {
       onlyAvailable: true,
     );
 
-    final categories = _buildCategories(products);
-    final filtered = _applyFilters(products);
+    // 03/12/2026 (Bloco 3): loja grande por secções — as categorias vêm do
+    // servidor (a loja inteira já não está em memória) e cada categoria
+    // mostra o que já desceu, carregando mais ao rolar.
+    final porPartes = restaurantStore.lojaPorPartes(widget.restaurantId);
+    final secoes = porPartes
+        ? restaurantStore.secoesDaLoja(widget.restaurantId)
+        : const <SecaoLoja>[];
+    final secaoAberta = porPartes && _selectedCategory != 'Todos'
+        ? restaurantStore.secaoDaLoja(widget.restaurantId, _selectedCategory)
+        : null;
+    final categories = porPartes
+        ? ['Todos', ...(secoes.map((s) => s.nome).toList()..sort())]
+        : _buildCategories(products);
+    final filtered = porPartes
+        ? (_selectedCategory == 'Todos'
+            ? products
+            : secaoAberta?.produtos ?? const <PartnerProduct>[])
+        : _applyFilters(products);
     final suggestions =
         _searchQuery.trim().length >= 2 ? _getSuggestions(products) : <PartnerProduct>[];
     final isFruit = _isFruitCategory(_selectedCategory);
-    final grouped = _showSections ? _groupByCategory(filtered) : null;
+    final grouped = !_showSections
+        ? null
+        : porPartes
+            ? Map.fromEntries(
+                (secoes.map((s) => MapEntry(s.nome, s.produtos)).toList()
+                  ..sort((a, b) => a.key.compareTo(b.key))))
+            : _groupByCategory(filtered);
+    if (porPartes && secaoAberta != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _talvezCarregarMais();
+      });
+    }
     final emPesquisa = _emPesquisa;
     // "Tenho receita" nunca desaparece: em cima é o botão grande da capa;
     // quando ele sai do ecrã (ou durante a pesquisa) fica o chip na barra fina.
@@ -668,12 +719,17 @@ class _StoreProductsScreenState extends State<StoreProductsScreen> {
                     grouped: grouped!,
                     isFruitCategory: _isFruitCategory,
                     isPartnerStore: widget.isPartnerStore,
+                    totais: porPartes
+                        ? {for (final s in secoes) s.nome: s.total}
+                        : null,
+                    aoVerTodos: porPartes ? _escolherCategoria : null,
                   )
                 else
                   _FlatGridView(
                     products: filtered,
                     showPerKg: isFruit,
                     isPartnerStore: widget.isPartnerStore,
+                    aCarregarMais: secaoAberta != null && !secaoAberta.esgotada,
                   ),
               ],
             ),
@@ -985,11 +1041,20 @@ class _SectionedView extends StatelessWidget {
     required this.grouped,
     required this.isFruitCategory,
     required this.isPartnerStore,
+    this.totais,
+    this.aoVerTodos,
   });
 
   final Map<String, List<PartnerProduct>> grouped;
   final bool Function(String) isFruitCategory;
   final bool isPartnerStore;
+
+  /// 03/12/2026 (Bloco 3): loja por secções — quantos produtos tem cada
+  /// secção no servidor (só os 1ºs 12 estão em memória).
+  final Map<String, int>? totais;
+
+  /// Abre a categoria inteira (botão "Ver os N produtos").
+  final void Function(String categoria)? aoVerTodos;
 
   @override
   Widget build(BuildContext context) {
@@ -1019,11 +1084,12 @@ class _SectionedView extends StatelessWidget {
         }
       }
 
+      final total = totais?[category] ?? items.length;
       slivers.add(
         SliverToBoxAdapter(
           child: _SectionHeader(
             category: category,
-            count: items.length,
+            count: total,
             style: style,
             heroPhoto: heroPhoto,
           ),
@@ -1069,6 +1135,22 @@ class _SectionedView extends StatelessWidget {
         );
       }
 
+      final verTodos = aoVerTodos;
+      if (verTodos != null && total > items.length) {
+        slivers.add(
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: OutlinedButton(
+                onPressed: () => verTodos(category),
+                child: Text('Ver os {0} produtos de {1}'
+                    .trArgs([total, category])),
+              ),
+            ),
+          ),
+        );
+      }
+
       if (index < sections.length - 1) {
         slivers.add(
           const SliverToBoxAdapter(
@@ -1107,11 +1189,15 @@ class _FlatGridView extends StatelessWidget {
     required this.products,
     required this.showPerKg,
     required this.isPartnerStore,
+    this.aCarregarMais = false,
   });
 
   final List<PartnerProduct> products;
   final bool showPerKg;
   final bool isPartnerStore;
+
+  /// 03/12/2026 (Bloco 3): ainda há mais produtos desta secção no servidor.
+  final bool aCarregarMais;
 
   @override
   Widget build(BuildContext context) {
@@ -1160,6 +1246,19 @@ class _FlatGridView extends StatelessWidget {
               ),
             ),
           ),
+        if (aCarregarMais)
+          const SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsets.symmetric(vertical: 20),
+              child: Center(
+                child: SizedBox(
+                  width: 24,
+                  height: 24,
+                  child: CircularProgressIndicator(strokeWidth: 2.5),
+                ),
+              ),
+            ),
+          ),
       ],
     );
   }
@@ -1195,12 +1294,7 @@ class _SectionHeader extends StatelessWidget {
             ),
             if (heroPhoto.isNotEmpty)
               Positioned.fill(
-                child: Image.network(
-                  heroPhoto,
-                  fit: BoxFit.cover,
-                  opacity: const AlwaysStoppedAnimation(0.12),
-                  errorBuilder: (_, __, ___) => const SizedBox.shrink(),
-                ),
+                child: FotoRede(heroPhoto, opacidade: 0.12),
               ),
             SizedBox(
               height: 56,
@@ -1644,10 +1738,11 @@ class _VariantMiniCard extends StatelessWidget {
                   width: 52,
                   height: 52,
                   child: productPhotoUrl.isNotEmpty
-                      ? Image.network(
+                      ? FotoRede(
                           productPhotoUrl,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => _PlaceholderImage(),
+                          largura: 52,
+                          altura: 52,
+                          erro: _PlaceholderImage(),
                         )
                       : _PlaceholderImage(),
                 ),
@@ -1780,10 +1875,11 @@ class _ProductThumbnail extends StatelessWidget {
         child: SizedBox(
           width: 60,
           height: 60,
-          child: Image.network(
+          child: FotoRede(
             photoUrl,
-            fit: BoxFit.cover,
-            errorBuilder: (_, __, ___) => _iconBox(),
+            largura: 60,
+            altura: 60,
+            erro: _iconBox(),
           ),
         ),
       );
@@ -2056,8 +2152,7 @@ class _SuggestionsPanel extends StatelessWidget {
                 leading: ClipRRect(
                   borderRadius: BorderRadius.circular(6),
                   child: p.photoUrl.isNotEmpty
-                      ? Image.network(p.photoUrl,
-                          width: 36, height: 36, fit: BoxFit.cover)
+                      ? FotoRede(p.photoUrl, largura: 36, altura: 36)
                       : Container(
                           width: 36,
                           height: 36,
@@ -2086,8 +2181,7 @@ class _SuggestionsPanel extends StatelessWidget {
                 leading: ClipRRect(
                   borderRadius: BorderRadius.circular(6),
                   child: p.photoUrl.isNotEmpty
-                      ? Image.network(p.photoUrl,
-                          width: 36, height: 36, fit: BoxFit.cover)
+                      ? FotoRede(p.photoUrl, largura: 36, altura: 36)
                       : Container(
                           width: 36,
                           height: 36,

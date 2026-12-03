@@ -14,6 +14,7 @@ import '../services/interruptores_app.dart';
 import '../services/notification_service.dart';
 import '../services/order_eta_service.dart';
 import '../stores/order_store.dart';
+import '../utils/relogio_primeiro_plano.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Lógica pura (testada sem Flutter): que pedido mostrar, o que dizer, em
@@ -171,7 +172,7 @@ class BarraPedidoAtivo extends StatefulWidget {
 
 class _BarraPedidoAtivoState extends State<BarraPedidoAtivo> {
   bool _ligado = true;
-  Timer? _relogio;
+  RelogioPrimeiroPlano? _relogio;
 
   /// Desde quando o pedido está neste estado (visto por esta app). Muda quando
   /// o estado muda — é aí que o tempo estimado se recalcula do zero.
@@ -186,9 +187,10 @@ class _BarraPedidoAtivoState extends State<BarraPedidoAtivo> {
       if (mounted && v != _ligado) setState(() => _ligado = v);
     });
     // Um minuto de cada vez chega: o tempo estimado anda em múltiplos de 5.
-    _relogio = Timer.periodic(const Duration(minutes: 1), (_) {
+    // 03/12/2026 (Bloco 5): só com a app à frente; ao voltar redesenha logo.
+    _relogio = RelogioPrimeiroPlano(const Duration(minutes: 1), () {
       if (mounted) setState(() {});
-    });
+    }, tiqueAoVoltar: true);
   }
 
   @override

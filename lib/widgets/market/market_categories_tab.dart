@@ -1,4 +1,3 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -8,6 +7,7 @@ import '../../screens/store_products_screen.dart';
 import '../../stores/restaurant_store.dart';
 
 import '../../l10n/tr.dart';
+import '../bora/foto_rede.dart';
 
 /// Tab "Categorias" do interior do mercado — lista vertical estilo Glovo.
 /// Thumbnail + nome + sub-categorias resumo + chevron.
@@ -72,13 +72,38 @@ class MarketCategoriesTab extends StatelessWidget {
       onlyAvailable: true,
     );
 
-    // Agrupa por categoria, ordena por contagem desc
-    final counts = <String, List<PartnerProduct>>{};
-    for (final p in products) {
-      counts.putIfAbsent(_categoryOf(p), () => []).add(p);
+    // Agrupa por categoria, ordena por contagem desc.
+    // 03/12/2026 (Bloco 3): loja grande aberta por secções → nome, total,
+    // foto e sub-categorias vêm do servidor (só os 1ºs 12 estão em memória).
+    final List<({String nome, int total, String? foto, String subs})>
+        categories;
+    if (restaurantStore.lojaPorPartes(restaurantId)) {
+      categories = [
+        for (final s in restaurantStore.secoesDaLoja(restaurantId))
+          (
+            nome: s.nome,
+            total: s.total,
+            foto: s.foto,
+            subs: s.subcategorias.isNotEmpty
+                ? s.subcategorias.map(_cap).take(3).join(', ')
+                : _subCatsLabel(s.produtos, s.nome),
+          ),
+      ]..sort((a, b) => b.total.compareTo(a.total));
+    } else {
+      final counts = <String, List<PartnerProduct>>{};
+      for (final p in products) {
+        counts.putIfAbsent(_categoryOf(p), () => []).add(p);
+      }
+      categories = [
+        for (final e in counts.entries)
+          (
+            nome: e.key,
+            total: e.value.length,
+            foto: _photoFor(e.value),
+            subs: _subCatsLabel(e.value, e.key),
+          ),
+      ]..sort((a, b) => b.total.compareTo(a.total));
     }
-    final categories = counts.entries.toList()
-      ..sort((a, b) => b.value.length.compareTo(a.value.length));
 
     if (categories.isEmpty) {
       // Hotfix (2026-06-12): durante o full-load da loja, mostrar spinner em
@@ -101,16 +126,13 @@ class MarketCategoriesTab extends StatelessWidget {
           const Divider(height: 1, color: AppColors.divider),
       itemBuilder: (context, i) {
         final entry = categories[i];
-        final catName = entry.key;
-        final catProducts = entry.value;
-        final photo = _photoFor(catProducts);
-        final subLabel = _subCatsLabel(catProducts, catName);
+        final catName = entry.nome;
 
         return _CategoryListTile(
           categoryName: catName,
-          productCount: catProducts.length,
-          photoUrl: photo,
-          subCatsLabel: subLabel,
+          productCount: entry.total,
+          photoUrl: entry.foto,
+          subCatsLabel: entry.subs,
           onTap: () => Navigator.push(
             context,
             MaterialPageRoute(
@@ -214,11 +236,7 @@ class _Thumbnail extends StatelessWidget {
   Widget build(BuildContext context) {
     final url = photoUrl;
     if (url != null && url.isNotEmpty) {
-      return CachedNetworkImage(
-        imageUrl: url,
-        fit: BoxFit.cover,
-        errorWidget: (_, __, ___) => const _Placeholder(),
-      );
+      return FotoRede(url, largura: 60, altura: 60, erro: const _Placeholder());
     }
     return const _Placeholder();
   }

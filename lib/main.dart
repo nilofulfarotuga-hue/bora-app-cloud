@@ -161,6 +161,9 @@ import 'widgets/consent_banner.dart';
 import 'widgets/portao_do_prestador.dart';
 import 'widgets/terms_gate.dart';
 import 'services/platform_tag_service.dart';
+import 'services/fotos_falhadas.dart';
+import 'services/memoria_fotos.dart';
+import 'services/saida_app_service.dart';
 
 // Injected at build time via --dart-define=SUPABASE_URL=... --dart-define=SUPABASE_ANON_KEY=...
 // or --dart-define-from-file=.dart_defines
@@ -399,9 +402,61 @@ Map<String, String> _diagnosticoWeb() {
   };
 }
 
+/// 03/12/2026 (app-leve-sem-fechar, Bloco 2): fotos que não carregam já não
+/// vão uma a uma — no máximo 1 resumo por domínio a cada 10 min.
+final FotosFalhadas _fotosFalhadas = FotosFalhadas(
+  enviar: (dominio, resumo) => _gravarLinhaDiagnostico(
+    screen: 'fotos_falhadas',
+    mensagem: 'Fotos que nao carregaram: ${resumo['falhadas']} de $dominio '
+        '(codigos ${resumo['codigos']})',
+    extra: resumo,
+  ),
+);
+
+/// Uma linha em `debug_crash_logs` que não é um erro do Dart (resumo de fotos,
+/// saída da app). Mesmo contexto de aparelho que os crashes.
+void _gravarLinhaDiagnostico({
+  required String screen,
+  required String mensagem,
+  Map<String, dynamic>? extra,
+}) {
+  try {
+    final supabase = Supabase.instance.client;
+    String? uid;
+    try {
+      uid = supabase.auth.currentUser?.id;
+    } catch (_) {/* sessão indisponível */}
+    supabase.rpc('log_client_crash', params: {
+      'p_screen': screen,
+      'p_route': _currentRouteName,
+      'p_error_message': mensagem,
+      'p_stack_trace': null,
+      'p_platform': PlatformTagService.plataformaActual,
+      'p_app_version': _deviceDiag['app_version'],
+      'p_device_model': _deviceDiag['device_model'],
+      'p_android_version': _deviceDiag['android_version'],
+      'p_gms_status': NotificationService.fcmHealth,
+      'p_user_id': uid,
+      'p_extra': extra,
+    }).then((_) {}, onError: (_) {});
+  } catch (_) {}
+}
+
+/// 03/12/2026 (app-leve-sem-fechar, Bloco 1): uma linha por fecho anormal.
+void _registarSaidaApp(String motivo, Map<String, dynamic> extra) {
+  final pssMb = ((extra['pss_kb'] as num?) ?? 0) / 1024;
+  _gravarLinhaDiagnostico(
+    screen: 'saida_app',
+    mensagem: 'App fechou: $motivo'
+        '${pssMb > 0 ? ' (memoria ${pssMb.toStringAsFixed(0)} MB)' : ''}',
+    extra: extra,
+  );
+}
+
 // TODO: remover após diagnóstico — grava crash na tabela debug_crash_logs.
 void _logCrashToSupabase(Object error, StackTrace stack, {String? screen}) {
   if (_isConnectivityError(error)) return;
+  if (_fotosFalhadas.registar(error)) return;
   try {
     final supabase = Supabase.instance.client;
     String? uid;
@@ -677,7 +732,15 @@ Future<void> main() async {
 
   // [F] Carrega o diagnóstico de aparelho para o logger de crash. Não bloqueia
   // o arranque (fire-and-forget); se a bridge falhar, os campos ficam null.
-  _loadDeviceDiagnostics();
+  // Bloco 1 (03/12/2026): só depois do diagnóstico, para as linhas levarem
+  // o modelo e a versão do aparelho.
+  // Bloco 4 (03/12/2026): limite da memória das fotos já no arranque e
+  // afinado (mais baixo em telemóveis com pouca RAM) quando se sabe a RAM.
+  MemoriaFotos.aplicar(const <String, String>{});
+  unawaited(_loadDeviceDiagnostics().then((_) {
+    MemoriaFotos.aplicar(_deviceDiag);
+    return SaidaAppService.iniciar(_registarSaidaApp);
+  }));
 
   // RGPD (04/10/2026): o consentimento lê-se ANTES de arrancar as
   // notificações. Sem resposta ao aviso de privacidade, o NotificationService
@@ -912,6 +975,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       DriverStore.instance?.forceResubscribeIfStale();
     }
     BoraBubbleService.onAppLifecycleChange(state);
+    SaidaAppService.mudouCicloDeVida(state);
     // Exec6 GATE — alimenta o gate com lifecycle (FG heartbeat).
     OfferPresentationGate.updateLifecycle(state);
   }

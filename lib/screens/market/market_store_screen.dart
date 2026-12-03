@@ -52,12 +52,23 @@ class _MarketStoreScreenState extends State<MarketStoreScreen> {
     // on-demand, 1000/página). Os carrosséis por categoria e a tab Categorias
     // precisam de todas as categorias — preenchem progressivamente à medida
     // que as páginas chegam. Arranque continua sem carregar os 45k.
+    // 03/12/2026 (app-leve-sem-fechar, Bloco 3): as lojas grandes abrem por
+    // secções (o servidor decide); as outras continuam a vir inteiras.
+    _restaurantStore = context.read<RestaurantStore>();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      context
-          .read<RestaurantStore>()
-          .loadFullStoreProducts(widget.restaurantId);
+      _abriuLoja = true;
+      _restaurantStore.abrirLoja(widget.restaurantId);
     });
+  }
+
+  late final RestaurantStore _restaurantStore;
+  bool _abriuLoja = false;
+
+  @override
+  void dispose() {
+    if (_abriuLoja) _restaurantStore.sairDaLoja(widget.restaurantId);
+    super.dispose();
   }
 
   @override

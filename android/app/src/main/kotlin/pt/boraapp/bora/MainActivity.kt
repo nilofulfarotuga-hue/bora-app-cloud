@@ -71,6 +71,16 @@ class MainActivity : FlutterFragmentActivity() {
                             result.success(false)
                         }
                     }
+                    "getUnreportedExitInfo" -> {
+                        // 03/12/2026 (app-leve-sem-fechar, Bloco 1): porque é que a
+                        // app fechou da última vez. Quem mata por falta de memória é
+                        // o sistema, sem erro do Dart — só o ApplicationExitInfo sabe.
+                        try {
+                            result.success(unreportedExitInfo())
+                        } catch (e: Exception) {
+                            result.success(hashMapOf("supported" to false, "error" to (e.message ?: "")))
+                        }
+                    }
                     "getDeviceDiagnostics" -> {
                         // [F] 2026-06-30 — contexto para debug_crash_logs sem
                         // dependências novas (package_info_plus/device_info_plus
@@ -85,10 +95,17 @@ class MainActivity : FlutterFragmentActivity() {
                                 @Suppress("DEPRECATION")
                                 pInfo.versionCode.toString()
                             }
+                            // 03/12/2026 (app-leve-sem-fechar, Bloco 4): RAM total, para
+                            // a app baixar a memória das fotos nos telemóveis fracos.
+                            val am = getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager
+                            val mem = android.app.ActivityManager.MemoryInfo()
+                            am.getMemoryInfo(mem)
                             val map = hashMapOf(
                                 "app_version" to "$versionName+$versionCode",
                                 "device_model" to "${Build.MANUFACTURER} ${Build.MODEL}",
                                 "android_version" to "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})",
+                                "ram_total_mb" to (mem.totalMem / (1024 * 1024)).toString(),
+                                "low_ram_device" to am.isLowRamDevice.toString(),
                             )
                             result.success(map)
                         } catch (e: Exception) {
@@ -269,5 +286,51 @@ class MainActivity : FlutterFragmentActivity() {
             setBypassDnd(true)
         }
         manager.createNotificationChannel(channel)
+    }
+
+    /// 03/12/2026 (app-leve-sem-fechar, Bloco 1). Saídas anormais do processo
+    /// principal que ainda não foram contadas ao Dart (cada uma só uma vez:
+    /// guarda-se o carimbo da mais recente já entregue). Android < 11 não tem
+    /// esta lista → supported=false e o Dart usa a marca "app à frente".
+    private fun unreportedExitInfo(): HashMap<String, Any> {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+            return hashMapOf("supported" to false)
+        }
+        val am = getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager
+        val prefs = getSharedPreferences("bora_saida_app", Context.MODE_PRIVATE)
+        val ultimo = prefs.getLong("ultimo_carimbo", 0L)
+        val saidas = am.getHistoricalProcessExitReasons(packageName, 0, 10)
+        val lista = ArrayList<HashMap<String, Any>>()
+        var maisRecente = ultimo
+        for (s in saidas) {
+            if (s.timestamp <= ultimo) continue
+            if (s.timestamp > maisRecente) maisRecente = s.timestamp
+            if (s.processName != packageName) continue
+            val motivo = when (s.reason) {
+                android.app.ApplicationExitInfo.REASON_LOW_MEMORY -> "LOW_MEMORY"
+                android.app.ApplicationExitInfo.REASON_CRASH -> "CRASH"
+                android.app.ApplicationExitInfo.REASON_CRASH_NATIVE -> "CRASH_NATIVE"
+                android.app.ApplicationExitInfo.REASON_ANR -> "ANR"
+                android.app.ApplicationExitInfo.REASON_SIGNALED -> "SIGNALED"
+                android.app.ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE -> "EXCESSIVE_RESOURCE_USAGE"
+                android.app.ApplicationExitInfo.REASON_INITIALIZATION_FAILURE -> "INITIALIZATION_FAILURE"
+                else -> null
+            } ?: continue
+            lista.add(hashMapOf(
+                "reason" to motivo,
+                "timestamp" to s.timestamp,
+                "pss_kb" to s.pss,
+                "rss_kb" to s.rss,
+                "importance" to s.importance,
+                "status" to s.status,
+                "description" to (s.description ?: ""),
+            ))
+        }
+        // Na primeira vez (ultimo = 0) também se entrega o histórico que o
+        // sistema ainda guarda (no máximo 10): são os fechos de antes desta
+        // versão, que é precisamente o que se quer perceber. Vão marcados.
+        if (ultimo == 0L) for (s in lista) s["antes_desta_versao"] = true
+        if (maisRecente != ultimo) prefs.edit().putLong("ultimo_carimbo", maisRecente).apply()
+        return hashMapOf("supported" to true, "exits" to lista)
     }
 }

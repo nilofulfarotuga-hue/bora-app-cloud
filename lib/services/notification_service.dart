@@ -1565,7 +1565,14 @@ const Set<String> _kPersistentCategoryTypes = <String>{
   // Antes não estavam aqui (PADRAO_BORA §7.4 ponto 2): com a app em segundo
   // plano o pedido de reserva não aparecia. A nova toca em ciclo como um pedido.
   ..._kTiposReservaParceiro,
+  // [03/12/2026 pedido-agendado-pronto] Lembrete à loja na hora de começar a
+  // preparar um pedido agendado (pedido_agendado_lembrar_lojas → notify-partner,
+  // type = kind). Toca em ciclo como um pedido novo, até a loja abrir.
+  kTipoLembretePreparoAgendado,
 };
+
+/// [03/12/2026] `kind` do lembrete "Começa agora o pedido #X: ter PRONTO às …".
+const String kTipoLembretePreparoAgendado = 'scheduled_prep_reminder';
 
 const Set<String> _kTiposReservaParceiro = <String>{
   'reservation_new_pending',
@@ -2172,6 +2179,25 @@ Future<void> _showPersistentCategoryNotification(RemoteMessage message) async {
         },
         channelOverride: 'bora_admin_urgent',
         channelNameOverride: 'Bora Admin — Ações pendentes',
+      );
+      return;
+    case kTipoLembretePreparoAgendado:
+      // [03/12/2026] Pedido agendado: hora de a loja começar a preparar. Mesmo
+      // toque insistente do pedido novo; o texto vem pronto do servidor
+      // (PT-PT ou inglês conforme o painel da loja).
+      final pedidoLembrete = data['orderId']?.toString() ?? '';
+      await _showPersistentStatusNotification(
+        type: type,
+        title: data['title']?.toString() ??
+            notif?.title ??
+            'Hora de começar o pedido',
+        body: data['body']?.toString() ?? notif?.body ?? '',
+        notificationId: ('lembrete-$pedidoLembrete').hashCode,
+        payload: {
+          'orderId': pedidoLembrete,
+          'restaurantId': data['restaurantId']?.toString() ?? '',
+        },
+        urgent: true,
       );
       return;
     case 'reservation_new_pending':

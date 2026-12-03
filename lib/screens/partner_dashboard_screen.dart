@@ -62,6 +62,7 @@ import '../widgets/partner/farmacia_painel.dart';
 
 import '../widgets/partner/partner_lang_sync.dart';
 import '../widgets/horas_pedido_agendado.dart';
+import '../widgets/partner/agendados_contagem.dart';
 import '../l10n/tr.dart';
 class PartnerDashboardScreen extends StatefulWidget {
   const PartnerDashboardScreen({super.key, required this.restaurant});
@@ -1780,28 +1781,46 @@ class _OrdersSection extends StatelessWidget {
       );
     }
 
+    // 03/12/2026 (pedido-agendado-pronto, adendo do Danilo): os agendados já
+    // aceites vão para a secção "Agendados", pela hora de ter PRONTO, com a
+    // contagem. Lojas que não são de comida ficam como estavam.
+    final grupos =
+        separarAgendados(orders, lojaNaoComida: loja?.lojaNaoComida ?? false);
+    Widget cartao(OrderModel order) => _PartnerOrderCard(
+          order: order,
+          loja: loja,
+          farmacia: farmacia,
+          recebe: recebe(order),
+          fatura: fatura(order),
+          onPedidoEditado: onPedidoEditado,
+          origem: origem(order)?.origem,
+          origemTelefone: origem(order)?.clientPhone,
+          onAccept: onAccept,
+          onReject: onReject,
+          onCallDriver: onCallDriver,
+        );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      children: orders
-          .map(
-            (order) => Padding(
-              padding: const EdgeInsets.only(bottom: 16),
-              child: _PartnerOrderCard(
-                order: order,
-                loja: loja,
-                farmacia: farmacia,
-                recebe: recebe(order),
-                fatura: fatura(order),
-                onPedidoEditado: onPedidoEditado,
-                origem: origem(order)?.origem,
-                origemTelefone: origem(order)?.clientPhone,
-                onAccept: onAccept,
-                onReject: onReject,
-                onCallDriver: onCallDriver,
-              ),
+      children: [
+        for (final order in grupos.agora)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 16),
+            child: cartao(order),
+          ),
+        if (grupos.agendados.isNotEmpty)
+          CabecalhoAgendados(quantos: grupos.agendados.length),
+        for (final order in grupos.agendados)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ContagemProntoAgendado(pedido: order),
+                cartao(order),
+              ],
             ),
-          )
-          .toList(),
+          ),
+      ],
     );
   }
 }

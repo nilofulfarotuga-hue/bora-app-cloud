@@ -2121,7 +2121,20 @@ class _PartnerOrderCardState extends State<_PartnerOrderCard>
               borderRadius: BorderRadius.circular(8),
               border: Border.all(color: const Color(0xFFFBCFE8)),
             ),
-            child: Column(
+            // 03/12/2026: a regra da hora de PRONTO é só dos restaurantes com
+            // entrega. Lojas que não são de comida (festas, farmácias, lojas)
+            // e levantamentos ficam com a linha de antes (dia e hora).
+            child: (widget.loja?.lojaNaoComida ?? false) || order.isTakeaway
+                ? Text(
+                    // app-15-11: dia e hora de Lisboa, não os do aparelho.
+                    '📅 Encomenda para {0}/{1} às {2}:{3}{4}'.trArgs([horaLisboa(order.scheduledFor!).day.toString().padLeft(2, '0'), horaLisboa(order.scheduledFor!).month.toString().padLeft(2, '0'), horaLisboa(order.scheduledFor!).hour.toString().padLeft(2, '0'), horaLisboa(order.scheduledFor!).minute.toString().padLeft(2, '0'), order.prepTimeMinutes != null ? ' · aceite (${order.prepTimeMinutes} min)' : '']),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13,
+                      color: Color(0xFF9D174D),
+                    ),
+                  )
+                : Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(

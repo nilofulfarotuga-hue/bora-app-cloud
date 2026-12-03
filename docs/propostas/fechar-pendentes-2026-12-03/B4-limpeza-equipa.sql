@@ -7,7 +7,8 @@
 -- =====================================================================================
 
 -- -------------------------------------------------------------------------------------
--- PARTE 1 — SÓ AVISO (pode aplicar-se já): o cliente recebia um lembrete por cada
+-- PARTE 1 — SÓ AVISO. APLICADA pela Claude.ai a 03/12 (migração 20261203213107_limpeza_equipa_lembrete_unico,
+-- já em supabase/migrations/). o cliente recebia um lembrete por cada
 -- profissional da equipa (24 h e 2 h). Agora recebe um por equipa; cada profissional
 -- continua a receber o seu.
 -- -------------------------------------------------------------------------------------

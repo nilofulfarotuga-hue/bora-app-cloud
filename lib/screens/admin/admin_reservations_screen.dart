@@ -171,6 +171,49 @@ String erroCancelamentoReserva(Object erro) {
 }
 
 /// Admin view: all table reservations across restaurants (BR §16.2).
+/// [02/12/2026 reserva-sugerir-horario] Filtros da lista de reservas do admin.
+/// A chave é o que o filtro guarda; o texto é o do chip (PT-BR).
+const Map<String, String> kFiltrosReservasAdmin = {
+  'todas': 'Todas',
+  'pending': 'Por decidir',
+  'suggested_other_time': 'Hora sugerida, à espera do cliente',
+  'aceitas': 'Aceitas',
+  'canceladas': 'Canceladas/recusadas',
+};
+
+/// Aplica o filtro escolhido (função pura, testada).
+List<ReservationModel> filtrarReservasAdmin(
+    List<ReservationModel> lista, String filtro) {
+  bool passa(ReservationModel r) => switch (filtro) {
+        'pending' => r.status == ReservationStatus.pending,
+        'suggested_other_time' => r.isSuggestedOtherTime,
+        'aceitas' => r.isApproved,
+        'canceladas' => r.isCancelled,
+        _ => true,
+      };
+  return lista.where(passa).toList();
+}
+
+/// Linha extra da sugestão de hora (PT-BR, hora de Lisboa), ou null.
+String? linhaSugestaoAdmin(ReservationModel r) {
+  String hm(DateTime x) =>
+      '${x.hour.toString().padLeft(2, '0')}:${x.minute.toString().padLeft(2, '0')}';
+  String dm(DateTime x) =>
+      '${x.day.toString().padLeft(2, '0')}/${x.month.toString().padLeft(2, '0')}';
+  if (r.isSuggestedOtherTime && r.proposedFor != null) {
+    final p = r.proposedFor!.toLisboa();
+    final ate = r.proposalExpiresAt?.toLisboa();
+    return 'Loja sugeriu ${dm(p)} ${hm(p)}'
+        '${ate == null ? '' : ' · cliente responde até ${hm(ate)}'}';
+  }
+  return switch (r.proposalOutcome) {
+    'accepted' => 'Sugestão de hora aceita pelo cliente',
+    'declined' => 'Sugestão de hora recusada pelo cliente',
+    'expired' => 'Sugestão de hora caducou sem resposta',
+    _ => null,
+  };
+}
+
 class AdminReservationsScreen extends StatefulWidget {
   const AdminReservationsScreen({super.key});
 
@@ -181,6 +224,7 @@ class AdminReservationsScreen extends StatefulWidget {
 
 class _AdminReservationsScreenState extends State<AdminReservationsScreen> {
   late Future<List<ReservationModel>> _future;
+  String _filtro = 'todas';
 
   @override
   void initState() {
@@ -812,6 +856,8 @@ class _AdminReservationsScreenState extends State<AdminReservationsScreen> {
               ('restaurant_id', 'restaurante'), ('client_name', 'cliente'),
               ('client_phone', 'telefone'), ('people', 'pessoas'),
               ('is_walk_in', 'walk-in'), ('notes', 'notas'),
+              ('proposed_for', 'hora sugerida (Lisboa)'),
+              ('proposal_outcome', 'resposta à sugestão'),
               ('created_at', 'criada (Lisboa)'),
             ],
             linhas: () => _csvRows,
@@ -838,6 +884,23 @@ class _AdminReservationsScreenState extends State<AdminReservationsScreen> {
         children: [
           // T2.G: métricas 30d (no-show%, cancel%, receita Bora, créditos)
           const _MetricsHeader(),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+            child: Row(
+              children: [
+                for (final f in kFiltrosReservasAdmin.entries)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: ChoiceChip(
+                      label: Text(f.value),
+                      selected: _filtro == f.key,
+                      onSelected: (_) => setState(() => _filtro = f.key),
+                    ),
+                  ),
+              ],
+            ),
+          ),
           Expanded(
             child: FutureBuilder<List<ReservationModel>>(
               future: _future,
@@ -848,7 +911,8 @@ class _AdminReservationsScreenState extends State<AdminReservationsScreen> {
                 if (snap.hasError) {
                   return Center(child: Text('Erro: ${snap.error}'));
                 }
-                final list = snap.data ?? const <ReservationModel>[];
+                final list = filtrarReservasAdmin(
+                    snap.data ?? const <ReservationModel>[], _filtro);
                 if (list.isEmpty) {
                   return const Center(child: Text('Sem reservas.'));
                 }
@@ -862,6 +926,9 @@ class _AdminReservationsScreenState extends State<AdminReservationsScreen> {
                     itemBuilder: (context, i) {
                       final r = list[i];
                       final d = r.reservedFor.toLisboa();
+                      String hm(DateTime x) =>
+                          '${x.hour.toString().padLeft(2, '0')}:${x.minute.toString().padLeft(2, '0')}';
+                      final extra = linhaSugestaoAdmin(r);
                       return ListTile(
                         title: Text(
                           '${r.clientName} · ${r.people} pessoas · ${r.restaurantId}',
@@ -869,9 +936,10 @@ class _AdminReservationsScreenState extends State<AdminReservationsScreen> {
                         ),
                         subtitle: Text(
                           '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')} '
-                          '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')} · '
-                          '${r.status}',
+                          '${hm(d)} · ${estadoReservaPtBr(r.status)}'
+                          '${extra == null ? '' : '\n$extra'}',
                         ),
+                        isThreeLine: extra != null,
                       );
                     },
                   ),

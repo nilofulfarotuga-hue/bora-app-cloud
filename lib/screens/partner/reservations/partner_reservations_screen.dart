@@ -12,6 +12,7 @@ import '../../../utils/hora_lisboa.dart';
 // M10 2.14 iii (09/11/2026): preços no formato de Portugal ("2,50 €"),
 // só a forma de mostrar — os valores são os mesmos.
 import '../../../utils/euros.dart';
+import 'sugerir_horario_sheet.dart';
 
 /// Reservas PRO F4 — lista partner com 3 tabs.
 ///
@@ -179,6 +180,45 @@ class _PartnerReservationsScreenState extends State<PartnerReservationsScreen>
       messenger.showSnackBar(SnackBar(
         content: Text(e.toString().replaceFirst('Exception: ', '')),
         backgroundColor: calmo ? null : Colors.red,
+      ));
+    }
+  }
+
+  /// Reserva grátis: sugerir outra hora (e mesa). O cliente responde na app;
+  /// sem resposta dentro do prazo, o servidor cancela e avisa os dois.
+  Future<void> _onSuggest(ReservationModel r) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final store = context.read<PartnerReservasStore>();
+    try {
+      final opcoes = await store.fetchSuggestionOptions(r.id);
+      if (!mounted) return;
+      final escolha = await showModalBottomSheet<SugestaoEscolhida>(
+        context: context,
+        isScrollControlled: true,
+        builder: (_) => SugerirHorarioSheet(opcoes: opcoes),
+      );
+      if (escolha == null || !mounted) return;
+      final res = await store.suggestOtherTime(
+        reservationId: r.id,
+        hora: escolha.hora,
+        tableId: escolha.mesaId,
+        note: escolha.nota,
+      );
+      if (!mounted) return;
+      final prazo = DateTime.tryParse('${res['expires_at'] ?? ''}');
+      messenger.showSnackBar(SnackBar(
+        backgroundColor: AppColors.primary,
+        content: Text(prazo == null
+            ? 'Sugestão enviada ao cliente.'.tr
+            : 'Sugestão enviada. O cliente tem até às {0} para responder.'
+                .trArgs([_hhmm(horaLisboa(prazo))])),
+      ));
+      _refreshAll();
+    } catch (e) {
+      if (!mounted) return;
+      messenger.showSnackBar(SnackBar(
+        content: Text(e.toString().replaceFirst('Exception: ', '')),
+        backgroundColor: Colors.red,
       ));
     }
   }
@@ -398,6 +438,7 @@ class _PartnerReservationsScreenState extends State<PartnerReservationsScreen>
               profile: _profilesByClientId[list[i].clientUserId],
               onAccept: () => _onAccept(list[i]),
               onReject: () => _onReject(list[i]),
+              onSuggest: () => _onSuggest(list[i]),
               onMarkArrival: () => _onMarkArrival(list[i]),
               onSeat: () => _onSeat(list[i]),
               onFinish: () => _onFinish(list[i]),
@@ -474,6 +515,7 @@ class _PartnerReservationsScreenState extends State<PartnerReservationsScreen>
             readOnly: true,
             onAccept: () async {},
             onReject: () async {},
+            onSuggest: () async {},
             onMarkArrival: () async {},
             onSeat: () async {},
             onFinish: () async {},
@@ -492,12 +534,17 @@ class _PartnerReservationsScreenState extends State<PartnerReservationsScreen>
   }
 }
 
+/// "HH:MM" de um instante já em hora de Lisboa.
+String _hhmm(DateTime d) =>
+    '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
+
 class _ReservationCard extends StatefulWidget {
   const _ReservationCard({
     required this.reservation,
     required this.profile,
     required this.onAccept,
     required this.onReject,
+    required this.onSuggest,
     required this.onMarkArrival,
     required this.onSeat,
     required this.onFinish,
@@ -508,6 +555,7 @@ class _ReservationCard extends StatefulWidget {
   final ClientRestaurantProfile? profile;
   final Future<void> Function() onAccept;
   final Future<void> Function() onReject;
+  final Future<void> Function() onSuggest;
   final Future<void> Function() onMarkArrival;
   final Future<void> Function() onSeat;
   final Future<void> Function() onFinish;
@@ -527,6 +575,21 @@ class _ReservationCardState extends State<_ReservationCard> {
       await action();
     } finally {
       if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  // "Sugerir outro horário" abre uma folha e espera a escolha do parceiro:
+  // sem rodinha a girar no cartão atrás da folha (nunca parava enquanto ele
+  // escolhia); só se impede abrir duas folhas com dois toques.
+  bool _aSugerir = false;
+
+  Future<void> _sugerir() async {
+    if (_busy || _aSugerir) return;
+    _aSugerir = true;
+    try {
+      await widget.onSuggest();
+    } finally {
+      _aSugerir = false;
     }
   }
 
@@ -672,8 +735,30 @@ class _ReservationCardState extends State<_ReservationCard> {
         ),
       );
     }
+    if (r.isSuggestedOtherTime) {
+      // Já se sugeriu outra hora: agora é o cliente que decide (uma
+      // contraproposta de cada vez). O servidor avisa a resposta ou o prazo.
+      final p = r.proposedFor == null ? null : horaLisboa(r.proposedFor!);
+      final ate = r.proposalExpiresAt == null
+          ? null
+          : horaLisboa(r.proposalExpiresAt!);
+      return Container(
+        key: const ValueKey('sugestao-em-aberto'),
+        width: double.infinity,
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+          color: AppColors.warning.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Text(
+          'Sugeriste as {0}. À espera da resposta do cliente até às {1}.'
+              .trArgs([p == null ? '—' : _hhmm(p), ate == null ? '—' : _hhmm(ate)]),
+          style: const TextStyle(fontSize: 13, color: AppColors.textPrimary),
+        ),
+      );
+    }
     if (r.isPending) {
-      return Row(
+      final decidir = Row(
         children: [
           Expanded(
             child: FilledButton.icon(
@@ -696,6 +781,23 @@ class _ReservationCardState extends State<_ReservationCard> {
               ),
               icon: const Icon(Icons.close, size: 18),
               label: Text('Rejeitar'.tr),
+            ),
+          ),
+        ],
+      );
+      // Só nas reservas grátis (sem sinal): a paga segue o caminho de sempre.
+      if (!r.isGratis || r.status != ReservationStatus.pending) return decidir;
+      return Column(
+        children: [
+          decidir,
+          const SizedBox(height: 6),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              key: const ValueKey('sugerir-outro-horario'),
+              onPressed: _sugerir,
+              icon: const Icon(Icons.schedule, size: 18),
+              label: Text('Sugerir outro horário'.tr),
             ),
           ),
         ],
@@ -856,6 +958,9 @@ class _StatusBadge extends StatelessWidget {
     } else if (r.isApproved) {
       label = 'Confirmada'.tr;
       color = AppColors.primary;
+    } else if (r.isSuggestedOtherTime) {
+      label = 'Hora sugerida'.tr;
+      color = AppColors.warning;
     } else if (r.isPending) {
       label = 'Pendente'.tr;
       color = AppColors.accent;

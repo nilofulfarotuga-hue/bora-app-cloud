@@ -326,6 +326,7 @@ String _tipoBr(TipoReserva t) => switch (t) {
 String _estadoBr(EstadoReserva e) => switch (e) {
       EstadoReserva.aguardaPagamento => 'Aguardando pagamento',
       EstadoReserva.aguardaConfirmacao => 'Aguardando confirmação da loja',
+      EstadoReserva.horaSugerida => 'Hora sugerida, à espera do cliente',
       EstadoReserva.agendada => 'Agendada (sem profissional ainda)',
       EstadoReserva.procuraMotorista => 'Procurando motorista',
       EstadoReserva.confirmada => 'Confirmada',

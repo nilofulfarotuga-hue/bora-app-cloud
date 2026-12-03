@@ -19,6 +19,7 @@ import '../utils/euros.dart';
 import '../utils/hora_lisboa.dart';
 import '../utils/home_destino.dart';
 import '../utils/minhas_reservas.dart';
+import '../widgets/bora/proposta_hora_cartao.dart';
 import '../widgets/bora_support_fab.dart';
 import 'client/cleaning/cleaning_tracking_screen.dart';
 import 'client/reservation/reservation_details_screen.dart';
@@ -438,6 +439,11 @@ class _ClientReservationsScreenState extends State<ClientReservationsScreen>
   List<Widget> _acoesDaMesa(ItemReserva item) {
     final r = item.origem;
     if (r is! ReservationModel) return const [];
+    // [02/12/2026] A loja sugeriu outra hora: o cliente aceita ou recusa
+    // (recusar já cancela; não há "Cancelar" à parte).
+    if (r.isSuggestedOtherTime) {
+      return [SizedBox(width: double.infinity, child: _PropostaDaMesa(reserva: r))];
+    }
     return [
       if (r.isApproved && r.arrivedAt == null)
         TextButton.icon(
@@ -453,6 +459,57 @@ class _ClientReservationsScreenState extends State<ClientReservationsScreen>
       ),
     ];
   }
+}
+
+/// Cartão da hora sugerida, com o número da mesa lido de `reserva_mesas_de`
+/// (só responde ao cliente da reserva, à loja e ao admin).
+class _PropostaDaMesa extends StatefulWidget {
+  const _PropostaDaMesa({required this.reserva});
+  final ReservationModel reserva;
+
+  @override
+  State<_PropostaDaMesa> createState() => _PropostaDaMesaState();
+}
+
+class _PropostaDaMesaState extends State<_PropostaDaMesa> {
+  String? _mesa;
+  bool _aResponder = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _lerMesa();
+  }
+
+  Future<void> _lerMesa() async {
+    try {
+      final rows = await Supabase.instance.client.rpc('reserva_mesas_de',
+          params: {'p_reservation_ids': [widget.reserva.id]});
+      final l = (rows as List?) ?? const [];
+      if (!mounted || l.isEmpty) return;
+      setState(() => _mesa = (l.first as Map)['numero'] as String?);
+    } catch (_) {
+      // Sem o número a frase sai sem a mesa; a resposta funciona na mesma.
+    }
+  }
+
+  Future<void> _responder(bool aceitar) async {
+    setState(() => _aResponder = true);
+    try {
+      await responderSugestaoDeHora(context, widget.reserva, aceitar: aceitar);
+    } finally {
+      if (mounted) setState(() => _aResponder = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => PropostaHoraCartao(
+        reservation: widget.reserva,
+        mesa: _mesa,
+        ocupado: _aResponder,
+        onAceitar: () => _responder(true),
+        onRecusar: () => _responder(false),
+      );
 }
 
 class _Lista extends StatelessWidget {
@@ -844,6 +901,7 @@ List<String> _linhas(ItemReserva item) {
   return switch (item.estado) {
     EstadoReserva.aguardaPagamento => ('A aguardar pagamento'.tr, amarelo),
     EstadoReserva.aguardaConfirmacao => ('A aguardar confirmação'.tr, cinza),
+    EstadoReserva.horaSugerida => ('Hora sugerida: responde'.tr, amarelo),
     EstadoReserva.agendada => ('Agendada'.tr, cinza),
     EstadoReserva.procuraMotorista => ('À procura de motorista'.tr, cinza),
     EstadoReserva.confirmada => ('Confirmada'.tr, verde),

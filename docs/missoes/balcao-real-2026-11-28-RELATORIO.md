@@ -59,11 +59,23 @@ talão real em transação desfeita antes de aplicar.
 
 ## Publicação
 
-Pedido de revisão [#62](https://github.com/nilofulfarotuga-hue/bora-app-cloud/pull/62) para
-`autonomous-night-2026-04-29`, publicado pelo `publicar-pedido.mjs` quando os testes do GitHub ficarem
-verdes. A 1.ª tentativa parou: um commit só com o relatório não arrancou testes nenhuns no GitHub e o
-script ficou à espera até ao limite de 2 horas. Juntei de novo a linha principal (que tinha avançado
-com o pedido #57) e voltei a lançar. O resultado nas 3 plataformas fica escrito na conversa da sessão.
+Publicado e conferido nas 3. O pedido de revisão
+[#62](https://github.com/nilofulfarotuga-hue/bora-app-cloud/pull/62) foi juntado pelo
+`publicar-pedido.mjs` (commit 7764b57 na linha principal), depois de os testes do GitHub ficarem
+verdes. O CI subiu a versão sozinho para 762.
+
+- Web (Cloudflare Pages): a corrida 46177675517 do commit 7764b57 saiu verde.
+- iPhone: a corrida 46177675518 saiu verde. Passou a parte A (análise, testes, compilação, varredura de
+  ecrãs e capturas da App Store) e a parte B (IPA assinado, enviado para o App Store Connect e
+  submetido com lançamento automático).
+- Android (Google Play): a corrida 46177675527 do meu commit foi cancelada pelo CI porque entrou logo a
+  seguir o pedido #64. A corrida do #64 (46181009836), que já leva o meu commit, saiu verde e enviou
+  para a Play Store.
+
+A 1.ª tentativa de publicar parou: um commit só com o relatório não arrancou testes nenhuns no GitHub
+e o script ficou à espera até ao limite de 2 horas. Juntei de novo a linha principal e voltei a lançar.
+Depois de juntar, o script ainda estava a acompanhar as 3 plataformas quando chegou outra vez ao
+limite de 2 horas; as 3 foram conferidas à mão, nas corridas acima.
 
 ## O que fica para a Claude.ai aplicar no servidor
 
@@ -91,5 +103,5 @@ resumo do telefone e o menu único do KFC (com a prova no talão real antes).
 
 Não escrevi no `e2e_log` (esta sessão não corre SQL no Supabase). Passos para a Claude.ai registar:
 B1 feito (app do estafeta, 10 testes) · B2 feito (painel) · B3 feito (auditoria; SQL no bloco 2) ·
-B4 feito (SQL e provas nos blocos 3 a 5, por aplicar) · B5 pedido #62 aberto, testes locais verdes, publicação pelo script · B6 feito (este relatório).
+B4 feito (SQL e provas nos blocos 3 a 5, por aplicar) · B5 publicado (pedido #62, versão 762) e conferido em Android, iPhone e web · B6 feito (este relatório).
 Digest no livro: não tenho acesso ao livro nesta sessão; este relatório serve de digest.

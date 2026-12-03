@@ -20,11 +20,24 @@ class RestaurantStore extends ChangeNotifier {
   RealtimeChannel? _productsChannel;
 
   RestaurantStore() {
+    _uidDoCatalogo = supabase.auth.currentUser?.id;
     _init();
     // Reload restaurants whenever a Supabase auth session becomes active.
     // This handles the case where _init() runs before the anonymous session
     // is established (RLS requires auth.uid() IS NOT NULL for SELECT).
     supabase.auth.onAuthStateChange.listen((data) {
+      // baresi 03/12: as lojas escondidas (so_lista_permissao) só chegam a
+      // quem está na lista. O catálogo carregado como visitante não as tinha
+      // e, ao entrar, a loja abria com "Menu indisponível" até se atualizar a
+      // página. Ao entrar, ao sair ou ao trocar de conta recarrega-se tudo.
+      final uid = data.session?.user.id;
+      if (sessaoMudouDePessoa(_uidDoCatalogo, uid)) {
+        _uidDoCatalogo = uid;
+        _recargaPorSessao?.cancel();
+        _recargaPorSessao = Timer(
+            const Duration(milliseconds: 300), recarregarParaNovaSessao);
+        return;
+      }
       if (data.event == AuthChangeEvent.signedIn ||
           data.event == AuthChangeEvent.tokenRefreshed) {
         if (_restaurants.isEmpty) {
@@ -39,6 +52,26 @@ class RestaurantStore extends ChangeNotifier {
         }
       }
     });
+  }
+
+  /// Pessoa da sessão para quem o catálogo foi carregado (null = sem sessão).
+  String? _uidDoCatalogo;
+  Timer? _recargaPorSessao;
+
+  /// true quando a sessão passou a ser de OUTRA pessoa (entrar, sair, trocar
+  /// de conta). Renovar o token da mesma pessoa não conta.
+  @visibleForTesting
+  static bool sessaoMudouDePessoa(String? antes, String? agora) =>
+      antes != agora;
+
+  /// Recarrega lojas e produtos para a sessão atual. Uma carga que ainda
+  /// estivesse a correr foi pedida com a sessão antiga: espera-se que acabe e
+  /// carrega-se de novo (senão a carga partilhada devolvia o catálogo velho).
+  Future<void> recarregarParaNovaSessao() async {
+    await _restaurantsEmVoo;
+    await _produtosEmVoo;
+    await loadRestaurantsFromSupabase();
+    await loadProductsFromSupabase();
   }
 
   /// Sequences restaurant load first, then product load, to satisfy the FK
@@ -1615,6 +1648,7 @@ class RestaurantStore extends ChangeNotifier {
 
   @override
   void dispose() {
+    _recargaPorSessao?.cancel();
     _restaurantsChannel?.unsubscribe();
     _productsChannel?.unsubscribe();
     super.dispose();

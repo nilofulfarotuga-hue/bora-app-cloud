@@ -7,8 +7,9 @@
 --   2) PRONTO NA LOJA = hora marcada − viagem loja→cliente − margem (10 min),
 --      arredondado aos 5 min mais próximos. A viagem usa a conta de
 --      _encomenda_telefone_chama_as: distance_km/30*60, mínimo 3, máximo 60; 10 min sem distância.
---      (Escrita km*60/30.0 para não errar o arredondamento: 2.0/30.0*60 dá 4,0000…02 e o ceil
---      sobe para 5; km*60/30.0 dá 4 exato.)
+--      Aplicada em produção a 03/12/2026 21:10 (versão 20261203211011) pela Claude.ai.
+--      Nota: km/30.0*60 sobe 1 min em distâncias "redondas" (2,0 km dá 5 em vez de 4);
+--      correção proposta em PROPOSTA_20261203_pedido_agendado_pronto_conta_exata.sql.
 --   3) CHAMAR O ESTAFETA = 15 min antes da hora de pronto.
 --   6) Se a loja prometeu ready_at_promised, esse valor manda.
 --
@@ -43,7 +44,7 @@ as $$
     to_timestamp(round(extract(epoch from (
       p_scheduled_for - make_interval(mins =>
         (case when p_distance_km is null or p_distance_km <= 0 then 10
-              else least(greatest(ceil(p_distance_km * 60 / 30.0)::int, 3), 60) end)
+              else least(greatest(ceil(p_distance_km / 30.0 * 60)::int, 3), 60) end)
         + greatest(coalesce(p_margem_min, 10), 0))
     )) / 300) * 300)
   end

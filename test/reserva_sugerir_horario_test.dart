@@ -115,6 +115,16 @@ Future<void> _ecraGrande(WidgetTester tester) async {
   addTearDown(tester.view.reset);
 }
 
+// A folha é uma lista que só constrói o que está perto do ecrã: rola até ver.
+Future<void> _verNaFolha(WidgetTester tester, Finder f, {double passo = 200}) async {
+  await tester.scrollUntilVisible(f, passo,
+      scrollable: find
+          .descendant(
+              of: find.byType(SugerirHorarioSheet),
+              matching: find.byType(Scrollable))
+          .first);
+}
+
 void main() {
   group('horas que o parceiro pode sugerir', () {
     test('de 15 em 15 min dentro do turno, sem a hora pedida', () {
@@ -188,18 +198,20 @@ void main() {
 
       // Sem hora escolhida não se envia.
       final enviar = find.byKey(const ValueKey('enviar-sugestao'));
-      await tester.ensureVisible(enviar);
+      await _verNaFolha(tester, enviar);
       expect(tester.widget<FilledButton>(enviar).onPressed, isNull);
 
-      await tester.ensureVisible(find.byKey(const ValueKey('hora-21:00')));
+      await _verNaFolha(tester, find.byKey(const ValueKey('hora-21:00')),
+          passo: -200);
       await tester.tap(find.byKey(const ValueKey('hora-21:00')));
       await tester.pumpAndSettle();
       // A mesa pedida vem escolhida; o parceiro troca para a B3.
+      await _verNaFolha(tester, find.text('B2 (a pedida)'));
       expect(find.text('B2 (a pedida)'), findsOneWidget);
-      await tester.ensureVisible(find.byKey(const ValueKey('mesa-B3')));
+      await _verNaFolha(tester, find.byKey(const ValueKey('mesa-B3')));
       await tester.tap(find.byKey(const ValueKey('mesa-B3')));
       await tester.pumpAndSettle();
-      await tester.ensureVisible(enviar);
+      await _verNaFolha(tester, enviar);
       await tester.tap(enviar);
       await tester.pumpAndSettle();
 

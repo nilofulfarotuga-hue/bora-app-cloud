@@ -192,8 +192,7 @@ ItemReserva _mesa(ReservationModel r, DateTime agora) {
   } else if (r.isApproved) {
     estado = EstadoReserva.confirmada;
   } else {
-    // Estado que o modelo não conhece (ex.: 'suggested_other_time', a loja
-    // propôs outra hora): nunca dizer "Confirmada" sem o ser.
+    // Estado que o modelo não conhece: nunca dizer "Confirmada" sem o ser.
     estado = EstadoReserva.aguardaConfirmacao;
   }
 

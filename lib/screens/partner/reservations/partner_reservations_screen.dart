@@ -578,6 +578,21 @@ class _ReservationCardState extends State<_ReservationCard> {
     }
   }
 
+  // "Sugerir outro horário" abre uma folha e espera a escolha do parceiro:
+  // sem rodinha a girar no cartão atrás da folha (nunca parava enquanto ele
+  // escolhia); só se impede abrir duas folhas com dois toques.
+  bool _aSugerir = false;
+
+  Future<void> _sugerir() async {
+    if (_busy || _aSugerir) return;
+    _aSugerir = true;
+    try {
+      await widget.onSuggest();
+    } finally {
+      _aSugerir = false;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final r = widget.reservation;
@@ -780,7 +795,7 @@ class _ReservationCardState extends State<_ReservationCard> {
             width: double.infinity,
             child: OutlinedButton.icon(
               key: const ValueKey('sugerir-outro-horario'),
-              onPressed: () => _run(widget.onSuggest),
+              onPressed: _sugerir,
               icon: const Icon(Icons.schedule, size: 18),
               label: Text('Sugerir outro horário'.tr),
             ),

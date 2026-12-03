@@ -15,10 +15,10 @@ class CleaningStore extends ChangeNotifier {
   // ── Reservas do cliente ──────────────────────────────────────────────────
   List<CleaningBooking> _bookings = const [];
 
-  /// As reservas do cliente para as listas: as vagas 2..N de uma equipa ficam
-  /// de fora (a equipa vê-se pela vaga 1, que tem o preço e o pagamento).
-  List<CleaningBooking> get bookings =>
-      _bookings.where((b) => !b.isTeamSister).toList();
+  /// As reservas do cliente para as listas: uma linha por equipa (a vaga 1,
+  /// que tem o preço e o pagamento; ou a primeira vaga viva se a vaga 1 caiu
+  /// sem profissional e a equipa continua — ver [reservasParaListaDoCliente]).
+  List<CleaningBooking> get bookings => reservasParaListaDoCliente(_bookings);
 
   /// Todas as vagas de uma equipa, por ordem (vaga 1 primeiro), do que já foi
   /// carregado. Vazia fora de equipa.

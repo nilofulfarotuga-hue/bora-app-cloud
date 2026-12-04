@@ -950,3 +950,10 @@ perguntar: `git push` fora de `ai/`, migrations, mudanças de estrutura e deploy
   conferida ao centimo). O SQL ficou em `.claude/.ai/missoes/acerto-sem-teste-2026-12-04/` (PROPOSTA-1, -2, -3 e
   COMO-APLICAR.md) e nao em `platform_settings.staged_*` (escrita direta proibida). O push deu 403; o patch esta no
   livro em `patch-acerto-sem-teste-2026-12-04` (md5 conferido). Falta a Claude.ai aplicar, refazer a semana 23/11 e publicar.
+
+- 2026-12-04 ~20:30 (claude-code, missao acerto-sem-teste-2026-12-04 bloco 3, recibo verde tocavel): o classificador do
+  modo automatico recusou publicar a Edge `verificar-documento` v4 ("Production Deploy"), pedida a um ajudante. Nao
+  contornado (nao tentei publicar por outro caminho). A migracao `20261204203000_recibo_verde_robo.sql` NAO foi aplicada
+  de proposito: sem a Edge nova o gatilho chamaria o robo antigo. Testes Flutter nao corridos: PC com 494 MB livres e
+  push 403 (sem CI); a VPS tem Flutter mas disco a 87% e sem pacotes, nao se arriscou. Ordem para a Claude.ai em
+  `.claude/.ai/missoes/acerto-sem-teste-2026-12-04/BLOCO3-RECIBO-COMO-APLICAR.md`.

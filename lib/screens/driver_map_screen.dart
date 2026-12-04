@@ -44,6 +44,9 @@ import '../services/navigation_service.dart';
 import '../widgets/order_edit/driver_order_edit_notice.dart';
 import '../widgets/bora_support_fab.dart';
 import '../services/route_optimizer.dart';
+import '../models/viagem_model.dart';
+import '../services/viagem_service.dart';
+import '../widgets/viagem_widgets.dart';
 import '../stores/driver_store.dart';
 import '../services/talao_nao_parceiro_service.dart';
 import '../services/peso_variavel_estafeta_service.dart';
@@ -213,6 +216,26 @@ class _DriverMapScreenState extends State<DriverMapScreen> {
   /// abriu do aviso "Próximo pedido"). Ganha a qualquer cálculo automático.
   String? _pedidoEscolhidoId;
 
+  /// Viagem 03/12: vistos da recolha com vários pedidos (por paragem), as
+  /// entregas que já arrancaram sozinhas e os avisos da viagem.
+  final Set<String> _conferidos = <String>{};
+  String? _conferidosDaParagem;
+  final Set<String> _aCaminhoAuto = <String>{};
+  StreamSubscription<String>? _avisosViagem;
+
+  void _viagemMudou() {
+    if (mounted) setState(() {});
+  }
+
+  void _avisoViagem(String texto) {
+    if (!mounted) return;
+    unawaited(HapticFeedback.mediumImpact());
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(texto),
+      duration: const Duration(seconds: 5),
+    ));
+  }
+
   /// Adenda 1 (14/11/2026): o que estava em espera no último desenho, para
   /// saber quando o seguinte abre (depois de entregar o atual).
   Set<String> _idsEmEspera = <String>{};
@@ -230,6 +253,8 @@ class _DriverMapScreenState extends State<DriverMapScreen> {
     _idsEmEspera = fila.emEspera.map((o) => o.id).toSet();
     _idsAtivosAntes = fila.ativos.map((o) => o.id).toSet();
     if (abriram.isEmpty || !saiuUm) return;
+    // Viagem 03/12: com a viagem no ecrã, a paragem seguinte abre sozinha.
+    if (ViagemService.atual.value.pedidos.length >= 2) return;
     final proximo = abriram.first;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) unawaited(_avisarProximo(proximo));
@@ -269,6 +294,8 @@ class _DriverMapScreenState extends State<DriverMapScreen> {
     // Capture DriverStore once in initState so fallback logic can access it
     // safely without async context issues.
     _driverStore = context.read<DriverStore>();
+    ViagemService.atual.addListener(_viagemMudou);
+    _avisosViagem = ViagemService.avisos.stream.listen(_avisoViagem);
     unawaited(_lerLarguraRota());
     // Compra guardada (14/11/2026): o que ficou só no telemóvel sobe agora, e
     // a fila lembra-se do pedido em curso mesmo depois de a app reiniciar.
@@ -437,6 +464,8 @@ class _DriverMapScreenState extends State<DriverMapScreen> {
 
   @override
   void dispose() {
+    ViagemService.atual.removeListener(_viagemMudou);
+    _avisosViagem?.cancel();
     _ciclo?.dispose();
     _feedTicker?.cancel();
     for (final m in _pontosCliente.values) {
@@ -919,11 +948,59 @@ class _DriverMapScreenState extends State<DriverMapScreen> {
     // Used ONLY for the driver marker and camera follow. Falls back to the
     // raw position until the first GPS fix kicks the interpolation loop.
     final displayPosition = _smoothedPosition ?? driverPosition;
-    final optimizedRoute = _withRealPickupCoords(
-      RouteOptimizer.optimize(myOrders, driverPosition),
-      myOrders,
-      restaurantStore,
-    );
+
+    // Viagem 03/12 (2+ pedidos): a ORDEM vem do servidor (viagem_do_estafeta);
+    // o ecrã mostra uma paragem de cada vez. Sem resposta, fica o de sempre.
+    final ativosTodos = meusTodos
+        .where((o) =>
+            o.status == OrderStatus.driverAccepted ||
+            o.status == OrderStatus.pickedUp ||
+            o.status == OrderStatus.onTheWay)
+        .toList();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      ViagemService.atualizarSeMudou(
+        [for (final o in ativosTodos) '${o.id}:${o.status.name}'],
+        foiCancelado: (id) => orderStore.orders
+            .any((o) => o.id == id && o.status == OrderStatus.cancelled),
+      );
+    });
+    final viagemServidor = ViagemService.atual.value;
+    final paragemViagem = viagemServidor.paragemAtual;
+    final pedidosParagem = paragemViagem == null
+        ? const <OrderModel>[]
+        : [
+            for (final p in paragemViagem.pedidos)
+              ...ativosTodos.where((o) => o.id == p.orderId),
+          ];
+    final viagem = viagemServidor.pedidos.length >= 2 &&
+            paragemViagem != null &&
+            pedidosParagem.isNotEmpty &&
+            pedidosParagem.length == paragemViagem.pedidos.length
+        ? viagemServidor
+        : null;
+
+    final optimizedRoute = viagem != null
+        ? OptimizedRoute(
+            stops: [
+              for (final p in viagem.paragens)
+                if (p.lat != null && p.lng != null)
+                  RouteStop(
+                    type: p.tipo == TipoParagem.entrega
+                        ? RouteStopType.delivery
+                        : RouteStopType.pickup,
+                    orderId: p.pedidos.first.orderId,
+                    location: ll.LatLng(p.lat!, p.lng!),
+                    label: '${p.verbo} ${p.letras}'
+                        '${p.tipo == TipoParagem.entrega ? ' — ${ViagemPedido.primeiroNome(p.pedidos.first.cliente)}' : ' — ${p.loja ?? ''}'}',
+                  ),
+            ],
+            totalDistanceKm: 0,
+          )
+        : _withRealPickupCoords(
+            RouteOptimizer.optimize(myOrders, driverPosition),
+            myOrders,
+            restaurantStore,
+          );
     final nextStop =
         optimizedRoute.stops.isNotEmpty ? optimizedRoute.stops.first : null;
 
@@ -955,6 +1032,14 @@ class _DriverMapScreenState extends State<DriverMapScreen> {
           break;
         }
       }
+    }
+    // Viagem 03/12: o pedido em foco é SEMPRE um da paragem atual (na compra
+    // com 2–3 pedidos, o separador que o estafeta abriu).
+    if (viagem != null) {
+      focusOrder = pedidosParagem
+              .where((o) => o.id == _pedidoEscolhidoId)
+              .firstOrNull ??
+          pedidosParagem.first;
     }
     // Fallback: nenhum pedido com acção pendente → usar o pedido cuja paragem
     // é primeira (ou o primeiro pedido na lista).
@@ -1191,6 +1276,88 @@ class _DriverMapScreenState extends State<DriverMapScreen> {
         pendingActions.add((order: focusOrder, action: a));
       }
     }
+    // Viagem 03/12: UM só botão, o da paragem atual, com a letra e o nome
+    // ("Recolhi o A — Bruna", "Entreguei o A — Bruna"). Nunca dois botões de
+    // recolher ou de entregar ao mesmo tempo.
+    String? acaoBloqueada;
+    if (viagem != null && paragemViagem != null && focusOrder != null) {
+      pendingActions.clear();
+      final foco = focusOrder;
+      final x = viagem.pedido(foco.id);
+      if (_conferidosDaParagem != paragemViagem.chave) {
+        _conferidosDaParagem = paragemViagem.chave;
+        _conferidos.clear();
+      }
+      // A entrega da paragem atual começa sozinha (o cliente vê "a caminho").
+      if (paragemViagem.tipo == TipoParagem.entrega &&
+          foco.status == OrderStatus.pickedUp &&
+          _aCaminhoAuto.add(foco.id)) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) unawaited(orderStore.startDelivery(foco));
+        });
+      }
+      final plano = acaoDaParagem(
+        paragemViagem,
+        comAcao: {
+          for (final o in pedidosParagem)
+            if (resolveDriverOrderAction(orderStore, o) != null) o.id,
+        },
+        estados: {for (final o in pedidosParagem) o.id: o.status.name},
+        conferidos: _conferidos,
+      );
+      switch (paragemViagem.tipo) {
+        case TipoParagem.recolha:
+        case TipoParagem.entrega:
+          acaoBloqueada = plano?.bloqueada;
+          final rotulo = plano?.rotulo;
+          final alvo = [
+            for (final id in plano?.pedidos ?? const <String>[])
+              ...pedidosParagem.where((o) => o.id == id),
+          ];
+          if (rotulo != null && alvo.isNotEmpty) {
+            final fecha = paragemViagem.tipo == TipoParagem.entrega &&
+                alvo.first.status == OrderStatus.onTheWay;
+            final base = resolveDriverOrderAction(orderStore, alvo.first);
+            pendingActions.add((
+              order: alvo.first,
+              action: DriverOrderAction(
+                label: rotulo,
+                successMessage: fecha
+                    ? 'Pedido ${x?.rotulo ?? ''} entregue'
+                    : (alvo.length > 1
+                        ? 'Pedidos recolhidos — escreve a letra em cada saco'
+                        : (base?.successMessage ?? 'Feito')),
+                execute: () async {
+                  var ok = true;
+                  for (final o in alvo) {
+                    final a = resolveDriverOrderAction(orderStore, o);
+                    if (a == null) continue;
+                    ok = await a.execute() && ok;
+                  }
+                  unawaited(ViagemService.recarregar());
+                  return ok;
+                },
+              ),
+            ));
+          }
+        case TipoParagem.compra:
+        case TipoParagem.favor:
+          // Compra: o talão primeiro (botão "Agora pagar o A"); Favor: os passos.
+          final a = resolveDriverOrderAction(orderStore, foco);
+          if (a != null) {
+            pendingActions.add((
+              order: foco,
+              action: x == null
+                  ? a
+                  : DriverOrderAction(
+                      label: '${a.label} — ${x.rotulo}',
+                      successMessage: a.successMessage,
+                      execute: a.execute,
+                    ),
+            ));
+          }
+      }
+    }
     final nextAction =
         pendingActions.isNotEmpty ? pendingActions.first.action : null;
     final topPadding = MediaQuery.of(context).padding.top;
@@ -1299,7 +1466,7 @@ class _DriverMapScreenState extends State<DriverMapScreen> {
                     focusOrder: focusOrder,
                     nextStop: nextStop,
                     allStops: optimizedRoute.stops,
-                    orders: myOrders,
+                    orders: viagem != null ? ativosTodos : myOrders,
                     driverPosition: displayPosition,
                     nextAction: nextAction,
                     pendingActions: pendingActions,
@@ -1307,6 +1474,13 @@ class _DriverMapScreenState extends State<DriverMapScreen> {
                     emEspera: fila.emEspera,
                     onEscolherPedido: (id) =>
                         setState(() => _pedidoEscolhidoId = id),
+                    viagem: viagem,
+                    viagemFeitas: ViagemService.paragensFeitas,
+                    conferidos: _conferidos,
+                    onConferir: (id, visto) => setState(() {
+                      visto ? _conferidos.add(id) : _conferidos.remove(id);
+                    }),
+                    acaoBloqueada: acaoBloqueada,
                   ),
                 );
               },
@@ -1482,7 +1656,24 @@ class _BottomPanel extends StatefulWidget {
     this.routeDurationMinutes,
     this.emEspera = const [],
     this.onEscolherPedido,
+    this.viagem,
+    this.viagemFeitas = 0,
+    this.conferidos = const {},
+    this.onConferir,
+    this.acaoBloqueada,
   });
+
+  /// Viagem com 2+ pedidos (03/12): uma paragem de cada vez, um só botão com
+  /// o nome. Null = o painel de sempre (um pedido).
+  final Viagem? viagem;
+  final int viagemFeitas;
+
+  /// Recolha com 2–3 pedidos: os já conferidos (o botão só fica ativo com todos).
+  final Set<String> conferidos;
+  final void Function(String orderId, bool visto)? onConferir;
+
+  /// Texto do botão desativado ("Confere os 2 pedidos primeiro").
+  final String? acaoBloqueada;
 
   final OrderModel? focusOrder;
   final RouteStop? nextStop;
@@ -1614,6 +1805,14 @@ class _BottomPanelState extends State<_BottomPanel> {
 
   bool get _isMultiStop => widget.allStops.length > 1;
 
+  /// Metros do estafeta à morada deste cliente (null sem GPS ou sem morada).
+  double? _metrosAteMorada(OrderModel order) {
+    final a = widget.driverPosition;
+    final b = order.destination;
+    if (a == null || b == null) return null;
+    return const ll.Distance().as(ll.LengthUnit.Meter, a, b);
+  }
+
   /// Shows a 4-digit code dialog before completing the delivery.
   /// Returns `true` if the driver entered the correct code and the order
   /// action succeeded, `false` otherwise (wrong code, cancelled, or failure).
@@ -1631,6 +1830,8 @@ class _BottomPanelState extends State<_BottomPanel> {
     // `State.context` lançava "Null check operator used on a null value"
     // (15× em debug_crash_logs, build 602, último 11/09).
     final orderStore = context.read<OrderStore>();
+    var falhasCodigo = 0;
+    var semCodigo = false;
 
     final confirmed = await showDialog<bool>(
       context: context,
@@ -1687,6 +1888,17 @@ class _BottomPanelState extends State<_BottomPanel> {
                   onPressed: () => Navigator.of(dialogContext).pop(false),
                   child: const Text('Cancelar'),
                 ),
+                // Viagem 03/12: o código falhou 2 vezes → entregar sem código
+                // com foto da entrega (fica registado no painel).
+                if (falhasCodigo >= 2)
+                  TextButton(
+                    key: const Key('btn_entregar_sem_codigo'),
+                    onPressed: () {
+                      semCodigo = true;
+                      Navigator.of(dialogContext).pop(false);
+                    },
+                    child: const Text('Entregar sem código'),
+                  ),
                 ElevatedButton(
                   onPressed: () async {
                     final entered = controller.text.trim();
@@ -1716,9 +1928,11 @@ class _BottomPanelState extends State<_BottomPanel> {
                         Navigator.of(dialogContext).pop(true);
                       }
                     } else if (r.error == 'wrong_pin') {
-                      setDialogState(() => errorText =
-                          'Código incorreto. Tentativas restantes: '
-                          '${r.attemptsLeft ?? '-'}.');
+                      setDialogState(() {
+                        falhasCodigo++;
+                        errorText = 'Código incorreto. Tentativas restantes: '
+                            '${r.attemptsLeft ?? '-'}.';
+                      });
                       controller.clear();
                     } else if (r.error == 'blocked') {
                       setDialogState(() => errorText =
@@ -1743,6 +1957,7 @@ class _BottomPanelState extends State<_BottomPanel> {
     // O PIN é validado e a entrega fechada pelo servidor dentro do diálogo
     // (finishOrderWithPin). Aqui só reagimos ao resultado — NÃO se chama
     // action.execute() (o servidor já pôs delivered e libertou o estafeta).
+    if (semCodigo && mounted) return _entregarSemCodigo(action, order);
     if (confirmed != true) return false;
     if (!mounted) return false;
     final messenger = ScaffoldMessenger.of(context);
@@ -1755,8 +1970,36 @@ class _BottomPanelState extends State<_BottomPanel> {
     );
     // Saldo de tokens: o trigger de entrega já correu no servidor.
     unawaited(context.read<DriverStore>().loadTokenBalance());
-    navigator.maybePop();
+    // Viagem 03/12: com mais pedidos na viagem, fica no mapa — a paragem
+    // seguinte abre sozinha (sem ecrã vazio).
+    unawaited(ViagemService.recarregar());
+    if (widget.orders.length <= 1) navigator.maybePop();
     return true;
+  }
+
+  /// Viagem 03/12: o código falhou 2 vezes → foto da entrega e
+  /// estafeta_entregar_sem_codigo (o servidor confere as 2 falhas e a foto e
+  /// regista no painel, como o admin_marcar_entregue_sem_codigo).
+  Future<bool> _entregarSemCodigo(
+      DriverOrderAction action, OrderModel order) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final temFoto =
+        await ProvaDeEntrega.garantirFoto(context, order, obrigatoria: true);
+    if (!temFoto || !mounted) return false;
+    setState(() => _isLoading = true);
+    final r = await ViagemService.entregarSemCodigo(order.id);
+    if (!mounted) return false;
+    setState(() => _isLoading = false);
+    messenger.showSnackBar(SnackBar(
+      content: Text(r.ok
+          ? '${action.successMessage} (sem código, com foto)'
+          : (r.mensagem ?? 'Não foi possível entregar.')),
+    ));
+    if (r.ok) {
+      unawaited(ViagemService.recarregar());
+      unawaited(context.read<DriverStore>().loadTokenBalance());
+    }
+    return r.ok;
   }
 
   void _showShoppingListSheet(BuildContext context, OrderModel order,
@@ -1831,6 +2074,15 @@ class _BottomPanelState extends State<_BottomPanel> {
                 setState(() => _isLoading = false);
                 if (!podeSeguir) return;
               }
+              // Viagem 03/12: entregar longe da morada DESTE cliente pede
+              // confirmação (o caso Bruna/Luís do Boom! Burger).
+              final longe = _metrosAteMorada(order);
+              final limite = widget.viagem?.avisoLongeM ?? 150;
+              if (willFinish && widget.viagem != null && longe != null && longe > limite) {
+                final eEste = await confirmarLongeDaMorada(context,
+                    nome: order.customerName ?? 'cliente', metros: longe.round());
+                if (!eEste || !mounted) return;
+              }
               // BUG 33: só o pedido 100% em dinheiro salta o código (o
               // estafeta recebe tudo em mão). 30/11/2026 (pedido 531f02be):
               // pedido a dinheiro com parte paga online (saldo, tokens,
@@ -1875,9 +2127,15 @@ class _BottomPanelState extends State<_BottomPanel> {
                 }
               } else {
                 if (mounted) setState(() => _isLoading = false);
+                // Viagem 03/12: o erro REAL do servidor, em português, com a
+                // letra do pedido ("Falta o talão do pedido A").
                 messenger.showSnackBar(
-                  const SnackBar(
-                    content: Text('Não foi possível atualizar o pedido.'),
+                  SnackBar(
+                    duration: const Duration(seconds: 6),
+                    content: Text(mensagemDoServidor(
+                      orderStore.lastUpdateError,
+                      letra: widget.viagem?.pedido(order.id)?.letra,
+                    )),
                   ),
                 );
               }
@@ -1902,7 +2160,8 @@ class _BottomPanelState extends State<_BottomPanel> {
               style: const TextStyle(fontWeight: FontWeight.w600),
             ),
     );
-    final semanticsId = semanticsIds[action.label];
+    final semanticsId = semanticsIds[action.label] ??
+        (widget.viagem != null ? 'btn_acao_viagem' : null);
     if (semanticsId == null) return button;
     return Semantics(identifier: semanticsId, child: button);
   }
@@ -1911,6 +2170,8 @@ class _BottomPanelState extends State<_BottomPanel> {
   Widget build(BuildContext context) {
     final focusOrder = widget.focusOrder;
     final nextStop = widget.nextStop;
+    final viagem = widget.viagem;
+    final compraNaViagem = viagem?.paragemAtual?.tipo == TipoParagem.compra;
     final eta = widget.routeDurationMinutes != null
         ? '${widget.routeDurationMinutes!.round()} min'
         : null;
@@ -1952,7 +2213,20 @@ class _BottomPanelState extends State<_BottomPanel> {
 
               // Compra guardada (14/11/2026): mais de um pedido ativo (mesma
               // loja) → o estafeta vê qual está aberto e troca com um toque.
-              if (focusOrder != null && widget.orders.length > 1) ...[
+              // Viagem 03/12: "Paragem 2 de 5" + letras; tocar abre a lista.
+              if (viagem != null) ...[
+                ViagemBarra(
+                  viagem: viagem,
+                  feitas: widget.viagemFeitas,
+                  onTap: () => mostrarListaParagens(
+                    context,
+                    viagem: viagem,
+                    feitas: widget.viagemFeitas,
+                    onEscolher: ViagemService.escolher,
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ] else if (focusOrder != null && widget.orders.length > 1) ...[
                 PedidosAtivosSeletor(
                   pedidos: widget.orders,
                   abertoId: focusOrder.id,
@@ -1961,7 +2235,7 @@ class _BottomPanelState extends State<_BottomPanel> {
                 const SizedBox(height: 12),
               ],
               // Adenda 1 (14/11/2026): os aceites por cima esperam aqui.
-              if (widget.emEspera.isNotEmpty) ...[
+              if (viagem == null && widget.emEspera.isNotEmpty) ...[
                 FilaEmEsperaContador(emEspera: widget.emEspera),
                 const SizedBox(height: 12),
               ],
@@ -1994,6 +2268,15 @@ class _BottomPanelState extends State<_BottomPanel> {
                   FavorPassosCard(
                     order: focusOrder,
                     posicaoEstafeta: widget.driverPosition,
+                  )
+                else if (viagem?.paragemAtual != null)
+                  ParagemAtualCartao(
+                    paragem: viagem!.paragemAtual!,
+                    pedidosLocais: {for (final o in widget.orders) o.id: o},
+                    conferidos: widget.conferidos,
+                    onConferir: widget.onConferir,
+                    selecionadoId: focusOrder.id,
+                    onSelecionar: widget.onEscolherPedido,
                   )
                 else if (_isMultiStop)
                   _StopList(
@@ -2124,6 +2407,31 @@ class _BottomPanelState extends State<_BottomPanel> {
                 if (focusOrder.items.isNotEmpty &&
                     (focusOrder.status == OrderStatus.driverAccepted ||
                         focusOrder.status == OrderStatus.pickedUp)) ...[
+                  if (compraNaViagem &&
+                      !focusOrder.isPurchaseFinalized &&
+                      viagem?.pedido(focusOrder.id) != null) ...[
+                    // Viagem 03/12: um pedido de cada vez na caixa, cada um
+                    // com o seu talão ("Agora pagar o A").
+                    SizedBox(
+                      width: double.infinity,
+                      child: Semantics(
+                        identifier: 'btn_comprar_pedido',
+                        child: ElevatedButton.icon(
+                          onPressed: () =>
+                              _showShoppingListSheet(context, focusOrder),
+                          icon: const Icon(Icons.shopping_basket_outlined),
+                          label: Text(
+                              'Agora pagar o ${viagem!.pedido(focusOrder.id)!.rotulo}'),
+                          style: ElevatedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12)),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                  ],
                   SizedBox(
                     width: double.infinity,
                     child: OutlinedButton.icon(
@@ -2152,7 +2460,24 @@ class _BottomPanelState extends State<_BottomPanel> {
                 // (identical to pre-2026-05-16 behaviour). Multi-pending
                 // layout = Navegar full-width on top, one labelled button per
                 // pending order below. Empty list = Navegar only.
-                if (widget.pendingActions.length <= 1) ...[
+                if (widget.acaoBloqueada != null) ...[
+                  // Viagem 03/12: recolha de 2–3 pedidos — só com os vistos todos.
+                  SizedBox(
+                    width: double.infinity,
+                    child: Semantics(
+                      identifier: 'btn_recolher_bloqueado',
+                      child: ElevatedButton(
+                        onPressed: null,
+                        style: ElevatedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12)),
+                        ),
+                        child: Text(widget.acaoBloqueada!),
+                      ),
+                    ),
+                  ),
+                ] else if (widget.pendingActions.length <= 1) ...[
                   Row(
                     children: [
                       OutlinedButton.icon(
@@ -2246,7 +2571,9 @@ class _BottomPanelState extends State<_BottomPanel> {
                 // that the purchase reconcile had succeeded. Iterate every
                 // active non-partner shopping/restaurant order and render
                 // its own banner.
+                // Viagem 03/12: na viagem, só o do pedido da paragem atual.
                 for (final o in widget.orders.where((x) =>
+                    (viagem == null || x.id == focusOrder.id) &&
                     !x.isPartnerStore &&
                     (x.serviceType == OrderServiceType.storeShopping ||
                         x.serviceType == OrderServiceType.restaurant) &&
@@ -4943,6 +5270,13 @@ class _ShoppingListSheetContentState extends State<_ShoppingListSheetContent> {
                                 content: Text(premioCents > 0
                                     ? 'Talão registado. A Bora devolve-te ${(premioCents / 100).toStringAsFixed(2).replaceAll('.', ',')} € do prémio no acerto.'
                                     : 'Talão registado — a seguir para a morada do cliente')));
+                            // Viagem 03/12: com mais pedidos, o seguinte é a
+                            // próxima paragem da viagem (pode ser outro talão
+                            // ou outra recolha) — não se abre a morada do cliente.
+                            unawaited(ViagemService.recarregar());
+                            if (ViagemService.atual.value.pedidos.length >= 2) {
+                              return;
+                            }
                             // [ronda 04/10 · #10] A seguir ao talão, o
                             // estafeta escolhe Google Maps ou Waze (antes
                             // abria sempre o Google Maps).
@@ -5061,6 +5395,16 @@ Future<bool?> _perguntarTalaoGuardado(
 Future<(File, int)?> _captureReceiptForV2(
     BuildContext context, OrderModel order) async {
   final isCash = order.paymentMethod == PaymentMethod.cash;
+  // Viagem 03/12: de que pedido é este talão, e os outros da mesma loja.
+  final viagem = ViagemService.atual.value;
+  final pedidoViagem = viagem.pedidos.length >= 2 ? viagem.pedido(order.id) : null;
+  final outrosDaLoja = pedidoViagem == null
+      ? const <ViagemPedido>[]
+      : [
+          for (final p in viagem.paragens)
+            if (p.tipo == TipoParagem.compra && p.pedidos.any((x) => x.orderId == order.id))
+              ...p.pedidos.where((x) => x.orderId != order.id && !x.compraFeita),
+        ];
   return showModalBottomSheet<(File, int)>(
     context: context,
     isScrollControlled: true,
@@ -5077,9 +5421,49 @@ Future<(File, int)?> _captureReceiptForV2(
                 order.items.where((i) => i.purchaseStatus != 'unavailable'),
                 parceiro: order.isPartnerStore),
         lembrarSaco: precisaSacoViagem(order),
+        pedidoViagem: pedidoViagem,
+        outrosDaLoja: outrosDaLoja,
       );
     },
   );
+}
+
+/// Viagem 03/12: o pedido a que o talão fica ligado — letra, nome e itens.
+class _TalaoDoPedido extends StatelessWidget {
+  const _TalaoDoPedido({required this.pedido, this.discreto = false});
+
+  final ViagemPedido pedido;
+  final bool discreto;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: discreto ? Colors.grey.shade100 : pedido.cor.withValues(alpha: 0.08),
+        border: Border.all(color: discreto ? Colors.grey.shade300 : pedido.cor, width: discreto ? 1 : 2),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          LetraPedido(letra: pedido.letra, cor: pedido.cor, tamanho: discreto ? 24 : 32),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Talão do ${pedido.rotulo}  ${pedido.codigo}',
+                    style: TextStyle(fontWeight: FontWeight.w800, fontSize: discreto ? 13 : 15)),
+                if ((pedido.itensResumo ?? '').isNotEmpty)
+                  Text(pedido.itensResumo!, style: TextStyle(fontSize: discreto ? 12 : 14)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 /// Folha "Quanto pagaste na caixa?" (foto + valor). Pública só para o teste
@@ -5093,8 +5477,16 @@ class ReceiptCaptureSheet extends StatefulWidget {
     this.nifRpc,
     this.valorEstimado,
     this.lembrarSaco = false,
+    this.pedidoViagem,
+    this.outrosDaLoja = const [],
   });
   final bool isCash;
+
+  /// Viagem 03/12: o pedido a que o talão vai ficar ligado (letra, nome,
+  /// itens) e os outros da mesma loja por pagar — para não trocar talões
+  /// (caso Fuku Sushi: o talão do sashimi ficou no pedido do nigiri).
+  final ViagemPedido? pedidoViagem;
+  final List<ViagemPedido> outrosDaLoja;
 
   /// 20/11/2026: restaurante não-parceiro — o valor escrito inclui o saco
   /// para viagem comprado ao balcão (é o que a Bora reembolsa).
@@ -5209,6 +5601,60 @@ class _ReceiptCaptureSheetState extends State<ReceiptCaptureSheet> {
     }
   }
 
+  /// Viagem 03/12: com outro pedido da mesma loja por pagar, confirma de
+  /// quem é o talão ANTES de gravar. "É do outro" fecha a folha sem gravar.
+  Future<void> _confirmarPedidoEEnviar() async {
+    final este = widget.pedidoViagem;
+    if (este == null || widget.outrosDaLoja.isEmpty) {
+      _onSubmit();
+      return;
+    }
+    final eDeste = await showDialog<bool>(
+      context: context,
+      builder: (d) => AlertDialog(
+        title: Text('Este talão é do ${este.rotulo}?'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _TalaoDoPedido(pedido: este),
+            const SizedBox(height: 10),
+            const Text('Não confundir com:',
+                style: TextStyle(fontWeight: FontWeight.w600)),
+            const SizedBox(height: 6),
+            for (final o in widget.outrosDaLoja) ...[
+              _TalaoDoPedido(pedido: o, discreto: true),
+              const SizedBox(height: 6),
+            ],
+          ],
+        ),
+        actions: [
+          TextButton(
+            key: const Key('talao_e_de_outro'),
+            onPressed: () => Navigator.of(d).pop(false),
+            child: const Text('Não, é de outro pedido'),
+          ),
+          FilledButton(
+            key: const Key('talao_e_deste'),
+            onPressed: () => Navigator.of(d).pop(true),
+            child: Text('Sim, é do ${este.letra}'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || eDeste == null) return;
+    if (!eDeste) {
+      Navigator.of(context).pop();
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        duration: Duration(seconds: 6),
+        content: Text('Talão não gravado. Abre o separador do pedido certo '
+            '(A, B, C) e tira lá a foto deste talão.'),
+      ));
+      return;
+    }
+    _onSubmit();
+  }
+
   void _onSubmit() {
     // 28/10/2026: leitura tolerante ("7. 88", "7,88 €") e em cêntimos
     // inteiros — o double.tryParse falhava com o espaço.
@@ -5278,6 +5724,10 @@ class _ReceiptCaptureSheetState extends State<ReceiptCaptureSheet> {
               ),
               margin: const EdgeInsets.only(bottom: 16),
             ),
+            if (widget.pedidoViagem != null) ...[
+              _TalaoDoPedido(pedido: widget.pedidoViagem!),
+              const SizedBox(height: 12),
+            ],
             const Text(
               'Quanto pagaste na caixa?',
               style: TextStyle(fontWeight: FontWeight.w700, fontSize: 17),
@@ -5363,7 +5813,7 @@ class _ReceiptCaptureSheetState extends State<ReceiptCaptureSheet> {
               ),
             ElevatedButton.icon(
               // BUG I — disabled até foto + valor preenchidos
-              onPressed: _canSubmit ? _onSubmit : null,
+              onPressed: _canSubmit ? _confirmarPedidoEEnviar : null,
               icon: _submitting
                   ? const SizedBox(
                       width: 16,
@@ -5372,7 +5822,12 @@ class _ReceiptCaptureSheetState extends State<ReceiptCaptureSheet> {
                           strokeWidth: 2, color: Colors.white),
                     )
                   : const Icon(Icons.check),
-              label: Text(_submitting ? 'A enviar...' : 'Confirmar'),
+              label: Text(_submitting
+                  ? 'A enviar...'
+                  : (widget.pedidoViagem == null
+                      ? 'Confirmar'
+                      : 'Este talão é do ${widget.pedidoViagem!.rotulo}'
+                          '${(widget.pedidoViagem!.itensResumo ?? '').isEmpty ? '' : ' (${widget.pedidoViagem!.itensResumo})'}')),
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.green.shade600,
                 foregroundColor: Colors.white,

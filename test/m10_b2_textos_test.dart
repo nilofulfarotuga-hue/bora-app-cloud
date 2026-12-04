@@ -327,7 +327,13 @@ void main() {
       // conta única `totalBalcao` (soma as opções pagas); continua a ser
       // mostrado pelo mesmo helper `eur`. Este teste ainda esperava a conta
       // antiga feita no ecrã e partia o CI do ramo (1 falha em 3555, 14/11).
-      expect(s, contains(r"'Pagar ao balcão: ${eur(totalBalcao(order.items))}'"));
+      // 04/12/2026 (compra-estafeta-legivel): a oferta soma também o prémio
+      // do check-in ao total do balcão, como a lista de compra já fazia;
+      // continua a conta única `totalBalcao` e o helper `eur`.
+      expect(
+          s,
+          contains(
+              r"'Pagar ao balcão: ${eur(totalBalcao(order.items) + EstafetaPremiosService.premioNoBalcao(order.items, _premiosCusto))}'"));
     });
   });
 }

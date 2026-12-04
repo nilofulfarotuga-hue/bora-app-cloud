@@ -11,7 +11,9 @@
 //   { acao: 'pesquisar', slug, termos: [..], por_termo } → product/listV2 por termo → tipo 'api_lista'
 //   { acao: 'detalhes',  slug, pids: [..] }             → product/query por pid  → tipo 'api_ficha'
 //   { acao: 'portes',    slug, itens: [{vid, de}] }     → logistic/freightCalculate para PT → 'api_portes'
-// Limite da CJ para contas grátis: 1000 pedidos por dia. Paramos aos 950 (contador em cj_api_estado).
+//   + fila: [ {acao, slug, ...}, ... ]  → no fim chama a seguinte (um nicho de cada vez)
+// Limite da CJ para contas grátis: 1000 pedidos por dia e 1 por segundo (não correr em paralelo).
+// Paramos aos 950 (contador em cj_api_estado); depressa demais (1600200) espera e repete.
 // Não mexe em produtos, preços nem lojas: só recolhe dados. Quem monta os nichos é o gerar_nicho.py.
 // ============================================================================
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
@@ -68,18 +70,33 @@ async function token(): Promise<string> {
 }
 
 async function cj(caminho: string, init: RequestInit = {}): Promise<any> {
-  if (!(await contarPedido())) throw new Error('limite_diario');
   const t = await token();
-  const r = await fetch(`${CJ}${caminho}`, {
-    ...init,
-    headers: { 'Content-Type': 'application/json', 'CJ-Access-Token': t, ...(init.headers ?? {}) },
-  });
-  const j = await r.json().catch(() => ({}));
-  await dorme(PAUSA_MS);
-  if (j?.code !== 200 && j?.result !== true) {
+  // A CJ aceita 1 pedido por segundo (código 1600200 = depressa demais): espera e tenta de novo.
+  for (let tentativa = 0; ; tentativa++) {
+    if (!(await contarPedido())) throw new Error('limite_diario');
+    const r = await fetch(`${CJ}${caminho}`, {
+      ...init,
+      headers: { 'Content-Type': 'application/json', 'CJ-Access-Token': t, ...(init.headers ?? {}) },
+    });
+    const j = await r.json().catch(() => ({}));
+    await dorme(PAUSA_MS);
+    if (j?.code === 200 || j?.result === true) return j.data;
+    if (j?.code === 1600200 && tentativa < 3) { await dorme(2000); continue; }
     throw new Error(`cj_${j?.code ?? r.status}:${String(j?.message ?? '').slice(0, 160)}`);
   }
-  return j.data;
+}
+
+// Fila: cada chamada trata um nicho e, no fim, chama a seguinte da fila (uma de cada vez,
+// para respeitar 1 pedido por segundo e o tempo máximo de cada execução).
+async function seguinte(body: any) {
+  const fila = Array.isArray(body.fila) ? body.fila : [];
+  if (!fila.length) return;
+  const [prox, ...resto] = fila;
+  await fetch(`${SB_URL}/functions/v1/cj-api`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${SRK}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ...prox, fila: resto }),
+  }).catch(() => {});
 }
 
 async function guardar(slug: string, tipo: string, termo: string | null, dados: unknown) {
@@ -141,7 +158,9 @@ async function trabalhar(body: any) {
     const msg = String((e as Error)?.message ?? e).slice(0, 300);
     await gravarEstado({ ultimo_erro: msg });
     await guardar(slug || 'cj-api', 'api_erro', acao, { erro: msg });
+    if (msg.startsWith('limite_diario') || msg.startsWith('sem_chave') || msg.startsWith('token_recusado')) return;
   }
+  await seguinte(body);
 }
 
 Deno.serve(async (req) => {

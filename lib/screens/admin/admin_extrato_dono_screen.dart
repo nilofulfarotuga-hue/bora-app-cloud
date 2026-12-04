@@ -30,6 +30,18 @@ class AdminExtratoDonoScreen extends StatefulWidget {
 
 enum _Periodo { hoje, semana, mes, personalizado }
 
+/// 04/12/2026 (ordem do Danilo): "antes da empresa estar aberta não tem que
+/// aparecer nada". O servidor (admin_extrato_dono) já corta tudo o que é
+/// anterior e devolve a data em `empresa_aberta_em` (AAAA-MM-DD); a tela só a
+/// mostra. Sem a data, cai na abertura da sociedade (09/10/2026).
+String textoContasDesde(String? iso) {
+  final d = DateTime.tryParse(iso ?? '') ?? DateTime(2026, 10, 9);
+  String dois(int n) => n.toString().padLeft(2, '0');
+  return 'Contas a partir de ${dois(d.day)}/${dois(d.month)}/${d.year} — '
+      'data de abertura da empresa. Nada anterior aparece aqui; os registros '
+      'antigos continuam guardados, só não entram nas contas.';
+}
+
 class _AdminExtratoDonoScreenState extends State<AdminExtratoDonoScreen> {
   _Periodo _periodo = _Periodo.mes;
   DateTime _de = DateTime(DateTime.now().year, DateTime.now().month, 1);
@@ -340,7 +352,25 @@ class _AdminExtratoDonoScreenState extends State<AdminExtratoDonoScreen> {
     return Container(
       color: Colors.white,
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _periodoChips(),
+          // 04/12/2026 (ordem do Danilo): nada de antes da abertura da empresa.
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(
+              textoContasDesde(_x?['empresa_aberta_em'] as String?),
+              style: const TextStyle(fontSize: 12, color: Colors.black54),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _periodoChips() {
+    return Row(
         children: [
           Expanded(
             child: Wrap(
@@ -367,7 +397,6 @@ class _AdminExtratoDonoScreenState extends State<AdminExtratoDonoScreen> {
             ),
           ),
         ],
-      ),
     );
   }
 

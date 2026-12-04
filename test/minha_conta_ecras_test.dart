@@ -95,6 +95,60 @@ void main() {
           findsOneWidget);
     });
 
+    // 04/12/2026 (pedido do Danilo): a linha inteira é tocável, não só o botão.
+    testWidgets('tocar na LINHA vermelha (fora do botão) abre a ação',
+        (t) async {
+      await t.pumpWidget(app(MinhaContaScreen(
+        carregar: () async =>
+            estado([('iban', EstadoItemConta.falta, false)]),
+      )));
+      await t.pumpAndSettle();
+      await t.tap(find.text('IBAN (para receberes)'));
+      await t.pump(const Duration(milliseconds: 400));
+      expect(find.text('IBAN para receberes'), findsOneWidget);
+    });
+
+    testWidgets('recibo verde em falta: botão "Enviar recibo" e a linha abre o envio',
+        (t) async {
+      await t.pumpWidget(app(MinhaContaScreen(
+        carregar: () async => const EstadoMinhaConta(itens: [
+          ItemConta(
+            chave: 'recibo',
+            rotulo: 'Recibo verde de novembro',
+            rotuloCurto: 'recibo verde',
+            estado: EstadoItemConta.falta,
+            detalhe: 'Toca aqui para enviar a foto ou o PDF do recibo.',
+          ),
+        ]),
+      )));
+      await t.pump(const Duration(milliseconds: 400));
+      expect(
+          find.descendant(
+              of: find.byKey(const Key('minha_conta_item_recibo')),
+              matching: find.text('Enviar recibo')),
+          findsOneWidget);
+      await t.tap(find.text('Recibo verde de novembro'));
+      await t.pump(const Duration(milliseconds: 400));
+      expect(find.text('Já passei o recibo'), findsOneWidget);
+      expect(find.byKey(const Key('recibo_verde_escolher')), findsOneWidget);
+    });
+
+    testWidgets('linha amarela explica ao tocar; verde não faz nada', (t) async {
+      await t.pumpWidget(app(MinhaContaScreen(
+        carregar: () async => estado([
+          ('selfie', EstadoItemConta.emAnalise, false),
+          ('morada', EstadoItemConta.ok, false),
+        ]),
+      )));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Morada'));
+      await t.pump(const Duration(milliseconds: 400));
+      expect(find.byType(SnackBar), findsNothing);
+      await t.tap(find.text('Foto pessoal (selfie)'));
+      await t.pump(const Duration(milliseconds: 400));
+      expect(find.textContaining('Estamos a confirmar'), findsOneWidget);
+    });
+
     testWidgets('tudo verde: "Está tudo em ordem"', (t) async {
       await t.pumpWidget(app(MinhaContaScreen(
         carregar: () async => estado([

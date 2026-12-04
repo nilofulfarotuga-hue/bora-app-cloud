@@ -5,7 +5,7 @@
 -- direitos se sair da China; preço = 2 x custo. PORTES: 43 com os portes reais da API da CJ para PT (api_portes, a opção
 -- mais barata do armazém escolhido); 6 ESTIMADOS como nos nichos 1 a 4 (CJPacket Ordinary I de 15/11:
 -- 4,27 USD + 0,01335 USD/g + 0,70 USD de folga, pelo peso do produto).
--- 49 produtos da CJ (bandas-elasticas 8, ioga-pilates 9, treino-casa 9, garrafas-desporto 11, bolsas-desporto 12); 33 ligados, 12 à espera de certificado/declaração, 4 desligados por outro motivo; 0 de armazém na UE.
+-- 49 produtos da CJ (bandas-elasticas 8, ioga-pilates 9, treino-casa 9, garrafas-desporto 11, bolsas-desporto 12); 33 ligados, 12 à espera de certificado ou documento, 4 desligados por outro motivo; 0 de armazém na UE.
 -- Preços de 15,90 € a 70,04 €. Ordem: UE à frente (ordem_manual), depois cj_listas (listed da CJ).
 -- Não mexe em nenhum outro nicho, preço ou comissão. Dados lidos de public.cj_recolha (recolha da Claude.ai de 04/12).
 -- ESCOLHA: 49 dos 58 pids da fase A (bandas-elasticas 8, ioga-pilates 9, treino-casa 9, garrafas-desporto 11 (11 desligados), bolsas-desporto 12 (5 desligados)). Variante = a 1.ª da CJ, salvo 6 trocadas (conjunto sem conteúdo descrito, banda solta, cor dourada ou tamanho pequeno).

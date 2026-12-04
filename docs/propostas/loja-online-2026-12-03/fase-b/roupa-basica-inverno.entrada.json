@@ -34,21 +34,21 @@
   }
  ],
  "cabecalho": [
-  "ESCOLHA: 48 dos 60 pids da fase A (leggings 8 (6 desligados), meias 10 (4 desligados), roupa-termica 9 (7 desligados), gorros-luvas 11 (4 desligados), pijamas-pantufas 10 (10 desligados)); 17 ligados. A app vende 1 SKU por produto e o cliente não escolhe tamanho: só fica ligado o que tem tamanho único dito na ficha. Variante = a 1.ª da CJ, salvo 23 trocadas (tamanho M ou do meio, cor lisa, 1 unidade).",
+  "ESCOLHA: 48 dos 60 pids da fase A (leggings 8 (6 desligados), meias 10 (7 desligados), roupa-termica 9 (9 desligados), gorros-luvas 11 (8 desligados), pijamas-pantufas 10 (10 desligados)); 8 ligados. A app vende 1 SKU por produto e o cliente não escolhe tamanho: só fica ligado o que tem tamanho único dito na ficha. Variante = a 1.ª da CJ, salvo 23 trocadas (tamanho M ou do meio, cor lisa, 1 unidade).",
   "FORA (12): modelar/levantar o rabo na ficha (1693487761937928192 e 2411130138331623300 'hip lifting, shaping'; 1585868249273741312 'body sculpting'); letras ou bonecos (2503190841241623400 'English Embroidery' e 'Kitten'; 2508110902511605900 'Letters' bordadas; 1737430301426593792 'snow monster'); etiquetas de pele com marca (2507020346141603200 'leather tag', 'GH mark'); roupa de bebé (6CF56905, 1 a 3 anos); 'couro verdadeiro' a 2 USD e tamanho 'Other' (1708327322962636800); meias que a ficha diz médicas e de verão (1391304210489937920); variante sem cor nem tamanho ('Men's No 1', 1602602650724478976); camisola na categoria de casacos, 600 g e 12 USD, não é roupa térmica básica (1688101871954698240).",
-  "DESLIGADOS: 24 com tamanhos (S/M/L, números de calçado, normal/grande): fica o M ou o do meio no título, até a app vender mais de 1 SKU por produto; 5 em que a ficha não diz tamanho nenhum (collants 1693172402366197760 e 1693506721999753216, polainas 5B286583, meias de casa 0D494F58, luvas B32EB568, esta também com 'bordado'); 2 a ver na foto (gorro 1574295589251198976 com 'Patch', meias 1400627372981620736 'funny socks'). Nenhum espera certificado.",
-  "PORTES: estimativa até chegarem os da api_portes",
-  "ARMAZÉM: a ficha não traz stock por país; fica China até os portes dizerem de onde sai"
+  "DESLIGADOS (40): 24 com tamanhos (S/M/L, números de calçado, normal/grande): fica o M ou o do meio no título, até a app vender mais de 1 SKU por produto; 5 em que a ficha não diz tamanho nenhum (collants 1693172402366197760 e 1693506721999753216, polainas 5B286583, meias de casa 0D494F58, luvas B32EB568, esta também com 'bordado'); 8 por composição das fibras em falta, incompleta ou duvidosa (Reg. (UE) 1007/2011: 0E929729, 9AECB026, 6856EB37 sem nada; E1E1E0B2 só 28 % lã; 1586975827936423936 só 21 a 30 % acrílico; 8E105828 só 74 % viscose; 1735629569098522624 e 1554742796668645376 dizem só 'lã' a 0,71 e 2,09 USD); 3 a ver na foto (gorro 1574295589251198976 com 'Patch', gorro 1693801837792595968 com 'Mea' no nome, meias 1400627372981620736 'funny socks'). Nenhum espera certificado.",
+  "PORTES: 25 com os portes reais da CJ para PT (api_portes: o método mais barato que chega em 20 dias ou menos, ordem da Claude.ai de 04/12 09:33); 23 estimados (variante que não é a 1.ª ou sem portes)",
+  "ARMAZÉM: a ficha da CJ não traz stock por país; a api_portes calcula sempre a sair da China, por isso todos contam como China (3 € de direitos, 7 a 17 dias; 7 a 18 quando o método da CJ leva até 16 dias)"
  ],
  "lista_intro": [],
  "lista_fim": [
   "## Antes de abrir",
   "- Portes reais da api_portes para as variantes escolhidas (23 não são a 1.ª variante: portes por estimativa).",
-  "- Ver as fotos (não se conseguiram abrir daqui): letras, logótipos ou bonecos nos gorros 1693801837792595968 e 1574295589251198976, nas luvas 1489518188524867584 ('The king') e 6856EB37 (há variantes com gato), nas meias 1462701148506034176 (cores da 'combinação 1') e 0E929729 (cores não ditas), e nos pijamas só com códigos de cor (1732707136066555904, 1490178835583471616).",
+  "- Ver as fotos (não se conseguiram abrir daqui): letras, logótipos ou bonecos nos gorros 1693801837792595968 e 1574295589251198976 (ambos desligados), nas luvas 1489518188524867584 ('The king') e 6856EB37 (há variantes com gato), nas meias 1462701148506034176 (cores da 'combinação 1') e 0E929729 (cores não ditas), e nos pijamas só com códigos de cor (1732707136066555904, 1490178835583471616).",
   "- Collants 2411180124471621100 (ligado): o nome diz 'true see-through'; confirmar nas fotos que é o efeito translúcido normal e não fotos de lingerie.",
-  "- Composição em fibras (Reg. (UE) 1007/2011, tem de aparecer antes da compra): a maioria das fichas só dá a fibra principal e 3 ligados não dão nenhuma (0E929729, 9AECB026, 6856EB37). Pedir ao fornecedor a composição completa de cada um.",
-  "- Tamanhos: Pijamas e pantufas fica sem nenhum ligado (a app esconde a subcategoria) e as outras ficam com 2 a 7 ligados; só abrem quando a app vender mais de 1 SKU por produto. Os 5 sem tamanho na ficha podem ligar-se se o fornecedor confirmar tamanho único com medidas.",
-  "- E1E1E0B2 (ligado): confirmar que 'Q5 pcs' são 5 pares.",
+  "- Composição em fibras (Reg. (UE) 1007/2011, tem de aparecer antes da compra): os 8 ligados só têm a fibra do tecido (ou, nos collants 2411180124471621100, a percentagem completa); 8 ficam desligados por composição em falta ou incompleta (0E929729, 9AECB026, 6856EB37, E1E1E0B2, 1586975827936423936, 8E105828, 1735629569098522624, 1554742796668645376). Pedir ao fornecedor a composição completa, com percentagens, de todos; a de 2507150937311604100 (ligado) contradiz-se: nome merino, cor 'cashmere', tecido algodão.",
+  "- Tamanhos: Pijamas e pantufas e Roupa térmica ficam sem nenhum ligado (a app esconde as subcategorias); Leggings tem 2 ligados e Meias e Gorros, luvas e golas 3 cada; os de tamanhos só abrem quando a app vender mais de 1 SKU por produto. Os 5 sem tamanho na ficha podem ligar-se se o fornecedor confirmar tamanho único com medidas.",
+  "- E1E1E0B2 (desligado): confirmar também que 'Q5 pcs' são 5 pares.",
   "- Nomes da CJ com palavras que não se escreveram por não haver prova: merino, cashmere/caxemira, mohair, rabbit wool/fur, wool silk, suede, Dralon (marca registada)."
  ],
  "produtos": [
@@ -170,7 +170,11 @@
    "listed": 87,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 7.87,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": false,
    "motivo_desligado": "tamanho: a ficha não diz o tamanho nem para que medidas serve; pedir ao fornecedor",
    "extra_lista": "variante: Black Anchored Style-Light Fleece; há variantes 'body stocking' na mesma ficha: ver na foto que o modelo escolhido é só collants"
@@ -194,7 +198,11 @@
    "listed": 71,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 7.87,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": true,
    "motivo_desligado": null,
    "extra_lista": "variante: Black And Transparent Skin-300g Suitable For 40to80kg; o nome diz 'true see-through': ver nas fotos que é o efeito translúcido normal e que não são fotos de lingerie"
@@ -230,7 +238,7 @@
    "sku": "CJYD231854401AZ",
    "sub": "leggings",
    "titulo": "Collants forrados de inverno, cor de pele, tamanho único",
-   "descricao": "Collants de espessura média com forro por dentro, para o outono e o inverno. Cor de pele, 1 unidade, tamanho único, segundo o fornecedor. Nylon, segundo o fornecedor.",
+   "descricao": "Collants de espessura média com forro por dentro, para o outono e o inverno. Cor de pele, 1 unidade, tamanho único, segundo o fornecedor. Tecido: nylon (poliamida), segundo o fornecedor.",
    "imagens": [
     "https://oss-cf.cjdropshipping.com/product/2025/03/07/11/15ea10e0-cbac-46df-a29d-01af5ee8d5c9_trans.jpeg",
     "https://oss-cf.cjdropshipping.com/product/2025/03/07/11/d6e50c70-2bda-401a-9290-c586ce29346e_trans.jpeg",
@@ -243,7 +251,11 @@
    "listed": 41,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 5.02,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": true,
    "motivo_desligado": null,
    "extra_lista": "variante: Medium Nude Color-Average Size; há também preto noutra variante"
@@ -254,7 +266,7 @@
    "sku": "CJWZ135960101AZ",
    "sub": "meias",
    "titulo": "Meias fofas de inverno de senhora, 3 pares, tamanho único",
-   "descricao": "Pack de 3 pares de meias fofas e quentes de cano médio, para casa e para o frio. Cores sortidas, tamanho único de senhora, segundo o fornecedor. Poliéster, segundo o fornecedor.",
+   "descricao": "Pack de 3 pares de meias fofas e quentes de cano médio, para casa e para o frio. Cores sortidas, tamanho único de senhora, segundo o fornecedor. Tecido principal: poliéster, segundo o fornecedor.",
    "imagens": [
     "https://cf.cjdropshipping.com/af4554e6-fb50-4c4f-b194-7c28122adb87.png",
     "https://cf.cjdropshipping.com/54384101-dcc4-4263-a764-a63e2c2a2e24.png",
@@ -268,7 +280,11 @@
    "listed": 356,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 5.54,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": true,
    "motivo_desligado": null,
    "extra_lista": "variante: Combination1-3pairs; as cores da 'combinação 1' não vêm na ficha: ver na foto (e que não tem bonecos)"
@@ -278,8 +294,8 @@
    "vid": "1F7B5978-B62E-478B-980A-36BE0C463373",
    "sku": "CJNSFJWZ00448-Dark grey",
    "sub": "meias",
-   "titulo": "Meias turcas grossas de homem, cinzento-escuro, tamanho único",
-   "descricao": "Meias grossas de inverno com interior turco, de cano curto, 1 par. Cor cinzento-escuro, tamanho único de homem, segundo o fornecedor. Material principal algodão, segundo o fornecedor.",
+   "titulo": "Meias de turco grossas de homem, cinzento-escuro, tamanho único",
+   "descricao": "Meias grossas de inverno com interior turco, de cano curto, 1 par. Cor cinzento-escuro, tamanho único de homem, segundo o fornecedor. Tecido principal: algodão, segundo o fornecedor.",
    "imagens": [
     "https://cf.cjdropshipping.com/20200929/1445075779328.jpg",
     "https://cf.cjdropshipping.com/16013088/1003463413472.jpg"
@@ -289,7 +305,11 @@
    "listed": 293,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 4.5,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": true,
    "motivo_desligado": null,
    "extra_lista": "variante: Dark grey; o nome diz 'wool' mas a ficha diz algodão: escrevi algodão"
@@ -299,8 +319,8 @@
    "vid": "1E97DC0E-34C3-46B8-8DE9-47F6ACAE1200",
    "sku": "CJNSFJWZ00626-Dark Grey-Q5 pcs",
    "sub": "meias",
-   "titulo": "Meias turcas grossas de homem, cinzento-escuro, 5 pares",
-   "descricao": "Pack de 5 pares de meias grossas de inverno com interior turco, para homem. Cor cinzento-escuro, tamanho único, segundo o fornecedor. Lã 28 %, segundo o fornecedor.",
+   "titulo": "Meias de turco grossas de homem, cinzento-escuro, 5 pares",
+   "descricao": "Pack de 5 pares de meias grossas de inverno com interior turco, para homem. Cor cinzento-escuro, tamanho único, segundo o fornecedor.",
    "imagens": [
     "https://cf.cjdropshipping.com/203201/2299112052398.jpg",
     "https://cf.cjdropshipping.com/203201/1565304348062.jpg",
@@ -314,9 +334,13 @@
    "listed": 130,
    "pais": "CN",
    "stock": null,
-   "portes": null,
-   "ativo": true,
-   "motivo_desligado": null,
+   "portes": {
+    "usd": 10.22,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": false,
+   "motivo_desligado": "composição incompleta (a ficha só diz 28 % lã): pedir ao fornecedor a composição completa (Reg. (UE) 1007/2011)",
    "extra_lista": "variante: Dark Grey-Q5 pcs; 'Q5 pcs' lido como 5 pares (500 g, 4,53 USD; 1 par custa 0,73 USD): confirmar; o nome diz 'rabbit wool': não se escreveu; o resto da composição não vem na ficha"
   },
   {
@@ -325,7 +349,7 @@
    "sku": "CJWZ243091501AZ",
    "sub": "meias",
    "titulo": "Meias grossas de inverno pretas, 2 pares, tamanho único",
-   "descricao": "Pack de 2 pares de meias grossas e lisas de inverno, em caixa. Cor preta, tamanho único, segundo o fornecedor. Algodão, segundo o fornecedor.",
+   "descricao": "Pack de 2 pares de meias grossas e lisas de inverno, em caixa. Cor preta, tamanho único, segundo o fornecedor. Tecido: algodão, segundo o fornecedor.",
    "imagens": [
     "https://oss-cf.cjdropshipping.com/product/2025/07/15/09/741065a3-1b81-4345-b31d-b95c4d117bc5_fine.jpeg",
     "https://oss-cf.cjdropshipping.com/product/2025/07/15/09/39ca5f59-476f-44ee-94ea-f2702975c0bd_fine.jpeg",
@@ -339,10 +363,14 @@
    "listed": 102,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 6.19,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": true,
    "motivo_desligado": null,
-   "extra_lista": "variante: Black 2Pair-One size; o nome diz 'merino' e a ficha 'cashmere', mas o tecido indicado é algodão: escrevi algodão"
+   "extra_lista": "variante: Black 2Pair-One size; a ficha contradiz-se (nome merino, cor 'cashmere', tecido algodão): escreveu-se só algodão; confirmar a composição completa"
   },
   {
    "id": "1400627372981620736",
@@ -363,7 +391,11 @@
    "listed": 99,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 4.5,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": false,
    "motivo_desligado": "o nome diz 'funny socks': pode ter desenhos ou personagens; ver a foto antes de ligar",
    "extra_lista": "variante: Black-36to42; 'Black and white A2-3' na ficha"
@@ -373,8 +405,8 @@
    "vid": "1735629569220157440",
    "sku": "CJYD192192901AZ",
    "sub": "meias",
-   "titulo": "Meias turcas grossas de senhora, pretas, tamanho único",
-   "descricao": "Meias grossas de inverno com interior turco, 1 par. Cor preta, tamanho único, segundo o fornecedor. Composição principal lã, segundo o fornecedor.",
+   "titulo": "Meias de turco grossas de senhora, pretas, tamanho único",
+   "descricao": "Meias grossas de inverno com interior turco, 1 par. Cor preta, tamanho único, segundo o fornecedor.",
    "imagens": [
     "https://cf.cjdropshipping.com/quick/product/363d28d5-a530-46bd-8342-ee61952bebfc.jpg",
     "https://cf.cjdropshipping.com/quick/product/56d4b39c-5c51-4904-906f-4a77866fddd9.jpg",
@@ -388,9 +420,13 @@
    "listed": 82,
    "pais": "CN",
    "stock": null,
-   "portes": null,
-   "ativo": true,
-   "motivo_desligado": null,
+   "portes": {
+    "usd": 4.59,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": false,
+   "motivo_desligado": "composição por confirmar: a ficha diz só «lã», a 0,71 USD o par; pedir a composição completa ao fornecedor (Reg. (UE) 1007/2011)",
    "extra_lista": "variante: Terry Wool Socks Black-Free Size; 0,71 USD é pouco para meias de lã: a composição fica só como o fornecedor diz"
   },
   {
@@ -413,7 +449,11 @@
    "listed": 72,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 6.57,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": false,
    "motivo_desligado": "falta a composição das fibras (Reg. (UE) 1007/2011): pedir ao fornecedor",
    "extra_lista": "variante: 10 pairs; as cores não vêm na ficha: ver a foto; o nome diz 'imitation cashmere': não se escreveu; ficha sem composição"
@@ -533,7 +573,11 @@
    "listed": 48,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 10.47,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": false,
    "motivo_desligado": "tamanhos: a app vende 1 SKU por produto",
    "extra_lista": "variante: DJ058 Blue-M; a CJ põe-na em camisolas e sweatshirts (520 g): é mais camisola grossa que roupa interior; há M a 4XL"
@@ -558,7 +602,11 @@
    "listed": 25,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 6.39,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": false,
    "motivo_desligado": "tamanhos: a app vende 1 SKU por produto",
    "extra_lista": "variante: Black-L; há L (40 a 60 kg) e XL (60 a 80 kg); a ficha diz 'heating' nas funções: não se escreveu"
@@ -604,7 +652,11 @@
    "listed": 23,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 7.23,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": false,
    "motivo_desligado": "falta a composição das fibras (Reg. (UE) 1007/2011): pedir ao fornecedor",
    "extra_lista": "variante: Green-Onesize; ficha sem composição (o nome diz 'cotton': não se escreveu) e sem medidas; só 2 fotos"
@@ -628,7 +680,11 @@
    "listed": 22,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 8.53,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": false,
    "motivo_desligado": "tamanhos: a app vende 1 SKU por produto",
    "extra_lista": "variante: Green-M; só há verde, M a 4XL; a CJ põe-na em casacos: ver a foto"
@@ -639,7 +695,7 @@
    "sku": "CJNSSYSY00620-Black-One size",
    "sub": "roupa-termica",
    "titulo": "Camisola térmica de senhora, preta, tamanho único",
-   "descricao": "Camisola interior de senhora, de manga comprida, com interior turco macio. Cor preta, tamanho único: 56 cm de comprimento e manga de 53 cm, segundo o fornecedor. Viscose 74 % com forro de algodão, segundo o fornecedor.",
+   "descricao": "Camisola interior de senhora, de manga comprida, com interior turco macio. Cor preta, tamanho único: 56 cm de comprimento e manga de 53 cm, segundo o fornecedor.",
    "imagens": [
     "https://cf.cjdropshipping.com/20200812/2981573329668.jpg",
     "https://cf.cjdropshipping.com/20200812/4895323108394.jpg",
@@ -654,8 +710,8 @@
    "pais": "CN",
    "stock": null,
    "portes": null,
-   "ativo": true,
-   "motivo_desligado": null,
+   "ativo": false,
+   "motivo_desligado": "composição incompleta (viscose 74 %, o resto não vem; forro de algodão sem percentagem): pedir ao fornecedor (Reg. (UE) 1007/2011)",
    "extra_lista": "variante: Black-One size (não é a 1.ª variante: portes por estimativa); a 1.ª chama-se 'Color' (cor não dita)"
   },
   {
@@ -713,8 +769,8 @@
    "vid": "2409210911441605500",
    "sku": "CJBQ214370601AZ",
    "sub": "gorros-luvas",
-   "titulo": "Gorro passa-montanhas polar com gola, preto, tamanho único",
-   "descricao": "Gorro com gola em polar, que tapa também a cara e se ajusta com cordão; para frio e vento (bicicleta, mota, neve). Cor preta, tamanho único ajustável, segundo o fornecedor. Fibra acrílica, segundo o fornecedor.",
+   "titulo": "Gorro passa-montanhas com gola, preto, tamanho único",
+   "descricao": "Gorro com gola que tapa também a cara e se ajusta com cordão, para o frio e o vento (bicicleta, mota, neve). Cor preta, tamanho único ajustável, segundo o fornecedor. Fibra acrílica, segundo o fornecedor.",
    "imagens": [
     "https://oss-cf.cjdropshipping.com/product/2024/09/21/09/fdce3421-1efd-4d1a-956d-eca75e919bb9_trans.jpeg",
     "https://oss-cf.cjdropshipping.com/product/2024/09/21/09/1a68ff90-1b92-4c9a-a09a-0a082fe72738_trans.jpeg",
@@ -728,7 +784,11 @@
    "listed": 699,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 5.61,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": true,
    "motivo_desligado": null,
    "extra_lista": "variante: Black-Free Size Adjustable; a ficha diz 'Dralon' (marca registada): escrevi fibra acrílica"
@@ -753,7 +813,11 @@
    "listed": 530,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 6.57,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": false,
    "motivo_desligado": "pode ter remendo com logótipo (a ficha diz 'Patch'): ver a foto antes de ligar",
    "extra_lista": "variante: Black-Adjustable; 4,87 USD e 220 g, caro para um gorro"
@@ -778,9 +842,13 @@
    "listed": 380,
    "pais": "CN",
    "stock": null,
-   "portes": null,
-   "ativo": true,
-   "motivo_desligado": null,
+   "portes": {
+    "usd": 4.93,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": false,
+   "motivo_desligado": "o nome da CJ traz 'Mea' (pode ser marca ou letras bordadas) e há variantes de duas cores: ver a foto antes de ligar",
    "extra_lista": "variante: Coffee, Fleece Lining-Free Size; a CJ põe-no em bonés; há variantes de duas cores e o nome diz 'Mea': ver na foto que não há letras nem logótipo"
   },
   {
@@ -789,7 +857,7 @@
    "sku": "CJBL153766501AZ",
    "sub": "gorros-luvas",
    "titulo": "Gorro de malha felpudo de senhora, rosa, tamanho único",
-   "descricao": "Gorro de malha macia e felpuda, sem aba, com toque aveludado. Cor rosa, tamanho único, segundo o fornecedor. Lã, segundo o fornecedor.",
+   "descricao": "Gorro de malha macia e felpuda, sem aba, com toque aveludado. Cor rosa, tamanho único, segundo o fornecedor.",
    "imagens": [
     "https://cf.cjdropshipping.com/a7ae268e-73af-4562-83a8-f3441081ebec.jpg",
     "https://cf.cjdropshipping.com/98c5e8ba-4892-4dc5-9d9d-b1972be17982.jpg",
@@ -803,9 +871,13 @@
    "listed": 312,
    "pais": "CN",
    "stock": null,
-   "portes": null,
-   "ativo": true,
-   "motivo_desligado": null,
+   "portes": {
+    "usd": 5.54,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": false,
+   "motivo_desligado": "composição por confirmar: a ficha diz só «lã» (e o nome mohair), a 2,09 USD; pedir a composição completa ao fornecedor (Reg. (UE) 1007/2011)",
    "extra_lista": "variante: A111 velvet pink-One size; o nome diz 'mohair': não se escreveu"
   },
   {
@@ -814,7 +886,7 @@
    "sku": "CJMZ160137501AZ",
    "sub": "gorros-luvas",
    "titulo": "Gorro de malha preto, tamanho único (56 a 60 cm)",
-   "descricao": "Gorro de malha simples e quente, de copa alta e sem aba. Cor preta, tamanho único ajustável de 56 a 60 cm, segundo o fornecedor. Fibra acrílica, segundo o fornecedor.",
+   "descricao": "Gorro de malha simples e quente, de copa alta e sem aba. Cor preta, tamanho único ajustável de 56 a 60 cm, segundo o fornecedor.",
    "imagens": [
     "https://cf.cjdropshipping.com/82fb92ae-a1c5-4ffc-80a5-50099e6ceff0.jpg",
     "https://cf.cjdropshipping.com/69fd2af9-8c7e-4d38-914d-694798728960.jpg",
@@ -828,9 +900,13 @@
    "listed": 154,
    "pais": "CN",
    "stock": null,
-   "portes": null,
-   "ativo": true,
-   "motivo_desligado": null,
+   "portes": {
+    "usd": 5.54,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": false,
+   "motivo_desligado": "composição incompleta (a ficha diz acrílico só 21 a 30 %, o resto não vem): pedir ao fornecedor (Reg. (UE) 1007/2011)",
    "extra_lista": "variante: Black-One size"
   },
   {
@@ -852,7 +928,11 @@
    "listed": 87,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 5.15,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": true,
    "motivo_desligado": null,
    "extra_lista": "variante: Gray; tamanho único pelas medidas da ficha; 6,07 USD, caro para uma gola"
@@ -912,7 +992,7 @@
    "sku": "CJNSFSST00059-Purple-One size",
    "sub": "gorros-luvas",
    "titulo": "Luvas de malha para ecrã tátil, roxas, tamanho único",
-   "descricao": "Luvas finas de malha com pontas que funcionam em ecrã tátil, 1 par. Cor roxa, tamanho único, com cerca de 19 cm, segundo o fornecedor. Fibra acrílica, segundo o fornecedor.",
+   "descricao": "Luvas finas de malha com pontas que funcionam em ecrã tátil, 1 par. Cor roxa, tamanho único, com cerca de 19 cm, segundo o fornecedor. Fio acrílico, segundo o fornecedor.",
    "imagens": [
     "https://cf.cjdropshipping.com/7aea28d4-fa7c-43a0-8bf6-f329dcb67bbb.jpg",
     "https://cf.cjdropshipping.com/20190223/3961815049319.png",
@@ -926,7 +1006,11 @@
    "listed": 112,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 4.31,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": true,
    "motivo_desligado": null,
    "extra_lista": "variante: Purple-One size; há outras cores a 0,92 USD e um pack de 12 pares"
@@ -951,7 +1035,11 @@
    "listed": 89,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 5.15,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": false,
    "motivo_desligado": "tamanhos: a app vende 1 SKU por produto",
    "extra_lista": "variante: The king-M; 'The king', 'Knight' e 'Warrior' são modelos: ver na foto se não têm letras ou logótipo; há M a 2XL"
@@ -1001,7 +1089,11 @@
    "listed": 439,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 12.64,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": false,
    "motivo_desligado": "tamanhos: a app vende 1 SKU por produto",
    "extra_lista": "variante: Purple-M-Without Embroidery; há S a 2XL; a ficha dá os tamanhos em 'kg' que parecem jin (meio quilo): pedir a tabela"
@@ -1051,7 +1143,11 @@
    "listed": 87,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 13.66,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": false,
    "motivo_desligado": "tamanhos: a app vende 1 SKU por produto",
    "extra_lista": "variante: Grey-M; há S a 2XL"
@@ -1101,7 +1197,11 @@
    "listed": 41,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 15.67,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": false,
    "motivo_desligado": "tamanhos: a app vende 1 SKU por produto",
    "extra_lista": "variante: Beige Suit-M; há M a XXL; 920 g"

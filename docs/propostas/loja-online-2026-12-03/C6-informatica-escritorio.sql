@@ -5,7 +5,7 @@
 -- direitos se sair da China; preço = 2 x custo. PORTES: 27 com os portes reais da API da CJ para PT (api_portes, a opção
 -- mais barata do armazém escolhido); 9 ESTIMADOS como nos nichos 1 a 4 (CJPacket Ordinary I de 15/11:
 -- 4,27 USD + 0,01335 USD/g + 0,70 USD de folga, pelo peso do produto).
--- 36 produtos da CJ (suportes 8, tapetes-secretaria 10, organizacao 8, capas-protecao 10); 33 ligados, 1 à espera de certificado/declaração, 2 desligados por outro motivo; 0 de armazém na UE.
+-- 36 produtos da CJ (suportes 8, tapetes-secretaria 10, organizacao 8, capas-protecao 10); 33 ligados, 1 à espera de certificado ou documento, 2 desligados por outro motivo; 0 de armazém na UE.
 -- Preços de 13,80 € a 92,42 €. Ordem: UE à frente (ordem_manual), depois cj_listas (listed da CJ).
 -- Não mexe em nenhum outro nicho, preço ou comissão. Dados lidos de public.cj_recolha (recolha da Claude.ai de 04/12).
 -- ESCOLHA: 36 dos 48 pids da fase A (suportes 8, tapetes-secretaria 10, organizacao 8, capas-protecao 10); 34 ligados, 2 desligados (preço/peso). Variante = a 1.ª da CJ, salvo 9 trocadas (8 capas no tamanho comum de 15 a 16 polegadas e 1 suporte cuja 1.ª era um conjunto sem conteúdo descrito).

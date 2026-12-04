@@ -1,6 +1,6 @@
 # Loja Online — nicho 6 "Informática e escritório" (proposta C6, 04/12/2026)
 
-Público (publico=true, ordem do Danilo de 04/12). 36 produtos da CJ (Suportes para portátil 8, Tapetes de secretária 10, Organização da secretária 8, Capas e proteção 10). Preço = 2 x custo; custo = (preço CJ + envio estimado) x 0,95 (câmbio fixo prudente) + 3 € de direitos quando sai da China. Portes para Portugal: 27 reais da API da CJ (api_portes); 9 ESTIMADOS pela tabela dos nichos anteriores (CJPacket Ordinary I: 4,27 USD + 0,01335 USD/g + 0,70 USD), porque a CJ não devolveu os portes desses. Preços de 13,80 € a 92,42 €. 33 ligados, 1 à espera de certificado/declaração, 2 desligados por outro motivo. 0 vêm de armazém na UE.
+Público (publico=true, ordem do Danilo de 04/12). 36 produtos da CJ (Suportes para portátil 8, Tapetes de secretária 10, Organização da secretária 8, Capas e proteção 10). Preço = 2 x custo; custo = (preço CJ + envio estimado) x 0,95 (câmbio fixo prudente) + 3 € de direitos quando sai da China. Portes para Portugal: 27 reais da API da CJ (api_portes); 9 ESTIMADOS pela tabela dos nichos anteriores (CJPacket Ordinary I: 4,27 USD + 0,01335 USD/g + 0,70 USD), porque a CJ não devolveu os portes desses. Preços de 13,80 € a 92,42 €. 33 ligados, 1 à espera de certificado ou documento, 2 desligados por outro motivo. 0 vêm de armazém na UE.
 
 Legenda: [UE] armazém na União Europeia (fica à frente na subcategoria); [DESTAQUE] o mais vendido da subcategoria entre os ligados; [DESLIGADO: motivo] entra com ativo=false.
 

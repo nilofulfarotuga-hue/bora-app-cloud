@@ -36,7 +36,7 @@ Map<String, dynamic> _ped(String id, String letra, String cor, String cliente,
       'letra': letra,
       'cor': cor,
       'cliente': cliente,
-      'codigo': '#${id.substring(0, 4).toUpperCase()}',
+      'codigo': '#${(id.length > 4 ? id.substring(0, 4) : id).toUpperCase()}',
       'status': status,
       'recolhido': recolhido,
       'compra': compra,
@@ -260,7 +260,7 @@ void main() {
     });
     tearDown(() => ViagemService.rpcParaTeste = null);
 
-    test('C6: pedido novo a meio — "Novo pedido C adicionado (paragem 4)", a atual não muda', () async {
+    test('C6: pedido novo a meio — "Novo pedido C adicionado (paragem 3)", a atual não muda', () async {
       final antes = {
         'ok': true,
         'atual': 'E:a',

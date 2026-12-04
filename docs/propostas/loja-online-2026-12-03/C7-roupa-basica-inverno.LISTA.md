@@ -84,3 +84,5 @@ Legenda: [UE] armazém na União Europeia (fica à frente na subcategoria); [DES
 - Tamanhos: Pijamas e pantufas e Roupa térmica ficam sem nenhum ligado (a app esconde as subcategorias); Leggings tem 2 ligados e Meias e Gorros, luvas e golas 3 cada; os de tamanhos só abrem quando a app vender mais de 1 SKU por produto. Os 5 sem tamanho na ficha podem ligar-se se o fornecedor confirmar tamanho único com medidas.
 - E1E1E0B2 (desligado): confirmar também que 'Q5 pcs' são 5 pares.
 - Nomes da CJ com palavras que não se escreveram por não haver prova: merino, cashmere/caxemira, mohair, rabbit wool/fur, wool silk, suede, Dralon (marca registada).
+
+**Fotos:** FOTOS (regra da Claude.ai de 04/12 10:10): foto com marca, logótipo de carro ou embalagens de marca ao fundo fica fora ou desligada com o motivo 'marca na foto'. Daqui não se veem as fotos (a CJ dá 403): a Claude.ai vê as fotos dos ligados antes de aplicar e desliga os que tiverem marca.

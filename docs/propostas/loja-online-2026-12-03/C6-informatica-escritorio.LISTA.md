@@ -70,3 +70,5 @@ Legenda: [UE] armazém na União Europeia (fica à frente na subcategoria); [DES
 - Peso da CJ a confirmar antes de religar: D50E2A54 (1210 g vs 240 g) e 7A0D1F06 (900 g vs 130 g). Com o peso do produto ficariam ~71 € e ~25 €.
 - Preços altos pela regra (portes por peso), mas com peso plausível: tapete PVC A5D8A444 58,14 € (1,42 kg), suporte 1660205758694305792 65,78 €, suporte 1435161793629655040 57,08 €. Ver se vale a pena vender.
 - 1397781872024621056: a medida 8 x 8 x 10 cm é dedução (a ficha diz mm); confirmar.
+
+**Fotos:** FOTOS (regra da Claude.ai de 04/12 10:10): foto com marca, logótipo de carro ou embalagens de marca ao fundo fica fora ou desligada com o motivo 'marca na foto'. Daqui não se veem as fotos (a CJ dá 403): a Claude.ai vê as fotos dos ligados antes de aplicar e desliga os que tiverem marca.

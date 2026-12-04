@@ -1,28 +1,28 @@
 # Loja Online — nicho 8 "Acessórios de carro" (proposta C8, 04/12/2026)
 
-Público (publico=true, ordem do Danilo de 04/12). 37 produtos da CJ (Organização do carro 10, Conforto 8, Limpeza 9, Inverno e sol 10). Preço = 2 x custo; custo = (preço CJ + envio estimado) x 0,95 (câmbio fixo prudente) + 3 € de direitos quando sai da China. Portes para Portugal: 32 reais da API da CJ (api_portes); 5 ESTIMADOS pela tabela dos nichos anteriores (CJPacket Ordinary I: 4,27 USD + 0,01335 USD/g + 0,70 USD), porque a CJ não devolveu os portes desses. Preços de 16,00 € a 178,20 €. 21 ligados, 12 à espera de certificado ou documento, 4 desligados por outro motivo. 0 vêm de armazém na UE.
+Público (publico=true, ordem do Danilo de 04/12). 37 produtos da CJ (Organização do carro 10, Conforto 8, Limpeza 9, Inverno e sol 10). Preço = 2 x custo; custo = (preço CJ + envio estimado) x 0,95 (câmbio fixo prudente) + 3 € de direitos quando sai da China. Portes para Portugal: 32 reais da API da CJ (api_portes); 5 ESTIMADOS pela tabela dos nichos anteriores (CJPacket Ordinary I: 4,27 USD + 0,01335 USD/g + 0,70 USD), porque a CJ não devolveu os portes desses. Preços de 16,00 € a 178,20 €. 18 ligados, 12 à espera de certificado ou documento, 7 desligados por outro motivo. 0 vêm de armazém na UE.
 
 Legenda: [UE] armazém na União Europeia (fica à frente na subcategoria); [DESTAQUE] o mais vendido da subcategoria entre os ligados; [DESLIGADO: motivo] entra com ativo=false.
 
-## Organização do carro (10 produtos, 9 ligados)
+## Organização do carro (10 produtos, 7 ligados)
 
 - Organizador para a fresta do banco, preto — 18,88 € (custo 9,44 €; CJ 0,88 USD + portes CJ para PT 5,90 USD (CJPacket Ordinary, 5-9 dias); 168 g; listed 1388; armazém China; SKU CJQCNBQC00006-Black-1pc; cj:8ACBE6D4-4759-4CF7-A5F7-46B84DD9B3A9) [DESTAQUE] variante: Black-1pc
-- Tiras para tapar a fresta dos bancos, pretas, 2 unidades — 20,14 € (custo 10,07 €; CJ 1,85 USD + portes CJ para PT 5,59 USD (CJPacket Ordinary, 5-9 dias); 144 g; listed 998; armazém China; SKU CJQC116418701AZ; cj:1402082115910242304) variante: Black-2PCS; a ficha não traz medidas
+- Tiras para tapar a fresta dos bancos, pretas, 2 unidades — 20,14 € (custo 10,07 €; CJ 1,85 USD + portes CJ para PT 5,59 USD (CJPacket Ordinary, 5-9 dias); 144 g; listed 998; armazém China; SKU CJQC116418701AZ; cj:1402082115910242304) [DESLIGADO: marca na foto] variante: Black-2PCS; a ficha não traz medidas; desligado pela Claude.ai ao ver as fotos (04/12 10:10, e2e_log 22222): tiras «PERFORMANCE» com as riscas da BMW M
 - Saco do lixo para pendurar no carro, preto — 29,70 € (custo 14,85 €; CJ 4,21 USD + portes CJ para PT 8,26 USD (CJPacket Ordinary, 5-9 dias); 350 g; listed 914; armazém China; SKU CJQCQCQC00599-Black; cj:FEE5E8A0-B361-45F1-AF3C-B456DA84B7B5) variante: Black (única)
 - Tira para tapar a fresta do banco, preta — 17,96 € (custo 8,98 €; CJ 1,27 USD + portes CJ para PT 5,02 USD (CJPacket Ordinary, 5-9 dias); 100 g; listed 320; armazém China; SKU CJHS180054801AZ; cj:1680054811196133376) variante: Black; a ficha não traz medidas; parecido com o 1402082115910242304 (aquele é pack de 2)
 - Caixas para a fresta dos bancos, pretas, 2 unidades — 40,58 € (custo 20,29 €; CJ 4,93 USD + envio estimado ~13,27 USD; 622 g; listed 287; armazém China; SKU CJQCNBQC00146-Black-A pair; cj:A3FF50AC-638C-4834-8627-36FBDDCB3EA5) variante: Black-A pair (não é a 1.ª variante: portes por estimativa); escolhido o par preto para não haver dúvida entre lado esquerdo e direito
 - Caixote do lixo dobrável para o carro, preto — 19,70 € (custo 9,85 €; CJ 0,64 USD + portes CJ para PT 6,57 USD (CJPacket Ordinary, 5-9 dias); 220 g; listed 183; armazém China; SKU CJYD193034301AZ; cj:1739517848013250560) variante: Black (única); a ficha não traz medidas
 - Caixote do lixo com tampa de mola, branco com astronauta — 42,28 € (custo 21,14 €; CJ 7,41 USD + portes CJ para PT 11,68 USD (CJPacket Ordinary, 5-9 dias); 613 g; listed 166; armazém China; SKU CJQC159154401AZ; cj:1582920163937234944) variante: Astronaut White; ver se o desenho é personagem registada
-- Caixa organizadora dobrável para a mala do carro, azul — 32,86 € (custo 16,43 €; CJ 2,89 USD + portes CJ para PT 11,25 USD (CJPacket Ordinary, 5-9 dias); 580 g; listed 143; armazém China; SKU CJQCQCQC00595-Blue; cj:0A922ED3-0798-406E-AF31-1EA4993E7E52) variante: Blue
+- Caixa organizadora dobrável para a mala do carro, azul — 32,86 € (custo 16,43 €; CJ 2,89 USD + portes CJ para PT 11,25 USD (CJPacket Ordinary, 5-9 dias); 580 g; listed 143; armazém China; SKU CJQCQCQC00595-Blue; cj:0A922ED3-0798-406E-AF31-1EA4993E7E52) [DESLIGADO: marca na foto] variante: Blue; desligado pela Claude.ai ao ver as fotos (04/12 10:10, e2e_log 22222): organizador com marcas de comida ao fundo
 - Caixote do lixo dobrável de 6 litros para o carro, preto — 29,44 € (custo 14,72 €; CJ 3,81 USD + portes CJ para PT 8,53 USD (CJPacket Ordinary, 5-9 dias); 370 g; listed 112; armazém China; SKU CJQCQCQC00951-Black; cj:A93A06C1-148F-45F7-9662-0286761DADA7) variante: Black (única)
 - Caixa organizadora dobrável com pegas, preta, 32 x 23 x 47 cm — 46,34 € (custo 23,17 €; CJ 2,96 USD + portes CJ para PT 18,27 USD (CJPacket Ordinary, 5-9 dias); 1120 g; listed 43; armazém China; SKU CJYD271682701AZ; cj:2601070805371634200) [DESLIGADO: preço por confirmar: peso da CJ (1120 g para uma caixa de tecido dobrável dá 46,34 €)] variante: Black-32x23x47CM; 1120 g na CJ (confirmar peso); DESLIGADO pelo refinador: 46,34 € com os portes reais (18,27 USD) para uma caixa de 2,96 USD
 
-## Conforto (8 produtos, 4 ligados)
+## Conforto (8 produtos, 3 ligados)
 
 - Conjunto de capas universais para os bancos, cinzento — 73,08 € (custo 36,54 €; CJ 6,04 USD + portes CJ para PT 29,27 USD (CJPacket Ordinary, 5-9 dias); 600 g; listed 572; armazém China; SKU CJQCNBQC00181-Grey; cj:30DDEDD0-A40A-4C21-A93A-59081F02BAE3) [DESLIGADO: capa de banco: confirmar compatibilidade com airbags laterais] variante: Grey; DESLIGADO: a ficha não fala de airbags laterais
-- Capa de silicone antiderrapante para volante, preta — 24,90 € (custo 12,45 €; CJ 2,80 USD + envio estimado ~7,15 USD; 163 g; listed 481; armazém China; SKU CJQCNBFX00011-black-34-40; cj:EF6D7863-BBFA-4152-8B7A-59CF819D9A92) [DESTAQUE] variante: black-34 (SKU black-34-40) (não é a 1.ª variante: portes por estimativa; a 1.ª era rosa); confirmar o diâmetro: a ficha diz 33 a 40 cm e o SKU 34-40
+- Capa de silicone antiderrapante para volante, preta — 24,90 € (custo 12,45 €; CJ 2,80 USD + envio estimado ~7,15 USD; 163 g; listed 481; armazém China; SKU CJQCNBFX00011-black-34-40; cj:EF6D7863-BBFA-4152-8B7A-59CF819D9A92) [DESLIGADO: marca na foto] variante: black-34 (SKU black-34-40) (não é a 1.ª variante: portes por estimativa; a 1.ª era rosa); confirmar o diâmetro: a ficha diz 33 a 40 cm e o SKU 34-40; desligado pela Claude.ai ao ver as fotos (04/12 10:10, e2e_log 22222): capas em volantes da Ford, com o logótipo à vista
 - Capa de volante em peluche, cinzenta — 26,06 € (custo 13,03 €; CJ 1,95 USD + portes CJ para PT 8,61 USD (CJPacket Ordinary, 5-9 dias); 376 g; listed 274; armazém China; SKU CJQCNBFX00023-Grey; cj:12BE473D-D5D1-4685-9A2F-1B274A692FC3) [DESLIGADO: capa de volante: a ficha não diz o diâmetro; confirmar com o fornecedor] variante: Grey; DESLIGADO até se saber o diâmetro
-- Almofada lateral para o apoio de cabeça, preta — 41,72 € (custo 20,86 €; CJ 9,63 USD + portes CJ para PT 9,17 USD (CJPacket Ordinary, 5-9 dias); 420 g; listed 267; armazém China; SKU CJQCNBQC00261-Black; cj:4D77CC4A-C1BF-47DF-962E-FFA7BF490916) variante: Black
+- Almofada lateral para o apoio de cabeça, preta — 41,72 € (custo 20,86 €; CJ 9,63 USD + portes CJ para PT 9,17 USD (CJPacket Ordinary, 5-9 dias); 420 g; listed 267; armazém China; SKU CJQCNBQC00261-Black; cj:4D77CC4A-C1BF-47DF-962E-FFA7BF490916) [DESTAQUE] variante: Black
 - Capa de volante em tecido, cor café — 16,00 € (custo 8,00 €; CJ 0,72 USD + portes CJ para PT 4,54 USD (CJPacket Ordinary, 5-9 dias); 63 g; listed 262; armazém China; SKU CJQCNBFX00020-Coffee; cj:91DF9B9D-EFF1-463A-91FE-6749C8B83D73) [DESLIGADO: falta a composição das fibras (Reg. (UE) 1007/2011): pedir ao fornecedor (a ficha só diz «tecido»)] variante: Coffee; DESLIGADO pelo refinador: têxtil sem composição
 - Conjunto de capas para 5 bancos, preto — 178,20 € (custo 89,10 €; CJ 21,81 USD + portes CJ para PT 68,82 USD (CJPacket Sensitive Oversize Line, 8-16 dias); 3020 g; listed 217; armazém China; SKU CJQC102261801AZ; cj:1365247070897836032) [DESLIGADO: capa de banco: confirmar compatibilidade com airbags laterais; preço por confirmar: peso da CJ (3020 g dá 178,20 €)] variante: Black; DESLIGADO: a ficha não fala de airbags laterais; com os portes reais (68,82 USD) dá 178,20 €
 - Almofada lombar para o carro ou cadeira, caqui — 28,64 € (custo 14,32 €; CJ 2,49 USD + portes CJ para PT 9,43 USD (CJPacket Ordinary, 5-9 dias); 440 g; listed 187; armazém China; SKU CJJT128583601AZ; cj:1437600391234719744) variante: Khaki
@@ -55,21 +55,23 @@ Legenda: [UE] armazém na União Europeia (fica à frente na subcategoria); [DES
 
 ## Contagem por subcategoria
 
-- organizacao-carro: 10 produtos, 9 ligados, 0 na UE
-- conforto-carro: 8 produtos, 4 ligados, 0 na UE
+- organizacao-carro: 10 produtos, 7 ligados, 0 na UE
+- conforto-carro: 8 produtos, 3 ligados, 0 na UE
 - limpeza-carro: 9 produtos, 1 ligados, 0 na UE
 - inverno-sol: 10 produtos, 7 ligados, 0 na UE
-- TOTAL: 37 produtos, 21 ligados, 0 na UE
+- TOTAL: 37 produtos, 18 ligados, 0 na UE
 
 ## Antes de abrir
 - Portes: 32 com os portes reais da api_portes (fase_b.py portes, md5 217d20a737c3244d5c983520b3e677a5); 5 continuam estimados porque não são a 1.ª variante: A3FF50AC, EF6D7863, 1472837261220515840, 8642783D, 3310E47E.
 - Ver as fotos (não se conseguiram abrir daqui: o proxy recusa cf.cjdropshipping.com): logótipos de marcas de carros nas capas de volante e de bancos e nas almofadas (EF6D7863, 91DF9B9D, 12BE473D, 30DDEDD0, 1365247070897836032, 4D77CC4A, 1472837261220515840) e nas capas do para-brisas; o desenho do astronauta do 1582920163937234944 (personagem registada?).
 - Capas de banco 30DDEDD0 e 1365247070897836032: só ligar com a confirmação escrita do fornecedor de que são compatíveis com airbags laterais (costura que rasga). O 1365247070897836032 dá 178,20 € com os portes reais (3020 g): ver se vale a pena.
 - Gel B7BD3459: pedir a ficha de segurança (SDS) e o rótulo CLP; estes géis podem levar boratos. A CJ classifica-o em Brinquedos.
-- Capas de volante: 12BE473D sem diâmetro (desligada); EF6D7863 ligada com 33 a 40 cm (ficha) e SKU 'black-34-40', confirmar que a variante preta serve a medida comum de 38 cm.
+- Capas de volante: 12BE473D sem diâmetro (desligada); EF6D7863 desligada (marca na foto: volante da Ford); a ficha dá 33 a 40 cm (ficha) e SKU 'black-34-40', confirmar que a variante preta serve a medida comum de 38 cm.
 - 1422487068914880512 (o mais vendido, listed 3202): pedir as medidas do tamanho pequeno e do grande antes de ligar.
 - 8642783D: a ficha recomenda o tamanho grande; confirmar que 147 x 100 cm cobre um para-brisas comum. 42FFEC64 desligada (pelo Juiz): a variante chama-se 'Green' mas a ficha só fala de preto e prateado; confirmar a cor ou trocar para a variante preta.
 - Sem medidas na ficha: 1402082115910242304, 1680054811196133376, 1739517848013250560, 1472837261220515840, 1605750170052997120 (e o '4 em 1' não é explicado). 1485541716651020288: o nome fala em escova e raspador, a ficha só descreve a pá de 93 cm.
 - Pesos e preços: 2601070805371634200 desligado (1120 g, 46,34 €); 1365247070897836032 dá 178,20 € (3020 g); A3FF50AC par com 622 g (40,58 €, portes estimados): confirmar se vale a pena.
 - Composição das fibras (Reg. (UE) 1007/2011): pedir ao fornecedor a dos 7 panos/toalhas de microfibra, da capa de volante 91DF9B9D e da capa de para-brisas 1382632928298799104; com ela, ligam-se.
-- Ligados por subcategoria: organização 9 de 10, conforto 4 de 8, limpeza 1 de 9 (só o pano 9ADD5FDA), inverno e sol 7 de 10. Produtos parecidos: 8 panos/toalhas de microfibra, 2 tiras para a fresta, 3 caixotes do lixo, 4 capas exteriores para o para-brisas; não se tiraram para não baixar de 8.
+- Ligados por subcategoria: organização 7 de 10, conforto 3 de 8, limpeza 1 de 9 (só o pano 9ADD5FDA), inverno e sol 7 de 10. Produtos parecidos: 8 panos/toalhas de microfibra, 2 tiras para a fresta, 3 caixotes do lixo, 4 capas exteriores para o para-brisas; não se tiraram para não baixar de 8.
+
+**Fotos:** FOTOS (regra da Claude.ai de 04/12 10:10): foto com marca, logótipo de carro ou embalagens de marca ao fundo fica fora ou desligada com o motivo 'marca na foto'. Daqui não se veem as fotos (a CJ dá 403): a Claude.ai vê as fotos dos ligados antes de aplicar e desliga os que tiverem marca.

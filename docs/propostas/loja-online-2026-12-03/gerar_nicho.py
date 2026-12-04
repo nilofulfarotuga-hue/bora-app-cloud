@@ -17,6 +17,10 @@ Uso: python3 -I gerar_nicho.py entrada.json pasta_saida
 """
 import json
 import re
+
+REGRA_FOTOS = ("FOTOS (regra da Claude.ai de 04/12 10:10): foto com marca, logótipo de carro ou embalagens de marca ao fundo fica "
+               "fora ou desligada com o motivo 'marca na foto'. Daqui não se veem as fotos (a CJ dá 403): a Claude.ai vê as fotos "
+               "dos ligados antes de aplicar e desliga os que tiverem marca.")
 import sys
 from decimal import Decimal, ROUND_HALF_UP
 from pathlib import Path
@@ -106,6 +110,9 @@ def main() -> None:
             raise SystemExit(f"{p['id']}: subcategoria {p['sub']} não existe")
         if not p["imagens"]:
             raise SystemExit(f"{p['id']}: sem fotos")
+        # Claude.ai 04/12 10:10: foto com marca, logótipo de carro ou embalagens de marca ao fundo -> fora ou desligado.
+        if "marca na foto" in ((p.get("motivo_desligado") or "") + " " + (p.get("extra_lista") or "")).lower() and p["ativo"]:
+            raise SystemExit(f"{p['id']}: marcado 'marca na foto' mas está ligado")
 
     # ordem: por subcategoria; UE à frente (ordem_manual 1..), depois listed desc
     por_sub = {s: [] for s in sub_slugs}
@@ -163,6 +170,7 @@ def main() -> None:
 -- Preços de {eur(min(precos))} a {eur(max(precos))}. Ordem: UE à frente (ordem_manual), depois cj_listas (listed da CJ).
 -- Não mexe em nenhum outro nicho, preço ou comissão. Dados lidos de public.cj_recolha (recolha da Claude.ai de 04/12).
 {cab}
+-- {REGRA_FOTOS}
 
 -- 1) O nicho, {pub_txt}.
 insert into public.loja_online_nichos (slug, nome, ordem, ativo, publico)
@@ -255,6 +263,7 @@ on conflict (shopify_product_id) do nothing;
     md.append("")
     for bloco in d.get("lista_fim", []):
         md.append(bloco)
+    md += ["", f"**Fotos:** {REGRA_FOTOS}"]
     (saida / f"{nome_ficheiro}.LISTA.md").write_text("\n".join(md).rstrip() + "\n", encoding="utf-8")
     print(f"{nome_ficheiro}: {len(todos)} produtos ({contagem}); {resumo_lig}; publico={pub_sql}; UE {n_ue}; "
           f"preços {eur(min(precos))}..{eur(max(precos))}")

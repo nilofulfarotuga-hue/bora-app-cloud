@@ -29,21 +29,21 @@
   }
  ],
  "cabecalho": [
-  "ESCOLHA: 40 dos 47 pids da fase A (molduras-quadros 10 (3 desligados), paredes-prateleiras 12 (5 desligados), plantas-vasos 9 (9 desligados: a app esconde a subcategoria), texteis-decor 9 (7 desligados)); 16 ligados. Sem iluminação (precisa de CE): o slug fica, o nome do nicho é só 'Decoração'. Variante = a 1.ª da CJ, salvo 2 trocadas (prateleira 1413805912803643392: 1 unidade em vez do conjunto de 2; capa 66017332: 1 capa em vez de um 'conjunto' sem número).",
+  "ESCOLHA: 40 dos 47 pids da fase A (molduras-quadros 10 (3 desligados), paredes-prateleiras 12 (5 desligados), plantas-vasos 9 (9 desligados: a app esconde a subcategoria), texteis-decor 9 (8 desligados)); 15 ligados. Sem iluminação (precisa de CE): o slug fica, o nome do nicho é só 'Decoração'. Variante = a 1.ª da CJ, salvo 2 trocadas (prateleira 1413805912803643392: 1 unidade em vez do conjunto de 2; capa 66017332: 1 capa em vez de um 'conjunto' sem número).",
   "FORA (7): moldura 2F05DB72 (ficha vazia, só 'custom frame', categoria da CJ 'Action & Toy Figures'); capas 58898707 (padrão 'Cartoon/Animation', 7 a 16 USD por 75 g: não bate) e 887AFF65 (estilo 'cartoon', modelos só com letras: risco de personagens); capa 384B0D18 ('linho' no nome mas a ficha diz fibra química; padrão 'festivo' sem se saber qual); vasos de cerâmica pesados e frágeis com mais de 2 kg: 2604090321021624600 (2,1 kg, a ficha diz cerâmica e vidro), 2603050338231605200 (2,6 kg, 31 USD) e 2602140224101608800 (3,1 kg, 15 USD). O refinador não tirou mais nenhum.",
   "DESLIGADOS (24): 10 à espera de documento (Reg. (UE) 1007/2011, composição das fibras em falta, incompleta ou contraditória: tapeçarias 1379994028250107904, 1520681246752518144, 473E8976; capas 25DA13B3, BCEAC493, 1383289248605671424, A85BC321, 1418848445246083072, 30D14514 e, pelo refinador, 1357226877844066304 (poliéster '90 a 100 %' e enchimento de PP por esclarecer)); 9 por medidas (7 sem medidas na ficha: prateleira 2411060422051617800, suporte de vasos 1382164897235865600, vasos 2604020205331600300, 2601241540061631900, 2602180625011632700, 2602271515581634500, 2604121228101635000; a moldura 1689871804032102400 com medidas contraditórias; pelo refinador a moldura 1630450779268067328, que só diz '6 polegadas'); 1 por medidas e cor (moldura 2504280649111627700, pelo refinador); vaso de parede 1492363716761620480 (não se sabe se traz flores); 3 por preço por confirmar, pelo refinador (prateleira 1413805912803643392 a 73,42 €, cesto de vime 93C6F8D1 a 51,22 €, planta artificial 2608270900471605100 a 50,98 €). Nenhum espera certificado CE (nada elétrico, a pilha, com chama ou para alimentos entrou).",
   "PORTES: 38 com os portes reais da CJ para PT (api_portes: o método mais barato que chega em 20 dias ou menos, ordem da Claude.ai de 04/12 09:33); 2 estimados por não serem a 1.ª variante (1 ligado: capa 66017332; a prateleira 1413805912803643392 está desligada)",
   "ARMAZÉM: a ficha da CJ não traz stock por país; a api_portes calcula sempre a sair da China, por isso todos contam como China (3 € de direitos, 7 a 17 dias; 7 a 18 quando o método da CJ leva até 16 dias)",
-  "REFINADOR (04/12): 16 ligados de 20,24 € a 42,94 €; 6 desligados a mais (2 molduras por medidas/cor, 1 capa por composição, 3 por preço), textos acertados em 6 (moldura 1630450779268067328, moldura 2504280649111627700, moldura 1384093804713349120, tapeçaria E0873811 50 x 40 cm, vaso 2601241540061631900 'modelo lírio', protetor de sofá 2E58E746); nenhuma medida dos vasos estava escondida no texto, nas variantes ou no SKU."
+  "REFINADOR (04/12): 16 ligados (15 depois do Juiz: protetor de sofá 2E58E746 desligado, composição em intervalos) de 20,24 € a 42,94 €; 6 desligados a mais (2 molduras por medidas/cor, 1 capa por composição, 3 por preço), textos acertados em 6 (moldura 1630450779268067328, moldura 2504280649111627700, moldura 1384093804713349120, tapeçaria E0873811 50 x 40 cm, vaso 2601241540061631900 'modelo lírio', protetor de sofá 2E58E746); nenhuma medida dos vasos estava escondida no texto, nas variantes ou no SKU."
  ],
  "lista_intro": [],
  "lista_fim": [
   "## Antes de abrir",
-  "- Ligados: 16 (molduras 7, paredes e prateleiras 7, têxteis 2, plantas e vasos 0). Plantas artificiais e vasos fica sem nenhum ligado e a app esconde-a: 7 vasos/suportes sem medidas, 1 vaso de parede sem se saber se traz flores, e o cesto de vime (51,22 €) e a planta artificial (50,98 €) desligados por preço.",
+  "- Ligados: 15 (molduras 7, paredes e prateleiras 7, têxteis 1, plantas e vasos 0). Plantas artificiais e vasos fica sem nenhum ligado e a app esconde-a: 7 vasos/suportes sem medidas, 1 vaso de parede sem se saber se traz flores, e o cesto de vime (51,22 €) e a planta artificial (50,98 €) desligados por preço.",
   "- Preço por confirmar (desligados): planta artificial 2608270900471605100 (0,94 USD, mas a CJ manda-a pela linha de volumes a 22,73 USD: 50,98 €), cesto de vime 93C6F8D1 (18,92 USD de portes: 51,22 €; ver a variante média, 4,49 USD), prateleira 1413805912803643392 (portes por estimativa com 1,85 kg: 73,42 €; pedir os portes reais desta variante).",
   "- Portes: 38 reais da api_portes (CJPacket, 5 a 9 dias); 2 por estimativa por não serem a 1.ª variante (capa 66017332, ligada, e a prateleira 1413805912803643392). Pedir os portes reais destas 2 variantes.",
   "- Ver as fotos (não se conseguiram abrir daqui): o anjo da moldura 33A3DA22 (a ficha diz 'cartoon': tem de ser um anjo genérico, sem personagem), o padrão de animais da capa 66017332 (G16, ligada: sem personagens), a cor da moldura 1097A796 (variante única: o texto não diz a cor), e se as fotos têm marcas de água ou logótipos.",
-  "- Composição em fibras (Reg. (UE) 1007/2011): os 6 têxteis ligados dizem a fibra da ficha no texto (tapeçarias E0873811, 1364127069843361792 (100 % algodão), D1735032 e a borla 1ECF52F7: corda de algodão; capa 66017332: poliéster; protetor de sofá 2E58E746: algodão 40-45 %, poliéster 45-50 %, viscose 10 %). Pedir ao fornecedor as percentagens exatas do protetor de sofá; os 10 desligados por composição só ligam com ela.",
+  "- Composição em fibras (Reg. (UE) 1007/2011): os 5 têxteis ligados dizem a fibra da ficha no texto (tapeçarias E0873811, 1364127069843361792 (100 % algodão), D1735032 e a borla 1ECF52F7: corda de algodão; capa 66017332: poliéster). O protetor de sofá 2E58E746 (algodão 40-45 %, poliéster 45-50 %, viscose 10 %) ficou desligado pelo Juiz: intervalos não são percentagens; pedir as exatas; os 11 desligados por composição só ligam com ela.",
   "- Capas de almofada: a única ligada (66017332) diz 'só a capa, sem enchimento' porque a ficha diz 'Filling material: none'. A 1357226877844066304 (desligada) tem na ficha enchimento de PP: confirmar se é só a capa.",
   "- Medidas: 7 desligados só por falta de medidas (5 vasos, 1 prateleira, 1 suporte de vasos); a moldura 1630450779268067328 só diz '6 polegadas' (na CJ, '6 inch' é a foto de 10 x 15 cm) e a 2504280649111627700 diz '30X20' sem dizer de quê. Pedir ao fornecedor as medidas (altura e diâmetro/largura) e ligar quando vierem.",
   "- Vidro: as molduras 1415850907907788800 e 33A3DA22 têm vidro (leves, 240 e 400 g); a descrição avisa. Nenhum produto de vidro acima de 2 kg ficou.",
@@ -1103,7 +1103,7 @@
    "sku": "CJJJJFCS01472-Sky blue-70X120CM",
    "sub": "texteis-decor",
    "titulo": "Protetor de sofá azul-céu, 70 x 120 cm",
-   "descricao": "Pano para cobrir e proteger o assento do sofá, também serve no banco da janela. Cor azul-céu, 70 x 120 cm. Algodão (40 a 45 %), poliéster (45 a 50 %) e viscose (10 %), segundo o fornecedor. Lavar à mão ou na máquina em programa delicado, até 30 °C; pode encolher 3 a 5 %.",
+   "descricao": "Pano para cobrir e proteger o assento do sofá, também serve no banco da janela. Cor azul-céu, 70 x 120 cm. Lavar à mão ou na máquina em programa delicado, até 30 °C; pode encolher 3 a 5 %.",
    "imagens": [
     "https://cf.cjdropshipping.com/2049/2767383433459.jpg",
     "https://cf.cjdropshipping.com/2049/18806809144186.jpg",
@@ -1122,8 +1122,8 @@
     "metodo": "CJPacket Ordinary",
     "dias": "5-9"
    },
-   "ativo": true,
-   "motivo_desligado": null,
+   "ativo": false,
+   "motivo_desligado": "composição em intervalos: pedir as percentagens exatas de cada fibra (Reg. (UE) 1007/2011)",
    "extra_lista": "variante: Sky blue-70X120CM; o nome da CJ diz 'cushion cover' mas é um protetor de assento de sofá (há de 70 x 70 a 70 x 240 cm); a composição vem em intervalos (40-45/45-50/10): pedir as percentagens exatas"
   },
   {

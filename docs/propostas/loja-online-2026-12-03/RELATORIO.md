@@ -51,3 +51,6 @@ quem aplica vê as fotos dos ligados antes.
   12 à espera de documento (9 têxteis sem composição das fibras, 2 capas de banco por causa dos airbags, 1 gel sem rótulo CLP),
   4 desligados por outro motivo (medidas, preço, cor). Portes reais em 32. Preços 16,00 € a 178,20 € (o de 178,20 € desligado).
   Limpeza só com 1 ligado até chegar a composição dos panos.
+- **Produção (Claude.ai, 04/12 10:10):** C5, C6, C7 e C8 aplicados do commit 9773822, públicos, preço 2 x custo. Ao ver as fotos
+  desligou 8 por marca/logótipo na foto (e2e_log 22222): 5 no desporto, 3 no carro. O repo foi acertado igual à produção
+  (motivo "marca na foto"): ligados desporto 28, informática 33, roupa 7, carro 18. Regra nova no gerador, no ajudante e no Juiz.

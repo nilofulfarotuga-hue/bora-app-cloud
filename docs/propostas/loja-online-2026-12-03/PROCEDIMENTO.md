@@ -62,3 +62,9 @@ desligado. O relatório de cada nicho diz quantos ficaram ligados e quantos à e
 | 15 | bebe | 170 | refeicao-silicone, passeio, banho, cuidados, arrumacao-bebe |
 
 Mapa termo → subcategoria: ver `TERMOS.json` (os termos estão pela ordem destas subcategorias).
+
+## Fotos com marca (Claude.ai, 04/12 10:10)
+Foto com marca, logótipo de carro ou embalagens de marca ao fundo fica fora ou desligada (motivo "marca na foto"). A Claude.ai
+vê as fotos dos ligados antes de aplicar cada nicho (daqui a CJ dá 403). Na 1.ª aplicação (C5 a C8, commit 9773822) desligou
+8 por isto (e2e_log 22222): 5 no desporto e 3 no carro; o repo foi acertado para ficar igual à produção. O Juiz verifica que
+nenhum produto com essa marcação está ligado e que nenhum texto fala de marca ou logótipo de terceiros.

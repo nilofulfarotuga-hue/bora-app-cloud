@@ -13,6 +13,7 @@
 -- DESLIGADOS (3): 2411180959391613400 traz óleo de manutenção (falta rótulo CLP do fornecedor); pelo refinador: D50E2A54 e 7A0D1F06, preço por confirmar: peso da CJ incoerente (variante muito mais pesada do que o produto) dá 92,42 € e 41,54 € (com os portes reais da CJ, que também usam o peso da variante). Nada elétrico, nada em contacto com alimentos, nada de EPI; as capas levam o tamanho no título.
 -- PORTES: 27 com os portes reais da CJ para PT (api_portes: o método mais barato que chega em 20 dias ou menos, ordem da Claude.ai de 04/12 09:33); 9 estimados (variante que não é a 1.ª ou sem portes)
 -- ARMAZÉM: a ficha da CJ não traz stock por país; a api_portes calcula sempre a sair da China, por isso todos contam como China (3 € de direitos, 7 a 17 dias; 7 a 18 quando o método da CJ leva até 16 dias)
+-- FOTOS (regra da Claude.ai de 04/12 10:10): foto com marca, logótipo de carro ou embalagens de marca ao fundo fica fora ou desligada com o motivo 'marca na foto'. Daqui não se veem as fotos (a CJ dá 403): a Claude.ai vê as fotos dos ligados antes de aplicar e desliga os que tiverem marca.
 
 -- 1) O nicho, PÚBLICO (publico=true), por ordem do Danilo de 04/12 às 09:17: aparece na app; só os ligados se veem.
 insert into public.loja_online_nichos (slug, nome, ordem, ativo, publico)

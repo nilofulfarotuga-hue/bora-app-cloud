@@ -57,3 +57,10 @@ Pasta: `docs/propostas/loja-online-2026-12-03/` (corre os comandos daqui). Supab
 ## Relatório (curto, em português)
 Quantos por subcategoria (total/desligados), o que saiu e porquê, variantes que não são a 0, resultado do `verificar`, e
 alertas (fotos com marca, tamanhos, dúvidas de certificado).
+12. **Fotos com marca** (regra da Claude.ai, 04/12 10:10): foto com marca, logótipo de carro ou embalagens de marca ao fundo
+   fica fora ou desligada com o motivo "marca na foto". Daqui as fotos não abrem (403), por isso a Claude.ai vê as fotos dos
+   ligados antes de aplicar cada nicho; se a ficha ou o nome já falarem de marca, logótipo ou modelo de carro, desliga logo.
+   O `gerar_nicho.py` recusa um produto marcado "marca na foto" que esteja ligado e põe a regra no SQL e na LISTA.
+13. **Composição com mais de uma fibra** (Juiz, 04/12): o Reg. (UE) 1007/2011 (art. 9.º) pede a percentagem exata de cada fibra,
+   por ordem decrescente. Intervalos ("40-45 %") ou fibras sem percentagens ("poliéster e poliuretano") = desligado com
+   "composição incompleta / em intervalos: pedir as percentagens exatas".

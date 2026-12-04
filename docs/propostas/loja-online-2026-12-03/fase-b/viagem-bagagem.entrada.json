@@ -29,9 +29,9 @@
   }
  ],
  "cabecalho": [
-  "ESCOLHA: 39 dos 48 pids da fase A (organizacao-mala 10, conforto-viagem 7, seguranca-mala 10, arrumacao-viagem 12); 30 ligados, 9 desligados. Variante = sempre a 1.ª da CJ.",
+  "ESCOLHA: 39 dos 48 pids da fase A (organizacao-mala 10, conforto-viagem 7, seguranca-mala 10, arrumacao-viagem 12); 26 ligados, 13 desligados (4 pelo refinador). Variante = sempre a 1.ª da CJ.",
   "FORA (9): saco de sapatos transparente com ficha incoerente (fala de sapatos de senhora e salto, sem medidas) (1393457685470515200); conjunto de 5 sacos de rede a ~47 € (10,09 USD + 11,73 de portes), repetido de conjuntos mais baratos (1680030527069364224); almofada de pescoço com texto de anúncio de marca («TRVL+ Pillow», «patented design») e promessas contra dores (1474991593315504128); almofada com ficha vazia que só repete o nome e fala em «cervical» (594DC3B4); almofada insuflável com marca na ficha («Brand: Qimulin») (A9D6456C); máscara de compressa quente/fria contra «fadiga ocular» e «febre» (promessa de saúde) (1721805942188154880); kit máscara + almofada de 1 kg, ficha copiada do 1397526565356703744 (nome diz seda, material diz poliéster), ~55 € (1729802385800826880); «correia» de trolley que não se percebe o que é, sem material, 9,72 USD (9D9D80B2); cinta com cadeado da série «Travelkin» (marca) e variantes com a sigla de certificação americana (84272DF3). Nada elétrico, LED, a pilha ou bateria; sem adaptadores de tomada nem balanças eletrónicas (já fora na fase A).",
-  "DESLIGADOS (9): têxteis sem composição das fibras (Reg. (UE) 1007/2011): 9A645A95, 479E2C57, 34D7CB94, 2411190532531619600 (máscaras e almofadas); 1410063618946502656 (a ficha diz seda de amoreira e o campo do material diz plástico); 2611181213041630500 (quantidade por confirmar: 8 peças no nome, 3 na embalagem); 1547849520900485120 (etiqueta que a ficha diz ser de pele de vaca: pede prova); 4D1BE6CD e B30B260F (preço por confirmar: 42,12 € e 50,64 € com os portes reais).",
+  "DESLIGADOS (13): têxteis sem composição das fibras ou com composição incompleta (Reg. (UE) 1007/2011): 9A645A95, 479E2C57, 34D7CB94, 2411190532531619600 (máscaras e almofadas; a do dónute também tem de ser vista na foto por parecer peluche); 1410063618946502656 (a ficha diz seda de amoreira e o campo do material diz plástico); 1397526565356703744 (poliéster e poliuretano sem percentagens, pelo refinador); 2611181213041630500 (quantidade por confirmar: 8 peças no nome, 3 na embalagem); 82074080 (cor por confirmar: variante rosa e o texto da CJ diz cinzento, pelo refinador); 1744620225926008832 (cadeado: o nome fala em chave e em código e a ficha não diz o mecanismo, pelo refinador); 1547849520900485120 e 35F7A48E (etiquetas a 19,46 € e 19,96 €, contra 15-16 € das outras; material por confirmar: pele de vaca numa, PU/«leather» na outra; a 35F7A48E pelo refinador); 4D1BE6CD e B30B260F (preço por confirmar: 42,12 € e 50,64 € com os portes reais).",
   "PORTES: 39 com os portes reais da CJ para PT (api_portes: o método mais barato que chega em 20 dias ou menos, ordem da Claude.ai de 04/12 09:33); 0 estimados (variante que não é a 1.ª ou sem portes)",
   "ARMAZÉM: a ficha da CJ não traz stock por país; a api_portes calcula sempre a sair da China, por isso todos contam como China (3 € de direitos, 7 a 17 dias; 7 a 18 quando o método da CJ leva até 16 dias)"
  ],
@@ -39,14 +39,14 @@
  "lista_fim": [
   "## Antes de abrir",
   "- Portes: os 39 têm os portes reais da api_portes (fase_b.py portes, md5 bc2a2f97c4d6aeb406bc3458a7958243), todos com a 1.ª variante.",
-  "- Cadeados (1624607285005791232, 1744620225926008832, 2502050236391611400): só de código mecânico; o nome da CJ traz a sigla de uma certificação americana, que não se escreveu em lado nenhum. O 1744620225926008832 diz «chave» e «código» no nome: confirmar na foto que é só de código.",
+  "- Cadeados: 1624607285005791232 e 2502050236391611400 ligados (a ficha diz abertura por código; o nome da CJ traz a sigla de uma certificação americana, que não se escreveu em lado nenhum). O 1744620225926008832 ficou desligado: o nome diz «chave» e «código» e a ficha não descreve o mecanismo; confirmar com o fornecedor (ou na foto) e só então voltar a escrever «de código» no texto.",
   "- Frascos de viagem 2602260256371600200 e FA3ADCFD: ligados só para cosmética (champô, gel, cremes), com o aviso de não usar com alimentos nem bebidas. O FA3ADCFD fala em FDA e em PET «food grade» na ficha: não se escreveu.",
-  "- Conforto em viagem só tem 7 (menos de 8) e só 2 ligados (máscara 3D 1397526565356703744, poliéster e poliuretano; almofada insuflável 1414094985904656384, PVC flocado). Pedir ao fornecedor a composição das fibras das máscaras 9A645A95, 34D7CB94 e 1410063618946502656 e das almofadas 479E2C57 e 2411190532531619600; com ela, ligam-se. A 2411190532531619600 (dónute): ver se parece peluche.",
-  "- Ver as fotos (não se conseguiram abrir daqui): estampados das etiquetas 1430742215432474624 e 35F7A48E e da capa F5B14197 (sem personagens nem marcas); letras na necessaire 1757964654749429760 (marca?); cor do conjunto 82074080 (o texto da CJ fala em cinzento, a variante é rosa); como se prende a etiqueta metálica 1577998642798145536.",
+  "- Conforto em viagem fica só com 1 ligado em 7 (almofada insuflável 1414094985904656384, PVC flocado: não é têxtil). A máscara 3D 1397526565356703744 desligou-se: a ficha diz poliéster e poliuretano sem percentagens e o Reg. (UE) 1007/2011 pede a percentagem de cada fibra. Nenhuma das outras fichas traz a composição (9A645A95 só diz espuma; 479E2C57, 34D7CB94 e 2411190532531619600 não dizem nada; 1410063618946502656 contradiz-se entre seda e plástico). Pedir ao fornecedor a composição em percentagem das 6; com ela, ligam-se. A 2411190532531619600 (dónute): ver também se parece peluche.",
+  "- Ver as fotos (não se conseguiram abrir daqui: o proxy recusa cf.cjdropshipping.com): estampados da etiqueta 1430742215432474624 e da capa F5B14197 (sem personagens nem marcas); letras na necessaire 1757964654749429760 (marca?); cor do conjunto 82074080 (desligado: o texto da CJ fala em cinzento, a variante é rosa); como se prende a etiqueta metálica 1577998642798145536.",
   "- Sem medidas na ficha: 2603171149031616200, DE6B64BE, 1752620057236086784, 1535182619825156096, 1365629399113797632, 1757964654749429760, F5B14197, 1744620225926008832, 2502050236391611400. 1440564545134399488: as 3 medidas da ficha não batem com os nomes das variantes. 1415295247579222016: falta o comprimento da cinta.",
-  "- Preços: sacos dobráveis 4D1BE6CD (42,12 €; portes de 17,82 USD para 270 g, estranho) e B30B260F (50,64 €, 1150 g) desligados até confirmar; etiquetas 1547849520900485120 (19,46 €, desligada) e 35F7A48E (19,96 €, ligada): ver se vale a pena.",
+  "- Preços: sacos dobráveis 4D1BE6CD (42,12 €; portes de 17,82 USD para 270 g, estranho) e B30B260F (50,64 €, 1150 g) desligados até confirmar; etiquetas 1547849520900485120 (19,46 €) e 35F7A48E (19,96 €) desligadas pelo preço, porque as outras 3 etiquetas ficam a 15-16 €: só valem a pena se o fornecedor provar a pele (1547849520900485120) ou baixar o preço.",
   "- 1403275093722927104: o nome da CJ fala de bloqueio RFID; não se escreveu (pede prova).",
-  "- Produtos parecidos: 4 sacos de sapatos (31392F67, 1534139353864351744, DE6B64BE, 1409785887499358208) e 3 cadeados de código; não se tiraram para não baixar de 8."
+  "- Produtos parecidos: 4 sacos de sapatos (31392F67, 1534139353864351744, DE6B64BE, 1409785887499358208) e 2 cadeados de código ligados; não se tiraram para não baixar de 8. Ligados por subcategoria: organização da mala 8 de 10, conforto em viagem 1 de 7, segurança da mala 7 de 10, arrumação de viagem 10 de 12."
  ],
  "produtos": [
   {
@@ -74,9 +74,9 @@
     "metodo": "CJPacket Ordinary",
     "dias": "5-9"
    },
-   "ativo": true,
-   "motivo_desligado": null,
-   "extra_lista": "variante: pink; a ficha não diz o material e o texto da CJ fala em cinzento: confirmar na foto que o conjunto rosa tem as 6 peças"
+   "ativo": false,
+   "motivo_desligado": "cor por confirmar: a variante chama-se «pink» e o texto da CJ diz que os sacos são todos cinzento neutro; confirmar a cor com o fornecedor",
+   "extra_lista": "variante: pink; a ficha não diz o material e o texto da CJ fala em cinzento: confirmar na foto que o conjunto rosa tem as 6 peças; DESLIGADO pelo refinador: dúvida de cor (lição do Juiz no C8); era o destaque da subcategoria"
   },
   {
    "id": "31392F67-9892-4379-9B21-1D920A8D1FAE",
@@ -113,7 +113,7 @@
    "sku": "CJYD279087901AZ",
    "sub": "organizacao-mala",
    "titulo": "Conjunto de 6 sacos organizadores de viagem, bege",
-   "descricao": "Conjunto de 6 sacos de tamanhos diferentes para separar a roupa, a roupa interior, o calçado e os produtos de higiene dentro da mala. Cor bege. Poliéster, segundo o fornecedor.",
+   "descricao": "Conjunto de 6 sacos para separar a roupa, a roupa interior, o calçado e os produtos de higiene dentro da mala. Cor bege. Poliéster, segundo o fornecedor.",
    "imagens": [
     "https://oss-cf.cjdropshipping.com/product/2026/03/17/11/5cc8eeeb-f478-42bf-ad57-24d89c4b286d_trans.jpeg",
     "https://oss-cf.cjdropshipping.com/product/2026/03/17/11/e901251b-fb9a-4d28-87d9-d06275deb3d4_trans.jpeg",
@@ -364,9 +364,9 @@
     "metodo": "CJPacket Ordinary",
     "dias": "5-9"
    },
-   "ativo": true,
-   "motivo_desligado": null,
-   "extra_lista": "variante: Black; o nome fala de tampões e de proteção do nariz, mas a variante é só a máscara (embalagem: máscara x1); a ficha não dá percentagens"
+   "ativo": false,
+   "motivo_desligado": "composição incompleta: a ficha diz «poliéster e poliuretano» sem percentagens; o Reg. (UE) 1007/2011 (art. 9.º) pede a percentagem de cada fibra: pedir ao fornecedor",
+   "extra_lista": "variante: Black; o nome fala de tampões e de proteção do nariz, mas a variante é só a máscara (embalagem: máscara x1); a ficha não dá percentagens; DESLIGADO pelo refinador: têxtil com duas fibras sem percentagens"
   },
   {
    "id": "1414094985904656384",
@@ -531,7 +531,7 @@
     "dias": "5-9"
    },
    "ativo": false,
-   "motivo_desligado": "falta a composição das fibras (Reg. (UE) 1007/2011): pedir ao fornecedor (a ficha só diz «tecido»)",
+   "motivo_desligado": "falta a composição das fibras (Reg. (UE) 1007/2011): pedir ao fornecedor (a ficha só diz «tecido»); ver também na foto se parece peluche (brinquedo: EN 71)",
    "extra_lista": "variante: Doughnuts; ver na foto se parece peluche (brinquedo: EN 71)"
   },
   {
@@ -626,8 +626,8 @@
    "vid": "1744620226001506304",
    "sku": "CJYD194356301AZ",
    "sub": "seguranca-mala",
-   "titulo": "Cadeado de código para a mala, vermelho-alaranjado",
-   "descricao": "Cadeado mecânico de código para fechos de malas e mochilas. Vermelho-alaranjado, 1 unidade. Plástico ABS, segundo o fornecedor.",
+   "titulo": "Cadeado para a mala, vermelho-alaranjado",
+   "descricao": "Cadeado para fechos de malas e mochilas. Vermelho-alaranjado, 1 unidade. Plástico ABS, segundo o fornecedor.",
    "imagens": [
     "https://cf.cjdropshipping.com/quick/product/b13da79a-fc4a-4584-827c-7e32e971f684.jpg",
     "https://cf.cjdropshipping.com/quick/product/79e4c3b3-452e-4f92-a09e-b3c79053404d.jpg",
@@ -646,9 +646,9 @@
     "metodo": "CJPacket Ordinary",
     "dias": "5-9"
    },
-   "ativo": true,
-   "motivo_desligado": null,
-   "extra_lista": "variante: Orange Red; o nome da CJ fala em chave e em código: confirmar na foto que é só de código; a sigla de certificação americana do nome não se escreveu"
+   "ativo": false,
+   "motivo_desligado": "tipo de fecho por confirmar: o nome da CJ fala em chave e em código e a ficha não descreve o mecanismo; confirmar com o fornecedor que abre só com código",
+   "extra_lista": "variante: Orange Red; o nome da CJ fala em chave e em código: confirmar na foto que é só de código; a sigla de certificação americana do nome não se escreveu; DESLIGADO pelo refinador: a ficha não prova que é só de código; o texto deixou de dizer «de código» até haver confirmação"
   },
   {
    "id": "1415295247579222016",
@@ -762,7 +762,7 @@
     "dias": "5-9"
    },
    "ativo": false,
-   "motivo_desligado": "material por confirmar: a ficha diz pele de vaca; pedir prova ao fornecedor antes de vender (e 19,46 € para uma etiqueta)",
+   "motivo_desligado": "preço por confirmar: 19,46 € para uma etiqueta; e o material: a ficha diz pele de vaca, pedir prova ao fornecedor antes de vender",
    "extra_lista": "variante: Apricot"
   },
   {
@@ -787,9 +787,9 @@
     "metodo": "CJPacket Ordinary",
     "dias": "5-9"
    },
-   "ativo": true,
-   "motivo_desligado": null,
-   "extra_lista": "variante: Round 2; ver na foto qual é o estampado; a ficha diz «leather» e o nome diz PU; 19,96 € para uma etiqueta"
+   "ativo": false,
+   "motivo_desligado": "preço por confirmar: 19,96 € para uma etiqueta (as outras etiquetas ficam a 15-16 €); e o material: o nome diz PU e a ficha diz «leather»",
+   "extra_lista": "variante: Round 2; ver na foto qual é o estampado; a ficha diz «leather» e o nome diz PU; 19,96 € para uma etiqueta; DESLIGADO pelo refinador: preço fora da linha das outras etiquetas e material contraditório"
   },
   {
    "id": "2502050236391611400",
@@ -797,7 +797,7 @@
    "sku": "CJYD228333001AZ",
    "sub": "seguranca-mala",
    "titulo": "Cadeado de código para mochila e mala, preto",
-   "descricao": "Cadeado mecânico de código para fechos de malas, mochilas e sacos de viagem. Preto, 1 unidade. Plástico ABS, segundo o fornecedor.",
+   "descricao": "Cadeado de código para fechos de malas, mochilas e sacos de viagem. Preto, 1 unidade. Plástico ABS, segundo o fornecedor.",
    "imagens": [
     "https://cf.cjdropshipping.com/quick/product/2fb1c4d6-aa2a-45e2-8839-dc02fac25061.jpg",
     "https://cf.cjdropshipping.com/quick/product/60bf2876-5546-466c-bd79-baf94785fca9.jpg",
@@ -826,7 +826,7 @@
    "sku": "CJYD276783902BY",
    "sub": "arrumacao-viagem",
    "titulo": "Frasco de viagem 4 em 1 para champô e cremes, cinzento",
-   "descricao": "Frasco de viagem com 4 frascos separados de cerca de 30 ml cada, para champô, gel de banho, creme ou desmaquilhante, com tampa de rosca e bomba dobrável. Mede cerca de 16,5 x 5,5 cm. Traz autocolantes em inglês para identificar cada frasco. Cinzento. Plástico, segundo o fornecedor. Só para cosmética: não usar com alimentos nem bebidas.",
+   "descricao": "Frasco de viagem 4 em 1: junta 4 frascos de 30 ml que se separam, para champô, gel de banho, creme ou desmaquilhante, com tampa de rosca e bomba dobrável. Mede cerca de 16,5 x 5,5 cm. Traz autocolantes em inglês para identificar cada frasco. Cinzento. Plástico, segundo o fornecedor. Só para cosmética: não usar com alimentos nem bebidas.",
    "imagens": [
     "https://oss-cf.cjdropshipping.com/product/2026/02/26/02/09113b1a-ad41-40a2-9641-7f59ee330ff2_trans.jpeg",
     "https://oss-cf.cjdropshipping.com/product/2026/02/26/02/c6e69283-3281-4f34-bc50-1a945e209309_trans.jpeg",
@@ -971,7 +971,7 @@
    "sku": "CJNS117935701AZ",
    "sub": "arrumacao-viagem",
    "titulo": "Bolsa para passaporte e documentos, azul, 21,5 x 12,5 cm",
-   "descricao": "Bolsa com fecho para guardar o passaporte, os bilhetes e os cartões em viagem. Tamanho pequeno: 21,5 x 12,5 x 2 cm. Azul, 1 unidade. Tecido catiónico, segundo o fornecedor.",
+   "descricao": "Bolsa para guardar o passaporte, os bilhetes e os cartões em viagem. Tamanho pequeno: 21,5 x 12,5 x 2 cm. Azul, 1 unidade. Tecido catiónico, segundo o fornecedor.",
    "imagens": [
     "https://cf.cjdropshipping.com/1623979387923.jpg",
     "https://cf.cjdropshipping.com/1623979388238.jpg",
@@ -992,7 +992,7 @@
    },
    "ativo": true,
    "motivo_desligado": null,
-   "extra_lista": "variante: Blue-S"
+   "extra_lista": "variante: Blue-S; a ficha não diz como fecha: tirou-se «com fecho» do texto"
   },
   {
    "id": "1757964654749429760",

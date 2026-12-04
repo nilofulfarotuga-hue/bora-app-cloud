@@ -69,3 +69,9 @@ quem aplica vê as fotos dos ligados antes.
   confirmar ou segurança, 3 por preço acima de 50 €). Portes reais nos 17. Ligados de 17,38 € a 40,24 €. **Nota para o Danilo
   (preço):** com a regra aprovada, as ferramentas ficam 2 a 5 vezes o preço de uma loja em Portugal (fita de 3 m a 18,42 €;
   numa loja 3 a 6 €). Não mexi na regra.
+- **C15 bebe ("Bebé") — APROVADO pelo Juiz à 1.ª volta (commit 86dc1ca).** 37 produtos: só 6 ligados (2 bolsas de carrinho,
+  2 packs de ganchos, 2 toalhas 100 % algodão), 17 à espera de documento (7 refeição em silicone: Reg. 1935/2004 / EN 14350;
+  9 têxteis sem composição; 1 bolsa com urso: ver se é brinquedo, EN 71), 14 por outro motivo (medidas, material, preço).
+  Refeição, cuidados e arrumação sem ligados (a app esconde-as). Ligados de 18,46 € a 29,68 €. Ao ver as fotos: raposa e
+  dinossauros têm de ser estampado e não boneco; a toalha 27A5CEA4 só diz "com capuz" se a foto o mostrar; o estampado
+  "cartoon" do 1380429215488413696 não pode ser personagem registada.

@@ -1,0 +1,38 @@
+Prova no servidor (Supabase ojykpzwqrtusfeakzrna), 02/12/2026 ~22:02 Lisboa, loja jyosmi-sushi-guarda.
+Migração aplicada: 20261202220108 reserva_sugerir_horario_2026_12_02 (também em supabase/migrations).
+Tudo correu dentro de UM bloco DO que acaba com RAISE: a transação inteira desfez-se no fim
+(nenhuma reserva ficou, nenhum push saiu: os pedidos ao pg_net ficaram na fila da transação desfeita).
+Cliente de teste e3c166d2-... ("Teste Bora (missao)"); parceiro = dono do Jyosmi (f354fe84-...), cada um com
+o seu JWT simulado (role authenticated + request.jwt.claims), por isso a RLS e as permissões contaram.
+
+Saída literal:
+1a livres 03/12 jantar 4p antes: B1,B2,B3,B4,B5
+1b cliente reservou: {"mesa": "B2", "grupo": false, "status": "pending", "success": true, "reserved_for": "2026-12-03T20:00:00+00:00", "reservation_id": "f2be80f9-..."}
+1c ok cliente nao sugere: not_your_restaurant
+1d opcoes parceiro: hora_atual=20:00 mesa_atual=B2 turnos=lunch 12:00-14:30 [B1,B2,B3,B4,B5] | dinner 19:00-22:30 [B1,B2,B3,B4,B5]
+1e ok hora na pausa recusada: hora_fora_do_horario
+1f parceiro sugeriu: {"meal": "dinner", "mesa": "B3", "status": "suggested_other_time", "success": true, "expires_at": "2026-12-02T22:32:50+00:00", "proposed_for": "2026-12-03T21:00:00+00:00"}
+1g ok sem aceitar por cima: reservation_not_pending: suggested_other_time
+1h cliente ve: status=suggested_other_time pedido=03/12 20:00 sugerido=03/12 21:00 prazo=22:32
+1i livres durante a sugestao (B3 presa, B2 livre): B1,B2,B4,B5
+1j ok cliente nao mexe na sugestao: reserva_campo_protegido: este campo so muda pelas funcoes do servidor
+1k cliente aceitou: {"mesa": "B3", "status": "approved", "success": true, "resultado": "accepted", "reserved_for": "2026-12-03T21:00:00+00:00"}
+1l reserva final: status=approved 03/12 21:00 dinner resultado=accepted mesa=B3
+1m livres depois de aceitar (B3 presa): B1,B2,B4,B5
+1n ok anon fora: permission denied for function client_respond_time_proposal
+2a parceiro sugeriu (mesma mesa): {"meal": "lunch", "mesa": "B2", "status": "suggested_other_time", "success": true, ...}
+2b cliente recusou: {"mesa": "B2", "status": "cancelled", "success": true, "resultado": "declined", ...}
+2c reserva: status=cancelled resultado=declined motivo=Cliente recusou a hora sugerida
+2d livres almoco 03/12 (B2 livre outra vez): B1,B2,B3,B4,B5
+3a parceiro sugeriu: {"meal": "dinner", "mesa": "B1", "status": "suggested_other_time", "success": true, ..., "proposed_for": "2026-12-04T21:30:00+00:00"}
+3b cliente aceitou depois do prazo: {"motivo": "sugestao_caducou", "status": "cancelled", "success": false}
+3c tarefa de minuto a minuto caducou: 1
+3d reservas: 04/12 cancelled/expired/A hora sugerida não teve resposta a tempo | 05/12 cancelled/expired/A hora sugerida não teve resposta a tempo
+4a avisos na app: Jyosmi Sushi sugere outra hora | Reserva confirmada ✅ | ... | Reserva cancelada | ... | New time accepted ✅ | Customer declined the new time | Suggested time expired | Suggested time expired
+4b pushes em fila (desfeitos no fim): 14
+4c texto do push ao cliente: Jyosmi Sushi não tem mesa às 20:00, propõe às 21:00 (mesa B3). Aceitas? Responde até 22:32.
+4d push ao parceiro (ingles): New time accepted ✅: Teste Bora (missao) • 4 people • 03/12 21:00 • table B3 || Customer declined the new time: ... 03/12 14:00. Reservation cancelled, table free. || Suggested time expired: ... 05/12 21:00. Reservation cancelled, table free. || Suggested time expired: ... 04/12 21:30. Reservation cancelled, table free.
+
+Depois do teste (SELECT): reservas do Jyosmi = 1 (a de teste antiga, cancelada), em sugestão = 0, avisos "sugere outra hora" = 0.
+Tarefa agendada: reservas-sugestoes-caducar, * * * * *, ativa. Permissões: as 3 funções novas só authenticated;
+_reserva_mesa_ocupada, _reserva_turno_da_hora, _reserva_proposta_fechar e _cron_reservas_sugestoes_caducar fechadas a anon e authenticated.

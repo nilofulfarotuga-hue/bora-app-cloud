@@ -36,7 +36,9 @@ class PartnerReservasStore extends ChangeNotifier {
 
       switch (filter) {
         case 'pending':
-          query = query.eq('status', 'pending');
+          // Com hora sugerida e à espera do cliente continua "por resolver".
+          query = query.inFilter(
+              'status', ['pending', ReservationStatus.suggestedOtherTime]);
           break;
         case 'approved':
           query = query.eq('status', 'approved');
@@ -56,7 +58,12 @@ class PartnerReservasStore extends ChangeNotifier {
           final now = DateTime.now().toUtc();
           query = query
               .gt('reserved_for', now.toIso8601String())
-              .inFilter('status', ['pending', 'approved', 'arrived']);
+              .inFilter('status', [
+                'pending',
+                ReservationStatus.suggestedOtherTime,
+                'approved',
+                'arrived',
+              ]);
           break;
         case 'history':
           final start = inicioDiaLisboaUtc(DateTime.now());
@@ -96,6 +103,48 @@ class PartnerReservasStore extends ChangeNotifier {
     } catch (e) {
       debugPrint('[PartnerReservasStore] decide: $e');
       throw Exception(_mapErrorPtPt(e.toString()));
+    }
+  }
+
+  // ───────────── SUGERIR OUTRA HORA (reserva grátis, 02/12/2026) ─────────────
+
+  /// Horas e mesas livres que o parceiro pode sugerir para esta reserva
+  /// (RPC `partner_reserva_opcoes_sugestao`).
+  Future<OpcoesSugestao> fetchSuggestionOptions(String reservationId) async {
+    try {
+      final res = await _supabase.rpc(
+        'partner_reserva_opcoes_sugestao',
+        params: {'p_reservation_id': reservationId},
+      );
+      return OpcoesSugestao.fromJson(Map<String, dynamic>.from(res as Map));
+    } catch (e) {
+      debugPrint('[PartnerReservasStore] opcoes sugestao: $e');
+      throw Exception(_mapErrorPtPt(e.toString()));
+    }
+  }
+
+  /// Sugere outra hora (e, se [tableId] vier, outra mesa). O cliente recebe
+  /// o aviso e tem até ao prazo para aceitar ou recusar.
+  Future<Map<String, dynamic>> suggestOtherTime({
+    required String reservationId,
+    required String hora,
+    String? tableId,
+    String? note,
+  }) async {
+    try {
+      final res = await _supabase.rpc(
+        'partner_suggest_reservation_time',
+        params: {
+          'p_reservation_id': reservationId,
+          'p_time': hora,
+          if (tableId != null) 'p_table_id': tableId,
+          if (note != null && note.trim().isNotEmpty) 'p_note': note.trim(),
+        },
+      );
+      return Map<String, dynamic>.from(res as Map);
+    } catch (e) {
+      debugPrint('[PartnerReservasStore] sugerir hora: $e');
+      throw Exception(mensagemErroSugestao(e.toString()));
     }
   }
 
@@ -724,4 +773,161 @@ class RecusaReservaFalhou implements Exception {
 
   @override
   String toString() => texto;
+}
+
+// ───────────── SUGERIR OUTRA HORA: opções e erros (02/12/2026) ─────────────
+
+/// Mensagem para o parceiro quando a sugestão de hora falha.
+String mensagemErroSugestao(String error) {
+  final e = error.toLowerCase();
+  if (e.contains('hora_muito_perto')) {
+    return 'Escolhe uma hora com pelo menos 1h15 de folga: o cliente precisa de tempo para responder.'
+        .tr;
+  }
+  if (e.contains('hora_fora_do_horario')) {
+    return 'A essa hora a loja não recebe reservas.'.tr;
+  }
+  if (e.contains('mesma_hora')) return 'Escolhe uma hora diferente da pedida.'.tr;
+  if (e.contains('mesa_ocupada')) {
+    return 'Essa mesa já está ocupada nesse turno. Escolhe outra.'.tr;
+  }
+  if (e.contains('mesa_nao_serve_o_grupo')) {
+    return 'Essa mesa não serve para este número de pessoas.'.tr;
+  }
+  if (e.contains('escolha_uma_mesa')) return 'Escolhe uma mesa.'.tr;
+  if (e.contains('so_reserva_gratis')) {
+    return 'Só se sugere outra hora nas reservas grátis.'.tr;
+  }
+  if (e.contains('reservation_not_pending')) {
+    return 'Esta reserva já foi decidida. Atualiza a lista.'.tr;
+  }
+  if (e.contains('not_your_restaurant')) {
+    return 'Não tens acesso a esta reserva.'.tr;
+  }
+  if (e.contains('auth_required')) {
+    return 'A tua sessão terminou. Entra outra vez.'.tr;
+  }
+  return 'Não foi possível sugerir a hora. Tenta de novo.'.tr;
+}
+
+/// Uma mesa livre que se pode sugerir.
+@immutable
+class MesaSugestao {
+  const MesaSugestao({
+    required this.id,
+    required this.numero,
+    required this.capacity,
+    this.atual = false,
+  });
+
+  final String id;
+  final String numero;
+  final int capacity;
+
+  /// É a mesa que o cliente escolheu.
+  final bool atual;
+
+  factory MesaSugestao.fromJson(Map<String, dynamic> j) => MesaSugestao(
+        id: '${j['id']}',
+        numero: '${j['numero'] ?? ''}',
+        capacity: (j['capacity'] as num?)?.toInt() ?? 0,
+        atual: j['atual'] == true,
+      );
+}
+
+/// Um turno do dia (almoço ou jantar) com as horas possíveis e as mesas livres.
+@immutable
+class TurnoSugestao {
+  const TurnoSugestao({
+    required this.meal,
+    required this.inicio,
+    required this.fim,
+    this.mesas = const [],
+  });
+
+  /// 'lunch' | 'dinner'.
+  final String meal;
+
+  /// 'HH:MM' (hora de Lisboa) — primeira e última hora a que se pode marcar.
+  final String inicio;
+  final String fim;
+  final List<MesaSugestao> mesas;
+
+  factory TurnoSugestao.fromJson(Map<String, dynamic> j) => TurnoSugestao(
+        meal: '${j['meal']}',
+        inicio: '${j['inicio']}',
+        fim: '${j['fim']}',
+        mesas: [
+          for (final m in (j['mesas'] as List? ?? const []))
+            MesaSugestao.fromJson(Map<String, dynamic>.from(m as Map)),
+        ],
+      );
+}
+
+/// Resposta de `partner_reserva_opcoes_sugestao`.
+@immutable
+class OpcoesSugestao {
+  const OpcoesSugestao({
+    required this.data,
+    required this.horaAtual,
+    required this.turnos,
+    this.mesaAtual,
+    this.mesaAtualId,
+    this.grupo = false,
+    this.pessoas = 2,
+    this.minimo,
+  });
+
+  /// Dia da reserva (hora de Lisboa).
+  final DateTime data;
+
+  /// Hora que o cliente pediu ('HH:MM').
+  final String horaAtual;
+  final List<TurnoSugestao> turnos;
+  final String? mesaAtual;
+  final String? mesaAtualId;
+
+  /// Pedido de grupo: não há mesa presa, só se sugere a hora.
+  final bool grupo;
+  final int pessoas;
+
+  /// Primeira hora (parede de Lisboa) que o servidor aceita como sugestão.
+  final DateTime? minimo;
+
+  factory OpcoesSugestao.fromJson(Map<String, dynamic> j) => OpcoesSugestao(
+        data: DateTime.parse('${j['data']}'),
+        horaAtual: '${j['hora_atual'] ?? ''}',
+        turnos: [
+          for (final t in (j['turnos'] as List? ?? const []))
+            TurnoSugestao.fromJson(Map<String, dynamic>.from(t as Map)),
+        ],
+        mesaAtual: j['mesa_atual'] as String?,
+        mesaAtualId: j['mesa_atual_id'] as String?,
+        grupo: j['grupo'] == true,
+        pessoas: (j['pessoas'] as num?)?.toInt() ?? 2,
+        minimo: j['minimo'] is String ? DateTime.tryParse(j['minimo'] as String) : null,
+      );
+
+  /// Horas de [passo] em [passo] minutos dentro de cada turno, sem a hora já
+  /// pedida e sem as que ficam antes do [minimo] (1h15 a partir de agora).
+  List<String> horasDoTurno(TurnoSugestao t, {int passo = 15}) {
+    int min(String hhmm) {
+      final p = hhmm.split(':');
+      return int.parse(p[0]) * 60 + int.parse(p[1]);
+    }
+
+    final out = <String>[];
+    final ini = min(t.inicio);
+    final fim = min(t.fim);
+    final primeira = (ini + passo - 1) ~/ passo * passo;
+    for (var m = primeira; m <= fim; m += passo) {
+      final hhmm =
+          '${(m ~/ 60).toString().padLeft(2, '0')}:${(m % 60).toString().padLeft(2, '0')}';
+      if (hhmm == horaAtual) continue;
+      final quando = DateTime(data.year, data.month, data.day, m ~/ 60, m % 60);
+      if (minimo != null && quando.isBefore(minimo!)) continue;
+      out.add(hhmm);
+    }
+    return out;
+  }
 }

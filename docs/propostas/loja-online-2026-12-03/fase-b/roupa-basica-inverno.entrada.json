@@ -414,8 +414,8 @@
    "pais": "CN",
    "stock": null,
    "portes": null,
-   "ativo": true,
-   "motivo_desligado": null,
+   "ativo": false,
+   "motivo_desligado": "falta a composição das fibras (Reg. (UE) 1007/2011): pedir ao fornecedor",
    "extra_lista": "variante: 10 pairs; as cores não vêm na ficha: ver a foto; o nome diz 'imitation cashmere': não se escreveu; ficha sem composição"
   },
   {
@@ -605,8 +605,8 @@
    "pais": "CN",
    "stock": null,
    "portes": null,
-   "ativo": true,
-   "motivo_desligado": null,
+   "ativo": false,
+   "motivo_desligado": "falta a composição das fibras (Reg. (UE) 1007/2011): pedir ao fornecedor",
    "extra_lista": "variante: Green-Onesize; ficha sem composição (o nome diz 'cotton': não se escreveu) e sem medidas; só 2 fotos"
   },
   {
@@ -977,8 +977,8 @@
    "pais": "CN",
    "stock": null,
    "portes": null,
-   "ativo": true,
-   "motivo_desligado": null,
+   "ativo": false,
+   "motivo_desligado": "falta a composição das fibras (Reg. (UE) 1007/2011): pedir ao fornecedor",
    "extra_lista": "variante: Black (não é a 1.ª variante: portes por estimativa); a 1.ª era 'Cat Black' (com gato desenhado); a ficha diz 'suede': não se escreveu camurça; a descrição da CJ traz imagens de uma loja Shopify: ver as fotos (marca d'água?)"
   },
   {

@@ -45,7 +45,7 @@ JSON de entrada:
 ## Nichos e subcategorias (ordem do nicho = 10 x (n + 2); o C9 brinquedos fica com 60)
 | C | slug | ordem | subcategorias (slug) |
 |---|---|---|---|
-| 5 | desporto-fitness | 70 | bandas-elasticas, ioga-pilates, saltar-cardio, garrafas-termicas, bolsas-desporto, treino-casa |
+| 5 | desporto-fitness | 70 | bandas-elasticas, ioga-pilates, treino-casa (inclui cordas de saltar: a CJ só deu 4 boas), garrafas-desporto, bolsas-desporto |
 | 6 | informatica-escritorio | 80 | suportes, hubs-cabos, ratos-teclados, tapetes-secretaria, organizacao |
 | 7 | roupa-basica-inverno | 90 | leggings, meias, roupa-termica, gorros-luvas, pijamas-pantufas |
 | 8 | acessorios-carro | 100 | organizacao-carro, conforto-carro, limpeza-carro, inverno-sol |

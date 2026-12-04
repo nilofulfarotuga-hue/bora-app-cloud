@@ -42,6 +42,8 @@ import '../models/order_model.dart';
 import '../utils/mensagem_online_recusado.dart';
 import '../services/driver_location_ping_service.dart';
 import '../services/preco_balcao.dart';
+import '../services/estafeta_premios_service.dart';
+import '../utils/premio_checkin_linha.dart';
 import '../services/navigation_service.dart';
 import '../services/heartbeat_service.dart';
 import '../services/bateria_por_marca.dart';
@@ -335,11 +337,13 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
   /// PT-PT e o botão fica como estava.
   Future<bool> _garantirLocalizacaoWeb() async {
     try {
-      var perm = await Geolocator.checkPermission()
-          .timeout(const Duration(seconds: 5), onTimeout: () => LocationPermission.denied);
+      var perm = await Geolocator.checkPermission().timeout(
+          const Duration(seconds: 5),
+          onTimeout: () => LocationPermission.denied);
       if (perm == LocationPermission.denied) {
-        perm = await Geolocator.requestPermission()
-            .timeout(const Duration(seconds: 60), onTimeout: () => LocationPermission.denied);
+        perm = await Geolocator.requestPermission().timeout(
+            const Duration(seconds: 60),
+            onTimeout: () => LocationPermission.denied);
       }
       if (perm == LocationPermission.denied ||
           perm == LocationPermission.deniedForever) {
@@ -384,7 +388,8 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
     } catch (e) {
       debugPrint('[DriverHome] ativar notificações web: $e');
       messenger.showSnackBar(const SnackBar(
-        content: Text('Não foi possível ativar as notificações. Tenta de novo.'),
+        content:
+            Text('Não foi possível ativar as notificações. Tenta de novo.'),
       ));
     }
   }
@@ -403,7 +408,9 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
       final driver = context.read<DriverStore>().currentDriver;
       if (driver?.isOnline == true) {
         unawaited(_heartbeatService.start());
-        unawaited(context.read<DriverStore>().garantirServicoDeFundo()); // [24/10/2026]
+        unawaited(context
+            .read<DriverStore>()
+            .garantirServicoDeFundo()); // [24/10/2026]
         // [GPS em fundo · 07/10] Ligado em fundo sem serviço → religa à frente.
         if (_gpsSemServicoPorFundo && _positionSubscription != null) {
           unawaited(_startIdleLocationTracking());
@@ -610,7 +617,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
     if (mounted) {
       try {
         await context.read<AuthStore>().refreshApprovalStatus();
-      } catch (_) { /* fail-open */ }
+      } catch (_) {/* fail-open */}
     }
 
     String? status;
@@ -647,8 +654,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
     // A sessão termina na mesma quando a pessoa sai desse ecrã.
     await abrirContaSuspensa(
       context,
-      textoSemRegisto:
-          textoContaEstafetaSemRegisto(status, ate: bannedUntil),
+      textoSemRegisto: textoContaEstafetaSemRegisto(status, ate: bannedUntil),
       tiposConta: const {'estafeta', 'motorista'},
     );
     if (!mounted) return;
@@ -687,15 +693,15 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
         _resolveGpsFallback(recusado: true);
         return;
       }
-      var permission = await Geolocator.checkPermission()
-          .timeout(const Duration(seconds: 5),
-              onTimeout: () => LocationPermission.denied);
+      var permission = await Geolocator.checkPermission().timeout(
+          const Duration(seconds: 5),
+          onTimeout: () => LocationPermission.denied);
       if (permission == LocationPermission.denied) {
         // O pedido de permissao espera pela pessoa. Se ela nao responder, nao
         // se fica aqui: segue-se sem posicao e ela pode tentar depois.
-        permission = await Geolocator.requestPermission()
-            .timeout(const Duration(seconds: 30),
-                onTimeout: () => LocationPermission.denied);
+        permission = await Geolocator.requestPermission().timeout(
+            const Duration(seconds: 30),
+            onTimeout: () => LocationPermission.denied);
       }
       if (permission == LocationPermission.denied ||
           permission == LocationPermission.deniedForever) {
@@ -795,7 +801,8 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
     WidgetsBinding.instance.removeObserver(this); // BUG 3 lifecycle observer
     ViagemService.atual.removeListener(_viagemMudou);
     _orderStore?.removeListener(_onOrderStoreChanged);
-    _heartbeatService.serverMarkedOffline.removeListener(_onServerMarkedOffline);
+    _heartbeatService.serverMarkedOffline
+        .removeListener(_onServerMarkedOffline);
     NotificationService.driverOrdersReload = null;
     _positionSubscription?.cancel();
     _soundService.dispose();
@@ -849,8 +856,8 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
       _resolveGpsFallback();
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content:
-              Text('Permissão de localização bloqueada. Ativa-a nas definições.'),
+          content: Text(
+              'Permissão de localização bloqueada. Ativa-a nas definições.'),
           duration: Duration(seconds: 8),
           action: SnackBarAction(
             label: 'Definições',
@@ -893,12 +900,14 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
     // serviço em primeiro plano de localização + uma posição a cada ~15 s
     // MESMO PARADO. Antes era distanceFilter 50 m — estafeta parado à porta
     // do restaurante não mandava posição nenhuma e o GPS ficava velho.
-    final LocationSettings locationSettings = await LocalizacaoOnline.definicoes(
+    final LocationSettings locationSettings =
+        await LocalizacaoOnline.definicoes(
       titulo: 'Bora — estás online',
       texto: 'Recebes os pedidos na hora, mesmo com a app em fundo.',
     );
     if (!mounted || geracao != _gpsGeracao) return;
-    _gpsSemServicoPorFundo = gpsLigadoSemServicoPorEstarEmFundo(locationSettings);
+    _gpsSemServicoPorFundo =
+        gpsLigadoSemServicoPorEstarEmFundo(locationSettings);
     final anterior = _positionSubscription;
     _positionSubscription = null;
     if (anterior != null) unawaited(anterior.cancel());
@@ -1123,29 +1132,29 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
             // barra de baixo o veículo vive no Perfil; aqui só ocupava lugar
             // por cima da oferta e da entrega em curso.
             if (!widget.dentroDaBarra)
-            Card(
-              margin: const EdgeInsets.only(bottom: 16),
-              child: ListTile(
-                // 26/11/2026 (arquivo-tvde-total): com o Bora Motorista
-                // fechado o carro de passageiros é um carro como os outros
-                // (ícone e frase do carro; o rótulo já diz só "Carro").
-                leading: Icon(
-                  (vehicleType == VehicleType.car ||
-                          (!TvdeVisibilidade.aberto &&
-                              vehicleType == VehicleType.carPassengers))
-                      ? Icons.directions_car
-                      : Icons.motorcycle,
-                ),
-                title: Text('Veículo: ${vehicleType.label}'),
-                subtitle: Text(
-                  (vehicleType == VehicleType.car ||
-                          (!TvdeVisibilidade.aberto &&
-                              vehicleType == VehicleType.carPassengers))
-                      ? 'Pode aceitar todos os serviços disponíveis.'
-                      : 'Disponível para restaurantes e pequenas entregas.',
+              Card(
+                margin: const EdgeInsets.only(bottom: 16),
+                child: ListTile(
+                  // 26/11/2026 (arquivo-tvde-total): com o Bora Motorista
+                  // fechado o carro de passageiros é um carro como os outros
+                  // (ícone e frase do carro; o rótulo já diz só "Carro").
+                  leading: Icon(
+                    (vehicleType == VehicleType.car ||
+                            (!TvdeVisibilidade.aberto &&
+                                vehicleType == VehicleType.carPassengers))
+                        ? Icons.directions_car
+                        : Icons.motorcycle,
+                  ),
+                  title: Text('Veículo: ${vehicleType.label}'),
+                  subtitle: Text(
+                    (vehicleType == VehicleType.car ||
+                            (!TvdeVisibilidade.aberto &&
+                                vehicleType == VehicleType.carPassengers))
+                        ? 'Pode aceitar todos os serviços disponíveis.'
+                        : 'Disponível para restaurantes e pequenas entregas.',
+                  ),
                 ),
               ),
-            ),
             // Viagem 03/12 (2+ pedidos): aqui só a paragem atual; as ações
             // (um só botão, com o nome) fazem-se no mapa. Nunca dois cartões
             // com "Recolher pedido" iguais.
@@ -1153,8 +1162,8 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
               Expanded(
                 child: SingleChildScrollView(
                   padding: EdgeInsets.only(
-                      bottom: BoraBottomActionBar.folgaInferior(context,
-                          base: 0)),
+                      bottom:
+                          BoraBottomActionBar.folgaInferior(context, base: 0)),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -1200,8 +1209,8 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                   // "Cancelar entrega"…) ficavam por baixo da barra de 3
                   // botões do Android (edge-to-edge do Android 15).
                   padding: EdgeInsets.only(
-                      bottom: BoraBottomActionBar.folgaInferior(context,
-                          base: 0)),
+                      bottom:
+                          BoraBottomActionBar.folgaInferior(context, base: 0)),
                   itemCount: myOrders.length,
                   itemBuilder: (ctx, i) =>
                       _buildActiveOrderCard(context, orderStore, myOrders[i]),
@@ -1491,47 +1500,47 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                   // baixo já diz "À espera de pedidos…"/"Estás offline" ao
                   // lado do interruptor (como na Uber: o estado vive em baixo).
                   if (!widget.dentroDaBarra)
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                    decoration: BoxDecoration(
-                      color: isAvailable
-                          ? Colors.green.shade600
-                          : Colors.grey.shade700,
-                      borderRadius: BorderRadius.circular(24),
-                      boxShadow: const [
-                        BoxShadow(
-                          color: Color(0x33000000),
-                          blurRadius: 8,
-                          offset: Offset(0, 2),
-                        ),
-                      ],
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          width: 8,
-                          height: 8,
-                          decoration: BoxDecoration(
-                            color: isAvailable
-                                ? Colors.greenAccent.shade100
-                                : Colors.grey.shade400,
-                            shape: BoxShape.circle,
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: isAvailable
+                            ? Colors.green.shade600
+                            : Colors.grey.shade700,
+                        borderRadius: BorderRadius.circular(24),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: Color(0x33000000),
+                            blurRadius: 8,
+                            offset: Offset(0, 2),
                           ),
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          isAvailable ? 'Online' : 'Offline',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w700,
-                            fontSize: 13,
+                        ],
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 8,
+                            height: 8,
+                            decoration: BoxDecoration(
+                              color: isAvailable
+                                  ? Colors.greenAccent.shade100
+                                  : Colors.grey.shade400,
+                              shape: BoxShape.circle,
+                            ),
                           ),
-                        ),
-                      ],
+                          const SizedBox(width: 6),
+                          Text(
+                            isAvailable ? 'Online' : 'Offline',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 13,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
                   const Spacer(),
                   // Token balance chip — uses scoped selector value.
                   _TokenChip(balance: tokenBalance),
@@ -1617,65 +1626,66 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                 // [10/10/2026] O que pode calar a oferta + "Corrigir". Aqui e
                 // não no topo: o topo do mapa é dos botões e dos ganhos.
                 AvisoToqueBanner(ativo: isAvailable),
-            // [Estafeta web 2026-09-16] Só no navegador: aviso do iPhone,
-            // "instalar no ecrã principal" e "ativar notificações".
-            if (kIsWeb)
-              DriverWebCards(
-                isOnline: isAvailable,
-                onAtivarNotificacoes: _ativarNotificacoesWeb,
-              ),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(20),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x26000000),
-                    blurRadius: 16,
-                    offset: Offset(0, -2),
+                // [Estafeta web 2026-09-16] Só no navegador: aviso do iPhone,
+                // "instalar no ecrã principal" e "ativar notificações".
+                if (kIsWeb)
+                  DriverWebCards(
+                    isOnline: isAvailable,
+                    onAtivarNotificacoes: _ativarNotificacoesWeb,
                   ),
-                ],
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          isAvailable
-                              ? 'À espera de pedidos…'
-                              : 'Estás offline',
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w700,
-                            fontSize: 15,
-                          ),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(20),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Color(0x26000000),
+                        blurRadius: 16,
+                        offset: Offset(0, -2),
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              isAvailable
+                                  ? 'À espera de pedidos…'
+                                  : 'Estás offline',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w700,
+                                fontSize: 15,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              isAvailable
+                                  ? 'Novos pedidos aparecerão aqui.'
+                                  : 'Ativa para começar a receber pedidos.',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: Colors.grey.shade600,
+                              ),
+                            ),
+                          ],
                         ),
-                        const SizedBox(height: 2),
-                        Text(
-                          isAvailable
-                              ? 'Novos pedidos aparecerão aqui.'
-                              : 'Ativa para começar a receber pedidos.',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: Colors.grey.shade600,
-                          ),
-                        ),
-                      ],
-                    ),
+                      ),
+                      Switch(
+                        value: isAvailable,
+                        // Sessão 2026-05-22 — idem ao callsite no app bar.
+                        onChanged: (v) => _handleOnlineToggle(v),
+                        activeColor: Colors.green.shade600,
+                        activeTrackColor: Colors.green.shade200,
+                      ),
+                    ],
                   ),
-                  Switch(
-                    value: isAvailable,
-                    // Sessão 2026-05-22 — idem ao callsite no app bar.
-                    onChanged: (v) => _handleOnlineToggle(v),
-                    activeColor: Colors.green.shade600,
-                    activeTrackColor: Colors.green.shade200,
-                  ),
-                ],
-              ),
-            ),
+                ),
               ],
             ),
           ),
@@ -1872,59 +1882,60 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                   onPressed: aEnviar
                       ? null
                       : () async {
-                    final entered = controller.text.trim();
-                    if (entered.length != 4) {
-                      setDialogState(() => errorText = 'Escreve os 4 dígitos.');
-                      return;
-                    }
-                    setDialogState(() => aEnviar = true);
-                    // P6 (2026-08-17) — o SERVIDOR valida o PIN e fecha a
-                    // entrega. A app envia; nunca decide localmente.
-                    final DeliveryPinResult r;
-                    try {
-                      r = await context
-                          .read<OrderStore>()
-                          .finishOrderWithPin(order, entered)
-                          .timeout(kAcaoTimeout);
-                    } on TimeoutException {
-                      // Sem resposta: pode ter ficado fechada no servidor.
-                      // Não se repete às cegas — o estado real chega por
-                      // realtime e o botão volta a ficar activo.
-                      if (dialogContext.mounted) {
-                        setDialogState(() {
-                          aEnviar = false;
-                          errorText =
-                              'O servidor não respondeu. Espera uns segundos e tenta de novo.';
-                        });
-                      }
-                      return;
-                    }
-                    if (dialogContext.mounted) {
-                      setDialogState(() => aEnviar = false);
-                    }
-                    if (r.ok) {
-                      if (dialogContext.mounted) {
-                        Navigator.of(dialogContext).pop(true);
-                      }
-                    } else if (r.error == 'wrong_pin') {
-                      setDialogState(() => errorText =
-                          'Código incorreto. Tentativas restantes: '
-                          '${r.attemptsLeft ?? '-'}.');
-                      controller.clear();
-                    } else if (r.error == 'blocked') {
-                      setDialogState(() => errorText =
-                          'Bloqueado após 5 tentativas. O suporte foi avisado.');
-                    } else if (r.error == 'network') {
-                      setDialogState(() => errorText =
-                          'Sem ligação ao servidor. Tenta de novo.');
-                    } else if (r.error == 'invalid_status') {
-                      setDialogState(() => errorText =
-                          'Esta entrega já não está em curso (pode já ter ficado concluída). Fecha e confirma em Pedidos.');
-                    } else {
-                      setDialogState(() => errorText =
-                          'Não foi possível concluir. Tenta de novo.');
-                    }
-                  },
+                          final entered = controller.text.trim();
+                          if (entered.length != 4) {
+                            setDialogState(
+                                () => errorText = 'Escreve os 4 dígitos.');
+                            return;
+                          }
+                          setDialogState(() => aEnviar = true);
+                          // P6 (2026-08-17) — o SERVIDOR valida o PIN e fecha a
+                          // entrega. A app envia; nunca decide localmente.
+                          final DeliveryPinResult r;
+                          try {
+                            r = await context
+                                .read<OrderStore>()
+                                .finishOrderWithPin(order, entered)
+                                .timeout(kAcaoTimeout);
+                          } on TimeoutException {
+                            // Sem resposta: pode ter ficado fechada no servidor.
+                            // Não se repete às cegas — o estado real chega por
+                            // realtime e o botão volta a ficar activo.
+                            if (dialogContext.mounted) {
+                              setDialogState(() {
+                                aEnviar = false;
+                                errorText =
+                                    'O servidor não respondeu. Espera uns segundos e tenta de novo.';
+                              });
+                            }
+                            return;
+                          }
+                          if (dialogContext.mounted) {
+                            setDialogState(() => aEnviar = false);
+                          }
+                          if (r.ok) {
+                            if (dialogContext.mounted) {
+                              Navigator.of(dialogContext).pop(true);
+                            }
+                          } else if (r.error == 'wrong_pin') {
+                            setDialogState(() => errorText =
+                                'Código incorreto. Tentativas restantes: '
+                                    '${r.attemptsLeft ?? '-'}.');
+                            controller.clear();
+                          } else if (r.error == 'blocked') {
+                            setDialogState(() => errorText =
+                                'Bloqueado após 5 tentativas. O suporte foi avisado.');
+                          } else if (r.error == 'network') {
+                            setDialogState(() => errorText =
+                                'Sem ligação ao servidor. Tenta de novo.');
+                          } else if (r.error == 'invalid_status') {
+                            setDialogState(() => errorText =
+                                'Esta entrega já não está em curso (pode já ter ficado concluída). Fecha e confirma em Pedidos.');
+                          } else {
+                            setDialogState(() => errorText =
+                                'Não foi possível concluir. Tenta de novo.');
+                          }
+                        },
                   child: aEnviar
                       ? const SizedBox(
                           width: 18,
@@ -1985,16 +1996,16 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                 if (order.hasAgeRestricted) ...[
                   const SizedBox(height: 8),
                   Row(children: [
-                const Maior18Badge(),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    'Pede documento de identificação na entrega.'.tr,
-                    style: const TextStyle(
-                        fontSize: 12, fontWeight: FontWeight.w700),
-                  ),
-                ),
-              ]),
+                    const Maior18Badge(),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        'Pede documento de identificação na entrega.'.tr,
+                        style: const TextStyle(
+                            fontSize: 12, fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                  ]),
                 ],
                 const SizedBox(height: 12),
                 Wrap(
@@ -2143,8 +2154,10 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                             // pagar-na-loja (10/11): na loja parceira o que
                             // ficou registado é o preço de balcão pago à loja.
                             order.lojaPagamento == LojaPagamento.pagarLoja
-                                ? 'Pagaste {0} à loja na recolha'.trArgs(
-                                    [eur(order.finalPurchaseValue ?? order.lojaPagarValor)])
+                                ? 'Pagaste {0} à loja na recolha'.trArgs([
+                                    eur(order.finalPurchaseValue ??
+                                        order.lojaPagarValor)
+                                  ])
                                 : order.finalTotal != null
                                     ? 'Compra realizada · Valor: ${eur(order.finalTotal!)}'
                                     : 'Compra realizada',
@@ -2250,8 +2263,9 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                               }
                               // [ronda 04/10 · #7] "Deixar à porta" / foto
                               // obrigatória: a foto vem antes de tudo.
-                              final podeSeguir = await ProvaDeEntrega
-                                  .garantirFoto(context, order);
+                              final podeSeguir =
+                                  await ProvaDeEntrega.garantirFoto(
+                                      context, order);
                               if (!podeSeguir || !mounted) return;
                               // Market orders: collect bag count before code.
                               if (order.serviceType ==
@@ -2306,8 +2320,8 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                               falha = e;
                             } finally {
                               if (mounted) {
-                                setState(() =>
-                                    _processingOrderIds.remove(order.id));
+                                setState(
+                                    () => _processingOrderIds.remove(order.id));
                               }
                             }
                             if (!mounted) return;
@@ -2370,8 +2384,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                 // Row 4: Driver Help — BR §5.2 (mercados/não-parceiros only)
                 if (!order.isPartnerStore &&
                     (order.serviceType == OrderServiceType.storeShopping ||
-                        order.serviceType ==
-                            OrderServiceType.carryGroceries) &&
+                        order.serviceType == OrderServiceType.carryGroceries) &&
                     order.status == OrderStatus.driverAccepted) ...[
                   const SizedBox(height: 8),
                   OutlinedButton.icon(
@@ -2503,8 +2516,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
         context: context,
         isScrollControlled: true,
         shape: const RoundedRectangleBorder(
-          borderRadius:
-              BorderRadius.vertical(top: Radius.circular(20)),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
         ),
         builder: (_) => CancelBlockedPickupSheet(
           orderId: order.id,
@@ -2698,7 +2710,8 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
 
       if (!_isShowingDialog && _currentShowingOrderId == null) {
         // ignore: avoid_print
-        print('[BORA-OFFER-HOME] → schedule _showNewOrderDialog(${next.id}) via postFrameCallback');
+        print(
+            '[BORA-OFFER-HOME] → schedule _showNewOrderDialog(${next.id}) via postFrameCallback');
         WidgetsBinding.instance.addPostFrameCallback((_) {
           _showNewOrderDialog(next, store);
         });
@@ -2730,8 +2743,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
         .removeWhere((k) => !callingIds.contains(k.split('|').first));
     // BUG H6 — mantém o set bounded: limpa entries cujos pedidos já saíram
     // de callingDriver (backend re-atribuiu ou cancelou).
-    _dismissedExpiredOrderIds
-        .removeWhere((id) => !callingIds.contains(id));
+    _dismissedExpiredOrderIds.removeWhere((id) => !callingIds.contains(id));
 
     // Stop sound as soon as there are no more available orders for this driver
     // (covers: order accepted, order expired, driver rejected last order).
@@ -2752,7 +2764,8 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
       final prefs = await SharedPreferences.getInstance();
       final fullScreenOrderId = prefs.getString('gate_fullscreen_orderid');
       if (fullScreenOrderId == orderId) {
-        debugPrint('[BORA-OFFER] in-app sound SKIP — bonita full-screen activa p/ order=$orderId');
+        debugPrint(
+            '[BORA-OFFER] in-app sound SKIP — bonita full-screen activa p/ order=$orderId');
         return;
       }
     } catch (_) {}
@@ -2890,16 +2903,16 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                   Padding(
                     padding: const EdgeInsets.only(bottom: 6),
                     child: Row(children: [
-                const Maior18Badge(),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    'Pede documento de identificação na entrega.'.tr,
-                    style: const TextStyle(
-                        fontSize: 12, fontWeight: FontWeight.w700),
-                  ),
-                ),
-              ]),
+                      const Maior18Badge(),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          'Pede documento de identificação na entrega.'.tr,
+                          style: const TextStyle(
+                              fontSize: 12, fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                    ]),
                   ),
                 if (isErrand)
                   Padding(
@@ -2987,8 +3000,8 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                 ],
                 const SizedBox(height: 12),
                 Container(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 12, vertical: 10),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                   decoration: BoxDecoration(
                     color: Colors.orange.shade50,
                     borderRadius: BorderRadius.circular(10),
@@ -3044,7 +3057,10 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                 // 25/10/2026: na oferta só o primeiro nome (ainda não é dele).
                 if (ClienteNomeDestaque.limpo(order.customerName) != null) ...[
                   const SizedBox(height: 8),
-                  ClienteNomeDestaque(nome: order.customerName, soPrimeiroNome: true, compacto: true),
+                  ClienteNomeDestaque(
+                      nome: order.customerName,
+                      soPrimeiroNome: true,
+                      compacto: true),
                 ],
                 if (hasActiveOrders) ...[
                   const SizedBox(height: 12),
@@ -3257,6 +3273,8 @@ class _DriverOrderAlertCardState extends State<_DriverOrderAlertCard>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
   bool _isLoading = false;
+  // 04/12/2026: custo de balcão dos prémios do check-in (produto_id → cêntimos).
+  Map<String, int> _premiosCusto = const {};
   Timer? _countdownTimer;
   // [ronda 04/10 · #4] total da barra = `dispatch_offer_timeout_seconds` do
   // servidor (era 40 fixo; o servidor dá 60).
@@ -3275,6 +3293,14 @@ class _DriverOrderAlertCardState extends State<_DriverOrderAlertCard>
       duration: const Duration(milliseconds: 1200),
     )..repeat(reverse: true);
     _startCountdown();
+    // 04/12/2026: o prémio do check-in entra no "Pagar ao balcão" da oferta.
+    if (widget.order.items
+        .any((i) => ehLinhaPremioCheckin(i.name, productId: i.productId))) {
+      unawaited(
+          EstafetaPremiosService.custosDoPedido(widget.order.id).then((c) {
+        if (mounted && c.isNotEmpty) setState(() => _premiosCusto = c);
+      }));
+    }
   }
 
   void _startCountdown() {
@@ -3394,10 +3420,11 @@ class _DriverOrderAlertCardState extends State<_DriverOrderAlertCard>
           // Missão m2 · bloco 5: pedido agendado que toca antes de estar
           // pronto — diz-se em grande a que horas fica pronto.
           if (textoPedidoAgendado(
-                scheduledFor: order.scheduledFor,
-                readyAtPromised: order.readyAtPromised,
-                agora: DateTime.now(),
-              ) case final agendado?)
+            scheduledFor: order.scheduledFor,
+            readyAtPromised: order.readyAtPromised,
+            agora: DateTime.now(),
+          )
+              case final agendado?)
             Container(
               key: const Key('oferta_pedido_agendado'),
               width: double.infinity,
@@ -3552,7 +3579,7 @@ class _DriverOrderAlertCardState extends State<_DriverOrderAlertCard>
                         order.items.isNotEmpty) ...[
                       const SizedBox(height: 8),
                       Text(
-                        'Pagar ao balcão: ${eur(totalBalcao(order.items))}',
+                        'Pagar ao balcão: ${eur(totalBalcao(order.items) + EstafetaPremiosService.premioNoBalcao(order.items, _premiosCusto))}',
                         style: theme.textTheme.bodyMedium?.copyWith(
                             fontWeight: FontWeight.w800,
                             color: Colors.orange.shade900),
@@ -3623,8 +3650,7 @@ class _DriverOrderAlertCardState extends State<_DriverOrderAlertCard>
             EntregaMarcadaEstafeta(order: order),
           ],
           const SizedBox(height: 12),
-          _CountdownBar(
-              secondsLeft: _secondsLeft, totalSeconds: _totalSeconds),
+          _CountdownBar(secondsLeft: _secondsLeft, totalSeconds: _totalSeconds),
           const SizedBox(height: 12),
           Row(
             children: [
@@ -3688,8 +3714,6 @@ class _AvailableOrderCard extends StatefulWidget {
     required this.onReject,
     this.driverLocation,
   });
-
-
 
   @override
   State<_AvailableOrderCard> createState() => _AvailableOrderCardState();
@@ -3767,11 +3791,11 @@ class _AvailableOrderCardState extends State<_AvailableOrderCard> {
                 // Regra do ganho grande: o valor do cliente só em
                 // pagamento a dinheiro (é o que o estafeta recebe à porta).
                 if (order.paymentMethod == PaymentMethod.cash)
-                _InfoChip(
-                  icon: Icons.euro,
-                  label: "Total",
-                  value: eur(order.total),
-                ),
+                  _InfoChip(
+                    icon: Icons.euro,
+                    label: "Total",
+                    value: eur(order.total),
+                  ),
                 _InfoChip(
                   icon: Icons.storefront,
                   label: "Restaurante",
@@ -4061,9 +4085,7 @@ class _SemLocalizacao extends StatelessWidget {
                 'voltar aqui.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                    fontSize: 15,
-                    height: 1.5,
-                    color: AppColors.textSecondary),
+                    fontSize: 15, height: 1.5, color: AppColors.textSecondary),
               ),
               const SizedBox(height: 28),
               FilledButton.icon(
@@ -4113,9 +4135,9 @@ class TempoDaOferta {
 
   static Future<int> _ler() async {
     try {
-      final v = await Supabase.instance.client
-          .rpc('get_setting', params: {'p_key': 'dispatch_offer_timeout_seconds'})
-          .timeout(const Duration(seconds: 4));
+      final v = await Supabase.instance.client.rpc('get_setting', params: {
+        'p_key': 'dispatch_offer_timeout_seconds'
+      }).timeout(const Duration(seconds: 4));
       final n = v is num ? v.toInt() : int.tryParse('$v');
       if (n != null && n >= 10 && n <= 600) ultimoConhecido = n;
       _lidoEm = DateTime.now();
@@ -4129,9 +4151,8 @@ class TempoDaOferta {
 /// Ganho do pedido adicional calculado pelo servidor; null se não respondeu.
 Future<double?> _ganhoOfertaAdicional(String orderId) async {
   try {
-    final r = await Supabase.instance.client
-        .rpc('ganho_oferta_adicional', params: {'p_order_id': orderId})
-        .timeout(const Duration(seconds: 4));
+    final r = await Supabase.instance.client.rpc('ganho_oferta_adicional',
+        params: {'p_order_id': orderId}).timeout(const Duration(seconds: 4));
     if (r is Map && r['ok'] == true) {
       return (r['driver_earnings'] as num?)?.toDouble();
     }

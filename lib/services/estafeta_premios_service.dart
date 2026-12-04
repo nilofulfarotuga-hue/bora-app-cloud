@@ -10,6 +10,9 @@
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../models/cart_item.dart';
+import '../utils/premio_checkin_linha.dart';
+
 class EstafetaPremiosService {
   static const rpc = 'estafeta_premios_do_pedido';
 
@@ -41,5 +44,26 @@ class EstafetaPremiosService {
       out[id] = (out[id] ?? 0) + c;
     }
     return out;
+  }
+
+  /// 04/12/2026 (pedido do Danilo): o que os prémios do check-in (não
+  /// marcados "Não há") somam ao balcão, em EUR — a mesma conta da lista de
+  /// compras, para o total "Pagar ao balcão" do cartão da oferta na home.
+  /// Linha cujo id não bate com o do vale: um só prémio e um só vale → é esse.
+  static double premioNoBalcao(
+      Iterable<CartItem> items, Map<String, int> custos) {
+    final premios = items
+        .where((i) => ehLinhaPremioCheckin(i.name, productId: i.productId))
+        .toList();
+    var total = 0;
+    for (final i in premios) {
+      if (i.purchaseStatus == 'unavailable') continue;
+      var c = custos[i.productId];
+      if (c == null && custos.length == 1 && premios.length == 1) {
+        c = custos.values.first;
+      }
+      total += c ?? 0;
+    }
+    return total / 100.0;
   }
 }

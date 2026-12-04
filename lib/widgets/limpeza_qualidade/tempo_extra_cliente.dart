@@ -99,7 +99,15 @@ class _TempoExtraClienteState extends State<TempoExtraCliente> {
     );
     if (escolha == null || !mounted) return;
     final chave = const Uuid().v4();
-    await _acao(() => _api.pedirTempoExtra(widget.bookingId, escolha.horas, escolha.metodo, chave));
+    // Equipa: o pedido vive na vaga 1 (o servidor novo diz qual).
+    final reserva = _estado.bookingIdPedido ?? widget.bookingId;
+    await _acao(() => _api.pedirTempoExtra(reserva, escolha.horas, escolha.metodo, chave));
+    await _ler();
+  }
+
+  /// 3D Secure: o banco pediu confirmação ao cobrar o cartão guardado.
+  Future<void> _confirmarNoBanco(TempoExtraPedido p) async {
+    await _acao(() => _api.autenticarTempoExtra(p.id));
     await _ler();
   }
 
@@ -140,8 +148,11 @@ class _TempoExtraClienteState extends State<TempoExtraCliente> {
           const SizedBox(width: Spacing.sm),
           Expanded(
             child: Text(
-              'Pediste mais {0} h. À espera que a profissional aceite ({1}). Ainda não pagas nada.'
-                  .trArgs([p.horas, '${s ~/ 60}:${(s % 60).toString().padLeft(2, '0')}']),
+              p.profissionais > 1
+                  ? 'Pediste mais {0} h. À espera que as profissionais aceitem ({1} de {2}) — {3}. Ainda não pagas nada.'
+                      .trArgs([p.horas, p.aceites, p.profissionais, '${s ~/ 60}:${(s % 60).toString().padLeft(2, '0')}'])
+                  : 'Pediste mais {0} h. À espera que a profissional aceite ({1}). Ainda não pagas nada.'
+                      .trArgs([p.horas, '${s ~/ 60}:${(s % 60).toString().padLeft(2, '0')}']),
               key: const Key('limpeza_tempo_extra_a_espera'),
             ),
           ),
@@ -189,6 +200,21 @@ class _TempoExtraClienteState extends State<TempoExtraCliente> {
           ]),
         );
       }
+      if (p.metodo == 'card' && p.requerAutenticacao) {
+        return _cartao(
+          Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text('O teu banco pede confirmação para pagar {0}.'.trArgs([euros(p.cents)]),
+                style: const TextStyle(fontWeight: FontWeight.w600)),
+            const SizedBox(height: Spacing.sm),
+            FilledButton(
+              key: const Key('limpeza_tempo_extra_confirmar_banco'),
+              style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
+              onPressed: _ocupado ? null : () => _confirmarNoBanco(p),
+              child: Text('Confirmar pagamento'.tr),
+            ),
+          ]),
+        );
+      }
       return _cartao(Text(
           p.metodo == 'cash'
               ? 'Combinado. Pagas {0} em dinheiro à profissional.'.trArgs([euros(p.cents)])
@@ -204,6 +230,13 @@ class _TempoExtraClienteState extends State<TempoExtraCliente> {
       _ => null,
     };
     final pagas = e.horasPagas;
+    final botao = OutlinedButton.icon(
+      key: const Key('limpeza_tempo_extra_botao'),
+      onPressed: _ocupado ? null : _abrirPedido,
+      icon: const Icon(Icons.more_time),
+      label: Text('Precisa de mais tempo?'.tr),
+    );
+    final acaba = e.acabaAs;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -215,19 +248,43 @@ class _TempoExtraClienteState extends State<TempoExtraCliente> {
           ),
         if (aviso != null)
           _cartao(Text(aviso, key: const Key('limpeza_tempo_extra_aviso')), cor: AppColors.textSecondary),
-        if (e.podePedir)
-          Padding(
-            padding: const EdgeInsets.only(bottom: Spacing.lg),
-            child: OutlinedButton.icon(
-              key: const Key('limpeza_tempo_extra_botao'),
-              onPressed: _ocupado ? null : _abrirPedido,
-              icon: const Icon(Icons.more_time),
-              label: Text('Precisa de mais tempo?'.tr),
-            ),
-          ),
+        // Servidor novo: cartão «A limpeza acaba às HH:MM» com o botão dentro (adendo 30/11 05:47).
+        if (acaba != null && e.emCurso)
+          _cartao(
+            Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Row(children: [
+                const Icon(Icons.schedule, color: AppColors.primary, size: 20),
+                const SizedBox(width: Spacing.sm),
+                Expanded(
+                  child: Text('A limpeza acaba às {0}'.trArgs([horaCurta(acaba)]),
+                      key: const Key('limpeza_tempo_extra_acaba_as'),
+                      style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+                ),
+              ]),
+              if (e.podePedir) ...[
+                const SizedBox(height: Spacing.sm),
+                botao,
+              ] else if (e.semTempoPorOutraLimpeza && e.dentroDaJanela) ...[
+                const SizedBox(height: Spacing.xs),
+                Text(
+                  'A profissional tem outra limpeza a seguir: hoje não dá para ficar mais tempo.'.tr,
+                  key: const Key('limpeza_tempo_extra_sem_tempo'),
+                  style: const TextStyle(color: AppColors.textSecondary),
+                ),
+              ],
+            ]),
+          )
+        else if (e.podePedir)
+          Padding(padding: const EdgeInsets.only(bottom: Spacing.lg), child: botao),
       ],
     );
   }
+}
+
+/// «14:05» na hora do aparelho (Portugal).
+String horaCurta(DateTime d) {
+  final l = d.toLocal();
+  return '${l.hour.toString().padLeft(2, '0')}:${l.minute.toString().padLeft(2, '0')}';
 }
 
 /// Folha de baixo: +1 h / +2 h e a forma de pagar. Devolve (horas, metodo) ou null.
@@ -245,6 +302,9 @@ class _EscolhaTempoExtraState extends State<EscolhaTempoExtra> {
       ? widget.estado.metodoReserva
       : widget.estado.metodos.first;
 
+  /// O meio de pagamento aparece numa linha com «Trocar»; só abre a lista quando se toca.
+  bool _aTrocar = false;
+
   String _nomeMetodo(String m) => switch (m) {
         'card' => 'Cartão •••• {0}'.trArgs([widget.estado.cartaoLast4 ?? '']),
         'mbway' => 'MB Way'.tr,
@@ -254,7 +314,10 @@ class _EscolhaTempoExtraState extends State<EscolhaTempoExtra> {
   @override
   Widget build(BuildContext context) {
     final e = widget.estado;
-    final total = _horas * e.centsPorHora;
+    // Equipa: preço/h × n.º de profissionais (cada uma recebe a sua parte).
+    final porHora = e.centsPorHoraTotal;
+    final total = _horas * porHora;
+    final proxima = e.proximaAs;
     return SafeArea(
       child: Padding(
         padding: EdgeInsets.fromLTRB(
@@ -272,26 +335,59 @@ class _EscolhaTempoExtraState extends State<EscolhaTempoExtra> {
               for (final h in e.opcoesHoras)
                 ChoiceChip(
                   key: Key('limpeza_tempo_extra_h$h'),
-                  label: Text('+{0} h · {1}'.trArgs([h, euros(h * e.centsPorHora)])),
+                  label: Text('+{0} h · {1}'.trArgs([h, euros(h * porHora)])),
                   selected: _horas == h,
                   selectedColor: AppColors.primaryLight,
                   onSelected: (_) => setState(() => _horas = h),
                 ),
             ]),
-            const SizedBox(height: Spacing.md),
-            Text('Como pagas'.tr, style: const TextStyle(fontWeight: FontWeight.w600)),
-            for (final m in e.metodos)
-              ListTile(
-                key: Key('limpeza_tempo_extra_m_$m'),
-                contentPadding: EdgeInsets.zero,
-                dense: true,
-                onTap: () => setState(() => _metodo = m),
-                leading: Icon(_metodo == m ? Icons.radio_button_checked : Icons.radio_button_off,
-                    color: _metodo == m ? AppColors.primary : AppColors.textSubtle),
-                title: Text(_nomeMetodo(m)),
+            // Conflito: o servidor já diz quanto tempo dá antes da limpeza seguinte dela.
+            if (e.limiteMotivo == 'outra_limpeza' && proxima != null) ...[
+              const SizedBox(height: Spacing.xs),
+              Text(
+                'A profissional tem outra limpeza às {0}: dá no máximo +{1} h.'
+                    .trArgs([horaCurta(proxima), e.horasRestantes]),
+                key: const Key('limpeza_tempo_extra_limite'),
+                style: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
               ),
+            ],
+            if (e.profissionais > 1) ...[
+              const SizedBox(height: Spacing.xs),
+              Text('São {0} profissionais: {1} por hora cada uma. Todas têm de aceitar.'
+                      .trArgs([e.profissionais, euros(e.centsPorHora)]),
+                  style: const TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+            ],
+            const SizedBox(height: Spacing.md),
+            // Meio de pagamento visível, com «Trocar».
+            Row(children: [
+              Expanded(
+                child: Text('Pagas com: {0}'.trArgs([_nomeMetodo(_metodo)]),
+                    key: const Key('limpeza_tempo_extra_meio'),
+                    style: const TextStyle(fontWeight: FontWeight.w600)),
+              ),
+              if (e.metodos.length > 1)
+                TextButton(
+                  key: const Key('limpeza_tempo_extra_trocar'),
+                  onPressed: () => setState(() => _aTrocar = !_aTrocar),
+                  child: Text('Trocar'.tr),
+                ),
+            ]),
+            if (_aTrocar)
+              for (final m in e.metodos)
+                ListTile(
+                  key: Key('limpeza_tempo_extra_m_$m'),
+                  contentPadding: EdgeInsets.zero,
+                  dense: true,
+                  onTap: () => setState(() {
+                    _metodo = m;
+                    _aTrocar = false;
+                  }),
+                  leading: Icon(_metodo == m ? Icons.radio_button_checked : Icons.radio_button_off,
+                      color: _metodo == m ? AppColors.primary : AppColors.textSubtle),
+                  title: Text(_nomeMetodo(m)),
+                ),
             const SizedBox(height: Spacing.sm),
-            Text('Total: {0} ({1} por hora)'.trArgs([euros(total), euros(e.centsPorHora)]),
+            Text('Total: {0} ({1} por hora)'.trArgs([euros(total), euros(porHora)]),
                 key: const Key('limpeza_tempo_extra_total'),
                 style: const TextStyle(fontWeight: FontWeight.w700)),
             const SizedBox(height: Spacing.md),
@@ -299,7 +395,8 @@ class _EscolhaTempoExtraState extends State<EscolhaTempoExtra> {
               key: const Key('limpeza_tempo_extra_pedir'),
               style: FilledButton.styleFrom(backgroundColor: AppColors.primary, minimumSize: const Size.fromHeight(48)),
               onPressed: () => Navigator.pop(context, (horas: _horas, metodo: _metodo)),
-              child: Text('Pedir à profissional'.tr),
+              child: Text((_horas == 1 ? 'Pedir mais 1 hora — {1}' : 'Pedir mais {0} horas — {1}')
+                  .trArgs([_horas, euros(total)])),
             ),
           ],
         ),

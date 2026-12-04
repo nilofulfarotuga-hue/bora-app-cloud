@@ -1,5 +1,7 @@
 import { assertEquals } from 'https://deno.land/std@0.224.0/assert/mod.ts';
-import { chaveValida, descricao, lerPedido, saidaDoPi, telefoneE164 } from './regras.ts';
+import {
+  chaveDevolucaoValida, chaveValida, descricao, lerPedido, saidaComAutenticacao, saidaDoPi, telefoneE164,
+} from './regras.ts';
 
 const ID = '0f8fad5b-d9cb-469f-a165-70867728950e';
 
@@ -30,6 +32,22 @@ Deno.test('telefone MB Way', () => {
   assertEquals(telefoneE164('+351912345678'), '+351912345678');
   assertEquals(telefoneE164('00351912345678'), '+351912345678');
   assertEquals(telefoneE164('123'), null);
+});
+
+Deno.test('ações novas: autenticar (3D Secure) e devolver (admin)', () => {
+  assertEquals(lerPedido({ action: 'autenticar', pedido_id: ID })?.acao, 'autenticar');
+  assertEquals(lerPedido({ action: 'devolver', pedido_id: ID })?.acao, 'devolver');
+  assertEquals(chaveDevolucaoValida('cleaning-tempo-extra-refund-' + ID), true);
+  assertEquals(chaveDevolucaoValida('cleaning-tempo-extra-' + ID), false);
+});
+
+Deno.test('3D Secure por confirmar não é recusa', () => {
+  // a tentativa off_session falhou por SCA: à espera do cliente, não falhou
+  assertEquals(saidaComAutenticacao('requires_payment_method', true), 'requires_action');
+  // sem pedido de autenticação, requires_payment_method é recusa
+  assertEquals(saidaComAutenticacao('requires_payment_method', false), 'failed');
+  assertEquals(saidaComAutenticacao('succeeded', true), 'succeeded');
+  assertEquals(saidaComAutenticacao('canceled', true), 'failed');
 });
 
 Deno.test('descrição do recibo', () => {

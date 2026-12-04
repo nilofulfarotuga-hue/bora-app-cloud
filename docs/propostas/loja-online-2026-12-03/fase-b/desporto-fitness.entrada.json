@@ -34,9 +34,9 @@
   }
  ],
  "cabecalho": [
-  "ESCOLHA: 49 dos 58 pids da fase A (bandas-elasticas 8, ioga-pilates 9, treino-casa 9, garrafas-desporto 11 (11 desligados), bolsas-desporto 12 (4 desligados)). Variante = a 1.ª da CJ, salvo 6 trocadas (conjunto sem conteúdo descrito, banda solta, cor dourada ou tamanho pequeno).",
+  "ESCOLHA: 49 dos 58 pids da fase A (bandas-elasticas 8, ioga-pilates 9, treino-casa 9, garrafas-desporto 11 (11 desligados), bolsas-desporto 12 (5 desligados)). Variante = a 1.ª da CJ, salvo 6 trocadas (conjunto sem conteúdo descrito, banda solta, cor dourada ou tamanho pequeno).",
   "FORA (8): marca na ficha (C034F2DB 'SeekNfind', C1CAE65E 'Love Pilates'); cópia do TRX P3 e não é ioga (9A7174BE); roda abdominal com contador e nome 'belly slimming' (1710544366554583040); roda com 'Nutrilite' na lista de embalagem (1397008026162040832); fichas que não batem ou vazias (1414764139317956608, 1588460688966692864, 77C6FE55); tapete com variantes só em letras e 2,9 kg (CCBE2784).",
-  "DESLIGADOS: as 11 garrafas (contacto com alimentos: falta a declaração Reg. (CE) 1935/2004 do fornecedor) e 4 bolsas/braçadeiras com tamanhos (a app vende 1 SKU por produto).",
+  "DESLIGADOS: as 11 garrafas (contacto com alimentos: falta a declaração Reg. (CE) 1935/2004 do fornecedor) e 4 bolsas/braçadeiras com tamanhos (a app vende 1 SKU por produto) e o cinto 1623929930965209088 (todas as variantes dizem 'kettle' = garrafa; desligado até a foto mostrar que não traz garrafa).",
   "PORTES: estimativa até chegarem os da api_portes",
   "ARMAZÉM: a ficha não traz stock por país; fica China até os portes dizerem de onde sai"
  ],
@@ -45,10 +45,12 @@
   "## Antes de abrir",
   "- Portes reais da api_portes para as variantes escolhidas (6 não são a 1.ª variante: portes por estimativa).",
   "- Ver as fotos (não se conseguiram abrir daqui): marcas ou logótipos, conteúdo dos conjuntos (BF14AFAB 'Set1', 2410150955481604000, 1398920310576779264, 1376822069844643840) e cor da corda 1404273426855759872.",
-  "- 1623929930965209088 e 1397087251690819584: confirmar que não trazem garrafa; se trouxerem, desligar (Reg. 1935/2004).",
+  "- 1623929930965209088 (desligado pelo refinador) e 1397087251690819584 / 1382871792405843968 (ligados): ver na foto se trazem garrafa; a que trouxer fica desligada (Reg. 1935/2004); a que não trouxer pode ligar-se.",
   "- Garrafas: pedir ao fornecedor a declaração de conformidade Reg. (CE) 1935/2004 (e o material certo da 1401066689642237952: PVC ou PC?).",
   "- Tamanhos: as 4 bolsas desligadas só abrem quando a app vender mais de 1 SKU por produto.",
-  "- Produtos parecidos na mesma subcategoria: 2 rolos de espuma, 2 pranchas de flexões, 2 cintos de corrida finos."
+  "- Produtos parecidos na mesma subcategoria: 2 rolos de espuma, 2 pranchas de flexões, 2 cintos de corrida finos.",
+  "- 487E36B0 (tapete EVA verde): a ficha diz que a embalagem traz também um bloco de ioga; confirmar na foto e, se trouxer, acrescentá-lo à descrição.",
+  "- Revisão do refinador (04/12): tiradas as marcas registadas Lycra e Tritan dos textos (ficou elastano e copoliéster)."
  ],
  "produtos": [
   {
@@ -107,7 +109,7 @@
    "sku": "CJYD216065701AZ",
    "sub": "bandas-elasticas",
    "titulo": "Bandas elásticas com tornozeleiras, conjunto rosa de 3",
-   "descricao": "Conjunto rosa de 3 peças para treino de pernas e glúteos, com tornozeleiras de fivela metálica onde se prendem as bandas elásticas. Para ioga, pilates e treino em casa. Verificar o estado das bandas e das fivelas antes de cada treino.",
+   "descricao": "Conjunto rosa de 3 peças para treino de pernas e glúteos, com tornozeleiras de fivela metálica onde se prendem as bandas elásticas. Para ioga, pilates e treino em casa. TPE, segundo o fornecedor. Verificar o estado das bandas e das fivelas antes de cada treino.",
    "imagens": [
     "https://oss-cf.cjdropshipping.com/product/2024/10/15/09/c9c12bc3-c753-449c-a55f-5549c5668b9f_trans.jpeg",
     "https://oss-cf.cjdropshipping.com/product/2024/10/15/09/9e8f4f0b-95a5-42c0-848c-65b5bc91170b_trans.jpeg",
@@ -157,7 +159,7 @@
    "sku": "CJJM125016401AZ",
    "sub": "bandas-elasticas",
    "titulo": "Banda elástica longa de tecido vermelha (7 a 12 kg)",
-   "descricao": "Banda elástica longa de tecido, com 208 cm de comprimento e 3,8 cm de largura, para alongamentos e ajuda nas elevações. Resistência leve, de 7 a 12 kg segundo o fornecedor. Poliéster com fios de látex antiderrapantes por dentro. Contém látex: não usar em caso de alergia. 1 unidade.",
+   "descricao": "Banda elástica longa de tecido, com 208 cm de comprimento e 3,8 cm de largura, para alongamentos e ajuda nas elevações. Resistência leve, de 7 a 12 kg segundo o fornecedor. Poliéster, segundo o fornecedor, com fios de látex antiderrapantes por dentro. Contém látex: não usar em caso de alergia. 1 unidade.",
    "imagens": [
     "https://cf.cjdropshipping.com/5a58b16a-5c39-4f32-ac3c-26ec2e46fab4.jpg",
     "https://cf.cjdropshipping.com/0fcf1cce-5495-41a4-9e84-76cca966121b.jpeg",
@@ -256,7 +258,7 @@
    "sku": "CJYDQTJM00053-Green rust",
    "sub": "ioga-pilates",
    "titulo": "Tapete de ioga em EVA verde, 173 x 60 cm",
-   "descricao": "Tapete de ioga e de exercício em espuma EVA, com 173 x 60 cm e 6 mm de espessura. Leve, antiderrapante segundo o fornecedor e fácil de limpar. Cor verde.",
+   "descricao": "Tapete de ioga e de exercício em espuma EVA segundo o fornecedor, com 173 x 60 cm e 6 mm de espessura. Leve, antiderrapante segundo o fornecedor e fácil de limpar. Cor verde.",
    "imagens": [
     "https://cf.cjdropshipping.com/15265152/1726140568841.png",
     "https://cf.cjdropshipping.com/15265152/1515635106612.png",
@@ -273,7 +275,7 @@
    "portes": null,
    "ativo": true,
    "motivo_desligado": null,
-   "extra_lista": "variante: Green rust; esta cor custa 7,41 USD e as outras 3,82 a 4,39 USD: ver se compensa trocar"
+   "extra_lista": "variante: Green rust; esta cor custa 7,41 USD e as outras 3,82 a 4,39 USD: ver se compensa trocar; a ficha diz 'Packaging: 1 Yoga Mat + 1 Yoga Block' e esta cor pesa 1269 g (as outras 895 a 1012 g): confirmar na foto se traz bloco (a descrição não o promete)"
   },
   {
    "id": "E6111127-6901-4A8A-8EF8-DBAC83133E1E",
@@ -281,7 +283,7 @@
    "sku": "CJYDQTJM00077-Black",
    "sub": "ioga-pilates",
    "titulo": "Tapete de ioga em TPE preto, 183 x 61 cm",
-   "descricao": "Tapete de ioga e de exercício em TPE, com 183 x 61 cm e 6 mm de espessura, de duas camadas com rede no meio. Antiderrapante, segundo o fornecedor. Cor preta.",
+   "descricao": "Tapete de ioga e de exercício em TPE segundo o fornecedor, com 183 x 61 cm e 6 mm de espessura, de duas camadas com rede no meio. Antiderrapante, segundo o fornecedor. Cor preta.",
    "imagens": [
     "https://oss-cf.cjdropshipping.com/product/2023/11/02/07/b2a150d4-6a0d-48e8-bc43-f35f848d9f6a.jpg",
     "https://cf.cjdropshipping.com/15313248/1673191276743.png",
@@ -306,7 +308,7 @@
    "sku": "CJYDQTJM00243-Blue 3.8 cm",
    "sub": "ioga-pilates",
    "titulo": "Correia de alongamento para ioga azul, 350 cm",
-   "descricao": "Correia de alongamento para ioga, pilates e exercícios de flexibilidade, com 350 cm de comprimento e cerca de 4 cm de largura. Inclui argola de mão e almofada lombar, segundo o fornecedor. Poliéster e algodão, segundo o fornecedor. Cor azul.",
+   "descricao": "Correia de alongamento para ioga, pilates e exercícios de flexibilidade, com 350 cm de comprimento e 3,8 cm de largura. Inclui argola de mão e almofada lombar, segundo o fornecedor. Poliéster e algodão, segundo o fornecedor. Cor azul.",
    "imagens": [
     "https://cf.cjdropshipping.com/20190909/919470655596.jpg",
     "https://cf.cjdropshipping.com/15679584/1946447971916.jpg",
@@ -356,7 +358,7 @@
    "sku": "CJJM117222101AZ",
    "sub": "ioga-pilates",
    "titulo": "2 blocos de ioga em EVA e correia de algodão, rosa",
-   "descricao": "Conjunto de 2 blocos de ioga em espuma EVA, com arestas arredondadas e superfície antiderrapante, e uma correia de algodão de cerca de 183 cm. Para apoiar posturas de ioga, pilates e alongamentos. Cor rosa.",
+   "descricao": "Conjunto de 2 blocos de ioga em espuma EVA segundo o fornecedor, com arestas arredondadas e superfície antiderrapante, e uma correia de algodão de cerca de 183 cm. Para apoiar posturas de ioga, pilates e alongamentos. Cor rosa.",
    "imagens": [
     "https://cf.cjdropshipping.com/1623547920053.jpg",
     "https://cf.cjdropshipping.com/1623547920361.jpg",
@@ -406,7 +408,7 @@
    "sku": "CJYDQTJM00004-black",
    "sub": "ioga-pilates",
    "titulo": "Rolo de espuma para ioga preto, 30 x 10 cm",
-   "descricao": "Rolo de espuma EVA, oco por dentro, com 30 x 10 cm e relevo na superfície, para alongamentos, ioga e pilates. Cor preta, 1 unidade.",
+   "descricao": "Rolo de espuma EVA segundo o fornecedor, oco por dentro, com 30 x 10 cm e relevo na superfície, para alongamentos, ioga e pilates. Cor preta, 1 unidade.",
    "imagens": [
     "https://cf.cjdropshipping.com/15139872/200784976878.png",
     "https://cf.cjdropshipping.com/15139872/1721643718322.png",
@@ -680,7 +682,7 @@
    "sku": "CJSD115145601AZ",
    "sub": "treino-casa",
    "titulo": "Corda de saltar com bolas para saltar sem corda, rosa",
-   "descricao": "Conjunto de corda de saltar em PVC com bolas que permitem saltar também sem corda, em espaços pequenos. Cor rosa.",
+   "descricao": "Corda de saltar com bolas para treinar também sem corda, em espaços pequenos. PVC, segundo o fornecedor. Cor rosa.",
    "imagens": [
     "https://cf.cjdropshipping.com/1622363478340.jpg",
     "https://cf.cjdropshipping.com/1622363478349.jpg",
@@ -705,7 +707,7 @@
    "sku": "CJYD175420101AZ",
    "sub": "garrafas-desporto",
    "titulo": "Garrafa de desporto de 1 L com palhinha e pulverizador",
-   "descricao": "Garrafa de desporto de 1 litro com tampa de mola, palhinha de silicone e botão de pulverizador para refrescar. Tem marcas de horas para acompanhar o que se bebe ao longo do dia. 31 x 7,5 cm, em Tritan segundo o fornecedor. Azul e roxa.",
+   "descricao": "Garrafa de desporto de 1 litro com tampa de mola, palhinha de silicone e botão de pulverizador para refrescar. Tem marcações de horas para acompanhar o que se bebe ao longo do dia. 31 x 7,5 cm, em copoliéster segundo o fornecedor. Azul e roxa.",
    "imagens": [
     "https://cf.cjdropshipping.com/quick/product/15332fbd-c5ae-4abf-b1bc-f93396608609.jpg",
     "https://cf.cjdropshipping.com/ea5b0a74-6835-4e10-bce4-916748f46bfb.jpg",
@@ -722,7 +724,7 @@
    "portes": null,
    "ativo": false,
    "motivo_desligado": "contacto com alimentos: falta a declaração de conformidade Reg. (CE) 1935/2004 do fornecedor",
-   "extra_lista": "variante: Blue Purple-1000ml; esta cor custa 9,93 USD e as outras 5,87 a 6,30 USD: ver se compensa trocar"
+   "extra_lista": "variante: Blue Purple-1000ml; esta cor custa 9,93 USD e as outras 5,87 a 6,30 USD: ver se compensa trocar; a ficha diz 'Tritan' (marca registada): escreveu-se copoliéster"
   },
   {
    "id": "1401066689642237952",
@@ -1041,9 +1043,9 @@
    "pais": "CN",
    "stock": null,
    "portes": null,
-   "ativo": true,
-   "motivo_desligado": null,
-   "extra_lista": "variante: Simple version kettle black; 'kettle' = garrafa e a ficha diz '1* arm bag': confirmar na foto; se trouxer garrafa, desligar (Reg. 1935/2004)"
+   "ativo": false,
+   "motivo_desligado": "pode trazer garrafa (contacto com alimentos, Reg. (CE) 1935/2004): confirmar na foto antes de ligar",
+   "extra_lista": "variante: Simple version kettle black; 'kettle' = garrafa e a ficha diz '1* arm bag': confirmar na foto; se trouxer garrafa, desligar (Reg. 1935/2004); DESLIGADO pelo refinador: todas as variantes dizem 'kettle' e não há foto vista; é também quase igual ao cinto 1633009169211478016 (mais listed)"
   },
   {
    "id": "1397087251690819584",
@@ -1067,7 +1069,7 @@
    "portes": null,
    "ativo": true,
    "motivo_desligado": null,
-   "extra_lista": "variante: Black; a lista de embalagem diz só '1 bolsa': confirmar na foto que não traz garrafa"
+   "extra_lista": "variante: Black; a lista de embalagem diz só '1 bolsa': confirmar na foto que não traz garrafa; a ficha dá 260 g de peso líquido e 135 g embalado: se a foto mostrar garrafa incluída, desligar"
   },
   {
    "id": "1382871792405843968",
@@ -1075,7 +1077,7 @@
    "sku": "CJNS108217701AZ",
    "sub": "bolsas-desporto",
    "titulo": "Cinto elástico de corrida com faixa refletora, preto",
-   "descricao": "Cinto elástico de corrida em lycra, com bolso para telemóveis até 6,8 polegadas, bolso para as chaves e saída para os auscultadores. Tem faixa refletora. Cor preta.",
+   "descricao": "Cinto elástico de corrida em elastano, segundo o fornecedor, com bolso para telemóveis até 6,8 polegadas, bolso para as chaves e saída para os auscultadores. Tem faixa refletora. Cor preta.",
    "imagens": [
     "https://cf.cjdropshipping.com/1618537016332.jpg",
     "https://cf.cjdropshipping.com/1618537016340.jpg",
@@ -1092,7 +1094,7 @@
    "portes": null,
    "ativo": true,
    "motivo_desligado": null,
-   "extra_lista": "variante: Black"
+   "extra_lista": "variante: Black; o nome da CJ diz 'Water Bottle Waist Bag' mas a lista de embalagem é só o cinto: confirmar na foto"
   },
   {
    "id": "52EFF212-B7DF-44AE-BDDC-D33F8233C181",
@@ -1149,7 +1151,7 @@
    "sku": "CJYD107869901AZ",
    "sub": "bolsas-desporto",
    "titulo": "Braçadeira de corrida para telemóvel, cinzenta",
-   "descricao": "Braçadeira de tecido elástico com 12 x 18 cm e dois bolsos de fecho, para levar o telemóvel, os cartões e as chaves. Cordão elástico que se ajusta ao braço. Lycra, segundo o fornecedor. Cor cinzenta.",
+   "descricao": "Braçadeira de tecido elástico com 12 x 18 cm e dois bolsos de fecho, para levar o telemóvel, os cartões e as chaves. Cordão elástico que se ajusta ao braço. Elastano, segundo o fornecedor. Cor cinzenta.",
    "imagens": [
     "https://cf.cjdropshipping.com/1618314914089.jpg",
     "https://cf.cjdropshipping.com/1618314917516.jpg",

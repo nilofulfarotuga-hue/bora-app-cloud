@@ -9,7 +9,7 @@
 --      _encomenda_telefone_chama_as: distance_km/30*60, mínimo 3, máximo 60; 10 min sem distância.
 --      Aplicada em produção a 03/12/2026 21:10 (versão 20261203211011) pela Claude.ai.
 --      Nota: km/30.0*60 sobe 1 min em distâncias "redondas" (2,0 km dá 5 em vez de 4);
---      correção proposta em PROPOSTA_20261203_pedido_agendado_pronto_conta_exata.sql.
+--      corrigido em 20261203212629_pedido_agendado_pronto_conta_exata_2026_12_03.sql.
 --   3) CHAMAR O ESTAFETA = 15 min antes da hora de pronto.
 --   6) Se a loja prometeu ready_at_promised, esse valor manda.
 --

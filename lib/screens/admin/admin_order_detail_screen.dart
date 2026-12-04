@@ -433,6 +433,12 @@ class _SummaryTab extends StatelessWidget {
                             fontWeight: FontWeight.w700),
                       ),
                     ),
+                  if (DateTime.tryParse('${order['scheduled_for'] ?? ''}') !=
+                      null)
+                    Padding(
+                      padding: const EdgeInsets.only(left: 30, bottom: 6),
+                      child: LembreteLojaAdmin(orderId: '${order['id']}'),
+                    ),
                   _row(
                       Icons.timer_outlined,
                       'Tempo de preparo',

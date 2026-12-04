@@ -110,6 +110,48 @@ class _AdminDispatchSettingsScreenState
       defaultValue: 1800,
       icon: Icons.warning_amber_rounded,
     ),
+    // 03/12/2026 (pedido-agendado-pronto): pedido agendado de restaurante
+    // parceiro — a hora marcada é a chegada ao cliente.
+    _DispatchSettingSpec(
+      key: 'pedido_agendado_pronto_margem_min',
+      label: 'Pedido agendado: margem do PRONTO',
+      unit: 'minutos',
+      description:
+          'Hora de PRONTO na loja = hora marcada (chegada ao cliente) − viagem '
+          'loja→cliente (30 km/h, 3 a 60 min) − esta margem, arredondada aos '
+          '5 min. Ex.: marcado 20:00 a 2,7 km → pronto 19:45.',
+      minValue: 0,
+      maxValue: 30,
+      defaultValue: 10,
+      icon: Icons.schedule_outlined,
+    ),
+    _DispatchSettingSpec(
+      key: 'dispatch_antecedencia_pronto_agendado_minutos',
+      label: 'Pedido agendado: chamar entregador antes do PRONTO',
+      unit: 'minutos',
+      description:
+          'Quantos minutos antes da hora de PRONTO o entregador é chamado nos '
+          'pedidos agendados de restaurante parceiro. Ex.: pronto 19:45 → '
+          'chamado às 19:30.',
+      minValue: 0,
+      maxValue: 60,
+      defaultValue: 15,
+      icon: Icons.delivery_dining_outlined,
+    ),
+    _DispatchSettingSpec(
+      key: 'pedido_agendado_lembrete_preparo_padrao_min',
+      label: 'Pedido agendado: lembrete à loja (preparo padrão)',
+      unit: 'minutos',
+      description:
+          'A loja recebe um aviso com toque na hora de começar a preparar: '
+          'hora de PRONTO − tempo de preparo do pedido ou da loja. Este valor '
+          'vale quando a loja não tem tempo de preparo. O lembrete liga/desliga '
+          'em Configurações (pedido_agendado_lembrete_loja_ligado).',
+      minValue: 5,
+      maxValue: 120,
+      defaultValue: 20,
+      icon: Icons.notifications_active_outlined,
+    ),
   ];
 
   @override

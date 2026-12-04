@@ -4840,6 +4840,11 @@ const Map<String, String> kStringsEn = <String, String>{
   'Entrega ao cliente às {0}': 'Delivery to customer at {0}',
   'Entrega ao cliente às {0} · Ter PRONTO às {1}':
       'Delivery to customer at {0} · Have it READY by {1}',
+  // 03/12/2026 pedido-agendado-pronto (adendo): secção Agendados da loja.
+  'Agendados ({0})': 'Scheduled ({0})',
+  'Faltam {0} min para ter PRONTO': '{0} min left to have it READY',
+  'Faltam {0} h {1} min para ter PRONTO': '{0} h {1} min left to have it READY',
+  'Já devia estar PRONTO ({0})': 'Should already be READY ({0})',
   '🕐  Normal':
       '🕐  Normal',
   '🛍️ Saco plástico — {0}× {1} €':

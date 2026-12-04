@@ -25,3 +25,15 @@ Só a pesquisa (WebSearch) funciona. O teste com o Desporto mostra que ela não 
 ## Erros e notas encontrados pelo caminho (não corrigidos)
 - Na produção os 5 nichos estão todos com `publico=true`. O C4 (acessorios-moda) nasceu escondido a 20/11, por isso alguém o abriu depois. Não confirmei se foi por ordem do Danilo.
 - C9: os peluches, o puzzle da raposa e as pedras de empilhar são muitas vezes brinquedos para bebés. Só podem ligar se o EN 71 disser 3+; se não disser, saem. Os quadros LCD podem levar pilha de botão (aviso e compartimento com parafuso). A boneca de 45 cm precisa de ver a foto para garantir que não copia uma marca. Nenhuma foto foi vista nesta sessão: quem aplicar abre pelo menos as dos 6 ligados.
+
+## 04/12/2026 — nichos prontos a aplicar (fichas da API oficial da CJ)
+Fase A: 454 pids no livro (`cj-pids-escolhidos`), 10 nichos. Fase B: entrada por ajudante (`FASE_B_AJUDANTE.md`), campos
+mecânicos provados por md5 contra a `api_ficha` (`fase_b.py verificar`), SQL validado 2x no Postgres local, Refinador e Juiz de
+contexto limpo. Todos nascem PÚBLICOS (ordem do Danilo 04/12 09:17), menos o C14. Portes: ESTIMADOS até chegar a `api_portes`
+(depois corre-se `fase_b.py portes` e gera-se outra vez). Fotos: não vistas daqui (o proxy dá 403 em cf/oss-cf.cjdropshipping.com):
+quem aplica vê as fotos dos ligados antes.
+
+- **C5 desporto-fitness — APROVADO pelo Juiz (commit 464e7c1).** 49 produtos: 33 ligados, 12 à espera de declaração
+  Reg. 1935/2004 (11 garrafas + 1 cinto que pode trazer garrafa), 4 desligados por tamanhos. Preços 18,34 € a 66,24 €.
+  Refinador 7 → 8,5/10 (tirou Lycra/Tritan); Juiz rejeitou 1x por "velcro", corrigido; o gerador passou a recusar marcas
+  que parecem nomes comuns.

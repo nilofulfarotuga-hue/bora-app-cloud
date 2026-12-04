@@ -46,14 +46,14 @@ JSON de entrada:
 | C | slug | ordem | subcategorias (slug) |
 |---|---|---|---|
 | 5 | desporto-fitness | 70 | bandas-elasticas, ioga-pilates, treino-casa (inclui cordas de saltar: a CJ só deu 4 boas), garrafas-desporto, bolsas-desporto |
-| 6 | informatica-escritorio | 80 | suportes, hubs-cabos, ratos-teclados, tapetes-secretaria, organizacao |
+| 6 | informatica-escritorio | 80 | suportes, tapetes-secretaria, organizacao, capas-protecao (sem hubs, ratos nem teclados: são elétricos) |
 | 7 | roupa-basica-inverno | 90 | leggings, meias, roupa-termica, gorros-luvas, pijamas-pantufas |
 | 8 | acessorios-carro | 100 | organizacao-carro, conforto-carro, limpeza-carro, inverno-sol |
-| 10 | decoracao-iluminacao | 120 | iluminacao-led, velas-led, molduras-paredes, plantas-vasos, texteis-decor |
-| 11 | viagem-bagagem | 130 | organizacao-mala, conforto-viagem, seguranca-mala, adaptadores |
-| 12 | bricolage | 140 | chaves-ferramentas, medicao, arrumacao-ferramentas, iluminacao-trabalho, protecao |
-| 13 | jardim-exterior | 150 | luzes-solares, rega, ferramentas-luvas, vasos, aves |
-| 14 | pequenos-eletrodomesticos | 160 | cozinha-eletrica, cafe-leite, conforto-casa |
+| 10 | decoracao-iluminacao | 120 | molduras-quadros, paredes-prateleiras, plantas-vasos, texteis-decor (sem iluminação: precisa de CE) |
+| 11 | viagem-bagagem | 130 | organizacao-mala, conforto-viagem, seguranca-mala, arrumacao-viagem (sem adaptadores: elétricos) |
+| 12 | bricolage | 140 | chaves-ferramentas, medicao, arrumacao-ferramentas (vazia: a CJ só trouxe lixo; sem iluminação nem EPI) |
+| 13 | jardim-exterior | 150 | rega, ferramentas, vasos, aves (sem luzes solares: CE; sem luvas: EPI) |
+| 14 | pequenos-eletrodomesticos | 160 | cozinha-eletrica, cafe-leite, conforto-casa (por escolher: tudo precisa de CE) |
 | 15 | bebe | 170 | refeicao-silicone, passeio, banho, cuidados, arrumacao-bebe |
 
 Mapa termo → subcategoria: ver `TERMOS.json` (os termos estão pela ordem destas subcategorias).

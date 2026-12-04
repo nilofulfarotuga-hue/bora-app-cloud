@@ -32,8 +32,8 @@
   "ESCOLHA: 37 dos 48 pids da fase A (organizacao-carro 10, conforto-carro 8, limpeza-carro 9, inverno-sol 10); 32 ligados, 5 desligados. Variante = a 1.ª da CJ, salvo 5 trocadas (caixas da fresta em par preto, capa de volante preta, almofada de cabeça preta, capa exterior de 147 x 100 cm e cortina de 46 cm, a única que a ficha diz universal).",
   "FORA (11): ficha vazia (590043A0: só diz 'Storage box'); capa de banco PU com ficha vazia e 3,8 kg, ~150 € pela regra (2A8B35C5); organizador de mala de 2,6 kg, ~111 € pela regra, texto de anúncio (1443134217344126976); capa de volante sem diâmetro, 0,7 a 1 kg na CJ (incoerente), ~58 € e 'couro' sem prova (A5651E48); almofada de cabeça preta e vermelha sem medidas, 1.ª variante 'set' sem conteúdo, estilo desportivo com risco de logótipo (D1319BD7); almofada alteadora ('booster pad', confunde-se com assento elevatório de criança, fala em massagem, variantes só em letras) (1431865852587806720); géis de limpeza repetidos do B7BD3459, químicos sem ficha de segurança/CLP (1693199902202933248, 2409020151551624600, 2411220225401600600); para-sol sem medidas, só 'pequeno/grande', repetido do 1422487068914880512 (1399657681203105792); cortina enrolável repetida do 3310E47E com ficha mais pobre (1384458237524447232). Nada elétrico, LED, USB ou 12 V entrou; nenhum produto com marca de carro no nome ou na ficha.",
   "DESLIGADOS (5): 30DDEDD0 e 1365247070897836032 (capa de banco: confirmar compatibilidade com airbags laterais; a ficha não fala de airbags); B7BD3459 (gel de limpeza: falta ficha de segurança/rótulo CLP); 12BE473D (capa de volante sem diâmetro na ficha); 1422487068914880512 (para-sol sem medidas do tamanho pequeno).",
-  "PORTES: estimativa até chegarem os da api_portes",
-  "ARMAZÉM: a ficha não traz stock por país; fica China até os portes dizerem de onde sai"
+  "PORTES: 32 com os portes reais da CJ para PT (api_portes: o método mais barato que chega em 20 dias ou menos, ordem da Claude.ai de 04/12 09:33); 5 estimados (variante que não é a 1.ª ou sem portes)",
+  "ARMAZÉM: a ficha da CJ não traz stock por país; a api_portes calcula sempre a sair da China, por isso todos contam como China (3 € de direitos, 7 a 17 dias; 7 a 18 quando o método da CJ leva até 16 dias)"
  ],
  "lista_intro": [],
  "lista_fim": [
@@ -70,7 +70,11 @@
    "listed": 1388,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 5.9,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": true,
    "motivo_desligado": null,
    "extra_lista": "variante: Black-1pc"
@@ -94,7 +98,11 @@
    "listed": 998,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 5.59,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": true,
    "motivo_desligado": null,
    "extra_lista": "variante: Black-2PCS; a ficha não traz medidas"
@@ -119,7 +127,11 @@
    "listed": 914,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 8.26,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": true,
    "motivo_desligado": null,
    "extra_lista": "variante: Black (única)"
@@ -144,7 +156,11 @@
    "listed": 320,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 5.02,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": true,
    "motivo_desligado": null,
    "extra_lista": "variante: Black; a ficha não traz medidas; parecido com o 1402082115910242304 (aquele é pack de 2)"
@@ -194,7 +210,11 @@
    "listed": 183,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 6.57,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": true,
    "motivo_desligado": null,
    "extra_lista": "variante: Black (única); a ficha não traz medidas"
@@ -219,7 +239,11 @@
    "listed": 166,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 11.68,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": true,
    "motivo_desligado": null,
    "extra_lista": "variante: Astronaut White; ver se o desenho é personagem registada"
@@ -244,7 +268,11 @@
    "listed": 143,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 11.25,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": true,
    "motivo_desligado": null,
    "extra_lista": "variante: Blue"
@@ -269,7 +297,11 @@
    "listed": 112,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 8.53,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": true,
    "motivo_desligado": null,
    "extra_lista": "variante: Black (única)"
@@ -294,7 +326,11 @@
    "listed": 43,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 18.27,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": true,
    "motivo_desligado": null,
    "extra_lista": "variante: Black-32x23x47CM; 1120 g na CJ (confirmar peso)"
@@ -317,7 +353,11 @@
    "listed": 572,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 29.27,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": false,
    "motivo_desligado": "capa de banco: confirmar compatibilidade com airbags laterais",
    "extra_lista": "variante: Grey; DESLIGADO: a ficha não fala de airbags laterais"
@@ -365,7 +405,11 @@
    "listed": 274,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 8.61,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": false,
    "motivo_desligado": "capa de volante: a ficha não diz o diâmetro; confirmar com o fornecedor",
    "extra_lista": "variante: Grey; DESLIGADO até se saber o diâmetro"
@@ -390,7 +434,11 @@
    "listed": 267,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 9.17,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": true,
    "motivo_desligado": null,
    "extra_lista": "variante: Black"
@@ -411,7 +459,11 @@
    "listed": 262,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 4.54,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": true,
    "motivo_desligado": null,
    "extra_lista": "variante: Coffee"
@@ -435,7 +487,11 @@
    "listed": 217,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 68.82,
+    "metodo": "CJPacket Sensitive Oversize Line",
+    "dias": "8-16"
+   },
    "ativo": false,
    "motivo_desligado": "capa de banco: confirmar compatibilidade com airbags laterais",
    "extra_lista": "variante: Black; DESLIGADO: a ficha não fala de airbags laterais; 3020 g dá um preço alto pela regra"
@@ -460,7 +516,11 @@
    "listed": 187,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 9.43,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": true,
    "motivo_desligado": null,
    "extra_lista": "variante: Khaki"
@@ -508,7 +568,11 @@
    "listed": 684,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 8.56,
+    "metodo": "CJPacket Euro Cosmetic Line",
+    "dias": "8-16"
+   },
    "ativo": false,
    "motivo_desligado": "gel de limpeza (químico): falta a ficha de segurança/rótulo CLP (Reg. (CE) 1272/2008) do fornecedor",
    "extra_lista": "variante: 160g boxed blue; DESLIGADO: químico (a CJ põe-no em Brinquedos; estes géis podem levar boratos)"
@@ -533,7 +597,11 @@
    "listed": 556,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 5.09,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": true,
    "motivo_desligado": null,
    "extra_lista": "variante: Green-30X30cm-840GSM"
@@ -558,7 +626,11 @@
    "listed": 441,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 6.44,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": true,
    "motivo_desligado": null,
    "extra_lista": "variante: Blue"
@@ -582,7 +654,11 @@
    "listed": 311,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 5.28,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": true,
    "motivo_desligado": null,
    "extra_lista": "variante: Blue"
@@ -607,7 +683,11 @@
    "listed": 264,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 8.01,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": true,
    "motivo_desligado": null,
    "extra_lista": "variante: Deep Blue-300g 60x180cm"
@@ -632,7 +712,11 @@
    "listed": 228,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 5.75,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": true,
    "motivo_desligado": null,
    "extra_lista": "variante: Gray 600g ㎡-30X40CM"
@@ -657,7 +741,11 @@
    "listed": 168,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 6.84,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": true,
    "motivo_desligado": null,
    "extra_lista": "variante: 40x40CM-1PC"
@@ -682,7 +770,11 @@
    "listed": 166,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 6.84,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": true,
    "motivo_desligado": null,
    "extra_lista": "variante: Gray-40x40cm-1PCS"
@@ -707,7 +799,11 @@
    "listed": 100,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 4.6,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": true,
    "motivo_desligado": null,
    "extra_lista": "variante: Orange"
@@ -732,7 +828,11 @@
    "listed": 3202,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 9.17,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": false,
    "motivo_desligado": "para-sol: a ficha não traz as medidas do tamanho pequeno; confirmar com o fornecedor",
    "extra_lista": "variante: Titanium silver-Small; DESLIGADO até haver medidas (é o mais vendido do nicho, listed 3202)"
@@ -807,7 +907,11 @@
    "listed": 185,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 10.15,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": true,
    "motivo_desligado": null,
    "extra_lista": "variante: No reflective strip8078-1PC"
@@ -832,7 +936,11 @@
    "listed": 155,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 6.72,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": true,
    "motivo_desligado": null,
    "extra_lista": "variante: 210X120cm-Green; confirmar a cor (a ficha só fala de preto e prateado)"
@@ -856,7 +964,11 @@
    "listed": 154,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 6.4,
+    "metodo": "CJPacket Sensitive",
+    "dias": "4-9"
+   },
    "ativo": true,
    "motivo_desligado": null,
    "extra_lista": "variante: Black (única)"
@@ -881,7 +993,11 @@
    "listed": 122,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 9.76,
+    "metodo": "CJPacket Sensitive",
+    "dias": "4-9"
+   },
    "ativo": true,
    "motivo_desligado": null,
    "extra_lista": "variante: Silver (única)"
@@ -906,7 +1022,11 @@
    "listed": 40,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 9.56,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": true,
    "motivo_desligado": null,
    "extra_lista": "variante: 9494A Basic Style Black; a ficha não traz medidas nem explica o '4 em 1'"
@@ -931,7 +1051,11 @@
    "listed": 40,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 8.02,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": true,
    "motivo_desligado": null,
    "extra_lista": "variante: Yellow (única)"
@@ -956,7 +1080,11 @@
    "listed": 39,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 10.86,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": true,
    "motivo_desligado": null,
    "extra_lista": "variante: Black (única); o nome da CJ fala em escova e raspador, mas a ficha só descreve a pá"

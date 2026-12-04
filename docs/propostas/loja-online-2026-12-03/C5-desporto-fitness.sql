@@ -11,8 +11,8 @@
 -- ESCOLHA: 49 dos 58 pids da fase A (bandas-elasticas 8, ioga-pilates 9, treino-casa 9, garrafas-desporto 11 (11 desligados), bolsas-desporto 12 (5 desligados)). Variante = a 1.ª da CJ, salvo 6 trocadas (conjunto sem conteúdo descrito, banda solta, cor dourada ou tamanho pequeno).
 -- FORA (8): marca na ficha (C034F2DB 'SeekNfind', C1CAE65E 'Love Pilates'); cópia do TRX P3 e não é ioga (9A7174BE); roda abdominal com contador e nome 'belly slimming' (1710544366554583040); roda com 'Nutrilite' na lista de embalagem (1397008026162040832); fichas que não batem ou vazias (1414764139317956608, 1588460688966692864, 77C6FE55); tapete com variantes só em letras e 2,9 kg (CCBE2784).
 -- DESLIGADOS: as 11 garrafas (contacto com alimentos: falta a declaração Reg. (CE) 1935/2004 do fornecedor) e 4 bolsas/braçadeiras com tamanhos (a app vende 1 SKU por produto) e o cinto 1623929930965209088 (todas as variantes dizem 'kettle' = garrafa; desligado até a foto mostrar que não traz garrafa).
--- PORTES: estimativa até chegarem os da api_portes
--- ARMAZÉM: a ficha não traz stock por país; fica China até os portes dizerem de onde sai
+-- PORTES: 43 com os portes reais da CJ para PT (api_portes: o método mais barato que chega em 20 dias ou menos, ordem da Claude.ai de 04/12 09:33); 6 estimados (variante que não é a 1.ª ou sem portes)
+-- ARMAZÉM: a ficha da CJ não traz stock por país; a api_portes calcula sempre a sair da China, por isso todos contam como China (3 € de direitos, 7 a 17 dias)
 
 -- 1) O nicho, PÚBLICO (publico=true), por ordem do Danilo de 04/12 às 09:17: aparece na app; só os ligados se veem.
 insert into public.loja_online_nichos (slug, nome, ordem, ativo, publico)

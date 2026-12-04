@@ -118,6 +118,12 @@ def cmd_portes(entrada: str, portes: str) -> None:
         p["pais"] = r.get("de") or p["pais"]
         p["portes"] = {"usd": r["usd"], "metodo": r.get("metodo"), "dias": r.get("dias")}
         reais += 1
+    cab = [l for l in d.get("cabecalho", []) if not l.startswith(("PORTES:", "ARMAZÉM:"))]
+    cab += [f"PORTES: {reais} com os portes reais da CJ para PT (api_portes: o método mais barato que chega em 20 dias ou menos, "
+            f"ordem da Claude.ai de 04/12 09:33); {outra_var + sem} estimados (variante que não é a 1.ª ou sem portes)",
+            "ARMAZÉM: a ficha da CJ não traz stock por país; a api_portes calcula sempre a sair da China, por isso todos contam "
+            "como China (3 € de direitos, 7 a 17 dias)"]
+    d["cabecalho"] = cab
     Path(entrada).write_text(json.dumps(d, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     print(f"portes reais {reais}; de outra variante (fica estimativa) {outra_var}; sem portes {sem}")
 

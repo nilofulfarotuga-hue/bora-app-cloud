@@ -33,7 +33,8 @@ contexto limpo. Todos nascem PÚBLICOS (ordem do Danilo 04/12 09:17), menos o C1
 (depois corre-se `fase_b.py portes` e gera-se outra vez). Fotos: não vistas daqui (o proxy dá 403 em cf/oss-cf.cjdropshipping.com):
 quem aplica vê as fotos dos ligados antes.
 
-- **C5 desporto-fitness — APROVADO pelo Juiz (commit 464e7c1).** 49 produtos: 33 ligados, 12 à espera de declaração
-  Reg. 1935/2004 (11 garrafas + 1 cinto que pode trazer garrafa), 4 desligados por tamanhos. Preços 18,34 € a 66,24 €.
+- **C5 desporto-fitness — APROVADO pelo Juiz com portes reais (commit 0a406a4; depois só comentários do cabeçalho).**
+  49 produtos: 33 ligados, 12 à espera de declaração Reg. 1935/2004 (11 garrafas + 1 cinto que pode trazer garrafa),
+  4 desligados por tamanhos. Portes reais em 43 (6 variantes não-1.ª ficam estimadas). Preços 15,90 € a 70,04 €.
   Refinador 7 → 8,5/10 (tirou Lycra/Tritan); Juiz rejeitou 1x por "velcro", corrigido; o gerador passou a recusar marcas
   que parecem nomes comuns.

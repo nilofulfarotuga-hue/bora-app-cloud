@@ -22,18 +22,19 @@
   "ESCOLHA: 21 dos 27 pids da fase A (chaves-ferramentas 10, medicao 11); 20 ligados, 1 desligado. Variante = a 1.ª da CJ em todos. Só ferramentas manuais. A subcategoria arrumacao-ferramentas ficou vazia (a fase A não trouxe nenhum pid aproveitável: a CJ só deu lixo ou productType 5) e não entra.",
   "FORA (6): elétrico e com LED (1470679766326710272: fita, nível e chave 4 em 1 com luz LED e pilhas AG3); acessórios de berbequim/aparafusadora, não são ferramenta manual (78272ADE: pontas Torx de haste hexagonal de 75 mm; 0D3F7DD0: extratores de parafusos, usam-se com berbequim, e a 1.ª variante 'Q4' não tem conteúdo descrito); ficha sem conteúdo e medida incoerente (2E854B63: não diz quantas peças, '150 x 108 x 38 cm', categoria de diagnóstico auto); ficha vazia e incoerente (8C488A8C: só diz o modelo DY06015 e '10 peças ou menos' com variante de 35 peças, 1,8 kg e ~140 € pela regra); ampola de nível solta de 23 mm, peça para embutir e não ferramenta (2601110734131605700). Nada elétrico, a pilha, LED ou laser, nada de EPI (óculos, luvas, máscaras) e nenhuma marca no nome ou na ficha.",
   "DESLIGADOS (1): 1496717873756901376 (régua de ângulos: preço por confirmar, 1300 g e portes reais de 29,96 USD dão ~113 €).",
-  "PORTES: estimativa até chegarem os da api_portes",
-  "ARMAZÉM: a ficha não traz stock por país; fica China até os portes dizerem de onde sai"
+  "PORTES: 21 com os portes reais da CJ para PT (api_portes: o método mais barato que chega em 20 dias ou menos, ordem da Claude.ai de 04/12 09:33); 0 estimados (variante que não é a 1.ª ou sem portes)",
+  "ARMAZÉM: a ficha da CJ não traz stock por país; a api_portes calcula sempre a sair da China, por isso todos contam como China (3 € de direitos, 7 a 17 dias; 7 a 18 quando o método da CJ leva até 16 dias)"
  ],
  "lista_intro": [],
  "lista_fim": [
   "## Antes de abrir",
+  "- Portes: os 21 com os portes reais da api_portes (fase_b.py portes, md5 3dd60bdcbe4c301f127577966b33b0c7, 27 vids com opção até 20 dias); todos com a 1.ª variante, nenhum estimado.",
   "- Ver as fotos (não se conseguiram abrir daqui: o proxy recusa cf.cjdropshipping.com): logótipos ou cópias de marcas de ferramentas nos estojos de precisão (2503020806201604900, 1414866273258573824, 1554082247781920768, DCD8D401, 1516665700654526464), nos alicates (A2BC564A, 1691359285155991552) e nas fitas métricas (1659442305553670144, B4848BC6, 2601080317021632800).",
   "- 1412660172639309824: confirmar que é um x-ato e não um canivete; leva o aviso de lâmina afiada.",
   "- 1691359285155991552: a ficha diz 'para eletricista' mas não é isolado; fica com o aviso 'não utilizar em fios com corrente'. Não anunciar como ferramenta de eletricista.",
   "- Conteúdo por confirmar: 2503020806201604900 (ficha pobre, 18 peças), C7363A15 (o que traz a variante 'Combination'), A2BC564A (os 4 tipos de alicate), 2609240051561622100 (qual dos 4 estilos é o '1 Style'; 427 g para 9 chaves).",
   "- Preços altos pela regra (portes reais por peso): 1496717873756901376 ~113 € (desligado), 1500308652669022208 ~87 €, 1516665700654526464 ~72 €, 2503020806201604900 ~59 €, 1554082247781920768 ~55 €, 1691359285155991552 ~53 €, A2BC564A ~52 €. Ver se vale a pena vender.",
-  "- Produtos parecidos: 5 estojos de chaves de precisão e 5 fitas métricas; não se tiraram para não baixar de 8.",
+  "- Produtos parecidos: 5 estojos de chaves de precisão (18, 25, 32, 115 e 120 peças) e 5 fitas métricas (3, 5 e 50 m); ficaram por serem tamanhos e usos diferentes.",
   "- Ligados por subcategoria: chaves e ferramentas manuais 10 de 10, medição 10 de 11."
  ],
  "produtos": [
@@ -56,7 +57,11 @@
    "listed": 936,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 14.41,
+    "metodo": "CJPacket Sensitive",
+    "dias": "4-9"
+   },
    "ativo": true,
    "motivo_desligado": null,
    "extra_lista": "variante: GNT18-18pieces. Ficha pobre (só diz 'telecom maintenance', preto, 1 conjunto): confirmar pelas fotos que pontas traz e que 'GNT18' não é marca; o mais procurado do nicho (listed 936)."
@@ -81,7 +86,11 @@
    "listed": 95,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 11.5,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": true,
    "motivo_desligado": null,
    "extra_lista": "variante: 115piece set handle red. Ver nas fotos se há logótipo de marca (estes estojos copiam muitas vezes marcas conhecidas)."
@@ -105,7 +114,11 @@
    "listed": 45,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 12.16,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": true,
    "motivo_desligado": null,
    "extra_lista": "variante: 32piece tool kit. A ficha não diz a cor nem as medidas do estojo."
@@ -130,7 +143,11 @@
    "listed": 45,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 6.9,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": true,
    "motivo_desligado": null,
    "extra_lista": "variante: Black. Ficha só com a lista de pontas; sem medidas do estojo."
@@ -155,7 +172,11 @@
    "listed": 39,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 18.65,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": true,
    "motivo_desligado": null,
    "extra_lista": "variante: Black. Confirmar pelas fotos os 4 tipos de alicate do conjunto (a ficha só descreve o tipo C de 25 cm)."
@@ -180,7 +201,11 @@
    "listed": 37,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 13.07,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": true,
    "motivo_desligado": null,
    "extra_lista": "variante: Grey. A ficha parece copiada de um anúncio ('Style: H1128', medidas em polegadas): ver nas fotos se há marca ou cópia de marca. Preço alto (~72 €)."
@@ -204,7 +229,11 @@
    "listed": 32,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 15.01,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": true,
    "motivo_desligado": null,
    "extra_lista": "variante: Five in one pliers set. A ficha diz 'para eletricista' mas não fala de isolamento: fica com o aviso de que não é isolado (isolado precisaria de EN 60900). Preço ~53 € (870 g)."
@@ -229,7 +258,11 @@
    "listed": 31,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 7.23,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": true,
    "motivo_desligado": null,
    "extra_lista": "variante: Grey. Ficha sem medidas."
@@ -253,7 +286,11 @@
    "listed": 63,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 5.87,
+    "metodo": "CJPacket Eub Special Line",
+    "dias": "8-12"
+   },
    "ativo": true,
    "motivo_desligado": null,
    "extra_lista": "variante: Black. Confirmar pelas fotos que é um x-ato e não um canivete (a fase A tirou um 'folding utility knife' por isso)."
@@ -278,7 +315,11 @@
    "listed": 4,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 9.26,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": true,
    "motivo_desligado": null,
    "extra_lista": "variante: 1 Style-1.5to10.0mm-15to49mm. A ficha lista 4 estilos (pretas e coloridas / pretas e vermelhas, longas / médias) sem dizer qual é o '1 Style': confirmar cor e comprimento. 427 g para 9 chaves é muito: confirmar o peso."
@@ -303,7 +344,11 @@
    "listed": 67,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 5.52,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": true,
    "motivo_desligado": null,
    "extra_lista": "variante: Snail selflocking white bar-3mX16mm. Ficha só diz o material; 'white bar' deve ser a fita branca: confirmar a cor pelas fotos."
@@ -328,7 +373,11 @@
    "listed": 32,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 8.49,
+    "metodo": "CJPacket Euro Cosmetic Line",
+    "dias": "8-16"
+   },
    "ativo": true,
    "motivo_desligado": null,
    "extra_lista": "variante: Combination. A ficha não diz o que traz a 'combinação' (as outras variantes são só o gancho ou os acessórios): confirmar o conteúdo pelas fotos."
@@ -353,7 +402,11 @@
    "listed": 28,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 5.41,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": true,
    "motivo_desligado": null,
    "extra_lista": "variante: Picture color-3meters19wide. Cor 'como na foto': ver a foto."
@@ -378,7 +431,11 @@
    "listed": 27,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 5.94,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": true,
    "motivo_desligado": null,
    "extra_lista": "variante: Fluorescent ruler 5m19. Ver nas fotos se a caixa imita alguma marca de ferramentas (série 'black gold')."
@@ -403,7 +460,11 @@
    "listed": 24,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 6.57,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": true,
    "motivo_desligado": null,
    "extra_lista": "variante: Picture hanger. Ficha quase sem dados (sem medidas)."
@@ -428,7 +489,11 @@
    "listed": 23,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 5.43,
+    "metodo": "CJPacket Euro Cosmetic Line",
+    "dias": "8-16"
+   },
    "ativo": true,
    "motivo_desligado": null,
    "extra_lista": "variante: Silver. A ficha não diz que pontas traz a chave."
@@ -453,7 +518,11 @@
    "listed": 20,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 5.43,
+    "metodo": "CJPacket Euro Cosmetic Line",
+    "dias": "8-16"
+   },
    "ativo": true,
    "motivo_desligado": null,
    "extra_lista": "variante: Yellow."
@@ -478,7 +547,11 @@
    "listed": 14,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 17.31,
+    "metodo": "CJPacket Eub Special Line",
+    "dias": "8-12"
+   },
    "ativo": true,
    "motivo_desligado": null,
    "extra_lista": "variante: 100mm graduation value0.02. Preço alto (~87 €, 650 g): ver se vale a pena; é ferramenta de oficina, pouco procurada (listed 14)."
@@ -503,7 +576,11 @@
    "listed": 9,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 13.07,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": true,
    "motivo_desligado": null,
    "extra_lista": "variante: Engineering Tape Measure 50M. Ficha curta (sem largura da fita)."
@@ -527,7 +604,11 @@
    "listed": 4,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 7.23,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": true,
    "motivo_desligado": null,
    "extra_lista": "variante: Single-5mx25mm-Stainless Steel."
@@ -551,7 +632,11 @@
    "listed": 17,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 29.96,
+    "metodo": "CJPacket Eub Special Line",
+    "dias": "8-12"
+   },
    "ativo": false,
    "motivo_desligado": "preço por confirmar: 1300 g e portes de 29,96 USD dão ~113 €",
    "extra_lista": "variante: 180degree. DESLIGADA: 1300 g da CJ e portes reais de 29,96 USD dão ~113 €; confirmar o peso antes de ligar."

@@ -6880,4 +6880,8 @@ const Map<String, String> kStringsEn = <String, String>{
   "Reserva cancelada. Podes escolher outra hora.": "Reservation cancelled. You can pick another time.",
   "A sugestão já tinha caducado. A reserva foi cancelada.": "The suggestion had already expired. The reservation was cancelled.",
   "Hora sugerida: responde": "Time suggested: please answer",
+  "O estafeta leva {0} pedidos: {1}": "The courier is taking {0} orders: {1}",
+  "Este é o saco {0}. Escreva a letra no saco.": "This is bag {0}. Write the letter on the bag.",
+  "Esta loja ainda não está aberta.": "This store isn't open yet.",
+  "Entra com a tua conta para a ver.": "Sign in to your account to see it.",
 };

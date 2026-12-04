@@ -8,6 +8,7 @@ import 'admin_pesquisas_sem_resultado_screen.dart';
 import 'admin_lupa_sugestoes_screen.dart';
 import 'admin_ajustes_peso_screen.dart';
 import 'admin_filas_estafetas_screen.dart';
+import 'admin_viagens_estafetas_screen.dart';
 import 'admin_favor_diferencas_screen.dart';
 import 'admin_farmacias_screen.dart';
 import 'admin_impressao_screen.dart';
@@ -407,6 +408,17 @@ List<AdminMenuSection> adminMenuSections() => [
       color: Colors.teal,
       builder: () => const AdminAjustesPesoScreen(),
       keywords: const ['peso', 'peso variavel', 'balanca', 'quilo', 'kg', 'ajuste', 'etiqueta', 'diferenca', 'mercado', 'nao parceiro', 'continente', 'auchan', 'estafeta', 'csv'],
+    ),
+    // 03/12/2026 (missão viagem-varios-pedidos): a viagem de cada entregador
+    // com 2–3 pedidos — paragens por ordem, letras, reordenar, sem código.
+    AdminMenuItem(
+      id: 'operacao_viagens_estafetas',
+      title: 'Viagens dos estafetas (pedidos agrupados)',
+      subtitle: 'Ver as paragens de cada entregador por ordem (recolha, compra, entrega) com a letra de cada pedido, quem escolheu a ordem, reordenar, marcar entregue sem código, alertas de talão trocado e as definições da viagem',
+      icon: Icons.alt_route,
+      color: Colors.teal,
+      builder: () => const AdminViagensEstafetasScreen(),
+      keywords: const ['viagem', 'viagens', 'paragem', 'paragens', 'parada', 'agrupado', 'agrupados', 'lote', 'batch', 'rota', 'ordem', 'letra', 'estafeta', 'entregador', 'talao', 'sem codigo'],
     ),
     // 14/11/2026 (compra-guardada + adenda 1): fila de cada entregador e o
     // rascunho da compra (o que ele já marcou) de cada pedido em andamento.

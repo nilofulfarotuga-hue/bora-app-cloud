@@ -17,6 +17,8 @@ import '../widgets/order_edit/driver_order_edit_notice.dart';
 import '../services/compra_rascunho_service.dart';
 import '../services/fila_estafeta.dart';
 import '../widgets/fila_estafeta_widgets.dart';
+import '../services/viagem_service.dart';
+import '../widgets/viagem_widgets.dart';
 import '../widgets/background_location_disclosure.dart';
 import '../widgets/cliente_nome_destaque.dart';
 import '../widgets/bora_support_fab.dart';
@@ -157,6 +159,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
   @override
   void initState() {
     super.initState();
+    ViagemService.atual.addListener(_viagemMudou);
     // Adenda 1 (14/11/2026): a fila lembra-se do pedido em curso depois de a
     // app reiniciar; as compras a meio (rascunho no telemóvel) contam.
     unawaited(CompraRascunhoService.reenviarPendentes().then((_) async {
@@ -783,9 +786,14 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
     );
   }
 
+  void _viagemMudou() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this); // BUG 3 lifecycle observer
+    ViagemService.atual.removeListener(_viagemMudou);
     _orderStore?.removeListener(_onOrderStoreChanged);
     _heartbeatService.serverMarkedOffline.removeListener(_onServerMarkedOffline);
     NotificationService.driverOrdersReload = null;
@@ -983,6 +991,27 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
     // cima esperam na fila e abrem quando ele entregar.
     final fila = FilaEstafeta.doEstafeta(orderStore.myOrders);
     final myOrders = fila.ativos;
+    // Viagem 03/12: a ordem das paragens vem do servidor (viagem_do_estafeta).
+    final ativosViagem = orderStore.myOrders
+        .where((o) =>
+            o.status == OrderStatus.driverAccepted ||
+            o.status == OrderStatus.pickedUp ||
+            o.status == OrderStatus.onTheWay)
+        .toList();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      ViagemService.atualizarSeMudou(
+        [for (final o in ativosViagem) '${o.id}:${o.status.name}'],
+        foiCancelado: (id) => orderStore.orders
+            .any((o) => o.id == id && o.status == OrderStatus.cancelled),
+      );
+    });
+    final viagemServidor = ViagemService.atual.value;
+    final viagemHome = viagemServidor.pedidos.length >= 2 &&
+            viagemServidor.paragemAtual != null &&
+            viagemServidor.paragemAtual!.pedidos
+                .every((p) => ativosViagem.any((o) => o.id == p.orderId))
+        ? viagemServidor
+        : null;
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (await FilaEstafeta.atualizarDoServidor(orderStore.myOrders) &&
           mounted) {
@@ -1117,7 +1146,50 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                 ),
               ),
             ),
-            if (myOrders.isNotEmpty) ...[
+            // Viagem 03/12 (2+ pedidos): aqui só a paragem atual; as ações
+            // (um só botão, com o nome) fazem-se no mapa. Nunca dois cartões
+            // com "Recolher pedido" iguais.
+            if (myOrders.isNotEmpty && viagemHome != null) ...[
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: EdgeInsets.only(
+                      bottom: BoraBottomActionBar.folgaInferior(context,
+                          base: 0)),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      ViagemBarra(
+                        viagem: viagemHome,
+                        feitas: ViagemService.paragensFeitas,
+                        onTap: () => mostrarListaParagens(
+                          context,
+                          viagem: viagemHome,
+                          feitas: ViagemService.paragensFeitas,
+                          onEscolher: ViagemService.escolher,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      ParagemAtualCartao(
+                        paragem: viagemHome.paragemAtual!,
+                        pedidosLocais: {
+                          for (final o in orderStore.myOrders) o.id: o,
+                        },
+                      ),
+                      const SizedBox(height: 10),
+                      ElevatedButton.icon(
+                        key: const Key('btn_abrir_paragem_mapa'),
+                        onPressed: _navigateToMap,
+                        icon: const Icon(Icons.map_outlined),
+                        label: const Text('Abrir a paragem no mapa'),
+                        style: ElevatedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ] else if (myOrders.isNotEmpty) ...[
               if (fila.emEspera.isNotEmpty) ...[
                 FilaEmEsperaContador(emEspera: fila.emEspera),
                 const SizedBox(height: 8),
@@ -2194,8 +2266,13 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                                       order.id, bagCount);
                                 }
                               }
-                              const bool kRequireDeliveryCode = true;
-                              if (kRequireDeliveryCode) {
+                              // 03/12/2026 (pedido accc11c5, 100 % a
+                              // dinheiro): o código só se pede quando o pedido
+                              // o exige (parte paga online) — a mesma regra do
+                              // mapa e do servidor (order_precisa_codigo). Antes
+                              // pedia-o SEMPRE aqui; o dinheiro fecha pelo
+                              // driver_finish_cash_order logo abaixo.
+                              if (order.precisaCodigoEntrega) {
                                 final codeOk =
                                     await _showDeliveryCodeDialog(order);
                                 if (!codeOk) return;

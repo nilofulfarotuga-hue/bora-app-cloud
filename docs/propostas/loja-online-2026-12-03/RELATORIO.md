@@ -54,3 +54,8 @@ quem aplica vê as fotos dos ligados antes.
 - **Produção (Claude.ai, 04/12 10:10):** C5, C6, C7 e C8 aplicados do commit 9773822, públicos, preço 2 x custo. Ao ver as fotos
   desligou 8 por marca/logótipo na foto (e2e_log 22222): 5 no desporto, 3 no carro. O repo foi acertado igual à produção
   (motivo "marca na foto"): ligados desporto 28, informática 33, roupa 7, carro 18. Regra nova no gerador, no ajudante e no Juiz.
+- **C10 decoracao-iluminacao ("Decoração") — APROVADO pelo Juiz (3.ª volta: protetor de sofá desligado por composição em
+  intervalos; cabeçalho acertado).** 40 produtos: 15 ligados, 11 à espera da composição das fibras, 14 desligados por outro
+  motivo (11 por medidas, 3 por preço). Plantas e vasos sem ligados (a app esconde-a; as medidas dos vasos só vêm nas fotos).
+  Portes reais em 38. Ligados de 20,24 € a 42,94 €. Sem iluminação (precisa de CE): o slug fica, o nome é só "Decoração".
+  Pronto a aplicar no commit 2462f31, depois de a Claude.ai ver as fotos dos 15 ligados.

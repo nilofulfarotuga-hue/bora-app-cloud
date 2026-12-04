@@ -97,7 +97,52 @@ class OrderEtaService {
   ///
   /// [now] só serve aos testes (C6): o relógio com que se mede a promessa
   /// "fica pronto às HH:MM" do parceiro.
+  ///
+  /// [etaViagem] (04/12/2026, vários pedidos): hora prevista da entrega deste
+  /// cliente pela viagem do estafeta, quando há paragens antes dela
+  /// ([ClienteViagemEta]). Com estafeta atribuído, o tempo nunca fica abaixo
+  /// dessa hora: as paragens antes contam.
   static int? minutesRemaining(OrderModel order,
+      {LatLng? driverPos, DateTime? now, DateTime? etaViagem}) {
+    final base = _minutosSemViagem(order, driverPos: driverPos, now: now);
+    if (etaViagem == null || !_comEstafeta(order.status)) return base;
+    final ateViagem =
+        etaViagem.difference(now ?? DateTime.now()).inSeconds / 60.0;
+    final viagem = _round5(ateViagem);
+    if (base == null) return viagem;
+    return viagem > base ? viagem : base;
+  }
+
+  static bool _comEstafeta(OrderStatus s) =>
+      s == OrderStatus.driverAccepted ||
+      s == OrderStatus.pickedUp ||
+      s == OrderStatus.onTheWay;
+
+  /// 04/12/2026: o tempo a mostrar AGORA, sempre recalculado — a mesma conta
+  /// da barra do pedido ativo e do ecrã de acompanhamento.
+  /// * [naFase]: há quanto tempo o pedido está neste estado. Enquanto a loja
+  ///   prepara (ou se procura estafeta), o que já passou desconta-se, nunca
+  ///   abaixo de 5 min. Com "fica pronto às HH:MM" já vem descontado.
+  /// * [etaViagem]: ver [minutesRemaining].
+  static int? minutosAgora(OrderModel order,
+      {Duration naFase = Duration.zero,
+      LatLng? driverPos,
+      DateTime? etaViagem,
+      DateTime? now}) {
+    final base = minutesRemaining(order,
+        driverPos: driverPos, now: now, etaViagem: etaViagem);
+    if (base == null) return null;
+    var minutos = base;
+    final desconta = order.status == OrderStatus.preparing ||
+        order.status == OrderStatus.callingDriver;
+    if (desconta && order.readyAtPromised == null) {
+      minutos = base - naFase.inMinutes;
+    }
+    if (minutos < 5) minutos = 5;
+    return ((minutos / 5).ceil()) * 5;
+  }
+
+  static int? _minutosSemViagem(OrderModel order,
       {LatLng? driverPos, DateTime? now}) {
     switch (order.status) {
       case OrderStatus.delivered:
@@ -247,14 +292,18 @@ class OrderEtaService {
     return textoFicaPronto(pronto, agora);
   }
 
-  static String? label(OrderModel order, {LatLng? driverPos}) {
+  static String? label(OrderModel order,
+      {LatLng? driverPos,
+      Duration naFase = Duration.zero,
+      DateTime? etaViagem}) {
     // Compra não-parceiro ainda em curso → intervalo estilo Glovo, nunca um
     // número seco que não podemos prometer.
     if (_shoppingEmCurso(order)) {
       final w = shoppingWindowMinutes(order, driverPos: driverPos);
       if (w != null) return 'Entrega estimada: ${w.$1}–${w.$2} min';
     }
-    final m = minutesRemaining(order, driverPos: driverPos);
+    final m = minutosAgora(order,
+        driverPos: driverPos, naFase: naFase, etaViagem: etaViagem);
     if (m == null) return null;
     return 'Chega em ~$m min';
   }
@@ -263,9 +312,13 @@ class OrderEtaService {
   /// ("Chega em ~15 min · às 19:45"). Mesma conta de [minutesRemaining];
   /// null quando não há ETA (agendado, entregue, sem coordenadas).
   static DateTime? horaChegada(OrderModel order,
-      {LatLng? driverPos, DateTime? now}) {
+      {LatLng? driverPos,
+      DateTime? now,
+      Duration naFase = Duration.zero,
+      DateTime? etaViagem}) {
     final agora = now ?? DateTime.now();
-    final m = minutesRemaining(order, driverPos: driverPos, now: agora);
+    final m = minutosAgora(order,
+        driverPos: driverPos, now: agora, naFase: naFase, etaViagem: etaViagem);
     if (m == null) return null;
     return agora.add(Duration(minutes: m));
   }

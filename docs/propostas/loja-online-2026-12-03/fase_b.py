@@ -5,6 +5,9 @@ Uso:
   python3 -I fase_b.py fichas <slug> [de] [quantos]  -> SQL (SELECT) com o resumo das fichas do nicho (por lotes), para escolher a variante
   python3 -I fase_b.py mecanico <slug> <pid>=<i> ... -> SQL (SELECT) com os campos mecânicos da variante i (0 = 1.ª) de cada pid
   python3 -I fase_b.py verificar <entrada.json>      -> SQL (SELECT) que devolve as linhas da entrada que NÃO batem com a api_ficha
+  python3 -I fase_b.py portes_sql <slug>            -> SQL (SELECT): {pid: {vid, de, usd, metodo, dias}} com o método mais barato que
+                                                      chega em 20 dias ou menos (ordem da Claude.ai, 04/12 09:33) + md5 + vids sem opção
+  python3 -I fase_b.py portes_md5 <portes.json>      -> o mesmo md5, calculado do ficheiro (tem de ser igual ao do SQL)
   python3 -I fase_b.py portes <entrada.json> <portes.json>  -> põe pais/portes na entrada (portes.json = {pid: {vid, de, usd, metodo, dias}})
 
 Campos mecânicos (nunca escritos à mão): id, vid, sku, preco_usd, peso_g, listed, imagens
@@ -76,6 +79,28 @@ select count(*) total,
 from entrada left join m on m.id = entrada.pid and m.vid = entrada.vid;""")
 
 
+def cmd_portes_sql(slug: str) -> None:
+    print(f"""with pf as (select distinct on (x->>'vid') x->>'vid' vid, x->>'de' de, x->'opcoes' op
+            from public.cj_recolha r, jsonb_array_elements(r.dados) x
+            where r.tipo = 'api_portes' and r.slug = {q(slug)} order by x->>'vid', r.criado_em desc),
+v as (select f.e->>'pid' pid, va->>'vid' vid from {FICHA.format(slug=q(slug))} f, jsonb_array_elements(f.e->'variantes') va),
+op as (select pf.vid, pf.de, o->>0 metodo, trim_scale((o->>1)::numeric) usd, o->>2 dias,
+              (select max(x::int) from regexp_split_to_table(o->>2, '[^0-9]+') x where x <> '') dmax
+       from pf, jsonb_array_elements(pf.op) o),
+best as (select distinct on (vid) * from op where dmax <= 20 order by vid, usd, metodo),
+j as (select v.pid, b.* from best b join v on v.vid = b.vid)
+select (select jsonb_object_agg(pid, jsonb_build_object('vid', vid, 'de', de, 'usd', usd, 'metodo', metodo, 'dias', dias)) from j) portes,
+       (select md5(string_agg(concat_ws('|', pid, vid, de, usd::text, metodo, dias), chr(10) order by pid collate "C")) from j) md5,
+       (select count(*) from pf) vids_com_portes, (select count(*) from j) com_opcao_20d,
+       (select array_agg(vid) from pf where vid not in (select vid from best)) sem_opcao_20d;""")
+
+
+def cmd_portes_md5(portes: str) -> None:
+    pt = json.loads(Path(portes).read_text(encoding="utf-8"))
+    linhas = ["|".join([pid, r["vid"], r["de"], num(r["usd"]), r["metodo"], r["dias"]]) for pid, r in sorted(pt.items())]
+    print(md5("\n".join(linhas).encode()).hexdigest(), len(pt))
+
+
 def cmd_portes(entrada: str, portes: str) -> None:
     d = json.loads(Path(entrada).read_text(encoding="utf-8"))
     pt = json.loads(Path(portes).read_text(encoding="utf-8"))
@@ -100,4 +125,5 @@ def cmd_portes(entrada: str, portes: str) -> None:
 if __name__ == "__main__":
     a = sys.argv[1:]
     {"fichas": lambda: cmd_fichas(*a[1:4]), "mecanico": lambda: cmd_mecanico(a[1], a[2:]),
-     "verificar": lambda: cmd_verificar(a[1]), "portes": lambda: cmd_portes(a[1], a[2])}[a[0]]()
+     "verificar": lambda: cmd_verificar(a[1]), "portes_sql": lambda: cmd_portes_sql(a[1]),
+     "portes_md5": lambda: cmd_portes_md5(a[1]), "portes": lambda: cmd_portes(a[1], a[2])}[a[0]]()

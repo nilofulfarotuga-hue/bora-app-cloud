@@ -37,8 +37,8 @@
   "ESCOLHA: 37 dos 42 pids da fase A (refeicao-silicone 7 (7 desligados), passeio 7 (2 desligados), banho 7 (5 desligados), cuidados 8 (8 desligados), arrumacao-bebe 8 (6 desligados)); 9 ligados. Zona sensível: na dúvida, desligado com motivo. Variante = a 1.ª da CJ, salvo 1 trocada (saco de berço 1367474830458359808: cinzento em vez da 1.ª, 'The afternoon blue', de 27,71 USD e 1250 g).",
   "FORA (5): conjunto de refeição 1640254581655482368 (traz chupeta e um brinquedo de conforto: EN 71); mochila escolar com gato 1550670628079022080 (não é de passeio do bebé); mochila de peluche com animais 37DBB213 (peluche/brinquedo, unicórnio e afins: EN 71; e não é de passeio); toalha com capuz 05F6C4E8 (a ficha diz 'distribuidor oficial da marca Tado' e dá 82 % poliéster + 18 % acrílico para uma toalha chamada 'de algodão'); kit de 6 peças 1379778458342789120 (traz medidor de temperatura da água e cotonete luminoso: termómetro e LED). Nada elétrico, a pilha ou com LED ficou; sem brinquedos, assentos de banho, porta-bebés, termómetros, aspiradores nasais nem protetores de berço; nenhuma marca no nome ou na ficha dos que ficaram.",
   "DESLIGADOS (28): 7 de refeição (tudo o que toca em comida ou na boca: falta a declaração Reg. (CE) 1935/2004 e EN 14350; as fichas só falam de 'FDA'); 7 têxteis de bebé sem a composição exata (Reg. (UE) 1007/2011: toalhas 75AFC6B0, 7ED1679F e A4ADA45D ('algodão' sem percentagem); muda-fraldas 24ED477D, 1D46863D, 1436971874079870976 e o resguardo 07FC1E86 (só a camada de cima é algodão)); 9 por medidas (gancho 1389041004102946816, toalha 11963239, copo de banho 1680084190349496320, muda-fraldas 690B83F1 e 26811F90, escova e pente 1467680189680062464, cestos 2504160629061619900 e 2501150317111614700, saco de berço 1367474830458359808); 3 por material (bolsa de carrinho 52F9BB3A 'linho' / 'algodão e linho', saco de rede 1392312704202575872, cesto 1395569042785439744); 1 kit de corta-unhas 1530801081368981504 (não diz que 5 peças traz nem as medidas); 1 por preço (cesto de corda 1399647395167473664: 1350 g, 57,40 € com os portes reais).",
-  "PORTES: estimativa até chegarem os da api_portes",
-  "ARMAZÉM: a ficha não traz stock por país; fica China até os portes dizerem de onde sai"
+  "PORTES: 36 com os portes reais da CJ para PT (api_portes: o método mais barato que chega em 20 dias ou menos, ordem da Claude.ai de 04/12 09:33); 1 estimados (variante que não é a 1.ª ou sem portes)",
+  "ARMAZÉM: a ficha da CJ não traz stock por país; a api_portes calcula sempre a sair da China, por isso todos contam como China (3 € de direitos, 7 a 17 dias; 7 a 18 quando o método da CJ leva até 16 dias)"
  ],
  "lista_intro": [],
  "lista_fim": [
@@ -73,7 +73,11 @@
    "listed": 1686,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 8.48,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": false,
    "motivo_desligado": "falta a declaração de conformidade Reg. (CE) 1935/2004 (e EN 14350 para artigos de alimentação infantil): pedir ao fornecedor",
    "extra_lista": "variante: 3color set-13to 18ms; a ficha fala em 'FDA' e 'BPA free' (não se escreveu: não vale como declaração da UE); confirmar que são 3 babetes (367 g)"
@@ -98,7 +102,11 @@
    "listed": 1304,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 11.06,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": false,
    "motivo_desligado": "falta a declaração de conformidade Reg. (CE) 1935/2004 (e EN 14350 para artigos de alimentação infantil): pedir ao fornecedor",
    "extra_lista": "variante: Orange; a ficha diz 'FDA' (não serve para a UE) e cita também uma colher de lamber de 7,5 x 4,5 cm: confirmar o conteúdo"
@@ -123,7 +131,11 @@
    "listed": 704,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 5.04,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": false,
    "motivo_desligado": "falta a declaração de conformidade Reg. (CE) 1935/2004 (e EN 14350 para artigos de alimentação infantil): pedir ao fornecedor",
    "extra_lista": "variante: Pink-White elephant; a ficha não traz medidas"
@@ -147,7 +159,11 @@
    "listed": 414,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 7.35,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": false,
    "motivo_desligado": "falta a declaração de conformidade Reg. (CE) 1935/2004 (e EN 14350 para artigos de alimentação infantil): pedir ao fornecedor",
    "extra_lista": "variante: Pink-Plate; nome da CJ com 'Cartoon': ver na foto que o desenho não é uma personagem"
@@ -171,7 +187,11 @@
    "listed": 235,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 4.72,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": false,
    "motivo_desligado": "falta a declaração de conformidade Reg. (CE) 1935/2004 (e EN 14350 para artigos de alimentação infantil): pedir ao fornecedor",
    "extra_lista": "variante: Dark Green; a ficha não traz medidas; nome da CJ com 'Cartoon Spoon': ver a foto"
@@ -196,7 +216,11 @@
    "listed": 227,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 11.13,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": false,
    "motivo_desligado": "falta a declaração de conformidade Reg. (CE) 1935/2004 (e EN 14350 para artigos de alimentação infantil): pedir ao fornecedor",
    "extra_lista": "variante: Q1; as 27 variantes só têm códigos (Q1 a Q27): ver na foto a cor e que o desenho não é uma personagem; a ficha não traz medidas"
@@ -221,7 +245,11 @@
    "listed": 101,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 4.24,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": false,
    "motivo_desligado": "falta a declaração de conformidade Reg. (CE) 1935/2004 (e EN 14350 para artigos de alimentação infantil): pedir ao fornecedor",
    "extra_lista": "variante: Pink-3.2x14cm"
@@ -246,7 +274,11 @@
    "listed": 3739,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 5.31,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": true,
    "motivo_desligado": null,
    "extra_lista": "variante: Grey bear (única); a ficha cita outras cores (borlas rosa, árvore, riscas) que não estão à venda: ver na foto que é a cinzenta com urso, sem personagem"
@@ -271,7 +303,11 @@
    "listed": 484,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 5.31,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": true,
    "motivo_desligado": null,
    "extra_lista": "variante: Little Fox-35X11X15cm; há uma variante preta (índice 4) se a raposa tiver ar de personagem: ver a foto"
@@ -296,7 +332,11 @@
    "listed": 433,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 6.05,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": false,
    "motivo_desligado": "material por confirmar: a ficha diz 'tecido de linho' e 'algodão e linho', sem percentagens: pedir ao fornecedor",
    "extra_lista": "variante: Pink"
@@ -321,7 +361,11 @@
    "listed": 175,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 7.23,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": true,
    "motivo_desligado": null,
    "extra_lista": "variante: Little dinosaur-Regular style"
@@ -345,7 +389,11 @@
    "listed": 170,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 5.28,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": true,
    "motivo_desligado": null,
    "extra_lista": "variante: 2pcs (única); a ficha não diz a cor"
@@ -370,7 +418,11 @@
    "listed": 80,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 4.6,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": true,
    "motivo_desligado": null,
    "extra_lista": "variante: Black-2PCS; a ficha não diz o peso máximo; a CJ põe o material em 'Leather' mas a ficha diz PU (não se escreveu pele)"
@@ -395,7 +447,11 @@
    "listed": 57,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 4.63,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": false,
    "motivo_desligado": "medidas por confirmar: a ficha não traz medidas: pedir ao fornecedor",
    "extra_lista": "variante: Yellow-One"
@@ -418,7 +474,11 @@
    "listed": 480,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 7.35,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": false,
    "motivo_desligado": "falta a composição das fibras (Reg. (UE) 1007/2011): pedir ao fornecedor",
    "extra_lista": "variante: White (única); a ficha só diz 'flanela', sem as fibras"
@@ -439,7 +499,11 @@
    "listed": 479,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 7.23,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": true,
    "motivo_desligado": null,
    "extra_lista": "variante: ELEPHANT; a ficha só tem 2 fotos; ver na foto o tipo de fecho ('four fastening')"
@@ -461,7 +525,11 @@
    "listed": 406,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 6.71,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": false,
    "motivo_desligado": "falta a composição das fibras (Reg. (UE) 1007/2011): pedir ao fornecedor",
    "extra_lista": "variante: 17 style; as 19 variantes só têm números: ver na foto o desenho (sem personagens); a ficha fala de '18 peças de roupa' que não são este produto e só diz 'coral fleece', sem as fibras"
@@ -484,7 +552,11 @@
    "listed": 278,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 6.71,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": false,
    "motivo_desligado": "medidas por confirmar: a ficha só diz 'tamanho único': pedir as medidas ao fornecedor",
    "extra_lista": "variante: Orange (única); 18,57 USD na CJ, cara para uma toalha: ver se vale a pena"
@@ -509,7 +581,11 @@
    "listed": 233,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 7.35,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": false,
    "motivo_desligado": "composição incompleta: a ficha só diz 'algodão', sem percentagem: pedir a composição exata ao fornecedor",
    "extra_lista": "variante: Butterfly-100x100cm; liga-se se o fornecedor confirmar 100 % algodão"
@@ -534,7 +610,11 @@
    "listed": 175,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 7.87,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": true,
    "motivo_desligado": null,
    "extra_lista": "variante: Yellow-130X65cm; nome da CJ com 'Cartoon': ver na foto que o desenho não é uma personagem registada"
@@ -559,7 +639,11 @@
    "listed": 28,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 8.66,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": false,
    "motivo_desligado": "medidas por confirmar: a ficha não traz medidas: pedir ao fornecedor",
    "extra_lista": "variante: Green; a CJ classifica-o em desporto (não bate)"
@@ -584,7 +668,11 @@
    "listed": 3295,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 5.64,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": false,
    "motivo_desligado": "falta a composição das fibras (Reg. (UE) 1007/2011): pedir ao fornecedor",
    "extra_lista": "variante: Light green dots; a ficha diz 'Oxford + tecido impermeável', sem as fibras; fala de teste CPSIA (norma dos EUA, não se escreveu)"
@@ -609,7 +697,11 @@
    "listed": 558,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 7.1,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": false,
    "motivo_desligado": "falta a composição das fibras (Reg. (UE) 1007/2011): pedir ao fornecedor",
    "extra_lista": "variante: Light grey; a ficha só diz 'Cloth'"
@@ -631,7 +723,11 @@
    "listed": 378,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 6.32,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": false,
    "motivo_desligado": "composição incompleta: a ficha só diz que a camada de cima é algodão; faltam as fibras do enchimento e da camada de baixo: pedir a composição exata",
    "extra_lista": "variante: Dots"
@@ -656,7 +752,11 @@
    "listed": 349,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 5.8,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": false,
    "motivo_desligado": "medidas por confirmar: a ficha não traz medidas: pedir ao fornecedor",
    "extra_lista": "variante: Aqua; a ficha só diz 'polyester' e 'diaper pad'"
@@ -681,7 +781,11 @@
    "listed": 211,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 5.93,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": false,
    "motivo_desligado": "falta a composição das fibras (Reg. (UE) 1007/2011): pedir ao fornecedor",
    "extra_lista": "variante: Grey-One size; a ficha diz '38 x 12 cm' sem dizer se é aberto ou dobrado; só diz 'Oxford', sem as fibras"
@@ -706,7 +810,11 @@
    "listed": 121,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 8.53,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": false,
    "motivo_desligado": "medidas por confirmar: a ficha não traz medidas: pedir ao fornecedor",
    "extra_lista": "variante: Blue; a ficha quase não tem texto (só 'polyester')"
@@ -730,7 +838,11 @@
    "listed": 85,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 5.93,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": false,
    "motivo_desligado": "medidas por confirmar: a ficha não traz medidas: pedir ao fornecedor",
    "extra_lista": "variante: Wood color-Two piece suit (única); a ficha não diz de que são as cerdas ('wool brush')"
@@ -755,7 +867,11 @@
    "listed": 36,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 6.65,
+    "metodo": "CJPacket Sensitive",
+    "dias": "4-9"
+   },
    "ativo": false,
    "motivo_desligado": "a ficha não diz que peças traz o kit de 5 nem as medidas: pedir ao fornecedor (confirmar que não traz termómetro nem aspirador nasal)",
    "extra_lista": "variante: Purple; portes pela linha 'CJPacket Sensitive'"
@@ -780,7 +896,11 @@
    "listed": 103,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 11.48,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": true,
    "motivo_desligado": null,
    "extra_lista": "variante: Grey-L (o maior dos 3; há M de 34 x 55 cm, mas só a 1.ª tem portes reais); a ficha não diz a fibra do feltro (ligado pela regra dos cestos de arrumação); fala em 'evitar bactérias' (não se escreveu)"
@@ -805,7 +925,11 @@
    "listed": 60,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 13.2,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": true,
    "motivo_desligado": null,
    "extra_lista": "variante: White Rice-38x25x17; 39,52 € com os portes reais (730 g)"
@@ -830,7 +954,11 @@
    "listed": 59,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 9.64,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": false,
    "motivo_desligado": "medidas por confirmar: a ficha não traz medidas: pedir ao fornecedor",
    "extra_lista": "variante: Camel; o material é 'Chunya spinning' (tecido sem as fibras)"
@@ -855,7 +983,11 @@
    "listed": 53,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 6.57,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": false,
    "motivo_desligado": "material por confirmar: a ficha não diz de que é a rede: pedir ao fornecedor",
    "extra_lista": "variante: Grey; o nome fala de ventosas e a ficha de ganchos adesivos: confirmar"
@@ -905,7 +1037,11 @@
    "listed": 48,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 21.25,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": false,
    "motivo_desligado": "preço por confirmar: pesa 1350 g na CJ e dá 57,40 € com os portes reais (21,25 USD)",
    "extra_lista": "variante: Pink"
@@ -930,7 +1066,11 @@
    "listed": 46,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 8.53,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": false,
    "motivo_desligado": "material por confirmar: o nome diz 'algodão e linho' e a ficha não diz o material: pedir ao fornecedor",
    "extra_lista": "variante: Blue dinosaur; a CJ classifica-o em 'Action & Toy Figures'; ver a foto"
@@ -954,7 +1094,11 @@
    "listed": 30,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 21.31,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": false,
    "motivo_desligado": "medidas por confirmar: a ficha não traz medidas nem diz o que vem no conjunto: pedir ao fornecedor",
    "extra_lista": "variante: Brown Flowers; 12,99 USD e 1355 g: dá 71,17 € com os portes reais (21,31 USD)"

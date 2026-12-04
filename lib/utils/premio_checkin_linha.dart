@@ -14,3 +14,16 @@ const String prefixoIdPremioCheckin = 'premio-checkin-';
 bool ehLinhaPremioCheckin(String nome, {String productId = ''}) =>
     productId.startsWith(prefixoIdPremioCheckin) ||
     nome.trimLeft().toLowerCase().startsWith(prefixoPremioCheckin.toLowerCase());
+
+/// 04/12/2026: "Prémio Bora Todo Dia: Double Cheeseburger" → "Double
+/// Cheeseburger", só para MOSTRAR na lista do estafeta (a etiqueta PRÉMIO diz o
+/// resto). O nome guardado no pedido não muda — o servidor reconhece-o por ele.
+String nomeSemPrefixoPremio(String nome) {
+  final t = nome.trim();
+  if (!t.toLowerCase().startsWith(prefixoPremioCheckin.toLowerCase())) return t;
+  final resto = t
+      .substring(prefixoPremioCheckin.length)
+      .replaceFirst(RegExp(r'^\s*[:\-–—]\s*'), '')
+      .trim();
+  return resto.isEmpty ? t : resto;
+}

@@ -43,6 +43,7 @@ import '../widgets/takeaway/preparing_countdown_banner.dart';
 import '../services/directions_service.dart';
 import '../services/driver_live_feed.dart';
 import '../services/order_eta_service.dart';
+import '../services/cliente_viagem_eta.dart';
 import '../stores/driver_store.dart';
 import '../stores/order_store.dart';
 import '../stores/restaurant_store.dart';
@@ -53,6 +54,7 @@ import '../utils/map_utils.dart';
 import '../utils/route_deviation.dart' show distanciaARotaMetros;
 import '../utils/marcador_animado.dart';
 import '../utils/rastreio_interpolacao.dart' show AmostraPosicao;
+import '../utils/relogio_primeiro_plano.dart';
 import '../services/notification_service.dart';
 import '../widgets/chat_bubble_button.dart';
 import '../widgets/deposito_volta_nota.dart';
@@ -672,6 +674,64 @@ class _BottomCard extends StatefulWidget {
 class _BottomCardState extends State<_BottomCard> {
   bool _sendingCode = false;
 
+  /// 04/12/2026 (pedido do Danilo): a hora estimada vai-se recalculando com
+  /// o ecrã aberto — de minuto a minuto desconta o que a loja já preparou e
+  /// lê as paragens da viagem do estafeta antes desta entrega.
+  RelogioPrimeiroPlano? _relogio;
+  ({OrderStatus estado, DateTime desde})? _fase;
+
+  @override
+  void initState() {
+    super.initState();
+    _relogio = RelogioPrimeiroPlano(const Duration(minutes: 1), () {
+      if (!mounted) return;
+      setState(() {});
+      _lerViagem();
+    }, tiqueAoVoltar: true);
+    ClienteViagemEta.porPedido.addListener(_viagemMudou);
+    _lerViagem();
+  }
+
+  @override
+  void didUpdateWidget(covariant _BottomCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.order.status != widget.order.status) _lerViagem();
+  }
+
+  @override
+  void dispose() {
+    _relogio?.cancel();
+    ClienteViagemEta.porPedido.removeListener(_viagemMudou);
+    super.dispose();
+  }
+
+  void _viagemMudou() {
+    if (mounted) setState(() {});
+  }
+
+  void _lerViagem() {
+    final o = widget.order;
+    if (viagemContaParaOPedido(o)) {
+      unawaited(ClienteViagemEta.ler(o.id));
+    } else {
+      ClienteViagemEta.esquecer(o.id);
+    }
+  }
+
+  /// Há quanto tempo o pedido está neste estado (visto por este ecrã).
+  Duration _naFase(OrderModel o) {
+    final agora = DateTime.now();
+    final f = _fase;
+    if (f == null || f.estado != o.status) {
+      _fase = (estado: o.status, desde: agora);
+      return Duration.zero;
+    }
+    return agora.difference(f.desde);
+  }
+
+  DateTime? get _etaViagem =>
+      ClienteViagemEta.de(widget.order.id)?.etaComParagensAntes;
+
   bool get _driverAssigned =>
       widget.order.status.index >= OrderStatus.driverAccepted.index &&
       widget.order.status != OrderStatus.rejected;
@@ -923,13 +983,17 @@ class _BottomCardState extends State<_BottomCard> {
                   const SizedBox(height: 14),
                   _EtaBadge(
                     label: OrderEtaService.label(order,
-                        driverPos: widget.driverPos)!,
+                        driverPos: widget.driverPos,
+                        naFase: _naFase(order),
+                        etaViagem: _etaViagem)!,
                     status: order.status,
                     serviceType: order.serviceType,
                     vendorName: order.vendorName,
                     // M7 (08/11/2026): paridade com o Bora Motorista.
                     chegaAs: OrderEtaService.horaChegada(order,
-                        driverPos: widget.driverPos),
+                        driverPos: widget.driverPos,
+                        naFase: _naFase(order),
+                        etaViagem: _etaViagem),
                     estafetaNaRecolha: OrderEtaService.estafetaNaRecolha(
                         order,
                         driverPos: widget.driverPos),

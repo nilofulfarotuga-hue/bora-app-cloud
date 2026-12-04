@@ -31,7 +31,10 @@ Pasta: `docs/propostas/loja-online-2026-12-03/` (corre os comandos daqui). Supab
      de envio: o gerador acrescenta-a. Estilo dos nichos que já estão no ar:
      "Fitas ajustáveis para fechar sacos de comida e de snacks, com argola para pendurar. Cores sortidas, pack de 10."
    - `extra_lista`: "variante: <chave da CJ>" (+ a nota se não for a 0, + alertas para quem rever).
-6. Campos fixos por agora: `"pais": "CN"`, `"stock": null`, `"portes": null` (os portes reais chegam depois e entram com
+6. **Público:** por ordem do Danilo (04/12, 09:17) cada nicho nasce PÚBLICO: não ponhas `publico` (o gerador usa true).
+   Só o C14 leva `"publico": false` (escondido enquanto não tiver nenhum ligado). A app só mostra produtos ligados e
+   esconde as subcategorias sem nenhum ligado. O que precisa de certificado obrigatório continua a entrar desligado.
+   Campos fixos por agora: `"pais": "CN"`, `"stock": null`, `"portes": null` (os portes reais chegam depois e entram com
    `fase_b.py portes`). Não mexas em `cambio` (0.95).
 7. Escreve `fase-b/<slug>.entrada.json` no formato de `PROCEDIMENTO.md` (com `vid` em cada produto), com `numero`, `cambio`,
    `nicho`, `subcategorias` (slug, nome PT-PT, ordem 10, 20, 30...), `cabecalho` (linhas ESCOLHA / FORA / DESLIGADOS /

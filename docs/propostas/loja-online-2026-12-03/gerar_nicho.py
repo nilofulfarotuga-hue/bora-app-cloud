@@ -16,6 +16,7 @@ Regras (caixa 90, missão loja-online-todos-nichos-2026-12-03):
 Uso: python3 -I gerar_nicho.py entrada.json pasta_saida
 """
 import json
+import re
 import sys
 from decimal import Decimal, ROUND_HALF_UP
 from pathlib import Path
@@ -124,6 +125,14 @@ def main() -> None:
     n_ue = sum(p["ue"] for p in todos)
     n_real = sum(p["envio_real"] for p in todos)
     desligados = [p for p in todos if not p["ativo"]]
+    # Ordem do Danilo (04/12 09:17, pela Claude.ai): cada nicho nasce PÚBLICO; só o C14 fica escondido sem nenhum ligado.
+    publico = bool(d.get("publico", True))
+    pub_sql = "true" if publico else "false"
+    pub_txt = ("PÚBLICO (publico=true), por ordem do Danilo de 04/12 às 09:17: aparece na app; só os ligados se veem"
+               if publico else "ESCONDIDO (publico=false): só o admin e a lista de permissão o veem")
+    cert = [p for p in desligados if re.search(r"certific|declara|\bCE\b|1935|EN ?71|RoHS", p["motivo_desligado"] or "", re.I)]
+    resumo_lig = (f"{len(todos) - len(desligados)} ligados, {len(cert)} à espera de certificado/declaração"
+                  + (f", {len(desligados) - len(cert)} desligados por outro motivo" if len(desligados) > len(cert) else ""))
     contagem = ", ".join(f"{s} {len(por_sub[s])}" for s in sub_slugs)
 
     linhas = []
@@ -138,20 +147,20 @@ def main() -> None:
 
     cab = "\n".join("-- " + l for l in d["cabecalho"])
     sql = f"""-- PROPOSTA (loja-online-todos-nichos-2026-12-03, C{n}): nicho \"{nicho['nome']}\" (slug {slug}, ordem {nicho['ordem']}).
--- Quem aplica: Claude.ai, só depois do Juiz e do Refinador. NÃO publica nada: o nicho nasce ESCONDIDO (publico=false).
+-- Quem aplica: Claude.ai, só depois do Juiz e do Refinador. O nicho nasce {pub_txt}.
 -- CÂMBIO FIXO PRUDENTE: 1 USD = {str(cambio).replace('.', ',')} EUR (ordem da Claude.ai de 03/12; não é o BCE).
 -- PREÇO (regra aprovada, caixa 90): custo = (preço CJ da variante + portes para Portugal) x {str(cambio).replace('.', ',')} + 3,00 EUR de
 -- direitos se sair da China; preço = 2 x custo. PORTES: {n_real} com os portes reais da API da CJ para PT (api_portes, a opção
 -- mais barata do armazém escolhido); {len(todos) - n_real} ESTIMADOS como nos nichos 1 a 4 (CJPacket Ordinary I de 15/11:
 -- 4,27 USD + 0,01335 USD/g + 0,70 USD de folga, pelo peso do produto).
--- {len(todos)} produtos da CJ ({contagem}); {len(todos) - len(desligados)} ligados, {len(desligados)} desligados; {n_ue} de armazém na UE.
+-- {len(todos)} produtos da CJ ({contagem}); {resumo_lig}; {n_ue} de armazém na UE.
 -- Preços de {eur(min(precos))} a {eur(max(precos))}. Ordem: UE à frente (ordem_manual), depois cj_listas (listed da CJ).
 -- Não mexe em nenhum outro nicho, preço ou comissão. Dados lidos de public.cj_recolha (recolha da Claude.ai de 04/12).
 {cab}
 
--- 1) O nicho, ESCONDIDO (publico=false): só o admin e a lista de permissão o veem até o Danilo dizer "abrir".
+-- 1) O nicho, {pub_txt}.
 insert into public.loja_online_nichos (slug, nome, ordem, ativo, publico)
-values ({q(slug)}, {q(nicho['nome'])}, {nicho['ordem']}, true, false)
+values ({q(slug)}, {q(nicho['nome'])}, {nicho['ordem']}, true, {pub_sql})
 on conflict (slug) do nothing;
 
 -- 2) As subcategorias.
@@ -179,7 +188,7 @@ on conflict (shopify_product_id) do nothing;
 -- select s.slug, count(*), count(*) filter (where p.ativo) ligados, bool_and(p.preco_bora_cents = 2*p.custo_fornecedor_cents) as preco_2x, min(p.cj_listas)
 --   from public.loja_online_produtos p join public.loja_online_subcategorias s on s.id = p.subcategoria_id
 --   join public.loja_online_nichos n on n.id = p.nicho_id where n.slug = {q(slug)} group by 1 order by 1;
--- select slug, publico from public.loja_online_nichos where slug = {q(slug)};  -- tem de dar publico = false
+-- select slug, publico from public.loja_online_nichos where slug = {q(slug)};  -- tem de dar publico = {pub_sql}
 """
     if desligados:
         sql += "\n-- DESLIGADOS (ativo=false). Ligar cada um só quando a condição estiver cumprida e guardada:\n"
@@ -194,13 +203,13 @@ on conflict (shopify_product_id) do nothing;
     # LISTA
     md = [f"# Loja Online — nicho {n} \"{nicho['nome']}\" (proposta C{n}, 04/12/2026)", ""]
     md.append(
-        f"Escondido (publico=false) até o Danilo dizer \"abrir\". {len(todos)} produtos da CJ ("
+        f"{'Público (publico=true, ordem do Danilo de 04/12)' if publico else 'Escondido (publico=false)'}. {len(todos)} produtos da CJ ("
         + ", ".join(f"{s['nome']} {len(por_sub[s['slug']])}" for s in subs)
         + f"). Preço = 2 x custo; custo = (preço CJ + envio estimado) x {str(cambio).replace('.', ',')} (câmbio fixo prudente) "
         f"+ 3 € de direitos quando sai da China. Portes para Portugal: {n_real} reais da API da CJ (api_portes); "
         f"{len(todos) - n_real} ESTIMADOS pela tabela dos nichos anteriores (CJPacket Ordinary I: 4,27 USD + 0,01335 USD/g + 0,70 USD), "
         f"porque a CJ não devolveu os portes desses. "
-        f"Preços de {eur(min(precos))} a {eur(max(precos))}. {len(todos) - len(desligados)} ligados, {len(desligados)} desligados. "
+        f"Preços de {eur(min(precos))} a {eur(max(precos))}. {resumo_lig}. "
         f"{n_ue} vêm de armazém na UE."
     )
     md += ["", "Legenda: [UE] armazém na União Europeia (fica à frente na subcategoria); [DESTAQUE] o mais vendido da "
@@ -241,7 +250,7 @@ on conflict (shopify_product_id) do nothing;
     for bloco in d.get("lista_fim", []):
         md.append(bloco)
     (saida / f"{nome_ficheiro}.LISTA.md").write_text("\n".join(md).rstrip() + "\n", encoding="utf-8")
-    print(f"{nome_ficheiro}: {len(todos)} produtos ({contagem}); ligados {len(todos) - len(desligados)}; UE {n_ue}; "
+    print(f"{nome_ficheiro}: {len(todos)} produtos ({contagem}); {resumo_lig}; publico={pub_sql}; UE {n_ue}; "
           f"preços {eur(min(precos))}..{eur(max(precos))}")
 
 

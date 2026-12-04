@@ -42,6 +42,11 @@ JSON de entrada:
    "extra_lista": "variante: Verde, 5 peças"}]}
 ```
 
+## Público ou escondido (ordem do Danilo, 04/12/2026 09:17, pela Claude.ai)
+Cada nicho nasce PÚBLICO (`publico=true` no SQL; é o padrão do `gerar_nicho.py`). Exceção: o C14 fica escondido
+(`"publico": false` na entrada) enquanto não tiver nenhum produto ligado. O que precisa de certificado obrigatório entra
+desligado. O relatório de cada nicho diz quantos ficaram ligados e quantos à espera de certificado.
+
 ## Nichos e subcategorias (ordem do nicho = 10 x (n + 2); o C9 brinquedos fica com 60)
 | C | slug | ordem | subcategorias (slug) |
 |---|---|---|---|

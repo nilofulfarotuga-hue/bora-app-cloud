@@ -1,0 +1,573 @@
+{
+ "slug": "pequenos-eletrodomesticos",
+ "subcategorias": {
+  "cozinha-eletrica": [
+   {
+    "pid": "1543179507669151744",
+    "nome": "Portable Blender With USB Rechargeable Mini Kitchen Fruit Juice Mixer Home Simple Portable Electric Mini Juicer",
+    "listed": 14574,
+    "preco": "1.76 -- 21.84",
+    "tamanhos": false,
+    "ue": null,
+    "pais_ue": null
+   },
+   {
+    "pid": "AE007827-8A08-49D5-8AE4-272A313575BE",
+    "nome": "LCD Digital Kitchen Scale Electronic Cooking Food Weight Measuring Spoon Grams Coffee Tea Sugar Spoon Scale Kitchen Tools",
+    "listed": 11551,
+    "preco": "3.03 -- 3.26",
+    "tamanhos": false,
+    "ue": null,
+    "pais_ue": null
+   },
+   {
+    "pid": "1612730754591633408",
+    "nome": "Portable Blender Juicer Personal Size Blender For Shakes And Smoothies With 6 Blade Mini Blender Kitchen Gadgets",
+    "listed": 9736,
+    "preco": "14.16 -- 15.34",
+    "tamanhos": false,
+    "ue": null,
+    "pais_ue": null
+   },
+   {
+    "pid": "1414118990657228800",
+    "nome": "Multifunctional Egg Cooker Mini Egg Steamer Breakfast Egg Steamer",
+    "listed": 2216,
+    "preco": "8.46",
+    "tamanhos": false,
+    "ue": null,
+    "pais_ue": null
+   },
+   {
+    "pid": "8C81470F-28CA-4819-85DA-69E8522C41F7",
+    "nome": "5 Speeds 500W High Power Electric Food Mixer Hand Blender Dough Blender Egg Beater Hand Mixer For Kitchen 220V",
+    "listed": 787,
+    "preco": "13.6",
+    "tamanhos": false,
+    "ue": null,
+    "pais_ue": null
+   },
+   {
+    "pid": "1780867332303237120",
+    "nome": "USB Rechargeable Electric Garlic Press Portable Wireless Food Chopper Mini Complementary Food Mixer Kitchen Gadgets",
+    "listed": 721,
+    "preco": "1.71",
+    "tamanhos": false,
+    "ue": null,
+    "pais_ue": null
+   },
+   {
+    "pid": "1367680723460427776",
+    "nome": "Portable Foldable Electric Kettle",
+    "listed": 572,
+    "preco": "3.41",
+    "tamanhos": false,
+    "ue": null,
+    "pais_ue": null
+   },
+   {
+    "pid": "1395320280041263104",
+    "nome": "Mini Home Nut Sandwich Maker Baking Machine",
+    "listed": 561,
+    "preco": "5.93",
+    "tamanhos": false,
+    "ue": null,
+    "pais_ue": null
+   },
+   {
+    "pid": "1410881589679886336",
+    "nome": "6-in-1 Waffle Maker EU Plug Sandwich Maker Grill Breakfast Maker Doughnut Cake Maker Compact Kitchen Dining Kitchen Accessories",
+    "listed": 551,
+    "preco": "15.75 -- 17.41",
+    "tamanhos": false,
+    "ue": null,
+    "pais_ue": null
+   },
+   {
+    "pid": "1534447681979035648",
+    "nome": "Household Vacuum Sealer Kitchen Preservation Sealer",
+    "listed": 481,
+    "preco": "16.48 -- 17.22",
+    "tamanhos": false,
+    "ue": null,
+    "pais_ue": null
+   },
+   {
+    "pid": "1465237250194411520",
+    "nome": "Slender Mouth Electric Kettle Electric Kettle Office",
+    "listed": 391,
+    "preco": "21.64 -- 22.14",
+    "tamanhos": false,
+    "ue": null,
+    "pais_ue": null
+   },
+   {
+    "pid": "1567458140797546496",
+    "nome": "Home Vacuum Sealer Food Sealer",
+    "listed": 388,
+    "preco": "14.34 -- 15.23",
+    "tamanhos": false,
+    "ue": null,
+    "pais_ue": null
+   },
+   {
+    "pid": "832A8F69-C264-42A8-8A89-F466397FEE5D",
+    "nome": "Multifunction Mini Electric Egg Omelette Cooker Non-stick Frying Pan",
+    "listed": 313,
+    "preco": "2.01 -- 4.68",
+    "tamanhos": false,
+    "ue": null,
+    "pais_ue": null
+   },
+   {
+    "pid": "8208295E-8F3F-43B6-82E4-583101992620",
+    "nome": "Precision Electronic Digital Kitchen Scale Weight Balance Cuisine",
+    "listed": 255,
+    "preco": "8.88 -- 9.36",
+    "tamanhos": false,
+    "ue": null,
+    "pais_ue": null
+   }
+  ],
+  "cafe-leite": [
+   {
+    "pid": "1373843828880052224",
+    "nome": "Milk frother, milk electric heater",
+    "listed": 742,
+    "preco": "24.10",
+    "tamanhos": false,
+    "ue": null,
+    "pais_ue": null
+   },
+   {
+    "pid": "1367647576505061376",
+    "nome": "Electric Herb Grinder Herbal Coffee Grinder",
+    "listed": 601,
+    "preco": "8.29 -- 10.19",
+    "tamanhos": false,
+    "ue": null,
+    "pais_ue": null
+   },
+   {
+    "pid": "1747129117230772224",
+    "nome": "Milk Frother Egg Beater Coffee Frother Household Electric Milk Stirring Battery Handheld Blender",
+    "listed": 443,
+    "preco": "1.67",
+    "tamanhos": false,
+    "ue": null,
+    "pais_ue": null
+   },
+   {
+    "pid": "1383026652350648320",
+    "nome": "Electric Milk Frother Electric Coffee Blender",
+    "listed": 357,
+    "preco": "3.68",
+    "tamanhos": false,
+    "ue": null,
+    "pais_ue": null
+   },
+   {
+    "pid": "1547155259099983872",
+    "nome": "Home Mini Electric Coffee Milk Frother",
+    "listed": 351,
+    "preco": "0.66 -- 6.04",
+    "tamanhos": false,
+    "ue": null,
+    "pais_ue": null
+   },
+   {
+    "pid": "2409220812061614500",
+    "nome": "Automatic Milk Frother Electric Household Milk Frother",
+    "listed": 272,
+    "preco": "17.41",
+    "tamanhos": false,
+    "ue": null,
+    "pais_ue": null
+   },
+   {
+    "pid": "0D9A0437-7A98-40DE-9A84-DBE527741671",
+    "nome": "Electric milk frother",
+    "listed": 233,
+    "preco": "3.75 -- 5.80",
+    "tamanhos": false,
+    "ue": null,
+    "pais_ue": null
+   },
+   {
+    "pid": "1770003551801061376",
+    "nome": "Electric Milk Frother Creative Mini Coffee Milk Frother",
+    "listed": 205,
+    "preco": "3.17",
+    "tamanhos": false,
+    "ue": null,
+    "pais_ue": null
+   },
+   {
+    "pid": "1727170296903372800",
+    "nome": "Square Electric Coffee Bean Grinder",
+    "listed": 188,
+    "preco": "9.62",
+    "tamanhos": false,
+    "ue": null,
+    "pais_ue": null
+   },
+   {
+    "pid": "1650413638777315328",
+    "nome": "Cone Grinder Electric Coffee Grinder",
+    "listed": 168,
+    "preco": "36.30",
+    "tamanhos": false,
+    "ue": null,
+    "pais_ue": null
+   },
+   {
+    "pid": "B3ED9CE3-37D0-4A34-8983-CAB9F6177B14",
+    "nome": "Stainless steel electric coffee grinder",
+    "listed": 150,
+    "preco": "23.10",
+    "tamanhos": false,
+    "ue": null,
+    "pais_ue": null
+   },
+   {
+    "pid": "879E9A7D-C214-4C65-B1C2-D4801185B278",
+    "nome": "Electric coffee grinder",
+    "listed": 144,
+    "preco": "7.29 -- 7.61",
+    "tamanhos": false,
+    "ue": null,
+    "pais_ue": null
+   },
+   {
+    "pid": "1537312773661798400",
+    "nome": "Household Electric Mini Grinder Coffee Machine",
+    "listed": 89,
+    "preco": "9.02",
+    "tamanhos": false,
+    "ue": null,
+    "pais_ue": null
+   },
+   {
+    "pid": "2503240315301621100",
+    "nome": "Electric Coffee Coffee Grinder Italian Coffee Grinder",
+    "listed": 71,
+    "preco": "25.70",
+    "tamanhos": false,
+    "ue": null,
+    "pais_ue": null
+   }
+  ],
+  "conforto-casa": [
+   {
+    "pid": "1695001697946439680",
+    "nome": "Folding Garment Steamer Handheld Portable",
+    "listed": 896,
+    "preco": "4.36 -- 4.71",
+    "tamanhos": false,
+    "ue": null,
+    "pais_ue": null
+   },
+   {
+    "pid": "469E88EF-86F3-460D-ABE3-8E0AE84CAF4B",
+    "nome": "Handheld garment steamer household steam iron",
+    "listed": 199,
+    "preco": "13.17 -- 14.83",
+    "tamanhos": false,
+    "ue": null,
+    "pais_ue": null
+   },
+   {
+    "pid": "1460558940961116160",
+    "nome": "Electric Socks Rechargeable Heating Foot Warmer",
+    "listed": 157,
+    "preco": "5.22 -- 28.13",
+    "tamanhos": false,
+    "ue": null,
+    "pais_ue": null
+   },
+   {
+    "pid": "7981E4A2-C434-4BAC-8FC8-ABA8BE2080C8",
+    "nome": "Handheld Garment Steamer",
+    "listed": 142,
+    "preco": "16.18",
+    "tamanhos": false,
+    "ue": null,
+    "pais_ue": null
+   },
+   {
+    "pid": "942D569E-0B07-4C21-9EF2-173E3B2CCF5A",
+    "nome": "Handheld Garment Steamer",
+    "listed": 127,
+    "preco": "15.0",
+    "tamanhos": false,
+    "ue": null,
+    "pais_ue": null
+   },
+   {
+    "pid": "EC6FFB51-FE70-4A4B-A9FF-3B57584E0566",
+    "nome": "High-top Foot Warmer Usb Electric Heating Shoes",
+    "listed": 127,
+    "preco": "5.80 -- 7.42",
+    "tamanhos": false,
+    "ue": null,
+    "pais_ue": null
+   },
+   {
+    "pid": "1939F8CE-9A4C-4F58-9AD3-0EEB166A5876",
+    "nome": "Electric heating socks heating socks electric heating socks heating foot warmer charging foot warming socks",
+    "listed": 120,
+    "preco": "6.45 -- 13.2",
+    "tamanhos": false,
+    "ue": null,
+    "pais_ue": null
+   },
+   {
+    "pid": "D74D56BF-758D-4E35-972A-465CE13ADDB2",
+    "nome": "Portable Garment Steamer",
+    "listed": 109,
+    "preco": "6.09 -- 6.30",
+    "tamanhos": false,
+    "ue": null,
+    "pais_ue": null
+   },
+   {
+    "pid": "2410020843271620000",
+    "nome": "Handheld Garment Steamer Household Portable",
+    "listed": 107,
+    "preco": "7.46 -- 8.07",
+    "tamanhos": false,
+    "ue": null,
+    "pais_ue": null
+   },
+   {
+    "pid": "68CA49AB-E1AA-4687-BACF-A8D9F768056B",
+    "nome": "Warmer Heating Pad Winter Office Heating Slippers Warm Cushion Electric Foot Warmer Shoes Winter Warming Blanket Mat",
+    "listed": 81,
+    "preco": "3.87 -- 12.96",
+    "tamanhos": false,
+    "ue": null,
+    "pais_ue": null
+   },
+   {
+    "pid": "1D009C38-3997-4E53-8F6C-82A701A8C286",
+    "nome": "Foot warmer plug-in electric warm shoes",
+    "listed": 68,
+    "preco": "8.74 -- 10.23",
+    "tamanhos": false,
+    "ue": null,
+    "pais_ue": null
+   },
+   {
+    "pid": "2408120904011603800",
+    "nome": "Winter Feet-warming Pad Constant Temperature Thermal Household Electric Heating Foot Warmer",
+    "listed": 28,
+    "preco": "9.95",
+    "tamanhos": false,
+    "ue": null,
+    "pais_ue": null
+   }
+  ]
+ },
+ "fora": [
+  {
+   "pid": "1734755159277834240",
+   "nome": "110V Hamburger Maker Sandwich Machine Fried Egg Toaster",
+   "motivo": "110V: tensão/ficha americana"
+  },
+  {
+   "pid": "2610230146451615500",
+   "nome": "American Standard Glass Electric Kettle",
+   "motivo": "ficha americana (American Standard)"
+  },
+  {
+   "pid": "1409429040913321984",
+   "nome": "American Milk Frother Electric Milk Frother Household Automatic Frother",
+   "motivo": "'American': provável ficha US"
+  },
+  {
+   "pid": "2042484392809365506",
+   "nome": "New Electric Mini Juice Maker Portable Blender Smoothie Juicer Fruit Machine UK",
+   "motivo": "versão UK; tipo 5 com stock 2"
+  },
+  {
+   "pid": "2611180553171623000",
+   "nome": "Heating Pad Electric Foot Warmer EUUS Standard",
+   "motivo": "ficha EU/US ambígua; listed 1"
+  },
+  {
+   "pid": "2503080703161621000",
+   "nome": "Adsorption Steam Portable Handheld Garment Steamer",
+   "motivo": "acima de 60 USD (77.11)"
+  },
+  {
+   "pid": "2610171140081606900",
+   "nome": "Large-tank Steamer Multi-functional Garment Steamer",
+   "motivo": "acima de 60 USD (71.88)"
+  },
+  {
+   "pid": "1992931896087846913",
+   "nome": "Commercial Immersion Blender 500W Heavy Duty Hand Mixer For Soup Sauces",
+   "motivo": "acima de 60 USD; uso comercial"
+  },
+  {
+   "pid": "2511171128291633700",
+   "nome": "Italian Coffee Grinder Commercial And Household Electric Coffee Bean Grinder",
+   "motivo": "acima de 60 USD (458+)"
+  },
+  {
+   "pid": "1989140306557026306",
+   "nome": "Electronic Price Computing Scale, 66 LB Digital Deli Weight Scales",
+   "motivo": "acima de 60 USD; balança comercial"
+  },
+  {
+   "pid": "1989140253352280066",
+   "nome": "Electronic Price Computing Scale, 66 LB Digital Deli Weight Scales",
+   "motivo": "acima de 60 USD; balança comercial"
+  },
+  {
+   "pid": "2107226728071888898",
+   "nome": "Sandwich Maker, 750W Non-Stick Plates, Black GPS401B",
+   "motivo": "acima de 60 USD; modelo de marca"
+  },
+  {
+   "pid": "2107228634861207553",
+   "nome": "3.7 Uncrustable Sandwich Maker, Circle Cutter & Sealer For Kids",
+   "motivo": "cópia de marca (Uncrustables) e para crianças"
+  },
+  {
+   "pid": "2029853316128796673",
+   "nome": "KOIOS Food Scale, 33lb/15kg Digital Kitchen Scale",
+   "motivo": "marca (KOIOS)"
+  },
+  {
+   "pid": "5638BE9C-B60F-46AE-89DE-E740A3595378",
+   "nome": "Mi Mi travel electric kettle portable kettle mini folding",
+   "motivo": "nome lembra marca (Mi/Xiaomi)"
+  },
+  {
+   "pid": "1444941533144027136",
+   "nome": "Office Foot Warmer Dormitory Heater Small Electric Heater",
+   "motivo": "aquecedor de ambiente"
+  },
+  {
+   "pid": "1609719005042978816",
+   "nome": "Electric Heating Socks Battery Infrared Fever Men's And Women's Winter Foot Warmer",
+   "motivo": "promessa de saúde (infravermelhos)"
+  },
+  {
+   "pid": "2610250816451607100",
+   "nome": "Rechargeable Electric Hot Water Bottle - Hand Warmer Belly Warmer Foot Warmer For Winter Cold Relief",
+   "motivo": "promessa de alívio/saúde; listed 0"
+  },
+  {
+   "pid": "2512030938411623400",
+   "nome": "Mini 2 In 1 Sealer Heat Sealer Bag Opening Machine For Snacks Home USB Sealer Vacuum Sealer",
+   "motivo": "seladora térmica de sacos, não é de vácuo"
+  },
+  {
+   "pid": "C378C379-F8BE-4439-B369-3BA622D287D3",
+   "nome": "Kitchen Fresh-Keeping Cover Vacuum Food Sealer",
+   "motivo": "tampa de conservação, não é eletrodoméstico"
+  },
+  {
+   "pid": "1819209159058280448",
+   "nome": "Pet Food Scale LCD Electronic Precision Weighing Tool Dog Cat Feeding",
+   "motivo": "para animais; tipo 4"
+  },
+  {
+   "pid": "2090627715650588673",
+   "nome": "Digital Kitchen Scale - Home Baking ... Self-pickup only",
+   "motivo": "só levantamento local; listed 0"
+  },
+  {
+   "pid": "2090627670645706754",
+   "nome": "Digital Kitchen Scale Round Plate ... Self-pickup only",
+   "motivo": "só levantamento local; listed 0"
+  },
+  {
+   "pid": "1381887679838425088",
+   "nome": "Portable Electric Mini Garlic Cutter Masher Vegetable Fruit Meat Food Chopper Grinder",
+   "motivo": "productType 7 (não normal)"
+  },
+  {
+   "pid": "1417745992824000512",
+   "nome": "Portable Electric Mini Garlic Cutter Masher Vegetable Fruit Meat Food Chopper Grinder",
+   "motivo": "productType 7 (não normal)"
+  },
+  {
+   "pid": "1650711595426787328",
+   "nome": "Portable Electric Fruit Juicer Handheld Smoothie Maker Blender USB Rechargeable Mini Juice Cup",
+   "motivo": "productType 7 (não normal)"
+  },
+  {
+   "pid": "1744244563793301504",
+   "nome": "Electric Ceramic Coffee Grinder USB Charging Portable Outdoor Coffee Grinder",
+   "motivo": "productType 4 (não normal)"
+  },
+  {
+   "pid": "1580068397369937920",
+   "nome": "Intelligent Plug-in Electric Foot Warmer High Top Electric Shoe Warmer",
+   "motivo": "productType 4 (não normal)"
+  },
+  {
+   "pid": "2036653351707394050",
+   "nome": "Support pan European shipping--Automatic Electric Hand Mixer With Stand And Bowl",
+   "motivo": "tipo 5, stock 22; nome diz envio europeu: candidato se a ficha confirmar UE"
+  },
+  {
+   "pid": "1446396181734363136",
+   "nome": "Bone Chopper Longquan Hand Forged Chopper",
+   "motivo": "cutelo, não é picadora elétrica"
+  },
+  {
+   "pid": "714AC296-F860-4C7E-A8BC-449B836E54E0",
+   "nome": "veggie chopper",
+   "motivo": "picador manual, não elétrico"
+  },
+  {
+   "pid": "1378236890548932608",
+   "nome": "Household Manual Meat Grinder Dumpling Stuffing Kitchen Hand Mixer",
+   "motivo": "manual, não elétrico"
+  },
+  {
+   "pid": "E70BB263-7156-4513-B189-551EF8E7CAC1",
+   "nome": "Rotary Hand Whisk Egg Beater Mixer",
+   "motivo": "batedor manual"
+  },
+  {
+   "pid": "73761372-B9F1-4A44-88C8-90591CF1EF83",
+   "nome": "Mixer shaker jug hand shaker",
+   "motivo": "não bate (shaker)"
+  },
+  {
+   "pid": "2510290234381651500",
+   "nome": "Japanese Style Martini Cup Bar Wine Mixer Crystal Hand Carved",
+   "motivo": "não bate (copo de bar)"
+  },
+  {
+   "pid": "CFDF2A39-4054-47A4-A159-5BAEF8399177",
+   "nome": "Green Silicone Egg Cooker 4 Color Silicone Egg Cooker",
+   "motivo": "molde de silicone, não elétrico"
+  },
+  {
+   "pid": "1458328314409259008",
+   "nome": "PP Chicken Shaped Egg Boiler Steamer Microwave Egg Boiler",
+   "motivo": "para micro-ondas, não elétrico"
+  },
+  {
+   "pid": "1589430532667092992",
+   "nome": "Creative And Multi Portable Beer Egg Cooker",
+   "motivo": "não bate"
+  },
+  {
+   "pid": "1455491239276318720",
+   "nome": "Sandwich Maker Kitchen Tool Toast DIY Mold",
+   "motivo": "molde manual, não elétrico"
+  },
+  {
+   "pid": "1371806543074430976",
+   "nome": "Meatball Maker Diy Sandwich Meatball Mold",
+   "motivo": "não bate (molde de almôndegas)"
+  }
+ ]
+}

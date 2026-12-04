@@ -42,6 +42,8 @@ import '../models/order_model.dart';
 import '../utils/mensagem_online_recusado.dart';
 import '../services/driver_location_ping_service.dart';
 import '../services/preco_balcao.dart';
+import '../services/estafeta_premios_service.dart';
+import '../utils/premio_checkin_linha.dart';
 import '../services/navigation_service.dart';
 import '../services/heartbeat_service.dart';
 import '../services/bateria_por_marca.dart';
@@ -3257,6 +3259,8 @@ class _DriverOrderAlertCardState extends State<_DriverOrderAlertCard>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
   bool _isLoading = false;
+  // 04/12/2026: custo de balcão dos prémios do check-in (produto_id → cêntimos).
+  Map<String, int> _premiosCusto = const {};
   Timer? _countdownTimer;
   // [ronda 04/10 · #4] total da barra = `dispatch_offer_timeout_seconds` do
   // servidor (era 40 fixo; o servidor dá 60).
@@ -3275,6 +3279,14 @@ class _DriverOrderAlertCardState extends State<_DriverOrderAlertCard>
       duration: const Duration(milliseconds: 1200),
     )..repeat(reverse: true);
     _startCountdown();
+    // 04/12/2026: o prémio do check-in entra no "Pagar ao balcão" da oferta.
+    if (widget.order.items
+        .any((i) => ehLinhaPremioCheckin(i.name, productId: i.productId))) {
+      unawaited(
+          EstafetaPremiosService.custosDoPedido(widget.order.id).then((c) {
+        if (mounted && c.isNotEmpty) setState(() => _premiosCusto = c);
+      }));
+    }
   }
 
   void _startCountdown() {
@@ -3552,7 +3564,7 @@ class _DriverOrderAlertCardState extends State<_DriverOrderAlertCard>
                         order.items.isNotEmpty) ...[
                       const SizedBox(height: 8),
                       Text(
-                        'Pagar ao balcão: ${eur(totalBalcao(order.items))}',
+                        'Pagar ao balcão: ${eur(totalBalcao(order.items) + EstafetaPremiosService.premioNoBalcao(order.items, _premiosCusto))}',
                         style: theme.textTheme.bodyMedium?.copyWith(
                             fontWeight: FontWeight.w800,
                             color: Colors.orange.shade900),

@@ -91,17 +91,22 @@ class DriverItemOptions extends StatelessWidget {
   Widget build(BuildContext context) {
     final options = optionsForDriver(item);
     if (options.isEmpty) return const SizedBox.shrink();
+    // 04/12/2026 (compra-estafeta-legivel): uma opção por linha, com o nome do
+    // grupo, sempre por inteiro (sem maxLines nem "…") e em letra que se lê ao
+    // balcão (13, cinzento escuro). Continua UM só Text: os testes de regressão
+    // contam cada grupo uma vez dentro dele.
     return Padding(
-      padding: const EdgeInsets.only(top: 2),
+      padding: const EdgeInsets.only(top: 3),
       child: Text(
         options
             .map((o) =>
                 '${o.group}: ${o.items.map(semPrecoDaOpcao).join(', ')}')
             .join('\n'),
+        softWrap: true,
         style: TextStyle(
-          fontSize: 12,
-          height: 1.3,
-          color: Colors.grey.shade600,
+          fontSize: 13,
+          height: 1.35,
+          color: Colors.grey.shade800,
         ),
       ),
     );

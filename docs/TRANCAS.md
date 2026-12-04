@@ -931,6 +931,14 @@ perguntar: `git push` fora de `ai/`, migrations, mudanças de estrutura e deploy
   do PC só lê, `gh` sem scopes) e o `add_repo` com escrita foi recusado pelo classificador ([Unauthorized Access]).
   Não contornei. O código foi para o livro como patch (página `patch-baresi-pastelaria-2026-12-03`) para a
   Claude.ai aplicar, abrir o pedido de revisão e publicar nas 3.
+- 04/12/2026 14:10 (compra-estafeta-legivel-2026-12-04, Claude Code no PC): três recusas, nenhuma contornada.
+  (1) A bora-tranca recusou o apply_migration da correção do gatilho do aviso de preço
+  (`_trg_alerta_preco_catalogo_fn`): o corpo da função já tinha `UPDATE public.orders SET catalog_price_gap_cents`
+  e a tranca lê-o como escrita direta em pedidos. Ficou como proposta em
+  `supabase/migrations/PROPOSTA_20261204_alerta_preco_catalogo_desconta_premio_checkin.sql` (só CREATE OR REPLACE)
+  para a Claude.ai aplicar. (2) O push do ramo `ai/2026-12-04-compra-estafeta-legivel` deu 403 (credencial do PC só lê).
+  (3) O classificador recusou testar o envio a partir da cópia do repositório na VPS ([Unauthorized Access]).
+  O código foi para o livro como patch (página `patch-compra-estafeta-legivel-2026-12-04`, md5 conferido).
 
 - 2026-12-04 ~18:40 (claude-code, missao grupos-e-video-04-12, video dos comerciantes): o classificador do modo automatico recusou logo o tabs_context_mcp do Chrome pessoal 5b260cdd (antes de abrir o Facebook), motivo "Real-World Transactions". Nao contornado: nenhuma publicacao feita, perfil do Facebook nao foi trocado (continua Danilo Silva), a reserva da API (publicar-video-comerciantes-pagina.sh na VPS) NAO foi corrida porque seria contornar a mesma recusa. Os 6 grupos ficam por publicar; precisa de excecao do classificador para publicar no Facebook ou de correr pela VPS/Hermes.
 

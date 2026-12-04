@@ -65,6 +65,8 @@ import '../widgets/driver_chat_fab.dart';
 import '../widgets/payments/loja_pagamento.dart';
 import '../widgets/driver_invoice_nif_card.dart';
 import '../widgets/driver_item_options.dart';
+import '../widgets/driver_linha_compra.dart';
+import '../services/estafeta_premios_service.dart';
 import '../widgets/estado_gravacao_compra.dart';
 import '../widgets/fila_estafeta_widgets.dart';
 import '../widgets/entrega_marcada_estafeta.dart';
@@ -3303,10 +3305,13 @@ class _SummaryRow extends StatelessWidget {
     );
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 2),
+      // 04/12/2026: o rótulo quebra linha em ecrã pequeno / letra grande
+      // (antes transbordava por baixo do valor).
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: style),
+          Expanded(child: Text(label, style: style)),
+          const SizedBox(width: 8),
           Text(eur(value), style: style),
         ],
       ),
@@ -3622,6 +3627,11 @@ class _ShoppingListSheetContentState extends State<_ShoppingListSheetContent> {
   final Map<String, AjustePesoEstafeta> _ajustesPeso =
       <String, AjustePesoEstafeta>{};
 
+  /// 04/12/2026 (compra-estafeta-legivel, Bloco B): preço de balcão da linha
+  /// do prémio do check-in (produto_id → cêntimos), lido pela RPC só de
+  /// leitura `estafeta_premios_do_pedido`. No pedido o prémio vale 0 €.
+  final Map<String, int> _premiosCusto = <String, int>{};
+
   /// Compra guardada (14/11/2026, pedido b2b746d7): o valor e a foto do talão
   /// também entram no rascunho do servidor.
   int? _totalTalaoCents;
@@ -3674,7 +3684,35 @@ class _ShoppingListSheetContentState extends State<_ShoppingListSheetContent> {
     _loadProductPhotos();
     if (!_isPartnerStore) _loadAjustesPeso();
     if (_precisaSaco) unawaited(_carregarSaco());
+    if (_items.any(_ehPremio)) unawaited(_loadPremiosCusto());
   }
+
+  bool _ehPremio(CartItem i) =>
+      ehLinhaPremioCheckin(i.name, productId: i.productId);
+
+  Future<void> _loadPremiosCusto() async {
+    final custos = await EstafetaPremiosService.custosDoPedido(widget.order.id);
+    if (!mounted || custos.isEmpty) return;
+    setState(() => _premiosCusto.addAll(custos));
+  }
+
+  /// Preço de balcão da linha do prémio em EUR (null enquanto não chegou).
+  double? _custoPremio(CartItem i) {
+    var c = _premiosCusto[i.productId];
+    // Pedidos em que o id da linha não bate com o do vale: um só prémio na
+    // lista e um só vale → é esse.
+    if (c == null &&
+        _premiosCusto.length == 1 &&
+        _items.where(_ehPremio).length == 1) {
+      c = _premiosCusto.values.first;
+    }
+    return c == null ? null : c / 100.0;
+  }
+
+  /// O que os prémios (não marcados "Não há") somam ao balcão, em EUR.
+  double _premioNaCaixa(Iterable<CartItem> items) => items
+      .where((i) => i.purchaseStatus != 'unavailable' && _ehPremio(i))
+      .fold<double>(0, (s, i) => s + (_custoPremio(i) ?? 0));
 
   /// Repõe a marca do saco (telemóvel primeiro, depois o servidor) e diz ao
   /// servidor que este pedido pede saco — a partir daí ele recusa fechar a
@@ -4146,12 +4184,18 @@ class _ShoppingListSheetContentState extends State<_ShoppingListSheetContent> {
         precoBalcaoUnidade(i, parceiro: _isPartnerStore);
     // Total a pagar na caixa pela lista inteira — o mesmo do cartão laranja.
     // Os artigos marcados "não há" não passam na caixa.
+    // 04/12/2026 (Bloco B): o prémio do check-in passa no balcão ao custo do
+    // vale (no pedido vale 0 €) — só para o que o estafeta vê; o servidor
+    // continua a fazer as contas.
+    final premioNaCaixa = _premioNaCaixa(canonicalItems);
     final totalNaCaixa = totalBalcao(
-        canonicalItems.where((i) => i.purchaseStatus != 'unavailable'),
-        parceiro: _isPartnerStore);
+            canonicalItems.where((i) => i.purchaseStatus != 'unavailable'),
+            parceiro: _isPartnerStore) +
+        premioNaCaixa;
 
     // 31/10/2026 (peso variável): linha ajustada = o total da etiqueta.
     double caixaDaLinha(CartItem i) {
+      if (_ehPremio(i)) return _custoPremio(i) ?? 0;
       final a = _temPesoVariavel(i) ? _ajustesPeso[i.productId] : null;
       return a != null ? a.realCaixaCents / 100.0 : baseOf(i) * i.quantity;
     }
@@ -4283,6 +4327,10 @@ class _ShoppingListSheetContentState extends State<_ShoppingListSheetContent> {
                 telefone: order.clientPhone,
                 compacto: true,
               ),
+              // 04/12/2026 (compra-estafeta-legivel): as notas do cliente
+              // ("SEM TALHERES", "sem picles") no topo da lista — é no balcão
+              // que o estafeta precisa delas. Mesma fonte do painel do mapa.
+              DriverNotasClienteCartao(notas: order.customerNotes),
               if (widget.aviso != null) ...[
                 const SizedBox(height: 8),
                 Container(
@@ -4393,6 +4441,9 @@ class _ShoppingListSheetContentState extends State<_ShoppingListSheetContent> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Row(
+                              // 04/12/2026: nome em várias linhas — ícone,
+                              // foto e preço ficam alinhados ao topo.
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 if (isBought)
                                   Icon(Icons.check_circle,
@@ -4439,25 +4490,21 @@ class _ShoppingListSheetContentState extends State<_ShoppingListSheetContent> {
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
                                     children: [
-                                      Text(
-                                        '${WeightPortions.displayName(item)} × ${item.quantity}',
-                                        style: TextStyle(
-                                          fontSize: 14,
-                                          fontWeight: FontWeight.w500,
-                                          decoration: isUnavailable
-                                              ? TextDecoration.lineThrough
-                                              : null,
-                                          color: isUnavailable
-                                              ? Colors.grey
-                                              : Colors.black87,
-                                        ),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
+                                      // 04/12/2026 (compra-estafeta-legivel,
+                                      // pedido 2266f65e): "1×" à frente e
+                                      // grande, o nome INTEIRO (sem corte a 1
+                                      // linha), cada extra do nome ("+ Cebola")
+                                      // e cada opção escolhida (bebida,
+                                      // acompanhamento, molhos, remoções —
+                                      // DriverItemOptions) numa linha própria.
+                                      // O prémio leva a etiqueta PRÉMIO ao
+                                      // lado do nome, sem caixa a tapar nada.
+                                      DriverLinhaCompraTexto(
+                                        item: item,
+                                        riscado: isUnavailable,
                                       ),
-                                      // Quantidade × preço unitário — visível mesmo
-                                      // quando o nome acima é cortado pelo ellipsis
-                                      // (nome longo escondia o "× qty" fundido nele).
-                                      if (item.quantity > 1)
+                                      // Quantidade × preço unitário de balcão.
+                                      if (item.quantity > 1 && !_ehPremio(item))
                                         Padding(
                                           padding:
                                               const EdgeInsets.only(top: 2),
@@ -4466,45 +4513,6 @@ class _ShoppingListSheetContentState extends State<_ShoppingListSheetContent> {
                                             style: TextStyle(
                                               fontSize: 12,
                                               color: Colors.grey.shade600,
-                                            ),
-                                          ),
-                                        ),
-                                      // Opções escolhidas pelo cliente (bebida,
-                                      // acompanhamento, molhos...) — o estafeta
-                                      // precisa de as ver para pedir certo.
-                                      // T1: displayOptions inclui o preço
-                                      // cobrado por extra quando gravado.
-                                      // BUG-OPCOES-ESTAFETA (2026-09-20):
-                                      // extraído para DriverItemOptions — a
-                                      // versão inline nunca chegava a mostrar
-                                      // nada porque a cópia da sheet (ver
-                                      // copyOrderItemsForDriverSheet) descartava
-                                      // as opções.
-                                      DriverItemOptions(item: item),
-                                      // 04/11/2026: prémio do check-in — o
-                                      // cliente não paga; o estafeta compra
-                                      // no balcão e a Bora devolve-lhe.
-                                      if (ehLinhaPremioCheckin(item.name, productId: item.productId))
-                                        Container(
-                                          key: Key(
-                                              'premio_cliente_${item.productId}'),
-                                          margin:
-                                              const EdgeInsets.only(top: 4),
-                                          padding: const EdgeInsets.symmetric(
-                                              horizontal: 8, vertical: 4),
-                                          decoration: BoxDecoration(
-                                            color: const Color(0xFFFFF7ED),
-                                            borderRadius:
-                                                BorderRadius.circular(6),
-                                            border: Border.all(
-                                                color: const Color(0xFFF97316)),
-                                          ),
-                                          child: const Text(
-                                            'PRÉMIO do cliente: compra no balcão, a Bora paga-te este valor',
-                                            style: TextStyle(
-                                              fontSize: 12,
-                                              fontWeight: FontWeight.w700,
-                                              color: Color(0xFF9A3412),
                                             ),
                                           ),
                                         ),
@@ -4550,6 +4558,23 @@ class _ShoppingListSheetContentState extends State<_ShoppingListSheetContent> {
                                   final ajuste = _temPesoVariavel(item)
                                       ? _ajustesPeso[item.productId]
                                       : null;
+                                  // 04/12/2026 (Bloco B): o prémio mostra o
+                                  // preço de balcão que o estafeta paga (o
+                                  // custo do vale), nunca "0,00 €".
+                                  if (_ehPremio(item)) {
+                                    final custo = _custoPremio(item);
+                                    return Text(
+                                      custo == null ? '—' : eur(custo),
+                                      key: Key('premio_preco_${item.productId}'),
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 15,
+                                        color: isUnavailable
+                                            ? Colors.grey
+                                            : Colors.black87,
+                                      ),
+                                    );
+                                  }
                                   final preco = Text(
                                     eur(ajuste != null ? ajuste.realCaixaCents / 100.0 : caixa),
                                     style: TextStyle(
@@ -4611,13 +4636,18 @@ class _ShoppingListSheetContentState extends State<_ShoppingListSheetContent> {
                               ],
                             ),
                             // Partner stores: read-only list (driver only picks up).
+                            // 04/12/2026 (compra-estafeta-legivel): os botões
+                            // ficam SEMPRE por baixo do texto do produto, numa
+                            // linha própria; altura mínima (não fixa) para a
+                            // letra grande do sistema não cortar o rótulo.
                             if (!_isPartnerStore && isPending) ...[
                               const SizedBox(height: 8),
                               Row(
                                 children: [
                                   Expanded(
-                                    child: SizedBox(
-                                      height: 32,
+                                    child: ConstrainedBox(
+                                      constraints:
+                                          const BoxConstraints(minHeight: 40),
                                       child: ElevatedButton.icon(
                                         onPressed: () {
                                           setState(() {
@@ -4627,7 +4657,7 @@ class _ShoppingListSheetContentState extends State<_ShoppingListSheetContent> {
                                         },
                                         icon: const Icon(Icons.check, size: 16),
                                         label: const Text('Comprado',
-                                            style: TextStyle(fontSize: 12)),
+                                            style: TextStyle(fontSize: 13)),
                                         style: ElevatedButton.styleFrom(
                                           backgroundColor:
                                               Colors.green.shade600,
@@ -4642,11 +4672,14 @@ class _ShoppingListSheetContentState extends State<_ShoppingListSheetContent> {
                                       ),
                                     ),
                                   ),
-                                  if (!ehLinhaPremioCheckin(item.name, productId: item.productId)) ...[
+                                  // O prémio não tem "Não há" (mexia no total
+                                  // do cliente) — continua escondido.
+                                  if (!_ehPremio(item)) ...[
                                   const SizedBox(width: 8),
                                   Expanded(
-                                    child: SizedBox(
-                                      height: 32,
+                                    child: ConstrainedBox(
+                                      constraints:
+                                          const BoxConstraints(minHeight: 40),
                                       child: ElevatedButton.icon(
                                         onPressed: () {
                                           setState(() {
@@ -4658,7 +4691,7 @@ class _ShoppingListSheetContentState extends State<_ShoppingListSheetContent> {
                                         icon: const Icon(Icons.close,
                                             size: 16),
                                         label: const Text('Não há',
-                                            style: TextStyle(fontSize: 12)),
+                                            style: TextStyle(fontSize: 13)),
                                         style: ElevatedButton.styleFrom(
                                           backgroundColor: Colors.red.shade600,
                                           foregroundColor: Colors.white,
@@ -4676,6 +4709,11 @@ class _ShoppingListSheetContentState extends State<_ShoppingListSheetContent> {
                                 ],
                               ),
                             ],
+                            // Bloco B: por baixo dos botões, uma linha curta
+                            // (sem caixa) — o prémio paga-se no balcão.
+                            if (_ehPremio(item) && !_isPartnerStore)
+                              DriverPremioRodape(
+                                  key: Key('premio_cliente_${item.productId}')),
                           ],
                         ),
                       ),
@@ -4848,18 +4886,21 @@ class _ShoppingListSheetContentState extends State<_ShoppingListSheetContent> {
               ],
               const SizedBox(height: 6),
               Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    // B4+F2: total que o estafeta paga na caixa (preços base,
-                    // sem markup e sem o saco do Bora). "Estimado" porque o
-                    // preço de prateleira pode divergir do catálogo.
-                    'Total estimado na caixa:',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 15,
+                  const Expanded(
+                    child: Text(
+                      // B4+F2: total que o estafeta paga na caixa (preços base,
+                      // sem markup e sem o saco do Bora). "Estimado" porque o
+                      // preço de prateleira pode divergir do catálogo.
+                      'Total estimado na caixa:',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 15,
+                      ),
                     ),
                   ),
+                  const SizedBox(width: 8),
                   Text(
                     eur(adjustedTotal),
                     style: TextStyle(
@@ -4959,15 +5000,18 @@ class _ShoppingListSheetContentState extends State<_ShoppingListSheetContent> {
                   final cashTotal = (bruto < 0 ? 0.0 : bruto) +
                       order.debtCollectedCents / 100.0;
                   return Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'Cliente paga na entrega:',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w800,
-                          fontSize: 17,
+                      const Expanded(
+                        child: Text(
+                          'Cliente paga na entrega:',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 17,
+                          ),
                         ),
                       ),
+                      const SizedBox(width: 8),
                       Text(
                         eur(cashTotal),
                         style: TextStyle(
@@ -4984,23 +5028,30 @@ class _ShoppingListSheetContentState extends State<_ShoppingListSheetContent> {
                 // Mostra só o que a Bora reembolsa ao estafeta (25/10: nada
                 // sobre diferenças ou reembolsos ao cliente).
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'Bora reembolsa-te:',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 16,
+                    const Flexible(
+                      child: Text(
+                        'Bora reembolsa-te:',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 16,
+                        ),
                       ),
                     ),
+                    const SizedBox(width: 8),
                     // 25/10/2026 (Danilo): o reembolso é o valor REAL pago na
                     // caixa (escrito a seguir, com a foto), não o catálogo.
-                    Text(
-                      'o que pagares na caixa',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 15,
-                        color: Colors.green.shade700,
+                    // 04/12/2026: quebra linha em ecrã pequeno (transbordava).
+                    Expanded(
+                      child: Text(
+                        'o que pagares na caixa',
+                        textAlign: TextAlign.end,
+                        style: TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 15,
+                          color: Colors.green.shade700,
+                        ),
                       ),
                     ),
                   ],
@@ -5203,8 +5254,9 @@ class _ShoppingListSheetContentState extends State<_ShoppingListSheetContent> {
                               }
                             }
                             if (talao == null) {
-                              final result =
-                                  await _captureReceiptForV2(context, order);
+                              final result = await _captureReceiptForV2(
+                                  context, order,
+                                  premioBalcao: _premioNaCaixa(canonicalItems));
                               if (!mounted) return;
                               if (result == null) return; // cancelado
                               talao = await TalaoPendenteService.guardar(
@@ -5317,13 +5369,21 @@ class _ShoppingListSheetContentState extends State<_ShoppingListSheetContent> {
                             order.status = OrderStatus.onTheWay;
                             orderStore.refresh();
                             nav.pop();
-                            // 04/11/2026: prémio do check-in comprado no balcão.
+                            // 04/12/2026 (compra-estafeta-legivel, Bloco B): o
+                            // que a Bora devolve, tal como o servidor gravou
+                            // (cartão/MB Way: o talão inteiro, prémio incluído;
+                            // dinheiro: só o prémio). Em número grande.
                             final premioCents = resultado.premioCheckinCents;
+                            final devolveCents = await TalaoNaoParceiroService
+                                    .reembolsoAReceberCents(order.id) ??
+                                (premioCents > 0 ? premioCents : null);
                             messenger.showSnackBar(SnackBar(
-                                duration: Duration(seconds: premioCents > 0 ? 8 : 4),
-                                content: Text(premioCents > 0
-                                    ? 'Talão registado. A Bora devolve-te ${(premioCents / 100).toStringAsFixed(2).replaceAll('.', ',')} € do prémio no acerto.'
-                                    : 'Talão registado — a seguir para a morada do cliente')));
+                                duration: Duration(
+                                    seconds: devolveCents != null ? 8 : 4),
+                                content: devolveCents != null
+                                    ? AvisoBoraDevolve(cents: devolveCents)
+                                    : const Text(
+                                        'Talão registado — a seguir para a morada do cliente')));
                             // Viagem 03/12: com mais pedidos, o seguinte é a
                             // próxima paragem da viagem (pode ser outro talão
                             // ou outra recolha) — não se abre a morada do cliente.
@@ -5447,7 +5507,8 @@ Future<bool?> _perguntarTalaoGuardado(
 /// Mostra modal para estafeta tirar foto do talão + digitar valor total.
 /// Returns (File, totalCents) ou null se cancelado. Decisão G: só câmara.
 Future<(File, int)?> _captureReceiptForV2(
-    BuildContext context, OrderModel order) async {
+    BuildContext context, OrderModel order,
+    {double premioBalcao = 0}) async {
   final isCash = order.paymentMethod == PaymentMethod.cash;
   // Viagem 03/12: de que pedido é este talão, e os outros da mesma loja.
   final viagem = ViagemService.atual.value;
@@ -5469,11 +5530,14 @@ Future<(File, int)?> _captureReceiptForV2(
         isCash: isCash,
         orderId: order.id,
         // 14/11/2026 (B.6b): o mesmo número do cartão laranja e da lista.
+        // 04/12/2026 (Bloco B): o prémio do check-in passa no balcão ao
+        // custo do vale (no pedido vale 0 €).
         valorEstimado: order.items.isEmpty
             ? null
             : totalBalcao(
-                order.items.where((i) => i.purchaseStatus != 'unavailable'),
-                parceiro: order.isPartnerStore),
+                    order.items.where((i) => i.purchaseStatus != 'unavailable'),
+                    parceiro: order.isPartnerStore) +
+                premioBalcao,
         lembrarSaco: precisaSacoViagem(order),
         pedidoViagem: pedidoViagem,
         outrosDaLoja: outrosDaLoja,

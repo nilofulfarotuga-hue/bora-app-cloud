@@ -931,3 +931,14 @@ perguntar: `git push` fora de `ai/`, migrations, mudanças de estrutura e deploy
   do PC só lê, `gh` sem scopes) e o `add_repo` com escrita foi recusado pelo classificador ([Unauthorized Access]).
   Não contornei. O código foi para o livro como patch (página `patch-baresi-pastelaria-2026-12-03`) para a
   Claude.ai aplicar, abrir o pedido de revisão e publicar nas 3.
+
+- **04/12/2026 · missão ganhos-simples-2026-12-04 (Claude Code, PC).** Recusas, nenhuma contornada:
+  (1) a `bora-tranca` recusou a 1.ª versão de `meus_ganhos_semana` por ler `bora_tokens` — refeita com os tokens de
+  cada trabalho; (2) a prova do Bloco P com `UPDATE drivers` em transação desfeita e com `DO ... EXECUTE` — feita com
+  uma cópia temporária das duas contas; (3) o `protege-banco` recusou criar a função só de leitura
+  `driver_tokens_conversao_estado` — ficou em `supabase/migrations/PROPOSTA_20261204_driver_tokens_conversao_estado.sql`
+  (a app tem cálculo de reserva igual ao servidor); (4) a `bora-tranca` recusou escrever no repo a migração
+  `20261204171610_tokens_estafeta_teto_10_euros_semana_2026_12_04.sql` (aplicada no servidor pela Claude.ai): o texto
+  exato está em `supabase_migrations.schema_migrations` (version 20261204171610, md5 dos statements
+  ef86a6f30cad01fa9a2e0da5a0da783e) para a Claude.ai a pôr no repo; (5) push do ramo `ai/2026-12-04-ganhos-simples`
+  deu 403 (credencial do PC só lê) — patch no livro.

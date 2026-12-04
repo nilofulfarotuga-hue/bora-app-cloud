@@ -171,7 +171,7 @@ void main() {
           'Já converteste o máximo desta semana. Volta na segunda-feira.');
       expect(
           erroConversaoEmPortugues('token_withdrawal_weekly_eur_cap_exceeded: x'),
-          'Já chegaste ao limite de euros desta semana. Volta na segunda-feira.');
+          'Já converteste o máximo de 10 € desta semana. Volta na segunda-feira.');
       expect(erroConversaoEmPortugues('INSUFFICIENT_TOKENS: balance=1'),
           'Não tens tokens suficientes.');
       expect(erroConversaoEmPortugues('qualquer outra coisa'),

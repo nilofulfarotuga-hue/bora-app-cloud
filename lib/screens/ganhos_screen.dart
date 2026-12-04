@@ -35,9 +35,12 @@ IconData iconeDoGanho(Map<String, dynamic> linha) {
 
 /// O erro do servidor ao converter tokens em português simples, nunca em
 /// código (Bloco T, 04/12/2026).
-String erroConversaoEmPortugues(String msg) {
+String erroConversaoEmPortugues(String msg, {num maxEurSemana = 10}) {
   if (msg.contains('token_withdrawal_weekly_eur_cap_exceeded')) {
-    return 'Já chegaste ao limite de euros desta semana. Volta na segunda-feira.';
+    final teto = maxEurSemana == maxEurSemana.roundToDouble()
+        ? '${maxEurSemana.round()} €'
+        : euros.eur(maxEurSemana);
+    return 'Já converteste o máximo de $teto desta semana. Volta na segunda-feira.';
   }
   if (msg.contains('token_withdrawal_weekly_cap_exceeded')) {
     return 'Já converteste o máximo desta semana. Volta na segunda-feira.';
@@ -346,7 +349,7 @@ class _GanhosScreenState extends State<GanhosScreen> {
       debugPrint('[Ganhos] converter tokens: $e');
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(erroConversaoEmPortugues(e.toString()))),
+        SnackBar(content: Text(erroConversaoEmPortugues(e.toString(), maxEurSemana: _maxEurSemana))),
       );
       await _carregarTokens(uid);
     } finally {
@@ -547,10 +550,13 @@ class _GanhosScreenState extends State<GanhosScreen> {
           const SizedBox(height: 4),
           if (_tokensLidos)
             Text(
+              // Adendo 04/12 17:2x: DOIS limites por semana — metade dos
+              // tokens E no máximo 10 € (platform_settings). X = o menor dos
+              // dois, já sem o que se converteu esta semana.
               pode
-                  ? 'Podes converter até metade dos teus tokens por semana '
-                      '(máx. ${euros.eur(_maxEurSemana)}). Hoje: até '
-                      '$_podeConverterTokens tokens = ${euros.eurCents(_podeConverterCents)}.'
+                  ? 'Podes converter até metade dos teus tokens, no máximo '
+                      '${_euroCurto(_maxEurSemana)} por semana (hoje: até '
+                      '$_podeConverterTokens tokens = ${euros.eurCents(_podeConverterCents)})'
                   : (_convertidosSemanaTokens > 0
                       ? 'Já converteste o máximo desta semana. Volta na segunda-feira.'
                       : 'Ainda não tens tokens para converter.'),
@@ -606,6 +612,10 @@ class _GanhosScreenState extends State<GanhosScreen> {
       ),
     );
   }
+
+  /// "10 €" quando é redondo, "7,50 €" quando não.
+  static String _euroCurto(num v) =>
+      v == v.roundToDouble() ? '${v.round()} €' : euros.eur(v);
 
   static String _fmtDuracao(Duration d) {
     if (d.inHours >= 1) return '${d.inHours} h ${d.inMinutes % 60} min';

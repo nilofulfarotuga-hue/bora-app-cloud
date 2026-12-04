@@ -1,0 +1,10 @@
+# /etc/systemd/system/faxineiro-vps.service — missao vps-disco-cheio-04-12 (04/12/2026)
+[Unit]
+Description=Faxineiro da VPS (limpa o que se regenera, reserva de emergencia, aviso de disco cheio)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/faxineiro-vps.sh auto
+Nice=15
+IOSchedulingClass=idle
+TimeoutStartSec=1800

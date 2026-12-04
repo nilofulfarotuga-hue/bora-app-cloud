@@ -29,23 +29,25 @@
   }
  ],
  "cabecalho": [
-  "ESCOLHA: 40 dos 47 pids da fase A (molduras-quadros 10 (1 desligado), paredes-prateleiras 12 (4 desligados), plantas-vasos 9 (7 desligados), texteis-decor 9 (6 desligados)); 22 ligados. Sem iluminação (precisa de CE): o slug fica, o nome do nicho é só 'Decoração'. Variante = a 1.ª da CJ, salvo 2 trocadas (prateleira 1413805912803643392: 1 unidade em vez do conjunto de 2; capa 66017332: 1 capa em vez de um 'conjunto' sem número).",
-  "FORA (7): moldura 2F05DB72 (ficha vazia, só 'custom frame', categoria da CJ 'Action & Toy Figures'); capas 58898707 (padrão 'Cartoon/Animation', 7 a 16 USD por 75 g: não bate) e 887AFF65 (estilo 'cartoon', modelos só com letras: risco de personagens); capa 384B0D18 ('linho' no nome mas a ficha diz fibra química; padrão 'festivo' sem se saber qual); vasos de cerâmica pesados e frágeis com mais de 2 kg: 2604090321021624600 (2,1 kg, a ficha diz cerâmica e vidro), 2603050338231605200 (2,6 kg, 31 USD) e 2602140224101608800 (3,1 kg, 15 USD).",
-  "DESLIGADOS (18): 9 por composição das fibras em falta, incompleta ou contraditória (Reg. (UE) 1007/2011: tapeçarias 1379994028250107904, 1520681246752518144, 473E8976; capas 25DA13B3, BCEAC493, 1383289248605671424, A85BC321, 1418848445246083072, 30D14514; 1418848445246083072 também sem se saber se traz enchimento); 7 sem medidas na ficha (prateleira 2411060422051617800; suporte de vasos 1382164897235865600; vasos 2604020205331600300, 2601241540061631900, 2602180625011632700, 2602271515581634500, 2604121228101635000); vaso de parede 1492363716761620480 (não se sabe se traz flores); moldura 1689871804032102400 (medidas contraditórias). Nenhum espera certificado CE (nada elétrico, a pilha ou com chama entrou).",
-  "PORTES: 38 com os portes reais da CJ para PT (api_portes: o método mais barato que chega em 20 dias ou menos, ordem da Claude.ai de 04/12 09:33); 2 estimados (variante que não é a 1.ª ou sem portes)",
-  "ARMAZÉM: a ficha da CJ não traz stock por país; a api_portes calcula sempre a sair da China, por isso todos contam como China (3 € de direitos, 7 a 17 dias; 7 a 18 quando o método da CJ leva até 16 dias)"
+  "ESCOLHA: 40 dos 47 pids da fase A (molduras-quadros 10 (3 desligados), paredes-prateleiras 12 (5 desligados), plantas-vasos 9 (9 desligados: a app esconde a subcategoria), texteis-decor 9 (7 desligados)); 16 ligados. Sem iluminação (precisa de CE): o slug fica, o nome do nicho é só 'Decoração'. Variante = a 1.ª da CJ, salvo 2 trocadas (prateleira 1413805912803643392: 1 unidade em vez do conjunto de 2; capa 66017332: 1 capa em vez de um 'conjunto' sem número).",
+  "FORA (7): moldura 2F05DB72 (ficha vazia, só 'custom frame', categoria da CJ 'Action & Toy Figures'); capas 58898707 (padrão 'Cartoon/Animation', 7 a 16 USD por 75 g: não bate) e 887AFF65 (estilo 'cartoon', modelos só com letras: risco de personagens); capa 384B0D18 ('linho' no nome mas a ficha diz fibra química; padrão 'festivo' sem se saber qual); vasos de cerâmica pesados e frágeis com mais de 2 kg: 2604090321021624600 (2,1 kg, a ficha diz cerâmica e vidro), 2603050338231605200 (2,6 kg, 31 USD) e 2602140224101608800 (3,1 kg, 15 USD). O refinador não tirou mais nenhum.",
+  "DESLIGADOS (24): 10 à espera de documento (Reg. (UE) 1007/2011, composição das fibras em falta, incompleta ou contraditória: tapeçarias 1379994028250107904, 1520681246752518144, 473E8976; capas 25DA13B3, BCEAC493, 1383289248605671424, A85BC321, 1418848445246083072, 30D14514 e, pelo refinador, 1357226877844066304 (poliéster '90 a 100 %' e enchimento de PP por esclarecer)); 9 por medidas (7 sem medidas na ficha: prateleira 2411060422051617800, suporte de vasos 1382164897235865600, vasos 2604020205331600300, 2601241540061631900, 2602180625011632700, 2602271515581634500, 2604121228101635000; a moldura 1689871804032102400 com medidas contraditórias; pelo refinador a moldura 1630450779268067328, que só diz '6 polegadas'); 1 por medidas e cor (moldura 2504280649111627700, pelo refinador); vaso de parede 1492363716761620480 (não se sabe se traz flores); 3 por preço por confirmar, pelo refinador (prateleira 1413805912803643392 a 73,42 €, cesto de vime 93C6F8D1 a 51,22 €, planta artificial 2608270900471605100 a 50,98 €). Nenhum espera certificado CE (nada elétrico, a pilha, com chama ou para alimentos entrou).",
+  "PORTES: 38 com os portes reais da CJ para PT (api_portes: o método mais barato que chega em 20 dias ou menos, ordem da Claude.ai de 04/12 09:33); 2 estimados por não serem a 1.ª variante (1 ligado: capa 66017332; a prateleira 1413805912803643392 está desligada)",
+  "ARMAZÉM: a ficha da CJ não traz stock por país; a api_portes calcula sempre a sair da China, por isso todos contam como China (3 € de direitos, 7 a 17 dias; 7 a 18 quando o método da CJ leva até 16 dias)",
+  "REFINADOR (04/12): 16 ligados de 20,24 € a 42,94 €; 6 desligados a mais (2 molduras por medidas/cor, 1 capa por composição, 3 por preço), textos acertados em 6 (moldura 1630450779268067328, moldura 2504280649111627700, moldura 1384093804713349120, tapeçaria E0873811 50 x 40 cm, vaso 2601241540061631900 'modelo lírio', protetor de sofá 2E58E746); nenhuma medida dos vasos estava escondida no texto, nas variantes ou no SKU."
  ],
  "lista_intro": [],
  "lista_fim": [
   "## Antes de abrir",
-  "- Portes: 38 com os portes reais da api_portes (CJPacket, 5 a 9 dias; a planta artificial 2608270900471605100 vai pela linha de volumes, 22,73 USD e 8 a 16 dias, e fica a 50,98 € por uma planta de 0,94 USD: decidir se vale a pena); 2 por estimativa por não serem a 1.ª variante (prateleira 1413805912803643392, que fica a 73,42 €, e capa 66017332). Pedir os portes reais destas 2 variantes.",
-  "- Ver as fotos (não se conseguiram abrir daqui): o anjo da moldura 33A3DA22 (a ficha diz 'cartoon': tem de ser um anjo genérico, sem personagem), o padrão de animais da capa 66017332 (G16, ligada), a cor das molduras 1097A796 e 2504280649111627700 (a ficha não a diz), e se as fotos têm marcas de água ou logótipos.",
-  "- Composição em fibras (Reg. (UE) 1007/2011): os 7 têxteis ligados (4 tapeçarias/borla de macramé, 2 capas e a cobertura de sofá) dizem a fibra da ficha (algodão ou poliéster; a cobertura 2E58E746 dá percentagens em intervalo). Pedir ao fornecedor a composição exata, com percentagens, de todos; os 9 desligados por composição só ligam com ela.",
-  "- Capas de almofada: todas as ligadas dizem 'só a capa, sem enchimento'. A 1357226877844066304 tem na ficha o campo 'enchimento PP' (modelo da CJ), mas o nome, a categoria e o peso (130 g) são de capa só: confirmar.",
-  "- Medidas: 7 desligados só por falta de medidas (5 vasos, 1 prateleira, 1 suporte de vasos). Pedir ao fornecedor altura e diâmetro/largura; ligar quando vierem. A moldura 1630450779268067328 (ligada) só tem o tamanho em polegadas (6\"): confirmar em cm.",
-  "- Plantas artificiais e vasos fica só com 2 ligados (cesto de vime e planta artificial); a fase A já avisava que as plantas artificiais da CJ eram quase todas caras e de stock nos EUA.",
+  "- Ligados: 16 (molduras 7, paredes e prateleiras 7, têxteis 2, plantas e vasos 0). Plantas artificiais e vasos fica sem nenhum ligado e a app esconde-a: 7 vasos/suportes sem medidas, 1 vaso de parede sem se saber se traz flores, e o cesto de vime (51,22 €) e a planta artificial (50,98 €) desligados por preço.",
+  "- Preço por confirmar (desligados): planta artificial 2608270900471605100 (0,94 USD, mas a CJ manda-a pela linha de volumes a 22,73 USD: 50,98 €), cesto de vime 93C6F8D1 (18,92 USD de portes: 51,22 €; ver a variante média, 4,49 USD), prateleira 1413805912803643392 (portes por estimativa com 1,85 kg: 73,42 €; pedir os portes reais desta variante).",
+  "- Portes: 38 reais da api_portes (CJPacket, 5 a 9 dias); 2 por estimativa por não serem a 1.ª variante (capa 66017332, ligada, e a prateleira 1413805912803643392). Pedir os portes reais destas 2 variantes.",
+  "- Ver as fotos (não se conseguiram abrir daqui): o anjo da moldura 33A3DA22 (a ficha diz 'cartoon': tem de ser um anjo genérico, sem personagem), o padrão de animais da capa 66017332 (G16, ligada: sem personagens), a cor da moldura 1097A796 (variante única: o texto não diz a cor), e se as fotos têm marcas de água ou logótipos.",
+  "- Composição em fibras (Reg. (UE) 1007/2011): os 6 têxteis ligados dizem a fibra da ficha no texto (tapeçarias E0873811, 1364127069843361792 (100 % algodão), D1735032 e a borla 1ECF52F7: corda de algodão; capa 66017332: poliéster; protetor de sofá 2E58E746: algodão 40-45 %, poliéster 45-50 %, viscose 10 %). Pedir ao fornecedor as percentagens exatas do protetor de sofá; os 10 desligados por composição só ligam com ela.",
+  "- Capas de almofada: a única ligada (66017332) diz 'só a capa, sem enchimento' porque a ficha diz 'Filling material: none'. A 1357226877844066304 (desligada) tem na ficha enchimento de PP: confirmar se é só a capa.",
+  "- Medidas: 7 desligados só por falta de medidas (5 vasos, 1 prateleira, 1 suporte de vasos); a moldura 1630450779268067328 só diz '6 polegadas' (na CJ, '6 inch' é a foto de 10 x 15 cm) e a 2504280649111627700 diz '30X20' sem dizer de quê. Pedir ao fornecedor as medidas (altura e diâmetro/largura) e ligar quando vierem.",
   "- Vidro: as molduras 1415850907907788800 e 33A3DA22 têm vidro (leves, 240 e 400 g); a descrição avisa. Nenhum produto de vidro acima de 2 kg ficou.",
-  "- Palavras do nome da CJ que não se escreveram por falta de prova: 'Leather' (o suporte 1382164897235865600 é PU), 'Black Walnut' (é acabamento), 'magnetic' (moldura A4), 'anti-allergic/antibacterial' (tapeçaria 1379994028250107904), 'waterproof' (cesto de vime)."
+  "- Palavras do nome da CJ que não se escreveram por falta de prova: 'Leather' (o suporte 1382164897235865600 é PU), 'Black Walnut' (é acabamento), 'magnetic' (moldura A4), 'anti-allergic/antibacterial' (tapeçaria 1379994028250107904), 'waterproof' (cesto de vime), 'Cotton and linen feel' (protetor de sofá)."
  ],
  "produtos": [
   {
@@ -53,8 +55,8 @@
    "vid": "1630450779293233152",
    "sku": "CJJT169471601AZ",
    "sub": "molduras-quadros",
-   "titulo": "Moldura de madeira e acrílico para flores secas, 6 polegadas",
-   "descricao": "Moldura de madeira cor natural com frente de acrílico transparente, para guardar flores secas, folhas ou uma fotografia. Tamanho de 6 polegadas (cerca de 15 cm), segundo o fornecedor. Aglomerado de madeira, segundo o fornecedor. 1 unidade.",
+   "titulo": "Moldura de aglomerado e acrílico para flores secas",
+   "descricao": "Moldura cor de madeira natural com frente de acrílico transparente, para guardar flores secas, folhas ou uma fotografia. Aglomerado de madeira e acrílico, segundo o fornecedor. 1 unidade.",
    "imagens": [
     "https://cf.cjdropshipping.com/ffc8c18e-ba2d-47e9-8072-26092ec45c5e.jpg",
     "https://cf.cjdropshipping.com/c7c23a88-533d-4818-bd04-0c2c4ab4dff4.jpg",
@@ -72,9 +74,9 @@
     "metodo": "CJPacket Ordinary",
     "dias": "5-9"
    },
-   "ativo": true,
-   "motivo_desligado": null,
-   "extra_lista": "variante: Log color-6inches; a ficha só dá o tamanho em polegadas ('outer frame size: 6 inches'): confirmar na foto"
+   "ativo": false,
+   "motivo_desligado": "medidas por confirmar: a ficha só diz '6 polegadas' (na CJ costuma ser a foto de 10 x 15 cm, não a moldura): pedir as medidas ao fornecedor",
+   "extra_lista": "variante: Log color-6inches; refinador: 'outer frame size: 6 inches' é uma medida só para um retângulo e o '6 inch' das outras molduras da CJ é a foto de 10 x 15 cm; tirou-se o 'cerca de 15 cm' do texto"
   },
   {
    "id": "1415850907907788800",
@@ -186,7 +188,7 @@
    },
    "ativo": true,
    "motivo_desligado": null,
-   "extra_lista": "variante: 6inch; a cor não vem na ficha: ver a foto"
+   "extra_lista": "variante: 6inch (variante única: a cor é a da foto; o título e o texto não dizem cor); ver a foto"
   },
   {
    "id": "1722575146256441344",
@@ -222,7 +224,7 @@
    "vid": "1384093806684672000",
    "sku": "CJJT108763002BY",
    "sub": "molduras-quadros",
-   "titulo": "Moldura retro de resina dourada, foto de 10 x 15 cm",
+   "titulo": "Moldura retro de resina cor dourada, foto de 10 x 15 cm",
    "descricao": "Moldura de estilo antigo em resina de cor dourada, com abertura oval. Medidas exteriores de cerca de 25,5 x 14,5 cm, para foto de cerca de 15,5 x 10,5 cm (6 polegadas). Resina, segundo o fornecedor. 1 unidade.",
    "imagens": [
     "https://cf.cjdropshipping.com/1618828315328.jpg",
@@ -252,7 +254,7 @@
    "sku": "CJYD236448401AZ",
    "sub": "molduras-quadros",
    "titulo": "Moldura de madeira para foto de 10 x 15 cm",
-   "descricao": "Moldura retangular de madeira maciça pintada, para foto de 4 x 6 polegadas (cerca de 10 x 15 cm). Medida indicada pelo fornecedor: 30 x 20 cm. Madeira maciça, segundo o fornecedor. 1 unidade.",
+   "descricao": "Moldura retangular de madeira maciça pintada, para foto de 4 x 6 polegadas (cerca de 10 x 15 cm). Madeira maciça, segundo o fornecedor. 1 unidade.",
    "imagens": [
     "https://cf.cjdropshipping.com/quick/product/85f28e45-7638-47f2-b700-2f3b69dcc947.jpg",
     "https://cf.cjdropshipping.com/quick/product/dbadaccb-bd67-4b46-ba7c-ab59b4b21e00.jpg",
@@ -270,9 +272,9 @@
     "metodo": "CJPacket Ordinary",
     "dias": "5-9"
    },
-   "ativo": true,
-   "motivo_desligado": null,
-   "extra_lista": "variante: 4inchX6inch-30X20; a cor não vem na ficha: ver a foto"
+   "ativo": false,
+   "motivo_desligado": "medidas e cor por confirmar: a variante diz '4inchX6inch-30X20' sem dizer se 30 x 20 cm é a medida exterior, e a ficha não diz a cor: pedir ao fornecedor",
+   "extra_lista": "variante: 4inchX6inch-30X20; refinador: tirou-se do texto a 'medida indicada pelo fornecedor: 30 x 20 cm' (dúvida não vai para o cliente)"
   },
   {
    "id": "1689871804032102400",
@@ -392,8 +394,8 @@
    "vid": "009D5918-465C-4849-8CDD-E879CB7C89EE",
    "sku": "CJJZSNSN00279-40x50cm-Pink",
    "sub": "paredes-prateleiras",
-   "titulo": "Tapeçaria de macramé rosa para parede, 40 x 50 cm",
-   "descricao": "Tapeçaria de macramé feita à mão, com vara para pendurar na parede. Cor rosa, cerca de 40 x 50 cm. Corda de algodão, segundo o fornecedor; os pontinhos escuros são restos naturais da semente do algodão. Não lavar na máquina: se for preciso, lavar à mão.",
+   "titulo": "Tapeçaria de macramé rosa para parede, 50 x 40 cm",
+   "descricao": "Tapeçaria de macramé feita à mão, com vara para pendurar na parede. Cor rosa, vara de cerca de 50 cm e 40 cm de altura. Corda de algodão, segundo o fornecedor; os pontinhos escuros são restos naturais da semente do algodão. Não lavar na máquina: se for preciso, lavar à mão.",
    "imagens": [
     "https://cf.cjdropshipping.com/15535296/6832985259217.jpg",
     "https://cf.cjdropshipping.com/20190326/5435484464262.png"
@@ -577,9 +579,9 @@
    "pais": "CN",
    "stock": null,
    "portes": null,
-   "ativo": true,
-   "motivo_desligado": null,
-   "extra_lista": "variante: Paulownia40x14.8x8cm-1pcs (não é a 1.ª variante: portes por estimativa); a 1.ª era o conjunto de 2 (3,8 kg)"
+   "ativo": false,
+   "motivo_desligado": "preço por confirmar: 73,42 € por uma prateleira de madeira de 40 cm (1,85 kg, portes por estimativa): pedir os portes reais desta variante",
+   "extra_lista": "variante: Paulownia40x14.8x8cm-1pcs (não é a 1.ª variante: portes por estimativa); a 1.ª era o conjunto de 2 (3,8 kg); a ficha diz material 'other' e a madeira só vem no nome da variante"
   },
   {
    "id": "2411060422051617800",
@@ -777,17 +779,17 @@
     "metodo": "CJPacket Ordinary",
     "dias": "5-9"
    },
-   "ativo": true,
-   "motivo_desligado": null,
-   "extra_lista": "variante: Primary color-Big"
+   "ativo": false,
+   "motivo_desligado": "preço por confirmar: 51,22 € por um cesto de vime (CJ 4,88 USD + 18,92 USD de portes): ver outra variante ou outro fornecedor",
+   "extra_lista": "variante: Primary color-Big; a ficha diz 'waterproof plastic sheet': escreveu-se só 'folha de plástico'"
   },
   {
    "id": "2601241540061631900",
    "vid": "2601241540061632200",
    "sku": "CJJT274164601AZ",
    "sub": "plantas-vasos",
-   "titulo": "Vaso de cerâmica feito à mão com lírio",
-   "descricao": "Vaso de cerâmica vidrada, moldado à mão, com um lírio. Cerâmica, segundo o fornecedor. 1 unidade.",
+   "titulo": "Vaso de cerâmica feito à mão, modelo lírio",
+   "descricao": "Vaso de cerâmica vidrada, moldado à mão, modelo «lírio». Cerâmica, segundo o fornecedor. 1 unidade.",
    "imagens": [
     "https://oss-cf.cjdropshipping.com/product/2026/01/24/15/eba8671a-1a8d-4dc6-8825-f47e428150d2_trans.jpeg",
     "https://oss-cf.cjdropshipping.com/product/2026/01/24/15/a5769191-768b-4ef3-8ebc-654ca544e581_trans.jpeg",
@@ -808,7 +810,7 @@
    },
    "ativo": false,
    "motivo_desligado": "a ficha não dá as medidas: pedir ao fornecedor antes de ligar",
-   "extra_lista": "variante: Lily; caro (16,42 USD e 1,5 kg): ver se vale a pena ligar"
+   "extra_lista": "variante: Lily (modelo do vaso, não traz flor); caro (16,42 USD e 1,5 kg): ver se vale a pena ligar"
   },
   {
    "id": "2602180625011632700",
@@ -922,8 +924,8 @@
     "metodo": "CJPacket Sensitive Oversize Line",
     "dias": "8-16"
    },
-   "ativo": true,
-   "motivo_desligado": null,
+   "ativo": false,
+   "motivo_desligado": "preço por confirmar: 50,98 € por uma planta artificial de 0,94 USD (os portes da CJ vão pela linha de volumes, 22,73 USD)",
    "extra_lista": "variante: Evergreen Plant (a ficha diz aglaonema de 12 folhas, 60 cm); só 5 lojas a vendem"
   },
   {
@@ -960,7 +962,7 @@
    "sku": "CJKD100611601AZ",
    "sub": "texteis-decor",
    "titulo": "Capa de almofada aveludada com pompons, branca, 40 x 40 cm",
-   "descricao": "Só a capa, sem enchimento. Capa de almofada lisa de pelo curto aveludado, com pompons à volta. Cor branca, 40 x 40 cm. Poliéster, segundo o fornecedor.",
+   "descricao": "Capa de almofada lisa de pelo curto aveludado, com pompons à volta. Cor branca, 40 x 40 cm. Poliéster, segundo o fornecedor.",
    "imagens": [
     "https://cf.cjdropshipping.com/1612422366509.jpg",
     "https://cf.cjdropshipping.com/1612422366952.jpg",
@@ -979,9 +981,9 @@
     "metodo": "CJPacket Ordinary",
     "dias": "5-9"
    },
-   "ativo": true,
-   "motivo_desligado": null,
-   "extra_lista": "variante: White-40x40xm; a ficha fala de enchimento de PP, mas o nome, a categoria e o peso (130 g) são de capa só: confirmar"
+   "ativo": false,
+   "motivo_desligado": "composição incompleta (poliéster com 'conteúdo 90 a 100 %', o resto não vem) e não é claro se traz enchimento (a ficha fala de enchimento de PP): pedir ao fornecedor (Reg. (UE) 1007/2011)",
+   "extra_lista": "variante: White-40x40xm; o nome, a categoria e o peso (130 g) são de capa só, mas a ficha dá enchimento de PP: confirmar; tirou-se 'Só a capa, sem enchimento' do texto até confirmar"
   },
   {
    "id": "BCEAC493-459D-46C5-988E-13419A599CC1",
@@ -1100,7 +1102,7 @@
    "vid": "00A59FD8-D089-46F1-BF0F-E01A2EC7C025",
    "sku": "CJJJJFCS01472-Sky blue-70X120CM",
    "sub": "texteis-decor",
-   "titulo": "Cobertura de sofá azul-céu, 70 x 120 cm",
+   "titulo": "Protetor de sofá azul-céu, 70 x 120 cm",
    "descricao": "Pano para cobrir e proteger o assento do sofá, também serve no banco da janela. Cor azul-céu, 70 x 120 cm. Algodão (40 a 45 %), poliéster (45 a 50 %) e viscose (10 %), segundo o fornecedor. Lavar à mão ou na máquina em programa delicado, até 30 °C; pode encolher 3 a 5 %.",
    "imagens": [
     "https://cf.cjdropshipping.com/2049/2767383433459.jpg",
@@ -1122,7 +1124,7 @@
    },
    "ativo": true,
    "motivo_desligado": null,
-   "extra_lista": "variante: Sky blue-70X120CM; o nome da CJ diz 'cushion cover' mas é uma cobertura de sofá (há de 70 x 70 a 70 x 240 cm)"
+   "extra_lista": "variante: Sky blue-70X120CM; o nome da CJ diz 'cushion cover' mas é um protetor de assento de sofá (há de 70 x 70 a 70 x 240 cm); a composição vem em intervalos (40-45/45-50/10): pedir as percentagens exatas"
   },
   {
    "id": "1418848445246083072",

@@ -86,7 +86,9 @@ void main() {
           dadosDeTeste: _semana3011(), extratoDeTeste: _extrato())));
 
       expect(find.text('30/11 – 06/12'), findsOneWidget);
-      expect(find.text('49,53 €'), findsOneWidget);
+      expect(
+          tester.widget<Text>(find.byKey(const ValueKey('ganhos_total_semana'))).data,
+          '49,53 €');
       expect(find.text('+470 tokens'), findsOneWidget);
       // abre no dia de hoje (sexta 04/12): 5,01 € de 1 trabalho
       expect(find.text('Sexta, 04/12 · 5,01 € · 1 trabalho'), findsOneWidget);
@@ -122,6 +124,7 @@ void main() {
           dadosDeTeste: _semana3011(), extratoDeTeste: _extrato())));
       expect(find.text('A Bora paga-te 44,25 € na segunda-feira'), findsOneWidget);
       expect(find.text('Compras que adiantou do bolso'), findsNothing);
+      await tester.ensureVisible(find.text('Ver como chegámos a este valor'));
       await tester.tap(find.text('Ver como chegámos a este valor'));
       await tester.pump();
       expect(find.text('Compras que adiantou do bolso'), findsOneWidget);
@@ -146,6 +149,7 @@ void main() {
           findsOneWidget);
       expect(find.text('Recebeste em mão: 12,50 €'), findsOneWidget);
       expect(find.text('Ver mais (6)'), findsOneWidget);
+      await tester.ensureVisible(find.byKey(const ValueKey('ganhos_ver_mais')));
       await tester.tap(find.byKey(const ValueKey('ganhos_ver_mais')));
       await tester.pump();
       expect(find.byKey(const ValueKey('ganhos_ver_mais')), findsNothing);

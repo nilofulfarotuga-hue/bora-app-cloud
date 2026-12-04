@@ -579,9 +579,13 @@ class GanhosSemanaResumoState extends State<GanhosSemanaResumo> {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(widget.admin
-                            ? 'Ver como chegamos a este valor'
-                            : 'Ver como chegámos a este valor'),
+                        Flexible(
+                          child: Text(
+                              widget.admin
+                                  ? 'Ver como chegamos a este valor'
+                                  : 'Ver como chegámos a este valor',
+                              overflow: TextOverflow.ellipsis),
+                        ),
                         Icon(_verComo ? Icons.expand_less : Icons.expand_more,
                             size: 18),
                       ],

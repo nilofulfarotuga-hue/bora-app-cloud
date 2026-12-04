@@ -100,7 +100,7 @@ def main() -> None:
         raise SystemExit("ids repetidos")
     prods = [calcular(p, cambio) for p in d["produtos"]]
     # Juiz 04/12: marcas registadas que parecem nomes comuns e palavras que pedem prova ficam proibidas no texto.
-    proibidas = re.compile(r"\b(velcro|lycra|tritan|neopreno?|neoprene|teflon|kevlar|gore-?tex|cordura|thermos|couro|prata|ouro)\b", re.I)
+    proibidas = re.compile(r"\b(velcro|lycra|tritan|neopreno?|neoprene|teflon|kevlar|gore-?tex|cordura|thermos|couro|prata|ouro|x-?ac?to)\b", re.I)
     for p in d["produtos"]:
         m = proibidas.search(p["titulo"] + " " + p["descricao"])
         if m:

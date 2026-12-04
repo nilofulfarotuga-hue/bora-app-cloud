@@ -19,9 +19,9 @@
   }
  ],
  "cabecalho": [
-  "ESCOLHA: 17 dos 27 pids da fase A (chaves-ferramentas 8, medicao 9); 10 ligados, 7 desligados. Variante = a 1.ª da CJ em todos. Só ferramentas manuais. A subcategoria arrumacao-ferramentas ficou vazia (a fase A não trouxe nenhum pid aproveitável: a CJ só deu lixo ou productType 5) e não entra.",
+  "ESCOLHA: 17 dos 27 pids da fase A (chaves-ferramentas 8, medicao 9); 9 ligados, 8 desligados. Variante = a 1.ª da CJ em todos. Só ferramentas manuais. A subcategoria arrumacao-ferramentas ficou vazia (a fase A não trouxe nenhum pid aproveitável: a CJ só deu lixo ou productType 5) e não entra.",
   "FORA (10): elétrico e com LED (1470679766326710272: fita, nível e chave 4 em 1 com luz LED e pilhas AG3); acessórios de berbequim/aparafusadora, não são ferramenta manual (78272ADE: pontas Torx de haste hexagonal de 75 mm; 0D3F7DD0: extratores de parafusos, usam-se com berbequim, e a 1.ª variante 'Q4' não tem conteúdo descrito); ficha sem conteúdo e medida incoerente (2E854B63: não diz quantas peças, '150 x 108 x 38 cm', categoria de diagnóstico auto); ficha vazia e incoerente (8C488A8C: só diz o modelo DY06015 e '10 peças ou menos' com variante de 35 peças, 1,8 kg e ~140 € pela regra); ampola de nível solta de 23 mm, peça para embutir e não ferramenta (2601110734131605700). Pelo refinador, repetidos (5 estojos de precisão e 5 fitas métricas): estojos 1554082247781920768 (32 peças, 55,42 €, igual ao de 115 peças e mais caro) e 1516665700654526464 (120 pontas, 72,26 €, 'Style H1128' com ar de cópia de anúncio); fitas 1429252635772456960 (3 m, repete a B4848BC6, mais procurada) e 2601080317021632800 (5 m, 31,40 €, repete a 1659442305553670144 por 19,58 €). Nada elétrico, a pilha, LED ou laser, nada de EPI (óculos, luvas, máscaras) e nenhuma marca no nome ou na ficha.",
-  "DESLIGADOS (7): conteúdo por confirmar (pelo refinador): 2503020806201604900 (18 peças sem lista de pontas; ainda 59,08 €), A2BC564A (4 alicates de pressão, a ficha só descreve 1; ainda 51,90 €), 2609240051561622100 (chaves hexagonais: não se sabe qual é o '1 Style'), C7363A15 (nível para quadros: a variante 'Combination' não diz o que traz); segurança (pelo refinador): 1691359285155991552 (alicate 5 em 1 vendido 'para eletricista' sem ser isolado; ainda 52,94 €); preço por confirmar: 1500308652669022208 (nível de 100 mm a 87,46 €, pelo refinador) e 1496717873756901376 (régua de ângulos: 1300 g e portes reais de 29,96 USD dão ~113 €). Regra do refinador: acima de 50 € fica desligado.",
+  "DESLIGADOS (8): conteúdo por confirmar: 1414866273258573824 (115 peças sem lista de pontas, pelo Juiz); pelo refinador 2503020806201604900 (18 peças sem lista de pontas; ainda 59,08 €), A2BC564A (4 alicates de pressão, a ficha só descreve 1; ainda 51,90 €), 2609240051561622100 (chaves hexagonais: não se sabe qual é o '1 Style'), C7363A15 (nível para quadros: a variante 'Combination' não diz o que traz); segurança (pelo refinador): 1691359285155991552 (alicate 5 em 1 vendido 'para eletricista' sem ser isolado; ainda 52,94 €); preço por confirmar: 1500308652669022208 (nível de 100 mm a 87,46 €, pelo refinador) e 1496717873756901376 (régua de ângulos: 1300 g e portes reais de 29,96 USD dão ~113 €). Regra do refinador: acima de 50 € fica desligado.",
   "PORTES: 17 com os portes reais da CJ para PT (api_portes: o método mais barato que chega em 20 dias ou menos, ordem da Claude.ai de 04/12 09:33); 0 estimados (variante que não é a 1.ª ou sem portes)",
   "ARMAZÉM: a ficha da CJ não traz stock por país; a api_portes calcula sempre a sair da China, por isso todos contam como China (3 € de direitos, 7 a 17 dias; 7 a 18 quando o método da CJ leva até 16 dias)"
  ],
@@ -29,12 +29,12 @@
  "lista_fim": [
   "## Antes de abrir",
   "- Portes: os 17 com os portes reais da api_portes (fase_b.py portes, md5 3dd60bdcbe4c301f127577966b33b0c7, 27 vids com opção até 20 dias); todos com a 1.ª variante, nenhum estimado.",
-  "- Ver as fotos (não se conseguiram abrir daqui: o proxy recusa cf.cjdropshipping.com): logótipos ou cópias de marcas de ferramentas nos estojos de precisão ligados (1414866273258573824, DCD8D401) e nos desligados (2503020806201604900), nos alicates (A2BC564A, 1691359285155991552) e nas fitas métricas (1659442305553670144, B4848BC6).",
-  "- 1412660172639309824: confirmar que é um x-ato e não um canivete; leva o aviso de lâmina afiada.",
+  "- Ver as fotos (não se conseguiram abrir daqui: o proxy recusa cf.cjdropshipping.com): logótipos ou cópias de marcas de ferramentas no estojo de precisão ligado (DCD8D401) e nos desligados (1414866273258573824, 2503020806201604900), nos alicates (A2BC564A, 1691359285155991552) e nas fitas métricas (1659442305553670144, B4848BC6).",
+  "- 1412660172639309824: confirmar que é um cúter e não um canivete; leva o aviso de lâmina afiada.",
   "- 1691359285155991552 desligado: a ficha diz 'para eletricista' mas não é isolado (EN 60900); o texto diz que não serve para trabalhos elétricos. Só ligar se se aceitar vendê-lo como alicate de casa e o preço baixar.",
   "- Conteúdo por confirmar (desligados): 2503020806201604900 (que pontas traz; é o mais procurado, listed 936), C7363A15 (o que traz a variante 'Combination'), A2BC564A (os 4 tipos de alicate), 2609240051561622100 (qual dos 4 estilos é o '1 Style'; 427 g para 9 chaves).",
-  "- Preços: acima de 50 € desligado (1496717873756901376 ~113 €, 1500308652669022208 ~87 €, 2503020806201604900 ~59 €, 1691359285155991552 ~53 €, A2BC564A ~52 €). Os ligados ficam entre 17,38 € e 45,00 €, mas são 2 a 5 vezes o preço de uma loja em Portugal (ex.: fita de 3 m a 18,42 €, numa loja ~3–6 €; estojo de 115 peças a 45,00 €, numa loja ~20–25 €; fita de 50 m a 40,24 €, numa loja ~12–20 €): é a regra de preço (2 x custo + 3 € de direitos + portes reais), decisão do Danilo.",
-  "- Produtos parecidos: ficaram 3 estojos de precisão (18 peças desligado, 115 peças e 25 em 1) e 3 fitas métricas (3, 5 e 50 m); saíram 4 repetidos. Não se tirou mais para não baixar de 8 por subcategoria.",
+  "- Preços: acima de 50 € desligado (1496717873756901376 ~113 €, 1500308652669022208 ~87 €, 2503020806201604900 ~59 €, 1691359285155991552 ~53 €, A2BC564A ~52 €). Os ligados ficam entre 17,38 € e 40,24 €, mas são 2 a 5 vezes o preço de uma loja em Portugal (ex.: fita de 3 m a 18,42 €, numa loja ~3–6 €; fita de 50 m a 40,24 €, numa loja ~12–20 €): é a regra de preço (2 x custo + 3 € de direitos + portes reais), decisão do Danilo.",
+  "- Produtos parecidos: ficaram 3 estojos de precisão (18 e 115 peças desligados, 25 em 1 ligado) e 3 fitas métricas (3, 5 e 50 m); saíram 4 repetidos. Não se tirou mais para não baixar de 8 por subcategoria.",
   "- Ligados por subcategoria: chaves e ferramentas manuais 4 de 8, medição 6 de 9."
  ],
  "produtos": [
@@ -91,9 +91,9 @@
     "metodo": "CJPacket Ordinary",
     "dias": "5-9"
    },
-   "ativo": true,
-   "motivo_desligado": null,
-   "extra_lista": "variante: 115piece set handle red. Ver nas fotos se há logótipo de marca (estes estojos copiam muitas vezes marcas conhecidas). Preço 45,00 €: caro (numa loja em Portugal ~20–25 €), fica ligado como o único estojo grande do nicho."
+   "ativo": false,
+   "motivo_desligado": "conteúdo por confirmar: a ficha não diz que pontas traz o conjunto de 115 peças",
+   "extra_lista": "variante: 115piece set handle red. Ver nas fotos se há logótipo de marca (estes estojos copiam muitas vezes marcas conhecidas). Preço 45,00 €: caro (numa loja em Portugal ~20–25 €), fica ligado como o único estojo grande do nicho. Desligado pelo Juiz: a ficha não diz que pontas traz (o mesmo motivo do de 18 peças)."
   },
   {
    "id": "DCD8D401-769C-4F3A-8FA0-8E1B54342095",
@@ -101,7 +101,7 @@
    "sku": "CJJJJTJT01905-Black",
    "sub": "chaves-ferramentas",
    "titulo": "Chave de fendas de precisão 25 em 1, preta",
-   "descricao": "Chave de fendas de precisão com 25 pontas: estrela T1 a T8 e T10, cruz de 1,0 a 2,5, planas de 1,0 a 2,0, em Y, pentalobulares e triangular. Preta, 1 conjunto. Peças pequenas: guardar longe das crianças.",
+   "descricao": "Chave de fendas de precisão 25 em 1, com pontas estrela T1 a T8 e T10, cruz de 1,0 a 2,5, planas de 1,0 a 2,0, em Y, pentalobulares e triangular. Preta, 1 conjunto. Peças pequenas: guardar longe das crianças.",
    "imagens": [
     "https://cf.cjdropshipping.com/20190330/1312759025663.png",
     "https://cf.cjdropshipping.com/20190330/611350310507.jpg",
@@ -215,8 +215,8 @@
    "vid": "1412660174010847232",
    "sku": "CJJT120437801AZ",
    "sub": "chaves-ferramentas",
-   "titulo": "X-ato compacto de metal, preto",
-   "descricao": "X-ato compacto de metal para cortar papel, cartão, fita-cola e embalagens, com 9 cm de comprimento. Preto, 1 unidade. Aço 2Cr13, segundo o fornecedor. Lâmina afiada: cortar sempre para longe do corpo e da mão e guardar fora do alcance das crianças.",
+   "titulo": "Cúter compacto de metal, preto",
+   "descricao": "Cúter compacto de metal para cortar papel, cartão, fita-cola e embalagens, com 9 cm de comprimento. Preto, 1 unidade. Aço 2Cr13, segundo o fornecedor. Lâmina afiada: cortar sempre para longe do corpo e da mão e guardar fora do alcance das crianças.",
    "imagens": [
     "https://cf.cjdropshipping.com/871b8508-dc13-4c13-b8bc-0ea006aca59f.jpg",
     "https://cf.cjdropshipping.com/b519bf25-7bef-4c6b-9ac9-96c7c4e25db4.jpg",
@@ -236,7 +236,7 @@
    },
    "ativo": true,
    "motivo_desligado": null,
-   "extra_lista": "variante: Black. Confirmar pelas fotos que é um x-ato e não um canivete (a fase A tirou um 'folding utility knife' por isso). A ficha diz 2Cr13: não se escreve 'inoxidável'. Preço 19,80 € (numa loja em Portugal ~3–6 €)."
+   "extra_lista": "variante: Black. Confirmar pelas fotos que é um cúter e não um canivete (a fase A tirou um 'folding utility knife' por isso). A ficha diz 2Cr13: não se escreve 'inoxidável'. Preço 19,80 € (numa loja em Portugal ~3–6 €). ('X-ato' tirado do texto pelo Juiz: forma aportuguesada da marca X-Acto)."
   },
   {
    "id": "2609240051561622100",

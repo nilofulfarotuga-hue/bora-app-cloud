@@ -1,17 +1,20 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../config/app_colors.dart';
 import '../config/business_rules.dart' show BRTokens;
-import '../services/tvde_visibilidade.dart';
 import '../widgets/bora/bora_screen_app_bar.dart';
 import '../widgets/bora_support_fab.dart';
 import '../widgets/extrato_prestador_section.dart';
+import '../widgets/ganhos_semana_resumo.dart';
 import '../widgets/gorjetas_recebidas_section.dart';
 import '../widgets/recibo_verde_secao.dart';
 // M10 2.14 iii (09/11/2026): preços no formato de Portugal ("2,50 €"),
 // só a forma de mostrar — os valores são os mesmos.
 import '../utils/euros.dart' as euros;
+import '../utils/hora_lisboa.dart';
 
 /// Icone de uma linha do extracto de ganhos (`driver_earnings_summary`).
 /// [17/10/2026] A compensacao de corrida TVDE cancelada vem com tipo `entrega`
@@ -30,23 +33,37 @@ IconData iconeDoGanho(Map<String, dynamic> linha) {
   };
 }
 
+/// O erro do servidor ao converter tokens em português simples, nunca em
+/// código (Bloco T, 04/12/2026).
+String erroConversaoEmPortugues(String msg) {
+  if (msg.contains('token_withdrawal_weekly_eur_cap_exceeded')) {
+    return 'Já chegaste ao limite de euros desta semana. Volta na segunda-feira.';
+  }
+  if (msg.contains('token_withdrawal_weekly_cap_exceeded')) {
+    return 'Já converteste o máximo desta semana. Volta na segunda-feira.';
+  }
+  if (msg.contains('INSUFFICIENT_TOKENS')) {
+    return 'Não tens tokens suficientes.';
+  }
+  return 'Não foi possível converter os tokens. Tenta de novo.';
+}
+
 /// GANHOS — um ecra so, para quem trabalha no que for.
 ///
-/// Chamava-se `DriverEarningsScreen` e era so do estafeta. A 2026-08-29 o
-/// Danilo abriu-o depois de ter feito uma lavagem a serio e viu **so as duas
-/// entregas** — a lavagem nao estava la, nem a limpeza, nem as corridas. E na
-/// vespera eu tinha construido um SEGUNDO ecra de ganhos, ja unificado, que
-/// ninguem alcancava: gemeos, e o errado era o que a pessoa abria.
-///
-/// Agora ha um so. O topo vem de `meu_ganho_ao_vivo` (todos os papeis) e o
-/// acerto vem de `meu_acerto_semanal` (a vista unificada, com a divida ja
-/// abatida e um numero final). O extracto e os tokens continuam a ser do
-/// estafeta, porque so ele os tem.
-///
-/// 17/10/2026 (cancelamento tardio): a compensacao de uma corrida TVDE
-/// cancelada tarde pelo cliente chega do servidor como tipo `entrega`
-/// ("Compensação · corrida ..."); aqui ganha o icone do carro. So o icone —
-/// as somas nao mudam.
+/// 04/12/2026 (missão ganhos-simples): o Danilo abriu este ecrã e achou-o
+/// confuso demais — Hoje, Esta semana, Acerto, lista longa, "Contas com a
+/// Bora" com 9 linhas, trabalhos um a um, talões, 10 semanas de acertos,
+/// gorjetas, tokens e prioridade, tudo aberto e empilhado. Agora é como a
+/// Uber Driver, de cima para baixo:
+///   1. semana com setas, total grande, tokens da semana, gráfico seg–dom;
+///   2. dois números (trabalhos, tokens) — "Online" só com registo fiável;
+///   3. por tipo de trabalho (os papéis em que a pessoa está inscrita);
+///   4. UM cartão de acerto com uma frase e as parcelas fechadas;
+///   5. trabalhos desta semana, uma linha cada (5 + "Ver mais");
+///   6. tokens numa linha + "Converter"; a prioridade atrás de um botão;
+///   7. "Histórico e detalhes", fechado, com o resto.
+/// Tudo o que é dinheiro vem do servidor (`meus_ganhos_semana`,
+/// `extrato_prestador`); o ecrã só mostra.
 class GanhosScreen extends StatefulWidget {
   const GanhosScreen({super.key});
 
@@ -55,26 +72,26 @@ class GanhosScreen extends StatefulWidget {
 }
 
 class _GanhosScreenState extends State<GanhosScreen> {
-  bool _loading = true;
-  String? _error;
+  final _resumoKey = GlobalKey<GanhosSemanaResumoState>();
 
-  int _tokens = 0;
-  int _weeklyTokensConverted = 0;
-
-  /// F6 (2026-08-16): GANHOS UNIFICADOS — vem TUDO da RPC
-  /// driver_earnings_summary (TVDE + entregas + favores + tokens, a MESMA
-  /// fonte dos acertos). O Flutter só exibe, nunca calcula.
-  Map<String, dynamic>? _resumo;
-
-  /// Ganho de hoje e da semana de TODOS os papeis (`meu_ganho_ao_vivo`).
-  Map<String, dynamic>? _ganhoTodosOsPapeis;
-
-  /// O acerto da semana mais recente, ja unificado e com a divida abatida.
-  Map<String, dynamic>? _acertoUnificado;
-
-  /// So o estafeta tem extracto por pedido e tokens.
+  /// So o estafeta tem tokens, prioridade e extrato.
   bool _souEstafeta = false;
 
+  // ─── tokens (estafeta) ──────────────────────────────────────────────
+  int _tokens = 0;
+  int _convertidosSemanaTokens = 0;
+  int _convertidosSemanaCents = 0;
+  int _podeConverterTokens = 0;
+  int _podeConverterCents = 0;
+  double _valorToken = BRTokens.TOKEN_VALUE_EUR;
+  num _maxEurSemana = 10;
+  bool _tokensLidos = false;
+
+  /// Mensagem verde depois de converter ("Convertidos ... Entram no acerto").
+  String? _msgConversao;
+  bool _aConverter = false;
+
+  // ─── prioridade (estafeta) ──────────────────────────────────────────
   DateTime? _priorityUntil;
   final Map<String, int> _priorityCosts = {
     '5min': 50,
@@ -82,564 +99,200 @@ class _GanhosScreenState extends State<GanhosScreen> {
     '15min': 125,
     '1hour': 400,
   };
+  Timer? _relogio;
 
   @override
   void initState() {
     super.initState();
-    _load();
+    _carregarEstafeta();
+    // A contagem "faltam X min" da prioridade anda sozinha.
+    _relogio = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (mounted && _priorityRemaining != null) setState(() {});
+    });
   }
 
-  Future<void> _load() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
-    final uid = Supabase.instance.client.auth.currentUser?.id;
-    if (uid == null) {
-      if (!mounted) return;
-      setState(() {
-        _loading = false;
-        _error = 'Utilizador não autenticado.';
-      });
+  @override
+  void dispose() {
+    _relogio?.cancel();
+    super.dispose();
+  }
+
+  SupabaseClient get _sb => Supabase.instance.client;
+
+  Future<void> _recarregarTudo() async {
+    await Future.wait([
+      _resumoKey.currentState?.recarregar() ?? Future.value(),
+      _carregarEstafeta(),
+    ]);
+  }
+
+  /// Linha do estafeta (prioridade) + tokens. Quem não tem linha em
+  /// `drivers` não vê tokens nem prioridade.
+  Future<void> _carregarEstafeta() async {
+    final uid = _sb.auth.currentUser?.id;
+    if (uid == null) return;
+    try {
+      // F5.4 (doença id/user_id): tolerante às duas chaves.
+      final driverRow = await _sb
+          .from('drivers')
+          .select('priority_until')
+          .or('id.eq.$uid,user_id.eq.$uid')
+          .maybeSingle();
+      if (driverRow == null) return;
+      final pu = driverRow['priority_until'] as String?;
+      _priorityUntil = pu != null ? DateTime.tryParse(pu) : null;
+      _souEstafeta = true;
+    } catch (e) {
+      debugPrint('[Ganhos] drivers: $e');
       return;
     }
-
+    await _carregarTokens(uid);
     try {
-      final supabase = Supabase.instance.client;
-
-      // [ronda 04/10] Cada leitura falha sozinha: um papel ou os tokens em
-      // baixo não podem esconder o total do dia (antes, um erro aqui deitava
-      // o ecrã inteiro abaixo com a mensagem técnica crua).
-      try {
-        final weekStart = _weekStart();
-        final conversionRows = await supabase
-            .from('driver_transactions')
-            .select('amount')
-            .eq('driver_id', uid)
-            .eq('type', 'token_conversion')
-            .gte('created_at', weekStart.toIso8601String());
-        final convertedEur = (conversionRows as List).fold(
-            0.0, (sum, r) => sum + ((r['amount'] as num?)?.toDouble() ?? 0));
-        _weeklyTokensConverted =
-            (convertedEur / BRTokens.TOKEN_VALUE_EUR).round();
-      } catch (e) {
-        debugPrint('[Ganhos] conversões da semana: $e');
+      final cfgRows = await _sb.from('token_config').select('key, value').inFilter(
+          'key', [
+        'priority_5min_cost',
+        'priority_10min_cost',
+        'priority_15min_cost',
+        'priority_1hour_cost',
+      ]);
+      for (final row in (cfgRows as List)) {
+        final k = row['key'] as String?;
+        final v = (row['value'] as num?)?.toInt();
+        if (k == null || v == null) continue;
+        if (k == 'priority_5min_cost') _priorityCosts['5min'] = v;
+        if (k == 'priority_10min_cost') _priorityCosts['10min'] = v;
+        if (k == 'priority_15min_cost') _priorityCosts['15min'] = v;
+        if (k == 'priority_1hour_cost') _priorityCosts['1hour'] = v;
       }
-
-      try {
-        final tokenResp = await supabase.rpc(
-          'get_user_tokens',
-          params: {'p_user_id': uid},
-        );
-        _tokens = (tokenResp as num?)?.toInt() ?? 0;
-      } catch (e) {
-        debugPrint('[Ganhos] get_user_tokens: $e');
-      }
-
-      // F6 — resumo unificado servidor (nunca calcular no cliente)
-      try {
-        final resp = await supabase.rpc('driver_earnings_summary');
-        if (resp is Map && resp['ok'] == true) {
-          _resumo = Map<String, dynamic>.from(resp);
-        }
-      } catch (e) {
-        debugPrint('[DriverEarnings] driver_earnings_summary: $e');
-      }
-
-      // 2026-08-29 — GANHOS DE TODOS OS PAPEIS. Sem isto o ecra mostrava so
-      // entregas, mesmo a quem tinha acabado de fazer uma lavagem.
-      try {
-        final g = await supabase.rpc('meu_ganho_ao_vivo');
-        if (g is Map && g['ok'] == true) {
-          _ganhoTodosOsPapeis = Map<String, dynamic>.from(g);
-          _souEstafeta = ((g['por_papel'] as List?) ?? [])
-              .any((e) => (e as Map)['papel'] == 'driver');
-        }
-      } catch (e) {
-        debugPrint('[Ganhos] meu_ganho_ao_vivo: $e');
-      }
-
-      // O acerto ja unificado: um numero final por semana, divida abatida.
-      try {
-        final a = await supabase.rpc('meu_acerto_semanal', params: {
-          'p_semanas': 1,
-        });
-        final lista = (a as List?) ?? const [];
-        if (lista.isNotEmpty) {
-          _acertoUnificado = Map<String, dynamic>.from(lista.first as Map);
-        }
-      } catch (e) {
-        debugPrint('[Ganhos] meu_acerto_semanal: $e');
-      }
-
-      // F5.4 (doença id/user_id): era .eq('id', uid) — conta com id≠user_id
-      // nunca encontrava a própria linha. Tolerante às duas chaves.
-      try {
-        final driverRow = await supabase
-            .from('drivers')
-            .select('priority_until')
-            .or('id.eq.$uid,user_id.eq.$uid')
-            .maybeSingle();
-        final pu = driverRow?['priority_until'] as String?;
-        _priorityUntil = pu != null ? DateTime.tryParse(pu) : null;
-      } catch (e) {
-        debugPrint('[Ganhos] priority_until: $e');
-      }
-
-      try {
-        final cfgRows = await supabase
-            .from('token_config')
-            .select('key, value')
-            .inFilter('key', [
-          'priority_5min_cost',
-          'priority_10min_cost',
-          'priority_15min_cost',
-          'priority_1hour_cost',
-        ]);
-        for (final row in (cfgRows as List)) {
-          final k = row['key'] as String?;
-          final v = (row['value'] as num?)?.toInt();
-          if (k == null || v == null) continue;
-          if (k == 'priority_5min_cost') _priorityCosts['5min'] = v;
-          if (k == 'priority_10min_cost') _priorityCosts['10min'] = v;
-          if (k == 'priority_15min_cost') _priorityCosts['15min'] = v;
-          if (k == 'priority_1hour_cost') _priorityCosts['1hour'] = v;
-        }
-      } catch (_) {
-        // keep defaults
-      }
-
-      if (mounted) setState(() => _loading = false);
-    } catch (e) {
-      debugPrint('[Ganhos] _load: $e');
-      if (mounted) {
-        setState(() {
-          _loading = false;
-          // Nunca o erro técnico cru ao estafeta (BRIEF §4).
-          _error = 'Não foi possível carregar os ganhos. Verifica a ligação '
-              'à internet e tenta de novo.';
-        });
-      }
+    } catch (_) {
+      // fica com os valores de sempre
     }
+    if (mounted) setState(() {});
   }
 
-  /// F6 — cabeçalho de ganhos unificados + extrato dos últimos 7 dias.
-  Widget _resumoUnificado() {
-    // [ronda 04/10] Sem o resumo das entregas (RPC falhou) continua a
-    // mostrar-se o total de todos os papéis — nunca esconder o dia.
-    final r = _resumo ?? const <String, dynamic>{};
-    final dia = Map<String, dynamic>.from(r['dia'] as Map? ?? {});
-    final semana = Map<String, dynamic>.from(r['semana'] as Map? ?? {});
-    final semanaPassada =
-        Map<String, dynamic>.from(r['semana_passada'] as Map? ?? {});
-    final ultimoAcerto = r['ultimo_acerto'] is Map
-        ? Map<String, dynamic>.from(r['ultimo_acerto'] as Map)
-        : null;
-    final itens = List<Map<String, dynamic>>.from(
-        (r['itens'] as List? ?? []).map((e) => Map<String, dynamic>.from(e)));
-    final g = _ganhoTodosOsPapeis;
-    final hojeTodos = (g?['hoje_cents'] as num?);
-    final semanaTodos = (g?['semana_cents'] as num?);
-    final porPapel = List<Map<String, dynamic>>.from(
-        ((g?['por_papel'] as List?) ?? [])
-            .map((e) => Map<String, dynamic>.from(e)));
-    // M10 09/11/2026: formato de Portugal (2,50 €), o mesmo do cliente.
-    String eur(num? cents) => euros.eurCents(cents ?? 0);
-    // net_balance do settlement já vem em euros (não cents).
-    String eurRaw(num? v) => euros.eur(v ?? 0);
-
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Hoje',
-                style: TextStyle(fontSize: 13, color: Colors.grey.shade600)),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                // TODOS os papeis, nao so as entregas. Se a soma unificada
-                // ainda nao chegou, cai no numero do estafeta em vez de
-                // mostrar zero — um zero falso le-se como dinheiro perdido.
-                Text(eur(hojeTodos ?? dia['total_cents'] as num?),
-                    style: const TextStyle(
-                        fontSize: 32, fontWeight: FontWeight.w800)),
-                const SizedBox(width: 10),
-                if ((dia['tokens'] as num? ?? 0) > 0)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 6),
-                    child: Text('+${dia['tokens']} tokens',
-                        style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: Colors.amber.shade800)),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            // ESTA SEMANA (desde 2.ª feira) + SEMANA PASSADA, lado a lado.
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: _miniSemana('Esta semana',
-                      eur(semanaTodos ?? semana['total_cents'] as num?),
-                      (semana['tokens'] as num? ?? 0).toInt()),
-                ),
-                Expanded(
-                  child: _miniSemana(
-                      'Semana passada',
-                      eur(semanaPassada['total_cents'] as num?),
-                      (semanaPassada['tokens'] as num? ?? 0).toInt(),
-                      nota: porPapel.length > 1
-                          // 04/11/2026: sem "corridas" com o Bora Motorista
-                          // fechado (as somas não mudam).
-                          ? (TvdeVisibilidade.aberto
-                              ? 'so entregas e corridas'
-                              : 'so entregas')
-                          : null),
-                ),
-              ],
-            ),
-            // O DETALHE POR TIPO DE TRABALHO — so aparece a quem faz mais do
-            // que uma coisa. Quem so entrega nao precisa de uma linha a dizer
-            // "entregas" por baixo do total das entregas.
-            if (porPapel.length > 1) ...[
-              const SizedBox(height: 12),
-              const Divider(height: 1),
-              const SizedBox(height: 8),
-              Text('Esta semana, por tipo de trabalho',
-                  style: TextStyle(fontSize: 12, color: Colors.grey.shade600)),
-              const SizedBox(height: 4),
-              ...porPapel.map((l) => Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 3),
-                    child: Row(
-                      children: [
-                        Icon(_iconeDoPapel(l['papel']?.toString() ?? ''),
-                            size: 18, color: Colors.grey.shade600),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          // 26/11/2026 (arquivo-tvde-total): o servidor
-                          // (meu_ganho_ao_vivo) chama ao papel 'driver'
-                          // "Entregas e corridas"; com o Bora Motorista
-                          // fechado lê-se "Entregas" (as somas não mudam).
-                          child: Text(
-                              (l['papel'] == 'driver' &&
-                                      !TvdeVisibilidade.aberto)
-                                  ? 'Entregas'
-                                  : (l['titulo'] ?? '').toString(),
-                              style: const TextStyle(fontSize: 13)),
-                        ),
-                        Text(eur(l['semana_cents'] as num?),
-                            style: const TextStyle(
-                                fontSize: 13, fontWeight: FontWeight.w700)),
-                      ],
-                    ),
-                  )),
-            ],
-            // O ACERTO — ja unificado, com a divida abatida e um numero final.
-            // Era o `_acertoBlock`, que lia so a tabela do estafeta e por isso
-            // ignorava limpeza e lavagem.
-            if (_acertoUnificado != null) ...[
-              const SizedBox(height: 14),
-              _acertoUnificadoBlock(_acertoUnificado!),
-            ] else if (ultimoAcerto != null) ...[
-              const SizedBox(height: 14),
-              _acertoBlock(ultimoAcerto, eurRaw),
-            ],
-            if (itens.isNotEmpty) ...[
-              const Divider(height: 24),
-              ...itens.take(15).map((i) {
-                final tokens = (i['tokens'] as num? ?? 0).toInt();
-                final valor = (i['valor_cents'] as num? ?? 0).toInt();
-                final icone = iconeDoGanho(i);
-                return Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  child: Row(
-                    children: [
-                      Icon(icone, size: 18, color: Colors.grey.shade600),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          '${i['ts']} · ${i['descricao']}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 13),
-                        ),
-                      ),
-                      Text(
-                        tokens > 0 ? '+$tokens tk' : '+${eur(valor)}',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                          color: tokens > 0
-                              ? Colors.amber.shade800
-                              : Colors.green.shade700,
-                        ),
-                      ),
-                    ],
-                  ),
-                );
-              }),
-            ],
-          ],
-        ),
-      ),
-    );
+  /// Saldo de tokens e quanto ainda se pode converter AGORA.
+  ///
+  /// Bloco T (04/12/2026): depois de converter, o ecrã ficava com o número
+  /// antigo porque esta leitura não se repetia — agora repete-se sempre.
+  /// O número "até X tokens" vem da RPC só de leitura
+  /// `driver_tokens_conversao_estado` (mesmas regras do servidor). Enquanto
+  /// ela não estiver aplicada, faz-se a mesma conta com os mesmos dados que
+  /// o servidor usa (as regras de `driver_convert_tokens`, que é quem decide).
+  Future<void> _carregarTokens(String uid) async {
+    try {
+      final r = await _sb.rpc('driver_tokens_conversao_estado');
+      if (r is Map && r['ok'] == true) {
+        _tokens = (r['saldo_tokens'] as num?)?.toInt() ?? 0;
+        _convertidosSemanaTokens =
+            (r['convertidos_semana_tokens'] as num?)?.toInt() ?? 0;
+        _convertidosSemanaCents =
+            (r['convertidos_semana_cents'] as num?)?.toInt() ?? 0;
+        _podeConverterTokens = (r['pode_converter_tokens'] as num?)?.toInt() ?? 0;
+        _podeConverterCents = (r['pode_converter_cents'] as num?)?.toInt() ?? 0;
+        _valorToken = (r['valor_token_eur'] as num?)?.toDouble() ?? _valorToken;
+        _maxEurSemana = (r['max_eur_semana'] as num?) ?? _maxEurSemana;
+        _tokensLidos = true;
+        if (mounted) setState(() {});
+        return;
+      }
+    } catch (e) {
+      debugPrint('[Ganhos] driver_tokens_conversao_estado (ainda sem ela?): $e');
+    }
+    await _carregarTokensReserva(uid);
   }
 
-  Widget _miniSemana(String rotulo, String valor, int tokens, {String? nota}) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(rotulo, style: TextStyle(fontSize: 12, color: Colors.grey.shade600)),
-        const SizedBox(height: 2),
-        Text(valor,
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-        if (tokens > 0)
-          Text('+$tokens tokens',
-              style: TextStyle(fontSize: 11, color: Colors.amber.shade800)),
-        // Diz de onde vem o numero quando NAO e a soma de tudo. Um numero sem
-        // dono ao lado de um numero unificado le-se como contradicao.
-        if (nota != null)
-          Text(nota,
-              style: TextStyle(fontSize: 10, color: Colors.grey.shade500)),
-      ],
-    );
+  Future<void> _carregarTokensReserva(String uid) async {
+    try {
+      final saldo = await _sb.rpc('get_user_tokens', params: {'p_user_id': uid});
+      _tokens = (saldo as num?)?.toInt() ?? 0;
+
+      num pct = 50;
+      num maxEur = 10;
+      num valorX100 = 50;
+      try {
+        final cfg = await _sb.from('platform_settings').select('key, value').inFilter(
+            'key', [
+          'token_withdrawal_max_pct_weekly',
+          'token_withdrawal_max_eur_weekly',
+          'token_value_cents_x100',
+        ]);
+        for (final row in (cfg as List)) {
+          final v = num.tryParse('${row['value']}'.replaceAll('"', ''));
+          if (v == null) continue;
+          switch (row['key']) {
+            case 'token_withdrawal_max_pct_weekly':
+              pct = v;
+            case 'token_withdrawal_max_eur_weekly':
+              maxEur = v;
+            case 'token_value_cents_x100':
+              valorX100 = v;
+          }
+        }
+      } catch (_) {/* valores de sempre */}
+      _valorToken = valorX100 / 10000.0;
+      _maxEurSemana = maxEur;
+
+      // A mesma semana do servidor (date_trunc('week', now()) em UTC).
+      final now = DateTime.now().toUtc();
+      final inicio = DateTime.utc(now.year, now.month, now.day - (now.weekday - 1));
+      final rows = await _sb
+          .from('driver_transactions')
+          .select('amount')
+          .eq('driver_id', uid)
+          .eq('type', 'token_conversion')
+          .eq('status', 'completed')
+          .gte('created_at', inicio.toIso8601String());
+      final jaEur = (rows as List)
+          .fold<double>(0, (s, r) => s + ((r['amount'] as num?)?.toDouble() ?? 0));
+      _convertidosSemanaCents = (jaEur * 100).round();
+      _convertidosSemanaTokens = (jaEur / _valorToken).round();
+      final capPct = (_tokens * pct / 100).floor() - _convertidosSemanaTokens;
+      final capEur = ((maxEur - jaEur).clamp(0, double.infinity) / _valorToken).floor();
+      final menor = [capPct, capEur, _tokens].reduce((a, b) => a < b ? a : b);
+      _podeConverterTokens = menor < 0 ? 0 : menor;
+      _podeConverterCents = (_podeConverterTokens * _valorToken * 100).round();
+      _tokensLidos = true;
+    } catch (e) {
+      debugPrint('[Ganhos] tokens: $e');
+    }
+    if (mounted) setState(() {});
   }
 
-  static IconData _iconeDoPapel(String papel) => switch (papel) {
-        'cleaner' => Icons.cleaning_services_outlined,
-        'washer' => Icons.local_car_wash_outlined,
-        'handyman' => Icons.handyman_outlined,
-        _ => Icons.delivery_dining_outlined,
-      };
-
-  static String _tituloDoPapel(String papel) => switch (papel) {
-        'driver' =>
-          TvdeVisibilidade.aberto ? 'Entregas e corridas' : 'Entregas',
-        'cleaner' => 'Limpeza',
-        'washer' => 'Lavagem de carros',
-        // Casa e manutenção (31/10): nunca o nome técnico no ecrã.
-        'handyman' => 'Casa e manutenção',
-        _ => papel,
-      };
-
-  /// O ACERTO UNIFICADO — tudo o que a pessoa fez na semana, a divida ja
-  /// abatida, e UM numero final com sentido.
-  Widget _acertoUnificadoBlock(Map<String, dynamic> a) {
-    final total = (a['total_cents'] as num?)?.toInt() ?? 0;
-    final divida = (a['divida_cents'] as num?)?.toInt() ?? 0;
-    final pago = a['tudo_pago'] == true;
-    final sentido = (a['sentido'] ?? 'zero').toString();
-    final semana = (a['semana'] ?? '').toString();
-    final detalhe = (a['detalhe'] as Map?)?.cast<String, dynamic>() ?? {};
-    String eur(num c) => euros.eurCents(c.abs());
-    final deve = sentido == 'pessoa_deve';
-    final recebe = sentido == 'bora_paga';
-    final cor = deve ? Colors.orange.shade800 : Colors.green.shade800;
-    final rotulo = deve
-        ? 'A entregar a Bora'
-        : recebe
-            ? 'A receber da Bora'
-            : 'Saldo zero';
-    final dia = semana.length >= 10
-        ? '${semana.substring(8, 10)}/${semana.substring(5, 7)}'
-        : semana;
-
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: deve ? Colors.orange.shade50 : Colors.green.shade50,
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(Icons.receipt_long_outlined, size: 20, color: cor),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text('Acerto da semana de $dia',
-                    style:
-                        TextStyle(fontSize: 13, color: Colors.grey.shade700)),
-              ),
-              if (pago)
-                Text('PAGO',
-                    style: TextStyle(
-                        fontSize: 10,
-                        color: Colors.green.shade800,
-                        fontWeight: FontWeight.w700)),
-            ],
-          ),
-          const SizedBox(height: 6),
-          // As parcelas ANTES do total, para o numero final ter explicacao.
-          ...detalhe.entries.map((e) => Padding(
-                padding: const EdgeInsets.symmetric(vertical: 1),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(_tituloDoPapel(e.key),
-                          style: TextStyle(
-                              fontSize: 12, color: Colors.grey.shade700)),
-                    ),
-                    Text(eur(((e.value as Map)['liquido_cents'] as num?) ?? 0),
-                        style: TextStyle(
-                            fontSize: 12, color: Colors.grey.shade700)),
-                  ],
-                ),
-              )),
-          if (divida > 0)
-            Row(
-              children: [
-                Expanded(
-                  child: Text('Dinheiro da Bora que ficou contigo',
-                      style: TextStyle(
-                          fontSize: 12, color: Colors.orange.shade900)),
-                ),
-                Text('- ${eur(divida)}',
-                    style: TextStyle(
-                        fontSize: 12, color: Colors.orange.shade900)),
-              ],
-            ),
-          const SizedBox(height: 6),
-          Row(
-            children: [
-              Expanded(
-                child: Text(rotulo,
-                    style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w800,
-                        color: cor)),
-              ),
-              Text(eur(total),
-                  style: TextStyle(
-                      fontSize: 18, fontWeight: FontWeight.w800, color: cor)),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// ÚLTIMO ACERTO — a RPC manda a linha do settlement fechado; a tela só exibe.
-  Widget _acertoBlock(Map<String, dynamic> a, String Function(num?) eurRaw) {
-    final dir = a['direction'] as String? ?? 'zero';
-    final net = (a['net_balance'] as num?)?.toDouble() ?? 0;
-    final status = a['status'] as String? ?? 'pending';
-    final ws = DateTime.tryParse(a['week_start_at'] as String? ?? '')?.toLocal();
-    final we = DateTime.tryParse(a['week_end_at'] as String? ?? '')?.toLocal();
-    String pad(int n) => n.toString().padLeft(2, '0');
-    final range = (ws == null || we == null)
-        ? ''
-        : '${pad(ws.day)}/${pad(ws.month)} → ${pad(we.day)}/${pad(we.month)}';
-    final isOwe = dir == 'driver_pays_bora';
-    final isPay = dir == 'bora_pays_driver';
-    final label = isOwe
-        ? 'A entregar à Bora'
-        : isPay
-            ? 'A receber da Bora'
-            : 'Saldo zero';
-    final cor = isOwe ? Colors.orange.shade800 : Colors.green.shade800;
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: isOwe ? Colors.orange.shade50 : Colors.green.shade50,
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Row(
-        children: [
-          Icon(Icons.receipt_long_outlined, size: 20, color: cor),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Último acerto',
-                    style: TextStyle(fontSize: 12, color: Colors.grey.shade700)),
-                if (range.isNotEmpty)
-                  Text(range,
-                      style: const TextStyle(
-                          fontSize: 13, fontWeight: FontWeight.w600)),
-              ],
-            ),
-          ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(
-                (isOwe || isPay) ? '$label ${eurRaw(net.abs())}' : label,
-                style: TextStyle(
-                    fontSize: 14, fontWeight: FontWeight.w800, color: cor),
-              ),
-              Text(status.toUpperCase(),
-                  style: TextStyle(
-                      fontSize: 10,
-                      color: Colors.grey.shade600,
-                      fontWeight: FontWeight.w700)),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  DateTime _weekStart() {
-    final now = DateTime.now().toUtc();
-    final weekday = now.weekday;
-    return DateTime.utc(now.year, now.month, now.day - (weekday - 1));
-  }
-
-  int get _maxConvertibleNow {
-    // 50% do saldo de tokens NO MOMENTO
-    return (_tokens * 0.5).floor();
-  }
+  // ─── converter ──────────────────────────────────────────────────────
 
   Future<void> _showConvertDialog() async {
-    if (_maxConvertibleNow <= 0) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Sem tokens suficientes para converter.')),
-      );
-      return;
-    }
-
-    int amount = _maxConvertibleNow;
+    if (_podeConverterTokens <= 0) return;
+    int amount = _podeConverterTokens;
     await showDialog<void>(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialog) {
-          final eur = amount * BRTokens.TOKEN_VALUE_EUR;
           return AlertDialog(
-            title: const Text('Converter Tokens → €'),
+            title: const Text('Converter tokens em €'),
             content: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Saldo atual: $_tokens tokens'),
-                Text('Máximo: $_maxConvertibleNow tokens '
-                    '(50% do saldo, limite por semana)'),
+                Text('Tens $_tokens tokens. Hoje podes converter até '
+                    '$_podeConverterTokens.'),
                 const SizedBox(height: 12),
-                Slider(
-                  value: amount.toDouble(),
-                  min: 1,
-                  max: _maxConvertibleNow.toDouble(),
-                  divisions:
-                      _maxConvertibleNow > 1 ? _maxConvertibleNow - 1 : 1,
-                  label: '$amount',
-                  onChanged: (v) => setDialog(() => amount = v.round()),
-                ),
-                Text(
-                  '$amount tokens = ${euros.eur(eur)}',
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 16,
+                if (_podeConverterTokens > 1)
+                  Slider(
+                    value: amount.toDouble(),
+                    min: 1,
+                    max: _podeConverterTokens.toDouble(),
+                    divisions: _podeConverterTokens - 1,
+                    label: '$amount',
+                    onChanged: (v) => setDialog(() => amount = v.round()),
                   ),
+                Text(
+                  '$amount tokens = ${euros.eur(amount * _valorToken)}',
+                  style:
+                      const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
                 ),
                 const SizedBox(height: 4),
                 const Text(
-                  'Será incluído no pagamento semanal.',
+                  'Entra no acerto de segunda-feira.',
                   style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
                 ),
               ],
@@ -651,14 +304,14 @@ class _GanhosScreenState extends State<GanhosScreen> {
               ),
               ElevatedButton(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.orange.shade700,
+                  backgroundColor: AppColors.accent,
                   foregroundColor: Colors.white,
                 ),
                 onPressed: () async {
                   Navigator.pop(ctx);
                   await _convertTokens(amount);
                 },
-                child: const Text('Confirmar'),
+                child: const Text('Converter'),
               ),
             ],
           );
@@ -668,55 +321,50 @@ class _GanhosScreenState extends State<GanhosScreen> {
   }
 
   Future<void> _convertTokens(int tokensToConvert) async {
-    final uid = Supabase.instance.client.auth.currentUser?.id;
-    if (uid == null) return;
+    final uid = _sb.auth.currentUser?.id;
+    if (uid == null || _aConverter) return;
+    setState(() => _aConverter = true);
     try {
-      final supabase = Supabase.instance.client;
-      // B3b (2026-06-12): conversão atómica server-side com cap SEMANAL
-      // (token_withdrawal_max_pct_weekly, 50% do saldo por semana).
-      // Substitui consume_tokens + inserts manuais — o fluxo antigo permitia
-      // sacar 50%+50%+50%… do saldo restante até esvaziar tudo na mesma
-      // semana. A RPC valida, consome, regista driver_transactions e credita
-      // driver_balances numa única transação.
-      final res = await supabase.rpc(
+      // B3b (2026-06-12): conversão atómica no servidor com limite SEMANAL.
+      // A RPC valida, consome, regista e credita numa única transação.
+      final res = await _sb.rpc(
         'driver_convert_tokens',
         params: {'p_amount': tokensToConvert},
       );
-      final amountEur =
-          ((res as Map)['amount_eur'] as num?)?.toDouble() ??
-              tokensToConvert * BRTokens.TOKEN_VALUE_EUR;
-
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-              'Convertidos $tokensToConvert tokens → ${euros.eur(amountEur)}'),
-        ),
-      );
-      _load();
+      final amountEur = ((res as Map)['amount_eur'] as num?)?.toDouble() ??
+          tokensToConvert * _valorToken;
+      final convertidos =
+          (res['converted_tokens'] as num?)?.toInt() ?? tokensToConvert;
+      _msgConversao = 'Convertidos $convertidos tokens = ${euros.eur(amountEur)}. '
+          'Entram no acerto de segunda-feira.';
+      // Bloco T: voltar a ler o saldo, o máximo, os convertidos e o acerto.
+      await Future.wait([
+        _carregarTokens(uid),
+        _resumoKey.currentState?.recarregar() ?? Future.value(),
+      ]);
     } catch (e) {
+      debugPrint('[Ganhos] converter tokens: $e');
       if (!mounted) return;
-      final msg = e.toString();
-      final String friendly;
-      if (msg.contains('token_withdrawal_weekly_cap_exceeded')) {
-        friendly =
-            'Limite semanal atingido. Podes levantar mais na próxima semana.';
-      } else if (msg.contains('INSUFFICIENT_TOKENS')) {
-        friendly = 'Tokens insuficientes.';
-      } else {
-        debugPrint('[Ganhos] converter tokens: $e');
-        friendly = 'Não foi possível converter os tokens. Tenta de novo.';
-      }
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(friendly)),
+        SnackBar(content: Text(erroConversaoEmPortugues(e.toString()))),
       );
+      await _carregarTokens(uid);
+    } finally {
+      if (mounted) setState(() => _aConverter = false);
     }
   }
+
+  // ─── prioridade ─────────────────────────────────────────────────────
 
   Duration? get _priorityRemaining {
     if (_priorityUntil == null) return null;
     final diff = _priorityUntil!.difference(DateTime.now().toUtc());
     return diff.isNegative ? null : diff;
+  }
+
+  String _hhmm(DateTime t) {
+    final l = paredeLisboa(t.toUtc());
+    return '${l.hour.toString().padLeft(2, '0')}:${l.minute.toString().padLeft(2, '0')}';
   }
 
   /// 2026-10-03: trava contra duplo toque — cada toque consumia tokens.
@@ -733,52 +381,44 @@ class _GanhosScreenState extends State<GanhosScreen> {
   }
 
   Future<void> _buyPriorityUmaVez(String key, int minutes, int cost) async {
+    final uid = _sb.auth.currentUser?.id;
+    if (uid == null) return;
     if (_tokens < cost) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Tokens insuficientes.')),
+        const SnackBar(content: Text('Não tens tokens suficientes.')),
       );
       return;
     }
-    final uid = Supabase.instance.client.auth.currentUser?.id;
-    if (uid == null) return;
     try {
-      final supabase = Supabase.instance.client;
-      final consumed = await supabase.rpc(
+      // O servidor recusa se não houver saldo (consume_tokens devolve false).
+      final consumed = await _sb.rpc(
             'consume_tokens',
             params: {'p_user_id': uid, 'p_amount': cost},
           ) as bool? ??
           false;
-
       if (!consumed) {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Tokens insuficientes.')),
+          const SnackBar(content: Text('Não tens tokens suficientes.')),
         );
         return;
       }
-
+      // Se já há prioridade ativa, o tempo novo soma ao que falta.
       final nowUtc = DateTime.now().toUtc();
       final base = (_priorityUntil != null && _priorityUntil!.isAfter(nowUtc))
           ? _priorityUntil!
           : nowUtc;
       final newUntil = base.add(Duration(minutes: minutes));
-
-      // F5.4 (doença id/user_id): o SELECT acima já tolera as duas chaves mas
-      // este UPDATE ficava em .eq('id', uid) — conta com id≠user_id consumia
-      // os tokens e o update não encontrava a linha (prioridade nunca ativava).
-      await supabase
+      await _sb
           .from('drivers')
           .update({'priority_until': newUntil.toIso8601String()})
           .or('id.eq.$uid,user_id.eq.$uid');
-
+      _priorityUntil = newUntil;
       if (!mounted) return;
-      final local = newUntil.toLocal();
-      final hh = local.hour.toString().padLeft(2, '0');
-      final mm = local.minute.toString().padLeft(2, '0');
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Prioridade activa até $hh:$mm!')),
+        SnackBar(content: Text('Prioridade ativa até ${_hhmm(newUntil)}.')),
       );
-      _load();
+      await _carregarTokens(uid);
     } catch (e) {
       debugPrint('[Ganhos] comprar prioridade: $e');
       if (!mounted) return;
@@ -789,148 +429,221 @@ class _GanhosScreenState extends State<GanhosScreen> {
     }
   }
 
+  Future<void> _abrirPrioridade() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: StatefulBuilder(
+            builder: (ctx, setSheet) => _PrioritySection(
+              tokens: _tokens,
+              priorityRemaining: _priorityRemaining,
+              ateHora: _priorityUntil == null ? null : _hhmm(_priorityUntil!),
+              costs: _priorityCosts,
+              onBuy: (k, m, c) async {
+                Navigator.pop(ctx);
+                await _buyPriority(k, m, c);
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ─── UI ─────────────────────────────────────────────────────────────
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      floatingActionButton: const BoraSupportFab(),
+      // 04/12/2026: o "?" laranja tapava valores da lista quando flutuava;
+      // vive agora na barra de cima, longe da coluna dos números.
       appBar: BoraScreenAppBar(
         title: 'Ganhos',
         actions: [
-          IconButton(icon: const Icon(Icons.refresh), onPressed: _load),
+          IconButton(
+            tooltip: 'Ajuda',
+            icon: const Icon(Icons.help_outline, color: AppColors.accent),
+            onPressed: () => BoraSupportFab.abrir(context),
+          ),
+          IconButton(
+              tooltip: 'Atualizar',
+              icon: const Icon(Icons.refresh),
+              onPressed: _recarregarTudo),
         ],
       ),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : _error != null
-              ? Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(Icons.error_outline,
-                            size: 48, color: Colors.red),
-                        const SizedBox(height: 12),
-                        Text(_error!, textAlign: TextAlign.center),
-                        const SizedBox(height: 16),
-                        ElevatedButton(
-                            onPressed: _load,
-                            child: const Text('Tentar de novo')),
-                      ],
-                    ),
-                  ),
-                )
-              : RefreshIndicator(
-                  onRefresh: _load,
-                  child: ListView(
-                    padding: const EdgeInsets.all(16),
-                    children: [
-                      // F6 (2026-08-16): GANHOS UNIFICADOS (padrão Uber/Bolt)
-                      // — total do DIA no topo + extrato TVDE/entregas/tokens,
-                      // tudo da RPC driver_earnings_summary (servidor soma).
-                      if (_resumo != null || _ganhoTodosOsPapeis != null) ...[
-                        _resumoUnificado(),
-                        const SizedBox(height: 20),
-                      ],
-                      // Contas claras (20/09/2026): o EXTRATO do estafeta e do
-                      // motorista — uma RPC só (extrato_prestador). Substitui o
-                      // antigo WeeklySettlementCard: contas com a Bora (linha a
-                      // linha), trabalhos um a um com as parcelas, dinheiro em
-                      // mão, acerto semanal com comprovativo, talões pelo nome.
-                      // Missão 12 (15/11/2026): recibo verde do mês passado,
-                      // um por pessoa com todos os serviços (estafeta,
-                      // limpeza, lavagem). O servidor decide se aparece.
-                      const ReciboVerdeSecao(),
-                      if (_souEstafeta) ...[
-                        const ExtratoPrestadorSection(),
-                        const SizedBox(height: 20),
-                      ],
-                      // Gorjetas (04/10): linha "Gorjeta" por pedido/corrida.
-                      const GorjetasRecebidasSection(),
-                      const SizedBox(height: 16),
-                      _TokenSection(
-                        tokens: _tokens,
-                        weeklyConverted: _weeklyTokensConverted,
-                        maxConvertibleNow: _maxConvertibleNow,
-                        onConvert: _showConvertDialog,
-                      ),
-                      const SizedBox(height: 16),
-                      _PrioritySection(
-                        tokens: _tokens,
-                        priorityRemaining: _priorityRemaining,
-                        costs: _priorityCosts,
-                        onBuy: _buyPriority,
-                      ),
-                    ],
-                  ),
-                ),
+      body: RefreshIndicator(
+        onRefresh: _recarregarTudo,
+        child: ListView(
+          // Margem no fim: nada fica por baixo de botões que flutuem por cima
+          // (os do telemóvel ou de outras apps).
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 120),
+          children: [
+            GanhosSemanaResumo(key: _resumoKey),
+            if (_souEstafeta) ...[
+              const SizedBox(height: 16),
+              _cartaoTokens(),
+            ],
+            // Missão 12 (15/11/2026): recibo verde do mês passado. O servidor
+            // decide se aparece; quando não há nada a fazer, não ocupa lugar.
+            const ReciboVerdeSecao(),
+            const SizedBox(height: 16),
+            _historico(),
+          ],
+        ),
+      ),
     );
   }
-}
 
-class _TokenSection extends StatelessWidget {
-  const _TokenSection({
-    required this.tokens,
-    required this.weeklyConverted,
-    required this.maxConvertibleNow,
-    required this.onConvert,
-  });
-
-  final int tokens;
-  final int weeklyConverted;
-  final int maxConvertibleNow;
-  final VoidCallback onConvert;
-
-  @override
-  Widget build(BuildContext context) {
-    final eur = tokens * BRTokens.TOKEN_VALUE_EUR;
-    final canConvert = maxConvertibleNow > 0;
+  Widget _cartaoTokens() {
+    final valor = (_tokens * _valorToken * 100).round();
+    final pode = _podeConverterTokens > 0;
+    final resta = _priorityRemaining;
     return Container(
-      padding: const EdgeInsets.all(16),
+      key: const ValueKey('ganhos_cartao_tokens'),
+      padding: const EdgeInsets.fromLTRB(14, 10, 10, 6),
       decoration: BoxDecoration(
-        color: Colors.amber.shade50,
+        color: const Color(0xFFFFF7ED),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.amber.shade200),
+        border: Border.all(color: const Color(0xFFFED7AA)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Icon(Icons.monetization_on, color: Colors.amber, size: 22),
+              const Icon(Icons.monetization_on, color: AppColors.accent, size: 22),
               const SizedBox(width: 8),
-              Text(
-                '$tokens tokens (${euros.eur(eur)})',
-                style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
+              Expanded(
+                child: Text(
+                  _tokensLidos
+                      ? '$_tokens tokens (${euros.eurCents(valor)})'
+                      : '— tokens',
+                  key: const ValueKey('ganhos_tokens_saldo'),
+                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
                 ),
+              ),
+              ElevatedButton(
+                key: const ValueKey('ganhos_converter'),
+                onPressed: (pode && !_aConverter) ? _showConvertDialog : null,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.accent,
+                  foregroundColor: Colors.white,
+                  disabledBackgroundColor: Colors.grey.shade300,
+                  disabledForegroundColor: Colors.grey.shade600,
+                ),
+                child: _aConverter
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2))
+                    : const Text('Converter'),
               ),
             ],
           ),
           const SizedBox(height: 4),
-          Text(
-            'Convertidos esta semana: $weeklyConverted tokens',
-            style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
-          ),
-          const SizedBox(height: 12),
-          SizedBox(
-            width: double.infinity,
-            height: 44,
-            child: ElevatedButton.icon(
-              onPressed: canConvert ? onConvert : null,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.orange.shade700,
-                foregroundColor: Colors.white,
-                disabledBackgroundColor: Colors.grey.shade300,
-              ),
-              icon: const Icon(Icons.swap_horiz, size: 18),
-              label: Text(canConvert
-                  ? 'Converter Tokens → €'
-                  : 'Limite semanal atingido'),
+          if (_tokensLidos)
+            Text(
+              pode
+                  ? 'Podes converter até metade dos teus tokens por semana '
+                      '(máx. ${euros.eur(_maxEurSemana)}). Hoje: até '
+                      '$_podeConverterTokens tokens = ${euros.eurCents(_podeConverterCents)}.'
+                  : (_convertidosSemanaTokens > 0
+                      ? 'Já converteste o máximo desta semana. Volta na segunda-feira.'
+                      : 'Ainda não tens tokens para converter.'),
+              key: const ValueKey('ganhos_tokens_regra'),
+              style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
             ),
+          if (_convertidosSemanaTokens > 0 && _msgConversao == null)
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Text(
+                'Esta semana já converteste $_convertidosSemanaTokens tokens '
+                '(${euros.eurCents(_convertidosSemanaCents)}). '
+                'Entram no acerto de segunda-feira.',
+                style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+              ),
+            ),
+          if (_msgConversao != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(_msgConversao!,
+                  key: const ValueKey('ganhos_msg_conversao'),
+                  style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF16A34A))),
+            ),
+          Row(
+            children: [
+              if (resta != null)
+                Expanded(
+                  child: Text(
+                    'Prioridade ativa até ${_hhmm(_priorityUntil!)} · '
+                    'faltam ${_fmtDuracao(resta)}',
+                    style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF16A34A)),
+                  ),
+                )
+              else
+                const Spacer(),
+              TextButton.icon(
+                key: const ValueKey('ganhos_prioridade'),
+                onPressed: _abrirPrioridade,
+                icon: const Icon(Icons.flash_on, size: 18),
+                label: Text(resta == null
+                    ? 'Usar tokens para prioridade'
+                    : 'Mais prioridade'),
+              ),
+            ],
           ),
+        ],
+      ),
+    );
+  }
+
+  static String _fmtDuracao(Duration d) {
+    if (d.inHours >= 1) return '${d.inHours} h ${d.inMinutes % 60} min';
+    final m = d.inMinutes;
+    return m < 1 ? 'menos de 1 min' : '$m min';
+  }
+
+  /// Tudo o resto, fechado: só abre (e só lê o servidor) quando se toca.
+  Widget _historico() {
+    Widget sub(String titulo, Widget filho, {Key? key}) => ExpansionTile(
+          key: key,
+          tilePadding: const EdgeInsets.symmetric(horizontal: 8),
+          childrenPadding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+          title: Text(titulo, style: const TextStyle(fontSize: 14)),
+          children: [filho],
+        );
+    return Card(
+      margin: EdgeInsets.zero,
+      child: ExpansionTile(
+        key: const ValueKey('ganhos_historico'),
+        leading: const Icon(Icons.history),
+        title: const Text('Histórico e detalhes',
+            style: TextStyle(fontWeight: FontWeight.w700)),
+        childrenPadding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+        children: [
+          if (_souEstafeta) ...[
+            sub('Acertos de semanas anteriores',
+                const ExtratoPrestadorSection(so: {'acertos'}, semanas: 12)),
+            sub('Talões e reembolsos',
+                const ExtratoPrestadorSection(so: {'taloes'}, semanas: 12)),
+          ],
+          sub('Gorjetas (30 dias)', const GorjetasRecebidasSection()),
+          if (_souEstafeta) ...[
+            sub('Contas com a Bora',
+                const ExtratoPrestadorSection(so: {'contas', 'dinheiro'})),
+            sub('Trabalhos com todas as parcelas',
+                const ExtratoPrestadorSection(so: {'trabalhos'})),
+          ],
         ],
       ),
     );
@@ -941,12 +654,14 @@ class _PrioritySection extends StatelessWidget {
   const _PrioritySection({
     required this.tokens,
     required this.priorityRemaining,
+    required this.ateHora,
     required this.costs,
     required this.onBuy,
   });
 
   final int tokens;
   final Duration? priorityRemaining;
+  final String? ateHora;
   final Map<String, int> costs;
   final void Function(String key, int minutes, int cost) onBuy;
 
@@ -959,86 +674,72 @@ class _PrioritySection extends StatelessWidget {
       _PriorityOption('1hour', '1 hora', 60, costs['1hour'] ?? 400),
     ];
 
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.green.shade50,
-        borderRadius: BorderRadius.circular(12),
-        border:
-            Border.all(color: AppColors.primaryMid.withValues(alpha: 0.3)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Row(
-            children: [
-              Icon(Icons.flash_on, color: AppColors.primaryMid, size: 22),
-              SizedBox(width: 8),
-              Text(
-                'Activar Prioridade',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-              ),
-            ],
-          ),
-          if (priorityRemaining != null) ...[
-            const SizedBox(height: 6),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Row(
+          children: [
+            Icon(Icons.flash_on, color: AppColors.primaryMid, size: 22),
+            SizedBox(width: 8),
             Text(
-              'Prioridade activa: ${_fmt(priorityRemaining!)} restantes',
-              style: const TextStyle(
-                color: AppColors.primaryMid,
-                fontWeight: FontWeight.w600,
-              ),
+              'Prioridade nos pedidos',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
             ),
           ],
-          const SizedBox(height: 12),
-          GridView.count(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            crossAxisCount: 2,
-            childAspectRatio: 2.4,
-            crossAxisSpacing: 8,
-            mainAxisSpacing: 8,
-            children: options.map((opt) {
-              final enabled = tokens >= opt.cost;
-              return ElevatedButton(
-                onPressed: enabled
-                    ? () => onBuy(opt.key, opt.minutes, opt.cost)
-                    : null,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primaryMid,
-                  foregroundColor: Colors.white,
-                  disabledBackgroundColor: Colors.grey.shade300,
-                  disabledForegroundColor: Colors.grey.shade600,
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                ),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      opt.label,
-                      style: const TextStyle(
-                          fontWeight: FontWeight.w700, fontSize: 14),
-                    ),
-                    Text(
-                      '${opt.cost} tokens',
-                      style: const TextStyle(fontSize: 11),
-                    ),
-                  ],
-                ),
-              );
-            }).toList(),
+        ),
+        const SizedBox(height: 6),
+        const Text(
+          'Durante este tempo, entre estafetas à mesma distância, o pedido '
+          'vai primeiro para ti. Quem já leva um pedido da mesma loja '
+          'continua à frente.',
+          style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+        ),
+        if (priorityRemaining != null && ateHora != null) ...[
+          const SizedBox(height: 6),
+          Text(
+            'Prioridade ativa até $ateHora. O tempo que comprares soma ao que falta.',
+            style: const TextStyle(
+                color: AppColors.primaryMid, fontWeight: FontWeight.w600),
           ),
         ],
-      ),
+        const SizedBox(height: 4),
+        Text('Tens $tokens tokens.',
+            style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+        const SizedBox(height: 12),
+        GridView.count(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          crossAxisCount: 2,
+          childAspectRatio: 2.4,
+          crossAxisSpacing: 8,
+          mainAxisSpacing: 8,
+          children: options.map((opt) {
+            final enabled = tokens >= opt.cost;
+            return ElevatedButton(
+              onPressed:
+                  enabled ? () => onBuy(opt.key, opt.minutes, opt.cost) : null,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primaryMid,
+                foregroundColor: Colors.white,
+                disabledBackgroundColor: Colors.grey.shade300,
+                disabledForegroundColor: Colors.grey.shade600,
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(opt.label,
+                      style: const TextStyle(
+                          fontWeight: FontWeight.w700, fontSize: 14)),
+                  Text('${opt.cost} tokens', style: const TextStyle(fontSize: 11)),
+                ],
+              ),
+            );
+          }).toList(),
+        ),
+      ],
     );
-  }
-
-  String _fmt(Duration d) {
-    if (d.inHours >= 1) {
-      final m = d.inMinutes % 60;
-      return '${d.inHours}h ${m}min';
-    }
-    return '${d.inMinutes} min';
   }
 }
 
@@ -1049,4 +750,3 @@ class _PriorityOption {
   final int minutes;
   final int cost;
 }
-

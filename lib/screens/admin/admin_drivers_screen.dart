@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../config/app_colors.dart';
 import '../../config/app_spacing.dart';
 import '../../utils/gps_parado.dart';
+import '../../utils/hora_lisboa.dart';
 import '../../utils/sinal_motorista.dart';
 import '../../widgets/admin/ligado_sem_sinal.dart';
 import '../../widgets/admin/escolher_estafeta_sheet.dart' show haQuantoTempo;
@@ -63,7 +64,7 @@ class _AdminDriversScreenState extends State<AdminDriversScreen>
         final data = await Supabase.instance.client
             .from('drivers')
             .select(
-              'id, user_id, name, phone, vehicle_type, is_online, approval_status, rating, total_deliveries, last_heartbeat_at',
+              'id, user_id, name, phone, vehicle_type, is_online, approval_status, rating, total_deliveries, last_heartbeat_at, priority_until',
             )
             .order('name');
         lista = List<Map<String, dynamic>>.from(data);
@@ -71,7 +72,7 @@ class _AdminDriversScreenState extends State<AdminDriversScreen>
         // Fallback se as colunas rating/total_deliveries não existirem.
         final data = await Supabase.instance.client
             .from('drivers')
-            .select('id, user_id, name, phone, vehicle_type, is_online, approval_status, last_heartbeat_at')
+            .select('id, user_id, name, phone, vehicle_type, is_online, approval_status, last_heartbeat_at, priority_until')
             .order('name');
         lista = List<Map<String, dynamic>>.from(data);
       }
@@ -275,6 +276,18 @@ class _AdminDriversScreenState extends State<AdminDriversScreen>
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(d['phone'] as String? ?? ''),
+                  // ganhos-simples 04/12/2026 (Bloco P): prioridade comprada
+                  // com tokens — passa à frente no despacho até esta hora.
+                  if ((DateTime.tryParse('${d['priority_until'] ?? ''}')
+                          ?.isAfter(DateTime.now().toUtc())) ??
+                      false)
+                    Text(
+                      'Prioridade ativa até ${dataHoraLisboa(d['priority_until'])} (comprada com tokens)',
+                      style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.success),
+                    ),
                   if (semSinal)
                     LigadoSemSinalLinha(
                       userId: (d['user_id'] ?? pres['user_id'])?.toString(),

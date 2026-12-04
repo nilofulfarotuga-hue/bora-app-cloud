@@ -22,13 +22,28 @@ import '../services/tvde_visibilidade.dart';
 
 import '../l10n/tr.dart';
 class ExtratoPrestadorSection extends StatefulWidget {
-  const ExtratoPrestadorSection({super.key, this.userId, this.admin = false});
+  const ExtratoPrestadorSection({
+    super.key,
+    this.userId,
+    this.admin = false,
+    this.so,
+    this.semanas = 4,
+  });
 
   /// Admin: ver o extrato de outra pessoa (a RPC só aceita p_user_id de admin).
   final String? userId;
 
   /// Admin: esconde o botão de alterar o MB Way (é da pessoa, não do painel).
   final bool admin;
+
+  /// ganhos-simples 04/12/2026: mostrar só uma parte do extrato, para as
+  /// sub-secções fechadas de "Histórico e detalhes" do ecrã Ganhos.
+  /// Valores: 'contas', 'trabalhos', 'dinheiro', 'acertos', 'taloes'.
+  /// `null` = o extrato inteiro, como antes.
+  final Set<String>? so;
+
+  /// Quantas semanas pedir ao servidor ao abrir.
+  final int semanas;
 
   @override
   State<ExtratoPrestadorSection> createState() =>
@@ -45,8 +60,11 @@ class _ExtratoPrestadorSectionState extends State<ExtratoPrestadorSection> {
   @override
   void initState() {
     super.initState();
+    _semanas = widget.semanas;
     _load();
   }
+
+  bool _mostra(String parte) => widget.so == null || widget.so!.contains(parte);
 
   Future<void> _load() async {
     setState(() {
@@ -196,30 +214,46 @@ class _ExtratoPrestadorSectionState extends State<ExtratoPrestadorSection> {
       );
     }
     final x = _x!;
+    final soUmaParte = widget.so != null && widget.so!.length == 1;
+    final semTaloes = !((x['taloes'] as List?)?.isNotEmpty ?? false);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _titulo('Contas com a Bora'.tr),
-        _contasCard(x),
-        const SizedBox(height: 16),
-        _titulo('Trabalhos, um a um'.tr),
-        _trabalhosList(x),
-        const SizedBox(height: 16),
-        if (((x['dinheiro_em_mao'] as Map?)?['linhas'] as List?)?.isNotEmpty ??
-            false) ...[
-          _titulo('Dinheiro em mão'.tr),
+        if (_mostra('contas')) ...[
+          if (!soUmaParte) _titulo('Contas com a Bora'.tr),
+          _contasCard(x),
+          const SizedBox(height: 16),
+        ],
+        if (_mostra('trabalhos')) ...[
+          if (!soUmaParte) _titulo('Trabalhos, um a um'.tr),
+          _trabalhosList(x),
+          const SizedBox(height: 16),
+        ],
+        if (_mostra('dinheiro') &&
+            (((x['dinheiro_em_mao'] as Map?)?['linhas'] as List?)?.isNotEmpty ??
+                false)) ...[
+          if (!soUmaParte) _titulo('Dinheiro em mão'.tr),
           _dinheiroEmMaoCard(Map<String, dynamic>.from(x['dinheiro_em_mao'] as Map)),
           const SizedBox(height: 16),
         ],
-        _titulo('Acerto semanal'.tr),
-        _acertosCard(x),
-        const SizedBox(height: 16),
-        if ((x['taloes'] as List?)?.isNotEmpty ?? false) ...[
-          _titulo('Talões (reembolsos)'.tr),
+        if (_mostra('acertos')) ...[
+          if (!soUmaParte) _titulo('Acerto semanal'.tr),
+          _acertosCard(x),
+          const SizedBox(height: 16),
+        ],
+        if (_mostra('taloes') && !semTaloes) ...[
+          if (!soUmaParte) _titulo('Talões (reembolsos)'.tr),
           _taloesCard(x['taloes'] as List),
           const SizedBox(height: 16),
         ],
-        _periodoSelector(),
+        if (_mostra('taloes') && semTaloes && soUmaParte)
+          Padding(
+            padding: const EdgeInsets.all(8),
+            child: Text('Sem talões neste período.'.tr,
+                style: TextStyle(color: AppColors.textSecondary)),
+          ),
+        if (widget.so == null || _mostra('acertos') || _mostra('taloes'))
+          _periodoSelector(),
       ],
     );
   }

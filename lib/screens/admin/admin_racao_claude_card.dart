@@ -2,6 +2,8 @@
 // /admin/motores. Mostra o saldo, a ração de hoje, o gasto de hoje por robô e os dias até o próximo
 // crédito, e deixa o Danilo mudar a ração. Model → Store → Screen: racao_claude_model.dart →
 // RacaoClaudeStore → este cartão.
+// 04/12/2026 (missão claude-mes-todo, B5): textos passados à regra de 04/12 (tudo pelo Claude, Haiku no
+// automático, travão por hora) e o gasto por robô com o modelo usado.
 
 import 'package:flutter/material.dart';
 
@@ -60,7 +62,8 @@ class _CartaoRacaoClaudeState extends State<CartaoRacaoClaude> {
           Text(
             'Ração = quanto o Claude pode gastar por dia. Deixe vazio para a automática '
             '(saldo ÷ dias até o próximo crédito: hoje ${_usd(r.racaoAutomaticaUsd)}). '
-            'Clientes nunca ficam sem resposta enquanto houver saldo; o robô do Jai espera pelo dia seguinte quando a ração acaba.',
+            'Passada a ração, o automático (Hermes, torre, agentes) fica todo no Haiku e o robô do Jai desce do Opus ao '
+            'Sonnet; clientes e a conversa com você nunca param enquanto houver saldo.',
             style: const TextStyle(fontSize: 13),
           ),
           const SizedBox(height: 10),
@@ -110,7 +113,7 @@ class _CartaoRacaoClaudeState extends State<CartaoRacaoClaude> {
           const Icon(Icons.savings_outlined, color: AppColors.primary),
           const SizedBox(width: 8),
           const Expanded(
-            child: Text('Ração de hoje (regra de 29/11: Claude só para quem fala com pessoas)',
+            child: Text('Ração de hoje (regra de 04/12: tudo pelo Claude, Haiku no automático)',
                 style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
           ),
           if (_store.carregando || _store.gravando)
@@ -130,7 +133,8 @@ class _CartaoRacaoClaudeState extends State<CartaoRacaoClaude> {
         } else if (r == null) {
           corpo = const Text('Carregando…', style: TextStyle(color: AppColors.textSubtle));
         } else {
-          final internos = r.porRoboHoje.where((g) => g.classe == 'interno').toList();
+          final internos = r.porRoboHoje.where((g) => g.internoForaDoHaiku).toList();
+          final passada = r.gastoHojeUsd >= r.racaoHojeUsd;
           corpo = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Wrap(spacing: 18, runSpacing: 8, children: [
               _kv('Saldo (crédito lido − gasto desde a leitura)', _usd(r.saldoUsd)),
@@ -139,25 +143,34 @@ class _CartaoRacaoClaudeState extends State<CartaoRacaoClaude> {
               _kv('Sobra hoje (passa para amanhã)', _usd(r.sobraHojeUsd < 0 ? 0 : r.sobraHojeUsd)),
               _kv('Dias até o próximo crédito', '${r.diasAteProximo} d'),
               _kv('Fatia guardada para os clientes', '${r.reservaClientesPct.toStringAsFixed(0)} % · Jai até ${_usd(r.limiteJaiUsd)}'),
-              _kv('Resgate do Emerson (Haiku só se TODOS os grátis falharem)', 'teto ${_usd(r.emersonTetoDiaUsd)}/dia'),
+              _kv('Travão por hora (limite do automático)', 'US\$ 1,00 ou 40 chamadas Sonnet por hora'),
             ]),
             const SizedBox(height: 8),
             Text(
-              r.gastoHojeUsd >= r.racaoHojeUsd
-                  ? 'Ração de hoje acabada: o robô do Jai espera por amanhã; clientes continuam no Claude enquanto houver saldo.'
-                  : 'Dentro da ração. Interno (Emerson, torre, juiz, agentes, radares, Dipsy) usa só os motores grátis.',
+              passada
+                  ? 'Ração de hoje passada: o automático (Hermes, torre, agentes) fica todo no Haiku até amanhã; '
+                      'clientes e a conversa com você continuam no Sonnet enquanto houver saldo.'
+                  : 'Dentro da ração. Clientes e a conversa com você: Sonnet. Automático (rondas, torre, fiscal, '
+                      'agentes, radares, Dipsy): Haiku, e só sobe ao Sonnet se o Haiku falhar 2 vezes no mesmo pedido.',
               style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: r.gastoHojeUsd >= r.racaoHojeUsd ? AppColors.accent : AppColors.primary),
+                  fontSize: 13, fontWeight: FontWeight.w600, color: passada ? AppColors.accent : AppColors.primary),
+            ),
+            const SizedBox(height: 4),
+            const Text(
+              'Travão por hora: se o automático passar de US\$ 1,00 numa hora (ou 40 chamadas Sonnet), o resto da hora '
+              'fica no Haiku e chega uma linha no seu Telegram (no máximo uma por hora). O Hermes nunca para. '
+              'Motores grátis só se o saldo da API (o crédito da Anthropic) chegar a zero.',
+              style: TextStyle(fontSize: 12, color: AppColors.textSubtle),
             ),
             if (internos.isNotEmpty) ...[
               const SizedBox(height: 6),
-              Text('Atenção: ${internos.length} robô(s) interno(s) gastaram Claude hoje — ver lista abaixo.',
-                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.error)),
+              Text(
+                  'Atenção: ${internos.length} robô(s) do automático usaram Sonnet ou Opus hoje (o Haiku falhou 2 vezes) '
+                  '— ver lista abaixo.',
+                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.accent)),
             ],
             const SizedBox(height: 10),
-            const Text('Gasto de hoje por robô (dia de Lisboa)', style: TextStyle(fontWeight: FontWeight.w600)),
+            const Text('Gasto de hoje por robô e modelo (dia de Lisboa)', style: TextStyle(fontWeight: FontWeight.w600)),
             if (r.porRoboHoje.isEmpty)
               const Padding(
                 padding: EdgeInsets.only(top: 2),
@@ -165,8 +178,10 @@ class _CartaoRacaoClaudeState extends State<CartaoRacaoClaude> {
               ),
             ...r.porRoboHoje.map((g) => Padding(
                   padding: const EdgeInsets.only(top: 2),
-                  child: Text('${g.robo} (${GastoRoboHoje.rotuloClasse(g.classe)}): ${_usd(g.usd)} · ${g.chamadas} chamadas',
-                      style: const TextStyle(fontSize: 13)),
+                  child: Text(
+                      '${g.robo} · ${GastoRoboHoje.rotuloModelo(g.modelo)} (${GastoRoboHoje.rotuloClasse(g.classe)}): '
+                      '${_usd(g.usd)} · ${g.chamadas} chamadas',
+                      style: TextStyle(fontSize: 13, color: g.internoForaDoHaiku ? AppColors.accent : null)),
                 )),
           ]);
         }

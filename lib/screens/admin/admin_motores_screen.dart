@@ -127,7 +127,7 @@ class _AdminMotoresScreenState extends State<AdminMotoresScreen> {
       child: Scaffold(
         backgroundColor: AppColors.background,
         appBar: BoraScreenAppBar(
-          title: 'Motores (Claude primeiro, depois o grátis)',
+          title: 'Motores (tudo pelo Claude; grátis só sem saldo)',
           actions: [
             IconButton(onPressed: _carregar, icon: const Icon(Icons.refresh), tooltip: 'Atualizar'),
           ],
@@ -357,10 +357,11 @@ String _dia(DateTime? d) {
 }
 
 String _prioridade(int p) => switch (p) {
-      // 29/11/2026: quem usa o Claude decide a classe do robô (tabela ia_robos_regra), não a prioridade.
-      1 => 'P1 (clientes: usa enquanto houver crédito)',
-      2 => 'P2 (interno: só grátis desde 29/11, salvo o robô do Jai)',
-      _ => 'P$p (interno: só grátis desde 29/11)',
+      // 04/12/2026 (regra do Danilo, substitui a de 29/11): tudo pelo Claude. Quem decide o modelo é a classe do
+      // robô (tabela ia_robos_regra): clientes e conversa com o Danilo em Sonnet, automático em Haiku.
+      1 => 'P1 (clientes: Sonnet enquanto houver crédito)',
+      2 => 'P2 (automático: Haiku; Sonnet só se o Haiku falhar 2 vezes)',
+      _ => 'P$p (automático: Haiku; passada a ração, só Haiku)',
     };
 
 /// Cartão do crédito, interruptores por robô e lições dos robôs. Lê tudo do [CreditoClaudeStore].
@@ -487,11 +488,13 @@ class _SeccaoClaude extends StatelessWidget {
       aviso = 'Crédito acabado: todos os robôs foram para a rotação grátis até o próximo crédito.';
       corAviso = AppColors.error;
     } else if (e.gastoHojeUsd >= parte) {
-      // 29/11/2026: regra nova — interno sempre no grátis; ração acabada só para o robô do Jai.
-      aviso = 'Parte do dia esgotada: o robô do Jai espera por amanhã; clientes continuam no Claude enquanto houver saldo.';
+      // 04/12/2026: regra nova — passada a parte do dia, o automático fica todo no Haiku (nunca vai ao grátis).
+      aviso = 'Parte do dia passada: o automático (Hermes, torre, agentes) fica todo no Haiku até amanhã; '
+          'clientes e a conversa com você continuam no Sonnet enquanto houver saldo.';
       corAviso = AppColors.accent;
     } else {
-      aviso = 'Dentro do ritmo: só os robôs que falam com pessoas usam o Claude; o interno usa a rotação grátis.';
+      aviso = 'Dentro do ritmo: tudo pelo Claude. Clientes e conversa com você em Sonnet; automático em Haiku '
+          '(com travão de US\$ 1,00 por hora). Grátis só se o saldo chegar a zero.';
       corAviso = AppColors.primary;
     }
 

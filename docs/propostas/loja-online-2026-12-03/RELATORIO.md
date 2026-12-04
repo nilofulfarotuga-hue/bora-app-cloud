@@ -42,3 +42,8 @@ quem aplica vê as fotos dos ligados antes.
   de documento (apoio de pulso que traz óleo de manutenção: falta rótulo CLP; desligado depois do Juiz, por prudência, a
   partir de um aviso dele), 2 desligados por peso incoerente na ficha da CJ (preço por confirmar). Portes reais em 27 (9
   variantes não-1.ª ficam estimadas). Preços 13,80 € a 92,42 € (o de 92,42 € está desligado). Refinador 7 → 8,5/10.
+- **C7 roupa-basica-inverno — APROVADO pelo Juiz com a correção que ele pediu (meias 2507150937311604100 desligadas:
+  composição contraditória).** 48 produtos: só 7 ligados; 9 à espera da composição das fibras (Reg. (UE) 1007/2011), 24
+  desligados por tamanhos, 5 sem tamanho na ficha, 3 para ver na foto. Roupa térmica e pijamas/pantufas ficam sem ligados
+  (a app esconde-as). Portes reais em 25. Preços 15,24 € a 70,62 €. **Nota:** este nicho só rende quando a app deixar
+  escolher o tamanho; e a regra da composição das fibras vale também para os têxteis que já estão à venda (ex. C4).

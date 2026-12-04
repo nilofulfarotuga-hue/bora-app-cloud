@@ -1,6 +1,6 @@
 # Loja Online — nicho 7 "Roupa básica de inverno" (proposta C7, 04/12/2026)
 
-Público (publico=true, ordem do Danilo de 04/12). 48 produtos da CJ (Leggings 8, Meias 10, Roupa térmica 9, Gorros, luvas e golas 11, Pijamas e pantufas 10). Preço = 2 x custo; custo = (preço CJ + envio estimado) x 0,95 (câmbio fixo prudente) + 3 € de direitos quando sai da China. Portes para Portugal: 25 reais da API da CJ (api_portes); 23 ESTIMADOS pela tabela dos nichos anteriores (CJPacket Ordinary I: 4,27 USD + 0,01335 USD/g + 0,70 USD), porque a CJ não devolveu os portes desses. Preços de 15,24 € a 70,62 €. 8 ligados, 8 à espera de certificado ou documento, 32 desligados por outro motivo. 0 vêm de armazém na UE.
+Público (publico=true, ordem do Danilo de 04/12). 48 produtos da CJ (Leggings 8, Meias 10, Roupa térmica 9, Gorros, luvas e golas 11, Pijamas e pantufas 10). Preço = 2 x custo; custo = (preço CJ + envio estimado) x 0,95 (câmbio fixo prudente) + 3 € de direitos quando sai da China. Portes para Portugal: 25 reais da API da CJ (api_portes); 23 ESTIMADOS pela tabela dos nichos anteriores (CJPacket Ordinary I: 4,27 USD + 0,01335 USD/g + 0,70 USD), porque a CJ não devolveu os portes desses. Preços de 15,24 € a 70,62 €. 7 ligados, 9 à espera de certificado ou documento, 32 desligados por outro motivo. 0 vêm de armazém na UE.
 
 Legenda: [UE] armazém na União Europeia (fica à frente na subcategoria); [DESTAQUE] o mais vendido da subcategoria entre os ligados; [DESLIGADO: motivo] entra com ativo=false.
 
@@ -15,13 +15,13 @@ Legenda: [UE] armazém na União Europeia (fica à frente na subcategoria); [DES
 - Collants forrados grossos com pé, pretos (300 g) — 38,56 € (custo 19,28 €; CJ 7,89 USD + envio estimado ~9,24 USD; 320 g; listed 56; armazém China; SKU CJJS182728515OL; cj:1693506721999753216) [DESLIGADO: tamanho: a ficha não diz o tamanho nem para que medidas serve; pedir ao fornecedor] variante: Black 1 Piece-300g With Feet (não é a 1.ª variante: portes por estimativa); a 1.ª era cor de pele de 600 g (a mais grossa e mais cara, 10,36 USD); a 1.ª foto vem do alicdn: ver se tem marca d'água
 - Collants forrados de inverno, cor de pele, tamanho único — 18,40 € (custo 9,20 €; CJ 1,51 USD + portes CJ para PT 5,02 USD (CJPacket Ordinary, 5-9 dias); 100 g; listed 41; armazém China; SKU CJYD231854401AZ; cj:2503071139441628000) variante: Medium Nude Color-Average Size; há também preto noutra variante
 
-## Meias (10 produtos, 3 ligados)
+## Meias (10 produtos, 2 ligados)
 
 - Meias fofas de inverno de senhora, 3 pares, tamanho único — 18,06 € (custo 9,03 €; CJ 0,81 USD + portes CJ para PT 5,54 USD (CJPacket Ordinary, 5-9 dias); 140 g; listed 356; armazém China; SKU CJWZ135960101AZ; cj:1462701148506034176) [DESTAQUE] variante: Combination1-3pairs; as cores da 'combinação 1' não vêm na ficha: ver na foto (e que não tem bonecos)
 - Meias de turco grossas de homem, cinzento-escuro, tamanho único — 19,78 € (custo 9,89 €; CJ 2,75 USD + portes CJ para PT 4,50 USD (CJPacket Ordinary, 5-9 dias); 60 g; listed 293; armazém China; SKU CJNSFJWZ00448-Dark grey; cj:E7982E1E-BD09-441A-B428-A1E34ABCE2BD) variante: Dark grey; o nome diz 'wool' mas a ficha diz algodão: escrevi algodão
 - Polainas de malha para as pernas, pretas — 20,22 € (custo 10,11 €; CJ 1,23 USD + envio estimado ~6,25 USD; 96 g; listed 152; armazém China; SKU CJNSFSWZ00156-Black; cj:5B286583-0BA6-4205-BC56-9093251D8CE8) [DESLIGADO: tamanho: a ficha não diz o tamanho nem para que medidas serve; pedir ao fornecedor] variante: Black (não é a 1.ª variante: portes por estimativa); a 1.ª era roxa; ficha quase vazia: ver na foto se são polainas ou meias altas
 - Meias de turco grossas de homem, cinzento-escuro, 5 pares — 34,02 € (custo 17,01 €; CJ 4,53 USD + portes CJ para PT 10,22 USD (CJPacket Ordinary, 5-9 dias); 500 g; listed 130; armazém China; SKU CJNSFJWZ00626-Dark Grey-Q5 pcs; cj:E1E1E0B2-D17C-49F8-BA7B-D3FD706036DF) [DESLIGADO: composição incompleta (a ficha só diz 28 % lã): pedir ao fornecedor a composição completa (Reg. (UE) 1007/2011)] variante: Dark Grey-Q5 pcs; 'Q5 pcs' lido como 5 pares (500 g, 4,53 USD; 1 par custa 0,73 USD): confirmar; o nome diz 'rabbit wool': não se escreveu; o resto da composição não vem na ficha
-- Meias grossas de inverno pretas, 2 pares, tamanho único — 23,30 € (custo 11,65 €; CJ 2,91 USD + portes CJ para PT 6,19 USD (CJPacket Ordinary, 5-9 dias); 190 g; listed 102; armazém China; SKU CJWZ243091501AZ; cj:2507150937311604100) variante: Black 2Pair-One size; a ficha contradiz-se (nome merino, cor 'cashmere', tecido algodão): escreveu-se só algodão; confirmar a composição completa
+- Meias grossas de inverno pretas, 2 pares, tamanho único — 23,30 € (custo 11,65 €; CJ 2,91 USD + portes CJ para PT 6,19 USD (CJPacket Ordinary, 5-9 dias); 190 g; listed 102; armazém China; SKU CJWZ243091501AZ; cj:2507150937311604100) [DESLIGADO: composição contraditória na ficha (lã/merino/caxemira vs algodão): pedir ao fornecedor a composição completa (Reg. (UE) 1007/2011)] variante: Black 2Pair-One size; a ficha contradiz-se (nome merino, cor 'cashmere', tecido algodão): escreveu-se só algodão; confirmar a composição completa
 - Meias de algodão pretas e brancas, tamanho 36 a 42 — 16,12 € (custo 8,06 €; CJ 0,83 USD + portes CJ para PT 4,50 USD (CJPacket Ordinary, 5-9 dias); 60 g; listed 99; armazém China; SKU CJWZ115857201AZ; cj:1400627372981620736) [DESLIGADO: o nome diz 'funny socks': pode ter desenhos ou personagens; ver a foto antes de ligar] variante: Black-36to42; 'Black and white A2-3' na ficha
 - Meias de casa forradas com sola de pintas, cinzentas — 25,94 € (custo 12,97 €; CJ 3,79 USD + envio estimado ~6,71 USD; 130 g; listed 92; armazém China; SKU CJNSFSWZ00383-Grey-1pc; cj:0D494F58-DEBF-4197-9B3A-A7CCCD138381) [DESLIGADO: tamanho: a ficha não diz o tamanho nem para que medidas serve; pedir ao fornecedor] variante: Grey-1pc (não é a 1.ª variante: portes por estimativa); a 1.ª era um pack de 5 cores (24,28 USD, 650 g); só 1 foto
 - Meias de turco grossas de senhora, pretas, tamanho único — 16,08 € (custo 8,04 €; CJ 0,71 USD + portes CJ para PT 4,59 USD (CJPacket Ordinary, 5-9 dias); 67 g; listed 82; armazém China; SKU CJYD192192901AZ; cj:1735629569098522624) [DESLIGADO: composição por confirmar: a ficha diz só «lã», a 0,71 USD o par; pedir a composição completa ao fornecedor (Reg. (UE) 1007/2011)] variante: Terry Wool Socks Black-Free Size; 0,71 USD é pouco para meias de lã: a composição fica só como o fornecedor diz
@@ -70,11 +70,11 @@ Legenda: [UE] armazém na União Europeia (fica à frente na subcategoria); [DES
 ## Contagem por subcategoria
 
 - leggings: 8 produtos, 2 ligados, 0 na UE
-- meias: 10 produtos, 3 ligados, 0 na UE
+- meias: 10 produtos, 2 ligados, 0 na UE
 - roupa-termica: 9 produtos, 0 ligados, 0 na UE
 - gorros-luvas: 11 produtos, 3 ligados, 0 na UE
 - pijamas-pantufas: 10 produtos, 0 ligados, 0 na UE
-- TOTAL: 48 produtos, 8 ligados, 0 na UE
+- TOTAL: 48 produtos, 7 ligados, 0 na UE
 
 ## Antes de abrir
 - Portes reais da api_portes para as variantes escolhidas (23 não são a 1.ª variante: portes por estimativa).

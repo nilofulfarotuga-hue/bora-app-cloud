@@ -36,7 +36,7 @@
  "cabecalho": [
   "ESCOLHA: 48 dos 60 pids da fase A (leggings 8 (6 desligados), meias 10 (7 desligados), roupa-termica 9 (9 desligados), gorros-luvas 11 (8 desligados), pijamas-pantufas 10 (10 desligados)); 8 ligados. A app vende 1 SKU por produto e o cliente não escolhe tamanho: só fica ligado o que tem tamanho único dito na ficha. Variante = a 1.ª da CJ, salvo 23 trocadas (tamanho M ou do meio, cor lisa, 1 unidade).",
   "FORA (12): modelar/levantar o rabo na ficha (1693487761937928192 e 2411130138331623300 'hip lifting, shaping'; 1585868249273741312 'body sculpting'); letras ou bonecos (2503190841241623400 'English Embroidery' e 'Kitten'; 2508110902511605900 'Letters' bordadas; 1737430301426593792 'snow monster'); etiquetas de pele com marca (2507020346141603200 'leather tag', 'GH mark'); roupa de bebé (6CF56905, 1 a 3 anos); 'couro verdadeiro' a 2 USD e tamanho 'Other' (1708327322962636800); meias que a ficha diz médicas e de verão (1391304210489937920); variante sem cor nem tamanho ('Men's No 1', 1602602650724478976); camisola na categoria de casacos, 600 g e 12 USD, não é roupa térmica básica (1688101871954698240).",
-  "DESLIGADOS (40): 24 com tamanhos (S/M/L, números de calçado, normal/grande): fica o M ou o do meio no título, até a app vender mais de 1 SKU por produto; 5 em que a ficha não diz tamanho nenhum (collants 1693172402366197760 e 1693506721999753216, polainas 5B286583, meias de casa 0D494F58, luvas B32EB568, esta também com 'bordado'); 8 por composição das fibras em falta, incompleta ou duvidosa (Reg. (UE) 1007/2011: 0E929729, 9AECB026, 6856EB37 sem nada; E1E1E0B2 só 28 % lã; 1586975827936423936 só 21 a 30 % acrílico; 8E105828 só 74 % viscose; 1735629569098522624 e 1554742796668645376 dizem só 'lã' a 0,71 e 2,09 USD); 3 a ver na foto (gorro 1574295589251198976 com 'Patch', gorro 1693801837792595968 com 'Mea' no nome, meias 1400627372981620736 'funny socks'). Nenhum espera certificado.",
+  "DESLIGADOS (41): 24 com tamanhos (S/M/L, números de calçado, normal/grande): fica o M ou o do meio no título, até a app vender mais de 1 SKU por produto; 5 em que a ficha não diz tamanho nenhum (collants 1693172402366197760 e 1693506721999753216, polainas 5B286583, meias de casa 0D494F58, luvas B32EB568, esta também com 'bordado'); 9 por composição das fibras em falta, incompleta, duvidosa ou contraditória (Reg. (UE) 1007/2011: 2507150937311604100 diz algodão mas o nome diz lã merino/caxemira; 0E929729, 9AECB026, 6856EB37 sem nada; E1E1E0B2 só 28 % lã; 1586975827936423936 só 21 a 30 % acrílico; 8E105828 só 74 % viscose; 1735629569098522624 e 1554742796668645376 dizem só 'lã' a 0,71 e 2,09 USD); 3 a ver na foto (gorro 1574295589251198976 com 'Patch', gorro 1693801837792595968 com 'Mea' no nome, meias 1400627372981620736 'funny socks'). Nenhum espera certificado; os 9 da composição esperam um documento do fornecedor.",
   "PORTES: 25 com os portes reais da CJ para PT (api_portes: o método mais barato que chega em 20 dias ou menos, ordem da Claude.ai de 04/12 09:33); 23 estimados (variante que não é a 1.ª ou sem portes)",
   "ARMAZÉM: a ficha da CJ não traz stock por país; a api_portes calcula sempre a sair da China, por isso todos contam como China (3 € de direitos, 7 a 17 dias; 7 a 18 quando o método da CJ leva até 16 dias)"
  ],
@@ -349,7 +349,7 @@
    "sku": "CJWZ243091501AZ",
    "sub": "meias",
    "titulo": "Meias grossas de inverno pretas, 2 pares, tamanho único",
-   "descricao": "Pack de 2 pares de meias grossas e lisas de inverno, em caixa. Cor preta, tamanho único, segundo o fornecedor. Tecido: algodão, segundo o fornecedor.",
+   "descricao": "Pack de 2 pares de meias grossas e lisas de inverno, em caixa. Cor preta, tamanho único, segundo o fornecedor.",
    "imagens": [
     "https://oss-cf.cjdropshipping.com/product/2025/07/15/09/741065a3-1b81-4345-b31d-b95c4d117bc5_fine.jpeg",
     "https://oss-cf.cjdropshipping.com/product/2025/07/15/09/39ca5f59-476f-44ee-94ea-f2702975c0bd_fine.jpeg",
@@ -368,8 +368,8 @@
     "metodo": "CJPacket Ordinary",
     "dias": "5-9"
    },
-   "ativo": true,
-   "motivo_desligado": null,
+   "ativo": false,
+   "motivo_desligado": "composição contraditória na ficha (lã/merino/caxemira vs algodão): pedir ao fornecedor a composição completa (Reg. (UE) 1007/2011)",
    "extra_lista": "variante: Black 2Pair-One size; a ficha contradiz-se (nome merino, cor 'cashmere', tecido algodão): escreveu-se só algodão; confirmar a composição completa"
   },
   {

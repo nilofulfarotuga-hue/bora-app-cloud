@@ -14,7 +14,7 @@
 -- PORTES: 43 com os portes reais da CJ para PT (api_portes: o método mais barato que chega em 20 dias ou menos, ordem da Claude.ai de 04/12 09:33); 6 estimados (variante que não é a 1.ª ou sem portes)
 -- ARMAZÉM: a ficha da CJ não traz stock por país; a api_portes calcula sempre a sair da China, por isso todos contam como China (3 € de direitos, 7 a 17 dias; 7 a 18 quando o método da CJ leva até 16 dias)
 -- MARCA NA FOTO (5): a Claude.ai viu as fotos antes de aplicar (04/12 10:10, e2e_log 22222) e desligou 43BAA03D (banda com «Imyogaer»); C645D8ED (bandas «SKAN»); 6E277210 (corda com marca pixelada na pega); 1381940820613140480 (braçadeira «COTEO»); 1397087251690819584 (cinto «YIPINU», e ainda traz garrafa). Ficam 28 ligados, igual à produção.
--- FOTOS (regra da Claude.ai de 04/12 10:10): foto com marca, logótipo de carro ou embalagens de marca ao fundo fica fora ou desligada com o motivo 'marca na foto'. Daqui não se veem as fotos (a CJ dá 403): a Claude.ai vê as fotos dos ligados antes de aplicar e desliga os que tiverem marca.
+-- FOTOS (regra da Claude.ai de 04/12 10:10): foto com marca, logótipo de carro ou embalagens de marca ao fundo fica fora ou desligada com o motivo 'marca na foto'; também cadeados com o losango TSA/Travel Sentry e qualquer marca de certificação desenhada na foto (CE, TÜV, GS, FDA…), que não se pode provar (Claude.ai, 04/12 11:00). Daqui não se veem as fotos (a CJ dá 403): a Claude.ai vê as fotos dos ligados antes de aplicar e desliga os que tiverem marca.
 
 -- 1) O nicho, PÚBLICO (publico=true), por ordem do Danilo de 04/12 às 09:17: aparece na app; só os ligados se veem.
 insert into public.loja_online_nichos (slug, nome, ordem, ativo, publico)

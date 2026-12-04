@@ -29,24 +29,25 @@
   }
  ],
  "cabecalho": [
-  "ESCOLHA: 39 dos 48 pids da fase A (organizacao-mala 10, conforto-viagem 7, seguranca-mala 10, arrumacao-viagem 12); 26 ligados, 13 desligados (4 pelo refinador). Variante = sempre a 1.ª da CJ.",
+  "ESCOLHA: 39 dos 48 pids da fase A (organizacao-mala 10, conforto-viagem 7, seguranca-mala 10, arrumacao-viagem 12); 24 ligados, 15 desligados (4 pelo refinador, 2 pela Claude.ai: marca na foto). Variante = sempre a 1.ª da CJ.",
   "FORA (9): saco de sapatos transparente com ficha incoerente (fala de sapatos de senhora e salto, sem medidas) (1393457685470515200); conjunto de 5 sacos de rede a ~47 € (10,09 USD + 11,73 de portes), repetido de conjuntos mais baratos (1680030527069364224); almofada de pescoço com texto de anúncio de marca («TRVL+ Pillow», «patented design») e promessas contra dores (1474991593315504128); almofada com ficha vazia que só repete o nome e fala em «cervical» (594DC3B4); almofada insuflável com marca na ficha («Brand: Qimulin») (A9D6456C); máscara de compressa quente/fria contra «fadiga ocular» e «febre» (promessa de saúde) (1721805942188154880); kit máscara + almofada de 1 kg, ficha copiada do 1397526565356703744 (nome diz seda, material diz poliéster), ~55 € (1729802385800826880); «correia» de trolley que não se percebe o que é, sem material, 9,72 USD (9D9D80B2); cinta com cadeado da série «Travelkin» (marca) e variantes com a sigla de certificação americana (84272DF3). Nada elétrico, LED, a pilha ou bateria; sem adaptadores de tomada nem balanças eletrónicas (já fora na fase A).",
   "DESLIGADOS (13): têxteis sem composição das fibras ou com composição incompleta (Reg. (UE) 1007/2011): 9A645A95, 479E2C57, 34D7CB94, 2411190532531619600 (máscaras e almofadas; a do dónute também tem de ser vista na foto por parecer peluche); 1410063618946502656 (a ficha diz seda de amoreira e o campo do material diz plástico); 1397526565356703744 (poliéster e poliuretano sem percentagens, pelo refinador); 2611181213041630500 (quantidade por confirmar: 8 peças no nome, 3 na embalagem); 82074080 (cor por confirmar: variante rosa e o texto da CJ diz cinzento, pelo refinador); 1744620225926008832 (cadeado: o nome fala em chave e em código e a ficha não diz o mecanismo, pelo refinador); 1547849520900485120 e 35F7A48E (etiquetas a 19,46 € e 19,96 €, contra 15-16 € das outras; material por confirmar: pele de vaca numa, PU/«leather» na outra; a 35F7A48E pelo refinador); 4D1BE6CD e B30B260F (preço por confirmar: 42,12 € e 50,64 € com os portes reais).",
   "PORTES: 39 com os portes reais da CJ para PT (api_portes: o método mais barato que chega em 20 dias ou menos, ordem da Claude.ai de 04/12 09:33); 0 estimados (variante que não é a 1.ª ou sem portes)",
-  "ARMAZÉM: a ficha da CJ não traz stock por país; a api_portes calcula sempre a sair da China, por isso todos contam como China (3 € de direitos, 7 a 17 dias; 7 a 18 quando o método da CJ leva até 16 dias)"
+  "ARMAZÉM: a ficha da CJ não traz stock por país; a api_portes calcula sempre a sair da China, por isso todos contam como China (3 € de direitos, 7 a 17 dias; 7 a 18 quando o método da CJ leva até 16 dias)",
+  "MARCA NA FOTO (2): a Claude.ai viu as fotos antes de aplicar (04/12 11:00, e2e_log 22253) e desligou 1624607285005791232 (cadeado com o losango vermelho TSA/Travel Sentry (marca licenciada, não se prova que é verdadeira)); 2502050236391611400 (cadeado com o losango vermelho TSA/Travel Sentry (marca licenciada, não se prova que é verdadeira)). Ficam 24 ligados, igual à produção."
  ],
  "lista_intro": [],
  "lista_fim": [
   "## Antes de abrir",
   "- Portes: os 39 têm os portes reais da api_portes (fase_b.py portes, md5 bc2a2f97c4d6aeb406bc3458a7958243), todos com a 1.ª variante.",
-  "- Cadeados: 1624607285005791232 e 2502050236391611400 ligados (a ficha diz abertura por código; o nome da CJ traz a sigla de uma certificação americana, que não se escreveu em lado nenhum). O 1744620225926008832 ficou desligado: o nome diz «chave» e «código» e a ficha não descreve o mecanismo; confirmar com o fornecedor (ou na foto) e só então voltar a escrever «de código» no texto.",
+  "- Cadeados: 1624607285005791232 e 2502050236391611400 desligados pela Claude.ai (marca na foto: losango vermelho TSA/Travel Sentry, marca licenciada que não se prova). O 1744620225926008832 ficou desligado: o nome diz «chave» e «código» e a ficha não descreve o mecanismo; confirmar com o fornecedor (ou na foto) e só então voltar a escrever «de código» no texto.",
   "- Frascos de viagem 2602260256371600200 e FA3ADCFD: ligados só para cosmética (champô, gel, cremes), com o aviso de não usar com alimentos nem bebidas. O FA3ADCFD fala em FDA e em PET «food grade» na ficha: não se escreveu.",
   "- Conforto em viagem fica só com 1 ligado em 7 (almofada insuflável 1414094985904656384, PVC flocado: não é têxtil). A máscara 3D 1397526565356703744 desligou-se: a ficha diz poliéster e poliuretano sem percentagens e o Reg. (UE) 1007/2011 pede a percentagem de cada fibra. Nenhuma das outras fichas traz a composição (9A645A95 só diz espuma; 479E2C57, 34D7CB94 e 2411190532531619600 não dizem nada; 1410063618946502656 contradiz-se entre seda e plástico). Pedir ao fornecedor a composição em percentagem das 6; com ela, ligam-se. A 2411190532531619600 (dónute): ver também se parece peluche.",
   "- Ver as fotos (não se conseguiram abrir daqui: o proxy recusa cf.cjdropshipping.com): estampados da etiqueta 1430742215432474624 e da capa F5B14197 (sem personagens nem marcas); letras na necessaire 1757964654749429760 (marca?); cor do conjunto 82074080 (desligado: o texto da CJ fala em cinzento, a variante é rosa); como se prende a etiqueta metálica 1577998642798145536.",
   "- Sem medidas na ficha: 2603171149031616200, DE6B64BE, 1752620057236086784, 1535182619825156096, 1365629399113797632, 1757964654749429760, F5B14197, 1744620225926008832, 2502050236391611400. 1440564545134399488: as 3 medidas da ficha não batem com os nomes das variantes. 1415295247579222016: falta o comprimento da cinta.",
   "- Preços: sacos dobráveis 4D1BE6CD (42,12 €; portes de 17,82 USD para 270 g, estranho) e B30B260F (50,64 €, 1150 g) desligados até confirmar; etiquetas 1547849520900485120 (19,46 €) e 35F7A48E (19,96 €) desligadas pelo preço, porque as outras 3 etiquetas ficam a 15-16 €: só valem a pena se o fornecedor provar a pele (1547849520900485120) ou baixar o preço.",
   "- 1403275093722927104: o nome da CJ fala de bloqueio RFID; não se escreveu (pede prova).",
-  "- Produtos parecidos: 4 sacos de sapatos (31392F67, 1534139353864351744, DE6B64BE, 1409785887499358208) e 2 cadeados de código ligados; não se tiraram para não baixar de 8. Ligados por subcategoria: organização da mala 8 de 10, conforto em viagem 1 de 7, segurança da mala 7 de 10, arrumação de viagem 10 de 12."
+  "- Produtos parecidos: 4 sacos de sapatos (31392F67, 1534139353864351744, DE6B64BE, 1409785887499358208) e 2 cadeados de código; não se tiraram para não baixar de 8. Ligados por subcategoria: organização da mala 8 de 10, conforto em viagem 1 de 7, segurança da mala 5 de 10, arrumação de viagem 10 de 12."
  ],
  "produtos": [
   {
@@ -559,9 +560,9 @@
     "metodo": "CJPacket Ordinary",
     "dias": "5-9"
    },
-   "ativo": true,
-   "motivo_desligado": null,
-   "extra_lista": "variante: Black; o nome da CJ traz a sigla de uma certificação americana: não se escreveu"
+   "ativo": false,
+   "motivo_desligado": "marca na foto",
+   "extra_lista": "variante: Black; o nome da CJ traz a sigla de uma certificação americana: não se escreveu; desligado pela Claude.ai ao ver as fotos (04/12 11:00, e2e_log 22253): cadeado com o losango vermelho TSA/Travel Sentry (marca licenciada, não se prova que é verdadeira)"
   },
   {
    "id": "2407160535171600700",
@@ -816,9 +817,9 @@
     "metodo": "CJPacket Ordinary",
     "dias": "5-9"
    },
-   "ativo": true,
-   "motivo_desligado": null,
-   "extra_lista": "variante: Black; parecido com o 1744620225926008832; a sigla de certificação americana do nome não se escreveu"
+   "ativo": false,
+   "motivo_desligado": "marca na foto",
+   "extra_lista": "variante: Black; parecido com o 1744620225926008832; a sigla de certificação americana do nome não se escreveu; desligado pela Claude.ai ao ver as fotos (04/12 11:00, e2e_log 22253): cadeado com o losango vermelho TSA/Travel Sentry (marca licenciada, não se prova que é verdadeira)"
   },
   {
    "id": "2602260256371600200",

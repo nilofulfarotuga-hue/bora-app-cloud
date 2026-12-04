@@ -87,4 +87,4 @@ Legenda: [UE] armazém na União Europeia (fica à frente na subcategoria); [DES
 - 487E36B0 (tapete EVA verde): a ficha diz que a embalagem traz também um bloco de ioga; confirmar na foto e, se trouxer, acrescentá-lo à descrição.
 - Revisão do refinador (04/12): tiradas as marcas registadas Lycra e Tritan dos textos (ficou elastano e copoliéster).
 
-**Fotos:** FOTOS (regra da Claude.ai de 04/12 10:10): foto com marca, logótipo de carro ou embalagens de marca ao fundo fica fora ou desligada com o motivo 'marca na foto'. Daqui não se veem as fotos (a CJ dá 403): a Claude.ai vê as fotos dos ligados antes de aplicar e desliga os que tiverem marca.
+**Fotos:** FOTOS (regra da Claude.ai de 04/12 10:10): foto com marca, logótipo de carro ou embalagens de marca ao fundo fica fora ou desligada com o motivo 'marca na foto'; também cadeados com o losango TSA/Travel Sentry e qualquer marca de certificação desenhada na foto (CE, TÜV, GS, FDA…), que não se pode provar (Claude.ai, 04/12 11:00). Daqui não se veem as fotos (a CJ dá 403): a Claude.ai vê as fotos dos ligados antes de aplicar e desliga os que tiverem marca.

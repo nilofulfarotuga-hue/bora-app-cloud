@@ -79,3 +79,6 @@ quem aplica vê as fotos dos ligados antes.
   19 ligados (2 regadores, 8 ferramentas, 2 vasos, 7 comedouros/casas), 1 à espera da composição, 14 por outro motivo. Preços
   ainda com portes estimados (ligados 17,26 € a 45,98 €). Quando chegar a api_portes: `fase_b.py portes_sql jardim-exterior` →
   `portes.json` → md5 → `fase_b.py portes` → gerar → Juiz.
+- **Produção (Claude.ai, 04/12 11:00, e2e_log 22253):** C10, C11, C12 e C15 aplicados do commit d4c2376, públicos. Ao ver as
+  fotos desligou 3 (2 cadeados com o losango TSA/Travel Sentry, 1 fita «GIANTOP»). Repo igual à produção: ligados decoração 15,
+  viagem 24, bricolage 8, bebé 6. Regra das fotos alargada (TSA e marcas de certificação). Faltam o C13 (portes de 05/12) e o C14.

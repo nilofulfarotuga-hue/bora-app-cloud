@@ -68,3 +68,6 @@ Foto com marca, logótipo de carro ou embalagens de marca ao fundo fica fora ou 
 vê as fotos dos ligados antes de aplicar cada nicho (daqui a CJ dá 403). Na 1.ª aplicação (C5 a C8, commit 9773822) desligou
 8 por isto (e2e_log 22222): 5 no desporto e 3 no carro; o repo foi acertado para ficar igual à produção. O Juiz verifica que
 nenhum produto com essa marcação está ligado e que nenhum texto fala de marca ou logótipo de terceiros.
+Na 2.ª aplicação (C10, C11, C12, C15, commit d4c2376, e2e_log 22253) desligou mais 3: os 2 cadeados da viagem (losango
+TSA/Travel Sentry) e a fita de 3 m da bricolage («GIANTOP»). Regra alargada: cadeados TSA e qualquer marca de certificação
+desenhada na foto ficam fora ou desligados.

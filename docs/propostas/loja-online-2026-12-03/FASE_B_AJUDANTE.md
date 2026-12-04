@@ -64,3 +64,5 @@ alertas (fotos com marca, tamanhos, dúvidas de certificado).
 13. **Composição com mais de uma fibra** (Juiz, 04/12): o Reg. (UE) 1007/2011 (art. 9.º) pede a percentagem exata de cada fibra,
    por ordem decrescente. Intervalos ("40-45 %") ou fibras sem percentagens ("poliéster e poliuretano") = desligado com
    "composição incompleta / em intervalos: pedir as percentagens exatas".
+   Acrescento da Claude.ai (04/12 11:00): também ficam fora ou desligados os cadeados com o losango TSA/Travel Sentry e
+   qualquer marca de certificação desenhada na foto ou referida na ficha (CE, TÜV, GS, FDA…): não se pode provar.

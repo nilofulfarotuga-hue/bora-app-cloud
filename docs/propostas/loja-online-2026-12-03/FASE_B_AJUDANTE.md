@@ -45,6 +45,15 @@ Pasta: `docs/propostas/loja-online-2026-12-03/` (corre os comandos daqui). Supab
 9. Prova local: `python3 -I gerar_nicho.py fase-b/<slug>.entrada.json /tmp/claude-0/s/493532217136/scratchpad/t` tem de
    correr sem erro (não escrevas os .sql na pasta do ramo; isso é comigo).
 
+10. **Portes reais** (quando já há `api_portes` do nicho; regra da Claude.ai de 04/12 09:33: sai sempre da China, o método
+   mais barato que chega em 20 dias ou menos): `python3 -I fase_b.py portes_sql <slug>` → corre o SQL → escreve o objeto
+   `portes` TAL E QUAL em `fase-b/<slug>.portes.json` → `python3 -I fase_b.py portes_md5 fase-b/<slug>.portes.json` tem
+   de dar o mesmo md5 → `python3 -I fase_b.py portes fase-b/<slug>.entrada.json fase-b/<slug>.portes.json`. Só os produtos
+   com a 1.ª variante recebem o porte real; os outros ficam com a estimativa.
+11. Têxteis (Reg. (UE) 1007/2011): um têxtil só fica ligado se a ficha der a composição das fibras e a descrição a disser
+   ("segundo o fornecedor"); sem ela, desligado com "falta a composição das fibras (Reg. (UE) 1007/2011): pedir ao fornecedor".
+   Químicos/líquidos que venham no produto (óleos, géis, sprays, perfumes): desligado com "falta rótulo CLP / ficha de segurança".
+
 ## Relatório (curto, em português)
 Quantos por subcategoria (total/desligados), o que saiu e porquê, variantes que não são a 0, resultado do `verificar`, e
 alertas (fotos com marca, tamanhos, dúvidas de certificado).

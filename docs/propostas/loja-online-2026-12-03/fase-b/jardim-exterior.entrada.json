@@ -29,22 +29,23 @@
   }
  ],
  "cabecalho": [
-  "ESCOLHA: 34 dos 36 pids da fase A (rega 7 (5 desligados), ferramentas 9 (1 desligado), vasos 9 (4 desligados), aves 9 (1 desligado)); 23 ligados, 11 desligados. Público (ordem do Danilo de 04/12). Variante = a 1.ª da CJ, salvo 1 trocada (mangueira extensível 1400650536222593024: Black-50ft-EU em vez de Black-50ft-US, por o encaixe americano não servir cá).",
-  "FORA (2): regador de aço inoxidável 1386992372705005568 (a ficha diz 'Brand: E-PALACE': marca); mangueira metálica de 30 m 2411010158591625400 (ficha quase vazia, só 'Material: Stainless steel', 4,9 kg, e repete a mangueira metálica 1506155776640036864). Já fora na fase A: luvas (EPI) e luzes solares/LED (CE). Nada elétrico, solar, a pilha, com LED ou com bomba; sem temporizadores de rega, fontes, adubos, pesticidas, herbicidas, repelentes, sementes nem comida para aves; nenhuma marca no nome ou na ficha dos que ficaram.",
-  "DESLIGADOS (11): rega 5: agulheta 2603240651381611900 (sem medidas nem encaixe), mangueira metálica 1506155776640036864 (rosca europeia ou americana por confirmar; a embalagem diz 30,5 m para a variante de 7,5 m), mangueiras extensíveis A8EC0706 e 1400650536222593024 (falta o material do tubo: a ficha só diz o da pistola e das peças de alumínio), aspersor AB05D43B (ficha curta: não diz como liga); ferramentas 1: etiquetas de PVC 12FC11A9 (não diz quantas traz); vasos 4: bolsa de feltro 5DB675D3 (têxtil sem composição das fibras, Reg. (UE) 1007/2011, e sem medidas), vasos 19FBEEB1, 1641962352776056832 e 2409070701311625000 (sem medidas, como no C10); aves 1: casinha 1411202117389127680 (sem medidas e sem se saber se é ninho ou enfeite). Nenhum espera certificado CE: nada elétrico entrou.",
-  "PORTES: estimativa até chegarem os da api_portes (a Claude.ai corre-os a 05/12 de manhã); entram com fase_b.py portes",
-  "ARMAZÉM: a ficha não traz stock por país; fica China até os portes dizerem de onde sai"
+  "ESCOLHA: 34 dos 36 pids da fase A (rega 7 (5 desligados), ferramentas 9 (1 desligado), vasos 9 (7 desligados), aves 9 (2 desligados)); 19 ligados, 15 desligados. Público (ordem do Danilo de 04/12). Variante = a 1.ª da CJ, salvo 1 trocada (mangueira extensível 1400650536222593024: Black-50ft-EU em vez de Black-50ft-US, por o encaixe americano não servir cá).",
+  "FORA (2): regador de aço 1386992372705005568 (a ficha traz uma marca no campo 'Brand'); mangueira metálica de 30 m 2411010158591625400 (ficha quase vazia, só 'Material: Stainless steel', 4,9 kg, e repete a mangueira metálica 1506155776640036864). Já fora na fase A: luvas (EPI) e luzes solares/LED (CE). Nada elétrico, solar, a pilha, com LED ou com bomba; sem temporizadores de rega, fontes, adubos, pesticidas, herbicidas, repelentes, sementes nem comida para aves; nenhuma marca no nome ou na ficha dos que ficaram.",
+  "DESLIGADOS (15): rega 5: agulheta 2603240651381611900 (sem medidas nem encaixe), mangueira metálica 1506155776640036864 (rosca europeia ou americana por confirmar; a embalagem diz 30,5 m para a variante de 7,5 m), mangueiras extensíveis A8EC0706 e 1400650536222593024 (falta o material do tubo: a ficha só diz o da pistola e das peças de alumínio), aspersor AB05D43B (ficha curta: não diz como liga); ferramentas 1: etiquetas de PVC 12FC11A9 (não diz quantas traz); vasos 7: bolsa de feltro 5DB675D3 (têxtil sem composição das fibras, Reg. (UE) 1007/2011, e sem medidas), vasos 19FBEEB1, 1641962352776056832 e 2409070701311625000 (sem medidas, como no C10), e pelo refinador o suporte de tubos de vidro 1450026393353195520 (não diz quantos tubos traz), o vaso de pinho 1642335409139093504 (3 cm de espessura, não diz se traz recipiente) e o vaso de 7 cm 400A1B88 (preço por confirmar: 17,38 € por um vaso de 0,35 USD, e não diz quantos traz); aves 2: casinha 1411202117389127680 (sem medidas e sem se saber se é ninho ou enfeite) e, pelo refinador, o comedouro em gota 0901307E (ficha de 'pet bowl': uso por confirmar, gaiola ou jardim). Nenhum espera certificado CE: nada elétrico entrou.",
+  "PORTES: estimativa até chegarem os reais da api_portes, que chegam a 05/12 (a Claude.ai corre-os de manhã); entram com fase_b.py portes",
+  "ARMAZÉM: a ficha não traz stock por país; fica China até os portes dizerem de onde sai",
+  "REFINADOR (04/12): 19 ligados (eram 23) de 17,26 € a 45,98 € com os portes estimados; 4 desligados a mais (suporte de tubos 1450026393353195520 e vaso de pinho 1642335409139093504 por conteúdo, vaso de 7 cm 400A1B88 por preço, comedouro em gota 0901307E por uso); textos acertados em 10 (regador C66FC092, tesoura 1427830944521392128 e mangueira desligada 1506155776640036864 sem 'inoxidável', que pede prova; tesoura 1418832910781386752 'fecho de segurança', etiquetas 1365916124931297280 com a medida da ficha, almofada 1749828336207007744 sem 'espuma', vasos 1369589512036028416 e 1452831716057157632 e comedouro 1481087848420610048 com 'segundo o fornecedor', comedouro CE935ACD sem a medida duvidosa); na rega, nenhum desligado tinha o dado em falta no texto, nas chaves das variantes ou no SKU: fica com 2 ligados em 7."
  ],
  "lista_intro": [],
  "lista_fim": [
   "## Antes de abrir",
-  "- Ligados: 23 (rega 2, ferramentas 8, vasos 5, aves 8). Rega fica só com 7 escolhidos e 2 ligados (os 2 regadores): a fase A só trouxe 9 e as mangueiras não trazem tudo o que é preciso; não se inventou.",
-  "- Portes: todos por estimativa (4,27 + 0,01335 x peso + 0,70 USD). A api_portes do jardim corre a 05/12 de manhã (Claude.ai): depois, fase_b.py portes_sql jardim-exterior, gravar jardim-exterior.portes.json, conferir o md5 e fase_b.py portes. A mangueira 1400650536222593024 fica sempre por estimativa por não ser a 1.ª variante (pedir os portes da Black-50ft-EU).",
+  "- Ligados: 19 (rega 2, ferramentas 8, vasos 2, aves 7). Rega fica só com 7 escolhidos e 2 ligados (os 2 regadores): a fase A só trouxe 9 e as mangueiras, a agulheta e o aspersor não trazem o encaixe nem o material; não se inventou. Vasos fica com 2 ligados em 9 (o vaso comprido 1369589512036028416 e o de pendurar 1452831716057157632): 5 esperam medidas ou conteúdo, 1 a composição das fibras e 1 o preço.",
+  "- Portes: todos por estimativa (4,27 + 0,01335 x peso + 0,70 USD). Os portes reais da api_portes do jardim chegam a 05/12 (Claude.ai, de manhã): depois, fase_b.py portes_sql jardim-exterior, gravar jardim-exterior.portes.json, conferir o md5 e fase_b.py portes. A mangueira 1400650536222593024 fica sempre por estimativa por não ser a 1.ª variante (pedir os portes da Black-50ft-EU).",
   "- Mangueiras (desligadas): pedir ao fornecedor o material do tubo das 2 extensíveis (A8EC0706, 1400650536222593024) e o tipo de rosca/encaixe (europeu 3/4\" BSP ou americano) das 3; a metálica 1506155776640036864 diz torneira de 1,91 cm e a embalagem fala em 30,5 m para a variante de 7,5 m. Não se escreveu nada sobre água de beber.",
-  "- Ferramentas de corte ligadas (5 tesouras: 1414515508748881920, 1585093969111953408, 1427830944521392128, 1418832910781386752, 1395705459947737088): todas com o aviso 'Lâmina afiada: guardar fora do alcance das crianças.'. A 1414515508748881920 diz 'Teflon' na ficha: escreveu-se 'revestimento antiaderente'.",
-  "- Ver as fotos dos ligados (daqui a CJ dá 403): marcas ou logótipos nas tesouras e nos comedouros; quantos tubos tem o suporte 1450026393353195520; se o vaso de pinho 1642335409139093504 traz tubo de vidro; se o comedouro em gota 0901307E é de gaiola; a medida das etiquetas 1365916124931297280 ('5* 1CM100').",
-  "- Preços estimados dos ligados: de 17,26 € a 45,98 €. O mais caro é a tesoura corta-ramos 1585093969111953408 (730 g). O vaso de 7 cm 400A1B88 e as etiquetas 1365916124931297280 ficam a cerca de 17 € por quase tudo ser portes: ver com os portes reais se vale a pena.",
-  "- Medidas: os ligados sem medidas na ficha são os regadores (só capacidade), os comedouros 1481087848420610048, 1432529305719672832 e 0901307E e as etiquetas 98E6207A e 1365916124931297280; a ordem do nicho só pede medidas aos vasos. Os 3 vasos desligados e a casinha 1411202117389127680 ligam-se quando vierem as medidas.",
+  "- Ferramentas de corte ligadas (5 tesouras: 1414515508748881920, 1585093969111953408, 1427830944521392128, 1418832910781386752, 1395705459947737088): todas com o aviso 'Lâmina afiada: guardar fora do alcance das crianças.'. A ficha da 1414515508748881920 nomeia um revestimento de marca registada: escreveu-se só 'revestimento antiaderente'. Onde a ficha diz 'stainless steel' (tesoura 1427830944521392128, bico do regador C66FC092, mangueira metálica desligada) escreveu-se só 'aço': 'inoxidável' pede prova.",
+  "- Ver as fotos dos ligados (daqui a CJ dá 403): marcas ou logótipos nas tesouras e nos comedouros; a cor da tesoura de lâmina fina 1427830944521392128 (variante única 'As shown': o texto não diz cor). Nos desligados: quantos tubos tem o suporte 1450026393353195520, se o vaso de pinho 1642335409139093504 traz tubo de vidro, se o comedouro em gota 0901307E é de gaiola.",
+  "- Preços estimados dos ligados: de 17,26 € a 45,98 €. O mais caro é a tesoura corta-ramos 1585093969111953408 (730 g). Caros para o que são, por quase tudo ser portes e direitos, mas ficam ligados porque devem baixar com os portes reais de 05/12: etiquetas 1365916124931297280 (17,26 €), etiquetas em T 98E6207A (21,02 €) e vaso de pendurar 1452831716057157632 (19,24 €); rever quando os portes chegarem. O vaso de 7 cm 400A1B88 (17,38 €, 0,35 USD) ficou desligado: nem com os portes reais desce de ~11 €.",
+  "- Medidas: os ligados sem medidas na ficha são os regadores (só capacidade), os comedouros 1481087848420610048, 1432529305719672832 e CE935ACD (a ficha escreve '1 7.5 * 20 * 24cm': tirou-se a medida) e as etiquetas em T 98E6207A; a ordem do nicho só pede medidas aos vasos. Os 3 vasos desligados por medidas e a casinha 1411202117389127680 ligam-se quando vierem as medidas.",
   "- Comedouros: nenhum traz comida (a comida para aves fica fora); 'automatic' na CJ é por gravidade, nada elétrico. O 1415138661086924800 tem material contraditório (metal no texto, plástico no campo): o texto não diz o material."
  ],
  "produtos": [
@@ -79,7 +80,7 @@
    "sku": "CJYL144633101AZ",
    "sub": "rega",
    "titulo": "Mangueira metálica de 7,5 m com agulheta regulável",
-   "descricao": "Mangueira de jardim de aço inoxidável com 7,5 m (25 pés) e agulheta regulável de latão, segundo o fornecedor. Diâmetro interior de 3/8\" e exterior de 5/8\". Traz 2 anilhas de vedação.",
+   "descricao": "Mangueira de jardim de aço com 7,5 m (25 pés) e agulheta regulável de latão, segundo o fornecedor. Diâmetro interior de 3/8\" e exterior de 5/8\". Traz 2 anilhas de vedação.",
    "imagens": [
     "https://cf.cjdropshipping.com/5c322e81-ef82-450e-9ab9-2afab834e11a.jpg",
     "https://cf.cjdropshipping.com/042292a8-4e27-4c6d-829c-c93c9f730196.jpg",
@@ -95,7 +96,7 @@
    "portes": null,
    "ativo": false,
    "motivo_desligado": "rosca por confirmar: a ficha diz torneira de 1,91 cm (3/4\") sem dizer se a rosca é europeia ou americana, e a lista da embalagem fala em 30,5 m para a variante de 7,5 m: confirmar com o fornecedor",
-   "extra_lista": "variante: As shown-25FT (1120 g); temperatura de uso de 5 a 45 °C segundo a ficha; nada sobre água de beber: não se escreveu"
+   "extra_lista": "variante: As shown-25FT (1120 g); temperatura de uso de 5 a 45 °C segundo a ficha; nada sobre água de beber: não se escreveu; a ficha diz 'stainless steel': escreveu-se só 'aço' (inoxidável pede prova)"
   },
   {
    "id": "A8EC0706-89FF-4C59-858A-36A7828920EB",
@@ -153,7 +154,7 @@
    "sku": "CJJJJTJT05880-White",
    "sub": "rega",
    "titulo": "Regador de 1,2 L com bico comprido, branco",
-   "descricao": "Regador de plástico com bico comprido, bom para vasos de interior e da varanda. Capacidade de 1200 ml. Cor branca, 1 unidade. Plástico HIPS, bico de aço inoxidável e anilha de TPR, segundo o fornecedor.",
+   "descricao": "Regador de plástico com bico comprido, para regar vasos e plantas. Capacidade de 1200 ml. Cor branca, 1 unidade. Plástico HIPS, bico de aço e anilha de TPR, segundo o fornecedor.",
    "imagens": [
     "https://cf.cjdropshipping.com/2055/1559363739617.jpg",
     "https://cf.cjdropshipping.com/2055/689672656751.jpg",
@@ -170,7 +171,7 @@
    "portes": null,
    "ativo": true,
    "motivo_desligado": null,
-   "extra_lista": "variante: White; a ficha só dá a capacidade, não as medidas do regador"
+   "extra_lista": "variante: White; a ficha só dá a capacidade, não as medidas do regador; a ficha diz 'stainless steel': escreveu-se só 'aço' (inoxidável pede prova)"
   },
   {
    "id": "1368365174125367296",
@@ -195,7 +196,7 @@
    "portes": null,
    "ativo": true,
    "motivo_desligado": null,
-   "extra_lista": "variante: Light Grey-M (a ficha diz 'B037 light gray 1.5L' e '2.5L': leu-se M = 1,5 L; confirmar na foto); a ficha não dá as medidas do regador"
+   "extra_lista": "variante: Light Grey-M; a ficha dá 'B037 light gray 1.5L' e '2.5L' e as variantes são M e L: a M (a mais leve e mais barata) é a de 1,5 L; a ficha não dá as medidas do regador"
   },
   {
    "id": "AB05D43B-6A41-47A7-9CB6-F57339F3BFDE",
@@ -244,7 +245,7 @@
    "portes": null,
    "ativo": true,
    "motivo_desligado": null,
-   "extra_lista": "variante: Yellow; a ficha diz 'Teflon' (marca registada): escreveu-se 'revestimento antiaderente'"
+   "extra_lista": "variante: Yellow; a ficha nomeia um revestimento de marca registada: escreveu-se só 'revestimento antiaderente'"
   },
   {
    "id": "1585093969111953408",
@@ -268,7 +269,7 @@
    "portes": null,
    "ativo": true,
    "motivo_desligado": null,
-   "extra_lista": "variante: Home economy small (a mais pequena; a de abertura de 180° vai até 76 cm); a ficha diz 'Trim Size: 35CM' sem se perceber (35 mm?): não se escreveu o diâmetro de corte; 730 g: é o ligado mais caro do nicho"
+   "extra_lista": "variante: Home economy small (a mais pequena; a de abertura de 180° vai até 76 cm); a ficha diz 'Trim Size: 35CM' sem se perceber (35 mm?): não se escreveu o diâmetro de corte; 730 g: é o ligado mais caro do nicho (45,98 € estimado; deve baixar com os portes reais)"
   },
   {
    "id": "1427830944521392128",
@@ -276,7 +277,7 @@
    "sku": "CJYL125545801AZ",
    "sub": "ferramentas",
    "titulo": "Tesoura de poda de lâmina fina, 23 cm",
-   "descricao": "Tesoura de lâmina comprida, fina e curva, para podar ramos finos e colher fruta. Comprimento de 230 mm e lâmina de 95 mm, 124 g. Aço inoxidável com cabo de PP e TPR, segundo o fornecedor. Lâmina afiada: guardar fora do alcance das crianças.",
+   "descricao": "Tesoura de lâmina comprida, fina e curva, para podar ramos finos e colher fruta. Comprimento de 230 mm e lâmina de 95 mm, 124 g. Aço com cabo de PP e TPR, segundo o fornecedor. Lâmina afiada: guardar fora do alcance das crianças.",
    "imagens": [
     "https://cf.cjdropshipping.com/7e892cc7-a37a-49c1-9efc-7f1d333174d1.jpg",
     "https://cf.cjdropshipping.com/80b74127-68bf-499d-998f-5d48a36fcf65.jpg",
@@ -292,15 +293,15 @@
    "portes": null,
    "ativo": true,
    "motivo_desligado": null,
-   "extra_lista": "variante: As shown (variante única: a cor é a da foto); a ficha diz 'foldable' e abertura de 2 mm sem se perceber: não se escreveu"
+   "extra_lista": "variante: As shown (variante única: a cor é a da foto); a ficha diz 'foldable' e abertura de 2 mm sem se perceber: não se escreveu; a ficha diz 'stainless steel': escreveu-se só 'aço' (inoxidável pede prova)"
   },
   {
    "id": "1418832910781386752",
    "vid": "1418832913469935616",
    "sku": "CJJT122594801AZ",
    "sub": "ferramentas",
-   "titulo": "Tesoura de poda com trava, preta",
-   "descricao": "Tesoura de poda para ramos, com trava para a guardar fechada. Comprimento de 230 mm, 283 g. Cor preta. Aço manganês, segundo o fornecedor. Lâmina afiada: guardar fora do alcance das crianças.",
+   "titulo": "Tesoura de poda com fecho de segurança, preta",
+   "descricao": "Tesoura de poda para ramos, com fecho de segurança para a guardar fechada. Comprimento de 230 mm, 283 g. Cor preta. Aço manganês, segundo o fornecedor. Lâmina afiada: guardar fora do alcance das crianças.",
    "imagens": [
     "https://cf.cjdropshipping.com/02cd5641-6336-4baf-85ef-3fd2488f9ef2.jpg",
     "https://cf.cjdropshipping.com/21510176-53e8-44e6-a264-c3dce8691ddd.jpg",
@@ -316,7 +317,7 @@
    "portes": null,
    "ativo": true,
    "motivo_desligado": null,
-   "extra_lista": "variante: Black; 'Safety Lock' do nome escreveu-se como trava para a guardar fechada"
+   "extra_lista": "variante: Black; 'Safety Lock' do nome escreveu-se como fecho de segurança para a guardar fechada"
   },
   {
    "id": "98E6207A-6964-40C2-8B2E-5446A3022AEE",
@@ -341,7 +342,7 @@
    "portes": null,
    "ativo": true,
    "motivo_desligado": null,
-   "extra_lista": "variante: Green-Q100pcs; a ficha não dá as medidas das etiquetas"
+   "extra_lista": "variante: Green-Q100pcs; a ficha não dá as medidas das etiquetas. Preço estimado 21,02 € por 100 etiquetas (0,80 USD; o resto são portes e direitos): caro para o que é, mas deve baixar com os portes reais de 05/12; rever nessa altura"
   },
   {
    "id": "12FC11A9-45BC-430B-BF9E-E1E8C6551B4E",
@@ -374,7 +375,7 @@
    "sku": "CJJT102397201AZ",
    "sub": "ferramentas",
    "titulo": "Etiquetas pequenas para plantas, amarelas, pack de 100",
-   "descricao": "Etiquetas pequenas de plástico para espetar em vasos e tabuleiros e escrever o nome da planta. Cor amarela, pack de 100. Plástico, segundo o fornecedor.",
+   "descricao": "Etiquetas pequenas de plástico, de cerca de 5 x 1 cm, para espetar em vasos e tabuleiros e escrever o nome da planta. Cor amarela, pack de 100. Plástico, segundo o fornecedor.",
    "imagens": [
     "https://cf.cjdropshipping.com/1614494645033.jpg",
     "https://cf.cjdropshipping.com/629d402e-8717-4368-986f-83840918f0f8.jpg",
@@ -391,7 +392,7 @@
    "portes": null,
    "ativo": true,
    "motivo_desligado": null,
-   "extra_lista": "variante: Yellow; a ficha diz '5* 1CM100' (5 x 1 cm?, 100 unidades): a medida não se escreveu, confirmar na foto"
+   "extra_lista": "variante: Yellow; a ficha diz '100Pcs' e 'yellow label 5* 1CM100' (100 etiquetas de 5 x 1 cm). Preço estimado 17,26 € (0,36 USD; quase tudo portes e direitos): caro para o que é, mas deve baixar com os portes reais de 05/12; rever nessa altura"
   },
   {
    "id": "1395705459947737088",
@@ -423,7 +424,7 @@
    "sku": "CJYD195534701AZ",
    "sub": "ferramentas",
    "titulo": "Almofada para ajoelhar no jardim, azul, 45 x 28 cm",
-   "descricao": "Almofada de espuma para ajoelhar ao trabalhar no jardim. Mede 45 x 28 x 4 cm. Cor azul, 1 unidade. Plástico (EVA), segundo o fornecedor.",
+   "descricao": "Almofada para ajoelhar ao trabalhar no jardim. Mede 45 x 28 x 4 cm. Cor azul, 1 unidade. Plástico (EVA), segundo o fornecedor.",
    "imagens": [
     "https://cf.cjdropshipping.com/quick/product/771ed478-d005-410d-b020-c2f6be9380ff.jpg",
     "https://cf.cjdropshipping.com/quick/product/e5b438c6-c9ee-4e7b-8fbd-7eaacae7d8c0.jpg",
@@ -488,9 +489,9 @@
    "pais": "CN",
    "stock": null,
    "portes": null,
-   "ativo": true,
-   "motivo_desligado": null,
-   "extra_lista": "variante: Retro color; a ficha fala em 'double layer' e não diz quantos tubos traz: ver a foto"
+   "ativo": false,
+   "motivo_desligado": "conteúdo por confirmar: a ficha não diz quantos tubos de vidro traz o suporte (fala em 'double layer' e a lista da embalagem diz 'Glass test tube vase*1'): pedir ao fornecedor",
+   "extra_lista": "variante: Retro color. DESLIGADO pelo refinador: um suporte com tubos tem de dizer quantos traz. Era o destaque dos vasos (listed 294)."
   },
   {
    "id": "1369589512036028416",
@@ -498,7 +499,7 @@
    "sku": "CJJT103741301AZ",
    "sub": "vasos",
    "titulo": "Vaso comprido de plástico, branco-marfim, 43 x 12 x 15 cm",
-   "descricao": "Vaso comprido de plástico PP para a varanda, o parapeito ou para pendurar na parede. Mede 43 x 12 x 15 cm. Cor branco-marfim, 1 unidade. Não traz planta.",
+   "descricao": "Vaso comprido para a varanda, o parapeito ou para pendurar na parede. Mede 43 x 12 x 15 cm. Cor branco-marfim, 1 unidade. Plástico PP, segundo o fornecedor. Não traz planta.",
    "imagens": [
     "https://cf.cjdropshipping.com/1615370460906.jpg",
     "https://cf.cjdropshipping.com/1615370460907.jpg",
@@ -538,9 +539,9 @@
    "pais": "CN",
    "stock": null,
    "portes": null,
-   "ativo": true,
-   "motivo_desligado": null,
-   "extra_lista": "variante: Wood color; ver na foto se traz um tubo de vidro (a ficha não diz); há conjuntos de 7 e 'Set A' mais caros"
+   "ativo": false,
+   "motivo_desligado": "conteúdo por confirmar: mede 22 x 8,5 x 3 cm e a ficha não diz se traz recipiente (tubo de vidro) para a água ou a terra: pedir ao fornecedor",
+   "extra_lista": "variante: Wood color. DESLIGADO pelo refinador: com 3 cm de espessura, sem recipiente não serve para estacas nem flores e a ficha só diz 'Vase *1'; há conjuntos de 7 e 'Set A' mais caros"
   },
   {
    "id": "19FBEEB1-04D1-4D90-BF58-2650E457EC0A",
@@ -573,7 +574,7 @@
    "sku": "CJJT133093801AZ",
    "sub": "vasos",
    "titulo": "Vaso de pendurar de plástico, azul, 15 cm",
-   "descricao": "Vaso de plástico PP para pendurar na varanda ou pousar, com corrente, prato de escoamento e tampão do furo. Cerca de 15 cm de diâmetro e 8,5 cm de altura. Cor azul, 1 unidade. Não traz planta.",
+   "descricao": "Vaso para pendurar na varanda ou pousar, com corrente, prato de escoamento e tampão do furo. Cerca de 15 cm de diâmetro e 8,5 cm de altura. Cor azul, 1 unidade. Plástico PP, segundo o fornecedor. Não traz planta.",
    "imagens": [
     "https://cf.cjdropshipping.com/ab327674-1bc5-46b2-b373-3affce1a7af2.jpg",
     "https://cf.cjdropshipping.com/0c69d283-be7d-4338-b431-47b9eba4a1d8.jpg",
@@ -589,7 +590,7 @@
    "portes": null,
    "ativo": true,
    "motivo_desligado": null,
-   "extra_lista": "variante: Blue"
+   "extra_lista": "variante: Blue. Preço estimado 19,24 € (0,53 USD; quase tudo portes e direitos): rever com os portes reais de 05/12"
   },
   {
    "id": "400A1B88-C15D-4F52-870B-B2259F22602A",
@@ -612,9 +613,9 @@
    "pais": "CN",
    "stock": null,
    "portes": null,
-   "ativo": true,
-   "motivo_desligado": null,
-   "extra_lista": "variante: Green (50 g; a ficha não diz a quantidade, leu-se 1 unidade: confirmar)"
+   "ativo": false,
+   "motivo_desligado": "preço por confirmar: 17,38 € por um vaso de 7 cm de 0,35 USD (o resto são portes e direitos; nem com os portes reais desce de ~11 €), e a ficha não diz quantos vasos traz",
+   "extra_lista": "variante: Green (50 g). DESLIGADO pelo refinador: preço absurdo para o que é (numa loja em Portugal ~1–2 €); só ligar se vier em pack e o preço por vaso fizer sentido"
   },
   {
    "id": "1641962352776056832",
@@ -695,7 +696,7 @@
    "sku": "CJNY139840201AZ",
    "sub": "aves",
    "titulo": "Comedouro de pássaros hexagonal de pendurar, cinzento",
-   "descricao": "Comedouro de pássaros hexagonal para pendurar no jardim ou na varanda, com telhado inclinado e tabuleiro à volta. Leva cerca de 1,2 kg de sementes, segundo o fornecedor. Cor cinzenta. Plástico e metal. Não traz comida.",
+   "descricao": "Comedouro de pássaros hexagonal para pendurar no jardim ou na varanda, com telhado inclinado e tabuleiro à volta. Leva cerca de 1,2 kg de sementes. Cor cinzenta. Plástico e metal, segundo o fornecedor. Não traz comida.",
    "imagens": [
     "https://cf.cjdropshipping.com/4adcefb1-3719-43ef-b0fa-60856acf9508.jpg",
     "https://cf.cjdropshipping.com/fb8994be-f2a6-4c6f-aeab-7e70c3bebe26.jpg",
@@ -744,7 +745,7 @@
    "sku": "CJJJCWNY00048-Green",
    "sub": "aves",
    "titulo": "Comedouro de pássaros de pendurar, verde, 1 unidade",
-   "descricao": "Comedouro de pássaros de plástico para pendurar na varanda ou numa árvore. Mede cerca de 17,5 x 20 x 24 cm. Cor verde, 1 unidade. Não traz comida.",
+   "descricao": "Comedouro de pássaros de plástico para pendurar na varanda ou numa árvore. Cor verde, 1 unidade. Plástico, segundo o fornecedor. Não traz comida.",
    "imagens": [
     "https://cf.cjdropshipping.com/20200506/1146767743434.png",
     "https://cf.cjdropshipping.com/20200506/5036149739874.jpg",
@@ -761,15 +762,15 @@
    "portes": null,
    "ativo": true,
    "motivo_desligado": null,
-   "extra_lista": "variante: Green (1 unidade; há packs de 2 e 3); a ficha escreve '1 7.5 * 20 * 24cm': leu-se 17,5; o nome diz 'Waterproof': não se escreveu"
+   "extra_lista": "variante: Green (1 unidade; há packs de 2 e 3); a ficha escreve '1 7.5 * 20 * 24cm' (17,5 ou 7,5?): tirou-se a medida do texto; o nome diz 'Waterproof': não se escreveu"
   },
   {
    "id": "0901307E-478B-49AC-B269-F014C1D71007",
    "vid": "A3BFA890-C1C0-4373-B904-833A99078830",
    "sku": "CJJJCWNY00101-Blue",
    "sub": "aves",
-   "titulo": "Comedouro em forma de gota com gancho, azul",
-   "descricao": "Comedouro de plástico em forma de gota, com gancho para pendurar na gaiola ou no jardim. Cor azul, 1 unidade. Plástico, segundo o fornecedor. Não traz comida.",
+   "titulo": "Comedouro de pássaros em forma de gota, com gancho, azul",
+   "descricao": "Comedouro de plástico em forma de gota, com gancho para pendurar, para pôr sementes aos pássaros. Cor azul, 1 unidade. Plástico, segundo o fornecedor. Não traz comida.",
    "imagens": [
     "https://cf.cjdropshipping.com/2057/2160245226808.jpg",
     "https://cf.cjdropshipping.com/2057/1041668085089.jpg",
@@ -783,9 +784,9 @@
    "pais": "CN",
    "stock": null,
    "portes": null,
-   "ativo": true,
-   "motivo_desligado": null,
-   "extra_lista": "variante: Blue; a ficha não dá medidas; ver na foto se é de gaiola"
+   "ativo": false,
+   "motivo_desligado": "uso por confirmar: a ficha diz 'pet bowl' e não diz se é para a gaiola ou para o jardim, nem as medidas: pedir ao fornecedor",
+   "extra_lista": "variante: Blue. DESLIGADO pelo refinador: a ficha é de taça para animais ('Type: Pet bowl and feeder', 'bowl, cup and bucket'): pode ser de gaiola, o que não bate com a subcategoria de jardim"
   },
   {
    "id": "1415138661086924800",

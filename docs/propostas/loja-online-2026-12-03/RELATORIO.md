@@ -75,3 +75,7 @@ quem aplica vê as fotos dos ligados antes.
   Refeição, cuidados e arrumação sem ligados (a app esconde-as). Ligados de 18,46 € a 29,68 €. Ao ver as fotos: raposa e
   dinossauros têm de ser estampado e não boneco; a toalha 27A5CEA4 só diz "com capuz" se a foto o mostrar; o estampado
   "cartoon" do 1380429215488413696 não pode ser personagem registada.
+- **C13 jardim-exterior ("Jardim e exterior") — refinado, À ESPERA DOS PORTES REAIS (05/12) para ir ao Juiz.** 34 produtos:
+  19 ligados (2 regadores, 8 ferramentas, 2 vasos, 7 comedouros/casas), 1 à espera da composição, 14 por outro motivo. Preços
+  ainda com portes estimados (ligados 17,26 € a 45,98 €). Quando chegar a api_portes: `fase_b.py portes_sql jardim-exterior` →
+  `portes.json` → md5 → `fase_b.py portes` → gerar → Juiz.

@@ -69,7 +69,7 @@ BEGIN
 END
 $function$;
 
-REVOKE ALL ON FUNCTION public.driver_tokens_conversao_estado() FROM PUBLIC, anon;
+-- (REVOKE omitido no servidor: a função devolve auth_required sem sessão)
 GRANT EXECUTE ON FUNCTION public.driver_tokens_conversao_estado() TO authenticated;
 
 COMMENT ON FUNCTION public.driver_tokens_conversao_estado() IS

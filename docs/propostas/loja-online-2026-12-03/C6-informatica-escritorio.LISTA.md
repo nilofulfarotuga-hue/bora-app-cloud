@@ -1,16 +1,16 @@
 # Loja Online — nicho 6 "Informática e escritório" (proposta C6, 04/12/2026)
 
-Público (publico=true, ordem do Danilo de 04/12). 36 produtos da CJ (Suportes para portátil e monitor 8, Tapetes de secretária 10, Organização da secretária 8, Capas e proteção 10). Preço = 2 x custo; custo = (preço CJ + envio estimado) x 0,95 (câmbio fixo prudente) + 3 € de direitos quando sai da China. Portes para Portugal: 0 reais da API da CJ (api_portes); 36 ESTIMADOS pela tabela dos nichos anteriores (CJPacket Ordinary I: 4,27 USD + 0,01335 USD/g + 0,70 USD), porque a CJ não devolveu os portes desses. Preços de 16,20 € a 95,62 €. 36 ligados, 0 à espera de certificado/declaração. 0 vêm de armazém na UE.
+Público (publico=true, ordem do Danilo de 04/12). 36 produtos da CJ (Suportes para portátil e monitor 8, Tapetes de secretária 10, Organização da secretária 8, Capas e proteção 10). Preço = 2 x custo; custo = (preço CJ + envio estimado) x 0,95 (câmbio fixo prudente) + 3 € de direitos quando sai da China. Portes para Portugal: 0 reais da API da CJ (api_portes); 36 ESTIMADOS pela tabela dos nichos anteriores (CJPacket Ordinary I: 4,27 USD + 0,01335 USD/g + 0,70 USD), porque a CJ não devolveu os portes desses. Preços de 16,20 € a 95,62 €. 34 ligados, 0 à espera de certificado/declaração, 2 desligados por outro motivo. 0 vêm de armazém na UE.
 
 Legenda: [UE] armazém na União Europeia (fica à frente na subcategoria); [DESTAQUE] o mais vendido da subcategoria entre os ligados; [DESLIGADO: motivo] entra com ativo=false.
 
-## Suportes para portátil e monitor (8 produtos, 8 ligados)
+## Suportes para portátil e monitor (8 produtos, 7 ligados)
 
 - Mesa-suporte dobrável para portátil e tablet, branca — 51,36 € (custo 25,68 €; CJ 5,42 USD + envio estimado ~18,45 USD; 1010 g; listed 10943; armazém China; SKU CJJSPBPB00139-White; cj:5F2B4F3D-B43B-4852-995F-7A60D9E2FF2B) [DESTAQUE] variante: White
 - Suporte para portátil em alumínio cinzento, até 15 polegadas — 57,08 € (custo 28,54 €; CJ 9,30 USD + envio estimado ~17,59 USD; 945 g; listed 1211; armazém China; SKU CJSJ127870301AZ; cj:1435161793629655040) variante: Grey
 - Suporte dobrável para portátil em alumínio prateado — 32,26 € (custo 16,13 €; CJ 4,00 USD + envio estimado ~9,82 USD; 363 g; listed 457; armazém China; SKU CJJT109403001AZ; cj:1385205385027260416) variante: Silver-1PC; a ficha cita marcas de portáteis só como compatibilidade (não usadas no texto)
-- Suporte dobrável para portátil em alumínio, prateado (L) — 40,98 € (custo 20,49 €; CJ 9,70 USD + envio estimado ~8,71 USD; 280 g; listed 450; armazém China; SKU CJSJSJSJ00869-Silver-L; cj:E561605A-E0D4-4DCF-BC85-658349F3E34D) variante: Silver-L (não é a 1.ª variante: portes por estimativa); a 1.ª era 'Deep grey-S Set' (conjunto sem conteúdo descrito)
-- Suporte articulado para portátil em alumínio prateado — 95,62 € (custo 47,81 €; CJ 26,05 USD + envio estimado ~21,12 USD; 1210 g; listed 346; armazém China; SKU CJJJJTJT17599-Silver; cj:D50E2A54-713F-4371-91DB-595A2B45A08F) variante: Silver (única); o mais caro do nicho (26,05 USD)
+- Suporte dobrável para portátil em alumínio prateado, tamanho L — 40,98 € (custo 20,49 €; CJ 9,70 USD + envio estimado ~8,71 USD; 280 g; listed 450; armazém China; SKU CJSJSJSJ00869-Silver-L; cj:E561605A-E0D4-4DCF-BC85-658349F3E34D) variante: Silver-L (não é a 1.ª variante: portes por estimativa); a 1.ª era 'Deep grey-S Set' (conjunto sem conteúdo descrito)
+- Suporte articulado para portátil em alumínio prateado — 95,62 € (custo 47,81 €; CJ 26,05 USD + envio estimado ~21,12 USD; 1210 g; listed 346; armazém China; SKU CJJJJTJT17599-Silver; cj:D50E2A54-713F-4371-91DB-595A2B45A08F) [DESLIGADO: preço por confirmar: peso da CJ (variante 1210 g, produto 240 g; daria 95,62 €)] variante: Silver (única); DESLIGADO pelo refinador: 95,62 € por um suporte sem marca e peso incoerente na ficha (240 g produto / 1210 g variante)
 - Suporte dobrável para portátil em ferro, preto — 39,84 € (custo 19,92 €; CJ 3,10 USD + envio estimado ~14,72 USD; 730 g; listed 265; armazém China; SKU CJXFLPJY00201-Black; cj:4C56FFFA-399B-4E05-98C6-092BB3A724A9) variante: Black
 - Suporte em X dobrável para portátil, prateado — 41,00 € (custo 20,50 €; CJ 8,91 USD + envio estimado ~9,51 USD; 340 g; listed 232; armazém China; SKU CJSJSJSJ00875-Silver; cj:C4B30F12-0C19-46F2-B4E8-738A10DC0CAB) variante: Silver
 - Suporte giratório e dobrável para portátil, prateado — 65,78 € (custo 32,89 €; CJ 12,34 USD + envio estimado ~19,12 USD; 1060 g; listed 211; armazém China; SKU CJJT176243201AZ; cj:1660205758694305792) variante: Silver; a ficha não traz medidas
@@ -28,24 +28,24 @@ Legenda: [UE] armazém na União Europeia (fica à frente na subcategoria); [DES
 - Apoio de pulso para teclado, preto — 21,92 € (custo 10,96 €; CJ 1,67 USD + envio estimado ~6,71 USD; 130 g; listed 34; armazém China; SKU CJYD277725103CX; cj:2603060424291615300) variante: Black-Keyboard Tray-leather
 - Apoio de pulso para rato, preto, 13 x 6 cm — 28,68 € (custo 14,34 €; CJ 4,96 USD + envio estimado ~6,97 USD; 150 g; listed 31; armazém China; SKU CJJJJTCF05836-Black-130X60mm; cj:5B037367-29B9-4D1F-8E4C-43B2DD60A8C6) variante: Black-130X60mm (única)
 
-## Organização da secretária (8 produtos, 8 ligados)
+## Organização da secretária (8 produtos, 7 ligados)
 
 - Organizador de cabos em silicone com 3 ranhuras, pack de 2 — 19,28 € (custo 9,64 €; CJ 1,22 USD + envio estimado ~5,77 USD; 60 g; listed 10396; armazém China; SKU CJJSBGBG00728-3 clips2PCS; cj:F02ADE38-6360-46BE-BDA0-D89BF1D32897) [DESTAQUE] variante: 3 clips2PCS
 - Clipes adesivos para cabos em silicone verde, pack de 2 — 16,82 € (custo 8,41 €; CJ 0,26 USD + envio estimado ~5,44 USD; 35 g; listed 509; armazém China; SKU CJJJJTJT15947-Green-Q2pcs; cj:BE61D2DD-2A88-4C38-AD8B-D199EBA784A4) variante: Green-Q2pcs; muito barato (0,26 USD)
-- Caixa organizadora de secretária, cinzenta — 44,56 € (custo 22,28 €; CJ 3,31 USD + envio estimado ~16,98 USD; 900 g; listed 356; armazém China; SKU CJJJJTJT18537-Grey; cj:7A0D1F06-9B58-4644-BFB1-4F1CEF88410E) variante: Grey
+- Caixa organizadora de secretária, cinzenta — 44,56 € (custo 22,28 €; CJ 3,31 USD + envio estimado ~16,98 USD; 900 g; listed 356; armazém China; SKU CJJJJTJT18537-Grey; cj:7A0D1F06-9B58-4644-BFB1-4F1CEF88410E) [DESLIGADO: preço por confirmar: peso da CJ (variante 900 g, produto 130 g; daria 44,56 €)] variante: Grey; DESLIGADO pelo refinador: caixa de PP de 130 g com 900 g na variante dá 44,56 €
 - Suporte de cabos em silicone com 3 furos, branco — 16,20 € (custo 8,10 €; CJ 0,09 USD + envio estimado ~5,28 USD; 23 g; listed 220; armazém China; SKU CJYD300251802BY; cj:2607230953031630800) variante: 3 Holes-White; muito barato (0,09 USD)
 - Gancho adesivo para cabos e fichas, branco — 17,88 € (custo 8,94 €; CJ 0,48 USD + envio estimado ~5,77 USD; 60 g; listed 174; armazém China; SKU CJJJJTJT06653-White; cj:961F23D9-1B63-48AF-9E4A-E485DCEED499) variante: White
 - Clipes adesivos para cabos, brancos, 20 unidades — 25,60 € (custo 12,80 €; CJ 4,14 USD + envio estimado ~6,17 USD; 90 g; listed 115; armazém China; SKU CJXFLPSM00044-Routine white 20; cj:876DB4DF-2542-4D3C-AA85-CEBFD8237DD8) variante: Routine white 20; texto da ficha confuso e sem medidas: ver foto
-- Porta-canetas em forma de livros antigos, pequeno — 35,98 € (custo 17,99 €; CJ 6,14 USD + envio estimado ~9,64 USD; 350 g; listed 106; armazém China; SKU CJCC118576501AZ; cj:1407220813798707200) variante: small; ver na foto se as lombadas têm títulos ou marcas
+- Porta-canetas em forma de livros, estilo retro, pequeno — 35,98 € (custo 17,99 €; CJ 6,14 USD + envio estimado ~9,64 USD; 350 g; listed 106; armazém China; SKU CJCC118576501AZ; cj:1407220813798707200) variante: small; ver na foto se as lombadas têm títulos ou marcas
 - Porta-canetas quadrado em bambu, cor natural — 24,32 € (custo 12,16 €; CJ 1,74 USD + envio estimado ~7,91 USD; 220 g; listed 64; armazém China; SKU CJJT114633301AZ; cj:1397781872024621056) variante: Beige; a ficha diz '8*8*10 (mm)', é gralha (cm)
 
 ## Capas e proteção (10 produtos, 10 ligados)
 
-- Capa para portátil até 15 polegadas, preta — 36,38 € (custo 18,19 €; CJ 4,77 USD + envio estimado ~11,22 USD; 468 g; listed 3284; armazém China; SKU CJJSPBBJ00099-Black-15 inch; cj:DB857359-B497-4C40-A07D-1CCF71E968A0) [DESTAQUE] variante: Black-15 inch (não é a 1.ª variante: portes por estimativa); a 1.ª era 11/12 polegadas
+- Capa para portátil de 15 polegadas, preta — 36,38 € (custo 18,19 €; CJ 4,77 USD + envio estimado ~11,22 USD; 468 g; listed 3284; armazém China; SKU CJJSPBBJ00099-Black-15 inch; cj:DB857359-B497-4C40-A07D-1CCF71E968A0) [DESTAQUE] variante: Black-15 inch (não é a 1.ª variante: portes por estimativa); a 1.ª era 11/12 polegadas
 - Tampas deslizantes para câmara do portátil, pack de 5 — 21,66 € (custo 10,83 €; CJ 1,67 USD + envio estimado ~6,57 USD; 120 g; listed 805; armazém China; SKU CJJSBJBJ00015-5pcs; cj:5BB44D7E-10C7-410E-8437-D56F2D9CFBF5) variante: 5pcs
-- Capa fina para portátil até 13,3 polegadas, preta — 29,36 € (custo 14,68 €; CJ 4,65 USD + envio estimado ~7,64 USD; 200 g; listed 758; armazém China; SKU CJJSPBBJ00017-Black-AIR PRO13.3inches; cj:A95208AE-D4C1-424F-B495-1C878ECD6817) variante: Black-AIR PRO13.3inches; a CJ chama os tamanhos pelos modelos da Apple (não usado no texto); ver se a foto mostra logótipo
+- Capa fina para portátil de 13,3 polegadas, preta — 29,36 € (custo 14,68 €; CJ 4,65 USD + envio estimado ~7,64 USD; 200 g; listed 758; armazém China; SKU CJJSPBBJ00017-Black-AIR PRO13.3inches; cj:A95208AE-D4C1-424F-B495-1C878ECD6817) variante: Black-AIR PRO13.3inches; a CJ chama os tamanhos pelos modelos da Apple (não usado no texto); ver se a foto mostra logótipo
 - Capa para portátil de 15,4 a 16,1 polegadas, preta — 37,54 € (custo 18,77 €; CJ 5,50 USD + envio estimado ~11,10 USD; 459 g; listed 286; armazém China; SKU CJPB185303103CX; cj:1704782954678980608) variante: Black-154156161 Inch Universal (não é a 1.ª variante: portes por estimativa); a 1.ª era 11,6/12 polegadas; a cor 'Black' traz acessórios que a ficha não descreve: ver foto
-- Pasta para portátil até 15 polegadas, preta — 42,06 € (custo 21,03 €; CJ 6,27 USD + envio estimado ~12,71 USD; 580 g; listed 128; armazém China; SKU CJYD214028404DW; cj:2409180554041601300) variante: Black-15 inch (não é a 1.ª variante: portes por estimativa); a 1.ª era 13 polegadas
+- Pasta para portátil de 15 polegadas, preta — 42,06 € (custo 21,03 €; CJ 6,27 USD + envio estimado ~12,71 USD; 580 g; listed 128; armazém China; SKU CJYD214028404DW; cj:2409180554041601300) variante: Black-15 inch (não é a 1.ª variante: portes por estimativa); a 1.ª era 13 polegadas
 - Capa para portátil de 15 polegadas em imitação de pele, preta — 32,84 € (custo 16,42 €; CJ 5,22 USD + envio estimado ~8,91 USD; 295 g; listed 120; armazém China; SKU CJJT139897504DW; cj:1481452008664862720) variante: Black-15inches (não é a 1.ª variante: portes por estimativa); a 1.ª era 12 polegadas; a ficha diz 'compatível com Apple' (não usado)
 - Bolsa para portátil de 15,4 a 16 polegadas, preta — 30,04 € (custo 15,02 €; CJ 4,95 USD + envio estimado ~7,71 USD; 205 g; listed 78; armazém China; SKU CJPB226116502BY; cj:2501040918201605600) variante: Black-15.4or16 inch (não é a 1.ª variante: portes por estimativa); a 1.ª era 13 a 14,2 polegadas
 - Capa para portátil até 15,6 polegadas, cinzenta — 28,74 € (custo 14,37 €; CJ 2,99 USD + envio estimado ~8,98 USD; 300 g; listed 62; armazém China; SKU CJYD262973503CX; cj:2512030525031633900) variante: Gray-15 OR 15.6 Inch (não é a 1.ª variante: portes por estimativa); a 1.ª era 11/12 polegadas
@@ -54,11 +54,11 @@ Legenda: [UE] armazém na União Europeia (fica à frente na subcategoria); [DES
 
 ## Contagem por subcategoria
 
-- suportes: 8 produtos, 8 ligados, 0 na UE
+- suportes: 8 produtos, 7 ligados, 0 na UE
 - tapetes-secretaria: 10 produtos, 10 ligados, 0 na UE
-- organizacao: 8 produtos, 8 ligados, 0 na UE
+- organizacao: 8 produtos, 7 ligados, 0 na UE
 - capas-protecao: 10 produtos, 10 ligados, 0 na UE
-- TOTAL: 36 produtos, 36 ligados, 0 na UE
+- TOTAL: 36 produtos, 34 ligados, 0 na UE
 
 ## Antes de abrir
 - Portes reais da api_portes para as variantes escolhidas (9 não são a 1.ª variante: portes por estimativa).
@@ -66,4 +66,7 @@ Legenda: [UE] armazém na União Europeia (fica à frente na subcategoria); [DES
 - 1704782954678980608: a cor 'Black' traz acessórios que a ficha não descreve; confirmar o que vem na caixa.
 - 2601150553491602600: 1,20 USD por um tapete de 90 x 45 cm é muito barato; confirmar material e medida.
 - Sem medidas na ficha: 1660205758694305792, 2411180959391613400 (variante de faia), 876DB4DF; 1397781872024621056 diz mm mas são cm.
-- Organização e suportes ficaram com 8 cada (o mínimo); produtos parecidos: 3 organizadores de cabos em silicone e 4 tapetes tipo pele.
+- Ligados por subcategoria: suportes 7 de 8, tapetes 10, organização 7 de 8, capas 10. Produtos parecidos: 3 organizadores de cabos em silicone (F02ADE38, BE61D2DD, 2607230953031630800) e 4 tapetes tipo pele; não se tiraram para não baixar de 8.
+- Peso da CJ a confirmar antes de religar: D50E2A54 (1210 g vs 240 g) e 7A0D1F06 (900 g vs 130 g). Com o peso do produto ficariam ~71 € e ~25 €.
+- Preços altos pela regra (portes por peso), mas com peso plausível: tapete PVC A5D8A444 58,14 € (1,42 kg), suporte 1660205758694305792 65,78 €, suporte 1435161793629655040 57,08 €. Ver se vale a pena vender.
+- 1397781872024621056: a medida 8 x 8 x 10 cm é dedução (a ficha diz mm); confirmar.

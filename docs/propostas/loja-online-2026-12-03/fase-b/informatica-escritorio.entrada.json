@@ -29,9 +29,9 @@
   }
  ],
  "cabecalho": [
-  "ESCOLHA: 36 dos 48 pids da fase A (suportes 8, tapetes-secretaria 10, organizacao 8, capas-protecao 10); todos ligados. Variante = a 1.ª da CJ, salvo 9 trocadas (8 capas no tamanho comum de 15 a 16 polegadas e 1 suporte cuja 1.ª era um conjunto sem conteúdo descrito).",
+  "ESCOLHA: 36 dos 48 pids da fase A (suportes 8, tapetes-secretaria 10, organizacao 8, capas-protecao 10); 34 ligados, 2 desligados (preço/peso). Variante = a 1.ª da CJ, salvo 9 trocadas (8 capas no tamanho comum de 15 a 16 polegadas e 1 suporte cuja 1.ª era um conjunto sem conteúdo descrito).",
   "FORA (12): elétrico ou com ventoinha (9B2BF91E: 1.ª variante 'gray fan' e ficha vazia; 1407148276951683072: linha com ventoinha e cabo, fotos arriscam mostrar a ventoinha); ficha vazia ou sem medidas (C1C4C94F; 1504332934961180672 suporte de madeira de 32,85 USD); variantes só em letras ou 'style' sem dizer o que são (0B66EA67, 1426473531578912768, 1405066913557647360, 53718B87); repetido do 1428189769438990336 com a 1.ª variante para mão esquerda (24466C3F); texto traduzido de anúncio de outra marca, variantes A/B e 33,17 USD (D9D6ECDD); estampa de personagem (2410310237541621800) e estampa 'C805' sem descrição (28DAA698).",
-  "DESLIGADOS: nenhum (nada elétrico, nada em contacto com alimentos, nada de EPI; as capas levam o tamanho no título).",
+  "DESLIGADOS (2, pelo refinador): D50E2A54 e 7A0D1F06, preço por confirmar: peso da CJ incoerente (variante muito mais pesada do que o produto) dá 95,62 € e 44,56 €. Nada elétrico, nada em contacto com alimentos, nada de EPI; as capas levam o tamanho no título.",
   "PORTES: estimativa até chegarem os da api_portes",
   "ARMAZÉM: a ficha não traz stock por país; fica China até os portes dizerem de onde sai"
  ],
@@ -43,7 +43,10 @@
   "- 1704782954678980608: a cor 'Black' traz acessórios que a ficha não descreve; confirmar o que vem na caixa.",
   "- 2601150553491602600: 1,20 USD por um tapete de 90 x 45 cm é muito barato; confirmar material e medida.",
   "- Sem medidas na ficha: 1660205758694305792, 2411180959391613400 (variante de faia), 876DB4DF; 1397781872024621056 diz mm mas são cm.",
-  "- Organização e suportes ficaram com 8 cada (o mínimo); produtos parecidos: 3 organizadores de cabos em silicone e 4 tapetes tipo pele."
+  "- Ligados por subcategoria: suportes 7 de 8, tapetes 10, organização 7 de 8, capas 10. Produtos parecidos: 3 organizadores de cabos em silicone (F02ADE38, BE61D2DD, 2607230953031630800) e 4 tapetes tipo pele; não se tiraram para não baixar de 8.",
+  "- Peso da CJ a confirmar antes de religar: D50E2A54 (1210 g vs 240 g) e 7A0D1F06 (900 g vs 130 g). Com o peso do produto ficariam ~71 € e ~25 €.",
+  "- Preços altos pela regra (portes por peso), mas com peso plausível: tapete PVC A5D8A444 58,14 € (1,42 kg), suporte 1660205758694305792 65,78 €, suporte 1435161793629655040 57,08 €. Ver se vale a pena vender.",
+  "- 1397781872024621056: a medida 8 x 8 x 10 cm é dedução (a ficha diz mm); confirmar."
  ],
  "produtos": [
   {
@@ -126,8 +129,8 @@
    "vid": "4E6F2D5A-8DE7-4632-9B74-7107A687E78C",
    "sku": "CJSJSJSJ00869-Silver-L",
    "sub": "suportes",
-   "titulo": "Suporte dobrável para portátil em alumínio, prateado (L)",
-   "descricao": "Suporte para levantar o portátil ou o tablet na secretária, com altura e ângulo ajustáveis. Tamanho L, para portáteis de 14 a 17,3 polegadas. Dobra para caber na mochila. Alumínio anodizado, segundo o fornecedor.",
+   "titulo": "Suporte dobrável para portátil em alumínio prateado, tamanho L",
+   "descricao": "Suporte para levantar o portátil ou o tablet na secretária, com altura e ângulo ajustáveis. Tamanho L, para portáteis de 14 a 17,3 polegadas; eleva de 6 a 18 cm e aguenta até 20 kg, segundo o fornecedor. Dobra para caber na mochila. Alumínio anodizado, segundo o fornecedor.",
    "imagens": [
     "https://cf.cjdropshipping.com/2051/5474985116154.png",
     "https://cf.cjdropshipping.com/2051/816785513977.png",
@@ -167,9 +170,9 @@
    "pais": "CN",
    "stock": null,
    "portes": null,
-   "ativo": true,
-   "motivo_desligado": null,
-   "extra_lista": "variante: Silver (única); o mais caro do nicho (26,05 USD)"
+   "ativo": false,
+   "motivo_desligado": "preço por confirmar: peso da CJ (variante 1210 g, produto 240 g; daria 95,62 €)",
+   "extra_lista": "variante: Silver (única); DESLIGADO pelo refinador: 95,62 € por um suporte sem marca e peso incoerente na ficha (240 g produto / 1210 g variante)"
   },
   {
    "id": "4C56FFFA-399B-4E05-98C6-092BB3A724A9",
@@ -560,9 +563,9 @@
    "pais": "CN",
    "stock": null,
    "portes": null,
-   "ativo": true,
-   "motivo_desligado": null,
-   "extra_lista": "variante: Grey"
+   "ativo": false,
+   "motivo_desligado": "preço por confirmar: peso da CJ (variante 900 g, produto 130 g; daria 44,56 €)",
+   "extra_lista": "variante: Grey; DESLIGADO pelo refinador: caixa de PP de 130 g com 900 g na variante dá 44,56 €"
   },
   {
    "id": "2607230953031630800",
@@ -644,8 +647,8 @@
    "vid": "1407220816587919360",
    "sku": "CJCC118576501AZ",
    "sub": "organizacao",
-   "titulo": "Porta-canetas em forma de livros antigos, pequeno",
-   "descricao": "Porta-canetas decorativo em forma de livros antigos, para canetas e material de escritório. Tamanho pequeno. Aglomerado de madeira, feito à mão, segundo o fornecedor.",
+   "titulo": "Porta-canetas em forma de livros, estilo retro, pequeno",
+   "descricao": "Porta-canetas decorativo em forma de livros, de estilo retro, para canetas e material de escritório. Tamanho pequeno. Placa de fibra de madeira (MDF), feito à mão, segundo o fornecedor.",
    "imagens": [
     "https://cf.cjdropshipping.com/bd72328a-c624-49d0-baf6-dd5160af3341.jpg",
     "https://cf.cjdropshipping.com/3bdfe1b7-a73f-4694-b066-72290d67745a.jpg",
@@ -693,7 +696,7 @@
    "vid": "961C83A6-DEF4-4079-BF03-241E0BF6B72B",
    "sku": "CJJSPBBJ00099-Black-15 inch",
    "sub": "capas-protecao",
-   "titulo": "Capa para portátil até 15 polegadas, preta",
+   "titulo": "Capa para portátil de 15 polegadas, preta",
    "descricao": "Capa para guardar e proteger o portátil de riscos, para portáteis de 15 polegadas. Preta. Pele sintética (PU) e TPU, segundo o fornecedor.",
    "imagens": [
     "https://cf.cjdropshipping.com/20200608/1784188186536.jpg",
@@ -743,8 +746,8 @@
    "vid": "0B16B3E6-A2F2-48B2-8450-0904A0E1E524",
    "sku": "CJJSPBBJ00017-Black-AIR PRO13.3inches",
    "sub": "capas-protecao",
-   "titulo": "Capa fina para portátil até 13,3 polegadas, preta",
-   "descricao": "Capa fina para portátil de 13,3 polegadas, com 34,2 x 26 x 0,5 cm, que serve também de tapete para o rato. Preta.",
+   "titulo": "Capa fina para portátil de 13,3 polegadas, preta",
+   "descricao": "Capa fina para portátil de 13,3 polegadas, com 34,2 x 26 x 0,5 cm e tapete para o rato, segundo o fornecedor. Preta. Confirme as medidas do seu portátil antes de comprar.",
    "imagens": [
     "https://cf.cjdropshipping.com/20180824/814037521089.png",
     "https://cf.cjdropshipping.com/20180824/2588827684706.png",
@@ -792,8 +795,8 @@
    "vid": "2409180554041601900",
    "sku": "CJYD214028404DW",
    "sub": "capas-protecao",
-   "titulo": "Pasta para portátil até 15 polegadas, preta",
-   "descricao": "Pasta fina com pega para levar o portátil de 15 polegadas. Preta. Pele sintética (PU), segundo o fornecedor.",
+   "titulo": "Pasta para portátil de 15 polegadas, preta",
+   "descricao": "Pasta para levar e proteger o portátil de 15 polegadas. Preta. Pele sintética (PU), segundo o fornecedor.",
    "imagens": [
     "https://oss-cf.cjdropshipping.com/product/2024/09/18/05/17032fa4-320e-493d-9095-287cef02327b.jpg",
     "https://oss-cf.cjdropshipping.com/product/2024/09/18/05/c307ffee-b0c3-47c9-97a3-b52dffefd3a4.jpg",

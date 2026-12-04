@@ -63,6 +63,7 @@ import '../widgets/partner/farmacia_painel.dart';
 import '../widgets/partner/partner_lang_sync.dart';
 import '../widgets/horas_pedido_agendado.dart';
 import '../widgets/partner/agendados_contagem.dart';
+import '../widgets/viagem_parceiro_letras.dart';
 import '../l10n/tr.dart';
 class PartnerDashboardScreen extends StatefulWidget {
   const PartnerDashboardScreen({super.key, required this.restaurant});
@@ -2037,6 +2038,8 @@ class _PartnerOrderCardState extends State<_PartnerOrderCard>
         ),
         // ── Estafeta (aparece após aceitação) ────────────────────────────
         if (order.assignedDriverId != null) ...[
+          // Viagem 03/12: o mesmo estafeta leva 2–3 pedidos desta loja.
+          ViagemParceiroLetras(orderId: order.id, estado: order.status.name),
           const SizedBox(height: 8),
           Row(
             children: [

@@ -102,13 +102,14 @@ class ProvaDeEntrega {
   /// Antes de fechar a entrega. Devolve false se o estafeta cancelou ou o
   /// envio falhou (a foto fica guardada para a próxima tentativa). Sem
   /// resposta do servidor sobre a regra, não bloqueia a entrega.
-  static Future<bool> garantirFoto(
-      BuildContext context, OrderModel order) async {
+  /// [obrigatoria] (viagem 03/12): "Entregar sem código" depois de 2 códigos
+  /// errados — a foto é sempre pedida, mesmo sem a regra do servidor.
+  static Future<bool> garantirFoto(BuildContext context, OrderModel order,
+      {bool obrigatoria = false}) async {
     final dados = await info(order.id);
     if (!context.mounted) return false;
-    if (dados == null ||
-        dados['exigida'] != true ||
-        dados['ja_tem_foto'] == true) {
+    if (dados?['ja_tem_foto'] == true) return true;
+    if (!obrigatoria && (dados == null || dados['exigida'] != true)) {
       return true;
     }
     final messenger = ScaffoldMessenger.of(context);
@@ -119,7 +120,7 @@ class ProvaDeEntrega {
         builder: (ctx) => AlertDialog(
           icon: const Icon(Icons.photo_camera_outlined, size: 40),
           title: const Text('Foto da entrega'),
-          content: Text(dados['deixar_a_porta'] == true
+          content: Text(dados?['deixar_a_porta'] == true
               ? 'O cliente pediu para deixar à porta. Tira uma foto da '
                   'encomenda no sítio onde a deixaste.'
               : 'Tira uma foto da encomenda entregue para ficar como prova.'),
@@ -176,7 +177,7 @@ class ProvaDeEntrega {
       ).timeout(const Duration(seconds: 10));
       if (r is! Map || r['ok'] != true) throw Exception('registo: $r');
       _porEnviar.remove(order.id);
-      _cache[order.id] = Future.value({...dados, 'ja_tem_foto': true});
+      _cache[order.id] = Future.value({...?dados, 'ja_tem_foto': true});
       return true;
     } catch (e) {
       debugPrint('[prova-entrega] envio: $e');

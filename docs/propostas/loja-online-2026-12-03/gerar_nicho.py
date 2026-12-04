@@ -57,16 +57,28 @@ def calcular(p: dict, cambio: Decimal) -> dict:
         raise SystemExit(f"{p['id']}: armazém {pais} não é UE nem China; tira-o ou escolhe outra variante")
     preco_usd = Decimal(str(p["preco_usd"]))
     peso = Decimal(str(p["peso_g"]))
-    envio = ENVIO_BASE + ENVIO_G * peso + ENVIO_FOLGA
+    portes = p.get("portes")  # {"usd": 5.12, "metodo": "CJPacket Ordinary", "dias": "7-12"} da api_portes (PT), se houver
+    if portes and portes.get("usd") is not None:
+        envio = Decimal(str(portes["usd"]))
+        envio_real = True
+    else:
+        envio = ENVIO_BASE + ENVIO_G * peso + ENVIO_FOLGA
+        envio_real = False
     custo = (preco_usd + envio) * cambio + (Decimal(0) if ue else DIREITOS)
     c = cents(custo)
+    pmin, pmax = (3, 8) if ue else (7, 17)
+    if envio_real and portes.get("dias"):
+        # prazo do método da CJ (dias de transporte) + até 2 dias de preparação; nunca abaixo da regra fixa
+        partes = [int(x) for x in str(portes["dias"]).replace("–", "-").split("-") if x.strip().isdigit()]
+        if partes:
+            pmax = max(pmax, max(partes) + 2)
     r = dict(p)
     r.update(
         ue=ue, pais_nome=PAISES_UE.get(pais, "China"), envio_usd=envio.quantize(Decimal("0.01")),
-        custo=c, preco=2 * c, pmin=3 if ue else 7, pmax=8 if ue else 17,
+        envio_real=envio_real, custo=c, preco=2 * c, pmin=pmin, pmax=pmax,
     )
-    sufixo = (f" Envio do armazém do fornecedor na União Europeia ({r['pais_nome']}): 3 a 8 dias úteis." if ue
-              else " Envio do armazém do fornecedor (China): 7 a 17 dias úteis.")
+    sufixo = (f" Envio do armazém do fornecedor na União Europeia ({r['pais_nome']}): {pmin} a {pmax} dias úteis." if ue
+              else f" Envio do armazém do fornecedor (China): {pmin} a {pmax} dias úteis.")
     r["descricao_final"] = p["descricao"].rstrip() + sufixo
     return r
 
@@ -110,6 +122,7 @@ def main() -> None:
     todos = [p for s in sub_slugs for p in por_sub[s]]
     precos = [p["preco"] for p in todos]
     n_ue = sum(p["ue"] for p in todos)
+    n_real = sum(p["envio_real"] for p in todos)
     desligados = [p for p in todos if not p["ativo"]]
     contagem = ", ".join(f"{s} {len(por_sub[s])}" for s in sub_slugs)
 
@@ -127,9 +140,10 @@ def main() -> None:
     sql = f"""-- PROPOSTA (loja-online-todos-nichos-2026-12-03, C{n}): nicho \"{nicho['nome']}\" (slug {slug}, ordem {nicho['ordem']}).
 -- Quem aplica: Claude.ai, só depois do Juiz e do Refinador. NÃO publica nada: o nicho nasce ESCONDIDO (publico=false).
 -- CÂMBIO FIXO PRUDENTE: 1 USD = {str(cambio).replace('.', ',')} EUR (ordem da Claude.ai de 03/12; não é o BCE).
--- PREÇO (regra aprovada, caixa 90): custo = (preço CJ da variante + envio estimado) x {str(cambio).replace('.', ',')} + 3,00 EUR de direitos
--- se sair da China; preço = 2 x custo. ENVIO ESTIMADO como nos nichos 1 a 4: tabela CJPacket Ordinary I de 15/11
--- (4,27 USD + 0,01335 USD/g + 0,70 USD de folga) pelo peso do produto; no armazém UE a mesma tabela como teto.
+-- PREÇO (regra aprovada, caixa 90): custo = (preço CJ da variante + portes para Portugal) x {str(cambio).replace('.', ',')} + 3,00 EUR de
+-- direitos se sair da China; preço = 2 x custo. PORTES: {n_real} com os portes reais da API da CJ para PT (api_portes, a opção
+-- mais barata do armazém escolhido); {len(todos) - n_real} ESTIMADOS como nos nichos 1 a 4 (CJPacket Ordinary I de 15/11:
+-- 4,27 USD + 0,01335 USD/g + 0,70 USD de folga, pelo peso do produto).
 -- {len(todos)} produtos da CJ ({contagem}); {len(todos) - len(desligados)} ligados, {len(desligados)} desligados; {n_ue} de armazém na UE.
 -- Preços de {eur(min(precos))} a {eur(max(precos))}. Ordem: UE à frente (ordem_manual), depois cj_listas (listed da CJ).
 -- Não mexe em nenhum outro nicho, preço ou comissão. Dados lidos de public.cj_recolha (recolha da Claude.ai de 04/12).
@@ -183,8 +197,9 @@ on conflict (shopify_product_id) do nothing;
         f"Escondido (publico=false) até o Danilo dizer \"abrir\". {len(todos)} produtos da CJ ("
         + ", ".join(f"{s['nome']} {len(por_sub[s['slug']])}" for s in subs)
         + f"). Preço = 2 x custo; custo = (preço CJ + envio estimado) x {str(cambio).replace('.', ',')} (câmbio fixo prudente) "
-        f"+ 3 € de direitos quando sai da China. Envio para Portugal ESTIMADO pela tabela dos nichos anteriores "
-        f"(CJPacket Ordinary I: 4,27 USD + 0,01335 USD/g + 0,70 USD), porque a recolha não traz o frete real. "
+        f"+ 3 € de direitos quando sai da China. Portes para Portugal: {n_real} reais da API da CJ (api_portes); "
+        f"{len(todos) - n_real} ESTIMADOS pela tabela dos nichos anteriores (CJPacket Ordinary I: 4,27 USD + 0,01335 USD/g + 0,70 USD), "
+        f"porque a CJ não devolveu os portes desses. "
         f"Preços de {eur(min(precos))} a {eur(max(precos))}. {len(todos) - len(desligados)} ligados, {len(desligados)} desligados. "
         f"{n_ue} vêm de armazém na UE."
     )
@@ -205,11 +220,15 @@ on conflict (shopify_product_id) do nothing;
                 marcas.append("[DESTAQUE]")
             if not p["ativo"]:
                 marcas.append(f"[DESLIGADO: {p['motivo_desligado']}]")
-            arm = f"armazém {p['pais_nome']}" + (f", {p['stock']:,} em stock".replace(",", ".") if p.get("stock") is not None else "")
+            arm = f"armazém {p['pais_nome']}" + ((", " + f"{p['stock']:,}".replace(",", ".") + " em stock") if p.get("stock") is not None else "")
             extra = f" {p['extra_lista']}" if p.get("extra_lista") else ""
+            if p["envio_real"]:
+                env = f"portes CJ para PT {usd(p['envio_usd'])} ({p['portes'].get('metodo') or 'método ?'}, {p['portes'].get('dias') or '?'} dias)"
+            else:
+                env = f"envio estimado ~{usd(p['envio_usd'])}"
             md.append(
-                f"- {p['titulo']} — {eur(p['preco'])} (custo {eur(p['custo'])}; CJ {usd(Decimal(str(p['preco_usd'])))} + envio "
-                f"~{usd(p['envio_usd'])}; {p['peso_g']} g; listed {p['listed']}; {arm}; SKU {p['sku']}; cj:{p['id']})"
+                f"- {p['titulo']} — {eur(p['preco'])} (custo {eur(p['custo'])}; CJ {usd(Decimal(str(p['preco_usd'])))} + "
+                f"{env}; {p['peso_g']} g; listed {p['listed']}; {arm}; SKU {p['sku']}; cj:{p['id']})"
                 f"{(' ' + ' '.join(marcas)) if marcas else ''}{extra}"
             )
         md.append("")

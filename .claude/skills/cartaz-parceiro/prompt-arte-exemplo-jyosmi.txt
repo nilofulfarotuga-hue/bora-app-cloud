@@ -1,0 +1,21 @@
+Create ONE photorealistic, cinematic advertising photograph (no text at all in the image) for the sushi restaurant JYOSMI SUSHI in Guarda, Portugal. It will be used as the background art of a printed A3 poster; I will add the logos, headline and QR code myself afterwards, so the image must have clean empty areas for them.
+
+REFERENCES I ATTACHED
+1. "travessa_redonda.jpg" = a REAL platter from this restaurant (round bamboo/wood board, salmon sashimi fan, cucumber fans carved like leaves, nigiri with flamed salmon, uramaki with black and white rice, ebi shrimp nigiri, a yellow flower garnish, a long dark ceramic tray). The food in the image MUST be this platter, faithfully: same pieces, same colours, same carved cucumber and vegetable decorations, same round wooden board. Do not invent other dishes. Make it look appetising and premium, as if shot by a professional food photographer, but it must still be recognisably THEIR platter.
+2. "estilo_jyosmi_abertura.png" = the restaurant's own brand style. Follow its mood: deep charcoal/black background, warm golden light, a delicate pink cherry blossom (sakura) branch, dark slate, small soy sauce bowl, elegant and minimal Japanese fine dining. Do NOT copy its text or layout, only the mood, colours and props.
+
+FORMAT AND COMPOSITION (very important)
+- Vertical portrait, aspect ratio 2:3.
+- TOP 32% of the frame: calm, dark, softly lit background with nothing important in it (a soft warm gradient, slightly out-of-focus restaurant ambience with a few golden bokeh lights, the tip of a sakura branch entering from the top right corner only). This zone will carry the logo and the headline in gold letters, so keep it uncluttered and dark enough for gold and white text to read.
+- MIDDLE: the real platter is the hero, large, seen from a 35-45 degree angle, centred, filling about 80% of the width, sharp focus, sitting on a dark wooden or slate counter. Warm golden key light from the upper left, soft rim light, gentle steam is NOT needed (raw fish). Glossy fish texture, visible sesame and fish roe details. A pair of black chopsticks with orange tips resting on a small ceramic rest next to the board, and a small dark soy sauce bowl at the back.
+- BOTTOM 18% of the frame: continuation of the dark wooden counter, out of focus, dark and calm, with nothing important in it (a QR code box will be placed there).
+- Colour palette: charcoal black, warm gold/amber light, the natural orange of salmon, fresh green of cucumber, small touches of sakura pink. Rich and warm, NOT flat black, NOT cold, NOT neon.
+- Style: high-end food photography for a premium restaurant campaign, the quality of a McDonald's or Burger King national poster shoot (single hero product, dramatic but appetising light, shallow depth of field, crisp detail on the food), but in an elegant Japanese fine-dining mood.
+
+DO NOT
+- No text, letters, numbers, logos, watermarks, signs or menus anywhere in the image.
+- No people, no hands.
+- No extra dishes that are not on the reference platter, no drinks, no cans, no bottles.
+- No cartoon or illustration look, no plastic-looking food, no distorted chopsticks.
+
+Output: one single image, vertical 2:3, highest quality you can make.

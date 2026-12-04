@@ -44,13 +44,14 @@
  "lista_fim": [
   "## Antes de abrir",
   "- Ligados: 9 (passeio 5, banho 2, arrumação 2, refeição 0, cuidados 0). Refeição em silicone e Cuidados ficam sem nenhum ligado e a app esconde-as. Refeição, passeio e banho ficam com 7 (menos de 8): a fase A só trouxe 8 ou 9 e saíram os que não podiam ficar; não se inventou.",
+  "- Portes: 36 com os portes reais da api_portes (fase_b.py portes, md5 a326d3ba1ab4c8c5ee4b2743bbafcbd8, 42 pids, todos CJPacket a sair da China em 4 a 9 dias); 1 estimado por não ser a 1.ª variante: saco de berço 1367474830458359808 (desligado).",
   "- Refeição em silicone (7, todos desligados): pedir ao fornecedor a declaração de conformidade Reg. (CE) 1935/2004 e o ensaio EN 14350 de cada artigo; 'FDA' e 'BPA free' não valem na UE. Os pratos 1496377289892564992 (variantes só com códigos Q1 a Q27) e C532F09F e as colheres 1382563860820660224 ('Cartoon'): ver nas fotos que não há personagens.",
   "- Ver as fotos dos ligados (não se conseguiram abrir daqui): personagens ou marcas nos padrões do urso (66FAC940), da raposa (1420594543623016448: há variante preta), dos dinossauros (1436972490697084928), do elefante (27A5CEA4), do estampado 'cartoon' (1380429215488413696) e do tubarão (B6C33F5D); logótipos ou marcas de água.",
   "- Têxteis de bebé (Reg. (UE) 1007/2011): as 2 toalhas ligadas dizem '100 % algodão' na ficha e no texto (27A5CEA4, 1380429215488413696). Pedir a composição exata das 3 toalhas e dos 4 muda-fraldas desligados; a toalha-manta A4ADA45D liga-se se vier '100 % algodão'.",
   "- Cestos de tecido ligados pela regra dos cestos de arrumação (medidas, material e quantidade na ficha): B6C33F5D diz só 'feltro' e 2502200935201617800 'fio de algodão'. Se o Juiz os tratar como têxteis (mais de 80 % de fibra), desligam até virem as percentagens.",
   "- Cuidados: o kit de corta-unhas 1530801081368981504 só liga com a lista das 5 peças (sem termómetro nem aspirador nasal) e as medidas; a escova e pente 1467680189680062464 com as medidas e o material das cerdas.",
   "- Saco de berço 1367474830458359808: confirmar como se prende ao berço (sem fitas compridas ao alcance do bebé) e pedir as medidas e os portes reais da variante cinzenta.",
-  "- Preços: cesto de corda 1399647395167473664 (57,40 €) e cesto com flores 2501150317111614700 (71,17 €, também sem medidas) caros pelo peso; a toalha 11963239 custa 18,57 USD na CJ."
+  "- Preços: cesto de corda 1399647395167473664 (57,40 €), cesto com flores 2501150317111614700 (71,18 €, também sem medidas) e saco de berço 1367474830458359808 (57,74 € com portes estimados) caros pelo peso; a toalha 11963239 custa 18,57 USD na CJ (54,04 €)."
  ],
  "produtos": [
   {
@@ -1101,7 +1102,7 @@
    },
    "ativo": false,
    "motivo_desligado": "medidas por confirmar: a ficha não traz medidas nem diz o que vem no conjunto: pedir ao fornecedor",
-   "extra_lista": "variante: Brown Flowers; 12,99 USD e 1355 g: dá 71,17 € com os portes reais (21,31 USD)"
+   "extra_lista": "variante: Brown Flowers; 12,99 USD e 1355 g: dá 71,18 € com os portes reais (21,31 USD)"
   }
  ]
 }

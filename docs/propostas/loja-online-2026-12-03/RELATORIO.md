@@ -38,3 +38,7 @@ quem aplica vê as fotos dos ligados antes.
   4 desligados por tamanhos. Portes reais em 43 (6 variantes não-1.ª ficam estimadas). Preços 15,90 € a 70,04 €.
   Refinador 7 → 8,5/10 (tirou Lycra/Tritan); Juiz rejeitou 1x por "velcro", corrigido; o gerador passou a recusar marcas
   que parecem nomes comuns.
+- **C6 informatica-escritorio — APROVADO pelo Juiz com portes reais (commit 062e06e).** 36 produtos: 33 ligados, 1 à espera
+  de documento (apoio de pulso que traz óleo de manutenção: falta rótulo CLP; desligado depois do Juiz, por prudência, a
+  partir de um aviso dele), 2 desligados por peso incoerente na ficha da CJ (preço por confirmar). Portes reais em 27 (9
+  variantes não-1.ª ficam estimadas). Preços 13,80 € a 92,42 € (o de 92,42 € está desligado). Refinador 7 → 8,5/10.

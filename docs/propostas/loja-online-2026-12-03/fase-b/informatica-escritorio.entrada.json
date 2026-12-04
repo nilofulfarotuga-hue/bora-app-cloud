@@ -31,9 +31,9 @@
  "cabecalho": [
   "ESCOLHA: 36 dos 48 pids da fase A (suportes 8, tapetes-secretaria 10, organizacao 8, capas-protecao 10); 34 ligados, 2 desligados (preço/peso). Variante = a 1.ª da CJ, salvo 9 trocadas (8 capas no tamanho comum de 15 a 16 polegadas e 1 suporte cuja 1.ª era um conjunto sem conteúdo descrito).",
   "FORA (12): elétrico ou com ventoinha (9B2BF91E: 1.ª variante 'gray fan' e ficha vazia; 1407148276951683072: linha com ventoinha e cabo, fotos arriscam mostrar a ventoinha); ficha vazia ou sem medidas (C1C4C94F; 1504332934961180672 suporte de madeira de 32,85 USD); variantes só em letras ou 'style' sem dizer o que são (0B66EA67, 1426473531578912768, 1405066913557647360, 53718B87); repetido do 1428189769438990336 com a 1.ª variante para mão esquerda (24466C3F); texto traduzido de anúncio de outra marca, variantes A/B e 33,17 USD (D9D6ECDD); estampa de personagem (2410310237541621800) e estampa 'C805' sem descrição (28DAA698).",
-  "DESLIGADOS (2, pelo refinador): D50E2A54 e 7A0D1F06, preço por confirmar: peso da CJ incoerente (variante muito mais pesada do que o produto) dá 95,62 € e 44,56 €. Nada elétrico, nada em contacto com alimentos, nada de EPI; as capas levam o tamanho no título.",
+  "DESLIGADOS (3): 2411180959391613400 traz óleo de manutenção (falta rótulo CLP do fornecedor); pelo refinador: D50E2A54 e 7A0D1F06, preço por confirmar: peso da CJ incoerente (variante muito mais pesada do que o produto) dá 92,42 € e 41,54 € (com os portes reais da CJ, que também usam o peso da variante). Nada elétrico, nada em contacto com alimentos, nada de EPI; as capas levam o tamanho no título.",
   "PORTES: 27 com os portes reais da CJ para PT (api_portes: o método mais barato que chega em 20 dias ou menos, ordem da Claude.ai de 04/12 09:33); 9 estimados (variante que não é a 1.ª ou sem portes)",
-  "ARMAZÉM: a ficha da CJ não traz stock por país; a api_portes calcula sempre a sair da China, por isso todos contam como China (3 € de direitos, 7 a 17 dias)"
+  "ARMAZÉM: a ficha da CJ não traz stock por país; a api_portes calcula sempre a sair da China, por isso todos contam como China (3 € de direitos, 7 a 17 dias; 7 a 18 quando o método da CJ leva até 16 dias)"
  ],
  "lista_intro": [],
  "lista_fim": [
@@ -187,8 +187,8 @@
     "dias": "5-9"
    },
    "ativo": false,
-   "motivo_desligado": "preço por confirmar: peso da CJ (variante 1210 g, produto 240 g; daria 95,62 €)",
-   "extra_lista": "variante: Silver (única); DESLIGADO pelo refinador: 95,62 € por um suporte sem marca e peso incoerente na ficha (240 g produto / 1210 g variante)"
+   "motivo_desligado": "preço por confirmar: peso da CJ (variante 1210 g, produto 240 g; daria 92,42 € com os portes reais)",
+   "extra_lista": "variante: Silver (única); DESLIGADO pelo refinador: 92,42 € (portes reais) por um suporte sem marca e peso incoerente na ficha (240 g produto / 1210 g variante)"
   },
   {
    "id": "4C56FFFA-399B-4E05-98C6-092BB3A724A9",
@@ -441,9 +441,9 @@
     "metodo": "CJPacket Euro Cosmetic Line",
     "dias": "8-16"
    },
-   "ativo": true,
-   "motivo_desligado": null,
-   "extra_lista": "variante: Beech Arm Rest Mouse Pallet; a ficha não traz as medidas desta variante"
+   "ativo": false,
+   "motivo_desligado": "traz um frasco de óleo de manutenção: falta a ficha de segurança/rótulo CLP (Reg. (CE) 1272/2008) do fornecedor",
+   "extra_lista": "variante: Beech Arm Rest Mouse Pallet; a ficha não traz as medidas desta variante; DESLIGADO (Juiz 04/12): o óleo é um químico; a CJ só o manda por linhas especiais (líquidos)"
   },
   {
    "id": "1383724858097143808",
@@ -644,8 +644,8 @@
     "dias": "5-9"
    },
    "ativo": false,
-   "motivo_desligado": "preço por confirmar: peso da CJ (variante 900 g, produto 130 g; daria 44,56 €)",
-   "extra_lista": "variante: Grey; DESLIGADO pelo refinador: caixa de PP de 130 g com 900 g na variante dá 44,56 €"
+   "motivo_desligado": "preço por confirmar: peso da CJ (variante 900 g, produto 130 g; daria 41,54 € com os portes reais)",
+   "extra_lista": "variante: Grey; DESLIGADO pelo refinador: caixa de PP de 130 g com 900 g na variante dá 41,54 € (portes reais)"
   },
   {
    "id": "2607230953031630800",

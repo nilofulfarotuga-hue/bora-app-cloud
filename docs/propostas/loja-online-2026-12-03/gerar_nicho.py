@@ -136,7 +136,7 @@ def main() -> None:
     pub_sql = "true" if publico else "false"
     pub_txt = ("PÚBLICO (publico=true), por ordem do Danilo de 04/12 às 09:17: aparece na app; só os ligados se veem"
                if publico else "ESCONDIDO (publico=false): só o admin e a lista de permissão o veem")
-    cert = [p for p in desligados if re.search(r"certific|declara|\bCE\b|1935|EN ?71|RoHS|CLP|1007/2011|composi", p["motivo_desligado"] or "", re.I)]
+    cert = [p for p in desligados if re.search(r"certific|declara|\bCE\b|1935|EN ?71|RoHS|CLP|1007/2011|composi|airbag", p["motivo_desligado"] or "", re.I)]
     resumo_lig = (f"{len(todos) - len(desligados)} ligados, {len(cert)} à espera de certificado ou documento"
                   + (f", {len(desligados) - len(cert)} desligados por outro motivo" if len(desligados) > len(cert) else ""))
     contagem = ", ".join(f"{s} {len(por_sub[s])}" for s in sub_slugs)

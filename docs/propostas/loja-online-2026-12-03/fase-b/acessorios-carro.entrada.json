@@ -29,9 +29,9 @@
   }
  ],
  "cabecalho": [
-  "ESCOLHA: 37 dos 48 pids da fase A (organizacao-carro 10, conforto-carro 8, limpeza-carro 9, inverno-sol 10); 22 ligados, 15 desligados. Variante = a 1.ª da CJ, salvo 5 trocadas (caixas da fresta em par preto, capa de volante preta, almofada de cabeça preta, capa exterior de 147 x 100 cm e cortina de 46 cm, a única que a ficha diz universal).",
+  "ESCOLHA: 37 dos 48 pids da fase A (organizacao-carro 10, conforto-carro 8, limpeza-carro 9, inverno-sol 10); 21 ligados, 16 desligados. Variante = a 1.ª da CJ, salvo 5 trocadas (caixas da fresta em par preto, capa de volante preta, almofada de cabeça preta, capa exterior de 147 x 100 cm e cortina de 46 cm, a única que a ficha diz universal).",
   "FORA (11): ficha vazia (590043A0: só diz 'Storage box'); capa de banco PU com ficha vazia e 3,8 kg, ~150 € pela regra (2A8B35C5); organizador de mala de 2,6 kg, ~111 € pela regra, texto de anúncio (1443134217344126976); capa de volante sem diâmetro, 0,7 a 1 kg na CJ (incoerente), ~58 € e 'couro' sem prova (A5651E48); almofada de cabeça preta e vermelha sem medidas, 1.ª variante 'set' sem conteúdo, estilo desportivo com risco de logótipo (D1319BD7); almofada alteadora ('booster pad', confunde-se com assento elevatório de criança, fala em massagem, variantes só em letras) (1431865852587806720); géis de limpeza repetidos do B7BD3459, químicos sem ficha de segurança/CLP (1693199902202933248, 2409020151551624600, 2411220225401600600); para-sol sem medidas, só 'pequeno/grande', repetido do 1422487068914880512 (1399657681203105792); cortina enrolável repetida do 3310E47E com ficha mais pobre (1384458237524447232). Nada elétrico, LED, USB ou 12 V entrou; nenhum produto com marca de carro no nome ou na ficha.",
-  "DESLIGADOS (15): 30DDEDD0 e 1365247070897836032 (capa de banco: confirmar compatibilidade com airbags laterais; a ficha não fala de airbags; o 1365247070897836032 dá ainda 178,20 € com os portes reais); B7BD3459 (gel de limpeza: falta ficha de segurança/rótulo CLP); 12BE473D (capa de volante sem diâmetro na ficha); 1422487068914880512 (para-sol sem medidas do tamanho pequeno); 2601070805371634200 (preço por confirmar: peso da CJ, 1120 g dá 46,34 € para uma caixa de tecido); têxteis sem composição das fibras (Reg. (UE) 1007/2011), pelo refinador: 91DF9B9D (capa de volante «tecido»), 1382632928298799104 (capa de para-brisas «tecido revestido»), 668B9E2A, 1384745741825740800, 1742374712895868928, 2407200305291611900, 1499234883501953024, 1705129279253651456, 1593601898211454976 (panos e toalhas de microfibra: a ficha não diz as fibras; só o 9ADD5FDA diz poliéster).",
+  "DESLIGADOS (16): 30DDEDD0 e 1365247070897836032 (capa de banco: confirmar compatibilidade com airbags laterais; a ficha não fala de airbags; o 1365247070897836032 dá ainda 178,20 € com os portes reais); B7BD3459 (gel de limpeza: falta ficha de segurança/rótulo CLP); 12BE473D (capa de volante sem diâmetro na ficha); 1422487068914880512 (para-sol sem medidas do tamanho pequeno); 42FFEC64 (cor por confirmar: a variante chama-se 'Green' e a ficha só fala de preto e prateado, pelo Juiz); 2601070805371634200 (preço por confirmar: peso da CJ, 1120 g dá 46,34 € para uma caixa de tecido); têxteis sem composição das fibras (Reg. (UE) 1007/2011), pelo refinador: 91DF9B9D (capa de volante «tecido»), 1382632928298799104 (capa de para-brisas «tecido revestido»), 668B9E2A, 1384745741825740800, 1742374712895868928, 2407200305291611900, 1499234883501953024, 1705129279253651456, 1593601898211454976 (panos e toalhas de microfibra: a ficha não diz as fibras; só o 9ADD5FDA diz poliéster).",
   "PORTES: 32 com os portes reais da CJ para PT (api_portes: o método mais barato que chega em 20 dias ou menos, ordem da Claude.ai de 04/12 09:33); 5 estimados (variante que não é a 1.ª ou sem portes)",
   "ARMAZÉM: a ficha da CJ não traz stock por país; a api_portes calcula sempre a sair da China, por isso todos contam como China (3 € de direitos, 7 a 17 dias; 7 a 18 quando o método da CJ leva até 16 dias)"
  ],
@@ -44,11 +44,11 @@
   "- Gel B7BD3459: pedir a ficha de segurança (SDS) e o rótulo CLP; estes géis podem levar boratos. A CJ classifica-o em Brinquedos.",
   "- Capas de volante: 12BE473D sem diâmetro (desligada); EF6D7863 ligada com 33 a 40 cm (ficha) e SKU 'black-34-40', confirmar que a variante preta serve a medida comum de 38 cm.",
   "- 1422487068914880512 (o mais vendido, listed 3202): pedir as medidas do tamanho pequeno e do grande antes de ligar.",
-  "- 8642783D: a ficha recomenda o tamanho grande; confirmar que 147 x 100 cm cobre um para-brisas comum. 42FFEC64: a variante chama-se 'Green' mas a ficha só fala de preto e prateado.",
+  "- 8642783D: a ficha recomenda o tamanho grande; confirmar que 147 x 100 cm cobre um para-brisas comum. 42FFEC64 desligada (pelo Juiz): a variante chama-se 'Green' mas a ficha só fala de preto e prateado; confirmar a cor ou trocar para a variante preta.",
   "- Sem medidas na ficha: 1402082115910242304, 1680054811196133376, 1739517848013250560, 1472837261220515840, 1605750170052997120 (e o '4 em 1' não é explicado). 1485541716651020288: o nome fala em escova e raspador, a ficha só descreve a pá de 93 cm.",
   "- Pesos e preços: 2601070805371634200 desligado (1120 g, 46,34 €); 1365247070897836032 dá 178,20 € (3020 g); A3FF50AC par com 622 g (40,58 €, portes estimados): confirmar se vale a pena.",
   "- Composição das fibras (Reg. (UE) 1007/2011): pedir ao fornecedor a dos 7 panos/toalhas de microfibra, da capa de volante 91DF9B9D e da capa de para-brisas 1382632928298799104; com ela, ligam-se.",
-  "- Ligados por subcategoria: organização 9 de 10, conforto 4 de 8, limpeza 1 de 9 (só o pano 9ADD5FDA), inverno e sol 8 de 10. Produtos parecidos: 8 panos/toalhas de microfibra, 2 tiras para a fresta, 3 caixotes do lixo, 4 capas exteriores para o para-brisas; não se tiraram para não baixar de 8."
+  "- Ligados por subcategoria: organização 9 de 10, conforto 4 de 8, limpeza 1 de 9 (só o pano 9ADD5FDA), inverno e sol 7 de 10. Produtos parecidos: 8 panos/toalhas de microfibra, 2 tiras para a fresta, 3 caixotes do lixo, 4 capas exteriores para o para-brisas; não se tiraram para não baixar de 8."
  ],
  "produtos": [
   {
@@ -923,7 +923,7 @@
    "sku": "CJQCQCQC00457-210X120cm-Green",
    "sub": "inverno-sol",
    "titulo": "Capa exterior para o para-brisas com ímanes, 210 x 120 cm",
-   "descricao": "Capa para proteger o para-brisas da neve, da geada e do sol, com 4 ímanes e faixa refletora. Mede 210 x 120 cm; universal, segundo o fornecedor. Uma face preta e outra prateada; a CJ chama a esta variante «verde» (ver a foto). Tafetá de poliéster, segundo o fornecedor. Para utilizar com o carro estacionado.",
+   "descricao": "Capa para proteger o para-brisas da neve, da geada e do sol, com 4 ímanes e faixa refletora. Mede 210 x 120 cm; universal, segundo o fornecedor. Tafetá de poliéster, segundo o fornecedor. Para utilizar com o carro estacionado.",
    "imagens": [
     "https://cf.cjdropshipping.com/15718464/964154437974.jpg",
     "https://cf.cjdropshipping.com/2049/4126066979839.jpg",
@@ -942,8 +942,8 @@
     "metodo": "CJPacket Ordinary",
     "dias": "5-9"
    },
-   "ativo": true,
-   "motivo_desligado": null,
+   "ativo": false,
+   "motivo_desligado": "cor por confirmar: a variante chama-se 'Green' mas a ficha só fala de preto e prateado; confirmar com o fornecedor (ou trocar de variante)",
    "extra_lista": "variante: 210X120cm-Green; confirmar a cor (a ficha só fala de preto e prateado)"
   },
   {

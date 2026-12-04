@@ -1,6 +1,6 @@
 # Loja Online — nicho 8 "Acessórios de carro" (proposta C8, 04/12/2026)
 
-Público (publico=true, ordem do Danilo de 04/12). 37 produtos da CJ (Organização do carro 10, Conforto 8, Limpeza 9, Inverno e sol 10). Preço = 2 x custo; custo = (preço CJ + envio estimado) x 0,95 (câmbio fixo prudente) + 3 € de direitos quando sai da China. Portes para Portugal: 32 reais da API da CJ (api_portes); 5 ESTIMADOS pela tabela dos nichos anteriores (CJPacket Ordinary I: 4,27 USD + 0,01335 USD/g + 0,70 USD), porque a CJ não devolveu os portes desses. Preços de 16,00 € a 178,20 €. 22 ligados, 12 à espera de certificado ou documento, 3 desligados por outro motivo. 0 vêm de armazém na UE.
+Público (publico=true, ordem do Danilo de 04/12). 37 produtos da CJ (Organização do carro 10, Conforto 8, Limpeza 9, Inverno e sol 10). Preço = 2 x custo; custo = (preço CJ + envio estimado) x 0,95 (câmbio fixo prudente) + 3 € de direitos quando sai da China. Portes para Portugal: 32 reais da API da CJ (api_portes); 5 ESTIMADOS pela tabela dos nichos anteriores (CJPacket Ordinary I: 4,27 USD + 0,01335 USD/g + 0,70 USD), porque a CJ não devolveu os portes desses. Preços de 16,00 € a 178,20 €. 21 ligados, 12 à espera de certificado ou documento, 4 desligados por outro motivo. 0 vêm de armazém na UE.
 
 Legenda: [UE] armazém na União Europeia (fica à frente na subcategoria); [DESTAQUE] o mais vendido da subcategoria entre os ligados; [DESLIGADO: motivo] entra com ativo=false.
 
@@ -40,13 +40,13 @@ Legenda: [UE] armazém na União Europeia (fica à frente na subcategoria); [DES
 - Pano de microfibra absorvente, cinzento, 40 x 40 cm — 20,86 € (custo 10,43 €; CJ 0,98 USD + portes CJ para PT 6,84 USD (CJPacket Ordinary, 5-9 dias); 240 g; listed 166; armazém China; SKU CJYD185378701AZ; cj:1705129279253651456) [DESLIGADO: falta a composição das fibras (Reg. (UE) 1007/2011): pedir ao fornecedor (a ficha só diz «microfibra»)] variante: Gray-40x40cm-1PCS; DESLIGADO pelo refinador: pano têxtil sem composição das fibras (só o 9ADD5FDA diz poliéster)
 - Pano de microfibra tipo favo para vidros, laranja, 40 x 40 cm — 16,10 € (custo 8,05 €; CJ 0,72 USD + portes CJ para PT 4,60 USD (CJPacket Ordinary, 5-9 dias); 68 g; listed 100; armazém China; SKU CJYD161583001AZ; cj:1593601898211454976) [DESLIGADO: falta a composição das fibras (Reg. (UE) 1007/2011): pedir ao fornecedor (a ficha só diz «microfibra»)] variante: Orange; DESLIGADO pelo refinador: pano têxtil sem composição das fibras (só o 9ADD5FDA diz poliéster)
 
-## Inverno e sol (10 produtos, 8 ligados)
+## Inverno e sol (10 produtos, 7 ligados)
 
 - Para-sol tipo guarda-chuva para o para-brisas, prateado, pequeno — 29,62 € (custo 14,81 €; CJ 3,26 USD + portes CJ para PT 9,17 USD (CJPacket Ordinary, 5-9 dias); 420 g; listed 3202; armazém China; SKU CJQT123821501AZ; cj:1422487068914880512) [DESLIGADO: para-sol: a ficha não traz as medidas do tamanho pequeno; confirmar com o fornecedor] variante: Titanium silver-Small; DESLIGADO até haver medidas (é o mais vendido do nicho, listed 3202)
 - Capa exterior para o para-brisas, 147 x 100 cm — 30,04 € (custo 15,02 €; CJ 2,00 USD + envio estimado ~10,66 USD; 426 g; listed 2019; armazém China; SKU CJQCWBQC00028-100x147CM; cj:8642783D-86D7-4C86-8671-DEEB6BC48F7B) [DESTAQUE] variante: 100x147C (não é a 1.ª variante: portes por estimativa; a 1.ª era um conjunto de 2 sem dizer o que traz)
 - Cortina de sol enrolável para o vidro traseiro, 46 cm — 37,66 € (custo 18,83 €; CJ 3,42 USD + envio estimado ~13,25 USD; 620 g; listed 391; armazém China; SKU CJQCQCQC00063-Back46cm; cj:3310E47E-D133-46D7-B86A-621F80CFBC2F) variante: Back46cm (não é a 1.ª variante: portes por estimativa; a 1.ª era a de 80 cm para camiões); é a única medida que a ficha diz universal
 - Capa exterior para o para-brisas com ímanes, 220 x 110 cm — 28,90 € (custo 14,45 €; CJ 1,90 USD + portes CJ para PT 10,15 USD (CJPacket Ordinary, 5-9 dias); 495 g; listed 185; armazém China; SKU CJQT165202401AZ; cj:1608362738978402304) variante: No reflective strip8078-1PC
-- Capa exterior para o para-brisas com ímanes, 210 x 120 cm — 24,94 € (custo 12,47 €; CJ 3,25 USD + portes CJ para PT 6,72 USD (CJPacket Ordinary, 5-9 dias); 231 g; listed 155; armazém China; SKU CJQCQCQC00457-210X120cm-Green; cj:42FFEC64-C6AF-4A74-92FE-C188A582882E) variante: 210X120cm-Green; confirmar a cor (a ficha só fala de preto e prateado)
+- Capa exterior para o para-brisas com ímanes, 210 x 120 cm — 24,94 € (custo 12,47 €; CJ 3,25 USD + portes CJ para PT 6,72 USD (CJPacket Ordinary, 5-9 dias); 231 g; listed 155; armazém China; SKU CJQCQCQC00457-210X120cm-Green; cj:42FFEC64-C6AF-4A74-92FE-C188A582882E) [DESLIGADO: cor por confirmar: a variante chama-se 'Green' mas a ficha só fala de preto e prateado; confirmar com o fornecedor (ou trocar de variante)] variante: 210X120cm-Green; confirmar a cor (a ficha só fala de preto e prateado)
 - Capa exterior para o para-brisas com ímanes, 165 x 110 cm — 21,18 € (custo 10,59 €; CJ 1,59 USD + portes CJ para PT 6,40 USD (CJPacket Sensitive, 4-9 dias); 155 g; listed 154; armazém China; SKU CJQT108180401AZ; cj:1382632928298799104) [DESLIGADO: falta a composição das fibras (Reg. (UE) 1007/2011): pedir ao fornecedor (a ficha só diz «tecido revestido a prateado»)] variante: Black (única); DESLIGADO pelo refinador: capa de tecido sem composição
 - Capa para o para-brisas com abas para as portas, 180 x 95 cm — 28,20 € (custo 14,10 €; CJ 1,92 USD + portes CJ para PT 9,76 USD (CJPacket Sensitive, 4-9 dias); 350 g; listed 122; armazém China; SKU CJJT129323001AZ; cj:1439778570212872192) variante: Silver (única)
 - Pá raspadora de gelo e neve para o carro, preta — 28,86 € (custo 14,43 €; CJ 2,47 USD + portes CJ para PT 9,56 USD (CJPacket Ordinary, 5-9 dias); 450 g; listed 40; armazém China; SKU CJYD164526401AZ; cj:1605750170052997120) variante: 9494A Basic Style Black; a ficha não traz medidas nem explica o '4 em 1'
@@ -58,8 +58,8 @@ Legenda: [UE] armazém na União Europeia (fica à frente na subcategoria); [DES
 - organizacao-carro: 10 produtos, 9 ligados, 0 na UE
 - conforto-carro: 8 produtos, 4 ligados, 0 na UE
 - limpeza-carro: 9 produtos, 1 ligados, 0 na UE
-- inverno-sol: 10 produtos, 8 ligados, 0 na UE
-- TOTAL: 37 produtos, 22 ligados, 0 na UE
+- inverno-sol: 10 produtos, 7 ligados, 0 na UE
+- TOTAL: 37 produtos, 21 ligados, 0 na UE
 
 ## Antes de abrir
 - Portes: 32 com os portes reais da api_portes (fase_b.py portes, md5 217d20a737c3244d5c983520b3e677a5); 5 continuam estimados porque não são a 1.ª variante: A3FF50AC, EF6D7863, 1472837261220515840, 8642783D, 3310E47E.
@@ -68,8 +68,8 @@ Legenda: [UE] armazém na União Europeia (fica à frente na subcategoria); [DES
 - Gel B7BD3459: pedir a ficha de segurança (SDS) e o rótulo CLP; estes géis podem levar boratos. A CJ classifica-o em Brinquedos.
 - Capas de volante: 12BE473D sem diâmetro (desligada); EF6D7863 ligada com 33 a 40 cm (ficha) e SKU 'black-34-40', confirmar que a variante preta serve a medida comum de 38 cm.
 - 1422487068914880512 (o mais vendido, listed 3202): pedir as medidas do tamanho pequeno e do grande antes de ligar.
-- 8642783D: a ficha recomenda o tamanho grande; confirmar que 147 x 100 cm cobre um para-brisas comum. 42FFEC64: a variante chama-se 'Green' mas a ficha só fala de preto e prateado.
+- 8642783D: a ficha recomenda o tamanho grande; confirmar que 147 x 100 cm cobre um para-brisas comum. 42FFEC64 desligada (pelo Juiz): a variante chama-se 'Green' mas a ficha só fala de preto e prateado; confirmar a cor ou trocar para a variante preta.
 - Sem medidas na ficha: 1402082115910242304, 1680054811196133376, 1739517848013250560, 1472837261220515840, 1605750170052997120 (e o '4 em 1' não é explicado). 1485541716651020288: o nome fala em escova e raspador, a ficha só descreve a pá de 93 cm.
 - Pesos e preços: 2601070805371634200 desligado (1120 g, 46,34 €); 1365247070897836032 dá 178,20 € (3020 g); A3FF50AC par com 622 g (40,58 €, portes estimados): confirmar se vale a pena.
 - Composição das fibras (Reg. (UE) 1007/2011): pedir ao fornecedor a dos 7 panos/toalhas de microfibra, da capa de volante 91DF9B9D e da capa de para-brisas 1382632928298799104; com ela, ligam-se.
-- Ligados por subcategoria: organização 9 de 10, conforto 4 de 8, limpeza 1 de 9 (só o pano 9ADD5FDA), inverno e sol 8 de 10. Produtos parecidos: 8 panos/toalhas de microfibra, 2 tiras para a fresta, 3 caixotes do lixo, 4 capas exteriores para o para-brisas; não se tiraram para não baixar de 8.
+- Ligados por subcategoria: organização 9 de 10, conforto 4 de 8, limpeza 1 de 9 (só o pano 9ADD5FDA), inverno e sol 7 de 10. Produtos parecidos: 8 panos/toalhas de microfibra, 2 tiras para a fresta, 3 caixotes do lixo, 4 capas exteriores para o para-brisas; não se tiraram para não baixar de 8.

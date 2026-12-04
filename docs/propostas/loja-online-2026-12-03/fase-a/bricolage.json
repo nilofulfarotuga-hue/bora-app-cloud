@@ -1,0 +1,273 @@
+{
+ "slug": "bricolage",
+ "subcategorias": {
+  "chaves-ferramentas": [
+   {
+    "pid": "2503020806201604900",
+    "nome": "Home Screwdriver Set Precision Gadgets",
+    "listed": 936,
+    "preco": "13.53",
+    "tamanhos": false
+   },
+   {
+    "pid": "0D3F7DD0-9C96-46E3-9025-D87475124428",
+    "nome": "Screwdriver screwdriver repair tools",
+    "listed": 393,
+    "preco": "0.48 -- 0.95",
+    "tamanhos": false
+   },
+   {
+    "pid": "2E854B63-DDDC-4BAB-BADB-0462B35FC4FA",
+    "nome": "Screwdriver Kit Repairing Tool Kit",
+    "listed": 244,
+    "preco": "5.49",
+    "tamanhos": false
+   },
+   {
+    "pid": "8C488A8C-75BC-4B7E-A994-46CC5312067E",
+    "nome": "Maintenance tool daily household screwdriver pliers set",
+    "listed": 112,
+    "preco": "33.60 -- 44.90",
+    "tamanhos": false
+   },
+   {
+    "pid": "1414866273258573824",
+    "nome": "Screwdriver Set Multi-function Screwdriver Set Bit Head Watch Game Machine Disassembly Tool",
+    "listed": 95,
+    "preco": "4.14 -- 9.03",
+    "tamanhos": false
+   },
+   {
+    "pid": "78272ADE-E1AC-4459-BBF2-6C734A5F3925",
+    "nome": "Hexagon handle screwdriver bit screwdriver set",
+    "listed": 75,
+    "preco": "1.33 -- 2.18",
+    "tamanhos": false
+   },
+   {
+    "pid": "1412660172639309824",
+    "nome": "Multifunctional Utility Knife Paper Cutter Or Paper Knife",
+    "listed": 63,
+    "preco": "1.39 -- 1.40",
+    "tamanhos": false
+   },
+   {
+    "pid": "1554082247781920768",
+    "nome": "Screwdriver Set Of 32 Precision Repair Tools",
+    "listed": 45,
+    "preco": "13.85",
+    "tamanhos": false
+   },
+   {
+    "pid": "DCD8D401-769C-4F3A-8FA0-8E1B54342095",
+    "nome": "25-in-1 screwdriver precision set",
+    "listed": 45,
+    "preco": "5.22",
+    "tamanhos": false
+   },
+   {
+    "pid": "A2BC564A-D1B1-4B3F-BC0F-4D856D399714",
+    "nome": "4-piece vigorous pliers set",
+    "listed": 39,
+    "preco": "5.51",
+    "tamanhos": false
+   },
+   {
+    "pid": "1516665700654526464",
+    "nome": "Precision Screwdriver Set Professional Magnetic Repair Tool Kit",
+    "listed": 37,
+    "preco": "21.80",
+    "tamanhos": false
+   },
+   {
+    "pid": "1691359285155991552",
+    "nome": "New Multi-functional Interchangeable Pliers Set",
+    "listed": 32,
+    "preco": "9.70",
+    "tamanhos": false
+   },
+   {
+    "pid": "1490978319167000576",
+    "nome": "Ratchet Screwdriver Set Multi-Angle Bit Cross",
+    "listed": 31,
+    "preco": "5.36",
+    "tamanhos": false
+   },
+   {
+    "pid": "2609240051561622100",
+    "nome": "9-piece High-hardness Hex Key Set",
+    "listed": 4,
+    "preco": "1.13 -- 2.00",
+    "tamanhos": false
+   }
+  ],
+  "medicao": [
+   {
+    "pid": "B4848BC6-2009-4207-B168-692F676D701A",
+    "nome": "Self-locking steel tape measure",
+    "listed": 67,
+    "preco": "1.02",
+    "tamanhos": false
+   },
+   {
+    "pid": "C7363A15-34D0-4FF4-B0D8-C28B97E03ABB",
+    "nome": "Multifunctional spirit level for frame hanging tool",
+    "listed": 32,
+    "preco": "0.92 -- 2.36",
+    "tamanhos": false
+   },
+   {
+    "pid": "1429252635772456960",
+    "nome": "Portable Stainless Steel Tape Measure",
+    "listed": 28,
+    "preco": "1.34 -- 3.28",
+    "tamanhos": true
+   },
+   {
+    "pid": "1659442305553670144",
+    "nome": "High Precision Wear-resistant Tape Measure",
+    "listed": 27,
+    "preco": "1.21 -- 2.10",
+    "tamanhos": true
+   },
+   {
+    "pid": "1444949540452044800",
+    "nome": "Hanging Tool Spirit Level Fixed Point",
+    "listed": 24,
+    "preco": "2.30",
+    "tamanhos": false
+   },
+   {
+    "pid": "1439843387313360896",
+    "nome": "Pen-shaped Pen-type Spirit Level With Magnetic Screwdriver",
+    "listed": 23,
+    "preco": "1.54",
+    "tamanhos": false
+   },
+   {
+    "pid": "4295BDD6-3799-468C-938D-128544F5BF9D",
+    "nome": "T-type level Mini level",
+    "listed": 20,
+    "preco": "0.56",
+    "tamanhos": false
+   },
+   {
+    "pid": "1496717873756901376",
+    "nome": "Multifunctional Woodworking Angle Ruler With Spirit Level Protractor",
+    "listed": 17,
+    "preco": "26.41",
+    "tamanhos": false
+   },
+   {
+    "pid": "1470679766326710272",
+    "nome": "Household Screwdriver, Tape Measure, Spirit Level",
+    "listed": 16,
+    "preco": "0.95",
+    "tamanhos": false
+   },
+   {
+    "pid": "1500308652669022208",
+    "nome": "Steel Bar Spirit Level 150mm 200mmx0.02",
+    "listed": 14,
+    "preco": "25.56 -- 37.48",
+    "tamanhos": true
+   },
+   {
+    "pid": "2502080919441620200",
+    "nome": "Fiberglass Tape Measure For Home Decoration",
+    "listed": 9,
+    "preco": "4.95",
+    "tamanhos": false
+   },
+   {
+    "pid": "2601080317021632800",
+    "nome": "Stainless Steel Brake Tape Measure",
+    "listed": 4,
+    "preco": "6.14 -- 7.88",
+    "tamanhos": true
+   },
+   {
+    "pid": "2601110734131605700",
+    "nome": "High-Precision Mini Acrylic Spirit Level With Green Bubble",
+    "listed": 2,
+    "preco": "0.59 -- 8.85",
+    "tamanhos": true
+   }
+  ],
+  "arrumacao-ferramentas": []
+ },
+ "fora": [
+  "11EB1E2E-2849-4FB1-81D5-8EC31DF2C629 — chaves 'Insulated' (isolamento elétrico pede certificação VDE/EN 60900)",
+  "1389775775011573760 — aparafusadora elétrica recarregável",
+  "2408040918221621900 — chave de precisão elétrica",
+  "1726125690354937856 — chave de precisão elétrica",
+  "47AB9615-2086-4E4C-88CB-A43B0D6E12E3 — aparafusadora de lítio",
+  "2102154769135980546 — kit com aparafusadora elétrica; tipo 5",
+  "2104865626472165378 — productType 4, nome confuso",
+  "1494641962807070720 — chave de precisão a 26,80 USD, pouca procura (8)",
+  "2001919580366630913 — productType 5",
+  "1999019056602927106 — productType 5, stock 200",
+  "1905587516914434049 — VEVOR (marca), productType 5",
+  "2110255489922535426 — productType 5, stock 3",
+  "2100148435503656962 — productType 5, stock 3",
+  "2096563161127485442 — productType 5, 139,97 USD",
+  "2103051595608084482 — productType 5, 116 USD",
+  "2120057376767799298 — productType 5",
+  "2118458204415135746 — productType 5",
+  "2090371830646874114 — productType 5",
+  "2122868998513434625 — productType 5, preço 999 (erro)",
+  "2076499228790657026 — productType 5, stock 50",
+  "A25732E0-6FDC-4E67-A117-795B876BF0B1 — nome vago 'Tool kit', não se sabe o que é",
+  "1404687871750836224 — kit de bicicleta, não é bricolage de casa",
+  "1426086890842492928 — kit de pneus de bicicleta",
+  "DBB4D9F1-01BE-4549-81A1-5367EB707E72 — ferramentas de jardim",
+  "1480445116278771712 — alicates de cravar terminais (uso elétrico), sobrou",
+  "1625050693411287040 — x-ato dobrável, ficou fora por limite (já há um x-ato)",
+  "1415200658990174208 — 'folding utility knife' pode ser canivete",
+  "2B5A5765-70BC-4DBF-ABF5-9888EE1202D7 — x-ato simples, sobrou",
+  "07FC9F21-F240-49A6-85AF-80726758EC30 — x-ato de estudante (escolar/criança)",
+  "6F4BBBAC-071C-4DDA-BF50-822A428CB047 — marca Deli",
+  "1522508719823794176 — canivete de pesca/campismo",
+  "1690573818546368512 — faca de exterior",
+  "1712370072871768064 — faca de exterior",
+  "2601120800441630500 — faca de autodefesa",
+  "1769975218350600192 — faca de autodefesa",
+  "1715284225705910272 — faca de cozinha com bainha",
+  "2611160914591630600 — faca de campismo",
+  "1443108967025872896 — alicates de bijutaria, não bricolage",
+  "2610100533231605900 — alicates de bijutaria",
+  "1454022861747523584 — alicates de bijutaria",
+  "3E715A74-1068-4BE9-8CC2-15F7D640968C — alicates de pesca",
+  "1418855133764259840 — alicates de pesca",
+  "1956908717317423105 — productType 5",
+  "2008085559747981313 — productType 5",
+  "1440251653071704064 — fita métrica laser e marca Longyun",
+  "1441682315284713472 — fita métrica laser",
+  "719D7E56-10B9-48D0-88F8-18C94033347F — fita métrica laser/eletrónica",
+  "055A161D-E76A-4F69-B269-E094F3BF7D67 — fita com nível laser",
+  "1407989446791532544 — fita métrica laser",
+  "1549966516106571776 — fita métrica eletrónica (saúde)",
+  "83DA3FA0-80DB-48AB-BF39-17C1C0A45375 — balança eletrónica",
+  "F002F13E-8696-4FED-9F71-3A1625CEB8E0 — nível laser infravermelho",
+  "4C7B013A-A5FC-45BD-ACD7-9FA21637005E — nível digital eletrónico",
+  "1402810416828125184 — inclinómetro digital",
+  "96FDD786-EDD3-4A75-9C73-A18C75FD55FD — base para nível laser",
+  "1569626515179057152 — tripé para nível laser",
+  "2089271191509585922 — nível para mira de arma",
+  "BD89112C-1A92-4D12-A547-5D8DABE4343E — nível para alinhamento de rodas de carro",
+  "DEFF465A-237E-464D-AA7D-85AFD301F4DA — caneta com nível, é papelaria",
+  "61D8DCF5-85A8-4DB0-932E-2855E1390E47 — fita redonda de costura/corpo",
+  "1406799332006563840 — acessório leitor de fita, não é fita",
+  "2079486728557846530 — fita porta-chaves, productType 4",
+  "2011718221463519233 — productType 5, stock 1",
+  "2084376706968498178 — productType 5, stock 50",
+  "2079682884594343937 — única caixa de parafusos real, mas productType 5, stock 50, 21,99 USD",
+  "C0EEFA58-0234-4D02-AE36-5CE37F5D03FE — detetor de vigas eletrónico",
+  "2087836818179215361 — detetor de vigas, productType 4",
+  "1415611279753744384 — bolsa de detetor de vigas (eletrónico)",
+  "1414126889706065920 — caixa de cola/artesanato, não ferramentas",
+  "todos os 'rechargeable headlamp' — frontais com bateria",
+  "todos os 'work gloves' — luvas de proteção (EN 388/soldadura/corte/nitrilo), na dúvida fora",
+  "termos 'magnetic wristband tools', 'screw organizer box', 'stud finder' e 'hex key set' — quase só lixo (cozinha, jardim, brincos, porta-chaves, teclados)"
+ ]
+}

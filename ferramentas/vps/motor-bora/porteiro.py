@@ -37,6 +37,21 @@ codigo e liga-se com cfg["racao"]=true (POST /porteiro/recarregar {"config":{"ra
 Perfis novos: claude-dipsy (Sonnet, o Dipsy do PC pela Tailscale) e claude-opus (Opus 5.5, so a pedido:
 Dipsy /opus e decisoes que o Danilo pede "com o melhor"). As falhas de saldo/chave tambem vao para o
 livro (ok=false) para a RPC ia_claude_pode das Edge Functions saber que o credito acabou.
+
+04/12/2026 (missao claude-mes-todo-2026-12-04, regra do Danilo 04/12 07:21, substitui a de 28-29/11 "interno so
+nos gratis"): TUDO pelo Claude, nada gratis, e o credito tem de chegar ao mes todo.
+    pessoas  (claude-cliente)                     Sonnet sempre que houver saldo; nunca param.
+    conversa (claude-so-decisao: Emerson a falar com o Danilo e tarefas complexas)   Sonnet.
+    jai      (claude-opus: robo do site do Jai)   Opus dentro da racao do dia; passada a racao, Sonnet.
+    interno  (tudo o resto: rondas, crons, torre, fiscal, despachante, juiz, agentes, radares, classificar,
+              volume, Dipsy; perfil novo claude-so-ronda para as rotinas do Hermes)     Haiku. Sobe ao Sonnet so
+              quando o Haiku falha 2 vezes no mesmo pedido (e nunca com a racao passada ou o travao puxado).
+    Racao do dia (ia_racao.racao_dia_usd, lida pela RPC ia_claude_pode de 5 em 5 min): passada, o interno fica
+    todo no Haiku; os clientes nunca param.
+    Travao por hora: se o interno passar 1 USD numa hora (ou 40 chamadas Sonnet), o resto dessa hora fica no Haiku
+    sem subir ao Sonnet e sai UMA linha ao Danilo no Telegram por hora. A conversa tem travao proprio de 3 USD/hora.
+    Gratis so com o saldo a zero (a API diz 402): dormido ate ao credito novo e volta sozinho. so_clientes e a
+    poupanca dos 85% deixaram de valer.
 """
 import collections
 import datetime
@@ -74,7 +89,7 @@ MODELOS_AUTOMATICOS = ("claude-haiku-5-5", "claude-sonnet-5-5")   # Opus nunca a
 PERFIS_CLAUDE = {
     "claude-cliente":     (1, "claude-sonnet-5-5"),
     "claude-classificar": (1, "claude-haiku-5-5"),
-    "claude-decisao":     (2, "claude-sonnet-5-5"),
+    "claude-decisao":     (2, "claude-haiku-5-5"),     # 04/12: torre, fiscal, juiz, despachante -> Haiku
     "claude-agente":      (3, "claude-haiku-5-5"),
     "claude-volume":      (3, "claude-haiku-5-5"),
     # "so Claude" (sem cauda gratis no Motor): para o OmniRoute, que tem a sua propria cadeia gratis atras.
@@ -82,10 +97,19 @@ PERFIS_CLAUDE = {
     # manda pedidos grandes e privados que a cauda gratis do Motor nao serve -> 87 s em vez de ~7 s).
     "claude-so-decisao":  (2, "claude-sonnet-5-5"),
     "claude-so-volume":   (3, "claude-haiku-5-5"),
+    # 04/12/2026: as rotinas automaticas do Hermes (crons, rondas, agentes pelo OmniRoute) separadas da conversa
+    "claude-so-ronda":    (3, "claude-haiku-5-5"),
     # 01/11/2026: o Dipsy (PC, pela Tailscale com X-Porteiro-Token) e o Opus a pedido
-    "claude-dipsy":       (1, "claude-sonnet-5-5"),
+    "claude-dipsy":       (3, "claude-haiku-5-5"),     # 04/12: Dipsy -> Haiku (regra do Danilo)
     "claude-opus":        (1, "claude-opus-5-5"),
 }
+# 04/12/2026: classe de cada perfil (o resto e "interno")
+CLASSE_PERFIL = {"claude-cliente": "pessoas", "claude-so-decisao": "conversa", "claude-opus": "jai"}
+HAIKU, SONNET, OPUS = "claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5"
+RACAO_DIA_USD = 6.50                    # ia_racao.racao_dia_usd (04/12); a RPC ia_claude_pode manda quando responde
+TRAVAO_INTERNO_USD_HORA = 1.0           # B4: interno acima de 1 USD numa hora -> Haiku ate ao fim da hora
+TRAVAO_INTERNO_SONNET_HORA = 40         # ... ou 40 chamadas Sonnet do interno numa hora
+TRAVAO_CONVERSA_USD_HORA = 3.0          # rede de seguranca da conversa (Sonnet) -> Haiku ate ao fim da hora
 # so estes perfis podem usar o Opus (nunca automatico nos outros)
 PERFIS_OPUS = ("claude-opus",)
 # perfis que trazem o seu proprio sistema (o Dipsy carrega o mapa, as regras e os erros no arranque):
@@ -100,13 +124,15 @@ CONFIG_INICIAL = {
     # Lido na Console (platform.claude.com > Billing) a 31/10/2026 10:45 UTC, perfil Chrome do Danilo:
     # creditos promocionais 100,00 (Max, expira 28/11) + 111,82 (Ultra, expira 02/12); recarga automatica
     # desligada; claude.ai > Cobranca: credito mensal 200 US$, proximo a 30/11/2026.
+    # 04/12/2026 07:35 (Claude.ai, Console): 99,10 (Max, vence 29/12) + 113,46 (Ultra, vence 03/01)
     "ligado": True,
-    "racao": False,              # 01/11: sem racao (a API diz quando acaba)
-    "credito_usd": 211.82,
-    "credito_lido_em": "2026-10-31T10:45:00+00:00",
-    "proximo_credito": "2026-11-30",
-    "credito_mensal_usd": 200.0,
-    "validades": [{"usd": 100.0, "expira": "2026-11-28"}, {"usd": 111.82, "expira": "2026-12-02"}],
+    "racao": False,              # 01/11: a racao antiga (P2/P3 por parte do dia) fica desligada; a de 04/12 e outra
+    "so_clientes": False,        # 04/12: deixou de valer
+    "credito_usd": 212.56,
+    "credito_lido_em": "2026-12-04T07:35:00Z",
+    "proximo_credito": "2027-01-03",
+    "credito_mensal_usd": 213.46,
+    "validades": [{"usd": 99.10, "expira": "2026-12-29"}, {"usd": 113.46, "expira": "2027-01-03"}],
     "robos": {p: {"usar": True, "modelo": m, "prioridade": pr} for p, (pr, m) in PERFIS_CLAUDE.items()},
 }
 
@@ -131,6 +157,14 @@ def _agora():
 
 def _dia_lisboa(dt=None):
     return (dt or _agora()).astimezone(LISBOA).date()
+
+
+def _hora_lisboa(dt=None):
+    return (dt or _agora()).astimezone(LISBOA).strftime("%Y-%m-%dT%H")
+
+
+def classe_de(perfil):
+    return CLASSE_PERFIL.get(perfil, "interno")
 
 
 def _iso(s):
@@ -321,11 +355,20 @@ class Porteiro:
         self.dormido_ate = est.get("dormido_ate")          # ISO; credito acabado
         self.castigo_ate = float(est.get("castigo_ate") or 0)
         self.castigo_motivo = est.get("castigo_motivo")
-        self.simular = {"sem_saldo": False, "gasto_hoje_extra_usd": 0.0}   # so memoria (provas)
+        # so memoria (provas); 04/12: +hora_interno_usd_extra / hora_sonnet_extra / hora_conversa_usd_extra (travao B4)
+        self.simular = {"sem_saldo": False, "gasto_hoje_extra_usd": 0.0, "hora_interno_usd_extra": 0.0,
+                        "hora_sonnet_extra": 0, "hora_conversa_usd_extra": 0.0}
+        self.avisar = None                                  # o servidor liga aqui o Telegram (avisar)
         self.blocos = collections.OrderedDict()             # tool_use id -> content original
         self.ultimas = collections.deque(maxlen=50)
         self.gasto_desde, self.gasto_hoje, self.dia = 0.0, 0.0, _dia_lisboa()
         self.por_robo_hoje = collections.Counter()
+        self.por_modelo_hoje = collections.Counter()
+        # 04/12: travao por hora (contas desta hora de Lisboa, so do que passa por aqui)
+        self.hora, self.hora_interno_usd, self.hora_interno_sonnet, self.hora_conversa_usd = _hora_lisboa(), 0.0, 0, 0.0
+        self.hora_avisada = None
+        # 04/12: racao do dia lida da base (ia_claude_pode); sem base, conta local + RACAO_DIA_USD
+        self.racao_base = None                              # {"racao_hoje_usd", "gasto_hoje_usd", "resta_usd", "lido"}
         self.ctx_paginas, self.ctx_licoes, self.ctx_lido = {}, [], 0.0
         self._recontar()
 
@@ -351,8 +394,9 @@ class Porteiro:
 
     def _recontar(self):
         lido = _iso(self.cfg.get("credito_lido_em")) or _agora()
-        hoje = _dia_lisboa()
-        desde, dia, robo = 0.0, 0.0, collections.Counter()
+        hoje, hora = _dia_lisboa(), _hora_lisboa()
+        desde, dia, robo, modelo = 0.0, 0.0, collections.Counter(), collections.Counter()
+        h_int, h_son, h_conv = 0.0, 0, 0.0
         try:
             with open(self.livro_path, encoding="utf-8") as fh:
                 for ln in fh:
@@ -367,9 +411,19 @@ class Porteiro:
                     if q and _dia_lisboa(q) == hoje:
                         dia += c
                         robo[g.get("perfil") or "?"] += c
+                        modelo[g.get("modelo") or "?"] += c
+                    if q and _hora_lisboa(q) == hora and g.get("ok", True):
+                        cl = classe_de(g.get("perfil"))
+                        if cl == "interno":
+                            h_int += c
+                            h_son += 1 if g.get("modelo") == SONNET else 0
+                        elif cl == "conversa":
+                            h_conv += c
         except FileNotFoundError:
             pass
         self.gasto_desde, self.gasto_hoje, self.dia, self.por_robo_hoje = desde, dia, hoje, robo
+        self.por_modelo_hoje = modelo
+        self.hora, self.hora_interno_usd, self.hora_interno_sonnet, self.hora_conversa_usd = hora, h_int, h_son, h_conv
 
     def recarregar_config(self, novo=None):
         """O painel muda o credito/interruptores em platform_settings; o laco de fundo chama isto."""
@@ -418,19 +472,99 @@ class Porteiro:
                     "parte_do_dia_usd": round(parte, 4), "proximo_credito": str(prox),
                     "por_robo_hoje_usd": {k: round(v, 6) for k, v in self.por_robo_hoje.items()}}
 
+    # ---------- 04/12/2026: racao do dia e travao por hora
+    def ler_racao(self):
+        """RPC ia_claude_pode (so leitura) -> racao e gasto de hoje de TODOS os robos (Edge + VPS). De 5 em 5 min."""
+        if not self.supa:
+            return False
+        try:
+            r = self.supa.rpc("ia_claude_pode", {"p_prioridade": 3, "p_robo": "claude-agente"})
+            if isinstance(r, list):
+                r = r[0] if r else {}
+            if isinstance(r, dict) and "racao_hoje_usd" in r:
+                self.racao_base = {"racao_hoje_usd": float(r.get("racao_hoje_usd") or RACAO_DIA_USD),
+                                   "gasto_hoje_usd": float(r.get("gasto_hoje_usd") or 0),
+                                   "resta_usd": r.get("resta_usd"), "lido": _agora().isoformat(timespec="seconds")}
+                return True
+        except Exception as e:  # noqa: BLE001
+            self.registar({"evento": "porteiro-racao-erro", "erro": str(e)[:160]})
+        return False
+
+    def racao(self):
+        """-> (gasto_hoje_usd, racao_hoje_usd, passada). O gasto e o maior entre a base e a conta local."""
+        rb = self.racao_base or {}
+        lido = _iso(rb.get("lido"))
+        fresco = lido and (_agora() - lido).total_seconds() < 1800 and _dia_lisboa(lido) == _dia_lisboa()
+        racao = float(rb.get("racao_hoje_usd") or RACAO_DIA_USD) if fresco else RACAO_DIA_USD
+        gasto = max(float(rb.get("gasto_hoje_usd") or 0) if fresco else 0.0, self.gasto_hoje)
+        gasto += float(self.simular.get("gasto_hoje_extra_usd") or 0)
+        return round(gasto, 4), round(racao, 4), gasto >= racao
+
+    def travao(self, classe):
+        """-> motivo (texto) se o travao desta hora esta puxado para a classe, senao None."""
+        if _hora_lisboa() != self.hora:
+            with self.lock:
+                self._recontar()
+        s = self.simular
+        if classe == "interno":
+            usd = self.hora_interno_usd + float(s.get("hora_interno_usd_extra") or 0)
+            son = self.hora_interno_sonnet + int(s.get("hora_sonnet_extra") or 0)
+            if usd >= TRAVAO_INTERNO_USD_HORA or son >= TRAVAO_INTERNO_SONNET_HORA:
+                return "travao da hora: interno com %.2f USD e %d chamadas Sonnet nesta hora (limite %.2f USD ou %d)" % (
+                    usd, son, TRAVAO_INTERNO_USD_HORA, TRAVAO_INTERNO_SONNET_HORA)
+        elif classe == "conversa":
+            usd = self.hora_conversa_usd + float(s.get("hora_conversa_usd_extra") or 0)
+            if usd >= TRAVAO_CONVERSA_USD_HORA:
+                return "travao da hora: conversa com %.2f USD nesta hora (limite %.2f USD)" % (usd, TRAVAO_CONVERSA_USD_HORA)
+        return None
+
+    def _avisar_travao(self, motivo):
+        """No maximo UMA linha por hora ao Danilo. Em simulacao so fica no registo (sem Telegram)."""
+        hora = _hora_lisboa()
+        if self.hora_avisada == hora:
+            return
+        self.hora_avisada = hora
+        simulado = any(self.simular.get(k) for k in ("hora_interno_usd_extra", "hora_sonnet_extra", "hora_conversa_usd_extra"))
+        texto = ("Motor Bora: o gasto do Claude nesta hora passou o limite (%s). O resto da hora fica no Haiku, "
+                 "o Hermes continua a trabalhar." % motivo.split(": ", 1)[-1])
+        self.registar({"evento": "travao-hora", "hora": hora, "motivo": motivo, "simulado": simulado, "texto": texto})
+        if not simulado and self.avisar:
+            try:
+                threading.Thread(target=self.avisar, args=(texto,), daemon=True).start()
+            except Exception:  # noqa: BLE001
+                pass
+
     def decidir(self, perfil, modelo_pedido=None):
-        """-> (pode, motivo, modelo, prioridade)."""
+        """-> (pode, motivo, modelo, prioridade). Regra de 04/12/2026 (ver o topo do ficheiro)."""
         if perfil not in PERFIS_CLAUDE:
             return False, "perfil sem Claude", None, None
         pr, modelo = PERFIS_CLAUDE[perfil]
         robo = (self.cfg.get("robos") or {}).get(perfil) or {}
-        modelo = robo.get("modelo") or modelo
         pr = int(robo.get("prioridade") or pr)
-        permitidos = MODELOS_AUTOMATICOS + (("claude-opus-5-5",) if perfil in PERFIS_OPUS else ())
-        if modelo_pedido and modelo_pedido in permitidos:
+        classe = classe_de(perfil)
+        gasto_dia, racao, passada = self.racao()
+        travado = self.travao(classe)
+        if classe == "pessoas":
+            modelo = robo.get("modelo") if robo.get("modelo") in MODELOS_AUTOMATICOS else SONNET
+            motivo = "pessoas: %s sempre que houver saldo" % modelo
+        elif classe == "conversa":
+            modelo, motivo = SONNET, "conversa com o Danilo / tarefa complexa: Sonnet"
+            if travado:
+                modelo, motivo = HAIKU, travado + " -> Haiku"
+        elif classe == "jai":
+            modelo, motivo = OPUS, "Jai: Opus dentro da racao (%.2f de %.2f USD hoje)" % (gasto_dia, racao)
+            if passada:
+                modelo, motivo = SONNET, "Jai: racao de hoje passada (%.2f de %.2f USD) -> Sonnet" % (gasto_dia, racao)
+        else:
+            modelo, motivo = HAIKU, "interno: Haiku (sobe ao Sonnet so se o Haiku falhar 2 vezes)"
+            if travado:
+                motivo = travado + " -> so Haiku ate ao fim da hora"
+            elif passada:
+                motivo = "interno: racao de hoje passada (%.2f de %.2f USD) -> so Haiku" % (gasto_dia, racao)
+        if modelo_pedido in MODELOS_AUTOMATICOS and classe in ("pessoas", "conversa") and not travado:
             modelo = modelo_pedido
-        if modelo not in permitidos:
-            modelo = "claude-sonnet-5-5" if pr <= 2 else "claude-haiku-5-5"   # Opus nunca automatico
+        if travado:
+            self._avisar_travao(travado)
         if not self.cfg.get("ligado", True):
             return False, "Claude desligado no painel", modelo, pr
         if robo.get("usar") is False:
@@ -444,17 +578,10 @@ class Porteiro:
             return False, "Claude dormido (sem credito) ate %s" % self.dormido_ate, modelo, pr
         if self.castigo_ate > time.time():
             return False, "Claude em pausa: %s" % (self.castigo_motivo or "erro"), modelo, pr
-        # 22/11/2026 (missao hermes-diretor-2026-11-20, B9): poupanca por prioridade. Quando o gasto chega a
-        # poupanca_pct (85%) do credito, os agentes de volume (P3) passam aos gratis; clientes (P1) e o Hermes a
-        # decidir (P2) continuam no Claude ate a API dizer que acabou. poupanca_pct=0 desliga.
-        lim = float(self.cfg.get("poupanca_pct", 85) or 0)
-        if lim > 0 and pr >= 3:
-            c = self.contas()
-            if c["credito_usd"] > 0 and (c["credito_usd"] - c["resta_usd"]) >= c["credito_usd"] * lim / 100.0:
-                return False, "poupanca: ja se gastou %d%% do credito, o volume passa aos gratis (P%d)" % (lim, pr), modelo, pr
+        # 04/12/2026: a poupanca dos 85% (22/11) e o so_clientes (28/11) mandavam o interno aos gratis: deixaram de
+        # valer. Gratis so quando a API diz que o saldo acabou (dormido, acima).
         if not self.cfg.get("racao", False):
-            # 01/11/2026: sem racao. Quem diz que o credito acabou e a API (402), nao a conta local.
-            return True, "sem racao: Claude enquanto houver credito (P%d)" % pr, modelo, pr
+            return True, motivo, modelo, pr
         c = self.contas()
         if c["resta_usd"] <= 0:
             return False, "credito do mes acabado", modelo, pr
@@ -495,6 +622,16 @@ class Porteiro:
             if q and _dia_lisboa(q) == self.dia:
                 self.gasto_hoje += linha["custo_usd"]
                 self.por_robo_hoje[linha.get("perfil") or "?"] += linha["custo_usd"]
+                self.por_modelo_hoje[linha.get("modelo") or "?"] += linha["custo_usd"]
+            if q and linha.get("ok", True):
+                if _hora_lisboa(q) != self.hora:
+                    self.hora, self.hora_interno_usd, self.hora_interno_sonnet, self.hora_conversa_usd = _hora_lisboa(q), 0.0, 0, 0.0
+                cl = classe_de(linha.get("perfil"))
+                if cl == "interno":
+                    self.hora_interno_usd += linha["custo_usd"]
+                    self.hora_interno_sonnet += 1 if linha.get("modelo") == SONNET else 0
+                elif cl == "conversa":
+                    self.hora_conversa_usd += linha["custo_usd"]
 
     def tentar(self, perfil, mensagens, tools=None, max_tokens=None, origem="", modelo_pedido=None):
         """-> (resposta_openai | None, info). None = vai para a rotacao gratis (sem erro para ninguem)."""
@@ -507,33 +644,57 @@ class Porteiro:
         comum = "" if perfil in PERFIS_SEM_COMUM else self.contexto_comum(pr, perfil)
         if comum:   # bloco comum PRIMEIRO e com a sua propria marca de cache (o resto do system varia por pessoa)
             system = [{"type": "text", "text": comum, "cache_control": {"type": "ephemeral"}}] + (system or [])
-        corpo = {"model": modelo, "max_tokens": max(int(max_tokens or MAX_TOKENS_POR_PERFIL.get(perfil, 0)), 1024), "messages": msgs,
+        def corpo_para(m):
+            c = {"model": m, "max_tokens": max(int(max_tokens or MAX_TOKENS_POR_PERFIL.get(perfil, 0)), 1024), "messages": msgs,
                  "output_config": {"effort": ESFORCO_POR_PERFIL.get(perfil, "low")}}
-        # sem raciocinio visivel: respostas rapidas e sem blocos thinking para repor (Sonnet 5.5 nao aceita
-        # "disabled": usa "between_tools"; Haiku 5.5 aceita "disabled" com effort ate high). O Opus 5.5 nao
-        # deixa desligar o raciocinio (400 com qualquer "thinking" que nao seja adaptive): vai sem o campo.
-        if modelo == "claude-sonnet-5-5":
-            corpo["thinking"] = {"type": "between_tools"}
-        elif modelo == "claude-haiku-5-5":
-            corpo["thinking"] = {"type": "disabled"}
-        if system:
-            corpo["system"] = system
-        if ferramentas:
-            corpo["tools"] = ferramentas
-            corpo["tool_choice"] = {"type": "auto"}
-        if perfil in PERFIS_SEM_COMUM:
-            # o Dipsy trabalha em voltas (ferramentas): cache automatica tambem na conversa, para a volta seguinte
-            # ler da cache o que ja foi mandado (medido 01/11: 37 mil tokens por pedido fora da cache)
-            corpo["cache_control"] = {"type": "ephemeral"}
+            # sem raciocinio visivel: respostas rapidas e sem blocos thinking para repor (Sonnet 5.5 nao aceita
+            # "disabled": usa "between_tools"; Haiku 5.5 aceita "disabled" com effort ate high). O Opus 5.5 nao
+            # deixa desligar o raciocinio (400 com qualquer "thinking" que nao seja adaptive): vai sem o campo.
+            if m == SONNET:
+                c["thinking"] = {"type": "between_tools"}
+            elif m == HAIKU:
+                c["thinking"] = {"type": "disabled"}
+            if system:
+                c["system"] = system
+            if ferramentas:
+                c["tools"] = ferramentas
+                c["tool_choice"] = {"type": "auto"}
+            if perfil in PERFIS_SEM_COMUM:
+                # o Dipsy trabalha em voltas (ferramentas): cache automatica tambem na conversa, para a volta seguinte
+                # ler da cache o que ja foi mandado (medido 01/11: 37 mil tokens por pedido fora da cache)
+                c["cache_control"] = {"type": "ephemeral"}
+            return c
+
+        # 04/12/2026: o interno vai no Haiku; so quando o Haiku falha 2 vezes NESTE pedido sobe uma vez ao Sonnet
+        # (nunca com a racao do dia passada nem com o travao da hora puxado).
+        modelos = [modelo]
+        if classe_de(perfil) == "interno" and modelo == HAIKU and not self.travao("interno") and not self.racao()[2]:
+            modelos = [HAIKU, HAIKU, SONNET]
         t0 = time.time()
         espera = TIMEOUT_POR_PERFIL.get(perfil, TIMEOUT_S)
-        st, d, h = self.http(corpo, espera)
-        erro_txt = json.dumps((d or {}).get("error") or (d or {}).get("_erro") or "", ensure_ascii=False)[:300]
-        if st == 400 and "thinking" in erro_txt.lower() and _tem_thinking(corpo["messages"]):
-            # blocos thinking repostos de memoria ja nao batem com a conversa: tenta uma vez sem eles
-            corpo["messages"] = _sem_thinking(corpo["messages"])
+        for vez, modelo in enumerate(modelos):
+            corpo = corpo_para(modelo)
             st, d, h = self.http(corpo, espera)
             erro_txt = json.dumps((d or {}).get("error") or (d or {}).get("_erro") or "", ensure_ascii=False)[:300]
+            if st == 400 and "thinking" in erro_txt.lower() and _tem_thinking(corpo["messages"]):
+                # blocos thinking repostos de memoria ja nao batem com a conversa: tenta uma vez sem eles
+                corpo["messages"] = _sem_thinking(corpo["messages"])
+                st, d, h = self.http(corpo, espera)
+                erro_txt = json.dumps((d or {}).get("error") or (d or {}).get("_erro") or "", ensure_ascii=False)[:300]
+            vazia = (st == 200 and isinstance(d, dict) and not any(
+                (b.get("type") == "text" and (b.get("text") or "").strip()) or b.get("type") == "tool_use" for b in (d.get("content") or [])))
+            if st == 200 and isinstance(d, dict) and d.get("stop_reason") != "refusal" and d.get("content") is not None and not vazia:
+                break
+            txt_v = erro_txt.lower()
+            if st in (401, 402, 403, 404, 429) or (st == 400 and ("credit balance" in txt_v or "billing" in txt_v)):
+                break                                         # sem saldo, chave, modelo ou limite: subir nao ajuda
+            if vez + 1 < len(modelos):
+                self.registar({"evento": "claude-tenta-outra-vez", "perfil": perfil, "modelo": modelo, "vez": vez + 1,
+                               "status": st, "seguinte": modelos[vez + 1], "erro": ("resposta vazia" if vazia else erro_txt)[:160]})
+        if len(modelos) > 1:
+            info["modelo"] = modelo
+            if modelo == SONNET:
+                info["porque"] = "interno: o Haiku falhou 2 vezes neste pedido -> Sonnet"
         ms = int((time.time() - t0) * 1000)
         if st == 200 and isinstance(d, dict) and d.get("stop_reason") != "refusal" and (d.get("content") is not None):
             r = para_openai(d, modelo)
@@ -720,9 +881,20 @@ class Porteiro:
 
     def estado(self):
         racao = bool(self.cfg.get("racao", False))
+        gasto_dia, racao_dia, passada = self.racao()
         return {"ligado": self.cfg.get("ligado", True), "racao": racao,
                 "regra": ("racao por dia (P2 ate a parte do dia, P3 ate metade)" if racao else
-                          "sem racao: tudo pelo Claude enquanto houver credito; sem saldo/erro -> rotacao gratis e volta sozinho"),
+                          "04/12/2026: tudo pelo Claude. Clientes e conversa com o Danilo em Sonnet; interno (rondas, "
+                          "torre, fiscal, agentes, Dipsy) em Haiku, sobe ao Sonnet so se o Haiku falhar 2 vezes; Jai em Opus "
+                          "dentro da racao; racao do dia passada -> interno so Haiku; travao por hora; gratis so com saldo a zero"),
+                "racao_dia": {"gasto_hoje_usd": gasto_dia, "racao_hoje_usd": racao_dia, "passada": passada,
+                              "da_base": self.racao_base},
+                "travao_hora": {"hora": self.hora, "interno_usd": round(self.hora_interno_usd, 4),
+                                "interno_chamadas_sonnet": self.hora_interno_sonnet, "conversa_usd": round(self.hora_conversa_usd, 4),
+                                "limites": {"interno_usd": TRAVAO_INTERNO_USD_HORA, "interno_sonnet": TRAVAO_INTERNO_SONNET_HORA,
+                                            "conversa_usd": TRAVAO_CONVERSA_USD_HORA},
+                                "interno": self.travao("interno"), "conversa": self.travao("conversa"), "avisado": self.hora_avisada},
+                "por_modelo_hoje_usd": {k: round(v, 6) for k, v in self.por_modelo_hoje.items()},
                 "tem_chave": bool(self.chave()), "dormido_ate": self.dormido_ate,
                 "pausa_ate": datetime.datetime.fromtimestamp(self.castigo_ate, datetime.timezone.utc).isoformat(timespec="seconds") if self.castigo_ate > time.time() else None,
                 "pausa_motivo": self.castigo_motivo if self.castigo_ate > time.time() or self.dormido_ate else None,

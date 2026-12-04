@@ -32,4 +32,21 @@ void main() {
     expect(vazio.reservaClientesPct, 50);
     expect(GastoRoboHoje.rotuloClasse('qualquer'), contains('interno'));
   });
+
+  test('04/12: o gasto por robô traz o modelo e marca o interno fora do Haiku', () {
+    final r = RacaoClaude.fromJson({
+      'por_robo_hoje': [
+        {'robo': 'claude-so-ronda', 'classe': 'interno', 'modelo': 'claude-haiku-5-5', 'usd': 0.02, 'chamadas': 9},
+        {'robo': 'claude-agente', 'classe': 'interno', 'modelo': 'claude-sonnet-5-5', 'usd': 0.05, 'chamadas': 1},
+        {'robo': 'claude-cliente', 'classe': 'pessoas', 'usd': 0.01, 'chamadas': 1},
+      ],
+    });
+    expect(r.porRoboHoje.first.modelo, 'claude-haiku-5-5');
+    expect(GastoRoboHoje.rotuloModelo(r.porRoboHoje.first.modelo), 'Haiku');
+    expect(r.porRoboHoje.first.internoForaDoHaiku, isFalse);
+    expect(r.porRoboHoje[1].internoForaDoHaiku, isTrue);
+    expect(r.porRoboHoje[2].modelo, isNull);
+    expect(GastoRoboHoje.rotuloModelo(null), 'modelo ?');
+    expect(GastoRoboHoje.rotuloClasse('interno'), contains('Haiku'));
+  });
 }

@@ -373,6 +373,21 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen>
   /// arredonda a soma no fim — round unitário divergia ±1 cêntimo com
   /// quantidade > 1). basePrice = puro (product_lines.unit_price).
   void _addToCart(PartnerProduct product) {
+    // Missão tamanhos-menu (04/12/2026): com escolha obrigatória (ex.:
+    // Tamanho) abre-se a ficha; nunca se junta a primeira opção calada.
+    if (product.hasRequiredOptions ||
+        context.read<RestaurantStore>().temEscolhaObrigatoria(product.id)) {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => ProductDetailScreen(
+            product: product,
+            isPartnerStore: widget.restaurant.isPartner,
+          ),
+        ),
+      );
+      return;
+    }
     // Promoção ativa (adendo 5 · item 4): o preço de catálogo é o promocional,
     // o mesmo que o servidor cobra. Sem promoção é product.price, como sempre.
     final catalogo = PromocoesLoja.instance
@@ -1219,6 +1234,11 @@ class _GlovoProductCard extends StatelessWidget {
     // em vez de convidar a pedir.
     final fechada = context.watch<CartStore>().lojaFechada;
     final avisoFechada = context.watch<CartStore>().avisoLojaFechada;
+    // Missão tamanhos-menu: o conjunto do store também conta (o produto pode
+    // ter sido montado antes de ele estar cheio).
+    final escolhaObrigatoria = product.hasRequiredOptions ||
+        context.select<RestaurantStore, bool>(
+            (s) => s.temEscolhaObrigatoria(product.id));
 
     void openDetail() => Navigator.push(
           context,
@@ -1295,6 +1315,7 @@ class _GlovoProductCard extends StatelessWidget {
                               color: Colors.black87,
                             ),
                           ),
+                          _ResumoOpcoesProduto(product: product),
                           const Spacer(),
                           Row(
                             children: [
@@ -1338,7 +1359,7 @@ class _GlovoProductCard extends StatelessWidget {
                                     : comingSoon
                                     ? () =>
                                         showComingSoonBlockedSnackBar(context)
-                                    : (product.hasRequiredOptions
+                                    : (escolhaObrigatoria
                                         ? openDetail
                                         : onAdd),
                                 child: Container(
@@ -1367,6 +1388,35 @@ class _GlovoProductCard extends StatelessWidget {
               ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Resumo das opções obrigatórias por baixo do nome do prato ("Pequena ·
+/// Média · Grande"), para o cliente ver no menu que há tamanhos (missão
+/// tamanhos-menu, 04/12/2026). Nada nos artigos ao peso nem sem resumo.
+class _ResumoOpcoesProduto extends StatelessWidget {
+  const _ResumoOpcoesProduto({required this.product});
+
+  final PartnerProduct product;
+
+  @override
+  Widget build(BuildContext context) {
+    final resumo = context.select<RestaurantStore, String>(
+        (s) => s.resumoOpcoes(product.id));
+    if (product.soldByWeight || resumo.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 2),
+      child: Text(
+        resumo,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          fontSize: 11.5,
+          fontWeight: FontWeight.w500,
+          color: Colors.grey.shade600,
         ),
       ),
     );
@@ -1515,6 +1565,10 @@ class _SectionProductCard extends StatelessWidget {
     // em vez de convidar a pedir.
     final fechada = context.watch<CartStore>().lojaFechada;
     final avisoFechada = context.watch<CartStore>().avisoLojaFechada;
+    // Missão tamanhos-menu: o conjunto do store também conta.
+    final escolhaObrigatoria = product.hasRequiredOptions ||
+        context.select<RestaurantStore, bool>(
+            (s) => s.temEscolhaObrigatoria(product.id));
     return Material(
       color: Colors.white,
       borderRadius: BorderRadius.circular(16),
@@ -1567,6 +1621,7 @@ class _SectionProductCard extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                         ),
                       ],
+                      _ResumoOpcoesProduto(product: product),
                       // Etiquetas do menu (adendo 4 · item 5).
                       EtiquetasDietaChips(
                           etiquetas: product.dietTags, compacto: true),
@@ -1626,7 +1681,7 @@ class _SectionProductCard extends StatelessWidget {
                           ? () => showLojaFechadaSnackBar(context, avisoFechada)
                           : comingSoon
                           ? () => showComingSoonBlockedSnackBar(context)
-                          : (product.hasRequiredOptions ? onTap : onAdd),
+                          : (escolhaObrigatoria ? onTap : onAdd),
                       child: Padding(
                         padding: const EdgeInsets.all(7),
                         child: Icon(Icons.add,

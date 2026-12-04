@@ -90,6 +90,11 @@ class RestaurantStore extends ChangeNotifier {
   /// "+" opens the detail screen for these (to choose options) instead of
   /// adding directly. Loaded lightweight (ids only) in loadProductsFromSupabase.
   final Set<String> _requiredOptionProductIds = <String>{};
+
+  /// Resumo curto das opções obrigatórias por produto ("Pequena · Média ·
+  /// Grande"), mostrado no cartão do menu. Troca-se junto com
+  /// _requiredOptionProductIds (missão tamanhos-menu, 04/12/2026).
+  final Map<String, String> _resumoOpcoesPorProduto = <String, String>{};
   final Map<String, List<ProductVariant>> _variantsByProduct = {};
 
   final Map<String, Map<String, OrderModel>> _ordersByRestaurant = {};
@@ -109,6 +114,43 @@ class RestaurantStore extends ChangeNotifier {
       }
     }
     return null;
+  }
+
+  /// Resumo das opções obrigatórias do produto ("Pequena · Média · Grande")
+  /// para o cartão do menu; '' quando não há resumo.
+  String resumoOpcoes(String productId) =>
+      _resumoOpcoesPorProduto[productId] ?? '';
+
+  /// O produto tem um grupo de opção obrigatório: o "+" do menu abre a ficha
+  /// em vez de juntar ao carrinho.
+  bool temEscolhaObrigatoria(String productId) =>
+      _requiredOptionProductIds.contains(productId);
+
+  /// Junta os nomes das opções num resumo curto: só as disponíveis, pela
+  /// ordem (sort_order), sem o que está entre parênteses nem o que vem depois
+  /// de '+', sem repetidos. Menos de 2 nomes dá ''.
+  /// Ex.: 'Pequena (12 peças)', 'Média (18 peças)', 'Média (18 peças) +
+  /// Pepsi grátis', 'Grande (44 peças)' → 'Pequena · Média · Grande'.
+  @visibleForTesting
+  static String resumoDeOpcoes(List<dynamic> itens) {
+    final disponiveis = itens
+        .whereType<Map>()
+        .where((i) => i['is_available'] != false)
+        .toList()
+      ..sort((a, b) => ((a['sort_order'] as num?) ?? 0)
+          .compareTo((b['sort_order'] as num?) ?? 0));
+    final nomes = <String>[];
+    final vistos = <String>{};
+    for (final item in disponiveis) {
+      var nome = (item['name'] ?? '').toString();
+      final mais = nome.indexOf('+');
+      if (mais >= 0) nome = nome.substring(0, mais);
+      nome = nome.replaceAll(RegExp(r'\([^)]*\)'), '');
+      nome = nome.replaceAll(RegExp(r'\s+'), ' ').trim();
+      if (nome.isEmpty) continue;
+      if (vistos.add(nome.toLowerCase())) nomes.add(nome);
+    }
+    return nomes.length < 2 ? '' : nomes.join(' · ');
   }
 
   List<PartnerProduct> partnerProductsForRestaurant(
@@ -858,18 +900,34 @@ class RestaurantStore extends ChangeNotifier {
       // 27/10: tudo se monta em coleções locais e só se troca no fim, sem
       // awaits pelo meio (antes limpava-se aqui e outra carga enchia depois).
       final obrigatorios = <String>{};
+      // 04/12/2026 (missão tamanhos-menu): os nomes das opções vêm na mesma
+      // leitura, para o cartão do menu mostrar "Pequena · Média · Grande".
+      // Por produto fica o grupo obrigatório de menor sort_order.
+      final itensPorProduto = <String, List<dynamic>>{};
+      final ordemGrupoPorProduto = <String, int>{};
       try {
         int reqOffset = 0;
         while (true) {
           final List<dynamic> reqPage = await supabase
               .from('product_option_groups')
-              .select('product_id')
+              .select(
+                  'product_id,sort_order,product_option_items(name,is_available,sort_order)')
               .eq('is_required', true)
               .gte('min_choices', 1)
+              .order('id', ascending: true)
               .range(reqOffset, reqOffset + pageSize - 1);
           for (final r in reqPage) {
-            final pid = ((r as Map)['product_id'] ?? '').toString();
-            if (pid.isNotEmpty) obrigatorios.add(pid);
+            final linha = r as Map;
+            final pid = (linha['product_id'] ?? '').toString();
+            if (pid.isEmpty) continue;
+            obrigatorios.add(pid);
+            final ordem = (linha['sort_order'] as num?)?.toInt() ?? 0;
+            final anterior = ordemGrupoPorProduto[pid];
+            if (anterior == null || ordem < anterior) {
+              ordemGrupoPorProduto[pid] = ordem;
+              itensPorProduto[pid] =
+                  (linha['product_option_items'] as List?) ?? const [];
+            }
           }
           if (reqPage.length < pageSize) break;
           reqOffset += pageSize;
@@ -885,9 +943,17 @@ class RestaurantStore extends ChangeNotifier {
       // vinham sem opção obrigatória e o "+" do menu juntava a "Caixa de
       // Sushi" ao carrinho sem abrir a escolha do tamanho. Continua sem awaits
       // entre a troca e o fim (regra de 27/10).
+      final resumos = <String, String>{};
+      itensPorProduto.forEach((pid, itens) {
+        final resumo = resumoDeOpcoes(itens);
+        if (resumo.isNotEmpty) resumos[pid] = resumo;
+      });
       _requiredOptionProductIds
         ..clear()
         ..addAll(obrigatorios);
+      _resumoOpcoesPorProduto
+        ..clear()
+        ..addAll(resumos);
 
       final porLoja = <String, List<PartnerProduct>>{};
       final vistos = <String>{};

@@ -47,6 +47,7 @@ import 'product_detail_screen.dart';
 
 import '../l10n/tr.dart';
 import '../utils/euros.dart';
+import '../widgets/bora/foto_rede.dart';
 
 class RestaurantMenuScreen extends StatefulWidget {
   final Restaurant restaurant;
@@ -172,8 +173,14 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen>
       if (!mounted) return;
       _cart = context.read<CartStore>()..addListener(_aoMudarCarrinho);
       _aoMudarCarrinho();
+      // 03/12/2026 (app-leve-sem-fechar, Bloco 5): o realtime dos produtos
+      // já não ouve a tabela inteira — ouve este menu enquanto está aberto.
+      _restaurantStore = context.read<RestaurantStore>()
+        ..seguirLoja(widget.restaurantId);
     });
   }
+
+  RestaurantStore? _restaurantStore;
 
   void _aoMudarCarrinho() {
     final c = _cart;
@@ -204,6 +211,7 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen>
     _searchController.dispose();
     _menuScroll.dispose();
     _sectionTabs?.dispose();
+    _restaurantStore?.sairDaLoja(widget.restaurantId);
     super.dispose();
   }
 
@@ -605,10 +613,8 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen>
                               leading: ClipRRect(
                                 borderRadius: BorderRadius.circular(8),
                                 child: p.photoUrl.isNotEmpty
-                                    ? Image.network(p.photoUrl,
-                                        width: 48,
-                                        height: 48,
-                                        fit: BoxFit.cover)
+                                    ? FotoRede(p.photoUrl,
+                                        largura: 48, altura: 48)
                                     : Container(
                                         width: 48,
                                         height: 48,
@@ -1251,6 +1257,10 @@ class _GlovoProductCard extends StatelessWidget {
                             ? CachedNetworkImage(
                                 imageUrl: product.photoUrl,
                                 fit: BoxFit.cover,
+                                // 03/12/2026 (Bloco 4): no tamanho do cartão.
+                                memCacheWidth: FotoRede.larguraEmMemoria(
+                                    180,
+                                    MediaQuery.devicePixelRatioOf(context)),
                                 fadeInDuration:
                                     const Duration(milliseconds: 120),
                                 placeholder: (_, __) =>
@@ -1654,6 +1664,9 @@ class _ProductThumbnail extends StatelessWidget {
           child: CachedNetworkImage(
             imageUrl: photoUrl,
             fit: BoxFit.cover,
+            // 03/12/2026 (Bloco 4): no tamanho do cartão.
+            memCacheWidth: FotoRede.larguraEmMemoria(
+                180, MediaQuery.devicePixelRatioOf(context)),
             fadeInDuration: const Duration(milliseconds: 120),
             placeholder: (_, __) => _FoodPlaceholder(),
             errorWidget: (_, __, ___) => _FoodPlaceholder(),

@@ -1,4 +1,3 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -19,6 +18,7 @@ import '../deposito_volta_nota.dart';
 import '../preco_com_promocao.dart';
 
 import '../../l10n/tr.dart';
+import '../bora/foto_rede.dart';
 
 /// Card horizontal estilo Glovo para secções de produtos no interior do mercado.
 /// Largura fixa ~160px, altura ~220px — adequado para scroll horizontal.
@@ -173,11 +173,7 @@ class _ProductImage extends StatelessWidget {
           width: double.infinity,
           height: MarketProductCard._imageHeight,
           child: product.photoUrl.isNotEmpty
-              ? CachedNetworkImage(
-                  imageUrl: product.photoUrl,
-                  fit: BoxFit.cover,
-                  errorWidget: (_, __, ___) => const _Placeholder(),
-                )
+              ? FotoRede(product.photoUrl, erro: const _Placeholder())
               : const _Placeholder(),
         ),
         if (product.isOnSale)

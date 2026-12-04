@@ -30,6 +30,7 @@ import 'cart_screen.dart';
 
 import '../l10n/tr.dart';
 import '../utils/euros.dart';
+import '../widgets/bora/foto_rede.dart';
 
 /// 26/10 (item 13): largura máxima da ficha do produto em ecrãs largos.
 const double _larguraMaxFicha = 720;
@@ -764,12 +765,7 @@ class _ProductHeroImage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (photoUrl.isNotEmpty) {
-      return Image.network(
-        photoUrl,
-        fit: BoxFit.cover,
-        width: double.infinity,
-        errorBuilder: (_, __, ___) => _HeroPlaceholder(),
-      );
+      return FotoRede(photoUrl, erro: _HeroPlaceholder());
     }
     return _HeroPlaceholder();
   }
@@ -846,10 +842,11 @@ class _VariantCard extends StatelessWidget {
                 width: 72,
                 height: 72,
                 child: productPhotoUrl.isNotEmpty
-                    ? Image.network(
+                    ? FotoRede(
                         productPhotoUrl,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => _SmallPlaceholder(),
+                        largura: 72,
+                        altura: 72,
+                        erro: _SmallPlaceholder(),
                       )
                     : _SmallPlaceholder(),
               ),

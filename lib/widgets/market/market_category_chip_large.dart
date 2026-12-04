@@ -1,7 +1,7 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../../config/app_colors.dart';
+import '../bora/foto_rede.dart';
 
 /// Card quadrado de categoria para o grid 4 colunas do interior do mercado.
 /// Mostra foto do produto mais popular da categoria + nome sobreposto.
@@ -76,11 +76,7 @@ class _CategoryImage extends StatelessWidget {
   Widget build(BuildContext context) {
     final url = photoUrl;
     if (url != null && url.isNotEmpty) {
-      return CachedNetworkImage(
-        imageUrl: url,
-        fit: BoxFit.cover,
-        errorWidget: (_, __, ___) => const _Fallback(),
-      );
+      return FotoRede(url, erro: const _Fallback());
     }
     return const _Fallback();
   }

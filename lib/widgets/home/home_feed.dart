@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -15,6 +13,7 @@ import '../../stores/restaurant_store.dart';
 import '../../utils/cozinhas.dart';
 import '../../utils/home_destino.dart';
 import '../bora/coming_soon.dart';
+import '../../utils/relogio_primeiro_plano.dart';
 
 /// Cor '#RRGGBB' → Color. Inválida → verde Bora.
 Color corDeHex(String? hex, {Color seFalhar = AppColors.primary}) {
@@ -42,7 +41,7 @@ class _HomeBannerCarouselState extends State<HomeBannerCarousel> {
   List<HomeBanner>? _faixas; // null = a carregar
   bool _falhou = false;
   int _atual = 0;
-  Timer? _auto;
+  RelogioPrimeiroPlano? _auto;
 
   @override
   void initState() {
@@ -72,8 +71,9 @@ class _HomeBannerCarouselState extends State<HomeBannerCarousel> {
     _auto?.cancel();
     final n = _faixas?.length ?? 0;
     if (n < 2) return;
-    _auto = Timer.periodic(const Duration(seconds: 6), (_) {
-      if (!mounted || !_page.hasClients) return;
+    // 03/12/2026 (Bloco 5): só roda com a app à frente e a home à vista.
+    _auto = RelogioPrimeiroPlano(const Duration(seconds: 6), () {
+      if (!mounted || !_page.hasClients || !ecraVisivel(context)) return;
       _page.animateToPage(
         (_atual + 1) % n,
         duration: const Duration(milliseconds: 450),

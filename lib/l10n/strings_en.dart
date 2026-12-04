@@ -6827,6 +6827,8 @@ const Map<String, String> kStringsEn = <String, String>{
   "Preço por kg que recebes": "Price per kg you receive",
   "Preço por kg": "Price per kg",
   "Preço que recebes": "Price you receive",
+  // 03/12/2026 (app-leve-sem-fechar): loja grande por secções.
+  "Ver os {0} produtos de {1}": "See all {0} products in {1}",
   // 01/12/2026 — «mais tempo»: equipa, conflito, janela, 3D Secure (PROPOSTA-6)
   "A limpeza acaba às {0}": "The cleaning ends at {0}",
   "A profissional tem outra limpeza a seguir: hoje não dá para ficar mais tempo.": "The professional has another cleaning next: she can't stay longer today.",

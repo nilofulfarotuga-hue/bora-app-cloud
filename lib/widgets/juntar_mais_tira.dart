@@ -13,6 +13,7 @@ import '../stores/cart_store.dart';
 import '../stores/restaurant_store.dart';
 import '../utils/cart_feedback.dart';
 import '../utils/euros.dart';
+import 'bora/foto_rede.dart';
 
 /// Os produtos que a tira "Juntar mais" oferece (paridade pequena 5,
 /// 29/10/2026): até [max] da MESMA loja, do mais barato para o mais caro,
@@ -180,10 +181,11 @@ class _CartaoJuntar extends StatelessWidget {
                       child: const Icon(Icons.fastfood_outlined,
                           color: AppColors.primary),
                     )
-                  : Image.network(
+                  : FotoRede(
                       produto.photoUrl,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => Container(
+                      largura: 56,
+                      altura: 56,
+                      erro: Container(
                         color: AppColors.primary.withValues(alpha: 0.10),
                         alignment: Alignment.center,
                         child: const Icon(Icons.fastfood_outlined,

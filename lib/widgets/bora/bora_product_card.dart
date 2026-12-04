@@ -1,4 +1,3 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -12,6 +11,7 @@ import '../deposito_volta_nota.dart';
 import 'weight_price_text.dart';
 
 import '../../l10n/tr.dart';
+import 'foto_rede.dart';
 
 /// Card grande de produto Bora — imagem preenche 62% do card, nome + preço
 /// + botão "+" em baixo. Design consistente para grelhas 2 colunas (aspect 3:4).
@@ -84,12 +84,11 @@ class BoraProductCard extends StatelessWidget {
                 fit: StackFit.expand,
                 children: [
                   if (hasPhoto)
-                    CachedNetworkImage(
-                      imageUrl: product.photoUrl,
-                      fit: BoxFit.cover,
-                      fadeInDuration: const Duration(milliseconds: 120),
-                      placeholder: (_, __) => const _Placeholder(),
-                      errorWidget: (_, __, ___) => const _Placeholder(),
+                    // 03/12/2026 (Bloco 4): descodificada no tamanho do cartão.
+                    FotoRede(
+                      product.photoUrl,
+                      aCarregar: const _Placeholder(),
+                      erro: const _Placeholder(),
                     )
                   else
                     const _Placeholder(),

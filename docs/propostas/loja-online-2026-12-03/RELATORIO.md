@@ -47,3 +47,7 @@ quem aplica vê as fotos dos ligados antes.
   desligados por tamanhos, 5 sem tamanho na ficha, 3 para ver na foto. Roupa térmica e pijamas/pantufas ficam sem ligados
   (a app esconde-as). Portes reais em 25. Preços 15,24 € a 70,62 €. **Nota:** este nicho só rende quando a app deixar
   escolher o tamanho; e a regra da composição das fibras vale também para os têxteis que já estão à venda (ex. C4).
+- **C8 acessorios-carro — APROVADO pelo Juiz (2.ª volta: capa 42FFEC64 desligada, cor por confirmar).** 37 produtos: 21 ligados,
+  12 à espera de documento (9 têxteis sem composição das fibras, 2 capas de banco por causa dos airbags, 1 gel sem rótulo CLP),
+  4 desligados por outro motivo (medidas, preço, cor). Portes reais em 32. Preços 16,00 € a 178,20 € (o de 178,20 € desligado).
+  Limpeza só com 1 ligado até chegar a composição dos panos.

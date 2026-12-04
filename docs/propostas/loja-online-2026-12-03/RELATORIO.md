@@ -59,3 +59,8 @@ quem aplica vê as fotos dos ligados antes.
   motivo (11 por medidas, 3 por preço). Plantas e vasos sem ligados (a app esconde-a; as medidas dos vasos só vêm nas fotos).
   Portes reais em 38. Ligados de 20,24 € a 42,94 €. Sem iluminação (precisa de CE): o slug fica, o nome é só "Decoração".
   Pronto a aplicar no commit 2462f31, depois de a Claude.ai ver as fotos dos 15 ligados.
+- **C11 viagem-bagagem ("Viagem e bagagem") — APROVADO pelo Juiz à 1.ª volta (commit 9af5304).** 39 produtos: 26 ligados,
+  6 à espera da composição das fibras (máscaras e almofadas), 7 desligados por outro motivo (cor, quantidade, tipo de fecho,
+  4 por preço). Portes reais nos 39. Preços 15,24 € a 50,64 €. Conforto em viagem só com 1 ligado. Ao ver as fotos: a
+  necessaire 1757964654749429760 tem "letras" (pode ser monograma de marca), a etiqueta 1430742215432474624 e a capa F5B14197
+  têm estampados por ver.

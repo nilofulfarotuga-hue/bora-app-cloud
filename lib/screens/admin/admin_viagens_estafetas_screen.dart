@@ -9,6 +9,10 @@
 // Fontes: admin_viagens_estafetas, admin_viagem_reordenar,
 // admin_viagem_ordem_automatica, admin_viagem_guardar_definicao,
 // admin_viagem_talao_alertas, admin_viagem_talao_alerta_visto (só admin).
+// Mover talão (missão mover-talao-2026-12-04, "Autorizo" do Danilo 04/12 06:34):
+// admin_talao_destinos, admin_mover_talao (motivo obrigatório, auditoria) e o
+// histórico admin_talao_movimentos. GÉMEA: o botão "Este talão é do outro
+// pedido" do app do entregador (lib/widgets/talao_trocado.dart).
 
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -43,6 +47,9 @@ class AdminViagensEstafetasScreen extends StatefulWidget {
 class _AdminViagensEstafetasScreenState extends State<AdminViagensEstafetasScreen> {
   List<Map<String, dynamic>> _estafetas = const [];
   List<Map<String, dynamic>> _alertas = const [];
+  List<Map<String, dynamic>> _movimentos = const [];
+  String? _movimentosErro;
+  final _pedidoTalao = TextEditingController();
   Map<String, dynamic> _definicoes = const {};
   String? _erro;
   bool _aCarregar = true;
@@ -53,6 +60,42 @@ class _AdminViagensEstafetasScreenState extends State<AdminViagensEstafetasScree
   void initState() {
     super.initState();
     _carregar();
+  }
+
+  @override
+  void dispose() {
+    _pedidoTalao.dispose();
+    super.dispose();
+  }
+
+  /// Histórico de talões movidos (não bloqueia o resto da tela se falhar).
+  Future<void> _carregarMovimentos() async {
+    try {
+      final r = await _db.rpc('admin_talao_movimentos', params: {'p_limite': 100});
+      if (!mounted) return;
+      setState(() {
+        _movimentos = [for (final x in (r as List? ?? const [])) Map<String, dynamic>.from(x as Map)];
+        _movimentosErro = null;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _movimentosErro = e.toString().contains('PGRST202')
+          ? 'As funções de mover talão ainda não estão publicadas no servidor (migração 20261204070000).'
+          : e.toString());
+    }
+  }
+
+  /// Mover o talão do pedido [origem] para outro pedido do mesmo entregador.
+  Future<void> _moverTalao(String origem, {String? sugerido}) async {
+    final feito = await showDialog<Map<String, dynamic>>(
+      context: context,
+      builder: (d) => _MoverTalaoDialog(origem: origem, sugerido: sugerido),
+    );
+    if (feito == null) return;
+    _aviso(feito['idempotente'] == true
+        ? 'Esse talão já tinha sido movido (nada mudou).'
+        : 'Talão movido. O entregador foi avisado para tirar a foto do talão certo do pedido de origem.');
+    await _carregar();
   }
 
   Future<void> _carregar() async {
@@ -73,6 +116,7 @@ class _AdminViagensEstafetasScreenState extends State<AdminViagensEstafetasScree
         _alertas = [for (final x in (a as List? ?? const [])) Map<String, dynamic>.from(x as Map)];
         _aCarregar = false;
       });
+      await _carregarMovimentos();
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -193,6 +237,8 @@ class _AdminViagensEstafetasScreenState extends State<AdminViagensEstafetasScree
                         for (final a in _alertas) _alertaCard(a),
                         const SizedBox(height: 16),
                       ],
+                      _moverTalaoCard(),
+                      const SizedBox(height: 16),
                       Text('Viagens em andamento (${_estafetas.length})',
                           style: Theme.of(context).textTheme.titleMedium),
                       const SizedBox(height: 6),
@@ -210,6 +256,8 @@ class _AdminViagensEstafetasScreenState extends State<AdminViagensEstafetasScree
                           'Desde o pedido (ou da hora agendada) até à entrega. Base do "atrasado".'),
                       _definicao('viagem_aviso_longe_m', 'Aviso "longe da morada" (metros)',
                           'A partir desta distância o app pergunta "É mesmo este pedido?" antes de entregar.'),
+                      const SizedBox(height: 24),
+                      _historicoTaloes(),
                     ],
                   ),
                 ),
@@ -252,16 +300,23 @@ class _AdminViagensEstafetasScreenState extends State<AdminViagensEstafetasScree
             'parece ser do pedido ${a['letra_outro'] ?? ''} #${'${a['parece_de']}'.substring(0, 8)}'),
         subtitle: Text('${a['loja'] ?? ''} · ${a['cliente'] ?? ''} · semelhança (pontos de 0 a 1): '
             'este ${a['pontos']?['este']}, outro ${a['pontos']?['outro']}.\n'
-            'Corrigir o valor do talão: tela de talões (admin_corrigir_talao). Mover o talão para o outro '
-            'pedido mexe no reembolso (dinheiro): espera o "autorizo" do Danilo.'),
+            'Corrigir o valor do talão: tela de talões (admin_corrigir_talao). "Mover talão" passa o talão '
+            'para o outro pedido e refaz as contas dos dois (reembolso do entregador, carteira do cliente).'),
         isThreeLine: true,
-        trailing: TextButton(
-          onPressed: () async {
-            await _db.rpc('admin_viagem_talao_alerta_visto', params: {'p_id': a['id']});
-            await _carregar();
-          },
-          child: const Text('Visto'),
-        ),
+        trailing: Wrap(direction: Axis.vertical, spacing: 4, children: [
+          FilledButton(
+            key: ValueKey('admin_mover_talao_${a['id']}'),
+            onPressed: () => _moverTalao('${a['order_id']}', sugerido: a['parece_de'] as String?),
+            child: const Text('Mover talão'),
+          ),
+          TextButton(
+            onPressed: () async {
+              await _db.rpc('admin_viagem_talao_alerta_visto', params: {'p_id': a['id']});
+              await _carregar();
+            },
+            child: const Text('Visto'),
+          ),
+        ]),
       ),
     );
   }
@@ -347,10 +402,262 @@ class _AdminViagensEstafetasScreenState extends State<AdminViagensEstafetasScree
                 icon: const Icon(Icons.auto_mode),
                 label: const Text('Ordem automática'),
               ),
+              for (final p in v.pedidos.where((x) => x.compra && x.compraFeita))
+                if (v.pedidos.where((x) => x.compra).length >= 2)
+                  OutlinedButton.icon(
+                    onPressed: () => _moverTalao(p.orderId),
+                    icon: const Icon(Icons.swap_horiz),
+                    label: Text('Mover talão do ${p.letra}'),
+                  ),
             ]),
           ],
         ),
       ),
+    );
+  }
+}
+
+extension on _AdminViagensEstafetasScreenState {
+  Widget _moverTalaoCard() {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('Mover talão de um pedido', style: TextStyle(fontWeight: FontWeight.w700)),
+          Text(
+            'Quando o entregador gravou o talão no pedido errado (ex.: Fuku Sushi 03/12). Só entre pedidos '
+            'do mesmo entregador, ainda não entregues, e se o pedido de destino ainda não tiver talão. '
+            'As contas dos dois pedidos são refeitas pelas regras de sempre (finalizar_talao_nao_parceiro).',
+            style: TextStyle(color: Colors.grey.shade700, fontSize: 12),
+          ),
+          const SizedBox(height: 8),
+          Row(children: [
+            Expanded(
+              child: TextField(
+                controller: _pedidoTalao,
+                decoration: const InputDecoration(
+                  labelText: 'ID do pedido que tem o talão errado',
+                  border: OutlineInputBorder(),
+                  isDense: true,
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            FilledButton(
+              onPressed: () {
+                final id = _pedidoTalao.text.trim();
+                if (id.isEmpty) {
+                  _aviso('Cole o ID do pedido.');
+                  return;
+                }
+                _moverTalao(id);
+              },
+              child: const Text('Ver destinos'),
+            ),
+          ]),
+        ]),
+      ),
+    );
+  }
+
+  Widget _historicoTaloes() {
+    String euros(Object? c) => c is num ? '€ ${(c / 100).toStringAsFixed(2)}' : '—';
+    String reembolso(Map? contas, String lado) {
+      final m = contas?[lado];
+      return m is Map ? euros(m['reembolso_estafeta_cents']) : '—';
+    }
+
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text('Talões movidos (histórico)', style: Theme.of(context).textTheme.titleMedium),
+      const SizedBox(height: 6),
+      if (_movimentosErro != null)
+        SelectableText(_movimentosErro!)
+      else if (_movimentos.isEmpty)
+        const Text('Nenhum talão movido ainda.')
+      else
+        for (final m in _movimentos)
+          Card(
+            child: ListTile(
+              leading: Icon(m['papel'] == 'admin' ? Icons.admin_panel_settings : Icons.delivery_dining),
+              title: Text('${m['loja'] ?? ''} · talão de ${euros(m['valor_talao_cents'])}: '
+                  '#${'${m['de']}'.substring(0, 8)} (${m['cliente_de'] ?? '—'}) → '
+                  '#${'${m['para']}'.substring(0, 8)} (${m['cliente_para'] ?? '—'})'),
+              subtitle: Text(
+                '${_dataHora(m['em'])} · por ${m['papel'] == 'admin' ? 'admin ${m['quem_email'] ?? ''}' : 'entregador'} '
+                '(entregador: ${m['estafeta'] ?? '—'})\n'
+                'Motivo: ${m['motivo'] ?? '—'}\n'
+                'Reembolso do entregador — origem: ${reembolso(m['antes'] as Map?, 'origem')} → '
+                '${reembolso(m['depois'] as Map?, 'origem')}; destino: ${reembolso(m['antes'] as Map?, 'destino')} → '
+                '${reembolso(m['depois'] as Map?, 'destino')}',
+              ),
+              isThreeLine: true,
+            ),
+          ),
+    ]);
+  }
+}
+
+String _dataHora(Object? v) {
+  final t = v == null ? null : DateTime.tryParse('$v')?.toLocal();
+  if (t == null) return '—';
+  return '${t.day.toString().padLeft(2, '0')}/${t.month.toString().padLeft(2, '0')} ${_hora(t)}';
+}
+
+/// Escolher o pedido de destino + motivo (obrigatório) e mover.
+class _MoverTalaoDialog extends StatefulWidget {
+  const _MoverTalaoDialog({required this.origem, this.sugerido});
+
+  final String origem;
+  final String? sugerido;
+
+  @override
+  State<_MoverTalaoDialog> createState() => _MoverTalaoDialogState();
+}
+
+class _MoverTalaoDialogState extends State<_MoverTalaoDialog> {
+  Map<String, dynamic>? _dados;
+  String? _erro;
+  String? _destino;
+  bool _aMover = false;
+  final _motivo = TextEditingController();
+
+  SupabaseClient get _db => Supabase.instance.client;
+
+  @override
+  void initState() {
+    super.initState();
+    _carregar();
+  }
+
+  @override
+  void dispose() {
+    _motivo.dispose();
+    super.dispose();
+  }
+
+  Future<void> _carregar() async {
+    try {
+      final r = await _db.rpc('admin_talao_destinos', params: {'p_origem': widget.origem});
+      if (!mounted) return;
+      final m = Map<String, dynamic>.from(r as Map);
+      final destinos = (m['destinos'] as List?) ?? const [];
+      setState(() {
+        _dados = m;
+        if (m['ok'] != true) _erro = 'Não deu: ${m['erro']}';
+        final sug = destinos.whereType<Map>().where((d) => d['order_id'] == widget.sugerido && d['pode'] == true);
+        _destino = sug.isEmpty ? null : '${sug.first['order_id']}';
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _erro = e.toString().contains('PGRST202')
+          ? 'As funções de mover talão ainda não estão publicadas no servidor (migração 20261204070000).'
+          : 'Erro: $e');
+    }
+  }
+
+  Future<void> _mover() async {
+    final motivo = _motivo.text.trim();
+    if (_destino == null) return;
+    if (motivo.length < 3) {
+      setState(() => _erro = 'Escreva o motivo (fica no registro de auditoria).');
+      return;
+    }
+    setState(() {
+      _aMover = true;
+      _erro = null;
+    });
+    try {
+      final r = await _db.rpc('admin_mover_talao',
+          params: {'p_origem': widget.origem, 'p_destino': _destino, 'p_motivo': motivo});
+      if (!mounted) return;
+      final m = r is Map ? Map<String, dynamic>.from(r) : <String, dynamic>{};
+      if (m['ok'] == true) {
+        Navigator.of(context).pop(m);
+        return;
+      }
+      setState(() {
+        _aMover = false;
+        _erro = 'Não deu: ${m['mensagem'] ?? m['erro'] ?? r}';
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _aMover = false;
+        _erro = 'Erro: $e';
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final d = _dados;
+    final origem = (d?['origem'] as Map?) ?? const {};
+    final destinos = ((d?['destinos'] as List?) ?? const []).whereType<Map>().toList();
+    final talao = origem['talao_cents'];
+    return AlertDialog(
+      title: Text('Mover talão do pedido ${origem['letra'] ?? ''} #${widget.origem.substring(0, 8)}'),
+      content: SizedBox(
+        width: 480,
+        child: d == null && _erro == null
+            ? const SizedBox(height: 80, child: Center(child: CircularProgressIndicator()))
+            : SingleChildScrollView(
+                child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  if (d != null) ...[
+                    Text('Cliente: ${origem['cliente'] ?? '—'} · ${origem['itens_resumo'] ?? ''}'),
+                    Text(origem['tem_talao'] == true
+                        ? 'Talão gravado: ${talao is num ? '€ ${(talao / 100).toStringAsFixed(2)}' : '—'}'
+                        : 'Este pedido não tem talão gravado.'),
+                    const SizedBox(height: 8),
+                    const Text('Mover para:', style: TextStyle(fontWeight: FontWeight.w700)),
+                    if (destinos.isEmpty) const Text('Nenhum outro pedido de compra com este entregador.'),
+                    for (final x in destinos)
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        enabled: x['pode'] == true && !_aMover,
+                        leading: Icon(_destino == '${x['order_id']}'
+                            ? Icons.radio_button_checked
+                            : Icons.radio_button_unchecked),
+                        onTap: () => setState(() => _destino = '${x['order_id']}'),
+                        title: Text('${x['letra'] ?? '?'} — ${x['cliente'] ?? 'Cliente'} '
+                            '#${'${x['order_id']}'.substring(0, 8)}'),
+                        subtitle: Text([
+                          if (x['itens_resumo'] != null) '${x['itens_resumo']}',
+                          if (x['pontos'] != null) 'Semelhança com o talão lido: ${x['pontos']}',
+                          if (x['order_id'] == d['alerta']?['parece_de']) 'O robô acha que o talão é deste pedido.',
+                          if (x['pode'] != true) 'Não pode: ${x['mensagem'] ?? x['erro']}',
+                        ].join('\n')),
+                      ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: _motivo,
+                      maxLines: 2,
+                      decoration: const InputDecoration(
+                        labelText: 'Motivo (obrigatório, fica no registro de auditoria)',
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'O pedido de origem fica sem talão: o entregador recebe um aviso para tirar a foto do '
+                      'talão certo e não consegue entregar antes disso.',
+                      style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
+                    ),
+                  ],
+                  if (_erro != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Text(_erro!, style: TextStyle(color: Colors.red.shade800)),
+                    ),
+                ]),
+              ),
+      ),
+      actions: [
+        TextButton(onPressed: _aMover ? null : () => Navigator.of(context).pop(), child: const Text('Cancelar')),
+        FilledButton(
+          onPressed: _destino == null || _aMover ? null : _mover,
+          child: Text(_aMover ? 'Movendo…' : 'Mover talão'),
+        ),
+      ],
     );
   }
 }

@@ -47,6 +47,8 @@ import '../services/route_optimizer.dart';
 import '../models/viagem_model.dart';
 import '../services/viagem_service.dart';
 import '../widgets/viagem_widgets.dart';
+import '../widgets/talao_trocado.dart';
+import '../services/talao_mover_service.dart';
 import '../stores/driver_store.dart';
 import '../services/talao_nao_parceiro_service.dart';
 import '../services/peso_variavel_estafeta_service.dart';
@@ -1697,6 +1699,41 @@ class _BottomPanel extends StatefulWidget {
 class _BottomPanelState extends State<_BottomPanel> {
   bool _isLoading = false;
 
+  /// Mover talão 04/12/2026: o talão deste pedido passou para outro. Foto do
+  /// talão certo e o mesmo fecho de sempre (finalizar_talao_nao_parceiro: com
+  /// a compra já fechada só grava o talão e o valor pago na loja).
+  Future<void> _tirarTalaoCerto(OrderModel order) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final foto = await _captureReceiptForV2(context, order);
+    if (!mounted || foto == null) return;
+    final talao = await TalaoPendenteService.guardar(
+        orderId: order.id, foto: foto.$1, totalCents: foto.$2);
+    final caminho = await TalaoPendenteService.enviar(talao);
+    if (!mounted) return;
+    if (caminho == null) {
+      messenger.showSnackBar(SnackBar(
+          content: Text(TalaoPendenteService.avisoNaoEnviado(
+              TalaoPendenteService.porFotoId(talao.fotoId) ?? talao))));
+      return;
+    }
+    final r = await TalaoNaoParceiroService.finalizar(
+      orderId: order.id,
+      photoStoragePath: caminho,
+      driverTypedTotalCents: foto.$2,
+    );
+    if (!mounted) return;
+    if (!r.ok) {
+      messenger.showSnackBar(SnackBar(
+          content: Text(r.mensagem ?? 'Não foi possível gravar o talão.')));
+      return;
+    }
+    // Estado local já; o realtime confirma a seguir.
+    setState(() => order.finalPurchaseValue = foto.$2 / 100);
+    messenger.showSnackBar(
+        const SnackBar(content: Text('Talão gravado. Já podes entregar.')));
+    unawaited(ViagemService.recarregar());
+  }
+
   // ── [ronda 04/10 · #6] Reportar problema na entrega (padrão Glovo/Uber) ──
   static const List<(String, String)> _motivosProblema = [
     ('loja_fechada', 'A loja está fechada'),
@@ -2286,6 +2323,23 @@ class _BottomPanelState extends State<_BottomPanel> {
                   )
                 else
                   SingleOrderAddresses(order: focusOrder),
+
+                // Mover talão 04/12/2026 (Fuku Sushi): na viagem com 2+
+                // compras, "Este talão é do outro pedido" (como a Glovo).
+                if (viagem != null &&
+                    focusOrder.serviceType != OrderServiceType.errand)
+                  TalaoTrocadoBotao(
+                    viagem: viagem,
+                    onMovido: (_) => unawaited(ViagemService.recarregar()),
+                  ),
+                // O talão saiu para outro pedido: falta o talão certo deste.
+                for (final o in widget.orders.where(TalaoMoverService.faltaTalao))
+                  FaltaTalaoAviso(
+                    key: ValueKey('falta_talao_${o.id}'),
+                    rotulo: viagem?.pedido(o.id)?.rotulo ??
+                        ViagemPedido.primeiroNome(o.customerName ?? ''),
+                    onTirar: () => _tirarTalaoCerto(o),
+                  ),
 
                 // C7 (29/10/2026): Favor com compra — o que o cliente escolheu
                 // para quando faltar algo. Sem escolha não desenha nada.

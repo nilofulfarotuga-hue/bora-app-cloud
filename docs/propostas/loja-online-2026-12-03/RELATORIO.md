@@ -64,3 +64,8 @@ quem aplica vê as fotos dos ligados antes.
   4 por preço). Portes reais nos 39. Preços 15,24 € a 50,64 €. Conforto em viagem só com 1 ligado. Ao ver as fotos: a
   necessaire 1757964654749429760 tem "letras" (pode ser monograma de marca), a etiqueta 1430742215432474624 e a capa F5B14197
   têm estampados por ver.
+- **C12 bricolage — APROVADO pelo Juiz (2.ª volta: "X-ato" trocado por "cúter", estojo de 115 peças desligado por conteúdo por
+  confirmar).** 17 produtos (arrumação de ferramentas ficou vazia e não entra): 9 ligados, 8 desligados (5 conteúdo por
+  confirmar ou segurança, 3 por preço acima de 50 €). Portes reais nos 17. Ligados de 17,38 € a 40,24 €. **Nota para o Danilo
+  (preço):** com a regra aprovada, as ferramentas ficam 2 a 5 vezes o preço de uma loja em Portugal (fita de 3 m a 18,42 €;
+  numa loja 3 a 6 €). Não mexi na regra.

@@ -6885,4 +6885,6 @@ const Map<String, String> kStringsEn = <String, String>{
   "Este é o saco {0}. Escreva a letra no saco.": "This is bag {0}. Write the letter on the bag.",
   "Esta loja ainda não está aberta.": "This store isn't open yet.",
   "Entra com a tua conta para a ver.": "Sign in to your account to see it.",
+  "Escolhe as opções de {0} na loja.": "Choose the options for {0} in the store.",
+  "{0} artigos no carrinho. Escolhe as opções de {1} na loja.": "{0} items in the cart. Choose the options for {1} in the store.",
 };

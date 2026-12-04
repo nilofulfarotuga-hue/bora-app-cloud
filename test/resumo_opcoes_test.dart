@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:bora_app/stores/restaurant_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -37,6 +39,29 @@ void main() {
         ]),
         '',
       );
+    });
+  });
+
+  // Regra do Danilo (04/12/2026): o "+" nunca salta opções, obrigatórias ou
+  // opcionais (casos Jyosmi e Goola Açaí). Cada botão de adicionar confere o
+  // conjunto do store, não só a marca do produto.
+  test('GUARDA: os "+" contam qualquer grupo de opções (temOpcoes)', () {
+    final store = File('lib/stores/restaurant_store.dart').readAsStringSync();
+    expect(store, contains('_comOpcoesProductIds'));
+    expect(store, contains('hasRequiredOptions: temOpcoes(productId)'),
+        reason: 'o _productFromRow deixou de marcar os produtos com opções');
+
+    final contagens = {
+      'lib/screens/restaurant_menu_screen.dart': 5,
+      'lib/screens/store_products_screen.dart': 2,
+      'lib/widgets/juntar_mais_tira.dart': 1,
+      'lib/widgets/market/market_product_card.dart': 1,
+      'lib/screens/client/assistant/assistant_encher_carrinho.dart': 1,
+    };
+    contagens.forEach((ficheiro, minimo) {
+      final texto = File(ficheiro).readAsStringSync();
+      expect('temOpcoes('.allMatches(texto).length, greaterThanOrEqualTo(minimo),
+          reason: '$ficheiro deixou de conferir temOpcoes no "+"');
     });
   });
 }

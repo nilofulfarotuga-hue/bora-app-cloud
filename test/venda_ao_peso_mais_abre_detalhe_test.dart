@@ -106,10 +106,18 @@ void main() {
     final card = File('lib/widgets/bora/bora_product_card.dart').readAsStringSync();
     final detail = File('lib/screens/product_detail_screen.dart').readAsStringSync();
 
-    expect(market, contains('variants.isNotEmpty || product.hasRequiredOptions'),
-        reason: 'MarketProductCard._handleAdd deixou de olhar para as opções obrigatórias');
-    expect(store, contains('if (widget.product.hasRequiredOptions) {'),
+    // 04/12/2026 (missão tamanhos-menu): a guarda passou a contar também os
+    // grupos opcionais (RestaurantStore.temOpcoes) — o "+" nunca salta opções.
+    expect(market, contains('if (variants.isNotEmpty ||'),
+        reason: 'MarketProductCard._handleAdd deixou de olhar para as variantes');
+    expect(market, contains('product.hasRequiredOptions ||'),
+        reason: 'MarketProductCard._handleAdd deixou de olhar para as opções');
+    expect(market, contains('lojaStore.temOpcoes(product.id)'),
+        reason: 'MarketProductCard._handleAdd deixou de contar os grupos opcionais');
+    expect(store, contains('if (widget.product.hasRequiredOptions ||'),
         reason: 'o "+" do _ProductCard em store_products_screen deixou de abrir o detalhe');
+    expect(store, contains('.temOpcoes(widget.product.id)'),
+        reason: 'o "+" do _ProductCard deixou de contar os grupos opcionais');
     expect(card, contains('product.hasRequiredOptions ? onTap : onAdd'),
         reason: 'BoraProductCard deixou de abrir o detalhe para opções obrigatórias');
     expect(detail, contains('_requiredOk'),

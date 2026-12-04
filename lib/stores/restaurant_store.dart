@@ -91,6 +91,10 @@ class RestaurantStore extends ChangeNotifier {
   /// adding directly. Loaded lightweight (ids only) in loadProductsFromSupabase.
   final Set<String> _requiredOptionProductIds = <String>{};
 
+  /// product_ids com QUALQUER grupo de opções (obrigatório ou opcional).
+  /// Regra de 04/12/2026: o "+" nunca salta opções — estes abrem a ficha.
+  final Set<String> _comOpcoesProductIds = <String>{};
+
   /// Resumo curto das opções obrigatórias por produto ("Pequena · Média ·
   /// Grande"), mostrado no cartão do menu. Troca-se junto com
   /// _requiredOptionProductIds (missão tamanhos-menu, 04/12/2026).
@@ -116,15 +120,27 @@ class RestaurantStore extends ChangeNotifier {
     return null;
   }
 
+  /// Produto já carregado, por id (null se não estiver na memória).
+  PartnerProduct? produtoPorId(String productId) {
+    for (final products in _productsByRestaurant.values) {
+      for (final product in products) {
+        if (product.id == productId) return product;
+      }
+    }
+    return null;
+  }
+
   /// Resumo das opções obrigatórias do produto ("Pequena · Média · Grande")
   /// para o cartão do menu; '' quando não há resumo.
   String resumoOpcoes(String productId) =>
       _resumoOpcoesPorProduto[productId] ?? '';
 
-  /// O produto tem um grupo de opção obrigatório: o "+" do menu abre a ficha
-  /// em vez de juntar ao carrinho.
-  bool temEscolhaObrigatoria(String productId) =>
-      _requiredOptionProductIds.contains(productId);
+  /// O produto tem algum grupo de opções (obrigatório ou opcional): o "+"
+  /// abre a ficha em vez de juntar ao carrinho (regra de 04/12/2026, para
+  /// todas as lojas, como na Glovo/Uber Eats).
+  bool temOpcoes(String productId) =>
+      _requiredOptionProductIds.contains(productId) ||
+      _comOpcoesProductIds.contains(productId);
 
   /// Junta os nomes das opções num resumo curto: só as disponíveis, pela
   /// ordem (sort_order), sem o que está entre parênteses nem o que vem depois
@@ -606,7 +622,8 @@ class RestaurantStore extends ChangeNotifier {
       isOnSale: (data['is_on_sale'] as bool?) ?? false,
       discountPrice: discountPrice,
       source: ProductSource.api,
-      hasRequiredOptions: _requiredOptionProductIds.contains(productId),
+      // 04/12/2026: true com QUALQUER grupo de opções — o "+" abre a ficha.
+      hasRequiredOptions: temOpcoes(productId),
       allergens: allergens,
       soldByWeight: (data['sold_by_weight'] as bool?) ?? false,
       shelfPricePerKg: _numFromRow(data, 'shelf_price_per_kg'),
@@ -936,6 +953,29 @@ class RestaurantStore extends ChangeNotifier {
         debugPrint('RestaurantStore: required-options flag load error => $e');
       }
 
+      // 04/12/2026 (acrescento do Danilo, caso Goola Açaí): QUALQUER grupo de
+      // opções (obrigatório ou opcional: extras, molhos, bebida) faz o "+"
+      // abrir a ficha, como na Glovo/Uber Eats. Só os ids (leve).
+      final comOpcoes = <String>{};
+      try {
+        int grpOffset = 0;
+        while (true) {
+          final List<dynamic> grpPage = await supabase
+              .from('product_option_groups')
+              .select('product_id')
+              .order('id', ascending: true)
+              .range(grpOffset, grpOffset + pageSize - 1);
+          for (final r in grpPage) {
+            final pid = ((r as Map)['product_id'] ?? '').toString();
+            if (pid.isNotEmpty) comOpcoes.add(pid);
+          }
+          if (grpPage.length < pageSize) break;
+          grpOffset += pageSize;
+        }
+      } catch (e) {
+        debugPrint('RestaurantStore: option-groups flag load error => $e');
+      }
+
       // 03/12/2026 (caso Jyosmi, pedido bfefe16b de 28/11): o
       // _productFromRow lê o hasRequiredOptions DESTE conjunto, por isso ele
       // tem de estar trocado ANTES de se montarem os produtos. Antes trocava-se
@@ -950,6 +990,10 @@ class RestaurantStore extends ChangeNotifier {
       });
       _requiredOptionProductIds
         ..clear()
+        ..addAll(obrigatorios);
+      _comOpcoesProductIds
+        ..clear()
+        ..addAll(comOpcoes)
         ..addAll(obrigatorios);
       _resumoOpcoesPorProduto
         ..clear()
@@ -1131,7 +1175,8 @@ class RestaurantStore extends ChangeNotifier {
             source: ProductSource.api,
             // Um produto ao peso nasce já com o grupo obrigatório das porções
             // (set_product_weight_pricing) — o "+" tem de abrir o detalhe.
-            hasRequiredOptions: (data['sold_by_weight'] as bool?) ?? false,
+            hasRequiredOptions: ((data['sold_by_weight'] as bool?) ?? false) ||
+                temOpcoes(productId),
             soldByWeight: (data['sold_by_weight'] as bool?) ?? false,
             shelfPricePerKg: _numFromRow(data, 'shelf_price_per_kg'),
             ageRestricted: (data['age_restricted'] as bool?) ?? false,
@@ -1177,7 +1222,8 @@ class RestaurantStore extends ChangeNotifier {
                 (data['category_root'] ?? list[index].categoryRoot).toString(),
             source: list[index].source, // preserve original source on update
             hasRequiredOptions: list[index].hasRequiredOptions ||
-                ((data['sold_by_weight'] as bool?) ?? false),
+                ((data['sold_by_weight'] as bool?) ?? false) ||
+                temOpcoes(productId),
             allergens: list[index].allergens,
             soldByWeight: (data['sold_by_weight'] as bool?) ??
                 list[index].soldByWeight,

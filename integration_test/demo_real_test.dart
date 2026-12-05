@@ -436,6 +436,17 @@ void main() {
 
     bool abriu = false;
     for (int n = 0; n < quantasLojas && n < 6; n++) {
+      // CICATRIZ (corrida 47574613571, fase 2 da nota-90): com a ordem
+      // "mais perto" a loja 0 passou a ser outra; nao abriu, o teste ficou
+      // dentro dela (sem tooltip 'Back') e `.at(1)` rebentou com RangeError em
+      // vez de tentar a loja seguinte. Conta-se de novo antes de cada toque.
+      if (!await _esperar(t, _id('cartao_loja'), segundos: 10) ||
+          _id('cartao_loja').evaluate().length <= n) {
+        debugPrint('[arnes] a lista so tem '
+            '${_id('cartao_loja').evaluate().length} cartoes ao tentar a '
+            'loja numero $n');
+        break;
+      }
       await _tocar(t, _id('cartao_loja').at(n));
       await _bombear(t, segundos: 4);
       if (await _esperar(t, _id('btn_add_carrinho'), segundos: 6)) {
@@ -460,6 +471,21 @@ void main() {
         if (voltar.evaluate().isNotEmpty) {
           await _tocar(t, voltar);
           await _bombear(t, segundos: 2);
+        }
+        // Ecras da loja com barra propria (sem tooltip 'Back'): volta-se pelo
+        // Navigator, como o botao de tras do telemovel.
+        if (_id('cartao_loja').evaluate().isEmpty) {
+          // Do Navigator mais fundo para o de cima: fecha o primeiro que
+          // tiver para onde voltar.
+          final navs = find.byType(Navigator).evaluate().toList().reversed;
+          for (final e in navs) {
+            final nav = (e as StatefulElement).state as NavigatorState;
+            if (nav.canPop()) {
+              nav.pop();
+              await _bombear(t, segundos: 2);
+              break;
+            }
+          }
         }
       }
     }

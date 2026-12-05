@@ -98,6 +98,19 @@ class CrashJava {
   /// Só o nome da classe, sem o pacote.
   String get excecaoCurta => nomeCurtoDaExcecao(excecao);
 
+  /// A exceção de dentro: a última linha "Caused by:" do rasto (achado-17,
+  /// 05/12/2026). O que rebenta dentro de um serviço chega embrulhado num
+  /// `java.lang.RuntimeException` ("Unable to start service …"); quem diz a
+  /// causa é a de dentro. Vazio quando não há causa encadeada, quando é a
+  /// mesma classe, ou quando o rasto foi cortado antes dela.
+  String get causaRaiz {
+    final causas =
+        RegExp(r'^Caused by: ([\w.$]+)', multiLine: true).allMatches(stack);
+    if (causas.isEmpty) return '';
+    final nome = causas.last.group(1) ?? '';
+    return nome == excecao ? '' : nome;
+  }
+
   /// O que segue para o servidor: o rasto, ou a exceção e a mensagem quando o
   /// rasto veio vazio.
   String get texto {

@@ -687,6 +687,9 @@ List<String> linhasDoDetalheDoFecho(Map<String, dynamic> row) {
   final importancia = importanciaDe(extra['importance']);
   final carimbo = extra['timestamp'];
   final excecao = (extra['excecao'] ?? '').toString();
+  // achado-17: o Android embrulha num RuntimeException o que rebenta dentro
+  // de um serviço; a causa de dentro é a que diz o que aconteceu.
+  final causa = (extra['causa'] ?? '').toString();
   final idade = extra['idade_processo_ms'];
   return <String>[
     '',
@@ -696,6 +699,7 @@ List<String> linhasDoDetalheDoFecho(Map<String, dynamic> row) {
     if (carimbo is num)
       'Fechou em: ${_fmtDateTime(DateTime.fromMillisecondsSinceEpoch(carimbo.toInt(), isUtc: true).toIso8601String())} (relógio do celular)',
     if (excecao.isNotEmpty) 'Exceção: $excecao',
+    if (causa.isNotEmpty) 'Causa (exceção de dentro): $causa',
     if (idade is num)
       'O processo tinha nascido há ${_idadeDoProcesso(idade.toInt())}',
     if (extra['so_rasto'] == true)

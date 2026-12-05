@@ -319,6 +319,8 @@ class SaidaAppService {
   static void _colarCrash(Map<String, dynamic> m, CrashJava c) {
     m['rasto'] = _cortar(_limpar(c.texto));
     if (c.excecao.isNotEmpty) m['excecao'] = c.excecao;
+    final causa = c.causaRaiz;
+    if (causa.isNotEmpty) m['causa'] = causa;
     if (c.thread.isNotEmpty) m['thread'] = c.thread;
     if (c.idadeProcessoMs != null) m['idade_processo_ms'] = c.idadeProcessoMs;
   }
@@ -378,11 +380,14 @@ class SaidaAppService {
   static String _cortar(String s, [int limite = limiteRasto]) =>
       s.length <= limite ? s : s.substring(0, limite);
 
-  /// Primeira linha do registo (pura): motivo, exceção quando se sabe, e a
-  /// memória quando o sistema a mediu.
+  /// Primeira linha do registo (pura): motivo, exceção quando se sabe (a de
+  /// dentro, `causa`, quando o Android a embrulhou — achado-17), e a memória
+  /// quando o sistema a mediu.
   static String mensagemDaLinha(String motivo, Map<String, dynamic> extra) {
     final pssMb = ((extra['pss_kb'] as num?) ?? 0) / 1024;
-    final excecao = (extra['excecao'] ?? '').toString();
+    final causa = (extra['causa'] ?? '').toString();
+    final excecao =
+        causa.isNotEmpty ? causa : (extra['excecao'] ?? '').toString();
     return 'App fechou: $motivo'
         '${excecao.isNotEmpty ? ' (${nomeCurtoDaExcecao(excecao)})' : ''}'
         '${pssMb > 0 ? ' (memoria ${pssMb.toStringAsFixed(0)} MB)' : ''}';

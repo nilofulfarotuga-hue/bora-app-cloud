@@ -793,4 +793,106 @@ void main() {
       expect(linhasDoDetalheDoFecho({'screen': null, 'extra': null}), isEmpty);
     });
   });
+
+  // achado-17 (05/12/2026, revisão do B3): quando o que rebenta está dentro de
+  // um serviço (onCreate/onStartCommand), o Android embrulha a exceção num
+  // RuntimeException ("Unable to start service …"). É o caso do fecho que este
+  // bloco persegue: o startForeground do plugin é chamado no onStartCommand.
+  // Sem ler a linha "Caused by:", a primeira linha do registo e o campo
+  // `excecao` diziam só "RuntimeException".
+  group('achado-17 — exceção embrulhada pelo Android: vale a causa de dentro', () {
+    const t = 1796443624122;
+    const embrulho = 'java.lang.RuntimeException';
+    const deDentro = 'android.app.ForegroundServiceStartNotAllowedException';
+    const rastoReal = '$embrulho: Unable to start service '
+        'com.pravera.flutter_foreground_task.service.ForegroundService@9a1b2c '
+        'with Intent { cmp=pt.boraapp.bora/com.pravera.flutter_foreground_task.service.ForegroundService }: '
+        '$deDentro: Time limit already exhausted for foreground service type dataSync\n'
+        '\tat android.app.ActivityThread.handleServiceArgs(ActivityThread.java:5268)\n'
+        '\tat android.app.ActivityThread\$H.handleMessage(ActivityThread.java:2531)\n'
+        '\tat android.os.Looper.loop(Looper.java:342)\n'
+        'Caused by: $deDentro: Time limit already exhausted for foreground service type dataSync\n'
+        '\tat android.app.Service.startForeground(Service.java:776)\n'
+        '\tat com.pravera.flutter_foreground_task.service.ForegroundService.startForegroundService(ForegroundService.kt:257)\n'
+        '\t... 9 more\n';
+
+    CrashJava crash(String stack, {String excecao = embrulho}) => CrashJava(
+        carimboMs: t, thread: 'main', excecao: excecao, mensagem: '', stack: stack);
+
+    test('lê a última "Caused by:" do rasto', () {
+      expect(crash(rastoReal).causaRaiz, deDentro);
+      // Cadeia de três: vale a mais funda.
+      expect(
+          crash('a.A: x\n\tat a.A.f(A.kt:1)\n'
+                  'Caused by: b.B: y\n\tat b.B.g(B.kt:2)\n'
+                  'Caused by: c.C\$Dentro: z\n\tat c.C.h(C.kt:3)\n')
+              .causaRaiz,
+          r'c.C$Dentro');
+    });
+
+    test('sem causa encadeada (ou igual à de fora) não inventa nada', () {
+      expect(
+          crash('android.app.RemoteServiceException: did not stop within its timeout\n'
+                  '\tat android.app.ActivityThread.throwRemoteServiceException(ActivityThread.java:2200)\n',
+              excecao: 'android.app.RemoteServiceException')
+              .causaRaiz,
+          '');
+      expect(crash('', excecao: deDentro).causaRaiz, '');
+      expect(
+          crash('x.X: a\n\tat x.X.f(X.kt:1)\nCaused by: x.X: b\n', excecao: 'x.X')
+              .causaRaiz,
+          '');
+      // "Caused by" a meio de uma mensagem não conta: só no início da linha.
+      expect(crash('x.X: falhou. Caused by: nada\n\tat x.X.f(X.kt:1)\n').causaRaiz, '');
+    });
+
+    test('a saída CRASH leva a causa, e a primeira linha do registo diz o nome dela', () {
+      final s = SaidaAppService.saidasDaPonte({
+        'supported': true,
+        'exits': [_saida('CRASH', t, importancia: 300)],
+        'crashes_java': _crashes([
+          _crash(t - 1000, excecao: embrulho, mensagem: 'Unable to start service', stack: rastoReal),
+        ]),
+      }, comRasto: true).single;
+      expect(s['excecao'], embrulho, reason: 'a de fora continua a seguir');
+      expect(s['causa'], deDentro);
+      final linha = SaidaAppService.linhaParaRegisto('CRASH', s);
+      expect(linha.mensagem,
+          'App fechou: CRASH (ForegroundServiceStartNotAllowedException)');
+      expect(linha.extra['causa'], deDentro);
+      expect(linha.rasto, contains('Caused by: $deDentro'));
+    });
+
+    test('sem causa a linha fica como era (não aparece o campo)', () {
+      final s = SaidaAppService.saidasDaPonte({
+        'supported': true,
+        'exits': [_saida('CRASH', t, importancia: 300)],
+        'crashes_java': _crashes([_crash(t - 1000)]),
+      }, comRasto: true).single;
+      expect(s.containsKey('causa'), isFalse);
+      expect(SaidaAppService.linhaParaRegisto('CRASH', s).mensagem,
+          'App fechou: CRASH (ForegroundServiceStartNotAllowedException)');
+    });
+
+    test('painel: o detalhe do fecho mostra a causa de dentro, em PT-BR', () {
+      final texto = linhasDoDetalheDoFecho({
+        'screen': 'saida_app',
+        'stack_trace': rastoReal,
+        'extra': {
+          'reason': 'CRASH',
+          'importance': 300,
+          'excecao': embrulho,
+          'causa': deDentro,
+        },
+      }).join('\n');
+      expect(texto, contains('Exceção: $embrulho'));
+      expect(texto, contains('Causa (exceção de dentro): $deDentro'));
+      // Linha sem causa não ganha a linha a mais.
+      final semCausa = linhasDoDetalheDoFecho({
+        'screen': 'saida_app',
+        'extra': {'reason': 'CRASH', 'importance': 300, 'excecao': embrulho},
+      }).join('\n');
+      expect(semCausa, isNot(contains('Causa (')));
+    });
+  });
 }

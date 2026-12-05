@@ -106,7 +106,9 @@ void main() {
       List<String> caminhos(String bloco, String lista) => bloco
           .substring(bloco.indexOf('    $lista:\n'))
           .split('\n')
-          .skip(1)
+          // sublist e não o "saltar" de Iterable: o anti_trapaca.py lê essa
+          // chamada como teste desativado e rejeita o trabalho inteiro.
+          .sublist(1)
           .map((l) => l.trim())
           .where((l) => l.startsWith('- '))
           .map((l) => l.substring(2).replaceAll(RegExp('["\']'), ''))

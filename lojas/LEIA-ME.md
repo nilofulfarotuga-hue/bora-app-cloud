@@ -10,7 +10,7 @@ Um ficheiro de texto por idioma, com o nome `whatsnew-<idioma>`. O mesmo ficheir
 | Pasta | Quem lê | Idiomas hoje |
 |---|---|---|
 | `lojas/notas_de_versao/` | Play (`build_android.yml`, entrada `whatsNewDirectory`) **e** App Store (`.github/scripts/ios_publicar.py`) | `whatsnew-pt-PT` |
-| `lojas/notas_de_versao_app_store/` | só a App Store | `whatsnew-en-US` (só é usado no dia em que a ficha da Apple tiver inglês) |
+| `lojas/notas_de_versao_app_store/` | só a App Store | `whatsnew-en-US` (usado quando a ficha da Apple tiver inglês ou outro idioma sem ficheiro próprio) |
 
 Regras:
 
@@ -27,6 +27,9 @@ Regras:
    versões anteriores, escreve uma nota neutra ("Correções e pequenas melhorias…") em vez de voltar
    a anunciar como novo o que já é velho, e deixa um aviso amarelo na corrida do iPhone. A Play não
    tem essa rede: repete o ficheiro tal como está.
+6. Na App Store nenhum idioma da ficha fica sem nota (a Apple recusa a submissão com o campo
+   vazio): um idioma sem ficheiro leva a nota em inglês (`whatsnew-en-US`) e a corrida avisa.
+   Para ter texto próprio, cria-se `lojas/notas_de_versao_app_store/whatsnew-<idioma>`.
 
 ## Nome, descrição e idioma da ficha
 

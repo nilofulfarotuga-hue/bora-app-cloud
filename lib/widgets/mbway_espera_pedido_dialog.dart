@@ -12,10 +12,32 @@ import '../l10n/tr.dart';
 /// depois. Agora espera 4 minutos.
 const int mbwayEsperaPedidoSegundos = 240;
 
+/// nota-90 (B1, 05/12/2026): estados de `orders.payment_status` em que já não
+/// vale a pena esperar. Desde 01/11 a Stripe recusou 7 MB WAY em 3 a 43 s
+/// (número sem MB WAY, recusado na app do banco) e a janela continuava a contar
+/// até aos 4 minutos, porque só olhava para "pago". O cliente ficava parado a
+/// olhar para um pedido que o servidor já tinha cancelado.
+const Set<String> mbwayEstadosFalhados = <String>{
+  'failed',
+  'cancelled_no_charge',
+  'refunded',
+};
+
+/// O pagamento deste pedido já falhou no servidor?
+bool mbwayPagamentoFalhou(String? estado) =>
+    estado != null && mbwayEstadosFalhados.contains(estado);
+
+/// 235 → "3:55". A contagem em minutos lê-se melhor do que "235 s".
+String mbwayTempoRestante(int segundos) {
+  final s = segundos < 0 ? 0 : segundos;
+  return '${s ~/ 60}:${(s % 60).toString().padLeft(2, '0')}';
+}
+
 /// Janela "Aguarda a confirmação no MB WAY" do pedido.
 ///
 /// Fecha com `true` quando o pedido fica pago e com `false` quando o tempo
-/// acaba ou o cliente CONFIRMA que quer cancelar. O botão voltar do Android já
+/// acaba, o cliente CONFIRMA que quer cancelar, ou o servidor já deu o
+/// pagamento por falhado (aí fecha logo, para o cliente tentar de novo). O botão voltar do Android já
 /// não a fecha (antes fechava sem perguntar e o pedido era cancelado com o MB
 /// WAY ainda vivo no telemóvel): pergunta o mesmo que o "Cancelar".
 class MbwayEsperaPedidoDialog extends StatefulWidget {
@@ -32,7 +54,8 @@ class MbwayEsperaPedidoDialog extends StatefulWidget {
   final double amount;
   final int segundos;
 
-  /// Para testes: lê `orders.payment_status` (por defeito, do Supabase).
+  /// Para testes: lê `orders.payment_status` (por defeito, do Supabase; um
+  /// pedido já cancelado conta como `failed`).
   final Future<String?> Function(String orderId)? lerEstadoPagamento;
   final Duration intervaloLeitura;
 
@@ -72,10 +95,16 @@ class _MbwayEsperaPedidoDialogState extends State<MbwayEsperaPedidoDialog> {
     if (widget.lerEstadoPagamento != null) return widget.lerEstadoPagamento!(id);
     final row = await Supabase.instance.client
         .from('orders')
-        .select('payment_status')
+        .select('payment_status, status')
         .eq('id', id)
         .maybeSingle();
-    return row?['payment_status']?.toString();
+    final pago = row?['payment_status']?.toString();
+    // Pedido cancelado (pelo servidor, quando a Stripe recusa) sem estar pago:
+    // conta como falhado, seja qual for o texto do estado do pagamento.
+    if (pago != 'paid' && row?['status']?.toString() == 'cancelled') {
+      return 'failed';
+    }
+    return pago;
   }
 
   void _poll() async {
@@ -83,9 +112,15 @@ class _MbwayEsperaPedidoDialogState extends State<MbwayEsperaPedidoDialog> {
       await Future.delayed(widget.intervaloLeitura);
       if (!mounted || _done) break;
       try {
-        if (await _ler(widget.orderId) == 'paid' && mounted && !_done) {
+        final estado = await _ler(widget.orderId);
+        if (!mounted || _done) break;
+        if (estado == 'paid') {
           if (_aPerguntar) Navigator.of(context).pop();
           _fechar(true);
+        } else if (mbwayPagamentoFalhou(estado)) {
+          // Já falhou no servidor: não se faz o cliente esperar o resto do tempo.
+          if (_aPerguntar) Navigator.of(context).pop();
+          _fechar(false);
         }
       } catch (_) {}
     }
@@ -146,12 +181,45 @@ class _MbwayEsperaPedidoDialogState extends State<MbwayEsperaPedidoDialog> {
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 16),
-            const CircularProgressIndicator(),
-            const SizedBox(height: 12),
+            // Lembrete do que fazer: quem nunca usou não sabe que tem de sair
+            // desta app e aprovar na outra.
+            Container(
+              key: const Key('mbway_lembrete'),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: AppColors.primary.withValues(alpha: 0.08),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Text(
+                'Aprova na app MB WAY. Não precisas de voltar a carregar em nada aqui: assim que aprovares, o pedido segue sozinho.'
+                    .tr,
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 13, height: 1.35),
+              ),
+            ),
+            const SizedBox(height: 16),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(4),
+              child: LinearProgressIndicator(
+                key: const Key('mbway_barra_tempo'),
+                value: widget.segundos <= 0
+                    ? 0
+                    : (_secondsLeft / widget.segundos).clamp(0.0, 1.0),
+                minHeight: 6,
+                backgroundColor: AppColors.primary.withValues(alpha: 0.15),
+                color: AppColors.primary,
+              ),
+            ),
+            const SizedBox(height: 10),
             Text(
-              'A aguardar confirmação... {0} s'.trArgs([_secondsLeft]),
+              'Tens ainda {0} para aprovar'
+                  .trArgs([mbwayTempoRestante(_secondsLeft)]),
               key: const Key('mbway_segundos'),
-              style: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
+              style: const TextStyle(
+                color: AppColors.textSecondary,
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ],
         ),

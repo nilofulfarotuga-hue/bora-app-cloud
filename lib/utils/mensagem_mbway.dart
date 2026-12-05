@@ -77,6 +77,13 @@ String mensagemErroMbway({int? status, String? erro}) {
       e.contains('billing_details') ||
       e.contains('mb_way') && e.contains('invalid')) {
     motivo = 'Esse número de telemóvel não foi aceite pelo MB WAY. Confirma se é o número que tens na app MB WAY.'.tr;
+  } else if (e.contains('declined by the provider') || e.contains('provider_decline')) {
+    // nota-90 (B1, 05/12/2026): a Stripe devolve isto quando o MB WAY recusa o
+    // pedido à nascença (pedidos 01e28f4a e 2faa329d, 21/11: o mesmo cliente
+    // tentou duas vezes em 8 s com o mesmo número e viu só "neste momento").
+    motivo = 'O MB WAY recusou o pedido para este número. Confirma se é o número que tens na app MB WAY e se o limite de compras da app chega para este valor.'.tr;
+  } else if (e.contains('did not approve') || e.contains('customer_decline')) {
+    motivo = 'O pagamento foi recusado na app MB WAY.'.tr;
   } else if (status == 404 || e.contains('order not found')) {
     motivo = 'Não encontrámos o pedido para pedir o pagamento MB WAY.'.tr;
   } else if (status != null && status >= 500) {

@@ -16,6 +16,16 @@
 library;
 
 const Map<String, String> kStringsEn = <String, String>{
+  // 05/12/2026 (nota-90-2026-12-05). À mão; os mesmos pares estão em
+  // tool/l10n/traducoes/pt-en-49-nota-90.json.
+  'Aprova na app MB WAY. Não precisas de voltar a carregar em nada aqui: assim que aprovares, o pedido segue sozinho.':
+      'Approve it in the MB WAY app. You don\'t need to tap anything else here: as soon as you approve, your order goes ahead on its own.',
+  'O MB WAY recusou o pedido para este número. Confirma se é o número que tens na app MB WAY e se o limite de compras da app chega para este valor.':
+      'MB WAY declined the request for this number. Check that it is the number you use in the MB WAY app and that the app\'s purchase limit covers this amount.',
+  'O pagamento foi recusado na app MB WAY.':
+      'The payment was declined in the MB WAY app.',
+  'Tens ainda {0} para aprovar': 'You still have {0} to approve',
+  // fim nota-90-2026-12-05 (acrescentar as frases novas desta missão acima desta linha)
   // 27/11/2026 (loja-fechada-agendar-2026-11-27 — loja fechada deixa encher o
   // carrinho e marcar). À mão; os mesmos pares estão em
   // tool/l10n/traducoes/pt-en-43-loja-fechada-agendar.json.

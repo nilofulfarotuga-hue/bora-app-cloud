@@ -21,6 +21,7 @@ import '../widgets/bora/bora_search_field.dart';
 import '../widgets/bora/coming_soon.dart';
 import '../widgets/bora/lista_estado.dart';
 import '../widgets/bora_assistant_fab.dart';
+import '../widgets/avaliacoes/nota_loja_avaliacoes.dart';
 import '../widgets/filtros_rapidos_lojas.dart';
 import '../widgets/modo_ocupado_ligado.dart';
 import 'client/reservation/reservation_availability_screen.dart';
@@ -691,7 +692,9 @@ class _MetaRow extends StatelessWidget {
             distanceKm: distanceKm,
             isPartner: business.isPartner,
           );
-    final rating = store.avgRatingFor(business.id);
+    // nota-90 · B6: a média que o servidor mantém na loja (avg_rating) quando
+    // a cache da store não a tem.
+    final rating = store.avgRatingFor(business.id) ?? business.avgRating;
 
     final chips = <Widget>[];
     // 26/10 (item 4): loja fechada nunca mostra tempo de entrega.
@@ -719,10 +722,12 @@ class _MetaRow extends StatelessWidget {
       ));
     }
     if (rating != null) {
-      chips.add(_metaChip(
-        icon: Icons.star_rounded,
-        label: rating.toStringAsFixed(1),
-        iconColor: Colors.amber.shade700,
+      // nota-90 · B6: tocar na nota abre as avaliações da loja.
+      chips.add(NotaLojaAvaliacoes(
+        restaurantId: business.id,
+        restaurantName: business.name,
+        media: rating,
+        total: business.ratingsCount,
       ));
     }
 
@@ -731,6 +736,8 @@ class _MetaRow extends StatelessWidget {
     return Wrap(
       spacing: 10,
       runSpacing: 4,
+      // A nota tocável é mais alta do que os outros dados: alinham ao centro.
+      crossAxisAlignment: WrapCrossAlignment.center,
       children: chips,
     );
   }

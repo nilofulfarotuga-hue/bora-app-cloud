@@ -1,0 +1,128 @@
+NOTICE:  database "prova_b6" does not exist, skipping
+== PROPOSTA, 1.a vez
+NOTICE:  policy "rating_reports_ler" for relation "public.rating_reports" does not exist, skipping
+NOTICE:  policy "product_votes_ler" for relation "public.product_votes" does not exist, skipping
+== PROPOSTA, 2.a vez (idempotente)
+NOTICE:  relation "rating_reports" already exists, skipping
+NOTICE:  relation "rating_reports_pendentes" already exists, skipping
+NOTICE:  relation "rating_reports_quem_quando" already exists, skipping
+NOTICE:  column "so_publicas" of relation "restaurant_review_summary" already exists, skipping
+NOTICE:  relation "product_votes" already exists, skipping
+NOTICE:  relation "product_votes_loja_prato" already exists, skipping
+== afirmacoes
+OK  interruptor feature_avaliacoes_cliente criado (true)
+OK  avaliacoes_mais_gostado_min_votos criado (5)
+OK  rating_reports e product_votes nascem com RLS ligada
+OK  as 6 funções novas estão fechadas a anon
+OK  as 3 funções internas não se chamam de fora
+OK  ninguém escreve direto nas tabelas novas; anon nem lê
+
+OK  anon: avaliacoes_loja_cliente dá 42501 (sem permissão)
+OK  anon continua a conseguir ler ratings (a política nova não lhe parte a leitura)
+
+OK  ligado = true
+OK  total = 2: só R1 e R4 (fora a privada, a escondida, a de outra loja, a de teste e a de pedido não entregue)
+OK  a avaliação PRIVADA não aparece
+OK  a avaliação ESCONDIDA não aparece
+OK  avaliação com pedido de outra loja não aparece
+OK  avaliação de pedido de teste não aparece
+OK  avaliação de pedido não entregue não aparece
+OK  R4 aparece enquanto ninguém a denuncia
+OK  autor = só o primeiro nome ("ana margarida Silva" -> "Ana")
+OK  nome que é um número de telefone não sai (autor = null -> a app escreve "Cliente")
+OK  nunca o apelido nem o segundo nome
+OK  nunca telefone nem morada
+OK  não sai o id de quem avaliou nem o do pedido como campo
+OK  data em Europe/Lisbon (23:30 UTC de 01/12 = 01/12 em Lisboa no inverno)
+OK  nota da COMIDA = 4,0 (5 e 3)
+OK  nota da ENTREGA à parte = 4,5 em 2 (a privada ao estafeta não conta)
+OK  distribuição 5..1 certa
+OK  minha = false nas dos outros
+OK  tabela ratings (RLS): o visitante lê 5 da loja-1 (R1, R4, R5, R6, R7), nunca a privada nem a escondida
+OK  fotos: o visitante vê as 2 de avaliações públicas
+
+OK  não se denuncia a própria avaliação
+
+OK  conta de convidado não denuncia
+
+OK  motivo fora da lista é recusado
+OK  uma avaliação privada nem se confirma que existe
+OK  INSERT direto em rating_reports dá 42501
+OK  a Eva denuncia a R4
+OK  segunda denúncia da mesma pessoa não duplica
+OK  a Eva lê a sua denúncia (1 linha)
+
+OK  DENUNCIADA: a R4 sai da página do cliente (total 2 -> 1)
+OK  e sai da média (4,0 -> 5,0)
+OK  DENUNCIADA: a R4 sai da leitura direta da tabela (RLS)
+OK  DENUNCIADA: a foto da R4 deixa de se poder abrir
+OK  DENUNCIADA: a R4 sai da lista antiga (get_restaurant_ratings_summary)
+OK  o visitante não lê as denúncias dos outros
+
+OK  DENUNCIADA: anon também não a lê na tabela
+
+OK  o autor continua a ler a sua avaliação
+
+OK  cliente não entra na moderação (42501)
+OK  cliente não esconde avaliações (42501)
+
+OK  admin vê a denúncia: loja, comentário, motivo e detalhe
+OK  admin: "todas" = 7 avaliações de lojas, "escondidas" = 1
+OK  admin REPÕE a R4 (denúncia improcedente)
+OK  a denúncia fica fechada, com quem decidiu
+
+OK  fica no registo de ações do admin
+
+OK  reposta: a R4 volta a aparecer ao cliente
+
+OK  admin ESCONDE a R4
+
+OK  escondida: a R4 some outra vez
+OK  uma avaliação escondida já não se denuncia
+OK  não se vota com o pedido de outra pessoa
+OK  não se vota num prato que não veio no pedido
+OK  voto fora de -1/0/1 é recusado
+OK  INSERT direto em product_votes dá 42501
+OK  visitante: gostei do bitoque
+OK  visitante: não gostei da sopa
+OK  votar duas vezes no mesmo prato não duplica
+
+OK  pedido cancelado não dá direito a voto
+
+OK  Ana: gostei do bitoque
+
+OK  Duarte: gostei do bitoque e da francesinha
+
+OK  Eva: não gostei do bitoque, gostei da francesinha
+OK  cada um só lê os seus votos (a Eva lê 2)
+OK  mínimo 5 votos: ainda sem "Mais gostado"
+
+
+OK  mínimo 2: "Mais gostado" = bitoque (3/1) e francesinha (2/0); a sopa (só polegares para baixo) nunca
+OK  a página do cliente traz os "Mais gostados" pela mesma ordem
+OK  visitante retira o voto do bitoque (0)
+OK  retirar o voto (0) desconta-o: o bitoque fica com 2/1 (66%) e, abaixo dos 70%, perde a etiqueta
+
+
+OK  4 pratos elegíveis -> só 3 levam a etiqueta
+
+
+OK  resumo antigo (so_publicas=false) NÃO vai ao cliente
+OK  o cliente continua sem ler a tabela do resumo
+
+
+OK  resumo só com públicas: aparece
+
+
+OK  feature_resumo_avaliacoes_ia desligado: o resumo não aparece
+
+
+OK  paginação: 1 por página, tem_mais certo
+
+OK  minha = true na avaliação de quem está a ver
+
+
+OK  interruptor desligado: a página devolve só {ligado:false}
+OK  desligado: não se denuncia, não se vota, não há "Mais gostado"
+
+FIM: todas as afirmações passaram

@@ -14,6 +14,7 @@ import '../services/weight_portions.dart';
 import '../stores/driver_store.dart';
 import '../stores/order_store.dart';
 import '../widgets/ajustes_peso_pedido.dart';
+import '../widgets/avaliacoes/nota_loja_avaliacoes.dart';
 import '../widgets/aviso_estafeta_noutro_pedido.dart';
 import '../widgets/bora/bora_bottom_action_bar.dart';
 import '../widgets/reportar_problema_pedido.dart';
@@ -877,6 +878,11 @@ class _OrderInfoCard extends StatelessWidget {
           FaturaNifLinha(orderId: order.id),
           if (order.vendorName != null)
             _Row(label: 'Estabelecimento'.tr, value: order.vendorName!),
+          // nota-90 · B6: ler o que os outros clientes dizem desta loja.
+          LigacaoAvaliacoesLoja(
+            restaurantId: order.restaurantId,
+            restaurantName: order.vendorName,
+          ),
         ],
       ),
     );

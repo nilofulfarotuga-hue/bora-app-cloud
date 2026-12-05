@@ -609,6 +609,7 @@ String rotuloQuemFechou(QuemFechou q) => switch (q) {
       QuemFechou.erroNosso => 'Erro nosso (crash)',
       QuemFechou.travouNosso => 'Travou (ANR)',
       QuemFechou.sistemaOuFabricante => 'Sistema ou fabricante',
+      QuemFechou.gastouDemais => 'Gastou recursos demais',
       QuemFechou.fechoInesperado => 'Fechou com a tela aberta',
       QuemFechou.desconhecido => 'Outro motivo',
     };
@@ -629,8 +630,12 @@ String leituraQuemFechou(QuemFechou q) => switch (q) {
         'A app parou de responder e o Android fechou (ANR). O rastro mostra '
             'onde ela ficou presa.',
       QuemFechou.sistemaOuFabricante =>
-        'Fechada pelo sistema ou pela economia de bateria do fabricante '
-            '(Samsung, Xiaomi). Não é erro do nosso código.',
+        'Fechada por um sinal do sistema ou pela economia de bateria do '
+            'fabricante (Samsung, Xiaomi). Quase nunca é erro do nosso código.',
+      QuemFechou.gastouDemais =>
+        'O Android fechou a app porque ela gastou recursos demais (bateria, '
+            'processador ou memória) em segundo plano. Pode ser problema '
+            'nosso: se repetir no mesmo celular, vale investigar.',
       QuemFechou.fechoInesperado =>
         'Fechou com a tela aberta (iPhone ou Android antigo). O sistema não '
             'diz o motivo.',

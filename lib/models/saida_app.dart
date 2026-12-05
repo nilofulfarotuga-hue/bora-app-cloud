@@ -21,9 +21,13 @@ enum QuemFechou {
   /// ANR: a app deixou de responder e o sistema fechou-a.
   travouNosso,
 
-  /// SIGNALED ou EXCESSIVE_RESOURCE_USAGE: morta pelo sistema ou pela
-  /// poupança de bateria do fabricante.
+  /// SIGNALED: morta por um sinal do sistema ou pela poupança de bateria do
+  /// fabricante.
   sistemaOuFabricante,
+
+  /// EXCESSIVE_RESOURCE_USAGE: o Android fechou-a por gastar de mais (bateria,
+  /// processador ou memória). Pode ser culpa nossa (achado-16, 05/12/2026).
+  gastouDemais,
 
   /// iPhone e Android antigo: fechou com o ecrã aberto, sem motivo conhecido.
   fechoInesperado,
@@ -57,8 +61,9 @@ QuemFechou quemFechou(String motivo, int? importancia) {
     case 'ANR':
       return QuemFechou.travouNosso;
     case 'SIGNALED':
-    case 'EXCESSIVE_RESOURCE_USAGE':
       return QuemFechou.sistemaOuFabricante;
+    case 'EXCESSIVE_RESOURCE_USAGE':
+      return QuemFechou.gastouDemais;
     case 'FECHO_INESPERADO':
       return QuemFechou.fechoInesperado;
     default:

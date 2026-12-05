@@ -136,10 +136,21 @@ void main() {
       expect(quemFechou('ANR', 100), QuemFechou.travouNosso);
     });
 
-    test('morta por sinal ou por gastar demais é o sistema ou o fabricante', () {
+    test('morta por sinal é o sistema ou o fabricante', () {
       expect(quemFechou('SIGNALED', 230), QuemFechou.sistemaOuFabricante);
-      expect(quemFechou('EXCESSIVE_RESOURCE_USAGE', 400),
-          QuemFechou.sistemaOuFabricante);
+    });
+
+    test('achado-16 — fechada por gastar demais NÃO aparece como "não é erro nosso"',
+        () {
+      expect(quemFechou('EXCESSIVE_RESOURCE_USAGE', 400), QuemFechou.gastouDemais);
+      expect(rotuloQuemFechou(QuemFechou.gastouDemais), 'Gastou recursos demais');
+      final leitura = leituraQuemFechou(QuemFechou.gastouDemais);
+      expect(leitura, contains('Pode ser problema nosso'));
+      expect(leitura, isNot(contains('Não é erro')));
+      // Nenhuma leitura garante que a culpa não é nossa.
+      for (final q in QuemFechou.values) {
+        expect(leituraQuemFechou(q), isNot(contains('Não é erro do nosso código')));
+      }
     });
 
     test('iPhone e Android antigo: fecho sem motivo; resto desconhecido', () {

@@ -105,3 +105,13 @@ Depois de aplicar cada um:
   `DINHEIRO.md`).
 - Voltar atrás: `docs/propostas/nota-90-2026-12-05/b14/reverter_b14.sql` (não usar a função
   antiga do repo: dava a qualquer conta poder de creditar a própria carteira).
+
+## Estado em 05/12/2026 ~18:45 UTC
+
+- B7 e B6 JÁ APLICADOS em produção pela Claude.ai às 15:42, com autorização do Danilo ("autorizo
+  as 3 partes da nota-90"): migrações `20261205154042_nota90_b7_ordenar_lojas` e
+  `20261205154249_nota90_b6_avaliacoes_cliente`. Cópia exata no repo com esses nomes (md5 do
+  texto igual ao de `supabase_migrations.schema_migrations`). Os interruptores
+  `feature_ordenar_lojas` e `feature_avaliacoes_cliente` ficaram LIGADOS no servidor.
+- B12 por aplicar: o conector pediu confirmação e ninguém respondeu (e2e_log 23408).
+- B14 e B15: por aplicar (dinheiro; propostas acima).

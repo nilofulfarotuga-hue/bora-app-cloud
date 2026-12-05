@@ -1,4 +1,6 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -6,6 +8,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../auth/auth_store.dart';
 import '../config/app_colors.dart';
 import '../config/app_spacing.dart';
+import '../models/convite.dart';
+import '../services/convite_service.dart';
 import '../services/multi_role_signup.dart';
 import '../stores/session_store.dart';
 import '../utils/contact_validators.dart';
@@ -51,12 +55,57 @@ class _RegisterClientScreenState extends State<RegisterClientScreen> {
   bool _obscureConfirm = true;
   bool _acceptedTerms = false;
 
+  // nota-90 A2 (05/12/2026): convite por link. Só com o interruptor ligado.
+  bool _conviteLigado = false;
+  OrigemConvite _origemConvite = OrigemConvite.codigo;
+  String? _avisoConvite;
+
   static const _kDraftKey = 'bora_app.signup_draft.client';
 
   @override
   void initState() {
     super.initState();
-    _restoreDraft();
+    _restoreDraft().then((_) => _prepararConvite());
+  }
+
+  /// nota-90 A2: quem chegou por um link de convite já traz o código (web e
+  /// Android). No iPhone, a página do link copia o código e este ecrã lê-o da
+  /// área de transferência: só aqui, só se tiver o formato de um código da
+  /// Bora (nunca se guarda outro texto), e diz-se à pessoa que foi lido.
+  Future<void> _prepararConvite() async {
+    try {
+      final entrada = ConviteEntrada.instance;
+      if (!await entrada.ligado() || !mounted) return;
+      setState(() => _conviteLigado = true);
+      if (_referralCodeController.text.trim().isNotEmpty) return;
+      final pendente = await entrada.pendente();
+      if (!mounted || _referralCodeController.text.trim().isNotEmpty) return;
+      if (pendente != null) {
+        setState(() {
+          _referralCodeController.text = pendente.codigo;
+          _origemConvite = pendente.origem;
+          _avisoConvite =
+              'Vieste por um convite: o código já está preenchido.'.tr;
+        });
+        return;
+      }
+      if (kIsWeb || defaultTargetPlatform != TargetPlatform.iOS) return;
+      final copiado = await Clipboard.getData(Clipboard.kTextPlain);
+      final codigo = CodigoConvite.daAreaDeTransferencia(copiado?.text);
+      if (codigo == null ||
+          !mounted ||
+          _referralCodeController.text.trim().isNotEmpty) {
+        return;
+      }
+      setState(() {
+        _referralCodeController.text = codigo;
+        _origemConvite = OrigemConvite.linkIos;
+        _avisoConvite =
+            'Lemos o código que copiaste na página do convite. Se não for teu, apaga-o.'.tr;
+      });
+    } catch (e) {
+      debugPrint('[Convite] preparar o registo falhou: $e');
+    }
   }
 
   @override
@@ -235,11 +284,22 @@ class _RegisterClientScreenState extends State<RegisterClientScreen> {
                   controller: _referralCodeController,
                   textCapitalization: TextCapitalization.characters,
                   decoration: InputDecoration(
-                    labelText: 'Código de convite (opcional)'.tr,
+                    labelText: _conviteLigado
+                        ? 'Tens um convite? (opcional)'.tr
+                        : 'Código de convite (opcional)'.tr,
                     hintText: 'Ex: BORA-ABC-1234'.tr,
+                    helperText: _avisoConvite,
+                    helperMaxLines: 3,
                     prefixIcon: const Icon(Icons.card_giftcard_outlined),
                   ),
-                  onChanged: (_) => _saveDraft(),
+                  onChanged: (_) {
+                    // Mexeu no código à mão: deixa de ser "o do link".
+                    _origemConvite = OrigemConvite.codigo;
+                    if (_avisoConvite != null) {
+                      setState(() => _avisoConvite = null);
+                    }
+                    _saveDraft();
+                  },
                 ),
                 const SizedBox(height: 16),
                 CheckboxListTile(
@@ -399,6 +459,40 @@ class _RegisterClientScreenState extends State<RegisterClientScreen> {
     // existir nessa tabela, tenta-se o promocional antes de desistir.
     final referralCode = _referralCodeController.text.trim().toUpperCase();
     if (referralCode.isNotEmpty) {
+      // nota-90 A2: com o convite por link ligado, o código vai pelo caminho
+      // novo (que guarda de onde veio e o aparelho, para o antifraude). Se
+      // esse caminho não responder, segue o de sempre, aqui em baixo.
+      final entrada = ConviteEntrada.instance;
+      if (await entrada.ligado()) {
+        final r = await entrada.aplicarNoRegisto(referralCode,
+            origem: _origemConvite);
+        final String? dizer;
+        switch (r) {
+          case ResultadoConvite.aplicado:
+            dizer =
+                'Convite aplicado. Os Bora Tokens chegam quando receberes o teu 1.º pedido.'.tr;
+          case ResultadoConvite.proprioCodigo:
+            dizer = 'Esse código é o teu: não dá para te convidares a ti.'.tr;
+          case ResultadoConvite.jaTemConvite:
+            dizer = 'Esta conta já entrou com um convite.'.tr;
+          case ResultadoConvite.contaAntiga:
+            dizer =
+                'O convite é para contas novas: esta conta já tem pedidos entregues.'.tr;
+          case ResultadoConvite.codigoInvalido:
+            await _tentarCodigoPromocional(referralCode);
+            return;
+          case ResultadoConvite.desligado:
+          case ResultadoConvite.erro:
+            dizer = null;
+        }
+        if (dizer != null) {
+          if (mounted) {
+            ScaffoldMessenger.of(context)
+                .showSnackBar(SnackBar(content: Text(dizer)));
+          }
+          return;
+        }
+      }
       try {
         await Supabase.instance.client.rpc(
           'client_register_with_referral',

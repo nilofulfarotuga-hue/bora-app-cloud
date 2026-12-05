@@ -65,6 +65,10 @@ class InterruptoresApp {
   // categoria. Nasce DESLIGADO na app: sem resposta do servidor fica o botão
   // único "Novidades e promoções" de sempre.
   static const preferenciasNotificacoes = 'feature_preferencias_notificacoes';
+  // nota-90 A2 (05/12/2026): convite por link (link pessoal, botões de
+  // partilha, convite aplicado sozinho ao criar conta). Nasce DESLIGADO: sem
+  // resposta do servidor o ecrã "Convidar amigos" fica como era.
+  static const conviteLink = 'feature_convite_link';
 
   /// Valor de recurso quando o servidor não responde.
   static const Map<String, Object> _recurso = <String, Object>{
@@ -92,6 +96,7 @@ class InterruptoresApp {
     ordenarLojas: true,
     avaliacoesCliente: false,
     preferenciasNotificacoes: false,
+    conviteLink: false,
   };
 
   final Map<String, Object?> _cache = <String, Object?>{};

@@ -66,6 +66,12 @@ dependencies:
 
   # SHARE + EXPORTS (CSV/PDF) — admin reports + cliente referral share sheet
   share_plus: ^10.0.0
+  # nota-90 A2 (05/12/2026): convite por link. No Android, o link da Play Store
+  # leva "&referrer=convite%3D<código>" e a app lê-o aqui para aplicar o convite
+  # sem a pessoa escrever nada. Só Android (API oficial Play Install Referrer);
+  # sucessor mantido do android_play_install_referrer (descontinuado). Fica no
+  # 0.5.x: o 0.6.0 pede Flutter 3.44 e o CI está no 3.41.2.
+  play_install_referrer: ^0.5.0
   csv: ^6.0.0
   pdf: ^3.10.0
   # QR do ecrã Fiscalização (motorista TVDE) — abre a página pública de verificação.

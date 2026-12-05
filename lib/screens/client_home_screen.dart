@@ -33,6 +33,7 @@ import 'client/assistant/amigo_bora_entrada.dart';
 import '../widgets/home/checkin_diario_card.dart';
 import '../widgets/home/convite_categorias.dart';
 import '../widgets/home/meus_habituais.dart';
+import '../widgets/home/convite_amigos_faixa.dart';
 import '../widgets/home/receita_do_dia_card.dart';
 import '../widgets/home/home_feed.dart';
 import '../widgets/language_toggle.dart';
@@ -486,6 +487,11 @@ class _ClientHomeScreenState extends State<ClientHomeScreen>
                   // categorias (o cliente chega primeiro ao que quer pedir).
                   ReceitaDoDiaCard(
                     key: ValueKey('receita-${authStore.userId ?? ''}'),
+                  ),
+                  // nota-90 A2 (05/12/2026): "Convida um amigo". Some sozinha
+                  // com o convite por link desligado no painel.
+                  ConviteAmigosFaixa(
+                    key: ValueKey('convite-${authStore.userId ?? ''}'),
                   ),
                   // FAIXAS DA HOME (05/10): carrossel lido de `home_banners`
                   // (gerido no painel admin). Vazio ou com erro, volta o banner

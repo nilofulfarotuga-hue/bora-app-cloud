@@ -1,0 +1,5 @@
+# Página do convite (nota-90 A2): qualquer /c/<código> serve a mesma página.
+# Formato "_redirects" (Cloudflare Pages / Netlify). Noutro alojamento, a regra
+# equivalente: reescrever /c/* para /c/index.html com resposta 200.
+/c/convite.js   /c/convite.js    200
+/c/*            /c/index.html    200

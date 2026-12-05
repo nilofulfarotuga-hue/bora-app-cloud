@@ -7,7 +7,7 @@ function base(extra: Partial<DadosSemana> = {}, loja: Partial<DadosSemana['loja'
   return {
     ok: true,
     loja: {
-      id: 'boom-burger-guarda', nome: 'Boom! Burger', idioma: 'pt', email: 'x@y.pt', whatsapp: '+351923177918',
+      id: 'boom-burger-guarda', nome: 'Boom! Burger', idioma: 'pt', email: 'x@y.pt', whatsapp: '+351966810585',
       is_partner: true, ativa: true, relatorio_ligado: true, ...loja,
     },
     semana: { inicio: '2026-11-30T00:00:00Z', fim: '2026-12-06T23:59:59Z', inicio_txt: '30/11', fim_txt: '06/12' },

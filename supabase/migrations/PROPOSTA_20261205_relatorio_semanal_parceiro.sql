@@ -20,8 +20,8 @@
 --        · vistas de cada prato = product_view_daily (a mesma tabela do funil).
 --   5. Painel admin (PT-BR): admin_relatorio_semanal_lojas (lista + última mensagem) e
 --      admin_relatorio_semanal_ligar (liga/desliga por loja, com auditoria).
---   6. Números de WhatsApp dados pelo Danilo a 05/12 08:47 (Boom! Burger = Emanuel;
---      Farmácia da Sé e Farmácia Teixeira = Rita Grilo).
+--   6. Números de WhatsApp: já gravados pela Claude.ai (adendo 1, 09:08); esta migração
+--      não lhes toca.
 --
 -- NÃO usa a fila whatsapp_saida (parada por ordem do Danilo). O envio é feito pela
 -- Edge Function partner-weekly-report (email pela Resend, como o weekly-closeout-digest).
@@ -342,15 +342,10 @@ $function$;
 REVOKE ALL ON FUNCTION public.admin_relatorio_semanal_ligar(text, boolean) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.admin_relatorio_semanal_ligar(text, boolean) TO authenticated;
 
--- 6. Números de WhatsApp (Danilo, 05/12/2026 08:47) -----------------------------
--- Só preenche onde está vazio: não pisa um número que alguém já tenha posto.
--- Boom! Burger: a 05/12 o campo já tinha +351966810585 (WhatsApp pessoal do Emanuel, o
--- número com que o robô da loja fala com ele). Fica como está; o Danilo decide se troca
--- para o +351923177918 (telefone público da loja).
-UPDATE public.restaurants SET whatsapp = '+351923177918'
- WHERE id = 'boom-burger-guarda' AND NULLIF(trim(COALESCE(whatsapp, '')), '') IS NULL;
-UPDATE public.restaurants SET whatsapp = '+351966272229'
- WHERE id IN ('farmacia-se-guarda', 'farmacia-teixeira-guarda') AND NULLIF(trim(COALESCE(whatsapp, '')), '') IS NULL;
+-- 6. Números de WhatsApp: NÃO se mexe aqui. A Claude.ai já os gravou em
+-- restaurants.whatsapp a 05/12/2026 09:08 (adendo 1): Boom! Burger = Emanuel +351966810585
+-- (o 923 177 918 era errado), Farmácia da Sé e Teixeira = Rita +351966272229, Sabores de Casa
+-- e Goola = +351911519501, Sabores do Brasil = Keli +351937402120, Jyosmi = Hari +351967420088.
 
 -- 7. Agendamento: segunda às 9h de Lisboa ------------------------------------------
 -- O pg_cron corre em UTC: dispara às 08 e 09 UTC e a Edge Function só deixa passar a

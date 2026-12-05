@@ -6,9 +6,8 @@ Postgres de ensaio (`ensaio_01_resultado.txt`). Ordem para a Claude.ai (ou o Cla
 1. Aplicar `supabase/migrations/PROPOSTA_20261205_relatorio_semanal_parceiro.sql` (apply_migration,
    nome `relatorio_semanal_parceiro_2026_12_05`). Depois renomear o ficheiro no repo com a versão
    que ficar em `supabase_migrations.schema_migrations`.
-   - Não usa `whatsapp_saida`. O UPDATE de `restaurants.whatsapp` só preenche campos vazios.
-   - Boom! Burger: o campo já tem `+351966810585` (WhatsApp pessoal do Emanuel). O Danilo deu
-     `+351923177918` (telefone público). Não se trocou: perguntar ao Danilo qual quer.
+   - Não usa `whatsapp_saida` e não mexe em `restaurants.whatsapp` (números já gravados pela
+     Claude.ai a 05/12 09:08: Boom = Emanuel +351966810585, o 923 177 918 era errado).
 2. Publicar a Edge `supabase/functions/partner-weekly-report/` (index.ts + logica.ts + `_shared/chaves.ts`
    + `_shared/keys.ts`), `verify_jwt=true` (a própria função também exige servidor ou admin).
 3. Aplicar `supabase/migrations/PROPOSTA_20261205_cartao_fidelidade_loja.sql`

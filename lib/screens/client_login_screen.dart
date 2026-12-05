@@ -250,7 +250,7 @@ class _ClientLoginScreenState extends State<ClientLoginScreen> {
                 ),
                 const SizedBox(height: Spacing.xs + 2),
                 Text(
-                  'Entre com a sua conta de cliente'.tr,
+                  'Entra com a tua conta de cliente'.tr,
                   style: const TextStyle(fontSize: 14, color: AppColors.textSecondary),
                 ),
 

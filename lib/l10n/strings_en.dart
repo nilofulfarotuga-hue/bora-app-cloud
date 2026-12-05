@@ -2226,6 +2226,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Got it',
   'Entra com a digital ou rosto, sem palavra-passe':
       'Sign in with your fingerprint or face, no password',
+  'Entra com a tua conta de cliente':
+      'Sign in with your customer account',
   'Entra com a tua conta para a ver.':
       'Sign in to your account to see it.',
   'Entra na Bora com a tua digital ou rosto':
@@ -2254,8 +2256,6 @@ const Map<String, String> kStringsEn = <String, String>{
       'Go to the dashboard anyway',
   'Entrar ou criar conta':
       'Sign in or create an account',
-  'Entre com a sua conta de cliente':
-      'Sign in with your customer account',
   'Entre como cliente':
       'Sign in as a customer',
   'Entre ou crie conta para reservar.':

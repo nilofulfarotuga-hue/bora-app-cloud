@@ -6942,4 +6942,8 @@ const Map<String, String> kStringsEn = <String, String>{
   "Entra com a tua conta para a ver.": "Sign in to your account to see it.",
   "Escolhe as opções de {0} na loja.": "Choose the options for {0} in the store.",
   "{0} artigos no carrinho. Escolhe as opções de {1} na loja.": "{0} items in the cart. Choose the options for {1} in the store.",
+  "Pronto às {0} · precisa de mais tempo?": "Ready at {0} · need more time?",
+  "Mais {0} min. Fica pronto às {1} — o estafeta vem mais tarde e o cliente foi avisado.": "{0} more min. Ready at {1} — the courier comes later and the customer was told.",
+  "O estafeta já foi chamado. Fale com ele pelo pedido.": "The courier has already been called. Contact them through the order.",
+  "Não foi possível dar mais tempo. Tente de novo.": "Couldn't add more time. Please try again.",
 };

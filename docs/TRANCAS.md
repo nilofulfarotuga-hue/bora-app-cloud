@@ -978,6 +978,10 @@ perguntar: `git push` fora de `ai/`, migrations, mudanças de estrutura e deploy
   push 403 (sem CI); a VPS tem Flutter mas disco a 87% e sem pacotes, nao se arriscou. Ordem para a Claude.ai em
   `.claude/.ai/missoes/acerto-sem-teste-2026-12-04/BLOCO3-RECIBO-COMO-APLICAR.md`.
 
+## 05/12/2026 — Claude.ai, missão "parceiro mais tempo"
+- Recusado pela trava automática: `CREATE OR REPLACE partner_set_ready_at` (fazer o "Fica pronto às" dos restaurantes mexer também em `prep_time_minutes`, para o estafeta ser chamado mais tarde). Ficou em `supabase/migrations/PROPOSTA_20261205_partner_set_ready_at_chama_estafeta_depois.sql`. Não contornado.
+- Recusado: teste com UPDATE temporário a um pedido real (com ROLLBACK) para provar `partner_mais_tempo`. Provado só o caminho de erro; o resto fica coberto pelo teste da app e pelo primeiro uso real.
+
 - 2026-12-05 (claude-code na nuvem, missao parceiros-fidelidade-relatorio-2026-12-05): o `apply_migration` do Supabase
   foi recusado pela permissao da sessao ("Denied by user"). Nao contornado (nada de DDL por `execute_sql`). As duas
   migracoes ficaram como `supabase/migrations/PROPOSTA_20261205_relatorio_semanal_parceiro.sql` e

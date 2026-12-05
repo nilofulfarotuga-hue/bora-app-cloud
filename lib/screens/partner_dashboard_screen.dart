@@ -34,6 +34,7 @@ import '../widgets/web_push_card.dart';
 import '../widgets/partner/painel_avaliacoes_e_funil.dart';
 import '../widgets/partner/partner_agendados_atalho.dart';
 import '../widgets/partner/cartao_modo_ocupado.dart';
+import '../widgets/partner/mais_tempo_chips.dart';
 import '../widgets/partner/quando_chamar_estafeta.dart';
 import '../utils/fica_pronto.dart';
 import '../services/quando_chamar_service.dart';
@@ -2315,6 +2316,19 @@ class _PartnerOrderCardState extends State<_PartnerOrderCard>
             orderId: order.id,
             atual: order.readyAtPromised,
             loja: widget.loja,
+          ),
+        // 05/12/2026 (Danilo): aceitou com X min e não chega? +2/+5/+10/+15 min.
+        // O estafeta é chamado mais tarde e o cliente é avisado (partner_mais_tempo).
+        if (order.status == OrderStatus.preparing &&
+            !order.isTakeaway &&
+            order.scheduledFor == null &&
+            !(widget.loja?.lojaNaoComida ?? false))
+          MaisTempoChips(
+            key: ValueKey('mais_tempo_${order.id}'),
+            orderId: order.id,
+            prontoAs: order.readyAtPromised == null
+                ? null
+                : hhmmLisboa(order.readyAtPromised!),
           ),
       ],
     );

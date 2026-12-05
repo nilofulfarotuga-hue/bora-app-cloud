@@ -10,7 +10,7 @@
 //   3. o serviço com a loja e o servidor de brincar
 //   4. interruptores no código e no painel admin
 //   5. o ecrã de avaliação chama o serviço (5 estrelas pede, 4 não)
-//   6. o SQL proposto respeita as regras da casa
+//   6. o SQL aplicado (duas partes) respeita as regras da casa
 import 'dart:convert';
 import 'dart:io';
 
@@ -167,7 +167,7 @@ Future<http.Response> _servidor(http.Request req) async {
     return _json(req, {'ok': true});
   }
   if (p.endsWith('/rpc/admin_list_settings')) {
-    // O que o painel recebe depois de o SQL proposto estar aplicado.
+    // O que o painel recebe (o SQL está aplicado em produção).
     return _json(req, [
       {
         'key': 'feature_pedir_avaliacao_loja',
@@ -783,28 +783,60 @@ void main() {
     });
   });
 
-  // ── 6. O SQL proposto ──────────────────────────────────────────────────────
-  group('SQL proposto (regras da casa)', () {
-    late String sql;
+  // ── 6. O SQL aplicado ──────────────────────────────────────────────────────
+  // Aplicado em produção a 05/12/2026 em duas partes (tabela + funções).
+  group('SQL aplicado (regras da casa)', () {
+    const ficheiros = [
+      'supabase/migrations/20261205115929_nota90_b4_pedir_avaliacao_loja_tabela.sql',
+      'supabase/migrations/20261205120220_nota90_b4_pedir_avaliacao_loja_funcoes.sql',
+    ];
+    late List<String> partes;
     late String semComentarios;
 
+    /// As linhas de comentário do topo, até à primeira linha de SQL.
+    String cabecalho(String sql) => sql
+        .split('\n')
+        .takeWhile((l) => l.trim().isEmpty || l.trimLeft().startsWith('--'))
+        .join('\n')
+        .toLowerCase();
+
     setUpAll(() {
-      final f = File(
-          'supabase/migrations/PROPOSTA_20261205_nota90_b4_pedir_avaliacao_loja.sql');
-      expect(f.existsSync(), isTrue, reason: 'falta o ficheiro da proposta');
-      sql = f.readAsStringSync();
-      semComentarios = sql
+      partes = [
+        for (final caminho in ficheiros)
+          () {
+            final f = File(caminho);
+            expect(f.existsSync(), isTrue, reason: 'falta $caminho');
+            return f.readAsStringSync();
+          }(),
+      ];
+      semComentarios = partes
+          .join('\n')
           .split('\n')
           .where((l) => !l.trimLeft().startsWith('--'))
           .join('\n')
           .toLowerCase();
     });
 
+    test('a proposta já não está no repo (foi aplicada e trocada pelas duas partes)',
+        () {
+      expect(
+          File('supabase/migrations/PROPOSTA_20261205_nota90_b4_pedir_avaliacao_loja.sql')
+              .existsSync(),
+          isFalse);
+    });
+
     test('cabeçalho diz o que faz, porquê e como se reverte', () {
-      final topo = sql.substring(0, sql.indexOf('begin;')).toLowerCase();
-      expect(topo, contains('o que faz'));
-      expect(topo, contains('porqu'));
-      expect(topo, contains('como se reverte'));
+      final tabela = cabecalho(partes[0]);
+      expect(tabela, contains('o que faz'));
+      expect(tabela, contains('porqu'));
+      expect(tabela, contains('como se reverte'));
+      // A parte 2 diz o que faz e remete a reversão para a parte 1.
+      final funcoes = cabecalho(partes[1]);
+      expect(funcoes, contains('o que faz'));
+      expect(funcoes, contains('como se reverte'));
+      for (final topo in [tabela, funcoes]) {
+        expect(topo, contains('aplicada em produção'));
+      }
     });
 
     test('os dois interruptores nascem na categoria cliente, sem pisar o admin', () {

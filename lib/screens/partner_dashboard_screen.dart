@@ -66,6 +66,7 @@ import '../widgets/horas_pedido_agendado.dart';
 import '../widgets/partner/agendados_contagem.dart';
 import '../widgets/viagem_parceiro_letras.dart';
 import '../l10n/tr.dart';
+import '../widgets/cartao_fidelidade.dart';
 class PartnerDashboardScreen extends StatefulWidget {
   const PartnerDashboardScreen({super.key, required this.restaurant});
 
@@ -1437,6 +1438,8 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
           _paginaDoSeparador([
             // [29/10/2026 · adendo 4, item 8] resumo das avaliações e funil dos
             // pratos (interruptores feature_resumo_avaliacoes_ia / feature_funil_pratos).
+            // 05/12/2026: cartão de fidelidade (opcional, selo "Novidade").
+            ParceiroCartaoFidelidadeCard(restaurantId: currentRestaurant.id),
             ResumoAvaliacoesCard(restaurantId: currentRestaurant.id),
             FunilPratosCard(restaurantId: currentRestaurant.id),
             _OverviewCard(
@@ -2001,6 +2004,8 @@ class _PartnerOrderCardState extends State<_PartnerOrderCard>
         ),
         // Fatura ao cliente + NIF, junto ao "Recebes" (28/10/2026).
         PartnerFaturaLinha(fatura: widget.fatura),
+        // 05/12/2026: prémio do cartão de fidelidade deste cliente.
+        if (order.userId != null) PremioDoPedidoLinha(orderId: order.id),
         const SizedBox(height: 12),
         // ── Cliente ──────────────────────────────────────────────────────
         Row(

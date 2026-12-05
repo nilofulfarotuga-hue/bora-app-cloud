@@ -62,6 +62,7 @@ import 'chat_screen.dart';
 import 'rating_screen.dart';
 
 import '../l10n/tr.dart';
+import '../widgets/cartao_fidelidade.dart';
 import '../utils/conta_curta_dinheiro.dart';
 import '../utils/euros.dart';
 
@@ -1415,6 +1416,15 @@ class _BottomCardState extends State<_BottomCard> {
                             label: 'Desconto de tokens'.tr,
                             value: -(order.tokensAppliedValueCents / 100),
                             isDiscount: true),
+                      // 05/12/2026 (B4): prémio do cartão da loja descontado
+                      // neste pedido; e, entregue, quantas compras faltam.
+                      if (order.menuCreditAppliedCents > 0)
+                        PremioDoPedidoLinha(
+                            orderId: order.id, paraCliente: true),
+                      if (order.status == OrderStatus.delivered &&
+                          (order.restaurantId ?? '').isNotEmpty)
+                        CartaoFidelidadeClienteBanner(
+                            restaurantId: order.restaurantId!),
                       if (pagoPorCartaoOuMbWay(order) case final pago?)
                         _SummaryRow(
                             key: const Key('linha_pago'),

@@ -173,6 +173,8 @@ import 'admin_promocoes_screen.dart';
 import 'admin_modo_ocupado_screen.dart';
 import 'admin_fecho_mensal_screen.dart';
 import 'admin_alergenos_screen.dart';
+import 'admin_relatorio_semanal_screen.dart';
+import 'admin_cartao_fidelidade_screen.dart';
 
 /// Registo ÚNICO do menu do painel admin (PT-BR).
 ///
@@ -1276,6 +1278,27 @@ List<AdminMenuSection> adminMenuSections() => [
       color: Colors.purple,
       builder: () => const AdminPartnersScreen(),
       keywords: const ['dados', 'desligar', 'editar', 'ligar', 'lojas', 'parceiros', 'restaurantes'],
+    ),
+    // 05/12/2026 (parceiros-fidelidade-relatorio): relatório de segunda e cartão de fidelidade.
+    AdminMenuItem(
+      id: 'parceiros_relatorio_semanal',
+      title: 'Relatório semanal ao parceiro',
+      subtitle: 'Resumo de segunda às 9h (pedidos, vendas, acerto, prato mais vendido, dica): ver a última mensagem de cada loja, pré-visualizar, reenviar, ligar e desligar',
+      icon: Icons.mark_email_read_outlined,
+      color: Colors.purple,
+      builder: () => const AdminRelatorioSemanalScreen(),
+      keywords: const ['relatorio', 'relatório', 'semanal', 'segunda', 'resumo', 'email', 'whatsapp', 'parceiro', 'dica', 'reenviar'],
+      badge: 'novo',
+    ),
+    AdminMenuItem(
+      id: 'parceiros_cartao_fidelidade',
+      title: 'Cartão de fidelidade',
+      subtitle: 'Lojas que ligaram o cartão, regra de cada uma, carimbos (selos) e prêmios; ligar e desligar por loja',
+      icon: Icons.loyalty_outlined,
+      color: Colors.purple,
+      builder: () => const AdminCartaoFidelidadeScreen(),
+      keywords: const ['fidelidade', 'cartao', 'cartão', 'carimbo', 'selo', 'premio', 'prêmio', 'stamp', 'loyalty', 'parceiro'],
+      badge: 'novo',
     ),
     // 15/11/2026 (painel-admin-15-11): o admin faz pela loja o que o parceiro faz na app.
     AdminMenuItem(

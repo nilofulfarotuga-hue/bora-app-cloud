@@ -450,11 +450,72 @@ void main() {
       expect(pagina, contains('rs.so_publicas is true'));
       final edge =
           File('supabase/functions/resumo-avaliacoes/index.ts').readAsStringSync();
-      expect(edge, contains(".not('is_private', 'is', true)"),
-          reason: 'a IA não pode ler avaliações privadas');
-      expect(edge, contains(".not('flagged_inappropriate', 'is', true)"));
-      expect(edge, contains("from('rating_reports')"));
       expect(edge, contains('so_publicas: true'));
+      // achado-34: a IA lê as avaliações pela MESMA regra da página do cliente,
+      // em vez de repetir (pior) a regra à mão. É a regra que fecha a porta às
+      // privadas, às escondidas e às denunciadas.
+      expect(edge, contains(".rpc('_avaliacoes_loja_visiveis', { p_restaurant_id: lojaId })"),
+          reason: 'a IA só pode ler o que o cliente vê');
+      final regra = _corpo(sql, '_avaliacoes_loja_visiveis');
+      expect(regra, contains('r.is_private is not true'),
+          reason: 'a IA não pode ler avaliações privadas');
+      expect(regra, contains('r.flagged_inappropriate is not true'));
+      expect(regra, contains('not public.avaliacao_denunciada(r.id)'));
+    });
+
+    test('achado-34: o resumo por IA lê a mesma regra da página (pedido da loja, do próprio, entregue, não de teste)',
+        () {
+      final edge =
+          File('supabase/functions/resumo-avaliacoes/index.ts').readAsStringSync();
+      final semComentarios = edge
+          .split('\n')
+          .where((l) => !l.trimLeft().startsWith('//'))
+          .join('\n');
+      // uma regra só: a Edge já não lê a tabela nem as denúncias à mão
+      expect(semComentarios, isNot(contains("from('ratings')")));
+      expect(semComentarios, isNot(contains("from('rating_reports')")));
+      expect(".rpc('_avaliacoes_loja_visiveis'".allMatches(semComentarios).length, 1);
+      // pede só o que precisa, com os nomes das colunas que a função devolve
+      expect(semComentarios, contains(".not('comment', 'is', null)"));
+      expect(semComentarios, contains(".select('stars, comment, created_at')"));
+      expect(semComentarios, contains(".order('created_at', { ascending: false })"));
+      expect(semComentarios, contains('.limit(MAX_COMENTARIOS)'));
+      expect(semComentarios, isNot(contains('rater_user_id')),
+          reason: 'quem avaliou não entra no pedido à IA');
+      expect(semComentarios, isNot(contains('autor')));
+      expect(semComentarios, isNot(contains('customer_name')));
+      final devolve = RegExp(r'returns table \(([^)]*)\)', dotAll: true)
+          .firstMatch(_corpo(sql, '_avaliacoes_loja_visiveis'))!
+          .group(1)!;
+      for (final coluna in ['stars smallint', 'comment text', 'created_at timestamptz']) {
+        expect(devolve, contains(coluna));
+      }
+      // se a leitura falhar não se escreve resumo nenhum
+      expect(semComentarios,
+          contains("if (erroLer) return json({ ok: false, error: 'ler_avaliacoes' }, 500)"));
+      // a regra do pedido, que a leitura antiga não tinha
+      final regra = _corpo(sql, '_avaliacoes_loja_visiveis');
+      for (final condicao in [
+        'o.restaurant_id = r.subject_id',
+        'o.user_id = r.rater_user_id',
+        "o.status = 'delivered'",
+        'o.is_test_order is not true',
+      ]) {
+        expect(regra, contains(condicao));
+      }
+      // a chave de serviço da Edge chama a função; anon e quem tem sessão não
+      expect(sql,
+          contains('grant execute on function public._avaliacoes_loja_visiveis(text) to service_role;'));
+      // o que NÃO mudou: interruptor, porteiro (via _shared/ia_visao.ts), robô, prioridade, privado
+      expect(semComentarios, contains("import { pedirIa } from '../_shared/ia_visao.ts'"));
+      expect(semComentarios, contains(".eq('key', 'feature_resumo_avaliacoes_ia')"));
+      expect(semComentarios, contains("robo: 'edge-resumo-avaliacoes'"));
+      expect(semComentarios, contains('prioridade: 3'));
+      expect(semComentarios, contains('privado: true'));
+      final claude = File('supabase/functions/_shared/claude.ts').readAsStringSync();
+      expect(claude, contains('/rest/v1/rpc/ia_claude_pode'));
+      expect(File('supabase/functions/_shared/ia_visao.ts').readAsStringSync(),
+          contains('claudePrimeiro('));
     });
 
     test('tabelas novas com RLS; funções novas fechadas a anon; guardas certas', () {
@@ -550,6 +611,11 @@ void main() {
         'OK  FARMÁCIA: pratos_mais_gostados devolve vazio (e a página da loja também)',
         'OK  INDISPONÍVEL: o bitoque sai dos "Mais gostado" e o lugar passa ao prato seguinte',
         'OK  pedido normal de restaurante: o bloco aplica-se e o voto entra',
+        // achado-34: o resumo por IA lê a mesma regra da página
+        'OK  RESUMO: são exatamente as mesmas avaliações que a página do cliente mostra',
+        'OK  RESUMO: fora o pedido de teste, o pedido de outra loja, a privada e a escondida',
+        'OK  RESUMO: a avaliação com denúncia que esconde (R9, loja-3) não entra',
+        'OK  a regra (_avaliacoes_loja_visiveis) lê-se com a chave de serviço e continua fechada a anon e a quem tem sessão',
         'FIM: todas as afirmações passaram',
       ]) {
         expect(saida, contains(linha));

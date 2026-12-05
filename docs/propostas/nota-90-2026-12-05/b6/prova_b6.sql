@@ -7,7 +7,7 @@
 \pset tuples_only on
 
 create schema prova;
-grant usage on schema prova to anon, authenticated;
+grant usage on schema prova to anon, authenticated, service_role;
 
 create function prova.entra(p_papel text, p_uid text) returns void language plpgsql as $$
 begin
@@ -653,6 +653,51 @@ select prova.ok(public.polegar_pratos_aplicavel('00000000-0000-0000-0000-0000000
   'interruptor desligado: o bloco dos polegares não se aplica');
 select prova.entra('postgres', '');
 update public.platform_settings set value = 'true'::jsonb where key = 'feature_avaliacoes_cliente';
+
+-- ── 12. (achado-34) O resumo por IA lê as avaliações pela MESMA regra da página
+-- A Edge resumo-avaliacoes entra com a chave de serviço e faz esta leitura:
+--   rpc _avaliacoes_loja_visiveis(loja) · comment não nulo · stars, comment,
+--   created_at · mais recentes primeiro · limite 60
+select prova.entra('postgres', '');
+select prova.ok(has_function_privilege('service_role', 'public._avaliacoes_loja_visiveis(text)', 'execute')
+            and not has_function_privilege('authenticated', 'public._avaliacoes_loja_visiveis(text)', 'execute')
+            and not has_function_privilege('anon', 'public._avaliacoes_loja_visiveis(text)', 'execute'),
+  'a regra (_avaliacoes_loja_visiveis) lê-se com a chave de serviço e continua fechada a anon e a quem tem sessão');
+select prova.entra('authenticated', '20000000-0000-0000-0000-000000000002');
+create temp table t_pagina as
+  select (public.avaliacoes_loja_cliente('loja-1', 50, 0) ->> 'total')::int as total,
+         (select string_agg(a ->> 'comentario', ' | ' order by a ->> 'comentario')
+            from jsonb_array_elements(public.avaliacoes_loja_cliente('loja-1', 50, 0) -> 'avaliacoes') a) as comentarios;
+grant select on t_pagina to service_role;
+select prova.entra('service_role', '');
+create temp table t_edge as
+  select v.stars, v.comment, v.created_at
+    from public._avaliacoes_loja_visiveis('loja-1') v
+   where v.comment is not null
+   order by v.created_at desc
+   limit 60;
+select prova.ok((select count(*) from t_edge) = 3
+            and (select string_agg(comment, ' | ' order by created_at desc) from t_edge)
+                = 'CRITICA-JA-REPOSTA | CRITICA-QUE-O-DONO-NAO-GOSTA | TEXTO-A-DENUNCIAR',
+  'RESUMO: a leitura da Edge traz as 3 avaliações à vista da loja-1, mais recentes primeiro');
+select prova.ok((select count(*) from t_edge) = (select total from t_pagina)
+            and (select string_agg(comment, ' | ' order by comment) from t_edge) = (select comentarios from t_pagina),
+  'RESUMO: são exatamente as mesmas avaliações que a página do cliente mostra');
+select prova.ok(not exists (select 1 from t_edge
+                             where comment in ('PEDIDO-DE-TESTE', 'PEDIDO-DE-OUTRA-LOJA', 'SEGREDO-PRIVADO', 'TEXTO-ESCONDIDO')),
+  'RESUMO: fora o pedido de teste, o pedido de outra loja, a privada e a escondida');
+select prova.ok((select string_agg(r.comment, ' | ' order by r.comment)
+                   from public.ratings r
+                  where r.subject_type = 'partner' and r.subject_id = 'loja-1' and r.comment is not null
+                    and r.is_private is not true and r.flagged_inappropriate is not true
+                    and r.comment not in (select comment from t_edge))
+                = 'PEDIDO-DE-OUTRA-LOJA | PEDIDO-DE-TESTE',
+  'contraprova: a leitura antiga da Edge (direta à tabela) deixava entrar o pedido de teste e o de outra loja');
+select prova.ok((select count(*) from public._avaliacoes_loja_visiveis('loja-3')) = 0,
+  'RESUMO: a avaliação com denúncia que esconde (R9, loja-3) não entra');
+select prova.entra('authenticated', '20000000-0000-0000-0000-000000000002');
+select prova.ok(prova.estado($$select count(*) from public._avaliacoes_loja_visiveis('loja-1')$$) = '42501',
+  'quem tem sessão normal não chama a regra diretamente (42501)');
 
 select prova.entra('postgres', '');
 select 'FIM: todas as afirmações passaram';

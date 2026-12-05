@@ -228,4 +228,15 @@ OK  prato sem a marca de disponível (null) conta como disponível, como na app
 OK  interruptor desligado: o bloco dos polegares não se aplica
 
 
+OK  a regra (_avaliacoes_loja_visiveis) lê-se com a chave de serviço e continua fechada a anon e a quem tem sessão
+
+
+OK  RESUMO: a leitura da Edge traz as 3 avaliações à vista da loja-1, mais recentes primeiro
+OK  RESUMO: são exatamente as mesmas avaliações que a página do cliente mostra
+OK  RESUMO: fora o pedido de teste, o pedido de outra loja, a privada e a escondida
+OK  contraprova: a leitura antiga da Edge (direta à tabela) deixava entrar o pedido de teste e o de outra loja
+OK  RESUMO: a avaliação com denúncia que esconde (R9, loja-3) não entra
+
+OK  quem tem sessão normal não chama a regra diretamente (42501)
+
 FIM: todas as afirmações passaram

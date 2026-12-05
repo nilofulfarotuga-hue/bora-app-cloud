@@ -19,6 +19,8 @@
 --   5. restaurant_review_summary.so_publicas: o resumo por IA só vai ao cliente
 --      se foi escrito só com avaliações públicas (a Edge resumo-avaliacoes, na
 --      versão deste bloco, marca-o). Os resumos antigos ficam a false.
+--      achado-34: a Edge lê as avaliações por _avaliacoes_loja_visiveis, a
+--      mesma função da página do cliente (uma regra só).
 --      Um resumo já escrito deixa de ir ao cliente (so_publicas volta a false)
 --      no momento em que uma avaliação dessa loja sai da vista: passou a
 --      privada, foi escondida, apagada ou denunciada. Volta quando a Edge o
@@ -586,6 +588,11 @@ as $$
      and o.is_test_order is not true;
 $$;
 revoke all on function public._avaliacoes_loja_visiveis(text) from public, anon, authenticated;
+-- achado-34: a Edge resumo-avaliacoes (chave de serviço) lê as avaliações por
+-- esta mesma função, para o resumo por IA e a página do cliente terem UMA regra
+-- só. Em produção a chave de serviço já a podia chamar (permissão por defeito
+-- das funções novas); fica escrito para não depender disso.
+grant execute on function public._avaliacoes_loja_visiveis(text) to service_role;
 
 create or replace function public.avaliacoes_loja_cliente(
   p_restaurant_id text,

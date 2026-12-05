@@ -44,6 +44,11 @@ class InterruptoresApp {
   // voltam aos minutos dos restaurantes.
   static const quandoChamarParceiro = 'parceiro_quando_chamar_ligado';
 
+  // 05/12/2026 (nota-90 B12): Perfil → Notificações, com a escolha por
+  // categoria. Nasce DESLIGADO na app: sem resposta do servidor fica o botão
+  // único "Novidades e promoções" de sempre.
+  static const preferenciasNotificacoes = 'feature_preferencias_notificacoes';
+
   /// Valor de recurso quando o servidor não responde.
   static const Map<String, Object> _recurso = <String, Object>{
     talheres: true,
@@ -64,6 +69,7 @@ class InterruptoresApp {
     mapaProcuraEstafeta: true,
     modoOcupadoParceiro: false,
     quandoChamarParceiro: true,
+    preferenciasNotificacoes: false,
   };
 
   final Map<String, Object?> _cache = <String, Object?>{};

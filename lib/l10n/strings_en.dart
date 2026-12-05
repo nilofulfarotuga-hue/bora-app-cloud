@@ -25,6 +25,36 @@ const Map<String, String> kStringsEn = <String, String>{
   'O pagamento foi recusado na app MB WAY.':
       'The payment was declined in the MB WAY app.',
   'Tens ainda {0} para aprovar': 'You still have {0} to approve',
+  // B12 (notificações à escolha). Os mesmos pares estão em
+  // tool/l10n/traducoes/pt-en-49-nota-90-b12.json.
+  'Escolhe os avisos que queres receber':
+      'Choose the alerts you want to receive',
+  'Escolhe os avisos que queres receber. Cada mudança fica guardada na hora.':
+      'Choose the alerts you want to receive. Each change is saved right away.',
+  'Não foi possível carregar as tuas notificações. Verifica a ligação e tenta outra vez.':
+      'We couldn\'t load your notifications. Check your connection and try again.',
+  'Estado do pedido, estafeta a caminho e avisos da tua conta. Ficam sempre ligados.':
+      'Order status, courier on the way and alerts about your account. These are always on.',
+  'Promoções':
+      'Promotions',
+  'Descontos, campanhas e novidades do Bora.':
+      'Discounts, campaigns and news from Bora.',
+  'Novidades das lojas favoritas':
+      'News from your favourite shops',
+  'Avisos das lojas que guardaste nos teus favoritos.':
+      'Alerts from the shops you saved to your favourites.',
+  'Lembretes do check-in':
+      'Check-in reminders',
+  'Um aviso por dia para não perderes a tua sequência.':
+      'One alert a day so you don\'t lose your streak.',
+  'Restaurante do dia':
+      'Restaurant of the day',
+  'A sugestão de cada dia: uma loja de manhã e um restaurante ao fim da tarde.':
+      'The daily suggestion: a shop in the morning and a restaurant in the late afternoon.',
+  'Para receberes estes avisos, liga também as Promoções.':
+      'To receive these alerts, turn on Promotions as well.',
+  'Não foi possível guardar. A tua escolha ficou como estava. Tenta outra vez.':
+      'We couldn\'t save. Your choice is unchanged. Try again.',
   // fim nota-90-2026-12-05 (acrescentar as frases novas desta missão acima desta linha)
   // 27/11/2026 (loja-fechada-agendar-2026-11-27 — loja fechada deixa encher o
   // carrinho e marcar). À mão; os mesmos pares estão em

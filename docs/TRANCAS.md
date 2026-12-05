@@ -981,3 +981,6 @@ perguntar: `git push` fora de `ai/`, migrations, mudanças de estrutura e deploy
 ## 05/12/2026 — Claude.ai, missão "parceiro mais tempo"
 - Recusado pela trava automática: `CREATE OR REPLACE partner_set_ready_at` (fazer o "Fica pronto às" dos restaurantes mexer também em `prep_time_minutes`, para o estafeta ser chamado mais tarde). Ficou em `supabase/migrations/PROPOSTA_20261205_partner_set_ready_at_chama_estafeta_depois.sql`. Não contornado.
 - Recusado: teste com UPDATE temporário a um pedido real (com ROLLBACK) para provar `partner_mais_tempo`. Provado só o caminho de erro; o resto fica coberto pelo teste da app e pelo primeiro uso real.
+
+## 05/12/2026 — Claude Code, missão nota-90-2026-12-05, bloco B12 (notificações à escolha)
+- Recusado pelo classificador do modo automático: `npx --yes deno --version` (descarregar o Deno para correr `supabase/functions/push-clientes-alvo/categoria_test.ts`). Não contornado nem repetido. O mesmo ficheiro de teste correu com o Node 22 já instalado (`--experimental-strip-types` e um substituto mínimo de `Deno.test`, fora do repo): 10 passaram, 0 falharam. Falta correr com o Deno verdadeiro (`deno test supabase/functions/push-clientes-alvo/`) antes de publicar a Edge.

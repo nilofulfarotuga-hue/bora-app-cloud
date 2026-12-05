@@ -1,0 +1,136 @@
+== 1. ANTES da proposta: quem cada robô escolhe hoje ==
+broadcast_admin: a,b,c,d,e,f
+broadcast_promo: a,b,c,f
+checkin: a,b,c,d,e
+ldm: a,b,c
+rdd: a,b,c
+reativacao: a,b,c
+== 2. aplicar a PROPOSTA (1.ª vez) ==
+psql:supabase/migrations/PROPOSTA_20261205_nota90_b12_notificacoes_preferencias.sql:196: NOTICE:  policy "notificacoes_preferencias_ler" for relation "public.notificacoes_preferencias" does not exist, skipping
+psql:supabase/migrations/PROPOSTA_20261205_nota90_b12_notificacoes_preferencias.sql:201: NOTICE:  policy "notificacoes_preferencias_criar" for relation "public.notificacoes_preferencias" does not exist, skipping
+psql:supabase/migrations/PROPOSTA_20261205_nota90_b12_notificacoes_preferencias.sql:206: NOTICE:  policy "notificacoes_preferencias_mudar" for relation "public.notificacoes_preferencias" does not exist, skipping
+psql:supabase/migrations/PROPOSTA_20261205_nota90_b12_notificacoes_preferencias.sql:212: NOTICE:  policy "notificacoes_preferencias_apagar" for relation "public.notificacoes_preferencias" does not exist, skipping
+== 2b. aplicar a PROPOSTA (2.ª vez: tem de ser idempotente) ==
+psql:supabase/migrations/PROPOSTA_20261205_nota90_b12_notificacoes_preferencias.sql:185: NOTICE:  relation "notificacoes_preferencias" already exists, skipping
+psql:supabase/migrations/PROPOSTA_20261205_nota90_b12_notificacoes_preferencias.sql:549: NOTICE:  nota90 b12: public.restaurante_do_dia_processar(boolean) já usa pode_receber_push, nada a fazer
+psql:supabase/migrations/PROPOSTA_20261205_nota90_b12_notificacoes_preferencias.sql:549: NOTICE:  nota90 b12: public.loja_da_manha_processar(boolean) já usa pode_receber_push, nada a fazer
+psql:supabase/migrations/PROPOSTA_20261205_nota90_b12_notificacoes_preferencias.sql:549: NOTICE:  nota90 b12: public.checkin_lembretes_processar() já usa pode_receber_push, nada a fazer
+psql:supabase/migrations/PROPOSTA_20261205_nota90_b12_notificacoes_preferencias.sql:549: NOTICE:  nota90 b12: public._reativacao_candidatos() já usa pode_receber_push, nada a fazer
+psql:supabase/migrations/PROPOSTA_20261205_nota90_b12_notificacoes_preferencias.sql:549: NOTICE:  nota90 b12: public._admin_broadcast_alvos(text,text) já usa pode_receber_push, nada a fazer
+OK    cada função alterada tem a linha nova e já não tem a antiga
+OK    check-in: as DUAS linhas foram trocadas
+OK    interruptor criado e ligado
+OK    tabela nova com RLS ligada
+== 3. DEPOIS, sem ninguém ter mexido: os robôs escolhem exatamente as mesmas pessoas ==
+OK    robô broadcast_admin: mesmas pessoas antes e depois (a,b,c,d,e,f)
+OK    robô broadcast_promo: mesmas pessoas antes e depois (a,b,c,f)
+OK    robô checkin: mesmas pessoas antes e depois (a,b,c,d,e)
+OK    robô ldm: mesmas pessoas antes e depois (a,b,c)
+OK    robô rdd: mesmas pessoas antes e depois (a,b,c)
+OK    robô reativacao: mesmas pessoas antes e depois (a,b,c)
+OK    os 6 robôs foram comparados
+== 4. pedidos e avisos operacionais nunca são filtrados ==
+OK    categoria pedidos passa sempre, mesmo a quem recusou tudo
+OK    categoria order_status passa sempre, mesmo a quem recusou tudo
+OK    categoria chat passa sempre, mesmo a quem recusou tudo
+OK    categoria checkin_premio passa sempre, mesmo a quem recusou tudo
+OK    categoria admin_message passa sempre, mesmo a quem recusou tudo
+OK    categoria  passa sempre, mesmo a quem recusou tudo
+OK    categoria (nula) passa sempre, mesmo a quem recusou tudo
+== 5. valores por defeito respeitam o consentimento que já existe ==
+OK    Bruno (aceitou promoções): tudo ligado
+OK    Eva (nunca aceitou): promoções, lojas favoritas e restaurante do dia desligados; check-in ligado (regra de 18/10)
+OK    pessoa que não existe: marketing nunca
+OK    sem user_id: marketing nunca
+== 5b. o bloco de prova escrito no cabeçalho da proposta (o que o orquestrador corre em produção) ==
+(a linha ERROR a seguir é ESPERADA: é o RAISE que desfaz tudo e traz o resultado)
+psql:bloco_de_prova_do_cabecalho:46: ERROR:  RESULT {"robo": {"ok": true, "dia": "2026-12-05", "loja": "Tasca do Teste", "pessoas": 1, "pedidos_http": 1}, "pode_A": false, "pode_B": true, "pode_C": false, "veredicto": "PASSA", "A_resposta_da_app": {"ok": true, "ligado": true, "checkin": true, "pedidos": true, "promocoes": false, "lojas_favoritas": false, "restaurante_do_dia": false}, "C_resposta_da_app": {"ok": true, "ligado": true, "checkin": true, "pedidos": true, "promocoes": true, "lojas_favoritas": true, "restaurante_do_dia": false}, "pedidos_nunca_filtrados": true, "B_tudo_ligado_no_registo": true, "A_promocoes_desligadas_no_registo": false, "C_restaurante_do_dia_desligado_no_registo": false}
+CONTEXT:  PL/pgSQL function inline_code_block line 34 at RAISE
+OK    depois do bloco de prova nada ficou gravado (rollback)
+== 6. o caminho da app (definir_preferencia_notificacao com a sessão de cada pessoa) ==
+
+OK    Ana desliga as promoções: resposta ok e promocoes=false
+OK    Ana: o consentimento RGPD ficou desligado na casa de sempre (users.marketing_opt_in)
+OK    Ana tenta desligar os pedidos: recusado (sempre_ligado)
+OK    categoria inventada: recusada
+
+OK    Carla desliga só o restaurante do dia: fica com promoções ligadas
+
+OK    Duarte (sem promoções) liga só o restaurante do dia
+
+OK    sem sessão: recusado
+== 7. A PROVA PEDIDA: quem desligou não entra no registo de envios do dia ==
+robô respondeu: {"ok": true, "dia": "2026-12-05", "loja": "Tasca do Teste", "pessoas": 2, "pedidos_http": 1}
+registo restaurante_do_dia_pessoas: Bruno Tudo Ligado | Duarte Só Restaurante
+OK    Ana (promoções desligadas) NÃO está no registo de envios
+OK    Carla (restaurante do dia desligado) NÃO está no registo de envios
+OK    Bruno (tudo ligado) está no registo de envios
+OK    Duarte (ligou só o restaurante do dia) está no registo de envios
+OK    Eva (nunca aceitou) e Filipe (sem aparelho) NÃO estão
+OK    o pedido que ia para a Edge leva só o Bruno e o Duarte
+OK    loja da manhã: as mesmas duas pessoas (b,d)
+OK    filtro da Edge: de [Ana, Bruno, Carla, Duarte, Eva] passam Bruno e Duarte
+OK    filtro da Edge com categoria de pedidos: passam todos
+OK    avisos do painel do tipo promo: Ana fora, Bruno dentro
+OK    avisos do painel operacionais (admin): Ana continua a receber
+OK    clientes parados: Ana fora, Bruno dentro
+== 8. lembretes do check-in ==
+
+OK    Bruno desliga os lembretes do check-in
+
+OK    ficou gravado na casa de sempre (checkin_lembrete_prefs)
+OK    o robô do check-in já não escolhe o Bruno, nos dois modos; a Eva continua
+OK    com "check-in só a quem aceitou promoções" ligado no painel: a Eva deixa de receber
+== 9. interruptor desligado: tudo volta a ser como hoje ==
+OK    desligado: a escolha da Carla é ignorada (volta a seguir as promoções aceites)
+OK    desligado: a escolha do Duarte é ignorada (não aceitou promoções)
+
+OK    desligado: a app não grava
+OK    desligado: a leitura diz ligado=false
+
+== 10. quem pode o quê ==
+OK    anon NÃO executa public.pode_receber_push(uuid,text)
+OK    anon NÃO executa public.filtrar_quem_pode_receber_push(uuid[],text)
+OK    anon NÃO executa public.minhas_preferencias_notificacoes()
+OK    anon NÃO executa public.definir_preferencia_notificacao(text,boolean)
+OK    anon NÃO executa public.admin_notif_preferencias_resumo()
+OK    anon NÃO executa public.admin_notif_preferencias_utilizador(text)
+OK    anon NÃO executa public.admin_notif_preferencias_configurar(boolean)
+OK    cliente com sessão NÃO executa public.pode_receber_push(uuid,text) (revelava a escolha de outra pessoa)
+OK    cliente com sessão NÃO executa public.filtrar_quem_pode_receber_push(uuid[],text) (revelava a escolha de outra pessoa)
+OK    servidor executa pode_receber_push e o filtro
+OK    anon não lê nem escreve a tabela
+{"sub":"00000000-0000-0000-0000-00000000000e","role":"authenticated"}
+OK    RLS: a Eva não vê as escolhas da Carla nem do Duarte
+psql:.claude/.ai/provas/nota-90-2026-12-05/b12/01_prova_local.sql:238: NOTICE:  OK    RLS: a Eva não consegue escrever em nome da Carla
+psql:.claude/.ai/provas/nota-90-2026-12-05/b12/01_prova_local.sql:238: NOTICE:  OK    cliente não lê o resumo do admin
+psql:.claude/.ai/provas/nota-90-2026-12-05/b12/01_prova_local.sql:238: NOTICE:  OK    cliente não mexe no interruptor
+{"sub":"00000000-0000-0000-0000-00000000000c","role":"authenticated"}
+OK    RLS: a Carla vê só a sua linha
+{"sub":"00000000-0000-0000-0000-0000000000ad","role":"authenticated","app_metadata":{"role":"admin"},"email":"admin@teste.local"}
+OK    RLS: o admin vê todas (Carla e Duarte)
+== 11. painel admin ==
+resumo: {"ligado": true, "clientes": 6, "categorias": [{"categoria": "promocoes", "desligadas": 3, "por_escolha": 1}, {"categoria": "lojas_favoritas", "desligadas": 3, "por_escolha": 0}, {"categoria": "checkin", "desligadas": 1, "por_escolha": 1}, {"categoria": "restaurante_do_dia", "desligadas": 3, "por_escolha": 1}], "com_aparelho": 5}
+OK    resumo: 6 clientes, 5 com aparelho, interruptor ligado
+OK    resumo promocoes: desligadas=3 por_escolha=1
+OK    resumo lojas_favoritas: desligadas=3 por_escolha=0
+OK    resumo checkin: desligadas=1 por_escolha=1
+OK    resumo restaurante_do_dia: desligadas=3 por_escolha=1
+ficha: [{"nome": "Carla Sem Restaurante", "email": "c@teste.local", "checkin": true, "pedidos": true, "user_id": "00000000-0000-0000-0000-00000000000c", "telefone": "910000003", "promocoes": true, "escolheu_em": "2026-12-05T12:12:48.252522+00:00", "tem_aparelho": true, "lojas_favoritas": true, "restaurante_do_dia": false, "promocoes_respondeu_em": "2026-12-05T12:12:48.180634+00:00"}]
+OK    ficha da Carla: promoções sim, restaurante do dia não, pedidos sempre
+OK    ficha: procura pelo telefone
+OK    ficha: uma letra só não procura (evita despejar a lista inteira)
+OK    admin desliga o interruptor pelo painel
+
+OK    a mudança ficou no histórico do painel (admin_audit_log), com quem a fez
+== 12. se uma função de produção tiver mudado, a proposta pára e não altera nada ==
+(a linha ERROR a seguir é ESPERADA: é a proposta a recusar-se a mexer numa função que mudou)
+psql:supabase/migrations/PROPOSTA_20261205_nota90_b12_notificacoes_preferencias.sql:185: NOTICE:  relation "notificacoes_preferencias" already exists, skipping
+psql:supabase/migrations/PROPOSTA_20261205_nota90_b12_notificacoes_preferencias.sql:549: NOTICE:  nota90 b12: public.restaurante_do_dia_processar(boolean) já usa pode_receber_push, nada a fazer
+psql:supabase/migrations/PROPOSTA_20261205_nota90_b12_notificacoes_preferencias.sql:549: NOTICE:  nota90 b12: public.loja_da_manha_processar(boolean) já usa pode_receber_push, nada a fazer
+psql:supabase/migrations/PROPOSTA_20261205_nota90_b12_notificacoes_preferencias.sql:549: NOTICE:  nota90 b12: public.checkin_lembretes_processar() já usa pode_receber_push, nada a fazer
+psql:supabase/migrations/PROPOSTA_20261205_nota90_b12_notificacoes_preferencias.sql:549: ERROR:  nota90 b12: public._reativacao_candidatos() mudou desde 05/12/2026 (esperava a linha antiga 1 vez(es), encontrei 0). Nada foi alterado: rever a proposta.
+CONTEXT:  PL/pgSQL function inline_code_block line 36 at RAISE
+OK    a função que mudou ficou intacta (sem pode_receber_push)
+== FIM: todas as verificações passaram ==
+PROVA LOCAL: 78 verificações OK, 0 falhas; bloco do cabeçalho = PASSA

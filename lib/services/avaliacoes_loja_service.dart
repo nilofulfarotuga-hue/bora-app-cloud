@@ -36,6 +36,11 @@ abstract class AvaliacoesLojaPorta {
     required VotoPrato? voto,
   });
 
+  /// O bloco dos polegares faz sentido neste pedido? Não, se a loja é farmácia
+  /// ou o pedido é de teste (quem decide é o servidor). Nunca lança: sem
+  /// resposta devolve `false` e o bloco não aparece.
+  Future<bool> polegarAplicavel(String orderId);
+
   /// Os votos que este cliente já deu nestes pratos. Nunca lança.
   Future<Map<String, VotoPrato>> meusVotos(List<String> productIds);
 
@@ -104,6 +109,18 @@ class AvaliacoesLojaServidor implements AvaliacoesLojaPorta {
         'p_product_id': productId,
         'p_voto': voto?.valor ?? 0,
       });
+
+  @override
+  Future<bool> polegarAplicavel(String orderId) async {
+    try {
+      final r = await _db.rpc('polegar_pratos_aplicavel',
+          params: {'p_order_id': orderId}).timeout(_espera);
+      return r == true;
+    } catch (e) {
+      debugPrint('[AvaliacoesLoja] polegarAplicavel: $e');
+      return false;
+    }
+  }
 
   @override
   Future<Map<String, VotoPrato>> meusVotos(List<String> productIds) async {

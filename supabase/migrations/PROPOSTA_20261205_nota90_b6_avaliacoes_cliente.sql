@@ -25,6 +25,9 @@
 --      refizer (gatilho trg_resumo_ia_so_publicas em ratings + denunciar_avaliacao).
 --   6. Tabela product_votes (polegar para cima/baixo por prato) com RLS, e as
 --      funções votar_prato e pratos_mais_gostados (até 3 por loja).
+--      achado-33: não há polegar em farmácias (restaurants.category =
+--      'pharmacy') nem em pedidos de teste, e um prato indisponível não leva
+--      "Mais gostado". polegar_pratos_aplicavel diz à app se o bloco aparece.
 --   7. avaliacoes_loja_cliente: o que a página do cliente mostra. Só entra a
 --      avaliação cujo pedido é dessa loja, desse cliente e foi entregue; do
 --      autor sai só o primeiro nome (nunca apelido, telefone, morada ou id).
@@ -60,6 +63,9 @@
 --     drop function if exists public._avaliacoes_loja_visiveis(text);
 --     drop function if exists public.pratos_mais_gostados(text);
 --     drop function if exists public.votar_prato(text, text, integer);
+--     drop function if exists public.polegar_pratos_aplicavel(text);
+--     drop function if exists public._pedido_sem_polegar(text, uuid);
+--     drop function if exists public._loja_e_farmacia(text);
 --     drop function if exists public._primeiro_nome_publico(text);
 --     drop function if exists public._definicao_ligada(text, boolean);
 --     -- repor as duas políticas e a função antiga sem "avaliacao_denunciada":
@@ -330,8 +336,73 @@ create policy product_votes_ler
   using (user_id = auth.uid() or public.is_admin());
 -- Sem políticas de escrita: só votar_prato escreve.
 
+-- achado-33: a loja é farmácia? Em produção a categoria está em
+-- restaurants.category e a das farmácias é 'pharmacy' (lido por SELECT a
+-- 05/12/2026; a coluna não tem nulos). Não se dá polegar a medicamentos.
+-- Só leitura, sem SECURITY DEFINER, e ninguém a chama de fora: corre dentro
+-- das funções abaixo.
+create or replace function public._loja_e_farmacia(p_restaurant_id text)
+returns boolean
+language sql
+stable
+set search_path to 'public'
+as $$
+  select exists (select 1 from public.restaurants x
+                  where x.id = p_restaurant_id and x.category = 'pharmacy');
+$$;
+revoke all on function public._loja_e_farmacia(text) from public, anon, authenticated;
+
+-- achado-33: porque é que este pedido NÃO dá direito a polegar por prato
+-- (null = dá). A regra num sítio só, para votar_prato e polegar_pratos_aplicavel:
+--   · o pedido é de quem pede e foi entregue  -> senão 'pedido_nao_entregue'
+--   · não é pedido de teste                   -> senão 'nao_aplicavel'
+--   · a loja não é farmácia                   -> senão 'nao_aplicavel'
+-- Só lê orders. Sem SECURITY DEFINER e fechada a todos: só corre dentro das
+-- duas funções abaixo, que já confirmaram quem pede (auth.uid()).
+create or replace function public._pedido_sem_polegar(p_order_id text, p_uid uuid)
+returns text
+language sql
+stable
+set search_path to 'public'
+as $$
+  select case
+           when o.id is null
+             or o.user_id is distinct from p_uid
+             or o.status is distinct from 'delivered' then 'pedido_nao_entregue'
+           when o.is_test_order is true then 'nao_aplicavel'
+           when public._loja_e_farmacia(o.restaurant_id) then 'nao_aplicavel'
+         end
+    from (select 1) um
+    left join public.orders o on o.id = p_order_id;
+$$;
+revoke all on function public._pedido_sem_polegar(text, uuid) from public, anon, authenticated;
+
+-- achado-33: o bloco "Gostaste de cada prato?" faz sentido neste pedido? A app
+-- pergunta antes de o desenhar; em farmácia ou pedido de teste não aparece.
+create or replace function public.polegar_pratos_aplicavel(p_order_id text)
+returns boolean
+language plpgsql
+stable
+security definer
+set search_path to 'public'
+as $$
+declare
+  v_uid uuid := auth.uid();
+begin
+  if v_uid is null then
+    raise exception 'not_authenticated' using errcode = '42501';
+  end if;
+  return public._definicao_ligada('feature_avaliacoes_cliente', false)
+     and public._pedido_sem_polegar(p_order_id, v_uid) is null;
+end;
+$$;
+revoke all on function public.polegar_pratos_aplicavel(text) from public, anon;
+grant execute on function public.polegar_pratos_aplicavel(text) to authenticated;
+
 -- Um voto por cliente e por prato (o último vale). Só vota quem recebeu um
 -- pedido com esse prato. p_voto: 1 gostei, -1 não gostei, 0 retirar.
+-- achado-33: farmácia e pedido de teste respondem 'nao_aplicavel' (a app
+-- esconde o bloco sem mostrar erro).
 create or replace function public.votar_prato(p_order_id text, p_product_id text, p_voto integer)
 returns jsonb
 language plpgsql
@@ -339,8 +410,9 @@ security definer
 set search_path to 'public'
 as $$
 declare
-  v_uid uuid := auth.uid();
-  v_ped record;
+  v_uid    uuid := auth.uid();
+  v_ped    record;
+  v_motivo text;
 begin
   if v_uid is null then
     raise exception 'not_authenticated' using errcode = '42501';
@@ -355,15 +427,15 @@ begin
     return jsonb_build_object('ok', false, 'error', 'voto_invalido');
   end if;
 
-  select o.user_id, o.status, o.restaurant_id, o.items
+  v_motivo := public._pedido_sem_polegar(p_order_id, v_uid);
+  if v_motivo is not null then
+    return jsonb_build_object('ok', false, 'error', v_motivo);
+  end if;
+
+  select o.restaurant_id, o.items
     into v_ped
     from public.orders o
    where o.id = p_order_id;
-  if not found
-     or v_ped.user_id is distinct from v_uid
-     or v_ped.status is distinct from 'delivered' then
-    return jsonb_build_object('ok', false, 'error', 'pedido_nao_entregue');
-  end if;
   if v_ped.restaurant_id is null or jsonb_typeof(v_ped.items) is distinct from 'array' then
     return jsonb_build_object('ok', false, 'error', 'prato_fora_do_pedido');
   end if;
@@ -391,6 +463,8 @@ grant execute on function public.votar_prato(text, text, integer) to authenticat
 
 -- Até 3 pratos "Mais gostado" de uma loja: votos somados >= mínimo do painel
 -- e pelo menos 70% de polegares para cima. Ordem: mais gostos primeiro.
+-- achado-33: farmácia devolve vazio; prato indisponível
+-- (products.is_available = false) não leva a etiqueta.
 create or replace function public.pratos_mais_gostados(p_restaurant_id text)
 returns table (product_id text, nome text, gostos integer, nao_gostos integer)
 language plpgsql
@@ -406,6 +480,9 @@ begin
     raise exception 'not_authenticated' using errcode = '42501';
   end if;
   if not public._definicao_ligada('feature_avaliacoes_cliente', false) then
+    return;
+  end if;
+  if public._loja_e_farmacia(p_restaurant_id) then
     return;
   end if;
 
@@ -428,6 +505,7 @@ begin
         from public.product_votes v
         join public.products p
           on p.id = v.product_id and p.restaurant_id = v.restaurant_id
+         and p.is_available is not false
        where v.restaurant_id = p_restaurant_id
          and v.vote <> 0
        group by v.product_id, p.name

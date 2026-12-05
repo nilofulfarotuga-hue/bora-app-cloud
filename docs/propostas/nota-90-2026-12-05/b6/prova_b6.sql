@@ -565,5 +565,94 @@ select prova.ok(not exists (
                          ~* '(DETALHE|912345678|x\.pt|[0-9a-f]0000000-0000-0000-0000-00000000000[0-9a-f]|CRITICA|TEXTO|\m(ana|bruno|carla|duarte|eva|vera|filipe|gil)\M)'),
   'nenhum aviso leva dados pessoais: nem quem denunciou, nem o texto livre, nem o cliente, nem o comentário');
 
+-- ── 11. (achado-33) Polegar por prato: farmácias, pedidos de teste, indisponíveis
+select prova.entra('postgres', '');
+select prova.ok(not has_function_privilege('anon', 'public.polegar_pratos_aplicavel(text)', 'execute')
+            and has_function_privilege('authenticated', 'public.polegar_pratos_aplicavel(text)', 'execute')
+            and not has_function_privilege('authenticated', 'public._pedido_sem_polegar(text,uuid)', 'execute')
+            and not has_function_privilege('authenticated', 'public._loja_e_farmacia(text)', 'execute'),
+  'polegar_pratos_aplicavel fechada a anon; as duas funções internas não se chamam de fora');
+update public.restaurants set category = 'restaurant' where id in ('loja-1', 'loja-2', 'loja-3');
+insert into public.restaurants (id, name, category) values ('farm-1', 'Farmácia da Prova', 'pharmacy');
+insert into public.products (id, name, restaurant_id) values ('benuron', 'Ben-u-ron 1 g', 'farm-1');
+insert into public.orders (id, user_id, status, restaurant_id, items, customer_name, is_test_order) values
+  ('00000000-0000-0000-0000-0000000000f8', 'a0000000-0000-0000-0000-00000000000a', 'delivered', 'farm-1',
+     '[{"productId":"benuron","quantity":1}]', 'Ana Silva', false);
+
+-- pedido de teste (o da conta Filipe, entregue, com bitoque)
+select prova.entra('authenticated', 'f0000000-0000-0000-0000-00000000000f');
+select prova.ok(public.votar_prato('00000000-0000-0000-0000-0000000000f1', 'bitoque', 1)
+                = '{"ok": false, "error": "nao_aplicavel"}'::jsonb
+            and (select count(*) from public.product_votes) = 0,
+  'PEDIDO DE TESTE: votar_prato recusa (nao_aplicavel) e não grava nada');
+select prova.ok(public.polegar_pratos_aplicavel('00000000-0000-0000-0000-0000000000f1') is false,
+  'PEDIDO DE TESTE: o bloco dos polegares não se aplica');
+
+-- farmácia
+select prova.entra('authenticated', 'a0000000-0000-0000-0000-00000000000a');
+select prova.ok(public.votar_prato('00000000-0000-0000-0000-0000000000f8', 'benuron', 1)
+                = '{"ok": false, "error": "nao_aplicavel"}'::jsonb
+            and (select count(*) from public.product_votes where product_id = 'benuron') = 0,
+  'FARMÁCIA: votar_prato recusa (nao_aplicavel) e não grava nada');
+select prova.ok(public.polegar_pratos_aplicavel('00000000-0000-0000-0000-0000000000f8') is false,
+  'FARMÁCIA: o bloco dos polegares não se aplica');
+select prova.ok(public.polegar_pratos_aplicavel('00000000-0000-0000-0000-0000000000a1') is true
+            and (public.votar_prato('00000000-0000-0000-0000-0000000000a1', 'bitoque', 1) ->> 'ok')::boolean,
+  'pedido normal de restaurante: o bloco aplica-se e o voto entra');
+select prova.ok(public.polegar_pratos_aplicavel('00000000-0000-0000-0000-0000000000b1') is false
+            and public.polegar_pratos_aplicavel('nao-existe') is false,
+  'pedido de outra pessoa ou que não existe: não se aplica (e não se confirma que existe)');
+select prova.entra('anon', '');
+select prova.ok(prova.estado($$select public.polegar_pratos_aplicavel('00000000-0000-0000-0000-0000000000a1')$$) = '42501',
+  'anon: polegar_pratos_aplicavel dá 42501');
+
+-- "Mais gostado" numa farmácia: vazio, mesmo que a tabela tenha votos antigos
+select prova.entra('postgres', '');
+insert into public.product_votes (user_id, product_id, restaurant_id, order_id, vote) values
+  ('a0000000-0000-0000-0000-00000000000a', 'benuron', 'farm-1', 'x', 1),
+  ('b0000000-0000-0000-0000-00000000000b', 'benuron', 'farm-1', 'x', 1),
+  ('c0000000-0000-0000-0000-00000000000c', 'benuron', 'farm-1', 'x', 1);
+select prova.entra('authenticated', '20000000-0000-0000-0000-000000000002');
+select prova.ok((select count(*) from public.pratos_mais_gostados('farm-1')) = 0
+            and public.avaliacoes_loja_cliente('farm-1') -> 'mais_gostados' = '[]'::jsonb,
+  'FARMÁCIA: pratos_mais_gostados devolve vazio (e a página da loja também)');
+select prova.entra('postgres', '');
+update public.restaurants set category = 'store' where id = 'farm-1';
+select prova.entra('authenticated', '20000000-0000-0000-0000-000000000002');
+select prova.ok((select string_agg(product_id, ',') from public.pratos_mais_gostados('farm-1')) = 'benuron',
+  'contraprova: a mesma loja, se não fosse farmácia, mostrava o produto (é a categoria que o tira)');
+select prova.entra('postgres', '');
+update public.restaurants set category = 'pharmacy' where id = 'farm-1';
+
+-- prato indisponível não leva "Mais gostado"
+select prova.entra('authenticated', '20000000-0000-0000-0000-000000000002');
+select prova.ok((select string_agg(product_id, ',' order by product_id) from public.pratos_mais_gostados('loja-1'))
+                = 'bitoque,francesinha,sopa',
+  'ponto de partida: os 3 "Mais gostado" da loja-1 são bitoque, sopa e francesinha');
+select prova.entra('postgres', '');
+update public.products set is_available = false where id = 'bitoque';
+select prova.entra('authenticated', '20000000-0000-0000-0000-000000000002');
+select prova.ok((select string_agg(product_id, ',' order by product_id) from public.pratos_mais_gostados('loja-1'))
+                = 'bacalhau,francesinha,sopa',
+  'INDISPONÍVEL: o bitoque sai dos "Mais gostado" e o lugar passa ao prato seguinte');
+select prova.ok(public.avaliacoes_loja_cliente('loja-1') -> 'mais_gostados' @> '[{"product_id":"bacalhau"}]'::jsonb
+            and not (public.avaliacoes_loja_cliente('loja-1') -> 'mais_gostados' @> '[{"product_id":"bitoque"}]'::jsonb),
+  'INDISPONÍVEL: a página do cliente também não o mostra');
+select prova.entra('postgres', '');
+update public.products set is_available = null where id = 'bitoque';
+select prova.entra('authenticated', '20000000-0000-0000-0000-000000000002');
+select prova.ok(exists (select 1 from public.pratos_mais_gostados('loja-1') where product_id = 'bitoque'),
+  'prato sem a marca de disponível (null) conta como disponível, como na app');
+
+-- com o interruptor desligado o bloco não se aplica
+select prova.entra('postgres', '');
+update public.products set is_available = true where id = 'bitoque';
+update public.platform_settings set value = 'false'::jsonb where key = 'feature_avaliacoes_cliente';
+select prova.entra('authenticated', 'a0000000-0000-0000-0000-00000000000a');
+select prova.ok(public.polegar_pratos_aplicavel('00000000-0000-0000-0000-0000000000a1') is false,
+  'interruptor desligado: o bloco dos polegares não se aplica');
+select prova.entra('postgres', '');
+update public.platform_settings set value = 'true'::jsonb where key = 'feature_avaliacoes_cliente';
+
 select prova.entra('postgres', '');
 select 'FIM: todas as afirmações passaram';

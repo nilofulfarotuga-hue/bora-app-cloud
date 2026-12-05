@@ -134,9 +134,21 @@ class _PortaDeBrincar implements AvaliacoesLojaPorta {
     return respostaVoto;
   }
 
+  bool aplicavel = true;
+  final perguntasAplicavel = <String>[];
+  int chamadasMeusVotos = 0;
+
   @override
-  Future<Map<String, VotoPrato>> meusVotos(List<String> productIds) async =>
-      meus;
+  Future<bool> polegarAplicavel(String orderId) async {
+    perguntasAplicavel.add(orderId);
+    return aplicavel;
+  }
+
+  @override
+  Future<Map<String, VotoPrato>> meusVotos(List<String> productIds) async {
+    chamadasMeusVotos++;
+    return meus;
+  }
 
   @override
   Future<List<PratoMaisGostado>> maisGostados(String restaurantId) async {
@@ -389,6 +401,49 @@ void main() {
           'Avaliação de loja denunciada');
     });
 
+    test('achado-33: sem polegar em farmácias nem em pedidos de teste; indisponível sem "Mais gostado"',
+        () {
+      // como a categoria está gravada em produção: restaurants.category = 'pharmacy'
+      final farmacia = _corpo(sql, '_loja_e_farmacia');
+      expect(farmacia, contains("x.id = p_restaurant_id and x.category = 'pharmacy'"));
+      expect(farmacia,
+          contains('revoke all on function public._loja_e_farmacia(text) from public, anon, authenticated;'));
+
+      // a regra do pedido num sítio só
+      final regra = _corpo(sql, '_pedido_sem_polegar');
+      expect(regra, contains('o.user_id is distinct from p_uid'));
+      expect(regra, contains("o.status is distinct from 'delivered' then 'pedido_nao_entregue'"));
+      expect(regra, contains("when o.is_test_order is true then 'nao_aplicavel'"));
+      expect(regra,
+          contains("when public._loja_e_farmacia(o.restaurant_id) then 'nao_aplicavel'"));
+      expect(
+          regra,
+          contains(
+              'revoke all on function public._pedido_sem_polegar(text, uuid) from public, anon, authenticated;'));
+      expect(regra, isNot(contains('security definer')),
+          reason: 'função interna: corre com a permissão de quem a chama por dentro');
+
+      final votar = _corpo(sql, 'votar_prato');
+      expect(votar, contains('v_motivo := public._pedido_sem_polegar(p_order_id, v_uid);'));
+      expect(votar, contains("return jsonb_build_object('ok', false, 'error', v_motivo);"));
+      // a recusa vem ANTES de gravar
+      expect(votar.indexOf('_pedido_sem_polegar'),
+          lessThan(votar.indexOf('insert into public.product_votes')));
+
+      final aplicavel = _corpo(sql, 'polegar_pratos_aplicavel');
+      expect(aplicavel, contains('auth.uid()'));
+      expect(aplicavel, contains("raise exception 'not_authenticated'"));
+      expect(aplicavel, contains('public._pedido_sem_polegar(p_order_id, v_uid) is null'));
+      expect(aplicavel,
+          contains('revoke all on function public.polegar_pratos_aplicavel(text) from public, anon;'));
+      expect(aplicavel,
+          contains('grant execute on function public.polegar_pratos_aplicavel(text) to authenticated;'));
+
+      final gostados = _corpo(sql, 'pratos_mais_gostados');
+      expect(gostados, contains('if public._loja_e_farmacia(p_restaurant_id) then\n    return;'));
+      expect(gostados, contains('and p.is_available is not false'));
+    });
+
     test('o resumo por IA só vai ao cliente se foi escrito só com públicas', () {
       final pagina = _corpo(sql, 'avaliacoes_loja_cliente');
       expect(pagina, contains("_definicao_ligada('feature_resumo_avaliacoes_ia', false)"));
@@ -487,6 +542,14 @@ void main() {
         'OK  DONO: AVISO no painel com gravidade baixa, a dizer que é do dono e que não foi escondida',
         'OK  AVISO AVARIADO: a denúncia ficou gravada e escondeu; só o aviso não entrou (a falha fica no registo do servidor)',
         'OK  nenhum aviso leva dados pessoais: nem quem denunciou, nem o texto livre, nem o cliente, nem o comentário',
+        // achado-33: polegar por prato
+        'OK  PEDIDO DE TESTE: votar_prato recusa (nao_aplicavel) e não grava nada',
+        'OK  PEDIDO DE TESTE: o bloco dos polegares não se aplica',
+        'OK  FARMÁCIA: votar_prato recusa (nao_aplicavel) e não grava nada',
+        'OK  FARMÁCIA: o bloco dos polegares não se aplica',
+        'OK  FARMÁCIA: pratos_mais_gostados devolve vazio (e a página da loja também)',
+        'OK  INDISPONÍVEL: o bitoque sai dos "Mais gostado" e o lugar passa ao prato seguinte',
+        'OK  pedido normal de restaurante: o bloco aplica-se e o voto entra',
         'FIM: todas as afirmações passaram',
       ]) {
         expect(saida, contains(linha));
@@ -595,6 +658,20 @@ void main() {
       expect(_chamadas('votar_prato').map((c) => c['p_voto']), [1, -1, 0]);
       expect(_chamadas('votar_prato').first,
           {'p_order_id': 'p1', 'p_product_id': 'bitoque', 'p_voto': 1});
+    });
+
+    test('achado-33: polegarAplicavel pergunta ao servidor; sem resposta clara o bloco não aparece',
+        () async {
+      final porta = AvaliacoesLojaServidor();
+      _respostas['/rpc/polegar_pratos_aplicavel'] = (_) => true;
+      expect(await porta.polegarAplicavel('p1'), isTrue);
+      expect(_chamadas('polegar_pratos_aplicavel').single, {'p_order_id': 'p1'});
+      _respostas['/rpc/polegar_pratos_aplicavel'] = (_) => false; // farmácia, teste
+      expect(await porta.polegarAplicavel('p1'), isFalse);
+      _respostas.remove('/rpc/polegar_pratos_aplicavel'); // o servidor responde null
+      expect(await porta.polegarAplicavel('p1'), isFalse);
+      _estadoHttp = 500;
+      expect(await porta.polegarAplicavel('p1'), isFalse);
     });
 
     test('mais gostados: lê a lista; se o servidor falhar devolve vazio', () async {
@@ -1027,6 +1104,43 @@ void main() {
           .definirParaTeste({InterruptoresApp.avaliacoesCliente: false});
       await montar(t, _PortaDeBrincar());
       expect(find.byKey(const Key('votos_pratos')), findsNothing);
+    });
+
+    testWidgets('achado-33: farmácia ou pedido de teste — o bloco nem aparece, sem erro',
+        (t) async {
+      final porta = _PortaDeBrincar()..aplicavel = false;
+      await montar(t, porta);
+      expect(porta.perguntasAplicavel, ['p1'],
+          reason: 'pergunta ao servidor pelo pedido que está a ser avaliado');
+      expect(find.byKey(const Key('votos_pratos')), findsNothing);
+      expect(find.text('Gostaste de cada prato?'), findsNothing);
+      expect(find.byKey(const Key('voto_gostei_bitoque')), findsNothing);
+      expect(find.byKey(const Key('votos_pratos_erro')), findsNothing);
+      expect(porta.chamadasMeusVotos, 0, reason: 'nem vai buscar os votos');
+    });
+
+    testWidgets('achado-33: pedido normal — pergunta ao servidor e mostra os polegares',
+        (t) async {
+      final porta = _PortaDeBrincar();
+      await montar(t, porta);
+      expect(porta.perguntasAplicavel, ['p1']);
+      expect(find.byKey(const Key('votos_pratos')), findsOneWidget);
+      expect(porta.chamadasMeusVotos, 1);
+    });
+
+    testWidgets('achado-33: se o servidor só disser nao_aplicavel ao votar, o bloco esconde-se sem erro',
+        (t) async {
+      final porta = _PortaDeBrincar()
+        ..respostaVoto = const ResultadoAvaliacao.falhou('nao_aplicavel');
+      await montar(t, porta);
+      expect(find.byKey(const Key('votos_pratos')), findsOneWidget);
+      await t.tap(find.byKey(const Key('voto_gostei_bitoque')));
+      await t.pump();
+      await t.pump();
+      expect(porta.votos, hasLength(1));
+      expect(find.byKey(const Key('votos_pratos')), findsNothing);
+      expect(find.byKey(const Key('votos_pratos_erro')), findsNothing);
+      expect(find.textContaining('Não foi possível'), findsNothing);
     });
 
     test('o ecrã de avaliar a loja mostra os polegares dos pratos do pedido', () {

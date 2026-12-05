@@ -16,7 +16,10 @@ typedef PratoDoPedido = ({String productId, String nome});
 /// pedido é do cliente, foi entregue e trazia esse prato.
 ///
 /// Com o interruptor `feature_avaliacoes_cliente` desligado, ou sem pratos,
-/// não desenha nada.
+/// não desenha nada. Também não aparece quando o servidor diz que o polegar
+/// não se aplica ao pedido (`polegar_pratos_aplicavel`): loja que é farmácia
+/// ou pedido de teste. Se essa resposta só chegar ao votar (`nao_aplicavel`),
+/// o bloco esconde-se sem mostrar erro.
 class VotosPratos extends StatefulWidget {
   const VotosPratos({
     super.key,
@@ -39,7 +42,7 @@ class VotosPratos extends StatefulWidget {
 class _VotosPratosState extends State<VotosPratos> {
   late final AvaliacoesLojaPorta _porta =
       widget.porta ?? AvaliacoesLojaServidor();
-  bool _ligado = false;
+  bool _visivel = false;
   final Map<String, VotoPrato> _votos = <String, VotoPrato>{};
   final Set<String> _aGravar = <String>{};
   String? _erro;
@@ -64,7 +67,9 @@ class _VotosPratosState extends State<VotosPratos> {
     final ligado = await InterruptoresApp.instance
         .ligado(InterruptoresApp.avaliacoesCliente);
     if (!ligado || !mounted) return;
-    setState(() => _ligado = true);
+    final aplicavel = await _porta.polegarAplicavel(widget.orderId);
+    if (!aplicavel || !mounted) return;
+    setState(() => _visivel = true);
     final meus = await _porta.meusVotos([for (final p in _pratos) p.productId]);
     if (!mounted) return;
     setState(() => _votos.addAll(meus));
@@ -111,14 +116,20 @@ class _VotosPratosState extends State<VotosPratos> {
         } else {
           _votos[id] = antes;
         }
-        _erro = _mensagem(r.codigo);
+        if (r.codigo == 'nao_aplicavel') {
+          // Farmácia ou pedido de teste: não é um erro do cliente, o bloco
+          // simplesmente não é para este pedido.
+          _visivel = false;
+        } else {
+          _erro = _mensagem(r.codigo);
+        }
       }
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    if (!_ligado || _pratos.isEmpty) return const SizedBox.shrink();
+    if (!_visivel || _pratos.isEmpty) return const SizedBox.shrink();
     return Column(
       key: const Key('votos_pratos'),
       crossAxisAlignment: CrossAxisAlignment.start,

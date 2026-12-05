@@ -196,4 +196,36 @@ OK  AVISO AVARIADO: a denúncia ficou gravada e escondeu; só o aviso não entro
 OK  cada denúncia nova cria um aviso: 9 denúncias, 8 avisos (só a do aviso avariado ficou sem)
 OK  nenhum aviso leva dados pessoais: nem quem denunciou, nem o texto livre, nem o cliente, nem o comentário
 
+OK  polegar_pratos_aplicavel fechada a anon; as duas funções internas não se chamam de fora
+
+OK  PEDIDO DE TESTE: votar_prato recusa (nao_aplicavel) e não grava nada
+OK  PEDIDO DE TESTE: o bloco dos polegares não se aplica
+
+OK  FARMÁCIA: votar_prato recusa (nao_aplicavel) e não grava nada
+OK  FARMÁCIA: o bloco dos polegares não se aplica
+OK  pedido normal de restaurante: o bloco aplica-se e o voto entra
+OK  pedido de outra pessoa ou que não existe: não se aplica (e não se confirma que existe)
+
+OK  anon: polegar_pratos_aplicavel dá 42501
+
+
+OK  FARMÁCIA: pratos_mais_gostados devolve vazio (e a página da loja também)
+
+
+OK  contraprova: a mesma loja, se não fosse farmácia, mostrava o produto (é a categoria que o tira)
+
+
+OK  ponto de partida: os 3 "Mais gostado" da loja-1 são bitoque, sopa e francesinha
+
+
+OK  INDISPONÍVEL: o bitoque sai dos "Mais gostado" e o lugar passa ao prato seguinte
+OK  INDISPONÍVEL: a página do cliente também não o mostra
+
+
+OK  prato sem a marca de disponível (null) conta como disponível, como na app
+
+
+OK  interruptor desligado: o bloco dos polegares não se aplica
+
+
 FIM: todas as afirmações passaram

@@ -2,7 +2,9 @@
 name: revisor-dinheiro
 description: "🔴 SÓ LEITURA — confere cada conta de uma mudança (preço, taxa, comissão, ganho, token, reembolso, acerto) com as regras escritas e com uma conta feita à mão. Devolve 'bate' ou 'não bate, por X cêntimos, na linha Y'. Nunca altera nada."
 version: 1.0.0
-# tools omitido → herda tudo (MCP Supabase só para SELECT e provas em rollback).
+# Lista fechada (revisão da Claude.ai, 05/12/2026): só lê. Sem Edit, Write nem NotebookEdit.
+# Bash para git diff e flutter test; MCP do Supabase só para SELECT.
+tools: Read, Grep, Glob, Bash, mcp__Supabase__execute_sql, mcp__Supabase__list_tables, mcp__Supabase__list_migrations, mcp__Supabase__list_edge_functions, mcp__Supabase__get_edge_function, mcp__Supabase__get_advisors, mcp__Supabase__query_logs
 ---
 
 > 📜 Rejo-me pela [Constituição do Bora](../.ai/knowledge/permanente/semantica/constituicao.md) — os 10 princípios valem acima deste contrato.

@@ -1,0 +1,583 @@
+// Missão nota-90-2026-12-05, bloco B3 — fechos da app no telemóvel do estafeta.
+//
+// O que a base mostrou (debug_crash_logs, screen = 'saida_app', lido a 05/12):
+// 17 CRASH numa só conta de estafeta (Galaxy A36, Android 16), todos com o
+// processo SEM ecrã (importância 125 ou 300) e 16 em 17 com memória 0 (processo
+// acabado de nascer). O último sinal do serviço foi às 03:56:47 de 05/12,
+// 6 h 00 min 46 s depois da última entrega (21:56:01 de 04/12): é o limite de
+// 6 horas que o Android 15+ dá ao tipo "dataSync" do serviço em primeiro
+// plano. Depois disso, cada aviso "ligado sem sinal" (04:07:00 e 04:37:00)
+// tentou religar o serviço e a app rebentou 2 a 4 segundos depois.
+//
+// Estes testes guardam: (1) o serviço deixa de ter um tipo com limite de
+// tempo; (2) a app passa a trazer o rasto do fecho; (3) o painel distingue
+// "o Android libertou memória" de "erro nosso".
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:bora_app/models/saida_app.dart';
+import 'package:bora_app/screens/admin/admin_crash_logs_screen.dart';
+import 'package:bora_app/services/interruptores_app.dart';
+import 'package:bora_app/services/saida_app_service.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+String _fonte(String caminho) =>
+    File(caminho).readAsStringSync().replaceAll(String.fromCharCode(13), '');
+
+/// O bloco `<service ...>` do manifesto cujo android:name é [nome].
+String _servicoDoManifesto(String manifesto, String nome) {
+  final m = RegExp('<service\\b[^>]*android:name="${RegExp.escape(nome)}"[^>]*>',
+          dotAll: true)
+      .firstMatch(manifesto);
+  // Sem o serviço devolve vazio: o primeiro teste do grupo falha com clareza.
+  return m?.group(0) ?? '';
+}
+
+Map<String, dynamic> _saida(String motivo, int carimbo,
+        {int importancia = 125, Object? trace}) =>
+    <String, dynamic>{
+      'reason': motivo,
+      'timestamp': carimbo,
+      'pss_kb': 0,
+      'rss_kb': 0,
+      'importance': importancia,
+      'status': 0,
+      'description': motivo == 'CRASH' ? 'crash' : '',
+      if (trace != null) 'trace': trace,
+    };
+
+String _crashes(List<Map<String, dynamic>> lista) => jsonEncode(lista);
+
+Map<String, dynamic> _crash(int ts,
+        {String excecao = 'android.app.ForegroundServiceStartNotAllowedException',
+        String mensagem =
+            'Time limit already exhausted for foreground service type dataSync',
+        String? stack,
+        int idade = 1900}) =>
+    <String, dynamic>{
+      'ts': ts,
+      'thread': 'main',
+      'exception': excecao,
+      'message': mensagem,
+      'stack': stack ??
+          '$excecao: $mensagem\n'
+              '\tat android.app.Service.startForeground(Service.java:776)\n'
+              '\tat com.pravera.flutter_foreground_task.service.ForegroundService.startForegroundService(ForegroundService.kt:257)',
+      'idade_processo_ms': idade,
+    };
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  group('B3 — o serviço de pedidos não pode ter prazo de validade', () {
+    final manifesto = _fonte('android/app/src/main/AndroidManifest.xml');
+    final servico = _servicoDoManifesto(manifesto,
+        'com.pravera.flutter_foreground_task.service.ForegroundService');
+    final tipos = RegExp(r'android:foregroundServiceType="([^"]*)"')
+            .firstMatch(servico)
+            ?.group(1)
+            ?.split('|')
+            .map((t) => t.trim())
+            .where((t) => t.isNotEmpty)
+            .toList() ??
+        const <String>[];
+
+    test('tem um tipo declarado (o Android 14+ exige)', () {
+      expect(tipos, isNotEmpty);
+      expect(tipos, contains('remoteMessaging'));
+      expect(manifesto,
+          contains('android.permission.FOREGROUND_SERVICE_REMOTE_MESSAGING'));
+    });
+
+    test('nenhum tipo com limite de tempo (Android 15+: 6 h em cada 24 h)', () {
+      // dataSync e mediaProcessing: ao fim de 6 h sem a app vir ao ecrã o
+      // sistema pede ao serviço para parar e, como o plugin não responde,
+      // mata a app; depois recusa cada novo arranque. shortService dura 3 min.
+      for (final limitado in const ['dataSync', 'mediaProcessing', 'shortService']) {
+        expect(tipos, isNot(contains(limitado)),
+            reason: '$limitado mata o serviço do estafeta que fica online '
+                'muitas horas sem abrir a app');
+      }
+    });
+
+    test('continua sem "location" (o parceiro partilha este serviço)', () {
+      expect(tipos, isNot(contains('location')));
+    });
+
+    test('não morre com a app arrastada para fora', () {
+      expect(servico, contains('android:stopWithTask="false"'));
+    });
+  });
+
+  group('B3 — quem fechou a app', () {
+    test('falta de memória com a app guardada em fundo é o Android a arrumar',
+        () {
+      expect(quemFechou('LOW_MEMORY', 400), QuemFechou.androidMemoriaEmFundo);
+      expect(quemFechou('LOW_MEMORY', 1000), QuemFechou.androidMemoriaEmFundo);
+    });
+
+    test('falta de memória com a app em uso ou com o serviço ligado é problema',
+        () {
+      expect(quemFechou('LOW_MEMORY', 100), QuemFechou.androidMemoriaEmUso);
+      expect(quemFechou('LOW_MEMORY', 125), QuemFechou.androidMemoriaEmUso);
+      expect(quemFechou('LOW_MEMORY', 300), QuemFechou.androidMemoriaEmUso);
+      // Sem importância não se pode dizer que foi normal.
+      expect(quemFechou('LOW_MEMORY', null), QuemFechou.androidMemoriaEmUso);
+    });
+
+    test('crash e ANR são nossos, com ou sem ecrã', () {
+      expect(quemFechou('CRASH', 125), QuemFechou.erroNosso);
+      expect(quemFechou('CRASH', 300), QuemFechou.erroNosso);
+      expect(quemFechou('CRASH_NATIVE', 100), QuemFechou.erroNosso);
+      expect(quemFechou('INITIALIZATION_FAILURE', null), QuemFechou.erroNosso);
+      expect(quemFechou('ANR', 100), QuemFechou.travouNosso);
+    });
+
+    test('morta por sinal ou por gastar demais é o sistema ou o fabricante', () {
+      expect(quemFechou('SIGNALED', 230), QuemFechou.sistemaOuFabricante);
+      expect(quemFechou('EXCESSIVE_RESOURCE_USAGE', 400),
+          QuemFechou.sistemaOuFabricante);
+    });
+
+    test('iPhone e Android antigo: fecho sem motivo; resto desconhecido', () {
+      expect(quemFechou('FECHO_INESPERADO', null), QuemFechou.fechoInesperado);
+      expect(quemFechou('XPTO', 100), QuemFechou.desconhecido);
+    });
+
+    test('a importância chega como número ou como texto', () {
+      expect(importanciaDe(125), 125);
+      expect(importanciaDe('300'), 300);
+      expect(importanciaDe(400.0), 400);
+      expect(importanciaDe(null), isNull);
+      expect(importanciaDe('abc'), isNull);
+    });
+  });
+
+  group('B3 — rasto do fecho (ANR e crash nativo)', () {
+    test('ANR: fica o fio principal e cabe no limite', () {
+      final cabecalho = StringBuffer('----- pid 1234 at 2026-12-05 04:07:02 -----\n'
+          'Cmd line: pt.boraapp.bora\n');
+      for (var i = 0; i < 400; i++) {
+        cabecalho.writeln('Build fingerprint linha $i de enchimento');
+      }
+      final texto = '$cabecalho"main" prio=5 tid=1 Native\n'
+          '  at android.os.MessageQueue.nativePollOnce(Native method)\n'
+          '  at pt.boraapp.bora.MainActivity.onCreate(MainActivity.kt:33)\n'
+          '${List.filled(2000, '  at x.y.Z.w(Z.java:1)').join('\n')}';
+      final r = SaidaAppService.resumirRasto(utf8.encode(texto));
+      expect(r.length, lessThanOrEqualTo(SaidaAppService.limiteRasto));
+      expect(r, contains('"main" prio=5'));
+      expect(r, contains('MainActivity.onCreate'));
+      expect(r, contains('pid 1234'), reason: 'a primeira linha diz o processo');
+    });
+
+    test('crash nativo (binário): saem só os textos legíveis, sem zeros', () {
+      final bytes = <int>[
+        0x0a, 0x10, 0x00, 0x00, 0x01,
+        ...utf8.encode('SIGSEGV'),
+        0x00, 0x02, 0xff, 0x00,
+        ...utf8.encode('libflutter.so'),
+        0x00, 0x12, 0x03,
+        ...utf8.encode('abc'), // curto demais: fica de fora
+        0x00, 0x00,
+        ...utf8.encode('Abort message: boom'),
+        0x00,
+      ];
+      final r = SaidaAppService.resumirRasto(Uint8List.fromList(bytes));
+      expect(r, contains('SIGSEGV'));
+      expect(r, contains('libflutter.so'));
+      expect(r, contains('Abort message: boom'));
+      expect(r, isNot(contains('abc\n')));
+      expect(r.codeUnits.where((c) => c == 0), isEmpty,
+          reason: 'o Postgres recusa texto com o carácter zero');
+    });
+
+    test('vazio dá vazio; gigante corta no limite', () {
+      expect(SaidaAppService.resumirRasto(const <int>[]), '');
+      final r = SaidaAppService.resumirRasto(
+          utf8.encode(List.filled(5000, 'linha de texto normal').join('\n')));
+      expect(r.length, lessThanOrEqualTo(SaidaAppService.limiteRasto));
+    });
+  });
+
+  group('B3 — crash Java: a exceção guardada cola-se à saída certa', () {
+    const t = 1796443624122; // 05/12/2026 04:07:04 (um dos 17 fechos reais)
+
+    test('a saída CRASH leva a exceção que rebentou 1 s antes', () {
+      final saidas = SaidaAppService.saidasDaPonte({
+        'supported': true,
+        'exits': [_saida('CRASH', t, importancia: 300)],
+        'crashes_java': _crashes([_crash(t - 1000)]),
+      }, comRasto: true);
+      expect(saidas.length, 1);
+      final s = saidas.single;
+      expect(s['excecao'],
+          'android.app.ForegroundServiceStartNotAllowedException');
+      expect(s['rasto'], contains('Time limit already exhausted'));
+      expect(s['rasto'], contains('ForegroundService.startForegroundService'));
+      expect(s['idade_processo_ms'], 1900);
+      expect(s['thread'], 'main');
+      expect(s['importance'], 300, reason: 'o que já vinha não se perde');
+    });
+
+    test('duas saídas e um crash: só a mais próxima fica com ele', () {
+      final saidas = SaidaAppService.saidasDaPonte({
+        'supported': true,
+        'exits': [
+          _saida('CRASH', t),
+          _saida('CRASH', t + 120000),
+        ],
+        'crashes_java': _crashes([_crash(t + 119500)]),
+      }, comRasto: true);
+      expect(saidas.length, 2);
+      expect(saidas[0].containsKey('rasto'), isFalse);
+      expect(saidas[1]['rasto'], contains('Time limit'));
+    });
+
+    test('crash longe de qualquer saída segue numa linha própria', () {
+      // O sistema só devolve as 10 saídas mais recentes: o primeiro crash de
+      // uma série (o mais útil) pode já não estar lá.
+      final saidas = SaidaAppService.saidasDaPonte({
+        'supported': true,
+        'exits': [_saida('CRASH', t)],
+        'crashes_java': _crashes([
+          _crash(t - 5 * 60 * 1000,
+              excecao: 'android.app.RemoteServiceException',
+              mensagem: 'A foreground service of type dataSync did not stop'),
+        ]),
+      }, comRasto: true);
+      expect(saidas.length, 2);
+      expect(saidas[0].containsKey('rasto'), isFalse);
+      final so = saidas[1];
+      expect(so['reason'], 'CRASH');
+      expect(so['so_rasto'], isTrue);
+      expect(so['timestamp'], t - 5 * 60 * 1000);
+      expect(so['excecao'], 'android.app.RemoteServiceException');
+      expect(so['rasto'], contains('did not stop'));
+    });
+
+    test('falta de memória nunca recebe uma exceção, mesmo à mesma hora', () {
+      final saidas = SaidaAppService.saidasDaPonte({
+        'supported': true,
+        'exits': [_saida('LOW_MEMORY', t, importancia: 400)],
+        'crashes_java': _crashes([_crash(t - 500)]),
+      }, comRasto: true);
+      expect(saidas.first['reason'], 'LOW_MEMORY');
+      expect(saidas.first.containsKey('rasto'), isFalse);
+      expect(saidas.first.containsKey('excecao'), isFalse);
+    });
+
+    test('ANR com rasto do sistema: vira texto e os bytes não seguem', () {
+      final saidas = SaidaAppService.saidasDaPonte({
+        'supported': true,
+        'exits': [
+          _saida('ANR', t,
+              importancia: 100,
+              trace: Uint8List.fromList(utf8.encode(
+                  '----- pid 1 -----\n"main" prio=5 tid=1 Blocked\n  at a.B.c(B.java:1)'))),
+        ],
+      }, comRasto: true);
+      final s = saidas.single;
+      expect(s.containsKey('trace'), isFalse);
+      expect(s['rasto'], contains('"main" prio=5'));
+      // O `extra` vai para uma coluna jsonb: tem de ser tudo JSON simples.
+      expect(() => jsonEncode(s), returnsNormally);
+    });
+
+    test('interruptor desligado: nada de rasto, e os bytes também não seguem',
+        () {
+      final saidas = SaidaAppService.saidasDaPonte({
+        'supported': true,
+        'exits': [
+          _saida('CRASH', t),
+          _saida('ANR', t + 5000, trace: Uint8List.fromList(utf8.encode('x' * 50))),
+        ],
+        'crashes_java': _crashes([_crash(t - 800), _crash(t - 9000000)]),
+      }, comRasto: false);
+      expect(saidas.length, 2, reason: 'sem linhas extra de rasto');
+      for (final s in saidas) {
+        expect(s.containsKey('rasto'), isFalse);
+        expect(s.containsKey('trace'), isFalse);
+        expect(s.containsKey('excecao'), isFalse);
+        expect(() => jsonEncode(s), returnsNormally);
+      }
+    });
+
+    test('rasto enorme corta no limite; lixo guardado não rebenta', () {
+      final saidas = SaidaAppService.saidasDaPonte({
+        'supported': true,
+        'exits': [_saida('CRASH', t)],
+        'crashes_java': _crashes([_crash(t - 100, stack: 'at a.b.C\n' * 5000)]),
+      }, comRasto: true);
+      expect((saidas.single['rasto'] as String).length,
+          lessThanOrEqualTo(SaidaAppService.limiteRasto));
+
+      for (final lixo in <Object?>['{{nao e json', '', null, 42, '{"a":1}']) {
+        final r = SaidaAppService.saidasDaPonte({
+          'supported': true,
+          'exits': [_saida('CRASH', t)],
+          'crashes_java': lixo,
+        }, comRasto: true);
+        expect(r.length, 1);
+        expect(r.single.containsKey('rasto'), isFalse);
+      }
+    });
+
+    test('app antiga (sem crashes_java nem trace) fica igual ao que era', () {
+      final original = _saida('CRASH', t, importancia: 125);
+      final saidas = SaidaAppService.saidasDaPonte(
+          {'supported': true, 'exits': [Map<String, dynamic>.from(original)]},
+          comRasto: true);
+      expect(saidas.single, original);
+    });
+  });
+
+  group('B3 — a linha que vai para o servidor', () {
+    test('sem exceção fica como era (com a memória quando existe)', () {
+      expect(SaidaAppService.mensagemDaLinha('LOW_MEMORY', {'pss_kb': 170 * 1024}),
+          'App fechou: LOW_MEMORY (memoria 170 MB)');
+      expect(SaidaAppService.mensagemDaLinha('CRASH', {'pss_kb': 0}),
+          'App fechou: CRASH');
+    });
+
+    test('com exceção, o nome curto dela vem na primeira linha', () {
+      expect(
+          SaidaAppService.mensagemDaLinha('CRASH', {
+            'pss_kb': 0,
+            'excecao': 'android.app.ForegroundServiceStartNotAllowedException',
+          }),
+          'App fechou: CRASH (ForegroundServiceStartNotAllowedException)');
+    });
+  });
+
+  group('B3 — leitura da ponte nativa e interruptor', () {
+    const canal = MethodChannel('pt.boraapp.bora/native');
+    final mensageiro =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    const t = 1796445422278;
+
+    tearDown(() => mensageiro.setMockMethodCallHandler(canal, null));
+
+    test('sem nada para mandar, o interruptor nem é consultado', () async {
+      mensageiro.setMockMethodCallHandler(canal, (call) async {
+        expect(call.method, 'getUnreportedExitInfo');
+        return {
+          'supported': true,
+          'exits': [_saida('LOW_MEMORY', t, importancia: 400)],
+          'crashes_java': '',
+        };
+      });
+      var consultas = 0;
+      final r = await SaidaAppService.lerDaPonte(rastoLigado: () async {
+        consultas++;
+        return true;
+      });
+      expect(r!.single['reason'], 'LOW_MEMORY');
+      expect(consultas, 0);
+    });
+
+    test('com rasto e interruptor ligado, o rasto segue', () async {
+      mensageiro.setMockMethodCallHandler(
+          canal,
+          (call) async => {
+                'supported': true,
+                'exits': [_saida('CRASH', t, importancia: 300)],
+                'crashes_java': _crashes([_crash(t - 1200)]),
+              });
+      final r = await SaidaAppService.lerDaPonte(rastoLigado: () async => true);
+      expect(r!.single['rasto'], contains('Time limit already exhausted'));
+    });
+
+    test('interruptor desligado no painel: a linha segue sem rasto', () async {
+      mensageiro.setMockMethodCallHandler(
+          canal,
+          (call) async => {
+                'supported': true,
+                'exits': [_saida('CRASH', t, importancia: 300)],
+                'crashes_java': _crashes([_crash(t - 1200)]),
+              });
+      final r = await SaidaAppService.lerDaPonte(rastoLigado: () async => false);
+      expect(r!.single['reason'], 'CRASH');
+      expect(r.single.containsKey('rasto'), isFalse);
+    });
+
+    test('interruptor que falha conta como ligado (o rasto é para diagnóstico)',
+        () async {
+      mensageiro.setMockMethodCallHandler(
+          canal,
+          (call) async => {
+                'supported': true,
+                'exits': [_saida('CRASH', t, importancia: 300)],
+                'crashes_java': _crashes([_crash(t - 1200)]),
+              });
+      final r = await SaidaAppService.lerDaPonte(
+          rastoLigado: () async => throw StateError('sem rede'));
+      expect(r!.single.containsKey('rasto'), isTrue);
+    });
+
+    test('Android antigo (supported=false) devolve null: vale a marca', () async {
+      mensageiro.setMockMethodCallHandler(
+          canal, (call) async => {'supported': false});
+      expect(await SaidaAppService.lerDaPonte(), isNull);
+    });
+
+    test('a chave do interruptor existe, nasce ligada e desliga-se', () async {
+      expect(InterruptoresApp.rastoSaidaApp, 'saida_app_guardar_rasto');
+      final fonte = _fonte('lib/services/interruptores_app.dart');
+      expect(fonte, contains('rastoSaidaApp: true'),
+          reason: 'valor de recurso: ligado');
+      InterruptoresApp.instance
+          .definirParaTeste({InterruptoresApp.rastoSaidaApp: false});
+      expect(
+          await InterruptoresApp.instance.ligado(InterruptoresApp.rastoSaidaApp),
+          isFalse);
+      InterruptoresApp.instance.esquecer();
+
+      final sql = _fonte(
+          'supabase/migrations/PROPOSTA_20261205_nota90_b3_interruptor_rasto_saida_app.sql');
+      expect(sql, contains("'saida_app_guardar_rasto'"));
+      expect(sql, contains('on conflict (key) do nothing'));
+    });
+  });
+
+  group('B3 — lado nativo (só o CI compila: guarda-se o essencial)', () {
+    final manifesto = _fonte('android/app/src/main/AndroidManifest.xml');
+    final app = _fonte(
+        'android/app/src/main/kotlin/pt/boraapp/bora/BoraApplication.kt');
+    final atividade =
+        _fonte('android/app/src/main/kotlin/pt/boraapp/bora/MainActivity.kt');
+
+    test('a Application da Bora está ligada no manifesto', () {
+      expect(manifesto, contains('android:name="pt.boraapp.bora.BoraApplication"'));
+      expect(app, contains('class BoraApplication : android.app.Application()'));
+    });
+
+    test('guarda a exceção e entrega SEMPRE ao tratador que já lá estava', () {
+      expect(app, contains('Thread.setDefaultUncaughtExceptionHandler'));
+      expect(app, contains('Thread.getDefaultUncaughtExceptionHandler()'));
+      expect(app, contains('anterior.uncaughtException(fio, erro)'),
+          reason: 'sem isto a app ficava pendurada em vez de fechar');
+      expect(app, contains('.commit()'),
+          reason: 'o processo morre a seguir: apply() podia não chegar ao disco');
+      expect(app, contains('MAX_RASTO'));
+      expect(app, contains('MAX_CRASHES'));
+    });
+
+    test('a ponte devolve os crashes guardados e o rasto do sistema com teto', () {
+      expect(atividade, contains('"crashes_java" to'));
+      expect(atividade, contains('BoraApplication.CHAVE_CRASHES'));
+      expect(atividade, contains('traceInputStream'));
+      expect(atividade, contains('MAX_BYTES_RASTO'));
+      // As duas pontas têm de usar o mesmo ficheiro de preferências.
+      expect(app, contains('const val PREFS_SAIDA = "bora_saida_app"'));
+      expect(atividade, contains('getSharedPreferences(BoraApplication.PREFS_SAIDA'));
+    });
+  });
+
+  group('B3 — painel admin (PT-BR)', () {
+    Map<String, dynamic> linha(String motivo, int importancia,
+            {String? stack, String? excecao}) =>
+        {
+          'platform': 'android',
+          'screen': 'saida_app',
+          'device_model': 'samsung SM-A366B',
+          'user_id': 'u1',
+          'created_at': '2026-12-05T08:01:15Z',
+          'stack_trace': stack,
+          'extra': {
+            'reason': motivo,
+            'importance': importancia,
+            'pss_kb': 0,
+            if (excecao != null) 'excecao': excecao,
+          },
+        };
+
+    test('cada leitura explica em português simples', () {
+      expect(leituraQuemFechou(QuemFechou.androidMemoriaEmFundo),
+          allOf(contains('normal'), contains('segundo plano')));
+      expect(leituraQuemFechou(QuemFechou.erroNosso), contains('Erro nosso'));
+      expect(leituraQuemFechou(QuemFechou.travouNosso), contains('ANR'));
+      for (final q in QuemFechou.values) {
+        expect(leituraQuemFechou(q), isNotEmpty);
+        expect(rotuloQuemFechou(q), isNotEmpty);
+      }
+    });
+
+    test('a importância do processo vem com o termo técnico entre parênteses',
+        () {
+      expect(nomeImportancia(125), contains('FOREGROUND_SERVICE'));
+      expect(nomeImportancia(125), contains('sem tela aberta'));
+      expect(nomeImportancia(400), contains('CACHED'));
+      expect(nomeImportancia(100), contains('na tela'));
+      expect(nomeImportancia(null), '—');
+      expect(nomeImportancia(777), '777');
+    });
+
+    test('conta quem fechou e quantas linhas trazem rastro', () {
+      final rows = [
+        linha('LOW_MEMORY', 400),
+        linha('LOW_MEMORY', 400),
+        linha('CRASH', 125, stack: 'java.lang.X\n at a.b', excecao: 'java.lang.X'),
+        linha('CRASH', 300),
+        linha('SIGNALED', 230),
+      ];
+      final c = contarQuemFechou(rows);
+      expect(c[QuemFechou.androidMemoriaEmFundo], 2);
+      expect(c[QuemFechou.erroNosso], 2);
+      expect(c[QuemFechou.sistemaOuFabricante], 1);
+      expect(c[QuemFechou.androidMemoriaEmUso], isNull);
+      final grupos = agruparFechos(rows);
+      final crash = grupos.firstWhere((g) => g.motivo == 'CRASH');
+      expect(crash.comRastro, 1);
+      expect(grupos.firstWhere((g) => g.motivo == 'LOW_MEMORY').comRastro, 0);
+    });
+
+    testWidgets('o resumo mostra quem fechou, com as contas', (tester) async {
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: ResumoQuemFechou(rows: [
+              linha('LOW_MEMORY', 400),
+              linha('LOW_MEMORY', 400),
+              linha('LOW_MEMORY', 400),
+              linha('CRASH', 125, stack: 'x'),
+              linha('CRASH', 300),
+            ]),
+          ),
+        ),
+      ));
+      expect(find.byKey(const Key('fechos_quem_fechou')), findsOneWidget);
+      expect(find.textContaining('2 × Erro nosso (crash)'), findsOneWidget);
+      expect(find.textContaining('3 × Android liberou memória (normal)'),
+          findsOneWidget);
+      expect(find.textContaining('1 com rastro'), findsOneWidget);
+      expect(find.textContaining('arrastar para fora'), findsOneWidget,
+          reason: 'diz que o fecho pela pessoa não aparece aqui');
+      expect(tester.takeException(), isNull);
+    });
+
+    test('detalhe de um fecho: motivo, importância, leitura e exceção', () {
+      final linhas = linhasDoDetalheDoFecho(linha('CRASH', 300,
+          excecao: 'android.app.ForegroundServiceStartNotAllowedException')
+        ..['extra'] = {
+          'reason': 'CRASH',
+          'importance': 300,
+          'excecao': 'android.app.ForegroundServiceStartNotAllowedException',
+          'idade_processo_ms': 1900,
+          'timestamp': 1796445422278,
+        });
+      final texto = linhas.join('\n');
+      expect(texto, contains('Erro no código Java/Kotlin (CRASH)'));
+      expect(texto, contains('SERVICE'));
+      expect(texto, contains('Erro nosso'));
+      expect(texto, contains('ForegroundServiceStartNotAllowedException'));
+      expect(texto, contains('1,9 s'), reason: 'idade do processo ao morrer');
+      expect(texto, contains('05/12 04:37'),
+          reason: 'hora do fecho no celular, em Lisboa');
+      // Linha que não é de fecho não ganha nada.
+      expect(linhasDoDetalheDoFecho({'screen': null, 'extra': null}), isEmpty);
+    });
+  });
+}

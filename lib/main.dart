@@ -18,6 +18,7 @@ import 'utils/home_destino.dart' show abrirLojaPorId;
 import 'utils/portao_releitura.dart';
 import 'services/foreground_service.dart';
 import 'services/incoming_job_alert.dart';
+import 'services/interruptores_app.dart';
 import 'services/notification_service.dart';
 import 'services/stripe_contas.dart';
 import 'services/sound_service.dart';
@@ -420,6 +421,7 @@ void _gravarLinhaDiagnostico({
   required String screen,
   required String mensagem,
   Map<String, dynamic>? extra,
+  String? rasto,
 }) {
   try {
     final supabase = Supabase.instance.client;
@@ -431,7 +433,7 @@ void _gravarLinhaDiagnostico({
       'p_screen': screen,
       'p_route': _currentRouteName,
       'p_error_message': mensagem,
-      'p_stack_trace': null,
+      'p_stack_trace': rasto,
       'p_platform': PlatformTagService.plataformaActual,
       'p_app_version': _deviceDiag['app_version'],
       'p_device_model': _deviceDiag['device_model'],
@@ -444,13 +446,15 @@ void _gravarLinhaDiagnostico({
 }
 
 /// 03/12/2026 (app-leve-sem-fechar, Bloco 1): uma linha por fecho anormal.
+/// 05/12/2026 (nota-90, B3): o rasto do fecho, quando vem, sai do `extra`
+/// (que tem teto de tamanho) e vai para a coluna `stack_trace`.
 void _registarSaidaApp(String motivo, Map<String, dynamic> extra) {
-  final pssMb = ((extra['pss_kb'] as num?) ?? 0) / 1024;
+  final rasto = extra.remove('rasto') as String?;
   _gravarLinhaDiagnostico(
     screen: 'saida_app',
-    mensagem: 'App fechou: $motivo'
-        '${pssMb > 0 ? ' (memoria ${pssMb.toStringAsFixed(0)} MB)' : ''}',
+    mensagem: SaidaAppService.mensagemDaLinha(motivo, extra),
     extra: extra,
+    rasto: rasto,
   );
 }
 
@@ -740,7 +744,11 @@ Future<void> main() async {
   MemoriaFotos.aplicar(const <String, String>{});
   unawaited(_loadDeviceDiagnostics().then((_) {
     MemoriaFotos.aplicar(_deviceDiag);
-    return SaidaAppService.iniciar(_registarSaidaApp);
+    return SaidaAppService.iniciar(
+      _registarSaidaApp,
+      rastoLigado: () =>
+          InterruptoresApp.instance.ligado(InterruptoresApp.rastoSaidaApp),
+    );
   }));
 
   // RGPD (04/10/2026): o consentimento lê-se ANTES de arrancar as

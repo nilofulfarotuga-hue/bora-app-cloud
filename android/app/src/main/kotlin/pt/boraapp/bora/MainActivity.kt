@@ -26,6 +26,9 @@ class MainActivity : FlutterFragmentActivity() {
         // um canal não muda depois de criado — daí um id novo.
         const val CHANNEL_OFFERS_ALARM_V4 = "bora_offers_alarm_v4"
         const val NATIVE_BRIDGE = "pt.boraapp.bora/native"
+        // 05/12/2026 (nota-90, B3) — teto do rasto que o sistema guardou para
+        // um ANR ou crash nativo. O Dart ainda o reduz a 6000 caracteres.
+        const val MAX_BYTES_RASTO = 24 * 1024
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -292,12 +295,17 @@ class MainActivity : FlutterFragmentActivity() {
     /// principal que ainda não foram contadas ao Dart (cada uma só uma vez:
     /// guarda-se o carimbo da mais recente já entregue). Android < 11 não tem
     /// esta lista → supported=false e o Dart usa a marca "app à frente".
+    ///
+    /// 05/12/2026 (nota-90, B3): cada saída leva também o rasto, quando o
+    /// sistema o guardou (só ANR e crash nativo), e a resposta traz as
+    /// exceções Java/Kotlin que a BoraApplication guardou ("crashes_java",
+    /// texto JSON; o Dart cola cada uma à saída da mesma hora).
     private fun unreportedExitInfo(): HashMap<String, Any> {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
             return hashMapOf("supported" to false)
         }
         val am = getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager
-        val prefs = getSharedPreferences("bora_saida_app", Context.MODE_PRIVATE)
+        val prefs = getSharedPreferences(BoraApplication.PREFS_SAIDA, Context.MODE_PRIVATE)
         val ultimo = prefs.getLong("ultimo_carimbo", 0L)
         val saidas = am.getHistoricalProcessExitReasons(packageName, 0, 10)
         val lista = ArrayList<HashMap<String, Any>>()
@@ -316,7 +324,7 @@ class MainActivity : FlutterFragmentActivity() {
                 android.app.ApplicationExitInfo.REASON_INITIALIZATION_FAILURE -> "INITIALIZATION_FAILURE"
                 else -> null
             } ?: continue
-            lista.add(hashMapOf(
+            val linha: HashMap<String, Any> = hashMapOf(
                 "reason" to motivo,
                 "timestamp" to s.timestamp,
                 "pss_kb" to s.pss,
@@ -324,13 +332,43 @@ class MainActivity : FlutterFragmentActivity() {
                 "importance" to s.importance,
                 "status" to s.status,
                 "description" to (s.description ?: ""),
-            ))
+            )
+            if (s.reason == android.app.ApplicationExitInfo.REASON_ANR ||
+                s.reason == android.app.ApplicationExitInfo.REASON_CRASH_NATIVE) {
+                val rasto = try {
+                    lerAteAoTeto(s.traceInputStream, MAX_BYTES_RASTO)
+                } catch (e: Exception) {
+                    null
+                }
+                if (rasto != null && rasto.isNotEmpty()) linha["trace"] = rasto
+            }
+            lista.add(linha)
         }
         // Na primeira vez (ultimo = 0) também se entrega o histórico que o
         // sistema ainda guarda (no máximo 10): são os fechos de antes desta
         // versão, que é precisamente o que se quer perceber. Vão marcados.
         if (ultimo == 0L) for (s in lista) s["antes_desta_versao"] = true
         if (maisRecente != ultimo) prefs.edit().putLong("ultimo_carimbo", maisRecente).apply()
-        return hashMapOf("supported" to true, "exits" to lista)
+        // Exceções guardadas pela BoraApplication: entregam-se uma vez e limpam-se.
+        val crashesJava = prefs.getString(BoraApplication.CHAVE_CRASHES, "") ?: ""
+        if (crashesJava.isNotEmpty()) prefs.edit().remove(BoraApplication.CHAVE_CRASHES).apply()
+        return hashMapOf("supported" to true, "exits" to lista, "crashes_java" to crashesJava)
+    }
+
+    /// Lê no máximo [maxBytes] de [entrada] e fecha-a. null = sem rasto.
+    private fun lerAteAoTeto(entrada: java.io.InputStream?, maxBytes: Int): ByteArray? {
+        if (entrada == null) return null
+        try {
+            val saida = java.io.ByteArrayOutputStream()
+            val bloco = ByteArray(4096)
+            while (saida.size() < maxBytes) {
+                val lidos = entrada.read(bloco, 0, minOf(bloco.size, maxBytes - saida.size()))
+                if (lidos <= 0) break
+                saida.write(bloco, 0, lidos)
+            }
+            return saida.toByteArray()
+        } finally {
+            try { entrada.close() } catch (_: Exception) {}
+        }
     }
 }

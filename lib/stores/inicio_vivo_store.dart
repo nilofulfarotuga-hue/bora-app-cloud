@@ -129,7 +129,10 @@ class InicioVivoStore extends ChangeNotifier {
     if (_sessaoDoParaTi != sessao) _paraTi = ParaTi.vazio;
     _sessaoDoParaTi = sessao;
     try {
-      _paraTi = await _lerParaTi();
+      final lido = await _lerParaTi();
+      // A conta mudou enquanto se lia: a resposta é da anterior, deita-se fora.
+      if (_sessaoDoParaTi != sessao) return;
+      _paraTi = lido;
     } catch (e) {
       debugPrint('[InicioVivo] para ti falhou, a página segue sem essa parte: $e');
     }

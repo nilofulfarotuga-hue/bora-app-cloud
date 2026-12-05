@@ -3,7 +3,7 @@
 -- =====================================================================================
 -- O QUE FAZ
 --   1. Cria 6 definições em public.platform_settings (interruptores e limites):
---        feature_inicio_vivo            true   liga a página inicial viva (a chave-mestra)
+--        feature_inicio_vivo            false  liga a página inicial viva (a chave-mestra; nasce DESLIGADA, liga-se no painel)
 --        inicio_vivo_tempo              true   a parte do tempo na Guarda
 --        inicio_vivo_eventos            true   a faixa de eventos e feriados
 --        inicio_vivo_para_ti            true   o "Para ti"
@@ -77,7 +77,7 @@
 
 -- 1. Interruptores e limites ------------------------------------------------------------
 insert into public.platform_settings (key, value, description, category) values
-  ('feature_inicio_vivo', 'true'::jsonb,
+  ('feature_inicio_vivo', 'false'::jsonb,
    'Página inicial viva: a página inicial do cliente muda com a hora, o tempo na Guarda e os eventos do dia, e cumprimenta pelo nome. Desligado, a página fica como era.',
    'cliente'),
   ('inicio_vivo_tempo', 'true'::jsonb,

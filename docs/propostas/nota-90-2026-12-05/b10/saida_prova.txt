@@ -19,7 +19,7 @@ NOTICE:  relation "inicio_vivo_eventos_dia_idx" already exists, skipping
 == afirmacoes
 == 1. A proposta correu duas vezes sem duplicar nada (idempotente)
 NOTICE:  OK 6 definições, uma de cada
-NOTICE:  OK feature_inicio_vivo nasce ligado no servidor
+NOTICE:  OK feature_inicio_vivo nasce DESLIGADO no servidor
 NOTICE:  OK 28 eventos semeados (14 por ano), sem repetidos
 NOTICE:  OK um só cron do tempo
 NOTICE:  OK o cron chama inicio_vivo_tempo_pedir de 30 em 30 min

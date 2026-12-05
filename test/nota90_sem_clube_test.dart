@@ -53,6 +53,7 @@ List<File> _ficheirosDoBloco() => [
       File('supabase/migrations/PROPOSTA_20261205_nota90_b10_inicio_vivo.sql'),
       File('docs/propostas/nota-90-2026-12-05/b10/prova_b10.sql'),
       File('docs/propostas/nota-90-2026-12-05/b10/saida_prova.txt'),
+      File('docs/propostas/nota-90-2026-12-05/b10/ADENDO-3.md'),
       ..._daPasta('tool/l10n/traducoes',
           (n) => n.startsWith('pt-en-50-nota-90-b10') && n.endsWith('.json')),
       ..._daPasta('test', (n) => n.startsWith('nota90_b10_') && n.endsWith('.dart')),

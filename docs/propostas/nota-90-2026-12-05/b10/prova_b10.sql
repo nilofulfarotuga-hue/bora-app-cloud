@@ -50,8 +50,10 @@ end $$;
 select prova.confere((select count(*) = 6 from public.platform_settings where key in
   ('feature_inicio_vivo','inicio_vivo_tempo','inicio_vivo_eventos','inicio_vivo_para_ti',
    'inicio_vivo_frio_ate_graus','inicio_vivo_calor_desde_graus')), '6 definições, uma de cada');
-select prova.confere((select value = 'true'::jsonb from public.platform_settings where key = 'feature_inicio_vivo'),
-  'feature_inicio_vivo nasce ligado no servidor');
+select prova.confere((select value = 'false'::jsonb from public.platform_settings where key = 'feature_inicio_vivo'),
+  'feature_inicio_vivo nasce DESLIGADO no servidor');
+-- O resto da prova corre com a chave-mestra ligada, como o admin a ligará no painel.
+update public.platform_settings set value = 'true'::jsonb where key = 'feature_inicio_vivo';
 select prova.confere((select count(*) = 28 from public.inicio_vivo_eventos), '28 eventos semeados (14 por ano), sem repetidos');
 select prova.confere((select count(*) = 1 from cron.job where jobname = 'inicio-vivo-tempo-guarda'), 'um só cron do tempo');
 select prova.confere((select command = 'select public.inicio_vivo_tempo_pedir();' and schedule = '7,37 * * * *'

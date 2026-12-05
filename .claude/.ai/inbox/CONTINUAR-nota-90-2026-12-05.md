@@ -37,19 +37,23 @@ Prioridade dada pela Claude.ai (15:35 UTC), por esta ordem:
 3. Não abrir blocos novos nem a Fase 0 a meio. Ajudante que acabe: juntar, testar, enviar.
 4. Antes de parar: este ficheiro em dia e linha `pausa-limite-semanal` no e2e_log.
 
-### Estado de cada bloco (ramos LOCAIS do contentor; se o contentor morrer, só existe o que
-### foi enviado: ramos `ai/2026-12-05-nota-90-fase1` e `-fase2`)
+### Estado de cada bloco (atualizado 05/12 ~18:50 UTC; TODOS os ramos abaixo estão no GitHub)
 
-| Bloco | Ramo local | Estado às 15:40 UTC |
+O limite do motor Fable chegou às ~17:00 UTC; a sessão continuou com o motor Opus.
+
+| Bloco | Ramo | Estado |
 |---|---|---|
-| B9 Descobrir | `ai/nota90-wt-b9-descobrir` | feito pelo ajudante, revisor ainda não arrancou |
-| B10 início vivo | `ai/nota90-wt-b10-inicio-vivo` (8f78ce8) | feito, mas com o Guarda FC (achado-48): ajudante a tirar; depois rever |
-| B11 ecrã bloqueado | `ai/nota90-wt-b11-ecra-bloqueado` | ajudante a fazer |
-| B13 pedido em grupo | `ai/nota90-wt-b13-pedido-grupo` | ajudante a fazer |
-| B14 presente e cartão-presente | `ai/nota90-wt-b14-presente` | feito, no revisor de dinheiro |
-| B15 garantia + tempos justos | `ai/nota90-wt-b15-garantia` | feito com o texto completo do adendo 3, no revisor de dinheiro |
-| Convite por link (adendo 2) | `ai/nota90-wt-a2-convite-link` | feito com o texto completo do adendo 2, no revisor de dinheiro |
-| Fase 0, visual v2 e escuro | `ai/nota90-wt-b01-visual` | ajudante a fazer; os passos seguintes (acessibilidade, personalidade) NÃO arrancam |
+| B6 avaliações | já na fase 2 | SQL APLICADO em produção 15:42 (Claude.ai, autorização do Danilo), interruptor ligado |
+| B7 ordenar lojas | já na fase 2 | SQL APLICADO em produção 15:42, interruptor ligado |
+| B12 notificações à escolha | já na fase 2 | SQL por aplicar (conector pediu confirmação, e2e 23408) |
+| B15 garantia + tempos justos | junto à fase 2 (2af4527) | revisor de dinheiro aprovou com correções; SQL em PROPOSTA; desligado |
+| B14 presente e cartão-presente | junto à fase 2 (3016e70) | revisor de dinheiro aprovou com correções; SQL em PROPOSTA; desligado |
+| B9 Descobrir | `ai/nota90-wt-b9-descobrir` (b95a2e8) | feito; revisor a correr (relançado às ~18:40) |
+| B10 início vivo | `ai/nota90-wt-b10-inicio-vivo` (9822a00) | Guarda FC tirado (achado-48 corrigido, teste novo); revisor a correr |
+| B11 ecrã bloqueado | `ai/nota90-wt-b11-ecra-bloqueado` (3601036, wip) | ajudante parado pelo limite a meio; trabalho guardado; NÃO juntar sem acabar e rever |
+| B13 pedido em grupo | `ai/nota90-wt-b13-pedido-grupo` (7654a67, wip) | igual ao B11 |
+| Convite por link (adendo 2) | `ai/nota90-wt-a2-convite-link` (15a7ef5) | revisor aprovou com correções; NÃO junto: pacote Android novo nunca compilado |
+| Fase 0 visual v2 e escuro | `ai/nota90-wt-b01-visual` (7108f27, wip) | ajudante parado a meio; passos seguintes não arrancaram |
 
 Guiões dos ajudantes (para relançar igual): pasta
 `/root/.claude/projects/-home-user-bora-app-cloud/<sessão>/workflows/scripts/` e

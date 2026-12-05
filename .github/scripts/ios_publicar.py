@@ -299,14 +299,22 @@ def sem_espacos(texto):
 
 def escolher_nota(loc, notas, ja_usadas):
     """(texto, motivo). 'nova' = vai a nota do repo; 'repetida' = essa nota ja
-    saiu numa versao anterior, vai a nota de rede; 'sem_texto' = nao ha nota
-    para este idioma."""
-    texto = texto_para(loc, notas)
+    saiu numa versao anterior, vai a nota de rede; 'emprestada' = nao ha
+    ficheiro para este idioma, vai a nota em ingles (ou a de rede).
+
+    Nunca devolve vazio: a Apple recusa a submissao se um idioma da ficha
+    ficar sem "O que ha de novo" (ate 05/12/2026 o ingles servia todos os
+    idiomas que nao fossem portugues; mantem-se)."""
+    portugues = loc.lower().startswith("pt")
+    rede = NOTA_DE_REDE["pt" if portugues else "en"]
+    texto, motivo = texto_para(loc, notas), "nova"
     if not texto:
-        return None, "sem_texto"
+        texto, motivo = (None if portugues else texto_para("en", notas)), "emprestada"
+        if not texto:
+            return rede, motivo
     if sem_espacos(texto) in ja_usadas.get(loc, set()):
-        return NOTA_DE_REDE["pt" if loc.lower().startswith("pt") else "en"], "repetida"
-    return texto, "nova"
+        return rede, "repetida"
+    return texto, motivo
 
 
 def notas_ja_publicadas(vid_atual, quantas=5):
@@ -363,9 +371,11 @@ def escrever_notas(vid, nome):
         # {versao} troca-se ANTES de comparar: e' o texto final que conta.
         candidatas = {k: v.replace("{versao}", nome) for k, v in notas.items()}
         texto, motivo = escolher_nota(loc, candidatas, ja_usadas)
-        if motivo == "sem_texto":
-            print("::warning::sem texto para o idioma %s - deixo como esta." % loc)
-            continue
+        if motivo == "emprestada":
+            print("::warning::nao ha ficheiro whatsnew para o idioma %s - escrevi a nota "
+                  "em ingles ou a neutra (a Apple recusa a submissao com o campo vazio). "
+                  "Para ter texto proprio: lojas/notas_de_versao_app_store/whatsnew-%s."
+                  % (loc, loc))
         if motivo == "repetida":
             print("::warning::as notas de versao em %s sao iguais as de uma versao que ja "
                   "saiu - escrevi a nota neutra. Para dizer o que mudou de facto, atualiza "

@@ -141,8 +141,25 @@ class EscolherNota(unittest.TestCase):
         self.assertEqual(ip.escolher_nota("en-US", self.NOTAS, usadas),
                          (ip.NOTA_DE_REDE["en"], "repetida"))
 
-    def test_sem_texto_para_o_idioma(self):
-        self.assertEqual(ip.escolher_nota("fr-FR", self.NOTAS, {}), (None, "sem_texto"))
+    # Revisao B4: a Apple recusa a submissao se um idioma da ficha ficar sem
+    # "O que ha de novo". Ate 05/12 o ingles servia todos os idiomas que nao
+    # fossem portugues; a troca para ficheiros nao pode perder isso.
+    def test_idioma_sem_ficheiro_leva_a_nota_em_ingles(self):
+        self.assertEqual(ip.escolher_nota("fr-FR", self.NOTAS, {}),
+                         ("New things.", "emprestada"))
+
+    def test_idioma_sem_ficheiro_e_sem_ingles_leva_a_rede(self):
+        self.assertEqual(ip.escolher_nota("fr-FR", {"pt-PT": NOTA_NOVA}, {}),
+                         (ip.NOTA_DE_REDE["en"], "emprestada"))
+
+    def test_portugues_sem_ficheiro_nunca_leva_ingles(self):
+        self.assertEqual(ip.escolher_nota("pt-BR", {"en-US": "New things."}, {}),
+                         (ip.NOTA_DE_REDE["pt"], "emprestada"))
+
+    def test_emprestada_que_ja_saiu_tambem_nao_se_repete(self):
+        usadas = {"fr-FR": {ip.sem_espacos("New things.")}}
+        self.assertEqual(ip.escolher_nota("fr-FR", self.NOTAS, usadas),
+                         (ip.NOTA_DE_REDE["en"], "repetida"))
 
     def test_a_rede_cabe_nas_duas_lojas_e_nao_promete_nada(self):
         for texto in ip.NOTA_DE_REDE.values():
@@ -245,6 +262,19 @@ class EscreverNotas(ComApple):
         self.correr(ip.escrever_notas, "ALVO", "1.0.40")
         self.assertEqual(dict(apple.patches),
                          {"pt-PT": NOTA_NOVA, "en-US": "New: sizes on the dish card."})
+
+    def test_idioma_da_ficha_sem_ficheiro_nao_fica_vazio(self):
+        # Ficha com pt-PT e es-ES, repo so com pt-PT e en-US: o espanhol leva o
+        # ingles (como ate 05/12) e a corrida avisa; nenhum idioma fica vazio.
+        apple = Apple([("ALVO", "1.0.40", "PREPARE_FOR_SUBMISSION", {})],
+                      locs_da_alvo=("pt-PT", "es-ES"))
+        self.ligar(apple, [_pasta({"whatsnew-pt-PT": NOTA_NOVA}),
+                           _pasta({"whatsnew-en-US": "New: sizes on the dish card."})])
+        _, saida = self.correr(ip.escrever_notas, "ALVO", "1.0.40")
+        self.assertEqual(dict(apple.patches),
+                         {"pt-PT": NOTA_NOVA, "es-ES": "New: sizes on the dish card."})
+        self.assertTrue(all(apple.alvo.values()))
+        self.assertIn("::warning::nao ha ficheiro whatsnew para o idioma es-ES", saida)
 
     def test_rede_a_cair_ao_ver_as_notas_antigas_nao_impede_de_escrever(self):
         # achado-19: a build ja esta ligada; um timeout aqui nao pode matar o resto.

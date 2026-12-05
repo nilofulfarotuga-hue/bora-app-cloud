@@ -301,11 +301,13 @@ class MainActivity : FlutterFragmentActivity() {
     /// exceções Java/Kotlin que a BoraApplication guardou ("crashes_java",
     /// texto JSON; o Dart cola cada uma à saída da mesma hora).
     private fun unreportedExitInfo(): HashMap<String, Any> {
+        val prefs = getSharedPreferences(BoraApplication.PREFS_SAIDA, Context.MODE_PRIVATE)
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
-            return hashMapOf("supported" to false)
+            // achado-13 (05/12/2026): Android 7 a 10 não tem a lista de saídas,
+            // mas a BoraApplication guarda as exceções em qualquer versão.
+            return hashMapOf("supported" to false, "crashes_java" to entregarCrashesJava(prefs))
         }
         val am = getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager
-        val prefs = getSharedPreferences(BoraApplication.PREFS_SAIDA, Context.MODE_PRIVATE)
         val ultimo = prefs.getLong("ultimo_carimbo", 0L)
         val saidas = am.getHistoricalProcessExitReasons(packageName, 0, 10)
         val lista = ArrayList<HashMap<String, Any>>()
@@ -349,10 +351,15 @@ class MainActivity : FlutterFragmentActivity() {
         // versão, que é precisamente o que se quer perceber. Vão marcados.
         if (ultimo == 0L) for (s in lista) s["antes_desta_versao"] = true
         if (maisRecente != ultimo) prefs.edit().putLong("ultimo_carimbo", maisRecente).apply()
-        // Exceções guardadas pela BoraApplication: entregam-se uma vez e limpam-se.
+        return hashMapOf("supported" to true, "exits" to lista, "crashes_java" to entregarCrashesJava(prefs))
+    }
+
+    /// Exceções guardadas pela BoraApplication: entregam-se uma vez e limpam-se
+    /// (o Dart guarda-as logo na sua fila e só as larga com o servidor a confirmar).
+    private fun entregarCrashesJava(prefs: android.content.SharedPreferences): String {
         val crashesJava = prefs.getString(BoraApplication.CHAVE_CRASHES, "") ?: ""
         if (crashesJava.isNotEmpty()) prefs.edit().remove(BoraApplication.CHAVE_CRASHES).apply()
-        return hashMapOf("supported" to true, "exits" to lista, "crashes_java" to crashesJava)
+        return crashesJava
     }
 
     /// Lê no máximo [maxBytes] de [entrada] e fecha-a. null = sem rasto.

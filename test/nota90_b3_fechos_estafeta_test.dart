@@ -375,7 +375,7 @@ void main() {
         consultas++;
         return true;
       });
-      expect(r!.single['reason'], 'LOW_MEMORY');
+      expect(r.saidas.single['reason'], 'LOW_MEMORY');
       expect(consultas, 0);
     });
 
@@ -388,7 +388,7 @@ void main() {
                 'crashes_java': _crashes([_crash(t - 1200)]),
               });
       final r = await SaidaAppService.lerDaPonte(rastoLigado: () async => true);
-      expect(r!.single['rasto'], contains('Time limit already exhausted'));
+      expect(r.saidas.single['rasto'], contains('Time limit already exhausted'));
     });
 
     test('interruptor desligado no painel: a linha segue sem rasto', () async {
@@ -400,8 +400,8 @@ void main() {
                 'crashes_java': _crashes([_crash(t - 1200)]),
               });
       final r = await SaidaAppService.lerDaPonte(rastoLigado: () async => false);
-      expect(r!.single['reason'], 'CRASH');
-      expect(r.single.containsKey('rasto'), isFalse);
+      expect(r.saidas.single['reason'], 'CRASH');
+      expect(r.saidas.single.containsKey('rasto'), isFalse);
     });
 
     test('interruptor que falha conta como ligado (o rasto é para diagnóstico)',
@@ -415,13 +415,43 @@ void main() {
               });
       final r = await SaidaAppService.lerDaPonte(
           rastoLigado: () async => throw StateError('sem rede'));
-      expect(r!.single.containsKey('rasto'), isTrue);
+      expect(r.saidas.single.containsKey('rasto'), isTrue);
     });
 
-    test('Android antigo (supported=false) devolve null: vale a marca', () async {
+    test('Android antigo (supported=false) sem exceções: vale a marca, nada a mandar',
+        () async {
       mensageiro.setMockMethodCallHandler(
           canal, (call) async => {'supported': false});
-      expect(await SaidaAppService.lerDaPonte(), isNull);
+      final r = await SaidaAppService.lerDaPonte();
+      expect(r.suportado, isFalse);
+      expect(r.saidas, isEmpty);
+    });
+
+    test('achado-13 — Android 7 a 10: a exceção guardada segue mesmo sem a lista do sistema',
+        () async {
+      mensageiro.setMockMethodCallHandler(
+          canal,
+          (call) async => {
+                'supported': false,
+                'crashes_java': _crashes([_crash(t - 1200)]),
+              });
+      final r = await SaidaAppService.lerDaPonte(rastoLigado: () async => true);
+      expect(r.suportado, isFalse, reason: 'a marca "à frente" continua a valer');
+      expect(r.saidas.single['reason'], 'CRASH');
+      expect(r.saidas.single['so_rasto'], isTrue);
+      expect(r.saidas.single['rasto'], contains('Time limit already exhausted'));
+    });
+
+    test('achado-13 — Android antigo com o interruptor desligado: não manda rasto nenhum',
+        () async {
+      mensageiro.setMockMethodCallHandler(
+          canal,
+          (call) async => {
+                'supported': false,
+                'crashes_java': _crashes([_crash(t - 1200)]),
+              });
+      final r = await SaidaAppService.lerDaPonte(rastoLigado: () async => false);
+      expect(r.saidas, isEmpty);
     });
 
     test('a chave do interruptor existe, nasce ligada e desliga-se', () async {
@@ -586,6 +616,14 @@ void main() {
           reason: 'o processo morre a seguir: apply() podia não chegar ao disco');
       expect(app, contains('MAX_RASTO'));
       expect(app, contains('MAX_CRASHES'));
+    });
+
+    test('achado-13 — em Android antigo a ponte entrega as exceções guardadas', () {
+      expect(
+          atividade,
+          contains(
+              'return hashMapOf("supported" to false, "crashes_java" to entregarCrashesJava(prefs))'));
+      expect(atividade, isNot(contains('return hashMapOf("supported" to false)')));
     });
 
     test('a ponte devolve os crashes guardados e o rasto do sistema com teto', () {

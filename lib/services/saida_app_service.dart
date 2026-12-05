@@ -40,6 +40,8 @@ import '../utils/io_compat.dart';
 /// perdia-se para sempre. Agora as linhas ficam guardadas no aparelho antes de
 /// seguirem e só saem de lá quando o servidor confirma; o que falhar volta a
 /// ser tentado no arranque seguinte (no máximo [maxTentativas] vezes).
+typedef LeituraDaPonte = ({bool suportado, List<Map<String, dynamic>> saidas});
+
 class SaidaAppService {
   SaidaAppService._();
 
@@ -88,11 +90,9 @@ class SaidaAppService {
     var temSaidasDoSistema = false;
     if (Platform.isAndroid) {
       try {
-        final saidas = await lerDaPonte(rastoLigado: rastoLigado);
-        if (saidas != null) {
-          temSaidasDoSistema = true;
-          novas.addAll(saidas);
-        }
+        final lido = await lerDaPonte(rastoLigado: rastoLigado);
+        temSaidasDoSistema = lido.suportado;
+        novas.addAll(lido.saidas);
       } catch (e) {
         debugPrint('[SaidaApp] ponte indisponível: $e');
       }
@@ -200,18 +200,27 @@ class SaidaAppService {
     }
   }
 
-  /// Pede à ponte nativa as saídas ainda não contadas. `null` = o sistema não
-  /// tem a lista (Android < 11). Lança se a ponte não existir.
+  /// Pede à ponte nativa as saídas ainda não contadas. `suportado` = o
+  /// sistema tem a lista de saídas (Android 11+); sem ela vale a marca "à
+  /// frente". Em Android 7 a 10 as `saidas` trazem na mesma as exceções que a
+  /// BoraApplication guardou (achado-13). Lança se a ponte não existir.
   @visibleForTesting
-  static Future<List<Map<String, dynamic>>?> lerDaPonte({
+  static Future<LeituraDaPonte> lerDaPonte({
     Future<bool> Function()? rastoLigado,
   }) async {
     final res = await _ponte
         .invokeMethod<Map<dynamic, dynamic>>('getUnreportedExitInfo')
         .timeout(const Duration(seconds: 10));
-    if (res == null || res['supported'] != true) return null;
+    if (res == null) return (suportado: false, saidas: const <Map<String, dynamic>>[]);
+    final suportado = res['supported'] == true;
     final comRasto = _temRasto(res) && await _interruptor(rastoLigado);
-    return saidasDaPonte(res, comRasto: comRasto);
+    return (
+      suportado: suportado,
+      saidas: saidasDaPonte(
+        suportado ? res : {'crashes_java': res['crashes_java']},
+        comRasto: comRasto,
+      ),
+    );
   }
 
   static bool _temRasto(Map<dynamic, dynamic> res) {

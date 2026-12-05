@@ -98,3 +98,24 @@ quem aplica vê as fotos dos ligados antes.
 - **Produção (Claude.ai, 04/12 11:00, e2e_log 22253):** C10, C11, C12 e C15 aplicados do commit d4c2376, públicos. Ao ver as
   fotos desligou 3 (2 cadeados com o losango TSA/Travel Sentry, 1 fita «GIANTOP»). Repo igual à produção: ligados decoração 15,
   viagem 24, bricolage 8, bebé 6. Regra das fotos alargada (TSA e marcas de certificação). O C13 e o C14 estão nas linhas acima e abaixo.
+
+## Fecho da missão (05/12/2026)
+**Produção (Claude.ai, 05/12 08:05, e2e_log 22944):** C13 e C14 aplicados do commit 0b621ec (md5 conferido; ensaio 34/16
+público e 32/0 escondido). Ao ver as fotos desligou a tesoura dourada 1395705459947737088 ('marca na foto': YINLONGDAO
+YLD-B0407 na lâmina). A tesoura 1414515508748881920 não mostra logótipo e fica ligada. Repo atualizado igual à produção.
+
+**Conferido no Supabase (SELECT, 05/12):** 16 nichos, 15 públicos e o C14 escondido. Ligados por nicho desta missão, iguais
+ao repo: desporto 28 (12 à espera de documento), informática 33 (1), roupa 7 (9), carro 18 (12), decoração 15 (11),
+viagem 24 (6), bricolage 8 (0), jardim 15 (1), pequenos eletrodomésticos 0 (32, escondido), bebé 6 (17). Brinquedos (C9)
+6 ligados em 56, à espera de CE e EN 71.
+
+**Fica para o Danilo decidir (não mexi):**
+- Regra de preço: ferramentas, vasos e etiquetas baratos ficam 2 a 5 vezes o preço de uma loja física (quase tudo portes e
+  direitos); no C14 os portes da Alemanha fazem 19 passar dos 50 €.
+- C14: antes de ligar qualquer um, CE e documentos, stock da variante EU na Alemanha, portes da variante escolhida e
+  registo de produtor REEE e de pilhas.
+- C4 (acessorios-moda, já no ar): a regra da composição exata dos tecidos (Reg. (UE) 1007/2011) também o apanha.
+- Os SQL só inserem: produto tirado do repo depois de aplicado tem de ser desligado à parte na produção.
+- Texto do gerador sobre os portes estimados («a CJ não devolveu os portes desses») é impreciso quando a CJ devolveu os
+  da 1.ª variante; ficou assim para não mudar ficheiros de nichos já aplicados.
+- `/ctx doctor` e `/ctx stats` não existem na sessão na nuvem.

@@ -119,8 +119,9 @@ class MbwayEsperaPedidoDialog extends StatefulWidget {
   final double amount;
   final int segundos;
 
-  /// Para testes: lê `orders.payment_status` (por defeito, do Supabase; um
-  /// pedido já cancelado conta como `failed`).
+  /// Para testes: lê o estado do pagamento (por defeito, do Supabase, por
+  /// [mbwayEstadoDaLinha]: um pedido já cancelado sem estar pago dá
+  /// [mbwayEstadoPedidoCancelado]).
   final Future<String?> Function(String orderId)? lerEstadoPagamento;
   final Duration intervaloLeitura;
 
@@ -202,7 +203,21 @@ class _MbwayEsperaPedidoDialogState extends State<MbwayEsperaPedidoDialog> {
       if (resta <= 0) break;
       await Future.delayed(const Duration(seconds: 1));
     }
-    _fechar(MbwayFimEspera.tempoEsgotado);
+    if (!mounted || _done) return;
+    // achado-35 (05/12/2026): a contagem segue o relógio, por isso quem aprova
+    // no banco e só volta à Bora depois do prazo chegava aqui com o tempo já
+    // acabado e lia "tempo esgotado" com o pedido PAGO. Antes de desistir
+    // pergunta-se uma última vez ao servidor e fecha-se pelo que ele disser.
+    var fim = MbwayFimEspera.tempoEsgotado;
+    try {
+      final estado =
+          await _ler(widget.orderId).timeout(const Duration(seconds: 8));
+      fim = mbwayFimDoEstado(estado) ?? MbwayFimEspera.tempoEsgotado;
+    } catch (_) {
+      // Sem rede: fica "tempo esgotado"; quem abriu a janela tenta cancelar e
+      // o servidor recusa se o dinheiro tiver entrado.
+    }
+    _fechar(fim);
   }
 
   Future<String?> _ler(String id) async {

@@ -14,8 +14,14 @@ O que faz, por esta ordem, e tudo lido de volta (nada se da por bom por um 201):
   3. cria/poe a versao com releaseType = AFTER_APPROVAL -- e' ISTO que faz a
      app ir para a loja sozinha assim que a Apple aprovar;
   4. liga a build a essa versao;
-  5. escreve "O que ha de novo" em cada idioma que a ficha tiver;
+  5. escreve "O que ha de novo" em cada idioma que a ficha tiver, a partir de
+     lojas/notas_de_versao/ (os mesmos ficheiros que vao para a Play); se a
+     nota ja saiu numa versao anterior, escreve uma nota neutra e avisa, em vez
+     de voltar a anunciar como novo o que ja e velho (nota-90 B4, 05/12/2026);
   6. submete para revisao (reviewSubmissions + item + submitted=true).
+
+Pelo caminho mostra o retrato da ficha lido da Apple (idioma principal, idiomas
+e nome em cada um) e avisa se nao for pt-PT com o nome combinado. So le.
 
 Nao toca em preco, disponibilidade por pais, nem no estatuto de comerciante.
 Se alguma coisa nao estiver como devia, sai com codigo != 0 e diz porque.
@@ -38,8 +44,21 @@ P8 = os.environ["ASC_P8"]
 APP = os.environ.get("ASC_APP_ID", "6809954739")
 BUILD_NUMBER = os.environ.get("BUILD_NUMBER", "")
 SUBMETER = os.environ.get("SUBMETER_REVISAO", "1") != "0"
-NOTAS = os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                     "..", "..", "ios", "notas_de_versao.json")
+_RAIZ = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
+# Notas de versao (nota-90 B4, 05/12/2026): UM ficheiro de texto por idioma,
+# com o nome whatsnew-<idioma> (ex.: whatsnew-pt-PT), o mesmo para as duas lojas.
+#   lojas/notas_de_versao/            -> Play (build_android.yml) e App Store
+#   lojas/notas_de_versao_app_store/  -> so App Store (idiomas que a Play nao tem)
+# Regras e limites em lojas/LEIA-ME.md.
+PASTAS_NOTAS = [os.path.join(_RAIZ, "lojas", "notas_de_versao"),
+                os.path.join(_RAIZ, "lojas", "notas_de_versao_app_store")]
+# O que se escreve quando a nota do repo ja saiu numa versao anterior.
+NOTA_DE_REDE = {
+    "pt": "Correções e pequenas melhorias para a app ficar mais estável e mais rápida.",
+    "en": "Bug fixes and small improvements to make the app more stable and faster.",
+}
+# O nome combinado para as duas lojas (ios/APP_STORE_COPY.md, 26 caracteres).
+NOME_DA_FICHA = "Bora — entregas e serviços"
 
 # Estados em que a versao ainda se pode editar/submeter.
 # READY_FOR_REVIEW (10/10/2026): a versao ja esta numa submissao aberta mas o
@@ -125,13 +144,16 @@ def esperar_build(minutos=40):
 
 
 # -- 2. que versao usar ----------------------------------------------------
+def _chave_versao(v):
+    """'1.0.10' -> (1, 0, 10), para ordenar versoes pelo numero e nao pelo texto."""
+    partes = (v.split(".") + ["0", "0"])[:3]
+    return tuple(int(p) if p.isdigit() else 0 for p in partes)
+
+
 def proximo_nome(nomes):
     """Nome superior ao maior que ja existe - a Apple recusa repetir ou descer."""
-    def chave(v):
-        partes = (v.split(".") + ["0", "0"])[:3]
-        return tuple(int(p) if p.isdigit() else 0 for p in partes)
-    maior = max(nomes, key=chave) if nomes else "1.0.0"
-    a, b, c = (list(chave(maior)) + [0, 0, 0])[:3]
+    maior = max(nomes, key=_chave_versao) if nomes else "1.0.0"
+    a, b, c = (list(_chave_versao(maior)) + [0, 0, 0])[:3]
     return "%d.%d.%d" % (a, b, c + 1)
 
 
@@ -235,14 +257,93 @@ def ligar_build(vid, bid):
 
 
 # -- 5. "O que ha de novo" -------------------------------------------------
+def ler_notas(pastas=None):
+    """{idioma: texto} a partir dos ficheiros whatsnew-<idioma> das pastas de
+    notas. A primeira pasta manda se o idioma se repetir; ficheiro vazio ou
+    pasta em falta nao contam (e nao rebentam)."""
+    notas = {}
+    for pasta in (PASTAS_NOTAS if pastas is None else pastas):
+        try:
+            nomes = sorted(os.listdir(pasta))
+        except OSError:
+            continue
+        for nome in nomes:
+            if not nome.startswith("whatsnew-"):
+                continue
+            idioma = nome[len("whatsnew-"):]
+            with open(os.path.join(pasta, nome), "r", encoding="utf-8") as f:
+                texto = f.read().strip()
+            if idioma and texto and idioma not in notas:
+                notas[idioma] = texto
+    return notas
+
+
+def texto_para(loc, notas):
+    """A nota para o idioma da ficha: o proprio idioma; senao a mesma lingua de
+    outro pais (pt-BR usa a de pt-PT, en-GB a de en-US); senao nada."""
+    alvo = loc.lower()
+    for idioma, texto in notas.items():
+        if idioma.lower() == alvo:
+            return texto
+    lingua = alvo.split("-")[0]
+    for idioma, texto in sorted(notas.items()):
+        if idioma.lower().split("-")[0] == lingua:
+            return texto
+    return None
+
+
+def sem_espacos(texto):
+    """Para comparar duas notas sem tropecar em espacos, linhas ou maiusculas."""
+    return " ".join((texto or "").split()).lower()
+
+
+def escolher_nota(loc, notas, ja_usadas):
+    """(texto, motivo). 'nova' = vai a nota do repo; 'repetida' = essa nota ja
+    saiu numa versao anterior, vai a nota de rede; 'sem_texto' = nao ha nota
+    para este idioma."""
+    texto = texto_para(loc, notas)
+    if not texto:
+        return None, "sem_texto"
+    if sem_espacos(texto) in ja_usadas.get(loc, set()):
+        return NOTA_DE_REDE["pt" if loc.lower().startswith("pt") else "en"], "repetida"
+    return texto, "nova"
+
+
+def notas_ja_publicadas(vid_atual, quantas=5):
+    """{idioma: {notas}} das `quantas` versoes mais recentes ja entregues a
+    Apple (a que se esta a preparar nao conta). So le; se a Apple falhar,
+    avisa e devolve o que conseguiu - as notas escrevem-se na mesma."""
+    usadas = {}
+    c, j = get("/v1/apps/%s/appStoreVersions" % APP,
+               **{"fields[appStoreVersions]": "versionString,appStoreState", "limit": "50"})
+    if c != 200:
+        print("::warning::nao consegui ver as notas das versoes anteriores (%s): %s"
+              % (c, erro_apple(j)))
+        return usadas
+    outras = [d for d in j.get("data", [])
+              if d["id"] != vid_atual and d["attributes"].get("appStoreState") not in EDITAVEL]
+    outras.sort(key=lambda d: _chave_versao(d["attributes"].get("versionString") or ""),
+                reverse=True)
+    for d in outras[:quantas]:
+        c, r = get("/v1/appStoreVersions/%s/appStoreVersionLocalizations" % d["id"],
+                   **{"fields[appStoreVersionLocalizations]": "locale,whatsNew"})
+        if c != 200:
+            print("::warning::nao li as notas da versao %s (%s)"
+                  % (d["attributes"].get("versionString"), c))
+            continue
+        for loc in r.get("data", []):
+            texto = sem_espacos(loc["attributes"].get("whatsNew"))
+            if texto:
+                usadas.setdefault(loc["attributes"]["locale"], set()).add(texto)
+    return usadas
+
+
 def escrever_notas(vid, nome):
-    try:
-        with open(NOTAS, "r", encoding="utf-8") as f:
-            textos = json.load(f)
-    except Exception as e:
-        print("::warning::sem notas_de_versao.json (%s) - nao escrevo nada." % e)
+    notas = ler_notas()
+    if not notas:
+        print("::warning::sem ficheiros whatsnew-<idioma> em lojas/notas_de_versao - "
+              "nao escrevo nada.")
         return
-    padrao = textos.get("padrao", {})
     c, j = get("/v1/appStoreVersions/%s/appStoreVersionLocalizations" % vid,
                **{"fields[appStoreVersionLocalizations]": "locale,whatsNew"})
     if c != 200:
@@ -251,15 +352,19 @@ def escrever_notas(vid, nome):
     if not locs:
         print("::warning::a versao nao tem nenhum idioma - nada para escrever.")
         return
+    ja_usadas = notas_ja_publicadas(vid)
     for d in locs:
         loc = d["attributes"]["locale"]
-        # pt-PT/pt-BR caem no portugues; o resto no ingles.
-        texto = textos.get(loc) or padrao.get(
-            "pt" if loc.lower().startswith("pt") else "en")
-        if not texto:
+        # {versao} troca-se ANTES de comparar: e' o texto final que conta.
+        candidatas = {k: v.replace("{versao}", nome) for k, v in notas.items()}
+        texto, motivo = escolher_nota(loc, candidatas, ja_usadas)
+        if motivo == "sem_texto":
             print("::warning::sem texto para o idioma %s - deixo como esta." % loc)
             continue
-        texto = texto.replace("{versao}", nome)
+        if motivo == "repetida":
+            print("::warning::as notas de versao em %s sao iguais as de uma versao que ja "
+                  "saiu - escrevi a nota neutra. Para dizer o que mudou de facto, atualiza "
+                  "lojas/notas_de_versao/whatsnew-pt-PT (a Play usa o mesmo ficheiro)." % loc)
         c, r = patch("/v1/appStoreVersionLocalizations/" + d["id"],
                      {"type": "appStoreVersionLocalizations", "id": d["id"],
                       "attributes": {"whatsNew": texto}})
@@ -271,6 +376,64 @@ def escrever_notas(vid, nome):
     for d in j.get("data", []):
         at = d["attributes"]
         print("notas %s -> %r" % (at["locale"], (at.get("whatsNew") or "")[:70]))
+
+
+# -- 5b. retrato da ficha (so leitura) --------------------------------------
+def retrato_da_ficha():
+    """(nota-90 B4, 05/12/2026) Mostra no registo da corrida, LIDO DA APPLE, o
+    idioma principal da ficha, os idiomas que ela tem e o nome em cada um.
+    Avisa (sem rebentar e sem mudar nada) se a ficha nao tiver pt-PT ou se o
+    nome em pt-PT nao for o combinado para as duas lojas. Devolve True se
+    estiver tudo como combinado.
+
+    O "Idiomas" que a App Store mostra na pagina da app NAO vem daqui: vem do
+    binario (ios/Runner/pt-PT.lproj + CFBundleLocalizations no Info.plist)."""
+    try:
+        c, j = get("/v1/apps/" + APP, **{"fields[apps]": "name,primaryLocale,bundleId"})
+        if c != 200:
+            print("::warning::retrato da ficha: nao li a app (%s): %s" % (c, erro_apple(j)))
+            return False
+        principal = (j.get("data") or {}).get("attributes", {}).get("primaryLocale")
+        print("idioma principal da ficha: %s" % principal)
+
+        c, j = get("/v1/apps/%s/appInfos" % APP,
+                   **{"include": "appInfoLocalizations",
+                      "fields[appInfoLocalizations]": "locale,name,subtitle"})
+        if c != 200:
+            print("::warning::retrato da ficha: nao li os textos (%s): %s"
+                  % (c, erro_apple(j)))
+            return False
+        vistos = set()
+        nomes_pt = set()
+        for inc in j.get("included", []):
+            if inc.get("type") != "appInfoLocalizations":
+                continue
+            at = inc.get("attributes", {})
+            linha = (at.get("locale"), at.get("name"), at.get("subtitle"))
+            if linha in vistos:
+                continue
+            vistos.add(linha)
+            print("ficha %s: nome='%s' subtitulo='%s'" % linha)
+            if (at.get("locale") or "").lower() == "pt-pt":
+                nomes_pt.add(at.get("name"))
+
+        certo = True
+        if not nomes_pt:
+            certo = False
+            print("::warning::a ficha da App Store NAO tem pt-PT (idiomas: %s). Criar em "
+                  "App Store Connect > Distribuicao > Informacoes da app > idioma."
+                  % ", ".join(sorted(str(v[0]) for v in vistos)))
+        for nome in sorted(str(n) for n in nomes_pt if n != NOME_DA_FICHA):
+            certo = False
+            print("::warning::o nome da ficha em pt-PT e' '%s' e o combinado para as duas "
+                  "lojas e' '%s'." % (nome, NOME_DA_FICHA))
+        if principal != "pt-PT":
+            certo = False
+            print("::warning::o idioma principal da ficha e' %s, nao pt-PT." % principal)
+        return certo
+    except Exception as e:  # leitura de cortesia: nunca trava a publicacao
+        print("::warning::retrato da ficha falhou (%s) - sigo." % e)
+        return False
 
 
 # -- 6. submeter para revisao ----------------------------------------------
@@ -393,6 +556,7 @@ def main():
         return aviso_versao_a_venda()
     bid = esperar_build()
     print("build VALID:", bid)
+    retrato_da_ficha()
     vid, nome = versao_alvo()
     if vid is None:
         return 0

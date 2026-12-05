@@ -1,0 +1,295 @@
+# -*- coding: utf-8 -*-
+"""Testes do ios_publicar.py (nota-90 B4, 05/12/2026): notas de versao e retrato da ficha.
+
+Correr na raiz do repo:  python3 -m unittest discover -s .github/scripts -p "test_*.py" -v
+
+Nao falam com a Apple: as funcoes `get` e `patch` do script sao trocadas por
+uma App Store Connect de brincar.
+"""
+import contextlib
+import io
+import os
+import sys
+import tempfile
+import unittest
+
+AQUI = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, AQUI)
+os.environ.setdefault("ASC_KEY_ID", "TESTE")
+os.environ.setdefault("ASC_ISSUER_ID", "TESTE")
+os.environ.setdefault("ASC_P8", os.devnull)
+
+import ios_publicar as ip  # noqa: E402
+
+RAIZ = os.path.normpath(os.path.join(AQUI, "..", ".."))
+NOTA_VELHA = "Nesta versão: novo «Editar perfil»."
+NOTA_NOVA = "Nesta versão:\n• O «+» abre sempre as opções do prato."
+
+
+def _pasta(ficheiros):
+    d = tempfile.mkdtemp(prefix="notas-")
+    for nome, texto in ficheiros.items():
+        with open(os.path.join(d, nome), "w", encoding="utf-8") as f:
+            f.write(texto)
+    return d
+
+
+class Apple:
+    """App Store Connect de brincar: versoes, localizacoes e o que foi escrito."""
+
+    def __init__(self, versoes, locs_da_alvo=("pt-PT",)):
+        # versoes: lista de (id, versionString, appStoreState, {locale: whatsNew})
+        self.versoes = versoes
+        self.alvo = {loc: None for loc in locs_da_alvo}
+        self.patches = []
+        self.pedidos = []
+
+    def get(self, path, **params):
+        self.pedidos.append(path)
+        if path.endswith("/appStoreVersions"):
+            return 200, {"data": [
+                {"id": vid, "attributes": {"versionString": nome, "appStoreState": estado}}
+                for vid, nome, estado, _ in self.versoes]}
+        if path.endswith("/appStoreVersionLocalizations"):
+            vid = path.split("/")[3]
+            if vid == "ALVO":
+                return 200, {"data": [
+                    {"id": "loc-" + loc, "attributes": {"locale": loc, "whatsNew": txt}}
+                    for loc, txt in self.alvo.items()]}
+            for v, _, _, notas in self.versoes:
+                if v == vid:
+                    return 200, {"data": [
+                        {"id": "%s-%s" % (v, loc), "attributes": {"locale": loc, "whatsNew": txt}}
+                        for loc, txt in notas.items()]}
+            return 404, {"errors": [{"title": "nao existe", "detail": vid}]}
+        return 404, {"errors": [{"title": "caminho", "detail": path}]}
+
+    def patch(self, path, data):
+        loc = path.rsplit("/", 1)[1][len("loc-"):]
+        self.alvo[loc] = data["attributes"]["whatsNew"]
+        self.patches.append((loc, data["attributes"]["whatsNew"]))
+        return 200, {"data": data}
+
+
+class ComApple(unittest.TestCase):
+    def ligar(self, apple, pastas):
+        originais = (ip.get, ip.patch, ip.PASTAS_NOTAS)
+        ip.get, ip.patch, ip.PASTAS_NOTAS = apple.get, apple.patch, pastas
+        self.addCleanup(lambda: setattr(ip, "get", originais[0]))
+        self.addCleanup(lambda: setattr(ip, "patch", originais[1]))
+        self.addCleanup(lambda: setattr(ip, "PASTAS_NOTAS", originais[2]))
+
+    def correr(self, f, *a):
+        saida = io.StringIO()
+        with contextlib.redirect_stdout(saida):
+            r = f(*a)
+        return r, saida.getvalue()
+
+
+class LerNotas(unittest.TestCase):
+    def test_um_ficheiro_por_idioma_e_as_duas_pastas(self):
+        a = _pasta({"whatsnew-pt-PT": NOTA_NOVA + "\n", "LEIA-ME.md": "nao conta"})
+        b = _pasta({"whatsnew-en-US": "New in this version.\n"})
+        notas = ip.ler_notas([a, b])
+        self.assertEqual(notas, {"pt-PT": NOTA_NOVA, "en-US": "New in this version."})
+
+    def test_pasta_em_falta_e_ficheiro_vazio_nao_rebentam(self):
+        a = _pasta({"whatsnew-pt-PT": "   \n"})
+        self.assertEqual(ip.ler_notas([a, os.path.join(a, "nao-existe")]), {})
+
+    def test_a_primeira_pasta_manda_quando_o_idioma_repete(self):
+        a = _pasta({"whatsnew-pt-PT": "da pasta das duas lojas"})
+        b = _pasta({"whatsnew-pt-PT": "da pasta so da Apple"})
+        self.assertEqual(ip.ler_notas([a, b])["pt-PT"], "da pasta das duas lojas")
+
+
+class TextoPara(unittest.TestCase):
+    NOTAS = {"pt-PT": "português", "en-US": "english"}
+
+    def test_idioma_exato_e_sem_olhar_a_maiusculas(self):
+        self.assertEqual(ip.texto_para("pt-PT", self.NOTAS), "português")
+        self.assertEqual(ip.texto_para("PT-pt", self.NOTAS), "português")
+
+    def test_mesma_lingua_de_outro_pais(self):
+        self.assertEqual(ip.texto_para("pt-BR", self.NOTAS), "português")
+        self.assertEqual(ip.texto_para("en-GB", self.NOTAS), "english")
+
+    def test_lingua_sem_texto(self):
+        self.assertIsNone(ip.texto_para("fr-FR", self.NOTAS))
+        self.assertIsNone(ip.texto_para("pt-PT", {}))
+
+
+class EscolherNota(unittest.TestCase):
+    NOTAS = {"pt-PT": NOTA_NOVA, "en-US": "New things."}
+
+    def test_nota_nova_vai_tal_como_esta(self):
+        self.assertEqual(ip.escolher_nota("pt-PT", self.NOTAS, {}), (NOTA_NOVA, "nova"))
+
+    def test_nota_ja_publicada_da_lugar_a_nota_de_rede(self):
+        usadas = {"pt-PT": {ip.sem_espacos(NOTA_NOVA)}}
+        texto, motivo = ip.escolher_nota("pt-PT", self.NOTAS, usadas)
+        self.assertEqual(motivo, "repetida")
+        self.assertEqual(texto, ip.NOTA_DE_REDE["pt"])
+        self.assertNotIn("Editar perfil", texto)
+
+    def test_repetida_mesmo_com_espacos_e_maiusculas_diferentes(self):
+        usadas = {"pt-PT": {ip.sem_espacos("  NESTA versão:\n\n• O «+» abre   sempre as opções do prato. ")}}
+        self.assertEqual(ip.escolher_nota("pt-PT", self.NOTAS, usadas)[1], "repetida")
+
+    def test_ingles_repetido_usa_a_rede_em_ingles(self):
+        usadas = {"en-US": {ip.sem_espacos("New things.")}}
+        self.assertEqual(ip.escolher_nota("en-US", self.NOTAS, usadas),
+                         (ip.NOTA_DE_REDE["en"], "repetida"))
+
+    def test_sem_texto_para_o_idioma(self):
+        self.assertEqual(ip.escolher_nota("fr-FR", self.NOTAS, {}), (None, "sem_texto"))
+
+    def test_a_rede_cabe_nas_duas_lojas_e_nao_promete_nada(self):
+        for texto in ip.NOTA_DE_REDE.values():
+            self.assertLessEqual(len(texto), 500)
+            self.assertNotIn("{versao}", texto)
+
+
+class NotasJaPublicadas(ComApple):
+    def test_junta_as_notas_das_versoes_ja_entregues_e_ignora_a_alvo(self):
+        apple = Apple([
+            ("ALVO", "1.0.40", "PREPARE_FOR_SUBMISSION", {"pt-PT": "rascunho"}),
+            ("v39", "1.0.39", "READY_FOR_SALE", {"pt-PT": NOTA_VELHA}),
+            ("v38", "1.0.38", "REPLACED_WITH_NEW_VERSION", {"pt-PT": NOTA_VELHA, "en-US": "Old."}),
+            ("v37", "1.0.37", "REPLACED_WITH_NEW_VERSION", {"pt-PT": None}),
+        ])
+        self.ligar(apple, [])
+        usadas, _ = self.correr(ip.notas_ja_publicadas, "ALVO")
+        self.assertEqual(usadas, {"pt-PT": {ip.sem_espacos(NOTA_VELHA)},
+                                  "en-US": {ip.sem_espacos("Old.")}})
+
+    def test_so_olha_para_as_mais_recentes(self):
+        versoes = [("v%d" % n, "1.0.%d" % n, "REPLACED_WITH_NEW_VERSION", {"pt-PT": "nota %d" % n})
+                   for n in range(1, 13)]
+        apple = Apple(versoes)
+        self.ligar(apple, [])
+        usadas, _ = self.correr(ip.notas_ja_publicadas, "ALVO")
+        self.assertEqual(usadas["pt-PT"], {ip.sem_espacos("nota %d" % n) for n in range(8, 13)})
+
+    def test_apple_a_falhar_nao_rebenta(self):
+        apple = Apple([])
+        apple.get = lambda path, **p: (500, {"errors": [{"title": "erro", "detail": "x"}]})
+        self.ligar(apple, [])
+        usadas, saida = self.correr(ip.notas_ja_publicadas, "ALVO")
+        self.assertEqual(usadas, {})
+        self.assertIn("::warning::", saida)
+
+
+class EscreverNotas(ComApple):
+    def test_nota_nova_e_escrita_e_lida_de_volta(self):
+        apple = Apple([("ALVO", "1.0.40", "PREPARE_FOR_SUBMISSION", {}),
+                       ("v39", "1.0.39", "READY_FOR_SALE", {"pt-PT": NOTA_VELHA})])
+        self.ligar(apple, [_pasta({"whatsnew-pt-PT": NOTA_NOVA})])
+        _, saida = self.correr(ip.escrever_notas, "ALVO", "1.0.40")
+        self.assertEqual(apple.patches, [("pt-PT", NOTA_NOVA)])
+        self.assertNotIn("::warning::", saida)
+        self.assertIn("notas pt-PT ->", saida)
+
+    def test_nota_que_ja_saiu_numa_versao_anterior_nao_se_repete(self):
+        apple = Apple([("ALVO", "1.0.40", "PREPARE_FOR_SUBMISSION", {}),
+                       ("v39", "1.0.39", "READY_FOR_SALE", {"pt-PT": NOTA_VELHA})])
+        self.ligar(apple, [_pasta({"whatsnew-pt-PT": NOTA_VELHA})])
+        _, saida = self.correr(ip.escrever_notas, "ALVO", "1.0.40")
+        self.assertEqual(apple.patches, [("pt-PT", ip.NOTA_DE_REDE["pt"])])
+        self.assertIn("::warning::", saida)
+        self.assertIn("whatsnew-pt-PT", saida)
+
+    def test_a_versao_e_trocada_no_texto(self):
+        apple = Apple([("ALVO", "1.0.40", "PREPARE_FOR_SUBMISSION", {})])
+        self.ligar(apple, [_pasta({"whatsnew-pt-PT": "Versão {versao}: mais rápida."})])
+        self.correr(ip.escrever_notas, "ALVO", "1.0.40")
+        self.assertEqual(apple.patches, [("pt-PT", "Versão 1.0.40: mais rápida.")])
+
+    def test_ficha_com_ingles_usa_a_pasta_so_da_apple(self):
+        apple = Apple([("ALVO", "1.0.40", "PREPARE_FOR_SUBMISSION", {})],
+                      locs_da_alvo=("pt-PT", "en-US"))
+        self.ligar(apple, [_pasta({"whatsnew-pt-PT": NOTA_NOVA}),
+                           _pasta({"whatsnew-en-US": "New: sizes on the dish card."})])
+        self.correr(ip.escrever_notas, "ALVO", "1.0.40")
+        self.assertEqual(dict(apple.patches),
+                         {"pt-PT": NOTA_NOVA, "en-US": "New: sizes on the dish card."})
+
+    def test_sem_ficheiros_de_notas_nao_escreve_nada(self):
+        apple = Apple([("ALVO", "1.0.40", "PREPARE_FOR_SUBMISSION", {})])
+        self.ligar(apple, [os.path.join(tempfile.mkdtemp(), "vazio")])
+        _, saida = self.correr(ip.escrever_notas, "ALVO", "1.0.40")
+        self.assertEqual(apple.patches, [])
+        self.assertIn("::warning::", saida)
+
+
+class RetratoDaFicha(ComApple):
+    def _apple(self, primaria, locs):
+        apple = Apple([])
+
+        def get(path, **params):
+            if path == "/v1/apps/" + ip.APP:
+                return 200, {"data": {"attributes": {"name": "Bora", "primaryLocale": primaria,
+                                                     "bundleId": "pt.boraapp.bora"}}}
+            if path.endswith("/appInfos"):
+                return 200, {"data": [{"id": "info1"}], "included": [
+                    {"type": "appInfoLocalizations", "id": "l%d" % i,
+                     "attributes": {"locale": loc, "name": nome, "subtitle": "Mercado, comida e serviços"}}
+                    for i, (loc, nome) in enumerate(locs)]}
+            return 404, {}
+        apple.get = get
+        return apple
+
+    def test_ficha_certa_nao_avisa(self):
+        self.ligar(self._apple("pt-PT", [("pt-PT", ip.NOME_DA_FICHA)]), [])
+        ok, saida = self.correr(ip.retrato_da_ficha)
+        self.assertTrue(ok)
+        self.assertIn("idioma principal da ficha: pt-PT", saida)
+        self.assertIn("ficha pt-PT: nome='%s'" % ip.NOME_DA_FICHA, saida)
+        self.assertNotIn("::warning::", saida)
+
+    def test_nome_diferente_avisa_sem_rebentar(self):
+        self.ligar(self._apple("pt-PT", [("pt-PT", "Bora App")]), [])
+        ok, saida = self.correr(ip.retrato_da_ficha)
+        self.assertFalse(ok)
+        self.assertIn("::warning::", saida)
+        self.assertIn("Bora App", saida)
+
+    def test_ficha_sem_portugues_de_portugal_avisa(self):
+        self.ligar(self._apple("en-US", [("en-US", ip.NOME_DA_FICHA)]), [])
+        ok, saida = self.correr(ip.retrato_da_ficha)
+        self.assertFalse(ok)
+        self.assertIn("pt-PT", saida)
+        self.assertIn("::warning::", saida)
+
+    def test_apple_a_falhar_so_avisa(self):
+        apple = Apple([])
+        apple.get = lambda path, **p: (_ for _ in ()).throw(RuntimeError("rede"))
+        self.ligar(apple, [])
+        ok, saida = self.correr(ip.retrato_da_ficha)
+        self.assertFalse(ok)
+        self.assertIn("::warning::", saida)
+
+
+class FicheirosDoRepo(unittest.TestCase):
+    """As notas que estao mesmo no repo servem as duas lojas."""
+
+    def test_ha_nota_em_portugues_de_portugal_para_as_duas_lojas(self):
+        notas = ip.ler_notas([os.path.join(RAIZ, "lojas", "notas_de_versao")])
+        self.assertIn("pt-PT", notas)
+
+    def test_cada_nota_cabe_na_play(self):
+        for loc, texto in ip.ler_notas().items():
+            self.assertLessEqual(len(texto), 500, "%s tem %d caracteres (a Play corta aos 500)"
+                                 % (loc, len(texto)))
+
+    def test_o_nome_da_ficha_cabe_nas_duas_lojas(self):
+        self.assertEqual(ip.NOME_DA_FICHA, "Bora — entregas e serviços")
+        self.assertLessEqual(len(ip.NOME_DA_FICHA), 30)
+
+    def test_versao_seguinte_continua_a_ser_a_maior_mais_um(self):
+        self.assertEqual(ip.proximo_nome(["1.0.9", "1.0.10", "1.0.2"]), "1.0.11")
+        self.assertEqual(ip.proximo_nome([]), "1.0.1")
+
+
+if __name__ == "__main__":
+    unittest.main()

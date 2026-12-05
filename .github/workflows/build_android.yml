@@ -316,6 +316,13 @@ jobs:
       #
       #     status: completed (NUNCA 'draft' — draft fica parado na consola a
       #     espera de um clique manual do Danilo).
+      #
+      #     NOTAS DE VERSAO (nota-90 B4, 2026-12-05): 'whatsNewDirectory' manda
+      #     para a Play o "O que ha de novo" de lojas/notas_de_versao/ — um
+      #     ficheiro whatsnew-<idioma> por idioma (hoje so whatsnew-pt-PT, max.
+      #     500 caracteres; o teste nota90_b4_fichas_das_lojas_test.dart vigia).
+      #     E' a MESMA pasta que o ios_publicar.py le para a App Store. So entram
+      #     la idiomas que a ficha da Play tem. Regras em lojas/LEIA-ME.md.
       - name: Upload to Google Play (internal + alpha + production)
         uses: r0adkll/upload-google-play@v1
         with:
@@ -324,6 +331,7 @@ jobs:
           releaseFiles: build/app/outputs/bundle/release/app-release.aab
           tracks: internal,alpha,production
           status: completed
+          whatsNewDirectory: lojas/notas_de_versao
 
       # 12b. Adendo3 (2026-08-16): liga o AVISO DE ATUALIZACAO sozinho — grava
       #      o versionCode publicado em platform_settings.app_latest_version_code

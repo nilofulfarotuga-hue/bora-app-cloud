@@ -3510,6 +3510,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Enter the new password.',
   'Indica a palavra-passe.':
       'Enter the password.',
+  'Indica o email da tua conta Bora. Enviamos-te uma ligação para definires uma palavra-passe nova.':
+      'Enter the email of your Bora account. We will send you a link to set a new password.',
   'Indica o nome do cliente':
       'Enter the customer\'s name',
   'Indica o nome do grupo.':
@@ -3546,12 +3548,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Directions for the courier (optional)',
   'Indique a palavra-passe.':
       'Enter the password.',
-  'Indique o email da sua conta Bora. Enviamos-lhe uma ligação para definir uma palavra-passe nova.':
-      'Enter the email of your Bora account. We will send you a link to set a new password.',
   'Indique o email do parceiro.':
       'Enter the partner\'s email.',
-  'Indique o seu email.':
-      'Enter your email.',
   'Indisponíveis':
       'Unavailable',
   'Indisponível':
@@ -3694,6 +3692,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'More than {0} min have passed. Cancelling now has a cost:',
   'Já passou a hora de fim desta limpeza.':
       'The end time of this cleaning has already passed.',
+  'Já pediste há pouco. Tenta daqui a alguns minutos.':
+      'You asked a moment ago. Try again in a few minutes.',
   'Já pode entrar na sua conta Bora com a palavra-passe nova.':
       'You can now sign in to your Bora account with the new password.',
   'Já poupaste {0}':
@@ -4408,7 +4408,7 @@ const Map<String, String> kStringsEn = <String, String>{
       'We cannot confirm the payment right now. Check the status on the ride screen.',
   'Não conseguimos confirmar o teu pedido MB WAY anterior. Verifica a ligação e tenta de novo.':
       'We could not check your previous MB WAY order. Check your connection and try again.',
-  'Não conseguimos enviar o email neste momento. Tente mais tarde ou fale connosco pelo apoio ao cliente.':
+  'Não conseguimos enviar o email neste momento. Tenta mais tarde ou fala connosco pelo apoio ao cliente.':
       'We cannot send the email at the moment. Try later or get in touch through customer support.',
   'Não conseguimos ler os detalhes agora. Verifica a rede.':
       'We can\'t read the details right now. Check your connection.',
@@ -4566,8 +4566,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Couldn\'t call the courier. Try again.',
   'Não foi possível cobrar. Tenta outra vez.':
       'We could not charge you. Please try again.',
-  'Não foi possível concluir o pedido. Verifique a ligação à internet e tente novamente.':
-      'The order could not be completed. Check your internet connection and try again.',
+  'Não foi possível concluir o pedido. Verifica a ligação à internet e tenta outra vez.':
+      'The request could not be completed. Check your internet connection and try again.',
   'Não foi possível concluir.':
       'Couldn\'t finish this.',
   'Não foi possível concluir. Atualiza a lista e tenta de novo.':
@@ -4618,7 +4618,7 @@ const Map<String, String> kStringsEn = <String, String>{
       'Could not check in. Please try again.',
   'Não foi possível garantir a volta. A corrida não foi pedida — tenta outra vez.':
       'The return trip could not be secured. The ride was not requested — try again.',
-  'Não foi possível gravar a aceitação. Verifique a ligação e tente outra vez.':
+  'Não foi possível gravar a aceitação. Verifica a ligação e tenta outra vez.':
       'Couldn\'t save the acceptance. Check your connection and try again.',
   'Não foi possível gravar agora. Tenta outra vez.':
       'Could not save right now. Please try again.',
@@ -4796,7 +4796,7 @@ const Map<String, String> kStringsEn = <String, String>{
       'We did not receive the payment confirmation. The stop was not added.',
   'Não recebemos a confirmação do pagamento. O destino não mudou.':
       'We did not receive the payment confirmation. The destination did not change.',
-  'Não recebeu? Confirme a pasta de spam antes de pedir outra vez.':
+  'Não recebeste? Vê a pasta de spam antes de pedir outra vez.':
       'Did not receive it? Check your spam folder before requesting again.',
   'Não reembolsado':
       'Not refunded',
@@ -7622,8 +7622,6 @@ const Map<String, String> kStringsEn = <String, String>{
       'See everything you can do on Bora',
   'Verificaremos os teus documentos e dados (24-48h típico).':
       'We\'ll check your documents and details (typically 24-48h).',
-  'Verifique o seu email':
-      'Check your email',
   'Veículo':
       'Vehicle',
   'Vi o documento, tem 18 ou mais':
@@ -7696,6 +7694,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'See the request and send a quote.',
   'Vê o que já fazes e acrescenta actividades':
       'See what you already do and add activities',
+  'Vê o teu email':
+      'Check your email',
   'Vêm 2 profissionais':
       '2 professionals come',
   'Vêm 2 profissionais e acabam em metade do tempo':

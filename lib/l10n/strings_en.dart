@@ -1440,6 +1440,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Arrival scheduled',
   'Chegada prevista por volta das {0}.':
       'Expected arrival around {0}.',
+  'Chegada prevista: {0}':
+      'Expected arrival: {0}',
   'Chegas ao destino em ~{0} min':
       'You arrive at your destination in ~{0} min',
   'Chegaste ao dia {0}: ganhaste {1}!':
@@ -5076,6 +5078,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'The new destination is closer ({0} km in total, {1} km agreed).',
   'O email é o teu acesso e não se altera.':
       'Your email is how you sign in and cannot be changed.',
+  'O estado do teu pedido no ecrã bloqueado, sem som.':
+      'Your order status on the lock screen, with no sound.',
   'O estafeta adianta até {0}; acertas pelo talão.':
       'The courier advances up to {0}; you settle by the receipt.',
   'O estafeta deixa o pedido à tua porta e tira uma foto.':
@@ -5970,6 +5974,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Quote request — {0} have already quoted',
   'Pedido de reserva enviado':
       'Reservation request sent',
+  'Pedido em curso':
+      'Order in progress',
   'Pedido entregue':
       'Order delivered',
   'Pedido enviado ao cliente. Espera que ele aceite.':
@@ -7482,8 +7488,12 @@ const Map<String, String> kStringsEn = <String, String>{
       'Tap to open and accept the order.',
   'Toca para abrir.':
       'Tap to open.',
+  'Toca para acompanhares o teu pedido':
+      'Tap to follow your order',
   'Toca para ouvir':
       'Tap to hear',
+  'Toca para veres o código de levantamento':
+      'Tap to see your pickup code',
   'Tocar para adicionar foto':
       'Tap to add a photo',
   'Todas as lojas':

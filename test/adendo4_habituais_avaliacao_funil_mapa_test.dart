@@ -457,6 +457,8 @@ void main() {
         InterruptoresApp.pedirAvaliacaoLojaDias,
         // 05/12/2026 (nota-90 B7): botão "Ordenar" nas listas de lojas.
         InterruptoresApp.ordenarLojas,
+        // 05/12/2026 (nota-90 B11): pedido em curso no ecrã bloqueado (Android).
+        InterruptoresApp.pedidoEcraBloqueado,
       };
       expect(kInterruptoresApp, doCodigo);
     });

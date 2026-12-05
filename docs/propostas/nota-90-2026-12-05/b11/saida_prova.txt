@@ -1,0 +1,17 @@
+NOTICE:  database "prova_b11" does not exist, skipping
+== PROPOSTA, 1.a vez
+== PROPOSTA, 2.a vez (idempotente)
+== afirmacoes
+OK  o interruptor existe, uma só linha (aplicar duas vezes não duplica)
+OK  categoria cliente (aparece em Definições da plataforma > CLIENTE)
+OK  tem descrição para o painel e não é segredo
+OK  não mexeu em mais nenhuma linha (a que já lá estava ficou igual)
+OK  nasce LIGADO no servidor
+== o admin desliga no painel; PROPOSTA, 3.a vez
+== afirmacoes depois de desligado
+OK  o interruptor existe, uma só linha (aplicar duas vezes não duplica)
+OK  categoria cliente (aparece em Definições da plataforma > CLIENTE)
+OK  tem descrição para o painel e não é segredo
+OK  não mexeu em mais nenhuma linha (a que já lá estava ficou igual)
+OK  o admin desligou e voltar a aplicar NÃO voltou a ligar
+== fim: base prova_b11 apagada

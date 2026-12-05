@@ -47,8 +47,15 @@ String tituloDoEstado(OrderModel o, {DateTime? agora}) {
   // Agendado (30/10/2026): à espera da hora marcada, nunca "À procura de
   // estafeta" (o servidor segura o pedido até 30 min antes).
   if (aEsperaDaHoraMarcada(o, agora ?? DateTime.now())) return 'Pedido agendado';
-  final compras = o.serviceType == OrderServiceType.storeShopping;
-  switch (o.status) {
+  return tituloDoEstadoSemPedido(o.status,
+      compras: o.serviceType == OrderServiceType.storeShopping);
+}
+
+/// O mesmo título só a partir do estado (nota-90 B11, 05/12/2026): o aviso do
+/// ecrã bloqueado usa as mesmas palavras da barra, e quando chega um aviso de
+/// estado com a app fechada só há o estado, não o pedido inteiro.
+String tituloDoEstadoSemPedido(OrderStatus estado, {bool compras = false}) {
+  switch (estado) {
     case OrderStatus.created:
       return compras ? 'Pedido recebido' : 'Pedido enviado à loja';
     case OrderStatus.preparing:

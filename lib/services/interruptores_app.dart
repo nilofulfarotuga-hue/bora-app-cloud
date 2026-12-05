@@ -65,6 +65,10 @@ class InterruptoresApp {
   // categoria. Nasce DESLIGADO na app: sem resposta do servidor fica o botão
   // único "Novidades e promoções" de sempre.
   static const preferenciasNotificacoes = 'feature_preferencias_notificacoes';
+  // 05/12/2026 (nota-90 B11): pedido em curso no ecrã bloqueado do Android
+  // (aviso fixo e silencioso com barra de progresso e hora prevista). Nasce
+  // DESLIGADO na app: sem resposta do servidor não aparece aviso nenhum.
+  static const pedidoEcraBloqueado = 'feature_pedido_ecra_bloqueado';
 
   /// Valor de recurso quando o servidor não responde.
   static const Map<String, Object> _recurso = <String, Object>{
@@ -92,6 +96,7 @@ class InterruptoresApp {
     ordenarLojas: true,
     avaliacoesCliente: false,
     preferenciasNotificacoes: false,
+    pedidoEcraBloqueado: false,
   };
 
   final Map<String, Object?> _cache = <String, Object?>{};

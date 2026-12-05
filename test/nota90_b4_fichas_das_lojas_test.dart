@@ -92,6 +92,49 @@ void main() {
       expect(py, isNot(contains('notas_de_versao.json')));
     });
 
+    test('mexer só em lojas/ ou no script do iPhone publica as três (não só Play e web)',
+        () {
+      // achado-20: o Android e a web saem em qualquer envio que não seja só
+      // .md/.claude/docs; o iPhone tem lista do que o dispara e faltava lojas/.
+      String disparo(String ficheiro, String ate) {
+        final yml = File(ficheiro).readAsStringSync();
+        final inicio = yml.indexOf('\n  push:\n');
+        expect(inicio, greaterThan(0), reason: ficheiro);
+        return yml.substring(inicio, yml.indexOf(ate, inicio));
+      }
+
+      List<String> caminhos(String bloco, String lista) => bloco
+          .substring(bloco.indexOf('    $lista:\n'))
+          .split('\n')
+          .skip(1)
+          .map((l) => l.trim())
+          .where((l) => l.startsWith('- '))
+          .map((l) => l.substring(2).replaceAll(RegExp('["\']'), ''))
+          .toList();
+
+      final iphone = caminhos(
+          disparo('.github/workflows/build_ios.yml', '\n  pull_request:'), 'paths');
+      expect(iphone, contains('lojas/**'));
+      expect(iphone, contains('.github/scripts/ios_*'));
+      // A exceção dos .md vem DEPOIS de lojas/** (a ordem conta no GitHub).
+      expect(iphone.indexOf('!lojas/**.md'), greaterThan(iphone.indexOf('lojas/**')));
+
+      for (final outro in [
+        '.github/workflows/build_android.yml',
+        '.github/workflows/build_web_deploy.yml',
+      ]) {
+        final ignorados =
+            caminhos(disparo(outro, '\n  workflow_dispatch:'), 'paths-ignore');
+        // Os .md não publicam nenhuma das três...
+        expect(ignorados, contains('**.md'), reason: outro);
+        // ...e nem lojas/ nem o script do iPhone estão na lista do que se ignora.
+        for (final i in ignorados) {
+          expect(i.startsWith('lojas') || i.contains('scripts/ios_'), isFalse,
+              reason: '$outro ignora $i');
+        }
+      }
+    });
+
     test('o nome combinado para as duas lojas cabe no limite (30)', () {
       final py = File('.github/scripts/ios_publicar.py').readAsStringSync();
       const nome = 'Bora — entregas e serviços';

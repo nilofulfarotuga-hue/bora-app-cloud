@@ -37,6 +37,14 @@ on:
       - "integration_test/**"
       - "pubspec.yaml"
       - ".github/workflows/build_ios.yml"
+      # nota-90 B4 (05/12/2026): lojas/ tem as notas de versao das DUAS lojas e
+      # .github/scripts/ios_* e' quem as escreve na App Store. O Android e a web
+      # ja saem num push so' disto (nao esta no paths-ignore deles); sem estas
+      # linhas a Play recebia a nota nova e a App Store nao. Os .md de lojas/
+      # ficam de fora porque o Android e a web tambem ignoram "**.md".
+      - "lojas/**"
+      - "!lojas/**.md"
+      - ".github/scripts/ios_*"
   pull_request:
     branches: [autonomous-night-2026-04-29]
     paths:

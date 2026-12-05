@@ -158,7 +158,7 @@ class _AdminAvaliacoesLojasScreenState
         title: Text(esconder ? 'Esconder esta avaliação?' : 'Repor esta avaliação?'),
         content: Text(esconder
             ? 'Ela some para todos os clientes e deixa de contar na nota da loja. As denúncias desta avaliação ficam fechadas como aceitas. Dá para repor depois.'
-            : 'Ela volta a aparecer para os clientes e a contar na nota da loja. As denúncias desta avaliação ficam fechadas como recusadas.'),
+            : 'Ela volta a aparecer para os clientes e a contar na nota da loja. As denúncias desta avaliação ficam fechadas como recusadas. Denúncias novas não a escondem de novo sozinhas: ficam aqui para você analisar.'),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, false),
@@ -228,7 +228,7 @@ class _AdminAvaliacoesLojasScreenState
             Text(
               switch (_filtro) {
                 'denunciadas' =>
-                  'Avaliações que um cliente denunciou e ainda ninguém analisou. Enquanto estão aqui, os clientes não as veem.',
+                  'Avaliações que um cliente denunciou e ainda ninguém analisou. Enquanto estão aqui, os clientes não as veem. Duas exceções continuam visíveis: quando a denúncia é do dono da loja e quando você já tinha reposto a avaliação.',
                 'escondidas' =>
                   'Avaliações que o admin escondeu (flagged_inappropriate = sinalizada como imprópria). Não aparecem para ninguém de fora.',
                 _ =>
@@ -368,6 +368,10 @@ class _AdminAvaliacoesLojasScreenState
       for (final d in (a['denuncias'] as List?) ?? const [])
         Map<String, dynamic>.from(d as Map),
     ];
+    // Só esconde a denúncia por analisar que o servidor marcou "esconde" (a do
+    // dono da loja e a de uma avaliação já reposta ficam registadas e mais nada).
+    final escondidaPorDenuncia = denuncias
+        .any((d) => d['estado'] == 'pendente' && d['esconde'] != false);
     final ocupado = _aModerar.contains(id);
     return Card(
       key: Key('admin_avaliacao_$id'),
@@ -418,8 +422,12 @@ class _AdminAvaliacoesLojasScreenState
                 if (escondida) _etiqueta('Escondida', AppColors.textSecondary),
                 if (privada)
                   _etiqueta('Privada (só a equipe Bora vê)', AppColors.info),
-                if (!escondida && !privada && pendentes == 0)
-                  _etiqueta('Visível para os clientes', AppColors.success),
+                if (!escondida && !privada && !escondidaPorDenuncia)
+                  _etiqueta(
+                      pendentes == 0
+                          ? 'Visível para os clientes'
+                          : 'Continua visível para os clientes',
+                      AppColors.success),
               ],
             ),
             if (comentario.isNotEmpty) ...[
@@ -449,11 +457,29 @@ class _AdminAvaliacoesLojasScreenState
               for (final d in denuncias)
                 Padding(
                   padding: const EdgeInsets.only(top: Spacing.xs),
-                  child: Text(
-                    '• ${_motivos[d['motivo']] ?? d['motivo']}'
-                    '${((d['detalhe'] as String?) ?? '').trim().isEmpty ? '' : ': "${(d['detalhe'] as String).trim()}"'}'
-                    ' — ${d['data'] ?? ''} (${_estadosDenuncia[d['estado']] ?? d['estado']})',
-                    style: const TextStyle(fontSize: 13),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '• ${_motivos[d['motivo']] ?? d['motivo']}'
+                        '${((d['detalhe'] as String?) ?? '').trim().isEmpty ? '' : ': "${(d['detalhe'] as String).trim()}"'}'
+                        ' — ${d['data'] ?? ''} (${_estadosDenuncia[d['estado']] ?? d['estado']})',
+                        style: const TextStyle(fontSize: 13),
+                      ),
+                      if (d['esconde'] == false)
+                        Padding(
+                          padding: const EdgeInsets.only(left: Spacing.md),
+                          child: Text(
+                            d['do_dono'] == true
+                                ? 'Denúncia do dono da loja — não escondeu'
+                                : 'Avaliação já reposta por você — não escondeu de novo',
+                            style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.info),
+                          ),
+                        ),
+                    ],
                   ),
                 ),
             ],
@@ -476,9 +502,12 @@ class _AdminAvaliacoesLojasScreenState
                     onPressed:
                         ocupado ? null : () => _moderar(a, esconder: false),
                     icon: const Icon(Icons.visibility_outlined, size: 18),
-                    label: Text(pendentes > 0 && !escondida
-                        ? 'Recusar denúncia e repor'
-                        : 'Repor'),
+                    label: Text(switch ((pendentes > 0 && !escondida,
+                        escondidaPorDenuncia)) {
+                      (true, true) => 'Recusar denúncia e repor',
+                      (true, false) => 'Recusar denúncia',
+                      _ => 'Repor',
+                    }),
                   ),
               ],
             ),

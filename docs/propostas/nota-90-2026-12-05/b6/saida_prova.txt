@@ -53,6 +53,9 @@ OK  a Eva denuncia a R4
 OK  segunda denúncia da mesma pessoa não duplica
 OK  a Eva lê a sua denúncia (1 linha)
 
+OK  a denúncia de um cliente comum esconde (esconde = true, do_dono = false)
+OK  AVISO no painel: um só (a 2.ª tentativa não repete), gravidade média, com a loja, o motivo, "ficou escondida" e o atalho da moderação
+
 OK  DENUNCIADA: a R4 sai da página do cliente (total 2 -> 1)
 OK  e sai da média (4,0 -> 5,0)
 OK  DENUNCIADA: a R4 sai da leitura direta da tabela (RLS)
@@ -146,5 +149,51 @@ OK  APAGADA: o resumo por IA deixa de ir ao cliente
 OK  nome separado por tabulação, mudança de linha ou espaço que não parte: sai só o primeiro nome
 OK  o que não é só letras (ponto, símbolo, email, número, uma letra, vazio) dá null -> "Cliente"
 OK  nomes normais continuam a sair (com acentos e hífen)
+
+
+OK  o DONO da loja (coluna user_) denuncia uma crítica: recebe a mesma resposta de qualquer cliente
+
+OK  DONO: a denúncia do dono NÃO esconde a avaliação (página do cliente, leitura da tabela e regra)
+
+OK  DONO: a denúncia fica registada (pendente, esconde = false, do_dono = true)
+OK  DONO: o resumo por IA da loja não sai (a avaliação continua à vista)
+OK  DONO: AVISO no painel com gravidade baixa, a dizer que é do dono e que não foi escondida
+
+OK  o dono da loja-3 (só na coluna user_id) denuncia
+
+OK  DONO (coluna user_id): também não esconde
+
+OK  admin: as denúncias dos donos continuam na lista "denunciadas", marcadas do_dono = true e esconde = false
+
+OK  um cliente comum denuncia a mesma avaliação
+
+OK  denúncia normal continua a esconder logo, mesmo depois de o dono ter denunciado (denunciada não aparece)
+
+OK  admin esconde: fecha as 2 denúncias (a do dono e a do cliente)
+OK  admin muda de ideias e repõe
+OK  repor passa a improcedentes as denúncias que a decisão antiga tinha deixado procedentes
+
+OK  denúncia nova de uma avaliação que o admin já repôs: a resposta é a mesma
+
+OK  REPOSTA (depois de escondida): a denúncia nova NÃO a volta a esconder
+OK  o visitante denuncia a R10
+OK  a R10 sai logo da vista (denúncia normal)
+
+OK  admin recusa a denúncia e repõe a R10
+
+OK  a Eva denuncia a R10 já reposta: mesma resposta
+
+OK  REPOSTA: a R10 NÃO volta a esconder-se com a denúncia nova
+
+OK  REPOSTA: a denúncia nova fica pendente na lista do admin (esconde = false, do_dono = false)
+
+OK  REPOSTA: AVISO no painel com gravidade baixa, a dizer que já tinha sido reposta
+
+WARNING:  denunciar_avaliacao: a denuncia ficou gravada mas o aviso ao painel nao (23514: new row for relation "admin_notifications" violates check constraint "prova_avaria")
+OK  com o aviso ao painel avariado de propósito, a denúncia responde ok na mesma
+
+OK  AVISO AVARIADO: a denúncia ficou gravada e escondeu; só o aviso não entrou (a falha fica no registo do servidor)
+OK  cada denúncia nova cria um aviso: 9 denúncias, 8 avisos (só a do aviso avariado ficou sem)
+OK  nenhum aviso leva dados pessoais: nem quem denunciou, nem o texto livre, nem o cliente, nem o comentário
 
 FIM: todas as afirmações passaram

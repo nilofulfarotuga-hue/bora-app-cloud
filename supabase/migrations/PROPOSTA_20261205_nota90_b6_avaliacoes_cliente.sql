@@ -31,7 +31,11 @@
 --      A nota da comida (avaliação da loja) vem separada da nota da entrega
 --      (avaliação do estafeta nos pedidos dessa loja).
 --   8. denunciar_avaliacao: o cliente denuncia; a avaliação sai logo da vista
---      até o admin decidir.
+--      até o admin decidir. Trava de abuso (achado-32): a denúncia do DONO da
+--      loja avaliada e a denúncia de uma avaliação que o admin JÁ REPÔS ficam
+--      registadas mas não escondem (rating_reports.esconde = false). Cada
+--      denúncia nova deixa um aviso no painel (admin_notifications,
+--      event_type 'avaliacao_denunciada').
 --   9. Painel admin: admin_avaliacoes_moderacao (ver) e
 --      admin_moderar_avaliacao (esconder / repor, fecha as denúncias).
 --
@@ -118,6 +122,11 @@ create table if not exists public.rating_reports (
   created_at       timestamptz not null default now(),
   resolvida_em     timestamptz,
   resolvida_por    uuid,
+  -- achado-32: false = fica registada para o admin ver, mas NÃO tira a
+  -- avaliação da vista (denúncia do dono da loja, ou avaliação já reposta).
+  esconde          boolean not null default true,
+  -- achado-32: quem denunciou era, nesse momento, o dono da loja avaliada.
+  do_dono          boolean not null default false,
   unique (rating_id, reporter_user_id)
 );
 create index if not exists rating_reports_pendentes
@@ -136,7 +145,8 @@ create policy rating_reports_ler
 -- Sem políticas de escrita: só as funções SECURITY DEFINER abaixo escrevem.
 
 -- ─────────────────────────────────────────────────────────────────────────────
--- 3. A avaliação tem denúncia por analisar?
+-- 3. A avaliação está fora da vista por causa de uma denúncia por analisar?
+--    Só contam as denúncias que escondem (rating_reports.esconde).
 -- ─────────────────────────────────────────────────────────────────────────────
 create or replace function public.avaliacao_denunciada(p_rating_id uuid)
 returns boolean
@@ -147,7 +157,7 @@ set search_path to 'public'
 as $$
   select exists (
     select 1 from public.rating_reports d
-     where d.rating_id = p_rating_id and d.estado = 'pendente');
+     where d.rating_id = p_rating_id and d.estado = 'pendente' and d.esconde);
 $$;
 revoke all on function public.avaliacao_denunciada(uuid) from public, anon;
 grant execute on function public.avaliacao_denunciada(uuid) to authenticated, service_role;
@@ -620,6 +630,16 @@ grant execute on function public.avaliacoes_loja_cliente(text, integer, integer)
 -- ─────────────────────────────────────────────────────────────────────────────
 -- A avaliação sai logo da vista de todos até o admin decidir. Trava de abuso:
 -- uma denúncia por pessoa e por avaliação, no máximo 10 por dia por pessoa.
+--
+-- achado-32: uma só denúncia de qualquer conta escondia a avaliação de todos.
+-- Duas denúncias ficam REGISTADAS (o admin vê-as) mas NÃO escondem:
+--   · a do dono da loja avaliada (restaurants tem duas colunas de dono, user_ e
+--     user_id, as duas uuid: leem-se as duas);
+--   · a de uma avaliação que o admin já repôs (existe denúncia 'improcedente').
+-- A resposta a quem denuncia é a mesma nos dois casos (não se revela).
+-- Cada denúncia nova deixa um aviso no painel (admin_notifications). Se o aviso
+-- falhar, a denúncia fica gravada na mesma e a falha vai para o registo do
+-- servidor (raise warning).
 create or replace function public.denunciar_avaliacao(
   p_rating_id uuid,
   p_motivo text,
@@ -631,10 +651,15 @@ security definer
 set search_path to 'public'
 as $$
 declare
-  v_uid   uuid := auth.uid();
-  v_autor uuid;
-  v_loja  text;
-  v_n     integer;
+  v_uid     uuid := auth.uid();
+  v_autor   uuid;
+  v_loja    text;
+  v_n       integer;
+  v_nome    text;
+  v_do_dono boolean;
+  v_reposta boolean;
+  v_esconde boolean;
+  v_novas   integer;
 begin
   if v_uid is null then
     raise exception 'not_authenticated' using errcode = '42501';
@@ -678,14 +703,68 @@ begin
     return jsonb_build_object('ok', false, 'error', 'limite_diario');
   end if;
 
-  insert into public.rating_reports (rating_id, reporter_user_id, motivo, detalhe)
-  values (p_rating_id, v_uid, p_motivo, nullif(left(btrim(coalesce(p_detalhe, '')), 500), ''))
+  -- Esta denúncia esconde? Não, se vem do dono da loja ou se o admin já repôs.
+  select nullif(btrim(x.name), ''), (x.user_ = v_uid or x.user_id = v_uid)
+    into v_nome, v_do_dono
+    from public.restaurants x
+   where x.id = v_loja;
+  v_nome    := coalesce(v_nome, 'sem nome');
+  v_do_dono := coalesce(v_do_dono, false);
+  v_reposta := exists (select 1 from public.rating_reports d
+                        where d.rating_id = p_rating_id and d.estado = 'improcedente');
+  v_esconde := not v_do_dono and not v_reposta;
+
+  insert into public.rating_reports (rating_id, reporter_user_id, motivo, detalhe, esconde, do_dono)
+  values (p_rating_id, v_uid, p_motivo,
+          nullif(left(btrim(coalesce(p_detalhe, '')), 500), ''), v_esconde, v_do_dono)
   on conflict (rating_id, reporter_user_id) do nothing;
-  -- A avaliação saiu da vista: o resumo por IA da loja pode citá-la, por isso
-  -- deixa de ir ao cliente até a Edge o refazer sem ela.
-  update public.restaurant_review_summary
-     set so_publicas = false
-   where restaurant_id = v_loja and so_publicas is true;
+  get diagnostics v_novas = row_count;
+  if v_novas = 0 then
+    -- dois toques ao mesmo tempo: a outra chamada já a gravou (e já avisou)
+    return jsonb_build_object('ok', true, 'ja_denunciada', true);
+  end if;
+
+  if v_esconde then
+    -- A avaliação saiu da vista: o resumo por IA da loja pode citá-la, por isso
+    -- deixa de ir ao cliente até a Edge o refazer sem ela.
+    update public.restaurant_review_summary
+       set so_publicas = false
+     where restaurant_id = v_loja and so_publicas is true;
+  end if;
+
+  -- Aviso no painel (PT-BR). Sem dados pessoais: só a loja, o motivo e se ficou
+  -- escondida; nem quem denunciou, nem o texto livre, nem o cliente.
+  begin
+    insert into public.admin_notifications
+      (event_type, severity, entity_type, entity_id, summary, payload, deep_link)
+    values (
+      'avaliacao_denunciada',
+      case when v_esconde then 'medium' else 'low' end,
+      'rating',
+      p_rating_id::text,
+      'Avaliação da loja ' || v_nome || ' denunciada. Motivo: '
+        || case p_motivo
+             when 'ofensiva'       then 'linguagem ofensiva'
+             when 'falsa'          then 'avaliação falsa ou enganosa'
+             when 'spam'           then 'propaganda (spam)'
+             when 'dados_pessoais' then 'mostra dados pessoais de alguém'
+             else 'outro motivo'
+           end
+        || '. '
+        || case
+             when v_esconde then 'Ficou escondida dos clientes até você analisar.'
+             when v_do_dono then 'A denúncia é do dono da loja: a avaliação não foi escondida, continua visível.'
+             else 'Você já tinha reposto esta avaliação: não foi escondida de novo, continua visível.'
+           end,
+      jsonb_build_object(
+        'rating_id', p_rating_id, 'loja_id', v_loja, 'loja', v_nome, 'motivo', p_motivo,
+        'escondida', v_esconde, 'do_dono_da_loja', v_do_dono, 'ja_reposta', v_reposta),
+      '/admin/avaliacoes-lojas');
+  exception when others then
+    raise warning 'denunciar_avaliacao: a denuncia ficou gravada mas o aviso ao painel nao (%: %)',
+      sqlstate, sqlerrm;
+  end;
+
   return jsonb_build_object('ok', true, 'ja_denunciada', false);
 end;
 $$;
@@ -696,6 +775,8 @@ grant execute on function public.denunciar_avaliacao(uuid, text, text) to authen
 -- 9. Painel admin: ver e moderar
 -- ─────────────────────────────────────────────────────────────────────────────
 -- p_filtro: 'denunciadas' (com denúncia por analisar) · 'escondidas' · 'todas'.
+-- 'denunciadas' traz TODAS as que têm denúncia por analisar, também as que não
+-- esconderam (cada denúncia diz 'esconde' e 'do_dono').
 create or replace function public.admin_avaliacoes_moderacao(
   p_filtro text default 'denunciadas',
   p_limite integer default 100
@@ -748,6 +829,8 @@ begin
                               'motivo', x.motivo,
                               'detalhe', x.detalhe,
                               'estado', x.estado,
+                              'esconde', x.esconde,
+                              'do_dono', x.do_dono,
                               'data', to_char(x.created_at at time zone 'Europe/Lisbon', 'DD/MM/YYYY HH24:MI')
                             ) order by x.created_at desc), '[]'::jsonb) as lista
               from public.rating_reports x
@@ -771,6 +854,10 @@ grant execute on function public.admin_avaliacoes_moderacao(text, integer) to au
 -- Esconder (true) ou repor (false) uma avaliação de loja. Fecha as denúncias
 -- por analisar: procedentes se escondeu, improcedentes se repôs. Fica no
 -- registo de ações do admin.
+-- achado-32: repor também passa a 'improcedente' as denúncias que uma decisão
+-- antiga de esconder tinha deixado 'procedente' (a última decisão do admin é
+-- que a avaliação fica). É essa marca que impede denúncias novas de a voltarem
+-- a esconder sozinhas.
 create or replace function public.admin_moderar_avaliacao(p_rating_id uuid, p_esconder boolean)
 returns jsonb
 language plpgsql
@@ -807,6 +894,15 @@ begin
    where d.rating_id = p_rating_id
      and d.estado = 'pendente';
   get diagnostics v_fechadas = row_count;
+
+  if not p_esconder then
+    update public.rating_reports d
+       set estado        = 'improcedente',
+           resolvida_em  = now(),
+           resolvida_por = v_uid
+     where d.rating_id = p_rating_id
+       and d.estado = 'procedente';
+  end if;
 
   perform public.log_admin_action(
     'avaliacao_moderada'::text, 'rating'::text, p_rating_id::text,

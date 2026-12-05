@@ -77,6 +77,7 @@ class AdminNotificationsInboxScreen extends StatefulWidget {
     'support_ticket_new': 'Pedido de ajuda novo',
     'support_user_message': 'Mensagem ao suporte',
     'complaint_high': 'Reclamação grave',
+    'avaliacao_denunciada': 'Avaliação de loja denunciada',
     // Serviços, limpeza, lavagem, reservas
     'new_appointment': 'Marcação nova',
     'appointment_awaiting_confirmation': 'Marcação por confirmar',

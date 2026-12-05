@@ -56,6 +56,18 @@ begin
   raise exception 'assinatura errada: a PROPOSTA devia chamar a de texto';
 end $$;
 
+-- avisos do painel, como em produção (colunas, check da gravidade, só o admin lê; sem gatilhos)
+create table public.admin_notifications (
+  id uuid primary key default gen_random_uuid(), created_at timestamptz not null default now(),
+  event_type text not null,
+  severity text not null check (severity = any (array['low', 'medium', 'high', 'critical'])),
+  entity_type text, entity_id text, summary text not null, payload jsonb default '{}'::jsonb,
+  deep_link text, read_at timestamptz, archived_at timestamptz);
+alter table public.admin_notifications enable row level security;
+create policy admin_notif_select_admin on public.admin_notifications for select to public using (public.is_admin());
+create policy admin_notif_update_admin on public.admin_notifications for update to public using (public.is_admin());
+grant select, update on public.admin_notifications to authenticated;
+
 create table public.platform_settings (
   key text primary key, value jsonb not null, description text, category text,
   updated_at timestamptz default now(), updated_by uuid, is_secret boolean not null default false);
@@ -63,8 +75,10 @@ insert into public.platform_settings (key, value, description, category) values
   ('feature_resumo_avaliacoes_ia', 'true'::jsonb, 'resumo IA', 'partners'),
   ('feature_avaliacao_com_foto', 'true'::jsonb, 'foto', 'cliente');
 
+-- restaurants tem DUAS colunas de dono em produção (user_ e user_id, as duas uuid).
 create table public.restaurants (
-  id text primary key, name text, user_ uuid, avg_rating numeric, ratings_count integer default 0);
+  id text primary key, name text, user_ uuid, user_id uuid, category text,
+  avg_rating numeric, ratings_count integer default 0);
 create table public.products (
   id text primary key, name text, restaurant_id text, is_available boolean default true);
 create table public.orders (

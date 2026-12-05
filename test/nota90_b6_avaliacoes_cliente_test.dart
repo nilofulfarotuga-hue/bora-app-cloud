@@ -17,6 +17,7 @@ import 'dart:io';
 import 'package:bora_app/models/avaliacao_loja.dart';
 import 'package:bora_app/screens/admin/admin_avaliacoes_lojas_screen.dart';
 import 'package:bora_app/screens/admin/admin_menu_registry.dart';
+import 'package:bora_app/screens/admin/admin_notifications_inbox_screen.dart';
 import 'package:bora_app/screens/avaliacoes_loja_screen.dart';
 import 'package:bora_app/services/avaliacoes_loja_service.dart';
 import 'package:bora_app/services/interruptores_app.dart';
@@ -324,6 +325,70 @@ void main() {
       expect(_corpo(sql, 'denunciar_avaliacao'), contains('set so_publicas = false'));
     });
 
+    test('achado-32: a denúncia do dono e a de avaliação já reposta não escondem; cada denúncia avisa o painel',
+        () {
+      // só esconde a denúncia por analisar que o servidor marcou "esconde"
+      expect(sql, contains('esconde          boolean not null default true'));
+      expect(sql, contains('do_dono          boolean not null default false'));
+      expect(_corpo(sql, 'avaliacao_denunciada'),
+          contains("d.estado = 'pendente' and d.esconde"));
+
+      final denunciar = _corpo(sql, 'denunciar_avaliacao');
+      // restaurants tem DUAS colunas de dono: leem-se as duas
+      expect(denunciar, contains('(x.user_ = v_uid or x.user_id = v_uid)'));
+      // já reposta = existe denúncia improcedente para essa avaliação
+      expect(denunciar, contains("d.rating_id = p_rating_id and d.estado = 'improcedente'"));
+      expect(denunciar, contains('v_esconde := not v_do_dono and not v_reposta;'));
+      // o resumo por IA só sai quando a avaliação sai mesmo da vista
+      expect(
+          denunciar.indexOf('if v_esconde then'),
+          allOf(greaterThan(0), lessThan(denunciar.indexOf('set so_publicas = false'))));
+      // a resposta a quem denuncia é uma só (não revela se escondeu)
+      expect(
+          "return jsonb_build_object('ok', true, 'ja_denunciada', false);"
+              .allMatches(denunciar)
+              .length,
+          1);
+      expect(denunciar, isNot(contains("'esconde', v_esconde")),
+          reason: 'a resposta não pode dizer se escondeu');
+      // aviso no painel, com o atalho do ecrã de moderação
+      expect(denunciar, contains('insert into public.admin_notifications'));
+      expect(denunciar,
+          contains('(event_type, severity, entity_type, entity_id, summary, payload, deep_link)'));
+      expect(denunciar, contains("'avaliacao_denunciada',"));
+      expect(denunciar, contains("case when v_esconde then 'medium' else 'low' end"));
+      expect(denunciar, contains("'/admin/avaliacoes-lojas'"));
+      // o aviso nunca leva quem denunciou nem o texto livre
+      final aviso = denunciar.substring(
+          denunciar.indexOf('insert into public.admin_notifications'),
+          denunciar.indexOf('exception when others then'));
+      expect(aviso, isNot(contains('v_uid')));
+      expect(aviso, isNot(contains('p_detalhe')));
+      expect(aviso, isNot(contains('v_autor')));
+      // se o aviso falhar a denúncia fica: a falha vai para o registo, nunca calada
+      expect(denunciar, contains('exception when others then\n    raise warning'));
+
+      // o admin vê quais não esconderam, e repor deixa a marca de "já reposta"
+      final painel = _corpo(sql, 'admin_avaliacoes_moderacao');
+      expect(painel, contains("'esconde', x.esconde"));
+      expect(painel, contains("'do_dono', x.do_dono"));
+      expect(painel, contains("when 'denunciadas' then d.pendentes > 0"));
+      final moderar = _corpo(sql, 'admin_moderar_avaliacao');
+      expect(moderar, contains("and d.estado = 'procedente'"));
+
+      // o atalho do aviso abre mesmo o ecrã de moderação
+      expect(
+          File('lib/main.dart').readAsStringSync(),
+          contains(
+              "'/admin/avaliacoes-lojas': (_) => const AdminAvaliacoesLojasScreen()"));
+      expect(
+          AdminNotificationsInboxScreen.rotaDoAviso(
+              'avaliacao_denunciada', '/admin/avaliacoes-lojas'),
+          '/admin/avaliacoes-lojas');
+      expect(AdminNotificationsInboxScreen.rotuloDoTipo('avaliacao_denunciada'),
+          'Avaliação de loja denunciada');
+    });
+
     test('o resumo por IA só vai ao cliente se foi escrito só com públicas', () {
       final pagina = _corpo(sql, 'avaliacoes_loja_cliente');
       expect(pagina, contains("_definicao_ligada('feature_resumo_avaliacoes_ia', false)"));
@@ -410,6 +475,18 @@ void main() {
         'OK  APAGADA: o resumo por IA deixa de ir ao cliente',
         // revisão B6: o apelido não sai por um espaço esquisito
         'OK  nome separado por tabulação, mudança de linha ou espaço que não parte: sai só o primeiro nome',
+        // achado-32: trava de abuso da denúncia
+        'OK  DONO: a denúncia do dono NÃO esconde a avaliação (página do cliente, leitura da tabela e regra)',
+        'OK  DONO: a denúncia fica registada (pendente, esconde = false, do_dono = true)',
+        'OK  DONO (coluna user_id): também não esconde',
+        'OK  denúncia normal continua a esconder logo, mesmo depois de o dono ter denunciado (denunciada não aparece)',
+        'OK  REPOSTA (depois de escondida): a denúncia nova NÃO a volta a esconder',
+        'OK  REPOSTA: a R10 NÃO volta a esconder-se com a denúncia nova',
+        'OK  REPOSTA: a denúncia nova fica pendente na lista do admin (esconde = false, do_dono = false)',
+        'OK  AVISO no painel: um só (a 2.ª tentativa não repete), gravidade média, com a loja, o motivo, "ficou escondida" e o atalho da moderação',
+        'OK  DONO: AVISO no painel com gravidade baixa, a dizer que é do dono e que não foi escondida',
+        'OK  AVISO AVARIADO: a denúncia ficou gravada e escondeu; só o aviso não entrou (a falha fica no registo do servidor)',
+        'OK  nenhum aviso leva dados pessoais: nem quem denunciou, nem o texto livre, nem o cliente, nem o comentário',
         'FIM: todas as afirmações passaram',
       ]) {
         expect(saida, contains(linha));
@@ -1155,6 +1232,62 @@ void main() {
           isTrue);
       expect(find.byKey(const Key('admin_avaliacoes_min_valor')), findsOneWidget);
       expect(find.text('5'), findsOneWidget);
+    });
+
+    testWidgets('achado-32: denúncia do dono da loja aparece marcada e a avaliação continua visível',
+        (t) async {
+      servidorAdmin();
+      final doDono = Map<String, dynamic>.from(denunciada)
+        ..['denuncias'] = [
+          {
+            'motivo': 'falsa',
+            'detalhe': null,
+            'estado': 'pendente',
+            'esconde': false,
+            'do_dono': true,
+            'data': '04/12/2026 09:30',
+          },
+        ];
+      final jaReposta = Map<String, dynamic>.from(denunciada)
+        ..['id'] = 'r10'
+        ..['denuncias'] = [
+          {
+            'motivo': 'spam',
+            'detalhe': null,
+            'estado': 'pendente',
+            'esconde': false,
+            'do_dono': false,
+            'data': '05/12/2026 10:00',
+          },
+          {
+            'motivo': 'ofensiva',
+            'detalhe': null,
+            'estado': 'improcedente',
+            'esconde': true,
+            'do_dono': false,
+            'data': '04/12/2026 08:00',
+          },
+        ];
+      _respostas['/rpc/admin_avaliacoes_moderacao'] = (_) => [doDono, jaReposta];
+      await t.runAsync(() => abrir(t));
+      // continua na lista das denunciadas, com a denúncia por analisar
+      expect(find.text('1 denúncia por analisar'), findsNWidgets(2));
+      expect(find.text('Denúncia do dono da loja — não escondeu'), findsOneWidget);
+      expect(find.text('Avaliação já reposta por você — não escondeu de novo'),
+          findsOneWidget);
+      expect(find.text('Continua visível para os clientes'), findsNWidgets(2));
+      // não escondeu: o botão recusa a denúncia, não há nada para "repor"
+      expect(find.text('Recusar denúncia'), findsNWidgets(2));
+      expect(find.text('Recusar denúncia e repor'), findsNothing);
+      expect(find.byKey(const Key('admin_avaliacao_esconder_r4')), findsOneWidget);
+    });
+
+    testWidgets('denúncia que esconde: não diz "continua visível"', (t) async {
+      servidorAdmin();
+      await t.runAsync(() => abrir(t));
+      expect(find.text('Continua visível para os clientes'), findsNothing);
+      expect(find.text('Visível para os clientes'), findsNothing);
+      expect(find.text('Denúncia do dono da loja — não escondeu'), findsNothing);
     });
 
     testWidgets('esconder pede confirmação e chama admin_moderar_avaliacao', (t) async {

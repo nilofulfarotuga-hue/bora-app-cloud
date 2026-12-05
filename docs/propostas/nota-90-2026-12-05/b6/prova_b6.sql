@@ -203,6 +203,18 @@ select prova.ok(public.denunciar_avaliacao('11111111-0000-0000-0000-000000000004
 select prova.ok(public.denunciar_avaliacao('11111111-0000-0000-0000-000000000004', 'spam')
                 = '{"ok": true, "ja_denunciada": true}'::jsonb, 'segunda denúncia da mesma pessoa não duplica');
 select prova.ok((select count(*) from public.rating_reports) = 1, 'a Eva lê a sua denúncia (1 linha)');
+-- (achado-32) a denúncia de um cliente comum esconde e deixa UM aviso no painel
+select prova.entra('postgres', '');
+select prova.ok((select esconde and not do_dono from public.rating_reports
+                  where rating_id = '11111111-0000-0000-0000-000000000004'),
+  'a denúncia de um cliente comum esconde (esconde = true, do_dono = false)');
+select prova.ok((select count(*) from public.admin_notifications where event_type = 'avaliacao_denunciada') = 1
+            and (select severity = 'medium' and entity_type = 'rating'
+                    and entity_id = '11111111-0000-0000-0000-000000000004'
+                    and deep_link = '/admin/avaliacoes-lojas'
+                    and summary = 'Avaliação da loja Tasca da Prova denunciada. Motivo: linguagem ofensiva. Ficou escondida dos clientes até você analisar.'
+                   from public.admin_notifications where event_type = 'avaliacao_denunciada'),
+  'AVISO no painel: um só (a 2.ª tentativa não repete), gravidade média, com a loja, o motivo, "ficou escondida" e o atalho da moderação');
 
 -- a R4 some de TODOS os caminhos públicos
 select prova.entra('authenticated', '20000000-0000-0000-0000-000000000002');
@@ -404,6 +416,154 @@ select prova.ok(public._primeiro_nome_publico('  maria  silva') = 'Maria'
             and public._primeiro_nome_publico('Maria-João Costa') = 'Maria-joão'
             and public._primeiro_nome_publico('ÉLIA Santos') = 'Élia',
   'nomes normais continuam a sair (com acentos e hífen)');
+
+-- ── 10. (achado-32) Trava de abuso da denúncia ───────────────────────────────
+-- R8 e R10 são da loja-1 (dono na coluna user_); R9 é da loja-3 (dono só na
+-- coluna user_id). restaurants tem as duas colunas de dono: leem-se as duas.
+select prova.entra('postgres', '');
+insert into auth.users (id, email, raw_app_meta_data) values
+  ('60000000-0000-0000-0000-000000000006', 'dono2@x.pt', '{}');
+insert into public.restaurants (id, name, user_, user_id) values
+  ('loja-3', 'Loja do Segundo Dono', null, '60000000-0000-0000-0000-000000000006');
+insert into public.orders (id, user_id, status, restaurant_id, items, customer_name, is_test_order) values
+  ('00000000-0000-0000-0000-0000000000a8', 'a0000000-0000-0000-0000-00000000000a', 'delivered', 'loja-1', '[{"productId":"bitoque","quantity":1}]', 'Ana Silva', false),
+  ('00000000-0000-0000-0000-0000000000b9', 'b0000000-0000-0000-0000-00000000000b', 'delivered', 'loja-3', '[]', 'Bruno Costa', false),
+  ('00000000-0000-0000-0000-0000000000c0', 'c0000000-0000-0000-0000-00000000000c', 'delivered', 'loja-1', '[{"productId":"bitoque","quantity":1}]', 'Carla Dias', false);
+insert into public.ratings (id, order_id, subject_type, subject_id, stars, comment, tags, is_private, flagged_inappropriate, rater_user_id, created_at) values
+  ('11111111-0000-0000-0000-000000000008', '00000000-0000-0000-0000-0000000000a8', 'partner', 'loja-1', 1, 'CRITICA-QUE-O-DONO-NAO-GOSTA', '{}', false, false,
+     'a0000000-0000-0000-0000-00000000000a', '2026-12-04 10:00:00+00'),
+  ('11111111-0000-0000-0000-000000000009', '00000000-0000-0000-0000-0000000000b9', 'partner', 'loja-3', 2, 'CRITICA-A-LOJA-TRES', '{}', false, false,
+     'b0000000-0000-0000-0000-00000000000b', '2026-12-04 11:00:00+00'),
+  ('11111111-0000-0000-0000-000000000010', '00000000-0000-0000-0000-0000000000c0', 'partner', 'loja-1', 2, 'CRITICA-JA-REPOSTA', '{}', false, false,
+     'c0000000-0000-0000-0000-00000000000c', '2026-12-04 12:00:00+00');
+update public.restaurant_review_summary set so_publicas = true where restaurant_id = 'loja-1';
+
+-- (a) a denúncia do DONO fica registada mas não esconde
+select prova.entra('authenticated', '30000000-0000-0000-0000-000000000003');
+select prova.ok(public.denunciar_avaliacao('11111111-0000-0000-0000-000000000008', 'falsa', 'DETALHE-DO-DONO')
+                = '{"ok": true, "ja_denunciada": false}'::jsonb,
+  'o DONO da loja (coluna user_) denuncia uma crítica: recebe a mesma resposta de qualquer cliente');
+select prova.entra('authenticated', '20000000-0000-0000-0000-000000000002');
+select prova.ok(public.avaliacoes_loja_cliente('loja-1')::text like '%CRITICA-QUE-O-DONO-NAO-GOSTA%'
+            and (select count(*) from public.ratings where id = '11111111-0000-0000-0000-000000000008') = 1
+            and not public.avaliacao_denunciada('11111111-0000-0000-0000-000000000008'),
+  'DONO: a denúncia do dono NÃO esconde a avaliação (página do cliente, leitura da tabela e regra)');
+select prova.entra('postgres', '');
+select prova.ok((select estado = 'pendente' and not esconde and do_dono from public.rating_reports
+                  where rating_id = '11111111-0000-0000-0000-000000000008'),
+  'DONO: a denúncia fica registada (pendente, esconde = false, do_dono = true)');
+select prova.ok((select so_publicas from public.restaurant_review_summary where restaurant_id = 'loja-1') is true,
+  'DONO: o resumo por IA da loja não sai (a avaliação continua à vista)');
+select prova.ok((select severity = 'low' and deep_link = '/admin/avaliacoes-lojas'
+                    and summary = 'Avaliação da loja Tasca da Prova denunciada. Motivo: avaliação falsa ou enganosa. A denúncia é do dono da loja: a avaliação não foi escondida, continua visível.'
+                    and (payload ->> 'escondida')::boolean is false
+                    and (payload ->> 'do_dono_da_loja')::boolean
+                   from public.admin_notifications where entity_id = '11111111-0000-0000-0000-000000000008'),
+  'DONO: AVISO no painel com gravidade baixa, a dizer que é do dono e que não foi escondida');
+select prova.entra('authenticated', '60000000-0000-0000-0000-000000000006');
+select prova.ok(public.denunciar_avaliacao('11111111-0000-0000-0000-000000000009', 'ofensiva')
+                = '{"ok": true, "ja_denunciada": false}'::jsonb, 'o dono da loja-3 (só na coluna user_id) denuncia');
+select prova.entra('authenticated', '20000000-0000-0000-0000-000000000002');
+select prova.ok(public.avaliacoes_loja_cliente('loja-3')::text like '%CRITICA-A-LOJA-TRES%'
+            and not public.avaliacao_denunciada('11111111-0000-0000-0000-000000000009'),
+  'DONO (coluna user_id): também não esconde');
+select prova.entra('authenticated', '40000000-0000-0000-0000-000000000004');
+select prova.ok((select count(*)
+                   from jsonb_array_elements(public.admin_avaliacoes_moderacao('denunciadas')) e
+                  where e ->> 'id' in ('11111111-0000-0000-0000-000000000008', '11111111-0000-0000-0000-000000000009')
+                    and (e ->> 'denuncias_pendentes')::int = 1
+                    and (e -> 'denuncias' -> 0 ->> 'do_dono')::boolean
+                    and not (e -> 'denuncias' -> 0 ->> 'esconde')::boolean) = 2,
+  'admin: as denúncias dos donos continuam na lista "denunciadas", marcadas do_dono = true e esconde = false');
+
+-- (b) a denúncia do dono não protege a avaliação: a de um cliente comum esconde
+select prova.entra('authenticated', 'b0000000-0000-0000-0000-00000000000b');
+select prova.ok(public.denunciar_avaliacao('11111111-0000-0000-0000-000000000008', 'spam')
+                = '{"ok": true, "ja_denunciada": false}'::jsonb, 'um cliente comum denuncia a mesma avaliação');
+select prova.entra('authenticated', '20000000-0000-0000-0000-000000000002');
+select prova.ok(public.avaliacoes_loja_cliente('loja-1')::text not like '%CRITICA-QUE-O-DONO-NAO-GOSTA%'
+            and (select count(*) from public.ratings where id = '11111111-0000-0000-0000-000000000008') = 0,
+  'denúncia normal continua a esconder logo, mesmo depois de o dono ter denunciado (denunciada não aparece)');
+
+-- (c) o admin esconde, depois repõe: denúncias novas já não a escondem
+select prova.entra('authenticated', '40000000-0000-0000-0000-000000000004');
+select prova.ok(public.admin_moderar_avaliacao('11111111-0000-0000-0000-000000000008', true)
+                = '{"ok": true, "escondida": true, "denuncias_fechadas": 2}'::jsonb,
+  'admin esconde: fecha as 2 denúncias (a do dono e a do cliente)');
+select prova.ok(public.admin_moderar_avaliacao('11111111-0000-0000-0000-000000000008', false)
+                = '{"ok": true, "escondida": false, "denuncias_fechadas": 0}'::jsonb, 'admin muda de ideias e repõe');
+select prova.ok((select count(*) from public.rating_reports
+                  where rating_id = '11111111-0000-0000-0000-000000000008' and estado = 'improcedente') = 2,
+  'repor passa a improcedentes as denúncias que a decisão antiga tinha deixado procedentes');
+select prova.entra('authenticated', 'c0000000-0000-0000-0000-00000000000c');
+select prova.ok(public.denunciar_avaliacao('11111111-0000-0000-0000-000000000008', 'ofensiva')
+                = '{"ok": true, "ja_denunciada": false}'::jsonb,
+  'denúncia nova de uma avaliação que o admin já repôs: a resposta é a mesma');
+select prova.entra('authenticated', '20000000-0000-0000-0000-000000000002');
+select prova.ok(public.avaliacoes_loja_cliente('loja-1')::text like '%CRITICA-QUE-O-DONO-NAO-GOSTA%'
+            and (select count(*) from public.ratings where id = '11111111-0000-0000-0000-000000000008') = 1,
+  'REPOSTA (depois de escondida): a denúncia nova NÃO a volta a esconder');
+
+-- (d) o caso direto: denunciada -> o admin recusa a denúncia -> nova denúncia
+select prova.ok(public.denunciar_avaliacao('11111111-0000-0000-0000-000000000010', 'spam', 'DETALHE-LIVRE-912345678')
+                = '{"ok": true, "ja_denunciada": false}'::jsonb, 'o visitante denuncia a R10');
+select prova.ok(public.avaliacoes_loja_cliente('loja-1')::text not like '%CRITICA-JA-REPOSTA%',
+  'a R10 sai logo da vista (denúncia normal)');
+select prova.entra('authenticated', '40000000-0000-0000-0000-000000000004');
+select prova.ok(public.admin_moderar_avaliacao('11111111-0000-0000-0000-000000000010', false)
+                = '{"ok": true, "escondida": false, "denuncias_fechadas": 1}'::jsonb, 'admin recusa a denúncia e repõe a R10');
+select prova.entra('authenticated', 'e0000000-0000-0000-0000-00000000000e');
+select prova.ok(public.denunciar_avaliacao('11111111-0000-0000-0000-000000000010', 'ofensiva')
+                = '{"ok": true, "ja_denunciada": false}'::jsonb, 'a Eva denuncia a R10 já reposta: mesma resposta');
+select prova.entra('authenticated', '20000000-0000-0000-0000-000000000002');
+select prova.ok(public.avaliacoes_loja_cliente('loja-1')::text like '%CRITICA-JA-REPOSTA%'
+            and (select count(*) from public.ratings where id = '11111111-0000-0000-0000-000000000010') = 1,
+  'REPOSTA: a R10 NÃO volta a esconder-se com a denúncia nova');
+select prova.entra('authenticated', '40000000-0000-0000-0000-000000000004');
+select prova.ok((select count(*)
+                   from jsonb_array_elements(public.admin_avaliacoes_moderacao('denunciadas')) e
+                  where e ->> 'id' = '11111111-0000-0000-0000-000000000010'
+                    and (e ->> 'denuncias_pendentes')::int = 1
+                    and exists (select 1 from jsonb_array_elements(e -> 'denuncias') d
+                                 where d ->> 'estado' = 'pendente'
+                                   and not (d ->> 'esconde')::boolean
+                                   and not (d ->> 'do_dono')::boolean)) = 1,
+  'REPOSTA: a denúncia nova fica pendente na lista do admin (esconde = false, do_dono = false)');
+select prova.entra('postgres', '');
+select prova.ok((select severity = 'low'
+                    and summary = 'Avaliação da loja Tasca da Prova denunciada. Motivo: linguagem ofensiva. Você já tinha reposto esta avaliação: não foi escondida de novo, continua visível.'
+                    and (payload ->> 'ja_reposta')::boolean
+                   from public.admin_notifications
+                  where entity_id = '11111111-0000-0000-0000-000000000010' and severity = 'low'),
+  'REPOSTA: AVISO no painel com gravidade baixa, a dizer que já tinha sido reposta');
+
+-- (e) se o aviso ao painel falhar, a denúncia fica gravada na mesma
+alter table public.admin_notifications
+  add constraint prova_avaria check (event_type <> 'avaliacao_denunciada') not valid;
+select prova.entra('authenticated', 'd0000000-0000-0000-0000-00000000000d');
+select prova.ok(public.denunciar_avaliacao('11111111-0000-0000-0000-000000000009', 'spam')
+                = '{"ok": true, "ja_denunciada": false}'::jsonb,
+  'com o aviso ao painel avariado de propósito, a denúncia responde ok na mesma');
+select prova.entra('postgres', '');
+alter table public.admin_notifications drop constraint prova_avaria;
+select prova.ok((select count(*) from public.rating_reports
+                  where rating_id = '11111111-0000-0000-0000-000000000009'
+                    and reporter_user_id = 'd0000000-0000-0000-0000-00000000000d' and esconde) = 1
+            and public.avaliacao_denunciada('11111111-0000-0000-0000-000000000009')
+            and (select count(*) from public.admin_notifications
+                  where entity_id = '11111111-0000-0000-0000-000000000009') = 1,
+  'AVISO AVARIADO: a denúncia ficou gravada e escondeu; só o aviso não entrou (a falha fica no registo do servidor)');
+
+-- (f) um aviso por denúncia nova, e nenhum com dados pessoais
+select prova.ok((select count(*) from public.rating_reports) = 9
+            and (select count(*) from public.admin_notifications where event_type = 'avaliacao_denunciada') = 8,
+  'cada denúncia nova cria um aviso: 9 denúncias, 8 avisos (só a do aviso avariado ficou sem)');
+select prova.ok(not exists (
+                  select 1 from public.admin_notifications n
+                   where n.event_type = 'avaliacao_denunciada'
+                     and (n.summary || ' ' || n.payload::text)
+                         ~* '(DETALHE|912345678|x\.pt|[0-9a-f]0000000-0000-0000-0000-00000000000[0-9a-f]|CRITICA|TEXTO|\m(ana|bruno|carla|duarte|eva|vera|filipe|gil)\M)'),
+  'nenhum aviso leva dados pessoais: nem quem denunciou, nem o texto livre, nem o cliente, nem o comentário');
 
 select prova.entra('postgres', '');
 select 'FIM: todas as afirmações passaram';

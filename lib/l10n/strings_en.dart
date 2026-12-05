@@ -5076,6 +5076,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Your name must be between 2 and 60 characters.',
   'O pagamento MB WAY do teu pedido anterior entrou. Abrimos os teus pedidos.':
       'The MB WAY payment for your previous order went through. We opened your orders.',
+  'O pagamento MB WAY entrou tarde e foi devolvido: o dinheiro volta à tua conta.':
+      'The MB WAY payment arrived late and was refunded: the money goes back to your account.',
   'O pagamento MB WAY entrou tarde e foi devolvido: o dinheiro volta à tua conta. Podes tentar outra vez.':
       'The MB WAY payment arrived late and was refunded: the money goes back to your account. You can try again.',
   'O pagamento MB WAY não avançou':
@@ -5090,6 +5092,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Plan payment is available in the mobile app.',
   'O pagamento do tempo extra não passou. A limpeza acaba à hora marcada.':
       'The extra time payment didn\'t go through. The cleaning ends at the scheduled time.',
+  'O pagamento foi cancelado e não foi cobrado nada.':
+      'The payment was cancelled and nothing was charged.',
   'O pagamento foi cancelado. Não foi cobrado nada; podes tentar outra vez.':
       'The payment was cancelled. Nothing was charged; you can try again.',
   'O pagamento foi feito, mas a ativação falhou. Reabre os Planos para confirmar, ou contacta o suporte.':

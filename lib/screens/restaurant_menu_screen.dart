@@ -46,6 +46,7 @@ import 'client/reservation/reservation_availability_screen.dart';
 import 'product_detail_screen.dart';
 
 import '../l10n/tr.dart';
+import '../widgets/cartao_fidelidade.dart';
 import '../utils/euros.dart';
 import '../widgets/bora/foto_rede.dart';
 
@@ -425,6 +426,15 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen>
         ),
         // 04/11/2026: aviso da loja (about_text) no topo, ao entrar.
         SliverToBoxAdapter(child: AvisoDaLoja(restaurantId: widget.restaurantId)),
+        // 05/12/2026: cartão de fidelidade — só aparece se a loja o ligou.
+        if (widget.restaurant.isPartner)
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: CartaoFidelidadeClienteBanner(
+                  restaurantId: widget.restaurantId),
+            ),
+          ),
         if (destaque != null)
           SliverToBoxAdapter(
             child: ProdutoDestaqueLoja(

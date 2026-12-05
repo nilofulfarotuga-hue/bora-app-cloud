@@ -977,3 +977,11 @@ perguntar: `git push` fora de `ai/`, migrations, mudanças de estrutura e deploy
   de proposito: sem a Edge nova o gatilho chamaria o robo antigo. Testes Flutter nao corridos: PC com 494 MB livres e
   push 403 (sem CI); a VPS tem Flutter mas disco a 87% e sem pacotes, nao se arriscou. Ordem para a Claude.ai em
   `.claude/.ai/missoes/acerto-sem-teste-2026-12-04/BLOCO3-RECIBO-COMO-APLICAR.md`.
+
+- 2026-12-05 (claude-code na nuvem, missao parceiros-fidelidade-relatorio-2026-12-05): o `apply_migration` do Supabase
+  foi recusado pela permissao da sessao ("Denied by user"). Nao contornado (nada de DDL por `execute_sql`). As duas
+  migracoes ficaram como `supabase/migrations/PROPOSTA_20261205_relatorio_semanal_parceiro.sql` e
+  `PROPOSTA_20261205_cartao_fidelidade_loja.sql`, provadas num Postgres de ensaio
+  (`.claude/.ai/missoes/parceiros-fidelidade-relatorio-2026-12-05/ensaio_01_resultado.txt`). A Edge
+  `partner-weekly-report` nao foi publicada de proposito: sem as tabelas e RPCs falharia. Ordem para a Claude.ai em
+  `.claude/.ai/missoes/parceiros-fidelidade-relatorio-2026-12-05/COMO-APLICAR.md`.

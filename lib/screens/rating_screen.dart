@@ -186,16 +186,17 @@ class _RatingScreenState extends State<RatingScreen> {
             : SnackBar(content: Text('Obrigado pela tua avaliação!'.tr)),
       );
       navigator.pop(true);
-      // nota-90 B4: correu tudo bem → o serviço decide se pede a avaliação da
-      // loja de apps (5 estrelas, pedido entregue, prazo, interruptor; nunca
-      // na web nem em contas de demonstração). Nunca lança nem mostra erro.
-      if (avisoGorjeta == null && avisoFoto == null) {
-        unawaited(PedirAvaliacaoLojaService.instance.depoisDeAvaliar(
-          pedido: widget.order,
-          avaliado: widget.subjectType,
-          estrelas: _stars,
-        ));
-      }
+      // nota-90 B4: o serviço decide se pede a avaliação da loja de apps
+      // (5 estrelas, pedido entregue, prazo, interruptor; nunca na web nem em
+      // contas de demonstração). Se a gorjeta ou a foto falhou, fica a saber
+      // e não pede neste pedido (nem depois de avaliar a loja a seguir).
+      // Nunca lança nem mostra erro.
+      unawaited(PedirAvaliacaoLojaService.instance.depoisDeAvaliar(
+        pedido: widget.order,
+        avaliado: widget.subjectType,
+        estrelas: _stars,
+        comPercalco: avisoGorjeta != null || avisoFoto != null,
+      ));
     } catch (e) {
       if (!mounted) return;
       setState(() => _submitting = false);

@@ -53,6 +53,10 @@ enum DecisaoAvaliacaoLoja {
 
   /// Já há um pedido a decorrer neste momento.
   jaAPedir,
+
+  /// A gorjeta ou a foto desta avaliação falhou: a pessoa acabou de ver um
+  /// aviso de erro, não se lhe pede nada a seguir (nem no ecrã da loja).
+  avaliacaoComPercalco,
 }
 
 /// A decisão, sem rede nem relógio escondido: tudo entra por parâmetro.
@@ -194,6 +198,9 @@ class PedirAvaliacaoLojaService {
 
   /// A pior nota dada a cada pedido nesta sessão (estafeta e loja).
   final Map<String, int> _piorNota = <String, int>{};
+
+  /// Pedidos em que a gorjeta ou a foto falhou nesta sessão.
+  final Set<String> _comPercalco = <String>{};
   bool _aPedir = false;
 
   // ── ligações a sério ─────────────────────────────────────────────────────
@@ -231,18 +238,27 @@ class PedirAvaliacaoLojaService {
   ///
   /// Nunca lança e nunca mostra erro: se algo falhar, a pessoa simplesmente
   /// não vê o pedido de avaliação (o erro vai para o registo de depuração).
+  ///
+  /// [comPercalco]: a avaliação ficou gravada mas a gorjeta ou a foto falhou.
+  /// Fica lembrado para o pedido inteiro: se o percalço foi no estafeta, a
+  /// loja avaliada a seguir também não pede.
   Future<DecisaoAvaliacaoLoja> depoisDeAvaliar({
     required OrderModel pedido,
     required RatingSubjectType avaliado,
     required int estrelas,
+    bool comPercalco = false,
   }) async {
     try {
       final anterior = _piorNota[pedido.id];
       final pior =
           (anterior == null || estrelas < anterior) ? estrelas : anterior;
       _piorNota[pedido.id] = pior;
+      if (comPercalco) _comPercalco.add(pedido.id);
       if (faltaAvaliarALoja(pedido, avaliado)) {
         return DecisaoAvaliacaoLoja.faltaAvaliarALoja;
+      }
+      if (_comPercalco.contains(pedido.id)) {
+        return DecisaoAvaliacaoLoja.avaliacaoComPercalco;
       }
       if (_aPedir) return DecisaoAvaliacaoLoja.jaAPedir;
       _aPedir = true;

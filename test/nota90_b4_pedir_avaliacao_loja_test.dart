@@ -549,6 +549,62 @@ void main() {
       expect(m.pedidosNaLoja, 0);
     });
 
+    // Revisão B4: a gorjeta (ou a foto) falhou → a pessoa acabou de ver um
+    // aviso de erro; não é o momento de lhe pedir uma avaliação da app.
+    test('gorjeta falhou ao avaliar o estafeta: a loja com 5 estrelas a seguir NÃO pede',
+        () async {
+      final m = _Mundo();
+      final s = m.servico();
+      final d1 = await s.depoisDeAvaliar(
+          pedido: _pedido(),
+          avaliado: RatingSubjectType.driver,
+          estrelas: 5,
+          comPercalco: true);
+      expect(d1, DecisaoAvaliacaoLoja.faltaAvaliarALoja);
+      final d2 = await s.depoisDeAvaliar(
+          pedido: _pedido(), avaliado: RatingSubjectType.partner, estrelas: 5);
+      expect(d2, DecisaoAvaliacaoLoja.avaliacaoComPercalco);
+      expect(m.pedidosNaLoja, 0);
+      expect(m.registados, isEmpty);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString(chaveUltimoPedidoAvaliacaoLoja(_uid)), isNull,
+          reason: 'não se gasta a vez de quem não viu a caixa');
+    });
+
+    test('foto falhou ao avaliar a loja: não pede; noutro pedido sem percalço pede',
+        () async {
+      final m = _Mundo();
+      final s = m.servico();
+      final d1 = await s.depoisDeAvaliar(
+          pedido: _pedido(),
+          avaliado: RatingSubjectType.partner,
+          estrelas: 5,
+          comPercalco: true);
+      expect(d1, DecisaoAvaliacaoLoja.avaliacaoComPercalco);
+      expect(m.pedidosNaLoja, 0);
+      final d2 = await s.depoisDeAvaliar(
+          pedido: _pedido(id: 'p2'),
+          avaliado: RatingSubjectType.partner,
+          estrelas: 5);
+      expect(d2, DecisaoAvaliacaoLoja.pedir);
+      expect(m.pedidosNaLoja, 1);
+    });
+
+    test('estafeta com 2 estrelas e gorjeta falhada, loja com 5: não pede',
+        () async {
+      final m = _Mundo();
+      final s = m.servico();
+      await s.depoisDeAvaliar(
+          pedido: _pedido(),
+          avaliado: RatingSubjectType.driver,
+          estrelas: 2,
+          comPercalco: true);
+      final d = await s.depoisDeAvaliar(
+          pedido: _pedido(), avaliado: RatingSubjectType.partner, estrelas: 5);
+      expect(d, isNot(DecisaoAvaliacaoLoja.pedir));
+      expect(m.pedidosNaLoja, 0);
+    });
+
     test('loja não parceira: as 5 estrelas ao estafeta já pedem', () async {
       final m = _Mundo();
       final d = await m.servico().depoisDeAvaliar(

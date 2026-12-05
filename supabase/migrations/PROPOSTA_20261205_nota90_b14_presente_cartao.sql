@@ -79,42 +79,25 @@
 --     select public.admin_update_setting('feature_enviar_presente', 'false'::jsonb);
 --   Os cartões já pagos continuam na tabela (é dinheiro de clientes): com o
 --   interruptor desligado ninguém resgata; para devolver, pedir reembolso no
---   painel, um a um. Desfazer o esquema (só sem cartões pagos por resgatar):
---     select cron.unschedule('cartao-presente-expirar');
---     select cron.unschedule('cartao-presente-confirmar-pendentes');
---     select cron.unschedule('presentes-rgpd-limpeza');
---     drop function if exists public.admin_cartao_presente_fechar_reembolso(uuid, text);
---     drop function if exists public.admin_cartao_presente_cancelar_reembolso(uuid);
---     drop function if exists public.admin_cartao_presente_pedir_reembolso(uuid, text);
---     drop function if exists public.admin_cartao_presente_ver(uuid);
---     drop function if exists public.admin_cartoes_presente_listar(text, integer);
---     drop function if exists public.admin_cartoes_presente_resumo(integer);
---     drop function if exists public.cartao_presente_cron_confirmar();
---     drop function if exists public.cartao_presente_expirar();
---     drop function if exists public.cartao_presente_regenerar_codigo(uuid);
---     drop function if exists public.cartoes_presente_meus();
---     drop function if exists public.cartao_presente_resgatar(text);
---     drop function if exists public.cartao_presente_ver(text);
---     drop function if exists public.cartao_presente_marcar_cancelado(uuid, text);
---     drop function if exists public.cartao_presente_marcar_pago(uuid, text, integer);
---     drop function if exists public.cartao_presente_ligar_pagamento(uuid, text, text);
---     drop function if exists public.cartao_presente_criar(uuid, integer, text, text, text);
---     drop function if exists public.admin_presente_apagar_dados(text);
---     drop function if exists public.admin_presentes_listar(integer);
---     drop function if exists public.presente_limpar_dados_antigos();
---     drop function if exists public.presente_para_estafeta(text);
---     drop function if exists public.presente_ver(text);
---     drop function if exists public.presente_meu(text);
---     drop function if exists public.presente_gravar(text, text, text, text);
---     drop table if exists public.cartao_presente_tentativas;
---     drop table if exists public.cartoes_presente;
---     drop table if exists public.pedido_presentes;
---   A carteira: as linhas 'gift_card' já escritas em wallet_transactions NÃO se
---   apagam (o livro é só de acrescentar). Repor a função antiga só se não
---   houver nenhuma linha desse tipo:
---     drop function if exists public.wallet_credit_generic(uuid, integer, text, text, text, text);
---     e recriar a de 5 parâmetros a partir de
---     supabase/migrations/20260430120000_client_wallets.sql.
+--   painel, um a um.
+--   Desfazer o esquema: correr docs/propostas/nota-90-2026-12-05/b14/reverter_b14.sql
+--   (provado na base local por correr_prova.sh: aplica, reverte, confere que não
+--   sobra nada e volta a aplicar). Esse ficheiro:
+--     * RECUSA correr enquanto houver cartões pagos por resgatar;
+--     * pára os 3 crons, apaga 34 das 35 funções deste ficheiro (as 23 do
+--       bloco e as 11 auxiliares; a 35.ª é wallet_credit_generic, que não se
+--       apaga: ver a linha de baixo) e as 3 tabelas. A ordem conta:
+--       _cartao_presente_recusa tem de sair ANTES da tabela cartoes_presente
+--       (usa o tipo da linha);
+--     * a carteira: as linhas 'gift_card' já escritas em wallet_transactions
+--       NÃO se apagam (o livro é só de acrescentar). Só se não houver NENHUMA
+--       é que repõe wallet_credit_generic de 5 parâmetros (cópia do que estava
+--       em produção a 05/12/2026) e tira 'gift_card' da lista de tipos.
+--   ATENÇÃO: NÃO recriar a função antiga a partir de
+--   supabase/migrations/20260430120000_client_wallets.sql: esse ficheiro dá
+--   EXECUTE a "authenticated" (qualquer conta com sessão passava a poder
+--   creditar a própria carteira). Em produção só postgres e service_role a
+--   chamam; o reverter_b14.sql repõe-na assim.
 
 -- ════════════════════════════════════════════════════════════════════════════
 -- 0. Definições (platform_settings). Os dois interruptores nascem DESLIGADOS.
@@ -250,7 +233,10 @@ create index if not exists pedido_presentes_por_apagar_idx on public.pedido_pres
   where dados_apagados_em is null;
 
 alter table public.pedido_presentes enable row level security;
-revoke all on public.pedido_presentes from public, anon;
+-- Em produção as tabelas novas nascem com TODOS os privilégios para anon e
+-- authenticated (privilégios por omissão do esquema public): tira-se tudo e
+-- fica só a leitura, que as políticas filtram.
+revoke all on public.pedido_presentes from public, anon, authenticated;
 grant select on public.pedido_presentes to authenticated;
 
 drop policy if exists pedido_presentes_le_comprador on public.pedido_presentes;
@@ -778,7 +764,7 @@ create index if not exists cartoes_presente_comprador_idx on public.cartoes_pres
 create index if not exists cartoes_presente_estado_idx on public.cartoes_presente (estado, criado_em);
 
 alter table public.cartoes_presente enable row level security;
-revoke all on public.cartoes_presente from public, anon;
+revoke all on public.cartoes_presente from public, anon, authenticated;
 grant select on public.cartoes_presente to authenticated;
 
 drop policy if exists cartoes_presente_le_comprador on public.cartoes_presente;
@@ -809,7 +795,7 @@ create index if not exists cartao_presente_tentativas_conta_idx
   on public.cartao_presente_tentativas (user_id, criado_em desc);
 
 alter table public.cartao_presente_tentativas enable row level security;
-revoke all on public.cartao_presente_tentativas from public, anon;
+revoke all on public.cartao_presente_tentativas from public, anon, authenticated;
 grant select on public.cartao_presente_tentativas to authenticated;
 
 drop policy if exists cartao_presente_tentativas_le_admin on public.cartao_presente_tentativas;
@@ -905,6 +891,11 @@ begin
   -- A conta de visitante é partilhada por muita gente: não compra cartões.
   if exists (select 1 from auth.users u where u.id = p_comprador and lower(u.email) = 'guest@bora.com') then
     return jsonb_build_object('ok', false, 'erro', 'conta_convidado');
+  end if;
+  -- Contas de demonstração (as das lojas de apps e de testes; is_demo_user é a
+  -- função oficial que o extrato do dono usa para as deixar de fora): não compram.
+  if public.is_demo_user(p_comprador) then
+    return jsonb_build_object('ok', false, 'erro', 'conta_demonstracao');
   end if;
   if p_metodo is null or p_metodo not in ('card', 'mbway') then
     return jsonb_build_object('ok', false, 'erro', 'metodo_invalido');
@@ -1206,6 +1197,11 @@ begin
   if exists (select 1 from auth.users u where u.id = v_uid and lower(u.email) = 'guest@bora.com') then
     return jsonb_build_object('ok', false, 'erro', 'conta_convidado');
   end if;
+  -- Nenhum crédito vai para uma conta de demonstração (o extrato do dono
+  -- deixa-as de fora: o dinheiro de um cartão pago desaparecia das contas).
+  if public.is_demo_user(v_uid) then
+    return jsonb_build_object('ok', false, 'erro', 'conta_demonstracao');
+  end if;
 
   perform pg_advisory_xact_lock(hashtextextended('cartao_presente_conta:' || v_uid::text, 0));
   v_falhas := public._cartao_presente_falhas(v_uid);
@@ -1224,8 +1220,10 @@ begin
 
   v_recusa := public._cartao_presente_recusa(v_c, v_uid);
   if v_recusa is not null then
-    -- Passou o prazo e o cron ainda não o marcou: fica marcado já.
-    if v_recusa = 'expirado' and v_c.estado = 'pago' then
+    -- Passou o prazo e o cron ainda não o marcou: fica marcado já. Com um
+    -- reembolso por decidir fica como está (tal como no cron), senão o admin
+    -- deixava de o poder fechar como devolvido.
+    if v_recusa = 'expirado' and v_c.estado = 'pago' and v_c.reembolso_pedido_em is null then
       update public.cartoes_presente
          set estado = 'expirado', expirado_em = now()
        where id = v_c.id;

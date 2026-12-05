@@ -321,6 +321,7 @@ class CartaoPresenteService {
       case 'missing_token':
         return 'Entra na tua conta para usares os cartões-presente.'.tr;
       case 'conta_convidado':
+      case 'conta_demonstracao':
         return 'Cria a tua conta Bora para usares os cartões-presente.'.tr;
       case 'valor_invalido':
         final min = n('min_cents');

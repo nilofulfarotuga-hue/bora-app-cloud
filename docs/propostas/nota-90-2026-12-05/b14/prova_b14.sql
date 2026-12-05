@@ -202,6 +202,7 @@ select prova.ok((public.admin_presente_apagar_dados('4d2b3c4d-0000-0000-0000-000
                 'admin apaga na hora os dados de quem recebeu');
 select prova.ok((select telefone_destinatario is null and apagado_por = 'admin' from public.pedido_presentes
                   where order_id = '4d2b3c4d-0000-0000-0000-000000000004'), 'ficou apagado, com a marca "admin"');
+reset role; -- o registo de ações só o servidor lê (na base local a conta admin não tem grant na tabela)
 select prova.ok((select count(*) = 1 from public.admin_audit_log where action = 'presente_dados_apagados'),
                 'e ficou no registo de ações do admin');
 

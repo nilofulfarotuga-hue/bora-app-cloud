@@ -678,6 +678,13 @@ void main() {
       for (final f in frases) {
         expect(f, isNot(contains('_')), reason: 'nunca um código técnico: $f');
       }
+      // Conta de demonstração (as das lojas de apps): o servidor recusa a
+      // compra e o resgate; o cliente lê a mesma frase da conta de convidado,
+      // nunca o código técnico nem a frase genérica.
+      expect(CartaoPresenteService.mensagemDeErro('conta_demonstracao'),
+          CartaoPresenteService.mensagemDeErro('conta_convidado'));
+      expect(CartaoPresenteService.mensagemDeErro('conta_demonstracao'),
+          isNot(CartaoPresenteService.mensagemDeErro('um_motivo_que_nao_existe')));
       expect(
           CartaoPresenteService.mensagemDeErro('valor_invalido',
               <String, dynamic>{'min_cents': 500, 'max_cents': 15000}),
@@ -1377,6 +1384,108 @@ void main() {
               .every((l) => l.trimLeft().startsWith('--')),
           isTrue,
           reason: 'o bloco de prova fica comentado: nunca corre ao aplicar');
+    });
+
+    // ── acrescentado pelo revisor de dinheiro ────────────────────────────────
+    String corpoDe(String funcao) {
+      final inicio =
+          codigo.indexOf('create or replace function public.$funcao(');
+      expect(inicio, greaterThan(0), reason: funcao);
+      final fim = codigo.indexOf('\n\$\$;', inicio);
+      expect(fim, greaterThan(inicio), reason: funcao);
+      return codigo.substring(inicio, fim);
+    }
+
+    test('contas de demonstração não compram nem resgatam (função oficial)',
+        () {
+      // Regra do dinheiro: nunca crédito a contas de demonstração. A conta de
+      // convidado sozinha não chega: as contas das lojas de apps são outras.
+      expect(corpoDe('cartao_presente_criar'),
+          contains('public.is_demo_user(p_comprador)'));
+      expect(corpoDe('cartao_presente_resgatar'),
+          contains('public.is_demo_user(v_uid)'));
+      // A recusa vem ANTES de se tocar no cartão ou na carteira.
+      final resgatar = corpoDe('cartao_presente_resgatar');
+      expect(resgatar.indexOf('public.is_demo_user(v_uid)'),
+          lessThan(resgatar.indexOf('public.wallet_credit_generic(')));
+      expect(resgatar.indexOf('public.is_demo_user(v_uid)'),
+          lessThan(resgatar.indexOf('for update')));
+    });
+
+    test('as tabelas novas não herdam escrita para quem tem sessão', () {
+      // Em produção, tabela nova em public nasce com TUDO para authenticated
+      // (privilégios por omissão). A RLS segura, mas não se deixa a porta aberta.
+      for (final t in <String>[
+        'pedido_presentes',
+        'cartoes_presente',
+        'cartao_presente_tentativas'
+      ]) {
+        expect(
+            RegExp('revoke\\s+all\\s+on\\s+public\\.$t\\s+from\\s+public,\\s*anon,\\s*authenticated;')
+                .hasMatch(codigo),
+            isTrue,
+            reason: t);
+        expect(
+            RegExp('grant\\s+(insert|update|delete|all)[^;]*on\\s+public\\.$t\\s+to[^;]*authenticated',
+                    caseSensitive: false)
+                .hasMatch(codigo),
+            isFalse,
+            reason: t);
+      }
+    });
+
+    test('a reversão nunca abre a função de crédito a quem tem sessão', () {
+      final reverter = File(
+              'docs/propostas/nota-90-2026-12-05/b14/reverter_b14.sql')
+          .readAsStringSync();
+      final semComentarios = reverter
+          .split('\n')
+          .where((l) => !l.trimLeft().startsWith('--'))
+          .join('\n');
+      // Trava: não corre com dinheiro de clientes por resgatar.
+      expect(semComentarios, contains("where estado = 'pago'"));
+      expect(semComentarios, contains('REVERTER B14 RECUSADO'));
+      // A função antiga volta com as permissões de produção: só o servidor.
+      final grants = RegExp(
+              r'grant\s+[^;]*on\s+function\s+public\.wallet_credit_generic\([^)]*\)\s+to\s+([^;]+);',
+              caseSensitive: false)
+          .allMatches(semComentarios)
+          .map((m) => m.group(1)!.trim())
+          .toList();
+      expect(grants, <String>['service_role']);
+      expect(
+          semComentarios,
+          contains(
+              'revoke all on function public.wallet_credit_generic(uuid, integer, text, text, text) from public, anon, authenticated;'));
+      // O livro da carteira é só de acrescentar: nunca apaga linhas.
+      expect(
+          RegExp(r'delete\s+from\s+public\.(wallet_transactions|client_wallets)',
+                  caseSensitive: false)
+              .hasMatch(semComentarios),
+          isFalse);
+      // A auxiliar que usa o tipo da linha sai antes da tabela.
+      expect(semComentarios.indexOf('_cartao_presente_recusa'),
+          lessThan(semComentarios.indexOf('drop table if exists public.cartoes_presente')));
+      // E a PROPOSTA manda para este ficheiro, avisando do ficheiro antigo.
+      final topo = sql.split('\n').take(120).join('\n');
+      expect(topo, contains('reverter_b14.sql'));
+      expect(topo, contains('NÃO recriar a função antiga'));
+    });
+
+    test('toda a função criada na PROPOSTA sai na reversão (menos a da carteira)',
+        () {
+      final reverter = File(
+              'docs/propostas/nota-90-2026-12-05/b14/reverter_b14.sql')
+          .readAsStringSync();
+      final criadas = RegExp(r'create or replace function public\.(\w+)\(')
+          .allMatches(codigo)
+          .map((m) => m.group(1)!)
+          .toSet();
+      expect(criadas.length, 35);
+      for (final f in criadas) {
+        expect(reverter, contains('drop function if exists public.$f('),
+            reason: f);
+      }
     });
   });
 

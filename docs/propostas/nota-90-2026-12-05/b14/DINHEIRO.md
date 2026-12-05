@@ -55,7 +55,15 @@ corpo da própria função oficial (há um teste que o confere).
 | `cartao_presente_validade_meses` | 24 | Prazo para resgatar |
 | `cartao_presente_resgate_proprio` | `true` | Quem comprou pode resgatar o próprio cartão |
 
-A conta de visitante (`guest@bora.com`) não compra nem resgata.
+A conta de visitante (`guest@bora.com`) não compra nem resgata. As contas de
+demonstração (as das lojas de apps e de testes; a função oficial `is_demo_user`, 22
+contas em produção a 05/12/2026) também não: o servidor recusa com `conta_demonstracao`
+antes de criar o cartão ou de tocar na Carteira. (Acrescentado na revisão de dinheiro:
+a versão inicial só recusava a conta de visitante. O extrato do dono não conta as
+contas de demonstração, por isso um cartão pago por uma delas ficava fora das contas.)
+
+Não há teto próprio para os resgates de um dia: o que se resgata está limitado pelo
+que se vendeu (500 €/dia), e cada resgate tem um pagamento recebido por trás.
 
 ## 4. Pior caso em euros por dia
 
@@ -81,9 +89,10 @@ encontra `resgatado`; (2) a linha da Carteira leva a chave `gift_card:<id>`, que
 UNIQUE em `wallet_transactions`: uma segunda linha rebenta e desfaz a transação
 inteira; (3) se a Carteira responder "já creditado" com o cartão ainda por resgatar,
 não se credita e abre-se um aviso crítico no painel.
-Prova escrita: `prova_b14.sql` (segundo resgate recusado, contas finais batem ao
-cêntimo) e a corrida de `correr_prova.sh` (12 resgates ao mesmo tempo de 3 contas →
-1 aceite). **Não foi corrida** (ver ponto 7).
+Prova corrida na base local (ver ponto 7): `prova_b14.sql` (segundo resgate recusado,
+contas finais batem ao cêntimo), 12 resgates do mesmo cartão ao mesmo tempo de 3
+contas → 1 aceite e UMA linha na Carteira, e 8 créditos com a mesma chave ao mesmo
+tempo → 1 creditou, os outros 7 foram recusados pela própria base (a chave UNIQUE).
 
 **b) Cartão dado como pago sem o dinheiro ter entrado** (pagamento cancelado, de outro
 cartão, ou de outro valor).
@@ -122,6 +131,26 @@ disser "pago" num cartão cancelado, não se reativa sozinho: vai para revisão.
 4. **`stripe-webhook` e o reconciliador veem estes pagamentos como "sem etiqueta"**:
    cada venda gera um aviso `pagamento_sem_etiqueta` no painel. É ruído, não é erro.
    Ensinar o webhook a reconhecer `kind = gift_card` é decisão do dono.
+5. **Alarme falso do vigia do dinheiro** (encontrado na revisão): `vigia_dinheiro_diario`
+   → `vigia_duplicado_carteira` dá alerta CRÍTICO "crédito em duplicado" quando a mesma
+   conta tem duas linhas da Carteira do mesmo tipo e do mesmo valor, sem pedido, em
+   menos de 10 minutos. Quem resgatar dois cartões-presente do mesmo valor seguidos
+   (dois de 20 € recebidos no Natal) dispara esse alerta, sem haver duplicado nenhum
+   (cada linha tem a sua chave `gift_card:<id>`). O vigia fica fora deste bloco e não
+   foi tocado. Correção sugerida, por ordem do dono: o vigia agrupar também por
+   `idempotency_key`, ou deixar de fora o tipo `gift_card`.
+6. **"Destravar (não devolver)" depois de já ter devolvido na Stripe**: o painel não vai
+   à Stripe conferir. Se o dono devolver o dinheiro na Stripe e a seguir carregar em
+   "Destravar" em vez de "Fechar como devolvido", o cartão volta a poder ser resgatado
+   e paga-se duas vezes. Regra de operação: depois de devolver na Stripe, o único botão
+   é "Fechar como devolvido".
+7. **O painel não trava valores absurdos na configuração**: quem é admin pode pôr o
+   mínimo, o máximo ou o teto do dia em qualquer número. Mudar estes números é mexer em
+   dinheiro e pede o "autorizo" do dono; os valores autorizados são os da tabela do
+   ponto 3.
+8. **O aviso crítico "a Carteira já tinha esta chave"** (tranca 3 do ponto 5a) repete-se
+   a cada tentativa de resgate desse cartão: não está limitado a um por dia. É ruído no
+   painel, não é dinheiro.
 
 ## 6. Como se reverte, passo a passo
 
@@ -134,36 +163,83 @@ disser "pago" num cartão cancelado, não se reativa sozinho: vai para revisão.
 3. **Cartões já resgatados:** o saldo está na Carteira de quem resgatou. As linhas
    `gift_card` de `wallet_transactions` não se apagam (o livro é só de acrescentar).
    Tirar saldo a alguém é decisão do dono, caso a caso, fora deste bloco.
-4. **Parar os crons:** `select cron.unschedule('cartao-presente-expirar');`
-   `select cron.unschedule('cartao-presente-confirmar-pendentes');`
-   `select cron.unschedule('presentes-rgpd-limpeza');`
-5. **Tirar o esquema** (só sem cartões pagos por resgatar): a lista de `drop` está no
-   cabeçalho da PROPOSTA, secção "COMO SE REVERTE".
-6. **Repor a função antiga da Carteira** (só se não houver nenhuma linha `gift_card`):
-   `drop function if exists public.wallet_credit_generic(uuid, integer, text, text, text, text);`
-   e recriar a de 5 parâmetros a partir de `supabase/migrations/20260430120000_client_wallets.sql`.
-7. **Edge functions:** apagar `cartao-presente-pagamento` e `cartao-presente-confirmar`.
-8. **App:** com o interruptor desligado, a entrada "Cartão-presente" do Perfil não
+4. **Tirar o esquema:** correr `docs/propostas/nota-90-2026-12-05/b14/reverter_b14.sql`,
+   de uma vez. Esse ficheiro:
+   - **recusa correr** enquanto houver cartões `pago` por resgatar (diz quantos e quanto
+     dinheiro de clientes é);
+   - desliga os dois interruptores e pára os 3 crons;
+   - apaga as 34 funções do bloco (as 23 que se chamam e as 11 auxiliares) e as 3
+     tabelas, pela ordem certa (`_cartao_presente_recusa` sai antes da tabela
+     `cartoes_presente`, senão o `drop` da tabela falha);
+   - **a Carteira:** havendo linhas `gift_card`, não mexe em nada (fica a função de 6
+     parâmetros e o tipo `gift_card`; o livro é só de acrescentar). Não havendo
+     nenhuma, repõe `wallet_credit_generic` de 5 parâmetros (cópia do que estava em
+     produção a 05/12/2026), com as permissões de produção (só `postgres` e
+     `service_role`), e tira `gift_card` da lista de tipos.
+   Provado na base local: aplicar, reverter e comparar com a fotografia de antes
+   (funções, permissões, tabelas, regras e políticas iguais); reverter duas vezes não
+   rebenta; reverter com dinheiro já creditado deixa as linhas da Carteira intactas.
+5. **NUNCA recriar a função antiga a partir de**
+   `supabase/migrations/20260430120000_client_wallets.sql`. Esse ficheiro acaba em
+   `GRANT EXECUTE ... TO authenticated, service_role`: qualquer conta com sessão
+   passava a poder creditar a própria Carteira, sem teto. (A versão inicial deste
+   documento mandava fazer isso; foi corrigido na revisão de dinheiro.)
+6. **Edge functions:** apagar `cartao-presente-pagamento` e `cartao-presente-confirmar`.
+7. **App:** com o interruptor desligado, a entrada "Cartão-presente" do Perfil não
    aparece. Não é preciso versão nova.
 
-## 7. Provas: o que existe e o que NÃO foi corrido
+## 7. Provas: o que foi corrido e o que NÃO foi
 
 - Testes da app: `test/nota90_b14_presente_cartao_test.dart` (verdes).
-- Prova SQL local escrita em `docs/propostas/nota-90-2026-12-05/b14/` (`00_base_local.sql`,
-  `prova_b14.sql`, `prova_b14_corrida_antes.sql`, `prova_b14_corrida_depois.sql`,
-  `correr_prova.sh`). **NÃO FOI CORRIDA:** a Trava do repo recusou o comando (DDL sobre
-  a família `wallet_*` em contexto psql). Não contornei. Quer dizer que o SQL da
-  PROPOSTA **nunca correu em base nenhuma**: pode ter erros que só aparecem ao correr.
-  Correr `bash docs/propostas/nota-90-2026-12-05/b14/correr_prova.sh` antes de aplicar.
+- **Prova SQL local: CORRIDA na revisão de dinheiro** (Postgres local descartável,
+  base `prova_b14`; nunca a produção). Comando:
+  `bash docs/propostas/nota-90-2026-12-05/b14/correr_prova.sh`. A saída inteira está em
+  `saida_prova.txt`, nesta pasta: 206 linhas `OK`, nenhuma falha, acaba em
+  `B14: TUDO CORRIDO ATE AO FIM`.
+  A primeira vez que correu, a prova do implementador parou a meio (uma verificação
+  lia o registo de ações do painel com a sessão de um cliente, que não o pode ler); foi
+  corrigida a verificação, não a PROPOSTA. O implementador não a tinha corrido: a Trava
+  do repo recusou-lhe o comando.
+  O que a prova faz, por ordem:
+  1. reversão: fotografia do esquema, PROPOSTA, `reverter_b14.sql` (recusa com um
+     cartão pago; depois deixa tudo igual à fotografia), reverter outra vez;
+  2. PROPOSTA duas vezes seguidas (pode-se repetir sem estragar);
+  3. `prova_b14.sql`: as verificações do implementador (presente, compra, pagamento,
+     resgate, prazo, devoluções, painel, permissões, contas finais);
+  4. `prova_b14_revisor.sql`, acrescentado na revisão: conta de demonstração não compra
+     nem resgata; 5,00 € e 150,00 € exatos aceites, 4,99 €, 150,01 €, zero, negativo e
+     vazio recusados; teto do dia ao cêntimo (1 cêntimo acima recusa, igual aceita, o
+     por pagar conta, o cancelado liberta, 23h59 conta e 24h01 já não, teto a zero e
+     negativo fecham a venda); limite por conta (o 4.º do dia recusa; definição ilegível
+     volta a 3); prazo (no minuto em que acaba já não resgata); cartão fora do prazo com
+     devolução pedida continua a poder ser fechado no painel; a Carteira já ter a chave
+     do cartão → não credita e avisa;
+  5. o bloco de prova em rollback do fim da PROPOSTA, tal como lá está: dá
+     `RESULT TUDO CERTO` e não deixa nada escrito;
+  6. corridas com ligações a sério ao mesmo tempo (portão de partida, para arrancarem
+     todas no mesmo instante): 12 resgates do mesmo cartão → 1 aceite; 8 compras da
+     mesma conta com limite 3 → 3 aceites; 10 contas a comprar com espaço para um só no
+     teto → 1 aceite e a soma do dia igual ao teto ao cêntimo; em 6 cartões, resgate e
+     pedido de devolução ao mesmo tempo → em cada cartão ganha um só, nunca os dois; 8
+     créditos com a mesma chave → 1 linha;
+  7. contas finais: nenhuma chave repetida, o saldo de todas as carteiras igual à soma
+     do seu histórico, linhas `gift_card` = cartões resgatados;
+  8. reversão com dinheiro já creditado: as linhas da Carteira ficam intactas.
+  A base local traz cópias fiéis das funções e dos gatilhos da Carteira de produção
+  (`00_base_local.sql`); não é a produção. O que só a produção tem (o cron, o cofre das
+  chaves, a chamada à Edge) não foi exercitado.
 - Prova em rollback para produção: bloco comentado no fim da PROPOSTA (acaba sempre em
-  exceção, não deixa nada escrito).
-- As duas Edge functions não foram publicadas nem testadas contra a Stripe.
-- Falta a prova real: comprar um cartão de 5 € e resgatá-lo noutra conta, antes de
+  exceção, não deixa nada escrito). Corrida na base local (passo 5 de cima); em
+  produção quem a corre é o dono, trocando os dois ids por contas reais que não sejam
+  de demonstração.
+- **Não corrido:** as duas Edge functions não foram compiladas, publicadas nem testadas
+  contra a Stripe (foram lidas à mão, linha a linha).
+- **Falta a prova real:** comprar um cartão de 5 € e resgatá-lo noutra conta, antes de
   ligar o interruptor.
 
 ## 8. Ordem para pôr no ar
 
-1. Correr `correr_prova.sh` (tem de acabar em `B14: PROVA SQL COMPLETA` e
-   `resgates aceites em 12 ao mesmo tempo: 1`).
+1. Correr `correr_prova.sh` (tem de acabar em `B14: TUDO CORRIDO ATE AO FIM`, sem
+   nenhuma linha `FALHOU` nem `ERROR`).
 2. Aplicar a PROPOSTA. 3. Publicar as duas Edge. 4. Publicar `web/presente.html`.
 5. Prova real com 1 cartão de 5 €. 6. Só então ligar os interruptores.

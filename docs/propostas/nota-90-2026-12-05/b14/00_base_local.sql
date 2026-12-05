@@ -8,7 +8,7 @@
 --     em produção), _wallet_tx_before_insert, _wallet_tx_append_only,
 --     _wallet_tx_sync_balance, wallet_recompute_balance,
 --     wallet_kinds_fora_do_saldo, _notify_on_cashback, get_setting, _agent_km,
---     _agent_eta_min e _estafeta_atribuido.
+--     _agent_eta_min, _estafeta_atribuido, is_demo_email e is_demo_user.
 --   * is_admin e log_admin_action vão simplificadas (a de produção tem os
 --     emails do dono e a tabela de auditoria completa; aqui só importa quem é
 --     admin e que a chamada de texto existe).
@@ -116,6 +116,43 @@ begin
   end if;
   return null;
 end $function$;
+
+-- is_demo_email / is_demo_user: cópias fiéis de produção (pg_get_functiondef, 05/12/2026).
+-- São a forma oficial de saber se uma conta é de demonstração (o extrato do dono usa-as).
+CREATE OR REPLACE FUNCTION public.is_demo_email(p_email text)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  SELECT CASE
+    WHEN p_email IS NULL OR p_email = '' THEN false
+    ELSE COALESCE((
+      SELECT bool_or(lower(p_email) LIKE pat)
+      FROM jsonb_array_elements_text(
+        COALESCE(
+          (SELECT value FROM public.platform_settings WHERE key = 'admin_demo_email_patterns'),
+          '["demo%@bora.app","teste%@bora.app","prova.%@bora.app","%@boraapp.test","%@test.com","e2e_%","test_%"]'::jsonb
+        )
+      ) AS pat
+    ), false)
+  END
+$function$;
+
+CREATE OR REPLACE FUNCTION public.is_demo_user(p_user_id uuid)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  SELECT CASE
+    WHEN p_user_id IS NULL THEN false
+    WHEN p_user_id IN ('dede0000-0000-4000-8000-000000000001',
+                       'dede0000-0000-4000-8000-000000000003',
+                       'dcdc0000-0000-4000-8000-000000000001') THEN true
+    ELSE COALESCE((SELECT public.is_demo_email(u.email) FROM auth.users u WHERE u.id = p_user_id), false)
+  END
+$function$;
 
 create table public.users (id uuid primary key, name text, email text, phone text);
 

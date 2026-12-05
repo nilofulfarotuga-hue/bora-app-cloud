@@ -70,3 +70,20 @@ Depois de aplicar cada um:
 - Sem ele: o Perfil fica com o botão único "Novidades e promoções" de sempre.
 - Prova local já feita: `.claude/.ai/provas/nota-90-2026-12-05/b12/prova_local_saida.txt` (86 verificações).
 - Voltar atrás: está no cabeçalho do ficheiro.
+
+## 4. Bloco 15 — tempos justos e garantia de pontualidade (ISTO MEXE EM DINHEIRO)
+
+- Ficheiro: `supabase/migrations/PROPOSTA_20261205_nota90_b15_tempos_justos_garantia.sql`
+- Nome da migração: `nota90_b15_tempos_justos_garantia`
+- Não foi submetido: blocos de dinheiro ficam em PROPOSTA (dá tokens ao cliente pela função
+  oficial `add_tokens`). Autorização do Danilo: 05/12/2026 10:02 e adendo 3 das 10:27.
+- O que faz: robô noturno só em SQL (mediana e P80 por loja, dia e faixa), referências por
+  loja e por tipo, promessa "de–até" gravada por pedido, botões "+ minutos" do parceiro a
+  empurrar a promessa, garantia de 200 tokens quando o pedido chega mais de 15 min depois do
+  FIM do intervalo (1 por pedido, 1 por cliente por dia, teto 12 000 tokens por mês), painel.
+- Nasce tudo DESLIGADO (`feature_tempos_justos`, `feature_garantia_pontualidade`), na app e
+  no SQL. A garantia só se liga depois de 7 dias de robô e com 85% ou mais a horas no painel.
+- Prova local já feita: `docs/propostas/nota-90-2026-12-05/b15/saida_prova.txt` (83 OK, com
+  bloco de rollback que deixa 0 tokens) e `saida_prova_revisor.txt` (24 OK, fronteiras e
+  corrida). Revisor de dinheiro: aprovado com correções (notas no e2e_log do B15).
+- Voltar atrás: está no cabeçalho do ficheiro ("COMO SE REVERTE").

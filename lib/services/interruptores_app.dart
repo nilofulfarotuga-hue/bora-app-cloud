@@ -65,6 +65,16 @@ class InterruptoresApp {
   // categoria. Nasce DESLIGADO na app: sem resposta do servidor fica o botão
   // único "Novidades e promoções" de sempre.
   static const preferenciasNotificacoes = 'feature_preferencias_notificacoes';
+  // 05/12/2026 (nota-90 B15): TEMPOS JUSTOS — a promessa de entrega passa a
+  // vir do servidor, em intervalo ("35–45 min · até às 13:10"), igual em todos
+  // os ecrãs. Nasce DESLIGADO: sem resposta do servidor cada ecrã mostra o
+  // tempo que mostrava antes.
+  static const temposJustos = 'feature_tempos_justos';
+  // 05/12/2026 (nota-90 B15, DINHEIRO): GARANTIA DE PONTUALIDADE — pedido
+  // entregue mais de 15 min depois do fim prometido dá tokens ao cliente. Quem
+  // paga é o servidor; na app o interruptor só liga a frase da garantia.
+  // Nasce DESLIGADO.
+  static const garantiaPontualidade = 'feature_garantia_pontualidade';
 
   /// Valor de recurso quando o servidor não responde.
   static const Map<String, Object> _recurso = <String, Object>{
@@ -92,6 +102,8 @@ class InterruptoresApp {
     ordenarLojas: true,
     avaliacoesCliente: false,
     preferenciasNotificacoes: false,
+    temposJustos: false,
+    garantiaPontualidade: false,
   };
 
   final Map<String, Object?> _cache = <String, Object?>{};

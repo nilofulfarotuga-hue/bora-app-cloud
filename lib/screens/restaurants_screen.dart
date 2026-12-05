@@ -32,6 +32,8 @@ import 'restaurant_options_screen.dart';
 
 import '../l10n/tr.dart';
 import '../utils/euros.dart';
+import '../utils/promessa_entrega.dart';
+import '../widgets/promessa_entrega_widgets.dart';
 
 class RestaurantsScreen extends StatefulWidget {
   const RestaurantsScreen({
@@ -667,23 +669,34 @@ class _MetaRow extends StatelessWidget {
   Widget build(BuildContext context) {
     // C6 (29/10/2026): o modo ocupado do parceiro só soma tempo com o interruptor
     // ligado; desligado (de fábrica) o corpo é exatamente o de sempre.
+    // nota-90 · B15: com os TEMPOS JUSTOS ligados o tempo do cartão é a promessa
+    // do servidor (a mesma da página da loja, do carrinho e do checkout);
+    // desligados (de fábrica) `promessa` vem a null e o tempo é o de sempre.
     return ModoOcupadoLigado(
-      builder: (context, ocupadoLigado) => _corpo(context, ocupadoLigado),
+      builder: (context, ocupadoLigado) => PromessaEntregaDaLoja(
+        restaurantId: business.id,
+        cliente: context.watch<CartStore>().deliveryLocation,
+        builder: (context, promessa) =>
+            _corpo(context, ocupadoLigado, promessa),
+      ),
     );
   }
 
-  Widget _corpo(BuildContext context, bool ocupadoLigado) {
+  Widget _corpo(
+      BuildContext context, bool ocupadoLigado, PromessaEntrega? promessa) {
     final cart = context.watch<CartStore>();
     final store = context.watch<RestaurantStore>();
     final client = cart.deliveryLocation;
     final pickup = business.location;
     final distanceKm = OrderEtaService.distanceKmBetween(client, pickup);
-    final window = OrderEtaService.deliveryWindowMinutes(
-      clientLocation: client,
-      restaurantLocation: pickup,
-      extraMinutes:
-          ocupadoLigado ? business.extraOcupadoEm(DateTime.now()) : 0,
-    );
+    final window = promessa != null
+        ? (promessa.deMin, promessa.ateMin)
+        : OrderEtaService.deliveryWindowMinutes(
+            clientLocation: client,
+            restaurantLocation: pickup,
+            extraMinutes:
+                ocupadoLigado ? business.extraOcupadoEm(DateTime.now()) : 0,
+          );
     final fee = distanceKm == null
         ? null
         : PricingService.estimatedDeliveryFee(

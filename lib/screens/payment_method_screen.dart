@@ -49,6 +49,7 @@ import '../widgets/valor_com_risco.dart';
 import '../l10n/tr.dart';
 import '../widgets/mbway_espera_pedido_dialog.dart';
 import '../utils/euros.dart';
+import '../widgets/promessa_entrega_widgets.dart';
 import 'complete_profile_screen.dart' show garantirContactoDoCliente;
 
 /// Mensagem única do bloqueio de "Em breve" no pagamento (PT-PT).
@@ -840,6 +841,17 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen>
                                   ),
                         ),
                         const SizedBox(height: 12),
+                        // nota-90 · B15: a promessa de entrega (a mesma da
+                        // lista, da loja e do carrinho). Sem TEMPOS JUSTOS
+                        // ligados não desenha nada.
+                        if (!isErrand &&
+                            !cartStore.isTakeaway &&
+                            !AgendarPedidoEstado.instance
+                                .escolhaPara(cartStore.vendorRestaurantId))
+                          LinhaPromessaEntrega(
+                            restaurantId: cartStore.vendorRestaurantId,
+                            cliente: cartStore.deliveryLocation,
+                          ),
                         // FAVORES (errand) — breakdown do favor: SEM subtotal €0,
                         // SEM entrega €2,50, SEM taxa de serviço/15%.
                         if (isErrand) ...[

@@ -56,6 +56,11 @@ class InterruptoresApp {
   // (mais perto, mais rápido, mais barato, melhor nota, mais pedidos). Nasce
   // LIGADO; desligado, as listas voltam à ordem de antes.
   static const ordenarLojas = 'feature_ordenar_lojas';
+  // nota-90 · B6 (05/12/2026): página de avaliações da loja para o cliente
+  // (ler as dos outros, denunciar, polegar por prato, "Mais gostado"). Sem
+  // resposta do servidor fica DESLIGADA: as funções dela só existem depois da
+  // migração do bloco.
+  static const avaliacoesCliente = 'feature_avaliacoes_cliente';
 
   /// Valor de recurso quando o servidor não responde.
   static const Map<String, Object> _recurso = <String, Object>{
@@ -81,6 +86,7 @@ class InterruptoresApp {
     pedirAvaliacaoLoja: true,
     pedirAvaliacaoLojaDias: 90,
     ordenarLojas: true,
+    avaliacoesCliente: false,
   };
 
   final Map<String, Object?> _cache = <String, Object?>{};

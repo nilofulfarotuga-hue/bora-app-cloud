@@ -13,6 +13,7 @@ import '../services/interruptores_app.dart';
 import '../services/pedir_avaliacao_loja_service.dart';
 import '../services/tip_service.dart';
 import '../utils/safe_image_picker.dart';
+import '../widgets/avaliacoes/votos_pratos.dart';
 import '../widgets/bora/bora_accent_button.dart';
 import '../widgets/bora/bora_screen_app_bar.dart';
 import '../widgets/tip_selector.dart';
@@ -282,6 +283,18 @@ class _RatingScreenState extends State<RatingScreen> {
                   desativada: _submitting,
                   aoEscolher: _escolherFoto,
                   aoRemover: () => setState(() => _fotoBytes = null),
+                ),
+              ],
+              // nota-90 · B6: polegar para cima/baixo por prato (grava ao
+              // tocar; o próprio widget não aparece com o interruptor desligado).
+              if (_avaliaLoja) ...[
+                const SizedBox(height: 16),
+                VotosPratos(
+                  orderId: widget.order.id,
+                  pratos: [
+                    for (final i in widget.order.items)
+                      (productId: i.productId, nome: i.name),
+                  ],
                 ),
               ],
               // BUG 9 — esconder gorjeta em CASH. Em CASH não há como cobrar

@@ -29,6 +29,7 @@ import 'admin_audit_log_screen.dart';
 import 'admin_businesses_screen.dart';
 import 'admin_cancellation_requests_screen.dart';
 import 'admin_autorizacao_promocoes_screen.dart';
+import 'admin_avaliacoes_lojas_screen.dart';
 import 'admin_carrinhos_abandonados_screen.dart';
 import 'admin_cancellations_screen.dart';
 import 'admin_carwash_screen.dart';
@@ -1258,6 +1259,17 @@ List<AdminMenuSection> adminMenuSections() => [
       color: AppColors.primary,
       builder: () => const AdminHomeBannersScreen(),
       keywords: const ['faixas', 'banners', 'home', 'inicial', 'pagina', 'marketing', 'promocoes', 'campanha', 'destaque', 'patrocinado', 'ctr', 'cliques'],
+    ),
+    // nota-90 · B6 (05/12/2026): moderação das avaliações que os clientes leem.
+    AdminMenuItem(
+      id: 'clientes_avaliacoes_lojas_moderacao',
+      title: 'Avaliações das lojas (moderação)',
+      subtitle: 'Ver as avaliações que os clientes leem, as denúncias, esconder ou repor, ligar/desligar a página e escolher os votos do "Mais gostado"',
+      icon: Icons.rate_review_outlined,
+      color: Colors.amber,
+      builder: () => const AdminAvaliacoesLojasScreen(),
+      keywords: const ['avaliacoes', 'lojas', 'moderacao', 'denuncias', 'denunciar', 'esconder', 'repor', 'mais gostado', 'polegar', 'estrelas', 'comentarios'],
+      badge: 'novo',
     ),
     ],
   ),

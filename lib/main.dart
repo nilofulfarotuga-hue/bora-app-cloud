@@ -68,6 +68,7 @@ import 'screens/admin/admin_tvde_access_requests_screen.dart';
 import 'screens/admin/admin_tvde_noshows_screen.dart';
 import 'screens/admin/admin_tvde_reservas_screen.dart';
 import 'screens/admin/admin_cleaning_cleaners_screen.dart';
+import 'screens/admin/admin_avaliacoes_lojas_screen.dart';
 import 'screens/admin/admin_ratings_screen.dart';
 import 'screens/admin/admin_skill_suggestions_metrics_screen.dart';
 import 'screens/admin/admin_acertos_semana_screen.dart';
@@ -1203,6 +1204,9 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
           // nota-90 (achado-9): destino do aviso `mbway_falhas_dia`.
           '/admin/mbway-falhas': (_) => const AdminMbwayFalhasScreen(),
           '/admin/fotos-nosso-servidor': (_) => const AdminEspelhoFotosScreen(),
+          // nota-90 · B6: é AQUI que abre o aviso "avaliação denunciada"
+          // (deep_link gravado por denunciar_avaliacao).
+          '/admin/avaliacoes-lojas': (_) => const AdminAvaliacoesLojasScreen(),
           // Acertos da semana (2026-09-07) — é AQUI que o aviso do fecho abre.
           // Faltava esta linha: o push do digest mandava '/admin/acertos-semana'
           // e, como a rota não existia, tocar no aviso não abria nada. O ecrã

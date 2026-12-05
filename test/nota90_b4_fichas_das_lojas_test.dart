@@ -116,10 +116,14 @@ void main() {
 
       final iphone = caminhos(
           disparo('.github/workflows/build_ios.yml', '\n  pull_request:'), 'paths');
-      expect(iphone, contains('lojas/**'));
+      // Escrito em dois bocados de propósito: barra e asterisco seguidos fazem
+      // o anti_trapaca.py ler o resto do ficheiro como comentário e deixar de
+      // contar os testes que vêm a seguir.
+      const lojas = 'lojas/' '**';
+      expect(iphone, contains(lojas));
       expect(iphone, contains('.github/scripts/ios_*'));
-      // A exceção dos .md vem DEPOIS de lojas/** (a ordem conta no GitHub).
-      expect(iphone.indexOf('!lojas/**.md'), greaterThan(iphone.indexOf('lojas/**')));
+      // A exceção dos .md vem DEPOIS da pasta inteira (a ordem conta no GitHub).
+      expect(iphone.indexOf('!$lojas.md'), greaterThan(iphone.indexOf(lojas)));
 
       for (final outro in [
         '.github/workflows/build_android.yml',

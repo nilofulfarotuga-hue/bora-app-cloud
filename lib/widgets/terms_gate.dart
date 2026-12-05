@@ -286,6 +286,9 @@ class _TermosPorCimaState extends State<_TermosPorCima> {
         appBar: AppBar(
           backgroundColor: Colors.white,
           foregroundColor: AppColors.primary,
+          // achado-28: o tema põe os ícones das barras a branco; sem isto o
+          // "fechar" não se via e a pessoa ficava presa nos termos.
+          iconTheme: const IconThemeData(color: AppColors.primary),
           elevation: 0,
         ),
         body: _EcraDosTermos(

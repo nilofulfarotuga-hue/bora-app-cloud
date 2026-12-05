@@ -269,4 +269,46 @@ void main() {
     expect(r.fim, MbwayFimEspera.tempoEsgotado);
     await t.pump(const Duration(seconds: 5));
   });
+
+  testWidgets(
+      'achado-35: pagou no banco e voltou depois do prazo — a última leitura manda, não lê "tempo esgotado"',
+      (t) async {
+    var dormiu = Duration.zero;
+    // O servidor já tem o pedido pago, mas responde devagar (rede a acordar).
+    final r = await _abrir(
+      t,
+      ler: (_) async {
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+        return 'paid';
+      },
+      saltoDoRelogio: () => dormiu,
+    );
+    expect(find.textContaining('4:00'), findsOneWidget);
+    // O telemóvel suspendeu a Bora 5 minutos enquanto o cliente aprovava.
+    dormiu = const Duration(minutes: 5);
+    await t.pump(const Duration(seconds: 1));
+    await t.pump(const Duration(milliseconds: 400));
+    await t.pump();
+    expect(r.fechou, isTrue);
+    expect(r.fim, MbwayFimEspera.pago, reason: 'quem pagou não pode ler "tempo esgotado"');
+    expect(r.valor, isTrue);
+    await t.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets('achado-35: voltou depois do prazo e o servidor não responde — fecha como tempo esgotado',
+      (t) async {
+    var dormiu = Duration.zero;
+    final r = await _abrir(
+      t,
+      ler: (_) async => throw Exception('sem rede'),
+      saltoDoRelogio: () => dormiu,
+    );
+    dormiu = const Duration(minutes: 5);
+    await t.pump(const Duration(seconds: 1));
+    await t.pump();
+    expect(r.fechou, isTrue);
+    expect(r.fim, MbwayFimEspera.tempoEsgotado);
+    expect(r.valor, isFalse);
+    await t.pump(const Duration(seconds: 5));
+  });
 }

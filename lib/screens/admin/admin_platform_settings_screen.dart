@@ -815,7 +815,8 @@ class _AdminPlatformSettingsScreenState extends State<AdminPlatformSettingsScree
       final erro = _validaTaxaPedidoPequeno(s.key, parsed) ??
           _validaFavoresRecibos(s.key, parsed) ??
           erroDepositoVolta(s.key, parsed) ??
-          erroPedirAvaliacaoLoja(s.key, parsed);
+          erroPedirAvaliacaoLoja(s.key, parsed) ??
+          erroAlertaMbway(s.key, parsed);
       if (erro != null) {
         if (mounted) {
           ScaffoldMessenger.of(context)
@@ -1378,6 +1379,29 @@ String? erroPedirAvaliacaoLoja(String key, Object? valor) {
       }
       return null;
     case 'feature_pedir_avaliacao_loja':
+      return valor is bool ? null : 'Use true (liga) ou false (desliga).';
+    default:
+      return null;
+  }
+}
+
+/// [nota-90 achado-37 · 05/12/2026] Validação das três chaves do alerta de falhas
+/// do MB WAY. Sem isto, "50%" ou "muitas" gravava-se como texto e o alerta do
+/// servidor passava a ler o valor padrão sem ninguém saber. Devolve a mensagem
+/// de erro (PT-BR) ou `null`.
+String? erroAlertaMbway(String key, Object? valor) {
+  switch (key) {
+    case 'mbway_alerta_falha_pct':
+      if (valor is! num || valor < 0 || valor > 100) {
+        return 'Use um número entre 0 e 100, sem o sinal de % (30 = avisar quando 30% das tentativas falham).';
+      }
+      return null;
+    case 'mbway_alerta_falha_min_tentativas':
+      if (valor is! num || valor != valor.roundToDouble() || valor < 1) {
+        return 'Use um número INTEIRO a partir de 1 (5 = só avisar em dias com pelo menos 5 tentativas).';
+      }
+      return null;
+    case 'mbway_alerta_falha_ativo':
       return valor is bool ? null : 'Use true (liga) ou false (desliga).';
     default:
       return null;

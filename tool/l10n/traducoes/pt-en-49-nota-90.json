@@ -2,5 +2,9 @@
  "Aprova na app MB WAY. Não precisas de voltar a carregar em nada aqui: assim que aprovares, o pedido segue sozinho.": "Approve it in the MB WAY app. You don't need to tap anything else here: as soon as you approve, your order goes ahead on its own.",
  "O MB WAY recusou o pedido para este número. Confirma se é o número que tens na app MB WAY e se o limite de compras da app chega para este valor.": "MB WAY declined the request for this number. Check that it is the number you use in the MB WAY app and that the app's purchase limit covers this amount.",
  "O pagamento foi recusado na app MB WAY.": "The payment was declined in the MB WAY app.",
- "Tens ainda {0} para aprovar": "You still have {0} to approve"
+ "Tens ainda {0} para aprovar": "You still have {0} to approve",
+ "Já pediste há pouco. Tenta daqui a alguns minutos.": "You asked a moment ago. Try again in a few minutes.",
+ "O pagamento MB WAY entrou tarde e foi devolvido: o dinheiro volta à tua conta. Podes tentar outra vez.": "The MB WAY payment arrived late and was refunded: the money goes back to your account. You can try again.",
+ "O pagamento foi cancelado. Não foi cobrado nada; podes tentar outra vez.": "The payment was cancelled. Nothing was charged; you can try again.",
+ "O MB WAY recusou o pagamento. Não foi cobrado nada; confirma o número e o limite na app MB WAY e tenta outra vez.": "MB WAY declined the payment. Nothing was charged; check the number and the limit in the MB WAY app and try again."
 }

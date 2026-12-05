@@ -100,4 +100,31 @@ void main() {
     expect(fonte, contains('if (kChavesAlertaMbway.contains(key)) return true;'));
     expect(fonte, contains('if (kChavesAlertaMbway.contains(key)) return false;'));
   });
+
+  test('achado-37: o painel recusa valores sem sentido nas 3 definições do alerta', () {
+    const pct = 'mbway_alerta_falha_pct';
+    expect(erroAlertaMbway(pct, 30), isNull);
+    expect(erroAlertaMbway(pct, 0), isNull);
+    expect(erroAlertaMbway(pct, 100), isNull);
+    expect(erroAlertaMbway(pct, 12.5), isNull);
+    expect(erroAlertaMbway(pct, 101), isNotNull);
+    expect(erroAlertaMbway(pct, -1), isNotNull);
+    expect(erroAlertaMbway(pct, '50%'), isNotNull);
+    const min = 'mbway_alerta_falha_min_tentativas';
+    expect(erroAlertaMbway(min, 5), isNull);
+    expect(erroAlertaMbway(min, 1), isNull);
+    expect(erroAlertaMbway(min, 0), isNotNull);
+    expect(erroAlertaMbway(min, 2.5), isNotNull);
+    expect(erroAlertaMbway(min, 'muitas'), isNotNull);
+    const ativo = 'mbway_alerta_falha_ativo';
+    expect(erroAlertaMbway(ativo, true), isNull);
+    expect(erroAlertaMbway(ativo, false), isNull);
+    expect(erroAlertaMbway(ativo, 1), isNotNull);
+    expect(erroAlertaMbway(ativo, 'sim'), isNotNull);
+    // Outras chaves não são com esta validação.
+    expect(erroAlertaMbway('delivery_fee_base', 'x'), isNull);
+    // E a validação está mesmo ligada ao gravar.
+    final fonte = File('lib/screens/admin/admin_platform_settings_screen.dart').readAsStringSync();
+    expect(fonte, contains('erroAlertaMbway(s.key, parsed)'));
+  });
 }

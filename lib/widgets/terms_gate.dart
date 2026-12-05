@@ -215,7 +215,7 @@ class _TermsGateState extends State<TermsGate> {
     } catch (e) {
       if (mounted) {
         setState(() => _erro =
-            'Não foi possível gravar a aceitação. Verifique a ligação e tente outra vez.'.tr);
+            'Não foi possível gravar a aceitação. Verifica a ligação e tenta outra vez.'.tr);
       }
     } finally {
       if (mounted) setState(() => _aGravar = false);
@@ -271,7 +271,7 @@ class _TermosPorCimaState extends State<_TermosPorCima> {
     } catch (e) {
       if (mounted) {
         setState(() => _erro =
-            'Não foi possível gravar a aceitação. Verifique a ligação e tente outra vez.'.tr);
+            'Não foi possível gravar a aceitação. Verifica a ligação e tenta outra vez.'.tr);
       }
     } finally {
       if (mounted) setState(() => _aGravar = false);

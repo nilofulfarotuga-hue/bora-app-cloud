@@ -37,6 +37,14 @@ on:
       - "integration_test/**"
       - "pubspec.yaml"
       - ".github/workflows/build_ios.yml"
+      # nota-90 B4 (05/12/2026): lojas/ tem as notas de versao das DUAS lojas e
+      # .github/scripts/ios_* e' quem as escreve na App Store. O Android e a web
+      # ja saem num push so' disto (nao esta no paths-ignore deles); sem estas
+      # linhas a Play recebia a nota nova e a App Store nao. Os .md de lojas/
+      # ficam de fora porque o Android e a web tambem ignoram "**.md".
+      - "lojas/**"
+      - "!lojas/**.md"
+      - ".github/scripts/ios_*"
   pull_request:
     branches: [autonomous-night-2026-04-29]
     paths:
@@ -120,6 +128,18 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+
+      # nota-90 B4 (05/12/2026): os testes do ios_publicar.py (notas de versao,
+      # paginas da lista de versoes, rede a cair) nao corriam em lado nenhum.
+      # Ficam AQUI, logo a seguir ao checkout: demoram segundos, falham antes
+      # de se gastar a hora do simulador, e o job "release" (que e' quem usa o
+      # script) so' arranca com este job verde. venv pela mesma razao do passo
+      # "Escolher o nome da versao": o Python do runner macOS recusa o pip.
+      - name: Testes do script de publicação (python)
+        run: |
+          python3 -m venv "$RUNNER_TEMP/testes-venv"
+          "$RUNNER_TEMP/testes-venv/bin/python" -m pip install --quiet --disable-pip-version-check pyjwt cryptography requests
+          "$RUNNER_TEMP/testes-venv/bin/python" -m unittest discover -s .github/scripts -p "test_*.py"
 
       - name: Fixar Xcode ${{ env.XCODE_VERSION }}
         uses: maxim-lobanov/setup-xcode@v1

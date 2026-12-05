@@ -452,6 +452,9 @@ void main() {
         InterruptoresApp.quandoChamarParceiro,
         // nota-90 B3 (05/12/2026): rastro do fecho da app (achado-11).
         InterruptoresApp.rastoSaidaApp,
+        // nota-90 B4 (05/12/2026): pedir a avaliação da loja de apps.
+        InterruptoresApp.pedirAvaliacaoLoja,
+        InterruptoresApp.pedirAvaliacaoLojaDias,
       };
       expect(kInterruptoresApp, doCodigo);
     });

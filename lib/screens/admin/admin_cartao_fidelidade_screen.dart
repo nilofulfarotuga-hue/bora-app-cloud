@@ -12,6 +12,29 @@ import '../../models/cartao_fidelidade.dart';
 import '../../services/cartao_fidelidade_service.dart';
 import '../../widgets/cartao_fidelidade.dart';
 
+/// Os textos do editor do cartão no painel (PT-BR). Vivem aqui, na pasta admin,
+/// porque o widget é partilhado com o parceiro (PT-PT).
+const CartaoFidelidadeTextos textosCartaoAdmin = CartaoFidelidadeTextos(
+  titulo: 'Cartão de fidelidade',
+  novidade: 'Novidade',
+  explicacao:
+      'Cada pedido entregue dá um carimbo (selo) ao cliente. Ao completar o cartão, o pedido seguinte dele tem o prêmio escolhido pela loja, descontado no acerto (repasse semanal) da loja.',
+  ligado: 'Ligado: os clientes veem o cartão nesta loja.',
+  desligado: 'Desligado: a loja fica como está.',
+  aCompra: 'Na {0}ª compra',
+  prato: 'Prato à escolha até',
+  desconto: 'Desconto',
+  valor: 'Valor',
+  resumo: '{0} clientes com carimbos · {1} prêmios ganhos · {2} oferecidos',
+  erro: 'Não deu para salvar. Tente de novo.',
+  escolher: 'Escolher regras e ligar',
+  ligarBotao: 'Ligar o cartão',
+  cancelar: 'Cancelar',
+  regras: 'Regra da loja',
+  exemplo: 'ASSIM O CLIENTE VÊ O CARTÃO',
+  premioNa: 'Na {0}ª compra: {1}',
+);
+
 class AdminCartaoFidelidadeScreen extends StatefulWidget {
   const AdminCartaoFidelidadeScreen({super.key});
 
@@ -151,7 +174,7 @@ class _LojaCartaoState extends State<_LojaCartao> {
         children: [
           EditorCartaoFidelidade(
             inicial: regra,
-            textos: CartaoFidelidadeTextos.admin,
+            textos: textosCartaoAdmin,
             mostrarNovidade: false,
             onGuardar: (nova) async {
               final erro = await CartaoFidelidadeService.instance.guardar(_id, nova);

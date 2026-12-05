@@ -7,6 +7,7 @@
 //   - o pedido: a loja vê o prémio descontado (B4) ou o "oferecer X" (à mão);
 //   - o carrinho: o prémio nunca desconta mais do que o que falta pagar.
 import 'package:bora_app/models/cartao_fidelidade.dart';
+import 'package:bora_app/screens/admin/admin_cartao_fidelidade_screen.dart';
 import 'package:bora_app/services/cartao_fidelidade_service.dart';
 import 'package:bora_app/stores/cart_store.dart';
 import 'package:bora_app/widgets/cartao_fidelidade.dart';
@@ -119,7 +120,7 @@ void main() {
       final gravadas = <RegraCartaoFidelidade>[];
       await t.pumpWidget(_app(EditorCartaoFidelidade(
         inicial: const RegraCartaoFidelidade(ligado: true, comprasNecessarias: 5),
-        textos: CartaoFidelidadeTextos.admin,
+        textos: textosCartaoAdmin,
         mostrarNovidade: false,
         onGuardar: (r) async {
           gravadas.add(r);

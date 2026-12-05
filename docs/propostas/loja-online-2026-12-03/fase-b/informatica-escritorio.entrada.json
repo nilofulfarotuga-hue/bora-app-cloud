@@ -1,0 +1,1052 @@
+{
+ "numero": 6,
+ "cambio": 0.95,
+ "nicho": {
+  "slug": "informatica-escritorio",
+  "nome": "Informática e escritório",
+  "ordem": 80
+ },
+ "subcategorias": [
+  {
+   "slug": "suportes",
+   "nome": "Suportes para portátil",
+   "ordem": 10
+  },
+  {
+   "slug": "tapetes-secretaria",
+   "nome": "Tapetes de secretária",
+   "ordem": 20
+  },
+  {
+   "slug": "organizacao",
+   "nome": "Organização da secretária",
+   "ordem": 30
+  },
+  {
+   "slug": "capas-protecao",
+   "nome": "Capas e proteção",
+   "ordem": 40
+  }
+ ],
+ "cabecalho": [
+  "ESCOLHA: 36 dos 48 pids da fase A (suportes 8, tapetes-secretaria 10, organizacao 8, capas-protecao 10); 34 ligados, 2 desligados (preço/peso). Variante = a 1.ª da CJ, salvo 9 trocadas (8 capas no tamanho comum de 15 a 16 polegadas e 1 suporte cuja 1.ª era um conjunto sem conteúdo descrito).",
+  "FORA (12): elétrico ou com ventoinha (9B2BF91E: 1.ª variante 'gray fan' e ficha vazia; 1407148276951683072: linha com ventoinha e cabo, fotos arriscam mostrar a ventoinha); ficha vazia ou sem medidas (C1C4C94F; 1504332934961180672 suporte de madeira de 32,85 USD); variantes só em letras ou 'style' sem dizer o que são (0B66EA67, 1426473531578912768, 1405066913557647360, 53718B87); repetido do 1428189769438990336 com a 1.ª variante para mão esquerda (24466C3F); texto traduzido de anúncio de outra marca, variantes A/B e 33,17 USD (D9D6ECDD); estampa de personagem (2410310237541621800) e estampa 'C805' sem descrição (28DAA698).",
+  "DESLIGADOS (3): 2411180959391613400 traz óleo de manutenção (falta rótulo CLP do fornecedor); pelo refinador: D50E2A54 e 7A0D1F06, preço por confirmar: peso da CJ incoerente (variante muito mais pesada do que o produto) dá 92,42 € e 41,54 € (com os portes reais da CJ, que também usam o peso da variante). Nada elétrico, nada em contacto com alimentos, nada de EPI; as capas levam o tamanho no título.",
+  "PORTES: 27 com os portes reais da CJ para PT (api_portes: o método mais barato que chega em 20 dias ou menos, ordem da Claude.ai de 04/12 09:33); 9 estimados (variante que não é a 1.ª ou sem portes)",
+  "ARMAZÉM: a ficha da CJ não traz stock por país; a api_portes calcula sempre a sair da China, por isso todos contam como China (3 € de direitos, 7 a 17 dias; 7 a 18 quando o método da CJ leva até 16 dias)"
+ ],
+ "lista_intro": [],
+ "lista_fim": [
+  "## Antes de abrir",
+  "- Portes reais da api_portes para as variantes escolhidas (9 não são a 1.ª variante: portes por estimativa).",
+  "- Ver as fotos (não se conseguiram abrir daqui): logótipos de marca (sobretudo da Apple nas capas A95208AE, 1704782954678980608 e 1481452008664862720, cuja ficha fala em compatibilidade com Apple), lombadas do porta-canetas 1407220813798707200 e a estampa do tapete 1377449685635174400.",
+  "- 1704782954678980608: a cor 'Black' traz acessórios que a ficha não descreve; confirmar o que vem na caixa.",
+  "- 2601150553491602600: 1,20 USD por um tapete de 90 x 45 cm é muito barato; confirmar material e medida.",
+  "- Sem medidas na ficha: 1660205758694305792, 2411180959391613400 (variante de faia), 876DB4DF; 1397781872024621056 diz mm mas são cm.",
+  "- Ligados por subcategoria: suportes 7 de 8, tapetes 10, organização 7 de 8, capas 10. Produtos parecidos: 3 organizadores de cabos em silicone (F02ADE38, BE61D2DD, 2607230953031630800) e 4 tapetes tipo pele; não se tiraram para não baixar de 8.",
+  "- Peso da CJ a confirmar antes de religar: D50E2A54 (1210 g vs 240 g) e 7A0D1F06 (900 g vs 130 g). Com o peso do produto ficariam ~71 € e ~25 €.",
+  "- Preços altos pela regra (portes por peso), mas com peso plausível: tapete PVC A5D8A444 58,14 € (1,42 kg), suporte 1660205758694305792 65,78 €, suporte 1435161793629655040 57,08 €. Ver se vale a pena vender.",
+  "- 1397781872024621056: a medida 8 x 8 x 10 cm é dedução (a ficha diz mm); confirmar."
+ ],
+ "produtos": [
+  {
+   "id": "5F2B4F3D-B43B-4852-995F-7A60D9E2FF2B",
+   "vid": "03E35597-EC4A-4AA2-AE0C-8F6985C4B4BA",
+   "sku": "CJJSPBPB00139-White",
+   "sub": "suportes",
+   "titulo": "Mesa-suporte dobrável para portátil e tablet, branca",
+   "descricao": "Suporte dobrável para portátil ou tablet, com altura e inclinação ajustáveis; serve também de mesa de apoio na cama ou no sofá. Aguenta até 10 kg e dobra para guardar (embalagem de 41 x 27 x 6 cm). Alumínio, MDF e ABS, segundo o fornecedor.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/2047/1336333124354.jpg",
+    "https://cf.cjdropshipping.com/2047/1568092993441.jpg",
+    "https://cf.cjdropshipping.com/2047/53586609028.jpg",
+    "https://cf.cjdropshipping.com/2047/2018397006482.jpg",
+    "https://cf.cjdropshipping.com/2047/464970655556.jpg",
+    "https://cf.cjdropshipping.com/2047/1082051041441.jpg"
+   ],
+   "preco_usd": 5.42,
+   "peso_g": 1010,
+   "listed": 10943,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 16.83,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": true,
+   "motivo_desligado": null,
+   "extra_lista": "variante: White"
+  },
+  {
+   "id": "1435161793629655040",
+   "vid": "1435161793696763904",
+   "sku": "CJSJ127870301AZ",
+   "sub": "suportes",
+   "titulo": "Suporte para portátil em alumínio cinzento, até 15 polegadas",
+   "descricao": "Suporte de secretária para portátil ou tablet até 15 polegadas, com ângulo ajustável, base vazada para o ar circular e apoios de silicone. Dobra para levar na mochila. Mede 25,1 x 24 x 4 cm. Liga de alumínio, segundo o fornecedor.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/7e5bb029-3bed-45ba-94be-244351e1be94.jpg",
+    "https://cf.cjdropshipping.com/7cc50cfe-75fe-416a-8c56-4a9640a41a8d.png",
+    "https://cf.cjdropshipping.com/4014f183-31ca-4489-82e0-636612dd376b.png",
+    "https://cf.cjdropshipping.com/efb94209-fece-4c36-a719-49c9c5a7ae8b.png",
+    "https://cf.cjdropshipping.com/aa649bc2-41b0-4b82-89dc-c9774c652ae3.png",
+    "https://cf.cjdropshipping.com/40ee385b-4e45-4f22-9a81-9b904c198de9.jpg"
+   ],
+   "preco_usd": 9.3,
+   "peso_g": 945,
+   "listed": 1211,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 15.99,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": true,
+   "motivo_desligado": null,
+   "extra_lista": "variante: Grey"
+  },
+  {
+   "id": "1385205385027260416",
+   "vid": "1385205386457518080",
+   "sku": "CJJT109403001AZ",
+   "sub": "suportes",
+   "titulo": "Suporte dobrável para portátil em alumínio prateado",
+   "descricao": "Suporte de secretária para portátil ou tablet até 17,3 polegadas, que dobra fino para levar na mala. Tem apoios antiderrapantes e deixa o ar passar por baixo do portátil. Liga de alumínio, segundo o fornecedor.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/1619093559013.jpg",
+    "https://cf.cjdropshipping.com/1619093559014.jpg",
+    "https://cf.cjdropshipping.com/1619093559009.jpg",
+    "https://cf.cjdropshipping.com/13abd520-38f8-440a-92ff-94deb867227b.jpg",
+    "https://cf.cjdropshipping.com/f60012a2-a78c-48dc-a21e-e249e5eb08e6.jpg",
+    "https://cf.cjdropshipping.com/1619095524668.jpg"
+   ],
+   "preco_usd": 4,
+   "peso_g": 363,
+   "listed": 457,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 8.43,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": true,
+   "motivo_desligado": null,
+   "extra_lista": "variante: Silver-1PC; a ficha cita marcas de portáteis só como compatibilidade (não usadas no texto)"
+  },
+  {
+   "id": "E561605A-E0D4-4DCF-BC85-658349F3E34D",
+   "vid": "4E6F2D5A-8DE7-4632-9B74-7107A687E78C",
+   "sku": "CJSJSJSJ00869-Silver-L",
+   "sub": "suportes",
+   "titulo": "Suporte dobrável para portátil em alumínio prateado, tamanho L",
+   "descricao": "Suporte para levantar o portátil ou o tablet na secretária, com altura e ângulo ajustáveis. Tamanho L, para portáteis de 14 a 17,3 polegadas; eleva de 6 a 18 cm e aguenta até 20 kg, segundo o fornecedor. Dobra para caber na mochila. Alumínio anodizado, segundo o fornecedor.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/2051/5474985116154.png",
+    "https://cf.cjdropshipping.com/2051/816785513977.png",
+    "https://cf.cjdropshipping.com/2051/2150723685219.png",
+    "https://cf.cjdropshipping.com/2051/708144665245.jpg",
+    "https://cf.cjdropshipping.com/2051/10205319413991.jpg",
+    "https://cf.cjdropshipping.com/2051/247942520515.jpg"
+   ],
+   "preco_usd": 9.7,
+   "peso_g": 280,
+   "listed": 450,
+   "pais": "CN",
+   "stock": null,
+   "portes": null,
+   "ativo": true,
+   "motivo_desligado": null,
+   "extra_lista": "variante: Silver-L (não é a 1.ª variante: portes por estimativa); a 1.ª era 'Deep grey-S Set' (conjunto sem conteúdo descrito)"
+  },
+  {
+   "id": "D50E2A54-713F-4371-91DB-595A2B45A08F",
+   "vid": "8B93C0D1-5755-4475-BE7D-DA93ECBAF95A",
+   "sku": "CJJJJTJT17599-Silver",
+   "sub": "suportes",
+   "titulo": "Suporte articulado para portátil em alumínio prateado",
+   "descricao": "Suporte de secretária para portáteis até 17 polegadas, com braços articulados para ajustar a altura e o ângulo. Mede 19,7 x 23,5 x 28,5 cm. Liga de alumínio, segundo o fornecedor.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/20200818/560794714730.jpg",
+    "https://cf.cjdropshipping.com/20200818/1644017459620.jpg",
+    "https://cf.cjdropshipping.com/20200818/679250694713.png",
+    "https://cf.cjdropshipping.com/20200818/1875208412743.jpg",
+    "https://cf.cjdropshipping.com/20200818/362574011238.jpg",
+    "https://cf.cjdropshipping.com/20200818/25498022522955.png"
+   ],
+   "preco_usd": 26.05,
+   "peso_g": 1210,
+   "listed": 346,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 19.43,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": false,
+   "motivo_desligado": "preço por confirmar: peso da CJ (variante 1210 g, produto 240 g; daria 92,42 € com os portes reais)",
+   "extra_lista": "variante: Silver (única); DESLIGADO pelo refinador: 92,42 € (portes reais) por um suporte sem marca e peso incoerente na ficha (240 g produto / 1210 g variante)"
+  },
+  {
+   "id": "4C56FFFA-399B-4E05-98C6-092BB3A724A9",
+   "vid": "1CC71DF3-9C07-43FD-9B78-074266306AD0",
+   "sku": "CJXFLPJY00201-Black",
+   "sub": "suportes",
+   "titulo": "Suporte dobrável para portátil em ferro, preto",
+   "descricao": "Suporte de secretária dobrável para portátil, com batente em meia-lua para o portátil não escorregar e quatro pés antiderrapantes. Mede 24,5 x 20 cm. Preto. Ferro, segundo o fornecedor.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/20200301/1702243137520.jpg",
+    "https://cf.cjdropshipping.com/20200301/649667129707.jpg",
+    "https://cf.cjdropshipping.com/20200301/2808739311936.jpg"
+   ],
+   "preco_usd": 3.1,
+   "peso_g": 730,
+   "listed": 265,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 13.2,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": true,
+   "motivo_desligado": null,
+   "extra_lista": "variante: Black"
+  },
+  {
+   "id": "C4B30F12-0C19-46F2-B4E8-738A10DC0CAB",
+   "vid": "288D3072-D93F-46EB-961A-25D070CE013F",
+   "sku": "CJSJSJSJ00875-Silver",
+   "sub": "suportes",
+   "titulo": "Suporte em X dobrável para portátil, prateado",
+   "descricao": "Suporte fino em forma de X para portáteis de 7 a 15 polegadas, com altura ajustável e apoios de silicone. Dobra para levar em viagem. Alumínio e silicone, segundo o fornecedor.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/2052/639378383361.jpg",
+    "https://cf.cjdropshipping.com/2052/4918258867241.jpg",
+    "https://cf.cjdropshipping.com/2052/370419874946.jpg",
+    "https://cf.cjdropshipping.com/2052/71196079082996.jpg",
+    "https://cf.cjdropshipping.com/2052/1496463650907.jpg",
+    "https://cf.cjdropshipping.com/2052/1138358257245.jpg"
+   ],
+   "preco_usd": 8.91,
+   "peso_g": 340,
+   "listed": 232,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 8.14,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": true,
+   "motivo_desligado": null,
+   "extra_lista": "variante: Silver"
+  },
+  {
+   "id": "1660205758694305792",
+   "vid": "1660205758761414656",
+   "sku": "CJJT176243201AZ",
+   "sub": "suportes",
+   "titulo": "Suporte giratório e dobrável para portátil, prateado",
+   "descricao": "Suporte de secretária para portátil com base giratória, altura e ângulo ajustáveis; dobra para guardar. Alumínio e silicone, segundo o fornecedor.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/1e16a6c0-23ea-48ab-9d75-1e6923fac0d3.jpg",
+    "https://cf.cjdropshipping.com/ad300fe6-6fad-409e-9658-e11437338ce2.jpg",
+    "https://cf.cjdropshipping.com/1f8bebaa-dda7-415a-89ef-4a681c1ece29.jpg",
+    "https://cf.cjdropshipping.com/760bef90-2548-45a5-8cb9-9aa9c937c28f.jpg",
+    "https://cf.cjdropshipping.com/b9cc8f79-cc72-4776-a782-6a67dfaf1128.jpg",
+    "https://cf.cjdropshipping.com/532be71d-6ad1-40b8-990b-04e2027fa777.jpg"
+   ],
+   "preco_usd": 12.34,
+   "peso_g": 1060,
+   "listed": 211,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 17.48,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": true,
+   "motivo_desligado": null,
+   "extra_lista": "variante: Silver; a ficha não traz medidas"
+  },
+  {
+   "id": "1428189769438990336",
+   "vid": "1428189772073013248",
+   "sku": "CJBG125656501AZ",
+   "sub": "tapetes-secretaria",
+   "titulo": "Apoio de pulso para rato, preto (mão direita)",
+   "descricao": "Apoio de pulso para usar com o rato, que desliza com a mão sobre a secretária. Formato para a mão direita, cor preta. Gel de silicone, segundo o fornecedor.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/c73ae69f-68d7-4b7d-8515-7560237c7771.jpg",
+    "https://cf.cjdropshipping.com/674d2ade-c5c5-457b-83af-80c2598577da.jpg",
+    "https://cf.cjdropshipping.com/a665b0b4-02ba-4dbf-9a53-1bc576de4460.jpg",
+    "https://oss-cf.cjdropshipping.com/product/2026/08/06/06/9f8a8cc6-1de6-4360-96bd-4fd302a18c34.jpg",
+    "https://cf.cjdropshipping.com/fb3aea71-0689-4192-9ceb-cef2ef7be054.jpg",
+    "https://cf.cjdropshipping.com/04ec4909-278d-4578-9d9c-dc8bb138539e.jpg"
+   ],
+   "preco_usd": 1.67,
+   "peso_g": 59,
+   "listed": 6623,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 4.49,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": true,
+   "motivo_desligado": null,
+   "extra_lista": "variante: Black-Right hand; a ficha promete tratar a 'mouse hand' (não usado no texto)"
+  },
+  {
+   "id": "1476145805931974656",
+   "vid": "1476145806011666432",
+   "sku": "CJJT139035801AZ",
+   "sub": "tapetes-secretaria",
+   "titulo": "Tapete de secretária verde-escuro, 60 x 30 cm",
+   "descricao": "Tapete de secretária para o rato e o teclado, com 60 x 30 cm e rebordo cosido. Uma só face, verde-escuro. Pele sintética (PU), segundo o fornecedor.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/572a3327-5ba4-4bc5-904f-b35fc5f55994.jpg?bid=2409060228171938600",
+    "https://cf.cjdropshipping.com/8877e937-5ce8-45ed-aa29-52a5416c3040.jpg",
+    "https://cf.cjdropshipping.com/345e927e-92c9-4f74-b70b-9edb60f204d7.jpg",
+    "https://cf.cjdropshipping.com/eaad2002-a1a8-406b-a501-03944f1c99f7.jpg",
+    "https://cf.cjdropshipping.com/ddf727fa-50da-4bec-a166-e4966c94d625.jpg",
+    "https://cf.cjdropshipping.com/7ec43dac-e7d8-446b-be16-630ad6542606.jpg"
+   ],
+   "preco_usd": 1.5,
+   "peso_g": 290,
+   "listed": 233,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 7.48,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": true,
+   "motivo_desligado": null,
+   "extra_lista": "variante: Dark green-60x30cm-Sewing thread"
+  },
+  {
+   "id": "A5D8A444-142F-463E-B641-AC3F88429856",
+   "vid": "046B579F-C0CF-4D47-B111-004BFF1CD9A4",
+   "sku": "CJJSBGBG02175-Brown",
+   "sub": "tapetes-secretaria",
+   "titulo": "Tapete de secretária grande castanho, 70 x 45 cm",
+   "descricao": "Tapete grande para a secretária, para o rato, o teclado e para escrever, com 70 x 45 cm e 3 mm de espessura. Antiderrapante, castanho. PVC, segundo o fornecedor.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/203204/148211154641.jpg",
+    "https://cf.cjdropshipping.com/203204/292179779563.jpg",
+    "https://cf.cjdropshipping.com/203204/3670402773133.jpg",
+    "https://cf.cjdropshipping.com/203204/431047793618.jpg"
+   ],
+   "preco_usd": 3.51,
+   "peso_g": 1420,
+   "listed": 119,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 22.15,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": true,
+   "motivo_desligado": null,
+   "extra_lista": "variante: Brown; pesado (1,42 kg)"
+  },
+  {
+   "id": "1377449685635174400",
+   "vid": "1377449687048654848",
+   "sku": "CJJT106172401AZ",
+   "sub": "tapetes-secretaria",
+   "titulo": "Tapete de rato com mapa-mundo, 60 x 30 cm",
+   "descricao": "Tapete para o rato e o teclado com estampa de mapa-mundo, com 60 x 30 cm e 2 mm de espessura.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/1617243695775.jpg",
+    "https://cf.cjdropshipping.com/1617243695786.jpg",
+    "https://cf.cjdropshipping.com/1617243695783.jpg",
+    "https://cf.cjdropshipping.com/1617243695778.jpg",
+    "https://cf.cjdropshipping.com/1617243695785.jpg"
+   ],
+   "preco_usd": 4.88,
+   "peso_g": 320,
+   "listed": 94,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 7.87,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": true,
+   "motivo_desligado": null,
+   "extra_lista": "variante: 30*60cm-2mm; a ficha não diz o material; nome 'Gaming' (não usado)"
+  },
+  {
+   "id": "1504398151497822208",
+   "vid": "1504398151703343104",
+   "sku": "CJYD144056401AZ",
+   "sub": "tapetes-secretaria",
+   "titulo": "Tapete de secretária cor-de-rosa, 80 x 40 cm",
+   "descricao": "Tapete de secretária de estilo nórdico para o rato, o teclado e para escrever, com 80 x 40 cm. Uma só face, cor-de-rosa. Acabamento tipo pele, segundo o fornecedor.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/quick/product/50748b08-ea3d-418a-b79c-bf6a2e46d702.jpg",
+    "https://cf.cjdropshipping.com/quick/product/25fe3307-0c99-4250-bbcb-5f17ad232d90.jpg",
+    "https://cf.cjdropshipping.com/quick/product/ea7aa140-fd74-46f6-869c-8bf568c9bf15.jpg",
+    "https://cf.cjdropshipping.com/quick/product/899e9d3c-3cc5-492a-a5de-17b1b310028a.jpg",
+    "https://cf.cjdropshipping.com/quick/product/e561a2bd-dc86-4918-bcae-6c0035077044.jpg",
+    "https://cf.cjdropshipping.com/quick/product/5118fe11-6fa0-4146-b4b9-7eec5eca05a2.jpg"
+   ],
+   "preco_usd": 3.1,
+   "peso_g": 441,
+   "listed": 86,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 9.45,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": true,
+   "motivo_desligado": null,
+   "extra_lista": "variante: Pink-40x 80; a ficha diz 'Leather': no texto ficou 'acabamento tipo pele' (nunca couro)"
+  },
+  {
+   "id": "2411180959391613400",
+   "vid": "2411180959391613600",
+   "sku": "CJYD219981202BY",
+   "sub": "tapetes-secretaria",
+   "titulo": "Apoio de pulso em madeira de faia para rato",
+   "descricao": "Apoio de pulso em madeira para usar com o rato na secretária. Madeira de faia, segundo o fornecedor. Vem com óleo de manutenção e lixa.",
+   "imagens": [
+    "https://oss-cf.cjdropshipping.com/product/2024/11/18/09/414e5941-7032-408f-ba02-346e84858e38_trans.jpeg",
+    "https://oss-cf.cjdropshipping.com/product/2024/11/18/09/79471ba1-af29-4669-8153-d73fa2edb79d_trans.jpeg",
+    "https://oss-cf.cjdropshipping.com/product/2024/11/18/09/6211b3ac-563d-4619-83b8-d4cb2add9197_trans.jpeg",
+    "https://oss-cf.cjdropshipping.com/product/2024/11/18/09/bffa8f9c-6a36-445f-907e-4a6e53983bd3_trans.jpeg",
+    "https://oss-cf.cjdropshipping.com/product/2024/11/18/09/1eef582a-11b9-4db8-8141-557884dfd3cc_trans.jpeg",
+    "https://oss-cf.cjdropshipping.com/product/2024/11/18/09/7d6a80d2-8b6b-41b0-9768-2afb81b76c1a_trans.jpeg"
+   ],
+   "preco_usd": 3.18,
+   "peso_g": 125,
+   "listed": 68,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 6.64,
+    "metodo": "CJPacket Euro Cosmetic Line",
+    "dias": "8-16"
+   },
+   "ativo": false,
+   "motivo_desligado": "traz um frasco de óleo de manutenção: falta a ficha de segurança/rótulo CLP (Reg. (CE) 1272/2008) do fornecedor",
+   "extra_lista": "variante: Beech Arm Rest Mouse Pallet; a ficha não traz as medidas desta variante; DESLIGADO (Juiz 04/12): o óleo é um químico; a CJ só o manda por linhas especiais (líquidos)"
+  },
+  {
+   "id": "1383724858097143808",
+   "vid": "1383724859468681216",
+   "sku": "CJJT108570201AZ",
+   "sub": "tapetes-secretaria",
+   "titulo": "Apoio de pulso para teclado em tecido, preto",
+   "descricao": "Almofada de apoio de pulso para pousar à frente do teclado, com enchimento de espuma. Preta, 1 unidade. Tecido, segundo o fornecedor.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/1618740533065.jpg",
+    "https://cf.cjdropshipping.com/1618740532778.jpg",
+    "https://cf.cjdropshipping.com/1618740532771.jpg",
+    "https://cf.cjdropshipping.com/1618740532781.jpg",
+    "https://cf.cjdropshipping.com/1618740532782.jpg",
+    "https://oss-cf.cjdropshipping.com/product/2024/11/12/06/8cc3a633-3a86-4a0b-b98d-552b467528a6.jpg"
+   ],
+   "preco_usd": 1.21,
+   "peso_g": 150,
+   "listed": 51,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 5.66,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": true,
+   "motivo_desligado": null,
+   "extra_lista": "variante: Black-Keyboard pad"
+  },
+  {
+   "id": "2601150553491602600",
+   "vid": "2601150553491602800",
+   "sku": "CJYD273016501AZ",
+   "sub": "tapetes-secretaria",
+   "titulo": "Tapete de secretária castanho-avermelhado, 90 x 45 cm",
+   "descricao": "Tapete grande para a secretária, para o rato, o teclado e para escrever, com 90 x 45 cm, rebordo cosido e base antiderrapante. Castanho-avermelhado. Acabamento tipo pele, segundo o fornecedor.",
+   "imagens": [
+    "https://oss-cf.cjdropshipping.com/product/2026/01/15/05/d3b20549-d5f5-4a72-b201-b838ca80854f.jpg",
+    "https://oss-cf.cjdropshipping.com/product/2026/01/15/05/878082d6-792b-4db3-affc-48c9b288b171.jpg",
+    "https://oss-cf.cjdropshipping.com/product/2026/01/15/05/b22c1692-0c49-4346-9305-96efa9c6a195.jpg",
+    "https://oss-cf.cjdropshipping.com/product/2026/01/15/05/097844f9-e730-4817-b8b4-b8cf3fbef055.jpg",
+    "https://oss-cf.cjdropshipping.com/product/2026/01/15/05/581b95cd-8f62-47f0-ab50-1bb7698bbe09.jpg",
+    "https://oss-cf.cjdropshipping.com/product/2026/01/15/05/c449ec56-adc7-47ab-af1e-38d48b1d7a11.jpg"
+   ],
+   "preco_usd": 1.2,
+   "peso_g": 205,
+   "listed": 35,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 6.39,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": true,
+   "motivo_desligado": null,
+   "extra_lista": "variante: 45X90cm-Red Golden Brown Stitching; preço muito baixo (1,20 USD) para 90 x 45 cm: confirmar"
+  },
+  {
+   "id": "2603060424291615300",
+   "vid": "2603060424291615900",
+   "sku": "CJYD277725103CX",
+   "sub": "tapetes-secretaria",
+   "titulo": "Apoio de pulso para teclado, preto",
+   "descricao": "Apoio de pulso para pousar à frente do teclado, com enchimento de espuma e capa com acabamento tipo pele. Preto, 1 unidade.",
+   "imagens": [
+    "https://oss-cf.cjdropshipping.com/product/2026/03/06/04/28e6384c-6e23-4f90-a307-3ddeb9947f9f.jpg",
+    "https://cf.cjdropshipping.com/quick/product/a0f2bb25-607b-49a7-bfd0-2de71ebeeb1f.jpg",
+    "https://oss-cf.cjdropshipping.com/product/2026/03/06/04/168174bd-7c30-4126-b16e-5b80d814e08f.jpg",
+    "https://oss-cf.cjdropshipping.com/product/2026/11/26/11/8f71ad24-1f04-4a89-9610-cfe99fce87af_trans.jpeg",
+    "https://cf.cjdropshipping.com/quick/product/955eb9c9-571b-4779-b690-23a208bab741.jpg",
+    "https://oss-cf.cjdropshipping.com/product/2026/11/26/11/24a1ac83-76f8-476b-8609-cbea6ca19275_trans.jpeg"
+   ],
+   "preco_usd": 1.67,
+   "peso_g": 130,
+   "listed": 34,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 5.41,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": true,
+   "motivo_desligado": null,
+   "extra_lista": "variante: Black-Keyboard Tray-leather"
+  },
+  {
+   "id": "5B037367-29B9-4D1F-8E4C-43B2DD60A8C6",
+   "vid": "62059EF0-6150-4C2F-950B-BB937D22C82F",
+   "sku": "CJJJJTCF05836-Black-130X60mm",
+   "sub": "tapetes-secretaria",
+   "titulo": "Apoio de pulso para rato, preto, 13 x 6 cm",
+   "descricao": "Apoio de pulso para usar com o rato na secretária, com 130 x 60 mm. Preto. Silicone com capa tipo pele, segundo o fornecedor.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/203203/3352244838166.jpg",
+    "https://cf.cjdropshipping.com/203203/2310092704189.jpg",
+    "https://cf.cjdropshipping.com/203203/3202028158975.jpg",
+    "https://cf.cjdropshipping.com/203203/1660979491585.jpg",
+    "https://cf.cjdropshipping.com/203203/1900560239781.jpg"
+   ],
+   "preco_usd": 4.96,
+   "peso_g": 150,
+   "listed": 31,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 5.66,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": true,
+   "motivo_desligado": null,
+   "extra_lista": "variante: Black-130X60mm (única)"
+  },
+  {
+   "id": "F02ADE38-6360-46BE-BDA0-D89BF1D32897",
+   "vid": "00215DB5-C713-421C-A9B2-1ED3D38CD633",
+   "sku": "CJJSBGBG00728-3 clips2PCS",
+   "sub": "organizacao",
+   "titulo": "Organizador de cabos em silicone com 3 ranhuras, pack de 2",
+   "descricao": "Organizadores de cabos com adesivo para fixar na secretária; cada um segura 3 cabos (carregadores, auscultadores, USB) para não caírem. Pack de 2, pretos. Silicone, segundo o fornecedor.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/20200504/994352664952.png",
+    "https://cf.cjdropshipping.com/20200504/924472527858.png",
+    "https://cf.cjdropshipping.com/20200504/5931809567061.png",
+    "https://cf.cjdropshipping.com/20200504/1469651114481.png",
+    "https://cf.cjdropshipping.com/92445f5c-153f-4c74-af03-3d59a73a968e.png",
+    "https://cf.cjdropshipping.com/764ac543-c5d9-4e10-bd75-d4d874146966.png"
+   ],
+   "preco_usd": 1.22,
+   "peso_g": 60,
+   "listed": 10396,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 4.5,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": true,
+   "motivo_desligado": null,
+   "extra_lista": "variante: 3 clips2PCS"
+  },
+  {
+   "id": "BE61D2DD-2A88-4C38-AD8B-D199EBA784A4",
+   "vid": "06C025C2-D116-4A48-B10C-AD378B108779",
+   "sku": "CJJJJTJT15947-Green-Q2pcs",
+   "sub": "organizacao",
+   "titulo": "Clipes adesivos para cabos em silicone verde, pack de 2",
+   "descricao": "Clipes adesivos para prender cabos na secretária, com 5 x 2 cm e 3 ranhuras cada. Pack de 2, verdes. Silicone, segundo o fornecedor.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/20200802/1088938165119.jpg",
+    "https://cf.cjdropshipping.com/20200802/2701380857103.jpg",
+    "https://cf.cjdropshipping.com/20200802/1327634658707.jpg",
+    "https://cf.cjdropshipping.com/20200802/2649899305193.jpg",
+    "https://cf.cjdropshipping.com/20200802/1562727597875.jpg",
+    "https://cf.cjdropshipping.com/20200802/2466591815944.jpg"
+   ],
+   "preco_usd": 0.26,
+   "peso_g": 35,
+   "listed": 509,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 4.18,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": true,
+   "motivo_desligado": null,
+   "extra_lista": "variante: Green-Q2pcs; muito barato (0,26 USD)"
+  },
+  {
+   "id": "7A0D1F06-9B58-4644-BFB1-4F1CEF88410E",
+   "vid": "560C1426-9358-42E8-ABDD-F1B2127DBA24",
+   "sku": "CJJJJTJT18537-Grey",
+   "sub": "organizacao",
+   "titulo": "Caixa organizadora de secretária, cinzenta",
+   "descricao": "Caixa para arrumar material de escritório, documentos ou cosméticos na secretária, com 21,3 x 12,3 x 11,6 cm. Cinzenta. Polipropileno (PP), segundo o fornecedor.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/20200828/949219147258.jpg",
+    "https://cf.cjdropshipping.com/20200828/1057018325377.jpg",
+    "https://cf.cjdropshipping.com/20200828/833477394775.jpg",
+    "https://cf.cjdropshipping.com/20200828/2278720081594.jpg",
+    "https://cf.cjdropshipping.com/20200828/753508936635.jpg",
+    "https://cf.cjdropshipping.com/15984576/1881453535992.jpg"
+   ],
+   "preco_usd": 3.31,
+   "peso_g": 900,
+   "listed": 356,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 15.4,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": false,
+   "motivo_desligado": "preço por confirmar: peso da CJ (variante 900 g, produto 130 g; daria 41,54 € com os portes reais)",
+   "extra_lista": "variante: Grey; DESLIGADO pelo refinador: caixa de PP de 130 g com 900 g na variante dá 41,54 € (portes reais)"
+  },
+  {
+   "id": "2607230953031630800",
+   "vid": "2607230953031631400",
+   "sku": "CJYD300251802BY",
+   "sub": "organizacao",
+   "titulo": "Suporte de cabos em silicone com 3 furos, branco",
+   "descricao": "Pequeno suporte de silicone com 3 furos para segurar os cabos de carregamento na secretária. Branco, 1 unidade.",
+   "imagens": [
+    "https://oss-cf.cjdropshipping.com/product/2026/07/23/09/c36db9c8-4261-4c7c-a3fc-02929f7db882_trans.jpeg",
+    "https://oss-cf.cjdropshipping.com/product/2026/10/21/03/2ed7da16-beb6-4131-a010-eb5839a1eba0.jpg",
+    "https://oss-cf.cjdropshipping.com/product/2026/10/04/03/0617b6fe-46aa-4d82-b369-adc3d532cb4c.jpg",
+    "https://oss-cf.cjdropshipping.com/product/2026/07/23/09/04cd98df-2385-472a-a39c-c39876fe7cb2_trans.jpeg",
+    "https://oss-cf.cjdropshipping.com/product/2026/07/23/09/70255bc5-9584-4bf2-98fc-e175e7d81890.jpg",
+    "https://oss-cf.cjdropshipping.com/product/2026/07/23/09/a08ac30d-8e7a-4197-97f3-2505cdd3dc01_trans.jpeg"
+   ],
+   "preco_usd": 0.09,
+   "peso_g": 23,
+   "listed": 220,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 4.02,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": true,
+   "motivo_desligado": null,
+   "extra_lista": "variante: 3 Holes-White; muito barato (0,09 USD)"
+  },
+  {
+   "id": "961F23D9-1B63-48AF-9E4A-E485DCEED499",
+   "vid": "13255A62-E1F4-42B6-98D1-144D98000318",
+   "sku": "CJJJJTJT06653-White",
+   "sub": "organizacao",
+   "titulo": "Gancho adesivo para cabos e fichas, branco",
+   "descricao": "Gancho adesivo para enrolar o cabo e prender a ficha de aparelhos, em paredes, azulejos, vidro ou outras superfícies lisas. Para cabos até 7 mm. Branco, 1 unidade. ABS, segundo o fornecedor.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/20200305/725360060435.jpg",
+    "https://cf.cjdropshipping.com/20200305/1732388728913.jpg",
+    "https://cf.cjdropshipping.com/20200305/3302039806045.jpg",
+    "https://cf.cjdropshipping.com/20200305/1373145348924.jpg",
+    "https://cf.cjdropshipping.com/20200305/1457305205092.jpg",
+    "https://cf.cjdropshipping.com/20200305/1274877171783.jpg"
+   ],
+   "preco_usd": 0.48,
+   "peso_g": 60,
+   "listed": 174,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 4.5,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": true,
+   "motivo_desligado": null,
+   "extra_lista": "variante: White"
+  },
+  {
+   "id": "876DB4DF-2542-4D3C-AA85-CEBFD8237DD8",
+   "vid": "2FD192E5-7BDF-4BF5-BBDA-24521377C1EA",
+   "sku": "CJXFLPSM00044-Routine white 20",
+   "sub": "organizacao",
+   "titulo": "Clipes adesivos para cabos, brancos, 20 unidades",
+   "descricao": "Clipes adesivos para prender e esconder cabos ao longo da parede ou da secretária. Brancos, 20 unidades. Plástico, segundo o fornecedor.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/20190214/2283264323532.png",
+    "https://cf.cjdropshipping.com/20190214/1341270089187.png",
+    "https://cf.cjdropshipping.com/20190214/848194110422.png",
+    "https://cf.cjdropshipping.com/20190214/4142109470585.png",
+    "https://cf.cjdropshipping.com/20190214/2032642035895.png",
+    "https://cf.cjdropshipping.com/20190214/2901846212061.png"
+   ],
+   "preco_usd": 4.14,
+   "peso_g": 90,
+   "listed": 115,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 4.89,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": true,
+   "motivo_desligado": null,
+   "extra_lista": "variante: Routine white 20; texto da ficha confuso e sem medidas: ver foto"
+  },
+  {
+   "id": "1407220813798707200",
+   "vid": "1407220816587919360",
+   "sku": "CJCC118576501AZ",
+   "sub": "organizacao",
+   "titulo": "Porta-canetas em forma de livros, estilo retro, pequeno",
+   "descricao": "Porta-canetas decorativo em forma de livros, de estilo retro, para canetas e material de escritório. Tamanho pequeno. Placa de fibra de madeira (MDF), feito à mão, segundo o fornecedor.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/bd72328a-c624-49d0-baf6-dd5160af3341.jpg",
+    "https://cf.cjdropshipping.com/3bdfe1b7-a73f-4694-b066-72290d67745a.jpg",
+    "https://cf.cjdropshipping.com/9c6dcfce-8f6f-4b1d-a8a1-3801e59b6d98.jpg",
+    "https://cf.cjdropshipping.com/f37952c2-803b-45be-86c5-2e1151cab0be.jpg",
+    "https://cf.cjdropshipping.com/d8286d85-714f-41e9-acc4-9f263a4076b2.jpg"
+   ],
+   "preco_usd": 6.14,
+   "peso_g": 350,
+   "listed": 106,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 8.26,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": true,
+   "motivo_desligado": null,
+   "extra_lista": "variante: small; ver na foto se as lombadas têm títulos ou marcas"
+  },
+  {
+   "id": "1397781872024621056",
+   "vid": "1397781873366798336",
+   "sku": "CJJT114633301AZ",
+   "sub": "organizacao",
+   "titulo": "Porta-canetas quadrado em bambu, cor natural",
+   "descricao": "Porta-canetas quadrado para a secretária, com cerca de 8 x 8 x 10 cm. Cor natural, envernizado. Bambu, segundo o fornecedor.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/1622091954403.jpg",
+    "https://cf.cjdropshipping.com/1622091954409.jpg",
+    "https://cf.cjdropshipping.com/1622091954485.jpg",
+    "https://cf.cjdropshipping.com/1622091954406.jpg",
+    "https://cf.cjdropshipping.com/1622091954416.jpg",
+    "https://cf.cjdropshipping.com/1622091954654.jpg"
+   ],
+   "preco_usd": 1.74,
+   "peso_g": 220,
+   "listed": 64,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 6.57,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": true,
+   "motivo_desligado": null,
+   "extra_lista": "variante: Beige; a ficha diz '8*8*10 (mm)', é gralha (cm)"
+  },
+  {
+   "id": "DB857359-B497-4C40-A07D-1CCF71E968A0",
+   "vid": "961C83A6-DEF4-4079-BF03-241E0BF6B72B",
+   "sku": "CJJSPBBJ00099-Black-15 inch",
+   "sub": "capas-protecao",
+   "titulo": "Capa para portátil de 15 polegadas, preta",
+   "descricao": "Capa para guardar e proteger o portátil de riscos, para portáteis de 15 polegadas. Preta. Pele sintética (PU) e TPU, segundo o fornecedor.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/20200608/1784188186536.jpg",
+    "https://cf.cjdropshipping.com/20200608/1216556031650.jpg",
+    "https://cf.cjdropshipping.com/20200608/3040981141285.jpg",
+    "https://cf.cjdropshipping.com/20200608/539662077774.png",
+    "https://cf.cjdropshipping.com/20200608/3322254775381.jpg",
+    "https://cf.cjdropshipping.com/20200608/1878125339688.jpg"
+   ],
+   "preco_usd": 4.77,
+   "peso_g": 468,
+   "listed": 3284,
+   "pais": "CN",
+   "stock": null,
+   "portes": null,
+   "ativo": true,
+   "motivo_desligado": null,
+   "extra_lista": "variante: Black-15 inch (não é a 1.ª variante: portes por estimativa); a 1.ª era 11/12 polegadas"
+  },
+  {
+   "id": "5BB44D7E-10C7-410E-8437-D56F2D9CFBF5",
+   "vid": "1E2232EE-9838-488F-815C-38D3A55ED12C",
+   "sku": "CJJSBJBJ00015-5pcs",
+   "sub": "capas-protecao",
+   "titulo": "Tampas deslizantes para câmara do portátil, pack de 5",
+   "descricao": "Tampas finas e adesivas que tapam a câmara do portátil, do tablet ou do telemóvel; deslizam para abrir quando precisa da câmara. Pack de 5, pretas, com 18 x 9 mm, e 2 toalhitas de limpeza. Plástico, segundo o fornecedor. Peças pequenas: manter longe das crianças.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/20200519/1670343046324.jpg",
+    "https://cf.cjdropshipping.com/20200519/290991749281.jpg",
+    "https://cf.cjdropshipping.com/20200519/1503784648305.jpg",
+    "https://cf.cjdropshipping.com/20200519/91683855810.jpg",
+    "https://cf.cjdropshipping.com/20200519/330588317215741.jpg",
+    "https://cf.cjdropshipping.com/20200519/8169332526601.jpg"
+   ],
+   "preco_usd": 1.67,
+   "peso_g": 120,
+   "listed": 805,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 5.28,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": true,
+   "motivo_desligado": null,
+   "extra_lista": "variante: 5pcs"
+  },
+  {
+   "id": "A95208AE-D4C1-424F-B495-1C878ECD6817",
+   "vid": "0B16B3E6-A2F2-48B2-8450-0904A0E1E524",
+   "sku": "CJJSPBBJ00017-Black-AIR PRO13.3inches",
+   "sub": "capas-protecao",
+   "titulo": "Capa fina para portátil de 13,3 polegadas, preta",
+   "descricao": "Capa fina para portátil de 13,3 polegadas, com 34,2 x 26 x 0,5 cm e tapete para o rato, segundo o fornecedor. Preta. Confirme as medidas do seu portátil antes de comprar.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/20180824/814037521089.png",
+    "https://cf.cjdropshipping.com/20180824/2588827684706.png",
+    "https://cf.cjdropshipping.com/20180824/22789573008228.png",
+    "https://cf.cjdropshipping.com/20180824/2113685044020.png",
+    "https://cf.cjdropshipping.com/20180824/2227201513579.png"
+   ],
+   "preco_usd": 4.65,
+   "peso_g": 200,
+   "listed": 758,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 6.32,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": true,
+   "motivo_desligado": null,
+   "extra_lista": "variante: Black-AIR PRO13.3inches; a CJ chama os tamanhos pelos modelos da Apple (não usado no texto); ver se a foto mostra logótipo"
+  },
+  {
+   "id": "1704782954678980608",
+   "vid": "1704782954876112896",
+   "sku": "CJPB185303103CX",
+   "sub": "capas-protecao",
+   "titulo": "Capa para portátil de 15,4 a 16,1 polegadas, preta",
+   "descricao": "Capa para portátil de 15,4 a 16,1 polegadas, com exterior em imitação de pele e interior em pelúcia para não riscar, segundo o fornecedor. Preta.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/53af4484-0486-4050-827a-f984b83f22cf_trans.jpeg",
+    "https://cf.cjdropshipping.com/0a1d8479-6f78-4b53-b599-addd8faa2b55_trans.jpeg",
+    "https://cf.cjdropshipping.com/f43143b5-80b9-4de0-a4ea-19a9d6b386db_trans.jpeg",
+    "https://cf.cjdropshipping.com/d1f9054f-8acf-4015-94c9-387d691d2360_trans.jpeg",
+    "https://cf.cjdropshipping.com/9fa1acfd-d386-43a7-a892-8de80dbeb0ea_trans.jpeg",
+    "https://cf.cjdropshipping.com/f424cd50-1f63-4a0f-a95f-dd2bf4ee64f5_trans.jpeg"
+   ],
+   "preco_usd": 5.5,
+   "peso_g": 459,
+   "listed": 286,
+   "pais": "CN",
+   "stock": null,
+   "portes": null,
+   "ativo": true,
+   "motivo_desligado": null,
+   "extra_lista": "variante: Black-154156161 Inch Universal (não é a 1.ª variante: portes por estimativa); a 1.ª era 11,6/12 polegadas; a cor 'Black' traz acessórios que a ficha não descreve: ver foto"
+  },
+  {
+   "id": "2409180554041601300",
+   "vid": "2409180554041601900",
+   "sku": "CJYD214028404DW",
+   "sub": "capas-protecao",
+   "titulo": "Pasta para portátil de 15 polegadas, preta",
+   "descricao": "Pasta para levar e proteger o portátil de 15 polegadas. Preta. Pele sintética (PU), segundo o fornecedor.",
+   "imagens": [
+    "https://oss-cf.cjdropshipping.com/product/2024/09/18/05/17032fa4-320e-493d-9095-287cef02327b.jpg",
+    "https://oss-cf.cjdropshipping.com/product/2024/09/18/05/c307ffee-b0c3-47c9-97a3-b52dffefd3a4.jpg",
+    "https://oss-cf.cjdropshipping.com/product/2024/09/18/05/e6fdda0f-70ef-4f2f-ac23-0e5ed780e016_fine.jpeg",
+    "https://oss-cf.cjdropshipping.com/product/2024/09/18/05/6c56e59a-4c8d-42ac-93c4-fe92ec4e10b5.jpg",
+    "https://oss-cf.cjdropshipping.com/product/2024/09/18/05/467a7cb6-e374-4c19-bdf3-2faa182092de_fine.jpeg",
+    "https://oss-cf.cjdropshipping.com/product/2024/09/18/05/37ca32af-62c0-468d-a3bb-0ba1e8854f43_fine.jpeg"
+   ],
+   "preco_usd": 6.27,
+   "peso_g": 580,
+   "listed": 128,
+   "pais": "CN",
+   "stock": null,
+   "portes": null,
+   "ativo": true,
+   "motivo_desligado": null,
+   "extra_lista": "variante: Black-15 inch (não é a 1.ª variante: portes por estimativa); a 1.ª era 13 polegadas"
+  },
+  {
+   "id": "1481452008664862720",
+   "vid": "1481452008773914625",
+   "sku": "CJJT139897504DW",
+   "sub": "capas-protecao",
+   "titulo": "Capa para portátil de 15 polegadas em imitação de pele, preta",
+   "descricao": "Capa para portátil de 15 polegadas, com exterior em imitação de pele e interior em pelúcia curta, segundo o fornecedor. Preta.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/117a80f5-d53d-40fb-a417-424fecd392f3.jpg",
+    "https://cf.cjdropshipping.com/66568f68-9e37-4a09-b9a2-01fb0f983363.jpg",
+    "https://cf.cjdropshipping.com/f98f8218-1e6e-4e80-92b0-ed34df7cf5d1.jpg",
+    "https://cf.cjdropshipping.com/5ab12ce6-6b4e-4b9e-9531-2f583f8582da.jpg",
+    "https://cf.cjdropshipping.com/30846997-4291-4bb6-a870-671ea1b09028.jpg",
+    "https://cf.cjdropshipping.com/3ce502f6-43de-4c47-a43c-fafa4b72043d.jpg"
+   ],
+   "preco_usd": 5.22,
+   "peso_g": 295,
+   "listed": 120,
+   "pais": "CN",
+   "stock": null,
+   "portes": null,
+   "ativo": true,
+   "motivo_desligado": null,
+   "extra_lista": "variante: Black-15inches (não é a 1.ª variante: portes por estimativa); a 1.ª era 12 polegadas; a ficha diz 'compatível com Apple' (não usado)"
+  },
+  {
+   "id": "2501040918201605600",
+   "vid": "2501040918201606100",
+   "sku": "CJPB226116502BY",
+   "sub": "capas-protecao",
+   "titulo": "Bolsa para portátil de 15,4 a 16 polegadas, preta",
+   "descricao": "Bolsa de mão para guardar o portátil de 15,4 a 16 polegadas, com exterior em imitação de pele e interior em pelúcia, segundo o fornecedor. Preta.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/quick/product/e3030bad-3122-48fe-9fb9-0d0dffd5052b.jpg",
+    "https://cf.cjdropshipping.com/quick/product/935e4d78-cc4c-4ac7-8e8d-44d7280c15f6.jpg",
+    "https://cf.cjdropshipping.com/quick/product/5c3f660a-efe5-47e6-93a7-22a126e2ff1b.jpg",
+    "https://oss-cf.cjdropshipping.com/product/2025/01/04/09/04d757e4-107f-48d8-b859-2258b69b8d0f_trans.jpeg",
+    "https://cf.cjdropshipping.com/quick/product/5cb125c2-284a-4196-99ae-2399ef9042f5.jpg",
+    "https://cf.cjdropshipping.com/quick/product/bcda1db7-0fa2-4151-a2a6-4ae844811e99.jpg"
+   ],
+   "preco_usd": 4.95,
+   "peso_g": 205,
+   "listed": 78,
+   "pais": "CN",
+   "stock": null,
+   "portes": null,
+   "ativo": true,
+   "motivo_desligado": null,
+   "extra_lista": "variante: Black-15.4or16 inch (não é a 1.ª variante: portes por estimativa); a 1.ª era 13 a 14,2 polegadas"
+  },
+  {
+   "id": "2512030525031633900",
+   "vid": "2512030525031634600",
+   "sku": "CJYD262973503CX",
+   "sub": "capas-protecao",
+   "titulo": "Capa para portátil até 15,6 polegadas, cinzenta",
+   "descricao": "Capa interior lisa para portátil de 15 a 15,6 polegadas, de estilo minimalista. Cinzenta. Pele sintética (PU), segundo o fornecedor.",
+   "imagens": [
+    "https://oss-cf.cjdropshipping.com/product/2025/12/03/05/6111e538-b60b-4044-8ccb-cd882c1abdfd_trans.jpeg",
+    "https://oss-cf.cjdropshipping.com/product/2025/12/03/05/47d899db-1b1a-4415-ab53-29a1f6c024f3_trans.jpeg",
+    "https://oss-cf.cjdropshipping.com/product/2025/12/03/05/7b21e846-4dba-46b1-a8be-003028300937_trans.jpeg",
+    "https://oss-cf.cjdropshipping.com/product/2025/12/03/05/fc7978e7-aca8-4755-bdd0-1c3265fd7580_trans.jpeg",
+    "https://oss-cf.cjdropshipping.com/product/2025/12/03/05/59c39e64-8407-4c51-9e41-7635008a3ee0_trans.jpeg",
+    "https://oss-cf.cjdropshipping.com/product/2025/12/03/05/1ce992fb-f7db-4ffa-9e86-2aa8c4f9cc03_trans.jpeg"
+   ],
+   "preco_usd": 2.99,
+   "peso_g": 300,
+   "listed": 62,
+   "pais": "CN",
+   "stock": null,
+   "portes": null,
+   "ativo": true,
+   "motivo_desligado": null,
+   "extra_lista": "variante: Gray-15 OR 15.6 Inch (não é a 1.ª variante: portes por estimativa); a 1.ª era 11/12 polegadas"
+  },
+  {
+   "id": "1491708573548417024",
+   "vid": "1491708573791686658",
+   "sku": "CJNS141226815OL",
+   "sub": "capas-protecao",
+   "titulo": "Bolsa com fecho para portátil até 15,6 polegadas, preta",
+   "descricao": "Bolsa com fecho para portátil ou tablet de 15 a 15,6 polegadas, com bolsos interiores para o telemóvel e documentos. Preta. Poliéster, segundo o fornecedor.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/88a651e0-b406-4220-9e2a-1698dc43a037.jpg",
+    "https://cf.cjdropshipping.com/1f54d9e2-4fce-4ac8-9ed3-3f6706b5c693.jpg",
+    "https://cf.cjdropshipping.com/e10f2ee9-07bc-48b6-b479-ea7fe3733f16.jpg",
+    "https://cf.cjdropshipping.com/9e9d5820-bce1-40dc-bac5-21d8c73c060b.jpg",
+    "https://cf.cjdropshipping.com/cde64749-9770-4e84-a96b-79f0582cbb4a.jpg",
+    "https://cf.cjdropshipping.com/1b73cc23-73d0-48cb-b1ab-1a44cda6f287.jpg"
+   ],
+   "preco_usd": 3.56,
+   "peso_g": 340,
+   "listed": 40,
+   "pais": "CN",
+   "stock": null,
+   "portes": null,
+   "ativo": true,
+   "motivo_desligado": null,
+   "extra_lista": "variante: Black-L (não é a 1.ª variante: portes por estimativa); a 1.ª era verde, tamanho S (13 polegadas)"
+  },
+  {
+   "id": "1663747550349893632",
+   "vid": "1663747550484111360",
+   "sku": "CJYD176800203CX",
+   "sub": "capas-protecao",
+   "titulo": "Capa de tecido para portátil de 15,6 polegadas, preta",
+   "descricao": "Capa para proteger o portátil de 15,6 polegadas no dia a dia. Preta. Tecido Oxford, segundo o fornecedor.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/quick/product/3fc7b37e-2d3b-4fbd-b885-de07e34e4bc4.jpg",
+    "https://cf.cjdropshipping.com/e373da03-c7c2-44d9-b8c0-201b7da21ba7.jpg",
+    "https://cf.cjdropshipping.com/f2832edd-96ed-4a89-8eda-929d4d008fed.jpg",
+    "https://cf.cjdropshipping.com/2b8d3f8c-b4b9-4814-bf07-79cf004ed422.jpg",
+    "https://cf.cjdropshipping.com/618aa152-36a8-455f-a84d-dd677254b9fa.png",
+    "https://cf.cjdropshipping.com/quick/product/9e52b41a-9472-497a-ad94-7ae44e893c13.jpg"
+   ],
+   "preco_usd": 1.49,
+   "peso_g": 390,
+   "listed": 37,
+   "pais": "CN",
+   "stock": null,
+   "portes": null,
+   "ativo": true,
+   "motivo_desligado": null,
+   "extra_lista": "variante: Black-15.6Inches (não é a 1.ª variante: portes por estimativa); a 1.ª era 17 polegadas"
+  }
+ ]
+}

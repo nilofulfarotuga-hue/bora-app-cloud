@@ -1,7 +1,10 @@
 -- Missão sons-bora-2026-12-05 · B6 (b) — "Recebeste uma gorjeta de X €" ao estafeta, com o som `gorjeta`.
 --
--- ESTADO: escrita, NÃO aplicada. O gatilho fica na tabela `tips` (registo das gorjetas), que
--- é vizinha do dinheiro: precisa do "autorizo" do Danilo antes de ser aplicada.
+-- ESTADO: APLICADA em produção a 05/12/2026 (depois de `notify-driver-assigned` v16 estar no ar
+-- com o tipo `tip_received`). O gatilho fica na tabela `tips` (registo das gorjetas) mas só LÊ
+-- a linha e manda um aviso: não muda valores nem quem recebe. Pedido expresso da missão (B6 b),
+-- autorização do Danilo de 05/12/2026 12:13 ("faz o resto ... pra gorjeta, pra tudo").
+-- Como reverter: apagar os dois gatilhos trg_zz_sons_gorjeta_* e a função.
 --
 -- Onde a gorjeta fica confirmada (lido em produção a 05/12/2026):
 --   tabela public.tips, coluna status = 'succeeded' (cartão / MB Way). Quem a põe assim:
@@ -41,6 +44,8 @@ begin
   begin
     if new.target is distinct from 'order' or new.order_id is null then return null; end if;
     if new.status is distinct from 'succeeded' or new.provider_user_id is null then return null; end if;
+    -- Gorjeta ainda sem dono (pedido sem estafeta): o marcador "sem prestador" não é ninguém.
+    if new.provider_user_id = '00000000-0000-0000-0000-000000000000'::uuid then return null; end if;
     -- Gatilho A: só conta a PASSAGEM a paga (um UPDATE que regrava o mesmo status não avisa outra vez).
     if tg_op = 'UPDATE' and tg_name = 'trg_zz_sons_gorjeta_paga'
        and old.status is not distinct from new.status then

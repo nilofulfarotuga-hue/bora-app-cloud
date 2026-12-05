@@ -1,6 +1,8 @@
 -- Missão sons-bora-2026-12-05 · B6 (a) — "Pedido pronto na <loja>" ao estafeta, com o som `pronto`.
 --
--- ESTADO: escrita, NÃO aplicada. Fica à espera de decisão (ver "O que falta" mais abaixo).
+-- ESTADO: APLICADA em produção a 05/12/2026 (depois de `notify-driver-assigned` v16 estar no ar
+-- com o tipo `order_ready`). Hoje fica adormecida: ver "O que falta" mais abaixo.
+-- Como reverter: apagar o gatilho trg_zz_sons_pedido_pronto e a função.
 --
 -- O que faz: quando um pedido passa a `readyForPickup` (a loja marcou pronto) e JÁ tem
 -- estafeta atribuído, chama a Edge Function `notify-driver-assigned` com type `order_ready`

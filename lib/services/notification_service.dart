@@ -789,7 +789,8 @@ void _onLocalNotifTap(NotificationResponse response) {
     // [Estafeta web 2026-09-16] Tocar no aviso de pedido atribuído/reservado/
     // retirado (ou "ficaste desligado") abre a app e manda o ecrã do estafeta
     // reler os pedidos — o pedido novo aparece sem esperar pelo polling.
-    if (_kDriverAssignmentTypes.contains(data['type'])) {
+    if (_kDriverAssignmentTypes.contains(data['type']) ||
+        kTiposAvisoNovoEstafeta.contains(data['type'])) {
       NotificationService.driverOrdersReload
           ?.call(data['orderId']?.toString() ?? '');
       return;
@@ -1646,6 +1647,17 @@ const Set<String> _kDriverAssignmentTypes = <String>{
   'driver_wake',
 };
 
+/// [Sons 05/12/2026 · B6] Avisos novos ao estafeta pela mesma Edge
+/// (`notify-driver-assigned`): pedido pronto na loja e gorjeta recebida. Vêm
+/// com bloco `notification`: em segundo plano é o sistema que os mostra (por
+/// isso NÃO entram em `_kPersistentCategoryTypes` — ficavam a dobrar); com a
+/// app aberta ninguém os mostra e desenham-se aqui, com o som da tabela.
+@visibleForTesting
+const Set<String> kTiposAvisoNovoEstafeta = <String>{
+  'order_ready',
+  'tip_received',
+};
+
 // ══ RESERVA AGENDADA (2026-08-19) ═══════════════════════════════════════════
 // Tipos que vêm da Edge Fn `notify-tvde-driver` (v8), sempre DATA-ONLY. Sem
 // bloco `notification` o Android não auto-mostra nada: é ESTE handler que corre
@@ -2329,6 +2341,10 @@ Future<void> _showPersistentCategoryNotification(RemoteMessage message) async {
     case 'order_preassigned':
     case 'order_unassigned':
     case 'driver_offline':
+    // [Sons 05/12/2026 · B6] Pedido pronto na loja e gorjeta recebida: só
+    // chegam aqui com a app aberta (ver `kTiposAvisoNovoEstafeta`).
+    case 'order_ready':
+    case 'tip_received':
       // [Estafeta web 2026-09-16] Data-only (título e corpo em `data`).
       // Atribuição e reserva usam o canal urgente v3 (é trabalho a chegar);
       // "retirado" e "ficaste desligado" são informação — canal normal.
@@ -2862,7 +2878,8 @@ class NotificationService {
           driverOrdersReload?.call(msg.data['orderId']?.toString() ?? '');
           return;
         }
-        if (_kDriverAssignmentTypes.contains(type)) {
+        if (_kDriverAssignmentTypes.contains(type) ||
+            kTiposAvisoNovoEstafeta.contains(type)) {
           _tocarCurto(msg.data);
           driverOrdersReload?.call(msg.data['orderId']?.toString() ?? '');
           final ctx = navigatorKey.currentContext;
@@ -3177,7 +3194,8 @@ class NotificationService {
       }
       // [Estafeta web 2026-09-16] Pedido passado/reservado/retirado com a app
       // aberta: posta a persistente E manda o ecrã do estafeta reler já.
-      if (_kDriverAssignmentTypes.contains(type)) {
+      if (_kDriverAssignmentTypes.contains(type) ||
+          kTiposAvisoNovoEstafeta.contains(type)) {
         unawaited(_showPersistentCategoryNotification(msg));
         driverOrdersReload?.call(msg.data['orderId']?.toString() ?? '');
         return;

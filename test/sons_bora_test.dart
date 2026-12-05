@@ -16,7 +16,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:bora_app/services/incoming_job_alert.dart';
 import 'package:bora_app/services/notification_service.dart'
-    show toqueDoAvisoPersistente;
+    show kTiposAvisoNovoEstafeta, toqueDoAvisoPersistente;
 import 'package:bora_app/services/push_token_service.dart';
 import 'package:bora_app/services/sound_service.dart';
 
@@ -476,6 +476,74 @@ void main() {
       expect(ts, contains(r'`bora_${som}.caf`'));
       // Sem `app_build`, o aparelho recebe o aviso antigo.
       expect(ts, contains('if (!temSonsNovos(t)) return legado'));
+    });
+  });
+
+  group('avisos novos ao estafeta: pedido pronto e gorjeta (B6)', () {
+    test('a app conhece os dois tipos e dá-lhes o som certo', () {
+      expect(kTiposAvisoNovoEstafeta, <String>{'order_ready', 'tip_received'});
+      expect(somDoPush(<String, dynamic>{'type': 'order_ready'}), SomBora.pronto);
+      expect(somDoPush(<String, dynamic>{'type': 'tip_received'}),
+          SomBora.gorjeta);
+      // A app nova recebe o nome do som em `data.som` (servidor: nomeDoSom).
+      expect(
+          somDoPush(<String, dynamic>{'type': 'tip_received', 'som': 'bora_gorjeta'}),
+          SomBora.gorjeta);
+      // Informação, não chamada: nunca tocam em ciclo.
+      expect(toqueDoAvisoPersistente(SomBora.pronto, urgent: false),
+          SomBora.pronto);
+      expect(toqueDoAvisoPersistente(SomBora.gorjeta, urgent: false),
+          SomBora.gorjeta);
+    });
+
+    test('com a app aberta desenham-se; em segundo plano é o sistema (sem dobrar)',
+        () {
+      final ns = _ler('lib/services/notification_service.dart');
+      // Têm desenho no mesmo sítio dos outros avisos ao estafeta.
+      expect(ns, contains("case 'order_ready':\n    case 'tip_received':"));
+      // App aberta (telemóvel) e web: os dois caminhos olham para o conjunto.
+      expect(
+          'kTiposAvisoNovoEstafeta.contains(type)'.allMatches(ns).length,
+          greaterThanOrEqualTo(2));
+      // Vêm com bloco `notification`: se entrassem na lista do segundo plano o
+      // aviso aparecia duas vezes (o do sistema e o local).
+      final persistentes = RegExp(
+              r'const Set<String> _kPersistentCategoryTypes = <String>\{(.*?)\n\};',
+              dotAll: true)
+          .firstMatch(ns)!
+          .group(1)!;
+      expect(persistentes.contains("'order_ready'"), isFalse);
+      expect(persistentes.contains("'tip_received'"), isFalse);
+    });
+
+    test('o servidor: gatilhos só de aviso, que nunca partem o pedido nem a gorjeta',
+        () {
+      String sql(String f) => _ler('supabase/migrations/$f')
+          .split('\n')
+          .where((l) => !l.trimLeft().startsWith('--'))
+          .join('\n');
+      final pronto = sql('20261205132504_sons_bora_pedido_pronto.sql');
+      expect(pronto, contains("'order_ready'"));
+      expect(pronto, contains('after update of status on public.orders'));
+      expect(pronto, contains('exception when others then'));
+      expect(pronto, contains('raise warning'));
+      final gorjeta = sql('20261205132529_sons_bora_gorjeta_aviso.sql');
+      expect(gorjeta, contains("'tip_received'"));
+      expect(gorjeta, contains('Recebeste uma gorjeta de '));
+      expect(gorjeta, contains('exception when others then'));
+      // Só lê: nenhuma escrita em tabelas, nenhum valor mudado.
+      for (final m in <String>[pronto, gorjeta]) {
+        expect(RegExp(r'\b(insert into|update public\.|delete from)\b',
+                caseSensitive: false)
+            .hasMatch(m), isFalse);
+        expect(m, contains('from public, anon, authenticated'));
+      }
+      // TVDE fica de fora; o marcador "sem prestador" não é ninguém.
+      expect(gorjeta, contains("new.target is distinct from 'order'"));
+      expect(gorjeta, contains("'00000000-0000-0000-0000-000000000000'::uuid"));
+      // O servidor conhece os dois tipos.
+      final fn = _ler('supabase/functions/notify-driver-assigned/index.ts');
+      expect(fn, contains("'order_ready', 'tip_received'"));
     });
   });
 }

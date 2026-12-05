@@ -32,6 +32,7 @@ import '../widgets/bora_assistant_fab.dart';
 import 'client/assistant/amigo_bora_entrada.dart';
 import '../widgets/home/checkin_diario_card.dart';
 import '../widgets/home/convite_categorias.dart';
+import '../widgets/home/descobrir_secao.dart';
 import '../widgets/home/meus_habituais.dart';
 import '../widgets/home/receita_do_dia_card.dart';
 import '../widgets/home/home_feed.dart';
@@ -486,6 +487,12 @@ class _ClientHomeScreenState extends State<ClientHomeScreen>
                   // categorias (o cliente chega primeiro ao que quer pedir).
                   ReceitaDoDiaCard(
                     key: ValueKey('receita-${authStore.userId ?? ''}'),
+                  ),
+                  // Descobrir (nota-90 B9, 05/12/2026): coleções de lojas que
+                  // mudam sozinhas e listas prontas de mercado. Some sozinha
+                  // com `feature_descobrir` desligado ou sem nada para mostrar.
+                  DescobrirSecao(
+                    key: ValueKey('descobrir-${authStore.userId ?? ''}'),
                   ),
                   // FAIXAS DA HOME (05/10): carrossel lido de `home_banners`
                   // (gerido no painel admin). Vazio ou com erro, volta o banner

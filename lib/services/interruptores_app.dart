@@ -81,6 +81,11 @@ class InterruptoresApp {
   static const enviarPresente = 'feature_enviar_presente';
   static const presenteApagarDias = 'presente_apagar_dias';
   static const cartaoPresente = 'feature_cartao_presente';
+  // 05/12/2026 (nota-90 B9): secção "Descobrir" na página inicial do cliente
+  // (coleções de lojas que mudam sozinhas e listas prontas de mercado). Nasce
+  // DESLIGADO na app: as funções e tabelas dela só existem depois da migração
+  // do bloco; sem resposta do servidor a secção não aparece.
+  static const descobrir = 'feature_descobrir';
 
   /// Valor de recurso quando o servidor não responde.
   static const Map<String, Object> _recurso = <String, Object>{
@@ -113,6 +118,7 @@ class InterruptoresApp {
     enviarPresente: false,
     presenteApagarDias: 7,
     cartaoPresente: false,
+    descobrir: false,
   };
 
   final Map<String, Object?> _cache = <String, Object?>{};

@@ -314,14 +314,19 @@ OK  GARANTIA: com o teto de volta a 12 000 volta a pagar os novos; os recusados 
 
 OK  GARANTIA: com +15 min aceites pela garantia, 16 min depois do fim ORIGINAL ainda não é atraso (só 1 min)
 OK  GARANTIA: 32 min depois do fim original (17 depois do fim +15): paga, mesmo com a loja a mostrar +30
-OK  HORA MARCADA: pronto para mais de 1 h depois do fim prometido fica marcado como hora marcada pela loja (o +60 min do P-1 não)
-OK  HORA MARCADA: mesmo entregue horas depois do fim original, NÃO paga (fica "agendado")
+OK  HORA MARCADA: a definição nasce a 0 (a loja nunca tira um pedido da garantia a adiar)
+OK  HORA MARCADA: de fábrica, a loja adia 3 horas: o cliente vê a hora nova, mas a garantia continua a contar pelo fim original +15
+OK  HORA MARCADA: de fábrica, a loja que adiou 3 horas NÃO anulou a garantia: o cliente recebe os 200 tokens
+
+OK  HORA MARCADA (definição em 60): pronto para mais de 1 h depois do fim prometido fica marcado como hora marcada pela loja
+OK  HORA MARCADA (definição em 60): mesmo entregue horas depois do fim original, NÃO paga (fica "agendado")
+
 
 OK  GARANTIA: alguém põe 999 999 tokens por pedido no painel: o servidor nunca dá mais de 1000
 
 OK  GARANTIA: valor mal escrito no painel: vale o padrão (200)
 
-OK  CONTAS: 4 pagamentos = 4 linhas de tokens = 800 tokens (4 €); cada pagamento aponta para a sua linha de tokens
+OK  CONTAS: 5 pagamentos = 5 linhas de tokens = 1000 tokens (5 €); cada pagamento aponta para a sua linha de tokens
 OK  CONTAS: nenhum erro registado pela garantia durante a prova
 a0000000-0000-0000-0000-00000000000a
 OK  cliente normal não corre a garantia, nem o robô, nem o painel (42501)

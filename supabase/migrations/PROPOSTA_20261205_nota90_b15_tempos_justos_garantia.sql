@@ -24,7 +24,8 @@
 --     em orders, que nunca faz falhar a criação do pedido (apanha o erro e regista-o).
 --  6. Os botões "+ minutos" do parceiro (que mexem em orders.ready_at_promised) passam a
 --     empurrar a promessa mostrada e a avisar o cliente; para a garantia só contam até
---     um teto (padrão +15 min por pedido).
+--     um teto (padrão +15 min por pedido). De fábrica a loja nunca tira um pedido da
+--     garantia a adiar (tempos_justos_hora_marcada_min = 0).
 --  7. Garantia de pontualidade: pedido entregue mais de 15 min depois do FIM do
 --     intervalo prometido dá 200 tokens (1 €) ao cliente, pela função oficial
 --     add_tokens (a mesma da entrega; validade de 60 dias), uma vez por pedido, no
@@ -79,6 +80,8 @@ insert into public.platform_settings (key, value, description, category) values
    'Tempos justos: máximo de minutos que a carga do momento pode somar à promessa.', 'tempos_justos'),
   ('tempos_justos_adiamento_teto_min', '15'::jsonb,
    'Tempos justos: quantos minutos, no total por pedido, os "+ minutos" da loja empurram o fim do intervalo que conta para a garantia. O cliente é sempre avisado da hora nova; acima deste teto a garantia continua a contar pela hora antiga mais o teto.', 'tempos_justos'),
+  ('tempos_justos_hora_marcada_min', '0'::jsonb,
+   'Garantia de pontualidade: 0 = a loja NUNCA tira um pedido da garantia a adiar (regra de fábrica). Com N maior que 0, o pedido em que a loja marca o "pronto" para mais de N minutos depois do fim prometido passa a contar como encomenda com hora marcada e fica fora da garantia.', 'tempos_justos'),
   ('garantia_pontualidade_tokens', '200'::jsonb,
    'DINHEIRO. Garantia de pontualidade: tokens dados ao cliente por pedido atrasado (200 tokens = 1 €). O servidor nunca dá mais de 1000 por pedido.', 'tempos_justos'),
   ('garantia_pontualidade_atraso_min', '15'::jsonb,
@@ -183,8 +186,9 @@ create table if not exists public.pedido_promessas (
   adiado_min_garantia     integer     not null default 0,
   adiamentos              integer     not null default 0,
   adiado_em               timestamptz,
-  -- a loja marcou o "pronto" para mais de 1 h depois do fim prometido (encomenda com hora
-  -- marcada pela loja, "Fica pronto sexta às 15:00"): conta como agendado, fora da garantia.
+  -- Só fica true se a definição tempos_justos_hora_marcada_min for maior que 0 (de fábrica é 0:
+  -- nunca) e a loja marcar o "pronto" para mais do que esses minutos depois do fim prometido:
+  -- aí conta como agendado, fora da garantia. De fábrica a loja não tira nenhum pedido da garantia.
   hora_marcada_loja       boolean     not null default false,
   fonte                   text        not null,
   componentes             jsonb       not null default '{}'::jsonb
@@ -674,6 +678,7 @@ declare
   v_delta   integer;
   v_conta   integer;
   v_novo    timestamptz;
+  v_marcada integer;
 begin
   begin
     if new.ready_at_promised is null
@@ -689,6 +694,7 @@ begin
     v_conta := least(v_delta, greatest(public._tj_int('tempos_justos_adiamento_teto_min', 15, 0, 120)
                                        - pr.adiado_min_garantia, 0));
     v_novo := pr.prometido_ate_mostrado + make_interval(mins => v_delta);
+    v_marcada := public._tj_int('tempos_justos_hora_marcada_min', 0, 0, 1440);
     update public.pedido_promessas
        set prometido_ate_mostrado = v_novo,
            prometido_ate_garantia = prometido_ate_garantia + make_interval(mins => v_conta),
@@ -696,10 +702,12 @@ begin
            adiado_min_garantia = adiado_min_garantia + v_conta,
            adiamentos = adiamentos + 1,
            adiado_em = now(),
-           -- Mais de 1 h depois do fim prometido já não é "mais uns minutos": é uma hora marcada
-           -- pela loja (a app mostra "Fica pronto …"). Fica fora da garantia, como um agendado.
+           -- De fábrica (definição a 0) isto nunca liga: a loja não anula a garantia a adiar,
+           -- por muito que adie. Só se o dono puser N minutos na definição é que um "pronto"
+           -- marcado para mais de N minutos depois do fim prometido conta como hora marcada.
            hora_marcada_loja = hora_marcada_loja
-                               or new.ready_at_promised > pr.prometido_ate + interval '60 minutes'
+                               or (v_marcada > 0
+                                   and new.ready_at_promised > pr.prometido_ate + make_interval(mins => v_marcada))
      where order_id = new.id;
     perform public._pedido_avisar_cliente(new.id, 'promessa_entrega_mudou',
       'A loja precisa de mais um pouco de tempo',
@@ -775,6 +783,8 @@ begin
    where o.status = 'delivered'
      and o.delivered_at >= now() - interval '7 days'
      and not coalesce(o.is_test_order, false)
+     and not public.is_demo_user(o.user_id)
+     and not public.is_demo_restaurant(o.restaurant_id)
      and not p.hora_marcada_loja;
   v_pct := case when v_ped > 0 then round(100.0 * v_a_horas / v_ped, 1) end;
   select coalesce(sum(g.tokens), 0)::integer into v_mes
@@ -828,6 +838,12 @@ begin
   -- Guarda: admin pelo JWT, ou ligação direta (cron). Nunca current_user.
   if not (coalesce(public.is_admin(), false) or session_user = 'postgres') then
     raise exception 'so_admin' using errcode = '42501';
+  end if;
+  -- O teto do mês e o limite do dia leem-se com dados acabados de gravar: só corre em READ
+  -- COMMITTED (o normal do cron e do painel). Noutro nível de isolamento recusa, em vez de
+  -- arriscar ler somas antigas e passar do teto.
+  if current_setting('transaction_isolation') <> 'read committed' then
+    raise exception 'garantia_pontualidade_processar: so corre em read committed' using errcode = '0A000';
   end if;
   -- Interruptor desligado: não avalia nem escreve nada.
   if not public._tj_bool('feature_garantia_pontualidade') then

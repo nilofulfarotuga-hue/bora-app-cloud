@@ -525,8 +525,33 @@ select prova.ok((:'r'::jsonb ->> 'pagos')::int = 1
             and (select estado = 'pago' and atraso_min = 17.0 from public.garantia_pontualidade_pagamentos where order_id = 'G-adiado'),
   'GARANTIA: 32 min depois do fim original (17 depois do fim +15): paga, mesmo com a loja a mostrar +30');
 
--- 6.8b a loja MARCA A HORA para mais de 1 h depois do fim prometido ("Fica pronto às …"):
---      é uma encomenda com hora marcada, conta como agendado e nunca paga
+-- 6.8b DE FÁBRICA (tempos_justos_hora_marcada_min = 0) a loja NUNCA tira um pedido da garantia a
+--      adiar, por muito que adie (adendo 3, ponto 6: "senão a loja anulava a garantia a adiar")
+select prova.ok((select value = '0'::jsonb from public.platform_settings where key = 'tempos_justos_hora_marcada_min'),
+  'HORA MARCADA: a definição nasce a 0 (a loja nunca tira um pedido da garantia a adiar)');
+insert into public.orders (id, user_id, status, service_type, order_type, restaurant_id, dropoff_lat, dropoff_lng) values
+  ('G-loja-adia', 'c0000000-0000-0000-0000-00000000000c', 'preparing', 'restaurant', 'partnerRestaurant', 'loja-dados', 40.5580, -7.2700);
+update public.orders
+   set ready_at_promised = (select prometido_ate + interval '3 hours' from public.pedido_promessas where order_id = 'G-loja-adia')
+ where id = 'G-loja-adia';
+select prova.ok((select not hora_marcada_loja and adiado_min_garantia = 15
+                    and prometido_ate_garantia = prometido_ate + interval '15 minutes'
+                    and prometido_ate_mostrado >= prometido_ate + interval '3 hours'
+                   from public.pedido_promessas where order_id = 'G-loja-adia'),
+  'HORA MARCADA: de fábrica, a loja adia 3 horas: o cliente vê a hora nova, mas a garantia continua a contar pelo fim original +15');
+update public.pedido_promessas
+   set prometido_ate = now() - interval '5 hours', prometido_ate_mostrado = now() - interval '2 hours',
+       prometido_ate_garantia = now() - interval '5 hours' + interval '15 minutes'
+ where order_id = 'G-loja-adia';
+update public.orders set status = 'delivered', delivered_at = now() - interval '30 minutes' where id = 'G-loja-adia';
+select public.garantia_pontualidade_processar() as r \gset
+select prova.ok((:'r'::jsonb ->> 'pagos')::int = 1
+            and (select estado = 'pago' and tokens = 200 from public.garantia_pontualidade_pagamentos where order_id = 'G-loja-adia'),
+  'HORA MARCADA: de fábrica, a loja que adiou 3 horas NÃO anulou a garantia: o cliente recebe os 200 tokens');
+
+-- 6.8c OPÇÃO DO DONO: com a definição em 60, o "pronto" marcado para mais de 1 h depois do fim
+--      prometido ("Fica pronto às …") conta como encomenda com hora marcada e nunca paga
+select prova.definir('tempos_justos_hora_marcada_min', '60'::jsonb);
 insert into public.orders (id, user_id, status, service_type, order_type, restaurant_id, dropoff_lat, dropoff_lng) values
   ('G-marcada', 'd0000000-0000-0000-0000-00000000000d', 'preparing', 'restaurant', 'partnerRestaurant', 'loja-dados', 40.5580, -7.2700);
 update public.orders
@@ -534,7 +559,7 @@ update public.orders
  where id = 'G-marcada';
 select prova.ok((select hora_marcada_loja and adiado_min_garantia = 15 from public.pedido_promessas where order_id = 'G-marcada')
             and (select not hora_marcada_loja from public.pedido_promessas where order_id = 'P-1'),
-  'HORA MARCADA: pronto para mais de 1 h depois do fim prometido fica marcado como hora marcada pela loja (o +60 min do P-1 não)');
+  'HORA MARCADA (definição em 60): pronto para mais de 1 h depois do fim prometido fica marcado como hora marcada pela loja');
 update public.pedido_promessas
    set prometido_ate = now() - interval '5 hours', prometido_ate_mostrado = now() - interval '2 hours',
        prometido_ate_garantia = now() - interval '4 hours'
@@ -543,7 +568,8 @@ update public.orders set status = 'delivered', delivered_at = now() - interval '
 select public.garantia_pontualidade_processar() as r \gset
 select prova.ok((:'r'::jsonb ->> 'pagos')::int = 0
             and (select estado = 'agendado' and tokens = 0 from public.garantia_pontualidade_pagamentos where order_id = 'G-marcada'),
-  'HORA MARCADA: mesmo entregue horas depois do fim original, NÃO paga (fica "agendado")');
+  'HORA MARCADA (definição em 60): mesmo entregue horas depois do fim original, NÃO paga (fica "agendado")');
+select prova.definir('tempos_justos_hora_marcada_min', '0'::jsonb);
 
 -- 6.9 valores mal postos no painel não passam dos limites do servidor
 select prova.definir('garantia_pontualidade_tokens', '999999'::jsonb);
@@ -555,11 +581,11 @@ select prova.ok((public._garantia_pontualidade_estado() ->> 'tokens_por_pedido')
 select prova.definir('garantia_pontualidade_tokens', '200'::jsonb);
 
 -- 6.10 contas finais
-select prova.ok((select count(*) = 4 and sum(amount) = 800 from public.bora_tokens)
-            and (select count(*) = 4 and sum(tokens) = 800 from public.garantia_pontualidade_pagamentos where estado = 'pago')
+select prova.ok((select count(*) = 5 and sum(amount) = 1000 from public.bora_tokens)
+            and (select count(*) = 5 and sum(tokens) = 1000 from public.garantia_pontualidade_pagamentos where estado = 'pago')
             and (select count(*) from public.garantia_pontualidade_pagamentos p
                   where p.estado = 'pago' and not exists (select 1 from public.bora_tokens b where b.id = p.token_id)) = 0,
-  'CONTAS: 4 pagamentos = 4 linhas de tokens = 800 tokens (4 €); cada pagamento aponta para a sua linha de tokens');
+  'CONTAS: 5 pagamentos = 5 linhas de tokens = 1000 tokens (5 €); cada pagamento aponta para a sua linha de tokens');
 select prova.ok((select count(*) from public.tempos_justos_erros where onde like 'garantia%') = 0,
   'CONTAS: nenhum erro registado pela garantia durante a prova');
 
@@ -593,8 +619,8 @@ select set_config('request.jwt.claim.sub', '40000000-0000-0000-0000-000000000004
 select prova.ok((select jsonb_array_length(p -> 'lojas') = 8 and jsonb_array_length(p -> 'referencias') = 7
                     and jsonb_array_length(p -> 'promessas_agora') = 6
                     and (p -> 'estado' ->> 'ativa')::boolean
-                    and (p -> 'estado' ->> 'mes_tokens')::int = 800
-                    and (select count(*) from jsonb_array_elements(p -> 'compensados') c where c ->> 'estado' = 'pago') = 4
+                    and (p -> 'estado' ->> 'mes_tokens')::int = 1000
+                    and (select count(*) from jsonb_array_elements(p -> 'compensados') c where c ->> 'estado' = 'pago') = 5
                     and (select count(*) from jsonb_array_elements(p -> 'compensados') c where c ->> 'estado' = 'teto_mensal') = 2
                    from (select public.admin_tempos_justos_painel() as p) x),
   'ADMIN: o painel traz a tabela por loja/dia/faixa, as referências, as promessas de agora, o estado, o custo do mês e a lista dos pedidos');

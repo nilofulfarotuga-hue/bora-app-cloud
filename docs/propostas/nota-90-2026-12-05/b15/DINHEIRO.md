@@ -22,10 +22,33 @@ Só uma coisa dá dinheiro a alguém: a **garantia de pontualidade**.
 - **Quem corre:** um cron de 5 em 5 minutos (`garantia_pontualidade_processar`), sobre pedidos já
   entregues. Não é um gatilho na entrega: um erro aqui nunca impede uma entrega.
 
-Nunca recebe: pedido agendado, pedido com hora marcada pela loja (pronto para mais de 1 hora depois
-do fim prometido), pedido de teste, conta de demonstração, pedido em que o estafeta reportou "cliente
-não atende" ou "morada errada", pedido sem promessa gravada (feito com os tempos justos desligados),
-pedido para levantar na loja, favor, loja parceira por marcação.
+Nunca recebe: pedido agendado, pedido de teste, conta de demonstração, pedido em que o estafeta
+reportou "cliente não atende" ou "morada errada", pedido sem promessa gravada (feito com os tempos
+justos desligados), pedido para levantar na loja, favor, loja parceira por marcação.
+A loja NÃO tira um pedido da garantia a adiar (ver "Decisão: os botões + minutos", mais abaixo).
+
+### O que a proposta cria ou muda no servidor (lista completa)
+
+- **Tabelas novas (6), todas com RLS e sem escrita para a app:** `tempos_justos_lojas`,
+  `tempos_justos_corridas`, `tempos_justos_referencias`, `tempos_justos_erros`, `pedido_promessas`,
+  `garantia_pontualidade_pagamentos`.
+- **Tabelas que já existiam:** em `bora_tokens` entra uma linha por pagamento, SÓ pela função
+  oficial `add_tokens`; em `platform_settings` entram 19 definições novas (categoria
+  `tempos_justos`); em `in_app_notifications` e no push entram os avisos ao cliente, pela função
+  oficial `_pedido_avisar_cliente`; em `admin_notifications` entra o aviso "teto atingido".
+  Não escreve em `orders`, `drivers`, carteiras nem razão.
+- **Gatilhos novos em `orders` (2):** `zzzzz_pedido_promessa_gravar` (depois de criar o pedido) e
+  `zzzzz_pedido_promessa_adiar` (depois de a loja mudar a hora de pronto). Os dois apanham qualquer
+  erro e registam-no: nunca fazem falhar o pedido nem a loja.
+- **Funções novas (21):** as de dentro (`_tj_*`, `_promessa_aplica`, `_tempos_justos_pedidos`,
+  `_promessa_entrega_calcular`, `_pedido_promessa_gravar`, `_pedido_promessa_adiar`,
+  `_garantia_pontualidade_estado`) fechadas a todos; `promessas_entrega` (aberta também antes do
+  login, só devolve minutos por loja); `promessa_do_pedido` (dono do pedido ou admin);
+  `tempos_justos_recalcular` e `garantia_pontualidade_processar` (admin ou cron);
+  `admin_tempos_justos_painel`, `admin_tempos_justos_referencia_gravar` e
+  `admin_tempos_justos_referencia_apagar` (admin). Nenhuma função que já existia é alterada.
+- **Crons novos (2):** `tempos-justos-recalcular` (todas as noites, 03:40 UTC) e
+  `garantia-pontualidade` (de 5 em 5 minutos). Só este último dá tokens.
 
 O resto do bloco **não mexe em dinheiro**: o robô que mede os tempos, a promessa mostrada ao cliente,
 a promessa gravada no pedido, o aviso ao cliente quando a loja pede mais tempo, o painel.
@@ -70,7 +93,9 @@ ou menos de 85% desses pedidos tiverem chegado a horas. As contas são do servid
    e `drop trigger if exists zzzzz_pedido_promessa_adiar on public.orders;`
 4. Tokens já dados: a lista está em `garantia_pontualidade_pagamentos` (estado "pago", com o
    `token_id`). Anulam-se um a um pela função oficial `admin_revoke_token_grant(token_id, 'motivo')`.
-   Tokens já gastos pelo cliente não voltam.
+   ATENÇÃO: esta função só aceita uma sessão de admin (é a do botão de anular no painel, ecrã dos
+   tokens do cliente); chamada por SQL direto recusa com "admin_required". Tokens já gastos pelo
+   cliente não voltam (a função recusa com "already revoked/used").
 5. As tabelas podem ficar (são histórico). A app volta ao que era só com o interruptor
    `feature_tempos_justos` desligado: cada ecrã mostra o tempo de antes.
 
@@ -98,15 +123,14 @@ afirmação da prova local (`saida_prova.txt`), que é uma tentativa real de faz
    "sem 7 dias de dados NÃO paga".
 
 3. **Pagar um atraso que não é atraso** (promessa forjada pelo cliente, loja que pede mais tempo,
-   pedido agendado, de teste, de demonstração, culpa do cliente, encomenda com hora marcada).
+   pedido agendado, de teste, de demonstração, culpa do cliente).
    Fechado por: a promessa é escrita só pelo servidor (o cliente não tem permissão de escrita);
    só entra pedido com promessa gravada no momento do pedido; exclusões decididas antes de pagar.
    Prova: "o cliente não consegue escrever em pedido_promessas (42501)"; "a horas, 10 min e 15 min
    certos depois do fim: NÃO paga"; "agendado, teste, demonstração e culpa do cliente: NÃO pagam";
-   "HORA MARCADA: NÃO paga"; "cliente normal não chama as funções de dentro (add_tokens, ...)".
-   Esta dúvida apanhou dois erros verdadeiros durante o trabalho, já corrigidos: as funções de dentro
-   tinham ficado abertas a quem tem sessão (o Supabase abre por omissão), e uma encomenda com hora
-   marcada pela loja para o dia seguinte ia contar como atraso.
+   "cliente normal não chama as funções de dentro (add_tokens, ...)".
+   Esta dúvida apanhou um erro verdadeiro durante o trabalho, já corrigido: as funções de dentro
+   tinham ficado abertas a quem tem sessão (o Supabase abre por omissão).
 
 Risco que fica (aceite, com teto): um estafeta combinado com um cliente pode demorar a marcar
 "entregue" para o pedido contar como atrasado. Vale no máximo 1 € por cliente por dia e 60 € por mês.
@@ -120,10 +144,55 @@ disso, o pedido já foi pago.
 - Para a GARANTIA o fim só anda até um teto: **+15 minutos no total por pedido**
   (`tempos_justos_adiamento_teto_min`). A loja não anula a garantia a adiar. Prova: "mesmo com +70 min
   mostrados, a garantia conta pelo fim original +15".
-- Exceção: se a loja marca o pronto para mais de 1 hora depois do fim prometido, deixa de ser "mais
-  uns minutos" e passa a ser uma encomenda com hora marcada pela loja: fica fora da garantia, como um
-  pedido agendado. A loja não ganha nada com isto (quem paga a garantia é o Bora, não a loja) e o
-  cliente é avisado da hora nova.
+- **De fábrica não há exceção nenhuma** (mudado na revisão de dinheiro, ver abaixo): por muito que
+  a loja adie, o pedido continua na garantia e conta pelo fim original +15. Prova: "de fábrica, a
+  loja que adiou 3 horas NÃO anulou a garantia: o cliente recebe os 200 tokens".
+- Fica um botão para o Danilo, desligado: a definição `tempos_justos_hora_marcada_min` (0 = nunca).
+  Se ele lá puser 60, o pedido em que a loja marca o "pronto" para mais de 60 minutos depois do fim
+  prometido passa a contar como encomenda com hora marcada e sai da garantia e da percentagem.
+
+## Revisão de dinheiro (05/12/2026)
+
+Quem fez não foi quem conferiu. O revisor refez as contas, voltou a correr a prova e mudou três coisas:
+
+1. **A loja deixava de pagar garantia se adiasse mais de 1 hora.** A primeira versão tirava da
+   garantia o pedido em que a loja marcava o "pronto" para mais de 1 hora depois do fim prometido.
+   O adendo 3 (ponto 6) diz o contrário: o adiamento da loja nunca pode anular a garantia. E "1 hora"
+   era um número que ninguém decidiu. Agora, de fábrica, a loja nunca tira um pedido da garantia;
+   o número ficou numa definição, a 0, para o Danilo decidir.
+   **Para o Danilo decidir:** há lojas de comida que aceitam um pedido e marcam o pronto para horas
+   depois (aconteceu pelo menos uma vez em produção: pronto 3 h 40 depois do pedido). Com a regra de
+   fábrica, esse cliente recebe 1 € se a garantia estiver a pagar. Se não for isso que queres, põe
+   60 na definição.
+2. **A percentagem "a horas" contava pedidos de contas de demonstração.** Esses pedidos andam
+   sozinhos e chegam sempre a horas: podiam fazer a garantia ligar-se com números que não são de
+   clientes verdadeiros. Agora ficam de fora (como já ficavam de fora das medições do robô).
+3. **A função que paga só corre no modo normal da base (READ COMMITTED).** Noutro modo podia ler a
+   soma do mês desatualizada e passar do teto; agora recusa correr. O cron e o painel usam o modo normal.
+
+Contas refeitas à mão, todas a bater: 200 tokens × 0,005 € = 1,00 €; teto 12 000 tokens × 0,005 € =
+60,00 €; pior dia 60 clientes × 1,00 € = 60 € (e o mês fica gasto); limites do servidor 1000 tokens
+= 5,00 € por pedido e 200 000 tokens = 1000 € por mês.
+
+Prova acrescentada (`prova_revisor.sql`, `correr_prova_revisor.sh`, saída em `saida_prova_revisor.txt`):
+- **Corrida:** duas ligações ao mesmo tempo sobre os mesmos 6 pedidos atrasados, com o teto só com
+  espaço para 4: a segunda esperou 3 s pela primeira e não pagou nada; ficaram 4 pagos e 2 no teto.
+  Depois quatro ligações juntas sobre 3 atrasados novos com espaço para 1: pagou-se 1 só.
+- **Fronteira do teto:** paga até bater exatamente no teto (600 de 600; 800 de 800); com o teto 1
+  token abaixo (799) já não paga; teto a 0 não paga nada; teto mal escrito, vazio ou com dígitos a
+  mais vale 12 000 e nunca "sem teto"; negativo conta como 0.
+- **Fronteira do dia:** o mesmo cliente com atrasos às 23:58 de anteontem e às 23:50 de ontem recebe
+  os dois (dias de Lisboa diferentes); um terceiro às 23:58 de ontem não recebe.
+- O gatilho dos "+ minutos" com erro não faz falhar a mudança de hora da loja.
+
+Coisas que ficam como estão e convém saber:
+- O relógio da promessa começa quando o pedido é criado. No MB WAY o pedido nasce antes de o cliente
+  aprovar o pagamento (em produção demora cerca de 1 minuto): esse minuto conta contra a promessa.
+  O robô mede os tempos reais do mesmo modo, por isso a promessa já o inclui.
+- O teto do mês conta pelo mês em que o pedido foi ENTREGUE. Um pedido entregue no último dia do mês
+  e pago pelo cron já depois da meia-noite conta para o mês da entrega.
+- No fecho mensal do contabilista (`fecho_contabilista_extras`) estes tokens aparecem em "outros":
+  a função não conhece a chave `garantia-pontualidade-…`. Não se mexeu nela (fora do bloco).
 
 ## Para ligar (só com o "autorizo" do Danilo, com data)
 

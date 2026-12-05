@@ -364,6 +364,47 @@ void main() {
     });
   });
 
+  group('achado-14 — o que o main.dart manda ao servidor por cada fecho', () {
+    test('o rasto sai do extra e vai à parte; o resto fica igual', () {
+      final extra = <String, dynamic>{
+        'reason': 'CRASH',
+        'timestamp': 1796445422278,
+        'pss_kb': 0,
+        'excecao': 'android.app.ForegroundServiceStartNotAllowedException',
+        'rasto': 'android.app.ForegroundServiceStartNotAllowedException: x\n\tat a.b',
+      };
+      final l = SaidaAppService.linhaParaRegisto('CRASH', extra);
+      expect(l.rasto, startsWith('android.app.ForegroundServiceStartNotAllowedException'));
+      expect(l.extra.containsKey('rasto'), isFalse,
+          reason: 'a coluna extra (jsonb) tem teto: o rasto não pode ir lá');
+      expect(l.extra['excecao'], extra['excecao']);
+      expect(l.extra['timestamp'], 1796445422278);
+      expect(l.mensagem, 'App fechou: CRASH (ForegroundServiceStartNotAllowedException)');
+      expect(extra.containsKey('rasto'), isTrue,
+          reason: 'o mapa de quem chama (a fila) não é mexido');
+    });
+
+    test('sem rasto (ou rasto vazio): stack_trace vai vazio e nada rebenta', () {
+      final a = SaidaAppService.linhaParaRegisto(
+          'LOW_MEMORY', {'reason': 'LOW_MEMORY', 'pss_kb': 174080});
+      expect(a.rasto, isNull);
+      expect(a.mensagem, 'App fechou: LOW_MEMORY (memoria 170 MB)');
+      final b = SaidaAppService.linhaParaRegisto('CRASH', {'rasto': ''});
+      expect(b.rasto, isNull);
+      // Um rasto que não seja texto (linha antiga guardada na fila) não rebenta.
+      final c = SaidaAppService.linhaParaRegisto('CRASH', {'rasto': 42});
+      expect(c.rasto, isNull);
+      expect(c.extra.containsKey('rasto'), isFalse);
+    });
+
+    test('o main.dart usa esta função e mais nenhuma conta à parte', () {
+      final fonte = _fonte('lib/main.dart');
+      expect(fonte, contains('SaidaAppService.linhaParaRegisto(motivo, extra)'));
+      expect(fonte, contains("screen: 'saida_app'"));
+      expect(fonte, contains('rasto: linha.rasto'));
+    });
+  });
+
   group('B3 — leitura da ponte nativa e interruptor', () {
     const canal = MethodChannel('pt.boraapp.bora/native');
     final mensageiro =

@@ -455,12 +455,12 @@ Future<bool> _gravarLinhaDiagnostico({
 /// 05/12/2026 (nota-90, B3): o rasto do fecho, quando vem, sai do `extra`
 /// (que tem teto de tamanho) e vai para a coluna `stack_trace`.
 Future<bool> _registarSaidaApp(String motivo, Map<String, dynamic> extra) {
-  final rasto = extra.remove('rasto') as String?;
+  final linha = SaidaAppService.linhaParaRegisto(motivo, extra);
   return _gravarLinhaDiagnostico(
     screen: 'saida_app',
-    mensagem: SaidaAppService.mensagemDaLinha(motivo, extra),
-    extra: extra,
-    rasto: rasto,
+    mensagem: linha.mensagem,
+    extra: linha.extra,
+    rasto: linha.rasto,
   );
 }
 

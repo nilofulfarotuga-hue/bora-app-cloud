@@ -388,6 +388,20 @@ class SaidaAppService {
         '${pssMb > 0 ? ' (memoria ${pssMb.toStringAsFixed(0)} MB)' : ''}';
   }
 
+  /// O que segue para `log_client_crash` por cada fecho (pura): a primeira
+  /// linha, o `extra` SEM o rasto (a coluna jsonb tem teto de tamanho) e o
+  /// rasto à parte, para a coluna `stack_trace`. Não mexe no mapa recebido.
+  static ({String mensagem, Map<String, dynamic> extra, String? rasto})
+      linhaParaRegisto(String motivo, Map<String, dynamic> extra) {
+    final semRasto = Map<String, dynamic>.of(extra);
+    final rasto = semRasto.remove('rasto');
+    return (
+      mensagem: mensagemDaLinha(motivo, semRasto),
+      extra: semRasto,
+      rasto: rasto is String && rasto.isNotEmpty ? rasto : null,
+    );
+  }
+
   /// Chama em cada mudança de ciclo de vida (o `_MyAppState` já observa).
   static void mudouCicloDeVida(AppLifecycleState estado) {
     if (!_usaMarca) return;

@@ -75,10 +75,14 @@ quem aplica vê as fotos dos ligados antes.
   Refeição, cuidados e arrumação sem ligados (a app esconde-as). Ligados de 18,46 € a 29,68 €. Ao ver as fotos: raposa e
   dinossauros têm de ser estampado e não boneco; a toalha 27A5CEA4 só diz "com capuz" se a foto o mostrar; o estampado
   "cartoon" do 1380429215488413696 não pode ser personagem registada.
-- **C13 jardim-exterior ("Jardim e exterior") — refinado, À ESPERA DOS PORTES REAIS (05/12) para ir ao Juiz.** 34 produtos:
-  19 ligados (2 regadores, 8 ferramentas, 2 vasos, 7 comedouros/casas), 1 à espera da composição, 14 por outro motivo. Preços
-  ainda com portes estimados (ligados 17,26 € a 45,98 €). Quando chegar a api_portes: `fase_b.py portes_sql jardim-exterior` →
-  `portes.json` → md5 → `fase_b.py portes` → gerar → Juiz.
+- **C13 jardim-exterior ("Jardim e exterior") — APROVADO pelo Juiz (05/12), público, pronto a aplicar.** 34 produtos:
+  16 ligados (rega 1, ferramentas 7, vasos 1, aves 7), 1 à espera da composição, 17 por outro motivo. Portes reais da
+  api_portes de 05/12 (33 reais, 1 estimado: a mangueira 1400650536222593024, variante sem opção até 20 dias). Ligados de
+  14,88 € a 49,60 €. Com os portes reais 3 passaram dos 50 € e ficaram desligados («preço por confirmar»): regador
+  1368365174125367296 (52,82 €), vaso comprido 1369589512036028416 (54,94 €), corta-ramos 1585093969111953408 (59,74 €).
+  Notas internas acertadas depois do Juiz (14,96 € do vaso 400A1B88, 4 tesouras ligadas, 1 regador). Postgres 2x: 34|16|t.
+  Fotos para a Claude.ai ver primeiro: tesoura 1414515508748881920 (a ficha diz «Teflon»; se a lâmina mostrar logótipo,
+  desligar), marcas nas tesouras e comedouros, e a cor do 1427830944521392128.
 - **Produção (Claude.ai, 04/12 11:00, e2e_log 22253):** C10, C11, C12 e C15 aplicados do commit d4c2376, públicos. Ao ver as
   fotos desligou 3 (2 cadeados com o losango TSA/Travel Sentry, 1 fita «GIANTOP»). Repo igual à produção: ligados decoração 15,
   viagem 24, bricolage 8, bebé 6. Regra das fotos alargada (TSA e marcas de certificação). Faltam o C13 (portes de 05/12) e o C14.

@@ -436,7 +436,7 @@ void main() {
       InterruptoresApp.instance.esquecer();
 
       final sql = _fonte(
-          'supabase/migrations/PROPOSTA_20261205_nota90_b3_interruptor_rasto_saida_app.sql');
+          'supabase/migrations/20261205115744_nota90_b3_interruptor_rasto_saida_app.sql');
       expect(sql, contains("'saida_app_guardar_rasto'"));
       expect(sql, contains('on conflict (key) do nothing'));
     });

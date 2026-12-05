@@ -1,5 +1,5 @@
--- PROPOSTA — missão nota-90-2026-12-05, bloco B3 (fechos da app no telemóvel do estafeta).
--- NÃO APLICADA. O orquestrador revê e aplica tal como está (é idempotente).
+-- Missão nota-90-2026-12-05, bloco B3 (fechos da app no telemóvel do estafeta).
+-- Aplicada em produção a 05/12/2026 pelo orquestrador da missão, depois de rever (é idempotente).
 --
 -- O QUE FAZ
 --   Cria o interruptor `saida_app_guardar_rasto` em platform_settings (ligado).

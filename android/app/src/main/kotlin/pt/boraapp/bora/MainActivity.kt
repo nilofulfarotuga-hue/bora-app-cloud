@@ -25,6 +25,19 @@ class MainActivity : FlutterFragmentActivity() {
         // e reserva TVDE 6f89ef6a, 10/10, no Samsung A36 do Danilo). O áudio de
         // um canal não muda depois de criado — daí um id novo.
         const val CHANNEL_OFFERS_ALARM_V4 = "bora_offers_alarm_v4"
+        // 05/12/2026 — SONS DO BORA: cada tipo de aviso com o seu som. O som de
+        // um canal não muda depois de criado, por isso 8 canais NOVOS
+        // (`bora_<som>_v1`), um por ficheiro em res/raw. Gémeos: o enum SomBora
+        // (lib/services/incoming_job_alert.dart) e supabase/functions/_shared/sons.ts.
+        // O v3 e o v4 ficam: o TVDE (fechado) continua a tocar neles.
+        const val CHANNEL_CHAMADA = "bora_chamada_v1"
+        const val CHANNEL_CHAMADA_PARCEIRO = "bora_chamada_parceiro_v1"
+        const val CHANNEL_CANCELADO = "bora_cancelado_v1"
+        const val CHANNEL_MENSAGEM = "bora_mensagem_v1"
+        const val CHANNEL_PRONTO = "bora_pronto_v1"
+        const val CHANNEL_GORJETA = "bora_gorjeta_v1"
+        const val CHANNEL_AVISO = "bora_aviso_v1"
+        const val CHANNEL_JA_ESTA = "bora_ja_esta_v1"
         const val NATIVE_BRIDGE = "pt.boraapp.bora/native"
         // 05/12/2026 (nota-90, B3) — teto do rasto que o sistema guardou para
         // um ANR ou crash nativo. O Dart ainda o reduz a 6000 caracteres.
@@ -37,6 +50,7 @@ class MainActivity : FlutterFragmentActivity() {
         deleteLegacyOrderChannels()
         createDriverOfferChannelV3()
         createOffersAlarmChannelV4()
+        createBoraSoundChannels()
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -140,8 +154,10 @@ class MainActivity : FlutterFragmentActivity() {
                         try {
                             val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
                             val am = getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager
+                            // 05/12/2026 — as ofertas tocam agora em dois canais
+                            // (o da chamada e o v4 do TVDE): mostra-se o mais fraco.
                             val canal = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                                nm.getNotificationChannel(CHANNEL_OFFERS_ALARM_V4)
+                                canalDeOfertasMaisFraco(nm)
                             } else null
                             val map = hashMapOf<String, Any?>(
                                 "volumeAlarme" to am.getStreamVolume(android.media.AudioManager.STREAM_ALARM),
@@ -189,7 +205,9 @@ class MainActivity : FlutterFragmentActivity() {
                             val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                                 android.content.Intent(android.provider.Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS).apply {
                                     putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, packageName)
-                                    putExtra(android.provider.Settings.EXTRA_CHANNEL_ID, CHANNEL_OFFERS_ALARM_V4)
+                                    val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+                                    putExtra(android.provider.Settings.EXTRA_CHANNEL_ID,
+                                        canalDeOfertasMaisFraco(nm)?.id ?: CHANNEL_CHAMADA)
                                 }
                             } else {
                                 android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
@@ -232,6 +250,84 @@ class MainActivity : FlutterFragmentActivity() {
             setShowBadge(true)
             lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
             setBypassDnd(true)
+        }
+        manager.createNotificationChannel(channel)
+    }
+
+    /// 05/12/2026 — dos dois canais onde uma oferta toca (chamada nova e v4 do
+    /// TVDE), o que a pessoa deixou mais fraco: sem som ou com menos importância.
+    private fun canalDeOfertasMaisFraco(nm: NotificationManager): NotificationChannel? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return null
+        val canais = listOf(CHANNEL_CHAMADA, CHANNEL_OFFERS_ALARM_V4)
+            .mapNotNull { nm.getNotificationChannel(it) }
+        return canais.minWithOrNull(
+            compareBy<NotificationChannel>({ if (it.sound == null) 0 else 1 }, { it.importance })
+        )
+    }
+
+    /// 05/12/2026 — os 8 canais dos SONS DO BORA. As duas chamadas são iguais
+    /// ao canal v4 das ofertas (fluxo do ALARME, passam o "Não incomodar",
+    /// vibração, visíveis no ecrã bloqueado; o ciclo vem do FLAG_INSISTENT da
+    /// notificação). Os outros seis são avisos normais, de importância alta.
+    private fun createBoraSoundChannels() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        createChamadaChannel(manager, CHANNEL_CHAMADA, "bora_chamada",
+            "Bora — Chamadas de trabalho",
+            "Entregas, Favores e serviços a chegar. Toca como um alarme até responderes.")
+        createChamadaChannel(manager, CHANNEL_CHAMADA_PARCEIRO, "bora_chamada_parceiro",
+            "Bora — Pedidos novos da loja",
+            "Pedidos, reservas e marcações novas. Toca como um alarme até abrires.")
+        createAvisoChannel(manager, CHANNEL_CANCELADO, "bora_cancelado",
+            "Bora — Cancelamentos", "Pedidos, ofertas e marcações cancelados ou retirados.")
+        createAvisoChannel(manager, CHANNEL_MENSAGEM, "bora_mensagem",
+            "Bora — Mensagens", "Mensagens do chat e da equipa Bora.")
+        createAvisoChannel(manager, CHANNEL_PRONTO, "bora_pronto",
+            "Bora — Pedido pronto", "Pedido pronto na loja e estafeta a chegar.")
+        createAvisoChannel(manager, CHANNEL_GORJETA, "bora_gorjeta",
+            "Bora — Gorjetas e pagamentos", "Gorjetas recebidas e pagamentos da semana.")
+        createAvisoChannel(manager, CHANNEL_AVISO, "bora_aviso",
+            "Bora — Avisos", "Estado dos pedidos, lembretes e novidades.")
+        createAvisoChannel(manager, CHANNEL_JA_ESTA, "bora_ja_esta",
+            "Bora — Pedido entregue", "O teu pedido chegou.")
+    }
+
+    private fun createChamadaChannel(
+        manager: NotificationManager, id: String, som: String, nome: String, descricao: String,
+    ) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        val audioAttrs = AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_ALARM)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+            .build()
+        val channel = NotificationChannel(id, nome, NotificationManager.IMPORTANCE_HIGH).apply {
+            description = descricao
+            setSound(Uri.parse("android.resource://$packageName/raw/$som"), audioAttrs)
+            enableVibration(true)
+            vibrationPattern = longArrayOf(0L, 800L, 300L, 800L, 300L, 800L)
+            enableLights(true)
+            setShowBadge(true)
+            lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
+            setBypassDnd(true)
+        }
+        manager.createNotificationChannel(channel)
+    }
+
+    private fun createAvisoChannel(
+        manager: NotificationManager, id: String, som: String, nome: String, descricao: String,
+    ) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        val audioAttrs = AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+            .build()
+        val channel = NotificationChannel(id, nome, NotificationManager.IMPORTANCE_HIGH).apply {
+            description = descricao
+            setSound(Uri.parse("android.resource://$packageName/raw/$som"), audioAttrs)
+            enableVibration(true)
+            enableLights(true)
+            setShowBadge(true)
+            lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
         }
         manager.createNotificationChannel(channel)
     }

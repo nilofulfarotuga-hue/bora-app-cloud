@@ -119,7 +119,7 @@ class _PartnerAgendadosScreenState extends State<PartnerAgendadosScreen> {
       if (widget.aoAvisar != null) {
         widget.aoAvisar!(p);
       } else {
-        unawaited((_som ??= SoundService()).playOnce());
+        unawaited((_som ??= SoundService()).playOnce(som: SomBora.aviso));
       }
     }
   }

@@ -299,6 +299,11 @@ Future<void> _setupForegroundAndUrgentChannel() async {
     //     incoming_job_alert.dart, igual à que o MainActivity cria.
     await androidLocalPlugin?.createNotificationChannel(canalOfertasAlarme);
 
+    // 1a-bis) [05/12/2026 · sons-bora] Os 8 canais dos sons do Bora
+    //     (`bora_<som>_v1`), um por tipo de aviso. Definição única no enum
+    //     SomBora (incoming_job_alert.dart), igual à do MainActivity.kt.
+    await garantirCanaisDosSons(localPlugin);
+
     // 1b) PARTE A (2026-07-17) — canal de alta prioridade para AÇÕES PENDENTES
     //     do admin. A Edge Fn notify-admin-urgent envia channel_id
     //     'bora_admin_urgent'; sem este canal criado no device, o Android

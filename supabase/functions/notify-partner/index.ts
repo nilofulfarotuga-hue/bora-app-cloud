@@ -1,4 +1,9 @@
 // @ts-nocheck
+// v29 (05/12/2026, missão sons-bora-2026-12-05): cada aviso ao parceiro leva o som do Bora
+//   (tabela em _shared/sons.ts) no iPhone que já tem a app nova (app_build gravado). Quem não
+//   tem app_build recebe o 'bora_alert.wav' de sempre. No Android o aviso continua data-only:
+//   é a app que escolhe o canal pelo `type`. Pedido novo (e reaviso): alerta crítico do iPhone
+//   só com o interruptor ios_alerta_critico_ativo ligado. Quem recebe e o resto: igual à v28.
 // v28 (03/12/2026, missão pedido-agendado-pronto-2026-12-03): no aviso de pedido novo de um
 //   pedido AGENDADO, o texto leva as duas horas — "Entrega ao cliente às 20:00 · Ter PRONTO às
 //   19:45". A hora de pronto vem de pedido_agendado_pronto_em (a mesma que chama o estafeta);
@@ -23,6 +28,11 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { secretKey } from '../_shared/keys.ts'
 import { chamadaDoServidor, respostaAoPing, tokenBearer, utilizadorDoPedido } from '../_shared/chaves.ts'
+import { alertaCriticoAtivo, somAps, somDoAvisoAoParceiro, type Aparelho, type Som } from '../_shared/sons.ts'
+
+// v29: kinds que chegam aqui e que a tabela de _shared/sons.ts ainda não conhece.
+// 'personalizado_novo' é um pedido novo à loja (irmão de 'impressao_nova'); a app já o trata assim.
+const SOM_LOCAL: Record<string, Som> = { personalizado_novo: 'chamada_parceiro' }
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
@@ -52,7 +62,7 @@ Deno.serve(async (req) => {
   const supabaseUrl = Deno.env.get('SUPABASE_URL')!
   const serviceKey = secretKey()!
   const anonKey = Deno.env.get('SUPABASE_ANON_KEY') ?? ''
-  console.log('[notify-partner] v28 INVOKED')
+  console.log('[notify-partner] v29 INVOKED')
   const servidor = await chamadaDoServidor(req)
   if (servidor) {
     const pong = await respostaAoPing(req, corsHeaders)
@@ -114,23 +124,28 @@ Deno.serve(async (req) => {
     if (!customerName && order.customer_name) customerName = order.customer_name
   }
 
-  const destinos: { token: string; rowId: string | null }[] = []
+  const destinos: { token: string; rowId: string | null; aparelho: Aparelho | null }[] = []
   const vistos = new Set<string>()
   const partnerId = restaurant?.user_ ?? restaurant?.user_id ?? null
   if (partnerId) {
     const { data: pushRows } = await supabase.from('partner_push_tokens')
-      .select('id, fcm_token').eq('partner_id', partnerId).eq('active', true)
+      .select('id, fcm_token, platform, app_build').eq('partner_id', partnerId).eq('active', true)
       .order('last_used_at', { ascending: false }).limit(10)
     for (const r of pushRows ?? []) {
       const t = String(r.fcm_token ?? '')
-      if (t && !vistos.has(t)) { vistos.add(t); destinos.push({ token: t, rowId: r.id as string }) }
+      if (t && !vistos.has(t)) { vistos.add(t); destinos.push({ token: t, rowId: r.id as string, aparelho: r }) }
     }
   }
   if (restaurant?.fcm_token && !vistos.has(restaurant.fcm_token)) {
-    if (destinos.length === 0) destinos.push({ token: restaurant.fcm_token, rowId: null })
+    if (destinos.length === 0) {
+      // v29: token antigo da loja = app antiga, salvo se o mesmo token tiver app_build gravado.
+      const { data: ap } = await supabase.from('partner_push_tokens')
+        .select('platform, app_build').eq('fcm_token', restaurant.fcm_token).not('app_build', 'is', null).limit(1)
+      destinos.push({ token: restaurant.fcm_token, rowId: null, aparelho: ap?.[0] ?? null })
+    }
   }
   if (destinos.length === 0) {
-    console.log('[notify-partner] v28 no fcm token found for restaurant', restaurantId)
+    console.log('[notify-partner] v29 no fcm token found for restaurant', restaurantId)
     return json({ ok: false, reason: 'no_fcm_token' })
   }
   let accessToken: string
@@ -140,6 +155,9 @@ Deno.serve(async (req) => {
   }
 
   const isNew = kind === 'new_order'
+  // v29: o som deste aviso e, só no pedido novo, o alerta crítico (interruptor, nasce desligado).
+  const som: Som = SOM_LOCAL[String(kind)] ?? somDoAvisoAoParceiro(kind)
+  const critico = isNew && await alertaCriticoAtivo(supabase)
 
   // v28: pedido agendado — as duas horas no aviso.
   let horasAgendado = ''
@@ -165,7 +183,7 @@ Deno.serve(async (req) => {
   if (isNew && orderId) apnsHeaders['apns-collapse-id'] = ('pedido-' + String(orderId)).slice(0, 64)
 
   const fcmUrl = `https://fcm.googleapis.com/v1/projects/${firebaseProjectId}/messages:send`
-  const enviarPara = async (d: { token: string; rowId: string | null }) => {
+  const enviarPara = async (d: { token: string; rowId: string | null; aparelho: Aparelho | null }) => {
     const message = {
       message: {
         token: d.token,
@@ -182,7 +200,7 @@ Deno.serve(async (req) => {
           payload: {
             aps: {
               alert: { title: String(title), body: String(bodyTxt) },
-              sound: 'bora_alert.wav',
+              sound: somAps(som, d.aparelho, 'bora_alert.wav', { critico }),
               'interruption-level': 'time-sensitive',
               'content-available': 1,
             },
@@ -198,7 +216,7 @@ Deno.serve(async (req) => {
       })
       const fcmBody = await fcmRes.json().catch(() => ({}))
       if (!fcmRes.ok) {
-        console.error(`[notify-partner] v28 FCM error: ${JSON.stringify(fcmBody)}`)
+        console.error(`[notify-partner] v29 FCM error: ${JSON.stringify(fcmBody)}`)
         const errorCode = fcmBody?.error?.details?.[0]?.errorCode ?? ''
         if (errorCode === 'UNREGISTERED' || errorCode === 'INVALID_ARGUMENT') {
           if (d.rowId) await supabase.from('partner_push_tokens').update({ active: false }).eq('id', d.rowId)
@@ -208,13 +226,13 @@ Deno.serve(async (req) => {
       }
       return true
     } catch (e) {
-      console.error('[notify-partner] v28 FCM fetch failed', String(e))
+      console.error('[notify-partner] v29 FCM fetch failed', String(e))
       return false
     }
   }
   const resultados = await Promise.all(destinos.map(enviarPara))
   const enviados = resultados.filter(Boolean).length
-  console.log(`[notify-partner] v28 FCM sent ok ${enviados}/${destinos.length}`)
+  console.log(`[notify-partner] v29 FCM sent ok ${enviados}/${destinos.length}`)
   if (enviados === 0) return json({ ok: false, reason: 'fcm_error', destinos: destinos.length })
   return json({ ok: true, enviados, destinos: destinos.length })
 })

@@ -194,8 +194,15 @@ void main() {
       expect(m.aceitar(am(0.0010, 0, 1, v: 30)), isTrue);
       expect(m.aceitar(am(0.0005, 0, 0, v: 30)), isFalse,
           reason: 'mais antiga');
-      await Future<void>.delayed(const Duration(milliseconds: 1600));
-      expect(m.posicao!.latitude, closeTo(base.latitude + 0.0010, 1e-9));
+      // O relógio é real: numa máquina de testes carregada (iPhone no CI, 05/12) os
+      // 1,6 s fixos acabavam um passo antes do fim. Espera até chegar, com tecto.
+      final alvo = base.latitude + 0.0010;
+      final limite = DateTime.now().add(const Duration(seconds: 15));
+      while ((m.posicao!.latitude - alvo).abs() > 1e-9 &&
+          DateTime.now().isBefore(limite)) {
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      }
+      expect(m.posicao!.latitude, closeTo(alvo, 1e-9));
       expect(frames, greaterThan(5));
       expect(m.expirado(const Duration(seconds: 30)), isFalse);
       m.dispose();

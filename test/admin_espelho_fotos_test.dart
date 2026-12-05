@@ -50,6 +50,41 @@ void main() {
     expect(espelhoRitmo({'ativo': true, 'fora': 5, 'lote': 0}), 'Cópia ligada.');
   });
 
+  test('achado-45: o tempo que falta conta as fotos que o robô vai mesmo copiar, não os produtos de fora', () {
+    // 3000 produtos de fora, mas só 400 fotos por copiar: 2 min, não 15.
+    final e = {..._estado(), 'por_copiar': 400, 'paradas': 23, 'fora_da_lista': 1000};
+    expect(espelhoRitmo(e), contains('Faltam copiar 400 fotos'));
+    expect(espelhoRitmo(e), contains('cerca de 2 min'));
+    expect(espelhoSemCopia(e), contains('23 falharam todas as tentativas'));
+    expect(espelhoSemCopia(e), contains('1000 são de origens que o robô não copia'));
+    // Acabou o que dava para copiar, mas ainda há fotos de fora: não promete "termina em".
+    final fim = {..._estado(), 'por_copiar': 0, 'paradas': 1, 'fora_da_lista': 0};
+    expect(espelhoRitmo(fim), 'Cópia ligada. O robô já copiou tudo o que conseguia.');
+    expect(espelhoSemCopia(fim), contains('1 falhou todas as tentativas'));
+    expect(espelhoRitmo({..._estado(), 'por_copiar': 0, 'paradas': 0, 'fora_da_lista': 0}),
+        'Cópia ligada. Não há fotos por copiar.');
+    expect(espelhoSemCopia(_estado()), '');
+    expect(espelhoRitmo({..._estado(), 'por_copiar': 1}), contains('Falta copiar 1 foto'));
+  });
+
+  test('achado-44: o robô não segue redirecionamentos às cegas nem engole ficheiros sem fim', () {
+    final edge = File('supabase/functions/espelho-fotos-lote/index.ts').readAsStringSync();
+    expect(edge, contains("redirect: 'manual'"));
+    expect(edge, isNot(contains("redirect: 'follow'")));
+    expect(edge, contains('destinoDoSalto(atual, r.headers.get(\'location\'), permitidos)'));
+    expect(edge, contains('lerAteLimite(r.body, MAX_BYTES)'));
+    expect(edge, isNot(contains('r.arrayBuffer()')));
+    // Os dois motivos novos têm frase no painel.
+    expect(espelhoMotivo('redireciona_para_fora'), contains('fora da lista permitida'));
+    expect(espelhoMotivo('redireciona_demais'), isNot(contains('redireciona')));
+  });
+
+  test('achado-43: o painel diz a verdade sobre as fotos da Glovo (versão leve de 800 px)', () {
+    final codigo = File('lib/screens/admin/admin_espelho_fotos_screen.dart').readAsStringSync();
+    expect(codigo, contains('lado até 800 px'));
+    expect(codigo, isNot(contains('A foto não é alterada')));
+  });
+
   test('cada motivo do robô lê-se em português', () {
     expect(espelhoMotivo('http_404'), contains('apagou a foto'));
     expect(espelhoMotivo('http_403'), contains('recusou'));

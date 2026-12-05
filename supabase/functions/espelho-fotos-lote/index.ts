@@ -83,15 +83,73 @@ export function urlSegura(u: string): URL | null {
 
 type Vinda = { ok: true; bytes: Uint8Array; tipo: string } | { ok: false; motivo: string; http?: number };
 
-async function descarregar(alvo: URL): Promise<Vinda> {
+const MAX_SALTOS = 3;
+
+/** Lê o corpo aos bocados e larga-o mal passe do limite (a origem pode mentir no tamanho). */
+export async function lerAteLimite(corpo: ReadableStream<Uint8Array> | null, limite: number): Promise<Uint8Array | null> {
+  if (!corpo) return new Uint8Array(0);
+  const leitor = corpo.getReader();
+  const partes: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await leitor.read();
+    if (done) break;
+    if (!value) continue;
+    total += value.byteLength;
+    if (total > limite) {
+      await leitor.cancel().catch(() => {});
+      return null;
+    }
+    partes.push(value);
+  }
+  const tudo = new Uint8Array(total);
+  let pos = 0;
+  for (const p of partes) {
+    tudo.set(p, pos);
+    pos += p.byteLength;
+  }
+  return tudo;
+}
+
+/**
+ * Para onde um redirecionamento nos pode levar: só https, com nome de domínio, e só para
+ * um servidor da lista de origens permitidas (ou o próprio de onde vínhamos). Sem isto,
+ * uma origem da lista mandava o nosso servidor buscar o que ela quisesse (achado-44).
+ */
+export function destinoDoSalto(de: URL, location: string | null, permitidos: Set<string> | null): URL | null {
+  if (!location) return null;
+  let para: URL;
+  try {
+    para = new URL(location, de);
+  } catch {
+    return null;
+  }
+  const segura = urlSegura(para.toString());
+  if (!segura) return null;
+  const h = segura.hostname.toLowerCase();
+  if (h !== de.hostname.toLowerCase() && permitidos && !permitidos.has(h)) return null;
+  return segura;
+}
+
+async function descarregar(alvo: URL, permitidos: Set<string> | null = null): Promise<Vinda> {
   const corta = new AbortController();
   const relogio = setTimeout(() => corta.abort(), TEMPO_POR_FOTO_MS);
   try {
-    const r = await fetch(alvo.toString(), {
-      headers: { 'User-Agent': UA, Accept: ACEITA },
-      signal: corta.signal,
-      redirect: 'follow',
-    });
+    let atual = alvo;
+    let r: Response;
+    for (let salto = 0; ; salto++) {
+      r = await fetch(atual.toString(), {
+        headers: { 'User-Agent': UA, Accept: ACEITA },
+        signal: corta.signal,
+        redirect: 'manual',
+      });
+      if (r.status < 300 || r.status >= 400) break;
+      await r.body?.cancel();
+      if (salto >= MAX_SALTOS) return { ok: false, motivo: 'redireciona_demais', http: r.status };
+      const para = destinoDoSalto(atual, r.headers.get('location'), permitidos);
+      if (!para) return { ok: false, motivo: 'redireciona_para_fora', http: r.status };
+      atual = para;
+    }
     if (r.status !== 200) {
       await r.body?.cancel();
       return { ok: false, motivo: `http_${r.status}`, http: r.status };
@@ -101,9 +159,9 @@ async function descarregar(alvo: URL): Promise<Vinda> {
       await r.body?.cancel();
       return { ok: false, motivo: 'maior_que_3mb', http: 200 };
     }
-    const bytes = new Uint8Array(await r.arrayBuffer());
+    const bytes = await lerAteLimite(r.body, MAX_BYTES);
+    if (!bytes) return { ok: false, motivo: 'maior_que_3mb', http: 200 };
     if (bytes.byteLength === 0) return { ok: false, motivo: 'vazia', http: 200 };
-    if (bytes.byteLength > MAX_BYTES) return { ok: false, motivo: 'maior_que_3mb', http: 200 };
     const tipo = tipoDaImagem(bytes);
     if (!tipo) return { ok: false, motivo: 'nao_e_imagem', http: 200 };
     return { ok: true, bytes, tipo };
@@ -128,10 +186,10 @@ export function varianteLeve(alvo: URL): URL | null {
   return v;
 }
 
-async function melhorVinda(alvo: URL): Promise<Vinda> {
+async function melhorVinda(alvo: URL, permitidos: Set<string> | null): Promise<Vinda> {
   const leve = varianteLeve(alvo);
-  if (!leve) return await descarregar(alvo);
-  const [a, b] = await Promise.all([descarregar(alvo), descarregar(leve)]);
+  if (!leve) return await descarregar(alvo, permitidos);
+  const [a, b] = await Promise.all([descarregar(alvo, permitidos), descarregar(leve, permitidos)]);
   if (a.ok && b.ok) return b.bytes.byteLength < a.bytes.byteLength ? b : a;
   return a.ok ? a : b.ok ? b : a;
 }
@@ -146,6 +204,14 @@ Deno.serve(async (req) => {
   const sb = createClient(base, chaveSecreta(), { auth: { persistSession: false } });
   const corpo = (await req.json().catch(() => null)) as { provar?: unknown; limite?: unknown } | null;
 
+  // As origens permitidas (a mesma lista que a base usa). Um redirecionamento só é seguido
+  // para o mesmo servidor ou para um desta lista; se a leitura falhar, só para o mesmo.
+  const { data: linhaHosts } = await sb.from('platform_settings').select('value').eq('key', 'espelho_fotos_hosts')
+    .maybeSingle();
+  const permitidos = new Set<string>(
+    Array.isArray(linhaHosts?.value) ? (linhaHosts!.value as unknown[]).map((h) => String(h).toLowerCase()) : [],
+  );
+
   // Experiência: o que cada origem responde a um servidor. Não guarda nada.
   if (Array.isArray(corpo?.provar)) {
     const saida: Record<string, unknown>[] = [];
@@ -155,7 +221,7 @@ Deno.serve(async (req) => {
         saida.push({ u, erro: 'url_insegura' });
         continue;
       }
-      const v = await descarregar(alvo);
+      const v = await descarregar(alvo, permitidos);
       saida.push(v.ok ? { u, ok: true, tipo: v.tipo, bytes: v.bytes.byteLength } : { u, ok: false, motivo: v.motivo });
     }
     return resposta(200, { provar: saida });
@@ -194,7 +260,7 @@ Deno.serve(async (req) => {
     }
 
     if (!existe) {
-      const v = await melhorVinda(alvo);
+      const v = await melhorVinda(alvo, permitidos);
       if (!v.ok) return await falhou(u, v.motivo, v.http);
       tamanho = v.bytes.byteLength;
       const { error: eUp } = await sb.storage.from(BUCKET).upload(caminho, v.bytes, {

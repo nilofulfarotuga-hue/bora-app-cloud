@@ -18,7 +18,9 @@ App Store, web) mais o site boraguarda.com e o painel admin.
 
 ## 3. Fronteiras (o que NÃO se toca)
 - TVDE: fechado e arquivado. Não se toca, não aparece.
-- Fotos reais de produtos: espelhar é copiar igual; nunca alterar.
+- Fotos reais de produtos: espelhar é copiar o ficheiro que a origem serve; nunca redesenhar nem
+  retocar. Nas fotos da Glovo guarda-se a versão mais leve que a própria Glovo serve (lado até
+  800 px, como pede o Bloco 2 do prompt), não o ficheiro maior.
 - VPS srv1786862: nada de fotos, ficheiros grandes ou trabalho pesado. Fotos no Supabase Storage.
 - WhatsApp: nunca pela fila `whatsapp_saida`.
 - Ramo `ai/2026-12-05-parceiros-fidelidade-relatorio` (pedido de revisão 101) é de outra sessão.

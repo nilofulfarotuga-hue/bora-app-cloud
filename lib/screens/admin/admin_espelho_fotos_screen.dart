@@ -40,17 +40,43 @@ String espelhoResumo(Map<String, dynamic> estado) {
   return '$nossas de $total produtos com foto já mostram a foto do nosso servidor ($pct%). $falta';
 }
 
+/// Quantas FOTOS o robô ainda vai mesmo copiar. `fora` conta PRODUTOS e inclui o que o robô
+/// nunca copia sozinho (falhas paradas, origens fora da lista): dava um "termina em N min"
+/// que nunca chegava. Servidor antigo, sem `por_copiar`: vale o `fora`.
+int _porCopiar(Map<String, dynamic> estado) =>
+    estado.containsKey('por_copiar') ? _inteiro(estado['por_copiar']) : _inteiro(estado['fora']);
+
+/// As fotos que o robô não copia sozinho, em português simples. Vazio quando não há nenhuma.
+String espelhoSemCopia(Map<String, dynamic> estado) {
+  final paradas = _inteiro(estado['paradas']);
+  final foraDaLista = _inteiro(estado['fora_da_lista']);
+  if (paradas == 0 && foraDaLista == 0) return '';
+  final partes = <String>[
+    if (paradas == 1) '1 falhou todas as tentativas' else if (paradas > 1) '$paradas falharam todas as tentativas',
+    if (foraDaLista == 1)
+      '1 é de uma origem que o robô não copia'
+    else if (foraDaLista > 1)
+      '$foraDaLista são de origens que o robô não copia',
+  ];
+  return 'O robô não copia sozinho: ${partes.join(' e ')}. Veja as listas abaixo.';
+}
+
 /// Ligado/desligado e o ritmo, em português simples.
 String espelhoRitmo(Map<String, dynamic> estado) {
   final ligado = estado['ativo'] == true || '${estado['ativo']}' == 'true';
   if (!ligado) return 'Cópia desligada: nenhuma foto está sendo copiada agora.';
   final lote = _inteiro(estado['lote']);
-  final fora = _inteiro(estado['fora']);
-  if (fora == 0) return 'Cópia ligada. Não há fotos por copiar.';
+  final porCopiar = _porCopiar(estado);
+  if (porCopiar == 0) {
+    return espelhoSemCopia(estado).isEmpty
+        ? 'Cópia ligada. Não há fotos por copiar.'
+        : 'Cópia ligada. O robô já copiou tudo o que conseguia.';
+  }
   if (lote <= 0) return 'Cópia ligada.';
-  final minutos = (fora / lote).ceil();
+  final minutos = (porCopiar / lote).ceil();
   final tempo = minutos < 90 ? '$minutos min' : '${(minutos / 60).toStringAsFixed(1).replaceAll('.', ',')} h';
-  return 'Cópia ligada: até $lote fotos por minuto. No ritmo atual, termina em cerca de $tempo.';
+  final quantas = porCopiar == 1 ? 'Falta copiar 1 foto' : 'Faltam copiar $porCopiar fotos';
+  return 'Cópia ligada: até $lote fotos por minuto. $quantas: no ritmo atual, termina em cerca de $tempo.';
 }
 
 /// O motivo de uma falha, do código do robô para português.
@@ -64,6 +90,10 @@ String espelhoMotivo(String motivo) {
       return 'Foto grande demais (mais de 3 MB)';
     case 'vazia':
       return 'A origem mandou um arquivo vazio';
+    case 'redireciona_para_fora':
+      return 'A origem mandou buscar a foto em outro servidor, fora da lista permitida';
+    case 'redireciona_demais':
+      return 'A origem ficou mandando de um endereço para outro sem entregar a foto';
     case 'nao_e_imagem':
       return 'O que veio não é uma imagem';
     case 'tempo_esgotado':
@@ -114,6 +144,9 @@ class _AdminEspelhoFotosScreenState extends State<AdminEspelhoFotosScreen> {
   }
 
   Future<void> _refresh() async {
+    // O "Tentar de novo" e o regresso das definições chamam isto depois de uma espera:
+    // o ecrã pode já ter sido fechado.
+    if (!mounted) return;
     setState(() => _future = _load());
     try {
       await _future;
@@ -194,7 +227,10 @@ class _AdminEspelhoFotosScreenState extends State<AdminEspelhoFotosScreen> {
                   ),
                   child: Text(
                     '${espelhoResumo(estado)}\n${espelhoRitmo(estado)}\n'
-                    'A foto não é alterada: fica guardada como a loja de origem a mostra. '
+                    '${espelhoSemCopia(estado).isEmpty ? '' : '${espelhoSemCopia(estado)}\n'}'
+                    'A foto não é redesenhada nem retocada: guarda-se o ficheiro que a loja de origem '
+                    'serve. Nas fotos da Glovo guarda-se a versão mais leve que a própria Glovo serve '
+                    '(lado até 800 px). '
                     'O endereço antigo de cada produto fica guardado, para poder voltar atrás.',
                     style: const TextStyle(fontSize: 12.5),
                   ),

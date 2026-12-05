@@ -1,7 +1,7 @@
 # CONTINUAR — missão nota-90-2026-12-05
 
 > Rede de segurança: se a sessão da nuvem acabar a meio, a sessão seguinte começa por aqui.
-> Atualizado a 05/12/2026 ~14:35 UTC. O registo passo a passo está no `e2e_log`
+> Atualizado a 05/12/2026 ~15:40 UTC. O registo passo a passo está no `e2e_log`
 > (`fluxo = 'nota-90-2026-12-05'`); as regras da missão em `PROMPT_nota90_2026-12-05.md`
 > e em `.claude/.ai/provas/nota-90-2026-12-05/ESPEC.md`.
 
@@ -24,6 +24,52 @@
   mostrar que parte algo, parar e reportar. Inventário começado: a projeção partilhada em
   `lib/stores/restaurant_store.dart` (~linha 544) pede as duas colunas e serve cliente e
   parceiro ao mesmo tempo; `shelfPricePerKg` entra nas contas de produtos ao peso.
+
+## PAUSA POR LIMITE SEMANAL (escrito a 05/12/2026 ~15:40 UTC)
+
+O plano do Claude está perto do limite de uso semanal (renova domingo 06/12 às 18:00, hora de
+Portugal). Regra do Danilo: nunca carregar em "Obter mais uso"; espera-se a renovação.
+Prioridade dada pela Claude.ai (15:35 UTC), por esta ordem:
+1. Publicar a fase 1 (pedido 102) nas 3 assim que o CI do iPhone ficar verde no commit
+   `228f841` (corrida 47529130547) e conferir Android, iPhone e web.
+2. Juntar ao ramo da fase 2 só o que tem revisor aprovado e publicar o pedido 104 com os blocos
+   de SQL travado desligados (B6, B7, B12 ficam escondidos até o Danilo destravar).
+3. Não abrir blocos novos nem a Fase 0 a meio. Ajudante que acabe: juntar, testar, enviar.
+4. Antes de parar: este ficheiro em dia e linha `pausa-limite-semanal` no e2e_log.
+
+### Estado de cada bloco (ramos LOCAIS do contentor; se o contentor morrer, só existe o que
+### foi enviado: ramos `ai/2026-12-05-nota-90-fase1` e `-fase2`)
+
+| Bloco | Ramo local | Estado às 15:40 UTC |
+|---|---|---|
+| B9 Descobrir | `ai/nota90-wt-b9-descobrir` | feito pelo ajudante, revisor ainda não arrancou |
+| B10 início vivo | `ai/nota90-wt-b10-inicio-vivo` (8f78ce8) | feito, mas com o Guarda FC (achado-48): ajudante a tirar; depois rever |
+| B11 ecrã bloqueado | `ai/nota90-wt-b11-ecra-bloqueado` | ajudante a fazer |
+| B13 pedido em grupo | `ai/nota90-wt-b13-pedido-grupo` | ajudante a fazer |
+| B14 presente e cartão-presente | `ai/nota90-wt-b14-presente` | feito, no revisor de dinheiro |
+| B15 garantia + tempos justos | `ai/nota90-wt-b15-garantia` | feito com o texto completo do adendo 3, no revisor de dinheiro |
+| Convite por link (adendo 2) | `ai/nota90-wt-a2-convite-link` | feito com o texto completo do adendo 2, no revisor de dinheiro |
+| Fase 0, visual v2 e escuro | `ai/nota90-wt-b01-visual` | ajudante a fazer; os passos seguintes (acessibilidade, personalidade) NÃO arrancam |
+
+Guiões dos ajudantes (para relançar igual): pasta
+`/root/.claude/projects/-home-user-bora-app-cloud/<sessão>/workflows/scripts/` e
+`/tmp/claude-0/s/799827286085/scratchpad/wf4/` e `wf5/` (só existem neste contentor).
+Resultados de cada ajudante: `journal.jsonl` em `.../subagents/workflows/wf_*/`.
+
+### Como juntar um bloco aprovado ao ramo da fase 2
+`git merge --no-ff <ramo local>` na worktree `.claude/worktrees/fase2`; conflitos por união em
+`interruptores_app.dart`, `admin_menu_registry.dart`, `admin_platform_settings_screen.dart`,
+`main.dart`, `docs/TRANCAS.md`; em `lib/l10n/strings_en.dart` ficar com o nosso e correr
+`python3 tool/l10n/gerar_dicionario.py --write`; depois `flutter analyze`, os testes do bloco,
+`test/l10n_*`, `python3 .claude/juiz/anti_trapaca.py --base <commit antes da junção>`, commit,
+`git push origin ai/2026-12-05-nota-90-fase2`. Cada PROPOSTA nova entra no
+`COMO-APLICAR.md`. Blocos de dinheiro: interruptores DESLIGADOS na app e no SQL.
+
+### PROPOSTAS de SQL paradas (só o Danilo destrava a trava)
+Já no ramo da fase 2: `PROPOSTA_20261205_nota90_b7_ordenar_lojas.sql`,
+`..._b6_avaliacoes_cliente.sql`, `..._b12_notificacoes_preferencias.sql`.
+A chegar com os blocos: `..._b9_*`, `..._b10_inicio_vivo.sql`, `..._b11_*`, `..._b13_*`,
+`..._b14_*`, `..._b15_*`, `..._a2_*`.
 
 ## Onde está cada coisa
 

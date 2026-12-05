@@ -44,7 +44,9 @@
 --          cancelamento, total ≥ mínimo (senão o convite fica como está e um
 --          pedido seguinte que cumpra pode pagar, como hoje);
 --        · NÃO CONTA (fica registado com o motivo, não paga, não volta a ser
---          avaliado): o próprio convite, o mesmo telemóvel de quem convidou, um
+--          avaliado): o próprio convite, conta de demonstração ou de teste de
+--          qualquer dos dois (is_demo_user, a regra que o check-in já usa),
+--          o mesmo telemóvel de quem convidou, um
 --          telemóvel que já é de outra conta ou já contou noutro convite, um
 --          aparelho já visto noutra conta ou que já contou noutro convite;
 --        · À ESPERA (não paga agora; volta a ser avaliado no pedido seguinte do
@@ -84,15 +86,18 @@
 -- e não fica nenhum dia sem teto.
 --
 -- COMO SE REVERTE (por esta ordem; nada apaga tokens já dados)
---   1. Parar de pagar já: drop trigger trg_referral_reward on public.orders;
---      (ou, para voltar ao comportamento antigo, recriar
---      fn_referral_reward_on_first_delivery e client_register_with_referral com
---      as definições guardadas em docs/propostas/nota-90-2026-12-05/a2/00_base_local.sql).
---   2. Desligar o link: update pelo painel (feature_convite_link = false).
---   3. drop function das funções novas (lista no fim deste ficheiro, secção GRANTS).
---   4. As colunas premio_* e as tabelas referral_antifraude / referral_aparelhos
---      podem ficar (não são lidas por mais nada); para tirar: drop table / alter
---      table ... drop column.
+--   1. Parar de pagar já, sem SQL: no painel, "Teto por pessoa" a 0 (todos os
+--      convites ficam À ESPERA, nada se perde). Com SQL: drop trigger
+--      trg_referral_reward on public.orders;
+--      Para voltar ao comportamento antigo (com o erro dos 100 tokens e sem
+--      tetos): correr docs/propostas/nota-90-2026-12-05/a2/REVERTER_a2.sql, que
+--      repõe fn_referral_reward_on_first_delivery e client_register_with_referral
+--      (cópia fiel de produção a 05/12/2026).
+--   2. Desligar o link: pelo painel (feature_convite_link = false).
+--   3. Tirar o resto (funções, tabelas, colunas e definições novas): a parte
+--      comentada no fim do REVERTER_a2.sql. Pode ficar tudo: nada antigo as lê.
+--   4. O caminho de volta foi corrido na base local (correr_prova.sh, secções
+--      "REVERTER").
 --   5. Tokens pagos por engano: cada crédito tem source_order_id =
 --      'referral-ref-<convite>' ou 'referral-inv-<convite>' em bora_tokens; o
 --      dono decide caso a caso (não há estorno automático).
@@ -107,7 +112,7 @@ insert into public.platform_settings (key, value, description, category) values
    'Convite por link (boraguarda.com/c/<código>): liga o link pessoal, os botões de partilha, a aplicação automática do convite no registo e a contagem de cliques. Desligado, o ecrã Convidar fica como era (só o código).',
    'cliente'),
   ('referral_max_pagos_mes_por_pessoa', '20'::jsonb,
-   'Convites pagos por mês (mês de Lisboa) a cada pessoa que convida. Acima disto o convite fica À ESPERA. Tem de ser 1 ou mais.',
+   'Convites pagos por mês (mês de Lisboa) a cada pessoa que convida. Acima disto o convite fica À ESPERA. Tem de ser 1 ou mais para pagar; com 0 o programa fica em pausa (ninguém é pago, todos ficam À ESPERA).',
    'referral'),
   ('referral_teto_global_mes_cents', '0'::jsonb,
    'Teto do programa de convites por mês, em cêntimos (soma dos dois prémios). 0 = sem limite. Acima disto os convites ficam À ESPERA.',
@@ -446,6 +451,11 @@ begin
   -- ── antifraude: o que NÃO CONTA ───────────────────────────────────────────
   if v_inv.referrer_user_id = v_inv.invited_user_id then
     return public._convite_marcar(v_inv.id, 'nao_conta', 'proprio_convite', v_ord.id);
+  end if;
+  -- Conta de demonstração ou de teste (a mesma regra do check-in diário:
+  -- is_demo_user) nunca recebe prémio nem faz ninguém receber.
+  if public.is_demo_user(v_inv.referrer_user_id) or public.is_demo_user(v_inv.invited_user_id) then
+    return public._convite_marcar(v_inv.id, 'nao_conta', 'conta_demo', v_ord.id);
   end if;
 
   insert into public.referral_antifraude (invite_id) values (v_inv.id)
@@ -940,13 +950,14 @@ commit;
 --      and round(coalesce(o.customer_total, o.final_total, o.total, 0)::numeric * 100)
 --            >= public._convite_cfg_int('referral_min_first_order_cents')
 --      and public._convite_tel_norm(u.phone) is not null
+--      and not public.is_demo_user(o.user_id)
 --      and not exists (select 1 from public.users x
 --                       where x.id <> u.id and public._convite_tel_norm(x.phone) = public._convite_tel_norm(u.phone))
 --      and not exists (select 1 from public.referral_invites i where i.invited_user_id = o.user_id)
 --    order by o.created_at desc limit 1;
 --   select c.user_id into v_convida
 --     from public.referral_codes c
---    where c.user_id <> v_amigo
+--    where c.user_id <> v_amigo and not public.is_demo_user(c.user_id)
 --    order by c.created_at limit 1;
 --   if v_pedido is null or v_convida is null then
 --     raise exception 'RESULT sem candidatos para a prova (pedido=%, quem convida=%)', v_pedido, v_convida;

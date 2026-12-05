@@ -190,6 +190,45 @@ begin
 end $function$;
 grant execute on function public.get_setting(text) to anon, authenticated, service_role;
 
+-- Revisão de dinheiro (05/12/2026): a PROPOSTA passou a recusar contas de
+-- demonstração com public.is_demo_user. Cópias fiéis (pg_get_functiondef) de
+-- is_demo_email e is_demo_user. A chave admin_demo_email_patterns existe em
+-- produção; aqui não se cria, vale a lista por omissão que a função traz.
+CREATE OR REPLACE FUNCTION public.is_demo_email(p_email text)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  SELECT CASE
+    WHEN p_email IS NULL OR p_email = '' THEN false
+    ELSE COALESCE((
+      SELECT bool_or(lower(p_email) LIKE pat)
+      FROM jsonb_array_elements_text(
+        COALESCE(
+          (SELECT value FROM public.platform_settings WHERE key = 'admin_demo_email_patterns'),
+          '["demo%@bora.app","teste%@bora.app","prova.%@bora.app","%@boraapp.test","%@test.com","e2e_%","test_%"]'::jsonb
+        )
+      ) AS pat
+    ), false)
+  END
+$function$;
+
+CREATE OR REPLACE FUNCTION public.is_demo_user(p_user_id uuid)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  SELECT CASE
+    WHEN p_user_id IS NULL THEN false
+    WHEN p_user_id IN ('dede0000-0000-4000-8000-000000000001',
+                       'dede0000-0000-4000-8000-000000000003',
+                       'dcdc0000-0000-4000-8000-000000000001') THEN true
+    ELSE COALESCE((SELECT public.is_demo_email(u.email) FROM auth.users u WHERE u.id = p_user_id), false)
+  END
+$function$;
+
 CREATE OR REPLACE FUNCTION public.admin_update_money_setting(p_key text, p_value jsonb, p_reason text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -217,6 +256,9 @@ BEGIN
     RAISE EXCEPTION 'unknown_setting: %', p_key USING ERRCODE = '23503';
   END IF;
 
+  -- O TIPO nao muda. Trocar um numero por texto (ou por nulo) partia quem le a
+  -- chave em runtime, e o erro so aparecia na proxima corrida ou no proximo
+  -- checkout — longe do ecra onde foi feito.
   IF jsonb_typeof(v_old) IS DISTINCT FROM jsonb_typeof(p_value) THEN
     RAISE EXCEPTION 'type_mismatch: % era %, tentou-se %',
       p_key, jsonb_typeof(v_old), jsonb_typeof(p_value);

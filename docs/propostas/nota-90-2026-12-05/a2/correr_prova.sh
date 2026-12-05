@@ -5,7 +5,9 @@
 # hoje (antes_a2.sql), aplica a PROPOSTA DUAS vezes (prova que é idempotente),
 # corre as afirmações e, no fim, corre o bloco "PROVA EM ROLLBACK" que vai
 # comentado no fim da PROPOSTA (tal como o dono o correria) e confirma que não
-# deixou nada escrito.
+# deixou nada escrito. O revisor de dinheiro juntou: prova_a2_revisor.sql
+# (fronteiras), corrida_a2.sh (duas ligações ao mesmo tempo) e
+# reverter_prova_a2.sh (o caminho de volta, REVERTER_a2.sql).
 set -euo pipefail
 aqui="$(cd "$(dirname "$0")" && pwd)"
 raiz="$(cd "$aqui/../../../.." && pwd)"
@@ -23,6 +25,13 @@ echo "== PROPOSTA, 2.a vez (idempotente)"
 pg "-d prova_a2" < "$proposta"
 echo "== afirmacoes"
 pg "-d prova_a2" < "$aqui/prova_a2.sql"
+# ── revisor de dinheiro (05/12/2026): fronteiras, corridas em duas ligações e reversão
+echo "== REVISOR: fronteiras, dinheiro por cobrar, conta de demonstração, pausa"
+pg "-d prova_a2" < "$aqui/prova_a2_revisor.sql"
+echo "== REVISOR: corridas em duas ligações"
+bash "$aqui/corrida_a2.sh"
+echo "== REVISOR: REVERTER (só as funções) e PROPOSTA outra vez"
+bash "$aqui/reverter_prova_a2.sh" funcoes
 echo "== bloco PROVA EM ROLLBACK do fim da PROPOSTA (descomentado, tal como o dono o correria)"
 antes="$(conta)"
 bloco="$(mktemp)"
@@ -37,4 +46,6 @@ if [ "$antes" = "$depois" ]; then
 else
   echo "FALHOU: o bloco deixou dados ($antes -> $depois)"; exit 1
 fi
+echo "== REVISOR: REVERTER com a parte opcional (tirar tudo)"
+bash "$aqui/reverter_prova_a2.sh" tudo
 pg "-d postgres -c 'drop database if exists prova_a2'" >/dev/null

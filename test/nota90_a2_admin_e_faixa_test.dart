@@ -225,6 +225,12 @@ void main() {
       expect(motivoConviteEmPtBr('mesmo_aparelho'),
           'o mesmo aparelho já foi usado em outra conta');
       expect(motivoConviteEmPtBr(null), 'sem motivo registrado');
+      // Revisão de dinheiro (05/12/2026): conta de demonstração não conta, e o
+      // "Reavaliar" de um pedido entretanto reembolsado explica-se em português.
+      expect(motivoConviteEmPtBr('conta_demo'),
+          'uma das duas contas é de demonstração ou de teste');
+      expect(motivoConviteEmPtBr('pedido_reembolsado_ou_cancelado'),
+          'o pedido foi reembolsado ou cancelado');
       expect(motivoConviteEmPtBr('outro'), 'outro');
     });
   });

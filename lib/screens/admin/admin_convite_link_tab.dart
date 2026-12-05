@@ -67,6 +67,8 @@ String motivoConviteEmPtBr(String? motivo) {
       return 'o teto geral do mês foi atingido';
     case 'proprio_convite':
       return 'a pessoa convidou a si mesma';
+    case 'conta_demo':
+      return 'uma das duas contas é de demonstração ou de teste';
     case 'mesmo_telemovel':
       return 'o amigo tem o mesmo celular de quem convidou';
     case 'telemovel_repetido':
@@ -79,6 +81,17 @@ String motivoConviteEmPtBr(String? motivo) {
       return 'o convite passou da validade';
     case 'sem_pedido':
       return 'ainda não há um 1º pedido entregue que conte';
+    // Respostas do "Reavaliar" quando o pedido guardado deixou de contar.
+    case 'pedido_reembolsado_ou_cancelado':
+      return 'o pedido foi reembolsado ou cancelado';
+    case 'pedido_nao_pago':
+      return 'o pedido não está pago';
+    case 'pedido_nao_entregue':
+      return 'o pedido não está entregue';
+    case 'pedido_de_teste':
+      return 'o pedido é de teste';
+    case 'abaixo_do_minimo':
+      return 'o pedido ficou abaixo do valor mínimo';
     case null:
     case '':
       return 'sem motivo registrado';

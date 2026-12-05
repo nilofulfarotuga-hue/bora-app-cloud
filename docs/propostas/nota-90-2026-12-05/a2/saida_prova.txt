@@ -161,6 +161,180 @@ OK  contadores antigos da Rita batem certo: 10 enviados, 7 completos, 35,00 € 
 
 
 FIM: todas as afirmações passaram
+== REVISOR: fronteiras, dinheiro por cobrar, conta de demonstração, pausa
+== R0. as cópias locais das funções oficiais são fiéis (md5 de pg_get_functiondef igual ao de produção, SELECT de 05/12/2026)
+OK  add_tokens, is_demo_user, is_demo_email, admin_update_money_setting, _admin_op_guard, log_admin_action (texto), client_get_or_create_referral_code e get_setting: iguais às de produção, letra a letra
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+== R1. mínimo do pedido exatamente no limite
+OK  o amigo 30 regista-se
+
+OK  pedido de exatamente 10,00 € (= mínimo de 1000 cêntimos): paga 1000 + 1000 (9,99 € não paga, ver secção 2)
+== R2. dinheiro por cobrar: em produção um gatilho ANTES marca "paid" na entrega
+OK  a cópia de auto_confirm_cod_payment é igual à de produção, letra a letra
+OK  o amigo 31 regista-se
+
+OK  pedido em dinheiro, "pending" até à entrega: o gatilho de produção marca-o pago ANTES e o prémio vê-o pago: paga
+OK  o amigo 32 regista-se
+OK  pedido de cartão entregue sem pagamento confirmado: não paga, o convite fica como estava
+== R3. conta de demonstração ou de teste nunca recebe nem faz receber
+OK  o amigo 33 regista-se com o código de uma conta de teste
+
+OK  quem convida é conta de teste (teste%@bora.app): não conta, ninguém recebe
+OK  o amigo 34 (conta @boraapp.test) regista-se
+
+OK  o amigo é conta de teste, mesmo com um pedido que não está marcado como teste: não conta, ninguém recebe
+== R4. teto por pessoa com o valor verdadeiro (20) e a conta do pior caso
+OK  o teto por pessoa está no valor com que nasce (20)
+OK  21 amigos da Tina registam-se
+OK  os 20 primeiros pagam: a Tina 20 × 1000 = 20000 tokens (100 €) e os amigos 20 × 1000 (100 €). Pior mês de uma pessoa = 40000 tokens × 0,005 € = 200 €
+
+OK  o 21.º do mês fica À ESPERA: nem mais um token
+== R5. viragem do mês (Lisboa) na fronteira
+OK  um convite pago no 1.º instante do mês (00:00:00 de Lisboa) conta para este mês: o 21.º continua à espera
+OK  o mesmo convite pago 1 microssegundo antes da meia-noite é do mês passado: há uma vaga e o que esperava é pago, uma vez
+== R6. teto geral do mês ao cêntimo
+OK  os amigos 35 e 36 registam-se com o código do Vasco
+
+
+OK  teto geral 1 cêntimo abaixo do que faz falta (gasto + 9,99 €): o prémio de 10,00 € não cabe, fica à espera
+
+OK  teto geral exatamente igual (gasto + 10,00 €): cabe à justa e paga; o gasto do mês fica igual ao teto
+
+OK  com o teto cheio ao cêntimo, o seguinte fica à espera e o gasto não passa do teto
+
+OK  teto geral desligado (0): o que esperava é pago, uma vez
+== R7. reversão, passo 1: pausa sem SQL (teto por pessoa a 0)
+OK  o admin põe o teto por pessoa a 0 pelo caminho do painel (com motivo)
+OK  o amigo 37 regista-se
+
+OK  em pausa ninguém é pago: o convite fica à espera (não se perde) e a entrega segue
+OK  reposto o 20, o admin reavalia e o convite é pago, uma vez
+== R8. valores de fronteira nas definições
+
+OK  o amigo 38 regista-se
+
+OK  valor do token escrito 10 vezes mais pequeno (5 em vez de 50; daria 10000 tokens): a trava segura nos 1000 + 1000
+
+
+OK  o amigo 39 regista-se
+
+OK  prémio do amigo a 0: não se tenta um crédito de 0 tokens (a tabela recusava), paga só quem convida e fica registado 0
+
+
+FIM (revisor): todas as afirmações passaram
+== REVISOR: corridas em duas ligações
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+OK  corridas: os amigos 60 a 63 registam-se com o código 1
+OK  corridas: o amigo 64 regista-se com o código 2
+OK  corridas: os 8 amigos da carga registam-se com o código 2
+== C1. o MESMO convite em duas ligações (dois pedidos do mesmo amigo entregues ao mesmo tempo)
+OK  a 2.a ligação ficou parada na tranca do convite enquanto a 1.a pagava
+OK  pagou UMA vez (1000 + 1000, duas linhas de tokens); os dois pedidos ficaram entregues e sem erro registado
+== C2. dois amigos da mesma pessoa entregues ao mesmo tempo, com UMA vaga no teto por pessoa
+
+OK  a 2.a ligação ficou parada na tranca de quem convida
+OK  teto de 2 com 1 já pago: só UM dos dois é pago; o outro fica à espera (não passam os dois pela vaga)
+
+
+== C3. dois amigos de pessoas DIFERENTES ao mesmo tempo, com o teto geral a dar para UM prémio
+OK  a 2.a ligação ficou parada na tranca do teto geral
+OK  só UM é pago; o gasto do mês fica exatamente igual ao teto geral, nem um cêntimo acima
+
+
+== C4. carga: 8 amigos da mesma pessoa entregues em 8 ligações, teto por pessoa 3
+OK  8 entregas ao mesmo tempo: pagam exatamente 3 (3000 + 3000 tokens), 5 ficam à espera, as 8 entregas passam, nenhum erro
+
+== C5. a mesma conta a registar-se com dois códigos em duas ligações
+OK  o 2.o registo ficou parado na chave única 'um convite ativo por convidado'
+OK  o 2.o registo recebeu "ja_tem_convite" (não rebentou nem criou segundo convite)
+OK  a conta ficou com UM convite (o primeiro); a segunda pessoa não ganhou um convidado
+FIM (corridas): todas as afirmações passaram
+== REVISOR: REVERTER (só as funções) e PROPOSTA outra vez
+OK  REVERTER: as duas funções ficam iguais às de produção de 05/12/2026, letra a letra (md5 de pg_get_functiondef)
+
+
+t
+signed_up
+t
+
+OK  REVERTER (só as funções): o programa volta ao que era em produção, com o erro conhecido (100 + 100 tokens)
+psql:/tmp/tmp.XXXX:137: NOTICE:  column "premio_estado" of relation "referral_invites" already exists, skipping
+psql:/tmp/tmp.XXXX:137: NOTICE:  column "premio_motivo" of relation "referral_invites" already exists, skipping
+psql:/tmp/tmp.XXXX:137: NOTICE:  column "premio_pedido_id" of relation "referral_invites" already exists, skipping
+psql:/tmp/tmp.XXXX:137: NOTICE:  column "premio_tokens_referrer" of relation "referral_invites" already exists, skipping
+psql:/tmp/tmp.XXXX:137: NOTICE:  column "premio_tokens_invited" of relation "referral_invites" already exists, skipping
+psql:/tmp/tmp.XXXX:137: NOTICE:  column "premio_avaliado_at" of relation "referral_invites" already exists, skipping
+psql:/tmp/tmp.XXXX:167: NOTICE:  relation "uq_referral_invites_invited_ativo" already exists, skipping
+psql:/tmp/tmp.XXXX:170: NOTICE:  relation "uq_referral_invites_invited_pago" already exists, skipping
+psql:/tmp/tmp.XXXX:173: NOTICE:  relation "idx_referral_invites_pagos" already exists, skipping
+psql:/tmp/tmp.XXXX:186: NOTICE:  relation "referral_antifraude" already exists, skipping
+psql:/tmp/tmp.XXXX:189: NOTICE:  relation "uq_referral_antifraude_telemovel" already exists, skipping
+psql:/tmp/tmp.XXXX:191: NOTICE:  relation "uq_referral_antifraude_aparelho" already exists, skipping
+psql:/tmp/tmp.XXXX:193: NOTICE:  relation "idx_referral_antifraude_aparelho" already exists, skipping
+psql:/tmp/tmp.XXXX:200: NOTICE:  relation "referral_aparelhos" already exists, skipping
+psql:/tmp/tmp.XXXX:201: NOTICE:  relation "idx_referral_aparelhos_user" already exists, skipping
+OK  aplicar outra vez a PROPOSTA não mexe nas definições que já lá estavam (o interruptor continua como o admin o deixou)
+
+OK  o amigo 92 regista-se pelo caminho novo
+
+OK  PROPOSTA aplicada outra vez depois do REVERTER: volta a pagar 1000 + 1000, com as travas
 == bloco PROVA EM ROLLBACK do fim da PROPOSTA (descomentado, tal como o dono o correria)
 RESULT 1.a={"estado": "pago", "tokens_amigo": 1000, "tokens_convida": 1000} | 2.a={"estado": "ignorado", "motivo": "ja_tratado"} | pedido de teste={"estado": "ignorado", "motivo": "pedido_de_teste"} | tokens de quem convida: +1000 | tokens do amigo: +1000
-OK  o bloco em rollback não deixou nada escrito (linhas de tokens/convites/antifraude: 16/11/10 antes, 16/11/10 depois)
+OK  o bloco em rollback não deixou nada escrito (linhas de tokens/convites/antifraude: 87/58/56 antes, 87/58/56 depois)
+== REVISOR: REVERTER com a parte opcional (tirar tudo)
+OK  REVERTER (com a parte opcional): saem as funções, tabelas, colunas e definições novas; as 5 definições antigas ficam
+
+t
+signed_up
+t
+
+OK  sem nada do bloco, o programa antigo continua a registar e a pagar (100 + 100), sem erros: nenhum crédito já dado foi apagado

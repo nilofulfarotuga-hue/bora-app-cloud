@@ -506,8 +506,13 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen>
     final double tokenDiscount =
         (tokensChosen * _tokenValueEur * 100).floor() / 100;
     final double debtEur = _debtSettleCents / 100.0;
+    // 05/12/2026 (B4): prémio do cartão da loja, depois do saldo e dos tokens
+    // (a mesma ordem do servidor; nunca mais do que o que falta pagar).
+    final double premioCartaoLoja =
+        isErrand ? 0 : resumo.cartaoLojaQueCabe(totalToPay - tokenDiscount);
     final double finalPrice =
-        (totalToPay - tokenDiscount + debtEur).clamp(0.0, double.infinity);
+        (totalToPay - tokenDiscount - premioCartaoLoja + debtEur)
+            .clamp(0.0, double.infinity);
     // Gorjeta junto da compra (30/10/2026): só para MOSTRAR — quem a soma ao
     // pagamento é o servidor. Limites de dinheiro, tokens e troco continuam a
     // contar só a compra. Pedido pago todo com saldo → a gorjeta segue à parte.
@@ -976,6 +981,11 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen>
                             ),
                           ),
 
+                        if (premioCartaoLoja > 0)
+                          _SummaryRow(
+                              label: 'Prémio do cartão da loja'.tr,
+                              value: -premioCartaoLoja,
+                              isDiscount: true),
                         // BUG 2 fix: linha do saldo aplicado, alinhada com cart_screen.
                         if (walletAppliedEur > 0)
                           _SummaryRow(
@@ -1917,9 +1927,17 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen>
         // espera-se pelo estado real (o mesmo diálogo do MB WAY) e só se
         // cancela se não entrar — e aí o servidor recusa se já estiver pago.
         var pagoTarde = false;
+        _fimEsperaMbway = null;
         if (piId == null && paymentService.ultimoMbwayJaTratado) {
           pagoTarde = await _showMBWayWaitingDialog(mbwayOrderId, amount);
           if (!mounted) return;
+          // achado-41: a janela viu o pedido já fechado no servidor — não se
+          // manda cancelar outra vez; diz-se o que aconteceu.
+          if (!pagoTarde && mbwayJaFechadoNoServidor(_fimEsperaMbway)) {
+            setState(() => _isProcessing = false);
+            await _mostrarFalhaMbway(_fraseFimMbway, amount, tokensUsed);
+            return;
+          }
         }
         if (piId == null && !pagoTarde) {
           // Diz PORQUE falhou (número sem MB WAY, sem rede, valor mínimo…)
@@ -1937,6 +1955,13 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen>
         var mbwayPaid = pagoTarde ||
             await _showMBWayWaitingDialog(mbwayOrderId, amount);
         if (!mbwayPaid && mounted) {
+          // achado-41: pedido que o servidor já cancelou ou devolveu não se
+          // manda cancelar outra vez (respondia 409 → "falta de rede").
+          if (mbwayJaFechadoNoServidor(_fimEsperaMbway)) {
+            setState(() => _isProcessing = false);
+            await _mostrarFalhaMbway(_fraseFimMbway, amount, tokensUsed);
+            return;
+          }
           // C3: o servidor recusa cancelar se o pagamento entrou entretanto;
           // aí o pedido segue como pago, com os tokens descontados.
           mbwayPaid =
@@ -1944,7 +1969,7 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen>
           if (!mbwayPaid) {
             if (!mounted) return;
             setState(() => _isProcessing = false);
-            await _mostrarFalhaMbway(mbwayNaoConfirmado, amount, tokensUsed);
+            await _mostrarFalhaMbway(_fraseFimMbway, amount, tokensUsed);
             return;
           }
         }
@@ -2059,12 +2084,28 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen>
     Navigator.pop(context, true);
   }
 
+  /// achado-41 (05/12/2026): como acabou a última espera do MB WAY. Sem isto, um
+  /// pedido que o servidor já tinha cancelado (ou pago tarde e devolvido) era
+  /// mandado cancelar outra vez, o servidor respondia 409 e o cliente lia
+  /// "não conseguimos cancelar por falta de rede".
+  MbwayFimEspera? _fimEsperaMbway;
+
+  /// A frase da falha, pelo motivo que a janela deu; sem motivo certo, a geral.
+  String get _fraseFimMbway {
+    final motivo = mbwayMotivoDoFim(_fimEsperaMbway);
+    return motivo == null ? mbwayNaoConfirmado : '$motivo $mbwayCarrinhoContinua';
+  }
+
   Future<bool> _showMBWayWaitingDialog(String orderId, double amount) async {
+    _fimEsperaMbway = null;
     return await showDialog<bool>(
           context: context,
           barrierDismissible: false,
-          builder: (_) =>
-              MbwayEsperaPedidoDialog(orderId: orderId, amount: amount),
+          builder: (_) => MbwayEsperaPedidoDialog(
+            orderId: orderId,
+            amount: amount,
+            onFim: (fim) => _fimEsperaMbway = fim,
+          ),
         ) ??
         false;
   }

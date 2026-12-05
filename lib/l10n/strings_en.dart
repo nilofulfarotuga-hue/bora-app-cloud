@@ -488,6 +488,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Your professional',
   'A tua profissional: {0}. Se faltar, outra vem no lugar dela.':
       'Your professional: {0}. If she can\'t come, another one comes instead.',
+  'A tua regra':
+      'Your rule',
   'A tua sessão expirou. Entra outra vez.':
       'Your session expired. Sign in again.',
   'A tua sessão expirou. Volta a entrar e tenta de novo.':
@@ -516,6 +518,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'The return must be at most 12 hours after the outbound ride.',
   'A volta tem de ser pelo menos 30 minutos depois da ida.':
       'The return must be at least 30 minutes after the outbound ride.',
+  'ASSIM O CLIENTE VÊ O CARTÃO':
+      'THIS IS HOW CUSTOMERS SEE THE CARD',
   'Aberta':
       'Open',
   'Aberto':
@@ -1174,6 +1178,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'CURBSIDE — customer waits in the car',
   'Cada ofício é aprovado à parte. Só recebes trabalhos dos ofícios aprovados.':
       'Each trade is approved separately. You only get jobs for approved trades.',
+  'Cada pedido entregue dá um carimbo ao cliente. Ao completar o cartão, o pedido seguinte dele tem o prémio que escolheres, descontado no teu acerto.':
+      'Every delivered order gives the customer a stamp. When the card is complete, their next order gets the reward you choose, deducted from your settlement.',
   'Cada profissional faz {0} h, todas à mesma hora.':
       'Each professional works {0} h, all at the same time.',
   'Caduca daqui a {0} dias.':
@@ -1328,6 +1334,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Citizen card',
   'Cartão de cidadão *':
       'Citizen card *',
+  'Cartão de fidelidade':
+      'Loyalty card',
   'Cartão e MB WAY ainda não disponíveis nesta categoria. Pode pagar em dinheiro na entrega.':
       'Card and MB WAY are not available in this category yet. You can pay cash on delivery.',
   'Cartão e MB Way chegam brevemente. Por agora, paga em dinheiro.':
@@ -1464,6 +1472,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Customer arrived — Confirm pickup',
   'Cliente avisado. O pedido fica guardado até às {0} enquanto ele não responde.':
       'Customer notified. The order is held until {0} while they don\'t respond.',
+  'Cliente com prémio do cartão: oferecer {0}':
+      'Customer has a card reward: give {0}',
   'Cliente de plano (limpeza fixa)':
       'Plan customer (regular cleaning)',
   'Cliente notificado':
@@ -2020,6 +2030,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Off — delivery only. (BR §14.9)',
   'Desligado, o Amigo não usa nem guarda o que sabe de ti.':
       'When off, Amigo doesn\'t use or keep what it knows about you.',
+  'Desligado: a tua loja fica como está.':
+      'Off: your shop stays as it is.',
   'Desligar':
       'Turn off',
   'Desligar o som':
@@ -2614,6 +2626,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Choose another payment method',
   'Escolher profissional':
       'Choose professional',
+  'Escolher regras e ligar':
+      'Choose the rules and turn on',
   'Escolher serviço':
       'Choose service',
   'Escolhes o dia. Pagas com cartão, MB Way ou dinheiro.':
@@ -3076,6 +3090,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Talk to me in the chat',
   'Falha ao enviar a foto{0}. Tenta escolher ou tirar a foto de novo.':
       'Couldn\'t send the photo{0}. Try choosing or taking the photo again.',
+  'Falta 1 compra para o teu prémio':
+      '1 more order for your reward',
   'Falta 1 dia':
       '1 day left',
   'Falta 1 dia para ganhares {0}.':
@@ -3158,6 +3174,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'There are less than {0} hours to the trip. A cancellation fee may apply.',
   'Faltam {0}':
       '{0} left',
+  'Faltam {0} compras para o teu prémio':
+      '{0} more orders for your reward',
   'Faltam {0} dias':
       '{0} days left',
   'Faltam {0} dias para ganhares {1}.':
@@ -3342,6 +3360,10 @@ const Map<String, String> kStringsEn = <String, String>{
       'You earned',
   'Ganhaste esta semana':
       'You earned this week',
+  'Ganhaste o prémio do cartão: {0}. A loja oferece-to no próximo pedido.':
+      'You earned the card reward: {0}. The shop will give it to you on your next order.',
+  'Ganhaste o prémio do cartão: {0}. É descontado no teu próximo pedido nesta loja.':
+      'You earned the card reward: {0}. It will be deducted from your next order at this shop.',
   'Ganhaste {0} Bora Tokens (≈{1})! Já estão na tua conta.':
       'You earned {0} Bora Tokens (≈{1})! They are already in your account.',
   'Ganhaste {0} tokens!':
@@ -3744,6 +3766,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'You can no longer reschedule this appointment.',
   'Já não tens nenhum prémio guardado.':
       'You no longer have a saved prize.',
+  'Já ofereci':
+      'Already given',
   'Já pago com saldo/tokens':
       'Already paid with balance/tokens',
   'Já pago pela app — não cobres nada ao estafeta. Recebes no fecho semanal.':
@@ -3836,12 +3860,16 @@ const Map<String, String> kStringsEn = <String, String>{
       'Turn on location or type the address',
   'Liga pelo menos um ofício para receberes ofertas.':
       'Switch on at least one trade to get offers.',
+  'Ligado: os clientes já veem o cartão na tua loja.':
+      'On: customers can already see the card in your shop.',
   'Ligar':
       'Call',
   'Ligar cliente':
       'Call customer',
   'Ligar estafeta':
       'Call courier',
+  'Ligar o cartão':
+      'Turn on the card',
   'Ligar o som':
       'Turn sound on',
   'Ligação inválida':
@@ -4402,6 +4430,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'New pacing rule',
   'Nova reserva de {0}':
       'New reservation from {0}',
+  'Novidade':
+      'New',
   'Novidade da semana':
       'New this week',
   'Novidades':
@@ -5142,6 +5172,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Your name must be between 2 and 60 characters.',
   'O pagamento MB WAY do teu pedido anterior entrou. Abrimos os teus pedidos.':
       'The MB WAY payment for your previous order went through. We opened your orders.',
+  'O pagamento MB WAY entrou tarde e foi devolvido: o dinheiro volta à tua conta.':
+      'The MB WAY payment arrived late and was refunded: the money goes back to your account.',
   'O pagamento MB WAY entrou tarde e foi devolvido: o dinheiro volta à tua conta. Podes tentar outra vez.':
       'The MB WAY payment arrived late and was refunded: the money goes back to your account. You can try again.',
   'O pagamento MB WAY não avançou':
@@ -5156,6 +5188,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Plan payment is available in the mobile app.',
   'O pagamento do tempo extra não passou. A limpeza acaba à hora marcada.':
       'The extra time payment didn\'t go through. The cleaning ends at the scheduled time.',
+  'O pagamento foi cancelado e não foi cobrado nada.':
+      'The payment was cancelled and nothing was charged.',
   'O pagamento foi cancelado. Não foi cobrado nada; podes tentar outra vez.':
       'The payment was cancelled. Nothing was charged; you can try again.',
   'O pagamento foi feito, mas a ativação falhou. Reabre os Planos para confirmar, ou contacta o suporte.':
@@ -6204,6 +6238,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'You save {0} vs. the best single store (2 deliveries)',
   'Poupas {0} por limpeza':
       'You save {0} per cleaning',
+  'Prato à escolha até':
+      'Dish of choice up to',
   'Pratos cuja ficha foi aberta muitas vezes nos últimos {0} dias e quase ninguém pediu. Vê a foto, a descrição e o preço.':
       'Dishes whose page was opened many times in the last {0} days but almost nobody ordered. Check the photo, description and price.',
   'Prazo':
@@ -6408,6 +6444,14 @@ const Map<String, String> kStringsEn = <String, String>{
       'Bora Every Day prize',
   'Prémio Bora Todo Dia: menos {0} € neste pedido.':
       'Bora Every Day prize: {0} € off this order.',
+  'Prémio do cartão da loja':
+      'Shop card reward',
+  'Prémio do cartão da loja: menos {0} neste pedido.':
+      'Shop card reward: {0} off this order.',
+  'Prémio do cartão oferecido: {0}':
+      'Card reward given: {0}',
+  'Prémio do cartão: o cliente pagou menos {0}. Sai do teu acerto.':
+      'Card reward: the customer paid {0} less. It comes out of your settlement.',
   'Prémio do check-in':
       'Check-in reward',
   'Prémio do check-in (pago pela Bora)':
@@ -6418,6 +6462,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Prize claimed! It\'s now under "Ready to use".',
   'Prémio no carrinho. Pagas só a entrega e as taxas.':
       'Prize in your cart. You only pay delivery and fees.',
+  'Prémio: {0}':
+      'Reward: {0}',
   'Prémios do check-in diário':
       'Daily check-in prizes',
   'Próximas':
@@ -8024,6 +8070,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'you pay Bora',
   'um açaí do Goola':
       'an açaí from Goola',
+  'um prato à escolha até {0}':
+      'a dish of your choice up to {0}',
   'v1.0 · boraappbora@gmail.com':
       'v1.0 · boraappbora@gmail.com',
   'v1.0 · suporte@boraguarda.com':
@@ -8036,6 +8084,8 @@ const Map<String, String> kStringsEn = <String, String>{
       '{0}\nYou can reschedule 1 more time.',
   '{0}  ·  predefinido':
       '{0}  ·  default',
+  '{0} % de desconto':
+      '{0} % off',
   '{0} (a pedida)':
       '{0} (requested)',
   '{0} (reservado)':
@@ -8086,6 +8136,8 @@ const Map<String, String> kStringsEn = <String, String>{
       '{0} arrives in ~{1} min',
   '{0} chegou':
       '{0} has arrived',
+  '{0} clientes com carimbos · {1} prémios ganhos · {2} oferecidos':
+      '{0} customers with stamps · {1} rewards earned · {2} given',
   '{0} copiado':
       '{0} copied',
   '{0} corridas · Segunda a Sexta · 2 por dia útil':
@@ -8294,6 +8346,10 @@ const Map<String, String> kStringsEn = <String, String>{
       'Looking for a driver',
   'À procura de profissional':
       'Looking for a professional',
+  'À {0}.ª compra':
+      'On purchase no. {0}',
+  'À {0}.ª compra: {1}':
+      'On purchase no. {0}: {1}',
   'Às':
       'At',
   'Área aproximada (m²)':

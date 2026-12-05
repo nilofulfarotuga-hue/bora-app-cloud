@@ -2,6 +2,8 @@
 // voltar do Android não a fecha sem perguntar e só fecha como pago quando o pedido fica pago.
 // Pedido 1006af87 (16/11 14:03): a janela fechou 33 s depois do envio, o pedido foi cancelado
 // e o cliente pagou às 14:04:47.
+import 'dart:io';
+
 import 'package:bora_app/widgets/mbway_espera_pedido_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -310,5 +312,42 @@ void main() {
     expect(r.fim, MbwayFimEspera.tempoEsgotado);
     expect(r.valor, isFalse);
     await t.pump(const Duration(seconds: 5));
+  });
+
+  group('achado-41: o checkout usa o motivo que a janela dá', () {
+    test('cancelado ou devolvido no servidor = não se manda cancelar outra vez', () {
+      expect(mbwayJaFechadoNoServidor(MbwayFimEspera.pedidoCancelado), isTrue);
+      expect(mbwayJaFechadoNoServidor(MbwayFimEspera.devolvido), isTrue);
+      // Recusado: o pedido ainda existe, cancela-se. Tempo esgotado e desistência também.
+      expect(mbwayJaFechadoNoServidor(MbwayFimEspera.recusado), isFalse);
+      expect(mbwayJaFechadoNoServidor(MbwayFimEspera.tempoEsgotado), isFalse);
+      expect(mbwayJaFechadoNoServidor(MbwayFimEspera.desistiu), isFalse);
+      expect(mbwayJaFechadoNoServidor(MbwayFimEspera.pago), isFalse);
+      expect(mbwayJaFechadoNoServidor(null), isFalse);
+    });
+
+    test('quem pagou e foi devolvido lê que o dinheiro volta, não "tenta outra vez" a seco', () {
+      expect(mbwayMotivoDoFim(MbwayFimEspera.devolvido), contains('o dinheiro volta à tua conta'));
+      expect(mbwayMotivoDoFim(MbwayFimEspera.pedidoCancelado), contains('não foi cobrado nada'));
+      expect(mbwayMotivoDoFim(MbwayFimEspera.recusado), contains('recusado na app MB WAY'));
+      // Sem motivo certo, quem abriu a janela usa a sua frase geral.
+      expect(mbwayMotivoDoFim(MbwayFimEspera.tempoEsgotado), isNull);
+      expect(mbwayMotivoDoFim(MbwayFimEspera.desistiu), isNull);
+      expect(mbwayMotivoDoFim(null), isNull);
+    });
+
+    test('o ecrã de pagamento recebe o motivo e salta o cancelamento nos dois sítios', () {
+      final ecra = File('lib/screens/payment_method_screen.dart').readAsStringSync();
+      expect(ecra, contains('onFim: (fim) => _fimEsperaMbway = fim'));
+      // Os dois caminhos que abrem a janela (pedido "já tratado" e o normal).
+      expect('mbwayJaFechadoNoServidor(_fimEsperaMbway)'.allMatches(ecra).length, 2);
+      // A guarda vem ANTES do cancelamento no caminho normal.
+      final guarda = ecra.lastIndexOf('mbwayJaFechadoNoServidor(_fimEsperaMbway)');
+      final cancela = ecra.lastIndexOf('_bailOutAndCancel(mbwayOrderId, ficarNoPagamento: true)');
+      expect(guarda, greaterThan(0));
+      expect(guarda, lessThan(cancela));
+      // E a frase geral antiga já não está presa ao fim da espera.
+      expect(ecra, isNot(contains('_mostrarFalhaMbway(mbwayNaoConfirmado')));
+    });
   });
 }

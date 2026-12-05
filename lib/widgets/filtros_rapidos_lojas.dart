@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../config/app_colors.dart';
 import '../config/app_spacing.dart';
+import '../config/bora_tema.dart';
 import '../l10n/tr.dart';
 import '../models/ordem_lojas.dart';
 import '../models/restaurant_model.dart';
@@ -218,16 +218,16 @@ class _Chip extends StatelessWidget {
             alignment: Alignment.center,
             padding: const EdgeInsets.symmetric(horizontal: 16),
             decoration: BoxDecoration(
-              color: ativo ? AppColors.primary : Colors.transparent,
+              color: ativo ? context.tema.acao : Colors.transparent,
               borderRadius: BorderRadius.circular(22),
               border: Border.all(
-                  color: ativo ? AppColors.primary : AppColors.divider),
+                  color: ativo ? context.tema.acao : context.tema.divisor),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (icone != null) ...[
-                  Icon(icone, size: 20, color: AppColors.textPrimary),
+                  Icon(icone, size: 20, color: context.tema.texto),
                   const SizedBox(width: Spacing.xs),
                 ],
                 Text(
@@ -235,7 +235,7 @@ class _Chip extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
-                    color: ativo ? Colors.white : AppColors.textPrimary,
+                    color: ativo ? context.tema.sobreAcao : context.tema.texto,
                   ),
                 ),
               ],

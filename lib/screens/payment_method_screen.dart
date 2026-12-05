@@ -50,6 +50,7 @@ import '../l10n/tr.dart';
 import '../widgets/mbway_espera_pedido_dialog.dart';
 import '../utils/euros.dart';
 import 'complete_profile_screen.dart' show garantirContactoDoCliente;
+import '../config/bora_tema.dart';
 
 /// Mensagem única do bloqueio de "Em breve" no pagamento (PT-PT).
 const String _kComingSoonPaymentMessage =
@@ -80,21 +81,21 @@ class _ComingSoonPaymentNotice extends StatelessWidget {
       label: _kComingSoonPaymentMessage,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(Radii.lg),
+        borderRadius: BorderRadius.circular(context.tema.raioLg),
         child: Container(
           width: double.infinity,
           padding: const EdgeInsets.symmetric(
               horizontal: Spacing.lg, vertical: Spacing.lg),
           decoration: BoxDecoration(
-            color: AppColors.accent.withValues(alpha: 0.10),
-            borderRadius: BorderRadius.circular(Radii.lg),
-            border: Border.all(color: AppColors.accent),
+            color: context.tema.notaSuave,
+            borderRadius: BorderRadius.circular(context.tema.raioLg),
+            border: Border.all(color: context.tema.nota),
           ),
-          child: const Row(
+          child: Row(
             children: [
-              Icon(Icons.schedule, color: AppColors.accent),
-              SizedBox(width: Spacing.md),
-              Expanded(
+              Icon(Icons.schedule, color: context.tema.nota),
+              const SizedBox(width: Spacing.md),
+              const Expanded(
                 child: Text(
                   _kComingSoonPaymentMessage,
                   style: TextStyle(
@@ -567,7 +568,7 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen>
     ];
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: BoraScreenAppBar(title: 'Pagamento'.tr),
       body: Column(
         children: [
@@ -657,8 +658,8 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen>
                             orElse: () => paymentOptions.first)
                         .subtitle,
                     key: const Key('metodo_escolhido_frase'),
-                    style: const TextStyle(
-                        fontSize: 13, color: AppColors.textSecondary),
+                    style: TextStyle(
+                        fontSize: 13, color: context.tema.textoSecundario),
                   ),
                 ),
                 // 04/10/2026: o bloqueio do dinheiro diz-se por escrito — nunca
@@ -688,9 +689,9 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen>
                   const SizedBox(height: 12),
                   Container(
                     decoration: BoxDecoration(
-                      color: AppColors.card,
-                      borderRadius: BorderRadius.circular(Radii.lg),
-                      boxShadow: AppColors.shadowCard,
+                      color: context.tema.superficie,
+                      borderRadius: BorderRadius.circular(context.tema.raioLg),
+                      boxShadow: context.tema.sombraCartao,
                     ),
                     child: Padding(
                       padding: const EdgeInsets.all(8),
@@ -759,9 +760,9 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen>
                   const SizedBox(height: 12),
                   Container(
                     decoration: BoxDecoration(
-                      color: AppColors.card,
-                      borderRadius: BorderRadius.circular(Radii.lg),
-                      boxShadow: AppColors.shadowCard,
+                      color: context.tema.superficie,
+                      borderRadius: BorderRadius.circular(context.tema.raioLg),
+                      boxShadow: context.tema.sombraCartao,
                     ),
                     child: Padding(
                       padding: const EdgeInsets.all(16),
@@ -790,9 +791,9 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen>
                           const SizedBox(height: 4),
                           Text(
                             'Telemóvel português associado à tua conta MBWay (9 dígitos).'.tr,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12,
-                              color: AppColors.textSecondary,
+                              color: context.tema.textoSecundario,
                             ),
                           ),
                         ],
@@ -806,7 +807,7 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen>
                     onChanged:
                         pagaEmDinheiro ? null : cartStore.setDeixarAPorta,
                     contentPadding: EdgeInsets.zero,
-                    activeColor: AppColors.primary,
+                    activeColor: context.tema.marca,
                     title: Text(
                       'Deixar à porta'.tr,
                       style: const TextStyle(fontWeight: FontWeight.w600),
@@ -823,9 +824,9 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen>
                 const SizedBox(height: Spacing.lg),
                 Container(
                   decoration: BoxDecoration(
-                    color: AppColors.card,
-                    borderRadius: BorderRadius.circular(Radii.lg),
-                    boxShadow: AppColors.shadowCard,
+                    color: context.tema.superficie,
+                    borderRadius: BorderRadius.circular(context.tema.raioLg),
+                    boxShadow: context.tema.sombraCartao,
                   ),
                   child: Padding(
                     padding: const EdgeInsets.all(16),
@@ -962,8 +963,8 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen>
                             child: Row(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Icon(Icons.apartment,
-                                    color: AppColors.accent, size: 20),
+                                Icon(Icons.apartment,
+                                    color: context.tema.nota, size: 20),
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: Text(
@@ -973,7 +974,7 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen>
                                         .bodySmall
                                         ?.copyWith(
                                           fontWeight: FontWeight.w600,
-                                          color: AppColors.accentDark,
+                                          color: context.tema.notaForte,
                                         ),
                                   ),
                                 ),
@@ -1002,9 +1003,9 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen>
                           Container(
                             key: const Key('tokens_faixa'),
                             decoration: BoxDecoration(
-                              color: Colors.amber.shade50,
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: Colors.amber.shade200),
+                              color: context.tema.ouroFundo,
+                              borderRadius: BorderRadius.circular(context.tema.raioMd),
+                              border: Border.all(color: context.tema.ouroTraco),
                             ),
                             // Adendo2.3 (2026-08-16): SLIDER — o cliente
                             // escolhe QUANTO usar; o teto ($_tokenMaxPct%) é o
@@ -1018,8 +1019,8 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen>
                             padding: const EdgeInsets.only(left: 10, right: 8),
                             child: Row(
                               children: [
-                                const Icon(Icons.monetization_on,
-                                    color: Colors.amber, size: 20),
+                                Icon(Icons.monetization_on,
+                                    color: context.tema.ouro, size: 20),
                                 const SizedBox(width: 6),
                                 Column(
                                   mainAxisSize: MainAxisSize.min,
@@ -1059,7 +1060,7 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen>
                                 Expanded(
                                   child: SliderTheme(
                                     data: SliderTheme.of(context).copyWith(
-                                      activeTrackColor: Colors.amber.shade700,
+                                      activeTrackColor: context.tema.ouroTexto,
                                       thumbColor: Colors.amber.shade800,
                                       inactiveTrackColor: Colors.amber.shade100,
                                     ),
@@ -1091,14 +1092,14 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen>
                             padding: const EdgeInsets.symmetric(vertical: 4),
                             child: Row(
                               children: [
-                                const Icon(Icons.monetization_on,
-                                    size: 14, color: AppColors.textSubtle),
+                                Icon(Icons.monetization_on,
+                                    size: 14, color: context.tema.textoSuave),
                                 const SizedBox(width: 6),
                                 Text(
                                   'Sem tokens disponíveis'.tr,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                       fontSize: 12,
-                                      color: AppColors.textSubtle),
+                                      color: context.tema.textoSuave),
                                 ),
                               ],
                             ),
@@ -1122,10 +1123,10 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen>
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
                                 Text('Dívida anterior'.tr,
-                                    style: const TextStyle(color: AppColors.error)),
+                                    style: TextStyle(color: context.tema.erro)),
                                 Text('+${eur(debtEur)}',
-                                    style: const TextStyle(
-                                        color: AppColors.error,
+                                    style: TextStyle(
+                                        color: context.tema.erro,
                                         fontWeight: FontWeight.w600)),
                               ],
                             ),
@@ -2146,7 +2147,7 @@ class _PaymentOptionTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final isSelected = option.method == groupValue;
     final verde = Theme.of(context).colorScheme.primary;
-    final raio = BorderRadius.circular(Radii.md);
+    final raio = BorderRadius.circular(context.tema.raioMd);
     // 11/11/2026: botão compacto (ícone + nome), três lado a lado no topo do
     // ecrã. Antes era um cartão alto por método, abaixo do resumo — o cliente
     // tinha de descer para escolher. A frase de cada método vai por baixo.
@@ -2159,7 +2160,7 @@ class _PaymentOptionTile extends StatelessWidget {
         label: option.title,
         excludeSemantics: true,
         child: Material(
-          color: isSelected ? verde.withValues(alpha: 0.08) : AppColors.card,
+          color: isSelected ? verde.withValues(alpha: 0.08) : context.tema.superficie,
           borderRadius: raio,
           child: InkWell(
             key: Key('metodo_${option.method.name}'),
@@ -2172,7 +2173,7 @@ class _PaymentOptionTile extends StatelessWidget {
               decoration: BoxDecoration(
                 borderRadius: raio,
                 border: Border.all(
-                  color: isSelected ? verde : AppColors.divider,
+                  color: isSelected ? verde : context.tema.divisor,
                   width: isSelected ? 2 : 1.2,
                 ),
               ),
@@ -2183,7 +2184,7 @@ class _PaymentOptionTile extends StatelessWidget {
                   Icon(
                     option.icon,
                     size: 22,
-                    color: isSelected ? verde : AppColors.textSecondary,
+                    color: isSelected ? verde : context.tema.textoSecundario,
                   ),
                   const SizedBox(height: Spacing.xs),
                   Text(
@@ -2195,7 +2196,7 @@ class _PaymentOptionTile extends StatelessWidget {
                       fontSize: 14,
                       fontWeight:
                           isSelected ? FontWeight.w700 : FontWeight.w600,
-                      color: AppColors.textPrimary,
+                      color: context.tema.texto,
                     ),
                   ),
                 ],
@@ -2227,9 +2228,9 @@ class _AvisoLimiteDinheiro extends StatelessWidget {
       margin: const EdgeInsets.only(top: Spacing.sm),
       padding: const EdgeInsets.all(Spacing.sm),
       decoration: BoxDecoration(
-        color: AppColors.warning.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(Radii.md),
-        border: Border.all(color: AppColors.warning, width: 1.2),
+        color: context.tema.aviso.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(context.tema.raioMd),
+        border: Border.all(color: context.tema.aviso, width: 1.2),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -2237,17 +2238,17 @@ class _AvisoLimiteDinheiro extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(Icons.info_outline,
-                  size: 20, color: AppColors.textPrimary),
+              Icon(Icons.info_outline,
+                  size: 20, color: context.tema.texto),
               const SizedBox(width: Spacing.xs),
               Expanded(
                 child: Text(
                   texto,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 14,
                     height: 1.3,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.textPrimary,
+                    color: context.tema.texto,
                   ),
                 ),
               ),
@@ -2281,7 +2282,7 @@ class _SummaryRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = isDiscount ? AppColors.success : null;
+    final color = isDiscount ? context.tema.sucesso : null;
     final textStyle = Theme.of(context).textTheme.bodyMedium?.copyWith(
           fontWeight: isStrong ? FontWeight.bold : FontWeight.normal,
           color: color,
@@ -2307,7 +2308,7 @@ class _SummaryRow extends StatelessWidget {
                   Text(
                     subtitle!,
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: AppColors.textSecondary,
+                          color: context.tema.textoSecundario,
                         ),
                   ),
               ],
@@ -2339,15 +2340,15 @@ class _ErrandPaymentHint extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppColors.primaryWash,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.divider),
+        color: context.tema.marcaLavada,
+        borderRadius: BorderRadius.circular(context.tema.raioMd),
+        border: Border.all(color: context.tema.divisor),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Icon(isCash ? Icons.payments_outlined : Icons.credit_card,
-              size: 18, color: AppColors.primary),
+              size: 18, color: context.tema.marcaTexto),
           const SizedBox(width: 8),
           Expanded(child: Text(text, style: const TextStyle(fontSize: 12.5))),
         ],
@@ -2381,33 +2382,33 @@ class _EntregarEm extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: AppColors.card,
-        borderRadius: BorderRadius.circular(Radii.lg),
-        boxShadow: AppColors.shadowCard,
+        color: context.tema.superficie,
+        borderRadius: BorderRadius.circular(context.tema.raioLg),
+        boxShadow: context.tema.sombraCartao,
       ),
       child: ListTile(
-        leading: const Icon(Icons.location_on, color: AppColors.primary),
+        leading: Icon(Icons.location_on, color: context.tema.marcaTexto),
         title: Text(
           'Entregar em'.tr,
-          style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+          style: TextStyle(fontSize: 12, color: context.tema.textoSecundario),
         ),
         subtitle: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
               semMorada ? 'Escolhe a morada de entrega'.tr : morada,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary,
+                color: context.tema.texto,
               ),
             ),
             if ((complemento ?? '').trim().isNotEmpty && !semMorada)
               Text(
                 complemento!.trim(),
                 key: const Key('entregar_em_complemento'),
-                style: const TextStyle(
-                    fontSize: 14, color: AppColors.textSecondary),
+                style: TextStyle(
+                    fontSize: 14, color: context.tema.textoSecundario),
               ),
           ],
         ),

@@ -160,6 +160,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'On its way to the warehouse',
   'A candidatura foi recusada. Contacta o suporte para mais informação.':
       'The application was rejected. Contact support for more information.',
+  'A carregar':
+      'Loading',
   'A carregar horários…':
       'Loading times…',
   'A carregar…':
@@ -926,6 +928,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Delete {0}?',
   'Aparece em grande no topo da tua loja na app, como o hambúrguer do mês.':
       'Shown prominently at the top of your store in the app, like the burger of the month.',
+  'Aparência':
+      'Appearance',
   'Apenas a equipa Bora vê. Não aparece no perfil público.':
       'Only the Bora team sees this. It does not appear on the public profile.',
   'Apenas levantamento ao balcão.':
@@ -1054,6 +1058,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Until closing today',
   'Até quando':
       'Until when',
+  'Automático':
+      'Automatic',
   'Autorizar':
       'Authorise',
   'Autorizar compra maior?':
@@ -1462,6 +1468,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'I\'ve arrived',
   'Cidade':
       'City',
+  'Claro':
+      'Light',
   'Cliente':
       'Customer',
   'Cliente BORA':
@@ -2716,6 +2724,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Write',
   'Escreves o preço do quilo; o cliente escolhe 200 g, 300 g, 400 g, meio quilo ou 1 kg.':
       'You enter the price per kilo; the customer chooses 200 g, 300 g, 400 g, half a kilo or 1 kg.',
+  'Escuro':
+      'Dark',
   'Esgotado':
       'Sold out',
   'Esgotado até eu voltar a ligar':
@@ -6946,6 +6956,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Mon',
   'Segue a minha viagem Bora em tempo real: {0}':
       'Follow my Bora trip in real time: {0}',
+  'Segue o modo do telemóvel':
+      'Follows your phone\'s mode',
   'Seguinte':
       'Next',
   'Segunda':
@@ -7142,6 +7154,10 @@ const Map<String, String> kStringsEn = <String, String>{
       'Weekly',
   'Semanas anteriores':
       'Previous weeks',
+  'Sempre claro':
+      'Always light',
+  'Sempre escuro':
+      'Always dark',
   'Sentada':
       'Seated',
   'Sentado':

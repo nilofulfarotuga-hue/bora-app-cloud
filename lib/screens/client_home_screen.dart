@@ -8,6 +8,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../auth/auth_store.dart';
 import '../config/app_colors.dart';
+import '../config/bora_tema.dart';
 import '../config/app_spacing.dart';
 import '../config/maps_config.dart';
 import '../models/client_address.dart';
@@ -32,6 +33,7 @@ import '../widgets/bora_assistant_fab.dart';
 import 'client/assistant/amigo_bora_entrada.dart';
 import '../widgets/home/checkin_diario_card.dart';
 import '../widgets/home/convite_categorias.dart';
+import '../widgets/home/respirar_categorias.dart';
 import '../widgets/home/meus_habituais.dart';
 import '../widgets/home/receita_do_dia_card.dart';
 import '../widgets/home/home_feed.dart';
@@ -402,7 +404,7 @@ class _ClientHomeScreenState extends State<ClientHomeScreen>
     }();
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       floatingActionButton: const BoraClientFabs(),
       body: Column(
         children: [
@@ -417,7 +419,8 @@ class _ClientHomeScreenState extends State<ClientHomeScreen>
               // BUG 4 (Fase 6 / 2026-04-30): NotificationBell agora visível.
               const NotificationBell(),
               IconButton(
-                icon: const Icon(Icons.swap_horiz, color: Colors.white),
+                icon: Icon(Icons.swap_horiz,
+                    color: context.tema.sobreBarraTopo),
                 tooltip: 'Mudar modo'.tr,
                 onPressed: _handleTestMode,
               ),
@@ -816,10 +819,11 @@ class _ClientHomeScreenState extends State<ClientHomeScreen>
       builder: (context, _) {
       final comAmigo = amigoMosaicoVisivel();
       final inicio = comAmigo ? 1 : 0;
-      return ConviteCategorias(
-      colunas: 4,
-      total: inicio + tiles.length,
-      child: GridView.count(
+      // nota-90 B0.1 (05/12/2026): no visual v2 a onda rara dá lugar a um
+      // respirar discreto e escalonado (widgets/home/respirar_categorias).
+      // Com o visual de sempre fica a onda, tal como estava.
+      final respira = context.tema.ehV2;
+      final grelha = GridView.count(
       crossAxisCount: 4,
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
@@ -868,12 +872,25 @@ class _ClientHomeScreenState extends State<ClientHomeScreen>
           );
         }
         final id = semanticsIds[t.label];
-        final mosaico = ConviteMosaico(indice: inicio + i, child: card);
+        final Widget mosaico = respira
+            ? RespirarMosaico(indice: inicio + i, child: card)
+            : ConviteMosaico(indice: inicio + i, child: card);
         if (id == null) return mosaico;
         return Semantics(identifier: id, child: mosaico);
       }),
       ],
-      ),
+      );
+      if (respira) {
+        return RespirarCategorias(
+          colunas: 4,
+          total: inicio + tiles.length,
+          child: grelha,
+        );
+      }
+      return ConviteCategorias(
+        colunas: 4,
+        total: inicio + tiles.length,
+        child: grelha,
       );
       },
     );
@@ -994,10 +1011,10 @@ class _AddressPickerScreenState extends State<_AddressPickerScreen> {
                     const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
                   color: Colors.green.shade100,
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(context.tema.raioSm),
                 ),
                 child: Text('Predefinido'.tr,
-                    style: const TextStyle(fontSize: 10, color: Colors.green)),
+                    style: TextStyle(fontSize: 10, color: context.tema.sucessoVivo)),
               ),
             ],
           ],
@@ -1108,13 +1125,13 @@ class _AddressPickerScreenState extends State<_AddressPickerScreen> {
     final session = context.watch<SessionStore>();
 
     return Scaffold(
-      backgroundColor: AppColors.surface,
+      backgroundColor: context.tema.superficie,
       appBar: AppBar(
         title: Text(
           'Morada de entrega'.tr,
           style: const TextStyle(fontWeight: FontWeight.bold),
         ),
-        backgroundColor: AppColors.primary,
+        backgroundColor: context.tema.barraTopo,
         foregroundColor: Colors.white,
         elevation: 0,
         flexibleSpace: const DecoratedBox(

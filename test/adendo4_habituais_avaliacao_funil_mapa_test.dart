@@ -457,6 +457,9 @@ void main() {
         InterruptoresApp.pedirAvaliacaoLojaDias,
         // 05/12/2026 (nota-90 B7): botão "Ordenar" nas listas de lojas.
         InterruptoresApp.ordenarLojas,
+        // nota-90 B0.1 (05/12/2026): visual v2 e modo escuro (nascem desligados).
+        InterruptoresApp.visualV2,
+        InterruptoresApp.modoEscuro,
       };
       expect(kInterruptoresApp, doCodigo);
     });

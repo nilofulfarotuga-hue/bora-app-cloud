@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../config/app_colors.dart';
 import '../../config/app_spacing.dart';
+import '../../config/bora_tema.dart';
 
 /// AppBar Bora — header verde gradiente com logo "B" + título + actions.
 ///
@@ -63,12 +63,13 @@ class BoraAppBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final safeTop = MediaQuery.of(context).padding.top;
+    final t = context.tema;
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
       child: Container(
         height: height + safeTop,
-        decoration: const BoxDecoration(
-          gradient: AppColors.headerGradient,
+        decoration: BoxDecoration(
+          gradient: t.gradienteTopo,
         ),
         padding: EdgeInsets.only(
           top: safeTop + Spacing.md,
@@ -77,7 +78,7 @@ class BoraAppBar extends StatelessWidget {
           bottom: Spacing.lg,
         ),
         child: IconTheme(
-          data: const IconThemeData(color: Colors.white),
+          data: IconThemeData(color: t.sobreBarraTopo),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -95,8 +96,8 @@ class BoraAppBar extends StatelessWidget {
                     if (title != null)
                       Text(
                         title!,
-                        style: const TextStyle(
-                          color: Colors.white,
+                        style: TextStyle(
+                          color: t.sobreBarraTopo,
                           fontSize: 24,
                           fontWeight: FontWeight.w800,
                           letterSpacing: 0.2,
@@ -107,7 +108,7 @@ class BoraAppBar extends StatelessWidget {
                       Text(
                         subtitle!,
                         style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.85),
+                          color: t.sobreBarraTopoSuave,
                           fontSize: 14,
                           fontWeight: FontWeight.w400,
                         ),
@@ -132,7 +133,7 @@ class _BoraLogo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ClipRRect(
-      borderRadius: BorderRadius.circular(Radii.md),
+      borderRadius: BorderRadius.circular(context.tema.raioMd),
       child: Image.asset(
         'assets/branding/bora_app_icon_app.png',
         width: 56,

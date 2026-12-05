@@ -84,7 +84,8 @@ class _AdminPlatformSettingsScreenState extends State<AdminPlatformSettingsScree
             rotulosFavoresRecibos[s.key] ??
             rotulosRecibosVerdes[s.key] ??
             kRotulosDepositoVolta[s.key] ??
-            kRotulosReservaCartao[s.key];
+            kRotulosReservaCartao[s.key] ??
+            kRotulosVisualV2[s.key];
         // As chaves da limpeza de 23-24/11/2026 foram gravadas com a categoria
         // 'limpeza' (as outras são 'cleaning'): mostram-se no mesmo grupo.
         final categoria =
@@ -1363,6 +1364,19 @@ const Set<String> kInterruptoresApp = <String>{
   'feature_pedir_avaliacao_loja',
   'pedir_avaliacao_loja_dias',
   'feature_ordenar_lojas', // 05/12/2026 (nota-90 B7): botão "Ordenar" nas listas
+  // nota-90 B0.1 (05/12/2026): visual novo (v2) e escolha claro/escuro no Perfil.
+  'feature_visual_v2',
+  'feature_modo_escuro',
+};
+
+/// [nota-90 B0.1 · 05/12/2026] Explicação em PT-BR dos dois interruptores do
+/// visual novo. Aparece no lugar da descrição da base, para o Danilo ler a
+/// mesma frase simples mesmo antes de a migração gravar a descrição.
+const Map<String, String> kRotulosVisualV2 = <String, String>{
+  'feature_visual_v2':
+      'Visual novo do app (v2): fundo e cartões em tons quentes, cantos e sombras iguais em todas as telas e as categorias da tela inicial "respirando" de leve para chamar o toque. Desligado: o app fica com o visual de sempre. Não muda nenhum valor cobrado ou pago.',
+  'feature_modo_escuro':
+      'Modo escuro (tela com fundo escuro, bom para a noite). Ligado, o cliente escolhe em Perfil > Aparência: Automático (segue o celular), Claro ou Escuro. Só funciona com o "feature_visual_v2" ligado. Deixar desligado até todas as telas estarem prontas para o escuro. Não muda nenhum valor cobrado ou pago.',
 };
 
 /// [nota-90 B4 · 05/12/2026] Validação das duas chaves do pedido de avaliação

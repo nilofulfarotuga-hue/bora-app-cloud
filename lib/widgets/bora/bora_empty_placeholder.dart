@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../config/app_colors.dart';
+import '../../config/bora_tema.dart';
 import '../../config/app_spacing.dart';
 
 class BoraEmptyPlaceholder extends StatelessWidget {
@@ -17,6 +17,7 @@ class BoraEmptyPlaceholder extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = context.tema;
     return Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -24,18 +25,18 @@ class BoraEmptyPlaceholder extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(Spacing.xxl),
             decoration: BoxDecoration(
-              color: AppColors.primary.withValues(alpha: 0.08),
+              color: t.marca.withValues(alpha: 0.08),
               shape: BoxShape.circle,
             ),
-            child: Icon(icon, size: 56, color: AppColors.primary),
+            child: Icon(icon, size: 56, color: t.marcaTexto),
           ),
           const SizedBox(height: Spacing.xl),
           Text(
             title,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w700,
-              color: AppColors.textPrimary,
+              color: t.texto,
             ),
             textAlign: TextAlign.center,
           ),
@@ -43,9 +44,9 @@ class BoraEmptyPlaceholder extends StatelessWidget {
             const SizedBox(height: Spacing.sm),
             Text(
               message!,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 14,
-                color: AppColors.textSecondary,
+                color: t.textoSecundario,
                 height: 1.4,
               ),
               textAlign: TextAlign.center,

@@ -156,7 +156,8 @@ import 'stores/tvde_driver_store.dart';
 import 'stores/tvde_chat_store.dart';
 import 'models/driver_model.dart' show DriverStatus, VehicleType;
 import 'stores/favorite_store.dart';
-import 'config/app_theme.dart';
+import 'config/bora_tema.dart';
+import 'services/aparencia.dart';
 import 'providers/support_settings_provider.dart';
 import 'stores/consent_store.dart';
 import 'stores/session_store.dart';
@@ -859,7 +860,16 @@ Future<void> main() async {
   // ANTES do runApp, senão o primeiro fotograma sai em português e pisca para
   // inglês à frente de quem escolheu inglês.
   final sessionStore = SessionStore();
-  await Future.wait([sessionStore.load(), BoraLang.load()]);
+  // nota-90 B0.1 (05/12/2026): o conjunto visual (v1 / v2 claro / v2 escuro)
+  // também se lê antes do runApp, para a app não abrir num desenho e piscar
+  // para outro. Do aparelho vem o último estado conhecido; o servidor
+  // confirma logo a seguir, sem travar o arranque.
+  await Future.wait([
+    sessionStore.load(),
+    BoraLang.load(),
+    Aparencia.instance.carregarDoAparelho(),
+  ]);
+  unawaited(Aparencia.instance.atualizarInterruptores());
 
   Provider.debugCheckInvalidValueType = null;
 
@@ -970,6 +980,9 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     // Idioma do cliente (2026-09-01): redesenha o MaterialApp inteiro quando a
     // pessoa toca no "PT | EN", para que o `locale` abaixo mude com ele.
     BoraLang.notifier.addListener(_onLangChanged);
+    // nota-90 B0.1: redesenha o MaterialApp quando o conjunto visual muda
+    // (interruptores do painel ou a escolha em Perfil → Aparência).
+    Aparencia.instance.addListener(_onLangChanged);
   }
 
   void _onLangChanged() {
@@ -979,6 +992,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   @override
   void dispose() {
     BoraLang.notifier.removeListener(_onLangChanged);
+    Aparencia.instance.removeListener(_onLangChanged);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -990,6 +1004,8 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       // Exec6.16 CAMADA 4 — força re-subscribe do WebSocket Supabase
       // (Samsung pode tê-lo morto em BG).
       DriverStore.instance?.forceResubscribeIfStale();
+      // nota-90 B0.1: o admin ligou/desligou o visual novo entretanto?
+      unawaited(Aparencia.instance.atualizarInterruptores());
     }
     BoraBubbleService.onAppLifecycleChange(state);
     SaidaAppService.mudouCicloDeVida(state);
@@ -1131,7 +1147,14 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
         navigatorKey: NotificationService.navigatorKey,
         debugShowCheckedModeBanner: false,
         title: 'BORA APP',
-        theme: AppTheme.lightTheme,
+        // nota-90 B0.1 (05/12/2026): com `feature_visual_v2` e
+        // `feature_modo_escuro` desligados isto é o AppTheme.lightTheme de
+        // sempre (conjunto v1), sem tema escuro e preso ao claro.
+        theme: temaDados(Aparencia.instance.claro),
+        darkTheme: Aparencia.instance.escuro == null
+            ? null
+            : temaDados(Aparencia.instance.escuro!),
+        themeMode: Aparencia.instance.modo,
         // BUG #12 (2026-05-13) — localizations PT-PT/BR/EN. Sem delegates,
         // showDatePicker crashava silencioso em Android (calendario em
         // branco). Default locale PT-PT.

@@ -65,6 +65,14 @@ class InterruptoresApp {
   // categoria. Nasce DESLIGADO na app: sem resposta do servidor fica o botão
   // único "Novidades e promoções" de sempre.
   static const preferenciasNotificacoes = 'feature_preferencias_notificacoes';
+  // nota-90 B0.1 (05/12/2026): sistema visual v2 (superfícies quentes, cantos
+  // e sombras numa só escala, categorias a respirar). Nasce DESLIGADO: sem
+  // resposta do servidor a app fica com o desenho de sempre.
+  static const visualV2 = 'feature_visual_v2';
+  // nota-90 B0.1 (05/12/2026): Perfil → Aparência (Automático / Claro /
+  // Escuro). Nasce DESLIGADO e só vale com o visual v2 ligado: o escuro só
+  // existe no desenho novo.
+  static const modoEscuro = 'feature_modo_escuro';
 
   /// Valor de recurso quando o servidor não responde.
   static const Map<String, Object> _recurso = <String, Object>{
@@ -92,6 +100,8 @@ class InterruptoresApp {
     ordenarLojas: true,
     avaliacoesCliente: false,
     preferenciasNotificacoes: false,
+    visualV2: false,
+    modoEscuro: false,
   };
 
   final Map<String, Object?> _cache = <String, Object?>{};

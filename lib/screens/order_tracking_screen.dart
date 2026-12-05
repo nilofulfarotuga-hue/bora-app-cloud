@@ -65,6 +65,7 @@ import '../l10n/tr.dart';
 import '../widgets/cartao_fidelidade.dart';
 import '../utils/conta_curta_dinheiro.dart';
 import '../utils/euros.dart';
+import '../config/bora_tema.dart';
 
 class OrderTrackingScreen extends StatefulWidget {
   const OrderTrackingScreen({super.key, required this.order});
@@ -497,14 +498,14 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
     if (_routePoints.isNotEmpty) {
       polylines.add(Polyline(
         polylineId: const PolylineId('route'),
-        color: AppColors.primary,
+        color: context.tema.acao,
         width: 5,
         points: _routePoints.toGMaps(),
       ));
     } else if (driverPosition != null && target != null) {
       polylines.add(Polyline(
         polylineId: const PolylineId('route'),
-        color: AppColors.primary,
+        color: context.tema.acao,
         width: 4,
         points: [driverPosition.toGMaps(), target.toGMaps()],
       ));
@@ -548,7 +549,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
               button: true,
               child: FloatingActionButton.small(
                 heroTag: 'map_recenter_btn_client',
-                backgroundColor: AppColors.primary,
+                backgroundColor: context.tema.acao,
                 foregroundColor: Colors.white,
                 onPressed: _onRecenter,
                 child: const Icon(Icons.my_location),
@@ -590,9 +591,9 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
               padding: const EdgeInsets.all(12),
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: context.tema.superficie,
                   borderRadius: BorderRadius.circular(50),
-                  boxShadow: AppColors.shadowSm,
+                  boxShadow: context.tema.sombraSm,
                 ),
                 child: Material(
                   color: Colors.transparent,
@@ -807,10 +808,10 @@ class _BottomCardState extends State<_BottomCard> {
     final theme = Theme.of(context);
 
     return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-        boxShadow: AppColors.shadowNav,
+      decoration: BoxDecoration(
+        color: context.tema.superficie,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(context.tema.raioXxl)),
+        boxShadow: context.tema.sombraNav,
       ),
       child: ListView(
         controller: scrollController,
@@ -823,8 +824,8 @@ class _BottomCardState extends State<_BottomCard> {
               width: 40,
               height: 4,
               decoration: BoxDecoration(
-                color: AppColors.divider,
-                borderRadius: BorderRadius.circular(Radii.sm / 2),
+                color: context.tema.divisor,
+                borderRadius: BorderRadius.circular(context.tema.raioSm / 2),
               ),
             ),
           ),
@@ -875,7 +876,7 @@ class _BottomCardState extends State<_BottomCard> {
                           Text(
                             'Pedido {0}'.trArgs([order.orderCode]),
                             style: theme.textTheme.bodySmall?.copyWith(
-                              color: AppColors.textSecondary,
+                              color: context.tema.textoSecundario,
                               letterSpacing: 0.5,
                             ),
                           ),
@@ -1032,10 +1033,10 @@ class _BottomCardState extends State<_BottomCard> {
                   Container(
                     padding: const EdgeInsets.all(Spacing.lg),
                     decoration: BoxDecoration(
-                      color: AppColors.surface,
-                      borderRadius: BorderRadius.circular(Radii.lg),
-                      border: Border.all(color: AppColors.divider),
-                      boxShadow: AppColors.shadowSm,
+                      color: context.tema.superficie,
+                      borderRadius: BorderRadius.circular(context.tema.raioLg),
+                      border: Border.all(color: context.tema.divisor),
+                      boxShadow: context.tema.sombraSm,
                     ),
                     child: Row(
                       children: [
@@ -1044,11 +1045,11 @@ class _BottomCardState extends State<_BottomCard> {
                             CircleAvatar(
                               radius: 26,
                               backgroundColor:
-                                  AppColors.primary.withValues(alpha: 0.12),
-                              child: const Icon(
+                                  context.tema.marca.withValues(alpha: 0.12),
+                              child: Icon(
                                 Icons.delivery_dining,
                                 size: 28,
-                                color: AppColors.primary,
+                                color: context.tema.marcaTexto,
                               ),
                             ),
                             Positioned(
@@ -1058,7 +1059,7 @@ class _BottomCardState extends State<_BottomCard> {
                                 width: 14,
                                 height: 14,
                                 decoration: BoxDecoration(
-                                  color: AppColors.success,
+                                  color: context.tema.sucesso,
                                   shape: BoxShape.circle,
                                   border:
                                       Border.all(color: Colors.white, width: 2),
@@ -1094,7 +1095,7 @@ class _BottomCardState extends State<_BottomCard> {
                                       style:
                                           theme.textTheme.bodySmall?.copyWith(
                                         fontWeight: FontWeight.w600,
-                                        color: AppColors.textPrimary,
+                                        color: context.tema.texto,
                                       ),
                                     ),
                                   ],
@@ -1105,7 +1106,7 @@ class _BottomCardState extends State<_BottomCard> {
                                           : '${order.distanceKm.toStringAsFixed(1)} km',
                                       style: theme.textTheme.bodySmall
                                           ?.copyWith(
-                                              color: AppColors.textSecondary),
+                                              color: context.tema.textoSecundario),
                                     ),
                                   ],
                                 ],
@@ -1115,7 +1116,7 @@ class _BottomCardState extends State<_BottomCard> {
                                 Text(
                                   order.driverPhone!,
                                   style: theme.textTheme.bodySmall?.copyWith(
-                                    color: AppColors.textSecondary,
+                                    color: context.tema.textoSecundario,
                                   ),
                                 ),
                               ],
@@ -1127,7 +1128,7 @@ class _BottomCardState extends State<_BottomCard> {
                                   children: [
                                     Icon(_vehicleIcon(widget.driverVehicleLabel),
                                         size: 14,
-                                        color: AppColors.textSecondary),
+                                        color: context.tema.textoSecundario),
                                     const SizedBox(width: 4),
                                     Flexible(
                                       child: Text(
@@ -1141,7 +1142,7 @@ class _BottomCardState extends State<_BottomCard> {
                                         overflow: TextOverflow.ellipsis,
                                         style:
                                             theme.textTheme.bodySmall?.copyWith(
-                                          color: AppColors.textSecondary,
+                                          color: context.tema.textoSecundario,
                                           fontWeight: FontWeight.w600,
                                         ),
                                       ),
@@ -1203,13 +1204,13 @@ class _BottomCardState extends State<_BottomCard> {
                         identifier: 'btn_cancelar_pedido',
                         child: OutlinedButton.icon(
                           style: OutlinedButton.styleFrom(
-                            foregroundColor: AppColors.error,
-                            side: const BorderSide(color: AppColors.error),
+                            foregroundColor: context.tema.erro,
+                            side: BorderSide(color: context.tema.erro),
                             padding: const EdgeInsets.symmetric(
                                 vertical: Spacing.md),
                             shape: RoundedRectangleBorder(
                               borderRadius:
-                                  BorderRadius.circular(Radii.md + 2),
+                                  BorderRadius.circular(context.tema.raioMd + 2),
                             ),
                           ),
                           onPressed: () => _confirmClientCancel(context),
@@ -1230,8 +1231,8 @@ class _BottomCardState extends State<_BottomCard> {
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
                           colors: [
-                            Colors.orange.shade50,
-                            Colors.amber.shade50,
+                            context.tema.avisoFundo,
+                            context.tema.ouroFundo,
                           ],
                         ),
                         borderRadius: BorderRadius.circular(14),
@@ -1242,7 +1243,7 @@ class _BottomCardState extends State<_BottomCard> {
                           Text(
                             'Código de entrega'.tr,
                             style: theme.textTheme.bodySmall?.copyWith(
-                              color: Colors.orange.shade700,
+                              color: context.tema.avisoVivo,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
@@ -1279,19 +1280,19 @@ class _BottomCardState extends State<_BottomCard> {
                                     height: 13,
                                     child: CircularProgressIndicator(
                                       strokeWidth: 2,
-                                      color: Colors.orange.shade700,
+                                      color: context.tema.avisoVivo,
                                     ),
                                   )
                                 : Icon(Icons.notifications_outlined,
                                     size: 15,
-                                    color: Colors.orange.shade700),
+                                    color: context.tema.avisoVivo),
                             label: Text(
                               _sendingCode
                                   ? 'A reenviar…'.tr
                                   : 'Reenviar código',
                               style: TextStyle(
                                   fontSize: 12,
-                                  color: Colors.orange.shade700),
+                                  color: context.tema.avisoVivo),
                             ),
                           ),
                         ],
@@ -1300,7 +1301,7 @@ class _BottomCardState extends State<_BottomCard> {
                   ],
 
                   const SizedBox(height: 20),
-                  Divider(color: Colors.grey.shade200, height: 1),
+                  Divider(color: context.tema.pedra200, height: 1),
                   const SizedBox(height: 16),
                 ],
 
@@ -1341,8 +1342,8 @@ class _BottomCardState extends State<_BottomCard> {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                   decoration: BoxDecoration(
-                    color: AppColors.surface2,
-                    borderRadius: BorderRadius.circular(12),
+                    color: context.tema.superficie2,
+                    borderRadius: BorderRadius.circular(context.tema.raioMd),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1395,7 +1396,7 @@ class _BottomCardState extends State<_BottomCard> {
                         _SummaryRow(
                             label: 'Dívida anterior'.tr,
                             value: order.debtCollectedCents / 100),
-                      Divider(color: Colors.grey.shade300, height: 16),
+                      Divider(color: context.tema.pedra300, height: 16),
                       // 28/10/2026 (C3): total do pedido (talão quando há) +
                       // dívida; com saldo/tokens, o que se paga em dinheiro
                       // vai à parte (antes o total era só o `price`).
@@ -1469,16 +1470,16 @@ class _BottomCardState extends State<_BottomCard> {
   Color _statusColor(OrderStatus status) {
     switch (status) {
       case OrderStatus.delivered:
-        return AppColors.success;
+        return context.tema.sucesso;
       case OrderStatus.rejected:
       case OrderStatus.cancelled:
-        return AppColors.error;
+        return context.tema.erro;
       case OrderStatus.driverAccepted:
       case OrderStatus.pickedUp:
       case OrderStatus.onTheWay:
-        return AppColors.info;
+        return context.tema.info;
       default:
-        return AppColors.warning;
+        return context.tema.aviso;
     }
   }
 
@@ -1550,8 +1551,8 @@ class _BottomCardState extends State<_BottomCard> {
               if (isGrace)
                 Text(
                   'Cancelamento grátis — ainda dentro do tempo de cortesia{0}.'.trArgs([graceLeft > 0 ? ' (${(graceLeft ~/ 60).toString().padLeft(2, '0')}:${(graceLeft % 60).toString().padLeft(2, '0')})' : '']),
-                  style: const TextStyle(
-                      color: AppColors.primary, fontWeight: FontWeight.w600),
+                  style: TextStyle(
+                      color: context.tema.marcaTexto, fontWeight: FontWeight.w600),
                 )
               else
                 Text('Tens a certeza que queres cancelar este pedido?'.tr),
@@ -1599,8 +1600,8 @@ class _BottomCardState extends State<_BottomCard> {
                           .toStringAsFixed(2)
                           .replaceAll('.', ',')
                     ]),
-                    style: const TextStyle(
-                        fontSize: 12, color: AppColors.textSecondary),
+                    style: TextStyle(
+                        fontSize: 12, color: context.tema.textoSecundario),
                   ),
                 ],
               ],
@@ -1646,7 +1647,7 @@ class _BottomCardState extends State<_BottomCard> {
                       (canChooseRefund && refundTarget == null)
                   ? null
                   : () => Navigator.of(ctx).pop(true),
-              style: TextButton.styleFrom(foregroundColor: Colors.red),
+              style: TextButton.styleFrom(foregroundColor: context.tema.erroVivo),
               child: Text('Confirmar cancelamento'.tr),
             ),
           ],
@@ -1757,7 +1758,7 @@ class _OpcaoReembolso extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
-              color: selecionada ? cor : AppColors.textSubtle,
+              color: selecionada ? cor : context.tema.textoSuave,
               width: selecionada ? 2 : 1,
             ),
             color: selecionada ? cor.withValues(alpha: 0.08) : null,
@@ -1765,7 +1766,7 @@ class _OpcaoReembolso extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(icon, color: selecionada ? cor : AppColors.textSecondary),
+              Icon(icon, color: selecionada ? cor : context.tema.textoSecundario),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(
@@ -1776,8 +1777,8 @@ class _OpcaoReembolso extends StatelessWidget {
                             fontSize: 15, fontWeight: FontWeight.w700)),
                     const SizedBox(height: 4),
                     Text(detalhe,
-                        style: const TextStyle(
-                            fontSize: 13, color: AppColors.textSecondary)),
+                        style: TextStyle(
+                            fontSize: 13, color: context.tema.textoSecundario)),
                   ],
                 ),
               ),
@@ -1785,7 +1786,7 @@ class _OpcaoReembolso extends StatelessWidget {
                 selecionada
                     ? Icons.radio_button_checked
                     : Icons.radio_button_off,
-                color: selecionada ? cor : AppColors.textSubtle,
+                color: selecionada ? cor : context.tema.textoSuave,
               ),
             ],
           ),
@@ -1807,9 +1808,9 @@ class _CodeDigit extends StatelessWidget {
       height: 52,
       margin: const EdgeInsets.symmetric(horizontal: 4),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.tema.superficie,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: Colors.orange.shade300, width: 1.5),
+        border: Border.all(color: context.tema.avisoTraco, width: 1.5),
         boxShadow: const [
           BoxShadow(
             color: Colors.black12,
@@ -1824,7 +1825,7 @@ class _CodeDigit extends StatelessWidget {
         style: TextStyle(
           fontSize: 26,
           fontWeight: FontWeight.w900,
-          color: Colors.orange.shade900,
+          color: context.tema.avisoTextoForte,
           height: 1,
         ),
       ),
@@ -1894,12 +1895,12 @@ class _EtaBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final isClose = status == OrderStatus.pickedUp ||
         status == OrderStatus.onTheWay;
-    final accent = isClose ? Colors.green.shade600 : Colors.orange.shade700;
+    final accent = isClose ? Colors.green.shade600 : context.tema.avisoVivo;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
         color: accent.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(Radii.lg),
+        borderRadius: BorderRadius.circular(context.tema.raioLg),
         border: Border.all(color: accent.withValues(alpha: 0.35)),
       ),
       child: Row(
@@ -1910,7 +1911,7 @@ class _EtaBadge extends StatelessWidget {
             alignment: Alignment.center,
             decoration: BoxDecoration(
               color: accent.withValues(alpha: 0.18),
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(context.tema.raioMd),
             ),
             child: Icon(Icons.delivery_dining, color: accent, size: 22),
           ),
@@ -1930,9 +1931,9 @@ class _EtaBadge extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   _subLabel(status),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
-                    color: AppColors.textSecondary,
+                    color: context.tema.textoSecundario,
                   ),
                 ),
               ],
@@ -2016,10 +2017,10 @@ class _SummaryRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = accent
-        ? AppColors.accent
+        ? context.tema.nota
         : (isDiscount
-            ? AppColors.success
-            : (isStrong ? AppColors.textPrimary : AppColors.textSecondary));
+            ? context.tema.sucesso
+            : (isStrong ? context.tema.texto : context.tema.textoSecundario));
     final style = TextStyle(
       fontSize: isStrong ? 16 : 14,
       fontWeight: isStrong ? FontWeight.w800 : FontWeight.w500,

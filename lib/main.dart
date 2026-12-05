@@ -407,29 +407,31 @@ Map<String, String> _diagnosticoWeb() {
 /// 03/12/2026 (app-leve-sem-fechar, Bloco 2): fotos que não carregam já não
 /// vão uma a uma — no máximo 1 resumo por domínio a cada 10 min.
 final FotosFalhadas _fotosFalhadas = FotosFalhadas(
-  enviar: (dominio, resumo) => _gravarLinhaDiagnostico(
+  enviar: (dominio, resumo) => unawaited(_gravarLinhaDiagnostico(
     screen: 'fotos_falhadas',
     mensagem: 'Fotos que nao carregaram: ${resumo['falhadas']} de $dominio '
         '(codigos ${resumo['codigos']})',
     extra: resumo,
-  ),
+  )),
 );
 
 /// Uma linha em `debug_crash_logs` que não é um erro do Dart (resumo de fotos,
-/// saída da app). Mesmo contexto de aparelho que os crashes.
-void _gravarLinhaDiagnostico({
+/// saída da app). Mesmo contexto de aparelho que os crashes. Devolve `true`
+/// quando o servidor confirmou a linha (achado-12: quem guarda a pista no
+/// aparelho só a larga depois disto).
+Future<bool> _gravarLinhaDiagnostico({
   required String screen,
   required String mensagem,
   Map<String, dynamic>? extra,
   String? rasto,
-}) {
+}) async {
   try {
     final supabase = Supabase.instance.client;
     String? uid;
     try {
       uid = supabase.auth.currentUser?.id;
     } catch (_) {/* sessão indisponível */}
-    supabase.rpc('log_client_crash', params: {
+    await supabase.rpc('log_client_crash', params: {
       'p_screen': screen,
       'p_route': _currentRouteName,
       'p_error_message': mensagem,
@@ -441,16 +443,20 @@ void _gravarLinhaDiagnostico({
       'p_gms_status': NotificationService.fcmHealth,
       'p_user_id': uid,
       'p_extra': extra,
-    }).then((_) {}, onError: (_) {});
-  } catch (_) {}
+    });
+    return true;
+  } catch (_) {
+    // Diagnóstico nunca rebenta a app; quem chama decide se tenta outra vez.
+    return false;
+  }
 }
 
 /// 03/12/2026 (app-leve-sem-fechar, Bloco 1): uma linha por fecho anormal.
 /// 05/12/2026 (nota-90, B3): o rasto do fecho, quando vem, sai do `extra`
 /// (que tem teto de tamanho) e vai para a coluna `stack_trace`.
-void _registarSaidaApp(String motivo, Map<String, dynamic> extra) {
+Future<bool> _registarSaidaApp(String motivo, Map<String, dynamic> extra) {
   final rasto = extra.remove('rasto') as String?;
-  _gravarLinhaDiagnostico(
+  return _gravarLinhaDiagnostico(
     screen: 'saida_app',
     mensagem: SaidaAppService.mensagemDaLinha(motivo, extra),
     extra: extra,

@@ -34,11 +34,27 @@ import '../utils/io_compat.dart';
 /// O rasto segue no campo `rasto` do mapa (quem regista põe-no na coluna
 /// `stack_trace`) e desliga-se no painel pelo interruptor
 /// `saida_app_guardar_rasto`.
+///
+/// 05/12/2026 (achado-12): a ponte só entrega cada saída UMA vez. Antes, se o
+/// servidor não respondesse nesse arranque (sem rede, por exemplo), a pista
+/// perdia-se para sempre. Agora as linhas ficam guardadas no aparelho antes de
+/// seguirem e só saem de lá quando o servidor confirma; o que falhar volta a
+/// ser tentado no arranque seguinte (no máximo [maxTentativas] vezes).
 class SaidaAppService {
   SaidaAppService._();
 
   static const MethodChannel _ponte = MethodChannel('pt.boraapp.bora/native');
   static const String _chaveMarca = 'saida_app_a_frente_desde';
+
+  /// Linhas à espera de o servidor as confirmar (texto JSON nas preferências).
+  @visibleForTesting
+  static const String chaveFila = 'saida_app_por_enviar';
+
+  /// Teto da fila: ficam as mais recentes (cada linha pode levar 6000 letras).
+  static const int maxNaFila = 12;
+
+  /// Uma linha que falha este número de arranques seguidos é largada.
+  static const int maxTentativas = 5;
 
   /// Teto do rasto que segue para o servidor (a coluna corta aos 8000).
   static const int limiteRasto = 6000;
@@ -55,10 +71,11 @@ class SaidaAppService {
 
   /// Chama no arranque. [registar] grava uma linha em `debug_crash_logs`
   /// (o `extra` vai para a coluna jsonb do mesmo nome; se trouxer `rasto`,
-  /// esse texto é para a coluna `stack_trace`). [rastoLigado] lê o
-  /// interruptor do painel; só é consultado quando há rasto para mandar.
+  /// esse texto é para a coluna `stack_trace`) e devolve `true` quando o
+  /// servidor confirmou. [rastoLigado] lê o interruptor do painel; só é
+  /// consultado quando há rasto para mandar.
   static Future<void> iniciar(
-    void Function(String motivo, Map<String, dynamic> extra) registar, {
+    Future<bool> Function(String motivo, Map<String, dynamic> extra) registar, {
     Future<bool> Function()? rastoLigado,
   }) async {
     if (_iniciado || kIsWeb) return;
@@ -67,15 +84,14 @@ class SaidaAppService {
       _prefs = await SharedPreferences.getInstance();
     } catch (_) {/* sem preferências: só a via nativa */}
 
+    final novas = <Map<String, dynamic>>[];
     var temSaidasDoSistema = false;
     if (Platform.isAndroid) {
       try {
         final saidas = await lerDaPonte(rastoLigado: rastoLigado);
         if (saidas != null) {
           temSaidasDoSistema = true;
-          for (final m in saidas) {
-            registar((m['reason'] ?? 'OUTRO').toString(), m);
-          }
+          novas.addAll(saidas);
         }
       } catch (e) {
         debugPrint('[SaidaApp] ponte indisponível: $e');
@@ -88,7 +104,7 @@ class SaidaAppService {
     if (_usaMarca) {
       final desde = _prefs!.getString(_chaveMarca);
       if (desde != null) {
-        registar('FECHO_INESPERADO', {
+        novas.add({
           'reason': 'FECHO_INESPERADO',
           'a_frente_desde': desde,
           'description':
@@ -96,6 +112,91 @@ class SaidaAppService {
         });
       }
       _marcar(true);
+    }
+
+    await despacharFila(_prefs, registar, novas: novas);
+  }
+
+  /// Junta as linhas [novas] às que ficaram por confirmar, guarda tudo no
+  /// aparelho e só depois manda. Cada linha sai da fila quando [registar]
+  /// devolve `true`; se falhar (ou demorar mais de 20 s) fica para o arranque
+  /// seguinte, até [maxTentativas]. Devolve quantas o servidor confirmou.
+  @visibleForTesting
+  static Future<int> despacharFila(
+    SharedPreferences? prefs,
+    Future<bool> Function(String motivo, Map<String, dynamic> extra) registar, {
+    List<Map<String, dynamic>> novas = const [],
+  }) async {
+    final fila = <Map<String, dynamic>>[
+      ...lerFila(prefs),
+      for (final m in novas) {'linha': m, 'tentativas': 0},
+    ];
+    if (fila.isEmpty) return 0;
+    if (fila.length > maxNaFila) fila.removeRange(0, fila.length - maxNaFila);
+    await _guardarFila(prefs, fila);
+
+    var confirmadas = 0;
+    final ficam = List<Map<String, dynamic>>.of(fila);
+    for (final item in fila) {
+      final linha = Map<String, dynamic>.from(item['linha'] as Map);
+      final tentativas = (item['tentativas'] as num?)?.toInt() ?? 0;
+      var ok = false;
+      try {
+        // Cópia: quem regista tira o `rasto` do mapa, e a fila tem de o manter.
+        final copia = Map<String, dynamic>.of(linha);
+        if (tentativas > 0) copia['reenvio'] = tentativas;
+        // Função async própria, pela mesma razão do [_interruptor]: o futuro
+        // de quem regista pode ser um que só lança, e o `timeout` quer bool.
+        Future<bool> mandar() async =>
+            await registar((linha['reason'] ?? 'OUTRO').toString(), copia);
+        ok = await mandar()
+            .timeout(const Duration(seconds: 20), onTimeout: () => false);
+      } catch (e) {
+        debugPrint('[SaidaApp] registo falhou: $e');
+      }
+      ficam.remove(item);
+      if (ok) {
+        confirmadas++;
+      } else if (tentativas + 1 < maxTentativas) {
+        ficam.add({'linha': linha, 'tentativas': tentativas + 1});
+      }
+      await _guardarFila(prefs, ficam);
+    }
+    return confirmadas;
+  }
+
+  /// As linhas guardadas à espera do servidor. Texto estragado = fila vazia.
+  @visibleForTesting
+  static List<Map<String, dynamic>> lerFila(SharedPreferences? prefs) {
+    final texto = prefs?.getString(chaveFila);
+    if (texto == null || texto.isEmpty) return [];
+    try {
+      final lista = jsonDecode(texto);
+      if (lista is! List) return [];
+      return [
+        for (final e in lista)
+          if (e is Map && e['linha'] is Map)
+            {
+              'linha': Map<String, dynamic>.from(e['linha'] as Map),
+              'tentativas': (e['tentativas'] as num?)?.toInt() ?? 0,
+            },
+      ];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  static Future<void> _guardarFila(
+      SharedPreferences? prefs, List<Map<String, dynamic>> fila) async {
+    if (prefs == null) return;
+    try {
+      if (fila.isEmpty) {
+        await prefs.remove(chaveFila);
+      } else {
+        await prefs.setString(chaveFila, jsonEncode(fila));
+      }
+    } catch (e) {
+      debugPrint('[SaidaApp] fila por guardar: $e');
     }
   }
 

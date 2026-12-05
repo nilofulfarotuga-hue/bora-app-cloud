@@ -22,6 +22,7 @@ import 'package:bora_app/services/saida_app_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 String _fonte(String caminho) =>
     File(caminho).readAsStringSync().replaceAll(String.fromCharCode(13), '');
@@ -439,6 +440,128 @@ void main() {
           'supabase/migrations/20261205115744_nota90_b3_interruptor_rasto_saida_app.sql');
       expect(sql, contains("'saida_app_guardar_rasto'"));
       expect(sql, contains('on conflict (key) do nothing'));
+    });
+  });
+
+  group('achado-12 — a pista do fecho só sai do aparelho com o servidor a confirmar', () {
+    const t = 1796445422278;
+
+    Future<SharedPreferences> prefsVazias() async {
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      return SharedPreferences.getInstance();
+    }
+
+    Map<String, dynamic> crashComRasto() => <String, dynamic>{
+          ..._saida('CRASH', t, importancia: 300),
+          'rasto': 'java.lang.IllegalStateException: sem rede\n\tat pt.boraapp.X',
+        };
+
+    test('servidor confirma: a linha segue e a fila fica vazia', () async {
+      final prefs = await prefsVazias();
+      final recebidas = <Map<String, dynamic>>[];
+      final n = await SaidaAppService.despacharFila(prefs, (motivo, extra) async {
+        recebidas.add({'motivo': motivo, ...extra});
+        return true;
+      }, novas: [crashComRasto()]);
+      expect(n, 1);
+      expect(recebidas.single['motivo'], 'CRASH');
+      expect(recebidas.single['rasto'], contains('IllegalStateException'));
+      expect(recebidas.single.containsKey('reenvio'), isFalse);
+      expect(SaidaAppService.lerFila(prefs), isEmpty);
+      expect(prefs.getString(SaidaAppService.chaveFila), isNull);
+    });
+
+    test('sem rede: a linha fica guardada COM o rasto e segue no arranque seguinte',
+        () async {
+      final prefs = await prefsVazias();
+      // 1.º arranque: quem regista tira o rasto do mapa (como o main.dart) e falha.
+      final n1 = await SaidaAppService.despacharFila(prefs, (motivo, extra) async {
+        extra.remove('rasto');
+        return false;
+      }, novas: [crashComRasto()]);
+      expect(n1, 0);
+      final guardada = SaidaAppService.lerFila(prefs).single;
+      expect(guardada['tentativas'], 1);
+      expect((guardada['linha'] as Map)['rasto'], contains('IllegalStateException'),
+          reason: 'a fila guarda a sua cópia: o rasto não se pode perder');
+
+      // 2.º arranque: sem saídas novas, o servidor responde.
+      final recebidas = <Map<String, dynamic>>[];
+      final n2 = await SaidaAppService.despacharFila(prefs, (motivo, extra) async {
+        recebidas.add({'motivo': motivo, ...extra});
+        return true;
+      });
+      expect(n2, 1);
+      expect(recebidas.single['motivo'], 'CRASH');
+      expect(recebidas.single['rasto'], contains('IllegalStateException'));
+      expect(recebidas.single['reenvio'], 1, reason: 'o painel vê que é 2.ª tentativa');
+      expect(SaidaAppService.lerFila(prefs), isEmpty);
+    });
+
+    test('quem regista rebenta ou não responde: conta como falha, sem rebentar a app',
+        () async {
+      final prefs = await prefsVazias();
+      final n = await SaidaAppService.despacharFila(
+          prefs, (motivo, extra) async => throw StateError('sem sessão'),
+          novas: [crashComRasto()]);
+      expect(n, 0);
+      expect(SaidaAppService.lerFila(prefs).single['tentativas'], 1);
+    });
+
+    test('uma linha que falha sempre é largada ao fim de ${SaidaAppService.maxTentativas} arranques',
+        () async {
+      final prefs = await prefsVazias();
+      Future<bool> falha(String m, Map<String, dynamic> e) async => false;
+      await SaidaAppService.despacharFila(prefs, falha, novas: [crashComRasto()]);
+      for (var i = 1; i < SaidaAppService.maxTentativas; i++) {
+        expect(SaidaAppService.lerFila(prefs), hasLength(1), reason: 'arranque $i');
+        await SaidaAppService.despacharFila(prefs, falha);
+      }
+      expect(SaidaAppService.lerFila(prefs), isEmpty);
+    });
+
+    test('a fila tem teto: ficam as ${SaidaAppService.maxNaFila} mais recentes',
+        () async {
+      final prefs = await prefsVazias();
+      final muitas = [
+        for (var i = 0; i < SaidaAppService.maxNaFila + 5; i++)
+          _saida('LOW_MEMORY', t + i),
+      ];
+      await SaidaAppService.despacharFila(prefs, (m, e) async => false, novas: muitas);
+      final fila = SaidaAppService.lerFila(prefs);
+      expect(fila, hasLength(SaidaAppService.maxNaFila));
+      expect((fila.first['linha'] as Map)['timestamp'], t + 5);
+      expect((fila.last['linha'] as Map)['timestamp'], t + SaidaAppService.maxNaFila + 4);
+    });
+
+    test('só a que falhou fica: as confirmadas não se repetem', () async {
+      final prefs = await prefsVazias();
+      await SaidaAppService.despacharFila(prefs, (motivo, extra) async {
+        return extra['timestamp'] != t + 1;
+      }, novas: [_saida('ANR', t), _saida('CRASH', t + 1), _saida('LOW_MEMORY', t + 2)]);
+      final fila = SaidaAppService.lerFila(prefs);
+      expect((fila.single['linha'] as Map)['timestamp'], t + 1);
+    });
+
+    test('texto estragado nas preferências conta como fila vazia', () async {
+      SharedPreferences.setMockInitialValues(
+          <String, Object>{SaidaAppService.chaveFila: '{isto não é uma lista'});
+      final prefs = await SharedPreferences.getInstance();
+      expect(SaidaAppService.lerFila(prefs), isEmpty);
+      expect(await SaidaAppService.despacharFila(prefs, (m, e) async => true), 0);
+    });
+
+    test('sem preferências (aparelho sem armazenamento): manda na mesma', () async {
+      final n = await SaidaAppService.despacharFila(null, (m, e) async => true,
+          novas: [crashComRasto()]);
+      expect(n, 1);
+    });
+
+    test('o main.dart devolve o resultado do servidor a quem guarda a fila', () {
+      final fonte = _fonte('lib/main.dart');
+      expect(fonte, contains('Future<bool> _registarSaidaApp('));
+      expect(fonte, contains('Future<bool> _gravarLinhaDiagnostico('));
+      expect(fonte, contains("await supabase.rpc('log_client_crash'"));
     });
   });
 

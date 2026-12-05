@@ -1292,7 +1292,7 @@ List<AdminMenuSection> adminMenuSections() => [
       icon: Icons.wb_twilight_outlined,
       color: AppColors.primary,
       builder: () => const AdminInicioVivoScreen(),
-      keywords: const ['pagina inicial', 'página inicial', 'home', 'inicio', 'início', 'viva', 'tempo', 'clima', 'chuva', 'frio', 'calor', 'eventos', 'feriados', 'feriado', 'guarda fc', 'jogo', 'para ti', 'saudacao', 'bom dia', 'horario'],
+      keywords: const ['pagina inicial', 'página inicial', 'home', 'inicio', 'início', 'viva', 'tempo', 'clima', 'chuva', 'frio', 'calor', 'eventos', 'feriados', 'feriado', 'dia especial', 'para ti', 'saudacao', 'bom dia', 'horario'],
       badge: 'novo',
     ),
     ],

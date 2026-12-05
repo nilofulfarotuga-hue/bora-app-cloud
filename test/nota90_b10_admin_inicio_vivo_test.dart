@@ -25,11 +25,11 @@ const _feriado = <String, dynamic>{
   'ativo': true,
 };
 
-const _jogoHoje = <String, dynamic>{
+const _feriadoMunicipalHoje = <String, dynamic>{
   'id': 'ev-2',
   'dia': '2026-12-05',
-  'tipo': 'jogo',
-  'titulo': 'Guarda FC joga em casa',
+  'tipo': 'feriado_municipal',
+  'titulo': 'Feriado municipal',
   'subtitulo': null,
   'titulo_en': null,
   'subtitulo_en': null,
@@ -53,7 +53,7 @@ Map<String, dynamic> _resumo({
   bool eventos = true,
   bool paraTi = true,
   Map<String, dynamic>? tempoLido = _chuvaEFrio,
-  List<Map<String, dynamic>> lista = const [_jogoHoje, _feriado],
+  List<Map<String, dynamic>> lista = const [_feriadoMunicipalHoje, _feriado],
   num frio = 10,
   num calor = 25,
 }) =>
@@ -282,7 +282,7 @@ void main() {
       expect(find.text('Destaque: "Jantar em casa"'), findsOneWidget);
     });
 
-    testWidgets('com chuva e frio e um jogo hoje: evento primeiro, depois habituais e o tempo', (t) async {
+    testWidgets('com chuva e frio e um feriado municipal hoje: evento primeiro, depois habituais e o tempo', (t) async {
       await _abrir(t);
       expect(_ordem(t, 'almoco'), [
         '1. Faixa do evento do dia',
@@ -319,7 +319,7 @@ void main() {
     });
 
     testWidgets('evento de hoje desligado não conta', (t) async {
-      await _abrir(t, carregar: () async => _resumo(lista: [{..._jogoHoje, 'ativo': false}, _feriado]));
+      await _abrir(t, carregar: () async => _resumo(lista: [{..._feriadoMunicipalHoje, 'ativo': false}, _feriado]));
       expect(_ordem(t, 'almoco').first, '1. Os meus habituais (pedidos repetidos em um toque)');
     });
 
@@ -347,7 +347,7 @@ void main() {
       expect(find.text('08/12/2026 · Imaculada Conceição'), findsOneWidget);
       expect(find.textContaining('Feriado nacional · Hoje é feriado'), findsOneWidget);
       expect(find.textContaining('Ao tocar, abre a categoria Restaurantes.'), findsOneWidget);
-      expect(find.text('05/12/2026 · Guarda FC joga em casa'), findsOneWidget);
+      expect(find.text('05/12/2026 · Feriado municipal'), findsOneWidget);
       expect(find.textContaining('Ao tocar, abre o tipo de comida "pizza".'), findsOneWidget);
     });
 
@@ -360,7 +360,7 @@ void main() {
       final pedidos = <Map<String, dynamic>>[];
       await _abrir(t, guardarEvento: (e) async {
         pedidos.add(e);
-        return _resumo(lista: [_jogoHoje, {..._feriado, 'ativo': false}]);
+        return _resumo(lista: [_feriadoMunicipalHoje, {..._feriado, 'ativo': false}]);
       });
       await t.tap(find.byKey(const Key('inicio_vivo_evento_ativo_ev-1')));
       await t.pumpAndSettle();
@@ -387,33 +387,33 @@ void main() {
       expect(find.textContaining('Não deu para desligar o evento: o servidor demorou demais'), findsOneWidget);
     });
 
-    testWidgets('adicionar: um jogo que leva aos restaurantes', (t) async {
+    testWidgets('adicionar: um dia especial que leva aos restaurantes', (t) async {
       final pedidos = <Map<String, dynamic>>[];
       const novo = <String, dynamic>{
-        'id': 'ev-3', 'dia': '2026-12-20', 'tipo': 'jogo', 'titulo': 'Guarda FC x Camacha',
-        'subtitulo': 'Às 15h no Municipal.', 'tipo_destino': 'categoria',
+        'id': 'ev-3', 'dia': '2027-11-27', 'tipo': 'outro', 'titulo': 'Dia da Cidade da Guarda',
+        'subtitulo': 'Hoje é feriado na Guarda.', 'tipo_destino': 'categoria',
         'destino': 'restaurantes', 'ativo': true,
       };
       await _abrir(t, guardarEvento: (e) async {
         pedidos.add(e);
-        return _resumo(lista: [_jogoHoje, _feriado, novo]);
+        return _resumo(lista: [_feriadoMunicipalHoje, _feriado, novo]);
       });
       await t.tap(find.byKey(const Key('inicio_vivo_evento_novo')));
       await t.pumpAndSettle();
       expect(find.text('Adicionar evento'), findsWidgets);
       // o dia já vem com o de hoje (dia de Lisboa do servidor)
       expect(t.widget<TextField>(find.byKey(const Key('evento_campo_dia'))).controller!.text, '05/12/2026');
-      await t.enterText(find.byKey(const Key('evento_campo_dia')), '20/12/2026');
-      await t.enterText(find.byKey(const Key('evento_campo_titulo')), ' Guarda FC x Camacha ');
-      await t.enterText(find.byKey(const Key('evento_campo_subtitulo')), 'Às 15h no Municipal.');
+      await t.enterText(find.byKey(const Key('evento_campo_dia')), '27/11/2027');
+      await t.enterText(find.byKey(const Key('evento_campo_titulo')), ' Dia da Cidade da Guarda ');
+      await t.enterText(find.byKey(const Key('evento_campo_subtitulo')), 'Hoje é feriado na Guarda.');
       await t.tap(find.byKey(const Key('evento_salvar')));
       await t.pumpAndSettle();
       expect(pedidos.single, {
         'p_id': null,
-        'p_dia': '2026-12-20',
-        'p_tipo': 'jogo',
-        'p_titulo': 'Guarda FC x Camacha',
-        'p_subtitulo': 'Às 15h no Municipal.',
+        'p_dia': '2027-11-27',
+        'p_tipo': 'outro',
+        'p_titulo': 'Dia da Cidade da Guarda',
+        'p_subtitulo': 'Hoje é feriado na Guarda.',
         'p_tipo_destino': 'categoria',
         'p_destino': 'restaurantes',
         'p_ativo': true,
@@ -422,7 +422,7 @@ void main() {
       });
       // a ficha fechou e a lista já traz o evento novo
       expect(find.byKey(const Key('evento_salvar')), findsNothing);
-      expect(find.text('20/12/2026 · Guarda FC x Camacha'), findsOneWidget);
+      expect(find.text('27/11/2027 · Dia da Cidade da Guarda'), findsOneWidget);
     });
 
     testWidgets('adicionar: evento que abre a busca com uma palavra', (t) async {
@@ -461,7 +461,7 @@ void main() {
       await t.pumpAndSettle();
 
       await t.enterText(find.byKey(const Key('evento_campo_dia')), '31/02/2026');
-      await t.enterText(find.byKey(const Key('evento_campo_titulo')), 'Jogo');
+      await t.enterText(find.byKey(const Key('evento_campo_titulo')), 'Dia especial');
       await t.tap(find.byKey(const Key('evento_salvar')));
       await t.pumpAndSettle();
       expect(find.text('Escreva o dia assim: 25/12/2026.'), findsOneWidget);
@@ -472,7 +472,7 @@ void main() {
       await t.pumpAndSettle();
       expect(find.text('Escreva o título do evento.'), findsOneWidget);
 
-      await t.enterText(find.byKey(const Key('evento_campo_titulo')), 'Jogo');
+      await t.enterText(find.byKey(const Key('evento_campo_titulo')), 'Dia especial');
       await t.tap(find.byKey(const Key('evento_tipo_destino')));
       await t.pumpAndSettle();
       await t.tap(find.text('Uma loja (pelo código)').last);
@@ -490,7 +490,7 @@ void main() {
               message: 'evento_repetido: já existe um evento com esse título nesse dia'));
       await t.tap(find.byKey(const Key('inicio_vivo_evento_novo')));
       await t.pumpAndSettle();
-      await t.enterText(find.byKey(const Key('evento_campo_titulo')), 'Guarda FC joga em casa');
+      await t.enterText(find.byKey(const Key('evento_campo_titulo')), 'Feriado municipal');
       await t.tap(find.byKey(const Key('evento_salvar')));
       await t.pumpAndSettle();
       expect(find.text('Não deu para salvar: já existe um evento com esse título nesse dia'), findsOneWidget);
@@ -501,23 +501,23 @@ void main() {
       final pedidos = <Map<String, dynamic>>[];
       await _abrir(t, guardarEvento: (e) async {
         pedidos.add(e);
-        return _resumo(lista: [{..._jogoHoje, 'titulo': 'Guarda FC joga às 15h'}, _feriado]);
+        return _resumo(lista: [{..._feriadoMunicipalHoje, 'titulo': 'Feriado municipal da Guarda'}, _feriado]);
       });
       await t.tap(find.byKey(const Key('inicio_vivo_evento_mudar_ev-2')));
       await t.pumpAndSettle();
       expect(find.text('Mudar evento'), findsOneWidget);
-      expect(t.widget<TextField>(find.byKey(const Key('evento_campo_titulo'))).controller!.text, 'Guarda FC joga em casa');
+      expect(t.widget<TextField>(find.byKey(const Key('evento_campo_titulo'))).controller!.text, 'Feriado municipal');
       expect(t.widget<TextField>(find.byKey(const Key('evento_campo_destino'))).controller!.text, 'pizza');
-      await t.enterText(find.byKey(const Key('evento_campo_titulo')), 'Guarda FC joga às 15h');
+      await t.enterText(find.byKey(const Key('evento_campo_titulo')), 'Feriado municipal da Guarda');
       await t.tap(find.byKey(const Key('evento_salvar')));
       await t.pumpAndSettle();
       expect(pedidos.single['p_id'], 'ev-2');
-      expect(pedidos.single['p_titulo'], 'Guarda FC joga às 15h');
-      expect(pedidos.single['p_tipo'], 'jogo');
+      expect(pedidos.single['p_titulo'], 'Feriado municipal da Guarda');
+      expect(pedidos.single['p_tipo'], 'feriado_municipal');
       expect(pedidos.single['p_tipo_destino'], 'cozinha');
       expect(pedidos.single['p_destino'], 'pizza');
       expect(pedidos.single['p_dia'], '2026-12-05');
-      expect(find.text('05/12/2026 · Guarda FC joga às 15h'), findsOneWidget);
+      expect(find.text('05/12/2026 · Feriado municipal da Guarda'), findsOneWidget);
     });
 
     testWidgets('cancelar a ficha não chama o servidor', (t) async {
@@ -541,7 +541,7 @@ void main() {
       final item = clientes.items.firstWhere((i) => i.id == 'clientes_inicio_vivo');
       expect(item.title, 'Página inicial viva');
       expect(item.builder(), isA<AdminInicioVivoScreen>());
-      for (final busca in ['pagina inicial', 'tempo', 'eventos', 'feriados', 'para ti', 'guarda fc']) {
+      for (final busca in ['pagina inicial', 'tempo', 'eventos', 'feriados', 'para ti', 'dia especial']) {
         expect(item.matches(busca), isTrue, reason: busca);
       }
     });

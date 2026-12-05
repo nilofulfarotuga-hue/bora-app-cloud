@@ -94,7 +94,7 @@ PuxaoDoTempo puxaoDoTempo(EstadoDoTempo? estado) => switch (estado) {
 
 /// As secções da página inicial por baixo da pesquisa.
 enum SeccaoInicio {
-  /// Faixa discreta do evento de hoje (feriado, jogo).
+  /// Faixa discreta do evento de hoje (feriado ou outro dia especial).
   evento,
 
   /// "Os meus habituais".

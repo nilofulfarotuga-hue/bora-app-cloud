@@ -24,6 +24,7 @@ NOTICE:  OK 28 eventos semeados (14 por ano), sem repetidos
 NOTICE:  OK um só cron do tempo
 NOTICE:  OK o cron chama inicio_vivo_tempo_pedir de 30 em 30 min
 NOTICE:  OK as duas tabelas novas nascem com RLS ligada
+NOTICE:  OK a tabela de eventos só aceita 3 tipos: feriado nacional, feriado municipal e outro
 == 2. Sementes: feriados de 2026 e 2027 com as datas certas
 NOTICE:  OK 13 feriados nacionais em 2026
 NOTICE:  OK 13 feriados nacionais em 2027
@@ -54,12 +55,12 @@ NOTICE:  OK cliente normal não cria eventos pela função (recusou: admin_requi
 NOTICE:  OK cliente normal não pede leitura do tempo (recusou: so_servidor_ou_admin)
 == 4. inicio_vivo_estado: o que a app lê (como visitante, anon)
 NOTICE:  OK admin cria um evento para hoje
-NOTICE:  OK admin cria um jogo para hoje
+NOTICE:  OK admin cria um feriado municipal para hoje
 NOTICE:  OK visitante lê o estado
 NOTICE:  OK o estado traz o tempo que a Edge gravou
 NOTICE:  OK o estado traz os limites de frio e calor
 NOTICE:  OK o estado traz os 2 eventos de hoje
-NOTICE:  OK o jogo vem primeiro, com o destino de venda
+NOTICE:  OK o feriado municipal vem primeiro, com o destino de venda
 NOTICE:  OK o evento traz o texto em inglês
 NOTICE:  OK o estado não traz nada de pessoas nem de pedidos
 NOTICE:  OK tempo com mais de 3 horas não é devolvido (a página segue sem ele)
@@ -109,16 +110,16 @@ NOTICE:  OK evento para loja que não existe é recusado (recusou: destino_inval
 NOTICE:  OK evento para produto que não existe é recusado (recusou: destino_invalido: não existe produto com esse código)
 NOTICE:  OK evento com pesquisa curta de mais é recusado (recusou: destino_invalido: a pesquisa precisa de pelo menos 3 letras)
 NOTICE:  OK evento sem destino de venda é recusado (recusou: destino_invalido: o destino tem de ser loja, categoria, cozinha, produto ou pesquisa)
-NOTICE:  OK tipo de evento desconhecido é recusado (recusou: tipo_invalido: use feriado_nacional, feriado_municipal, jogo ou outro)
+NOTICE:  OK tipo de evento desconhecido é recusado (recusou: tipo_invalido: use feriado_nacional, feriado_municipal ou outro)
 NOTICE:  OK evento sem título é recusado (recusou: titulo_invalido: o título tem de ter entre 1 e 60 letras)
 NOTICE:  OK evento sem dia é recusado (recusou: dia_em_falta: escolha o dia do evento)
 NOTICE:  OK o mesmo título no mesmo dia é recusado com frase clara (recusou: evento_repetido: já existe um evento com esse título nesse dia)
 NOTICE:  OK mudar um evento que não existe é recusado (recusou: evento_inexistente: esse evento já não existe)
 NOTICE:  OK evento que leva a uma loja que existe é aceite
 NOTICE:  OK evento que leva a um produto que existe é aceite
-NOTICE:  OK admin muda o título e o destino do jogo
+NOTICE:  OK admin muda o título e o destino do feriado
 NOTICE:  OK a app passa a ler o título novo (categoria guardada em minúsculas)
-NOTICE:  OK admin desliga o jogo
+NOTICE:  OK admin desliga o feriado
 NOTICE:  OK evento desligado sai da página; o outro fica
 NOTICE:  OK o evento desligado fica guardado (nada se apaga)
 NOTICE:  OK admin pede uma leitura nova do tempo

@@ -33,7 +33,6 @@ String? diaParaGuardar(String texto) {
 }
 
 const Map<String, String> _tiposDeEvento = {
-  'jogo': 'Jogo do Guarda FC',
   'feriado_nacional': 'Feriado nacional',
   'feriado_municipal': 'Feriado municipal',
   'outro': 'Outro',
@@ -569,7 +568,7 @@ class _AdminInicioVivoScreenState extends State<AdminInicioVivoScreen> {
                             _interruptor(
                               InterruptoresApp.inicioVivoEventos,
                               'Eventos e feriados',
-                              'Uma faixa discreta no dia do evento (feriado, jogo do Guarda FC).',
+                              'Uma faixa discreta no dia do evento (feriado ou outro dia especial).',
                             ),
                             _interruptor(
                               InterruptoresApp.inicioVivoParaTi,
@@ -621,7 +620,7 @@ class _AdminInicioVivoScreenState extends State<AdminInicioVivoScreen> {
                       for (final f in FaixaHoraria.values) _cartaoFaixa(f, agora),
                       _titulo('Eventos'),
                       const Text(
-                        'Feriados, jogos do Guarda FC e outros dias especiais. No dia, a página mostra uma faixa '
+                        'Feriados e outros dias especiais. No dia, a página mostra uma faixa '
                         'com o título; ao tocar, o cliente vai para o destino escolhido. '
                         'Para tirar um evento, desligue: ele fica guardado.',
                         style: TextStyle(
@@ -691,7 +690,7 @@ class _FichaEventoState extends State<_FichaEvento> {
   late final TextEditingController _destino = TextEditingController(
       text: _e['tipo_destino'] == 'categoria' ? '' : '${_e['destino'] ?? ''}');
   late String _tipo =
-      _tiposDeEvento.containsKey(_e['tipo']) ? '${_e['tipo']}' : 'jogo';
+      _tiposDeEvento.containsKey(_e['tipo']) ? '${_e['tipo']}' : 'outro';
   late String _tipoDestino = _tiposDeDestino.containsKey(_e['tipo_destino'])
       ? '${_e['tipo_destino']}'
       : 'categoria';
@@ -801,7 +800,7 @@ class _FichaEventoState extends State<_FichaEvento> {
                 onChanged: (v) => setState(() => _tipo = v ?? _tipo),
               ),
               _campo('titulo', 'Título', _titulo,
-                  ajuda: 'Exemplo: Guarda FC joga em casa às 15h', maximo: 60),
+                  ajuda: 'Exemplo: Dia da Cidade da Guarda', maximo: 60),
               _campo('subtitulo', 'Segunda linha (opcional)', _segunda,
                   maximo: 90),
               _campo('titulo_en', 'Título em inglês (opcional)', _tituloEn,

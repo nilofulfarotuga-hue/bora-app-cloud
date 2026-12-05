@@ -63,7 +63,7 @@ class LimitesDoTempo {
   }
 }
 
-/// Um evento do dia (feriado, jogo do Guarda FC…), editado no painel admin.
+/// Um evento do dia (feriado ou outro dia especial), editado no painel admin.
 class EventoInicio {
   const EventoInicio({
     required this.id,
@@ -78,7 +78,7 @@ class EventoInicio {
 
   final String id;
 
-  /// feriado_nacional | feriado_municipal | jogo | outro
+  /// feriado_nacional | feriado_municipal | outro
   final String tipo;
   final String titulo;
   final String? subtitulo;

@@ -77,11 +77,11 @@ const _feriado = EventoInicio(
   destino: 'restaurantes',
 );
 
-const _jogo = EventoInicio(
-  id: 'e-jogo',
-  tipo: 'jogo',
-  titulo: 'Guarda FC joga em casa às 19h',
-  subtitulo: 'Pede a tempo do apito inicial.',
+const _feriadoMunicipal = EventoInicio(
+  id: 'e-municipal',
+  tipo: 'feriado_municipal',
+  titulo: 'Feriado municipal da Guarda',
+  subtitulo: 'Hoje é feriado na Guarda: pede sem saíres de casa.',
   tipoDestino: 'cozinha',
   destino: 'pizza',
 );
@@ -315,11 +315,11 @@ void main() {
     expect(abertos, ['categoria:restaurantes', 'cozinha:pizza', 'loja:piz']);
   });
 
-  testWidgets('17:00 · jogo do Guarda FC, frio sem chuva, a Ana já pediu', (t) async {
+  testWidgets('17:00 · feriado municipal, frio sem chuva, a Ana já pediu', (t) async {
     final store = await _store(
       hora: 17,
       tempo: const TempoGuarda(temperatura: 6, chuva: false),
-      evento: _jogo,
+      evento: _feriadoMunicipal,
       paraTi: _paraTiDaAna,
       sessao: 'ana',
     );
@@ -331,7 +331,7 @@ void main() {
       'paraTi', 'checkin', 'faixas', 'lojas',
     ]);
     expect(find.text('Boa tarde, Ana'), findsOneWidget);
-    expect(find.text('Guarda FC joga em casa às 19h'), findsOneWidget);
+    expect(find.text('Feriado municipal da Guarda'), findsOneWidget);
     expect(find.text('Está frio na Guarda: 6 °C'), findsOneWidget);
     expect(find.text('Hora do lanche'), findsOneWidget);
 

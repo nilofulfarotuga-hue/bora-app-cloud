@@ -58,12 +58,11 @@ IconData iconeDoTempo(EstadoDoTempo? estado) => switch (estado) {
     };
 
 IconData _iconeDoEvento(String tipo) => switch (tipo) {
-      'jogo' => Icons.sports_soccer,
       'feriado_nacional' || 'feriado_municipal' => Icons.celebration_outlined,
       _ => Icons.event_outlined,
     };
 
-/// Faixa discreta do evento de hoje (feriado, jogo do Guarda FC). Um toque
+/// Faixa discreta do evento de hoje (feriado ou outro dia especial). Um toque
 /// leva ao destino escolhido no painel.
 class FaixaEventoInicio extends StatelessWidget {
   const FaixaEventoInicio({super.key, required this.evento, this.aoAbrir});

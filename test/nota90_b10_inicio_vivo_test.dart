@@ -66,11 +66,11 @@ final _todasAsLojas = [
 
 const _evento = EventoInicio(
   id: 'e1',
-  tipo: 'jogo',
-  titulo: 'Guarda FC joga em casa',
-  subtitulo: 'Pede a tempo do apito inicial.',
-  tituloEn: 'Guarda FC plays at home',
-  subtituloEn: 'Order in time for kick-off.',
+  tipo: 'feriado_municipal',
+  titulo: 'Dia da Cidade da Guarda',
+  subtitulo: 'Hoje é feriado na Guarda: pede sem saíres de casa.',
+  tituloEn: 'Guarda City Day',
+  subtituloEn: 'A holiday in Guarda: order without leaving home.',
   tipoDestino: 'cozinha',
   destino: 'pizza',
 );
@@ -422,8 +422,8 @@ void main() {
         'calor_desde': '27',
         'eventos': [
           {
-            'id': 'e1', 'tipo': 'jogo', 'titulo': 'Guarda FC joga em casa',
-            'subtitulo': null, 'titulo_en': 'Guarda FC plays at home',
+            'id': 'e1', 'tipo': 'feriado_municipal', 'titulo': 'Dia da Cidade da Guarda',
+            'subtitulo': null, 'titulo_en': 'Guarda City Day',
             'tipo_destino': 'cozinha', 'destino': 'pizza',
           },
           // sem destino: uma faixa que não leva a lado nenhum não se mostra
@@ -438,9 +438,9 @@ void main() {
       expect(e.limites.frioAte, 8);
       expect(e.limites.calorDesde, 27);
       expect(e.eventos, hasLength(1));
-      expect(e.eventos.single.tituloNoIdioma(ingles: true), 'Guarda FC plays at home');
+      expect(e.eventos.single.tituloNoIdioma(ingles: true), 'Guarda City Day');
       expect(e.eventos.single.subtituloNoIdioma(ingles: true), isNull);
-      expect(e.eventos.single.tituloNoIdioma(ingles: false), 'Guarda FC joga em casa');
+      expect(e.eventos.single.tituloNoIdioma(ingles: false), 'Dia da Cidade da Guarda');
     });
 
     test('sem tempo, com resposta estranha ou ok=false: a página segue sem essas partes', () {
@@ -801,8 +801,8 @@ void main() {
         lojas: _todasAsLojas,
         aoAbrir: (tipo, destino) => abertos.add('$tipo:$destino'),
       )));
-      expect(find.text('Guarda FC joga em casa'), findsOneWidget);
-      expect(find.text('Pede a tempo do apito inicial.'), findsOneWidget);
+      expect(find.text('Dia da Cidade da Guarda'), findsOneWidget);
+      expect(find.text('Hoje é feriado na Guarda: pede sem saíres de casa.'), findsOneWidget);
       await t.tap(find.byKey(const Key('inicio_vivo_evento')));
       expect(abertos, ['cozinha:pizza']);
     });
@@ -811,8 +811,8 @@ void main() {
       BoraLang.notifier.value = AppLang.en;
       addTearDown(() => BoraLang.notifier.value = AppLang.pt);
       await t.pumpWidget(_app(const FaixaEventoInicio(evento: _evento)));
-      expect(find.text('Guarda FC plays at home'), findsOneWidget);
-      expect(find.text('Order in time for kick-off.'), findsOneWidget);
+      expect(find.text('Guarda City Day'), findsOneWidget);
+      expect(find.text('A holiday in Guarda: order without leaving home.'), findsOneWidget);
     });
 
     testWidgets('sem evento hoje: a faixa não se desenha', (t) async {

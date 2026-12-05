@@ -59,6 +59,10 @@ select prova.confere((select command = 'select public.inicio_vivo_tempo_pedir();
 select prova.confere((select bool_and(relrowsecurity) from pg_class
                        where oid in ('public.inicio_vivo_tempo'::regclass, 'public.inicio_vivo_eventos'::regclass)),
   'as duas tabelas novas nascem com RLS ligada');
+select prova.confere((select array_agg(m[1] order by m[1]) = array['feriado_municipal', 'feriado_nacional', 'outro']
+                        from pg_constraint c, regexp_matches(pg_get_constraintdef(c.oid), '''([a-z_]+)''', 'g') m
+                       where c.conname = 'inicio_vivo_eventos_tipo_check'),
+  'a tabela de eventos só aceita 3 tipos: feriado nacional, feriado municipal e outro');
 
 \echo == 2. Sementes: feriados de 2026 e 2027 com as datas certas
 select prova.confere((select count(*) = 13 from public.inicio_vivo_eventos where tipo = 'feriado_nacional' and extract(year from dia) = 2026), '13 feriados nacionais em 2026');
@@ -135,7 +139,7 @@ select prova.confere((select count(*) = 0 from public.inicio_vivo_tempo), 'clien
 select prova.deve_recusar($q$insert into public.inicio_vivo_eventos (dia, titulo) values (current_date, 'Intruso')$q$, 'permission denied', 'cliente normal não cria eventos na tabela');
 select prova.deve_recusar($q$select public.admin_inicio_vivo_resumo()$q$, 'admin_required', 'cliente normal não abre o resumo do painel');
 select prova.deve_recusar($q$select public.admin_inicio_vivo_configurar('feature_inicio_vivo', 'false'::jsonb)$q$, 'admin_required', 'cliente normal não desliga a página viva');
-select prova.deve_recusar($q$select public.admin_inicio_vivo_evento_guardar(null, current_date, 'jogo', 'Intruso', null, 'categoria', 'restaurantes', true)$q$, 'admin_required', 'cliente normal não cria eventos pela função');
+select prova.deve_recusar($q$select public.admin_inicio_vivo_evento_guardar(null, current_date, 'outro', 'Intruso', null, 'categoria', 'restaurantes', true)$q$, 'admin_required', 'cliente normal não cria eventos pela função');
 select prova.deve_recusar($q$select public.inicio_vivo_tempo_pedir()$q$, 'so_servidor_ou_admin', 'cliente normal não pede leitura do tempo');
 reset role;
 reset session authorization;
@@ -146,14 +150,14 @@ select set_config('request.jwt.claims', '', false);
 -- Se a prova correr num dia que já é feriado semeado, esse feriado sai de cena só nesta
 -- base de brincar, para as contas de "eventos de hoje" baterem em qualquer dia do ano.
 update public.inicio_vivo_eventos set ativo = false where dia = (now() at time zone 'Europe/Lisbon')::date;
--- um jogo e um evento "outro" para hoje (dia de Lisboa), escritos pelo admin
+-- um feriado municipal e um evento "outro" para hoje (dia de Lisboa), escritos pelo admin
 set session authorization b10_ligacao;
 set role authenticated;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated","email":"admin@local"}', false);
 select prova.confere((public.admin_inicio_vivo_evento_guardar(null, (now() at time zone 'Europe/Lisbon')::date, 'outro',
   'Feira de teste', 'Hoje há feira.', 'pesquisa', 'castanhas', true, 'Test fair', 'Fair today.') ->> 'ok')::boolean, 'admin cria um evento para hoje');
-select prova.confere((public.admin_inicio_vivo_evento_guardar(null, (now() at time zone 'Europe/Lisbon')::date, 'jogo',
-  'Guarda FC joga em casa', 'Pede a tempo do apito inicial.', 'cozinha', 'pizza', true) ->> 'ok')::boolean, 'admin cria um jogo para hoje');
+select prova.confere((public.admin_inicio_vivo_evento_guardar(null, (now() at time zone 'Europe/Lisbon')::date, 'feriado_municipal',
+  'Dia da Cidade da Guarda', 'Hoje é feriado na Guarda.', 'cozinha', 'pizza', true) ->> 'ok')::boolean, 'admin cria um feriado municipal para hoje');
 reset role;
 reset session authorization;
 select set_config('request.jwt.claims', '', false);
@@ -165,9 +169,9 @@ select prova.confere((public.inicio_vivo_estado() -> 'tempo' ->> 'temperatura'):
                  and (public.inicio_vivo_estado() -> 'tempo' ->> 'chuva')::boolean, 'o estado traz o tempo que a Edge gravou');
 select prova.confere((public.inicio_vivo_estado() ->> 'frio_ate')::numeric = 10 and (public.inicio_vivo_estado() ->> 'calor_desde')::numeric = 25, 'o estado traz os limites de frio e calor');
 select prova.confere(jsonb_array_length(public.inicio_vivo_estado() -> 'eventos') = 2, 'o estado traz os 2 eventos de hoje');
-select prova.confere(public.inicio_vivo_estado() -> 'eventos' -> 0 ->> 'tipo' = 'jogo'
+select prova.confere(public.inicio_vivo_estado() -> 'eventos' -> 0 ->> 'tipo' = 'feriado_municipal'
                  and public.inicio_vivo_estado() -> 'eventos' -> 0 ->> 'tipo_destino' = 'cozinha'
-                 and public.inicio_vivo_estado() -> 'eventos' -> 0 ->> 'destino' = 'pizza', 'o jogo vem primeiro, com o destino de venda');
+                 and public.inicio_vivo_estado() -> 'eventos' -> 0 ->> 'destino' = 'pizza', 'o feriado municipal vem primeiro, com o destino de venda');
 select prova.confere(public.inicio_vivo_estado() -> 'eventos' -> 1 ->> 'titulo_en' = 'Test fair', 'o evento traz o texto em inglês');
 select prova.confere(not (public.inicio_vivo_estado()::text ~* '(user_id|email|order|pedido_id)'), 'o estado não traz nada de pessoas nem de pedidos');
 reset role;
@@ -273,33 +277,33 @@ select prova.deve_recusar($q$select public.admin_inicio_vivo_configurar('deliver
 select prova.confere((public.admin_inicio_vivo_configurar('inicio_vivo_frio_ate_graus', '10'::jsonb) ->> 'frio_ate')::numeric = 10, 'limite do frio de volta a 10 °C');
 
 -- eventos: validações e edição
-select prova.deve_recusar($q$select public.admin_inicio_vivo_evento_guardar(null, current_date + 30, 'jogo', 'Jogo X', null, 'categoria', 'motorista', true)$q$, 'categoria desconhecida', 'evento com categoria que não existe (ou TVDE) é recusado');
-select prova.deve_recusar($q$select public.admin_inicio_vivo_evento_guardar(null, current_date + 30, 'jogo', 'Jogo X', null, 'loja', 'nao-existe', true)$q$, 'não existe loja', 'evento para loja que não existe é recusado');
-select prova.deve_recusar($q$select public.admin_inicio_vivo_evento_guardar(null, current_date + 30, 'jogo', 'Jogo X', null, 'produto', 'nao-existe', true)$q$, 'não existe produto', 'evento para produto que não existe é recusado');
-select prova.deve_recusar($q$select public.admin_inicio_vivo_evento_guardar(null, current_date + 30, 'jogo', 'Jogo X', null, 'pesquisa', 'ab', true)$q$, 'pelo menos 3 letras', 'evento com pesquisa curta de mais é recusado');
-select prova.deve_recusar($q$select public.admin_inicio_vivo_evento_guardar(null, current_date + 30, 'jogo', 'Jogo X', null, 'nenhum', 'x', true)$q$, 'destino_invalido', 'evento sem destino de venda é recusado');
-select prova.deve_recusar($q$select public.admin_inicio_vivo_evento_guardar(null, current_date + 30, 'festa', 'Jogo X', null, 'categoria', 'restaurantes', true)$q$, 'tipo_invalido', 'tipo de evento desconhecido é recusado');
-select prova.deve_recusar($q$select public.admin_inicio_vivo_evento_guardar(null, current_date + 30, 'jogo', '   ', null, 'categoria', 'restaurantes', true)$q$, 'titulo_invalido', 'evento sem título é recusado');
-select prova.deve_recusar($q$select public.admin_inicio_vivo_evento_guardar(null, null, 'jogo', 'Jogo X', null, 'categoria', 'restaurantes', true)$q$, 'dia_em_falta', 'evento sem dia é recusado');
-select prova.deve_recusar($q$select public.admin_inicio_vivo_evento_guardar(null, (now() at time zone 'Europe/Lisbon')::date, 'jogo', 'Guarda FC joga em casa', null, 'categoria', 'restaurantes', true)$q$, 'evento_repetido', 'o mesmo título no mesmo dia é recusado com frase clara');
-select prova.deve_recusar($q$select public.admin_inicio_vivo_evento_guardar('11111111-1111-1111-1111-111111111111', current_date + 30, 'jogo', 'Jogo X', null, 'categoria', 'restaurantes', true)$q$, 'evento_inexistente', 'mudar um evento que não existe é recusado');
-select prova.confere((public.admin_inicio_vivo_evento_guardar(null, current_date + 30, 'jogo', 'Jogo com loja', null, 'loja', 'piz-1', true) ->> 'ok')::boolean, 'evento que leva a uma loja que existe é aceite');
-select prova.confere((public.admin_inicio_vivo_evento_guardar(null, current_date + 31, 'jogo', 'Jogo com produto', null, 'produto', 'p-marg', true) ->> 'ok')::boolean, 'evento que leva a um produto que existe é aceite');
+select prova.deve_recusar($q$select public.admin_inicio_vivo_evento_guardar(null, current_date + 30, 'outro', 'Dia X', null, 'categoria', 'motorista', true)$q$, 'categoria desconhecida', 'evento com categoria que não existe (ou TVDE) é recusado');
+select prova.deve_recusar($q$select public.admin_inicio_vivo_evento_guardar(null, current_date + 30, 'outro', 'Dia X', null, 'loja', 'nao-existe', true)$q$, 'não existe loja', 'evento para loja que não existe é recusado');
+select prova.deve_recusar($q$select public.admin_inicio_vivo_evento_guardar(null, current_date + 30, 'outro', 'Dia X', null, 'produto', 'nao-existe', true)$q$, 'não existe produto', 'evento para produto que não existe é recusado');
+select prova.deve_recusar($q$select public.admin_inicio_vivo_evento_guardar(null, current_date + 30, 'outro', 'Dia X', null, 'pesquisa', 'ab', true)$q$, 'pelo menos 3 letras', 'evento com pesquisa curta de mais é recusado');
+select prova.deve_recusar($q$select public.admin_inicio_vivo_evento_guardar(null, current_date + 30, 'outro', 'Dia X', null, 'nenhum', 'x', true)$q$, 'destino_invalido', 'evento sem destino de venda é recusado');
+select prova.deve_recusar($q$select public.admin_inicio_vivo_evento_guardar(null, current_date + 30, 'festa', 'Dia X', null, 'categoria', 'restaurantes', true)$q$, 'tipo_invalido', 'tipo de evento desconhecido é recusado');
+select prova.deve_recusar($q$select public.admin_inicio_vivo_evento_guardar(null, current_date + 30, 'outro', '   ', null, 'categoria', 'restaurantes', true)$q$, 'titulo_invalido', 'evento sem título é recusado');
+select prova.deve_recusar($q$select public.admin_inicio_vivo_evento_guardar(null, null, 'outro', 'Dia X', null, 'categoria', 'restaurantes', true)$q$, 'dia_em_falta', 'evento sem dia é recusado');
+select prova.deve_recusar($q$select public.admin_inicio_vivo_evento_guardar(null, (now() at time zone 'Europe/Lisbon')::date, 'feriado_municipal', 'Dia da Cidade da Guarda', null, 'categoria', 'restaurantes', true)$q$, 'evento_repetido', 'o mesmo título no mesmo dia é recusado com frase clara');
+select prova.deve_recusar($q$select public.admin_inicio_vivo_evento_guardar('11111111-1111-1111-1111-111111111111', current_date + 30, 'outro', 'Dia X', null, 'categoria', 'restaurantes', true)$q$, 'evento_inexistente', 'mudar um evento que não existe é recusado');
+select prova.confere((public.admin_inicio_vivo_evento_guardar(null, current_date + 30, 'outro', 'Dia com loja', null, 'loja', 'piz-1', true) ->> 'ok')::boolean, 'evento que leva a uma loja que existe é aceite');
+select prova.confere((public.admin_inicio_vivo_evento_guardar(null, current_date + 31, 'outro', 'Dia com produto', null, 'produto', 'p-marg', true) ->> 'ok')::boolean, 'evento que leva a um produto que existe é aceite');
 
--- mudar e desligar o jogo de hoje
+-- mudar e desligar o feriado municipal de hoje
 select prova.confere((public.admin_inicio_vivo_evento_guardar(
-  (select id from public.inicio_vivo_eventos where titulo = 'Guarda FC joga em casa'),
-  (now() at time zone 'Europe/Lisbon')::date, 'jogo', 'Guarda FC joga hoje', 'Às 15h no Municipal.', 'categoria', 'Restaurantes', true) ->> 'ok')::boolean,
-  'admin muda o título e o destino do jogo');
-select prova.confere(public.inicio_vivo_estado() -> 'eventos' -> 0 ->> 'titulo' = 'Guarda FC joga hoje'
+  (select id from public.inicio_vivo_eventos where titulo = 'Dia da Cidade da Guarda'),
+  (now() at time zone 'Europe/Lisbon')::date, 'feriado_municipal', 'Dia da Cidade', 'Hoje é feriado na Guarda.', 'categoria', 'Restaurantes', true) ->> 'ok')::boolean,
+  'admin muda o título e o destino do feriado');
+select prova.confere(public.inicio_vivo_estado() -> 'eventos' -> 0 ->> 'titulo' = 'Dia da Cidade'
                  and public.inicio_vivo_estado() -> 'eventos' -> 0 ->> 'destino' = 'restaurantes', 'a app passa a ler o título novo (categoria guardada em minúsculas)');
 select prova.confere((public.admin_inicio_vivo_evento_guardar(
-  (select id from public.inicio_vivo_eventos where titulo = 'Guarda FC joga hoje'),
-  (now() at time zone 'Europe/Lisbon')::date, 'jogo', 'Guarda FC joga hoje', 'Às 15h no Municipal.', 'categoria', 'restaurantes', false) ->> 'ok')::boolean,
-  'admin desliga o jogo');
+  (select id from public.inicio_vivo_eventos where titulo = 'Dia da Cidade'),
+  (now() at time zone 'Europe/Lisbon')::date, 'feriado_municipal', 'Dia da Cidade', 'Hoje é feriado na Guarda.', 'categoria', 'restaurantes', false) ->> 'ok')::boolean,
+  'admin desliga o feriado');
 select prova.confere(jsonb_array_length(public.inicio_vivo_estado() -> 'eventos') = 1
                  and public.inicio_vivo_estado() -> 'eventos' -> 0 ->> 'titulo' = 'Feira de teste', 'evento desligado sai da página; o outro fica');
-select prova.confere((select count(*) = 1 and bool_and(not ativo) from public.inicio_vivo_eventos where titulo = 'Guarda FC joga hoje'), 'o evento desligado fica guardado (nada se apaga)');
+select prova.confere((select count(*) = 1 and bool_and(not ativo) from public.inicio_vivo_eventos where titulo = 'Dia da Cidade'), 'o evento desligado fica guardado (nada se apaga)');
 
 -- pedir leitura do tempo: admin (botão do painel)
 select prova.confere((public.inicio_vivo_tempo_pedir() ->> 'pedido')::boolean, 'admin pede uma leitura nova do tempo');

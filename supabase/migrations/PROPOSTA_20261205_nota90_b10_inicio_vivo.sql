@@ -12,7 +12,7 @@
 --   2. Cria a tabela public.inicio_vivo_tempo (UMA linha): o último tempo lido na Guarda.
 --      Só a Edge Function tempo-guarda escreve nela (service_role). A app nunca fala com
 --      um serviço de meteorologia: lê este valor pela função inicio_vivo_estado.
---   3. Cria a tabela public.inicio_vivo_eventos (feriados, jogos do Guarda FC, outros),
+--   3. Cria a tabela public.inicio_vivo_eventos (feriados e outros dias especiais),
 --      editável no painel admin, com os feriados nacionais de 2026 e 2027 e o feriado
 --      municipal da Guarda (27 de novembro) já semeados.
 --   4. Cria as funções da app:
@@ -34,7 +34,7 @@
 --
 -- PORQUE inicio_vivo_estado FICA ABERTA A anon
 --   A página inicial vê-se antes do login (visitante). A função só devolve informação
---   pública: a temperatura na Guarda, se chove, e os eventos de hoje (feriados e jogos).
+--   pública: a temperatura na Guarda, se chove, e os eventos de hoje (feriados e outros dias especiais).
 --   Não lê pedidos, pessoas nem dinheiro.
 --
 -- ORDEM PARA APLICAR
@@ -84,7 +84,7 @@ insert into public.platform_settings (key, value, description, category) values
    'Página inicial viva: mostrar a sugestão puxada pelo tempo na Guarda (chuva e frio: sopas e pratos quentes; calor: gelados e bebidas).',
    'cliente'),
   ('inicio_vivo_eventos', 'true'::jsonb,
-   'Página inicial viva: mostrar a faixa do evento do dia (feriados, jogos do Guarda FC).',
+   'Página inicial viva: mostrar a faixa do evento do dia (feriados e outros dias especiais).',
    'cliente'),
   ('inicio_vivo_para_ti', 'true'::jsonb,
    'Página inicial viva: mostrar o "Para ti" (pratos e lojas pelos pedidos da própria pessoa).',
@@ -125,7 +125,7 @@ create policy inicio_vivo_tempo_admin_le on public.inicio_vivo_tempo
   using ((select public.is_admin()));
 
 
--- 3. Os eventos (feriados, jogos, outros) -----------------------------------------------
+-- 3. Os eventos (feriados e outros dias especiais) --------------------------------------
 create table if not exists public.inicio_vivo_eventos (
   id             uuid primary key default gen_random_uuid(),
   dia            date not null,
@@ -142,7 +142,7 @@ create table if not exists public.inicio_vivo_eventos (
   atualizado_por uuid,
   constraint inicio_vivo_eventos_dia_titulo_key unique (dia, titulo),
   constraint inicio_vivo_eventos_tipo_check
-    check (tipo in ('feriado_nacional', 'feriado_municipal', 'jogo', 'outro')),
+    check (tipo in ('feriado_nacional', 'feriado_municipal', 'outro')),
   constraint inicio_vivo_eventos_titulo_check
     check (char_length(btrim(titulo)) between 1 and 60),
   constraint inicio_vivo_eventos_subtitulo_check
@@ -159,7 +159,7 @@ create table if not exists public.inicio_vivo_eventos (
 );
 
 comment on table public.inicio_vivo_eventos is
-  'Página inicial viva (nota-90 B10): eventos do dia (feriados, jogos do Guarda FC, outros) mostrados numa faixa discreta da página inicial. Editada no painel admin por public.admin_inicio_vivo_evento_guardar.';
+  'Página inicial viva (nota-90 B10): eventos do dia (feriados e outros dias especiais) mostrados numa faixa discreta da página inicial. Editada no painel admin por public.admin_inicio_vivo_evento_guardar.';
 
 create index if not exists inicio_vivo_eventos_dia_idx on public.inicio_vivo_eventos (dia);
 
@@ -176,8 +176,8 @@ create policy inicio_vivo_eventos_admin_le on public.inicio_vivo_eventos
 
 -- Sementes: feriados nacionais obrigatórios de 2026 e 2027 e o feriado municipal da Guarda.
 -- Móveis: Páscoa 05/04/2026 e 28/03/2027; Sexta-feira Santa dois dias antes; Corpo de Deus
--- 60 dias depois da Páscoa (04/06/2026 e 27/05/2027). Jogos do Guarda FC não se semeiam:
--- o calendário escreve-se no painel (tipo "jogo").
+-- 60 dias depois da Páscoa (04/06/2026 e 27/05/2027). Outros dias especiais não se semeiam:
+-- escrevem-se no painel (tipo "outro").
 insert into public.inicio_vivo_eventos (dia, tipo, titulo, subtitulo, titulo_en, subtitulo_en) values
   ('2026-01-01', 'feriado_nacional', 'Ano Novo', 'Hoje é feriado: pede sem saíres de casa.', 'New Year''s Day', 'It''s a public holiday: order without leaving home.'),
   ('2026-04-03', 'feriado_nacional', 'Sexta-feira Santa', 'Hoje é feriado: pede sem saíres de casa.', 'Good Friday', 'It''s a public holiday: order without leaving home.'),
@@ -270,7 +270,7 @@ begin
      where t.id = 1 and t.lido_em > now() - interval '3 hours';
   end if;
 
-  -- Os eventos de hoje (dia de Lisboa): o jogo primeiro, depois o feriado municipal, depois o nacional.
+  -- Os eventos de hoje (dia de Lisboa): o feriado municipal primeiro, depois o nacional, depois os outros.
   if public._inicio_vivo_ligado('inicio_vivo_eventos') then
     select coalesce(jsonb_agg(jsonb_build_object(
              'id', x.id, 'tipo', x.tipo, 'titulo', x.titulo, 'subtitulo', x.subtitulo,
@@ -279,7 +279,7 @@ begin
       into v_eventos
       from (select y.*
               from (select e.*,
-                           case e.tipo when 'jogo' then 0 when 'feriado_municipal' then 1
+                           case e.tipo when 'feriado_municipal' then 1
                                        when 'feriado_nacional' then 2 else 3 end as ordem
                       from public.inicio_vivo_eventos e
                      where e.dia = v_hoje and e.ativo) y
@@ -592,8 +592,8 @@ begin
   if p_dia is null then
     raise exception 'dia_em_falta: escolha o dia do evento';
   end if;
-  if p_tipo is null or p_tipo not in ('feriado_nacional', 'feriado_municipal', 'jogo', 'outro') then
-    raise exception 'tipo_invalido: use feriado_nacional, feriado_municipal, jogo ou outro';
+  if p_tipo is null or p_tipo not in ('feriado_nacional', 'feriado_municipal', 'outro') then
+    raise exception 'tipo_invalido: use feriado_nacional, feriado_municipal ou outro';
   end if;
   if char_length(v_titulo) < 1 or char_length(v_titulo) > 60 then
     raise exception 'titulo_invalido: o título tem de ter entre 1 e 60 letras';

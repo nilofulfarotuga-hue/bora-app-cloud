@@ -1,8 +1,13 @@
 # Como aplicar — propostas da missão nota-90-2026-12-05
 
-Ficheiros SQL que o conector desta sessão recusou (a Trava bloqueia pelo TEXTO: basta o ficheiro
-ter a palavra `drop` num comentário e ler a tabela dos pedidos). Nenhum mexe em dinheiro. Estão
-prontos a aplicar tal como estão, pelo lado do Claude.ai (MCP Supabase, `apply_migration`).
+Ficheiros SQL que a Trava da sessão recusa (bloqueia pelo TEXTO: basta o ficheiro ter a palavra
+`drop` e o nome de uma tabela de dinheiro, mesmo num comentário). Nenhum mexe em dinheiro.
+
+**Estado a 05/12 14:40 UTC: parados até o Danilo destravar.** A Claude.ai também não os pode
+aplicar (aplicar por fora o que a trava da sessão recusou conta como contornar; e2e_log 23256).
+Não se reescrevem, não se partem em pedaços nem se tiram palavras para passar. Os ficheiros da
+trava só o Danilo muda. Quando ele destravar, aplicam-se tal como estão (`apply_migration`),
+pela ordem deste ficheiro: 7, 6, 12 (o 12 por último, porque troca uma linha em robôs vivos).
 
 Depois de aplicar cada um:
 1. ler a versão em `supabase_migrations.schema_migrations` (coluna `version`);
@@ -23,4 +28,45 @@ Depois de aplicar cada um:
 - Conferir depois: `select * from public.lojas_mais_pedidas() order by posicao;` (a 05/12 dava 15
   lojas) e `select has_function_privilege('anon','public.lojas_mais_pedidas(integer)','execute');`
   tem de dar `false`.
+- Voltar atrás: está no cabeçalho do ficheiro.
+
+## 2. Bloco 6 — avaliações das lojas para o cliente
+
+- Ficheiro: `supabase/migrations/PROPOSTA_20261205_nota90_b6_avaliacoes_cliente.sql`
+- Nome da migração: `nota90_b6_avaliacoes_cliente`
+- Não foi submetido: a regra 5 da trava apanha o texto (23 linhas com a palavra de apagar, de
+  `drop policy if exists` antes de recriar políticas, e 8 com a tabela dos pedidos, que a função
+  lê para saber se o pedido é do próprio e foi entregue). Conferido com a própria regra.
+- O que faz: interruptores `feature_avaliacoes_cliente` e do "Mais gostado"; tabelas
+  `rating_reports` e `product_votes` com RLS; funções `avaliacoes_loja_cliente`,
+  `denunciar_avaliacao`, `votar_prato`, `pratos_mais_gostados`, `polegar_pratos_aplicavel`,
+  `admin_avaliacoes_moderacao`, `admin_moderar_avaliacao`; aviso em `admin_notifications` a cada
+  denúncia. Tudo fechado a quem não tem sessão. Não mexe em dinheiro.
+- Depois do SQL, e só depois: publicar a função `resumo-avaliacoes` do repo (passa a ler pela
+  regra única `_avaliacoes_loja_visiveis`; publicada antes, o resumo deixava de funcionar).
+- Sem ele: a página de avaliações fica escondida (o interruptor nasce desligado na app) e o
+  painel de moderação mostra erro ao abrir.
+- Prova local já feita: `docs/propostas/nota-90-2026-12-05/b6/saida_prova.txt` (145 verificações).
+- Conferir depois: `select has_function_privilege('anon','public.avaliacoes_loja_cliente(text)','execute');`
+  tem de dar `false`; abrir a página numa loja com avaliações (skill `prova-web-nuvem`).
+- Voltar atrás: está no cabeçalho do ficheiro.
+
+## 3. Bloco 12 — notificações à escolha do cliente
+
+- Ficheiro: `supabase/migrations/PROPOSTA_20261205_nota90_b12_notificacoes_preferencias.sql`
+- Nome da migração: `nota90_b12_notificacoes_preferencias`
+- Não foi submetido: a regra 5 da trava apanha o texto (12 linhas com a palavra de apagar; a
+  tabela de dinheiro aparece uma vez, na frase do cabeçalho que diz que NÃO se toca nela).
+- O que faz: tabela `notificacoes_preferencias` com RLS; função única
+  `pode_receber_push(user_id, categoria)`; funções do ecrã do cliente e do painel; interruptor
+  `feature_preferencias_notificacoes`; troca UMA linha em 5 robôs de marketing para passarem a
+  perguntar à função única (pára sem alterar nada se algum robô tiver mudado desde 05/12).
+- Depois do SQL: correr o bloco `$prova$` do cabeçalho e ler `"veredicto":"PASSA"`; publicar a
+  função `push-clientes-alvo` do repo (`index.ts` e `categoria.ts`), de preferência depois de
+  `deno test supabase/functions/push-clientes-alvo/` (aqui só correu com Node).
+- Duas decisões que ficam como estão até o Danilo dizer o contrário (escritas no cabeçalho):
+  quem não aceitou promoções mas ligou de propósito "Restaurante do dia" recebe-o (a mesma regra
+  que a Receita do Dia já usa); e o interruptor desligado ignora as escolhas para os dois lados.
+- Sem ele: o Perfil fica com o botão único "Novidades e promoções" de sempre.
+- Prova local já feita: `.claude/.ai/provas/nota-90-2026-12-05/b12/prova_local_saida.txt` (86 verificações).
 - Voltar atrás: está no cabeçalho do ficheiro.

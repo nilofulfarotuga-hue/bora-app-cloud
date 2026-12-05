@@ -71,6 +71,7 @@ import 'admin_encomendas_telefone_screen.dart';
 import 'admin_gorjetas_screen.dart';
 import 'admin_secretario_screen.dart';
 import 'admin_deleted_accounts_screen.dart';
+import 'admin_descobrir_screen.dart';
 import 'admin_discovery_filters_screen.dart';
 import 'admin_dispatch_settings_screen.dart';
 import 'admin_driver_approval_screen.dart';
@@ -1251,6 +1252,16 @@ List<AdminMenuSection> adminMenuSections() => [
       color: const Color(0xFF8B5CF6),
       builder: () => const AdminDiscoveryFiltersScreen(),
       keywords: const ['aberto', 'agora', 'cliente', 'descoberta', 'dieta', 'filtros', 'inicial', 'pagina', 'ordenar', 'ordem', 'ordenacao', 'listas', 'lojas', 'perto', 'rapido', 'barato', 'nota'],
+    ),
+    AdminMenuItem(
+      id: 'clientes_descobrir',
+      title: 'Descobrir',
+      subtitle: 'Seção Descobrir da página inicial do cliente: ver as lojas que cada coleção mostra agora (a bombar hoje, bem avaliados, os da terra, baratos e bons, novos no Bora, para o frio), ligar ou desligar cada uma, marcar as lojas da terra e editar as listas prontas de mercado',
+      icon: Icons.explore_outlined,
+      color: AppColors.primary,
+      builder: () => const AdminDescobrirScreen(),
+      keywords: const ['descobrir', 'colecao', 'colecoes', 'bombar', 'avaliados', 'terra', 'baratos', 'novos', 'frio', 'listas', 'prontas', 'mercado', 'cabaz', 'pequeno-almoco', 'churrasco', 'jantar', 'cliente', 'inicial', 'pagina'],
+      badge: 'novo',
     ),
     AdminMenuItem(
       id: 'clientes_faixas_da_home',

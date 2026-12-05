@@ -65,6 +65,11 @@ class InterruptoresApp {
   // categoria. Nasce DESLIGADO na app: sem resposta do servidor fica o botão
   // único "Novidades e promoções" de sempre.
   static const preferenciasNotificacoes = 'feature_preferencias_notificacoes';
+  // 05/12/2026 (nota-90 B9): secção "Descobrir" na página inicial do cliente
+  // (coleções de lojas que mudam sozinhas e listas prontas de mercado). Nasce
+  // DESLIGADO na app: as funções e tabelas dela só existem depois da migração
+  // do bloco; sem resposta do servidor a secção não aparece.
+  static const descobrir = 'feature_descobrir';
 
   /// Valor de recurso quando o servidor não responde.
   static const Map<String, Object> _recurso = <String, Object>{
@@ -92,6 +97,7 @@ class InterruptoresApp {
     ordenarLojas: true,
     avaliacoesCliente: false,
     preferenciasNotificacoes: false,
+    descobrir: false,
   };
 
   final Map<String, Object?> _cache = <String, Object?>{};

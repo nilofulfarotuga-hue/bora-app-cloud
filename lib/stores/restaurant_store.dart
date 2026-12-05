@@ -585,6 +585,12 @@ class RestaurantStore extends ChangeNotifier {
     }
   }
 
+  /// nota-90 B9 (05/12/2026): o mesmo parse do catálogo, para as listas
+  /// prontas de mercado (`descobrir_lista_do_mercado` devolve os produtos no
+  /// formato de `loja_produto_json`). Null para linhas sem restaurant_id.
+  PartnerProduct? produtoDeLinha(Map<String, dynamic> linha) =>
+      _productFromRow(linha);
+
   /// B5 (2026-06-12): parse partilhado row→PartnerProduct (arranque +
   /// páginas lazy). Devolve null para rows sem restaurant_id.
   PartnerProduct? _productFromRow(Map<String, dynamic> data) {

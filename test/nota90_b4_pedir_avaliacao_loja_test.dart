@@ -82,6 +82,13 @@ OrderModel _pedido({
 class _Mundo {
   bool lojaDisponivel = true;
   bool lojaRebenta = false;
+
+  /// Quanto tempo "passa" enquanto a loja de apps diz se existe.
+  Duration demoraDaLoja = Duration.zero;
+
+  /// Se não for nulo, o registo no servidor só acaba quando o teste quiser.
+  Completer<void>? registoPendurado;
+  bool interruptorNuncaResponde = false;
   int pedidosNaLoja = 0;
   EstadoServidorAvaliacaoLoja? servidor =
       const EstadoServidorAvaliacaoLoja(contaDemo: false, ultimoPedidoEm: null);
@@ -101,7 +108,10 @@ class _Mundo {
   DateTime agora = _agora;
 
   PedirAvaliacaoLojaService servico() => PedirAvaliacaoLojaService(
-        lojaDisponivel: () async => lojaDisponivel,
+        lojaDisponivel: () async {
+          agora = agora.add(demoraDaLoja);
+          return lojaDisponivel;
+        },
         pedirNaLoja: () async {
           if (lojaRebenta) throw StateError('a loja rebentou');
           pedidosNaLoja++;
@@ -113,6 +123,7 @@ class _Mundo {
         registarNoServidor: (pedido, plataforma) async {
           if (servidorRebenta) throw StateError('sem rede');
           registados.add((pedido, plataforma));
+          if (registoPendurado != null) await registoPendurado!.future;
         },
         piorNotaNoServidor: (pedido, quem) {
           notasPedidas.add((pedido, quem));
@@ -121,11 +132,14 @@ class _Mundo {
           return Future.value(piorNotaNoServidor);
         },
         esperaPelasNotas: const Duration(milliseconds: 50),
+        esperaPeloInterruptor: const Duration(milliseconds: 50),
         sessao: () => sessao,
         agora: () => agora,
         naWeb: () => naWeb,
         plataforma: () => plataforma,
-        interruptorLigado: () async => interruptor,
+        interruptorLigado: () => interruptorNuncaResponde
+            ? Completer<bool>().future
+            : Future.value(interruptor),
         diasEntrePedidos: () async => dias,
       );
 }
@@ -716,6 +730,136 @@ void main() {
           File('lib/services/pedir_avaliacao_loja_service.dart').readAsStringSync();
       expect(fonte,
           contains('Duration esperaPelasNotas = const Duration(seconds: 4)'));
+    });
+
+    // achado-22: esperas em fila e a caixa a aparecer tarde de mais.
+    test('a caixa não espera pelo registo no servidor (segue sozinho)', () async {
+      final m = _Mundo()..registoPendurado = Completer<void>();
+      final d = await m
+          .servico()
+          .depoisDeAvaliar(
+              pedido: _pedido(),
+              avaliado: RatingSubjectType.partner,
+              estrelas: 5)
+          .timeout(const Duration(seconds: 2));
+      // O registo ainda está a meio e a caixa já foi pedida, com a vez gasta.
+      expect(m.registoPendurado!.isCompleted, isFalse);
+      expect(d, DecisaoAvaliacaoLoja.pedir);
+      expect(m.pedidosNaLoja, 1);
+      expect(m.registados, [('p1', 'android')]);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString(chaveUltimoPedidoAvaliacaoLoja(_uid)),
+          _agora.toIso8601String());
+      m.registoPendurado!.complete();
+    });
+
+    test('o registo no servidor falhar mais tarde não rebenta nada', () async {
+      final m = _Mundo()..registoPendurado = Completer<void>();
+      final d = await m.servico().depoisDeAvaliar(
+          pedido: _pedido(), avaliado: RatingSubjectType.partner, estrelas: 5);
+      expect(d, DecisaoAvaliacaoLoja.pedir);
+      // Um erro sem dono faria este teste falhar: tem de ficar apanhado.
+      m.registoPendurado!.completeError(StateError('sem rede'));
+      await Future<void>.delayed(Duration.zero);
+      expect(m.pedidosNaLoja, 1);
+    });
+
+    test('interruptor que nunca responde: não pede e não fica preso', () async {
+      final m = _Mundo()..interruptorNuncaResponde = true;
+      final s = m.servico();
+      final d = await s
+          .depoisDeAvaliar(
+              pedido: _pedido(),
+              avaliado: RatingSubjectType.partner,
+              estrelas: 5)
+          .timeout(const Duration(seconds: 2));
+      expect(d, DecisaoAvaliacaoLoja.demorouDemais);
+      expect(m.pedidosNaLoja, 0);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString(chaveUltimoPedidoAvaliacaoLoja(_uid)), isNull);
+      // "_aPedir" voltou a falso: a avaliação seguinte decide normalmente.
+      m.interruptorNuncaResponde = false;
+      final d2 = await s.depoisDeAvaliar(
+          pedido: _pedido(id: 'p2'),
+          avaliado: RatingSubjectType.partner,
+          estrelas: 5);
+      expect(d2, DecisaoAvaliacaoLoja.pedir);
+      expect(m.pedidosNaLoja, 1);
+    });
+
+    test('passaram mais de 8 s desde o fecho do ecrã: já não mostra nem gasta a vez',
+        () async {
+      final m = _Mundo()..demoraDaLoja = const Duration(seconds: 9);
+      final s = m.servico();
+      final d = await s.depoisDeAvaliar(
+          pedido: _pedido(), avaliado: RatingSubjectType.partner, estrelas: 5);
+      expect(d, DecisaoAvaliacaoLoja.demorouDemais);
+      expect(m.pedidosNaLoja, 0);
+      expect(m.registados, isEmpty);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString(chaveUltimoPedidoAvaliacaoLoja(_uid)), isNull);
+      // Não ficou preso nem gastou a vez: com a rede boa, o seguinte pede.
+      m.demoraDaLoja = Duration.zero;
+      final d2 = await s.depoisDeAvaliar(
+          pedido: _pedido(id: 'p2'),
+          avaliado: RatingSubjectType.partner,
+          estrelas: 5);
+      expect(d2, DecisaoAvaliacaoLoja.pedir);
+    });
+
+    test('8 s certos ainda mostra (o teto é "mais de 8 s")', () async {
+      final m = _Mundo()..demoraDaLoja = const Duration(seconds: 8);
+      final d = await m.servico().depoisDeAvaliar(
+          pedido: _pedido(), avaliado: RatingSubjectType.partner, estrelas: 5);
+      expect(d, DecisaoAvaliacaoLoja.pedir);
+      expect(m.pedidosNaLoja, 1);
+    });
+
+    test('as notas do pedido pedem-se ao mesmo tempo que o estado do servidor',
+        () async {
+      // O estado do servidor só responde depois de as notas terem sido pedidas.
+      final m = _Mundo();
+      late final PedirAvaliacaoLojaService s;
+      var notasJaPedidasQuandoOEstadoRespondeu = false;
+      s = PedirAvaliacaoLojaService(
+        lojaDisponivel: () async => true,
+        pedirNaLoja: () async => m.pedidosNaLoja++,
+        lerServidor: () async {
+          await Future<void>.delayed(Duration.zero);
+          notasJaPedidasQuandoOEstadoRespondeu = m.notasPedidas.isNotEmpty;
+          return m.servidor;
+        },
+        registarNoServidor: (p, q) async {},
+        piorNotaNoServidor: (p, q) async {
+          m.notasPedidas.add((p, q));
+          return 5;
+        },
+        sessao: () => m.sessao,
+        agora: () => m.agora,
+        naWeb: () => false,
+        plataforma: () => TargetPlatform.android,
+        interruptorLigado: () async => true,
+        diasEntrePedidos: () async => 90,
+      );
+      final d = await s.depoisDeAvaliar(
+          pedido: _pedido(), avaliado: RatingSubjectType.partner, estrelas: 5);
+      expect(d, DecisaoAvaliacaoLoja.pedir);
+      expect(notasJaPedidasQuandoOEstadoRespondeu, isTrue);
+    });
+
+    test('os limites na app a sério: 4 s para o interruptor, 8 s no total', () {
+      final fonte =
+          File('lib/services/pedir_avaliacao_loja_service.dart').readAsStringSync();
+      expect(fonte,
+          contains('Duration esperaPeloInterruptor = const Duration(seconds: 4)'));
+      expect(fonte, contains('Duration tetoTotal = const Duration(seconds: 8)'));
+    });
+
+    test('o serviço não mudou a leitura partilhada das definições', () {
+      // O tempo-limite é só deste serviço: os outros ecrãs leem como liam.
+      final fonte =
+          File('lib/services/definicoes_publicas.dart').readAsStringSync();
+      expect(fonte, isNot(contains('.timeout(')));
     });
 
     test('loja não parceira: as 5 estrelas ao estafeta já pedem', () async {

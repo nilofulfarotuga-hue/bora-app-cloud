@@ -24,8 +24,13 @@ import 'interruptores_app.dart';
 //
 // A data do último pedido fica no aparelho (por pessoa) e no servidor
 // (`pedir_avaliacao_loja_registar`), para um aparelho novo não voltar a
-// pedir. Com o servidor em baixo (ou com o SQL ainda por aplicar) vale a do
-// aparelho.
+// pedir. Se as funções do servidor falharem vale a do aparelho.
+//
+// Na dúvida não se incomoda: antes de pedir confirmam-se no servidor as notas
+// que a pessoa deu a este pedido (se não se lerem em 4 s, não se pede), e se
+// do fecho do ecrã de avaliação até à caixa passarem mais de 8 s já não se
+// mostra (apareceria por cima de outro ecrã). O registo no servidor segue
+// sozinho, sem atrasar a caixa.
 
 /// O que se decidiu, e porquê.
 enum DecisaoAvaliacaoLoja {
@@ -62,6 +67,11 @@ enum DecisaoAvaliacaoLoja {
   /// a este pedido (o estafeta pode ter levado 2 estrelas noutra sessão da
   /// app): na dúvida não se pede.
   notasPorConfirmar,
+
+  /// O interruptor não respondeu a tempo, ou já passou tempo de mais desde
+  /// que o ecrã de avaliação fechou: a caixa já apareceria por cima de outro
+  /// ecrã, por isso não se mostra (e não se gasta a vez).
+  demorouDemais,
 }
 
 /// A decisão, sem rede nem relógio escondido: tudo entra por parâmetro.
@@ -165,6 +175,8 @@ class PedirAvaliacaoLojaService {
     Future<void> Function(String pedidoId, String plataforma)? registarNoServidor,
     Future<int?> Function(String pedidoId, String userId)? piorNotaNoServidor,
     Duration esperaPelasNotas = const Duration(seconds: 4),
+    Duration esperaPeloInterruptor = const Duration(seconds: 4),
+    Duration tetoTotal = const Duration(seconds: 8),
     ({String id, String? email})? Function()? sessao,
     DateTime Function()? agora,
     bool Function()? naWeb,
@@ -177,6 +189,8 @@ class PedirAvaliacaoLojaService {
         _registarNoServidor = registarNoServidor ?? _registarNoServidorReal,
         _piorNotaNoServidor = piorNotaNoServidor ?? _piorNotaNoServidorReal,
         _esperaPelasNotas = esperaPelasNotas,
+        _esperaPeloInterruptor = esperaPeloInterruptor,
+        _tetoTotal = tetoTotal,
         _sessao = sessao ?? _sessaoReal,
         _agora = agora ?? (() => DateTime.now().toUtc()),
         _naWeb = naWeb ?? (() => kIsWeb),
@@ -201,6 +215,14 @@ class PedirAvaliacaoLojaService {
   final Future<int?> Function(String pedidoId, String userId)
       _piorNotaNoServidor;
   final Duration _esperaPelasNotas;
+
+  /// Quanto se espera pela leitura do interruptor e dos dias (a leitura
+  /// partilhada das definições não tem tempo-limite próprio).
+  final Duration _esperaPeloInterruptor;
+
+  /// Do fecho do ecrã de avaliação até mostrar a caixa: passado isto já não
+  /// se mostra.
+  final Duration _tetoTotal;
   final ({String id, String? email})? Function() _sessao;
   final DateTime Function() _agora;
   final bool Function() _naWeb;
@@ -308,13 +330,35 @@ class PedirAvaliacaoLojaService {
     }
   }
 
+  /// A pior nota do pedido no servidor, com tempo-limite. Nunca lança (pode
+  /// ficar sem ninguém à espera): `lidas: false` = não se conseguiu ler.
+  Future<({bool lidas, int? pior})> _lerPiorNota(
+      String pedidoId, String userId) async {
+    try {
+      final pior = await _piorNotaNoServidor(pedidoId, userId)
+          .timeout(_esperaPelasNotas);
+      return (lidas: true, pior: pior);
+    } catch (e) {
+      debugPrint('[PedirAvaliacaoLoja] não li as notas do pedido, não peço: $e');
+      return (lidas: false, pior: null);
+    }
+  }
+
   Future<DecisaoAvaliacaoLoja> _decidirEPedir(
       OrderModel pedido, int estrelas) async {
     final plataforma = _plataforma();
     final sessao = _sessao();
     final agora = _agora();
-    final interruptor = await _interruptorLigado();
-    final dias = await _diasEntrePedidos();
+    final bool interruptor;
+    final int dias;
+    try {
+      (interruptor, dias) = await (_interruptorLigado(), _diasEntrePedidos())
+          .wait
+          .timeout(_esperaPeloInterruptor);
+    } catch (e) {
+      debugPrint('[PedirAvaliacaoLoja] o interruptor não respondeu, não peço: $e');
+      return DecisaoAvaliacaoLoja.demorouDemais;
+    }
 
     final prefs = await SharedPreferences.getInstance();
     final chave =
@@ -346,6 +390,9 @@ class PedirAvaliacaoLojaService {
     if (previa != DecisaoAvaliacaoLoja.pedir) return previa;
 
     // 2) Com o que o servidor sabe (outro aparelho, conta de demonstração).
+    //    As notas do pedido (2b) pedem-se já, ao mesmo tempo: uma espera em
+    //    vez de duas em fila.
+    final notasDoPedido = _lerPiorNota(pedido.id, sessao!.id);
     EstadoServidorAvaliacaoLoja? servidor;
     try {
       servidor = await _lerServidor();
@@ -373,14 +420,9 @@ class PedirAvaliacaoLojaService {
     //     servidor (o estafeta avaliado noutra sessão da app, por exemplo):
     //     vale a pior entre a memória e o servidor. Se não se conseguir ler a
     //     tempo, na dúvida NÃO se pede (e não se gasta a vez).
-    final int? piorNoServidor;
-    try {
-      piorNoServidor = await _piorNotaNoServidor(pedido.id, sessao!.id)
-          .timeout(_esperaPelasNotas);
-    } catch (e) {
-      debugPrint('[PedirAvaliacaoLoja] não li as notas do pedido, não peço: $e');
-      return DecisaoAvaliacaoLoja.notasPorConfirmar;
-    }
+    final notas = await notasDoPedido;
+    if (!notas.lidas) return DecisaoAvaliacaoLoja.notasPorConfirmar;
+    final piorNoServidor = notas.pior;
     if (piorNoServidor != null && piorNoServidor < 5) {
       _piorNota[pedido.id] = piorNoServidor;
       return DecisaoAvaliacaoLoja.menosDeCincoEstrelas;
@@ -389,15 +431,21 @@ class PedirAvaliacaoLojaService {
     // 3) A loja de apps existe neste aparelho?
     if (!await _lojaDisponivel()) return DecisaoAvaliacaoLoja.lojaIndisponivel;
 
-    // 4) Gasta-se a vez ANTES de pedir: se a app fechar a meio, não se pede
-    //    duas vezes.
-    await prefs.setString(chave!, agora.toIso8601String());
-    try {
-      await _registarNoServidor(
-          pedido.id, plataforma == TargetPlatform.iOS ? 'ios' : 'android');
-    } catch (e) {
-      debugPrint('[PedirAvaliacaoLoja] não ficou registado no servidor: $e');
+    // 3b) Teto total: se as leituras demoraram, a pessoa já está noutro
+    //     ecrã. Não se mostra e não se gasta a vez.
+    if (_agora().difference(agora) > _tetoTotal) {
+      return DecisaoAvaliacaoLoja.demorouDemais;
     }
+
+    // 4) Gasta-se a vez ANTES de pedir: se a app fechar a meio, não se pede
+    //    duas vezes. A data fica no aparelho; o registo no servidor segue
+    //    sozinho, sem atrasar a caixa (se falhar, vale a data do aparelho).
+    await prefs.setString(chave!, agora.toIso8601String());
+    unawaited(Future<void>.sync(() => _registarNoServidor(
+            pedido.id, plataforma == TargetPlatform.iOS ? 'ios' : 'android'))
+        .catchError((Object e) {
+      debugPrint('[PedirAvaliacaoLoja] não ficou registado no servidor: $e');
+    }));
     try {
       await _pedirNaLoja();
     } catch (e) {

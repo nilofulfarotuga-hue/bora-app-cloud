@@ -506,8 +506,13 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen>
     final double tokenDiscount =
         (tokensChosen * _tokenValueEur * 100).floor() / 100;
     final double debtEur = _debtSettleCents / 100.0;
+    // 05/12/2026 (B4): prémio do cartão da loja, depois do saldo e dos tokens
+    // (a mesma ordem do servidor; nunca mais do que o que falta pagar).
+    final double premioCartaoLoja =
+        isErrand ? 0 : resumo.cartaoLojaQueCabe(totalToPay - tokenDiscount);
     final double finalPrice =
-        (totalToPay - tokenDiscount + debtEur).clamp(0.0, double.infinity);
+        (totalToPay - tokenDiscount - premioCartaoLoja + debtEur)
+            .clamp(0.0, double.infinity);
     // Gorjeta junto da compra (30/10/2026): só para MOSTRAR — quem a soma ao
     // pagamento é o servidor. Limites de dinheiro, tokens e troco continuam a
     // contar só a compra. Pedido pago todo com saldo → a gorjeta segue à parte.
@@ -976,6 +981,11 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen>
                             ),
                           ),
 
+                        if (premioCartaoLoja > 0)
+                          _SummaryRow(
+                              label: 'Prémio do cartão da loja'.tr,
+                              value: -premioCartaoLoja,
+                              isDiscount: true),
                         // BUG 2 fix: linha do saldo aplicado, alinhada com cart_screen.
                         if (walletAppliedEur > 0)
                           _SummaryRow(

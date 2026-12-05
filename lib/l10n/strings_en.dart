@@ -16,6 +16,61 @@
 library;
 
 const Map<String, String> kStringsEn = <String, String>{
+  // 05/12/2026 (parceiros-fidelidade-relatorio-2026-12-05 — cartão de fidelidade
+  // da loja). À mão; os mesmos pares estão em
+  // tool/l10n/traducoes/pt-en-48-fidelidade-relatorio.json.
+  'Cartão de fidelidade':
+      'Loyalty card',
+  'Escolher regras e ligar':
+      'Choose the rules and turn on',
+  'Ligar o cartão':
+      'Turn on the card',
+  'A tua regra':
+      'Your rule',
+  'ASSIM O CLIENTE VÊ O CARTÃO':
+      'THIS IS HOW CUSTOMERS SEE THE CARD',
+  'À {0}.ª compra: {1}':
+      'On purchase no. {0}: {1}',
+  'Novidade':
+      'New',
+  'Cada pedido entregue dá um carimbo ao cliente. Ao completar o cartão, o pedido seguinte dele tem o prémio que escolheres, descontado no teu acerto.':
+      'Every delivered order gives the customer a stamp. When the card is complete, their next order gets the reward you choose, deducted from your settlement.',
+  'Ligado: os clientes já veem o cartão na tua loja.':
+      'On: customers can already see the card in your shop.',
+  'Desligado: a tua loja fica como está.':
+      'Off: your shop stays as it is.',
+  'À {0}.ª compra':
+      'On purchase no. {0}',
+  'Prato à escolha até':
+      'Dish of choice up to',
+  '{0} clientes com carimbos · {1} prémios ganhos · {2} oferecidos':
+      '{0} customers with stamps · {1} rewards earned · {2} given',
+  'um prato à escolha até {0}':
+      'a dish of your choice up to {0}',
+  '{0} % de desconto':
+      '{0} % off',
+  'Falta 1 compra para o teu prémio':
+      '1 more order for your reward',
+  'Faltam {0} compras para o teu prémio':
+      '{0} more orders for your reward',
+  'Ganhaste o prémio do cartão: {0}. A loja oferece-to no próximo pedido.':
+      'You earned the card reward: {0}. The shop will give it to you on your next order.',
+  'Ganhaste o prémio do cartão: {0}. É descontado no teu próximo pedido nesta loja.':
+      'You earned the card reward: {0}. It will be deducted from your next order at this shop.',
+  'Prémio: {0}':
+      'Reward: {0}',
+  'Cliente com prémio do cartão: oferecer {0}':
+      'Customer has a card reward: give {0}',
+  'Prémio do cartão oferecido: {0}':
+      'Card reward given: {0}',
+  'Prémio do cartão: o cliente pagou menos {0}. Sai do teu acerto.':
+      'Card reward: the customer paid {0} less. It comes out of your settlement.',
+  'Prémio do cartão da loja: menos {0} neste pedido.':
+      'Shop card reward: {0} off this order.',
+  'Prémio do cartão da loja':
+      'Shop card reward',
+  'Já ofereci':
+      'Already given',
   // 27/11/2026 (loja-fechada-agendar-2026-11-27 — loja fechada deixa encher o
   // carrinho e marcar). À mão; os mesmos pares estão em
   // tool/l10n/traducoes/pt-en-43-loja-fechada-agendar.json.

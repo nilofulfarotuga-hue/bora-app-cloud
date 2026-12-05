@@ -65,6 +65,7 @@ import '../l10n/tr.dart';
 import '../widgets/cartao_fidelidade.dart';
 import '../utils/conta_curta_dinheiro.dart';
 import '../utils/euros.dart';
+import '../widgets/promessa_entrega_widgets.dart';
 
 class OrderTrackingScreen extends StatefulWidget {
   const OrderTrackingScreen({super.key, required this.order});
@@ -1000,6 +1001,15 @@ class _BottomCardState extends State<_BottomCard> {
                         driverPos: widget.driverPos),
                   ),
                 ],
+                // nota-90 · B15: a hora PROMETIDA (gravada no servidor quando o
+                // pedido foi feito), a nova hora se a loja pediu mais tempo e
+                // o pedido de desculpa se chegou atrasado. Sem TEMPOS JUSTOS
+                // ligados (ou pedido sem promessa) não desenha nada.
+                if (order.scheduledFor == null)
+                  AvisoPromessaPedido(
+                    orderId: order.id,
+                    entregue: order.status == OrderStatus.delivered,
+                  ),
                 // Festas "na hora" aceite com tempo: mostrar o prazo anunciado.
                 if (order.scheduledFor == null &&
                     order.status == OrderStatus.preparing &&

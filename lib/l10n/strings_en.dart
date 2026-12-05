@@ -302,6 +302,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'The store has no open days in the next {0} days.',
   'A loja pode abrir ao público.':
       'The store can open to the public.',
+  'A loja precisou de mais um pouco de tempo. Obrigado pela paciência.':
+      'The store needed a little more time. Thanks for your patience.',
   'A loja quer acrescentar ao teu pedido':
       'The store wants to add to your order',
   'A mais para o cliente':
@@ -1430,8 +1432,12 @@ const Map<String, String> kStringsEn = <String, String>{
       'Daily check-in',
   'Chega daqui a ~{0} min (por volta das {1}:{2}).':
       'Arrives in ~{0} min (around {1}:{2}).',
+  'Chega em {0}':
+      'Arrives in {0}',
   'Chega em ~{0} min':
       'Arrives in ~{0} min',
+  'Chega entre as {0} e as {1}':
+      'Arrives between {0} and {1}',
   'Chega pelo correio em 1 dia útil':
       'Arrives by mail in 1 working day',
   'Chega pelo correio em {0} a {1} dias úteis':
@@ -1460,6 +1466,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Arrived cold or damaged',
   'Cheguei':
       'I\'ve arrived',
+  'Chegámos atrasados. Desculpa!':
+      'We were late. Sorry!',
   'Cidade':
       'City',
   'Cliente':
@@ -4422,6 +4430,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'New category',
   'Nova conversa':
       'New conversation',
+  'Nova hora de chegada: até às {0}':
+      'New arrival time: by {0}',
   'Nova morada':
       'New address',
   'Nova palavra-passe':
@@ -6478,6 +6488,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Next · {0} days to go',
   'Publicidade ou spam':
       'Advertising or spam',
+  'Pusemos {0} tokens ({1}) na tua conta para usares no próximo pedido.':
+      'We added {0} tokens ({1}) to your account to use on your next order.',
   'Pós-obras':
       'After works',
   'Pôr no carrinho':
@@ -8316,6 +8328,8 @@ const Map<String, String> kStringsEn = <String, String>{
       '{0}/{1}/{2} at {3}:{4}',
   '{0}× {1}':
       '{0} × {1}',
+  '{0}–{1} min · até às {2}':
+      '{0}–{1} min · by {2}',
   '~{0} min':
       '~{0} min',
   '«{0}»':

@@ -101,6 +101,7 @@ import 'admin_crash_logs_screen.dart';
 import 'admin_espelho_fotos_screen.dart';
 import 'admin_pagamentos_presos_screen.dart';
 import 'admin_mbway_falhas_screen.dart';
+import 'admin_tempos_justos_screen.dart';
 import 'admin_stripe_contas_screen.dart';
 import 'admin_notification_failures_screen.dart';
 import 'admin_ofertas_log_screen.dart';
@@ -516,6 +517,16 @@ List<AdminMenuSection> adminMenuSections() => [
       color: Colors.red.shade700,
       builder: () => const AdminMbwayFalhasScreen(),
       keywords: const ['mbway', 'mb way', 'falha', 'falhas', 'falhou', 'recusado', 'pagamento', 'alerta', 'taxa'],
+    ),
+    // nota-90 B15 (05/12/2026): tempos justos por loja e garantia de pontualidade.
+    AdminMenuItem(
+      id: 'operacao_tempos_justos',
+      title: 'Tempos justos e garantia',
+      subtitle: 'Quanto cada loja demora de verdade (por dia e faixa), a promessa mostrada ao cliente, as referências, a % no horário e a garantia de pontualidade (tokens por atraso, custo do mês e teto)',
+      icon: Icons.timer_outlined,
+      color: Colors.teal.shade700,
+      builder: () => const AdminTemposJustosScreen(),
+      keywords: const ['tempo', 'tempos', 'justos', 'promessa', 'entrega', 'atraso', 'atrasado', 'pontualidade', 'garantia', 'tokens', 'mediana', 'p80', 'glovo', 'referência', 'referencia', 'teto'],
     ),
     // nota-90 B2 (05/12/2026): fotos dos produtos copiadas para o nosso servidor.
     AdminMenuItem(

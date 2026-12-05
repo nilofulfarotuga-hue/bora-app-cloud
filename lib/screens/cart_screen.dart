@@ -34,6 +34,8 @@ import 'payment_method_screen.dart';
 
 import '../l10n/tr.dart';
 import '../utils/euros.dart';
+import '../widgets/promessa_entrega_widgets.dart';
+import '../services/agendar_pedido_service.dart';
 
 class CartScreen extends StatelessWidget {
   const CartScreen({super.key});
@@ -763,6 +765,15 @@ class _CheckoutPanelState extends State<_CheckoutPanel> {
                       ),
                     ],
                     const Divider(height: Spacing.xxl),
+                    // nota-90 · B15: a promessa de entrega (a mesma da lista e
+                    // da loja). Sem TEMPOS JUSTOS ligados não desenha nada.
+                    if (!cartStore.isTakeaway &&
+                        !AgendarPedidoEstado.instance
+                            .escolhaPara(cartStore.vendorRestaurantId))
+                      LinhaPromessaEntrega(
+                        restaurantId: cartStore.vendorRestaurantId,
+                        cliente: cartStore.deliveryLocation,
+                      ),
                     _SummaryRow(
                       label: taxaPorConfirmar
                           ? 'Total sem a taxa de serviço'.tr

@@ -65,6 +65,12 @@ class InterruptoresApp {
   // categoria. Nasce DESLIGADO na app: sem resposta do servidor fica o botão
   // único "Novidades e promoções" de sempre.
   static const preferenciasNotificacoes = 'feature_preferencias_notificacoes';
+  // 05/12/2026 (nota-90 B14): "Enviar como presente" no checkout e o
+  // cartão-presente Bora. Nascem DESLIGADOS na app e no servidor: as funções
+  // deles só existem depois da migração do bloco.
+  static const enviarPresente = 'feature_enviar_presente';
+  static const presenteApagarDias = 'presente_apagar_dias';
+  static const cartaoPresente = 'feature_cartao_presente';
 
   /// Valor de recurso quando o servidor não responde.
   static const Map<String, Object> _recurso = <String, Object>{
@@ -92,6 +98,9 @@ class InterruptoresApp {
     ordenarLojas: true,
     avaliacoesCliente: false,
     preferenciasNotificacoes: false,
+    enviarPresente: false,
+    presenteApagarDias: 7,
+    cartaoPresente: false,
   };
 
   final Map<String, Object?> _cache = <String, Object?>{};

@@ -31,6 +31,7 @@ import 'admin_cancellation_requests_screen.dart';
 import 'admin_autorizacao_promocoes_screen.dart';
 import 'admin_avaliacoes_lojas_screen.dart';
 import 'admin_notificacoes_preferencias_screen.dart';
+import 'admin_cartoes_presente_screen.dart';
 import 'admin_carrinhos_abandonados_screen.dart';
 import 'admin_cancellations_screen.dart';
 import 'admin_carwash_screen.dart';
@@ -1283,6 +1284,17 @@ List<AdminMenuSection> adminMenuSections() => [
       color: AppColors.primary,
       builder: () => const AdminNotificacoesPreferenciasScreen(),
       keywords: const ['notificacoes', 'notificações', 'preferencias', 'avisos', 'push', 'promocoes', 'check-in', 'checkin', 'restaurante do dia', 'favoritas', 'desligar'],
+      badge: 'novo',
+    ),
+    // 05/12/2026 (nota-90 B14): pedido enviado como presente e cartão-presente.
+    AdminMenuItem(
+      id: 'clientes_presentes_cartoes_presente',
+      title: 'Presentes e cartões-presente',
+      subtitle: 'Cartões-presente vendidos, resgatados, por resgatar e expirados por mês; ver um cartão, anular e pedir devolução; pedidos enviados como presente (apagar os dados de quem recebe); ligar/desligar e mudar valores e limites',
+      icon: Icons.card_giftcard,
+      color: AppColors.primary,
+      builder: () => const AdminCartoesPresenteScreen(),
+      keywords: const ['presente', 'presentes', 'cartao', 'cartão', 'cartao-presente', 'gift', 'gift card', 'vale', 'oferta', 'oferecer', 'resgatar', 'resgate', 'devolucao', 'reembolso', 'passivo', 'validade'],
       badge: 'novo',
     ),
     ],

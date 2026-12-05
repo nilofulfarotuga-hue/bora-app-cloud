@@ -529,6 +529,26 @@ void main() {
           isFalse);
     });
 
+    // Revisão B7: o primeiro desenho da lista usa o último valor conhecido,
+    // sem esperar pelo servidor.
+    test('sem esperar pelo servidor: último valor conhecido, senão ligado', () {
+      InterruptoresApp.instance.esquecer();
+      expect(
+          InterruptoresApp.instance.ligadoAgora(InterruptoresApp.ordenarLojas),
+          isTrue);
+      InterruptoresApp.instance
+          .definirParaTeste({InterruptoresApp.ordenarLojas: false});
+      expect(
+          InterruptoresApp.instance.ligadoAgora(InterruptoresApp.ordenarLojas),
+          isFalse);
+      // Um interruptor que nasce desligado continua desligado sem leitura.
+      InterruptoresApp.instance.esquecer();
+      expect(
+          InterruptoresApp.instance
+              .ligadoAgora(InterruptoresApp.modoOcupadoParceiro),
+          isFalse);
+    });
+
     test('o painel "Definições da plataforma" deixa ligar e desligar', () {
       expect(kInterruptoresApp, contains('feature_ordenar_lojas'));
     });

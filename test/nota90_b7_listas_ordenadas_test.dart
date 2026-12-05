@@ -426,6 +426,34 @@ void main() {
       await _arrumar(t);
     });
 
+    // Revisão B7: o botão vinha escondido até o servidor responder, e nesse
+    // intervalo a lista dos mercados mostrava a fila antiga "Ordenar: Nome /
+    // Avaliação", que depois saltava para o botão novo.
+    testWidgets(
+        'logo no primeiro desenho já está o botão novo, sem piscar a fila antiga',
+        (t) async {
+      await _montar(
+          t, const StoresScreen(initialCategory: BusinessCategory.supermarket));
+      // Sem esperar por nenhuma resposta do servidor.
+      expect(find.byKey(const Key('chip_ordenar')), findsOneWidget);
+      expect(find.text('Ordenar:'), findsNothing);
+      expect(find.text('Avaliação'), findsNothing);
+      await _arrumar(t);
+    });
+
+    testWidgets(
+        'último valor conhecido desligado: o primeiro desenho é o de antes',
+        (t) async {
+      _definicoes['feature_ordenar_lojas'] = false;
+      InterruptoresApp.instance
+          .definirParaTeste({InterruptoresApp.ordenarLojas: false});
+      await _montar(
+          t, const StoresScreen(initialCategory: BusinessCategory.supermarket));
+      expect(find.byKey(const Key('chip_ordenar')), findsNothing);
+      expect(find.text('Ordenar:'), findsOneWidget);
+      await _arrumar(t);
+    });
+
     testWidgets('"Mais pedidos" põe à frente o mercado com mais pedidos',
         (t) async {
       await _montar(

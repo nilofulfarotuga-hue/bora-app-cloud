@@ -138,6 +138,15 @@ class InterruptoresApp {
     return _comoBool(_cache[chave], recurso);
   }
 
+  /// O último valor conhecido de [chave], sem esperar pelo servidor: o que
+  /// está em memória (mesmo que já velho) ou, sem nada lido, o valor de
+  /// recurso. Serve para o PRIMEIRO desenho de um ecrã não piscar; quem o usa
+  /// chama depois [ligado] para confirmar (nota-90 B7, 05/12/2026).
+  bool ligadoAgora(String chave) {
+    final recurso = (_recurso[chave] as bool?) ?? true;
+    return _comoBool(_cache[chave], recurso);
+  }
+
   /// Valor inteiro de [chave] (minutos, por exemplo). Nunca lança.
   Future<int> inteiro(String chave) async {
     await _garantir();

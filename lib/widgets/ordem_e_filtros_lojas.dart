@@ -26,8 +26,9 @@ mixin OrdemEFiltrosLojas<T extends StatefulWidget> on State<T> {
 
   Set<String> _lojasComEntregaGratis = const <String>{};
 
-  /// Interruptor `feature_ordenar_lojas`. Começa em false: o botão só aparece
-  /// depois de o servidor (ou o valor de recurso, ligado) o confirmar.
+  /// Interruptor `feature_ordenar_lojas`. [carregarOrdemEFiltros] põe-lhe logo
+  /// o último valor conhecido (ou o de recurso, ligado), para o ecrã não
+  /// abrir com a fila antiga e saltar para a nova; o servidor confirma depois.
   bool ordenarLigado = false;
 
   OrdemLojas? _escolhaDoCliente;
@@ -47,6 +48,8 @@ mixin OrdemEFiltrosLojas<T extends StatefulWidget> on State<T> {
       });
     });
     final interruptores = InterruptoresApp.instance;
+    // Ainda antes do primeiro desenho (isto corre no initState).
+    ordenarLigado = interruptores.ligadoAgora(InterruptoresApp.ordenarLojas);
     interruptores.ligado(InterruptoresApp.ordenarLojas).then((v) {
       if (mounted && v != ordenarLigado) setState(() => ordenarLigado = v);
     });

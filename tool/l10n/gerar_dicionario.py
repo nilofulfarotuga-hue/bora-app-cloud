@@ -3,11 +3,13 @@
 
 Como funciona
 -------------
-1. Varre lib/ e recolhe TODAS as frases passadas a `.tr` / `.trArgs(`.
-   Essa varredura e a fonte da verdade: o dicionario segue o codigo, nunca o
-   contrario. Uma frase nova num ecra aparece aqui sozinha.
-2. Junta os ficheiros traducoes/*.json (portugues -> ingles).
-3. Escreve lib/l10n/strings_en.dart e diz o que ficou por traduzir.
+1. Varre lib/ e recolhe TODAS as frases passadas a `.tr` / `.trArgs(`, para
+   dizer quais ainda nao tem ingles.
+2. Junta os ficheiros traducoes/*.json (portugues -> ingles). Sao a fonte da
+   verdade do dicionario: nunca se escreve um par a mao no strings_en.dart.
+3. Escreve lib/l10n/strings_en.dart com TODOS os pares dos JSON (tambem os
+   das frases traduzidas por variavel, que a varredura nao ve) e diz o que
+   ficou por traduzir.
 
 Uso
 ---
@@ -170,7 +172,12 @@ def main():
     print("frases pedidas pelo codigo : %d" % len(chaves))
     print("traducoes disponiveis      : %d" % len(traducoes))
     print("SEM INGLES                 : %d" % len(falta))
-    print("traducoes ja nao usadas    : %d" % len(orfas))
+    # 05/12/2026 (nota-90, achado-3): "orfas" aqui quer dizer so que o varrimento nao as
+    # viu coladas a um `.tr`. Muitas estao vivas: frases guardadas numa lista, num modelo ou
+    # num servico e traduzidas mais tarde com `variavel.tr` (ex.: 'Sem gluten' em
+    # models/etiquetas_dieta.dart). Medido nesse dia: 629 nao vistas, 463 delas ainda no
+    # codigo. Por isso o --write deixou de as deitar fora: escreve TODAS as traducoes.
+    print("nao vistas coladas a um .tr: %d (ficam no dicionario)" % len(orfas))
     if falta:
         print("\nSem ingles (mostra o ecra onde apareceu):")
         for k in falta[:40]:
@@ -178,7 +185,7 @@ def main():
 
     if "--write" in sys.argv:
         linhas = ["  %s:\n      %s," % (para_dart(k), para_dart(traducoes[k]))
-                  for k in sorted(chaves) if k in traducoes]
+                  for k in sorted(traducoes)]
         cabecalho = (
             "// GERADO por tool/l10n/gerar_dicionario.py — nao editar a mao.\n"
             "// Para mudar uma traducao, edita tool/l10n/traducoes/*.json e corre:\n"

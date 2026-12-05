@@ -51,6 +51,12 @@ Não há chaves do tipo `cart.add_button`. Isso dá três coisas de graça:
    ```
 4. `flutter test test/l10n_cobertura_test.dart`
 
+Nunca se escreve um par à mão no `strings_en.dart`: o `--write` gera-o inteiro
+a partir dos JSON, e `test/l10n_json_em_dia_test.dart` chumba se os dois não
+forem iguais. (Até 05/12/2026 havia 700 pares só no `.dart` e o gerador
+apagava-os; também deitava fora as frases traduzidas por variável, como
+`etiqueta.tr`. Agora escreve todos os pares dos JSON.)
+
 O teste varre o código outra vez, por conta própria, e chumba se alguma frase
 ficar sem inglês. Não é preciso lembrar-se de nada: se te esqueceres do passo 2,
 o teste diz-te qual é a frase e em que ecrã está.

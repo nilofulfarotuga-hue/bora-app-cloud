@@ -450,6 +450,8 @@ void main() {
         InterruptoresApp.modoOcupadoParceiro,
         // 17/11/2026: "Quando chamamos o estafeta?" (lojas que não são de comida).
         InterruptoresApp.quandoChamarParceiro,
+        // nota-90 B3 (05/12/2026): rastro do fecho da app (achado-11).
+        InterruptoresApp.rastoSaidaApp,
       };
       expect(kInterruptoresApp, doCodigo);
     });

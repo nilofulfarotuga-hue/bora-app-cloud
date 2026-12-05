@@ -356,7 +356,7 @@ class _CrashCard extends StatelessWidget {
       'Versão: ${row['app_version'] ?? '—'}',
       'Aparelho: ${row['device_model'] ?? '—'}',
       'Sistema: ${row['android_version'] ?? '—'}',
-      'Rota: ${row['route'] ?? '—'} · Ecrã: ${row['screen'] ?? '—'}',
+      'Rota: ${row['route'] ?? '—'} · Tela: ${row['screen'] ?? '—'}',
       'Push (GMS): ${row['gms_status'] ?? '—'}',
       'Utilizador: ${row['user_id'] ?? '—'}',
       'Quando: ${_fmtDateTime(row['created_at'])}',
@@ -479,7 +479,7 @@ class _FechosAgrupados extends StatelessWidget {
                 ),
                 child: Text(
                   '${rows.length} fecho(s) em ${grupos.length} grupo(s) '
-                  '(telemóvel + motivo). Toque num grupo para ver cada vez.',
+                  '(celular + motivo). Toque num grupo para ver cada vez.',
                   style: const TextStyle(
                       fontWeight: FontWeight.w700, fontSize: 13),
                 ),
@@ -580,7 +580,7 @@ String nomeMotivoFecho(String motivo) => switch (motivo) {
       'EXCESSIVE_RESOURCE_USAGE' =>
         'Gastou bateria/CPU demais (EXCESSIVE_RESOURCE_USAGE)',
       'INITIALIZATION_FAILURE' => 'Falhou ao abrir (INITIALIZATION_FAILURE)',
-      'FECHO_INESPERADO' => 'Fechou com o ecrã aberto (iPhone/Android antigo)',
+      'FECHO_INESPERADO' => 'Fechou com a tela aberta (iPhone/Android antigo)',
       _ => motivo,
     };
 

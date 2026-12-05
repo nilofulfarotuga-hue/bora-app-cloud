@@ -236,6 +236,9 @@ class WalletTx {
         return 'Cashback';
       case 'referral':
         return 'Referral';
+      // nota-90 B14 (05/12/2026)
+      case 'gift_card':
+        return 'Cartão-presente';
       // Sessão 3B
       case 'debit':
         return 'Débito pós-entrega';

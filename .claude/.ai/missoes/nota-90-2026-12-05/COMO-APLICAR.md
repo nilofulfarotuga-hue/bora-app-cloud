@@ -87,3 +87,21 @@ Depois de aplicar cada um:
   bloco de rollback que deixa 0 tokens) e `saida_prova_revisor.txt` (24 OK, fronteiras e
   corrida). Revisor de dinheiro: aprovado com correções (notas no e2e_log do B15).
 - Voltar atrás: está no cabeçalho do ficheiro ("COMO SE REVERTE").
+
+## 5. Bloco 14 — presente e cartão-presente (ISTO MEXE EM DINHEIRO)
+
+- Ficheiro: `supabase/migrations/PROPOSTA_20261205_nota90_b14_presente_cartao.sql`
+- Nome da migração: `nota90_b14_presente_cartao`
+- Não foi submetido: bloco de dinheiro (vende cartões pela Stripe e credita a Carteira Bora
+  pela função oficial `wallet_credit_generic`, que ganha o tipo `gift_card` e uma chave única).
+- Depois do SQL: publicar as Edge functions `cartao-presente-pagamento` e
+  `cartao-presente-confirmar` e a página `web/presente.html`; prova real antes de ligar
+  (comprar um cartão de 5 € e resgatá-lo noutra conta).
+- Nasce DESLIGADO: `feature_enviar_presente`, `feature_cartao_presente` (app e servidor).
+- Prova local já feita: `docs/propostas/nota-90-2026-12-05/b14/saida_prova.txt` (206 OK,
+  corridas e rollback). Revisor de dinheiro: aprovado com correções.
+- Decisão do dono: `cartao_presente_resgate_proprio` nasce true (quem compra pode resgatar o
+  próprio cartão); devolução feita direto na Stripe não trava o cartão (regra de operação no
+  `DINHEIRO.md`).
+- Voltar atrás: `docs/propostas/nota-90-2026-12-05/b14/reverter_b14.sql` (não usar a função
+  antiga do repo: dava a qualquer conta poder de creditar a própria carteira).

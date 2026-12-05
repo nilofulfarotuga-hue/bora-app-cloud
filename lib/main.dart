@@ -98,6 +98,7 @@ import 'screens/admin/admin_bloqueios_screen.dart';
 import 'screens/admin/admin_carwash_screen.dart';
 import 'screens/admin/admin_encomendas_telefone_screen.dart';
 import 'screens/admin/admin_reativacao_screen.dart';
+import 'screens/admin/admin_cartoes_presente_screen.dart';
 import 'screens/admin/admin_support_escalations_screen.dart';
 import 'screens/admin/admin_support_tickets_screen.dart';
 import 'screens/admin/admin_cancellations_screen.dart';
@@ -131,6 +132,7 @@ import 'screens/driver_signup_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/partner_entry_screen.dart';
 import 'screens/deep_link_store_screen.dart';
+import 'screens/cartao_presente/cartao_presente_resgatar_screen.dart';
 import 'screens/qr_client_signup_screen.dart';
 import 'screens/reset_password_screen.dart';
 import 'screens/role_screen.dart';
@@ -1345,6 +1347,9 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
           '/admin/bloqueios': (_) => const AdminBloqueiosScreen(),
           '/admin/tvde/chats': (_) => const AdminTvdeChatsScreen(),
           '/admin/reativacao': (_) => const AdminReativacaoScreen(),
+          // nota-90 B14: destino dos avisos de cartão-presente (por rever,
+          // devolução por fechar).
+          '/admin/cartoes-presente': (_) => const AdminCartoesPresenteScreen(),
           // BLOCO D (2026-07-28) — QR codes impressos apontam para
           // https://bora-app-web.pages.dev/#/registo-cliente. URL CANÓNICA:
           // não renomear. Cai directo no registo de cliente (quem lê o cartaz
@@ -1378,6 +1383,21 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
                   settings: settings,
                 );
               }
+            }
+          }
+          // nota-90 B14 (05/12/2026): link de um cartão-presente,
+          //   /#/cartao/{código}   — URL CANÓNICA, está nos links já enviados.
+          if (name.startsWith(CartaoPresenteResgatarScreen.prefixo)) {
+            final codigo = Uri.decodeComponent(name
+                .substring(CartaoPresenteResgatarScreen.prefixo.length)
+                .split(RegExp(r'[?#]'))
+                .first);
+            if (codigo.isNotEmpty) {
+              return MaterialPageRoute<void>(
+                builder: (_) =>
+                    CartaoPresenteResgatarScreen(codigoInicial: codigo),
+                settings: settings,
+              );
             }
           }
           if (name.startsWith(ResetPasswordScreen.routeName)) {

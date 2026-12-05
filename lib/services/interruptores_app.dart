@@ -75,6 +75,12 @@ class InterruptoresApp {
   // paga é o servidor; na app o interruptor só liga a frase da garantia.
   // Nasce DESLIGADO.
   static const garantiaPontualidade = 'feature_garantia_pontualidade';
+  // 05/12/2026 (nota-90 B14): "Enviar como presente" no checkout e o
+  // cartão-presente Bora. Nascem DESLIGADOS na app e no servidor: as funções
+  // deles só existem depois da migração do bloco.
+  static const enviarPresente = 'feature_enviar_presente';
+  static const presenteApagarDias = 'presente_apagar_dias';
+  static const cartaoPresente = 'feature_cartao_presente';
 
   /// Valor de recurso quando o servidor não responde.
   static const Map<String, Object> _recurso = <String, Object>{
@@ -104,6 +110,9 @@ class InterruptoresApp {
     preferenciasNotificacoes: false,
     temposJustos: false,
     garantiaPontualidade: false,
+    enviarPresente: false,
+    presenteApagarDias: 7,
+    cartaoPresente: false,
   };
 
   final Map<String, Object?> _cache = <String, Object?>{};

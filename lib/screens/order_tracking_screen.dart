@@ -27,6 +27,7 @@ import '../widgets/foto_prova_entrega.dart';
 import '../widgets/fatura_nif_pedido.dart';
 import '../widgets/partilhar_localizacao_card.dart';
 import '../widgets/partilhar_seguimento.dart';
+import '../widgets/presente_pedido.dart';
 import '../widgets/pedido_agendado_aviso.dart';
 // M10 2.12 (09/11/2026): mesmo texto de prazo do diálogo de reembolso.
 import '../widgets/refund_choice_dialog.dart'
@@ -856,6 +857,9 @@ class _BottomCardState extends State<_BottomCard> {
                     metodoPagamento: order.paymentMethod),
                 // ── NIF que não ficou na fatura: "Tentar de novo" ────────
                 FaturaNifAviso(order: order),
+                // ── nota-90 B14: é um presente — partilhar o link ────────
+                PresenteDoPedidoCartao(
+                    key: ValueKey('presente_${order.id}'), order: order),
                 // ── Order code + status ──────────────────────────────────
                 Row(
                   children: [

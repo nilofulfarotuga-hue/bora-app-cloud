@@ -26,6 +26,8 @@ import '../utils/cart_feedback.dart';
 import '../utils/lupa_sugestoes.dart';
 import '../utils/pesquisa_lupa.dart';
 import '../utils/pesquisa_resultados.dart';
+import '../widgets/avaliacoes/etiqueta_mais_gostado.dart';
+import '../widgets/avaliacoes/nota_loja_avaliacoes.dart';
 import '../widgets/aviso_da_loja.dart';
 import '../widgets/lupa_sugestoes_painel.dart';
 import '../widgets/pesquisa_sem_resultado.dart';
@@ -935,7 +937,10 @@ class _StoreHeader extends StatelessWidget {
             isPartner: isPartner,
           );
     // `model` é campo (não promove com o null-check) — bang seguro sob o guard.
-    final rating = model == null ? null : store.avgRatingFor(model!.id);
+    // nota-90 · B6: sem as avaliações carregadas na loja, vale a média que já vem na lista.
+    final rating = model == null
+        ? null
+        : (store.avgRatingFor(model!.id) ?? model!.avgRating);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1003,11 +1008,14 @@ class _StoreHeader extends StatelessWidget {
             spacing: 12,
             runSpacing: 4,
             children: [
-              if (rating != null)
-                _HeaderChip(
-                  icon: Icons.star_rounded,
-                  label: rating.toStringAsFixed(1),
-                  iconColor: Colors.amber.shade700,
+              // nota-90 · B6: tocar na nota abre as avaliações da loja (com o
+              // interruptor desligado é só a nota, como antes).
+              if (rating != null && model != null)
+                NotaLojaAvaliacoes(
+                  restaurantId: model!.id,
+                  restaurantName: name,
+                  media: rating,
+                  total: model!.ratingsCount,
                 ),
               // 26/10 (item 4): loja fechada nunca mostra tempo de entrega.
               if (model?.fechadaParaCliente ?? false)
@@ -1048,18 +1056,17 @@ class _StoreHeader extends StatelessWidget {
 }
 
 class _HeaderChip extends StatelessWidget {
-  const _HeaderChip({required this.icon, required this.label, this.iconColor});
+  const _HeaderChip({required this.icon, required this.label});
 
   final IconData icon;
   final String label;
-  final Color? iconColor;
 
   @override
   Widget build(BuildContext context) {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 14, color: iconColor ?? AppColors.textSecondary),
+        Icon(icon, size: 14, color: AppColors.textSecondary),
         const SizedBox(width: 3),
         Text(
           label,
@@ -1668,6 +1675,10 @@ class _SectionProductCard extends StatelessWidget {
                         ),
                       ],
                       _ResumoOpcoesProduto(product: product),
+                      // nota-90 · B6: um dos (até 3) pratos mais gostados da loja.
+                      EtiquetaMaisGostadoSe(
+                          restaurantId: product.restaurantId,
+                          productId: product.id),
                       // Etiquetas do menu (adendo 4 · item 5).
                       EtiquetasDietaChips(
                           etiquetas: product.dietTags, compacto: true),

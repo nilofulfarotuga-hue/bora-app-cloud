@@ -106,6 +106,29 @@ Depois de aplicar cada um:
 - Voltar atrás: `docs/propostas/nota-90-2026-12-05/b14/reverter_b14.sql` (não usar a função
   antiga do repo: dava a qualquer conta poder de creditar a própria carteira).
 
+## 6. Bloco 9 — Descobrir (coleções de lojas e listas prontas)
+
+- Ficheiro: `supabase/migrations/PROPOSTA_20261205_nota90_b9_descobrir.sql`
+- Nome da migração: `nota90_b9_descobrir`. Não mexe em dinheiro (só lê catálogo e
+  pedidos entregues, sem contagens nem dados de clientes).
+- Nasce DESLIGADO (`feature_descobrir` false no SQL e na app). Liga-se no painel:
+  Clientes > Descobrir.
+- Prova local: `docs/propostas/nota-90-2026-12-05/b9/saida_prova.txt` (58 OK).
+- Voltar atrás: está no cabeçalho do ficheiro.
+
+## 7. Bloco 10 — página inicial viva (hora, tempo e feriados)
+
+- Ficheiro: `supabase/migrations/PROPOSTA_20261205_nota90_b10_inicio_vivo.sql`
+- Nome da migração: `nota90_b10_inicio_vivo`. Não mexe em dinheiro.
+- Nasce DESLIGADO (`feature_inicio_vivo` false no SQL e na app). Liga-se no painel:
+  Clientes > Página inicial viva.
+- Depois do SQL: publicar a Edge function `tempo-guarda` (o cron do tempo chama-a de 30 em
+  30 min).
+- Sem nada do clube de futebol da cidade (ordem do Danilo, adendo 3; teste
+  `test/nota90_sem_clube_test.dart`).
+- Prova local: `docs/propostas/nota-90-2026-12-05/b10/saida_prova.txt` (112 OK).
+- Voltar atrás: está no cabeçalho do ficheiro.
+
 ## Estado em 05/12/2026 ~18:45 UTC
 
 - B7 e B6 JÁ APLICADOS em produção pela Claude.ai às 15:42, com autorização do Danilo ("autorizo

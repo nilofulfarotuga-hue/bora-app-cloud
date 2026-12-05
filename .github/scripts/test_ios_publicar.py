@@ -179,6 +179,38 @@ class NotasJaPublicadas(ComApple):
         self.assertEqual(usadas, {})
         self.assertIn("::warning::", saida)
 
+    def test_rede_a_cair_logo_na_lista_avisa_e_devolve_vazio(self):
+        # achado-19: ConnectTimeout/ReadTimeout sao EXCECOES, nao respostas 5xx.
+        for erro in (ip.requests.exceptions.ConnectTimeout("sem ligacao"),
+                     ip.requests.exceptions.ReadTimeout("a Apple nao respondeu")):
+            apple = Apple([])
+
+            def get(path, _erro=erro, **p):
+                raise _erro
+            apple.get = get
+            self.ligar(apple, [])
+            usadas, saida = self.correr(ip.notas_ja_publicadas, "ALVO")
+            self.assertEqual(usadas, {})
+            self.assertIn("::warning::", saida)
+            self.assertIn(type(erro).__name__, saida)
+
+    def test_rede_a_cair_a_meio_devolve_o_que_ja_tinha_lido(self):
+        apple = Apple([
+            ("v39", "1.0.39", "READY_FOR_SALE", {"pt-PT": NOTA_VELHA}),
+            ("v38", "1.0.38", "REPLACED_WITH_NEW_VERSION", {"pt-PT": "outra nota"}),
+        ])
+        get_bom = apple.get
+
+        def get(path, **p):
+            if "/v38/" in path:
+                raise ip.requests.exceptions.ReadTimeout("a Apple nao respondeu")
+            return get_bom(path, **p)
+        apple.get = get
+        self.ligar(apple, [])
+        usadas, saida = self.correr(ip.notas_ja_publicadas, "ALVO")
+        self.assertEqual(usadas, {"pt-PT": {ip.sem_espacos(NOTA_VELHA)}})
+        self.assertIn("::warning::", saida)
+
 
 class EscreverNotas(ComApple):
     def test_nota_nova_e_escrita_e_lida_de_volta(self):
@@ -213,6 +245,22 @@ class EscreverNotas(ComApple):
         self.correr(ip.escrever_notas, "ALVO", "1.0.40")
         self.assertEqual(dict(apple.patches),
                          {"pt-PT": NOTA_NOVA, "en-US": "New: sizes on the dish card."})
+
+    def test_rede_a_cair_ao_ver_as_notas_antigas_nao_impede_de_escrever(self):
+        # achado-19: a build ja esta ligada; um timeout aqui nao pode matar o resto.
+        apple = Apple([("ALVO", "1.0.40", "PREPARE_FOR_SUBMISSION", {}),
+                       ("v39", "1.0.39", "READY_FOR_SALE", {"pt-PT": NOTA_VELHA})])
+        get_bom = apple.get
+
+        def get(path, **p):
+            if path.endswith("/appStoreVersions"):
+                raise ip.requests.exceptions.ConnectTimeout("sem ligacao")
+            return get_bom(path, **p)
+        apple.get = get
+        self.ligar(apple, [_pasta({"whatsnew-pt-PT": NOTA_NOVA})])
+        _, saida = self.correr(ip.escrever_notas, "ALVO", "1.0.40")
+        self.assertEqual(apple.patches, [("pt-PT", NOTA_NOVA)])
+        self.assertIn("::warning::", saida)
 
     def test_sem_ficheiros_de_notas_nao_escreve_nada(self):
         apple = Apple([("ALVO", "1.0.40", "PREPARE_FOR_SUBMISSION", {})])

@@ -311,30 +311,35 @@ def escolher_nota(loc, notas, ja_usadas):
 
 def notas_ja_publicadas(vid_atual, quantas=5):
     """{idioma: {notas}} das `quantas` versoes mais recentes ja entregues a
-    Apple (a que se esta a preparar nao conta). So le; se a Apple falhar,
-    avisa e devolve o que conseguiu - as notas escrevem-se na mesma."""
+    Apple (a que se esta a preparar nao conta). So le; se a Apple falhar
+    (resposta de erro OU rede a cair/demorar), avisa e devolve o que
+    conseguiu - as notas escrevem-se na mesma."""
     usadas = {}
-    c, j = get("/v1/apps/%s/appStoreVersions" % APP,
-               **{"fields[appStoreVersions]": "versionString,appStoreState", "limit": "50"})
-    if c != 200:
-        print("::warning::nao consegui ver as notas das versoes anteriores (%s): %s"
-              % (c, erro_apple(j)))
-        return usadas
-    outras = [d for d in j.get("data", [])
-              if d["id"] != vid_atual and d["attributes"].get("appStoreState") not in EDITAVEL]
-    outras.sort(key=lambda d: _chave_versao(d["attributes"].get("versionString") or ""),
-                reverse=True)
-    for d in outras[:quantas]:
-        c, r = get("/v1/appStoreVersions/%s/appStoreVersionLocalizations" % d["id"],
-                   **{"fields[appStoreVersionLocalizations]": "locale,whatsNew"})
+    try:
+        c, j = get("/v1/apps/%s/appStoreVersions" % APP,
+                   **{"fields[appStoreVersions]": "versionString,appStoreState", "limit": "50"})
         if c != 200:
-            print("::warning::nao li as notas da versao %s (%s)"
-                  % (d["attributes"].get("versionString"), c))
-            continue
-        for loc in r.get("data", []):
-            texto = sem_espacos(loc["attributes"].get("whatsNew"))
-            if texto:
-                usadas.setdefault(loc["attributes"]["locale"], set()).add(texto)
+            print("::warning::nao consegui ver as notas das versoes anteriores (%s): %s"
+                  % (c, erro_apple(j)))
+            return usadas
+        outras = [d for d in j.get("data", [])
+                  if d["id"] != vid_atual and d["attributes"].get("appStoreState") not in EDITAVEL]
+        outras.sort(key=lambda d: _chave_versao(d["attributes"].get("versionString") or ""),
+                    reverse=True)
+        for d in outras[:quantas]:
+            c, r = get("/v1/appStoreVersions/%s/appStoreVersionLocalizations" % d["id"],
+                       **{"fields[appStoreVersionLocalizations]": "locale,whatsNew"})
+            if c != 200:
+                print("::warning::nao li as notas da versao %s (%s)"
+                      % (d["attributes"].get("versionString"), c))
+                continue
+            for loc in r.get("data", []):
+                texto = sem_espacos(loc["attributes"].get("whatsNew"))
+                if texto:
+                    usadas.setdefault(loc["attributes"]["locale"], set()).add(texto)
+    except Exception as e:  # leitura de cortesia: nunca trava a publicacao
+        print("::warning::nao consegui ver as notas das versoes anteriores (%s: %s) - "
+              "sigo com o que ja li." % (type(e).__name__, e))
     return usadas
 
 

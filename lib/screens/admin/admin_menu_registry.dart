@@ -96,6 +96,7 @@ import 'admin_autorizacoes_screen.dart';
 import 'admin_sentinela_screen.dart';
 import 'admin_licoes_robos_screen.dart';
 import 'admin_crash_logs_screen.dart';
+import 'admin_espelho_fotos_screen.dart';
 import 'admin_pagamentos_presos_screen.dart';
 import 'admin_mbway_falhas_screen.dart';
 import 'admin_stripe_contas_screen.dart';
@@ -511,6 +512,17 @@ List<AdminMenuSection> adminMenuSections() => [
       color: Colors.red.shade700,
       builder: () => const AdminMbwayFalhasScreen(),
       keywords: const ['mbway', 'mb way', 'falha', 'falhas', 'falhou', 'recusado', 'pagamento', 'alerta', 'taxa'],
+    ),
+    // nota-90 B2 (05/12/2026): fotos dos produtos copiadas para o nosso servidor.
+    AdminMenuItem(
+      id: 'operacao_fotos_nosso_servidor',
+      title: 'Fotos no nosso servidor',
+      subtitle: 'Quantas fotos de produtos já foram copiadas das lojas de origem para o nosso servidor, o que falhou e por quê',
+      icon: Icons.cloud_done_outlined,
+      color: Colors.green.shade700,
+      builder: () => const AdminEspelhoFotosScreen(),
+      keywords: const ['foto', 'fotos', 'imagem', 'imagens', 'espelho', 'copiar', 'servidor', 'glovo', 'uber', 'auchan', 'produto', 'sem foto'],
+      badge: 'novo',
     ),
     AdminMenuItem(
       id: 'operacao_lembretes',

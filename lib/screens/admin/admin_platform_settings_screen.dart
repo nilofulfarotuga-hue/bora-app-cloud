@@ -281,6 +281,7 @@ class _AdminPlatformSettingsScreenState extends State<AdminPlatformSettingsScree
     if (_isCancelKey(key)) return true; // Bloco 4 — editável com auditoria
     if (kInterruptoresApp.contains(key)) return true; // adendo 4 (29/10/2026)
     if (kChavesAlertaMbway.contains(key)) return true; // achado-9 (05/12/2026)
+    if (kChavesEspelhoFotos.contains(key)) return true; // nota-90 B2 (05/12/2026)
     // [melhorias-paridade 26/10] Interruptores da vitrine do cliente (ver sem
     // conta, sessão de convidado, faixas da loja…). Nenhum mexe em valor
     // cobrado ou pago.
@@ -1204,6 +1205,17 @@ const List<String> kChavesAlertaMbway = <String>[
   'mbway_alerta_falha_ativo',
   'mbway_alerta_falha_pct',
   'mbway_alerta_falha_min_tentativas',
+];
+
+/// [nota-90 B2 · 05/12/2026] As 3 definições do robô que copia as fotos dos
+/// produtos para o nosso servidor (ligar, fotos por minuto, tentativas por
+/// foto). Nenhuma mexe em dinheiro. A lista de origens (`espelho_fotos_hosts`)
+/// não se edita aqui de propósito: um domínio errado punha o robô a buscar
+/// fotos onde não deve.
+const List<String> kChavesEspelhoFotos = <String>[
+  'espelho_fotos_ativo',
+  'espelho_fotos_lote',
+  'espelho_fotos_max_tentativas',
 ];
 
 /// [m1-dinheiro-favores · 08/11/2026] Chaves que mexem em dinheiro mas não têm

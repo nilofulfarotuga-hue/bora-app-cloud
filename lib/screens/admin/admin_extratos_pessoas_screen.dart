@@ -11,6 +11,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../config/app_colors.dart';
 import '../../services/admin_export_service.dart';
 import '../../widgets/extrato_prestador_section.dart';
+import '../../widgets/ganhos_semana_resumo.dart';
 
 class AdminExtratosPessoasScreen extends StatefulWidget {
   const AdminExtratosPessoasScreen({super.key});
@@ -182,7 +183,13 @@ class _AdminExtratoPrestadorPage extends StatelessWidget {
       ),
       body: ListView(
         padding: const EdgeInsets.all(12),
-        children: [ExtratoPrestadorSection(userId: userId, admin: true)],
+        children: [
+          // ganhos-simples 04/12/2026: primeiro o resumo que a pessoa vê na
+          // app (semana, gráfico, acerto); por baixo, o extrato inteiro.
+          GanhosSemanaResumo(userId: userId, admin: true),
+          const SizedBox(height: 16),
+          ExtratoPrestadorSection(userId: userId, admin: true),
+        ],
       ),
     );
   }

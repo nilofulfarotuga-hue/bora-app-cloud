@@ -5729,6 +5729,7 @@ const Map<String, String> kStringsEn = <String, String>{
   'Ainda não fazemos limpezas tão longe da Guarda.': "We don't do cleanings that far from Guarda yet.",
   'Ainda não fazemos limpezas a mais de {0} km da Guarda.': "We don't do cleanings more than {0} km from Guarda yet.",
   'inclui {0} de deslocação': 'includes {0} travel fee',
+  'Sem talões neste período.': 'No receipts in this period.',
   // Limpeza em equipa (19/11/2026)
   "+ {0} × {1}": "+ {0} × {1}",
   "A que escolheres fica na equipa; as outras vagas vão para as primeiras disponíveis.": "The one you choose joins the team; the other spots go to the first available.",

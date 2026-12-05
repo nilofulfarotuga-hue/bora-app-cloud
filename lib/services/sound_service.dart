@@ -4,6 +4,11 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 
+import 'incoming_job_alert.dart' show SomBora;
+
+// Quem importa o serviço de som recebe também a lista dos sons.
+export 'incoming_job_alert.dart' show SomBora;
+
 /// Plays a looping alert tone until explicitly stopped.
 /// Safe to call [playLoop] multiple times — idempotent while already playing.
 ///
@@ -28,10 +33,24 @@ class SoundService {
 
   static AudioPlayer get _leitorWeb => _leitorPartilhadoWeb ??= AudioPlayer();
 
+  /// [Sons do Bora 05/12/2026] Na web há também um leitor por SOM. Trocar o
+  /// ficheiro de um leitor deita o elemento `<audio>` fora e cria outro
+  /// (audioplayers_web, `setUrl` → `recreateNode`), que no Safari nasce por
+  /// desbloquear. Por isso cada som tem o seu elemento, tocado em silêncio no
+  /// primeiro toque na página, e nunca mais muda de ficheiro. Se um som ainda
+  /// não estiver desbloqueado, toca-se o alerta antigo no leitor de sempre.
+  static final Map<SomBora, AudioPlayer> _leitoresWebPorSom =
+      <SomBora, AudioPlayer>{};
+  static final Set<SomBora> _sonsWebDesbloqueados = <SomBora>{};
+
+  static const String _ficheiroAntigo = 'sounds/bora_alert.wav';
+
   /// Na web o leitor é partilhado; nos telemóveis cada instância tem o seu.
   final bool _partilhado;
   final AudioPlayer _player;
   final List<StreamSubscription<dynamic>> _subs = [];
+  final Set<AudioPlayer> _ouvidos = <AudioPlayer>{};
+  AudioPlayer? _ativo;
   bool _isPlaying = false;
 
   bool get isPlaying => _isPlaying;
@@ -43,15 +62,23 @@ class SoundService {
   SoundService({bool? partilharLeitor})
       : _partilhado = partilharLeitor ?? kIsWeb,
         _player = (partilharLeitor ?? kIsWeb) ? _leitorWeb : AudioPlayer() {
+    _ouvir(_player);
+  }
+
+  /// Liga esta instância aos eventos de [leitor] (uma vez por leitor).
+  void _ouvir(AudioPlayer leitor) {
+    if (!_ouvidos.add(leitor)) return;
     // Reset flag when the player stops naturally (e.g. end of single-shot).
-    _subs.add(_player.onPlayerComplete.listen((_) {
+    _subs.add(leitor.onPlayerComplete.listen((_) {
+      if (!identical(_ativo ?? _player, leitor)) return;
       _isPlaying = false;
       debugPrint('SoundService: player completed naturally');
     }, onError: _onPlayerError));
     // Reset flag on any external stop (audio focus lost, phone call, background).
     // Without this, _isPlaying stays true after interruption and the next
     // playLoop() call returns early, silently missing the alert.
-    _subs.add(_player.onPlayerStateChanged.listen((state) {
+    _subs.add(leitor.onPlayerStateChanged.listen((state) {
+      if (!identical(_ativo ?? _player, leitor)) return;
       if (state == PlayerState.stopped || state == PlayerState.completed) {
         if (_isPlaying) {
           _isPlaying = false;
@@ -59,6 +86,38 @@ class SoundService {
         }
       }
     }, onError: _onPlayerError));
+  }
+
+  /// O leitor e o ficheiro para tocar [som]. Telemóvel: o leitor da instância
+  /// toca qualquer ficheiro. Web: o leitor desse som, se já foi desbloqueado;
+  /// senão o leitor de sempre com o alerta antigo (nunca fica mudo).
+  ({AudioPlayer leitor, String ficheiro}) _oQueTocar(SomBora? som) {
+    if (som == null) return (leitor: _player, ficheiro: _ficheiroAntigo);
+    if (!_partilhado) return (leitor: _player, ficheiro: som.mp3);
+    final doSom = _leitoresWebPorSom[som];
+    if (doSom == null || !_sonsWebDesbloqueados.contains(som)) {
+      return (leitor: _player, ficheiro: _ficheiroAntigo);
+    }
+    _ouvir(doSom);
+    return (leitor: doSom, ficheiro: som.mp3);
+  }
+
+  /// Testes: o ficheiro que [som] tocaria agora nesta instância.
+  @visibleForTesting
+  String ficheiroPara(SomBora? som) => _oQueTocar(som).ficheiro;
+
+  /// Testes: marca [som] como desbloqueado na web (sem navegador).
+  @visibleForTesting
+  static void marcarSomWebDesbloqueado(SomBora som, {AudioPlayer? leitor}) {
+    if (leitor != null) _leitoresWebPorSom[som] = leitor;
+    _sonsWebDesbloqueados.add(som);
+  }
+
+  /// Testes: esquece os desbloqueios da web.
+  @visibleForTesting
+  static void esquecerSonsWeb() {
+    _leitoresWebPorSom.clear();
+    _sonsWebDesbloqueados.clear();
   }
 
   /// Modo de fim de um toque único. Na web NUNCA `release`: libertar deita o
@@ -75,7 +134,11 @@ class SoundService {
   /// Idempotente.
   static void instalarDesbloqueioWeb() {
     if (!kIsWeb || _desbloqueio != null) return;
-    final d = _desbloqueio = DesbloqueioAudioWeb(_tocarSilencioNoLeitorWeb);
+    final d = _desbloqueio = DesbloqueioAudioWeb(() {
+      final antigo = _tocarSilencioNoLeitorWeb();
+      _desbloquearSonsDoBoraNaWeb();
+      return antigo;
+    });
     GestureBinding.instance.pointerRouter.addGlobalRoute(d.tratar);
   }
 
@@ -88,13 +151,36 @@ class SoundService {
     try {
       await p.stop();
       await p.setReleaseMode(ReleaseMode.stop);
-      await p.play(AssetSource('sounds/bora_alert.wav'), volume: 0.0);
+      await p.play(AssetSource(_ficheiroAntigo), volume: 0.0);
       await Future<void>.delayed(const Duration(milliseconds: 300));
       await p.stop();
       await p.setVolume(1.0);
       debugPrint('SoundService: leitor partilhado da web desbloqueado');
     } catch (e) {
       debugPrint('SoundService: desbloqueio web => $e');
+    }
+  }
+
+  /// [05/12/2026] No mesmo toque, desbloqueia um leitor por som do Bora, cada
+  /// um com o SEU ficheiro (o desbloqueio do Safari é por elemento). Corre em
+  /// paralelo com o do alerta antigo e nunca o atrasa; um som que falhe fica
+  /// só por desbloquear (toca o alerta antigo no lugar dele).
+  static void _desbloquearSonsDoBoraNaWeb() {
+    for (final som in SomBora.values) {
+      if (_sonsWebDesbloqueados.contains(som)) continue;
+      unawaited(() async {
+        try {
+          final p = _leitoresWebPorSom[som] ??= AudioPlayer();
+          await p.setReleaseMode(ReleaseMode.stop);
+          await p.play(AssetSource(som.mp3), volume: 0.0);
+          await Future<void>.delayed(const Duration(milliseconds: 300));
+          await p.stop();
+          await p.setVolume(1.0);
+          _sonsWebDesbloqueados.add(som);
+        } catch (e) {
+          debugPrint('SoundService: desbloqueio web de ${som.chave} => $e');
+        }
+      }());
     }
   }
 
@@ -114,7 +200,7 @@ class SoundService {
       _retrying = true;
       unawaited(Future<void>.delayed(const Duration(milliseconds: 500), () {
         _retrying = false;
-        return playLoop();
+        return playLoop(som: _somDoCiclo);
       }));
     }
   }
@@ -133,27 +219,32 @@ class SoundService {
     ),
   );
 
-  Future<void> _usarFluxoDoAlarme() async {
+  Future<void> _usarFluxoDoAlarme(AudioPlayer leitor) async {
     if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
     try {
-      await _player.setAudioContext(_contextoAlarmeAndroid);
+      await leitor.setAudioContext(_contextoAlarmeAndroid);
     } catch (e) {
       debugPrint('SoundService: contexto de alarme => $e');
     }
   }
 
-  Future<void> playLoop() async {
+  SomBora? _somDoCiclo;
+
+  /// Toca em ciclo até [stop]. [som] é uma das chamadas do Bora
+  /// ([SomBora.chamada] para estafeta/prestador, [SomBora.chamadaParceiro]
+  /// para a loja); sem [som] toca o alerta antigo (TVDE e admin).
+  Future<void> playLoop({SomBora? som}) async {
     if (_isPlaying) return;
     _isPlaying = true;
-    debugPrint('SoundService: starting loop playback');
+    _somDoCiclo = som;
+    debugPrint('SoundService: starting loop playback (${som?.chave ?? 'antigo'})');
     try {
-      await _player.stop();
-      await _usarFluxoDoAlarme();
-      await _player.setReleaseMode(ReleaseMode.loop);
-      await _player.play(
-        AssetSource('sounds/bora_alert.wav'),
-        volume: 1.0,
-      );
+      await _pararTodos();
+      final t = _oQueTocar(som);
+      _ativo = t.leitor;
+      await _usarFluxoDoAlarme(t.leitor);
+      await t.leitor.setReleaseMode(ReleaseMode.loop);
+      await t.leitor.play(AssetSource(t.ficheiro), volume: 1.0);
       debugPrint('SoundService: loop started');
     } catch (e) {
       _isPlaying = false;
@@ -161,18 +252,32 @@ class SoundService {
     }
   }
 
-  Future<void> playOnce() async {
-    debugPrint('SoundService: playing once');
+  /// Toca uma vez. [som] é o som do tipo de aviso; sem [som] toca o alerta
+  /// antigo.
+  Future<void> playOnce({SomBora? som}) async {
+    debugPrint('SoundService: playing once (${som?.chave ?? 'antigo'})');
     try {
-      await _player.stop();
-      await _player.setReleaseMode(_modoToqueUnico);
-      await _player.play(
-        AssetSource('sounds/bora_alert.wav'),
-        volume: 1.0,
-      );
+      await _pararTodos();
+      final t = _oQueTocar(som);
+      _ativo = t.leitor;
+      // Na web o leitor do som nunca se liberta (ficava por desbloquear).
+      await t.leitor.setReleaseMode(
+          identical(t.leitor, _player) ? _modoToqueUnico : ReleaseMode.stop);
+      await t.leitor.play(AssetSource(t.ficheiro), volume: 1.0);
     } catch (e) {
       debugPrint('SoundService: playOnce error => $e');
     }
+  }
+
+  /// Pára o leitor que esta instância tem a tocar (e o de sempre).
+  Future<void> _pararTodos() async {
+    final ativo = _ativo;
+    if (ativo != null && !identical(ativo, _player)) {
+      try {
+        await ativo.stop();
+      } catch (_) {}
+    }
+    await _player.stop();
   }
 
   /// [Web 16/09] O iOS (e o Chrome) só deixam tocar som depois de um gesto do
@@ -183,9 +288,11 @@ class SoundService {
     try {
       await _player.stop();
       await _player.setReleaseMode(_modoToqueUnico);
-      await _player.play(AssetSource('sounds/bora_alert.wav'), volume: 0.0);
+      await _player.play(AssetSource(_ficheiroAntigo), volume: 0.0);
       await Future<void>.delayed(const Duration(milliseconds: 300));
       await _player.stop();
+      // [05/12/2026] E os sons do Bora que ainda faltarem (cada um no seu leitor).
+      if (_partilhado) _desbloquearSonsDoBoraNaWeb();
       debugPrint('SoundService: áudio desbloqueado após toque');
     } catch (e) {
       debugPrint('SoundService: desbloquear áudio => $e');
@@ -196,7 +303,7 @@ class SoundService {
     _isPlaying = false;
     debugPrint('SoundService: stopping');
     try {
-      await _player.stop();
+      await _pararTodos();
     } catch (e) {
       debugPrint('SoundService: stop error => $e');
     }

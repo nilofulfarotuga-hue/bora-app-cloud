@@ -20,6 +20,8 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { secretKey } from '../_shared/keys.ts'
 import { exigirServidorOuAdmin } from '../_shared/chaves.ts'
+import { alertaCriticoAtivo, nomeDoSom, somAps, somDoAvisoDeTrabalho, temSonsNovos, type Aparelho, type Som } from '../_shared/sons.ts'
+import { completarAparelhos, juntarAparelho } from '../_shared/sons_aparelhos.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -57,7 +59,7 @@ Deno.serve(async (req) => {
   if (!title || !body) return json({ ok: false, error: 'title/body required' }, 400)
 
   const supabase = createClient(supabaseUrl, serviceKey)
-  const tokens = new Set<string>()
+  const tokens = new Map<string, Aparelho>() // sons-bora (05/12/2026): token → plataforma e versão da app
 
   if (papel === 'handyman') {
     // Portão "queres receber deste papel?": só para o profissional.
@@ -67,23 +69,23 @@ Deno.serve(async (req) => {
       return json({ ok: false, reason: 'papel_desligado' })
     }
     const { data: linhas, error } = await supabase
-      .from('provider_push_tokens').select('fcm_token')
+      .from('provider_push_tokens').select('fcm_token,platform,app_build')
       .eq('user_id', targetUserId).eq('role', 'handyman').eq('active', true)
     if (error) console.error('[notify-handyman] erro a ler provider_push_tokens:', JSON.stringify(error))
-    for (const l of linhas ?? []) if (l?.fcm_token) tokens.add(l.fcm_token as string)
+    for (const l of linhas ?? []) if (l?.fcm_token) juntarAparelho(tokens, l.fcm_token, l)
   } else {
     const { data: linhas, error } = await supabase
-      .from('client_push_tokens').select('fcm_token')
+      .from('client_push_tokens').select('fcm_token,platform,app_build')
       .eq('user_id', targetUserId).eq('active', true)
     if (error) console.error('[notify-handyman] erro a ler client_push_tokens:', JSON.stringify(error))
-    for (const l of linhas ?? []) if (l?.fcm_token) tokens.add(l.fcm_token as string)
+    for (const l of linhas ?? []) if (l?.fcm_token) juntarAparelho(tokens, l.fcm_token, l)
   }
 
   // A coluna antiga de um aparelho só (users.fcm_token) serve os dois, como no notify-washer.
   const { data: user, error: userErr } = await supabase
     .from('users').select('fcm_token').eq('id', targetUserId).maybeSingle()
   if (userErr) console.error('[notify-handyman] DB error:', JSON.stringify(userErr))
-  else if (user?.fcm_token) tokens.add(user.fcm_token as string)
+  else if (user?.fcm_token) juntarAparelho(tokens, user.fcm_token)
 
   if (tokens.size === 0) {
     console.log(`[notify-handyman] Sem aparelho registado para ${papel} ${targetUserId}`)
@@ -112,21 +114,31 @@ Deno.serve(async (req) => {
     ...(kind ? { kind: String(kind) } : {}),
   }
 
-  const baseMessage = {
-    data: dataPayload,
+  // sons-bora (05/12/2026) — o som deste aviso, por aparelho (_shared/sons.ts). Oferta =
+  // chamada (alerta crítico no iPhone só com o interruptor ligado); ao profissional, o estado
+  // (cancelado/gorjeta/aviso); ao cliente, cancelado nos cancelamentos e aviso no resto.
+  // Aparelho sem `app_build` (app antiga) recebe o aviso de sempre, igual byte a byte.
+  const somDoEstado = somDoAvisoDeTrabalho(false, kind)
+  const som: Som = isOffer ? 'chamada' : papel === 'handyman' ? somDoEstado : (somDoEstado === 'cancelado' ? 'cancelado' : 'aviso')
+  const dataNova: Record<string, string> = { ...dataPayload, som: nomeDoSom(som) }
+  const critico = isOffer ? await alertaCriticoAtivo(supabase) : false
+  await completarAparelhos(supabase, tokens)
+
+  const montar = (t: Aparelho) => ({
+    data: temSonsNovos(t) ? dataNova : dataPayload,
     android: { priority: 'high' },
     apns: {
       headers: { 'apns-priority': '10', 'apns-push-type': 'alert' },
-      payload: { aps: { alert: { title: String(title), body: String(body) }, sound: isOffer ? 'bora_alert.wav' : 'default', 'content-available': 1 } },
+      payload: { aps: { alert: { title: String(title), body: String(body) }, sound: somAps(som, t, isOffer ? 'bora_alert.wav' : 'default', { critico }), 'content-available': 1 } },
     },
-  }
+  })
 
   const fcmUrl = `https://fcm.googleapis.com/v1/projects/${firebaseProjectId}/messages:send`
   let enviados = 0
   const falhas: string[] = []
 
-  for (const fcmToken of tokens) {
-    const message = { message: { ...baseMessage, token: fcmToken } }
+  for (const [fcmToken, aparelho] of tokens) {
+    const message = { message: { ...montar(aparelho), token: fcmToken } }
     const fcmRes = await fetch(fcmUrl, {
       method: 'POST',
       headers: { 'Authorization': `Bearer ${accessToken}`, 'Content-Type': 'application/json' },

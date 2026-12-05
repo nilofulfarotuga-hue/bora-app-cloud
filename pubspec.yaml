@@ -144,6 +144,17 @@ flutter:
   uses-material-design: true
   assets:
     - assets/sounds/bora_alert.wav
+    # Sons do Bora (05/12/2026): só os .mp3 entram no pacote do Flutter (app
+    # aberta e web). Os .ogg vão em android/app/src/main/res/raw e os .caf em
+    # ios/Runner — registar a pasta inteira metia os três formatos no pacote.
+    - assets/toque/bora_chamada.mp3
+    - assets/toque/bora_chamada_parceiro.mp3
+    - assets/toque/bora_cancelado.mp3
+    - assets/toque/bora_mensagem.mp3
+    - assets/toque/bora_pronto.mp3
+    - assets/toque/bora_gorjeta.mp3
+    - assets/toque/bora_aviso.mp3
+    - assets/toque/bora_ja_esta.mp3
     - assets/categories/
     - assets/branding/
     - assets/fonts/

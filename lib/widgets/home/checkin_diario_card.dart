@@ -64,7 +64,7 @@ Future<void> festaDoDegrau() async {
   }
   try {
     final som = SoundService();
-    await som.playOnce();
+    await som.playOnce(som: SomBora.aviso);
     unawaited(Future<void>.delayed(const Duration(seconds: 3), som.dispose));
   } catch (_) {
     unawaited(SystemSound.play(SystemSoundType.alert));

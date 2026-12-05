@@ -186,17 +186,19 @@ Future<void> mostrarOfertaDeTrabalho({
   }
   try {
     final plugin = FlutterLocalNotificationsPlugin();
-    // [10/10] definição única do canal das ofertas (volume do alarme). Criar o
-    // mesmo id com outros atributos fazia-o nascer errado para sempre.
-    await garantirCanalOfertasAlarme(plugin);
+    // [10/10] definição única do canal (volume do alarme). Criar o mesmo id
+    // com outros atributos fazia-o nascer errado para sempre.
+    // [Sons 05/12] Canal da chamada (`bora_chamada_v1`), com o som novo.
+    const somOferta = SomBora.chamada;
+    await garantirCanalDoSom(plugin, somOferta);
     final androidDetails = AndroidNotificationDetails(
-      kCanalOfertasAlarme,
-      kCanalOfertasAlarmeNome,
+      somOferta.canalId,
+      somOferta.canalNome,
       channelDescription: 'Trabalho a chegar — aceita ou recusa.',
       importance: Importance.max,
       priority: Priority.max,
       playSound: true,
-      sound: const RawResourceAndroidNotificationSound('bora_alert'),
+      sound: somOferta.somAndroid,
       audioAttributesUsage: AudioAttributesUsage.alarm,
       enableVibration: true,
       category: AndroidNotificationCategory.call,
@@ -216,7 +218,8 @@ Future<void> mostrarOfertaDeTrabalho({
       bookingId.hashCode,
       titulo,
       corpo,
-      NotificationDetails(android: androidDetails),
+      NotificationDetails(
+          android: androidDetails, iOS: somOferta.detalhesIos),
       payload: jsonEncode(<String, String>{
         'type': tipoDaOfertaDeTrabalho(categoria),
         'bookingId': bookingId,

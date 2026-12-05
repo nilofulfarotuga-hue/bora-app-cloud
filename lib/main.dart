@@ -18,6 +18,7 @@ import 'utils/home_destino.dart' show abrirLojaPorId;
 import 'utils/portao_releitura.dart';
 import 'services/foreground_service.dart';
 import 'services/incoming_job_alert.dart';
+import 'services/interruptores_app.dart';
 import 'services/notification_service.dart';
 import 'services/stripe_contas.dart';
 import 'services/sound_service.dart';
@@ -46,6 +47,8 @@ import 'config/ios_launch_flags.dart';
 import 'dispatch/dispatch_engine.dart';
 import 'l10n/bora_lang.dart';
 import 'screens/admin/admin_crosstalk_screen.dart';
+import 'screens/admin/admin_espelho_fotos_screen.dart';
+import 'screens/admin/admin_mbway_falhas_screen.dart';
 import 'screens/admin/admin_whatsapp_screen.dart';
 import 'screens/admin/admin_agentes_email_screen.dart';
 import 'screens/admin/admin_decisoes_screen.dart';
@@ -410,32 +413,35 @@ Map<String, String> _diagnosticoWeb() {
 /// 03/12/2026 (app-leve-sem-fechar, Bloco 2): fotos que não carregam já não
 /// vão uma a uma — no máximo 1 resumo por domínio a cada 10 min.
 final FotosFalhadas _fotosFalhadas = FotosFalhadas(
-  enviar: (dominio, resumo) => _gravarLinhaDiagnostico(
+  enviar: (dominio, resumo) => unawaited(_gravarLinhaDiagnostico(
     screen: 'fotos_falhadas',
     mensagem: 'Fotos que nao carregaram: ${resumo['falhadas']} de $dominio '
         '(codigos ${resumo['codigos']})',
     extra: resumo,
-  ),
+  )),
 );
 
 /// Uma linha em `debug_crash_logs` que não é um erro do Dart (resumo de fotos,
-/// saída da app). Mesmo contexto de aparelho que os crashes.
-void _gravarLinhaDiagnostico({
+/// saída da app). Mesmo contexto de aparelho que os crashes. Devolve `true`
+/// quando o servidor confirmou a linha (achado-12: quem guarda a pista no
+/// aparelho só a larga depois disto).
+Future<bool> _gravarLinhaDiagnostico({
   required String screen,
   required String mensagem,
   Map<String, dynamic>? extra,
-}) {
+  String? rasto,
+}) async {
   try {
     final supabase = Supabase.instance.client;
     String? uid;
     try {
       uid = supabase.auth.currentUser?.id;
     } catch (_) {/* sessão indisponível */}
-    supabase.rpc('log_client_crash', params: {
+    await supabase.rpc('log_client_crash', params: {
       'p_screen': screen,
       'p_route': _currentRouteName,
       'p_error_message': mensagem,
-      'p_stack_trace': null,
+      'p_stack_trace': rasto,
       'p_platform': PlatformTagService.plataformaActual,
       'p_app_version': _deviceDiag['app_version'],
       'p_device_model': _deviceDiag['device_model'],
@@ -443,18 +449,24 @@ void _gravarLinhaDiagnostico({
       'p_gms_status': NotificationService.fcmHealth,
       'p_user_id': uid,
       'p_extra': extra,
-    }).then((_) {}, onError: (_) {});
-  } catch (_) {}
+    });
+    return true;
+  } catch (_) {
+    // Diagnóstico nunca rebenta a app; quem chama decide se tenta outra vez.
+    return false;
+  }
 }
 
 /// 03/12/2026 (app-leve-sem-fechar, Bloco 1): uma linha por fecho anormal.
-void _registarSaidaApp(String motivo, Map<String, dynamic> extra) {
-  final pssMb = ((extra['pss_kb'] as num?) ?? 0) / 1024;
-  _gravarLinhaDiagnostico(
+/// 05/12/2026 (nota-90, B3): o rasto do fecho, quando vem, sai do `extra`
+/// (que tem teto de tamanho) e vai para a coluna `stack_trace`.
+Future<bool> _registarSaidaApp(String motivo, Map<String, dynamic> extra) {
+  final linha = SaidaAppService.linhaParaRegisto(motivo, extra);
+  return _gravarLinhaDiagnostico(
     screen: 'saida_app',
-    mensagem: 'App fechou: $motivo'
-        '${pssMb > 0 ? ' (memoria ${pssMb.toStringAsFixed(0)} MB)' : ''}',
-    extra: extra,
+    mensagem: linha.mensagem,
+    extra: linha.extra,
+    rasto: linha.rasto,
   );
 }
 
@@ -744,7 +756,11 @@ Future<void> main() async {
   MemoriaFotos.aplicar(const <String, String>{});
   unawaited(_loadDeviceDiagnostics().then((_) {
     MemoriaFotos.aplicar(_deviceDiag);
-    return SaidaAppService.iniciar(_registarSaidaApp);
+    return SaidaAppService.iniciar(
+      _registarSaidaApp,
+      rastoLigado: () =>
+          InterruptoresApp.instance.ligado(InterruptoresApp.rastoSaidaApp),
+    );
   }));
 
   // RGPD (04/10/2026): o consentimento lê-se ANTES de arrancar as
@@ -1189,6 +1205,9 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
               const AdminSkillSuggestionsMetricsScreen(),
           // Sessão 6 §44 — Avaliações
           '/admin/ratings': (_) => const AdminRatingsScreen(),
+          // nota-90 (achado-9): destino do aviso `mbway_falhas_dia`.
+          '/admin/mbway-falhas': (_) => const AdminMbwayFalhasScreen(),
+          '/admin/fotos-nosso-servidor': (_) => const AdminEspelhoFotosScreen(),
           // Acertos da semana (2026-09-07) — é AQUI que o aviso do fecho abre.
           // Faltava esta linha: o push do digest mandava '/admin/acertos-semana'
           // e, como a rota não existia, tocar no aviso não abria nada. O ecrã

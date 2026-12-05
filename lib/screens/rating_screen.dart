@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -9,6 +10,7 @@ import '../models/order_model.dart';
 import '../models/rating_model.dart';
 import '../services/foto_avaliacao_service.dart';
 import '../services/interruptores_app.dart';
+import '../services/pedir_avaliacao_loja_service.dart';
 import '../services/tip_service.dart';
 import '../utils/safe_image_picker.dart';
 import '../widgets/bora/bora_accent_button.dart';
@@ -184,6 +186,17 @@ class _RatingScreenState extends State<RatingScreen> {
             : SnackBar(content: Text('Obrigado pela tua avaliação!'.tr)),
       );
       navigator.pop(true);
+      // nota-90 B4: o serviço decide se pede a avaliação da loja de apps
+      // (5 estrelas, pedido entregue, prazo, interruptor; nunca na web nem em
+      // contas de demonstração). Se a gorjeta ou a foto falhou, fica a saber
+      // e não pede neste pedido (nem depois de avaliar a loja a seguir).
+      // Nunca lança nem mostra erro.
+      unawaited(PedirAvaliacaoLojaService.instance.depoisDeAvaliar(
+        pedido: widget.order,
+        avaliado: widget.subjectType,
+        estrelas: _stars,
+        comPercalco: avisoGorjeta != null || avisoFoto != null,
+      ));
     } catch (e) {
       if (!mounted) return;
       setState(() => _submitting = false);

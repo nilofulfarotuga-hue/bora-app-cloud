@@ -44,6 +44,15 @@ class InterruptoresApp {
   // voltam aos minutos dos restaurantes.
   static const quandoChamarParceiro = 'parceiro_quando_chamar_ligado';
 
+  // nota-90 B3 (05/12/2026): o registo de um fecho da app leva também o
+  // rasto (onde rebentou ou ficou presa). Nasce LIGADO; desligado, a linha do
+  // fecho segue como antes, sem rasto.
+  static const rastoSaidaApp = 'saida_app_guardar_rasto';
+  // nota-90 B4 (05/12/2026): pedir a avaliação da loja de apps a quem deu
+  // 5 estrelas a um pedido entregue, no máximo uma vez a cada N dias.
+  static const pedirAvaliacaoLoja = 'feature_pedir_avaliacao_loja';
+  static const pedirAvaliacaoLojaDias = 'pedir_avaliacao_loja_dias';
+
   /// Valor de recurso quando o servidor não responde.
   static const Map<String, Object> _recurso = <String, Object>{
     talheres: true,
@@ -64,6 +73,9 @@ class InterruptoresApp {
     mapaProcuraEstafeta: true,
     modoOcupadoParceiro: false,
     quandoChamarParceiro: true,
+    rastoSaidaApp: true,
+    pedirAvaliacaoLoja: true,
+    pedirAvaliacaoLojaDias: 90,
   };
 
   final Map<String, Object?> _cache = <String, Object?>{};

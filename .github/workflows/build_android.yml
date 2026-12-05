@@ -278,6 +278,16 @@ jobs:
         # compara o instalado com app_latest_version_code (build local = 0 = silencio).
         run: flutter build appbundle --release --dart-define-from-file=.dart_defines --dart-define=BORA_VERSION_CODE=${{ steps.bump.outputs.new_code }} --no-tree-shake-icons
 
+      # achado-47 (05/12/2026): a Play avisa desde 17/11 que a app pode falhar em
+      # telemóveis com páginas de memória de 16 KB. Este passo só LÊ o pacote que
+      # acabou de ser compilado e diz quais bibliotecas nativas de 64 bits ainda
+      # não estão alinhadas a 16 KB. Não trava a publicação (continue-on-error):
+      # é o relatório para saber que plugin atualizar.
+      - name: Relatório — bibliotecas nativas e páginas de 16 KB
+        continue-on-error: true
+        run: |
+          python3 .github/scripts/android_alinhamento_16kb.py build/app/outputs/bundle/release/app-release.aab | tee -a "$GITHUB_STEP_SUMMARY"
+
       # 11. Upload para Google Play — Teste FECHADO ('alpha') + Teste INTERNO ('internal').
       #     'alpha' e' o track ligado ao grupo bora-app-testers@googlegroups.com (os 12
       #     testadores do requisito 12×14 dias).
@@ -316,6 +326,13 @@ jobs:
       #
       #     status: completed (NUNCA 'draft' — draft fica parado na consola a
       #     espera de um clique manual do Danilo).
+      #
+      #     NOTAS DE VERSAO (nota-90 B4, 2026-12-05): 'whatsNewDirectory' manda
+      #     para a Play o "O que ha de novo" de lojas/notas_de_versao/ — um
+      #     ficheiro whatsnew-<idioma> por idioma (hoje so whatsnew-pt-PT, max.
+      #     500 caracteres; o teste nota90_b4_fichas_das_lojas_test.dart vigia).
+      #     E' a MESMA pasta que o ios_publicar.py le para a App Store. So entram
+      #     la idiomas que a ficha da Play tem. Regras em lojas/LEIA-ME.md.
       - name: Upload to Google Play (internal + alpha + production)
         uses: r0adkll/upload-google-play@v1
         with:
@@ -324,6 +341,7 @@ jobs:
           releaseFiles: build/app/outputs/bundle/release/app-release.aab
           tracks: internal,alpha,production
           status: completed
+          whatsNewDirectory: lojas/notas_de_versao
 
       # 12b. Adendo3 (2026-08-16): liga o AVISO DE ATUALIZACAO sozinho — grava
       #      o versionCode publicado em platform_settings.app_latest_version_code

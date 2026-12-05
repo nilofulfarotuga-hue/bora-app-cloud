@@ -54,3 +54,5 @@ verify_jwt = false
 verify_jwt = false
 [functions.recibo-pedido-cliente]
 verify_jwt = false
+[functions.espelho-fotos-lote]
+verify_jwt = false

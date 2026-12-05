@@ -57,6 +57,11 @@ enum DecisaoAvaliacaoLoja {
   /// A gorjeta ou a foto desta avaliação falhou: a pessoa acabou de ver um
   /// aviso de erro, não se lhe pede nada a seguir (nem no ecrã da loja).
   avaliacaoComPercalco,
+
+  /// Não se conseguiu ler a tempo, no servidor, as notas que a pessoa já deu
+  /// a este pedido (o estafeta pode ter levado 2 estrelas noutra sessão da
+  /// app): na dúvida não se pede.
+  notasPorConfirmar,
 }
 
 /// A decisão, sem rede nem relógio escondido: tudo entra por parâmetro.
@@ -158,6 +163,8 @@ class PedirAvaliacaoLojaService {
     Future<void> Function()? pedirNaLoja,
     Future<EstadoServidorAvaliacaoLoja?> Function()? lerServidor,
     Future<void> Function(String pedidoId, String plataforma)? registarNoServidor,
+    Future<int?> Function(String pedidoId, String userId)? piorNotaNoServidor,
+    Duration esperaPelasNotas = const Duration(seconds: 4),
     ({String id, String? email})? Function()? sessao,
     DateTime Function()? agora,
     bool Function()? naWeb,
@@ -168,6 +175,8 @@ class PedirAvaliacaoLojaService {
         _pedirNaLoja = pedirNaLoja ?? _pedirNaLojaReal,
         _lerServidor = lerServidor ?? _lerServidorReal,
         _registarNoServidor = registarNoServidor ?? _registarNoServidorReal,
+        _piorNotaNoServidor = piorNotaNoServidor ?? _piorNotaNoServidorReal,
+        _esperaPelasNotas = esperaPelasNotas,
         _sessao = sessao ?? _sessaoReal,
         _agora = agora ?? (() => DateTime.now().toUtc()),
         _naWeb = naWeb ?? (() => kIsWeb),
@@ -189,6 +198,9 @@ class PedirAvaliacaoLojaService {
   final Future<EstadoServidorAvaliacaoLoja?> Function() _lerServidor;
   final Future<void> Function(String pedidoId, String plataforma)
       _registarNoServidor;
+  final Future<int?> Function(String pedidoId, String userId)
+      _piorNotaNoServidor;
+  final Duration _esperaPelasNotas;
   final ({String id, String? email})? Function() _sessao;
   final DateTime Function() _agora;
   final bool Function() _naWeb;
@@ -196,7 +208,10 @@ class PedirAvaliacaoLojaService {
   final Future<bool> Function() _interruptorLigado;
   final Future<int> Function() _diasEntrePedidos;
 
-  /// A pior nota dada a cada pedido nesta sessão (estafeta e loja).
+  /// A pior nota dada a cada pedido nesta sessão (estafeta e loja). É só um
+  /// atalho: antes de pedir confirma-se sempre com as notas do servidor
+  /// ([_piorNotaNoServidor]), porque a app pode ter sido fechada entre a
+  /// avaliação do estafeta e a da loja.
   final Map<String, int> _piorNota = <String, int>{};
 
   /// Pedidos em que a gorjeta ou a foto falhou nesta sessão.
@@ -226,6 +241,26 @@ class PedirAvaliacaoLojaService {
         'p_order_id': pedidoId,
         'p_plataforma': plataforma,
       }).timeout(_espera);
+
+  /// A pior nota que esta pessoa já deu a este pedido (estafeta e loja),
+  /// lida da tabela `ratings` (cada pessoa lê as suas linhas). `null` = ainda
+  /// não há nenhuma. Lança se a leitura falhar.
+  static Future<int?> _piorNotaNoServidorReal(
+      String pedidoId, String userId) async {
+    final linhas = await Supabase.instance.client
+        .from('ratings')
+        .select('stars')
+        .eq('rater_user_id', userId)
+        .eq('order_id', pedidoId);
+    int? pior;
+    for (final linha in (linhas as List)) {
+      final estrelas = ((linha as Map)['stars'] as num?)?.toInt();
+      if (estrelas != null && (pior == null || estrelas < pior)) {
+        pior = estrelas;
+      }
+    }
+    return pior;
+  }
 
   static ({String id, String? email})? _sessaoReal() {
     final u = Supabase.instance.client.auth.currentUser;
@@ -332,6 +367,23 @@ class PedirAvaliacaoLojaService {
         await prefs.setString(chave!, ultimo.toIso8601String());
       }
       return decisao;
+    }
+
+    // 2b) As notas que esta pessoa já deu a este pedido e que estão no
+    //     servidor (o estafeta avaliado noutra sessão da app, por exemplo):
+    //     vale a pior entre a memória e o servidor. Se não se conseguir ler a
+    //     tempo, na dúvida NÃO se pede (e não se gasta a vez).
+    final int? piorNoServidor;
+    try {
+      piorNoServidor = await _piorNotaNoServidor(pedido.id, sessao!.id)
+          .timeout(_esperaPelasNotas);
+    } catch (e) {
+      debugPrint('[PedirAvaliacaoLoja] não li as notas do pedido, não peço: $e');
+      return DecisaoAvaliacaoLoja.notasPorConfirmar;
+    }
+    if (piorNoServidor != null && piorNoServidor < 5) {
+      _piorNota[pedido.id] = piorNoServidor;
+      return DecisaoAvaliacaoLoja.menosDeCincoEstrelas;
     }
 
     // 3) A loja de apps existe neste aparelho?

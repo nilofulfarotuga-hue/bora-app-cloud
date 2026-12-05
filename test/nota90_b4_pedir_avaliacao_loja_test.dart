@@ -11,6 +11,7 @@
 //   4. interruptores no código e no painel admin
 //   5. o ecrã de avaliação chama o serviço (5 estrelas pede, 4 não)
 //   6. o SQL aplicado (duas partes) respeita as regras da casa
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -86,6 +87,12 @@ class _Mundo {
       const EstadoServidorAvaliacaoLoja(contaDemo: false, ultimoPedidoEm: null);
   bool servidorRebenta = false;
   final List<(String, String)> registados = [];
+
+  /// A pior nota que o servidor tem deste pedido (tabela `ratings`).
+  int? piorNotaNoServidor;
+  bool notasRebentam = false;
+  bool notasNuncaRespondem = false;
+  final List<(String, String)> notasPedidas = [];
   bool interruptor = true;
   int dias = 90;
   bool naWeb = false;
@@ -107,6 +114,13 @@ class _Mundo {
           if (servidorRebenta) throw StateError('sem rede');
           registados.add((pedido, plataforma));
         },
+        piorNotaNoServidor: (pedido, quem) {
+          notasPedidas.add((pedido, quem));
+          if (notasNuncaRespondem) return Completer<int?>().future;
+          if (notasRebentam) return Future.error(StateError('sem rede'));
+          return Future.value(piorNotaNoServidor);
+        },
+        esperaPelasNotas: const Duration(milliseconds: 50),
         sessao: () => sessao,
         agora: () => agora,
         naWeb: () => naWeb,
@@ -120,6 +134,10 @@ class _Mundo {
 final List<String> _chamadas = [];
 final List<Map<String, dynamic>> _registosRpc = [];
 final List<Map<String, dynamic>> _gravadoNoPainel = [];
+
+/// O que a tabela `ratings` devolve a quem pergunta pelas suas notas.
+List<Map<String, Object?>> _notasNoServidor = [];
+final List<Map<String, String>> _leiturasDeNotas = [];
 
 String _b64(Map<String, Object?> m) =>
     base64Url.encode(utf8.encode(jsonEncode(m))).replaceAll('=', '');
@@ -165,6 +183,10 @@ Future<http.Response> _servidor(http.Request req) async {
   if (p.endsWith('/rpc/pedir_avaliacao_loja_registar')) {
     _registosRpc.add((jsonDecode(req.body) as Map).cast<String, dynamic>());
     return _json(req, {'ok': true});
+  }
+  if (p.endsWith('/rest/v1/ratings')) {
+    _leiturasDeNotas.add(req.url.queryParameters);
+    return _json(req, _notasNoServidor);
   }
   if (p.endsWith('/rpc/admin_list_settings')) {
     // O que o painel recebe (o SQL está aplicado em produção).
@@ -487,7 +509,7 @@ void main() {
       expect(m.pedidosNaLoja, 0);
     });
 
-    test('servidor em baixo (ou SQL ainda por aplicar): vale a data do aparelho',
+    test('funções do servidor a falhar (as notas leem-se): vale a data do aparelho',
         () async {
       final m = _Mundo()..servidorRebenta = true;
       final s = m.servico();
@@ -603,6 +625,97 @@ void main() {
           pedido: _pedido(), avaliado: RatingSubjectType.partner, estrelas: 5);
       expect(d, isNot(DecisaoAvaliacaoLoja.pedir));
       expect(m.pedidosNaLoja, 0);
+    });
+
+    // achado-21: a "pior nota do pedido" vivia só na memória da app.
+    test('estafeta com 3 estrelas noutra sessão da app, loja com 5 agora: NÃO pede',
+        () async {
+      // Serviço acabado de nascer = app reaberta: a memória não sabe do estafeta.
+      final m = _Mundo()..piorNotaNoServidor = 3;
+      final d = await m.servico().depoisDeAvaliar(
+          pedido: _pedido(), avaliado: RatingSubjectType.partner, estrelas: 5);
+      expect(d, DecisaoAvaliacaoLoja.menosDeCincoEstrelas);
+      expect(m.notasPedidas, [('p1', _uid)]);
+      expect(m.pedidosNaLoja, 0);
+      expect(m.registados, isEmpty);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString(chaveUltimoPedidoAvaliacaoLoja(_uid)), isNull,
+          reason: 'não se gasta a vez de quem não viu a caixa');
+    });
+
+    test('gorjeta falhou ao dar 2 estrelas ao estafeta, app fechada, loja com 5: NÃO pede',
+        () async {
+      // Primeira sessão: o ecrã chama o serviço mesmo com o aviso da gorjeta.
+      final antes = _Mundo();
+      final d1 = await antes.servico().depoisDeAvaliar(
+          pedido: _pedido(),
+          avaliado: RatingSubjectType.driver,
+          estrelas: 2,
+          comPercalco: true);
+      expect(d1, DecisaoAvaliacaoLoja.faltaAvaliarALoja);
+      // Segunda sessão: a nota baixa está no servidor, não na memória.
+      final depois = _Mundo()..piorNotaNoServidor = 2;
+      final d2 = await depois.servico().depoisDeAvaliar(
+          pedido: _pedido(), avaliado: RatingSubjectType.partner, estrelas: 5);
+      expect(d2, DecisaoAvaliacaoLoja.menosDeCincoEstrelas);
+      expect(depois.pedidosNaLoja, 0);
+    });
+
+    test('o servidor confirma que as notas do pedido são todas 5: pede', () async {
+      final m = _Mundo()..piorNotaNoServidor = 5;
+      final d = await m.servico().depoisDeAvaliar(
+          pedido: _pedido(), avaliado: RatingSubjectType.partner, estrelas: 5);
+      expect(d, DecisaoAvaliacaoLoja.pedir);
+      expect(m.notasPedidas, [('p1', _uid)]);
+      expect(m.pedidosNaLoja, 1);
+    });
+
+    test('a nota baixa lida do servidor fica lembrada: nem se volta a perguntar',
+        () async {
+      final m = _Mundo()..piorNotaNoServidor = 4;
+      final s = m.servico();
+      await s.depoisDeAvaliar(
+          pedido: _pedido(), avaliado: RatingSubjectType.partner, estrelas: 5);
+      final d = await s.depoisDeAvaliar(
+          pedido: _pedido(), avaliado: RatingSubjectType.partner, estrelas: 5);
+      expect(d, DecisaoAvaliacaoLoja.menosDeCincoEstrelas);
+      expect(m.notasPedidas, hasLength(1));
+      expect(m.pedidosNaLoja, 0);
+    });
+
+    test('não se conseguem ler as notas do pedido: na dúvida NÃO pede nem gasta a vez',
+        () async {
+      final m = _Mundo()..notasRebentam = true;
+      final s = m.servico();
+      final d = await s.depoisDeAvaliar(
+          pedido: _pedido(), avaliado: RatingSubjectType.partner, estrelas: 5);
+      expect(d, DecisaoAvaliacaoLoja.notasPorConfirmar);
+      expect(m.pedidosNaLoja, 0);
+      expect(m.registados, isEmpty);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString(chaveUltimoPedidoAvaliacaoLoja(_uid)), isNull);
+      // Não ficou preso: quando a rede volta, o pedido seguinte já pede.
+      m.notasRebentam = false;
+      final d2 = await s.depoisDeAvaliar(
+          pedido: _pedido(id: 'p2'),
+          avaliado: RatingSubjectType.partner,
+          estrelas: 5);
+      expect(d2, DecisaoAvaliacaoLoja.pedir);
+    });
+
+    test('a leitura das notas demora mais do que o limite: NÃO pede', () async {
+      final m = _Mundo()..notasNuncaRespondem = true;
+      final d = await m.servico().depoisDeAvaliar(
+          pedido: _pedido(), avaliado: RatingSubjectType.partner, estrelas: 5);
+      expect(d, DecisaoAvaliacaoLoja.notasPorConfirmar);
+      expect(m.pedidosNaLoja, 0);
+    });
+
+    test('o limite da leitura das notas na app a sério são 4 segundos', () {
+      final fonte =
+          File('lib/services/pedir_avaliacao_loja_service.dart').readAsStringSync();
+      expect(fonte,
+          contains('Duration esperaPelasNotas = const Duration(seconds: 4)'));
     });
 
     test('loja não parceira: as 5 estrelas ao estafeta já pedem', () async {
@@ -774,6 +887,8 @@ void main() {
       BoraLang.notifier.value = AppLang.pt;
       _chamadas.clear();
       _registosRpc.clear();
+      _notasNoServidor = [];
+      _leiturasDeNotas.clear();
       InterruptoresApp.instance.definirParaTeste({
         InterruptoresApp.avaliacaoComFoto: false,
         InterruptoresApp.pedirAvaliacaoLoja: true,
@@ -817,6 +932,28 @@ void main() {
           {'p_order_id': 'p1', 'p_plataforma': 'android'});
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getString(chaveUltimoPedidoAvaliacaoLoja(_uid)), isNotNull);
+    });
+
+    testWidgets(
+        '5 estrelas à loja, mas o servidor tem 3 ao estafeta (outra sessão): NÃO pede',
+        (t) async {
+      _notasNoServidor = [
+        {'stars': 3},
+        {'stars': 5},
+      ];
+      await avaliar(t, 5);
+      await _espera(t, () => _leiturasDeNotas.isNotEmpty);
+      await _espera(t, () => false);
+      // A leitura a sério: as notas DESTA pessoa NESTE pedido, coluna stars.
+      expect(_leiturasDeNotas.single, {
+        'select': 'stars',
+        'rater_user_id': 'eq.$_uid',
+        'order_id': 'eq.p1',
+      });
+      expect(mundo.pedidosNaLoja, 0);
+      expect(_registosRpc, isEmpty);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString(chaveUltimoPedidoAvaliacaoLoja(_uid)), isNull);
     });
 
     testWidgets('4 estrelas: grava a avaliação e NÃO pede a da loja de apps',

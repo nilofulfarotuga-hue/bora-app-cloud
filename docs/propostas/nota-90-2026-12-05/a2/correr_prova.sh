@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# A2 · corre a prova no Postgres 16 LOCAL do contentor (nunca em produção).
+#   bash docs/propostas/nota-90-2026-12-05/a2/correr_prova.sh
+# Cria a base descartável prova_a2, monta a base de brincar, mostra o erro de
+# hoje (antes_a2.sql), aplica a PROPOSTA DUAS vezes (prova que é idempotente),
+# corre as afirmações e, no fim, corre o bloco "PROVA EM ROLLBACK" que vai
+# comentado no fim da PROPOSTA (tal como o dono o correria) e confirma que não
+# deixou nada escrito.
+set -euo pipefail
+aqui="$(cd "$(dirname "$0")" && pwd)"
+raiz="$(cd "$aqui/../../../.." && pwd)"
+proposta="$raiz/supabase/migrations/PROPOSTA_20261205_nota90_a2_convite_link.sql"
+pg() { su postgres -c "psql -X -q -v ON_ERROR_STOP=1 $*"; }
+conta() { su postgres -c "psql -X -q -At -d prova_a2 -f $aqui/conta_linhas.sql"; }
+pg "-d postgres -c 'drop database if exists prova_a2'" >/dev/null
+pg "-d postgres -c 'create database prova_a2'" >/dev/null
+pg "-d prova_a2" < "$aqui/00_base_local.sql"
+echo "== ANTES da PROPOSTA (a função de produção)"
+pg "-d prova_a2" < "$aqui/antes_a2.sql"
+echo "== PROPOSTA, 1.a vez"
+pg "-d prova_a2" < "$proposta"
+echo "== PROPOSTA, 2.a vez (idempotente)"
+pg "-d prova_a2" < "$proposta"
+echo "== afirmacoes"
+pg "-d prova_a2" < "$aqui/prova_a2.sql"
+echo "== bloco PROVA EM ROLLBACK do fim da PROPOSTA (descomentado, tal como o dono o correria)"
+antes="$(conta)"
+bloco="$(mktemp)"
+# o bloco está entre "-- do $prova$" e "-- $prova$;": tira-se o "-- " de cada linha
+sed -n '/^-- do \$prova\$/,/^-- \$prova\$;/p' "$proposta" | sed 's/^-- \{0,1\}//' > "$bloco"
+chmod 644 "$bloco"
+su postgres -c "psql -X -q -d prova_a2 -f $bloco" 2>&1 | grep -o 'RESULT.*' || { echo "FALHOU: o bloco não devolveu RESULT"; exit 1; }
+rm -f "$bloco"
+depois="$(conta)"
+if [ "$antes" = "$depois" ]; then
+  echo "OK  o bloco em rollback não deixou nada escrito (linhas de tokens/convites/antifraude: $antes antes, $depois depois)"
+else
+  echo "FALHOU: o bloco deixou dados ($antes -> $depois)"; exit 1
+fi
+pg "-d postgres -c 'drop database if exists prova_a2'" >/dev/null

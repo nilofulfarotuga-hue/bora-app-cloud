@@ -1,0 +1,166 @@
+NOTICE:  database "prova_a2" does not exist, skipping
+== ANTES da PROPOSTA (a função de produção)
+
+
+t
+signed_up
+t
+
+OK  contraprova: num pedido de 25 € a função de produção paga 100 + 100 tokens (0,50 € + 0,50 €), em vez de 1000 + 1000
+== PROPOSTA, 1.a vez
+NOTICE:  policy "referral_antifraude_select_admin" for relation "public.referral_antifraude" does not exist, skipping
+NOTICE:  policy "referral_aparelhos_select_admin" for relation "public.referral_aparelhos" does not exist, skipping
+== PROPOSTA, 2.a vez (idempotente)
+NOTICE:  column "premio_estado" of relation "referral_invites" already exists, skipping
+NOTICE:  column "premio_motivo" of relation "referral_invites" already exists, skipping
+NOTICE:  column "premio_pedido_id" of relation "referral_invites" already exists, skipping
+NOTICE:  column "premio_tokens_referrer" of relation "referral_invites" already exists, skipping
+NOTICE:  column "premio_tokens_invited" of relation "referral_invites" already exists, skipping
+NOTICE:  column "premio_avaliado_at" of relation "referral_invites" already exists, skipping
+NOTICE:  relation "uq_referral_invites_invited_ativo" already exists, skipping
+NOTICE:  relation "uq_referral_invites_invited_pago" already exists, skipping
+NOTICE:  relation "idx_referral_invites_pagos" already exists, skipping
+NOTICE:  relation "referral_antifraude" already exists, skipping
+NOTICE:  relation "uq_referral_antifraude_telemovel" already exists, skipping
+NOTICE:  relation "uq_referral_antifraude_aparelho" already exists, skipping
+NOTICE:  relation "idx_referral_antifraude_aparelho" already exists, skipping
+NOTICE:  relation "referral_aparelhos" already exists, skipping
+NOTICE:  relation "idx_referral_aparelhos_user" already exists, skipping
+== afirmacoes
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+== 0. o que a PROPOSTA deixou
+OK  feature_convite_link nasce DESLIGADO
+OK  tetos: 20 pagos/mês por pessoa, global sem limite (0), 1000 tokens por prémio
+OK  as definições que já existiam não mudaram de valor (500, 500, mínimo 1000)
+OK  o convite antigo (pago a 100 + 100 pela função velha) ficou marcado como pago com os tokens que recebeu de facto
+OK  convite_regras (aberta a anon): 1000 + 1000 tokens = 5 € + 5 €, mínimo 10 €, validade 30 dias
+== 1. interruptor desligado
+OK  desligado: convite_aplicar recusa com o motivo "desligado" (a app usa o caminho antigo)
+OK  desligado: a página pública recebe ativo=false e nenhum clique é contado
+
+== 2. convite -> registo com código -> 1.o pedido entregue -> 1000 + 1000, uma vez
+OK  a Rita abre o ecrã Convidar: recebe o código dela e o aparelho fica registado (só a impressão)
+OK  quem ainda não tem código recebe um ao abrir o ecrã (pela função oficial de sempre)
+OK  o André cria conta pelo link e o convite fica aplicado (código em minúsculas e com espaços aceita-se)
+OK  convite do André: registado, à espera do 1.º pedido
+OK  fica guardada a origem (link_web) e só a impressão do aparelho, nunca o identificador em claro
+
+OK  pedido de TESTE entregue: não paga
+
+OK  pedido de 9,99 € (abaixo do mínimo de 10 €): não paga
+
+OK  pedido entregue mas não pago: não paga
+OK  pedido reembolsado: não paga
+OK  pedido cancelado: não paga
+
+OK  1.º pedido entregue e pago (12,50 €): a Rita recebe 1000 tokens e o André recebe 1000 tokens
+OK  o convite fica pago, com o pedido e os tokens de cada um
+OK  os dois créditos saíram pela add_tokens, com a chave única do convite
+OK  contadores da Rita: 1 amigo, 1 primeiro pedido, 5,00 € ganhos
+
+OK  2.º pedido do André: não paga outra vez
+OK  o mesmo pedido volta a "entregue" (gatilho dispara 2 vezes): não paga outra vez
+OK  avaliar à mão o convite já pago: "ja_tratado", nada creditado
+== 3. recusas no registo
+OK  ninguém se convida a si próprio
+OK  um convidado só conta uma vez: o André (já pago) não entra com outro código
+OK  código que não existe ou sem formato de código: recusado com "codigo_invalido"
+
+OK  conta que já tem pedido entregue não é cliente novo: recusada pelos dois caminhos (novo e antigo)
+OK  sem sessão não se aplica convite (42501)
+== 4. o mesmo telemóvel e o mesmo aparelho NÃO CONTAM
+OK  a conta 13 regista-se com o código da Rita
+
+OK  mesmo telemóvel de quem convidou (escrito de outra maneira): não conta, não paga, fica o motivo
+OK  quem foi recusado não tenta outra vez com outro código (nem pela função antiga)
+OK  a conta 14 regista-se
+
+OK  telemóvel que já é de outra conta: não conta, não paga
+OK  a conta 16 regista-se no aparelho da Rita
+
+OK  mesmo aparelho de quem convidou: não conta, não paga
+== 5. teto por pessoa por mês
+OK  a Bea regista-se
+
+OK  2.º convite pago da Rita: 2000 tokens no total, a Bea 1000
+
+OK  a Eva regista-se
+
+OK  teto de 2 pagos por mês atingido: o 3.º fica À ESPERA, ninguém recebe
+OK  só o admin reavalia (cliente: 42501)
+OK  o admin reavalia com o teto ainda cheio: continua à espera (o admin não fura o teto)
+
+OK  teto subido para 20 e admin reavalia: paga 1000 + 1000
+OK  reavaliar outra vez: não paga segunda vez
+OK  cada reavaliação do admin fica no registo de auditoria
+== 6. teto global do mês
+
+OK  o Fábio regista-se
+
+OK  teto global de 35 € com 30 € já pagos este mês: o prémio de 10 € não cabe, fica À ESPERA
+
+
+OK  sem teto global (0), o pedido seguinte do Fábio paga o convite que estava à espera, uma vez
+== 7. sem telemóvel e definições em falta ficam à espera
+OK  o Hugo regista-se
+
+OK  convidado sem telemóvel válido na ficha: à espera, não paga
+OK  com o telemóvel preenchido, o admin reavalia e paga
+OK  o Kiko regista-se
+
+OK  falta uma definição do valor: a função não inventa números, fica à espera e a entrega segue
+
+OK  prémio escrito errado (500 € em vez de 5 €): o teto de segurança segura nos 1000 tokens
+
+== 8. o prémio nunca faz falhar a entrega
+OK  a Joana regista-se
+
+OK  o crédito rebenta a meio, mas o pedido fica ENTREGUE
+OK  nada fica a meio: o crédito da Rita (que já tinha sido feito) é desfeito com o resto
+OK  o erro fica guardado em order_lifecycle_errors (não se perde num aviso)
+
+OK  corrigida a falha, o pedido seguinte paga, uma vez
+== 9. chaves únicas (a rede por baixo)
+OK  um convidado não pode ter dois convites ativos (23505)
+OK  o crédito de um convite não entra duas vezes em bora_tokens (23505)
+OK  o mesmo telemóvel não conta em dois convites (23505)
+== 10. cliques no link, sem dados pessoais
+OK  a página pública recebe: código válido, primeiro nome (só "Rita"), 5 € de prémio, mínimo 10 €
+OK  o clique fica em link_clicks só com código, plataforma e o DIA: sem IP, sem agente, sem hora
+OK  código que não existe: valido=false e não conta clique
+
+t
+t
+OK  limite de cliques contados por código por dia (2 na prova): o 3.º já não se conta
+
+== 11. quem pode chamar o quê
+OK  cliente e anónimo não chamam a função que paga, nem a que lê os valores, nem a add_tokens (42501)
+OK  anónimo não lê o estado nem o funil; cliente não lê o funil (42501)
+OK  as tabelas do antifraude: o cliente não vê nenhuma linha, o admin vê
+== 12. o ecrã do cliente e o funil do admin
+OK  estado da Rita: 10 amigos entraram, 7 primeiros pedidos pagos, 3 não contaram, 7000 tokens ganhos
+OK  funil do admin: cliques, contas criadas, pagos, não contam e tokens, no total e por pessoa; 3 convites na lista de atenção
+OK  contadores antigos da Rita batem certo: 10 enviados, 7 completos, 35,00 € ganhos
+
+
+
+
+FIM: todas as afirmações passaram
+== bloco PROVA EM ROLLBACK do fim da PROPOSTA (descomentado, tal como o dono o correria)
+RESULT 1.a={"estado": "pago", "tokens_amigo": 1000, "tokens_convida": 1000} | 2.a={"estado": "ignorado", "motivo": "ja_tratado"} | pedido de teste={"estado": "ignorado", "motivo": "pedido_de_teste"} | tokens de quem convida: +1000 | tokens do amigo: +1000
+OK  o bloco em rollback não deixou nada escrito (linhas de tokens/convites/antifraude: 16/11/10 antes, 16/11/10 depois)

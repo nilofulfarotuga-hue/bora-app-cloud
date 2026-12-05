@@ -30,6 +30,7 @@ import 'admin_businesses_screen.dart';
 import 'admin_cancellation_requests_screen.dart';
 import 'admin_autorizacao_promocoes_screen.dart';
 import 'admin_avaliacoes_lojas_screen.dart';
+import 'admin_inicio_vivo_screen.dart';
 import 'admin_notificacoes_preferencias_screen.dart';
 import 'admin_cartoes_presente_screen.dart';
 import 'admin_carrinhos_abandonados_screen.dart';
@@ -1317,6 +1318,17 @@ List<AdminMenuSection> adminMenuSections() => [
       color: AppColors.primary,
       builder: () => const AdminCartoesPresenteScreen(),
       keywords: const ['presente', 'presentes', 'cartao', 'cartão', 'cartao-presente', 'gift', 'gift card', 'vale', 'oferta', 'oferecer', 'resgatar', 'resgate', 'devolucao', 'reembolso', 'passivo', 'validade'],
+      badge: 'novo',
+    ),
+    // 05/12/2026 (nota-90 B10): página inicial viva e pessoal.
+    AdminMenuItem(
+      id: 'clientes_inicio_vivo',
+      title: 'Página inicial viva',
+      subtitle: 'A página inicial do cliente muda com a hora, o tempo na Guarda e os eventos: ver o que mostra em cada horário, editar eventos e ligar/desligar tempo, eventos e "Para ti"',
+      icon: Icons.wb_twilight_outlined,
+      color: AppColors.primary,
+      builder: () => const AdminInicioVivoScreen(),
+      keywords: const ['pagina inicial', 'página inicial', 'home', 'inicio', 'início', 'viva', 'tempo', 'clima', 'chuva', 'frio', 'calor', 'eventos', 'feriados', 'feriado', 'dia especial', 'para ti', 'saudacao', 'bom dia', 'horario'],
       badge: 'novo',
     ),
     ],

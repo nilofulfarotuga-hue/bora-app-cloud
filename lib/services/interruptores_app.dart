@@ -86,6 +86,15 @@ class InterruptoresApp {
   // DESLIGADO na app: as funções e tabelas dela só existem depois da migração
   // do bloco; sem resposta do servidor a secção não aparece.
   static const descobrir = 'feature_descobrir';
+  // 05/12/2026 (nota-90 B10): página inicial viva (muda com a hora, o tempo
+  // na Guarda e os eventos; "Para ti"; saudação pela hora). Nasce DESLIGADA
+  // na app: sem resposta do servidor a página fica exatamente como era. As
+  // três partes desligam-se em separado no painel; sem resposta ficam
+  // ligadas, porque só contam com a página viva ligada.
+  static const inicioVivo = 'feature_inicio_vivo';
+  static const inicioVivoTempo = 'inicio_vivo_tempo';
+  static const inicioVivoEventos = 'inicio_vivo_eventos';
+  static const inicioVivoParaTi = 'inicio_vivo_para_ti';
 
   /// Valor de recurso quando o servidor não responde.
   static const Map<String, Object> _recurso = <String, Object>{
@@ -119,6 +128,10 @@ class InterruptoresApp {
     presenteApagarDias: 7,
     cartaoPresente: false,
     descobrir: false,
+    inicioVivo: false,
+    inicioVivoTempo: true,
+    inicioVivoEventos: true,
+    inicioVivoParaTi: true,
   };
 
   final Map<String, Object?> _cache = <String, Object?>{};

@@ -428,6 +428,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Your wash',
   'A sua parte':
       'Your share',
+  'A sugestão de cada dia: uma loja de manhã e um restaurante ao fim da tarde.':
+      'The daily suggestion: a shop in the morning and a restaurant in the late afternoon.',
   'A sugestão já tinha caducado. A reserva foi cancelada.':
       'The suggestion had already expired. The reservation was cancelled.',
   'A sugestão por IA está desligada.':
@@ -1096,6 +1098,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Alert cancelled.',
   'Aviso expira 24h antes do horário escolhido.':
       'The alert expires 24h before the chosen time.',
+  'Avisos das lojas que guardaste nos teus favoritos.':
+      'Alerts from the shops you saved to your favourites.',
   'Avisos de pedidos, entregas e reservas.':
       'Alerts about orders, deliveries and bookings.',
   'Açaí, gelados e doces. Entrega normal, na hora.':
@@ -1986,6 +1990,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Recurring discount',
   'Descontos (tokens / crédito)':
       'Discounts (tokens / credit)',
+  'Descontos, campanhas e novidades do Bora.':
+      'Discounts, campaigns and news from Bora.',
   'Descreva o produto':
       'Describe the product',
   'Descreve o favor':
@@ -2518,6 +2524,10 @@ const Map<String, String> kStringsEn = <String, String>{
       'Pick the job. Fixed-price jobs show the price right away; for the others you ask for a free quote and choose the professional.',
   'Escolhe onde o motorista deve passar a caminho do destino.':
       'Choose where the driver should stop on the way to the destination.',
+  'Escolhe os avisos que queres receber':
+      'Choose the alerts you want to receive',
+  'Escolhe os avisos que queres receber. Cada mudança fica guardada na hora.':
+      'Choose the alerts you want to receive. Each change is saved right away.',
   'Escolhe os produtos para esta entrega':
       'Choose the products for this delivery',
   'Escolhe outra hora para a visita.':
@@ -2828,6 +2838,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Establishment',
   'Estado do pedido':
       'Order status',
+  'Estado do pedido, estafeta a caminho e avisos da tua conta. Ficam sempre ligados.':
+      'Order status, courier on the way and alerts about your account. These are always on.',
   'Estafeta':
       'Courier',
   'Estafeta a caminho':
@@ -3798,6 +3810,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Previous washes',
   'Lembrete diário':
       'Daily reminder',
+  'Lembretes do check-in':
+      'Check-in reminders',
   'Leva os produtos (estão incluídos).':
       'Bring the products (they\'re included).',
   'Leva ~{0} € em dinheiro para a compra. O estafeta confirma o valor exato no talão.':
@@ -4392,6 +4406,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'New this week',
   'Novidades':
       'New on Bora',
+  'Novidades das lojas favoritas':
+      'News from your favourite shops',
   'Novo':
       'New',
   'Novo destino: {0}':
@@ -4604,6 +4620,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Couldn\'t load the options. Try again.',
   'Não foi possível carregar as tuas corridas.':
       'Could not load your rides.',
+  'Não foi possível carregar as tuas notificações. Verifica a ligação e tenta outra vez.':
+      'We couldn\'t load your notifications. Check your connection and try again.',
   'Não foi possível carregar mais avaliações. Tenta outra vez.':
       'Couldn\'t load more reviews. Try again.',
   'Não foi possível carregar o estado. Tenta novamente.':
@@ -4710,6 +4728,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Couldn\'t save the hours. Check your connection and try again.',
   'Não foi possível guardar.':
       'Couldn\'t save.',
+  'Não foi possível guardar. A tua escolha ficou como estava. Tenta outra vez.':
+      'We couldn\'t save. Your choice is unchanged. Try again.',
   'Não foi possível guardar. Tenta de novo.':
       'Couldn\'t save. Try again.',
   'Não foi possível guardar. Tenta outra vez.':
@@ -5802,6 +5822,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'To book, confirm you already have all the materials: the pro only brings the tools.',
   'Para pequenas mudanças e transporte de móveis.':
       'For small moves and carrying furniture.',
+  'Para receberes estes avisos, liga também as Promoções.':
+      'To receive these alerts, turn on Promotions as well.',
   'Para te candidatares, entra com a tua conta Bora ou cria uma. Se já és cliente, é a mesma conta — não repetes os dados.':
       'To apply, sign in with your Bora account or create one. If you are already a customer, it is the same account — you do not repeat your details.',
   'Para {0}':
@@ -6354,6 +6376,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Promotion saved.',
   'Promoção terminada.':
       'Promotion ended.',
+  'Promoções':
+      'Promotions',
   'Promoções e novidades':
       'Offers and news',
   'Pronto':
@@ -6760,6 +6784,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Restaurant preparing the order',
   'Restaurante a preparar — {0}':
       'Restaurant preparing — {0}',
+  'Restaurante do dia':
+      'Restaurant of the day',
   'Restaurante sem localização definida. Contacte o suporte.':
       'Restaurant with no location set. Contact support.',
   'Restaurantes':
@@ -7554,6 +7580,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Everything you need one tap away',
   'Turno':
       'Shift',
+  'Um aviso por dia para não perderes a tua sequência.':
+      'One alert a day so you don\'t lose your streak.',
   'Um aviso por dia, por volta das {0}h, só enquanto vens fazer o check-in.':
       'One reminder a day, around {0}h, only while you keep checking in.',
   'Um aviso por dia, só enquanto vens fazer o check-in.':

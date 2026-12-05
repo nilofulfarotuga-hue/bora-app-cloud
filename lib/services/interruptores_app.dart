@@ -61,6 +61,10 @@ class InterruptoresApp {
   // resposta do servidor fica DESLIGADA: as funções dela só existem depois da
   // migração do bloco.
   static const avaliacoesCliente = 'feature_avaliacoes_cliente';
+  // 05/12/2026 (nota-90 B12): Perfil → Notificações, com a escolha por
+  // categoria. Nasce DESLIGADO na app: sem resposta do servidor fica o botão
+  // único "Novidades e promoções" de sempre.
+  static const preferenciasNotificacoes = 'feature_preferencias_notificacoes';
 
   /// Valor de recurso quando o servidor não responde.
   static const Map<String, Object> _recurso = <String, Object>{
@@ -87,6 +91,7 @@ class InterruptoresApp {
     pedirAvaliacaoLojaDias: 90,
     ordenarLojas: true,
     avaliacoesCliente: false,
+    preferenciasNotificacoes: false,
   };
 
   final Map<String, Object?> _cache = <String, Object?>{};

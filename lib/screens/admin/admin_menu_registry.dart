@@ -30,6 +30,7 @@ import 'admin_businesses_screen.dart';
 import 'admin_cancellation_requests_screen.dart';
 import 'admin_autorizacao_promocoes_screen.dart';
 import 'admin_avaliacoes_lojas_screen.dart';
+import 'admin_notificacoes_preferencias_screen.dart';
 import 'admin_carrinhos_abandonados_screen.dart';
 import 'admin_cancellations_screen.dart';
 import 'admin_carwash_screen.dart';
@@ -1269,6 +1270,17 @@ List<AdminMenuSection> adminMenuSections() => [
       color: Colors.amber,
       builder: () => const AdminAvaliacoesLojasScreen(),
       keywords: const ['avaliacoes', 'lojas', 'moderacao', 'denuncias', 'denunciar', 'esconder', 'repor', 'mais gostado', 'polegar', 'estrelas', 'comentarios'],
+      badge: 'novo',
+    ),
+    // 05/12/2026 (nota-90 B12): notificações à escolha do cliente.
+    AdminMenuItem(
+      id: 'clientes_notificacoes_preferencias',
+      title: 'Preferências de notificações',
+      subtitle: 'Quais avisos o cliente escolheu receber: quantos têm cada tipo desligado, a escolha de um cliente e ligar/desligar a tela no app',
+      icon: Icons.notifications_active_outlined,
+      color: AppColors.primary,
+      builder: () => const AdminNotificacoesPreferenciasScreen(),
+      keywords: const ['notificacoes', 'notificações', 'preferencias', 'avisos', 'push', 'promocoes', 'check-in', 'checkin', 'restaurante do dia', 'favoritas', 'desligar'],
       badge: 'novo',
     ),
     ],

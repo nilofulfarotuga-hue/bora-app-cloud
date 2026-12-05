@@ -52,6 +52,10 @@ class InterruptoresApp {
   // 5 estrelas a um pedido entregue, no máximo uma vez a cada N dias.
   static const pedirAvaliacaoLoja = 'feature_pedir_avaliacao_loja';
   static const pedirAvaliacaoLojaDias = 'pedir_avaliacao_loja_dias';
+  // 05/12/2026 (nota-90, B7): botão "Ordenar" nas listas de lojas do cliente
+  // (mais perto, mais rápido, mais barato, melhor nota, mais pedidos). Nasce
+  // LIGADO; desligado, as listas voltam à ordem de antes.
+  static const ordenarLojas = 'feature_ordenar_lojas';
 
   /// Valor de recurso quando o servidor não responde.
   static const Map<String, Object> _recurso = <String, Object>{
@@ -76,6 +80,7 @@ class InterruptoresApp {
     rastoSaidaApp: true,
     pedirAvaliacaoLoja: true,
     pedirAvaliacaoLojaDias: 90,
+    ordenarLojas: true,
   };
 
   final Map<String, Object?> _cache = <String, Object?>{};
@@ -140,6 +145,15 @@ class InterruptoresApp {
   /// A função [chave] está ligada? Nunca lança.
   Future<bool> ligado(String chave) async {
     await _garantir();
+    final recurso = (_recurso[chave] as bool?) ?? true;
+    return _comoBool(_cache[chave], recurso);
+  }
+
+  /// O último valor conhecido de [chave], sem esperar pelo servidor: o que
+  /// está em memória (mesmo que já velho) ou, sem nada lido, o valor de
+  /// recurso. Serve para o PRIMEIRO desenho de um ecrã não piscar; quem o usa
+  /// chama depois [ligado] para confirmar (nota-90 B7, 05/12/2026).
+  bool ligadoAgora(String chave) {
     final recurso = (_recurso[chave] as bool?) ?? true;
     return _comoBool(_cache[chave], recurso);
   }

@@ -962,8 +962,12 @@ const Map<String, String> kStringsEn = <String, String>{
       '"After" photos are taken while the cleaning is in progress.',
   'As limpezas estão temporariamente indisponíveis.':
       'Cleanings are temporarily unavailable.',
+  'As lojas mais próximas de ti primeiro':
+      'The shops closest to you first',
   'As lojas que guardaste com ♥':
       'The stores you saved with ♥',
+  'As mais bem avaliadas por quem já pediu':
+      'Best rated by people who have ordered',
   'As mensagens e o telefone aparecem quando o trabalho estiver aceite e pago.':
       'Messages and the phone number appear once the job is accepted and paid.',
   'As mensagens só abrem depois de o trabalho estar aceite e pago.':
@@ -988,6 +992,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Your next cleanings show up here as soon as the plan starts.',
   'As próximas limpezas desta série deixam de ser agendadas. A limpeza atual mantém-se.':
       'The next cleanings in this series will no longer be scheduled. The current cleaning stays.',
+  'As que a Guarda mais pede':
+      'The ones Guarda orders from most',
   'As suas condições':
       'Your terms',
   'As tuas fotos':
@@ -3195,7 +3201,7 @@ const Map<String, String> kStringsEn = <String, String>{
   'Fica atento ao telemóvel: se o preço na loja for diferente, o estafeta vai pedir a tua aprovação e tens 3 minutos para responder.':
       'Keep an eye on your phone: if the price at the shop is different, the courier will ask for your approval and you will have 3 minutes to answer.',
   'Fica guardada no separador Reservas, em baixo.':
-      'It is kept in the Reservas tab, at the bottom.',
+      'It is kept in the Reservations tab, at the bottom.',
   'Fica para a Bora (entregas no acerto)':
       'Bora\'s share (you hand it over in the settlement)',
   'Fica para ti':
@@ -3588,6 +3594,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Enter a valid Portuguese mobile number (9 digits).',
   'Introduza um preço válido.':
       'Enter a valid price.',
+  'Início':
+      'Home',
   'Início da janela':
       'Start of time slot',
   'Início da pausa':
@@ -3743,7 +3751,7 @@ const Map<String, String> kStringsEn = <String, String>{
   'Lavagem exterior do carro':
       'Exterior car wash',
   'Lavagem pedida. Vês o estado em Reservas.':
-      'Car wash requested. See its status in Bookings.',
+      'Car wash requested. See its status in Reservations.',
   'Lavagens anteriores':
       'Previous washes',
   'Lembrete diário':
@@ -3813,7 +3821,7 @@ const Map<String, String> kStringsEn = <String, String>{
   'Limpeza marcada!':
       'Cleaning booked!',
   'Limpeza marcada. Vês o estado em Reservas.':
-      'Cleaning booked. See its status in Bookings.',
+      'Cleaning booked. See its status in Reservations.',
   'Limpeza para empresas':
       'Cleaning for businesses',
   'Limpeza saltada.':
@@ -3910,8 +3918,14 @@ const Map<String, String> kStringsEn = <String, String>{
       'Cheapest',
   'Mais do que uma profissional só no modo Por hora.':
       'More than one professional only in the Per hour mode.',
+  'Mais pedidos':
+      'Most ordered',
+  'Mais perto':
+      'Nearest',
   'Mais perto: o preço combinado ficou igual.':
       'Closer: the agreed price stayed the same.',
+  'Mais rápido':
+      'Fastest',
   'Mais uma hora':
       'One more hour',
   'Mais vendido':
@@ -3986,8 +4000,12 @@ const Map<String, String> kStringsEn = <String, String>{
       'Number plate + colour (e.g.: AA-12-BB grey)',
   'Medicamento com receita? Tira uma foto ao SMS ou ao guia da receita e junta-a aqui. A farmácia só precisa do Número da receita e do Código de acesso e dispensa (e do Código de direito de opção, se quiseres uma marca mais cara). Não é preciso o estafeta passar em tua casa: ele paga na farmácia e tu pagas-lhe na entrega (até {0}).':
       'Prescription medicine? Take a photo of the SMS or the prescription guide and attach it here. The pharmacy only needs the Prescription number and the Access and dispensing code (and the Right-of-option code, if you want a more expensive brand). The courier doesn\'t need to stop at your place: they pay at the pharmacy and you pay them on delivery (up to {0}).',
+  'Melhor nota':
+      'Top rated',
   'Menos':
       'Less',
+  'Menos tempo de espera até à tua porta':
+      'Shortest wait to your door',
   'Menos uma hora':
       'One hour less',
   'Mensagem':
@@ -5336,6 +5354,10 @@ const Map<String, String> kStringsEn = <String, String>{
       'Card options',
   'Opções · {0}':
       'Options · {0}',
+  'Ordenar':
+      'Sort',
+  'Ordenar por':
+      'Sort by',
   'Ordenar:':
       'Sort:',
   'Origem: ':
@@ -7160,6 +7182,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Travel fee: {0}',
   'Taxa de entrega':
       'Delivery fee',
+  'Taxa de entrega mais baixa primeiro':
+      'Lowest delivery fee first',
   'Taxa de entrega: {0}':
       'Delivery fee: {0}',
   'Taxa de entrega: {0}\nTaxa de serviço: incluída no preço dos produtos\nTaxa de saco: €0,10/saco (cobrada após entrega)':

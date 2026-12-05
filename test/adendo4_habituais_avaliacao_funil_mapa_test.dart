@@ -455,6 +455,8 @@ void main() {
         // nota-90 B4 (05/12/2026): pedir a avaliação da loja de apps.
         InterruptoresApp.pedirAvaliacaoLoja,
         InterruptoresApp.pedirAvaliacaoLojaDias,
+        // 05/12/2026 (nota-90 B7): botão "Ordenar" nas listas de lojas.
+        InterruptoresApp.ordenarLojas,
       };
       expect(kInterruptoresApp, doCodigo);
     });

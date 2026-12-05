@@ -31,6 +31,20 @@
 --   restaurante_do_dia  public.notificacoes_preferencias (NOVA). Sem linha = valor por
 --   lojas_favoritas     defeito: segue o consentimento de promoções que já existe.
 --
+-- DUAS DECISÕES QUE QUEM APLICA TEM DE CONHECER (revisão de 05/12/2026)
+--   a) Nestas duas categorias a escolha da pessoa manda, quando existe, para os dois lados:
+--      quem NÃO aceitou promoções mas ligou "Restaurante do dia" no ecrã passa a recebê-lo
+--      (é um sim dado de propósito a essa categoria, guardado com data em atualizado_em).
+--      É a mesma regra que a Receita do Dia já usa em produção (_receita_aviso_quer: a linha
+--      de receita_avisos manda sobre o marketing_opt_in). No check-in NÃO é assim: aí a chave
+--      checkin_push_so_opt_in do painel continua a mandar primeiro, como hoje.
+--      Para as promoções serem chave-mestra também aqui, basta trocar em pode_receber_push o
+--      "return v_escolha" por "return v_escolha and (<regra por defeito da categoria>)".
+--   b) Com o interruptor DESLIGADO as linhas desta tabela deixam de contar para os DOIS lados:
+--      quem tinha desligado "Restaurante do dia" volta a recebê-lo se tiver promoções aceites.
+--      É o botão de emergência (tudo como antes); as linhas ficam guardadas e voltam a valer
+--      quando se ligar outra vez.
+--
 -- VALORES POR DEFEITO (respeitam o consentimento que já existe; lidos a 05/12/2026)
 --   296 clientes, 69 com promoções aceites, 78 recusaram, 0 lembretes do check-in desligados.
 --   restaurante_do_dia_so_opt_in = true, checkin_push_so_opt_in = false, reativacao_so_opt_in = true.
@@ -111,8 +125,9 @@
 --     C  tem promoções ligadas mas desligou "restaurante do dia" -> NÃO entra
 --   O net.http_post só põe o pedido na fila do pg_net dentro da transação; com o rollback
 --   a fila fica vazia e NENHUM push sai. O DELETE do registo de hoje também é desfeito.
---   Se o robô responder "sem_restaurante_aberto" o veredicto sai INCONCLUSIVO: repetir com
---   um restaurante aberto. Resultado esperado: "veredicto":"PASSA".
+--   Se o robô responder "sem_restaurante_aberto" (ou um erro seu, ex.: segredos_em_falta) o
+--   veredicto sai INCONCLUSIVO: repetir com um restaurante aberto. Resultado esperado:
+--   "veredicto":"PASSA".
 --
 --   do $prova$
 --   declare
@@ -148,7 +163,8 @@
 --     v_c_log := exists (select 1 from public.restaurante_do_dia_pessoas where dia = v_hoje and user_id = v_c);
 --
 --     raise exception 'RESULT %', jsonb_build_object(
---       'veredicto', case when v_robo ->> 'motivo' is not null then 'INCONCLUSIVO'
+--       'veredicto', case when v_robo ->> 'motivo' is not null
+--                           or coalesce((v_robo ->> 'ok')::boolean, false) is not true then 'INCONCLUSIVO'
 --                         when not v_a_log and v_b_log and not v_c_log then 'PASSA' else 'FALHA' end,
 --       'robo', v_robo,
 --       'A_promocoes_desligadas_no_registo', v_a_log,
@@ -166,7 +182,7 @@
 -- 1. Interruptor (nasce ligado no servidor; a app trata-o como desligado se não o conseguir ler)
 insert into public.platform_settings (key, value, description, category)
 values ('feature_preferencias_notificacoes', 'true'::jsonb,
-        'Notificações à escolha: o cliente escolhe no Perfil que avisos quer receber (promoções, lojas favoritas, lembretes do check-in, restaurante do dia). Desligado: a app volta ao botão único "Novidades e promoções" e os robôs ignoram as escolhas novas. Os avisos dos pedidos nunca se desligam.',
+        'Notificações à escolha: o cliente escolhe no Perfil quais avisos quer receber (promoções, lojas favoritas, lembretes do check-in, restaurante do dia). Desligado: o app volta ao botão único "Novidades e promoções" e os robôs de avisos ignoram as escolhas novas. Os avisos de pedidos nunca são desligados.',
         'cliente')
 on conflict (key) do nothing;
 

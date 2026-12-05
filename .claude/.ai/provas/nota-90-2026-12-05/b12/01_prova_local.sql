@@ -38,6 +38,13 @@ select id, 'tok-' || right(id::text, 1) from public.users where right(id::text, 
 insert into public.orders (id, user_id, created_at, is_test_order, status)
 select 'o-' || right(id::text, 1), id, now() - interval '40 days', false, 'delivered' from public.users where role = 'client';
 
+-- definições de origem dos 5 robôs (para provar no fim que o "COMO SE REVERTE" as repõe tal e qual)
+create temp table originais as
+select f, md5(pg_get_functiondef(f::regprocedure)) as h
+  from unnest(array['public.restaurante_do_dia_processar(boolean)', 'public.loja_da_manha_processar(boolean)',
+                    'public.checkin_lembretes_processar()', 'public._reativacao_candidatos()',
+                    'public._admin_broadcast_alvos(text,text)']) f;
+
 \echo '== 1. ANTES da proposta: quem cada robô escolhe hoje =='
 create temp table antes as
 select 'rdd' as robo, (select coalesce(array_agg(user_id order by user_id), '{}') from public.restaurante_do_dia_pessoas) as ids where false;
@@ -279,5 +286,28 @@ language sql stable as $$ select null::uuid, null::timestamptz where false $$;
 \set ON_ERROR_STOP on
 select pg_temp.confere('a função que mudou ficou intacta (sem pode_receber_push)',
   position('pode_receber_push' in pg_get_functiondef('public._reativacao_candidatos()'::regprocedure)) = 0);
+
+\echo '== 13. o "COMO SE REVERTE" do cabeçalho, corrido tal e qual =='
+-- (a _reativacao_candidatos foi trocada de propósito no passo 12: fica de fora da comparação)
+\i :reverter
+select pg_temp.confere('revertido: ' || o.f || ' voltou a ser exatamente a função de origem',
+       md5(pg_get_functiondef(o.f::regprocedure)) = o.h)
+  from originais o where o.f <> 'public._reativacao_candidatos()' order by o.f;
+select pg_temp.confere('revertido: nenhum robô ficou a chamar pode_receber_push',
+  (select count(*) = 0 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public' and p.prosrc like '%pode_receber_push%'));
+select pg_temp.confere('revertido: as 7 funções novas e o interruptor saíram',
+  (select count(*) = 0 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public'
+      and p.proname in ('pode_receber_push', 'filtrar_quem_pode_receber_push', 'minhas_preferencias_notificacoes',
+                        'definir_preferencia_notificacao', 'admin_notif_preferencias_resumo',
+                        'admin_notif_preferencias_utilizador', 'admin_notif_preferencias_configurar'))
+  and not exists (select 1 from public.platform_settings where key = 'feature_preferencias_notificacoes'));
+select pg_temp.confere('revertido: as escolhas dos clientes NÃO foram apagadas (a tabela fica, como diz o cabeçalho)',
+  (select count(*) = 2 from public.notificacoes_preferencias));
+truncate public.restaurante_do_dia_pessoas, public.restaurante_do_dia_envios, net.fila;
+select public.restaurante_do_dia_processar(true) as robo_revertido \gset
+select pg_temp.confere('revertido: o restaurante do dia volta a escolher só pelas promoções aceites (Bruno e Carla sim; Ana e Duarte não)',
+  (select array_agg(right(user_id::text, 1) order by user_id) = array['b', 'c'] from public.restaurante_do_dia_pessoas));
 
 \echo '== FIM: todas as verificações passaram =='

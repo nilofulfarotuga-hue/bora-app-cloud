@@ -65,6 +65,10 @@ class InterruptoresApp {
   // categoria. Nasce DESLIGADO na app: sem resposta do servidor fica o botão
   // único "Novidades e promoções" de sempre.
   static const preferenciasNotificacoes = 'feature_preferencias_notificacoes';
+  // 05/12/2026 (nota-90 B13): pedido em grupo (um link, cada pessoa junta os
+  // seus pratos, quem abriu paga). Nasce DESLIGADO na app: as funções dele só
+  // existem depois da migração do bloco.
+  static const pedidoGrupo = 'feature_pedido_grupo';
 
   /// Valor de recurso quando o servidor não responde.
   static const Map<String, Object> _recurso = <String, Object>{
@@ -92,6 +96,7 @@ class InterruptoresApp {
     ordenarLojas: true,
     avaliacoesCliente: false,
     preferenciasNotificacoes: false,
+    pedidoGrupo: false,
   };
 
   final Map<String, Object?> _cache = <String, Object?>{};

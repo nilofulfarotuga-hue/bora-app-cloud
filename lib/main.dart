@@ -122,6 +122,7 @@ import 'screens/handyman/handyman_home_screen.dart';
 import 'screens/shared/comprovativo_atividade_screen.dart';
 import 'screens/washer/washer_home_screen.dart';
 import 'screens/client/assistant/assistant_chat_screen.dart';
+import 'screens/client/pedido_grupo/pedido_grupo_entrar_screen.dart';
 import 'screens/client_login_screen.dart';
 import 'screens/client_main_screen.dart';
 import 'screens/driver_main_screen.dart';
@@ -155,6 +156,7 @@ import 'stores/tvde_store.dart';
 import 'stores/tvde_driver_store.dart';
 import 'stores/tvde_chat_store.dart';
 import 'models/driver_model.dart' show DriverStatus, VehicleType;
+import 'models/pedido_grupo.dart' show PedidoGrupoLink;
 import 'stores/favorite_store.dart';
 import 'config/app_theme.dart';
 import 'providers/support_settings_provider.dart';
@@ -1378,6 +1380,17 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
                   settings: settings,
                 );
               }
+            }
+          }
+          // nota-90 B13: link de um pedido em grupo, /#/grupo/{codigo}.
+          // URL CANÓNICA (vai nas mensagens partilhadas). Não renomear.
+          if (name.startsWith(PedidoGrupoLink.prefixo)) {
+            final codigo = PedidoGrupoLink.codigoDe(name);
+            if (codigo != null) {
+              return MaterialPageRoute<void>(
+                builder: (_) => PedidoGrupoEntrarScreen(codigo: codigo),
+                settings: settings,
+              );
             }
           }
           if (name.startsWith(ResetPasswordScreen.routeName)) {

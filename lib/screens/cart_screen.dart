@@ -27,6 +27,7 @@ import '../widgets/valor_com_risco.dart';
 import '../widgets/customer_note_field.dart';
 import '../widgets/deposito_volta_nota.dart';
 import '../widgets/juntar_mais_tira.dart';
+import '../widgets/pedido_grupo_faixa.dart';
 import 'complete_profile_screen.dart' show garantirContactoDoCliente;
 import 'festas_quando_screen.dart';
 import 'orders_screen.dart';
@@ -75,6 +76,8 @@ class CartScreen extends StatelessWidget {
       appBar: BoraScreenAppBar(title: 'Carrinho'.tr),
       body: Column(
         children: [
+          // nota-90 B13: pedido em grupo (não ocupa espaço com o interruptor desligado).
+          const PedidoGrupoFaixa(),
           // Prémio do check-in (21/10/2026): aparece para aplicar na loja certa.
           if (cartStore.items.isNotEmpty)
             const Padding(

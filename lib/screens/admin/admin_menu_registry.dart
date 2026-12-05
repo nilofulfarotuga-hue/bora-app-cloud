@@ -31,6 +31,7 @@ import 'admin_cancellation_requests_screen.dart';
 import 'admin_autorizacao_promocoes_screen.dart';
 import 'admin_avaliacoes_lojas_screen.dart';
 import 'admin_notificacoes_preferencias_screen.dart';
+import 'admin_pedidos_grupo_screen.dart';
 import 'admin_carrinhos_abandonados_screen.dart';
 import 'admin_cancellations_screen.dart';
 import 'admin_carwash_screen.dart';
@@ -1281,6 +1282,17 @@ List<AdminMenuSection> adminMenuSections() => [
       color: AppColors.primary,
       builder: () => const AdminNotificacoesPreferenciasScreen(),
       keywords: const ['notificacoes', 'notificações', 'preferencias', 'avisos', 'push', 'promocoes', 'check-in', 'checkin', 'restaurante do dia', 'favoritas', 'desligar'],
+      badge: 'novo',
+    ),
+    // 05/12/2026 (nota-90 B13): pedido em grupo.
+    AdminMenuItem(
+      id: 'clientes_pedidos_grupo',
+      title: 'Pedidos em grupo',
+      subtitle: 'Grupos abertos pelos clientes: loja, quem abriu, quantas pessoas, estado e o pedido que saiu dali; cancelar um grupo preso e ligar/desligar a função no app',
+      icon: Icons.groups_outlined,
+      color: AppColors.primary,
+      builder: () => const AdminPedidosGrupoScreen(),
+      keywords: const ['pedido em grupo', 'pedidos em grupo', 'grupo', 'grupos', 'link', 'convite', 'anfitriao', 'anfitrião', 'convidados', 'dividir', 'juntos', 'ligar', 'desligar'],
       badge: 'novo',
     ),
     ],

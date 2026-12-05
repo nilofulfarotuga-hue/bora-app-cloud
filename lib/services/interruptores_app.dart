@@ -44,6 +44,11 @@ class InterruptoresApp {
   // voltam aos minutos dos restaurantes.
   static const quandoChamarParceiro = 'parceiro_quando_chamar_ligado';
 
+  // nota-90 B4 (05/12/2026): pedir a avaliação da loja de apps a quem deu
+  // 5 estrelas a um pedido entregue, no máximo uma vez a cada N dias.
+  static const pedirAvaliacaoLoja = 'feature_pedir_avaliacao_loja';
+  static const pedirAvaliacaoLojaDias = 'pedir_avaliacao_loja_dias';
+
   /// Valor de recurso quando o servidor não responde.
   static const Map<String, Object> _recurso = <String, Object>{
     talheres: true,
@@ -64,6 +69,8 @@ class InterruptoresApp {
     mapaProcuraEstafeta: true,
     modoOcupadoParceiro: false,
     quandoChamarParceiro: true,
+    pedirAvaliacaoLoja: true,
+    pedirAvaliacaoLojaDias: 90,
   };
 
   final Map<String, Object?> _cache = <String, Object?>{};

@@ -810,7 +810,8 @@ class _AdminPlatformSettingsScreenState extends State<AdminPlatformSettingsScree
       // aqui muda o que TODO cliente paga, por isso não passa sem verificação.
       final erro = _validaTaxaPedidoPequeno(s.key, parsed) ??
           _validaFavoresRecibos(s.key, parsed) ??
-          erroDepositoVolta(s.key, parsed);
+          erroDepositoVolta(s.key, parsed) ??
+          erroPedirAvaliacaoLoja(s.key, parsed);
       if (erro != null) {
         if (mounted) {
           ScaffoldMessenger.of(context)
@@ -1331,7 +1332,30 @@ const Set<String> kInterruptoresApp = <String>{
   'feature_mapa_procura_estafeta',
   'partner_busy_mode_enabled', // C6 (29/10/2026): modo ocupado do parceiro
   'parceiro_quando_chamar_ligado', // 17/11/2026: lojas marcam até 14 dias
+  // nota-90 B4 (05/12/2026): pedir avaliação na loja de aplicativos.
+  'feature_pedir_avaliacao_loja',
+  'pedir_avaliacao_loja_dias',
 };
+
+/// [nota-90 B4 · 05/12/2026] Validação das duas chaves do pedido de avaliação
+/// na loja de aplicativos (App Store / Google Play). Devolve a mensagem de
+/// erro (PT-BR) ou `null`.
+String? erroPedirAvaliacaoLoja(String key, Object? valor) {
+  switch (key) {
+    case 'pedir_avaliacao_loja_dias':
+      if (valor is! num ||
+          valor != valor.roundToDouble() ||
+          valor < 1 ||
+          valor > 365) {
+        return 'Use dias INTEIROS entre 1 e 365 (90 = pedir no máximo uma vez a cada 3 meses).';
+      }
+      return null;
+    case 'feature_pedir_avaliacao_loja':
+      return valor is bool ? null : 'Use true (liga) ou false (desliga).';
+    default:
+      return null;
+  }
+}
 
 /// [17/10/2026 · cancelamento tardio] Validação das chaves de cancelamento em
 /// cêntimos: só número inteiro (o servidor arredondaria "3.75" para 4

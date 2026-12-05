@@ -1,5 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
 
 import '../config/app_colors.dart';
@@ -12,10 +13,12 @@ import '../stores/cart_store.dart';
 import '../stores/restaurant_store.dart';
 import '../utils/business_mapper.dart';
 import '../utils/business_opener.dart';
+import '../utils/ordenar_lojas.dart';
 import '../widgets/bora/bora_screen_app_bar.dart';
 import '../widgets/bora/coming_soon.dart';
 import '../widgets/bora/lista_estado.dart';
 import '../widgets/bora_assistant_fab.dart';
+import '../widgets/ordem_e_filtros_lojas.dart';
 import 'store_categories_screen.dart';
 import 'store_products_screen.dart';
 
@@ -32,7 +35,8 @@ class StoresScreen extends StatefulWidget {
   State<StoresScreen> createState() => _StoresScreenState();
 }
 
-class _StoresScreenState extends State<StoresScreen> {
+class _StoresScreenState extends State<StoresScreen>
+    with OrdemEFiltrosLojas<StoresScreen> {
   final TextEditingController _searchCtrl = TextEditingController();
   String _query = '';
   // B2 (20/10): o que se procura aqui também conta no painel "KPIs de pesquisa".
@@ -42,6 +46,8 @@ class _StoresScreenState extends State<StoresScreen> {
   @override
   void initState() {
     super.initState();
+    // Botão "Ordenar" e filtros rápidos (nota-90 B7, 05/12/2026).
+    carregarOrdemEFiltros();
     // Entrada directa sem a lista carregada → carrega aqui (04/10).
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -105,24 +111,29 @@ class _StoresScreenState extends State<StoresScreen> {
             contentPadding: const EdgeInsets.symmetric(horizontal: 16),
           ),
         ),
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            Text('Ordenar:'.tr, style: const TextStyle(color: Colors.black54)),
-            const SizedBox(width: 8),
-            ChoiceChip(
-              label: Text('Nome'.tr),
-              selected: _sort == _StoreSort.name,
-              onSelected: (_) => setState(() => _sort = _StoreSort.name),
-            ),
-            const SizedBox(width: 8),
-            ChoiceChip(
-              label: Text('Avaliação'.tr),
-              selected: _sort == _StoreSort.rating,
-              onSelected: (_) => setState(() => _sort = _StoreSort.rating),
-            ),
-          ],
-        ),
+        // Com o botão "Ordenar" novo (nota-90 B7) esta fila antiga sai; volta
+        // se o admin desligar `feature_ordenar_lojas`.
+        if (!ordenarLigado) ...[
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Text('Ordenar:'.tr,
+                  style: const TextStyle(color: Colors.black54)),
+              const SizedBox(width: 8),
+              ChoiceChip(
+                label: Text('Nome'.tr),
+                selected: _sort == _StoreSort.name,
+                onSelected: (_) => setState(() => _sort = _StoreSort.name),
+              ),
+              const SizedBox(width: 8),
+              ChoiceChip(
+                label: Text('Avaliação'.tr),
+                selected: _sort == _StoreSort.rating,
+                onSelected: (_) => setState(() => _sort = _StoreSort.rating),
+              ),
+            ],
+          ),
+        ],
       ],
     );
   }
@@ -140,21 +151,29 @@ class _StoresScreenState extends State<StoresScreen> {
               business.belongsTo(BusinessCategory.pharmacy),
         )
         .toList();
+    // Filtros rápidos e morada do cliente (para ordenar e mostrar a distância).
+    final filtradas = filtrarLojas(relevantBusinesses);
+    final cliente = ordenarLigado
+        ? context.select<CartStore, LatLng?>((c) => c.deliveryLocation)
+        : null;
 
     final supermarketEntries = _buildEntriesForCategory(
       restaurantStore: restaurantStore,
-      businesses: relevantBusinesses,
+      businesses: filtradas,
       category: BusinessCategory.supermarket,
+      cliente: cliente,
     );
     final storeEntries = _buildEntriesForCategory(
       restaurantStore: restaurantStore,
-      businesses: relevantBusinesses,
+      businesses: filtradas,
       category: BusinessCategory.store,
+      cliente: cliente,
     );
     final pharmacyEntries = _buildEntriesForCategory(
       restaurantStore: restaurantStore,
-      businesses: relevantBusinesses,
+      businesses: filtradas,
       category: BusinessCategory.pharmacy,
+      cliente: cliente,
     );
 
     final showSupermarkets = widget.initialCategory == null ||
@@ -172,14 +191,10 @@ class _StoresScreenState extends State<StoresScreen> {
             !restaurantStore.restaurantsLoadedOnce);
     final falhou = semDados && restaurantStore.restaurantsLoadFailed;
 
+    // "A carregar" e "falhou" ocupam a zona da lista inteira (ver o `body`):
+    // o esqueleto é ele próprio uma lista e não cabe dentro de outra.
     final sections = <Widget>[];
-    if (aCarregar) {
-      sections.add(const ListaACarregar());
-    } else if (falhou) {
-      sections.add(ListaComErro(
-        onRetry: () => restaurantStore.loadRestaurantsFromSupabase(),
-      ));
-    } else {
+    if (!aCarregar && !falhou) {
       if (showSupermarkets) {
         sections.addAll(
           _buildSection(
@@ -214,7 +229,13 @@ class _StoresScreenState extends State<StoresScreen> {
         Padding(
           padding: const EdgeInsets.all(24),
           child: Center(
-            child: Text('Nenhuma loja disponível no momento.'.tr),
+            child: Text(
+              filtrosEmUso
+                  ? 'Nenhuma loja com estes filtros. Tira um filtro para ver mais.'
+                      .tr
+                  : 'Nenhuma loja disponível no momento.'.tr,
+              textAlign: TextAlign.center,
+            ),
           ),
         ),
       );
@@ -224,12 +245,28 @@ class _StoresScreenState extends State<StoresScreen> {
       backgroundColor: AppColors.background,
       floatingActionButton: const BoraClientFabs(),
       appBar: BoraScreenAppBar(title: _title),
-      body: ListView(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+      // nota-90 B7: a pesquisa, o botão "Ordenar" e os filtros rápidos ficam
+      // fixos no topo; só a lista de lojas rola por baixo.
+      body: Column(
         children: [
-          _buildSearchSortBar(context),
-          const SizedBox(height: 16),
-          ...sections,
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
+            child: _buildSearchSortBar(context),
+          ),
+          barraOrdemEFiltros(),
+          Expanded(
+            child: aCarregar
+                ? const ListaACarregar()
+                : falhou
+                    ? ListaComErro(
+                        onRetry: () =>
+                            restaurantStore.loadRestaurantsFromSupabase(),
+                      )
+                    : ListView(
+                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
+                        children: sections,
+                      ),
+          ),
         ],
       ),
     );
@@ -255,7 +292,10 @@ class _StoresScreenState extends State<StoresScreen> {
           ),
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 8),
-            child: Text('Nenhuma loja disponível nesta categoria.'.tr),
+            child: Text(filtrosEmUso
+                ? 'Nenhuma loja com estes filtros. Tira um filtro para ver mais.'
+                    .tr
+                : 'Nenhuma loja disponível nesta categoria.'.tr),
           ),
         ];
       }
@@ -295,6 +335,7 @@ class _StoresScreenState extends State<StoresScreen> {
     required RestaurantStore restaurantStore,
     required List<RestaurantModel> businesses,
     required BusinessCategory category,
+    required LatLng? cliente,
   }) {
     final entries = <_StoreEntry>[];
     for (final business in businesses) {
@@ -307,10 +348,16 @@ class _StoresScreenState extends State<StoresScreen> {
       // null means the section itself is `restaurant` (never here) — skip it.
       // Empty-product stores still appear; StoreProductsScreen shows a message.
       if (retailStore == null) continue;
+      final dados = dadosDeOrdenacao(
+        business,
+        cliente: cliente,
+        nota: restaurantStore.avgRatingFor(business.id),
+      );
       entries.add(_StoreEntry(
         business: business,
         store: retailStore,
         section: category,
+        dados: dados,
       ));
     }
 
@@ -319,6 +366,10 @@ class _StoresScreenState extends State<StoresScreen> {
     final filtered = q.isEmpty
         ? entries
         : entries.where((e) => e.store.name.toLowerCase().contains(q)).toList();
+    // nota-90 B7: com o interruptor ligado vale a ordem escolhida em "Ordenar".
+    if (ordenarLigado) {
+      return ordenarLojas<_StoreEntry>(filtered, ordemAtual, (e) => e.dados);
+    }
     filtered.sort((a, b) {
       switch (_sort) {
         case _StoreSort.rating:
@@ -598,14 +649,35 @@ class _StoreTile extends StatelessWidget {
                       color: Colors.grey.shade600,
                     ),
                     const SizedBox(width: 6),
-                    Text(
-                      'Estafeta entrega rápida'.tr,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: Colors.grey.shade700,
+                    // Expanded (era Text + Spacer): com a distância ao lado, o
+                    // texto encolhe em vez de rebentar a linha em ecrãs estreitos.
+                    Expanded(
+                      child: Text(
+                        'Estafeta entrega rápida'.tr,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Colors.grey.shade700,
+                        ),
                       ),
                     ),
-                    const Spacer(),
+                    // nota-90 B7: a distância que serve à ordem "Mais perto".
+                    if (entry.dados.distanciaKm != null) ...[
+                      Icon(Icons.place_outlined,
+                          size: 15, color: Colors.grey.shade600),
+                      const SizedBox(width: 2),
+                      Text(
+                        '${entry.dados.distanciaKm!.toStringAsFixed(1)} km',
+                        key: const Key('loja_distancia'),
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.grey.shade700,
+                        ),
+                      ),
+                      if (entry.business.comingSoon) const SizedBox(width: 8),
+                    ],
                     if (entry.business.comingSoon) const ComingSoonChip(),
                   ],
                 ),
@@ -691,10 +763,15 @@ class _StoreEntry {
     required this.business,
     required this.store,
     required this.section,
+    required this.dados,
   });
 
   final RestaurantModel business;
   final RetailStore store;
+
+  /// Dados para ordenar a lista (nota-90 B7); a distância também se mostra
+  /// no cartão.
+  final DadosOrdenacao dados;
 
   /// Secção onde esta entrada está a ser mostrada (pode diferir da categoria
   /// principal do negócio quando vem de `extra_categories`).

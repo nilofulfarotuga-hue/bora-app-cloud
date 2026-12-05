@@ -80,6 +80,7 @@ import '../widgets/favor_passos_card.dart';
 import '../widgets/payments/conta_curta_dinheiro_texto.dart';
 import '../utils/conta_curta_dinheiro.dart' show avisoCodigoPagoOnline;
 import '../widgets/substituicao_seletor.dart';
+import '../widgets/presente_pedido.dart';
 import '../utils/premio_checkin_linha.dart';
 import '../widgets/bora/bora_bottom_action_bar.dart';
 
@@ -4352,6 +4353,12 @@ class _ShoppingListSheetContentState extends State<_ShoppingListSheetContent> {
               // produto. Sem escolha não desenha nada.
               SubstituicaoLinhaEstafeta(
                   preferencia: order.substitutionPreference),
+              // nota-90 B14: é um presente — a quem entregar (o servidor só
+              // responde ao estafeta deste pedido, com a entrega em curso).
+              PresenteLinhaEstafeta(
+                  key: ValueKey('presente_${order.id}'),
+                  orderId: order.id,
+                  status: order.status),
               // M1 08/11/2026: NIF da fatura para pedir na caixa da loja
               // NÃO-parceira (o que o cliente pediu, ou o da Bora). Esconde-se
               // sozinho num erro; a função recusa a loja parceira.

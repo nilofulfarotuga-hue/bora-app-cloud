@@ -10,6 +10,7 @@ import '../screens/client/services/services_category_screen.dart';
 import '../screens/client/tvde/tvde_entrada_screen.dart';
 import '../screens/client_promo_code_screen.dart';
 import '../screens/festas_screen.dart';
+import '../screens/global_search_screen.dart';
 import '../screens/product_detail_screen.dart';
 import '../screens/restaurants_screen.dart';
 import '../screens/sobremesas_screen.dart';
@@ -204,6 +205,15 @@ Future<void> abrirDestino(
       abrirCozinha(context, d);
     case 'categoria':
       abrirCategoria(context, d);
+    case 'pesquisa':
+      // nota-90 B10 (05/12/2026): a lupa já com o termo escrito e os
+      // produtos à vista ("Sopas", "Gelados"… da página inicial viva).
+      await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => GlobalSearchScreen(consultaInicial: d),
+        ),
+      );
     case 'codigo':
       await Navigator.push(
         context,

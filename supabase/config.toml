@@ -56,3 +56,5 @@ verify_jwt = false
 verify_jwt = false
 [functions.espelho-fotos-lote]
 verify_jwt = false
+[functions.tempo-guarda]
+verify_jwt = false

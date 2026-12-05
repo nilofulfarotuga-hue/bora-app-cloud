@@ -29,6 +29,10 @@ import 'admin_audit_log_screen.dart';
 import 'admin_businesses_screen.dart';
 import 'admin_cancellation_requests_screen.dart';
 import 'admin_autorizacao_promocoes_screen.dart';
+import 'admin_avaliacoes_lojas_screen.dart';
+import 'admin_inicio_vivo_screen.dart';
+import 'admin_notificacoes_preferencias_screen.dart';
+import 'admin_cartoes_presente_screen.dart';
 import 'admin_carrinhos_abandonados_screen.dart';
 import 'admin_cancellations_screen.dart';
 import 'admin_carwash_screen.dart';
@@ -69,6 +73,7 @@ import 'admin_encomendas_telefone_screen.dart';
 import 'admin_gorjetas_screen.dart';
 import 'admin_secretario_screen.dart';
 import 'admin_deleted_accounts_screen.dart';
+import 'admin_descobrir_screen.dart';
 import 'admin_discovery_filters_screen.dart';
 import 'admin_dispatch_settings_screen.dart';
 import 'admin_driver_approval_screen.dart';
@@ -99,6 +104,7 @@ import 'admin_crash_logs_screen.dart';
 import 'admin_espelho_fotos_screen.dart';
 import 'admin_pagamentos_presos_screen.dart';
 import 'admin_mbway_falhas_screen.dart';
+import 'admin_tempos_justos_screen.dart';
 import 'admin_stripe_contas_screen.dart';
 import 'admin_notification_failures_screen.dart';
 import 'admin_ofertas_log_screen.dart';
@@ -515,6 +521,16 @@ List<AdminMenuSection> adminMenuSections() => [
       color: Colors.red.shade700,
       builder: () => const AdminMbwayFalhasScreen(),
       keywords: const ['mbway', 'mb way', 'falha', 'falhas', 'falhou', 'recusado', 'pagamento', 'alerta', 'taxa'],
+    ),
+    // nota-90 B15 (05/12/2026): tempos justos por loja e garantia de pontualidade.
+    AdminMenuItem(
+      id: 'operacao_tempos_justos',
+      title: 'Tempos justos e garantia',
+      subtitle: 'Quanto cada loja demora de verdade (por dia e faixa), a promessa mostrada ao cliente, as referências, a % no horário e a garantia de pontualidade (tokens por atraso, custo do mês e teto)',
+      icon: Icons.timer_outlined,
+      color: Colors.teal.shade700,
+      builder: () => const AdminTemposJustosScreen(),
+      keywords: const ['tempo', 'tempos', 'justos', 'promessa', 'entrega', 'atraso', 'atrasado', 'pontualidade', 'garantia', 'tokens', 'mediana', 'p80', 'glovo', 'referência', 'referencia', 'teto'],
     ),
     // nota-90 B2 (05/12/2026): fotos dos produtos copiadas para o nosso servidor.
     AdminMenuItem(
@@ -1247,11 +1263,21 @@ List<AdminMenuSection> adminMenuSections() => [
     AdminMenuItem(
       id: 'clientes_filtros_de_descoberta',
       title: 'Filtros de Descoberta',
-      subtitle: 'Ligar ou desligar os filtros que o cliente vê na página inicial (aberto agora, ir buscar, entrega grátis, dieta)',
+      subtitle: 'Ligar ou desligar os filtros que o cliente vê nas listas de lojas (aberto agora, ir buscar, entrega grátis, dieta) e escolher a ordem padrão das listas (mais perto, mais rápido, mais barato, melhor nota, mais pedidos)',
       icon: Icons.tune,
       color: const Color(0xFF8B5CF6),
       builder: () => const AdminDiscoveryFiltersScreen(),
-      keywords: const ['aberto', 'agora', 'cliente', 'descoberta', 'dieta', 'filtros', 'inicial', 'pagina'],
+      keywords: const ['aberto', 'agora', 'cliente', 'descoberta', 'dieta', 'filtros', 'inicial', 'pagina', 'ordenar', 'ordem', 'ordenacao', 'listas', 'lojas', 'perto', 'rapido', 'barato', 'nota'],
+    ),
+    AdminMenuItem(
+      id: 'clientes_descobrir',
+      title: 'Descobrir',
+      subtitle: 'Seção Descobrir da página inicial do cliente: ver as lojas que cada coleção mostra agora (a bombar hoje, bem avaliados, os da terra, baratos e bons, novos no Bora, para o frio), ligar ou desligar cada uma, marcar as lojas da terra e editar as listas prontas de mercado',
+      icon: Icons.explore_outlined,
+      color: AppColors.primary,
+      builder: () => const AdminDescobrirScreen(),
+      keywords: const ['descobrir', 'colecao', 'colecoes', 'bombar', 'avaliados', 'terra', 'baratos', 'novos', 'frio', 'listas', 'prontas', 'mercado', 'cabaz', 'pequeno-almoco', 'churrasco', 'jantar', 'cliente', 'inicial', 'pagina'],
+      badge: 'novo',
     ),
     AdminMenuItem(
       id: 'clientes_faixas_da_home',
@@ -1261,6 +1287,50 @@ List<AdminMenuSection> adminMenuSections() => [
       color: AppColors.primary,
       builder: () => const AdminHomeBannersScreen(),
       keywords: const ['faixas', 'banners', 'home', 'inicial', 'pagina', 'marketing', 'promocoes', 'campanha', 'destaque', 'patrocinado', 'ctr', 'cliques'],
+    ),
+    // nota-90 · B6 (05/12/2026): moderação das avaliações que os clientes leem.
+    AdminMenuItem(
+      id: 'clientes_avaliacoes_lojas_moderacao',
+      title: 'Avaliações das lojas (moderação)',
+      subtitle: 'Ver as avaliações que os clientes leem, as denúncias, esconder ou repor, ligar/desligar a página e escolher os votos do "Mais gostado"',
+      icon: Icons.rate_review_outlined,
+      color: Colors.amber,
+      builder: () => const AdminAvaliacoesLojasScreen(),
+      keywords: const ['avaliacoes', 'lojas', 'moderacao', 'denuncias', 'denunciar', 'esconder', 'repor', 'mais gostado', 'polegar', 'estrelas', 'comentarios'],
+      badge: 'novo',
+    ),
+    // 05/12/2026 (nota-90 B12): notificações à escolha do cliente.
+    AdminMenuItem(
+      id: 'clientes_notificacoes_preferencias',
+      title: 'Preferências de notificações',
+      subtitle: 'Quais avisos o cliente escolheu receber: quantos têm cada tipo desligado, a escolha de um cliente e ligar/desligar a tela no app',
+      icon: Icons.notifications_active_outlined,
+      color: AppColors.primary,
+      builder: () => const AdminNotificacoesPreferenciasScreen(),
+      keywords: const ['notificacoes', 'notificações', 'preferencias', 'avisos', 'push', 'promocoes', 'check-in', 'checkin', 'restaurante do dia', 'favoritas', 'desligar'],
+      badge: 'novo',
+    ),
+    // 05/12/2026 (nota-90 B14): pedido enviado como presente e cartão-presente.
+    AdminMenuItem(
+      id: 'clientes_presentes_cartoes_presente',
+      title: 'Presentes e cartões-presente',
+      subtitle: 'Cartões-presente vendidos, resgatados, por resgatar e expirados por mês; ver um cartão, anular e pedir devolução; pedidos enviados como presente (apagar os dados de quem recebe); ligar/desligar e mudar valores e limites',
+      icon: Icons.card_giftcard,
+      color: AppColors.primary,
+      builder: () => const AdminCartoesPresenteScreen(),
+      keywords: const ['presente', 'presentes', 'cartao', 'cartão', 'cartao-presente', 'gift', 'gift card', 'vale', 'oferta', 'oferecer', 'resgatar', 'resgate', 'devolucao', 'reembolso', 'passivo', 'validade'],
+      badge: 'novo',
+    ),
+    // 05/12/2026 (nota-90 B10): página inicial viva e pessoal.
+    AdminMenuItem(
+      id: 'clientes_inicio_vivo',
+      title: 'Página inicial viva',
+      subtitle: 'A página inicial do cliente muda com a hora, o tempo na Guarda e os eventos: ver o que mostra em cada horário, editar eventos e ligar/desligar tempo, eventos e "Para ti"',
+      icon: Icons.wb_twilight_outlined,
+      color: AppColors.primary,
+      builder: () => const AdminInicioVivoScreen(),
+      keywords: const ['pagina inicial', 'página inicial', 'home', 'inicio', 'início', 'viva', 'tempo', 'clima', 'chuva', 'frio', 'calor', 'eventos', 'feriados', 'feriado', 'dia especial', 'para ti', 'saudacao', 'bom dia', 'horario'],
+      badge: 'novo',
     ),
     ],
   ),

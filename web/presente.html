@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Tens um presente a caminho — Bora</title>
+<!--
+  Presente a caminho (05/12/2026, missão nota-90, bloco B14).
+  Quem compra marca o pedido como presente e envia este link a quem o vai receber.
+  Abre sem app e sem conta. A página chama a RPC pública presente_ver (chave pública)
+  e atualiza a cada 20 s. Mostra só: o estado, a hora prevista, o nome da loja, o
+  primeiro nome de quem oferece, a mensagem e o código de entrega (PIN).
+  Nunca mostra a morada, o preço, o que vem no pedido nem outros dados de quem comprou.
+  O link deixa de funcionar quando os dados do presente são apagados (por omissão,
+  7 dias depois da entrega).
+-->
+<style>
+  :root { --verde:#16A34A; --texto:#111827; --cinza:#6B7280; --borda:#E5E7EB; --fundo:#F9FAFB; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; min-height:100%; }
+  body {
+    font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+    color:var(--texto); background:var(--fundo);
+  }
+  main { max-width:480px; margin:0 auto; padding:16px 16px 32px; }
+  header { display:flex; align-items:center; gap:10px; padding:6px 0 14px; }
+  .marca { font-size:20px; font-weight:800; color:var(--verde); letter-spacing:-.5px; }
+  .tag { font-size:12px; color:var(--cinza); }
+  .cartao { background:#fff; border:1px solid var(--borda); border-radius:16px; padding:18px; margin-bottom:12px; }
+  .ola { font-size:14px; color:var(--cinza); margin:0 0 4px; }
+  .estado { font-size:20px; font-weight:700; margin:0 0 6px; line-height:1.25; }
+  .hora { font-size:15px; color:var(--verde); font-weight:600; margin:0; }
+  .linha { font-size:14px; margin:6px 0 0; color:var(--cinza); }
+  .linha b { color:var(--texto); font-weight:600; }
+  .rotulo { font-size:12px; color:var(--cinza); margin:0 0 6px; text-transform:uppercase; letter-spacing:.6px; }
+  .mensagem { font-size:16px; margin:0; white-space:pre-wrap; overflow-wrap:anywhere; }
+  .pin { font-size:40px; font-weight:800; letter-spacing:8px; margin:0 0 6px; font-variant-numeric:tabular-nums; }
+  .nota { font-size:13px; color:var(--cinza); margin:0; }
+  .aviso { font-size:12px; color:var(--cinza); text-align:center; margin:14px 0 0; }
+  #msg { padding:56px 12px; text-align:center; color:var(--cinza); font-size:15px; display:none; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <span class="marca">Bora</span>
+    <span class="tag">Presente a caminho</span>
+  </header>
+  <div id="msg" role="status"></div>
+  <div id="conteudo">
+    <section class="cartao" aria-live="polite">
+      <p class="ola" id="ola"></p>
+      <p class="estado" id="estado">A carregar…</p>
+      <p class="hora" id="hora"></p>
+      <p class="linha" id="loja"></p>
+    </section>
+    <section class="cartao" id="blocoMensagem" hidden>
+      <p class="rotulo" id="rotuloMensagem">Mensagem</p>
+      <p class="mensagem" id="mensagem"></p>
+    </section>
+    <section class="cartao" id="blocoPin" hidden>
+      <p class="rotulo">Código de entrega</p>
+      <p class="pin" id="pin"></p>
+      <p class="nota">Diz este código ao estafeta quando ele chegar. Não o partilhes com mais ninguém.</p>
+    </section>
+    <p class="aviso" id="atualizado"></p>
+  </div>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  var URL_SB = 'https://ojykpzwqrtusfeakzrna.supabase.co';
+  var CHAVE = 'sb_publishable_ylfhSuS2D_JoKmtFY-x6-A_DlOgHhVP';
+  var codigo = new URLSearchParams(window.location.search).get('c') || '';
+  var temporizador = null;
+
+  function el(id) { return document.getElementById(id); }
+  function texto(id, t) { el(id).textContent = t || ''; }
+  function parar() { if (temporizador) { clearInterval(temporizador); temporizador = null; } }
+
+  function mostrarMensagem(t) {
+    el('conteudo').style.display = 'none';
+    var m = el('msg'); m.style.display = 'block'; m.textContent = t;
+    parar();
+  }
+
+  function aplicar(d) {
+    if (!d || d.ok !== true) {
+      mostrarMensagem(d && d.motivo === 'expirado'
+        ? 'Este presente já foi entregue há algum tempo e o link deixou de estar ativo.'
+        : 'Este link não é válido.');
+      return;
+    }
+    texto('ola', d.para ? ('Olá, ' + d.para + '!') : 'Olá!');
+    texto('estado', d.estado_texto || 'Tens um presente a caminho.');
+    var hora = '';
+    if (d.hora_prevista && d.dia_previsto) {
+      hora = 'Entrega marcada para ' + d.dia_previsto + ', por volta das ' + d.hora_prevista + '.';
+    } else if (d.hora_prevista) {
+      hora = 'Chegada prevista por volta das ' + d.hora_prevista + '.';
+    }
+    texto('hora', hora);
+
+    el('loja').textContent = '';
+    if (d.loja) {
+      var b = document.createElement('b'); b.textContent = d.loja;
+      el('loja').append('Vem de ', b);
+    }
+
+    el('blocoMensagem').hidden = !d.mensagem;
+    texto('rotuloMensagem', d.de ? ('Mensagem de ' + d.de) : 'Mensagem');
+    texto('mensagem', d.mensagem || '');
+    if (!d.mensagem && d.de) {
+      el('loja').append(d.loja ? ' · ' : '', 'Oferta de ', (function () {
+        var n = document.createElement('b'); n.textContent = d.de; return n;
+      })());
+    }
+
+    el('blocoPin').hidden = !d.pin;
+    texto('pin', d.pin || '');
+    texto('atualizado', d.atualizado_em ? ('Atualizado às ' + d.atualizado_em + '.') : '');
+    if (d.terminado) parar();
+  }
+
+  function ler() {
+    fetch(URL_SB + '/rest/v1/rpc/presente_ver', {
+      method: 'POST',
+      headers: { 'apikey': CHAVE, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_codigo: codigo })
+    })
+      .then(function (r) { return r.json(); })
+      .then(aplicar)
+      .catch(function () {
+        texto('atualizado', 'Sem ligação. A tentar de novo…');
+      });
+  }
+
+  if (!codigo || codigo.length < 48) {
+    mostrarMensagem('Este link não é válido.');
+    return;
+  }
+  ler();
+  temporizador = setInterval(ler, 20000);
+})();
+</script>
+</body>
+</html>

@@ -91,3 +91,65 @@ Valores novos:
 - 05/12: ramos por fase `ai/2026-12-05-nota-90-<fase>`, pedido de revisão, CI verde,
   `publicar-pedido.mjs`, depois `relancar_ios.py`. Flutter local = 3.41.2, o mesmo do CI.
 - 05/12: ordem de ataque na nuvem: primeiro o que não toca nos ficheiros reservados ao pedido 101.
+
+## 7. Adendos de 05/12/2026 (valem sobre o prompt onde diferirem)
+
+### Adendo 1 (Claude.ai, 10:25) — nada de "só o Bora tem"
+O Bora+ e a entrega de vizinhos (Fase 5) NÃO são exclusivos do Bora: Glovo Prime e Uber One já
+existem; a Uber Eats testou partilhar estafeta em 2018 e a Grab tem o Shared Saver. Fazem-se na
+mesma. Em textos públicos (app, site, anúncios, lojas de apps) nunca se escreve "só o Bora tem"
+nem "nenhuma outra app".
+
+### Adendo 2 (Danilo, 10:21, dinheiro autorizado) — "Indica um amigo e ganha 5 € em tokens"
+Entra na Fase 2, a seguir ao B6.
+1. Link pessoal curto `boraguarda.com/c/<código>` (o código de `referral_codes` continua a valer).
+   Abre a App Store no iPhone, a Play Store no Android e `app.boraguarda.com` no computador. O
+   convite fica aplicado sozinho ao criar conta: Play Install Referrer no Android; parâmetro na
+   web; no iPhone a página mostra o código grande para copiar e o registo pergunta "Tens um
+   convite?" já preenchido a partir da área de transferência, com aviso. Cliques em `link_clicks`.
+2. Ecrã Convidar (`referral_screen.dart`): WhatsApp, Facebook, Email, SMS, Copiar link e a
+   partilha do telemóvel, com mensagem em PT-PT que leva o link.
+3. Entrada visível: faixa na página inicial, Perfil, e depois de um pedido entregue com 5 estrelas.
+4. Prémio: 1000 tokens (5 €) para quem convida e 1000 para o amigo quando o amigo recebe o
+   1.º pedido. Erro a corrigir: a função do prémio faz cêntimos/5 e, com os 500 cêntimos das
+   definições, paga 100 tokens (0,50 €); o certo é tokens = cêntimos × 2 (1 token = 0,005 €).
+   O ecrã diz "pedido mínimo €20" e o servidor usa 10 € (`referral_min_first_order_cents=1000`):
+   alinhar o texto ao servidor. `referral_invites` está vazia: ninguém recebeu a menos.
+5. Antifraude: o mesmo telemóvel, aparelho ou cartão não conta duas vezes; ninguém se convida a
+   si próprio; teto de 20 convites pagos por mês por pessoa (configurável).
+6. Painel admin, por pessoa: cliques, contas criadas, primeiros pedidos e tokens pagos.
+Pronto: link de teste nas 3 plataformas leva ao sítio certo; conta de teste criada pelo link fica
+com o convite sem escrever; prova em rollback de 1000 + 1000 tokens no 1.º pedido entregue; funil
+no admin.
+
+### Adendo 3 (Danilo, 10:27)
+A. **Guarda FC fora da app.** O clube não tem nada a ver com o Bora: não aparece em nenhum ecrã,
+   texto ou sugestão. No B10 a página inicial reage só à hora, ao tempo e aos feriados.
+B. **Tempos justos antes da garantia (B15).** Robô novo "tempos justos": todas as noites calcula,
+   por loja, dia da semana e faixa (manhã, almoço 12–15, tarde, jantar 19–22, noite), a mediana e
+   o percentil 80 do tempo de aceitação, de preparação, de espera do estafeta na loja e do pedido
+   à porta, com pedidos reais (sem testes). Com poucos pedidos, a referência é o tempo que a
+   Glovo e a Uber Eats mostram ao público para a mesma loja na Guarda a essas horas; nas cadeias
+   (McDonald's, Burger King, KFC) ao fim de semana ao almoço e ao jantar, nunca menos de 40 a 50
+   minutos. A app mostra a promessa como intervalo ("35–45 min · até às 13:10"), igual em todos os
+   ecrãs (cartões, loja, checkout, seguimento), somando a carga do momento (pedidos em curso na
+   loja e estafetas online) e a estrada. Os botões "+ minutos" do parceiro atualizam a promessa e
+   avisam o cliente. A garantia (200 tokens) só paga se o pedido chegar mais de 15 minutos depois
+   do FIM do intervalo, nunca em agendados, nem quando o atraso é do cliente (morada errada, não
+   atende). Liga-se só depois de o robô correr 7 dias e o painel mostrar pelo menos 85% dos
+   pedidos dentro do intervalo. No painel: a tabela por loja, dia e faixa, a % a horas e quanto
+   custou a garantia no mês. Pronto: tabela com dados reais, um sábado ao jantar no McDonald's
+   com intervalo de pelo menos 40–50 min, e simulação em rollback de um atrasado e de um a horas.
+
+### Adendo 4 (Danilo via Claude.ai, ~11:00) e revisão da Claude.ai (e2e 23256)
+Reler com olhos de revisor (achados no e2e_log, `fix(achado-N)`); criar agentes, skills e robôs
+é permitido (robôs: Haiku, porteiro `ia_claude_pode`, ração diária, `ia_gastos`, interruptor);
+ler as notas `revisao-claude-ai` antes de cada bloco; enviar o ramo a cada bloco fechado. Trava:
+migração recusada = `PROPOSTA_*.sql` + `COMO-APLICAR.md` e segue-se; não se reescreve, não se
+parte, não se tiram palavras para passar; os ficheiros da trava só o Danilo muda. Apple Pay (B1)
+fica com a Claude.ai. O achado-10 é bloco próprio no fim da fase 2, sem mudar preços.
+
+### Decisão do orquestrador (05/12 ~14:50)
+O texto que os ajudantes do B10 receberam ainda citava os jogos do Guarda FC (erro meu ao
+escrever as instruções; registado como achado-48). Corrige-se na junção do B10: nada de jogos,
+clube ou futebol em ecrãs, sementes, testes ou comentários.

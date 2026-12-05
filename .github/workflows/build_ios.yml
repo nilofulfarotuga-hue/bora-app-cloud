@@ -129,6 +129,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # nota-90 B4 (05/12/2026): os testes do ios_publicar.py (notas de versao,
+      # paginas da lista de versoes, rede a cair) nao corriam em lado nenhum.
+      # Ficam AQUI, logo a seguir ao checkout: demoram segundos, falham antes
+      # de se gastar a hora do simulador, e o job "release" (que e' quem usa o
+      # script) so' arranca com este job verde. venv pela mesma razao do passo
+      # "Escolher o nome da versao": o Python do runner macOS recusa o pip.
+      - name: Testes do script de publicação (python)
+        run: |
+          python3 -m venv "$RUNNER_TEMP/testes-venv"
+          "$RUNNER_TEMP/testes-venv/bin/python" -m pip install --quiet --disable-pip-version-check pyjwt cryptography requests
+          "$RUNNER_TEMP/testes-venv/bin/python" -m unittest discover -s .github/scripts -p "test_*.py"
+
       - name: Fixar Xcode ${{ env.XCODE_VERSION }}
         uses: maxim-lobanov/setup-xcode@v1
         with:

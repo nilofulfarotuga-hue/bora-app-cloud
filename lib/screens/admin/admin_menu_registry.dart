@@ -130,6 +130,7 @@ import 'admin_search_kpi_screen.dart';
 import 'admin_send_notification_screen.dart';
 import 'admin_service_providers_screen.dart';
 import 'admin_skill_suggestions_screen.dart';
+import 'admin_sons_app_screen.dart';
 import 'admin_stuck_reservations_screen.dart';
 import 'admin_suporte_central_screen.dart';
 import 'admin_support_stats_screen.dart';
@@ -1618,6 +1619,16 @@ List<AdminMenuSection> adminMenuSections() => [
       color: Colors.cyan,
       builder: () => const AdminAdvancedKpisScreen(),
       keywords: const ['avancado', 'conversao', 'kpis', 'mais', 'medio', 'pedidos', 'valor', 'zonas'],
+    ),
+    // 05/12/2026 (sons-bora): cada aviso com o seu som, nas 3 plataformas.
+    AdminMenuItem(
+      id: 'sistema_sons_do_app',
+      title: 'Sons do app',
+      subtitle: 'Ver que som toca em cada aviso, ouvir cada um, mandar um teste para o celular de alguém e ver o alerta crítico do iPhone',
+      icon: Icons.music_note,
+      color: AppColors.primary,
+      builder: () => const AdminSonsAppScreen(),
+      keywords: const ['som', 'sons', 'toque', 'notificacao', 'aviso', 'chamada', 'gorjeta', 'testar', 'iphone', 'critico', 'alerta'],
     ),
     ],
   ),

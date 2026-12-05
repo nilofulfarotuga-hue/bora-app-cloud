@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sons do Bora (05/12/2026): os canais de notificação apontam para estes
+     ficheiros pelo NOME (android.resource://.../raw/bora_xxx), não por R.raw.
+     Sem esta linha o encolhedor de recursos do build de produção podia
+     deitá-los fora e o canal nascia mudo para sempre. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@raw/bora_*" />

@@ -95,9 +95,12 @@
              MainActivity.kt cria este canal com AudioAttributes ringtone +
              FLAG_AUDIBILITY_ENFORCED. Tem de bater certo com o channel ID
              usado em notification_service.dart. -->
+        <!-- 05/12/2026 (sons-bora): um aviso que chegue sem canal (ou com um
+             canal que a app não tem) toca o som curto dos AVISOS, e não o bip
+             das ofertas. O canal é criado no MainActivity.kt (createBoraSoundChannels). -->
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_channel_id"
-            android:value="bora_orders_urgent_v3"/>
+            android:value="bora_aviso_v1"/>
 
         <activity
             android:name=".MainActivity"

@@ -20,6 +20,7 @@ import '../../../models/descobrir.dart';
 import '../../../models/partner_product.dart';
 import '../../../models/restaurant_model.dart';
 import '../../../services/descobrir_service.dart';
+import '../../../services/promocoes_service.dart';
 import '../../../services/receita_service.dart';
 import '../../../stores/restaurant_store.dart';
 import '../../../utils/euros.dart';
@@ -120,8 +121,11 @@ class _ListaProntaScreenState extends State<ListaProntaScreen> {
       _falhouEncher = false;
     });
     try {
-      final r = await (widget.fonte ?? DescobrirService.instance)
+      final pedido = (widget.fonte ?? DescobrirService.instance)
           .resolver(widget.lista.slug, m.id, parse);
+      // Promoções da loja (nunca lança): o preço mostrado é o que se cobra.
+      await PromocoesLoja.instance.garantir(m.id);
+      final r = await pedido;
       if (!mounted || minha != _versao) return;
       // Regra do "+": mesmo que o servidor deixasse passar, produto com
       // opções ou sem preço nunca entra direto.
@@ -219,7 +223,7 @@ class _ListaProntaScreenState extends State<ListaProntaScreen> {
                   title: Text(linha.opcoes[j].name,
                       maxLines: 2, overflow: TextOverflow.ellipsis),
                   subtitle: Text(eur(precoMostrado(linha.opcoes[j],
-                      lojaParceira: m.isPartner))),
+                      lojaParceira: m.isPartner, lojaId: m.id))),
                   trailing: _escolha[i] == j
                       ? const Icon(Icons.check_circle, color: AppColors.primary)
                       : null,
@@ -417,6 +421,7 @@ class _ListaProntaScreenState extends State<ListaProntaScreen> {
             linha: r.linhas[i],
             escolhido: i < _escolha.length ? _escolha[i] : null,
             lojaParceira: m.isPartner,
+            lojaId: m.id,
             aoTrocar: r.linhas[i].opcoes.isEmpty ? null : () => _trocar(i),
             chaveTrocar: Key('lista_trocar_$i'),
           ),
@@ -488,6 +493,7 @@ class _Linha extends StatelessWidget {
     required this.linha,
     required this.escolhido,
     required this.lojaParceira,
+    required this.lojaId,
     required this.aoTrocar,
     required this.chaveTrocar,
   });
@@ -495,6 +501,7 @@ class _Linha extends StatelessWidget {
   final LinhaListaResolvida linha;
   final int? escolhido;
   final bool lojaParceira;
+  final String lojaId;
   final VoidCallback? aoTrocar;
   final Key chaveTrocar;
 
@@ -547,7 +554,7 @@ class _Linha extends StatelessWidget {
                 if (p != null) ...[
                   const SizedBox(height: Spacing.xxs),
                   Text(
-                    eur(precoMostrado(p, lojaParceira: lojaParceira)),
+                    eur(precoMostrado(p, lojaParceira: lojaParceira, lojaId: lojaId)),
                     style: const TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w700,

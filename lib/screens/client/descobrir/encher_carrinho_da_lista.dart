@@ -15,6 +15,7 @@ import 'package:provider/provider.dart';
 import '../../../l10n/tr.dart';
 import '../../../models/descobrir.dart';
 import '../../../models/restaurant_model.dart';
+import '../../../services/promocoes_service.dart';
 import '../../../stores/cart_store.dart';
 import '../../../stores/restaurant_store.dart';
 import '../../../utils/home_destino.dart';
@@ -53,10 +54,15 @@ Future<bool> encherCarrinhoDaLista(
     return false;
   }
 
+  // Promoções da loja lidas antes, para o preço ser o que o servidor cobra.
+  final temOpcoes = context.read<RestaurantStore>().temOpcoes;
+  await PromocoesLoja.instance.garantir(mercado.id);
+  if (!context.mounted) return false;
   final itens = itensParaOCarrinho(
     escolhas,
     lojaParceira: mercado.isPartner,
-    temOpcoes: context.read<RestaurantStore>().temOpcoes,
+    temOpcoes: temOpcoes,
+    lojaId: mercado.id,
   );
   var metidos = 0;
   for (final item in itens) {

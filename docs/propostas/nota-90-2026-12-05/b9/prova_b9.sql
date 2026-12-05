@@ -41,8 +41,10 @@ grant execute on all functions in schema prova to anon, authenticated;
 \set cliente '''00000000-0000-0000-0000-00000000000c'''
 
 -- ── 0. Estrutura (como postgres) ────────────────────────────────────────────
-select prova.ok((select value = 'true'::jsonb and category = 'cliente' from public.platform_settings where key = 'feature_descobrir'),
-  'interruptor feature_descobrir criado (true, categoria cliente)');
+select prova.ok((select value = 'false'::jsonb and category = 'cliente' from public.platform_settings where key = 'feature_descobrir'),
+  'interruptor feature_descobrir criado DESLIGADO (false, categoria cliente)');
+-- O resto da prova corre com o interruptor ligado, como o admin o ligará no painel.
+update public.platform_settings set value = 'true'::jsonb where key = 'feature_descobrir';
 select prova.ok((select (value ->> 'minimo_lojas')::int = 3 and jsonb_array_length(value #> '{para_o_frio,termos}') = 10
                    from public.platform_settings where key = 'descobrir_colecoes'),
   'configuração descobrir_colecoes criada (mínimo 3, 10 palavras do frio)');

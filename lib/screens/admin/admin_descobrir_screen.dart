@@ -257,7 +257,7 @@ class _AdminDescobrirScreenState extends State<AdminDescobrirScreen> {
         key: const Key('descobrir_admin_por_instalar'),
         texto: _erro ??
             'A seção Descobrir ainda não foi instalada no servidor. Depois '
-                'que a migração for aplicada, este ecrã mostra as coleções e '
+                'que a migração for aplicada, esta tela mostra as coleções e '
                 'as listas.',
         aoTentar: _carregar,
       );
@@ -471,7 +471,7 @@ class _AdminDescobrirScreenState extends State<AdminDescobrirScreen> {
             'Cada lista é um conjunto de produtos que o cliente põe no '
             'carrinho com um toque, no mercado que escolher. A lista não '
             'guarda preço: o preço é sempre o do catálogo do mercado. '
-            'Produto com opções obrigatórias (tamanho, sabor) nunca entra.',
+            'Produto com qualquer grupo de opções (tamanho, sabor, extras) nunca entra.',
             style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
           ),
         ),

@@ -10,6 +10,7 @@ import 'package:bora_app/screens/admin/admin_descobrir_screen.dart';
 import 'package:bora_app/services/descobrir_service.dart';
 import 'package:bora_app/services/interruptores_app.dart';
 import 'package:bora_app/services/pricing_service.dart';
+import 'package:bora_app/services/promocoes_service.dart';
 import 'package:bora_app/utils/lista_pronta_carrinho.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -163,6 +164,36 @@ void main() {
       final parceiro = itensParaOCarrinho(escolhas,
           lojaParceira: true, temOpcoes: (_) => false);
       expect(parceiro.first.price, PricingService.applyMarkup(0.89, true));
+    });
+
+    test('com promoção ativa na loja, a lista usa o preço promocional como o "+"',
+        () async {
+      final antes = PromocoesLoja.instance;
+      addTearDown(() => PromocoesLoja.usarParaTeste(antes));
+      PromocoesLoja.usarParaTeste(PromocoesLoja(
+        buscar: (loja) async => loja == 'lidl'
+            ? [
+                {'product_id': 'l1', 'price': 2.56, 'discount_price': 2.29},
+              ]
+            : const [],
+      ));
+      await PromocoesLoja.instance.garantir('lidl');
+      final escolhas = [
+        EscolhaLista(produto: produto('l1', preco: 2.56), unidades: 1),
+        EscolhaLista(produto: produto('m1', preco: 1.99), unidades: 1),
+      ];
+      final itens = itensParaOCarrinho(escolhas,
+          lojaParceira: false, temOpcoes: (_) => false, lojaId: 'lidl');
+      expect(itens[0].basePrice, 2.29,
+          reason: 'o catálogo é o promocional, que o servidor cobra');
+      expect(itens[0].price, PricingService.applyMarkup(2.29, false));
+      expect(
+          precoMostrado(escolhas[0].produto, lojaParceira: false, lojaId: 'lidl'),
+          itens[0].price);
+      expect(itens[1].basePrice, 1.99, reason: 'sem promoção fica o normal');
+      // Sem loja (ou outra loja) fica o preço normal.
+      expect(precoMostrado(escolhas[0].produto, lojaParceira: false),
+          PricingService.applyMarkup(2.56, false));
     });
 
     test('produto com opções ou sem preço nunca entra direto (regra do "+")',

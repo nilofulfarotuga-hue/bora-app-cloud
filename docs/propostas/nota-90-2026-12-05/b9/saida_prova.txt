@@ -11,7 +11,7 @@ NOTICE:  policy "listas_prontas_admin" for relation "public.listas_prontas" does
 NOTICE:  relation "descobrir_lojas_da_terra" already exists, skipping
 NOTICE:  relation "listas_prontas" already exists, skipping
 == afirmacoes
-OK  interruptor feature_descobrir criado (true, categoria cliente)
+OK  interruptor feature_descobrir criado DESLIGADO (false, categoria cliente)
 OK  configuração descobrir_colecoes criada (mínimo 3, 10 palavras do frio)
 OK  as 2 tabelas novas nascem com RLS ligada
 OK  as 3 funções novas estão fechadas a anon e a public

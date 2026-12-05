@@ -3,8 +3,8 @@
 -- Pode correr mais de uma vez (idempotente) sem desfazer o que o admin gravar.
 --
 -- O QUE FAZ
---   1. Interruptor `feature_descobrir` (nasce LIGADO aqui; na app o valor de
---      recurso é DESLIGADO, por isso sem esta migração a secção não aparece).
+--   1. Interruptor `feature_descobrir` (nasce DESLIGADO aqui e na app; liga-se
+--      no painel, Clientes > Descobrir, quando o Danilo quiser).
 --   2. `descobrir_colecoes` (configuração das 6 coleções: ligar/desligar cada
 --      uma, mínimo de lojas, janelas de horas, nota mínima, palavras do frio).
 --   3. Tabela `descobrir_lojas_da_terra`: a marca "loja da terra" (não é
@@ -68,7 +68,7 @@
 
 -- ── 1 e 2. Interruptor e configuração ───────────────────────────────────────
 insert into public.platform_settings (key, value, description, category) values
-  ('feature_descobrir', 'true'::jsonb,
+  ('feature_descobrir', 'false'::jsonb,
    'Secção "Descobrir" na página inicial do cliente: coleções de lojas que mudam sozinhas (a bombar hoje, bem avaliados, os da terra, baratos e bons, novos no Bora, para o frio) e listas prontas de mercado que enchem o carrinho num toque. Desligado: a secção some. Não muda nenhum valor cobrado ou pago.',
    'cliente'),
   ('descobrir_colecoes',
@@ -250,7 +250,7 @@ as $function$
                       where s.key = 'descobrir_colecoes'
                         and jsonb_typeof(s.value) = 'object'), '{}'::jsonb) as c,
            coalesce((select (s.value #>> '{}') <> 'false' from public.platform_settings s
-                      where s.key = 'feature_descobrir'), true) as on_
+                      where s.key = 'feature_descobrir'), false) as on_
   ),
   par as materialized (
     select public._descobrir_num(c, '{minimo_lojas}', 3, 1, 20)::int as minimo,
@@ -461,7 +461,7 @@ as $function$
   with entra as (
     select (auth.uid() is not null or session_user = 'postgres') as sim,
            coalesce((select (s.value #>> '{}') <> 'false' from public.platform_settings s
-                      where s.key = 'feature_descobrir'), true) as ligado
+                      where s.key = 'feature_descobrir'), false) as ligado
   ),
   lista as (
     select l.slug, l.titulo, l.itens
@@ -478,6 +478,8 @@ as $function$
        and r.approval_status = 'approved'
        and coalesce(r.is_active_admin, true)
        and not coalesce(r.coming_soon, false)
+       and not coalesce(r.so_lista_permissao, false)
+       and not public.is_demo_restaurant(r.id)
   ),
   itens as (
     select e.ord,
@@ -492,7 +494,7 @@ as $function$
            coalesce((
              select jsonb_agg(z.j order by z.score desc, z.name)
                from (
-                 select public.loja_produto_json(p) as j, x.score, x.name
+                 select public.loja_produto_json(p) - 'partner_shelf_price' - 'shelf_price_per_kg' as j, x.score, x.name
                    from public.pesquisa_produtos(i.pesquisa, lj.id, 24) x
                    join public.products p on p.id = x.id
                   where x.match_kind in ('exato', 'comeca', 'texto', 'sinonimo')

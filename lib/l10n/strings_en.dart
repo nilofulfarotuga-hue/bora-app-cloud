@@ -25,6 +25,20 @@ const Map<String, String> kStringsEn = <String, String>{
   'O pagamento foi recusado na app MB WAY.':
       'The payment was declined in the MB WAY app.',
   'Tens ainda {0} para aprovar': 'You still have {0} to approve',
+  // nota-90 B7 + B8 (ordenar listas de lojas; separador "Pedidos"). À mão; os
+  // mesmos pares estão em tool/l10n/traducoes/pt-en-49-nota-90-b7b8.json.
+  'Início': 'Home',
+  'Ordenar': 'Sort',
+  'Ordenar por': 'Sort by',
+  'Mais perto': 'Nearest',
+  'Mais rápido': 'Fastest',
+  'Melhor nota': 'Top rated',
+  'Mais pedidos': 'Most ordered',
+  'As lojas mais próximas de ti primeiro': 'The shops closest to you first',
+  'Menos tempo de espera até à tua porta': 'Shortest wait to your door',
+  'Taxa de entrega mais baixa primeiro': 'Lowest delivery fee first',
+  'As mais bem avaliadas por quem já pediu': 'Best rated by people who have ordered',
+  'As que a Guarda mais pede': 'The ones Guarda orders from most',
   // fim nota-90-2026-12-05 (acrescentar as frases novas desta missão acima desta linha)
   // 27/11/2026 (loja-fechada-agendar-2026-11-27 — loja fechada deixa encher o
   // carrinho e marcar). À mão; os mesmos pares estão em
@@ -1596,9 +1610,9 @@ const Map<String, String> kStringsEn = <String, String>{
   'Escolhe o dia e a hora.':
       'Choose the day and time.',
   'Limpeza marcada. Vês o estado em Reservas.':
-      'Cleaning booked. See its status in Bookings.',
+      'Cleaning booked. See its status in Reservations.',
   'Lavagem pedida. Vês o estado em Reservas.':
-      'Car wash requested. See its status in Bookings.',
+      'Car wash requested. See its status in Reservations.',
   'O teu prémio dos {0} dias':
       'Your {0}-day prize',
   'Escolhe o teu prémio':
@@ -1808,7 +1822,7 @@ const Map<String, String> kStringsEn = <String, String>{
   'Para {0}': 'To {0}',
   'Em curso': 'In progress',
   'Fica guardada no separador Reservas, em baixo.':
-      'It is kept in the Reservas tab, at the bottom.',
+      'It is kept in the Reservations tab, at the bottom.',
   'Incluída no pacote ida e volta': 'Included in the round-trip package',
   'Limpeza': 'Cleaning',
   'Limpeza marcada!': 'Cleaning booked!',

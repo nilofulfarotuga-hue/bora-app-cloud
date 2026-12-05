@@ -1221,11 +1221,11 @@ List<AdminMenuSection> adminMenuSections() => [
     AdminMenuItem(
       id: 'clientes_filtros_de_descoberta',
       title: 'Filtros de Descoberta',
-      subtitle: 'Ligar ou desligar os filtros que o cliente vê na página inicial (aberto agora, ir buscar, entrega grátis, dieta)',
+      subtitle: 'Ligar ou desligar os filtros que o cliente vê nas listas de lojas (aberto agora, ir buscar, entrega grátis, dieta) e escolher a ordem padrão das listas (mais perto, mais rápido, mais barato, melhor nota, mais pedidos)',
       icon: Icons.tune,
       color: const Color(0xFF8B5CF6),
       builder: () => const AdminDiscoveryFiltersScreen(),
-      keywords: const ['aberto', 'agora', 'cliente', 'descoberta', 'dieta', 'filtros', 'inicial', 'pagina'],
+      keywords: const ['aberto', 'agora', 'cliente', 'descoberta', 'dieta', 'filtros', 'inicial', 'pagina', 'ordenar', 'ordem', 'ordenacao', 'listas', 'lojas', 'perto', 'rapido', 'barato', 'nota'],
     ),
     AdminMenuItem(
       id: 'clientes_faixas_da_home',

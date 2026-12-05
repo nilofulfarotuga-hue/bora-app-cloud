@@ -450,6 +450,8 @@ void main() {
         InterruptoresApp.modoOcupadoParceiro,
         // 17/11/2026: "Quando chamamos o estafeta?" (lojas que não são de comida).
         InterruptoresApp.quandoChamarParceiro,
+        // 05/12/2026 (nota-90 B7): botão "Ordenar" nas listas de lojas.
+        InterruptoresApp.ordenarLojas,
       };
       expect(kInterruptoresApp, doCodigo);
     });

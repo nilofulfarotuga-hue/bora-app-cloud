@@ -1331,6 +1331,7 @@ const Set<String> kInterruptoresApp = <String>{
   'feature_mapa_procura_estafeta',
   'partner_busy_mode_enabled', // C6 (29/10/2026): modo ocupado do parceiro
   'parceiro_quando_chamar_ligado', // 17/11/2026: lojas marcam até 14 dias
+  'feature_ordenar_lojas', // 05/12/2026 (nota-90 B7): botão "Ordenar" nas listas
 };
 
 /// [17/10/2026 · cancelamento tardio] Validação das chaves de cancelamento em

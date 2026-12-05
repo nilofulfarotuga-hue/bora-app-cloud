@@ -44,6 +44,11 @@ class InterruptoresApp {
   // voltam aos minutos dos restaurantes.
   static const quandoChamarParceiro = 'parceiro_quando_chamar_ligado';
 
+  // 05/12/2026 (nota-90, B7): botão "Ordenar" nas listas de lojas do cliente
+  // (mais perto, mais rápido, mais barato, melhor nota, mais pedidos). Nasce
+  // LIGADO; desligado, as listas voltam à ordem de antes.
+  static const ordenarLojas = 'feature_ordenar_lojas';
+
   /// Valor de recurso quando o servidor não responde.
   static const Map<String, Object> _recurso = <String, Object>{
     talheres: true,
@@ -64,6 +69,7 @@ class InterruptoresApp {
     mapaProcuraEstafeta: true,
     modoOcupadoParceiro: false,
     quandoChamarParceiro: true,
+    ordenarLojas: true,
   };
 
   final Map<String, Object?> _cache = <String, Object?>{};

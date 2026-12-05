@@ -1,0 +1,142 @@
+NOTICE:  database "prova_b10" does not exist, skipping
+== PROPOSTA, 1.a vez
+NOTICE:  policy "inicio_vivo_tempo_admin_le" for relation "public.inicio_vivo_tempo" does not exist, skipping
+NOTICE:  policy "inicio_vivo_eventos_admin_le" for relation "public.inicio_vivo_eventos" does not exist, skipping
+ schedule 
+----------
+        1
+(1 row)
+
+== PROPOSTA, 2.a vez (idempotente)
+NOTICE:  relation "inicio_vivo_tempo" already exists, skipping
+NOTICE:  relation "inicio_vivo_eventos" already exists, skipping
+NOTICE:  relation "inicio_vivo_eventos_dia_idx" already exists, skipping
+ schedule 
+----------
+        1
+(1 row)
+
+== afirmacoes
+== 1. A proposta correu duas vezes sem duplicar nada (idempotente)
+NOTICE:  OK 6 definições, uma de cada
+NOTICE:  OK feature_inicio_vivo nasce ligado no servidor
+NOTICE:  OK 28 eventos semeados (14 por ano), sem repetidos
+NOTICE:  OK um só cron do tempo
+NOTICE:  OK o cron chama inicio_vivo_tempo_pedir de 30 em 30 min
+NOTICE:  OK as duas tabelas novas nascem com RLS ligada
+== 2. Sementes: feriados de 2026 e 2027 com as datas certas
+NOTICE:  OK 13 feriados nacionais em 2026
+NOTICE:  OK 13 feriados nacionais em 2027
+NOTICE:  OK feriado municipal da Guarda a 27/11 nos dois anos
+NOTICE:  OK a Páscoa cai ao domingo
+NOTICE:  OK a Sexta-feira Santa cai à sexta
+NOTICE:  OK Sexta-feira Santa = Páscoa - 2 dias e Corpo de Deus = Páscoa + 60 dias
+NOTICE:  OK as duas Páscoas batem com o cálculo (05/04/2026 e 28/03/2027)
+NOTICE:  OK todas as sementes têm destino de venda, segunda linha e inglês
+== 3. Quem pode o quê (permissões e RLS)
+NOTICE:  OK anon NÃO executa inicio_vivo_para_ti
+NOTICE:  OK anon executa inicio_vivo_estado (página antes do login)
+NOTICE:  OK anon NÃO executa inicio_vivo_tempo_pedir
+NOTICE:  OK anon NÃO executa nenhuma função do painel
+NOTICE:  OK as funções internas não se chamam de fora
+NOTICE:  OK anon não lê as tabelas diretamente
+NOTICE:  OK authenticated não escreve nas tabelas (só pelas funções do painel)
+NOTICE:  OK todas as funções do bloco são SECURITY DEFINER com search_path fixo em public
+NOTICE:  OK service_role (a Edge) grava o tempo
+NOTICE:  OK a tabela do tempo só aceita UMA linha (recusou: new row for relation "inicio_vivo_tempo" violates check constraint "inicio_vivo_tempo_uma_linha")
+NOTICE:  OK temperatura impossível é recusada (recusou: new row for relation "inicio_vivo_tempo" violates check constraint "inicio_vivo_tempo_temperatura_check")
+NOTICE:  OK cliente normal não lê a tabela de eventos (RLS: só admin)
+NOTICE:  OK cliente normal não lê a tabela do tempo (RLS: só admin)
+NOTICE:  OK cliente normal não cria eventos na tabela (recusou: permission denied for table inicio_vivo_eventos)
+NOTICE:  OK cliente normal não abre o resumo do painel (recusou: admin_required: app_metadata.role=NULL (need admin))
+NOTICE:  OK cliente normal não desliga a página viva (recusou: admin_required: app_metadata.role=NULL (need admin))
+NOTICE:  OK cliente normal não cria eventos pela função (recusou: admin_required: app_metadata.role=NULL (need admin))
+NOTICE:  OK cliente normal não pede leitura do tempo (recusou: so_servidor_ou_admin)
+== 4. inicio_vivo_estado: o que a app lê (como visitante, anon)
+NOTICE:  OK admin cria um evento para hoje
+NOTICE:  OK admin cria um jogo para hoje
+NOTICE:  OK visitante lê o estado
+NOTICE:  OK o estado traz o tempo que a Edge gravou
+NOTICE:  OK o estado traz os limites de frio e calor
+NOTICE:  OK o estado traz os 2 eventos de hoje
+NOTICE:  OK o jogo vem primeiro, com o destino de venda
+NOTICE:  OK o evento traz o texto em inglês
+NOTICE:  OK o estado não traz nada de pessoas nem de pedidos
+NOTICE:  OK tempo com mais de 3 horas não é devolvido (a página segue sem ele)
+NOTICE:  OK sem tempo, os eventos continuam
+== 5. inicio_vivo_para_ti: só os dados da própria pessoa
+NOTICE:  OK a Ana lê o seu Para ti
+NOTICE:  OK Ana: pratos pela ordem certa (Margherita 3 vezes; depois os mais recentes)
+NOTICE:  OK Ana: a Margherita entrou em 3 pedidos entregues
+NOTICE:  OK Ana: ficam de fora o prato esgotado, o da loja desligada, o do pedido cancelado e o de há 400 dias
+NOTICE:  OK Ana: lojas habituais primeiro e depois a pizzaria parecida onde nunca pediu
+NOTICE:  OK Ana: ficam de fora a loja "Em breve", a por aprovar, a escondida para ela, a desligada e a de outra cozinha
+NOTICE:  OK o limite pedido é respeitado
+NOTICE:  OK limite absurdo não rebenta (teto de 12)
+NOTICE:  OK Bruno: só o prato dele
+NOTICE:  OK Bruno: só a loja dele
+NOTICE:  OK Bruno NÃO vê nada dos pedidos da Ana
+NOTICE:  OK Carla (nunca pediu): Para ti vazio
+NOTICE:  OK sem pessoa na sessão: recusa com sem_sessao
+NOTICE:  OK visitante (anon) não chama o Para ti (recusou: permission denied for function inicio_vivo_para_ti)
+== 6. Painel admin: resumo, interruptores, limites e eventos
+NOTICE:  OK admin vê os 4 interruptores ligados
+NOTICE:  OK admin vê o tempo, a fonte e se está fresco
+NOTICE:  OK admin vê a lista de eventos
+NOTICE:  OK admin desliga só o tempo (a resposta já traz o valor novo)
+NOTICE:  OK tempo desligado: o estado deixa de trazer o tempo, os eventos ficam
+NOTICE:  OK tempo desligado: não se pede leitura nova
+NOTICE:  OK admin volta a ligar o tempo
+NOTICE:  OK admin desliga só os eventos
+NOTICE:  OK eventos desligados: o estado deixa de trazer eventos, o tempo fica
+NOTICE:  OK admin volta a ligar os eventos
+NOTICE:  OK admin desliga só o Para ti
+NOTICE:  OK Para ti desligado: a Ana recebe vazio
+NOTICE:  OK admin volta a ligar o Para ti
+NOTICE:  OK admin desliga a página viva
+NOTICE:  OK página viva desligada: o estado diz ligado=false e não traz nada
+NOTICE:  OK página viva desligada: o cron não chama a Edge
+NOTICE:  OK admin volta a ligar a página viva
+NOTICE:  OK admin muda o limite do frio para 8 °C
+NOTICE:  OK frio acima do calor é recusado (recusou: valor_invalido: o frio (até 30 °C) tem de ficar abaixo do calor (a partir de 25 °C))
+NOTICE:  OK graus fora do intervalo são recusados (recusou: valor_invalido: os graus têm de ficar entre -20 e 45)
+NOTICE:  OK graus em texto são recusados (recusou: valor_invalido: escreva os graus em número)
+NOTICE:  OK interruptor com texto é recusado (recusou: valor_invalido: esta definição só aceita ligado ou desligado)
+NOTICE:  OK a função NÃO muda definições de fora do bloco (recusou: chave_desconhecida: delivery_fee_cents)
+NOTICE:  OK limite do frio de volta a 10 °C
+NOTICE:  OK evento com categoria que não existe (ou TVDE) é recusado (recusou: destino_invalido: categoria desconhecida (use restaurantes, supermercados, farmacia, lojas, festas, sobremesas, servicos, limpeza ou casa))
+NOTICE:  OK evento para loja que não existe é recusado (recusou: destino_invalido: não existe loja com esse código)
+NOTICE:  OK evento para produto que não existe é recusado (recusou: destino_invalido: não existe produto com esse código)
+NOTICE:  OK evento com pesquisa curta de mais é recusado (recusou: destino_invalido: a pesquisa precisa de pelo menos 3 letras)
+NOTICE:  OK evento sem destino de venda é recusado (recusou: destino_invalido: o destino tem de ser loja, categoria, cozinha, produto ou pesquisa)
+NOTICE:  OK tipo de evento desconhecido é recusado (recusou: tipo_invalido: use feriado_nacional, feriado_municipal, jogo ou outro)
+NOTICE:  OK evento sem título é recusado (recusou: titulo_invalido: o título tem de ter entre 1 e 60 letras)
+NOTICE:  OK evento sem dia é recusado (recusou: dia_em_falta: escolha o dia do evento)
+NOTICE:  OK o mesmo título no mesmo dia é recusado com frase clara (recusou: evento_repetido: já existe um evento com esse título nesse dia)
+NOTICE:  OK mudar um evento que não existe é recusado (recusou: evento_inexistente: esse evento já não existe)
+NOTICE:  OK evento que leva a uma loja que existe é aceite
+NOTICE:  OK evento que leva a um produto que existe é aceite
+NOTICE:  OK admin muda o título e o destino do jogo
+NOTICE:  OK a app passa a ler o título novo (categoria guardada em minúsculas)
+NOTICE:  OK admin desliga o jogo
+NOTICE:  OK evento desligado sai da página; o outro fica
+NOTICE:  OK o evento desligado fica guardado (nada se apaga)
+NOTICE:  OK admin pede uma leitura nova do tempo
+NOTICE:  OK o pedido vai para a Edge tempo-guarda, sem corpo
+NOTICE:  OK o cron (ligação direta do servidor) pede a leitura
+NOTICE:  OK ao todo saíram 2 pedidos à Edge (os desligados não chamaram)
+NOTICE:  OK cada mudança de definição ficou no registo de auditoria (10)
+NOTICE:  OK cada evento criado (4) e mudado (2) ficou no registo de auditoria
+NOTICE:  OK o registo diz quem foi
+== 7. Reverter: o bloco "COMO SE REVERTE" do cabeçalho, tal como está escrito
+NOTICE:  OK reverter: as 8 funções do bloco saem
+NOTICE:  OK reverter: as 6 definições saem
+NOTICE:  OK reverter: a tabela do tempo sai
+NOTICE:  OK reverter: o cron sai
+NOTICE:  OK reverter: os eventos ficam guardados (28 sementes + 4 do painel) até haver cópia
+== 8. Depois de reverter, a proposta volta a aplicar-se sem erro
+NOTICE:  policy "inicio_vivo_tempo_admin_le" for relation "public.inicio_vivo_tempo" does not exist, skipping
+NOTICE:  relation "inicio_vivo_eventos" already exists, skipping
+NOTICE:  relation "inicio_vivo_eventos_dia_idx" already exists, skipping
+NOTICE:  OK a proposta reaplica-se por cima do que ficou, sem duplicar eventos
+== FIM: todas as verificações passaram ==

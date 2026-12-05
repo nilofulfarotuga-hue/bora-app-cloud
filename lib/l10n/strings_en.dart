@@ -688,6 +688,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Awaiting payment',
   'Aguardando o estafeta concluir a compra na loja…':
       'Waiting for the courier to finish the purchase at the store…',
+  'Ainda acordado?':
+      'Still up?',
   'Ainda em análise. Tenta novamente dentro de algum tempo.':
       'Still under review. Try again in a while.',
   'Ainda estamos a confirmar o pagamento. Vê o estado no ecrã da corrida — se o MB Way passou, ela segue sozinha.':
@@ -1136,10 +1138,24 @@ const Map<String, String> kStringsEn = <String, String>{
       'Block this person',
   'Bloqueaste esta pessoa. Não vês as mensagens dela nem lhe podes escrever.':
       'You blocked this person. You cannot see their messages or write to them.',
+  'Boa noite!':
+      'Good evening!',
+  'Boa noite, {0}':
+      'Good evening, {0}',
+  'Boa tarde!':
+      'Good afternoon!',
+  'Boa tarde, {0}':
+      'Good afternoon, {0}',
   'Boa viagem! O preço é o que viste ao pedir.':
       'Have a good trip! The price is the one you saw when you requested.',
   'Boa viagem! O valor final é calculado pela distância real.':
       'Have a good trip! The final amount is calculated from the actual distance.',
+  'Bolos':
+      'Cakes',
+  'Bom dia!':
+      'Good morning!',
+  'Bom dia, {0}':
+      'Good morning, {0}',
   'Bora\nMotorista':
       'Bora\nDriver',
   'Bora App · extrato gerado na app':
@@ -1184,6 +1200,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Expired',
   'Caducou. Envia o documento novo.':
       'It has expired. Send the new document.',
+  'Café':
+      'Coffee',
   'Calendário':
       'Calendar',
   'Cancelada':
@@ -1452,6 +1470,10 @@ const Map<String, String> kStringsEn = <String, String>{
       'Arrived cold or damaged',
   'Cheguei':
       'I\'ve arrived',
+  'Chuva e frio na Guarda: {0} °C':
+      'Rain and cold in Guarda: {0} °C',
+  'Chás':
+      'Teas',
   'Cidade':
       'City',
   'Cliente':
@@ -1526,6 +1548,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Starts on {0}',
   'Começa hoje a tua sequência.':
       'Start your streak today.',
+  'Começa o dia sem saíres de casa.':
+      'Start your day without leaving home.',
   'Começa: {0}':
       'Starts: {0}',
   'Começar':
@@ -2966,6 +2990,12 @@ const Map<String, String> kStringsEn = <String, String>{
       'I\'m listening…',
   'Estou aqui':
       'I am here',
+  'Está a chover na Guarda: {0} °C':
+      'It\'s raining in Guarda: {0} °C',
+  'Está calor na Guarda: {0} °C':
+      'It\'s hot in Guarda: {0} °C',
+  'Está frio na Guarda: {0} °C':
+      'It\'s cold in Guarda: {0} °C',
   'Está tudo certo — fechar pedido':
       'Everything is right — close order',
   'Está tudo certo?':
@@ -3374,6 +3404,10 @@ const Map<String, String> kStringsEn = <String, String>{
       'Secure the return trip',
   'Garantir ida e volta · €{0}':
       'Secure round trip · €{0}',
+  'Gelados':
+      'Ice cream',
+  'Gelados e bebidas frescas a caminho.':
+      'Ice cream and cold drinks on the way.',
   'Gere as tuas limpezas e disponibilidade':
       'Manage your cleanings and availability',
   'Gerir a Minha Loja':
@@ -3472,6 +3506,10 @@ const Map<String, String> kStringsEn = <String, String>{
       'Trip time',
   'Hora da volta':
       'Return time',
+  'Hora do almoço':
+      'Lunchtime',
+  'Hora do lanche':
+      'Snack time',
   'Hora mais movimentada: {0}:00 — {1} pedido{2}':
       'Busiest hour: {0}:00 — {1} order{2}',
   'Hora retirada.':
@@ -3668,6 +3706,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Time window (optional)',
   'Jantar':
       'Dinner',
+  'Jantar em casa':
+      'Dinner at home',
   'Junta-te ao Bora App e ganhamos os dois €5!\n\nUsa o meu código: {0}\n\nFaz o teu primeiro pedido na app Bora — entrega em Guarda.':
       'Join Bora App and we both get €5!\n\nUse my code: {0}\n\nPlace your first order in the Bora app — delivery in Guarda.',
   'Juntar':
@@ -3754,6 +3794,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'More than {0} min have passed. Cancelling now has a cost:',
   'Já passou a hora de fim desta limpeza.':
       'The end time of this cleaning has already passed.',
+  'Já pediste aqui':
+      'You\'ve ordered here before',
   'Já pediste há pouco. Tenta daqui a alguns minutos.':
       'You asked a moment ago. Try again in a few minutes.',
   'Já pode entrar na sua conta Bora com a palavra-passe nova.':
@@ -5290,6 +5332,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'What I know about you',
   'O que só chega mais tarde?':
       'What only arrives later?',
+  'O que te apetece hoje?':
+      'What do you fancy today?',
   'O recibo fica disponível quando a viagem terminar.':
       'The receipt is available once the ride ends.',
   'O restaurante':
@@ -5826,6 +5870,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'To receive these alerts, turn on Promotions as well.',
   'Para te candidatares, entra com a tua conta Bora ou cria uma. Se já és cliente, é a mesma conta — não repetes os dados.':
       'To apply, sign in with your Bora account or create one. If you are already a customer, it is the same account — you do not repeat your details.',
+  'Para ti':
+      'For you',
   'Para {0}':
       'To {0}',
   'Para: {0}':
@@ -5868,6 +5914,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Stop series',
   'Parceiro':
       'Partner',
+  'Parecida com as que pedes':
+      'Similar to the ones you order from',
   'Parecido — confirma':
       'Similar — please confirm',
   'Parte da Bora':
@@ -5912,6 +5960,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Pause the store',
   'Pede a corrida outra vez para escolheres o pagamento — a anterior não chegou a ter motorista e não foi cobrada.':
       'Request the ride again to choose the payment — the previous one never got a driver and was not charged.',
+  'Pede agora e chega quentinho.':
+      'Order now and it arrives nice and hot.',
   'Pede ao Amigo':
       'Ask Amigo',
   'Pede documento de identificação na entrega.':
@@ -6064,6 +6114,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'You asked for a redo. The professional and the Bora team have been notified.',
   'Pediste {0} sacos.':
       'You asked for {0} bags.',
+  'Pediste {0} vezes':
+      'Ordered {0} times',
   'Pela tabela a diferença seria {0}; cada mudança para mais longe tem o mínimo de {1}.':
       'By the fare table the difference would be {0}; each change to somewhere farther has a minimum of {1}.',
   'Pellets: máximo {0} sacos por Favor.':
@@ -6076,6 +6128,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Pending',
   'Pendentes, hoje, histórico':
       'Pending, today, history',
+  'Pequeno-almoço na Guarda':
+      'Breakfast in Guarda',
   'Percebi':
       'Got it',
   'Perder e apagar':
@@ -6206,6 +6260,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'You save {0} per cleaning',
   'Pratos cuja ficha foi aberta muitas vezes nos últimos {0} dias e quase ninguém pediu. Vê a foto, a descrição e o preço.':
       'Dishes whose page was opened many times in the last {0} days but almost nobody ordered. Check the photo, description and price.',
+  'Pratos quentes':
+      'Hot dishes',
   'Prazo':
       'Timing',
   'Precisa da tua resposta':
@@ -6432,6 +6488,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Next · {0} days to go',
   'Publicidade ou spam':
       'Advertising or spam',
+  'Pão':
+      'Bread',
   'Pós-obras':
       'After works',
   'Pôr no carrinho':
@@ -7166,6 +7224,10 @@ const Map<String, String> kStringsEn = <String, String>{
       'Sound',
   'Soma dos itens':
       'Sum of items',
+  'Sopas':
+      'Soups',
+  'Sopas e pratos quentes, sem saíres de casa.':
+      'Soups and hot dishes, without leaving home.',
   'Sou Cliente':
       'I am a Customer',
   'Sou Estafeta':
@@ -7210,6 +7272,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Suggestion sent to the customer.',
   'Sugestão enviada. O cliente tem até às {0} para responder.':
       'Suggestion sent. The customer has until {0} to answer.',
+  'Sumos':
+      'Juices',
   'Supermercado':
       'Supermarket',
   'Supermercados':
@@ -7586,6 +7650,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'One reminder a day, around {0}h, only while you keep checking in.',
   'Um aviso por dia, só enquanto vens fazer o check-in.':
       'One reminder a day, only while you keep checking in.',
+  'Um doce ou um café a meio da tarde.':
+      'Something sweet or a coffee mid-afternoon.',
   'Um dos produtos já não está disponível. Atualiza a lista e tenta de novo.':
       'One of the products is no longer available. Refresh the list and try again.',
   'Um grupo obrigatório precisa de mínimo ≥ 1.':
@@ -7842,6 +7908,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'See and accept jobs near you',
   'Vê o pedido e orça.':
       'See the request and send a quote.',
+  'Vê o que está aberto a esta hora.':
+      'See what\'s open at this hour.',
   'Vê o que já fazes e acrescenta actividades':
       'See what you already do and add activities',
   'Vê o teu email':
@@ -8226,6 +8294,8 @@ const Map<String, String> kStringsEn = <String, String>{
       '{0} · change',
   '{0} · pago':
       '{0} · paid',
+  '{0} · pediste {1} vezes':
+      '{0} · ordered {1} times',
   '{0} · próxima: {1}':
       '{0} · next: {1}',
   '{0} · {1}\nEstado: {2}':

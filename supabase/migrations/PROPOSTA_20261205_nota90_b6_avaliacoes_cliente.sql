@@ -19,6 +19,10 @@
 --   5. restaurant_review_summary.so_publicas: o resumo por IA só vai ao cliente
 --      se foi escrito só com avaliações públicas (a Edge resumo-avaliacoes, na
 --      versão deste bloco, marca-o). Os resumos antigos ficam a false.
+--      Um resumo já escrito deixa de ir ao cliente (so_publicas volta a false)
+--      no momento em que uma avaliação dessa loja sai da vista: passou a
+--      privada, foi escondida, apagada ou denunciada. Volta quando a Edge o
+--      refizer (gatilho trg_resumo_ia_so_publicas em ratings + denunciar_avaliacao).
 --   6. Tabela product_votes (polegar para cima/baixo por prato) com RLS, e as
 --      funções votar_prato e pratos_mais_gostados (até 3 por loja).
 --   7. avaliacoes_loja_cliente: o que a página do cliente mostra. Só entra a
@@ -59,6 +63,8 @@
 --     --   order_photos_select_avaliacao e get_restaurant_ratings_summary: como em
 --     --   20261029152054_adendo4_b_... e 20261029154525_adendo4_f_...
 --     drop function if exists public.avaliacao_denunciada(uuid);
+--     drop trigger if exists trg_resumo_ia_so_publicas on public.ratings;
+--     drop function if exists public._resumo_ia_deixa_de_ser_publico();
 --     alter table public.restaurant_review_summary drop column if exists so_publicas;
 --     drop table if exists public.product_votes;
 --     drop table if exists public.rating_reports;
@@ -251,6 +257,42 @@ alter table public.restaurant_review_summary
 comment on column public.restaurant_review_summary.so_publicas is
   'true = resumo escrito só com avaliações públicas, não escondidas e não denunciadas (Edge resumo-avaliacoes v2, 05/12/2026). Só estes vão à página do cliente.';
 
+-- Um resumo já escrito pode citar uma avaliação que entretanto saiu da vista.
+-- Assim que uma avaliação de loja passa a privada, é escondida ou é apagada, o
+-- resumo dessa loja deixa de ir ao cliente até a Edge o refazer (ela refaz
+-- sempre que encontra so_publicas=false). Apanha todos os caminhos: o autor
+-- (submit_rating), o painel antigo (admin_flag_rating) e o novo
+-- (admin_moderar_avaliacao). A denúncia trata-se em denunciar_avaliacao.
+create or replace function public._resumo_ia_deixa_de_ser_publico()
+returns trigger
+language plpgsql
+security definer
+set search_path to 'public'
+as $$
+begin
+  if tg_op = 'DELETE' then
+    if old.subject_type = 'partner' then
+      update public.restaurant_review_summary
+         set so_publicas = false
+       where restaurant_id = old.subject_id and so_publicas is true;
+    end if;
+  elsif new.subject_type = 'partner'
+        and ((new.is_private is true and old.is_private is not true)
+          or (new.flagged_inappropriate is true and old.flagged_inappropriate is not true)) then
+    update public.restaurant_review_summary
+       set so_publicas = false
+     where restaurant_id = new.subject_id and so_publicas is true;
+  end if;
+  return null;
+end;
+$$;
+revoke all on function public._resumo_ia_deixa_de_ser_publico() from public, anon, authenticated;
+
+drop trigger if exists trg_resumo_ia_so_publicas on public.ratings;
+create trigger trg_resumo_ia_so_publicas
+  after delete or update of is_private, flagged_inappropriate on public.ratings
+  for each row execute function public._resumo_ia_deixa_de_ser_publico();
+
 -- ─────────────────────────────────────────────────────────────────────────────
 -- 6. Polegar por prato e "Mais gostado"
 -- ─────────────────────────────────────────────────────────────────────────────
@@ -393,8 +435,11 @@ grant execute on function public.pratos_mais_gostados(text) to authenticated;
 -- 7. A página do cliente
 -- ─────────────────────────────────────────────────────────────────────────────
 -- Do nome que o cliente deu no pedido sai só a primeira palavra, e só se for
--- um nome (sem algarismos, @, pontuação). Senão devolve null e a app escreve
+-- um nome (só letras, hífen ou apóstrofo). Senão devolve null e a app escreve
 -- "Cliente". Nunca apelido, telefone, email ou morada.
+-- A palavra acaba em QUALQUER espaço: tabulação, mudança de linha e os espaços
+-- que não partem (chr 160, 8199, 8239) também contam, senão "João<tab>Silva"
+-- saía inteiro.
 create or replace function public._primeiro_nome_publico(p_nome text)
 returns text
 language sql
@@ -404,9 +449,12 @@ as $$
   select case
            when t.n is null or char_length(t.n) < 2 or char_length(t.n) > 20 then null
            when t.n ~ '[0-9@+_/.,;:()#]' then null
+           when t.n !~ '^[[:alpha:]''-]+$' then null
            else upper(left(t.n, 1)) || lower(substr(t.n, 2))
          end
-    from (select nullif(split_part(btrim(coalesce(p_nome, '')), ' ', 1), '') as n) t;
+    from (select nullif(split_part(btrim(regexp_replace(
+                   coalesce(p_nome, ''),
+                   '[[:space:]' || chr(160) || chr(8199) || chr(8239) || ']+', ' ', 'g')), ' ', 1), '') as n) t;
 $$;
 revoke all on function public._primeiro_nome_publico(text) from public, anon, authenticated;
 
@@ -585,6 +633,7 @@ as $$
 declare
   v_uid   uuid := auth.uid();
   v_autor uuid;
+  v_loja  text;
   v_n     integer;
 begin
   if v_uid is null then
@@ -602,8 +651,8 @@ begin
   end if;
 
   -- Só se denuncia o que é público (não se confirma a existência do resto).
-  select r.rater_user_id
-    into v_autor
+  select r.rater_user_id, r.subject_id
+    into v_autor, v_loja
     from public.ratings r
    where r.id = p_rating_id
      and r.subject_type = 'partner'
@@ -632,6 +681,11 @@ begin
   insert into public.rating_reports (rating_id, reporter_user_id, motivo, detalhe)
   values (p_rating_id, v_uid, p_motivo, nullif(left(btrim(coalesce(p_detalhe, '')), 500), ''))
   on conflict (rating_id, reporter_user_id) do nothing;
+  -- A avaliação saiu da vista: o resumo por IA da loja pode citá-la, por isso
+  -- deixa de ir ao cliente até a Edge o refazer sem ela.
+  update public.restaurant_review_summary
+     set so_publicas = false
+   where restaurant_id = v_loja and so_publicas is true;
   return jsonb_build_object('ok', true, 'ja_denunciada', false);
 end;
 $$;

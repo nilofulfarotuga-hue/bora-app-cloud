@@ -191,6 +191,20 @@ Map<String, dynamic> _respostaDoServidor({
           ],
     };
 
+/// Igual à de brincar, mas a página seguinte (offset > 0) só chega quando o
+/// teste a soltar.
+class _PortaComPaginaLenta extends _PortaDeBrincar {
+  _PortaComPaginaLenta(this.pagina2);
+  final Completer<AvaliacoesLoja> pagina2;
+
+  @override
+  Future<AvaliacoesLoja> carregar(String restaurantId,
+      {int limite = 20, int offset = 0}) {
+    if (offset > 0) return pagina2.future;
+    return super.carregar(restaurantId, limite: limite, offset: offset);
+  }
+}
+
 AvaliacoesLojaStore _store(_PortaDeBrincar porta, {bool ligado = true}) =>
     AvaliacoesLojaStore(
       restaurantId: 'loja-1',
@@ -293,6 +307,23 @@ void main() {
           contains('NOT public.avaliacao_denunciada(id)'));
     });
 
+    test('o resumo já escrito deixa de ir ao cliente quando uma avaliação sai da vista',
+        () {
+      // Revisão B6: o resumo podia continuar a citar uma avaliação denunciada,
+      // escondida ou tornada privada depois de ele ser escrito.
+      final gatilho = _corpo(sql, '_resumo_ia_deixa_de_ser_publico');
+      expect(gatilho, contains('set so_publicas = false'));
+      expect(gatilho, contains('new.is_private is true and old.is_private is not true'));
+      expect(gatilho,
+          contains('new.flagged_inappropriate is true and old.flagged_inappropriate is not true'));
+      expect(
+          sql,
+          contains(
+              'after delete or update of is_private, flagged_inappropriate on public.ratings'));
+      expect(sql, contains('drop trigger if exists trg_resumo_ia_so_publicas on public.ratings;'));
+      expect(_corpo(sql, 'denunciar_avaliacao'), contains('set so_publicas = false'));
+    });
+
     test('o resumo por IA só vai ao cliente se foi escrito só com públicas', () {
       final pagina = _corpo(sql, 'avaliacoes_loja_cliente');
       expect(pagina, contains("_definicao_ligada('feature_resumo_avaliacoes_ia', false)"));
@@ -371,6 +402,14 @@ void main() {
         'OK  anon: avaliacoes_loja_cliente dá 42501 (sem permissão)',
         'OK  cliente não esconde avaliações (42501)',
         'OK  resumo antigo (so_publicas=false) NÃO vai ao cliente',
+        // revisão B6: o resumo por IA não sobrevive a uma avaliação que saiu da vista
+        'OK  DENUNCIADA: o resumo por IA da loja (que a pode citar) deixa de ir ao cliente',
+        'OK  ESCONDIDA (painel novo): o resumo por IA deixa de ir ao cliente',
+        'OK  ESCONDIDA (painel antigo): o resumo por IA deixa de ir ao cliente',
+        'OK  PRIVADA depois de escrita: o resumo por IA deixa de ir ao cliente',
+        'OK  APAGADA: o resumo por IA deixa de ir ao cliente',
+        // revisão B6: o apelido não sai por um espaço esquisito
+        'OK  nome separado por tabulação, mudança de linha ou espaço que não parte: sai só o primeiro nome',
         'FIM: todas as afirmações passaram',
       ]) {
         expect(saida, contains(linha));
@@ -562,6 +601,38 @@ void main() {
       await s.carregarMais();
       expect(s.avaliacoes.map((a) => a.id), ['r4', 'r1', 'r0']);
       expect(s.temMais, isFalse);
+    });
+
+    test('puxar para atualizar a meio de "ver mais": a página antiga deita-se fora',
+        () async {
+      // Revisão B6: a página 2 pedida ANTES de recarregar chegava depois e
+      // colava-se à lista nova (itens da lista velha misturados com a nova).
+      final pagina2 = Completer<AvaliacoesLoja>();
+      final porta = _PortaComPaginaLenta(pagina2)
+        ..aoCarregar =
+            (_, __) => AvaliacoesLoja.fromMap(_respostaDoServidor(temMais: true));
+      final s = _store(porta);
+      await s.carregar();
+      final aMeio = s.carregarMais(); // fica à espera da página 2
+      expect(s.aCarregarMais, isTrue);
+      porta.aoCarregar = (_, __) => AvaliacoesLoja.fromMap(_respostaDoServidor(
+            temMais: true,
+            avaliacoes: [
+              {'id': 'nova', 'estrelas': 5, 'data': '05/12/2026'},
+            ],
+          ));
+      await s.carregar(); // o cliente puxou para atualizar
+      expect(s.avaliacoes.map((a) => a.id), ['nova']);
+      expect(s.aCarregarMais, isFalse,
+          reason: 'recarregar liberta o botão "Ver mais"');
+      pagina2.complete(AvaliacoesLoja.fromMap(_respostaDoServidor(avaliacoes: [
+        {'id': 'velha', 'estrelas': 1, 'data': '01/11/2026'},
+      ])));
+      await aMeio;
+      expect(s.avaliacoes.map((a) => a.id), ['nova'],
+          reason: 'a página da lista antiga não entra na nova');
+      expect(s.temMais, isTrue, reason: 'vale o que a lista nova disse');
+      expect(s.estado, EstadoAvaliacoesLoja.pronto);
     });
 
     test('denúncia aceite tira a avaliação da lista; recusada deixa-a', () async {
@@ -979,15 +1050,24 @@ void main() {
 
     testWidgets('detalhes do pedido: a ligação só aparece ligada e com loja',
         (t) async {
-      Widget ligacao(String? id) => MaterialApp(
+      Widget ligacao(String? id, {bool parceira = true}) => MaterialApp(
             home: Scaffold(
-              body: LigacaoAvaliacoesLoja(restaurantId: id, restaurantName: 'Tasca'),
+              body: LigacaoAvaliacoesLoja(
+                  restaurantId: id,
+                  restaurantName: 'Tasca',
+                  lojaParceira: parceira),
             ),
           );
       await t.pumpWidget(ligacao('loja-1'));
       await t.pump();
       expect(find.text('Ver avaliações da loja'), findsOneWidget);
       await t.pumpWidget(ligacao(null));
+      await t.pump();
+      expect(find.text('Ver avaliações da loja'), findsNothing);
+      // Revisão B6: loja não parceira nunca é avaliada -> a ligação levava a
+      // uma página sempre vazia.
+      await t.pumpWidget(const SizedBox());
+      await t.pumpWidget(ligacao('loja-1', parceira: false));
       await t.pump();
       expect(find.text('Ver avaliações da loja'), findsNothing);
       InterruptoresApp.instance
@@ -1004,6 +1084,7 @@ void main() {
       expect(lista, contains('store.avgRatingFor(business.id) ?? business.avgRating'));
       final detalhes = File('lib/screens/order_details_screen.dart').readAsStringSync();
       expect(detalhes, contains('LigacaoAvaliacoesLoja('));
+      expect(detalhes, contains('lojaParceira: order.isPartnerStore'));
     });
   });
 

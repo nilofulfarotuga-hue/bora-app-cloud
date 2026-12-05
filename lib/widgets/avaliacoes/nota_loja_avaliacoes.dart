@@ -97,16 +97,22 @@ class _NotaLojaAvaliacoesState extends State<NotaLojaAvaliacoes> {
 }
 
 /// Ligação "Ver avaliações da loja" para os detalhes de um pedido. Só aparece
-/// com o interruptor ligado e quando o pedido tem loja.
+/// com o interruptor ligado, quando o pedido tem loja e a loja é parceira (só
+/// as parceiras são avaliadas: numa loja não parceira a página nunca teria
+/// avaliações).
 class LigacaoAvaliacoesLoja extends StatefulWidget {
   const LigacaoAvaliacoesLoja({
     super.key,
     required this.restaurantId,
     required this.restaurantName,
+    required this.lojaParceira,
   });
 
   final String? restaurantId;
   final String? restaurantName;
+
+  /// `order.isPartnerStore`.
+  final bool lojaParceira;
 
   @override
   State<LigacaoAvaliacoesLoja> createState() => _LigacaoAvaliacoesLojaState();
@@ -128,7 +134,9 @@ class _LigacaoAvaliacoesLojaState extends State<LigacaoAvaliacoesLoja> {
   @override
   Widget build(BuildContext context) {
     final id = (widget.restaurantId ?? '').trim();
-    if (!_ligado || id.isEmpty) return const SizedBox.shrink();
+    if (!_ligado || !widget.lojaParceira || id.isEmpty) {
+      return const SizedBox.shrink();
+    }
     return Align(
       alignment: Alignment.centerRight,
       child: TextButton.icon(

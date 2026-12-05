@@ -1,6 +1,7 @@
 NOTICE:  database "prova_b6" does not exist, skipping
 == PROPOSTA, 1.a vez
 NOTICE:  policy "rating_reports_ler" for relation "public.rating_reports" does not exist, skipping
+NOTICE:  trigger "trg_resumo_ia_so_publicas" for relation "public.ratings" does not exist, skipping
 NOTICE:  policy "product_votes_ler" for relation "public.product_votes" does not exist, skipping
 == PROPOSTA, 2.a vez (idempotente)
 NOTICE:  relation "rating_reports" already exists, skipping
@@ -124,5 +125,26 @@ OK  minha = true na avaliação de quem está a ver
 
 OK  interruptor desligado: a página devolve só {ligado:false}
 OK  desligado: não se denuncia, não se vota, não há "Mais gostado"
+
+
+OK  ponto de partida: o resumo por IA está à vista
+OK  o visitante denuncia a R1
+OK  DENUNCIADA: o resumo por IA da loja (que a pode citar) deixa de ir ao cliente
+
+OK  admin repõe a R1
+
+OK  o resumo fica de fora até a Edge o refazer (so_publicas = false)
+
+OK  admin esconde a R1 (painel novo)
+
+OK  ESCONDIDA (painel novo): o resumo por IA deixa de ir ao cliente
+
+OK  repor, mudar o comentário ou mexer na nota de um estafeta NÃO tira o resumo
+OK  ESCONDIDA (painel antigo): o resumo por IA deixa de ir ao cliente
+OK  PRIVADA depois de escrita: o resumo por IA deixa de ir ao cliente
+OK  APAGADA: o resumo por IA deixa de ir ao cliente
+OK  nome separado por tabulação, mudança de linha ou espaço que não parte: sai só o primeiro nome
+OK  o que não é só letras (ponto, símbolo, email, número, uma letra, vazio) dá null -> "Cliente"
+OK  nomes normais continuam a sair (com acentos e hífen)
 
 FIM: todas as afirmações passaram

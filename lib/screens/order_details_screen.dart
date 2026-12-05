@@ -882,6 +882,7 @@ class _OrderInfoCard extends StatelessWidget {
           LigacaoAvaliacoesLoja(
             restaurantId: order.restaurantId,
             restaurantName: order.vendorName,
+            lojaParceira: order.isPartnerStore,
           ),
         ],
       ),

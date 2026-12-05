@@ -56,6 +56,11 @@ class AvaliacoesLojaStore extends ChangeNotifier {
 
   bool _fechada = false;
 
+  /// Sobe a cada [carregar]. Uma resposta que chega de uma leitura anterior
+  /// (página seguinte pedida antes de puxar para atualizar, por exemplo) já
+  /// não é desta lista e deita-se fora.
+  int _geracao = 0;
+
   @override
   void dispose() {
     _fechada = true;
@@ -67,18 +72,23 @@ class AvaliacoesLojaStore extends ChangeNotifier {
   }
 
   Future<void> carregar() async {
+    final geracao = ++_geracao;
     _estado = EstadoAvaliacoesLoja.aCarregar;
     _erro = null;
     _erroAoCarregarMais = false;
+    _aCarregarMais = false;
     _avisar();
     try {
       // Interruptor desligado (ou servidor ainda sem a função): não se chama nada.
-      if (!await _interruptor()) {
+      final ligado = await _interruptor();
+      if (geracao != _geracao) return;
+      if (!ligado) {
         _estado = EstadoAvaliacoesLoja.desligado;
         _avisar();
         return;
       }
       final r = await _porta.carregar(restaurantId, limite: porPagina);
+      if (geracao != _geracao) return;
       if (!r.ligado) {
         _estado = EstadoAvaliacoesLoja.desligado;
       } else {
@@ -90,10 +100,12 @@ class AvaliacoesLojaStore extends ChangeNotifier {
         _estado = EstadoAvaliacoesLoja.pronto;
       }
     } on TimeoutException {
+      if (geracao != _geracao) return;
       _erro = ErroAvaliacoesLoja.tempo;
       _estado = EstadoAvaliacoesLoja.erro;
     } catch (e) {
       debugPrint('[AvaliacoesLojaStore] $e');
+      if (geracao != _geracao) return;
       _erro = ErroAvaliacoesLoja.falha;
       _estado = EstadoAvaliacoesLoja.erro;
     }
@@ -104,12 +116,15 @@ class AvaliacoesLojaStore extends ChangeNotifier {
     if (_aCarregarMais || !_temMais || _estado != EstadoAvaliacoesLoja.pronto) {
       return;
     }
+    final geracao = _geracao;
     _aCarregarMais = true;
     _erroAoCarregarMais = false;
     _avisar();
     try {
       final r = await _porta.carregar(restaurantId,
           limite: porPagina, offset: _avaliacoes.length);
+      // A lista foi lida de novo entretanto: esta página era da lista antiga.
+      if (geracao != _geracao) return;
       // Compara por ID: uma avaliação nova entretanto empurra a lista e a
       // página seguinte pode repetir a última.
       final jaTenho = {for (final a in _avaliacoes) a.id};
@@ -117,6 +132,7 @@ class AvaliacoesLojaStore extends ChangeNotifier {
       _temMais = r.ligado && r.temMais;
     } catch (e) {
       debugPrint('[AvaliacoesLojaStore] mais: $e');
+      if (geracao != _geracao) return;
       _erroAoCarregarMais = true;
     }
     _aCarregarMais = false;

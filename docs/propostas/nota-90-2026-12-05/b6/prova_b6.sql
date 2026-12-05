@@ -345,5 +345,65 @@ select prova.ok(public.denunciar_avaliacao('11111111-0000-0000-0000-000000000001
             and public.votar_prato('00000000-0000-0000-0000-000000000021', 'bitoque', 1) ->> 'error' = 'desligado'
             and (select count(*) from public.pratos_mais_gostados('loja-1')) = 0, 'desligado: não se denuncia, não se vota, não há "Mais gostado"');
 
+-- ── 8. (revisão) O resumo por IA não sobrevive a uma avaliação que saiu da vista
+select prova.entra('postgres', '');
+update public.platform_settings set value = 'true'::jsonb
+ where key in ('feature_avaliacoes_cliente', 'feature_resumo_avaliacoes_ia');
+update public.restaurant_review_summary set so_publicas = true where restaurant_id = 'loja-1';
+select prova.entra('authenticated', '20000000-0000-0000-0000-000000000002');
+select prova.ok(public.avaliacoes_loja_cliente('loja-1') ->> 'resumo_ia' = 'Elogiam o bitoque.', 'ponto de partida: o resumo por IA está à vista');
+select prova.ok((public.denunciar_avaliacao('11111111-0000-0000-0000-000000000001', 'falsa') ->> 'ok')::boolean, 'o visitante denuncia a R1');
+select prova.ok(not (public.avaliacoes_loja_cliente('loja-1') ? 'resumo_ia'),
+  'DENUNCIADA: o resumo por IA da loja (que a pode citar) deixa de ir ao cliente');
+select prova.entra('authenticated', '40000000-0000-0000-0000-000000000004');
+select prova.ok((public.admin_moderar_avaliacao('11111111-0000-0000-0000-000000000001', false) ->> 'ok')::boolean, 'admin repõe a R1');
+select prova.entra('postgres', '');
+select prova.ok((select so_publicas from public.restaurant_review_summary where restaurant_id = 'loja-1') is false,
+  'o resumo fica de fora até a Edge o refazer (so_publicas = false)');
+-- a Edge refez o resumo; o admin esconde pelo painel NOVO
+update public.restaurant_review_summary set so_publicas = true where restaurant_id = 'loja-1';
+select prova.entra('authenticated', '40000000-0000-0000-0000-000000000004');
+select prova.ok((public.admin_moderar_avaliacao('11111111-0000-0000-0000-000000000001', true) ->> 'escondida')::boolean, 'admin esconde a R1 (painel novo)');
+select prova.entra('authenticated', '20000000-0000-0000-0000-000000000002');
+select prova.ok(not (public.avaliacoes_loja_cliente('loja-1') ? 'resumo_ia'), 'ESCONDIDA (painel novo): o resumo por IA deixa de ir ao cliente');
+-- painel ANTIGO (admin_flag_rating faz este UPDATE) e o autor a passar a privada (submit_rating)
+select prova.entra('postgres', '');
+update public.ratings set flagged_inappropriate = false where id = '11111111-0000-0000-0000-000000000001';
+update public.restaurant_review_summary set so_publicas = true where restaurant_id = 'loja-1';
+update public.ratings set comment = 'Bitoque no ponto, outra vez.' where id = '11111111-0000-0000-0000-000000000001';
+update public.ratings set is_private = true where subject_type = 'driver';
+select prova.ok((select so_publicas from public.restaurant_review_summary where restaurant_id = 'loja-1') is true,
+  'repor, mudar o comentário ou mexer na nota de um estafeta NÃO tira o resumo');
+update public.ratings set flagged_inappropriate = true, flagged_at = now() where id = '11111111-0000-0000-0000-000000000001';
+select prova.ok((select so_publicas from public.restaurant_review_summary where restaurant_id = 'loja-1') is false,
+  'ESCONDIDA (painel antigo): o resumo por IA deixa de ir ao cliente');
+update public.ratings set flagged_inappropriate = false where id = '11111111-0000-0000-0000-000000000001';
+update public.restaurant_review_summary set so_publicas = true where restaurant_id = 'loja-1';
+update public.ratings set is_private = true where id = '11111111-0000-0000-0000-000000000001';
+select prova.ok((select so_publicas from public.restaurant_review_summary where restaurant_id = 'loja-1') is false,
+  'PRIVADA depois de escrita: o resumo por IA deixa de ir ao cliente');
+update public.restaurant_review_summary set so_publicas = true where restaurant_id = 'loja-1';
+delete from public.ratings where id = '11111111-0000-0000-0000-000000000007';
+select prova.ok((select so_publicas from public.restaurant_review_summary where restaurant_id = 'loja-1') is false,
+  'APAGADA: o resumo por IA deixa de ir ao cliente');
+
+-- ── 9. (revisão) Primeiro nome: o apelido não sai por um espaço esquisito ─────
+select prova.ok(public._primeiro_nome_publico(E'João\tSilva') = 'João'
+            and public._primeiro_nome_publico('João' || chr(160) || 'Silva') = 'João'
+            and public._primeiro_nome_publico(E'ana\nPereira') = 'Ana'
+            and public._primeiro_nome_publico('Rui' || chr(8239) || 'Matos') = 'Rui',
+  'nome separado por tabulação, mudança de linha ou espaço que não parte: sai só o primeiro nome');
+select prova.ok(public._primeiro_nome_publico('joao.silva') is null
+            and public._primeiro_nome_publico('Ana*Silva') is null
+            and public._primeiro_nome_publico('ana@x.pt') is null
+            and public._primeiro_nome_publico('912345678') is null
+            and public._primeiro_nome_publico('A') is null
+            and public._primeiro_nome_publico(null) is null,
+  'o que não é só letras (ponto, símbolo, email, número, uma letra, vazio) dá null -> "Cliente"');
+select prova.ok(public._primeiro_nome_publico('  maria  silva') = 'Maria'
+            and public._primeiro_nome_publico('Maria-João Costa') = 'Maria-joão'
+            and public._primeiro_nome_publico('ÉLIA Santos') = 'Élia',
+  'nomes normais continuam a sair (com acentos e hífen)');
+
 select prova.entra('postgres', '');
 select 'FIM: todas as afirmações passaram';

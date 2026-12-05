@@ -29,22 +29,22 @@
   }
  ],
  "cabecalho": [
-  "ESCOLHA: 34 dos 36 pids da fase A (rega 7 (5 desligados), ferramentas 9 (1 desligado), vasos 9 (7 desligados), aves 9 (2 desligados)); 19 ligados, 15 desligados. Público (ordem do Danilo de 04/12). Variante = a 1.ª da CJ, salvo 1 trocada (mangueira extensível 1400650536222593024: Black-50ft-EU em vez de Black-50ft-US, por o encaixe americano não servir cá).",
+  "ESCOLHA: 34 dos 36 pids da fase A (rega 7 (6 desligados), ferramentas 9 (2 desligados), vasos 9 (8 desligados), aves 9 (2 desligados)); 16 ligados, 18 desligados. Público (ordem do Danilo de 04/12). Variante = a 1.ª da CJ, salvo 1 trocada (mangueira extensível 1400650536222593024: Black-50ft-EU em vez de Black-50ft-US, por o encaixe americano não servir cá).",
   "FORA (2): regador de aço 1386992372705005568 (a ficha traz uma marca no campo 'Brand'); mangueira metálica de 30 m 2411010158591625400 (ficha quase vazia, só 'Material: Stainless steel', 4,9 kg, e repete a mangueira metálica 1506155776640036864). Já fora na fase A: luvas (EPI) e luzes solares/LED (CE). Nada elétrico, solar, a pilha, com LED ou com bomba; sem temporizadores de rega, fontes, adubos, pesticidas, herbicidas, repelentes, sementes nem comida para aves; nenhuma marca no nome ou na ficha dos que ficaram.",
-  "DESLIGADOS (15): rega 5: agulheta 2603240651381611900 (sem medidas nem encaixe), mangueira metálica 1506155776640036864 (rosca europeia ou americana por confirmar; a embalagem diz 30,5 m para a variante de 7,5 m), mangueiras extensíveis A8EC0706 e 1400650536222593024 (falta o material do tubo: a ficha só diz o da pistola e das peças de alumínio), aspersor AB05D43B (ficha curta: não diz como liga); ferramentas 1: etiquetas de PVC 12FC11A9 (não diz quantas traz); vasos 7: bolsa de feltro 5DB675D3 (têxtil sem composição das fibras, Reg. (UE) 1007/2011, e sem medidas), vasos 19FBEEB1, 1641962352776056832 e 2409070701311625000 (sem medidas, como no C10), e pelo refinador o suporte de tubos de vidro 1450026393353195520 (não diz quantos tubos traz), o vaso de pinho 1642335409139093504 (3 cm de espessura, não diz se traz recipiente) e o vaso de 7 cm 400A1B88 (preço por confirmar: 17,38 € por um vaso de 0,35 USD, e não diz quantos traz); aves 2: casinha 1411202117389127680 (sem medidas e sem se saber se é ninho ou enfeite) e, pelo refinador, o comedouro em gota 0901307E (ficha de 'pet bowl': uso por confirmar, gaiola ou jardim). Nenhum espera certificado CE: nada elétrico entrou.",
-  "PORTES: estimativa até chegarem os reais da api_portes, que chegam a 05/12 (a Claude.ai corre-os de manhã); entram com fase_b.py portes",
-  "ARMAZÉM: a ficha não traz stock por país; fica China até os portes dizerem de onde sai",
-  "REFINADOR (04/12): 19 ligados (eram 23) de 17,26 € a 45,98 € com os portes estimados; 4 desligados a mais (suporte de tubos 1450026393353195520 e vaso de pinho 1642335409139093504 por conteúdo, vaso de 7 cm 400A1B88 por preço, comedouro em gota 0901307E por uso); textos acertados em 10 (regador C66FC092, tesoura 1427830944521392128 e mangueira desligada 1506155776640036864 sem 'inoxidável', que pede prova; tesoura 1418832910781386752 'fecho de segurança', etiquetas 1365916124931297280 com a medida da ficha, almofada 1749828336207007744 sem 'espuma', vasos 1369589512036028416 e 1452831716057157632 e comedouro 1481087848420610048 com 'segundo o fornecedor', comedouro CE935ACD sem a medida duvidosa); na rega, nenhum desligado tinha o dado em falta no texto, nas chaves das variantes ou no SKU: fica com 2 ligados em 7."
+  "DESLIGADOS (18): rega 5: agulheta 2603240651381611900 (sem medidas nem encaixe), mangueira metálica 1506155776640036864 (rosca europeia ou americana por confirmar; a embalagem diz 30,5 m para a variante de 7,5 m), mangueiras extensíveis A8EC0706 e 1400650536222593024 (falta o material do tubo: a ficha só diz o da pistola e das peças de alumínio), aspersor AB05D43B (ficha curta: não diz como liga); ferramentas 1: etiquetas de PVC 12FC11A9 (não diz quantas traz); vasos 7: bolsa de feltro 5DB675D3 (têxtil sem composição das fibras, Reg. (UE) 1007/2011, e sem medidas), vasos 19FBEEB1, 1641962352776056832 e 2409070701311625000 (sem medidas, como no C10), e pelo refinador o suporte de tubos de vidro 1450026393353195520 (não diz quantos tubos traz), o vaso de pinho 1642335409139093504 (3 cm de espessura, não diz se traz recipiente) e o vaso de 7 cm 400A1B88 (preço por confirmar: 17,38 € por um vaso de 0,35 USD, e não diz quantos traz); aves 2: casinha 1411202117389127680 (sem medidas e sem se saber se é ninho ou enfeite) e, pelo refinador, o comedouro em gota 0901307E (ficha de 'pet bowl': uso por confirmar, gaiola ou jardim). Nenhum espera certificado CE: nada elétrico entrou. Com os portes reais (05/12), 3 acima de 50 €, preço por confirmar: regador 1368365174125367296 (52,82 €), vaso comprido 1369589512036028416 (54,94 €), tesoura corta-ramos 1585093969111953408 (59,74 €).",
+  "REFINADOR (04/12): 19 ligados (eram 23) com os portes estimados; 16 depois dos portes reais de 05/12; 4 desligados a mais (suporte de tubos 1450026393353195520 e vaso de pinho 1642335409139093504 por conteúdo, vaso de 7 cm 400A1B88 por preço, comedouro em gota 0901307E por uso); textos acertados em 10 (regador C66FC092, tesoura 1427830944521392128 e mangueira desligada 1506155776640036864 sem 'inoxidável', que pede prova; tesoura 1418832910781386752 'fecho de segurança', etiquetas 1365916124931297280 com a medida da ficha, almofada 1749828336207007744 sem 'espuma', vasos 1369589512036028416 e 1452831716057157632 e comedouro 1481087848420610048 com 'segundo o fornecedor', comedouro CE935ACD sem a medida duvidosa); na rega, nenhum desligado tinha o dado em falta no texto, nas chaves das variantes ou no SKU: fica com 2 ligados em 7.",
+  "PORTES: 33 com os portes reais da CJ para PT (api_portes: o método mais barato que chega em 20 dias ou menos, ordem da Claude.ai de 04/12 09:33); 1 estimados (variante que não é a 1.ª ou sem portes)",
+  "ARMAZÉM: a ficha da CJ não traz stock por país; a api_portes calcula sempre a sair da China, por isso todos contam como China (3 € de direitos, 7 a 17 dias; 7 a 18 quando o método da CJ leva até 16 dias)"
  ],
  "lista_intro": [],
  "lista_fim": [
   "## Antes de abrir",
-  "- Ligados: 19 (rega 2, ferramentas 8, vasos 2, aves 7). Rega fica só com 7 escolhidos e 2 ligados (os 2 regadores): a fase A só trouxe 9 e as mangueiras, a agulheta e o aspersor não trazem o encaixe nem o material; não se inventou. Vasos fica com 2 ligados em 9 (o vaso comprido 1369589512036028416 e o de pendurar 1452831716057157632): 5 esperam medidas ou conteúdo, 1 a composição das fibras e 1 o preço.",
-  "- Portes: todos por estimativa (4,27 + 0,01335 x peso + 0,70 USD). Os portes reais da api_portes do jardim chegam a 05/12 (Claude.ai, de manhã): depois, fase_b.py portes_sql jardim-exterior, gravar jardim-exterior.portes.json, conferir o md5 e fase_b.py portes. A mangueira 1400650536222593024 fica sempre por estimativa por não ser a 1.ª variante (pedir os portes da Black-50ft-EU).",
+  "- Ligados: 16 (rega 1, ferramentas 7, vasos 1, aves 7). Rega fica só com o regador de 1,2 L: a fase A só trouxe 9, as mangueiras, a agulheta e o aspersor não trazem o encaixe nem o material (não se inventou), e o regador de 1,5 L passa de 50 € com os portes reais. Vasos fica só com o vaso de pendurar: os outros esperam medidas, conteúdo ou composição, e o vaso comprido passa de 50 €.",
+  "- Portes: 33 reais da api_portes do jardim (05/12, md5 b811b30ad93e2b6b42b2abce89a2230f, todos a sair da China; o método mais barato que chega em 20 dias ou menos); 1 por estimativa, a mangueira 1400650536222593024 (desligada), por não ser a 1.ª variante.",
   "- Mangueiras (desligadas): pedir ao fornecedor o material do tubo das 2 extensíveis (A8EC0706, 1400650536222593024) e o tipo de rosca/encaixe (europeu 3/4\" BSP ou americano) das 3; a metálica 1506155776640036864 diz torneira de 1,91 cm e a embalagem fala em 30,5 m para a variante de 7,5 m. Não se escreveu nada sobre água de beber.",
   "- Ferramentas de corte ligadas (5 tesouras: 1414515508748881920, 1585093969111953408, 1427830944521392128, 1418832910781386752, 1395705459947737088): todas com o aviso 'Lâmina afiada: guardar fora do alcance das crianças.'. A ficha da 1414515508748881920 nomeia um revestimento de marca registada: escreveu-se só 'revestimento antiaderente'. Onde a ficha diz 'stainless steel' (tesoura 1427830944521392128, bico do regador C66FC092, mangueira metálica desligada) escreveu-se só 'aço': 'inoxidável' pede prova.",
   "- Ver as fotos dos ligados (daqui a CJ dá 403): marcas ou logótipos nas tesouras e nos comedouros; a cor da tesoura de lâmina fina 1427830944521392128 (variante única 'As shown': o texto não diz cor). Nos desligados: quantos tubos tem o suporte 1450026393353195520, se o vaso de pinho 1642335409139093504 traz tubo de vidro, se o comedouro em gota 0901307E é de gaiola.",
-  "- Preços estimados dos ligados: de 17,26 € a 45,98 €. O mais caro é a tesoura corta-ramos 1585093969111953408 (730 g). Caros para o que são, por quase tudo ser portes e direitos, mas ficam ligados porque devem baixar com os portes reais de 05/12: etiquetas 1365916124931297280 (17,26 €), etiquetas em T 98E6207A (21,02 €) e vaso de pendurar 1452831716057157632 (19,24 €); rever quando os portes chegarem. O vaso de 7 cm 400A1B88 (17,38 €, 0,35 USD) ficou desligado: nem com os portes reais desce de ~11 €.",
+  "- Preços dos ligados com os portes reais: ver a LISTA (o resumo no topo dá o mínimo e o máximo de todos). Acima de 50 € ficaram desligados com 'preço por confirmar' (regador de 1,5 L, vaso comprido, tesoura corta-ramos). Os mais baratos (etiquetas, vaso de pendurar, ~15 a 19 €) são quase tudo portes e direitos: caros para o que são, efeito da regra de preço aprovada.",
   "- Medidas: os ligados sem medidas na ficha são os regadores (só capacidade), os comedouros 1481087848420610048, 1432529305719672832 e CE935ACD (a ficha escreve '1 7.5 * 20 * 24cm': tirou-se a medida) e as etiquetas em T 98E6207A; a ordem do nicho só pede medidas aos vasos. Os 3 vasos desligados por medidas e a casinha 1411202117389127680 ligam-se quando vierem as medidas.",
   "- Comedouros: nenhum traz comida (a comida para aves fica fora); 'automatic' na CJ é por gravidade, nada elétrico. O 1415138661086924800 tem material contraditório (metal no texto, plástico no campo): o texto não diz o material."
  ],
@@ -69,7 +69,11 @@
    "listed": 1318,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 4.24,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": false,
    "motivo_desligado": "a ficha não dá as medidas nem o tipo de encaixe na mangueira: pedir ao fornecedor antes de ligar",
    "extra_lista": "variante: Direct jet Water Gun-1PC (a chave da CJ começa com um tab); o nome da CJ diz 'High Pressure' e o texto é de anúncio (360°, vários jatos) e não bate com a variante de jato direto: não se escreveu"
@@ -93,7 +97,11 @@
    "listed": 677,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 18.27,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": false,
    "motivo_desligado": "rosca por confirmar: a ficha diz torneira de 1,91 cm (3/4\") sem dizer se a rosca é europeia ou americana, e a lista da embalagem fala em 30,5 m para a variante de 7,5 m: confirmar com o fornecedor",
    "extra_lista": "variante: As shown-25FT (1120 g); temperatura de uso de 5 a 45 °C segundo a ficha; nada sobre água de beber: não se escreveu; a ficha diz 'stainless steel': escreveu-se só 'aço' (inoxidável pede prova)"
@@ -118,7 +126,11 @@
    "listed": 658,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 30.34,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": false,
    "motivo_desligado": "falta o material do tubo da mangueira (a ficha só diz o da pistola) e o tipo de encaixe na torneira: pedir ao fornecedor",
    "extra_lista": "variante: 30m (2050 g; há 7,5 m e 15 m; a variante 'Head' é só a pistola)"
@@ -168,7 +180,11 @@
    "listed": 161,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 8.12,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": true,
    "motivo_desligado": null,
    "extra_lista": "variante: White; a ficha só dá a capacidade, não as medidas do regador; a ficha diz 'stainless steel': escreveu-se só 'aço' (inoxidável pede prova)"
@@ -193,10 +209,14 @@
    "listed": 110,
    "pais": "CN",
    "stock": null,
-   "portes": null,
-   "ativo": true,
-   "motivo_desligado": null,
-   "extra_lista": "variante: Light Grey-M; a ficha dá 'B037 light gray 1.5L' e '2.5L' e as variantes são M e L: a M (a mais leve e mais barata) é a de 1,5 L; a ficha não dá as medidas do regador"
+   "portes": {
+    "usd": 23.65,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": false,
+   "motivo_desligado": "preço por confirmar: 52,82 € com os portes reais (regador de 0,99 USD, 23,65 USD de portes para 320 g)",
+   "extra_lista": "variante: Light Grey-M; a ficha dá 'B037 light gray 1.5L' e '2.5L' e as variantes são M e L: a M (a mais leve e mais barata) é a de 1,5 L; a ficha não dá as medidas do regador; desligado a 05/12: acima de 50 € com os portes reais (a regra dos nichos anteriores)"
   },
   {
    "id": "AB05D43B-6A41-47A7-9CB6-F57339F3BFDE",
@@ -218,7 +238,11 @@
    "listed": 66,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 4.72,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": false,
    "motivo_desligado": "ficha curta: não diz como liga à mangueira ou à torneira nem as medidas do aspersor: confirmar com o fornecedor",
    "extra_lista": "variante: Black (a ficha diz aspersor cinzento: ver a foto); pode ser de micro-rega (tubo fino), que não encaixa numa mangueira normal"
@@ -242,7 +266,11 @@
    "listed": 201,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 10.01,
+    "metodo": "CJPacket Eub Special Line",
+    "dias": "8-12"
+   },
    "ativo": true,
    "motivo_desligado": null,
    "extra_lista": "variante: Yellow; a ficha nomeia um revestimento de marca registada: escreveu-se só 'revestimento antiaderente'"
@@ -266,10 +294,14 @@
    "listed": 124,
    "pais": "CN",
    "stock": null,
-   "portes": null,
-   "ativo": true,
-   "motivo_desligado": null,
-   "extra_lista": "variante: Home economy small (a mais pequena; a de abertura de 180° vai até 76 cm); a ficha diz 'Trim Size: 35CM' sem se perceber (35 mm?): não se escreveu o diâmetro de corte; 730 g: é o ligado mais caro do nicho (45,98 € estimado; deve baixar com os portes reais)"
+   "portes": {
+    "usd": 21.95,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": false,
+   "motivo_desligado": "preço por confirmar: 59,74 € com os portes reais (730 g, 21,95 USD de portes)",
+   "extra_lista": "variante: Home economy small (a mais pequena; a de abertura de 180° vai até 76 cm); a ficha diz 'Trim Size: 35CM' sem se perceber (35 mm?): não se escreveu o diâmetro de corte; 730 g: é o ligado mais caro do nicho; desligado a 05/12: acima de 50 € com os portes reais (a regra dos nichos anteriores)"
   },
   {
    "id": "1427830944521392128",
@@ -290,7 +322,11 @@
    "listed": 121,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 7.46,
+    "metodo": "CJPacket Eub Special Line",
+    "dias": "8-12"
+   },
    "ativo": true,
    "motivo_desligado": null,
    "extra_lista": "variante: As shown (variante única: a cor é a da foto); a ficha diz 'foldable' e abertura de 2 mm sem se perceber: não se escreveu; a ficha diz 'stainless steel': escreveu-se só 'aço' (inoxidável pede prova)"
@@ -314,7 +350,11 @@
    "listed": 117,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 10.69,
+    "metodo": "CJPacket Eub Special Line",
+    "dias": "8-12"
+   },
    "ativo": true,
    "motivo_desligado": null,
    "extra_lista": "variante: Black; 'Safety Lock' do nome escreveu-se como fecho de segurança para a guardar fechada"
@@ -339,10 +379,14 @@
    "listed": 86,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 5.8,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": true,
    "motivo_desligado": null,
-   "extra_lista": "variante: Green-Q100pcs; a ficha não dá as medidas das etiquetas. Preço estimado 21,02 € por 100 etiquetas (0,80 USD; o resto são portes e direitos): caro para o que é, mas deve baixar com os portes reais de 05/12; rever nessa altura"
+   "extra_lista": "variante: Green-Q100pcs; a ficha não dá as medidas das etiquetas. Com os portes reais: quase tudo é portes e direitos; caro para o que é, mas abaixo de 20 €"
   },
   {
    "id": "12FC11A9-45BC-430B-BF9E-E1E8C6551B4E",
@@ -364,7 +408,11 @@
    "listed": 74,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 5.8,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": false,
    "motivo_desligado": "a ficha não diz quantas etiquetas traz o pack (160 g): pedir ao fornecedor antes de ligar",
    "extra_lista": "variante: Yellow; a categoria da CJ é 'Lace' (não bate)"
@@ -389,10 +437,14 @@
    "listed": 71,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 4.31,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": true,
    "motivo_desligado": null,
-   "extra_lista": "variante: Yellow; a ficha diz '100Pcs' e 'yellow label 5* 1CM100' (100 etiquetas de 5 x 1 cm). Preço estimado 17,26 € (0,36 USD; quase tudo portes e direitos): caro para o que é, mas deve baixar com os portes reais de 05/12; rever nessa altura"
+   "extra_lista": "variante: Yellow; a ficha diz '100Pcs' e 'yellow label 5* 1CM100' (100 etiquetas de 5 x 1 cm). Com os portes reais: quase tudo é portes e direitos; caro para o que é, mas abaixo de 20 €"
   },
   {
    "id": "1395705459947737088",
@@ -413,7 +465,11 @@
    "listed": 70,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 13.02,
+    "metodo": "CJPacket Eub Special Line",
+    "dias": "8-12"
+   },
    "ativo": true,
    "motivo_desligado": null,
    "extra_lista": "variante: Gold (é a cor; a ficha chama-lhe 'gold armor'; há prateada e preta mais baratas)"
@@ -438,7 +494,11 @@
    "listed": 27,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 8.92,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": true,
    "motivo_desligado": null,
    "extra_lista": "variante: 45284cm Blue; não é EPI (não se veste): é um tapete para ajoelhar"
@@ -463,7 +523,11 @@
    "listed": 745,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 9.03,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": false,
    "motivo_desligado": "falta a composição das fibras (Reg. (UE) 1007/2011): pedir ao fornecedor; a ficha também não dá as medidas",
    "extra_lista": "variante: Vertical version 7; a ficha mistura 18, 4 e 7 bolsos e fala em 'materiais reciclados' sem prova: não se escreveu"
@@ -488,7 +552,11 @@
    "listed": 294,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 8.85,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": false,
    "motivo_desligado": "conteúdo por confirmar: a ficha não diz quantos tubos de vidro traz o suporte (fala em 'double layer' e a lista da embalagem diz 'Glass test tube vase*1'): pedir ao fornecedor",
    "extra_lista": "variante: Retro color. DESLIGADO pelo refinador: um suporte com tubos tem de dizer quantos traz. Era o destaque dos vasos (listed 294)."
@@ -513,10 +581,14 @@
    "listed": 212,
    "pais": "CN",
    "stock": null,
-   "portes": null,
-   "ativo": true,
-   "motivo_desligado": null,
-   "extra_lista": "variante: Off-white; o nome da CJ diz 'Self-Watering' mas a ficha não o explica: não se escreveu"
+   "portes": {
+    "usd": 21.1,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": false,
+   "motivo_desligado": "preço por confirmar: 54,94 € com os portes reais (vaso de 4,66 USD, 21,10 USD de portes)",
+   "extra_lista": "variante: Off-white; o nome da CJ diz 'Self-Watering' mas a ficha não o explica: não se escreveu; desligado a 05/12: acima de 50 € com os portes reais (a regra dos nichos anteriores)"
   },
   {
    "id": "1642335409139093504",
@@ -538,7 +610,11 @@
    "listed": 192,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 9.31,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": false,
    "motivo_desligado": "conteúdo por confirmar: mede 22 x 8,5 x 3 cm e a ficha não diz se traz recipiente (tubo de vidro) para a água ou a terra: pedir ao fornecedor",
    "extra_lista": "variante: Wood color. DESLIGADO pelo refinador: com 3 cm de espessura, sem recipiente não serve para estacas nem flores e a ficha só diz 'Vase *1'; há conjuntos de 7 e 'Set A' mais caros"
@@ -563,7 +639,11 @@
    "listed": 146,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 15.37,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": false,
    "motivo_desligado": "a ficha não dá as medidas: pedir ao fornecedor antes de ligar",
    "extra_lista": "variante: Green 3pcs-Single hole basin (conjunto de 3; há 1 e 6)"
@@ -587,10 +667,14 @@
    "listed": 135,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 6.2,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": true,
    "motivo_desligado": null,
-   "extra_lista": "variante: Blue. Preço estimado 19,24 € (0,53 USD; quase tudo portes e direitos): rever com os portes reais de 05/12"
+   "extra_lista": "variante: Blue. Com os portes reais: quase tudo é portes e direitos; caro para o que é, mas abaixo de 20 €"
   },
   {
    "id": "400A1B88-C15D-4F52-870B-B2259F22602A",
@@ -612,7 +696,11 @@
    "listed": 96,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 4.37,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": false,
    "motivo_desligado": "preço por confirmar: 17,38 € por um vaso de 7 cm de 0,35 USD (o resto são portes e direitos; nem com os portes reais desce de ~11 €), e a ficha não diz quantos vasos traz",
    "extra_lista": "variante: Green (50 g). DESLIGADO pelo refinador: preço absurdo para o que é (numa loja em Portugal ~1–2 €); só ligar se vier em pack e o preço por vaso fizer sentido"
@@ -637,7 +725,11 @@
    "listed": 89,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 8.53,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": false,
    "motivo_desligado": "a ficha não dá as medidas (só 'S'): pedir ao fornecedor antes de ligar",
    "extra_lista": "variante: Picture color-S; cimento: frágil"
@@ -660,7 +752,11 @@
    "listed": 29,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 13.51,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": false,
    "motivo_desligado": "a ficha não dá as medidas dos 5 vasos: pedir ao fornecedor antes de ligar",
    "extra_lista": "variante: White-A Set Of 5; o nome da CJ diz 'Self-watering' sem explicar: não se escreveu"
@@ -685,7 +781,11 @@
    "listed": 602,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 13.15,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": true,
    "motivo_desligado": null,
    "extra_lista": "variante: 17.5x16x15cm; o nome da CJ fala em papagaio e 'breeding box': escreveu-se só ninho"
@@ -709,7 +809,11 @@
    "listed": 591,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 12.39,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": true,
    "motivo_desligado": null,
    "extra_lista": "variante: Grey; a ficha não dá as medidas"
@@ -734,7 +838,11 @@
    "listed": 526,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 16.06,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": true,
    "motivo_desligado": null,
    "extra_lista": "variante: Green; a ficha só dá a caixa (20 x 20 x 19 cm), não o comedouro; 'automatic' é por gravidade, nada elétrico"
@@ -759,7 +867,11 @@
    "listed": 497,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 17.52,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": true,
    "motivo_desligado": null,
    "extra_lista": "variante: Green (1 unidade; há packs de 2 e 3); a ficha escreve '1 7.5 * 20 * 24cm' (17,5 ou 7,5?): tirou-se a medida do texto; o nome diz 'Waterproof': não se escreveu"
@@ -783,7 +895,11 @@
    "listed": 432,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 6.19,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": false,
    "motivo_desligado": "uso por confirmar: a ficha diz 'pet bowl' e não diz se é para a gaiola ou para o jardim, nem as medidas: pedir ao fornecedor",
    "extra_lista": "variante: Blue. DESLIGADO pelo refinador: a ficha é de taça para animais ('Type: Pet bowl and feeder', 'bowl, cup and bucket'): pode ser de gaiola, o que não bate com a subcategoria de jardim"
@@ -808,7 +924,11 @@
    "listed": 335,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 11.15,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": true,
    "motivo_desligado": null,
    "extra_lista": "variante: Black; material contraditório (o texto diz metal, o campo diz plástico): não se escreveu; 'automatic' é por gravidade"
@@ -832,7 +952,11 @@
    "listed": 314,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 9.69,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": true,
    "motivo_desligado": null,
    "extra_lista": "variante: 32x20x17cm; o 'E1' e 'proteção ambiental' da ficha não se escreveram (pedem prova)"
@@ -857,7 +981,11 @@
    "listed": 49,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 10.57,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": false,
    "motivo_desligado": "a ficha não dá as medidas nem diz se serve de ninho ou é só enfeite: confirmar com o fornecedor",
    "extra_lista": "variante: Red-1 Style (528 g; as outras pesam 820 g); categoria da CJ 'Craft Pendant'"
@@ -881,7 +1009,11 @@
    "listed": 43,
    "pais": "CN",
    "stock": null,
-   "portes": null,
+   "portes": {
+    "usd": 15.29,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
    "ativo": true,
    "motivo_desligado": null,
    "extra_lista": "variante: 25x10x20cm (a ficha diz 26 x 11 x 21 cm)"

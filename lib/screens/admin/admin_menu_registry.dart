@@ -97,6 +97,7 @@ import 'admin_sentinela_screen.dart';
 import 'admin_licoes_robos_screen.dart';
 import 'admin_crash_logs_screen.dart';
 import 'admin_pagamentos_presos_screen.dart';
+import 'admin_mbway_falhas_screen.dart';
 import 'admin_stripe_contas_screen.dart';
 import 'admin_notification_failures_screen.dart';
 import 'admin_ofertas_log_screen.dart';
@@ -500,6 +501,16 @@ List<AdminMenuSection> adminMenuSections() => [
       color: Colors.red.shade700,
       builder: () => const AdminPagamentosPresosScreen(),
       keywords: const ['pagamento', 'preso', 'cartao', 'stripe', 'falhou', 'iphone', 'requires_payment_method', 'rodar', 'cartoes'],
+    ),
+    // nota-90 (achado-9, 05/12/2026): o aviso "MB WAY com falhas" abre este ecrã.
+    AdminMenuItem(
+      id: 'operacao_mbway_falhas',
+      title: 'MB WAY: falhas por dia',
+      subtitle: 'Quantos pagamentos MB WAY entraram e quantos falharam em cada dia, e quantos clientes ficaram sem conseguir pagar',
+      icon: Icons.phonelink_erase_outlined,
+      color: Colors.red.shade700,
+      builder: () => const AdminMbwayFalhasScreen(),
+      keywords: const ['mbway', 'mb way', 'falha', 'falhas', 'falhou', 'recusado', 'pagamento', 'alerta', 'taxa'],
     ),
     AdminMenuItem(
       id: 'operacao_lembretes',

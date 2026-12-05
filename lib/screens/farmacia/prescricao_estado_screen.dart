@@ -309,17 +309,26 @@ class _PrescricaoEstadoCorpoState extends State<PrescricaoEstadoCorpo> {
         }
         pago = true;
       }
+      MbwayFimEspera? fim;
       if (!pago) {
         if (!mounted) return;
         pago = await showDialog<bool>(
               context: context,
               barrierDismissible: false,
-              builder: (_) => MbwayEsperaPedidoDialog(orderId: prep.orderId, amount: prep.cobrarCents / 100.0),
+              builder: (_) => MbwayEsperaPedidoDialog(
+                orderId: prep.orderId,
+                amount: prep.cobrarCents / 100.0,
+                onFim: (f) => fim = f,
+              ),
             ) ??
             false;
       }
+      // achado-8 (05/12/2026): pedido que o servidor já cancelou ou devolveu não se
+      // manda cancelar outra vez (respondia 409 e o cliente lia "falta de rede").
+      final jaFechadoNoServidor =
+          fim == MbwayFimEspera.pedidoCancelado || fim == MbwayFimEspera.devolvido;
       var cancelou = CancelarMbway.cancelado;
-      if (!pago) {
+      if (!pago && !jaFechadoNoServidor) {
         // O servidor recusa cancelar se o dinheiro entrou entretanto: aí segue como pago.
         cancelou = await _pag.cancelarMbwayNaoPago(prep.orderId);
         pago = cancelou == CancelarMbway.jaPago;
@@ -327,6 +336,14 @@ class _PrescricaoEstadoCorpoState extends State<PrescricaoEstadoCorpo> {
       if (pago) {
         _mostrar('Pagamento MB WAY confirmado. A chamar o estafeta…');
         _esperarLigacao();
+      } else if (fim == MbwayFimEspera.devolvido) {
+        _mostrar('O pagamento MB WAY entrou tarde e foi devolvido: o dinheiro volta à sua conta. '
+            'Pode tentar outra vez.');
+      } else if (fim == MbwayFimEspera.pedidoCancelado) {
+        _mostrar('O pagamento foi cancelado. Não foi cobrado nada; pode tentar outra vez.');
+      } else if (fim == MbwayFimEspera.recusado && cancelou != CancelarMbway.falhou) {
+        _mostrar('O MB WAY recusou o pagamento. Não foi cobrado nada; '
+            'confirme o número e o limite na app MB WAY e tente outra vez.');
       } else if (cancelou == CancelarMbway.falhou) {
         _mostrar('O MB WAY não foi confirmado e não conseguimos cancelar por falta de rede. '
             'Não aprove o MB WAY se já não quiser; volte a este ecrã daqui a pouco.');

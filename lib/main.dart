@@ -46,6 +46,7 @@ import 'config/ios_launch_flags.dart';
 import 'dispatch/dispatch_engine.dart';
 import 'l10n/bora_lang.dart';
 import 'screens/admin/admin_crosstalk_screen.dart';
+import 'screens/admin/admin_mbway_falhas_screen.dart';
 import 'screens/admin/admin_whatsapp_screen.dart';
 import 'screens/admin/admin_agentes_email_screen.dart';
 import 'screens/admin/admin_decisoes_screen.dart';
@@ -1184,6 +1185,8 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
               const AdminSkillSuggestionsMetricsScreen(),
           // Sessão 6 §44 — Avaliações
           '/admin/ratings': (_) => const AdminRatingsScreen(),
+          // nota-90 (achado-9): destino do aviso `mbway_falhas_dia`.
+          '/admin/mbway-falhas': (_) => const AdminMbwayFalhasScreen(),
           // Acertos da semana (2026-09-07) — é AQUI que o aviso do fecho abre.
           // Faltava esta linha: o push do digest mandava '/admin/acertos-semana'
           // e, como a rota não existia, tocar no aviso não abria nada. O ecrã

@@ -96,6 +96,28 @@ def get(path, **params):
     return _resp(requests.get(BASE + path, headers=_h(), params=params, timeout=60))
 
 
+# A Apple da no maximo 200 linhas por pagina e a app ja passou das 40 versoes.
+LIMITE_POR_PAGINA = "200"
+
+
+def get_todas(path, **params):
+    """Como o get(), mas pede paginas de 200 e segue `links.next` ate ao fim.
+    Devolve (200, {"data": [todas as linhas]}); se uma pagina falhar devolve
+    o (codigo, json) dessa pagina, para quem chama tratar como trata o get()."""
+    c, j = get(path, **dict(params, limit=LIMITE_POR_PAGINA))
+    linhas = []
+    for _ in range(100):  # tecto de seguranca: 100 paginas = 20 000 linhas
+        if c != 200:
+            return c, j
+        linhas.extend(j.get("data") or [])
+        seguinte = (j.get("links") or {}).get("next") or ""
+        # So se segue um endereco da propria Apple (o pedido leva a chave).
+        if not seguinte.startswith(BASE + "/"):
+            break
+        c, j = get(seguinte[len(BASE):])
+    return 200, {"data": linhas}
+
+
 def post(path, data):
     return _resp(requests.post(BASE + path, headers=_h(),
                                data=json.dumps({"data": data}), timeout=60))
@@ -158,9 +180,8 @@ def proximo_nome(nomes):
 
 
 def versao_alvo():
-    c, j = get("/v1/apps/%s/appStoreVersions" % APP,
-               **{"fields[appStoreVersions]": "versionString,appStoreState,releaseType",
-                  "limit": "50"})
+    c, j = get_todas("/v1/apps/%s/appStoreVersions" % APP,
+                     **{"fields[appStoreVersions]": "versionString,appStoreState,releaseType"})
     if c != 200:
         morre("nao consegui listar as versoes (%s): %s" % (c, erro_apple(j)))
     todas = j.get("data", [])
@@ -324,8 +345,8 @@ def notas_ja_publicadas(vid_atual, quantas=5):
     conseguiu - as notas escrevem-se na mesma."""
     usadas = {}
     try:
-        c, j = get("/v1/apps/%s/appStoreVersions" % APP,
-                   **{"fields[appStoreVersions]": "versionString,appStoreState", "limit": "50"})
+        c, j = get_todas("/v1/apps/%s/appStoreVersions" % APP,
+                         **{"fields[appStoreVersions]": "versionString,appStoreState"})
         if c != 200:
             print("::warning::nao consegui ver as notas das versoes anteriores (%s): %s"
                   % (c, erro_apple(j)))
@@ -503,8 +524,8 @@ def nome_para_a_build():
     senao, maior versao existente + 1. Sem isto o IPA saia com o nome do pubspec
     (1.0.4) quando a 1.0.4 ja estava na Apple, e o altool recusava (comboio
     fechado, corrida build-ios 145 / 36718861056)."""
-    c, j = get("/v1/apps/%s/appStoreVersions" % APP,
-               **{"fields[appStoreVersions]": "versionString,appStoreState", "limit": "50"})
+    c, j = get_todas("/v1/apps/%s/appStoreVersions" % APP,
+                     **{"fields[appStoreVersions]": "versionString,appStoreState"})
     if c != 200:
         morre("nao consegui listar as versoes (%s): %s" % (c, erro_apple(j)))
     todas = j.get("data", [])

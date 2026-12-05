@@ -229,6 +229,107 @@ class NotasJaPublicadas(ComApple):
         self.assertIn("::warning::", saida)
 
 
+class ListaDeVersoesComPaginas(ComApple):
+    """achado-25: a lista de versoes vinha cortada as 50, sem seguir a pagina seguinte."""
+
+    def _apple(self, paginas):
+        """paginas: lista de listas de (id, versionString, appStoreState, {locale: whatsNew})."""
+        apple = Apple([v for pagina in paginas for v in pagina])
+        get_bom = apple.get
+        apple.params = []
+
+        def linhas(pagina):
+            return [{"id": vid, "attributes": {"versionString": nome, "appStoreState": estado}}
+                    for vid, nome, estado, _ in pagina]
+
+        def get(path, **params):
+            caminho = path.split("?")[0]
+            if not caminho.endswith("/appStoreVersions"):
+                return get_bom(path, **params)
+            apple.pedidos.append(path)
+            apple.params.append(params)
+            n = int(path.split("cursor=")[1].split("&")[0]) if "cursor=" in path else 0
+            corpo = {"data": linhas(paginas[n])}
+            if n + 1 < len(paginas):
+                corpo["links"] = {"next": "%s%s?cursor=%d&limit=200" % (ip.BASE, caminho, n + 1)}
+            return 200, corpo
+        apple.get = get
+        return apple
+
+    def test_pede_200_de_cada_vez_e_junta_as_paginas(self):
+        velhas = [("v%d" % n, "1.0.%d" % n, "REPLACED_WITH_NEW_VERSION", {}) for n in range(1, 4)]
+        novas = [("v%d" % n, "1.0.%d" % n, "REPLACED_WITH_NEW_VERSION", {}) for n in range(4, 6)]
+        apple = self._apple([velhas, novas])
+        self.ligar(apple, [])
+        (c, j), _ = self.correr(lambda: ip.get_todas(
+            "/v1/apps/%s/appStoreVersions" % ip.APP,
+            **{"fields[appStoreVersions]": "versionString"}))
+        self.assertEqual(c, 200)
+        self.assertEqual([d["id"] for d in j["data"]], ["v1", "v2", "v3", "v4", "v5"])
+        self.assertEqual(len(apple.params), 2)
+        self.assertEqual(apple.params[0], {"fields[appStoreVersions]": "versionString",
+                                           "limit": "200"})
+        # A pagina seguinte pede-se pelo endereco que a Apple deu, sem o dominio.
+        self.assertTrue(apple.pedidos[-1].startswith("/v1/apps/"))
+        self.assertIn("cursor=1", apple.pedidos[-1])
+
+    def test_o_nome_da_build_ve_a_versao_editavel_da_segunda_pagina(self):
+        # Sem seguir a pagina 2, criava-se a "1.0.4" e a Apple dava 409.
+        pagina1 = [("v%d" % n, "1.0.%d" % n, "REPLACED_WITH_NEW_VERSION", {}) for n in range(1, 4)]
+        pagina2 = [("v9", "1.0.9", "PREPARE_FOR_SUBMISSION", {})]
+        self.ligar(self._apple([pagina1, pagina2]), [])
+        nome, _ = self.correr(ip.nome_para_a_build)
+        self.assertEqual(nome, "1.0.9")
+
+    def test_a_versao_alvo_reaproveita_a_editavel_da_segunda_pagina(self):
+        pagina1 = [("v%d" % n, "1.0.%d" % n, "REPLACED_WITH_NEW_VERSION", {}) for n in range(1, 4)]
+        pagina2 = [("v9", "1.0.9", "PREPARE_FOR_SUBMISSION", {})]
+        apple = self._apple([pagina1, pagina2])
+        apple.post = lambda path, data: self.fail("nao devia criar versao nova: %s" % path)
+        original = ip.post
+        ip.post = apple.post
+        self.addCleanup(lambda: setattr(ip, "post", original))
+        self.ligar(apple, [])
+        (vid, nome), _ = self.correr(ip.versao_alvo)
+        self.assertEqual((vid, nome), ("v9", "1.0.9"))
+
+    def test_as_notas_ja_publicadas_incluem_a_versao_mais_recente_da_segunda_pagina(self):
+        pagina1 = [("v1", "1.0.1", "REPLACED_WITH_NEW_VERSION", {"pt-PT": "nota antiga"})]
+        pagina2 = [("v60", "1.0.60", "READY_FOR_SALE", {"pt-PT": NOTA_VELHA})]
+        self.ligar(self._apple([pagina1, pagina2]), [])
+        usadas, _ = self.correr(ip.notas_ja_publicadas, "ALVO", 1)
+        self.assertEqual(usadas, {"pt-PT": {ip.sem_espacos(NOTA_VELHA)}})
+
+    def test_segunda_pagina_a_falhar_devolve_o_erro_dessa_pagina(self):
+        apple = self._apple([[("v1", "1.0.1", "READY_FOR_SALE", {})], []])
+        get_paginas = apple.get
+
+        def get(path, **params):
+            if "cursor=1" in path:
+                return 500, {"errors": [{"title": "erro", "detail": "pagina 2"}]}
+            return get_paginas(path, **params)
+        apple.get = get
+        self.ligar(apple, [])
+        (c, j), _ = self.correr(ip.get_todas, "/v1/apps/%s/appStoreVersions" % ip.APP)
+        self.assertEqual(c, 500)
+        self.assertIn("pagina 2", ip.erro_apple(j))
+
+    def test_nao_segue_um_endereco_que_nao_seja_da_apple(self):
+        apple = Apple([])
+        apple.get = lambda path, **p: (200, {"data": [{"id": "v1"}],
+                                             "links": {"next": "https://outro.sitio/v1/x?cursor=1"}})
+        self.ligar(apple, [])
+        (c, j), _ = self.correr(ip.get_todas, "/v1/apps/%s/appStoreVersions" % ip.APP)
+        self.assertEqual((c, [d["id"] for d in j["data"]]), (200, ["v1"]))
+
+    def test_os_tres_sitios_que_listam_versoes_usam_a_lista_completa(self):
+        with open(os.path.join(AQUI, "ios_publicar.py"), "r", encoding="utf-8") as f:
+            fonte = f.read()
+        self.assertEqual(fonte.count('get_todas("/v1/apps/%s/appStoreVersions" % APP'), 3)
+        self.assertNotIn('"limit": "50"', fonte)
+        self.assertEqual(ip.LIMITE_POR_PAGINA, "200")
+
+
 class EscreverNotas(ComApple):
     def test_nota_nova_e_escrita_e_lida_de_volta(self):
         apple = Apple([("ALVO", "1.0.40", "PREPARE_FOR_SUBMISSION", {}),

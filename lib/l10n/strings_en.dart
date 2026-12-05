@@ -4856,6 +4856,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'MB WAY is not available right now. Your cart is still here: choose another payment method.',
   'O MB WAY não foi confirmado. Podes tentar outra vez.':
       'MB WAY was not confirmed. You can try again.',
+  'O MB WAY recusou o pagamento. Não foi cobrado nada; confirma o número e o limite na app MB WAY e tenta outra vez.':
+      'MB WAY declined the payment. Nothing was charged; check the number and the limit in the MB WAY app and try again.',
   'O MB WAY recusou o pedido para este número. Confirma se é o número que tens na app MB WAY e se o limite de compras da app chega para este valor.':
       'MB WAY declined the request for this number. Check that it is the number you use in the MB WAY app and that the app\'s purchase limit covers this amount.',
   'O MB WAY só aceita pagamentos a partir de 0,50 €.':
@@ -5044,6 +5046,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Your name must be between 2 and 60 characters.',
   'O pagamento MB WAY do teu pedido anterior entrou. Abrimos os teus pedidos.':
       'The MB WAY payment for your previous order went through. We opened your orders.',
+  'O pagamento MB WAY entrou tarde e foi devolvido: o dinheiro volta à tua conta. Podes tentar outra vez.':
+      'The MB WAY payment arrived late and was refunded: the money goes back to your account. You can try again.',
   'O pagamento MB WAY não avançou':
       'The MB WAY payment did not go through',
   'O pagamento MB WAY não foi confirmado: foi cancelado, recusado na app MB WAY ou passou o tempo.':
@@ -5056,6 +5060,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Plan payment is available in the mobile app.',
   'O pagamento do tempo extra não passou. A limpeza acaba à hora marcada.':
       'The extra time payment didn\'t go through. The cleaning ends at the scheduled time.',
+  'O pagamento foi cancelado. Não foi cobrado nada; podes tentar outra vez.':
+      'The payment was cancelled. Nothing was charged; you can try again.',
   'O pagamento foi feito, mas a ativação falhou. Reabre os Planos para confirmar, ou contacta o suporte.':
       'The payment went through, but activation failed. Reopen Plans to confirm, or contact support.',
   'O pagamento foi recusado na app MB WAY.':

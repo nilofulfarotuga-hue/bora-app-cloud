@@ -13,6 +13,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../auth/auth_store.dart';
 import '../../config/app_colors.dart';
+import '../../l10n/tr.dart';
 import '../../models/order_model.dart';
 import '../../models/pedido_prescricao.dart';
 import '../../services/prescricao_pagamento_service.dart';
@@ -337,13 +338,16 @@ class _PrescricaoEstadoCorpoState extends State<PrescricaoEstadoCorpo> {
         _mostrar('Pagamento MB WAY confirmado. A chamar o estafeta…');
         _esperarLigacao();
       } else if (fim == MbwayFimEspera.devolvido) {
-        _mostrar('O pagamento MB WAY entrou tarde e foi devolvido: o dinheiro volta à sua conta. '
-            'Pode tentar outra vez.');
+        // Frase numa linha só: a varredura do dicionário inglês lê o texto colado ao `.tr`.
+        _mostrar(
+            'O pagamento MB WAY entrou tarde e foi devolvido: o dinheiro volta à tua conta. Podes tentar outra vez.'
+                .tr);
       } else if (fim == MbwayFimEspera.pedidoCancelado) {
-        _mostrar('O pagamento foi cancelado. Não foi cobrado nada; pode tentar outra vez.');
+        _mostrar('O pagamento foi cancelado. Não foi cobrado nada; podes tentar outra vez.'.tr);
       } else if (fim == MbwayFimEspera.recusado && cancelou != CancelarMbway.falhou) {
-        _mostrar('O MB WAY recusou o pagamento. Não foi cobrado nada; '
-            'confirme o número e o limite na app MB WAY e tente outra vez.');
+        _mostrar(
+            'O MB WAY recusou o pagamento. Não foi cobrado nada; confirma o número e o limite na app MB WAY e tenta outra vez.'
+                .tr);
       } else if (cancelou == CancelarMbway.falhou) {
         _mostrar('O MB WAY não foi confirmado e não conseguimos cancelar por falta de rede. '
             'Não aprove o MB WAY se já não quiser; volte a este ecrã daqui a pouco.');

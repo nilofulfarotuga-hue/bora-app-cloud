@@ -1,0 +1,55 @@
+psql:supabase/migrations/PROPOSTA_20261205_relatorio_semanal_parceiro.sql:71: NOTICE:  policy "partner_weekly_report_log_admin_le" for relation "public.partner_weekly_report_log" does not exist, skipping
+ unschedule 
+------------
+(0 rows)
+
+ schedule 
+----------
+        1
+(1 row)
+
+psql:supabase/migrations/PROPOSTA_20261205_cartao_fidelidade_loja.sql:85: NOTICE:  policy "cartao_regras_le" for relation "public.cartao_fidelidade_regras" does not exist, skipping
+psql:supabase/migrations/PROPOSTA_20261205_cartao_fidelidade_loja.sql:91: NOTICE:  policy "cartao_premios_le" for relation "public.cartao_fidelidade_premios" does not exist, skipping
+psql:supabase/migrations/PROPOSTA_20261205_cartao_fidelidade_loja.sql:97: NOTICE:  policy "cartao_carimbos_le" for relation "public.cartao_fidelidade_carimbos" does not exist, skipping
+psql:supabase/migrations/PROPOSTA_20261205_cartao_fidelidade_loja.sql:197: NOTICE:  trigger "trg_cartao_fidelidade_carimbar" for relation "public.orders" does not exist, skipping
+
+1 validacao 4 compras: compras_entre_5_e_10
+1 guardar: ligado=true compras=5
+psql:.claude/.ai/missoes/parceiros-fidelidade-relatorio-2026-12-05/ensaio_01_provas.sql:27: NOTICE:  1 outra loja: forbidden OK
+2 carimbos por pedido: o-cancelado=0, o-entregue=1, o-loja-chamou=0, o-nao-parceira=0, o-teste=0
+
+3 progresso: {"ativo": true, "faltam": 4, "carimbos": 1, "premios_por_usar": 0, "compras_necessarias": 5}
+3 loja sem cartao: {"ativo": false}
+4 premios: 1 estado=ganho texto=um prato à escolha até 10,00 € com=o-5
+4 carimbos fechados: 5 abertos: 0
+
+4 progresso: faltam=5 carimbos=0 premios_por_usar=1
+4 RLS cliente ve os seus carimbos: 5
+
+4 RLS outro cliente ve: 0
+
+5 no pedido que deu o premio: false
+5 no pedido seguinte: true um prato à escolha até 10,00 €
+5 marcar: {"ok": true, "estado": "oferecido"}
+5 depois: oferecido
+
+5 cliente premios_por_usar=0
+
+6 admin lojas: ["Loja A"]
+6 admin premios: 1 cliente=Cliente Um
+6 admin desliga: false
+6 auditoria: 1
+
+6 desligado nao carimba: 0
+
+psql:.claude/.ai/missoes/parceiros-fidelidade-relatorio-2026-12-05/ensaio_01_provas.sql:85: NOTICE:  6 anon bloqueado OK
+psql:.claude/.ai/missoes/parceiros-fidelidade-relatorio-2026-12-05/ensaio_01_provas.sql:87: NOTICE:  6 anon relatorio bloqueado OK
+
+psql:.claude/.ai/missoes/parceiros-fidelidade-relatorio-2026-12-05/ensaio_01_provas.sql:100: NOTICE:  7 dono nao le o relatorio de servidor OK
+
+7 relatorio: {"ok": true, "pratos": [{"nome": "Prato Um", "vistas": 0, "pedidos": 4, "product_id": "p1", "em_destaque": false}, {"nome": "Prato Dois", "vistas": 12, "pedidos": 2, "product_id": "p2", "em_destaque": false}], "vendas": 40.00, "pedidos": 2, "embalagem": 0.00, "hora_pico": {"hora": 19, "pedidos": 2}, "parte_loja": 34.00, "fonte_acerto": "compute_partner_weekly_settlement", "acerto_estado": null, "pedidos_reais": 2, "acerto_liquido": 34.00, "acerto_sentido": "bora_pays_partner", "recebido_em_mao": 0.00, "pedidos_semana_anterior": 0}
+7 lojas: loja-a,loja-en
+
+7 admin desliga relatorio: {"ok": true, "ligado": false, "partner_id": "loja-en"}
+7 admin lista: [true, false]
+7 cron: partner-weekly-report 0 8,9 * * 1

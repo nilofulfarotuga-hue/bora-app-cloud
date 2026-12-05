@@ -468,15 +468,22 @@ class _CheckoutPanelState extends State<_CheckoutPanel> {
     // "calculada no fim" e o total sai SEM ela. Nunca um valor de recurso.
     final taxaPorConfirmar =
         resumo.taxaServico > 0 && !cartStore.taxaServicoConfirmada;
+    // 05/12/2026 (B4): o prémio do cartão da loja sai do que falta pagar,
+    // depois do saldo — a mesma ordem do servidor.
+    final premioCartaoLoja = resumo.cartaoLojaQueCabe(totalToPay -
+        (taxaPorConfirmar ? resumo.taxaServico : 0) -
+        walletAppliedEur);
     final remainingToPay = (totalToPay -
             (taxaPorConfirmar ? resumo.taxaServico : 0) -
-            walletAppliedEur +
+            walletAppliedEur -
+            premioCartaoLoja +
             settlementEur)
         .clamp(0.0, double.infinity);
     // Gorjeta junto da compra (30/10/2026): com o interruptor ligado e algo a
     // pagar por cartão/MB Way, a gorjeta vai no mesmo pagamento e o "Total a
     // pagar" já a mostra. Pago todo com saldo → continua à parte, como antes.
-    final restoSemGorjeta = totalToPay - walletAppliedEur + settlementEur;
+    final restoSemGorjeta =
+        totalToPay - walletAppliedEur - premioCartaoLoja + settlementEur;
     final gorjetaJunto = _gorjetaLigada && _gorjetaJunto;
     final gorjetaVaiJunto = TipService.vaiJuntoDaCompra(
         junto: gorjetaJunto, restoAPagarEur: restoSemGorjeta);
@@ -647,6 +654,14 @@ class _CheckoutPanelState extends State<_CheckoutPanel> {
                         label: 'Prémio Bora Todo Dia'.tr,
                         value: -resumo.descontoPremio,
                         valorTexto: '-${eur(resumo.descontoPremio)}',
+                      ),
+                    // 05/12/2026 (B4): prémio do cartão de fidelidade da loja.
+                    if (premioCartaoLoja > 0)
+                      _SummaryRow(
+                        key: const Key('linha_premio_cartao_loja'),
+                        label: 'Prémio do cartão da loja'.tr,
+                        value: -premioCartaoLoja,
+                        valorTexto: '-${eur(premioCartaoLoja)}',
                       ),
                     if (cartStore.checkinDescontoFaltaCents > 0)
                       Padding(

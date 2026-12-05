@@ -15,10 +15,17 @@
 //     kind?: string, bookingId?: string, type?: 'cleaning_offer'|'cleaning_status' }
 //
 // Secrets: FIREBASE_PROJECT_ID, FIREBASE_SERVICE_ACCOUNT.
+//
+// v4 (2026-12-05, missão sons-bora) — sons novos por aparelho (_shared/sons.ts): a oferta
+// toca `chamada` no iPhone com a app nova (alerta crítico só com o interruptor ligado); os
+// avisos de estado tocam `aviso`, `cancelado` ou `gorjeta`. Aparelho sem `app_build` (app
+// antiga) recebe o aviso de sempre, igual byte a byte. A oferta continua DATA-ONLY no Android.
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { secretKey } from '../_shared/keys.ts'
 import { exigirServidorOuAdmin, respostaAoPing } from '../_shared/chaves.ts'
+import { alertaCriticoAtivo, canalESomAndroid, nomeDoSom, somAps, somDoAvisoDeTrabalho, temSonsNovos, type Aparelho, type Som } from '../_shared/sons.ts'
+import { completarAparelhos, juntarAparelho } from '../_shared/sons_aparelhos.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -75,18 +82,18 @@ Deno.serve(async (req) => {
     return json({ ok: false, reason: 'papel_desligado' })
   }
 
-  const tokens = new Set<string>()
+  const tokens = new Map<string, Aparelho>() // v4: token → plataforma e versão da app
 
   const { data: linhas, error: tokensErr } = await supabase
     .from('provider_push_tokens')
-    .select('fcm_token')
+    .select('fcm_token,platform,app_build')
     .eq('user_id', cleanerUserId)
     .eq('role', 'cleaner')
     .eq('active', true)
   if (tokensErr) {
     console.error('[notify-cleaner] erro a ler provider_push_tokens:', JSON.stringify(tokensErr))
   } else {
-    for (const l of linhas ?? []) if (l?.fcm_token) tokens.add(l.fcm_token as string)
+    for (const l of linhas ?? []) if (l?.fcm_token) juntarAparelho(tokens, l.fcm_token, l)
   }
 
   const { data: user, error: userErr } = await supabase
@@ -94,19 +101,19 @@ Deno.serve(async (req) => {
   if (userErr) {
     console.error('[notify-cleaner] DB error:', JSON.stringify(userErr))
   } else if (user?.fcm_token) {
-    tokens.add(user.fcm_token as string)
+    juntarAparelho(tokens, user.fcm_token)
   }
 
   if (tokens.size === 0 && !ehPrestador) {
     const { data: doCliente, error: errCliente } = await supabase
       .from('client_push_tokens')
-      .select('fcm_token')
+      .select('fcm_token,platform,app_build')
       .eq('user_id', cleanerUserId)
       .eq('active', true)
     if (errCliente) {
       console.error('[notify-cleaner] erro a ler client_push_tokens:', JSON.stringify(errCliente))
     } else {
-      for (const l of doCliente ?? []) if (l?.fcm_token) tokens.add(l.fcm_token as string)
+      for (const l of doCliente ?? []) if (l?.fcm_token) juntarAparelho(tokens, l.fcm_token, l)
     }
   }
 
@@ -137,33 +144,42 @@ Deno.serve(async (req) => {
     ...(kind ? { kind: String(kind) } : {}),
   }
 
+  // v4 (sons-bora) — o som deste aviso. Oferta = chamada; à profissional, o estado
+  // (cancelado/gorjeta/aviso); ao cliente, cancelado nos cancelamentos e aviso no resto.
+  const somDoEstado = somDoAvisoDeTrabalho(false, kind)
+  const som: Som = isOffer ? 'chamada' : ehPrestador ? somDoEstado : (somDoEstado === 'cancelado' ? 'cancelado' : 'aviso')
+  const dataNova: Record<string, string> = { ...dataPayload, som: nomeDoSom(som) }
+  const critico = isOffer ? await alertaCriticoAtivo(supabase) : false
+  await completarAparelhos(supabase, tokens)
+
   // [09/10/2026 · Mayra] OFERTA = DATA-ONLY (padrao notify-washer / oferta TVDE).
   // Com bloco `notification`, o Android mostra o aviso sozinho UMA vez e o
   // handler da app nao corre -> nada de aviso preso nem de toque insistente.
   // Sem ele, o handler da app cria a notificacao persistente no canal urgente.
   // O toque repetido ate ela responder vem do cron `cleaning-offer-reping`.
-  const baseMessage = isOffer
+  // v4 — por aparelho: a app antiga recebe exactamente o de sempre (valores "legado").
+  const montar = (t: Aparelho) => isOffer
     ? {
-        data: dataPayload,
+        data: temSonsNovos(t) ? dataNova : dataPayload,
         android: { priority: 'high', ttl: '60s' },
         apns: {
           headers: { 'apns-priority': '10', 'apns-push-type': 'alert' },
-          payload: { aps: { alert: { title: String(title), body: String(body) }, sound: 'bora_alert.wav', 'content-available': 1 } },
+          payload: { aps: { alert: { title: String(title), body: String(body) }, sound: somAps(som, t, 'bora_alert.wav', { critico }), 'content-available': 1 } },
         },
       }
     : {
         notification: { title, body },
-        data: dataPayload,
-        android: { priority: 'high', notification: { channel_id: channelId, sound } },
-        apns: { headers: { 'apns-priority': '10' }, payload: { aps: { sound, badge: 1, 'content-available': 1 } } },
+        data: temSonsNovos(t) ? dataNova : dataPayload,
+        android: { priority: 'high', notification: canalESomAndroid(som, t, { channel_id: channelId, sound }) },
+        apns: { headers: { 'apns-priority': '10' }, payload: { aps: { sound: somAps(som, t, sound), badge: 1, 'content-available': 1 } } },
       }
 
   const fcmUrl = `https://fcm.googleapis.com/v1/projects/${firebaseProjectId}/messages:send`
   let enviados = 0
   const falhas: string[] = []
 
-  for (const fcmToken of tokens) {
-    const message = { message: { ...baseMessage, token: fcmToken } }
+  for (const [fcmToken, aparelho] of tokens) {
+    const message = { message: { ...montar(aparelho), token: fcmToken } }
     const fcmRes = await fetch(fcmUrl, {
       method: 'POST',
       headers: { 'Authorization': `Bearer ${accessToken}`, 'Content-Type': 'application/json' },

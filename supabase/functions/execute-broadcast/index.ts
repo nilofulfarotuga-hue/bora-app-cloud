@@ -16,8 +16,13 @@
 //  5. O mesmo aparelho (token) só recebe uma vez, mesmo que esteja em duas tabelas.
 // Chamada por: tarefa agendada `execute-broadcast-queue` (public.broadcasts_processar_fila)
 // e pelo painel admin logo depois de criar um envio. verify_jwt=false (como a v7).
+//
+// 05/12/2026 (missão sons-bora-2026-12-05): o aviso leva o som 'bora_aviso' no aparelho que já
+// tem a app nova (app_build gravado na tabela de aparelhos); os outros recebem o canal e o som de
+// sempre. Quem recebe, a ordem, os lotes de 50 e os contadores não mudam.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { exigirCallerOk, secretKey } from '../_shared/keys.ts';
+import { canalESomAndroid, somAps, type Aparelho } from '../_shared/sons.ts';
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SERVICE_KEY = secretKey()!;
 const FB_PROJECT = Deno.env.get('FIREBASE_PROJECT_ID')!;
@@ -67,7 +72,8 @@ Deno.serve(async (req) => {
     try {
       const onlyOptIn = broadcast.only_marketing_opt_in === true;
       const alvos: string[] | null = Array.isArray(broadcast.target_user_ids) ? broadcast.target_user_ids : null;
-      const tokens = await getTokens(sb, broadcast.segment, onlyOptIn, alvos);
+      const aparelhos = new Map<string, Aparelho>(); // token -> aparelho com app_build (sons novos)
+      const tokens = await getTokens(sb, broadcast.segment, onlyOptIn, alvos, aparelhos);
       console.log(`[execute-broadcast] id=${broadcast.id} segment=${broadcast.segment} only_opt_in=${onlyOptIn} alvos=${alvos?.length ?? 'segmento'} tokens=${tokens.length}`);
 
       if (tokens.length === 0) {
@@ -82,7 +88,7 @@ Deno.serve(async (req) => {
       for (let i = 0; i < tokens.length; i += BATCH) {
         const batch = tokens.slice(i, i + BATCH);
         const res = await Promise.allSettled(batch.map((t) =>
-          sendFcm(accessToken, t, broadcast.title, broadcast.body, broadcast.segment)));
+          sendFcm(accessToken, t, broadcast.title, broadcast.body, broadcast.segment, aparelhos.get(t))));
         for (const r of res) { if (r.status === 'fulfilled' && r.value.ok) sent++; else failed++; }
       }
       const estado = sent === 0 && failed > 0 ? 'failed' : 'sent';
@@ -111,7 +117,11 @@ async function finish(sb: any, id: string, status: 'sent' | 'failed', sent: numb
 // D3 (2026-09-23): com onlyOptIn só entram aparelhos de utilizadores com
 // users.marketing_opt_in = true (parceiros pelo dono da loja: restaurants.user_id).
 // v8: com `alvos` (target_user_ids) só entram essas pessoas.
-async function getTokens(sb: any, segment: string, onlyOptIn: boolean, alvos: string[] | null): Promise<string[]> {
+async function getTokens(sb: any, segment: string, onlyOptIn: boolean, alvos: string[] | null, aparelhos: Map<string, Aparelho>): Promise<string[]> {
+  // sons-bora: só anota que aparelho é cada token; não mexe em quem entra na lista.
+  const anotar = (linhas: any[] | null) => {
+    for (const r of linhas ?? []) if (r?.fcm_token && r.app_build != null) aparelhos.set(String(r.fcm_token), r);
+  };
   let optIn: Set<string> | null = null;
   if (onlyOptIn) {
     const { data } = await sb.from('users').select('id').eq('marketing_opt_in', true);
@@ -125,13 +135,15 @@ async function getTokens(sb: any, segment: string, onlyOptIn: boolean, alvos: st
     return true;
   };
   const porUser = async (tabela: string) => {
-    const { data } = await sb.from(tabela).select('fcm_token,user_id').eq('active', true);
+    const { data } = await sb.from(tabela).select('fcm_token,user_id,platform,app_build').eq('active', true);
+    anotar(data);
     return (data ?? []).filter((r: any) => aceita(r.user_id)).map((r: any) => String(r.fcm_token));
   };
   const clients = () => porUser('client_push_tokens');
   const drivers = () => porUser('driver_push_tokens');
   const partners = async () => {
-    const { data } = await sb.from('partner_push_tokens').select('fcm_token,partner_id').eq('active', true);
+    const { data } = await sb.from('partner_push_tokens').select('fcm_token,partner_id,platform,app_build').eq('active', true);
+    anotar(data);
     if (!onlyOptIn && !alvoSet) return (data ?? []).map((t: any) => String(t.fcm_token));
     const { data: rs } = await sb.from('restaurants').select('id,user_id').not('user_id', 'is', null);
     const ok = new Set((rs ?? []).filter((r: any) => aceita(r.user_id)).map((r: any) => String(r.id)));
@@ -148,9 +160,9 @@ async function getTokens(sb: any, segment: string, onlyOptIn: boolean, alvos: st
   return [...new Set(lista.filter((t) => t && t !== 'null'))];
 }
 
-async function sendFcm(accessToken: string, fcmToken: string, title: string, body: string, segment: string): Promise<{ ok: boolean }> {
+async function sendFcm(accessToken: string, fcmToken: string, title: string, body: string, segment: string, aparelho?: Aparelho): Promise<{ ok: boolean }> {
   const url = `https://fcm.googleapis.com/v1/projects/${FB_PROJECT}/messages:send`;
-  const msg = { message: { token: fcmToken, notification: { title, body }, data: { type: 'admin_broadcast', segment }, android: { priority: 'high', notification: { channel_id: 'bora_general', sound: 'default' } }, apns: { headers: { 'apns-priority': '10' }, payload: { aps: { sound: 'default' } } } } };
+  const msg = { message: { token: fcmToken, notification: { title, body }, data: { type: 'admin_broadcast', segment }, android: { priority: 'high', notification: canalESomAndroid('aviso', aparelho, { channel_id: 'bora_general', sound: 'default' }) }, apns: { headers: { 'apns-priority': '10' }, payload: { aps: { sound: somAps('aviso', aparelho, 'default') } } } } };
   try {
     const res = await fetch(url, { method: 'POST', headers: { 'Authorization': `Bearer ${accessToken}`, 'Content-Type': 'application/json' }, body: JSON.stringify(msg) });
     if (!res.ok) { const t = await res.text(); console.error(`[execute-broadcast] FCM error ${res.status}: ${t.slice(0, 200)}`); }

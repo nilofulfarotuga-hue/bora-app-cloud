@@ -83,6 +83,18 @@ quem aplica vê as fotos dos ligados antes.
   Notas internas acertadas depois do Juiz (14,96 € do vaso 400A1B88, 4 tesouras ligadas, 1 regador). Postgres 2x: 34|16|t.
   Fotos para a Claude.ai ver primeiro: tesoura 1414515508748881920 (a ficha diz «Teflon»; se a lâmina mostrar logótipo,
   desligar), marcas nas tesouras e comedouros, e a cor do 1427830944521392128.
+- **C14 pequenos-eletrodomesticos ("Pequenos eletrodomésticos") — APROVADO pelo Juiz (05/12), ESCONDIDO, 0 ligados.**
+  32 produtos (cozinha elétrica 12, café e leite 12, conforto em casa 8), todos desligados à espera do CE (LVD, EMC, RoHS);
+  24 também da declaração Reg. (CE) 1935/2004, 4 recarregáveis do UN38.3, 3 aquece-pés da composição das fibras. publico=false.
+  Variante de ficha europeia sempre que há US/UK/EU. Portes reais a sair da Alemanha em 23 (armazém UE, sem os 3 €, 3 a 8
+  dias; 14 DHL, 9 GLS); 9 estimados (variante EU não é a 1.ª). Preços 28,34 € a 201,94 €: 19 passam de 50 € (portes GLS
+  de 40 a 70 USD) e levam «preço por confirmar». 8 ficaram fora (marca Konka, meias aquecidas, sem ficha EU, ficha vazia ou
+  incoerente, repetido). Refinador 7 → 8,5/10; Juiz aprovou com 4 notas pequenas, 3 já acertadas (aviso de lâminas no
+  moinho 1727170296903372800, aviso de barra quente na máquina de vácuo, UN38.3 condicional no 1547155259099983872).
+  A 4.ª fica: o texto do gerador diz que os 9 estimados são «porque a CJ não devolveu os portes desses»; na verdade a CJ
+  devolveu os da 1.ª variante. Não mexi no gerador para não mudar ficheiros de nichos já aplicados. Antes de ligar algum:
+  CE e documentos, stock da variante EU na Alemanha, portes da variante escolhida, registo de produtor REEE e de pilhas,
+  e escolher 1 ou 2 de cada tipo repetido (4 batedores, 6 moinhos, 5 vaporizadores).
 - **Produção (Claude.ai, 04/12 11:00, e2e_log 22253):** C10, C11, C12 e C15 aplicados do commit d4c2376, públicos. Ao ver as
   fotos desligou 3 (2 cadeados com o losango TSA/Travel Sentry, 1 fita «GIANTOP»). Repo igual à produção: ligados decoração 15,
-  viagem 24, bricolage 8, bebé 6. Regra das fotos alargada (TSA e marcas de certificação). Faltam o C13 (portes de 05/12) e o C14.
+  viagem 24, bricolage 8, bebé 6. Regra das fotos alargada (TSA e marcas de certificação). O C13 e o C14 estão nas linhas acima e abaixo.

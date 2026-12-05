@@ -280,6 +280,7 @@ class _AdminPlatformSettingsScreenState extends State<AdminPlatformSettingsScree
     if (chavesSemFuncaoNoServidor.contains(key)) return false;
     if (_isCancelKey(key)) return true; // Bloco 4 — editável com auditoria
     if (kInterruptoresApp.contains(key)) return true; // adendo 4 (29/10/2026)
+    if (kChavesAlertaMbway.contains(key)) return true; // achado-9 (05/12/2026)
     // [melhorias-paridade 26/10] Interruptores da vitrine do cliente (ver sem
     // conta, sessão de convidado, faixas da loja…). Nenhum mexe em valor
     // cobrado ou pago.
@@ -600,6 +601,8 @@ class _AdminPlatformSettingsScreenState extends State<AdminPlatformSettingsScree
     // Interruptores de ecrã não são dinheiro: `ask_cutlery` tem "_cut" no meio
     // e caía no diálogo de motivo obrigatório (29/10/2026).
     if (kInterruptoresApp.contains(key)) return false;
+    // Alerta do MB WAY: percentagem de FALHAS, não de dinheiro (achado-9).
+    if (kChavesAlertaMbway.contains(key)) return false;
     // m1-dinheiro-favores 08/11: chaves de dinheiro sem marca no nome (ex.: o
     // teto do Favor em dinheiro) — vão pelo caminho com motivo e auditoria.
     if (kChavesDinheiroSemMarca.contains(key)) return true;
@@ -1192,6 +1195,16 @@ const String kNotaSessaoConvidadoDesligada =
     'Sessão de convidado (conta partilhada só de leitura): ligar agora só '
     'daria erro a cada abertura do app, por isso fica trancado até a função '
     '"sessao-convidado" ir para o ar.';
+
+/// [nota-90 · achado-9 · 05/12/2026] As 3 definições do alerta de falhas do
+/// MB WAY (ligar, percentagem de falhas no dia, mínimo de pagamentos). São um
+/// aviso ao admin: não mudam nenhum valor cobrado ou pago, por isso vão pelo
+/// diálogo comum (a "_pct" aqui é percentagem de falhas, não de dinheiro).
+const List<String> kChavesAlertaMbway = <String>[
+  'mbway_alerta_falha_ativo',
+  'mbway_alerta_falha_pct',
+  'mbway_alerta_falha_min_tentativas',
+];
 
 /// [m1-dinheiro-favores · 08/11/2026] Chaves que mexem em dinheiro mas não têm
 /// nenhuma marca no nome (cents, fee, pct…). O multiplicador do teto do Favor

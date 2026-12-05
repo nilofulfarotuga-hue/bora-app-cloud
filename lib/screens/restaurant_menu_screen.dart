@@ -373,6 +373,22 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen>
   /// arredonda a soma no fim — round unitário divergia ±1 cêntimo com
   /// quantidade > 1). basePrice = puro (product_lines.unit_price).
   void _addToCart(PartnerProduct product) {
+    // Missão tamanhos-menu (04/12/2026): com qualquer grupo de opções
+    // (tamanho, acompanhamentos, extras) abre-se a ficha; nunca se junta
+    // sem escolher.
+    if (product.hasRequiredOptions ||
+        context.read<RestaurantStore>().temOpcoes(product.id)) {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => ProductDetailScreen(
+            product: product,
+            isPartnerStore: widget.restaurant.isPartner,
+          ),
+        ),
+      );
+      return;
+    }
     // Promoção ativa (adendo 5 · item 4): o preço de catálogo é o promocional,
     // o mesmo que o servidor cobra. Sem promoção é product.price, como sempre.
     final catalogo = PromocoesLoja.instance
@@ -751,6 +767,27 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen>
                                       productId.isEmpty) {
                                     throw StateError(
                                         'MenuItem sem productId: ${item.name}');
+                                  }
+                                  // 04/12/2026: com opções o "+" abre a
+                                  // ficha; nunca junta sem escolher.
+                                  final lojaStore =
+                                      context.read<RestaurantStore>();
+                                  if (lojaStore.temOpcoes(productId)) {
+                                    final produto =
+                                        lojaStore.produtoPorId(productId);
+                                    if (produto != null) {
+                                      Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (_) => ProductDetailScreen(
+                                            product: produto,
+                                            isPartnerStore:
+                                                widget.restaurant.isPartner,
+                                          ),
+                                        ),
+                                      );
+                                    }
+                                    return;
                                   }
                                   // B1 (2026-06-11): caminho legacy não
                                   // aplicava markup não-parceiro (BusinessMapper
@@ -1219,6 +1256,11 @@ class _GlovoProductCard extends StatelessWidget {
     // em vez de convidar a pedir.
     final fechada = context.watch<CartStore>().lojaFechada;
     final avisoFechada = context.watch<CartStore>().avisoLojaFechada;
+    // Missão tamanhos-menu: o conjunto do store também conta (o produto pode
+    // ter sido montado antes de ele estar cheio).
+    final temOpcoes = product.hasRequiredOptions ||
+        context.select<RestaurantStore, bool>(
+            (s) => s.temOpcoes(product.id));
 
     void openDetail() => Navigator.push(
           context,
@@ -1295,6 +1337,7 @@ class _GlovoProductCard extends StatelessWidget {
                               color: Colors.black87,
                             ),
                           ),
+                          _ResumoOpcoesProduto(product: product),
                           const Spacer(),
                           Row(
                             children: [
@@ -1338,7 +1381,7 @@ class _GlovoProductCard extends StatelessWidget {
                                     : comingSoon
                                     ? () =>
                                         showComingSoonBlockedSnackBar(context)
-                                    : (product.hasRequiredOptions
+                                    : (temOpcoes
                                         ? openDetail
                                         : onAdd),
                                 child: Container(
@@ -1367,6 +1410,35 @@ class _GlovoProductCard extends StatelessWidget {
               ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Resumo das opções obrigatórias por baixo do nome do prato ("Pequena ·
+/// Média · Grande"), para o cliente ver no menu que há tamanhos (missão
+/// tamanhos-menu, 04/12/2026). Nada nos artigos ao peso nem sem resumo.
+class _ResumoOpcoesProduto extends StatelessWidget {
+  const _ResumoOpcoesProduto({required this.product});
+
+  final PartnerProduct product;
+
+  @override
+  Widget build(BuildContext context) {
+    final resumo = context.select<RestaurantStore, String>(
+        (s) => s.resumoOpcoes(product.id));
+    if (product.soldByWeight || resumo.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 2),
+      child: Text(
+        resumo,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          fontSize: 11.5,
+          fontWeight: FontWeight.w500,
+          color: Colors.grey.shade600,
         ),
       ),
     );
@@ -1409,6 +1481,20 @@ class _SectionProductsScreen extends StatelessWidget {
     final primaryColor = Theme.of(context).colorScheme.primary;
 
     void addToCart(PartnerProduct product) {
+      // 04/12/2026: com opções (obrigatórias ou não) abre a ficha.
+      if (product.hasRequiredOptions ||
+          context.read<RestaurantStore>().temOpcoes(product.id)) {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => ProductDetailScreen(
+              product: product,
+              isPartnerStore: restaurant.isPartner,
+            ),
+          ),
+        );
+        return;
+      }
       // B1 (2026-06-11): fonte única applyMarkup (sem round unitário) +
       // basePrice puro para product_lines.unit_price.
       // Promoção ativa (adendo 5 · item 4): catálogo = preço promocional.
@@ -1515,6 +1601,10 @@ class _SectionProductCard extends StatelessWidget {
     // em vez de convidar a pedir.
     final fechada = context.watch<CartStore>().lojaFechada;
     final avisoFechada = context.watch<CartStore>().avisoLojaFechada;
+    // Missão tamanhos-menu: o conjunto do store também conta.
+    final temOpcoes = product.hasRequiredOptions ||
+        context.select<RestaurantStore, bool>(
+            (s) => s.temOpcoes(product.id));
     return Material(
       color: Colors.white,
       borderRadius: BorderRadius.circular(16),
@@ -1567,6 +1657,7 @@ class _SectionProductCard extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                         ),
                       ],
+                      _ResumoOpcoesProduto(product: product),
                       // Etiquetas do menu (adendo 4 · item 5).
                       EtiquetasDietaChips(
                           etiquetas: product.dietTags, compacto: true),
@@ -1626,7 +1717,7 @@ class _SectionProductCard extends StatelessWidget {
                           ? () => showLojaFechadaSnackBar(context, avisoFechada)
                           : comingSoon
                           ? () => showComingSoonBlockedSnackBar(context)
-                          : (product.hasRequiredOptions ? onTap : onAdd),
+                          : (temOpcoes ? onTap : onAdd),
                       child: Padding(
                         padding: const EdgeInsets.all(7),
                         child: Icon(Icons.add,

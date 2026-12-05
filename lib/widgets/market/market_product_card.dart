@@ -49,12 +49,15 @@ class MarketProductCard extends StatelessWidget {
   );
 
   void _handleAdd(BuildContext context) {
-    final variants =
-        context.read<RestaurantStore>().variantsForProduct(product.id);
+    final lojaStore = context.read<RestaurantStore>();
+    final variants = lojaStore.variantsForProduct(product.id);
     // 2026-09-18: produto com grupo obrigatório (ex.: ao peso, "Escolhe a
     // quantidade") nunca entra directo — senão o cliente levava 1 kg ao
     // preço de 200 g sem escolher nada.
-    if (variants.isNotEmpty || product.hasRequiredOptions) {
+    // 04/12/2026: qualquer grupo de opções (mesmo opcional) abre a ficha.
+    if (variants.isNotEmpty ||
+        product.hasRequiredOptions ||
+        lojaStore.temOpcoes(product.id)) {
       Navigator.push(
         context,
         MaterialPageRoute(

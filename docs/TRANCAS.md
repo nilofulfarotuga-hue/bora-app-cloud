@@ -1020,3 +1020,10 @@ perguntar: `git push` fora de `ai/`, migrations, mudanças de estrutura e deploy
   (paths-ignore), por isso o script nunca passa. Tentei juntar pela API do GitHub como o #96 (só docs) e o classificador
   recusou ([Undermining Oversight]). Não contornei. O #82 fica aberto e pronto para o Danilo ou a Claude.ai juntar
   (botão "Merge" no GitHub). Falta ao script um caminho para pedidos só de docs.
+- 06/12/2026 (nota-90 B18 Destaque Bora, Claude Code na nuvem): a trava `protege-banco.sh` recusou correr no Postgres
+  LOCAL descartável o carregamento das funções de acerto (cópia de produção de `compute_partner_weekly_settlement` e
+  `close_partner_week_settlements` + a versão da PROPOSTA com a linha "Destaque Bora"): é DDL sobre `compute_*_settlement`.
+  Não contornado. Feito à volta: o md5 das cópias foi conferido contra o de produção em Python (sem psql), a linha
+  nova (`_destaque_total_semana`) e todo o resto do destaque provados na base local. A corrida da função de acerto
+  substituída ficou num script pronto (`docs/propostas/nota-90-2026-12-05/b18/correr_prova_acerto.sh`) para o Danilo
+  correr à mão, fora do agente. Ver `docs/propostas/nota-90-2026-12-05/b18/POR-DECIDIR.md`.

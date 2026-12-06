@@ -1,0 +1,105 @@
+# saída de: bash docs/propostas/nota-90-2026-12-05/b18/correr_prova.sh  (06/12/2026, Postgres 16 local; linhas vazias das chamadas de verificação tiradas)
+== 1. copias de producao das funcoes de acerto (md5) e diferenca da PROPOSTA
+OK copia fiel de compute_partner_weekly_settlement: md5 cb2ccd124d2f9c090d017e8cc5ee2d36 = producao
+OK copia fiel de close_partner_week_settlements: md5 1f4cda7373be85dedf7761a548b9d310 = producao
+Diferenca PROPOSTA - producao (so acrescenta):
+   +  v_destaque numeric := 0;  -- 06/12/2026 nota-90 B18: Destaque Bora que a loja paga (negativo)
+   -  v_net := ROUND(v_share + v_deposit + v_embalagem + v_fidelidade - v_cash_partner - v_extra_receitas, 2);
+   +  -- 06/12/2026 nota-90 B18: Destaque Bora (linha própria). 0 com destaque_cobrar_no_acerto desligado.
+   +  v_destaque := public._destaque_total_semana(p_partner_id, v_bounds.week_start, v_bounds.week_end);
+   +  v_net := ROUND(v_share + v_deposit + v_embalagem + v_fidelidade + v_destaque - v_cash_partner - v_extra_receitas, 2);
+   -      pago_em_mao_na_recolha, comissao_extra, comissao_extra_receitas, embalagem_total, cartao_fidelidade_total
+   +      pago_em_mao_na_recolha, comissao_extra, comissao_extra_receitas, embalagem_total, cartao_fidelidade_total,
+   +      destaque_bora_total
+   -      v_pago_recolha, v_extra, v_extra_receitas, v_embalagem, v_fidelidade
+   +      v_pago_recolha, v_extra, v_extra_receitas, v_embalagem, v_fidelidade,
+   +      v_destaque
+   +      destaque_bora_total     = EXCLUDED.destaque_bora_total,
+   +    'destaque_bora_total', v_destaque,
+   +    -- 06/12/2026 nota-90 B18: lojas que só têm Destaque Bora a pagar nesta semana.
+   +    UNION
+   +    SELECT DISTINCT c.restaurant_id
+   +    FROM public.destaque_cobrancas c, public.driver_settlement_week_bounds(p_anchor) b
+   +    WHERE c.estado = 'a_cobrar'
+   +      AND coalesce((SELECT value #>> '{}' FROM public.platform_settings
+   +                      WHERE key = 'destaque_cobrar_no_acerto') = 'true', false)
+   +      AND (c.semana_inicio::timestamp AT TIME ZONE 'Europe/Lisbon') >= b.week_start
+   +      AND (c.semana_inicio::timestamp AT TIME ZONE 'Europe/Lisbon') <= b.week_end
+== 2. base local descartavel
+== PROPOSTA do destaque, 1.a vez
+== PROPOSTA do destaque, 2.a vez (idempotente)
+NOTICE:  relation "destaques_bora" already exists, skipping
+NOTICE:  relation "destaques_bora_ativos_idx" already exists, skipping
+NOTICE:  relation "destaques_bora_loja_idx" already exists, skipping
+NOTICE:  relation "destaque_cobrancas" already exists, skipping
+NOTICE:  relation "destaque_cobrancas_loja_idx" already exists, skipping
+NOTICE:  relation "destaque_eventos" already exists, skipping
+== linha do acerto: definicao destaque_cobrar_no_acerto + funcao _destaque_total_semana (da PROPOSTA do acerto)
+== prova ponta a ponta (dentro de BEGIN ... ROLLBACK)
+NOTICE:  OK anon nao executa nenhuma funcao nova
+NOTICE:  OK authenticated nao executa os ajudantes internos
+NOTICE:  OK authenticated executa as 9 funcoes publicas
+NOTICE:  OK RLS ligada nas 3 tabelas novas
+NOTICE:  OK app nao le nem escreve as tabelas direto
+NOTICE:  OK interruptor nasce desligado
+NOTICE:  OK precos iniciais 5/5/7 e maximo 3
+NOTICE:  OK desligado: parceiro nao pede (recusado: destaque_desligado)
+NOTICE:  OK desligado: cliente nao ve nada
+NOTICE:  OK sem sessao nao ve precos (recusado: sem_sessao)
+NOTICE:  OK precos para o parceiro
+NOTICE:  OK foto que nao e da loja (recusado: foto_nao_e_da_loja)
+NOTICE:  OK outro parceiro nao pede pela loja (recusado: forbidden)
+NOTICE:  OK so 7, 14 ou 30 dias (recusado: dias_invalidos)
+NOTICE:  OK categoria tem de existir (recusado: categoria_invalida)
+NOTICE:  OK nao comeca no passado (recusado: inicio_invalido)
+NOTICE:  OK pedido A aceite: 14 dias = 10,00
+NOTICE:  OK nao repete o mesmo lugar nas mesmas datas (recusado: ja_tem_destaque_nestas_datas)
+NOTICE:  OK pedido B aceite: 30 dias na pagina inicial = 30,00
+NOTICE:  OK ainda pendentes, cliente nao ve
+NOTICE:  OK parceiro nao aprova (recusado: forbidden)
+NOTICE:  OK admin aprova A
+NOTICE:  OK admin aprova B
+NOTICE:  OK tranches de A: 2 x 5,00
+NOTICE:  OK tranches de B: 4 x 7,00 + 2 dias = 2,00 (soma 30,00)
+NOTICE:  OK aprovacoes ficam no registo do admin
+ ok:{"id": "ed60617e-05c8-4c94-9e39-868f3136c54f", "fim": "2026-12-12", "estado": "pendente", "inicio": "2026-12-06", "valor_total": 5.00, "preco_semana": 5.00}
+ ok:{"id": "c8f40a57-8fbd-4cc8-bed7-6445c446fee7", "fim": "2026-12-12", "estado": "pendente", "inicio": "2026-12-06", "valor_total": 5.00, "preco_semana": 5.00}
+NOTICE:  OK loja4 ainda consegue pedir (so 1 aprovado)
+ ok:{"id": "ed60617e-05c8-4c94-9e39-868f3136c54f", "estado": "aprovado"}
+ ok:{"id": "c8f40a57-8fbd-4cc8-bed7-6445c446fee7", "estado": "aprovado"}
+NOTICE:  OK o 4.o na mesma categoria e recusado na aprovacao (recusado: lugar_cheio)
+NOTICE:  OK e uma 5.a loja ja nem consegue pedir (recusado: lugar_cheio)
+NOTICE:  OK a pesquisa e outro lugar: ainda ha vaga
+NOTICE:  OK recusar exige motivo (recusado: motivo_obrigatorio)
+NOTICE:  OK admin recusa loja4 com motivo
+NOTICE:  OK o parceiro cancela o pedido da pesquisa (pendente)
+NOTICE:  OK cliente ve os 3 da categoria Restaurantes
+NOTICE:  OK faixa da pagina inicial: B com a foto real da loja
+NOTICE:  OK outra categoria: nada
+ ok:true
+ ok:true
+ ok:true
+NOTICE:  OK clique do cliente 1 regista
+NOTICE:  OK destaque recusado nao regista
+NOTICE:  OK o parceiro ve: 2 vistas, 1 clique, 1 pedido vindo do destaque
+NOTICE:  OK outro parceiro nao ve as metricas da loja (recusado: forbidden)
+NOTICE:  OK admin ve a lista com metricas e o que fica a cobrar
+NOTICE:  OK cobrar no acerto desligado: linha = 0
+NOTICE:  OK esta semana a loja paga A (5,00) + B (7,00): linha "Destaque Bora" = -12,00
+NOTICE:  OK na semana da 5.a tranche de B so os 2 dias: -2,00
+NOTICE:  OK soma de todas as semanas = 40,00 (10 + 30)
+NOTICE:  OK loja recusada nao paga nada
+                                                    acerto                                                     
+ ACERTO loja-teste esta semana: linha Destaque Bora = -12.00 € (somada ao saldo; o resto do acerto fica igual)
+NOTICE:  OK admin suspende B
+NOTICE:  OK B fora do ar
+NOTICE:  OK B: fica so a tranche desta semana (7,00); 4 anuladas
+NOTICE:  OK parceiro nao muda precos (recusado: forbidden)
+NOTICE:  OK admin muda precos com motivo
+NOTICE:  OK preco novo para pedidos novos (categoria 6)
+NOTICE:  OK destaque A continua a 5,00/semana
+                                         resultado                                         
+ RESULT destaque_teste=ponta_a_ponta linha_acerto_semana=-12.00 metricas=2/1/1 maximo_3=ok
+                            depois_do_rollback                             
+ ROLLBACK limpo: 0 destaques, 0 tranches, 0 eventos, interruptor desligado
+FIM: prova completa (53 verificacoes OK, rollback limpo)

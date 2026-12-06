@@ -99,6 +99,12 @@ class InterruptoresApp {
   // DESLIGADO: sem resposta do servidor o botão não aparece. Não mexe em
   // nenhum valor cobrado; o pagamento é o mesmo PaymentIntent do cartão.
   static const applePay = 'feature_apple_pay';
+  // nota-90 B18 (06/12/2026): DESTAQUE BORA — o parceiro compra destaque no
+  // topo da categoria, na faixa da página inicial ou no topo da pesquisa, e o
+  // cliente vê-o com a etiqueta "Patrocinado". Nasce DESLIGADO: sem resposta
+  // do servidor não aparece nem se pede. A cobrança no acerto é outra chave,
+  // só do servidor (`destaque_cobrar_no_acerto`, dinheiro).
+  static const destaqueBora = 'feature_destaque_bora';
 
   /// Valor de recurso quando o servidor não responde.
   static const Map<String, Object> _recurso = <String, Object>{
@@ -137,6 +143,7 @@ class InterruptoresApp {
     inicioVivoEventos: true,
     inicioVivoParaTi: true,
     applePay: false,
+    destaqueBora: false,
   };
 
   final Map<String, Object?> _cache = <String, Object?>{};

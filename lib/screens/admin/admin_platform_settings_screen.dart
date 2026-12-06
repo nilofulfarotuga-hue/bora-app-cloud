@@ -1240,6 +1240,12 @@ const Set<String> kChavesDinheiroSemMarca = <String>{
   'cleaning_travel_center_lat',
   'cleaning_travel_center_lng',
   'cleaning_road_fallback_factor',
+  // Destaque Bora (nota-90 B18, 06/12/2026): o preço por semana que a loja paga
+  // e a cobrança no acerto — vão com motivo e ficam auditados.
+  'destaque_preco_semana_categoria',
+  'destaque_preco_semana_pesquisa',
+  'destaque_preco_semana_inicio',
+  'destaque_cobrar_no_acerto',
 };
 
 /// [Limpeza longe e em equipa · 19/11/2026] Etiquetas PT-BR das chaves novas
@@ -1364,6 +1370,7 @@ const Set<String> kInterruptoresApp = <String>{
   'pedir_avaliacao_loja_dias',
   'feature_ordenar_lojas', // 05/12/2026 (nota-90 B7): botão "Ordenar" nas listas
   'feature_apple_pay', // 06/12/2026 (nota-90 b1): Apple Pay na folha do cartão (iPhone)
+  'feature_destaque_bora', // 06/12/2026 (nota-90 B18): Destaque Bora (anúncios dos parceiros)
 };
 
 /// [nota-90 B4 · 05/12/2026] Validação das duas chaves do pedido de avaliação

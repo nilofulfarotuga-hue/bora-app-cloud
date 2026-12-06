@@ -156,6 +156,17 @@ class _PartnerWeeklyCloseoutCardState extends State<PartnerWeeklyCloseoutCard> {
                         fontWeight: FontWeight.w700,
                         color: AppColors.textPrimary),
                   ),
+                // nota-90 B18 (06/12/2026): Destaque Bora, linha própria do
+                // acerto (`destaque_bora_total`, negativo = a loja paga). Só
+                // existe depois da PROPOSTA do acerto aplicada e ligada.
+                if (_num(current['destaque_bora_total']) < 0)
+                  Text(
+                    'Destaque Bora: {0} (descontado)'
+                        .trArgs([_euros(-_num(current['destaque_bora_total']))]),
+                    key: const Key('fecho_destaque_bora'),
+                    style: const TextStyle(
+                        fontSize: 12, color: AppColors.textPrimary),
+                  ),
                 // pagar-na-loja (10/11/2026): o que já recebeste em mão do
                 // estafeta na recolha (pedidos da app pagos em dinheiro). Já
                 // está descontado do que a Bora te paga.

@@ -17,7 +17,9 @@ import '../utils/ordenar_lojas.dart';
 import '../widgets/bora/bora_screen_app_bar.dart';
 import '../widgets/bora/coming_soon.dart';
 import '../widgets/bora/lista_estado.dart';
+import '../models/destaque_bora.dart';
 import '../widgets/bora_assistant_fab.dart';
+import '../widgets/destaque_bora_faixa.dart';
 import '../widgets/ordem_e_filtros_lojas.dart';
 import 'store_categories_screen.dart';
 import 'store_products_screen.dart';
@@ -64,6 +66,14 @@ class _StoresScreenState extends State<StoresScreen>
     _searchCtrl.dispose();
     super.dispose();
   }
+
+  /// A categoria do Destaque Bora (nota-90 B18) desta lista; null = sem faixa.
+  String? get _categoriaDestaque => switch (widget.initialCategory) {
+        BusinessCategory.supermarket => 'supermercados',
+        BusinessCategory.pharmacy => 'farmacia',
+        BusinessCategory.store => 'lojas',
+        _ => null,
+      };
 
   String get _title {
     switch (widget.initialCategory) {
@@ -254,6 +264,13 @@ class _StoresScreenState extends State<StoresScreen>
             child: _buildSearchSortBar(context),
           ),
           barraOrdemEFiltros(),
+          // nota-90 B18 (06/12/2026): Destaque Bora no topo da categoria,
+          // com a etiqueta "Patrocinado". Some com o interruptor desligado.
+          if (_categoriaDestaque != null)
+            DestaqueBoraFaixa(
+              lugar: DestaqueLugar.categoria,
+              categoria: _categoriaDestaque,
+            ),
           Expanded(
             child: aCarregar
                 ? const ListaACarregar()

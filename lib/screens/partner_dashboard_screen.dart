@@ -42,6 +42,7 @@ import '../services/interruptores_app.dart';
 import '../widgets/partner/aviso_pagamento_estafeta.dart';
 import '../services/modo_ocupado_service.dart';
 import '../utils/nota_do_pedido.dart';
+import 'partner/partner_destaque_bora_screen.dart';
 import '../widgets/biometric_login_tile.dart';
 import '../widgets/partner_weekly_closeout_card.dart';
 import '../widgets/profile_switcher_button.dart';
@@ -1440,6 +1441,9 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
             // pratos (interruptores feature_resumo_avaliacoes_ia / feature_funil_pratos).
             // 05/12/2026: cartão de fidelidade (opcional, selo "Novidade").
             ParceiroCartaoFidelidadeCard(restaurantId: currentRestaurant.id),
+            // nota-90 B18 (06/12/2026): Destaque Bora (anúncios). Só com o
+            // interruptor feature_destaque_bora ligado.
+            ParceiroDestaqueBoraCard(restaurantId: currentRestaurant.id),
             ResumoAvaliacoesCard(restaurantId: currentRestaurant.id),
             FunilPratosCard(restaurantId: currentRestaurant.id),
             _OverviewCard(

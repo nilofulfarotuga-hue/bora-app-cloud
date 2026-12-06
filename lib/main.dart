@@ -801,7 +801,9 @@ Future<void> main() async {
     // recurso). A folha do cartão troca para a chave que o servidor devolver
     // com cada pagamento (lib/services/stripe_contas.dart).
     StripeContas.chaveDeArranque = stripePublishableKey;
-    Stripe.merchantIdentifier = 'merchant.com.boraapp.app';
+    // nota-90 b1 (06/12/2026): o Merchant ID real, criado na Apple a 06/12
+    // (era 'merchant.com.boraapp.app', que nunca existiu).
+    Stripe.merchantIdentifier = kAppleMerchantId;
     // 2026-09-07 (missão ios-lancamento) — esquema de retorno do 3DS.
     //
     // Nunca esteve definido. No Android o Stripe safariviewcontroller não é

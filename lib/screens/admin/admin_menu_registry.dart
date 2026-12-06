@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../config/app_colors.dart';
 import '../../utils/search_text.dart' show normalizarPesquisa;
 
+import 'admin_apple_pay_screen.dart';
 import 'admin_order_edits_screen.dart';
 import 'admin_pesquisas_sem_resultado_screen.dart';
 import 'admin_lupa_sugestoes_screen.dart';
@@ -644,6 +645,16 @@ List<AdminMenuSection> adminMenuSections() => [
       color: AppColors.primary,
       builder: () => const AdminStripeContasScreen(),
       keywords: const ['stripe', 'conta', 'empresa', 'pessoal', 'unipessoal', 'webhook', 'chave', 'interruptor', 'tvde'],
+    ),
+    // nota-90 b1 (06/12/2026): Apple Pay na folha do cartão do iPhone.
+    AdminMenuItem(
+      id: 'dinheiro_apple_pay',
+      title: 'Apple Pay',
+      subtitle: 'Ligar ou desligar o botão Apple Pay no pagamento com cartão do iPhone e ver o estado de cada peça (Merchant ID, certificado, interruptor)',
+      icon: Icons.phone_iphone,
+      color: AppColors.primary,
+      builder: () => const AdminApplePayScreen(),
+      keywords: const ['apple', 'apple pay', 'applepay', 'iphone', 'carteira', 'wallet', 'cartao', 'merchant', 'interruptor'],
     ),
     AdminMenuItem(
       id: 'dinheiro_gorjetas',

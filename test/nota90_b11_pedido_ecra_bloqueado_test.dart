@@ -23,6 +23,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 // Guarda: recolha e entrega a cerca de 2,7 km uma da outra.
 const _loja = LatLng(40.5373, -7.2680);
@@ -88,6 +89,7 @@ class _PluginFalso extends Fake implements FlutterLocalNotificationsPlugin {
       channelId: notificationDetails?.android?.channelId,
       title: title,
       body: body,
+      payload: payload,
     );
   }
 
@@ -736,6 +738,90 @@ void main() {
       expect(plugin.noTelemovel.keys.toSet(), {idDoAvisoDoPedido('p1')});
     });
 
+    test('arranque a frio: a carga que acaba enquanto se lê o interruptor também varre',
+        () async {
+      final orfao = idDoAvisoDoPedido('p9');
+      plugin.noTelemovel[orfao] =
+          ActiveNotification(id: orfao, channelId: kCanalPedidoEcraBloqueado);
+      pedidos.aCarregar = true; // os pedidos começam a chegar
+      // A leitura do interruptor demora; durante ela a carga acaba.
+      servico = PedidoEcraBloqueadoService(
+        plugin: plugin,
+        agora: () => relogio,
+        ligado: () async {
+          await Future<void>.delayed(const Duration(milliseconds: 5));
+          pedidos.aCarregar = false;
+          pedidos.lista = [_pedido(id: 'p1', estado: OrderStatus.preparing)];
+          return true;
+        },
+        consentimento: () => true,
+        plataformaServe: () => true,
+        ouvirCicloDeVida: false,
+        navegadorPronto: () => true,
+        abrirSeguimento: abertos.add,
+        abrirDeRecurso: (id) async => recursos.add(id),
+      );
+      ligar();
+      await servico.assente;
+      expect(plugin.retiradas, [orfao],
+          reason: 'a primeira carga não pode passar despercebida');
+      expect(plugin.noTelemovel.keys.toSet(), {idDoAvisoDoPedido('p1')});
+    });
+
+    test('a carga do aviso leva o tipo do pedido (ir buscar, compras)',
+        () async {
+      pedidos.lista = [
+        _pedido(id: 'p1', estado: OrderStatus.preparing),
+        _pedido(
+            id: 'p2',
+            estado: OrderStatus.preparing,
+            tipo: OrderServiceType.takeaway),
+        _pedido(
+            id: 'p3',
+            estado: OrderStatus.created,
+            tipo: OrderServiceType.storeShopping),
+      ];
+      ligar();
+      await servico.assente;
+      final porId = {
+        for (final m in plugin.mostradas) m.id: tipoDaCargaDoAviso(m.payload)
+      };
+      expect(porId[idDoAvisoDoPedido('p1')], (levantar: false, compras: false));
+      expect(porId[idDoAvisoDoPedido('p2')], (levantar: true, compras: false));
+      expect(porId[idDoAvisoDoPedido('p3')], (levantar: false, compras: true));
+    });
+
+    test('o valor do interruptor lido pela app fica guardado para o fundo',
+        () async {
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      InterruptoresApp.instance.definirParaTeste(
+          {InterruptoresApp.pedidoEcraBloqueado: false});
+      addTearDown(InterruptoresApp.instance.esquecer);
+      servico = PedidoEcraBloqueadoService(
+        plugin: plugin,
+        agora: () => relogio,
+        consentimento: () => true,
+        plataformaServe: () => true,
+        ouvirCicloDeVida: false,
+        navegadorPronto: () => true,
+        abrirSeguimento: abertos.add,
+        abrirDeRecurso: (id) async => recursos.add(id),
+      );
+      pedidos.lista = [_pedido(estado: OrderStatus.preparing)];
+      ligar();
+      await servico.assente;
+      await pumpEventQueue();
+      expect(plugin.mostradas, isEmpty);
+      expect(await lerInterruptorGuardado(), isFalse);
+
+      InterruptoresApp.instance.definirParaTeste(
+          {InterruptoresApp.pedidoEcraBloqueado: true});
+      await servico.sincronizar();
+      await pumpEventQueue();
+      expect(await lerInterruptorGuardado(), isTrue);
+      expect(plugin.mostradas, hasLength(1));
+    });
+
     test('ligar duas vezes ao mesmo armazém não duplica nada', () async {
       pedidos.lista = [_pedido(estado: OrderStatus.preparing)];
       ligar();
@@ -827,6 +913,9 @@ void main() {
     final meu = idDoAvisoDoPedido('p1');
 
     setUp(() {
+      // A app aberta leu o interruptor ligado e guardou-o para o fundo.
+      SharedPreferences.setMockInitialValues(
+          <String, Object>{kChaveInterruptorGuardado: true});
       plugin = _PluginFalso();
       plugin.noTelemovel[meu] = ActiveNotification(
           id: meu,
@@ -911,6 +1000,115 @@ void main() {
           {'type': 'order_status', 'orderId': 'p1', 'status': 'onTheWay'},
           plugin: plugin);
       expect(plugin.mostradas, isEmpty);
+    });
+
+    test('ir buscar com a app fechada: a barra continua com 4 passos',
+        () async {
+      plugin.noTelemovel[meu] = ActiveNotification(
+          id: meu,
+          channelId: kCanalPedidoEcraBloqueado,
+          title: 'A loja está a preparar',
+          body: 'Pronto às 12:40',
+          payload: cargaDoAvisoVivo('p1', levantar: true));
+      await atualizarAvisoVivoPeloPush(
+          {'type': 'order_status', 'orderId': 'p1', 'status': 'preparing'},
+          plugin: plugin);
+      var m = plugin.mostradas.single;
+      expect(m.android!.maxProgress, 4, reason: 'ir buscar tem 4 passos');
+      expect(m.corpo, 'Pronto às 12:40', reason: 'a hora fica a que estava');
+      expect(tipoDaCargaDoAviso(m.payload).levantar, isTrue,
+          reason: 'o tipo passa para a carga seguinte');
+
+      plugin.mostradas.clear();
+      await atualizarAvisoVivoPeloPush(
+          {'type': 'order_status', 'orderId': 'p1', 'status': 'readyForPickup'},
+          plugin: plugin);
+      m = plugin.mostradas.single;
+      expect(m.android!.maxProgress, 4);
+      expect(m.android!.progress, 3);
+      expect(m.corpo, 'Toca para veres o código de levantamento');
+    });
+
+    test('compras com a app fechada: títulos de compras e 7 passos', () async {
+      plugin.noTelemovel[meu] = ActiveNotification(
+          id: meu,
+          channelId: kCanalPedidoEcraBloqueado,
+          title: 'Pedido recebido',
+          body: 'Chegada prevista: 12:40',
+          payload: cargaDoAvisoVivo('p1', compras: true));
+      await atualizarAvisoVivoPeloPush(
+          {'type': 'order_status', 'orderId': 'p1', 'status': 'driverAccepted'},
+          plugin: plugin);
+      final m = plugin.mostradas.single;
+      expect(m.titulo, 'O estafeta vai às compras');
+      expect(m.android!.maxProgress, 7);
+      expect(m.corpo, 'Chegada prevista: 12:40');
+      expect(tipoDaCargaDoAviso(m.payload).compras, isTrue);
+    });
+
+    test('entrega normal: a carga diz que não é ir buscar nem compras',
+        () async {
+      plugin.noTelemovel[meu] = ActiveNotification(
+          id: meu,
+          channelId: kCanalPedidoEcraBloqueado,
+          title: 'A loja está a preparar',
+          body: 'Chegada prevista: 12:40',
+          payload: cargaDoAvisoVivo('p1'));
+      await atualizarAvisoVivoPeloPush(
+          {'type': 'order_status', 'orderId': 'p1', 'status': 'driverAccepted'},
+          plugin: plugin);
+      final m = plugin.mostradas.single;
+      expect(m.titulo, 'Estafeta a caminho da loja');
+      expect(m.android!.maxProgress, 7);
+    });
+
+    test('interruptor desligado no painel: o push tira o aviso em vez de o mostrar',
+        () async {
+      SharedPreferences.setMockInitialValues(
+          <String, Object>{kChaveInterruptorGuardado: false});
+      await atualizarAvisoVivoPeloPush(
+          {'type': 'order_status', 'orderId': 'p1', 'status': 'onTheWay'},
+          plugin: plugin);
+      expect(plugin.mostradas, isEmpty);
+      expect(plugin.retiradas, [meu]);
+
+      // O mesmo com o valor dado diretamente.
+      plugin.retiradas.clear();
+      plugin.noTelemovel[meu] =
+          ActiveNotification(id: meu, channelId: kCanalPedidoEcraBloqueado);
+      await atualizarAvisoVivoPeloPush(
+          {'type': 'order_status', 'orderId': 'p1', 'status': 'pickedUp'},
+          plugin: plugin,
+          ligado: () async => false);
+      expect(plugin.mostradas, isEmpty);
+      expect(plugin.retiradas, [meu]);
+    });
+
+    test('sem saber o interruptor: não mostra nada novo', () async {
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      await atualizarAvisoVivoPeloPush(
+          {'type': 'order_status', 'orderId': 'p1', 'status': 'onTheWay'},
+          plugin: plugin);
+      expect(plugin.mostradas, isEmpty);
+      await atualizarAvisoVivoPeloPush(
+          {'type': 'order_status', 'orderId': 'p1', 'status': 'onTheWay'},
+          plugin: plugin,
+          ligado: () async => throw StateError('sem leitura'));
+      expect(plugin.mostradas, isEmpty);
+      // Entregue tira sempre, saiba-se ou não o interruptor.
+      await atualizarAvisoVivoPeloPush(
+          {'type': 'order_status', 'orderId': 'p1', 'status': 'delivered'},
+          plugin: plugin);
+      expect(plugin.retiradas, [meu]);
+    });
+
+    test('a carga do aviso ilegível ou antiga não rebenta', () {
+      expect(tipoDaCargaDoAviso(null), (levantar: null, compras: null));
+      expect(tipoDaCargaDoAviso('{lixo'), (levantar: null, compras: null));
+      expect(
+          tipoDaCargaDoAviso(jsonEncode(
+              {'type': kTipoPedidoEcraBloqueado, 'orderId': 'p1'})),
+          (levantar: null, compras: null));
     });
 
     test('outros avisos (conversa, promoções) não mexem em nada', () async {

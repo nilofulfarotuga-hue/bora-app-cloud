@@ -26,6 +26,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../config/app_colors.dart';
 import '../l10n/bora_lang.dart';
@@ -265,9 +266,61 @@ int prazoDoAvisoMs({required DateTime agora, DateTime? horaPrevista}) {
   return prazo.inMilliseconds;
 }
 
-/// A carga do aviso (o toque lê-a em `notification_service.dart`).
-String cargaDoAvisoVivo(String orderId) =>
-    jsonEncode({'type': kTipoPedidoEcraBloqueado, 'orderId': orderId});
+/// A carga do aviso (o toque lê-a em `notification_service.dart`). Leva também
+/// o tipo do pedido ([levantar], [compras]): com a app fechada é daqui que o
+/// push em segundo plano sabe quantos passos tem a barra e que títulos usar.
+String cargaDoAvisoVivo(String orderId,
+        {bool levantar = false, bool compras = false}) =>
+    jsonEncode({
+      'type': kTipoPedidoEcraBloqueado,
+      'orderId': orderId,
+      'levantar': levantar,
+      'compras': compras,
+    });
+
+/// O tipo do pedido guardado na carga de um aviso já mostrado; `null` em cada
+/// campo que não vier (carga antiga ou ilegível). Nunca lança.
+({bool? levantar, bool? compras}) tipoDaCargaDoAviso(String? carga) {
+  if (carga == null || carga.isEmpty) return (levantar: null, compras: null);
+  try {
+    final m = jsonDecode(carga);
+    if (m is! Map) return (levantar: null, compras: null);
+    final l = m['levantar'];
+    final c = m['compras'];
+    return (levantar: l is bool ? l : null, compras: c is bool ? c : null);
+  } catch (_) {
+    return (levantar: null, compras: null);
+  }
+}
+
+/// Onde a app aberta deixa o último valor que leu do interruptor
+/// `feature_pedido_ecra_bloqueado`, para o isolate de fundo do push (que não
+/// tem ligação ao servidor) o saber sem ir à rede.
+const String kChaveInterruptorGuardado = 'pedido_ecra_bloqueado_ligado';
+
+/// Guarda o valor do interruptor para o isolate de fundo. Nunca lança.
+Future<void> guardarInterruptorParaFundo(bool ligado) async {
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    if (prefs.getBool(kChaveInterruptorGuardado) == ligado) return;
+    await prefs.setBool(kChaveInterruptorGuardado, ligado);
+  } catch (e) {
+    debugPrint('[PedidoEcraBloqueado] guardar interruptor: $e');
+  }
+}
+
+/// O interruptor visto do isolate de fundo: o último valor que a app aberta
+/// leu, ou `null` se nunca leu ou não deu para ler. Nunca lança.
+Future<bool?> lerInterruptorGuardado() async {
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.reload();
+    return prefs.getBool(kChaveInterruptorGuardado);
+  } catch (e) {
+    debugPrint('[PedidoEcraBloqueado] ler interruptor: $e');
+    return null;
+  }
+}
 
 /// Como o aviso se apresenta no Android.
 NotificationDetails detalhesDoAvisoVivo(AvisoPedidoVivo aviso,
@@ -321,10 +374,14 @@ OrderStatus? estadoDoPush(String? status) {
 /// * estado novo → atualiza o aviso QUE JÁ LÁ ESTÁ (título e barra; a linha da
 ///   hora fica a que estava). Se não houver aviso no telemóvel não cria nenhum:
 ///   quem decide se ele existe é a app aberta, com o interruptor do painel.
+///   O tipo do pedido (ir buscar, compras) vem da carga do aviso que lá está.
+/// * interruptor desligado → tira o aviso em vez de o atualizar; sem saber o
+///   valor do interruptor ([ligado] devolve `null`) não mostra nada novo.
 ///
 /// Nunca lança: um aviso de fundo não pode rebentar o isolate.
 Future<void> atualizarAvisoVivoPeloPush(Map<String, dynamic> data,
-    {FlutterLocalNotificationsPlugin? plugin}) async {
+    {FlutterLocalNotificationsPlugin? plugin,
+    Future<bool?> Function()? ligado}) async {
   try {
     if (data['type']?.toString() != 'order_status') return;
     final orderId = data['orderId']?.toString() ?? '';
@@ -334,10 +391,8 @@ Future<void> atualizarAvisoVivoPeloPush(Map<String, dynamic> data,
     if (orderId.isEmpty || estado == null) return;
     final p = plugin ?? FlutterLocalNotificationsPlugin();
     final id = idDoAvisoDoPedido(orderId);
-    final levantar = estado == OrderStatus.readyForPickup;
     final agora = DateTime.now();
-    if (decidirAvisoDoPedido(estado: estado, agora: agora, levantar: levantar) ==
-        null) {
+    if (decidirAvisoDoPedido(estado: estado, agora: agora) == null) {
       await p.cancel(id);
       return;
     }
@@ -346,17 +401,32 @@ Future<void> atualizarAvisoVivoPeloPush(Map<String, dynamic> data,
       if (a.id == id && a.channelId == kCanalPedidoEcraBloqueado) meu = a;
     }
     if (meu == null) return;
+    // O interruptor do painel manda também com a app fechada: desligado, o
+    // aviso sai; sem o saber, fica como estava (não se mostra nada novo).
+    final estaLigado = await (ligado ?? lerInterruptorGuardado)();
+    if (estaLigado == false) {
+      await p.cancel(id);
+      return;
+    }
+    if (estaLigado != true) return;
+    // O tipo do pedido vem da carga do aviso; numa carga antiga sem ele, o
+    // "pronto para levantar" só existe no ir buscar.
+    final tipo = tipoDaCargaDoAviso(meu.payload);
+    final levantar = tipo.levantar ?? estado == OrderStatus.readyForPickup;
+    final compras = tipo.compras ?? false;
     // O isolate de fundo arranca em português: lê a escolha PT|EN do cliente.
     if (plugin == null) await BoraLang.load();
-    final novo =
-        decidirAvisoDoPedido(estado: estado, agora: agora, levantar: levantar)!;
+    final novo = decidirAvisoDoPedido(
+        estado: estado, agora: agora, levantar: levantar, compras: compras)!;
     final corpo = meu.body;
+    // No ir buscar, "pronto" troca a hora pelo convite a ver o código.
+    final textoNovo = levantar && estado == OrderStatus.readyForPickup;
     await p.show(
       id,
       novo.titulo,
-      !levantar && corpo != null && corpo.isNotEmpty ? corpo : novo.texto,
+      !textoNovo && corpo != null && corpo.isNotEmpty ? corpo : novo.texto,
       detalhesDoAvisoVivo(novo, prazoMs: prazoDoAvisoMs(agora: agora)),
-      payload: cargaDoAvisoVivo(orderId),
+      payload: cargaDoAvisoVivo(orderId, levantar: levantar, compras: compras),
     );
   } catch (e) {
     debugPrint('[PedidoEcraBloqueado] aviso de fundo: $e');
@@ -433,11 +503,16 @@ class PedidoEcraBloqueadoService {
   /// O interruptor do painel. A leitura vai ao servidor (com cache de 2 min):
   /// se não responder em 12 s vale o último valor conhecido, para uma rede
   /// presa não deixar os avisos parados.
-  static Future<bool> _ligadoNoPainel() => InterruptoresApp.instance
-      .ligado(InterruptoresApp.pedidoEcraBloqueado)
-      .timeout(const Duration(seconds: 12),
-          onTimeout: () => InterruptoresApp.instance
-              .ligadoAgora(InterruptoresApp.pedidoEcraBloqueado));
+  /// O valor lido fica guardado para o push em segundo plano o respeitar.
+  static Future<bool> _ligadoNoPainel() async {
+    final v = await InterruptoresApp.instance
+        .ligado(InterruptoresApp.pedidoEcraBloqueado)
+        .timeout(const Duration(seconds: 12),
+            onTimeout: () => InterruptoresApp.instance
+                .ligadoAgora(InterruptoresApp.pedidoEcraBloqueado));
+    unawaited(guardarInterruptorParaFundo(v));
+    return v;
+  }
 
   static void _abrirSeguimentoNaApp(OrderModel pedido) {
     NotificationService.navigatorKey.currentState?.push(
@@ -512,10 +587,15 @@ class PedidoEcraBloqueadoService {
   }
 
   Future<void> _umaVolta() async {
+    // Lido ANTES de esperar pelo interruptor: no arranque a frio a carga dos
+    // pedidos pode começar e acabar durante essa espera, e então a primeira
+    // carga passava despercebida e a varredura inicial nunca corria.
+    final carregavaAntes = _aCarregar?.call() ?? false;
     final mostrar = await _ligado() && _consentimento();
     if (_fechado) return;
     final agora = _agora();
     final aCarregar = _aCarregar?.call() ?? false;
+    if (carregavaAntes) _viuCarga = true;
 
     final desejados =
         <int, ({OrderModel pedido, AvisoPedidoVivo aviso, DateTime? hora})>{};
@@ -579,7 +659,11 @@ class PedidoEcraBloqueadoService {
           e.value.aviso.texto,
           detalhesDoAvisoVivo(e.value.aviso,
               prazoMs: prazoDoAvisoMs(agora: agora, horaPrevista: e.value.hora)),
-          payload: cargaDoAvisoVivo(e.value.pedido.id),
+          payload: cargaDoAvisoVivo(e.value.pedido.id,
+              levantar:
+                  e.value.pedido.serviceType == OrderServiceType.takeaway,
+              compras: e.value.pedido.serviceType ==
+                  OrderServiceType.storeShopping),
         );
         _mostrados[e.key] = e.value.aviso;
       } catch (e2) {

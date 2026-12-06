@@ -78,3 +78,38 @@ select restaurant_id as loja, coalesce(faixa,'todas') as faixa, count(*) as n,
 --   * há poucos pedidos (cerca de 113 entregues em 120 dias em todas as lojas): quase todas as
 --     combinações loja × dia × faixa ficam abaixo de 8 e caem para a loja inteira ou para a referência.
 --   * não existe carimbo de "o estafeta chegou à loja": a espera dele NA loja não se consegue medir.
+
+-- =============================================================================
+-- PARTE 2 · 06/12/2026 · MEDIANA e P80 POR TIPO DE LOJA (revisão de dinheiro, nota 7)
+-- Corrido no projeto de produção pela ferramenta de SELECT (só leitura). Janela: 90 dias.
+-- Mesmos filtros do robô; o tempo é do pedido à porta (created_at → delivered_at).
+-- =============================================================================
+with base as (
+  select o.id, r.category, o.restaurant_id, o.created_at, o.delivered_at
+    from public.orders o join public.restaurants r on r.id = o.restaurant_id
+   where o.status = 'delivered' and o.delivered_at is not null
+     and o.created_at >= now() - interval '90 days'
+     and not coalesce(o.is_test_order, false)
+     and o.scheduled_for is null
+     and o.service_type in ('restaurant','storeShopping')
+     and coalesce(o.order_type,'') <> 'takeaway'
+     and o.delivered_at - o.created_at between interval '5 minutes' and interval '180 minutes'
+     and not public.is_demo_user(o.user_id)
+     and not public.is_demo_restaurant(o.restaurant_id))
+select coalesce(category,'(todas)') as tipo, count(*) as n, count(distinct restaurant_id) as lojas,
+  round((percentile_cont(0.5) within group (order by extract(epoch from delivered_at-created_at)/60))::numeric,1) as med,
+  round((percentile_cont(0.8) within group (order by extract(epoch from delivered_at-created_at)/60))::numeric,1) as p80
+from base group by grouping sets ((category),()) order by 1;
+
+-- RESULTADO (06/12/2026, minutos):
+--   tipo         n   lojas  mediana   P80    → semente nova (de = mediana a 5; até = P80 a 5 para cima)
+--   (todas)      82   15     38,8     59,6
+--   restaurant   52   10     39,3     53,9   → 40–55 (era 30–40)      conferido
+--   supermarket  22    2     38,1     62,2   → 40–65 (era 45–60)      conferido
+--   festas        5    1     61,7     69,2   → 60–70 (era 40–55)      sobe, poucos dados
+--   pharmacy      3    2     19,1     28,4   → fica 30–45             poucos dados, não se encurta
+--   store, beauty: 0 entregas                → ficam 40–55, por conferir
+--
+-- NOTA: os pedidos MB WAY de produção contam desde a criação (não há carimbo de "pago"):
+-- incluem a espera do cliente a aprovar (em média a aceitação MB WAY é 18,4 min contra 8,1 min
+-- em dinheiro). Isto só torna as sementes mais largas, nunca mais curtas.

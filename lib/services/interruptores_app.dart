@@ -123,6 +123,11 @@ class InterruptoresApp {
   // DESLIGADO: sem resposta do servidor o botão não aparece. Não mexe em
   // nenhum valor cobrado; o pagamento é o mesmo PaymentIntent do cartão.
   static const applePay = 'feature_apple_pay';
+  // nota-90 B28 (06/12/2026): ajuda por IA para estafetas (perguntas por
+  // texto ou voz, com as regras do Bora e o pedido em curso; passa a uma
+  // pessoa). Nasce DESLIGADA: sem resposta do servidor o botão não aparece, e
+  // a Edge Function ajuda-estafeta também recusa enquanto estiver desligada.
+  static const ajudaIaEstafeta = 'feature_ajuda_ia_estafeta';
 
   /// Valor de recurso quando o servidor não responde.
   static const Map<String, Object> _recurso = <String, Object>{
@@ -167,6 +172,7 @@ class InterruptoresApp {
     inicioVivoEventos: true,
     inicioVivoParaTi: true,
     applePay: false,
+    ajudaIaEstafeta: false,
   };
 
   final Map<String, Object?> _cache = <String, Object?>{};

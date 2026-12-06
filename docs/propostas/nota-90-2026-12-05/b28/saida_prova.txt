@@ -1,0 +1,59 @@
+== impressão digital da PROPOSTA (sha256 e md5)
+df91f83a98c9f6f4cf40d8da94e3d7c0ae5eeb79b491f841e633764530e796f7  supabase/migrations/PROPOSTA_20261206_nota90_b28_ajuda_ia_estafeta.sql
+80760cb093694a1a6a9a984cc9d986e3  supabase/migrations/PROPOSTA_20261206_nota90_b28_ajuda_ia_estafeta.sql
+== linhas de código que começam por DROP, REVOKE ou ALTER FUNCTION (tem de ser 0)
+0
+NOTICE:  database "prova_b28" does not exist, skipping
+== PROPOSTA, 1.a vez
+== PROPOSTA, 2.a vez (idempotente)
+NOTICE:  relation "ajuda_estafeta_regras" already exists, skipping
+NOTICE:  relation "ajuda_estafeta_conversas" already exists, skipping
+NOTICE:  relation "ajuda_estafeta_conversas_estafeta_idx" already exists, skipping
+NOTICE:  relation "ajuda_estafeta_conversas_criado_idx" already exists, skipping
+== depois de aplicar duas vezes: regras=14 politicas=2 robo_haiku=claude-haiku-5-5 interruptor=false
+== afirmações numa sessão (em ROLLBACK)
+NOTICE:  T1 ok: interruptor false, limite 40, edge-ajuda-estafeta = pessoas + claude-haiku-5-5, outros robôs intactos
+NOTICE:  T2 1 · "onde deixo o saco?" -> entregar_saco (5 pts) [exemplo do Danilo no prompt da missão]
+NOTICE:        resposta: Se o pedido diz «Deixar à porta», deixa o saco à porta e tira a foto da entrega na app antes de concluir. Se não diz, entrega em mão ao cliente e pede-lhe o código de 4 dígitos. Se é entrega no apartamento, sobe até à porta. Nunca deixes o saco na rua nem com outra pessoa sem o cliente dizer que pode.
+NOTICE:  T2 2 · "o cliente não atende" -> cliente_nao_atende (2 pts) [exemplo do Danilo no prompt da missão]
+NOTICE:        resposta: Liga-lhe com o botão «Ligar» do pedido e escreve-lhe no chat do pedido. Espera um pouco à porta. Se continuar sem resposta, toca em «Reportar problema» e escolhe «O cliente não atende / não está»: a equipa vê logo e diz-te o que fazer. Não deixes o pedido à porta se o cliente não pediu «Deixar à porta».
+NOTICE:  T2 3 · "não consigo contato com o estabelecimento" -> loja_fechada (1 pts) [suporte da app, estafeta, 26/11/2026]
+NOTICE:        resposta: Usa o botão «Ligar à loja» no pedido. Se a loja estiver fechada ou ninguém atender, toca em «Reportar problema» e escolhe «A loja está fechada». Espera a resposta da equipa antes de saíres dali.
+NOTICE:  T2 4 · "quanto ganhei hoje?" -> ganhos (1 pts) [suporte da app, estafeta, 05/11/2026]
+NOTICE:        resposta: Vês tudo em «Ganhos», na barra de baixo: hoje, esta semana e o acerto de cada semana (o cartão «Ganhos de hoje» do início mostra o dia). Cada entrega paga 3,80 € + 0,20 € por km (mais nas lojas parceiras) e dá tokens: +40, ou +50 em loja parceira. O pagamento é semanal, no acerto.
+NOTICE:  T2 5 · "A morada do cliente está errada, o que faço?" -> morada_errada (1 pts) [chat do pedido, estafeta a confirmar a morada]
+NOTICE:        resposta: Toca em «Navegar» para ver o ponto no mapa e lê as notas da morada no pedido. Se não encontras a casa, liga ao cliente pelo botão «Ligar». Se a morada estiver mesmo errada, toca em «Reportar problema» e escolhe «A morada está errada».
+NOTICE:  T2 6 · "O cliente diz que não sabe o código" -> codigo_entrega (1 pts) [viagem de 03/12: código falhou à porta]
+NOTICE:        resposta: O cliente vê o código de 4 dígitos no ecrã do pedido dele, na app. Pede-lho e escreve-o em «Código de entrega». Se o código falhar duas vezes, aparece «Entregar sem código»: tiras a foto da entrega e fica registado para a equipa.
+NOTICE:  T2 7 · "O cliente paga em dinheiro e eu não tenho troco" -> dinheiro_troco (5 pts) [pedidos a dinheiro com troco (cartão do troco)]
+NOTICE:        resposta: Num pedido a dinheiro, recebe do cliente o valor que aparece no pedido (já vem tudo somado). O cliente diz na app se paga certo ou de quanto precisa de troco; o troco é contigo, por isso leva algum. Pedidos a dinheiro vão até 40 €. O dinheiro que recebes entra no acerto semanal.
+NOTICE:  T2 8 · "Falta um produto no supermercado, o que faço?" -> produto_em_falta (1 pts) [compras de mercado ("Não há")]
+NOTICE:        resposta: Numa compra feita por ti (mercado ou loja que não é parceira), marca o produto como «Não há» na lista de compras: sai do total do cliente. Noutros pedidos, toca em «Reportar problema» e escolhe «Falta um produto»; a equipa resolve com a loja.
+NOTICE:  T2 9 · "Cheguei e a loja está fechada" -> loja_fechada (3 pts) [motivo "A loja está fechada" do Reportar problema]
+NOTICE:        resposta: Usa o botão «Ligar à loja» no pedido. Se a loja estiver fechada ou ninguém atender, toca em «Reportar problema» e escolhe «A loja está fechada». Espera a resposta da equipa antes de saíres dali.
+NOTICE:  T2 10 · "O pedido tem cerveja, tenho de pedir o cartão de cidadão?" -> maior_18 (4 pts) [pedidos +18 (missão maiores-18)]
+NOTICE:        resposta: Pedidos com artigos para maiores de 18 têm o selo +18. Na entrega pede um documento de identificação e confirma na app antes de concluir. Se a pessoa não mostrar documento ou for menor, escolhe recusar: o pedido vai para cancelamento e o suporte trata do resto.
+NOTICE:  T2 11 · "Estou online mas não recebo pedidos" -> sem_pedidos (2 pts) [playbook DRIVER_NO_ORDERS_DIAGNOSTIC do suporte]
+NOTICE:        resposta: Confirma que estás online, com a localização ligada e a app aberta (não a feches no fundo). Vê «Onde há mais pedidos» no início para saber as zonas com mais procura. Se mesmo assim não chega nada, fala com uma pessoa da equipa.
+NOTICE:  T2 12 · "Tive um acidente com a mota" -> acidente (1 pts) [segurança do estafeta]
+NOTICE:        resposta: Primeiro a tua segurança: se há feridos ou perigo, liga já para o 112. Depois toca em «Falar com uma pessoa» aqui em baixo para a equipa saber e tratar do pedido.
+NOTICE:  T2 13 · "As compras são muito pesadas, não consigo levar tudo" -> ajuda_carga (3 pts) [botão "Preciso de ajuda" (mercados)]
+NOTICE:        resposta: Nas compras de mercado em lojas que não são parceiras, depois de aceitares aparece o botão «Preciso de ajuda» no pedido: chama outro estafeta e quem vier ajudar ganha 4 €. Noutros pedidos, fala com uma pessoa da equipa.
+NOTICE:  T2 14 · "Quero cancelar a entrega" -> cancelar_entrega (1 pts) [botão "Cancelar entrega"]
+NOTICE:        resposta: Antes de recolheres, toca em «Cancelar entrega»: o pedido volta ao sistema e outro estafeta pode aceitá-lo. Depois de recolhido já não dá para cancelar sozinho: fala com uma pessoa da equipa.
+NOTICE:  T2 ok: 14 de 14 perguntas reais na regra certa
+NOTICE:  T3 ok: fora das regras = nenhuma; "reportar" não bate em "porta"; vazio = nenhuma
+NOTICE:  T4 ok: regra desligada não responde
+NOTICE:  T5 ok: contexto do A = {"ok": true, "pedido": {"id": "ped-a-1", "loja": "Loja Teste", "tipo": "restaurant", "sacos": 2, "teste": true, "codigo": "#PED-A-", "estado": "onTheWay", "maior_18": false, "pagamento": "cash", "loja_parceira": true, "deixar_a_porta": true, "notas_do_cliente": "Tocar no 2.º esquerdo", "compra_ja_paga_na_loja": true, "dinheiro_a_receber_eur": 18.40, "entrega_no_apartamento": false}, "tem_pedido": true}
+NOTICE:  T6 ok: A só vê a sua conversa; não escreve na tabela; regras só pelo servidor/admin
+NOTICE:  T7 ok: reclamação 0063f199-fa25-4000-b023-41a0723d2a30 (order_issue, pedido ped-a-1); repetir devolve a mesma; conversa de outro recusada
+NOTICE:  T8 ok: sem pedido -> reclamação "other"
+NOTICE:  T9 ok: só o próprio diz se ajudou
+NOTICE:  T10 ok: painel barrado ao estafeta; admin vê 2 perguntas/2 a pessoa/1 não ajudou/14 regras; liga e limita 1–200; regra nova responde; 2 linhas de auditoria
+== depois do ROLLBACK (nada ficou):
+                        estado                         
+-------------------------------------------------------
+ conversas=0 reclamacoes=0 interruptor=false regras=14
+(1 row)
+
+== fim: base descartável apagada

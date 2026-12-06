@@ -66,6 +66,7 @@ import 'chat_screen.dart';
 import '../widgets/ganho_de_hoje_card.dart';
 import '../widgets/oferta_resumo_estafeta.dart';
 import '../widgets/entrega_marcada_estafeta.dart';
+import 'driver/ajuda_estafeta_screen.dart' show BotaoAjudaEstafeta;
 import 'driver/mapa_procura_estafeta_screen.dart' show BotaoMapaProcuraEstafeta;
 import '../widgets/trocar_de_papel.dart';
 import '../widgets/driver_fiscal_card.dart';
@@ -2397,6 +2398,10 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                     label: const Text('Preciso de ajuda'),
                   ),
                 ],
+                // nota-90 B28 (06/12/2026): ajuda por IA com as regras do
+                // Bora e este pedido. Some com feature_ajuda_ia_estafeta
+                // desligado.
+                BotaoAjudaEstafeta(orderId: order.id),
               ],
             ),
             const SizedBox(height: 12),

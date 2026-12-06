@@ -14,6 +14,7 @@ import '../widgets/atalho_trabalho_em_curso.dart';
 import '../widgets/bora/bora_barra_separadores.dart';
 import '../widgets/bora/bora_screen_app_bar.dart';
 import '../widgets/trocar_de_papel.dart';
+import 'driver/ajuda_estafeta_screen.dart' show BotaoAjudaEstafeta;
 import 'driver/minha_conta_screen.dart';
 import 'driver_home_screen.dart';
 import 'ganhos_screen.dart';
@@ -256,6 +257,9 @@ class ContaEstafetaScreen extends StatelessWidget {
               aoMudarModo: aoMudarModo,
             ),
           ),
+          // nota-90 B28 (06/12/2026): ajuda por IA ao estafeta (some com o
+          // interruptor desligado).
+          const BotaoAjudaEstafeta(emCartao: true),
         ],
       ),
     );

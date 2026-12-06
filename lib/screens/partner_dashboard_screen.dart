@@ -955,8 +955,13 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
     cancelPartnerOrderNotification(order.id);
     // nota-90 B19: talão de cozinha sozinho ao aceitar (interruptor + escolha do aparelho).
     if (accepted) {
-      unawaited(TalaoCozinhaService.instance
-          .aoAceitar(order, loja: loja.name, restaurantId: loja.id));
+      unawaited(TalaoCozinhaService.instance.aoAceitar(order,
+          loja: loja.name,
+          restaurantId: loja.id,
+          prontoEm: instante ??
+              (escolha.minutos == null
+                  ? null
+                  : DateTime.now().add(Duration(minutes: escolha.minutos!)))));
     }
     if (!mounted) return;
     final shortId = order.id.length >= 6
@@ -1304,7 +1309,9 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
                     if (accepted) {
                       unawaited(TalaoCozinhaService.instance.aoAceitar(order,
                           loja: currentRestaurant.name,
-                          restaurantId: currentRestaurant.id));
+                          restaurantId: currentRestaurant.id,
+                          prontoEm:
+                              DateTime.now().add(Duration(minutes: prep))));
                     }
                     if (!context.mounted) return;
                     // BUG F (2026-05-13) — incluir o código do pedido
@@ -2491,8 +2498,10 @@ class _PartnerOrderCardState extends State<_PartnerOrderCard>
       // nota-90 B19: talão de cozinha sozinho ao aceitar.
       final loja = widget.loja;
       if (loja != null) {
-        unawaited(TalaoCozinhaService.instance
-            .aoAceitar(order, loja: loja.name, restaurantId: loja.id));
+        unawaited(TalaoCozinhaService.instance.aoAceitar(order,
+            loja: loja.name,
+            restaurantId: loja.id,
+            prontoEm: DateTime.now().add(Duration(minutes: chosen))));
       }
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

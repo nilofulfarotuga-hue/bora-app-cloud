@@ -21,6 +21,10 @@ do $$ begin
     'authenticated não pode registar';
   assert not has_table_privilege('anon', 'public.talao_cozinha_registo', 'select'), 'anon lê a tabela';
   assert not has_table_privilege('authenticated', 'public.talao_cozinha_registo', 'insert'), 'authenticated escreve direto';
+  assert not has_table_privilege('authenticated', 'public.talao_cozinha_registo', 'update'), 'authenticated altera direto';
+  assert not has_table_privilege('authenticated', 'public.talao_cozinha_registo', 'delete'), 'authenticated apaga direto';
+  assert not has_table_privilege('authenticated', 'public.talao_cozinha_registo', 'truncate'), 'authenticated esvazia';
+  assert not has_sequence_privilege('authenticated', 'public.talao_cozinha_registo_id_seq', 'usage'), 'authenticated usa a sequência';
   raise notice 'OK 2: RLS ligada, anon fechado, escrita só pela função';
 end $$;
 
@@ -64,6 +68,18 @@ do $$ begin
   raise notice 'OK 5: dono B vê só a impressão dele';
 end $$;
 
+-- 5b. Dono só pela coluna user_ (loja C) também regista e vê a dele.
+set request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000c3';
+select public.talao_registar_impressao('loja-c', null, 'teste', false);
+do $$ begin
+  assert (select count(*) from public.talao_cozinha_registo) = 1, 'dono C (user_) devia ver só 1';
+  begin
+    insert into public.talao_cozinha_registo (restaurant_id, via) values ('loja-c', 'teste');
+    raise exception 'FALHOU: insert direto aceite';
+  exception when insufficient_privilege then null; end;
+  raise notice 'OK 5b: dono pela coluna user_ regista e vê a dele; insert direto recusado';
+end $$;
+
 -- 6. Sem sessão: recusado.
 reset request.jwt.claim.sub;
 do $$ begin
@@ -83,7 +99,7 @@ begin
   select * into b from public.admin_talao_resumo(30) where restaurant_id = 'loja-b';
   assert a.nome = 'Loja A' and a.impressoes = 3 and a.automaticas = 1 and a.testes = 1, 'resumo loja A errado';
   assert b.impressoes = 1 and b.automaticas = 0 and b.testes = 0, 'resumo loja B errado';
-  assert (select count(*) from public.talao_cozinha_registo) = 4, 'admin devia ver as 4';
+  assert (select count(*) from public.talao_cozinha_registo) = 5, 'admin devia ver as 5';
   raise notice 'OK 7: resumo do admin certo (A: 3 impressões, 1 sozinha, 1 teste; B: 1)';
 end $$;
 reset role;

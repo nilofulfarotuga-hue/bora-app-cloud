@@ -30,6 +30,12 @@ NOTICE:  OK 4: loja alheia, pedido alheio, via inventada e resumo admin recusado
 (1 row)
 
 NOTICE:  OK 5: dono B vê só a impressão dele
+ talao_registar_impressao 
+--------------------------
+                        5
+(1 row)
+
+NOTICE:  OK 5b: dono pela coluna user_ regista e vê a dele; insert direto recusado
 NOTICE:  OK 6: sem sessão recusado
 NOTICE:  OK 7: resumo do admin certo (A: 3 impressões, 1 sozinha, 1 teste; B: 1)
 NOTICE:  OK 8: o bloco COMO SE REVERTE apaga tudo o que a PROPOSTA criou

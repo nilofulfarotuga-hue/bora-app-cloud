@@ -44,8 +44,12 @@ create index if not exists talao_cozinha_registo_loja_idx
 
 alter table public.talao_cozinha_registo enable row level security;
 
-revoke all on public.talao_cozinha_registo from public, anon;
+-- Em produção as permissões por defeito do schema public dão TUDO (arwdDxtm)
+-- ao authenticated em cada tabela nova (pg_default_acl): tira-se tudo também
+-- ao authenticated e devolve-se só a leitura. A escrita é só pela função.
+revoke all on public.talao_cozinha_registo from public, anon, authenticated;
 grant select on public.talao_cozinha_registo to authenticated;
+revoke all on sequence public.talao_cozinha_registo_id_seq from public, anon, authenticated;
 
 drop policy if exists talao_registo_ler on public.talao_cozinha_registo;
 create policy talao_registo_ler on public.talao_cozinha_registo
@@ -54,7 +58,9 @@ create policy talao_registo_ler on public.talao_cozinha_registo
     public.is_admin()
     or exists (
       select 1 from public.restaurants r
-      where r.id = talao_cozinha_registo.restaurant_id and r.user_id = auth.uid()
+      where r.id = talao_cozinha_registo.restaurant_id
+        -- dono por user_id OU user_ (as duas colunas, como _partner_owns_order)
+        and (r.user_id::text = auth.uid()::text or r.user_::text = auth.uid()::text)
     )
   );
 
@@ -75,7 +81,9 @@ begin
   if v_uid is null then
     raise exception 'NAO_AUTENTICADO: entre na sua conta.' using errcode = '42501';
   end if;
-  if not exists (select 1 from public.restaurants r where r.id = p_restaurant_id and r.user_id = v_uid)
+  if not exists (select 1 from public.restaurants r
+                  where r.id = p_restaurant_id
+                    and (r.user_id::text = v_uid::text or r.user_::text = v_uid::text))
      and not public.is_admin() then
     raise exception 'SEM_PERMISSAO: esta loja não é sua.' using errcode = '42501';
   end if;

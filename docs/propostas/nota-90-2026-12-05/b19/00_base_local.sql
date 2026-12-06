@@ -4,7 +4,7 @@
 --   platform_settings(key text PK, value jsonb not null, description text, category text,
 --                     updated_at timestamptz not null default now(), updated_by uuid,
 --                     is_secret boolean not null default false)
---   restaurants(id text PK default gen_random_uuid(), name text, user_id uuid)  -- só estas
+--   restaurants(id text PK default gen_random_uuid(), name text, user_id uuid, user_ uuid)  -- só estas
 --   orders(id text PK default gen_random_uuid(), restaurant_id text, status text) -- só estas
 -- is_admin() igual à de produção, sem a lista de e-mails (o papel vem de raw_app_meta_data).
 
@@ -15,6 +15,10 @@ begin
 end $papeis$;
 
 grant usage on schema public to anon, authenticated;
+-- Como em produção (pg_default_acl): cada tabela/sequência nova do public dá
+-- TUDO ao anon e ao authenticated. A PROPOSTA tem de tirar isso ela própria.
+alter default privileges in schema public grant all on tables to anon, authenticated;
+alter default privileges in schema public grant all on sequences to anon, authenticated;
 
 create schema auth;
 create table auth.users (id uuid primary key, email text, raw_app_meta_data jsonb default '{}'::jsonb);
@@ -37,7 +41,8 @@ create table public.platform_settings (
 create table public.restaurants (
   id text primary key default gen_random_uuid()::text,
   name text,
-  user_id uuid
+  user_id uuid,
+  user_ uuid  -- 2.ª coluna de dono, como em produção
 );
 
 create table public.orders (
@@ -62,7 +67,11 @@ insert into auth.users values
   ('00000000-0000-0000-0000-0000000000a1', 'dono-a@teste', '{}'),
   ('00000000-0000-0000-0000-0000000000b2', 'dono-b@teste', '{}'),
   ('00000000-0000-0000-0000-0000000000ad', 'admin@teste', '{"role":"admin"}');
+insert into auth.users values
+  ('00000000-0000-0000-0000-0000000000c3', 'dono-c@teste', '{}');
 insert into public.restaurants values
-  ('loja-a', 'Loja A', '00000000-0000-0000-0000-0000000000a1'),
-  ('loja-b', 'Loja B', '00000000-0000-0000-0000-0000000000b2');
+  ('loja-a', 'Loja A', '00000000-0000-0000-0000-0000000000a1', null),
+  ('loja-b', 'Loja B', '00000000-0000-0000-0000-0000000000b2', null),
+  -- loja C: dono só na coluna user_ (como aceita o partner_takeaway_accept)
+  ('loja-c', 'Loja C', null, '00000000-0000-0000-0000-0000000000c3');
 insert into public.orders values ('pedido-a1', 'loja-a', 'preparing'), ('pedido-b1', 'loja-b', 'preparing');

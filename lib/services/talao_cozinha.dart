@@ -263,6 +263,24 @@ const Map<String, String> _simples = <String, String>{
   ' ': ' ',
 };
 
+/// Texto para a letra do PDF (Courier, que só tem Latin-1): aspas curvas,
+/// travessões e afins passam ao equivalente simples; o resto fora do Latin-1
+/// (emojis, outros alfabetos) sai como '?', tal como no ESC/POS.
+String textoLatin1(String s) {
+  final out = StringBuffer();
+  for (final rune in s.runes) {
+    final c = String.fromCharCode(rune);
+    for (final r in (_simples[c] ?? c).runes) {
+      if (r == 0x0A || (r >= 0x20 && r < 0x7F) || (r >= 0xA0 && r <= 0xFF)) {
+        out.writeCharCode(r);
+      } else {
+        out.write('?');
+      }
+    }
+  }
+  return out.toString();
+}
+
 /// Texto → bytes da página PC858. O que não houver lá sai '?'.
 List<int> codificarPc858(String s) {
   final out = <int>[];

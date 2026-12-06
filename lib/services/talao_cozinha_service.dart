@@ -59,7 +59,10 @@ String codigoCurtoPedido(String id) =>
     (id.length >= 6 ? id.substring(0, 6) : id).toUpperCase();
 
 /// Monta o talão de cozinha de um pedido (sem preços).
-TalaoCozinha talaoDoPedido(OrderModel o, {required String loja, String? rodape}) {
+/// [prontoEm] serve quando o pedido acabou de ser aceite e o objeto local
+/// ainda não traz a hora de pronto (só chega depois pelo tempo real).
+TalaoCozinha talaoDoPedido(OrderModel o,
+    {required String loja, String? rodape, DateTime? prontoEm}) {
   final String tipo;
   if (o.scheduledFor != null) {
     tipo = 'AGENDADO ${hhmmLisboa(o.scheduledFor!)}';
@@ -68,7 +71,7 @@ TalaoCozinha talaoDoPedido(OrderModel o, {required String loja, String? rodape})
   } else {
     tipo = 'ENTREGA';
   }
-  final pronto = o.readyAtPromised ?? o.takeawayReadyAt;
+  final pronto = o.readyAtPromised ?? o.takeawayReadyAt ?? prontoEm;
   final nome = (o.customerName ?? '').trim();
   return TalaoCozinha(
     loja: loja,
@@ -98,23 +101,29 @@ TalaoCozinha talaoDoPedido(OrderModel o, {required String loja, String? rodape})
 }
 
 /// PDF do talão do tamanho do rolo, em letra de máquina (cada carácter a
-/// mesma largura, para as colunas baterem certo).
-Future<Uint8List> pdfDoTalao(TalaoCozinha t, {LarguraPapel largura = LarguraPapel.mm58}) {
-  final texto = talaoEmTexto(t, largura: largura);
+/// mesma largura, para as colunas baterem certo). [copias] dá uma página por
+/// cópia, para sair tudo de uma só janela de impressão.
+Future<Uint8List> pdfDoTalao(TalaoCozinha t,
+    {LarguraPapel largura = LarguraPapel.mm58, int copias = 1}) {
+  // A Courier do PDF só tem Latin-1: o resto passa ao equivalente simples.
+  final texto = textoLatin1(talaoEmTexto(t, largura: largura));
   final doc = pw.Document(title: 'Talão ${t.codigo}');
   final larguraPt = largura.milimetros * PdfPageFormat.mm;
   // Letra que faz caber as colunas na largura útil (rolo menos 4 mm de margem).
   final util = larguraPt - 4 * PdfPageFormat.mm;
   final tamanho = util / (largura.colunas * 0.6);
-  doc.addPage(
-    pw.Page(
-      pageFormat: PdfPageFormat(larguraPt, double.infinity, marginAll: 2 * PdfPageFormat.mm),
-      build: (_) => pw.Text(
-        texto,
-        style: pw.TextStyle(font: pw.Font.courier(), fontSize: tamanho, lineSpacing: 1),
+  final fonte = pw.Font.courier();
+  for (var i = 0; i < copias.clamp(1, 3); i++) {
+    doc.addPage(
+      pw.Page(
+        pageFormat: PdfPageFormat(larguraPt, double.infinity, marginAll: 2 * PdfPageFormat.mm),
+        build: (_) => pw.Text(
+          texto,
+          style: pw.TextStyle(font: fonte, fontSize: tamanho, lineSpacing: 1),
+        ),
       ),
-    ),
-  );
+    );
+  }
   return doc.save();
 }
 
@@ -165,7 +174,8 @@ class TalaoCozinhaService {
   }
 
   /// Manda o talão para a impressão (navegador na web, sistema no Android).
-  /// Devolve falso se a pessoa fechou a janela ou falhou.
+  /// Todas as cópias saem numa só janela. Devolve falso se a pessoa fechou a
+  /// janela ou falhou; só se regista no servidor o que foi mesmo impresso.
   Future<bool> imprimir(
     TalaoCozinha t, {
     required String restaurantId,
@@ -175,16 +185,14 @@ class TalaoCozinhaService {
   }) async {
     final p = pref ?? await preferencias();
     try {
-      var ok = true;
-      for (var i = 0; i < p.copias; i++) {
-        ok = await Printing.layoutPdf(
-              name: 'talao_${t.codigo}',
-              onLayout: (_) => pdfDoTalao(t, largura: p.largura),
-            ) &&
-            ok;
+      final ok = await Printing.layoutPdf(
+        name: 'talao_${t.codigo}',
+        onLayout: (_) => pdfDoTalao(t, largura: p.largura, copias: p.copias),
+      );
+      if (ok) {
+        await _registar(restaurantId, orderId,
+            kIsWeb ? 'navegador' : 'sistema', automatico, t.teste);
       }
-      await _registar(restaurantId, orderId,
-          kIsWeb ? 'navegador' : 'sistema', automatico, t.teste);
       return ok;
     } catch (e) {
       debugPrint('[TalaoCozinha] imprimir falhou: $e');
@@ -205,14 +213,15 @@ class TalaoCozinhaService {
     try {
       var ok = await descarregarBytes(bytes, nome, 'application/octet-stream');
       if (!ok) {
-        await Share.shareXFiles(
+        final r = await Share.shareXFiles(
           [XFile.fromData(bytes, name: nome, mimeType: 'application/octet-stream')],
           fileNameOverrides: [nome],
           sharePositionOrigin: origemDaPartilha(),
         );
-        ok = true;
+        // Fechou a partilha sem escolher app: não conta como impresso.
+        ok = r.status != ShareResultStatus.dismissed;
       }
-      await _registar(restaurantId, orderId, 'ficheiro', false, t.teste);
+      if (ok) await _registar(restaurantId, orderId, 'ficheiro', false, t.teste);
       return ok;
     } catch (e) {
       debugPrint('[TalaoCozinha] ficheiro falhou: $e');
@@ -222,13 +231,16 @@ class TalaoCozinhaService {
 
   /// Chamado logo depois de um pedido ser aceite. Só imprime com o
   /// interruptor ligado E o "imprimir sozinho ao aceitar" ligado neste
-  /// aparelho. Nunca lança.
-  Future<bool> aoAceitar(OrderModel order, {required String loja, required String restaurantId}) async {
+  /// aparelho. [prontoEm]: a hora de pronto escolhida ao aceitar (o pedido
+  /// local ainda não a traz). Nunca lança.
+  Future<bool> aoAceitar(OrderModel order,
+      {required String loja, required String restaurantId, DateTime? prontoEm}) async {
     try {
       if (!await ligado()) return false;
       final p = await preferencias();
       if (!p.automatico) return false;
-      final t = talaoDoPedido(order, loja: loja, rodape: await rodape());
+      final t = talaoDoPedido(order,
+          loja: loja, rodape: await rodape(), prontoEm: prontoEm);
       return imprimir(t, restaurantId: restaurantId, orderId: order.id, automatico: true, pref: p);
     } catch (e) {
       debugPrint('[TalaoCozinha] aoAceitar falhou: $e');

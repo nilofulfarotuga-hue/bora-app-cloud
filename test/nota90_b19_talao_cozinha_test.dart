@@ -90,6 +90,22 @@ void main() {
     });
   });
 
+  group('PDF (letra Courier, só Latin-1)', () {
+    test('textoLatin1 troca aspas curvas e travessões, emojis saem "?"', () {
+      expect(textoLatin1('Sem “cebola” — já’ …'), 'Sem "cebola" - já\' ...');
+      expect(textoLatin1('Açaí 🍕\nº'), 'Açaí ?\nº');
+    });
+
+    test('cópias dão páginas no mesmo PDF (uma só janela)', () async {
+      final um = await pdfDoTalao(teste);
+      final tres = await pdfDoTalao(teste, copias: 3);
+      int paginas(List<int> b) =>
+          RegExp(r'/Type\s*/Page[^s]').allMatches(String.fromCharCodes(b)).length;
+      expect(paginas(um), 1);
+      expect(paginas(tres), 3);
+    });
+  });
+
   group('pedido → talão', () {
     OrderModel pedido(Map<String, dynamic> extra) => OrderModel.fromSupabase({
           'id': 'abc123def456',
@@ -138,6 +154,20 @@ void main() {
       expect(talaoDoPedido(pedido({'service_type': 'takeaway'}), loja: 'L').tipo, 'TAKE-AWAY');
       final ag = talaoDoPedido(pedido({'scheduled_for': '2026-12-24T13:30:00Z'}), loja: 'L');
       expect(ag.tipo, 'AGENDADO 13:30');
+    });
+
+    test('pedido acabado de aceitar leva "Pronto às" pela hora escolhida', () {
+      // O objeto local ainda não traz ready_at_promised: vem de prontoEm.
+      final t = talaoDoPedido(pedido({}),
+          loja: 'L', prontoEm: DateTime.utc(2026, 7, 10, 11, 30));
+      expect(t.prontoAs, '12:30');
+      expect(talaoEmTexto(t), contains('Pronto às 12:30'));
+      // A hora do servidor, quando existe, manda.
+      final s = talaoDoPedido(
+          pedido({'ready_at_promised': '2026-07-10T11:40:00Z'}),
+          loja: 'L',
+          prontoEm: DateTime.utc(2026, 7, 10, 11, 30));
+      expect(s.prontoAs, '12:40');
     });
 
     test('codigoCurtoPedido', () {

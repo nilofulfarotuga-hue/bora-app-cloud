@@ -18,13 +18,14 @@ etiquetas (vegetariano, picante, sem glúten — as mesmas do `feature_etiquetas
   robô `edge-descricao-menu`, porteiro `ia_claude_pode`, cada chamada em `ia_gastos`; sem motores grátis).
 - Painel admin: **Parceiros > IA de menu** (`lib/screens/admin/admin_menu_ia_screen.dart`, entrada
   `parceiros_menu_ia` no `admin_menu_registry.dart`): ver as sugestões por estado, ligar/desligar,
-  ração diária por loja, exportar CSV. O interruptor também está em Configurações da plataforma
+  ração diária por loja, aprovar/descartar uma sugestão pendente, exportar CSV. O interruptor também está em Configurações da plataforma
   (`kInterruptoresApp`).
 
 ## Interruptor
 
 `feature_menu_ia_descricoes` — DESLIGADO na app (`InterruptoresApp.menuIaDescricoes`, recurso `false`)
-e na PROPOSTA. Ração: `menu_ia_racao_diaria` = 20 sugestões por loja e por dia (hora de Lisboa).
+e na PROPOSTA. Ração: `menu_ia_racao_diaria` = 20 chamadas ao Claude por loja e por dia (hora de Lisboa),
+gastas ANTES de chamar (`menu_ia_reservar`, tabela `menu_ia_pedidos`): uma resposta falhada também conta.
 
 ## PROPOSTA (não aplicada)
 

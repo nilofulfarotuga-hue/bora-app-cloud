@@ -2,8 +2,11 @@
 // aprovado chega ao cliente. A prova na base (RLS, funções, ração) está em
 // docs/propostas/nota-90-2026-12-05/b17/saida_prova.txt; aqui provam-se o
 // modelo, o serviço, o cartão do parceiro e o ecrã do admin.
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show FunctionException;
 
 import 'package:bora_app/models/sugestao_menu_ia.dart';
 import 'package:bora_app/screens/admin/admin_menu_ia_screen.dart';
@@ -92,12 +95,27 @@ void main() {
 
     test('PRONTO: a sugerida é invisível ao cliente, a aprovada é visível', () {
       expect(_s('sugerido').visivelAoCliente, isFalse);
-      expect(descricaoParaCliente('Bacalhau', _s('sugerido')), 'Bacalhau');
       expect(_s('rejeitado').visivelAoCliente, isFalse);
-      expect(descricaoParaCliente('Bacalhau', _s('rejeitado')), 'Bacalhau');
       final aprovada = _s('aprovado', final_: 'Bacalhau desfiado com ovo.');
       expect(aprovada.visivelAoCliente, isTrue);
-      expect(descricaoParaCliente('Bacalhau', aprovada), 'Bacalhau desfiado com ovo.');
+    });
+
+    test('PRONTO: a app do cliente nunca lê menu_ia_sugestoes (só products.description)', () {
+      // A garantia real é a RLS (prova na base); aqui prova-se que nenhum
+      // ecrã/serviço do cliente vai buscar a sugestão: só o serviço do
+      // parceiro e o painel admin tocam na tabela.
+      final leitores = <String>[];
+      for (final f in Directory('lib').listSync(recursive: true).whereType<File>()) {
+        if (!f.path.endsWith('.dart')) continue;
+        if (f.readAsStringSync().contains("'menu_ia_sugestoes'")) {
+          leitores.add(f.path.replaceAll(r'\\', '/'));
+        }
+      }
+      leitores.sort();
+      expect(leitores, [
+        'lib/screens/admin/admin_menu_ia_screen.dart',
+        'lib/services/menu_ia_service.dart',
+      ]);
     });
   });
 
@@ -237,6 +255,49 @@ void main() {
       await t.tap(find.text('Gravar'));
       await t.pumpAndSettle();
       expect(gravados['menu_ia_racao_diaria'], 35);
+    });
+
+    testWidgets('paridade: o admin aprova ou descarta uma sugestão pendente', (t) async {
+      final srv = _ServidorDeBrincar();
+      await srv.invocar('descricao-menu-ia', {'product_id': 'prato-1'});
+      await srv.invocar('descricao-menu-ia', {'product_id': 'prato-2'});
+      await t.pumpWidget(MaterialApp(
+        home: AdminMenuIaScreen(
+          ler: () async => DadosMenuIaAdmin(
+            ligado: true,
+            racao: 20,
+            sugestoes: [for (final m in srv.sugestoes.values) SugestaoMenuIa.fromMap(m)],
+          ),
+          gravar: (k, v) async {},
+          servico: srv.servico(),
+        ),
+      ));
+      await t.pumpAndSettle();
+      expect(find.text('Por aprovar (2)'), findsOneWidget);
+      await t.tap(find.byKey(const Key('admin_menu_ia_aprovar_s1')));
+      await t.pumpAndSettle();
+      expect(srv.sugestoes['s1']!['estado'], 'aprovado');
+      expect(srv.descricaoDoPrato, 'Bacalhau desfiado com batata palha, ovo e salsa.');
+      expect(find.text('Aprovadas (1)'), findsOneWidget);
+      expect(find.byKey(const Key('admin_menu_ia_aprovar_s1')), findsNothing);
+      await t.tap(find.byKey(const Key('admin_menu_ia_descartar_s2')));
+      await t.pumpAndSettle();
+      expect(srv.sugestoes['s2']!['estado'], 'rejeitado');
+      expect(find.text('Descartadas (1)'), findsOneWidget);
+    });
+  });
+
+  group('FunctionException (HTTP fora de 2xx)', () {
+    test('403 da Edge Function mostra o motivo, não a mensagem genérica', () async {
+      final servico = MenuIaService(
+        invocar: (f, c) async => throw const FunctionException(
+            status: 403, details: {'ok': false, 'error': 'nao_e_a_tua_loja'}),
+        rpc: (n, p) async => null,
+        lerPendente: (id) async => [],
+      );
+      final r = await servico.pedir('prato-1', 'loja-1');
+      expect(r.sugestao, isNull);
+      expect(r.mensagem, 'Este prato não é da tua loja.');
     });
   });
 }

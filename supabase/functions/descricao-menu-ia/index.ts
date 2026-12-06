@@ -8,7 +8,8 @@
 //
 // Quem chama: utilizador com sessão que é admin ou dono da loja do prato. Nunca um cliente.
 // Interruptor: platform_settings.feature_menu_ia_descricoes (desligado -> { ok:false, reason:'desligado' }).
-// Ração: platform_settings.menu_ia_racao_diaria por loja e por dia (RPC menu_ia_pode_pedir).
+// Ração: platform_settings.menu_ia_racao_diaria por loja e por dia (RPC menu_ia_pode_pedir); cada
+// chamada ao Claude gasta 1 ANTES de chamar (RPC menu_ia_reservar, tabela menu_ia_pedidos).
 //
 // IA: SÓ o Claude (claudePrimeiro, robô 'edge-descricao-menu', Claude Haiku). Fala com pessoas
 // (o parceiro, e o texto vai para o cliente): nunca motores grátis. O porteiro ia_claude_pode decide
@@ -87,6 +88,12 @@ Deno.serve(async (req) => {
   // 4) Claude (Haiku). Sem reserva grátis: texto que vai ao cliente e conversa com o parceiro.
   const nome = String(prato.name ?? '').slice(0, 200)
   if (nome.trim().length < 2) return json({ ok: false, reason: 'sem_nome' })
+  // Gasta 1 da ração ANTES do Claude: cada chamada paga conta, mesmo que a
+  // resposta não sirva ou a gravação falhe (o botão não fica a gastar sem fim).
+  const { data: reserva, error: erroReserva } = await bd.rpc('menu_ia_reservar', { p_product_id: prato.id })
+  if (erroReserva || reserva?.ok !== true) {
+    return json({ ok: false, reason: reserva?.motivo ?? 'racao_esgotada', usadas: reserva?.usadas, racao: reserva?.racao })
+  }
   const diag = { erro: null, http: null, modelo: null }
   const r = await claudePrimeiro({
     robo: 'edge-descricao-menu',

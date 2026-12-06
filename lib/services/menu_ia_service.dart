@@ -61,6 +61,11 @@ class MenuIaService {
     Object? r;
     try {
       r = await _invocar('descricao-menu-ia', {'product_id': productId});
+    } on FunctionException catch (e) {
+      // 401/403/404: o functions_client lança em vez de devolver o corpo; o
+      // motivo ('nao_e_a_tua_loja', ...) vem em `details`.
+      debugPrint('[MenuIaService] pedir: HTTP ${e.status}');
+      r = e.details;
     } catch (e) {
       debugPrint('[MenuIaService] pedir: $e');
     }

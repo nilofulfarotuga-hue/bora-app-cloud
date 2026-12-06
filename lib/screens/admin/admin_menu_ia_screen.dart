@@ -3,6 +3,8 @@
 // sem glúten) de um prato; o parceiro corrige e aprova na app dele. Só o que
 // ele aprova aparece ao cliente. Aqui o admin:
 //   · VÊ as sugestões (por aprovar, aprovadas, deitadas fora) de todas as lojas;
+//   · APROVA ou DESCARTA uma sugestão pendente (as mesmas funções do parceiro,
+//     menu_ia_aprovar / menu_ia_rejeitar, que já deixam o admin);
 //   · LIGA/DESLIGA a função (feature_menu_ia_descricoes);
 //   · CONFIGURA a ração diária (menu_ia_racao_diaria: sugestões por loja e por dia);
 //   · EXPORTA a lista em CSV (planilha, copiada para a área de transferência).
@@ -56,10 +58,11 @@ Future<void> _gravarNaBase(String chave, Object valor) =>
     Supabase.instance.client.rpc('admin_update_setting', params: {'p_key': chave, 'p_value': valor});
 
 class AdminMenuIaScreen extends StatefulWidget {
-  const AdminMenuIaScreen({super.key, this.ler, this.gravar});
+  const AdminMenuIaScreen({super.key, this.ler, this.gravar, this.servico});
 
   final Future<DadosMenuIaAdmin> Function()? ler;
   final Future<void> Function(String chave, Object valor)? gravar;
+  final MenuIaService? servico;
 
   @override
   State<AdminMenuIaScreen> createState() => _AdminMenuIaScreenState();
@@ -74,6 +77,7 @@ class _AdminMenuIaScreenState extends State<AdminMenuIaScreen> {
 
   Future<DadosMenuIaAdmin> Function() get _ler => widget.ler ?? _lerDaBase;
   Future<void> Function(String, Object) get _gravar => widget.gravar ?? _gravarNaBase;
+  late final MenuIaService _servico = widget.servico ?? MenuIaService();
 
   @override
   void initState() {
@@ -139,6 +143,21 @@ class _AdminMenuIaScreenState extends State<AdminMenuIaScreen> {
     } catch (e) {
       _aviso('Erro ao gravar: $e', erro: true);
     }
+  }
+
+  Future<void> _decidir(SugestaoMenuIa s, {required bool aprovar}) async {
+    final erro = aprovar
+        ? await _servico.aprovar(s.id, s.descricaoSugerida, s.etiquetasSugeridas)
+        : await _servico.rejeitar(s.id);
+    if (!mounted) return;
+    if (erro != null) {
+      _aviso('Não deu para gravar: $erro', erro: true);
+      return;
+    }
+    _aviso(aprovar
+        ? 'Sugestão aprovada: o cliente já vê a descrição nova.'
+        : 'Sugestão descartada: o prato ficou como estava.');
+    await _carregar();
   }
 
   List<SugestaoMenuIa> get _visiveis {
@@ -267,6 +286,22 @@ class _AdminMenuIaScreenState extends State<AdminMenuIaScreen> {
           if (etiq.isNotEmpty) 'Etiquetas: $etiq',
         ].join('\n')),
         isThreeLine: true,
+        trailing: !s.pendente
+            ? null
+            : Row(mainAxisSize: MainAxisSize.min, children: [
+                IconButton(
+                  key: Key('admin_menu_ia_aprovar_${s.id}'),
+                  tooltip: 'Aprovar como está',
+                  icon: const Icon(Icons.check_circle_outline, color: AppColors.primary),
+                  onPressed: () => _decidir(s, aprovar: true),
+                ),
+                IconButton(
+                  key: Key('admin_menu_ia_descartar_${s.id}'),
+                  tooltip: 'Descartar',
+                  icon: const Icon(Icons.delete_outline),
+                  onPressed: () => _decidir(s, aprovar: false),
+                ),
+              ]),
       ),
     );
   }

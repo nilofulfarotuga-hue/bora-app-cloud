@@ -5,7 +5,8 @@
 -- O QUE FAZ
 --   1. Interruptor `feature_menu_ia_descricoes` (nasce DESLIGADO aqui e na app)
 --      e `menu_ia_racao_diaria` (quantas sugestões por loja e por dia; 20).
---   2. Tabela `menu_ia_sugestoes`: a descrição e as etiquetas (vegetariano,
+--   2. Tabela `menu_ia_pedidos` (uma linha por chamada ao Claude: é o que a
+--      ração conta) e tabela `menu_ia_sugestoes`: a descrição e as etiquetas (vegetariano,
 --      picante, sem glúten) que a IA SUGERE para um prato. Estado:
 --        sugerido   -> só o dono da loja e o admin veem; o cliente NUNCA.
 --        aprovado   -> o parceiro aprovou (com ou sem correções): o texto final
@@ -16,6 +17,10 @@
 --      No máximo UMA sugestão pendente por prato.
 --   3. Funções (todas fechadas a anon):
 --        menu_ia_pode_pedir(loja)            dono/admin/serviço: ração de hoje.
+--        menu_ia_reservar(prato)             SÓ service_role: gasta 1 da ração
+--                                            ANTES de chamar o Claude (cada
+--                                            chamada paga conta, mesmo que a IA
+--                                            não devolva texto aproveitável).
 --        menu_ia_guardar_sugestao(...)       SÓ service_role (a Edge Function
 --                                            descricao-menu-ia, depois do Claude).
 --        menu_ia_aprovar(id, texto, etiq.)   dono/admin: aprova (com correções).
@@ -37,9 +42,11 @@
 --   drop function if exists public.menu_ia_rejeitar(uuid);
 --   drop function if exists public.menu_ia_aprovar(uuid, text, text[]);
 --   drop function if exists public.menu_ia_guardar_sugestao(text, text, text[], text);
+--   drop function if exists public.menu_ia_reservar(text);
 --   drop function if exists public.menu_ia_pode_pedir(text);
 --   drop function if exists public._menu_ia_dono(text);
 --   drop table if exists public.menu_ia_sugestoes;
+--   drop table if exists public.menu_ia_pedidos;
 --   delete from public.platform_settings where key in ('feature_menu_ia_descricoes', 'menu_ia_racao_diaria');
 --   delete from public.ia_robos_regra where robo = 'edge-descricao-menu';
 --   -- (ou só desligar no painel: Parceiros > IA de menu > "IA de menu ligada")
@@ -76,6 +83,19 @@ create unique index if not exists menu_ia_sugestoes_um_pendente
 
 alter table public.menu_ia_sugestoes enable row level security;
 
+-- Cada chamada ao Claude (reservada antes de chamar). A ração conta estas
+-- linhas, não as sugestões gravadas: uma resposta falhada também gastou.
+create table if not exists public.menu_ia_pedidos (
+  id             bigserial primary key,
+  restaurant_id  text not null,
+  product_id     text not null,
+  criado_em      timestamptz not null default now()
+);
+create index if not exists menu_ia_pedidos_loja_idx on public.menu_ia_pedidos (restaurant_id, criado_em desc);
+alter table public.menu_ia_pedidos enable row level security;
+-- Sem políticas: só as funções (security definer) leem e escrevem.
+revoke all on public.menu_ia_pedidos from anon, authenticated;
+
 -- É dono da loja (ou admin)? As duas colunas de dono existem em produção
 -- (`user_` e `user_id`), as políticas de products usam ambas.
 create or replace function public._menu_ia_dono(p_restaurant_id text)
@@ -111,7 +131,7 @@ begin
   if coalesce(auth.role(), '') <> 'service_role' and not public._menu_ia_dono(p_restaurant_id) then
     return jsonb_build_object('pode', false, 'motivo', 'nao_e_a_tua_loja');
   end if;
-  select count(*) into v_usadas from public.menu_ia_sugestoes
+  select count(*) into v_usadas from public.menu_ia_pedidos
    where restaurant_id = p_restaurant_id
      and (criado_em at time zone 'Europe/Lisbon')::date = (now() at time zone 'Europe/Lisbon')::date;
   return jsonb_build_object(
@@ -122,13 +142,35 @@ end $$;
 revoke all on function public.menu_ia_pode_pedir(text) from public, anon;
 grant execute on function public.menu_ia_pode_pedir(text) to authenticated, service_role;
 
+-- Reserva 1 da ração ANTES de chamar o Claude (SÓ a Edge Function, chave de
+-- serviço). Trinco por loja para dois pedidos ao mesmo tempo não passarem a ração.
+create or replace function public.menu_ia_reservar(p_product_id text)
+returns jsonb language plpgsql security definer set search_path to 'public' as $$
+declare
+  v_loja text;
+  v_pode jsonb;
+begin
+  select restaurant_id into v_loja from public.products where id = p_product_id;
+  if v_loja is null then return jsonb_build_object('ok', false, 'motivo', 'produto_nao_existe'); end if;
+  perform pg_advisory_xact_lock(hashtext('menu_ia_racao:' || v_loja));
+  v_pode := public.menu_ia_pode_pedir(v_loja);
+  if not (v_pode->>'pode')::boolean then
+    return jsonb_build_object('ok', false, 'motivo', v_pode->>'motivo',
+                              'usadas', v_pode->'usadas', 'racao', v_pode->'racao');
+  end if;
+  insert into public.menu_ia_pedidos (restaurant_id, product_id) values (v_loja, p_product_id);
+  return jsonb_build_object('ok', true, 'usadas', (v_pode->>'usadas')::int + 1, 'racao', v_pode->'racao');
+end $$;
+revoke all on function public.menu_ia_reservar(text) from public, anon, authenticated;
+grant execute on function public.menu_ia_reservar(text) to service_role;
+
 -- Guarda a sugestão que o Claude deu (SÓ a Edge Function, com a chave de serviço).
+-- A ração já foi gasta em menu_ia_reservar; aqui só se confirma que está ligado.
 create or replace function public.menu_ia_guardar_sugestao(
   p_product_id text, p_descricao text, p_etiquetas text[], p_motor text)
 returns jsonb language plpgsql security definer set search_path to 'public' as $$
 declare
   v_loja text;
-  v_pode jsonb;
   v_id uuid;
   v_texto text := btrim(coalesce(p_descricao, ''));
   v_etiq text[];
@@ -137,9 +179,9 @@ begin
   if v_loja is null then return jsonb_build_object('ok', false, 'motivo', 'produto_nao_existe'); end if;
   if char_length(v_texto) < 1 then return jsonb_build_object('ok', false, 'motivo', 'texto_vazio'); end if;
   v_texto := left(v_texto, 600);
-  v_pode := public.menu_ia_pode_pedir(v_loja);
-  if not (v_pode->>'pode')::boolean then
-    return jsonb_build_object('ok', false, 'motivo', v_pode->>'motivo');
+  if not coalesce((select (value #>> '{}')::boolean from public.platform_settings
+                    where key = 'feature_menu_ia_descricoes'), false) then
+    return jsonb_build_object('ok', false, 'motivo', 'desligado');
   end if;
   select coalesce(array_agg(t order by t), '{}') into v_etiq
     from (select distinct lower(btrim(x)) t from unnest(coalesce(p_etiquetas, '{}')) x) s

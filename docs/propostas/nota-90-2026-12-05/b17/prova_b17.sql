@@ -35,6 +35,8 @@ do $$ begin perform pg_temp.como('service_role', null); end $$;
 \echo '== 3. Ligado: o serviço guarda a sugestão (etiquetas filtradas)'
 set role service_role;
 do $$ declare r jsonb; begin
+  r := public.menu_ia_reservar('prato-1');
+  assert (r->>'ok')::boolean and (r->>'usadas')::int = 1, 'reservar falhou: ' || r::text;
   r := public.menu_ia_guardar_sugestao('prato-1',
         '  Bacalhau desfiado com batata palha, ovo e salsa, como se faz em Lisboa.  ',
         array['vegetariano', 'Picante', 'inventada', 'picante'], 'claude-haiku-5-5');
@@ -124,7 +126,9 @@ reset role;
 \echo '== 8. Nova sugestão substitui a pendente; rejeitar não muda o prato'
 do $$ begin perform pg_temp.como('service_role', null); end $$;
 set role service_role;
+select (public.menu_ia_reservar('prato-2'))->>'ok' as r1;
 select (public.menu_ia_guardar_sugestao('prato-2', 'Alface, tomate e pepino.', array['vegetariano'], 'h'))->>'ok' as s1;
+select (public.menu_ia_reservar('prato-2'))->>'ok' as r2;
 select (public.menu_ia_guardar_sugestao('prato-2', 'Alface, tomate, pepino e cebola.', array['vegetariano'], 'h'))->>'ok' as s2;
 reset role;
 do $$ begin perform pg_temp.como('authenticated', '00000000-0000-0000-0000-0000000000d1'); end $$;
@@ -140,14 +144,29 @@ do $$ declare v uuid; r jsonb; begin
 end $$;
 reset role;
 
-\echo '== 9. Ração: com ração 3, a 4.a sugestão do dia é recusada'
+\echo '== 9. Ração: com ração 3, a 4.a chamada do dia é recusada ANTES do Claude'
 update platform_settings set value = '3'::jsonb where key = 'menu_ia_racao_diaria';
 do $$ begin perform pg_temp.como('service_role', null); end $$;
 set role service_role;
 do $$ declare r jsonb; begin
-  r := public.menu_ia_guardar_sugestao('prato-2', 'Quarta do dia', '{}', 'h');
+  r := public.menu_ia_reservar('prato-2');
   assert (r->>'ok')::boolean = false and r->>'motivo' = 'racao_esgotada', 'ração não travou: ' || r::text;
   raise notice 'OK 9 %', r;
+end $$;
+reset role;
+
+\echo '== 9b. Chamada que não deu sugestão (IA sem texto / gravar falhou) também gasta a ração'
+update platform_settings set value = '4'::jsonb where key = 'menu_ia_racao_diaria';
+do $$ begin perform pg_temp.como('service_role', null); end $$;
+set role service_role;
+do $$ declare r jsonb; n int := (select count(*) from public.menu_ia_sugestoes); begin
+  r := public.menu_ia_reservar('prato-2');
+  assert (r->>'ok')::boolean and (r->>'usadas')::int = 4, 'reservar falhou: ' || r::text;
+  -- (o Claude não devolveu JSON: nada é gravado)
+  assert (select count(*) from public.menu_ia_sugestoes) = n, 'gravou sugestão sem querer';
+  r := public.menu_ia_reservar('prato-2');
+  assert (r->>'ok')::boolean = false and r->>'motivo' = 'racao_esgotada', 'chamada falhada não gastou ração: ' || r::text;
+  raise notice 'OK 9b %', r;
 end $$;
 reset role;
 
@@ -168,6 +187,11 @@ do $$ begin
   assert not has_function_privilege('anon', 'public.menu_ia_guardar_sugestao(text,text,text[],text)', 'execute'), 'guardar aberto a anon';
   assert not has_function_privilege('authenticated', 'public.menu_ia_guardar_sugestao(text,text,text[],text)', 'execute'), 'guardar aberto a authenticated';
   assert not has_function_privilege('anon', 'public._menu_ia_dono(text)', 'execute'), '_dono aberto a anon';
+  assert not has_function_privilege('anon', 'public.menu_ia_reservar(text)', 'execute'), 'reservar aberto a anon';
+  assert not has_function_privilege('authenticated', 'public.menu_ia_reservar(text)', 'execute'), 'reservar aberto a authenticated';
+  assert not has_table_privilege('authenticated', 'public.menu_ia_pedidos', 'select'), 'pedidos legíveis por authenticated';
+  assert not has_table_privilege('authenticated', 'public.menu_ia_pedidos', 'insert'), 'pedidos graváveis por authenticated';
+  assert (select relrowsecurity from pg_class where oid = 'public.menu_ia_pedidos'::regclass), 'RLS desligada em pedidos';
   assert (select relrowsecurity from pg_class where oid = 'public.menu_ia_sugestoes'::regclass), 'RLS desligada';
   raise notice 'OK 11';
 end $$;

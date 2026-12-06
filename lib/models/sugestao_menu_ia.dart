@@ -82,13 +82,3 @@ class SugestaoMenuIa {
     );
   }
 }
-
-/// A descrição que o CLIENTE vê de um prato: a que está gravada no produto.
-/// Uma sugestão pendente nunca entra aqui — só uma aprovada, que já foi
-/// copiada para o produto pelo servidor (`menu_ia_aprovar`).
-String? descricaoParaCliente(String? descricaoDoProduto, SugestaoMenuIa? sugestao) {
-  if (sugestao != null && sugestao.visivelAoCliente) {
-    return sugestao.descricaoFinal ?? descricaoDoProduto;
-  }
-  return descricaoDoProduto;
-}

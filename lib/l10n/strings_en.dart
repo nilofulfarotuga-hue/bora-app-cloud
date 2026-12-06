@@ -127,7 +127,7 @@ const Map<String, String> kStringsEn = <String, String>{
   'A IA ainda não está configurada.':
       'AI is not set up yet.',
   'A IA não respondeu. Tenta outra vez daqui a pouco.':
-      'The AI did not answer. Try again in a moment.',
+      'The AI didn\'t respond. Try again in a moment.',
   'A IA não tem nada para sugerir.':
       'The AI has nothing to suggest.',
   'A IA sugere a descrição e as etiquetas. Só aparece aos clientes depois de aprovares. A foto do prato não é alterada.':

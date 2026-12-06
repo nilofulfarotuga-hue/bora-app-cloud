@@ -198,4 +198,32 @@ OK  mas nem o admin escreve nelas diretamente: só pelas funções
 == 17. Conta apagada leva os seus dados
 OK  apagar a conta da Carla apaga o nome e os pratos dela nos grupos
 
+== 18. Grupo fechado que ninguém paga: janela de 2 horas e depois expira
+
+OK  o Duarte abre um grupo na Tasca e junta um Bitoque
+
+OK  o Bruno entra e junta outro
+
+OK  o Duarte fecha o grupo
+
+OK  JANELA DE 2 HORAS: um pedido na mesma loja feito mais de 2 horas depois do fecho não é do grupo
+OK  dentro da janela o grupo continua "fechado" para o anfitrião
+
+OK  ... e para o convidado
+
+OK  FECHADO SEM PEDIDO EXPIRA: 2 horas depois do fecho o anfitrião vê "expirado" (a app esquece o grupo)
+OK  grupo expirado já não se liga a pedido nenhum (só antes de expirar)
+OK  nem se volta a fechar
+
+OK  o convidado também vê "expirado"
+
+OK  quem espreita o link vê "expirado"
+OK  expirado não se grava: na tabela continua "fechado", sem pedido
+
+OK  o painel admin mostra-o como "expirado"
+
+OK  o grupo fechado e expirado não impede o Duarte de abrir, encher e fechar outro
+
+OK  pedido feito 1 h 20 depois do fecho: liga a esse (não ao de antes do fecho nem ao de depois da janela)
+
 FIM: todas as afirmações passaram

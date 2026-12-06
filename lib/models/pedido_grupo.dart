@@ -12,7 +12,8 @@ import 'product_option.dart';
 /// fala com o servidor é o `PedidoGrupoService`.
 
 /// Estado do grupo tal como o servidor o diz. `expirado` não se grava: é um
-/// grupo aberto há mais horas do que a validade.
+/// grupo aberto há mais horas do que a validade, ou um grupo fechado que
+/// ninguém pagou nas 2 horas a seguir ao fecho.
 enum EstadoPedidoGrupo {
   aberto,
   fechado,
@@ -82,6 +83,15 @@ enum RecusaPedidoGrupo {
     }
     return outra;
   }
+
+  /// O grupo já não está a decorrer para esta pessoa (acabou, ou ela já não
+  /// está nele): o telemóvel deve esquecê-lo. Falta de rede não conta.
+  bool get grupoAcabou =>
+      this == naoEncontrado ||
+      this == naoEsDoGrupo ||
+      this == grupoCancelado ||
+      this == grupoExpirado ||
+      this == grupoPago;
 }
 
 /// O servidor recusou, ou não respondeu. O ecrã mostra [mensagem] dentro de

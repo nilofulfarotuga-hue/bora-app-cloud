@@ -22,7 +22,8 @@
 --                                     os dados de catálogo de agora, para o carrinho dele
 --        pedido_grupo_cancelar       só o anfitrião
 --        pedido_grupo_ligar_pedido   só o anfitrião: marca o grupo como "pago" com o
---                                     pedido normal que ele fez a seguir (só LÊ orders)
+--                                     pedido normal que ele fez nas 2 horas a seguir ao
+--                                     fecho (só LÊ orders)
 --   3. Cria as funções do painel admin: admin_pedido_grupo_listar, _configurar, _cancelar.
 --   4. Cria três definições em platform_settings (on conflict do nothing):
 --        feature_pedido_grupo          false  liga/desliga a função toda (nasce DESLIGADO;
@@ -30,6 +31,9 @@
 --        pedido_grupo_max_pessoas      10     pessoas por grupo, com o anfitrião
 --        pedido_grupo_validade_horas   24     um grupo aberto há mais tempo conta como
 --                                             expirado (ninguém entra nem junta pratos)
+--      Um grupo FECHADO que ninguém paga também expira: 2 horas depois do fecho (a janela
+--      para pagar). Expirado não se grava, é só o que todos passam a ver; a app de cada
+--      pessoa esquece então o grupo (a faixa "Tens um pedido em grupo a decorrer" sai).
 --
 -- PORQUÊ
 --   Bloco 13 da missão nota-90: quem abre o grupo escolhe a loja e partilha um link;
@@ -62,6 +66,9 @@
 --      posto pela app ao levar os pratos para o carrinho. order_line_options_extras dá
 --      0 € a um grupo que não existe no produto, por isso não muda o preço.
 --   e) Depois de fechado, o grupo não reabre. O anfitrião pode cancelar.
+--   f) O grupo fechado só se liga a um pedido do anfitrião, nessa loja, feito entre o
+--      fecho e 2 horas depois, e só enquanto não expirou. Um pedido feito mais tarde na
+--      mesma loja (outro dia, outra fome) nunca fica marcado como sendo do grupo.
 --
 -- COMO SE REVERTE
 --   Para só desligar, sem reverter: no painel, Pedido em grupo → desligar
@@ -82,7 +89,8 @@
 --     drop function if exists public._pedido_grupo_vista(uuid, uuid);
 --     drop function if exists public._pedido_grupo_preco_cents(text, jsonb, boolean);
 --     drop function if exists public._pedido_grupo_opcoes_ok(text, jsonb);
---     drop function if exists public._pedido_grupo_estado(text, timestamptz);
+--     drop function if exists public._pedido_grupo_estado(text, timestamptz, timestamptz);
+--     drop function if exists public._pedido_grupo_janela_pagar();
 --     drop function if exists public._pedido_grupo_nome_limpo(text, integer);
 --     drop function if exists public._pedido_grupo_codigo();
 --     drop function if exists public._pedido_grupo_inteiro(text, integer);
@@ -248,9 +256,23 @@ as $fn$
                                            '\s+', ' ', 'g')), p_max), '');
 $fn$;
 
--- Estado que a pessoa vê: um grupo aberto há mais horas do que a validade conta como
--- expirado (não se escreve nada: é só leitura).
-create or replace function public._pedido_grupo_estado(p_estado text, p_criado_em timestamptz)
+-- Janela para pagar: depois de fechar, o anfitrião tem este tempo para fazer o pedido
+-- pelo checkout normal. Passada a janela, o grupo fechado expira e já não se liga a
+-- nenhum pedido.
+create or replace function public._pedido_grupo_janela_pagar()
+returns interval
+language sql
+immutable
+set search_path to 'public'
+as $fn$
+  select interval '2 hours';
+$fn$;
+
+-- Estado que a pessoa vê (não se escreve nada: é só leitura):
+--   aberto há mais horas do que a validade             → expirado
+--   fechado há mais do que a janela para pagar, sem pedido → expirado
+create or replace function public._pedido_grupo_estado(
+  p_estado text, p_criado_em timestamptz, p_fechado_em timestamptz)
 returns text
 language sql
 stable
@@ -260,7 +282,11 @@ as $fn$
   select case
     when p_estado = 'aberto'
      and now() > p_criado_em + make_interval(hours => public._pedido_grupo_inteiro('pedido_grupo_validade_horas', 24))
-    then 'expirado' else p_estado end;
+    then 'expirado'
+    when p_estado = 'fechado'
+     and now() > coalesce(p_fechado_em, p_criado_em) + public._pedido_grupo_janela_pagar()
+    then 'expirado'
+    else p_estado end;
 $fn$;
 
 -- As opções escolhidas batem com o produto? Devolve null se sim, ou a razão da recusa.
@@ -390,7 +416,7 @@ begin
   return jsonb_build_object(
     'ok', true,
     'codigo', g.codigo,
-    'estado', public._pedido_grupo_estado(g.estado, g.criado_em),
+    'estado', public._pedido_grupo_estado(g.estado, g.criado_em, g.fechado_em),
     'restaurant_id', g.restaurant_id,
     'loja_nome', g.loja_nome,
     'loja_aberta', coalesce((public.is_partner_open(g.restaurant_id, now())->>'is_open')::boolean, true),
@@ -409,7 +435,8 @@ revoke all on function public._pedido_grupo_ligado() from public, anon, authenti
 revoke all on function public._pedido_grupo_inteiro(text, integer) from public, anon, authenticated;
 revoke all on function public._pedido_grupo_codigo() from public, anon, authenticated;
 revoke all on function public._pedido_grupo_nome_limpo(text, integer) from public, anon, authenticated;
-revoke all on function public._pedido_grupo_estado(text, timestamptz) from public, anon, authenticated;
+revoke all on function public._pedido_grupo_janela_pagar() from public, anon, authenticated;
+revoke all on function public._pedido_grupo_estado(text, timestamptz, timestamptz) from public, anon, authenticated;
 revoke all on function public._pedido_grupo_opcoes_ok(text, jsonb) from public, anon, authenticated;
 revoke all on function public._pedido_grupo_preco_cents(text, jsonb, boolean) from public, anon, authenticated;
 revoke all on function public._pedido_grupo_vista(uuid, uuid) from public, anon, authenticated;
@@ -417,7 +444,8 @@ grant execute on function public._pedido_grupo_ligado() to service_role;
 grant execute on function public._pedido_grupo_inteiro(text, integer) to service_role;
 grant execute on function public._pedido_grupo_codigo() to service_role;
 grant execute on function public._pedido_grupo_nome_limpo(text, integer) to service_role;
-grant execute on function public._pedido_grupo_estado(text, timestamptz) to service_role;
+grant execute on function public._pedido_grupo_janela_pagar() to service_role;
+grant execute on function public._pedido_grupo_estado(text, timestamptz, timestamptz) to service_role;
 grant execute on function public._pedido_grupo_opcoes_ok(text, jsonb) to service_role;
 grant execute on function public._pedido_grupo_preco_cents(text, jsonb, boolean) to service_role;
 grant execute on function public._pedido_grupo_vista(uuid, uuid) to service_role;
@@ -478,7 +506,7 @@ begin
      set estado = 'cancelado', atualizado_em = now()
    where anfitriao_user_id = v_uid
      and estado = 'aberto'
-     and public._pedido_grupo_estado(estado, criado_em) = 'expirado';
+     and public._pedido_grupo_estado(estado, criado_em, fechado_em) = 'expirado';
 
   loop
     select * into g from public.pedido_grupo
@@ -539,7 +567,7 @@ begin
   return jsonb_build_object(
     'ok', true,
     'codigo', g.codigo,
-    'estado', public._pedido_grupo_estado(g.estado, g.criado_em),
+    'estado', public._pedido_grupo_estado(g.estado, g.criado_em, g.fechado_em),
     'loja_nome', g.loja_nome,
     'anfitriao_nome', split_part(g.anfitriao_nome, ' ', 1),
     'prazo', g.prazo,
@@ -587,7 +615,7 @@ begin
     return public._pedido_grupo_vista(g.id, v_uid);
   end if;
 
-  v_estado := public._pedido_grupo_estado(g.estado, g.criado_em);
+  v_estado := public._pedido_grupo_estado(g.estado, g.criado_em, g.fechado_em);
   if v_estado <> 'aberto' then
     return jsonb_build_object('ok', false, 'reason',
       case v_estado when 'cancelado' then 'GRUPO_CANCELADO'
@@ -689,7 +717,7 @@ begin
   if not found then
     return jsonb_build_object('ok', false, 'reason', 'NAO_ES_DO_GRUPO');
   end if;
-  v_estado := public._pedido_grupo_estado(g.estado, g.criado_em);
+  v_estado := public._pedido_grupo_estado(g.estado, g.criado_em, g.fechado_em);
   if v_estado <> 'aberto' then
     return jsonb_build_object('ok', false, 'reason',
       case v_estado when 'cancelado' then 'GRUPO_CANCELADO'
@@ -888,7 +916,7 @@ begin
   if g.anfitriao_user_id <> v_uid then
     return jsonb_build_object('ok', false, 'reason', 'SO_O_ANFITRIAO');
   end if;
-  v_estado := public._pedido_grupo_estado(g.estado, g.criado_em);
+  v_estado := public._pedido_grupo_estado(g.estado, g.criado_em, g.fechado_em);
   if v_estado = 'fechado' then
     v_ja := true;
   elsif v_estado <> 'aberto' then
@@ -992,7 +1020,8 @@ end;
 $fn$;
 
 -- 4.10 Só o anfitrião: depois do checkout normal, liga o grupo fechado ao pedido que ele
--- fez a seguir nessa loja (o primeiro depois do fecho, não cancelado). Só LÊ orders.
+-- fez a seguir nessa loja: o primeiro não cancelado entre o fecho e o fim da janela para
+-- pagar (2 horas), e só enquanto o grupo não expirou. Só LÊ orders.
 create or replace function public.pedido_grupo_ligar_pedido(p_codigo text)
 returns jsonb
 language plpgsql
@@ -1018,6 +1047,9 @@ begin
   if g.estado = 'pago' then
     return jsonb_build_object('ok', true, 'estado', 'pago', 'pedido_id', g.order_id);
   end if;
+  if public._pedido_grupo_estado(g.estado, g.criado_em, g.fechado_em) = 'expirado' then
+    return jsonb_build_object('ok', false, 'reason', 'GRUPO_EXPIRADO');
+  end if;
   if g.estado <> 'fechado' then
     return jsonb_build_object('ok', false, 'reason', 'GRUPO_NAO_FECHADO');
   end if;
@@ -1026,6 +1058,7 @@ begin
    where o.user_id = v_uid
      and o.restaurant_id::text = g.restaurant_id
      and o.created_at >= g.fechado_em
+     and o.created_at <= g.fechado_em + public._pedido_grupo_janela_pagar()
      and coalesce(o.status, '') not in ('cancelled', 'rejected')
    order by o.created_at asc
    limit 1;
@@ -1090,7 +1123,7 @@ begin
                             where pe.grupo_id = g.id and pe.saiu_em is null),
                'itens', (select coalesce(sum(it.quantidade), 0) from public.pedido_grupo_itens it
                           where it.grupo_id = g.id),
-               'estado', public._pedido_grupo_estado(g.estado, g.criado_em),
+               'estado', public._pedido_grupo_estado(g.estado, g.criado_em, g.fechado_em),
                'pedido_id', g.order_id,
                'pedido_estado', (select o.status from public.orders o where o.id::text = g.order_id),
                'criado_em', to_char(g.criado_em at time zone 'Europe/Lisbon', 'DD/MM/YYYY HH24:MI'),

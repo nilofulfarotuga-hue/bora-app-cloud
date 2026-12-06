@@ -18,10 +18,13 @@ import '../stores/cart_store.dart';
 /// loja do carrinho ou entrar num com o link que alguém enviou. Com o
 /// interruptor `feature_pedido_grupo` desligado não ocupa espaço nenhum.
 class PedidoGrupoFaixa extends StatefulWidget {
-  const PedidoGrupoFaixa({super.key, this.abrir});
+  const PedidoGrupoFaixa({super.key, this.abrir, this.api});
 
   /// Só para testes: em vez de navegar para o ecrã.
   final void Function(Widget ecra)? abrir;
+
+  /// Só para testes: o servidor a fingir.
+  final PedidoGrupoApi? api;
 
   @override
   State<PedidoGrupoFaixa> createState() => _PedidoGrupoFaixaState();
@@ -34,10 +37,21 @@ class _PedidoGrupoFaixaState extends State<PedidoGrupoFaixa> {
   @override
   void initState() {
     super.initState();
-    InterruptoresApp.instance.ligado(InterruptoresApp.pedidoGrupo).then((v) {
-      if (mounted && v != _ligado) setState(() => _ligado = v);
-    });
-    PedidoGrupoAtivo.instance.ler();
+    _arrancar();
+  }
+
+  Future<void> _arrancar() async {
+    final ligadoAgora =
+        InterruptoresApp.instance.ligado(InterruptoresApp.pedidoGrupo);
+    final codigo = await PedidoGrupoAtivo.instance.ler();
+    final v = await ligadoAgora;
+    if (mounted && v != _ligado) setState(() => _ligado = v);
+    // o grupo guardado pode ter acabado (pago, cancelado, expirado) sem esta
+    // pessoa abrir o ecrã dele: confere-se, para a faixa não ficar para sempre
+    if (v && codigo != null) {
+      await PedidoGrupoAtivo.instance
+          .conferir(widget.api ?? const PedidoGrupoService());
+    }
   }
 
   void _abrir(Widget ecra) {

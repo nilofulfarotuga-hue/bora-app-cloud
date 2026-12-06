@@ -190,6 +190,21 @@ class PedidoGrupoAtivo {
     }
   }
 
+  /// Pergunta ao servidor se o grupo guardado ainda está a decorrer. Se acabou
+  /// (pago, cancelado, expirado) ou esta pessoa já não está nele, esquece-o,
+  /// para o carrinho não mostrar para sempre "Tens um pedido em grupo a
+  /// decorrer". Sem rede, fica como está.
+  Future<void> conferir(PedidoGrupoApi api) async {
+    final c = await ler();
+    if (c == null) return;
+    try {
+      final g = await api.ler(c);
+      if (g.estado.acabou) await limpar(so: c);
+    } on FalhaPedidoGrupo catch (f) {
+      if (f.recusa.grupoAcabou) await limpar(so: c);
+    }
+  }
+
   /// Esquece o grupo [so] (ou qualquer um, sem argumento).
   Future<void> limpar({String? so}) async {
     if (so != null && codigo.value != so) return;

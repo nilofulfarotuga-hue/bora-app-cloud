@@ -119,8 +119,7 @@ class PedidoGrupoStore extends ChangeNotifier {
       debugPrint('[PedidoGrupo] abrir falhou: $f');
       _falha = f;
       _estado = EstadoEcraPedidoGrupo.erro;
-      if (f.recusa == RecusaPedidoGrupo.naoEsDoGrupo ||
-          f.recusa == RecusaPedidoGrupo.naoEncontrado) {
+      if (f.recusa.grupoAcabou) {
         unawaited(_ativo.limpar(so: codigo));
       }
     }
@@ -485,9 +484,12 @@ class VigiaPedidoGrupoPago {
           _espera = Timer(esperas[tentativa], () => tentar(tentativa + 1));
         }
       } else {
-        // cancelado, já pago por outro caminho, etc.: não há mais nada a ligar
+        // cancelado, expirado, já pago por outro caminho, etc.: não há mais
+        // nada a ligar; se o grupo acabou, o telemóvel esquece-o
         debugPrint('[PedidoGrupo] vigia parou: $f');
+        final ativo = _ativo;
         parar();
+        if (f.recusa.grupoAcabou) await ativo?.limpar(so: codigo);
       }
     }
   }

@@ -525,4 +525,77 @@ select prova.ok((select count(*) = 0 from public.pedido_grupo_pessoas where user
                 'apagar a conta da Carla apaga o nome e os pratos dela nos grupos');
 
 \echo
+\echo == 18. Grupo fechado que ninguém paga: janela de 2 horas e depois expira
+-- o Duarte abre um grupo na Tasca, junta um prato, o Bruno também, e o Duarte fecha
+select prova.entra('authenticated', 'd0000000-0000-0000-0000-00000000000d');
+select public.pedido_grupo_criar('loja-p', 'Duarte', null, null)->>'codigo' as cod5 \gset
+select prova.ok(public.pedido_grupo_por_item(:'cod5', 'bitoque', 1)->>'ok' = 'true', 'o Duarte abre um grupo na Tasca e junta um Bitoque');
+reset role;
+select prova.entra('authenticated', 'b0000000-0000-0000-0000-00000000000b');
+select prova.ok(public.pedido_grupo_entrar(:'cod5', 'Bruno')->>'ok' = 'true'
+            and public.pedido_grupo_por_item(:'cod5', 'bitoque', 1)->>'ok' = 'true', 'o Bruno entra e junta outro');
+reset role;
+select prova.entra('authenticated', 'd0000000-0000-0000-0000-00000000000d');
+select prova.ok(public.pedido_grupo_fechar(:'cod5')->>'estado' = 'fechado', 'o Duarte fecha o grupo');
+reset role;
+-- fechado há 1 hora; o único pedido do Duarte na Tasca é de 2 h 01 depois do fecho
+update public.pedido_grupo set criado_em = now() - interval '90 minutes', fechado_em = now() - interval '1 hour'
+ where codigo = :'cod5';
+insert into public.orders (id, created_at, user_id, status, restaurant_id) values
+  ('ped-fora-da-janela', (select fechado_em + interval '2 hours 1 minute' from public.pedido_grupo where codigo = :'cod5'),
+     'd0000000-0000-0000-0000-00000000000d', 'created', 'loja-p');
+select prova.entra('authenticated', 'd0000000-0000-0000-0000-00000000000d');
+select prova.ok(public.pedido_grupo_ligar_pedido(:'cod5')->>'reason' = 'PEDIDO_NAO_ENCONTRADO',
+                'JANELA DE 2 HORAS: um pedido na mesma loja feito mais de 2 horas depois do fecho não é do grupo');
+select prova.ok(public.pedido_grupo_ler(:'cod5')->>'estado' = 'fechado', 'dentro da janela o grupo continua "fechado" para o anfitrião');
+reset role;
+select prova.entra('authenticated', 'b0000000-0000-0000-0000-00000000000b');
+select prova.ok(public.pedido_grupo_ler(:'cod5')->>'estado' = 'fechado', '... e para o convidado');
+reset role;
+
+-- passaram 2 h 01 desde o fecho e ninguém pagou; há até um pedido de dentro da janela
+update public.pedido_grupo set criado_em = now() - interval '3 hours', fechado_em = now() - interval '2 hours 1 minute'
+ where codigo = :'cod5';
+insert into public.orders (id, created_at, user_id, status, restaurant_id) values
+  ('ped-na-janela-tarde', (select fechado_em + interval '30 minutes' from public.pedido_grupo where codigo = :'cod5'),
+     'd0000000-0000-0000-0000-00000000000d', 'created', 'loja-p');
+select prova.entra('authenticated', 'd0000000-0000-0000-0000-00000000000d');
+select prova.ok(public.pedido_grupo_ler(:'cod5')->>'estado' = 'expirado',
+                'FECHADO SEM PEDIDO EXPIRA: 2 horas depois do fecho o anfitrião vê "expirado" (a app esquece o grupo)');
+select prova.ok(public.pedido_grupo_ligar_pedido(:'cod5')->>'reason' = 'GRUPO_EXPIRADO',
+                'grupo expirado já não se liga a pedido nenhum (só antes de expirar)');
+select prova.ok(public.pedido_grupo_fechar(:'cod5')->>'reason' = 'GRUPO_EXPIRADO', 'nem se volta a fechar');
+reset role;
+select prova.entra('authenticated', 'b0000000-0000-0000-0000-00000000000b');
+select prova.ok(public.pedido_grupo_ler(:'cod5')->>'estado' = 'expirado', 'o convidado também vê "expirado"');
+reset role;
+select prova.entra('anon', null);
+select prova.ok(public.pedido_grupo_espreitar(:'cod5')->>'estado' = 'expirado', 'quem espreita o link vê "expirado"');
+reset role;
+select prova.ok((select estado = 'fechado' and order_id is null from public.pedido_grupo where codigo = :'cod5'),
+                'expirado não se grava: na tabela continua "fechado", sem pedido');
+select prova.entra('authenticated', '40000000-0000-0000-0000-000000000004');
+select prova.ok((select g->>'estado' = 'expirado' from jsonb_array_elements(public.admin_pedido_grupo_listar(100)->'grupos') g
+                  where g->>'codigo' = :'cod5'),
+                'o painel admin mostra-o como "expirado"');
+reset role;
+
+-- o expirado não impede o Duarte de abrir outro; este paga dentro da janela
+select prova.entra('authenticated', 'd0000000-0000-0000-0000-00000000000d');
+select public.pedido_grupo_criar('loja-p', 'Duarte', null, null)->>'codigo' as cod6 \gset
+select prova.ok(:'cod6' <> :'cod5' and public.pedido_grupo_por_item(:'cod6', 'bitoque', 1)->>'ok' = 'true'
+            and public.pedido_grupo_fechar(:'cod6')->>'estado' = 'fechado',
+                'o grupo fechado e expirado não impede o Duarte de abrir, encher e fechar outro');
+reset role;
+update public.pedido_grupo set criado_em = now() - interval '100 minutes', fechado_em = now() - interval '90 minutes'
+ where codigo = :'cod6';
+insert into public.orders (id, created_at, user_id, status, restaurant_id) values
+  ('ped-do-grupo-6', (select fechado_em + interval '80 minutes' from public.pedido_grupo where codigo = :'cod6'),
+     'd0000000-0000-0000-0000-00000000000d', 'created', 'loja-p');
+select prova.entra('authenticated', 'd0000000-0000-0000-0000-00000000000d');
+select prova.ok(public.pedido_grupo_ligar_pedido(:'cod6')->>'pedido_id' = 'ped-do-grupo-6',
+                'pedido feito 1 h 20 depois do fecho: liga a esse (não ao de antes do fecho nem ao de depois da janela)');
+reset role;
+
+\echo
 \echo FIM: todas as afirmações passaram

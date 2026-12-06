@@ -784,6 +784,42 @@ def _filtro_id(id8):
     return "id=gte.%s-0000-0000-0000-000000000000&id=lte.%s-ffff-ffff-ffff-ffffffffffff" % (id8, id8)
 
 
+ORDERS_EXTRA = "order_type,accepted_at,prep_time_minutes,takeaway_prep_minutes"
+FOLGA_PRONTO_MIN = 5   # regra do Danilo 04/12/2026: so chamar se passou da hora de ficar pronto (+5 min de folga)
+
+
+def _ts(v):
+    if not v:
+        return None
+    try:
+        h = datetime.datetime.fromisoformat(str(v).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return h if h.tzinfo else h.replace(tzinfo=datetime.timezone.utc)
+
+
+def _pedido_prazo(linha, agora_):
+    """Regra do Danilo 04/12/2026 (Boom #f0d4398f: aceite com 20 min e alerta "sem estafeta" aos 10 min):
+    pedido que a loja aceitou com tempo de preparacao so alerta depois de passar a hora de ficar pronto + folga.
+    Ir buscar (takeaway) nunca precisa de estafeta. Devolve (acao, motivo, rever_em) ou None (segue a regra antiga)."""
+    if str(linha.get("order_type") or "") == "takeaway":
+        return "fim", "ir buscar: sem estafeta", None
+    aceite = _ts(linha.get("accepted_at"))
+    prep = linha.get("prep_time_minutes") or linha.get("takeaway_prep_minutes")
+    if aceite and prep:
+        try:
+            pronto = aceite + datetime.timedelta(minutes=int(prep))
+        except (TypeError, ValueError):
+            return None
+        limite = pronto + datetime.timedelta(minutes=FOLGA_PRONTO_MIN)
+        hora = _ts(linha.get("scheduled_for"))
+        if hora and hora - datetime.timedelta(minutes=20) > limite:
+            return None   # agendado: vale a regra da hora marcada
+        if limite > agora_:
+            return "esperar", "fica pronto as " + pronto.astimezone(TZ).strftime("%H:%M"), limite
+    return None
+
+
 def vigia_verificar(item, linha, agora_):
     """Pura (prova sem base): ('fim'|'esperar'|'alertar', motivo, rever_em|None) para um item do vigia."""
     if not linha:
@@ -792,6 +828,10 @@ def vigia_verificar(item, linha, agora_):
         return "fim", "estado " + str(linha.get("status")), None
     if linha.get(item["quem"]):
         return "fim", "ja tem quem faca", None
+    if item["tabela"] == "orders":
+        r = _pedido_prazo(linha, agora_)
+        if r:
+            return r
     hora = linha.get(item["hora"])
     if hora:
         try:
@@ -812,6 +852,9 @@ def texto_alerta_vigia(item, agora_):
         minutos = int((agora_ - datetime.datetime.fromisoformat(item["desde"])).total_seconds() // 60)
     except Exception:  # noqa: BLE001
         minutos = VIGIA_MIN
+    if item.get("pronto_txt"):
+        return "%s\nDevia estar pronto as %s e continua sem %s. #%s" % (
+            item.get("titulo") or "Pedido", item["pronto_txt"], quem, item["id8"])
     return "%s\nSem %s ha %d min. #%s" % (item.get("titulo") or "Pedido", quem, minutos, item["id8"])
 
 
@@ -833,8 +876,9 @@ def vigiar_pedidos():
                     ficam.append(it)
                     continue
                 try:
-                    linhas = _supa("GET", "%s?select=id,status,%s,%s&%s&limit=1" % (
-                        it["tabela"], it["quem"], it["hora"], _filtro_id(it["id8"]))) or []
+                    extra = ("," + ORDERS_EXTRA) if it["tabela"] == "orders" else ""
+                    linhas = _supa("GET", "%s?select=id,status,%s,%s%s&%s&limit=1" % (
+                        it["tabela"], it["quem"], it["hora"], extra, _filtro_id(it["id8"]))) or []
                 except Exception as e:  # noqa: BLE001
                     registar(evento="vigia-leitura-falhou", tabela=it["tabela"], id8=it["id8"], erro=str(e)[:150])
                     ficam.append(it)
@@ -844,7 +888,13 @@ def vigiar_pedidos():
                 if acao == "esperar":
                     ficam.append(dict(it, rever_em=novo.isoformat(timespec="seconds")))
                 elif acao == "alertar":
-                    alertas.append(it)
+                    pr = it.get("pronto_txt")
+                    lin = linhas[0] if linhas else {}
+                    if it["tabela"] == "orders" and lin.get("accepted_at") and (lin.get("prep_time_minutes") or lin.get("takeaway_prep_minutes")):
+                        a = _ts(lin.get("accepted_at")) + datetime.timedelta(
+                            minutes=int(lin.get("prep_time_minutes") or lin.get("takeaway_prep_minutes")))
+                        pr = a.astimezone(TZ).strftime("%H:%M")
+                    alertas.append(dict(it, pronto_txt=pr) if pr else it)
             with _trinco_vigia:
                 vistos = {(i.get("tabela"), i.get("id8")) for i in itens}
                 _vigia_gravar(ficam + [i for i in _vigia_ler() if (i.get("tabela"), i.get("id8")) not in vistos])

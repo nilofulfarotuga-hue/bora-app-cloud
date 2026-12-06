@@ -65,6 +65,10 @@ class InterruptoresApp {
   // categoria. Nasce DESLIGADO na app: sem resposta do servidor fica o botão
   // único "Novidades e promoções" de sempre.
   static const preferenciasNotificacoes = 'feature_preferencias_notificacoes';
+  // nota-90 A2 (05/12/2026): convite por link (link pessoal, botões de
+  // partilha, convite aplicado sozinho ao criar conta). Nasce DESLIGADO: sem
+  // resposta do servidor o ecrã "Convidar amigos" fica como era.
+  static const conviteLink = 'feature_convite_link';
   // 05/12/2026 (nota-90 B15): TEMPOS JUSTOS — a promessa de entrega passa a
   // vir do servidor, em intervalo ("35–45 min · até às 13:10"), igual em todos
   // os ecrãs. Nasce DESLIGADO: sem resposta do servidor cada ecrã mostra o
@@ -163,6 +167,7 @@ class InterruptoresApp {
     ordenarLojas: true,
     avaliacoesCliente: false,
     preferenciasNotificacoes: false,
+    conviteLink: false,
     temposJustos: false,
     garantiaPontualidade: false,
     enviarPresente: false,

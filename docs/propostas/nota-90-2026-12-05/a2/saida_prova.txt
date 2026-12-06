@@ -1,0 +1,497 @@
+NOTICE:  database "prova_a2" does not exist, skipping
+== ANTES da PROPOSTA (a função de produção)
+
+
+t
+signed_up
+t
+
+OK  contraprova: num pedido de 25 € a função de produção paga 100 + 100 tokens (0,50 € + 0,50 €), em vez de 1000 + 1000
+== PROPOSTA, 1.a vez
+NOTICE:  constraint "referral_invites_premio_estado_check" of relation "referral_invites" does not exist, skipping
+NOTICE:  policy "referral_antifraude_select_admin" for relation "public.referral_antifraude" does not exist, skipping
+NOTICE:  policy "referral_aparelhos_select_admin" for relation "public.referral_aparelhos" does not exist, skipping
+== PROPOSTA, 2.a vez (idempotente)
+NOTICE:  column "premio_estado" of relation "referral_invites" already exists, skipping
+NOTICE:  column "premio_motivo" of relation "referral_invites" already exists, skipping
+NOTICE:  column "premio_pedido_id" of relation "referral_invites" already exists, skipping
+NOTICE:  column "premio_tokens_referrer" of relation "referral_invites" already exists, skipping
+NOTICE:  column "premio_tokens_invited" of relation "referral_invites" already exists, skipping
+NOTICE:  column "premio_avaliado_at" of relation "referral_invites" already exists, skipping
+NOTICE:  column "premio_aprovado_at" of relation "referral_invites" already exists, skipping
+NOTICE:  column "premio_retirado_at" of relation "referral_invites" already exists, skipping
+NOTICE:  column "premio_retirado_detalhe" of relation "referral_invites" already exists, skipping
+NOTICE:  relation "uq_referral_invites_invited_ativo" already exists, skipping
+NOTICE:  relation "uq_referral_invites_invited_pago" already exists, skipping
+NOTICE:  relation "idx_referral_invites_pagos" already exists, skipping
+NOTICE:  relation "referral_antifraude" already exists, skipping
+NOTICE:  relation "uq_referral_antifraude_telemovel" already exists, skipping
+NOTICE:  relation "uq_referral_antifraude_aparelho" already exists, skipping
+NOTICE:  relation "idx_referral_antifraude_aparelho" already exists, skipping
+NOTICE:  relation "referral_aparelhos" already exists, skipping
+NOTICE:  relation "idx_referral_aparelhos_user" already exists, skipping
+== correções: valores com que nascem a revisão (5) e a morada (50 m)
+OK  referral_revisao_acima_de nasce 5 e referral_mesma_morada_metros nasce 50 (a revisão fica a 0 até à secção K1)
+== afirmacoes
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+== 0. o que a PROPOSTA deixou
+OK  feature_convite_link nasce DESLIGADO
+OK  tetos: 20 pagos/mês por pessoa, global sem limite (0), 1000 tokens por prémio
+OK  as definições que já existiam não mudaram de valor (500, 500, mínimo 1000)
+OK  o convite antigo (pago a 100 + 100 pela função velha) ficou marcado como pago com os tokens que recebeu de facto
+OK  convite_regras (aberta a anon): 1000 + 1000 tokens = 5 € + 5 €, mínimo 10 €, validade 30 dias
+== 1. interruptor desligado
+OK  desligado: convite_aplicar recusa com o motivo "desligado" (a app usa o caminho antigo)
+OK  desligado: a página pública recebe ativo=false e nenhum clique é contado
+
+== 2. convite -> registo com código -> 1.o pedido entregue -> 1000 + 1000, uma vez
+OK  a Rita abre o ecrã Convidar: recebe o código dela e o aparelho fica registado (só a impressão)
+OK  quem ainda não tem código recebe um ao abrir o ecrã (pela função oficial de sempre)
+OK  o André cria conta pelo link e o convite fica aplicado (código em minúsculas e com espaços aceita-se)
+OK  convite do André: registado, à espera do 1.º pedido
+OK  fica guardada a origem (link_web) e só a impressão do aparelho, nunca o identificador em claro
+
+OK  pedido de TESTE entregue: não paga
+
+OK  pedido de 9,99 € (abaixo do mínimo de 10 €): não paga
+
+OK  pedido entregue mas não pago: não paga
+OK  pedido reembolsado: não paga
+OK  pedido cancelado: não paga
+
+OK  1.º pedido entregue e pago (12,50 €): a Rita recebe 1000 tokens e o André recebe 1000 tokens
+OK  o convite fica pago, com o pedido e os tokens de cada um
+OK  os dois créditos saíram pela add_tokens, com a chave única do convite
+OK  contadores da Rita: 1 amigo, 1 primeiro pedido, 5,00 € ganhos
+
+OK  2.º pedido do André: não paga outra vez
+OK  o mesmo pedido volta a "entregue" (gatilho dispara 2 vezes): não paga outra vez
+OK  avaliar à mão o convite já pago: "ja_tratado", nada creditado
+== 3. recusas no registo
+OK  ninguém se convida a si próprio
+OK  um convidado só conta uma vez: o André (já pago) não entra com outro código
+OK  código que não existe ou sem formato de código: recusado com "codigo_invalido"
+
+OK  conta que já tem pedido entregue não é cliente novo: recusada pelos dois caminhos (novo e antigo)
+OK  sem sessão não se aplica convite (42501)
+== 4. o mesmo telemóvel e o mesmo aparelho NÃO CONTAM
+OK  a conta 13 regista-se com o código da Rita
+
+OK  mesmo telemóvel de quem convidou (escrito de outra maneira): não conta, não paga, fica o motivo
+OK  quem foi recusado não tenta outra vez com outro código (nem pela função antiga)
+OK  a conta 14 regista-se
+
+OK  telemóvel que já é de outra conta: não conta, não paga
+OK  a conta 16 regista-se no aparelho da Rita
+
+OK  mesmo aparelho de quem convidou: não conta, não paga
+== 5. teto por pessoa por mês
+OK  a Bea regista-se
+
+OK  2.º convite pago da Rita: 2000 tokens no total, a Bea 1000
+
+OK  a Eva regista-se
+
+OK  teto de 2 pagos por mês atingido: o 3.º fica À ESPERA, ninguém recebe
+OK  só o admin reavalia (cliente: 42501)
+OK  o admin reavalia com o teto ainda cheio: continua à espera (o admin não fura o teto)
+
+OK  teto subido para 20 e admin reavalia: paga 1000 + 1000
+OK  reavaliar outra vez: não paga segunda vez
+OK  cada reavaliação do admin fica no registo de auditoria
+== 6. teto global do mês
+
+OK  o Fábio regista-se
+
+OK  teto global de 35 € com 30 € já pagos este mês: o prémio de 10 € não cabe, fica À ESPERA
+
+
+OK  sem teto global (0), o pedido seguinte do Fábio paga o convite que estava à espera, uma vez
+== 7. sem telemóvel e definições em falta ficam à espera
+OK  o Hugo regista-se
+
+OK  convidado sem telemóvel válido na ficha: à espera, não paga
+OK  com o telemóvel preenchido, o admin reavalia e paga
+OK  o Kiko regista-se
+
+OK  falta uma definição do valor: a função não inventa números, fica à espera e a entrega segue
+
+OK  prémio escrito errado (500 € em vez de 5 €): o teto de segurança segura nos 1000 tokens
+
+== 8. o prémio nunca faz falhar a entrega
+OK  a Joana regista-se
+
+OK  o crédito rebenta a meio, mas o pedido fica ENTREGUE
+OK  nada fica a meio: o crédito da Rita (que já tinha sido feito) é desfeito com o resto
+OK  o erro fica guardado em order_lifecycle_errors (não se perde num aviso)
+
+OK  corrigida a falha, o pedido seguinte paga, uma vez
+== 9. chaves únicas (a rede por baixo)
+OK  um convidado não pode ter dois convites ativos (23505)
+OK  o crédito de um convite não entra duas vezes em bora_tokens (23505)
+OK  o mesmo telemóvel não conta em dois convites (23505)
+== 10. cliques no link, sem dados pessoais
+OK  a página pública recebe: código válido, primeiro nome (só "Rita"), 5 € de prémio, mínimo 10 €
+OK  o clique fica em link_clicks só com código, plataforma e o DIA: sem IP, sem agente, sem hora
+OK  código que não existe: valido=false e não conta clique
+
+t
+t
+OK  limite de cliques contados por código por dia (2 na prova): o 3.º já não se conta
+
+== 11. quem pode chamar o quê
+OK  cliente e anónimo não chamam a função que paga, nem a que lê os valores, nem a add_tokens (42501)
+OK  anónimo não lê o estado nem o funil; cliente não lê o funil (42501)
+OK  as tabelas do antifraude: o cliente não vê nenhuma linha, o admin vê
+== 12. o ecrã do cliente e o funil do admin
+OK  estado da Rita: 10 amigos entraram, 7 primeiros pedidos pagos, 3 não contaram, 7000 tokens ganhos
+OK  funil do admin: cliques, contas criadas, pagos, não contam e tokens, no total e por pessoa; 3 convites na lista de atenção
+OK  contadores antigos da Rita batem certo: 10 enviados, 7 completos, 35,00 € ganhos
+
+
+
+
+FIM: todas as afirmações passaram
+== REVISOR: fronteiras, dinheiro por cobrar, conta de demonstração, pausa
+== R0. as cópias locais das funções oficiais são fiéis (md5 de pg_get_functiondef igual ao de produção, SELECT de 05/12/2026)
+OK  add_tokens, is_demo_user, is_demo_email, admin_update_money_setting, _admin_op_guard, log_admin_action (texto), client_get_or_create_referral_code e get_setting: iguais às de produção, letra a letra
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+== R1. mínimo do pedido exatamente no limite
+OK  o amigo 30 regista-se
+
+OK  pedido de exatamente 10,00 € (= mínimo de 1000 cêntimos): paga 1000 + 1000 (9,99 € não paga, ver secção 2)
+== R2. dinheiro por cobrar: em produção um gatilho ANTES marca "paid" na entrega
+OK  a cópia de auto_confirm_cod_payment é igual à de produção, letra a letra
+OK  o amigo 31 regista-se
+
+OK  pedido em dinheiro, "pending" até à entrega: o gatilho de produção marca-o pago ANTES e o prémio vê-o pago: paga
+OK  o amigo 32 regista-se
+OK  pedido de cartão entregue sem pagamento confirmado: não paga, o convite fica como estava
+== R3. conta de demonstração ou de teste nunca recebe nem faz receber
+OK  o amigo 33 regista-se com o código de uma conta de teste
+
+OK  quem convida é conta de teste (teste%@bora.app): não conta, ninguém recebe
+OK  o amigo 34 (conta @boraapp.test) regista-se
+
+OK  o amigo é conta de teste, mesmo com um pedido que não está marcado como teste: não conta, ninguém recebe
+== R4. teto por pessoa com o valor verdadeiro (20) e a conta do pior caso
+OK  o teto por pessoa está no valor com que nasce (20)
+OK  21 amigos da Tina registam-se
+OK  os 20 primeiros pagam: a Tina 20 × 1000 = 20000 tokens (100 €) e os amigos 20 × 1000 (100 €). Pior mês de uma pessoa = 40000 tokens × 0,005 € = 200 €
+
+OK  o 21.º do mês fica À ESPERA: nem mais um token
+== R5. viragem do mês (Lisboa) na fronteira
+OK  um convite pago no 1.º instante do mês (00:00:00 de Lisboa) conta para este mês: o 21.º continua à espera
+OK  o mesmo convite pago 1 microssegundo antes da meia-noite é do mês passado: há uma vaga e o que esperava é pago, uma vez
+== R6. teto geral do mês ao cêntimo
+OK  os amigos 35 e 36 registam-se com o código do Vasco
+
+
+OK  teto geral 1 cêntimo abaixo do que faz falta (gasto + 9,99 €): o prémio de 10,00 € não cabe, fica à espera
+
+OK  teto geral exatamente igual (gasto + 10,00 €): cabe à justa e paga; o gasto do mês fica igual ao teto
+
+OK  com o teto cheio ao cêntimo, o seguinte fica à espera e o gasto não passa do teto
+
+OK  teto geral desligado (0): o que esperava é pago, uma vez
+== R7. reversão, passo 1: pausa sem SQL (teto por pessoa a 0)
+OK  o admin põe o teto por pessoa a 0 pelo caminho do painel (com motivo)
+OK  o amigo 37 regista-se
+
+OK  em pausa ninguém é pago: o convite fica à espera (não se perde) e a entrega segue
+OK  reposto o 20, o admin reavalia e o convite é pago, uma vez
+== R8. valores de fronteira nas definições
+
+OK  o amigo 38 regista-se
+
+OK  valor do token escrito 10 vezes mais pequeno (5 em vez de 50; daria 10000 tokens): a trava segura nos 1000 + 1000
+
+
+OK  o amigo 39 regista-se
+
+OK  prémio do amigo a 0: não se tenta um crédito de 0 tokens (a tabela recusava), paga só quem convida e fica registado 0
+
+
+FIM (revisor): todas as afirmações passaram
+== REVISOR: corridas em duas ligações
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+OK  corridas: os amigos 60 a 63 registam-se com o código 1
+OK  corridas: o amigo 64 regista-se com o código 2
+OK  corridas: os 8 amigos da carga registam-se com o código 2
+== C1. o MESMO convite em duas ligações (dois pedidos do mesmo amigo entregues ao mesmo tempo)
+OK  a 2.a ligação ficou parada na tranca do convite enquanto a 1.a pagava
+OK  pagou UMA vez (1000 + 1000, duas linhas de tokens); os dois pedidos ficaram entregues e sem erro registado
+== C2. dois amigos da mesma pessoa entregues ao mesmo tempo, com UMA vaga no teto por pessoa
+
+OK  a 2.a ligação ficou parada na tranca de quem convida
+OK  teto de 2 com 1 já pago: só UM dos dois é pago; o outro fica à espera (não passam os dois pela vaga)
+
+
+== C3. dois amigos de pessoas DIFERENTES ao mesmo tempo, com o teto geral a dar para UM prémio
+OK  a 2.a ligação ficou parada na tranca do teto geral
+OK  só UM é pago; o gasto do mês fica exatamente igual ao teto geral, nem um cêntimo acima
+
+
+== C4. carga: 8 amigos da mesma pessoa entregues em 8 ligações, teto por pessoa 3
+OK  8 entregas ao mesmo tempo: pagam exatamente 3 (3000 + 3000 tokens), 5 ficam à espera, as 8 entregas passam, nenhum erro
+
+== C5. a mesma conta a registar-se com dois códigos em duas ligações
+OK  o 2.o registo ficou parado na chave única 'um convite ativo por convidado'
+OK  o 2.o registo recebeu "ja_tem_convite" (não rebentou nem criou segundo convite)
+OK  a conta ficou com UM convite (o primeiro); a segunda pessoa não ganhou um convidado
+FIM (corridas): todas as afirmações passaram
+== REVISOR: REVERTER (só as funções) e PROPOSTA outra vez
+OK  REVERTER: as duas funções ficam iguais às de produção de 05/12/2026, letra a letra (md5 de pg_get_functiondef)
+
+
+t
+signed_up
+t
+
+OK  REVERTER (só as funções): o programa volta ao que era em produção, com o erro conhecido (100 + 100 tokens)
+psql:/tmp/tmp.c9bGQYGvlz:171: NOTICE:  column "premio_estado" of relation "referral_invites" already exists, skipping
+psql:/tmp/tmp.c9bGQYGvlz:171: NOTICE:  column "premio_motivo" of relation "referral_invites" already exists, skipping
+psql:/tmp/tmp.c9bGQYGvlz:171: NOTICE:  column "premio_pedido_id" of relation "referral_invites" already exists, skipping
+psql:/tmp/tmp.c9bGQYGvlz:171: NOTICE:  column "premio_tokens_referrer" of relation "referral_invites" already exists, skipping
+psql:/tmp/tmp.c9bGQYGvlz:171: NOTICE:  column "premio_tokens_invited" of relation "referral_invites" already exists, skipping
+psql:/tmp/tmp.c9bGQYGvlz:171: NOTICE:  column "premio_avaliado_at" of relation "referral_invites" already exists, skipping
+psql:/tmp/tmp.c9bGQYGvlz:171: NOTICE:  column "premio_aprovado_at" of relation "referral_invites" already exists, skipping
+psql:/tmp/tmp.c9bGQYGvlz:171: NOTICE:  column "premio_retirado_at" of relation "referral_invites" already exists, skipping
+psql:/tmp/tmp.c9bGQYGvlz:171: NOTICE:  column "premio_retirado_detalhe" of relation "referral_invites" already exists, skipping
+psql:/tmp/tmp.c9bGQYGvlz:196: NOTICE:  relation "uq_referral_invites_invited_ativo" already exists, skipping
+psql:/tmp/tmp.c9bGQYGvlz:199: NOTICE:  relation "uq_referral_invites_invited_pago" already exists, skipping
+psql:/tmp/tmp.c9bGQYGvlz:202: NOTICE:  relation "idx_referral_invites_pagos" already exists, skipping
+psql:/tmp/tmp.c9bGQYGvlz:215: NOTICE:  relation "referral_antifraude" already exists, skipping
+psql:/tmp/tmp.c9bGQYGvlz:218: NOTICE:  relation "uq_referral_antifraude_telemovel" already exists, skipping
+psql:/tmp/tmp.c9bGQYGvlz:220: NOTICE:  relation "uq_referral_antifraude_aparelho" already exists, skipping
+psql:/tmp/tmp.c9bGQYGvlz:222: NOTICE:  relation "idx_referral_antifraude_aparelho" already exists, skipping
+psql:/tmp/tmp.c9bGQYGvlz:229: NOTICE:  relation "referral_aparelhos" already exists, skipping
+psql:/tmp/tmp.c9bGQYGvlz:230: NOTICE:  relation "idx_referral_aparelhos_user" already exists, skipping
+OK  aplicar outra vez a PROPOSTA não mexe nas definições que já lá estavam (o interruptor continua como o admin o deixou)
+
+OK  o amigo 92 regista-se pelo caminho novo
+
+OK  PROPOSTA aplicada outra vez depois do REVERTER: volta a pagar 1000 + 1000, com as travas
+== CORREÇÕES DO REVISOR (06/12/2026): revisão acima de N, mesma morada, retirar o prémio
+== K0. a função oficial que retira tokens é a de produção, letra a letra
+OK  admin_revoke_token_grant: igual à de produção (md5 de pg_get_functiondef, SELECT de 06/12/2026)
+OK  anónimo não chama aprovar nem retirar (42501)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+== K1. EM REVISÃO acima de N convites pagos à mesma pessoa
+
+OK  os amigos 201 a 206 do Zé registam-se
+
+
+OK  com N = 2, os 2 primeiros convites do Zé pagam sozinhos
+
+OK  o 3.º fica EM REVISÃO: nem um token a ninguém
+OK  no ecrã do Zé o convite em revisão aparece como "à espera" (o cliente não vê a palavra revisão)
+OK  um cliente não aprova (42501)
+OK  o admin tem de escrever o motivo
+OK  "Reavaliar" não tira a revisão: continua EM REVISÃO
+
+OK  um 2.º pedido entregue do amigo também não paga enquanto está em revisão
+OK  o admin aprova com motivo: paga 1000 + 1000 uma vez, fica escrito quem aprovou e fica na auditoria
+OK  aprovar outra vez não paga outra vez
+
+OK  o 4.º fica em revisão
+
+OK  aprovado mas com o teto do mês cheio (3): fica À ESPERA, a aprovação não fura o teto
+
+OK  teto reposto (20): reavaliar paga, porque a aprovação ficou guardada
+
+
+OK  revisão a 0 (desligada): paga sozinho, como antes
+
+
+OK  sem a definição da revisão não paga (fica à espera, como as outras definições)
+
+== K2. a MESMA MORADA de entrega não conta
+OK  as amigas 211 a 217 da Lia registam-se
+
+
+OK  pedido do amigo entregue a ~20 m de onde a Lia recebe: não conta, ninguém recebe
+
+OK  pedido a ~550 m: paga 1000 + 1000
+
+OK  pedido a ~30 m de onde outro amigo que já contou recebeu o prémio: não conta
+
+OK  sem coordenadas, a mesma morada escrita com outras maiúsculas e pontuação: não conta
+OK  morada curta demais, sem morada ou verificação a 0: não é "o mesmo sítio"
+
+
+OK  com a morada a 0 (não verifica), o mesmo pedido paga
+
+== K3. RETIRAR O PRÉMIO quando o pedido do prémio é reembolsado ou cancelado
+OK  o funil do admin mostra o convite da 212 na lista "a retirar"
+OK  um cliente não retira prémios (42501)
+OK  o admin tem de escrever o motivo
+OK  o admin retira: saem 1000 da Lia e 1000 da amiga (os créditos do convite, nem um token a mais)
+OK  foi pela função oficial (2 linhas "tokens_revoke" na auditoria) e a retirada fica registada
+OK  o convite continua "pago" (não volta a pagar), fica marcado como retirado e sai da lista
+OK  retirar outra vez não tira mais nada (nada a retirar, sem nova retirada escrita)
+
+OK  um pedido novo da amiga 212 não volta a pagar o prémio retirado
+OK  pedido cancelado com a linha da amiga usada sem registo: retira os 1000 da Lia e põe os 1000 da amiga POR REVER (lista para o painel)
+OK  o funil conta 2 prémios retirados e 0 em revisão
+== K4. RETIRAR O PRÉMIO depois de gastar SÓ UMA PARTE, como a produção gasta (2.a ronda do revisor, 06/12/2026)
+OK  consumir_tokens_do_pedido, consume_tokens, devolver_tokens_do_pedido e get_user_tokens: iguais às de produção (md5, SELECT de 06/12/2026)
+
+
+
+
+OK  as amigas 221 e 222 registam-se com o código do Rui
+
+OK  o 1.o pedido da 221 paga 1000 à amiga e 1000 ao Rui
+OK  a amiga gasta 300 (fica com 700) e o Rui gasta 400 (fica com 600), como a produção gasta
+OK  as duas linhas do prémio ficam marcadas usadas por inteiro e o resto vai para linhas novas sem source_order_id
+{"estado": "retirado", "motivo": "pedido reembolsado", "por_rever": [{"tokens": 1000, "user_id": "00000000-0000-0000-0000-000000000220", "token_id": "b82ede89-b42c-42c9-a65c-054f14b43615", "usado_em": "2026-12-06T19:00:24.256504+00:00", "linha_tokens": 1000}], "tokens_gastos": 300, "tokens_premio": 2000, "tokens_por_usar": 0, "linhas_retiradas": 1, "tokens_expirados": 0, "tokens_por_rever": 1000, "tokens_retirados": 700, "tokens_retirados_agora": 700, "tokens_devolucao_possivel": 300}
+OK  retirar: saem os 700 da amiga (troco com registo do gasto); os 1000 do Rui, gastos pela app antiga SEM registo, ficam POR REVER (nem gastos nem retirados)
+OK  depois de retirar a amiga fica com 0 e o troco do Rui (600, sem ligação certa ao prémio) não sai sozinho
+OK  o resto saiu pela função oficial admin_revoke_token_grant (1 linha "tokens_revoke" na auditoria)
+
+OK  o 1.o pedido da 222 paga 1000 à amiga e 1000 ao Rui (que tem ainda os 600 por rever do 1.o convite)
+OK  a amiga gasta 300 e depois 200 (o troco parte-se duas vezes: fica com 500)
+OK  o pedido dos 300 é cancelado e a produção devolve-os numa linha nova (fica com 800)
+OK  a amiga tem também 55 tokens do check-in (fora do prémio)
+{"estado": "retirado", "motivo": "pedido cancelado", "por_rever": [], "tokens_gastos": 200, "tokens_premio": 2000, "tokens_por_usar": 0, "linhas_retiradas": 3, "tokens_expirados": 0, "tokens_por_rever": 0, "tokens_retirados": 1800, "tokens_retirados_agora": 1800, "tokens_devolucao_possivel": 200}
+OK  retirar: saem 1800 (500 do troco + 300 devolvidos da amiga + 1000 do Rui); gastos 200 num pedido ainda por fechar (devolução possível)
+OK  a amiga fica só com os 55 do check-in (nem um token a mais saiu) e o Rui só com os 600 por rever do outro convite
+OK  o que foi retirado fica escrito no convite, com o valor certo
+== K5. RETIRAR SÓ POR LIGAÇÃO CERTA (3.a ronda do revisor de dinheiro, 06/12/2026)
+
+
+
+
+
+OK  Bia, Dora, Eva e Fábio registam-se com o código da Ana
+-- K5 caso 1: prémio e tokens do pedido no mesmo instante, gasto pela app antiga (sem registo)
+
+OK  a Bia tem 1000 do prémio + 60 do pedido, as duas linhas com o MESMO created_at e expires_at (como em produção)
+OK  a Bia gasta 20 e depois 1010 pela app antiga (consume_tokens, sem registo): fica com 30
+{"estado": "retirado", "motivo": "pedido reembolsado", "por_rever": [{"tokens": 1000, "user_id": "00000000-0000-0000-0000-000000000231", "token_id": "47fb8e8e-ed65-438c-9797-f2dce7451bc4", "usado_em": "2026-12-06T19:00:25.273612+00:00", "linha_tokens": 1000}], "tokens_gastos": 0, "tokens_premio": 2000, "tokens_por_usar": 0, "linhas_retiradas": 1, "tokens_expirados": 0, "tokens_por_rever": 1000, "tokens_retirados": 1000, "tokens_retirados_agora": 1000, "tokens_devolucao_possivel": 0}
+OK  caso 1: retira só os 1000 da Ana; os 1000 da Bia gastos sem registo ficam POR REVER (1 linha na lista), nem gastos nem retirados
+OK  caso 1: a Bia continua com os 30 (a versão anterior tirava 1030, 30 deles alheios)
+-- K5 caso 1 pelo servidor (com registo): o troco certo sai, o alheio fica
+
+OK  o Fábio (1000 do prémio + 60 do pedido, mesmo instante) gasta 20 e depois 1010 pelo servidor: fica com 30
+{"estado": "retirado", "motivo": "pedido reembolsado", "por_rever": [], "tokens_gastos": 970, "tokens_premio": 2000, "tokens_por_usar": 0, "linhas_retiradas": 2, "tokens_expirados": 0, "tokens_por_rever": 0, "tokens_retirados": 1030, "tokens_retirados_agora": 1030, "tokens_devolucao_possivel": 970}
+OK  caso 1 (servidor): do Fábio sai só o que é do prémio (retirados + gastos = 1000, qualquer que seja a linha que o servidor gastou primeiro), nada por rever
+-- K5 caso 2: devolução DEPOIS de retirar
+
+OK  a Dora recebe os 1000 do prémio
+OK  a Dora gasta os 1000 num pedido ainda em curso
+{"estado": "retirado", "motivo": "pedido cancelado", "por_rever": [], "tokens_gastos": 1000, "tokens_premio": 2000, "tokens_por_usar": 0, "linhas_retiradas": 1, "tokens_expirados": 0, "tokens_por_rever": 0, "tokens_retirados": 1000, "tokens_retirados_agora": 1000, "tokens_devolucao_possivel": 1000}
+OK  caso 2, 1.a retirada: sai o da Ana; os 1000 da Dora estão gastos num pedido por fechar (devolução possível)
+OK  caso 2: retirado, mas continua na lista "a retirar" (há um pedido por fechar que gastou o prémio)
+OK  caso 2: o pedido é cancelado e a produção devolve os 1000 à Dora numa linha nova
+OK  caso 2: o convite está na lista "a retirar" (linhas novas por usar)
+{"estado": "retirado", "motivo": "devolvido depois", "por_rever": [], "tokens_gastos": 0, "tokens_premio": 2000, "tokens_por_usar": 0, "linhas_retiradas": 1, "tokens_expirados": 0, "tokens_por_rever": 0, "tokens_retirados": 2000, "tokens_retirados_agora": 1000, "tokens_devolucao_possivel": 0}
+OK  caso 2, 2.a retirada: sai a devolução (a Dora fica com 0; antes ficava com 1000 = 5 euros), 2000 retirados no total
+OK  caso 2: sai da lista e o histórico guarda as duas retiradas
+OK  caso 2: uma 3.a chamada não tira nada nem escreve outra retirada (idempotente)
+-- K5 caso C: gastos parciais com devolução, troco de uma devolução e check-in à parte
+
+OK  a Eva tem 1000 do prémio + 55 do check-in
+OK  a Eva gasta 300 e 200 (fica com 500 de troco + 55)
+OK  o pedido dos 300 é cancelado e devolvido (855)
+OK  a Eva gasta 700 (o troco de 500 e 200 da devolução: fica um troco de 100 + 55)
+{"estado": "retirado", "motivo": "pedido reembolsado", "por_rever": [], "tokens_gastos": 900, "tokens_premio": 2000, "tokens_por_usar": 0, "linhas_retiradas": 2, "tokens_expirados": 0, "tokens_por_rever": 0, "tokens_retirados": 1100, "tokens_retirados_agora": 1100, "tokens_devolucao_possivel": 200}
+OK  caso C: saem 1000 da Ana + 100 de troco da Eva; 900 gastos (700 entregues + 200 num pedido por fechar); a Eva fica com os 55 do check-in
+OK  caso C: continua na lista (200 gastos num pedido por fechar)
+OK  caso C: o pedido dos 200 é cancelado e devolvido (255)
+{"estado": "retirado", "motivo": "devolvido depois", "por_rever": [], "tokens_gastos": 700, "tokens_premio": 2000, "tokens_por_usar": 0, "linhas_retiradas": 1, "tokens_expirados": 0, "tokens_por_rever": 0, "tokens_retirados": 1300, "tokens_retirados_agora": 200, "tokens_devolucao_possivel": 0}
+OK  caso C: a 2.a retirada tira os 200 devolvidos; a Eva fica com os 55 do check-in intactos e o convite sai da lista
+OK  nenhuma linha de tokens de pedido nem de check-in foi retirada
+OK  as contas do prémio não se chamam de fora (cliente e anónimo: 42501)
+
+FIM (correções): todas as afirmações passaram
+== bloco PROVA EM ROLLBACK do fim da PROPOSTA (descomentado, tal como o dono o correria)
+RESULT 1.a={"estado": "pago", "tokens_amigo": 1000, "tokens_convida": 1000} | 2.a={"estado": "ignorado", "motivo": "ja_tratado"} | pedido de teste={"estado": "ignorado", "motivo": "pedido_de_teste"} | tokens de quem convida: +1000 | tokens do amigo: +1000
+OK  o bloco em rollback não deixou nada escrito (linhas de tokens/convites/antifraude: 132/77/75 antes, 132/77/75 depois)
+== REVISOR: REVERTER com a parte opcional (tirar tudo)
+OK  REVERTER (com a parte opcional): saem as funções, tabelas, colunas e definições novas; as 5 definições antigas ficam
+
+t
+signed_up
+t
+
+OK  sem nada do bloco, o programa antigo continua a registar e a pagar (100 + 100), sem erros: nenhum crédito já dado foi apagado

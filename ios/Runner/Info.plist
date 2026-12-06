@@ -124,6 +124,8 @@
 		<string>maps</string>
 		<string>comgooglemaps</string>
 		<string>mailto</string>
+		<!-- nota-90 A2 (05/12/2026): botão "SMS" do ecrã Convidar amigos. -->
+		<string>sms</string>
 	</array>
 
 	<!-- Missão ios-lancamento (2026-09-07): a app só fala HTTPS (Supabase,

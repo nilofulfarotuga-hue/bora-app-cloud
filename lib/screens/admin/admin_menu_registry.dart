@@ -1162,11 +1162,11 @@ List<AdminMenuSection> adminMenuSections() => [
     AdminMenuItem(
       id: 'clientes_referrals',
       title: 'Referrals',
-      subtitle: 'Ver os convites entre amigos (quem convidou e quem entrou), dar um código de convite a alguém e exportar',
+      subtitle: 'Ver os convites entre amigos (quem convidou e quem entrou), dar um código de convite a alguém e exportar. Convite por link: ligar ou desligar, prêmios e tetos, funil de cliques por pessoa',
       icon: Icons.card_giftcard,
       color: Colors.purple,
       builder: () => const AdminReferralsScreen(),
-      keywords: const ['amigos', 'convidou', 'convites', 'entre', 'entrou', 'quem', 'referrals'],
+      keywords: const ['amigos', 'cliques', 'convidou', 'convite', 'convites', 'entre', 'entrou', 'funil', 'link', 'premios', 'quem', 'referrals', 'tetos'],
     ),
     AdminMenuItem(
       id: 'clientes_enviar_notificacao',

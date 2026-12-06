@@ -184,6 +184,7 @@ import 'admin_fecho_mensal_screen.dart';
 import 'admin_alergenos_screen.dart';
 import 'admin_relatorio_semanal_screen.dart';
 import 'admin_cartao_fidelidade_screen.dart';
+import 'admin_caminho_casa_screen.dart';
 
 /// Registo ÚNICO do menu do painel admin (PT-BR).
 ///
@@ -848,6 +849,17 @@ List<AdminMenuSection> adminMenuSections() => [
       color: Colors.orange,
       builder: () => const AdminDispatchSettingsScreen(),
       keywords: const ['chamada', 'chegam', 'como', 'configuracoes', 'desligados', 'despacho', 'distancias', 'entregadores', 'pedidos', 'reforco', 'regras', 'tempos'],
+    ),
+    // 06/12/2026 (nota-90 B25): "A caminho de casa" do estafeta.
+    AdminMenuItem(
+      id: 'entregas_caminho_casa',
+      title: 'A caminho de casa (estafeta)',
+      subtitle: 'O entregador marca o destino (casa) e recebe primeiro os pedidos nesse sentido: ver quem usou, ligar e desligar, vezes por dia, duração, km de avanço e desvio, exportar CSV',
+      icon: Icons.home_outlined,
+      color: Colors.green,
+      builder: () => const AdminCaminhoCasaScreen(),
+      keywords: const ['caminho', 'casa', 'destino', 'estafeta', 'entregador', 'despacho', 'sentido', 'preferencia', 'voltar'],
+      badge: 'novo',
     ),
     ],
   ),

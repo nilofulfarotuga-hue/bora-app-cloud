@@ -123,6 +123,11 @@ class InterruptoresApp {
   // DESLIGADO: sem resposta do servidor o botão não aparece. Não mexe em
   // nenhum valor cobrado; o pagamento é o mesmo PaymentIntent do cartão.
   static const applePay = 'feature_apple_pay';
+  // nota-90 B25 (06/12/2026): "A caminho de casa" na app do estafeta (marca o
+  // destino e recebe primeiro os pedidos nesse sentido). Mexe no despacho, por
+  // isso nasce DESLIGADO: sem resposta do servidor o atalho não aparece, e o
+  // servidor também recusa e ignora o destino enquanto estiver desligado.
+  static const caminhoCasa = 'feature_caminho_casa';
 
   /// Valor de recurso quando o servidor não responde.
   static const Map<String, Object> _recurso = <String, Object>{
@@ -167,6 +172,7 @@ class InterruptoresApp {
     inicioVivoEventos: true,
     inicioVivoParaTi: true,
     applePay: false,
+    caminhoCasa: false,
   };
 
   final Map<String, Object?> _cache = <String, Object?>{};

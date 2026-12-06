@@ -3,8 +3,12 @@ NOTICE:  role "authenticator" has already been granted membership in role "anon"
 NOTICE:  role "authenticator" has already been granted membership in role "authenticated" by role "postgres"
 NOTICE:  role "authenticator" has already been granted membership in role "service_role" by role "postgres"
 == PROPOSTA, 1.a vez
+NOTICE:  column "relogio_origem" of relation "pedido_promessas" already exists, skipping
+NOTICE:  column "mes_pago" of relation "garantia_pontualidade_pagamentos" already exists, skipping
 NOTICE:  trigger "zzzzz_pedido_promessa_gravar" for relation "public.orders" does not exist, skipping
+NOTICE:  trigger "zzzzz_pedido_promessa_pago" for relation "public.orders" does not exist, skipping
 NOTICE:  trigger "zzzzz_pedido_promessa_adiar" for relation "public.orders" does not exist, skipping
+NOTICE:  trigger "zzzzz_pedido_promessa_avisar" for relation "public.orders" does not exist, skipping
 == PROPOSTA, 2.a vez (idempotente)
 NOTICE:  relation "tempos_justos_lojas" already exists, skipping
 NOTICE:  relation "tempos_justos_corridas" already exists, skipping
@@ -13,10 +17,14 @@ NOTICE:  relation "tempos_justos_referencias_loja_uq" already exists, skipping
 NOTICE:  relation "tempos_justos_referencias_tipo_uq" already exists, skipping
 NOTICE:  relation "tempos_justos_erros" already exists, skipping
 NOTICE:  relation "pedido_promessas" already exists, skipping
+NOTICE:  column "relogio_origem" of relation "pedido_promessas" already exists, skipping
 NOTICE:  relation "pedido_promessas_user_idx" already exists, skipping
 NOTICE:  relation "garantia_pontualidade_pagamentos" already exists, skipping
+NOTICE:  column "mes_pago" of relation "garantia_pontualidade_pagamentos" already exists, skipping
+NOTICE:  relation "garantia_pontualidade_mes_idx" already exists, skipping
 NOTICE:  relation "garantia_pontualidade_um_por_dia" already exists, skipping
 NOTICE:  relation "garantia_pontualidade_dia_idx" already exists, skipping
+NOTICE:  fecho_contabilista_extras já tem a categoria da garantia
 == afirmacoes
 OK  as datas da prova: sábado ao jantar é dia 6, faixa jantar
 OK  FAIXAS: manhã 06–12, almoço 12–15, tarde 15–19, jantar 19–22, noite 22–06 (hora de Lisboa)
@@ -31,6 +39,8 @@ OK  ROBÔ: sábado ao jantar na loja-dados: 10 entregas, total mediana 39,0 e P8
 OK  ROBÔ: os outros três tempos: aceitação 2 min, preparação até sair 18 min, recolha 10 min
 OK  ROBÔ: loja inteira (todos os dias, todas as faixas): 12 entregas, sem estrada 31,4 e 38,0
 OK  ROBÔ: a corrida ficou registada
+OK  SEMENTES CONFERIDAS COM PRODUÇÃO: restaurante 40–55 (52 entregas), supermercado 40–65 (22), festas 60–70 (sobe, só 5); farmácia, loja e beleza ficam por conferir
+OK  SEMENTES REAIS: restaurante sem dados promete 40–55, supermercado 40–65, e a loja rápida (dados de 20–30) nunca abaixo de 40–55
 OK  PROMESSA: loja com dados, sábado ao jantar: 33,4+5,6=39→40 e 38,8+5,6=44,4→45, fim pelo menos 10 min depois = 40–50
 OK  PROMESSA: terça ao almoço só tem 2 entregas (menos de 8): usa a loja inteira = 35–45
 OK  PROMESSA: SÁBADO AO JANTAR NO McDONALD'S (cadeia, sem dados): nunca menos de 40–50
@@ -346,6 +356,27 @@ EXEMPLO sábado ao jantar · Supermercado: 45–60 min (referencia_tipo)
 EXEMPLO sábado ao jantar · Tasca com Dados: 40–50 min (dia_faixa)
 40000000-0000-0000-0000-000000000004
 OK  ADMIN: pode mandar recalcular os tempos à mão
+
+OK  RELÓGIO: MB WAY por aprovar NÃO tem promessa ainda; dinheiro e cartão já pago têm-na desde a criação
+OK  RELÓGIO: o MB WAY aprovado 10 min depois de criado ganha a promessa NESSE momento (os 10 min de espera não contam); o que falhou nunca a ganha
+OK  RELÓGIO: dinheiro que passa a "pago" não mexe na promessa (o relógio continua na criação)
+OK  RELÓGIO: com um erro ao gravar a promessa no pagamento, o pagamento fica confirmado na mesma e o erro fica registado
+OK  RELÓGIO: o robô mede o MB WAY desde o pagamento (30 min), não desde a criação (40 min): a promessa e a medição contam igual
+OK  TETO DO MÊS: cada decisão fica com o mês de Lisboa em que foi tomada (mes_pago = este mês)
+
+
+OK  TETO DO MÊS: 50 000 tokens pagos no mês PASSADO (mesmo com entrega no dia de hoje) não contam: com espaço para 200 neste mês, paga
+
+
+OK  TETO DO MÊS: os 200 tokens dados ESTE mês por uma entrega do último dia do mês passado contam para ESTE mês (teto cheio: não paga); o painel soma igual
+OK  TETO DO MÊS: o aviso "teto atingido" é o do mês em que se paga, e continua UM só
+
+OK  FECHO: a PROPOSTA (aplicada 2 vezes) acrescentou a linha da garantia UMA vez ao fecho do contabilista
+OK  FECHO: os tokens da garantia aparecem em "garantia_pontualidade" (tokens e euros certos) e "outros" fica só com o que é mesmo outro
+
+OK  AVISO: "+ minutos" da loja: a promessa anda, mas o cliente recebe UM aviso só (o da loja), não dois
+OK  AVISO: a loja muda a hora sem avisar (2 vezes na mesma transação): o cliente recebe UM aviso, com a hora final
+OK  AVISO: com um erro no aviso (no fim da transação), a hora nova da loja fica gravada na mesma e o erro fica registado
 FIM: todas as afirmações passaram
 == bloco PROVA EM ROLLBACK da PROPOSTA (numa base limpa, interruptores desligados)
 psql:bloco-da-proposta:40: ERROR:  RESULT pedidos_na_prova=2 atrasado=pago tokens=200 token_criado=t a_horas=sem linha (certo) segunda_corrida_pagos=0 (1.a corrida: {"ok": true, "ativa": true, "pagos": 1, "motivo": null, "vistos": 1})

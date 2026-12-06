@@ -350,9 +350,13 @@ declare
   v_extras numeric;
   v_markup numeric;
 begin
+  -- Só leitura do preço para o limite: a promoção é vista pelo id do argumento,
+  -- e a troca do preço no checkout continua só na migração autorizada (c4).
   select coalesce(
-           (select round(p.discount_price::numeric, 2) from public.products p
-             where p.id = p_product_id and public.product_promocao_ativa(p.id)),
+           case when public.product_promocao_ativa(p_product_id) then
+             (select round(p.discount_price::numeric, 2) from public.products p
+               where p.id = p_product_id)
+           end,
            (select p.price from public.products p where p.id = p_product_id),
            0)
     into v_base;

@@ -1544,6 +1544,25 @@ void main() {
       codigo = sql.split('\n').where((l) => !l.trimLeft().startsWith('--')).join('\n');
     });
 
+    // 06/12/2026: o preço do grupo só serve para o limite por pessoa. A
+    // proposta não mexe no checkout (create_order) nem repete a troca do preço
+    // que só a migração autorizada c4 tem; vê a promoção pelo id do argumento.
+    test('o preço do limite lê a promoção sem tocar no checkout', () {
+      expect(codigo, isNot(contains('product_promocao_ativa(p.id)')));
+      expect(RegExp(r'create or replace function public\.create_order').hasMatch(codigo),
+          isFalse);
+      final preco = RegExp(
+              r'create or replace function public\._pedido_grupo_preco_cents[\s\S]*?\$fn\$;')
+          .firstMatch(codigo)!
+          .group(0)!;
+      expect(preco, contains('public.product_promocao_ativa(p_product_id)'));
+      expect(preco, contains('round(p.discount_price::numeric, 2)'));
+      expect(preco, contains('stable'));
+      expect(preco, isNot(matches(RegExp(r'\b(insert|update|delete)\b'))));
+      expect(codigo,
+          contains('revoke all on function public._pedido_grupo_preco_cents(text, jsonb, boolean) from public, anon, authenticated;'));
+    });
+
     test('as três tabelas nascem com RLS e fechadas: só as funções lhes mexem', () {
       for (final tabela in ['pedido_grupo', 'pedido_grupo_pessoas', 'pedido_grupo_itens']) {
         expect(

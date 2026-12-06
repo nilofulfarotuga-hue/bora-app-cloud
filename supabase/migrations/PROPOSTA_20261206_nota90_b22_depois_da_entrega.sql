@@ -17,15 +17,17 @@
 --      Interruptor: feature_cupoes_loja (nasce false).
 --   3. QUEM PAGA (a conta, cupão C em cêntimos):
 --        cliente  paga  total − C
---        loja     recebe parte_da_loja − C   (linha 'cupao_loja' NEGATIVA no razão)
+--        loja     recebe parte_da_loja − C   (linha NEGATIVA na tabela nova cupoes_loja_razao)
 --        Bora     igual (comissão e taxas não mudam)
 --        estafeta igual
 --      Igual ao cartão de fidelidade (PROPOSTA_20261205_cartao_fidelidade_b4_pagamento.sql),
 --      que já está em produção e foi o molde.
 --   4. ACERTO SEMANAL (aditivo): coluna nova partner_weekly_settlements.cupoes_loja_total e
---      um remendo por âncoras ao compute_partner_weekly_settlement que SOMA a linha
---      'cupao_loja' (negativa) ao líquido, ao lado da embalagem e do cartão de fidelidade.
---      Nada do que lá está é tirado nem mudado. Razão: só se ACRESCENTA (nunca UPDATE/DELETE).
+--      um remendo por âncoras ao compute_partner_weekly_settlement que SOMA as linhas da
+--      cupoes_loja_razao (negativas) ao líquido, ao lado da embalagem e do cartão de fidelidade.
+--      Nada do que lá está é tirado nem mudado. Razão próprio: só se ACRESCENTA.
+--      Versão SEM DROP (06/12/2026 21:15): ledger_entries e a sua restrição de tipos NÃO são
+--      tocados (antes trocava-se a ledger_entries_type_check, o que pedia um DROP CONSTRAINT).
 --      post_order_to_ledger e apply_order_financial_split NÃO são tocados.
 --
 -- O que NÃO está aqui (POR-DECIDIR.md do bloco, com o desenho exato e âncoras conferidas):
@@ -162,20 +164,32 @@ revoke insert, update, delete, truncate on public.parceiro_agradecimentos, publi
   public.cupoes_loja_clientes from authenticated;
 grant select on public.parceiro_agradecimentos, public.cupoes_loja, public.cupoes_loja_clientes to authenticated;
 
-drop policy if exists parceiro_agradecimentos_ver on public.parceiro_agradecimentos;
-create policy parceiro_agradecimentos_ver on public.parceiro_agradecimentos for select to authenticated
-  using (user_id = auth.uid() or public._b22_dono_da_loja(restaurant_id));
+do $pol$ begin
+  if not exists (select 1 from pg_policies where schemaname = 'public'
+                   and tablename = 'parceiro_agradecimentos' and policyname = 'parceiro_agradecimentos_ver') then
+    create policy parceiro_agradecimentos_ver on public.parceiro_agradecimentos for select to authenticated
+      using (user_id = auth.uid() or public._b22_dono_da_loja(restaurant_id));
+  end if;
+end $pol$;
 
-drop policy if exists cupoes_loja_ver on public.cupoes_loja;
-create policy cupoes_loja_ver on public.cupoes_loja for select to authenticated
-  using (public._b22_dono_da_loja(restaurant_id)
-         or exists (select 1 from public.cupoes_loja_clientes cc
-                     where cc.cupao_id = cupoes_loja.id and cc.user_id = auth.uid()));
+do $pol$ begin
+  if not exists (select 1 from pg_policies where schemaname = 'public'
+                   and tablename = 'cupoes_loja' and policyname = 'cupoes_loja_ver') then
+    create policy cupoes_loja_ver on public.cupoes_loja for select to authenticated
+      using (public._b22_dono_da_loja(restaurant_id)
+             or exists (select 1 from public.cupoes_loja_clientes cc
+                         where cc.cupao_id = cupoes_loja.id and cc.user_id = auth.uid()));
+  end if;
+end $pol$;
 
 -- O cliente vê os SEUS cupões; a loja não vê quem recebeu (só contagens pela função).
-drop policy if exists cupoes_loja_clientes_ver on public.cupoes_loja_clientes;
-create policy cupoes_loja_clientes_ver on public.cupoes_loja_clientes for select to authenticated
-  using (user_id = auth.uid() or public.is_admin());
+do $pol$ begin
+  if not exists (select 1 from pg_policies where schemaname = 'public'
+                   and tablename = 'cupoes_loja_clientes' and policyname = 'cupoes_loja_clientes_ver') then
+    create policy cupoes_loja_clientes_ver on public.cupoes_loja_clientes for select to authenticated
+      using (user_id = auth.uid() or public.is_admin());
+  end if;
+end $pol$;
 
 -- 4. AGRADECER ---------------------------------------------------------------------------
 create or replace function public.parceiro_pedidos_para_agradecer(p_restaurant_id text)
@@ -488,11 +502,24 @@ end $$;
 revoke all on function public.cupao_loja_usar_no_pedido(uuid, text, text, int, int) from public, anon, authenticated;
 grant execute on function public.cupao_loja_usar_no_pedido(uuid, text, text, int, int) to service_role;
 
--- 7. Razão: tipo novo 'cupao_loja' (só acrescenta) + entregue → a loja paga; cancelado → volta
-alter table public.ledger_entries drop constraint if exists ledger_entries_type_check;
-alter table public.ledger_entries add constraint ledger_entries_type_check
-  check (type = any (array['earning', 'cash_adjustment', 'commission', 'payout',
-                           'deposit_volta', 'embalagem', 'cartao_fidelidade', 'cupao_loja']));
+-- 7. Razão próprio do cupão: entregue → a loja paga; cancelado → o cupão volta.
+-- Versão SEM DROP (regra da Claude.ai, 06/12/2026 21:15): a restrição ledger_entries_type_check
+-- de produção NÃO é trocada (trocá-la obrigava a um DROP CONSTRAINT). Em vez de um tipo novo
+-- 'cupao_loja' no ledger_entries, cada cupão gasto num pedido entregue fica numa tabela NOVA,
+-- só de acrescentar (uma linha por pedido), e o acerto semanal soma-a dali.
+create table if not exists public.cupoes_loja_razao (
+  order_id      text primary key,
+  restaurant_id text not null,
+  cupao_cliente_id uuid not null,
+  amount        numeric not null check (amount < 0),
+  criado_em     timestamptz not null default now()
+);
+create index if not exists cupoes_loja_razao_loja_idx on public.cupoes_loja_razao (restaurant_id, criado_em desc);
+comment on table public.cupoes_loja_razao is
+  'B22: cupões da loja gastos em pedidos entregues (valor negativo: a loja paga). Só se acrescenta; o acerto semanal soma daqui.';
+alter table public.cupoes_loja_razao enable row level security;
+revoke all on public.cupoes_loja_razao from public, anon, authenticated;
+grant all on public.cupoes_loja_razao to service_role;
 
 create or replace function public._cupao_loja_no_razao()
 returns trigger language plpgsql security definer set search_path to 'public' as $$
@@ -513,10 +540,9 @@ begin
             or public.pedido_parceiro_chamou(new.is_partner_store, new.order_type, new.user_id)) then
       return new;
     end if;
-    insert into public.ledger_entries (user_id, user_type, order_id, amount, type, reference)
-    values (new.restaurant_id::text, 'restaurant', new.id::uuid,
-            -round(v_cc.desconto_cents / 100.0, 2), 'cupao_loja', 'cupao_loja')
-    on conflict (order_id, user_id, type, reference) do nothing;
+    insert into public.cupoes_loja_razao (order_id, restaurant_id, cupao_cliente_id, amount)
+    values (new.id::text, new.restaurant_id::text, v_cc.id, -round(v_cc.desconto_cents / 100.0, 2))
+    on conflict (order_id) do nothing;
   elsif new.status in ('cancelled', 'rejected') then
     update public.cupoes_loja_clientes
        set estado = 'ativo', usado_no_order_id = null, usado_em = null, desconto_cents = null
@@ -530,12 +556,17 @@ exception when others then
 end $$;
 revoke all on function public._cupao_loja_no_razao() from public, anon, authenticated;
 
-drop trigger if exists orders_cupao_loja_razao on public.orders;
-create trigger orders_cupao_loja_razao
-  after update of status on public.orders
-  for each row
-  when (new.status is distinct from old.status and new.status in ('delivered', 'cancelled', 'rejected'))
-  execute function public._cupao_loja_no_razao();
+-- Gatilho só nasce se ainda não existir (idempotente, sem DROP).
+do $trg$ begin
+  if not exists (select 1 from pg_trigger
+                  where tgname = 'orders_cupao_loja_razao' and tgrelid = 'public.orders'::regclass) then
+    create trigger orders_cupao_loja_razao
+      after update of status on public.orders
+      for each row
+      when (new.status is distinct from old.status and new.status in ('delivered', 'cancelled', 'rejected'))
+      execute function public._cupao_loja_no_razao();
+  end if;
+end $trg$;
 
 -- 8. Acerto semanal da loja: coluna nova + remendo ADITIVO por âncoras -----------------------
 alter table public.partner_weekly_settlements
@@ -573,11 +604,10 @@ E'  v_fidelidade numeric := 0; -- 05/12/2026 cartão de fidelidade: prémios que
 
 E'  v_net := ROUND(v_share + v_deposit + v_embalagem + v_fidelidade - v_cash_partner - v_extra_receitas, 2);',
 E'  -- 06/12/2026 B22: os cupões da loja descontados aos clientes saem da parte da loja (linha própria).\n' ||
-E'  SELECT COALESCE(SUM(le.amount), 0) INTO v_cupoes_loja\n' ||
-E'    FROM public.ledger_entries le\n' ||
-E'    JOIN public.orders o ON o.id = le.order_id::text\n' ||
-E'   WHERE le.user_type = ''restaurant'' AND le.type = ''cupao_loja''\n' ||
-E'     AND o.restaurant_id = p_partner_id\n' ||
+E'  SELECT COALESCE(SUM(cr.amount), 0) INTO v_cupoes_loja\n' ||
+E'    FROM public.cupoes_loja_razao cr\n' ||
+E'    JOIN public.orders o ON o.id = cr.order_id\n' ||
+E'   WHERE o.restaurant_id = p_partner_id\n' ||
 E'     AND o.status = ''delivered''\n' ||
 E'     AND o.delivered_at >= v_bounds.week_start\n' ||
 E'     AND o.delivered_at <= v_bounds.week_end;\n' ||

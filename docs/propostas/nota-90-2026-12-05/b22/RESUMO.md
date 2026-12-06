@@ -3,6 +3,14 @@
 Ramo `ai/2026-12-06-nota-90-b22`. ⚠️ Mexe em dinheiro (cupões pagos pela loja): a PROPOSTA
 **não foi aplicada** em produção; tudo nasce DESLIGADO.
 
+
+> **Atualização 06/12/2026 (fase 3, sem DROP).** A PROPOSTA já não troca a restrição
+> `ledger_entries_type_check` (pedia um DROP CONSTRAINT, e o Supabase pedia confirmação humana).
+> O cupão gasto num pedido entregue fica na tabela NOVA `cupoes_loja_razao` (uma linha por pedido,
+> valor negativo, só de acrescentar) e o acerto semanal soma dali. O `ledger_entries` não é tocado.
+> Onde este resumo diz "linha `cupao_loja` no razão", leia-se "linha na `cupoes_loja_razao`".
+> Políticas e o gatilho nascem dentro de `if not exists`. Ver `../fase3-sem-drop/PARTES.md`.
+
 ## O que faz
 
 - **Agradecer ao cliente.** No separador Loja da app do parceiro aparece "Depois da entrega".

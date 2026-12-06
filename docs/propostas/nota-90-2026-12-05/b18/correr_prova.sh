@@ -3,8 +3,8 @@
 #   service postgresql start
 #   bash docs/propostas/nota-90-2026-12-05/b18/correr_prova.sh
 # 1) Confere (em Python, sem base) que _producao_funcoes_acerto.sql é cópia FIEL das duas funções
-#    de acerto de produção (md5 de pg_get_functiondef lido a 06/12/2026) e que a PROPOSTA do acerto
-#    é essa cópia + só linhas acrescentadas (mostra a diferença).
+#    de acerto de produção (md5 de pg_get_functiondef lido a 06/12/2026) e que o remendo por âncoras
+#    da PROPOSTA do acerto, simulado sobre essa cópia, só acrescenta linhas (mostra a diferença).
 # 2) Base descartável prova_b18: base de brincar + PROPOSTA do destaque DUAS vezes (idempotente)
 #    + a definição e a função nova da linha do acerto (_destaque_total_semana), e corre a prova
 #    do princípio ao fim dentro de uma transação que acaba em ROLLBACK.
@@ -31,15 +31,33 @@ for bloco in copia.split('$function$;\n')[:2]:
     assert m == prod[nome], (nome, m)
     print(f'OK copia fiel de {nome}: md5 {m} = producao')
 prop = open(sys.argv[2], encoding='utf-8').read()
-prop = prop[prop.index('CREATE OR REPLACE FUNCTION public.compute_partner_weekly_settlement'):prop.index('-- (as permissões')]
-dif = [l for l in difflib.unified_diff(copia.splitlines(), prop.splitlines(), lineterm='', n=0)
+# Versão sem DROP: a PROPOSTA já não traz cópia inteira; traz pares (âncora, troca) que só
+# ACRESCENTAM. Simula-se aqui o remendo sobre a cópia de produção e mostra-se a diferença.
+import re
+bloco = prop[prop.index("_remendar_b18('public.compute_partner_weekly_settlement"):]
+bloco = bloco[bloco.index('array[') + 6:bloco.index(']);')]
+itens, atual = [], []
+for tok in re.finditer(r"E'((?:[^']|'')*)'|(\|\|)|(,)", bloco):
+    if tok.group(1) is not None:
+        atual.append(tok.group(1).replace("''", "'").replace('\\n', '\n'))
+    elif tok.group(3):
+        itens.append(''.join(atual)); atual = []
+itens.append(''.join(atual))
+assert len(itens) % 2 == 0, len(itens)
+compute = copia.split('$function$;\n')[0]
+novo = compute
+for i in range(0, len(itens), 2):
+    assert novo.count(itens[i]) == 1, ('ancora', i // 2 + 1, novo.count(itens[i]))
+    novo = novo.replace(itens[i], itens[i + 1])
+dif = [l for l in difflib.unified_diff(compute.splitlines(), novo.splitlines(), lineterm='', n=0)
        if l[:1] in '+-' and not l.startswith(('+++', '---'))]
 tiradas = [l for l in dif if l.startswith('-')]
-# As únicas linhas "tiradas" são as que ganham um termo novo no fim (mesma linha + acrescento).
 postas = [a[1:] for a in dif if a.startswith('+')]
+# Linhas "tiradas" só as que ganham um prefixo novo (mesma linha com acrescento à frente).
 for l in tiradas:
-    assert any(a.replace(' + v_destaque', '').rstrip(',') == l[1:].rstrip(',') for a in postas), l
-assert len(tiradas) == 3, tiradas
+    assert any(a.endswith(l[1:].lstrip()) for a in postas), l
+assert len(tiradas) == 2, tiradas
+print(f'OK remendo do B18: {len(itens) // 2} ancoras, cada uma 1 vez, so acrescenta')
 print('Diferenca PROPOSTA - producao (so acrescenta):')
 print('\n'.join('   ' + l for l in dif))
 PY

@@ -109,9 +109,13 @@ $$;
 revoke all on function public._menu_ia_dono(text) from public, anon;
 grant execute on function public._menu_ia_dono(text) to authenticated, service_role;
 
-drop policy if exists menu_ia_sugestoes_dono_le on public.menu_ia_sugestoes;
-create policy menu_ia_sugestoes_dono_le on public.menu_ia_sugestoes
-  for select to authenticated using ((select public._menu_ia_dono(restaurant_id)));
+do $pol$ begin
+  if not exists (select 1 from pg_policies where schemaname = 'public'
+                   and tablename = 'menu_ia_sugestoes' and policyname = 'menu_ia_sugestoes_dono_le') then
+    create policy menu_ia_sugestoes_dono_le on public.menu_ia_sugestoes
+      for select to authenticated using ((select public._menu_ia_dono(restaurant_id)));
+  end if;
+end $pol$;
 -- Sem políticas de escrita: só as funções abaixo escrevem.
 revoke all on public.menu_ia_sugestoes from anon;
 revoke insert, update, delete, truncate on public.menu_ia_sugestoes from authenticated;

@@ -2,6 +2,13 @@
 
 Ramo `ai/2026-12-06-nota-90-b18` · 06/12/2026 · nada aplicado em produção.
 
+
+> **Atualização 06/12/2026 (fase 3, sem DROP).** O acerto já não traz a cópia inteira do
+> `compute_partner_weekly_settlement`: é um remendo por âncoras (só acrescenta), que convive com o
+> remendo do B22 (cupões da loja). Antes, aplicar o B18 depois do B22 apagava a linha dos cupões do
+> acerto. O `reverter_acerto.sql` desfaz só o remendo do B18. Prova dos dois juntos:
+> `../fase3-sem-drop/correr_prova_b22_b18_juntos.sh`.
+
 ## O que faz
 
 - **Parceiro (app, PT-PT):** separador "Loja" → cartão "Destaque Bora" (só aparece com o interruptor

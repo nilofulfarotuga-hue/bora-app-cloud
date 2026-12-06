@@ -5,7 +5,7 @@
 -- disto: basta desligar feature_agradecer_cliente / feature_cupoes_loja no painel.
 --
 -- O que faz, por ordem (tudo numa transação: ou volta tudo, ou nada):
---   0. RECUSA correr se algum cupão já foi gasto (linha 'cupao_loja' no razão ou cupão
+--   0. RECUSA correr se algum cupão já foi gasto (linha na cupoes_loja_razao ou cupão
 --      'usado'): aí já houve dinheiro descontado a uma loja e tirar a linha do acerto
 --      esconderia esse valor. Resolve-se primeiro, pedido a pedido.
 --   1. Desliga os três interruptores.
@@ -13,12 +13,12 @@
 --   3. compute_partner_weekly_settlement volta EXATAMENTE ao que era: o remendo do B22
 --      desfeito pelas mesmas âncoras, ao contrário (cada uma tem de aparecer uma vez; se
 --      não aparecer, rebenta e nada muda). A prova compara o md5 de antes e de depois.
---   4. ledger_entries_type_check volta à lista de antes (sem 'cupao_loja').
+--   4. (versão sem DROP: a ledger_entries_type_check nunca foi trocada, nada a desfazer.)
 --   5. Tira a coluna partner_weekly_settlements.cupoes_loja_total (pela trava do passo 0
 --      só tem zeros).
 --   6. Tira as políticas RLS e as funções do bloco.
 --   FICAM (nunca se apagam dados sem backup bkp_<nome>_AAAAMMDD): as 3 tabelas
---   parceiro_agradecimentos, cupoes_loja e cupoes_loja_clientes (com RLS ligada e sem
+--   parceiro_agradecimentos, cupoes_loja, cupoes_loja_clientes e cupoes_loja_razao (com RLS ligada e sem
 --   políticas = ninguém da app as lê), as notificações já enviadas e as 8 definições de
 --   platform_settings (desligadas, não fazem nada sem as funções).
 --
@@ -30,7 +30,7 @@ begin;
 -- 0. Trava: dinheiro já mexido.
 do $$
 begin
-  if exists (select 1 from public.ledger_entries where type = 'cupao_loja')
+  if exists (select 1 from public.cupoes_loja_razao)
      or exists (select 1 from public.cupoes_loja_clientes where estado = 'usado') then
     raise exception 'B22: há cupões já gastos (razão ou cupoes_loja_clientes usado). Resolver um a um antes de reverter — nada mudou.';
   end if;
@@ -74,11 +74,10 @@ E'  v_fidelidade numeric := 0; -- 05/12/2026 cartão de fidelidade: prémios que
 E'  v_fidelidade numeric := 0; -- 05/12/2026 cartão de fidelidade: prémios que a loja paga (negativo)\n',
 
 E'  -- 06/12/2026 B22: os cupões da loja descontados aos clientes saem da parte da loja (linha própria).\n' ||
-E'  SELECT COALESCE(SUM(le.amount), 0) INTO v_cupoes_loja\n' ||
-E'    FROM public.ledger_entries le\n' ||
-E'    JOIN public.orders o ON o.id = le.order_id::text\n' ||
-E'   WHERE le.user_type = ''restaurant'' AND le.type = ''cupao_loja''\n' ||
-E'     AND o.restaurant_id = p_partner_id\n' ||
+E'  SELECT COALESCE(SUM(cr.amount), 0) INTO v_cupoes_loja\n' ||
+E'    FROM public.cupoes_loja_razao cr\n' ||
+E'    JOIN public.orders o ON o.id = cr.order_id\n' ||
+E'   WHERE o.restaurant_id = p_partner_id\n' ||
 E'     AND o.status = ''delivered''\n' ||
 E'     AND o.delivered_at >= v_bounds.week_start\n' ||
 E'     AND o.delivered_at <= v_bounds.week_end;\n' ||
@@ -98,11 +97,7 @@ E'    ''cartao_fidelidade_total'', v_fidelidade,\n    ''cupoes_loja_total'', v_c
 E'    ''cartao_fidelidade_total'', v_fidelidade,\n'
 ]);
 
--- 4. Tipos do razão: a lista de antes (PROPOSTA_20261205_cartao_fidelidade_b4_pagamento.sql).
-alter table public.ledger_entries drop constraint if exists ledger_entries_type_check;
-alter table public.ledger_entries add constraint ledger_entries_type_check
-  check (type = any (array['earning', 'cash_adjustment', 'commission', 'payout',
-                           'deposit_volta', 'embalagem', 'cartao_fidelidade']));
+-- 4. Tipos do razão: nada a fazer (a PROPOSTA sem DROP não troca a ledger_entries_type_check).
 
 -- 5. Coluna do acerto (só zeros, pela trava do passo 0).
 alter table public.partner_weekly_settlements drop column if exists cupoes_loja_total;

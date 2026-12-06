@@ -227,10 +227,12 @@ begin
     values ('loja-1', 'restaurant', v_pedido::uuid, 11.20, 'earning', 'order_delivered');
     update orders set status = 'delivered', delivered_at = now() where id = v_pedido;
 
-    assert (select amount from ledger_entries where order_id = v_pedido::uuid and type = 'cupao_loja') = -2.50,
-      'devia haver a linha cupao_loja de -2,50 no razão';
+    assert (select amount from cupoes_loja_razao where order_id = v_pedido) = -2.50,
+      'devia haver a linha de -2,50 na cupoes_loja_razao';
+    assert (select count(*) from ledger_entries where order_id = v_pedido::uuid and type <> 'earning') = 0,
+      'o ledger_entries não recebe linha do cupão (versão sem DROP)';
     update orders set status = 'delivered' where id = v_pedido; -- repetir não duplica
-    assert (select count(*) from ledger_entries where order_id = v_pedido::uuid and type = 'cupao_loja') = 1, 'duplicou';
+    assert (select count(*) from cupoes_loja_razao where order_id = v_pedido) = 1, 'duplicou';
 
     v_depois := public.compute_partner_weekly_settlement('loja-1', now(), true);
     assert (v_depois->>'cupoes_loja_total')::numeric = -2.50, 'acerto sem a linha: ' || v_depois::text;
@@ -244,7 +246,7 @@ begin
 
     raise exception 'RESULT %', jsonb_build_object(
       'pedido', v_pedido, 'desconto_cents', 250, 'cobrado_posto_a_mao', 14.50,
-      'razao_cupao_loja', (select amount from ledger_entries where order_id = v_pedido::uuid and type = 'cupao_loja'),
+      'razao_cupao_loja', (select amount from cupoes_loja_razao where order_id = v_pedido),
       'acerto_antes', v_antes->'net_balance', 'acerto_depois', v_depois->'net_balance',
       'cupoes_loja_total', v_depois->'cupoes_loja_total', 'direction', v_depois->'direction');
   exception when raise_exception then
@@ -256,6 +258,7 @@ end $$;
 \echo '== 9b. Depois do ROLLBACK nada ficou'
 do $$ begin
   assert (select count(*) from ledger_entries) = 0, 'ficou razão';
+  assert (select count(*) from cupoes_loja_razao) = 0, 'ficou razão do cupão';
   assert (select count(*) from partner_weekly_settlements) = 0, 'ficou acerto';
   assert (select count(*) from orders where id = '22222222-2222-2222-2222-000000000005') = 0, 'ficou o pedido de teste';
   assert (select value from platform_settings where key = 'cupoes_loja_desconto_no_pagamento') = 'false'::jsonb, 'ficou ligado';
@@ -276,6 +279,7 @@ do $$ declare r jsonb; begin
     assert (select estado from cupoes_loja_clientes where user_id = '00000000-0000-0000-0000-0000000000c2') = 'ativo',
       'o cupão devia voltar';
     assert (select count(*) from ledger_entries) = 0, 'cancelado não põe linha no razão';
+    assert (select count(*) from cupoes_loja_razao) = 0, 'cancelado não põe linha no razão do cupão';
     raise exception 'RESULT cancelado devolve o cupão';
   exception when raise_exception then
     if sqlerrm not like 'RESULT %' then raise; end if;

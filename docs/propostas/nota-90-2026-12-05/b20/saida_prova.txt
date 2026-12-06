@@ -1,8 +1,5 @@
 NOTICE:  database "prova_b20" does not exist, skipping
 == PROPOSTA, 1.a vez
-NOTICE:  policy "restaurant_members_ver" for relation "public.restaurant_members" does not exist, skipping
-NOTICE:  policy "products_equipa_menu_update" for relation "public.products" does not exist, skipping
-NOTICE:  policy "products_equipa_menu_insert" for relation "public.products" does not exist, skipping
 == PROPOSTA, 2.a vez (idempotente)
 NOTICE:  relation "restaurant_members" already exists, skipping
 NOTICE:  relation "restaurant_members_loja_email_uq" already exists, skipping

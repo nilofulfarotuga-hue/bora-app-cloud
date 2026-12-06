@@ -1,6 +1,5 @@
 NOTICE:  database "prova_b17" does not exist, skipping
 == PROPOSTA, 1.a vez
-NOTICE:  policy "menu_ia_sugestoes_dono_le" for relation "public.menu_ia_sugestoes" does not exist, skipping
 == PROPOSTA, 2.a vez (idempotente)
 NOTICE:  relation "menu_ia_sugestoes" already exists, skipping
 NOTICE:  relation "menu_ia_sugestoes_loja_idx" already exists, skipping
@@ -13,7 +12,7 @@ NOTICE:  OK 1
 == 2. Desligado: o serviço não consegue guardar sugestão
 NOTICE:  OK 2 {"ok": false, "motivo": "desligado"}
 == 3. Ligado: o serviço guarda a sugestão (etiquetas filtradas)
-NOTICE:  OK 3 {"id": "90f6fada-fa72-4e8b-80c4-eb89d1fe7f04", "ok": true, "descricao": "Bacalhau desfiado com batata palha, ovo e salsa, como se faz em Lisboa.", "etiquetas": ["picante", "vegetariano"]}
+NOTICE:  OK 3 {"id": "2802955d-317b-4c8d-affb-6cf55e2e33f2", "ok": true, "descricao": "Bacalhau desfiado com batata palha, ovo e salsa, como se faz em Lisboa.", "etiquetas": ["picante", "vegetariano"]}
 == 4. PRONTO (parte 1): a SUGERIDA é invisível ao cliente
 NOTICE:  OK 4 cliente vê description=Bacalhau e 0 sugestões
 NOTICE:  OK 4b anon sem acesso à tabela

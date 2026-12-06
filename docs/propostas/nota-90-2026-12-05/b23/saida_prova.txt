@@ -1,7 +1,5 @@
 NOTICE:  database "prova_b23" does not exist, skipping
 == PROPOSTA, 1.a vez
-NOTICE:  policy "partner_assistente_perguntas_dono_le" for relation "public.partner_assistente_perguntas" does not exist, skipping
-NOTICE:  policy "partner_assistente_perguntas_admin_le" for relation "public.partner_assistente_perguntas" does not exist, skipping
 == PROPOSTA, 2.a vez (idempotente)
 NOTICE:  relation "partner_assistente_perguntas" already exists, skipping
 NOTICE:  relation "partner_assistente_perguntas_loja_dia" already exists, skipping

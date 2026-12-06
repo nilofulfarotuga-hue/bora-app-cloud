@@ -51,18 +51,22 @@ revoke all on public.talao_cozinha_registo from public, anon, authenticated;
 grant select on public.talao_cozinha_registo to authenticated;
 revoke all on sequence public.talao_cozinha_registo_id_seq from public, anon, authenticated;
 
-drop policy if exists talao_registo_ler on public.talao_cozinha_registo;
-create policy talao_registo_ler on public.talao_cozinha_registo
-  for select to authenticated
-  using (
-    public.is_admin()
-    or exists (
-      select 1 from public.restaurants r
-      where r.id = talao_cozinha_registo.restaurant_id
-        -- dono por user_id OU user_ (as duas colunas, como _partner_owns_order)
-        and (r.user_id::text = auth.uid()::text or r.user_::text = auth.uid()::text)
-    )
-  );
+do $pol$ begin
+  if not exists (select 1 from pg_policies where schemaname = 'public'
+                   and tablename = 'talao_cozinha_registo' and policyname = 'talao_registo_ler') then
+    create policy talao_registo_ler on public.talao_cozinha_registo
+      for select to authenticated
+      using (
+        public.is_admin()
+        or exists (
+          select 1 from public.restaurants r
+          where r.id = talao_cozinha_registo.restaurant_id
+            -- dono por user_id OU user_ (as duas colunas, como _partner_owns_order)
+            and (r.user_id::text = auth.uid()::text or r.user_::text = auth.uid()::text)
+        )
+      );
+  end if;
+end $pol$;
 
 create or replace function public.talao_registar_impressao(
   p_restaurant_id text,

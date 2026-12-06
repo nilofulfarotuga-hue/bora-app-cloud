@@ -134,14 +134,18 @@ language sql stable security definer set search_path = public as $$
 $$;
 
 -- RLS da tabela (depois das funções, que a política usa).
-drop policy if exists restaurant_members_ver on public.restaurant_members;
-create policy restaurant_members_ver on public.restaurant_members
-  for select to authenticated
-  using (
-    user_id = auth.uid()
-    or public.equipa_e_dono(restaurant_id)
-    or public.is_admin()
-  );
+do $pol$ begin
+  if not exists (select 1 from pg_policies where schemaname = 'public'
+                   and tablename = 'restaurant_members' and policyname = 'restaurant_members_ver') then
+    create policy restaurant_members_ver on public.restaurant_members
+      for select to authenticated
+      using (
+        user_id = auth.uid()
+        or public.equipa_e_dono(restaurant_id)
+        or public.is_admin()
+      );
+  end if;
+end $pol$;
 
 -- ── 4. Convidar / atualizar / retirar / aceitar ─────────────────────────────
 create or replace function public.equipa_convidar(
@@ -319,15 +323,23 @@ begin
 end $$;
 
 -- ── 5. Política adicional em products (menu) ────────────────────────────────
-drop policy if exists products_equipa_menu_update on public.products;
-create policy products_equipa_menu_update on public.products
-  for update to authenticated
-  using (public.equipa_pode(restaurant_id, 'menu'))
-  with check (public.equipa_pode(restaurant_id, 'menu'));
-drop policy if exists products_equipa_menu_insert on public.products;
-create policy products_equipa_menu_insert on public.products
-  for insert to authenticated
-  with check (public.equipa_pode(restaurant_id, 'menu'));
+do $pol$ begin
+  if not exists (select 1 from pg_policies where schemaname = 'public'
+                   and tablename = 'products' and policyname = 'products_equipa_menu_update') then
+    create policy products_equipa_menu_update on public.products
+      for update to authenticated
+      using (public.equipa_pode(restaurant_id, 'menu'))
+      with check (public.equipa_pode(restaurant_id, 'menu'));
+  end if;
+end $pol$;
+do $pol$ begin
+  if not exists (select 1 from pg_policies where schemaname = 'public'
+                   and tablename = 'products' and policyname = 'products_equipa_menu_insert') then
+    create policy products_equipa_menu_insert on public.products
+      for insert to authenticated
+      with check (public.equipa_pode(restaurant_id, 'menu'));
+  end if;
+end $pol$;
 
 -- ── 6. Fechar a anon (nascem fechadas; só authenticated) ────────────────────
 revoke all on function public._equipa_ligada() from public, anon;

@@ -420,7 +420,14 @@ void main() {
       expect(codigo, isNot(contains('quote_order_pricing')));
       expect(codigo, isNot(contains('finalize')));
       expect(codigo, isNot(contains('bora_tokens')));
-      expect(codigo, contains("'cupao_loja', 'cupao_loja'"));
+      // Versão sem DROP (06/12/2026 21:15): o razão do cupão é a tabela nova cupoes_loja_razao
+      // (só se acrescenta); o ledger_entries e a sua restrição de tipos não são tocados.
+      expect(codigo, isNot(contains('insert into public.ledger_entries')));
+      expect(codigo, isNot(contains('alter table public.ledger_entries')));
+      expect(codigo, contains('insert into public.cupoes_loja_razao'));
+      expect(codigo, contains('on conflict (order_id) do nothing'));
+      expect(codigo, isNot(contains('update public.cupoes_loja_razao')));
+      expect(codigo, isNot(contains('delete from public.cupoes_loja_razao')));
       expect(codigo, contains('cupoes_loja_total'));
     });
 

@@ -1,9 +1,5 @@
 NOTICE:  database "prova_b22" does not exist, skipping
 == PROPOSTA, 1.a vez
-NOTICE:  policy "parceiro_agradecimentos_ver" for relation "public.parceiro_agradecimentos" does not exist, skipping
-NOTICE:  policy "cupoes_loja_ver" for relation "public.cupoes_loja" does not exist, skipping
-NOTICE:  policy "cupoes_loja_clientes_ver" for relation "public.cupoes_loja_clientes" does not exist, skipping
-NOTICE:  trigger "orders_cupao_loja_razao" for relation "public.orders" does not exist, skipping
  _remendar 
 -----------
  
@@ -18,6 +14,8 @@ NOTICE:  relation "cupoes_loja_loja_idx" already exists, skipping
 NOTICE:  relation "cupoes_loja_clientes" already exists, skipping
 NOTICE:  relation "cupoes_loja_clientes_pedido_uq" already exists, skipping
 NOTICE:  relation "cupoes_loja_clientes_user_idx" already exists, skipping
+NOTICE:  relation "cupoes_loja_razao" already exists, skipping
+NOTICE:  relation "cupoes_loja_razao_loja_idx" already exists, skipping
 NOTICE:  column "cupoes_loja_total" of relation "partner_weekly_settlements" already exists, skipping
 NOTICE:  compute_partner_weekly_settlement(text,timestamp with time zone,boolean) já tem o remendo do B22
  _remendar 
@@ -41,7 +39,7 @@ NOTICE:  OK 5b
 NOTICE:  OK 5c {"ok": false, "motivo": "pagamento_desligado"}
 NOTICE:  OK 5c sem cupão e sem aviso
 == 6. CUPÕES: o dono cria um cupão de 2,50 € para quem já comprou (30 dias)
-NOTICE:  OK 6 {"id": "0016c931-6d65-45fb-96b8-6e2a1c5c4277", "pct": null, "tipo": "valor", "ativo": true, "titulo": "Obrigado por voltar", "usados": 0, "enviados": 2, "criado_em": "2026-12-06T20:46:25.573634+00:00", "valido_ate": "2026-12-20T23:59:59+00:00", "valor_cents": 250, "publico_dias": 30, "descontado_cents": 0, "min_pedido_cents": 1000}
+NOTICE:  OK 6 {"id": "c596a8f5-2370-4978-a2d8-07f1cd55816a", "pct": null, "tipo": "valor", "ativo": true, "titulo": "Obrigado por voltar", "usados": 0, "enviados": 2, "criado_em": "2026-12-06T22:00:41.068361+00:00", "valido_ate": "2026-12-20T23:59:59+00:00", "valor_cents": 250, "publico_dias": 30, "descontado_cents": 0, "min_pedido_cents": 1000}
 NOTICE:  OK 6b
 == 7. O cliente vê o SEU cupão e o aviso; quem não comprou não
 NOTICE:  OK 7a aviso: Obrigado por voltar — 2,50 € de desconto em pedidos a partir de 10,00 €. Válido até 20/12. Oferta da loja.
@@ -85,10 +83,8 @@ NOTICE:  relation "cupoes_loja_loja_idx" already exists, skipping
 NOTICE:  relation "cupoes_loja_clientes" already exists, skipping
 NOTICE:  relation "cupoes_loja_clientes_pedido_uq" already exists, skipping
 NOTICE:  relation "cupoes_loja_clientes_user_idx" already exists, skipping
-NOTICE:  policy "parceiro_agradecimentos_ver" for relation "public.parceiro_agradecimentos" does not exist, skipping
-NOTICE:  policy "cupoes_loja_ver" for relation "public.cupoes_loja" does not exist, skipping
-NOTICE:  policy "cupoes_loja_clientes_ver" for relation "public.cupoes_loja_clientes" does not exist, skipping
-NOTICE:  trigger "orders_cupao_loja_razao" for relation "public.orders" does not exist, skipping
+NOTICE:  relation "cupoes_loja_razao" already exists, skipping
+NOTICE:  relation "cupoes_loja_razao_loja_idx" already exists, skipping
  _remendar 
 -----------
  

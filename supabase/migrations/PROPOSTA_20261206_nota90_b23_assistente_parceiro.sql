@@ -52,16 +52,24 @@ CREATE INDEX IF NOT EXISTS partner_assistente_perguntas_loja_dia
 
 ALTER TABLE public.partner_assistente_perguntas ENABLE ROW LEVEL SECURITY;
 
-DROP POLICY IF EXISTS partner_assistente_perguntas_dono_le ON public.partner_assistente_perguntas;
-CREATE POLICY partner_assistente_perguntas_dono_le ON public.partner_assistente_perguntas
-  FOR SELECT TO authenticated
-  USING (EXISTS (SELECT 1 FROM public.restaurants r
-                  WHERE r.id = partner_assistente_perguntas.partner_id
-                    AND (r.user_ = auth.uid() OR r.user_id = auth.uid())));
+do $pol$ begin
+  if not exists (select 1 from pg_policies where schemaname = 'public'
+                   and tablename = 'partner_assistente_perguntas' and policyname = 'partner_assistente_perguntas_dono_le') then
+    CREATE POLICY partner_assistente_perguntas_dono_le ON public.partner_assistente_perguntas
+      FOR SELECT TO authenticated
+      USING (EXISTS (SELECT 1 FROM public.restaurants r
+                      WHERE r.id = partner_assistente_perguntas.partner_id
+                        AND (r.user_ = auth.uid() OR r.user_id = auth.uid())));
+  end if;
+end $pol$;
 
-DROP POLICY IF EXISTS partner_assistente_perguntas_admin_le ON public.partner_assistente_perguntas;
-CREATE POLICY partner_assistente_perguntas_admin_le ON public.partner_assistente_perguntas
-  FOR SELECT TO authenticated USING (public.is_admin());
+do $pol$ begin
+  if not exists (select 1 from pg_policies where schemaname = 'public'
+                   and tablename = 'partner_assistente_perguntas' and policyname = 'partner_assistente_perguntas_admin_le') then
+    CREATE POLICY partner_assistente_perguntas_admin_le ON public.partner_assistente_perguntas
+      FOR SELECT TO authenticated USING (public.is_admin());
+  end if;
+end $pol$;
 
 REVOKE ALL ON public.partner_assistente_perguntas FROM PUBLIC, anon;
 GRANT SELECT ON public.partner_assistente_perguntas TO authenticated;

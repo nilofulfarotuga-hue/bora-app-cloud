@@ -1,33 +1,22 @@
 == 1. copias de producao das funcoes de acerto (md5) e diferenca da PROPOSTA
 OK copia fiel de compute_partner_weekly_settlement: md5 cb2ccd124d2f9c090d017e8cc5ee2d36 = producao
 OK copia fiel de close_partner_week_settlements: md5 1f4cda7373be85dedf7761a548b9d310 = producao
+OK remendo do B18: 7 ancoras, cada uma 1 vez, so acrescenta
 Diferenca PROPOSTA - producao (so acrescenta):
    +  v_destaque numeric := 0;  -- 06/12/2026 nota-90 B18: Destaque Bora que a loja paga (negativo)
-   -  v_net := ROUND(v_share + v_deposit + v_embalagem + v_fidelidade - v_cash_partner - v_extra_receitas, 2);
    +  -- 06/12/2026 nota-90 B18: Destaque Bora (linha própria). 0 com destaque_cobrar_no_acerto desligado.
    +  v_destaque := public._destaque_total_semana(p_partner_id, v_bounds.week_start, v_bounds.week_end);
-   +  v_net := ROUND(v_share + v_deposit + v_embalagem + v_fidelidade + v_destaque - v_cash_partner - v_extra_receitas, 2);
+   +  v_net := ROUND(v_net + v_destaque, 2);
    -      pago_em_mao_na_recolha, comissao_extra, comissao_extra_receitas, embalagem_total, cartao_fidelidade_total
-   +      pago_em_mao_na_recolha, comissao_extra, comissao_extra_receitas, embalagem_total, cartao_fidelidade_total,
-   +      destaque_bora_total
+   +      destaque_bora_total, pago_em_mao_na_recolha, comissao_extra, comissao_extra_receitas, embalagem_total, cartao_fidelidade_total
    -      v_pago_recolha, v_extra, v_extra_receitas, v_embalagem, v_fidelidade
-   +      v_pago_recolha, v_extra, v_extra_receitas, v_embalagem, v_fidelidade,
-   +      v_destaque
+   +      v_destaque, v_pago_recolha, v_extra, v_extra_receitas, v_embalagem, v_fidelidade
    +      destaque_bora_total     = EXCLUDED.destaque_bora_total,
    +    -- 06/12/2026 nota-90 B18: as tranches desta semana ficam ligadas a este acerto (rasto).
    +    IF v_id IS NOT NULL THEN
    +      PERFORM public._destaque_ligar_acerto(p_partner_id, v_bounds.week_start, v_bounds.week_end, v_id);
    +    END IF;
    +    'destaque_bora_total', v_destaque,
-   +    -- 06/12/2026 nota-90 B18: lojas que só têm Destaque Bora a pagar nesta semana.
-   +    UNION
-   +    SELECT DISTINCT c.restaurant_id
-   +    FROM public.destaque_cobrancas c, public.driver_settlement_week_bounds(p_anchor) b
-   +    WHERE c.estado = 'a_cobrar'
-   +      AND coalesce((SELECT value #>> '{}' FROM public.platform_settings
-   +                      WHERE key = 'destaque_cobrar_no_acerto') = 'true', false)
-   +      AND (c.semana_inicio::timestamp AT TIME ZONE 'Europe/Lisbon') >= b.week_start
-   +      AND (c.semana_inicio::timestamp AT TIME ZONE 'Europe/Lisbon') <= b.week_end
 == 2. base local descartavel
 NOTICE:  database "prova_b18" does not exist, skipping
 == PROPOSTA do destaque, 1.a vez
@@ -200,12 +189,12 @@ NOTICE:  OK aprovacoes ficam no registo do admin
 
                                                                               como                                                                               
 -----------------------------------------------------------------------------------------------------------------------------------------------------------------
- ok:{"id": "6b7e3a17-aa02-4f47-b8aa-bc7340132aac", "fim": "2026-12-12", "estado": "pendente", "inicio": "2026-12-06", "valor_total": 5.00, "preco_semana": 5.00}
+ ok:{"id": "241fd10b-e424-4dd9-8ff3-7177dbbb3528", "fim": "2026-12-12", "estado": "pendente", "inicio": "2026-12-06", "valor_total": 5.00, "preco_semana": 5.00}
 (1 row)
 
                                                                               como                                                                               
 -----------------------------------------------------------------------------------------------------------------------------------------------------------------
- ok:{"id": "66bfd4e6-612b-414f-a84d-5aeb168c8a10", "fim": "2026-12-12", "estado": "pendente", "inicio": "2026-12-06", "valor_total": 5.00, "preco_semana": 5.00}
+ ok:{"id": "5256f6f0-6a16-494b-9782-f372aaa62b9b", "fim": "2026-12-12", "estado": "pendente", "inicio": "2026-12-06", "valor_total": 5.00, "preco_semana": 5.00}
 (1 row)
 
 NOTICE:  OK loja4 ainda consegue pedir (so 1 aprovado)
@@ -216,12 +205,12 @@ NOTICE:  OK loja4 ainda consegue pedir (so 1 aprovado)
 
                                   como                                   
 -------------------------------------------------------------------------
- ok:{"id": "6b7e3a17-aa02-4f47-b8aa-bc7340132aac", "estado": "aprovado"}
+ ok:{"id": "241fd10b-e424-4dd9-8ff3-7177dbbb3528", "estado": "aprovado"}
 (1 row)
 
                                   como                                   
 -------------------------------------------------------------------------
- ok:{"id": "66bfd4e6-612b-414f-a84d-5aeb168c8a10", "estado": "aprovado"}
+ ok:{"id": "5256f6f0-6a16-494b-9782-f372aaa62b9b", "estado": "aprovado"}
 (1 row)
 
 NOTICE:  OK o 4.o na mesma categoria e recusado na aprovacao (recusado: lugar_cheio)

@@ -123,6 +123,11 @@ class InterruptoresApp {
   // DESLIGADO: sem resposta do servidor o botão não aparece. Não mexe em
   // nenhum valor cobrado; o pagamento é o mesmo PaymentIntent do cartão.
   static const applePay = 'feature_apple_pay';
+  // nota-90 B27 (06/12/2026): "Agendar e melhores horas" na app do estafeta
+  // ("vou estar online amanhã das 12 às 15" e o gráfico das melhores horas e
+  // zonas). Nasce DESLIGADO: as funções dele só existem depois da migração do
+  // bloco; sem resposta do servidor o atalho não aparece.
+  static const agendaEstafeta = 'feature_agenda_estafeta';
 
   /// Valor de recurso quando o servidor não responde.
   static const Map<String, Object> _recurso = <String, Object>{
@@ -167,6 +172,7 @@ class InterruptoresApp {
     inicioVivoEventos: true,
     inicioVivoParaTi: true,
     applePay: false,
+    agendaEstafeta: false,
   };
 
   final Map<String, Object?> _cache = <String, Object?>{};

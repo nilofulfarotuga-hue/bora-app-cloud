@@ -18,6 +18,7 @@ import '../models/ordem_lojas.dart';
 import '../models/restaurant_model.dart';
 import '../services/order_eta_service.dart';
 import '../services/pricing_service.dart';
+import 'promessa_entrega.dart';
 
 /// O que a ordenação precisa de saber de uma loja.
 class DadosOrdenacao {
@@ -59,6 +60,11 @@ class DadosOrdenacao {
 /// [nota] é a média carregada à parte pela lista (ganha à da ficha da loja);
 /// [posicaoPedidos] vem de `lojas_mais_pedidas`; [ocupadoLigado] diz se o modo
 /// ocupado do parceiro está ligado no painel (só então soma tempo).
+///
+/// [promessa] (nota-90 · B15, 06/12/2026): com os TEMPOS JUSTOS ligados é a
+/// promessa do servidor para esta loja — a MESMA que o cartão mostra — e é ela
+/// que ordena "Mais rápido". `null` (interruptor desligado, sem resposta) = a
+/// conta de antes.
 DadosOrdenacao dadosDaLoja(
   RestaurantModel loja, {
   required LatLng? cliente,
@@ -66,6 +72,7 @@ DadosOrdenacao dadosDaLoja(
   int? posicaoPedidos,
   bool ocupadoLigado = false,
   DateTime? agora,
+  PromessaEntrega? promessa,
 }) {
   final instante = agora ?? DateTime.now();
   final km = OrderEtaService.distanceKmBetween(cliente, loja.location);
@@ -79,7 +86,7 @@ DadosOrdenacao dadosDaLoja(
     nome: loja.name,
     aberta: loja.isOpenNow(instante),
     distanciaKm: km,
-    minutos: janela?.$1,
+    minutos: promessa?.deMin ?? janela?.$1,
     taxaEntrega: km == null
         ? null
         : PricingService.estimatedDeliveryFee(

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
 
@@ -6,6 +8,7 @@ import '../models/restaurant_model.dart';
 import '../services/interruptores_app.dart';
 import '../services/lojas_mais_pedidas.dart';
 import '../services/ordem_lojas_guardada.dart';
+import '../services/promessa_entrega_service.dart';
 import '../utils/ordenar_lojas.dart';
 import 'filtros_rapidos_lojas.dart';
 import 'folha_ordenar_lojas.dart';
@@ -35,8 +38,28 @@ mixin OrdemEFiltrosLojas<T extends StatefulWidget> on State<T> {
   Map<String, int> _posicaoPedidos = const <String, int>{};
   bool _modoOcupadoLigado = false;
 
+  /// nota-90 · B15 (06/12/2026): a morada para a qual já se pediram as
+  /// promessas de entrega (TEMPOS JUSTOS), para "Mais rápido" ordenar pelo
+  /// MESMO tempo que o cartão mostra.
+  LatLng? _clienteDasPromessas;
+  bool _ouvePromessas = false;
+
+  void _promessasMudaram() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    if (_ouvePromessas) {
+      PromessaEntregaService.instance.removeListener(_promessasMudaram);
+    }
+    super.dispose();
+  }
+
   /// Chamar uma vez, no `initState` do ecrã.
   void carregarOrdemEFiltros() {
+    PromessaEntregaService.instance.addListener(_promessasMudaram);
+    _ouvePromessas = true;
     ConfigFiltrosLojas.carregar().then((cfg) async {
       final gratis = cfg.entregaGratis
           ? await carregarLojasComEntregaGratis()
@@ -106,17 +129,27 @@ mixin OrdemEFiltrosLojas<T extends StatefulWidget> on State<T> {
       );
 
   /// Os dados de [loja] para ordenar. [nota] é a média que a lista carregou à
-  /// parte, quando existe.
+  /// parte, quando existe. Com os TEMPOS JUSTOS ligados o tempo é a promessa do
+  /// servidor (a mesma do cartão); desligados, a conta de antes.
   DadosOrdenacao dadosDeOrdenacao(
     RestaurantModel loja, {
     required LatLng? cliente,
     double? nota,
-  }) =>
-      dadosDaLoja(
-        loja,
-        cliente: cliente,
-        nota: nota,
-        posicaoPedidos: _posicaoPedidos[loja.id],
-        ocupadoLigado: _modoOcupadoLigado,
-      );
+  }) {
+    final promessas = PromessaEntregaService.instance;
+    if (cliente != null && cliente != _clienteDasPromessas) {
+      _clienteDasPromessas = cliente;
+      // Uma ida ao servidor por morada (com memória); nunca lança. Quando
+      // chega, o ouvinte acima redesenha a lista já ordenada.
+      unawaited(promessas.garantir(cliente));
+    }
+    return dadosDaLoja(
+      loja,
+      cliente: cliente,
+      nota: nota,
+      posicaoPedidos: _posicaoPedidos[loja.id],
+      ocupadoLigado: _modoOcupadoLigado,
+      promessa: promessas.daLoja(loja.id),
+    );
+  }
 }

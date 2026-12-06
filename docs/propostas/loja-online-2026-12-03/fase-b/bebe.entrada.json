@@ -1,0 +1,1109 @@
+{
+ "numero": 15,
+ "cambio": 0.95,
+ "nicho": {
+  "slug": "bebe",
+  "nome": "Bebé",
+  "ordem": 170
+ },
+ "subcategorias": [
+  {
+   "slug": "refeicao-silicone",
+   "nome": "Refeição em silicone",
+   "ordem": 10
+  },
+  {
+   "slug": "passeio",
+   "nome": "Passeio",
+   "ordem": 20
+  },
+  {
+   "slug": "banho",
+   "nome": "Banho",
+   "ordem": 30
+  },
+  {
+   "slug": "cuidados",
+   "nome": "Cuidados",
+   "ordem": 40
+  },
+  {
+   "slug": "arrumacao-bebe",
+   "nome": "Arrumação",
+   "ordem": 50
+  }
+ ],
+ "cabecalho": [
+  "ESCOLHA: 37 dos 42 pids da fase A (refeicao-silicone 7 (7 desligados), passeio 7 (3 desligados), banho 7 (5 desligados), cuidados 8 (8 desligados), arrumacao-bebe 8 (8 desligados)); 6 ligados. Zona sensível: na dúvida, desligado com motivo. Variante = a 1.ª da CJ, salvo 1 trocada (saco de berço 1367474830458359808: cinzento em vez da 1.ª, 'The afternoon blue', de 27,71 USD e 1250 g).",
+  "FORA (5): conjunto de refeição 1640254581655482368 (traz chupeta e um brinquedo de conforto: EN 71); mochila escolar com gato 1550670628079022080 (não é de passeio do bebé); mochila de peluche com animais 37DBB213 (peluche/brinquedo, unicórnio e afins: EN 71; e não é de passeio); toalha com capuz 05F6C4E8 (a ficha diz 'distribuidor oficial da marca Tado' e dá 82 % poliéster + 18 % acrílico para uma toalha chamada 'de algodão'); kit de 6 peças 1379778458342789120 (traz medidor de temperatura da água e cotonete luminoso: termómetro e LED). Nada elétrico, a pilha ou com LED ficou; sem brinquedos, assentos de banho, porta-bebés, termómetros, aspiradores nasais nem protetores de berço; nenhuma marca no nome ou na ficha dos que ficaram. O refinador não tirou mais nenhum.",
+  "DESLIGADOS (31): 7 de refeição (tudo o que toca em comida ou na boca: falta a declaração Reg. (CE) 1935/2004 e EN 14350; as fichas só falam de 'FDA'); 9 têxteis sem a composição exata (Reg. (UE) 1007/2011: toalhas 75AFC6B0, 7ED1679F e A4ADA45D ('algodão' sem percentagem); muda-fraldas 24ED477D, 1D46863D, 1436971874079870976 e o resguardo 07FC1E86 (só a camada de cima é algodão); pelo refinador, os cestos B6C33F5D (só 'feltro') e 2502200935201617800 (só 'fio de algodão')); 7 por medidas (gancho 1389041004102946816, toalha 11963239, copo de banho 1680084190349496320, muda-fraldas 690B83F1 e 26811F90, escova e pente 1467680189680062464, cesto 2504160629061619900); 3 por material (bolsa de carrinho 52F9BB3A 'linho' / 'algodão e linho', saco de rede 1392312704202575872, cesto 1395569042785439744); 1 kit de corta-unhas 1530801081368981504 (não diz que 5 peças traz nem as medidas); 3 por preço por confirmar (cesto de corda 1399647395167473664: 57,40 €; pelo refinador, cesto com flores 2501150317111614700: 71,18 €, e saco de berço 1367474830458359808: 57,74 € com portes estimados); 1 pelo refinador por poder ser brinquedo (bolsa de carrinho com urso 66FAC940: ver na foto, EN 71).",
+  "PORTES: 36 com os portes reais da CJ para PT (api_portes: o método mais barato que chega em 20 dias ou menos, ordem da Claude.ai de 04/12 09:33); 1 estimado (variante que não é a 1.ª: saco de berço 1367474830458359808, desligado)",
+  "ARMAZÉM: a ficha da CJ não traz stock por país; a api_portes calcula sempre a sair da China, por isso todos contam como China (3 € de direitos, 7 a 17 dias; 7 a 18 quando o método da CJ leva até 16 dias)",
+  "REFINADOR (04/12): 9 ligados passaram a 6 (de 18,46 € a 29,68 €): desligados a bolsa com urso 66FAC940 (variante não descrita na ficha; ver se é brinquedo) e os 2 cestos têxteis B6C33F5D e 2502200935201617800 (composição das fibras); motivo passado a 'preço por confirmar' no cesto com flores 2501150317111614700 e no saco de berço 1367474830458359808; aviso da alça na bolsa dos dinossauros 1436972490697084928; material acertado no cesto 2501150317111614700 (MDF) e na colher 1453915068109557760."
+ ],
+ "lista_intro": [],
+ "lista_fim": [
+  "## Antes de abrir",
+  "- Ligados: 6 (passeio 4, banho 2; refeição 0, cuidados 0, arrumação 0). Refeição em silicone, Cuidados e Arrumação ficam sem nenhum ligado e a app esconde-as. Ficam no nicho de propósito: são o centro de uma loja de bebé, os 23 artigos já estão escolhidos e cada um diz o papel que falta; quando chegar, liga-se sem refazer a fase A. Refeição, passeio e banho ficam com 7 (menos de 8): a fase A só trouxe 8 ou 9 e saíram os que não podiam ficar; não se inventou.",
+  "- Portes: 36 com os portes reais da api_portes (fase_b.py portes, md5 a326d3ba1ab4c8c5ee4b2743bbafcbd8, 42 pids, todos CJPacket a sair da China em 4 a 9 dias); 1 estimado por não ser a 1.ª variante: saco de berço 1367474830458359808 (desligado).",
+  "- Refeição em silicone (7, todos desligados): pedir ao fornecedor a declaração de conformidade Reg. (CE) 1935/2004 e o ensaio EN 14350 de cada artigo; 'FDA' e 'BPA free' não valem na UE. Os pratos 1496377289892564992 (variantes só com códigos Q1 a Q27) e C532F09F e as colheres 1382563860820660224 ('Cartoon'): ver nas fotos que não há personagens.",
+  "- Ver as fotos dos ligados (não se conseguiram abrir daqui: o proxy recusa cf.cjdropshipping.com): que a raposa (1420594543623016448: há variante preta) e os dinossauros (1436972490697084928) são estampado da bolsa e não bonecos com cara (se forem, desligar com 'ver na foto se é brinquedo (EN 71)'); personagens ou marcas no elefante (27A5CEA4) e no estampado 'cartoon' (1380429215488413696); logótipos ou marcas de água. A bolsa com urso 66FAC940 (desligada) liga-se se a foto mostrar uma bolsa cinzenta com estampado, sem cara de boneco.",
+  "- Ganchos de carrinho: o texto só diz a carga que a ficha dá (DF4F414A: até 3 kg). O 1423882968576954368 não tem peso máximo na ficha e o texto não inventa nenhum; o 1389041004102946816 (desligado) diz 'recomendado até 3 kg'.",
+  "- Têxteis de bebé (Reg. (UE) 1007/2011): as 2 toalhas ligadas dizem '100 % algodão' na ficha e no texto (27A5CEA4, 1380429215488413696). As bolsas de carrinho são sacos (artigos de viagem e sacos do Anexo V, como no C8 e no C11). Os cestos de arrumação de tecido não são artigos de viagem nem estão no Anexo V: B6C33F5D ('feltro') e 2502200935201617800 ('fio de algodão') ficam desligados até virem as percentagens; o cesto de corda 1399647395167473664 também precisa delas. Pedir a composição exata das 3 toalhas e dos 4 muda-fraldas desligados; a toalha-manta A4ADA45D liga-se se vier '100 % algodão'.",
+  "- Cuidados: o kit de corta-unhas 1530801081368981504 só liga com a lista das 5 peças (sem termómetro nem aspirador nasal) e as medidas; a escova e pente 1467680189680062464 com as medidas e o material das cerdas.",
+  "- Saco de berço 1367474830458359808: confirmar como se prende ao berço (sem fitas compridas ao alcance do bebé), pedir as medidas e os portes reais da variante cinzenta.",
+  "- Preços: cesto de corda 1399647395167473664 (57,40 €), cesto com flores 2501150317111614700 (71,18 €, também sem medidas) e saco de berço 1367474830458359808 (57,74 € com portes estimados) desligados por preço; a toalha 11963239 custa 18,57 USD na CJ (54,04 €) e está desligada por medidas."
+ ],
+ "produtos": [
+  {
+   "id": "13C421C9-9F3B-4E7C-92D7-34C3690A8722",
+   "vid": "1524650665883217920",
+   "sku": "CJWJYEYE01492-3color set-13to 18ms",
+   "sub": "refeicao-silicone",
+   "titulo": "Babetes de silicone com aparador, 3 cores, 13 a 18 meses",
+   "descricao": "Babetes de silicone com bolsa à frente para apanhar a comida que cai e fecho ajustável no pescoço. Medem 23,5 x 25 cm e dão para pescoços de 31 a 35 cm. Conjunto de 3 cores, tamanho dos 13 aos 18 meses. Silicone, segundo o fornecedor.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/17feaac3-6177-4cce-9a9d-b5b7d09a5159.jpg",
+    "https://cf.cjdropshipping.com/203109/1466407111250.png",
+    "https://cf.cjdropshipping.com/20200826/3401729227540.jpg",
+    "https://cf.cjdropshipping.com/20200826/2302058928823.jpg",
+    "https://cf.cjdropshipping.com/20200826/1658887228416.jpg",
+    "https://cf.cjdropshipping.com/203109/5348246898781.png"
+   ],
+   "preco_usd": 3.29,
+   "peso_g": 367,
+   "listed": 1686,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 8.48,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": false,
+   "motivo_desligado": "falta a declaração de conformidade Reg. (CE) 1935/2004 (e EN 14350 para artigos de alimentação infantil): pedir ao fornecedor",
+   "extra_lista": "variante: 3color set-13to 18ms; a ficha fala em 'FDA' e 'BPA free' (não se escreveu: não vale como declaração da UE); confirmar que são 3 babetes (367 g)"
+  },
+  {
+   "id": "1496021528842735616",
+   "vid": "1496021528964370432",
+   "sku": "CJYE142177901AZ",
+   "sub": "refeicao-silicone",
+   "titulo": "Conjunto de refeição de silicone para bebé, laranja",
+   "descricao": "Conjunto para as refeições do bebé com babete, copo, taça com ventosa, prato, colher, garfo e faca. Medidas segundo o fornecedor: babete 23 x 30 cm, taça 11,7 x 8 cm, prato 20 x 20 cm, copo 7,5 x 7 cm. Cor laranja. Silicone, segundo o fornecedor.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/91ddf829-71a2-4952-9de4-f15a28d1f38b.jpg",
+    "https://cf.cjdropshipping.com/00671e76-55bd-499a-b9d8-b5a5080a82da.jpg",
+    "https://cf.cjdropshipping.com/9a0dc9bc-028c-4e95-ae22-7eb7f4153221.jpg",
+    "https://cf.cjdropshipping.com/c2da28bd-3ee4-40f8-9a19-7e4969ab8a66.jpg",
+    "https://cf.cjdropshipping.com/626600d6-b9fd-40bb-bb18-af7e6c678af1.jpg",
+    "https://cf.cjdropshipping.com/5df503f0-4774-4751-a010-f4d4af99bc13.jpg"
+   ],
+   "preco_usd": 4.8,
+   "peso_g": 565,
+   "listed": 1304,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 11.06,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": false,
+   "motivo_desligado": "falta a declaração de conformidade Reg. (CE) 1935/2004 (e EN 14350 para artigos de alimentação infantil): pedir ao fornecedor",
+   "extra_lista": "variante: Orange; a ficha diz 'FDA' (não serve para a UE) e cita também uma colher de lamber de 7,5 x 4,5 cm: confirmar o conteúdo"
+  },
+  {
+   "id": "3FED8E60-B41B-4D0D-9154-CF0EDB4E81EA",
+   "vid": "027BE6D4-DFFA-40CB-8D0D-501E83E82E36",
+   "sku": "CJWJYEYE04501-Pink-White elephant",
+   "sub": "refeicao-silicone",
+   "titulo": "Babete de silicone com aparador, rosa com elefante",
+   "descricao": "Babete de silicone com bolsa à frente para apanhar a comida que cai. Rosa com um elefante branco, 1 unidade. Silicone, segundo o fornecedor.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/203105/1205634280256.jpg",
+    "https://cf.cjdropshipping.com/16045056/1203685371630.jpg",
+    "https://cf.cjdropshipping.com/16045056/116141713255.jpg",
+    "https://cf.cjdropshipping.com/16045056/5324941366734.jpg",
+    "https://cf.cjdropshipping.com/16045056/116509981066.jpg",
+    "https://cf.cjdropshipping.com/16045056/501720642801.jpg"
+   ],
+   "preco_usd": 1.06,
+   "peso_g": 102,
+   "listed": 704,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 5.04,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": false,
+   "motivo_desligado": "falta a declaração de conformidade Reg. (CE) 1935/2004 (e EN 14350 para artigos de alimentação infantil): pedir ao fornecedor",
+   "extra_lista": "variante: Pink-White elephant; a ficha não traz medidas"
+  },
+  {
+   "id": "C532F09F-646D-4623-9BA7-D89C95B5B9D2",
+   "vid": "2D178C55-18BF-4BE5-BA4D-37EA24478BC1",
+   "sku": "CJWJYEYE01139-Pink-Plate",
+   "sub": "refeicao-silicone",
+   "titulo": "Prato de silicone com ventosa, rosa, 28 x 20 cm",
+   "descricao": "Prato com base de ventosa que o segura à mesa, para as primeiras refeições do bebé. Mede 28 x 20 cm. Rosa, 1 unidade. Silicone, segundo o fornecedor.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/20190810/829022064130.png",
+    "https://cf.cjdropshipping.com/20190810/1556925716594.png",
+    "https://cf.cjdropshipping.com/20190810/1734145220463.png",
+    "https://cf.cjdropshipping.com/20190810/582669122125.png",
+    "https://cf.cjdropshipping.com/20190810/4492141880882.png"
+   ],
+   "preco_usd": 6.64,
+   "peso_g": 280,
+   "listed": 414,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 7.35,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": false,
+   "motivo_desligado": "falta a declaração de conformidade Reg. (CE) 1935/2004 (e EN 14350 para artigos de alimentação infantil): pedir ao fornecedor",
+   "extra_lista": "variante: Pink-Plate; nome da CJ com 'Cartoon': ver na foto que o desenho não é uma personagem"
+  },
+  {
+   "id": "1382563860820660224",
+   "vid": "1382610920903151616",
+   "sku": "CJCJ108118601AZ",
+   "sub": "refeicao-silicone",
+   "titulo": "Colheres de silicone para bebé, verde-escuras, 2 unidades",
+   "descricao": "Colheres de ponta mole para o bebé aprender a comer, a partir dos 6 meses segundo o fornecedor. Verde-escuras, pack de 2. Silicone, segundo o fornecedor.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/1618474874688.jpg",
+    "https://cf.cjdropshipping.com/1618475029409.jpg",
+    "https://cf.cjdropshipping.com/1618474874686.jpg",
+    "https://cf.cjdropshipping.com/1618475029414.jpg",
+    "https://cf.cjdropshipping.com/1618474874684.jpg"
+   ],
+   "preco_usd": 1.01,
+   "peso_g": 77,
+   "listed": 235,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 4.72,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": false,
+   "motivo_desligado": "falta a declaração de conformidade Reg. (CE) 1935/2004 (e EN 14350 para artigos de alimentação infantil): pedir ao fornecedor",
+   "extra_lista": "variante: Dark Green; a ficha não traz medidas; nome da CJ com 'Cartoon Spoon': ver a foto"
+  },
+  {
+   "id": "1496377289892564992",
+   "vid": "1496377290014199808",
+   "sku": "CJYE142249401AZ",
+   "sub": "refeicao-silicone",
+   "titulo": "Conjunto de refeição de silicone com prato de divisórias, 4 peças",
+   "descricao": "Conjunto de refeição com prato de divisórias e ventosa, copo, taça e colher, a partir dos 24 meses segundo o fornecedor. 4 peças. Silicone, segundo o fornecedor.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/796f2ae4-c262-4816-8e5d-5599c48487da.jpg",
+    "https://cf.cjdropshipping.com/35a9e0dd-067e-4e1f-b612-1bae8606d54c.jpg",
+    "https://cf.cjdropshipping.com/d43100bb-f726-44a4-ab9b-4ab1bbfa6e77.jpg",
+    "https://cf.cjdropshipping.com/931768d7-db8e-4a25-9ca1-07142d3c504b.jpg",
+    "https://cf.cjdropshipping.com/acc43d9f-e269-44f8-a325-6e62c4ac588d.jpg",
+    "https://cf.cjdropshipping.com/23903eaf-45a9-4478-bdbc-f0056f0577b5.jpg"
+   ],
+   "preco_usd": 7.84,
+   "peso_g": 570,
+   "listed": 227,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 11.13,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": false,
+   "motivo_desligado": "falta a declaração de conformidade Reg. (CE) 1935/2004 (e EN 14350 para artigos de alimentação infantil): pedir ao fornecedor",
+   "extra_lista": "variante: Q1; as 27 variantes só têm códigos (Q1 a Q27): ver na foto a cor e que o desenho não é uma personagem; a ficha não traz medidas"
+  },
+  {
+   "id": "1453915068109557760",
+   "vid": "1453915068193443840",
+   "sku": "CJCJ133427401AZ",
+   "sub": "refeicao-silicone",
+   "titulo": "Colher de silicone para bebé, rosa, 14 cm",
+   "descricao": "Colher de silicone para papas e primeiras refeições, a partir dos 3 meses segundo o fornecedor. Mede 3,2 x 14 cm. Rosa, 1 unidade. Silicone, segundo o fornecedor.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/d55945c8-4474-42da-9b07-202fd9b6d667.jpg",
+    "https://cf.cjdropshipping.com/e25425c9-9578-4bb8-ae62-baed14f3fad2.jpg",
+    "https://cf.cjdropshipping.com/1becd271-1316-4c8b-acea-aa12a584084e.jpg",
+    "https://cf.cjdropshipping.com/0cf7acee-4308-44fa-b24f-a0d3e6a4f6c7.jpg",
+    "https://cf.cjdropshipping.com/25da7d32-61e0-4876-90ec-7c3f8872e476.jpg",
+    "https://cf.cjdropshipping.com/09993f25-d64d-4e4b-9acb-d666ad3c382d.jpg"
+   ],
+   "preco_usd": 0.5,
+   "peso_g": 40,
+   "listed": 101,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 4.24,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": false,
+   "motivo_desligado": "falta a declaração de conformidade Reg. (CE) 1935/2004 (e EN 14350 para artigos de alimentação infantil): pedir ao fornecedor",
+   "extra_lista": "variante: Pink-3.2x14cm"
+  },
+  {
+   "id": "66FAC940-8B2F-42CE-B1FE-FCD07EA3097B",
+   "vid": "CEB3ACD6-9812-464B-9D9F-D8A5E3F26E55",
+   "sku": "CJWJYEYE00951-Grey bear",
+   "sub": "passeio",
+   "titulo": "Bolsa organizadora para carrinho de bebé, cinzenta com urso",
+   "descricao": "Bolsa que se prende ao guiador do carrinho de bebé para levar à mão fraldas, biberão, carteira e telemóvel. Mede 30 x 13 x 19 cm. Cinzenta com urso, 1 unidade. Poliéster, segundo o fornecedor.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/2058/7150998998259.jpg",
+    "https://cf.cjdropshipping.com/20190404/7130796526402.png",
+    "https://cf.cjdropshipping.com/2058/40859597272472.jpg",
+    "https://cf.cjdropshipping.com/15543072/3037775383461.jpg",
+    "https://cf.cjdropshipping.com/2058/1527254964001.jpg",
+    "https://cf.cjdropshipping.com/20190404/687300698580.png"
+   ],
+   "preco_usd": 3.26,
+   "peso_g": 122,
+   "listed": 3739,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 5.31,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": false,
+   "motivo_desligado": "ver na foto se é brinquedo (EN 71): a única variante, 'Grey bear' (urso), não vem descrita na ficha, que só fala de borlas rosa, árvore e riscas",
+   "extra_lista": "variante: Grey bear (única); desligado pelo refinador: na dúvida entre bolsa com estampado e urso com cara de boneco, fica desligado até alguém ver a foto"
+  },
+  {
+   "id": "1420594543623016448",
+   "vid": "1420594545007136768",
+   "sku": "CJJT123139701AZ",
+   "sub": "passeio",
+   "titulo": "Bolsa organizadora para carrinho de bebé, raposa, 35 x 11 x 15 cm",
+   "descricao": "Bolsa com divisórias e porta-copos que se prende ao guiador do carrinho de bebé, com tampa de fecho autoaderente que se abre com uma mão. Mede 35 x 11 x 15 cm. Padrão de raposinha, 1 unidade. 100 % poliéster, segundo o fornecedor.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/c29f4b9e-0510-433b-94b6-56ed723297b5.jpg",
+    "https://cf.cjdropshipping.com/4ee7e06f-377e-43c2-b951-ba6904efe473.jpg",
+    "https://cf.cjdropshipping.com/a9452a50-2deb-40a7-bb33-8718a01c852e.jpg",
+    "https://cf.cjdropshipping.com/234d5513-649d-41ef-ade3-4ae6ff533856.jpg",
+    "https://cf.cjdropshipping.com/1d775cff-b587-4fff-a20a-b4c07c2f9a82.jpg",
+    "https://cf.cjdropshipping.com/e102b967-d970-4775-b07f-dd003e888c14.jpg"
+   ],
+   "preco_usd": 3.95,
+   "peso_g": 122,
+   "listed": 484,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 5.31,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": true,
+   "motivo_desligado": null,
+   "extra_lista": "variante: Little Fox-35X11X15cm; a ficha põe a raposa ao lado de 'céu estrelado' e 'estilo britânico' (estampados); há uma variante preta (índice 4) se a raposa tiver ar de personagem: ver a foto"
+  },
+  {
+   "id": "52F9BB3A-A38E-4BCA-A550-1DB90902CB7E",
+   "vid": "0EE2CFB9-CD8B-41AF-AA7D-54139AB6F61F",
+   "sku": "CJJJJTJT17577-Pink",
+   "sub": "passeio",
+   "titulo": "Bolsa organizadora para carrinho de bebé, rosa, 30 x 17 x 12 cm",
+   "descricao": "Bolsa que se prende ao carrinho de bebé, com compartimentos separados para arrumar o que é preciso no passeio. Mede 30 x 17 x 12 cm. Rosa, 1 unidade.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/20200818/2475709354473.jpg",
+    "https://cf.cjdropshipping.com/15975936/26885797073890.jpg",
+    "https://cf.cjdropshipping.com/20200818/165650400594.jpg",
+    "https://cf.cjdropshipping.com/20200818/1661200701383.jpg",
+    "https://cf.cjdropshipping.com/20200818/503948066335.jpg",
+    "https://cf.cjdropshipping.com/e7046fe4-a5a3-4533-bff6-bd5379779339.jpg"
+   ],
+   "preco_usd": 3.13,
+   "peso_g": 180,
+   "listed": 433,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 6.05,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": false,
+   "motivo_desligado": "material por confirmar: a ficha diz 'tecido de linho' e 'algodão e linho', sem percentagens: pedir ao fornecedor",
+   "extra_lista": "variante: Pink"
+  },
+  {
+   "id": "1436972490697084928",
+   "vid": "1436972490768388096",
+   "sku": "CJCC128417201AZ",
+   "sub": "passeio",
+   "titulo": "Bolsa organizadora para carrinho de bebé, dinossauros, 31 x 15 x 20 cm",
+   "descricao": "Bolsa de arrumação para pendurar no carrinho de bebé, com alça ajustável e lugar para o biberão, fraldas e lanches. Mede 31 x 15 x 20 cm. Padrão de dinossauros, modelo normal, 1 unidade. Nylon, segundo o fornecedor. Pendurar com a alça fora do alcance do bebé.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/7462d58b-8b22-4a83-ac30-390579b71f38.jpg?bid=2411010819161936600",
+    "https://cf.cjdropshipping.com/4045c6e6-4a70-4883-831a-9e3845fc6d4d.jpg",
+    "https://cf.cjdropshipping.com/dce7a1b4-4d77-463f-a8e8-5eb7fd33caac.jpg",
+    "https://cf.cjdropshipping.com/0ee2d242-f17e-49af-a93c-acda36c6be38.jpg?bid=2411010819441938800",
+    "https://cf.cjdropshipping.com/a70f9e8a-1e95-44a3-8ec5-0423ea1c9c39.jpg",
+    "https://cf.cjdropshipping.com/182efcc9-2e05-4b5e-8143-c4496b9d98ec.jpg"
+   ],
+   "preco_usd": 5.23,
+   "peso_g": 270,
+   "listed": 175,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 7.23,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": true,
+   "motivo_desligado": null,
+   "extra_lista": "variante: Little dinosaur-Regular style; os outros padrões da ficha (ovelha, mocho, urso) são estampados; ver na foto que os dinossauros são estampado e não têm cara de boneco"
+  },
+  {
+   "id": "DF4F414A-C50D-4687-B5F9-1D312ED8124C",
+   "vid": "4632A993-48D1-47D9-AF35-22E19DF4C773",
+   "sku": "CJJZGJSD00140-2pcs",
+   "sub": "passeio",
+   "titulo": "Ganchos rotativos para carrinho de bebé, 2 unidades",
+   "descricao": "Ganchos que rodam 360 graus e se prendem ao guiador do carrinho com uma tira de fecho autoaderente de 19 cm, para tubos até 5,5 cm de diâmetro. Para pendurar sacos até 3 kg. Plástico ABS, segundo o fornecedor. Pack de 2.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/20180917/5446560236482.png",
+    "https://cf.cjdropshipping.com/20180917/398868997429.png",
+    "https://cf.cjdropshipping.com/20180917/1484112645003.png",
+    "https://cf.cjdropshipping.com/20180917/1760475373907.png",
+    "https://cf.cjdropshipping.com/20180917/104470402558.png"
+   ],
+   "preco_usd": 1.28,
+   "peso_g": 120,
+   "listed": 170,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 5.28,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": true,
+   "motivo_desligado": null,
+   "extra_lista": "variante: 2pcs (única); a ficha não diz a cor"
+  },
+  {
+   "id": "1423882968576954368",
+   "vid": "1423894055020007424",
+   "sku": "CJJT124294101AZ",
+   "sub": "passeio",
+   "titulo": "Ganchos ajustáveis para carrinho de bebé, pretos, 2 unidades",
+   "descricao": "Ganchos de tira com fecho autoaderente que se ajustam ao guiador do carrinho de bebé para pendurar sacos. Cada um mede 14 x 4 cm. Pretos, pack de 2. Poliuretano (PU), segundo o fornecedor.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/f5d059ca-1939-4115-8abd-23bf07a08ef2.jpg",
+    "https://cf.cjdropshipping.com/6ff1b677-9cc3-4958-9816-304905053bc8.jpg",
+    "https://cf.cjdropshipping.com/bc6de46c-0522-4d45-9012-9d5c664424f6.jpg",
+    "https://cf.cjdropshipping.com/1c8f72d9-a038-44ba-a84e-44a987cf627d.jpg",
+    "https://cf.cjdropshipping.com/97530bc4-312a-4484-aff6-31ec6f46d8f7.jpg",
+    "https://cf.cjdropshipping.com/d8a969de-0c0a-425b-a580-990126dc944c.jpg"
+   ],
+   "preco_usd": 3.12,
+   "peso_g": 68,
+   "listed": 80,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 4.6,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": true,
+   "motivo_desligado": null,
+   "extra_lista": "variante: Black-2PCS; a ficha não diz o peso máximo; a CJ põe o material em 'Leather' mas a ficha diz PU (não se escreveu pele)"
+  },
+  {
+   "id": "1389041004102946816",
+   "vid": "1389041005445124096",
+   "sku": "CJJT111022201AZ",
+   "sub": "passeio",
+   "titulo": "Gancho para carrinho de bebé, amarelo",
+   "descricao": "Gancho de plástico e metal para pendurar sacos no carrinho de bebé; o fornecedor recomenda até 3 kg. Amarelo, 1 unidade.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/1620007817192.jpg",
+    "https://cf.cjdropshipping.com/1620007752692.png",
+    "https://cf.cjdropshipping.com/1620007752693.png",
+    "https://oss-cf.cjdropshipping.com/product/2026/02/11/02/61d19bcf-c47d-48d2-a5f7-6ecbd7879d34_trans.jpeg",
+    "https://cf.cjdropshipping.com/1620007787178.jpg",
+    "https://cf.cjdropshipping.com/1620007787180.jpg"
+   ],
+   "preco_usd": 1.09,
+   "peso_g": 70,
+   "listed": 57,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 4.63,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": false,
+   "motivo_desligado": "medidas por confirmar: a ficha não traz medidas: pedir ao fornecedor",
+   "extra_lista": "variante: Yellow-One"
+  },
+  {
+   "id": "75AFC6B0-2720-4065-9D80-144A5331825D",
+   "vid": "4DEAF684-D9C5-4D3F-B7B5-4782E15236A5",
+   "sku": "CJWJYEYE03672-White",
+   "sub": "banho",
+   "titulo": "Toalha de banho com capuz para bebé, branca, 75 x 95 cm",
+   "descricao": "Toalha de flanela para secar o bebé depois do banho, que também serve de manta. Mede 75 x 95 cm, sem o capuz. Branca, 1 unidade.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/20200928/1072472056235.jpg",
+    "https://cf.cjdropshipping.com/16011360/7592789598792.jpg",
+    "https://cf.cjdropshipping.com/20200928/217652487840.jpg",
+    "https://cf.cjdropshipping.com/20200928/2127151316416.jpg"
+   ],
+   "preco_usd": 4.48,
+   "peso_g": 280,
+   "listed": 480,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 7.35,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": false,
+   "motivo_desligado": "falta a composição das fibras (Reg. (UE) 1007/2011): pedir ao fornecedor",
+   "extra_lista": "variante: White (única); a ficha só diz 'flanela', sem as fibras"
+  },
+  {
+   "id": "27A5CEA4-CCE3-432E-AA90-0CCD339A4125",
+   "vid": "2ACE69E3-926F-4CDD-BB84-A32E489F32F5",
+   "sku": "CJWJYEYE02389-ELEPHANT",
+   "sub": "banho",
+   "titulo": "Toalha de banho com capuz para bebé, elefante, 85 x 58 cm",
+   "descricao": "Toalha com capuz em forma de elefante, que se põe pelos ombros e tem fechos, para secar o bebé depois do banho. Mede 85 x 58 cm. 100 % algodão, segundo o fornecedor. 1 unidade.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/20200703/15483452353808.jpg",
+    "https://cf.cjdropshipping.com/20200703/4345555260342.jpg"
+   ],
+   "preco_usd": 3.65,
+   "peso_g": 270,
+   "listed": 479,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 7.23,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": true,
+   "motivo_desligado": null,
+   "extra_lista": "variante: ELEPHANT; a ficha só tem 2 fotos; ver na foto o tipo de fecho ('four fastening')"
+  },
+  {
+   "id": "7ED1679F-7DE5-4E06-B80E-A7314AFEA734",
+   "vid": "0BB17444-C3F4-4CEA-82E7-C8682052EB5B",
+   "sku": "CJWJYEYE04609-17 style",
+   "sub": "banho",
+   "titulo": "Toalha-roupão com capuz para bebé, 76 x 92 cm",
+   "descricao": "Toalha com capuz em forma de animal, em tecido polar macio, para usar depois do banho ou como manta. Mede 76 x 92 cm. Modelo 17, 1 unidade.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/2046/4279683242608.jpg",
+    "https://cf.cjdropshipping.com/2046/1979685001082.jpg",
+    "https://cf.cjdropshipping.com/2046/3935494981825.jpg"
+   ],
+   "preco_usd": 10.56,
+   "peso_g": 230,
+   "listed": 406,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 6.71,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": false,
+   "motivo_desligado": "falta a composição das fibras (Reg. (UE) 1007/2011): pedir ao fornecedor",
+   "extra_lista": "variante: 17 style; as 19 variantes só têm números: ver na foto o desenho (sem personagens); a ficha fala de '18 peças de roupa' que não são este produto e só diz 'coral fleece', sem as fibras"
+  },
+  {
+   "id": "11963239-AD02-494F-AB19-6467BAE276E5",
+   "vid": "779B72D3-B6E4-4C64-B1A0-AD7DA1F51D13",
+   "sku": "CJWJYEYE01491-Orange",
+   "sub": "banho",
+   "titulo": "Toalha de banho com capuz de animal para bebé, laranja",
+   "descricao": "Toalha com capuz de animal para secar o bebé depois do banho e o manter quente. Laranja, 1 unidade. 100 % algodão, segundo o fornecedor.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/2041/796616755244.png",
+    "https://cf.cjdropshipping.com/2041/396264739900.png",
+    "https://cf.cjdropshipping.com/2041/5404394654711.png",
+    "https://cf.cjdropshipping.com/2041/2250073628523.png"
+   ],
+   "preco_usd": 18.57,
+   "peso_g": 230,
+   "listed": 278,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 6.71,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": false,
+   "motivo_desligado": "medidas por confirmar: a ficha só diz 'tamanho único': pedir as medidas ao fornecedor",
+   "extra_lista": "variante: Orange (única); 18,57 USD na CJ: dá 54,04 €, cara para uma toalha: ver se vale a pena; a ficha diz 'hipoalergénico' e 'seguro' (não se escreveu)"
+  },
+  {
+   "id": "A4ADA45D-ABC3-4CE2-95E6-6DDE302A1D85",
+   "vid": "1054917E-37CF-4CEB-8D42-7A4F767C6267",
+   "sku": "CJWJYEYE04657-Butterfly-100x100cm",
+   "sub": "banho",
+   "titulo": "Toalha-manta de algodão para bebé, borboleta, 100 x 100 cm",
+   "descricao": "Toalha quadrada para o banho que também serve de manta leve no verão. Mede 100 x 100 cm. Padrão de borboleta, 1 unidade.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/2050/872874935085.jpg",
+    "https://cf.cjdropshipping.com/2050/2834116590502.jpg",
+    "https://cf.cjdropshipping.com/2050/1633911914949.jpg",
+    "https://cf.cjdropshipping.com/2050/23580119449.jpg",
+    "https://cf.cjdropshipping.com/2050/1161675384629.jpg",
+    "https://cf.cjdropshipping.com/2050/2906012416615.jpg"
+   ],
+   "preco_usd": 7.46,
+   "peso_g": 280,
+   "listed": 233,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 7.35,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": false,
+   "motivo_desligado": "composição incompleta: a ficha só diz 'algodão', sem percentagem: pedir a composição exata ao fornecedor",
+   "extra_lista": "variante: Butterfly-100x100cm; liga-se se o fornecedor confirmar 100 % algodão"
+  },
+  {
+   "id": "1380429215488413696",
+   "vid": "1380429216855756800",
+   "sku": "CJMJ107257001AZ",
+   "sub": "banho",
+   "titulo": "Toalha de banho de algodão, amarela, 130 x 65 cm",
+   "descricao": "Toalha de banho macia com estampado infantil. Mede 130 x 65 cm. Amarela, 1 unidade. 100 % algodão, segundo o fornecedor.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/1617954629586.jpg",
+    "https://cf.cjdropshipping.com/1617954629585.jpg",
+    "https://cf.cjdropshipping.com/e1a1f63c-4170-4598-8d21-a71ae8cd90aa.jpg",
+    "https://cf.cjdropshipping.com/1617954629606.jpg",
+    "https://cf.cjdropshipping.com/1617954629588.jpg",
+    "https://cf.cjdropshipping.com/1617954629600.jpg"
+   ],
+   "preco_usd": 4.59,
+   "peso_g": 320,
+   "listed": 175,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 7.87,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": true,
+   "motivo_desligado": null,
+   "extra_lista": "variante: Yellow-130X65cm; nome da CJ com 'Cartoon': ver na foto que o desenho não é uma personagem registada"
+  },
+  {
+   "id": "1680084190349496320",
+   "vid": "1680084190374662144",
+   "sku": "CJYD180060301AZ",
+   "sub": "banho",
+   "titulo": "Copo para lavar o cabelo do bebé, sapo verde",
+   "descricao": "Copo em forma de sapo para enxaguar o cabelo do bebé no banho. Verde, 1 unidade. PP e TPE, segundo o fornecedor.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/f596c386-9016-499e-a66d-a6430c4d4b97.png",
+    "https://cf.cjdropshipping.com/5b843bda-96bb-4b82-9830-7d1ccbff9d56.png",
+    "https://cf.cjdropshipping.com/7bd3687d-f34a-4ab1-a970-e122d8e931fd.jpg",
+    "https://cf.cjdropshipping.com/quick/product/e3d18a86-ac75-4753-84ca-83e18ff39fbd.jpg",
+    "https://cf.cjdropshipping.com/a0a28897-a1ad-4fa5-94e6-5367db8c816b.png",
+    "https://cf.cjdropshipping.com/9e062cf4-22c4-4869-be2d-40360631e327.png"
+   ],
+   "preco_usd": 1.93,
+   "peso_g": 180,
+   "listed": 28,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 8.66,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": false,
+   "motivo_desligado": "medidas por confirmar: a ficha não traz medidas: pedir ao fornecedor",
+   "extra_lista": "variante: Green; a CJ classifica-o em desporto (não bate)"
+  },
+  {
+   "id": "24ED477D-1AFD-4543-84A3-EFD69470963F",
+   "vid": "15D15131-0185-4CEC-B03A-F043CC2E175E",
+   "sku": "CJWJYEYE00380-Light green dots",
+   "sub": "cuidados",
+   "titulo": "Muda-fraldas portátil dobrável, verde-claro às bolinhas, 70 x 50 cm",
+   "descricao": "Muda-fraldas acolchoado que se dobra como uma carteira, com alça para o pulso ou o carrinho. Aberto mede 70 x 50 cm; dobrado, 38 x 17 cm. Verde-claro às bolinhas, 1 unidade. Tecido Oxford, segundo o fornecedor.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/20190419/2130530788724.png",
+    "https://oss-cf.cjdropshipping.com/product/2024/03/31/01/d485ae4a-e10b-4f94-9d77-6f0835d5d7cf.jpg",
+    "https://cf.cjdropshipping.com/15456672/1756641140112.jpg",
+    "https://cf.cjdropshipping.com/20190419/1616608386483.png",
+    "https://cf.cjdropshipping.com/20190419/128930670244517.png",
+    "https://cf.cjdropshipping.com/15161472/169351990990.jpg"
+   ],
+   "preco_usd": 4.08,
+   "peso_g": 148,
+   "listed": 3295,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 5.64,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": false,
+   "motivo_desligado": "falta a composição das fibras (Reg. (UE) 1007/2011): pedir ao fornecedor",
+   "extra_lista": "variante: Light green dots; a ficha diz 'Oxford + tecido impermeável', sem as fibras; fala de teste CPSIA (norma dos EUA, não se escreveu)"
+  },
+  {
+   "id": "1D46863D-7D11-404A-8A80-10EBEB3A9CEA",
+   "vid": "25C5B099-EF88-4CA7-90F5-A223D44B87C4",
+   "sku": "CJWJYENB00004-Light grey",
+   "sub": "cuidados",
+   "titulo": "Muda-fraldas portátil dobrável, cinzento-claro, 70 x 50 cm",
+   "descricao": "Muda-fraldas que se dobra para levar no saco. Aberto mede 70 x 50 cm; dobrado, 24 x 16 x 2,5 cm. Cinzento-claro, 1 unidade.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/15293376/769242623105.png",
+    "https://cf.cjdropshipping.com/15141600/70060533847776.jpg",
+    "https://cf.cjdropshipping.com/15403968/88284001836.jpg",
+    "https://cf.cjdropshipping.com/15293376/97522952340.png",
+    "https://cf.cjdropshipping.com/15141600/1272972665514.jpg",
+    "https://cf.cjdropshipping.com/15141600/8358413951793.jpg"
+   ],
+   "preco_usd": 3.77,
+   "peso_g": 260,
+   "listed": 558,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 7.1,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": false,
+   "motivo_desligado": "falta a composição das fibras (Reg. (UE) 1007/2011): pedir ao fornecedor",
+   "extra_lista": "variante: Light grey; a ficha só diz 'Cloth'"
+  },
+  {
+   "id": "07FC1E86-A4A5-4F94-AD6D-1204989B8060",
+   "vid": "08308381-684E-4ECE-84B0-9083CC565F01",
+   "sku": "CJWJYENB00024-Dots",
+   "sub": "cuidados",
+   "titulo": "Resguardo muda-fraldas de algodão, às bolinhas, 35 x 60 cm",
+   "descricao": "Resguardo dobrável com mola, para mudar a fralda fora de casa, na cama ou no carrinho. Mede 35 x 60 cm. Três camadas segundo o fornecedor: tecido de algodão por cima, enchimento absorvente e uma camada que não deixa passar líquidos. Padrão às bolinhas, 1 unidade.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/2059/646210151687.jpg",
+    "https://cf.cjdropshipping.com/15773760/2283231528711.jpg",
+    "https://cf.cjdropshipping.com/2059/1370745468203.jpg"
+   ],
+   "preco_usd": 1.8,
+   "peso_g": 200,
+   "listed": 378,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 6.32,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": false,
+   "motivo_desligado": "composição incompleta: a ficha só diz que a camada de cima é algodão; faltam as fibras do enchimento e da camada de baixo: pedir a composição exata",
+   "extra_lista": "variante: Dots"
+  },
+  {
+   "id": "690B83F1-8F72-4193-9885-6988E80A21AC",
+   "vid": "06F18E77-A0B6-49CE-AF9B-8157136F6D63",
+   "sku": "CJWJYEYE02528-Aqua",
+   "sub": "cuidados",
+   "titulo": "Muda-fraldas portátil, azul-água",
+   "descricao": "Muda-fraldas portátil que se dobra como uma bolsa. Azul-água, 1 unidade. Poliéster, segundo o fornecedor.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/20200709/907341217265.jpg",
+    "https://cf.cjdropshipping.com/20200709/999851177110.jpg",
+    "https://cf.cjdropshipping.com/20200709/40892836670743.jpg",
+    "https://cf.cjdropshipping.com/20200709/684828075654.jpg",
+    "https://cf.cjdropshipping.com/20200709/891089696588.jpg",
+    "https://cf.cjdropshipping.com/20200709/1313849533425.jpg"
+   ],
+   "preco_usd": 2.55,
+   "peso_g": 160,
+   "listed": 349,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 5.8,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": false,
+   "motivo_desligado": "medidas por confirmar: a ficha não traz medidas: pedir ao fornecedor",
+   "extra_lista": "variante: Aqua; a ficha só diz 'polyester' e 'diaper pad'"
+  },
+  {
+   "id": "1436971874079870976",
+   "vid": "1436971874146979840",
+   "sku": "CJYE128417701AZ",
+   "sub": "cuidados",
+   "titulo": "Muda-fraldas portátil dobrável, cinzento",
+   "descricao": "Muda-fraldas que se dobra e fecha com mola, para pendurar no carrinho ou levar no pulso. Cinzento, 1 unidade. Tecido Oxford, segundo o fornecedor.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/6f68ef45-4d47-4446-b561-d7a00b499b50.jpg",
+    "https://cf.cjdropshipping.com/e74a6245-ac2c-4ffb-ae73-1e8d3b5a0e68.jpg",
+    "https://cf.cjdropshipping.com/7f432520-e357-4950-bdf5-c22795a1f209.jpg",
+    "https://cf.cjdropshipping.com/95a95ef9-b401-4b7c-b94b-130071d4179e.jpg",
+    "https://cf.cjdropshipping.com/caa91306-f38b-41cb-8a08-60f29b7ea5c0.jpg",
+    "https://cf.cjdropshipping.com/255bd33b-5d6d-4638-aadf-88edfbda9499.jpg"
+   ],
+   "preco_usd": 3.82,
+   "peso_g": 170,
+   "listed": 211,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 5.93,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": false,
+   "motivo_desligado": "falta a composição das fibras (Reg. (UE) 1007/2011): pedir ao fornecedor",
+   "extra_lista": "variante: Grey-One size; a ficha diz '38 x 12 cm' sem dizer se é aberto ou dobrado; só diz 'Oxford', sem as fibras"
+  },
+  {
+   "id": "26811F90-C4D5-4C1B-993C-F69F8DA4C9B1",
+   "vid": "50E1E9D1-2313-467D-960C-3C4DF3727037",
+   "sku": "CJBHNSNS20241-Blue",
+   "sub": "cuidados",
+   "titulo": "Muda-fraldas portátil com bolsa, azul",
+   "descricao": "Muda-fraldas portátil para levar na bolsa do bebé. Azul, 1 unidade. Poliéster, segundo o fornecedor.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/20200814/458108569430.jpg",
+    "https://cf.cjdropshipping.com/20200814/351344333781.jpg",
+    "https://cf.cjdropshipping.com/20200814/13075658837197.jpg",
+    "https://cf.cjdropshipping.com/20200814/54588214394940.jpg",
+    "https://cf.cjdropshipping.com/20200817/4880301531046.png",
+    "https://cf.cjdropshipping.com/20200814/9153026666198.jpg"
+   ],
+   "preco_usd": 7.35,
+   "peso_g": 370,
+   "listed": 121,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 8.53,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": false,
+   "motivo_desligado": "medidas por confirmar: a ficha não traz medidas: pedir ao fornecedor",
+   "extra_lista": "variante: Blue; a ficha quase não tem texto (só 'polyester')"
+  },
+  {
+   "id": "1467680189680062464",
+   "vid": "1467680189759754240",
+   "sku": "CJYS137264601AZ",
+   "sub": "cuidados",
+   "titulo": "Escova de cabelo e pente de madeira para bebé, 2 peças",
+   "descricao": "Conjunto com escova de cerdas macias e pente de dentes largos com cabo, para pentear o bebé depois do banho. Madeira de faia, segundo o fornecedor. 2 peças.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/93908dd8-d762-46d8-89aa-e449b289d303.jpg",
+    "https://cf.cjdropshipping.com/9adff322-16e9-492d-b623-26e79738ddd3.jpg",
+    "https://cf.cjdropshipping.com/2725da7c-d27c-4592-951c-f1ad3981f20a.jpg",
+    "https://cf.cjdropshipping.com/b62f34d8-e95c-44f0-8332-031a547e91be.jpg",
+    "https://cf.cjdropshipping.com/052b1e7d-0718-45bf-8719-4e315e895dd7.jpg"
+   ],
+   "preco_usd": 2.14,
+   "peso_g": 170,
+   "listed": 85,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 5.93,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": false,
+   "motivo_desligado": "medidas por confirmar: a ficha não traz medidas: pedir ao fornecedor",
+   "extra_lista": "variante: Wood color-Two piece suit (única); a ficha não diz de que são as cerdas ('wool brush')"
+  },
+  {
+   "id": "1530801081368981504",
+   "vid": "1530801081540947968",
+   "sku": "CJJT149238701AZ",
+   "sub": "cuidados",
+   "titulo": "Kit de corta-unhas para bebé, 5 peças, roxo",
+   "descricao": "Kit de cuidados das unhas para bebé, com 5 peças e caixa para as guardar. Roxo, 1 kit. Polipropileno e aço inoxidável, segundo o fornecedor. Tem lâminas: guardar fora do alcance das crianças.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/00f87bf8-3f2d-41bd-b307-798fd4837f68.jpg",
+    "https://cf.cjdropshipping.com/39ece848-4c34-473f-a747-b2a52c9c149c.jpg",
+    "https://cf.cjdropshipping.com/57d54f74-138d-42c3-ae85-6fe64b8e84c0.jpg",
+    "https://cf.cjdropshipping.com/187094dc-2b9b-4e6a-ba79-f9c271d7dd66.jpg",
+    "https://cf.cjdropshipping.com/8c765aec-6922-4416-8f6a-472233d226f9.jpg",
+    "https://cf.cjdropshipping.com/eea56142-9157-476f-bf40-bd7b98b88af8.jpg"
+   ],
+   "preco_usd": 2.53,
+   "peso_g": 170,
+   "listed": 36,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 6.65,
+    "metodo": "CJPacket Sensitive",
+    "dias": "4-9"
+   },
+   "ativo": false,
+   "motivo_desligado": "a ficha não diz que peças traz o kit de 5 nem as medidas: pedir ao fornecedor (confirmar que não traz termómetro nem aspirador nasal)",
+   "extra_lista": "variante: Purple; portes pela linha 'CJPacket Sensitive'"
+  },
+  {
+   "id": "B6C33F5D-2691-41A5-A31B-CBBFE11BB65D",
+   "vid": "27927091-92EB-462A-8681-BE6FBD6B3E82",
+   "sku": "CJJJJTJT38396-Grey-L",
+   "sub": "arrumacao-bebe",
+   "titulo": "Cesto de feltro em forma de tubarão, cinzento, 40 x 66 cm",
+   "descricao": "Cesto de arrumação dobrável em forma de tubarão, para brinquedos, roupa suja ou mantas. Tamanho grande: 40 cm de diâmetro na base e 66 cm de altura. Cinzento, 1 unidade. Feltro, segundo o fornecedor.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/2051/1616359262588.jpg",
+    "https://cf.cjdropshipping.com/2051/1288488621869.jpg",
+    "https://cf.cjdropshipping.com/2051/2042769664382.jpg",
+    "https://cf.cjdropshipping.com/2051/844853590453.jpg",
+    "https://oss-cf.cjdropshipping.com/product/2025/02/16/07/2de732d3-72b4-4857-adf2-e90970f9c1a9.jpg",
+    "https://cf.cjdropshipping.com/2051/1811101354518.jpg"
+   ],
+   "preco_usd": 3.62,
+   "peso_g": 598,
+   "listed": 103,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 11.48,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": false,
+   "motivo_desligado": "falta a composição das fibras (Reg. (UE) 1007/2011): a ficha só diz 'feltro': pedir ao fornecedor",
+   "extra_lista": "variante: Grey-L (o maior dos 3; há M de 34 x 55 cm, mas só a 1.ª tem portes reais); desligado pelo refinador: um cesto de feltro é têxtil e não está no Anexo V; fala em 'evitar bactérias' (não se escreveu); forma de tubarão: ver na foto que não parece brinquedo"
+  },
+  {
+   "id": "2502200935201617800",
+   "vid": "2502200935201618000",
+   "sku": "CJYD229698301AZ",
+   "sub": "arrumacao-bebe",
+   "titulo": "Cesto de arrumação com compartimentos, branco e bege, 38 x 25 x 17 cm",
+   "descricao": "Cesto com compartimentos para arrumar fraldas, toalhitas e pequenas coisas do bebé. Mede 38 x 25 x 17 cm. Branco e bege, 1 unidade. Fio de algodão, segundo o fornecedor.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/quick/product/bcec35bd-682f-4c9a-a2cd-1fb1cb0d380e.jpg",
+    "https://cf.cjdropshipping.com/quick/product/e46dfcb2-d026-49ec-a9b2-1f8d49fe0305.jpg",
+    "https://cf.cjdropshipping.com/quick/product/d9fb6dff-2bcd-4e9f-8f51-149358dc2381.jpg",
+    "https://cf.cjdropshipping.com/quick/product/c3c07292-f612-49dd-b5d6-b566d0213a41.jpg",
+    "https://cf.cjdropshipping.com/quick/product/07cbf86a-df73-4c89-a970-d0dfa8cd272c.jpg",
+    "https://cf.cjdropshipping.com/quick/product/e5792d38-bb42-4fa3-88d3-dd871d1eefb1.jpg"
+   ],
+   "preco_usd": 4.44,
+   "peso_g": 730,
+   "listed": 60,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 13.2,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": false,
+   "motivo_desligado": "composição incompleta: a ficha só diz 'fio de algodão', sem percentagem (Reg. (UE) 1007/2011): pedir a composição exata ao fornecedor",
+   "extra_lista": "variante: White Rice-38x25x17; desligado pelo refinador (cesto de fio de algodão = têxtil, não está no Anexo V); liga-se se o fornecedor confirmar 100 % algodão; 39,52 € com os portes reais (730 g)"
+  },
+  {
+   "id": "2504160629061619900",
+   "vid": "2504160629071610100",
+   "sku": "CJYD235502801AZ",
+   "sub": "arrumacao-bebe",
+   "titulo": "Cesto organizador de fraldas com divisória amovível, camelo",
+   "descricao": "Cesto de tecido com divisória amovível para arrumar fraldas, toalhitas e roupa do bebé. Cor camelo, 1 unidade.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/quick/product/dcab6c4a-3ec5-4416-8257-363ec681bd86.jpg",
+    "https://cf.cjdropshipping.com/quick/product/2c64f484-3cbd-4c6a-a072-40054b8009df.jpg",
+    "https://cf.cjdropshipping.com/quick/product/5bd0493d-0f33-427b-b8ae-8b154e644fce.jpg",
+    "https://cf.cjdropshipping.com/quick/product/53b9714c-fafb-4879-a0b4-cef2504bc9b0.jpg",
+    "https://cf.cjdropshipping.com/quick/product/c2b5cc0d-b4eb-4e48-a1d9-8076c03743ca.jpg",
+    "https://cf.cjdropshipping.com/quick/product/d54d34af-b944-4f66-b371-fb30d9bff0e8.jpg"
+   ],
+   "preco_usd": 3.66,
+   "peso_g": 280,
+   "listed": 59,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 9.64,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": false,
+   "motivo_desligado": "medidas por confirmar: a ficha não traz medidas: pedir ao fornecedor",
+   "extra_lista": "variante: Camel; o material é 'Chunya spinning' (tecido sem as fibras)"
+  },
+  {
+   "id": "1392312704202575872",
+   "vid": "1392312705943212032",
+   "sku": "CJJT112446901AZ",
+   "sub": "arrumacao-bebe",
+   "titulo": "Saco de rede para brinquedos de banho, tubarão cinzento",
+   "descricao": "Saco de rede que deixa escorrer a água, para guardar os brinquedos do banho pendurado na parede. Mede 39 x 35 cm. Tubarão cinzento, com 2 ganchos adesivos. 1 unidade.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/1620787922165.jpg",
+    "https://cf.cjdropshipping.com/1620787922171.jpg",
+    "https://cf.cjdropshipping.com/1620787922166.jpg",
+    "https://cf.cjdropshipping.com/1620787935185.jpg",
+    "https://cf.cjdropshipping.com/1620787935186.jpg",
+    "https://cf.cjdropshipping.com/1620787935189.jpg"
+   ],
+   "preco_usd": 2.08,
+   "peso_g": 220,
+   "listed": 53,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 6.57,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": false,
+   "motivo_desligado": "material por confirmar: a ficha não diz de que é a rede: pedir ao fornecedor",
+   "extra_lista": "variante: Grey; o nome fala de ventosas e a ficha de ganchos adesivos: confirmar"
+  },
+  {
+   "id": "1367474830458359808",
+   "vid": "1475744797850472448",
+   "sku": "CJJT102953403CX",
+   "sub": "arrumacao-bebe",
+   "titulo": "Saco organizador para pendurar no berço, cinzento",
+   "descricao": "Organizador com divisórias para pendurar na grade do berço e ter fraldas e toalhitas à mão. Cinzento, 1 unidade. Tecido Oxford e plástico, segundo o fornecedor.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/2ea25bdb-07a6-40b3-b29e-8f112e6b5023.jpg",
+    "https://cf.cjdropshipping.com/1614866169352.jpg",
+    "https://cf.cjdropshipping.com/1614866169353.jpg",
+    "https://cf.cjdropshipping.com/4e65542a-7b7e-4ffe-b09a-4493b78b3be8.jpg",
+    "https://cf.cjdropshipping.com/1614866169350.jpg",
+    "https://cf.cjdropshipping.com/ae128a78-75a6-4736-b59b-5a557ed0e19f.jpg"
+   ],
+   "preco_usd": 10.65,
+   "peso_g": 870,
+   "listed": 53,
+   "pais": "CN",
+   "stock": null,
+   "portes": null,
+   "ativo": false,
+   "motivo_desligado": "preço por confirmar: 57,74 € com portes estimados (870 g, não é a 1.ª variante); a ficha também não traz medidas nem diz como se prende ao berço (fitas ao alcance do bebé: risco de estrangulamento)",
+   "extra_lista": "variante: Grey (não é a 1.ª variante: portes por estimativa; a 1.ª, 'The afternoon blue', custa 27,71 USD e pesa 1250 g); 870 g; confirmar como se prende ao berço (sem fitas compridas ao alcance do bebé)"
+  },
+  {
+   "id": "1399647395167473664",
+   "vid": "1399647396526428160",
+   "sku": "CJJT115452701AZ",
+   "sub": "arrumacao-bebe",
+   "titulo": "Cesto de corda de algodão com borlas, rosa, 45 x 30 cm",
+   "descricao": "Cesto redondo de corda de algodão entrançada, com 14 borlas de 10 cm à volta, para arrumar fraldas, roupa ou mantas. Mede 45 cm de diâmetro e 30 cm de altura. Rosa, 1 unidade. Algodão, segundo o fornecedor.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/1622536240667.jpg",
+    "https://cf.cjdropshipping.com/1622536247953.jpg",
+    "https://cf.cjdropshipping.com/1622536247951.jpg",
+    "https://cf.cjdropshipping.com/1622536240670.jpg",
+    "https://cf.cjdropshipping.com/1622536247954.jpg",
+    "https://cf.cjdropshipping.com/1622536240666.jpg"
+   ],
+   "preco_usd": 5.8,
+   "peso_g": 1350,
+   "listed": 48,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 21.25,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": false,
+   "motivo_desligado": "preço por confirmar: pesa 1350 g na CJ e dá 57,40 € com os portes reais (21,25 USD)",
+   "extra_lista": "variante: Pink; além do preço, a ficha só diz 'algodão', sem percentagem (Reg. (UE) 1007/2011): pedir também a composição exata"
+  },
+  {
+   "id": "1395569042785439744",
+   "vid": "1395569044156977152",
+   "sku": "CJYZ113760301AZ",
+   "sub": "arrumacao-bebe",
+   "titulo": "Cesto dobrável para brinquedos, dinossauro azul, 40 x 28 x 24 cm",
+   "descricao": "Cesto de tecido dobrável para arrumar brinquedos ou roupa suja. Mede 40 x 28 x 24 cm. Azul com dinossauro, 1 unidade.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/1621564110085.jpg",
+    "https://cf.cjdropshipping.com/1621565859693.jpg",
+    "https://cf.cjdropshipping.com/66f9aa9c-48e8-4806-bb4c-4b2731ccde61.jpg",
+    "https://cf.cjdropshipping.com/1621565859691.jpg",
+    "https://cf.cjdropshipping.com/1621565859690.jpg",
+    "https://cf.cjdropshipping.com/1621564110084.jpg"
+   ],
+   "preco_usd": 4.56,
+   "peso_g": 370,
+   "listed": 46,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 8.53,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": false,
+   "motivo_desligado": "material por confirmar: o nome diz 'algodão e linho' e a ficha não diz o material: pedir ao fornecedor",
+   "extra_lista": "variante: Blue dinosaur; a CJ classifica-o em 'Action & Toy Figures': ver na foto se tem cara de boneco (EN 71)"
+  },
+  {
+   "id": "2501150317111614700",
+   "vid": "2501150317111615000",
+   "sku": "CJJT227097701AZ",
+   "sub": "arrumacao-bebe",
+   "titulo": "Cesto de arrumação com flores e borlas, castanho",
+   "descricao": "Cesto decorativo com flores e borlas para arrumar roupa e brinquedos do bebé. Castanho, 1 conjunto. Placa de fibras de madeira (MDF), segundo o fornecedor.",
+   "imagens": [
+    "https://oss-cf.cjdropshipping.com/product/2025/01/15/03/c63bff53-98d5-4ed3-b2d5-29bedddd3dbd_trans.jpeg",
+    "https://oss-cf.cjdropshipping.com/product/2025/01/15/03/a21eb2a4-74b0-46fd-bc7a-b4f5a15d68f9.jpg",
+    "https://oss-cf.cjdropshipping.com/product/2025/01/15/03/83abe4f0-ba42-440e-b87b-f734eeafcf6c_trans.jpeg",
+    "https://oss-cf.cjdropshipping.com/product/2025/01/15/03/eec67d66-192e-4d71-b193-216f7a3f7eb8_trans.jpeg",
+    "https://oss-cf.cjdropshipping.com/product/2025/01/15/03/b9e6c7de-89ad-4075-8266-f8f7888e6042_trans.jpeg"
+   ],
+   "preco_usd": 12.99,
+   "peso_g": 1355,
+   "listed": 30,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 21.31,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": false,
+   "motivo_desligado": "preço por confirmar: 71,18 € com os portes reais (12,99 USD + 21,31 USD, 1355 g); a ficha também não traz medidas nem diz o que vem no conjunto",
+   "extra_lista": "variante: Brown Flowers; a ficha diz 'density plate' (MDF) e a CJ põe-no em 'Action & Toy Figures': ver a foto"
+  }
+ ]
+}

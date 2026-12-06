@@ -56,11 +56,13 @@ class _AdminAssistenteParceiroScreenState
     });
     try {
       final r = await _sb.rpc('admin_assistente_parceiro_resumo', params: {'p_dias': _dias});
+      if (!mounted) return;
       setState(() {
         _r = r is Map ? Map<String, dynamic>.from(r) : const {};
         _carregando = false;
       });
     } catch (e) {
+      if (!mounted) return;
       setState(() {
         _erro = 'Não deu para carregar (a migração do assistente já foi aplicada?): $e';
         _carregando = false;
@@ -78,8 +80,10 @@ class _AdminAssistenteParceiroScreenState
     }
   }
 
-  void _aviso(String t) =>
-      ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(t)));
+  void _aviso(String t) {
+    if (!mounted) return;
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(t)));
+  }
 
   List<Map<String, dynamic>> _lista(String chave) => [
         for (final x in (_r[chave] is List ? _r[chave] as List : const []))
@@ -110,7 +114,7 @@ class _AdminAssistenteParceiroScreenState
       ),
     );
     ctrl.dispose();
-    if (v == null) return;
+    if (v == null || !mounted) return;
     if (v < 0 || v > 500) {
       _aviso('Use um número inteiro entre 0 e 500.');
       return;

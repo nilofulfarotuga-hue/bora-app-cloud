@@ -16,6 +16,9 @@
 --      suas, admin lê tudo; só o servidor escreve).
 --   3. partner_assistente_contexto(loja, agora) — números + texto para o modelo.
 --   4. partner_assistente_pode(loja, utilizador) — interruptor + dono + ração do dia.
+--      partner_assistente_reservar(loja, utilizador, pergunta, admin) — a mesma verificação
+--      e a pergunta gravada NA MESMA transação, com tranca por loja (pedidos em paralelo
+--      não passam a ração). A Edge Function preenche a resposta depois.
 --   5. admin_assistente_parceiro_resumo(dias) e admin_assistente_parceiro_configurar
 --      (painel admin, PT-BR; auditado em admin_audit_log).
 -- =============================================================================
@@ -54,7 +57,7 @@ CREATE POLICY partner_assistente_perguntas_dono_le ON public.partner_assistente_
   FOR SELECT TO authenticated
   USING (EXISTS (SELECT 1 FROM public.restaurants r
                   WHERE r.id = partner_assistente_perguntas.partner_id
-                    AND r.user_ = auth.uid()));
+                    AND (r.user_ = auth.uid() OR r.user_id = auth.uid())));
 
 DROP POLICY IF EXISTS partner_assistente_perguntas_admin_le ON public.partner_assistente_perguntas;
 CREATE POLICY partner_assistente_perguntas_admin_le ON public.partner_assistente_perguntas
@@ -76,6 +79,10 @@ GRANT EXECUTE ON FUNCTION public._assistente_euros(numeric) TO authenticated, se
 -- Prato para promoção: entre os pratos da semana passada que NÃO estão em destaque,
 -- o mais visto (pelo menos 5 vistas) que menos converte (pedidos/vistas < 20 %).
 -- Muita gente a olhar e pouca a pedir = uma promoção pode empurrar.
+-- Limite conhecido: partner_weekly_report_data só devolve os 15 pratos com mais pedidos
+-- (LIMIT 15). Numa loja com mais de 15 pratos pedidos na semana, um prato muito visto e
+-- pouco pedido pode ficar de fora; o texto para o modelo diz isso para ele não afirmar
+-- que é o único candidato.
 CREATE OR REPLACE FUNCTION public.partner_assistente_contexto(
   p_restaurant_id text,
   p_agora         timestamptz DEFAULT now()
@@ -152,8 +159,9 @@ BEGIN
     '- Hora com mais pedidos: ' || COALESCE((v_hora->>'hora') || 'h (' || (v_hora->>'pedidos') || ' pedidos)', 'sem dados'),
     '- Prato para promoção: ' || COALESCE((v_promo->>'nome') || ' (' || (v_promo->>'vistas') || ' vistas, '
          || (v_promo->>'pedidos') || ' pedidos, conversão ' || (v_promo->>'conversao_pct') || '%)',
-         'nenhum com vistas suficientes (precisa de 5 vistas e menos de 20% de conversão)'),
-    'Pratos (pedidos / vistas): ' || COALESCE((
+         'nenhum com vistas suficientes (precisa de 5 vistas e menos de 20% de conversão)')
+      || ' [escolhido entre os 15 pratos com mais pedidos]',
+    'Pratos (pedidos / vistas; só os 15 com mais pedidos): ' || COALESCE((
        SELECT string_agg((p->>'nome') || ' ' || (p->>'pedidos') || '/' || (p->>'vistas'), '; ')
          FROM jsonb_array_elements(COALESCE(v_passada->'pratos', '[]'::jsonb)) p), 'sem dados'),
     'SEMANA EM CURSO (' || COALESCE(v_agora#>>'{semana,inicio_txt}', '') || ' até hoje):',
@@ -223,7 +231,8 @@ BEGIN
   IF NOT v_ligado THEN
     RETURN jsonb_build_object('pode', false, 'motivo', 'desligado', 'usadas', v_usadas, 'racao', v_racao);
   END IF;
-  IF NOT EXISTS (SELECT 1 FROM public.restaurants r WHERE r.id = p_restaurant_id AND r.user_ = p_user_id) THEN
+  IF NOT EXISTS (SELECT 1 FROM public.restaurants r WHERE r.id = p_restaurant_id
+                   AND (r.user_ = p_user_id OR r.user_id = p_user_id)) THEN
     RETURN jsonb_build_object('pode', false, 'motivo', 'nao_e_a_tua_loja', 'usadas', v_usadas, 'racao', v_racao);
   END IF;
   IF v_usadas >= v_racao THEN
@@ -235,6 +244,48 @@ $function$;
 
 REVOKE ALL ON FUNCTION public.partner_assistente_pode(text, uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.partner_assistente_pode(text, uuid) TO authenticated, service_role;
+
+-- 4b. Reservar a pergunta (verificação + registo atómicos) --------------------------
+-- A tranca por loja (pg_advisory_xact_lock) põe em fila os pedidos em paralelo da mesma
+-- loja: cada um conta as perguntas já reservadas pelos anteriores. A linha nasce com
+-- ok=false e motivo 'em_curso'; a Edge Function preenche resposta/modelo/custo no fim.
+-- p_admin: a Edge Function passa is_admin() do utilizador; o admin passa por cima do
+-- dono e da ração (é ele que testa), mas a pergunta conta na mesma. O interruptor manda
+-- sempre.
+CREATE OR REPLACE FUNCTION public.partner_assistente_reservar(
+  p_restaurant_id text,
+  p_user_id       uuid,
+  p_pergunta      text,
+  p_admin         boolean DEFAULT false
+) RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $function$
+DECLARE
+  v_pode   jsonb;
+  v_motivo text;
+  v_id     uuid;
+BEGIN
+  IF auth.uid() IS NOT NULL AND NOT public.is_admin() THEN
+    RAISE EXCEPTION 'forbidden' USING ERRCODE = '42501';
+  END IF;
+  PERFORM pg_advisory_xact_lock(hashtext('partner_assistente:' || COALESCE(p_restaurant_id, '')));
+  v_pode := public.partner_assistente_pode(p_restaurant_id, p_user_id);
+  v_motivo := v_pode->>'motivo';
+  IF v_motivo = 'desligado'
+     OR (v_motivo IN ('nao_e_a_tua_loja', 'racao_esgotada') AND NOT COALESCE(p_admin, false)) THEN
+    RETURN v_pode || jsonb_build_object('pergunta_id', NULL);
+  END IF;
+  INSERT INTO public.partner_assistente_perguntas (partner_id, user_id, pergunta, ok, motivo)
+  VALUES (p_restaurant_id, p_user_id, left(p_pergunta, 400), false, 'em_curso')
+  RETURNING id INTO v_id;
+  RETURN v_pode || jsonb_build_object('pode', true, 'pergunta_id', v_id);
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.partner_assistente_reservar(text, uuid, text, boolean) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.partner_assistente_reservar(text, uuid, text, boolean) TO authenticated, service_role;
 
 -- 5. Painel admin (PT-BR) ----------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.admin_assistente_parceiro_resumo(p_dias int DEFAULT 7)

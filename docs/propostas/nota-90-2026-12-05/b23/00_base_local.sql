@@ -1,6 +1,6 @@
 -- B23 · base de brincar para a prova LOCAL (Postgres do contentor, nunca produção).
 -- Colunas lidas do esquema de produção por SELECT em information_schema (06/12/2026):
--- restaurants(id text, name text, user_ uuid, partner_lang text, is_partner bool,
+-- restaurants(id text, name text, user_ uuid, user_id uuid, partner_lang text, is_partner bool,
 --   approval_status text, is_active_admin bool, produto_destaque_id text) — só as usadas;
 -- platform_settings(key text, value jsonb, description, category, updated_at, updated_by, is_secret);
 -- admin_audit_log(id, admin_id, admin_email, action, entity_type, entity_id uuid, details, ip_address,
@@ -8,6 +8,10 @@
 -- partner_weekly_report_data é um DUPLO de teste: devolve números CONHECIDOS (a função real de
 -- produção tem a mesma assinatura e a mesma forma de resposta; ver
 -- supabase/migrations/PROPOSTA_20261205_relatorio_semanal_parceiro.sql).
+-- O duplo tem a MESMA guarda da função real (forbidden com sessão que não é admin), para a
+-- prova passar pelo mesmo caminho que a Edge Function (service_role, auth.uid() nulo).
+-- O LIMIT 15 dos pratos da função real não é exercitado aqui (o duplo só tem 4 pratos);
+-- o texto para o modelo avisa que a lista é só dos 15 com mais pedidos.
 DO $$ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN CREATE ROLE anon NOLOGIN; END IF;
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN CREATE ROLE authenticated NOLOGIN; END IF;
@@ -29,6 +33,7 @@ CREATE TABLE public.restaurants (
   id text PRIMARY KEY,
   name text,
   user_ uuid,
+  user_id uuid,
   partner_lang text NOT NULL DEFAULT 'pt',
   is_partner boolean,
   approval_status text NOT NULL DEFAULT 'approved',
@@ -63,12 +68,18 @@ CREATE TABLE public.admin_audit_log (
 INSERT INTO public.restaurants (id, name, user_, is_partner, produto_destaque_id) VALUES
   ('loja-a', 'Sushi Teste', '11111111-1111-1111-1111-111111111111', true, 'p-ramen'),
   ('loja-b', 'Outra Loja',  '22222222-2222-2222-2222-222222222222', true, null);
+-- Loja só com user_id (user_ vazio): o dono tem de ser reconhecido pelas duas colunas.
+INSERT INTO public.restaurants (id, name, user_, user_id, is_partner) VALUES
+  ('loja-c', 'Loja User Id', NULL, '33333333-3333-3333-3333-333333333333', true);
 
 -- Duplo da função de dados do relatório semanal: números conhecidos.
 -- p_week_start NULL = semana passada (24/11 a 30/11); outro valor = semana em curso.
 CREATE OR REPLACE FUNCTION public.partner_weekly_report_data(p_restaurant_id text, p_week_start timestamptz DEFAULT NULL)
 RETURNS jsonb LANGUAGE plpgsql STABLE AS $$
 BEGIN
+  IF auth.uid() IS NOT NULL AND NOT public.is_admin() THEN
+    RAISE EXCEPTION 'forbidden' USING ERRCODE = '42501';
+  END IF;
   IF p_restaurant_id NOT IN ('loja-a', 'loja-b') THEN
     RETURN jsonb_build_object('ok', false, 'error', 'loja_inexistente');
   END IF;

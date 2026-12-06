@@ -25,7 +25,10 @@ conversão), e escreve o texto que vai ao modelo.
   - `platform_settings.feature_assistente_parceiro_ia` = false (interruptor) e
     `assistente_parceiro_racao_diaria` = 20 (perguntas por loja por dia, hora de Lisboa).
   - Tabela `partner_assistente_perguntas` (RLS ligada: o dono lê as suas, o admin lê tudo, só o servidor escreve).
-  - `partner_assistente_contexto`, `partner_assistente_pode` (só servidor/admin), `admin_assistente_parceiro_resumo`,
+    Dono = `restaurants.user_` OU `restaurants.user_id` (o padrão da casa), na RLS e em `partner_assistente_pode`.
+  - `partner_assistente_contexto`, `partner_assistente_pode`, `partner_assistente_reservar` (só servidor/admin;
+    a reserva verifica e grava a pergunta na mesma transação, com tranca por loja, para pedidos em paralelo
+    não passarem a ração), `admin_assistente_parceiro_resumo`,
     `admin_assistente_parceiro_configurar` (auditado em `admin_audit_log`). Todas fechadas a `anon`.
 - Edge Function nova: `supabase/functions/partner-assistente/` (verify_jwt = true). Usa `_shared/claude.ts`
   (o mesmo caminho do client-assistant e do resumo-avaliacoes): porteiro `ia_claude_pode`, cada chamada em
@@ -45,12 +48,15 @@ O interruptor também aparece em Configurações da plataforma (lista `kInterrup
 
 ## Prova
 - SQL local (Postgres do contentor): `bash docs/propostas/nota-90-2026-12-05/b23/correr_prova.sh` →
-  `saida_prova.txt`: PROPOSTA aplicada 2 vezes (idempotente) e 37 afirmações a passar, entre elas as
+  `saida_prova.txt`: PROPOSTA aplicada 2 vezes (idempotente) e 51 afirmações a passar, entre elas as
   **5 perguntas de teste com números certos** no texto que vai ao modelo (duplo de
   `partner_weekly_report_data` com números conhecidos: 12 pedidos, +50 %, 340,50 €, Temaki salmão 40 vistas /
   2 pedidos / 5 %, Gyoza 9, 20h com 5 pedidos, acerto 120,25 € o Bora paga, semana em curso 4 / 98,00 €),
   permissões (anon fora, dono não chama o contexto direto), interruptor desligado à nascença, ração por loja,
-  RLS por dono e o painel admin.
+  RLS por dono (também só por `user_id`), reserva atómica da ração e o painel admin. O duplo de
+  `partner_weekly_report_data` tem a mesma guarda de sessão da função real.
+- Limite conhecido: `partner_weekly_report_data` só devolve os 15 pratos com mais pedidos (LIMIT 15). O prato
+  para promoção é escolhido entre esses 15 e o texto para o modelo diz isso.
 - Flutter: `test/nota90_b23_assistente_parceiro_test.dart` (as mesmas 5 perguntas sobre os mesmos factos,
   modelo, serviço, ecrã, cartão com interruptor, CSV do admin).
 

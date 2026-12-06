@@ -5,18 +5,20 @@
 // ("como correu a semana?", "que prato devo pôr em promoção?") e a resposta vem com os
 // números da PRÓPRIA loja. Só leitura: nada aqui escreve em pedidos, dinheiro ou produtos.
 //
-// Quem chama: utilizador com sessão, dono da loja (restaurants.user_ = uid) ou admin.
+// Quem chama: utilizador com sessão, dono da loja (restaurants.user_ ou user_id = uid) ou admin.
 // Corpo: { restaurant_id, pergunta }
 //
 // Passos:
-//   1. partner_assistente_pode(loja, uid) — interruptor platform_settings.feature_assistente_parceiro_ia,
-//      dono da loja e ração diária (assistente_parceiro_racao_diaria, por loja, hora de Lisboa).
+//   1. partner_assistente_reservar(loja, uid, pergunta, admin) — interruptor
+//      platform_settings.feature_assistente_parceiro_ia, dono da loja e ração diária
+//      (assistente_parceiro_racao_diaria, por loja, hora de Lisboa). A pergunta fica gravada
+//      LOGO aqui, na mesma transação e com tranca por loja: pedidos em paralelo não passam a ração.
 //      O admin passa sempre (é ele que testa), mas a pergunta conta na mesma.
 //   2. partner_assistente_contexto(loja) — os números da semana passada e da semana em curso, tirados de
 //      partner_weekly_report_data (a mesma função do relatório semanal de segunda) + o texto para o modelo.
 //   3. Claude Haiku por _shared/claude.ts (porteiro ia_claude_pode, cada chamada em ia_gastos,
 //      robô 'edge-assistente-parceiro'). NUNCA motores grátis: sem Claude, a app mostra só os números.
-//   4. Grava a pergunta em partner_assistente_perguntas (é daí que sai a ração e o painel admin).
+//   4. Preenche a resposta na linha reservada em partner_assistente_perguntas (painel admin).
 //
 // Precisa de supabase/migrations/PROPOSTA_20261206_nota90_b23_assistente_parceiro.sql aplicada.
 
@@ -80,22 +82,33 @@ Deno.serve(async (req) => {
 
   const bd = createClient(url, servico, { auth: { persistSession: false } })
 
-  // 1. Interruptor + dono + ração.
+  // 1. Interruptor + dono + ração, e a pergunta reservada (conta já para a ração).
   const { data: souAdmin } = await comoUtilizador.rpc('is_admin')
-  const { data: pode, error: erroPode } = await bd.rpc('partner_assistente_pode', {
-    p_restaurant_id: lojaId, p_user_id: uid,
+  const { data: pode, error: erroPode } = await bd.rpc('partner_assistente_reservar', {
+    p_restaurant_id: lojaId, p_user_id: uid, p_pergunta: pergunta, p_admin: souAdmin === true,
   })
   if (erroPode || !pode) return json({ ok: false, reason: 'servidor_sem_assistente' })
-  const motivo = pode.motivo as string | null
-  if (motivo === 'desligado') return json({ ok: false, reason: 'desligado' })
-  if (motivo === 'nao_e_a_tua_loja' && souAdmin !== true) return json({ ok: false, error: 'nao_e_a_tua_loja' }, 403)
-  if (motivo === 'racao_esgotada' && souAdmin !== true) {
-    return json({ ok: false, reason: 'racao_esgotada', usadas: pode.usadas, racao: pode.racao })
+  const perguntaId = pode.pergunta_id as string | null
+  if (!perguntaId) {
+    const motivo = pode.motivo as string | null
+    if (motivo === 'nao_e_a_tua_loja') return json({ ok: false, error: 'nao_e_a_tua_loja' }, 403)
+    if (motivo === 'racao_esgotada') {
+      return json({ ok: false, reason: 'racao_esgotada', usadas: pode.usadas, racao: pode.racao })
+    }
+    return json({ ok: false, reason: 'desligado' })
+  }
+
+  const fechar = async (campos: Record<string, unknown>) => {
+    const { error } = await bd.from('partner_assistente_perguntas').update(campos).eq('id', perguntaId)
+    if (error) console.error('partner-assistente: não gravou o fim da pergunta', perguntaId, error.message)
   }
 
   // 2. Os números.
   const { data: ctx, error: erroCtx } = await bd.rpc('partner_assistente_contexto', { p_restaurant_id: lojaId })
-  if (erroCtx || !ctx?.ok) return json({ ok: false, reason: 'sem_dados', detalhe: erroCtx?.message ?? ctx?.error })
+  if (erroCtx || !ctx?.ok) {
+    await fechar({ ok: false, motivo: 'sem_dados' })
+    return json({ ok: false, reason: 'sem_dados', detalhe: erroCtx?.message ?? ctx?.error })
+  }
 
   // 3. Claude Haiku (ia_gastos fica gravado dentro de claudePrimeiro).
   const diagnostico = { erro: null, http: null, modelo: null }
@@ -112,11 +125,8 @@ Deno.serve(async (req) => {
   })
   const resposta = r?.texto?.trim() ? r.texto.trim().slice(0, 1500) : null
 
-  // 4. Registo (ração + painel admin).
-  await bd.from('partner_assistente_perguntas').insert({
-    partner_id: lojaId,
-    user_id: uid,
-    pergunta,
+  // 4. Registo (painel admin): a linha já existe desde a reserva; aqui só se preenche.
+  await fechar({
     resposta,
     modelo: r?.modelo ?? null,
     custo_usd: r?.custoUsd ?? 0,

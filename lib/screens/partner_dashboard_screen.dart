@@ -49,6 +49,7 @@ import '../widgets/partner_weekly_closeout_card.dart';
 import '../widgets/profile_switcher_button.dart';
 import '../widgets/partner/trocar_loja_topo.dart';
 import 'partner/equipa/partner_equipa_screen.dart';
+import 'partner/depois_entrega/partner_depois_entrega_screen.dart';
 import 'partner/reservations/partner_reservations_home_screen.dart';
 import 'connect/connect_payments_screen.dart';
 import 'connect/connect_statement_screen.dart';
@@ -167,6 +168,10 @@ List<BoraLigacao> ligacoesDaLojaParceiro({
   // nota-90 B20 (06/12/2026): "Equipa" só com feature_equipa_lojas ligado.
   bool equipa = false,
   VoidCallback? aoAbrirEquipa,
+  // nota-90 B22 (06/12/2026): "Depois da entrega" só com
+  // feature_agradecer_cliente ou feature_cupoes_loja ligado.
+  bool depoisEntrega = false,
+  VoidCallback? aoAbrirDepoisEntrega,
 }) =>
     [
       BoraLigacao(
@@ -199,6 +204,14 @@ List<BoraLigacao> ligacoesDaLojaParceiro({
           titulo: 'Equipa'.tr,
           subtitulo: 'Convidar funcionários e escolher o que podem fazer'.tr,
           aoTocar: aoAbrirEquipa,
+        ),
+      if (depoisEntrega && aoAbrirDepoisEntrega != null)
+        BoraLigacao(
+          chave: 'depois_entrega',
+          icone: Icons.volunteer_activism_outlined,
+          titulo: 'Depois da entrega'.tr,
+          subtitulo: 'Agradecer aos clientes e cupões da loja'.tr,
+          aoTocar: aoAbrirDepoisEntrega,
         ),
       BoraLigacao(
         chave: 'minha_conta',
@@ -247,6 +260,9 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
   bool _hasServiceProvider = false;
   // nota-90 B20 (06/12/2026): linha "Equipa" no separador Loja.
   bool _equipaLigada = false;
+  // nota-90 B22 (06/12/2026): linha "Depois da entrega" no separador Loja.
+  bool _agradecerLigado = false;
+  bool _cupoesLigado = false;
 
   // REGRA 5 — modal "Continuar +10 min / Cancelar" aparece quando
   // dispatch_online_attempt_seconds >= dispatch_max_total_seconds_with_drivers_online
@@ -314,6 +330,7 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
           .ignore();
       unawaited(_checkServiceProvider());
       unawaited(_lerEquipaLigada());
+      unawaited(_lerDepoisEntrega());
       unawaited(_carregarGanhos());
       _fatura.addListener(_aoMudarFatura);
       _fatura.ouvir(widget.restaurant.id);
@@ -325,6 +342,20 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
         await InterruptoresApp.instance.ligado(InterruptoresApp.equipaLojas);
     if (mounted && ligada != _equipaLigada) {
       setState(() => _equipaLigada = ligada);
+    }
+  }
+
+  Future<void> _lerDepoisEntrega() async {
+    final agradecer = await InterruptoresApp.instance
+        .ligado(InterruptoresApp.agradecerCliente);
+    final cupoes =
+        await InterruptoresApp.instance.ligado(InterruptoresApp.cupoesLoja);
+    if (mounted &&
+        (agradecer != _agradecerLigado || cupoes != _cupoesLigado)) {
+      setState(() {
+        _agradecerLigado = agradecer;
+        _cupoesLigado = cupoes;
+      });
     }
   }
 
@@ -1555,6 +1586,17 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
                     ),
                   );
                 },
+                depoisEntrega: _agradecerLigado || _cupoesLigado,
+                aoAbrirDepoisEntrega: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => PartnerDepoisEntregaScreen(
+                      restaurantId: currentRestaurant.id,
+                      restaurantName: currentRestaurant.name,
+                      agradecer: _agradecerLigado,
+                      cupoes: _cupoesLigado,
+                    ),
+                  ),
+                ),
               ),
             ),
             const SizedBox(height: 16),

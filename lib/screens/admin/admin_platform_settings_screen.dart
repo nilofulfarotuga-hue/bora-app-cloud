@@ -1369,6 +1369,8 @@ const Set<String> kInterruptoresApp = <String>{
   'feature_talao_cozinha', // 06/12/2026 (nota-90 B19): talão de cozinha do parceiro
   'feature_equipa_lojas', // 06/12/2026 (nota-90 B20): equipa da loja e trocar de loja
   'feature_horarios_especiais', // 06/12/2026 (nota-90 B21): horários especiais e feriados
+  'feature_agradecer_cliente', // 06/12/2026 (nota-90 B22): agradecer ao cliente depois da entrega
+  'feature_cupoes_loja', // 06/12/2026 (nota-90 B22, DINHEIRO): cupões pagos pela loja
 };
 
 /// [nota-90 B4 · 05/12/2026] Validação das duas chaves do pedido de avaliação

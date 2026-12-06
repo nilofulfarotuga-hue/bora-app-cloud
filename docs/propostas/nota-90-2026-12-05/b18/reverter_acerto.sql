@@ -5,11 +5,13 @@
 --    (_producao_funcoes_acerto.sql: md5 conferido pelo correr_prova.sh).
 -- 2) Desliga a cobrança e apaga a função da linha nova.
 -- A coluna partner_weekly_settlements.destaque_bora_total FICA (guarda o que já se cobrou;
--- com as funções repostas deixa de ser escrita).
+-- com as funções repostas deixa de ser escrita). O histórico do parceiro e a lista do admin
+-- continuam a mostrar essa coluna (só leitura; 0 nas semanas novas).
 \set ON_ERROR_STOP 1
 begin;
 \ir _producao_funcoes_acerto.sql
 update public.platform_settings set value = 'false'::jsonb, updated_at = now()
  where key = 'destaque_cobrar_no_acerto';
 drop function if exists public._destaque_total_semana(text, timestamptz, timestamptz);
+drop function if exists public._destaque_ligar_acerto(text, timestamptz, timestamptz, uuid);
 commit;

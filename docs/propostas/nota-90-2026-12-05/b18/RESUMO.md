@@ -53,7 +53,7 @@ Ver `POR-DECIDIR.md` (ordem de aplicação, pagamento por cartão, escolhas feit
 ## Prova
 
 `bash docs/propostas/nota-90-2026-12-05/b18/correr_prova.sh` (Postgres 16 local) → `saida_prova.txt`:
-**63 verificações OK, rollback limpo.** O destaque de teste do princípio ao fim: desligado nada
+**71 verificações OK, rollback limpo.** O destaque de teste do princípio ao fim: desligado nada
 acontece → ligado, o parceiro pede (recusas: foto que não é da loja, outro dono, dias errados,
 categoria inexistente, data passada, repetido) → admin aprova (tranches 2 × 5,00 e 4 × 7,00 + 2,00)
 → 4.ª loja na mesma categoria recusada (máximo 3) → cliente vê com a foto real → 2 vistas, 1 clique,
@@ -62,6 +62,18 @@ no acerto desta semana = -12,00 €** (0 com a cobrança desligada; soma de toda
 suspender tira do ar e anula as semanas futuras → preço novo só para pedidos novos → ROLLBACK sem
 deixar nada. Também conferido: as cópias das funções de acerto têm o md5 de produção e a PROPOSTA só
 lhes acrescenta linhas.
+
+Notas do revisor corrigidas (2.ª volta, 06/12/2026), com prova na secção 12 de `prova_b18.sql`:
+- Cobrança em dobro: `destaque_pedir` tem trinco por loja (dois pedidos ao mesmo tempo ficam em fila e
+  o 2.º recusa); a aprovação volta sempre a recusar um repetido aprovado da mesma loja, lugar e datas.
+- Preço que o parceiro não viu: a app manda o total que mostrou (`p_valor_esperado`); se o preço mudou
+  entretanto o servidor recusa `preco_mudou`, a app avisa e recarrega o preço novo.
+- Rasto da cobrança: `destaque_cobrancas.settlement_id` guarda o acerto em que a tranche entrou
+  (escrito pela PROPOSTA do acerto); com o acerto pago/recebido o painel mostra "Já cobrado" e o
+  "Falta cobrar" desce.
+- Semanas fechadas: a PROPOSTA do acerto acrescenta `destaque_bora_total` ao histórico do parceiro
+  (`partner_my_weekly_closeout`) e aos "Acertos da semana" do admin; as duas telas mostram a linha.
+  O relatório semanal (PROPOSTA de 05/12, ainda não aplicada) não foi mexido.
 
 Flutter: `test/nota90_b18_destaque_bora_test.dart` (16 testes: modelo, interruptor e paridade, faixa
 com "Patrocinado", ecrã do parceiro, painel admin, CSV) verde; `flutter analyze` sem avisos novos nos

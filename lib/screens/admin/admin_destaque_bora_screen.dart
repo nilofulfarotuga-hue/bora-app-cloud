@@ -82,7 +82,7 @@ String _d(DateTime d) =>
 String destaquesParaCsv(List<DestaqueBora> lista) {
   String c(Object? v) => '"${'${v ?? ''}'.replaceAll('"', '""')}"';
   final linhas = <String>[
-    'loja;lugar;categoria;inicio;fim;dias;preco_semana;valor_total;a_cobrar;estado;vistas;cliques;pedidos;motivo',
+    'loja;lugar;categoria;inicio;fim;dias;preco_semana;valor_total;a_cobrar;cobrado;estado;vistas;cliques;pedidos;motivo',
     for (final d in lista)
       [
         c(d.loja ?? d.restaurantId),
@@ -94,6 +94,7 @@ String destaquesParaCsv(List<DestaqueBora> lista) {
         d.precoSemana.toStringAsFixed(2).replaceAll('.', ','),
         d.valorTotal.toStringAsFixed(2).replaceAll('.', ','),
         (d.aCobrar ?? 0).toStringAsFixed(2).replaceAll('.', ','),
+        d.cobrado.toStringAsFixed(2).replaceAll('.', ','),
         c(d.estado.chave),
         d.metricas.vistas,
         d.metricas.cliques,
@@ -406,6 +407,7 @@ class _CartaoAdmin extends StatelessWidget {
                   Text('${_d(d.inicio)} a ${_d(d.fim)} · ${d.dias} dias · ${eur(d.valorTotal)} '
                       '(${eur(d.precoSemana)}/semana)'),
                   if (d.aCobrar != null) Text('Falta cobrar no acerto: ${eur(d.aCobrar!)}'),
+                  if (d.cobrado > 0) Text('Já cobrado (acerto pago): ${eur(d.cobrado)}'),
                   Text('${nomeEstadoAdmin(d.estado)} · ${m.vistas} vistas · ${m.cliques} cliques · '
                       '${m.pedidos} pedidos vindos do destaque'),
                   if (!d.fotoDaLoja)

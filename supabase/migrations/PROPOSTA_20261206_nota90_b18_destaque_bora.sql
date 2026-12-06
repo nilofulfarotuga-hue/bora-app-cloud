@@ -88,9 +88,13 @@ create table if not exists public.destaque_cobrancas (
   dias           integer not null check (dias between 1 and 7),
   valor          numeric(10,2) not null check (valor >= 0),
   estado         text not null default 'a_cobrar' check (estado in ('a_cobrar', 'anulada')),
+  -- Rasto: o acerto semanal em que a tranche entrou (escrito pela PROPOSTA do acerto).
+  -- Cobrada = este acerto está 'paid'/'received'. Vazio = ainda não entrou em nenhum acerto.
+  settlement_id  uuid,
   criada_em      timestamptz not null default now(),
   unique (destaque_id, semana_inicio)
 );
+alter table public.destaque_cobrancas add column if not exists settlement_id uuid;
 create index if not exists destaque_cobrancas_loja_idx
   on public.destaque_cobrancas (restaurant_id, semana_inicio) where estado = 'a_cobrar';
 
@@ -166,6 +170,14 @@ returns integer language sql stable security definer set search_path = public as
   ) t;
 $$;
 
+-- Tranche já cobrada = entrou num acerto semanal que está pago/recebido.
+create or replace function public._destaque_tranche_cobrada(p_settlement_id uuid)
+returns boolean language sql stable security definer set search_path = public as $$
+  select p_settlement_id is not null and exists (
+    select 1 from public.partner_weekly_settlements s
+     where s.id = p_settlement_id and s.status in ('paid', 'received'));
+$$;
+
 create or replace function public._destaque_e_da_loja(p_restaurant_id text)
 returns boolean language sql stable security definer set search_path = public as $$
   select auth.uid() is not null and exists (
@@ -195,7 +207,7 @@ $$;
 revoke all on function public._destaque_def(text, numeric), public._destaque_ligado(), public._destaque_hoje(),
   public._destaque_preco_semana(text), public._destaque_foto_da_loja(text, text),
   public._destaque_ocupacao(text, text, date, date, uuid), public._destaque_e_da_loja(text),
-  public._destaque_metricas(uuid) from public, anon, authenticated;
+  public._destaque_metricas(uuid), public._destaque_tranche_cobrada(uuid) from public, anon, authenticated;
 
 -- ── 4. Para o parceiro
 -- Preços e regras (o ecrã de compra mostra-os; o valor final é sempre o do servidor).
@@ -213,9 +225,11 @@ begin
     'categorias', jsonb_build_array('restaurantes', 'supermercados', 'farmacia', 'lojas'));
 end $$;
 
+-- p_valor_esperado: o total que o ecrã mostrou ao parceiro. Se o preço mudou entretanto,
+-- recusa 'preco_mudou' (o parceiro nunca fica preso a um valor que não viu).
 create or replace function public.destaque_pedir(
   p_restaurant_id text, p_lugar text, p_categoria text, p_dias integer,
-  p_inicio date, p_foto_url text, p_titulo text default null)
+  p_inicio date, p_foto_url text, p_titulo text default null, p_valor_esperado numeric default null)
 returns jsonb language plpgsql volatile security definer set search_path = public as $$
 declare
   v_preco numeric; v_total numeric; v_fim date; v_id uuid; v_cat text; v_max int; v_ocup int;
@@ -236,6 +250,9 @@ begin
   if not public._destaque_foto_da_loja(p_restaurant_id, p_foto_url) then raise exception 'foto_nao_e_da_loja'; end if;
   if p_titulo is not null and length(p_titulo) > 60 then raise exception 'titulo_longo'; end if;
   v_fim := p_inicio + p_dias - 1;
+  -- Trinco por loja: dois pedidos ao mesmo tempo (dois aparelhos, ou nova tentativa depois de um
+  -- timeout) ficam em fila; o 2.º já vê o 1.º e recusa 'ja_tem_destaque_nestas_datas'.
+  perform pg_advisory_xact_lock(hashtext('destaque_loja:' || p_restaurant_id));
   if exists (select 1 from public.destaques_bora d
               where d.restaurant_id = p_restaurant_id and d.lugar = p_lugar
                 and coalesce(d.categoria, '') = coalesce(v_cat, '')
@@ -249,6 +266,9 @@ begin
 
   v_preco := round(public._destaque_preco_semana(p_lugar), 2);
   v_total := round(v_preco * p_dias / 7.0, 2);
+  if p_valor_esperado is not null and round(p_valor_esperado, 2) <> v_total then
+    raise exception 'preco_mudou';
+  end if;
   insert into public.destaques_bora (restaurant_id, lugar, categoria, dias, inicio, fim, foto_url, titulo,
                                      preco_semana, valor_total, pedido_por)
   values (p_restaurant_id, p_lugar, v_cat, p_dias, p_inicio, v_fim, trim(p_foto_url), nullif(trim(p_titulo), ''),
@@ -341,7 +361,11 @@ begin
         'pedido_em', d.pedido_em, 'decidido_em', d.decidido_em,
         'foto_da_loja', public._destaque_foto_da_loja(d.restaurant_id, d.foto_url),
         'a_cobrar', (select coalesce(sum(c.valor), 0) from public.destaque_cobrancas c
-                      where c.destaque_id = d.id and c.estado = 'a_cobrar'),
+                      where c.destaque_id = d.id and c.estado = 'a_cobrar'
+                        and not public._destaque_tranche_cobrada(c.settlement_id)),
+        'cobrado',  (select coalesce(sum(c.valor), 0) from public.destaque_cobrancas c
+                      where c.destaque_id = d.id and c.estado = 'a_cobrar'
+                        and public._destaque_tranche_cobrada(c.settlement_id)),
         'metricas', public._destaque_metricas(d.id)) order by d.pedido_em desc)
         from public.destaques_bora d join public.restaurants r on r.id = d.restaurant_id
        where p_estado is null or d.estado = p_estado), '[]'::jsonb));
@@ -367,6 +391,7 @@ begin
     -- fechada no acerto). Um pedido cujo início já passou começa HOJE, com os mesmos dias e o mesmo
     -- valor: a loja paga só o que fica no ar e a 1.ª tranche cai numa semana ainda por fechar.
     if d.fim < public._destaque_hoje() then raise exception 'pedido_expirado'; end if;
+    perform pg_advisory_xact_lock(hashtext('destaque_loja:' || d.restaurant_id));
     if d.inicio < public._destaque_hoje() then
       d.inicio := public._destaque_hoje();
       d.fim := d.inicio + d.dias - 1;
@@ -377,6 +402,14 @@ begin
                     and o.inicio <= d.fim and o.fim >= d.inicio) then
         raise exception 'ja_tem_destaque_nestas_datas';
       end if;
+    end if;
+    -- Nunca dois destaques APROVADOS da mesma loja no mesmo lugar e datas (cobrança em dobro).
+    if exists (select 1 from public.destaques_bora o
+                where o.id <> d.id and o.restaurant_id = d.restaurant_id and o.lugar = d.lugar
+                  and coalesce(o.categoria, '') = coalesce(d.categoria, '')
+                  and o.estado = 'aprovado'
+                  and o.inicio <= d.fim and o.fim >= d.inicio) then
+      raise exception 'ja_tem_destaque_nestas_datas';
     end if;
     perform pg_advisory_xact_lock(hashtext('destaque:' || d.lugar || ':' || coalesce(d.categoria, '')));
     v_max := public._destaque_def('destaque_max_por_lugar', 3)::int;
@@ -456,12 +489,12 @@ begin
 end $$;
 
 -- ── 7. Permissões: fechadas a anon, abertas a quem tem sessão (cada uma confere quem é).
-revoke all on function public.destaque_precos(), public.destaque_pedir(text, text, text, integer, date, text, text),
+revoke all on function public.destaque_precos(), public.destaque_pedir(text, text, text, integer, date, text, text, numeric),
   public.destaque_cancelar(uuid), public.destaque_meus(text), public.destaques_ativos(text, text),
   public.destaque_registar(uuid, text), public.admin_destaques_lista(text),
   public.admin_destaque_decidir(uuid, text, text),
   public.admin_destaque_precos_gravar(numeric, numeric, numeric, integer, text) from public, anon;
-grant execute on function public.destaque_precos(), public.destaque_pedir(text, text, text, integer, date, text, text),
+grant execute on function public.destaque_precos(), public.destaque_pedir(text, text, text, integer, date, text, text, numeric),
   public.destaque_cancelar(uuid), public.destaque_meus(text), public.destaques_ativos(text, text),
   public.destaque_registar(uuid, text), public.admin_destaques_lista(text),
   public.admin_destaque_decidir(uuid, text, text),

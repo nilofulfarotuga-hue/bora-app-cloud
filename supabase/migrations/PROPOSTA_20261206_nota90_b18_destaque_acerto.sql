@@ -43,6 +43,20 @@ returns numeric language sql stable security definer set search_path = public as
 $$;
 revoke all on function public._destaque_total_semana(text, timestamptz, timestamptz) from public, anon, authenticated;
 
+-- Rasto: as tranches que entraram no acerto guardam o settlement_id dele. Quando esse acerto
+-- fica pago/recebido, a tranche conta como cobrada (painel: "Já cobrado" / "Falta cobrar").
+create or replace function public._destaque_ligar_acerto(p_partner_id text, p_week_start timestamptz,
+                                                         p_week_end timestamptz, p_settlement_id uuid)
+returns void language sql volatile security definer set search_path = public as $$
+  update public.destaque_cobrancas c set settlement_id = p_settlement_id
+   where c.restaurant_id = p_partner_id and c.estado = 'a_cobrar'
+     and coalesce((select value #>> '{}' from public.platform_settings
+                    where key = 'destaque_cobrar_no_acerto') = 'true', false)
+     and (c.semana_inicio::timestamp at time zone 'Europe/Lisbon') >= p_week_start
+     and (c.semana_inicio::timestamp at time zone 'Europe/Lisbon') <= p_week_end;
+$$;
+revoke all on function public._destaque_ligar_acerto(text, timestamptz, timestamptz, uuid) from public, anon, authenticated;
+
 CREATE OR REPLACE FUNCTION public.compute_partner_weekly_settlement(p_partner_id text, p_week_start timestamp with time zone DEFAULT NULL::timestamp with time zone, p_persist boolean DEFAULT false)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -201,6 +215,10 @@ BEGIN
       direction               = EXCLUDED.direction
     WHERE public.partner_weekly_settlements.status NOT IN ('paid','received')
     RETURNING id INTO v_id;
+    -- 06/12/2026 nota-90 B18: as tranches desta semana ficam ligadas a este acerto (rasto).
+    IF v_id IS NOT NULL THEN
+      PERFORM public._destaque_ligar_acerto(p_partner_id, v_bounds.week_start, v_bounds.week_end, v_id);
+    END IF;
   END IF;
 
   RETURN jsonb_build_object(
@@ -264,3 +282,21 @@ END;
 $function$;
 
 -- (as permissões de compute_/close_ ficam como estão em produção: CREATE OR REPLACE não as muda)
+
+-- Histórico do parceiro e "Acertos da semana" do admin passam a trazer destaque_bora_total, para
+-- uma semana fechada explicar o net_balance mais baixo (mesma técnica da embalagem, 23/11/2026).
+-- Só corre onde as funções existem (a base de prova local não as tem).
+DO $mig$
+DECLARE d text; d0 text; f text;
+BEGIN
+  FOREACH f IN ARRAY array['partner_my_weekly_closeout', 'admin_list_partner_settlements_for_week'] LOOP
+    CONTINUE WHEN to_regproc('public.' || f) IS NULL;
+    d := pg_get_functiondef(('public.' || f)::regproc); d0 := d;
+    CONTINUE WHEN position('destaque_bora_total' in d) > 0;   -- já aplicado (idempotente)
+    d := regexp_replace(d, '(\n\s*)''net_balance'',(\s*)s\.net_balance,',
+                        '\1''destaque_bora_total'', COALESCE(s.destaque_bora_total, 0), -- 06/12/2026 nota-90 B18\1''net_balance'',\2s.net_balance,');
+    IF d = d0 THEN RAISE EXCEPTION '%: texto nao encontrado', f; END IF;
+    EXECUTE d;
+  END LOOP;
+END
+$mig$;

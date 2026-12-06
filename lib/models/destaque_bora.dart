@@ -153,6 +153,7 @@ class DestaqueBora {
     this.loja,
     this.aCorrer = false,
     this.aCobrar,
+    this.cobrado = 0,
     this.fotoDaLoja = true,
     this.metricas = const DestaqueMetricas(),
   });
@@ -173,6 +174,9 @@ class DestaqueBora {
   final String? loja;
   final bool aCorrer;
   final double? aCobrar;
+
+  /// Tranches que já entraram num acerto pago/recebido (só no painel).
+  final double cobrado;
   final bool fotoDaLoja;
   final DestaqueMetricas metricas;
 
@@ -199,6 +203,7 @@ class DestaqueBora {
       loja: j['loja'] as String?,
       aCorrer: j['a_correr'] == true,
       aCobrar: j.containsKey('a_cobrar') ? _num(j['a_cobrar']) : null,
+      cobrado: _num(j['cobrado']),
       fotoDaLoja: j['foto_da_loja'] != false,
       metricas: DestaqueMetricas.fromJson(j['metricas']),
     );

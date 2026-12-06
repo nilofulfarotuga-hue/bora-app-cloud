@@ -249,13 +249,18 @@ class _PartnerWeeklyCloseoutCardState extends State<PartnerWeeklyCloseoutCard> {
     final direction = (h['direction'] as String?) ?? 'zero';
     final (netText, netColor) = _netLabel(direction, net);
     final status = _statusPt(h['status']?.toString());
+    // nota-90 B18: semana fechada com Destaque Bora explica o saldo mais baixo.
+    final destaque = _num(h['destaque_bora_total']);
     return Padding(
       padding: const EdgeInsets.only(bottom: Spacing.xs),
       child: Row(
         children: [
           Expanded(
             child: Text(
-              'Semana {0} → {1} · {2}'.trArgs([_fmtDate(h['week_start']?.toString()), _fmtDate(h['week_end']?.toString()), orders == 1 ? '1 pedido'.tr : '{0} pedidos'.trArgs([orders])]),
+              'Semana {0} → {1} · {2}'.trArgs([_fmtDate(h['week_start']?.toString()), _fmtDate(h['week_end']?.toString()), orders == 1 ? '1 pedido'.tr : '{0} pedidos'.trArgs([orders])]) +
+                  (destaque < 0
+                      ? ' · ${'Destaque Bora: {0} (descontado)'.trArgs([_euros(-destaque)])}'
+                      : ''),
               style: const TextStyle(
                   fontSize: 11, color: AppColors.textSecondary),
             ),

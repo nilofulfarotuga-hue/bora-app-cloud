@@ -14,6 +14,10 @@ Diferenca PROPOSTA - producao (so acrescenta):
    +      v_pago_recolha, v_extra, v_extra_receitas, v_embalagem, v_fidelidade,
    +      v_destaque
    +      destaque_bora_total     = EXCLUDED.destaque_bora_total,
+   +    -- 06/12/2026 nota-90 B18: as tranches desta semana ficam ligadas a este acerto (rasto).
+   +    IF v_id IS NOT NULL THEN
+   +      PERFORM public._destaque_ligar_acerto(p_partner_id, v_bounds.week_start, v_bounds.week_end, v_id);
+   +    END IF;
    +    'destaque_bora_total', v_destaque,
    +    -- 06/12/2026 nota-90 B18: lojas que só têm Destaque Bora a pagar nesta semana.
    +    UNION
@@ -27,14 +31,16 @@ Diferenca PROPOSTA - producao (so acrescenta):
 == 2. base local descartavel
 NOTICE:  database "prova_b18" does not exist, skipping
 == PROPOSTA do destaque, 1.a vez
+NOTICE:  column "settlement_id" of relation "destaque_cobrancas" already exists, skipping
 == PROPOSTA do destaque, 2.a vez (idempotente)
 NOTICE:  relation "destaques_bora" already exists, skipping
 NOTICE:  relation "destaques_bora_ativos_idx" already exists, skipping
 NOTICE:  relation "destaques_bora_loja_idx" already exists, skipping
 NOTICE:  relation "destaque_cobrancas" already exists, skipping
+NOTICE:  column "settlement_id" of relation "destaque_cobrancas" already exists, skipping
 NOTICE:  relation "destaque_cobrancas_loja_idx" already exists, skipping
 NOTICE:  relation "destaque_eventos" already exists, skipping
-== linha do acerto: definicao destaque_cobrar_no_acerto + funcao _destaque_total_semana (da PROPOSTA do acerto)
+== linha do acerto: definicao destaque_cobrar_no_acerto + funcoes _destaque_total_semana e _destaque_ligar_acerto (da PROPOSTA do acerto)
 == prova ponta a ponta (dentro de BEGIN ... ROLLBACK)
 NOTICE:  OK anon nao executa nenhuma funcao nova
  igual 
@@ -194,12 +200,12 @@ NOTICE:  OK aprovacoes ficam no registo do admin
 
                                                                               como                                                                               
 -----------------------------------------------------------------------------------------------------------------------------------------------------------------
- ok:{"id": "0dc4dba6-a07f-4c9b-bd57-77010b9d32ff", "fim": "2026-12-12", "estado": "pendente", "inicio": "2026-12-06", "valor_total": 5.00, "preco_semana": 5.00}
+ ok:{"id": "6b7e3a17-aa02-4f47-b8aa-bc7340132aac", "fim": "2026-12-12", "estado": "pendente", "inicio": "2026-12-06", "valor_total": 5.00, "preco_semana": 5.00}
 (1 row)
 
                                                                               como                                                                               
 -----------------------------------------------------------------------------------------------------------------------------------------------------------------
- ok:{"id": "349144b7-ee75-4056-bec1-fd71ee7b9c99", "fim": "2026-12-12", "estado": "pendente", "inicio": "2026-12-06", "valor_total": 5.00, "preco_semana": 5.00}
+ ok:{"id": "66bfd4e6-612b-414f-a84d-5aeb168c8a10", "fim": "2026-12-12", "estado": "pendente", "inicio": "2026-12-06", "valor_total": 5.00, "preco_semana": 5.00}
 (1 row)
 
 NOTICE:  OK loja4 ainda consegue pedir (so 1 aprovado)
@@ -210,12 +216,12 @@ NOTICE:  OK loja4 ainda consegue pedir (so 1 aprovado)
 
                                   como                                   
 -------------------------------------------------------------------------
- ok:{"id": "0dc4dba6-a07f-4c9b-bd57-77010b9d32ff", "estado": "aprovado"}
+ ok:{"id": "6b7e3a17-aa02-4f47-b8aa-bc7340132aac", "estado": "aprovado"}
 (1 row)
 
                                   como                                   
 -------------------------------------------------------------------------
- ok:{"id": "349144b7-ee75-4056-bec1-fd71ee7b9c99", "estado": "aprovado"}
+ ok:{"id": "66bfd4e6-612b-414f-a84d-5aeb168c8a10", "estado": "aprovado"}
 (1 row)
 
 NOTICE:  OK o 4.o na mesma categoria e recusado na aprovacao (recusado: lugar_cheio)
@@ -454,6 +460,59 @@ NOTICE:  OK destaque A continua a 5,00/semana
  
 (1 row)
 
+NOTICE:  OK ecra mostrou 5,00 mas o preco ja e 6,00: recusa (recusado: preco_mudou)
+ erro 
+------
+ 
+(1 row)
+
+NOTICE:  OK com o total certo (6,00) o pedido entra
+ igual 
+-------
+ 
+(1 row)
+
+NOTICE:  OK 1.o repetido aprovado
+ igual 
+-------
+ 
+(1 row)
+
+NOTICE:  OK 2.o repetido da mesma loja, lugar e datas: recusado na aprovacao (recusado: ja_tem_destaque_nestas_datas)
+ erro 
+------
+ 
+(1 row)
+
+NOTICE:  OK ...e so ha 1 tranche dessa loja nessas datas
+ igual 
+-------
+ 
+(1 row)
+
+ _destaque_ligar_acerto 
+------------------------
+ 
+(1 row)
+
+NOTICE:  OK tranche de A desta semana ligada ao acerto
+ igual 
+-------
+ 
+(1 row)
+
+NOTICE:  OK acerto ainda aberto: A continua 10,00 a cobrar, 0 cobrado
+ igual 
+-------
+ 
+(1 row)
+
+NOTICE:  OK acerto pago: falta cobrar desce para 5,00 e 5,00 cobrado
+ igual 
+-------
+ 
+(1 row)
+
                                          resultado                                         
 -------------------------------------------------------------------------------------------
  RESULT destaque_teste=ponta_a_ponta linha_acerto_semana=-12.00 metricas=2/1/1 maximo_3=ok
@@ -463,4 +522,4 @@ NOTICE:  OK destaque A continua a 5,00/semana
 ---------------------------------------------------------------------------
  ROLLBACK limpo: 0 destaques, 0 tranches, 0 eventos, interruptor desligado
 (1 row)
-FIM: prova completa (63 verificacoes OK, rollback limpo)
+FIM: prova completa (71 verificacoes OK, rollback limpo)

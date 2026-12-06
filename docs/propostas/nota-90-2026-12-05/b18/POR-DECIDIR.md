@@ -45,10 +45,11 @@ caminho de sempre (MB WAY / transferência para a Bora). Decidir se basta assim 
 ## 4. Pequenas escolhas feitas (mudam-se no painel ou numa linha)
 
 - O máximo de 3 vale para cada lugar: cada categoria, a página inicial e a pesquisa contam à parte.
-- 30 dias = 30/7 semanas: 21,43 € na categoria/pesquisa, 30,00 € na página inicial. Cobra-se em
+- **Valor sem dono (a espec só diz 5 €/semana e 7 €/semana): decide tu.** Ficou assim até dizeres:
+  30 dias = 30/7 semanas: 21,43 € na categoria/pesquisa, 30,00 € na página inicial. Cobra-se em
   tranches de 7 dias, cada uma na semana (segunda a domingo) em que começa; a última fecha ao cêntimo.
-- Suspender um destaque aprovado tira-o do ar logo; a tranche da semana em curso fica cobrada, as
-  seguintes são anuladas.
+- **Também decide tu:** suspender um destaque aprovado tira-o do ar logo; a tranche da semana em
+  curso fica cobrada inteira (mesmo que saia do ar a meio), as seguintes são anuladas.
 - "Pedido vindo do destaque" = o cliente tocou no destaque e pediu nessa loja até 24 h depois
   (`destaque_janela_pedido_horas`); cancelados e recusados não contam.
 - O cliente sem sessão (antes do login) não vê destaques: as funções nascem fechadas a `anon`.

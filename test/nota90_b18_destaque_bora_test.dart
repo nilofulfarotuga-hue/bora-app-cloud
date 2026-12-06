@@ -57,6 +57,7 @@ class _FonteParceiro implements DestaqueParceiroFonte {
     required DateTime inicio,
     required String fotoUrl,
     String? titulo,
+    double? valorVisto,
   }) async {
     pedidos.add({
       'loja': restaurantId,
@@ -65,6 +66,7 @@ class _FonteParceiro implements DestaqueParceiroFonte {
       'dias': dias,
       'inicio': inicio,
       'foto': fotoUrl,
+      'valorVisto': valorVisto,
     });
     return 10;
   }
@@ -96,7 +98,8 @@ class _FonteAdmin implements AdminDestaqueFonte {
             'valor_total': 10,
             'estado': 'pendente',
             'foto_da_loja': true,
-            'a_cobrar': 0,
+            'a_cobrar': 5,
+            'cobrado': 5,
             'metricas': {'vistas': 0, 'cliques': 0, 'pedidos': 0},
           },
         ],
@@ -183,6 +186,7 @@ void main() {
     test('erros do servidor em texto para o parceiro', () {
       expect(DestaqueBoraService.motivoDoErro('P0001: lugar_cheio'), contains('máximo'));
       expect(DestaqueBoraService.motivoDoErro('foto_nao_e_da_loja'), contains('fotos da tua loja'));
+      expect(DestaqueBoraService.motivoDoErro('P0001: preco_mudou'), contains('preço mudou'));
     });
 
     test('admin: pedido expirado e datas que se pisam explicados (PT-BR)', () {
@@ -304,6 +308,8 @@ void main() {
       expect(fonte.pedidos.single['dias'], 14);
       expect(fonte.pedidos.single['foto'], 'https://fotos/fachada.jpg');
       expect(fonte.pedidos.single['inicio'], DateTime(2026, 12, 6));
+      // O total que o parceiro viu vai para o servidor (recusa se o preço mudou).
+      expect(fonte.pedidos.single['valorVisto'], 10.0);
     });
 
     testWidgets('pedido pendente pode ser cancelado', (t) async {
@@ -347,6 +353,9 @@ void main() {
       expect(find.text('Loja Teste'), findsOneWidget);
       expect(find.text('Cobrança no acerto: desligada'), findsOneWidget);
       expect(find.textContaining('MEXE EM DINHEIRO'), findsOneWidget);
+      // Rasto: o que já entrou num acerto pago desce do "falta cobrar".
+      expect(find.text('Falta cobrar no acerto: 5,00 €'), findsOneWidget);
+      expect(find.text('Já cobrado (acerto pago): 5,00 €'), findsOneWidget);
       await t.tap(find.text('Aprovar'));
       await t.pumpAndSettle();
       expect(fonte.decisoes, ['d1:aprovar']);

@@ -205,6 +205,7 @@ class _PartnerDestaqueBoraScreenState extends State<PartnerDestaqueBoraScreen> {
         inicio: _inicio,
         fotoUrl: foto,
         titulo: _titulo.text,
+        valorVisto: _precos.valorEstimado(_lugar, _dias),
       );
       msg.showSnackBar(SnackBar(
         content: Text('Pedido enviado ({0}). Aparece depois de o Bora aprovar.'
@@ -214,6 +215,8 @@ class _PartnerDestaqueBoraScreenState extends State<PartnerDestaqueBoraScreen> {
       await _carregar();
     } catch (e) {
       msg.showSnackBar(SnackBar(content: Text(DestaqueBoraService.motivoDoErro(e))));
+      // Preço mudado: recarrega para o total no ecrã passar a ser o do servidor.
+      if ('$e'.contains('preco_mudou') && mounted) await _carregar();
     } finally {
       if (mounted) setState(() => _aEnviar = false);
     }

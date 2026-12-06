@@ -5564,6 +5564,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'The price changed in the meantime. Open it again to see the new price.',
   'O preço mudou entretanto. Volte atrás e peça de novo.':
       'The price has changed in the meantime. Go back and order again.',
+  'O preço mudou entretanto. Vê o novo total e pede outra vez.':
+      'The price has changed in the meantime. Check the new total and request again.',
   'O preço por hora é o mesmo; cada uma recebe a sua parte.':
       'The price per hour is the same; each one gets her share.',
   'O preço promocional já não é menor que o preço normal.':

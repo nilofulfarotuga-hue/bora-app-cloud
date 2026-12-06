@@ -308,6 +308,49 @@ select pg_temp.igual('preco novo para pedidos novos (categoria 6)',
 select pg_temp.igual('destaque A continua a 5,00/semana',
   (select preco_semana from public.destaques_bora where lugar = 'categoria' and restaurant_id = 'loja-teste'), 5.00::numeric);
 
+-- ── 12. Notas do revisor (06/12/2026, 2.ª volta)
+-- (a) O preço mudou entre o ecrã e o pedido: o servidor recusa em vez de fixar um valor que o parceiro não viu.
+select pg_temp.erro('ecra mostrou 5,00 mas o preco ja e 6,00: recusa',
+  pg_temp.como(:dono1, $q$select public.destaque_pedir('loja-teste','categoria','farmacia',7,
+     (now() at time zone 'Europe/Lisbon')::date,'https://fotos/loja-teste-capa.jpg',null,5.00)::text$q$),
+  'preco_mudou');
+select pg_temp.igual('com o total certo (6,00) o pedido entra',
+  pg_temp.como(:dono1, $q$select (public.destaque_pedir('loja-teste','categoria','farmacia',7,
+     (now() at time zone 'Europe/Lisbon')::date,'https://fotos/loja-teste-capa.jpg',null,6.00) ->> 'valor_total')$q$),
+  'ok:6.00');
+-- (b) Dois pendentes repetidos da mesma loja (o que dois pedidos ao mesmo tempo deixavam criar antes do
+-- trinco): a aprovação do 2.º recusa, nunca há cobrança em dobro.
+insert into public.destaques_bora (id, restaurant_id, lugar, categoria, dias, inicio, fim, foto_url, preco_semana, valor_total)
+select x.id::uuid, 'loja3', 'categoria', 'lojas', 7, h.d + 10, h.d + 16, 'https://fotos/l3.jpg', 5.00, 5.00
+  from (select (now() at time zone 'Europe/Lisbon')::date d) h,
+       (values ('00000000-0000-0000-0000-00000000f001'), ('00000000-0000-0000-0000-00000000f002')) x(id);
+select pg_temp.igual('1.o repetido aprovado',
+  pg_temp.como(:admin, $q$select public.admin_destaque_decidir('00000000-0000-0000-0000-00000000f001','aprovar') ->> 'estado'$q$),
+  'ok:aprovado');
+select pg_temp.erro('2.o repetido da mesma loja, lugar e datas: recusado na aprovacao',
+  pg_temp.como(:admin, $q$select public.admin_destaque_decidir('00000000-0000-0000-0000-00000000f002','aprovar')::text$q$),
+  'ja_tem_destaque_nestas_datas');
+select pg_temp.igual('...e so ha 1 tranche dessa loja nessas datas',
+  (select count(*) from public.destaque_cobrancas where restaurant_id = 'loja3' and semana_inicio = (now() at time zone 'Europe/Lisbon')::date + 10)::int, 1);
+-- (c) Rasto: a tranche guarda o acerto em que entrou; com o acerto pago passa a "cobrado".
+insert into public.partner_weekly_settlements (id, partner_id, week_start_at, week_end_at, status)
+select '00000000-0000-0000-0000-00000000aa01', 'loja-teste', b.week_start, b.week_end, 'pending'
+  from public.driver_settlement_week_bounds(now()) b;
+select public._destaque_ligar_acerto('loja-teste', b.week_start, b.week_end, '00000000-0000-0000-0000-00000000aa01')
+  from public.driver_settlement_week_bounds(now()) b;
+select pg_temp.igual('tranche de A desta semana ligada ao acerto',
+  (select count(*) from public.destaque_cobrancas c join public.destaques_bora d on d.id = c.destaque_id
+    where d.restaurant_id = 'loja-teste' and d.lugar = 'categoria' and c.settlement_id = '00000000-0000-0000-0000-00000000aa01')::int, 1);
+select pg_temp.igual('acerto ainda aberto: A continua 10,00 a cobrar, 0 cobrado',
+  pg_temp.como(:admin, $q$select (select (e ->> 'a_cobrar') || '|' || (e ->> 'cobrado') from jsonb_array_elements(public.admin_destaques_lista() -> 'destaques') e
+     where e ->> 'lugar' = 'categoria' and e ->> 'restaurant_id' = 'loja-teste' and e ->> 'categoria' = 'restaurantes')$q$),
+  'ok:10.00|0');
+update public.partner_weekly_settlements set status = 'paid' where id = '00000000-0000-0000-0000-00000000aa01';
+select pg_temp.igual('acerto pago: falta cobrar desce para 5,00 e 5,00 cobrado',
+  pg_temp.como(:admin, $q$select (select (e ->> 'a_cobrar') || '|' || (e ->> 'cobrado') from jsonb_array_elements(public.admin_destaques_lista() -> 'destaques') e
+     where e ->> 'lugar' = 'categoria' and e ->> 'restaurant_id' = 'loja-teste' and e ->> 'categoria' = 'restaurantes')$q$),
+  'ok:5.00|5.00');
+
 select 'RESULT destaque_teste=ponta_a_ponta linha_acerto_semana=-12.00 metricas=2/1/1 maximo_3=ok' as resultado;
 rollback;
 
@@ -317,6 +360,7 @@ select case when (select count(*) from public.destaques_bora) = 0
              and (select count(*) from public.destaque_eventos) = 0
              and (select count(*) from public.orders) = 0
              and (select count(*) from public.admin_audit_log) = 0
+             and (select count(*) from public.partner_weekly_settlements) = 0
              and (select value from public.platform_settings where key = 'feature_destaque_bora') = 'false'::jsonb
         then 'ROLLBACK limpo: 0 destaques, 0 tranches, 0 eventos, interruptor desligado'
         else 'ROLLBACK SUJO' end as depois_do_rollback;

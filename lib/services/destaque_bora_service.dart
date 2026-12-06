@@ -26,6 +26,7 @@ abstract class DestaqueParceiroFonte {
     required DateTime inicio,
     required String fotoUrl,
     String? titulo,
+    double? valorVisto,
   });
   Future<void> cancelar(String id);
 }
@@ -50,6 +51,9 @@ class DestaqueBoraService implements DestaquesAtivosFonte, DestaqueParceiroFonte
     }
     if (s.contains('destaque_desligado')) {
       return 'O Destaque Bora ainda não está disponível.'.tr;
+    }
+    if (s.contains('preco_mudou')) {
+      return 'O preço mudou entretanto. Vê o novo total e pede outra vez.'.tr;
     }
     if (s.contains('inicio_invalido')) {
       return 'A data de início tem de ser hoje ou nos próximos 60 dias.'.tr;
@@ -100,6 +104,7 @@ class DestaqueBoraService implements DestaquesAtivosFonte, DestaqueParceiroFonte
     required DateTime inicio,
     required String fotoUrl,
     String? titulo,
+    double? valorVisto,
   }) async {
     final d = '${inicio.year.toString().padLeft(4, '0')}-'
         '${inicio.month.toString().padLeft(2, '0')}-'
@@ -112,6 +117,8 @@ class DestaqueBoraService implements DestaquesAtivosFonte, DestaqueParceiroFonte
       'p_inicio': d,
       'p_foto_url': fotoUrl,
       'p_titulo': (titulo == null || titulo.trim().isEmpty) ? null : titulo.trim(),
+      // O total que o ecrã mostrou: se o preço mudou entretanto, o servidor recusa ('preco_mudou').
+      'p_valor_esperado': valorVisto,
     }).timeout(const Duration(seconds: 20));
     final v = r is Map ? r['valor_total'] : null;
     return v is num ? v.toDouble() : double.tryParse('$v') ?? 0;

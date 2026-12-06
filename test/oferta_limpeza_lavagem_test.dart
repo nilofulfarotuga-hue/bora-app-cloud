@@ -135,7 +135,11 @@ void main() {
       expect(aviso, contains('ongoing: true'));
       expect(aviso, contains('Int32List.fromList(<int>[4])'),
           reason: 'som em ciclo (FLAG_INSISTENT), como o estafeta');
-      expect(aviso, contains("'bora_alert'"));
+      // [Sons 05/12/2026] A oferta toca o som da CHAMADA, no canal dela
+      // (antes era o bip `bora_alert` no canal v4).
+      expect(aviso, contains('const somOferta = SomBora.chamada;'));
+      expect(aviso, contains('sound: somOferta.somAndroid'));
+      expect(aviso, contains('audioAttributesUsage: AudioAttributesUsage.alarm'));
     });
   });
 

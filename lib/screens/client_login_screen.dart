@@ -22,6 +22,24 @@ import 'role_choice_screen.dart';
 
 import '../l10n/tr.dart';
 
+/// A barra de topo de quem chega aqui a meio de uma compra ("Entrar ou criar
+/// conta" + seta de voltar). Fundo claro, por isso o texto e a seta têm de ser
+/// escuros: o tema da app põe-nos a branco (barras verdes) e, sem isto, o
+/// título e a seta ficavam brancos sobre branco, invisíveis (achado-27,
+/// 05/12/2026, visto na web publicada).
+PreferredSizeWidget barraEntrarOuCriarConta() => AppBar(
+      title: Text('Entrar ou criar conta'.tr),
+      backgroundColor: AppColors.surface,
+      foregroundColor: AppColors.textPrimary,
+      iconTheme: const IconThemeData(color: AppColors.textPrimary),
+      titleTextStyle: const TextStyle(
+        color: AppColors.textPrimary,
+        fontSize: 20,
+        fontWeight: FontWeight.w700,
+      ),
+      elevation: 0,
+    );
+
 class ClientLoginScreen extends StatefulWidget {
   const ClientLoginScreen({super.key, this.voltarAoChamador = false});
 
@@ -170,13 +188,7 @@ class _ClientLoginScreenState extends State<ClientLoginScreen> {
     }
     return Scaffold(
       backgroundColor: AppColors.surface,
-      appBar: widget.voltarAoChamador
-          ? AppBar(
-              title: Text('Entrar ou criar conta'.tr),
-              backgroundColor: AppColors.surface,
-              elevation: 0,
-            )
-          : null,
+      appBar: widget.voltarAoChamador ? barraEntrarOuCriarConta() : null,
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(
@@ -238,7 +250,7 @@ class _ClientLoginScreenState extends State<ClientLoginScreen> {
                 ),
                 const SizedBox(height: Spacing.xs + 2),
                 Text(
-                  'Entre com a sua conta de cliente'.tr,
+                  'Entra com a tua conta de cliente'.tr,
                   style: const TextStyle(fontSize: 14, color: AppColors.textSecondary),
                 ),
 

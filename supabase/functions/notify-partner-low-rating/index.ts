@@ -22,6 +22,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { exigirServidor, respostaAoPing } from '../_shared/chaves.ts'
 import { secretKey } from '../_shared/keys.ts'
+import { canalESomAndroid, somAps, type Aparelho } from '../_shared/sons.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -95,6 +96,16 @@ Deno.serve(async (req) => {
     )
   }
 
+  // [sons-bora 05/12/2026] Só para saber se ESTE aparelho já tem a app com os sons novos
+  // (app_build em partner_push_tokens). Não muda a quem se envia: continua a ser o token da loja.
+  // Sem linha ou sem app_build → app antiga → o aviso segue exactamente como antes.
+  let aparelho: Aparelho | null = null
+  {
+    const { data: ap } = await supabase.from('partner_push_tokens')
+      .select('platform, app_build').eq('fcm_token', fcmToken).not('app_build', 'is', null).limit(1)
+    aparelho = (ap && ap[0]) ? ap[0] as Aparelho : null
+  }
+
   const firebaseProjectId   = Deno.env.get('FIREBASE_PROJECT_ID')
   const firebaseServiceAcct = Deno.env.get('FIREBASE_SERVICE_ACCOUNT')
 
@@ -131,16 +142,16 @@ Deno.serve(async (req) => {
           },
           android: {
             priority: 'high',
-            notification: {
+            notification: canalESomAndroid('aviso', aparelho, {
               channel_id: 'bora_partner_ratings',
               sound:      'default',
-            },
+            }),
           },
           apns: {
             headers: { 'apns-priority': '10' },
             payload: {
               aps: {
-                sound:               'default',
+                sound:               somAps('aviso', aparelho, 'default'),
                 badge:               1,
                 'content-available': 1,
               },

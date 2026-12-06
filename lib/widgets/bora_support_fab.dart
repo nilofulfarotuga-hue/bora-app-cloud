@@ -61,7 +61,11 @@ class BoraSupportFab extends StatelessWidget {
     );
   }
 
-  void _open(BuildContext context) {
+  void _open(BuildContext context) => abrir(context, orderId: orderId);
+
+  /// Abre o mesmo suporte sem o botão flutuante — para ecrãs onde o botão
+  /// tapava números (Ganhos, 04/12/2026): lá o "?" vive na barra de cima.
+  static void abrir(BuildContext context, {String? orderId}) {
     final provider = context.read<SupportSettingsProvider>();
     if (provider.shouldShowAiCard) {
       Navigator.of(context).push(

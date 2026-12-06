@@ -1,0 +1,28 @@
+=== previa_boom_pt.json | deveEnviar={"enviar":true,"motivo":null}
+Assunto: A tua semana na Bora (30/11–06/12) · Boom! Burger
+Olá Boom! Burger! Aqui está a tua semana na Bora (30/11–06/12):
+
+• Pedidos entregues: 3
+• Vendas: 136,88 €
+• A Bora paga-te no acerto: 142,88 €
+• Prato mais vendido: Boom! Cheddar Lovers (3)
+• Hora com mais pedidos: 20h
+
+Dica: O Boom! Cheddar Lovers foi o mais pedido. Põe-no em destaque (separador Menu) para os clientes o verem primeiro.
+
+Vês tudo ao pormenor na app, em Ganhos.
+
+=== previa_jyosmi_en.json | deveEnviar={"enviar":false,"motivo":"semana sem pedidos entregues"}
+Assunto: Your week on Bora (23/11–29/11) · Jyosmi Sushi
+Hi Jyosmi Sushi! Here is your week on Bora (23/11–29/11):
+
+• Orders delivered: 5
+• Sales: 0,00 €
+• Settlement this week: 0,00 €
+• Best seller: Combinado de Fusão (2)
+• Busiest hour: 20:00
+
+Tip: Combinado de Fusão was your best seller. Put it in the spotlight (Menu tab) so customers see it first.
+
+You can see every detail in the app, in Earnings.
+

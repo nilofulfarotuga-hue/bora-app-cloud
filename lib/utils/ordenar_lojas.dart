@@ -1,0 +1,163 @@
+/// Ordenação das listas de lojas do cliente (nota-90-2026-12-05, bloco B7).
+///
+/// Função pura: recebe as lojas e, para cada uma, os dados que a lista já
+/// mostra (distância, tempo, taxa de entrega, nota) mais a posição em pedidos
+/// que vem do servidor. Não vai à rede e não calcula preços.
+///
+/// Regras, iguais para as cinco ordens:
+///  1. lojas abertas antes das fechadas;
+///  2. dentro de cada grupo, quem não tem o dado da ordem escolhida vai para
+///     o fim (loja sem nota, cliente sem morada…);
+///  3. empate desfaz-se pela distância (mais perto primeiro), depois pelo nome
+///     e por fim pelo id, para a ordem nunca saltar de uma vez para a outra.
+library;
+
+import 'package:latlong2/latlong.dart';
+
+import '../models/ordem_lojas.dart';
+import '../models/restaurant_model.dart';
+import '../services/order_eta_service.dart';
+import '../services/pricing_service.dart';
+
+/// O que a ordenação precisa de saber de uma loja.
+class DadosOrdenacao {
+  const DadosOrdenacao({
+    required this.id,
+    required this.nome,
+    this.aberta = true,
+    this.distanciaKm,
+    this.minutos,
+    this.taxaEntrega,
+    this.nota,
+    this.posicaoPedidos,
+  });
+
+  final String id;
+  final String nome;
+  final bool aberta;
+
+  /// Distância em linha reta cliente↔loja; null sem morada ou sem coordenadas.
+  final double? distanciaKm;
+
+  /// Início do intervalo de entrega mostrado no cartão ("20-30 min" → 20).
+  final int? minutos;
+
+  /// Taxa de entrega estimada que o cartão mostra.
+  final double? taxaEntrega;
+
+  /// Nota média (1 a 5); null se a loja ainda não tem avaliações.
+  final double? nota;
+
+  /// Lugar da loja em pedidos entregues (1 = a mais pedida); null sem pedidos.
+  final int? posicaoPedidos;
+}
+
+/// Os dados de [loja] para ordenar, tirados dos mesmos sítios que o cartão da
+/// lista usa: distância e intervalo de entrega do [OrderEtaService] e taxa
+/// estimada do [PricingService] (nenhum preço se calcula aqui).
+///
+/// [nota] é a média carregada à parte pela lista (ganha à da ficha da loja);
+/// [posicaoPedidos] vem de `lojas_mais_pedidas`; [ocupadoLigado] diz se o modo
+/// ocupado do parceiro está ligado no painel (só então soma tempo).
+DadosOrdenacao dadosDaLoja(
+  RestaurantModel loja, {
+  required LatLng? cliente,
+  double? nota,
+  int? posicaoPedidos,
+  bool ocupadoLigado = false,
+  DateTime? agora,
+}) {
+  final instante = agora ?? DateTime.now();
+  final km = OrderEtaService.distanceKmBetween(cliente, loja.location);
+  final janela = OrderEtaService.deliveryWindowMinutes(
+    clientLocation: cliente,
+    restaurantLocation: loja.location,
+    extraMinutes: ocupadoLigado ? loja.extraOcupadoEm(instante) : 0,
+  );
+  return DadosOrdenacao(
+    id: loja.id,
+    nome: loja.name,
+    aberta: loja.isOpenNow(instante),
+    distanciaKm: km,
+    minutos: janela?.$1,
+    taxaEntrega: km == null
+        ? null
+        : PricingService.estimatedDeliveryFee(
+            distanceKm: km,
+            isPartner: loja.isPartner,
+          ),
+    nota: nota ?? loja.avgRating,
+    posicaoPedidos: posicaoPedidos,
+  );
+}
+
+/// Devolve [lojas] numa lista nova, pela [ordem] pedida. Não mexe na original.
+List<T> ordenarLojas<T>(
+  Iterable<T> lojas,
+  OrdemLojas ordem,
+  DadosOrdenacao Function(T loja) dados,
+) {
+  final pares = [for (final l in lojas) (l, dados(l))];
+  pares.sort((a, b) => _comparar(a.$2, b.$2, ordem));
+  return [for (final p in pares) p.$1];
+}
+
+/// A ordem que vale agora: a escolha do cliente, senão a do painel admin,
+/// senão "mais perto". "Mais pedidos" só vale quando o servidor deu a contagem
+/// ([temPedidos]); sem ela cai para "mais perto".
+OrdemLojas ordemEfetiva({
+  required OrdemLojas? escolha,
+  required OrdemLojas? padrao,
+  required bool temPedidos,
+}) {
+  final ordem = escolha ?? padrao ?? OrdemLojas.maisPerto;
+  if (ordem == OrdemLojas.maisPedidos && !temPedidos) {
+    return OrdemLojas.maisPerto;
+  }
+  return ordem;
+}
+
+/// As opções que a folha "Ordenar por" oferece. Sem a contagem do servidor
+/// não se oferece "Mais pedidos" (seria uma opção que não muda nada).
+List<OrdemLojas> opcoesDeOrdem({required bool temPedidos}) => temPedidos
+    ? OrdemLojas.values
+    : [
+        for (final o in OrdemLojas.values)
+          if (o != OrdemLojas.maisPedidos) o,
+      ];
+
+int _comparar(DadosOrdenacao a, DadosOrdenacao b, OrdemLojas ordem) {
+  if (a.aberta != b.aberta) return a.aberta ? -1 : 1;
+
+  final int c;
+  switch (ordem) {
+    case OrdemLojas.maisPerto:
+      c = _compararValor(a.distanciaKm, b.distanciaKm);
+    case OrdemLojas.maisRapido:
+      c = _compararValor(a.minutos, b.minutos);
+    case OrdemLojas.maisBarato:
+      c = _compararValor(a.taxaEntrega, b.taxaEntrega);
+    case OrdemLojas.melhorNota:
+      c = _compararValor(a.nota, b.nota, maiorPrimeiro: true);
+    case OrdemLojas.maisPedidos:
+      c = _compararValor(a.posicaoPedidos, b.posicaoPedidos);
+  }
+  if (c != 0) return c;
+
+  final porDistancia = _compararValor(a.distanciaKm, b.distanciaKm);
+  if (porDistancia != 0) return porDistancia;
+  final porNome = a.nome.toLowerCase().compareTo(b.nome.toLowerCase());
+  if (porNome != 0) return porNome;
+  return a.id.compareTo(b.id);
+}
+
+/// Compara dois valores: o menor à frente (ou o maior, com [maiorPrimeiro]) e
+/// o que falta (null, NaN, infinito) sempre no fim.
+int _compararValor(num? x, num? y, {bool maiorPrimeiro = false}) {
+  final temX = x != null && x.isFinite;
+  final temY = y != null && y.isFinite;
+  if (!temX && !temY) return 0;
+  if (!temX) return 1;
+  if (!temY) return -1;
+  return maiorPrimeiro ? y.compareTo(x) : x.compareTo(y);
+}

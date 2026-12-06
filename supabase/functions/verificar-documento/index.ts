@@ -34,6 +34,7 @@ import {
   sha256Hex,
   tipoEsperadoDe,
 } from '../_shared/documentos_robo.ts'
+import { verificarRecibo } from '../_shared/recibo_verde_robo.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -65,6 +66,13 @@ Deno.serve(async (req) => {
 
   // 10/11/2026: já não se exige a chave do Gemini; sem Claude, o ia_visao devolve o erro claro por documento.
   const admin = createClient(Deno.env.get('SUPABASE_URL')!, chaveSecreta(), { auth: { persistSession: false } })
+
+  // v4 (04/12/2026): o recibo verde do mês. Corpo { user_id, recibo: { ano, mes } } — vem do gatilho
+  // de driver_monthly_invoices ou do "ler de novo" do painel (sempre por _robo_documentos_chamar).
+  if (corpo?.recibo && typeof corpo.recibo === 'object') {
+    const r = await verificarRecibo(admin, userId, Number(corpo.recibo.ano), Number(corpo.recibo.mes))
+    return json(r, r.ok ? 200 : 400)
+  }
 
   const { data: cfg, error: erroCfg } = await admin.rpc('_robo_documentos_cfg')
   if (erroCfg || !cfg) return json({ ok: false, error: 'sem_definicoes', detalhe: erroCfg?.message ?? null }, 500)

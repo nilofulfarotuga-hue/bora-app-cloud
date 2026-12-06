@@ -34,6 +34,7 @@ import '../widgets/web_push_card.dart';
 import '../widgets/partner/painel_avaliacoes_e_funil.dart';
 import '../widgets/partner/partner_agendados_atalho.dart';
 import '../widgets/partner/cartao_modo_ocupado.dart';
+import '../widgets/partner/mais_tempo_chips.dart';
 import '../widgets/partner/quando_chamar_estafeta.dart';
 import '../utils/fica_pronto.dart';
 import '../services/quando_chamar_service.dart';
@@ -65,6 +66,7 @@ import '../widgets/horas_pedido_agendado.dart';
 import '../widgets/partner/agendados_contagem.dart';
 import '../widgets/viagem_parceiro_letras.dart';
 import '../l10n/tr.dart';
+import '../widgets/cartao_fidelidade.dart';
 class PartnerDashboardScreen extends StatefulWidget {
   const PartnerDashboardScreen({super.key, required this.restaurant});
 
@@ -784,7 +786,7 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
   // vibração + timeout de segurança. Tudo passa por aqui para garantir
   // que os 3 ciclos param em sincronia.
   Future<void> _startSoundAndVibration() async {
-    unawaited(_soundService.playLoop());
+    unawaited(_soundService.playLoop(som: SomBora.chamadaParceiro));
     unawaited(_startVibrationLoop());
     // 04/10/2026: o som repete até alguém aceitar ou recusar o pedido (como o
     // tablet da Glovo). Antes parava sozinho aos 60 s e o pedido ficava
@@ -1436,6 +1438,8 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
           _paginaDoSeparador([
             // [29/10/2026 · adendo 4, item 8] resumo das avaliações e funil dos
             // pratos (interruptores feature_resumo_avaliacoes_ia / feature_funil_pratos).
+            // 05/12/2026: cartão de fidelidade (opcional, selo "Novidade").
+            ParceiroCartaoFidelidadeCard(restaurantId: currentRestaurant.id),
             ResumoAvaliacoesCard(restaurantId: currentRestaurant.id),
             FunilPratosCard(restaurantId: currentRestaurant.id),
             _OverviewCard(
@@ -2000,6 +2004,8 @@ class _PartnerOrderCardState extends State<_PartnerOrderCard>
         ),
         // Fatura ao cliente + NIF, junto ao "Recebes" (28/10/2026).
         PartnerFaturaLinha(fatura: widget.fatura),
+        // 05/12/2026: prémio do cartão de fidelidade deste cliente.
+        if (order.userId != null) PremioDoPedidoLinha(orderId: order.id),
         const SizedBox(height: 12),
         // ── Cliente ──────────────────────────────────────────────────────
         Row(
@@ -2310,6 +2316,19 @@ class _PartnerOrderCardState extends State<_PartnerOrderCard>
             orderId: order.id,
             atual: order.readyAtPromised,
             loja: widget.loja,
+          ),
+        // 05/12/2026 (Danilo): aceitou com X min e não chega? +2/+5/+10/+15 min.
+        // O estafeta é chamado mais tarde e o cliente é avisado (partner_mais_tempo).
+        if (order.status == OrderStatus.preparing &&
+            !order.isTakeaway &&
+            order.scheduledFor == null &&
+            !(widget.loja?.lojaNaoComida ?? false))
+          MaisTempoChips(
+            key: ValueKey('mais_tempo_${order.id}'),
+            orderId: order.id,
+            prontoAs: order.readyAtPromised == null
+                ? null
+                : hhmmLisboa(order.readyAtPromised!),
           ),
       ],
     );

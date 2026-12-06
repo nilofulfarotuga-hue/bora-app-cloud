@@ -84,6 +84,9 @@ class ImpressaoService {
 
   /// A loja tem o serviço? Sem resposta = não (nunca mostrar a quem não pode ver).
   Future<ImpressaoLoja?> loja(String restaurantId) async {
+    // Visitante (sem conta): a tabela só se abre a quem entrou. Perguntar dava sempre
+    // um "não autorizado" por cada loja aberta — nem se pergunta.
+    if (_uid == null) return null;
     try {
       final r = await _sb.from('impressao_lojas').select().eq('restaurant_id', restaurantId).maybeSingle();
       if (r == null) return null;

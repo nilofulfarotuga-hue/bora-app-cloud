@@ -60,7 +60,7 @@ const List<String> _mosaicos = [
 
 /// Separadores de fundo do cliente, além do Início.
 /// Rótulos lidos de `bora_bottom_nav_v2.dart`.
-const List<String> _separadoresCliente = ['Entrega', 'Reservas', 'Perfil'];
+const List<String> _separadoresCliente = ['Pedidos', 'Reservas', 'Perfil'];
 
 void _diz(String m) => debugPrint('[varredura] $m');
 

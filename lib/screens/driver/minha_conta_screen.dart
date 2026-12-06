@@ -7,6 +7,7 @@ import '../../services/driver_foto_upload.dart';
 import '../../services/estafeta_documentos_service.dart';
 import '../../services/minha_conta.dart';
 import '../../services/minha_conta_service.dart';
+import '../../services/recibo_verde_service.dart';
 import '../../utils/safe_image_picker.dart';
 import '../../widgets/driver_fiscal_card.dart';
 import '../../widgets/recibo_verde_secao.dart';
@@ -323,6 +324,99 @@ class _MinhaContaScreenState extends State<MinhaContaScreen> {
     return false; // fica vermelho até o admin confirmar
   }
 
+  /// 04/12/2026 (pedido do Danilo): o recibo verde do mês passado — câmara,
+  /// galeria ou PDF; sobe para o armazenamento, fica gravado e o robô lê-o.
+  /// Espera pela resposta do robô e diz em português simples o que achou.
+  Future<bool> _enviarRecibo() async {
+    final ant = DateTime(DateTime.now().year, DateTime.now().month - 1, 1);
+    final enviou = await anexarReciboVerde(context,
+        ano: ant.year, mes: ant.month, nomeMes: mesAnteriorPorExtenso(DateTime.now()));
+    if (!enviou || !mounted) return false;
+    _msg('Recibo enviado. O robô está a ler… (uns segundos)', ok: true);
+    MinhaContaService.versao.value++;
+    await _carregar();
+    final v = await ReciboVerdeService.esperarVeredito(ant.year, ant.month);
+    if (!mounted) return false;
+    await _carregar();
+    final outraVez = await _mostrarVeredito(v);
+    if (outraVez && mounted) return _enviarRecibo();
+    return false; // a mensagem certa já foi dada
+  }
+
+  /// Mostra o que o robô decidiu. true = a pessoa quer enviar outro recibo.
+  Future<bool> _mostrarVeredito(Map<String, dynamic>? v) async {
+    final estado = v?['estado']?.toString();
+    final motivo = (v?['motivo_pt'] ?? '').toString();
+    final (titulo, texto, cor) = switch (estado) {
+      'aprovado' => ('Recibo confirmado', motivo, AppColors.success),
+      'recusado' => ('O recibo não bate', motivo, AppColors.error),
+      'duvida' => ('Recibo recebido', motivo, Colors.amber.shade800),
+      _ => (
+          'Recibo recebido',
+          'O robô ainda está a ler o teu recibo. O resultado aparece aqui na '
+              'tua conta daqui a pouco.',
+          Colors.amber.shade800
+        ),
+    };
+    final r = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        key: const Key('minha_conta_recibo_veredito'),
+        title: Text(titulo, style: TextStyle(color: cor)),
+        content: Text(texto.isEmpty ? titulo : texto),
+        actions: [
+          if (estado == 'recusado')
+            TextButton(
+              key: const Key('minha_conta_recibo_outro'),
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Enviar outro'),
+            ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('OK'),
+          ),
+        ],
+      ),
+    );
+    return r == true;
+  }
+
+  /// Toque numa linha amarela (em análise) ou na aprovação: explica o que se
+  /// passa, em vez de não fazer nada.
+  void _explicar(ItemConta item) {
+    final texto = item.detalhe ??
+        (item.estado == EstadoItemConta.emAnalise
+            ? 'Já recebemos. Estamos a confirmar — fica verde assim que estiver tudo certo.'
+            : 'Esta parte trata-a a nossa equipa. Se tiveres dúvidas, fala connosco no Suporte.');
+    _msg('${item.rotulo}: $texto');
+  }
+
+  /// O que acontece quando se toca na linha ou no botão (null = nada a fazer:
+  /// a linha está verde; a nota do rodapé explica como mudar).
+  VoidCallback? _acaoDoItem(ItemConta item) {
+    if (_aTratar != null) return null;
+    if (item.chave == 'stripe' && item.estado != EstadoItemConta.ok) {
+      return () => _tratar(item, _abrirStripe);
+    }
+    if (item.estado == EstadoItemConta.ok) return null;
+    if (item.estado == EstadoItemConta.emAnalise) return () => _explicar(item);
+    if (item.eFoto) return () => _tratar(item, () => _enviarFoto(item));
+    return switch (item.chave) {
+      'document_number' ||
+      'license_plate' =>
+        () => _tratar(item, () => _escreverRegisto(item)),
+      'morada' => () => _tratar(item, _escreverMorada),
+      'nascimento' => () => _tratar(item, _escolherNascimento),
+      'iban' => () => _tratar(item, _escreverIban),
+      'fiscal' => () => _tratar(item, _confirmarFiscal),
+      'atividade' => () => _tratar(item, _abrirComprovativo),
+      'recibo' => () => _tratar(item, _enviarRecibo),
+      'divida' => () => _tratar(item, () => _comoPagar(item)),
+      _ => () => _explicar(item),
+    };
+  }
+
   /// O botão de cada linha (null = nada a fazer aqui).
   Widget? _botao(ItemConta item) {
     if (_aTratar == item.chave) {
@@ -343,6 +437,9 @@ class _MinhaContaScreenState extends State<MinhaContaScreen> {
           icone: Icons.camera_alt, cheio: true);
     }
     return switch (item.chave) {
+      'recibo' => _acao('Enviar recibo', ocupado,
+          () => _tratar(item, _enviarRecibo),
+          icone: Icons.upload_file, cheio: true),
       'document_number' || 'license_plate' => _acao('Escrever', ocupado,
           () => _tratar(item, () => _escreverRegisto(item))),
       'morada' => _acao('Escrever', ocupado, () => _tratar(item, _escreverMorada)),
@@ -393,12 +490,30 @@ class _MinhaContaScreenState extends State<MinhaContaScreen> {
       if (item.detalhe != null) item.detalhe!,
       if (item.bloqueiaOnline) 'Sem isto não podes ficar online.',
     }.join(' ');
-    return Container(
+    // 04/12/2026 (pedido do Danilo): a linha INTEIRA é tocável quando há
+    // alguma coisa a fazer — não só o botão.
+    final aoTocar = _acaoDoItem(item);
+    return Padding(
       key: Key('minha_conta_item_${item.chave}'),
-      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Material(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        child: InkWell(
+          key: Key('minha_conta_toque_${item.chave}'),
+          borderRadius: BorderRadius.circular(12),
+          onTap: aoTocar,
+          child: _linhaConteudo(item, icone, cor, destaque, subtitulo, botao),
+        ),
+      ),
+    );
+  }
+
+  Widget _linhaConteudo(ItemConta item, IconData icone, Color cor,
+      bool destaque, String subtitulo, Widget? botao) {
+    return Container(
       padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
       decoration: BoxDecoration(
-        color: Colors.white,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: destaque ? cor : cor.withValues(alpha: 0.35),

@@ -1,0 +1,355 @@
+NOTICE:  database "prova_b15" does not exist, skipping
+NOTICE:  role "authenticator" has already been granted membership in role "anon" by role "postgres"
+NOTICE:  role "authenticator" has already been granted membership in role "authenticated" by role "postgres"
+NOTICE:  role "authenticator" has already been granted membership in role "service_role" by role "postgres"
+== PROPOSTA, 1.a vez
+NOTICE:  trigger "zzzzz_pedido_promessa_gravar" for relation "public.orders" does not exist, skipping
+NOTICE:  trigger "zzzzz_pedido_promessa_adiar" for relation "public.orders" does not exist, skipping
+== PROPOSTA, 2.a vez (idempotente)
+NOTICE:  relation "tempos_justos_lojas" already exists, skipping
+NOTICE:  relation "tempos_justos_corridas" already exists, skipping
+NOTICE:  relation "tempos_justos_referencias" already exists, skipping
+NOTICE:  relation "tempos_justos_referencias_loja_uq" already exists, skipping
+NOTICE:  relation "tempos_justos_referencias_tipo_uq" already exists, skipping
+NOTICE:  relation "tempos_justos_erros" already exists, skipping
+NOTICE:  relation "pedido_promessas" already exists, skipping
+NOTICE:  relation "pedido_promessas_user_idx" already exists, skipping
+NOTICE:  relation "garantia_pontualidade_pagamentos" already exists, skipping
+NOTICE:  relation "garantia_pontualidade_um_por_dia" already exists, skipping
+NOTICE:  relation "garantia_pontualidade_dia_idx" already exists, skipping
+== afirmacoes
+OK  as datas da prova: sábado ao jantar é dia 6, faixa jantar
+OK  FAIXAS: manhã 06–12, almoço 12–15, tarde 15–19, jantar 19–22, noite 22–06 (hora de Lisboa)
+OK  arredonda ao múltiplo de 5 mais próximo (32,4→30; 32,5→35; 37,6→40)
+OK  ESTRADA: 2,0 km em linha reta × 1,3 a 28 km/h = 5,6 min
+OK  os dois interruptores nascem DESLIGADOS no SQL
+OK  interruptor desligado: promessas_entrega não devolve nada (a app mostra o tempo de antes)
+OK  interruptor desligado: criar pedidos não grava promessa nenhuma
+OK  ROBÔ: contou 20 pedidos (12 + 8); ficaram de fora teste, agendado, demonstração, levantar na loja, favor, culpa do cliente e o de 600 min
+OK  ROBÔ: 8 linhas (loja-dados: sábado-jantar, terça-almoço, jantar, almoço, loja inteira; loja-rapida: 3)
+OK  ROBÔ: sábado ao jantar na loja-dados: 10 entregas, total mediana 39,0 e P80 44,4; sem estrada 33,4 e 38,8
+OK  ROBÔ: os outros três tempos: aceitação 2 min, preparação até sair 18 min, recolha 10 min
+OK  ROBÔ: loja inteira (todos os dias, todas as faixas): 12 entregas, sem estrada 31,4 e 38,0
+OK  ROBÔ: a corrida ficou registada
+OK  PROMESSA: loja com dados, sábado ao jantar: 33,4+5,6=39→40 e 38,8+5,6=44,4→45, fim pelo menos 10 min depois = 40–50
+OK  PROMESSA: terça ao almoço só tem 2 entregas (menos de 8): usa a loja inteira = 35–45
+OK  PROMESSA: SÁBADO AO JANTAR NO McDONALD'S (cadeia, sem dados): nunca menos de 40–50
+OK  PROMESSA: McDonald's à terça ao jantar: vale a referência do tipo de loja, 30–40
+OK  PROMESSA: loja rápida (os dados dariam 20–30): nunca abaixo da referência do tipo, 30–40
+OK  PROMESSA: supermercado sem dados: referência do tipo, 45–60
+OK  PROMESSA: loja sem dados nem referência: a conta de hoje (estrada + 8 min) = 10–20
+a0000000-0000-0000-0000-00000000000a
+OK  cliente normal não grava referências (42501)
+40000000-0000-0000-0000-000000000004
+OK  o admin grava a referência da loja-rapida: 20–30 (fonte glovo)
+OK  referência com o fim antes do início é recusada
+
+OK  PROMESSA: com a referência da própria loja em 20–30, a loja rápida passa a 20–30
+
+OK  CADEIAS: a lista é editável (loja-rapida entra e passa a 40–50 ao sábado ao jantar; quem sai volta a 30–40)
+
+OK  CARGA: 2 pedidos em curso (2×3) e nenhum estafeta online (+10) = 16, com teto de 15: 30–40 passa a 45–55
+OK  CARGA: loja em modo ocupado (+10 min declarados por ela): 55–65
+
+OK  visitante sem sessão (anon): vê os tempos das lojas (lista antes do login) e mais nada do bloco (42501)
+a0000000-0000-0000-0000-00000000000a
+OK  com sessão e o interruptor ligado: uma promessa por loja (6 lojas)
+
+OK  GATILHO: o pedido novo fica com a promessa gravada, IGUAL à que a lista mostrou para essa loja e morada
+OK  GATILHO: agendado, levantar na loja, favor e loja parceira por marcação não levam promessa; supermercado leva
+OK  GATILHO: com um erro ao gravar a promessa, o pedido cria-se na mesma e o erro fica registado
+a0000000-0000-0000-0000-00000000000a
+OK  o cliente não consegue escrever em pedido_promessas (42501): a promessa é do servidor
+OK  o cliente lê a promessa do SEU pedido (promessa_do_pedido)
+b0000000-0000-0000-0000-00000000000b
+OK  outro cliente não lê a promessa de um pedido que não é dele
+
+OK  ADIAR: hora de pronto que ainda cabe na promessa não mexe em nada nem incomoda o cliente
+OK  ADIAR: a loja pede mais tempo: o fim mostrado e o da garantia andam +10 min
+OK  ADIAR: novo adiamento: o cliente vê +25 min, mas para a garantia o fim só anda até +15 (teto)
+OK  ADIAR: a loja não anula a garantia a adiar: mesmo com +70 min mostrados, a garantia conta pelo fim original +15
+OK  ADIAR: puxar a hora para trás não encolhe a promessa
+OK  ADIAR: o cliente foi avisado das 3 vezes em que a hora andou (sininho; o push sai pela mesma função oficial)
+
+OK  GARANTIA: interruptor desligado = não paga, não avalia, não escreve
+
+
+
+
+
+
+
+
+
+
+
+
+
+OK  GARANTIA: 7 dias de dados mas só 83,3% a horas (10 de 12): desligada sozinha, motivo "abaixo_da_percentagem"
+OK  GARANTIA: com menos de 85% NÃO paga; os 2 atrasados ficam registados como "garantia_desligada"
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+OK  GARANTIA: 98% a horas mas só 3 dias de dados: desligada sozinha, motivo "faltam_dias_de_dados"
+OK  GARANTIA: sem 7 dias de dados NÃO paga
+OK  GARANTIA: com 7 dias de dados e mais de 85% a horas fica ATIVA
+
+
+
+OK  GARANTIA: a horas, 10 min e 15 min certos depois do fim: NÃO paga
+
+OK  GARANTIA: 16 min depois do fim do intervalo: PAGA 200 tokens
+OK  GARANTIA: os tokens entraram pela função oficial add_tokens: 200, do cliente, validade de 60 dias, chave do pedido
+OK  GARANTIA: o cliente recebe o aviso simpático (sininho e push pela função oficial de aviso do pedido)
+OK  GARANTIA: o cron repete (2 vezes): não paga outra vez
+OK  GARANTIA: o pedido volta a "entregue" segunda vez: continua com UM pagamento só
+OK  GARANTIA: mesmo chamando a função oficial outra vez com a chave do pedido, ela não dá tokens (índice único)
+
+OK  GARANTIA: segundo atraso do mesmo cliente no mesmo dia: NÃO paga ("limite_diario")
+OK  GARANTIA: a regra "uma por dia por cliente" está na própria tabela (índice único: 23505)
+OK  GARANTIA: pedido agendado nem promessa tem (logo nunca entra na garantia)
+
+
+
+OK  GARANTIA: agendado, pedido de teste, conta de demonstração e atraso por culpa do cliente (morada errada): NÃO pagam
+
+OK  GARANTIA: outro cliente, atraso verdadeiro: paga (as recusas de antes não lhe gastaram o dia)
+
+
+
+OK  GARANTIA: teto do mês em 500 tokens e já pagos 400: o próximo (200) passava do teto, NÃO paga ("teto_mensal")
+OK  GARANTIA: "teto atingido" fica registado no painel, UM aviso por mês (e não um por pedido)
+OK  GARANTIA: o painel vê o custo do mês (400 tokens = 2,00 €) e o teto (2,50 €)
+
+
+OK  GARANTIA: com o teto de volta a 12 000 volta a pagar os novos; os recusados pelo teto não são pagos depois
+
+OK  GARANTIA: com +15 min aceites pela garantia, 16 min depois do fim ORIGINAL ainda não é atraso (só 1 min)
+OK  GARANTIA: 32 min depois do fim original (17 depois do fim +15): paga, mesmo com a loja a mostrar +30
+OK  HORA MARCADA: a definição nasce a 0 (a loja nunca tira um pedido da garantia a adiar)
+OK  HORA MARCADA: de fábrica, a loja adia 3 horas: o cliente vê a hora nova, mas a garantia continua a contar pelo fim original +15
+OK  HORA MARCADA: de fábrica, a loja que adiou 3 horas NÃO anulou a garantia: o cliente recebe os 200 tokens
+
+OK  HORA MARCADA (definição em 60): pronto para mais de 1 h depois do fim prometido fica marcado como hora marcada pela loja
+OK  HORA MARCADA (definição em 60): mesmo entregue horas depois do fim original, NÃO paga (fica "agendado")
+
+
+OK  GARANTIA: alguém põe 999 999 tokens por pedido no painel: o servidor nunca dá mais de 1000
+
+OK  GARANTIA: valor mal escrito no painel: vale o padrão (200)
+
+OK  CONTAS: 5 pagamentos = 5 linhas de tokens = 1000 tokens (5 €); cada pagamento aponta para a sua linha de tokens
+OK  CONTAS: nenhum erro registado pela garantia durante a prova
+a0000000-0000-0000-0000-00000000000a
+OK  cliente normal não corre a garantia, nem o robô, nem o painel (42501)
+OK  cliente normal não chama as funções de dentro (add_tokens, cálculo, estado): 42501
+OK  cliente normal não escreve em nenhuma tabela do bloco (42501)
+OK  o cliente só vê a SUA compensação paga (não vê as dos outros nem as recusadas)
+OK  a página do pedido sabe que este pedido foi compensado com 200 tokens
+OK  cliente normal não lê os tempos das lojas nem as referências (só o admin)
+40000000-0000-0000-0000-000000000004
+OK  ADMIN: o painel traz a tabela por loja/dia/faixa, as referências, as promessas de agora, o estado, o custo do mês e a lista dos pedidos
+
+EXEMPLO sábado ao jantar · Loja Rápida: 20–30 min (dia_faixa)
+EXEMPLO sábado ao jantar · Loja Sem Tipo: 10–20 min (omissao)
+EXEMPLO sábado ao jantar · McDonald's: 40–50 min (referencia_tipo, mínimo das cadeias ao fim de semana)
+EXEMPLO sábado ao jantar · Papelaria Parceira: 40–55 min (referencia_tipo)
+EXEMPLO sábado ao jantar · Supermercado: 45–60 min (referencia_tipo)
+EXEMPLO sábado ao jantar · Tasca com Dados: 40–50 min (dia_faixa)
+40000000-0000-0000-0000-000000000004
+OK  ADMIN: pode mandar recalcular os tempos à mão
+FIM: todas as afirmações passaram
+== bloco PROVA EM ROLLBACK da PROPOSTA (numa base limpa, interruptores desligados)
+psql:bloco-da-proposta:40: ERROR:  RESULT pedidos_na_prova=2 atrasado=pago tokens=200 token_criado=t a_horas=sem linha (certo) segunda_corrida_pagos=0 (1.a corrida: {"ok": true, "ativa": true, "pagos": 1, "motivo": null, "vistos": 1})
+CONTEXT:  PL/pgSQL function inline_code_block line 38 at RAISE
+OK  ROLLBACK: depois do bloco não ficou nada escrito (0 tokens, 0 promessas, 0 pagamentos, 0 avisos, definições iguais, interruptores desligados)
+1
+FIM: prova completa (afirmacoes + bloco de rollback)

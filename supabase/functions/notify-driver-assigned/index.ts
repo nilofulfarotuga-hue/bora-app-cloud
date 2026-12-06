@@ -34,10 +34,20 @@
 //
 // Secrets (já existem): FIREBASE_PROJECT_ID, FIREBASE_SERVICE_ACCOUNT,
 // SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY.
+//
+// v2 (2026-12-05, missão sons-bora) — cada aviso com o seu som (_shared/sons.ts,
+// `somDoAvisoAoEstafeta`) nos aparelhos com a app nova (com `app_build`); quem tem a
+// app antiga recebe o aviso de sempre, igual byte a byte. Dois tipos novos:
+//   • order_ready  → "Pedido pronto na <loja>" (som `pronto`); só segue se o pedido
+//                    estiver atribuído a este estafeta;
+//   • tip_received → "Recebeste uma gorjeta de X €" (som `gorjeta`); pedido opcional.
+// Os dois vão como notificação normal (bloco `notification` no Android, sem ciclo):
+// a app antiga não conhece estes tipos e só assim os mostra.
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { chamadaDoServidor, respostaAoPing } from '../_shared/chaves.ts'
 import { secretKey } from '../_shared/keys.ts'
+import { canalESomAndroid, nomeDoSom, somAps, somDoAvisoAoEstafeta, temSonsNovos } from '../_shared/sons.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -46,9 +56,9 @@ const corsHeaders = {
 }
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-const TYPES = new Set(['order_reassigned', 'order_preassigned', 'order_unassigned', 'driver_offline', 'driver_wake'])
+const TYPES = new Set(['order_reassigned', 'order_preassigned', 'order_unassigned', 'driver_offline', 'driver_wake', 'order_ready', 'tip_received'])
 // Avisos sem pedido: não exigem orderId e abrem o ecrã do estafeta.
-const SEM_PEDIDO = new Set(['driver_offline', 'driver_wake'])
+const SEM_PEDIDO = new Set(['driver_offline', 'driver_wake', 'tip_received'])
 const WEB_URL = 'https://bora-app-web.pages.dev'
 
 function json(status: number, body: unknown) {
@@ -118,7 +128,7 @@ Deno.serve(async (req) => {
       .eq('id', orderId)
       .maybeSingle()
     order = o
-    if (type === 'order_reassigned') {
+    if (type === 'order_reassigned' || type === 'order_ready') {
       const ok = o && (o.assigned_driver_id === uid || o.assigned_driver_id === drv.id)
       if (!ok) {
         console.log(`[notify-driver-assigned] order=${orderId} não está atribuído a ${uid} (está a ${o?.assigned_driver_id}) — skip`)
@@ -134,28 +144,34 @@ Deno.serve(async (req) => {
   }
 
   // ── Todos os aparelhos do estafeta (app + web) ────────────────────────────
-  type Tok = { token: string; source: string; rowId?: string; platform?: string }
+  type Tok = { token: string; source: string; rowId?: string; platform?: string; app_build?: number | null }
   const toks = new Map<string, Tok>()
   if (drv.fcm_token) toks.set(drv.fcm_token, { token: drv.fcm_token, source: 'drivers.fcm_token' })
 
   const { data: dpt } = await supabase
     .from('driver_push_tokens')
-    .select('id, fcm_token, platform')
+    .select('id, fcm_token, platform, app_build')
     .eq('user_id', uid)
     .eq('active', true)
   for (const r of dpt ?? []) {
-    if (r.fcm_token) toks.set(r.fcm_token, { token: r.fcm_token, source: 'driver_push_tokens', rowId: r.id, platform: r.platform ?? undefined })
+    if (r.fcm_token) toks.set(r.fcm_token, { token: r.fcm_token, source: 'driver_push_tokens', rowId: r.id, platform: r.platform ?? undefined, app_build: r.app_build ?? null })
   }
 
   const { data: ppt } = await supabase
     .from('provider_push_tokens')
-    .select('id, fcm_token, platform')
+    .select('id, fcm_token, platform, app_build')
     .eq('user_id', uid)
     .eq('role', 'driver')
     .eq('active', true)
   for (const r of ppt ?? []) {
     if (r.fcm_token && !toks.has(r.fcm_token)) {
-      toks.set(r.fcm_token, { token: r.fcm_token, source: 'provider_push_tokens', rowId: r.id, platform: r.platform ?? undefined })
+      toks.set(r.fcm_token, { token: r.fcm_token, source: 'provider_push_tokens', rowId: r.id, platform: r.platform ?? undefined, app_build: r.app_build ?? null })
+    } else if (r.fcm_token && r.app_build != null && toks.get(r.fcm_token)?.app_build == null) {
+      // v2 — o token legado (drivers.fcm_token) que também está aqui com `app_build`
+      // é um aparelho com a app nova: fica a saber-se a versão e a plataforma.
+      const t = toks.get(r.fcm_token)!
+      t.app_build = r.app_build
+      t.platform ??= r.platform ?? undefined
     }
   }
 
@@ -189,6 +205,14 @@ Deno.serve(async (req) => {
         title    ||= 'Estás ligado, mas sem sinal'
         bodyText ||= 'A Bora não recebe sinal do teu telemóvel. Toca aqui para voltares a receber pedidos.'
         break
+      case 'order_ready':
+        title    ||= 'Pedido pronto'
+        bodyText ||= order?.vendor_name ? `Pedido pronto na ${order.vendor_name}` : `O pedido ${ref} está pronto na loja.`
+        break
+      case 'tip_received':
+        title    ||= 'Gorjeta recebida'
+        bodyText ||= 'Recebeste uma gorjeta.'
+        break
     }
   }
 
@@ -209,6 +233,10 @@ Deno.serve(async (req) => {
   // este aviso tem de aparecer sempre. A app nova só religa o serviço de fundo
   // (não desenha outra). A mesma etiqueta faz cada aviso substituir o anterior.
   const wake = type === 'driver_wake'
+  // v2 (sons-bora) — o som deste aviso e os dois tipos novos (notificação normal).
+  const som = somDoAvisoAoEstafeta(type)
+  const novoTipo = type === 'order_ready' || type === 'tip_received'
+  const etiqueta = type === 'order_ready' ? `bora_pronto_${orderId}` : `bora_gorjeta_${orderId ?? ''}`
 
   const data: Record<string, string> = {
     type,
@@ -224,15 +252,21 @@ Deno.serve(async (req) => {
     sentAt:       new Date().toISOString(),
   }
 
+  // Só os aparelhos com a app nova levam `data.som`; os outros levam o `data` de sempre.
+  const dataNova: Record<string, string> = { ...data, som: nomeDoSom(som) }
+
   const results = await Promise.allSettled([...toks.values()].map(async (t) => {
     const isWeb = (t.platform ?? '').toLowerCase().startsWith('web')
     const message = {
       message: {
         token: t.token,
-        data,
+        data: temSonsNovos(t) ? dataNova : data,
         android: wake
           ? { priority: 'high', ttl: '600s',
-              notification: { title, body: bodyText, channel_id: 'bora_orders', tag: 'bora_sem_sinal' } }
+              notification: canalESomAndroid(som, t, { title, body: bodyText, channel_id: 'bora_orders', tag: 'bora_sem_sinal' }) }
+          : novoTipo
+          ? { priority: 'high', ttl: '600s',
+              notification: canalESomAndroid(som, t, { title, body: bodyText, channel_id: 'bora_orders', tag: etiqueta }) }
           : { priority: 'high', ttl: '600s' },
         // [iPhone 2026-09-21] 'alert' + som + texto: 'background' e' push SILENCIOSO
         // para a Apple (sem banner, sem som; prioridade obrigatoria 5) — com token,
@@ -241,7 +275,12 @@ Deno.serve(async (req) => {
           headers: wake
             ? { 'apns-priority': '10', 'apns-push-type': 'alert', 'apns-collapse-id': 'bora_sem_sinal' }
             : { 'apns-priority': '10', 'apns-push-type': 'alert' },
-          payload: { aps: { alert: { title, body: bodyText }, 'content-available': 1, sound: 'bora_alert.wav', 'interruption-level': 'time-sensitive' } },
+          // v2 — tipos de sempre: `bora_alert.wav` na app antiga, o som da tabela na nova.
+          // Tipos novos (pedido pronto, gorjeta): toque do sistema na app antiga; a
+          // gorjeta não fura o modo Foco.
+          payload: { aps: type === 'tip_received'
+            ? { alert: { title, body: bodyText }, 'content-available': 1, sound: somAps(som, t, 'default') }
+            : { alert: { title, body: bodyText }, 'content-available': 1, sound: somAps(som, t, novoTipo ? 'default' : 'bora_alert.wav'), 'interruption-level': 'time-sensitive' } },
         },
         webpush: {
           headers: { Urgency: 'high', TTL: '600' },

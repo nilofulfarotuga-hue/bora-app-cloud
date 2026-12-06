@@ -1,5 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
 
 import '../config/app_colors.dart';
@@ -16,19 +17,23 @@ import '../stores/restaurant_store.dart';
 import '../utils/business_mapper.dart';
 import '../utils/business_opener.dart';
 import '../utils/cozinhas.dart';
+import '../utils/ordenar_lojas.dart';
 import '../widgets/bora/bora_screen_app_bar.dart';
 import '../widgets/bora/bora_search_field.dart';
 import '../widgets/bora/coming_soon.dart';
 import '../widgets/bora/lista_estado.dart';
 import '../widgets/bora_assistant_fab.dart';
-import '../widgets/filtros_rapidos_lojas.dart';
+import '../widgets/avaliacoes/nota_loja_avaliacoes.dart';
 import '../widgets/modo_ocupado_ligado.dart';
+import '../widgets/ordem_e_filtros_lojas.dart';
 import 'client/reservation/reservation_availability_screen.dart';
 import 'restaurant_menu_screen.dart';
 import 'restaurant_options_screen.dart';
 
 import '../l10n/tr.dart';
 import '../utils/euros.dart';
+import '../utils/promessa_entrega.dart';
+import '../widgets/promessa_entrega_widgets.dart';
 
 class RestaurantsScreen extends StatefulWidget {
   const RestaurantsScreen({
@@ -47,7 +52,8 @@ class RestaurantsScreen extends StatefulWidget {
   State<RestaurantsScreen> createState() => _RestaurantsScreenState();
 }
 
-class _RestaurantsScreenState extends State<RestaurantsScreen> {
+class _RestaurantsScreenState extends State<RestaurantsScreen>
+    with OrdemEFiltrosLojas<RestaurantsScreen> {
   /// Pesquisa local por nome. A barra de pesquisa da home encaminha para este
   /// ecrã — sem um campo aqui o cliente aterrava numa lista sem pesquisa.
   final TextEditingController _search = TextEditingController();
@@ -58,26 +64,14 @@ class _RestaurantsScreenState extends State<RestaurantsScreen> {
   bool get reservationsOnly => widget.reservationsOnly;
 
   // Filtros rápidos (29/10/2026): "Aberto agora", "Ir buscar", "Entrega grátis".
-  // Só aparecem os que o admin ligou em "Filtros de Descoberta".
-  ConfigFiltrosLojas _cfgFiltros = ConfigFiltrosLojas.desligada;
-  FiltrosAtivos _filtros = const FiltrosAtivos();
-  Set<String> _lojasComEntregaGratis = const <String>{};
-
-  Future<void> _carregarFiltros() async {
-    final cfg = await ConfigFiltrosLojas.carregar();
-    final gratis =
-        cfg.entregaGratis ? await carregarLojasComEntregaGratis() : <String>{};
-    if (!mounted) return;
-    setState(() {
-      _cfgFiltros = cfg;
-      _lojasComEntregaGratis = gratis;
-    });
-  }
+  // Só aparecem os que o admin ligou em "Filtros de Descoberta". Desde
+  // 05/12/2026 (nota-90 B7) vivem em [OrdemEFiltrosLojas], com o botão
+  // "Ordenar", para os mercados e as lojas terem a mesma fila.
 
   @override
   void initState() {
     super.initState();
-    _carregarFiltros();
+    carregarOrdemEFiltros();
     // Se ninguém carregou ainda a lista (entrada directa), carrega aqui —
     // senão o ecrã ficava eternamente "a carregar".
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -124,13 +118,24 @@ class _RestaurantsScreenState extends State<RestaurantsScreen> {
         : restaurants
             .where((b) => b.name.toLowerCase().contains(query))
             .toList();
-    final visible = aplicarFiltrosRapidos(
-      porNome,
-      ativos: _filtros,
-      config: _cfgFiltros,
-      comEntregaGratis: _lojasComEntregaGratis,
-    );
-    final filtrosEmUso = _filtros.algum && _cfgFiltros.algumLigado;
+    final filtradas = filtrarLojas(porNome);
+    // "Reservar Mesa" não ordena por entrega: fica como estava (abertas
+    // primeiro, por nome).
+    final comOrdenar = ordenarLigado && !reservationsOnly;
+    final cliente = comOrdenar
+        ? context.select<CartStore, LatLng?>((c) => c.deliveryLocation)
+        : null;
+    final visible = comOrdenar
+        ? ordenarLojas<RestaurantModel>(
+            filtradas,
+            ordemAtual,
+            (l) => dadosDeOrdenacao(
+              l,
+              cliente: cliente,
+              nota: restaurantStore.avgRatingFor(l.id),
+            ),
+          )
+        : filtradas;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -157,11 +162,7 @@ class _RestaurantsScreenState extends State<RestaurantsScreen> {
               onSubmitted: _registo.registarJa,
             ),
           ),
-          FiltrosRapidosLojas(
-            config: _cfgFiltros,
-            ativos: _filtros,
-            onChanged: (f) => setState(() => _filtros = f),
-          ),
+          barraOrdemEFiltros(comOrdenar: !reservationsOnly),
           Expanded(
             child: restaurants.isEmpty &&
                     (restaurantStore.restaurantsLoading ||
@@ -668,30 +669,43 @@ class _MetaRow extends StatelessWidget {
   Widget build(BuildContext context) {
     // C6 (29/10/2026): o modo ocupado do parceiro só soma tempo com o interruptor
     // ligado; desligado (de fábrica) o corpo é exatamente o de sempre.
+    // nota-90 · B15: com os TEMPOS JUSTOS ligados o tempo do cartão é a promessa
+    // do servidor (a mesma da página da loja, do carrinho e do checkout);
+    // desligados (de fábrica) `promessa` vem a null e o tempo é o de sempre.
     return ModoOcupadoLigado(
-      builder: (context, ocupadoLigado) => _corpo(context, ocupadoLigado),
+      builder: (context, ocupadoLigado) => PromessaEntregaDaLoja(
+        restaurantId: business.id,
+        cliente: context.watch<CartStore>().deliveryLocation,
+        builder: (context, promessa) =>
+            _corpo(context, ocupadoLigado, promessa),
+      ),
     );
   }
 
-  Widget _corpo(BuildContext context, bool ocupadoLigado) {
+  Widget _corpo(
+      BuildContext context, bool ocupadoLigado, PromessaEntrega? promessa) {
     final cart = context.watch<CartStore>();
     final store = context.watch<RestaurantStore>();
     final client = cart.deliveryLocation;
     final pickup = business.location;
     final distanceKm = OrderEtaService.distanceKmBetween(client, pickup);
-    final window = OrderEtaService.deliveryWindowMinutes(
-      clientLocation: client,
-      restaurantLocation: pickup,
-      extraMinutes:
-          ocupadoLigado ? business.extraOcupadoEm(DateTime.now()) : 0,
-    );
+    final window = promessa != null
+        ? (promessa.deMin, promessa.ateMin)
+        : OrderEtaService.deliveryWindowMinutes(
+            clientLocation: client,
+            restaurantLocation: pickup,
+            extraMinutes:
+                ocupadoLigado ? business.extraOcupadoEm(DateTime.now()) : 0,
+          );
     final fee = distanceKm == null
         ? null
         : PricingService.estimatedDeliveryFee(
             distanceKm: distanceKm,
             isPartner: business.isPartner,
           );
-    final rating = store.avgRatingFor(business.id);
+    // nota-90 · B6: a média que o servidor mantém na loja (avg_rating) quando
+    // a cache da store não a tem.
+    final rating = store.avgRatingFor(business.id) ?? business.avgRating;
 
     final chips = <Widget>[];
     // 26/10 (item 4): loja fechada nunca mostra tempo de entrega.
@@ -719,10 +733,12 @@ class _MetaRow extends StatelessWidget {
       ));
     }
     if (rating != null) {
-      chips.add(_metaChip(
-        icon: Icons.star_rounded,
-        label: rating.toStringAsFixed(1),
-        iconColor: Colors.amber.shade700,
+      // nota-90 · B6: tocar na nota abre as avaliações da loja.
+      chips.add(NotaLojaAvaliacoes(
+        restaurantId: business.id,
+        restaurantName: business.name,
+        media: rating,
+        total: business.ratingsCount,
       ));
     }
 
@@ -731,6 +747,8 @@ class _MetaRow extends StatelessWidget {
     return Wrap(
       spacing: 10,
       runSpacing: 4,
+      // A nota tocável é mais alta do que os outros dados: alinham ao centro.
+      crossAxisAlignment: WrapCrossAlignment.center,
       children: chips,
     );
   }

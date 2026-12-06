@@ -42,9 +42,17 @@ void main() {
     final ns = _ler('lib/services/notification_service.dart');
     final ota = _ler('lib/services/oferta_trabalho_aviso.dart');
     final ija = _ler('lib/services/incoming_job_alert.dart');
-    // Oferta de entrega/Favor em fundo, wake da app, parceiro, TVDE: canal v4.
-    expect(RegExp('kCanalOfertasAlarme,').allMatches(ns).length, greaterThanOrEqualTo(5));
-    expect(ota, contains('garantirCanalOfertasAlarme(plugin)'));
+    // [Sons 05/12/2026] O TVDE (fechado) continua no canal v4: oferta em
+    // fundo e oferta com a app aberta.
+    expect(RegExp('kCanalOfertasAlarme,').allMatches(ns).length, greaterThanOrEqualTo(2));
+    // Oferta de entrega/Favor em fundo e wake da app passaram ao canal da
+    // CHAMADA (igual ao v4, com o som novo); o pedido novo da loja ao canal
+    // da chamada do parceiro. Nenhum volta ao v3.
+    expect(RegExp(r'const somOferta = SomBora\.chamada;').allMatches(ns).length,
+        greaterThanOrEqualTo(2));
+    expect(ns, contains('const somLoja = SomBora.chamadaParceiro;'));
+    expect(ota, contains('const somOferta = SomBora.chamada;'));
+    expect(ota, contains('garantirCanalDoSom(plugin, somOferta)'));
     // A única definição do canal v4 em Dart é a de incoming_job_alert.dart.
     for (final f in <String>[ns, ota, _ler('lib/main.dart')]) {
       expect(f.contains("AndroidNotificationChannel(\n        kIncomingJobChannelId"), isFalse);
@@ -59,7 +67,10 @@ void main() {
     final inicio = ns.indexOf('Future<void> postWakeActivityNotification(');
     final wake = ns.substring(inicio, ns.indexOf('\n}\n', inicio));
     expect(wake, contains('additionalFlags: Int32List.fromList(<int>[4])'));
-    expect(wake, contains('kCanalOfertasAlarme'));
+    // [Sons 05/12/2026] No canal da chamada, a tocar pelo volume do alarme.
+    expect(wake, contains('SomBora.chamada.canalId'));
+    expect(wake, contains('audioAttributesUsage: AudioAttributesUsage.alarm'));
+    expect(wake, isNot(contains("'bora_orders_urgent_v3'")));
   });
 
   test('o tempo do toque acompanha o prazo da oferta', () {

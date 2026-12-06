@@ -7,9 +7,13 @@
 // FIX 2026-09-09 (caso Cristina/Continente): em pagamento a DINHEIRO o item em
 // falta e descontado do valor a pagar na porta, nao creditado na carteira.
 // A mensagem tem de dizer isso, senao o cliente pensa que paga o total cheio.
+//
+// 05/12/2026 (missão sons-bora-2026-12-05): o aviso leva o som 'bora_aviso' no aparelho que já
+// tem a app nova (app_build gravado em client_push_tokens); os outros recebem o de sempre.
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { exigirCallerOk, secretKey } from '../_shared/keys.ts'
+import { canalESomAndroid, somAps } from '../_shared/sons.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -76,7 +80,7 @@ Deno.serve(async (req) => {
 
   const { data: tokens } = await supabase
     .from('client_push_tokens')
-    .select('fcm_token')
+    .select('fcm_token, platform, app_build')
     .eq('user_id', order.user_id)
     .eq('active', true)
 
@@ -98,8 +102,8 @@ Deno.serve(async (req) => {
         token: t.fcm_token,
         notification: { title: 'Compra finalizada ✅', body: bodyText },
         data: { type: 'purchase_finalized', order_id: orderId },
-        android: { priority: 'high', notification: { channel_id: 'bora_orders' } },
-        apns: { headers: { 'apns-priority': '10' }, payload: { aps: { sound: 'default', badge: 1 } } },
+        android: { priority: 'high', notification: canalESomAndroid('aviso', t, { channel_id: 'bora_orders' }) },
+        apns: { headers: { 'apns-priority': '10' }, payload: { aps: { sound: somAps('aviso', t, 'default'), badge: 1 } } },
       },
     }
     const r = await fetch(fcmUrl, { method: 'POST', headers: { 'Authorization': `Bearer ${accessToken}`, 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })

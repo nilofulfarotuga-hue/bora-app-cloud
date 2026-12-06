@@ -1,8 +1,0 @@
-{
-  "_leia": "Textos do 'O que ha de novo' da App Store, usados pelo .github/scripts/ios_publicar.py em cada envio automatico. A chave e' o codigo do idioma da ficha (hoje so existe pt-PT; se um dia se abrir a ficha em ingles, acrescenta-se 'en-US' aqui e o script apanha sozinho). 'padrao' e' a rede: 'pt' serve qualquer idioma pt-*, 'en' serve todos os outros. {versao} e' trocado pelo numero da versao. App = PT-PT (regra da casa), maximo 4000 caracteres.",
-
-  "padrao": {
-    "pt": "Nesta versão:\n\nPara clientes\n• Novo «Editar perfil»: muda o teu número de telemóvel na app.\n• MB WAY mais claro: se o pagamento não passar, dizemos-te porquê e o carrinho fica guardado.\n• No Amigo Bora, a nossa equipa pode responder-te na própria conversa.\n• Se o estafeta ainda estiver a acabar outra entrega perto de ti, a app avisa-te.\n• O botão Partilhar já funciona bem no iPhone e no iPad.\n\nPara estafetas\n• Nas compras, cada produto marcado fica guardado logo, mesmo sem rede.\n• O pedido em curso já não muda a meio: os que aceitares a seguir esperam na fila.\n• Entregas de hoje, da semana e do mês, com o total em grande.\n\nPara parceiros\n• Já não ficas preso no ecrã de entrada.\n\nE ainda: textos em português de Portugal e várias correções.\n\nObrigado por usares a Bora. Se algo não estiver bem, fala connosco pelo apoio dentro da app.",
-    "en": "New in this version: change your phone number in Edit profile, clearer MB WAY messages, our team can reply to you in the Amigo Bora chat, and improvements for couriers and partners.\n\nThank you for using Bora. If something is not right, reach us through in-app support."
-  }
-}

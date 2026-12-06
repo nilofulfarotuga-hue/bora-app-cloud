@@ -15,6 +15,7 @@ import '../../widgets/aviso_toque_banner.dart';
 import '../../widgets/bora/bora.dart';
 import '../../widgets/bora_support_sheet.dart';
 import '../../widgets/caixa_de_papeis.dart';
+import '../../widgets/ganho_de_hoje_card.dart';
 import '../../widgets/portao_do_prestador.dart';
 import '../../widgets/profile_switcher_button.dart';
 import '../prestador/conta_suspensa_screen.dart';
@@ -619,6 +620,9 @@ class _Painel extends StatelessWidget {
                 ),
               ),
             ),
+          // ganhos-simples 04/12/2026: o mesmo cartão "Ganhos de hoje" dos
+          // outros papéis — um toque abre os Ganhos de tudo, na semana atual.
+          GanhoDeHojeCard(recarregarQuando: store),
           InkWell(
             onTap: () => onAbrir(const HandymanGanhosScreen()),
             borderRadius: BorderRadius.circular(Radii.lg),

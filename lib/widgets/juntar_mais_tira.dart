@@ -71,7 +71,10 @@ class _JuntarMaisTiraState extends State<JuntarMaisTira> {
   void _adicionar(BuildContext context, CartStore cart, PartnerProduct p) {
     // Opções obrigatórias (tamanho, acompanhamento) ou venda ao peso: o "+"
     // abre o detalhe em vez de adicionar logo.
-    if (p.hasRequiredOptions || p.soldByWeight) {
+    // 04/12/2026: qualquer grupo de opções (mesmo opcional) abre a ficha.
+    if (p.hasRequiredOptions ||
+        p.soldByWeight ||
+        context.read<RestaurantStore>().temOpcoes(p.id)) {
       Navigator.push(
         context,
         MaterialPageRoute<void>(

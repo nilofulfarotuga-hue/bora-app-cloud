@@ -1,4 +1,8 @@
 // @ts-nocheck
+// v13 (05/12/2026, missão sons-bora-2026-12-05): a mensagem de chat leva o som 'bora_mensagem'
+//   no iPhone que já tem a app nova (app_build gravado na tabela de aparelhos). Quem não tem
+//   app_build recebe o 'bora_alert.wav' de sempre. No Android continua data-only: é a app que
+//   escolhe o canal pelo `type: chat`. Quem recebe e o resto: igual à v12.
 // v12 (2026-06-12, Claude.ai via MCP): sender_name='Cliente' em TODOS os ramos do
 //   cliente (antes só no ramo partner — banner do estafeta mostrava 'client').
 //   ⚠️ Sincronizar esta alteração na cópia do repo na próxima sessão Claude Code.
@@ -20,6 +24,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { exigirCallerOk, secretKey } from '../_shared/keys.ts'
 import { respostaAoPing } from '../_shared/chaves.ts'
+import { somAps } from '../_shared/sons.ts'
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
@@ -103,20 +108,25 @@ Deno.serve(async (req) => {
       { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
   }
   // Fetch all active tokens for recipient (multi-device).
-  const tokens: { id: string; fcm_token: string; source: string }[] = []
+  const tokens: { id: string; fcm_token: string; source: string; platform?: string | null; app_build?: number | null }[] = []
   const { data: drvTokens } = await supabase.from('driver_push_tokens')
-    .select('id, fcm_token').eq('user_id', recipientUserId).eq('active', true)
-  if (drvTokens) drvTokens.forEach((t: any) => tokens.push({ id: t.id, fcm_token: t.fcm_token, source: 'driver_push_tokens' }))
+    .select('id, fcm_token, platform, app_build').eq('user_id', recipientUserId).eq('active', true)
+  if (drvTokens) drvTokens.forEach((t: any) => tokens.push({ id: t.id, fcm_token: t.fcm_token, source: 'driver_push_tokens', platform: t.platform, app_build: t.app_build }))
   const { data: prtTokens } = await supabase.from('partner_push_tokens')
-    .select('id, fcm_token').eq('partner_id', recipientUserId).eq('active', true)
-  if (prtTokens) prtTokens.forEach((t: any) => tokens.push({ id: t.id, fcm_token: t.fcm_token, source: 'partner_push_tokens' }))
+    .select('id, fcm_token, platform, app_build').eq('partner_id', recipientUserId).eq('active', true)
+  if (prtTokens) prtTokens.forEach((t: any) => tokens.push({ id: t.id, fcm_token: t.fcm_token, source: 'partner_push_tokens', platform: t.platform, app_build: t.app_build }))
   const { data: cliTokens } = await supabase.from('client_push_tokens')
-    .select('id, fcm_token').eq('user_id', recipientUserId).eq('active', true)
-  if (cliTokens) cliTokens.forEach((t: any) => tokens.push({ id: t.id, fcm_token: t.fcm_token, source: 'client_push_tokens' }))
+    .select('id, fcm_token, platform, app_build').eq('user_id', recipientUserId).eq('active', true)
+  if (cliTokens) cliTokens.forEach((t: any) => tokens.push({ id: t.id, fcm_token: t.fcm_token, source: 'client_push_tokens', platform: t.platform, app_build: t.app_build }))
   if (tokens.length === 0) {
     // fallback drivers.fcm_token legacy
     const { data: d } = await supabase.from('drivers').select('fcm_token').eq('id', recipientUserId).maybeSingle()
-    if (d?.fcm_token) tokens.push({ id: 'legacy', fcm_token: d.fcm_token, source: 'drivers' })
+    if (d?.fcm_token) {
+      // v13: token antigo = app antiga, salvo se o mesmo token tiver app_build gravado.
+      const { data: ap } = await supabase.from('driver_push_tokens')
+        .select('platform, app_build').eq('fcm_token', d.fcm_token).not('app_build', 'is', null).limit(1)
+      tokens.push({ id: 'legacy', fcm_token: d.fcm_token, source: 'drivers', platform: ap?.[0]?.platform, app_build: ap?.[0]?.app_build })
+    }
   }
   if (tokens.length === 0) {
     console.log(`[notify-chat-message] v12 order=${orderId} recipient=${recipientUserId} → no_fcm_token`)
@@ -151,7 +161,7 @@ Deno.serve(async (req) => {
         // o iPhone nunca tocava. content-available fica para acordar a app tambem.
         apns: {
           headers: { 'apns-priority': '10', 'apns-push-type': 'alert' },
-          payload: { aps: { alert: { title: String(senderName), body: String(body) }, 'content-available': 1, sound: 'bora_alert.wav', 'interruption-level': 'time-sensitive' } },
+          payload: { aps: { alert: { title: String(senderName), body: String(body) }, 'content-available': 1, sound: somAps('mensagem', tok, 'bora_alert.wav'), 'interruption-level': 'time-sensitive' } },
         },
       },
     }

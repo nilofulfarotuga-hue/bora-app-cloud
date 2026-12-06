@@ -44,6 +44,62 @@ class InterruptoresApp {
   // voltam aos minutos dos restaurantes.
   static const quandoChamarParceiro = 'parceiro_quando_chamar_ligado';
 
+  // nota-90 B3 (05/12/2026): o registo de um fecho da app leva também o
+  // rasto (onde rebentou ou ficou presa). Nasce LIGADO; desligado, a linha do
+  // fecho segue como antes, sem rasto.
+  static const rastoSaidaApp = 'saida_app_guardar_rasto';
+  // nota-90 B4 (05/12/2026): pedir a avaliação da loja de apps a quem deu
+  // 5 estrelas a um pedido entregue, no máximo uma vez a cada N dias.
+  static const pedirAvaliacaoLoja = 'feature_pedir_avaliacao_loja';
+  static const pedirAvaliacaoLojaDias = 'pedir_avaliacao_loja_dias';
+  // 05/12/2026 (nota-90, B7): botão "Ordenar" nas listas de lojas do cliente
+  // (mais perto, mais rápido, mais barato, melhor nota, mais pedidos). Nasce
+  // LIGADO; desligado, as listas voltam à ordem de antes.
+  static const ordenarLojas = 'feature_ordenar_lojas';
+  // nota-90 · B6 (05/12/2026): página de avaliações da loja para o cliente
+  // (ler as dos outros, denunciar, polegar por prato, "Mais gostado"). Sem
+  // resposta do servidor fica DESLIGADA: as funções dela só existem depois da
+  // migração do bloco.
+  static const avaliacoesCliente = 'feature_avaliacoes_cliente';
+  // 05/12/2026 (nota-90 B12): Perfil → Notificações, com a escolha por
+  // categoria. Nasce DESLIGADO na app: sem resposta do servidor fica o botão
+  // único "Novidades e promoções" de sempre.
+  static const preferenciasNotificacoes = 'feature_preferencias_notificacoes';
+  // 05/12/2026 (nota-90 B15): TEMPOS JUSTOS — a promessa de entrega passa a
+  // vir do servidor, em intervalo ("35–45 min · até às 13:10"), igual em todos
+  // os ecrãs. Nasce DESLIGADO: sem resposta do servidor cada ecrã mostra o
+  // tempo que mostrava antes.
+  static const temposJustos = 'feature_tempos_justos';
+  // 05/12/2026 (nota-90 B15, DINHEIRO): GARANTIA DE PONTUALIDADE — pedido
+  // entregue mais de 15 min depois do fim prometido dá tokens ao cliente. Quem
+  // paga é o servidor; na app o interruptor só liga a frase da garantia.
+  // Nasce DESLIGADO.
+  static const garantiaPontualidade = 'feature_garantia_pontualidade';
+  // 05/12/2026 (nota-90 B14): "Enviar como presente" no checkout e o
+  // cartão-presente Bora. Nascem DESLIGADOS na app e no servidor: as funções
+  // deles só existem depois da migração do bloco.
+  static const enviarPresente = 'feature_enviar_presente';
+  static const presenteApagarDias = 'presente_apagar_dias';
+  static const cartaoPresente = 'feature_cartao_presente';
+  // 05/12/2026 (nota-90 B9): secção "Descobrir" na página inicial do cliente
+  // (coleções de lojas que mudam sozinhas e listas prontas de mercado). Nasce
+  // DESLIGADO na app: as funções e tabelas dela só existem depois da migração
+  // do bloco; sem resposta do servidor a secção não aparece.
+  static const descobrir = 'feature_descobrir';
+  // 05/12/2026 (nota-90 B10): página inicial viva (muda com a hora, o tempo
+  // na Guarda e os eventos; "Para ti"; saudação pela hora). Nasce DESLIGADA
+  // na app: sem resposta do servidor a página fica exatamente como era. As
+  // três partes desligam-se em separado no painel; sem resposta ficam
+  // ligadas, porque só contam com a página viva ligada.
+  static const inicioVivo = 'feature_inicio_vivo';
+  static const inicioVivoTempo = 'inicio_vivo_tempo';
+  static const inicioVivoEventos = 'inicio_vivo_eventos';
+  static const inicioVivoParaTi = 'inicio_vivo_para_ti';
+  // nota-90 b1 (06/12/2026): Apple Pay na folha do cartão (só iPhone). Nasce
+  // DESLIGADO: sem resposta do servidor o botão não aparece. Não mexe em
+  // nenhum valor cobrado; o pagamento é o mesmo PaymentIntent do cartão.
+  static const applePay = 'feature_apple_pay';
+
   /// Valor de recurso quando o servidor não responde.
   static const Map<String, Object> _recurso = <String, Object>{
     talheres: true,
@@ -64,6 +120,23 @@ class InterruptoresApp {
     mapaProcuraEstafeta: true,
     modoOcupadoParceiro: false,
     quandoChamarParceiro: true,
+    rastoSaidaApp: true,
+    pedirAvaliacaoLoja: true,
+    pedirAvaliacaoLojaDias: 90,
+    ordenarLojas: true,
+    avaliacoesCliente: false,
+    preferenciasNotificacoes: false,
+    temposJustos: false,
+    garantiaPontualidade: false,
+    enviarPresente: false,
+    presenteApagarDias: 7,
+    cartaoPresente: false,
+    descobrir: false,
+    inicioVivo: false,
+    inicioVivoTempo: true,
+    inicioVivoEventos: true,
+    inicioVivoParaTi: true,
+    applePay: false,
   };
 
   final Map<String, Object?> _cache = <String, Object?>{};
@@ -128,6 +201,15 @@ class InterruptoresApp {
   /// A função [chave] está ligada? Nunca lança.
   Future<bool> ligado(String chave) async {
     await _garantir();
+    final recurso = (_recurso[chave] as bool?) ?? true;
+    return _comoBool(_cache[chave], recurso);
+  }
+
+  /// O último valor conhecido de [chave], sem esperar pelo servidor: o que
+  /// está em memória (mesmo que já velho) ou, sem nada lido, o valor de
+  /// recurso. Serve para o PRIMEIRO desenho de um ecrã não piscar; quem o usa
+  /// chama depois [ligado] para confirmar (nota-90 B7, 05/12/2026).
+  bool ligadoAgora(String chave) {
     final recurso = (_recurso[chave] as bool?) ?? true;
     return _comoBool(_cache[chave], recurso);
   }

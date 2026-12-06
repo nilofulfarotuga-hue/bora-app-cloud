@@ -450,6 +450,15 @@ void main() {
         InterruptoresApp.modoOcupadoParceiro,
         // 17/11/2026: "Quando chamamos o estafeta?" (lojas que não são de comida).
         InterruptoresApp.quandoChamarParceiro,
+        // nota-90 B3 (05/12/2026): rastro do fecho da app (achado-11).
+        InterruptoresApp.rastoSaidaApp,
+        // nota-90 B4 (05/12/2026): pedir a avaliação da loja de apps.
+        InterruptoresApp.pedirAvaliacaoLoja,
+        InterruptoresApp.pedirAvaliacaoLojaDias,
+        // 05/12/2026 (nota-90 B7): botão "Ordenar" nas listas de lojas.
+        InterruptoresApp.ordenarLojas,
+        // 06/12/2026 (nota-90 b1): Apple Pay na folha do cartão do iPhone.
+        InterruptoresApp.applePay,
       };
       expect(kInterruptoresApp, doCodigo);
     });

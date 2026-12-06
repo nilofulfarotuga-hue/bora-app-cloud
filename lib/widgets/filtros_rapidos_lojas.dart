@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../config/app_colors.dart';
 import '../config/app_spacing.dart';
 import '../l10n/tr.dart';
+import '../models/ordem_lojas.dart';
 import '../models/restaurant_model.dart';
 import '../services/definicoes_publicas.dart';
 
@@ -16,11 +17,16 @@ class ConfigFiltrosLojas {
     this.abertoAgora = false,
     this.irBuscar = false,
     this.entregaGratis = false,
+    this.ordemPadrao,
   });
 
   final bool abertoAgora;
   final bool irBuscar;
   final bool entregaGratis;
+
+  /// Ordem das listas que o admin escolheu (`default_sort`, nota-90 B7,
+  /// 05/12/2026). Null = o admin não escolheu: vale "mais perto".
+  final OrdemLojas? ordemPadrao;
 
   bool get algumLigado => abertoAgora || irBuscar || entregaGratis;
 
@@ -33,6 +39,7 @@ class ConfigFiltrosLojas {
       abertoAgora: b('open_now_enabled'),
       irBuscar: b('takeaway_enabled'),
       entregaGratis: b('free_delivery_enabled'),
+      ordemPadrao: OrdemLojas.daChave(bruto['default_sort']),
     );
   }
 
@@ -110,21 +117,30 @@ List<RestaurantModel> aplicarFiltrosRapidos(
 
 /// A fila de chips por baixo da pesquisa. Verde #16A34A quando ativo, contorno
 /// cinzento quando não; nunca laranja. Cada chip tem pelo menos 44 px de altura.
+///
+/// Com [onOrdenar] (nota-90 B7, 05/12/2026) a fila começa pelo botão "Ordenar"
+/// e existe mesmo que o admin não tenha nenhum filtro ligado.
 class FiltrosRapidosLojas extends StatelessWidget {
   const FiltrosRapidosLojas({
     super.key,
     required this.config,
     required this.ativos,
     required this.onChanged,
+    this.onOrdenar,
   });
 
   final ConfigFiltrosLojas config;
   final FiltrosAtivos ativos;
   final ValueChanged<FiltrosAtivos> onChanged;
 
+  /// Abre a folha "Ordenar por". Null = sem botão "Ordenar".
+  final VoidCallback? onOrdenar;
+
   @override
   Widget build(BuildContext context) {
-    if (!config.algumLigado) return const SizedBox.shrink();
+    if (!config.algumLigado && onOrdenar == null) {
+      return const SizedBox.shrink();
+    }
     return SizedBox(
       height: 52,
       child: ListView(
@@ -133,6 +149,14 @@ class FiltrosRapidosLojas extends StatelessWidget {
         padding: const EdgeInsets.symmetric(
             horizontal: Spacing.lg, vertical: Spacing.xs),
         children: [
+          if (onOrdenar != null)
+            _Chip(
+              chave: const Key('chip_ordenar'),
+              texto: 'Ordenar'.tr,
+              icone: Icons.swap_vert,
+              ativo: false,
+              onTap: onOrdenar!,
+            ),
           if (config.abertoAgora)
             _Chip(
               chave: const Key('filtro_aberto_agora'),
@@ -168,12 +192,14 @@ class _Chip extends StatelessWidget {
     required this.texto,
     required this.ativo,
     required this.onTap,
+    this.icone,
   });
 
   final Key chave;
   final String texto;
   final bool ativo;
   final VoidCallback onTap;
+  final IconData? icone;
 
   @override
   Widget build(BuildContext context) {
@@ -197,13 +223,22 @@ class _Chip extends StatelessWidget {
               border: Border.all(
                   color: ativo ? AppColors.primary : AppColors.divider),
             ),
-            child: Text(
-              texto,
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
-                color: ativo ? Colors.white : AppColors.textPrimary,
-              ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (icone != null) ...[
+                  Icon(icone, size: 20, color: AppColors.textPrimary),
+                  const SizedBox(width: Spacing.xs),
+                ],
+                Text(
+                  texto,
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    color: ativo ? Colors.white : AppColors.textPrimary,
+                  ),
+                ),
+              ],
             ),
           ),
         ),

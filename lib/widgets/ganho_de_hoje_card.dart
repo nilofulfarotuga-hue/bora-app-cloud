@@ -115,7 +115,10 @@ class _GanhoDeHojeCardState extends State<GanhoDeHojeCard>
       // teste de widget), por isso fica dentro do try tal como a chamada.
       final sb = Supabase.instance.client;
       if (sb.auth.currentUser == null) return;
-      final g = await sb.rpc('meu_ganho_ao_vivo');
+      // ganhos-simples 04/12/2026: a MESMA função do gráfico do ecrã Ganhos
+      // (meus_ganhos_semana). O número daqui é a barra de hoje — e já conta a
+      // Casa e manutenção, que o meu_ganho_ao_vivo deixava de fora.
+      final g = await sb.rpc('meus_ganhos_semana');
       if (!mounted) return;
       if (g is Map && g['ok'] == true) {
         setState(() => _hojeCents = (g['hoje_cents'] as num?)?.toInt() ?? 0);
@@ -123,7 +126,7 @@ class _GanhoDeHojeCardState extends State<GanhoDeHojeCard>
     } catch (e) {
       // Sem rede ou RPC em baixo: o cartão fica com o último valor conhecido
       // em vez de mostrar zero — zero seria uma mentira sobre o dia dele.
-      debugPrint('[GanhoDeHoje] meu_ganho_ao_vivo: $e');
+      debugPrint('[GanhoDeHoje] meus_ganhos_semana: $e');
     } finally {
       _aLer = false;
     }

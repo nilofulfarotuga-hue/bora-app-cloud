@@ -1,5 +1,5 @@
 // @ts-nocheck
-// supabase/functions/resumo-avaliacoes/index.ts  v1  2026-10-29
+// supabase/functions/resumo-avaliacoes/index.ts  v3  2026-12-05
 //
 // Adendo 4, item 8 (missão final-app-2026-10-29): resumo, escrito por IA, do que os clientes
 // dizem nas avaliações de uma loja. Aparece SÓ no painel do parceiro (e no do admin).
@@ -17,6 +17,20 @@
 // O resumo é guardado em restaurant_review_summary (só o dono e o admin leem). Faz-se no máximo
 // uma vez por dia por loja, e só se houver pelo menos 3 comentários; os nomes dos clientes nunca
 // entram (a consulta nem os lê).
+//
+// v2 (05/12/2026, nota-90 B6): o resumo passa a poder ser lido pelo CLIENTE na página de avaliações da
+// loja (função avaliacoes_loja_cliente), por isso só entram avaliações PÚBLICAS: fora as privadas
+// ("só a equipa Bora vê"), as escondidas pelo admin e as que têm denúncia por analisar
+// (rating_reports). O resumo gravado leva so_publicas=true; só esses vão ao cliente. Precisa da coluna
+// restaurant_review_summary.so_publicas (PROPOSTA_20261205_nota90_b6_avaliacoes_cliente.sql): aplicar
+// a migração ANTES de publicar esta versão.
+//
+// v3 (05/12/2026, nota-90 B6, achado-34): as avaliações deixam de ser lidas à mão da tabela ratings. Vêm
+// da função public._avaliacoes_loja_visiveis(p_restaurant_id), a MESMA que a página do cliente usa, para a
+// regra ser uma só: pública, não escondida, sem denúncia que esconda, e o pedido é dessa loja, de quem
+// avaliou, foi entregue e não é de teste. Antes o resumo podia citar uma avaliação de pedido de teste ou
+// de pedido de outra loja, que a página não mostra. A função é fechada a anon e authenticated; a chave de
+// serviço lê-a (grant na mesma PROPOSTA). Modelo, porteiro (ia_claude_pode), ia_gastos e interruptor: iguais.
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { pedirIa } from '../_shared/ia_visao.ts'
@@ -99,24 +113,27 @@ Deno.serve(async (req) => {
     if (!loja) return json({ ok: false, error: 'nao_e_a_tua_loja' }, 403)
   }
 
-  // As avaliações públicas com comentário (a consulta não lê quem avaliou).
-  const { data: avaliacoes, error: erroLer } = await bd.from('ratings')
-    .select('stars, rating, comment, created_at')
-    .eq('subject_type', 'partner').eq('subject_id', lojaId)
+  // As avaliações que o cliente vê nesta loja, pela mesma regra da página (_avaliacoes_loja_visiveis).
+  // Pedem-se só as estrelas, o comentário e a data: quem avaliou não vem na resposta. Se a leitura
+  // falhar não se escreve resumo nenhum (antes isso do que resumir o que está fora da vista).
+  const { data: avaliacoes, error: erroLer } = await bd
+    .rpc('_avaliacoes_loja_visiveis', { p_restaurant_id: lojaId })
     .not('comment', 'is', null)
-    .or('flagged_inappropriate.is.null,flagged_inappropriate.eq.false')
+    .select('stars, comment, created_at')
     .order('created_at', { ascending: false })
     .limit(MAX_COMENTARIOS)
   if (erroLer) return json({ ok: false, error: 'ler_avaliacoes' }, 500)
-  const comTexto = (avaliacoes ?? []).filter((a) => String(a.comment ?? '').trim().length >= 3)
+  const comTexto = ((avaliacoes ?? []) as { stars: number | null; comment: string | null; created_at: string }[])
+    .filter((a) => String(a.comment ?? '').trim().length >= 3)
   if (comTexto.length < MIN_COMENTARIOS) {
     return json({ ok: false, reason: 'poucos_comentarios', comentarios: comTexto.length, minimo: MIN_COMENTARIOS })
   }
 
   // No máximo um resumo por dia, a não ser que mudem as avaliações ou se force.
   const { data: antigo } = await bd.from('restaurant_review_summary')
-    .select('summary, ratings_count, generated_at').eq('restaurant_id', lojaId).maybeSingle()
-  if (antigo && !forcar) {
+    .select('summary, ratings_count, generated_at, so_publicas').eq('restaurant_id', lojaId).maybeSingle()
+  // Um resumo antigo (so_publicas=false) pode ter sido escrito com avaliações privadas: refaz-se.
+  if (antigo && antigo.so_publicas === true && !forcar) {
     const idade = Date.now() - new Date(antigo.generated_at).getTime()
     if (idade < UM_DIA_MS && antigo.ratings_count === comTexto.length) {
       return json({ ok: true, resumo: antigo.summary, ratings_count: antigo.ratings_count, da_cache: true })
@@ -124,7 +141,7 @@ Deno.serve(async (req) => {
   }
 
   const linhas = comTexto.map((a) => {
-    const estrelas = Number(a.stars ?? a.rating ?? 0)
+    const estrelas = Number(a.stars ?? 0)
     return `${estrelas > 0 ? estrelas + ' estrelas' : 'sem estrelas'}: ${String(a.comment).trim().slice(0, 400)}`
   })
   const r = await pedirResumo(linhas)
@@ -135,6 +152,7 @@ Deno.serve(async (req) => {
     summary: r.resumo,
     ratings_count: comTexto.length,
     generated_at: new Date().toISOString(),
+    so_publicas: true,
   })
   if (erroGravar) return json({ ok: false, error: 'gravar' }, 500)
   return json({ ok: true, resumo: r.resumo, ratings_count: comTexto.length, da_cache: false })

@@ -9,6 +9,25 @@ import '../../services/recibo_verde_service.dart';
 import '_admin_rpc_errors.dart';
 import 'admin_casa_comum.dart' show casaAbrirFicheiro;
 
+/// 04/12/2026: o que o robô (ou o admin) decidiu sobre o recibo, numa linha
+/// em PT-BR. `verif` = `recibo_verificacao` (null = ainda não foi lido).
+String textoVerificacaoRecibo(Map? verif) {
+  if (verif == null) return 'Robô: ainda lendo o recibo…';
+  final quem = verif['por'] == 'admin' ? 'Equipe' : 'Robô';
+  final motivo = (verif['motivo_pt'] ?? '').toString().trim();
+  final problemas = ((verif['problemas'] as List?) ?? const [])
+      .map((e) => e.toString())
+      .where((e) => e.isNotEmpty)
+      .join(' ');
+  return switch (verif['estado']?.toString() ??
+      (verif['ok'] == true ? 'aprovado' : verif['ok'] == false ? 'recusado' : 'duvida')) {
+    'aprovado' => '$quem: recibo confirmado (NIF, Bora, mês e valor batem).',
+    'recusado' =>
+      '$quem: recusado — ${problemas.isNotEmpty ? problemas : motivo}',
+    _ => '$quem: em dúvida, ver à mão${motivo.isNotEmpty ? ' — $motivo' : ''}',
+  };
+}
+
 /// Missão 12 recibos-verdes-15-11 (R2): recibos verdes de TODOS os prestadores
 /// no "Fecho do mês" (PT-BR). Um recibo por pessoa com todos os serviços
 /// (entregas, limpeza, lavagem, Casa), lido de
@@ -277,6 +296,80 @@ class _AdminRecibosVerdesSectionState extends State<AdminRecibosVerdesSection> {
     }
   }
 
+  /// 04/12/2026: aprovar ou recusar o recibo à mão, por cima do robô
+  /// (`admin_recibo_verde_decidir`, com registro na auditoria). Recusar pede o
+  /// motivo, que a pessoa lê na app ("A minha conta").
+  Future<void> _decidir(Map<String, dynamic> p, {required bool aprovar}) async {
+    final motivoCtrl = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('${aprovar ? 'Aprovar' : 'Recusar'} recibo de ${p['nome'] ?? ''}'),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text(
+              aprovar
+                  ? 'O recibo fica confirmado e o item fica verde na app da pessoa.'
+                  : 'A pessoa vê o motivo na app e é convidada a enviar outro recibo.',
+              style: const TextStyle(fontSize: 12, color: Colors.black54)),
+          TextField(
+              controller: motivoCtrl,
+              decoration: InputDecoration(
+                  labelText: aprovar
+                      ? 'Observação (opcional)'
+                      : 'O que está errado (a pessoa lê isto)')),
+        ]),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancelar')),
+          FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(aprovar ? 'Aprovar' : 'Recusar')),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    if (!aprovar && motivoCtrl.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Para recusar, escreva o que está errado.')));
+      return;
+    }
+    try {
+      await _sb.rpc('admin_recibo_verde_decidir', params: {
+        'p_user_id': p['user_id'],
+        'p_ano': widget.ano,
+        'p_mes': widget.mes,
+        'p_aprovar': aprovar,
+        'p_motivo': motivoCtrl.text.trim(),
+      });
+      await _carregar();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(humanizeAdminRpcError(e))));
+    }
+  }
+
+  /// Manda o robô ler o recibo de novo (a resposta chega em poucos segundos).
+  Future<void> _lerDeNovo(Map<String, dynamic> p) async {
+    try {
+      await _sb.rpc('admin_recibo_verde_reverificar', params: {
+        'p_user_id': p['user_id'],
+        'p_ano': widget.ano,
+        'p_mes': widget.mes,
+      });
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('O robô está lendo o recibo. Atualize daqui a pouco.')));
+      await Future<void>.delayed(const Duration(seconds: 15));
+      await _carregar();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(humanizeAdminRpcError(e))));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_servidorAntigo) return widget.antigo ?? const SizedBox.shrink();
@@ -345,16 +438,15 @@ class _AdminRecibosVerdesSectionState extends State<AdminRecibosVerdesSection> {
                   'Recibo n.º ${rec['numero']}'
                   '${rec['data'] != null ? ' de ${rec['data']}' : ''}',
                   style: const TextStyle(fontSize: 12)),
-            if (verif != null)
-              Text(
-                  verif['ok'] == true
-                      ? 'Conferência automática (OCR): ok'
-                      : 'Conferência automática (OCR): ${(verif['problemas'] as List?)?.join('; ') ?? 'com problemas'}',
+            if (pdf.isNotEmpty)
+              Text(textoVerificacaoRecibo(verif),
                   style: TextStyle(
                       fontSize: 12,
-                      color: verif['ok'] == true
+                      color: verif?['ok'] == true
                           ? AppColors.primary
-                          : Colors.red)),
+                          : verif?['ok'] == false
+                              ? Colors.red
+                              : Colors.orange.shade800)),
             if (p['demo'] == true || p['conta_dono'] == true)
               Text(
                   p['demo'] == true
@@ -367,6 +459,27 @@ class _AdminRecibosVerdesSectionState extends State<AdminRecibosVerdesSection> {
                   onPressed: () => _abrirPdf(p, pdf),
                   icon: const Icon(Icons.picture_as_pdf, size: 18),
                   label: const Text('Abrir PDF'),
+                ),
+              // 04/12/2026: o resultado do robô pode ser corrigido à mão.
+              if (pdf.isNotEmpty && verif?['ok'] != true)
+                TextButton.icon(
+                  key: Key('recibo_aprovar_${p['user_id']}'),
+                  onPressed: () => _decidir(p, aprovar: true),
+                  icon: const Icon(Icons.check, size: 18),
+                  label: const Text('Aprovar'),
+                ),
+              if (pdf.isNotEmpty && verif?['ok'] != false)
+                TextButton.icon(
+                  key: Key('recibo_recusar_${p['user_id']}'),
+                  onPressed: () => _decidir(p, aprovar: false),
+                  icon: const Icon(Icons.close, size: 18),
+                  label: const Text('Recusar'),
+                ),
+              if (pdf.isNotEmpty)
+                TextButton.icon(
+                  onPressed: () => _lerDeNovo(p),
+                  icon: const Icon(Icons.smart_toy_outlined, size: 18),
+                  label: const Text('Robô: ler de novo'),
                 ),
               if (precisa)
                 TextButton.icon(

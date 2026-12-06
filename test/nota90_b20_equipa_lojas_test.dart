@@ -30,6 +30,20 @@ Widget _app(Widget filho) => MaterialApp(home: filho);
 
 void main() {
   group('modelo', () {
+    test('ehDonoDaLoja: loja sem dono gravado não faz ninguém dono', () {
+      expect(ehDonoDaLoja(null, 'u1'), isFalse);
+      expect(ehDonoDaLoja('u1', null), isFalse);
+      expect(ehDonoDaLoja('u1', 'u2'), isFalse);
+      expect(ehDonoDaLoja('u1', 'u1'), isTrue);
+    });
+
+    test('painel usa ehDonoDaLoja (sem tratar ownerId nulo como dono)', () {
+      final src =
+          File('lib/screens/partner_dashboard_screen.dart').readAsStringSync();
+      expect(src, contains('ehDonoDaLoja(currentRestaurant.ownerId'));
+      expect(src, isNot(contains('currentRestaurant.ownerId == null ||')));
+    });
+
     test('LojaAcessivel: dono tem tudo; equipa só o que tem', () {
       final dono = LojaAcessivel.fromMap({
         'restaurant_id': 'loja-1',

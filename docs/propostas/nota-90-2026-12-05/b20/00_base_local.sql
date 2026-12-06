@@ -3,6 +3,7 @@
 -- information_schema.columns / pg_policies / pg_proc (projeto ojykpzwqrtusfeakzrna):
 --   restaurants(id text, user_ uuid, user_id uuid, name text, email text)   <- DUAS colunas de dono
 --   orders(id text, restaurant_id text, status text, subtotal numeric, total numeric, created_at timestamptz)
+--     + as 3 políticas SELECT de produção (orders_select_partner/_client/_admin)
 --   products(id text, restaurant_id text, name, price) + as políticas de dono de produção:
 --     products_public_read (select true), products_update_owner (user_id),
 --     products_update_own_restaurant (user_ ou is_admin), products_insert_owner (user_id),
@@ -71,9 +72,24 @@ insert into public.orders (id, restaurant_id, status, subtotal, total) values
   ('p2', 'loja-1', 'delivered', 12.50, 15.00),
   ('p3', 'loja-1', 'cancelled', 99.00, 99.00),
   ('p4', 'loja-2', 'delivered', 40.00, 44.00);
--- A RLS de orders é zona protegida: na base de brincar fica ligada e sem
--- políticas, para provar que o funcionário não lê nada direto.
+-- A RLS de orders é zona protegida (não se mexe). Na base de brincar copiam-se as
+-- políticas de LEITURA que produção tem (pg_policies lido por SELECT a 06/12/2026):
+-- orders_select_partner (parceiro_minhas_lojas: user_id OU user_), orders_select_client
+-- e orders_select_admin. Assim a prova 9c compara o dono (lê) com o funcionário (não lê),
+-- em vez de uma tabela que não deixava ninguém ler.
+create function public.parceiro_minhas_lojas() returns setof text
+language sql stable security definer set search_path to 'public' as $$
+  select r.id from public.restaurants r
+   where auth.uid() is not null and (r.user_id = auth.uid() or r.user_ = auth.uid());
+$$;
+grant execute on function public.parceiro_minhas_lojas() to authenticated;
 alter table public.orders enable row level security;
+create policy orders_select_admin on public.orders for select to authenticated
+  using ((select is_admin()));
+create policy orders_select_client on public.orders for select to authenticated
+  using (auth.uid() = user_id);
+create policy orders_select_partner on public.orders for select to authenticated
+  using (restaurant_id in (select parceiro_minhas_lojas()));
 
 create table public.products (id text primary key, restaurant_id text, name text, price numeric);
 insert into public.products (id, restaurant_id, name, price) values

@@ -11,6 +11,7 @@ import '../config/app_colors.dart';
 import '../widgets/order_edit/partner_order_edit_section.dart';
 import '../widgets/bora_support_fab.dart';
 import '../models/chat_message.dart';
+import '../models/equipa_loja.dart';
 import '../models/order_model.dart';
 import '../models/restaurant_model.dart';
 import '../widgets/chat_bubble_button.dart';
@@ -1513,9 +1514,8 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
                 aoMudarModo: _handleTestMode,
                 equipa: _equipaLigada,
                 aoAbrirEquipa: () {
-                  final dono = currentRestaurant.ownerId == null ||
-                      currentRestaurant.ownerId ==
-                          context.read<AuthStore>().userId;
+                  final dono = ehDonoDaLoja(currentRestaurant.ownerId,
+                      context.read<AuthStore>().userId);
                   Navigator.of(context).push(
                     MaterialPageRoute(
                       builder: (_) => PartnerEquipaScreen(

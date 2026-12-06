@@ -1,5 +1,16 @@
 # B20 · Por decidir (zona protegida)
 
+> **Antes de ligar `feature_equipa_lojas`** (revisão de 06/12/2026): hoje só a permissão
+> **"Mexer no menu"** faz alguma coisa na app. **"Aceitar pedidos"** (que vem ligada por
+> defeito no convite, `pode_pedidos default true`) fica só gravada: o funcionário não vê
+> pedidos (ponto 1). **"Ver dinheiro"** também não dá nada na app: a função
+> `equipa_resumo_dinheiro` existe e está provada, mas nenhum ecrã de `lib/` a chama (ponto 3).
+> E um funcionário sem loja própria não chega ao ecrã "Equipa" para aceitar o convite
+> (ponto 2). Ligar o interruptor antes de decidir 1 a 3 mostra ao dono duas permissões
+> que não fazem nada. Decisão do Danilo: esperar pelos pontos 1 a 3, ou ligar só para
+> donos com várias lojas ("trocar de loja") e funcionários de menu. Também é dele se
+> "Aceitar pedidos" deve continuar ligada por defeito no convite.
+
 ## 1. "Aceitar pedidos" para o funcionário precisa de mexer na RLS de `orders`
 
 A permissão `pode_pedidos` já fica gravada em `restaurant_members` e aparece no ecrã
@@ -31,8 +42,21 @@ Um funcionário que não tem loja própria cai no registo de parceiro. Para ele 
 direto na loja da equipa, o portão tem de perguntar também `equipa_minhas_lojas()`
 quando não acha loja própria. Não o fiz neste bloco porque, sem a política do ponto 1,
 o funcionário abriria um painel sem pedidos (pior do que não abrir). Hoje: quem é dono
-de uma loja e membro de outra troca no topo; o funcionário sem loja própria aceita o
-convite em "Equipa" quando tiver conta de parceiro.
+de uma loja e membro de outra troca no topo e aceita convites em "Equipa". **O
+funcionário típico, sem loja própria, nunca chega a "Convites para ti"**: a linha
+"Equipa" e o "trocar de loja" só existem dentro do painel do parceiro, e quem não tem
+loja é mandado para o registo. Ou seja, por agora o convite só pode ser aceite por quem
+já é dono de outra loja.
+
+## 4. Lojas sem dono gravado
+
+Em produção (SELECT de 06/12/2026) 24 das 36 lojas têm `user_` e `user_id` os dois nulos;
+uma delas tem um email ligado a uma conta, e esse dono entra pelo `restaurantByEmail`.
+O servidor (`equipa_e_dono`) só olha para `user_`/`user_id`, por isso para essas lojas
+ninguém é dono da equipa. A app foi alinhada com isso (o "Convidar" já não aparece a quem
+abre uma loja sem dono gravado; antes aparecia e dava erro). Para esse dono poder ter
+equipa é preciso gravar `user_id` na loja dele: é um UPDATE em `restaurants` em produção,
+fica para o Danilo/orquestrador.
 
 ## 3. Ganhos e faturas para quem tem `pode_dinheiro`
 

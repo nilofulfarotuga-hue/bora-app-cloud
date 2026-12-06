@@ -28,6 +28,8 @@ NOTICE:  OK 8b {"ok": true, "restaurant_id": "loja-1"}
 == 9. PRONTO: RLS com o JWT do FUNCIONÁRIO SEM acesso ao dinheiro
 NOTICE:  OK 9 funcionário: 1 linha, dinheiro={"ok": false, "motivo": "sem_permissao"}, orders=0, prato intocado
 NOTICE:  OK 9h insert direto recusado
+== 9c-dono. Controlo: com as mesmas políticas, o dono LÊ os pedidos da loja-1
+NOTICE:  OK 9c-dono lê 3 pedidos da loja-1 e 0 da loja-2
 == 10. Gerente com dinheiro e menu: vê as vendas entregues e muda o prato
 NOTICE:  OK 10 loja-1: {"ok": true, "vendas": 32.50, "pedidos": 2}
 == 11. O dono vê o dinheiro das DUAS lojas (user_ e user_id) e atualiza permissões

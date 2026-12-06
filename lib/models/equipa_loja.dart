@@ -135,6 +135,13 @@ class ConviteEquipa {
       );
 }
 
+/// Quem pode convidar e gerir a equipa no ecrã "Equipa": só quem está gravado
+/// como dono da loja. Loja sem dono gravado (`ownerId` nulo, comum em lojas
+/// antigas) não dá o papel de dono a ninguém: o servidor (`equipa_e_dono`)
+/// também recusaria, e o botão "Convidar" só levaria a um erro.
+bool ehDonoDaLoja(String? ownerId, String? userId) =>
+    ownerId != null && userId != null && ownerId == userId;
+
 /// Email válido para convite (o servidor confirma outra vez).
 bool emailConviteValido(String email) =>
     RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email.trim().toLowerCase());

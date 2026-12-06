@@ -131,7 +131,8 @@ do $$ declare r jsonb; rd jsonb; n integer; begin
   -- 9b. não lê as vendas pela função do dinheiro
   rd := public.equipa_resumo_dinheiro('loja-1', 30);
   assert rd->>'motivo' = 'sem_permissao' and not (rd ? 'vendas'), 'funcionário viu dinheiro: ' || rd::text;
-  -- 9c. nem direto na tabela de pedidos (RLS de orders, intocada)
+  -- 9c. nem direto na tabela de pedidos (RLS de orders, intocada; políticas
+  -- SELECT copiadas de produção — o dono lê, ver 9c-dono abaixo)
   select count(*) into n from orders;
   assert n = 0, 'funcionário lê orders direto';
   -- 9d. não muda as próprias permissões
@@ -156,6 +157,18 @@ do $$ begin
     raise exception 'FALHOU: funcionário inseriu direto';
   exception when insufficient_privilege then raise notice 'OK 9h insert direto recusado';
   end;
+end $$;
+commit;
+\echo '== 9c-dono. Controlo: com as mesmas políticas, o dono LÊ os pedidos da loja-1'
+begin;
+set local role authenticated;
+set local request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000000000d1", "role": "authenticated"}';
+do $$ declare n integer; begin
+  select count(*) into n from orders where restaurant_id = 'loja-1';
+  assert n = 3, 'o dono devia ler os 3 pedidos da loja-1 (a RLS de brincar não prova nada): ' || n;
+  select count(*) into n from orders where restaurant_id = 'loja-2';
+  assert n = 0, 'o dono leu pedidos de outra loja';
+  raise notice 'OK 9c-dono lê 3 pedidos da loja-1 e 0 da loja-2';
 end $$;
 commit;
 do $$ begin

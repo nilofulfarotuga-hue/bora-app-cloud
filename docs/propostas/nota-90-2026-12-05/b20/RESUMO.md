@@ -8,7 +8,11 @@ Ramo `ai/2026-12-06-nota-90-b20` (a partir de `autonomous-night-2026-04-29`). Na
   (`lib/screens/partner/equipa/partner_equipa_screen.dart`). O dono convida pelo email da
   conta Bora e escolhe três permissões: **aceitar pedidos**, **mexer no menu**, **ver dinheiro**.
   Pode mudar as permissões (tocar na pessoa) e retirar (ícone). A pessoa convidada vê o
-  convite no mesmo ecrã ("Convites para ti") e aceita. Um único laranja no ecrã: "Convidar".
+  convite no mesmo ecrã ("Convites para ti") e aceita — **só se já tiver loja própria**
+  (quem não tem loja não chega a este ecrã; ver POR-DECIDIR ponto 2). Só quem está gravado
+  como dono (`user_id`/`user_`) vê o "Convidar". Um único laranja no ecrã: "Convidar".
+  Atenção: hoje só "mexer no menu" tem efeito; "aceitar pedidos" e "ver dinheiro" ficam
+  gravadas mas ainda não abrem nada na app (POR-DECIDIR).
 - **Várias lojas.** No topo do painel do parceiro aparece o botão **Trocar de loja**
   (`lib/widgets/partner/trocar_loja_topo.dart`) quando a pessoa tem 2 ou mais lojas: as de
   que é dona (lidas pelas **duas** colunas de dono, `restaurants.user_` e `user_id`) e as da
@@ -50,7 +54,8 @@ Postgres 16 local, base descartável: `bash docs/propostas/nota-90-2026-12-05/b2
 **RLS com o JWT de um funcionário de teste sem acesso ao dinheiro** (`set local role
 authenticated; set local request.jwt.claims = '{"sub": ...}'`) — é o bloco 9: só vê a própria
 linha da equipa, `equipa_resumo_dinheiro` devolve `sem_permissao` sem números, lê 0 linhas de
-`orders`, não muda as próprias permissões, não mexe no menu, não convida, e o INSERT direto é
+`orders` (com as 3 políticas SELECT de `orders` copiadas de produção; o controlo 9c-dono mostra
+que, com as mesmas políticas, o dono lê os 3 pedidos da loja dele, por isso o 0 é real), não muda as próprias permissões, não mexe no menu, não convida, e o INSERT direto é
 recusado. O gerente com dinheiro vê 32,50 € de 2 pedidos entregues (bloco 10); o dono vê as
 duas lojas pelas duas colunas (blocos 4 e 11).
 

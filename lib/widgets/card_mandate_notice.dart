@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../config/app_colors.dart';
+import '../config/bora_tema.dart';
 import '../config/app_spacing.dart';
 import '../services/card_wallet_service.dart';
 
@@ -53,21 +53,22 @@ class _CardMandateNoticeState extends State<CardMandateNotice> {
       margin: const EdgeInsets.only(top: Spacing.md),
       padding: const EdgeInsets.all(Spacing.md),
       decoration: BoxDecoration(
-        color: AppColors.surface2,
+        color: context.tema.superficie2,
         borderRadius: BorderRadius.circular(Radii.md),
       ),
-      child: const Row(
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.lock_outline, size: 16, color: AppColors.textSecondary),
-          SizedBox(width: Spacing.sm),
+          Icon(Icons.lock_outline,
+              size: 16, color: context.tema.textoSecundario),
+          const SizedBox(width: Spacing.sm),
           Expanded(
             child: Text(
               mandateText,
               style: TextStyle(
                 fontSize: 12,
                 height: 1.4,
-                color: AppColors.textSecondary,
+                color: context.tema.textoSecundario,
               ),
             ),
           ),

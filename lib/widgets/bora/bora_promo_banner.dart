@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../config/app_colors.dart';
+import '../../config/bora_tema.dart';
 import '../../config/app_spacing.dart';
 
 /// Banner promocional Bora — gradiente laranja, título bold + subtítulo opcional.
@@ -26,12 +26,13 @@ class BoraPromoBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = context.tema;
     final content = Container(
       height: height,
       decoration: BoxDecoration(
-        gradient: AppColors.promoGradient,
-        borderRadius: BorderRadius.circular(Radii.lg),
-        boxShadow: AppColors.shadowCard,
+        gradient: t.gradientePromo,
+        borderRadius: BorderRadius.circular(t.raioLg),
+        boxShadow: t.sombraCartao,
       ),
       padding: const EdgeInsets.symmetric(
         horizontal: Spacing.xl,
@@ -46,8 +47,8 @@ class BoraPromoBanner extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: const TextStyle(
-                    color: Colors.white,
+                  style: TextStyle(
+                    color: t.sobreDestaque,
                     fontSize: 20,
                     fontWeight: FontWeight.w800,
                     height: 1.1,
@@ -58,7 +59,7 @@ class BoraPromoBanner extends StatelessWidget {
                   Text(
                     subtitle!,
                     style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.95),
+                      color: t.sobreDestaque.withValues(alpha: 0.95),
                       fontSize: 14,
                       fontWeight: FontWeight.w500,
                     ),
@@ -69,7 +70,7 @@ class BoraPromoBanner extends StatelessWidget {
           ),
           if (trailingAsset != null)
             ClipRRect(
-              borderRadius: BorderRadius.circular(Radii.md),
+              borderRadius: BorderRadius.circular(t.raioMd),
               child: Image.asset(
                 trailingAsset!,
                 width: 90,
@@ -78,14 +79,14 @@ class BoraPromoBanner extends StatelessWidget {
               ),
             )
           else if (trailingIcon != null)
-            Icon(trailingIcon, color: Colors.white, size: 56),
+            Icon(trailingIcon, color: t.sobreDestaque, size: 56),
         ],
       ),
     );
     if (onTap == null) return content;
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(Radii.lg),
+      borderRadius: BorderRadius.circular(t.raioLg),
       child: content,
     );
   }

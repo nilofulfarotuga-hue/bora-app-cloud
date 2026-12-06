@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../config/app_colors.dart';
 import '../services/wallet_service.dart';
 import '../widgets/bora/bora_screen_app_bar.dart';
 import '../widgets/bora/skeleton_lista.dart';
@@ -9,6 +8,7 @@ import '../widgets/pay_debt_modal.dart';
 import '../l10n/tr.dart';
 import '../utils/euros.dart';
 import '../utils/hora_lisboa.dart';
+import '../config/bora_tema.dart';
 
 /// Wallet History — lista de transactions do utilizador (saldo livre + tokens).
 class WalletHistoryScreen extends StatefulWidget {
@@ -63,7 +63,7 @@ class _WalletHistoryScreenState extends State<WalletHistoryScreen> {
             : _error != null
                 ? ListView(children: [
                     const SizedBox(height: 80),
-                    Center(child: Text(_error!, style: const TextStyle(color: AppColors.error))),
+                    Center(child: Text(_error!, style: TextStyle(color: context.tema.erro))),
                   ])
                 : _buildBody(),
       ),
@@ -74,8 +74,8 @@ class _WalletHistoryScreenState extends State<WalletHistoryScreen> {
     final b = _balance!;
     final isNeg = b.isNegative;
     final isBlocked = b.isBlocked;
-    final cardColor = isNeg ? Colors.red.shade50 : Colors.green.shade50;
-    final iconColor = isNeg ? Colors.red.shade700 : Colors.green;
+    final cardColor = isNeg ? context.tema.erroFundo : context.tema.sucessoFundo;
+    final iconColor = isNeg ? context.tema.erroTexto : context.tema.sucessoVivo;
     final subtitle = isBlocked
         ? 'BLOQUEADO — regulariza para fazeres pedidos'.tr
         : (isNeg
@@ -92,14 +92,14 @@ class _WalletHistoryScreenState extends State<WalletHistoryScreen> {
             title: Text('Saldo Bora'.tr),
             subtitle: Text(subtitle,
                 style: TextStyle(
-                  color: isNeg ? Colors.red.shade900 : null,
+                  color: isNeg ? context.tema.erroForte : null,
                   fontWeight: isBlocked ? FontWeight.w700 : null,
                 )),
             trailing: Text(b.freeFormatted,
                 style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
-                    color: isNeg ? Colors.red.shade700 : null)),
+                    color: isNeg ? context.tema.erroTexto : null)),
           ),
         ),
         // BUG #1 frontend (§54 / 2026-05-12) — botão "Pagar dívida agora" + guard Stripe €0.50
@@ -121,7 +121,7 @@ class _WalletHistoryScreenState extends State<WalletHistoryScreen> {
                 icon: const Icon(Icons.payment),
                 label: Text('Pagar dívida agora ({0} €)'.trArgs([(b.debtCents / 100).toStringAsFixed(2).replaceAll('.', ',')])),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primary,
+                  backgroundColor: context.tema.acao,
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(vertical: 12),
                 ),
@@ -132,7 +132,7 @@ class _WalletHistoryScreenState extends State<WalletHistoryScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
               child: Text(
                 'Dívida menor que €0.50 — será cobrada no próximo pedido.'.tr,
-                style: TextStyle(fontSize: 12, color: Colors.red.shade700, fontStyle: FontStyle.italic),
+                style: TextStyle(fontSize: 12, color: context.tema.erroTexto, fontStyle: FontStyle.italic),
                 textAlign: TextAlign.center,
               ),
             ),
@@ -140,9 +140,9 @@ class _WalletHistoryScreenState extends State<WalletHistoryScreen> {
         const SizedBox(height: 8),
         // Card tokens
         Card(
-          color: Colors.amber.shade50,
+          color: context.tema.ouroFundo,
           child: ListTile(
-            leading: const Icon(Icons.toll, color: Colors.amber),
+            leading: Icon(Icons.toll, color: context.tema.ouro),
             title: Text('Tokens'.tr),
             subtitle: Text('Até 50% desconto no checkout · ≈{0} €'.trArgs([(b.tokensValueCents / 100).toStringAsFixed(2).replaceAll('.', ',')])),
             trailing: Text('${b.tokensBalance}',
@@ -167,7 +167,7 @@ class _WalletHistoryScreenState extends State<WalletHistoryScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Text(
             'Saldo não reembolsável em dinheiro.'.tr,
-            style: const TextStyle(fontSize: 11, color: Colors.black45),
+            style: TextStyle(fontSize: 11, color: context.tema.tintaLeve),
             textAlign: TextAlign.center,
           ),
         ),
@@ -176,7 +176,7 @@ class _WalletHistoryScreenState extends State<WalletHistoryScreen> {
   }
 
   Widget _txTile(WalletTx tx) {
-    final color = tx.isCredit ? Colors.green : Colors.red;
+    final color = tx.isCredit ? context.tema.sucessoVivo : context.tema.erroVivo;
     final sign = tx.isCredit ? '+' : '';
     // Sessão 3B: ícone distinto por kind (default: arrow up/down)
     IconData icon;
@@ -184,46 +184,46 @@ class _WalletHistoryScreenState extends State<WalletHistoryScreen> {
     switch (tx.kind) {
       case 'settlement':
         icon = Icons.swap_horiz;
-        iconCol = AppColors.textSecondary;
+        iconCol = context.tema.textoSecundario;
         break;
       case 'forgive':
         icon = Icons.favorite;
-        iconCol = AppColors.primary;
+        iconCol = context.tema.marca;
         break;
       case 'adjustment':
         icon = Icons.edit;
-        iconCol = AppColors.warning;
+        iconCol = context.tema.aviso;
         break;
       case 'debit':
         icon = Icons.shopping_basket;
-        iconCol = Colors.red.shade700;
+        iconCol = context.tema.erroTexto;
         break;
       case 'refund_credit_free':
       case 'refund_credit_tokens':
         icon = Icons.undo;
-        iconCol = Colors.green.shade700;
+        iconCol = context.tema.sucessoTexto;
         break;
       case 'admin_grant':
       case 'gift_card': // nota-90 B14: cartão-presente resgatado
         icon = Icons.card_giftcard;
-        iconCol = Colors.green;
+        iconCol = context.tema.sucessoVivo;
         break;
       case 'admin_revoke':
         icon = Icons.remove_circle_outline;
-        iconCol = Colors.red.shade700;
+        iconCol = context.tema.erroTexto;
         break;
       case 'cashback':
         icon = Icons.savings;
-        iconCol = Colors.green;
+        iconCol = context.tema.sucessoVivo;
         break;
       case 'referral':
         icon = Icons.group;
-        iconCol = AppColors.info;
+        iconCol = context.tema.info;
         break;
       // BUG #1 backend (§53) — taxa de cancelamento
       case 'cancel_fee_debit':
         icon = Icons.cancel_schedule_send;
-        iconCol = Colors.red.shade700;
+        iconCol = context.tema.erroTexto;
         break;
       default:
         icon = tx.isCredit ? Icons.arrow_downward : Icons.arrow_upward;

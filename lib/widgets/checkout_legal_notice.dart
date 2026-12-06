@@ -2,6 +2,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../config/bora_tema.dart';
 import '../l10n/tr.dart';
 
 /// O que está a ser comprado — decide a frase sobre o direito de livre
@@ -90,7 +91,7 @@ class _CheckoutLegalNoticeState extends State<CheckoutLegalNotice> {
     final base = TextStyle(
       fontSize: 12,
       height: 1.3,
-      color: Colors.grey.shade700,
+      color: context.tema.pedra700,
     );
     return Text.rich(
       TextSpan(

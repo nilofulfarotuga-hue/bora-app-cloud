@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../config/app_colors.dart';
 import '../../config/app_spacing.dart';
+import '../../config/bora_tema.dart';
 
 /// Botão primário Bora — verde `#1B5E20`, radius 14, altura 52.
 ///
@@ -27,18 +28,24 @@ class BoraPrimaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = context.tema;
+    // O verde por omissão segue o tema (verde de ação); uma cor pedida à mão
+    // por quem chama fica como veio, com a letra branca de sempre.
+    final deOmissao = this.color == AppColors.primary;
+    final color = deOmissao ? t.acao : this.color;
+    final letra = deOmissao ? t.sobreAcao : Colors.white;
     final button = SizedBox(
       height: 52,
       child: ElevatedButton(
         onPressed: loading ? null : onPressed,
         style: ElevatedButton.styleFrom(
           backgroundColor: color,
-          foregroundColor: Colors.white,
+          foregroundColor: letra,
           disabledBackgroundColor: color.withValues(alpha: 0.5),
-          disabledForegroundColor: Colors.white.withValues(alpha: 0.7),
+          disabledForegroundColor: letra.withValues(alpha: 0.7),
           elevation: 0,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(Radii.md + 2),
+            borderRadius: BorderRadius.circular(t.raioBotao),
           ),
           padding:
               const EdgeInsets.symmetric(horizontal: Spacing.xxl),
@@ -50,12 +57,12 @@ class BoraPrimaryButton extends StatelessWidget {
           ),
         ),
         child: loading
-            ? const SizedBox(
+            ? SizedBox(
                 width: 22,
                 height: 22,
                 child: CircularProgressIndicator(
                   strokeWidth: 2,
-                  color: Colors.white,
+                  color: letra,
                 ),
               )
             : Row(

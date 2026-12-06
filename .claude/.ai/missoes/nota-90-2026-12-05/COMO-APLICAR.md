@@ -73,6 +73,9 @@ Depois de aplicar cada um:
 
 ## 4. Bloco 15 — tempos justos e garantia de pontualidade (ISTO MEXE EM DINHEIRO)
 
+- **SUBSTITUÍDO a 06/12/2026 21:15 (ordem da Claude.ai):** NÃO aplicar o ficheiro de baixo. Aplicar
+  as partes sem DROP listadas em `docs/propostas/nota-90-2026-12-05/b14-b15-sem-drop/PARTES.md`
+  (ordem, ficheiro, md5, o que faz, rollback).
 - Ficheiro: `supabase/migrations/PROPOSTA_20261205_nota90_b15_tempos_justos_garantia.sql`
 - Nome da migração: `nota90_b15_tempos_justos_garantia`
 - Não foi submetido: blocos de dinheiro ficam em PROPOSTA (dá tokens ao cliente pela função
@@ -90,6 +93,9 @@ Depois de aplicar cada um:
 
 ## 5. Bloco 14 — presente e cartão-presente (ISTO MEXE EM DINHEIRO)
 
+- **SUBSTITUÍDO a 06/12/2026 21:15 (ordem da Claude.ai):** NÃO aplicar o ficheiro de baixo. Aplicar
+  as partes sem DROP listadas em `docs/propostas/nota-90-2026-12-05/b14-b15-sem-drop/PARTES.md`
+  (ordem, ficheiro, md5, o que faz, rollback).
 - Ficheiro: `supabase/migrations/PROPOSTA_20261205_nota90_b14_presente_cartao.sql`
 - Nome da migração: `nota90_b14_presente_cartao`
 - Não foi submetido: bloco de dinheiro (vende cartões pela Stripe e credita a Carteira Bora

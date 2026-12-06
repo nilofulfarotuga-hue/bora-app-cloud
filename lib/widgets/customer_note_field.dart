@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../config/app_colors.dart';
+import '../config/bora_tema.dart';
 import '../config/app_spacing.dart';
 
 import '../l10n/tr.dart';
@@ -25,9 +25,9 @@ class CustomerNoteField extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.card,
+        color: context.tema.superficie,
         borderRadius: BorderRadius.circular(Radii.lg),
-        boxShadow: AppColors.shadowCard,
+        boxShadow: context.tema.sombraCartao,
       ),
       child: Padding(
         padding: const EdgeInsets.all(16),

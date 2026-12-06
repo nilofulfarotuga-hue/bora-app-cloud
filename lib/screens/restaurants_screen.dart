@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
 
-import '../config/app_colors.dart';
 import '../config/app_spacing.dart';
 import '../config/ios_launch_flags.dart';
 import '../models/order_service_type.dart';
@@ -32,6 +31,7 @@ import 'restaurant_options_screen.dart';
 
 import '../l10n/tr.dart';
 import '../utils/euros.dart';
+import '../config/bora_tema.dart';
 import '../utils/promessa_entrega.dart';
 import '../widgets/promessa_entrega_widgets.dart';
 
@@ -138,7 +138,7 @@ class _RestaurantsScreenState extends State<RestaurantsScreen>
         : filtradas;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       floatingActionButton: const BoraClientFabs(),
       appBar: BoraScreenAppBar(
         title: reservationsOnly
@@ -217,7 +217,7 @@ class _SemLojasComFiltros extends StatelessWidget {
           'Nenhuma loja com estes filtros. Tira um filtro para ver mais.'.tr,
           key: const Key('sem_lojas_com_filtros'),
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 16, color: AppColors.textSecondary),
+          style: TextStyle(fontSize: 16, color: context.tema.textoSecundario),
         ),
       ),
     );
@@ -235,12 +235,12 @@ class _NoResults extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(Icons.search_off,
-              size: 56, color: AppColors.textSecondary.withValues(alpha: 0.4)),
+              size: 56, color: context.tema.textoSecundario.withValues(alpha: 0.4)),
           const SizedBox(height: Spacing.md),
           Text(
             'Sem resultados para essa pesquisa.'.tr,
             style:
-                const TextStyle(fontSize: 14, color: AppColors.textSecondary),
+                TextStyle(fontSize: 14, color: context.tema.textoSecundario),
           ),
         ],
       ),
@@ -418,24 +418,24 @@ class _EmptyState extends StatelessWidget {
             Icon(
               Icons.restaurant_outlined,
               size: 72,
-              color: AppColors.textSecondary.withValues(alpha: 0.4),
+              color: context.tema.textoSecundario.withValues(alpha: 0.4),
             ),
             const SizedBox(height: Spacing.lg),
             Text(
               'Nenhum restaurante disponível'.tr,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary,
+                color: context.tema.texto,
               ),
             ),
             const SizedBox(height: Spacing.sm),
             Text(
               'Volta mais tarde para ver os restaurantes da tua área.'.tr,
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
-                color: AppColors.textSecondary,
+                color: context.tema.textoSecundario,
               ),
             ),
           ],
@@ -465,15 +465,15 @@ class RestaurantTile extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.only(bottom: Spacing.sm),
         child: Material(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(Radii.lg),
+          color: context.tema.superficie,
+          borderRadius: BorderRadius.circular(context.tema.raioLg),
           child: InkWell(
-            borderRadius: BorderRadius.circular(Radii.lg),
+            borderRadius: BorderRadius.circular(context.tema.raioLg),
             onTap: onTap,
             child: Container(
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(Radii.lg),
-                boxShadow: AppColors.shadowCard,
+                borderRadius: BorderRadius.circular(context.tema.raioLg),
+                boxShadow: context.tema.sombraCartao,
               ),
               padding: const EdgeInsets.symmetric(
                   horizontal: Spacing.lg, vertical: Spacing.md),
@@ -491,10 +491,10 @@ class RestaurantTile extends StatelessWidget {
                       children: [
                         Text(
                           business.name,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w700,
-                            color: AppColors.textPrimary,
+                            color: context.tema.texto,
                           ),
                         ),
                         const SizedBox(height: Spacing.xs),
@@ -523,7 +523,7 @@ class RestaurantTile extends StatelessWidget {
                         size: 22,
                         color: isFav
                             ? Colors.redAccent
-                            : AppColors.textSecondary.withValues(alpha: 0.5),
+                            : context.tema.textoSecundario.withValues(alpha: 0.5),
                       ),
                     ),
                   ),
@@ -531,7 +531,7 @@ class RestaurantTile extends StatelessWidget {
                   Icon(
                     Icons.arrow_forward_ios,
                     size: 14,
-                    color: AppColors.textSecondary.withValues(alpha: 0.5),
+                    color: context.tema.textoSecundario.withValues(alpha: 0.5),
                   ),
                 ],
               ),
@@ -557,9 +557,10 @@ class _RestaurantLogo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bgColor = isPartner
-        ? AppColors.primary.withValues(alpha: 0.10)
-        : AppColors.accent.withValues(alpha: 0.10);
-    final textColor = isPartner ? AppColors.primary : AppColors.accent;
+        ? context.tema.marca.withValues(alpha: 0.10)
+        : context.tema.seloNeutroFundo;
+    final textColor =
+        isPartner ? context.tema.marcaTexto : context.tema.seloNeutroTexto;
     final initial = name.isNotEmpty ? name[0].toUpperCase() : '?';
 
     // Interruptor 5.2.1 (ios-lancamento): logótipo de loja NÃO-parceira
@@ -568,7 +569,7 @@ class _RestaurantLogo extends StatelessWidget {
 
     if (photoUrl.isNotEmpty && !esconder) {
       return ClipRRect(
-        borderRadius: BorderRadius.circular(Radii.md),
+        borderRadius: BorderRadius.circular(context.tema.raioMd),
         child: SizedBox(
           width: 48,
           height: 48,
@@ -617,7 +618,7 @@ class _InitialBox extends StatelessWidget {
       height: 48,
       decoration: BoxDecoration(
         color: bgColor,
-        borderRadius: BorderRadius.circular(Radii.md),
+        borderRadius: BorderRadius.circular(context.tema.raioMd),
       ),
       alignment: Alignment.center,
       child: Text(
@@ -640,12 +641,12 @@ class _OpenStatusBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final open = business.isOpenNow();
-    final color = open ? Colors.green.shade700 : Colors.red.shade600;
+    final color = open ? context.tema.sucessoTexto : Colors.red.shade600;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.10),
-        borderRadius: BorderRadius.circular(Radii.md),
+        borderRadius: BorderRadius.circular(context.tema.raioMd),
         border: Border.all(color: color.withValues(alpha: 0.4), width: 1),
       ),
       child: Text(
@@ -711,23 +712,27 @@ class _MetaRow extends StatelessWidget {
     // 26/10 (item 4): loja fechada nunca mostra tempo de entrega.
     if (business.fechadaParaCliente) {
       chips.add(_metaChip(
+        context: context,
         icon: Icons.schedule,
         label: business.faixaFechada,
       ));
     } else if (window != null) {
       chips.add(_metaChip(
+        context: context,
         icon: Icons.schedule,
         label: '{0}-{1} min'.trArgs([window.$1, window.$2]),
       ));
     }
     if (distanceKm != null) {
       chips.add(_metaChip(
+        context: context,
         icon: Icons.place_outlined,
         label: '${distanceKm.toStringAsFixed(1)} km',
       ));
     }
     if (fee != null) {
       chips.add(_metaChip(
+        context: context,
         icon: Icons.delivery_dining,
         label: eur(fee),
       ));
@@ -754,6 +759,7 @@ class _MetaRow extends StatelessWidget {
   }
 
   Widget _metaChip({
+    required BuildContext context,
     required IconData icon,
     required String label,
     Color? iconColor,
@@ -761,14 +767,14 @@ class _MetaRow extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 13, color: iconColor ?? AppColors.textSecondary),
+        Icon(icon, size: 13, color: iconColor ?? context.tema.textoSecundario),
         const SizedBox(width: 3),
         Text(
           label,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w600,
-            color: AppColors.textPrimary,
+            color: context.tema.texto,
           ),
         ),
       ],

@@ -6,6 +6,7 @@ import '../config/app_colors.dart';
 import '../config/app_spacing.dart';
 import '../services/destino_pendente.dart';
 import '../stores/services_store.dart';
+import 'client/pedido_grupo/pedido_grupo_entrar_screen.dart';
 import 'client/services/provider_detail_screen.dart';
 import 'client_login_screen.dart';
 import 'market/market_store_screen.dart';
@@ -108,6 +109,8 @@ class _DeepLinkStoreScreenState extends State<DeepLinkStoreScreen> {
   }
 
   Future<Widget> _carregar() async {
+    // nota-90 B13: quem criou conta a partir do link de um grupo volta a ele.
+    if (widget.tipo == 'grupo') return PedidoGrupoEntrarScreen(codigo: widget.id);
     if (widget.tipo == 'servico') {
       final p = await context.read<ServicesStore>().fetchProviderDetail(widget.id);
       if (p == null) return _naoEncontrado('Não encontrámos este serviço.'.tr);

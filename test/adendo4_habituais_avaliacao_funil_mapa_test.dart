@@ -457,6 +457,12 @@ void main() {
         InterruptoresApp.pedirAvaliacaoLojaDias,
         // 05/12/2026 (nota-90 B7): botão "Ordenar" nas listas de lojas.
         InterruptoresApp.ordenarLojas,
+        // 05/12/2026 (nota-90 B11): pedido em curso no ecrã bloqueado (Android).
+        InterruptoresApp.pedidoEcraBloqueado,
+        // nota-90 B0.1 (05/12/2026): visual v2 e modo escuro (nascem desligados).
+        InterruptoresApp.visualV2,
+        InterruptoresApp.modoEscuro,
+        InterruptoresApp.letraGrande,
         // 06/12/2026 (nota-90 b1): Apple Pay na folha do cartão do iPhone.
         InterruptoresApp.applePay,
         // 06/12/2026 (nota-90 B24): app do estafeta em inglês.

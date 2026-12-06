@@ -9,6 +9,45 @@ Só a parte B (cartão-presente) mexe em dinheiro. A parte A (enviar um pedido c
 presente) não muda preço, taxa, comissão nem ganho: grava nome, telemóvel e mensagem
 numa tabela à parte, depois de o pedido já existir.
 
+
+## ATUALIZAÇÃO 06/12/2026 21:15 — versão sem apagar nada (vale por cima do resto deste ficheiro)
+
+A ronda das 20:25 não aplicou a versão de 05/12: o Supabase pediu confirmação humana por causa
+do DROP da `wallet_credit_generic` de 5 parâmetros (e2e_log 24304). A PROPOSTA de 05/12 ficou
+marcada "SUBSTITUÍDA, NÃO APLICAR". Aplicar as 4 partes de
+`docs/propostas/nota-90-2026-12-05/b14-b15-sem-drop/PARTES.md`, pela ordem e com os md5 de lá.
+
+O que muda no dinheiro (lista fechada, só isto):
+
+| # | O quê | Antes (05/12) | Agora (06/12) |
+|---|-------|---------------|---------------|
+| 2 | Resgate do cartão | `wallet_credit_generic(..., 'gift_card', ..., 'gift_card:<id>')` | Função NOVA `wallet_credit_gift_card(uid, valor, motivo, 'gift_card:<id>')`. Mesmo valor (o do cartão), uma vez, mesmo saldo livre |
+| 3 | Mudança na função oficial da Carteira | `wallet_credit_generic` trocada por uma de 6 parâmetros; restrição dos tipos ganhava `gift_card` | **Nenhuma.** `wallet_credit_generic` e `wallet_transactions_kind_check` ficam como em produção |
+
+- A linha do cartão na Carteira leva o tipo `adjustment` (um dos 13 que a restrição de hoje já
+  aceita) e a chave única `gift_card:<id>` em `idempotency_key`. **Para o contabilista: cartão
+  resgatado = linha com `idempotency_key` a começar por `gift_card:`** (não pelo tipo).
+- Trancas contra creditar duas vezes, iguais às de antes: (1) estado do cartão trancado na mesma
+  transação; (2) a função nova não escreve se a chave já existir e, se duas chamadas baterem ao
+  mesmo tempo, a segunda apanha o `unique_violation` e devolve "já creditado" (provado: 8 ao
+  mesmo tempo → 1 creditou, 7 "já creditado", 0 erros); (3) `idempotency_key` é UNIQUE.
+- A função nova só a chama o servidor (`service_role`; as funções do bloco chamam-na como dono);
+  fechada a `anon` e `authenticated`.
+- Na app, o histórico da Carteira mostra estas linhas pelo nome do tipo: `adjustment` aparece
+  como "Ajuste manual" (o texto "Cartão-presente" da app era para o tipo `gift_card`, que deixa
+  de ser usado). O motivo da linha diz "Cartão-presente Bora ····XXXX". Mudar o rótulo na app é
+  decisão à parte (não foi tocado aqui).
+- O alarme falso do vigia (ponto 5 dos riscos) passa a ser com o tipo `adjustment`: dois
+  cartões do mesmo valor resgatados seguidos podem dar "crédito em duplicado". Cada linha tem a
+  sua chave `gift_card:<id>`; o vigia não foi tocado.
+- Reverter: `b14-b15-sem-drop/REVERTER_b14.sql` (já não há função da carteira a repor). Prova em
+  rollback: `b14-b15-sem-drop/PROVA_EM_ROLLBACK_b14.sql` (dá `RESULT TUDO CERTO`).
+- Provas locais: `b14-b15-sem-drop/saida_prova_b14.txt` (256 OK).
+
+O resto deste ficheiro (valores, tetos, riscos, Stripe) continua a valer. Onde fala de
+`wallet_credit_generic` de 6 parâmetros, do tipo `gift_card` ou do `reverter_b14.sql`, vale o
+que está nesta secção.
+
 ## 1. Lista fechada do que mexe em dinheiro
 
 | # | O quê | Quem paga / recebe | Quanto | Quando | Por onde |

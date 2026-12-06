@@ -51,6 +51,7 @@ import '../l10n/tr.dart';
 import '../widgets/cartao_fidelidade.dart';
 import '../utils/euros.dart';
 import '../widgets/bora/foto_rede.dart';
+import '../config/bora_tema.dart';
 import '../utils/promessa_entrega.dart';
 import '../widgets/promessa_entrega_widgets.dart';
 
@@ -505,14 +506,14 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen>
     final grouped = RestaurantMenuScreen._groupByCategory(products);
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       floatingActionButton: const BoraClientFabs(),
       appBar: AppBar(
         title: Text(
           widget.restaurant.name,
           style: const TextStyle(fontWeight: FontWeight.bold),
         ),
-        backgroundColor: AppColors.primary,
+        backgroundColor: context.tema.barraTopo,
         foregroundColor: Colors.white,
         elevation: 0,
         flexibleSpace: const DecoratedBox(
@@ -520,6 +521,10 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen>
         ),
         actions: [
           IconButton(
+            // nota-90 B0.1: rótulo para o leitor de ecrã (TalkBack/VoiceOver).
+            tooltip: favorites.isFavoriteStore(widget.restaurantId)
+                ? 'Tirar dos favoritos'.tr
+                : 'Guardar nos favoritos'.tr,
             onPressed: () =>
                 favorites.toggleStore(widget.restaurantId),
             icon: AnimatedSwitcher(
@@ -570,7 +575,7 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen>
             ),
           // ── Search bar (2026-06-05) ─────────────────────────────────────
           Container(
-            color: Colors.white,
+            color: context.tema.superficie,
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
             child: TextField(
               controller: _searchController,
@@ -582,10 +587,11 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen>
               onSubmitted: _registo.registarJa,
               decoration: InputDecoration(
                 hintText: 'Buscar no menu...'.tr,
-                hintStyle: TextStyle(color: Colors.grey.shade400),
-                prefixIcon: Icon(Icons.search, color: Colors.grey.shade400),
+                hintStyle: TextStyle(color: context.tema.pedra400),
+                prefixIcon: Icon(Icons.search, color: context.tema.pedra400),
                 suffixIcon: _searchQuery.isNotEmpty
                     ? IconButton(
+                        tooltip: 'Limpar pesquisa'.tr,
                         icon: const Icon(Icons.clear),
                         onPressed: () {
                           _searchController.clear();
@@ -599,10 +605,14 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen>
                       )
                     : null,
                 filled: true,
-                fillColor: const Color(0xFFF0F0F0),
+                // v1: o cinzento de hoje. No v2 segue o tema (quente; e no
+                // escuro o que se escreve tem de se ler).
+                fillColor: context.tema.ehV2
+                    ? context.tema.superficie2
+                    : const Color(0xFFF0F0F0),
                 contentPadding: const EdgeInsets.symmetric(vertical: 0),
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(context.tema.raioMd),
                   borderSide: BorderSide.none,
                 ),
               ),
@@ -641,18 +651,18 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen>
                             final p = _resolveProduct(productRows[index]);
                             return ListTile(
                               leading: ClipRRect(
-                                borderRadius: BorderRadius.circular(8),
+                                borderRadius: BorderRadius.circular(context.tema.raioSm),
                                 child: p.photoUrl.isNotEmpty
                                     ? FotoRede(p.photoUrl,
                                         largura: 48, altura: 48)
                                     : Container(
                                         width: 48,
                                         height: 48,
-                                        color: Colors.grey.shade200,
-                                        child: const Icon(
+                                        color: context.tema.pedra200,
+                                        child: Icon(
                                             Icons.fastfood_outlined,
                                             size: 22,
-                                            color: Colors.grey),
+                                            color: context.tema.pedra500),
                                       ),
                               ),
                               title: Text(p.name,
@@ -663,10 +673,10 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen>
                                 restaurantId: widget.restaurantId,
                                 productId: p.id,
                                 isPartnerStore: widget.restaurant.isPartner,
-                                estiloPreco: const TextStyle(
+                                estiloPreco: TextStyle(
                                     fontSize: 13,
                                     fontWeight: FontWeight.w700,
-                                    color: AppColors.primary),
+                                    color: context.tema.marcaTexto),
                                 semPromocao: Text(
                                     // B1: exibido = cobrado (markup runtime).
                                     // Ao peso: "desde €X · €Y/kg".
@@ -738,11 +748,11 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen>
                     icon: const Icon(Icons.event_seat_outlined),
                     label: Text('Reservar mesa'.tr),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.primary,
-                      side: const BorderSide(color: AppColors.primary),
+                      foregroundColor: context.tema.marcaTexto,
+                      side: BorderSide(color: context.tema.marca),
                       padding: const EdgeInsets.symmetric(vertical: 12),
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(context.tema.raioMd),
                       ),
                     ),
                   ),
@@ -862,6 +872,7 @@ class _CartBadgeAction extends StatelessWidget {
       alignment: Alignment.center,
       children: [
         IconButton(
+          tooltip: 'Ver carrinho'.tr,
           icon: const Icon(Icons.shopping_cart_outlined),
           onPressed: () => Navigator.push(
             context,
@@ -875,12 +886,12 @@ class _CartBadgeAction extends StatelessWidget {
             child: IgnorePointer(
               child: CircleAvatar(
                 radius: 8,
-                backgroundColor: AppColors.accent,
+                backgroundColor: context.tema.destaque,
                 child: Text(
                   '$totalItems',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 10,
-                    color: Colors.white,
+                    color: context.tema.sobreDestaque,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -977,10 +988,10 @@ class _StoreHeader extends StatelessWidget {
               bottom: -28,
               child: Container(
                 padding: const EdgeInsets.all(3),
-                decoration: const BoxDecoration(
-                  color: Colors.white,
+                decoration: BoxDecoration(
+                  color: context.tema.superficie,
                   shape: BoxShape.circle,
-                  boxShadow: AppColors.shadowCard,
+                  boxShadow: context.tema.sombraCartao,
                 ),
                 child: ClipOval(
                   child: SizedBox(
@@ -1005,10 +1016,10 @@ class _StoreHeader extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Text(
             name,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 22,
               fontWeight: FontWeight.w800,
-              color: Colors.black87,
+              color: context.tema.tintaForte,
             ),
           ),
         ),
@@ -1083,14 +1094,14 @@ class _HeaderChip extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 14, color: AppColors.textSecondary),
+        Icon(icon, size: 14, color: context.tema.textoSecundario),
         const SizedBox(width: 3),
         Text(
           label,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 12.5,
             fontWeight: FontWeight.w600,
-            color: AppColors.textPrimary,
+            color: context.tema.texto,
           ),
         ),
       ],
@@ -1123,14 +1134,14 @@ class _LogoFallback extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: AppColors.primaryWash,
+      color: context.tema.marcaLavada,
       alignment: Alignment.center,
       child: Text(
         name.isEmpty ? '?' : name.substring(0, 1).toUpperCase(),
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 22,
           fontWeight: FontWeight.w800,
-          color: AppColors.primary,
+          color: context.tema.marcaTexto,
         ),
       ),
     );
@@ -1162,16 +1173,16 @@ class _SectionTabsDelegate extends SliverPersistentHeaderDelegate {
   Widget build(
       BuildContext context, double shrinkOffset, bool overlapsContent) {
     return Material(
-      color: Colors.white,
+      color: context.tema.superficie,
       elevation: overlapsContent ? 2 : 0,
       child: TabBar(
         controller: controller,
         isScrollable: true,
         tabAlignment: TabAlignment.start,
         onTap: onTap,
-        labelColor: AppColors.primary,
-        unselectedLabelColor: AppColors.textSecondary,
-        indicatorColor: AppColors.primary,
+        labelColor: context.tema.marcaTexto,
+        unselectedLabelColor: context.tema.textoSecundario,
+        indicatorColor: context.tema.marcaTexto,
         indicatorWeight: 3,
         dividerColor: Colors.transparent,
         labelStyle:
@@ -1222,10 +1233,10 @@ class _MenuSection extends StatelessWidget {
                   title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 16.5,
                     fontWeight: FontWeight.w800,
-                    color: Colors.black87,
+                    color: context.tema.tintaForte,
                   ),
                 ),
               ),
@@ -1233,10 +1244,10 @@ class _MenuSection extends StatelessWidget {
                 onPressed: onSeeAll,
                 child: Text(
                   'Ver todos'.tr,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.primary,
+                    color: context.tema.marcaTexto,
                   ),
                 ),
               ),
@@ -1309,7 +1320,7 @@ class _GlovoProductCard extends StatelessWidget {
     return SizedBox(
       width: 142,
       child: Material(
-        color: Colors.white,
+        color: context.tema.superficie,
         borderRadius: BorderRadius.circular(14),
         child: InkWell(
           borderRadius: BorderRadius.circular(14),
@@ -1317,7 +1328,7 @@ class _GlovoProductCard extends StatelessWidget {
           child: Container(
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(14),
-              boxShadow: AppColors.shadowCard,
+              boxShadow: context.tema.sombraCartao,
             ),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(14),
@@ -1365,10 +1376,10 @@ class _GlovoProductCard extends StatelessWidget {
                             product.name,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w600,
-                              color: Colors.black87,
+                              color: context.tema.tintaForte,
                             ),
                           ),
                           _ResumoOpcoesProduto(product: product),
@@ -1383,10 +1394,10 @@ class _GlovoProductCard extends StatelessWidget {
                                     restaurantId: product.restaurantId,
                                     productId: product.id,
                                     isPartnerStore: isPartnerStore,
-                                    estiloPreco: const TextStyle(
+                                    estiloPreco: TextStyle(
                                       fontSize: 13.5,
                                       fontWeight: FontWeight.w700,
-                                      color: AppColors.primary,
+                                      color: context.tema.marcaTexto,
                                     ),
                                     semPromocao: WeightPriceText(
                                       displayPrice:
@@ -1397,15 +1408,15 @@ class _GlovoProductCard extends StatelessWidget {
                                         fontSize: 13.5,
                                         fontWeight: FontWeight.w700,
                                         color: product.price > 0
-                                            ? AppColors.primary
-                                            : Colors.grey,
+                                            ? context.tema.marcaTexto
+                                            : context.tema.pedra500,
                                       ),
                                     ),
                                   ),
                                 ),
                               ),
                               InkWell(
-                                borderRadius: BorderRadius.circular(8),
+                                borderRadius: BorderRadius.circular(context.tema.raioSm),
                                 // Com opções obrigatórias o "+" abre o
                                 // detalhe (escolher menu/extras); sem opções
                                 // adiciona direto — regra _SectionProductCard.
@@ -1423,9 +1434,9 @@ class _GlovoProductCard extends StatelessWidget {
                                   height: 28,
                                   decoration: BoxDecoration(
                                     color: (comingSoon || fechada)
-                                        ? Colors.grey.shade400
-                                        : AppColors.primary,
-                                    borderRadius: BorderRadius.circular(8),
+                                        ? context.tema.pedra400
+                                        : context.tema.marca,
+                                    borderRadius: BorderRadius.circular(context.tema.raioSm),
                                   ),
                                   child: const Icon(
                                     Icons.add,
@@ -1472,7 +1483,7 @@ class _ResumoOpcoesProduto extends StatelessWidget {
         style: TextStyle(
           fontSize: 11.5,
           fontWeight: FontWeight.w500,
-          color: Colors.grey.shade600,
+          color: context.tema.pedra600,
         ),
       ),
     );
@@ -1485,12 +1496,12 @@ class _CardImageFallback extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: AppColors.surface2,
+      color: context.tema.superficie2,
       alignment: Alignment.center,
       child: Icon(
         Icons.fastfood_rounded,
         size: 30,
-        color: Colors.grey.shade400,
+        color: context.tema.pedra400,
       ),
     );
   }
@@ -1546,13 +1557,13 @@ class _SectionProductsScreen extends StatelessWidget {
     }
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: AppBar(
         title: Text(
           categoryLabel,
           style: const TextStyle(fontWeight: FontWeight.bold),
         ),
-        backgroundColor: AppColors.primary,
+        backgroundColor: context.tema.barraTopo,
         foregroundColor: Colors.white,
         elevation: 0,
         flexibleSpace: const DecoratedBox(
@@ -1640,15 +1651,15 @@ class _SectionProductCard extends StatelessWidget {
         context.select<RestaurantStore, bool>(
             (s) => s.temOpcoes(product.id));
     return Material(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(16),
+      color: context.tema.superficie,
+      borderRadius: BorderRadius.circular(context.tema.raioLg),
       child: InkWell(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(context.tema.raioLg),
         onTap: onTap,
         child: Container(
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            boxShadow: AppColors.shadowCard,
+            borderRadius: BorderRadius.circular(context.tema.raioLg),
+            boxShadow: context.tema.sombraCartao,
           ),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -1673,10 +1684,10 @@ class _SectionProductCard extends StatelessWidget {
                     children: [
                       Text(
                         product.name,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontWeight: FontWeight.w700,
                           fontSize: 14,
-                          color: Colors.black87,
+                          color: context.tema.tintaForte,
                         ),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
@@ -1722,7 +1733,7 @@ class _SectionProductCard extends StatelessWidget {
                             fontWeight: FontWeight.w600,
                             fontSize: 14,
                             color:
-                                product.price > 0 ? primaryColor : Colors.grey,
+                                product.price > 0 ? primaryColor : context.tema.pedra500,
                           ),
                         ),
                       ),
@@ -1738,7 +1749,7 @@ class _SectionProductCard extends StatelessWidget {
                 Container(
                   decoration: BoxDecoration(
                     color: (comingSoon || fechada)
-                        ? Colors.grey.shade400
+                        ? context.tema.pedra400
                         : primaryColor,
                     borderRadius: BorderRadius.circular(10),
                   ),
@@ -1814,12 +1825,12 @@ class _FoodPlaceholder extends StatelessWidget {
       width: 64,
       height: 64,
       decoration: BoxDecoration(
-        color: Colors.grey.shade100,
+        color: context.tema.pedra100,
         borderRadius: BorderRadius.circular(10),
       ),
       alignment: Alignment.center,
       child:
-          Icon(Icons.fastfood_rounded, size: 28, color: Colors.grey.shade400),
+          Icon(Icons.fastfood_rounded, size: 28, color: context.tema.pedra400),
     );
   }
 }
@@ -1858,15 +1869,15 @@ class _LegacyMenuItemCard extends StatelessWidget {
             ? showComingSoonBlockedSnackBar(context)
             : onAdd();
     return Material(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(16),
+      color: context.tema.superficie,
+      borderRadius: BorderRadius.circular(context.tema.raioLg),
       child: InkWell(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(context.tema.raioLg),
         onTap: tapAdd,
         child: Container(
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            boxShadow: AppColors.shadowCard,
+            borderRadius: BorderRadius.circular(context.tema.raioLg),
+            boxShadow: context.tema.sombraCartao,
           ),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
@@ -1878,10 +1889,10 @@ class _LegacyMenuItemCard extends StatelessWidget {
                     children: [
                       Text(
                         item.name,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontWeight: FontWeight.w700,
                           fontSize: 15,
-                          color: Colors.black87,
+                          color: context.tema.tintaForte,
                         ),
                       ),
                       const SizedBox(height: 4),
@@ -1906,7 +1917,7 @@ class _LegacyMenuItemCard extends StatelessWidget {
                       isFavorite ? Icons.favorite : Icons.favorite_border,
                       key: ValueKey(isFavorite),
                       size: 20,
-                      color: isFavorite ? Colors.red : Colors.grey.shade400,
+                      color: isFavorite ? context.tema.erroVivo : context.tema.pedra400,
                     ),
                   ),
                 ),
@@ -1914,7 +1925,7 @@ class _LegacyMenuItemCard extends StatelessWidget {
                 Container(
                   decoration: BoxDecoration(
                     color: (comingSoon || fechada)
-                        ? Colors.grey.shade400
+                        ? context.tema.pedra400
                         : primaryColor,
                     borderRadius: BorderRadius.circular(10),
                   ),
@@ -1951,21 +1962,21 @@ class _EmptyMenu extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(Icons.restaurant_menu_outlined,
-                size: 72, color: Colors.grey.shade300),
+                size: 72, color: context.tema.pedra300),
             const SizedBox(height: 16),
             Text(
               'Menu indisponível'.tr,
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
-                color: Colors.grey.shade600,
+                color: context.tema.pedra600,
               ),
             ),
             const SizedBox(height: 8),
             Text(
               'Este restaurante ainda não adicionou itens ao menu.'.tr,
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 13, color: Colors.grey.shade400),
+              style: TextStyle(fontSize: 13, color: context.tema.pedra400),
             ),
           ],
         ),

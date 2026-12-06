@@ -950,12 +950,12 @@ void main() {
       expect(kInterruptoresApp, contains('feature_pedido_ecra_bloqueado'));
     });
 
-    test('o SQL proposto cria o interruptor ligado, sem pisar o que lá estiver',
+    test('o SQL proposto cria o interruptor DESLIGADO, sem pisar o que lá estiver',
         () {
       final sql = File(
               'supabase/migrations/PROPOSTA_20261205_nota90_b11_pedido_ecra_bloqueado.sql')
           .readAsStringSync();
-      expect(sql, contains("('feature_pedido_ecra_bloqueado', 'true'::jsonb,"));
+      expect(sql, contains("('feature_pedido_ecra_bloqueado', 'false'::jsonb,"));
       expect(sql, contains("'cliente')"));
       expect(sql, contains('on conflict (key) do nothing'));
       // Só o interruptor: nada de dinheiro nem de tabelas protegidas.

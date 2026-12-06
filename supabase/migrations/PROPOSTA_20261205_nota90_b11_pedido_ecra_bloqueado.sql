@@ -3,7 +3,8 @@
 --
 -- O QUE FAZ
 --   Cria UMA linha em platform_settings: o interruptor
---   `feature_pedido_ecra_bloqueado`, ligado. Mais nada: nenhuma tabela, função,
+--   `feature_pedido_ecra_bloqueado`, DESLIGADO (regra da missão: só se liga
+--   depois de a app que o usa estar publicada nas 3 lojas). Mais nada: nenhuma tabela, função,
 --   política ou coluna nova.
 --
 -- PORQUÊ
@@ -21,6 +22,10 @@
 -- IDEMPOTENTE: correr outra vez não muda nada (on conflict do nothing), por
 -- isso nunca desfaz o que o admin tiver gravado no painel.
 --
+-- COMO SE LIGA (depois da app publicada nas 3)
+--   painel > Definições da plataforma > CLIENTE >
+--   feature_pedido_ecra_bloqueado = true.
+--
 -- COMO SE REVERTE
 --   Só desligar (recomendado): painel > Definições da plataforma > CLIENTE >
 --   feature_pedido_ecra_bloqueado = false. A app deixa de mostrar o aviso e
@@ -29,7 +34,7 @@
 --     delete from public.platform_settings where key = 'feature_pedido_ecra_bloqueado';
 
 insert into public.platform_settings (key, value, description, category)
-values ('feature_pedido_ecra_bloqueado', 'true'::jsonb,
+values ('feature_pedido_ecra_bloqueado', 'false'::jsonb,
         'Pedido na tela bloqueada (Android): enquanto o pedido do cliente está em andamento, o celular mostra um aviso fixo e silencioso com a barra de progresso e a hora prevista de chegada; tocar abre o acompanhamento. O aviso sai sozinho na entrega ou no cancelamento. Desligado: o app não mostra esse aviso e retira os que estiverem no celular. No iPhone e na web ainda não existe.',
         'cliente')
 on conflict (key) do nothing;

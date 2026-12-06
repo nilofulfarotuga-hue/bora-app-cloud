@@ -6,12 +6,12 @@ OK  o interruptor existe, uma só linha (aplicar duas vezes não duplica)
 OK  categoria cliente (aparece em Definições da plataforma > CLIENTE)
 OK  tem descrição para o painel e não é segredo
 OK  não mexeu em mais nenhuma linha (a que já lá estava ficou igual)
-OK  nasce LIGADO no servidor
-== o admin desliga no painel; PROPOSTA, 3.a vez
-== afirmacoes depois de desligado
+OK  nasce DESLIGADO no servidor
+== o admin liga no painel; PROPOSTA, 3.a vez
+== afirmacoes depois de ligado pelo admin
 OK  o interruptor existe, uma só linha (aplicar duas vezes não duplica)
 OK  categoria cliente (aparece em Definições da plataforma > CLIENTE)
 OK  tem descrição para o painel e não é segredo
 OK  não mexeu em mais nenhuma linha (a que já lá estava ficou igual)
-OK  o admin desligou e voltar a aplicar NÃO voltou a ligar
+OK  o admin ligou e voltar a aplicar NÃO voltou a desligar
 == fim: base prova_b11 apagada

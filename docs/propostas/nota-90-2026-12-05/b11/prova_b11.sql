@@ -1,6 +1,6 @@
 -- B11 · PROVA no servidor (Postgres 16 local, base descartável).
 -- Corre em dois tempos (ver correr_prova.sh): depois da PROPOSTA aplicada duas
--- vezes (tempo_um=true) e depois de o admin desligar e a PROPOSTA correr de novo
+-- vezes (tempo_um=true) e depois de o admin ligar e a PROPOSTA correr de novo
 -- (tempo_um=false). Cada linha "OK ..." é uma afirmação verificada; a primeira que
 -- falhar pára tudo com erro.
 \set ON_ERROR_STOP on
@@ -39,11 +39,11 @@ select pg_temp.ok(
 \if :tempo_um
 select pg_temp.ok(
   (select value from public.platform_settings
-    where key = 'feature_pedido_ecra_bloqueado') = 'true'::jsonb,
-  'nasce LIGADO no servidor');
+    where key = 'feature_pedido_ecra_bloqueado') = 'false'::jsonb,
+  'nasce DESLIGADO no servidor');
 \else
 select pg_temp.ok(
   (select value from public.platform_settings
-    where key = 'feature_pedido_ecra_bloqueado') = 'false'::jsonb,
-  'o admin desligou e voltar a aplicar NÃO voltou a ligar');
+    where key = 'feature_pedido_ecra_bloqueado') = 'true'::jsonb,
+  'o admin ligou e voltar a aplicar NÃO voltou a desligar');
 \endif

@@ -3,7 +3,7 @@
 #   bash docs/propostas/nota-90-2026-12-05/b11/correr_prova.sh
 # Cria a base descartável prova_b11, monta a base de brincar, aplica a PROPOSTA
 # DUAS vezes (prova que é idempotente), corre as afirmações, simula o admin a
-# desligar o interruptor no painel, aplica a PROPOSTA uma 3.ª vez e confirma que
+# ligar o interruptor no painel, aplica a PROPOSTA uma 3.ª vez e confirma que
 # a escolha do admin ficou. No fim apaga a base.
 set -euo pipefail
 aqui="$(cd "$(dirname "$0")" && pwd)"
@@ -19,11 +19,11 @@ echo "== PROPOSTA, 2.a vez (idempotente)"
 pg "-d prova_b11" < "$proposta"
 echo "== afirmacoes"
 pg "-d prova_b11 -v tempo_um=true" < "$aqui/prova_b11.sql"
-echo "== o admin desliga no painel; PROPOSTA, 3.a vez"
-# Só na base descartável: imita o que o painel grava ao desligar.
-pg "-d prova_b11 -c \"update public.platform_settings set value = 'false'::jsonb where key = 'feature_pedido_ecra_bloqueado'\""
+echo "== o admin liga no painel; PROPOSTA, 3.a vez"
+# Só na base descartável: imita o que o painel grava ao ligar.
+pg "-d prova_b11 -c \"update public.platform_settings set value = 'true'::jsonb where key = 'feature_pedido_ecra_bloqueado'\""
 pg "-d prova_b11" < "$proposta"
-echo "== afirmacoes depois de desligado"
+echo "== afirmacoes depois de ligado pelo admin"
 pg "-d prova_b11 -v tempo_um=false" < "$aqui/prova_b11.sql"
 pg "-d postgres -c 'drop database if exists prova_b11'" >/dev/null
 echo "== fim: base prova_b11 apagada"

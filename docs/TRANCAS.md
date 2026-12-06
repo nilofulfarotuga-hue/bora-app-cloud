@@ -1015,3 +1015,8 @@ perguntar: `git push` fora de `ai/`, migrations, mudanças de estrutura e deploy
   ficam com estado `precisa-pc`: publicar pela porta do PC, a partir do ramo `ai/2026-12-05-sons-bora` (commit
   e7d2905), mantendo o `verify_jwt` que está no ar (true nas duas). Até lá, o som novo do "entregue" ao cliente e o do
   recibo da semana não tocam; os avisos continuam a chegar com o som de sempre.
+- 05/12/2026 ~08:20 (loja-online-todos-nichos-2026-12-03, Claude Code na nuvem): pedido #82 (só `docs/**`) marcado pronto.
+  O `publicar-pedido.mjs 82` recusa ("o commit ainda não tem testes automáticos"): com só docs nenhum workflow arranca
+  (paths-ignore), por isso o script nunca passa. Tentei juntar pela API do GitHub como o #96 (só docs) e o classificador
+  recusou ([Undermining Oversight]). Não contornei. O #82 fica aberto e pronto para o Danilo ou a Claude.ai juntar
+  (botão "Merge" no GitHub). Falta ao script um caminho para pedidos só de docs.

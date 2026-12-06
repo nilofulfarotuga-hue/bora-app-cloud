@@ -1,0 +1,385 @@
+{
+ "slug": "viagem-bagagem",
+ "subcategorias": {
+  "organizacao-mala": [
+   {
+    "pid": "82074080-6E79-4866-B3A7-D9A60F0B47E0",
+    "nome": "Portable Travel Luggage Packing Cubes",
+    "listed": 1181,
+    "preco": "1.47 -- 1.67",
+    "tamanhos": false
+   },
+   {
+    "pid": "31392F67-9892-4379-9B21-1D920A8D1FAE",
+    "nome": "Portable Shoe Bags Waterproof Travel Shoe Bag Trolley Underwear",
+    "listed": 944,
+    "preco": "2.65",
+    "tamanhos": false
+   },
+   {
+    "pid": "2603171149031616200",
+    "nome": "Compressible Travel Storage Bags Set - 6-Piece Luggage Organizers For Compartmentalized Packing Cubes",
+    "listed": 336,
+    "preco": "3.10 -- 4.44",
+    "tamanhos": false
+   },
+   {
+    "pid": "1440564545134399488",
+    "nome": "Travel Compression Storage Bag Waterproof Nylon",
+    "listed": 281,
+    "preco": "2.28 -- 7.48",
+    "tamanhos": true
+   },
+   {
+    "pid": "1534139353864351744",
+    "nome": "Travel Shoe Bag Portable Storage Box Dust-proof Portable",
+    "listed": 228,
+    "preco": "0.92 -- 2.70",
+    "tamanhos": true
+   },
+   {
+    "pid": "DE6B64BE-FBAE-426A-A64F-43B0D82DDA36",
+    "nome": "Travel storage bag shoe storage bag",
+    "listed": 202,
+    "preco": "1.58 -- 3.16",
+    "tamanhos": true
+   },
+   {
+    "pid": "1752620057236086784",
+    "nome": "Travel Can Be Compression Storage Bag Suit With Shoe Bag Mesh Visual Luggage Organizing",
+    "listed": 139,
+    "preco": "5.04 -- 9.78",
+    "tamanhos": false
+   },
+   {
+    "pid": "1393457685470515200",
+    "nome": "Moisture Proof Travel Shoe Bag Transparent Shoe Bag Dust-Proof Shoe Bag Shoe Storage Shoe Bag Boot Finishing Bag Shoe Cover",
+    "listed": 136,
+    "preco": "0.98 -- 2.48",
+    "tamanhos": true
+   },
+   {
+    "pid": "1409785887499358208",
+    "nome": "Portable Folding Shoe Bag, Travel Storage Bag",
+    "listed": 62,
+    "preco": "0.61",
+    "tamanhos": false
+   },
+   {
+    "pid": "1680030527069364224",
+    "nome": "Travel Compression Mesh Storage Bag Suit Combination",
+    "listed": 30,
+    "preco": "10.09 -- 16.00",
+    "tamanhos": false
+   },
+   {
+    "pid": "1535182619825156096",
+    "nome": "Travel Storage Bag Suit Portable And Compression",
+    "listed": 18,
+    "preco": "3.13 -- 4.42",
+    "tamanhos": false
+   },
+   {
+    "pid": "2611181213041630500",
+    "nome": "8 Piece Compression Travel Packing Cubes - Mesh Drawstring Organizer Bags for Luggage Sorting Toiletries and Cosmetics",
+    "listed": 12,
+    "preco": "3.42",
+    "tamanhos": false
+   }
+  ],
+  "conforto-viagem": [
+   {
+    "pid": "1474991593315504128",
+    "nome": "Travel Neck Pillow Non-Deformed Airplane Pillow Travel Neck Cushion Durable U-Shaped Travel Memory Cotton Nap Neck Pillow",
+    "listed": 3914,
+    "preco": "3.10 -- 21.47",
+    "tamanhos": false
+   },
+   {
+    "pid": "594DC3B4-B13C-491A-9516-2332DE73A431",
+    "nome": "Travel pillow foam particle pillow u-shapedcervical neck pillow lumbar pillow",
+    "listed": 1239,
+    "preco": "3.73 -- 3.85",
+    "tamanhos": false
+   },
+   {
+    "pid": "9A645A95-FDEB-403D-83DC-45E0B34FB593",
+    "nome": "Slow Rebound Sponge Sleep Eye Mask",
+    "listed": 629,
+    "preco": "3.37",
+    "tamanhos": false
+   },
+   {
+    "pid": "479E2C57-73CA-4F63-B77E-6ABC5B2F32D5",
+    "nome": "Neck Pillow Travel Pillow",
+    "listed": 604,
+    "preco": "5.23 -- 5.40",
+    "tamanhos": false
+   },
+   {
+    "pid": "1410063618946502656",
+    "nome": "Silk Eye Mask Silk Eye Mask Sleep Eye Mask Ice Cube",
+    "listed": 292,
+    "preco": "4.38 -- 23.28",
+    "tamanhos": false
+   },
+   {
+    "pid": "34D7CB94-1592-438E-AD3A-6C8F2FDC6E1C",
+    "nome": "Blackout sleep beauty eye mask",
+    "listed": 205,
+    "preco": "0.81 -- 0.84",
+    "tamanhos": false
+   },
+   {
+    "pid": "1397526565356703744",
+    "nome": "3D Eye Mask, Earplugs, Nose Protection, Eye Mask, Sleep Blackout",
+    "listed": 200,
+    "preco": "0.45 -- 8.89",
+    "tamanhos": false
+   },
+   {
+    "pid": "A9D6456C-3FB5-4D77-ABDC-2DC3F1757AB7",
+    "nome": "Portable jet pillow travel inflatable pillow neck pillow",
+    "listed": 180,
+    "preco": "0.59",
+    "tamanhos": false
+   },
+   {
+    "pid": "1721805942188154880",
+    "nome": "Eye Fatigue Blackout Sleep Eye Mask",
+    "listed": 173,
+    "preco": "7.79",
+    "tamanhos": false
+   },
+   {
+    "pid": "1414094985904656384",
+    "nome": "Travel Neck Pillow",
+    "listed": 138,
+    "preco": "0.87 -- 0.99",
+    "tamanhos": false
+   },
+   {
+    "pid": "2411190532531619600",
+    "nome": "U-shape Pillow Neck Pillow Nap Travel Pillow Neck Pillow",
+    "listed": 132,
+    "preco": "2.46",
+    "tamanhos": false
+   },
+   {
+    "pid": "1729802385800826880",
+    "nome": "Silk Blackout Eye Mask Sleep Eye Mask",
+    "listed": 110,
+    "preco": "6.14 -- 14.72",
+    "tamanhos": false
+   }
+  ],
+  "seguranca-mala": [
+   {
+    "pid": "1624607285005791232",
+    "nome": "Tourism Luggage Zipper Lock Plastic TSA Code Lock",
+    "listed": 255,
+    "preco": "1.66",
+    "tamanhos": false
+   },
+   {
+    "pid": "2407160535171600700",
+    "nome": "External Luggage Strap With Multifunctional Elastic Buckle",
+    "listed": 142,
+    "preco": "0.64 -- 0.69",
+    "tamanhos": false
+   },
+   {
+    "pid": "1634097309116018688",
+    "nome": "New Products Luggage Tag Leather Name",
+    "listed": 132,
+    "preco": "0.65",
+    "tamanhos": false
+   },
+   {
+    "pid": "1744620225926008832",
+    "nome": "Key TSA Lock Luggage And Suitcase Padlock With Password Required",
+    "listed": 85,
+    "preco": "1.71",
+    "tamanhos": false
+   },
+   {
+    "pid": "1415295247579222016",
+    "nome": "Luggage Strap Luggage Tag Suitcase Checked Cross Luggage Strap",
+    "listed": 65,
+    "preco": "1.73",
+    "tamanhos": false
+   },
+   {
+    "pid": "1577998642798145536",
+    "nome": "Aluminum Alloy Luggage Tag Tag Luggage Boarding Pass Metal Check-in Tag",
+    "listed": 61,
+    "preco": "0.49",
+    "tamanhos": false
+   },
+   {
+    "pid": "1430742215432474624",
+    "nome": "Luggage Tag Trolley Bag Luggage Tag",
+    "listed": 56,
+    "preco": "0.74",
+    "tamanhos": false
+   },
+   {
+    "pid": "1547849520900485120",
+    "nome": "Apricot Luggage Tag Travel Luggage Tag",
+    "listed": 43,
+    "preco": "3.14 -- 6.30",
+    "tamanhos": false
+   },
+   {
+    "pid": "35F7A48E-752B-4A19-A267-C67DC5D8E9E3",
+    "nome": "PU printed luggage tag",
+    "listed": 42,
+    "preco": "3.24",
+    "tamanhos": false
+   },
+   {
+    "pid": "9D9D80B2-D4FB-4EEF-895A-561FFB68C382",
+    "nome": "Trolley luggage strap",
+    "listed": 41,
+    "preco": "9.72",
+    "tamanhos": false
+   },
+   {
+    "pid": "84272DF3-62A8-4F80-8890-9901B8F60796",
+    "nome": "Cross Luggage Belt TSA Customs Code Lock",
+    "listed": 26,
+    "preco": "1.25 -- 6.14",
+    "tamanhos": false
+   },
+   {
+    "pid": "2502050236391611400",
+    "nome": "TSA Lock Luggage And Suitcase Storage",
+    "listed": 18,
+    "preco": "1.71",
+    "tamanhos": false
+   }
+  ],
+  "arrumacao-viagem": [
+   {
+    "pid": "2602260256371600200",
+    "nome": "4 In 1 Travel Dispenser Portable Travel Bottles Leak Proof Leakproof Travel Container For Perfume Shampoo Conditioner Lotion",
+    "listed": 1004,
+    "preco": "2.95 -- 8.85",
+    "tamanhos": false
+   },
+   {
+    "pid": "4D1BE6CD-1C82-4120-9FC7-16368610764C",
+    "nome": "Large Capacity Foldable Travel Bag Nylon Waterproof Gym Duffel Bag Folding Traveling Clothes Storage Organizer",
+    "listed": 523,
+    "preco": "1.19 -- 2.67",
+    "tamanhos": true
+   },
+   {
+    "pid": "1732394123707035648",
+    "nome": "Men's Toiletry Bag Travel Skincare Storage",
+    "listed": 452,
+    "preco": "1.68",
+    "tamanhos": false
+   },
+   {
+    "pid": "7670B4F6-862B-4F2E-B78C-6B7337DC494F",
+    "nome": "Travel Cosmetic & Toiletry Organizer Bag",
+    "listed": 424,
+    "preco": "1.61 -- 4.21",
+    "tamanhos": true
+   },
+   {
+    "pid": "FA3ADCFD-7424-4A20-9A2E-E101F716267D",
+    "nome": "4-in-1 Travel Bottles Organizer",
+    "listed": 344,
+    "preco": "5.52 -- 5.69",
+    "tamanhos": false
+   },
+   {
+    "pid": "1405698787921498112",
+    "nome": "Travel Passport Cover Waterproof Passport Holder Holder",
+    "listed": 209,
+    "preco": "3.85 -- 5.5",
+    "tamanhos": false
+   },
+   {
+    "pid": "1757964654749429760",
+    "nome": "Leather Large Capacity Travel Toiletry Bag",
+    "listed": 186,
+    "preco": "0.71 -- 2.55",
+    "tamanhos": true
+   },
+   {
+    "pid": "B30B260F-4BE3-4ECA-B353-6858FA4311DC",
+    "nome": "Foldable duffel bag",
+    "listed": 169,
+    "preco": "4.84 -- 7.72",
+    "tamanhos": true
+   },
+   {
+    "pid": "1365629399113797632",
+    "nome": "Hanging Foldable Storage Bag For Travel Toiletry Bag",
+    "listed": 164,
+    "preco": "1.39 -- 3.19",
+    "tamanhos": true
+   },
+   {
+    "pid": "F5B14197-88CE-4074-ACCF-5FCA54E47B3E",
+    "nome": "Premium Travel Passport Holder",
+    "listed": 161,
+    "preco": "1.93",
+    "tamanhos": false
+   },
+   {
+    "pid": "1403275093722927104",
+    "nome": "Multifunctional Card Holder, Overseas Travel Passport Holder, RFID Anti-theft Brush, Waterproof Travel Passport Holder",
+    "listed": 122,
+    "preco": "4.37",
+    "tamanhos": false
+   },
+   {
+    "pid": "1410417147020185600",
+    "nome": "Leather Passport Case Passport Case Passport Holder",
+    "listed": 111,
+    "preco": "0.48 -- 0.73",
+    "tamanhos": false
+   }
+  ]
+ },
+ "fora": [
+  "1554061938051788800 — saco de compressão elétrico",
+  "2511180227221612900 — saco de vácuo com faixa de preço que sugere bomba incluída",
+  "2611230201311610100 — saco com bomba de vácuo",
+  "1938535090964254722 — productType 5 (stock pequeno nos EUA)",
+  "2082362085013733377 — productType 4, stock 6565",
+  "1730420604353916928 — almofada com 'tecido magnético' (alegação terapêutica)",
+  "1863843621863575552 — productType 4",
+  "2411160154211602600 — almofada com desenho animado",
+  "EB69BD63-1E0B-44F8-96AB-B49983291F7D — almofada-peluche com 'aniões'",
+  "DCF0E205-CCEB-43BF-BA4F-A97DFEF0529A — almofada 'de massagem' (pode ser elétrica)",
+  "FA9BC41A-DE2C-45CE-888E-C44F63B6A94C — almofada personalizada, nome confuso",
+  "2090269137471045634 — almofada-peluche (coruja), productType 4",
+  "1432531363285831680 — almofada de 28,65 USD, cara para o nicho",
+  "1685939314720514048 — massajador de olhos elétrico",
+  "1643187244762664960 — máscara com nebulização (eletrónica)",
+  "1616299723571343360 — máscara aquecida (eletrónica)",
+  "47BDDAA8-569B-489D-A588-72BE84FDFE32 — máscara aquecida (eletrónica)",
+  "1797088571178889216 — máscara de vapor autoaquecida (químico)",
+  "1747091573038391296 — máscara de vapor autoaquecida (químico)",
+  "10BE812D-BC77-4394-BAD0-40F7DD946959 — 'pelo de coelho' (material duvidoso)",
+  "1376742733812731904 — productType 7 (personalizado)",
+  "1532332635014574080 — productType 7 (personalizado)",
+  "1670306671224168448 — etiqueta com desenho animado",
+  "1451817110878687232 — etiqueta infantil (avião fofo)",
+  "2087028268897132545 — productType 5",
+  "2089902887504683010 — productType 5",
+  "11A6E961-2B64-4D6D-B171-9128A3E942FB — edição com símbolo nacional (Israel)",
+  "1568084610570407936 — productType 4 (todos os sacos dobráveis tipo 4 ficam fora)",
+  "DEADFC44-3B13-44C0-A784-3961D5BF10B1 — garrafa de água, não é frasco de viagem",
+  "1654377365398626304 — garrafa de água dobrável, não é frasco de viagem",
+  "todos os resultados de 'luggage scale' — balanças eletrónicas",
+  "todos os resultados de 'universal travel adapter' — adaptadores/carregadores (eletrónica, Anker/Baseus são marcas)",
+  "malas rígidas com TSA (2030…, 2052…, 2060…) — productType 5, 67–141 USD, stock < 250",
+  "cubos de gelo, doces e brinquedos de 'packing cubes' — lixo da pesquisa"
+ ]
+}

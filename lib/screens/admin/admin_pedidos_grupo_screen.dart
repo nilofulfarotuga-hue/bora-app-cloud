@@ -1,8 +1,9 @@
 // PAINEL ADMIN (PT-BR) — Pedidos em grupo (nota-90-2026-12-05 · B13).
 // Um cliente abre um grupo em uma loja, manda o link, cada pessoa junta os seus
 // pratos e quem abriu paga um pedido só. Aqui o admin vê os grupos (loja, quem
-// abriu, quantas pessoas, estado e o pedido que saiu dali), cancela um grupo
-// que ficou preso e liga ou desliga a função (chave feature_pedido_grupo).
+// abriu, quantas pessoas, estado e o pedido que saiu dali), exporta a lista em
+// CSV, cancela um grupo que ficou preso e liga ou desliga a função (chave
+// feature_pedido_grupo).
 // Nada aqui mexe em preço, taxa ou pagamento.
 import 'dart:async';
 
@@ -10,6 +11,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../config/app_colors.dart';
+import '../../services/admin_export_service.dart';
 import '../../utils/euros.dart';
 import '../../widgets/bora/bora_screen_app_bar.dart';
 import 'admin_order_detail_screen.dart';
@@ -21,6 +23,7 @@ class AdminPedidosGrupoScreen extends StatefulWidget {
     this.configurar,
     this.cancelar,
     this.abrirPedido,
+    this.exportar,
   });
 
   /// Só para testes: respostas sem ir ao servidor.
@@ -28,6 +31,26 @@ class AdminPedidosGrupoScreen extends StatefulWidget {
   final Future<Map<String, dynamic>> Function(bool ligado)? configurar;
   final Future<Map<String, dynamic>> Function(String grupoId)? cancelar;
   final void Function(String pedidoId)? abrirPedido;
+
+  /// Só para testes: recebe o CSV em vez de abrir a folha de partilha.
+  final Future<void> Function(String nomeFicheiro, List<String> colunas,
+      List<List<dynamic>> linhas)? exportar;
+
+  /// Colunas do CSV exportado (as mesmas chaves que o servidor devolve).
+  static const colunasCsv = [
+    'id', 'codigo', 'loja', 'anfitriao', 'pessoas', 'itens', 'estado',
+    'pedido_id', 'pedido_estado', 'criado_em', 'prazo',
+    'limite_por_pessoa_cents',
+  ];
+
+  /// Uma linha do CSV por grupo; o estado vai também em palavras.
+  static List<List<dynamic>> linhasCsv(List<Map<String, dynamic>> grupos) =>
+      grupos
+          .map((g) => [
+                ...colunasCsv.map((c) => g[c] ?? ''),
+                estadoEmTexto(g['estado'] as String?),
+              ])
+          .toList();
 
   /// O estado em palavras, com o que ele quer dizer.
   static String estadoEmTexto(String? estado) => switch (estado) {
@@ -130,6 +153,36 @@ class _AdminPedidosGrupoScreenState extends State<AdminPedidosGrupoScreen> {
             : _rpc('admin_pedido_grupo_cancelar', {'p_grupo_id': id}));
   }
 
+  List<Map<String, dynamic>> _grupos(Map<String, dynamic> d) =>
+      ((d['grupos'] as List?) ?? const [])
+          .whereType<Map>()
+          .map((g) => Map<String, dynamic>.from(g))
+          .toList();
+
+  Future<void> _exportar() async {
+    final d = _dados;
+    if (d == null) return;
+    final grupos = _grupos(d);
+    if (grupos.isEmpty) return;
+    final nome =
+        'bora_pedidos_grupo_${DateTime.now().toIso8601String().substring(0, 10)}.csv';
+    final colunas = [
+      ...AdminPedidosGrupoScreen.colunasCsv,
+      'estado_em_palavras',
+    ];
+    final linhas = AdminPedidosGrupoScreen.linhasCsv(grupos);
+    try {
+      if (widget.exportar != null) {
+        await widget.exportar!(nome, colunas, linhas);
+      } else {
+        await AdminExportService.instance
+            .exportCsv(filename: nome, headers: colunas, rows: linhas);
+      }
+    } catch (e) {
+      if (mounted) setState(() => _erroAcao = 'Não deu para exportar: ${_motivo(e)}');
+    }
+  }
+
   void _abrirPedido(String pedidoId) {
     if (widget.abrirPedido != null) return widget.abrirPedido!(pedidoId);
     Navigator.of(context).push(MaterialPageRoute<void>(
@@ -152,7 +205,17 @@ class _AdminPedidosGrupoScreenState extends State<AdminPedidosGrupoScreen> {
     final d = _dados;
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: const BoraScreenAppBar(title: 'Pedidos em grupo'),
+      appBar: BoraScreenAppBar(
+        title: 'Pedidos em grupo',
+        actions: [
+          IconButton(
+            key: const Key('admin_grupo_exportar'),
+            tooltip: 'Exportar CSV',
+            icon: const Icon(Icons.download),
+            onPressed: d == null || _grupos(d).isEmpty ? null : _exportar,
+          ),
+        ],
+      ),
       body: _erro != null
           ? Center(
               child: Padding(
@@ -181,10 +244,7 @@ class _AdminPedidosGrupoScreenState extends State<AdminPedidosGrupoScreen> {
   }
 
   List<Widget> _corpo(Map<String, dynamic> d) {
-    final grupos = ((d['grupos'] as List?) ?? const [])
-        .whereType<Map>()
-        .map((g) => Map<String, dynamic>.from(g))
-        .toList();
+    final grupos = _grupos(d);
     return [
       const Text(
         'O cliente abre um grupo em uma loja e manda o link (pelo WhatsApp, por exemplo). '

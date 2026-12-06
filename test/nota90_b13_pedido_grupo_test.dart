@@ -1395,6 +1395,7 @@ void main() {
       Future<Map<String, dynamic>> Function(bool)? configurar,
       Future<Map<String, dynamic>> Function(String)? cancelar,
       void Function(String)? abrirPedido,
+      Future<void> Function(String, List<String>, List<List<dynamic>>)? exportar,
     }) async {
       await t.binding.setSurfaceSize(const Size(480, 2000));
       addTearDown(() => t.binding.setSurfaceSize(null));
@@ -1404,10 +1405,43 @@ void main() {
           configurar: configurar,
           cancelar: cancelar,
           abrirPedido: abrirPedido,
+          exportar: exportar,
         ),
       ));
       await t.pumpAndSettle();
     }
+
+    testWidgets('exporta a lista em CSV: uma linha por grupo, estado em palavras', (t) async {
+      String? nome;
+      List<String>? colunas;
+      List<List<dynamic>>? linhas;
+      await abrir(t, exportar: (n, c, l) async {
+        nome = n;
+        colunas = c;
+        linhas = l;
+      });
+      await t.tap(find.byKey(const Key('admin_grupo_exportar')));
+      await t.pumpAndSettle();
+      expect(nome, startsWith('bora_pedidos_grupo_'));
+      expect(nome, endsWith('.csv'));
+      expect(colunas, containsAll(['loja', 'anfitriao', 'pessoas', 'estado', 'pedido_id']));
+      expect(colunas!.last, 'estado_em_palavras');
+      expect(linhas, hasLength(2));
+      final l0 = linhas![0];
+      expect(l0[colunas!.indexOf('loja')], 'Tasca do Zé');
+      expect(l0[colunas!.indexOf('pessoas')], 3);
+      expect(l0.last, startsWith('Aberto'));
+      final l1 = linhas![1];
+      expect(l1[colunas!.indexOf('pedido_id')], 'ped-77');
+      expect(l1[colunas!.indexOf('prazo')], '');
+      expect(l1.last, 'Pedido feito');
+    });
+
+    testWidgets('sem grupos o exportar fica apagado', (t) async {
+      await abrir(t, carregar: () async => {'ok': true, 'ligado': false, 'grupos': []});
+      final b = t.widget<IconButton>(find.byKey(const Key('admin_grupo_exportar')));
+      expect(b.onPressed, isNull);
+    });
 
     testWidgets('lista: loja, quem abriu, pessoas, estado e o pedido que gerou', (t) async {
       final pedidos = <String>[];

@@ -25,7 +25,7 @@ como todos os tokens dados por `add_tokens`.
 | Mesmo telemóvel / mesmo aparelho | pagava | **não conta** (fica registado com o motivo, visível no painel) |
 | Mesma morada de entrega (06/12) | pagava | **não conta**: 1.º pedido do amigo a menos de `referral_mesma_morada_metros` (50 m) de onde quem convida recebe pedidos (`mesma_morada`) ou de onde outro amigo que já contou recebeu o pedido do prémio (`morada_repetida`); sem coordenadas, compara o texto da morada |
 | Muitos convites da mesma pessoa (06/12) | pagava | a partir de `referral_revisao_acima_de` (**5**) convites pagos à mesma pessoa, cada convite novo dela fica **EM REVISÃO**: só é pago quando o admin carrega em "Aprovar" (com motivo; passa outra vez por todas as regras e tetos) |
-| Pedido do prémio reembolsado/cancelado depois (06/12) | os tokens ficavam | o convite aparece no painel em "Prémios a retirar"; "Retirar prémio" tira os tokens pela função oficial `admin_revoke_token_grant` (o que já foi gasto não volta e fica contado) |
+| Pedido do prémio reembolsado/cancelado depois (06/12) | os tokens ficavam | o convite aparece no painel em "Prémios a retirar"; "Retirar prémio" tira **o que sobra do prémio** pela função oficial `admin_revoke_token_grant`, mesmo quando a pessoa gastou só uma parte (segue o troco e as devoluções, ver secção 3, ponto 5); o que foi mesmo gasto em pedidos não volta e fica contado com o valor certo |
 | Convidar-se a si próprio | recusado no registo | recusado no registo e outra vez na hora de pagar |
 | Conta de demonstração ou de teste (quem convida ou o amigo) | pagava (há 2 códigos de convite de contas de demonstração em produção) | **não conta** (`conta_demo`), pela mesma regra do check-in diário (`is_demo_user`) |
 | Conta antiga (já com pedidos entregues) a usar um código | aceitava | recusado (`conta_antiga`) |
@@ -118,9 +118,37 @@ a pagar 5 € em vez de 0,50 € e não fica nenhum dia sem teto.
    de 5 convites pagos (a aprovação fica escrita e não fura tetos nem o antifraude).
    Prova local: `prova_a2_correcoes.sql`, secções K1 (revisão), K2 (mesma morada) e K3 (retirar).
 
-Saída completa da prova: `docs/propostas/nota-90-2026-12-05/a2/saida_prova.txt` (160 afirmações "OK": as 74 do
-implementador, as do revisor de dinheiro — fronteiras, corridas em duas ligações e reversão — e, de 06/12, 35 das
-correções (`prova_a2_correcoes.sql`), incluindo o bloco em rollback do fim da proposta:
+5. **(06/12, 2.ª ronda do revisor de dinheiro) Retirar o prémio depois de a pessoa gastar SÓ UMA PARTE.**
+   O revisor tinha razão: a 1.ª versão de `admin_convite_retirar_premio` olhava só para as linhas
+   `referral-ref-<convite>` / `referral-inv-<convite>`. Em produção (SELECT de 06/12/2026 às funções
+   `consumir_tokens_do_pedido` e `consume_tokens`) gastar parte de um crédito marca a linha INTEIRA `is_used=true` e
+   cria uma linha nova com o resto (o "troco"), sem `source_order_id`; e `devolver_tokens_do_pedido` devolve numa
+   linha nova (`pedido_tokens_gastos.devolvido_token_id`). Como o cliente só pode usar metade do valor em tokens,
+   gastar só parte é o caso normal. Resultado antigo (refutação do revisor): a amiga recebe 1000, gasta 300, o pedido
+   é reembolsado, o retirar dizia `tokens_ja_gastos: 1000` e a amiga ficava com 700 tokens (3,50 €) pagos pela Bora.
+   A afirmação antiga "o que o cliente já gastou fica contado à parte" estava errada nesse caso.
+   Fechado por: o retirar segue agora a família inteira de cada crédito do prémio: o troco (mesma pessoa, papel e
+   validade, sem `source_order_id`, nascido na mesma transação em que a linha mãe foi gasta e, quando há registo em
+   `pedido_tokens_gastos`, a valer exatamente o crédito menos o gasto) e as devoluções (`devolvido_token_id`). Todas
+   as linhas da família ainda por usar e dentro da validade saem, cada uma inteira, pela função OFICIAL
+   `admin_revoke_token_grant` (cada linha é só do prémio: nunca sai um token que não seja dele, por exemplo do
+   check-in). O admin lê `tokens_retirados`, `tokens_ja_gastos` (= prémio - retirado - expirado, o que foi mesmo
+   usado em pedidos) e `tokens_expirados`. Antes de seguir a família trancam-se as linhas por usar das duas pessoas
+   (`FOR UPDATE`), as mesmas que um gasto em curso tranca. Não se escreve em `bora_tokens` fora da função oficial nem
+   se mexe nas funções de gastar.
+   Prova local: `prova_a2_correcoes.sql`, secção K4, com cópias fiéis de produção (md5 conferido) de
+   `consumir_tokens_do_pedido`, `consume_tokens`, `devolver_tokens_do_pedido` e `get_user_tokens` e da tabela
+   `pedido_tokens_gastos`: (a) a amiga gasta 300 num pedido e quem convida 400 pela app antiga, reembolso: saem 1300,
+   lê-se 700 gastos, as duas contas ficam a 0; (b) a amiga gasta 300 e depois 200 (o troco parte-se duas vezes), o
+   pedido dos 300 é cancelado e devolvido, e tem 55 tokens do check-in: saem 1800 (500 + 300 + 1000 de quem
+   convida), lê-se 200 gastos e ficam-lhe só os 55 do check-in.
+   Limite que fica: se um dia a mesma transação gastar duas linhas da MESMA pessoa com a MESMA validade ao
+   microssegundo, o troco pode ser atribuído à linha errada; com os prémios isto não acontece (cada prémio nasce na
+   sua transação, com validade própria).
+
+Saída completa da prova: `docs/propostas/nota-90-2026-12-05/a2/saida_prova.txt` (175 afirmações "OK": as 74 do
+implementador, as do revisor de dinheiro — fronteiras, corridas em duas ligações e reversão — e, de 06/12, 49 das
+correções (`prova_a2_correcoes.sql`, 14 delas da secção K4), incluindo o bloco em rollback do fim da proposta:
 `tokens de quem convida: +1000 | tokens do amigo: +1000`, 2.ª avaliação `ja_tratado`). As secções de antes correm com
 a revisão a 0, porque provam os tetos com 7 e 20 convites pagos à mesma pessoa; a K1 liga-a e prova-a. Cada tranca
 foi tirada à vez numa cópia da proposta e a prova falhou de todas as vezes (as provas mordem); a 06/12 tirou-se a
@@ -131,7 +159,8 @@ revisão e a verificação da morada, uma de cada vez, e a prova falhou nas duas
 - **Reembolso depois de entregue (06/12):** o convite aparece em "Prémios a retirar" e o admin retira os tokens com
   um toque. **Não é automático** de propósito: a única função oficial que retira um crédito de tokens é
   `admin_revoke_token_grant` (precisa de admin); um gatilho novo a escrever em `bora_tokens` seria mexer na zona
-  protegida dos tokens. Os tokens que a pessoa já gastou num pedido não voltam (ficam contados em "já gastos").
+  protegida dos tokens. Os tokens que a pessoa já gastou num pedido não voltam (ficam contados em "já gastos", com
+  o valor certo); o resto, mesmo partido em troco ou devolvido, sai.
 - **"Mesmo cartão":** continua por fazer. Em produção (SELECT de 06/12/2026) a tabela `orders` não guarda a impressão
   do cartão (`fingerprint`): só `payment_intent_id`. Para a ter era preciso pedi-la à Stripe dentro do
   `stripe-webhook` ou das funções de pagamento (zona protegida). Fica para o dono decidir. Hoje: 62 dos 119 pedidos

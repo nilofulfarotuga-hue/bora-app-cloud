@@ -403,7 +403,7 @@ class _AdminConviteLinkTabState extends State<AdminConviteLinkTab> {
 
   Future<void> _retirar(String inviteId) async {
     final motivo = await _pedirMotivo('Retirar prêmio',
-        'Os tokens do prêmio saem das duas contas pela função oficial de tokens. O que a pessoa já gastou não volta e fica contado. Fica registrado quem retirou e por quê.');
+        'Sai das duas contas o que sobra do prêmio, pela função oficial de tokens. O que a pessoa já gastou não volta e fica contado. Fica registrado quem retirou e por quê.');
     if (motivo == null) return;
     await _fazer(() async {
       final retirar = widget.retirarPremio ??

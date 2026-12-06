@@ -312,24 +312,24 @@ signed_up
 t
 
 OK  REVERTER (só as funções): o programa volta ao que era em produção, com o erro conhecido (100 + 100 tokens)
-psql:/tmp/tmp.p73kL8VFgL:169: NOTICE:  column "premio_estado" of relation "referral_invites" already exists, skipping
-psql:/tmp/tmp.p73kL8VFgL:169: NOTICE:  column "premio_motivo" of relation "referral_invites" already exists, skipping
-psql:/tmp/tmp.p73kL8VFgL:169: NOTICE:  column "premio_pedido_id" of relation "referral_invites" already exists, skipping
-psql:/tmp/tmp.p73kL8VFgL:169: NOTICE:  column "premio_tokens_referrer" of relation "referral_invites" already exists, skipping
-psql:/tmp/tmp.p73kL8VFgL:169: NOTICE:  column "premio_tokens_invited" of relation "referral_invites" already exists, skipping
-psql:/tmp/tmp.p73kL8VFgL:169: NOTICE:  column "premio_avaliado_at" of relation "referral_invites" already exists, skipping
-psql:/tmp/tmp.p73kL8VFgL:169: NOTICE:  column "premio_aprovado_at" of relation "referral_invites" already exists, skipping
-psql:/tmp/tmp.p73kL8VFgL:169: NOTICE:  column "premio_retirado_at" of relation "referral_invites" already exists, skipping
-psql:/tmp/tmp.p73kL8VFgL:169: NOTICE:  column "premio_retirado_detalhe" of relation "referral_invites" already exists, skipping
-psql:/tmp/tmp.p73kL8VFgL:194: NOTICE:  relation "uq_referral_invites_invited_ativo" already exists, skipping
-psql:/tmp/tmp.p73kL8VFgL:197: NOTICE:  relation "uq_referral_invites_invited_pago" already exists, skipping
-psql:/tmp/tmp.p73kL8VFgL:200: NOTICE:  relation "idx_referral_invites_pagos" already exists, skipping
-psql:/tmp/tmp.p73kL8VFgL:213: NOTICE:  relation "referral_antifraude" already exists, skipping
-psql:/tmp/tmp.p73kL8VFgL:216: NOTICE:  relation "uq_referral_antifraude_telemovel" already exists, skipping
-psql:/tmp/tmp.p73kL8VFgL:218: NOTICE:  relation "uq_referral_antifraude_aparelho" already exists, skipping
-psql:/tmp/tmp.p73kL8VFgL:220: NOTICE:  relation "idx_referral_antifraude_aparelho" already exists, skipping
-psql:/tmp/tmp.p73kL8VFgL:227: NOTICE:  relation "referral_aparelhos" already exists, skipping
-psql:/tmp/tmp.p73kL8VFgL:228: NOTICE:  relation "idx_referral_aparelhos_user" already exists, skipping
+psql:/tmp/tmp.e16OfYRtz0:169: NOTICE:  column "premio_estado" of relation "referral_invites" already exists, skipping
+psql:/tmp/tmp.e16OfYRtz0:169: NOTICE:  column "premio_motivo" of relation "referral_invites" already exists, skipping
+psql:/tmp/tmp.e16OfYRtz0:169: NOTICE:  column "premio_pedido_id" of relation "referral_invites" already exists, skipping
+psql:/tmp/tmp.e16OfYRtz0:169: NOTICE:  column "premio_tokens_referrer" of relation "referral_invites" already exists, skipping
+psql:/tmp/tmp.e16OfYRtz0:169: NOTICE:  column "premio_tokens_invited" of relation "referral_invites" already exists, skipping
+psql:/tmp/tmp.e16OfYRtz0:169: NOTICE:  column "premio_avaliado_at" of relation "referral_invites" already exists, skipping
+psql:/tmp/tmp.e16OfYRtz0:169: NOTICE:  column "premio_aprovado_at" of relation "referral_invites" already exists, skipping
+psql:/tmp/tmp.e16OfYRtz0:169: NOTICE:  column "premio_retirado_at" of relation "referral_invites" already exists, skipping
+psql:/tmp/tmp.e16OfYRtz0:169: NOTICE:  column "premio_retirado_detalhe" of relation "referral_invites" already exists, skipping
+psql:/tmp/tmp.e16OfYRtz0:194: NOTICE:  relation "uq_referral_invites_invited_ativo" already exists, skipping
+psql:/tmp/tmp.e16OfYRtz0:197: NOTICE:  relation "uq_referral_invites_invited_pago" already exists, skipping
+psql:/tmp/tmp.e16OfYRtz0:200: NOTICE:  relation "idx_referral_invites_pagos" already exists, skipping
+psql:/tmp/tmp.e16OfYRtz0:213: NOTICE:  relation "referral_antifraude" already exists, skipping
+psql:/tmp/tmp.e16OfYRtz0:216: NOTICE:  relation "uq_referral_antifraude_telemovel" already exists, skipping
+psql:/tmp/tmp.e16OfYRtz0:218: NOTICE:  relation "uq_referral_antifraude_aparelho" already exists, skipping
+psql:/tmp/tmp.e16OfYRtz0:220: NOTICE:  relation "idx_referral_antifraude_aparelho" already exists, skipping
+psql:/tmp/tmp.e16OfYRtz0:227: NOTICE:  relation "referral_aparelhos" already exists, skipping
+psql:/tmp/tmp.e16OfYRtz0:228: NOTICE:  relation "idx_referral_aparelhos_user" already exists, skipping
 OK  aplicar outra vez a PROPOSTA não mexe nas definições que já lá estavam (o interruptor continua como o admin o deixou)
 
 OK  o amigo 92 regista-se pelo caminho novo
@@ -411,11 +411,35 @@ OK  retirar outra vez não tira mais nada
 OK  um pedido novo da amiga 212 não volta a pagar o prémio retirado
 OK  pedido cancelado com os tokens da amiga já gastos: retira os 1000 da Lia e conta os 1000 gastos para o dono decidir
 OK  o funil conta 2 prémios retirados e 0 em revisão
+== K4. RETIRAR O PRÉMIO depois de gastar SÓ UMA PARTE, como a produção gasta (2.a ronda do revisor, 06/12/2026)
+OK  consumir_tokens_do_pedido, consume_tokens, devolver_tokens_do_pedido e get_user_tokens: iguais às de produção (md5, SELECT de 06/12/2026)
+
+
+
+
+OK  as amigas 221 e 222 registam-se com o código do Rui
+
+OK  o 1.o pedido da 221 paga 1000 à amiga e 1000 ao Rui
+OK  a amiga gasta 300 (fica com 700) e o Rui gasta 400 (fica com 600), como a produção gasta
+OK  as duas linhas do prémio ficam marcadas usadas por inteiro e o resto vai para linhas novas sem source_order_id
+{"estado": "retirado", "motivo": "pedido reembolsado", "tokens_premio": 2000, "linhas_retiradas": 2, "tokens_expirados": 0, "tokens_ja_gastos": 700, "tokens_retirados": 1300}
+OK  retirar: saem os 1300 que sobravam (700 da amiga + 600 do Rui) e o admin lê 700 gastos, não 2000
+OK  depois de retirar a amiga fica com 0 (antes ficava com 700 = 3,50 euros) e o Rui com 0
+OK  o resto saiu pela função oficial admin_revoke_token_grant (2 linhas "tokens_revoke" na auditoria)
+
+OK  o 1.o pedido da 222 paga 1000 à amiga e 1000 ao Rui
+OK  a amiga gasta 300 e depois 200 (o troco parte-se duas vezes: fica com 500)
+OK  o pedido dos 300 é cancelado e a produção devolve-os numa linha nova (fica com 800)
+OK  a amiga tem também 55 tokens do check-in (fora do prémio)
+{"estado": "retirado", "motivo": "pedido cancelado", "tokens_premio": 2000, "linhas_retiradas": 3, "tokens_expirados": 0, "tokens_ja_gastos": 200, "tokens_retirados": 1800}
+OK  retirar: saem 1800 (500 do troco + 300 devolvidos da amiga + 1000 do Rui); gasto mesmo só os 200 do pedido que ficou
+OK  a amiga fica só com os 55 do check-in (nem um token a mais saiu) e o Rui com 0
+OK  o que foi retirado fica escrito no convite, com o valor certo
 
 FIM (correções): todas as afirmações passaram
 == bloco PROVA EM ROLLBACK do fim da PROPOSTA (descomentado, tal como o dono o correria)
 RESULT 1.a={"estado": "pago", "tokens_amigo": 1000, "tokens_convida": 1000} | 2.a={"estado": "ignorado", "motivo": "ja_tratado"} | pedido de teste={"estado": "ignorado", "motivo": "pedido_de_teste"} | tokens de quem convida: +1000 | tokens do amigo: +1000
-OK  o bloco em rollback não deixou nada escrito (linhas de tokens/convites/antifraude: 101/71/69 antes, 101/71/69 depois)
+OK  o bloco em rollback não deixou nada escrito (linhas de tokens/convites/antifraude: 111/73/71 antes, 111/73/71 depois)
 == REVISOR: REVERTER com a parte opcional (tirar tudo)
 OK  REVERTER (com a parte opcional): saem as funções, tabelas, colunas e definições novas; as 5 definições antigas ficam
 

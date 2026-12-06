@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../config/app_colors.dart';
 import '../../config/app_spacing.dart';
 import '../../widgets/admin/admin_coming_soon.dart';
+import '../../widgets/admin/lojas_sem_telefone_aviso.dart';
 import '../../widgets/bora/bora_screen_app_bar.dart';
 import '../../services/admin_audit_service.dart';
 import '../../services/admin_export_service.dart';
@@ -249,6 +250,12 @@ class _AdminPartnersScreenState extends State<AdminPartnersScreen> {
                     total: _comingSoonCount,
                     onChanged: (v) => setState(() => _onlyComingSoon = v),
                   ),
+                  // 06/12/2026: o estafeta só consegue ligar à loja se ela
+                  // tiver telefone (ou WhatsApp). Lista as que faltam.
+                  LojasSemTelefoneAviso(
+                    lojas: LojasSemTelefoneAviso.lojasSemTelefone(_restaurants),
+                    onEditar: _abrirLoja,
+                  ),
                   Expanded(
                     child: RefreshIndicator(
                   onRefresh: _load,
@@ -334,15 +341,7 @@ class _AdminPartnersScreenState extends State<AdminPartnersScreen> {
                                         color: AppColors.textSecondary),
                                   ],
                                 ),
-                                onTap: () => Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (_) => AdminPartnerDetailScreen(
-                                      restaurantId: r['id'] as String,
-                                      initialName: r['name'] as String? ?? '—',
-                                    ),
-                                  ),
-                                ).then((_) => _load()),
+                                onTap: () => _abrirLoja(r),
                               ),
                             );
                           },
@@ -352,6 +351,19 @@ class _AdminPartnersScreenState extends State<AdminPartnersScreen> {
                 ],
               ),
     );
+  }
+
+  /// Abre a ficha da loja (editar dados, telefone, WhatsApp) e recarrega.
+  void _abrirLoja(Map<String, dynamic> r) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => AdminPartnerDetailScreen(
+          restaurantId: r['id'] as String,
+          initialName: r['name'] as String? ?? '—',
+        ),
+      ),
+    ).then((_) => _load());
   }
 
   /// Liga/desliga o "Em breve" e edita o texto do banner do cliente.

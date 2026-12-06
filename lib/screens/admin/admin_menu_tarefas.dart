@@ -80,9 +80,8 @@ const Map<String, String> kGrupoDoItemTarefas = {
   'operacao_mbway_falhas': kGrupoDinheiro,
   // Operação → Pessoas (estafetas).
   'operacao_filas_entregadores': kGrupoPessoas,
-  // Dinheiro → Marketing.
-  'dinheiro_promo_codes': kGrupoMarketing,
-  'dinheiro_embaixadores': kGrupoMarketing,
+  // (Códigos promocionais e embaixadores ficam em Dinheiro › Mais dinheiro:
+  // são filhos de 'dinheiro_mais' e os filhos seguem sempre o pai.)
   // Entregas → Lojas e Definições.
   'entregas_comercios_da_guarda': kGrupoLojas,
   'entregas_catalogo_de_favores': kGrupoLojas,

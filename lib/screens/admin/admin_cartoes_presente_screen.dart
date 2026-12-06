@@ -332,6 +332,7 @@ class _AbaCartoesState extends State<_AbaCartoes>
     'resgatado': 'Resgatados',
     'expirado': 'Expirados',
     'reembolso_por_aprovar': 'Devolução pedida',
+    'devolvido_stripe': 'Devolvido na Stripe',
     'reembolsado': 'Devolvidos',
     'por_pagar': 'Aguardando pagamento',
     'cancelado': 'Cancelados',
@@ -480,6 +481,9 @@ class _FichaCartaoState extends State<_FichaCartao> {
     });
     try {
       final r = await acao();
+      if (r['erro'] == 'devolvido_na_stripe') {
+        throw 'a Stripe já devolveu este dinheiro (ou o banco contestou). Não dá para destravar: feche como devolvido.';
+      }
       if (r['ok'] != true) {
         throw 'o cartão está em "${_estadoCartao(r['estado']?.toString())}" e não permite isso.';
       }
@@ -502,6 +506,9 @@ class _FichaCartaoState extends State<_FichaCartao> {
     final c = _c;
     final estado = c?['estado']?.toString();
     final pedido = c?['reembolso_pedido_em'] != null;
+    // Devolução ou contestação vista na Stripe pela ronda de hora a hora (feita fora do painel).
+    final naStripe = c?['stripe_devolvido_em'] != null;
+    final contestacao = c?['stripe_devolvido_motivo'] == 'contestacao';
     return AlertDialog(
       title: const Text('Cartão-presente'),
       content: SizedBox(
@@ -544,6 +551,19 @@ class _FichaCartaoState extends State<_FichaCartao> {
                     if (c['reembolsado_em'] != null)
                       _linha('Devolvido',
                           '${_quando(c['reembolsado_em'])} (${c['reembolso_referencia']})'),
+                    if (naStripe)
+                      Padding(
+                        key: const Key('admin_cartao_visto_na_stripe'),
+                        padding: const EdgeInsets.only(top: 6),
+                        child: Text(
+                          '${contestacao ? 'O banco CONTESTOU o pagamento' : 'Dinheiro devolvido na Stripe'}: '
+                          '${eurCents(_n(c['stripe_devolvido_cents']))}, visto em ${_quando(c['stripe_devolvido_em'])}. '
+                          '${estado == 'resgatado' ? 'O cartão já tinha sido resgatado: o saldo está na Carteira de quem resgatou (tirar saldo é decisão do dono).' : 'O cartão foi travado: ninguém consegue resgatar.'}',
+                          style: const TextStyle(
+                              color: AppColors.error,
+                              fontWeight: FontWeight.w600),
+                        ),
+                      ),
                     const Divider(),
                     if (estado == 'pago' && !pedido) ...[
                       const Text(
@@ -566,9 +586,13 @@ class _FichaCartaoState extends State<_FichaCartao> {
                       ),
                     ],
                     if (estado == 'pago' && pedido) ...[
-                      const Text(
-                          'Depois de devolver o dinheiro na Stripe, cole aqui a referência da devolução (começa por "re_") para fechar. Se desistiu de devolver, destrave o cartão.',
-                          style: TextStyle(fontSize: 12)),
+                      Text(
+                          naStripe
+                              ? (contestacao
+                                  ? 'Cole aqui a referência da contestação (começa por "dp_") ou da devolução ("re_") para fechar. Não dá para destravar.'
+                                  : 'Cole aqui a referência da devolução (começa por "re_") para fechar. Não dá para destravar: o dinheiro já voltou ao comprador.')
+                              : 'Depois de devolver o dinheiro na Stripe, cole aqui a referência da devolução (começa por "re_") para fechar. Se desistiu de devolver, destrave o cartão.',
+                          style: const TextStyle(fontSize: 12)),
                       TextField(
                         key: const Key('admin_cartao_referencia'),
                         controller: _texto,
@@ -588,14 +612,15 @@ class _FichaCartaoState extends State<_FichaCartao> {
                                         widget.id, _texto.text.trim())),
                             child: const Text('Fechar como devolvido'),
                           ),
-                          OutlinedButton(
-                            key: const Key('admin_cartao_destravar'),
-                            onPressed: _aGravar
-                                ? null
-                                : () => _fazer(() =>
-                                    widget.fonte.cancelarReembolso(widget.id)),
-                            child: const Text('Destravar (não devolver)'),
-                          ),
+                          if (!naStripe)
+                            OutlinedButton(
+                              key: const Key('admin_cartao_destravar'),
+                              onPressed: _aGravar
+                                  ? null
+                                  : () => _fazer(() => widget.fonte
+                                      .cancelarReembolso(widget.id)),
+                              child: const Text('Destravar (não devolver)'),
+                            ),
                         ],
                       ),
                     ],

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../config/app_colors.dart';
+import '../../config/bora_tema.dart';
 import '../../config/app_spacing.dart';
 
 /// Esqueleto de lista (adendo 4 · item 9, 29/10/2026): em vez de um círculo a
@@ -79,19 +79,20 @@ class _LinhaSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = context.tema;
     Widget barra(double largura, double altura) => Container(
           width: largura,
           height: altura,
           decoration: BoxDecoration(
-            color: AppColors.divider,
+            color: t.esqueleto,
             borderRadius: BorderRadius.circular(6),
           ),
         );
     return Container(
       padding: const EdgeInsets.all(Spacing.md),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(Radii.lg),
+        color: t.superficie,
+        borderRadius: BorderRadius.circular(t.raioLg),
       ),
       child: Row(
         children: [
@@ -100,8 +101,8 @@ class _LinhaSkeleton extends StatelessWidget {
               width: 48,
               height: 48,
               decoration: BoxDecoration(
-                color: AppColors.divider,
-                borderRadius: BorderRadius.circular(Radii.md),
+                color: t.esqueleto,
+                borderRadius: BorderRadius.circular(t.raioMd),
               ),
             ),
             const SizedBox(width: Spacing.md),

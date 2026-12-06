@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../config/app_colors.dart';
+import '../../config/bora_tema.dart';
 
 /// CTA destaque laranja BORA.
 ///
@@ -29,13 +29,14 @@ class BoraAccentButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = context.tema;
     final Widget child = loading
-        ? const SizedBox(
+        ? SizedBox(
             height: 20,
             width: 20,
             child: CircularProgressIndicator(
               strokeWidth: 2,
-              valueColor: AlwaysStoppedAnimation(Colors.white),
+              valueColor: AlwaysStoppedAnimation(t.sobreDestaque),
             ),
           )
         : Row(
@@ -63,23 +64,23 @@ class BoraAccentButton extends StatelessWidget {
       style: ButtonStyle(
         backgroundColor: WidgetStateProperty.resolveWith<Color>((states) {
           if (states.contains(WidgetState.disabled)) {
-            return AppColors.accent.withValues(alpha: 0.5);
+            return t.destaque.withValues(alpha: 0.5);
           }
           if (states.contains(WidgetState.pressed) ||
               states.contains(WidgetState.focused)) {
-            return AppColors.accentDark;
+            return t.destaqueForte;
           }
-          return AppColors.accent;
+          return t.destaque;
         }),
         foregroundColor: WidgetStateProperty.resolveWith<Color>((states) {
           if (states.contains(WidgetState.disabled)) {
-            return Colors.white.withValues(alpha: 0.7);
+            return t.sobreDestaque.withValues(alpha: 0.7);
           }
-          return Colors.white;
+          return t.sobreDestaque;
         }),
         minimumSize: WidgetStateProperty.all(const Size(88, 52)),
-        shape: WidgetStateProperty.all(const RoundedRectangleBorder(
-          borderRadius: BorderRadius.all(Radius.circular(14)),
+        shape: WidgetStateProperty.all(RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(t.raioBotao)),
         )),
         textStyle: WidgetStateProperty.all(const TextStyle(
           fontFamily: 'Inter',

@@ -1,0 +1,18 @@
+ANTES (codigo de base fadabcd, montado na mesma fabrica) contra V1 (codigo deste bloco, interruptores desligados)
+Os 10 ecras principais, 390x844. Gerado a 2026-12-05T15:40Z.
+
+01_inicio_cliente: IGUAL byte a byte (md5 b5f55118689d)
+02_lista_restaurantes: IGUAL byte a byte (md5 facee82a3dbe)
+03_pagina_loja: IGUAL byte a byte (md5 6422a00f7ef4)
+04_carrinho: IGUAL byte a byte (md5 bff17d33fa0b)
+05_pagamento: IGUAL byte a byte (md5 103b57c3a363)
+06_acompanhar_pedido: DIFERENTE em 368 pixeis, caixa (288, 630, 328, 643)
+07_perfil: IGUAL byte a byte (md5 bc90fd8389cf)
+08_carteira_tokens: IGUAL byte a byte (md5 3a547764e754)
+09_inicio_estafeta: IGUAL byte a byte (md5 71e8637ff089)
+10_painel_parceiro: IGUAL byte a byte (md5 a3ed4c0a31d5)
+TOTAL diferentes: 1
+
+Nota: o 06_acompanhar_pedido difere so' na caixa dos minutos do relogio
+("Chega em ~25 min · as HH:MM" usa a hora do momento; as duas fotos foram
+tiradas com minutos de intervalo).

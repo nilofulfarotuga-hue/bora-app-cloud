@@ -8,7 +8,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../config/app_colors.dart';
+import '../config/bora_tema.dart';
 import '../providers/support_settings_provider.dart';
 import '../screens/support_chat_screen.dart';
 import 'bora_support_sheet.dart';
@@ -53,8 +53,10 @@ class BoraSupportFab extends StatelessWidget {
     final etiqueta = heroTag ?? 'bora_support_fab_${identityHashCode(context)}';
     return FloatingActionButton(
       heroTag: etiqueta,
-      backgroundColor: AppColors.accent,
-      foregroundColor: Colors.white,
+      // Nota-90 B0.1: v1 = laranja e branco, como hoje. No visual v2 a ajuda
+      // passa a verde, para o laranja ficar só no destaque do próprio ecrã.
+      backgroundColor: context.tema.destaque2,
+      foregroundColor: context.tema.sobreDestaque2,
       tooltip: 'Suporte Bora'.tr,
       onPressed: () => _open(context),
       child: const Icon(Icons.help_outline),

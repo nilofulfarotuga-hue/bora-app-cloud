@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../config/app_colors.dart';
+import '../../config/bora_tema.dart';
 
 /// AppBar padronizado Bora para ecrãs internos (back + título + actions).
 ///
@@ -38,6 +38,7 @@ class BoraScreenAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = context.tema;
     return AppBar(
       // B4 (2026-06-11): era Colors.transparent + gradiente só no
       // flexibleSpace — quando o flexibleSpace não pinta (DecoratedBox sem
@@ -46,23 +47,23 @@ class BoraScreenAppBar extends StatelessWidget implements PreferredSizeWidget {
       // (Marcações / Agenda / Sugestões do Robot no build 278). Fundo sólido
       // primary é visualmente IGUAL ao headerGradient ([primary, primary])
       // e garante header verde mesmo que o flexibleSpace falhe.
-      backgroundColor: AppColors.primary,
+      backgroundColor: t.barraTopo,
       // M3: impede o tint de scrolled-under de alterar a cor do header.
       surfaceTintColor: Colors.transparent,
       scrolledUnderElevation: 0,
       elevation: 0,
       bottom: bottom,
-      iconTheme: const IconThemeData(color: Colors.white),
-      actionsIconTheme: const IconThemeData(color: Colors.white),
+      iconTheme: IconThemeData(color: t.sobreBarraTopo),
+      actionsIconTheme: IconThemeData(color: t.sobreBarraTopo),
       title: Text(
         title,
-        style: const TextStyle(
-          color: Colors.white,
+        style: TextStyle(
+          color: t.sobreBarraTopo,
           fontWeight: FontWeight.w600,
         ),
       ),
-      flexibleSpace: const DecoratedBox(
-        decoration: BoxDecoration(gradient: AppColors.headerGradient),
+      flexibleSpace: DecoratedBox(
+        decoration: BoxDecoration(gradient: t.gradienteTopo),
       ),
       actions: actions,
     );

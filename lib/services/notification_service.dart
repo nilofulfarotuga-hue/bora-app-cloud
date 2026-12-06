@@ -30,6 +30,7 @@ import '../screens/partner/services/partner_agenda_screen.dart';
 import '../screens/partner/reservations/partner_reservations_screen.dart';
 import 'ajustes_peso_service.dart';
 import 'farmacia_chegada_service.dart' show kTipoFarmaciaChegada;
+import 'pedido_ecra_bloqueado.dart';
 import 'fcm_token_helper.dart';
 import 'foreground_service.dart' show BoraForegroundService;
 import 'incoming_job_alert.dart';
@@ -79,6 +80,11 @@ Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   debugPrint('[FCM BG] received: type=${data['type']} '
       'orderId=${data['orderId']} '
       'notif=${message.notification?.title}');
+
+  // [nota-90 B11 · 05/12/2026] Pedido no ecrã bloqueado: com a app fechada, o
+  // aviso de estado do servidor tira o aviso fixo (entregue/cancelado) ou
+  // atualiza o que lá estiver. Não corta o resto do tratamento deste push.
+  await atualizarAvisoVivoPeloPush(data);
 
   // [10/10] "Testar o toque": o mesmo caminho de uma oferta (só dados → canal
   // v4 do alarme, em ciclo, ecrã inteiro), 30 s, sem botões nem pedido real.
@@ -882,6 +888,13 @@ void _onLocalNotifTap(NotificationResponse response) {
         unawaited(NotificationService.instance
             .openClientOrderFromNotification(orderId));
       }
+      return;
+    }
+    // [nota-90 B11 · 05/12/2026] Toque no aviso fixo do pedido em curso (ecrã
+    // bloqueado): abre o seguimento desse pedido.
+    if (data['type'] == kTipoPedidoEcraBloqueado) {
+      unawaited(PedidoEcraBloqueadoService.abrirPeloToque(
+          data['orderId']?.toString() ?? ''));
       return;
     }
     if (data['type'] != 'chat') return;
@@ -1689,6 +1702,10 @@ const Set<String> _kTvdeOfferActionIds = <String>{
   kTvdeReservationRejectAction,
 };
 bool _accaoTvdeAFrioEntregue = false;
+
+/// [nota-90 B11 · 05/12/2026] O toque a frio no aviso do pedido em curso (ecrã
+/// bloqueado) já abriu o seguimento neste processo.
+bool _pedidoVivoAFrioAberto = false;
 
 /// Entrega a acção ao gancho global (`NotificationService.tvdeOfferAction`,
 /// registado no `main.dart`). Num arranque a frio o gancho pode ainda não
@@ -2804,6 +2821,10 @@ class NotificationService {
   /// True enquanto o aviso de privacidade ainda não foi respondido.
   bool _consentPending = false;
 
+  /// [nota-90 B11 · 05/12/2026] A pessoa aceitou notificações no aviso de
+  /// privacidade? Sem isso o aviso do pedido no ecrã bloqueado não aparece.
+  bool get consentimentoDado => _consentGranted;
+
   /// Chamado no arranque quando o aviso RGPD ainda não teve resposta: não se
   /// pede permissão de notificações nem se regista o telemóvel até lá. Não
   /// apaga tokens já guardados (quem já tinha notificações não as perde por
@@ -3026,6 +3047,15 @@ class NotificationService {
         if (_kTiposReservaParceiro.contains(data['type'])) {
           openPartnerReservationsFromNotification(
               data['restaurantId']?.toString() ?? '');
+        }
+        // [nota-90 B11 · 05/12/2026] App morta + toque no aviso fixo do pedido
+        // em curso: abre o seguimento quando os pedidos tiverem chegado.
+        // Uma vez por processo (os launch details não mudam entre `init()`s).
+        if (data['type'] == kTipoPedidoEcraBloqueado &&
+            !_pedidoVivoAFrioAberto) {
+          _pedidoVivoAFrioAberto = true;
+          unawaited(PedidoEcraBloqueadoService.abrirPeloToque(
+              data['orderId']?.toString() ?? ''));
         }
       }
     } catch (e) {

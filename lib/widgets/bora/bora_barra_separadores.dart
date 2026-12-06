@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../config/app_colors.dart';
+import '../../config/bora_tema.dart';
 
 /// Um separador da barra de baixo do estafeta e do parceiro.
 class BoraSeparador {
@@ -36,10 +36,11 @@ class BoraBarraSeparadores extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = context.tema;
     return DecoratedBox(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        boxShadow: AppColors.shadowNav,
+      decoration: BoxDecoration(
+        color: t.superficie,
+        boxShadow: t.sombraNav,
       ),
       child: SafeArea(
         top: false,
@@ -83,7 +84,8 @@ class _CelulaSeparador extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cor = ativo ? AppColors.primary : AppColors.textSubtle;
+    final t = context.tema;
+    final cor = ativo ? t.marcaTexto : t.textoSuave;
     return Semantics(
       selected: ativo,
       child: InkWell(
@@ -152,7 +154,8 @@ class BoraListaLigacoes extends StatelessWidget {
             if (i > 0) const Divider(height: 1),
             ListTile(
               key: Key('ligacao_${ligacoes[i].chave}'),
-              leading: Icon(ligacoes[i].icone, color: AppColors.primary),
+              leading: Icon(ligacoes[i].icone,
+                  color: context.tema.marcaTexto),
               title: Text(ligacoes[i].titulo),
               subtitle: ligacoes[i].subtitulo == null
                   ? null

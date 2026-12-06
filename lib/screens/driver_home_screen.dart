@@ -85,6 +85,7 @@ import '../utils/pedido_agendado.dart';
 // M10 2.14 iii (09/11/2026): preços no formato de Portugal ("2,50 €"),
 // só a forma de mostrar — os valores são os mesmos.
 import '../utils/euros.dart';
+import '../config/bora_tema.dart';
 
 class DriverHomeScreen extends StatefulWidget {
   const DriverHomeScreen({
@@ -1045,10 +1046,10 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
 
     NotificationService.setupBroadcastDeepLink(context);
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       floatingActionButton: const BoraSupportFab(),
       appBar: AppBar(
-        backgroundColor: AppColors.primary,
+        backgroundColor: context.tema.barraTopo,
         foregroundColor: Colors.white,
         elevation: 0,
         flexibleSpace: const DecoratedBox(
@@ -1352,7 +1353,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                 Icon(
                   isRejected ? Icons.cancel_outlined : Icons.hourglass_top,
                   size: 72,
-                  color: isRejected ? Colors.red : Colors.orange,
+                  color: isRejected ? context.tema.erroVivo : Colors.orange,
                 ),
                 const SizedBox(height: 24),
                 Text(
@@ -1370,7 +1371,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                   style: Theme.of(context)
                       .textTheme
                       .bodyMedium
-                      ?.copyWith(color: Colors.grey.shade600),
+                      ?.copyWith(color: context.tema.pedra600),
                 ),
                 const SizedBox(height: 20),
                 // 22/10/2026 (missão cadastro-estafeta-fotos): o que falta, com
@@ -1389,12 +1390,12 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                   style: Theme.of(context)
                       .textTheme
                       .bodyMedium
-                      ?.copyWith(color: Colors.grey.shade600),
+                      ?.copyWith(color: context.tema.pedra600),
                 ),
                 const SizedBox(height: 16),
                 FilledButton.icon(
                   style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.primary,
+                      backgroundColor: context.tema.acao,
                       padding: const EdgeInsets.symmetric(
                           horizontal: 20, vertical: 14)),
                   onPressed: () async {
@@ -1499,8 +1500,8 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                     decoration: BoxDecoration(
                       color: isAvailable
                           ? Colors.green.shade600
-                          : Colors.grey.shade700,
-                      borderRadius: BorderRadius.circular(24),
+                          : context.tema.pedra700,
+                      borderRadius: BorderRadius.circular(context.tema.raioXxl),
                       boxShadow: const [
                         BoxShadow(
                           color: Color(0x33000000),
@@ -1518,15 +1519,17 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                           decoration: BoxDecoration(
                             color: isAvailable
                                 ? Colors.greenAccent.shade100
-                                : Colors.grey.shade400,
+                                : context.tema.pedra400,
                             shape: BoxShape.circle,
                           ),
                         ),
                         const SizedBox(width: 6),
                         Text(
                           isAvailable ? 'Online' : 'Offline',
-                          style: const TextStyle(
-                            color: Colors.white,
+                          style: TextStyle(
+                            // v1: branco (igual a hoje). No escuro a pastilha
+                            // é clara, por isso o texto tem de ser escuro.
+                            color: context.tema.superficie,
                             fontWeight: FontWeight.w700,
                             fontSize: 13,
                           ),
@@ -1564,9 +1567,9 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                 // "A minha conta".
                 const BarraFaltaConta(margem: EdgeInsets.only(bottom: 8)),
                 Material(
-                  color: Colors.white,
+                  color: context.tema.superficie,
                   elevation: 2,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(context.tema.raioMd),
                   clipBehavior: Clip.antiAlias,
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
@@ -1629,8 +1632,8 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
               decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(20),
+                color: context.tema.superficie,
+                borderRadius: BorderRadius.circular(context.tema.raioXl),
                 boxShadow: const [
                   BoxShadow(
                     color: Color(0x26000000),
@@ -1662,7 +1665,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                               : 'Ativa para começar a receber pedidos.',
                           style: TextStyle(
                             fontSize: 12,
-                            color: Colors.grey.shade600,
+                            color: context.tema.pedra600,
                           ),
                         ),
                       ],
@@ -1673,7 +1676,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                     // Sessão 2026-05-22 — idem ao callsite no app bar.
                     onChanged: (v) => _handleOnlineToggle(v),
                     activeColor: Colors.green.shade600,
-                    activeTrackColor: Colors.green.shade200,
+                    activeTrackColor: context.tema.sucessoTraco,
                   ),
                 ],
               ),
@@ -1697,7 +1700,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
         key: const Key('driver_map_recenter'),
         heroTag: 'driver_idle_recenter',
         tooltip: 'Centrar no mapa',
-        backgroundColor: AppColors.primary,
+        backgroundColor: context.tema.acao,
         foregroundColor: Colors.white,
         onPressed: () {
           final pos = driverStore.currentDriver?.location ?? inicial;
@@ -1717,15 +1720,15 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
     return Container(
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: AppColors.shadowCard,
+        color: context.tema.superficie,
+        borderRadius: BorderRadius.circular(context.tema.raioMd),
+        boxShadow: context.tema.sombraCartao,
       ),
       child: Center(
         child: Text(
           message,
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 16, color: Colors.grey.shade700),
+          style: TextStyle(fontSize: 16, color: context.tema.pedra700),
         ),
       ),
     );
@@ -1757,6 +1760,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       IconButton(
+                        tooltip: 'Menos uma sacola'.tr,
                         icon: const Icon(Icons.remove_circle_outline, size: 32),
                         onPressed: count > 0
                             ? () => setDialogState(() => count--)
@@ -1770,6 +1774,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                       ),
                       const SizedBox(width: 16),
                       IconButton(
+                        tooltip: 'Mais uma sacola'.tr,
                         icon: const Icon(Icons.add_circle_outline, size: 32),
                         onPressed: count < 10
                             ? () => setDialogState(() => count++)
@@ -1782,7 +1787,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                     Text(
                       '$count sacola${count > 1 ? 's' : ''} × ${eur(0.10)} = ${eur(bagFee)}',
                       style:
-                          TextStyle(color: Colors.grey.shade600, fontSize: 13),
+                          TextStyle(color: context.tema.pedra600, fontSize: 13),
                     ),
                   ] else
                     Padding(
@@ -2047,8 +2052,8 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                     padding: const EdgeInsets.only(left: 28),
                     child: Text(
                       '↳ inclui ${eurCents(order.debtCollectedCents)} de dívida anterior',
-                      style: const TextStyle(
-                        color: AppColors.accent,
+                      style: TextStyle(
+                        color: context.tema.nota,
                         fontSize: 12,
                         fontStyle: FontStyle.italic,
                       ),
@@ -2131,14 +2136,14 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                     padding:
                         const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                     decoration: BoxDecoration(
-                      color: Colors.green.shade50,
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: Colors.green.shade200),
+                      color: context.tema.sucessoFundo,
+                      borderRadius: BorderRadius.circular(context.tema.raioSm),
+                      border: Border.all(color: context.tema.sucessoTraco),
                     ),
                     child: Row(
                       children: [
                         Icon(Icons.check_circle_outline,
-                            color: Colors.green.shade700, size: 16),
+                            color: context.tema.sucessoTexto, size: 16),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
@@ -2151,7 +2156,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                                     ? 'Compra realizada · Valor: ${eur(order.finalTotal!)}'
                                     : 'Compra realizada',
                             style: TextStyle(
-                              color: Colors.green.shade700,
+                              color: context.tema.sucessoTexto,
                               fontWeight: FontWeight.w600,
                               fontSize: 13,
                             ),
@@ -2176,20 +2181,20 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                   padding:
                       const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                   decoration: BoxDecoration(
-                    color: AppColors.primary.withValues(alpha: 0.08),
+                    color: context.tema.marca.withValues(alpha: 0.08),
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: const Row(
+                  child: Row(
                     children: [
                       Icon(Icons.door_front_door_outlined,
-                          color: AppColors.primary, size: 20),
-                      SizedBox(width: 8),
+                          color: context.tema.marcaTexto, size: 20),
+                      const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           'Deixar à porta — tira uma foto ao entregar.',
                           style: TextStyle(
                               fontWeight: FontWeight.w600,
-                              color: AppColors.primary),
+                              color: context.tema.marcaTexto),
                         ),
                       ),
                     ],
@@ -2364,8 +2369,8 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                     icon: const Icon(Icons.cancel_outlined),
                     label: const Text('Cancelar entrega'),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: Colors.red,
-                      side: const BorderSide(color: Colors.red),
+                      foregroundColor: context.tema.erroVivo,
+                      side: BorderSide(color: context.tema.erroVivo),
                     ),
                   ),
                 ],
@@ -2483,7 +2488,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
               ),
               TextButton(
                 onPressed: () => Navigator.of(ctx).pop(true),
-                style: TextButton.styleFrom(foregroundColor: Colors.red),
+                style: TextButton.styleFrom(foregroundColor: context.tema.erroVivo),
                 child: const Text('Sim, cancelar'),
               ),
             ],
@@ -2504,9 +2509,9 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
       showModalBottomSheet<void>(
         context: context,
         isScrollControlled: true,
-        shape: const RoundedRectangleBorder(
+        shape: RoundedRectangleBorder(
           borderRadius:
-              BorderRadius.vertical(top: Radius.circular(20)),
+              BorderRadius.vertical(top: Radius.circular(context.tema.raioXl)),
         ),
         builder: (_) => CancelBlockedPickupSheet(
           orderId: order.id,
@@ -2939,7 +2944,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                           padding: const EdgeInsets.symmetric(
                               horizontal: 8, vertical: 3),
                           decoration: BoxDecoration(
-                            border: Border.all(color: Colors.grey.shade400),
+                            border: Border.all(color: context.tema.pedra400),
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: const Text('PARAR EM CASA',
@@ -2992,14 +2997,14 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                   padding: const EdgeInsets.symmetric(
                       horizontal: 12, vertical: 10),
                   decoration: BoxDecoration(
-                    color: Colors.orange.shade50,
+                    color: context.tema.avisoFundo,
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: Colors.orange.shade300),
+                    border: Border.all(color: context.tema.avisoTraco),
                   ),
                   child: Row(
                     children: [
                       Icon(Icons.payments,
-                          color: Colors.orange.shade900, size: 20),
+                          color: context.tema.avisoTextoForte, size: 20),
                       const SizedBox(width: 8),
                       Text(
                         stackedEarnings != null
@@ -3008,7 +3013,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                         style: TextStyle(
                           fontSize: 20,
                           fontWeight: FontWeight.w800,
-                          color: Colors.orange.shade900,
+                          color: context.tema.avisoTextoForte,
                         ),
                       ),
                       const Spacer(),
@@ -3053,22 +3058,22 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                   Container(
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: Colors.green.shade50,
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: Colors.green.shade200),
+                      color: context.tema.sucessoFundo,
+                      borderRadius: BorderRadius.circular(context.tema.raioSm),
+                      border: Border.all(color: context.tema.sucessoTraco),
                     ),
                     child: Row(
                       children: [
-                        const Icon(Icons.add_circle_outline,
-                            color: Colors.green, size: 20),
+                        Icon(Icons.add_circle_outline,
+                            color: context.tema.sucessoVivo, size: 20),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
                             stackedEarnings != null
                                 ? 'Pedido adicional: +${_eurPt(stackedEarnings)}'
                                 : 'Pedido adicional',
-                            style: const TextStyle(
-                              color: Colors.green,
+                            style: TextStyle(
+                              color: context.tema.sucessoVivo,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
@@ -3087,7 +3092,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
               ),
               ElevatedButton(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.green,
+                  backgroundColor: context.tema.sucessoVivo,
                   foregroundColor: Colors.white,
                 ),
                 onPressed: () =>
@@ -3202,8 +3207,8 @@ class _TokenChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
+        color: context.tema.superficie,
+        borderRadius: BorderRadius.circular(context.tema.raioXl),
         boxShadow: const [
           BoxShadow(
             color: Color(0x33000000),
@@ -3215,7 +3220,7 @@ class _TokenChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.monetization_on, color: Colors.amber, size: 16),
+          Icon(Icons.monetization_on, color: context.tema.ouro, size: 16),
           const SizedBox(width: 4),
           Text(
             // app-15-11: só o número confundia — diz o que é.
@@ -3350,18 +3355,18 @@ class _DriverOrderAlertCardState extends State<_DriverOrderAlertCard>
       return Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: Colors.grey.shade100,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: Colors.grey.shade400, width: 1),
+          color: context.tema.pedra100,
+          borderRadius: BorderRadius.circular(context.tema.raioLg),
+          border: Border.all(color: context.tema.pedra400, width: 1),
         ),
         child: Row(
           children: [
-            Icon(Icons.schedule, color: Colors.grey.shade600),
+            Icon(Icons.schedule, color: context.tema.pedra600),
             const SizedBox(width: 12),
             Expanded(
               child: Text(
                 'Oferta expirada — a procurar outro pedido…',
-                style: TextStyle(color: Colors.grey.shade700, fontSize: 14),
+                style: TextStyle(color: context.tema.pedra700, fontSize: 14),
               ),
             ),
           ],
@@ -3369,7 +3374,7 @@ class _DriverOrderAlertCardState extends State<_DriverOrderAlertCard>
       );
     }
 
-    final baseColor = Colors.orange.shade50;
+    final baseColor = context.tema.avisoFundo;
     final highlightColor = Colors.orange.shade200.withValues(alpha: 0.9);
 
     return AnimatedBuilder(
@@ -3378,7 +3383,7 @@ class _DriverOrderAlertCardState extends State<_DriverOrderAlertCard>
         final t = _controller.value;
         final backgroundColor = Color.lerp(baseColor, highlightColor, t);
         final borderColor =
-            Color.lerp(Colors.orange.shade400, Colors.orange.shade700, t) ??
+            Color.lerp(Colors.orange.shade400, context.tema.avisoVivo, t) ??
                 Colors.orange.shade500;
         final shadowColor = Colors.orange.withValues(alpha: 0.25 + (0.25 * t));
 
@@ -3386,7 +3391,7 @@ class _DriverOrderAlertCardState extends State<_DriverOrderAlertCard>
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
             color: backgroundColor,
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(context.tema.raioXl),
             border: Border.all(color: borderColor, width: 2),
             boxShadow: [
               BoxShadow(
@@ -3416,8 +3421,8 @@ class _DriverOrderAlertCardState extends State<_DriverOrderAlertCard>
               margin: const EdgeInsets.only(bottom: 12),
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               decoration: BoxDecoration(
-                color: AppColors.primary,
-                borderRadius: BorderRadius.circular(12),
+                color: context.tema.acao,
+                borderRadius: BorderRadius.circular(context.tema.raioMd),
               ),
               child: Row(
                 children: [
@@ -3447,7 +3452,7 @@ class _DriverOrderAlertCardState extends State<_DriverOrderAlertCard>
                       children: [
                         Icon(
                           Icons.notifications_active,
-                          color: Colors.orange.shade800,
+                          color: context.tema.avisoTexto,
                         ),
                         const SizedBox(width: 8),
                         Flexible(
@@ -3457,12 +3462,12 @@ class _DriverOrderAlertCardState extends State<_DriverOrderAlertCard>
                             overflow: TextOverflow.ellipsis,
                             style: theme.textTheme.titleMedium?.copyWith(
                                   fontWeight: FontWeight.bold,
-                                  color: Colors.orange.shade900,
+                                  color: context.tema.avisoTextoForte,
                                 ) ??
                                 TextStyle(
                                   fontSize: 18,
                                   fontWeight: FontWeight.bold,
-                                  color: Colors.orange.shade900,
+                                  color: context.tema.avisoTextoForte,
                                 ),
                           ),
                         ),
@@ -3539,7 +3544,7 @@ class _DriverOrderAlertCardState extends State<_DriverOrderAlertCard>
                     Row(
                       children: [
                         Icon(Icons.account_balance_wallet,
-                            size: 16, color: Colors.orange.shade800),
+                            size: 16, color: context.tema.avisoTexto),
                         const SizedBox(width: 6),
                         Flexible(
                           child: Text(
@@ -3567,7 +3572,7 @@ class _DriverOrderAlertCardState extends State<_DriverOrderAlertCard>
                         'Pagar ao balcão: ${eur(totalBalcao(order.items) + EstafetaPremiosService.premioNoBalcao(order.items, _premiosCusto))}',
                         style: theme.textTheme.bodyMedium?.copyWith(
                             fontWeight: FontWeight.w800,
-                            color: Colors.orange.shade900),
+                            color: context.tema.avisoTextoForte),
                       ),
                     ],
                     if (order.apartmentDelivery) ...[
@@ -3593,12 +3598,12 @@ class _DriverOrderAlertCardState extends State<_DriverOrderAlertCard>
                         "+${eur(order.driverEarnings)}",
                         style: theme.textTheme.headlineMedium?.copyWith(
                               fontWeight: FontWeight.bold,
-                              color: Colors.orange.shade900,
+                              color: context.tema.avisoTextoForte,
                             ) ??
                             TextStyle(
                               fontSize: 32,
                               fontWeight: FontWeight.bold,
-                              color: Colors.orange.shade900,
+                              color: context.tema.avisoTextoForte,
                             ),
                       ),
                     ),
@@ -3610,7 +3615,7 @@ class _DriverOrderAlertCardState extends State<_DriverOrderAlertCard>
                       ),
                       decoration: BoxDecoration(
                         color: Colors.white.withValues(alpha: 0.9),
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(context.tema.raioMd),
                       ),
                       child: _offerLegsRow(order, widget.driverLocation),
                     ),
@@ -3644,8 +3649,8 @@ class _DriverOrderAlertCardState extends State<_DriverOrderAlertCard>
                 child: OutlinedButton(
                   onPressed: widget.onReject,
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: Colors.orange.shade900,
-                    side: BorderSide(color: Colors.orange.shade900),
+                    foregroundColor: context.tema.avisoTextoForte,
+                    side: BorderSide(color: context.tema.avisoTextoForte),
                   ),
                   child: const Text("Recusar"),
                 ),
@@ -3661,7 +3666,7 @@ class _DriverOrderAlertCardState extends State<_DriverOrderAlertCard>
                         }
                       : null,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.orange.shade700,
+                    backgroundColor: context.tema.avisoVivo,
                     foregroundColor: Colors.white,
                   ),
                   child: _isLoading
@@ -3743,7 +3748,7 @@ class _AvailableOrderCardState extends State<_AvailableOrderCard> {
                     style: TextStyle(
                       fontSize: 24,
                       fontWeight: FontWeight.bold,
-                      color: Colors.orange.shade900,
+                      color: context.tema.avisoTextoForte,
                     ),
                   ),
                 ),
@@ -3854,7 +3859,7 @@ class _AvailableOrderCardState extends State<_AvailableOrderCard> {
               const SizedBox(height: 8),
               Text(
                 "Nota do cliente:",
-                style: TextStyle(color: Colors.grey.shade700),
+                style: TextStyle(color: context.tema.pedra700),
               ),
               Text(order.customerNotes!),
             ],
@@ -3919,7 +3924,7 @@ class _CountdownBar extends StatelessWidget {
     final progress =
         totalSeconds > 0 ? (secondsLeft / totalSeconds).clamp(0.0, 1.0) : 0.0;
     final isUrgent = secondsLeft <= 10;
-    final color = isUrgent ? Colors.red.shade600 : Colors.orange.shade700;
+    final color = isUrgent ? Colors.red.shade600 : context.tema.avisoVivo;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -3960,12 +3965,12 @@ class _ApartmentDeliveryBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final background = Colors.orange.shade50;
+    final background = context.tema.avisoFundo;
     final borderColor = Colors.orange.shade200;
     final iconColor = Colors.orange.shade600;
     final textStyle = Theme.of(context).textTheme.bodyMedium?.copyWith(
           fontWeight: FontWeight.w600,
-          color: Colors.orange.shade800,
+          color: context.tema.avisoTexto,
         );
 
     return Container(
@@ -3976,7 +3981,7 @@ class _ApartmentDeliveryBanner extends StatelessWidget {
       ),
       decoration: BoxDecoration(
         color: background,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(context.tema.raioMd),
         border: Border.all(color: borderColor),
       ),
       child: Row(
@@ -4011,8 +4016,8 @@ class _InfoChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
-        color: Colors.grey.shade200,
-        borderRadius: BorderRadius.circular(20),
+        color: context.tema.pedra200,
+        borderRadius: BorderRadius.circular(context.tema.raioXl),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -4046,7 +4051,7 @@ class _SemLocalizacao extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(28),
@@ -4054,19 +4059,19 @@ class _SemLocalizacao extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Icon(Icons.location_off_outlined,
-                  size: 64, color: AppColors.textSecondary),
+              Icon(Icons.location_off_outlined,
+                  size: 64, color: context.tema.textoSecundario),
               const SizedBox(height: 20),
-              const Text(
+              Text(
                 'Precisamos de saber onde estás',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                     fontSize: 22,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary),
+                    color: context.tema.texto),
               ),
               const SizedBox(height: 12),
-              const Text(
+              Text(
                 'O mapa dos pedidos mostra o que está perto de ti, e sem a '
                 'localização não conseguimos saber o que te fica à mão.\n\n'
                 'Podes ligar a localização nas definições do telemóvel e '
@@ -4075,12 +4080,12 @@ class _SemLocalizacao extends StatelessWidget {
                 style: TextStyle(
                     fontSize: 15,
                     height: 1.5,
-                    color: AppColors.textSecondary),
+                    color: context.tema.textoSecundario),
               ),
               const SizedBox(height: 28),
               FilledButton.icon(
                 style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.primary,
+                    backgroundColor: context.tema.acao,
                     padding: const EdgeInsets.symmetric(vertical: 14)),
                 onPressed: onTentarOutraVez,
                 icon: const Icon(Icons.refresh),

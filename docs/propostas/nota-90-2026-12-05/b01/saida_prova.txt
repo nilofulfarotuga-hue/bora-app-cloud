@@ -1,0 +1,9 @@
+NOTICE:  database "prova_b01" does not exist, skipping
+== PROPOSTA, 1.a vez
+== PROPOSTA, 2.a vez (idempotente)
+== afirmacoes
+            resultado            
+---------------------------------
+ PROVA B0.1: 7 afirmacoes certas
+(1 row)
+

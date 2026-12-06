@@ -1188,6 +1188,56 @@ void main() {
           reason: 'fica à espera da referência da devolução feita na Stripe');
     });
 
+    testWidgets(
+        'devolvido direto na Stripe: a ficha avisa e NÃO deixa destravar',
+        (t) async {
+      final fonte = await abrir(t);
+      fonte.ficha = <String, dynamic>{
+        ...fonte.ficha,
+        'reembolso_pedido_em': '2026-12-06T10:00:00Z',
+        'reembolso_motivo': 'Stripe: reembolso de 20.00 € feito fora do painel',
+        'stripe_devolvido_em': '2026-12-06T10:00:00Z',
+        'stripe_devolvido_cents': 2000,
+        'stripe_devolvido_motivo': 'reembolso',
+      };
+      await t.tap(find.text('Cartões'));
+      await t.pumpAndSettle();
+      expect(find.text('Devolvido na Stripe', skipOffstage: false), findsOneWidget,
+          reason: 'filtro para achar os cartões que a ronda travou');
+      await t.tap(find.byKey(const Key('admin_cartao_c1')));
+      await t.pumpAndSettle();
+      expect(find.byKey(const Key('admin_cartao_visto_na_stripe')),
+          findsOneWidget);
+      expect(find.textContaining('Dinheiro devolvido na Stripe: 20,00 €'),
+          findsOneWidget);
+      expect(find.textContaining('O cartão foi travado'), findsOneWidget);
+      expect(find.byKey(const Key('admin_cartao_destravar')), findsNothing,
+          reason: 'destravar depois de a Stripe devolver pagava duas vezes');
+      expect(find.byKey(const Key('admin_cartao_fechar_reembolso')),
+          findsOneWidget);
+    });
+
+    testWidgets('contestação depois de resgatado: avisa que o saldo já saiu',
+        (t) async {
+      final fonte = await abrir(t);
+      fonte.ficha = <String, dynamic>{
+        ...fonte.ficha,
+        'estado': 'resgatado',
+        'resgatado_por': 'Rui',
+        'stripe_devolvido_em': '2026-12-06T10:00:00Z',
+        'stripe_devolvido_cents': 2000,
+        'stripe_devolvido_motivo': 'contestacao',
+      };
+      await t.tap(find.text('Cartões'));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('admin_cartao_c1')));
+      await t.pumpAndSettle();
+      expect(find.textContaining('O banco CONTESTOU o pagamento'),
+          findsOneWidget);
+      expect(find.textContaining('tirar saldo é decisão do dono'),
+          findsOneWidget);
+    });
+
     testWidgets('presentes: lista e apaga os dados de quem recebeu', (t) async {
       final fonte = await abrir(t);
       await t.tap(find.text('Presentes'));
@@ -1374,7 +1424,14 @@ void main() {
     });
 
     test('termina com o bloco de prova em rollback, comentado', () {
-      final fim = sql.substring(sql.length - 4000);
+      // O bloco fica no FIM: depois dele não há nenhuma linha que não seja comentário.
+      final inicio = sql.indexOf(r'-- do $prova$');
+      expect(inicio, greaterThan(0));
+      final fim = sql.substring(inicio);
+      expect(
+          fim.split('\n').where((l) => l.trim().isNotEmpty).every((l) => l.trimLeft().startsWith('--')),
+          isTrue,
+          reason: 'nada corre depois do bloco de prova');
       expect(fim, contains(r'do $prova$'));
       expect(fim, contains("raise exception 'RESULT"));
       expect(
@@ -1410,6 +1467,52 @@ void main() {
           lessThan(resgatar.indexOf('public.wallet_credit_generic(')));
       expect(resgatar.indexOf('public.is_demo_user(v_uid)'),
           lessThan(resgatar.indexOf('for update')));
+    });
+
+    // ── correções de 06/12/2026 ──────────────────────────────────────────────
+    test(
+        'devolução feita direto na Stripe: a ronda trava o cartão sem tocar no stripe-webhook',
+        () {
+      final ronda = corpoDe('cartao_presente_stripe_devolvido');
+      // Só o servidor que leu a Stripe a chama.
+      expect(
+          codigo,
+          contains(
+              'revoke all on function public.cartao_presente_stripe_devolvido(uuid, text, integer, text) from public, anon, authenticated;'));
+      expect(
+          codigo,
+          contains(
+              'grant execute on function public.cartao_presente_stripe_devolvido(uuid, text, integer, text) to service_role;'));
+      // Confere o pagamento e trava o cartão por resgatar; não mexe em dinheiro.
+      expect(ronda, contains('payment_intent_id is distinct from p_payment_intent_id'));
+      expect(ronda, contains('reembolso_pedido_em = now()'));
+      expect(ronda, isNot(contains('wallet_')));
+      expect(ronda, isNot(contains('ledger')));
+      // O resgate recusa e "Destravar" é recusado depois de a Stripe devolver.
+      expect(corpoDe('_cartao_presente_recusa'),
+          contains('p_c.stripe_devolvido_em is not null'));
+      expect(corpoDe('admin_cartao_presente_cancelar_reembolso'),
+          contains("'devolvido_na_stripe'"));
+      // A ronda corre de hora a hora e sai na reversão.
+      expect(codigo, contains("cron.schedule('cartao-presente-devolucoes-stripe'"));
+      final reverter = File(
+              'docs/propostas/nota-90-2026-12-05/b14/reverter_b14.sql')
+          .readAsStringSync();
+      expect(reverter,
+          contains('drop function if exists public.cartao_presente_stripe_devolvido(uuid, text, integer, text);'));
+      expect(reverter,
+          contains('drop function if exists public.cartao_presente_cron_devolucoes();'));
+      expect(reverter, contains("'cartao-presente-devolucoes-stripe'"));
+    });
+
+    test('quem comprou pode resgatar o próprio cartão: nasce true (decisão do dono)',
+        () {
+      expect(
+          RegExp(r"\('cartao_presente_resgate_proprio',\s*'true'::jsonb")
+              .hasMatch(codigo),
+          isTrue);
+      expect(corpoDe('_cartao_presente_recusa'),
+          contains("_b14_cfg_bool('cartao_presente_resgate_proprio', true)"));
     });
 
     test('as tabelas novas não herdam escrita para quem tem sessão', () {
@@ -1481,7 +1584,9 @@ void main() {
           .allMatches(codigo)
           .map((m) => m.group(1)!)
           .toSet();
-      expect(criadas.length, 35);
+      // 35 do bloco + 2 da correção de 06/12 (cartao_presente_stripe_devolvido e
+      // cartao_presente_cron_devolucoes, a ronda das devoluções feitas na Stripe).
+      expect(criadas.length, 37);
       for (final f in criadas) {
         expect(reverter, contains('drop function if exists public.$f('),
             reason: f);
@@ -1529,6 +1634,25 @@ void main() {
       expect(confirmar, contains('cartao_presente_id === c.id'));
       expect(confirmar, contains('comprador_id !== user.id'));
       expect(confirmar, contains('chamadaDoServidor'));
+    });
+
+    test(
+        'confirmar, modo devolucoes: só LÊ a Stripe (devolução ou contestação) e trava pela base',
+        () {
+      expect(confirmar, contains("corpo?.modo === 'devolucoes'"));
+      expect(confirmar, contains("expand: ['latest_charge']"));
+      expect(confirmar, contains('charge.disputed'));
+      expect(confirmar, contains('charge.amount_refunded'));
+      expect(confirmar, contains("rpc('cartao_presente_stripe_devolvido'"));
+      expect(confirmar, contains("cartao_presente_id !== c.id"));
+      final semComentarios = confirmar
+          .split('\n')
+          .where((l) => !l.trimLeft().startsWith('//'))
+          .join('\n');
+      expect(semComentarios, isNot(contains('refunds.create')),
+          reason: 'a ronda nunca devolve dinheiro: só lê');
+      expect(semComentarios, isNot(contains('disputes.')),
+          reason: 'nem responde a contestações');
     });
 
     test('nenhuma das duas credita carteiras nem chama o stripe-webhook', () {

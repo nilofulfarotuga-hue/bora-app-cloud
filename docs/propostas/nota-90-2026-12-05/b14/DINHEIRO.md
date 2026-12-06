@@ -16,7 +16,8 @@ numa tabela à parte, depois de o pedido já existir.
 | 1 | Compra do cartão | O comprador paga à Bora (Stripe, cartão ou MB WAY) | O valor do cartão: 10, 20, 50 € ou livre entre 5 € e 150 €. Sem taxa por cima | Ao comprar | Edge nova `cartao-presente-pagamento` (cria o pagamento na Stripe com a chave única `giftcard-<id do cartão>`) |
 | 2 | Resgate do cartão | Quem resgata recebe saldo livre na Carteira Bora | Exatamente o valor do cartão, uma vez | Quando abre o link com sessão e carrega em "Juntar à minha Carteira" | `cartao_presente_resgatar` → função oficial `wallet_credit_generic(..., 'gift_card', ..., 'gift_card:<id>')` |
 | 3 | Mudança na função oficial da Carteira | Ninguém recebe nada por isto | 0 € | Ao aplicar a PROPOSTA | `wallet_credit_generic` ganha o tipo `gift_card` e um 6.º parâmetro opcional (chave única). `wallet_transactions_kind_check` ganha `gift_card` |
-| 4 | Devolução de um cartão por usar | O comprador recebe de volta | O valor do cartão | Só quando o dono devolve **à mão na Stripe** | O painel só pede ("Anular e pedir devolução") e fecha ("Fechar como devolvido", com a referência `re_…`). Nenhuma função deste bloco chama a devolução na Stripe |
+| 4 | Devolução de um cartão por usar | O comprador recebe de volta | O valor do cartão | Só quando o dono devolve **à mão na Stripe** | O painel só pede ("Anular e pedir devolução") e fecha ("Fechar como devolvido", com a referência `re_…`, ou `dp_…` numa contestação). Nenhuma função deste bloco chama a devolução na Stripe |
+| 5 | Ronda das devoluções feitas na Stripe (06/12) | Ninguém recebe nada por isto | 0 € | De hora a hora | A Edge `cartao-presente-confirmar` (modo `devolucoes`) só LÊ a Stripe; `cartao_presente_stripe_devolvido` só TRAVA o cartão e avisa. Não credita, não debita, não devolve |
 
 Mais nada mexe em dinheiro. Não há comissão, cashback, tokens, ganho de estafeta nem
 repasse a loja neste bloco. `post_order_to_ledger`, `apply_order_financial_split`,
@@ -114,14 +115,25 @@ referência `re_…` (estado `reembolsado`, que nunca mais se resgata). Um cart�
 cancelado só fica `cancelado` depois de a Stripe confirmar o cancelamento; se a Stripe
 disser "pago" num cartão cancelado, não se reativa sozinho: vai para revisão.
 
+**d) Devolução feita direto na Stripe, ou contestação do banco** (correção de 06/12,
+sem tocar no `stripe-webhook`). Um cron de hora a hora chama a Edge
+`cartao-presente-confirmar` em modo `devolucoes`, que lê na Stripe o pagamento de cada
+cartão pago, resgatado ou expirado dos últimos 180 dias (`latest_charge`:
+`amount_refunded` e `disputed`) e chama `cartao_presente_stripe_devolvido`. Um cartão
+por resgatar fica TRAVADO (pedido de devolução aberto: o resgate dá `em_revisao`,
+"Destravar" é recusado com `devolvido_na_stripe`) e o painel recebe UM aviso crítico; o
+dono fecha com `re_…` (ou `dp_…` numa contestação). Um cartão já resgatado só abre
+aviso crítico: a carteira não mexe.
+
 ### O que NÃO fica fechado (dito às claras)
 
-1. **Devolução feita direto na Stripe, sem passar pelo painel**, ou **contestação do
-   banco** num cartão ainda por resgatar: o cartão continua `pago` e pode ser
-   resgatado. O `stripe-webhook` é zona protegida e não foi tocado, por isso o sistema
-   não fica a saber sozinho. Regra de operação: devolver um cartão-presente começa
-   SEMPRE no painel. Fechar isto de vez pede uma mudança no `stripe-webhook` (ordem do
-   dono).
+1. **Janela de até 1 hora** entre a devolução/contestação feita direto na Stripe e a
+   ronda dar por ela: nesse intervalo o cartão ainda se resgata. Regra de operação que
+   continua: devolver um cartão-presente começa SEMPRE no painel ("Anular e pedir
+   devolução" trava na hora). Fechar a janela de vez pede uma mudança no
+   `stripe-webhook` (zona protegida, ordem do dono). A ronda lê 50 cartões por hora,
+   os menos vistos primeiro: com mais de 50 cartões vivos, a volta inteira demora mais
+   de 1 hora.
 2. **Cartão resgatado e depois contestado no banco:** o saldo já está na Carteira de
    alguém (ou já foi gasto). É o risco do ponto 4; os tetos limitam-no, não o anulam.
 3. **Teto do dia ocupado por cartões por pagar:** os cartões `por_pagar` contam para os
@@ -139,11 +151,16 @@ disser "pago" num cartão cancelado, não se reativa sozinho: vai para revisão.
    (cada linha tem a sua chave `gift_card:<id>`). O vigia fica fora deste bloco e não
    foi tocado. Correção sugerida, por ordem do dono: o vigia agrupar também por
    `idempotency_key`, ou deixar de fora o tipo `gift_card`.
-6. **"Destravar (não devolver)" depois de já ter devolvido na Stripe**: o painel não vai
-   à Stripe conferir. Se o dono devolver o dinheiro na Stripe e a seguir carregar em
-   "Destravar" em vez de "Fechar como devolvido", o cartão volta a poder ser resgatado
-   e paga-se duas vezes. Regra de operação: depois de devolver na Stripe, o único botão
-   é "Fechar como devolvido".
+6. **"Destravar (não devolver)" depois de já ter devolvido na Stripe**: desde 06/12, a
+   partir do momento em que a ronda viu a devolução, "Destravar" é recusado e o botão
+   desaparece da ficha. Fica a janela de até 1 hora do ponto 1: se o dono devolver na
+   Stripe e carregar em "Destravar" antes da ronda passar, o cartão volta a poder ser
+   resgatado. Regra de operação: depois de devolver na Stripe, o único botão é "Fechar
+   como devolvido".
+9. **Cartão resgatado e depois devolvido/contestado:** a ronda avisa (crítico), mas não
+   tira o saldo a ninguém. Tirar saldo é decisão do dono, caso a caso.
+10. **Devolução parcial** (por exemplo 1 € de um cartão de 50 €): trava o cartão inteiro
+    (fica por decidir no painel). Escolha conservadora: nunca se paga a mais.
 7. **O painel não trava valores absurdos na configuração**: quem é admin pode pôr o
    mínimo, o máximo ou o teto do dia em qualquer número. Mudar estes números é mexer em
    dinheiro e pede o "autorizo" do dono; os valores autorizados são os da tabela do
@@ -167,8 +184,8 @@ disser "pago" num cartão cancelado, não se reativa sozinho: vai para revisão.
    de uma vez. Esse ficheiro:
    - **recusa correr** enquanto houver cartões `pago` por resgatar (diz quantos e quanto
      dinheiro de clientes é);
-   - desliga os dois interruptores e pára os 3 crons;
-   - apaga as 34 funções do bloco (as 23 que se chamam e as 11 auxiliares) e as 3
+   - desliga os dois interruptores e pára os 4 crons;
+   - apaga as 36 funções do bloco (as 25 que se chamam e as 11 auxiliares) e as 3
      tabelas, pela ordem certa (`_cartao_presente_recusa` sai antes da tabela
      `cartoes_presente`, senão o `drop` da tabela falha);
    - **a Carteira:** havendo linhas `gift_card`, não mexe em nada (fica a função de 6
@@ -185,6 +202,9 @@ disser "pago" num cartão cancelado, não se reativa sozinho: vai para revisão.
    passava a poder creditar a própria Carteira, sem teto. (A versão inicial deste
    documento mandava fazer isso; foi corrigido na revisão de dinheiro.)
 6. **Edge functions:** apagar `cartao-presente-pagamento` e `cartao-presente-confirmar`.
+   (Só desligar a ronda das devoluções, sem reverter nada:
+   `select cron.unschedule('cartao-presente-devolucoes-stripe');`. Os cartões já
+   travados continuam travados; fecham-se no painel.)
 7. **App:** com o interruptor desligado, a entrada "Cartão-presente" do Perfil não
    aparece. Não é preciso versão nova.
 
@@ -237,7 +257,62 @@ disser "pago" num cartão cancelado, não se reativa sozinho: vai para revisão.
 - **Falta a prova real:** comprar um cartão de 5 € e resgatá-lo noutra conta, antes de
   ligar o interruptor.
 
-## 8. Ordem para pôr no ar
+## 7b. Correções de 06/12/2026 (ramo `ai/2026-12-06-nota-90-b14-correcoes`)
+
+Estado de partida (e2e_log 23473 e 23740): o revisor de dinheiro aprovou "com
+correções". As correções dele de 05/12 (contas de demonstração fora, reversão segura
+sem abrir a função da Carteira a quem tem sessão, prova corrida com 206 `OK`) já
+estavam no ramo e estão nas secções de cima. O que ainda estava por fazer, e o que se
+fez:
+
+| # | Estava por fazer | O que se fez (ficheiro:linha) | Prova |
+|---|------------------|-------------------------------|-------|
+| 1 | Devolução feita direto na Stripe (ou contestação) não travava o cartão; fechar pedia mexer no `stripe-webhook` | Sem tocar no webhook. PROPOSTA: colunas `stripe_devolvido_*` (`PROPOSTA…sql:776`), `cartao_presente_stripe_devolvido` só para `service_role` (`:1746`, permissões `:1830-1831`), resgate recusa (`:1130`), cron de hora a hora `cartao_presente_cron_devolucoes` (`:1835`, agendado `:1882`). Edge `cartao-presente-confirmar/index.ts:122` (`verDevolucao`, só lê `latest_charge`), `:134` (`rondaDevolucoes`), `:187` (modo `devolucoes`). Reverter: `reverter_b14.sql` apaga as 2 funções e o cron | `prova_b14_correcoes_2026_12_06.sql`, S1 a S11 (36 `OK`): trava, aviso único, carteira intacta, cron de expirar não mexe, parcial, pagamento errado, nada devolvido, caminho normal sem aviso, contestação depois de resgatado, estados e motivos, permissões (cliente, anónimo e admin recebem 42501) |
+| 2 | "Destravar" depois de devolver na Stripe pagava duas vezes | `admin_cartao_presente_cancelar_reembolso` recusa com `devolvido_na_stripe` (`PROPOSTA…sql:1673`); a ficha do painel esconde o botão e avisa (`admin_cartoes_presente_screen.dart:510`, `:615`, `:484`) | S2; testes "devolvido direto na Stripe: a ficha avisa e NÃO deixa destravar" e "contestação depois de resgatado" |
+| 3 | Uma contestação perdida não se conseguia fechar (só aceitava `re_…`) | `admin_cartao_presente_fechar_reembolso` aceita `dp_…` só quando a ronda viu contestação (`PROPOSTA…sql:1707`) | S9 |
+| 4 | Painel sem forma de achar os cartões devolvidos na Stripe | Filtro "Devolvido na Stripe" (`admin_cartoes_presente_screen.dart:335`, `PROPOSTA…sql:1540`); ficha mostra quanto, porquê e quando | S11; teste de widget |
+| 5 | `cartao_presente_resgate_proprio` nasce true (decisão do dono): confirmar e testar | Confirmado na PROPOSTA (`:149`) e no default de `_cartao_presente_recusa` | `correr_prova.sh:78` (logo depois de aplicar: `true`, e `feature_cartao_presente` `false`); S12 (sem a linha vale `true`); teste Dart "nasce true" |
+| 6 | Validade de 24 meses: fonte legal no ESPEC | Escrita e atualizada em `ESPEC.md` secção C (continua sem fonte primária que fixe um prazo; fica para alguém com formação jurídica) | — |
+| 7 | Prova em rollback completa (compra, resgate, carteira, reversão) | O bloco do fim da PROPOSTA (`:1904` em diante) ganhou os passos 5 (devolução pelo painel → resgate recusado → fechar → `reembolsado`), 6 (devolvido na Stripe → travado → resgate e destravar recusados) e 7 (contestação depois de resgatado → carteira igual). Pede 3 contas (comprador, quem resgata, admin) | Corrido no Postgres local: `RESULT TUDO CERTO` e nada escrito (`saida_prova.txt`) |
+| 8 | Edge functions prontas no repo | `deno check` das duas Edge com os tipos de `stripe@14.21.0` e `supabase-js@2`: sem erros. Não publicadas | — |
+
+Prova inteira: `bash docs/propostas/nota-90-2026-12-05/b14/correr_prova.sh` →
+**249 linhas `OK`, 0 `FALHOU`, 0 `ERROR`**, acaba em `B14: TUDO CORRIDO ATE AO FIM`
+(`saida_prova.txt`). Testes da app: `flutter test test/nota90_b14_presente_cartao_test.dart`
+→ 79 verdes.
+
+O que muda em dinheiro com estas correções: **nada**. Nenhum valor, teto, preço,
+comissão ou ganho mudou. As funções novas só travam um cartão e avisam; o dinheiro
+continua a ser devolvido à mão pelo dono na Stripe. Reverter: ver secção 6 (o
+`reverter_b14.sql` já leva as funções e o cron novos).
+
+## 8. COMO PUBLICAR (para a Claude.ai; nada disto foi feito)
+
+1. Correr `correr_prova.sh` (tem de acabar em `B14: TUDO CORRIDO ATE AO FIM`, sem
+   nenhuma linha `FALHOU` nem `ERROR`).
+2. Aplicar `supabase/migrations/PROPOSTA_20261205_nota90_b14_presente_cartao.sql` tal
+   como está (é idempotente). Confirmar com
+   `select key, value from platform_settings where key in ('feature_cartao_presente','feature_enviar_presente','cartao_presente_resgate_proprio');`
+   → `false`, `false`, `true`; e `select jobname, schedule from cron.job where jobname like 'cartao-presente%' or jobname = 'presentes-rgpd-limpeza';` → 4 linhas.
+3. Correr a PROVA EM ROLLBACK do fim da PROPOSTA, trocando os 3 uuid (comprador, quem
+   resgata, admin; nenhum de demonstração). Tem de acabar em `RESULT TUDO CERTO`.
+4. Publicar as duas Edge, com `verify_jwt` desligado como as outras que confirmam
+   pagamentos com a chave do servidor ou a sessão do cliente (a função valida a sessão
+   por dentro com `utilizadorDoPedido` e o servidor com `chamadaDoServidor`):
+   `supabase functions deploy cartao-presente-pagamento --no-verify-jwt` e
+   `supabase functions deploy cartao-presente-confirmar --no-verify-jwt`.
+   (`supabase/config.toml` já traz as duas com `verify_jwt = false`.) Os segredos que
+   usam já existem (os das duas contas Stripe, `_shared/stripe_contas.ts`).
+5. Confirmar a ronda: `select public.cartao_presente_cron_devolucoes();` dá `null`
+   enquanto não houver cartões pagos (é o normal).
+6. Publicar `web/presente.html` com a web da app.
+7. Prova real: comprar 1 cartão de 5 € numa conta, resgatá-lo noutra, ver a linha
+   `gift_card` na Carteira. Depois devolver um segundo cartão de 5 € direto na Stripe
+   (sem painel) e ver, até 1 hora depois, o aviso "devolvido na Stripe" e o cartão
+   travado.
+8. Só então ligar os interruptores (no painel).
+
+## 8b. Ordem antiga (mantida)
 
 1. Correr `correr_prova.sh` (tem de acabar em `B14: TUDO CORRIDO ATE AO FIM`, sem
    nenhuma linha `FALHOU` nem `ERROR`).

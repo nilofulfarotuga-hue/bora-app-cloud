@@ -19,12 +19,17 @@ NOTICE:  policy "cartoes_presente_le_comprador" for relation "public.cartoes_pre
 NOTICE:  policy "cartoes_presente_le_quem_resgatou" for relation "public.cartoes_presente" does not exist, skipping
 NOTICE:  policy "cartoes_presente_le_admin" for relation "public.cartoes_presente" does not exist, skipping
 NOTICE:  policy "cartao_presente_tentativas_le_admin" for relation "public.cartao_presente_tentativas" does not exist, skipping
+OK  ACABADA DE APLICAR: cartao_presente_resgate_proprio nasce true (decisão do dono) e feature_cartao_presente nasce false
 == PROPOSTA, 2.a vez (idempotente)
 NOTICE:  relation "pedido_presentes" already exists, skipping
 NOTICE:  relation "pedido_presentes_comprador_idx" already exists, skipping
 NOTICE:  relation "pedido_presentes_por_apagar_idx" already exists, skipping
 NOTICE:  function public.wallet_credit_generic(uuid,pg_catalog.int4,text,text,text) does not exist, skipping
 NOTICE:  relation "cartoes_presente" already exists, skipping
+NOTICE:  column "stripe_devolvido_em" of relation "cartoes_presente" already exists, skipping
+NOTICE:  column "stripe_devolvido_cents" of relation "cartoes_presente" already exists, skipping
+NOTICE:  column "stripe_devolvido_motivo" of relation "cartoes_presente" already exists, skipping
+NOTICE:  column "stripe_verificado_em" of relation "cartoes_presente" already exists, skipping
 NOTICE:  relation "cartoes_presente_comprador_idx" already exists, skipping
 NOTICE:  relation "cartoes_presente_estado_idx" already exists, skipping
 NOTICE:  relation "cartao_presente_tentativas" already exists, skipping
@@ -275,9 +280,67 @@ OK  CONTAS: o que entrou nas carteiras por cartões = a soma dos cartões resgat
 OK  CONTAS: nenhuma chave repetida
 OK  CONTAS: o saldo de TODAS as carteiras = a soma do seu histórico (o gatilho de produção recalcula no fim)
 B14: PROVA DO REVISOR COMPLETA
+== CORRECOES 06/12: devolucao/contestacao feita direto na Stripe
+OK  S1 a ronda viu 20,00 € devolvidos na Stripe num cartão por resgatar: TRAVADO
+OK  S1 o cartão ficou com a devolução pedida e a marca da Stripe (quanto, porquê, quando)
+OK  S1 o painel recebeu UM aviso crítico
+
+OK  S1 quem tem o código já NÃO resgata (em_revisao)
+
+OK  S1 nem o próprio comprador
+OK  S1 a carteira não mexeu (nenhuma linha, nenhum saldo): 6/6400/6400
+OK  S1 o cron de expirar deixa o cartão travado como está (para o admin o fechar)
+
+OK  S2 "Destravar" é RECUSADO: a Stripe já devolveu (senão pagava-se duas vezes)
+OK  S2 e o cartão continua travado
+OK  S2 a ronda seguinte vê o mesmo e NÃO abre segundo aviso
+
+OK  S2 o admin fecha como devolvido com a referência re_…
+OK  S2 fica reembolsado e nunca entrou em carteira nenhuma
+OK  S2 já reembolsado: a ronda só regista, sem aviso
+OK  S3 devolvido só 1,00 € de 50,00 €: o cartão inteiro fica travado (o dono decide)
+OK  S3 o valor devolvido registado nunca passa o valor do cartão
+
+OK  S3 e não se resgata
+OK  S4 pagamento que não é o do cartão: recusado e o cartão não mexe
+OK  S5 nada devolvido: só fica a hora da verificação
+
+OK  S5 e o cartão continua a resgatar-se normalmente
+
+OK  S6 devolução pedida no painel e feita na Stripe: sem aviso, motivo do admin intacto
+OK  S7 contestação de um cartão JÁ resgatado: aviso crítico ao painel
+OK  S7 a carteira NÃO mexe (tirar saldo é decisão do dono) e o cartão fica marcado
+OK  S7 uma contestação não é apagada por uma leitura seguinte, e não há segundo aviso
+OK  S8 cartão expirado: a ronda só regista, sem aviso
+OK  S8 cartão por pagar (sem pagamento): recusado
+OK  S8 cartão por pagar (com pagamento): recusado
+OK  S8 motivo que não é reembolso nem contestação: recusado sem mexer
+OK  S9 contestação num cartão por resgatar: TRAVADO
+
+OK  S9 uma DEVOLUÇÃO não se fecha com referência de contestação (dp_…)
+OK  S9 uma CONTESTAÇÃO fecha-se com a referência dp_…
+OK  S9 referência que não é re_ nem dp_: recusada
+
+OK  S10 um cliente com sessão NÃO chama a função da ronda (42501)
+OK  S10 nem o cron
+
+OK  S10 anónimo também não (42501)
+
+OK  S10 nem um admin pelo painel: só o servidor (service_role) que leu a Stripe
+
+OK  S10 o servidor (service_role) chama
+
+OK  S11 o filtro "Devolvido na Stripe" lista exatamente os cartões marcados
+OK  S11 a ficha mostra quanto e porquê
+OK  S12 cartao_presente_resgate_proprio = true (decisão do dono)
+
+OK  S12 sem a linha da definição, vale true: o comprador resgata o próprio cartão
+OK  CONTAS: nenhum cartão devolvido na Stripe ficou por resgatar sem trava
+OK  CONTAS: nenhum cartão devolvido na Stripe tem linha na carteira sem ter sido resgatado antes
+B14: CORRECOES 06/12 COMPLETAS
 == o bloco de PROVA EM ROLLBACK do fim da PROPOSTA (o que o dono corre em produção)
-RESULT TUDO CERTO | resgate1={"ok": true, "saldo_cents": 1600, "valor_cents": 500} | resgate2={"ok": false, "erro": "ja_resgatado", "resgatado_por_mim": true} | saldo antes=1100 depois=1600 (esperado +500) | linhas na carteira=1 (esperado 1) | expirado={"ok": false, "erro": "expirado", "resgatado_por_mim": false} | errado={"ok": false, "erro": "codigo_invalido", "tentativas_restantes": 0} | depois de N erros={"ok": false, "erro": "bloqueado"}
-OK  PROVA EM ROLLBACK: deu TUDO CERTO e não deixou nada escrito (cartões/linhas da carteira/tentativas/avisos/saldos/definições iguais: 22/6/10/6/6400/aca82314de99f29ab54ed2a9595c7d0c)
+RESULT TUDO CERTO | resgate1={"ok": true, "saldo_cents": 1600, "valor_cents": 500} | resgate2={"ok": false, "erro": "ja_resgatado", "resgatado_por_mim": true} | saldo antes=1100 depois=1600 (esperado +500) | linhas na carteira=1 (esperado 1) | expirado={"ok": false, "erro": "expirado", "resgatado_por_mim": false} | errado={"ok": false, "erro": "codigo_invalido", "tentativas_restantes": 0} | depois de N erros={"ok": false, "erro": "bloqueado"} | painel: pedir={"ok": true, "ja_estava": false} resgate={"ok": false, "erro": "em_revisao", "resgatado_por_mim": false} fechar={"ok": true, "ja_estava": false} depois={"ok": false, "erro": "reembolsado", "resgatado_por_mim": false} | stripe: ronda={"ok": true, "acao": "travado", "estado": "pago", "primeira_vez": true} resgate={"ok": false, "erro": "em_revisao", "resgatado_por_mim": false} destravar={"ok": false, "erro": "devolvido_na_stripe"} estado=pago | contestacao={"ok": true, "acao": "ja_resgatado", "estado": "resgatado", "primeira_vez": true} saldo fim=1600 linhas fim=1
+OK  PROVA EM ROLLBACK: deu TUDO CERTO e não deixou nada escrito (cartões/linhas da carteira/tentativas/avisos/saldos/definições iguais: 30/8/12/11/8000/aca82314de99f29ab54ed2a9595c7d0c)
 == corrida: 12 resgates do mesmo cartao ao mesmo tempo
 resgates aceites em 12 ao mesmo tempo: 1
 OK  CORRIDA: de 12 resgates ao mesmo tempo, exatamente 1 foi aceite
@@ -288,13 +351,13 @@ B14: PROVA DE CORRIDA COMPLETA
 == corridas do revisor (C3, C2, C4, C5)
 C3 compras aceites em 8 ao mesmo tempo (limite 3): 3
 C2 compras aceites em 10 ao mesmo tempo (cabe 1 no teto): 1
-C4 em 6 cartões: resgates aceites 4, pedidos de devolução aceites 2
+C4 em 6 cartões: resgates aceites 0, pedidos de devolução aceites 6
 C5 em 8 créditos com a mesma chave: creditou 1, já creditado 0, recusados pela base 7
 OK  CORRIDA C3: 8 compras ao mesmo tempo da mesma conta, limite 3 por dia: exatamente 3 aceites
 OK  CORRIDA C2: 10 contas a comprar 10,00 € ao mesmo tempo com espaço para UM no teto: exatamente 1 aceite
-OK  CORRIDA C2: a soma do dia ficou IGUAL ao teto (nem um cêntimo acima): 75520
+OK  CORRIDA C2: a soma do dia ficou IGUAL ao teto (nem um cêntimo acima): 88020
 OK  CORRIDA C4: em cada um dos 6 cartões ganhou UM só: ou ficou resgatado, ou ficou com a devolução pedida. Nunca os dois
-OK  CORRIDA C4: linhas na carteira = cartões resgatados (4); devoluções pedidas = 2; soma 6
+OK  CORRIDA C4: linhas na carteira = cartões resgatados (0); devoluções pedidas = 6; soma 6
 OK  CORRIDA C4: nenhum cartão com devolução pedida tem linha na carteira (não se paga duas vezes)
 OK  CORRIDA C5: 8 créditos com a mesma chave ao mesmo tempo: UMA linha, saldo 7,00 € (aceites: 1, já creditado: 0, recusados pela base: 7)
 OK  CORRIDA C5: só 1 dos 8 creditou
@@ -303,5 +366,5 @@ OK  CONTAS: o saldo de TODAS as carteiras = a soma do seu histórico
 OK  CONTAS: carteiras por cartões = soma dos cartões resgatados (+ 11,00 € da simulação R7 + 7,00 € da corrida C5)
 B14: CORRIDAS DO REVISOR COMPLETAS
 == REVERSAO com linhas gift_card na carteira
-OK  REVERSÃO com dinheiro já creditado: tabelas e funções do bloco saem; as 11 linhas, 14410 cêntimos gift_card da carteira ficam intactas, com a função de 6 parâmetros e o tipo gift_card
+OK  REVERSÃO com dinheiro já creditado: tabelas e funções do bloco saem; as 9 linhas, 13600 cêntimos gift_card da carteira ficam intactas, com a função de 6 parâmetros e o tipo gift_card
 B14: TUDO CORRIDO ATE AO FIM

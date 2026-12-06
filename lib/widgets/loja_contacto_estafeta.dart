@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../models/order_model.dart';
+import '../models/restaurant_model.dart';
 import '../stores/restaurant_store.dart';
 
 /// Telefone da loja para o estafeta, até recolher o pedido.
@@ -14,14 +15,20 @@ import '../stores/restaurant_store.dart';
 /// da recolha liga-se à loja; depois só ao cliente.
 ///
 /// O número vem de `restaurants.phone` (senão `whatsapp`) pelo
-/// `restaurant_id` do pedido — nunca pelo nome, porque
-/// `RestaurantStore.restaurantByName` só devolve parceiras e os mercados e
-/// lojas não-parceiras ficavam de fora. Loja sem número: não há botão.
+/// `restaurant_id` do pedido. Loja sem número: não há botão.
+///
+/// Correção do Danilo (06/12/2026, 18:13): SÓ lojas PARCEIRAS
+/// (`restaurants.is_partner = true`). Não-parceira (McDonald's, Continente…)
+/// não mostra telefone nem botão, nem ao estafeta nem ao cliente. O pedido
+/// traz `is_partner_store`, mas há pedidos antigos de parceiras gravados a
+/// false — por isso a loja é sempre confirmada pelo `restaurant_id`.
 class LojaContactoEstafeta extends StatefulWidget {
   const LojaContactoEstafeta({
     super.key,
     required this.order,
     this.telefoneParaTeste,
+    this.parceiraParaTeste,
+    this.espacoAbaixo = 8,
   });
 
   final OrderModel order;
@@ -29,7 +36,15 @@ class LojaContactoEstafeta extends StatefulWidget {
   /// Só para testes (evita rede). Em produção fica a null.
   final String? telefoneParaTeste;
 
-  /// Antes da recolha: aceite pelo estafeta e ainda não levantado.
+  /// Só para testes: se a loja é parceira (evita rede).
+  final bool? parceiraParaTeste;
+
+  /// Espaço por baixo do cartão (some junto quando não há cartão).
+  final double espacoAbaixo;
+
+  /// Antes da recolha e com loja identificada. Se é parceira confirma-se
+  /// no widget (o `is_partner_store` do pedido nem sempre está certo); o
+  /// cartão só aparece depois de confirmada.
   static bool mostrarPara(OrderModel o) =>
       o.status.index <= OrderStatus.driverAccepted.index &&
       o.status != OrderStatus.rejected &&
@@ -41,15 +56,28 @@ class LojaContactoEstafeta extends StatefulWidget {
     return t.isEmpty ? null : t;
   }
 
+  /// Telefone da loja só se for parceira (estafeta e chat usam isto).
+  static String? telefoneSeParceira(RestaurantModel? loja) =>
+      loja?.isPartner == true ? limpar(loja!.phone) : null;
+
+  /// Linha de `restaurants` (phone, whatsapp, is_partner): número só se
+  /// for parceira.
+  static String? telefoneDaLinha(Map<String, dynamic>? r) {
+    if (r == null || r['is_partner'] != true) return null;
+    return limpar(r['phone'] as String?) ?? limpar(r['whatsapp'] as String?);
+  }
+
   @override
   State<LojaContactoEstafeta> createState() => _LojaContactoEstafetaState();
 }
 
 class _LojaContactoEstafetaState extends State<LojaContactoEstafeta> {
-  static final Map<String, String?> _cache = {};
+  static final Map<String, Map<String, dynamic>?> _cache = {};
   String? _tel;
   String? _nome;
-  bool _aProcurar = false;
+
+  /// null = ainda não se sabe; o cartão só aparece com true.
+  bool? _parceira;
 
   @override
   void initState() {
@@ -69,8 +97,11 @@ class _LojaContactoEstafetaState extends State<LojaContactoEstafeta> {
   void _resolver() {
     final o = widget.order;
     _nome = (o.vendorName ?? '').trim().isEmpty ? null : o.vendorName!.trim();
-    if (widget.telefoneParaTeste != null) {
-      _tel = LojaContactoEstafeta.limpar(widget.telefoneParaTeste);
+    if (widget.parceiraParaTeste != null) {
+      _parceira = widget.parceiraParaTeste;
+      _tel = _parceira == true
+          ? LojaContactoEstafeta.limpar(widget.telefoneParaTeste)
+          : null;
       return;
     }
     final id = o.restaurantId ?? '';
@@ -80,38 +111,40 @@ class _LojaContactoEstafetaState extends State<LojaContactoEstafeta> {
     } catch (_) {
       store = null;
     }
-    final loja = store?.restaurantById(id) ?? store?.restaurantByName(o.vendorName);
+    // restaurantByName só devolve parceiras (serve de recurso sem id).
+    final loja =
+        store?.restaurantById(id) ?? store?.restaurantByName(o.vendorName);
     _nome ??= loja?.name;
-    _tel = LojaContactoEstafeta.limpar(loja?.phone);
-    if (_tel != null || id.isEmpty) return;
+    _parceira = loja?.isPartner;
+    _tel = LojaContactoEstafeta.telefoneSeParceira(loja);
+    if (_parceira == false || _tel != null || id.isEmpty) return;
     if (_cache.containsKey(id)) {
-      _tel = _cache[id];
+      _aplicar(_cache[id]);
       return;
     }
     _buscar(id);
   }
 
+  void _aplicar(Map<String, dynamic>? r) {
+    if (r != null) _parceira = r['is_partner'] == true;
+    _tel = LojaContactoEstafeta.telefoneDaLinha(r);
+  }
+
   Future<void> _buscar(String id) async {
-    setState(() => _aProcurar = true);
-    String? tel;
+    Map<String, dynamic>? r;
     try {
-      final r = await Supabase.instance.client
+      r = await Supabase.instance.client
           .from('restaurants')
-          .select('phone, whatsapp')
+          .select('phone, whatsapp, is_partner')
           .eq('id', id)
           .maybeSingle()
           .timeout(const Duration(seconds: 10));
-      tel = LojaContactoEstafeta.limpar(r?['phone'] as String?) ??
-          LojaContactoEstafeta.limpar(r?['whatsapp'] as String?);
-      _cache[id] = tel;
+      _cache[id] = r;
     } catch (e) {
       debugPrint('[loja_contacto] $e');
     }
-    if (!mounted) return;
-    setState(() {
-      _tel = tel;
-      _aProcurar = false;
-    });
+    if (!mounted || r == null) return;
+    setState(() => _aplicar(r));
   }
 
   Future<void> _ligar() async {
@@ -129,54 +162,53 @@ class _LojaContactoEstafetaState extends State<LojaContactoEstafeta> {
 
   @override
   Widget build(BuildContext context) {
+    if (_parceira != true) return const SizedBox.shrink();
     const laranja = Color(0xFFF97316);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(
-        color: laranja.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
-        children: [
-          const Icon(Icons.storefront, color: laranja, size: 22),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Text('Loja',
-                    style: TextStyle(fontSize: 11, color: Colors.black54)),
-                Text(
-                  _nome ?? 'Loja',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-                ),
-              ],
-            ),
-          ),
-          if (_tel != null)
-            Semantics(
-              identifier: 'btn_ligar_loja',
-              child: OutlinedButton.icon(
-                key: const Key('btn_ligar_loja'),
-                onPressed: _ligar,
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: laranja,
-                  side: const BorderSide(color: laranja),
-                ),
-                icon: const Icon(Icons.call, size: 18),
-                label: const Text('Ligar à loja'),
+    return Padding(
+      padding: EdgeInsets.only(bottom: widget.espacoAbaixo),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          color: laranja.withValues(alpha: 0.08),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.storefront, color: laranja, size: 22),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text('Loja',
+                      style: TextStyle(fontSize: 11, color: Colors.black54)),
+                  Text(
+                    _nome ?? 'Loja',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                        fontSize: 16, fontWeight: FontWeight.w700),
+                  ),
+                ],
               ),
-            )
-          else if (_aProcurar)
-            const SizedBox(
-              width: 18,
-              height: 18,
-              child: CircularProgressIndicator(strokeWidth: 2),
             ),
-        ],
+            if (_tel != null)
+              Semantics(
+                identifier: 'btn_ligar_loja',
+                child: OutlinedButton.icon(
+                  key: const Key('btn_ligar_loja'),
+                  onPressed: _ligar,
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: laranja,
+                    side: const BorderSide(color: laranja),
+                  ),
+                  icon: const Icon(Icons.call, size: 18),
+                  label: const Text('Ligar à loja'),
+                ),
+              )
+          ],
+        ),
       ),
     );
   }

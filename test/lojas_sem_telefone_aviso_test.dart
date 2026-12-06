@@ -8,6 +8,7 @@ Map<String, dynamic> _loja(String nome,
         {String? phone,
         String? whatsapp,
         bool ativa = true,
+        bool parceira = true,
         String aprovacao = 'approved'}) =>
     {
       'id': nome.toLowerCase(),
@@ -16,11 +17,12 @@ Map<String, dynamic> _loja(String nome,
       'phone': phone,
       'whatsapp': whatsapp,
       'is_active_admin': ativa,
+      'is_partner': parceira,
       'approval_status': aprovacao,
     };
 
 void main() {
-  test('só lojas ativas e aprovadas sem telefone nem WhatsApp', () {
+  test('só parceiras ativas e aprovadas sem telefone nem WhatsApp', () {
     final r = LojasSemTelefoneAviso.lojasSemTelefone([
       _loja('ComTelefone', phone: '+351 271 000 000'),
       _loja('SoWhatsapp', whatsapp: '+351900000000'),
@@ -28,6 +30,7 @@ void main() {
       _loja('Espacos', phone: '   ', whatsapp: ''),
       _loja('Desligada', ativa: false),
       _loja('Pendente', aprovacao: 'pending'),
+      _loja('NaoParceira', parceira: false),
     ]);
     expect(r.map((e) => e['name']), ['SemNada', 'Espacos']);
   });
@@ -45,10 +48,10 @@ void main() {
       ),
     ));
     expect(
-        find.text('Lojas sem telefone (o estafeta não consegue ligar): 1'),
+        find.text('Lojas parceiras sem telefone (o estafeta não consegue ligar): 1'),
         findsOneWidget);
     expect(find.text('Editar loja'), findsNothing);
-    await t.tap(find.text('Lojas sem telefone (o estafeta não consegue ligar): 1'));
+    await t.tap(find.text('Lojas parceiras sem telefone (o estafeta não consegue ligar): 1'));
     await t.pump();
     await t.tap(find.text('Editar loja'));
     expect(editada?['name'], 'SemNada');

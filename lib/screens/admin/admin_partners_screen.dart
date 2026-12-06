@@ -250,7 +250,7 @@ class _AdminPartnersScreenState extends State<AdminPartnersScreen> {
                     total: _comingSoonCount,
                     onChanged: (v) => setState(() => _onlyComingSoon = v),
                   ),
-                  // 06/12/2026: o estafeta só consegue ligar à loja se ela
+                  // 06/12/2026: o estafeta só consegue ligar à loja parceira se ela
                   // tiver telefone (ou WhatsApp). Lista as que faltam.
                   LojasSemTelefoneAviso(
                     lojas: LojasSemTelefoneAviso.lojasSemTelefone(_restaurants),

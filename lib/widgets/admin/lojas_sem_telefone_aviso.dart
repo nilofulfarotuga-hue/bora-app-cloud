@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// Aviso do painel (PT-BR): lojas ativas sem telefone nem WhatsApp.
+/// Aviso do painel (PT-BR): lojas PARCEIRAS ativas sem telefone nem WhatsApp.
 ///
 /// Missão telefone-loja-estafeta-2026-12-06: o estafeta tem o botão
 /// "Ligar à loja" até recolher o pedido, mas só aparece se a loja tiver
@@ -20,6 +20,8 @@ class LojasSemTelefoneAviso extends StatefulWidget {
   /// Abre a ficha da loja para editar o telefone.
   final void Function(Map<String, dynamic> loja) onEditar;
 
+  /// Só parceiras (`is_partner = true`): correção do Danilo 06/12/2026 18:13,
+  /// o telefone da loja só aparece em lojas parceiras.
   /// Loja ativa = ligada pelo admin (`is_active_admin`) e aprovada
   /// (`approval_status = approved`), o mesmo filtro que o app usa para as
   /// mostrar aos clientes. Sem número = `phone` e `whatsapp` vazios.
@@ -28,6 +30,7 @@ class LojasSemTelefoneAviso extends StatefulWidget {
     bool vazio(Object? v) => (v as String? ?? '').trim().isEmpty;
     return linhas
         .where((r) =>
+            r['is_partner'] == true &&
             r['is_active_admin'] == true &&
             r['approval_status'] == 'approved' &&
             vazio(r['phone']) &&
@@ -57,14 +60,15 @@ class _LojasSemTelefoneAvisoState extends State<LojasSemTelefoneAviso> {
           ListTile(
             leading: const Icon(Icons.phone_disabled, color: laranja),
             title: Text(
-              'Lojas sem telefone (o estafeta não consegue ligar): '
+              'Lojas parceiras sem telefone (o estafeta não consegue ligar): '
               '${lojas.length}',
               style: const TextStyle(fontWeight: FontWeight.w600),
             ),
             subtitle: const Text(
-              'Lojas ativas sem telefone nem WhatsApp. Até recolher o pedido '
-              'o estafeta vê o botão "Ligar à loja" (chamada telefônica) só '
-              'se a loja tiver número.',
+              'Lojas parceiras ativas sem telefone nem WhatsApp. Até recolher '
+              'o pedido o estafeta vê o botão "Ligar à loja" (chamada '
+              'telefônica) só se a loja parceira tiver número. Lojas não '
+              'parceiras nunca mostram telefone.',
             ),
             trailing: Icon(_aberto ? Icons.expand_less : Icons.expand_more),
             onTap: () => setState(() => _aberto = !_aberto),

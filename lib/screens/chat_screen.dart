@@ -13,6 +13,7 @@ import '../stores/restaurant_store.dart';
 import '../widgets/bora/bora_screen_app_bar.dart';
 import '../services/bloqueio_service.dart';
 import '../widgets/bora_denunciar.dart';
+import '../widgets/loja_contacto_estafeta.dart';
 
 import '../l10n/tr.dart';
 import '../utils/euros.dart';
@@ -139,14 +140,13 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   String? _resolveCallPhone(BuildContext context, OrderModel o) {
-    // 06/12/2026: pelo restaurant_id (restaurantByName só devolve parceiras,
-    // e os mercados/não-parceiras ficavam sem telefone).
+    // 06/12/2026: pelo restaurant_id (mais certo que o nome), mas SÓ loja
+    // parceira (correção do Danilo, 18:13): não-parceira não mostra telefone
+    // nem ao estafeta nem ao cliente. restaurantByName já só devolve parceiras.
     final lojas = context.read<RestaurantStore>();
-    final lojaPhone = (lojas.restaurantById(o.restaurantId) ??
-            lojas.restaurantByName(o.vendorName))
-        ?.phone;
-    final restaurantPhone =
-        (lojaPhone ?? '').trim().isEmpty ? null : lojaPhone;
+    final restaurantPhone = LojaContactoEstafeta.telefoneSeParceira(
+        lojas.restaurantById(o.restaurantId) ??
+            lojas.restaurantByName(o.vendorName));
     return switch (widget.senderType) {
       ChatSenderType.client => switch (o.status) {
         OrderStatus.preparing            => restaurantPhone,

@@ -2652,13 +2652,12 @@ class _BottomPanelState extends State<_BottomPanel> {
                 const SizedBox(height: 12),
                 // 06/12/2026 (Danilo): até recolher, o estafeta tem de poder
                 // ligar à loja (não encontra a loja, pedido atrasado…).
-                if (LojaContactoEstafeta.mostrarPara(focusOrder)) ...[
+                // Só lojas parceiras (o widget confirma; não-parceira = nada).
+                if (LojaContactoEstafeta.mostrarPara(focusOrder))
                   LojaContactoEstafeta(
                     key: ValueKey('loja_contacto_${focusOrder.id}'),
                     order: focusOrder,
                   ),
-                  const SizedBox(height: 8),
-                ],
                 // 25/10/2026 (Danilo): nome do cliente em destaque em todas as
                 // fases do pedido, para o estafeta o chamar pelo nome.
                 ClienteNomeDestaque(
@@ -4334,13 +4333,12 @@ class _ShoppingListSheetContentState extends State<_ShoppingListSheetContent> {
                 ),
               const SizedBox(height: 8),
               // 06/12/2026 (Danilo): telefone da loja até recolher.
-              if (LojaContactoEstafeta.mostrarPara(order)) ...[
+              if (LojaContactoEstafeta.mostrarPara(order))
                 LojaContactoEstafeta(
                   key: ValueKey('loja_contacto_lista_${order.id}'),
                   order: order,
+                  espacoAbaixo: 6,
                 ),
-                const SizedBox(height: 6),
-              ],
               ClienteNomeDestaque(
                 nome: order.customerName,
                 telefone: order.clientPhone,

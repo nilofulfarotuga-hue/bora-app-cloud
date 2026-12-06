@@ -145,6 +145,34 @@ class TalaoNaoParceiroService {
     }
   }
 
+  /// 04/12/2026 (compra-estafeta-legivel, Bloco B): o que a Bora devolve ao
+  /// estafeta por este talão, tal como o servidor o gravou
+  /// (`order_receipts_v2.reimbursement_amount_cents`, só quando está
+  /// `pending_admin` — "a receber" no acerto da semana). null quando não há
+  /// nada a devolver (dinheiro sem prémio: o talão liquida-se com o dinheiro do
+  /// cliente) ou a leitura falha. Só leitura; a regra é do servidor.
+  static Future<int?> reembolsoAReceberCents(String orderId) async {
+    try {
+      final row = await Supabase.instance.client
+          .from('order_receipts_v2')
+          .select('reimbursement_amount_cents, reimbursement_status')
+          .eq('order_id', orderId)
+          .maybeSingle()
+          .timeout(const Duration(seconds: 6));
+      return reembolsoDaLinha(row);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static int? reembolsoDaLinha(Map<String, dynamic>? row) {
+    if (row == null || row['reimbursement_status'] != 'pending_admin') {
+      return null;
+    }
+    final v = row['reimbursement_amount_cents'];
+    return v is num && v > 0 ? v.toInt() : null;
+  }
+
   /// Primeiro token em MAIÚSCULAS_COM_UNDERSCORE da mensagem do servidor
   /// (ex.: "INVALID_STATUS: preparing" -> INVALID_STATUS).
   static String extrairCodigo(String texto) {

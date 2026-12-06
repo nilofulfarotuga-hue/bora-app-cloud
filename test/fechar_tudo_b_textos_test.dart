@@ -128,7 +128,10 @@ void main() {
 
     test('os textos corrigidos nesta missão ficaram em PT-PT', () {
       final ganhos = _ler('lib/screens/ganhos_screen.dart');
-      expect(ganhos, contains('Podes levantar mais na próxima semana.'));
+      // ganhos-simples 04/12/2026: o texto do limite semanal passou a ser o
+      // pedido pelo Danilo (continua PT-PT, sem "sacar").
+      expect(ganhos,
+          contains('Já converteste o máximo desta semana. Volta na segunda-feira.'));
       expect(ganhos, isNot(contains('Podes sacar')));
 
       final login = _ler('lib/screens/login_screen.dart');

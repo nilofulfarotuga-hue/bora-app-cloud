@@ -280,6 +280,8 @@ class _AdminPlatformSettingsScreenState extends State<AdminPlatformSettingsScree
     if (chavesSemFuncaoNoServidor.contains(key)) return false;
     if (_isCancelKey(key)) return true; // Bloco 4 — editável com auditoria
     if (kInterruptoresApp.contains(key)) return true; // adendo 4 (29/10/2026)
+    if (kChavesAlertaMbway.contains(key)) return true; // achado-9 (05/12/2026)
+    if (kChavesEspelhoFotos.contains(key)) return true; // nota-90 B2 (05/12/2026)
     // [melhorias-paridade 26/10] Interruptores da vitrine do cliente (ver sem
     // conta, sessão de convidado, faixas da loja…). Nenhum mexe em valor
     // cobrado ou pago.
@@ -600,6 +602,8 @@ class _AdminPlatformSettingsScreenState extends State<AdminPlatformSettingsScree
     // Interruptores de ecrã não são dinheiro: `ask_cutlery` tem "_cut" no meio
     // e caía no diálogo de motivo obrigatório (29/10/2026).
     if (kInterruptoresApp.contains(key)) return false;
+    // Alerta do MB WAY: percentagem de FALHAS, não de dinheiro (achado-9).
+    if (kChavesAlertaMbway.contains(key)) return false;
     // m1-dinheiro-favores 08/11: chaves de dinheiro sem marca no nome (ex.: o
     // teto do Favor em dinheiro) — vão pelo caminho com motivo e auditoria.
     if (kChavesDinheiroSemMarca.contains(key)) return true;
@@ -810,7 +814,9 @@ class _AdminPlatformSettingsScreenState extends State<AdminPlatformSettingsScree
       // aqui muda o que TODO cliente paga, por isso não passa sem verificação.
       final erro = _validaTaxaPedidoPequeno(s.key, parsed) ??
           _validaFavoresRecibos(s.key, parsed) ??
-          erroDepositoVolta(s.key, parsed);
+          erroDepositoVolta(s.key, parsed) ??
+          erroPedirAvaliacaoLoja(s.key, parsed) ??
+          erroAlertaMbway(s.key, parsed);
       if (erro != null) {
         if (mounted) {
           ScaffoldMessenger.of(context)
@@ -1193,6 +1199,27 @@ const String kNotaSessaoConvidadoDesligada =
     'daria erro a cada abertura do app, por isso fica trancado até a função '
     '"sessao-convidado" ir para o ar.';
 
+/// [nota-90 · achado-9 · 05/12/2026] As 3 definições do alerta de falhas do
+/// MB WAY (ligar, percentagem de falhas no dia, mínimo de pagamentos). São um
+/// aviso ao admin: não mudam nenhum valor cobrado ou pago, por isso vão pelo
+/// diálogo comum (a "_pct" aqui é percentagem de falhas, não de dinheiro).
+const List<String> kChavesAlertaMbway = <String>[
+  'mbway_alerta_falha_ativo',
+  'mbway_alerta_falha_pct',
+  'mbway_alerta_falha_min_tentativas',
+];
+
+/// [nota-90 B2 · 05/12/2026] As 3 definições do robô que copia as fotos dos
+/// produtos para o nosso servidor (ligar, fotos por minuto, tentativas por
+/// foto). Nenhuma mexe em dinheiro. A lista de origens (`espelho_fotos_hosts`)
+/// não se edita aqui de propósito: um domínio errado punha o robô a buscar
+/// fotos onde não deve.
+const List<String> kChavesEspelhoFotos = <String>[
+  'espelho_fotos_ativo',
+  'espelho_fotos_lote',
+  'espelho_fotos_max_tentativas',
+];
+
 /// [m1-dinheiro-favores · 08/11/2026] Chaves que mexem em dinheiro mas não têm
 /// nenhuma marca no nome (cents, fee, pct…). O multiplicador do teto do Favor
 /// em dinheiro decide quanto o cliente paga sem precisar de aprovar: vai pelo
@@ -1331,7 +1358,56 @@ const Set<String> kInterruptoresApp = <String>{
   'feature_mapa_procura_estafeta',
   'partner_busy_mode_enabled', // C6 (29/10/2026): modo ocupado do parceiro
   'parceiro_quando_chamar_ligado', // 17/11/2026: lojas marcam até 14 dias
+  'saida_app_guardar_rasto', // nota-90 B3 (05/12/2026): rastro do fecho da app
+  // nota-90 B4 (05/12/2026): pedir avaliação na loja de aplicativos.
+  'feature_pedir_avaliacao_loja',
+  'pedir_avaliacao_loja_dias',
+  'feature_ordenar_lojas', // 05/12/2026 (nota-90 B7): botão "Ordenar" nas listas
+  'feature_apple_pay', // 06/12/2026 (nota-90 b1): Apple Pay na folha do cartão (iPhone)
 };
+
+/// [nota-90 B4 · 05/12/2026] Validação das duas chaves do pedido de avaliação
+/// na loja de aplicativos (App Store / Google Play). Devolve a mensagem de
+/// erro (PT-BR) ou `null`.
+String? erroPedirAvaliacaoLoja(String key, Object? valor) {
+  switch (key) {
+    case 'pedir_avaliacao_loja_dias':
+      if (valor is! num ||
+          valor != valor.roundToDouble() ||
+          valor < 1 ||
+          valor > 365) {
+        return 'Use dias INTEIROS entre 1 e 365 (90 = pedir no máximo uma vez a cada 3 meses).';
+      }
+      return null;
+    case 'feature_pedir_avaliacao_loja':
+      return valor is bool ? null : 'Use true (liga) ou false (desliga).';
+    default:
+      return null;
+  }
+}
+
+/// [nota-90 achado-37 · 05/12/2026] Validação das três chaves do alerta de falhas
+/// do MB WAY. Sem isto, "50%" ou "muitas" gravava-se como texto e o alerta do
+/// servidor passava a ler o valor padrão sem ninguém saber. Devolve a mensagem
+/// de erro (PT-BR) ou `null`.
+String? erroAlertaMbway(String key, Object? valor) {
+  switch (key) {
+    case 'mbway_alerta_falha_pct':
+      if (valor is! num || valor < 0 || valor > 100) {
+        return 'Use um número entre 0 e 100, sem o sinal de % (30 = avisar quando 30% das tentativas falham).';
+      }
+      return null;
+    case 'mbway_alerta_falha_min_tentativas':
+      if (valor is! num || valor != valor.roundToDouble() || valor < 1) {
+        return 'Use um número INTEIRO a partir de 1 (5 = só avisar em dias com pelo menos 5 tentativas).';
+      }
+      return null;
+    case 'mbway_alerta_falha_ativo':
+      return valor is bool ? null : 'Use true (liga) ou false (desliga).';
+    default:
+      return null;
+  }
+}
 
 /// [17/10/2026 · cancelamento tardio] Validação das chaves de cancelamento em
 /// cêntimos: só número inteiro (o servidor arredondaria "3.75" para 4

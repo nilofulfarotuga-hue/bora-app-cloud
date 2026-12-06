@@ -18,6 +18,7 @@ import '../../../models/cart_item.dart';
 import '../../../services/assistant_service.dart';
 import '../../../services/pricing_service.dart';
 import '../../../stores/cart_store.dart';
+import '../../../stores/restaurant_store.dart';
 import '../../../utils/home_destino.dart';
 import '../../../widgets/bora/coming_soon.dart';
 import '../../cart_screen.dart';
@@ -64,8 +65,17 @@ Future<bool> encherCarrinhoDaProposta(
   }
 
   var metidos = 0;
+  // 04/12/2026: artigos com opções (tamanho, acompanhamentos, extras) nunca
+  // entram sem o cliente escolher — ficam para ele abrir na loja, que já está
+  // aberta por baixo.
+  final lojaStore = context.read<RestaurantStore>();
+  final paraEscolher = <String>[];
   for (final it in proposta.items) {
     if (it.productId.isEmpty || it.productId.contains(' ')) continue;
+    if (lojaStore.temOpcoes(it.productId)) {
+      paraEscolher.add(it.name);
+      continue;
+    }
     final base = it.basePrice;
     final price = base == null
         ? it.unitPrice
@@ -86,14 +96,24 @@ Future<bool> encherCarrinhoDaProposta(
   }
 
   if (metidos == 0) {
-    _aviso(context, 'Não consegui meter os artigos no carrinho.'.tr);
+    _aviso(
+        context,
+        paraEscolher.isNotEmpty
+            ? 'Escolhe as opções de {0} na loja.'
+                .trArgs([paraEscolher.join(', ')])
+            : 'Não consegui meter os artigos no carrinho.'.tr);
     return false;
   }
 
   await AssistantService.guardarPropostaPendente(proposta.proposalId);
   if (!context.mounted) return false;
 
-  _aviso(context, '{0} artigos no carrinho'.trArgs([metidos]));
+  _aviso(
+      context,
+      paraEscolher.isNotEmpty
+          ? '{0} artigos no carrinho. Escolhe as opções de {1} na loja.'
+              .trArgs([metidos, paraEscolher.join(', ')])
+          : '{0} artigos no carrinho'.trArgs([metidos]));
   await Navigator.push(
     context,
     MaterialPageRoute(builder: (_) => const CartScreen()),

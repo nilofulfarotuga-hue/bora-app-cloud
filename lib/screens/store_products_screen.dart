@@ -1376,6 +1376,20 @@ class _BoraProductCardTile extends StatelessWidget {
       ),
       onAdd: () {
         if (product.price <= 0) return;
+        // 04/12/2026: com qualquer grupo de opções o "+" abre a ficha.
+        if (product.hasRequiredOptions ||
+            context.read<RestaurantStore>().temOpcoes(product.id)) {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => ProductDetailScreen(
+                product: product,
+                isPartnerStore: isPartnerStore,
+              ),
+            ),
+          );
+          return;
+        }
         context.read<CartStore>().addItem(CartItem(
               productId: product.id,
               name: product.name,
@@ -1590,7 +1604,11 @@ class _ProductCardState extends State<_ProductCard>
                           if (widget.product.price <= 0) return;
                           // 2026-09-18: escolha obrigatória (ex.: ao peso)
                           // → abre o detalhe em vez de adicionar directo.
-                          if (widget.product.hasRequiredOptions) {
+                          // 04/12/2026: também com opções não obrigatórias.
+                          if (widget.product.hasRequiredOptions ||
+                              context
+                                  .read<RestaurantStore>()
+                                  .temOpcoes(widget.product.id)) {
                             Navigator.push(
                               context,
                               MaterialPageRoute(

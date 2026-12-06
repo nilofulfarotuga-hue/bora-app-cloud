@@ -39,6 +39,7 @@ class BoraAppBar extends StatelessWidget {
     this.actions,
     this.leading,
     this.height = 140,
+    this.titleMaxLines,
   });
 
   /// Título principal branco. Se null, mostra apenas o logo (estilo home).
@@ -59,6 +60,12 @@ class BoraAppBar extends StatelessWidget {
 
   /// Altura do conteúdo (safe-area top é adicionada automaticamente).
   final double height;
+
+  /// Máximo de linhas do título; o que não couber acaba em reticências.
+  /// `null` (por omissão) = sem limite, como sempre foi. A página inicial viva
+  /// (nota-90 B10) usa 2: "Boa tarde, Maximiliano" é mais comprido do que o
+  /// "Olá, …" de antes e não pode empurrar o cabeçalho para fora.
+  final int? titleMaxLines;
 
   @override
   Widget build(BuildContext context) {
@@ -95,6 +102,10 @@ class BoraAppBar extends StatelessWidget {
                     if (title != null)
                       Text(
                         title!,
+                        maxLines: titleMaxLines,
+                        overflow: titleMaxLines == null
+                            ? null
+                            : TextOverflow.ellipsis,
                         style: const TextStyle(
                           color: Colors.white,
                           fontSize: 24,

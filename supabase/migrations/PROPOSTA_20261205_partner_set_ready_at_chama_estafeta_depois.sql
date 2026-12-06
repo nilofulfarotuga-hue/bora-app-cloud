@@ -1,0 +1,17 @@
+-- PROPOSTA (05/12/2026) — NÃO aplicada: a trava automática da Anthropic recusou-a à Claude.ai.
+-- Problema achado: nos RESTAURANTES o botão "Fica pronto às…" (modo ocupado) grava
+-- orders.ready_at_promised, mas o despacho (partner_auto_dispatch_ready_orders) só conta
+-- prep_time_minutes desde accepted_at — o estafeta NÃO é chamado mais tarde, apesar de a app
+-- dizer "o estafeta é chamado a tempo". Correção: a hora escolhida também acerta
+-- prep_time_minutes (só restaurantes, sem agendamento). O botão novo "+N min"
+-- (partner_mais_tempo) já faz isto e está no ar.
+-- Para aplicar: no partner_set_ready_at, ler também scheduled_for e
+-- coalesce(accepted_at, status_updated_at) AS base, e trocar o UPDATE por:
+--
+--   update public.orders
+--      set ready_at_promised = p_ready_at,
+--          prep_time_minutes = case
+--            when not v_longo and p_ready_at is not null and o.scheduled_for is null and o.base is not null
+--              then greatest(1, ceil(extract(epoch from (p_ready_at - o.base)) / 60.0)::int)
+--            else prep_time_minutes end
+--    where id = p_order_id and status::text = 'preparing';

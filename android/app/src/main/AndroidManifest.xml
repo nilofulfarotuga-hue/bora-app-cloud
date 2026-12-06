@@ -8,7 +8,9 @@
 <!-- Android 14+ requires a typed foreground-service permission for location -->
 <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION"/>
 <!-- Foreground service (2026-05-17) — driver online + partner loja aberta.
-     dataSync = heartbeat 30s para Supabase; required em Android 14+. -->
+     05/12/2026 (nota-90, B3): o serviço deixou de usar o tipo dataSync (ver o
+     aviso junto do serviço, mais abaixo). A permissão fica declarada só para a
+     ficha da Play Store não mudar nesta versão; nenhum serviço a usa. -->
 <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC"/>
 <!-- Android 13+ runtime permission para mostrar notificações (POST_NOTIFICATIONS).
      Necessário para a notificação persistente do foreground service +
@@ -63,9 +65,14 @@
      recomendado pelo plugin para compatibilidade). -->
 <uses-permission android:name="android.permission.USE_BIOMETRIC"/>
 <uses-permission android:name="android.permission.USE_FINGERPRINT"/>
+        <!-- 05/12/2026 (nota-90, B3): o android:name era o marcador
+             applicationName do Flutter (a android.app.Application simples). A
+             BoraApplication é a mesma, mais o tratador que guarda a exceção
+             Java/Kotlin antes de o processo morrer: o Android não guarda rasto
+             desses fechos. -->
         <application
         android:label="bora_app"
-        android:name="${applicationName}"
+        android:name="pt.boraapp.bora.BoraApplication"
         android:icon="@mipmap/ic_launcher">
         <meta-data
             android:name="com.google.android.geo.API_KEY"
@@ -88,9 +95,12 @@
              MainActivity.kt cria este canal com AudioAttributes ringtone +
              FLAG_AUDIBILITY_ENFORCED. Tem de bater certo com o channel ID
              usado em notification_service.dart. -->
+        <!-- 05/12/2026 (sons-bora): um aviso que chegue sem canal (ou com um
+             canal que a app não tem) toca o som curto dos AVISOS, e não o bip
+             das ofertas. O canal é criado no MainActivity.kt (createBoraSoundChannels). -->
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_channel_id"
-            android:value="bora_orders_urgent_v3"/>
+            android:value="bora_aviso_v1"/>
 
         <activity
             android:name=".MainActivity"
@@ -153,11 +163,31 @@
              geolocator_android 5.0.3 e fundido aqui pelo merger do Gradle),
              activado ao passar foregroundNotificationConfig ao AndroidSettings.
              Ver lib/services/tvde_corrida_localizacao_service.dart. -->
+        <!-- ⛔ NÃO VOLTAR A PÔR "dataSync" (nem "mediaProcessing") AQUI
+             (05/12/2026, nota-90 B3).
+             O que a documentação do Android diz (Foreground service timeouts):
+             com targetSdk 35+, no Android 15+ um serviço destes tipos só corre
+             6 horas em cada 24 com a app em segundo plano; o relógio só volta a
+             zero quando a pessoa traz a app ao ecrã. Ao fim das 6 h o sistema
+             chama Service.onTimeout() e, se o serviço não parar em segundos,
+             lança RemoteServiceException ("did not stop within its timeout").
+             A seguir, cada novo arranque dá ForegroundServiceStartNotAllowed
+             Exception ("Time limit already exhausted for foreground service
+             type dataSync"). O plugin (8.17.0) não tem onTimeout nem apanha a
+             exceção do startForeground: a app rebenta nos dois casos.
+             O que se viu no Galaxy A36 (Android 16) de um estafeta: última
+             entrega às 21:56:01 de 04/12, último sinal do serviço às 03:56:47
+             de 05/12 (6 h 00 min 46 s depois), e 10 fechos CRASH entre as 04:07
+             e as 04:39, os primeiros 2 a 4 s depois de cada aviso "ligado sem
+             sinal" (que tenta religar o serviço). O estafeta ficava "online"
+             sem receber pedidos até abrir a app.
+             "remoteMessaging" não tem limite de tempo e não exige nada em tempo
+             de execução. Guarda: test/nota90_b3_fechos_estafeta_test.dart. -->
         <service
             android:name="com.pravera.flutter_foreground_task.service.ForegroundService"
             android:exported="false"
             android:stopWithTask="false"
-            android:foregroundServiceType="dataSync|remoteMessaging"/>
+            android:foregroundServiceType="remoteMessaging"/>
 
         <!-- flutter_overlay_window — Sessão 2026-05-21. Serviço que desenha o
              card da oferta por cima de outras apps quando FCM new_order_offer

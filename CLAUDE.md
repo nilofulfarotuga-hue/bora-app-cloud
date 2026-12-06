@@ -90,6 +90,12 @@ Scripts em `.claude/juiz/`. Ver `.claude/juiz/README.md`.
   `lib/utils/map_utils.dart`; importar o Google com `hide LatLng`.
 - Segredos: `String.fromEnvironment` + `.dart_defines` (gitignored). Nunca chaves em `lib/`.
 - `supabase/schema.sql` é documento (snapshot), não migração. Migrações em `supabase/migrations/`.
+- **O "+" nunca salta opções** (Danilo, 04/12/2026, todas as lojas): produto com QUALQUER grupo
+  em `product_option_groups` (obrigatório ou opcional) abre a ficha em vez de entrar no carrinho;
+  só produtos sem grupos entram direto. Guarda em todo o botão de adicionar:
+  `product.hasRequiredOptions || RestaurantStore.temOpcoes(id)`. Loja nova: tamanhos,
+  acompanhamentos e sabores em grupos `is_required=true`, `min_choices>=1`; testar o "+" antes
+  de dar a loja por pronta. Skill `menu-opcoes-obrigatorias`.
 - Arquitetura completa (auth dual, realtime, batching, dispatch, pagamentos, autocomplete):
   ficheiro de detalhe, secção "Architecture Overview".
 

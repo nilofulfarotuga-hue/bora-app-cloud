@@ -11,6 +11,7 @@ import '../../widgets/admin/ligado_sem_sinal.dart';
 import '../../widgets/admin/escolher_estafeta_sheet.dart'
     show plataformaLabel, haQuantoTempo;
 import '../../widgets/bora/bora_bottom_action_bar.dart';
+import '../../widgets/ganhos_semana_resumo.dart';
 import '../../services/robo_documentos.dart';
 import '../../services/robo_documentos_service.dart';
 import '../../services/tvde_visibilidade.dart';
@@ -310,6 +311,12 @@ class _OverviewTab extends StatelessWidget {
           _PresencaEHistoricoCard(
               driverId: (driver['user_id'] ?? driver['id']).toString()),
           const SizedBox(height: 16),
+          // ganhos-simples 04/12/2026: o MESMO resumo que o entregador vê no
+          // separador Ganhos (semana, gráfico, trabalhos, acerto).
+          if (driver['user_id'] != null) ...[
+            _GanhosDaSemanaAdminCard(userId: driver['user_id'].toString()),
+            const SizedBox(height: 16),
+          ],
           _InfoCard(driver: driver),
           const SizedBox(height: 16),
           _DocumentsCard(driver: driver),
@@ -2289,4 +2296,65 @@ String _ago(DateTime t) {
   if (diff.inHours < 24)   return '${diff.inHours}h';
   if (diff.inDays < 30)    return '${diff.inDays}d';
   return '${(diff.inDays / 30).floor()}m';
+}
+
+/// ganhos-simples 04/12/2026 — o resumo de Ganhos que o entregador vê na
+/// app (semana com setas, gráfico, trabalhos, acerto), e a prioridade
+/// comprada com tokens, se estiver ativa. Só leitura.
+class _GanhosDaSemanaAdminCard extends StatefulWidget {
+  const _GanhosDaSemanaAdminCard({required this.userId});
+  final String userId;
+
+  @override
+  State<_GanhosDaSemanaAdminCard> createState() =>
+      _GanhosDaSemanaAdminCardState();
+}
+
+class _GanhosDaSemanaAdminCardState extends State<_GanhosDaSemanaAdminCard> {
+  DateTime? _prioridadeAte;
+
+  @override
+  void initState() {
+    super.initState();
+    _lerPrioridade();
+  }
+
+  Future<void> _lerPrioridade() async {
+    try {
+      final r = await Supabase.instance.client
+          .from('drivers')
+          .select('priority_until')
+          .eq('user_id', widget.userId)
+          .maybeSingle();
+      final pu = DateTime.tryParse('${r?['priority_until'] ?? ''}');
+      if (mounted) setState(() => _prioridadeAte = pu);
+    } catch (e) {
+      debugPrint('[admin ficha] priority_until: $e');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ativa = _prioridadeAte != null &&
+        _prioridadeAte!.isAfter(DateTime.now().toUtc());
+    return Card(
+      child: ExpansionTile(
+        initiallyExpanded: true,
+        leading: const Icon(Icons.bar_chart, color: AppColors.primary),
+        title: const Text('Ganhos da semana (o que o entregador vê)'),
+        subtitle: Text(
+          ativa
+              ? 'Prioridade ativa até ${dataHoraLisboa(_prioridadeAte!.toIso8601String())} '
+                  '(comprada com tokens: passa à frente de quem está à mesma distância)'
+              : 'Mesmos números do separador Ganhos da app. Acerto = o que a Bora paga ou recebe na segunda.',
+          style: TextStyle(
+              fontSize: 12,
+              color: ativa ? AppColors.success : AppColors.textSecondary,
+              fontWeight: ativa ? FontWeight.w700 : FontWeight.normal),
+        ),
+        childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+        children: [GanhosSemanaResumo(userId: widget.userId, admin: true)],
+      ),
+    );
+  }
 }

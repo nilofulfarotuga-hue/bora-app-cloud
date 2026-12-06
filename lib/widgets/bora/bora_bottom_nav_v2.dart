@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 
 import '../../config/app_colors.dart';
+import '../../l10n/tr.dart';
 
 /// Tabs do navigation principal cliente BORA (4 tabs).
 ///
 /// Mapping com o design system handoff:
 /// - [home]: Home / categorias / pesquisa
-/// - [delivery]: Acompanhar entrega activa (substitui o antigo "Pedidos")
+/// - [delivery]: Os pedidos do cliente; o rótulo voltou a ser "Pedidos"
+///   (05/12/2026, nota-90 B8; entre as duas datas dizia "Entrega")
 /// - [reservation]: Reservar mesa (Reservas Mesa Pro)
 /// - [profile]: Perfil + definições
 enum BoraNavTab {
@@ -57,7 +59,7 @@ class BoraBottomNavV2 extends StatelessWidget {
     ),
     _NavSpec(
       tab: BoraNavTab.delivery,
-      label: 'Entrega',
+      label: 'Pedidos',
       icon: Icons.local_shipping_outlined,
       activeIcon: Icons.local_shipping,
     ),
@@ -144,7 +146,7 @@ class _NavCell extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            spec.label,
+            spec.label.tr,
             style: TextStyle(
               color: color,
               fontSize: 11,

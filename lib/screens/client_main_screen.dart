@@ -12,6 +12,7 @@ import 'complete_profile_screen.dart';
 import 'client_reservations_screen.dart';
 import 'client_home_screen.dart';
 import 'deep_link_store_screen.dart';
+import 'cartao_presente/cartao_presente_resgatar_screen.dart';
 import 'order_tracking_screen.dart';
 import 'orders_screen.dart';
 import 'profile_screen.dart';
@@ -110,8 +111,11 @@ class _ClientMainScreenState extends State<ClientMainScreen> {
     if (destino == null || !mounted) return;
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) =>
-            DeepLinkStoreScreen(tipo: destino.tipo, id: destino.id),
+        // nota-90 B14: quem abriu o link de um cartão-presente sem sessão
+        // volta ao cartão depois de entrar.
+        builder: (_) => destino.tipo == 'cartao'
+            ? CartaoPresenteResgatarScreen(codigoInicial: destino.id)
+            : DeepLinkStoreScreen(tipo: destino.tipo, id: destino.id),
       ),
     );
   }

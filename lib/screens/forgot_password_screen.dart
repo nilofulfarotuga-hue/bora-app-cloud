@@ -53,14 +53,14 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       case PasswordResetOutcome.ok:
         setState(() => _sent = true);
       case PasswordResetOutcome.rateLimited:
-        _showError('Já pediu há pouco. Tente daqui a alguns minutos.');
+        _showError('Já pediste há pouco. Tenta daqui a alguns minutos.'.tr);
       case PasswordResetOutcome.emailNotSent:
         _showError(
-          'Não conseguimos enviar o email neste momento. Tente mais tarde ou fale connosco pelo apoio ao cliente.'.tr,
+          'Não conseguimos enviar o email neste momento. Tenta mais tarde ou fala connosco pelo apoio ao cliente.'.tr,
         );
       case PasswordResetOutcome.failed:
         _showError(
-          'Não foi possível concluir o pedido. Verifique a ligação à internet e tente novamente.'.tr,
+          'Não foi possível concluir o pedido. Verifica a ligação à internet e tenta outra vez.'.tr,
         );
     }
   }
@@ -79,6 +79,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         backgroundColor: Colors.transparent,
         elevation: 0,
         foregroundColor: AppColors.textPrimary,
+        // achado-28: o tema põe os ícones das barras a branco; sem isto a seta
+        // de voltar não se via neste fundo claro.
+        iconTheme: const IconThemeData(color: AppColors.textPrimary),
       ),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -116,7 +119,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           ),
           const SizedBox(height: Spacing.xs + 2),
           Text(
-            'Indique o email da sua conta Bora. Enviamos-lhe uma ligação para definir uma palavra-passe nova.'.tr,
+            'Indica o email da tua conta Bora. Enviamos-te uma ligação para definires uma palavra-passe nova.'.tr,
             style: const TextStyle(fontSize: 14, color: AppColors.textSecondary),
           ),
           const SizedBox(height: Spacing.xxl + 4),
@@ -132,7 +135,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             ),
             validator: (value) {
               final email = (value ?? '').trim();
-              if (email.isEmpty) return 'Indique o seu email.'.tr;
+              if (email.isEmpty) return 'Indica o teu email.'.tr;
               if (!email.contains('@') || !email.contains('.')) {
                 return 'Email inválido.'.tr;
               }
@@ -164,7 +167,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         ),
         const SizedBox(height: Spacing.xxl),
         Text(
-          'Verifique o seu email'.tr,
+          'Vê o teu email'.tr,
           textAlign: TextAlign.center,
           style: const TextStyle(
             fontSize: 24,
@@ -180,7 +183,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         ),
         const SizedBox(height: Spacing.md),
         Text(
-          'Não recebeu? Confirme a pasta de spam antes de pedir outra vez.'.tr,
+          'Não recebeste? Vê a pasta de spam antes de pedir outra vez.'.tr,
           textAlign: TextAlign.center,
           style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
         ),

@@ -1,0 +1,1 @@
+/* nota-90 B4 2026-12-05. Ficheiro sem chaves de proposito: existe so para a app declarar o idioma pt-PT no binario. A App Store preenche o campo Idiomas da pagina da app a partir das pastas lproj. Nao apagar. */

@@ -6,11 +6,17 @@
 // do bug ja corrigido no notify-driver (drivers.fcm_token vs driver_push_tokens).
 // Data-only NAO: aqui queremos que o Android desenhe a notificacao mesmo com a app
 // fechada, e nao ha handler proprio para este tipo.
-// Body: { user_ids: string[], title: string, body: string, type?: string, extra?: { [chave]: texto } }
+// Body: { user_ids: string[], title: string, body: string, type?: string, categoria?: string, extra?: { [chave]: texto } }
+// v2 (05/12/2026, nota-90 B12 — notificações à escolha): quando o push é de marketing (pelo `type`
+// ou pela `categoria` do corpo), pergunta à base quem o quer receber (filtrar_quem_pode_receber_push,
+// que usa a função única pode_receber_push) e só envia a esses. Pedidos e avisos operacionais nunca
+// são filtrados. A decisão está em ./categoria.ts (com testes).
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { chamadaDoServidor, respostaAoPing } from '../_shared/chaves.ts'
 import { secretKey } from '../_shared/keys.ts'
+import { categoriaDoPush, decidirEnvio } from './categoria.ts'
+import { canalESomAndroid, somAps, type Aparelho } from '../_shared/sons.ts'
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -34,7 +40,7 @@ Deno.serve(async (req) => {
   if (pong) return pong
 
   const b = await req.json().catch(() => ({}))
-  const userIds: string[] = Array.isArray(b?.user_ids) ? b.user_ids : []
+  const pedidos: string[] = Array.isArray(b?.user_ids) ? b.user_ids : []
   const title = String(b?.title ?? '')
   const body = String(b?.body ?? '')
   const type = String(b?.type ?? 'admin_message')
@@ -46,20 +52,45 @@ Deno.serve(async (req) => {
       if (/^[a-z_]{1,40}$/.test(k) && k !== 'type' && k !== 'origem' && v != null) extra[k] = String(v).slice(0, 200)
     }
   }
-  if (!userIds.length || !title || !body) return json({ ok: false, error: 'user_ids, title e body sao obrigatorios' }, 400)
+  if (!pedidos.length || !title || !body) return json({ ok: false, error: 'user_ids, title e body sao obrigatorios' }, 400)
 
   const sb = createClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } })
 
+  // Notificações à escolha: marketing só a quem o quer receber.
+  const categoria = categoriaDoPush(type, b?.categoria)
+  let permitidos: unknown = null
+  let erroPrefs: { code?: string | null; message?: string | null } | null = null
+  if (categoria !== null) {
+    const r = await sb.rpc('filtrar_quem_pode_receber_push', { p_user_ids: pedidos, p_categoria: categoria })
+    permitidos = r.data
+    erroPrefs = r.error
+  }
+  const decisao = decidirEnvio({ categoria, pedidos, permitidos, erro: erroPrefs })
+  if (!decisao.enviar) {
+    console.error(`[push-clientes-alvo] ${decisao.erro} categoria=${categoria}: ${erroPrefs?.code ?? ''} ${erroPrefs?.message ?? ''}`)
+    return json({ ok: false, error: decisao.erro, categoria }, 503)
+  }
+  if (decisao.motivo === 'preferencias_por_aplicar') {
+    console.warn(`[push-clientes-alvo] filtrar_quem_pode_receber_push ainda não existe; categoria=${categoria} segue sem filtro`)
+  }
+  const userIds = decisao.userIds
+  const filtro = { categoria, filtrados_por_preferencia: decisao.filtrados }
+  if (!userIds.length) return json({ ok: true, alvos: 0, tokens: 0, enviados: 0, falhados: 0, ...filtro })
+
   const { data: rows } = await sb.from('client_push_tokens')
-    .select('user_id, fcm_token').in('user_id', userIds).eq('active', true)
+    .select('user_id, fcm_token, platform, app_build').in('user_id', userIds).eq('active', true)
   const { data: legacy } = await sb.from('users')
     .select('id, fcm_token').in('id', userIds).not('fcm_token', 'is', null)
 
   const porToken = new Map<string, string>()
   for (const r of rows ?? []) if (r.fcm_token) porToken.set(r.fcm_token, r.user_id)
   for (const r of legacy ?? []) if (r.fcm_token) porToken.set(r.fcm_token, r.id)
+  // [sons-bora 05/12/2026] Que aparelho é cada token (só os de client_push_tokens têm app_build).
+  // Quem tem a app nova recebe o som 'bora_aviso'; os outros recebem o canal e o som de sempre.
+  const aparelhoDe = new Map<string, Aparelho>()
+  for (const r of rows ?? []) if (r.fcm_token) aparelhoDe.set(r.fcm_token, r)
 
-  if (porToken.size === 0) return json({ ok: true, alvos: userIds.length, tokens: 0, enviados: 0, falhados: 0 })
+  if (porToken.size === 0) return json({ ok: true, alvos: userIds.length, tokens: 0, enviados: 0, falhados: 0, ...filtro })
 
   let accessToken: string
   try { accessToken = await getFirebaseToken(JSON.parse(fbSa)) }
@@ -79,8 +110,8 @@ Deno.serve(async (req) => {
           token: t,
           notification: { title, body },
           data: { ...extra, type, origem: 'push-clientes-alvo' },
-          android: { priority: 'high', notification: { channel_id: 'bora_general', sound: 'default' } },
-          apns: { headers: { 'apns-priority': '10' }, payload: { aps: { sound: 'default', badge: 1 } } },
+          android: { priority: 'high', notification: canalESomAndroid('aviso', aparelhoDe.get(t), { channel_id: 'bora_general', sound: 'default' }) },
+          apns: { headers: { 'apns-priority': '10' }, payload: { aps: { sound: somAps('aviso', aparelhoDe.get(t), 'default'), badge: 1 } } },
         },
       }
       const r = await fetch(fcmUrl, {
@@ -100,7 +131,7 @@ Deno.serve(async (req) => {
     }
   }
 
-  return json({ ok: true, alvos: userIds.length, tokens: tokens.length, enviados, falhados, pessoas_tocadas: pessoasOk.size, erros })
+  return json({ ok: true, alvos: userIds.length, tokens: tokens.length, enviados, falhados, pessoas_tocadas: pessoasOk.size, erros, ...filtro })
 })
 
 function json(o: unknown, s = 200) {

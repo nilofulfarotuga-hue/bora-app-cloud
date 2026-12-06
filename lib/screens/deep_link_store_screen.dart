@@ -32,6 +32,9 @@ class LojaEscondidaAviso extends StatelessWidget {
         backgroundColor: AppColors.background,
         elevation: 0,
         foregroundColor: AppColors.textPrimary,
+        // achado-28: o tema põe os ícones das barras a branco; sem isto a seta
+        // de voltar não se via neste fundo claro.
+        iconTheme: const IconThemeData(color: AppColors.textPrimary),
       ),
       body: SafeArea(
         child: Center(

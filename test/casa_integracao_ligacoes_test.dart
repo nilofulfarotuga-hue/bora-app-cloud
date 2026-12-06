@@ -90,7 +90,10 @@ void main() {
   });
 
   test('os ganhos dão nome de gente ao papel handyman', () {
-    expect(_ler('lib/screens/ganhos_screen.dart'),
-        contains("'handyman' => 'Casa e manutenção'"));
+    // ganhos-simples 04/12/2026: o resumo da semana vive em
+    // ganhos_semana_resumo.dart (ecrã Ganhos e painel admin).
+    final s = _ler('lib/widgets/ganhos_semana_resumo.dart');
+    expect(s, contains("'handyman' => 'Casa e manutenção'"));
+    expect(s, contains("'casa' => Icons.handyman_outlined"));
   });
 }

@@ -1,0 +1,307 @@
+NOTICE:  database "prova_b14" does not exist, skipping
+== REVERSAO: fotografia, PROPOSTA, reverter, comparar
+OK  REVERSÃO: com 1 cartão pago por resgatar (5,00 € de um cliente) o reverter RECUSA correr
+OK  REVERSÃO: e não mexeu em nada (o cartão continua lá, pago)
+OK  REVERSÃO: funções (corpo e permissões), tabelas, restrições e políticas iguais ao que havia antes da PROPOSTA
+OK  REVERSÃO: wallet_credit_generic voltou à de 5 parâmetros, só para postgres e service_role: wallet_credit_generic(uuid,integer,text,text,text) {postgres=X/postgres,service_role=X/postgres}
+OK  REVERSÃO: os dois interruptores ficam desligados
+NOTICE:  drop cascades to 4 other objects
+DETAIL:  drop cascades to table reversao.funcoes
+drop cascades to table reversao.tabelas
+drop cascades to table reversao.restricoes
+drop cascades to table reversao.politicas
+== reverter outra vez sem nada para reverter (não rebenta)
+OK  REVERSÃO: correr o reverter duas vezes não dá erro
+== PROPOSTA, 1.a vez
+NOTICE:  policy "pedido_presentes_le_comprador" for relation "public.pedido_presentes" does not exist, skipping
+NOTICE:  policy "pedido_presentes_le_admin" for relation "public.pedido_presentes" does not exist, skipping
+NOTICE:  policy "cartoes_presente_le_comprador" for relation "public.cartoes_presente" does not exist, skipping
+NOTICE:  policy "cartoes_presente_le_quem_resgatou" for relation "public.cartoes_presente" does not exist, skipping
+NOTICE:  policy "cartoes_presente_le_admin" for relation "public.cartoes_presente" does not exist, skipping
+NOTICE:  policy "cartao_presente_tentativas_le_admin" for relation "public.cartao_presente_tentativas" does not exist, skipping
+== PROPOSTA, 2.a vez (idempotente)
+NOTICE:  relation "pedido_presentes" already exists, skipping
+NOTICE:  relation "pedido_presentes_comprador_idx" already exists, skipping
+NOTICE:  relation "pedido_presentes_por_apagar_idx" already exists, skipping
+NOTICE:  function public.wallet_credit_generic(uuid,pg_catalog.int4,text,text,text) does not exist, skipping
+NOTICE:  relation "cartoes_presente" already exists, skipping
+NOTICE:  relation "cartoes_presente_comprador_idx" already exists, skipping
+NOTICE:  relation "cartoes_presente_estado_idx" already exists, skipping
+NOTICE:  relation "cartao_presente_tentativas" already exists, skipping
+NOTICE:  relation "cartao_presente_tentativas_conta_idx" already exists, skipping
+== afirmacoes
+OK  13 definições criadas (aplicar duas vezes não as duplica)
+OK  os dois interruptores nascem DESLIGADOS
+== A. presente
+
+OK  interruptor desligado: gravar presente recusado (desligado)
+
+OK  comprador grava o presente e recebe o link público
+OK  código do link tem 64 caracteres ao acaso
+OK  telemóvel inválido recusado
+OK  nome curto recusado
+OK  pedido para levantar (sem entrega) não leva presente
+OK  pedido já entregue não leva presente
+OK  compras em loja também levam presente; telemóvel estrangeiro com + aceite
+OK  comprador lê as suas 2 linhas (RLS)
+OK  telemóvel guardado em +351…, nome sem espaços a mais
+OK  gravar outra vez corrige os dados e mantém o mesmo link
+OK  presente_meu devolve o link ao comprador
+OK  ninguém escreve direto na tabela dos presentes (42501)
+OK  nem altera direto (42501)
+
+OK  outra conta não grava presente no pedido da Ana
+OK  outra conta não lê os presentes da Ana (RLS)
+OK  presente_meu não mostra o presente de outra conta
+
+OK  anónimo não lê a tabela (42501)
+OK  link público: estado, hora prevista, loja, mensagem e só os primeiros nomes
+OK  link público: PIN de entrega = o que o estafeta pede (7699)
+OK  link público NÃO traz telemóveis, morada, preço, apelidos nem o id do pedido
+OK  código que não existe: inválido
+OK  código curto: inválido
+OK  anónimo não pode gravar presentes (42501)
+OK  anónimo não chama a leitura do estafeta (42501)
+
+OK  estafeta sem o pedido atribuído não vê nada
+
+OK  estafeta DESSE pedido, em curso, vê o nome e o telemóvel de quem recebe (e mais nada)
+OK  estafeta não lê a tabela (RLS)
+
+OK  outro estafeta não vê o presente
+
+OK  a caminho: o link mostra "a caminho" e o PIN
+
+OK  depois de entregue o estafeta deixa de ver o telemóvel
+
+OK  depois de entregue o link diz "entregue" e já não mostra o PIN
+
+OK  admin lista os 2 presentes
+OK  admin: telemóvel inteiro só com o pedido em curso; depois vai mascarado
+
+OK  quem não é admin não lista presentes (42501)
+OK  quem não é admin não apaga dados (42501)
+OK  a limpeza do cron não se chama de uma conta (42501)
+OK  entregue há 2 dias (N = 7): nada se apaga ainda
+OK  entregue há 8 dias: a limpeza apaga 1 presente
+OK  nome, telemóvel e mensagem ficaram a null; fica só o registo de que existiu
+OK  correr a limpeza outra vez não mexe em nada
+
+OK  depois da limpeza o link deixa de funcionar (expirado)
+
+OK  não se volta a gravar dados num pedido terminado
+
+OK  admin apaga na hora os dados de quem recebeu
+OK  ficou apagado, com a marca "admin"
+OK  e ficou no registo de ações do admin
+== B. cartao-presente
+OK  wallet_credit_generic: fica UMA só, a de 6 parâmetros
+OK  a carteira aceita gift_card e continua a aceitar os 13 tipos de antes
+OK  chamada antiga (4 parâmetros, sem chave) continua a creditar como antes
+OK  e o saldo ficou certo (100)
+OK  gift_card sem chave de idempotência é recusado
+
+OK  uma conta NÃO chama o crédito da carteira (42501)
+OK  uma conta NÃO cria cartões direto (42501): só a Edge, depois de criar o pagamento
+OK  uma conta NÃO marca cartões como pagos (42501)
+
+OK  interruptor desligado: não se vendem cartões
+
+OK  abaixo de 5 €: recusado
+OK  acima de 150 €: recusado
+OK  só cartão ou MB Way
+OK  a conta de visitante não compra cartões
+OK  cartão de 20 € criado: código de 20 caracteres e link de resgate
+OK  na base fica só o hash SHA-256 (o código em claro não está em coluna nenhuma)
+
+OK  cartão por pagar: resgate recusado (nao_pago)
+OK  e a carteira do Rui não mexeu
+
+OK  pagamento ligado ao cartão
+OK  um cartão não troca de pagamento
+OK  a Stripe recebeu um valor diferente: NÃO fica pago
+OK  pagamento que não é o deste cartão: NÃO fica pago
+OK  continua por pagar e o admin recebeu UM aviso crítico (um por cartão por dia, não um por tentativa)
+
+OK  pagamento certo e valor certo: fica PAGO
+OK  validade = 24 meses a contar do pagamento
+
+OK  confirmar outra vez (app + cron) não faz nada: já estava
+OK  a data de pagamento (e a validade) não se renova com a 2.ª confirmação
+
+OK  quem recebe vê o cartão: 20 €, de "Ana", com a mensagem
+OK  RESGATE: +20,00 € (o código vale com hífens, espaços e minúsculas)
+OK  SELECT na carteira do Rui: free_balance_cents = 2000
+OK  UMA linha na carteira: gift_card, 2000, chave gift_card:<id do cartão>
+OK  o Rui lê o cartão que resgatou (RLS): estado resgatado, por ele
+OK  SEGUNDO RESGATE recusado: ja_resgatado (por mim)
+OK  e a carteira continua com 2000 e UMA linha
+
+OK  outra conta com o mesmo código: recusado (ja_resgatado)
+OK  e a carteira dela não recebeu nada
+OK  tranca n.º 2: o crédito com a mesma chave não credita outra vez (already_credited)
+OK  tranca n.º 3: a base recusa uma 2.ª linha com a mesma chave (23505)
+
+
+OK  cartão EXPIRADO: resgate recusado
+OK  a carteira não mexeu
+OK  e o cartão ficou marcado como expirado
+
+OK  o cron diário apanha 1 cartão que passou o prazo
+OK  e marca-o como expirado
+
+OK  o cron de expirar não se chama de uma conta (42501)
+OK  nem o cron de confirmar (42501)
+
+OK  4.º cartão da mesma conta em 24 h: recusado (limite_diario = 3)
+
+OK  quem não é admin não pede reembolsos (42501)
+
+OK  admin regista o pedido de reembolso (não chama a Stripe)
+OK  fica um aviso "reembolso por aprovar" no painel
+OK  cartão já resgatado não entra em reembolso
+
+OK  com reembolso por aprovar o cartão NÃO se resgata (senão pagava-se duas vezes)
+
+OK  fechar o reembolso exige a referência da Stripe (re_…)
+OK  com a referência, o cartão fica reembolsado
+
+OK  cartão REEMBOLSADO: resgate recusado
+OK  a carteira do Rui continua com 2000
+
+
+OK  admin cancela o pedido de reembolso
+
+OK  código errado 1: restam 4
+OK  código errado 2 (a espreitar): restam 3
+OK  código errado 3: restam 2
+OK  código errado 4: resta 1
+OK  código errado 5: restam 0
+OK  6.ª tentativa: conta BLOQUEADA
+OK  bloqueada, nem um código CERTO passa (nem a espreitar)
+OK  a carteira da Eva não mexeu (100 de antes)
+OK  uma conta não lê as tentativas (RLS)
+OK  ficaram 5 tentativas falhadas registadas
+
+OK  passada uma hora o bloqueio sai e o código certo resgata
+OK  SELECT na carteira da Eva: 1600 (100 de antes + 15,00 € do cartão)
+
+
+OK  só o comprador pede um código novo
+
+OK  comprador recebe um código novo
+OK  o código antigo deixa de valer
+
+OK  resgate do próprio cartão desligado: recusado
+
+OK  resgate do próprio cartão ligado (padrão): aceite
+OK  SELECT na carteira da Bia: 1000
+OK  cartão já resgatado não ganha código novo
+
+OK  a conta de visitante não resgata
+
+OK  a Bia já vai em 3 cartões hoje: 4.º recusado
+OK  pagamento cancelado na Stripe: cartão cancelado
+OK  um cartão cancelado NÃO passa a pago sozinho: vai para o admin rever
+OK  um cartão pago/resgatado não se cancela por aqui
+OK  cartão cancelado não conta para o limite do dia
+
+OK  teto de vendas do dia atingido: a venda pára (limite_global)
+OK  até ao teto ainda se vende
+
+OK  anónimo não lê os cartões (42501)
+OK  anónimo não resgata (42501): é preciso sessão
+
+OK  a Ana lê os 3 cartões que comprou (RLS)
+OK  uma conta não mexe no estado de um cartão (42501)
+OK  nem cria cartões direto na tabela (42501)
+OK  "Os meus cartões": 3, sem o hash
+
+OK  o Rui só lê o cartão que resgatou
+OK  quem não é admin não vê o resumo (42501)
+
+OK  resumo: 6 vendidos, 115,00 €
+OK  resumo: 3 resgatados, 45,00 €
+OK  resumo: 2 expirados, 20,00 €
+OK  resumo: 1 reembolsado, 50,00 €
+OK  resumo: por resgatar 0 (tudo o que foi pago teve destino)
+OK  resumo por mês (hora de Lisboa): este mês tem os 45,00 € resgatados
+OK  lista do admin filtrada por estado
+OK  ver um cartão: o pagamento Stripe e a linha da carteira que o resgate criou
+OK  CONTAS: 3 linhas gift_card na carteira, 45,00 € = os 3 cartões resgatados (nem um cêntimo a mais)
+OK  CONTAS: nenhuma chave repetida
+B14: PROVA SQL COMPLETA
+== REVISOR: casos acrescentados na revisao de dinheiro
+OK  R1 base: is_demo_user (cópia de produção) reconhece demo.loja@bora.app e não uma conta normal
+OK  R1 conta de demonstração NÃO compra cartões
+OK  R2 exatamente 5,00 € (o mínimo): aceite
+OK  R2 exatamente 150,00 € (o máximo): aceite
+OK  R2 valor 0, negativo ou vazio: recusado
+
+OK  R1 conta de demonstração NÃO resgata (nem com o código certo de um cartão pago)
+OK  R1 a carteira da conta de demonstração ficou a zero e o cartão continua por resgatar
+OK  R3 faltam 15,00 € para o teto: um cartão de 15,01 € (1 cêntimo acima) é recusado
+OK  R3 um cartão de 15,00 € passa: a soma do dia fica IGUAL ao teto (nem um cêntimo acima)
+OK  R3 teto cheio: nem o cartão mínimo (5,00 €) passa
+OK  R3 (o cartão que encheu o teto ainda está POR PAGAR: por pagar também conta)
+OK  R3 esse cartão é cancelado...
+OK  R3 ...e o cancelado liberta o teto: outro de 15,00 € já passa
+OK  R3 janela de 24 h: um cartão de há 23 h 59 min ainda conta para o teto
+OK  R3 de há 24 h 01 min já não conta: cabem outra vez 15,00 €, e nem mais 5,00 €
+OK  R3 teto do dia a 0: não se vende nada
+OK  R3 teto do dia negativo (erro de quem configura): vale 0, não se vende nada
+OK  R4 uma conta compra 3 cartões de 150,00 € (450,00 €)
+OK  R4 o 4.º em 24 h é recusado, mesmo com a definição ilegível (vale o recurso: 3)
+OK  R4 com o mais antigo a 23 h 59 min: continua recusado
+OK  R4 com o mais antigo a 24 h 01 min: já pode comprar outro
+
+OK  R5 cartão que expira "agora mesmo": já não se resgata
+OK  R5 e a carteira não mexeu
+
+OK  R5 a 1 minuto de expirar: ainda se resgata
+OK  R5 SELECT na carteira: 700, UMA linha
+
+OK  R6 admin pede a devolução de um cartão pago
+
+OK  R6 passou o prazo: o resgate é recusado
+OK  R6 mas o cartão NÃO muda de estado (nem no resgate nem no cron): a devolução por decidir fica de pé
+
+OK  R6 e o admin ainda o consegue fechar como devolvido
+OK  R6 fica reembolsado e nunca entrou em carteira nenhuma
+
+OK  R7 a carteira já tem a chave deste cartão: o resgate é recusado
+OK  R7 nada foi creditado outra vez, e o admin recebeu um aviso crítico
+OK  CONTAS: o que entrou nas carteiras por cartões = a soma dos cartões resgatados (+ os 11,00 € da simulação R7)
+OK  CONTAS: nenhuma chave repetida
+OK  CONTAS: o saldo de TODAS as carteiras = a soma do seu histórico (o gatilho de produção recalcula no fim)
+B14: PROVA DO REVISOR COMPLETA
+== o bloco de PROVA EM ROLLBACK do fim da PROPOSTA (o que o dono corre em produção)
+RESULT TUDO CERTO | resgate1={"ok": true, "saldo_cents": 1600, "valor_cents": 500} | resgate2={"ok": false, "erro": "ja_resgatado", "resgatado_por_mim": true} | saldo antes=1100 depois=1600 (esperado +500) | linhas na carteira=1 (esperado 1) | expirado={"ok": false, "erro": "expirado", "resgatado_por_mim": false} | errado={"ok": false, "erro": "codigo_invalido", "tentativas_restantes": 0} | depois de N erros={"ok": false, "erro": "bloqueado"}
+OK  PROVA EM ROLLBACK: deu TUDO CERTO e não deixou nada escrito (cartões/linhas da carteira/tentativas/avisos/saldos/definições iguais: 22/6/10/6/6400/aca82314de99f29ab54ed2a9595c7d0c)
+== corrida: 12 resgates do mesmo cartao ao mesmo tempo
+resgates aceites em 12 ao mesmo tempo: 1
+OK  CORRIDA: de 12 resgates ao mesmo tempo, exatamente 1 foi aceite
+OK  CORRIDA: UMA linha de 50,00 € na carteira para este cartão
+OK  CORRIDA: a soma de TODAS as carteiras subiu exatamente 50,00 €
+OK  CORRIDA: o cartão ficou resgatado
+B14: PROVA DE CORRIDA COMPLETA
+== corridas do revisor (C3, C2, C4, C5)
+C3 compras aceites em 8 ao mesmo tempo (limite 3): 3
+C2 compras aceites em 10 ao mesmo tempo (cabe 1 no teto): 1
+C4 em 6 cartões: resgates aceites 4, pedidos de devolução aceites 2
+C5 em 8 créditos com a mesma chave: creditou 1, já creditado 0, recusados pela base 7
+OK  CORRIDA C3: 8 compras ao mesmo tempo da mesma conta, limite 3 por dia: exatamente 3 aceites
+OK  CORRIDA C2: 10 contas a comprar 10,00 € ao mesmo tempo com espaço para UM no teto: exatamente 1 aceite
+OK  CORRIDA C2: a soma do dia ficou IGUAL ao teto (nem um cêntimo acima): 75520
+OK  CORRIDA C4: em cada um dos 6 cartões ganhou UM só: ou ficou resgatado, ou ficou com a devolução pedida. Nunca os dois
+OK  CORRIDA C4: linhas na carteira = cartões resgatados (4); devoluções pedidas = 2; soma 6
+OK  CORRIDA C4: nenhum cartão com devolução pedida tem linha na carteira (não se paga duas vezes)
+OK  CORRIDA C5: 8 créditos com a mesma chave ao mesmo tempo: UMA linha, saldo 7,00 € (aceites: 1, já creditado: 0, recusados pela base: 7)
+OK  CORRIDA C5: só 1 dos 8 creditou
+OK  CONTAS: nenhuma chave repetida em toda a carteira
+OK  CONTAS: o saldo de TODAS as carteiras = a soma do seu histórico
+OK  CONTAS: carteiras por cartões = soma dos cartões resgatados (+ 11,00 € da simulação R7 + 7,00 € da corrida C5)
+B14: CORRIDAS DO REVISOR COMPLETAS
+== REVERSAO com linhas gift_card na carteira
+OK  REVERSÃO com dinheiro já creditado: tabelas e funções do bloco saem; as 11 linhas, 14410 cêntimos gift_card da carteira ficam intactas, com a função de 6 parâmetros e o tipo gift_card
+B14: TUDO CORRIDO ATE AO FIM

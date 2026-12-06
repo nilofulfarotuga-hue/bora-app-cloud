@@ -18,11 +18,16 @@
 // (ApplicationExitInfo, Android 11+) ou, no iPhone/Android antigo, a perceber
 // que morreu com o ecrã aberto. Essas linhas têm screen = 'saida_app' e o
 // motivo/memória em `extra`. Aqui agrupam-se por telemóvel e motivo.
+//
+// 05/12/2026 (nota-90, B3): cada fecho passa a dizer QUEM fechou (o Android a
+// liberar memória com a app guardada é normal; crash e ANR são nossos) e, nas
+// apps novas, traz o rastro (stack trace) na coluna `stack_trace`.
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../config/app_colors.dart';
 import '../../config/app_spacing.dart';
+import '../../models/saida_app.dart';
 import '../../widgets/bora/bora_screen_app_bar.dart';
 import '../../utils/hora_lisboa_ext.dart';
 
@@ -331,7 +336,9 @@ class _CrashCard extends StatelessWidget {
                   style: const TextStyle(
                       fontSize: 12.5, color: AppColors.textPrimary)),
               const SizedBox(height: 6),
-              Text('versão $versao · $modelo · $sistema',
+              Text(
+                  'versão $versao · $modelo · $sistema'
+                  '${_fechoComRastro(row) ? ' · com rastro' : ''}',
                   style: const TextStyle(
                       fontSize: 11.5, color: AppColors.textSecondary)),
             ],
@@ -349,15 +356,18 @@ class _CrashCard extends StatelessWidget {
       'Versão: ${row['app_version'] ?? '—'}',
       'Aparelho: ${row['device_model'] ?? '—'}',
       'Sistema: ${row['android_version'] ?? '—'}',
-      'Rota: ${row['route'] ?? '—'} · Ecrã: ${row['screen'] ?? '—'}',
+      'Rota: ${row['route'] ?? '—'} · Tela: ${row['screen'] ?? '—'}',
       'Push (GMS): ${row['gms_status'] ?? '—'}',
       'Utilizador: ${row['user_id'] ?? '—'}',
       'Quando: ${_fmtDateTime(row['created_at'])}',
+      ...linhasDoDetalheDoFecho(row),
     ];
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Detalhe do erro'),
+        title: Text(row['screen'] == 'saida_app'
+            ? 'Detalhe do fecho'
+            : 'Detalhe do erro'),
         content: SizedBox(
           width: 560,
           child: SingleChildScrollView(
@@ -458,17 +468,25 @@ class _FechosAgrupados extends StatelessWidget {
       separatorBuilder: (_, __) => const SizedBox(height: 8),
       itemBuilder: (context, i) {
         if (i == 0) {
-          return Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: AppColors.primary.withValues(alpha: 0.08),
-              borderRadius: BorderRadius.circular(Radii.lg),
-            ),
-            child: Text(
-              '${rows.length} fecho(s) em ${grupos.length} grupo(s) '
-              '(telemóvel + motivo). Toque num grupo para ver cada vez.',
-              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
-            ),
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: AppColors.primary.withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(Radii.lg),
+                ),
+                child: Text(
+                  '${rows.length} fecho(s) em ${grupos.length} grupo(s) '
+                  '(celular + motivo). Toque num grupo para ver cada vez.',
+                  style: const TextStyle(
+                      fontWeight: FontWeight.w700, fontSize: 13),
+                ),
+              ),
+              const SizedBox(height: 8),
+              ResumoQuemFechou(rows: rows),
+            ],
           );
         }
         final g = grupos[i - 1];
@@ -485,10 +503,23 @@ class _FechosAgrupados extends StatelessWidget {
             subtitle: Text(
               '${g.linhas.length} vez(es) · ${g.utilizadores} pessoa(s) · '
               'último ${_fmtDateTime(g.linhas.first['created_at'])}'
-              '${media != null ? ' · memória média $media MB (PSS)' : ''}',
+              '${media != null ? ' · memória média $media MB (PSS)' : ''}'
+              '${g.comRastro > 0 ? ' · ${g.comRastro} com rastro' : ''}',
               style: const TextStyle(fontSize: 11.5),
             ),
             children: [
+              for (final e in contarQuemFechou(g.linhas).entries)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      '${e.value} × ${leituraQuemFechou(e.key)}',
+                      style: const TextStyle(
+                          fontSize: 12, color: AppColors.textSecondary),
+                    ),
+                  ),
+                ),
               for (final r in g.linhas.take(30)) _CrashCard(row: r),
             ],
           ),
@@ -508,6 +539,9 @@ class GrupoFechos {
   final Set<String> utilizadoresVistos = {};
   final List<num> pssKb = [];
   int get utilizadores => utilizadoresVistos.length;
+
+  /// Quantas linhas do grupo trazem rastro (stack trace).
+  int get comRastro => linhas.where(_fechoComRastro).length;
   int? get memoriaMediaMb => pssKb.isEmpty
       ? null
       : (pssKb.reduce((a, b) => a + b) / pssKb.length / 1024).round();
@@ -546,6 +580,181 @@ String nomeMotivoFecho(String motivo) => switch (motivo) {
       'EXCESSIVE_RESOURCE_USAGE' =>
         'Gastou bateria/CPU demais (EXCESSIVE_RESOURCE_USAGE)',
       'INITIALIZATION_FAILURE' => 'Falhou ao abrir (INITIALIZATION_FAILURE)',
-      'FECHO_INESPERADO' => 'Fechou com o ecrã aberto (iPhone/Android antigo)',
+      'FECHO_INESPERADO' => 'Fechou com a tela aberta (iPhone/Android antigo)',
       _ => motivo,
     };
+
+// ─────────────────────────────────────────────────────────────────────────
+// 05/12/2026 (nota-90, B3) — quem fechou a app e o rastro do fecho.
+// ─────────────────────────────────────────────────────────────────────────
+
+Map<String, dynamic> _extraDe(Map<String, dynamic> row) => row['extra'] is Map
+    ? Map<String, dynamic>.from(row['extra'] as Map)
+    : const <String, dynamic>{};
+
+bool _fechoComRastro(Map<String, dynamic> row) =>
+    row['screen'] == 'saida_app' &&
+    ((row['stack_trace'] as String?) ?? '').trim().isNotEmpty;
+
+QuemFechou _quemFechouALinha(Map<String, dynamic> row) {
+  final extra = _extraDe(row);
+  return quemFechou((extra['reason'] ?? 'OUTRO').toString(),
+      importanciaDe(extra['importance']));
+}
+
+/// Nome curto de quem fechou, para as contas do resumo.
+String rotuloQuemFechou(QuemFechou q) => switch (q) {
+      QuemFechou.androidMemoriaEmFundo => 'Android liberou memória (normal)',
+      QuemFechou.androidMemoriaEmUso => 'Falta de memória com a app em uso',
+      QuemFechou.erroNosso => 'Erro nosso (crash)',
+      QuemFechou.travouNosso => 'Travou (ANR)',
+      QuemFechou.sistemaOuFabricante => 'Sistema ou fabricante',
+      QuemFechou.gastouDemais => 'Gastou recursos demais',
+      QuemFechou.fechoInesperado => 'Fechou com a tela aberta',
+      QuemFechou.desconhecido => 'Outro motivo',
+    };
+
+/// O que cada caso quer dizer, em português simples.
+String leituraQuemFechou(QuemFechou q) => switch (q) {
+      QuemFechou.androidMemoriaEmFundo =>
+        'O Android liberou memória com a app guardada em segundo plano. '
+            'É normal: ninguém viu a app fechar.',
+      QuemFechou.androidMemoriaEmUso =>
+        'O Android fechou a app por falta de memória com ela em uso (na tela '
+            'ou com o serviço de pedidos ligado). É problema: a app está '
+            'pesada demais para este celular.',
+      QuemFechou.erroNosso =>
+        'Erro nosso (crash): o código quebrou. O rastro (stack trace) mostra '
+            'onde.',
+      QuemFechou.travouNosso =>
+        'A app parou de responder e o Android fechou (ANR). O rastro mostra '
+            'onde ela ficou presa.',
+      QuemFechou.sistemaOuFabricante =>
+        'Fechada por um sinal do sistema ou pela economia de bateria do '
+            'fabricante (Samsung, Xiaomi). Quase nunca é erro do nosso código.',
+      QuemFechou.gastouDemais =>
+        'O Android fechou a app porque ela gastou recursos demais (bateria, '
+            'processador ou memória) em segundo plano. Pode ser problema '
+            'nosso: se repetir no mesmo celular, vale investigar.',
+      QuemFechou.fechoInesperado =>
+        'Fechou com a tela aberta (iPhone ou Android antigo). O sistema não '
+            'diz o motivo.',
+      QuemFechou.desconhecido => 'Motivo que este quadro ainda não conhece.',
+    };
+
+/// Onde o processo estava quando morreu (importância do Android), com o
+/// termo técnico entre parênteses.
+String nomeImportancia(int? importancia) => switch (importancia) {
+      null => '—',
+      100 => 'na tela (FOREGROUND)',
+      125 =>
+        'serviço de pedidos ligado, sem tela aberta (FOREGROUND_SERVICE)',
+      200 => 'visível (VISIBLE)',
+      230 => 'perceptível, por exemplo tocando som (PERCEPTIBLE)',
+      300 => 'serviço em segundo plano, sem tela aberta (SERVICE)',
+      325 => 'na frente com a tela apagada (TOP_SLEEPING)',
+      350 => 'não pode guardar o estado (CANT_SAVE_STATE)',
+      400 => 'guardada em segundo plano (CACHED)',
+      1000 => 'já não existia (GONE)',
+      _ => '$importancia',
+    };
+
+/// Quantos fechos de cada tipo, o mais frequente primeiro.
+Map<QuemFechou, int> contarQuemFechou(List<Map<String, dynamic>> rows) {
+  final contas = <QuemFechou, int>{};
+  for (final r in rows) {
+    final q = _quemFechouALinha(r);
+    contas[q] = (contas[q] ?? 0) + 1;
+  }
+  final ordenado = contas.entries.toList()
+    ..sort((a, b) => b.value.compareTo(a.value));
+  return {for (final e in ordenado) e.key: e.value};
+}
+
+String _idadeDoProcesso(int ms) {
+  if (ms < 60000) {
+    return '${(ms / 1000).toStringAsFixed(1).replaceAll('.', ',')} s';
+  }
+  if (ms < 3600000) return '${ms ~/ 60000} min';
+  return '${ms ~/ 3600000} h';
+}
+
+/// Linhas a mais no detalhe de um fecho (vazio se a linha não for um fecho).
+List<String> linhasDoDetalheDoFecho(Map<String, dynamic> row) {
+  if (row['screen'] != 'saida_app') return const <String>[];
+  final extra = _extraDe(row);
+  final motivo = (extra['reason'] ?? 'OUTRO').toString();
+  final importancia = importanciaDe(extra['importance']);
+  final carimbo = extra['timestamp'];
+  final excecao = (extra['excecao'] ?? '').toString();
+  // achado-17: o Android embrulha num RuntimeException o que rebenta dentro
+  // de um serviço; a causa de dentro é a que diz o que aconteceu.
+  final causa = (extra['causa'] ?? '').toString();
+  final idade = extra['idade_processo_ms'];
+  return <String>[
+    '',
+    'Motivo: ${nomeMotivoFecho(motivo)}',
+    'Processo na hora: ${nomeImportancia(importancia)}',
+    'Leitura: ${leituraQuemFechou(quemFechou(motivo, importancia))}',
+    if (carimbo is num)
+      'Fechou em: ${_fmtDateTime(DateTime.fromMillisecondsSinceEpoch(carimbo.toInt(), isUtc: true).toIso8601String())} (relógio do celular)',
+    if (excecao.isNotEmpty) 'Exceção: $excecao',
+    if (causa.isNotEmpty) 'Causa (exceção de dentro): $causa',
+    if (idade is num)
+      'O processo tinha nascido há ${_idadeDoProcesso(idade.toInt())}',
+    if (extra['so_rasto'] == true)
+      'Só o rastro: o Android já não guardava esta saída.',
+    if (!_fechoComRastro(row))
+      'Sem rastro: versão antiga da app, ou o Android não guarda rastro '
+          'para este motivo.',
+  ];
+}
+
+/// Quadro no topo dos fechos: quem fechou, com as contas.
+class ResumoQuemFechou extends StatelessWidget {
+  const ResumoQuemFechou({super.key, required this.rows});
+  final List<Map<String, dynamic>> rows;
+
+  @override
+  Widget build(BuildContext context) {
+    final contas = contarQuemFechou(rows);
+    final comRastro = rows.where(_fechoComRastro).length;
+    return Container(
+      key: const Key('fechos_quem_fechou'),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(Radii.lg),
+        border: Border.all(color: AppColors.divider),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('Quem fechou a app',
+              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+          for (final e in contas.entries) ...[
+            const SizedBox(height: 8),
+            Text('${e.value} × ${rotuloQuemFechou(e.key)}',
+                style: const TextStyle(
+                    fontWeight: FontWeight.w700, fontSize: 12.5)),
+            Text(leituraQuemFechou(e.key),
+                style: const TextStyle(
+                    fontSize: 12, color: AppColors.textSecondary)),
+          ],
+          const SizedBox(height: 8),
+          Text(
+            '$comRastro com rastro (stack trace). Toque na linha para ler.',
+            style:
+                const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+          ),
+          const SizedBox(height: 4),
+          const Text(
+            'Quando é a própria pessoa que fecha a app (arrastar para fora '
+            'dos recentes), não fica linha aqui.',
+            style: TextStyle(fontSize: 11, color: AppColors.textSubtle),
+          ),
+        ],
+      ),
+    );
+  }
+}

@@ -27,6 +27,7 @@ import '../widgets/foto_prova_entrega.dart';
 import '../widgets/fatura_nif_pedido.dart';
 import '../widgets/partilhar_localizacao_card.dart';
 import '../widgets/partilhar_seguimento.dart';
+import '../widgets/presente_pedido.dart';
 import '../widgets/pedido_agendado_aviso.dart';
 // M10 2.12 (09/11/2026): mesmo texto de prazo do diálogo de reembolso.
 import '../widgets/refund_choice_dialog.dart'
@@ -43,6 +44,7 @@ import '../widgets/takeaway/preparing_countdown_banner.dart';
 import '../services/directions_service.dart';
 import '../services/driver_live_feed.dart';
 import '../services/order_eta_service.dart';
+import '../services/cliente_viagem_eta.dart';
 import '../stores/driver_store.dart';
 import '../stores/order_store.dart';
 import '../stores/restaurant_store.dart';
@@ -53,6 +55,7 @@ import '../utils/map_utils.dart';
 import '../utils/route_deviation.dart' show distanciaARotaMetros;
 import '../utils/marcador_animado.dart';
 import '../utils/rastreio_interpolacao.dart' show AmostraPosicao;
+import '../utils/relogio_primeiro_plano.dart';
 import '../services/notification_service.dart';
 import '../widgets/chat_bubble_button.dart';
 import '../widgets/deposito_volta_nota.dart';
@@ -60,8 +63,10 @@ import 'chat_screen.dart';
 import 'rating_screen.dart';
 
 import '../l10n/tr.dart';
+import '../widgets/cartao_fidelidade.dart';
 import '../utils/conta_curta_dinheiro.dart';
 import '../utils/euros.dart';
+import '../widgets/promessa_entrega_widgets.dart';
 
 class OrderTrackingScreen extends StatefulWidget {
   const OrderTrackingScreen({super.key, required this.order});
@@ -672,6 +677,64 @@ class _BottomCard extends StatefulWidget {
 class _BottomCardState extends State<_BottomCard> {
   bool _sendingCode = false;
 
+  /// 04/12/2026 (pedido do Danilo): a hora estimada vai-se recalculando com
+  /// o ecrã aberto — de minuto a minuto desconta o que a loja já preparou e
+  /// lê as paragens da viagem do estafeta antes desta entrega.
+  RelogioPrimeiroPlano? _relogio;
+  ({OrderStatus estado, DateTime desde})? _fase;
+
+  @override
+  void initState() {
+    super.initState();
+    _relogio = RelogioPrimeiroPlano(const Duration(minutes: 1), () {
+      if (!mounted) return;
+      setState(() {});
+      _lerViagem();
+    }, tiqueAoVoltar: true);
+    ClienteViagemEta.porPedido.addListener(_viagemMudou);
+    _lerViagem();
+  }
+
+  @override
+  void didUpdateWidget(covariant _BottomCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.order.status != widget.order.status) _lerViagem();
+  }
+
+  @override
+  void dispose() {
+    _relogio?.cancel();
+    ClienteViagemEta.porPedido.removeListener(_viagemMudou);
+    super.dispose();
+  }
+
+  void _viagemMudou() {
+    if (mounted) setState(() {});
+  }
+
+  void _lerViagem() {
+    final o = widget.order;
+    if (viagemContaParaOPedido(o)) {
+      unawaited(ClienteViagemEta.ler(o.id));
+    } else {
+      ClienteViagemEta.esquecer(o.id);
+    }
+  }
+
+  /// Há quanto tempo o pedido está neste estado (visto por este ecrã).
+  Duration _naFase(OrderModel o) {
+    final agora = DateTime.now();
+    final f = _fase;
+    if (f == null || f.estado != o.status) {
+      _fase = (estado: o.status, desde: agora);
+      return Duration.zero;
+    }
+    return agora.difference(f.desde);
+  }
+
+  DateTime? get _etaViagem =>
+      ClienteViagemEta.de(widget.order.id)?.etaComParagensAntes;
+
   bool get _driverAssigned =>
       widget.order.status.index >= OrderStatus.driverAccepted.index &&
       widget.order.status != OrderStatus.rejected;
@@ -794,6 +857,9 @@ class _BottomCardState extends State<_BottomCard> {
                     metodoPagamento: order.paymentMethod),
                 // ── NIF que não ficou na fatura: "Tentar de novo" ────────
                 FaturaNifAviso(order: order),
+                // ── nota-90 B14: é um presente — partilhar o link ────────
+                PresenteDoPedidoCartao(
+                    key: ValueKey('presente_${order.id}'), order: order),
                 // ── Order code + status ──────────────────────────────────
                 Row(
                   children: [
@@ -923,18 +989,31 @@ class _BottomCardState extends State<_BottomCard> {
                   const SizedBox(height: 14),
                   _EtaBadge(
                     label: OrderEtaService.label(order,
-                        driverPos: widget.driverPos)!,
+                        driverPos: widget.driverPos,
+                        naFase: _naFase(order),
+                        etaViagem: _etaViagem)!,
                     status: order.status,
                     serviceType: order.serviceType,
                     vendorName: order.vendorName,
                     // M7 (08/11/2026): paridade com o Bora Motorista.
                     chegaAs: OrderEtaService.horaChegada(order,
-                        driverPos: widget.driverPos),
+                        driverPos: widget.driverPos,
+                        naFase: _naFase(order),
+                        etaViagem: _etaViagem),
                     estafetaNaRecolha: OrderEtaService.estafetaNaRecolha(
                         order,
                         driverPos: widget.driverPos),
                   ),
                 ],
+                // nota-90 · B15: a hora PROMETIDA (gravada no servidor quando o
+                // pedido foi feito), a nova hora se a loja pediu mais tempo e
+                // o pedido de desculpa se chegou atrasado. Sem TEMPOS JUSTOS
+                // ligados (ou pedido sem promessa) não desenha nada.
+                if (order.scheduledFor == null)
+                  AvisoPromessaPedido(
+                    orderId: order.id,
+                    entregue: order.status == OrderStatus.delivered,
+                  ),
                 // Festas "na hora" aceite com tempo: mostrar o prazo anunciado.
                 if (order.scheduledFor == null &&
                     order.status == OrderStatus.preparing &&
@@ -1351,6 +1430,15 @@ class _BottomCardState extends State<_BottomCard> {
                             label: 'Desconto de tokens'.tr,
                             value: -(order.tokensAppliedValueCents / 100),
                             isDiscount: true),
+                      // 05/12/2026 (B4): prémio do cartão da loja descontado
+                      // neste pedido; e, entregue, quantas compras faltam.
+                      if (order.menuCreditAppliedCents > 0)
+                        PremioDoPedidoLinha(
+                            orderId: order.id, paraCliente: true),
+                      if (order.status == OrderStatus.delivered &&
+                          (order.restaurantId ?? '').isNotEmpty)
+                        CartaoFidelidadeClienteBanner(
+                            restaurantId: order.restaurantId!),
                       if (pagoPorCartaoOuMbWay(order) case final pago?)
                         _SummaryRow(
                             key: const Key('linha_pago'),

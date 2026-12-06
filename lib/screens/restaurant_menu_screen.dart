@@ -26,6 +26,8 @@ import '../utils/cart_feedback.dart';
 import '../utils/lupa_sugestoes.dart';
 import '../utils/pesquisa_lupa.dart';
 import '../utils/pesquisa_resultados.dart';
+import '../widgets/avaliacoes/etiqueta_mais_gostado.dart';
+import '../widgets/avaliacoes/nota_loja_avaliacoes.dart';
 import '../widgets/aviso_da_loja.dart';
 import '../widgets/lupa_sugestoes_painel.dart';
 import '../widgets/pesquisa_sem_resultado.dart';
@@ -46,8 +48,11 @@ import 'client/reservation/reservation_availability_screen.dart';
 import 'product_detail_screen.dart';
 
 import '../l10n/tr.dart';
+import '../widgets/cartao_fidelidade.dart';
 import '../utils/euros.dart';
 import '../widgets/bora/foto_rede.dart';
+import '../utils/promessa_entrega.dart';
+import '../widgets/promessa_entrega_widgets.dart';
 
 class RestaurantMenuScreen extends StatefulWidget {
   final Restaurant restaurant;
@@ -373,6 +378,22 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen>
   /// arredonda a soma no fim — round unitário divergia ±1 cêntimo com
   /// quantidade > 1). basePrice = puro (product_lines.unit_price).
   void _addToCart(PartnerProduct product) {
+    // Missão tamanhos-menu (04/12/2026): com qualquer grupo de opções
+    // (tamanho, acompanhamentos, extras) abre-se a ficha; nunca se junta
+    // sem escolher.
+    if (product.hasRequiredOptions ||
+        context.read<RestaurantStore>().temOpcoes(product.id)) {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => ProductDetailScreen(
+            product: product,
+            isPartnerStore: widget.restaurant.isPartner,
+          ),
+        ),
+      );
+      return;
+    }
     // Promoção ativa (adendo 5 · item 4): o preço de catálogo é o promocional,
     // o mesmo que o servidor cobra. Sem promoção é product.price, como sempre.
     final catalogo = PromocoesLoja.instance
@@ -409,6 +430,15 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen>
         ),
         // 04/11/2026: aviso da loja (about_text) no topo, ao entrar.
         SliverToBoxAdapter(child: AvisoDaLoja(restaurantId: widget.restaurantId)),
+        // 05/12/2026: cartão de fidelidade — só aparece se a loja o ligou.
+        if (widget.restaurant.isPartner)
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: CartaoFidelidadeClienteBanner(
+                  restaurantId: widget.restaurantId),
+            ),
+          ),
         if (destaque != null)
           SliverToBoxAdapter(
             child: ProdutoDestaqueLoja(
@@ -752,6 +782,27 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen>
                                     throw StateError(
                                         'MenuItem sem productId: ${item.name}');
                                   }
+                                  // 04/12/2026: com opções o "+" abre a
+                                  // ficha; nunca junta sem escolher.
+                                  final lojaStore =
+                                      context.read<RestaurantStore>();
+                                  if (lojaStore.temOpcoes(productId)) {
+                                    final produto =
+                                        lojaStore.produtoPorId(productId);
+                                    if (produto != null) {
+                                      Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (_) => ProductDetailScreen(
+                                            product: produto,
+                                            isPartnerStore:
+                                                widget.restaurant.isPartner,
+                                          ),
+                                        ),
+                                      );
+                                    }
+                                    return;
+                                  }
                                   // B1 (2026-06-11): caminho legacy não
                                   // aplicava markup não-parceiro (BusinessMapper
                                   // passa products.price puro) — display e
@@ -858,12 +909,21 @@ class _StoreHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     // C6 (29/10/2026): o modo ocupado do parceiro só soma tempo (e mostra o aviso)
     // com o interruptor ligado; desligado (de fábrica) o corpo é o de sempre.
+    // nota-90 · B15: com os TEMPOS JUSTOS ligados o tempo é a promessa do
+    // servidor, em intervalo e com a hora ("35–45 min · até às 13:10");
+    // desligados (de fábrica) `promessa` vem a null e fica o tempo de sempre.
     return ModoOcupadoLigado(
-      builder: (context, ocupadoLigado) => _corpo(context, ocupadoLigado),
+      builder: (context, ocupadoLigado) => PromessaEntregaDaLoja(
+        restaurantId: model?.id,
+        cliente: context.watch<CartStore>().deliveryLocation,
+        builder: (context, promessa) =>
+            _corpo(context, ocupadoLigado, promessa),
+      ),
     );
   }
 
-  Widget _corpo(BuildContext context, bool ocupadoLigado) {
+  Widget _corpo(
+      BuildContext context, bool ocupadoLigado, PromessaEntrega? promessa) {
     final cart = context.watch<CartStore>();
     final store = context.watch<RestaurantStore>();
 
@@ -888,7 +948,10 @@ class _StoreHeader extends StatelessWidget {
             isPartner: isPartner,
           );
     // `model` é campo (não promove com o null-check) — bang seguro sob o guard.
-    final rating = model == null ? null : store.avgRatingFor(model!.id);
+    // nota-90 · B6: sem as avaliações carregadas na loja, vale a média que já vem na lista.
+    final rating = model == null
+        ? null
+        : (store.avgRatingFor(model!.id) ?? model!.avgRating);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -956,17 +1019,26 @@ class _StoreHeader extends StatelessWidget {
             spacing: 12,
             runSpacing: 4,
             children: [
-              if (rating != null)
-                _HeaderChip(
-                  icon: Icons.star_rounded,
-                  label: rating.toStringAsFixed(1),
-                  iconColor: Colors.amber.shade700,
+              // nota-90 · B6: tocar na nota abre as avaliações da loja (com o
+              // interruptor desligado é só a nota, como antes).
+              if (rating != null && model != null)
+                NotaLojaAvaliacoes(
+                  restaurantId: model!.id,
+                  restaurantName: name,
+                  media: rating,
+                  total: model!.ratingsCount,
                 ),
               // 26/10 (item 4): loja fechada nunca mostra tempo de entrega.
               if (model?.fechadaParaCliente ?? false)
                 _HeaderChip(
                   icon: Icons.schedule,
                   label: model!.faixaFechada,
+                )
+              else if (promessa != null)
+                _HeaderChip(
+                  icon: Icons.schedule,
+                  label: textoPromessa(
+                      promessa.deMin, promessa.ateMin, DateTime.now()),
                 )
               else if (window != null)
                 _HeaderChip(
@@ -1001,18 +1073,17 @@ class _StoreHeader extends StatelessWidget {
 }
 
 class _HeaderChip extends StatelessWidget {
-  const _HeaderChip({required this.icon, required this.label, this.iconColor});
+  const _HeaderChip({required this.icon, required this.label});
 
   final IconData icon;
   final String label;
-  final Color? iconColor;
 
   @override
   Widget build(BuildContext context) {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 14, color: iconColor ?? AppColors.textSecondary),
+        Icon(icon, size: 14, color: AppColors.textSecondary),
         const SizedBox(width: 3),
         Text(
           label,
@@ -1219,6 +1290,11 @@ class _GlovoProductCard extends StatelessWidget {
     // em vez de convidar a pedir.
     final fechada = context.watch<CartStore>().lojaFechada;
     final avisoFechada = context.watch<CartStore>().avisoLojaFechada;
+    // Missão tamanhos-menu: o conjunto do store também conta (o produto pode
+    // ter sido montado antes de ele estar cheio).
+    final temOpcoes = product.hasRequiredOptions ||
+        context.select<RestaurantStore, bool>(
+            (s) => s.temOpcoes(product.id));
 
     void openDetail() => Navigator.push(
           context,
@@ -1295,6 +1371,7 @@ class _GlovoProductCard extends StatelessWidget {
                               color: Colors.black87,
                             ),
                           ),
+                          _ResumoOpcoesProduto(product: product),
                           const Spacer(),
                           Row(
                             children: [
@@ -1338,7 +1415,7 @@ class _GlovoProductCard extends StatelessWidget {
                                     : comingSoon
                                     ? () =>
                                         showComingSoonBlockedSnackBar(context)
-                                    : (product.hasRequiredOptions
+                                    : (temOpcoes
                                         ? openDetail
                                         : onAdd),
                                 child: Container(
@@ -1367,6 +1444,35 @@ class _GlovoProductCard extends StatelessWidget {
               ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Resumo das opções obrigatórias por baixo do nome do prato ("Pequena ·
+/// Média · Grande"), para o cliente ver no menu que há tamanhos (missão
+/// tamanhos-menu, 04/12/2026). Nada nos artigos ao peso nem sem resumo.
+class _ResumoOpcoesProduto extends StatelessWidget {
+  const _ResumoOpcoesProduto({required this.product});
+
+  final PartnerProduct product;
+
+  @override
+  Widget build(BuildContext context) {
+    final resumo = context.select<RestaurantStore, String>(
+        (s) => s.resumoOpcoes(product.id));
+    if (product.soldByWeight || resumo.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 2),
+      child: Text(
+        resumo,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          fontSize: 11.5,
+          fontWeight: FontWeight.w500,
+          color: Colors.grey.shade600,
         ),
       ),
     );
@@ -1409,6 +1515,20 @@ class _SectionProductsScreen extends StatelessWidget {
     final primaryColor = Theme.of(context).colorScheme.primary;
 
     void addToCart(PartnerProduct product) {
+      // 04/12/2026: com opções (obrigatórias ou não) abre a ficha.
+      if (product.hasRequiredOptions ||
+          context.read<RestaurantStore>().temOpcoes(product.id)) {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => ProductDetailScreen(
+              product: product,
+              isPartnerStore: restaurant.isPartner,
+            ),
+          ),
+        );
+        return;
+      }
       // B1 (2026-06-11): fonte única applyMarkup (sem round unitário) +
       // basePrice puro para product_lines.unit_price.
       // Promoção ativa (adendo 5 · item 4): catálogo = preço promocional.
@@ -1515,6 +1635,10 @@ class _SectionProductCard extends StatelessWidget {
     // em vez de convidar a pedir.
     final fechada = context.watch<CartStore>().lojaFechada;
     final avisoFechada = context.watch<CartStore>().avisoLojaFechada;
+    // Missão tamanhos-menu: o conjunto do store também conta.
+    final temOpcoes = product.hasRequiredOptions ||
+        context.select<RestaurantStore, bool>(
+            (s) => s.temOpcoes(product.id));
     return Material(
       color: Colors.white,
       borderRadius: BorderRadius.circular(16),
@@ -1567,6 +1691,11 @@ class _SectionProductCard extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                         ),
                       ],
+                      _ResumoOpcoesProduto(product: product),
+                      // nota-90 · B6: um dos (até 3) pratos mais gostados da loja.
+                      EtiquetaMaisGostadoSe(
+                          restaurantId: product.restaurantId,
+                          productId: product.id),
                       // Etiquetas do menu (adendo 4 · item 5).
                       EtiquetasDietaChips(
                           etiquetas: product.dietTags, compacto: true),
@@ -1626,7 +1755,7 @@ class _SectionProductCard extends StatelessWidget {
                           ? () => showLojaFechadaSnackBar(context, avisoFechada)
                           : comingSoon
                           ? () => showComingSoonBlockedSnackBar(context)
-                          : (product.hasRequiredOptions ? onTap : onAdd),
+                          : (temOpcoes ? onTap : onAdd),
                       child: Padding(
                         padding: const EdgeInsets.all(7),
                         child: Icon(Icons.add,

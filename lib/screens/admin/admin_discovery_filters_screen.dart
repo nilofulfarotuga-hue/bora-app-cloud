@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../config/app_colors.dart';
+import '../../models/ordem_lojas.dart';
 import '../../widgets/bora/bora_screen_app_bar.dart';
 
 /// Item 30 (paridade-admin-360): config dos filtros de descoberta do cliente
@@ -11,6 +12,10 @@ import '../../widgets/bora/bora_screen_app_bar.dart';
 /// restaurantes ("Aberto agora", "Ir buscar", "Entrega grátis") quando estes
 /// interruptores estão ligados. Os filtros dietéticos continuam sem efeito
 /// (precisam de etiqueta por produto).
+/// 05/12/2026 (nota-90 B7): os filtros passaram a aparecer também nas listas
+/// de mercados, lojas e farmácias, e este ecrã escolhe a ordem padrão dessas
+/// listas (`default_sort`), a que vale enquanto o cliente não escolher outra
+/// no botão "Ordenar".
 class AdminDiscoveryFiltersScreen extends StatefulWidget {
   const AdminDiscoveryFiltersScreen({super.key});
   @override
@@ -24,6 +29,7 @@ class _AdminDiscoveryFiltersScreenState
   bool _takeaway = false;
   bool _freeDelivery = false;
   bool _dietary = false;
+  OrdemLojas _ordemPadrao = OrdemLojas.maisPerto;
   List<String> _tags = const [];
   bool _loading = true;
   bool _saving = false;
@@ -53,6 +59,8 @@ class _AdminDiscoveryFiltersScreenState
           _takeaway = (v['takeaway_enabled'] as bool?) ?? false;
           _freeDelivery = (v['free_delivery_enabled'] as bool?) ?? false;
           _dietary = (v['dietary_enabled'] as bool?) ?? false;
+          _ordemPadrao =
+              OrdemLojas.daChave(v['default_sort']) ?? OrdemLojas.maisPerto;
           _tags = ((v['dietary_tags'] as List?) ?? const [])
               .map((e) => e.toString())
               .toList();
@@ -70,13 +78,14 @@ class _AdminDiscoveryFiltersScreenState
     try {
       await Supabase.instance.client.rpc('admin_update_setting', params: {
         'p_key': 'discovery_filters',
-        'p_value': {
-          'open_now_enabled': _openNow,
-          'takeaway_enabled': _takeaway,
-          'free_delivery_enabled': _freeDelivery,
-          'dietary_enabled': _dietary,
-          'dietary_tags': _tags,
-        },
+        'p_value': valorFiltrosDeDescoberta(
+          abertoAgora: _openNow,
+          irBuscar: _takeaway,
+          entregaGratis: _freeDelivery,
+          dieta: _dietary,
+          etiquetasDieta: _tags,
+          ordemPadrao: _ordemPadrao,
+        ),
       });
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
@@ -204,10 +213,65 @@ class _AdminDiscoveryFiltersScreenState
                         ],
                       ),
                     ),
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'Ordem padrão das listas de lojas',
+                              style: TextStyle(
+                                  fontSize: 16, fontWeight: FontWeight.w600),
+                            ),
+                            const SizedBox(height: 4),
+                            const Text(
+                              'Como as listas de restaurantes, mercados, lojas e '
+                              'farmácias aparecem para quem ainda não tocou no '
+                              'botão "Ordenar". Lojas abertas vêm sempre antes '
+                              'das fechadas.',
+                              style: TextStyle(
+                                  color: AppColors.textSecondary, fontSize: 13),
+                            ),
+                            const SizedBox(height: 8),
+                            DropdownButtonFormField<OrdemLojas>(
+                              key: const Key('ordem_padrao_admin'),
+                              initialValue: _ordemPadrao,
+                              isExpanded: true,
+                              decoration: const InputDecoration(
+                                border: OutlineInputBorder(),
+                                isDense: true,
+                              ),
+                              items: [
+                                for (final o in OrdemLojas.values)
+                                  DropdownMenuItem(
+                                    value: o,
+                                    child: Text(rotuloOrdemAdmin(o)),
+                                  ),
+                              ],
+                              onChanged: (o) {
+                                if (o != null) setState(() => _ordemPadrao = o);
+                              },
+                            ),
+                            const SizedBox(height: 8),
+                            const Text(
+                              'Para esconder o botão "Ordenar" de todos os '
+                              'clientes: menu Sistema e Configurações > '
+                              'Configurações, categoria CLIENTE, chave '
+                              'feature_ordenar_lojas (interruptor: true liga, '
+                              'false desliga).',
+                              style: TextStyle(
+                                  color: AppColors.textSecondary, fontSize: 12),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                     const SizedBox(height: 12),
                     const Text(
                       'Os filtros "Aberto agora", "Ir buscar" e "Entrega grátis" '
-                      'aparecem na lista de restaurantes da app do cliente quando '
+                      'aparecem fixos no topo das listas de restaurantes, '
+                      'mercados, lojas e farmácias da app do cliente quando '
                       'ligados. Os filtros dietéticos ainda não têm efeito: '
                       'precisam de etiqueta por produto.',
                       style: TextStyle(
@@ -233,3 +297,38 @@ class _AdminDiscoveryFiltersScreenState
     );
   }
 }
+
+/// Nome de cada ordem no painel (PT-BR), com o que ela faz entre parênteses.
+String rotuloOrdemAdmin(OrdemLojas ordem) {
+  switch (ordem) {
+    case OrdemLojas.maisPerto:
+      return 'Mais perto (distância até o endereço do cliente)';
+    case OrdemLojas.maisRapido:
+      return 'Mais rápido (menor tempo de entrega estimado)';
+    case OrdemLojas.maisBarato:
+      return 'Mais barato (menor taxa de entrega)';
+    case OrdemLojas.melhorNota:
+      return 'Melhor nota (média das avaliações)';
+    case OrdemLojas.maisPedidos:
+      return 'Mais pedidos (entregues nos últimos 90 dias)';
+  }
+}
+
+/// O JSON que este ecrã grava em `platform_settings.discovery_filters`. É o
+/// mesmo que a app do cliente lê em `ConfigFiltrosLojas.fromJson`.
+Map<String, dynamic> valorFiltrosDeDescoberta({
+  required bool abertoAgora,
+  required bool irBuscar,
+  required bool entregaGratis,
+  required bool dieta,
+  required List<String> etiquetasDieta,
+  required OrdemLojas ordemPadrao,
+}) =>
+    <String, dynamic>{
+      'open_now_enabled': abertoAgora,
+      'takeaway_enabled': irBuscar,
+      'free_delivery_enabled': entregaGratis,
+      'dietary_enabled': dieta,
+      'dietary_tags': etiquetasDieta,
+      'default_sort': ordemPadrao.chave,
+    };

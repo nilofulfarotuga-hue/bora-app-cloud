@@ -123,6 +123,11 @@ class InterruptoresApp {
   // DESLIGADO: sem resposta do servidor o botão não aparece. Não mexe em
   // nenhum valor cobrado; o pagamento é o mesmo PaymentIntent do cartão.
   static const applePay = 'feature_apple_pay';
+  // nota-90 B37 (06/12/2026): Casa no automático — Perfil → calendário da
+  // casa (limpezas dos planos, cabaz semanal com confirmação na véspera,
+  // lembretes da farmácia) e resumo ao domingo. Nasce DESLIGADO: as funções
+  // dele só existem depois da migração do bloco.
+  static const planoCasa = 'feature_plano_casa';
 
   /// Valor de recurso quando o servidor não responde.
   static const Map<String, Object> _recurso = <String, Object>{
@@ -167,6 +172,7 @@ class InterruptoresApp {
     inicioVivoEventos: true,
     inicioVivoParaTi: true,
     applePay: false,
+    planoCasa: false,
   };
 
   final Map<String, Object?> _cache = <String, Object?>{};

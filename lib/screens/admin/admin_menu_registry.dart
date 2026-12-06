@@ -65,6 +65,7 @@ import 'admin_support_escalations_screen.dart';
 import 'admin_suporte_conversas_screen.dart';
 import 'admin_conversas_ao_vivo_screen.dart';
 import 'admin_chamadas_voz_screen.dart';
+import 'admin_plano_casa_screen.dart';
 import 'admin_tvde_chats_screen.dart';
 import 'admin_bora_motorista_fechado_screen.dart';
 import 'admin_connect_payments_screen.dart';
@@ -1105,6 +1106,16 @@ List<AdminMenuSection> adminMenuSections() => [
       color: Colors.green,
       builder: () => const AdminChamadasVozScreen(),
       keywords: const ['chamadas', 'telefone', 'voz', 'atendente', 'ligação', 'ligacao', 'assistente virtual', 'transcrição', 'áudio', 'gravação'],
+    ),
+    // 06/12/2026 (nota-90 B37): calendário da casa (limpeza, cabaz semanal, farmácia).
+    AdminMenuItem(
+      id: 'clientes_plano_casa',
+      title: 'Casa no automático',
+      subtitle: 'Calendário da casa do cliente (limpezas dos planos, cabaz semanal com confirmação na véspera, lembretes da farmácia) e resumo de domingo: ligar/desligar, horários, números, cabazes e exportar CSV',
+      icon: Icons.event_repeat,
+      color: Colors.green,
+      builder: () => const AdminPlanoCasaScreen(),
+      keywords: const ['casa', 'automático', 'automatico', 'calendário', 'calendario', 'cabaz', 'semanal', 'mercado', 'limpeza', 'farmácia', 'farmacia', 'lembrete', 'domingo', 'resumo', 'véspera'],
     ),
     AdminMenuItem(
       id: 'clientes_reclamacoes',

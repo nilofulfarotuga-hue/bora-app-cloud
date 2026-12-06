@@ -800,6 +800,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'No messages yet.',
   'Ainda não há mensagens.\nEscreva a primeira aqui em baixo.':
       'No messages yet.\nWrite the first one below.',
+  'Ainda não há nada no teu calendário. Junta um cabaz semanal, marca uma limpeza com plano ou liga um lembrete na farmácia.':
+      'There is nothing in your calendar yet. Add a weekly basket, book a cleaning plan or turn on a pharmacy reminder.',
   'Ainda não há nenhum prato nesta situação.':
       'There are no dishes in this status yet.',
   'Ainda não há pedidos entregues neste período.':
@@ -854,6 +856,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Nothing in your history yet',
   'Ainda não tens ofícios.':
       'You don\'t have any trades yet.',
+  'Ainda não tens pedidos entregues de mercado ou restaurante para repetir.':
+      'You do not have any delivered market or restaurant orders to repeat yet.',
   'Ainda não tens prémios. Faz o check-in todos os dias: aos 10 dias seguidos ganhas o primeiro.':
       'No prizes yet. Check in every day: after 10 days in a row you win the first one.',
   'Ainda não tens prémios. Faz o check-in todos os dias: no dia {0} ganhas o primeiro.':
@@ -966,6 +970,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'By confirming, you make a booking with an obligation to pay for a specific date. There is no right of withdrawal for services on a set date; the cancellation rules shown above apply (Decree-Law 24/2014, art. 17).',
   'Ao confirmar, pedes uma corrida com obrigação de pagar. O serviço começa de imediato com o teu acordo, pelo que não há direito de livre resolução (DL 24/2014).':
       'By confirming, you request a ride with an obligation to pay. The service starts immediately with your agreement, so there is no right of withdrawal (Decree-Law 24/2014).',
+  'Ao domingo à tarde dizemos-te o que vem na semana.':
+      'On Sunday afternoon we tell you what is coming up in the week.',
   'Ao rejeitar, o cliente é avisado e a Bora devolve-lhe os {0} do pré-pagamento.':
       'If you reject it, the customer is notified and Bora refunds their {0} prepayment.',
   'Ao rejeitar, o cliente é avisado.':
@@ -1278,6 +1284,10 @@ const Map<String, String> kStringsEn = <String, String>{
       'CURBSIDE — customer waits in the car',
   'Cabaz da semana':
       'Weekly basket',
+  'Cabaz desligado.':
+      'Basket turned off.',
+  'Cabaz guardado. Na véspera pedimos a tua confirmação.':
+      'Basket saved. The day before, we will ask for your confirmation.',
   'Cada ofício é aprovado à parte. Só recebes trabalhos dos ofícios aprovados.':
       'Each trade is approved separately. You only get jobs for approved trades.',
   'Cada pedido entregue dá um carimbo ao cliente. Ao completar o cartão, o pedido seguinte dele tem o prémio que escolheres, descontado no teu acerto.':
@@ -1494,6 +1504,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Home & maintenance',
   'Casa grande ou vivenda? Com 2 profissionais fica pronto mais depressa':
       'Big house or villa? With 2 professionals it gets done faster',
+  'Casa no automático':
+      'Home on autopilot',
   'Casa, Trabalho e outros':
       'Home, Work and others',
   'Casa, Trabalho, Casa dos pais...':
@@ -1860,6 +1872,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Confirm',
   'Confirmar cancelamento':
       'Confirm cancellation',
+  'Confirmar e ir ao carrinho':
+      'Confirm and go to the cart',
   'Confirmar limpeza concluída':
       'Confirm cleaning completed',
   'Confirmar lista':
@@ -2206,6 +2220,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Off: your shop stays as it is.',
   'Desligar':
       'Turn off',
+  'Desligar o cabaz':
+      'Turn off the basket',
   'Desligar o som':
       'Turn sound off',
   'Desta vez o teu pedido não foi aprovado. Podes voltar a pedir quando quiseres.':
@@ -2414,6 +2430,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Paused',
   'Em promoção':
       'On offer',
+  'Em que dia chega o cabaz?':
+      'Which day should the basket arrive?',
   'Em resumo':
       'In short',
   'Em trânsito':
@@ -3088,6 +3106,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'This week ({0} to {1})',
   'Esta semana ({0} → {1}): {2} · {3} brutos':
       'This week ({0} → {1}): {2} · {3} gross',
+  'Esta semana fica sem cabaz. Volta na semana seguinte.':
+      'No basket this week. It comes back the following week.',
   'Esta semana: {0} pedidos · {1} em vendas':
       'This week: {0} orders · {1} in sales',
   'Esta semana: — ({0})':
@@ -3414,6 +3434,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'The street and number are missing.',
   'Falta completar a morada de envio.':
       'Please complete the shipping address.',
+  'Falta confirmar':
+      'Needs confirming',
   'Falta dizer onde está o carro (rua e número).':
       'Tell us where the car is (street and number).',
   'Falta guardar o cartão para o plano começar. Não cobramos nada agora.':
@@ -4034,6 +4056,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Add prescription photo',
   'Juntar mais':
       'Add more',
+  'Juntar um cabaz semanal':
+      'Add a weekly basket',
   'Juntar uma foto (opcional)':
       'Add a photo (optional)',
   'Juntar {0}':
@@ -4184,6 +4208,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Previous washes',
   'Leite':
       'Milk',
+  'Lembrete da farmácia':
+      'Pharmacy reminder',
   'Lembrete diário':
       'Daily reminder',
   'Lembretes do check-in':
@@ -4274,6 +4300,10 @@ const Map<String, String> kStringsEn = <String, String>{
       'Cleaning · {0}',
   'Limpeza — {0}':
       'Cleaning — {0}',
+  'Limpezas, cabaz da semana e farmácia num só calendário':
+      'Cleanings, weekly basket and pharmacy in one calendar',
+  'Limpezas, cabaz da semana e farmácia num só calendário. Sem a tua confirmação na véspera, o cabaz não é comprado.':
+      'Cleanings, weekly basket and pharmacy in one calendar. Without your confirmation the day before, the basket is not bought.',
   'Linguagem ofensiva ou insultos':
       'Offensive language or insults',
   'Link copiado!':
@@ -4628,6 +4658,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Change hours',
   'Mudar modo':
       'Switch mode',
+  'Mudar o dia':
+      'Change the day',
   'Mudar quando fica pronto':
       'Change ready time',
   'Muito grande':
@@ -4978,6 +5010,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'We could not find a driver for this time. The refund is automatic — you do not need to do anything.',
   'Não encontrámos motorista para esta hora. Podes marcar outra viagem.':
       'We could not find a driver for this time. You can book another trip.',
+  'Não encontrámos o pedido deste cabaz.':
+      'We could not find the order for this basket.',
   'Não encontrámos o pedido para pedir o pagamento MB WAY.':
       'We could not find the order to request the MB WAY payment.',
   'Não encontrámos profissional disponível para esta hora. Experimenta marcar outra hora.':
@@ -5080,6 +5114,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Couldn\'t load the statement.',
   'Não foi possível carregar o extrato. Tenta novamente.':
       'Couldn\'t load the statement. Try again.',
+  'Não foi possível carregar o plano da casa. Verifica a ligação e tenta outra vez.':
+      'Could not load your home plan. Check your connection and try again.',
   'Não foi possível carregar o saldo. Tenta de novo.':
       'The balance could not be loaded. Try again.',
   'Não foi possível carregar os ofícios.':
@@ -5294,6 +5330,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Couldn\'t check the status. Try again.',
   'Não foi possível. Tenta de novo.':
       'That didn\'t work. Try again.',
+  'Não foi possível. Verifica a ligação e tenta outra vez.':
+      'That did not work. Check your connection and try again.',
   'Não gostei de {0}':
       'I didn\'t like {0}',
   'Não há horas livres para sugerir neste dia.':
@@ -6026,6 +6064,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Check-in milestones · day {0}',
   'Os materiais estão incluídos no preço':
       'Materials are included in the price',
+  'Os meus cabazes semanais':
+      'My weekly baskets',
   'Os meus endereços':
       'My addresses',
   'Os meus ganhos':
@@ -7034,6 +7074,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Daily check-in prizes',
   'Próximas':
       'Upcoming',
+  'Próximas duas semanas':
+      'Next two weeks',
   'Próximas limpezas':
       'Next cleanings',
   'Próximo prémio disponível a {0}.':
@@ -7132,6 +7174,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'What kind of space is it?',
   'Que limpeza queres?':
       'Which cleaning do you want?',
+  'Que pedido queres repetir todas as semanas?':
+      'Which order do you want to repeat every week?',
   'Que tamanho tem a casa?':
       'How big is the home?',
   'Queijo':
@@ -7332,6 +7376,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Remove pause',
   'Repetir':
       'Repeat',
+  'Repetir o pedido':
+      'Repeat the order',
   'Repetir?':
       'Repeat?',
   'Reportar um problema':
@@ -7438,6 +7484,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Summary',
   'Resumo (estimativa)':
       'Summary (estimate)',
+  'Resumo ao domingo':
+      'Sunday summary',
   'Resumo do catálogo':
       'Catalog summary',
   'Resumo do pedido':
@@ -7518,6 +7566,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Skip',
   'Saltar esta limpeza?':
       'Skip this cleaning?',
+  'Saltar esta semana':
+      'Skip this week',
   'Saltar por agora':
       'Skip for now',
   'Saíste da fila.':
@@ -8194,6 +8244,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'All stores',
   'Todas as semanas, mais barato':
       'Every week, cheaper',
+  'Todas as semanas: {0}':
+      'Every week: {0}',
   'Todos':
       'All',
   'Todos os dias':
@@ -8822,6 +8874,8 @@ const Map<String, String> kStringsEn = <String, String>{
       '{0} order{1} scheduled · next: {2}.',
   '{0} amanhã':
       '{0} tomorrow',
+  '{0} artigos':
+      '{0} items',
   '{0} artigos no carrinho':
       '{0} items in the cart',
   '{0} artigos no carrinho. Escolhe as opções de {1} na loja.':

@@ -175,6 +175,21 @@ select prova.ok((select count(*) from public.tempos_justos_corridas) = 1, 'ROBÔ
 -- ════════════════════════════════════════════════════════════════════════════
 -- 3. A PROMESSA (os mesmos casos do teste da função em Dart: test/promessa_entrega_test.dart)
 -- ════════════════════════════════════════════════════════════════════════════
+-- 06/12/2026 (revisão de dinheiro, nota 7): as sementes por tipo passaram a ser os tempos
+-- REAIS de produção (producao_mediana_p80.sql, parte 2). Primeiro confirma-se que a PROPOSTA as
+-- traz assim e o que prometem; depois, para os casos da regra continuarem iguais aos do teste
+-- em Dart (números redondos), a prova volta a pôr as duas sementes antigas que esses casos usam.
+select prova.ok((select array_agg(tipo_loja || '=' || de_min || '-' || ate_min || ' ' || fonte || ' ' || conferido order by tipo_loja)
+                   from public.tempos_justos_referencias where tipo_loja is not null)
+                = array['beauty=40-55 semente false', 'festas=60-70 producao_90d false', 'pharmacy=30-45 semente false',
+                        'restaurant=40-55 producao_90d true', 'store=40-55 semente false', 'supermarket=40-65 producao_90d true'],
+  'SEMENTES CONFERIDAS COM PRODUÇÃO: restaurante 40–55 (52 entregas), supermercado 40–65 (22), festas 60–70 (sobe, só 5); farmácia, loja e beleza ficam por conferir');
+select prova.ok(prova.promessa('mcdonalds-guarda', (select terca_jantar from prova.datas)) = '40-55 referencia_tipo'
+            and prova.promessa('super-guarda', (select terca_almoco from prova.datas)) = '40-65 referencia_tipo'
+            and prova.promessa('loja-rapida', (select sabado_jantar from prova.datas)) = '40-55 dia_faixa',
+  'SEMENTES REAIS: restaurante sem dados promete 40–55, supermercado 40–65, e a loja rápida (dados de 20–30) nunca abaixo de 40–55');
+update public.tempos_justos_referencias set de_min = 30, ate_min = 40 where tipo_loja = 'restaurant';
+update public.tempos_justos_referencias set de_min = 45, ate_min = 60 where tipo_loja = 'supermarket';
 select prova.ok(prova.promessa('loja-dados', (select sabado_jantar from prova.datas)) = '40-50 dia_faixa',
   'PROMESSA: loja com dados, sábado ao jantar: 33,4+5,6=39→40 e 38,8+5,6=44,4→45, fim pelo menos 10 min depois = 40–50');
 select prova.ok(prova.promessa('loja-dados', (select terca_almoco from prova.datas)) = '35-45 loja',
@@ -644,5 +659,146 @@ select set_config('request.jwt.claim.sub', '40000000-0000-0000-0000-000000000004
 select prova.ok((public.tempos_justos_recalcular() ->> 'ok')::boolean, 'ADMIN: pode mandar recalcular os tempos à mão');
 reset role;
 reset session authorization;
+
+set role none;
+select set_config('request.jwt.claim.sub', '', false);
+
+-- ════════════════════════════════════════════════════════════════════════════
+-- 9. CORREÇÕES DA REVISÃO DE DINHEIRO (06/12/2026, e2e_log 23472 e 23740)
+-- ════════════════════════════════════════════════════════════════════════════
+insert into auth.users (id, email, raw_app_meta_data) values
+  ('11000000-0000-0000-0000-000000000011', 'gil@x.pt', '{}'),
+  ('12000000-0000-0000-0000-000000000012', 'helena@x.pt', '{}'),
+  ('13000000-0000-0000-0000-000000000013', 'ines@x.pt', '{}');
+
+-- 9.1 NOTA 2 · o relógio da promessa conta desde o PAGAMENTO CONFIRMADO (MB WAY), não da criação
+insert into public.orders (id, created_at, user_id, status, service_type, order_type, restaurant_id,
+                           payment_method, payment_status, dropoff_lat, dropoff_lng) values
+  ('M-mbway',  now() - interval '10 minutes', '11000000-0000-0000-0000-000000000011', 'created', 'restaurant', 'partnerRestaurant', 'loja-dados', 'mbway', 'pending', 40.5580, -7.2700),
+  ('M-falhou', now() - interval '10 minutes', '11000000-0000-0000-0000-000000000011', 'created', 'restaurant', 'partnerRestaurant', 'loja-dados', 'mbway', 'pending', 40.5580, -7.2700),
+  ('M-cash',   now() - interval '10 minutes', '11000000-0000-0000-0000-000000000011', 'created', 'restaurant', 'partnerRestaurant', 'loja-dados', 'cash',  'pending', 40.5580, -7.2700),
+  ('M-card',   now() - interval '10 minutes', '11000000-0000-0000-0000-000000000011', 'created', 'restaurant', 'partnerRestaurant', 'loja-dados', 'card',  'paid',    40.5580, -7.2700);
+select prova.ok((select count(*) from public.pedido_promessas where order_id in ('M-mbway', 'M-falhou')) = 0
+            and (select bool_and(relogio_origem = 'criacao' and criado_em > now() - interval '1 minute') and count(*) = 2
+                   from public.pedido_promessas where order_id in ('M-cash', 'M-card')),
+  'RELÓGIO: MB WAY por aprovar NÃO tem promessa ainda; dinheiro e cartão já pago têm-na desde a criação');
+update public.orders set payment_status = 'paid' where id = 'M-mbway';
+update public.orders set payment_status = 'failed', status = 'cancelled' where id = 'M-falhou';
+select prova.ok((select relogio_origem = 'pagamento'
+                    and criado_em > o.created_at + interval '9 minutes'
+                    and prometido_ate = criado_em + make_interval(mins => ate_min)
+                   from public.pedido_promessas p join public.orders o on o.id = p.order_id where p.order_id = 'M-mbway')
+            and (select count(*) from public.pedido_promessas where order_id = 'M-falhou') = 0,
+  'RELÓGIO: o MB WAY aprovado 10 min depois de criado ganha a promessa NESSE momento (os 10 min de espera não contam); o que falhou nunca a ganha');
+create temporary table cash_antes as select criado_em from public.pedido_promessas where order_id = 'M-cash';
+update public.orders set payment_status = 'paid' where id = 'M-cash';
+select prova.ok((select p.criado_em = a.criado_em and p.relogio_origem = 'criacao'
+                   from public.pedido_promessas p, cash_antes a where p.order_id = 'M-cash'),
+  'RELÓGIO: dinheiro que passa a "pago" não mexe na promessa (o relógio continua na criação)');
+-- o gatilho do pagamento NUNCA faz falhar a confirmação do pagamento
+insert into public.orders (id, user_id, status, service_type, order_type, restaurant_id, payment_method, payment_status, dropoff_lat, dropoff_lng)
+values ('M-erro', '11000000-0000-0000-0000-000000000011', 'created', 'restaurant', 'partnerRestaurant', 'loja-dados', 'mbway', 'pending', 40.5580, -7.2700);
+alter table public.pedido_promessas add constraint prova_parte check (order_id <> 'M-erro') not valid;
+update public.orders set payment_status = 'paid' where id = 'M-erro';
+select prova.ok((select payment_status from public.orders where id = 'M-erro') = 'paid'
+            and (select count(*) from public.tempos_justos_erros where onde = 'pedido_promessa_pago' and ref = 'M-erro') = 1,
+  'RELÓGIO: com um erro ao gravar a promessa no pagamento, o pagamento fica confirmado na mesma e o erro fica registado');
+alter table public.pedido_promessas drop constraint prova_parte;
+-- o robô mede do mesmo sítio: o pedido MB WAY entregue 30 min depois do pagamento conta 30, não 40
+update public.orders set status = 'delivered',
+       delivered_at = (select criado_em + interval '30 minutes' from public.pedido_promessas where order_id = 'M-mbway')
+ where id = 'M-mbway';
+select prova.ok((select total_min = 30.0 from public._tempos_justos_pedidos(90) where order_id = 'M-mbway'),
+  'RELÓGIO: o robô mede o MB WAY desde o pagamento (30 min), não desde a criação (40 min): a promessa e a medição contam igual');
+update public.orders set status = 'cancelled' where id in ('M-cash', 'M-card', 'M-erro');
+
+-- 9.2 NOTA 3 · o teto do mês conta pelo mês de Lisboa em que o token é DADO
+select prova.ok((select count(*) > 0 and bool_and(mes_pago = (date_trunc('month', now() at time zone 'Europe/Lisbon'))::date)
+                   from public.garantia_pontualidade_pagamentos),
+  'TETO DO MÊS: cada decisão fica com o mês de Lisboa em que foi tomada (mes_pago = este mês)');
+-- um pagamento do mês PASSADO (mes_pago) cuja entrega até foi registada hoje não gasta o teto deste mês
+insert into public.garantia_pontualidade_pagamentos (order_id, user_id, dia_lisboa, mes_pago, estado, tokens, atraso_min)
+values ('mes-passado', null, (now() at time zone 'Europe/Lisbon')::date,
+        (date_trunc('month', now() at time zone 'Europe/Lisbon') - interval '1 month')::date, 'pago', 50000, 20);
+select prova.definir('garantia_pontualidade_teto_mensal_tokens', to_jsonb((select sum(tokens) + 200 from public.garantia_pontualidade_pagamentos
+                                                                            where estado = 'pago' and order_id <> 'mes-passado')));
+select prova.pedido('T-gil', '11000000-0000-0000-0000-000000000011', 'loja-dados', 20);
+select public.garantia_pontualidade_processar() as r \gset
+select prova.ok((:'r'::jsonb ->> 'pagos')::int = 1
+            and (select estado = 'pago' from public.garantia_pontualidade_pagamentos where order_id = 'T-gil'),
+  'TETO DO MÊS: 50 000 tokens pagos no mês PASSADO (mesmo com entrega no dia de hoje) não contam: com espaço para 200 neste mês, paga');
+-- e um pagamento dado ESTE mês por uma entrega do mês passado conta para este mês
+insert into public.garantia_pontualidade_pagamentos (order_id, user_id, dia_lisboa, mes_pago, estado, tokens, atraso_min)
+values ('entrega-mes-passado', null, (date_trunc('month', now() at time zone 'Europe/Lisbon') - interval '1 day')::date,
+        (date_trunc('month', now() at time zone 'Europe/Lisbon'))::date, 'pago', 200, 20);
+select prova.definir('garantia_pontualidade_teto_mensal_tokens', to_jsonb((select sum(tokens) + 199 from public.garantia_pontualidade_pagamentos
+                                                                            where estado = 'pago' and order_id <> 'mes-passado')));
+select prova.pedido('T-helena', '12000000-0000-0000-0000-000000000012', 'loja-dados', 20);
+select public.garantia_pontualidade_processar() as r \gset
+select prova.ok((:'r'::jsonb ->> 'pagos')::int = 0
+            and (select estado = 'teto_mensal' from public.garantia_pontualidade_pagamentos where order_id = 'T-helena')
+            and (public._garantia_pontualidade_estado() ->> 'mes_tokens')::int
+                = (select sum(tokens) from public.garantia_pontualidade_pagamentos where estado = 'pago' and order_id <> 'mes-passado'),
+  'TETO DO MÊS: os 200 tokens dados ESTE mês por uma entrega do último dia do mês passado contam para ESTE mês (teto cheio: não paga); o painel soma igual');
+select prova.ok((select count(*) = 1 and min(entity_id) = to_char(now() at time zone 'Europe/Lisbon', 'YYYY-MM')
+                   from public.admin_notifications where event_type = 'garantia_pontualidade_teto'),
+  'TETO DO MÊS: o aviso "teto atingido" é o do mês em que se paga, e continua UM só');
+delete from public.garantia_pontualidade_pagamentos where order_id in ('mes-passado', 'entrega-mes-passado');
+select prova.definir('garantia_pontualidade_teto_mensal_tokens', '12000'::jsonb);
+
+-- 9.3 NOTA 1 · fecho do contabilista: os tokens da garantia têm categoria própria
+select prova.ok((select (length(d) - length(replace(d, 'garantia-pontualidade-', ''))) / length('garantia-pontualidade-') = 1
+                   from (select pg_get_functiondef('public.fecho_contabilista_extras(integer,integer)'::regprocedure) d) x),
+  'FECHO: a PROPOSTA (aplicada 2 vezes) acrescentou a linha da garantia UMA vez ao fecho do contabilista');
+select public.add_tokens('13000000-0000-0000-0000-000000000013', 'client', 10, 'origem-desconhecida-x') is not null as ok_outro \gset
+select public.fecho_contabilista_extras(extract(year from now() at time zone 'Europe/Lisbon')::int,
+                                        extract(month from now() at time zone 'Europe/Lisbon')::int) -> 'tokens_oferecidos' as f \gset
+select prova.ok(:'ok_outro'
+            and (select (o ->> 'tokens')::int = (select sum(amount) from public.bora_tokens where source_order_id like 'garantia-pontualidade-%')
+                        and (o ->> 'valor')::numeric = (select sum(amount) * 0.005 from public.bora_tokens where source_order_id like 'garantia-pontualidade-%')
+                   from jsonb_array_elements(:'f'::jsonb -> 'por_origem') o where o ->> 'origem' = 'garantia_pontualidade')
+            and (select (o ->> 'tokens')::int = 10 from jsonb_array_elements(:'f'::jsonb -> 'por_origem') o where o ->> 'origem' = 'outros'),
+  'FECHO: os tokens da garantia aparecem em "garantia_pontualidade" (tokens e euros certos) e "outros" fica só com o que é mesmo outro');
+
+-- 9.4 NOTA 6 · "+ minutos" da loja: UM aviso só
+insert into public.orders (id, user_id, status, service_type, order_type, restaurant_id, dropoff_lat, dropoff_lng) values
+  ('A-mais', '13000000-0000-0000-0000-000000000013', 'preparing', 'restaurant', 'partnerRestaurant', 'loja-dados', 40.5580, -7.2700),
+  ('A-hora', '13000000-0000-0000-0000-000000000013', 'preparing', 'restaurant', 'partnerRestaurant', 'loja-dados', 40.5580, -7.2700);
+-- partner_mais_tempo (produção): UPDATE de ready_at_promised e, a seguir, na MESMA transação, o
+-- aviso 'pedido_hora_mudou' ao cliente pela função oficial. Aqui fazem-se os mesmos dois passos.
+begin;
+update public.orders set ready_at_promised = (select prometido_ate + interval '10 minutes' from public.pedido_promessas where order_id = 'A-mais')
+ where id = 'A-mais';
+select public._pedido_avisar_cliente('A-mais', 'pedido_hora_mudou', 'O restaurante precisa de mais um pouco',
+                                     'O seu pedido fica pronto por volta das 20:00.');
+commit;
+select prova.ok((select count(*) = 1 and min(kind) = 'pedido_hora_mudou' from public.in_app_notifications where related_id = 'A-mais')
+            and (select adiado_min_total > 0 from public.pedido_promessas where order_id = 'A-mais'),
+  'AVISO: "+ minutos" da loja: a promessa anda, mas o cliente recebe UM aviso só (o da loja), não dois');
+-- partner_set_ready_at num restaurante não avisa: aí a promessa avisa, uma vez, mesmo com dois UPDATE seguidos
+begin;
+update public.orders set ready_at_promised = (select prometido_ate + interval '10 minutes' from public.pedido_promessas where order_id = 'A-hora')
+ where id = 'A-hora';
+update public.orders set ready_at_promised = (select prometido_ate + interval '20 minutes' from public.pedido_promessas where order_id = 'A-hora')
+ where id = 'A-hora';
+commit;
+select prova.ok((select count(*) = 1 and min(kind) = 'promessa_entrega_mudou'
+                    and min(body) = 'O teu pedido deve chegar até às '
+                                    || (select to_char(prometido_ate_mostrado at time zone 'Europe/Lisbon', 'HH24:MI') from public.pedido_promessas where order_id = 'A-hora')
+                                    || '. Obrigado pela paciência.'
+                   from public.in_app_notifications where related_id = 'A-hora'),
+  'AVISO: a loja muda a hora sem avisar (2 vezes na mesma transação): o cliente recebe UM aviso, com a hora final');
+-- o aviso, que corre no fim da transação, nunca faz falhar a mudança de hora da loja
+begin;
+alter table public.in_app_notifications rename to in_app_notifications_fora;
+update public.orders set ready_at_promised = (select prometido_ate + interval '40 minutes' from public.pedido_promessas where order_id = 'A-hora')
+ where id = 'A-hora';
+commit;
+alter table public.in_app_notifications_fora rename to in_app_notifications;
+select prova.ok((select ready_at_promised = p.prometido_ate + interval '40 minutes' from public.orders o, public.pedido_promessas p
+                  where o.id = 'A-hora' and p.order_id = 'A-hora')
+            and (select count(*) from public.tempos_justos_erros where onde = 'pedido_promessa_avisar' and ref = 'A-hora') = 1,
+  'AVISO: com um erro no aviso (no fim da transação), a hora nova da loja fica gravada na mesma e o erro fica registado');
+update public.orders set status = 'cancelled' where id in ('A-mais', 'A-hora');
 
 select 'FIM: todas as afirmações passaram';

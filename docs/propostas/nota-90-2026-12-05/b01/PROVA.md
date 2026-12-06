@@ -92,6 +92,14 @@ omissão: nada muda.
   carrinho continua a contar 2 pelo if/else explicado acima (o botão é um só no
   ecrã; já era assim na produção).
 
+- **Bateria de 06/12 (depois de juntar a produção):** 443 ficheiros de teste
+  (todos os que citam um ficheiro mexido + `test/l10n_*`) → 5346 testes, todos
+  verdes. As fotos antigas que a corrida reescreve diferem das guardadas no
+  repo por causa da máquina, não deste bloco: amostra de 3 testes de fotos
+  (`telas_principais`, `limpeza_planos_passos`, `grelha_categorias`) corrida
+  com o código da produção nesta máquina → fotos iguais byte a byte às deste
+  ramo. Nenhuma foto antiga entra no commit.
+
 ## 6. O que falta (fica para a Fase 6, antes de ligar)
 
 1. **Só o primeiro ecrã de cada um dos 10 foi revisto a olho.** A troca de cores foi

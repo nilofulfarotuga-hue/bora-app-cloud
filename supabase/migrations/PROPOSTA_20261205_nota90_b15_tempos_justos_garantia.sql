@@ -1,3 +1,11 @@
+-- ╔══════════════════════════════════════════════════════════════════════════╗
+-- ║ SUBSTITUÍDA a 06/12/2026 (ordem da Claude.ai das 21:15). NÃO APLICAR ESTE ║
+-- ║ FICHEIRO: apaga e recria objetos e o Supabase pede confirmação humana.     ║
+-- ║ Aplicar as partes PROPOSTA_20261206_nota90_<bloco>_parteN, pela ordem e    ║
+-- ║ com as impressões digitais de docs/propostas/nota-90-2026-12-05/          ║
+-- ║ b14-b15-sem-drop/PARTES.md. Fica aqui só como histórico (e para a prova  ║
+-- ║ que compara as partes novas com esta versão).                             ║
+-- ╚══════════════════════════════════════════════════════════════════════════╝
 -- =============================================================================
 -- PROPOSTA · nota-90 · B15 + adendo 3 · Tempos justos e garantia de pontualidade
 -- ISTO MEXE EM PAGAMENTO/DINHEIRO (a parte 7 dá tokens ao cliente). NÃO APLICADA.

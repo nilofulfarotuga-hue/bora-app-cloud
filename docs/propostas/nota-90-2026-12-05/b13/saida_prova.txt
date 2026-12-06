@@ -14,7 +14,10 @@ NOTICE:  relation "pedido_grupo_itens_grupo_idx" already exists, skipping
 
 == 1. A PROPOSTA criou o que diz
 OK  as 3 tabelas existem e têm RLS ligada
-OK  o interruptor feature_pedido_grupo nasce ligado no servidor
+OK  o interruptor feature_pedido_grupo nasce DESLIGADO no servidor
+
+OK  com o interruptor como nasce (desligado) ninguém abre grupo
+OK  a prova liga o interruptor de propósito para o percurso
 OK  2000 códigos: 10 símbolos do alfabeto sem 0/O/1/I/L, nenhum repetido
 
 == 2. Quem não tem sessão não abre grupo; quem tem, abre

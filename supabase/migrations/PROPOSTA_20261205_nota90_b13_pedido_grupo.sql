@@ -25,7 +25,8 @@
 --                                     pedido normal que ele fez a seguir (só LÊ orders)
 --   3. Cria as funções do painel admin: admin_pedido_grupo_listar, _configurar, _cancelar.
 --   4. Cria três definições em platform_settings (on conflict do nothing):
---        feature_pedido_grupo          true   liga/desliga a função toda
+--        feature_pedido_grupo          false  liga/desliga a função toda (nasce DESLIGADO;
+--                                             liga-se no painel depois da prova real)
 --        pedido_grupo_max_pessoas      10     pessoas por grupo, com o anfitrião
 --        pedido_grupo_validade_horas   24     um grupo aberto há mais tempo conta como
 --                                             expirado (ninguém entra nem junta pratos)
@@ -105,7 +106,7 @@
 
 -- 1. Definições ---------------------------------------------------------------------
 insert into public.platform_settings (key, value, description, category) values
-  ('feature_pedido_grupo', 'true'::jsonb,
+  ('feature_pedido_grupo', 'false'::jsonb,
    'Pedido em grupo: quem abre partilha um link e cada pessoa junta o que quer; o anfitrião paga um pedido só. Desligado, a app não mostra nada disto.',
    'cliente'),
   ('pedido_grupo_max_pessoas', '10'::jsonb,

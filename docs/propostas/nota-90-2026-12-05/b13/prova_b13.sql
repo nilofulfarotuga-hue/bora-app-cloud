@@ -70,8 +70,15 @@ insert into public.product_option_items (id, group_id, name, price_add, is_avail
 select prova.ok((select count(*) = 3 from pg_class c join pg_namespace n on n.oid = c.relnamespace
                   where n.nspname = 'public' and c.relname like 'pedido_grupo%' and c.relkind = 'r' and c.relrowsecurity),
                 'as 3 tabelas existem e têm RLS ligada');
-select prova.ok((select value = 'true'::jsonb from public.platform_settings where key = 'feature_pedido_grupo'),
-                'o interruptor feature_pedido_grupo nasce ligado no servidor');
+select prova.ok((select value = 'false'::jsonb from public.platform_settings where key = 'feature_pedido_grupo'),
+                'o interruptor feature_pedido_grupo nasce DESLIGADO no servidor');
+select prova.entra('authenticated', 'a0000000-0000-0000-0000-00000000000a');
+select prova.ok(public.pedido_grupo_criar('loja-p', 'Ana', null, null)->>'reason' = 'DESLIGADO',
+                'com o interruptor como nasce (desligado) ninguém abre grupo');
+reset role;
+-- a prova liga o interruptor DE PROPÓSITO antes do percurso das 3 pessoas
+update public.platform_settings set value = 'true'::jsonb where key = 'feature_pedido_grupo';
+select prova.ok(public._pedido_grupo_ligado(), 'a prova liga o interruptor de propósito para o percurso');
 select prova.ok((select count(*) = 2000 and count(distinct c) = 2000
                         and bool_and(c ~ '^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{10}$')
                    from (select public._pedido_grupo_codigo() as c from generate_series(1, 2000)) x),

@@ -1634,7 +1634,9 @@ void main() {
     });
 
     test('interruptor em platform_settings, sem pisar um valor que já exista', () {
-      expect(codigo, contains("('feature_pedido_grupo', 'true'::jsonb,"));
+      // nasce DESLIGADO no servidor: só se liga no painel depois da prova real
+      expect(codigo, contains("('feature_pedido_grupo', 'false'::jsonb,"));
+      expect(codigo, isNot(contains("('feature_pedido_grupo', 'true'::jsonb,")));
       expect(codigo, contains('on conflict (key) do nothing;'));
     });
 

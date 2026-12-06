@@ -465,6 +465,8 @@ void main() {
         InterruptoresApp.menuIaDescricoes,
         // 06/12/2026 (nota-90 B19): talão de cozinha do parceiro.
         InterruptoresApp.talaoCozinha,
+        // 06/12/2026 (nota-90 B20): equipa da loja e trocar de loja.
+        InterruptoresApp.equipaLojas,
       };
       expect(kInterruptoresApp, doCodigo);
     });

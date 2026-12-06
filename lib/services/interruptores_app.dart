@@ -111,6 +111,10 @@ class InterruptoresApp {
   // imprimir pelo navegador/sistema, ficheiro ESC/POS e "imprimir sozinho ao
   // aceitar"). Nasce DESLIGADO: sem resposta do servidor nada aparece.
   static const talaoCozinha = 'feature_talao_cozinha';
+  // nota-90 B20 (06/12/2026): equipa da loja (o dono convida funcionários
+  // com permissões) e "trocar de loja" no topo. Nasce DESLIGADO: as funções
+  // dela só existem depois da migração do bloco.
+  static const equipaLojas = 'feature_equipa_lojas';
 
   /// Valor de recurso quando o servidor não responde.
   static const Map<String, Object> _recurso = <String, Object>{
@@ -152,6 +156,7 @@ class InterruptoresApp {
     saudeLoja: false,
     menuIaDescricoes: false,
     talaoCozinha: false,
+    equipaLojas: false,
   };
 
   final Map<String, Object?> _cache = <String, Object?>{};

@@ -1,0 +1,20 @@
+                 *** TESTE ***
+                    COZINHA
+                 Loja de teste
+------------------------------------------------
+Pedido #TESTE1
+ENTREGA                              06/12 12:30
+Pronto às 12:50
+Cliente: Maria
+------------------------------------------------
+2x Hambúrguer da casa
+   - Ponto: Bem passado
+   - Extras: Queijo, Bacon
+1x Batata frita grande
+1x Açaí com granola, banana e mel de rosmaninho
+------------------------------------------------
+NOTA: Sem cebola, por favor. Tocar à campainha
+do 2.º esq.
+------------------------------------------------
+4 artigos
+                 Obrigado! Bora

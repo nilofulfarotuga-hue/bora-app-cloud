@@ -459,6 +459,8 @@ void main() {
         InterruptoresApp.ordenarLojas,
         // 06/12/2026 (nota-90 b1): Apple Pay na folha do cartão do iPhone.
         InterruptoresApp.applePay,
+        // 06/12/2026 (nota-90 B19): talão de cozinha do parceiro.
+        InterruptoresApp.talaoCozinha,
       };
       expect(kInterruptoresApp, doCodigo);
     });

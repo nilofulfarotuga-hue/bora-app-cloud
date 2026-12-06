@@ -266,6 +266,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'The end time must be after the start time.',
   'A hora que a empresa quiser: antes de abrir, durante ou depois de fechar.':
       'Whatever time suits the business: before opening, during or after closing.',
+  'A impressão foi cancelada ou falhou.':
+      'Printing was cancelled or failed.',
   'A lavagem está a decorrer.':
       'The wash is under way.',
   'A lei obriga a Bora a comunicar às Finanças os dados de quem trabalha pela plataforma. {0}':
@@ -1246,6 +1248,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Weekly basket',
   'Cada ofício é aprovado à parte. Só recebes trabalhos dos ofícios aprovados.':
       'Each trade is approved separately. You only get jobs for approved trades.',
+  'Cada pedido aceite pode sair num talão para a cozinha: pratos, opções e nota do cliente, sem preços.':
+      'Each accepted order can print as a kitchen ticket: dishes, options and the customer\'s note, without prices.',
   'Cada pedido entregue dá um carimbo ao cliente. Ao completar o cartão, o pedido seguinte dele tem o prémio que escolheres, descontado no teu acerto.':
       'Every delivered order gives the customer a stamp. When the card is complete, their next order gets the reward you choose, deducted from your settlement.',
   'Cada profissional faz {0} h, todas à mesma hora.':
@@ -2008,6 +2012,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Code: {0} — Show it to the courier on delivery.',
   'Códigos':
       'Codes',
+  'Cópias':
+      'Copies',
   'Dados adicionais pedidos na verificação':
       'Additional details requested during verification',
   'Dados da empresa':
@@ -3470,6 +3476,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Go without it',
   'Ficas com':
       'You keep',
+  'Ficheiro para impressora térmica (ESC/POS)':
+      'File for thermal printer (ESC/POS)',
   'Fila de espera':
       'Waiting list',
   'Fila de espera e avisos':
@@ -3760,6 +3768,16 @@ const Map<String, String> kStringsEn = <String, String>{
       'Outbound at {0}.',
   'Identificação (opcional)':
       'Identification (optional)',
+  'Impressora térmica Bluetooth no Android: instale uma app de impressão (por exemplo, RawBT) e escolha-a ao partilhar o ficheiro.':
+      'Bluetooth thermal printer on Android: install a printing app (for example, RawBT) and choose it when sharing the file.',
+  'Impressão automática, impressora e talão de teste':
+      'Automatic printing, printer and test ticket',
+  'Imprimir sozinho ao aceitar':
+      'Print automatically on accept',
+  'Imprimir talão':
+      'Print ticket',
+  'Imprimir talão de teste':
+      'Print test ticket',
   'Inclui':
       'Includes',
   'Inclui {0} de deslocação':
@@ -4038,6 +4056,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Reservation and covers KPIs',
   'Km extra':
       'Extra km',
+  'Largura do rolo':
+      'Roll width',
   'Lavagem Auto':
       'Car Wash',
   'Lavagem de carros':
@@ -4570,6 +4590,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'No professional is free at this time — you can still book and we will find the first one available.',
   'Nenhuma reserva cancelada':
       'No cancelled bookings',
+  'Neste aparelho. No navegador abre a janela de impressão; basta confirmar.':
+      'On this device. In the browser the print window opens; just confirm.',
   'Nestes dias a loja aparece fechada o dia todo. Fica guardado logo.':
       'On these days the store shows as closed all day. It\'s saved right away.',
   'No Bora já conta a entrega e as taxas; o total da {0} é o que estava escrito no print.':
@@ -4948,6 +4970,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'It could not be confirmed.',
   'Não foi possível criar a reserva. Tenta de novo.':
       'The booking could not be created. Try again.',
+  'Não foi possível criar o ficheiro.':
+      'Could not create the file.',
   'Não foi possível criar o link da viagem. Tenta de novo.':
       'Could not create the trip link. Try again.',
   'Não foi possível criar o pedido. Tente novamente.':
@@ -7694,6 +7718,12 @@ const Map<String, String> kStringsEn = <String, String>{
       'Takeaway · {0}',
   'Talheres e guardanapos':
       'Cutlery and napkins',
+  'Talão de cozinha':
+      'Kitchen ticket',
+  'Talão de teste':
+      'Test ticket',
+  'Talão de teste enviado para a impressão.':
+      'Test ticket sent to the printer.',
   'Talões (reembolsos)':
       'Receipts (refunds)',
   'Tamanho':

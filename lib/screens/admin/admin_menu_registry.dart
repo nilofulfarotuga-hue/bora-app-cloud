@@ -117,6 +117,7 @@ import 'admin_parceiros_termos_screen.dart';
 import 'admin_partners_pending_screen.dart';
 import 'admin_partners_screen.dart';
 import 'admin_area_parceiro_screen.dart';
+import 'admin_talao_cozinha_screen.dart';
 import 'admin_loja_online_screen.dart';
 import 'admin_payments_cards_screen.dart';
 import 'admin_pending_actions_screen.dart';
@@ -1380,6 +1381,17 @@ List<AdminMenuSection> adminMenuSections() => [
       color: Colors.purple,
       builder: () => const AdminCartaoFidelidadeScreen(),
       keywords: const ['fidelidade', 'cartao', 'cartão', 'carimbo', 'selo', 'premio', 'prêmio', 'stamp', 'loyalty', 'parceiro'],
+      badge: 'novo',
+    ),
+    // 06/12/2026 (nota-90 B19): talão de cozinha (impressão automática) dos parceiros.
+    AdminMenuItem(
+      id: 'parceiros_talao_cozinha',
+      title: 'Talão de cozinha (impressão)',
+      subtitle: 'Impressão do talão de cozinha pelos parceiros (navegador, Android e arquivo ESC/POS para impressora térmica): ligar e desligar, rodapé, pré-visualizar o talão de teste, impressões por loja e exportar',
+      icon: Icons.receipt_long_outlined,
+      color: Colors.purple,
+      builder: () => const AdminTalaoCozinhaScreen(),
+      keywords: const ['talao', 'talão', 'cozinha', 'imprimir', 'impressao', 'impressão', 'impressora', 'termica', 'térmica', 'bluetooth', 'escpos', 'esc/pos', 'cupom', 'automatico', 'aceitar'],
       badge: 'novo',
     ),
     // 15/11/2026 (painel-admin-15-11): o admin faz pela loja o que o parceiro faz na app.

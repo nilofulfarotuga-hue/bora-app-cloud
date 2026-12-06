@@ -99,6 +99,10 @@ class InterruptoresApp {
   // DESLIGADO: sem resposta do servidor o botão não aparece. Não mexe em
   // nenhum valor cobrado; o pagamento é o mesmo PaymentIntent do cartão.
   static const applePay = 'feature_apple_pay';
+  // nota-90 B19 (06/12/2026): talão de cozinha do parceiro (pré-visualizar,
+  // imprimir pelo navegador/sistema, ficheiro ESC/POS e "imprimir sozinho ao
+  // aceitar"). Nasce DESLIGADO: sem resposta do servidor nada aparece.
+  static const talaoCozinha = 'feature_talao_cozinha';
 
   /// Valor de recurso quando o servidor não responde.
   static const Map<String, Object> _recurso = <String, Object>{
@@ -137,6 +141,7 @@ class InterruptoresApp {
     inicioVivoEventos: true,
     inicioVivoParaTi: true,
     applePay: false,
+    talaoCozinha: false,
   };
 
   final Map<String, Object?> _cache = <String, Object?>{};

@@ -1,0 +1,38 @@
+NOTICE:  database "prova_b19" does not exist, skipping
+== PROPOSTA, 1.a vez
+NOTICE:  policy "talao_registo_ler" for relation "public.talao_cozinha_registo" does not exist, skipping
+== PROPOSTA, 2.a vez (idempotente)
+NOTICE:  relation "talao_cozinha_registo" already exists, skipping
+NOTICE:  relation "talao_cozinha_registo_loja_idx" already exists, skipping
+== afirmacoes
+NOTICE:  OK 1: feature_talao_cozinha=false e rodapé presente
+NOTICE:  OK 2: RLS ligada, anon fechado, escrita só pela função
+ talao_registar_impressao 
+--------------------------
+                        1
+(1 row)
+
+ talao_registar_impressao 
+--------------------------
+                        2
+(1 row)
+
+ talao_registar_impressao 
+--------------------------
+                        3
+(1 row)
+
+NOTICE:  OK 3: dono A registou e vê 3 impressões
+NOTICE:  OK 4: loja alheia, pedido alheio, via inventada e resumo admin recusados
+ talao_registar_impressao 
+--------------------------
+                        4
+(1 row)
+
+NOTICE:  OK 5: dono B vê só a impressão dele
+NOTICE:  OK 6: sem sessão recusado
+NOTICE:  OK 7: resumo do admin certo (A: 3 impressões, 1 sozinha, 1 teste; B: 1)
+NOTICE:  OK 8: o bloco COMO SE REVERTE apaga tudo o que a PROPOSTA criou
+NOTICE:  policy "talao_registo_ler" for relation "public.talao_cozinha_registo" does not exist, skipping
+NOTICE:  OK 9: a PROPOSTA volta a aplicar-se por cima depois de revertida
+== FIM: tudo a passar

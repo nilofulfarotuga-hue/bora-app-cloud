@@ -107,6 +107,10 @@ class InterruptoresApp {
   // etiquetas de um prato e o parceiro aprova antes de o cliente ver. Nasce
   // DESLIGADO: as funções dela só existem depois da migração do bloco.
   static const menuIaDescricoes = 'feature_menu_ia_descricoes';
+  // nota-90 B19 (06/12/2026): talão de cozinha do parceiro (pré-visualizar,
+  // imprimir pelo navegador/sistema, ficheiro ESC/POS e "imprimir sozinho ao
+  // aceitar"). Nasce DESLIGADO: sem resposta do servidor nada aparece.
+  static const talaoCozinha = 'feature_talao_cozinha';
 
   /// Valor de recurso quando o servidor não responde.
   static const Map<String, Object> _recurso = <String, Object>{
@@ -147,6 +151,7 @@ class InterruptoresApp {
     applePay: false,
     saudeLoja: false,
     menuIaDescricoes: false,
+    talaoCozinha: false,
   };
 
   final Map<String, Object?> _cache = <String, Object?>{};

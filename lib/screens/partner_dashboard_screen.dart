@@ -68,6 +68,8 @@ import '../widgets/partner/agendados_contagem.dart';
 import '../widgets/viagem_parceiro_letras.dart';
 import '../l10n/tr.dart';
 import '../widgets/cartao_fidelidade.dart';
+import '../services/talao_cozinha_service.dart';
+import 'partner/talao_cozinha_screen.dart';
 class PartnerDashboardScreen extends StatefulWidget {
   const PartnerDashboardScreen({super.key, required this.restaurant});
 
@@ -952,6 +954,16 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
       }
     }
     cancelPartnerOrderNotification(order.id);
+    // nota-90 B19: talão de cozinha sozinho ao aceitar (interruptor + escolha do aparelho).
+    if (accepted) {
+      unawaited(TalaoCozinhaService.instance.aoAceitar(order,
+          loja: loja.name,
+          restaurantId: loja.id,
+          prontoEm: instante ??
+              (escolha.minutos == null
+                  ? null
+                  : DateTime.now().add(Duration(minutes: escolha.minutos!)))));
+    }
     if (!mounted) return;
     final shortId = order.id.length >= 6
         ? order.id.substring(0, 6).toUpperCase()
@@ -1294,6 +1306,14 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
                       prepMinutes: prep,
                     );
                     cancelPartnerOrderNotification(order.id);
+                    // nota-90 B19: talão de cozinha sozinho ao aceitar.
+                    if (accepted) {
+                      unawaited(TalaoCozinhaService.instance.aoAceitar(order,
+                          loja: currentRestaurant.name,
+                          restaurantId: currentRestaurant.id,
+                          prontoEm:
+                              DateTime.now().add(Duration(minutes: prep))));
+                    }
                     if (!context.mounted) return;
                     // BUG F (2026-05-13) — incluir o código do pedido
                     // para o parceiro identificar QUAL pedido em situacoes
@@ -1441,6 +1461,11 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
             // pratos (interruptores feature_resumo_avaliacoes_ia / feature_funil_pratos).
             // 05/12/2026: cartão de fidelidade (opcional, selo "Novidade").
             ParceiroCartaoFidelidadeCard(restaurantId: currentRestaurant.id),
+            // nota-90 B19: talão de cozinha (some com feature_talao_cozinha desligado).
+            TalaoCozinhaCartao(
+              restaurantId: currentRestaurant.id,
+              loja: currentRestaurant.name,
+            ),
             ResumoAvaliacoesCard(restaurantId: currentRestaurant.id),
             FunilPratosCard(restaurantId: currentRestaurant.id),
             // nota-90 B16 (06/12/2026): Saúde da loja (interruptor
@@ -2334,6 +2359,14 @@ class _PartnerOrderCardState extends State<_PartnerOrderCard>
                 ? null
                 : hhmmLisboa(order.readyAtPromised!),
           ),
+        // nota-90 B19: reimprimir o talão de cozinha de um pedido aceite.
+        if (order.status == OrderStatus.preparing && widget.loja != null)
+          BotaoImprimirTalao(
+            key: ValueKey('talao_${order.id}'),
+            order: order,
+            loja: widget.loja!.name,
+            restaurantId: widget.loja!.id,
+          ),
       ],
     );
   }
@@ -2466,6 +2499,14 @@ class _PartnerOrderCardState extends State<_PartnerOrderCard>
           'p_prep_minutes': chosen,
         },
       );
+      // nota-90 B19: talão de cozinha sozinho ao aceitar.
+      final loja = widget.loja;
+      if (loja != null) {
+        unawaited(TalaoCozinhaService.instance.aoAceitar(order,
+            loja: loja.name,
+            restaurantId: loja.id,
+            prontoEm: DateTime.now().add(Duration(minutes: chosen))));
+      }
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(

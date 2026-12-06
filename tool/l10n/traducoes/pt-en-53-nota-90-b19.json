@@ -1,0 +1,17 @@
+{
+  "A impressão foi cancelada ou falhou.": "Printing was cancelled or failed.",
+  "Cada pedido aceite pode sair num talão para a cozinha: pratos, opções e nota do cliente, sem preços.": "Each accepted order can print as a kitchen ticket: dishes, options and the customer's note, without prices.",
+  "Cópias": "Copies",
+  "Ficheiro para impressora térmica (ESC/POS)": "File for thermal printer (ESC/POS)",
+  "Impressora térmica Bluetooth no Android: instale uma app de impressão (por exemplo, RawBT) e escolha-a ao partilhar o ficheiro.": "Bluetooth thermal printer on Android: install a printing app (for example, RawBT) and choose it when sharing the file.",
+  "Impressão automática, impressora e talão de teste": "Automatic printing, printer and test ticket",
+  "Imprimir sozinho ao aceitar": "Print automatically on accept",
+  "Imprimir talão": "Print ticket",
+  "Imprimir talão de teste": "Print test ticket",
+  "Largura do rolo": "Roll width",
+  "Neste aparelho. No navegador abre a janela de impressão; basta confirmar.": "On this device. In the browser the print window opens; just confirm.",
+  "Não foi possível criar o ficheiro.": "Could not create the file.",
+  "Talão de cozinha": "Kitchen ticket",
+  "Talão de teste": "Test ticket",
+  "Talão de teste enviado para a impressão.": "Test ticket sent to the printer."
+}

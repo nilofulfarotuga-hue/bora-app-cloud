@@ -463,6 +463,8 @@ void main() {
         InterruptoresApp.saudeLoja,
         // 06/12/2026 (nota-90 B17): IA de menu, o parceiro aprova.
         InterruptoresApp.menuIaDescricoes,
+        // 06/12/2026 (nota-90 B19): talão de cozinha do parceiro.
+        InterruptoresApp.talaoCozinha,
       };
       expect(kInterruptoresApp, doCodigo);
     });

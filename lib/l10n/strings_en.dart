@@ -94,8 +94,8 @@ const Map<String, String> kStringsEn = <String, String>{
       '2 savoury snacks from Keli',
   '2,50 € base + {0} € por {1} km extra':
       '€2.50 base + €{0} for {1}km extra',
-  '3 conselhos para esta semana':
-      '3 tips for this week',
+  '3 conselhos para este período':
+      '3 tips for this period',
   '30-45 min':
       '30-45 min',
   '45 a 60 minutos':

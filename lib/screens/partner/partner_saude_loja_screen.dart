@@ -83,6 +83,9 @@ class _PartnerSaudeLojaScreenState extends State<PartnerSaudeLojaScreen> {
   bool _aCarregar = true;
   bool _erro = false;
   SaudeLoja? _s;
+  // Só a resposta do último pedido conta: trocar 7 → 30 → 7 depressa não
+  // deixa os números de 30 dias por baixo do chip "7 dias".
+  int _pedido = 0;
 
   @override
   void initState() {
@@ -91,6 +94,7 @@ class _PartnerSaudeLojaScreenState extends State<PartnerSaudeLojaScreen> {
   }
 
   Future<void> _ler() async {
+    final pedido = ++_pedido;
     setState(() {
       _aCarregar = true;
       _erro = false;
@@ -104,7 +108,7 @@ class _PartnerSaudeLojaScreenState extends State<PartnerSaudeLojaScreen> {
       debugPrint('[SaudeLoja] $e');
       erro = true;
     }
-    if (!mounted) return;
+    if (!mounted || pedido != _pedido) return;
     setState(() {
       _s = s;
       _erro = erro;
@@ -439,7 +443,7 @@ class _Conselhos extends StatelessWidget {
                 children: [
                   const Icon(Icons.lightbulb_outline, color: AppColors.accent),
                   const SizedBox(width: 8),
-                  Text('3 conselhos para esta semana'.tr,
+                  Text('3 conselhos para este período'.tr,
                       style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
                 ],
               ),

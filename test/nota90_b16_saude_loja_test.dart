@@ -8,6 +8,8 @@
 // Os números de brincar abaixo são os da loja real Jyosmi Sushi (30 dias até
 // 2026-12-06 18:00 UTC), iguais ao SELECT direto em produção gravado em
 // docs/propostas/nota-90-2026-12-05/b16/producao_resultados.txt.
+import 'dart:async';
+
 import 'package:bora_app/models/saude_loja.dart';
 import 'package:bora_app/screens/admin/admin_menu_registry.dart';
 import 'package:bora_app/screens/admin/admin_saude_lojas_screen.dart';
@@ -219,6 +221,35 @@ void main() {
       await t.tap(find.byKey(const Key('saude_dias_30')));
       await t.pumpAndSettle();
       expect(pedidos, [7, 30]);
+    });
+
+    testWidgets('7 → 30 → 7 depressa: a resposta atrasada dos 30 dias não ganha',
+        (t) async {
+      final espera = <int, List<Completer<SaudeLoja?>>>{};
+      await t.pumpWidget(MaterialApp(
+        home: PartnerSaudeLojaScreen(
+          restaurantId: 'x',
+          carregar: (d) {
+            final c = Completer<SaudeLoja?>();
+            (espera[d] ??= []).add(c);
+            return c.future;
+          },
+        ),
+      ));
+      espera[7]!.single.complete(SaudeLoja.deJson(_resposta()));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('saude_dias_30')));
+      await t.pump();
+      await t.tap(find.byKey(const Key('saude_dias_7')));
+      await t.pump();
+      // O 7 dias responde primeiro; o 30 dias (aqui "indisponível") chega depois.
+      espera[7]!.last.complete(SaudeLoja.deJson(_resposta()));
+      await t.pumpAndSettle();
+      espera[30]!.single.complete(null);
+      await t.pumpAndSettle();
+      expect(find.byKey(const Key('saude_indisponivel')), findsNothing);
+      expect(find.byKey(const Key('saude_conselho_0')), findsOneWidget);
+      expect(find.text('3 conselhos para este período'), findsOneWidget);
     });
 
     testWidgets('servidor diz que não: aviso simples, sem rebentar', (t) async {

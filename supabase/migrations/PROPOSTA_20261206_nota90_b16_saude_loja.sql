@@ -236,7 +236,7 @@ begin
             join (select v.product_id, count(*)::bigint as n
                     from public.product_view_daily v
                    where v.restaurant_id = p_restaurant_id
-                     and v.day >= (v_de at time zone 'Europe/Lisbon')::date
+                     and v.day > (v_de at time zone 'Europe/Lisbon')::date  -- 7 (ou 30) dias certos, como os pedidos
                      and v.day <= (v_ate at time zone 'Europe/Lisbon')::date
                    group by 1) vi on vi.product_id = p.id
             left join (select (i.item ->> 'productId') as pid,

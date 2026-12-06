@@ -90,23 +90,36 @@ class _AdminSaudeLojasScreenState extends State<AdminSaudeLojasScreen> {
     return null;
   }
 
+  // Só a resposta do último pedido conta (trocar 7 → 30 → 7 depressa).
+  int _pedido = 0;
+
   Future<void> _carregar() async {
+    final pedido = ++_pedido;
     setState(() {
       _loading = true;
       _erro = null;
     });
+    bool? ligado;
     try {
-      _ligado = await _lerInterruptor();
+      ligado = await _lerInterruptor();
     } catch (e) {
-      _ligado = null;
+      ligado = null;
     }
+    List<LojaSaudeAdmin> lojas;
+    String? erro;
     try {
-      _lojas = await (widget.carregar?.call(_dias) ?? SaudeLojaService.lojasAdmin(dias: _dias));
+      lojas = await (widget.carregar?.call(_dias) ?? SaudeLojaService.lojasAdmin(dias: _dias));
     } catch (e) {
-      _lojas = const [];
-      _erro = 'Não deu para ler as lojas: ${humanizeAdminRpcError(e)}';
+      lojas = const [];
+      erro = 'Não deu para ler as lojas: ${humanizeAdminRpcError(e)}';
     }
-    if (mounted) setState(() => _loading = false);
+    if (!mounted || pedido != _pedido) return;
+    setState(() {
+      _ligado = ligado;
+      _lojas = lojas;
+      _erro = erro;
+      _loading = false;
+    });
   }
 
   Future<void> _mudar(bool ligar) async {

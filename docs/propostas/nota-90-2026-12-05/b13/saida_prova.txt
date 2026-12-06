@@ -1,0 +1,229 @@
+NOTICE:  database "prova_b13" does not exist, skipping
+== PROPOSTA, 1.a vez
+NOTICE:  policy "pedido_grupo_admin_le" for relation "public.pedido_grupo" does not exist, skipping
+NOTICE:  policy "pedido_grupo_pessoas_admin_le" for relation "public.pedido_grupo_pessoas" does not exist, skipping
+NOTICE:  policy "pedido_grupo_itens_admin_le" for relation "public.pedido_grupo_itens" does not exist, skipping
+== PROPOSTA, 2.a vez (idempotente)
+NOTICE:  relation "pedido_grupo" already exists, skipping
+NOTICE:  relation "pedido_grupo_um_aberto_por_anfitriao" already exists, skipping
+NOTICE:  relation "pedido_grupo_criado_em_idx" already exists, skipping
+NOTICE:  relation "pedido_grupo_pessoas" already exists, skipping
+NOTICE:  relation "pedido_grupo_itens" already exists, skipping
+NOTICE:  relation "pedido_grupo_itens_grupo_idx" already exists, skipping
+== afirmacoes
+
+== 1. A PROPOSTA criou o que diz
+OK  as 3 tabelas existem e têm RLS ligada
+OK  o interruptor feature_pedido_grupo nasce DESLIGADO no servidor
+
+OK  com o interruptor como nasce (desligado) ninguém abre grupo
+OK  a prova liga o interruptor de propósito para o percurso
+OK  2000 códigos: 10 símbolos do alfabeto sem 0/O/1/I/L, nenhum repetido
+
+== 2. Quem não tem sessão não abre grupo; quem tem, abre
+
+OK  visitante sem sessão não chama pedido_grupo_criar (42501)
+OK  visitante sem sessão não chama entrar, ler, pôr item, fechar, ligar pedido nem a lista do admin (42501)
+
+OK  a conta partilhada guest@bora.com não abre grupo
+OK  a conta partilhada guest@bora.com não entra em grupo
+
+OK  sessão anónima não abre grupo (quem abre é quem paga)
+
+OK  loja por aprovar: recusa
+OK  loja "Em breve": recusa
+OK  nome em branco: recusa
+OK  prazo de 2 minutos: recusa (mínimo 5)
+OK  limite de 0,50 €: recusa (mínimo 1 €)
+OK  a Ana abre o grupo na Tasca da Prova: aberto, prazo 30 min, limite 12 €, só ela lá dentro
+OK  o código do link tem 10 símbolos do alfabeto
+OK  MESMA PESSOA EM DOIS TELEMÓVEIS (anfitriã): abrir outra vez devolve o mesmo grupo
+OK  a Ana não abre um segundo grupo noutra loja com um ainda aberto
+OK  há um só grupo na tabela
+
+== 3. O link: espreitar sem sessão, entrar com sessão
+
+OK  visitante sem sessão espreita o link (minúsculas e espaços aceites): loja, primeiro nome de quem convidou, estado
+OK  o espreitar não mostra pessoas, pratos, apelido nem ids
+OK  código que não existe: não encontrado
+
+OK  quem não entrou não lê a lista do grupo
+OK  quem não entrou não junta pratos
+
+OK  entrar sem nome: recusa
+OK  o Bruno entra pelo link; o nome fica limpo ("Bruno Costa", sem quebras de linha)
+
+OK  a Carla entra: 3 pessoas no grupo
+
+== 4. Cada pessoa junta o que quer; o servidor confere loja, opções e limite
+
+OK  Ana: 1 Bitoque = 9,50 €
+
+OK  Bruno: Menu do Dia com Sumo (+1,00) e Ovo (+0,50) = 9,50 € (8,00 + opções pagas)
+OK  Bruno: + Sopa em promoção (1,50 em vez de 2,00) = 11,00 €
+OK  LIMITE EXCEDIDO: o Bruno (11,00 €) não junta um Bitoque de 9,50 € com limite de 12 €; a resposta diz que lhe sobra 1,00 €
+
+OK  OPÇÕES OBRIGATÓRIAS: Menu do Dia sem bebida escolhida é recusado
+OK  duas bebidas num grupo de escolha única: recusa
+OK  opção esgotada (Vinho): recusa
+OK  ninguém escreve o grupo "Para" (o nome de outra pessoa) a partir do telemóvel: recusa
+OK  produto de outra loja: recusa
+OK  produto indisponível: recusa
+OK  quantidade 0 ou 21: recusa
+OK  Carla: Menu do Dia com Água e a nota "sem sal nenhum" = 8,00 €
+OK  o limite também conta quando o prato repetido só aumenta a quantidade (8 + 8 > 12)
+OK  Carla: + 2 Sopas = 11,00 €
+
+== 5. Cada um vê os nomes e os pratos de todos, mas só mexe nos seus
+
+OK  o Bruno vê os nomes e os pratos da Ana e da Carla (com a nota dela)
+OK  o id e o preço só vêm nos pratos do próprio; nenhum user_id sai na lista
+
+OK  o Bruno não tira um prato da Carla
+OK  o Bruno tira a Sopa dele: fica em 9,50 €
+OK  um convidado não fecha, não cancela nem liga o pedido: só o anfitrião
+
+== 6. Mesma pessoa em dois telemóveis (convidado)
+OK  o Bruno abre o link no segundo telemóvel: continua a ser UMA pessoa, com os mesmos pratos
+OK  o que ele junta no segundo telemóvel soma ao mesmo limite (11,00 €; mais uma Sopa já passa os 12 €)
+
+== 7. Convidado que sai; grupo cheio
+
+OK  o Duarte entra: 4 pessoas
+OK  o Duarte junta um Bitoque
+OK  CONVIDADO QUE SAI: o Duarte sai
+OK  depois de sair já não lê a lista
+OK  os pratos do Duarte saíram com ele
+
+OK  a Ana volta a ver 3 pessoas
+OK  a anfitriã não "sai": cancela
+
+OK  com o máximo em 3 pessoas, o Duarte já não entra (grupo cheio)
+
+== 8. Loja que fecha a meio
+
+OK  LOJA QUE FECHA A MEIO: a lista diz loja_aberta=false; o grupo continua aberto e ninguém perde os pratos
+
+OK  a loja reabre: loja_aberta=true
+
+== 9. Prazo passado
+
+OK  PRAZO PASSADO: o Bruno já não junta pratos
+OK  quem já lá está continua a ver a lista, com prazo_passado=true
+
+OK  ninguém entra depois do prazo
+
+== 10. Só a anfitriã fecha: os pratos das 3 pessoas saem com o nome de cada uma
+
+OK  a Ana fecha o grupo (mesmo depois do prazo): fechado, loja parceira
+OK  5 linhas, pela ordem: Ana Silva, Bruno Costa ×2, Carla ×2 (o Duarte, que saiu, não aparece)
+OK  o Menu do Bruno leva o preço base (8,00), as opções pagas (1,50), as escolhas e o depósito da lata (1)
+OK  PRODUTO QUE ENTRETANTO ESGOTOU: as 2 Sopas da Carla vêm marcadas disponivel=false
+OK  a nota da Carla ("sem sal nenhum") segue com o prato dela
+OK  MESMA PESSOA EM DOIS TELEMÓVEIS (fecho): fechar outra vez devolve os mesmos pratos, sem mudar nada
+
+== 11. Grupo fechado: ninguém entra nem mexe
+
+OK  GRUPO FECHADO: o Bruno não junta pratos nem sai; a lista diz "fechado"
+
+OK  nem tira pratos depois do fecho
+
+OK  ninguém entra com o grupo fechado
+
+== 12. Do fecho ao "pago": o grupo liga-se ao pedido normal que a anfitriã fez a seguir
+
+OK  antes do checkout não há pedido para ligar
+
+OK  liga ao pedido certo: da Ana, nesta loja, depois do fecho, não cancelado (ignora o antigo, o cancelado, o de outra loja e o do Bruno)
+OK  grupo pago já não se cancela
+OK  a anfitriã vê o pedido que o grupo gerou
+
+OK  os convidados veem "pago", sem o id do pedido
+OK  a PROPOSTA não escreveu em orders (as 5 linhas são as que a prova lá pôs)
+
+== 13. Anfitriã que cancela (loja não parceira: o limite usa o preço com a percentagem)
+
+
+OK  novo grupo no Mercado da Prova; o Bruno entra
+OK  loja não parceira: Pizza de 10,00 € conta 11,50 € para o limite (10,00 × 1,15), como no orçamento
+
+OK  ANFITRIÃ QUE CANCELA: grupo cancelado
+OK  grupo cancelado não se fecha
+
+OK  o Bruno já não junta pratos; a lista diz "cancelado"
+
+OK  ninguém entra num grupo cancelado
+
+== 14. Grupo vazio e grupo expirado
+
+OK  grupo sem pratos não se fecha
+OK  prazo e limite são opcionais: este grupo não tem nenhum dos dois
+
+OK  aberto há 25 horas: quem espreita vê "expirado"
+
+OK  ninguém entra num grupo expirado
+
+OK  num grupo expirado nem a anfitriã junta pratos ou fecha
+OK  o grupo expirado não impede a Ana de abrir outro
+OK  ao abrir o novo, o expirado ficou arrumado como cancelado
+
+== 15. Painel admin: ver, ligar/desligar, cancelar
+
+OK  quem não é admin não lista, não configura nem cancela (42501)
+
+OK  o admin vê os 4 grupos e o interruptor ligado
+OK  a linha do 1.º grupo: loja, anfitriã, 3 pessoas, 6 artigos, pago, pedido que gerou, hora de Lisboa
+OK  o admin desliga o pedido em grupo
+
+OK  INTERRUPTOR DESLIGADO: ninguém abre, entra nem espreita
+
+OK  desligado: não se juntam pratos nem se fecha; a lista continua a ler-se
+
+OK  o admin volta a ligar
+OK  o admin cancela um grupo aberto
+OK  o admin não cancela um grupo já pago
+OK  ligar, desligar e cancelar ficaram no registo de ações do admin (3 linhas)
+
+== 16. As tabelas não se leem nem escrevem por fora das funções
+
+OK  um cliente com sessão não vê linha nenhuma nas 3 tabelas (RLS)
+OK  nem insere, altera ou apaga diretamente (42501)
+OK  as funções de apoio (_pedido_grupo_*) não se chamam de fora (42501)
+
+OK  visitante sem sessão nem chega às tabelas (42501)
+
+OK  o admin lê as tabelas (política só de leitura)
+OK  mas nem o admin escreve nelas diretamente: só pelas funções
+
+== 17. Conta apagada leva os seus dados
+OK  apagar a conta da Carla apaga o nome e os pratos dela nos grupos
+
+== 18. Grupo fechado que ninguém paga: janela de 2 horas e depois expira
+
+OK  o Duarte abre um grupo na Tasca e junta um Bitoque
+
+OK  o Bruno entra e junta outro
+
+OK  o Duarte fecha o grupo
+
+OK  JANELA DE 2 HORAS: um pedido na mesma loja feito mais de 2 horas depois do fecho não é do grupo
+OK  dentro da janela o grupo continua "fechado" para o anfitrião
+
+OK  ... e para o convidado
+
+OK  FECHADO SEM PEDIDO EXPIRA: 2 horas depois do fecho o anfitrião vê "expirado" (a app esquece o grupo)
+OK  grupo expirado já não se liga a pedido nenhum (só antes de expirar)
+OK  nem se volta a fechar
+
+OK  o convidado também vê "expirado"
+
+OK  quem espreita o link vê "expirado"
+OK  expirado não se grava: na tabela continua "fechado", sem pedido
+
+OK  o painel admin mostra-o como "expirado"
+
+OK  o grupo fechado e expirado não impede o Duarte de abrir, encher e fechar outro
+
+OK  pedido feito 1 h 20 depois do fecho: liga a esse (não ao de antes do fecho nem ao de depois da janela)
+
+FIM: todas as afirmações passaram

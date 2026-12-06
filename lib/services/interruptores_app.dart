@@ -69,6 +69,10 @@ class InterruptoresApp {
   // (aviso fixo e silencioso com barra de progresso e hora prevista). Nasce
   // DESLIGADO na app: sem resposta do servidor não aparece aviso nenhum.
   static const pedidoEcraBloqueado = 'feature_pedido_ecra_bloqueado';
+  // 05/12/2026 (nota-90 B13): pedido em grupo (um link, cada pessoa junta os
+  // seus pratos, quem abriu paga). Nasce DESLIGADO na app: as funções dele só
+  // existem depois da migração do bloco.
+  static const pedidoGrupo = 'feature_pedido_grupo';
   // 05/12/2026 (nota-90 B15): TEMPOS JUSTOS — a promessa de entrega passa a
   // vir do servidor, em intervalo ("35–45 min · até às 13:10"), igual em todos
   // os ecrãs. Nasce DESLIGADO: sem resposta do servidor cada ecrã mostra o
@@ -131,6 +135,7 @@ class InterruptoresApp {
     avaliacoesCliente: false,
     preferenciasNotificacoes: false,
     pedidoEcraBloqueado: false,
+    pedidoGrupo: false,
     temposJustos: false,
     garantiaPontualidade: false,
     enviarPresente: false,

@@ -465,6 +465,8 @@ void main() {
         InterruptoresApp.letraGrande,
         // 06/12/2026 (nota-90 b1): Apple Pay na folha do cartão do iPhone.
         InterruptoresApp.applePay,
+        // 06/12/2026 (nota-90 B26): "Pedidos à espera" do estafeta.
+        InterruptoresApp.pedidosAEspera,
       };
       expect(kInterruptoresApp, doCodigo);
     });

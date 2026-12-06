@@ -123,6 +123,11 @@ class InterruptoresApp {
   // DESLIGADO: sem resposta do servidor o botão não aparece. Não mexe em
   // nenhum valor cobrado; o pagamento é o mesmo PaymentIntent do cartão.
   static const applePay = 'feature_apple_pay';
+  // nota-90 B26 (06/12/2026): "Pedidos à espera" na app do estafeta (lista dos
+  // pedidos perto à procura de estafeta e botão "Fico com este"). Mexe no
+  // despacho, por isso nasce DESLIGADO: sem resposta do servidor o atalho não
+  // aparece, e o servidor também recusa enquanto estiver desligado.
+  static const pedidosAEspera = 'feature_pedidos_a_espera';
 
   /// Valor de recurso quando o servidor não responde.
   static const Map<String, Object> _recurso = <String, Object>{
@@ -167,6 +172,7 @@ class InterruptoresApp {
     inicioVivoEventos: true,
     inicioVivoParaTi: true,
     applePay: false,
+    pedidosAEspera: false,
   };
 
   final Map<String, Object?> _cache = <String, Object?>{};

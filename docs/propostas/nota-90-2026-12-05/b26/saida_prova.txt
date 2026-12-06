@@ -1,0 +1,66 @@
+== impressão digital da PROPOSTA (sha256)
+a28deb035db3963fbcd1b94f283f2605eca7a0a7af9ab9c150d955f4204fde20  supabase/migrations/PROPOSTA_20261206_nota90_b26_pedidos_a_espera.sql
+== DROP/REVOKE na PROPOSTA (tem de ser 0)
+0
+NOTICE:  database "prova_b26" does not exist, skipping
+== PROPOSTA, 1.a vez
+== PROPOSTA, 2.a vez (idempotente)
+NOTICE:  relation "pedidos_a_espera_registo" already exists, skipping
+NOTICE:  relation "pedidos_a_espera_registo_criado_em_idx" already exists, skipping
+== interruptor depois de aplicar: false
+== afirmações de uma sessão (em ROLLBACK)
+NOTICE:  OK T0 sem sessão: unauthorized nas duas
+NOTICE:  OK T1 desligado: lista vazia, fico recusa, pedido intacto
+NOTICE:  T2 lista de A: {P6-favor,P1-perto,P2-oferta-C}
+NOTICE:  T2 P1: {"loja": "Sushi Teste", "ganho": 4.60, "gorjeta": 1.00, "recolha": "Rua do Comércio", "servico": "restaurant", "order_id": "P1-perto", "paragens": 2, "km_entrega": 2.1, "pode_ficar": true, "a_espera_seg": 240, "entrega_zona": "Guarda", "precisa_carro": false, "km_ate_recolha": 0.3, "oferecido_a_outro": false, "oferta_faltam_seg": null}
+NOTICE:  OK T2 lista: ganho, gorjeta, km, paragens (favor = 4), oferta de outro marcada e no fim
+NOTICE:  OK T3 carro vê o pedido de carro: {P3-carro,P6-favor,P1-perto,P2-oferta-C}
+NOTICE:  OK T4 offline e papel desligado: lista vazia; ocupado: pode_ficar=false; demo só para o estafeta demo
+NOTICE:  T5 B tenta P2 (oferecido a C): {"ok": false, "error": "oferecido_a_outro", "faltam_seg": 40}
+NOTICE:  T5 A fica com P1: {"ok": true, "via": "pedidos_a_espera", "status": "driverAccepted", "order_id": "P1-perto"}
+NOTICE:  OK T5 recusas (oferta de outro, ocupado, offline, carro, longe, já tem, demo, inexistente, NIF) sem mexer no pedido; A fica; repetir = idempotente; B depois = ja_tem_estafeta; driver_accept_offer intacta; registo fechado a estafetas
+                                                                                                 registo                                                                                                  
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ T5 registo (como postgres): oferecido_a_outro, estafeta_ocupado, estafeta_offline, precisa_carro, longe_demais, ja_tem_estafeta, pedido_indisponivel, estafeta_sem_nif_atividade, ficou, ja_tem_estafeta
+(1 row)
+
+NOTICE:  T6 painel: ligado=true raio=3 a_espera_agora=6
+NOTICE:  OK T6 painel: estafeta barrado, raio validado (1 a 20), gravado e lido de volta
+                                auditoria                                 
+--------------------------------------------------------------------------
+ T6 auditoria: pedidos_a_espera_configurar {"ligado": null, "raio_km": 3}
+(1 row)
+
+              raio               
+---------------------------------
+ T6 depois do ROLLBACK, raio = 5
+(1 row)
+
+== CORRIDA: dois estafetas a carregar ao mesmo tempo
+ronda  1 (segura 0s): aaaaaaaa-0000-0000-0000-00000000000a ja_tem_estafeta 21:22:41.596 | bbbbbbbb-0000-0000-0000-00000000000b FICOU 21:22:41.588 | ficou=1 ja_tem_estafeta=1 | pedido: bbbbbbbb-0000-0000-0000-00000000000b driverAccepted
+ronda  2 (segura 0s): aaaaaaaa-0000-0000-0000-00000000000a FICOU 21:22:42.656 | bbbbbbbb-0000-0000-0000-00000000000b ja_tem_estafeta 21:22:42.744 | ficou=1 ja_tem_estafeta=1 | pedido: aaaaaaaa-0000-0000-0000-00000000000a driverAccepted
+ronda  3 (segura 0s): aaaaaaaa-0000-0000-0000-00000000000a FICOU 21:22:43.908 | bbbbbbbb-0000-0000-0000-00000000000b ja_tem_estafeta 21:22:43.918 | ficou=1 ja_tem_estafeta=1 | pedido: aaaaaaaa-0000-0000-0000-00000000000a driverAccepted
+ronda  4 (segura 0s): aaaaaaaa-0000-0000-0000-00000000000a ja_tem_estafeta 21:22:45.098 | bbbbbbbb-0000-0000-0000-00000000000b FICOU 21:22:45.017 | ficou=1 ja_tem_estafeta=1 | pedido: bbbbbbbb-0000-0000-0000-00000000000b driverAccepted
+ronda  5 (segura 0s): aaaaaaaa-0000-0000-0000-00000000000a FICOU 21:22:46.150 | bbbbbbbb-0000-0000-0000-00000000000b ja_tem_estafeta 21:22:46.159 | ficou=1 ja_tem_estafeta=1 | pedido: aaaaaaaa-0000-0000-0000-00000000000a driverAccepted
+ronda  6 (segura 0s): aaaaaaaa-0000-0000-0000-00000000000a ja_tem_estafeta 21:22:47.387 | bbbbbbbb-0000-0000-0000-00000000000b FICOU 21:22:47.241 | ficou=1 ja_tem_estafeta=1 | pedido: bbbbbbbb-0000-0000-0000-00000000000b driverAccepted
+ronda  7 (segura 0s): aaaaaaaa-0000-0000-0000-00000000000a ja_tem_estafeta 21:22:48.380 | bbbbbbbb-0000-0000-0000-00000000000b FICOU 21:22:48.373 | ficou=1 ja_tem_estafeta=1 | pedido: bbbbbbbb-0000-0000-0000-00000000000b driverAccepted
+ronda  8 (segura 0s): aaaaaaaa-0000-0000-0000-00000000000a FICOU 21:22:49.384 | bbbbbbbb-0000-0000-0000-00000000000b ja_tem_estafeta 21:22:49.503 | ficou=1 ja_tem_estafeta=1 | pedido: aaaaaaaa-0000-0000-0000-00000000000a driverAccepted
+ronda  9 (segura 0s): aaaaaaaa-0000-0000-0000-00000000000a ja_tem_estafeta 21:22:50.669 | bbbbbbbb-0000-0000-0000-00000000000b FICOU 21:22:50.592 | ficou=1 ja_tem_estafeta=1 | pedido: bbbbbbbb-0000-0000-0000-00000000000b driverAccepted
+ronda 10 (segura 0s): aaaaaaaa-0000-0000-0000-00000000000a ja_tem_estafeta 21:22:51.715 | bbbbbbbb-0000-0000-0000-00000000000b FICOU 21:22:51.644 | ficou=1 ja_tem_estafeta=1 | pedido: bbbbbbbb-0000-0000-0000-00000000000b driverAccepted
+ronda 11 (segura 0.3s): aaaaaaaa-0000-0000-0000-00000000000a FICOU 21:22:52.720 | bbbbbbbb-0000-0000-0000-00000000000b ja_tem_estafeta 21:22:53.122 | ficou=1 ja_tem_estafeta=1 | pedido: aaaaaaaa-0000-0000-0000-00000000000a driverAccepted
+ronda 12 (segura 0.3s): aaaaaaaa-0000-0000-0000-00000000000a FICOU 21:22:54.567 | bbbbbbbb-0000-0000-0000-00000000000b ja_tem_estafeta 21:22:54.887 | ficou=1 ja_tem_estafeta=1 | pedido: aaaaaaaa-0000-0000-0000-00000000000a driverAccepted
+ronda 13 (segura 0.3s): aaaaaaaa-0000-0000-0000-00000000000a ja_tem_estafeta 21:22:56.626 | bbbbbbbb-0000-0000-0000-00000000000b FICOU 21:22:56.313 | ficou=1 ja_tem_estafeta=1 | pedido: bbbbbbbb-0000-0000-0000-00000000000b driverAccepted
+ronda 14 (segura 0.3s): aaaaaaaa-0000-0000-0000-00000000000a FICOU 21:22:58.057 | bbbbbbbb-0000-0000-0000-00000000000b ja_tem_estafeta 21:22:58.432 | ficou=1 ja_tem_estafeta=1 | pedido: aaaaaaaa-0000-0000-0000-00000000000a driverAccepted
+ronda 15 (segura 0.3s): aaaaaaaa-0000-0000-0000-00000000000a FICOU 21:22:59.754 | bbbbbbbb-0000-0000-0000-00000000000b ja_tem_estafeta 21:23:00.061 | ficou=1 ja_tem_estafeta=1 | pedido: aaaaaaaa-0000-0000-0000-00000000000a driverAccepted
+ronda 16 (segura 0.3s): aaaaaaaa-0000-0000-0000-00000000000a ja_tem_estafeta 21:23:01.834 | bbbbbbbb-0000-0000-0000-00000000000b FICOU 21:23:01.444 | ficou=1 ja_tem_estafeta=1 | pedido: bbbbbbbb-0000-0000-0000-00000000000b driverAccepted
+ronda 17 (segura 0.3s): aaaaaaaa-0000-0000-0000-00000000000a ja_tem_estafeta 21:23:03.604 | bbbbbbbb-0000-0000-0000-00000000000b FICOU 21:23:03.212 | ficou=1 ja_tem_estafeta=1 | pedido: bbbbbbbb-0000-0000-0000-00000000000b driverAccepted
+ronda 18 (segura 0.3s): aaaaaaaa-0000-0000-0000-00000000000a FICOU 21:23:05.098 | bbbbbbbb-0000-0000-0000-00000000000b ja_tem_estafeta 21:23:05.477 | ficou=1 ja_tem_estafeta=1 | pedido: aaaaaaaa-0000-0000-0000-00000000000a driverAccepted
+ronda 19 (segura 0.3s): aaaaaaaa-0000-0000-0000-00000000000a FICOU 21:23:06.954 | bbbbbbbb-0000-0000-0000-00000000000b ja_tem_estafeta 21:23:07.398 | ficou=1 ja_tem_estafeta=1 | pedido: aaaaaaaa-0000-0000-0000-00000000000a driverAccepted
+ronda 20 (segura 0.3s): aaaaaaaa-0000-0000-0000-00000000000a FICOU 21:23:08.898 | bbbbbbbb-0000-0000-0000-00000000000b ja_tem_estafeta 21:23:09.213 | ficou=1 ja_tem_estafeta=1 | pedido: aaaaaaaa-0000-0000-0000-00000000000a driverAccepted
+== TRINCO: A segura 2 s; B carrega 0,5 s depois e tem de ESPERAR pela tranca
+  A: aaaaaaaa-0000-0000-0000-00000000000a FICOU 21:23:10.722   (acordou 2026-12-06 21:23:10.712824873+00)
+  B: bbbbbbbb-0000-0000-0000-00000000000b ja_tem_estafeta 21:23:12.912   (acordou 2026-12-06 21:23:11.212824873+00)
+== painel admin depois da corrida
+{"ficou": 21, "ja_tem_estafeta": 21}
+== resultado: 0 falhas em 21 corridas
+PRONTO B26: em todas as corridas só um estafeta ficou com o pedido.

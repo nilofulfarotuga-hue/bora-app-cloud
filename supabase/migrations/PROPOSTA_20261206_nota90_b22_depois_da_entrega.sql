@@ -31,8 +31,9 @@
 -- O que NÃO está aqui (POR-DECIDIR.md do bloco, com o desenho exato e âncoras conferidas):
 --   o _create_order_core e o quote_order_pricing chamarem cupao_loja_usar_no_pedido /
 --   cupao_loja_desconto_previsto (é o checkout: valor cobrado ao cliente). Enquanto isso não
---   for decidido, o cupão existe, o cliente é avisado, mas NÃO desconta no pagamento; e o
---   interruptor de servidor cupoes_loja_desconto_no_pagamento fica false.
+--   for decidido, o interruptor de servidor cupoes_loja_desconto_no_pagamento fica false e
+--   parceiro_criar_cupao RECUSA (motivo 'pagamento_desligado'): nenhum cliente recebe a
+--   promessa de um desconto que o checkout ainda não dá (revisão de 06/12/2026).
 --
 -- Funções novas: fechadas a anon (revoke from public, anon); as da app só a authenticated;
 -- as do checkout só a service_role. RLS ligada nas três tabelas novas.
@@ -282,6 +283,12 @@ declare
 begin
   if auth.uid() is null then return jsonb_build_object('ok', false, 'motivo', 'sem_sessao'); end if;
   if not public._b22_ligado('feature_cupoes_loja') then return jsonb_build_object('ok', false, 'motivo', 'desligado'); end if;
+  -- Revisão 06/12: nunca prometer ao cliente um desconto que o checkout não dá. Enquanto o
+  -- desconto no pagamento (cupoes_loja_desconto_no_pagamento + create_order ligado, ver
+  -- POR-DECIDIR) estiver desligado, a loja NÃO cria cupões e ninguém recebe aviso.
+  if not public._cupao_loja_pagamento_ligado() then
+    return jsonb_build_object('ok', false, 'motivo', 'pagamento_desligado');
+  end if;
   if not public._b22_dono_da_loja(p_restaurant_id) then return jsonb_build_object('ok', false, 'motivo', 'sem_permissao'); end if;
   if p_tipo = 'valor' then
     if p_valor_cents is null or p_valor_cents < 50

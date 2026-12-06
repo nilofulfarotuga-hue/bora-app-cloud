@@ -101,6 +101,27 @@ do $$ begin
 end $$;
 commit;
 
+\echo '== 5c. REVISÃO 06/12: cupões ligados mas desconto no pagamento DESLIGADO -> recusa, sem aviso a ninguém'
+begin;
+set local role authenticated;
+set local request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000000000d1", "role": "authenticated"}';
+do $$ declare r jsonb; begin
+  r := public.parceiro_criar_cupao('loja-1', 'valor', 250, null, 0, 30, 14, null);
+  assert r->>'motivo' = 'pagamento_desligado', 'sem checkout não se promete desconto: ' || r::text;
+  raise notice 'OK 5c %', r;
+end $$;
+commit;
+do $$ begin
+  assert (select count(*) from cupoes_loja) = 0, 'não devia nascer cupão';
+  assert (select count(*) from cupoes_loja_clientes) = 0, 'não devia haver cupões por cliente';
+  assert (select count(*) from in_app_notifications where kind = 'cupao_loja') = 0, 'nenhum cliente devia ser avisado';
+  raise notice 'OK 5c sem cupão e sem aviso';
+end $$;
+
+-- Para provar o resto da criação, liga-se o desconto no pagamento (como ficará depois do
+-- "autorizo" + checkout ligado) e volta-se a desligar logo a seguir ao 6b.
+update platform_settings set value = 'true'::jsonb where key = 'cupoes_loja_desconto_no_pagamento';
+
 \echo '== 6. CUPÕES: o dono cria um cupão de 2,50 € para quem já comprou (30 dias)'
 begin;
 set local role authenticated;
@@ -135,6 +156,8 @@ do $$ declare r jsonb; begin
   raise notice 'OK 6b';
 end $$;
 commit;
+
+update platform_settings set value = 'false'::jsonb where key = 'cupoes_loja_desconto_no_pagamento';
 
 \echo '== 7. O cliente vê o SEU cupão e o aviso; quem não comprou não'
 begin;

@@ -10,9 +10,11 @@ pedido e decide o valor cobrado) e o `quote_order_pricing` (o valor do PaymentIn
 do carrinho) têm de chamar as funções do cupão. Isso é mexer no valor cobrado ao cliente, ao lado
 do `finalizePurchase`, por isso não entrou sem o "autorizo".
 
-Sem esta ligação: a loja cria o cupão, o cliente recebe o aviso, mas o cupão **não desconta** e
-nada sai do acerto (a linha `cupao_loja` só nasce de um cupão gasto). O interruptor de servidor
-`cupoes_loja_desconto_no_pagamento` fica `false` e o painel mostra "DESLIGADO".
+Sem esta ligação o interruptor de servidor `cupoes_loja_desconto_no_pagamento` fica `false`, o
+painel mostra "DESLIGADO" e o `parceiro_criar_cupao` **recusa** (motivo `pagamento_desligado`),
+mesmo com `feature_cupoes_loja` ligado: nenhum cliente recebe a promessa de um desconto que o
+checkout não dá (revisão de 06/12/2026). Na app do parceiro o "Criar cupão" fica parado com a
+frase "Os cupões abrem quando o desconto no pagamento estiver ligado.".
 
 ## O desenho exato (o mesmo caminho do cartão de fidelidade, já em produção)
 

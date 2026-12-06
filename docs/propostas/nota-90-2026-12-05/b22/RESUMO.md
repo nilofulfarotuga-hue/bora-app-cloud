@@ -35,7 +35,7 @@ exportar CSV.
 - `feature_agradecer_cliente` — app (`InterruptoresApp.agradecerCliente`), painel e PROPOSTA.
 - `feature_cupoes_loja` — app (`InterruptoresApp.cupoesLoja`), painel e PROPOSTA.
 - `cupoes_loja_desconto_no_pagamento` — só servidor; liga junto com a ligação ao checkout
-  (POR-DECIDIR).
+  (POR-DECIDIR). **Enquanto estiver false, não se cria cupão nenhum** (ver Revisão abaixo).
 - Limites: `cupoes_loja_max_valor_cents` (1000), `cupoes_loja_max_pct` (30),
   `cupoes_loja_max_ativos` (3), `agradecer_max_por_dia` (50), `agradecer_prazo_dias` (7).
 
@@ -59,20 +59,39 @@ Idempotente.
 
 `bash docs/propostas/nota-90-2026-12-05/b22/correr_prova.sh` (Postgres 16 local, base
 `00_base_local.sql` lida da produção por SELECT, com a cópia exata do acerto de produção).
-`saida_prova.txt`: 13 passos, **TUDO OK**. O PRONTO (passo 9, em rollback com
+`saida_prova.txt`: 13 passos + 5c, **TUDO OK**. O PRONTO (passo 9, em rollback com
 `RAISE EXCEPTION 'RESULT …'`): cupão de teste de 2,50 € aplicado num pedido de teste de 17,00 €
 (cobrado 14,50 €), linha `cupao_loja -2.50` no razão, acerto da loja `cupoes_loja_total -2.50`,
 líquido 11,20 − 2,50 = 8,70; depois do rollback nada ficou.
 
-Flutter: `test/nota90_b22_depois_entrega_test.dart` (23 testes: modelo, serviço, ecrã do
+Flutter: `test/nota90_b22_depois_entrega_test.dart` (24 testes: modelo, serviço, ecrã do
 parceiro, separador Loja, interruptores, PROPOSTA, painel admin) verde; `test/l10n_*` verdes;
 os 63 testes que mencionam os ficheiros mexidos verdes; `flutter analyze` sem avisos novos.
 Traduções em `tool/l10n/traducoes/pt-en-53-nota-90-b22.json`.
+
+## Revisão de 06/12/2026 (problema que bloqueava)
+
+- **"Dinheiro prometido sem dono" — REAL, corrigido.** O `parceiro_criar_cupao` só conferia
+  `feature_cupoes_loja` e mandava logo a cada cliente "2,50 € de desconto… Oferta da loja",
+  embora o checkout não descontasse (`cupoes_loja_desconto_no_pagamento` false, ligação em
+  POR-DECIDIR). Bastava o admin ligar `feature_cupoes_loja` no painel para clientes reais
+  receberem uma promessa que ninguém cumpria.
+  Correção: o `parceiro_criar_cupao` agora também exige `_cupao_loja_pagamento_ligado()`
+  (os dois interruptores) e recusa com o motivo `pagamento_desligado` antes de gravar o cupão ou
+  avisar alguém. App do parceiro: sem desconto no pagamento o botão "Criar cupão" fica parado e a
+  frase diz que os cupões abrem quando o pagamento estiver ligado. Painel: o texto do interruptor
+  diz que ele sozinho não basta.
+  Prova nova: passo **5c** da `prova_b22.sql` (cupões ligados, pagamento desligado →
+  `pagamento_desligado`, zero cupões, zero avisos em `in_app_notifications`); o passo 6 liga o
+  pagamento só para provar a criação e desliga-o a seguir. Flutter: teste novo "sem desconto no
+  pagamento o 'Criar cupão' fica parado e nada vai à base" e a frase de `pagamento_desligado`.
+  Escolhi recusar (e não ligar o checkout na mesma PROPOSTA) porque o checkout é valor cobrado ao
+  cliente, ao lado do `finalizePurchase`: fica para o "autorizo" (POR-DECIDIR).
 
 ## O que falta
 
 1. **"Autorizo" do Danilo** para aplicar a PROPOSTA (dinheiro).
 2. **Ligação ao checkout** (`_create_order_core` e `quote_order_pricing`): desenho exato com
-   âncoras conferidas em `POR-DECIDIR.md`. Sem ela o cupão avisa mas não desconta.
+   âncoras conferidas em `POR-DECIDIR.md`. Sem ela não se cria cupão nenhum (`pagamento_desligado`).
 3. Linha "Cupões da loja" no cartão do acerto semanal do parceiro e "Os meus cupões" no perfil do
    cliente (ver POR-DECIDIR).

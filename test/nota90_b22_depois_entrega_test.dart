@@ -115,7 +115,8 @@ void main() {
       for (final m in [
         'desligado', 'sem_permissao', 'texto_invalido', 'ja_agradecido',
         'fora_de_prazo', 'nao_entregue', 'limite_diario', 'valor_invalido',
-        'dados_invalidos', 'demasiados_ativos', 'sem_clientes', 'qualquer',
+        'dados_invalidos', 'demasiados_ativos', 'sem_clientes',
+        'pagamento_desligado', 'qualquer',
       ]) {
         final f = fraseMotivoDepoisEntrega(m);
         expect(f, isNot(contains('_')), reason: m);
@@ -208,7 +209,7 @@ void main() {
   });
 
   group('ecrã do parceiro (PT-PT)', () {
-    _RpcFalsa rpcBase() => _RpcFalsa()
+    _RpcFalsa rpcBase({bool noPagamento = false}) => _RpcFalsa()
       ..respostas['parceiro_pedidos_para_agradecer'] = {
         'ok': true,
         'pedidos': [
@@ -219,7 +220,7 @@ void main() {
       ..respostas['parceiro_cupoes_da_loja'] = {
         'ok': true,
         'ligado': true,
-        'no_pagamento': false,
+        'no_pagamento': noPagamento,
         'cupoes': [_cupaoMapa],
       }
       ..respostas['parceiro_cupao_previsto'] = {'ok': true, 'clientes': 2}
@@ -228,11 +229,11 @@ void main() {
       ..respostas['parceiro_desligar_cupao'] = {'ok': true};
 
     Future<_RpcFalsa> abrir(WidgetTester tester,
-        {bool agradecer = true, bool cupoes = true}) async {
+        {bool agradecer = true, bool cupoes = true, bool noPagamento = false}) async {
       tester.view.physicalSize = const Size(1080, 2400);
       tester.view.devicePixelRatio = 2;
       addTearDown(tester.view.reset);
-      final rpc = rpcBase();
+      final rpc = rpcBase(noPagamento: noPagamento);
       await tester.pumpWidget(_app(PartnerDepoisEntregaScreen(
         restaurantId: 'loja-1',
         restaurantName: 'Tasca da Prova',
@@ -262,9 +263,22 @@ void main() {
       expect(find.text('Mensagem enviada ao cliente.'), findsOneWidget);
     });
 
-    testWidgets('cria um cupão de 3 € para quem comprou nos últimos 30 dias', (tester) async {
+    testWidgets('sem desconto no pagamento o "Criar cupão" fica parado e nada vai à base', (tester) async {
+      // Revisão 06/12: nunca prometer ao cliente um desconto que o checkout não dá.
       final rpc = await abrir(tester);
       expect(find.byKey(const Key('cupoes_aviso_pagamento')), findsOneWidget);
+      expect(find.textContaining('Os cupões abrem quando o desconto no pagamento'), findsOneWidget);
+      final botao = tester.widget<ButtonStyleButton>(find.byKey(const Key('cupao_criar')));
+      expect(botao.onPressed, isNull);
+      await tester.tap(find.byKey(const Key('cupao_criar')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('cupao_valor')), findsNothing);
+      expect(rpc.nomes, isNot(contains('parceiro_criar_cupao')));
+    });
+
+    testWidgets('cria um cupão de 3 € para quem comprou nos últimos 30 dias', (tester) async {
+      final rpc = await abrir(tester, noPagamento: true);
+      expect(find.byKey(const Key('cupoes_aviso_pagamento')), findsNothing);
       expect(find.textContaining('enviado a 2 · usado 1'), findsOneWidget);
 
       await tester.tap(find.byKey(const Key('cupao_criar')));
@@ -285,7 +299,7 @@ void main() {
     });
 
     testWidgets('valor errado fica na folha com a frase, sem ir à base', (tester) async {
-      final rpc = await abrir(tester);
+      final rpc = await abrir(tester, noPagamento: true);
       await tester.tap(find.byKey(const Key('cupao_criar')));
       await tester.pumpAndSettle();
       await tester.enterText(find.byKey(const Key('cupao_valor')), 'abc');

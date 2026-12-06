@@ -255,7 +255,7 @@ class _PartnerDepoisEntregaScreenState
               borderRadius: BorderRadius.circular(12),
             ),
             child: Text(
-                'Por agora o cliente recebe o aviso do cupão; o desconto no pagamento liga-se em breve. Nada sai do teu acerto até lá.'
+                'Os cupões abrem quando o desconto no pagamento estiver ligado. Até lá não dá para criar, e nenhum cliente recebe promessas de desconto.'
                     .tr,
                 style: const TextStyle(color: AppColors.textPrimary)),
           ),
@@ -268,7 +268,9 @@ class _PartnerDepoisEntregaScreenState
               foregroundColor: Colors.white,
               padding: const EdgeInsets.symmetric(vertical: 14),
             ),
-            onPressed: _criarCupao,
+            // Sem desconto no pagamento o servidor recusa (pagamento_desligado):
+            // o botão fica parado para não prometer um desconto que não existe.
+            onPressed: _cupoes.noPagamento ? _criarCupao : null,
             icon: const Icon(Icons.local_offer_outlined),
             label: Text('Criar cupão'.tr),
           ),

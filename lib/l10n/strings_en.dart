@@ -5878,6 +5878,10 @@ const Map<String, String> kStringsEn = <String, String>{
       'Customers can place orders now.',
   'Os clientes veem "Fechada temporariamente" e não fazem pedidos. A loja volta sozinha.':
       'Customers see "Temporarily closed" and can\'t place orders. The store reopens on its own.',
+  'Os cupões abrem quando o desconto no pagamento estiver ligado.':
+      'Coupons open once the discount at checkout is switched on.',
+  'Os cupões abrem quando o desconto no pagamento estiver ligado. Até lá não dá para criar, e nenhum cliente recebe promessas de desconto.':
+      'Coupons open once the discount at checkout is switched on. Until then you can\'t create them, and no customer is promised a discount.',
   'Os da terra':
       'Local favourites',
   'Os dias riscados não cumprem o aviso prévio de {0} dia. Se precisares para mais cedo, fala com a loja — o contacto está na página.':
@@ -6620,8 +6624,6 @@ const Map<String, String> kStringsEn = <String, String>{
       'Popular in Guarda',
   'Por aceitar — aceita no ecrã principal':
       'Pending acceptance — accept on the main screen',
-  'Por agora o cliente recebe o aviso do cupão; o desconto no pagamento liga-se em breve. Nada sai do teu acerto até lá.':
-      'For now the customer gets the coupon notice; the discount at checkout will be switched on soon. Nothing comes out of your settlement until then.',
   'Por hoje já não é possível vender mais cartões-presente. Tenta amanhã.':
       'No more gift cards can be sold today. Try again tomorrow.',
   'Por hora':

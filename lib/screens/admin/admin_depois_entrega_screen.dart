@@ -267,7 +267,8 @@ class _AdminDepoisEntregaScreenState extends State<AdminDepoisEntregaScreen> {
           contentPadding: EdgeInsets.zero,
           title: const Text('Cupões da loja ligados'),
           subtitle: const Text(
-              'feature_cupoes_loja. Mexe em dinheiro da loja (acerto semanal): só ligar com o "autorizo" do Danilo.'),
+              'feature_cupoes_loja. Mexe em dinheiro da loja (acerto semanal): só ligar com o "autorizo" do Danilo. '
+              'Sozinho não basta: a loja só consegue criar cupões quando o desconto no pagamento (abaixo) também estiver LIGADO.'),
           value: d.ligado('feature_cupoes_loja'),
           onChanged: (v) => _ligar('feature_cupoes_loja', v),
         ),
@@ -286,7 +287,7 @@ class _AdminDepoisEntregaScreenState extends State<AdminDepoisEntregaScreen> {
               'Desconto no pagamento (checkout — a hora de pagar): ${d.ligado('cupoes_loja_desconto_no_pagamento') ? 'LIGADO' : 'DESLIGADO'}'),
           subtitle: const Text(
               'cupoes_loja_desconto_no_pagamento. Só se liga junto com a ligação do cupão ao create_order '
-              '(ver POR-DECIDIR do B22). Até lá o cliente recebe o aviso, mas o cupão não desconta.'),
+              '(ver POR-DECIDIR do B22). Até lá a criação de cupões é recusada (motivo pagamento_desligado) e nenhum cliente recebe aviso.'),
         ),
         const Divider(height: 24),
         const Text('Limites', style: TextStyle(fontWeight: FontWeight.w700)),

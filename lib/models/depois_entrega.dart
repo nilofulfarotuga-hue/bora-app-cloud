@@ -183,6 +183,8 @@ String fraseMotivoDepoisEntrega(String? motivo) {
       return 'Confirma o pedido mínimo e a validade.';
     case 'demasiados_ativos':
       return 'Já tens o máximo de cupões ativos. Desliga um primeiro.';
+    case 'pagamento_desligado':
+      return 'Os cupões abrem quando o desconto no pagamento estiver ligado.';
     case 'sem_clientes':
       return 'Ainda ninguém comprou na loja nesse período.';
     default:

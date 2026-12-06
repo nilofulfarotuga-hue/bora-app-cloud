@@ -37,8 +37,11 @@ NOTICE:  OK 4
 == 5. O cliente recebe a mensagem nas notificações; os outros não
 NOTICE:  OK 5a c1: Mensagem de Tasca da Prova — Obrigado, Ana! Volte sempre.
 NOTICE:  OK 5b
+== 5c. REVISÃO 06/12: cupões ligados mas desconto no pagamento DESLIGADO -> recusa, sem aviso a ninguém
+NOTICE:  OK 5c {"ok": false, "motivo": "pagamento_desligado"}
+NOTICE:  OK 5c sem cupão e sem aviso
 == 6. CUPÕES: o dono cria um cupão de 2,50 € para quem já comprou (30 dias)
-NOTICE:  OK 6 {"id": "827d97a5-3ff6-4289-9a2f-887d299cf9ee", "pct": null, "tipo": "valor", "ativo": true, "titulo": "Obrigado por voltar", "usados": 0, "enviados": 2, "criado_em": "2026-12-06T19:30:28.715763+00:00", "valido_ate": "2026-12-20T23:59:59+00:00", "valor_cents": 250, "publico_dias": 30, "descontado_cents": 0, "min_pedido_cents": 1000}
+NOTICE:  OK 6 {"id": "deec4fe1-206b-4c1d-bd9c-9252e970e203", "pct": null, "tipo": "valor", "ativo": true, "titulo": "Obrigado por voltar", "usados": 0, "enviados": 2, "criado_em": "2026-12-06T20:16:06.064716+00:00", "valido_ate": "2026-12-20T23:59:59+00:00", "valor_cents": 250, "publico_dias": 30, "descontado_cents": 0, "min_pedido_cents": 1000}
 NOTICE:  OK 6b
 == 7. O cliente vê o SEU cupão e o aviso; quem não comprou não
 NOTICE:  OK 7a aviso: Obrigado por voltar — 2,50 € de desconto em pedidos a partir de 10,00 €. Válido até 20/12. Oferta da loja.

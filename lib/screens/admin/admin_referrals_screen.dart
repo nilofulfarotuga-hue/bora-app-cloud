@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../config/app_colors.dart';
 import '../../services/admin_export_service.dart';
+import 'admin_convite_link_tab.dart';
 
 /// T5.1 — Admin referrals: invites + stats + manual code.
 class AdminReferralsScreen extends StatefulWidget {
@@ -22,7 +23,7 @@ class _AdminReferralsScreenState extends State<AdminReferralsScreen>
   @override
   void initState() {
     super.initState();
-    _tab = TabController(length: 2, vsync: this);
+    _tab = TabController(length: 3, vsync: this);
     _load();
   }
 
@@ -148,6 +149,9 @@ class _AdminReferralsScreenState extends State<AdminReferralsScreen>
           tabs: const [
             Tab(text: 'Estatísticas'),
             Tab(text: 'Convites'),
+            // nota-90 A2 (05/12/2026): convite por link — interruptor,
+            // valores e tetos, funil por pessoa e convites não pagos.
+            Tab(text: 'Link (funil)'),
           ],
         ),
         actions: [
@@ -167,6 +171,7 @@ class _AdminReferralsScreenState extends State<AdminReferralsScreen>
           : TabBarView(controller: _tab, children: [
               _buildStats(),
               _buildInvites(),
+              const AdminConviteLinkTab(),
             ]),
     );
   }

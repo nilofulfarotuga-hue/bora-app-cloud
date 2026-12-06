@@ -14,8 +14,8 @@
 --     tempos_justos_lojas. Sem pedidos de teste, de demonstração, agendados, para
 --     levantar na loja, nem os que o estafeta reportou como atraso do cliente.
 --  3. Referências públicas por loja e por tipo de loja (tempos_justos_referencias),
---     editáveis no painel. As sementes por tipo são CONSERVADORAS e estão marcadas
---     conferido=false: falta conferir com o que a Glovo e a Uber Eats mostram na Guarda.
+--     editáveis no painel. As sementes por tipo foram conferidas com os tempos reais de
+--     produção (06/12/2026); as de tipos com menos de 8 entregas ficam conferido=false.
 --  4. Promessa de entrega, calculada SÓ no servidor: intervalo "de–até" em minutos.
 --     de = mediana, até = percentil 80 (arredondados a 5), mais a carga do momento e a
 --     estrada; nunca abaixo da referência; cadeias ao fim de semana, almoço e jantar,
@@ -34,18 +34,35 @@
 --     impede uma entrega. Fica desligada sozinha enquanto o robô não tiver 7 dias de
 --     dados e enquanto menos de 85% dos pedidos dos últimos 7 dias chegarem a horas.
 --  8. Funções do painel admin (ver, editar referências) e crons.
+--  9. Fecho do contabilista: os tokens da garantia passam a ter linha própria
+--     ("garantia_pontualidade") em vez de cair em "outros". Só se ACRESCENTA uma linha ao
+--     CASE de fecho_contabilista_extras (ver a parte 11); nada mais nessa função muda.
+--
+-- CORREÇÕES DA REVISÃO DE DINHEIRO (06/12/2026, e2e_log 23472 e 23740)
+--  · O relógio da promessa começa no PAGAMENTO CONFIRMADO (MB WAY e cartão por aprovar) ou
+--    na criação (dinheiro e pagos logo): a espera do MB WAY já não conta contra a promessa.
+--  · O teto do mês conta pelo mês de Lisboa em que o token é DADO (coluna mes_pago), o mesmo
+--    mês em que o fecho do contabilista o mostra (bora_tokens.created_at).
+--  · "+ minutos" da loja: o cliente recebe UM aviso só (se a função da loja já o avisou na
+--    mesma transação, a promessa não manda outro).
+--  · Sementes das referências por tipo ajustadas ao real (mediana e P80 de produção, 90 dias).
 --
 -- NÃO TOCA em: _create_order_core, quote_order_pricing, post_order_to_ledger,
--- apply_order_financial_split, dispatch, preços, taxas, comissões, ganhos, carteira.
--- Não escreve em orders, drivers, wallets, ledger_entries. Em bora_tokens só entra pela
--- função oficial add_tokens.
+-- apply_order_financial_split, dispatch, preços, taxas, comissões, ganhos, carteira,
+-- stripe-webhook. Não escreve em orders, drivers, wallets, ledger_entries. Em bora_tokens só
+-- entra pela função oficial add_tokens.
 --
 -- COMO SE REVERTE (por esta ordem)
 --   update public.platform_settings set value = 'false'::jsonb
 --    where key in ('feature_garantia_pontualidade', 'feature_tempos_justos');   -- pára logo
 --   select cron.unschedule('garantia-pontualidade'); select cron.unschedule('tempos-justos-recalcular');
 --   drop trigger if exists zzzzz_pedido_promessa_gravar on public.orders;
+--   drop trigger if exists zzzzz_pedido_promessa_pago on public.orders;
 --   drop trigger if exists zzzzz_pedido_promessa_adiar on public.orders;
+--   drop trigger if exists zzzzz_pedido_promessa_avisar on public.orders;
+--   -- fecho do contabilista: tirar só a linha acrescentada (volta a "outros"):
+--   --   do $r$ declare d text := pg_get_functiondef('public.fecho_contabilista_extras(integer,integer)'::regprocedure);
+--   --   begin execute regexp_replace(d, '\n\s*when bt\.source_order_id like ''garantia-pontualidade-%'' then ''garantia_pontualidade''', ''); end $r$;
 --   -- tokens já dados: lista em garantia_pontualidade_pagamentos (estado = 'pago', token_id);
 --   -- anular um a um com a função oficial admin_revoke_token_grant(token_id, 'motivo').
 --   -- as tabelas podem ficar (são histórico); para as tirar: drop table ... (6 tabelas abaixo)
@@ -151,14 +168,26 @@ create unique index if not exists tempos_justos_referencias_tipo_uq
 comment on table public.tempos_justos_referencias is
   'Tempos justos: tempo de entrega que a Glovo e a Uber Eats mostram ao público, por loja (restaurant_id) ou por tipo de loja (restaurants.category). A promessa nunca fica abaixo disto. conferido=false = semente ainda por conferir.';
 
--- Sementes por tipo de loja: valores CONSERVADORES, por conferir (conferido=false).
+-- Sementes por tipo de loja, CONFERIDAS com produção a 06/12/2026 (SELECT de só leitura,
+-- docs/propostas/nota-90-2026-12-05/b15/producao_mediana_p80.sql, parte 2): entregas reais dos
+-- últimos 90 dias, do pedido à porta, sem teste/demo/agendados/levantar.
+--   de = mediana arredondada a 5; até = percentil 80 arredondado a 5 PARA CIMA (a promessa
+--   nunca fica mais curta do que o real).
+--   restaurant   n=52 (10 lojas)  mediana 39,3  P80 53,9  → 40–55 (era 30–40: prometia pouco)
+--   supermarket  n=22 (2 lojas)   mediana 38,1  P80 62,2  → 40–65 (era 45–60)
+--   festas       n=5  (1 loja)    mediana 61,7  P80 69,2  → 60–70 (poucos dados, mas o real
+--                                                           está ACIMA da semente: sobe)
+--   pharmacy     n=3  (2 lojas)   mediana 19,1  P80 28,4  → fica 30–45 (poucos dados e o real
+--                                                           está abaixo: não se encurta)
+--   store, beauty: sem nenhuma entrega real → ficam 40–55, por conferir.
+-- Só as de 8 ou mais entregas (o mesmo mínimo do robô) ficam conferido=true.
 insert into public.tempos_justos_referencias (tipo_loja, de_min, ate_min, fonte, conferido, nota) values
-  ('restaurant',  30, 40, 'semente', false, 'Semente a conferir com o que a Glovo e a Uber Eats mostram na Guarda.'),
-  ('supermarket', 45, 60, 'semente', false, 'Semente a conferir com o que a Glovo e a Uber Eats mostram na Guarda.'),
-  ('store',       40, 55, 'semente', false, 'Semente a conferir com o que a Glovo e a Uber Eats mostram na Guarda.'),
-  ('pharmacy',    30, 45, 'semente', false, 'Semente a conferir com o que a Glovo e a Uber Eats mostram na Guarda.'),
-  ('festas',      40, 55, 'semente', false, 'Semente a conferir com o que a Glovo e a Uber Eats mostram na Guarda.'),
-  ('beauty',      40, 55, 'semente', false, 'Semente a conferir com o que a Glovo e a Uber Eats mostram na Guarda.')
+  ('restaurant',  40, 55, 'producao_90d', true,  'Conferida com produção a 06/12/2026: 52 entregas, mediana 39,3 min, P80 53,9 min.'),
+  ('supermarket', 40, 65, 'producao_90d', true,  'Conferida com produção a 06/12/2026: 22 entregas, mediana 38,1 min, P80 62,2 min.'),
+  ('festas',      60, 70, 'producao_90d', false, 'Produção a 06/12/2026: só 5 entregas (mediana 61,7, P80 69,2). Subida ao real; conferir quando houver 8.'),
+  ('pharmacy',    30, 45, 'semente',      false, 'Produção a 06/12/2026: só 3 entregas (mediana 19,1, P80 28,4). Fica a semente; conferir quando houver 8.'),
+  ('store',       40, 55, 'semente',      false, 'Produção a 06/12/2026: nenhuma entrega real. Semente a conferir.'),
+  ('beauty',      40, 55, 'semente',      false, 'Produção a 06/12/2026: nenhuma entrega real. Semente a conferir.')
 on conflict (tipo_loja) where tipo_loja is not null do nothing;
 
 create table if not exists public.tempos_justos_erros (
@@ -191,17 +220,25 @@ create table if not exists public.pedido_promessas (
   -- aí conta como agendado, fora da garantia. De fábrica a loja não tira nenhum pedido da garantia.
   hora_marcada_loja       boolean     not null default false,
   fonte                   text        not null,
-  componentes             jsonb       not null default '{}'::jsonb
+  componentes             jsonb       not null default '{}'::jsonb,
+  -- De onde conta o relógio (criado_em): 'criacao' (dinheiro, ou já pago ao criar) ou
+  -- 'pagamento' (MB WAY / cartão por aprovar: só conta a partir do pagamento confirmado).
+  relogio_origem          text        not null default 'criacao' check (relogio_origem in ('criacao', 'pagamento'))
 );
+alter table public.pedido_promessas
+  add column if not exists relogio_origem text not null default 'criacao' check (relogio_origem in ('criacao', 'pagamento'));
 create index if not exists pedido_promessas_user_idx on public.pedido_promessas (user_id);
 comment on table public.pedido_promessas is
-  'Promessa de entrega gravada no momento do pedido, calculada pelo servidor. prometido_ate = fim do intervalo original; prometido_ate_mostrado = o que o cliente vê (com os adiamentos da loja); prometido_ate_garantia = o fim que conta para a garantia (adiamentos só até ao teto).';
+  'Promessa de entrega gravada no momento do pedido (ou do pagamento confirmado, no MB WAY), calculada pelo servidor. criado_em = início do relógio. prometido_ate = fim do intervalo original; prometido_ate_mostrado = o que o cliente vê (com os adiamentos da loja); prometido_ate_garantia = o fim que conta para a garantia (adiamentos só até ao teto).';
 
 create table if not exists public.garantia_pontualidade_pagamentos (
   order_id       text        primary key,
   user_id        uuid,
   restaurant_id  text,
   dia_lisboa     date        not null,
+  -- Mês de Lisboa em que a linha é decidida (= em que o token é dado, se pago). O teto do mês
+  -- conta por aqui: é o mesmo mês em que o fecho do contabilista mostra o token.
+  mes_pago       date        not null default (date_trunc('month', now() at time zone 'Europe/Lisbon'))::date,
   estado         text        not null check (estado in ('pago', 'limite_diario', 'teto_mensal', 'garantia_desligada',
                                                         'culpa_cliente', 'teste', 'demo', 'agendado', 'sem_cliente')),
   tokens         integer     not null default 0 check (tokens >= 0),
@@ -210,6 +247,10 @@ create table if not exists public.garantia_pontualidade_pagamentos (
   detalhe        jsonb       not null default '{}'::jsonb,
   criado_em      timestamptz not null default now()
 );
+alter table public.garantia_pontualidade_pagamentos
+  add column if not exists mes_pago date not null default (date_trunc('month', now() at time zone 'Europe/Lisbon'))::date;
+create index if not exists garantia_pontualidade_mes_idx
+  on public.garantia_pontualidade_pagamentos (mes_pago) where estado = 'pago';
 -- No máximo UMA garantia paga por cliente por dia de Lisboa (a regra fica na própria tabela).
 create unique index if not exists garantia_pontualidade_um_por_dia
   on public.garantia_pontualidade_pagamentos (user_id, dia_lisboa) where estado = 'pago';
@@ -370,12 +411,17 @@ as $$
 $$;
 
 -- ── 4. Robô dos tempos justos ────────────────────────────────────────────────
--- Um pedido entregue = uma linha com os tempos em minutos. Carimbos usados:
---   aceitação  = orders.accepted_at (ou o 1.º evento 'preparing') − orders.created_at
+-- Um pedido entregue = uma linha com os tempos em minutos. O relógio começa onde começa o da
+-- promessa: pedido_promessas.criado_em (pagamento confirmado no MB WAY) quando existe, senão
+-- orders.created_at (pedidos antigos, feitos sem promessa: aí a espera do MB WAY entra na conta,
+-- o que só alarga a promessa; nunca a encurta). Carimbos usados:
+--   aceitação  = orders.accepted_at (ou o 1.º evento 'preparing') − início do relógio
 --   preparação = 1.º evento 'pickedUp'/'onTheWay' (saiu da loja) − aceitação
 --   recolha    = saiu da loja − 1.º evento 'driverAccepted'
---                (inclui o caminho do estafeta até à loja: não há carimbo de "chegou à loja")
---   total      = orders.delivered_at − orders.created_at
+--                (inclui o caminho do estafeta até à loja E a espera dele na loja: não há
+--                carimbo de "chegou à loja" e driver_locations só guarda a última posição;
+--                medir a espera exigia mexer na app do estafeta / despacho — fica de fora)
+--   total      = orders.delivered_at − início do relógio
 --   semestrada = total − minutos de estrada loja→cliente (o que a loja e a recolha demoram)
 create or replace function public._tempos_justos_pedidos(p_dias integer)
 returns table (order_id text, restaurant_id text, dia_semana integer, faixa text,
@@ -384,11 +430,13 @@ language sql stable security definer set search_path to 'public'
 as $$
   with base as (
     select o.id, o.restaurant_id, o.created_at, o.delivered_at,
+           coalesce(pp.criado_em, o.created_at) as inicio,
            coalesce(o.accepted_at, ev.preparing) as aceite,
            ev.estafeta_aceitou, ev.saiu,
            public._tj_estrada_min(r.lat, r.lng, o.dropoff_lat::double precision, o.dropoff_lng::double precision) as estrada
       from public.orders o
       join public.restaurants r on r.id = o.restaurant_id
+      left join public.pedido_promessas pp on pp.order_id = o.id
       left join lateral (
         select min(e.occurred_at) filter (where e.to_status = 'preparing')                as preparing,
                min(e.occurred_at) filter (where e.to_status = 'driverAccepted')           as estafeta_aceitou,
@@ -410,15 +458,15 @@ as $$
   select b.id, b.restaurant_id,
          extract(isodow from b.created_at at time zone 'Europe/Lisbon')::integer,
          public._tj_faixa(b.created_at),
-         case when b.aceite >= b.created_at
-              then round((extract(epoch from (b.aceite - b.created_at)) / 60.0)::numeric, 1) end,
+         case when b.aceite >= b.inicio
+              then round((extract(epoch from (b.aceite - b.inicio)) / 60.0)::numeric, 1) end,
          case when b.saiu >= b.aceite
               then round((extract(epoch from (b.saiu - b.aceite)) / 60.0)::numeric, 1) end,
          case when b.saiu >= b.estafeta_aceitou
               then round((extract(epoch from (b.saiu - b.estafeta_aceitou)) / 60.0)::numeric, 1) end,
-         round((extract(epoch from (b.delivered_at - b.created_at)) / 60.0)::numeric, 1),
+         round((extract(epoch from (b.delivered_at - b.inicio)) / 60.0)::numeric, 1),
          case when b.estrada is not null
-              then greatest(round((extract(epoch from (b.delivered_at - b.created_at)) / 60.0)::numeric - b.estrada, 1), 5) end
+              then greatest(round((extract(epoch from (b.delivered_at - b.inicio)) / 60.0)::numeric - b.estrada, 1), 5) end
     from base b;
 $$;
 
@@ -624,11 +672,28 @@ begin
 end $$;
 
 -- ── 6. A promessa gravada no pedido ──────────────────────────────────────────
--- Gatilho AFTER INSERT em orders (não se toca em _create_order_core nem em
--- quote_order_pricing). Tudo dentro de um bloco que apanha o erro e o regista: a criação do
--- pedido nunca falha por causa da promessa.
-create or replace function public._pedido_promessa_gravar()
-returns trigger
+-- Gatilhos em orders (não se toca em _create_order_core, quote_order_pricing nem no
+-- stripe-webhook). Tudo dentro de blocos que apanham o erro e o registam: a criação do
+-- pedido e a confirmação do pagamento nunca falham por causa da promessa.
+--
+-- QUANDO COMEÇA O RELÓGIO (revisão de dinheiro, 06/12/2026):
+--   · dinheiro, ou pedido que já nasce pago/autorizado → no momento em que o pedido é criado;
+--   · MB WAY ou cartão ainda por aprovar (payment_status 'pending'/'processing') → só quando o
+--     pagamento fica confirmado (o stripe-webhook muda payment_status para 'paid'). A espera
+--     do cliente a aprovar no telemóvel não conta contra a promessa.
+
+-- O pedido está à espera que o cliente aprove o pagamento?
+create or replace function public._promessa_espera_pagamento(o public.orders)
+returns boolean
+language sql stable security definer set search_path to 'public'
+as $$
+  select lower(coalesce(o.payment_method, 'cash')) not in ('cash', 'dinheiro')
+     and lower(coalesce(o.payment_status, '')) in ('pending', 'processing', 'requires_action');
+$$;
+
+-- Calcula e grava a promessa do pedido com o relógio a começar AGORA. Uma vez por pedido.
+create or replace function public._pedido_promessa_registar(o public.orders, p_origem text)
+returns void
 language plpgsql security definer set search_path to 'public'
 as $$
 declare
@@ -636,20 +701,30 @@ declare
   v_agora timestamptz := now();
   v_ate   timestamptz;
 begin
+  if not public._tj_bool('feature_tempos_justos') then return; end if;
+  if not public._promessa_aplica(o) then return; end if;
+  p := public._promessa_entrega_calcular(o.restaurant_id, o.dropoff_lat::double precision,
+                                         o.dropoff_lng::double precision, v_agora, o.id);
+  if p is null then return; end if;
+  v_ate := v_agora + make_interval(mins => (p ->> 'ate_min')::integer);
+  insert into public.pedido_promessas
+    (order_id, restaurant_id, user_id, criado_em, de_min, ate_min, prometido_de, prometido_ate,
+     prometido_ate_mostrado, prometido_ate_garantia, fonte, componentes, relogio_origem)
+  values
+    (o.id, o.restaurant_id, o.user_id, v_agora, (p ->> 'de_min')::integer, (p ->> 'ate_min')::integer,
+     v_agora + make_interval(mins => (p ->> 'de_min')::integer), v_ate, v_ate, v_ate, p ->> 'fonte', p, p_origem)
+  on conflict (order_id) do nothing;
+end $$;
+
+-- AFTER INSERT: grava já, a não ser que o pedido esteja à espera do pagamento.
+create or replace function public._pedido_promessa_gravar()
+returns trigger
+language plpgsql security definer set search_path to 'public'
+as $$
+begin
   begin
-    if not public._tj_bool('feature_tempos_justos') then return null; end if;
-    if not public._promessa_aplica(new) then return null; end if;
-    p := public._promessa_entrega_calcular(new.restaurant_id, new.dropoff_lat::double precision,
-                                           new.dropoff_lng::double precision, v_agora, new.id);
-    if p is null then return null; end if;
-    v_ate := v_agora + make_interval(mins => (p ->> 'ate_min')::integer);
-    insert into public.pedido_promessas
-      (order_id, restaurant_id, user_id, criado_em, de_min, ate_min, prometido_de, prometido_ate,
-       prometido_ate_mostrado, prometido_ate_garantia, fonte, componentes)
-    values
-      (new.id, new.restaurant_id, new.user_id, v_agora, (p ->> 'de_min')::integer, (p ->> 'ate_min')::integer,
-       v_agora + make_interval(mins => (p ->> 'de_min')::integer), v_ate, v_ate, v_ate, p ->> 'fonte', p)
-    on conflict (order_id) do nothing;
+    if public._promessa_espera_pagamento(new) then return null; end if;
+    perform public._pedido_promessa_registar(new, 'criacao');
   exception when others then
     perform public._tj_erro('pedido_promessa_gravar', new.id, sqlerrm);
   end;
@@ -661,12 +736,40 @@ create trigger zzzzz_pedido_promessa_gravar
   after insert on public.orders
   for each row execute function public._pedido_promessa_gravar();
 
+-- AFTER UPDATE do pagamento: o MB WAY / cartão ficou confirmado → a promessa nasce AGORA
+-- (se o pedido ainda está vivo e ainda não tem promessa).
+create or replace function public._pedido_promessa_pago()
+returns trigger
+language plpgsql security definer set search_path to 'public'
+as $$
+begin
+  begin
+    -- Só o pedido que estava À ESPERA do pagamento (MB WAY / cartão por aprovar). O dinheiro
+    -- que passa a 'paid' na entrega, ou um pedido já com promessa, não mexe em nada.
+    if not public._promessa_espera_pagamento(old) then return null; end if;
+    if lower(coalesce(new.payment_status, '')) not in ('paid', 'authorized', 'succeeded') then return null; end if;
+    if new.status::text in ('cancelled', 'canceled', 'rejected', 'delivered') then return null; end if;
+    perform public._pedido_promessa_registar(new, 'pagamento');
+  exception when others then
+    perform public._tj_erro('pedido_promessa_pago', new.id, sqlerrm);
+  end;
+  return null;
+end $$;
+
+drop trigger if exists zzzzz_pedido_promessa_pago on public.orders;
+create trigger zzzzz_pedido_promessa_pago
+  after update of payment_status on public.orders
+  for each row
+  when (new.payment_status is distinct from old.payment_status)
+  execute function public._pedido_promessa_pago();
+
 -- "+ minutos" do parceiro. partner_mais_tempo e partner_set_ready_at mudam
 -- orders.ready_at_promised; este gatilho apanha a mudança (não se mexe nessas funções).
 -- Se a hora nova de ficar pronto, mais a estrada, passa do fim prometido:
 --   · o fim MOSTRADO ao cliente anda para a hora nova (arredondado a 5 min, para cima);
 --   · o fim que conta para a GARANTIA só anda até ao teto (padrão 15 min no total por pedido);
---   · o cliente é avisado (sininho, push e página do pedido).
+--   · o cliente é avisado UMA vez (sininho, push e página do pedido) — ver o gatilho
+--     zzzzz_pedido_promessa_avisar, logo abaixo.
 -- A promessa nunca encolhe: adiantar a hora de pronto não a mexe.
 create or replace function public._pedido_promessa_adiar()
 returns trigger
@@ -709,10 +812,8 @@ begin
                                or (v_marcada > 0
                                    and new.ready_at_promised > pr.prometido_ate + make_interval(mins => v_marcada))
      where order_id = new.id;
-    perform public._pedido_avisar_cliente(new.id, 'promessa_entrega_mudou',
-      'A loja precisa de mais um pouco de tempo',
-      'O teu pedido deve chegar até às ' || to_char(v_novo at time zone 'Europe/Lisbon', 'HH24:MI')
-      || '. Obrigado pela paciência.');
+    -- O aviso ao cliente NÃO sai daqui: sai no fim da transação (gatilho diferido abaixo),
+    -- para não repetir o aviso que a função da loja (partner_mais_tempo) manda logo a seguir.
   exception when others then
     perform public._tj_erro('pedido_promessa_adiar', new.id, sqlerrm);
   end;
@@ -725,6 +826,50 @@ create trigger zzzzz_pedido_promessa_adiar
   for each row
   when (new.ready_at_promised is distinct from old.ready_at_promised)
   execute function public._pedido_promessa_adiar();
+
+-- AVISO DUPLO (revisão de dinheiro, 06/12/2026): partner_mais_tempo muda a hora de pronto E
+-- avisa o cliente ("O restaurante precisa de mais um pouco") na mesma transação, DEPOIS do
+-- UPDATE. Um aviso a partir do gatilho de cima saía antes desse e o cliente recebia dois.
+-- Por isso o aviso da promessa corre no FIM da transação (gatilho de restrição, diferido):
+--   · a promessa mostrada não andou nesta transação → não avisa;
+--   · a loja já avisou nesta transação ('pedido_hora_mudou') → não avisa (a página do pedido
+--     mostra a hora nova de chegada);
+--   · já avisámos nesta transação (vários UPDATE seguidos) → não avisa outra vez;
+--   · senão (por exemplo partner_set_ready_at num restaurante, que não avisa) → UM aviso.
+-- Nunca faz falhar a transação da loja: apanha qualquer erro e regista-o.
+create or replace function public._pedido_promessa_avisar()
+returns trigger
+language plpgsql security definer set search_path to 'public'
+as $$
+declare
+  pr public.pedido_promessas%rowtype;
+begin
+  begin
+    select * into pr from public.pedido_promessas where order_id = new.id;
+    if not found or pr.adiado_em is distinct from now() then return null; end if;
+    if exists (select 1 from public.in_app_notifications n
+                where n.related_id = new.id
+                  and n.kind in ('pedido_hora_mudou', 'promessa_entrega_mudou')
+                  and n.created_at >= now()) then
+      return null;
+    end if;
+    perform public._pedido_avisar_cliente(new.id, 'promessa_entrega_mudou',
+      'A loja precisa de mais um pouco de tempo',
+      'O teu pedido deve chegar até às ' || to_char(pr.prometido_ate_mostrado at time zone 'Europe/Lisbon', 'HH24:MI')
+      || '. Obrigado pela paciência.');
+  exception when others then
+    perform public._tj_erro('pedido_promessa_avisar', new.id, sqlerrm);
+  end;
+  return null;
+end $$;
+
+drop trigger if exists zzzzz_pedido_promessa_avisar on public.orders;
+create constraint trigger zzzzz_pedido_promessa_avisar
+  after update of ready_at_promised on public.orders
+  deferrable initially deferred
+  for each row
+  when (new.ready_at_promised is distinct from old.ready_at_promised)
+  execute function public._pedido_promessa_avisar();
 
 -- O que a página do pedido lê: a promessa gravada e, se houve, a compensação.
 create or replace function public.promessa_do_pedido(p_order_id text)
@@ -767,7 +912,7 @@ declare
   v_min_ped     integer := public._tj_int('garantia_pontualidade_min_pedidos_7d', 10, 1, 1000);
   v_teto        integer := public._tj_int('garantia_pontualidade_teto_mensal_tokens', 12000, 0, 200000);
   v_tokens      integer := public._tj_int('garantia_pontualidade_tokens', 200, 1, 1000);
-  v_hoje        date    := (now() at time zone 'Europe/Lisbon')::date;
+  v_mes_atual   date    := (date_trunc('month', now() at time zone 'Europe/Lisbon'))::date;
   v_dias        integer;
   v_ped         integer;
   v_a_horas     integer;
@@ -790,7 +935,7 @@ begin
   select coalesce(sum(g.tokens), 0)::integer into v_mes
     from public.garantia_pontualidade_pagamentos g
    where g.estado = 'pago'
-     and date_trunc('month', g.dia_lisboa) = date_trunc('month', v_hoje);
+     and g.mes_pago = v_mes_atual;
   v_motivo := case
     when not v_interruptor then 'interruptor_desligado'
     when not v_tempos then 'tempos_justos_desligado'
@@ -828,6 +973,10 @@ declare
   v_teto     integer := public._tj_int('garantia_pontualidade_teto_mensal_tokens', 12000, 0, 200000);
   r          record;
   v_dia      date;
+  -- Teto do mês: mês de Lisboa em que o token é DADO (agora), não o da entrega. É o mês em que
+  -- o fecho do contabilista o conta (bora_tokens.created_at). Um pedido entregue a 31 às 23:55
+  -- e pago pelo cron a 1 às 00:03 conta para o mês novo.
+  v_mes_atual date := (date_trunc('month', now() at time zone 'Europe/Lisbon'))::date;
   v_mes      integer;
   v_res      text;
   v_token_id uuid;
@@ -875,7 +1024,7 @@ begin
       v_dia := (r.delivered_at at time zone 'Europe/Lisbon')::date;
       select coalesce(sum(g.tokens), 0)::integer into v_mes
         from public.garantia_pontualidade_pagamentos g
-       where g.estado = 'pago' and date_trunc('month', g.dia_lisboa) = date_trunc('month', v_dia);
+       where g.estado = 'pago' and g.mes_pago = v_mes_atual;
       v_res := case
         when r.scheduled_for is not null or r.hora_marcada_loja then 'agendado'
         when r.teste then 'teste'
@@ -890,9 +1039,9 @@ begin
         else 'pago' end;
 
       insert into public.garantia_pontualidade_pagamentos
-        (order_id, user_id, restaurant_id, dia_lisboa, estado, tokens, atraso_min, detalhe)
+        (order_id, user_id, restaurant_id, dia_lisboa, mes_pago, estado, tokens, atraso_min, detalhe)
       values
-        (r.id, r.user_id, r.restaurant_id, v_dia, v_res, case when v_res = 'pago' then v_tokens else 0 end, r.atraso,
+        (r.id, r.user_id, r.restaurant_id, v_dia, v_mes_atual, v_res, case when v_res = 'pago' then v_tokens else 0 end, r.atraso,
          jsonb_build_object('prometido_ate', r.prometido_ate_garantia, 'entregue_em', r.delivered_at,
                             'motivo_desligada', case when v_res = 'garantia_desligada' then v_estado ->> 'motivo' end,
                             'mes_tokens_antes', v_mes, 'teto_tokens', v_teto));
@@ -922,12 +1071,12 @@ begin
         -- "Teto atingido": um aviso por mês no painel.
         if not exists (select 1 from public.admin_notifications n
                         where n.event_type = 'garantia_pontualidade_teto'
-                          and n.entity_id = to_char(v_dia, 'YYYY-MM')) then
+                          and n.entity_id = to_char(v_mes_atual, 'YYYY-MM')) then
           insert into public.admin_notifications (event_type, severity, entity_type, entity_id, summary, payload, deep_link)
-          values ('garantia_pontualidade_teto', 'medium', 'garantia_pontualidade', to_char(v_dia, 'YYYY-MM'),
+          values ('garantia_pontualidade_teto', 'medium', 'garantia_pontualidade', to_char(v_mes_atual, 'YYYY-MM'),
                   'Garantia de pontualidade: teto do mês atingido (' || v_mes || ' de ' || v_teto
                   || ' tokens). Não paga mais neste mês.',
-                  jsonb_build_object('mes', to_char(v_dia, 'YYYY-MM'), 'mes_tokens', v_mes, 'teto_tokens', v_teto,
+                  jsonb_build_object('mes', to_char(v_mes_atual, 'YYYY-MM'), 'mes_tokens', v_mes, 'teto_tokens', v_teto,
                                      'primeiro_pedido_sem_pagar', r.id),
                   '/admin/tempos-justos');
         end if;
@@ -1066,6 +1215,10 @@ revoke all on function public.tempos_justos_recalcular() from public, anon, auth
 revoke all on function public._promessa_entrega_calcular(text, double precision, double precision, timestamptz, text, boolean) from public, anon, authenticated;
 revoke all on function public.promessas_entrega(double precision, double precision, text) from public, anon, authenticated;
 revoke all on function public._pedido_promessa_gravar() from public, anon, authenticated;
+revoke all on function public._promessa_espera_pagamento(public.orders) from public, anon, authenticated;
+revoke all on function public._pedido_promessa_registar(public.orders, text) from public, anon, authenticated;
+revoke all on function public._pedido_promessa_pago() from public, anon, authenticated;
+revoke all on function public._pedido_promessa_avisar() from public, anon, authenticated;
 revoke all on function public._pedido_promessa_adiar() from public, anon, authenticated;
 revoke all on function public.promessa_do_pedido(text) from public, anon, authenticated;
 revoke all on function public._garantia_pontualidade_estado() from public, anon, authenticated;
@@ -1095,6 +1248,44 @@ begin
     perform cron.schedule('garantia-pontualidade', '3-59/5 * * * *', 'select public.garantia_pontualidade_processar()');
   end if;
 end $crons$;
+
+-- ── 11. Fecho do contabilista: categoria própria para os tokens da garantia ─────────
+-- fecho_contabilista_extras (de outra área: o fecho mensal) classifica os tokens dados aos
+-- clientes pela chave bora_tokens.source_order_id. 'garantia-pontualidade-<pedido>' não é
+-- um id de pedido, por isso caía em "outros". Aqui só se ACRESCENTA uma linha ao CASE, antes
+-- da linha dos "pedidos":
+--     when bt.source_order_id like 'garantia-pontualidade-%' then 'garantia_pontualidade'
+-- Não se reescreve a função à mão: lê-se a definição que estiver em produção, acrescenta-se a
+-- linha e volta-se a criar (mantém dono e permissões). Se a função não existir, se a linha já
+-- lá estiver, ou se o sítio onde entra não aparecer exatamente uma vez, NÃO mexe e avisa.
+-- O e-mail do fecho (fecho-mensal-contabilista) e o painel já mostram qualquer origem nova
+-- ("garantia pontualidade"); não precisam de mudar.
+do $fecho$
+declare
+  v_def  text;
+  v_novo text;
+  v_n    integer;
+begin
+  if to_regprocedure('public.fecho_contabilista_extras(integer,integer)') is null then
+    raise notice 'fecho_contabilista_extras não existe: categoria da garantia não acrescentada';
+    return;
+  end if;
+  v_def := pg_get_functiondef('public.fecho_contabilista_extras(integer,integer)'::regprocedure);
+  if position('garantia-pontualidade-' in v_def) > 0 then
+    raise notice 'fecho_contabilista_extras já tem a categoria da garantia';
+    return;
+  end if;
+  select count(*) into v_n
+    from regexp_matches(v_def, '\n(\s*)when bt\.source_order_id is not null', 'g');
+  if v_n <> 1 then
+    raise notice 'fecho_contabilista_extras: sítio da linha nova encontrado % vezes (esperava 1): não mexi', v_n;
+    return;
+  end if;
+  v_novo := regexp_replace(v_def,
+    '\n(\s*)(when bt\.source_order_id is not null)',
+    E'\n\\1when bt.source_order_id like ''garantia-pontualidade-%'' then ''garantia_pontualidade''\n\\1\\2');
+  execute v_novo;
+end $fecho$;
 
 -- =============================================================================
 -- PROVA EM ROLLBACK (para correr à mão em produção, DEPOIS de aplicar; não deixa nada escrito).

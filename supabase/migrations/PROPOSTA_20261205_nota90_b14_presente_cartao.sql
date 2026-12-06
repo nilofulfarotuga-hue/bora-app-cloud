@@ -48,6 +48,16 @@
 --     B7. Painel: admin_cartoes_presente_resumo, _listar, admin_cartao_presente_ver,
 --         _pedir_reembolso, _cancelar_reembolso, _fechar_reembolso.
 --         Pedir reembolso NÃO chama a Stripe: fica um pedido por aprovar.
+--     B8. (correção de 06/12/2026) Devolução ou contestação feita DIRETO na
+--         Stripe, sem passar pelo painel, sem tocar no stripe-webhook: um cron
+--         de hora a hora (cartao_presente_cron_devolucoes) chama a Edge
+--         cartao-presente-confirmar em modo 'devolucoes', que LÊ na Stripe o
+--         pagamento de cada cartão pago/resgatado e, se houver dinheiro
+--         devolvido ou contestação, chama cartao_presente_stripe_devolvido:
+--         o cartão por resgatar fica TRAVADO (pedido de devolução aberto, o
+--         resgate dá 'em_revisao' e "Destravar" é recusado); um cartão já
+--         resgatado só abre aviso crítico (tirar saldo é decisão do dono).
+--         O painel filtra "Devolvido na Stripe".
 --
 -- PORQUÊ A MUDANÇA NA CARTEIRA (B3)
 --   A função oficial de crédito, wallet_credit_generic, tal como está em
@@ -84,8 +94,8 @@
 --   (provado na base local por correr_prova.sh: aplica, reverte, confere que não
 --   sobra nada e volta a aplicar). Esse ficheiro:
 --     * RECUSA correr enquanto houver cartões pagos por resgatar;
---     * pára os 3 crons, apaga 34 das 35 funções deste ficheiro (as 23 do
---       bloco e as 11 auxiliares; a 35.ª é wallet_credit_generic, que não se
+--     * pára os 4 crons, apaga 36 das 37 funções deste ficheiro (as 25 do
+--       bloco e as 11 auxiliares; a 37.ª é wallet_credit_generic, que não se
 --       apaga: ver a linha de baixo) e as 3 tabelas. A ordem conta:
 --       _cartao_presente_recusa tem de sair ANTES da tabela cartoes_presente
 --       (usa o tipo da linha);
@@ -760,6 +770,15 @@ comment on table public.cartoes_presente is
   'nota-90 B14: cartões-presente Bora. O código de resgate só existe em hash (SHA-256). Um cartão pago e por resgatar é dinheiro de clientes (passivo), não receita.';
 comment on column public.cartoes_presente.estado is
   'por_pagar → pago → resgatado | expirado | reembolsado. cancelado = nunca foi pago (a Stripe confirmou o pagamento cancelado).';
+-- B8. Devolução/contestação vista na Stripe (sem passar pelo painel). Só a escreve
+-- cartao_presente_stripe_devolvido (service_role, chamada pela Edge que lê a Stripe).
+alter table public.cartoes_presente
+  add column if not exists stripe_devolvido_em     timestamptz,
+  add column if not exists stripe_devolvido_cents  integer,
+  add column if not exists stripe_devolvido_motivo text,
+  add column if not exists stripe_verificado_em    timestamptz;
+comment on column public.cartoes_presente.stripe_devolvido_em is
+  'nota-90 B14/B8: quando a ronda viu na Stripe dinheiro devolvido ou contestação deste pagamento. Com isto preenchido o cartão nunca mais se resgata nem se destrava.';
 create index if not exists cartoes_presente_comprador_idx on public.cartoes_presente (comprador_id, criado_em desc);
 create index if not exists cartoes_presente_estado_idx on public.cartoes_presente (estado, criado_em);
 
@@ -1105,6 +1124,10 @@ begin
   end if;
   -- Com um pedido de reembolso por decidir, o cartão fica parado (senão pagava-se duas vezes).
   if p_c.reembolso_pedido_em is not null then
+    return 'em_revisao';
+  end if;
+  -- Dinheiro devolvido ou contestado direto na Stripe (B8): nunca se resgata.
+  if p_c.stripe_devolvido_em is not null then
     return 'em_revisao';
   end if;
   if p_c.comprador_id = p_uid
@@ -1504,13 +1527,17 @@ begin
                'pago_em', c.pago_em,
                'expira_em', c.expira_em,
                'resgatado_em', c.resgatado_em,
-               'reembolso_pedido_em', c.reembolso_pedido_em) as linha
+               'reembolso_pedido_em', c.reembolso_pedido_em,
+               'stripe_devolvido_em', c.stripe_devolvido_em,
+               'stripe_devolvido_cents', c.stripe_devolvido_cents,
+               'stripe_devolvido_motivo', c.stripe_devolvido_motivo) as linha
         from public.cartoes_presente c
         left join public.users uc on uc.id = c.comprador_id
         left join public.users ur on ur.id = c.resgatado_por
        where p_estado is null
           or c.estado = p_estado
           or (p_estado = 'reembolso_por_aprovar' and c.estado = 'pago' and c.reembolso_pedido_em is not null)
+          or (p_estado = 'devolvido_stripe' and c.stripe_devolvido_em is not null)
        order by c.criado_em desc
        limit greatest(1, least(coalesce(p_limite, 100), 500))
     ) x;
@@ -1558,6 +1585,10 @@ begin
            'reembolso_motivo', c.reembolso_motivo,
            'reembolsado_em', c.reembolsado_em,
            'reembolso_referencia', c.reembolso_referencia,
+           'stripe_devolvido_em', c.stripe_devolvido_em,
+           'stripe_devolvido_cents', c.stripe_devolvido_cents,
+           'stripe_devolvido_motivo', c.stripe_devolvido_motivo,
+           'stripe_verificado_em', c.stripe_verificado_em,
            'linha_carteira', (select jsonb_build_object('id', t.id, 'amount_cents', t.amount_cents, 'created_at', t.created_at)
                                 from public.wallet_transactions t
                                where t.idempotency_key = 'gift_card:' || c.id::text))
@@ -1637,11 +1668,16 @@ begin
   if not public.is_admin() then
     raise exception 'admin_required' using errcode = '42501';
   end if;
+  -- B8: se a Stripe já devolveu (ou o banco contestou), destravar pagava duas vezes.
+  if exists (select 1 from public.cartoes_presente where id = p_id and stripe_devolvido_em is not null) then
+    return jsonb_build_object('ok', false, 'erro', 'devolvido_na_stripe');
+  end if;
   update public.cartoes_presente
      set reembolso_pedido_em = null, reembolso_pedido_por = null, reembolso_motivo = null
    where id = p_id
      and estado = 'pago'
-     and reembolso_pedido_em is not null;
+     and reembolso_pedido_em is not null
+     and stripe_devolvido_em is null;
   get diagnostics v_n = row_count;
   perform public.log_admin_action(
     'cartao_presente_reembolso_cancelado'::text, 'cartao_presente'::text, p_id::text,
@@ -1668,12 +1704,17 @@ begin
   if not public.is_admin() then
     raise exception 'admin_required' using errcode = '42501';
   end if;
-  if v_ref is null or v_ref !~ '^re_[A-Za-z0-9]{6,}$' then
+  if v_ref is null or v_ref !~ '^(re|dp)_[A-Za-z0-9]{6,}$' then
     raise exception 'REFERENCIA_STRIPE_OBRIGATORIA';
   end if;
   select * into v_c from public.cartoes_presente where id = p_id for update;
   if not found then
     raise exception 'CARTAO_NAO_ENCONTRADO';
+  end if;
+  -- B8: a referência de uma contestação (dp_…) só serve quando a ronda viu uma
+  -- contestação neste cartão; o resto fecha-se sempre com a devolução (re_…).
+  if v_ref like 'dp\_%' and v_c.stripe_devolvido_motivo is distinct from 'contestacao' then
+    raise exception 'REFERENCIA_STRIPE_OBRIGATORIA';
   end if;
   if v_c.estado = 'reembolsado' then
     return jsonb_build_object('ok', true, 'ja_estava', true);
@@ -1694,13 +1735,152 @@ revoke all on function public.admin_cartao_presente_fechar_reembolso(uuid, text)
 grant execute on function public.admin_cartao_presente_fechar_reembolso(uuid, text) to authenticated;
 
 -- ════════════════════════════════════════════════════════════════════════════
+-- B8. Devolução ou contestação feita DIRETO na Stripe (correção de 06/12/2026).
+-- O stripe-webhook é zona protegida e não foi tocado. Em vez dele, a Edge
+-- cartao-presente-confirmar (modo 'devolucoes', cron de hora a hora) LÊ na Stripe
+-- o pagamento de cada cartão e chama esta função com o que viu.
+-- Esta função NÃO mexe em dinheiro: não credita, não debita, não devolve. Só
+-- trava o cartão (para ninguém o resgatar depois de o dinheiro ter voltado ao
+-- comprador) e avisa o painel.
+-- ════════════════════════════════════════════════════════════════════════════
+create or replace function public.cartao_presente_stripe_devolvido(
+  p_id                 uuid,
+  p_payment_intent_id  text,
+  p_devolvido_cents    integer,
+  p_motivo             text
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path to 'public'
+as $$
+declare
+  v_c        public.cartoes_presente%rowtype;
+  v_primeira boolean;
+  v_acao     text;
+  v_cents    integer;
+  v_aviso    text;
+begin
+  select * into v_c from public.cartoes_presente where id = p_id for update;
+  if not found then
+    return jsonb_build_object('ok', false, 'erro', 'nao_encontrado');
+  end if;
+  if v_c.payment_intent_id is null or v_c.payment_intent_id is distinct from p_payment_intent_id then
+    return jsonb_build_object('ok', false, 'erro', 'pagamento_errado');
+  end if;
+  if v_c.estado not in ('pago', 'resgatado', 'expirado', 'reembolsado') then
+    return jsonb_build_object('ok', false, 'erro', 'estado', 'estado', v_c.estado);
+  end if;
+
+  if coalesce(p_devolvido_cents, 0) <= 0 then
+    -- Nada devolvido: só fica a hora da verificação (a ronda vai rodando pelos cartões).
+    update public.cartoes_presente set stripe_verificado_em = now() where id = p_id;
+    return jsonb_build_object('ok', true, 'acao', 'nada', 'estado', v_c.estado);
+  end if;
+  if p_motivo is null or p_motivo not in ('reembolso', 'contestacao') then
+    return jsonb_build_object('ok', false, 'erro', 'motivo_invalido');
+  end if;
+
+  v_primeira := v_c.stripe_devolvido_em is null;
+  v_cents := least(p_devolvido_cents, v_c.valor_cents);
+  update public.cartoes_presente
+     set stripe_verificado_em    = now(),
+         stripe_devolvido_em     = coalesce(stripe_devolvido_em, now()),
+         stripe_devolvido_cents  = greatest(coalesce(stripe_devolvido_cents, 0), v_cents),
+         stripe_devolvido_motivo = case when p_motivo = 'contestacao' then 'contestacao'
+                                        else coalesce(stripe_devolvido_motivo, p_motivo) end
+   where id = p_id;
+
+  if v_c.estado = 'pago' and v_c.reembolso_pedido_em is null then
+    -- Por resgatar e sem ninguém ter pedido a devolução no painel: TRAVA já.
+    update public.cartoes_presente
+       set reembolso_pedido_em = now(),
+           reembolso_pedido_por = null,
+           reembolso_motivo = 'Stripe: ' || p_motivo || ' de ' || to_char(v_cents / 100.0, 'FM999990.00')
+                              || ' € feito fora do painel (detetado pela ronda)'
+     where id = p_id;
+    v_acao := 'travado';
+    v_aviso := 'Cartão-presente de ' || to_char(v_c.valor_cents / 100.0, 'FM999990.00') || ' €: '
+               || case when p_motivo = 'contestacao' then 'o banco CONTESTOU o pagamento' else 'o dinheiro foi devolvido na Stripe' end
+               || ' sem passar pelo painel. O cartão ficou TRAVADO (ninguém o resgata). Fechar como devolvido com a referência re_… ou ver a contestação.';
+  elsif v_c.estado = 'pago' then
+    -- Devolução pedida no painel e já feita na Stripe: é o caminho normal. Sem aviso.
+    v_acao := 'ja_travado';
+  elsif v_c.estado = 'resgatado' then
+    v_acao := 'ja_resgatado';
+    v_aviso := 'Cartão-presente de ' || to_char(v_c.valor_cents / 100.0, 'FM999990.00') || ' € JÁ RESGATADO: '
+               || case when p_motivo = 'contestacao' then 'o banco contestou o pagamento' else 'o dinheiro foi devolvido na Stripe' end
+               || '. O saldo está na Carteira de quem resgatou. Tirar saldo é decisão do dono (não se faz sozinho).';
+  else
+    -- expirado ou reembolsado: ninguém o pode resgatar; só fica registado.
+    v_acao := 'registado';
+  end if;
+
+  if v_primeira and v_aviso is not null then
+    insert into public.admin_notifications (event_type, severity, entity_type, entity_id, summary, payload, deep_link)
+    values ('cartao_presente_devolvido_na_stripe', 'critical', 'cartao_presente', p_id::text, v_aviso,
+            jsonb_build_object('payment_intent_id', v_c.payment_intent_id, 'stripe_account', v_c.stripe_account,
+                               'valor_cents', v_c.valor_cents, 'devolvido_cents', v_cents, 'motivo', p_motivo,
+                               'estado', v_c.estado, 'resgatado_por', v_c.resgatado_por),
+            '/admin/cartoes-presente');
+  end if;
+  return jsonb_build_object('ok', true, 'acao', v_acao, 'estado', v_c.estado, 'primeira_vez', v_primeira);
+end;
+$$;
+revoke all on function public.cartao_presente_stripe_devolvido(uuid, text, integer, text) from public, anon, authenticated;
+grant execute on function public.cartao_presente_stripe_devolvido(uuid, text, integer, text) to service_role;
+
+-- Cron de hora a hora: chama a Edge em modo 'devolucoes' (só se houver cartões
+-- pagos, resgatados ou expirados nos últimos 180 dias, o prazo de contestação dos bancos).
+create or replace function public.cartao_presente_cron_devolucoes()
+returns bigint
+language plpgsql
+security definer
+set search_path to 'public'
+as $$
+declare
+  v_url text;
+  v_key text;
+  v_req bigint;
+begin
+  if not (session_user in ('postgres', 'supabase_admin') or public.is_admin()) then
+    raise exception 'admin_required' using errcode = '42501';
+  end if;
+  if not exists (select 1 from public.cartoes_presente
+                  where estado in ('pago', 'resgatado', 'expirado')
+                    and payment_intent_id is not null
+                    and stripe_devolvido_em is null
+                    and pago_em > now() - interval '180 days') then
+    return null;
+  end if;
+  select decrypted_secret into v_url from vault.decrypted_secrets where name = 'project_url' limit 1;
+  select decrypted_secret into v_key from vault.decrypted_secrets where name = 'service_role_key' limit 1;
+  if v_url is null or v_key is null then
+    raise warning '[cartao_presente_cron_devolucoes] segredos do vault em falta';
+    return null;
+  end if;
+  select net.http_post(
+    url := v_url || '/functions/v1/cartao-presente-confirmar',
+    headers := jsonb_build_object('Content-Type', 'application/json', 'Authorization', 'Bearer ' || v_key),
+    body := '{"modo":"devolucoes"}'::jsonb,
+    timeout_milliseconds := 55000
+  ) into v_req;
+  return v_req;
+end;
+$$;
+revoke all on function public.cartao_presente_cron_devolucoes() from public, anon, authenticated;
+
+-- ════════════════════════════════════════════════════════════════════════════
 -- Cron (só onde o pg_cron existe; reagendar é seguro).
 -- ════════════════════════════════════════════════════════════════════════════
 do $$
 begin
   if exists (select 1 from pg_namespace where nspname = 'cron') then
     perform cron.unschedule(jobname) from cron.job
-     where jobname in ('cartao-presente-expirar', 'cartao-presente-confirmar-pendentes', 'presentes-rgpd-limpeza');
+     where jobname in ('cartao-presente-expirar', 'cartao-presente-confirmar-pendentes', 'presentes-rgpd-limpeza',
+                       'cartao-presente-devolucoes-stripe');
+    perform cron.schedule('cartao-presente-devolucoes-stripe', '41 * * * *',
+      'select public.cartao_presente_cron_devolucoes()');
     perform cron.schedule('cartao-presente-expirar', '7 4 * * *',
       'select public.cartao_presente_expirar()');
     perform cron.schedule('cartao-presente-confirmar-pendentes', '*/15 * * * *',
@@ -1713,12 +1893,15 @@ end $$;
 -- ════════════════════════════════════════════════════════════════════════════
 -- PROVA EM ROLLBACK (para correr em produção DEPOIS de aplicar; não deixa nada
 -- escrito: acaba sempre em exceção, que desfaz tudo). Descomentar e correr.
--- Precisa de duas contas reais: trocar os dois uuid (comprador e quem resgata).
+-- Precisa de três contas reais: trocar os três uuid (comprador, quem resgata e
+-- um admin do painel). Cobre compra, resgate, carteira e as REVERSÕES (devolução
+-- pedida no painel, devolução feita direto na Stripe, contestação depois do resgate).
 -- ════════════════════════════════════════════════════════════════════════════
 -- do $prova$
 -- declare
 --   v_comprador uuid := '00000000-0000-0000-0000-000000000000';  -- <- trocar
 --   v_recebe    uuid := '00000000-0000-0000-0000-000000000000';  -- <- trocar
+--   v_admin     uuid := '00000000-0000-0000-0000-000000000000';  -- <- trocar (conta admin)
 --   v_antes     integer;
 --   v_depois    integer;
 --   v_c         jsonb;
@@ -1728,6 +1911,19 @@ end $$;
 --   v_errado    jsonb;
 --   v_bloq      jsonb;
 --   v_linhas    integer;
+--   v_d         jsonb;   -- devolução pedida no painel
+--   v_d_pedir   jsonb;
+--   v_d_resg    jsonb;
+--   v_d_fechar  jsonb;
+--   v_d_depois  jsonb;
+--   v_s         jsonb;   -- devolvido direto na Stripe
+--   v_s_ronda   jsonb;
+--   v_s_resg    jsonb;
+--   v_s_destrav jsonb;
+--   v_s_estado  text;
+--   v_k_ronda   jsonb;   -- contestação depois de resgatado
+--   v_fim       integer;
+--   v_linhas_fim integer;
 -- begin
 --   update public.platform_settings set value = 'true'::jsonb where key = 'feature_cartao_presente';
 --   select coalesce((select free_balance_cents from public.client_wallets where user_id = v_recebe), 0) into v_antes;
@@ -1758,12 +1954,54 @@ end $$;
 --     v_errado := public.cartao_presente_resgatar('AAAAAAAAAAAAAAAAAAAA');
 --   end loop;
 --   v_bloq := public.cartao_presente_resgatar('AAAAAAAAAAAAAAAAAAAA');
+--   delete from public.cartao_presente_tentativas where user_id = v_recebe;  -- (só dentro da prova: deixa voltar a tentar)
 --
---   raise exception 'RESULT % | resgate1=% | resgate2=% | saldo antes=% depois=% (esperado +500) | linhas na carteira=% (esperado 1) | expirado=% | errado=% | depois de N erros=%',
+--   -- 5) REVERSÃO pelo painel: pedir devolução → ninguém resgata → fechar com re_… → reembolsado
+--   v_d := public.cartao_presente_criar(v_comprador, 500, 'card', null, null);
+--   perform public.cartao_presente_ligar_pagamento((v_d->>'id')::uuid, 'pi_prova_rollback_b14_dev', 'empresa');
+--   perform public.cartao_presente_marcar_pago((v_d->>'id')::uuid, 'pi_prova_rollback_b14_dev', 500);
+--   perform set_config('request.jwt.claim.sub', v_admin::text, true);
+--   perform set_config('request.jwt.claims', json_build_object('sub', v_admin, 'role', 'authenticated')::text, true);
+--   v_d_pedir := public.admin_cartao_presente_pedir_reembolso((v_d->>'id')::uuid, 'prova em rollback');
+--   perform set_config('request.jwt.claim.sub', v_recebe::text, true);
+--   perform set_config('request.jwt.claims', json_build_object('sub', v_recebe, 'role', 'authenticated')::text, true);
+--   v_d_resg := public.cartao_presente_resgatar(v_d->>'codigo');
+--   perform set_config('request.jwt.claim.sub', v_admin::text, true);
+--   perform set_config('request.jwt.claims', json_build_object('sub', v_admin, 'role', 'authenticated')::text, true);
+--   v_d_fechar := public.admin_cartao_presente_fechar_reembolso((v_d->>'id')::uuid, 're_provarollbackb14');
+--   perform set_config('request.jwt.claim.sub', v_recebe::text, true);
+--   perform set_config('request.jwt.claims', json_build_object('sub', v_recebe, 'role', 'authenticated')::text, true);
+--   v_d_depois := public.cartao_presente_resgatar(v_d->>'codigo');
+--
+--   -- 6) DEVOLVIDO DIRETO NA STRIPE (sem painel): a ronda trava o cartão; resgatar e destravar são recusados
+--   v_s := public.cartao_presente_criar(v_comprador, 500, 'card', null, null);
+--   perform public.cartao_presente_ligar_pagamento((v_s->>'id')::uuid, 'pi_prova_rollback_b14_stripe', 'empresa');
+--   perform public.cartao_presente_marcar_pago((v_s->>'id')::uuid, 'pi_prova_rollback_b14_stripe', 500);
+--   v_s_ronda := public.cartao_presente_stripe_devolvido((v_s->>'id')::uuid, 'pi_prova_rollback_b14_stripe', 500, 'reembolso');
+--   v_s_resg := public.cartao_presente_resgatar(v_s->>'codigo');
+--   perform set_config('request.jwt.claim.sub', v_admin::text, true);
+--   perform set_config('request.jwt.claims', json_build_object('sub', v_admin, 'role', 'authenticated')::text, true);
+--   v_s_destrav := public.admin_cartao_presente_cancelar_reembolso((v_s->>'id')::uuid);
+--   select estado into v_s_estado from public.cartoes_presente where id = (v_s->>'id')::uuid;
+--
+--   -- 7) CONTESTAÇÃO depois de resgatado (o cartão do passo 1): só aviso; a carteira não mexe
+--   v_k_ronda := public.cartao_presente_stripe_devolvido((v_c->>'id')::uuid, 'pi_prova_rollback_b14', 500, 'contestacao');
+--   select coalesce((select free_balance_cents from public.client_wallets where user_id = v_recebe), 0) into v_fim;
+--   select count(*) into v_linhas_fim from public.wallet_transactions
+--    where idempotency_key = 'gift_card:' || (v_c->>'id');
+--
+--   raise exception 'RESULT % | resgate1=% | resgate2=% | saldo antes=% depois=% (esperado +500) | linhas na carteira=% (esperado 1) | expirado=% | errado=% | depois de N erros=% | painel: pedir=% resgate=% fechar=% depois=% | stripe: ronda=% resgate=% destravar=% estado=% | contestacao=% saldo fim=% linhas fim=%',
 --     case when (v_r1->>'ok')::boolean and v_depois - v_antes = 500 and v_linhas = 1
 --               and v_r2->>'erro' = 'ja_resgatado' and v_exp->>'erro' = 'expirado'
 --               and v_errado->>'erro' = 'codigo_invalido' and v_bloq->>'erro' = 'bloqueado'
+--               and (v_d_pedir->>'ok')::boolean and v_d_resg->>'erro' = 'em_revisao'
+--               and (v_d_fechar->>'ok')::boolean and v_d_depois->>'erro' = 'reembolsado'
+--               and v_s_ronda->>'acao' = 'travado' and v_s_resg->>'erro' = 'em_revisao'
+--               and v_s_destrav->>'erro' = 'devolvido_na_stripe' and v_s_estado = 'pago'
+--               and v_k_ronda->>'acao' = 'ja_resgatado' and v_fim = v_depois and v_linhas_fim = 1
 --          then 'TUDO CERTO' else 'FALHOU' end,
---     v_r1, v_r2, v_antes, v_depois, v_linhas, v_exp, v_errado, v_bloq;
+--     v_r1, v_r2, v_antes, v_depois, v_linhas, v_exp, v_errado, v_bloq,
+--     v_d_pedir, v_d_resg, v_d_fechar, v_d_depois, v_s_ronda, v_s_resg, v_s_destrav, v_s_estado,
+--     v_k_ronda, v_fim, v_linhas_fim;
 -- end
 -- $prova$;

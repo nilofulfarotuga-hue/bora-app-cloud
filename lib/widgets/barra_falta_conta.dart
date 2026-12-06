@@ -4,6 +4,7 @@ import '../config/app_colors.dart';
 import '../screens/driver/minha_conta_screen.dart';
 import '../services/minha_conta.dart';
 import '../services/minha_conta_service.dart';
+import '../l10n/tr.dart';
 
 /// A BARRA FINA do mapa ocioso: "Falta: NIF, IBAN e dívida 1,47 €". Toque abre
 /// "A minha conta". Sem nada em falta (ou sem resposta do servidor), não
@@ -109,8 +110,8 @@ Future<void> mostrarFolhaParaFicarOnline(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Para ficares online falta:',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+            Text('Para ficares online falta:'.tr,
+                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
             const SizedBox(height: 10),
             for (final item in bloqueantes)
               Padding(
@@ -133,14 +134,14 @@ Future<void> mostrarFolhaParaFicarOnline(
                               builder: (_) =>
                                   MinhaContaScreen(focar: item.chave)));
                         },
-                        child: const Text('Tratar'),
+                        child: Text('Tratar'.tr),
                       ),
                   ],
                 ),
               ),
             const SizedBox(height: 8),
             Text(
-              'Depois de tratares, carrega outra vez em Online.',
+              'Depois de tratares, carrega outra vez em Online.'.tr,
               style: TextStyle(color: Colors.grey.shade700, fontSize: 13),
             ),
           ],
@@ -160,9 +161,9 @@ void avisarFaltasAoFicarOnline(BuildContext context, EstadoMinhaConta? conta) {
   ScaffoldMessenger.of(context).showSnackBar(SnackBar(
     duration: const Duration(seconds: 8),
     content: Text(
-        'Estás online. Ainda falta: ${juntarComVirgulas(f.map((i) => i.rotuloCurto).toList())}.'),
+        'Estás online. Ainda falta: {0}.'.trArgs([juntarComVirgulas(f.map((i) => i.rotuloCurto).toList())])),
     action: SnackBarAction(
-      label: 'Ver',
+      label: 'Ver'.tr,
       onPressed: () => Navigator.of(context).push(
           MaterialPageRoute(builder: (_) => const MinhaContaScreen())),
     ),

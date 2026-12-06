@@ -155,7 +155,7 @@ class _ExtratoPrestadorSectionState extends State<ExtratoPrestadorSection> {
           decoration: InputDecoration(
             labelText: 'Número MB Way'.tr,
             hintText: '+351 912 345 678',
-            border: OutlineInputBorder(),
+            border: const OutlineInputBorder(),
           ),
         ),
         actions: [
@@ -205,7 +205,7 @@ class _ExtratoPrestadorSectionState extends State<ExtratoPrestadorSection> {
               Text('Não foi possível carregar o extrato.'.tr),
               const SizedBox(height: 6),
               Text(_error!,
-                  style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+                  style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
               const SizedBox(height: 8),
               OutlinedButton(onPressed: _load, child: Text('Tentar de novo'.tr)),
             ],
@@ -250,7 +250,7 @@ class _ExtratoPrestadorSectionState extends State<ExtratoPrestadorSection> {
           Padding(
             padding: const EdgeInsets.all(8),
             child: Text('Sem talões neste período.'.tr,
-                style: TextStyle(color: AppColors.textSecondary)),
+                style: const TextStyle(color: AppColors.textSecondary)),
           ),
         if (widget.so == null || _mostra('acertos') || _mostra('taloes'))
           _periodoSelector(),
@@ -314,12 +314,12 @@ class _ExtratoPrestadorSectionState extends State<ExtratoPrestadorSection> {
             const SizedBox(height: 8),
             Row(
               children: [
-                Icon(Icons.phone_android, size: 16, color: AppColors.textSecondary),
+                const Icon(Icons.phone_android, size: 16, color: AppColors.textSecondary),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
-                    'MB Way para receber: {0}'.trArgs([_mbwayPhone ?? '— (por definir)']),
-                    style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                    'MB Way para receber: {0}'.trArgs([_mbwayPhone ?? '— (por definir)'.tr]),
+                    style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
                   ),
                 ),
                 if (!widget.admin)
@@ -350,7 +350,7 @@ class _ExtratoPrestadorSectionState extends State<ExtratoPrestadorSection> {
           Padding(
             padding: const EdgeInsets.only(top: 4),
             child: Text('Nada por acertar.'.tr,
-                style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+                style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
           ),
         for (final l in linhas)
           Padding(
@@ -380,7 +380,7 @@ class _ExtratoPrestadorSectionState extends State<ExtratoPrestadorSection> {
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Text('Sem trabalhos neste período.'.tr,
-              style: TextStyle(color: AppColors.textSecondary)),
+              style: const TextStyle(color: AppColors.textSecondary)),
         ),
       );
     }
@@ -393,7 +393,7 @@ class _ExtratoPrestadorSectionState extends State<ExtratoPrestadorSection> {
         widgets.add(Padding(
           padding: const EdgeInsets.fromLTRB(12, 10, 12, 2),
           child: Text(_diaBonito(dia),
-              style: TextStyle(
+              style: const TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
                   color: AppColors.textSecondary)),
@@ -418,7 +418,7 @@ class _ExtratoPrestadorSectionState extends State<ExtratoPrestadorSection> {
             if ((t['pagamento'] as String?) != null) _pagamento(t['pagamento'] as String?),
             if (t['recebeu_em_mao_cents'] != null &&
                 (t['recebeu_em_mao_cents'] as num) > 0)
-              'recebeste ${eur(t['recebeu_em_mao_cents'])} em mão',
+              'recebeste {0} em mão'.trArgs([eur(t['recebeu_em_mao_cents'])]),
           ].where((s) => s.isNotEmpty).join(' · '),
           style: const TextStyle(fontSize: 11),
         ),
@@ -427,11 +427,11 @@ class _ExtratoPrestadorSectionState extends State<ExtratoPrestadorSection> {
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
             Text(eur(t['ganhou_cents']),
-                style: TextStyle(
+                style: const TextStyle(
                     fontWeight: FontWeight.w800, color: AppColors.success)),
             if (((t['tokens'] as num?) ?? 0) > 0)
               Text('+{0} tokens'.trArgs([t['tokens']]),
-                  style: TextStyle(fontSize: 10, color: AppColors.textSecondary)),
+                  style: const TextStyle(fontSize: 10, color: AppColors.textSecondary)),
             // M1 08/11: a gorjeta vem só nas parcelas (informativo:true); sem
             // esta linha ficava invisível na lista.
             if (_gorjetaCents(t) > 0)
@@ -480,7 +480,7 @@ class _ExtratoPrestadorSectionState extends State<ExtratoPrestadorSection> {
               Text(
                 '${t['quando_txt'] ?? ''}'
                 '${(t['pagamento'] as String?) != null ? ' · ${_pagamento(t['pagamento'] as String?)}' : ''}',
-                style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
               ),
               if ((t['de'] as String? ?? '').isNotEmpty ||
                   (t['para'] as String? ?? '').isNotEmpty) ...[
@@ -489,7 +489,7 @@ class _ExtratoPrestadorSectionState extends State<ExtratoPrestadorSection> {
                 Text('Para: {0}'.trArgs([t['para'] ?? '—']), style: const TextStyle(fontSize: 12)),
               ],
               const Divider(height: 20),
-              Text('O que ganhaste'.tr, style: TextStyle(fontWeight: FontWeight.w700)),
+              Text('O que ganhaste'.tr, style: const TextStyle(fontWeight: FontWeight.w700)),
               for (final p in parcelas)
                 Padding(
                   padding: const EdgeInsets.only(top: 4),
@@ -508,9 +508,9 @@ class _ExtratoPrestadorSectionState extends State<ExtratoPrestadorSection> {
                   children: [
                     Expanded(
                         child: Text('Ganhaste'.tr,
-                            style: TextStyle(fontWeight: FontWeight.w800))),
+                            style: const TextStyle(fontWeight: FontWeight.w800))),
                     Text(eur(t['ganhou_cents']),
-                        style: TextStyle(
+                        style: const TextStyle(
                             fontWeight: FontWeight.w800, color: AppColors.success)),
                   ],
                 ),
@@ -520,7 +520,7 @@ class _ExtratoPrestadorSectionState extends State<ExtratoPrestadorSection> {
               _linha('Parte da Bora'.tr, eur(t['parte_bora_cents'])),
               if (cash) ...[
                 const SizedBox(height: 6),
-                Text('Dinheiro em mão'.tr, style: TextStyle(fontWeight: FontWeight.w700)),
+                Text('Dinheiro em mão'.tr, style: const TextStyle(fontWeight: FontWeight.w700)),
                 _linha('Recebeste do cliente'.tr, eur(t['recebeu_em_mao_cents'])),
                 if (((t['pagou_na_loja_cents'] as num?) ?? 0) > 0)
                   _linha('Pagaste na loja (talão)'.tr, eur(t['pagou_na_loja_cents'])),
@@ -531,7 +531,7 @@ class _ExtratoPrestadorSectionState extends State<ExtratoPrestadorSection> {
               if ((t['nota'] as String?) != null) ...[
                 const SizedBox(height: 10),
                 Text(t['nota'] as String,
-                    style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
+                    style: const TextStyle(fontSize: 11, color: AppColors.textSecondary)),
               ],
             ],
           ),
@@ -568,9 +568,9 @@ class _ExtratoPrestadorSectionState extends State<ExtratoPrestadorSection> {
               child: Row(children: [
                 Expanded(
                     child: Text('É da Bora (abate no acerto)'.tr,
-                        style: TextStyle(fontWeight: FontWeight.w800))),
+                        style: const TextStyle(fontWeight: FontWeight.w800))),
                 Text(eur(d['total_fica_para_a_bora_cents']),
-                    style: TextStyle(
+                    style: const TextStyle(
                         fontWeight: FontWeight.w800, color: AppColors.error)),
               ]),
             ),
@@ -612,7 +612,7 @@ class _ExtratoPrestadorSectionState extends State<ExtratoPrestadorSection> {
           children: [
             if (semanaMap != null && semanaMap['erro'] == null) ...[
               Text('Esta semana (previsão, fecha na segunda-feira)'.tr,
-                  style: TextStyle(fontWeight: FontWeight.w700)),
+                  style: const TextStyle(fontWeight: FontWeight.w700)),
               // 21/09/2026 (contas claras C3): as parcelas vêm do servidor
               // (driver_settlement_parcelas) — as MESMAS do recibo semanal por
               // email, com os mesmos nomes e pela mesma ordem. Nada se soma aqui.
@@ -638,12 +638,12 @@ class _ExtratoPrestadorSectionState extends State<ExtratoPrestadorSection> {
               const Divider(height: 18),
             ] else if (semanaMap != null) ...[
               Text('Esta semana: — ({0})'.trArgs([semanaMap['erro']]),
-                  style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+                  style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
               const Divider(height: 18),
             ],
             if (acertos.isEmpty)
               Text('Ainda não há acertos fechados.'.tr,
-                  style: TextStyle(color: AppColors.textSecondary))
+                  style: const TextStyle(color: AppColors.textSecondary))
             else ...[
               _acertoLinha(acertos.first, destaque: true),
               for (final a in acertos.skip(1)) _acertoLinha(a),
@@ -697,8 +697,8 @@ class _ExtratoPrestadorSectionState extends State<ExtratoPrestadorSection> {
     final sentido = a['sentido'] as String?;
     final comp = a['comprovativo'];
     final compTxt = comp is Map && comp['estado'] == 'sent'
-        ? 'comprovativo enviado para {0}'.trArgs([comp['para'] ?? 'o teu email'])
-        : (pago ? 'sem comprovativo por email' : null);
+        ? 'comprovativo enviado para {0}'.trArgs([comp['para'] ?? 'o teu email'.tr])
+        : (pago ? 'sem comprovativo por email'.tr : null);
     return Padding(
       padding: EdgeInsets.only(top: destaque ? 0 : 8),
       child: Column(
@@ -722,12 +722,12 @@ class _ExtratoPrestadorSectionState extends State<ExtratoPrestadorSection> {
               sentido == 'driver_pays_bora' ? 'tu entregas à Bora'.tr : 'a Bora paga-te'.tr,
               pago
                   ? 'pago a {0}{1}'.trArgs([a['pago_em_txt'] ?? '—', a['metodo'] != null ? ' ${'por {0}'.trArgs([_pagamento(a['metodo'] as String?)])}' : ''])
-                  : 'por pagar',
+                  : 'por pagar'.tr,
               if ((a['referencia'] as String?)?.isNotEmpty ?? false)
                 'ref. ${a['referencia']}',
               if (compTxt != null) compTxt,
             ].join(' · '),
-            style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
+            style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
           ),
           // As parcelas do recibo (mesmos nomes, mesma ordem, vindas do
           // servidor). O último acerto mostra-as sempre; os anteriores ao toque.
@@ -746,7 +746,7 @@ class _ExtratoPrestadorSectionState extends State<ExtratoPrestadorSection> {
               child: Padding(
                 padding: const EdgeInsets.only(top: 2),
                 child: Text('ver parcelas'.tr,
-                    style: TextStyle(
+                    style: const TextStyle(
                         fontSize: 11,
                         color: AppColors.primary,
                         decoration: TextDecoration.underline)),

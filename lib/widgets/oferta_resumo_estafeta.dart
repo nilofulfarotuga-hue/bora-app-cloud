@@ -5,6 +5,7 @@ import '../config/app_colors.dart';
 import '../models/order_model.dart';
 import '../services/interruptores_app.dart';
 import '../utils/favor_passos.dart';
+import '../l10n/tr.dart';
 
 /// Quantas paragens tem a oferta: recolha + entrega numa entrega normal; num
 /// favor, os passos da rota (casa da cliente, local do favor, entrega).
@@ -17,7 +18,7 @@ int paragensDaOferta(OrderModel o) {
 }
 
 /// "1 paragem" / "3 paragens".
-String textoParagens(int n) => n == 1 ? '1 paragem' : '$n paragens';
+String textoParagens(int n) => n == 1 ? '1 paragem'.tr : '{0} paragens'.trArgs([n]);
 
 /// Quilómetros da oferta: estafeta→loja + loja→cliente quando as duas pernas
 /// se sabem; senão a distância do pedido; `null` quando nada se sabe.
@@ -104,8 +105,8 @@ class _OfertaResumoEstafetaState extends State<OfertaResumoEstafeta> {
             chave: const Key('oferta_ganho'),
             icone: Icons.payments_outlined,
             texto: ganho != null
-                ? 'Ganhas ${_eur(ganho)}'
-                : 'Ganho a confirmar',
+                ? 'Ganhas {0}'.trArgs([_eur(ganho)])
+                : 'Ganho a confirmar'.tr,
             forte: true,
           ),
           if (km != null)
@@ -113,7 +114,7 @@ class _OfertaResumoEstafetaState extends State<OfertaResumoEstafeta> {
               chave: const Key('oferta_km'),
               icone: Icons.route_outlined,
               texto:
-                  '${km.toStringAsFixed(1).replaceAll('.', ',')} km no total',
+                  '{0} km no total'.trArgs([km.toStringAsFixed(1).replaceAll('.', ',')]),
             ),
           _Dado(
             chave: const Key('oferta_paragens'),

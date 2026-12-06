@@ -24,6 +24,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../config/app_colors.dart';
 import '../utils/nif_pt.dart';
+import '../l10n/tr.dart';
 
 /// Chamada a uma função do servidor (injetável nos testes).
 typedef NifRpc = Future<dynamic> Function(
@@ -100,7 +101,7 @@ class NifCaixaController extends ChangeNotifier {
   bool get porResponder => _aplica && _resposta == null;
 
   /// Texto a mostrar por baixo do botão, ou null quando não trava.
-  String? get motivoBloqueio => porResponder ? kAvisoNifPorResponder : null;
+  String? get motivoBloqueio => porResponder ? kAvisoNifPorResponder.tr : null;
 
   void definirAplica(bool aplica) {
     if (_fechado || aplica == _aplica) return;
@@ -322,13 +323,13 @@ class _DriverInvoiceNifCardState extends State<DriverInvoiceNifCard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Row(
             children: [
-              Icon(Icons.receipt_long, color: _laranja, size: 22),
-              SizedBox(width: 8),
+              const Icon(Icons.receipt_long, color: _laranja, size: 22),
+              const SizedBox(width: 8),
               Text(
-                'NIF PARA A FATURA',
-                style: TextStyle(
+                'NIF PARA A FATURA'.tr,
+                style: const TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w800,
                   letterSpacing: 0.5,
@@ -355,26 +356,26 @@ class _DriverInvoiceNifCardState extends State<DriverInvoiceNifCard> {
                 key: const Key('nif_caixa_copiar'),
                 onPressed: () => _copiar(nif),
                 icon: Icon(_copiado ? Icons.check : Icons.copy, size: 18),
-                label: Text(_copiado ? 'Copiado' : 'Copiar'),
+                label: Text(_copiado ? 'Copiado'.tr : 'Copiar'.tr),
               ),
             ],
           ),
-          const Text(
-            'Do cliente — pediu fatura',
-            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+          Text(
+            'Do cliente — pediu fatura'.tr,
+            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
           ),
           if (nome.isNotEmpty) ...[
             const SizedBox(height: 2),
             Text(
-              'Nome na fatura: $nome',
+              'Nome na fatura: {0}'.trArgs([nome]),
               style:
                   const TextStyle(fontSize: 12, color: AppColors.textSecondary),
             ),
           ],
           const SizedBox(height: 4),
-          const Text(
-            'Diz este NIF na caixa ANTES de pagar.',
-            style: TextStyle(
+          Text(
+            'Diz este NIF na caixa ANTES de pagar.'.tr,
+            style: const TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w700,
               color: _laranjaEscuro,
@@ -397,9 +398,9 @@ class _DriverInvoiceNifCardState extends State<DriverInvoiceNifCard> {
           if (_dei) _naoConsegui = false;
           _atualizarResposta();
         }),
-        title: const Text(
-          'Dei este NIF na caixa e está no talão',
-          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+        title: Text(
+          'Dei este NIF na caixa e está no talão'.tr,
+          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
         ),
         controlAffinity: ListTileControlAffinity.leading,
         contentPadding: EdgeInsets.zero,
@@ -422,12 +423,12 @@ class _DriverInvoiceNifCardState extends State<DriverInvoiceNifCard> {
           icon: Icon(
               _naoConsegui ? Icons.expand_less : Icons.error_outline,
               size: 18),
-          label: const Text('Não consegui pôr o NIF'),
+          label: Text('Não consegui pôr o NIF'.tr),
         ),
       ),
       if (_naoConsegui) ...[
-        const Text('Porquê?',
-            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+        Text('Porquê?'.tr,
+            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
         const SizedBox(height: 4),
         Wrap(
           spacing: 8,
@@ -436,7 +437,7 @@ class _DriverInvoiceNifCardState extends State<DriverInvoiceNifCard> {
             for (var i = 0; i < kMotivosNifNaoDado.length; i++)
               ChoiceChip(
                 key: Key('nif_motivo_$i'),
-                label: Text(kMotivosNifNaoDado[i]),
+                label: Text(kMotivosNifNaoDado[i].tr),
                 selected: _motivo == kMotivosNifNaoDado[i],
                 onSelected: (_) => setState(() {
                   _motivo = kMotivosNifNaoDado[i];
@@ -452,9 +453,9 @@ class _DriverInvoiceNifCardState extends State<DriverInvoiceNifCard> {
             controller: _outroCtrl,
             maxLength: 200,
             onChanged: (_) => setState(_atualizarResposta),
-            decoration: const InputDecoration(
-              labelText: 'Escreve o motivo',
-              border: OutlineInputBorder(),
+            decoration: InputDecoration(
+              labelText: 'Escreve o motivo'.tr,
+              border: const OutlineInputBorder(),
               isDense: true,
             ),
           ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../config/app_colors.dart';
+import '../../l10n/tr.dart';
 
 /// Um separador da barra de baixo do estafeta e do parceiro.
 class BoraSeparador {
@@ -98,7 +99,7 @@ class _CelulaSeparador extends StatelessWidget {
             ),
             const SizedBox(height: 4),
             Text(
-              separador.rotulo,
+              separador.rotulo.tr,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
@@ -153,10 +154,10 @@ class BoraListaLigacoes extends StatelessWidget {
             ListTile(
               key: Key('ligacao_${ligacoes[i].chave}'),
               leading: Icon(ligacoes[i].icone, color: AppColors.primary),
-              title: Text(ligacoes[i].titulo),
+              title: Text(ligacoes[i].titulo.tr),
               subtitle: ligacoes[i].subtitulo == null
                   ? null
-                  : Text(ligacoes[i].subtitulo!),
+                  : Text(ligacoes[i].subtitulo!.tr),
               trailing: const Icon(Icons.chevron_right),
               onTap: ligacoes[i].aoTocar,
             ),

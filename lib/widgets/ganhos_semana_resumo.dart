@@ -14,6 +14,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../config/app_colors.dart';
 import '../services/tvde_visibilidade.dart';
+import '../l10n/tr.dart';
 import '../utils/euros.dart' as euros;
 
 const Color _verde = Color(0xFF16A34A);
@@ -112,8 +113,8 @@ class GanhosSemanaResumoState extends State<GanhosSemanaResumo> {
       setState(() {
         _aCarregar = false;
         _erro = widget.admin
-            ? 'Não foi possível carregar os ganhos da semana.'
-            : 'Não foi possível carregar os ganhos. Verifica a ligação e tenta de novo.';
+            ? 'Não foi possível carregar os ganhos da semana.'.tr
+            : 'Não foi possível carregar os ganhos. Verifica a ligação e tenta de novo.'.tr;
       });
     }
   }
@@ -158,14 +159,14 @@ class GanhosSemanaResumoState extends State<GanhosSemanaResumo> {
 
   String _eur(num? cents) => euros.eurCents(cents ?? 0);
 
-  static const _diaInteiro = {
-    'seg': 'Segunda',
-    'ter': 'Terça',
-    'qua': 'Quarta',
-    'qui': 'Quinta',
-    'sex': 'Sexta',
-    'sáb': 'Sábado',
-    'dom': 'Domingo',
+  static Map<String, String> get _diaInteiro => {
+    'seg': 'Segunda'.tr,
+    'ter': 'Terça'.tr,
+    'qua': 'Quarta'.tr,
+    'qui': 'Quinta'.tr,
+    'sex': 'Sexta'.tr,
+    'sáb': 'Sábado'.tr,
+    'dom': 'Domingo'.tr,
   };
 
   static String _ddmm(String iso) =>
@@ -177,7 +178,7 @@ class GanhosSemanaResumoState extends State<GanhosSemanaResumo> {
     return '${d.substring(0, 3)} ${d.substring(3, 6)} ${d.substring(6)}';
   }
 
-  String _trabalhos(int n) => n == 1 ? '1 trabalho' : '$n trabalhos';
+  String _trabalhos(int n) => n == 1 ? '1 trabalho'.tr : '{0} trabalhos'.trArgs([n]);
 
   // ─── UI ───────────────────────────────────────────────────────────────
 
@@ -199,7 +200,7 @@ class GanhosSemanaResumoState extends State<GanhosSemanaResumo> {
               Text(_erro ?? '', textAlign: TextAlign.center),
               const SizedBox(height: 8),
               OutlinedButton(
-                  onPressed: recarregar, child: const Text('Tentar de novo')),
+                  onPressed: recarregar, child: Text('Tentar de novo'.tr)),
             ],
           ),
         ),
@@ -240,7 +241,7 @@ class GanhosSemanaResumoState extends State<GanhosSemanaResumo> {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             IconButton(
-              tooltip: widget.admin ? 'Semana anterior' : 'Semana anterior',
+              tooltip: widget.admin ? 'Semana anterior'.tr : 'Semana anterior'.tr,
               onPressed: _aCarregar ? null : () => _mudarSemana(-7),
               icon: const Icon(Icons.chevron_left),
             ),
@@ -249,7 +250,7 @@ class GanhosSemanaResumoState extends State<GanhosSemanaResumo> {
                 style:
                     const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
             IconButton(
-              tooltip: 'Semana seguinte',
+              tooltip: 'Semana seguinte'.tr,
               onPressed: (!seguinte || _aCarregar) ? null : () => _mudarSemana(7),
               icon: const Icon(Icons.chevron_right),
             ),
@@ -265,7 +266,7 @@ class GanhosSemanaResumoState extends State<GanhosSemanaResumo> {
             style: const TextStyle(
                 fontSize: 36, fontWeight: FontWeight.w800, height: 1.1)),
         if (tokens > 0)
-          Text('+$tokens tokens',
+          Text('+{0} tokens'.trArgs([tokens]),
               style: const TextStyle(
                   fontSize: 13, fontWeight: FontWeight.w600, color: _laranja)),
       ],
@@ -279,8 +280,8 @@ class GanhosSemanaResumoState extends State<GanhosSemanaResumo> {
         padding: const EdgeInsets.only(top: 4),
         child: Text(
           widget.admin
-              ? 'Toque numa barra para ver o dia.'
-              : 'Toca numa barra para ver o dia.',
+              ? 'Toque numa barra para ver o dia.'.tr
+              : 'Toca numa barra para ver o dia.'.tr,
           textAlign: TextAlign.center,
           style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
         ),
@@ -326,13 +327,13 @@ class GanhosSemanaResumoState extends State<GanhosSemanaResumo> {
         );
     return Row(
       children: [
-        caixa('$n', 'Trabalhos'),
+        caixa('$n', 'Trabalhos'.tr),
         const SizedBox(width: 8),
-        caixa('$tokens', 'Tokens ganhos', cor: _laranja),
+        caixa('$tokens', 'Tokens ganhos'.tr, cor: _laranja),
         // "Online" só quando o servidor tiver um registo fiável (hoje não tem).
         if (online is num) ...[
           const SizedBox(width: 8),
-          caixa('${online ~/ 60}h ${online % 60}m', 'Online'),
+          caixa('${online ~/ 60}h ${online % 60}m', 'Online'.tr),
         ],
       ],
     );
@@ -363,7 +364,7 @@ class GanhosSemanaResumoState extends State<GanhosSemanaResumo> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _titulo('Por tipo de trabalho'),
+        _titulo('Por tipo de trabalho'.tr),
         Card(
           margin: EdgeInsets.zero,
           child: Padding(
@@ -381,7 +382,7 @@ class GanhosSemanaResumoState extends State<GanhosSemanaResumo> {
                         Expanded(
                           child: Text(
                             (l['papel'] == 'entregas' && TvdeVisibilidade.aberto)
-                                ? 'Entregas e corridas'
+                                ? 'Entregas e corridas'.tr
                                 : '${l['titulo']}',
                             style: const TextStyle(fontSize: 14),
                           ),
@@ -436,16 +437,16 @@ class GanhosSemanaResumoState extends State<GanhosSemanaResumo> {
           if (dir == 'driver_pays_bora' && net != 0) {
             return (
               frase: adm
-                  ? 'Ele deve ${_eur(net.abs())} à Bora — MB Way $mb'
-                  : 'Deves ${_eur(net.abs())} à Bora — MB Way $mb',
+                  ? 'Ele deve {0} à Bora — MB Way {1}'.trArgs([_eur(net.abs()), mb])
+                  : 'Deves {0} à Bora — MB Way {1}'.trArgs([_eur(net.abs()), mb]),
               cor: AppColors.error,
               parcelas: parc(s['parcelas']),
-              nota: 'Previsão: a semana fecha no domingo.',
+              nota: 'Previsão: a semana fecha no domingo.'.tr,
             );
           }
           if (net == 0) {
             return (
-              frase: 'Esta semana não há nada a acertar.',
+              frase: 'Esta semana não há nada a acertar.'.tr,
               cor: AppColors.textSecondary,
               parcelas: parc(s['parcelas']),
               nota: null,
@@ -453,11 +454,11 @@ class GanhosSemanaResumoState extends State<GanhosSemanaResumo> {
           }
           return (
             frase: adm
-                ? 'A Bora paga ${_eur(net.abs())} na segunda-feira'
-                : 'A Bora paga-te ${_eur(net.abs())} na segunda-feira',
+                ? 'A Bora paga {0} na segunda-feira'.trArgs([_eur(net.abs())])
+                : 'A Bora paga-te {0} na segunda-feira'.trArgs([_eur(net.abs())]),
             cor: _verde,
             parcelas: parc(s['parcelas']),
-            nota: 'Previsão: a semana fecha no domingo.',
+            nota: 'Previsão: a semana fecha no domingo.'.tr,
           );
         }
       }
@@ -473,19 +474,19 @@ class GanhosSemanaResumoState extends State<GanhosSemanaResumo> {
           if (deve) {
             frase = pago
                 ? (adm
-                    ? 'Ele entregou ${_eur(v)} à Bora a $quando'
-                    : 'Entregaste ${_eur(v)} à Bora a $quando')
+                    ? 'Ele entregou {0} à Bora a {1}'.trArgs([_eur(v), quando])
+                    : 'Entregaste {0} à Bora a {1}'.trArgs([_eur(v), quando]))
                 : (adm
-                    ? 'Ele deve ${_eur(v)} à Bora — MB Way $mb'
-                    : 'Deves ${_eur(v)} à Bora — MB Way $mb');
+                    ? 'Ele deve {0} à Bora — MB Way {1}'.trArgs([_eur(v), mb])
+                    : 'Deves {0} à Bora — MB Way {1}'.trArgs([_eur(v), mb]));
           } else {
             frase = pago
                 ? (adm
-                    ? 'A Bora pagou ${_eur(v)} a $quando'
-                    : 'A Bora pagou-te ${_eur(v)} a $quando')
+                    ? 'A Bora pagou {0} a {1}'.trArgs([_eur(v), quando])
+                    : 'A Bora pagou-te {0} a {1}'.trArgs([_eur(v), quando]))
                 : (adm
-                    ? 'A Bora paga ${_eur(v)} (por pagar)'
-                    : 'A Bora paga-te ${_eur(v)} (por pagar)');
+                    ? 'A Bora paga {0} (por pagar)'.trArgs([_eur(v)])
+                    : 'A Bora paga-te {0} (por pagar)'.trArgs([_eur(v)]));
           }
           return (
             frase: frase,
@@ -508,20 +509,20 @@ class GanhosSemanaResumoState extends State<GanhosSemanaResumo> {
           for (final e in det.entries)
             (
               switch (e.key) {
-                'cleaner' => 'Limpeza',
-                'washer' => 'Lavagem de carros',
-                'handyman' => 'Casa e manutenção',
-                'driver' => 'Entregas',
+                'cleaner' => 'Limpeza'.tr,
+                'washer' => 'Lavagem de carros'.tr,
+                'handyman' => 'Casa e manutenção'.tr,
+                'driver' => 'Entregas'.tr,
                 _ => e.key,
               },
               (e.value as Map)['liquido_cents'] as num?
             ),
           if (((a['divida_cents'] as num?) ?? 0) != 0)
-            ('Dinheiro da Bora que ficou contigo', -((a['divida_cents'] as num).abs())),
+            ('Dinheiro da Bora que ficou contigo'.tr, -((a['divida_cents'] as num).abs())),
         ];
         if (total == 0) {
           return (
-            frase: 'Esta semana não há nada a acertar.',
+            frase: 'Esta semana não há nada a acertar.'.tr,
             cor: AppColors.textSecondary,
             parcelas: parcelas,
             nota: null,
@@ -529,10 +530,10 @@ class GanhosSemanaResumoState extends State<GanhosSemanaResumo> {
         }
         return (
           frase: deve
-              ? 'Deves ${_eur(total)} à Bora — MB Way $mb'
+              ? 'Deves {0} à Bora — MB Way {1}'.trArgs([_eur(total), mb])
               : pago
-                  ? 'A Bora já te pagou ${_eur(total)}'
-                  : 'A Bora paga-te ${_eur(total)} na segunda-feira',
+                  ? 'A Bora já te pagou {0}'.trArgs([_eur(total)])
+                  : 'A Bora paga-te {0} na segunda-feira'.trArgs([_eur(total)]),
           cor: deve ? AppColors.error : _verde,
           parcelas: parcelas,
           nota: null,
@@ -547,7 +548,7 @@ class GanhosSemanaResumoState extends State<GanhosSemanaResumo> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _titulo('Acerto da semana'),
+        _titulo('Acerto da semana'.tr),
         Card(
           margin: EdgeInsets.zero,
           child: Padding(
@@ -556,7 +557,7 @@ class GanhosSemanaResumoState extends State<GanhosSemanaResumo> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  a?.frase ?? 'Ainda não há acerto para esta semana.',
+                  a?.frase ?? 'Ainda não há acerto para esta semana.'.tr,
                   key: const ValueKey('ganhos_acerto_frase'),
                   style: TextStyle(
                       fontSize: 16,
@@ -582,8 +583,8 @@ class GanhosSemanaResumoState extends State<GanhosSemanaResumo> {
                         Flexible(
                           child: Text(
                               widget.admin
-                                  ? 'Ver como chegamos a este valor'
-                                  : 'Ver como chegámos a este valor',
+                                  ? 'Ver como chegamos a este valor'.tr
+                                  : 'Ver como chegámos a este valor'.tr,
                               overflow: TextOverflow.ellipsis),
                         ),
                         Icon(_verComo ? Icons.expand_less : Icons.expand_more,
@@ -643,14 +644,14 @@ class GanhosSemanaResumoState extends State<GanhosSemanaResumo> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _titulo(atual ? 'Trabalhos desta semana' : 'Trabalhos da semana'),
+        _titulo(atual ? 'Trabalhos desta semana'.tr : 'Trabalhos da semana'.tr),
         Card(
           margin: EdgeInsets.zero,
           child: lista.isEmpty
-              ? const Padding(
-                  padding: EdgeInsets.all(14),
-                  child: Text('Sem trabalhos nesta semana.',
-                      style: TextStyle(color: AppColors.textSecondary)),
+              ? Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Text('Sem trabalhos nesta semana.'.tr,
+                      style: const TextStyle(color: AppColors.textSecondary)),
                 )
               : Column(
                   children: [
@@ -659,7 +660,7 @@ class GanhosSemanaResumoState extends State<GanhosSemanaResumo> {
                       TextButton(
                         key: const ValueKey('ganhos_ver_mais'),
                         onPressed: () => setState(() => _mostrar += 10),
-                        child: Text('Ver mais (${lista.length - _mostrar})'),
+                        child: Text('Ver mais ({0})'.trArgs([lista.length - _mostrar])),
                       ),
                   ],
                 ),
@@ -671,7 +672,7 @@ class GanhosSemanaResumoState extends State<GanhosSemanaResumo> {
   Widget _linhaTrabalho(Map<String, dynamic> t) {
     var desc = '${t['descricao'] ?? ''}';
     // "Entrega · Burger King" -> "Burger King" (o tipo já está no ícone).
-    for (final p in const ['Entrega · ', 'Corrida · ']) {
+    for (final p in ['Entrega · ', 'Corrida · ']) {
       if (desc.startsWith(p)) desc = desc.substring(p.length);
     }
     final tokens = (t['tokens'] as num?)?.toInt() ?? 0;
@@ -680,7 +681,7 @@ class GanhosSemanaResumoState extends State<GanhosSemanaResumo> {
       '${t['quando_txt']}',
       desc,
       _eur(t['ganhou_cents'] as num?),
-      if (tokens > 0) '+$tokens tokens',
+      if (tokens > 0) '+{0} tokens'.trArgs([tokens]),
     ];
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
@@ -704,8 +705,8 @@ class GanhosSemanaResumoState extends State<GanhosSemanaResumo> {
                 if (mao > 0)
                   Text(
                       widget.admin
-                          ? 'Recebeu em mão: ${_eur(mao)}'
-                          : 'Recebeste em mão: ${_eur(mao)}',
+                          ? 'Recebeu em mão: {0}'.trArgs([_eur(mao)])
+                          : 'Recebeste em mão: {0}'.trArgs([_eur(mao)]),
                       style: const TextStyle(
                           fontSize: 11, color: AppColors.textSecondary)),
               ],
@@ -739,7 +740,7 @@ class _GraficoSemana extends StatelessWidget {
     final valores =
         dias.map((d) => (d['total_cents'] as num?)?.toInt() ?? 0).toList();
     final melhor = valores.isEmpty ? 0 : valores.reduce((a, b) => a > b ? a : b);
-    final util = _altura - _topo;
+    const util = _altura - _topo;
     return SizedBox(
       height: _altura + 22,
       child: Stack(

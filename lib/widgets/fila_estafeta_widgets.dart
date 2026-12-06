@@ -10,17 +10,18 @@ import 'package:flutter/material.dart';
 import '../models/order_model.dart';
 import '../services/fila_estafeta.dart';
 import 'cliente_nome_destaque.dart';
+import '../l10n/tr.dart';
 
 String _tipoPedido(OrderModel o) {
   if (o.serviceType == OrderServiceType.errand) {
-    return FilaEstafeta.classe(o) == 1 ? 'Favor urgente' : 'Favor';
+    return FilaEstafeta.classe(o) == 1 ? 'Favor urgente'.tr : 'Favor'.tr;
   }
   return switch (o.serviceType) {
-    OrderServiceType.restaurant => 'Restaurante',
-    OrderServiceType.storeShopping => 'Compras',
-    OrderServiceType.carryGroceries => 'Levar compras',
-    OrderServiceType.sendPackage => 'Encomenda',
-    _ => 'Pedido',
+    OrderServiceType.restaurant => 'Restaurante'.tr,
+    OrderServiceType.storeShopping => 'Compras'.tr,
+    OrderServiceType.carryGroceries => 'Levar compras'.tr,
+    OrderServiceType.sendPackage => 'Encomenda'.tr,
+    _ => 'Pedido'.tr,
   };
 }
 
@@ -35,7 +36,7 @@ String descreverPedidoFila(OrderModel o) {
   final base = o.serviceType == OrderServiceType.errand
       ? _tipoPedido(o)
       : '${_tipoPedido(o)} · ${_loja(o)}';
-  return cliente == null || cliente.isEmpty ? base : '$base — cliente $cliente';
+  return cliente == null || cliente.isEmpty ? base : '{0} — cliente {1}'.trArgs([base, cliente]);
 }
 
 class PedidosAtivosSeletor extends StatelessWidget {
@@ -56,7 +57,7 @@ class PedidosAtivosSeletor extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Pedido aberto',
+          'Pedido aberto'.tr,
           style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w600,
@@ -105,12 +106,11 @@ class FilaEmEsperaContador extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Pedidos na fila',
-                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+              Text('Pedidos na fila'.tr,
+                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
               const SizedBox(height: 4),
               Text(
-                'Abrem por esta ordem, um de cada vez, quando entregares o '
-                'pedido atual.',
+                'Abrem por esta ordem, um de cada vez, quando entregares o pedido atual.'.tr,
                 style: TextStyle(fontSize: 13, color: Colors.grey.shade700),
               ),
               const SizedBox(height: 12),
@@ -128,7 +128,7 @@ class FilaEmEsperaContador extends StatelessWidget {
                   ),
                   title: Text(descreverPedidoFila(emEspera[i])),
                   subtitle: FilaEstafeta.classe(emEspera[i]) == 1
-                      ? const Text('Urgente: abre logo a seguir ao atual')
+                      ? Text('Urgente: abre logo a seguir ao atual'.tr)
                       : null,
                 ),
             ],
@@ -161,12 +161,12 @@ class FilaEmEsperaContador extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  n == 1 ? 'Tens 1 pedido na fila' : 'Tens $n pedidos na fila',
+                  n == 1 ? 'Tens 1 pedido na fila'.tr : 'Tens {0} pedidos na fila'.trArgs([n]),
                   style: const TextStyle(
                       fontWeight: FontWeight.w700, fontSize: 14),
                 ),
               ),
-              Text('Abre ao entregar',
+              Text('Abre ao entregar'.tr,
                   style: TextStyle(fontSize: 12, color: Colors.grey.shade700)),
               const SizedBox(width: 4),
               Icon(Icons.chevron_right, color: Colors.grey.shade600),

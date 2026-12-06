@@ -8,6 +8,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/order_model.dart';
 import '../stores/order_store.dart';
 import '../utils/safe_image_picker.dart';
+import '../l10n/tr.dart';
 
 class DriverOrderAction {
   const DriverOrderAction({
@@ -43,20 +44,20 @@ DriverOrderAction? resolveDriverOrderAction(
         return null;
       }
       return DriverOrderAction(
-        label: "Recolher pedido",
-        successMessage: "Pedido recolhido",
+        label: 'Recolher pedido'.tr,
+        successMessage: 'Pedido recolhido'.tr,
         execute: () => store.pickUpOrder(order),
       );
     case OrderStatus.pickedUp:
       return DriverOrderAction(
-        label: "Iniciar entrega",
-        successMessage: "Entrega iniciada",
+        label: 'Iniciar entrega'.tr,
+        successMessage: 'Entrega iniciada'.tr,
         execute: () => store.startDelivery(order),
       );
     case OrderStatus.onTheWay:
       return DriverOrderAction(
-        label: "Concluir entrega",
-        successMessage: "Pedido entregue",
+        label: 'Concluir entrega'.tr,
+        successMessage: 'Pedido entregue'.tr,
         execute: () => store.finishOrder(order),
       );
     default:
@@ -119,20 +120,19 @@ class ProvaDeEntrega {
         context: context,
         builder: (ctx) => AlertDialog(
           icon: const Icon(Icons.photo_camera_outlined, size: 40),
-          title: const Text('Foto da entrega'),
+          title: Text('Foto da entrega'.tr),
           content: Text(dados?['deixar_a_porta'] == true
-              ? 'O cliente pediu para deixar à porta. Tira uma foto da '
-                  'encomenda no sítio onde a deixaste.'
-              : 'Tira uma foto da encomenda entregue para ficar como prova.'),
+              ? 'O cliente pediu para deixar à porta. Tira uma foto da encomenda no sítio onde a deixaste.'.tr
+              : 'Tira uma foto da encomenda entregue para ficar como prova.'.tr),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(ctx).pop(false),
-              child: const Text('Cancelar'),
+              child: Text('Cancelar'.tr),
             ),
             FilledButton.icon(
               onPressed: () => Navigator.of(ctx).pop(true),
               icon: const Icon(Icons.photo_camera),
-              label: const Text('Tirar foto'),
+              label: Text('Tirar foto'.tr),
             ),
           ],
         ),
@@ -150,8 +150,8 @@ class ProvaDeEntrega {
         foto = null;
       }
       if (foto == null) {
-        messenger.showSnackBar(const SnackBar(
-            content: Text('Sem foto não é possível concluir esta entrega.')));
+        messenger.showSnackBar(SnackBar(
+            content: Text('Sem foto não é possível concluir esta entrega.'.tr)));
         return false;
       }
       _porEnviar[order.id] = foto;
@@ -181,10 +181,9 @@ class ProvaDeEntrega {
       return true;
     } catch (e) {
       debugPrint('[prova-entrega] envio: $e');
-      messenger.showSnackBar(const SnackBar(
-        content: Text('Não foi possível enviar a foto. Verifica a ligação '
-            'e carrega outra vez — a foto já tirada fica guardada.'),
-        duration: Duration(seconds: 5),
+      messenger.showSnackBar(SnackBar(
+        content: Text('Não foi possível enviar a foto. Verifica a ligação e carrega outra vez — a foto já tirada fica guardada.'.tr),
+        duration: const Duration(seconds: 5),
       ));
       return false;
     }

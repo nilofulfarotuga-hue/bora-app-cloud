@@ -13,11 +13,13 @@ import '../utils/periodo_entregas.dart';
 import '../widgets/atalho_trabalho_em_curso.dart';
 import '../widgets/bora/bora_barra_separadores.dart';
 import '../widgets/bora/bora_screen_app_bar.dart';
+import '../widgets/driver/estafeta_idioma.dart';
 import '../widgets/trocar_de_papel.dart';
 import 'driver/minha_conta_screen.dart';
 import 'driver_home_screen.dart';
 import 'ganhos_screen.dart';
 import 'profile_screen.dart';
+import '../l10n/tr.dart';
 
 export '../utils/periodo_entregas.dart';
 
@@ -88,6 +90,8 @@ class _DriverMainScreenState extends State<DriverMainScreen> {
     _orderStore = context.read<OrderStore>();
     _ofertasVistas.addAll(_orderStore!.availableOrders.map((o) => o.id));
     _orderStore!.addListener(_aoMudarPedidos);
+    // nota-90 B24: idioma escolhido na conta (só com o interruptor ligado).
+    EstafetaIdioma.aplicarDaConta();
   }
 
   @override
@@ -239,7 +243,7 @@ class ContaEstafetaScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: const BoraScreenAppBar(title: 'Conta'),
+      appBar: BoraScreenAppBar(title: 'Conta'.tr),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -256,6 +260,8 @@ class ContaEstafetaScreen extends StatelessWidget {
               aoMudarModo: aoMudarModo,
             ),
           ),
+          // nota-90 B24: Idioma da app (PT | EN), atrás do interruptor.
+          const EstafetaIdiomaTile(),
         ],
       ),
     );
@@ -369,47 +375,47 @@ class _PedidosEstafetaCorpoState extends State<PedidosEstafetaCorpo> {
     final haMais = doPeriodo.length > _visiveis || podeHaverMaisNoServidor;
     const titulo = TextStyle(fontWeight: FontWeight.bold, fontSize: 16);
     final String? resumo = emCurso > 0
-        ? (emCurso == 1 ? '1 pedido em curso' : '$emCurso pedidos em curso')
+        ? (emCurso == 1 ? '1 pedido em curso'.tr : '{0} pedidos em curso'.trArgs([emCurso]))
         : ofertas > 0
             ? (ofertas == 1
-                ? '1 oferta à espera de resposta'
-                : '$ofertas ofertas à espera de resposta')
+                ? '1 oferta à espera de resposta'.tr
+                : '{0} ofertas à espera de resposta'.trArgs([ofertas]))
             : null;
     final n = doPeriodo.length;
     // Total honesto: se ainda faltam entregas do período no servidor, diz-se.
-    final contagem = (n == 1 ? '1 entrega' : '$n entregas') +
-        (podeHaverMaisNoServidor ? ' (há mais por carregar)' : '');
+    final contagem = (n == 1 ? '1 entrega'.tr : '{0} entregas'.trArgs([n])) +
+        (podeHaverMaisNoServidor ? ' (há mais por carregar)'.tr : '');
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: const BoraScreenAppBar(title: 'Pedidos'),
+      appBar: BoraScreenAppBar(title: 'Pedidos'.tr),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          const Text('Em curso', style: titulo),
+          Text('Em curso'.tr, style: titulo),
           const SizedBox(height: 8),
           Card(
             margin: EdgeInsets.zero,
             child: resumo == null
-                ? const ListTile(
-                    key: Key('pedidos_estafeta_sem_curso'),
-                    leading: Icon(Icons.delivery_dining_outlined),
-                    title: Text('Nenhum pedido em curso'),
+                ? ListTile(
+                    key: const Key('pedidos_estafeta_sem_curso'),
+                    leading: const Icon(Icons.delivery_dining_outlined),
+                    title: Text('Nenhum pedido em curso'.tr),
                     subtitle: Text(
-                        'Fica Online no Início para receberes ofertas.'),
+                        'Fica Online no Início para receberes ofertas.'.tr),
                   )
                 : ListTile(
                     key: const Key('pedidos_estafeta_em_curso'),
                     leading: const Icon(Icons.delivery_dining,
                         color: AppColors.primary),
                     title: Text(resumo),
-                    subtitle: const Text('Os botões estão no Início.'),
+                    subtitle: Text('Os botões estão no Início.'.tr),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: aoAbrirInicio,
                   ),
           ),
           const SizedBox(height: 24),
-          const Text('Histórico', style: titulo),
+          Text('Histórico'.tr, style: titulo),
           const SizedBox(height: 8),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
@@ -446,7 +452,7 @@ class _PedidosEstafetaCorpoState extends State<PedidosEstafetaCorpo> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Ganhaste — ${_periodo.rotulo.toLowerCase()}',
+                                'Ganhaste — {0}'.trArgs([_periodo.rotulo.toLowerCase()]),
                                 style: TextStyle(
                                     color: Colors.grey.shade700, fontSize: 13),
                               ),
@@ -472,8 +478,8 @@ class _PedidosEstafetaCorpoState extends State<PedidosEstafetaCorpo> {
                         Icon(
                           _aberto ? Icons.expand_less : Icons.expand_more,
                           semanticLabel: _aberto
-                              ? 'Fechar a lista'
-                              : 'Abrir a lista',
+                              ? 'Fechar a lista'.tr
+                              : 'Abrir a lista'.tr,
                         ),
                       ],
                     ),
@@ -486,8 +492,8 @@ class _PedidosEstafetaCorpoState extends State<PedidosEstafetaCorpo> {
                       padding: const EdgeInsets.all(20),
                       child: Text(
                         widget.historico.isEmpty
-                            ? 'Ainda não há entregas concluídas.'
-                            : 'Sem entregas neste período.',
+                            ? 'Ainda não há entregas concluídas.'.tr
+                            : 'Sem entregas neste período.'.tr,
                         key: const Key('pedidos_estafeta_historico_vazio'),
                         textAlign: TextAlign.center,
                         style: TextStyle(color: Colors.grey.shade700),
@@ -498,15 +504,14 @@ class _PedidosEstafetaCorpoState extends State<PedidosEstafetaCorpo> {
                       if (i > 0) const Divider(height: 1),
                       ListTile(
                         key: ValueKey('pedido_feito_${historico[i].id}'),
-                        title: Text(historico[i].serviceType.label),
+                        title: Text(historico[i].serviceType.label.tr),
                         // Regra do ganho grande: o valor do cliente só em
                         // pequeno e só quando ele pagou em dinheiro.
                         subtitle: Text(
-                          '${dataHoraLisboa(quando(historico[i]).toIso8601String())}'
-                          ' • ${historico[i].distanceKm.toStringAsFixed(1)} km'
-                          '${historico[i].paymentMethod == PaymentMethod.cash ? ' • dinheiro ${eur(historico[i].total)}' : ''}'
+                          '${dataHoraLisboa(quando(historico[i]).toIso8601String())} • ${historico[i].distanceKm.toStringAsFixed(1)} km'
+                          '${historico[i].paymentMethod == PaymentMethod.cash ? ' • ${'dinheiro {0}'.trArgs([eur(historico[i].total)])}' : ''}'
                           // Caixa 71 B3.4 (15/11): a gorjeta do cliente aparece no pedido entregue.
-                          '${historico[i].tipCents > 0 ? ' • gorjeta +${eur(historico[i].tipCents / 100)}' : ''}',
+                          '${historico[i].tipCents > 0 ? ' • ${'gorjeta +{0}'.trArgs([eur(historico[i].tipCents / 100)])}' : ''}',
                         ),
                         trailing: Text(
                           '+${eur(historico[i].driverEarnings)}',
@@ -534,7 +539,7 @@ class _PedidosEstafetaCorpoState extends State<PedidosEstafetaCorpo> {
                   : TextButton(
                       key: const Key('pedidos_estafeta_ver_mais'),
                       onPressed: () => _verMais(n, podeHaverMaisNoServidor),
-                      child: const Text('Ver entregas mais antigas'),
+                      child: Text('Ver entregas mais antigas'.tr),
                     ),
             ),
           ],

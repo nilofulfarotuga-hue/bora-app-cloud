@@ -15,6 +15,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/order_model.dart';
+import '../l10n/tr.dart';
 
 /// Texto do aviso a partir da resposta de cliente_viagem_do_pedido. null = não mostrar.
 @visibleForTesting
@@ -26,10 +27,9 @@ String? textoViagemCliente(Map<dynamic, dynamic>? r) {
   final estimada = r['tempo_estimado'] != false;
   final hora = eta == null
       ? ''
-      : ' Chega por volta das ${estimada ? '~' : ''}'
-          '${eta.hour.toString().padLeft(2, '0')}:${eta.minute.toString().padLeft(2, '0')}.';
-  final quantas = antes == 1 ? 'mais 1 entrega' : 'mais $antes entregas';
-  return 'O estafeta tem $quantas antes da sua.$hora';
+      : ' Chega por volta das {0}{1}:{2}.'.trArgs([estimada ? '~' : '', eta.hour.toString().padLeft(2, '0'), eta.minute.toString().padLeft(2, '0')]);
+  final quantas = antes == 1 ? 'mais 1 entrega'.tr : 'mais {0} entregas'.trArgs([antes]);
+  return 'O estafeta tem {0} antes da sua.{1}'.trArgs([quantas, hora]);
 }
 
 class AvisoEstafetaNoutroPedido extends StatefulWidget {
@@ -110,8 +110,7 @@ class _AvisoEstafetaNoutroPedidoState extends State<AvisoEstafetaNoutroPedido> {
             'cliente_fila_do_meu_pedido',
             params: {'p_order_id': widget.order.id});
         if (res is Map && res['em_espera'] == true) {
-          novo = 'O estafeta está noutro pedido perto de si. Assim que o '
-              'terminar, segue para o seu.';
+          novo = 'O estafeta está noutro pedido perto de si. Assim que o terminar, segue para o seu.'.tr;
         }
       } catch (_) {
         // Sem rede: não mostra nada.

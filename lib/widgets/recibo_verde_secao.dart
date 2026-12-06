@@ -10,6 +10,7 @@ import '../config/app_colors.dart';
 import '../services/recibo_verde_service.dart';
 import '../utils/safe_image_picker.dart';
 import 'driver_fiscal_card.dart';
+import '../l10n/tr.dart';
 
 /// Missão 12 recibos-verdes-15-11 (R2): o recibo verde do mês passado, igual
 /// nas 4 apps de prestador (estafeta, limpeza, lavagem — pelo ecrã Ganhos — e
@@ -110,7 +111,7 @@ class _ReciboVerdeSecaoState extends State<ReciboVerdeSecao> {
             const SizedBox(width: 6),
             Expanded(
                 child: Text(
-                    'Recibo de ${r['nome_mes'] ?? 'mês passado'} entregue',
+                    'Recibo de {0} entregue'.trArgs([r['nome_mes'] ?? 'mês passado'.tr]),
                     style: const TextStyle(fontWeight: FontWeight.w700))),
           ]),
         );
@@ -181,7 +182,7 @@ class ReciboMesesEmFaltaBotoes extends StatelessWidget {
               key: Key('recibo_verde_anexar_$a-$mm'),
               onPressed: () => onAnexar(a, mm, nome),
               style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
-              child: Text('Anexar o recibo de $nome'),
+              child: Text('Anexar o recibo de {0}'.trArgs([nome])),
             ),
           ),
       ],
@@ -221,8 +222,8 @@ class ReciboRetidoAviso extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Pagamento guardado',
-                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+            Text('Pagamento guardado'.tr,
+                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
             if (porPagar != null && porPagar != 0) ...[
               const SizedBox(height: 4),
               Text(_eurCents(porPagar),
@@ -236,7 +237,7 @@ class ReciboRetidoAviso extends StatelessWidget {
             if (meses.isNotEmpty) ...[
               const SizedBox(height: 6),
               Text(
-                'Em falta: ${meses.map((m) => m is Map ? m['nome'] : m).join(', ')}',
+                'Em falta: {0}'.trArgs([meses.map((m) => m is Map ? m['nome'] : m).join(', ')]),
                 style: const TextStyle(fontSize: 12, color: Colors.black54),
               ),
             ],
@@ -282,7 +283,7 @@ class ReciboVerdeCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Recibo verde de ${resumo['nome_mes'] ?? 'mês passado'}',
+            Text('Recibo verde de {0}'.trArgs([resumo['nome_mes'] ?? 'mês passado'.tr]),
                 style:
                     const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
             const SizedBox(height: 4),
@@ -309,18 +310,18 @@ class ReciboVerdeCard extends StatelessWidget {
                   children: [
                     Expanded(
                       child: Text(
-                        'Passa o recibo a $adqNome${adqNif.isEmpty ? '' : ', NIF $adqNif'}',
+                        'Passa o recibo a {0}{1}'.trArgs([adqNome, adqNif.isEmpty ? '' : ', NIF $adqNif']),
                         style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
                     ),
                     if (adqNif.isNotEmpty)
                       IconButton(
-                        tooltip: 'Copiar NIF',
+                        tooltip: 'Copiar NIF'.tr,
                         icon: const Icon(Icons.copy, size: 18),
                         onPressed: () {
                           Clipboard.setData(ClipboardData(text: adqNif));
                           ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('NIF copiado.')));
+                              SnackBar(content: Text('NIF copiado.'.tr)));
                         },
                       ),
                   ],
@@ -341,8 +342,8 @@ class ReciboVerdeCard extends StatelessWidget {
                 ),
             if (semPdf) ...[
               const SizedBox(height: 6),
-              const Text('Falta anexar o PDF ou a foto do recibo.',
-                  style: TextStyle(
+              Text('Falta anexar o PDF ou a foto do recibo.'.tr,
+                  style: const TextStyle(
                       fontWeight: FontWeight.w700, color: Colors.deepOrange)),
             ],
             const SizedBox(height: 8),
@@ -354,17 +355,17 @@ class ReciboVerdeCard extends StatelessWidget {
                     onPressed: () {
                       Clipboard.setData(ClipboardData(text: descricao));
                       ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('Texto copiado.')));
+                          SnackBar(content: Text('Texto copiado.'.tr)));
                     },
                     icon: const Icon(Icons.copy, size: 18),
-                    label: const Text('Copiar texto'),
+                    label: Text('Copiar texto'.tr),
                   ),
                 FilledButton(
                   key: const Key('recibo_verde_marcar'),
                   onPressed: onMarcar,
                   style: FilledButton.styleFrom(
                       backgroundColor: AppColors.primary),
-                  child: const Text('Já passei o recibo'),
+                  child: Text('Já passei o recibo'.tr),
                 ),
               ],
             ),
@@ -403,7 +404,7 @@ Future<bool> anexarReciboVerde(BuildContext context,
             if (f == null) return;
             if (f.bytes == null) {
               setD(() =>
-                  erro = 'Não foi possível ler o ficheiro. Tenta outra vez.');
+                  erro = 'Não foi possível ler o ficheiro. Tenta outra vez.'.tr);
               return;
             }
             setD(() {
@@ -413,7 +414,7 @@ Future<bool> anexarReciboVerde(BuildContext context,
             });
           } catch (_) {
             setD(() =>
-                erro = 'Não foi possível abrir os ficheiros. Tenta outra vez.');
+                erro = 'Não foi possível abrir os ficheiros. Tenta outra vez.'.tr);
           }
         }
 
@@ -433,11 +434,10 @@ Future<bool> anexarReciboVerde(BuildContext context,
           } on PlatformException catch (e) {
             setD(() => erro = e.code.contains('denied') ||
                     e.code.contains('access')
-                ? 'A app não tem acesso à câmara. Permite o acesso nas definições '
-                    'do telemóvel, ou escolhe um ficheiro.'
-                : 'Não foi possível abrir a câmara. Tenta outra vez ou escolhe um ficheiro.');
+                ? 'A app não tem acesso à câmara. Permite o acesso nas definições do telemóvel, ou escolhe um ficheiro.'.tr
+                : 'Não foi possível abrir a câmara. Tenta outra vez ou escolhe um ficheiro.'.tr);
           } catch (_) {
-            setD(() => erro = 'Não foi possível ler a foto. Tenta outra vez.');
+            setD(() => erro = 'Não foi possível ler a foto. Tenta outra vez.'.tr);
           }
         }
 
@@ -455,13 +455,13 @@ Future<bool> anexarReciboVerde(BuildContext context,
         Future<void> enviar() async {
           if (enviando) return;
           if (ctrl.text.trim().isEmpty) {
-            setD(() => erro = 'Escreve o número do recibo verde.');
+            setD(() => erro = 'Escreve o número do recibo verde.'.tr);
             return;
           }
           final b = bytes;
           final n = nome;
           if (b == null || n == null) {
-            setD(() => erro = 'Anexa o PDF ou a foto do recibo.');
+            setD(() => erro = 'Anexa o PDF ou a foto do recibo.'.tr);
             return;
           }
           setD(() {
@@ -486,7 +486,7 @@ Future<bool> anexarReciboVerde(BuildContext context,
         }
 
         return AlertDialog(
-          title: const Text('Já passei o recibo'),
+          title: Text('Já passei o recibo'.tr),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -494,22 +494,22 @@ Future<bool> anexarReciboVerde(BuildContext context,
               TextField(
                 key: const Key('recibo_verde_numero'),
                 controller: ctrl,
-                decoration: const InputDecoration(
-                    labelText: 'N.º do recibo verde (ex.: FR ATSIRE01FR/12)'),
+                decoration: InputDecoration(
+                    labelText: 'N.º do recibo verde (ex.: FR ATSIRE01FR/12)'.tr),
               ),
               const SizedBox(height: 8),
               TextButton.icon(
                 key: const Key('recibo_verde_data'),
                 onPressed: enviando ? null : escolherData,
                 icon: const Icon(Icons.event, size: 18),
-                label: Text('Data do recibo: ${dataTexto(data)}'),
+                label: Text('Data do recibo: {0}'.trArgs([dataTexto(data)])),
               ),
               const SizedBox(height: 4),
               OutlinedButton.icon(
                 key: const Key('recibo_verde_escolher'),
                 onPressed: enviando ? null : escolher,
                 icon: const Icon(Icons.attach_file),
-                label: Text(nome == null ? 'Anexar PDF ou foto' : nome!,
+                label: Text(nome == null ? 'Anexar PDF ou foto'.tr : nome!,
                     overflow: TextOverflow.ellipsis),
               ),
               if (!kIsWeb)
@@ -517,7 +517,7 @@ Future<bool> anexarReciboVerde(BuildContext context,
                   key: const Key('recibo_verde_camara'),
                   onPressed: enviando ? null : fotografar,
                   icon: const Icon(Icons.photo_camera_outlined),
-                  label: const Text('Tirar foto ao recibo'),
+                  label: Text('Tirar foto ao recibo'.tr),
                 ),
               if (erro != null) ...[
                 const SizedBox(height: 8),
@@ -528,7 +528,7 @@ Future<bool> anexarReciboVerde(BuildContext context,
           actions: [
             TextButton(
                 onPressed: enviando ? null : () => Navigator.pop(ctx, false),
-                child: const Text('Cancelar')),
+                child: Text('Cancelar'.tr)),
             FilledButton(
               key: const Key('recibo_verde_enviar'),
               onPressed: enviando ? null : enviar,
@@ -537,7 +537,7 @@ Future<bool> anexarReciboVerde(BuildContext context,
                       width: 18,
                       height: 18,
                       child: CircularProgressIndicator(strokeWidth: 2))
-                  : const Text('Enviar'),
+                  : Text('Enviar'.tr),
             ),
           ],
         );
@@ -549,8 +549,8 @@ Future<bool> anexarReciboVerde(BuildContext context,
   if (ok == true && context.mounted) {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(nomeMes.isEmpty
-            ? 'Recibo entregue. Obrigado!'
-            : 'Recibo de $nomeMes entregue. Obrigado!')));
+            ? 'Recibo entregue. Obrigado!'.tr
+            : 'Recibo de {0} entregue. Obrigado!'.trArgs([nomeMes]))));
   }
   return ok == true;
 }

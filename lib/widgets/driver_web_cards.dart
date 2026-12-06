@@ -20,6 +20,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../config/app_colors.dart';
 import '../services/web_presence.dart';
+import '../l10n/tr.dart';
 
 class DriverWebCards extends StatefulWidget {
   const DriverWebCards({
@@ -98,7 +99,7 @@ class _DriverWebCardsState extends State<DriverWebCards> {
             const SizedBox(width: 10),
             Expanded(
               child: Text(
-                'Para receberes pedidos sempre, mantém o ecrã ligado e a Bora aberta.',
+                'Para receberes pedidos sempre, mantém o ecrã ligado e a Bora aberta.'.tr,
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
@@ -123,14 +124,14 @@ class _DriverWebCardsState extends State<DriverWebCards> {
               children: [
                 const Icon(Icons.add_to_home_screen, color: AppColors.primary),
                 const SizedBox(width: 8),
-                const Expanded(
+                Expanded(
                   child: Text(
-                    'Instala a Bora no ecrã principal',
-                    style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+                    'Instala a Bora no ecrã principal'.tr,
+                    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
                   ),
                 ),
                 IconButton(
-                  tooltip: 'Fechar',
+                  tooltip: 'Fechar'.tr,
                   visualDensity: VisualDensity.compact,
                   onPressed: _fecharInstalar,
                   icon: const Icon(Icons.close, size: 18),
@@ -140,9 +141,8 @@ class _DriverWebCardsState extends State<DriverWebCards> {
             const SizedBox(height: 4),
             Text(
               ios
-                  ? 'Abre como app, fica no ecrã inicial e é a única forma de '
-                      'receberes notificações no iPhone (iOS 16.4 ou mais).'
-                  : 'Abre como app e fica no ecrã inicial, com notificações.',
+                  ? 'Abre como app, fica no ecrã inicial e é a única forma de receberes notificações no iPhone (iOS 16.4 ou mais).'.tr
+                  : 'Abre como app e fica no ecrã inicial, com notificações.'.tr,
               style: TextStyle(fontSize: 12.5, color: Colors.grey.shade700),
             ),
             const SizedBox(height: 10),
@@ -165,8 +165,8 @@ class _DriverWebCardsState extends State<DriverWebCards> {
             Expanded(
               child: Text(
                 bloqueadoNoIphone
-                    ? 'No iPhone as notificações só funcionam com a Bora no ecrã principal.'
-                    : 'Ativa as notificações para saberes dos pedidos mesmo com a página em segundo plano.',
+                    ? 'No iPhone as notificações só funcionam com a Bora no ecrã principal.'.tr
+                    : 'Ativa as notificações para saberes dos pedidos mesmo com a página em segundo plano.'.tr,
                 style: const TextStyle(fontSize: 12.5),
               ),
             ),
@@ -186,7 +186,7 @@ class _DriverWebCardsState extends State<DriverWebCards> {
                 backgroundColor: AppColors.primary,
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               ),
-              child: Text(_aAtivar ? 'A ativar…' : 'Ativar notificações',
+              child: Text(_aAtivar ? 'A ativar…'.tr : 'Ativar notificações'.tr,
                   style: const TextStyle(fontSize: 12.5)),
             ),
           ],
@@ -202,7 +202,7 @@ class _DriverWebCardsState extends State<DriverWebCards> {
             const SizedBox(width: 10),
             Expanded(
               child: Text(
-                'As notificações estão bloqueadas neste navegador. Permite-as nas definições do site para saberes dos pedidos.',
+                'As notificações estão bloqueadas neste navegador. Permite-as nas definições do site para saberes dos pedidos.'.tr,
                 style: TextStyle(fontSize: 12.5, color: Colors.red.shade900),
               ),
             ),
@@ -252,24 +252,24 @@ class _PassosIphone extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Row(
+    return Row(
       children: [
         _Passo(
           numero: '1',
           icone: CupertinoIcons.share,
-          texto: 'Toca em Partilhar\n(em baixo, no Safari)',
+          texto: 'Toca em Partilhar\n(em baixo, no Safari)'.tr,
         ),
-        SizedBox(width: 8),
+        const SizedBox(width: 8),
         _Passo(
           numero: '2',
           icone: CupertinoIcons.plus_app,
-          texto: 'Escolhe "Adicionar ao\necrã principal"',
+          texto: 'Escolhe "Adicionar ao\necrã principal"'.tr,
         ),
-        SizedBox(width: 8),
+        const SizedBox(width: 8),
         _Passo(
           numero: '3',
           icone: Icons.check_circle_outline,
-          texto: 'Abre a Bora pelo\nícone novo',
+          texto: 'Abre a Bora pelo\nícone novo'.tr,
         ),
       ],
     );
@@ -281,24 +281,24 @@ class _PassosAndroid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Row(
+    return Row(
       children: [
         _Passo(
           numero: '1',
           icone: Icons.more_vert,
-          texto: 'Toca no menu ⋮\n(em cima, no Chrome)',
+          texto: 'Toca no menu ⋮\n(em cima, no Chrome)'.tr,
         ),
-        SizedBox(width: 8),
+        const SizedBox(width: 8),
         _Passo(
           numero: '2',
           icone: Icons.add_to_home_screen,
-          texto: '"Adicionar ao ecrã\nprincipal" / "Instalar"',
+          texto: '"Adicionar ao ecrã\nprincipal" / "Instalar"'.tr,
         ),
-        SizedBox(width: 8),
+        const SizedBox(width: 8),
         _Passo(
           numero: '3',
           icone: Icons.check_circle_outline,
-          texto: 'Abre a Bora pelo\nícone novo',
+          texto: 'Abre a Bora pelo\nícone novo'.tr,
         ),
       ],
     );

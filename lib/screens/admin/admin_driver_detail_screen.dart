@@ -7,6 +7,7 @@ import '../../services/admin/admin_driver_service.dart';
 import '../../services/prestador_suspensao_service.dart';
 import '../../utils/gps_parado.dart';
 import '../../utils/sinal_motorista.dart';
+import '../../widgets/admin/admin_idioma_estafeta_card.dart';
 import '../../widgets/admin/ligado_sem_sinal.dart';
 import '../../widgets/admin/escolher_estafeta_sheet.dart'
     show plataformaLabel, haQuantoTempo;
@@ -315,6 +316,9 @@ class _OverviewTab extends StatelessWidget {
           // separador Ganhos (semana, gráfico, trabalhos, acerto).
           if (driver['user_id'] != null) ...[
             _GanhosDaSemanaAdminCard(userId: driver['user_id'].toString()),
+            const SizedBox(height: 16),
+            // nota-90 B24 (06/12/2026): idioma do app do entregador.
+            AdminIdiomaEstafetaCard(userId: driver['user_id'].toString()),
             const SizedBox(height: 16),
           ],
           _InfoCard(driver: driver),

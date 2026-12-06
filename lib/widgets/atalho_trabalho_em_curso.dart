@@ -8,6 +8,7 @@ import '../screens/washer/washer_home_screen.dart';
 import '../services/notification_service.dart';
 import '../services/trabalho_em_curso.dart';
 import '../utils/relogio_primeiro_plano.dart';
+import '../l10n/tr.dart';
 
 /// O ATALHO — enquanto houver trabalho aceite, ele manda no ecrã.
 ///
@@ -248,14 +249,14 @@ class _AtalhoTrabalhoEmCursoState extends State<AtalhoTrabalhoEmCurso>
                           ),
                         ),
                         const SizedBox(width: 8),
-                        const Text('Voltar',
-                            style: TextStyle(
+                        Text('Voltar'.tr,
+                            style: const TextStyle(
                                 color: Colors.white,
                                 fontWeight: FontWeight.w700)),
                         const Icon(Icons.chevron_right, color: Colors.white),
                         IconButton(
                           key: const Key('atalho_trabalho_fechar'),
-                          tooltip: 'Esconder',
+                          tooltip: 'Esconder'.tr,
                           visualDensity: VisualDensity.compact,
                           onPressed: _esconder,
                           icon: const Icon(Icons.close,

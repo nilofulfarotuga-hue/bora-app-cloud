@@ -9,6 +9,7 @@ import '../screens/washer/washer_home_screen.dart';
 import '../services/papeis_de_trabalho.dart';
 import '../services/roles_service.dart';
 import '../services/tvde_visibilidade.dart';
+import '../l10n/tr.dart';
 
 /// SALTAR ENTRE PAPÉIS — sem sair e voltar a entrar.
 ///
@@ -41,19 +42,18 @@ Future<void> abrirTrocaDePapel(BuildContext context) async {
         mainAxisSize: MainAxisSize.min,
         children: [
           const SizedBox(height: Spacing.md),
-          const Text('Ir trabalhar em',
-              style: TextStyle(
+          Text('Ir trabalhar em'.tr,
+              style: const TextStyle(
                   fontWeight: FontWeight.w700,
                   fontSize: 16,
                   color: AppColors.textPrimary)),
           const SizedBox(height: Spacing.xs),
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: Spacing.lg),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: Spacing.lg),
             child: Text(
-              'Isto muda o ecrã em que estás. O que aceitas receber muda-se na '
-              'caixa "O que queres aceitar?".',
+              'Isto muda o ecrã em que estás. O que aceitas receber muda-se na caixa "O que queres aceitar?".'.tr,
               textAlign: TextAlign.center,
-              style: TextStyle(color: AppColors.textSubtle, fontSize: 12),
+              style: const TextStyle(color: AppColors.textSubtle, fontSize: 12),
             ),
           ),
           const SizedBox(height: Spacing.sm),
@@ -64,9 +64,7 @@ Future<void> abrirTrocaDePapel(BuildContext context) async {
               child: Text(
                 // 04/11/2026 (fechar-bora-motorista): sem corridas com o
                 // Bora Motorista fechado.
-                '${TvdeVisibilidade.aberto ? 'Por agora só fazes entregas e corridas.' : 'Por agora só fazes entregas.'}'
-                ' Podes juntar limpeza, '
-                'lavagem de carros ou Casa e manutenção à mesma conta.',
+                '{0} Podes juntar limpeza, lavagem de carros ou Casa e manutenção à mesma conta.'.trArgs([TvdeVisibilidade.aberto ? 'Por agora só fazes entregas e corridas.'.tr : 'Por agora só fazes entregas.'.tr]),
                 textAlign: TextAlign.center,
                 style: const TextStyle(color: AppColors.textSecondary),
               ),
@@ -74,7 +72,7 @@ Future<void> abrirTrocaDePapel(BuildContext context) async {
           for (final d in destinos)
             ListTile(
               leading: Icon(d.icone, color: AppColors.primary),
-              title: Text(d.titulo),
+              title: Text(d.titulo.tr),
               trailing: const Icon(Icons.chevron_right),
               onTap: () {
                 Navigator.pop(ctx);
@@ -94,10 +92,10 @@ Future<void> abrirTrocaDePapel(BuildContext context) async {
           ListTile(
             leading: const Icon(Icons.add_circle_outline,
                 color: AppColors.textSecondary),
-            title: const Text('Juntar outra actividade'),
+            title: Text('Juntar outra actividade'.tr),
             subtitle: Text(TvdeVisibilidade.aberto
-                ? 'Entregas, corridas, limpeza, lavagem ou Casa'
-                : 'Entregas, limpeza, lavagem ou Casa'),
+                ? 'Entregas, corridas, limpeza, lavagem ou Casa'.tr
+                : 'Entregas, limpeza, lavagem ou Casa'.tr),
             onTap: () {
               Navigator.pop(ctx);
               Navigator.push(

@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../config/app_colors.dart';
 import '../config/app_spacing.dart';
 import '../screens/ganhos_screen.dart';
+import '../l10n/tr.dart';
 
 /// Cartão "Ganhos de hoje" — o MESMO número nos quatro ecrãs de casa de quem
 /// trabalha: TVDE, estafeta, limpeza e lavagem de carros.
@@ -159,8 +160,8 @@ class _GanhoDeHojeCardState extends State<GanhoDeHojeCard>
             const Icon(Icons.account_balance_wallet,
                 color: AppColors.primary, size: 20),
             const SizedBox(width: Spacing.sm),
-            const Text('Ganhos de hoje',
-                style: TextStyle(
+            Text('Ganhos de hoje'.tr,
+                style: const TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
                     color: AppColors.textSecondary)),

@@ -16,6 +16,7 @@ import '../../widgets/bora/bora.dart';
 import '../../widgets/legal_fields_section.dart';
 import '../prestador/como_o_bora_decide_screen.dart';
 import '../shared/comprovativo_atividade_screen.dart';
+import '../../l10n/tr.dart';
 
 /// MULTI-PAPEL — candidatura a estafeta/motorista para um utilizador JÁ
 /// autenticado (tipicamente uma profissional de limpeza a adicionar o 2.º
@@ -98,7 +99,7 @@ class _DriverRoleApplyScreenState extends State<DriverRoleApplyScreen> {
     return DriverFotoUpload.enviar(
       bytes: await file.readAsBytes(),
       kind: selfie ? 'selfie' : 'document',
-      rotulo: selfie ? 'selfie' : 'foto do documento',
+      rotulo: selfie ? 'selfie' : 'foto do documento'.tr,
     );
   }
 
@@ -110,12 +111,12 @@ class _DriverRoleApplyScreenState extends State<DriverRoleApplyScreen> {
     if (falta != null) {
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text('Falta: $falta')));
+      ).showSnackBar(SnackBar(content: Text('Falta: {0}'.trArgs([falta]))));
       return;
     }
     if (_idDoc == null || _selfie == null) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('Anexa o documento de identificação e uma selfie.')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('Anexa o documento de identificação e uma selfie.'.tr)));
       return;
     }
     setState(() => _busy = true);
@@ -148,10 +149,9 @@ class _DriverRoleApplyScreenState extends State<DriverRoleApplyScreen> {
       await _legal.save('driver');
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-            'Candidatura a estafeta enviada! Vamos rever em '
-            'breve. 💚',
+            'Candidatura a estafeta enviada! Vamos rever em breve. 💚'.tr,
           ),
         ),
       );
@@ -173,9 +173,8 @@ class _DriverRoleApplyScreenState extends State<DriverRoleApplyScreen> {
     } catch (e) {
       if (!mounted) return;
       debugPrint('[role_apply] enviar: $e');
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('Não foi possível enviar. Verifica a ligação e tenta '
-              'de novo.')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('Não foi possível enviar. Verifica a ligação e tenta de novo.'.tr)));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -187,9 +186,10 @@ class _DriverRoleApplyScreenState extends State<DriverRoleApplyScreen> {
       // M10 2.11 (09/11/2026): com o Bora Motorista fechado
       // (`tvde_app_visivel` = false) não se fala de motorista nem de viagens.
       appBar: BoraScreenAppBar(
-          title: TvdeVisibilidade.aberto
-              ? 'Ser estafeta / motorista'
-              : 'Ser estafeta'),
+          title: (TvdeVisibilidade.aberto
+                  ? 'Ser estafeta / motorista'
+                  : 'Ser estafeta')
+              .tr),
       body: Form(
         key: _formKey,
         child: ListView(
@@ -198,10 +198,12 @@ class _DriverRoleApplyScreenState extends State<DriverRoleApplyScreen> {
           children: [
             Text(
               TvdeVisibilidade.aberto
-                  ? 'Faz entregas e viagens quando quiseres — com a mesma conta. '
-                      'Só precisamos dos dados do teu veículo e documentos.'
-                  : 'Faz entregas quando quiseres — com a mesma conta. '
-                      'Só precisamos dos dados do teu veículo e documentos.',
+                  ? ('Faz entregas e viagens quando quiseres — com a mesma conta. '
+                          'Só precisamos dos dados do teu veículo e documentos.')
+                      .tr
+                  : ('Faz entregas quando quiseres — com a mesma conta. '
+                          'Só precisamos dos dados do teu veículo e documentos.')
+                      .tr,
               style: const TextStyle(
                   color: AppColors.textSecondary, height: 1.4),
             ),
@@ -213,15 +215,14 @@ class _DriverRoleApplyScreenState extends State<DriverRoleApplyScreen> {
                   color: AppColors.primaryWash,
                   borderRadius: BorderRadius.circular(Radii.md),
                 ),
-                child: const Row(children: [
-                  Icon(Icons.check_circle, color: AppColors.primary, size: 20),
-                  SizedBox(width: Spacing.sm),
+                child: Row(children: [
+                  const Icon(Icons.check_circle, color: AppColors.primary, size: 20),
+                  const SizedBox(width: Spacing.sm),
                   Expanded(
                     child: Text(
-                      'Reaproveitámos o teu nome e telefone do perfil de '
-                      'limpeza.',
+                      'Reaproveitámos o teu nome e telefone do perfil de limpeza.'.tr,
                       style:
-                          TextStyle(color: AppColors.textPrimary, fontSize: 13),
+                          const TextStyle(color: AppColors.textPrimary, fontSize: 13),
                     ),
                   ),
                 ]),
@@ -230,35 +231,35 @@ class _DriverRoleApplyScreenState extends State<DriverRoleApplyScreen> {
             const SizedBox(height: Spacing.lg),
             TextFormField(
               controller: _nameCtrl,
-              decoration: const InputDecoration(
-                  labelText: 'Nome completo *',
-                  prefixIcon: Icon(Icons.person_outline)),
+              decoration: InputDecoration(
+                  labelText: 'Nome completo *'.tr,
+                  prefixIcon: const Icon(Icons.person_outline)),
               validator: (v) =>
-                  (v ?? '').trim().length < 3 ? 'Indica o teu nome.' : null,
+                  (v ?? '').trim().length < 3 ? 'Indica o teu nome.'.tr : null,
             ),
             const SizedBox(height: Spacing.md),
             TextFormField(
               controller: _phoneCtrl,
               keyboardType: TextInputType.phone,
-              decoration: const InputDecoration(
-                  labelText: 'Telemóvel *',
-                  prefixIcon: Icon(Icons.phone_outlined)),
+              decoration: InputDecoration(
+                  labelText: 'Telemóvel *'.tr,
+                  prefixIcon: const Icon(Icons.phone_outlined)),
               validator: (v) => (v ?? '').trim().length < 9
-                  ? 'Indica um telemóvel válido.'
+                  ? 'Indica um telemóvel válido.'.tr
                   : null,
             ),
             const SizedBox(height: Spacing.md),
             DropdownButtonFormField<String>(
               initialValue: _vehicleType,
-              decoration: const InputDecoration(
-                  labelText: 'Veículo',
-                  prefixIcon: Icon(Icons.two_wheeler_outlined)),
+              decoration: InputDecoration(
+                  labelText: 'Veículo'.tr,
+                  prefixIcon: const Icon(Icons.two_wheeler_outlined)),
               items: [
                 for (final e in _vehicles.entries)
                   // 04/11/2026 (fechar-bora-motorista): "Carro (viagens /
                   // TVDE)" só com `tvde_app_visivel` aberto.
                   if (e.key != 'carro_passageiros' || TvdeVisibilidade.aberto)
-                    DropdownMenuItem(value: e.key, child: Text(e.value)),
+                    DropdownMenuItem(value: e.key, child: Text(e.value.tr)),
               ],
               onChanged: (v) => setState(() => _vehicleType = v ?? 'motorcycle'),
             ),
@@ -266,11 +267,11 @@ class _DriverRoleApplyScreenState extends State<DriverRoleApplyScreen> {
             TextFormField(
               controller: _plateCtrl,
               textCapitalization: TextCapitalization.characters,
-              decoration: const InputDecoration(
-                  labelText: 'Matrícula *',
-                  prefixIcon: Icon(Icons.pin_outlined)),
+              decoration: InputDecoration(
+                  labelText: 'Matrícula *'.tr,
+                  prefixIcon: const Icon(Icons.pin_outlined)),
               validator: (v) =>
-                  (v ?? '').trim().length < 4 ? 'Indica a matrícula.' : null,
+                  (v ?? '').trim().length < 4 ? 'Indica a matrícula.'.tr : null,
             ),
             const SizedBox(height: Spacing.lg),
             // D3 — nome legal, NIF, morada, IBAN, data de nascimento e
@@ -279,13 +280,13 @@ class _DriverRoleApplyScreenState extends State<DriverRoleApplyScreen> {
             LegalFieldsSection(controller: _legal, enabled: !_busy),
             const SizedBox(height: Spacing.lg),
             _DocPicker(
-              label: 'Documento de identificação (CC) *',
+              label: 'Documento de identificação (CC) *'.tr,
               picked: _idDoc != null,
               onTap: () => _pick(true),
             ),
             const SizedBox(height: Spacing.md),
             _DocPicker(
-              label: 'Selfie de verificação *',
+              label: 'Selfie de verificação *'.tr,
               picked: _selfie != null,
               onTap: () => _pick(false),
               preview: _selfie,
@@ -294,7 +295,7 @@ class _DriverRoleApplyScreenState extends State<DriverRoleApplyScreen> {
             // [01/11/2026 · B8] Diretiva 2024/2831: como a app decide.
             const LigacaoComoOBoraDecide(),
             BoraPrimaryButton(
-              label: _busy ? 'A enviar…' : 'Enviar candidatura',
+              label: _busy ? 'A enviar…'.tr : 'Enviar candidatura'.tr,
               icon: Icons.send,
               loading: _busy,
               onPressed: _submit,
@@ -349,14 +350,14 @@ class _DocPicker extends StatelessWidget {
                   color: picked ? AppColors.primary : AppColors.textSecondary),
             const SizedBox(width: Spacing.md),
             Expanded(
-              child: Text(picked ? 'Anexado' : label,
+              child: Text(picked ? 'Anexado'.tr : label,
                   style: const TextStyle(
                       fontWeight: FontWeight.w600,
                       color: AppColors.textPrimary)),
             ),
             if (picked)
-              const Text('Trocar',
-                  style: TextStyle(
+              Text('Trocar'.tr,
+                  style: const TextStyle(
                       color: AppColors.primary, fontWeight: FontWeight.w600))
             else
               const Icon(Icons.chevron_right, color: AppColors.textSubtle),

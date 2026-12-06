@@ -26,6 +26,7 @@ import '../config/app_colors.dart';
 import '../services/push_token_service.dart';
 import '../services/web_presence.dart';
 import '../stores/driver_store.dart';
+import '../l10n/tr.dart';
 
 class DriverPushWarningCard extends StatefulWidget {
   const DriverPushWarningCard({
@@ -211,7 +212,7 @@ class _DriverPushWarningCardState extends State<DriverPushWarningCard>
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    DriverPushWarningCard.textoAviso,
+                    DriverPushWarningCard.textoAviso.tr,
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
@@ -224,8 +225,7 @@ class _DriverPushWarningCardState extends State<DriverPushWarningCard>
             if (_tentouSemSucesso) ...[
               const SizedBox(height: 4),
               Text(
-                'Ainda sem aparelho registado. Verifica as notificações da '
-                'Bora nas definições do telemóvel e tenta de novo.',
+                'Ainda sem aparelho registado. Verifica as notificações da Bora nas definições do telemóvel e tenta de novo.'.tr,
                 style: TextStyle(fontSize: 12, color: Colors.red.shade900),
               ),
             ],
@@ -241,7 +241,7 @@ class _DriverPushWarningCardState extends State<DriverPushWarningCard>
                       const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                 ),
                 child: Text(
-                  _aAtivar ? 'A ativar…' : DriverPushWarningCard.textoBotao,
+                  _aAtivar ? 'A ativar…'.tr : DriverPushWarningCard.textoBotao.tr,
                   style: const TextStyle(fontSize: 12.5),
                 ),
               ),

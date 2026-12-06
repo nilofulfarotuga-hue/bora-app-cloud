@@ -24,6 +24,7 @@ import '../widgets/terms_link_text.dart';
 import 'driver_pending_screen.dart';
 import 'prestador/como_o_bora_decide_screen.dart';
 import 'shared/comprovativo_atividade_screen.dart';
+import '../l10n/tr.dart';
 
 class DriverSignupScreen extends StatefulWidget {
   const DriverSignupScreen({super.key});
@@ -245,8 +246,8 @@ class _DriverSignupScreenState extends State<DriverSignupScreen> {
       debugPrint('[driver_signup] imagem: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-              content: Text('Não foi possível escolher a imagem. Tenta de novo.')),
+          SnackBar(
+              content: Text('Não foi possível escolher a imagem. Tenta de novo.'.tr)),
         );
       }
     }
@@ -261,7 +262,7 @@ class _DriverSignupScreenState extends State<DriverSignupScreen> {
           children: [
             ListTile(
               leading: const Icon(Icons.camera_alt, color: AppColors.accent),
-              title: const Text('Câmara'),
+              title: Text('Câmara'.tr),
               onTap: () {
                 Navigator.pop(context);
                 _pickPhoto(source: ImageSource.camera, onPicked: onPicked);
@@ -270,7 +271,7 @@ class _DriverSignupScreenState extends State<DriverSignupScreen> {
             ListTile(
               leading:
                   const Icon(Icons.photo_library, color: AppColors.accent),
-              title: const Text('Galeria'),
+              title: Text('Galeria'.tr),
               onTap: () {
                 Navigator.pop(context);
                 _pickPhoto(source: ImageSource.gallery, onPicked: onPicked);
@@ -305,7 +306,7 @@ class _DriverSignupScreenState extends State<DriverSignupScreen> {
     if (!_formKey.currentState!.validate()) return;
     if (!_acceptedTerms) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Aceita os termos para continuar.')),
+        SnackBar(content: Text('Aceita os termos para continuar.'.tr)),
       );
       return;
     }
@@ -390,7 +391,7 @@ class _DriverSignupScreenState extends State<DriverSignupScreen> {
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Conta criada! Podes adicionar fotos e dados.')),
+          SnackBar(content: Text('Conta criada! Podes adicionar fotos e dados.'.tr)),
         );
       }
     } on AuthException catch (e) {
@@ -398,7 +399,7 @@ class _DriverSignupScreenState extends State<DriverSignupScreen> {
       setState(() => _isProcessing = false);
       final msg = e.message.toLowerCase().contains('already registered') ||
               e.message.toLowerCase().contains('user already')
-          ? 'Este email já tem uma candidatura. Faz login ou usa um email diferente.'
+          ? 'Este email já tem uma candidatura. Faz login ou usa um email diferente.'.tr
           : e.message;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(msg)),
@@ -408,9 +409,8 @@ class _DriverSignupScreenState extends State<DriverSignupScreen> {
       setState(() => _isProcessing = false);
       debugPrint('[driver_signup] erro: $e');
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-            content: Text('Não foi possível concluir. Verifica a ligação e '
-                'tenta de novo.')),
+        SnackBar(
+            content: Text('Não foi possível concluir. Verifica a ligação e tenta de novo.'.tr)),
       );
     }
   }
@@ -425,20 +425,20 @@ class _DriverSignupScreenState extends State<DriverSignupScreen> {
     if (falta != null) {
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text('Falta: $falta')));
+      ).showSnackBar(SnackBar(content: Text('Falta: {0}'.trArgs([falta]))));
       return;
     }
     // 22/10/2026 (Danilo: "tudo que é pra ele tirar foto tem que aparecer"):
     // a selfie e a foto do documento são obrigatórias — sem elas a candidatura
     // chegava ao painel vazia.
     final fotosEmFalta = <String>[
-      if (_selfieFile == null) 'foto pessoal (selfie)',
-      if (_documentPhotoFile == null) 'foto do documento',
+      if (_selfieFile == null) 'foto pessoal (selfie)'.tr,
+      if (_documentPhotoFile == null) 'foto do documento'.tr,
     ];
     if (fotosEmFalta.isNotEmpty) {
       setState(() => _currentStep = 2);
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text('Falta: ${juntarComE(fotosEmFalta)}.')));
+          content: Text('Falta: {0}.'.trArgs([juntarComE(fotosEmFalta)]))));
       return;
     }
     if (_isProcessing) return; // toque duplo
@@ -457,16 +457,16 @@ class _DriverSignupScreenState extends State<DriverSignupScreen> {
       String? vehicleUrl;
       try {
         selfieUrl =
-            await _uploadPhoto(_selfieFile!, 'selfie', 'foto pessoal (selfie)');
+            await _uploadPhoto(_selfieFile!, 'selfie', 'foto pessoal (selfie)'.tr);
         docUrl = await _uploadPhoto(
-            _documentPhotoFile!, 'document', 'foto do documento');
+            _documentPhotoFile!, 'document', 'foto do documento'.tr);
         if (_vehicleDocFile != null) {
           vehicleDocUrl = await _uploadPhoto(
-              _vehicleDocFile!, 'vehicle_doc', 'foto do documento do veículo');
+              _vehicleDocFile!, 'vehicle_doc', 'foto do documento do veículo'.tr);
         }
         if (_vehiclePhotoFile != null) {
           vehicleUrl = await _uploadPhoto(
-              _vehiclePhotoFile!, 'vehicle', 'foto do veículo');
+              _vehiclePhotoFile!, 'vehicle', 'foto do veículo'.tr);
         }
       } on FotoEnvioException catch (e) {
         if (!mounted) return;
@@ -528,7 +528,7 @@ class _DriverSignupScreenState extends State<DriverSignupScreen> {
         if (!mounted) return;
         setState(() => _isProcessing = false);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Erro no registo: $reason')),
+          SnackBar(content: Text('Erro no registo: {0}'.trArgs([reason]))),
         );
         return;
       }
@@ -575,9 +575,8 @@ class _DriverSignupScreenState extends State<DriverSignupScreen> {
       setState(() => _isProcessing = false);
       debugPrint('[driver_signup] erro: $e');
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-            content: Text('Não foi possível concluir. Verifica a ligação e '
-                'tenta de novo.')),
+        SnackBar(
+            content: Text('Não foi possível concluir. Verifica a ligação e tenta de novo.'.tr)),
       );
     }
   }
@@ -587,7 +586,7 @@ class _DriverSignupScreenState extends State<DriverSignupScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: const BoraScreenAppBar(title: 'Candidatura de Estafeta'),
+      appBar: BoraScreenAppBar(title: 'Candidatura de Estafeta'.tr),
       body: Form(
         key: _formKey,
         child: Stepper(
@@ -630,7 +629,7 @@ class _DriverSignupScreenState extends State<DriverSignupScreen> {
               return Padding(
                 padding: const EdgeInsets.only(top: 16),
                 child: BoraPrimaryButton(
-                  label: 'Criar Conta',
+                  label: 'Criar Conta'.tr,
                   loading: _isProcessing,
                   color: AppColors.primary,
                   onPressed: _acceptedTerms ? _createAccount : null,
@@ -646,7 +645,7 @@ class _DriverSignupScreenState extends State<DriverSignupScreen> {
                     // [01/11/2026 · B8] Diretiva 2024/2831: como a app decide.
                     const LigacaoComoOBoraDecide(),
                     BoraPrimaryButton(
-                      label: 'Enviar Candidatura',
+                      label: 'Enviar Candidatura'.tr,
                       loading: _isProcessing,
                       color: AppColors.primary,
                       onPressed: _submitFinal,
@@ -665,13 +664,13 @@ class _DriverSignupScreenState extends State<DriverSignupScreen> {
                       backgroundColor: AppColors.primary,
                       foregroundColor: Colors.white,
                     ),
-                    child: const Text('Continuar'),
+                    child: Text('Continuar'.tr),
                   ),
                   if (_currentStep > 0) ...[
                     const SizedBox(width: 12),
                     TextButton(
                       onPressed: details.onStepCancel,
-                      child: const Text('Voltar'),
+                      child: Text('Voltar'.tr),
                     ),
                   ],
                 ],
@@ -681,7 +680,7 @@ class _DriverSignupScreenState extends State<DriverSignupScreen> {
           steps: [
             // ── STEP 1: Dados Pessoais ──────────────────────────────
             Step(
-              title: const Text('Dados Pessoais'),
+              title: Text('Dados Pessoais'.tr),
               isActive: _currentStep >= 0,
               state: _currentStep > 0 ? StepState.complete : StepState.indexed,
               content: Column(
@@ -690,9 +689,9 @@ class _DriverSignupScreenState extends State<DriverSignupScreen> {
                     controller: _nameController,
                     onChanged: (_) => _saveDraft(),
                     textCapitalization: TextCapitalization.words,
-                    decoration: const InputDecoration(
-                      labelText: 'Nome completo',
-                      prefixIcon: Icon(Icons.person_outline),
+                    decoration: InputDecoration(
+                      labelText: 'Nome completo'.tr,
+                      prefixIcon: const Icon(Icons.person_outline),
                     ),
                     // Sem validator bloqueante — cadastro nunca trava.
                   ),
@@ -701,9 +700,9 @@ class _DriverSignupScreenState extends State<DriverSignupScreen> {
                     controller: _phoneController,
                     onChanged: (_) => _saveDraft(),
                     keyboardType: TextInputType.phone,
-                    decoration: const InputDecoration(
-                      labelText: 'Telefone (opcional)',
-                      prefixIcon: Icon(Icons.phone_outlined),
+                    decoration: InputDecoration(
+                      labelText: 'Telefone (opcional)'.tr,
+                      prefixIcon: const Icon(Icons.phone_outlined),
                     ),
                   ),
                 ],
@@ -712,23 +711,23 @@ class _DriverSignupScreenState extends State<DriverSignupScreen> {
 
             // ── STEP 2: Conta de Acesso ─────────────────────────────
             Step(
-              title: const Text('Conta de Acesso'),
+              title: Text('Conta de Acesso'.tr),
               subtitle: _accountCreated
-                  ? const Text('Conta criada ✓')
+                  ? Text('Conta criada ✓'.tr)
                   : null,
               isActive: _currentStep >= 1,
               state: _accountCreated ? StepState.complete : StepState.indexed,
               content: _accountCreated
-                  ? const Padding(
-                      padding: EdgeInsets.all(12),
+                  ? Padding(
+                      padding: const EdgeInsets.all(12),
                       child: Row(
                         children: [
-                          Icon(Icons.check_circle, color: AppColors.primary),
-                          SizedBox(width: 12),
+                          const Icon(Icons.check_circle, color: AppColors.primary),
+                          const SizedBox(width: 12),
                           Expanded(
                             child: Text(
-                              'Conta criada com sucesso. Podes continuar a preencher os restantes dados.',
-                              style: TextStyle(color: AppColors.textSecondary),
+                              'Conta criada com sucesso. Podes continuar a preencher os restantes dados.'.tr,
+                              style: const TextStyle(color: AppColors.textSecondary),
                             ),
                           ),
                         ],
@@ -741,18 +740,18 @@ class _DriverSignupScreenState extends State<DriverSignupScreen> {
                           onChanged: (_) => _saveDraft(),
                           keyboardType: TextInputType.emailAddress,
                           autocorrect: false,
-                          decoration: const InputDecoration(
-                            labelText: 'Email *',
-                            prefixIcon: Icon(Icons.email_outlined),
+                          decoration: InputDecoration(
+                            labelText: 'Email *'.tr,
+                            prefixIcon: const Icon(Icons.email_outlined),
                           ),
                           validator: (v) {
                             if (v == null || v.trim().isEmpty) {
-                              return 'Obrigatório';
+                              return 'Obrigatório'.tr;
                             }
                             final t = v.trim();
                             if (!RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]{2,}$')
                                 .hasMatch(t)) {
-                              return 'Email inválido';
+                              return 'Email inválido'.tr;
                             }
                             return null;
                           },
@@ -762,7 +761,7 @@ class _DriverSignupScreenState extends State<DriverSignupScreen> {
                           controller: _passwordController,
                           obscureText: _obscurePassword,
                           decoration: InputDecoration(
-                            labelText: 'Palavra-passe *',
+                            labelText: 'Palavra-passe *'.tr,
                             prefixIcon: const Icon(Icons.lock_outline),
                             suffixIcon: IconButton(
                               icon: Icon(_obscurePassword
@@ -773,8 +772,8 @@ class _DriverSignupScreenState extends State<DriverSignupScreen> {
                             ),
                           ),
                           validator: (v) {
-                            if (v == null || v.isEmpty) return 'Obrigatório';
-                            if (v.length < 6) return 'Mínimo 6 caracteres';
+                            if (v == null || v.isEmpty) return 'Obrigatório'.tr;
+                            if (v.length < 6) return 'Mínimo 6 caracteres'.tr;
                             return null;
                           },
                         ),
@@ -783,7 +782,7 @@ class _DriverSignupScreenState extends State<DriverSignupScreen> {
                           controller: _confirmController,
                           obscureText: _obscureConfirm,
                           decoration: InputDecoration(
-                            labelText: 'Confirmar palavra-passe *',
+                            labelText: 'Confirmar palavra-passe *'.tr,
                             prefixIcon: const Icon(Icons.lock_outline),
                             suffixIcon: IconButton(
                               icon: Icon(_obscureConfirm
@@ -794,7 +793,7 @@ class _DriverSignupScreenState extends State<DriverSignupScreen> {
                             ),
                           ),
                           validator: (v) => v != _passwordController.text
-                              ? 'Palavras-passe não coincidem'
+                              ? 'Palavras-passe não coincidem'.tr
                               : null,
                         ),
                         const SizedBox(height: 12),
@@ -815,8 +814,8 @@ class _DriverSignupScreenState extends State<DriverSignupScreen> {
 
             // ── STEP 3: Documentos (selfie + documento obrigatórios) ─
             Step(
-              title: const Text('Documentos & Fotos'),
-              subtitle: const Text('Selfie e foto do documento obrigatórias'),
+              title: Text('Documentos & Fotos'.tr),
+              subtitle: Text('Selfie e foto do documento obrigatórias'.tr),
               isActive: _currentStep >= 2,
               state: _currentStep > 2 ? StepState.complete : StepState.indexed,
               content: Column(
@@ -847,14 +846,14 @@ class _DriverSignupScreenState extends State<DriverSignupScreen> {
                                   height: 120,
                                 ),
                               )
-                            : const Column(
+                            : Column(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
-                                  Icon(Icons.camera_alt,
+                                  const Icon(Icons.camera_alt,
                                       size: 32, color: AppColors.accent),
-                                  SizedBox(height: 4),
-                                  Text('Selfie (obrigatória)',
-                                      style: TextStyle(
+                                  const SizedBox(height: 4),
+                                  Text('Selfie (obrigatória)'.tr,
+                                      style: const TextStyle(
                                           fontSize: 11,
                                           color: AppColors.textSecondary)),
                                 ],
@@ -865,9 +864,9 @@ class _DriverSignupScreenState extends State<DriverSignupScreen> {
                   const SizedBox(height: 16),
                   DropdownButtonFormField<String>(
                     value: _documentType,
-                    decoration: const InputDecoration(
-                      labelText: 'Tipo de documento de identificação',
-                      prefixIcon: Icon(Icons.badge_outlined),
+                    decoration: InputDecoration(
+                      labelText: 'Tipo de documento de identificação'.tr,
+                      prefixIcon: const Icon(Icons.badge_outlined),
                     ),
                     items: const [
                       'Cartão Cidadão',
@@ -875,7 +874,7 @@ class _DriverSignupScreenState extends State<DriverSignupScreen> {
                       'Título de Residência',
                       'Passaporte',
                     ]
-                        .map((t) => DropdownMenuItem(value: t, child: Text(t)))
+                        .map((t) => DropdownMenuItem(value: t, child: Text(t.tr)))
                         .toList(),
                     onChanged: (v) {
                       setState(() => _documentType = v!);
@@ -886,15 +885,15 @@ class _DriverSignupScreenState extends State<DriverSignupScreen> {
                   TextFormField(
                     controller: _documentNumberController,
                     onChanged: (_) => _saveDraft(),
-                    decoration: const InputDecoration(
-                      labelText: 'Número do documento (opcional)',
-                      prefixIcon: Icon(Icons.numbers),
-                      helperText: 'Número do CC ou BI sem espaços',
+                    decoration: InputDecoration(
+                      labelText: 'Número do documento (opcional)'.tr,
+                      prefixIcon: const Icon(Icons.numbers),
+                      helperText: 'Número do CC ou BI sem espaços'.tr,
                     ),
                   ),
                   const SizedBox(height: 12),
                   _PhotoPicker(
-                    label: 'Foto do documento de identificação (frente) — obrigatória',
+                    label: 'Foto do documento de identificação (frente) — obrigatória'.tr,
                     file: _documentPhotoFile,
                     onTap: () =>
                         _showPhotoOptions((f) => _documentPhotoFile = f),
@@ -902,14 +901,14 @@ class _DriverSignupScreenState extends State<DriverSignupScreen> {
                   const SizedBox(height: 12),
                   _PhotoPicker(
                     label:
-                        'Foto do documento do veículo (carta de condução ou livrete) — opcional',
+                        'Foto do documento do veículo (carta de condução ou livrete) — opcional'.tr,
                     file: _vehicleDocFile,
                     onTap: () => _showPhotoOptions((f) => _vehicleDocFile = f),
                   ),
                   const SizedBox(height: 12),
                   _PhotoPicker(
                     label:
-                        'Foto do veículo (mota, bicicleta ou carro) — opcional',
+                        'Foto do veículo (mota, bicicleta ou carro) — opcional'.tr,
                     file: _vehiclePhotoFile,
                     onTap: () =>
                         _showPhotoOptions((f) => _vehiclePhotoFile = f),
@@ -920,26 +919,26 @@ class _DriverSignupScreenState extends State<DriverSignupScreen> {
 
             // ── STEP 4: Veículo + Pagamento + Submeter ──────────────
             Step(
-              title: const Text('Veículo, Pagamento & Dados fiscais'),
+              title: Text('Veículo, Pagamento & Dados fiscais'.tr),
               isActive: _currentStep >= 3,
               content: Column(
                 children: [
                   SegmentedButton<VehicleType>(
                     segments: [
-                      const ButtonSegment(
+                      ButtonSegment(
                         value: VehicleType.motorcycle,
-                        label: Text('Moto'),
-                        icon: Icon(Icons.two_wheeler),
+                        label: Text('Moto'.tr),
+                        icon: const Icon(Icons.two_wheeler),
                       ),
-                      const ButtonSegment(
+                      ButtonSegment(
                         value: VehicleType.car,
-                        label: Text('Carro'),
-                        icon: Icon(Icons.directions_car),
+                        label: Text('Carro'.tr),
+                        icon: const Icon(Icons.directions_car),
                       ),
-                      const ButtonSegment(
+                      ButtonSegment(
                         value: VehicleType.bicycle,
-                        label: Text('Bicicleta'),
-                        icon: Icon(Icons.pedal_bike),
+                        label: Text('Bicicleta'.tr),
+                        icon: const Icon(Icons.pedal_bike),
                       ),
                       // 04/11/2026 (fechar-bora-motorista): o cadastro de
                       // motorista de passageiros só aparece com
@@ -947,10 +946,10 @@ class _DriverSignupScreenState extends State<DriverSignupScreen> {
                       // (arquivo-tvde-total): o rascunho antigo já não o
                       // mostra — volta como "Carro" ao ler o rascunho.
                       if (TvdeVisibilidade.aberto)
-                        const ButtonSegment(
+                        ButtonSegment(
                           value: VehicleType.carPassengers,
-                          label: Text('Carro — Passageiros'),
-                          icon: Icon(Icons.local_taxi),
+                          label: Text('Carro — Passageiros'.tr),
+                          icon: const Icon(Icons.local_taxi),
                         ),
                     ],
                     selected: {_vehicleType},
@@ -970,9 +969,9 @@ class _DriverSignupScreenState extends State<DriverSignupScreen> {
                       controller: _licensePlateController,
                       onChanged: (_) => _saveDraft(),
                       textCapitalization: TextCapitalization.characters,
-                      decoration: const InputDecoration(
-                        labelText: 'Matrícula (opcional)',
-                        prefixIcon: Icon(Icons.confirmation_number_outlined),
+                      decoration: InputDecoration(
+                        labelText: 'Matrícula (opcional)'.tr,
+                        prefixIcon: const Icon(Icons.confirmation_number_outlined),
                       ),
                     ),
                     // D1 (TVDE) — carro visível ao passageiro no cartão.
@@ -981,9 +980,9 @@ class _DriverSignupScreenState extends State<DriverSignupScreen> {
                       controller: _vehicleMakeModelController,
                       onChanged: (_) => _saveDraft(),
                       textCapitalization: TextCapitalization.words,
-                      decoration: const InputDecoration(
-                        labelText: 'Marca e modelo (ex.: Renault Clio)',
-                        prefixIcon: Icon(Icons.directions_car_outlined),
+                      decoration: InputDecoration(
+                        labelText: 'Marca e modelo (ex.: Renault Clio)'.tr,
+                        prefixIcon: const Icon(Icons.directions_car_outlined),
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -991,9 +990,9 @@ class _DriverSignupScreenState extends State<DriverSignupScreen> {
                       controller: _vehicleColorController,
                       onChanged: (_) => _saveDraft(),
                       textCapitalization: TextCapitalization.words,
-                      decoration: const InputDecoration(
-                        labelText: 'Cor do carro (ex.: Cinzento)',
-                        prefixIcon: Icon(Icons.palette_outlined),
+                      decoration: InputDecoration(
+                        labelText: 'Cor do carro (ex.: Cinzento)'.tr,
+                        prefixIcon: const Icon(Icons.palette_outlined),
                       ),
                     ),
                   ],
@@ -1002,10 +1001,10 @@ class _DriverSignupScreenState extends State<DriverSignupScreen> {
                     controller: _mbwayPhoneController,
                     onChanged: (_) => _saveDraft(),
                     keyboardType: TextInputType.phone,
-                    decoration: const InputDecoration(
-                      labelText: 'Número MBWay para receber pagamentos (opcional)',
-                      prefixIcon: Icon(Icons.phone_android),
-                      hintText: '+351 9XX XXX XXX',
+                    decoration: InputDecoration(
+                      labelText: 'Número MBWay para receber pagamentos (opcional)'.tr,
+                      prefixIcon: const Icon(Icons.phone_android),
+                      hintText: '+351 9XX XXX XXX'.tr,
                     ),
                     // Sem validator bloqueante — cadastro nunca trava.
                   ),

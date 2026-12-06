@@ -25,6 +25,7 @@ import 'folha_favor.dart';
 import 'payments/conta_curta_dinheiro_texto.dart';
 import 'private_bucket_image.dart';
 import '../utils/euros.dart';
+import '../l10n/tr.dart';
 
 const _corFavor = Color(0xFF14B8A6);
 const _corFavorEscura = Color(0xFF0F766E);
@@ -109,9 +110,9 @@ class FavorPassosCard extends StatelessWidget {
   }
 
   static String _rotuloFolha(FavorRota rota) => switch (rota.atual.tipo) {
-        FavorPassoTipo.casa => 'Cheguei — confirmar recolha',
-        FavorPassoTipo.favor => 'Tratar do favor',
-        FavorPassoTipo.entrega => 'Entrega — ver o que cobrar',
+        FavorPassoTipo.casa => 'Cheguei — confirmar recolha'.tr,
+        FavorPassoTipo.favor => 'Tratar do favor'.tr,
+        FavorPassoTipo.entrega => 'Entrega — ver o que cobrar'.tr,
       };
 }
 
@@ -126,7 +127,7 @@ class _Cabecalho extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          order.errandSpeed == 'express' ? 'FAVOR EXPRESSO' : 'FAVOR',
+          order.errandSpeed == 'express' ? 'FAVOR EXPRESSO'.tr : 'FAVOR'.tr,
           style: const TextStyle(
               fontSize: 11, fontWeight: FontWeight.w800, color: _corFavorEscura),
         ),
@@ -221,7 +222,7 @@ class _PassoAtual extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          'PASSO ${p.numero} DE ${rota.passos.length}',
+          'PASSO {0} DE {1}'.trArgs([p.numero, rota.passos.length]),
           style: const TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w800,
@@ -237,13 +238,13 @@ class _PassoAtual extends StatelessWidget {
         ),
         const SizedBox(height: 4),
         Text(
-          p.morada.isEmpty ? 'Morada por confirmar — liga à cliente' : p.morada,
+          p.morada.isEmpty ? 'Morada por confirmar — liga à cliente'.tr : p.morada,
           key: const Key('favor_passo_morada'),
           style: const TextStyle(fontSize: 15, height: 1.3),
         ),
         if (km != null) ...[
           const SizedBox(height: 2),
-          Text('A ${distanciaTexto(km)} de ti',
+          Text('A {0} de ti'.trArgs([distanciaTexto(km)]),
               style: const TextStyle(
                   fontSize: 13, color: AppColors.textSecondary)),
         ],
@@ -253,13 +254,13 @@ class _PassoAtual extends StatelessWidget {
           const SizedBox(height: 8),
           _Linha(
             icone: Icons.info_outline,
-            texto: 'Motivo: ${motivoParagemEmCasa(order.errandHomeStopReason)}',
+            texto: 'Motivo: {0}'.trArgs([motivoParagemEmCasa(order.errandHomeStopReason)]),
           ),
           if ((order.errandHomeStopCashCents ?? 0) > 0)
             _Linha(
               icone: Icons.payments_outlined,
               texto:
-                  'Recebe ${eur((order.errandHomeStopCashCents! / 100))} em dinheiro da cliente',
+                  'Recebe {0} em dinheiro da cliente'.trArgs([eur((order.errandHomeStopCashCents! / 100))]),
               destaque: true,
             ),
         ],
@@ -275,10 +276,10 @@ class _PassoAtual extends StatelessWidget {
                 borderRadius: BorderRadius.circular(10),
                 border: Border.all(color: const Color(0xFF99F6E4)),
               ),
-              child: const Text(
-                'Mostra esta foto na farmácia: número da receita e código de acesso e dispensa.',
-                key: Key('favor_farmacia_instrucao'),
-                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+              child: Text(
+                'Mostra esta foto na farmácia: número da receita e código de acesso e dispensa.'.tr,
+                key: const Key('favor_farmacia_instrucao'),
+                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
               ),
             ),
             const SizedBox(height: 8),
@@ -288,37 +289,37 @@ class _PassoAtual extends StatelessWidget {
               height: 260,
               fit: BoxFit.contain,
               borderRadius: BorderRadius.circular(12),
-              tituloAmpliada: 'Foto da receita',
+              tituloAmpliada: 'Foto da receita'.tr,
             ),
             const SizedBox(height: 4),
-            const Text('Toca na foto para a ver em ecrã inteiro e ampliar.',
+            Text('Toca na foto para a ver em ecrã inteiro e ampliar.'.tr,
                 style:
-                    TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+                    const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
             const SizedBox(height: 6),
-            const Text(
-              'Alguns medicamentos controlados podem pedir o teu cartão de cidadão.',
-              style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+            Text(
+              'Alguns medicamentos controlados podem pedir o teu cartão de cidadão.'.tr,
+              style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
             ),
           ] else if (farmacia) ...[
             const SizedBox(height: 8),
-            const _Linha(
+            _Linha(
               icone: Icons.warning_amber_rounded,
               texto:
-                  'A cliente não mandou foto da receita. Liga-lhe antes de ires à farmácia.',
+                  'A cliente não mandou foto da receita. Liga-lhe antes de ires à farmácia.'.tr,
               destaque: true,
             ),
           ] else if (foto.isNotEmpty) ...[
             const SizedBox(height: 8),
-            const Text('Foto da cliente (o que comprar) — toca para ampliar',
+            Text('Foto da cliente (o que comprar) — toca para ampliar'.tr,
                 style:
-                    TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+                    const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
             const SizedBox(height: 4),
             PrivateBucketImage(
               urlOrPath: foto,
               height: 170,
               fit: BoxFit.contain,
               borderRadius: BorderRadius.circular(12),
-              tituloAmpliada: 'Foto do pedido',
+              tituloAmpliada: 'Foto do pedido'.tr,
             ),
           ],
         ],
@@ -330,9 +331,9 @@ class _PassoAtual extends StatelessWidget {
             return Padding(
               padding: const EdgeInsets.only(top: 8),
               child: conta == null
-                  ? const _Linha(
+                  ? _Linha(
                       icone: Icons.check_circle_outline,
-                      texto: 'Já pago na app — não cobres nada.',
+                      texto: 'Já pago na app — não cobres nada.'.tr,
                     )
                   : Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -364,7 +365,7 @@ class _PassoAtual extends StatelessWidget {
                 ? null
                 : () => _navegar(context, p),
             icon: const Icon(Icons.navigation_outlined),
-            label: Text('Navegar — ${p.rotuloCurto}',
+            label: Text('Navegar — {0}'.trArgs([p.rotuloCurto]),
                 maxLines: 1, overflow: TextOverflow.ellipsis),
             style: OutlinedButton.styleFrom(
               minimumSize: const Size.fromHeight(46),
@@ -413,7 +414,7 @@ class _LinhaPassoCompacta extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontSize: 12)),
                 if (km != null)
-                  Text('A ${distanciaTexto(km)} de ti',
+                  Text('A {0} de ti'.trArgs([distanciaTexto(km)]),
                       style: const TextStyle(
                           fontSize: 11, color: AppColors.textSecondary)),
               ],
@@ -421,7 +422,7 @@ class _LinhaPassoCompacta extends StatelessWidget {
           ),
           if (passo.coords != null || passo.morada.isNotEmpty)
             IconButton(
-              tooltip: 'Navegar — ${passo.rotuloCurto}',
+              tooltip: 'Navegar — {0}'.trArgs([passo.rotuloCurto]),
               visualDensity: VisualDensity.compact,
               icon: const Icon(Icons.navigation_outlined,
                   color: _corFavorEscura),

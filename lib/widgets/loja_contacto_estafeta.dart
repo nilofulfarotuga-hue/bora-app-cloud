@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../models/order_model.dart';
 import '../models/restaurant_model.dart';
 import '../stores/restaurant_store.dart';
+import '../l10n/tr.dart';
 
 /// Telefone da loja para o estafeta, até recolher o pedido.
 ///
@@ -155,7 +156,7 @@ class _LojaContactoEstafetaState extends State<LojaContactoEstafeta> {
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Não foi possível ligar. Tenta de novo.')),
+        SnackBar(content: Text('Não foi possível ligar. Tenta de novo.'.tr)),
       );
     }
   }
@@ -181,10 +182,10 @@ class _LojaContactoEstafetaState extends State<LojaContactoEstafeta> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Text('Loja',
-                      style: TextStyle(fontSize: 11, color: Colors.black54)),
+                  Text('Loja'.tr,
+                      style: const TextStyle(fontSize: 11, color: Colors.black54)),
                   Text(
-                    _nome ?? 'Loja',
+                    _nome ?? 'Loja'.tr,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
@@ -204,7 +205,7 @@ class _LojaContactoEstafetaState extends State<LojaContactoEstafeta> {
                     side: const BorderSide(color: laranja),
                   ),
                   icon: const Icon(Icons.call, size: 18),
-                  label: const Text('Ligar à loja'),
+                  label: Text('Ligar à loja'.tr),
                 ),
               )
           ],

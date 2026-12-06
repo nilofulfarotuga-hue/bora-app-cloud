@@ -15,6 +15,7 @@ import '../widgets/recibo_verde_secao.dart';
 // só a forma de mostrar — os valores são os mesmos.
 import '../utils/euros.dart' as euros;
 import '../utils/hora_lisboa.dart';
+import '../l10n/tr.dart';
 
 /// Icone de uma linha do extracto de ganhos (`driver_earnings_summary`).
 /// [17/10/2026] A compensacao de corrida TVDE cancelada vem com tipo `entrega`
@@ -40,15 +41,15 @@ String erroConversaoEmPortugues(String msg, {num maxEurSemana = 10}) {
     final teto = maxEurSemana == maxEurSemana.roundToDouble()
         ? '${maxEurSemana.round()} €'
         : euros.eur(maxEurSemana);
-    return 'Já converteste o máximo de $teto desta semana. Volta na segunda-feira.';
+    return 'Já converteste o máximo de {0} desta semana. Volta na segunda-feira.'.trArgs([teto]);
   }
   if (msg.contains('token_withdrawal_weekly_cap_exceeded')) {
-    return 'Já converteste o máximo desta semana. Volta na segunda-feira.';
+    return 'Já converteste o máximo desta semana. Volta na segunda-feira.'.tr;
   }
   if (msg.contains('INSUFFICIENT_TOKENS')) {
-    return 'Não tens tokens suficientes.';
+    return 'Não tens tokens suficientes.'.tr;
   }
-  return 'Não foi possível converter os tokens. Tenta de novo.';
+  return 'Não foi possível converter os tokens. Tenta de novo.'.tr;
 }
 
 /// GANHOS — um ecra so, para quem trabalha no que for.
@@ -271,13 +272,12 @@ class _GanhosScreenState extends State<GanhosScreen> {
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialog) {
           return AlertDialog(
-            title: const Text('Converter tokens em €'),
+            title: Text('Converter tokens em €'.tr),
             content: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Tens $_tokens tokens. Hoje podes converter até '
-                    '$_podeConverterTokens.'),
+                Text('Tens {0} tokens. Hoje podes converter até {1}.'.trArgs([_tokens, _podeConverterTokens])),
                 const SizedBox(height: 12),
                 if (_podeConverterTokens > 1)
                   Slider(
@@ -289,21 +289,21 @@ class _GanhosScreenState extends State<GanhosScreen> {
                     onChanged: (v) => setDialog(() => amount = v.round()),
                   ),
                 Text(
-                  '$amount tokens = ${euros.eur(amount * _valorToken)}',
+                  '{0} tokens = {1}'.trArgs([amount, euros.eur(amount * _valorToken)]),
                   style:
                       const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
                 ),
                 const SizedBox(height: 4),
-                const Text(
-                  'Entra no acerto de segunda-feira.',
-                  style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                Text(
+                  'Entra no acerto de segunda-feira.'.tr,
+                  style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
                 ),
               ],
             ),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(ctx),
-                child: const Text('Cancelar'),
+                child: Text('Cancelar'.tr),
               ),
               ElevatedButton(
                 style: ElevatedButton.styleFrom(
@@ -314,7 +314,7 @@ class _GanhosScreenState extends State<GanhosScreen> {
                   Navigator.pop(ctx);
                   await _convertTokens(amount);
                 },
-                child: const Text('Converter'),
+                child: Text('Converter'.tr),
               ),
             ],
           );
@@ -338,8 +338,7 @@ class _GanhosScreenState extends State<GanhosScreen> {
           tokensToConvert * _valorToken;
       final convertidos =
           (res['converted_tokens'] as num?)?.toInt() ?? tokensToConvert;
-      _msgConversao = 'Convertidos $convertidos tokens = ${euros.eur(amountEur)}. '
-          'Entram no acerto de segunda-feira.';
+      _msgConversao = 'Convertidos {0} tokens = {1}. Entram no acerto de segunda-feira.'.trArgs([convertidos, euros.eur(amountEur)]);
       // Bloco T: voltar a ler o saldo, o máximo, os convertidos e o acerto.
       await Future.wait([
         _carregarTokens(uid),
@@ -388,7 +387,7 @@ class _GanhosScreenState extends State<GanhosScreen> {
     if (uid == null) return;
     if (_tokens < cost) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Não tens tokens suficientes.')),
+        SnackBar(content: Text('Não tens tokens suficientes.'.tr)),
       );
       return;
     }
@@ -402,7 +401,7 @@ class _GanhosScreenState extends State<GanhosScreen> {
       if (!consumed) {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Não tens tokens suficientes.')),
+          SnackBar(content: Text('Não tens tokens suficientes.'.tr)),
         );
         return;
       }
@@ -419,15 +418,15 @@ class _GanhosScreenState extends State<GanhosScreen> {
       _priorityUntil = newUntil;
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Prioridade ativa até ${_hhmm(newUntil)}.')),
+        SnackBar(content: Text('Prioridade ativa até {0}.'.trArgs([_hhmm(newUntil)]))),
       );
       await _carregarTokens(uid);
     } catch (e) {
       debugPrint('[Ganhos] comprar prioridade: $e');
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-            content: Text('Não foi possível ativar a prioridade. Tenta de novo.')),
+        SnackBar(
+            content: Text('Não foi possível ativar a prioridade. Tenta de novo.'.tr)),
       );
     }
   }
@@ -465,15 +464,15 @@ class _GanhosScreenState extends State<GanhosScreen> {
       // 04/12/2026: o "?" laranja tapava valores da lista quando flutuava;
       // vive agora na barra de cima, longe da coluna dos números.
       appBar: BoraScreenAppBar(
-        title: 'Ganhos',
+        title: 'Ganhos'.tr,
         actions: [
           IconButton(
-            tooltip: 'Ajuda',
+            tooltip: 'Ajuda'.tr,
             icon: const Icon(Icons.help_outline, color: AppColors.accent),
             onPressed: () => BoraSupportFab.abrir(context),
           ),
           IconButton(
-              tooltip: 'Atualizar',
+              tooltip: 'Atualizar'.tr,
               icon: const Icon(Icons.refresh),
               onPressed: _recarregarTudo),
         ],
@@ -523,8 +522,8 @@ class _GanhosScreenState extends State<GanhosScreen> {
               Expanded(
                 child: Text(
                   _tokensLidos
-                      ? '$_tokens tokens (${euros.eurCents(valor)})'
-                      : '— tokens',
+                      ? '{0} tokens ({1})'.trArgs([_tokens, euros.eurCents(valor)])
+                      : '— tokens'.tr,
                   key: const ValueKey('ganhos_tokens_saldo'),
                   style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
                 ),
@@ -543,7 +542,7 @@ class _GanhosScreenState extends State<GanhosScreen> {
                         width: 16,
                         height: 16,
                         child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Text('Converter'),
+                    : Text('Converter'.tr),
               ),
             ],
           ),
@@ -554,12 +553,10 @@ class _GanhosScreenState extends State<GanhosScreen> {
               // tokens E no máximo 10 € (platform_settings). X = o menor dos
               // dois, já sem o que se converteu esta semana.
               pode
-                  ? 'Podes converter até metade dos teus tokens, no máximo '
-                      '${_euroCurto(_maxEurSemana)} por semana (hoje: até '
-                      '$_podeConverterTokens tokens = ${euros.eurCents(_podeConverterCents)})'
+                  ? 'Podes converter até metade dos teus tokens, no máximo {0} por semana (hoje: até {1} tokens = {2})'.trArgs([_euroCurto(_maxEurSemana), _podeConverterTokens, euros.eurCents(_podeConverterCents)])
                   : (_convertidosSemanaTokens > 0
-                      ? 'Já converteste o máximo desta semana. Volta na segunda-feira.'
-                      : 'Ainda não tens tokens para converter.'),
+                      ? 'Já converteste o máximo desta semana. Volta na segunda-feira.'.tr
+                      : 'Ainda não tens tokens para converter.'.tr),
               key: const ValueKey('ganhos_tokens_regra'),
               style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
             ),
@@ -567,9 +564,7 @@ class _GanhosScreenState extends State<GanhosScreen> {
             Padding(
               padding: const EdgeInsets.only(top: 2),
               child: Text(
-                'Esta semana já converteste $_convertidosSemanaTokens tokens '
-                '(${euros.eurCents(_convertidosSemanaCents)}). '
-                'Entram no acerto de segunda-feira.',
+                'Esta semana já converteste {0} tokens ({1}). Entram no acerto de segunda-feira.'.trArgs([_convertidosSemanaTokens, euros.eurCents(_convertidosSemanaCents)]),
                 style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
               ),
             ),
@@ -588,8 +583,7 @@ class _GanhosScreenState extends State<GanhosScreen> {
               if (resta != null)
                 Expanded(
                   child: Text(
-                    'Prioridade ativa até ${_hhmm(_priorityUntil!)} · '
-                    'faltam ${_fmtDuracao(resta)}',
+                    'Prioridade ativa até {0} · faltam {1}'.trArgs([_hhmm(_priorityUntil!), _fmtDuracao(resta)]),
                     style: const TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
@@ -603,8 +597,8 @@ class _GanhosScreenState extends State<GanhosScreen> {
                 onPressed: _abrirPrioridade,
                 icon: const Icon(Icons.flash_on, size: 18),
                 label: Text(resta == null
-                    ? 'Usar tokens para prioridade'
-                    : 'Mais prioridade'),
+                    ? 'Usar tokens para prioridade'.tr
+                    : 'Mais prioridade'.tr),
               ),
             ],
           ),
@@ -618,9 +612,9 @@ class _GanhosScreenState extends State<GanhosScreen> {
       v == v.roundToDouble() ? '${v.round()} €' : euros.eur(v);
 
   static String _fmtDuracao(Duration d) {
-    if (d.inHours >= 1) return '${d.inHours} h ${d.inMinutes % 60} min';
+    if (d.inHours >= 1) return '{0} h {1} min'.trArgs([d.inHours, d.inMinutes % 60]);
     final m = d.inMinutes;
-    return m < 1 ? 'menos de 1 min' : '$m min';
+    return m < 1 ? 'menos de 1 min'.tr : '$m min';
   }
 
   /// Tudo o resto, fechado: só abre (e só lê o servidor) quando se toca.
@@ -637,21 +631,21 @@ class _GanhosScreenState extends State<GanhosScreen> {
       child: ExpansionTile(
         key: const ValueKey('ganhos_historico'),
         leading: const Icon(Icons.history),
-        title: const Text('Histórico e detalhes',
-            style: TextStyle(fontWeight: FontWeight.w700)),
+        title: Text('Histórico e detalhes'.tr,
+            style: const TextStyle(fontWeight: FontWeight.w700)),
         childrenPadding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
         children: [
           if (_souEstafeta) ...[
-            sub('Acertos de semanas anteriores',
+            sub('Acertos de semanas anteriores'.tr,
                 const ExtratoPrestadorSection(so: {'acertos'}, semanas: 12)),
-            sub('Talões e reembolsos',
+            sub('Talões e reembolsos'.tr,
                 const ExtratoPrestadorSection(so: {'taloes'}, semanas: 12)),
           ],
-          sub('Gorjetas (30 dias)', const GorjetasRecebidasSection()),
+          sub('Gorjetas (30 dias)'.tr, const GorjetasRecebidasSection()),
           if (_souEstafeta) ...[
-            sub('Contas com a Bora',
+            sub('Contas com a Bora'.tr,
                 const ExtratoPrestadorSection(so: {'contas', 'dinheiro'})),
-            sub('Trabalhos com todas as parcelas',
+            sub('Trabalhos com todas as parcelas'.tr,
                 const ExtratoPrestadorSection(so: {'trabalhos'})),
           ],
         ],
@@ -678,43 +672,41 @@ class _PrioritySection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final options = <_PriorityOption>[
-      _PriorityOption('5min', '5 min', 5, costs['5min'] ?? 50),
-      _PriorityOption('10min', '10 min', 10, costs['10min'] ?? 90),
-      _PriorityOption('15min', '15 min', 15, costs['15min'] ?? 125),
-      _PriorityOption('1hour', '1 hora', 60, costs['1hour'] ?? 400),
+      _PriorityOption('5min', '5 min'.tr, 5, costs['5min'] ?? 50),
+      _PriorityOption('10min', '10 min'.tr, 10, costs['10min'] ?? 90),
+      _PriorityOption('15min', '15 min'.tr, 15, costs['15min'] ?? 125),
+      _PriorityOption('1hour', '1 hora'.tr, 60, costs['1hour'] ?? 400),
     ];
 
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Row(
+        Row(
           children: [
-            Icon(Icons.flash_on, color: AppColors.primaryMid, size: 22),
-            SizedBox(width: 8),
+            const Icon(Icons.flash_on, color: AppColors.primaryMid, size: 22),
+            const SizedBox(width: 8),
             Text(
-              'Prioridade nos pedidos',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+              'Prioridade nos pedidos'.tr,
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
             ),
           ],
         ),
         const SizedBox(height: 6),
-        const Text(
-          'Durante este tempo, entre estafetas à mesma distância, o pedido '
-          'vai primeiro para ti. Quem já leva um pedido da mesma loja '
-          'continua à frente.',
-          style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+        Text(
+          'Durante este tempo, entre estafetas à mesma distância, o pedido vai primeiro para ti. Quem já leva um pedido da mesma loja continua à frente.'.tr,
+          style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
         ),
         if (priorityRemaining != null && ateHora != null) ...[
           const SizedBox(height: 6),
           Text(
-            'Prioridade ativa até $ateHora. O tempo que comprares soma ao que falta.',
+            'Prioridade ativa até {0}. O tempo que comprares soma ao que falta.'.trArgs([ateHora]),
             style: const TextStyle(
                 color: AppColors.primaryMid, fontWeight: FontWeight.w600),
           ),
         ],
         const SizedBox(height: 4),
-        Text('Tens $tokens tokens.',
+        Text('Tens {0} tokens.'.trArgs([tokens]),
             style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
         const SizedBox(height: 12),
         GridView.count(

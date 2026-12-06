@@ -103,6 +103,10 @@ class InterruptoresApp {
   // DESLIGADO: sem resposta do servidor o botão não aparece. Não mexe em
   // nenhum valor cobrado; o pagamento é o mesmo PaymentIntent do cartão.
   static const applePay = 'feature_apple_pay';
+  // nota-90 B24 (06/12/2026): a app do estafeta em inglês (linha "Idioma da
+  // app" no separador Conta e escolha gravada na conta). Nasce DESLIGADO:
+  // sem resposta do servidor a linha não aparece.
+  static const estafetaIngles = 'feature_estafeta_ingles';
 
   /// Valor de recurso quando o servidor não responde.
   static const Map<String, Object> _recurso = <String, Object>{
@@ -142,6 +146,7 @@ class InterruptoresApp {
     inicioVivoEventos: true,
     inicioVivoParaTi: true,
     applePay: false,
+    estafetaIngles: false,
   };
 
   final Map<String, Object?> _cache = <String, Object?>{};

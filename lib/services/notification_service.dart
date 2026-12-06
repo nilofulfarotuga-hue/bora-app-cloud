@@ -5,7 +5,6 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 // Prefix `fln` para evitar colisão com flutter_foreground_task (também exporta
 // NotificationVisibility). Usado só para AndroidNotificationDetails e enums.
@@ -123,26 +122,18 @@ Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
       final plugin = FlutterLocalNotificationsPlugin();
       final androidImpl = plugin.resolvePlatformSpecificImplementation<
           AndroidFlutterLocalNotificationsPlugin>();
-      await androidImpl?.createNotificationChannel(
-        const AndroidNotificationChannel(
-          'bora_orders_urgent_v3',
-          'Bora — Novos pedidos',
-          description: 'Som contínuo + vibração para novos pedidos e mensagens.',
-          importance: Importance.max,
-          playSound: true,
-          sound: RawResourceAndroidNotificationSound('bora_alert'),
-          enableVibration: true,
-          showBadge: true,
-        ),
-      );
+      // [Sons 05/12] O chat sai do canal v3 (o bip das ofertas) e passa ao
+      // canal das mensagens, com o som próprio.
+      const somChat = SomBora.mensagem;
+      await androidImpl?.createNotificationChannel(somChat.canal);
       final androidDetails = AndroidNotificationDetails(
-        'bora_orders_urgent_v3',
-        'Bora — Novos pedidos',
+        somChat.canalId,
+        somChat.canalNome,
         channelDescription: 'Mensagem nova — tap para responder.',
-        importance: Importance.max,
-        priority: Priority.max,
+        importance: Importance.high,
+        priority: Priority.high,
         playSound: true,
-        sound: const RawResourceAndroidNotificationSound('bora_alert'),
+        sound: somChat.somAndroid,
         enableVibration: true,
         category: AndroidNotificationCategory.message,
         fullScreenIntent: false,
@@ -161,7 +152,8 @@ Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
         messageId.isNotEmpty ? messageId.hashCode : orderId.hashCode,
         senderName.isNotEmpty ? '💬 $senderName' : title,
         bodyMsg,
-        NotificationDetails(android: androidDetails),
+        NotificationDetails(
+            android: androidDetails, iOS: somChat.detalhesIos),
         payload: jsonEncode({
           'orderId': orderId,
           'type': 'chat',
@@ -192,16 +184,18 @@ Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
       // (mesmo do driver). Notif PERSISTENTE c/ FLAG_INSISTENT (som loop) +
       // BigText (items + cliente + total) + actions Aceitar/Rejeitar via
       // RPCs partner_accept_order / partner_reject_order. Padrão Uber.
-      // [10/10] canal das ofertas v4: toca pelo volume do alarme.
-      await androidImpl?.createNotificationChannel(canalOfertasAlarme);
+      // [10/10] toca pelo volume do alarme. [Sons 05/12] No canal próprio
+      // da loja (`bora_chamada_parceiro_v1`): música em ciclo, sem voz.
+      const somLoja = SomBora.chamadaParceiro;
+      await androidImpl?.createNotificationChannel(somLoja.canal);
       final androidDetails = AndroidNotificationDetails(
-        kCanalOfertasAlarme,
-        kCanalOfertasAlarmeNome,
+        somLoja.canalId,
+        somLoja.canalNome,
         channelDescription: 'Pedido novo — tap Aceitar ou Rejeitar.',
         importance: Importance.max,
         priority: Priority.max,
         playSound: true,
-        sound: const RawResourceAndroidNotificationSound('bora_alert'),
+        sound: somLoja.somAndroid,
         audioAttributesUsage: AudioAttributesUsage.alarm,
         enableVibration: true,
         category: AndroidNotificationCategory.call,
@@ -230,7 +224,7 @@ Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
         orderId.isNotEmpty ? orderId.hashCode : 9999,
         '🔔 Novo pedido — €$total',
         '$items${customer.isNotEmpty ? " • $customer" : ""}',
-        NotificationDetails(android: androidDetails, iOS: kDetalhesIosPedido),
+        NotificationDetails(android: androidDetails, iOS: somLoja.detalhesIos),
         payload: jsonEncode({'orderId': orderId, 'type': 'new_order'}),
       );
       debugPrint('[FCM BG] partner rich notif posted order=$orderId');
@@ -443,17 +437,19 @@ Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   // banner sem precisar de overlay. fullScreenIntent acorda ecrã também.
   try {
     final plugin = FlutterLocalNotificationsPlugin();
-    // [10/10] canal das ofertas v4: toca pelo volume do alarme (o v3 só
-    // vibrava com o telemóvel em Vibrar — Favor d383a09e de 09/10).
-    await garantirCanalOfertasAlarme(plugin);
+    // [10/10] toca pelo volume do alarme (o v3 só vibrava com o telemóvel
+    // em Vibrar — Favor d383a09e de 09/10). [Sons 05/12] No canal da chamada
+    // (`bora_chamada_v1`): igual ao v4, com o som novo em ciclo.
+    const somOferta = SomBora.chamada;
+    await garantirCanalDoSom(plugin, somOferta);
     final androidDetails = AndroidNotificationDetails(
-      kCanalOfertasAlarme,
-      kCanalOfertasAlarmeNome,
+      somOferta.canalId,
+      somOferta.canalNome,
       channelDescription: 'Pedido novo — tap Aceitar ou Rejeitar.',
       importance: Importance.max,
       priority: Priority.max,
       playSound: true,
-      sound: const RawResourceAndroidNotificationSound('bora_alert'),
+      sound: somOferta.somAndroid,
       audioAttributesUsage: AudioAttributesUsage.alarm,
       enableVibration: true,
       category: AndroidNotificationCategory.call,
@@ -505,7 +501,7 @@ Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
         driverEarnings: driverEarnings,
         lojaLinha: lojaLinha,
       ).corpo,
-      NotificationDetails(android: androidDetails, iOS: kDetalhesIosPedido),
+      NotificationDetails(android: androidDetails, iOS: somOferta.detalhesIos),
       payload: jsonEncode({'orderId': orderId, 'type': 'new_order_offer'}),
     );
     debugPrint('[BORA-OFFER] rich offer notif posted order=$orderId');
@@ -591,47 +587,71 @@ const Set<String> fasesAvisadasPeloServidor = {
   'delivered',
 };
 
-/// Mostra o teste do toque: exactamente a mecânica de uma oferta (canal v4 a
-/// tocar pelo volume do alarme, em ciclo, ecrã inteiro), durante o tempo que
-/// o servidor mandar (30 s por defeito). Corre em qualquer isolate.
+/// Mostra o teste do toque. Sem `som` no pedido (ou com uma das duas
+/// chamadas) é exactamente a mecânica de uma oferta: canal a tocar pelo volume
+/// do alarme, em ciclo, ecrã inteiro, durante o tempo que o servidor mandar
+/// (30 s por defeito). Com um dos sons curtos (painel "Sons do app") sai um
+/// aviso normal no canal desse som: toca uma vez e fica na barra.
+/// Corre em qualquer isolate.
 @pragma('vm:entry-point')
 Future<void> mostrarTesteDoToque(Map<String, dynamic> data) async {
   try {
     final plugin = FlutterLocalNotificationsPlugin();
-    await garantirCanalOfertasAlarme(plugin);
+    final som = SomBora.daChave(data['som']) ?? SomBora.chamada;
+    await garantirCanalDoSom(plugin, som);
     final title = data['title']?.toString() ?? '🔔 Teste do toque';
     final body = data['body']?.toString() ??
-        'É assim que uma oferta vai tocar. Pára sozinho daqui a 30 segundos.';
-    final androidDetails = AndroidNotificationDetails(
-      kCanalOfertasAlarme,
-      kCanalOfertasAlarmeNome,
-      channelDescription: 'Teste do toque das ofertas.',
-      importance: Importance.max,
-      priority: Priority.max,
-      playSound: true,
-      sound: const RawResourceAndroidNotificationSound('bora_alert'),
-      audioAttributesUsage: AudioAttributesUsage.alarm,
-      enableVibration: true,
-      category: AndroidNotificationCategory.call,
-      fullScreenIntent: true,
-      ongoing: true,
-      autoCancel: true,
-      onlyAlertOnce: false,
-      additionalFlags: Int32List.fromList(<int>[4]),
-      timeoutAfter:
-          msAteFimDaOferta(data['offerExpiresAt']?.toString(), semPrazo: 30000),
-      visibility: fln.NotificationVisibility.public,
-      ticker: title,
-      styleInformation: BigTextStyleInformation(body, contentTitle: title),
-    );
+        (som.alarme
+            ? 'É assim que uma oferta vai tocar. Pára sozinho daqui a 30 segundos.'
+            : 'É assim que este aviso vai tocar.');
+    final androidDetails = som.alarme
+        ? AndroidNotificationDetails(
+            som.canalId,
+            som.canalNome,
+            channelDescription: 'Teste do toque das ofertas.',
+            importance: Importance.max,
+            priority: Priority.max,
+            playSound: true,
+            sound: som.somAndroid,
+            audioAttributesUsage: AudioAttributesUsage.alarm,
+            enableVibration: true,
+            category: AndroidNotificationCategory.call,
+            fullScreenIntent: true,
+            ongoing: true,
+            autoCancel: true,
+            onlyAlertOnce: false,
+            additionalFlags: Int32List.fromList(<int>[4]),
+            timeoutAfter: msAteFimDaOferta(data['offerExpiresAt']?.toString(),
+                semPrazo: 30000),
+            visibility: fln.NotificationVisibility.public,
+            ticker: title,
+            styleInformation:
+                BigTextStyleInformation(body, contentTitle: title),
+          )
+        : AndroidNotificationDetails(
+            som.canalId,
+            som.canalNome,
+            channelDescription: 'Teste dos sons do Bora.',
+            importance: Importance.high,
+            priority: Priority.high,
+            playSound: true,
+            sound: som.somAndroid,
+            enableVibration: true,
+            autoCancel: true,
+            onlyAlertOnce: false,
+            visibility: fln.NotificationVisibility.public,
+            ticker: title,
+            styleInformation:
+                BigTextStyleInformation(body, contentTitle: title),
+          );
     await plugin.show(
       kTipoTesteToque.hashCode,
       title,
       body,
-      NotificationDetails(android: androidDetails, iOS: kDetalhesIosPedido),
+      NotificationDetails(android: androidDetails, iOS: som.detalhesIos),
       payload: jsonEncode({'type': kTipoTesteToque}),
     );
-    debugPrint('[BORA-TOQUE] teste do toque mostrado (canal $kCanalOfertasAlarme)');
+    debugPrint('[BORA-TOQUE] teste do toque mostrado (canal ${som.canalId})');
   } catch (e) {
     debugPrint('[BORA-TOQUE] teste do toque falhou: $e');
   }
@@ -775,7 +795,8 @@ void _onLocalNotifTap(NotificationResponse response) {
     // [Estafeta web 2026-09-16] Tocar no aviso de pedido atribuído/reservado/
     // retirado (ou "ficaste desligado") abre a app e manda o ecrã do estafeta
     // reler os pedidos — o pedido novo aparece sem esperar pelo polling.
-    if (_kDriverAssignmentTypes.contains(data['type'])) {
+    if (_kDriverAssignmentTypes.contains(data['type']) ||
+        kTiposAvisoNovoEstafeta.contains(data['type'])) {
       NotificationService.driverOrdersReload
           ?.call(data['orderId']?.toString() ?? '');
       return;
@@ -1445,16 +1466,17 @@ Future<void> postWakeActivityNotification({
 }) async {
   try {
     final plugin = FlutterLocalNotificationsPlugin();
-    // [10/10] canal das ofertas v4 (volume do alarme).
-    await garantirCanalOfertasAlarme(plugin);
+    // [10/10] volume do alarme. [Sons 05/12] canal da chamada.
+    const somOferta = SomBora.chamada;
+    await garantirCanalDoSom(plugin, somOferta);
     final androidDetails = AndroidNotificationDetails(
-      kCanalOfertasAlarme,
-      kCanalOfertasAlarmeNome,
+      SomBora.chamada.canalId,
+      somOferta.canalNome,
       channelDescription: 'Wake Activity para mostrar SOBREPOSIÇÃO.',
       importance: Importance.max,
       priority: Priority.max,
       playSound: true,
-      sound: const RawResourceAndroidNotificationSound('bora_alert'),
+      sound: somOferta.somAndroid,
       audioAttributesUsage: AudioAttributesUsage.alarm,
       enableVibration: true,
       // fullScreenIntent: acorda ecrã + lança MainActivity (não é CallStyle).
@@ -1492,7 +1514,7 @@ Future<void> postWakeActivityNotification({
         driverEarnings: driverEarnings,
         lojaLinha: lojaLinha,
       ).corpo,
-      NotificationDetails(android: androidDetails, iOS: kDetalhesIosPedido),
+      NotificationDetails(android: androidDetails, iOS: somOferta.detalhesIos),
       payload: jsonEncode({'orderId': orderId, 'type': 'new_order_offer'}),
     );
     debugPrint('[BORA-OFFER] postWakeActivityNotification posted order=$orderId');
@@ -1636,6 +1658,17 @@ const Set<String> _kDriverAssignmentTypes = <String>{
   'order_unassigned',
   'driver_offline',
   'driver_wake',
+};
+
+/// [Sons 05/12/2026 · B6] Avisos novos ao estafeta pela mesma Edge
+/// (`notify-driver-assigned`): pedido pronto na loja e gorjeta recebida. Vêm
+/// com bloco `notification`: em segundo plano é o sistema que os mostra (por
+/// isso NÃO entram em `_kPersistentCategoryTypes` — ficavam a dobrar); com a
+/// app aberta ninguém os mostra e desenham-se aqui, com o som da tabela.
+@visibleForTesting
+const Set<String> kTiposAvisoNovoEstafeta = <String>{
+  'order_ready',
+  'tip_received',
 };
 
 // ══ RESERVA AGENDADA (2026-08-19) ═══════════════════════════════════════════
@@ -2010,6 +2043,7 @@ Future<void> _showPersistentCategoryNotification(RemoteMessage message) async {
     final id = data['orderId']?.toString() ?? '';
     await _showPersistentStatusNotification(
       type: type,
+      dados: data,
       title: data['title']?.toString() ?? notif?.title ?? 'Farmácia',
       body: data['body']?.toString() ?? notif?.body ?? '',
       notificationId: (id.isEmpty ? type : id).hashCode,
@@ -2022,6 +2056,7 @@ Future<void> _showPersistentCategoryNotification(RemoteMessage message) async {
       final rideId = data['rideId']?.toString() ?? '';
       await _showPersistentStatusNotification(
         type: type,
+        dados: data,
         title: data['title']?.toString() ?? notif?.title ?? '🚗 Corrida',
         body: data['body']?.toString() ?? notif?.body ?? '',
         notificationId: rideId.isNotEmpty ? rideId.hashCode : type.hashCode,
@@ -2037,6 +2072,7 @@ Future<void> _showPersistentCategoryNotification(RemoteMessage message) async {
       }
       await _showPersistentStatusNotification(
         type: type,
+        dados: data,
         title: data['title']?.toString() ?? '🚗 Corrida',
         body: data['body']?.toString() ?? '',
         // id próprio (≠ do da oferta) para não apagar nem ser apagada por ela.
@@ -2068,6 +2104,7 @@ Future<void> _showPersistentCategoryNotification(RemoteMessage message) async {
       }
       await _showPersistentStatusNotification(
         type: type,
+        dados: data,
         title: textoLimpeza.titulo,
         body: textoLimpeza.corpo,
         notificationId: bookingId.isNotEmpty ? bookingId.hashCode : type.hashCode,
@@ -2100,6 +2137,7 @@ Future<void> _showPersistentCategoryNotification(RemoteMessage message) async {
       }
       await _showPersistentStatusNotification(
         type: type,
+        dados: data,
         title: textoLavagem.titulo,
         body: textoLavagem.corpo,
         notificationId: bookingId.isNotEmpty ? bookingId.hashCode : type.hashCode,
@@ -2129,6 +2167,7 @@ Future<void> _showPersistentCategoryNotification(RemoteMessage message) async {
       }
       await _showPersistentStatusNotification(
         type: type,
+        dados: data,
         title: textoCasa.titulo,
         body: textoCasa.corpo,
         notificationId: bookingId.isNotEmpty ? bookingId.hashCode : type.hashCode,
@@ -2144,6 +2183,7 @@ Future<void> _showPersistentCategoryNotification(RemoteMessage message) async {
       final sender = data['sender_name']?.toString() ?? '';
       await _showPersistentStatusNotification(
         type: type,
+        dados: data,
         title: sender.isNotEmpty
             ? '💬 $sender'
             : notif?.title ?? '💬 Mensagem da corrida',
@@ -2164,6 +2204,7 @@ Future<void> _showPersistentCategoryNotification(RemoteMessage message) async {
       final semana = data['week_start']?.toString() ?? '';
       await _showPersistentStatusNotification(
         type: type,
+        dados: data,
         title: data['title']?.toString() ??
             (type == 'settlement_receipt'
                 ? 'Acerto da semana'
@@ -2186,6 +2227,7 @@ Future<void> _showPersistentCategoryNotification(RemoteMessage message) async {
           data['ref']?.toString() ?? data['crosstalk_id']?.toString() ?? '';
       await _showPersistentStatusNotification(
         type: type,
+        dados: data,
         title: data['title']?.toString() ?? notif?.title ?? '🔴 Bora Admin',
         body: data['body']?.toString() ?? notif?.body ?? '',
         notificationId: ref.isNotEmpty ? ref.hashCode : type.hashCode,
@@ -2208,6 +2250,7 @@ Future<void> _showPersistentCategoryNotification(RemoteMessage message) async {
       final pedidoLembrete = data['orderId']?.toString() ?? '';
       await _showPersistentStatusNotification(
         type: type,
+        dados: data,
         title: data['title']?.toString() ??
             notif?.title ??
             'Hora de começar o pedido',
@@ -2232,6 +2275,7 @@ Future<void> _showPersistentCategoryNotification(RemoteMessage message) async {
       final reservaId = data['orderId']?.toString() ?? '';
       await _showPersistentStatusNotification(
         type: type,
+        dados: data,
         title: data['title']?.toString() ??
             notif?.title ??
             (urgenteReserva ? '🔔 Nova reserva de mesa' : 'Reserva cancelada'),
@@ -2261,6 +2305,7 @@ Future<void> _showPersistentCategoryNotification(RemoteMessage message) async {
           '';
       await _showPersistentStatusNotification(
         type: type,
+        dados: data,
         title: data['title']?.toString() ??
             notif?.title ??
             switch (type) {
@@ -2297,6 +2342,7 @@ Future<void> _showPersistentCategoryNotification(RemoteMessage message) async {
       if (notif == null) {
         await _showPersistentStatusNotification(
           type: type,
+          dados: data,
           title: data['title']?.toString() ?? 'Estás ligado, mas sem sinal',
           body: data['body']?.toString() ?? '',
           notificationId: type.hashCode,
@@ -2312,6 +2358,10 @@ Future<void> _showPersistentCategoryNotification(RemoteMessage message) async {
     case 'order_preassigned':
     case 'order_unassigned':
     case 'driver_offline':
+    // [Sons 05/12/2026 · B6] Pedido pronto na loja e gorjeta recebida: só
+    // chegam aqui com a app aberta (ver `kTiposAvisoNovoEstafeta`).
+    case 'order_ready':
+    case 'tip_received':
       // [Estafeta web 2026-09-16] Data-only (título e corpo em `data`).
       // Atribuição e reserva usam o canal urgente v3 (é trabalho a chegar);
       // "retirado" e "ficaste desligado" são informação — canal normal.
@@ -2319,6 +2369,7 @@ Future<void> _showPersistentCategoryNotification(RemoteMessage message) async {
       final urgente = type == 'order_reassigned' || type == 'order_preassigned';
       await _showPersistentStatusNotification(
         type: type,
+        dados: data,
         title: data['title']?.toString() ??
             notif?.title ??
             (type == 'driver_offline' ? 'Ficaste desligado' : 'Pedido'),
@@ -2336,6 +2387,7 @@ Future<void> _showPersistentCategoryNotification(RemoteMessage message) async {
       final ratingId = data['rating_id']?.toString() ?? '';
       await _showPersistentStatusNotification(
         type: type,
+        dados: data,
         title: notif?.title ?? '⭐ Avaliação baixa',
         body: notif?.body ?? '',
         notificationId: ratingId.isNotEmpty ? ratingId.hashCode : type.hashCode,
@@ -2350,6 +2402,7 @@ Future<void> _showPersistentCategoryNotification(RemoteMessage message) async {
           notifTitle: notif?.title, notifBody: notif?.body);
       await _showPersistentStatusNotification(
         type: type,
+        dados: data,
         title: aviso.title,
         body: aviso.body,
         notificationId: aviso.notificationId,
@@ -2362,6 +2415,7 @@ Future<void> _showPersistentCategoryNotification(RemoteMessage message) async {
       final restaurantId = data['restaurantId']?.toString() ?? '';
       await _showPersistentStatusNotification(
         type: type,
+        dados: data,
         title: data['title']?.toString() ?? notif?.title ?? '🏪 A tua loja',
         body: data['body']?.toString() ?? notif?.body ?? '',
         notificationId: ('status_change:$restaurantId').hashCode,
@@ -2372,6 +2426,7 @@ Future<void> _showPersistentCategoryNotification(RemoteMessage message) async {
       final orderId = data['order_id']?.toString() ?? '';
       await _showPersistentStatusNotification(
         type: type,
+        dados: data,
         title: notif?.title ?? '✅ Compra finalizada',
         body: notif?.body ?? '',
         notificationId: orderId.isNotEmpty ? orderId.hashCode : type.hashCode,
@@ -2383,6 +2438,7 @@ Future<void> _showPersistentCategoryNotification(RemoteMessage message) async {
       final orderId = data['order_id']?.toString() ?? '';
       await _showPersistentStatusNotification(
         type: type,
+        dados: data,
         title: notif?.title ?? '💶 Reembolso pendente',
         body: notif?.body ?? '',
         notificationId: orderId.isNotEmpty ? orderId.hashCode : type.hashCode,
@@ -2411,7 +2467,27 @@ Future<void> _showPersistentStatusNotification({
   // Importance.max + som, sem o loop insistente do canal de ofertas v3.
   String? channelOverride,
   String? channelNameOverride,
+  // [Sons 05/12] Os dados do push (`som`, `kind`, `status`) para escolher o
+  // som da tabela. Sem eles decide-se só pelo `type`.
+  Map<String, dynamic>? dados,
 }) async {
+  // [Sons 05/12/2026] Cada aviso no canal do seu som. O TVDE (fechado) e o
+  // canal próprio do admin devolvem `null` e seguem pelo caminho antigo.
+  final somDaTabela = channelOverride != null
+      ? null
+      : somDoPush(dados ?? const <String, dynamic>{}, tipo: type);
+  if (somDaTabela != null) {
+    await _mostrarEstadoComSom(
+      som: somDaTabela,
+      urgent: urgent,
+      type: type,
+      title: title,
+      body: body,
+      notificationId: notificationId,
+      payload: payload,
+    );
+    return;
+  }
   // [10/10] `urgent` (trabalho a chegar: marcação nova, estafeta pré-atribuído)
   // vai no canal das ofertas v4, a tocar pelo volume do alarme, EM CICLO e com
   // ecrã inteiro — antes dizia "som em loop" mas tocava uma vez só.
@@ -2483,6 +2559,67 @@ Future<void> _showPersistentStatusNotification({
         '[NotificationService] persistent notif posted type=$type id=$notificationId');
   } catch (e) {
     debugPrint('[NotificationService] persistent notif error type=$type: $e');
+  }
+}
+
+/// [Sons 05/12/2026] O toque de um aviso persistente: `urgent` (trabalho a
+/// chegar) toca sempre uma das duas chamadas, em ciclo; os outros tocam o som
+/// curto da tabela, uma vez. Uma chamada nunca toca em ciclo sem `urgent`.
+SomBora toqueDoAvisoPersistente(SomBora som, {required bool urgent}) {
+  if (urgent) return som.alarme ? som : SomBora.chamada;
+  return som.alarme ? SomBora.aviso : som;
+}
+
+/// [Sons 05/12/2026] O mesmo aviso persistente de sempre, no canal do som da
+/// tabela (`bora_<som>_v1`) e com o `.caf` certo no iPhone.
+@pragma('vm:entry-point')
+Future<void> _mostrarEstadoComSom({
+  required SomBora som,
+  required bool urgent,
+  required String type,
+  required String title,
+  required String body,
+  required int notificationId,
+  required Map<String, String> payload,
+}) async {
+  final toque = toqueDoAvisoPersistente(som, urgent: urgent);
+  final alarme = toque.alarme;
+  try {
+    final plugin = FlutterLocalNotificationsPlugin();
+    await garantirCanalDoSom(plugin, toque);
+    final androidDetails = AndroidNotificationDetails(
+      toque.canalId,
+      toque.canalNome,
+      channelDescription: 'Toca para abrir.',
+      importance: alarme ? Importance.max : Importance.high,
+      priority: alarme ? Priority.max : Priority.high,
+      playSound: true,
+      sound: toque.somAndroid,
+      audioAttributesUsage: toque.usoAndroid,
+      enableVibration: true,
+      category: alarme
+          ? AndroidNotificationCategory.call
+          : AndroidNotificationCategory.status,
+      fullScreenIntent: alarme,
+      additionalFlags: alarme ? Int32List.fromList(<int>[4]) : null,
+      timeoutAfter: alarme ? 90000 : null,
+      ongoing: true,
+      autoCancel: false,
+      onlyAlertOnce: false,
+      visibility: fln.NotificationVisibility.public,
+      styleInformation: BigTextStyleInformation(body, contentTitle: title),
+    );
+    await plugin.show(
+      notificationId,
+      title,
+      body,
+      NotificationDetails(android: androidDetails, iOS: toque.detalhesIos),
+      payload: jsonEncode({'type': type, ...payload}),
+    );
+    debugPrint('[NotificationService] aviso posto type=$type '
+        'canal=${toque.canalId} id=$notificationId');
+  } catch (e) {
+    debugPrint('[NotificationService] aviso com som falhou type=$type: $e');
   }
 }
 
@@ -2758,12 +2895,13 @@ class NotificationService {
         if (type == 'new_order_offer') {
           // O ecrã do estafeta já faz polling à oferta e abre o cartão com
           // contagem e som; aqui só se garante que nunca chega em silêncio.
-          _sound.playOnce();
+          _tocarCurto(msg.data);
           driverOrdersReload?.call(msg.data['orderId']?.toString() ?? '');
           return;
         }
-        if (_kDriverAssignmentTypes.contains(type)) {
-          _sound.playOnce();
+        if (_kDriverAssignmentTypes.contains(type) ||
+            kTiposAvisoNovoEstafeta.contains(type)) {
+          _tocarCurto(msg.data);
           driverOrdersReload?.call(msg.data['orderId']?.toString() ?? '');
           final ctx = navigatorKey.currentContext;
           if (ctx != null) {
@@ -3033,7 +3171,7 @@ class NotificationService {
       // delivery pode sobrepor levemente o som do card (aceitável — o objetivo
       // é NUNCA silêncio; um beep curto sobre o loop é imperceptível).
       if (type == 'new_order_offer') {
-        _sound.playOnce();
+        _tocarCurto(msg.data);
         return;
       }
       if (type == 'chat') {
@@ -3086,7 +3224,8 @@ class NotificationService {
       }
       // [Estafeta web 2026-09-16] Pedido passado/reservado/retirado com a app
       // aberta: posta a persistente E manda o ecrã do estafeta reler já.
-      if (_kDriverAssignmentTypes.contains(type)) {
+      if (_kDriverAssignmentTypes.contains(type) ||
+          kTiposAvisoNovoEstafeta.contains(type)) {
         unawaited(_showPersistentCategoryNotification(msg));
         driverOrdersReload?.call(msg.data['orderId']?.toString() ?? '');
         return;
@@ -3113,7 +3252,7 @@ class NotificationService {
       if (type == kTipoAjustePeso) {
         AjustesPesoService.avisarNovoAjuste(
             msg.data['orderId']?.toString() ?? '');
-        _sound.playOnce();
+        _tocarCurto(msg.data);
         return;
       }
       // [08/11/2026 · m1-dinheiro-favores] "Aprova o preço do teu Favor" com a
@@ -3136,7 +3275,7 @@ class NotificationService {
         unawaited(_showPersistentCategoryNotification(msg));
         return;
       }
-      _sound.playOnce();
+      _tocarCurto(msg.data);
     });
 
     // Notification tap while app was in background.
@@ -3939,6 +4078,16 @@ class NotificationService {
     }
   }
 
+  /// [Sons 05/12/2026] Som curto de um aviso com a app aberta, pela tabela.
+  /// As duas chamadas (24 s) nunca tocam por aqui: quem as toca em ciclo é o
+  /// cartão da oferta ou a notificação — aqui sairiam por cima, sem ninguém
+  /// para as parar. O TVDE (fechado) fica com o bip de sempre.
+  void _tocarCurto(Map<String, dynamic> dados) {
+    final som = somDoPush(dados);
+    _sound.playOnce(
+        som: som == null ? null : (som.alarme ? SomBora.aviso : som));
+  }
+
   void _showChatBanner(RemoteMessage message) {
     final overlayState = navigatorKey.currentState?.overlay;
     if (overlayState == null) return;
@@ -3968,7 +4117,8 @@ class NotificationService {
       ),
     );
     overlayState.insert(entry);
-    SystemSound.play(SystemSoundType.click);
+    // [Sons 05/12] O chat tem som próprio (antes era o clique do sistema).
+    _sound.playOnce(som: SomBora.mensagem);
   }
 
   /// Abre a conversa a partir do TAP numa notificação de chat (app em

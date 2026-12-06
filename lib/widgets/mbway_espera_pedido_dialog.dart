@@ -89,6 +89,31 @@ MbwayFimEspera? mbwayFimDoEstado(String? estado) {
   }
 }
 
+/// achado-41 (05/12/2026): o pedido já está fechado no servidor (cancelado sem cobrança,
+/// ou pago tarde e devolvido)? Quem abriu a janela NÃO o manda cancelar outra vez: o
+/// servidor respondia 409 e o cliente lia "não conseguimos cancelar por falta de rede".
+bool mbwayJaFechadoNoServidor(MbwayFimEspera? fim) =>
+    fim == MbwayFimEspera.pedidoCancelado || fim == MbwayFimEspera.devolvido;
+
+/// achado-41: o que dizer ao cliente quando a espera acaba sem pagamento e se sabe
+/// porquê. `null` = não se sabe o motivo certo (tempo esgotado, desistiu): fica a frase
+/// geral de quem abriu a janela.
+String? mbwayMotivoDoFim(MbwayFimEspera? fim) {
+  switch (fim) {
+    case MbwayFimEspera.devolvido:
+      return 'O pagamento MB WAY entrou tarde e foi devolvido: o dinheiro volta à tua conta.'.tr;
+    case MbwayFimEspera.pedidoCancelado:
+      return 'O pagamento foi cancelado e não foi cobrado nada.'.tr;
+    case MbwayFimEspera.recusado:
+      return 'O pagamento foi recusado na app MB WAY.'.tr;
+    case MbwayFimEspera.pago:
+    case MbwayFimEspera.tempoEsgotado:
+    case MbwayFimEspera.desistiu:
+    case null:
+      return null;
+  }
+}
+
 /// 235 → "3:55". A contagem em minutos lê-se melhor do que "235 s".
 String mbwayTempoRestante(int segundos) {
   final s = segundos < 0 ? 0 : segundos;

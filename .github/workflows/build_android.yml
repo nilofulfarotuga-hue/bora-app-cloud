@@ -278,6 +278,16 @@ jobs:
         # compara o instalado com app_latest_version_code (build local = 0 = silencio).
         run: flutter build appbundle --release --dart-define-from-file=.dart_defines --dart-define=BORA_VERSION_CODE=${{ steps.bump.outputs.new_code }} --no-tree-shake-icons
 
+      # achado-47 (05/12/2026): a Play avisa desde 17/11 que a app pode falhar em
+      # telemóveis com páginas de memória de 16 KB. Este passo só LÊ o pacote que
+      # acabou de ser compilado e diz quais bibliotecas nativas de 64 bits ainda
+      # não estão alinhadas a 16 KB. Não trava a publicação (continue-on-error):
+      # é o relatório para saber que plugin atualizar.
+      - name: Relatório — bibliotecas nativas e páginas de 16 KB
+        continue-on-error: true
+        run: |
+          python3 .github/scripts/android_alinhamento_16kb.py build/app/outputs/bundle/release/app-release.aab | tee -a "$GITHUB_STEP_SUMMARY"
+
       # 11. Upload para Google Play — Teste FECHADO ('alpha') + Teste INTERNO ('internal').
       #     'alpha' e' o track ligado ao grupo bora-app-testers@googlegroups.com (os 12
       #     testadores do requisito 12×14 dias).

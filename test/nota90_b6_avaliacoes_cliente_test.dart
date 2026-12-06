@@ -1563,4 +1563,17 @@ void main() {
       expect(item.matches('moderação'), isTrue);
     });
   });
+  test('B6: a página da loja abre as avaliações pela nota e mostra o "Mais gostado" no prato', () {
+    final menu = File('lib/screens/restaurant_menu_screen.dart').readAsStringSync();
+    // A nota do cabeçalho é o widget que abre a página (com o interruptor
+    // desligado desenha só a nota), não o chip mudo de antes.
+    expect(menu, contains('NotaLojaAvaliacoes('));
+    expect(menu, contains('total: model!.ratingsCount'));
+    expect(menu, isNot(contains('icon: Icons.star_rounded,\n                  label: rating.toStringAsFixed(1)')));
+    // Sem avaliações carregadas, a média que já vem com a loja.
+    expect(menu, contains('store.avgRatingFor(model!.id) ?? model!.avgRating'));
+    // A etiqueta vai no cartão do prato, com a loja do próprio produto.
+    expect(menu, contains('EtiquetaMaisGostadoSe('));
+    expect(menu, contains('restaurantId: product.restaurantId,\n                          productId: product.id'));
+  });
 }

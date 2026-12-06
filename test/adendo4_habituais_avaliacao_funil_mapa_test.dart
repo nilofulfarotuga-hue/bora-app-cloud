@@ -459,6 +459,8 @@ void main() {
         InterruptoresApp.ordenarLojas,
         // 05/12/2026 (nota-90 B11): pedido em curso no ecrã bloqueado (Android).
         InterruptoresApp.pedidoEcraBloqueado,
+        // 06/12/2026 (nota-90 b1): Apple Pay na folha do cartão do iPhone.
+        InterruptoresApp.applePay,
       };
       expect(kInterruptoresApp, doCodigo);
     });

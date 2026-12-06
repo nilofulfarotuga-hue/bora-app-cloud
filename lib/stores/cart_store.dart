@@ -438,6 +438,14 @@ class CartStore extends ChangeNotifier {
     return (quoteDoCarrinho?['checkin_desconto'] as num?)?.toDouble() ?? 0;
   }
 
+  /// Prémio do cartão de fidelidade da loja que o servidor vai descontar
+  /// neste pedido (EUR). Vem do `quote_order_pricing`
+  /// (`cartao_fidelidade_desconto_cents`); sem quote = 0.
+  double get cartaoFidelidadeDesconto {
+    final v = quoteDoCarrinho?['cartao_fidelidade_desconto_cents'];
+    return v is num && v > 0 ? v / 100.0 : 0;
+  }
+
   /// Quanto falta (cêntimos) para o vale descontar. 0 quando já desconta.
   int get checkinDescontoFaltaCents {
     if (_checkinValeId == null) return 0;
@@ -1031,6 +1039,7 @@ class CartStore extends ChangeNotifier {
       // O total do servidor já vem com o desconto tirado; a linha é só para
       // o cliente ver de onde vem a diferença.
       descontoPremio: eFavor ? 0 : checkinDesconto,
+      descontoCartaoLoja: eFavor ? 0 : cartaoFidelidadeDesconto,
     );
   }
 
@@ -2054,6 +2063,7 @@ class ResumoDoCarrinho {
     required this.total,
     required this.doServidor,
     this.descontoPremio = 0,
+    this.descontoCartaoLoja = 0,
     this.depositoUnidades = 0,
     this.depositoCents = 0,
     this.embalagemDaLoja = false,
@@ -2075,6 +2085,18 @@ class ResumoDoCarrinho {
 
   /// Prémio Bora Todo Dia (desconto do check-in) já tirado ao [total], EUR.
   final double descontoPremio;
+
+  /// Prémio do cartão de fidelidade da loja (05/12/2026, B4), EUR. NÃO está
+  /// tirado ao [total]: como o saldo e os tokens, sai do valor a pagar
+  /// (`charge_total` do servidor). A loja paga-o no acerto.
+  final double descontoCartaoLoja;
+
+  /// O prémio do cartão que cabe no que falta pagar (o servidor faz o mesmo
+  /// corte: nunca desconta mais do que o que há para pagar).
+  double cartaoLojaQueCabe(double restoAPagar) {
+    if (descontoCartaoLoja <= 0 || restoAPagar <= 0) return 0;
+    return descontoCartaoLoja < restoAPagar ? descontoCartaoLoja : restoAPagar;
+  }
 
   final double subtotal;
   final double taxaServico;

@@ -30,6 +30,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_stripe/flutter_stripe.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../config/ios_launch_flags.dart';
 import 'platform_tag_service.dart';
 import 'stripe_contas.dart';
 
@@ -150,7 +151,9 @@ Future<void> apresentarFolhaCartao(
     }
   }
 
-  // 2) Preparar a folha, com tempo limite.
+  // 2) Preparar a folha, com tempo limite. Antes, o Apple Pay segue o
+  // interruptor do painel lido agora (nota-90 b1, 06/12/2026).
+  parametros = await comApplePayAtual(parametros);
   try {
     await Stripe.instance
         .initPaymentSheet(paymentSheetParameters: parametros)

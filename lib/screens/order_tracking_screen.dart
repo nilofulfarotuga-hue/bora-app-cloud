@@ -27,6 +27,7 @@ import '../widgets/foto_prova_entrega.dart';
 import '../widgets/fatura_nif_pedido.dart';
 import '../widgets/partilhar_localizacao_card.dart';
 import '../widgets/partilhar_seguimento.dart';
+import '../widgets/presente_pedido.dart';
 import '../widgets/pedido_agendado_aviso.dart';
 // M10 2.12 (09/11/2026): mesmo texto de prazo do diálogo de reembolso.
 import '../widgets/refund_choice_dialog.dart'
@@ -62,8 +63,10 @@ import 'chat_screen.dart';
 import 'rating_screen.dart';
 
 import '../l10n/tr.dart';
+import '../widgets/cartao_fidelidade.dart';
 import '../utils/conta_curta_dinheiro.dart';
 import '../utils/euros.dart';
+import '../widgets/promessa_entrega_widgets.dart';
 
 class OrderTrackingScreen extends StatefulWidget {
   const OrderTrackingScreen({super.key, required this.order});
@@ -854,6 +857,9 @@ class _BottomCardState extends State<_BottomCard> {
                     metodoPagamento: order.paymentMethod),
                 // ── NIF que não ficou na fatura: "Tentar de novo" ────────
                 FaturaNifAviso(order: order),
+                // ── nota-90 B14: é um presente — partilhar o link ────────
+                PresenteDoPedidoCartao(
+                    key: ValueKey('presente_${order.id}'), order: order),
                 // ── Order code + status ──────────────────────────────────
                 Row(
                   children: [
@@ -999,6 +1005,15 @@ class _BottomCardState extends State<_BottomCard> {
                         driverPos: widget.driverPos),
                   ),
                 ],
+                // nota-90 · B15: a hora PROMETIDA (gravada no servidor quando o
+                // pedido foi feito), a nova hora se a loja pediu mais tempo e
+                // o pedido de desculpa se chegou atrasado. Sem TEMPOS JUSTOS
+                // ligados (ou pedido sem promessa) não desenha nada.
+                if (order.scheduledFor == null)
+                  AvisoPromessaPedido(
+                    orderId: order.id,
+                    entregue: order.status == OrderStatus.delivered,
+                  ),
                 // Festas "na hora" aceite com tempo: mostrar o prazo anunciado.
                 if (order.scheduledFor == null &&
                     order.status == OrderStatus.preparing &&
@@ -1415,6 +1430,15 @@ class _BottomCardState extends State<_BottomCard> {
                             label: 'Desconto de tokens'.tr,
                             value: -(order.tokensAppliedValueCents / 100),
                             isDiscount: true),
+                      // 05/12/2026 (B4): prémio do cartão da loja descontado
+                      // neste pedido; e, entregue, quantas compras faltam.
+                      if (order.menuCreditAppliedCents > 0)
+                        PremioDoPedidoLinha(
+                            orderId: order.id, paraCliente: true),
+                      if (order.status == OrderStatus.delivered &&
+                          (order.restaurantId ?? '').isNotEmpty)
+                        CartaoFidelidadeClienteBanner(
+                            restaurantId: order.restaurantId!),
                       if (pagoPorCartaoOuMbWay(order) case final pago?)
                         _SummaryRow(
                             key: const Key('linha_pago'),

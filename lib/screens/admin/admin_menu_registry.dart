@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../config/app_colors.dart';
 import '../../utils/search_text.dart' show normalizarPesquisa;
 
+import 'admin_apple_pay_screen.dart';
 import 'admin_order_edits_screen.dart';
 import 'admin_pesquisas_sem_resultado_screen.dart';
 import 'admin_lupa_sugestoes_screen.dart';
@@ -30,7 +31,9 @@ import 'admin_businesses_screen.dart';
 import 'admin_cancellation_requests_screen.dart';
 import 'admin_autorizacao_promocoes_screen.dart';
 import 'admin_avaliacoes_lojas_screen.dart';
+import 'admin_inicio_vivo_screen.dart';
 import 'admin_notificacoes_preferencias_screen.dart';
+import 'admin_cartoes_presente_screen.dart';
 import 'admin_carrinhos_abandonados_screen.dart';
 import 'admin_cancellations_screen.dart';
 import 'admin_carwash_screen.dart';
@@ -71,6 +74,7 @@ import 'admin_encomendas_telefone_screen.dart';
 import 'admin_gorjetas_screen.dart';
 import 'admin_secretario_screen.dart';
 import 'admin_deleted_accounts_screen.dart';
+import 'admin_descobrir_screen.dart';
 import 'admin_discovery_filters_screen.dart';
 import 'admin_dispatch_settings_screen.dart';
 import 'admin_driver_approval_screen.dart';
@@ -101,6 +105,7 @@ import 'admin_crash_logs_screen.dart';
 import 'admin_espelho_fotos_screen.dart';
 import 'admin_pagamentos_presos_screen.dart';
 import 'admin_mbway_falhas_screen.dart';
+import 'admin_tempos_justos_screen.dart';
 import 'admin_stripe_contas_screen.dart';
 import 'admin_notification_failures_screen.dart';
 import 'admin_ofertas_log_screen.dart';
@@ -132,6 +137,7 @@ import 'admin_search_kpi_screen.dart';
 import 'admin_send_notification_screen.dart';
 import 'admin_service_providers_screen.dart';
 import 'admin_skill_suggestions_screen.dart';
+import 'admin_sons_app_screen.dart';
 import 'admin_stuck_reservations_screen.dart';
 import 'admin_suporte_central_screen.dart';
 import 'admin_support_stats_screen.dart';
@@ -175,6 +181,8 @@ import 'admin_promocoes_screen.dart';
 import 'admin_modo_ocupado_screen.dart';
 import 'admin_fecho_mensal_screen.dart';
 import 'admin_alergenos_screen.dart';
+import 'admin_relatorio_semanal_screen.dart';
+import 'admin_cartao_fidelidade_screen.dart';
 
 /// Registo ÚNICO do menu do painel admin (PT-BR).
 ///
@@ -515,6 +523,16 @@ List<AdminMenuSection> adminMenuSections() => [
       builder: () => const AdminMbwayFalhasScreen(),
       keywords: const ['mbway', 'mb way', 'falha', 'falhas', 'falhou', 'recusado', 'pagamento', 'alerta', 'taxa'],
     ),
+    // nota-90 B15 (05/12/2026): tempos justos por loja e garantia de pontualidade.
+    AdminMenuItem(
+      id: 'operacao_tempos_justos',
+      title: 'Tempos justos e garantia',
+      subtitle: 'Quanto cada loja demora de verdade (por dia e faixa), a promessa mostrada ao cliente, as referências, a % no horário e a garantia de pontualidade (tokens por atraso, custo do mês e teto)',
+      icon: Icons.timer_outlined,
+      color: Colors.teal.shade700,
+      builder: () => const AdminTemposJustosScreen(),
+      keywords: const ['tempo', 'tempos', 'justos', 'promessa', 'entrega', 'atraso', 'atrasado', 'pontualidade', 'garantia', 'tokens', 'mediana', 'p80', 'glovo', 'referência', 'referencia', 'teto'],
+    ),
     // nota-90 B2 (05/12/2026): fotos dos produtos copiadas para o nosso servidor.
     AdminMenuItem(
       id: 'operacao_fotos_nosso_servidor',
@@ -627,6 +645,16 @@ List<AdminMenuSection> adminMenuSections() => [
       color: AppColors.primary,
       builder: () => const AdminStripeContasScreen(),
       keywords: const ['stripe', 'conta', 'empresa', 'pessoal', 'unipessoal', 'webhook', 'chave', 'interruptor', 'tvde'],
+    ),
+    // nota-90 b1 (06/12/2026): Apple Pay na folha do cartão do iPhone.
+    AdminMenuItem(
+      id: 'dinheiro_apple_pay',
+      title: 'Apple Pay',
+      subtitle: 'Ligar ou desligar o botão Apple Pay no pagamento com cartão do iPhone e ver o estado de cada peça (Merchant ID, certificado, interruptor)',
+      icon: Icons.phone_iphone,
+      color: AppColors.primary,
+      builder: () => const AdminApplePayScreen(),
+      keywords: const ['apple', 'apple pay', 'applepay', 'iphone', 'carteira', 'wallet', 'cartao', 'merchant', 'interruptor'],
     ),
     AdminMenuItem(
       id: 'dinheiro_gorjetas',
@@ -1253,6 +1281,16 @@ List<AdminMenuSection> adminMenuSections() => [
       keywords: const ['aberto', 'agora', 'cliente', 'descoberta', 'dieta', 'filtros', 'inicial', 'pagina', 'ordenar', 'ordem', 'ordenacao', 'listas', 'lojas', 'perto', 'rapido', 'barato', 'nota'],
     ),
     AdminMenuItem(
+      id: 'clientes_descobrir',
+      title: 'Descobrir',
+      subtitle: 'Seção Descobrir da página inicial do cliente: ver as lojas que cada coleção mostra agora (a bombar hoje, bem avaliados, os da terra, baratos e bons, novos no Bora, para o frio), ligar ou desligar cada uma, marcar as lojas da terra e editar as listas prontas de mercado',
+      icon: Icons.explore_outlined,
+      color: AppColors.primary,
+      builder: () => const AdminDescobrirScreen(),
+      keywords: const ['descobrir', 'colecao', 'colecoes', 'bombar', 'avaliados', 'terra', 'baratos', 'novos', 'frio', 'listas', 'prontas', 'mercado', 'cabaz', 'pequeno-almoco', 'churrasco', 'jantar', 'cliente', 'inicial', 'pagina'],
+      badge: 'novo',
+    ),
+    AdminMenuItem(
       id: 'clientes_faixas_da_home',
       title: 'Faixas da home',
       subtitle: 'Faixas coloridas do topo da página inicial: criar, ordenar, ligar/desligar, destino, patrocínio e cliques',
@@ -1283,6 +1321,28 @@ List<AdminMenuSection> adminMenuSections() => [
       keywords: const ['notificacoes', 'notificações', 'preferencias', 'avisos', 'push', 'promocoes', 'check-in', 'checkin', 'restaurante do dia', 'favoritas', 'desligar'],
       badge: 'novo',
     ),
+    // 05/12/2026 (nota-90 B14): pedido enviado como presente e cartão-presente.
+    AdminMenuItem(
+      id: 'clientes_presentes_cartoes_presente',
+      title: 'Presentes e cartões-presente',
+      subtitle: 'Cartões-presente vendidos, resgatados, por resgatar e expirados por mês; ver um cartão, anular e pedir devolução; pedidos enviados como presente (apagar os dados de quem recebe); ligar/desligar e mudar valores e limites',
+      icon: Icons.card_giftcard,
+      color: AppColors.primary,
+      builder: () => const AdminCartoesPresenteScreen(),
+      keywords: const ['presente', 'presentes', 'cartao', 'cartão', 'cartao-presente', 'gift', 'gift card', 'vale', 'oferta', 'oferecer', 'resgatar', 'resgate', 'devolucao', 'reembolso', 'passivo', 'validade'],
+      badge: 'novo',
+    ),
+    // 05/12/2026 (nota-90 B10): página inicial viva e pessoal.
+    AdminMenuItem(
+      id: 'clientes_inicio_vivo',
+      title: 'Página inicial viva',
+      subtitle: 'A página inicial do cliente muda com a hora, o tempo na Guarda e os eventos: ver o que mostra em cada horário, editar eventos e ligar/desligar tempo, eventos e "Para ti"',
+      icon: Icons.wb_twilight_outlined,
+      color: AppColors.primary,
+      builder: () => const AdminInicioVivoScreen(),
+      keywords: const ['pagina inicial', 'página inicial', 'home', 'inicio', 'início', 'viva', 'tempo', 'clima', 'chuva', 'frio', 'calor', 'eventos', 'feriados', 'feriado', 'dia especial', 'para ti', 'saudacao', 'bom dia', 'horario'],
+      badge: 'novo',
+    ),
     ],
   ),
   AdminMenuSection(
@@ -1300,6 +1360,27 @@ List<AdminMenuSection> adminMenuSections() => [
       color: Colors.purple,
       builder: () => const AdminPartnersScreen(),
       keywords: const ['dados', 'desligar', 'editar', 'ligar', 'lojas', 'parceiros', 'restaurantes'],
+    ),
+    // 05/12/2026 (parceiros-fidelidade-relatorio): relatório de segunda e cartão de fidelidade.
+    AdminMenuItem(
+      id: 'parceiros_relatorio_semanal',
+      title: 'Relatório semanal ao parceiro',
+      subtitle: 'Resumo de segunda às 9h (pedidos, vendas, acerto, prato mais vendido, dica): ver a última mensagem de cada loja, pré-visualizar, reenviar, ligar e desligar',
+      icon: Icons.mark_email_read_outlined,
+      color: Colors.purple,
+      builder: () => const AdminRelatorioSemanalScreen(),
+      keywords: const ['relatorio', 'relatório', 'semanal', 'segunda', 'resumo', 'email', 'whatsapp', 'parceiro', 'dica', 'reenviar'],
+      badge: 'novo',
+    ),
+    AdminMenuItem(
+      id: 'parceiros_cartao_fidelidade',
+      title: 'Cartão de fidelidade',
+      subtitle: 'Lojas que ligaram o cartão, regra de cada uma, carimbos (selos) e prêmios; ligar e desligar por loja',
+      icon: Icons.loyalty_outlined,
+      color: Colors.purple,
+      builder: () => const AdminCartaoFidelidadeScreen(),
+      keywords: const ['fidelidade', 'cartao', 'cartão', 'carimbo', 'selo', 'premio', 'prêmio', 'stamp', 'loyalty', 'parceiro'],
+      badge: 'novo',
     ),
     // 15/11/2026 (painel-admin-15-11): o admin faz pela loja o que o parceiro faz na app.
     AdminMenuItem(
@@ -1619,6 +1700,16 @@ List<AdminMenuSection> adminMenuSections() => [
       color: Colors.cyan,
       builder: () => const AdminAdvancedKpisScreen(),
       keywords: const ['avancado', 'conversao', 'kpis', 'mais', 'medio', 'pedidos', 'valor', 'zonas'],
+    ),
+    // 05/12/2026 (sons-bora): cada aviso com o seu som, nas 3 plataformas.
+    AdminMenuItem(
+      id: 'sistema_sons_do_app',
+      title: 'Sons do app',
+      subtitle: 'Ver que som toca em cada aviso, ouvir cada um, mandar um teste para o celular de alguém e ver o alerta crítico do iPhone',
+      icon: Icons.music_note,
+      color: AppColors.primary,
+      builder: () => const AdminSonsAppScreen(),
+      keywords: const ['som', 'sons', 'toque', 'notificacao', 'aviso', 'chamada', 'gorjeta', 'testar', 'iphone', 'critico', 'alerta'],
     ),
     ],
   ),

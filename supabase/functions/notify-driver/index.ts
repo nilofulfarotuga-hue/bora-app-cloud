@@ -1,5 +1,10 @@
 // @ts-nocheck
 // supabase/functions/notify-driver/index.ts
+// v46 2026-12-05 (missão sons-bora) — o iPhone com a app nova toca o som novo da chamada
+//     (`bora_chamada.caf`; alerta crítico só com o interruptor `ios_alerta_critico_ativo`).
+//     Quem tem a app antiga (aparelho sem `app_build`) recebe o aviso de sempre, igual byte a
+//     byte. O Android continua DATA-ONLY (é a app que monta a chamada) e os aparelhos novos
+//     levam a mais `data.som`. Reenvio do iPhone, quem é chamado e despacho: nada mudou.
 // v45 2026-11-10 (missão pagar-na-loja) — a oferta diz logo o dinheiro, numa frase pronta do
 //     servidor (campo `lojaLinha` + no texto do aviso): "Pagas 13,80 € na loja · Cobras 19,71 €"
 //     (app + loja parceira + dinheiro), "Já pago — não pagas nem cobras nada" (cartão/MB Way) ou
@@ -43,6 +48,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { secretKey } from '../_shared/keys.ts'
 import { chamadaDoServidor, respostaAoPing, utilizadorDoPedido } from '../_shared/chaves.ts'
+import { alertaCriticoAtivo, nomeDoSom, somAps, temSonsNovos } from '../_shared/sons.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -118,18 +124,18 @@ Deno.serve(async (req) => {
   // driver_push_tokens activos (multi-aparelho, inclui web). Dedup por token.
   // v43 — driver_push_tokens primeiro: assim o token legado, quando também lá
   // está, fica com a plataforma conhecida (precisa-se dela para o reenvio iOS).
-  type Tok = { token:string; source:string; rowId?:string; platform?:string }
+  type Tok = { token:string; source:string; rowId?:string; platform?:string; app_build?:number|null }
   const toks = new Map<string, Tok>()
   const uid = driver?.user_id ?? driverId
   const { data: pushRows } = await supabase
     .from('driver_push_tokens')
-    .select('id,fcm_token,platform')
+    .select('id,fcm_token,platform,app_build')
     .eq('user_id', uid)
     .eq('active', true)
     .order('last_used_at', { ascending:false })
   for (const r of pushRows ?? []) {
     if (r.fcm_token && !toks.has(r.fcm_token)) {
-      toks.set(r.fcm_token, { token: r.fcm_token, source: 'driver_push_tokens', rowId: r.id, platform: r.platform ?? undefined })
+      toks.set(r.fcm_token, { token: r.fcm_token, source: 'driver_push_tokens', rowId: r.id, platform: r.platform ?? undefined, app_build: r.app_build ?? null })
     }
   }
   if (driver?.fcm_token && !toks.has(driver.fcm_token)) {
@@ -168,13 +174,17 @@ Deno.serve(async (req) => {
     title:titulo, body:headsUpBody,
     url:`${WEB_URL}/#/driver?offer=${orderId}`,
   }
+  // v46 — sons novos: só para o aparelho com a app nova (com `app_build`). O token legado
+  // (drivers.fcm_token) que não esteja em driver_push_tokens conta como app antiga.
+  const dataNova = { ...data, som: nomeDoSom('chamada') }
+  const critico = await alertaCriticoAtivo(supabase)
 
   const montar = (t: Tok, ttlS: number) => ({
       message: {
         token: t.token,
         // v43 — SEM bloco `notification` no topo e SEM `android.notification`:
         // no Android é DATA-ONLY e a app monta a chamada que grita.
-        data,
+        data: temSonsNovos(t) ? dataNova : data,
         android: { priority:'high', ttl:`${ttlS}s` },
         // iPhone: o alerta completo vai aqui (texto + som + time-sensitive);
         // content-available acorda a app também. O collapse-id junta os
@@ -185,7 +195,7 @@ Deno.serve(async (req) => {
             'apns-expiration': String(Math.floor(expiresAtMs/1000)),
             'apns-collapse-id': `oferta:${orderId}`,
           },
-          payload: { aps: { alert: { title:titulo, body:headsUpBody }, 'content-available':1, sound:'bora_alert.wav', 'interruption-level':'time-sensitive' } },
+          payload: { aps: { alert: { title:titulo, body:headsUpBody }, 'content-available':1, sound: somAps('chamada', t, 'bora_alert.wav', { critico }), 'interruption-level':'time-sensitive' } },
         },
         // v40 — navegador/PWA: o SDK web desenha a notificação com estes campos e
         // o toque abre a oferta (o ecrã do estafeta faz polling e mostra o cartão).

@@ -95,6 +95,10 @@ class InterruptoresApp {
   static const inicioVivoTempo = 'inicio_vivo_tempo';
   static const inicioVivoEventos = 'inicio_vivo_eventos';
   static const inicioVivoParaTi = 'inicio_vivo_para_ti';
+  // nota-90 b1 (06/12/2026): Apple Pay na folha do cartão (só iPhone). Nasce
+  // DESLIGADO: sem resposta do servidor o botão não aparece. Não mexe em
+  // nenhum valor cobrado; o pagamento é o mesmo PaymentIntent do cartão.
+  static const applePay = 'feature_apple_pay';
 
   /// Valor de recurso quando o servidor não responde.
   static const Map<String, Object> _recurso = <String, Object>{
@@ -132,6 +136,7 @@ class InterruptoresApp {
     inicioVivoTempo: true,
     inicioVivoEventos: true,
     inicioVivoParaTi: true,
+    applePay: false,
   };
 
   final Map<String, Object?> _cache = <String, Object?>{};

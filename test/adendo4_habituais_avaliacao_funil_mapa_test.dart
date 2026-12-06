@@ -457,6 +457,8 @@ void main() {
         InterruptoresApp.pedirAvaliacaoLojaDias,
         // 05/12/2026 (nota-90 B7): botão "Ordenar" nas listas de lojas.
         InterruptoresApp.ordenarLojas,
+        // 06/12/2026 (nota-90 b1): Apple Pay na folha do cartão do iPhone.
+        InterruptoresApp.applePay,
       };
       expect(kInterruptoresApp, doCodigo);
     });

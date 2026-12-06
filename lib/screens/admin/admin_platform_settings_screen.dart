@@ -1363,6 +1363,7 @@ const Set<String> kInterruptoresApp = <String>{
   'feature_pedir_avaliacao_loja',
   'pedir_avaliacao_loja_dias',
   'feature_ordenar_lojas', // 05/12/2026 (nota-90 B7): botão "Ordenar" nas listas
+  'feature_apple_pay', // 06/12/2026 (nota-90 b1): Apple Pay na folha do cartão (iPhone)
 };
 
 /// [nota-90 B4 · 05/12/2026] Validação das duas chaves do pedido de avaliação

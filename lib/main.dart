@@ -1192,14 +1192,21 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
         // [09/10 · Mayra] `TrabalhoOfertaOverlayHost`: a oferta de LIMPEZA e
         // de LAVAGEM em ecrã inteiro, com som em ciclo, por cima de qualquer
         // ecrã e de qualquer papel — o mesmo princípio da oferta TVDE.
-        builder: (context, child) => KeyedSubtree(
-          key: ValueKey<AppLang>(BoraLang.current),
-          child: TvdeOfferOverlayHost(
-            child: TrabalhoOfertaOverlayHost(
-              key: trabalhoOfertaHostKey,
-              // [29/10/2026 · adendo 4, item 1] barra do pedido ativo por cima de
-              // todos os ecrãs do cliente (interruptor feature_barra_pedido_ativo).
-              child: BarraPedidoAtivoHost(child: child ?? const SizedBox.shrink()),
+        // nota-90 B0.1 (06/12/2026): Perfil → Tamanho da letra. Com o
+        // interruptor `feature_letra_grande` desligado `aplicarLetra` devolve
+        // a árvore tal e qual (a letra é a do telemóvel, como sempre).
+        builder: (context, child) => Aparencia.instance.aplicarLetra(
+          context,
+          KeyedSubtree(
+            key: ValueKey<AppLang>(BoraLang.current),
+            child: TvdeOfferOverlayHost(
+              child: TrabalhoOfertaOverlayHost(
+                key: trabalhoOfertaHostKey,
+                // [29/10/2026 · adendo 4, item 1] barra do pedido ativo por cima de
+                // todos os ecrãs do cliente (interruptor feature_barra_pedido_ativo).
+                child:
+                    BarraPedidoAtivoHost(child: child ?? const SizedBox.shrink()),
+              ),
             ),
           ),
         ),

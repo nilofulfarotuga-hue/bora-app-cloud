@@ -1592,7 +1592,7 @@ List<AdminMenuSection> adminMenuSections() => [
       color: Colors.grey,
       builder: () => const AdminPlatformSettingsScreen(),
       // nota-90 B0.1 (05/12/2026): é aqui que se liga o visual novo e o modo escuro.
-      keywords: const ['aparencia', 'carteira', 'configuracoes', 'demo', 'escuro', 'modo escuro', 'plataforma', 'precos', 'regras', 'taxas', 'tema', 'visual'],
+      keywords: const ['aparencia', 'carteira', 'configuracoes', 'demo', 'escuro', 'letra', 'letra grande', 'modo escuro', 'plataforma', 'precos', 'regras', 'taxas', 'tema', 'visual'],
     ),
     AdminMenuItem(
       id: 'sistema_conformidade_legal',

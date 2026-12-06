@@ -73,6 +73,10 @@ class InterruptoresApp {
   // Escuro). Nasce DESLIGADO e só vale com o visual v2 ligado: o escuro só
   // existe no desenho novo.
   static const modoEscuro = 'feature_modo_escuro';
+  // nota-90 B0.1 (06/12/2026): Perfil → Tamanho da letra (Normal / Grande /
+  // Muito grande). Nasce DESLIGADO: sem resposta do servidor a letra fica a
+  // do telemóvel, como sempre.
+  static const letraGrande = 'feature_letra_grande';
   // 05/12/2026 (nota-90 B15): TEMPOS JUSTOS — a promessa de entrega passa a
   // vir do servidor, em intervalo ("35–45 min · até às 13:10"), igual em todos
   // os ecrãs. Nasce DESLIGADO: sem resposta do servidor cada ecrã mostra o
@@ -136,6 +140,7 @@ class InterruptoresApp {
     preferenciasNotificacoes: false,
     visualV2: false,
     modoEscuro: false,
+    letraGrande: false,
     temposJustos: false,
     garantiaPontualidade: false,
     enviarPresente: false,

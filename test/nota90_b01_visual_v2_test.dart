@@ -30,6 +30,7 @@ import 'package:bora_app/widgets/bora/bora.dart';
 import 'package:bora_app/widgets/home/respirar_categorias.dart';
 import 'package:bora_app/widgets/perfil_aparencia.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -377,6 +378,176 @@ void main() {
     });
   });
 
+  // ── 3b. Letra grande ─────────────────────────────────────────────────────
+  group('Perfil > Tamanho da letra (feature_letra_grande)', () {
+    final a = Aparencia.instance;
+    setUp(() {
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      a.definirParaTeste();
+    });
+    tearDown(a.definirParaTeste);
+
+    test('desligado: fator 1 mesmo com "muito grande" escolhido antes', () {
+      a.definirParaTeste(tamanhoLetra: TamanhoLetra.muitoGrande);
+      expect(a.podeEscolherLetra, isFalse);
+      expect(a.fatorLetra, 1.0);
+    });
+
+    test('ligado: normal 1,0 · grande 1,15 · muito grande 1,3', () {
+      for (final (t, f) in [
+        (TamanhoLetra.normal, 1.0),
+        (TamanhoLetra.grande, 1.15),
+        (TamanhoLetra.muitoGrande, 1.3),
+      ]) {
+        a.definirParaTeste(letraGrande: true, tamanhoLetra: t);
+        expect(a.fatorLetra, f, reason: t.name);
+      }
+    });
+
+    test('independente do visual v2 e do modo escuro', () {
+      a.definirParaTeste(letraGrande: true, tamanhoLetra: TamanhoLetra.grande);
+      expect(a.claro, same(BoraTema.v1));
+      expect(a.modo, ThemeMode.light);
+      expect(a.fatorLetra, 1.15);
+    });
+
+    test('a escolha fica guardada no aparelho e volta ao abrir', () async {
+      a.definirParaTeste(letraGrande: true);
+      await a.escolherLetra(TamanhoLetra.muitoGrande);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString(Aparencia.chaveTamanhoLetra), 'muitoGrande');
+      await prefs.setBool(Aparencia.chaveLetraGrande, true);
+      a.definirParaTeste();
+      await a.carregarDoAparelho();
+      expect(a.tamanhoLetra, TamanhoLetra.muitoGrande);
+      expect(a.fatorLetra, 1.3);
+    });
+
+    test('lê o interruptor do servidor e guarda-o para a abertura seguinte',
+        () async {
+      InterruptoresApp.instance.definirParaTeste({
+        InterruptoresApp.letraGrande: true,
+      });
+      addTearDown(InterruptoresApp.instance.esquecer);
+      await a.atualizarInterruptores();
+      expect(a.podeEscolherLetra, isTrue);
+      expect(a.visualV2, isFalse);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getBool(Aparencia.chaveLetraGrande), isTrue);
+    });
+
+    testWidgets('desligado: a árvore passa tal e qual (a app de sempre)',
+        (tester) async {
+      late Widget devolvido;
+      const filho = Text('olá');
+      await tester.pumpWidget(MaterialApp(
+        home: Builder(builder: (context) {
+          devolvido = a.aplicarLetra(context, filho);
+          return devolvido;
+        }),
+      ));
+      expect(identical(devolvido, filho), isTrue);
+    });
+
+    testWidgets('ligado: multiplica a letra que o telemóvel já pede',
+        (tester) async {
+      a.definirParaTeste(letraGrande: true, tamanhoLetra: TamanhoLetra.grande);
+      late double escala;
+      await tester.pumpWidget(MaterialApp(
+        home: MediaQuery(
+          data: const MediaQueryData(textScaler: TextScaler.linear(1.2)),
+          child: Builder(
+            builder: (context) => a.aplicarLetra(
+              context,
+              Builder(builder: (context) {
+                escala = MediaQuery.textScalerOf(context).scale(10) / 10;
+                return const SizedBox();
+              }),
+            ),
+          ),
+        ),
+      ));
+      expect(escala, closeTo(1.2 * 1.15, 1e-9));
+    });
+
+    testWidgets('a linha do Perfil só existe com o interruptor e muda a letra',
+        (tester) async {
+      await tester.pumpWidget(
+          _app(BoraTema.v1, const Column(children: [PerfilLetraLinha()])));
+      expect(find.byKey(const Key('perfil_letra')), findsNothing);
+      expect(tester.getSize(find.byType(PerfilLetraLinha)).height, 0,
+          reason: 'desligado não ocupa espaço: o Perfil fica igual');
+
+      a.definirParaTeste(letraGrande: true);
+      await tester.pump();
+      expect(find.byKey(const Key('perfil_letra')), findsOneWidget);
+      expect(find.text('Tamanho da letra'), findsOneWidget);
+      expect(find.text('Normal'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('perfil_letra')));
+      await tester.pumpAndSettle();
+      for (final nome in ['Normal', 'Grande', 'Muito grande']) {
+        expect(find.text(nome), findsWidgets, reason: nome);
+      }
+      await tester.tap(find.byKey(const Key('letra_grande')));
+      await tester.pumpAndSettle();
+      expect(a.tamanhoLetra, TamanhoLetra.grande);
+      expect(a.fatorLetra, 1.15);
+    });
+
+    test('o MaterialApp passa pelo aplicarLetra e o Perfil mostra a linha', () {
+      expect(_ler('lib/main.dart'),
+          contains('Aparencia.instance.aplicarLetra('));
+      expect(_ler('lib/screens/profile_screen.dart'),
+          contains('const PerfilLetraLinha()'));
+    });
+  });
+
+  // ── 3c. Acessibilidade ───────────────────────────────────────────────────
+  group('rótulos para o leitor de ecrã', () {
+    test('nos 10 ecrãs, todo o botão só de ícone tem rótulo (tooltip)', () {
+      final semRotulo = <String>[];
+      for (final ecra in _dezEcras) {
+        final fonte = _ler('lib/screens/$ecra.dart');
+        for (final m in RegExp(r'IconButton(\.\w+)?\(').allMatches(fonte)) {
+          var nivel = 1;
+          var j = m.end;
+          while (nivel > 0 && j < fonte.length) {
+            final c = fonte[j];
+            if (c == '(') nivel++;
+            if (c == ')') nivel--;
+            j++;
+          }
+          if (!fonte.substring(m.end, j).contains('tooltip:')) {
+            final linha = '\n'.allMatches(fonte.substring(0, m.start)).length + 1;
+            semRotulo.add('$ecra:$linha');
+          }
+        }
+      }
+      expect(semRotulo, isEmpty);
+    });
+
+    testWidgets('o leitor de ecrã lê o rótulo do botão de ícone',
+        (tester) async {
+      final semantica = tester.ensureSemantics();
+      await tester.pumpWidget(_app(
+        BoraTema.v1,
+        IconButton(
+          tooltip: 'Ver carrinho',
+          icon: const Icon(Icons.shopping_cart_outlined),
+          onPressed: () {},
+        ),
+      ));
+      // O Flutter entrega o tooltip ao TalkBack/VoiceOver no campo próprio
+      // (lido a seguir ao rótulo).
+      final dados =
+          tester.getSemantics(find.byType(IconButton)).getSemanticsData();
+      expect('${dados.label} ${dados.tooltip}', contains('Ver carrinho'));
+      expect(dados.hasAction(SemanticsAction.tap), isTrue);
+      semantica.dispose();
+    });
+  });
+
   // ── 4. Interruptores ─────────────────────────────────────────────────────
   group('interruptores', () {
     test('nascem DESLIGADOS na app (sem servidor = visual de sempre)', () {
@@ -387,10 +558,18 @@ void main() {
           isFalse);
       expect(InterruptoresApp.instance.ligadoAgora(InterruptoresApp.modoEscuro),
           isFalse);
+      expect(InterruptoresApp.letraGrande, 'feature_letra_grande');
+      expect(
+          InterruptoresApp.instance.ligadoAgora(InterruptoresApp.letraGrande),
+          isFalse);
     });
 
     test('estão no painel admin, com explicação em PT-BR', () {
-      for (final chave in ['feature_visual_v2', 'feature_modo_escuro']) {
+      for (final chave in [
+        'feature_visual_v2',
+        'feature_modo_escuro',
+        'feature_letra_grande',
+      ]) {
         expect(kInterruptoresApp, contains(chave));
         final rotulo = kRotulosVisualV2[chave];
         expect(rotulo, isNotNull, reason: chave);
@@ -428,6 +607,7 @@ void main() {
           .join('\n');
       expect(corpo, contains("('feature_visual_v2',\n   'false'::jsonb,"));
       expect(corpo, contains("('feature_modo_escuro',\n   'false'::jsonb,"));
+      expect(corpo, contains("('feature_letra_grande',\n   'false'::jsonb,"));
       expect(corpo, contains('on conflict (key) do nothing'));
       expect(corpo.toLowerCase(), isNot(contains('true')));
       expect(sql, contains('COMO SE REVERTE'));

@@ -260,7 +260,9 @@ class _CartItemTile extends StatelessWidget {
               ],
             ),
           ),
+          // nota-90 B0.1: rótulos para o leitor de ecrã (TalkBack/VoiceOver).
           IconButton(
+            tooltip: 'Menos um'.tr,
             icon: const Icon(Icons.remove_circle_outline),
             color: context.tema.textoSecundario,
             onPressed: onDecrease,
@@ -274,11 +276,13 @@ class _CartItemTile extends StatelessWidget {
             ),
           ),
           IconButton(
+            tooltip: 'Mais um'.tr,
             icon: const Icon(Icons.add_circle_outline),
             color: context.tema.acao,
             onPressed: onIncrease,
           ),
           IconButton(
+            tooltip: 'Tirar do carrinho'.tr,
             icon: const Icon(Icons.delete_outline),
             color: context.tema.erro,
             onPressed: onRemove,

@@ -521,6 +521,10 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen>
         ),
         actions: [
           IconButton(
+            // nota-90 B0.1: rótulo para o leitor de ecrã (TalkBack/VoiceOver).
+            tooltip: favorites.isFavoriteStore(widget.restaurantId)
+                ? 'Tirar dos favoritos'.tr
+                : 'Guardar nos favoritos'.tr,
             onPressed: () =>
                 favorites.toggleStore(widget.restaurantId),
             icon: AnimatedSwitcher(
@@ -587,6 +591,7 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen>
                 prefixIcon: Icon(Icons.search, color: context.tema.pedra400),
                 suffixIcon: _searchQuery.isNotEmpty
                     ? IconButton(
+                        tooltip: 'Limpar pesquisa'.tr,
                         icon: const Icon(Icons.clear),
                         onPressed: () {
                           _searchController.clear();
@@ -867,6 +872,7 @@ class _CartBadgeAction extends StatelessWidget {
       alignment: Alignment.center,
       children: [
         IconButton(
+          tooltip: 'Ver carrinho'.tr,
           icon: const Icon(Icons.shopping_cart_outlined),
           onPressed: () => Navigator.push(
             context,

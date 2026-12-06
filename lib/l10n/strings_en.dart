@@ -3630,6 +3630,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Did you like each dish?',
   'Gostei de {0}':
       'I liked {0}',
+  'Grande':
+      'Large',
   'Grupo grande: este pedido não prende nenhuma mesa. O restaurante organiza as mesas e confirma.':
       'Large group: this request doesn\'t hold any table. The restaurant arranges the tables and confirms.',
   'Grupos grandes':
@@ -3660,6 +3662,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Save availability',
   'Guardar grupo':
       'Save group',
+  'Guardar nos favoritos':
+      'Save to favourites',
   'Guardar notas':
       'Save notes',
   'Guardar nova palavra-passe':
@@ -4122,6 +4126,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Clear time',
   'Limpar janela':
       'Clear window',
+  'Limpar pesquisa':
+      'Clear search',
   'Limpeza':
       'Cleaning',
   'Limpeza cancelada, sem custos.':
@@ -4246,8 +4252,12 @@ const Map<String, String> kStringsEn = <String, String>{
       'Closer: the agreed price stayed the same.',
   'Mais rápido':
       'Fastest',
+  'Mais um':
+      'One more',
   'Mais uma hora':
       'One more hour',
+  'Mais uma sacola':
+      'One bag more',
   'Mais vendido':
       'Best seller',
   'Mais vendidos':
@@ -4332,8 +4342,12 @@ const Map<String, String> kStringsEn = <String, String>{
       'Less',
   'Menos tempo de espera até à tua porta':
       'Shortest wait to your door',
+  'Menos um':
+      'One less',
   'Menos uma hora':
       'One hour less',
+  'Menos uma sacola':
+      'One bag less',
   'Mensagem':
       'Message',
   'Mensagem (opcional)':
@@ -4488,6 +4502,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Switch mode',
   'Mudar quando fica pronto':
       'Change ready time',
+  'Muito grande':
+      'Extra large',
   'Muito trabalho? Pausa a loja uns minutos.':
       'Too busy? Pause the store for a few minutes.',
   'Muito vistos, pouco pedidos':
@@ -4632,6 +4648,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Product name',
   'Nome na fatura (opcional)':
       'Name on the invoice (optional)',
+  'Normal':
+      'Normal',
   'Normal · até {0} min':
       'Standard · up to {0} min',
   'Normalmente na hora.':
@@ -7716,6 +7734,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Size',
   'Tamanho da casa':
       'Home size',
+  'Tamanho da letra':
+      'Text size',
   'Tarefas':
       'Tasks',
   'Taxa base grátis; pagas só os km a mais':
@@ -7908,6 +7928,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Remove the photo',
   'Tirar destaque':
       'Remove highlight',
+  'Tirar do carrinho':
+      'Remove from cart',
   'Tirar dos favoritos':
       'Remove from favourites',
   'Tirar e devolver o valor':
@@ -8176,6 +8198,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'See my appointments',
   'Ver avaliações da loja':
       'See the store\'s reviews',
+  'Ver carrinho':
+      'View cart',
   'Ver carrinho · {0} €':
       'View cart · €{0}',
   'Ver carrinho · €{0}':

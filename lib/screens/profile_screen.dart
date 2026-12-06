@@ -1138,6 +1138,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 // existe com os interruptores do visual v2 e do modo escuro
                 // ligados; desligados não ocupa espaço nenhum.
                 const PerfilAparenciaLinha(),
+                // nota-90 B0.1: Tamanho da letra (interruptor
+                // feature_letra_grande; desligado não ocupa espaço).
+                const PerfilLetraLinha(),
                 if (_notificacoesAEscolha)
                   ListTile(
                     key: const Key('perfil_notificacoes'),

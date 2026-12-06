@@ -1760,6 +1760,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       IconButton(
+                        tooltip: 'Menos uma sacola'.tr,
                         icon: const Icon(Icons.remove_circle_outline, size: 32),
                         onPressed: count > 0
                             ? () => setDialogState(() => count--)
@@ -1773,6 +1774,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                       ),
                       const SizedBox(width: 16),
                       IconButton(
+                        tooltip: 'Mais uma sacola'.tr,
                         icon: const Icon(Icons.add_circle_outline, size: 32),
                         onPressed: count < 10
                             ? () => setDialogState(() => count++)

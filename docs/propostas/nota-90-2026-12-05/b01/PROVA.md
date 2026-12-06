@@ -72,6 +72,26 @@ com `on conflict (key) do nothing`. Prova em base local descartável:
 ("PROVA B0.1: 7 afirmacoes certas"). Sem a migração a app lê "desligado" por
 omissão: nada muda.
 
+## 5b. Letra grande e rótulos de acessibilidade (06/12/2026)
+
+- **Terceiro interruptor `feature_letra_grande`** (desligado na app, no painel
+  PT-BR e na PROPOSTA; a prova local conta agora 3 chaves e 4 linhas e passa:
+  `saida_prova.txt`). Ligado, aparece Perfil → Tamanho da letra: Normal (1,0),
+  Grande (1,15), Muito grande (1,3). O fator MULTIPLICA o `textScaler` do
+  telemóvel (quem já tem letra grande no sistema não perde nada). Independente
+  do visual v2. Guardado no aparelho.
+- **Desligado é a app de sempre:** `Aparencia.aplicarLetra` devolve a árvore
+  tal e qual (o mesmo objeto, nem cria `MediaQuery`) — teste "desligado: a
+  árvore passa tal e qual".
+- **Rótulos para TalkBack/VoiceOver:** todos os botões só de ícone dos 10 ecrãs
+  passaram a ter `tooltip` (favorito e carrinho na loja, limpar pesquisa, +/−/
+  apagar no carrinho, +/− sacolas no estafeta). O teste "nos 10 ecrãs, todo o
+  botão só de ícone tem rótulo" falha se aparecer um novo sem rótulo. Os botões
+  com texto já eram lidos pelo próprio texto.
+- **Laranja (skill `audit-orange-rule`, 06/12):** os 10 ecrãs com 0 ou 1; o
+  carrinho continua a contar 2 pelo if/else explicado acima (o botão é um só no
+  ecrã; já era assim na produção).
+
 ## 6. O que falta (fica para a Fase 6, antes de ligar)
 
 1. **Só o primeiro ecrã de cada um dos 10 foi revisto a olho.** A troca de cores foi

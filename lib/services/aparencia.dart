@@ -7,6 +7,18 @@ import 'interruptores_app.dart';
 /// O que a pessoa escolhe em Perfil → Aparência.
 enum EscolhaAparencia { automatico, claro, escuro }
 
+/// Perfil → Tamanho da letra (nota-90 · B0.1). O fator multiplica o tamanho
+/// que o telemóvel já pede (não o substitui): quem tem a letra do sistema
+/// grande continua a tê-la, e ainda maior se escolher aqui.
+enum TamanhoLetra {
+  normal(1.0),
+  grande(1.15),
+  muitoGrande(1.3);
+
+  const TamanhoLetra(this.fator);
+  final double fator;
+}
+
 /// Quem decide o conjunto visual da app (nota-90 · B0.1, 05/12/2026).
 ///
 /// Junta três coisas:
@@ -34,10 +46,16 @@ class Aparencia extends ChangeNotifier {
   /// não responde.
   static const chaveV2 = 'bora_app.aparencia.visual_v2';
   static const chaveEscuro = 'bora_app.aparencia.modo_escuro';
+  static const chaveLetraGrande = 'bora_app.aparencia.letra_grande';
+
+  /// O tamanho da letra escolhido pela pessoa.
+  static const chaveTamanhoLetra = 'bora_app.aparencia.tamanho_letra';
 
   bool _visualV2 = false;
   bool _modoEscuro = false;
   EscolhaAparencia _escolha = EscolhaAparencia.automatico;
+  bool _letraGrande = false;
+  TamanhoLetra _tamanho = TamanhoLetra.normal;
 
   /// `feature_visual_v2` (último valor conhecido).
   bool get visualV2 => _visualV2;
@@ -46,6 +64,29 @@ class Aparencia extends ChangeNotifier {
   bool get podeEscolher => _visualV2 && _modoEscuro;
 
   EscolhaAparencia get escolha => _escolha;
+
+  /// `feature_letra_grande` (último valor conhecido): mostra Perfil →
+  /// Tamanho da letra. Independente do visual v2.
+  bool get podeEscolherLetra => _letraGrande;
+
+  TamanhoLetra get tamanhoLetra => _tamanho;
+
+  /// Fator que a app aplica por cima do tamanho do sistema. Com o
+  /// interruptor desligado é sempre 1 (a app de sempre), mesmo que a pessoa
+  /// tenha escolhido antes "grande".
+  double get fatorLetra => _letraGrande ? _tamanho.fator : 1.0;
+
+  /// Aplica o [fatorLetra] ao `MediaQuery` de baixo. Com fator 1 devolve o
+  /// [filho] tal e qual (nem sequer cria um `MediaQuery` novo).
+  Widget aplicarLetra(BuildContext context, Widget filho) {
+    final fator = fatorLetra;
+    if (fator == 1.0) return filho;
+    final mq = MediaQuery.of(context);
+    return MediaQuery(
+      data: mq.copyWith(textScaler: _MultiplicaLetra(mq.textScaler, fator)),
+      child: filho,
+    );
+  }
 
   /// Tema claro do `MaterialApp`.
   BoraTema get claro => _visualV2 ? BoraTema.v2Claro : BoraTema.v1;
@@ -73,11 +114,15 @@ class Aparencia extends ChangeNotifier {
       _visualV2 = prefs.getBool(chaveV2) ?? false;
       _modoEscuro = prefs.getBool(chaveEscuro) ?? false;
       _escolha = _ler(prefs.getString(chaveEscolha));
+      _letraGrande = prefs.getBool(chaveLetraGrande) ?? false;
+      _tamanho = _lerTamanho(prefs.getString(chaveTamanhoLetra));
     } catch (e) {
       debugPrint('[Aparencia] aparelho sem preferências: $e');
       _visualV2 = false;
       _modoEscuro = false;
       _escolha = EscolhaAparencia.automatico;
+      _letraGrande = false;
+      _tamanho = TamanhoLetra.normal;
     }
     notifyListeners();
   }
@@ -88,6 +133,7 @@ class Aparencia extends ChangeNotifier {
   Future<void> atualizarInterruptores() async {
     final bool v2;
     final bool escuro;
+    final bool letra;
     try {
       v2 = await InterruptoresApp.instance
           .ligado(InterruptoresApp.visualV2)
@@ -95,18 +141,25 @@ class Aparencia extends ChangeNotifier {
       escuro = await InterruptoresApp.instance
           .ligado(InterruptoresApp.modoEscuro)
           .timeout(const Duration(seconds: 12));
+      letra = await InterruptoresApp.instance
+          .ligado(InterruptoresApp.letraGrande)
+          .timeout(const Duration(seconds: 12));
     } catch (e) {
       debugPrint('[Aparencia] interruptores sem resposta: $e');
       return;
     }
-    if (v2 == _visualV2 && escuro == _modoEscuro) return;
+    if (v2 == _visualV2 && escuro == _modoEscuro && letra == _letraGrande) {
+      return;
+    }
     _visualV2 = v2;
     _modoEscuro = escuro;
+    _letraGrande = letra;
     notifyListeners();
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setBool(chaveV2, v2);
       await prefs.setBool(chaveEscuro, escuro);
+      await prefs.setBool(chaveLetraGrande, letra);
     } catch (e) {
       // Vale para esta sessão mesmo que a gravação falhe.
       debugPrint('[Aparencia] não gravou os interruptores: $e');
@@ -127,6 +180,26 @@ class Aparencia extends ChangeNotifier {
     }
   }
 
+  /// Guarda o tamanho da letra no aparelho e aplica-o já.
+  Future<void> escolherLetra(TamanhoLetra novo) async {
+    if (novo == _tamanho) return;
+    _tamanho = novo;
+    notifyListeners();
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(chaveTamanhoLetra, novo.name);
+    } catch (e) {
+      debugPrint('[Aparencia] não gravou o tamanho da letra: $e');
+    }
+  }
+
+  static TamanhoLetra _lerTamanho(String? v) {
+    for (final e in TamanhoLetra.values) {
+      if (e.name == v) return e;
+    }
+    return TamanhoLetra.normal;
+  }
+
   static EscolhaAparencia _ler(String? v) {
     for (final e in EscolhaAparencia.values) {
       if (e.name == v) return e;
@@ -140,10 +213,35 @@ class Aparencia extends ChangeNotifier {
     bool visualV2 = false,
     bool modoEscuro = false,
     EscolhaAparencia escolha = EscolhaAparencia.automatico,
+    bool letraGrande = false,
+    TamanhoLetra tamanhoLetra = TamanhoLetra.normal,
   }) {
     _visualV2 = visualV2;
     _modoEscuro = modoEscuro;
     _escolha = escolha;
+    _letraGrande = letraGrande;
+    _tamanho = tamanhoLetra;
     notifyListeners();
   }
+}
+
+/// Multiplica o tamanho que o sistema já pede por um fator fixo.
+class _MultiplicaLetra extends TextScaler {
+  const _MultiplicaLetra(this.base, this.fator);
+  final TextScaler base;
+  final double fator;
+
+  @override
+  double scale(double fontSize) => base.scale(fontSize) * fator;
+
+  // ignore: deprecated_member_use
+  @override
+  double get textScaleFactor => base.textScaleFactor * fator;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _MultiplicaLetra && other.base == base && other.fator == fator;
+
+  @override
+  int get hashCode => Object.hash(base, fator);
 }

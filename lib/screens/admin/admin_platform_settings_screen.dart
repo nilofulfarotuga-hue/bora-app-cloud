@@ -1367,6 +1367,7 @@ const Set<String> kInterruptoresApp = <String>{
   // nota-90 B0.1 (05/12/2026): visual novo (v2) e escolha claro/escuro no Perfil.
   'feature_visual_v2',
   'feature_modo_escuro',
+  'feature_letra_grande', // nota-90 B0.1 (06/12/2026): Perfil > Tamanho da letra
   'feature_apple_pay', // 06/12/2026 (nota-90 b1): Apple Pay na folha do cartão (iPhone)
 };
 
@@ -1378,6 +1379,8 @@ const Map<String, String> kRotulosVisualV2 = <String, String>{
       'Visual novo do app (v2): fundo e cartões em tons quentes, cantos e sombras iguais em todas as telas e as categorias da tela inicial "respirando" de leve para chamar o toque. Desligado: o app fica com o visual de sempre. Não muda nenhum valor cobrado ou pago.',
   'feature_modo_escuro':
       'Modo escuro (tela com fundo escuro, bom para a noite). Ligado, o cliente escolhe em Perfil > Aparência: Automático (segue o celular), Claro ou Escuro. Só funciona com o "feature_visual_v2" ligado. Deixar desligado até todas as telas estarem prontas para o escuro. Não muda nenhum valor cobrado ou pago.',
+  'feature_letra_grande':
+      'Letra maior para quem enxerga mal. Ligado, o cliente escolhe em Perfil > Tamanho da letra: Normal, Grande ou Muito grande (aumenta por cima do tamanho que o celular já usa). Funciona com ou sem o visual novo. Desligado: a letra fica a do celular, como sempre. Não muda nenhum valor cobrado ou pago.',
 };
 
 /// [nota-90 B4 · 05/12/2026] Validação das duas chaves do pedido de avaliação

@@ -358,6 +358,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'My memory',
   'A nossa equipa':
       'Our team',
+  'A nota pode ter no máximo 200 letras.':
+      'The note can have at most 200 characters.',
   'A nova palavra-passe tem de ser diferente da anterior.':
       'The new password must be different from the previous one.',
   'A obter a sua localização...':
@@ -378,6 +380,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'To pay Bora',
   'A partilhar — pára sozinho quando ele chegar.':
       'Sharing — stops by itself when they arrive.',
+  'A porta certa está desligada de momento.':
+      'Right door is turned off at the moment.',
   'A preparar o preço para o cliente…':
       'Preparing the price for the customer…',
   'A preparar o seu pedido…':
@@ -748,6 +752,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'No driver has accepted yet. You can cancel free of charge.',
   'Ainda ninguém aceitou, por isso não há qualquer custo.':
       'Nobody has accepted yet, so there is no cost at all.',
+  'Ainda ninguém guardou a porta desta morada. À porta, guarda o pino e uma foto da entrada para a próxima entrega.':
+      'Nobody has saved the door for this address yet. At the door, save the pin and a photo of the entrance for the next delivery.',
   'Ainda ninguém juntou pratos a este grupo.':
       'Nobody has added dishes to this group yet.',
   'Ainda não':
@@ -1108,6 +1114,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Active',
   'Atualizar':
       'Refresh',
+  'Atualizar a porta':
+      'Update the door',
   'Atualizar resumo':
       'Update summary',
   'Atum':
@@ -2482,6 +2490,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Sign in to see your orders, balance and reservations.',
   'Entra todos os dias e ganha mais tokens. Se falhares um dia, voltas ao Dia 1.':
       'Come back every day and earn more tokens. Miss a day and you go back to Day 1.',
+  'Entrada da morada':
+      'Address entrance',
   'Entrar':
       'Sign in',
   'Entrar com biometria':
@@ -3274,6 +3284,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'You are talking to the Bora team.',
   'Estás a ver a Bora sem conta.':
       'You are browsing Bora without an account.',
+  'Estás longe da morada do cliente. Guarda a porta quando estiveres à porta.':
+      'You are far from the customer\'s address. Save the door when you are at the door.',
   'Estás na fila! Posição #{0}.':
       'You are in the queue! Position #{0}.',
   'Estás no dia {0} de {1}.':
@@ -3314,6 +3326,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'E.g.: the furniture is in the living room, 2nd floor with no lift, parking at the door…',
   'Ex.: o sifão estava partido, tive de pôr um novo.':
       'E.g. the trap was broken, I had to fit a new one.',
+  'Ex.: portão verde, tocar no 2.º Esq.':
+      'E.g.: green gate, ring 2nd floor left',
   'Ex.: posso ir no dia marcado de manhã.':
       'E.g. I can come on the booked day in the morning.',
   'Ex.: sem cebola; tocar no 2.º esquerdo':
@@ -3636,6 +3650,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Photo sent.',
   'Foto escolhida — trocar':
       'Photo chosen — change',
+  'Foto pronta · tirar outra':
+      'Photo ready · take another',
   'Foto removida.':
       'Photo removed.',
   'Fotos':
@@ -3760,8 +3776,12 @@ const Map<String, String> kStringsEn = <String, String>{
       'We only store the brand and the last 4 digits. The full number stays with Stripe, never with Bora.',
   'Guardar':
       'Save',
+  'Guardar a porta':
+      'Save the door',
   'Guardar alterações':
       'Save changes',
+  'Guardar aqui':
+      'Save here',
   'Guardar como Casa?':
       'Save as Home?',
   'Guardar dados fiscais':
@@ -3782,6 +3802,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Save promotion',
   'Guardas o prémio para outra vez.':
       'You keep the reward for another time.',
+  'Guardaste a porta desta morada.':
+      'You saved the door for this address.',
   'Histórico':
       'History',
   'Histórico ({0})':
@@ -4008,6 +4030,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Pick up (takeaway, no delivery)',
   'Ir para':
       'Go to',
+  'Ir para o pino':
+      'Go to the pin',
   'Isto não está em nenhuma loja da app — um estafeta vai buscar por ti.':
       'This is not in any store on the app — a courier will fetch it for you.',
   'Itens':
@@ -4788,6 +4812,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'On days without a new prize you earn that day\'s tokens. The prize you already won stays saved.',
   'Nota':
       'Note',
+  'Nota (opcional)':
+      'Note (optional)',
   'Nota para a cozinha (opcional)':
       'Note for the kitchen (optional)',
   'Nota para a loja ou o estafeta (opcional)':
@@ -5172,6 +5198,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'The image could not be saved. Try again.',
   'Não foi possível guardar a morada agora — podes adicionar depois.':
       'The address could not be saved right now — you can add it later.',
+  'Não foi possível guardar a porta. Tenta outra vez.':
+      'Could not save the door. Try again.',
   'Não foi possível guardar o destaque.':
       'Couldn\'t save the highlight.',
   'Não foi possível guardar o produto: {0}':
@@ -5276,6 +5304,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Could not send your answer. Try again.',
   'Não foi possível responder: {0}':
       'Could not reply: {0}',
+  'Não foi possível saber onde estás. Liga a localização e tenta outra vez.':
+      'Could not find where you are. Turn on location and try again.',
   'Não foi possível sugerir a hora. Tenta de novo.':
       'Could not suggest the time. Try again.',
   'Não foi possível trocar de perfil. Tenta novamente.':
@@ -5688,6 +5718,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'The booking will be offered to another professional. Giving up often counts against your rating.',
   'O peso real saiu mais caro; a diferença fica por conta do Bora.':
       'The real weight came out more expensive; Bora covers the difference.',
+  'O pino fica no sítio onde estás agora. Só os estafetas veem isto, na próxima entrega nesta morada.':
+      'The pin is placed where you are right now. Only couriers see this, on the next delivery to this address.',
   'O plano acaba hoje. As limpezas já pagas que ainda não foram feitas voltam para a tua carteira. Não há taxa. Se a limpeza das próximas 24 h já tiver profissional confirmada, essa mantém-se.':
       'The plan ends today. Cleanings already paid for that haven\'t happened yet go back to your wallet. There\'s no fee. If the cleaning in the next 24 h already has a confirmed professional, that one stays.',
   'O plano ficou guardado sem cartão e sem cobrança. Junta o cartão em "O meu plano".':
@@ -6786,6 +6818,10 @@ const Map<String, String> kStringsEn = <String, String>{
       'Ready to use',
   'Por usar · válido até {0}':
       'Unused · valid until {0}',
+  'Porta certa':
+      'Right door',
+  'Porta guardada. A próxima entrega nesta morada já a mostra.':
+      'Door saved. The next delivery to this address will show it.',
   'Portão verde, tocar à campainha 3':
       'Green gate, ring bell 3',
   'Poupança proposta: {0} · pedidos pelo assistente: {1}':
@@ -7910,6 +7946,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Only the professional sees it, and only on the day of the cleaning.',
   'Só avalia quem recebeu um pedido desta loja.':
       'Only people who received an order from this store can review it.',
+  'Só dá para guardar a porta durante a entrega.':
+      'You can only save the door during the delivery.',
   'Só dá para marcar até {0} dias à frente.':
       'You can only book up to {0} days ahead.',
   'Só dá para pedir com a limpeza em curso.':
@@ -8168,6 +8206,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Take photo',
   'Tirar foto agora':
       'Take photo now',
+  'Tirar foto da entrada (opcional)':
+      'Take a photo of the entrance (optional)',
   'Tirar foto da lista':
       'Take a photo of the list',
   'Tirar pausa':
@@ -8298,6 +8338,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Something sweet or a coffee mid-afternoon.',
   'Um dos produtos já não está disponível. Atualiza a lista e tenta de novo.':
       'One of the products is no longer available. Refresh the list and try again.',
+  'Um estafeta já entregou aqui e guardou a porta.':
+      'A courier already delivered here and saved the door.',
   'Um grupo obrigatório precisa de mínimo ≥ 1.':
       'A required group needs a minimum ≥ 1.',
   'Um motociclista consegue transportar esta encomenda?':

@@ -1,0 +1,23 @@
+{
+ "A nota pode ter no máximo 200 letras.": "The note can have at most 200 characters.",
+ "A porta certa está desligada de momento.": "Right door is turned off at the moment.",
+ "Ainda ninguém guardou a porta desta morada. À porta, guarda o pino e uma foto da entrada para a próxima entrega.": "Nobody has saved the door for this address yet. At the door, save the pin and a photo of the entrance for the next delivery.",
+ "Atualizar a porta": "Update the door",
+ "Entrada da morada": "Address entrance",
+ "Estás longe da morada do cliente. Guarda a porta quando estiveres à porta.": "You are far from the customer's address. Save the door when you are at the door.",
+ "Ex.: portão verde, tocar no 2.º Esq.": "E.g.: green gate, ring 2nd floor left",
+ "Foto pronta · tirar outra": "Photo ready · take another",
+ "Guardar a porta": "Save the door",
+ "Guardar aqui": "Save here",
+ "Guardaste a porta desta morada.": "You saved the door for this address.",
+ "Ir para o pino": "Go to the pin",
+ "Nota (opcional)": "Note (optional)",
+ "Não foi possível guardar a porta. Tenta outra vez.": "Could not save the door. Try again.",
+ "Não foi possível saber onde estás. Liga a localização e tenta outra vez.": "Could not find where you are. Turn on location and try again.",
+ "O pino fica no sítio onde estás agora. Só os estafetas veem isto, na próxima entrega nesta morada.": "The pin is placed where you are right now. Only couriers see this, on the next delivery to this address.",
+ "Porta certa": "Right door",
+ "Porta guardada. A próxima entrega nesta morada já a mostra.": "Door saved. The next delivery to this address will show it.",
+ "Só dá para guardar a porta durante a entrega.": "You can only save the door during the delivery.",
+ "Tirar foto da entrada (opcional)": "Take a photo of the entrance (optional)",
+ "Um estafeta já entregou aqui e guardou a porta.": "A courier already delivered here and saved the door."
+}

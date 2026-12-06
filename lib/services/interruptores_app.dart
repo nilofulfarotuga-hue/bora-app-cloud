@@ -123,6 +123,11 @@ class InterruptoresApp {
   // DESLIGADO: sem resposta do servidor o botão não aparece. Não mexe em
   // nenhum valor cobrado; o pagamento é o mesmo PaymentIntent do cartão.
   static const applePay = 'feature_apple_pay';
+  // nota-90 B29 (06/12/2026): Porta certa — o estafeta guarda o pino exato e
+  // uma foto da entrada para a próxima entrega na mesma morada (só estafetas
+  // veem). Nasce DESLIGADO: as funções dele só existem depois da migração do
+  // bloco; sem resposta do servidor o cartão não aparece.
+  static const portaCerta = 'feature_porta_certa';
 
   /// Valor de recurso quando o servidor não responde.
   static const Map<String, Object> _recurso = <String, Object>{
@@ -167,6 +172,7 @@ class InterruptoresApp {
     inicioVivoEventos: true,
     inicioVivoParaTi: true,
     applePay: false,
+    portaCerta: false,
   };
 
   final Map<String, Object?> _cache = <String, Object?>{};

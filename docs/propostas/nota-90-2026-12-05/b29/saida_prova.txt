@@ -1,0 +1,74 @@
+NOTICE:  database "prova_b29" does not exist, skipping
+== PROPOSTA, 1.a vez
+== PROPOSTA, 2.a vez (idempotente)
+NOTICE:  relation "portas_certas" already exists, skipping
+NOTICE:  relation "portas_certas_chave_ativa_uq" already exists, skipping
+NOTICE:  relation "portas_certas_destino_idx" already exists, skipping
+== afirmacoes (em rollback)
+OK  o interruptor feature_porta_certa nasce DESLIGADO
+OK  as 3 definições do bloco existem (interruptor, raio, distância máxima)
+
+OK  desligado: o estafeta lê "ligado:false" e nenhuma porta
+OK  desligado: guardar recusa
+OK  um estafeta não liga o interruptor (só admin)
+
+OK  anónimo não tem EXECUTE em estafeta_porta_certa_ler
+OK  anónimo não tem EXECUTE nos ajudantes
+
+OK  o admin liga a Porta certa
+OK  ligar fica no registo do admin (admin_audit_log)
+
+OK  primeira entrega na morada: ainda não há porta guardada
+OK  pino a ~300 m da morada é recusado (longe_da_morada)
+OK  foto de fora do balde é recusada
+OK  foto da pasta de OUTRO estafeta é recusada
+OK  a foto da prova de entrega (entrega_*) não serve de foto da porta
+OK  nota com mais de 200 letras é recusada
+OK  pedido entregue há mais de 3 horas já não aceita porta
+OK  a Ana guarda o pino a ~3 m da morada, a foto da entrada e a nota
+OK  a Ana vê a porta que acabou de guardar (marcada "deste pedido")
+
+OK  o Bruno não grava porta num pedido que não é dele
+OK  o Bruno não lê a porta pelo pedido da Ana
+OK  na tabela: 1 porta, nota sem espaços a mais, chave da morada sem acentos
+
+OK  PRONTO B29: na 2.ª entrega (o2, morada escrita de outra maneira) o Bruno vê o pino e a foto
+OK  ... e a porta aparece como vinda de outra entrega
+OK  ... sem dizer quem a gravou nem de que pedido veio
+OK  texto diferente ("R. Comércio 12") mas a ~5 m: também encontra a porta pelo raio
+OK  o Bruno (pedido em curso na morada) consegue abrir a foto da porta no balde
+OK  ... mas não a foto da prova de entrega do pedido da Ana
+OK  o Bruno não lê a tabela diretamente (só pelas funções)
+
+OK  outra morada a ~700 m (o4): nenhuma porta
+OK  a Carla (sem pedido na morada) não abre a foto da porta
+
+OK  o CLIENTE do pedido não vê a porta (só estafetas)
+OK  o cliente não abre a foto da porta
+OK  o cliente não lê a tabela
+
+OK  o Bruno grava o pino outra vez, sem foto nem nota
+OK  continua 1 porta ativa: pino novo, foto e nota de antes, último estafeta guardado
+
+OK  com os pedidos entregues o Bruno já não abre a foto da porta
+
+OK  o admin vê a porta, com o nome do último estafeta
+OK  a pesquisa por morada encontra (com e sem acentos)
+OK  o admin lê a tabela diretamente (política portas_certas_admin_le)
+OK  o admin edita a nota
+OK  desativar sem motivo é recusado
+OK  o admin desativa a porta com motivo
+OK  desativar não apaga: a linha fica com quem, quando e porquê
+OK  ligar, editar e desativar ficam no registo do admin
+
+OK  depois de desativada, o estafeta já não vê a porta
+OK  ... e a morada fica livre para gravar outra vez
+OK  histórico: 1 desativada + 1 ativa nova
+
+OK  o admin desliga
+
+OK  desligado: o estafeta não vê nada
+FIM: todas as afirmações passaram (a seguir ROLLBACK: nada fica escrito)
+OK  depois do ROLLBACK: 0 portas e o interruptor continua DESLIGADO
+== REVERTER
+OK  depois do REVERTER nao sobra nada do B29

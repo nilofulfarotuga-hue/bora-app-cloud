@@ -7,6 +7,24 @@ Nada disto está aplicado. Está tudo num ficheiro de proposta
 local descartável. Quem aplica é o dono. Depois de aplicado nasce tudo DESLIGADO: os dois
 interruptores (`feature_tempos_justos` e `feature_garantia_pontualidade`) ficam em `false`.
 
+
+## ATUALIZAÇÃO 06/12/2026 21:15 — versão sem apagar nada (vale por cima do resto deste ficheiro)
+
+A PROPOSTA de 05/12 ficou marcada "SUBSTITUÍDA, NÃO APLICAR" (trocava os gatilhos de `orders`
+apagando e recriando; o Supabase pede confirmação humana a isso). Aplicar as 3 partes de
+`docs/propostas/nota-90-2026-12-05/b14-b15-sem-drop/PARTES.md`, pela ordem e com os md5 de lá.
+
+**O dinheiro não muda em nada:** a garantia continua a dar 200 tokens (1 €) por pedido atrasado
+mais de 15 min, pela função oficial `add_tokens`, 1 por pedido, 1 por cliente por dia, teto de
+12 000 tokens por mês, desligada de fábrica. Provado na base local que as 3 partes criam
+EXATAMENTE o mesmo que a PROPOSTA de 05/12 (funções com corpo e permissões, tabelas, colunas,
+índices, políticas, gatilhos, definições): `b14-b15-sem-drop/saida_prova_b15.txt` (130 OK).
+
+- Os 4 gatilhos `zzzzz_pedido_promessa_*` só nascem se ainda não existirem; nada se apaga.
+- As permissões fecham-se em cada parte, só nas funções e tabelas NOVAS dessa parte.
+- Reverter: `b14-b15-sem-drop/REVERTER_b15.sql`. Prova em rollback:
+  `b14-b15-sem-drop/PROVA_EM_ROLLBACK_b15.sql` (dá `RESULT TUDO CERTO | pedidos_na_prova=2 ...`).
+
 ## Lista fechada do que mexe em dinheiro
 
 Só uma coisa dá dinheiro a alguém: a **garantia de pontualidade**.

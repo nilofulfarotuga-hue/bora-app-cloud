@@ -21,6 +21,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../config/app_colors.dart';
 import '../../config/app_spacing.dart';
 import '../../services/agendar_pedido.dart' show diaComDataPt;
+import '../../services/horarios_especiais.dart' show erroHorarioEspecial;
 import '../../services/interruptores_app.dart';
 import '../../stores/restaurant_store.dart';
 import '_admin_rpc_errors.dart';
@@ -80,6 +81,38 @@ String csvDiasEspeciais(List<DiaEspecialLoja> linhas) {
     ].join(';'));
   }
   return b.toString();
+}
+
+/// Lê a hora que o admin escreveu no painel e devolve 'HH:MM', ou null se
+/// não é uma hora válida. Aceita '10', '9:30', '10h', '16h00', '10.30'.
+/// O servidor de produção (`_parse_hhmm_to_minutes`) só entende 'HH:MM': uma
+/// hora ilegível deixava a loja ABERTA o dia inteiro (`unparseable_hours`).
+String? normalizarHoraPainel(String texto) {
+  final m = RegExp(r'^\s*(\d{1,2})\s*(?:[:hH.]\s*(\d{2})?)?\s*$').firstMatch(texto);
+  if (m == null) return null;
+  final h = int.parse(m.group(1)!);
+  final min = m.group(2) == null ? 0 : int.parse(m.group(2)!);
+  if (h > 23 || min > 59) return null;
+  return '${h.toString().padLeft(2, '0')}:${min.toString().padLeft(2, '0')}';
+}
+
+/// O erro do diálogo "Marcar dia especial" (PT-BR), ou null se pode salvar.
+/// Usa a mesma regra da app do parceiro (`erroHorarioEspecial`).
+String? erroHorarioPainel({
+  required bool fechado,
+  required String abre,
+  required String fecha,
+}) {
+  if (fechado) return null;
+  final a = normalizarHoraPainel(abre);
+  final f = normalizarHoraPainel(fecha);
+  if (a == null || f == null) {
+    return 'Hora inválida. Use HH:MM (ex.: 10:00 e 16:00).';
+  }
+  if (erroHorarioEspecial(fechado: false, abre: a, fecha: f) != null) {
+    return 'A hora de fechar tem de ser diferente da de abrir.';
+  }
+  return null;
 }
 
 class AdminHorariosEspeciaisScreen extends StatefulWidget {
@@ -188,6 +221,7 @@ class _AdminHorariosEspeciaisScreenState
     final abre = TextEditingController(text: '10:00');
     final fecha = TextEditingController(text: '16:00');
     final nome = TextEditingController();
+    String? erroHoras;
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => StatefulBuilder(
@@ -243,25 +277,45 @@ class _AdminHorariosEspeciaisScreenState
                             controller: fecha,
                             decoration: const InputDecoration(labelText: 'Fecha (HH:MM)'))),
                   ]),
+                if (!fechado && erroHoras != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text(erroHoras!,
+                        style: TextStyle(color: Theme.of(ctx).colorScheme.error)),
+                  ),
               ],
             ),
           ),
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
-            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Salvar')),
+            FilledButton(
+                onPressed: () {
+                  final e = erroHorarioPainel(
+                      fechado: fechado, abre: abre.text, fecha: fecha.text);
+                  if (e != null) {
+                    set(() => erroHoras = e);
+                    return;
+                  }
+                  Navigator.pop(ctx, true);
+                },
+                child: const Text('Salvar')),
           ],
         ),
       ),
     );
     if (ok != true || !mounted) return;
+    // Nunca grava uma hora que o servidor não lê (deixaria a loja aberta).
+    if (erroHorarioPainel(fechado: fechado, abre: abre.text, fecha: fecha.text) != null) {
+      return;
+    }
     try {
       await context.read<RestaurantStore>().adminSetPartnerSpecialDate(
         restaurantId: lojaId,
         date: data,
         dayHours: {
           'closed': fechado,
-          if (!fechado) 'open': abre.text.trim(),
-          if (!fechado) 'close': fecha.text.trim(),
+          if (!fechado) 'open': normalizarHoraPainel(abre.text),
+          if (!fechado) 'close': normalizarHoraPainel(fecha.text),
           if (!fechado) 'break_start': null,
           if (!fechado) 'break_end': null,
           if (nome.text.trim().isNotEmpty) 'nome': nome.text.trim(),

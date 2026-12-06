@@ -76,3 +76,31 @@ Está em `kInterruptoresApp` e no teste de paridade
 3. A lista simples antiga (`partner_dias_fechados`) apaga o `nome` dos dias
    fechados quando volta a gravar. Só acontece com o interruptor desligado,
    porque com ele ligado o ecrã usa a secção nova.
+4. Pôr a mesma validação de horas dentro do `admin_set_partner_special_date`
+   no servidor (função antiga de produção, não mexida aqui), como já faz a RPC
+   nova `partner_dia_especial` (`horario_invalido`). Ver secção abaixo.
+
+## Revisão (06/12/2026): horas do painel sem validação — REAL, corrigido
+
+O revisor apontou que o diálogo "Marcar dia especial" do painel aceitava as
+horas em texto livre e gravava tal e qual pelo `admin_set_partner_special_date`
+(que não valida). Confirmado: em produção `_parse_hhmm_to_minutes('10h')` e
+`('25:00')` dão NULL, e o `is_partner_open` devolve `is_open=true` com
+`unparseable_hours`: a loja ficava ABERTA o dia inteiro e o agendamento desse
+dia desaparecia.
+
+Conserto em `lib/screens/admin/admin_horarios_especiais_screen.dart`:
+- `normalizarHoraPainel` converte o que o admin escreve para `HH:MM`
+  (`10h` → `10:00`, `16h00` → `16:00`, `9:30` → `09:30`) e devolve null para
+  horas impossíveis (`25:00`, `10:60`, texto);
+- `erroHorarioPainel` (PT-BR) usa a mesma regra da app do parceiro
+  (`erroHorarioEspecial`): o "Salvar" mostra o erro e não fecha o diálogo;
+  antes de gravar volta a verificar e só manda horas já normalizadas.
+- Prova: teste novo "diálogo: só grava horas HH:MM que o servidor lê" em
+  `test/nota90_b21_horarios_especiais_test.dart` (16 testes verdes, mais os
+  `l10n_*`); `flutter analyze` dos dois ficheiros sem problemas.
+- Juiz: contra `origin/autonomous-night-2026-04-29` direto acusa 2 testes
+  "apagados" (`loja_contacto_estafeta_test.dart`, `lojas_sem_telefone_aviso_test.dart`):
+  falso alarme, são testes que entraram na produção depois de este ramo nascer
+  (commits 90520066/ea10978b/343ef57f). Contra o ponto de partida
+  (`git merge-base` = 8ff20429) o chão está limpo (+21 casos de teste).

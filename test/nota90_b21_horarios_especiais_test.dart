@@ -211,5 +211,33 @@ void main() {
       expect(csv, contains('2026-12-25;"Loja ""B21""";"loja-b21";sim;;;"Natal"'));
       expect(DiaEspecialLoja.deMapa({'data': 'x'}), isNull);
     });
+
+    // Revisão: '10h' ou '25:00' iam para o servidor tal e qual; o
+    // _parse_hhmm_to_minutes de produção devolve NULL e o is_partner_open
+    // deixava a loja ABERTA o dia inteiro ('unparseable_hours').
+    test('diálogo: só grava horas HH:MM que o servidor lê', () {
+      expect(normalizarHoraPainel('10:00'), '10:00');
+      expect(normalizarHoraPainel('10h'), '10:00');
+      expect(normalizarHoraPainel('16h00'), '16:00');
+      expect(normalizarHoraPainel(' 9:30 '), '09:30');
+      expect(normalizarHoraPainel('10.30'), '10:30');
+      expect(normalizarHoraPainel('10'), '10:00');
+      for (final mau in ['25:00', '10:60', '', 'dez', '10:5', '1000', '-1:00']) {
+        expect(normalizarHoraPainel(mau), isNull, reason: mau);
+      }
+      final re = RegExp(r'^([01][0-9]|2[0-3]):[0-5][0-9]$');
+      for (final t in ['10h', '16h00', '9:30', '23:59', '0']) {
+        expect(re.hasMatch(normalizarHoraPainel(t)!), isTrue, reason: t);
+      }
+
+      expect(erroHorarioPainel(fechado: true, abre: 'x', fecha: 'y'), isNull);
+      expect(erroHorarioPainel(fechado: false, abre: '10h', fecha: '16h00'), isNull);
+      expect(erroHorarioPainel(fechado: false, abre: '25:00', fecha: '16:00'),
+          contains('Hora inválida'));
+      expect(erroHorarioPainel(fechado: false, abre: '10:00', fecha: ''),
+          contains('Hora inválida'));
+      expect(erroHorarioPainel(fechado: false, abre: '10h', fecha: '10:00'),
+          contains('diferente'));
+    });
   });
 }

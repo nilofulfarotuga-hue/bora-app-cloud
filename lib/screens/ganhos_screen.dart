@@ -10,6 +10,7 @@ import '../widgets/bora_support_fab.dart';
 import '../widgets/extrato_prestador_section.dart';
 import '../widgets/ganhos_semana_resumo.dart';
 import '../widgets/gorjetas_recebidas_section.dart';
+import '../widgets/levantar_ja_cartao.dart';
 import '../widgets/recibo_verde_secao.dart';
 // M10 2.14 iii (09/11/2026): preços no formato de Portugal ("2,50 €"),
 // só a forma de mostrar — os valores são os mesmos.
@@ -76,6 +77,7 @@ class GanhosScreen extends StatefulWidget {
 
 class _GanhosScreenState extends State<GanhosScreen> {
   final _resumoKey = GlobalKey<GanhosSemanaResumoState>();
+  final _levantarKey = GlobalKey<LevantarJaCartaoState>();
 
   /// So o estafeta tem tokens, prioridade e extrato.
   bool _souEstafeta = false;
@@ -125,6 +127,7 @@ class _GanhosScreenState extends State<GanhosScreen> {
   Future<void> _recarregarTudo() async {
     await Future.wait([
       _resumoKey.currentState?.recarregar() ?? Future.value(),
+      _levantarKey.currentState?.recarregar() ?? Future.value(),
       _carregarEstafeta(),
     ]);
   }
@@ -486,6 +489,13 @@ class _GanhosScreenState extends State<GanhosScreen> {
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 120),
           children: [
             GanhosSemanaResumo(key: _resumoKey),
+            // nota-90 B30 (06/12/2026): "Levantar já" (só com o interruptor
+            // ligado; desligado não ocupa lugar).
+            if (_souEstafeta)
+              LevantarJaCartao(
+                key: _levantarKey,
+                depoisDeLevantar: () => _resumoKey.currentState?.recarregar(),
+              ),
             if (_souEstafeta) ...[
               const SizedBox(height: 16),
               _cartaoTokens(),

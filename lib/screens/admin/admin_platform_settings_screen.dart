@@ -1371,6 +1371,9 @@ const Set<String> kInterruptoresApp = <String>{
   'feature_modo_escuro',
   'feature_letra_grande', // nota-90 B0.1 (06/12/2026): Perfil > Tamanho da letra
   'feature_apple_pay', // 06/12/2026 (nota-90 b1): Apple Pay na folha do cartão (iPhone)
+  // nota-90 B30 (06/12/2026): "Levantar já" do entregador. Só liga/desliga a
+  // função; os valores (mínimo, prazo, Stripe) ficam na tela "Levantar já".
+  'feature_levantar_ja',
 };
 
 /// [nota-90 B0.1 · 05/12/2026] Explicação em PT-BR dos dois interruptores do

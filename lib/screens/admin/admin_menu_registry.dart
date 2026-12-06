@@ -4,6 +4,7 @@ import '../../config/app_colors.dart';
 import '../../utils/search_text.dart' show normalizarPesquisa;
 
 import 'admin_apple_pay_screen.dart';
+import 'admin_levantar_ja_screen.dart';
 import 'admin_order_edits_screen.dart';
 import 'admin_pesquisas_sem_resultado_screen.dart';
 import 'admin_lupa_sugestoes_screen.dart';
@@ -618,6 +619,17 @@ List<AdminMenuSection> adminMenuSections() => [
       ),
       keywords: const ['mais', 'dinheiro', 'outros'],
       filhos: [
+    // nota-90 B30 (06/12/2026): "Levantar já" dos entregadores (fila de 24 h).
+    AdminMenuItem(
+      id: 'dinheiro_levantar_ja',
+      title: 'Levantar já (entregadores)',
+      subtitle: 'Entregadores que pediram o que já ganharam: pagar por MB Way ou transferência em até 24 h com comprovante, recusar, baixar planilha e ligar/desligar',
+      icon: Icons.bolt,
+      color: AppColors.primary,
+      builder: () => const AdminLevantarJaScreen(),
+      keywords: const ['levantar', 'levantamento', 'saque', 'sacar', 'adiantamento', 'payout', 'pagar', 'entregador', 'estafeta', 'mbway', 'fila', 'stripe', 'connect', 'csv'],
+      badge: 'novo',
+    ),
     AdminMenuItem(
       id: 'dinheiro_extratos_pessoas',
       title: 'Extratos por pessoa',

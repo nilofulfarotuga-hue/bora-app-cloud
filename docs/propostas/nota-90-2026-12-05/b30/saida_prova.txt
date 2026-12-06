@@ -1,0 +1,89 @@
+NOTICE:  database "prova_b30" does not exist, skipping
+== PROPOSTA (3 partes), 1.a vez
+== PROPOSTA (3 partes), 2.a vez
+NOTICE:  relation "levantamentos_ja" already exists, skipping
+NOTICE:  relation "ux_levantamentos_ja_um_por_dia" already exists, skipping
+NOTICE:  relation "ix_levantamentos_ja_semana" already exists, skipping
+NOTICE:  relation "ix_levantamentos_ja_estado" already exists, skipping
+NOTICE:  column "levantado_ja" of relation "driver_weekly_settlements" already exists, skipping
+== afirmacoes
+== 1. Sem levantamentos o acerto fica IGUAL ao de produção (todas as chaves menos a nova)
+ok · compute_driver_settlement novo = o de produção, para os 6 estafetas
+ok · E1: líquido da semana = 29,40 € (conta à mão)
+== 2. Interruptor DESLIGADO (o estado de fábrica): nada acontece
+ok · feature_levantar_ja nasce false
+ok · saldo: desligado
+ok · pedir: recusa desligado
+ok · desligado: nenhum payout e nenhuma linha no ledger
+== 3. Permissões
+ok · anon, estafeta e funções internas fechados
+== 4. E1 (fila): saldo e pedidos recusados
+ok · E1 líquido 2940 cent.
+ok · E1 dívida antiga 315 cent.
+ok · E1 disponível 2625 cent. (29,40 − 3,15)
+ok · E1 vai pela fila (sem Stripe)
+ok · E1 pode levantar
+ok · E1 9,99 € < mínimo 10 €
+ok · E1 26,26 € > disponível
+ok · E2 (pendente) não levanta
+ok · cliente não é estafeta
+== 5. E1 levanta 20,00 € (fila)
+ok · E1 pedido aceite
+ok · E1 estado na_fila
+ok · prazo = 24 h
+ok · payouts: 1 linha de 20,00 € pending
+ok · ledger: −20,00 € tipo payout, referência payout:<id>
+ok · saldo do ledger do E1 = −20,00 €
+ok · painel avisado (1 aviso)
+== 6. Uma vez por dia e o acerto já desconta
+ok · E1 segundo pedido no mesmo dia recusado
+ok · levantado esta semana 2000
+ok · líquido 940 (29,40 − 20,00)
+ok · disponível 625 (9,40 − 3,15)
+ok · bloqueio ja_levantou_hoje
+ok · RLS: o E1 só vê o seu levantamento
+ok · acerto semanal do E1: 9,40 € a pagar, 20,00 € já levantados
+ok · acerto gravado com levantado_ja = 20,00
+== 7. Admin paga o E1 com comprovativo
+ok · sem comprovativo não fecha
+ok · resumo: 1 na fila
+ok · lista do admin: 1 linha
+ok · pago
+ok · pagar duas vezes não dá
+ok · recusar um pago não dá
+ok · payout do E1 paid
+ok · auditado
+== 8. E3: recusado → estorno no ledger e o valor volta ao acerto
+ok · E3 levanta tudo: 15,00 €
+ok · recusar sem motivo não dá
+ok · admin recusa com motivo
+ok · E3 recusado
+ok · ledger E3: −15,00 + 15,00 = 0
+ok · estorno com referência payout_estorno:<id>
+ok · payout E3 failed
+ok · acerto do E3 volta a 15,00 €
+ok · E3 pode pedir de novo no mesmo dia (o recusado não conta)
+== 9. E4: acerto da semana já pago → não se recusa
+ok · E4: recusa bloqueada (o acerto já foi pago com o desconto)
+== 10. Stripe Connect: E5 transfere, E6 falha e cai na fila
+ok · E5 via stripe, a_transferir
+ok · preparar: 1100 cent. para acct_e5
+ok · E5 pago pela Stripe
+ok · mesmo resultado repetido: nada muda
+ok · payout E5 paid
+ok · comprovativo = transferência Stripe
+ok · E6: Stripe falhou → fila
+ok · E6 na fila com o erro guardado
+== 11. Totais (conferidos à mão)
+ok · ledger: soma −63,50 € (E1 20 + E3 10 + E4 12 + E5 11 + E6 10,50; o 1.º do E3 estornado)
+ok · payouts vivos = 63,50 €
+ok · cada linha negativa do ledger tem o seu payout
+ok · RLS: entre 6 levantamentos, o E1 só vê o seu
+ok · há 6 levantamentos ao todo
+PROVA B30 COMPLETA
+== PROVA_EM_ROLLBACK_b30.sql (numa base limpa, interruptor desligado)
+NOTICE:  database "prova_b30_rb" does not exist, skipping
+ERROR:  RESULT TUDO CERTO | levantado=10.00 acerto_antes=44.40 acerto_depois=34.40 ledger=-10.00 ref=payout:<id> payout=paid
+CONTEXT:  PL/pgSQL function inline_code_block line 62 at RAISE
+depois do rollback (payouts/ledger/levantamentos/driver_transactions/interruptor): 0/0/0/1/false
+FIM: prova completa (afirmacoes + rollback sem deixar nada escrito)

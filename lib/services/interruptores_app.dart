@@ -123,6 +123,11 @@ class InterruptoresApp {
   // DESLIGADO: sem resposta do servidor o botão não aparece. Não mexe em
   // nenhum valor cobrado; o pagamento é o mesmo PaymentIntent do cartão.
   static const applePay = 'feature_apple_pay';
+  // nota-90 B30 (06/12/2026, DINHEIRO): "Levantar já" — o estafeta levanta o
+  // saldo já ganho quando quiser (mínimo 10 €, sem taxa, uma vez por dia).
+  // Nasce DESLIGADO: sem resposta do servidor o cartão não aparece, e o
+  // servidor recusa os pedidos com o interruptor desligado.
+  static const levantarJa = 'feature_levantar_ja';
 
   /// Valor de recurso quando o servidor não responde.
   static const Map<String, Object> _recurso = <String, Object>{
@@ -167,6 +172,7 @@ class InterruptoresApp {
     inicioVivoEventos: true,
     inicioVivoParaTi: true,
     applePay: false,
+    levantarJa: false,
   };
 
   final Map<String, Object?> _cache = <String, Object?>{};

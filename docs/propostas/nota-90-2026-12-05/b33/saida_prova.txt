@@ -1,0 +1,93 @@
+== contas à mão (sem base de dados)
+== Cenário A · as 4 lojas, 2 km, 1,50 €
+RESULTADO recomendacao=duas_lojas total=5168 cobertura=15 mais_cara=continente-guarda:5535 poupanca=367
+== Cenário B · sem o Pingo Doce, 2 km (Auchan+Mercadona a 2,10 km fica de fora)
+RESULTADO recomendacao=uma_loja total=5324 cobertura=15 mais_cara=continente-guarda:5535 poupanca=211
+== Cenário C · sem o Pingo Doce, 2,2 km (Auchan+Mercadona já entra)
+RESULTADO recomendacao=duas_lojas total=5197 cobertura=15 mais_cara=continente-guarda:5535 poupanca=338
+== Cenário D · as 4 lojas, taxa de 4,00 € (dividir deixa de compensar)
+RESULTADO recomendacao=uma_loja total=5324 cobertura=15 mais_cara=continente-guarda:5535 poupanca=211
+== sem DROP nas partes
+NOTICE:  database "prova_b33" does not exist, skipping
+== PROPOSTA (2 partes), 1.a vez
+== PROPOSTA (2 partes), 2.a vez
+NOTICE:  relation "lista_barata_comparacoes" already exists, skipping
+NOTICE:  relation "lista_barata_comparacoes_quando_idx" already exists, skipping
+NOTICE:  relation "lista_barata_comparacoes_user_idx" already exists, skipping
+NOTICE:  relation "lista_barata_fotos" already exists, skipping
+NOTICE:  relation "lista_barata_fotos_user_idx" already exists, skipping
+== afirmacoes
+OK tamanho: "emb. 1 lt" = 1000 ml
+OK tamanho: "1L" = 1000 ml
+OK tamanho: "1,5 lt" = 1500 ml (vírgula)
+OK tamanho: "1.5L" = 1500 ml (ponto)
+OK tamanho: "4 x 120 g" = 480 g (pack)
+OK tamanho: "4X120G" = 480 g
+OK tamanho: "1 kg" = 1000 g
+OK tamanho: "12 unidades" = 12 un
+OK tamanho: "12 rolos" = 12 un
+OK tamanho: "75 cl" = 750 ml
+OK tamanho: sem número = nenhum
+OK tamanho: "2 limões" não é embalagem
+OK palavras: sem acentos, sem "de"
+OK palavras: plural e tamanho saem
+OK palavras: "limões" → "limao"
+OK palavras: papel higiénico
+OK preço: 0,89 × 1,15 = 1,0235 → 1,02
+OK preço: 0,70 × 1,15 = 0,805 → 0,81 (empate sobe)
+OK preço: 0,50 × 1,15 = 0,575 mas em double 57,4999… → 0,57 (igual ao Dart; a conta exata daria 0,58)
+OK preço: loja parceira sem +15%
+OK km: Continente–Auchan = 0,630
+OK km: Auchan–Mercadona = 2,101 (> 2 km)
+OK anon não chama lista_mais_barata
+OK anon não chama lista_barata_foto_reservar
+OK ajudantes fechados a authenticated
+OK authenticated chama lista_mais_barata
+OK anon não lê lista_barata_comparacoes
+OK cliente não escreve em lista_barata_comparacoes
+OK interruptor nasce DESLIGADO
+OK taxa por loja a mais = 150 cêntimos
+OK robô edge-lista-barata no porteiro com Haiku
+OK os robôs que já lá estavam ficam
+OK sem sessão → recusa
+OK cliente com o interruptor desligado → recusa
+OK foto com o interruptor desligado → recusa
+OK recusas não ficam registadas
+OK cliente não chama as funções do painel (so_admin)
+OK admin liga o interruptor
+OK mudança fica no admin_audit_log
+OK A: ok
+OK A: 15 produtos na lista
+OK A: todos os produtos encontrados
+OK A: 4 lojas comparadas, o Lidl desligado fica de fora
+OK A: as 54 linhas (produto, preço da app, linha) batem com as contas à mão
+OK A: nenhuma isca (tamanho errado, com opções, indisponível, embalagem de 1 loja só)
+OK A: totais por loja 55,35 / 55,25 / 53,24 / 22,73 (Mercadona só tem 9)
+OK A: dividir Pingo Doce + Auchan = 50,18 + 1,50 = 51,68 €; poupa 3,67 € face ao Continente e 1,56 € face a só Auchan
+OK A: Pingo Doce–Auchan a 1,99 km (dentro dos 2 km)
+OK A: comparação registada em lista_barata_comparacoes com os mesmos números
+OK B: sem Pingo Doce, Auchan+Mercadona (2,10 km) fica de fora; melhor par Continente+Auchan 52,36+1,50 = 53,86 > 53,24 → só Auchan, poupa 2,11 €
+OK C: com 2,2 km entra Auchan+Mercadona 50,47+1,50 = 51,97 € → dividir, poupa 3,38 € (1,27 € face a só Auchan)
+OK D: taxa de 4,00 €: 50,18+4,00 = 54,18 > 53,24 → só Auchan, poupa 2,11 €
+OK D: a taxa do painel chega à conta
+OK B e D: "uma loja" fica registada sem taxa
+OK produto que ninguém tem vai para "não encontrados"; 2 atuns: Mercadona 2,28 € vs Pingo Doce 2,88 €
+OK origem "foto" fica registada
+OK lista vazia → recusa
+OK lista só com espaços → recusa
+OK 41 produtos (> 40) → recusa
+OK lista em texto simples ["atum", …] também serve
+OK unidades acima de 20 ficam em 20
+OK limite de comparações por dia → recusa
+OK o admin testa sem limite
+OK fotos: 1.ª e 2.ª passam, 3.ª recusada (ração de 2), só 2 linhas gravadas
+OK RLS: o cliente vê as suas 4, nenhuma do outro, nenhuma foto; o admin vê todas
+OK painel: resumo conta comparações, clientes, divisões, fotos e mostra a taxa
+OK painel: a lista para exportar não traz o id inteiro do cliente
+FIM: 8 comparações registadas na prova
+== PROVA_EM_ROLLBACK_b33.sql (numa base limpa, interruptor desligado, como admin)
+NOTICE:  database "prova_b33_rb" does not exist, skipping
+psql:/tmp/tmp.DAWzjBFKVR:62: ERROR:  RESULT TUDO CERTO | ms=46 recomendacao=duas_lojas total=5168 poupanca=367 vs_uma_loja=156 uma_loja={"loja": "auchan-guarda", "cobertura": 15, "total_cents": 5324} duas_lojas=["pingodoce-guarda", "auchan-guarda"] nao_encontrados=[]
+CONTEXT:  PL/pgSQL function inline_code_block line 51 at RAISE
+depois do rollback (comparacoes/interruptor): 0/false
+FIM: prova completa (contas à mão + afirmações + rollback sem deixar nada escrito)

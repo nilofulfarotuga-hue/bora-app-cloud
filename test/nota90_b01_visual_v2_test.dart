@@ -299,7 +299,12 @@ void main() {
       expect(a.podeEscolher, isTrue);
       expect(a.claro, same(BoraTema.v2Claro));
       expect(a.escuro, same(BoraTema.v2Escuro));
-      expect(a.modo, ThemeMode.system, reason: 'nasce em Automático');
+      expect(a.escolha, EscolhaAparencia.claro,
+          reason: 'nasce em Claro enquanto os outros ecrãs não leem o tema');
+      expect(a.modo, ThemeMode.light, reason: 'nasce em Claro');
+      a.definirParaTeste(
+          visualV2: true, modoEscuro: true, escolha: EscolhaAparencia.automatico);
+      expect(a.modo, ThemeMode.system);
       a.definirParaTeste(
           visualV2: true, modoEscuro: true, escolha: EscolhaAparencia.claro);
       expect(a.modo, ThemeMode.light);
@@ -334,6 +339,91 @@ void main() {
       expect(a.modo, ThemeMode.light);
     });
 
+    test(
+        'ligar o feature_modo_escuro não põe ninguém no escuro sem escolher '
+        '(por omissão Claro, mesmo com o telemóvel em escuro)', () async {
+      SharedPreferences.setMockInitialValues(<String, Object>{
+        Aparencia.chaveV2: true,
+        Aparencia.chaveEscuro: true,
+      });
+      await a.carregarDoAparelho();
+      expect(a.podeEscolher, isTrue);
+      expect(Aparencia.escolhaPorOmissao, EscolhaAparencia.claro);
+      expect(a.escolha, EscolhaAparencia.claro);
+      expect(a.modo, ThemeMode.light,
+          reason: 'Automático seguiria o telemóvel e pintava de escuro só os '
+              '10 ecrãs que já leem o tema');
+      // escolha guardada que não se percebe: também Claro
+      SharedPreferences.setMockInitialValues(<String, Object>{
+        Aparencia.chaveV2: true,
+        Aparencia.chaveEscuro: true,
+        Aparencia.chaveEscolha: 'coisa-estranha',
+      });
+      await a.carregarDoAparelho();
+      expect(a.modo, ThemeMode.light);
+    });
+
+    test(
+        'sem rede: NÃO apaga o que está guardado nem salta de visual '
+        '(não deu para ler não é "desligado")', () async {
+      SharedPreferences.setMockInitialValues(<String, Object>{
+        Aparencia.chaveV2: true,
+        Aparencia.chaveEscuro: true,
+        Aparencia.chaveLetraGrande: true,
+        Aparencia.chaveEscolha: 'escuro',
+      });
+      await a.carregarDoAparelho();
+      expect(a.modo, ThemeMode.dark);
+      // Sem nada lido do servidor (sem rede): a leitura falha e cada chave
+      // ficaria com o recurso `false`.
+      InterruptoresApp.instance.esquecer();
+      addTearDown(InterruptoresApp.instance.esquecer);
+      expect(
+          await InterruptoresApp.instance
+              .lidoDoServidor(InterruptoresApp.visualV2),
+          isNull);
+      var avisos = 0;
+      void ouvir() => avisos++;
+      a.addListener(ouvir);
+      await a.atualizarInterruptores();
+      a.removeListener(ouvir);
+      expect(avisos, 0, reason: 'a app não salta de visual a meio');
+      expect(a.visualV2, isTrue);
+      expect(a.podeEscolher, isTrue);
+      expect(a.podeEscolherLetra, isTrue);
+      expect(a.modo, ThemeMode.dark);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getBool(Aparencia.chaveV2), isTrue);
+      expect(prefs.getBool(Aparencia.chaveEscuro), isTrue);
+      expect(prefs.getBool(Aparencia.chaveLetraGrande), isTrue);
+      expect(prefs.getString(Aparencia.chaveEscolha), 'escuro');
+    });
+
+    test(
+        'resposta real "false" do servidor desliga e grava; chave que não veio '
+        'fica como estava', () async {
+      SharedPreferences.setMockInitialValues(<String, Object>{
+        Aparencia.chaveV2: true,
+        Aparencia.chaveEscuro: true,
+        Aparencia.chaveLetraGrande: true,
+      });
+      await a.carregarDoAparelho();
+      // O servidor respondeu: visual v2 desligado ("false" em texto, como
+      // vem do jsonb), modo escuro ligado; a letra grande não veio.
+      InterruptoresApp.instance.definirParaTeste({
+        InterruptoresApp.visualV2: '"false"',
+        InterruptoresApp.modoEscuro: true,
+      });
+      addTearDown(InterruptoresApp.instance.esquecer);
+      await a.atualizarInterruptores();
+      expect(a.visualV2, isFalse);
+      expect(a.podeEscolherLetra, isTrue, reason: 'não veio: fica');
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getBool(Aparencia.chaveV2), isFalse);
+      expect(prefs.getBool(Aparencia.chaveEscuro), isTrue);
+      expect(prefs.getBool(Aparencia.chaveLetraGrande), isTrue);
+    });
+
     test('lê os interruptores do servidor e guarda-os para a abertura seguinte',
         () async {
       InterruptoresApp.instance.definirParaTeste({
@@ -364,7 +454,8 @@ void main() {
       await tester.pump();
       expect(find.byKey(const Key('perfil_aparencia')), findsOneWidget);
       expect(find.text('Aparência'), findsOneWidget);
-      expect(find.text('Automático'), findsOneWidget);
+      expect(find.text('Claro'), findsOneWidget,
+          reason: 'nasce em Claro (nota-90 B0.1, 06/12/2026)');
 
       await tester.tap(find.byKey(const Key('perfil_aparencia')));
       await tester.pumpAndSettle();
@@ -779,13 +870,16 @@ void main() {
           semMovimento: semMovimento,
         );
 
-    bool mexe(WidgetTester tester, int i) => find
-        .descendant(
-          of: find.byKey(ValueKey('respirar-mosaico-$i')),
-          matching: find.byType(Transform),
-        )
-        .evaluate()
-        .isNotEmpty;
+    // Mexe = o Transform do mosaico tem uma matriz que NÃO é a identidade
+    // (o Transform existe sempre, para o mosaico não remontar a meio do toque).
+    bool mexe(WidgetTester tester, int i) {
+      final achados = find.descendant(
+        of: find.byKey(ValueKey('respirar-mosaico-$i')),
+        matching: find.byType(Transform),
+      );
+      if (achados.evaluate().isEmpty) return false;
+      return !tester.widget<Transform>(achados.first).transform.isIdentity();
+    }
 
     Future<void> arruma(WidgetTester tester) async {
       await tester.pumpWidget(const SizedBox.shrink());
@@ -872,6 +966,58 @@ void main() {
       await tester.pump();
       expect(mexe(tester, 0), isFalse);
       await gesto.up();
+      await arruma(tester);
+    });
+
+    testWidgets(
+        'tocar num mosaico a meio da aragem abre-o (o mosaico não remonta)',
+        (tester) async {
+      final ligado = ValueNotifier<bool>(true);
+      var toques = 0;
+      await tester.pumpWidget(_app(
+        BoraTema.v2Claro,
+        RespirarCategorias(
+          colunas: 4,
+          total: 4,
+          ligado: ligado,
+          child: Row(
+            children: [
+              for (var i = 0; i < 4; i++)
+                RespirarMosaico(
+                  indice: i,
+                  child: GestureDetector(
+                    onTap: () => toques++,
+                    child: SizedBox(width: 90, height: 100, child: Text('t$i')),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ));
+      // Parado também tem o Transform (identidade): a árvore nunca muda.
+      expect(
+          find.descendant(
+              of: find.byKey(const ValueKey('respirar-mosaico-0')),
+              matching: find.byType(Transform)),
+          findsOneWidget);
+      final antes = tester.element(find.byType(GestureDetector).first);
+
+      await tester.pump(RespirarCategorias.esperaInicial);
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(mexe(tester, 0), isTrue, reason: 'a meio da aragem');
+
+      // Um toque de dedo a sério: carrega, passam fotogramas, levanta.
+      final gesto =
+          await tester.startGesture(tester.getCenter(find.text('t0')));
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(mexe(tester, 0), isFalse, reason: 'a aragem recolheu');
+      await tester.pump(const Duration(milliseconds: 60));
+      await gesto.up();
+      await tester.pump();
+      expect(toques, 1, reason: 'o toque que recolhe a aragem não se perde');
+      expect(identical(tester.element(find.byType(GestureDetector).first), antes),
+          isTrue,
+          reason: 'o mesmo mosaico, sem remontar');
       await arruma(tester);
     });
 

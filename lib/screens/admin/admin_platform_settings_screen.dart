@@ -1378,7 +1378,7 @@ const Map<String, String> kRotulosVisualV2 = <String, String>{
   'feature_visual_v2':
       'Visual novo do app (v2): fundo e cartões em tons quentes, cantos e sombras iguais em todas as telas e as categorias da tela inicial "respirando" de leve para chamar o toque. Desligado: o app fica com o visual de sempre. Não muda nenhum valor cobrado ou pago.',
   'feature_modo_escuro':
-      'Modo escuro (tela com fundo escuro, bom para a noite). Ligado, o cliente escolhe em Perfil > Aparência: Automático (segue o celular), Claro ou Escuro. Só funciona com o "feature_visual_v2" ligado. Deixar desligado até todas as telas estarem prontas para o escuro. Não muda nenhum valor cobrado ou pago.',
+      'Modo escuro (tela com fundo escuro, bom para a noite). Ligado, o cliente escolhe em Perfil > Aparência: Automático (segue o celular), Claro ou Escuro. Quem não escolher fica em Claro. Só funciona com o "feature_visual_v2" ligado. Deixar desligado até todas as telas estarem prontas para o escuro. Não muda nenhum valor cobrado ou pago.',
   'feature_letra_grande':
       'Letra maior para quem enxerga mal. Ligado, o cliente escolhe em Perfil > Tamanho da letra: Normal, Grande ou Muito grande (aumenta por cima do tamanho que o celular já usa). Funciona com ou sem o visual novo. Desligado: a letra fica a do celular, como sempre. Não muda nenhum valor cobrado ou pago.',
 };

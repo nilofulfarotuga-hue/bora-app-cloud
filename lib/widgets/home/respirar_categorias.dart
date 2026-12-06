@@ -20,6 +20,8 @@
 //     (o `TickerMode` do Flutter cala o relógio);
 //   · a grelha fora de vista (a pessoa desceu a página): a aragem é saltada;
 //   · o dedo no ecrã: a aragem em curso recolhe e só volta depois do descanso.
+//     O mosaico fica sempre dentro do MESMO `Transform` (identidade quando
+//     parado), para o toque que recolhe a aragem não se perder.
 //
 // Desempenho: UM `AnimationController` para a grelha; cada mosaico lê o seu
 // intervalo dentro de um `Transform` com `RepaintBoundary` — a grelha não se
@@ -264,7 +266,10 @@ class RespirarMosaico extends StatelessWidget {
         child: child,
         builder: (context, filho) {
           final v = animado.value;
-          if (v == 0) return filho!;
+          // SEMPRE o mesmo Transform, mesmo parado (matriz identidade): se a
+          // árvore trocasse entre `filho` e `Transform(child: filho)` o
+          // mosaico remontava a meio do toque e o toque perdia-se (o dedo
+          // recolhe a aragem no mesmo instante em que carrega).
           return Transform(
             alignment: Alignment.center,
             transform: Matrix4.identity()

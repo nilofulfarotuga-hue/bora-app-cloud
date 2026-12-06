@@ -220,6 +220,21 @@ class InterruptoresApp {
     return _comoBool(_cache[chave], recurso);
   }
 
+  /// Como [ligado], mas distingue "não deu para ler" de "desligado": devolve
+  /// `null` quando o servidor não respondeu (sem rede) ou não trouxe esta
+  /// chave, em vez do valor de recurso. Serve a quem GRAVA o valor no
+  /// aparelho e não pode trocar o que lá está por um recurso (nota-90 B0.1,
+  /// 06/12/2026). Nunca lança.
+  Future<bool?> lidoDoServidor(String chave) async {
+    await _garantir();
+    if (!_cache.containsKey(chave)) return null;
+    final v = _cache[chave];
+    final comoFalse = _comoBool(v, false);
+    final comoTrue = _comoBool(v, true);
+    // Valor que não se percebe como booleano conta como não lido.
+    return comoFalse == comoTrue ? comoFalse : null;
+  }
+
   /// O último valor conhecido de [chave], sem esperar pelo servidor: o que
   /// está em memória (mesmo que já velho) ou, sem nada lido, o valor de
   /// recurso. Serve para o PRIMEIRO desenho de um ecrã não piscar; quem o usa

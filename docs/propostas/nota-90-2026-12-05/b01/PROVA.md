@@ -100,6 +100,32 @@ omissão: nada muda.
   com o código da produção nesta máquina → fotos iguais byte a byte às deste
   ramo. Nenhuma foto antiga entra no commit.
 
+## 5c. Notas do revisor de fase (06/12/2026)
+
+1. **Sem rede não se apaga nada.** `Aparencia.atualizarInterruptores` lia o
+   recurso `false` de `InterruptoresApp` como se fosse resposta do servidor:
+   sem rede gravava `false` no aparelho e a app saltava do v2 para o v1 a
+   meio. Agora usa `InterruptoresApp.lidoDoServidor` (devolve `null` quando
+   não deu para ler ou a chave não veio) e só aplica/grava o que o servidor
+   de facto respondeu; o resto fica como está guardado. Testes: "sem rede:
+   NÃO apaga o que está guardado nem salta de visual" e "resposta real
+   \"false\" do servidor desliga e grava; chave que não veio fica como estava".
+2. **O toque nas categorias não se perde durante a aragem.** `RespirarMosaico`
+   trocava entre `filho` e `Transform(child: filho)`; o dedo recolhe a aragem
+   no mesmo instante, o mosaico remontava e o toque perdia-se. Agora o mosaico
+   está SEMPRE dentro do mesmo `Transform` (matriz identidade quando parado).
+   Teste: "tocar num mosaico a meio da aragem abre-o (o mosaico não remonta)"
+   — carrega, passam fotogramas, levanta: com o código antigo dava 0 toques,
+   agora 1, e o elemento do mosaico é o mesmo antes e depois.
+3. **Modo escuro nasce em CLARO, não Automático.** Quando se ligar
+   `feature_modo_escuro`, quem não escolheu nada fica em Claro
+   (`Aparencia.escolhaPorOmissao`). Motivo: os outros ecrãs da app (fora dos
+   10) ainda não leem o tema; com Automático, quem tem o telemóvel em escuro
+   ficava com metade da app escura e metade clara sem ter escolhido. Quem
+   quiser escolhe Automático ou Escuro em Perfil → Aparência. Voltar a pôr
+   Automático por omissão só depois do ponto 5 da secção seguinte. Teste:
+   "ligar o feature_modo_escuro não põe ninguém no escuro sem escolher".
+
 ## 6. O que falta (fica para a Fase 6, antes de ligar)
 
 1. **Só o primeiro ecrã de cada um dos 10 foi revisto a olho.** A troca de cores foi

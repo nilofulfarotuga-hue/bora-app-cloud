@@ -53,7 +53,13 @@ class Aparencia extends ChangeNotifier {
 
   bool _visualV2 = false;
   bool _modoEscuro = false;
-  EscolhaAparencia _escolha = EscolhaAparencia.automatico;
+  /// Por omissão CLARO, não Automático (nota-90 B0.1, 06/12/2026): enquanto
+  /// os outros ecrãs da app não leem o tema, ligar `feature_modo_escuro` não
+  /// pode pôr ninguém no escuro sem o ter escolhido (quem tem o telemóvel em
+  /// escuro ficava com metade da app escura e metade clara).
+  static const escolhaPorOmissao = EscolhaAparencia.claro;
+
+  EscolhaAparencia _escolha = escolhaPorOmissao;
   bool _letraGrande = false;
   TamanhoLetra _tamanho = TamanhoLetra.normal;
 
@@ -120,46 +126,57 @@ class Aparencia extends ChangeNotifier {
       debugPrint('[Aparencia] aparelho sem preferências: $e');
       _visualV2 = false;
       _modoEscuro = false;
-      _escolha = EscolhaAparencia.automatico;
+      _escolha = escolhaPorOmissao;
       _letraGrande = false;
       _tamanho = TamanhoLetra.normal;
     }
     notifyListeners();
   }
 
-  /// Pergunta ao servidor pelos dois interruptores e guarda a resposta no
+  /// Pergunta ao servidor pelos três interruptores e guarda a resposta no
   /// aparelho. Chamar depois de `runApp` e quando a app volta à frente.
-  /// Nunca lança: sem resposta ficam os valores que já havia.
+  /// Nunca lança.
+  ///
+  /// Só aplica e grava o que o servidor DE FACTO respondeu: sem rede (ou com
+  /// uma chave que não veio) fica o valor guardado no aparelho. Ler o recurso
+  /// `false` como se fosse resposta apagava a escolha e fazia a app saltar de
+  /// visual a meio, só por estar sem rede (nota-90 B0.1, 06/12/2026).
   Future<void> atualizarInterruptores() async {
-    final bool v2;
-    final bool escuro;
-    final bool letra;
+    final bool? v2;
+    final bool? escuro;
+    final bool? letra;
     try {
-      v2 = await InterruptoresApp.instance
-          .ligado(InterruptoresApp.visualV2)
+      final i = InterruptoresApp.instance;
+      v2 = await i
+          .lidoDoServidor(InterruptoresApp.visualV2)
           .timeout(const Duration(seconds: 12));
-      escuro = await InterruptoresApp.instance
-          .ligado(InterruptoresApp.modoEscuro)
+      escuro = await i
+          .lidoDoServidor(InterruptoresApp.modoEscuro)
           .timeout(const Duration(seconds: 12));
-      letra = await InterruptoresApp.instance
-          .ligado(InterruptoresApp.letraGrande)
+      letra = await i
+          .lidoDoServidor(InterruptoresApp.letraGrande)
           .timeout(const Duration(seconds: 12));
     } catch (e) {
       debugPrint('[Aparencia] interruptores sem resposta: $e');
       return;
     }
-    if (v2 == _visualV2 && escuro == _modoEscuro && letra == _letraGrande) {
+    final novoV2 = v2 ?? _visualV2;
+    final novoEscuro = escuro ?? _modoEscuro;
+    final novaLetra = letra ?? _letraGrande;
+    if (novoV2 == _visualV2 &&
+        novoEscuro == _modoEscuro &&
+        novaLetra == _letraGrande) {
       return;
     }
-    _visualV2 = v2;
-    _modoEscuro = escuro;
-    _letraGrande = letra;
+    _visualV2 = novoV2;
+    _modoEscuro = novoEscuro;
+    _letraGrande = novaLetra;
     notifyListeners();
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setBool(chaveV2, v2);
-      await prefs.setBool(chaveEscuro, escuro);
-      await prefs.setBool(chaveLetraGrande, letra);
+      if (v2 != null) await prefs.setBool(chaveV2, v2);
+      if (escuro != null) await prefs.setBool(chaveEscuro, escuro);
+      if (letra != null) await prefs.setBool(chaveLetraGrande, letra);
     } catch (e) {
       // Vale para esta sessão mesmo que a gravação falhe.
       debugPrint('[Aparencia] não gravou os interruptores: $e');
@@ -204,7 +221,7 @@ class Aparencia extends ChangeNotifier {
     for (final e in EscolhaAparencia.values) {
       if (e.name == v) return e;
     }
-    return EscolhaAparencia.automatico;
+    return escolhaPorOmissao;
   }
 
   /// Só para testes: fixa o estado sem ir ao servidor nem ao aparelho.
@@ -212,7 +229,7 @@ class Aparencia extends ChangeNotifier {
   void definirParaTeste({
     bool visualV2 = false,
     bool modoEscuro = false,
-    EscolhaAparencia escolha = EscolhaAparencia.automatico,
+    EscolhaAparencia escolha = escolhaPorOmissao,
     bool letraGrande = false,
     TamanhoLetra tamanhoLetra = TamanhoLetra.normal,
   }) {

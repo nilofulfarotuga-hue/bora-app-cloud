@@ -4,6 +4,7 @@ import '../../config/app_colors.dart';
 import '../../utils/search_text.dart' show normalizarPesquisa;
 
 import 'admin_apple_pay_screen.dart';
+import 'admin_horarios_especiais_screen.dart';
 import 'admin_order_edits_screen.dart';
 import 'admin_pesquisas_sem_resultado_screen.dart';
 import 'admin_lupa_sugestoes_screen.dart';
@@ -1380,6 +1381,17 @@ List<AdminMenuSection> adminMenuSections() => [
       color: Colors.purple,
       builder: () => const AdminCartaoFidelidadeScreen(),
       keywords: const ['fidelidade', 'cartao', 'cartão', 'carimbo', 'selo', 'premio', 'prêmio', 'stamp', 'loyalty', 'parceiro'],
+      badge: 'novo',
+    ),
+    // 06/12/2026 (nota-90 B21): horários especiais e feriados das lojas.
+    AdminMenuItem(
+      id: 'parceiros_horarios_especiais',
+      title: 'Horários especiais e feriados',
+      subtitle: 'Dias fechados ou com outro horário (Natal, passagem de ano, 27/11 da Guarda): ligar/desligar, ver todas as lojas, marcar, apagar e exportar',
+      icon: Icons.event_busy,
+      color: Colors.purple,
+      builder: () => const AdminHorariosEspeciaisScreen(),
+      keywords: const ['horario', 'horário', 'feriado', 'feriados', 'natal', 'passagem de ano', 'fechado', 'dia especial', 'guarda', 'parceiro', 'interruptor'],
       badge: 'novo',
     ),
     // 15/11/2026 (painel-admin-15-11): o admin faz pela loja o que o parceiro faz na app.

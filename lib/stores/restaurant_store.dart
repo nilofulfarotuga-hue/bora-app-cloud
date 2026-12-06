@@ -1874,6 +1874,88 @@ class RestaurantStore extends ChangeNotifier {
     }
   }
 
+  // ─── Horários especiais e feriados — nota-90 B21 (06/12/2026) ─────────────
+  /// O horário da loja lido agora do servidor (com os dias especiais e os
+  /// nomes deles). Null em erro.
+  Future<BusinessHours?> fetchHorarioCompleto(String restaurantId) async {
+    try {
+      final row = await supabase
+          .from('restaurants')
+          .select('business_hours')
+          .eq('id', restaurantId)
+          .maybeSingle();
+      if (row == null) return null;
+      return BusinessHours.fromJson(row['business_hours']);
+    } catch (e) {
+      debugPrint('RestaurantStore: fetchHorarioCompleto error => $e');
+      return null;
+    }
+  }
+
+  /// Grava (ou, com [apagar], tira) UM dia especial da loja pela RPC
+  /// `partner_dia_especial`: fechado o dia todo ou com horário diferente,
+  /// com nome opcional ("Natal"). Devolve o código de erro do servidor
+  /// (null quando correu bem). Com sucesso, a loja em memória recebe o novo
+  /// horário, para o cliente no mesmo aparelho ver logo.
+  Future<String?> guardarDiaEspecial(
+    String restaurantId, {
+    required DateTime data,
+    bool fechado = true,
+    String? abre,
+    String? fecha,
+    String? nome,
+    bool apagar = false,
+  }) async {
+    final chave = '${data.year.toString().padLeft(4, '0')}-'
+        '${data.month.toString().padLeft(2, '0')}-'
+        '${data.day.toString().padLeft(2, '0')}';
+    try {
+      final r = await supabase.rpc('partner_dia_especial', params: {
+        'p_restaurant_id': restaurantId,
+        'p_data': chave,
+        'p_fechado': fechado,
+        'p_abre': fechado ? null : abre,
+        'p_fecha': fechado ? null : fecha,
+        'p_nome': nome,
+        'p_apagar': apagar,
+      }).timeout(const Duration(seconds: 15));
+      if (r is! Map || r['ok'] != true) {
+        return r is Map ? (r['error']?.toString() ?? 'erro') : 'erro';
+      }
+    } catch (e) {
+      debugPrint('RestaurantStore: guardarDiaEspecial error => $e');
+      return 'erro';
+    }
+    final i = _restaurants.indexWhere((r) => r.id == restaurantId);
+    if (i != -1) {
+      final h = _restaurants[i].businessHours;
+      final dias = Map<String, DayHours>.of(h.specialDates)..remove(chave);
+      final nomes = Map<String, String>.of(h.nomesDiasEspeciais)..remove(chave);
+      if (!apagar) {
+        dias[chave] = fechado
+            ? const DayHours(closed: true)
+            : DayHours(open: abre ?? '09:00', close: fecha ?? '18:00');
+        final n = nome?.trim() ?? '';
+        if (n.isNotEmpty) nomes[chave] = n;
+      }
+      _restaurants[i] = _restaurants[i].copyWith(
+        businessHours: BusinessHours(
+          mon: h.mon,
+          tue: h.tue,
+          wed: h.wed,
+          thu: h.thu,
+          fri: h.fri,
+          sat: h.sat,
+          sun: h.sun,
+          specialDates: dias,
+          nomesDiasEspeciais: nomes,
+        ),
+      );
+      notifyListeners();
+    }
+    return null;
+  }
+
   // ─── BR §6.7 — Partner open/closed status (rich) ──────────────────────────
   /// Calls public.is_partner_open(restaurant_id, NOW()). Returns the JSONB
   /// payload `{is_open, override_active, closes_in_minutes, opens_at}`.

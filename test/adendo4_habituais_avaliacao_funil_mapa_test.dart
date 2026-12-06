@@ -459,6 +459,8 @@ void main() {
         InterruptoresApp.ordenarLojas,
         // 06/12/2026 (nota-90 b1): Apple Pay na folha do cartão do iPhone.
         InterruptoresApp.applePay,
+        // 06/12/2026 (nota-90 B21): horários especiais e feriados.
+        InterruptoresApp.horariosEspeciais,
       };
       expect(kInterruptoresApp, doCodigo);
     });

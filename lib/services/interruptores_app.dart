@@ -99,6 +99,11 @@ class InterruptoresApp {
   // DESLIGADO: sem resposta do servidor o botão não aparece. Não mexe em
   // nenhum valor cobrado; o pagamento é o mesmo PaymentIntent do cartão.
   static const applePay = 'feature_apple_pay';
+  // nota-90 B21 (06/12/2026): horários especiais e feriados — o parceiro marca
+  // dias fechados ou com horário diferente (com nome: "Natal") e o cliente vê
+  // o aviso na loja e no agendamento. Nasce DESLIGADO: sem resposta do
+  // servidor a app fica como era (os dias fechados de sempre continuam).
+  static const horariosEspeciais = 'feature_horarios_especiais';
 
   /// Valor de recurso quando o servidor não responde.
   static const Map<String, Object> _recurso = <String, Object>{
@@ -137,6 +142,7 @@ class InterruptoresApp {
     inicioVivoEventos: true,
     inicioVivoParaTi: true,
     applePay: false,
+    horariosEspeciais: false,
   };
 
   final Map<String, Object?> _cache = <String, Object?>{};

@@ -1,0 +1,15 @@
+NOTICE:  database "prova_b21" does not exist, skipping
+== PROPOSTA, 1.a vez
+== PROPOSTA, 2.a vez (idempotente)
+== afirmacoes
+NOTICE:  ok 1 · funções fechadas a anon; interruptor nasce desligado
+NOTICE:  ok 2 · interruptor desligado trava o parceiro
+NOTICE:  ok 3 · só o dono (ou admin) grava
+NOTICE:  ok 4 · 25/12 de teste aparece FECHADO no is_partner_open; 24/12 igual a sempre
+NOTICE:  ok 5 · horário diferente no 31/12 (10:00–16:00) e o 30/12 intacto
+NOTICE:  ok 6 · horas inválidas e datas passadas recusadas
+NOTICE:  ok 7 · sem duplicados; dias antigos e semana intactos
+NOTICE:  ok 8 · lista do painel só para admin, com o Natal fechado
+NOTICE:  ok 9 · apagar o dia especial volta ao horário normal
+B21 PROVA: TUDO A PASSAR
+exit=0

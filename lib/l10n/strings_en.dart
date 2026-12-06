@@ -127,9 +127,11 @@ const Map<String, String> kStringsEn = <String, String>{
   'A IA ainda não está configurada.':
       'AI is not set up yet.',
   'A IA não respondeu. Tenta outra vez daqui a pouco.':
-      'The AI didn\'t respond. Try again in a moment.',
+      'The AI did not answer. Try again in a moment.',
   'A IA não tem nada para sugerir.':
       'The AI has nothing to suggest.',
+  'A IA sugere a descrição e as etiquetas. Só aparece aos clientes depois de aprovares. A foto do prato não é alterada.':
+      'The AI suggests the description and the labels. Customers only see it after you approve. The dish photo is not changed.',
   'A Lavagem Auto está fechada de momento.':
       'Car Wash is currently closed.',
   'A Loja Online da Bora está quase pronta. Volta em breve.':
@@ -214,6 +216,12 @@ const Map<String, String> kStringsEn = <String, String>{
       'The camera did not respond. Try again or choose from the gallery.',
   'A denúncia está a demorar a seguir. Verifica a ligação e tenta outra vez.':
       'The report is taking a while to send. Check your connection and try again.',
+  'A descrição por IA está desligada.':
+      'AI descriptions are turned off.',
+  'A descrição tem de ter entre 1 e 600 letras.':
+      'The description must have between 1 and 600 characters.',
+  'A descrição tem de ter no máximo 600 letras.':
+      'The description can have at most 600 characters.',
   'A despensa da semana numa só entrega.':
       'The week\'s pantry in a single delivery.',
   'A diferença foi cobrada no cartão com que pagaste.':
@@ -984,6 +992,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Approved',
   'Aprovado. O estafeta já pode comprar.':
       'Approved. The courier can buy now.',
+  'Aprovado. Os clientes já veem a descrição nova.':
+      'Approved. Customers now see the new description.',
   'Aprovado. Se pagaste por MB Way, aprova também o pedido que chega à app MB Way.':
       'Approved. If you paid with MB Way, also approve the request that arrives in the MB Way app.',
   'Aprovar':
@@ -1546,6 +1556,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'You reached day {0}: you won {1}!',
   'Chegaste ao limite de mensagens de hoje. Amanhã há mais.':
       'You reached today\'s message limit. More tomorrow.',
+  'Chegaste ao limite de sugestões de hoje. Amanhã há mais.':
+      'You reached today\'s suggestion limit. More tomorrow.',
   'Chegou':
       'Arrived',
   'Chegou frio ou danificado':
@@ -1934,6 +1946,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Ride booked!',
   'Corridas incluídas por dia a partir de €3. Vê e adere.':
       'Rides included per day from €3. Take a look and join.',
+  'Corrige à vontade':
+      'Edit as you like',
   'Corrigir artigo':
       'Fix item',
   'Costumas pedir no {0} {1} {2}.':
@@ -2068,6 +2082,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Set how long a table is occupied by party size.',
   'Definir horários':
       'Set hours',
+  'Deitar fora':
+      'Discard',
   'Deixar o Amigo lembrar-se de mim':
       'Let Amigo remember me',
   'Deixar à porta':
@@ -2130,6 +2146,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Describe the job',
   'Descrição':
       'Description',
+  'Descrição com IA':
+      'AI description',
   'Desistir':
       'Give up',
   'Desistir da corrida?':
@@ -2858,6 +2876,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Write a valid Portuguese mobile number.',
   'Escreve um telemóvel válido de quem vai receber (9 dígitos).':
       'Enter a valid mobile number for the recipient (9 digits).',
+  'Escreve uma descrição antes de aprovar.':
+      'Write a description before approving.',
   'Escreve uma mensagem':
       'Write a message',
   'Escreve uma mensagem…':
@@ -3006,6 +3026,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'This week: {0} orders · {1} in sales',
   'Esta semana: — ({0})':
       'This week: — ({0})',
+  'Esta sugestão já foi decidida.':
+      'This suggestion was already decided.',
   'Esta sugestão já não está em aberto. Atualiza a lista.':
       'This suggestion is no longer open. Refresh the list.',
   'Estabelecimento':
@@ -3110,6 +3132,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'This order has tobacco or alcohol. Ask the customer for an ID before handing it over.',
   'Este prato já não está no menu da loja.':
       'This dish is no longer on the store\'s menu.',
+  'Este prato não é da tua loja.':
+      'This dish is not from your store.',
   'Este prestador ainda não tem serviços.':
       'This provider has no services yet.',
   'Este produto já não está disponível.':
@@ -3634,6 +3658,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Save with a start date so the promotion begins.',
   'Guarda este link: é com ele que se usa o cartão. Se o perderes, pedes um novo em "Os cartões que ofereci".':
       'Keep this link: it\'s what the card is used with. If you lose it, ask for a new one under "Gift cards I\'ve given".',
+  'Guarda primeiro o nome do prato.':
+      'Save the dish name first.',
   'Guardado':
       'Saved',
   'Guardamos apenas a marca e os últimos 4 dígitos. O número completo fica no Stripe, nunca no Bora.':
@@ -5079,7 +5105,7 @@ const Map<String, String> kStringsEn = <String, String>{
   'Não foi possível pedir a corrida. Não foste cobrado.':
       'We couldn\'t request the ride. You were not charged.',
   'Não foi possível pedir a sugestão. Tenta outra vez.':
-      'Couldn\'t get the suggestion. Try again.',
+      'Could not request the suggestion. Try again.',
   'Não foi possível pedir o pagamento MB WAY.':
       'The MB WAY payment could not be requested.',
   'Não foi possível pesquisar agora. Verifica a ligação.':
@@ -7618,16 +7644,22 @@ const Map<String, String> kStringsEn = <String, String>{
       'We suggest {0} h for this home. You can change it.',
   'Sugerir com IA':
       'Suggest with AI',
+  'Sugerir descrição com IA':
+      'Suggest description with AI',
   'Sugerir outro horário':
       'Suggest another time',
   'Sugeriste as {0}. À espera da resposta do cliente até às {1}.':
       'You suggested {0}. Waiting for the customer\'s answer until {1}.',
   'Sugestão':
       'Suggestion',
+  'Sugestão deitada fora. O prato ficou como estava.':
+      'Suggestion discarded. The dish stayed as it was.',
   'Sugestão enviada ao cliente.':
       'Suggestion sent to the customer.',
   'Sugestão enviada. O cliente tem até às {0} para responder.':
       'Suggestion sent. The customer has until {0} to answer.',
+  'Sugestão por aprovar (os clientes ainda não a veem)':
+      'Suggestion awaiting approval (customers don\'t see it yet)',
   'Sumo de laranja':
       'Orange juice',
   'Sumos':

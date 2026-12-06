@@ -1,0 +1,45 @@
+NOTICE:  database "prova_b17" does not exist, skipping
+== PROPOSTA, 1.a vez
+NOTICE:  policy "menu_ia_sugestoes_dono_le" for relation "public.menu_ia_sugestoes" does not exist, skipping
+== PROPOSTA, 2.a vez (idempotente)
+NOTICE:  relation "menu_ia_sugestoes" already exists, skipping
+NOTICE:  relation "menu_ia_sugestoes_loja_idx" already exists, skipping
+NOTICE:  relation "menu_ia_sugestoes_um_pendente" already exists, skipping
+== afirmacoes
+== 1. Interruptor nasce DESLIGADO; ração 20
+NOTICE:  OK 1
+== 2. Desligado: o serviço não consegue guardar sugestão
+NOTICE:  OK 2 {"ok": false, "motivo": "desligado"}
+== 3. Ligado: o serviço guarda a sugestão (etiquetas filtradas)
+NOTICE:  OK 3 {"id": "bf8d9b4d-a29f-49f5-b3af-7b002ce1d321", "ok": true, "descricao": "Bacalhau desfiado com batata palha, ovo e salsa, como se faz em Lisboa.", "etiquetas": ["picante", "vegetariano"]}
+== 4. PRONTO (parte 1): a SUGERIDA é invisível ao cliente
+NOTICE:  OK 4 cliente vê description=Bacalhau e 0 sugestões
+NOTICE:  OK 4b anon sem acesso à tabela
+NOTICE:  OK 4c anon sem acesso a menu_ia_aprovar
+== 5. Outro dono não vê nem aprova; cliente não guarda sugestões
+NOTICE:  OK 5 guardar_sugestao fechado a authenticated
+NOTICE:  OK 5b sem insert direto
+NOTICE:  OK 5c outro dono recusado: {"ok": false, "motivo": "nao_e_a_tua_loja"}
+== 6. O dono vê a sugestão, corrige e APROVA
+NOTICE:  OK 6
+== 7. PRONTO (parte 2): a descrição APROVADA é visível ao cliente; foto intocada
+NOTICE:  OK 7 cliente vê: Bacalhau desfiado com batata palha, ovo e salsa. {picante}
+== 8. Nova sugestão substitui a pendente; rejeitar não muda o prato
+  s1  
+------
+ true
+(1 row)
+
+  s2  
+------
+ true
+(1 row)
+
+NOTICE:  OK 8
+== 9. Ração: com ração 3, a 4.a sugestão do dia é recusada
+NOTICE:  OK 9 {"ok": false, "motivo": "racao_esgotada"}
+== 10. Admin vê tudo
+NOTICE:  OK 10 admin vê 3 sugestões
+== 11. Funções: nenhuma aberta a anon; RLS ligada
+NOTICE:  OK 11
+TUDO A PASSAR

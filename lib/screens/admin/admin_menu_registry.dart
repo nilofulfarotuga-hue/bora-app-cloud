@@ -75,6 +75,7 @@ import 'admin_gorjetas_screen.dart';
 import 'admin_secretario_screen.dart';
 import 'admin_deleted_accounts_screen.dart';
 import 'admin_descobrir_screen.dart';
+import 'admin_menu_ia_screen.dart';
 import 'admin_discovery_filters_screen.dart';
 import 'admin_dispatch_settings_screen.dart';
 import 'admin_driver_approval_screen.dart';
@@ -1370,6 +1371,17 @@ List<AdminMenuSection> adminMenuSections() => [
       color: Colors.purple,
       builder: () => const AdminRelatorioSemanalScreen(),
       keywords: const ['relatorio', 'relatório', 'semanal', 'segunda', 'resumo', 'email', 'whatsapp', 'parceiro', 'dica', 'reenviar'],
+      badge: 'novo',
+    ),
+    // 06/12/2026 (nota-90 B17): IA de menu — descrições e etiquetas por IA que o parceiro aprova.
+    AdminMenuItem(
+      id: 'parceiros_menu_ia',
+      title: 'IA de menu',
+      subtitle: 'Descrições e etiquetas (vegetariano, picante, sem glúten) sugeridas por IA (Claude Haiku) que o parceiro corrige e aprova antes do cliente ver: ver as sugestões, ligar e desligar, ração diária por loja e exportar CSV (planilha)',
+      icon: Icons.auto_awesome,
+      color: Colors.purple,
+      builder: () => const AdminMenuIaScreen(),
+      keywords: const ['ia', 'menu', 'descricao', 'descrição', 'etiquetas', 'vegetariano', 'picante', 'gluten', 'glúten', 'haiku', 'claude', 'aprovar', 'sugestao', 'prato', 'parceiro'],
       badge: 'novo',
     ),
     AdminMenuItem(

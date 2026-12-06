@@ -99,6 +99,10 @@ class InterruptoresApp {
   // DESLIGADO: sem resposta do servidor o botão não aparece. Não mexe em
   // nenhum valor cobrado; o pagamento é o mesmo PaymentIntent do cartão.
   static const applePay = 'feature_apple_pay';
+  // nota-90 B17 (06/12/2026): IA de menu — a IA sugere a descrição e as
+  // etiquetas de um prato e o parceiro aprova antes de o cliente ver. Nasce
+  // DESLIGADO: as funções dela só existem depois da migração do bloco.
+  static const menuIaDescricoes = 'feature_menu_ia_descricoes';
 
   /// Valor de recurso quando o servidor não responde.
   static const Map<String, Object> _recurso = <String, Object>{
@@ -137,6 +141,7 @@ class InterruptoresApp {
     inicioVivoEventos: true,
     inicioVivoParaTi: true,
     applePay: false,
+    menuIaDescricoes: false,
   };
 
   final Map<String, Object?> _cache = <String, Object?>{};

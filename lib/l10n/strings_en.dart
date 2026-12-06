@@ -2524,6 +2524,12 @@ const Map<String, String> kStringsEn = <String, String>{
       'Delivery to customer at {0}',
   'Entrega ao cliente às {0} · Ter PRONTO às {1}':
       'Delivery to customer at {0} · Have it READY by {1}',
+  'Entrega de vizinhos: alguém perto de ti pediu nesta loja. Pagas só metade da taxa de entrega ({0}).':
+      'Neighbour delivery: someone near you ordered from this shop. You only pay half the delivery fee ({0}).',
+  'Entrega de vizinhos: alguém perto de ti pediu nesta loja. Pagas só metade da taxa de entrega.':
+      'Neighbour delivery: someone near you ordered from this shop. You only pay half the delivery fee.',
+  'Entrega de vizinhos: o teu pedido seguiu com outro da mesma loja. Devolvemos {0} à tua carteira.':
+      'Neighbour delivery: your order went out with another one from the same shop. We\'ve returned {0} to your wallet.',
   'Entrega e taxas (pagas pelo cliente à Bora)':
       'Delivery and fees (paid by the customer to Bora)',
   'Entrega em':

@@ -1,0 +1,88 @@
+== impressões digitais das PROPOSTAS (sha256)
+e1f04a6380883272b390a2105d69fe6285af04d007a921fbdaa6345bb63de48c  supabase/migrations/PROPOSTA_20261206_nota90_b35_parte1_vizinhos_base.sql
+5cc3a294a537bbb3c6f0eecfa7a466ac8c90e11e70b45f8033b0d6bb769477ec  supabase/migrations/PROPOSTA_20261206_nota90_b35_parte2_encaixe_despacho.sql
+== linhas de código que começam por DROP ou ALTER FUNCTION (tem de ser 0)
+0
+NOTICE:  database "prova_b35" does not exist, skipping
+== md5 das cópias verbatim (local = produção?)
+  _haversine_km/4 local=2782589cb252c1e4190ab99adb318843,3ecbd0efede5a7ba3e342769a57436d8 produção=2782589cb252c1e4190ab99adb318843,3ecbd0efede5a7ba3e342769a57436d8 IGUAL
+  wallet_kinds_fora_do_saldo/0 local=0a6619c0702fc455866485dd8e31548f produção=0a6619c0702fc455866485dd8e31548f IGUAL
+  wallet_recompute_balance/1 local=b599378932a8b9f9181b7d46a89abb94 produção=b599378932a8b9f9181b7d46a89abb94 IGUAL
+  _wallet_tx_before_insert/0 local=b046d32e589cdc4a95e8cd06b23652cd produção=b046d32e589cdc4a95e8cd06b23652cd IGUAL
+  _wallet_tx_append_only/0 local=8f310f0c7e9cc206248cd00be27b8dd3 produção=8f310f0c7e9cc206248cd00be27b8dd3 IGUAL
+  _wallet_tx_sync_balance/0 local=6b6ea29b2663480bac82f1af26794d21 produção=6b6ea29b2663480bac82f1af26794d21 IGUAL
+  _set_dispatch_calling_since/0 local=02d8554fae0f3dc1b5a73e2a6db95956 produção=02d8554fae0f3dc1b5a73e2a6db95956 IGUAL
+== PARTE 1, 1.a vez
+== PARTE 2, 1.a vez
+== PARTE 1, 2.a vez (idempotente)
+NOTICE:  relation "vizinhos_pares" already exists, skipping
+NOTICE:  relation "vizinhos_pares_estado_idx" already exists, skipping
+== PARTE 2, 2.a vez (idempotente)
+== interruptor depois de aplicar: false
+== config depois de aplicar: {"tipos": ["restaurant", "storeShopping"], "janela_min": 10, "fator_estrada": 1.3, "raio_estrada_m": 400, "prontos_diferenca_min": 5}
+== gatilhos novos em orders: trg_vizinhos_ao_criar, trg_vizinhos_ao_mudar, trg_zx_vizinhos_mesmo_estafeta
+== ordem dos gatilhos BEFORE UPDATE OF status (o zx corre antes do zy): trg_zx_vizinhos_mesmo_estafeta < trg_zy_preassign_to_offer
+== cenários S0–S11 (em ROLLBACK)
+  ok  S0 interruptor nasce desligado
+  ok  S0 desligado: nenhum par
+  ok  S0 desligado: checkout não oferece
+  ok  S0 desligado: desconto 0
+  ok  painel: cliente não consegue ligar
+  ok  painel: cliente não lê o painel
+  ok  painel: raio de 5 km recusado
+  ok  painel: admin liga
+  ok  painel: a mudança aceite ficou na auditoria (a recusada não muda nada)
+  ok  S1 checkout do 2.º: entra na entrega de vizinhos
+  ok  S1 checkout não devolve nada do vizinho (só elegivel/ligado/ok/parte_que_pagas)
+  ok  S1 checkout sem id, cliente ou morada do vizinho
+  ok  S1 desconto do checkout seria 1,25 €
+  ok  S1 cliente não pode ler vizinhos_pares (permission denied)
+  ok  S1 par A1+B1 formado
+  ok  S1 distância pela estrada ~289 m (<400)
+  ok  S1 A1 sem reserva (ninguém aceitou ainda o outro)
+  ok  S1 B1 reservado para o estafeta de A1
+  ok  S1 oferta de B1 vai primeiro a d1
+  ok  S1 reserva marcada como entrega_vizinhos
+  ok  S1 só um saiu: ainda não devolve
+  ok  S1 carteira de c1 ainda 0
+  ok  S1 saíram juntos
+  ok  S1 c1 recebe 1,25 € na carteira
+  ok  S1 c2 recebe 1,25 € na carteira
+  ok  S1 custo para o Bora 2,50 € (1,25 + 1,25)
+  ok  S1 duas linhas na carteira, kind adjustment, chave vizinhos:<par>:<pedido>
+  ok  S1 estafeta continua a ganhar 3,80 € por cada pedido
+  ok  S1 aviso na app sem nada do vizinho
+  ok  S1 fechar outra vez não mexe
+  ok  S1 crédito repetido com a mesma chave: já creditado
+  ok  S1 saldos continuam 1,25 € (sem duplicar)
+  ok  S1 c2 vê 1,25 € devolvido, sem o pedido do vizinho
+  ok  S1 c2 não consegue ver o pedido de c1
+  ok  S2 desconto do checkout 1,72 € (3,45 - 1,73)
+  ok  S2 desconto do checkout registado no par
+  ok  S2 funciona nos dois sentidos (A2 oferecido a d2)
+  ok  S2 saíram juntos
+  ok  S2 c3 recebe 1,47 €
+  ok  S2 c4 já pagou metade no checkout: 0 €
+  ok  S2 custo para o Bora 3,19 € (1,47 devolvido + 1,72 no checkout)
+  ok  S2 nenhuma linha de carteira para B2
+  ok  S3 433 m: checkout não oferece
+  ok  S3 433 m pela estrada: não junta
+  ok  S4 11 minutos depois: não junta
+  ok  S5 o mesmo cliente: não junta
+  ok  S6 favor (errand): não junta
+  ok  S9 teste com real: não junta
+  ok  S7 par formado
+  ok  S7 prontos com 9 min de diferença: sem reserva
+  ok  S7 estafetas diferentes: separados
+  ok  S7 nada devolvido
+  ok  S8 um cancelado: par cancelado
+  ok  S8 nada devolvido
+  ok  S10 A entregue antes de B sair: separados
+  ok  S11 desligado depois de juntar: cumpre o prometido (1,25 + 1,25)
+  painel totais: {"pares": 6, "juntos": 3, "em_curso": 0, "separados": 2, "cancelados": 1, "devolvido_cents": 647, "desconto_checkout_cents": 172}
+  ok  painel: 3 juntos, 2 separados, 1 cancelado
+  ok  painel: devolvido 6,47 € e 1,72 € de desconto no checkout
+  ok  painel: lista dos pares com o nome da loja
+  PRONTO B35: 2 pedidos juntos com as contas certas (S1 e S2), em ROLLBACK
+== depois do ROLLBACK: pares=0, linhas de carteira=0, pedidos=0, interruptor=false
+== resultado: 0 falhas

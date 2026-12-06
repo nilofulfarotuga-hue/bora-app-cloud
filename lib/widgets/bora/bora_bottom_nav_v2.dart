@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../config/app_colors.dart';
+import '../../config/bora_tema.dart';
 import '../../l10n/tr.dart';
 
 /// Tabs do navigation principal cliente BORA (4 tabs).
@@ -79,10 +79,11 @@ class BoraBottomNavV2 extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = context.tema;
     return DecoratedBox(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        boxShadow: AppColors.shadowNav,
+      decoration: BoxDecoration(
+        color: t.superficie,
+        boxShadow: t.sombraNav,
       ),
       child: SafeArea(
         top: false,
@@ -133,7 +134,8 @@ class _NavCell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = active ? AppColors.primary : AppColors.textSubtle;
+    final t = context.tema;
+    final color = active ? t.marcaTexto : t.textoSuave;
     return InkWell(
       onTap: onTap,
       child: Column(

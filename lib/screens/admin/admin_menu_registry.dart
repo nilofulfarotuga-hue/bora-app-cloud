@@ -35,6 +35,7 @@ import 'admin_avaliacoes_lojas_screen.dart';
 import 'admin_inicio_vivo_screen.dart';
 import 'admin_saude_lojas_screen.dart';
 import 'admin_notificacoes_preferencias_screen.dart';
+import 'admin_pedidos_grupo_screen.dart';
 import 'admin_cartoes_presente_screen.dart';
 import 'admin_carrinhos_abandonados_screen.dart';
 import 'admin_cancellations_screen.dart';
@@ -1329,6 +1330,17 @@ List<AdminMenuSection> adminMenuSections() => [
       keywords: const ['notificacoes', 'notificações', 'preferencias', 'avisos', 'push', 'promocoes', 'check-in', 'checkin', 'restaurante do dia', 'favoritas', 'desligar'],
       badge: 'novo',
     ),
+    // 05/12/2026 (nota-90 B13): pedido em grupo.
+    AdminMenuItem(
+      id: 'clientes_pedidos_grupo',
+      title: 'Pedidos em grupo',
+      subtitle: 'Grupos abertos pelos clientes: loja, quem abriu, quantas pessoas, estado e o pedido que saiu dali; cancelar um grupo preso e ligar/desligar a função no app',
+      icon: Icons.groups_outlined,
+      color: AppColors.primary,
+      builder: () => const AdminPedidosGrupoScreen(),
+      keywords: const ['pedido em grupo', 'pedidos em grupo', 'grupo', 'grupos', 'link', 'convite', 'anfitriao', 'anfitrião', 'convidados', 'dividir', 'juntos', 'ligar', 'desligar'],
+      badge: 'novo',
+    ),
     // 05/12/2026 (nota-90 B14): pedido enviado como presente e cartão-presente.
     AdminMenuItem(
       id: 'clientes_presentes_cartoes_presente',
@@ -1687,7 +1699,8 @@ List<AdminMenuSection> adminMenuSections() => [
       icon: Icons.settings,
       color: Colors.grey,
       builder: () => const AdminPlatformSettingsScreen(),
-      keywords: const ['carteira', 'configuracoes', 'demo', 'plataforma', 'precos', 'regras', 'taxas'],
+      // nota-90 B0.1 (05/12/2026): é aqui que se liga o visual novo e o modo escuro.
+      keywords: const ['aparencia', 'carteira', 'configuracoes', 'demo', 'escuro', 'letra', 'letra grande', 'modo escuro', 'plataforma', 'precos', 'regras', 'taxas', 'tema', 'visual'],
     ),
     AdminMenuItem(
       id: 'sistema_conformidade_legal',

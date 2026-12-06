@@ -63,6 +63,8 @@ import '../l10n/tr.dart';
 import 'client_login_screen.dart';
 import '../utils/euros.dart';
 import 'driver/minha_conta_screen.dart';
+import '../config/bora_tema.dart';
+import '../widgets/perfil_aparencia.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -509,7 +511,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final initial = displayName.isNotEmpty ? displayName[0].toUpperCase() : 'U';
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       floatingActionButton: const BoraSupportFab(),
       // MULTI-PAPEL: o botão só aparece a quem tem mais do que um papel.
       appBar: BoraScreenAppBar(
@@ -677,8 +679,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     .map(
                       (cap) => ListTile(
                         dense: true,
-                        leading: const Icon(Icons.check_circle_outline,
-                            color: AppColors.success, size: 20),
+                        leading: Icon(Icons.check_circle_outline,
+                            color: context.tema.sucesso, size: 20),
                         title: Text(cap, style: const TextStyle(fontSize: 14)),
                         contentPadding:
                             const EdgeInsets.symmetric(horizontal: Spacing.lg),
@@ -696,8 +698,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   // precisa (documentos, NIF, IBAN, recibo, dívida).
                   ListTile(
                     key: const Key('perfil_minha_conta'),
-                    leading: const Icon(Icons.fact_check_outlined,
-                        color: AppColors.primary),
+                    leading: Icon(Icons.fact_check_outlined,
+                        color: context.tema.marcaTexto),
                     title: const Text('A minha conta'),
                     subtitle: const Text(
                         'Documentos, NIF, IBAN, recibo verde e pagamentos'),
@@ -710,8 +712,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                   ),
                   ListTile(
-                    leading: const Icon(Icons.phonelink_ring_outlined,
-                        color: AppColors.primary),
+                    leading: Icon(Icons.phonelink_ring_outlined,
+                        color: context.tema.marcaTexto),
                     title: Text('Permissões de pedidos'.tr),
                     subtitle: Text(
                         'Ecrã bloqueado, notificações, bateria'.tr),
@@ -734,8 +736,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   // e corridas viviam noutro sítio. Uma entrada, quatro
                   // actividades, o estado real de cada uma.
                   ListTile(
-                    leading: const Icon(Icons.badge_outlined,
-                        color: AppColors.primary),
+                    leading: Icon(Icons.badge_outlined,
+                        color: context.tema.marcaTexto),
                     title: Text(_roles.temAlgumPapel
                         ? 'O meu trabalho no Bora'.tr
                         : 'Quero trabalhar no Bora'),
@@ -758,8 +760,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   // painel dele — a porta é para escolher, não para trabalhar.
                   if (_roles.hasCleaner)
                     ListTile(
-                      leading: const Icon(Icons.cleaning_services_outlined,
-                          color: AppColors.primary),
+                      leading: Icon(Icons.cleaning_services_outlined,
+                          color: context.tema.marcaTexto),
                       title: Text('A minha Limpeza'.tr),
                       subtitle:
                           Text('Gere as tuas limpezas e disponibilidade'.tr),
@@ -777,8 +779,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   // somado de todos os papeis.
                   if (_roles.temAlgumPapel)
                     ListTile(
-                      leading: const Icon(Icons.payments_outlined,
-                          color: AppColors.primary),
+                      leading: Icon(Icons.payments_outlined,
+                          color: context.tema.marcaTexto),
                       title: Text('Os meus ganhos'.tr),
                       subtitle: Text(
                           'Hoje, esta semana e o acerto de cada semana'.tr),
@@ -791,8 +793,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                   if (_roles.hasWasher)
                     ListTile(
-                      leading: const Icon(Icons.local_car_wash_outlined,
-                          color: AppColors.primary),
+                      leading: Icon(Icons.local_car_wash_outlined,
+                          color: context.tema.marcaTexto),
                       title: Text('A minha Lavagem'.tr),
                       subtitle: Text('Vê e aceita lavagens perto de ti'.tr),
                       trailing: const Icon(Icons.chevron_right),
@@ -808,8 +810,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   // manutenção, no molde da Lavagem.
                   if (_roles.hasHandyman)
                     ListTile(
-                      leading: const Icon(Icons.handyman_outlined,
-                          color: AppColors.primary),
+                      leading: Icon(Icons.handyman_outlined,
+                          color: context.tema.marcaTexto),
                       title: Text('A minha Casa'.tr),
                       subtitle: Text('Vê e aceita trabalhos perto de ti'.tr),
                       trailing: const Icon(Icons.chevron_right),
@@ -823,8 +825,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                   // Stripe Connect Fase 1 (2026-08-06).
                   ListTile(
-                    leading: const Icon(Icons.account_balance_outlined,
-                        color: AppColors.primary),
+                    leading: Icon(Icons.account_balance_outlined,
+                        color: context.tema.marcaTexto),
                     title: Text('Receber pagamentos'.tr),
                     subtitle: Text('Configura como recebes pelo Bora'.tr),
                     trailing: const Icon(Icons.chevron_right),
@@ -837,8 +839,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                   ),
                   ListTile(
-                    leading: const Icon(Icons.receipt_long_outlined,
-                        color: AppColors.primary),
+                    leading: Icon(Icons.receipt_long_outlined,
+                        color: context.tema.marcaTexto),
                     title: Text('Extrato'.tr),
                     subtitle:
                         Text('Movimentos, comissões e pagamentos'.tr),
@@ -859,8 +861,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
               _SectionCard(
                 children: [
                   ListTile(
-                    leading: const Icon(Icons.receipt_long_outlined,
-                        color: AppColors.primary),
+                    leading: Icon(Icons.receipt_long_outlined,
+                        color: context.tema.marcaTexto),
                     title: Text('Histórico de pedidos'.tr),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => Navigator.push(
@@ -873,8 +875,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   // Favoritos (04/10): o ♥ das lojas tinha onde se marcar mas
                   // não tinha onde se ver.
                   ListTile(
-                    leading: const Icon(Icons.favorite_border,
-                        color: AppColors.primary),
+                    leading: Icon(Icons.favorite_border,
+                        color: context.tema.marcaTexto),
                     title: Text('Lojas favoritas'.tr),
                     subtitle: Text('As lojas que guardaste com ♥'.tr),
                     trailing: const Icon(Icons.chevron_right),
@@ -885,8 +887,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                   ),
                   ListTile(
-                    leading: const Icon(Icons.calendar_today_outlined,
-                        color: AppColors.primary),
+                    leading: Icon(Icons.calendar_today_outlined,
+                        color: context.tema.marcaTexto),
                     title: Text('Minhas Reservas'.tr),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => Navigator.push(
@@ -899,8 +901,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   // alcançável do booking_success; cliente não tinha onde
                   // rever as marcações pagas (padrão Fresha/Booksy).
                   ListTile(
-                    leading: const Icon(Icons.content_cut,
-                        color: AppColors.primary),
+                    leading: Icon(Icons.content_cut,
+                        color: context.tema.marcaTexto),
                     title: Text('As minhas marcações'.tr),
                     subtitle: Text('Barbearia e outros serviços'.tr),
                     trailing: const Icon(Icons.chevron_right),
@@ -911,8 +913,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                   ),
                   ListTile(
-                    leading: const Icon(Icons.format_list_bulleted,
-                        color: AppColors.primary),
+                    leading: Icon(Icons.format_list_bulleted,
+                        color: context.tema.marcaTexto),
                     title: Text('Minhas Listas'.tr),
                     subtitle: Text('Fila de espera e avisos'.tr),
                     trailing: const Icon(Icons.chevron_right),
@@ -923,8 +925,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                   ),
                   ListTile(
-                    leading: const Icon(Icons.account_balance_wallet_outlined,
-                        color: AppColors.primary),
+                    leading: Icon(Icons.account_balance_wallet_outlined,
+                        color: context.tema.marcaTexto),
                     title: Text('Saldo Bora'.tr),
                     subtitle: Text('Saldo livre + tokens + histórico'.tr),
                     trailing: const Icon(Icons.chevron_right),
@@ -949,8 +951,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ),
                     ),
                   ListTile(
-                    leading: const Icon(Icons.credit_card_outlined,
-                        color: AppColors.primary),
+                    leading: Icon(Icons.credit_card_outlined,
+                        color: context.tema.marcaTexto),
                     title: Text('Meus Cartões'.tr),
                     subtitle: Text('Cartões guardados para pagar num toque'.tr),
                     trailing: const Icon(Icons.chevron_right),
@@ -960,8 +962,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                   ),
                   ListTile(
-                    leading: const Icon(Icons.location_on_outlined,
-                        color: AppColors.primary),
+                    leading: Icon(Icons.location_on_outlined,
+                        color: context.tema.marcaTexto),
                     title: Text('As minhas moradas'.tr),
                     subtitle: Text('Casa, Trabalho e outros'.tr),
                     trailing: const Icon(Icons.chevron_right),
@@ -974,8 +976,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   // Fatura com NIF (28/10/2026): ver, mudar e apagar.
                   ListTile(
                     key: const Key('perfil_dados_de_faturacao'),
-                    leading: const Icon(Icons.receipt_long_outlined,
-                        color: AppColors.primary),
+                    leading: Icon(Icons.receipt_long_outlined,
+                        color: context.tema.marcaTexto),
                     title: Text('Dados de faturação'.tr),
                     subtitle: Text('NIF e nome para as tuas faturas'.tr),
                     trailing: const Icon(Icons.chevron_right),
@@ -988,8 +990,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   // Bloco D (21/10/2026): os vales dos marcos do check-in.
                   ListTile(
                     key: const Key('perfil_os_meus_premios'),
-                    leading: const Icon(Icons.emoji_events_outlined,
-                        color: AppColors.primary),
+                    leading: Icon(Icons.emoji_events_outlined,
+                        color: context.tema.marcaTexto),
                     title: Text('Os meus prémios'.tr),
                     subtitle: Text('Prémios do check-in diário'.tr),
                     trailing: const Icon(Icons.chevron_right),
@@ -1000,8 +1002,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                   ),
                   ListTile(
-                    leading: const Icon(Icons.redeem_outlined,
-                        color: AppColors.primary),
+                    leading: Icon(Icons.redeem_outlined,
+                        color: context.tema.marcaTexto),
                     title: Text('Tenho um código'.tr),
                     subtitle: Text('Resgata tokens com um código promocional'.tr),
                     trailing: const Icon(Icons.chevron_right),
@@ -1012,8 +1014,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                   ),
                   ListTile(
-                    leading: const Icon(Icons.card_giftcard_outlined,
-                        color: AppColors.primary),
+                    leading: Icon(Icons.card_giftcard_outlined,
+                        color: context.tema.marcaTexto),
                     title: Text('Convidar amigos'.tr),
                     subtitle: Text('1000 tokens (≈€5) para ti + para o teu amigo'.tr),
                     trailing: const Icon(Icons.chevron_right),
@@ -1027,8 +1029,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   // e corridas viviam noutro sítio. Uma entrada, quatro
                   // actividades, o estado real de cada uma.
                   ListTile(
-                    leading: const Icon(Icons.badge_outlined,
-                        color: AppColors.primary),
+                    leading: Icon(Icons.badge_outlined,
+                        color: context.tema.marcaTexto),
                     title: Text(_roles.temAlgumPapel
                         ? 'O meu trabalho no Bora'.tr
                         : 'Quero trabalhar no Bora'),
@@ -1051,8 +1053,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   // painel dele — a porta é para escolher, não para trabalhar.
                   if (_roles.hasCleaner)
                     ListTile(
-                      leading: const Icon(Icons.cleaning_services_outlined,
-                          color: AppColors.primary),
+                      leading: Icon(Icons.cleaning_services_outlined,
+                          color: context.tema.marcaTexto),
                       title: Text('A minha Limpeza'.tr),
                       subtitle:
                           Text('Gere as tuas limpezas e disponibilidade'.tr),
@@ -1070,8 +1072,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   // somado de todos os papeis.
                   if (_roles.temAlgumPapel)
                     ListTile(
-                      leading: const Icon(Icons.payments_outlined,
-                          color: AppColors.primary),
+                      leading: Icon(Icons.payments_outlined,
+                          color: context.tema.marcaTexto),
                       title: Text('Os meus ganhos'.tr),
                       subtitle: Text(
                           'Hoje, esta semana e o acerto de cada semana'.tr),
@@ -1084,8 +1086,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                   if (_roles.hasWasher)
                     ListTile(
-                      leading: const Icon(Icons.local_car_wash_outlined,
-                          color: AppColors.primary),
+                      leading: Icon(Icons.local_car_wash_outlined,
+                          color: context.tema.marcaTexto),
                       title: Text('A minha Lavagem'.tr),
                       subtitle: Text('Vê e aceita lavagens perto de ti'.tr),
                       trailing: const Icon(Icons.chevron_right),
@@ -1101,8 +1103,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   // manutenção, no molde da Lavagem.
                   if (_roles.hasHandyman)
                     ListTile(
-                      leading: const Icon(Icons.handyman_outlined,
-                          color: AppColors.primary),
+                      leading: Icon(Icons.handyman_outlined,
+                          color: context.tema.marcaTexto),
                       title: Text('A minha Casa'.tr),
                       subtitle: Text('Vê e aceita trabalhos perto de ti'.tr),
                       trailing: const Icon(Icons.chevron_right),
@@ -1115,8 +1117,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       }),
                     ),
                   ListTile(
-                    leading: const Icon(Icons.support_agent_outlined,
-                        color: AppColors.primary),
+                    leading: Icon(Icons.support_agent_outlined,
+                        color: context.tema.marcaTexto),
                     title: Text('Suporte'.tr),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => Navigator.push(
@@ -1132,12 +1134,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
             // operador (Lei n.º 144/2015, Livro de Reclamações).
             _SectionCard(
               children: [
+                // nota-90 B0.1: Aparência (Automático / Claro / Escuro). Só
+                // existe com os interruptores do visual v2 e do modo escuro
+                // ligados; desligados não ocupa espaço nenhum.
+                const PerfilAparenciaLinha(),
+                // nota-90 B0.1: Tamanho da letra (interruptor
+                // feature_letra_grande; desligado não ocupa espaço).
+                const PerfilLetraLinha(),
                 if (_notificacoesAEscolha)
                   ListTile(
                     key: const Key('perfil_notificacoes'),
-                    leading: const Icon(
+                    leading: Icon(
                       Icons.notifications_outlined,
-                      color: AppColors.primary,
+                      color: context.tema.marcaTexto,
                     ),
                     title: Text('Notificações'.tr),
                     subtitle: Text('Escolhe os avisos que queres receber'.tr),
@@ -1151,9 +1160,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   )
                 else
                   SwitchListTile(
-                    secondary: const Icon(
+                    secondary: Icon(
                       Icons.campaign_outlined,
-                      color: AppColors.primary,
+                      color: context.tema.marcaTexto,
                     ),
                     title: const Text('Novidades e promoções'),
                     subtitle: const Text(
@@ -1164,9 +1173,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     onChanged: _marketingSaving ? null : _setMarketingOptIn,
                   ),
                 ListTile(
-                  leading: const Icon(
+                  leading: Icon(
                     Icons.info_outline,
-                    color: AppColors.primary,
+                    color: context.tema.marcaTexto,
                   ),
                   title: const Text('Sobre / Informação legal'),
                   trailing: const Icon(Icons.chevron_right),
@@ -1194,11 +1203,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     icon: const Icon(Icons.admin_panel_settings_outlined),
                     label: Text('Painel Admin'.tr),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.primary,
+                      backgroundColor: context.tema.acao,
                       foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(vertical: Spacing.md),
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(Radii.md + 2),
+                        borderRadius: BorderRadius.circular(context.tema.raioMd + 2),
                       ),
                     ),
                   ),
@@ -1215,23 +1224,23 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 child: OutlinedButton.icon(
                   onPressed: _isDeletingAccount ? null : _confirmDeleteAccount,
                   icon: _isDeletingAccount
-                      ? const SizedBox(
+                      ? SizedBox(
                           width: 18,
                           height: 18,
                           child: CircularProgressIndicator(
-                              strokeWidth: 2, color: AppColors.error),
+                              strokeWidth: 2, color: context.tema.erro),
                         )
-                      : const Icon(Icons.delete_forever,
-                          color: AppColors.error),
+                      : Icon(Icons.delete_forever,
+                          color: context.tema.erro),
                   label: Text(
                     'Apagar conta'.tr,
-                    style: const TextStyle(color: AppColors.error),
+                    style: TextStyle(color: context.tema.erro),
                   ),
                   style: OutlinedButton.styleFrom(
-                    side: const BorderSide(color: AppColors.error),
+                    side: BorderSide(color: context.tema.erro),
                     padding: const EdgeInsets.symmetric(vertical: Spacing.md),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(Radii.md + 2),
+                      borderRadius: BorderRadius.circular(context.tema.raioMd + 2),
                     ),
                   ),
                 ),
@@ -1251,16 +1260,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     if (!context.mounted) return;
                     Navigator.of(context).popUntil((route) => route.isFirst);
                   },
-                  icon: const Icon(Icons.logout, color: AppColors.error),
+                  icon: Icon(Icons.logout, color: context.tema.erro),
                   label: Text(
                     'Terminar sessão'.tr,
-                    style: const TextStyle(color: AppColors.error),
+                    style: TextStyle(color: context.tema.erro),
                   ),
                   style: OutlinedButton.styleFrom(
-                    side: const BorderSide(color: AppColors.error),
+                    side: BorderSide(color: context.tema.erro),
                     padding: const EdgeInsets.symmetric(vertical: Spacing.md),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(Radii.md + 2),
+                      borderRadius: BorderRadius.circular(context.tema.raioMd + 2),
                     ),
                   ),
                 ),
@@ -1342,7 +1351,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             child: Container(
               padding: const EdgeInsets.all(6),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: context.tema.superficie,
                 shape: BoxShape.circle,
                 boxShadow: [
                   BoxShadow(
@@ -1351,10 +1360,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                 ],
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.camera_alt,
                 size: 16,
-                color: AppColors.primary,
+                color: context.tema.marcaTexto,
               ),
             ),
           ),
@@ -1375,7 +1384,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(true),
-            style: TextButton.styleFrom(foregroundColor: AppColors.error),
+            style: TextButton.styleFrom(foregroundColor: context.tema.erro),
             child: Text('Remover'.tr),
           ),
         ],
@@ -1443,7 +1452,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(true),
-            style: TextButton.styleFrom(foregroundColor: AppColors.error),
+            style: TextButton.styleFrom(foregroundColor: context.tema.erro),
             child: Text('Apagar'.tr),
           ),
         ],
@@ -1597,7 +1606,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(true),
-            style: TextButton.styleFrom(foregroundColor: AppColors.error),
+            style: TextButton.styleFrom(foregroundColor: context.tema.erro),
             child: Text('Perder e apagar'.tr),
           ),
         ],
@@ -1618,7 +1627,7 @@ class _PerfilDoVisitante extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: BoraScreenAppBar(title: 'Perfil'.tr),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(Spacing.xxl),
@@ -1626,7 +1635,7 @@ class _PerfilDoVisitante extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const SizedBox(height: Spacing.lg),
-            const Icon(Icons.person_outline, size: 64, color: AppColors.primary),
+            Icon(Icons.person_outline, size: 64, color: context.tema.marcaTexto),
             const SizedBox(height: Spacing.md),
             Text(
               'Estás a ver a Bora sem conta.'.tr,
@@ -1637,7 +1646,7 @@ class _PerfilDoVisitante extends StatelessWidget {
             Text(
               'Entra para veres os teus pedidos, o saldo e as reservas.'.tr,
               textAlign: TextAlign.center,
-              style: const TextStyle(color: AppColors.textSecondary),
+              style: TextStyle(color: context.tema.textoSecundario),
             ),
             const SizedBox(height: Spacing.xl),
             BoraPrimaryButton(
@@ -1676,9 +1685,9 @@ class _SectionCard extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
       child: Container(
         decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          boxShadow: AppColors.shadowCard,
+          color: context.tema.superficie,
+          borderRadius: BorderRadius.circular(context.tema.raioLg),
+          boxShadow: context.tema.sombraCartao,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1688,10 +1697,10 @@ class _SectionCard extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
                 child: Text(
                   header!,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
-                    color: Colors.black54,
+                    color: context.tema.tintaMedia,
                     letterSpacing: 0.4,
                   ),
                 ),
@@ -1720,17 +1729,17 @@ class _InfoTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListTile(
-      leading: Icon(icon, color: AppColors.primary, size: 22),
+      leading: Icon(icon, color: context.tema.marcaTexto, size: 22),
       title: Text(
         label,
-        style: const TextStyle(fontSize: 12, color: Colors.black54),
+        style: TextStyle(fontSize: 12, color: context.tema.tintaMedia),
       ),
       subtitle: Text(
         value.isEmpty ? '-' : value,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 14,
           fontWeight: FontWeight.w600,
-          color: Colors.black87,
+          color: context.tema.tintaForte,
         ),
       ),
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
@@ -1767,24 +1776,24 @@ class _WalletCardsBlock extends StatelessWidget {
         final isBlocked = b?.isBlocked ?? false;
         final isWarning = b?.isWarning ?? false;
         final cardColor = isBlocked
-            ? Colors.red.shade50
+            ? context.tema.erroFundo
             : (isWarning
-                ? Colors.orange.shade50
-                : (isNeg ? Colors.red.shade50 : Colors.green.shade50));
+                ? context.tema.avisoFundo
+                : (isNeg ? context.tema.erroFundo : context.tema.sucessoFundo));
         final borderColor = isBlocked
-            ? Colors.red.shade300
+            ? context.tema.erroTraco
             : (isWarning
-                ? Colors.orange.shade300
-                : (isNeg ? Colors.red.shade200 : Colors.green.shade200));
+                ? context.tema.avisoTraco
+                : (isNeg ? Colors.red.shade200 : context.tema.sucessoTraco));
         final iconColor = isBlocked || isNeg
-            ? Colors.red.shade700
-            : (isWarning ? Colors.orange.shade700 : Colors.green);
+            ? context.tema.erroTexto
+            : (isWarning ? context.tema.avisoVivo : context.tema.sucessoVivo);
         final subtitle = isBlocked
             ? 'Não pode fazer pedidos · regularize'.tr
             : (isNeg
                 ? 'Saldo devedor — descontado na próxima compra'.tr
                 : 'Livre — nunca expira');
-        final valueColor = isNeg ? Colors.red.shade700 : null;
+        final valueColor = isNeg ? context.tema.erroTexto : null;
 
         return Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -1807,20 +1816,20 @@ class _WalletCardsBlock extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                   decoration: BoxDecoration(
-                    color: Colors.red.shade50,
-                    border: Border.all(color: Colors.red.shade300),
-                    borderRadius: BorderRadius.circular(8),
+                    color: context.tema.erroFundo,
+                    border: Border.all(color: context.tema.erroTraco),
+                    borderRadius: BorderRadius.circular(context.tema.raioSm),
                   ),
                   child: Row(
                     children: [
-                      Icon(Icons.warning_amber, color: Colors.red.shade700, size: 18),
+                      Icon(Icons.warning_amber, color: context.tema.erroTexto, size: 18),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           'Carteira em dívida grave. Liquide para fazer novos pedidos.'.tr,
                           style: TextStyle(
                             fontSize: 11,
-                            color: Colors.red.shade900,
+                            color: context.tema.erroForte,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -1832,10 +1841,10 @@ class _WalletCardsBlock extends StatelessWidget {
               const SizedBox(height: 8),
               _walletTile(
                 context,
-                color: Colors.amber.shade50,
-                borderColor: Colors.amber.shade200,
+                color: context.tema.ouroFundo,
+                borderColor: context.tema.ouroTraco,
                 icon: Icons.toll,
-                iconColor: Colors.amber.shade700,
+                iconColor: context.tema.ouroTexto,
                 title: 'Tokens'.tr,
                 subtitle: loading
                     ? 'Até 50% desconto no checkout'.tr
@@ -1847,7 +1856,7 @@ class _WalletCardsBlock extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 child: Text(
                   'Saldo não reembolsável em dinheiro.'.tr,
-                  style: const TextStyle(fontSize: 11, color: Colors.black45),
+                  style: TextStyle(fontSize: 11, color: context.tema.tintaLeve),
                 ),
               ),
             ],
@@ -1873,12 +1882,12 @@ class _WalletCardsBlock extends StatelessWidget {
         context,
         MaterialPageRoute(builder: (_) => const WalletHistoryScreen()),
       ),
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(context.tema.raioMd),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(
           color: color,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(context.tema.raioMd),
           border: Border.all(color: borderColor),
         ),
         child: Row(
@@ -1890,13 +1899,13 @@ class _WalletCardsBlock extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(title,
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w700,
-                          color: Colors.black87)),
+                          color: context.tema.tintaForte)),
                   Text(subtitle,
-                      style: const TextStyle(
-                          fontSize: 11, color: Colors.black54)),
+                      style: TextStyle(
+                          fontSize: 11, color: context.tema.tintaMedia)),
                 ],
               ),
             ),
@@ -1913,7 +1922,7 @@ class _WalletCardsBlock extends StatelessWidget {
                         color: valueColor),
                   ),
             const SizedBox(width: 4),
-            const Icon(Icons.chevron_right, color: Colors.black38, size: 20),
+            Icon(Icons.chevron_right, color: context.tema.tintaApagada, size: 20),
           ],
         ),
       ),
@@ -1991,32 +2000,32 @@ class _TokenBalanceRowState extends State<_TokenBalanceRow>
         return Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           decoration: BoxDecoration(
-            color: Colors.amber.shade50,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: Colors.amber.shade200),
+            color: context.tema.ouroFundo,
+            borderRadius: BorderRadius.circular(context.tema.raioMd),
+            border: Border.all(color: context.tema.ouroTraco),
           ),
           child: Row(
             children: [
-              const Icon(Icons.monetization_on, color: Colors.amber, size: 22),
+              Icon(Icons.monetization_on, color: context.tema.ouro, size: 22),
               const SizedBox(width: 10),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     'Bora Tokens'.tr,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
-                      color: Colors.black54,
+                      color: context.tema.tintaMedia,
                     ),
                   ),
                   isLoading
-                      ? const SizedBox(
+                      ? SizedBox(
                           height: 16,
                           width: 16,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            color: Colors.amber,
+                            color: context.tema.ouro,
                           ),
                         )
                       : Text(
@@ -2073,7 +2082,7 @@ class _AssistenteTileState extends State<_AssistenteTile> {
         // "O que o Amigo Bora sabe de mim" (resumo, lembrar, esquecer tudo).
         final amigo = AssistantFlags.personalidade.value;
         return ListTile(
-          leading: const Icon(Icons.auto_awesome, color: AppColors.primary),
+          leading: Icon(Icons.auto_awesome, color: context.tema.marcaTexto),
           title: Text(amigo
               ? 'O que o Amigo Bora sabe de mim'.tr
               : 'Bora Assistente'.tr),

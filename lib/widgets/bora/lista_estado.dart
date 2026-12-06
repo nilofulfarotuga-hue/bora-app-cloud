@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../config/app_colors.dart';
+import '../../config/bora_tema.dart';
 import '../../l10n/tr.dart';
 import 'skeleton_lista.dart';
 
@@ -26,6 +26,7 @@ class ListaComErro extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = context.tema;
     return Center(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 32),
@@ -34,13 +35,13 @@ class ListaComErro extends StatelessWidget {
           children: [
             Icon(Icons.wifi_off_rounded,
                 size: 56,
-                color: AppColors.textSecondary.withValues(alpha: 0.5)),
+                color: t.textoSecundario.withValues(alpha: 0.5)),
             const SizedBox(height: 12),
             Text(
               message ?? 'Não foi possível carregar. Verifica a ligação.'.tr,
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                  fontSize: 14, color: AppColors.textSecondary),
+              style:
+                  TextStyle(fontSize: 14, color: t.textoSecundario),
             ),
             const SizedBox(height: 16),
             OutlinedButton.icon(

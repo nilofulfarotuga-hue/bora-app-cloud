@@ -65,6 +65,26 @@ class InterruptoresApp {
   // categoria. Nasce DESLIGADO na app: sem resposta do servidor fica o botão
   // único "Novidades e promoções" de sempre.
   static const preferenciasNotificacoes = 'feature_preferencias_notificacoes';
+  // 05/12/2026 (nota-90 B11): pedido em curso no ecrã bloqueado do Android
+  // (aviso fixo e silencioso com barra de progresso e hora prevista). Nasce
+  // DESLIGADO na app: sem resposta do servidor não aparece aviso nenhum.
+  static const pedidoEcraBloqueado = 'feature_pedido_ecra_bloqueado';
+  // 05/12/2026 (nota-90 B13): pedido em grupo (um link, cada pessoa junta os
+  // seus pratos, quem abriu paga). Nasce DESLIGADO na app: as funções dele só
+  // existem depois da migração do bloco.
+  static const pedidoGrupo = 'feature_pedido_grupo';
+  // nota-90 B0.1 (05/12/2026): sistema visual v2 (superfícies quentes, cantos
+  // e sombras numa só escala, categorias a respirar). Nasce DESLIGADO: sem
+  // resposta do servidor a app fica com o desenho de sempre.
+  static const visualV2 = 'feature_visual_v2';
+  // nota-90 B0.1 (05/12/2026): Perfil → Aparência (Automático / Claro /
+  // Escuro). Nasce DESLIGADO e só vale com o visual v2 ligado: o escuro só
+  // existe no desenho novo.
+  static const modoEscuro = 'feature_modo_escuro';
+  // nota-90 B0.1 (06/12/2026): Perfil → Tamanho da letra (Normal / Grande /
+  // Muito grande). Nasce DESLIGADO: sem resposta do servidor a letra fica a
+  // do telemóvel, como sempre.
+  static const letraGrande = 'feature_letra_grande';
   // nota-90 A2 (05/12/2026): convite por link (link pessoal, botões de
   // partilha, convite aplicado sozinho ao criar conta). Nasce DESLIGADO: sem
   // resposta do servidor o ecrã "Convidar amigos" fica como era.
@@ -167,6 +187,11 @@ class InterruptoresApp {
     ordenarLojas: true,
     avaliacoesCliente: false,
     preferenciasNotificacoes: false,
+    pedidoEcraBloqueado: false,
+    pedidoGrupo: false,
+    visualV2: false,
+    modoEscuro: false,
+    letraGrande: false,
     conviteLink: false,
     temposJustos: false,
     garantiaPontualidade: false,
@@ -254,6 +279,21 @@ class InterruptoresApp {
     await _garantir();
     final recurso = (_recurso[chave] as bool?) ?? true;
     return _comoBool(_cache[chave], recurso);
+  }
+
+  /// Como [ligado], mas distingue "não deu para ler" de "desligado": devolve
+  /// `null` quando o servidor não respondeu (sem rede) ou não trouxe esta
+  /// chave, em vez do valor de recurso. Serve a quem GRAVA o valor no
+  /// aparelho e não pode trocar o que lá está por um recurso (nota-90 B0.1,
+  /// 06/12/2026). Nunca lança.
+  Future<bool?> lidoDoServidor(String chave) async {
+    await _garantir();
+    if (!_cache.containsKey(chave)) return null;
+    final v = _cache[chave];
+    final comoFalse = _comoBool(v, false);
+    final comoTrue = _comoBool(v, true);
+    // Valor que não se percebe como booleano conta como não lido.
+    return comoFalse == comoTrue ? comoFalse : null;
   }
 
   /// O último valor conhecido de [chave], sem esperar pelo servidor: o que

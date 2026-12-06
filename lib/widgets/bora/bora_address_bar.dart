@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../config/app_colors.dart';
+import '../../config/bora_tema.dart';
 import '../../config/app_spacing.dart';
 
 /// Barra de morada Bora — card branco com pin verde + morada em 2 linhas.
@@ -32,26 +32,26 @@ class BoraAddressBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = context.tema;
     return Container(
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(Radii.lg),
-        boxShadow: AppColors.shadowSm,
+        borderRadius: BorderRadius.circular(t.raioLg),
+        boxShadow: t.sombraSm,
       ),
       child: Material(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(Radii.lg),
+        color: t.superficie,
+        borderRadius: BorderRadius.circular(t.raioLg),
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(Radii.lg),
+          borderRadius: BorderRadius.circular(t.raioLg),
           child: Container(
             padding: const EdgeInsets.symmetric(
               horizontal: Spacing.lg,
               vertical: Spacing.md,
             ),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(Radii.lg),
-              border:
-                  onHeader ? Border.all(color: AppColors.divider) : null,
+              borderRadius: BorderRadius.circular(t.raioLg),
+              border: onHeader ? Border.all(color: t.divisor) : null,
             ),
             child: Row(
               children: [
@@ -59,13 +59,13 @@ class BoraAddressBar extends StatelessWidget {
                   width: 36,
                   height: 36,
                   decoration: BoxDecoration(
-                    color: AppColors.primary.withValues(alpha: 0.12),
+                    color: t.marcaVeu,
                     shape: BoxShape.circle,
                   ),
                   alignment: Alignment.center,
-                  child: const Icon(
+                  child: Icon(
                     Icons.location_on,
-                    color: AppColors.primary,
+                    color: t.marcaTexto,
                     size: 20,
                   ),
                 ),
@@ -76,8 +76,8 @@ class BoraAddressBar extends StatelessWidget {
                     children: [
                       Text(
                         label,
-                        style: const TextStyle(
-                          color: AppColors.textSecondary,
+                        style: TextStyle(
+                          color: t.textoSecundario,
                           fontSize: 12,
                           fontWeight: FontWeight.w500,
                         ),
@@ -85,8 +85,8 @@ class BoraAddressBar extends StatelessWidget {
                       const SizedBox(height: 2),
                       Text(
                         address,
-                        style: const TextStyle(
-                          color: AppColors.textPrimary,
+                        style: TextStyle(
+                          color: t.texto,
                           fontSize: 15,
                           fontWeight: FontWeight.w700,
                         ),
@@ -97,9 +97,9 @@ class BoraAddressBar extends StatelessWidget {
                   ),
                 ),
                 if (onTap != null)
-                  const Icon(
+                  Icon(
                     Icons.chevron_right,
-                    color: AppColors.textSecondary,
+                    color: t.textoSecundario,
                   ),
               ],
             ),

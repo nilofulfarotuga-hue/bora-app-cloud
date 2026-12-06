@@ -21,6 +21,7 @@ import 'services/incoming_job_alert.dart';
 import 'services/convite_service.dart';
 import 'services/interruptores_app.dart';
 import 'services/notification_service.dart';
+import 'services/pedido_ecra_bloqueado.dart';
 import 'services/stripe_contas.dart';
 import 'services/sound_service.dart';
 import 'services/web_presence.dart';
@@ -124,6 +125,7 @@ import 'screens/handyman/handyman_home_screen.dart';
 import 'screens/shared/comprovativo_atividade_screen.dart';
 import 'screens/washer/washer_home_screen.dart';
 import 'screens/client/assistant/assistant_chat_screen.dart';
+import 'screens/client/pedido_grupo/pedido_grupo_entrar_screen.dart';
 import 'screens/client_login_screen.dart';
 import 'screens/client_main_screen.dart';
 import 'screens/driver_main_screen.dart';
@@ -158,8 +160,10 @@ import 'stores/tvde_store.dart';
 import 'stores/tvde_driver_store.dart';
 import 'stores/tvde_chat_store.dart';
 import 'models/driver_model.dart' show DriverStatus, VehicleType;
+import 'models/pedido_grupo.dart' show PedidoGrupoLink;
 import 'stores/favorite_store.dart';
-import 'config/app_theme.dart';
+import 'config/bora_tema.dart';
+import 'services/aparencia.dart';
 import 'providers/support_settings_provider.dart';
 import 'stores/consent_store.dart';
 import 'stores/session_store.dart';
@@ -869,7 +873,16 @@ Future<void> main() async {
   // ANTES do runApp, senão o primeiro fotograma sai em português e pisca para
   // inglês à frente de quem escolheu inglês.
   final sessionStore = SessionStore();
-  await Future.wait([sessionStore.load(), BoraLang.load()]);
+  // nota-90 B0.1 (05/12/2026): o conjunto visual (v1 / v2 claro / v2 escuro)
+  // também se lê antes do runApp, para a app não abrir num desenho e piscar
+  // para outro. Do aparelho vem o último estado conhecido; o servidor
+  // confirma logo a seguir, sem travar o arranque.
+  await Future.wait([
+    sessionStore.load(),
+    BoraLang.load(),
+    Aparencia.instance.carregarDoAparelho(),
+  ]);
+  unawaited(Aparencia.instance.atualizarInterruptores());
 
   Provider.debugCheckInvalidValueType = null;
 
@@ -1010,6 +1023,9 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     // Idioma do cliente (2026-09-01): redesenha o MaterialApp inteiro quando a
     // pessoa toca no "PT | EN", para que o `locale` abaixo mude com ele.
     BoraLang.notifier.addListener(_onLangChanged);
+    // nota-90 B0.1: redesenha o MaterialApp quando o conjunto visual muda
+    // (interruptores do painel ou a escolha em Perfil → Aparência).
+    Aparencia.instance.addListener(_onLangChanged);
   }
 
   void _onLangChanged() {
@@ -1019,6 +1035,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   @override
   void dispose() {
     BoraLang.notifier.removeListener(_onLangChanged);
+    Aparencia.instance.removeListener(_onLangChanged);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -1030,6 +1047,8 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       // Exec6.16 CAMADA 4 — força re-subscribe do WebSocket Supabase
       // (Samsung pode tê-lo morto em BG).
       DriverStore.instance?.forceResubscribeIfStale();
+      // nota-90 B0.1: o admin ligou/desligou o visual novo entretanto?
+      unawaited(Aparencia.instance.atualizarInterruptores());
     }
     BoraBubbleService.onAppLifecycleChange(state);
     SaidaAppService.mudouCicloDeVida(state);
@@ -1166,12 +1185,43 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
           },
           dispose: (_, DispatchEngine engine) => engine.dispose(),
         ),
+        // [nota-90 B11 · 05/12/2026] Pedido no ecrã bloqueado (Android): escuta
+        // o armazém de pedidos por fora e mantém um aviso fixo por pedido em
+        // curso do cliente. Depois do OrderStore (depende dele) e sem esperar
+        // que alguém o leia (lazy: false). Interruptor do painel:
+        // feature_pedido_ecra_bloqueado.
+        ProxyProvider2<AuthStore, OrderStore, PedidoEcraBloqueadoService>(
+          lazy: false,
+          create: (_) => PedidoEcraBloqueadoService(),
+          update: (_, AuthStore authStore, OrderStore orderStore,
+              PedidoEcraBloqueadoService? servico) {
+            servico ??= PedidoEcraBloqueadoService();
+            servico.attach(
+              escutar: orderStore,
+              pedidos: () => orderStore.ordersForCurrentClient(
+                phone: authStore.currentClient?.phone,
+                userId: authStore.userId,
+              ),
+              aCarregar: () => orderStore.isLoading,
+            );
+            return servico;
+          },
+          dispose: (_, PedidoEcraBloqueadoService servico) =>
+              servico.dispose(),
+        ),
       ],
       child: MaterialApp(
         navigatorKey: NotificationService.navigatorKey,
         debugShowCheckedModeBanner: false,
         title: 'BORA APP',
-        theme: AppTheme.lightTheme,
+        // nota-90 B0.1 (05/12/2026): com `feature_visual_v2` e
+        // `feature_modo_escuro` desligados isto é o AppTheme.lightTheme de
+        // sempre (conjunto v1), sem tema escuro e preso ao claro.
+        theme: temaDados(Aparencia.instance.claro),
+        darkTheme: Aparencia.instance.escuro == null
+            ? null
+            : temaDados(Aparencia.instance.escuro!),
+        themeMode: Aparencia.instance.modo,
         // BUG #12 (2026-05-13) — localizations PT-PT/BR/EN. Sem delegates,
         // showDatePicker crashava silencioso em Android (calendario em
         // branco). Default locale PT-PT.
@@ -1200,14 +1250,21 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
         // [09/10 · Mayra] `TrabalhoOfertaOverlayHost`: a oferta de LIMPEZA e
         // de LAVAGEM em ecrã inteiro, com som em ciclo, por cima de qualquer
         // ecrã e de qualquer papel — o mesmo princípio da oferta TVDE.
-        builder: (context, child) => KeyedSubtree(
-          key: ValueKey<AppLang>(BoraLang.current),
-          child: TvdeOfferOverlayHost(
-            child: TrabalhoOfertaOverlayHost(
-              key: trabalhoOfertaHostKey,
-              // [29/10/2026 · adendo 4, item 1] barra do pedido ativo por cima de
-              // todos os ecrãs do cliente (interruptor feature_barra_pedido_ativo).
-              child: BarraPedidoAtivoHost(child: child ?? const SizedBox.shrink()),
+        // nota-90 B0.1 (06/12/2026): Perfil → Tamanho da letra. Com o
+        // interruptor `feature_letra_grande` desligado `aplicarLetra` devolve
+        // a árvore tal e qual (a letra é a do telemóvel, como sempre).
+        builder: (context, child) => Aparencia.instance.aplicarLetra(
+          context,
+          KeyedSubtree(
+            key: ValueKey<AppLang>(BoraLang.current),
+            child: TvdeOfferOverlayHost(
+              child: TrabalhoOfertaOverlayHost(
+                key: trabalhoOfertaHostKey,
+                // [29/10/2026 · adendo 4, item 1] barra do pedido ativo por cima de
+                // todos os ecrãs do cliente (interruptor feature_barra_pedido_ativo).
+                child:
+                    BarraPedidoAtivoHost(child: child ?? const SizedBox.shrink()),
+              ),
             ),
           ),
         ),
@@ -1421,6 +1478,17 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
                   settings: settings,
                 );
               }
+            }
+          }
+          // nota-90 B13: link de um pedido em grupo, /#/grupo/{codigo}.
+          // URL CANÓNICA (vai nas mensagens partilhadas). Não renomear.
+          if (name.startsWith(PedidoGrupoLink.prefixo)) {
+            final codigo = PedidoGrupoLink.codigoDe(name);
+            if (codigo != null) {
+              return MaterialPageRoute<void>(
+                builder: (_) => PedidoGrupoEntrarScreen(codigo: codigo),
+                settings: settings,
+              );
             }
           }
           // nota-90 B14 (05/12/2026): link de um cartão-presente,

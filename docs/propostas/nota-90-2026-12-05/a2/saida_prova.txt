@@ -1,4 +1,3 @@
-NOTICE:  database "prova_a2" does not exist, skipping
 == ANTES da PROPOSTA (a função de produção)
 
 
@@ -8,9 +7,6 @@ t
 
 OK  contraprova: num pedido de 25 € a função de produção paga 100 + 100 tokens (0,50 € + 0,50 €), em vez de 1000 + 1000
 == PROPOSTA, 1.a vez
-NOTICE:  constraint "referral_invites_premio_estado_check" of relation "referral_invites" does not exist, skipping
-NOTICE:  policy "referral_antifraude_select_admin" for relation "public.referral_antifraude" does not exist, skipping
-NOTICE:  policy "referral_aparelhos_select_admin" for relation "public.referral_aparelhos" does not exist, skipping
 == PROPOSTA, 2.a vez (idempotente)
 NOTICE:  column "premio_estado" of relation "referral_invites" already exists, skipping
 NOTICE:  column "premio_motivo" of relation "referral_invites" already exists, skipping
@@ -313,24 +309,24 @@ signed_up
 t
 
 OK  REVERTER (só as funções): o programa volta ao que era em produção, com o erro conhecido (100 + 100 tokens)
-psql:/tmp/tmp.c9bGQYGvlz:171: NOTICE:  column "premio_estado" of relation "referral_invites" already exists, skipping
-psql:/tmp/tmp.c9bGQYGvlz:171: NOTICE:  column "premio_motivo" of relation "referral_invites" already exists, skipping
-psql:/tmp/tmp.c9bGQYGvlz:171: NOTICE:  column "premio_pedido_id" of relation "referral_invites" already exists, skipping
-psql:/tmp/tmp.c9bGQYGvlz:171: NOTICE:  column "premio_tokens_referrer" of relation "referral_invites" already exists, skipping
-psql:/tmp/tmp.c9bGQYGvlz:171: NOTICE:  column "premio_tokens_invited" of relation "referral_invites" already exists, skipping
-psql:/tmp/tmp.c9bGQYGvlz:171: NOTICE:  column "premio_avaliado_at" of relation "referral_invites" already exists, skipping
-psql:/tmp/tmp.c9bGQYGvlz:171: NOTICE:  column "premio_aprovado_at" of relation "referral_invites" already exists, skipping
-psql:/tmp/tmp.c9bGQYGvlz:171: NOTICE:  column "premio_retirado_at" of relation "referral_invites" already exists, skipping
-psql:/tmp/tmp.c9bGQYGvlz:171: NOTICE:  column "premio_retirado_detalhe" of relation "referral_invites" already exists, skipping
-psql:/tmp/tmp.c9bGQYGvlz:196: NOTICE:  relation "uq_referral_invites_invited_ativo" already exists, skipping
-psql:/tmp/tmp.c9bGQYGvlz:199: NOTICE:  relation "uq_referral_invites_invited_pago" already exists, skipping
-psql:/tmp/tmp.c9bGQYGvlz:202: NOTICE:  relation "idx_referral_invites_pagos" already exists, skipping
-psql:/tmp/tmp.c9bGQYGvlz:215: NOTICE:  relation "referral_antifraude" already exists, skipping
-psql:/tmp/tmp.c9bGQYGvlz:218: NOTICE:  relation "uq_referral_antifraude_telemovel" already exists, skipping
-psql:/tmp/tmp.c9bGQYGvlz:220: NOTICE:  relation "uq_referral_antifraude_aparelho" already exists, skipping
-psql:/tmp/tmp.c9bGQYGvlz:222: NOTICE:  relation "idx_referral_antifraude_aparelho" already exists, skipping
-psql:/tmp/tmp.c9bGQYGvlz:229: NOTICE:  relation "referral_aparelhos" already exists, skipping
-psql:/tmp/tmp.c9bGQYGvlz:230: NOTICE:  relation "idx_referral_aparelhos_user" already exists, skipping
+psql:/tmp/tmp.KCaueQJju0:171: NOTICE:  column "premio_estado" of relation "referral_invites" already exists, skipping
+psql:/tmp/tmp.KCaueQJju0:171: NOTICE:  column "premio_motivo" of relation "referral_invites" already exists, skipping
+psql:/tmp/tmp.KCaueQJju0:171: NOTICE:  column "premio_pedido_id" of relation "referral_invites" already exists, skipping
+psql:/tmp/tmp.KCaueQJju0:171: NOTICE:  column "premio_tokens_referrer" of relation "referral_invites" already exists, skipping
+psql:/tmp/tmp.KCaueQJju0:171: NOTICE:  column "premio_tokens_invited" of relation "referral_invites" already exists, skipping
+psql:/tmp/tmp.KCaueQJju0:171: NOTICE:  column "premio_avaliado_at" of relation "referral_invites" already exists, skipping
+psql:/tmp/tmp.KCaueQJju0:171: NOTICE:  column "premio_aprovado_at" of relation "referral_invites" already exists, skipping
+psql:/tmp/tmp.KCaueQJju0:171: NOTICE:  column "premio_retirado_at" of relation "referral_invites" already exists, skipping
+psql:/tmp/tmp.KCaueQJju0:171: NOTICE:  column "premio_retirado_detalhe" of relation "referral_invites" already exists, skipping
+psql:/tmp/tmp.KCaueQJju0:203: NOTICE:  relation "uq_referral_invites_invited_ativo" already exists, skipping
+psql:/tmp/tmp.KCaueQJju0:206: NOTICE:  relation "uq_referral_invites_invited_pago" already exists, skipping
+psql:/tmp/tmp.KCaueQJju0:209: NOTICE:  relation "idx_referral_invites_pagos" already exists, skipping
+psql:/tmp/tmp.KCaueQJju0:222: NOTICE:  relation "referral_antifraude" already exists, skipping
+psql:/tmp/tmp.KCaueQJju0:225: NOTICE:  relation "uq_referral_antifraude_telemovel" already exists, skipping
+psql:/tmp/tmp.KCaueQJju0:227: NOTICE:  relation "uq_referral_antifraude_aparelho" already exists, skipping
+psql:/tmp/tmp.KCaueQJju0:229: NOTICE:  relation "idx_referral_antifraude_aparelho" already exists, skipping
+psql:/tmp/tmp.KCaueQJju0:236: NOTICE:  relation "referral_aparelhos" already exists, skipping
+psql:/tmp/tmp.KCaueQJju0:237: NOTICE:  relation "idx_referral_aparelhos_user" already exists, skipping
 OK  aplicar outra vez a PROPOSTA não mexe nas definições que já lá estavam (o interruptor continua como o admin o deixou)
 
 OK  o amigo 92 regista-se pelo caminho novo
@@ -423,7 +419,7 @@ OK  as amigas 221 e 222 registam-se com o código do Rui
 OK  o 1.o pedido da 221 paga 1000 à amiga e 1000 ao Rui
 OK  a amiga gasta 300 (fica com 700) e o Rui gasta 400 (fica com 600), como a produção gasta
 OK  as duas linhas do prémio ficam marcadas usadas por inteiro e o resto vai para linhas novas sem source_order_id
-{"estado": "retirado", "motivo": "pedido reembolsado", "por_rever": [{"tokens": 1000, "user_id": "00000000-0000-0000-0000-000000000220", "token_id": "b82ede89-b42c-42c9-a65c-054f14b43615", "usado_em": "2026-12-06T19:00:24.256504+00:00", "linha_tokens": 1000}], "tokens_gastos": 300, "tokens_premio": 2000, "tokens_por_usar": 0, "linhas_retiradas": 1, "tokens_expirados": 0, "tokens_por_rever": 1000, "tokens_retirados": 700, "tokens_retirados_agora": 700, "tokens_devolucao_possivel": 300}
+{"estado": "retirado", "motivo": "pedido reembolsado", "por_rever": [{"tokens": 1000, "user_id": "00000000-0000-0000-0000-000000000220", "token_id": "b36fa653-9cec-4a61-a8e3-b25cdc4af8c6", "usado_em": "2026-12-06T21:28:35.460382+00:00", "linha_tokens": 1000}], "tokens_gastos": 300, "tokens_premio": 2000, "tokens_por_usar": 0, "linhas_retiradas": 1, "tokens_expirados": 0, "tokens_por_rever": 1000, "tokens_retirados": 700, "tokens_retirados_agora": 700, "tokens_devolucao_possivel": 300}
 OK  retirar: saem os 700 da amiga (troco com registo do gasto); os 1000 do Rui, gastos pela app antiga SEM registo, ficam POR REVER (nem gastos nem retirados)
 OK  depois de retirar a amiga fica com 0 e o troco do Rui (600, sem ligação certa ao prémio) não sai sozinho
 OK  o resto saiu pela função oficial admin_revoke_token_grant (1 linha "tokens_revoke" na auditoria)
@@ -447,7 +443,7 @@ OK  Bia, Dora, Eva e Fábio registam-se com o código da Ana
 
 OK  a Bia tem 1000 do prémio + 60 do pedido, as duas linhas com o MESMO created_at e expires_at (como em produção)
 OK  a Bia gasta 20 e depois 1010 pela app antiga (consume_tokens, sem registo): fica com 30
-{"estado": "retirado", "motivo": "pedido reembolsado", "por_rever": [{"tokens": 1000, "user_id": "00000000-0000-0000-0000-000000000231", "token_id": "47fb8e8e-ed65-438c-9797-f2dce7451bc4", "usado_em": "2026-12-06T19:00:25.273612+00:00", "linha_tokens": 1000}], "tokens_gastos": 0, "tokens_premio": 2000, "tokens_por_usar": 0, "linhas_retiradas": 1, "tokens_expirados": 0, "tokens_por_rever": 1000, "tokens_retirados": 1000, "tokens_retirados_agora": 1000, "tokens_devolucao_possivel": 0}
+{"estado": "retirado", "motivo": "pedido reembolsado", "por_rever": [{"tokens": 1000, "user_id": "00000000-0000-0000-0000-000000000231", "token_id": "d83d2ac1-9c25-4a71-a801-22b07970c4e3", "usado_em": "2026-12-06T21:28:35.941208+00:00", "linha_tokens": 1000}], "tokens_gastos": 0, "tokens_premio": 2000, "tokens_por_usar": 0, "linhas_retiradas": 1, "tokens_expirados": 0, "tokens_por_rever": 1000, "tokens_retirados": 1000, "tokens_retirados_agora": 1000, "tokens_devolucao_possivel": 0}
 OK  caso 1: retira só os 1000 da Ana; os 1000 da Bia gastos sem registo ficam POR REVER (1 linha na lista), nem gastos nem retirados
 OK  caso 1: a Bia continua com os 30 (a versão anterior tirava 1030, 30 deles alheios)
 -- K5 caso 1 pelo servidor (com registo): o troco certo sai, o alheio fica

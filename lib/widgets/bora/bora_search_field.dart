@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../config/app_colors.dart';
+import '../../config/bora_tema.dart';
 import '../../config/app_spacing.dart';
 
 /// Campo de pesquisa Bora — pill branco com ícone magnifier à esquerda.
@@ -27,19 +27,20 @@ class BoraSearchField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = context.tema;
     return Container(
       height: 52,
       padding: const EdgeInsets.symmetric(horizontal: Spacing.lg),
       decoration: BoxDecoration(
-        color: AppColors.surface2,
+        color: t.superficie2,
         borderRadius: BorderRadius.circular(Radii.pill),
-        border: Border.all(color: AppColors.divider),
+        border: Border.all(color: t.divisor),
       ),
       child: Row(
         children: [
-          const Icon(
+          Icon(
             Icons.search,
-            color: AppColors.textSecondary,
+            color: t.textoSecundario,
             size: 22,
           ),
           const SizedBox(width: Spacing.sm),
@@ -52,16 +53,16 @@ class BoraSearchField extends StatelessWidget {
               readOnly: readOnly,
               decoration: InputDecoration(
                 hintText: hint,
-                hintStyle: const TextStyle(
-                  color: AppColors.textSubtle,
+                hintStyle: TextStyle(
+                  color: t.textoSuave,
                   fontSize: 15,
                   fontWeight: FontWeight.w400,
                 ),
                 border: InputBorder.none,
                 isDense: true,
               ),
-              style: const TextStyle(
-                color: AppColors.textPrimary,
+              style: TextStyle(
+                color: t.texto,
                 fontSize: 15,
                 fontWeight: FontWeight.w500,
               ),

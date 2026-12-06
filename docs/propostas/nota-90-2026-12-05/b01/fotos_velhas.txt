@@ -1,0 +1,39 @@
+FOTOS VELHAS (as de test/golden/_fotos que ja existiam em fadabcd)
+Nenhuma entra no commit: depois da corrida foram repostas com git checkout.
+Gerado a 2026-12-05T15:41Z, depois da ultima corrida dos 131 ficheiros de teste.
+
+Cada foto velha, gerada agora pelo codigo deste bloco, contra o que o CODIGO
+DE BASE (fadabcd) gera nesta mesma maquina:
+  base A = corrida de test/golden com o codigo de base;
+  base B = corrida, com o codigo de base, dos tres testes que escrevem fotos
+           velhas e que mudam sozinhas ou vivem fora de test/golden:
+           golden/amigo_ecra_fotos_test, casa_lancamento_test,
+           client_reservations_screen_test.
+
+fotos velhas no git (fadabcd): 147
+geradas agora pelo codigo deste bloco: 147
+IGUAIS byte a byte ao que o codigo de base gera nesta maquina: 136
+diferentes: 11
+  amigo_ecra_deixa_grande.png: bloco vs base B: 5 pixeis na caixa (194, 200, 227, 211) | base A vs base B (mesmo codigo, duas corridas): pixeis iguais
+  amigo_ecra_deixa_medio.png: bloco vs base B: 20 pixeis na caixa (180, 185, 210, 199) | base A vs base B (mesmo codigo, duas corridas): 10 pixeis na caixa (180, 188, 196, 199)
+  amigo_ecra_resposta_grande.png: bloco vs base B: 1812 pixeis na caixa (34, 352, 363, 372) | base A vs base B (mesmo codigo, duas corridas): pixeis iguais
+  amigo_ecra_resposta_medio.png: bloco vs base B: 539 pixeis na caixa (172, 189, 212, 208) | base A vs base B (mesmo codigo, duas corridas): 489 pixeis na caixa (176, 188, 207, 210)
+  amigo_ecra_resposta_pequeno.png: bloco vs base B: 318 pixeis na caixa (142, 155, 173, 170) | base A vs base B (mesmo codigo, duas corridas): 318 pixeis na caixa (142, 155, 173, 170)
+  amigo_ecra_saudacao_grande.png: bloco vs base B: 4633 pixeis na caixa (140, 143, 295, 282) | base A vs base B (mesmo codigo, duas corridas): pixeis iguais
+  amigo_ecra_saudacao_medio.png: bloco vs base B: 1374 pixeis na caixa (170, 222, 224, 258) | base A vs base B (mesmo codigo, duas corridas): 2951 pixeis na caixa (127, 135, 268, 247)
+  amigo_ecra_saudacao_pequeno.png: bloco vs base B: 2970 pixeis na caixa (34, 190, 241, 366) | base A vs base B (mesmo codigo, duas corridas): 1135 pixeis na caixa (138, 190, 186, 220)
+  reservas_num_so_sitio_grande.png: bloco vs base B: 590 pixeis na caixa (165, 153, 216, 616) | base A vs base B (mesmo codigo, duas corridas): 16247 pixeis na caixa (12, 73, 418, 898)
+  reservas_num_so_sitio_medio.png: bloco vs base B: 590 pixeis na caixa (165, 153, 216, 632) | base A vs base B (mesmo codigo, duas corridas): 16272 pixeis na caixa (12, 73, 378, 810)
+  reservas_num_so_sitio_pequeno.png: bloco vs base B: 590 pixeis na caixa (165, 153, 216, 632) | base A vs base B (mesmo codigo, duas corridas): 13666 pixeis na caixa (12, 73, 308, 634)
+
+LEITURA DAS QUE DIFEREM
+- reservas_num_so_sitio_* (3): so' a coluna das horas dos cartoes ("Hoje as
+  HH:MM", "Amanha as HH:MM"), que usa a hora do momento. Visto em recorte.
+- amigo_ecra_* (8): o ecra do Amigo e' animado (boca e olhos do boneco, e a
+  palavra a laranja que acompanha a fala). A foto apanha um instante
+  diferente em cada corrida, com o MESMO codigo: em 5 das 8 o proprio
+  codigo de base deu fotos diferentes entre a corrida A e a B (ultima
+  coluna). Vistos em recorte: muda a boca do boneco e a palavra destacada;
+  o resto do ecra e' igual.
+- Estas 11 ja mudavam sozinhas antes deste bloco: nao servem de comparacao
+  byte a byte (reportado em fora_de_scope).

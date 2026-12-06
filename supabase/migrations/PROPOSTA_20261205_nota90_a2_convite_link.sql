@@ -170,10 +170,17 @@ alter table public.referral_invites
   add column if not exists premio_retirado_at timestamptz,
   add column if not exists premio_retirado_detalhe jsonb;
 
-alter table public.referral_invites drop constraint if exists referral_invites_premio_estado_check;
-alter table public.referral_invites
-  add constraint referral_invites_premio_estado_check
-  check (premio_estado is null or premio_estado in ('pago', 'a_espera', 'nao_conta', 'revisao'));
+-- Sem DROP (06/12/2026): a regra só se cria se ainda não existir.
+do $$
+begin
+  if not exists (select 1 from pg_constraint
+                  where conrelid = 'public.referral_invites'::regclass
+                    and conname = 'referral_invites_premio_estado_check') then
+    alter table public.referral_invites
+      add constraint referral_invites_premio_estado_check
+      check (premio_estado is null or premio_estado in ('pago', 'a_espera', 'nao_conta', 'revisao'));
+  end if;
+end $$;
 
 -- Os convites já pagos ficam com o estado e os tokens que realmente receberam
 -- (lidos de bora_tokens; hoje é 1 convite, 100 + 100).
@@ -231,12 +238,20 @@ create index if not exists idx_referral_aparelhos_user on public.referral_aparel
 
 alter table public.referral_antifraude enable row level security;
 alter table public.referral_aparelhos enable row level security;
-drop policy if exists referral_antifraude_select_admin on public.referral_antifraude;
-create policy referral_antifraude_select_admin on public.referral_antifraude
-  for select to authenticated using (public.is_admin());
-drop policy if exists referral_aparelhos_select_admin on public.referral_aparelhos;
-create policy referral_aparelhos_select_admin on public.referral_aparelhos
-  for select to authenticated using (public.is_admin());
+-- Sem DROP (06/12/2026): cada política só se cria se ainda não existir.
+do $$
+begin
+  if not exists (select 1 from pg_policies where schemaname = 'public'
+                    and tablename = 'referral_antifraude' and policyname = 'referral_antifraude_select_admin') then
+    create policy referral_antifraude_select_admin on public.referral_antifraude
+      for select to authenticated using (public.is_admin());
+  end if;
+  if not exists (select 1 from pg_policies where schemaname = 'public'
+                    and tablename = 'referral_aparelhos' and policyname = 'referral_aparelhos_select_admin') then
+    create policy referral_aparelhos_select_admin on public.referral_aparelhos
+      for select to authenticated using (public.is_admin());
+  end if;
+end $$;
 revoke all on public.referral_antifraude, public.referral_aparelhos from anon, authenticated;
 grant select on public.referral_antifraude, public.referral_aparelhos to authenticated;
 
@@ -1255,7 +1270,10 @@ revoke all on function public._convite_mesmo_sitio(numeric, numeric, text, numer
 revoke all on function public._convite_avaliar(uuid, text) from public, anon, authenticated;
 revoke all on function public._convite_premio_linhas(uuid) from public, anon, authenticated;
 revoke all on function public._convite_premio_contas(uuid) from public, anon, authenticated;
-revoke all on function public.fn_referral_reward_on_first_delivery() from public, anon, authenticated;
+-- fn_referral_reward_on_first_delivery e client_register_with_referral já
+-- existem em produção: sem REVOKE sobre elas (06/12/2026). CREATE OR REPLACE
+-- guarda as permissões de produção, que já estão fechadas (SELECT de 06/12:
+-- a primeira só postgres/service_role; a segunda postgres/service_role/authenticated).
 grant execute on function public._convite_cfg_int(text), public._convite_tel_norm(text),
   public._convite_hash(text), public._convite_codigo_norm(text), public._convite_aparelho_hash(text),
   public._convite_valores(), public._convite_registar_aparelho(uuid, text),
@@ -1263,7 +1281,6 @@ grant execute on function public._convite_cfg_int(text), public._convite_tel_nor
   public._convite_mesmo_sitio(numeric, numeric, text, numeric, numeric, text, integer),
   public._convite_premio_linhas(uuid), public._convite_premio_contas(uuid) to service_role;
 
-revoke all on function public.client_register_with_referral(text) from public, anon;
 grant execute on function public.client_register_with_referral(text) to authenticated, service_role;
 
 revoke all on function public.convite_aplicar(text, text, text) from public, anon;

@@ -182,6 +182,7 @@ import 'admin_modo_ocupado_screen.dart';
 import 'admin_fecho_mensal_screen.dart';
 import 'admin_alergenos_screen.dart';
 import 'admin_relatorio_semanal_screen.dart';
+import 'admin_assistente_parceiro_screen.dart';
 import 'admin_cartao_fidelidade_screen.dart';
 
 /// Registo ÚNICO do menu do painel admin (PT-BR).
@@ -1370,6 +1371,17 @@ List<AdminMenuSection> adminMenuSections() => [
       color: Colors.purple,
       builder: () => const AdminRelatorioSemanalScreen(),
       keywords: const ['relatorio', 'relatório', 'semanal', 'segunda', 'resumo', 'email', 'whatsapp', 'parceiro', 'dica', 'reenviar'],
+      badge: 'novo',
+    ),
+    // 06/12/2026 (nota-90 B23): assistente do parceiro (IA, só leitura).
+    AdminMenuItem(
+      id: 'parceiros_assistente_ia',
+      title: 'Assistente do parceiro (IA)',
+      subtitle: 'Perguntas dos parceiros sobre os números da loja (Claude Haiku): ver perguntas e custo, ligar e desligar, ração diária, exportar CSV',
+      icon: Icons.auto_awesome_outlined,
+      color: Colors.purple,
+      builder: () => const AdminAssistenteParceiroScreen(),
+      keywords: const ['assistente', 'ia', 'claude', 'haiku', 'pergunta', 'parceiro', 'semana', 'promoção', 'promocao', 'racao', 'ração'],
       badge: 'novo',
     ),
     AdminMenuItem(

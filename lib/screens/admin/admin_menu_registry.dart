@@ -75,6 +75,7 @@ import 'admin_gorjetas_screen.dart';
 import 'admin_secretario_screen.dart';
 import 'admin_deleted_accounts_screen.dart';
 import 'admin_descobrir_screen.dart';
+import 'admin_equipa_lojas_screen.dart';
 import 'admin_discovery_filters_screen.dart';
 import 'admin_dispatch_settings_screen.dart';
 import 'admin_driver_approval_screen.dart';
@@ -1370,6 +1371,17 @@ List<AdminMenuSection> adminMenuSections() => [
       color: Colors.purple,
       builder: () => const AdminRelatorioSemanalScreen(),
       keywords: const ['relatorio', 'relatório', 'semanal', 'segunda', 'resumo', 'email', 'whatsapp', 'parceiro', 'dica', 'reenviar'],
+      badge: 'novo',
+    ),
+    // 06/12/2026 (nota-90 B20): equipa da loja (funcionários com permissões) e várias lojas.
+    AdminMenuItem(
+      id: 'parceiros_equipa_lojas',
+      title: 'Equipa e várias lojas',
+      subtitle: 'Funcionários convidados pelo dono com permissões (aceitar pedidos, mexer no menu, ver dinheiro) e troca de loja no topo para quem tem várias: ver todas as equipas, ligar e desligar, máximo por loja, retirar alguém e exportar CSV (planilha)',
+      icon: Icons.groups_outlined,
+      color: Colors.teal,
+      builder: () => const AdminEquipaLojasScreen(),
+      keywords: const ['equipa', 'funcionario', 'funcionário', 'staff', 'membros', 'convite', 'permissoes', 'permissões', 'varias lojas', 'várias lojas', 'trocar loja', 'gerente', 'parceiro', 'dono'],
       badge: 'novo',
     ),
     AdminMenuItem(

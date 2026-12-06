@@ -45,6 +45,8 @@ import '../utils/nota_do_pedido.dart';
 import '../widgets/biometric_login_tile.dart';
 import '../widgets/partner_weekly_closeout_card.dart';
 import '../widgets/profile_switcher_button.dart';
+import '../widgets/partner/trocar_loja_topo.dart';
+import 'partner/equipa/partner_equipa_screen.dart';
 import 'partner/reservations/partner_reservations_home_screen.dart';
 import 'connect/connect_payments_screen.dart';
 import 'connect/connect_statement_screen.dart';
@@ -158,6 +160,9 @@ List<BoraLigacao> ligacoesDaLojaParceiro({
   required VoidCallback aoAbrirAgenda,
   required VoidCallback aoAbrirConta,
   required VoidCallback aoMudarModo,
+  // nota-90 B20 (06/12/2026): "Equipa" só com feature_equipa_lojas ligado.
+  bool equipa = false,
+  VoidCallback? aoAbrirEquipa,
 }) =>
     [
       BoraLigacao(
@@ -182,6 +187,14 @@ List<BoraLigacao> ligacoesDaLojaParceiro({
           titulo: 'Agenda de Marcações'.tr,
           subtitulo: 'Marcações, serviços, profissionais e financeiro'.tr,
           aoTocar: aoAbrirAgenda,
+        ),
+      if (equipa && aoAbrirEquipa != null)
+        BoraLigacao(
+          chave: 'equipa',
+          icone: Icons.groups_outlined,
+          titulo: 'Equipa'.tr,
+          subtitulo: 'Convidar funcionários e escolher o que podem fazer'.tr,
+          aoTocar: aoAbrirEquipa,
         ),
       BoraLigacao(
         chave: 'minha_conta',
@@ -228,6 +241,8 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
   // Vertical Serviços / Barbearias — só mostra o atalho "Agenda de Marcações"
   // quando esta conta tem um service_provider associado (user_id = auth.uid()).
   bool _hasServiceProvider = false;
+  // nota-90 B20 (06/12/2026): linha "Equipa" no separador Loja.
+  bool _equipaLigada = false;
 
   // REGRA 5 — modal "Continuar +10 min / Cancelar" aparece quando
   // dispatch_online_attempt_seconds >= dispatch_max_total_seconds_with_drivers_online
@@ -294,10 +309,19 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
           .saveTokenForPartner(widget.restaurant.id)
           .ignore();
       unawaited(_checkServiceProvider());
+      unawaited(_lerEquipaLigada());
       unawaited(_carregarGanhos());
       _fatura.addListener(_aoMudarFatura);
       _fatura.ouvir(widget.restaurant.id);
     });
+  }
+
+  Future<void> _lerEquipaLigada() async {
+    final ligada =
+        await InterruptoresApp.instance.ligado(InterruptoresApp.equipaLojas);
+    if (mounted && ligada != _equipaLigada) {
+      setState(() => _equipaLigada = ligada);
+    }
   }
 
   Future<void> _carregarGanhos() async {
@@ -1146,6 +1170,9 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
         // m10_consertos_m8 procura-a depois do Aberta/Fechada do título.
         // ignore: prefer_const_literals_to_create_immutables
         actions: [
+          // nota-90 B20 (06/12/2026): trocar de loja (só com 2+ lojas e o
+          // interruptor feature_equipa_lojas ligado; senão não ocupa espaço).
+          TrocarLojaTopo(restaurantIdAtual: widget.restaurant.id),
           // [02/12/2026] PT/EN do painel, gravado na conta do parceiro.
           const PartnerLanguageToggle(),
           const NotificationBell(),
@@ -1484,6 +1511,21 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
                   MaterialPageRoute(builder: (_) => const ProfileScreen()),
                 ),
                 aoMudarModo: _handleTestMode,
+                equipa: _equipaLigada,
+                aoAbrirEquipa: () {
+                  final dono = currentRestaurant.ownerId == null ||
+                      currentRestaurant.ownerId ==
+                          context.read<AuthStore>().userId;
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => PartnerEquipaScreen(
+                        restaurantId: currentRestaurant.id,
+                        restaurantName: currentRestaurant.name,
+                        dono: dono,
+                      ),
+                    ),
+                  );
+                },
               ),
             ),
             const SizedBox(height: 16),

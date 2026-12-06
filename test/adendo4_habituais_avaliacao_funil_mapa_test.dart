@@ -459,6 +459,8 @@ void main() {
         InterruptoresApp.ordenarLojas,
         // 06/12/2026 (nota-90 b1): Apple Pay na folha do cartão do iPhone.
         InterruptoresApp.applePay,
+        // 06/12/2026 (nota-90 B20): equipa da loja e trocar de loja.
+        InterruptoresApp.equipaLojas,
       };
       expect(kInterruptoresApp, doCodigo);
     });

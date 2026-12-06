@@ -83,6 +83,15 @@ que o vendedor fixa nas condições e que tem de ser dado a conhecer antes da co
 - DECO Proteste, reclamação pública sobre prazo de validade de um cartão-presente:
   https://www.deco.proteste.pt/reclamar/todas-as-reclamacoes/prazo-de-validade-em-cart-C3-A3o-de/3245cd9894cfb5db90
 
+Nova pesquisa a 06/12/2026 (correções do bloco): continua sem aparecer lei portuguesa
+própria para prazos de cartões-presente. Apareceram só reclamações públicas (por
+exemplo DECO Proteste contra a Fnac por recusar trocar um cartão-oferta expirado:
+https://www.deco.proteste.pt/reclamar/todas-as-reclamacoes/validade-do-cart-C3-A3o-oferta-fnac/CPTPT01097234-67)
+e condições de lojas (a Vans dá 3 anos: https://www.vans.com/pt-pt/gift-card-page).
+O enquadramento geral que se aplica é o dever de informar o consumidor antes da compra
+(Lei de Defesa do Consumidor, Lei n.º 24/96, artigo 8.º) — por isso o prazo aparece
+antes de pagar. Isto é enquadramento geral, não uma regra sobre o prazo.
+
 **Não confirmei em fonte primária** (Diário da República, Direção-Geral do Consumidor).
 Por isso: 24 meses, como o bloco pede, configuráveis (`cartao_presente_validade_meses`);
 o prazo aparece antes de pagar, no ecrã de partilha e no cartão que quem recebe vê; e
@@ -111,13 +120,15 @@ tem um teto de 5 entradas guardado por teste.
 
 ## F. O que NÃO ficou feito
 
-1. A prova SQL local não foi corrida (a Trava recusou; não contornei). O SQL da
-   PROPOSTA nunca correu em base nenhuma.
+1. ~~A prova SQL local não foi corrida~~ Corrida pelo revisor a 05/12 e outra vez a
+   06/12: 249 `OK` (`saida_prova.txt`).
 2. Envio automático do link a quem recebe (não há SMS).
 3. As Edge não foram publicadas nem testadas contra a Stripe.
 4. A fonte legal da validade não foi confirmada em fonte primária.
-5. O `stripe-webhook` não reconhece estes pagamentos (aviso "sem etiqueta" por venda)
-   e não avisa o cartão quando há devolução ou contestação feita fora do painel.
+5. O `stripe-webhook` não reconhece estes pagamentos (aviso "sem etiqueta" por venda).
+   A devolução ou contestação feita fora do painel passou a ser apanhada por uma ronda
+   de hora a hora que lê a Stripe (correção de 06/12, ver `DINHEIRO.md` 5d e 7b); fica
+   uma janela de até 1 hora.
 6. Pagamento com cartão na web: usa o serviço de pagamento que a app já tem; não foi
    experimentado num navegador.
 7. Prova real com um cartão de 5 €.

@@ -94,7 +94,10 @@ create table public.orders (
   ready_at_promised timestamptz,
   prep_time_minutes integer,
   pickup_lat numeric, pickup_lng numeric, dropoff_lat numeric, dropoff_lng numeric,
-  distance_km numeric default 0);
+  distance_km numeric default 0,
+  -- 06/12/2026 (revisão de dinheiro): o relógio da promessa olha para o pagamento.
+  -- Em produção: payment_method cash | mbway | card; payment_status pending → paid (stripe-webhook).
+  payment_method text, payment_status text);
 
 create table public.order_status_events (
   id bigserial primary key, order_id text, from_status text, to_status text, actor_uid uuid,
@@ -318,3 +321,47 @@ begin
   end;
 end;
 $function$;
+
+
+-- ── 06/12/2026 · fecho do contabilista (CÓPIA REDUZIDA) ─────────────────────────
+-- Em produção fecho_contabilista_extras tem ~10 kB e lê 10 tabelas do fecho. Aqui fica SÓ a
+-- parte dos "tokens oferecidos", com o CASE copiado letra a letra de pg_get_functiondef
+-- (06/12/2026), incluindo a indentação: é sobre esse texto que a PROPOSTA acrescenta a linha
+-- da garantia. Os limites do mês ficam à mão (em produção vêm de _fecho_limites).
+CREATE OR REPLACE FUNCTION public.fecho_contabilista_extras(p_year integer, p_month integer)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare
+  v_ini timestamptz; v_fim timestamptz; v_eur_token numeric;
+  v_tok jsonb;
+begin
+  v_ini := make_timestamptz(p_year, p_month, 1, 0, 0, 0, 'Europe/Lisbon');
+  v_fim := v_ini + interval '1 month';
+  v_eur_token := 0.005;
+
+  -- Tokens oferecidos aos clientes no mês (só leitura de bora_tokens; nada se altera).
+  with t as (
+    select bt.amount,
+           case when bt.source_order_id like 'promo-%' then 'codigos_promocionais'
+                when bt.source_order_id like 'checkin-%' then 'checkin_diario'
+                when bt.source_order_id like 'cleaning:%' then 'limpezas'
+                when bt.source_order_id like 'devolucao%' then 'devolucoes'
+                when bt.source_order_id is not null
+                     and exists (select 1 from public.orders o where o.id = bt.source_order_id) then 'pedidos'
+                else 'outros' end as origem
+      from public.bora_tokens bt
+     where bt.role = 'client' and bt.amount > 0
+       and bt.created_at >= v_ini and bt.created_at < v_fim)
+  select jsonb_build_object(
+           'registos', count(*), 'tokens', coalesce(sum(amount), 0),
+           'valor', round(coalesce(sum(amount), 0) * v_eur_token, 2), 'valor_por_token', v_eur_token,
+           'por_origem', coalesce((select jsonb_agg(jsonb_build_object('origem', g.origem, 'registos', g.n, 'tokens', g.tk,
+                                                                       'valor', round(g.tk * v_eur_token, 2)) order by g.tk desc)
+                                     from (select origem, count(*) n, sum(amount) tk from t group by origem) g), '[]'::jsonb))
+    into v_tok from t;
+  return jsonb_build_object('tokens_oferecidos', v_tok);
+end $function$;
+revoke all on function public.fecho_contabilista_extras(integer, integer) from public, anon;

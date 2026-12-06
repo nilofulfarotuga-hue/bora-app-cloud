@@ -61,6 +61,7 @@ import '../utils/map_utils.dart';
 import '../utils/valor_em_centimos.dart';
 import '../widgets/address_text.dart';
 import '../widgets/cliente_nome_destaque.dart';
+import '../widgets/loja_contacto_estafeta.dart';
 import '../widgets/driver_chat_fab.dart';
 import '../widgets/payments/loja_pagamento.dart';
 import '../widgets/driver_invoice_nif_card.dart';
@@ -2649,6 +2650,14 @@ class _BottomPanelState extends State<_BottomPanel> {
                 // soon as the driver had 2+ stacked orders. Now tied to
                 // focusOrder (the order with the next pending action).
                 const SizedBox(height: 12),
+                // 06/12/2026 (Danilo): até recolher, o estafeta tem de poder
+                // ligar à loja (não encontra a loja, pedido atrasado…).
+                // Só lojas parceiras (o widget confirma; não-parceira = nada).
+                if (LojaContactoEstafeta.mostrarPara(focusOrder))
+                  LojaContactoEstafeta(
+                    key: ValueKey('loja_contacto_${focusOrder.id}'),
+                    order: focusOrder,
+                  ),
                 // 25/10/2026 (Danilo): nome do cliente em destaque em todas as
                 // fases do pedido, para o estafeta o chamar pelo nome.
                 ClienteNomeDestaque(
@@ -4323,6 +4332,13 @@ class _ShoppingListSheetContentState extends State<_ShoppingListSheetContent> {
                   style: TextStyle(fontSize: 13, color: Colors.grey.shade700),
                 ),
               const SizedBox(height: 8),
+              // 06/12/2026 (Danilo): telefone da loja até recolher.
+              if (LojaContactoEstafeta.mostrarPara(order))
+                LojaContactoEstafeta(
+                  key: ValueKey('loja_contacto_lista_${order.id}'),
+                  order: order,
+                  espacoAbaixo: 6,
+                ),
               ClienteNomeDestaque(
                 nome: order.customerName,
                 telefone: order.clientPhone,

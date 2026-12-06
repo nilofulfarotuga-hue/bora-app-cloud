@@ -1,0 +1,525 @@
+== 1. copias de producao das funcoes de acerto (md5) e diferenca da PROPOSTA
+OK copia fiel de compute_partner_weekly_settlement: md5 cb2ccd124d2f9c090d017e8cc5ee2d36 = producao
+OK copia fiel de close_partner_week_settlements: md5 1f4cda7373be85dedf7761a548b9d310 = producao
+Diferenca PROPOSTA - producao (so acrescenta):
+   +  v_destaque numeric := 0;  -- 06/12/2026 nota-90 B18: Destaque Bora que a loja paga (negativo)
+   -  v_net := ROUND(v_share + v_deposit + v_embalagem + v_fidelidade - v_cash_partner - v_extra_receitas, 2);
+   +  -- 06/12/2026 nota-90 B18: Destaque Bora (linha própria). 0 com destaque_cobrar_no_acerto desligado.
+   +  v_destaque := public._destaque_total_semana(p_partner_id, v_bounds.week_start, v_bounds.week_end);
+   +  v_net := ROUND(v_share + v_deposit + v_embalagem + v_fidelidade + v_destaque - v_cash_partner - v_extra_receitas, 2);
+   -      pago_em_mao_na_recolha, comissao_extra, comissao_extra_receitas, embalagem_total, cartao_fidelidade_total
+   +      pago_em_mao_na_recolha, comissao_extra, comissao_extra_receitas, embalagem_total, cartao_fidelidade_total,
+   +      destaque_bora_total
+   -      v_pago_recolha, v_extra, v_extra_receitas, v_embalagem, v_fidelidade
+   +      v_pago_recolha, v_extra, v_extra_receitas, v_embalagem, v_fidelidade,
+   +      v_destaque
+   +      destaque_bora_total     = EXCLUDED.destaque_bora_total,
+   +    -- 06/12/2026 nota-90 B18: as tranches desta semana ficam ligadas a este acerto (rasto).
+   +    IF v_id IS NOT NULL THEN
+   +      PERFORM public._destaque_ligar_acerto(p_partner_id, v_bounds.week_start, v_bounds.week_end, v_id);
+   +    END IF;
+   +    'destaque_bora_total', v_destaque,
+   +    -- 06/12/2026 nota-90 B18: lojas que só têm Destaque Bora a pagar nesta semana.
+   +    UNION
+   +    SELECT DISTINCT c.restaurant_id
+   +    FROM public.destaque_cobrancas c, public.driver_settlement_week_bounds(p_anchor) b
+   +    WHERE c.estado = 'a_cobrar'
+   +      AND coalesce((SELECT value #>> '{}' FROM public.platform_settings
+   +                      WHERE key = 'destaque_cobrar_no_acerto') = 'true', false)
+   +      AND (c.semana_inicio::timestamp AT TIME ZONE 'Europe/Lisbon') >= b.week_start
+   +      AND (c.semana_inicio::timestamp AT TIME ZONE 'Europe/Lisbon') <= b.week_end
+== 2. base local descartavel
+NOTICE:  database "prova_b18" does not exist, skipping
+== PROPOSTA do destaque, 1.a vez
+NOTICE:  column "settlement_id" of relation "destaque_cobrancas" already exists, skipping
+== PROPOSTA do destaque, 2.a vez (idempotente)
+NOTICE:  relation "destaques_bora" already exists, skipping
+NOTICE:  relation "destaques_bora_ativos_idx" already exists, skipping
+NOTICE:  relation "destaques_bora_loja_idx" already exists, skipping
+NOTICE:  relation "destaque_cobrancas" already exists, skipping
+NOTICE:  column "settlement_id" of relation "destaque_cobrancas" already exists, skipping
+NOTICE:  relation "destaque_cobrancas_loja_idx" already exists, skipping
+NOTICE:  relation "destaque_eventos" already exists, skipping
+== linha do acerto: definicao destaque_cobrar_no_acerto + funcoes _destaque_total_semana e _destaque_ligar_acerto (da PROPOSTA do acerto)
+== prova ponta a ponta (dentro de BEGIN ... ROLLBACK)
+NOTICE:  OK anon nao executa nenhuma funcao nova
+ igual 
+-------
+ 
+(1 row)
+
+NOTICE:  OK authenticated nao executa os ajudantes internos
+ igual 
+-------
+ 
+(1 row)
+
+NOTICE:  OK authenticated executa as 9 funcoes publicas
+ igual 
+-------
+ 
+(1 row)
+
+NOTICE:  OK RLS ligada nas 3 tabelas novas
+ igual 
+-------
+ 
+(1 row)
+
+NOTICE:  OK app nao le nem escreve as tabelas direto
+ igual 
+-------
+ 
+(1 row)
+
+NOTICE:  OK interruptor nasce desligado
+ igual 
+-------
+ 
+(1 row)
+
+NOTICE:  OK precos iniciais 5/5/7 e maximo 3
+ igual 
+-------
+ 
+(1 row)
+
+NOTICE:  OK desligado: parceiro nao pede (recusado: destaque_desligado)
+ erro 
+------
+ 
+(1 row)
+
+NOTICE:  OK desligado: cliente nao ve nada
+ igual 
+-------
+ 
+(1 row)
+
+NOTICE:  OK sem sessao nao ve precos (recusado: sem_sessao)
+ erro 
+------
+ 
+(1 row)
+
+NOTICE:  OK precos para o parceiro
+ igual 
+-------
+ 
+(1 row)
+
+NOTICE:  OK foto que nao e da loja (recusado: foto_nao_e_da_loja)
+ erro 
+------
+ 
+(1 row)
+
+NOTICE:  OK outro parceiro nao pede pela loja (recusado: forbidden)
+ erro 
+------
+ 
+(1 row)
+
+NOTICE:  OK so 7, 14 ou 30 dias (recusado: dias_invalidos)
+ erro 
+------
+ 
+(1 row)
+
+NOTICE:  OK categoria tem de existir (recusado: categoria_invalida)
+ erro 
+------
+ 
+(1 row)
+
+NOTICE:  OK nao comeca no passado (recusado: inicio_invalido)
+ erro 
+------
+ 
+(1 row)
+
+NOTICE:  OK pedido A aceite: 14 dias = 10,00
+ igual 
+-------
+ 
+(1 row)
+
+NOTICE:  OK nao repete o mesmo lugar nas mesmas datas (recusado: ja_tem_destaque_nestas_datas)
+ erro 
+------
+ 
+(1 row)
+
+NOTICE:  OK pedido B aceite: 30 dias na pagina inicial = 30,00
+ igual 
+-------
+ 
+(1 row)
+
+NOTICE:  OK ainda pendentes, cliente nao ve
+ igual 
+-------
+ 
+(1 row)
+
+NOTICE:  OK parceiro nao aprova (recusado: forbidden)
+ erro 
+------
+ 
+(1 row)
+
+NOTICE:  OK admin aprova A
+ igual 
+-------
+ 
+(1 row)
+
+NOTICE:  OK admin aprova B
+ igual 
+-------
+ 
+(1 row)
+
+NOTICE:  OK tranches de A: 2 x 5,00
+ igual 
+-------
+ 
+(1 row)
+
+NOTICE:  OK tranches de B: 4 x 7,00 + 2 dias = 2,00 (soma 30,00)
+ igual 
+-------
+ 
+(1 row)
+
+NOTICE:  OK aprovacoes ficam no registo do admin
+ igual 
+-------
+ 
+(1 row)
+
+                                                                              como                                                                               
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------
+ ok:{"id": "6b7e3a17-aa02-4f47-b8aa-bc7340132aac", "fim": "2026-12-12", "estado": "pendente", "inicio": "2026-12-06", "valor_total": 5.00, "preco_semana": 5.00}
+(1 row)
+
+                                                                              como                                                                               
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------
+ ok:{"id": "66bfd4e6-612b-414f-a84d-5aeb168c8a10", "fim": "2026-12-12", "estado": "pendente", "inicio": "2026-12-06", "valor_total": 5.00, "preco_semana": 5.00}
+(1 row)
+
+NOTICE:  OK loja4 ainda consegue pedir (so 1 aprovado)
+ igual 
+-------
+ 
+(1 row)
+
+                                  como                                   
+-------------------------------------------------------------------------
+ ok:{"id": "6b7e3a17-aa02-4f47-b8aa-bc7340132aac", "estado": "aprovado"}
+(1 row)
+
+                                  como                                   
+-------------------------------------------------------------------------
+ ok:{"id": "66bfd4e6-612b-414f-a84d-5aeb168c8a10", "estado": "aprovado"}
+(1 row)
+
+NOTICE:  OK o 4.o na mesma categoria e recusado na aprovacao (recusado: lugar_cheio)
+ erro 
+------
+ 
+(1 row)
+
+NOTICE:  OK e uma 5.a loja ja nem consegue pedir (recusado: lugar_cheio)
+ erro 
+------
+ 
+(1 row)
+
+NOTICE:  OK a pesquisa e outro lugar: ainda ha vaga
+ igual 
+-------
+ 
+(1 row)
+
+NOTICE:  OK recusar exige motivo (recusado: motivo_obrigatorio)
+ erro 
+------
+ 
+(1 row)
+
+NOTICE:  OK admin recusa loja4 com motivo
+ igual 
+-------
+ 
+(1 row)
+
+NOTICE:  OK o parceiro cancela o pedido da pesquisa (pendente)
+ igual 
+-------
+ 
+(1 row)
+
+NOTICE:  OK cliente ve os 3 da categoria Restaurantes
+ igual 
+-------
+ 
+(1 row)
+
+NOTICE:  OK faixa da pagina inicial: B com a foto real da loja
+ igual 
+-------
+ 
+(1 row)
+
+NOTICE:  OK outra categoria: nada
+ igual 
+-------
+ 
+(1 row)
+
+  como   
+---------
+ ok:true
+(1 row)
+
+  como   
+---------
+ ok:true
+(1 row)
+
+  como   
+---------
+ ok:true
+(1 row)
+
+NOTICE:  OK clique do cliente 1 regista
+ igual 
+-------
+ 
+(1 row)
+
+NOTICE:  OK destaque recusado nao regista
+ igual 
+-------
+ 
+(1 row)
+
+NOTICE:  OK o parceiro ve: 2 vistas, 1 clique, 1 pedido vindo do destaque
+ igual 
+-------
+ 
+(1 row)
+
+NOTICE:  OK outro parceiro nao ve as metricas da loja (recusado: forbidden)
+ erro 
+------
+ 
+(1 row)
+
+NOTICE:  OK admin ve a lista com metricas e o que fica a cobrar
+ igual 
+-------
+ 
+(1 row)
+
+NOTICE:  OK cobrar no acerto desligado: linha = 0
+ igual 
+-------
+ 
+(1 row)
+
+NOTICE:  OK esta semana a loja paga A (5,00) + B (7,00): linha "Destaque Bora" = -12,00
+ igual 
+-------
+ 
+(1 row)
+
+NOTICE:  OK na semana da 5.a tranche de B so os 2 dias: -2,00
+ igual 
+-------
+ 
+(1 row)
+
+NOTICE:  OK soma de todas as semanas = 40,00 (10 + 30)
+ igual 
+-------
+ 
+(1 row)
+
+NOTICE:  OK loja recusada nao paga nada
+ igual 
+-------
+ 
+(1 row)
+
+                                                    acerto                                                     
+---------------------------------------------------------------------------------------------------------------
+ ACERTO loja-teste esta semana: linha Destaque Bora = -12.00 € (somada ao saldo; o resto do acerto fica igual)
+(1 row)
+
+NOTICE:  OK pedido que ja acabou (14 dias, comecou ha 20) nao se aprova (recusado: pedido_expirado)
+ erro 
+------
+ 
+(1 row)
+
+NOTICE:  OK o expirado fica pendente e sem tranches
+ igual 
+-------
+ 
+(1 row)
+
+NOTICE:  OK pedido que comecou ha 3 dias e aprovado
+ igual 
+-------
+ 
+(1 row)
+
+NOTICE:  OK ...e passa a comecar hoje, com os 14 dias inteiros
+ igual 
+-------
+ 
+(1 row)
+
+NOTICE:  OK ...tranches desde hoje (nenhuma antes da aprovacao): 2 x 5,00
+ igual 
+-------
+ 
+(1 row)
+
+NOTICE:  OK ...e a 1.a tranche cai na semana ainda por fechar (linha desta semana = -5,00)
+ igual 
+-------
+ 
+(1 row)
+
+NOTICE:  OK ...nada a cobrar na semana passada (ja fechada)
+ igual 
+-------
+ 
+(1 row)
+
+NOTICE:  OK ...e esta no ar para o cliente
+ igual 
+-------
+ 
+(1 row)
+
+NOTICE:  OK mudar para hoje nao pode pisar outro pedido da mesma loja no mesmo lugar (recusado: ja_tem_destaque_nestas_datas)
+ erro 
+------
+ 
+(1 row)
+
+NOTICE:  OK ...e esse fica como estava (pendente, datas originais)
+ igual 
+-------
+ 
+(1 row)
+
+NOTICE:  OK admin suspende B
+ igual 
+-------
+ 
+(1 row)
+
+NOTICE:  OK B fora do ar
+ igual 
+-------
+ 
+(1 row)
+
+NOTICE:  OK B: fica so a tranche desta semana (7,00); 4 anuladas
+ igual 
+-------
+ 
+(1 row)
+
+NOTICE:  OK parceiro nao muda precos (recusado: forbidden)
+ erro 
+------
+ 
+(1 row)
+
+NOTICE:  OK admin muda precos com motivo
+ igual 
+-------
+ 
+(1 row)
+
+NOTICE:  OK preco novo para pedidos novos (categoria 6)
+ igual 
+-------
+ 
+(1 row)
+
+NOTICE:  OK destaque A continua a 5,00/semana
+ igual 
+-------
+ 
+(1 row)
+
+NOTICE:  OK ecra mostrou 5,00 mas o preco ja e 6,00: recusa (recusado: preco_mudou)
+ erro 
+------
+ 
+(1 row)
+
+NOTICE:  OK com o total certo (6,00) o pedido entra
+ igual 
+-------
+ 
+(1 row)
+
+NOTICE:  OK 1.o repetido aprovado
+ igual 
+-------
+ 
+(1 row)
+
+NOTICE:  OK 2.o repetido da mesma loja, lugar e datas: recusado na aprovacao (recusado: ja_tem_destaque_nestas_datas)
+ erro 
+------
+ 
+(1 row)
+
+NOTICE:  OK ...e so ha 1 tranche dessa loja nessas datas
+ igual 
+-------
+ 
+(1 row)
+
+ _destaque_ligar_acerto 
+------------------------
+ 
+(1 row)
+
+NOTICE:  OK tranche de A desta semana ligada ao acerto
+ igual 
+-------
+ 
+(1 row)
+
+NOTICE:  OK acerto ainda aberto: A continua 10,00 a cobrar, 0 cobrado
+ igual 
+-------
+ 
+(1 row)
+
+NOTICE:  OK acerto pago: falta cobrar desce para 5,00 e 5,00 cobrado
+ igual 
+-------
+ 
+(1 row)
+
+                                         resultado                                         
+-------------------------------------------------------------------------------------------
+ RESULT destaque_teste=ponta_a_ponta linha_acerto_semana=-12.00 metricas=2/1/1 maximo_3=ok
+(1 row)
+
+                            depois_do_rollback                             
+---------------------------------------------------------------------------
+ ROLLBACK limpo: 0 destaques, 0 tranches, 0 eventos, interruptor desligado
+(1 row)
+FIM: prova completa (71 verificacoes OK, rollback limpo)

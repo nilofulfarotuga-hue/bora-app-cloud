@@ -507,6 +507,10 @@ class _AdminSettlementsScreenState extends State<AdminSettlementsScreen> {
     final embalagem = s['embalagem_total'] is num
         ? (s['embalagem_total'] as num).toDouble()
         : double.tryParse('${s['embalagem_total'] ?? ''}') ?? 0;
+    // 06/12/2026 nota-90 B18 — Destaque Bora (negativo = o parceiro paga).
+    final destaque = s['destaque_bora_total'] is num
+        ? (s['destaque_bora_total'] as num).toDouble()
+        : double.tryParse('${s['destaque_bora_total'] ?? ''}') ?? 0;
     final statusColor = switch (status) {
       'paid' || 'received' => AppColors.success,
       'closed' => AppColors.info,
@@ -590,7 +594,8 @@ class _AdminSettlementsScreenState extends State<AdminSettlementsScreen> {
                 '${cashKept > 0 ? '\nDinheiro já recebido pelo parceiro (cash na loja): ${_fmtEur(cashKept)} — entra ao contrário' : ''}'
                 '${pagoRecolha > 0 ? '\n  dos quais recebido em mão do entregador na retirada (pago na loja): ${_fmtEur(pagoRecolha)}' : ''}'
                 '${depositoVolta > 0 ? '\nDepósito Volta (vai 100% para o parceiro): ${_fmtEur(depositoVolta)}' : ''}'
-                '${embalagem > 0 ? '\nEmbalagem (da loja, vai 100% para o parceiro): ${_fmtEur(embalagem)}' : ''}',
+                '${embalagem > 0 ? '\nEmbalagem (da loja, vai 100% para o parceiro): ${_fmtEur(embalagem)}' : ''}'
+                '${destaque < 0 ? '\nDestaque Bora (o parceiro paga, descontado): ${_fmtEur(-destaque)}' : ''}',
                 style: const TextStyle(
                     fontSize: 12, color: AppColors.textSecondary, height: 1.5),
               ),

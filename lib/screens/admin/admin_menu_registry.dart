@@ -190,6 +190,7 @@ import 'admin_alergenos_screen.dart';
 import 'admin_relatorio_semanal_screen.dart';
 import 'admin_assistente_parceiro_screen.dart';
 import 'admin_cartao_fidelidade_screen.dart';
+import 'admin_destaque_bora_screen.dart';
 
 /// Registo ÚNICO do menu do painel admin (PT-BR).
 ///
@@ -1464,6 +1465,17 @@ List<AdminMenuSection> adminMenuSections() => [
       color: Colors.purple,
       builder: () => const AdminHorariosEspeciaisScreen(),
       keywords: const ['horario', 'horário', 'feriado', 'feriados', 'natal', 'passagem de ano', 'fechado', 'dia especial', 'guarda', 'parceiro', 'interruptor'],
+      badge: 'novo',
+    ),
+    // nota-90 B18 (06/12/2026): Destaque Bora — anúncios pagos das lojas.
+    AdminMenuItem(
+      id: 'parceiros_destaque_bora',
+      title: 'Destaque Bora (anúncios)',
+      subtitle: 'Lojas que pagam para aparecer no topo da categoria, na página inicial ou na pesquisa: aprovar, recusar, suspender, preços por semana, vistas, cliques e pedidos, exportar (CSV)',
+      icon: Icons.campaign_outlined,
+      color: Colors.purple,
+      builder: () => const AdminDestaqueBoraScreen(),
+      keywords: const ['destaque', 'anuncio', 'anúncio', 'patrocinado', 'publicidade', 'ads', 'topo', 'parceiro', 'promover', 'vistas', 'cliques'],
       badge: 'novo',
     ),
     // 15/11/2026 (painel-admin-15-11): o admin faz pela loja o que o parceiro faz na app.

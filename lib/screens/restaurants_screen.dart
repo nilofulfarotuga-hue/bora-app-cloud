@@ -22,7 +22,9 @@ import '../widgets/bora/bora_screen_app_bar.dart';
 import '../widgets/bora/bora_search_field.dart';
 import '../widgets/bora/coming_soon.dart';
 import '../widgets/bora/lista_estado.dart';
+import '../models/destaque_bora.dart';
 import '../widgets/bora_assistant_fab.dart';
+import '../widgets/destaque_bora_faixa.dart';
 import '../widgets/avaliacoes/nota_loja_avaliacoes.dart';
 import '../widgets/modo_ocupado_ligado.dart';
 import '../widgets/ordem_e_filtros_lojas.dart';
@@ -163,6 +165,13 @@ class _RestaurantsScreenState extends State<RestaurantsScreen>
             ),
           ),
           barraOrdemEFiltros(comOrdenar: !reservationsOnly),
+          // nota-90 B18 (06/12/2026): Destaque Bora no topo da categoria,
+          // com a etiqueta "Patrocinado". Some com o interruptor desligado.
+          if (!reservationsOnly && widget.cozinha == null)
+            const DestaqueBoraFaixa(
+              lugar: DestaqueLugar.categoria,
+              categoria: 'restaurantes',
+            ),
           Expanded(
             child: restaurants.isEmpty &&
                     (restaurantStore.restaurantsLoading ||

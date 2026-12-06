@@ -474,6 +474,8 @@ void main() {
         InterruptoresApp.cupoesLoja,
         // 06/12/2026 (nota-90 B23): assistente do parceiro (IA).
         InterruptoresApp.assistenteParceiroIa,
+        // 06/12/2026 (nota-90 B18): Destaque Bora (anúncios dos parceiros).
+        InterruptoresApp.destaqueBora,
       };
       expect(kInterruptoresApp, doCodigo);
     });

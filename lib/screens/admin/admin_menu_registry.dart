@@ -184,6 +184,7 @@ import 'admin_fecho_mensal_screen.dart';
 import 'admin_alergenos_screen.dart';
 import 'admin_relatorio_semanal_screen.dart';
 import 'admin_cartao_fidelidade_screen.dart';
+import 'admin_bora_mais_screen.dart';
 
 /// Registo ÚNICO do menu do painel admin (PT-BR).
 ///
@@ -656,6 +657,17 @@ List<AdminMenuSection> adminMenuSections() => [
       color: AppColors.primary,
       builder: () => const AdminApplePayScreen(),
       keywords: const ['apple', 'apple pay', 'applepay', 'iphone', 'carteira', 'wallet', 'cartao', 'merchant', 'interruptor'],
+    ),
+    // 06/12/2026 (nota-90 B32): Bora+, a assinatura com entrega grátis. DINHEIRO.
+    AdminMenuItem(
+      id: 'dinheiro_bora_mais',
+      title: 'Bora+ (assinatura)',
+      subtitle: 'Assinatura do cliente com entrega grátis (4,99 €/mês ou 49,99 €/ano): assinantes, receita, custo das entregas grátis, ligar e desligar, mudar valores, exportar CSV',
+      icon: Icons.verified_outlined,
+      color: AppColors.primary,
+      builder: () => const AdminBoraMaisScreen(),
+      keywords: const ['bora+', 'bora mais', 'boramais', 'assinatura', 'subscricao', 'subscrição', 'prime', 'uber one', 'entrega gratis', 'entrega grátis', 'plano', 'mensal', 'anual'],
+      badge: 'novo',
     ),
     AdminMenuItem(
       id: 'dinheiro_gorjetas',

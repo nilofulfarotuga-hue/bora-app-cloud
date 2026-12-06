@@ -65,3 +65,8 @@ verify_jwt = false
 verify_jwt = false
 [functions.cartao-presente-confirmar]
 verify_jwt = false
+
+# nota-90 B32 (06/12/2026, AINDA NÃO PUBLICADA): Bora+ (assinatura). Valida a sessão por dentro
+# (utilizador do pedido) e a ronda com chamadaDoServidor.
+[functions.bora-mais]
+verify_jwt = false

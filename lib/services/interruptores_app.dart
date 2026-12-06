@@ -123,6 +123,11 @@ class InterruptoresApp {
   // DESLIGADO: sem resposta do servidor o botão não aparece. Não mexe em
   // nenhum valor cobrado; o pagamento é o mesmo PaymentIntent do cartão.
   static const applePay = 'feature_apple_pay';
+  // nota-90 B32 (06/12/2026): Bora+ (assinatura com entrega grátis a partir
+  // de 15 €). MEXE EM DINHEIRO, por isso nasce DESLIGADO: sem resposta do
+  // servidor a entrada no Perfil não aparece, e o servidor não dá desconto
+  // nenhum enquanto estiver desligado.
+  static const boraMais = 'feature_bora_mais';
 
   /// Valor de recurso quando o servidor não responde.
   static const Map<String, Object> _recurso = <String, Object>{
@@ -167,6 +172,7 @@ class InterruptoresApp {
     inicioVivoEventos: true,
     inicioVivoParaTi: true,
     applePay: false,
+    boraMais: false,
   };
 
   final Map<String, Object?> _cache = <String, Object?>{};

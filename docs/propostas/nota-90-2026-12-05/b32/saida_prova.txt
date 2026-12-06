@@ -1,0 +1,146 @@
+== impressões digitais das PROPOSTAS (sha256)
+241285058ae27c4b07ad2e171ee178275376971db74abc66571a3550d4124106  supabase/migrations/PROPOSTA_20261206_nota90_b32_parte1_bora_mais.sql
+94334a4e705f2f6ce9f523d5dc9da2936576574671c789c8b321a53ea2e514d4  supabase/migrations/PROPOSTA_20261206_nota90_b32_parte2_entrega_gratis.sql
+0516353ccf9a1ddb62914de924034623ccb2ffbf4b497de266716f457d4db18d  supabase/migrations/PROPOSTA_20261206_nota90_b32_parte3_ronda.sql
+== linhas de código que começam por DROP ou ALTER FUNCTION (tem de ser 0)
+0
+NOTICE:  database "prova_b32" does not exist, skipping
+== md5(prosrc) das cópias verbatim (local = produção?)
+  pricing_calculate/7 local=4bbe20d60f50d642ed109f224fe7ac25 produção=4bbe20d60f50d642ed109f224fe7ac25 IGUAL
+  pricing_calculate_loja/8 local=342414e4504c686db5dfc25d63c81f46 produção=342414e4504c686db5dfc25d63c81f46 IGUAL
+  entrega_gratis_1o_pedido/2 local=49c062926245fbc2c07229ed132925cd produção=49c062926245fbc2c07229ed132925cd IGUAL
+  partner_store_share/1 local=c1cab10cb891b5aadca025851ff0e0df produção=c1cab10cb891b5aadca025851ff0e0df IGUAL
+  partner_store_share/2 local=4b1acaf29a30904b0c8542f5e0bf34bf produção=4b1acaf29a30904b0c8542f5e0bf34bf IGUAL
+  _e_farmacia_parceira/1 local=44004f9a5b7c823900c51c2c9bfd2944 produção=44004f9a5b7c823900c51c2c9bfd2944 IGUAL
+  embalagem_loja_valor/2 local=af007327ba6e19e25edfb4bcebb65674 produção=af007327ba6e19e25edfb4bcebb65674 IGUAL
+  e_embalagem_da_loja/2 local=403702908320c8482777b24533a2337c produção=403702908320c8482777b24533a2337c IGUAL
+  app_mostra_embalagem/1 local=c2bda7dc7221e0116cd9df97975f28c6 produção=c2bda7dc7221e0116cd9df97975f28c6 IGUAL
+  small_order_fee_calc/3 local=75af3d42f29dbbdd7fe5a06abf748491 produção=75af3d42f29dbbdd7fe5a06abf748491 IGUAL
+== preços ANTES das propostas (Ana, guardados para comparar)
+              set_config              
+--------------------------------------
+ a0000000-0000-0000-0000-00000000000a
+(1 row)
+
+mercado20 {"bag_fee": 0.10, "subtotal": 20.00, "service_fee": 0.99, "delivery_fee": 2.50, "service_type": "storeShopping", "customer_total": 23.59, "driver_earnings": 5.45, "small_order_fee": 0, "platform_commission": 0.99}
+parceiro16 {"bag_fee": 0.30, "subtotal": 16.00, "service_fee": 0.80, "delivery_fee": 2.50, "service_type": "restaurant", "customer_total": 19.60, "driver_earnings": 4.40, "small_order_fee": 0, "platform_commission": 1.60}
+== PARTE 1, 1.a vez
+== PARTE 2, 1.a vez
+  B32: public.quote_order_pricing(jsonb) atualizada
+  B32: public._create_order_core(jsonb) atualizada
+== PARTE 3, 1.a vez (sem pg_cron local: só cria a função)
+== PARTE 1, 2.a vez (idempotente)
+  relation "bora_mais_assinaturas" already exists, skipping
+  relation "bora_mais_assinaturas_uma_viva" already exists, skipping
+  relation "bora_mais_assinaturas_user" already exists, skipping
+  relation "bora_mais_pagamentos" already exists, skipping
+  relation "bora_mais_pagamentos_pago_em" already exists, skipping
+  relation "bora_mais_beneficios" already exists, skipping
+  relation "bora_mais_beneficios_criado" already exists, skipping
+  relation "bora_mais_beneficios_user" already exists, skipping
+== PARTE 2, 2.a vez (idempotente)
+  relation "bkp_b32_funcoes_20261206" already exists, skipping
+  B32: public.quote_order_pricing(jsonb) já tem bora_mais, salto
+  B32: public._create_order_core(jsonb) já tem bora_mais, salto
+== PARTE 3, 2.a vez (idempotente)
+== ronda sem assinaturas por conferir não chama nada: nada
+== interruptor depois de aplicar: false
+== config depois de aplicar: {"tipos": ["restaurant", "storeShopping"], "iva_pct": 23, "dias_gratis": 30, "url_regresso": "https://boraguarda.com/bora-mais", "preco_anual_cents": 4999, "preco_mensal_cents": 499, "pedido_minimo_cents": 1500, "primeiro_mes_gratis": false}
+== bora_mais nas funções de preço: _create_order_core=true quote_order_pricing=true
+== cópias de segurança: 2
+== gatilho: 1
+== linha trocada no _create_order_core:
+      v_free1 := public.entrega_gratis_1o_pedido(v_user_id, v_pricing.delivery_fee);
+      -- O estafeta recebe o mesmo; com feature_bora_mais desligado isto dá 0.
+      v_free1 := v_free1 + public.bora_mais_desconto_entrega(v_user_id, v_pricing.delivery_fee - v_free1,
+                   v_subtotal_server, v_distance_km, v_service_type, v_apartment_delivery, true);
+== prova (em ROLLBACK)
+--- 0. Interruptor nasce DESLIGADO e ninguém tem desconto
+  OK      feature_bora_mais: false
+  OK      config mensal 4,99 €: 499
+  OK      config anual 49,99 €: 4999
+  OK      config mínimo 15 €: 1500
+  OK      primeiro mês grátis desligado: f
+  OK      iniciar com interruptor desligado: desligado
+--- 1. Admin liga o Bora+ pelo painel (auditado)
+  OK      admin liga: t
+  OK      linha de auditoria: 1
+  OK      não-admin recusado: FORBIDDEN
+--- 2. Subscrição de teste da Ana (mensal 4,99 €) — o que a Edge Function faz
+  OK      iniciar plano inválido: plano_invalido
+  OK      nasce por pagar: por_pagar
+  OK      preço gravado: 499
+  OK      por pagar = sem desconto: 0
+  OK      sincronizar ativa: ativa
+  OK      fatura 4,99 € gravada: 499
+  OK      IVA incluído 23 % = 0,93 €: 93
+  OK      mesma fatura 2.ª vez = 0 novas: 0
+  OK      pagamentos da Ana: 1
+  OK      segunda assinatura recusada: ja_assinante
+--- 3. Pedido de 16 € (parceiro, 3 km) da Ana: SEM taxa de entrega; estafeta igual
+  OK      quote: entrega: 0.00
+  OK      quote: total: 17.10
+  OK      quote: estafeta: 4.40
+  OK      quote não deixa marca: (vazia)
+  OK      pedido: entrega: 0.00
+  OK      pedido: total: 17.10
+  OK      pedido: estafeta 4,40 € (igual): 4.40
+  OK      pedido: comissão Bora 1,60 − 2,50: -0.90
+  OK      benefício registado 2,50 €: 2.50
+  OK      marca gasta depois do pedido: (vazia)
+--- 4. Bruno (sem Bora+), o mesmo pedido: paga a entrega como hoje
+  OK      Bruno: entrega 2,50: 2.50
+  OK      Bruno: total 19,60: 19.60
+  OK      Bruno: estafeta 4,40: 4.40
+  OK      Bruno: sem linha de benefício: 0
+--- 5. Os casos de fronteira (Ana com Bora+)
+  OK      14,99 €: entrega 2,50: 2.50
+  OK      15,00 €: entrega 0: 0.00
+  OK      6,3 km + apto: entrega 2,65: 2.65
+  OK      6,3 km + apto: total 19,75: 19.75
+  OK      6,3 km + apto: estafeta 6,06 (igual): 6.06
+  OK      mercado: entrega 0: 0.00
+  OK      mercado: total 21,09: 21.09
+  OK      mercado: estafeta 5,45 (igual): 5.45
+  OK      mercado: comissão 0,99 − 2,50: -1.51
+  OK      promo da loja: entrega 0,50 (sem dupla): 0.50
+  OK      sendPackage: sem desconto: 0
+  OK      takeaway: sem desconto: 0
+--- 6. Ana no Perfil (bora_mais_estado)
+  OK      estado: ativa: ativa
+  OK      estado: poupado 2,50: 2.50
+  OK      estado: 1 entrega grátis: 1
+--- 7. RLS e permissões (role authenticated)
+  OK      Ana vê só a sua assinatura: 1
+  OK      Bruno não vê a da Ana: 0
+  OK      Bruno não vê benefícios da Ana: 0
+  OK      bora_mais_iniciar fechado à app: permission denied for function bora_mais_iniciar
+  OK      bora_mais_desconto_entrega fechado à app
+  OK      app não escreve assinaturas
+--- 8. Cancelamento num toque: fica até ao fim do período e depois paga a entrega
+  OK      cancelar → a terminar: a_terminar
+  OK      cancelada_em preenchida: t
+  OK      a terminar, ainda no período: entrega 0: 0.00
+  OK      depois do fim: entrega 2,50: 2.50
+  OK      depois do fim: sem benefício: 0
+  OK      Stripe diz canceled → terminada: terminada
+  OK      estado no Perfil: sem assinatura: null
+  OK      pode voltar a assinar: 4999
+--- 9. Painel admin: contas do mês
+  OK      receita do mês 4,99: 499
+  OK      IVA do mês 0,93: 93
+  OK      custo entregas do mês 5,00 (2 × 2,50): 500
+  OK      entregas grátis do mês: 2
+  OK      saldo do mês 4,99 − 0,93 − 5,00: -94
+  OK      lista para exportar (anulada fora): 2
+  OK      preço 0 recusado: VALOR_INVALIDO
+  OK      primeiro mês grátis ligado pelo admin: t
+  OK      Bruno (nunca teve) ganha 30 dias: 30
+  OK      Ana (já teve) não ganha: 0
+--- 10. Desligado = exatamente o preço de antes
+  OK      desligado: igual ao de antes das PROPOSTAS (Ana, 16 €): {"bag_fee": 0.30, "subtotal": 16.00, "service_fee": 0.80, "delivery_fee": 2.50, "service_type": "restaurant", "customer_total": 19.60, "driver_earnings": 4.40, "small_order_fee": 0, "platform_commission": 1.60}
+  OK      desligado: igual ao de antes (mercado 20 €): {"bag_fee": 0.10, "subtotal": 20.00, "service_fee": 0.99, "delivery_fee": 2.50, "service_type": "storeShopping", "customer_total": 23.59, "driver_earnings": 5.45, "small_order_fee": 0, "platform_commission": 0.99}
+ PRONTO B32: 0 falhas
+
+== depois do ROLLBACK: assinaturas=0, benefícios=0, pedidos=0, interruptor=false
+== resultado: 0 falhas

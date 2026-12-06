@@ -1,0 +1,208 @@
+-- B32 · prova em ROLLBACK (base local; nunca produção). Contas feitas à mão em DINHEIRO.md.
+-- Pessoas: Ana (assina o Bora+), Bruno (não assina), Admin.
+-- Lojas:  r-parceiro (restaurante parceiro), r-promo (parceiro com entrega grátis a partir
+--         de 10 €), m-mercado (mercado NÃO parceiro, storeShopping).
+\set ON_ERROR_STOP on
+\pset tuples_only on
+\o /dev/null
+BEGIN;
+
+CREATE TEMP TABLE prova_falhas (n int);
+CREATE OR REPLACE FUNCTION pg_temp.confere(p_nome text, p_obtido anyelement, p_esperado anyelement)
+RETURNS void LANGUAGE plpgsql AS $$
+BEGIN
+  IF p_obtido IS NOT DISTINCT FROM p_esperado THEN
+    RAISE NOTICE 'OK      %: %', p_nome, p_obtido;
+  ELSE
+    RAISE NOTICE 'FALHOU  %: obtido % / esperado %', p_nome, p_obtido, p_esperado;
+    INSERT INTO prova_falhas VALUES (1);
+  END IF;
+END $$;
+CREATE OR REPLACE FUNCTION pg_temp.como(p_uid text) RETURNS void LANGUAGE sql AS $$
+  SELECT set_config('request.jwt.claim.sub', p_uid, true), set_config('prova.admin', '0', true);
+$$;
+
+GRANT ALL ON prova_falhas TO PUBLIC;
+
+\echo '--- 0. Interruptor nasce DESLIGADO e ninguém tem desconto'
+SELECT pg_temp.confere('feature_bora_mais', (SELECT value::text FROM platform_settings WHERE key = 'feature_bora_mais'), 'false');
+SELECT pg_temp.confere('config mensal 4,99 €', (public.bora_mais_config()->>'preco_mensal_cents')::int, 499);
+SELECT pg_temp.confere('config anual 49,99 €', (public.bora_mais_config()->>'preco_anual_cents')::int, 4999);
+SELECT pg_temp.confere('config mínimo 15 €', (public.bora_mais_config()->>'pedido_minimo_cents')::int, 1500);
+SELECT pg_temp.confere('primeiro mês grátis desligado', (public.bora_mais_config()->>'primeiro_mes_gratis')::boolean, false);
+SELECT pg_temp.confere('iniciar com interruptor desligado', public.bora_mais_iniciar('a0000000-0000-0000-0000-00000000000a', 'mensal')->>'erro', 'desligado');
+
+\echo '--- 1. Admin liga o Bora+ pelo painel (auditado)'
+SELECT pg_temp.como('d0000000-0000-0000-0000-00000000000d');
+SELECT set_config('prova.admin', '1', true);
+SELECT pg_temp.confere('admin liga', (public.admin_bora_mais_configurar(true, NULL)->>'ligado')::boolean, true);
+SELECT pg_temp.confere('linha de auditoria', (SELECT count(*) FROM admin_audit_log WHERE action = 'bora_mais_configurar')::int, 1);
+SELECT pg_temp.como('b0000000-0000-0000-0000-00000000000b');
+DO $$ BEGIN
+  PERFORM public.admin_bora_mais_configurar(false, NULL);
+  RAISE NOTICE 'FALHOU  não-admin conseguiu configurar'; INSERT INTO prova_falhas VALUES (1);
+EXCEPTION WHEN OTHERS THEN RAISE NOTICE 'OK      não-admin recusado: %', SQLERRM; END $$;
+
+\echo '--- 2. Subscrição de teste da Ana (mensal 4,99 €) — o que a Edge Function faz'
+SELECT pg_temp.confere('iniciar plano inválido', public.bora_mais_iniciar('a0000000-0000-0000-0000-00000000000a', 'semanal')->>'erro', 'plano_invalido');
+CREATE TEMP TABLE prova_ass AS
+  SELECT (public.bora_mais_iniciar('a0000000-0000-0000-0000-00000000000a', 'mensal')->>'id')::uuid AS id;
+SELECT pg_temp.confere('nasce por pagar', (SELECT estado FROM bora_mais_assinaturas WHERE id = (SELECT id FROM prova_ass)), 'por_pagar');
+SELECT pg_temp.confere('preço gravado', (SELECT preco_cents FROM bora_mais_assinaturas WHERE id = (SELECT id FROM prova_ass)), 499);
+-- Por pagar não dá direito a nada.
+SELECT pg_temp.confere('por pagar = sem desconto',
+  public.bora_mais_desconto_entrega('a0000000-0000-0000-0000-00000000000a', 2.50, 16.00, 3, 'restaurant', false), 0::numeric);
+-- A Stripe diz: ativa, período 06/12/2026 → 06/01/2027, fatura paga 4,99 €.
+SELECT pg_temp.confere('sincronizar ativa', public.bora_mais_sincronizar((SELECT id FROM prova_ass), jsonb_build_object(
+  'stripe_account', 'empresa', 'stripe_customer_id', 'cus_prova', 'stripe_subscription_id', 'sub_prova',
+  'stripe_checkout_session_id', 'cs_prova', 'status', 'active',
+  'current_period_start', extract(epoch FROM now())::bigint,
+  'current_period_end', extract(epoch FROM now() + interval '1 month')::bigint,
+  'cancel_at_period_end', false,
+  'faturas', jsonb_build_array(jsonb_build_object('id', 'in_prova_1', 'valor_cents', 499,
+     'periodo_inicio', extract(epoch FROM now())::bigint, 'periodo_fim', extract(epoch FROM now() + interval '1 month')::bigint))
+))->>'estado', 'ativa');
+SELECT pg_temp.confere('fatura 4,99 € gravada', (SELECT valor_cents FROM bora_mais_pagamentos WHERE stripe_invoice_id = 'in_prova_1'), 499);
+SELECT pg_temp.confere('IVA incluído 23 % = 0,93 €', (SELECT iva_cents FROM bora_mais_pagamentos WHERE stripe_invoice_id = 'in_prova_1'), 93);
+-- A mesma fatura outra vez (Stripe repete, app chama 2x): não conta outra vez.
+SELECT pg_temp.confere('mesma fatura 2.ª vez = 0 novas', (public.bora_mais_sincronizar((SELECT id FROM prova_ass), jsonb_build_object(
+  'status', 'active', 'faturas', jsonb_build_array(jsonb_build_object('id', 'in_prova_1', 'valor_cents', 499))))->>'faturas_novas')::int, 0);
+SELECT pg_temp.confere('pagamentos da Ana', (SELECT count(*) FROM bora_mais_pagamentos)::int, 1);
+SELECT pg_temp.confere('segunda assinatura recusada', public.bora_mais_iniciar('a0000000-0000-0000-0000-00000000000a', 'anual')->>'erro', 'ja_assinante');
+
+\echo '--- 3. Pedido de 16 € (parceiro, 3 km) da Ana: SEM taxa de entrega; estafeta igual'
+SELECT pg_temp.como('a0000000-0000-0000-0000-00000000000a');
+CREATE TEMP TABLE prova_q AS SELECT public.quote_order_pricing(
+  '{"service_type":"restaurant","restaurant_id":"r-parceiro","subtotal":16.00,"distance_km":3}'::jsonb) AS q;
+SELECT pg_temp.confere('quote: entrega', ((SELECT q FROM prova_q)->>'delivery_fee')::numeric, 0.00);
+SELECT pg_temp.confere('quote: total', ((SELECT q FROM prova_q)->>'customer_total')::numeric, 17.10);
+SELECT pg_temp.confere('quote: estafeta', ((SELECT q FROM prova_q)->>'driver_earnings')::numeric, 4.40);
+SELECT pg_temp.confere('quote não deixa marca', COALESCE(NULLIF(current_setting('bora.mais_desconto', true), ''), '(vazia)'), '(vazia)');
+CREATE TEMP TABLE prova_o1 AS SELECT public._create_order_core(
+  '{"service_type":"restaurant","restaurant_id":"r-parceiro","subtotal":16.00,"distance_km":3}'::jsonb) AS o;
+SELECT pg_temp.confere('pedido: entrega', (SELECT delivery_fee FROM orders WHERE id = (SELECT o->>'order_id' FROM prova_o1)), 0.00);
+SELECT pg_temp.confere('pedido: total', (SELECT customer_total FROM orders WHERE id = (SELECT o->>'order_id' FROM prova_o1)), 17.10);
+SELECT pg_temp.confere('pedido: estafeta 4,40 € (igual)', (SELECT driver_earnings FROM orders WHERE id = (SELECT o->>'order_id' FROM prova_o1)), 4.40);
+SELECT pg_temp.confere('pedido: comissão Bora 1,60 − 2,50', (SELECT platform_commission FROM orders WHERE id = (SELECT o->>'order_id' FROM prova_o1)), -0.90);
+SELECT pg_temp.confere('benefício registado 2,50 €', (SELECT desconto FROM bora_mais_beneficios WHERE order_id = (SELECT o->>'order_id' FROM prova_o1)), 2.50::numeric(10,2));
+SELECT pg_temp.confere('marca gasta depois do pedido', COALESCE(NULLIF(current_setting('bora.mais_desconto', true), ''), '(vazia)'), '(vazia)');
+
+\echo '--- 4. Bruno (sem Bora+), o mesmo pedido: paga a entrega como hoje'
+SELECT pg_temp.como('b0000000-0000-0000-0000-00000000000b');
+CREATE TEMP TABLE prova_o2 AS SELECT public._create_order_core(
+  '{"service_type":"restaurant","restaurant_id":"r-parceiro","subtotal":16.00,"distance_km":3}'::jsonb) AS o;
+SELECT pg_temp.confere('Bruno: entrega 2,50', (SELECT delivery_fee FROM orders WHERE id = (SELECT o->>'order_id' FROM prova_o2)), 2.50);
+SELECT pg_temp.confere('Bruno: total 19,60', (SELECT customer_total FROM orders WHERE id = (SELECT o->>'order_id' FROM prova_o2)), 19.60);
+SELECT pg_temp.confere('Bruno: estafeta 4,40', (SELECT driver_earnings FROM orders WHERE id = (SELECT o->>'order_id' FROM prova_o2)), 4.40);
+SELECT pg_temp.confere('Bruno: sem linha de benefício', (SELECT count(*) FROM bora_mais_beneficios WHERE user_id = 'b0000000-0000-0000-0000-00000000000b')::int, 0);
+
+\echo '--- 5. Os casos de fronteira (Ana com Bora+)'
+SELECT pg_temp.como('a0000000-0000-0000-0000-00000000000a');
+-- 14,99 €: abaixo do mínimo, paga a entrega.
+SELECT pg_temp.confere('14,99 €: entrega 2,50', (public.quote_order_pricing(
+  '{"service_type":"restaurant","restaurant_id":"r-parceiro","subtotal":14.99,"distance_km":3}'::jsonb)->>'delivery_fee')::numeric, 2.50);
+-- 15,00 € certinhos: já tem.
+SELECT pg_temp.confere('15,00 €: entrega 0', (public.quote_order_pricing(
+  '{"service_type":"restaurant","restaurant_id":"r-parceiro","subtotal":15.00,"distance_km":3}'::jsonb)->>'delivery_fee')::numeric, 0.00);
+-- 6,3 km com apartamento: 2,50 + 1,15 (2,3 km) + 1,50 = 5,15; sai só a base → 2,65.
+CREATE TEMP TABLE prova_q6 AS SELECT public.quote_order_pricing(
+  '{"service_type":"restaurant","restaurant_id":"r-parceiro","subtotal":16.00,"distance_km":6.3,"apartment_delivery":true}'::jsonb) AS q;
+SELECT pg_temp.confere('6,3 km + apto: entrega 2,65', ((SELECT q FROM prova_q6)->>'delivery_fee')::numeric, 2.65);
+SELECT pg_temp.confere('6,3 km + apto: total 19,75', ((SELECT q FROM prova_q6)->>'customer_total')::numeric, 19.75);
+SELECT pg_temp.confere('6,3 km + apto: estafeta 6,06 (igual)', ((SELECT q FROM prova_q6)->>'driver_earnings')::numeric, 6.06);
+-- Mercado não parceiro, 20 €, 2 km: o estafeta continua com 5,45 € (a promo da loja baixava-o; o Bora+ não).
+CREATE TEMP TABLE prova_qm AS SELECT public.quote_order_pricing(
+  '{"service_type":"storeShopping","restaurant_id":"m-mercado","subtotal":20.00,"distance_km":2}'::jsonb) AS q;
+SELECT pg_temp.confere('mercado: entrega 0', ((SELECT q FROM prova_qm)->>'delivery_fee')::numeric, 0.00);
+SELECT pg_temp.confere('mercado: total 21,09', ((SELECT q FROM prova_qm)->>'customer_total')::numeric, 21.09);
+SELECT pg_temp.confere('mercado: estafeta 5,45 (igual)', ((SELECT q FROM prova_qm)->>'driver_earnings')::numeric, 5.45);
+SELECT pg_temp.confere('mercado: comissão 0,99 − 2,50', ((SELECT q FROM prova_qm)->>'platform_commission')::numeric, -1.51);
+-- Loja com entrega grátis própria (base já saiu): o Bora+ não tira outra vez. 5 km: 3,00 − 2,50 = 0,50.
+SELECT pg_temp.confere('promo da loja: entrega 0,50 (sem dupla)', (public.quote_order_pricing(
+  '{"service_type":"restaurant","restaurant_id":"r-promo","subtotal":16.00,"distance_km":5}'::jsonb)->>'delivery_fee')::numeric, 0.50);
+-- Tipos fora do Bora+ (estafeta de encomendas): nada.
+SELECT pg_temp.confere('sendPackage: sem desconto',
+  public.bora_mais_desconto_entrega('a0000000-0000-0000-0000-00000000000a', 6.00, 20.00, 3, 'sendPackage', false), 0::numeric);
+SELECT pg_temp.confere('takeaway: sem desconto',
+  public.bora_mais_desconto_entrega('a0000000-0000-0000-0000-00000000000a', 2.50, 20.00, 3, 'takeaway', false), 0::numeric);
+
+\echo '--- 6. Ana no Perfil (bora_mais_estado)'
+SELECT pg_temp.confere('estado: ativa', public.bora_mais_estado()->'assinatura'->>'estado', 'ativa');
+SELECT pg_temp.confere('estado: poupado 2,50', (public.bora_mais_estado()->>'poupado')::numeric, 2.50);
+SELECT pg_temp.confere('estado: 1 entrega grátis', (public.bora_mais_estado()->>'entregas_gratis')::int, 1);
+
+\echo '--- 7. RLS e permissões (role authenticated)'
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.confere('Ana vê só a sua assinatura', (SELECT count(*) FROM bora_mais_assinaturas)::int, 1);
+SELECT pg_temp.como('b0000000-0000-0000-0000-00000000000b');
+SELECT pg_temp.confere('Bruno não vê a da Ana', (SELECT count(*) FROM bora_mais_assinaturas)::int, 0);
+SELECT pg_temp.confere('Bruno não vê benefícios da Ana', (SELECT count(*) FROM bora_mais_beneficios)::int, 0);
+DO $$ BEGIN
+  PERFORM public.bora_mais_iniciar(auth.uid(), 'mensal');
+  RAISE NOTICE 'FALHOU  authenticated chamou bora_mais_iniciar'; INSERT INTO prova_falhas VALUES (1);
+EXCEPTION WHEN insufficient_privilege THEN RAISE NOTICE 'OK      bora_mais_iniciar fechado à app: %', SQLERRM; END $$;
+DO $$ BEGIN
+  PERFORM public.bora_mais_desconto_entrega(auth.uid(), 2.5, 20, 3, 'restaurant', false, false);
+  RAISE NOTICE 'FALHOU  authenticated chamou bora_mais_desconto_entrega'; INSERT INTO prova_falhas VALUES (1);
+EXCEPTION WHEN insufficient_privilege THEN RAISE NOTICE 'OK      bora_mais_desconto_entrega fechado à app'; END $$;
+DO $$ BEGIN
+  INSERT INTO bora_mais_assinaturas (user_id, plano, preco_cents, estado, fim_periodo)
+  VALUES (auth.uid(), 'mensal', 1, 'ativa', now() + interval '1 year');
+  RAISE NOTICE 'FALHOU  app escreveu uma assinatura'; INSERT INTO prova_falhas VALUES (1);
+EXCEPTION WHEN insufficient_privilege THEN RAISE NOTICE 'OK      app não escreve assinaturas'; END $$;
+RESET ROLE;
+
+\echo '--- 8. Cancelamento num toque: fica até ao fim do período e depois paga a entrega'
+-- A Stripe diz cancel_at_period_end = true (o que a Edge Function faz ao tocar "Cancelar").
+SELECT pg_temp.confere('cancelar → a terminar', public.bora_mais_sincronizar((SELECT id FROM prova_ass), jsonb_build_object(
+  'status', 'active', 'cancel_at_period_end', true,
+  'current_period_end', extract(epoch FROM now() + interval '1 month')::bigint))->>'estado', 'a_terminar');
+SELECT pg_temp.confere('cancelada_em preenchida', (SELECT cancelada_em IS NOT NULL FROM bora_mais_assinaturas WHERE id = (SELECT id FROM prova_ass)), true);
+SELECT pg_temp.como('a0000000-0000-0000-0000-00000000000a');
+CREATE TEMP TABLE prova_o3 AS SELECT public._create_order_core(
+  '{"service_type":"restaurant","restaurant_id":"r-parceiro","subtotal":16.00,"distance_km":3}'::jsonb) AS o;
+SELECT pg_temp.confere('a terminar, ainda no período: entrega 0', (SELECT delivery_fee FROM orders WHERE id = (SELECT o->>'order_id' FROM prova_o3)), 0.00);
+-- O período pago acaba (simulado: fim_periodo passa para trás).
+UPDATE bora_mais_assinaturas SET fim_periodo = now() - interval '1 second' WHERE id = (SELECT id FROM prova_ass);
+CREATE TEMP TABLE prova_o4 AS SELECT public._create_order_core(
+  '{"service_type":"restaurant","restaurant_id":"r-parceiro","subtotal":16.00,"distance_km":3}'::jsonb) AS o;
+SELECT pg_temp.confere('depois do fim: entrega 2,50', (SELECT delivery_fee FROM orders WHERE id = (SELECT o->>'order_id' FROM prova_o4)), 2.50);
+SELECT pg_temp.confere('depois do fim: sem benefício', (SELECT count(*) FROM bora_mais_beneficios WHERE order_id = (SELECT o->>'order_id' FROM prova_o4))::int, 0);
+SELECT pg_temp.confere('Stripe diz canceled → terminada', public.bora_mais_sincronizar((SELECT id FROM prova_ass),
+  '{"status":"canceled","cancel_at_period_end":true}'::jsonb)->>'estado', 'terminada');
+SELECT pg_temp.confere('estado no Perfil: sem assinatura', public.bora_mais_estado()->'assinatura', 'null'::jsonb);
+SELECT pg_temp.confere('pode voltar a assinar', (public.bora_mais_iniciar('a0000000-0000-0000-0000-00000000000a', 'anual')->>'preco_cents')::int, 4999);
+
+\echo '--- 9. Painel admin: contas do mês'
+SELECT pg_temp.como('d0000000-0000-0000-0000-00000000000d');
+SELECT set_config('prova.admin', '1', true);
+CREATE TEMP TABLE prova_r AS SELECT public.admin_bora_mais_resumo() AS r;
+SELECT pg_temp.confere('receita do mês 4,99', ((SELECT r FROM prova_r)->>'receita_mes_cents')::int, 499);
+SELECT pg_temp.confere('IVA do mês 0,93', ((SELECT r FROM prova_r)->>'iva_mes_cents')::int, 93);
+SELECT pg_temp.confere('custo entregas do mês 5,00 (2 × 2,50)', ((SELECT r FROM prova_r)->>'custo_entregas_mes_cents')::int, 500);
+SELECT pg_temp.confere('entregas grátis do mês', ((SELECT r FROM prova_r)->>'entregas_gratis_mes')::int, 2);
+SELECT pg_temp.confere('saldo do mês 4,99 − 0,93 − 5,00', ((SELECT r FROM prova_r)->>'saldo_mes_cents')::int, -94);
+SELECT pg_temp.confere('lista para exportar (anulada fora)', jsonb_array_length(public.admin_bora_mais_lista()), 2);
+DO $$ BEGIN
+  PERFORM public.admin_bora_mais_configurar(NULL, '{"preco_mensal_cents": 0}'::jsonb);
+  RAISE NOTICE 'FALHOU  preço 0 aceite'; INSERT INTO prova_falhas VALUES (1);
+EXCEPTION WHEN OTHERS THEN RAISE NOTICE 'OK      preço 0 recusado: %', SQLERRM; END $$;
+SELECT pg_temp.confere('primeiro mês grátis ligado pelo admin', (public.admin_bora_mais_configurar(NULL, '{"primeiro_mes_gratis": true}'::jsonb)->'config'->>'primeiro_mes_gratis')::boolean, true);
+SELECT pg_temp.confere('Bruno (nunca teve) ganha 30 dias', (public.bora_mais_iniciar('b0000000-0000-0000-0000-00000000000b', 'mensal')->>'dias_gratis')::int, 30);
+SELECT pg_temp.confere('Ana (já teve) não ganha', (public.bora_mais_iniciar('a0000000-0000-0000-0000-00000000000a', 'mensal')->>'dias_gratis')::int, 0);
+
+\echo '--- 10. Desligado = exatamente o preço de antes'
+SELECT public.admin_bora_mais_configurar(false, NULL) IS NOT NULL AS desligado;
+UPDATE bora_mais_assinaturas SET estado = 'anulada' WHERE estado = 'por_pagar';
+UPDATE bora_mais_assinaturas SET estado = 'ativa', fim_periodo = now() + interval '1 month' WHERE id = (SELECT id FROM prova_ass);
+SELECT pg_temp.como('a0000000-0000-0000-0000-00000000000a');
+SELECT pg_temp.confere('desligado: igual ao de antes das PROPOSTAS (Ana, 16 €)',
+  public.quote_order_pricing('{"service_type":"restaurant","restaurant_id":"r-parceiro","subtotal":16.00,"distance_km":3}'::jsonb),
+  (SELECT q FROM prova_antes WHERE caso = 'parceiro16'));
+SELECT pg_temp.confere('desligado: igual ao de antes (mercado 20 €)',
+  public.quote_order_pricing('{"service_type":"storeShopping","restaurant_id":"m-mercado","subtotal":20.00,"distance_km":2}'::jsonb),
+  (SELECT q FROM prova_antes WHERE caso = 'mercado20'));
+
+\o
+SELECT CASE WHEN (SELECT count(*) FROM prova_falhas) = 0 THEN 'PRONTO B32: 0 falhas' ELSE 'FALHOU: ' || (SELECT count(*) FROM prova_falhas) END AS resultado;
+ROLLBACK;

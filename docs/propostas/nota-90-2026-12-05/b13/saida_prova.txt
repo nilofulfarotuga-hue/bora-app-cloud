@@ -3,6 +3,7 @@ NOTICE:  database "prova_b13" does not exist, skipping
 NOTICE:  policy "pedido_grupo_admin_le" for relation "public.pedido_grupo" does not exist, skipping
 NOTICE:  policy "pedido_grupo_pessoas_admin_le" for relation "public.pedido_grupo_pessoas" does not exist, skipping
 NOTICE:  policy "pedido_grupo_itens_admin_le" for relation "public.pedido_grupo_itens" does not exist, skipping
+NOTICE:  function public._pedido_grupo_estado(text,timestamptz,timestamptz) does not exist, skipping
 == PROPOSTA, 2.a vez (idempotente)
 NOTICE:  relation "pedido_grupo" already exists, skipping
 NOTICE:  relation "pedido_grupo_um_aberto_por_anfitriao" already exists, skipping
@@ -10,6 +11,7 @@ NOTICE:  relation "pedido_grupo_criado_em_idx" already exists, skipping
 NOTICE:  relation "pedido_grupo_pessoas" already exists, skipping
 NOTICE:  relation "pedido_grupo_itens" already exists, skipping
 NOTICE:  relation "pedido_grupo_itens_grupo_idx" already exists, skipping
+NOTICE:  function public._pedido_grupo_estado(text,timestamptz,timestamptz) does not exist, skipping
 == afirmacoes
 
 == 1. A PROPOSTA criou o que diz
@@ -210,6 +212,7 @@ OK  JANELA DE 2 HORAS: um pedido na mesma loja feito mais de 2 horas depois do f
 OK  dentro da janela o grupo continua "fechado" para o anfitrião
 
 OK  ... e para o convidado
+OK  o Duarte não tem nenhum pedido na Tasca dentro da janela deste grupo
 
 OK  FECHADO SEM PEDIDO EXPIRA: 2 horas depois do fecho o anfitrião vê "expirado" (a app esquece o grupo)
 OK  grupo expirado já não se liga a pedido nenhum (só antes de expirar)
@@ -225,5 +228,28 @@ OK  o painel admin mostra-o como "expirado"
 OK  o grupo fechado e expirado não impede o Duarte de abrir, encher e fechar outro
 
 OK  pedido feito 1 h 20 depois do fecho: liga a esse (não ao de antes do fecho nem ao de depois da janela)
+
+== 19. Pagou dentro da janela, mas a app só liga depois das 2 horas
+
+OK  o Duarte abre outro grupo na Tasca
+
+OK  o Bruno entra e junta um prato
+
+OK  o Duarte fecha
+OK  já passaram mais de 2 horas desde o fecho (agora vai além da janela)
+
+OK  COM PEDIDO NA JANELA NÃO EXPIRA: o anfitrião vê "fechado" (a app vai ligar, não esquece)
+
+OK  ... o convidado também não vê "expirado"
+
+OK  ... nem quem espreita o link
+
+OK  ... nem o painel admin
+
+OK  PEDIDO AOS 1 h 50, LIGADO DEPOIS DAS 2 h: o grupo liga-se a esse pedido e fica "pago"
+OK  o anfitrião vê "pago"
+
+OK  o convidado vê "pago"
+OK  na tabela: "pago", com o pedido feito dentro da janela
 
 FIM: todas as afirmações passaram

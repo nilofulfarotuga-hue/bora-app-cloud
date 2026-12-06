@@ -83,6 +83,7 @@ class PedidoGrupoStore extends ChangeNotifier {
   bool _fechado = false;
   Timer? _relogio;
   DateTime? _ultimaTentativaDeLigar;
+  bool _jaTentouLigarExpirado = false;
 
   EstadoEcraPedidoGrupo get estado => _estado;
   PedidoGrupo? get grupo => _grupo;
@@ -113,7 +114,7 @@ class PedidoGrupoStore extends ChangeNotifier {
     _aviso = null;
     _avisar();
     try {
-      _aceitar(await _api.ler(codigo));
+      _aceitar(await _ler(codigo));
       _estado = EstadoEcraPedidoGrupo.pronto;
     } on FalhaPedidoGrupo catch (f) {
       debugPrint('[PedidoGrupo] abrir falhou: $f');
@@ -144,7 +145,7 @@ class PedidoGrupoStore extends ChangeNotifier {
     if (g == null || _aLer || _ocupado || _fechado) return;
     _aLer = true;
     try {
-      _aceitar(await _api.ler(g.codigo));
+      _aceitar(await _ler(g.codigo));
       _semLigacao = false;
       await _ligarPedidoSeDer();
     } on FalhaPedidoGrupo catch (f) {
@@ -376,6 +377,25 @@ class PedidoGrupoStore extends ChangeNotifier {
   }
 
   // ── Interno ──────────────────────────────────────────────────────────────
+
+  /// Lê o grupo. Se o servidor o dá como "expirado" a quem o abriu, tenta uma
+  /// vez (por ecrã) ligá-lo ao pedido antes de o esquecer: o anfitrião pode
+  /// ter pago dentro da janela e a ligação ter ficado por fazer.
+  Future<PedidoGrupo> _ler(String codigo) async {
+    final g = await _api.ler(codigo);
+    if (_jaTentouLigarExpirado ||
+        g.estado != EstadoPedidoGrupo.expirado ||
+        !g.souAnfitriao) {
+      return g;
+    }
+    _jaTentouLigarExpirado = true;
+    try {
+      return await ligarSeExpirouDoAnfitriao(_api, g);
+    } on FalhaPedidoGrupo catch (f) {
+      debugPrint('[PedidoGrupo] ligar o grupo expirado falhou: $f');
+      return g;
+    }
+  }
 
   void _aceitar(PedidoGrupo novo) {
     _grupo = novo;

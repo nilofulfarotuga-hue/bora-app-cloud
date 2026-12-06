@@ -155,6 +155,27 @@ class PedidoGrupoService implements PedidoGrupoApi {
   }
 }
 
+/// Grupo do anfitrião que o servidor dá como "expirado": ele pode ter pago
+/// dentro da janela de 2 horas e a ligação ao pedido ter ficado por fazer (app
+/// fechada ou sem rede logo a seguir ao checkout). Antes de o esquecer, pede
+/// UMA vez ao servidor para o ligar ao pedido; se ligou, devolve o grupo
+/// relido ("pago"). Se o servidor diz que não há pedido, devolve [g] como
+/// estava. Sem rede (ou sem resposta), lança a falha: quem chama não esquece.
+Future<PedidoGrupo> ligarSeExpirouDoAnfitriao(
+    PedidoGrupoApi api, PedidoGrupo g) async {
+  if (g.estado != EstadoPedidoGrupo.expirado || !g.souAnfitriao) return g;
+  try {
+    if (await api.ligarPedido(g.codigo) != null) return await api.ler(g.codigo);
+  } on FalhaPedidoGrupo catch (f) {
+    if (f.recusa == RecusaPedidoGrupo.tempoEsgotado ||
+        f.recusa == RecusaPedidoGrupo.outra) {
+      rethrow;
+    }
+    debugPrint('[PedidoGrupo] expirado sem pedido para ligar: $f');
+  }
+  return g;
+}
+
 /// O grupo em que esta pessoa está, guardado no telemóvel para o carrinho e a
 /// app saberem voltar a ele. Um de cada vez.
 class PedidoGrupoAtivo {
@@ -193,12 +214,14 @@ class PedidoGrupoAtivo {
   /// Pergunta ao servidor se o grupo guardado ainda está a decorrer. Se acabou
   /// (pago, cancelado, expirado) ou esta pessoa já não está nele, esquece-o,
   /// para o carrinho não mostrar para sempre "Tens um pedido em grupo a
-  /// decorrer". Sem rede, fica como está.
+  /// decorrer". Sem rede, fica como está. Ao anfitrião, um grupo "expirado"
+  /// ainda tenta ligar-se ao pedido antes de ser esquecido
+  /// ([ligarSeExpirouDoAnfitriao]).
   Future<void> conferir(PedidoGrupoApi api) async {
     final c = await ler();
     if (c == null) return;
     try {
-      final g = await api.ler(c);
+      final g = await ligarSeExpirouDoAnfitriao(api, await api.ler(c));
       if (g.estado.acabou) await limpar(so: c);
     } on FalhaPedidoGrupo catch (f) {
       if (f.recusa.grupoAcabou) await limpar(so: c);

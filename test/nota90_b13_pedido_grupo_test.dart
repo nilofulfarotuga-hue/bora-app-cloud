@@ -1707,7 +1707,75 @@ void main() {
       s.estado = 'expirado';
       await store.atualizar();
       expect(PedidoGrupoAtivo.instance.codigo.value, isNull);
+      expect(s.vezes('ligarPedido'), 0, reason: 'só o anfitrião liga o pedido');
       store.dispose();
+    });
+
+    // Revisão de 06/12/2026: o anfitrião pagou dentro da janela, mas a app
+    // (fechada, sem rede) só volta depois das 2 horas. Antes de esquecer o
+    // grupo "expirado", tenta uma vez ligá-lo ao pedido.
+    test('anfitrião que pagou na janela e volta depois das 2 h: liga o pedido e o grupo fica pago', () async {
+      final s = _grupoDeTres()..estado = 'expirado';
+      s.falhaAoLigar = null; // o servidor encontra o pedido feito na janela
+      await PedidoGrupoAtivo.instance.guardar(_codigo);
+      final store = await _aberto(s);
+      expect(s.vezes('ligarPedido'), 1);
+      expect(s.estado, 'pago');
+      expect(store.grupo!.estado, EstadoPedidoGrupo.pago);
+      expect(store.grupo!.pedidoId, 'pedido-1');
+      await Future<void>.delayed(Duration.zero);
+      expect(PedidoGrupoAtivo.instance.codigo.value, isNull);
+      store.dispose();
+    });
+
+    test('anfitrião com o grupo expirado e sem pedido: tenta ligar uma só vez e esquece', () async {
+      final s = _grupoDeTres()..estado = 'fechado';
+      final store = await _aberto(s);
+      s.estado = 'expirado';
+      s.falhaAoLigar = const FalhaPedidoGrupo(RecusaPedidoGrupo.grupoExpirado);
+      await store.atualizar();
+      expect(s.vezes('ligarPedido'), 1);
+      expect(store.grupo!.estado, EstadoPedidoGrupo.expirado);
+      expect(PedidoGrupoAtivo.instance.codigo.value, isNull);
+      await store.atualizar();
+      await store.atualizar();
+      expect(s.vezes('ligarPedido'), 1, reason: 'não insiste a cada releitura');
+      store.dispose();
+    });
+
+    test('anfitrião com o grupo expirado e sem rede ao ligar: mostra o que o servidor disse', () async {
+      final s = _grupoDeTres()..estado = 'expirado';
+      s.falhaAoLigar = const FalhaPedidoGrupo(RecusaPedidoGrupo.tempoEsgotado);
+      final store = await _aberto(s);
+      expect(s.vezes('ligarPedido'), 1);
+      expect(store.grupo!.estado, EstadoPedidoGrupo.expirado);
+      store.dispose();
+    });
+
+    test('conferir: anfitrião com grupo expirado liga o pedido antes de esquecer; sem rede guarda', () async {
+      final pagou = _grupoDeTres()..estado = 'expirado';
+      pagou.falhaAoLigar = null;
+      await PedidoGrupoAtivo.instance.guardar(_codigo);
+      await PedidoGrupoAtivo.instance.conferir(pagou);
+      expect(pagou.vezes('ligarPedido'), 1);
+      expect(pagou.estado, 'pago');
+      expect(PedidoGrupoAtivo.instance.codigo.value, isNull);
+
+      final semRede = _grupoDeTres()..estado = 'expirado';
+      semRede.falhaAoLigar = const FalhaPedidoGrupo(RecusaPedidoGrupo.tempoEsgotado);
+      await PedidoGrupoAtivo.instance.guardar(_codigo);
+      await PedidoGrupoAtivo.instance.conferir(semRede);
+      expect(semRede.vezes('ligarPedido'), 1);
+      expect(PedidoGrupoAtivo.instance.codigo.value, _codigo,
+          reason: 'sem rede não se esquece: pode ainda ligar-se');
+
+      final convidado = _grupoDeTres()
+        ..estado = 'expirado'
+        ..eu = 'Bruno';
+      convidado.falhaAoLigar = null;
+      await PedidoGrupoAtivo.instance.conferir(convidado);
+      expect(convidado.vezes('ligarPedido'), 0);
+      expect(PedidoGrupoAtivo.instance.codigo.value, isNull);
     });
 
     testWidgets('vigia do carrinho: o servidor diz GRUPO_EXPIRADO, pára e esquece o grupo', (t) async {
@@ -1788,29 +1856,53 @@ void main() {
       expect(s.vezes('ler'), 0);
     });
 
-    test('proposta SQL: fechado sem pedido expira e a ligação ao pedido tem janela de 2 horas', () {
+    test('proposta SQL: fechado sem pedido na janela expira; pedido feito na janela liga-se mesmo depois das 2 horas', () {
       final codigo = File(_proposta)
           .readAsStringSync()
           .split('\n')
           .where((l) => !l.trimLeft().startsWith('--'))
           .join('\n');
       expect(codigo, contains("select interval '2 hours';"));
+      // fechado expira passada a janela SÓ se não houver pedido feito nela
       expect(
-          RegExp(r"when p_estado = 'fechado'\s+and now\(\) > coalesce\(p_fechado_em, p_criado_em\) \+ public\._pedido_grupo_janela_pagar\(\)\s+then 'expirado'")
+          RegExp(r"when p_estado = 'fechado'\s+and now\(\) > coalesce\(p_fechado_em, p_criado_em\) \+ public\._pedido_grupo_janela_pagar\(\)\s+and public\._pedido_grupo_pedido_na_janela\(p_anfitriao, p_restaurant_id,\s+coalesce\(p_fechado_em, p_criado_em\)\) is null\s+then 'expirado'")
               .hasMatch(codigo),
           isTrue);
+      // o pedido da janela conta pela hora a que foi feito, nunca por now()
+      final janela = RegExp(
+              r'create or replace function public\._pedido_grupo_pedido_na_janela[\s\S]*?\$fn\$;')
+          .firstMatch(codigo)!
+          .group(0)!;
+      expect(janela, contains('and o.created_at >= p_fechado_em'));
+      expect(janela, contains('and o.created_at <= p_fechado_em + public._pedido_grupo_janela_pagar()'));
+      expect(janela, isNot(contains('now()')));
       final ligar = codigo.substring(
           codigo.indexOf('create or replace function public.pedido_grupo_ligar_pedido('),
           codigo.indexOf('revoke all on function public.pedido_grupo_criar('));
-      expect(ligar, contains("= 'expirado' then\n    return jsonb_build_object('ok', false, 'reason', 'GRUPO_EXPIRADO');"));
-      expect(ligar, contains('and o.created_at >= g.fechado_em'));
-      expect(ligar, contains('and o.created_at <= g.fechado_em + public._pedido_grupo_janela_pagar()'));
-      // o estado que todos veem passa sempre pelo fecho
+      // revisão de 06/12/2026: procura o pedido ANTES de dar o grupo fechado
+      // como expirado; GRUPO_EXPIRADO só sem pedido e com a janela passada
+      final procura = ligar.indexOf('v_pedido := public._pedido_grupo_pedido_na_janela(');
+      expect(procura, greaterThan(0));
+      expect(ligar.lastIndexOf("'GRUPO_EXPIRADO'"), greaterThan(procura));
+      expect(
+          RegExp(r"if v_pedido is null then\s+if now\(\) > coalesce\(g\.fechado_em, g\.criado_em\) \+ public\._pedido_grupo_janela_pagar\(\) then\s+return jsonb_build_object\('ok', false, 'reason', 'GRUPO_EXPIRADO'\);")
+              .hasMatch(ligar),
+          isTrue);
+      // o estado que todos veem passa sempre pelo fecho, pelo anfitrião e pela loja
       expect(RegExp(r'_pedido_grupo_estado\(g\.estado, g\.criado_em\)').hasMatch(codigo), isFalse);
+      expect(RegExp(r'_pedido_grupo_estado\(g\.estado, g\.criado_em, g\.fechado_em\)').hasMatch(codigo), isFalse);
+      expect(
+          RegExp(r'_pedido_grupo_estado\(g\.estado, g\.criado_em, g\.fechado_em, g\.anfitriao_user_id, g\.restaurant_id\)')
+              .allMatches(codigo)
+              .length,
+          7);
       final prova = File('docs/propostas/nota-90-2026-12-05/b13/saida_prova.txt')
           .readAsStringSync();
       expect(prova, contains('FECHADO SEM PEDIDO EXPIRA'));
       expect(prova, contains('JANELA DE 2 HORAS'));
+      expect(prova, contains('COM PEDIDO NA JANELA NÃO EXPIRA'));
+      expect(prova, contains('PEDIDO AOS 1 h 50, LIGADO DEPOIS DAS 2 h'));
+      expect(prova, contains('FIM: todas as afirmações passaram'));
     });
   });
 }

@@ -1,8 +1,4 @@
 == PROPOSTA, 1.a vez
-NOTICE:  policy "pedido_grupo_admin_le" for relation "public.pedido_grupo" does not exist, skipping
-NOTICE:  policy "pedido_grupo_pessoas_admin_le" for relation "public.pedido_grupo_pessoas" does not exist, skipping
-NOTICE:  policy "pedido_grupo_itens_admin_le" for relation "public.pedido_grupo_itens" does not exist, skipping
-NOTICE:  function public._pedido_grupo_estado(text,timestamptz,timestamptz) does not exist, skipping
 == PROPOSTA, 2.a vez (idempotente)
 NOTICE:  relation "pedido_grupo" already exists, skipping
 NOTICE:  relation "pedido_grupo_um_aberto_por_anfitriao" already exists, skipping
@@ -11,7 +7,6 @@ NOTICE:  relation "pedido_grupo_um_pedido_por_grupo" already exists, skipping
 NOTICE:  relation "pedido_grupo_pessoas" already exists, skipping
 NOTICE:  relation "pedido_grupo_itens" already exists, skipping
 NOTICE:  relation "pedido_grupo_itens_grupo_idx" already exists, skipping
-NOTICE:  function public._pedido_grupo_estado(text,timestamptz,timestamptz) does not exist, skipping
 == afirmacoes
 
 == 1. A PROPOSTA criou o que diz

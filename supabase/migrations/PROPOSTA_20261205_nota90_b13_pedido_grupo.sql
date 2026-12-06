@@ -193,15 +193,25 @@ grant select on table public.pedido_grupo, public.pedido_grupo_pessoas, public.p
 grant all on table public.pedido_grupo, public.pedido_grupo_pessoas, public.pedido_grupo_itens
   to service_role;
 
-drop policy if exists pedido_grupo_admin_le on public.pedido_grupo;
-create policy pedido_grupo_admin_le on public.pedido_grupo
-  for select to authenticated using (public.is_admin());
-drop policy if exists pedido_grupo_pessoas_admin_le on public.pedido_grupo_pessoas;
-create policy pedido_grupo_pessoas_admin_le on public.pedido_grupo_pessoas
-  for select to authenticated using (public.is_admin());
-drop policy if exists pedido_grupo_itens_admin_le on public.pedido_grupo_itens;
-create policy pedido_grupo_itens_admin_le on public.pedido_grupo_itens
-  for select to authenticated using (public.is_admin());
+-- Sem DROP (06/12/2026): cada política só se cria se ainda não existir.
+do $$
+begin
+  if not exists (select 1 from pg_policies where schemaname = 'public'
+                    and tablename = 'pedido_grupo' and policyname = 'pedido_grupo_admin_le') then
+    create policy pedido_grupo_admin_le on public.pedido_grupo
+      for select to authenticated using (public.is_admin());
+  end if;
+  if not exists (select 1 from pg_policies where schemaname = 'public'
+                    and tablename = 'pedido_grupo_pessoas' and policyname = 'pedido_grupo_pessoas_admin_le') then
+    create policy pedido_grupo_pessoas_admin_le on public.pedido_grupo_pessoas
+      for select to authenticated using (public.is_admin());
+  end if;
+  if not exists (select 1 from pg_policies where schemaname = 'public'
+                    and tablename = 'pedido_grupo_itens' and policyname = 'pedido_grupo_itens_admin_le') then
+    create policy pedido_grupo_itens_admin_le on public.pedido_grupo_itens
+      for select to authenticated using (public.is_admin());
+  end if;
+end $$;
 
 
 -- 3. Funções de apoio (ninguém as chama de fora) --------------------------------------
@@ -322,9 +332,9 @@ $fn$;
 --   fechado com pedido do anfitrião feito dentro da janela, mas ainda por ligar
 --   (a app só pede a ligação depois das 2 h)                       → continua fechado,
 --   para a app do anfitrião o ligar (pedido_grupo_ligar_pedido) em vez de o esquecer.
--- A versão antiga, só com os três primeiros argumentos, sai primeiro: as duas juntas
--- tornariam ambíguas as chamadas.
-drop function if exists public._pedido_grupo_estado(text, timestamptz, timestamptz);
+-- (06/12/2026) Só existe esta assinatura de cinco argumentos: a versão antiga de três
+-- só existiu em rascunhos desta proposta, nunca em produção (SELECT a pg_proc de 06/12),
+-- por isso não há nada a tirar e nenhuma chamada a usa.
 create or replace function public._pedido_grupo_estado(
   p_estado text, p_criado_em timestamptz, p_fechado_em timestamptz,
   p_anfitriao uuid, p_restaurant_id text)

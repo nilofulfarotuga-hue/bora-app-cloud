@@ -786,7 +786,7 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
   // vibração + timeout de segurança. Tudo passa por aqui para garantir
   // que os 3 ciclos param em sincronia.
   Future<void> _startSoundAndVibration() async {
-    unawaited(_soundService.playLoop());
+    unawaited(_soundService.playLoop(som: SomBora.chamadaParceiro));
     unawaited(_startVibrationLoop());
     // 04/10/2026: o som repete até alguém aceitar ou recusar o pedido (como o
     // tablet da Glovo). Antes parava sozinho aos 60 s e o pedido ficava

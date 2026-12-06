@@ -33,10 +33,17 @@
 //
 // Push: DATA-ONLY, sempre. Com bloco `notification` o Android desenha a notif
 // pelo tray e o handler Flutter nao corre (cicatriz de 31/07 e 04/09).
+//
+// v4 (2026-12-05, missao sons-bora): cada push com o seu som nos aparelhos com a app nova
+// (com `app_build`): comprovativo = `gorjeta`, cobranca = `aviso` (_shared/sons.ts). Continua
+// DATA-ONLY; a app nova leva a mais `data.som` e, no iPhone, o som no `aps`. Aparelho com a
+// app antiga recebe o push de sempre, igual byte a byte.
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { exigirServidor, respostaAoPing } from '../_shared/chaves.ts'
 import { secretKey } from '../_shared/keys.ts'
+import { nomeDoSom, somAps, temSonsNovos } from '../_shared/sons.ts'
+import { completarAparelhos, juntarAparelho } from '../_shared/sons_aparelhos.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -489,26 +496,32 @@ async function empurrarParaPessoa(supabase, fcm, tipo, subjectId, dados) {
     { p_type: tipo, p_subject_id: String(subjectId) })
   if (!uid) return 0
 
-  const tokens = new Set()
+  const tokens = new Map() // v4: token → plataforma e versao da app
   const { data: linhas } = await supabase.from('provider_push_tokens')
-    .select('fcm_token').eq('user_id', uid).eq('active', true)
-  for (const l of linhas ?? []) if (l?.fcm_token) tokens.add(l.fcm_token)
+    .select('fcm_token,platform,app_build').eq('user_id', uid).eq('active', true)
+  for (const l of linhas ?? []) if (l?.fcm_token) juntarAparelho(tokens, l.fcm_token, l)
   const { data: user } = await supabase.from('users')
     .select('fcm_token').eq('id', uid).maybeSingle()
-  if (user?.fcm_token) tokens.add(user.fcm_token)
+  if (user?.fcm_token) juntarAparelho(tokens, user.fcm_token)
   if (tokens.size === 0) return 0
+
+  // v4 (sons-bora): comprovativo e extrato = gorjeta; cobranca e o resto = aviso.
+  const som = dados?.type === 'settlement_receipt' || dados?.type === 'partner_statement' ? 'gorjeta' : 'aviso'
+  const dadosNovos = { ...dados, som: nomeDoSom(som) }
+  await completarAparelhos(supabase, tokens)
 
   const url = 'https://fcm.googleapis.com/v1/projects/' + fcm.projectId + '/messages:send'
   let enviados = 0
-  for (const token of tokens) {
+  for (const [token, aparelho] of tokens) {
     // DATA-ONLY de proposito: com bloco `notification` o handler Flutter nao
     // corre e a notificacao desaparece sozinha.
+    // v4: na app antiga `sound` fica undefined e nao vai no JSON (push igual ao de sempre).
     const message = {
       message: {
         token,
-        data: dados,
+        data: temSonsNovos(aparelho) ? dadosNovos : dados,
         android: { priority: 'high' },
-        apns: { headers: { 'apns-priority': '10' }, payload: { aps: { 'content-available': 1 } } },
+        apns: { headers: { 'apns-priority': '10' }, payload: { aps: { 'content-available': 1, sound: somAps(som, aparelho, undefined) } } },
       },
     }
     try {

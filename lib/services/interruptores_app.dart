@@ -69,6 +69,40 @@ class InterruptoresApp {
   // partilha, convite aplicado sozinho ao criar conta). Nasce DESLIGADO: sem
   // resposta do servidor o ecrã "Convidar amigos" fica como era.
   static const conviteLink = 'feature_convite_link';
+  // 05/12/2026 (nota-90 B15): TEMPOS JUSTOS — a promessa de entrega passa a
+  // vir do servidor, em intervalo ("35–45 min · até às 13:10"), igual em todos
+  // os ecrãs. Nasce DESLIGADO: sem resposta do servidor cada ecrã mostra o
+  // tempo que mostrava antes.
+  static const temposJustos = 'feature_tempos_justos';
+  // 05/12/2026 (nota-90 B15, DINHEIRO): GARANTIA DE PONTUALIDADE — pedido
+  // entregue mais de 15 min depois do fim prometido dá tokens ao cliente. Quem
+  // paga é o servidor; na app o interruptor só liga a frase da garantia.
+  // Nasce DESLIGADO.
+  static const garantiaPontualidade = 'feature_garantia_pontualidade';
+  // 05/12/2026 (nota-90 B14): "Enviar como presente" no checkout e o
+  // cartão-presente Bora. Nascem DESLIGADOS na app e no servidor: as funções
+  // deles só existem depois da migração do bloco.
+  static const enviarPresente = 'feature_enviar_presente';
+  static const presenteApagarDias = 'presente_apagar_dias';
+  static const cartaoPresente = 'feature_cartao_presente';
+  // 05/12/2026 (nota-90 B9): secção "Descobrir" na página inicial do cliente
+  // (coleções de lojas que mudam sozinhas e listas prontas de mercado). Nasce
+  // DESLIGADO na app: as funções e tabelas dela só existem depois da migração
+  // do bloco; sem resposta do servidor a secção não aparece.
+  static const descobrir = 'feature_descobrir';
+  // 05/12/2026 (nota-90 B10): página inicial viva (muda com a hora, o tempo
+  // na Guarda e os eventos; "Para ti"; saudação pela hora). Nasce DESLIGADA
+  // na app: sem resposta do servidor a página fica exatamente como era. As
+  // três partes desligam-se em separado no painel; sem resposta ficam
+  // ligadas, porque só contam com a página viva ligada.
+  static const inicioVivo = 'feature_inicio_vivo';
+  static const inicioVivoTempo = 'inicio_vivo_tempo';
+  static const inicioVivoEventos = 'inicio_vivo_eventos';
+  static const inicioVivoParaTi = 'inicio_vivo_para_ti';
+  // nota-90 b1 (06/12/2026): Apple Pay na folha do cartão (só iPhone). Nasce
+  // DESLIGADO: sem resposta do servidor o botão não aparece. Não mexe em
+  // nenhum valor cobrado; o pagamento é o mesmo PaymentIntent do cartão.
+  static const applePay = 'feature_apple_pay';
 
   /// Valor de recurso quando o servidor não responde.
   static const Map<String, Object> _recurso = <String, Object>{
@@ -97,6 +131,17 @@ class InterruptoresApp {
     avaliacoesCliente: false,
     preferenciasNotificacoes: false,
     conviteLink: false,
+    temposJustos: false,
+    garantiaPontualidade: false,
+    enviarPresente: false,
+    presenteApagarDias: 7,
+    cartaoPresente: false,
+    descobrir: false,
+    inicioVivo: false,
+    inicioVivoTempo: true,
+    inicioVivoEventos: true,
+    inicioVivoParaTi: true,
+    applePay: false,
   };
 
   final Map<String, Object?> _cache = <String, Object?>{};

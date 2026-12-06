@@ -65,6 +65,7 @@ import 'admin_support_escalations_screen.dart';
 import 'admin_suporte_conversas_screen.dart';
 import 'admin_conversas_ao_vivo_screen.dart';
 import 'admin_chamadas_voz_screen.dart';
+import 'admin_prato_cidade_screen.dart';
 import 'admin_tvde_chats_screen.dart';
 import 'admin_bora_motorista_fechado_screen.dart';
 import 'admin_connect_payments_screen.dart';
@@ -1105,6 +1106,16 @@ List<AdminMenuSection> adminMenuSections() => [
       color: Colors.green,
       builder: () => const AdminChamadasVozScreen(),
       keywords: const ['chamadas', 'telefone', 'voz', 'atendente', 'ligação', 'ligacao', 'assistente virtual', 'transcrição', 'áudio', 'gravação'],
+    ),
+    // 06/12/2026 (nota-90 B34): prato que nenhuma loja do Bora tem → restaurante da cidade + Favor.
+    AdminMenuItem(
+      id: 'clientes_prato_cidade',
+      title: 'Qualquer prato da Guarda',
+      subtitle: 'O Amigo Bora acha na cidade o restaurante de um prato que nenhuma loja do Bora tem e abre um Favor: ligar/desligar, preços de referência, preço por nível do Google, pesquisas feitas e exportar CSV',
+      icon: Icons.restaurant_menu,
+      color: Colors.green,
+      builder: () => const AdminPratoCidadeScreen(),
+      keywords: const ['prato', 'cozido', 'restaurante', 'cidade', 'guarda', 'amigo', 'favor', 'google', 'preço aproximado', 'referência', 'pesquisas'],
     ),
     AdminMenuItem(
       id: 'clientes_reclamacoes',

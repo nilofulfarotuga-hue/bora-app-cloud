@@ -4002,6 +4002,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Start: {0}',
   'Iogurtes':
       'Yoghurts',
+  'Ir ao {0} buscar {1} e pagar ao balcão. Antes de pagar, confirmar o preço real comigo na app.':
+      'Go to {0}, pick up {1} and pay at the counter. Before paying, confirm the real price with me in the app.',
   'Ir buscar':
       'Pick up',
   'Ir buscar (takeaway, sem entrega)':
@@ -6858,6 +6860,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Approximate price',
   'Preço aproximado · o valor final depende do peso':
       'Approximate price · the final amount depends on the weight',
+  'Preço aproximado: {0}. O estafeta confirma contigo o preço real antes de pagar.':
+      'Approximate price: {0}. The courier confirms the real price with you before paying.',
   'Preço combinado':
       'Agreed price',
   'Preço de balcão. É só isto que pagas. Depois cobras ao cliente.':

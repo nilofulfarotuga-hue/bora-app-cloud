@@ -130,6 +130,21 @@ import { afinarFala, podeOutroCarrinho, textosDoAssistente, ultimasMensagens } f
 // 11/11/2026 (amigo-casa, "Conserta o amigo"): Casa e Manutenção com os preços da tabela e a ligação que a abre.
 import { casaParaModelo, deixaCasa, eTrabalhoDeCasa, semFraseDeMesa } from './casa.ts';
 // 28/11/2026 (ordem do Danilo 09:38): sem morada ou sem telemóvel não há pedido; o Amigo diz o que falta.
+// nota-90 B34 (06/12/2026): "Qualquer prato da Guarda" — prato que nenhuma loja do Bora tem → restaurante da
+// cidade (places-proxy), preço aproximado e um Favor já preenchido (ação pedir_prato_cidade).
+import {
+  ACAO_PEDIR_PRATO_CIDADE,
+  acaoPratoParaApp,
+  destinoPratoCidade,
+  filtrarLugares,
+  type LugarCidade,
+  lugarDe,
+  NIVEL_PRECO_RECURSO,
+  paraModelo,
+  precoAproximado,
+  type ReferenciaPrato,
+  textoPesquisaPrato,
+} from './prato_cidade.ts';
 import { type Escolhido, eRespostaGenerica, type FaltaContacto, notaFaltaContacto, oQueFalta, textoFaltaContacto } from './contacto.ts';
 
 const corsHeaders = {
@@ -154,7 +169,7 @@ const FERRAMENTAS_AJUDA = new Set([
   'get_order_full', 'get_tokens_history', 'get_wallet_history', 'get_bookings', 'get_store_info',
 ]);
 // Ações que contam como "a compra acabou numa ação".
-const ACOES_DE_COMPRA = new Set(['pedir_favor', 'marcar_limpeza', 'abrir_favores', 'abrir_loja', 'confirmar_lista', 'repetir_habitual', 'pedir_farmacia']);
+const ACOES_DE_COMPRA = new Set(['pedir_favor', 'marcar_limpeza', 'abrir_favores', 'abrir_loja', 'confirmar_lista', 'repetir_habitual', 'pedir_farmacia', ACAO_PEDIR_PRATO_CIDADE]);
 // 18/11/2026: tipos de botão que o modelo pode pedir com suggest_action.
 const TIPOS_SUGGEST_ACTION = ['abrir_pedido', 'abrir_carteira', 'abrir_favores', 'pedir_favor', 'marcar_limpeza', 'abrir_loja', 'pedir_farmacia', 'suporte_humano'];
 
@@ -192,6 +207,10 @@ interface Settings {
   // v12 — pesquisa na internet (interruptor e máximo de pesquisas por mensagem, 1 a 5)
   pesquisaWeb: boolean;
   pesquisaMax: number;
+  // nota-90 B34 — "Qualquer prato da Guarda" (interruptor, preço por nível da Google, máximo de restaurantes)
+  pratoCidade: boolean;
+  pratoNivelCents: Record<string, number>;
+  pratoMax: number;
 }
 
 const SETTING_KEYS = [
@@ -200,6 +219,7 @@ const SETTING_KEYS = [
   'assistant_cost_usd_per_mtok_in', 'assistant_cost_usd_per_mtok_out', 'assistant_welcome_text',
   'assistant_personality_enabled', 'deixa_promocoes_enabled', 'assistant_amigo_model', 'assistant_amigo_welcome_text',
   'assistant_web_search_enabled', 'assistant_web_search_max_uses',
+  'feature_prato_da_cidade', 'prato_cidade_nivel_preco_cents', 'prato_cidade_max_resultados',
 ];
 
 // v12: onde está quem pergunta (aproximado), para a pesquisa trazer resultados da Guarda.
@@ -243,6 +263,18 @@ function num(v: unknown, d: number): number {
   return Number.isFinite(n) ? n : d;
 }
 
+// nota-90 B34: {"0":800,"1":900,...} em cêntimos; o que não for número positivo fica com o recurso.
+function nivelPrecoDe(v: Json): Record<string, number> {
+  const out: Record<string, number> = { ...NIVEL_PRECO_RECURSO };
+  if (v && typeof v === 'object' && !Array.isArray(v)) {
+    for (const k of Object.keys(out)) {
+      const n = Number((v as Record<string, unknown>)[k]);
+      if (Number.isFinite(n) && n > 0 && n <= 20000) out[k] = Math.round(n);
+    }
+  }
+  return out;
+}
+
 function settingsFrom(rows: { key: string; value: Json }[]): Settings {
   const m = new Map(rows.map((r) => [r.key, r.value]));
   return {
@@ -264,6 +296,10 @@ function settingsFrom(rows: { key: string; value: Json }[]): Settings {
     // Sem a migração de 11/11 (definição em falta) a pesquisa fica desligada: nada se gasta sem o interruptor.
     pesquisaWeb: m.get('assistant_web_search_enabled') === true,
     pesquisaMax: limitarUsosPesquisa(m.get('assistant_web_search_max_uses') ?? 3),
+    // nota-90 B34: sem a migração do bloco (definição em falta) fica DESLIGADO.
+    pratoCidade: m.get('feature_prato_da_cidade') === true,
+    pratoNivelCents: nivelPrecoDe(m.get('prato_cidade_nivel_preco_cents')),
+    pratoMax: Math.max(1, Math.min(5, Math.round(num(m.get('prato_cidade_max_resultados'), 3)))),
   };
 }
 
@@ -444,6 +480,12 @@ function buildFunctionDeclarations() {
       parameters: { type: 'object', properties: {} },
     },
     {
+      // nota-90 B34 (06/12/2026): só vai ao modelo com feature_prato_da_cidade ligado.
+      name: 'prato_na_cidade',
+      description: 'Um PRATO de restaurante que nenhuma loja do Bora tem (search_products não o encontrou; ex.: "cozido à portuguesa", "francesinha", "polvo à lagareiro"): procura na Guarda os restaurantes que o fazem, diz um preço APROXIMADO e põe o botão para pedir um Favor ao primeiro (o estafeta vai buscar e paga ao balcão, e confirma o preço real com o cliente antes de pagar). Não uses para mercearia, tabaco ou álcool (isso é favor_price) nem para lojas que estão no Bora.',
+      parameters: { type: 'object', properties: { prato: { type: 'string', description: 'O prato como o cliente o disse, em português (ex.: "cozido à portuguesa").' } }, required: ['prato'] },
+    },
+    {
       name: 'get_orders',
       description: 'Últimos pedidos do cliente (estado, loja, total). Usa para "onde está o meu pedido?" quando não há id.',
       parameters: { type: 'object', properties: { p_limit: { type: 'integer', description: '1-20, default 5.' } } },
@@ -591,7 +633,7 @@ const TOOL_NAMES = new Set(buildFunctionDeclarations().map((t) => t.name));
 // v11: com a personalidade ligada junta-se o bloco do Amigo Bora (também fixo → também em cache).
 // 08/11/2026: o Bora Motorista (TVDE) fechou a 04/11 — saiu das instruções.
 // v12 (11/11/2026): `pesquisa` = a pesquisa na internet está ligada (assistant_web_search_enabled).
-function buildSystemFixo(personalidade = false, pesquisa = false): string {
+function buildSystemFixo(personalidade = false, pesquisa = false, pratoCidade = false): string {
   const lines = [
     SYSTEM_DELIM_OPEN,
     // m11 / adendo 1-B (09/11/2026): com a personalidade ligada o Amigo é amigo para tudo, nunca "de compras".
@@ -651,6 +693,10 @@ function buildSystemFixo(personalidade = false, pesquisa = false): string {
     '23. Quando, depois de ires buscar (ferramentas e search_help), ainda não sabes: não inventas; dizes o que já sabes, chamas report_gap e acabas com [HANDOFF_HUMAN] para a equipa responder.',
     '24. Regras que podes explicar: o NOME do perfil só se muda pelo Suporte (o cliente não o edita na app; acabas com [HANDOFF_HUMAN] para a equipa tratar); a FOTO muda-se no ecrã Perfil, tocando na câmara por cima da foto; o telemóvel muda-se em Perfil > Editar perfil; o email não se altera. Tokens: numa compra usa-se no máximo metade do valor dos tokens que o cliente tem. Reserva de mesa: cancela-se sem custo até 2 horas antes. Reembolso: o cliente escolhe — Carteira Bora (o valor todo, na hora) ou o meio de pagamento original (o valor todo, 5 a 10 dias úteis).',
   ];
+  if (pratoCidade) {
+    // nota-90 B34 (06/12/2026): caso da Bruna (cozido à portuguesa, 20/11).
+    lines.push('4b. PRATO QUE NENHUMA LOJA DO BORA TEM: se a pessoa quer um prato de restaurante (cozido à portuguesa, francesinha, polvo…) e search_products não o encontrou em nenhuma loja do Bora, chama prato_na_cidade com o prato. Responde em 1-2 frases com o restaurante e o preço APROXIMADO que vieram da ferramenta, e explica que o estafeta vai lá buscar, paga ao balcão e confirma contigo o preço real antes de pagar. O botão aparece sozinho. Nunca inventes restaurantes nem preços.');
+  }
   if (pesquisa) {
     lines.push('20. PESQUISA NA INTERNET (web_search): SÓ para o tempo e a previsão, a agenda e os eventos da Guarda (concertos, feiras, cinema, teatro), notícias, resultados de futebol, a farmácia de serviço e horários de serviços públicos. Uma ou duas pesquisas chegam; responde em 1-3 frases com o que encontraste, dizendo de onde veio (ex.: "segundo o IPMA", "na agenda da Câmara"), sem links compridos. Se não encontrares, diz que não encontraste — nunca inventes nem passes à equipa por isso. NUNCA pesquises produtos, preços, lojas ou restaurantes da Bora (isso é search_products e lojas_abertas) nem preços de outras apps.');
   }
@@ -1046,12 +1092,12 @@ Deno.serve(async (req: Request) => {
   }
   const conversaLivre = s.personality && pareceConversaLivre(userMessage, { temImagem: hasImage, ultimaTinhaCompra });
   // v12: a pesquisa na internet só existe no Claude; o Gemini de reserva recebe as instruções sem ela.
-  const systemFixo = buildSystemFixo(s.personality, s.pesquisaWeb);
+  const systemFixo = buildSystemFixo(s.personality, s.pesquisaWeb, s.pratoCidade);
   const systemContexto = buildSystemContexto(knowledge, memory, learnedText, stats, {
     whatsapp: supRow?.whatsapp_number ?? '', email: supRow?.support_email ?? '',
   }, s.personality && amigoCtx ? blocoContextoAmigo(amigoCtx, momentoLisboa(new Date())) : '');
   const licoesTxt = await licoesDoRobo(adminClient, 'amigo');
-  const systemPrompt = (s.pesquisaWeb ? buildSystemFixo(s.personality, false) : systemFixo) + '\n' + systemContexto + blocoLicoes(licoesTxt);
+  const systemPrompt = (s.pesquisaWeb ? buildSystemFixo(s.personality, false, s.pratoCidade) : systemFixo) + '\n' + systemContexto + blocoLicoes(licoesTxt);
 
   // v12: a última resposta do assistente e a sugestão que deixou (o "quero" a seguir monta esse carrinho em
   // código). Respostas antigas sem `ultima_sugestao`: vale o carrinho único que tiverem.
@@ -1065,7 +1111,8 @@ Deno.serve(async (req: Request) => {
     ultimaResposta = { texto: String(history[i].content ?? ''), sugestao: sug };
     break;
   }
-  const tools = buildFunctionDeclarations();
+  // nota-90 B34: a ferramenta do prato da cidade só vai ao modelo com o interruptor ligado.
+  const tools = buildFunctionDeclarations().filter((t) => s.pratoCidade || t.name !== 'prato_na_cidade');
 
   // ── Histórico: só texto. Ferramentas antigas viram notas ⟦...⟧ no turno do modelo
   // (repetir functionCall antigas sem thoughtSignature / com corte dava erro 400). ──
@@ -1129,6 +1176,9 @@ Deno.serve(async (req: Request) => {
   let farmaciasAbertas: FarmaciaParceira[] | null = null;
   let farmaciaSugerida: { f: FarmaciaParceira; termo: string } | null = null;
   const suportaPedirFarmacia = Array.isArray(payload.acoes_suportadas) && payload.acoes_suportadas.includes(ACAO_PEDIR_FARMACIA);
+  // nota-90 B34: a app nova diz que sabe abrir o pedido do prato da cidade; as outras recebem o Favor normal.
+  const suportaPratoCidade = Array.isArray(payload.acoes_suportadas) && payload.acoes_suportadas.includes(ACAO_PEDIR_PRATO_CIDADE);
+  let pratoPesquisado = false;
 
   async function farmaciasParceirasAbertas(): Promise<FarmaciaParceira[]> {
     if (farmaciasAbertas) return farmaciasAbertas;
@@ -1390,6 +1440,44 @@ Deno.serve(async (req: Request) => {
           favorPreco = data;
           if (!acoes.some((a) => a.tipo === 'abrir_favores')) acoes.push({ tipo: 'abrir_favores', rotulo: 'Pedir um Favor', destino: null });
           return { ok: true, data: { disponivel: data?.available, taxa_normal_eur: data?.normal_fee, taxa_expresso_eur: data?.express_fee, prazo_normal_min: data?.normal_sla_minutes, prazo_expresso_min: data?.express_sla_minutes, adiantamento_max_eur: num(data?.max_advance_cents, 0) / 100, nota: data?.nota } };
+        }
+        case 'prato_na_cidade': {
+          // nota-90 B34 (06/12/2026): restaurantes da Guarda que fazem o prato (places-proxy, com a sessão do
+          // cliente), preço aproximado (referências do painel > nível de preço da Google) e o botão do Favor.
+          if (!s.pratoCidade) return { ok: false, error: 'desligado' };
+          const prato = limparTexto(args.prato ?? '', 60);
+          if (prato.length < 3) return { ok: false, error: 'prato vazio' };
+          if (pratoPesquisado) return { ok: false, error: 'uma pesquisa de prato por mensagem' };
+          pratoPesquisado = true;
+          let lugares: LugarCidade[] = [];
+          try {
+            const r = await fetch(`${SUPABASE_URL}/functions/v1/places-proxy`, {
+              method: 'POST',
+              headers: { Authorization: `Bearer ${userJwt}`, apikey: SUPABASE_ANON_KEY, 'Content-Type': 'application/json' },
+              body: JSON.stringify({ acao: 'procurar_prato', texto: textoPesquisaPrato(prato) }),
+              signal: AbortSignal.timeout(8000),
+            });
+            const corpo = await r.json().catch(() => ({}));
+            if (!r.ok) return { ok: false, error: `places-proxy ${r.status}` };
+            lugares = filtrarLugares(((corpo?.lugares ?? []) as Json[]).map(lugarDe).filter((l): l is LugarCidade => l !== null), s.pratoMax);
+          } catch (e) {
+            return { ok: false, error: `places-proxy: ${String(e).slice(0, 120)}` };
+          }
+          const { data: refs } = await adminClient.from('prato_cidade_referencias').select('prato, preco_cents, restaurante, ativo').eq('ativo', true).limit(500);
+          const referencias = ((refs ?? []) as Json[]) as ReferenciaPrato[];
+          const precos = lugares.map((l) => precoAproximado(prato, l, referencias, s.pratoNivelCents));
+          if (lugares.length) {
+            const l = lugares[0];
+            acoes.unshift({ tipo: ACAO_PEDIR_PRATO_CIDADE, rotulo: `Pedir ao ${l.nome}`.slice(0, 40), destino: destinoPratoCidade(prato, l, precos[0].cents) });
+          }
+          // Registo para o painel (sem a tabela, migração por aplicar, segue sem registo).
+          const { error: le } = await adminClient.from('prato_cidade_pesquisas').insert({
+            user_id: userId, conversation_id: conversationId, prato,
+            resultados: lugares.map((l, i) => ({ nome: l.nome, morada: l.morada, aberto_agora: l.aberto_agora, nota: l.nota, preco_cents: precos[i].cents, fonte: precos[i].fonte })),
+            preco_aprox_cents: precos[0]?.cents ?? null, fonte_preco: precos[0]?.fonte ?? null,
+          });
+          if (le) console.warn('[B34] registo da pesquisa:', le.message);
+          return { ok: true, data: paraModelo(prato, lugares, precos) };
         }
         case 'get_orders': {
           const { data, error } = await userClient.rpc('agent_get_user_orders_summary', { p_limit: Math.max(1, Math.min(20, Math.round(num(args.p_limit, 5)))) });
@@ -2087,6 +2175,11 @@ Deno.serve(async (req: Request) => {
       // na app antiga o pedido vira "abrir_loja": sem dois botões iguais para a mesma farmácia.
       .filter((a: Json) => { const k = `${a.tipo}|${a.destino ?? ''}`; if (vistas.has(k)) return false; vistas.add(k); return true; });
     acoes.splice(0, acoes.length, ...ordenadas);
+  }
+
+  // ── nota-90 B34: as apps que não sabem abrir pedir_prato_cidade recebem o Favor normal já escrito. ──
+  if (acoes.some((a) => a.tipo === ACAO_PEDIR_PRATO_CIDADE)) {
+    acoes.splice(0, acoes.length, ...acoes.map((a: Json) => acaoPratoParaApp(a, suportaPratoCidade)));
   }
 
   // ── 11/11/2026 (amigo-casa): trabalho em casa → sem frases de reserva de mesa, sem Favor para o material

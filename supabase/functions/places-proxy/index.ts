@@ -7,7 +7,9 @@
 //
 // Ações: autocomplete (input → predições PT, viés Guarda),
 //        geocode (morada → lat/lng),
-//        detalhes (place_id → lat/lng).
+//        detalhes (place_id → lat/lng),
+//        procurar_prato (nota-90 B34, 06/12/2026: texto → restaurantes da Guarda que o fazem,
+//        pela pesquisa de texto da Google; usado pelo Amigo Bora em "Qualquer prato da Guarda").
 //
 // verify_jwt: true (o anon key da app passa; chamadas sem JWT válido não).
 // Rate limit simples por utilizador/IP + cache curto em memória, para não
@@ -164,6 +166,46 @@ async function detalhes(placeId: string) {
   return extrairLatLng(data);
 }
 
+// nota-90 B34: restaurantes da Guarda para um prato (pesquisa de texto, só restaurantes).
+async function procurarPrato(texto: string) {
+  const key = await obterChave();
+  const url =
+    `https://maps.googleapis.com/maps/api/place/textsearch/json` +
+    `?query=${encodeURIComponent(texto)}` +
+    `&type=restaurant&region=pt&language=pt-PT` +
+    `&location=${GUARDA_LAT},${GUARDA_LNG}&radius=${GUARDA_RADIUS}` +
+    `&key=${key}`;
+  const data = await googleJson(url);
+  const status = String(data.status ?? "");
+  if (status !== "OK" && status !== "ZERO_RESULTS") {
+    throw new Error(`google textsearch ${status}`);
+  }
+  const results = Array.isArray(data.results)
+    ? (data.results as Record<string, unknown>[])
+    : [];
+  const lugares = results.slice(0, 10).map((r) => {
+    const { lat, lng } = extrairLatLng({ result: r });
+    const horario = (r.opening_hours ?? {}) as Record<string, unknown>;
+    return {
+      place_id: r.place_id ?? "",
+      nome: r.name ?? "",
+      morada: r.formatted_address ?? null,
+      lat,
+      lng,
+      nota: typeof r.rating === "number" ? r.rating : null,
+      n_avaliacoes: typeof r.user_ratings_total === "number"
+        ? r.user_ratings_total
+        : null,
+      nivel_preco: typeof r.price_level === "number" ? r.price_level : null,
+      aberto_agora: typeof horario.open_now === "boolean"
+        ? horario.open_now
+        : null,
+      estado: r.business_status ?? null,
+    };
+  });
+  return { lugares };
+}
+
 // ── servidor ─────────────────────────────────────────────────────────────────
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
@@ -223,6 +265,17 @@ Deno.serve(async (req: Request) => {
       const emCache = doCache(chaveCache);
       if (emCache) return responder(emCache);
       const corpo = await detalhes(placeId);
+      paraCache(chaveCache, corpo);
+      return responder(corpo);
+    }
+
+    if (acao === "procurar_prato") {
+      const texto = String(body.texto ?? "").trim().slice(0, 120);
+      if (texto.length < 3) return responder({ lugares: [] });
+      const chaveCache = `p|${texto.toLowerCase()}`;
+      const emCache = doCache(chaveCache);
+      if (emCache) return responder(emCache);
+      const corpo = await procurarPrato(texto);
       paraCache(chaveCache, corpo);
       return responder(corpo);
     }

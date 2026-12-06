@@ -1,0 +1,29 @@
+== aplicar a PROPOSTA (1.ª vez) ==
+== aplicar a PROPOSTA (2.ª vez: tem de dar o mesmo) ==
+psql:supabase/migrations/PROPOSTA_20261206_nota90_b34_prato_da_cidade.sql:101: NOTICE:  relation "prato_cidade_referencias" already exists, skipping
+psql:supabase/migrations/PROPOSTA_20261206_nota90_b34_prato_da_cidade.sql:102: NOTICE:  relation "prato_cidade_referencias_prato" already exists, skipping
+psql:supabase/migrations/PROPOSTA_20261206_nota90_b34_prato_da_cidade.sql:114: NOTICE:  relation "prato_cidade_pesquisas" already exists, skipping
+psql:supabase/migrations/PROPOSTA_20261206_nota90_b34_prato_da_cidade.sql:115: NOTICE:  relation "prato_cidade_pesquisas_quando" already exists, skipping
+OK    definição que já existia (max=5) não mudou
+OK    feature_prato_da_cidade nasce false
+OK    nível 2 = 13,00 €
+OK    uma política em cada tabela, mesmo aplicada 2 vezes
+OK    RLS ligada nas duas tabelas
+OK    anon sem acesso às tabelas
+== cliente normal não vê nem escreve; admin escreve e lê ==
+{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated","app_metadata":{"role":"client"}}
+OK    cliente não escreve referências
+OK    cliente não lê pesquisas
+{"sub":"00000000-0000-0000-0000-0000000000ad","role":"authenticated","app_metadata":{"role":"admin"}}
+OK    admin escreve e fica quem foi
+OK    admin lê as pesquisas
+OK    preço de referência fora dos limites é recusado
+== bloco de prova do cabeçalho (rollback) ==
+psql:bloco_de_prova_do_cabecalho:20: ERROR:  RESULT {"max": 5, "pesquisa": true, "veredicto": "PASSA", "referencia": true, "rls_ligada": 2, "interruptor": false, "nivel_preco": {"0": 800, "1": 900, "2": 1300, "3": 2000, "4": 3000}}
+CONTEXT:  PL/pgSQL function inline_code_block line 15 at RAISE
+OK    o bloco de prova não deixou nada gravado
+== reverter (bloco do cabeçalho) ==
+OK    reverter tirou as tabelas
+OK    reverter tirou as definições
+== FIM: todas as verificações passaram ==
+PROVA LOCAL: 14 verificações OK, 0 falhas; bloco do cabeçalho = PASSA

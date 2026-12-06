@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<!--
+  Página do convite da Bora — boraguarda.com/c/<código>
+  nota-90 · Adendo 2 (05/12/2026). Vive no repositório do site (bora-site).
+
+  PARA PUBLICAR (quem publica o site):
+   1. Copiar a pasta `c/` (index.html + convite.js) para a raiz do site.
+   2. Fazer com que QUALQUER endereço /c/<código> sirva este index.html
+      (ver o ficheiro `_redirects.exemplo` ao lado desta pasta).
+   3. Pôr `window.BORA_CONFIG` com a configuração PÚBLICA que o site já usa
+      (endereço do servidor e chave pública). Não se escreve nenhuma chave
+      neste ficheiro: fica no sítio onde o site já a tem.
+   4. Só faz efeito depois de a migração do bloco estar aplicada e o
+      interruptor `feature_convite_link` ligado no painel. Antes disso a página
+      leva a pessoa à loja de apps na mesma, sem prometer prémio nenhum.
+-->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Convite para a Bora</title>
+<meta property="og:title" content="Convite para a Bora">
+<meta property="og:description" content="Entregas na Guarda: restaurantes, mercados e farmácias.">
+<style>
+  :root { --verde: #16A34A; --texto: #111827; --suave: #6B7280; --fundo: #F9FAFB; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--fundo); color: var(--texto); padding: 24px;
+  }
+  main {
+    width: 100%; max-width: 420px; background: #fff; border-radius: 16px; padding: 28px 24px;
+    box-shadow: 0 6px 24px rgba(17, 24, 39, .08); text-align: center;
+  }
+  h1 { font-size: 22px; line-height: 1.25; margin: 0 0 8px; }
+  p { margin: 0 0 16px; color: var(--suave); font-size: 15px; line-height: 1.45; }
+  #bloco-codigo { margin: 20px 0; padding: 16px; border-radius: 12px; background: #DCFCE7; }
+  #bloco-codigo small { display: block; color: var(--suave); font-size: 13px; margin-bottom: 6px; }
+  #codigo { font-size: 30px; font-weight: 800; letter-spacing: 1px; color: var(--texto); word-break: break-all; }
+  #abrir {
+    display: block; width: 100%; padding: 14px 16px; border-radius: 12px; background: var(--verde);
+    color: #fff; font-size: 16px; font-weight: 700; text-decoration: none;
+  }
+  #ja-tenho { display: block; margin-top: 12px; color: var(--verde); font-size: 15px; font-weight: 600; }
+  #ja-tenho[hidden] { display: none; }
+  #nota { min-height: 20px; margin: 12px 0 0; font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+  <h1 id="titulo">Bora: entregas na Guarda</h1>
+  <p id="oferta">Restaurantes, mercados e farmácias da Guarda, entregues em tua casa.</p>
+  <div id="bloco-codigo" hidden>
+    <small>O teu código de convite</small>
+    <div id="codigo"></div>
+  </div>
+  <a id="abrir" href="https://app.boraguarda.com/">Abrir a Bora</a>
+  <a id="ja-tenho" href="#" hidden>Já tenho a app: abrir com o convite</a>
+  <p id="nota" aria-live="polite"></p>
+</main>
+<!-- A configuração pública do site entra AQUI, antes do convite.js (passo 3). -->
+<script src="/c/convite.js"></script>
+</body>
+</html>

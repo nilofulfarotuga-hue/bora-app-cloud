@@ -8,6 +8,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../config/app_colors.dart';
 import '../models/order_model.dart';
 import '../models/rating_model.dart';
+import '../services/convite_service.dart';
 import '../services/foto_avaliacao_service.dart';
 import '../services/interruptores_app.dart';
 import '../services/pedir_avaliacao_loja_service.dart';
@@ -17,6 +18,7 @@ import '../widgets/avaliacoes/votos_pratos.dart';
 import '../widgets/bora/bora_accent_button.dart';
 import '../widgets/bora/bora_screen_app_bar.dart';
 import '../widgets/tip_selector.dart';
+import 'referral_screen.dart';
 
 import '../l10n/tr.dart';
 
@@ -181,10 +183,33 @@ class _RatingScreenState extends State<RatingScreen> {
       }
 
       if (!mounted) return;
+      // nota-90 A2: quem deu 5 estrelas a um pedido entregue é convidado a
+      // trazer um amigo (só com o convite por link ligado).
+      final convidar = convidarDepoisDeAvaliar(
+        ligado: InterruptoresApp.instance
+            .ligadoAgora(InterruptoresApp.conviteLink),
+        estrelas: _stars,
+        pedidoEntregue: widget.order.status == OrderStatus.delivered,
+        pedidoDeTeste: widget.order.isTestOrder,
+        comPercalco: avisoGorjeta != null || avisoFoto != null,
+      );
       messenger.showSnackBar(
         avisoGorjeta != null || avisoFoto != null
             ? SnackBar(content: Text(avisoGorjeta ?? avisoFoto!))
-            : SnackBar(content: Text('Obrigado pela tua avaliação!'.tr)),
+            : convidar
+                ? SnackBar(
+                    duration: const Duration(seconds: 8),
+                    content: Text(
+                        'Obrigado pela tua avaliação! Convida um amigo e ganham os dois Bora Tokens.'.tr),
+                    action: SnackBarAction(
+                      label: 'Convidar'.tr,
+                      onPressed: () => navigator.push(
+                        MaterialPageRoute(
+                            builder: (_) => const ReferralScreen()),
+                      ),
+                    ),
+                  )
+                : SnackBar(content: Text('Obrigado pela tua avaliação!'.tr)),
       );
       navigator.pop(true);
       // nota-90 B4: o serviço decide se pede a avaliação da loja de apps

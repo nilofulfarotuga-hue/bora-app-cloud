@@ -136,6 +136,17 @@
                 <category android:name="android.intent.category.BROWSABLE"/>
                 <data android:scheme="pt.boraapp.bora" android:host="reset-password"/>
             </intent-filter>
+            <!-- nota-90 A2 (06/12/2026): convite por link. O botão "Abrir na app"
+                 da página boraguarda.com/c/<código> abre a app com
+                 pt.boraapp.bora://convite/<código>; a app guarda o código até à
+                 conta ser criada (ConviteEntrada.ouvirLinks). No iPhone o esquema
+                 pt.boraapp.bora já está em CFBundleURLSchemes (Info.plist). -->
+            <intent-filter android:autoVerify="false">
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="pt.boraapp.bora" android:host="convite"/>
+            </intent-filter>
         </activity>
         <!-- flutter_foreground_task v8.17 — service DEVE ser declarado manualmente
              aqui (o próprio package SÓ declara receivers — RebootReceiver,

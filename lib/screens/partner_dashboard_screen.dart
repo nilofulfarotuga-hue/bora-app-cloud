@@ -32,6 +32,7 @@ import '../widgets/origem_whatsapp_chip.dart';
 import '../services/pedido_origem_service.dart';
 import '../widgets/web_push_card.dart';
 import '../widgets/partner/painel_avaliacoes_e_funil.dart';
+import 'partner/partner_saude_loja_screen.dart';
 import '../widgets/partner/partner_agendados_atalho.dart';
 import '../widgets/partner/cartao_modo_ocupado.dart';
 import '../widgets/partner/mais_tempo_chips.dart';
@@ -1442,6 +1443,9 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
             ParceiroCartaoFidelidadeCard(restaurantId: currentRestaurant.id),
             ResumoAvaliacoesCard(restaurantId: currentRestaurant.id),
             FunilPratosCard(restaurantId: currentRestaurant.id),
+            // nota-90 B16 (06/12/2026): Saúde da loja (interruptor
+            // feature_saude_loja; desligado não desenha nada).
+            SaudeLojaEntradaCard(restaurantId: currentRestaurant.id),
             _OverviewCard(
               totalProducts: products.length,
               availableProducts: availableProducts,

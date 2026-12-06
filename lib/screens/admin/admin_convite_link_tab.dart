@@ -100,8 +100,6 @@ String motivoConviteEmPtBr(String? motivo) {
       return 'quem convidou já tem muitos convites pagos: precisa da sua aprovação';
     case 'nao_esta_em_revisao':
       return 'esse convite não está em revisão';
-    case 'ja_retirado':
-      return 'o prêmio desse convite já foi retirado';
     case 'nao_foi_pago':
       return 'esse convite não foi pago';
     case 'ja_tratado':
@@ -130,6 +128,45 @@ String motivoConviteEmPtBr(String? motivo) {
 }
 
 int _n(Object? v) => v is num ? v.toInt() : int.tryParse('$v') ?? 0;
+
+/// As contas do prêmio de um convite (de `admin_convite_retirar_premio` ou de
+/// uma linha de "Prêmios a retirar"), em PT-BR. Só conta como gasto o que tem
+/// registro certo do pedido; o que não tem ligação certa fica "por rever à
+/// mão" e nunca sai sozinho.
+String contasPremioPtBr(Map<String, dynamic> r) {
+  final partes = <String>[
+    'Retirados ${_n(r['tokens_retirados'])}',
+    'Gastos ${_n(r['tokens_gastos'])}'
+        '${_n(r['tokens_devolucao_possivel']) > 0 ? ' (${_n(r['tokens_devolucao_possivel'])} em pedido ainda aberto: podem voltar)' : ''}',
+    if (_n(r['tokens_por_usar']) > 0) 'Por usar ${_n(r['tokens_por_usar'])}',
+    if (_n(r['tokens_por_rever']) > 0)
+      'Por rever à mão ${_n(r['tokens_por_rever'])}',
+    if (_n(r['tokens_expirados']) > 0) 'Expirados ${_n(r['tokens_expirados'])}',
+  ];
+  return '${partes.join(' · ')} (de ${_n(r['tokens_premio'])} tokens do prêmio)';
+}
+
+/// O aviso depois de "Retirar prêmio", em PT-BR.
+String resumoRetiradaPtBr(Map<String, dynamic> r) {
+  switch (r['estado']) {
+    case 'retirado':
+    case 'nada_a_retirar':
+      final agora = _n(r['tokens_retirados_agora']);
+      final aviso = <String>[
+        agora > 0
+            ? 'Prêmio retirado: saíram $agora tokens agora.'
+            : 'Nada para retirar agora.',
+        '${contasPremioPtBr(r)}.',
+        if (_n(r['tokens_devolucao_possivel']) > 0)
+          'Se esse pedido for cancelado e os tokens voltarem, o convite volta para a lista: retire de novo.',
+        if (_n(r['tokens_por_rever']) > 0)
+          '${_n(r['tokens_por_rever'])} tokens foram usados sem registro certo (app antiga): não dá para saber o que é do prêmio, então nada disso foi retirado. Confira à mão.',
+      ];
+      return aviso.join(' ');
+    default:
+      return 'Nada mudou: ${motivoConviteEmPtBr(r['motivo'] as String?)}.';
+  }
+}
 
 class AdminConviteLinkTab extends StatefulWidget {
   const AdminConviteLinkTab({
@@ -403,7 +440,7 @@ class _AdminConviteLinkTabState extends State<AdminConviteLinkTab> {
 
   Future<void> _retirar(String inviteId) async {
     final motivo = await _pedirMotivo('Retirar prêmio',
-        'Sai das duas contas o que sobra do prêmio, pela função oficial de tokens. O que a pessoa já gastou não volta e fica contado. Fica registrado quem retirou e por quê.');
+        'Sai das duas contas só o que é do prêmio com certeza e ainda não foi usado, pela função oficial de tokens. O que já foi gasto fica contado; o que foi usado sem registro certo fica para rever à mão. Pode retirar de novo se tokens voltarem depois. Fica registrado quem retirou e por quê.');
     if (motivo == null) return;
     await _fazer(() async {
       final retirar = widget.retirarPremio ??
@@ -412,13 +449,7 @@ class _AdminConviteLinkTabState extends State<AdminConviteLinkTab> {
                 params: {'p_invite_id': id, 'p_motivo': m}).timeout(_espera);
             return (r as Map).cast<String, dynamic>();
           };
-      final r = await retirar(inviteId, motivo);
-      if (r['estado'] == 'retirado') {
-        final gastos = _n(r['tokens_ja_gastos']);
-        return 'Prêmio retirado: ${_n(r['tokens_retirados'])} tokens.'
-            '${gastos > 0 ? ' $gastos tokens já tinham sido gastos e não voltam.' : ''}';
-      }
-      return 'Nada mudou: ${motivoConviteEmPtBr(r['motivo'] as String?)}.';
+      return resumoRetiradaPtBr(await retirar(inviteId, motivo));
     });
   }
 
@@ -680,7 +711,7 @@ class _AdminConviteLinkTabState extends State<AdminConviteLinkTab> {
           _cartao([
             _titulo('Prêmios a retirar'),
             const Text(
-                'Convites pagos cujo pedido foi reembolsado ou cancelado depois. Os tokens não saem sozinhos: use "Retirar prêmio".',
+                'Convites pagos cujo pedido foi reembolsado ou cancelado depois. Os tokens não saem sozinhos: use "Retirar prêmio". Um convite já retirado volta aqui se tokens do prêmio voltarem (pedido cancelado depois) ou se ainda houver um pedido aberto que os gastou. "Por rever à mão" = tokens usados sem registro certo: não saem sozinhos, confira no histórico da pessoa.',
                 style: TextStyle(fontSize: 12)),
             if (aRetirar.isEmpty) const Text('Nenhum.'),
             for (final a in aRetirar)
@@ -690,7 +721,9 @@ class _AdminConviteLinkTabState extends State<AdminConviteLinkTab> {
                 title: Text(
                     '${a['quem_convidou'] ?? '?'} convidou ${a['convidado'] ?? '?'}'),
                 subtitle: Text(
-                    'Pedido ${a['pedido_id'] ?? '?'}: ${a['reembolso'] != null ? 'reembolsado' : 'cancelado ou não entregue'} · ${_n(a['tokens_convida']) + _n(a['tokens_amigo'])} tokens pagos'),
+                    'Pedido ${a['pedido_id'] ?? '?'}: ${a['reembolso'] != null ? 'reembolsado' : 'cancelado ou não entregue'} · ${_n(a['tokens_convida']) + _n(a['tokens_amigo'])} tokens pagos'
+                    '${a['retirado_em'] != null ? ' · já retirado antes' : ''}'
+                    '${a.containsKey('tokens_premio') ? '\n${contasPremioPtBr(a)}' : ''}'),
                 trailing: TextButton(
                   key: ValueKey('convite-retirar-${a['invite_id']}'),
                   onPressed:

@@ -94,7 +94,9 @@
 --      reembolsado ou cancelado DEPOIS de pago, o funil põe o convite na lista
 --      "a retirar" e o admin retira os tokens pela função OFICIAL
 --      admin_revoke_token_grant (crédito a crédito; o que já foi gasto fica
---      contado para o dono decidir). Não é automático: a única função oficial
+--      contado para o dono decidir; o que não tem ligação certa ao prémio fica
+--      "por rever à mão" e nunca sai sozinho; pode chamar-se outra vez depois
+--      de uma devolução). Não é automático: a única função oficial
 --      que retira créditos é a do painel (precisa de admin), e um gatilho novo
 --      a escrever em bora_tokens seria mexer na zona protegida dos tokens.
 --
@@ -946,6 +948,10 @@ begin
   -- Prémios pagos cujo pedido foi depois reembolsado, cancelado ou deixou de
   -- estar entregue: o admin retira-os com "Retirar prémio"
   -- (admin_convite_retirar_premio, pela função oficial admin_revoke_token_grant).
+  -- Sem selo definitivo (3.a ronda do revisor, 06/12/2026): um convite já
+  -- retirado VOLTA à lista se a família do prémio tiver linhas por usar novas
+  -- (ex.: devolução de um pedido cancelado depois) ou gastos em pedidos ainda
+  -- por fechar ("devolução possível"). Cada linha traz as contas do prémio.
   select coalesce(jsonb_agg(a order by (a ->> 'avaliado_em') desc), '[]'::jsonb)
     into v_retirar
     from (
@@ -953,15 +959,20 @@ begin
                'invite_id', i.id, 'pedido_id', i.premio_pedido_id, 'avaliado_em', i.premio_avaliado_at,
                'pedido_estado', o.status, 'reembolso', o.refund_status,
                'codigo', c.code, 'quem_convidou', ru.name, 'convidado', iu.name,
-               'tokens_convida', i.premio_tokens_referrer, 'tokens_amigo', i.premio_tokens_invited) as a
+               'tokens_convida', i.premio_tokens_referrer, 'tokens_amigo', i.premio_tokens_invited,
+               'retirado_em', i.premio_retirado_at) || k.contas as a
         from public.referral_invites i
         left join public.orders o on o.id = i.premio_pedido_id
         left join public.referral_codes c on c.user_id = i.referrer_user_id
         left join public.users ru on ru.id = i.referrer_user_id
         left join public.users iu on iu.id = i.invited_user_id
-       where i.premio_estado = 'pago' and i.premio_retirado_at is null and i.premio_pedido_id is not null
+        cross join lateral (select public._convite_premio_contas(i.id) as contas) k
+       where i.premio_estado = 'pago' and i.premio_pedido_id is not null
          and (o.id is null or o.status is distinct from 'delivered'
               or o.refund_status is not null or o.refunded_at is not null or o.cancelled_at is not null)
+         and (i.premio_retirado_at is null
+              or (k.contas ->> 'tokens_por_usar')::int > 0
+              or (k.contas ->> 'tokens_devolucao_possivel')::int > 0)
        order by i.premio_avaliado_at desc nulls last
        limit 100
     ) t;
@@ -1031,41 +1042,151 @@ $fn$;
 -- foi reembolsado ou cancelado depois, ou o admin viu fraude). O convite
 -- continua "pago" (ninguém volta a ser pago por ele).
 --
--- 2.a ronda do revisor de dinheiro (06/12/2026): em produção, gastar PARTE de
--- um crédito (consumir_tokens_do_pedido no servidor, consume_tokens na app
--- antiga) marca a linha INTEIRA is_used=true e cria uma linha NOVA com o resto
--- (o "troco"), sem source_order_id; e devolver_tokens_do_pedido devolve numa
--- linha nova (pedido_tokens_gastos.devolvido_token_id). Como o cliente só pode
--- usar metade do valor em tokens, gastar só parte é o caso normal. Por isso o
--- prémio segue-se pela família inteira de cada crédito 'referral-ref-<convite>'
--- e 'referral-inv-<convite>':
---   * troco: mesma pessoa, papel e validade, sem source_order_id, nascido na
---     MESMA transação em que a linha mãe foi gasta (created_at = used_at da
---     mãe) e menor do que ela; se a mãe tem registo em pedido_tokens_gastos, o
---     troco tem de valer exatamente amount - o que lá foi gasto;
+-- 3.a ronda do revisor de dinheiro (06/12/2026): PREFERE NÃO RETIRAR A RETIRAR
+-- MAL. Em produção, gastar PARTE de um crédito marca a linha INTEIRA is_used e
+-- cria uma linha NOVA com o resto (o "troco"), sem source_order_id; e
+-- devolver_tokens_do_pedido devolve numa linha nova. O prémio segue-se pela
+-- "família" de cada crédito 'referral-ref-<convite>' e 'referral-inv-<convite>',
+-- mas SÓ por ligação CERTA, escrita em pedido_tokens_gastos:
+--   * troco: a linha mãe tem registo em pedido_tokens_gastos (gasto pelo
+--     servidor, consumir_tokens_do_pedido); o troco é a ÚNICA linha da mesma
+--     pessoa, papel e validade, sem source_order_id, nascida no instante do
+--     gasto e que vale exatamente amount - o que lá foi gasto. Havendo duas
+--     candidatas iguais, nenhuma é ligada;
 --   * devolução: a linha devolvido_token_id dos gastos da linha mãe.
--- As linhas da família ainda por usar e dentro da validade são O RESTO do
--- prémio e saem TODAS pela função OFICIAL admin_revoke_token_grant (cada linha
--- é só do prémio, por isso sai inteira, sem tirar um token que não seja dele).
--- tokens_ja_gastos = prémio - resto - expirado (o que foi mesmo usado em
--- pedidos); tokens_expirados = resto que já passou a validade (não vale nada,
--- não se mexe). Antes de seguir a família trancam-se as linhas por usar das
--- duas pessoas (FOR UPDATE), as mesmas que um gasto em curso tranca, para um
--- pedido a gastar ao mesmo tempo não partir uma linha a meio da conta.
+-- Uma linha da família gasta SEM registo (consume_tokens da app antiga) não se
+-- segue: o troco dela pode ser de outra linha nascida no mesmo instante (os
+-- tokens do pedido entregue e o prémio nascem no mesmo UPDATE, com a mesma
+-- validade). Esses tokens contam como POR REVER À MÃO (número e lista para o
+-- painel), nunca como gastos nem como retirados, e nada deles sai sozinho.
+-- Sem selo definitivo: cada chamada retira só as linhas da família ainda por
+-- usar e dentro da validade (idempotente) e pode repetir-se quando uma
+-- devolução posterior criar uma linha nova da família. O funil volta a pôr o
+-- convite na lista "a retirar" enquanto houver linhas por usar ou gastos em
+-- pedidos ainda por fechar ("devolução possível").
+-- Tudo sai pela função OFICIAL admin_revoke_token_grant; nada se escreve à mão
+-- em bora_tokens e não há gatilho novo nela (zona protegida).
+
+-- As linhas da família do prémio de um convite, cada uma com a conta dela:
+-- prémio = por_usar + expirado + retirado + gasto + gasto_aberto + por_rever
+create or replace function public._convite_premio_linhas(p_invite_id uuid)
+returns table (token_id uuid, user_id uuid, amount integer, criado_em timestamptz, usado_em timestamptz,
+               por_usar integer, expirado integer, retirado integer, gasto integer,
+               gasto_aberto integer, por_rever integer)
+language sql stable security definer
+set search_path to 'public'
+as $fn$
+  with recursive familia(id) as (
+    select r.id
+      from public.bora_tokens r
+     where r.role = 'client'
+       and r.source_order_id in ('referral-ref-' || p_invite_id::text, 'referral-inv-' || p_invite_id::text)
+    union
+    select x.id
+      from familia a
+      join public.bora_tokens m on m.id = a.id
+      cross join lateral (
+        -- troco certo: só de uma mãe com registo do gasto, e só se for único
+        select c.id
+          from public.bora_tokens c
+         where coalesce(m.is_used, false) and m.used_at is not null
+           and exists (select 1 from public.pedido_tokens_gastos g0 where g0.token_id = m.id)
+           and c.user_id = m.user_id and c.role = m.role and c.expires_at = m.expires_at
+           and c.source_order_id is null and c.created_at = m.used_at and c.id <> m.id
+           and c.amount = m.amount - (select sum(g1.quantidade)::integer from public.pedido_tokens_gastos g1
+                                       where g1.token_id = m.id)
+           and (select count(*) from public.bora_tokens c2
+                 where c2.user_id = m.user_id and c2.role = m.role and c2.expires_at = m.expires_at
+                   and c2.source_order_id is null and c2.created_at = m.used_at and c2.id <> m.id
+                   and c2.amount = c.amount) = 1
+        union all
+        -- devolução de um pedido que gastou a mãe
+        select g2.devolvido_token_id
+          from public.pedido_tokens_gastos g2
+         where g2.token_id = m.id and g2.devolvido_token_id is not null
+      ) x
+  ),
+  l as (
+    select t.id, t.user_id, t.amount, t.created_at, t.used_at, t.expires_at,
+           coalesce(t.is_used, false) as usado,
+           exists (select 1 from public.admin_audit_log a
+                    where a.action = 'tokens_revoke' and a.entity_id = t.user_id
+                      and a.details ->> 'token_id' = t.id::text) as revogado,
+           (select sum(g.quantidade)::integer from public.pedido_tokens_gastos g where g.token_id = t.id) as q
+      from public.bora_tokens t
+     where t.id in (select f.id from familia f)
+  )
+  select l.id, l.user_id, l.amount, l.created_at, l.used_at,
+         -- por usar e dentro da validade: é o que se retira
+         case when not l.usado and l.expires_at > now() then l.amount else 0 end,
+         -- passou a validade (por usar, ou devolução que já chegou expirada)
+         case when not l.usado and l.expires_at <= now() then l.amount else 0 end
+           + coalesce((select sum(g.quantidade)::integer from public.pedido_tokens_gastos g
+                        where g.token_id = l.id and g.devolucao_resultado = 'expirado'), 0),
+         -- retirado pela função oficial (auditoria 'tokens_revoke' desta linha)
+         case when l.usado and l.revogado and l.q is null then l.amount else 0 end,
+         -- gasto com registo num pedido já fechado (entregue ou cancelado)
+         coalesce((select sum(g.quantidade)::integer
+                     from public.pedido_tokens_gastos g
+                     left join public.orders o on o.id = g.order_id
+                    where g.token_id = l.id and g.devolvido_em is null
+                      and (o.status in ('delivered', 'cancelled') or o.cancelled_at is not null)), 0),
+         -- gasto com registo num pedido ainda por fechar (devolução possível)
+         coalesce((select sum(g.quantidade)::integer
+                     from public.pedido_tokens_gastos g
+                     left join public.orders o on o.id = g.order_id
+                    where g.token_id = l.id and g.devolvido_em is null
+                      and not coalesce(o.status in ('delivered', 'cancelled') or o.cancelled_at is not null, false)), 0),
+         -- por rever à mão: gasto sem registo (app antiga), ou troco sem ligação certa
+         case
+           when l.usado and not l.revogado and l.q is null then l.amount
+           when l.usado and l.q is not null and l.amount - l.q > 0
+                and not exists (select 1 from public.bora_tokens c
+                                 where c.id in (select f.id from familia f)
+                                   and c.user_id = l.user_id and c.source_order_id is null
+                                   and c.created_at = l.used_at and c.id <> l.id
+                                   and c.amount = l.amount - l.q)
+             then l.amount - l.q
+           else 0
+         end
+    from l
+   order by l.created_at, l.id;
+$fn$;
+
+-- As contas do prémio de um convite (o que o painel mostra).
+create or replace function public._convite_premio_contas(p_invite_id uuid)
+returns jsonb
+language sql stable security definer
+set search_path to 'public'
+as $fn$
+  select jsonb_build_object(
+           'tokens_premio', coalesce(sum(l.amount) filter (where t.source_order_id is not null), 0),
+           'tokens_por_usar', coalesce(sum(l.por_usar), 0),
+           'tokens_retirados', coalesce(sum(l.retirado), 0),
+           'tokens_gastos', coalesce(sum(l.gasto + l.gasto_aberto), 0),
+           'tokens_devolucao_possivel', coalesce(sum(l.gasto_aberto), 0),
+           'tokens_por_rever', coalesce(sum(l.por_rever), 0),
+           'tokens_expirados', coalesce(sum(l.expirado), 0),
+           'por_rever', coalesce(jsonb_agg(jsonb_build_object(
+                                   'token_id', l.token_id, 'user_id', l.user_id, 'tokens', l.por_rever,
+                                   'linha_tokens', l.amount, 'usado_em', l.usado_em)
+                                 order by l.criado_em, l.token_id)
+                               filter (where l.por_rever > 0), '[]'::jsonb))
+    from public._convite_premio_linhas(p_invite_id) l
+    join public.bora_tokens t on t.id = l.token_id;
+$fn$;
+
 create or replace function public.admin_convite_retirar_premio(p_invite_id uuid, p_motivo text)
 returns jsonb
 language plpgsql security definer
 set search_path to 'public'
 as $fn$
 declare
-  v_inv        public.referral_invites;
-  v_t          record;
-  v_premio     integer := 0;
-  v_retirados  integer := 0;
-  v_expirados  integer := 0;
-  v_linhas     integer := 0;
-  v_ja_gastos  integer;
-  v_res        jsonb;
+  v_inv     public.referral_invites;
+  v_t       record;
+  v_agora   integer := 0;
+  v_linhas  integer := 0;
+  v_res     jsonb;
 begin
   perform public._admin_op_guard();
   if p_invite_id is null then raise exception 'convite_obrigatorio'; end if;
@@ -1077,11 +1198,9 @@ begin
   if v_inv.premio_estado is distinct from 'pago' then
     return jsonb_build_object('estado', 'ignorado', 'motivo', 'nao_foi_pago');
   end if;
-  if v_inv.premio_retirado_at is not null then
-    return jsonb_build_object('estado', 'ignorado', 'motivo', 'ja_retirado');
-  end if;
 
-  -- tranca as linhas por usar das pessoas que receberam o prémio
+  -- tranca as linhas por usar das pessoas que receberam o prémio (as mesmas
+  -- que um gasto em curso tranca), para nada se partir a meio da conta
   perform 1
      from public.bora_tokens t
     where t.role = 'client' and coalesce(t.is_used, false) = false
@@ -1091,58 +1210,30 @@ begin
                                                      'referral-inv-' || v_inv.id::text))
     for update of t;
 
-  select coalesce(sum(r.amount), 0)::integer into v_premio
-    from public.bora_tokens r
-   where r.role = 'client'
-     and r.source_order_id in ('referral-ref-' || v_inv.id::text, 'referral-inv-' || v_inv.id::text);
-
+  -- só sai o que está por usar, dentro da validade e ligado ao prémio com certeza
   for v_t in
-    with recursive familia(id) as (
-      select r.id from public.bora_tokens r
-       where r.role = 'client'
-         and r.source_order_id in ('referral-ref-' || v_inv.id::text, 'referral-inv-' || v_inv.id::text)
-      union
-      select f.id
-        from familia a
-        join public.bora_tokens m on m.id = a.id
-        join public.bora_tokens f
-          on (   -- troco nascido na transação em que a mãe foi gasta
-                 (coalesce(m.is_used, false) and m.used_at is not null
-                  and f.user_id = m.user_id and f.role = m.role
-                  and f.expires_at = m.expires_at and f.source_order_id is null
-                  and f.created_at = m.used_at and f.id <> m.id and f.amount < m.amount
-                  and (not exists (select 1 from public.pedido_tokens_gastos g0 where g0.token_id = m.id)
-                       or f.amount = m.amount - (select sum(g1.quantidade)::integer
-                                                   from public.pedido_tokens_gastos g1
-                                                  where g1.token_id = m.id)))
-              -- devolução de um pedido que gastou a mãe
-              or f.id in (select g2.devolvido_token_id from public.pedido_tokens_gastos g2
-                           where g2.token_id = m.id and g2.devolvido_token_id is not null))
-    )
-    select t.id, t.amount, (t.expires_at <= now()) as expirado
-      from public.bora_tokens t
-     where t.id in (select id from familia)
-       and coalesce(t.is_used, false) = false
-     order by t.created_at, t.id
+    select l.token_id, l.por_usar from public._convite_premio_linhas(v_inv.id) l where l.por_usar > 0
   loop
+    perform public.admin_revoke_token_grant(v_t.token_id, 'convite ' || v_inv.id::text || ': ' || trim(p_motivo));
+    v_agora := v_agora + v_t.por_usar;
     v_linhas := v_linhas + 1;
-    if v_t.expirado then
-      v_expirados := v_expirados + v_t.amount;
-    else
-      perform public.admin_revoke_token_grant(v_t.id, 'convite ' || v_inv.id::text || ': ' || trim(p_motivo));
-      v_retirados := v_retirados + v_t.amount;
-    end if;
   end loop;
 
-  v_ja_gastos := greatest(v_premio - v_retirados - v_expirados, 0);
-  v_res := jsonb_build_object('estado', 'retirado', 'tokens_premio', v_premio,
-                              'tokens_retirados', v_retirados,
-                              'tokens_ja_gastos', v_ja_gastos,
-                              'tokens_expirados', v_expirados,
-                              'linhas_retiradas', v_linhas,
-                              'motivo', trim(p_motivo));
+  v_res := public._convite_premio_contas(v_inv.id) || jsonb_build_object(
+             'estado', case when v_linhas > 0 or v_inv.premio_retirado_at is null then 'retirado' else 'nada_a_retirar' end,
+             'tokens_retirados_agora', v_agora,
+             'linhas_retiradas', v_linhas,
+             'motivo', trim(p_motivo));
+  if v_linhas = 0 and v_inv.premio_retirado_at is not null then
+    return v_res;   -- nada de novo: não se escreve outra retirada
+  end if;
+  -- o histórico das retiradas (soma em tokens_retirados), não um selo final
   update public.referral_invites
-     set premio_retirado_at = now(), premio_retirado_detalhe = v_res
+     set premio_retirado_at = now(),
+         premio_retirado_detalhe = (v_res - 'por_rever')
+           || jsonb_build_object('historico',
+                coalesce(premio_retirado_detalhe -> 'historico', '[]'::jsonb)
+                || jsonb_build_array(jsonb_build_object('em', now(), 'tokens', v_agora, 'motivo', trim(p_motivo))))
    where id = v_inv.id;
   perform public.log_admin_action('convite_retirar_premio'::text, 'referral_invite'::text, v_inv.id::text, v_res);
   return v_res;
@@ -1162,12 +1253,15 @@ revoke all on function public._convite_registar_aparelho(uuid, text) from public
 revoke all on function public._convite_marcar(uuid, text, text, text) from public, anon, authenticated;
 revoke all on function public._convite_mesmo_sitio(numeric, numeric, text, numeric, numeric, text, integer) from public, anon, authenticated;
 revoke all on function public._convite_avaliar(uuid, text) from public, anon, authenticated;
+revoke all on function public._convite_premio_linhas(uuid) from public, anon, authenticated;
+revoke all on function public._convite_premio_contas(uuid) from public, anon, authenticated;
 revoke all on function public.fn_referral_reward_on_first_delivery() from public, anon, authenticated;
 grant execute on function public._convite_cfg_int(text), public._convite_tel_norm(text),
   public._convite_hash(text), public._convite_codigo_norm(text), public._convite_aparelho_hash(text),
   public._convite_valores(), public._convite_registar_aparelho(uuid, text),
   public._convite_marcar(uuid, text, text, text), public._convite_avaliar(uuid, text),
-  public._convite_mesmo_sitio(numeric, numeric, text, numeric, numeric, text, integer) to service_role;
+  public._convite_mesmo_sitio(numeric, numeric, text, numeric, numeric, text, integer),
+  public._convite_premio_linhas(uuid), public._convite_premio_contas(uuid) to service_role;
 
 revoke all on function public.client_register_with_referral(text) from public, anon;
 grant execute on function public.client_register_with_referral(text) to authenticated, service_role;

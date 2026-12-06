@@ -68,6 +68,8 @@ select prova.ok(to_regprocedure('public._convite_avaliar(uuid,text)') is null
             and to_regprocedure('public.convite_regras()') is null
             and to_regprocedure('public.admin_convite_aprovar(uuid,text)') is null
             and to_regprocedure('public.admin_convite_retirar_premio(uuid,text)') is null
+            and to_regprocedure('public._convite_premio_linhas(uuid)') is null
+            and to_regprocedure('public._convite_premio_contas(uuid)') is null
             and to_regprocedure('public._convite_mesmo_sitio(numeric,numeric,text,numeric,numeric,text,integer)') is null
             and to_regclass('public.referral_antifraude') is null
             and to_regclass('public.referral_aparelhos') is null

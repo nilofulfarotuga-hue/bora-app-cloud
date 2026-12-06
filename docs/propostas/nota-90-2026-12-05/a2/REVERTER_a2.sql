@@ -120,6 +120,8 @@ commit;
 -- drop function if exists public.admin_convite_reavaliar(uuid);
 -- drop function if exists public.admin_convite_aprovar(uuid, text);
 -- drop function if exists public.admin_convite_retirar_premio(uuid, text);
+-- drop function if exists public._convite_premio_contas(uuid);
+-- drop function if exists public._convite_premio_linhas(uuid);
 -- drop function if exists public._convite_mesmo_sitio(numeric, numeric, text, numeric, numeric, text, integer);
 -- drop function if exists public.admin_convites_funil(integer);
 -- drop function if exists public.convite_meu_estado(text);

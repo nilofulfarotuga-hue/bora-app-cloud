@@ -64,6 +64,14 @@ Map<String, dynamic> _funil() => {
           'convidado': 'Bea',
           'tokens_convida': 1000,
           'tokens_amigo': 1000,
+          'retirado_em': null,
+          'tokens_premio': 2000,
+          'tokens_por_usar': 1000,
+          'tokens_retirados': 0,
+          'tokens_gastos': 1000,
+          'tokens_devolucao_possivel': 1000,
+          'tokens_por_rever': 0,
+          'tokens_expirados': 0,
         },
       ],
     };
@@ -102,8 +110,13 @@ void main() {
             retirados.add((id, m));
             return {
               'estado': 'retirado',
+              'tokens_premio': 2000,
               'tokens_retirados': 1000,
-              'tokens_ja_gastos': 1000,
+              'tokens_retirados_agora': 1000,
+              'tokens_gastos': 1000,
+              'tokens_devolucao_possivel': 1000,
+              'tokens_por_rever': 0,
+              'tokens_expirados': 0,
             };
           },
           exportar: (a, c, l) async => exportados.add((a, c, l)),
@@ -162,6 +175,10 @@ void main() {
     await abrir(tester);
     expect(find.textContaining('Pedido P-77: reembolsado · 2000 tokens pagos'),
         findsOneWidget);
+    expect(
+        find.textContaining(
+            'Retirados 0 · Gastos 1000 (1000 em pedido ainda aberto: podem voltar) · Por usar 1000 (de 2000 tokens do prêmio)'),
+        findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('convite-retirar-i-reemb')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Cancelar'));
@@ -174,8 +191,41 @@ void main() {
     expect(retirados, [('i-reemb', 'pedido reembolsado')]);
     expect(
         find.text(
-            'Prêmio retirado: 1000 tokens. 1000 tokens já tinham sido gastos e não voltam.'),
+            'Prêmio retirado: saíram 1000 tokens agora. Retirados 1000 · Gastos 1000 (1000 em pedido ainda aberto: podem voltar) (de 2000 tokens do prêmio). Se esse pedido for cancelado e os tokens voltarem, o convite volta para a lista: retire de novo.'),
         findsOneWidget);
+  });
+
+  test('tokens usados sem registro certo ficam por rever, nunca retirados',
+      () {
+    final aviso = resumoRetiradaPtBr({
+      'estado': 'retirado',
+      'tokens_premio': 2000,
+      'tokens_retirados': 1000,
+      'tokens_retirados_agora': 1000,
+      'tokens_gastos': 0,
+      'tokens_devolucao_possivel': 0,
+      'tokens_por_rever': 1000,
+      'tokens_expirados': 0,
+    });
+    expect(
+        aviso,
+        'Prêmio retirado: saíram 1000 tokens agora. Retirados 1000 · Gastos 0 · Por rever à mão 1000 (de 2000 tokens do prêmio). '
+        '1000 tokens foram usados sem registro certo (app antiga): não dá para saber o que é do prêmio, então nada disso foi retirado. Confira à mão.');
+  });
+
+  test('retirar de novo sem nada novo: nada para retirar, com as contas', () {
+    expect(
+        resumoRetiradaPtBr({
+          'estado': 'nada_a_retirar',
+          'tokens_premio': 2000,
+          'tokens_retirados': 2000,
+          'tokens_retirados_agora': 0,
+          'tokens_gastos': 0,
+        }),
+        'Nada para retirar agora. Retirados 2000 · Gastos 0 (de 2000 tokens do prêmio).');
+    expect(
+        resumoRetiradaPtBr({'estado': 'ignorado', 'motivo': 'nao_foi_pago'}),
+        'Nada mudou: esse convite não foi pago.');
   });
 
   testWidgets('Exportar (CSV) leva o funil por pessoa e o que acompanhar',

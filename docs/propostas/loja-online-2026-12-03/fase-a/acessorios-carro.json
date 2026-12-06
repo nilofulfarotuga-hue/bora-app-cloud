@@ -1,0 +1,377 @@
+{
+ "slug": "acessorios-carro",
+ "subcategorias": {
+  "organizacao-carro": [
+   {
+    "pid": "8ACBE6D4-4759-4CF7-A5F7-46B84DD9B3A9",
+    "nome": "Car Organizer Box Caddy Catcher PU Leather Seat Gap Storage Bag",
+    "listed": 1388,
+    "preco": "0.88 -- 4.56",
+    "tamanhos": false
+   },
+   {
+    "pid": "1402082115910242304",
+    "nome": "Modified Seat Gap Rod Seat Gap Filling Strip",
+    "listed": 998,
+    "preco": "1.85",
+    "tamanhos": false
+   },
+   {
+    "pid": "FEE5E8A0-B361-45F1-AF3C-B456DA84B7B5",
+    "nome": "Car Trash Can",
+    "listed": 914,
+    "preco": "4.21",
+    "tamanhos": false
+   },
+   {
+    "pid": "1680054811196133376",
+    "nome": "Car Seat Leak-proof Gap Strip",
+    "listed": 320,
+    "preco": "0.72 -- 1.27",
+    "tamanhos": false
+   },
+   {
+    "pid": "A3FF50AC-638C-4834-8627-36FBDDCB3EA5",
+    "nome": "Car Seat Gap Storage Box",
+    "listed": 287,
+    "preco": "2.41 -- 4.93",
+    "tamanhos": false
+   },
+   {
+    "pid": "590043A0-2D78-4366-863B-E7688D9E8E33",
+    "nome": "Car Seat Gap Filler Pocket",
+    "listed": 226,
+    "preco": "5.12 -- 10.12",
+    "tamanhos": false
+   },
+   {
+    "pid": "1443134217344126976",
+    "nome": "Car Trunk Organizer Foldable Cover Heavy Duty Collapsible Car Trunk Storage Box Car Cargo Trunk Bag With Lid For Sedan SUV",
+    "listed": 190,
+    "preco": "15.47 -- 17.03",
+    "tamanhos": true
+   },
+   {
+    "pid": "1739517848013250560",
+    "nome": "Folding Storage Car Trash Can",
+    "listed": 183,
+    "preco": "0.64",
+    "tamanhos": false
+   },
+   {
+    "pid": "1582920163937234944",
+    "nome": "Cute Astronaut Car Trash Can",
+    "listed": 166,
+    "preco": "6.08 -- 7.41",
+    "tamanhos": false
+   },
+   {
+    "pid": "0A922ED3-0798-406E-AF31-1EA4993E7E52",
+    "nome": "Universal Car Storage Organizer Trunk Toys Food Storage Box",
+    "listed": 143,
+    "preco": "2.89",
+    "tamanhos": false
+   },
+   {
+    "pid": "A93A06C1-148F-45F7-9662-0286761DADA7",
+    "nome": "Waterproof folding trash can for car",
+    "listed": 112,
+    "preco": "3.81",
+    "tamanhos": false
+   },
+   {
+    "pid": "2601070805371634200",
+    "nome": "Oxford Cloth Foldable Bin Trunk Organizer Car Tailgate Storage Box",
+    "listed": 43,
+    "preco": "2.96",
+    "tamanhos": false
+   }
+  ],
+  "conforto-carro": [
+   {
+    "pid": "30DDEDD0-A40A-4C21-A93A-59081F02BAE3",
+    "nome": "Car universal seat cover",
+    "listed": 572,
+    "preco": "6.04",
+    "tamanhos": false
+   },
+   {
+    "pid": "EF6D7863-BBFA-4152-8B7A-59CF819D9A92",
+    "nome": "Non-slip car silicone steering wheel cover GM silicone steering wheel handle set Steering wheel silicone cover",
+    "listed": 481,
+    "preco": "2.8",
+    "tamanhos": false
+   },
+   {
+    "pid": "12BE473D-D5D1-4685-9A2F-1B274A692FC3",
+    "nome": "Car plush steering wheel cover",
+    "listed": 274,
+    "preco": "1.95 -- 3.10",
+    "tamanhos": false
+   },
+   {
+    "pid": "4D77CC4A-C1BF-47DF-962E-FFA7BF490916",
+    "nome": "Car headrest and neck pillow",
+    "listed": 267,
+    "preco": "9.63",
+    "tamanhos": false
+   },
+   {
+    "pid": "2A8B35C5-AFF5-4C74-9548-75C60CA174C1",
+    "nome": "Car seat cover seat cushion pu leather seat cover",
+    "listed": 266,
+    "preco": "19.99",
+    "tamanhos": false
+   },
+   {
+    "pid": "91DF9B9D-EFF1-463A-91FE-6749C8B83D73",
+    "nome": "Steering wheel cover",
+    "listed": 262,
+    "preco": "0.72",
+    "tamanhos": false
+   },
+   {
+    "pid": "D1319BD7-94DA-403F-92E1-0E7655461BDF",
+    "nome": "Car headrest neck pillow car pillow",
+    "listed": 228,
+    "preco": "1.56 -- 12.23",
+    "tamanhos": false
+   },
+   {
+    "pid": "1365247070897836032",
+    "nome": "Linen Car Seat Cover Four-Season Universal Seat Cover",
+    "listed": 217,
+    "preco": "21.81",
+    "tamanhos": false
+   },
+   {
+    "pid": "1437600391234719744",
+    "nome": "Office Seat Cushion Lumbar Cushion Lumbar Cushion Car",
+    "listed": 187,
+    "preco": "2.49 -- 2.57",
+    "tamanhos": false
+   },
+   {
+    "pid": "1472837261220515840",
+    "nome": "Memory Foam Car Headrest Neck Pillow Car Seat Headrest Cushion",
+    "listed": 183,
+    "preco": "4.14",
+    "tamanhos": false
+   },
+   {
+    "pid": "A5651E48-DC5D-4728-ABEF-6C88CCD904D8",
+    "nome": "Leather steering wheel cover",
+    "listed": 161,
+    "preco": "8.89",
+    "tamanhos": false
+   },
+   {
+    "pid": "1431865852587806720",
+    "nome": "Car Seat Cushion Car Seat Cushion Short Massage Bevel Gel Single Seat",
+    "listed": 107,
+    "preco": "6.52",
+    "tamanhos": false
+   }
+  ],
+  "limpeza-carro": [
+   {
+    "pid": "B7BD3459-FC0C-4E52-8BA5-E99A5BC2361D",
+    "nome": "Magic Cleaning Gel",
+    "listed": 684,
+    "preco": "0.19 -- 1.36",
+    "tamanhos": false
+   },
+   {
+    "pid": "9ADD5FDA-6BB5-44FC-ABE5-7EC5DE53B013",
+    "nome": "Microfiber Car Wash Towel Absorbent Car Supplies Cleaning Cloth",
+    "listed": 556,
+    "preco": "0.78 -- 6.86",
+    "tamanhos": true
+   },
+   {
+    "pid": "668B9E2A-899C-4C61-B0ED-72F309C6E49C",
+    "nome": "Car Detailing Microfiber Towel",
+    "listed": 441,
+    "preco": "1.60 -- 7.77",
+    "tamanhos": true
+   },
+   {
+    "pid": "1693199902202933248",
+    "nome": "Car Cleaning Soft Gel Car Multifunction Air Outlet",
+    "listed": 345,
+    "preco": "0.20 -- 0.86",
+    "tamanhos": false
+   },
+   {
+    "pid": "1384745741825740800",
+    "nome": "Car Supplies Car Wash Towel Microfiber Nano car Wash Towel Large  Car Wash Towel",
+    "listed": 311,
+    "preco": "0.45 -- 11.19",
+    "tamanhos": true
+   },
+   {
+    "pid": "1742374712895868928",
+    "nome": "Microfiber Thickened Car Wash Cleaning Towel Beauty Salon Bath Towels",
+    "listed": 264,
+    "preco": "1.55 -- 2.28",
+    "tamanhos": true
+   },
+   {
+    "pid": "2407200305291611900",
+    "nome": "Towel Microfiber Car Beauty Car Towel Not Easy To Shed Hair Thickened Absorbent Seamless Car Cleaning Cloth",
+    "listed": 228,
+    "preco": "0.46 -- 15.54",
+    "tamanhos": true
+   },
+   {
+    "pid": "2409020151551624600",
+    "nome": "Car Cleaning Gel",
+    "listed": 217,
+    "preco": "0.80 -- 2.66",
+    "tamanhos": false
+   },
+   {
+    "pid": "2411220225401600600",
+    "nome": "Multifunctional Soft Gel Supplies For Interior Universal Dust Removal Dust Cleaning Car Mud Sticky Ash Artifact",
+    "listed": 204,
+    "preco": "0.25 -- 13.27",
+    "tamanhos": false
+   },
+   {
+    "pid": "1499234883501953024",
+    "nome": "Braid Cloth Microfiber Rag Car Wash Towel",
+    "listed": 168,
+    "preco": "2.16 -- 16.40",
+    "tamanhos": true
+   },
+   {
+    "pid": "1705129279253651456",
+    "nome": "Microfiber Absorbent Car Wash Towel",
+    "listed": 166,
+    "preco": "0.98 -- 2.94",
+    "tamanhos": true
+   },
+   {
+    "pid": "1593601898211454976",
+    "nome": "Microfiber Waffle Car Cleaning Towel",
+    "listed": 100,
+    "preco": "0.68 -- 2.68",
+    "tamanhos": true
+   }
+  ],
+  "inverno-sol": [
+   {
+    "pid": "1422487068914880512",
+    "nome": "Foldable Car Windshield Sun Shade Umbrella UV Protection Heat Insulation Parasol Auto Front Window Cover Interior Protector Summer Gadgets",
+    "listed": 3202,
+    "preco": "2.66 -- 7.78",
+    "tamanhos": true
+   },
+   {
+    "pid": "8642783D-86D7-4C86-8671-DEEB6BC48F7B",
+    "nome": "Car snow block front windshield antifreeze cover winter front gear snowboard windshield snow cover frost guard",
+    "listed": 2018,
+    "preco": "1.11 -- 17.31",
+    "tamanhos": true
+   },
+   {
+    "pid": "3310E47E-D133-46D7-B86A-621F80CFBC2F",
+    "nome": "4Size Automatic Telescopic Adjustable Sun Shade Board Sun Protection Cars Trucks Front Windshield Sun Umbrella Board Car Curtain",
+    "listed": 391,
+    "preco": "3.42 -- 25.74",
+    "tamanhos": true
+   },
+   {
+    "pid": "1399657681203105792",
+    "nome": "Car Sun Shade Cover Auto Sunshade Covers Interior Winscreen Front Windshield Sun UV Protector Windscreen Parasol Car Sunshade",
+    "listed": 201,
+    "preco": "3.65",
+    "tamanhos": false
+   },
+   {
+    "pid": "1608362738978402304",
+    "nome": "Front Windshield Cover Half Cover Car Clothing Snow Shield",
+    "listed": 185,
+    "preco": "1.90 -- 9.51",
+    "tamanhos": true
+   },
+   {
+    "pid": "42FFEC64-C6AF-4A74-92FE-C188A582882E",
+    "nome": "Car Windshield Snow Cover Ice Removal Wiper Visor Protector",
+    "listed": 155,
+    "preco": "2.58 -- 9.64",
+    "tamanhos": true
+   },
+   {
+    "pid": "1382632928298799104",
+    "nome": "Car front windshield cover winter frost and snow shield car window antifreeze cover snow shield",
+    "listed": 154,
+    "preco": "1.59",
+    "tamanhos": false
+   },
+   {
+    "pid": "1439778570212872192",
+    "nome": "Car Covers Car Windscreen Cover Anti Snow Frost Ice Windshield Dust Protector Heat Sun Shade Ice Large Snow Dust Protector",
+    "listed": 122,
+    "preco": "1.92",
+    "tamanhos": false
+   },
+   {
+    "pid": "1384458237524447232",
+    "nome": "Retractable Windshield Sun Shade for Car Windshield Sunshades Blocks UV Rays Sun Visor Protector for Auto Keep Vehicle Cool",
+    "listed": 64,
+    "preco": "3.79 -- 5.96",
+    "tamanhos": true
+   },
+   {
+    "pid": "1605750170052997120",
+    "nome": "Car Snow Plough Shovel Ice Snow Scraper Skis Winter Defrost Car Four-in-one",
+    "listed": 40,
+    "preco": "2.47 -- 2.84",
+    "tamanhos": false
+   },
+   {
+    "pid": "1457971958443544576",
+    "nome": "Automotive Snow Removal Ice Shovel Winter Beef Tendon Scraper",
+    "listed": 40,
+    "preco": "0.4",
+    "tamanhos": false
+   },
+   {
+    "pid": "1485541716651020288",
+    "nome": "Car Retractable Snow Brush Ice Scraper",
+    "listed": 39,
+    "preco": "2.43",
+    "tamanhos": false
+   }
+  ]
+ },
+ "fora": [
+  "termo 'car seat back organizer' — a CJ devolveu só autocolantes, luzes e lixo; nenhum organizador de banco aproveitável",
+  "1803978693954916352 — organizador entre bancos com productType 4",
+  "1835544431173718016 — organizador de mala productType 5 (stock EUA pequeno)",
+  "2102878797055430657 / 2102881675622408194 / 2103592210709278722 — productType 5, caros, stock 80-100",
+  "4707073C-65A9-4DAD-BF46-0BD76D4C159C — suporte fixo de mala, não é organizador claro",
+  "1439533191789678592 — 'trolley suitcase', nome confuso",
+  "2408210514041612100 — almofada ventilada 12V (eletrónica)",
+  "1473182283337961472 — almofada aquecida 12V (eletrónica)",
+  "2DB96944-391A-43B3-BC3F-5CD106B93119 — almofada/manta elétrica aquecida",
+  "1477525372290600960 — capa de banco aquecida (eletrónica)",
+  "2609120141061625800 — capa de volante aquecida (eletrónica)",
+  "20097447-3204-4CB6-9513-4880D690B41C / CBBD9CB1-DC91-412F-8C0E-66804156782C — almofada de cadeirinha de criança (segurança)",
+  "3236B815-1464-4206-A8E8-C3A6D0B0E901 — capa de cinto de segurança (peça de segurança)",
+  "1637746799966433280 — pacote de capas 94-138 USD, provavelmente por modelo",
+  "1356435828657754112 / 1437012635504742400 / 2604170851021603900 — capas/almofadas para cães, fora do tipo",
+  "2611020136111635800 — capa de banco universal mas listedNum 5",
+  "2114435780310712321 / 2099778828215816193 / 2105394097455738882 / 2103605384297230337 / 2118368250991939586 — gel productType 5",
+  "2089238624416071682 / 2089539360415174657 / 2089552776908496898 — gel doméstico, não é de carro",
+  "2115326597038419969 — escova de lavagem productType 5, stock 13 (não havia escovas boas na recolha)",
+  "1723606424485367808 / 2612020136161621900 / 1734893225929875456 — raspadores elétricos/sem fios",
+  "1460872469639467008 — raspador 'heating' (aquecido)",
+  "1985527539612286977 / 2125485743000444929 / 2098338562851438593 / 2098318946680209410 / 2125487688200138754 — para-sóis para modelo de marca (Chevy, Mercedes, Honda, Nissan, Toyota)",
+  "1579092367998078976 / 1983827178997977089 / 1972553503569797122 / 2112883356852797441 — productType 5",
+  "1971110316050874370 / 1990599054458003457 / 1982998269331423234 — luva raspador productType 5",
+  "car handheld vacuum cleaner — termo inteiro fora (aspiradores = eletrónica)",
+  "E8D534BE / C2BDC4CF / 6EF15FD3 / 29F15459 — luzes LED (eletrónica)"
+ ]
+}

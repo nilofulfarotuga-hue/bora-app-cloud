@@ -1367,6 +1367,7 @@ const Set<String> kInterruptoresApp = <String>{
   // nota-90 B0.1 (05/12/2026): visual novo (v2) e escolha claro/escuro no Perfil.
   'feature_visual_v2',
   'feature_modo_escuro',
+  'feature_apple_pay', // 06/12/2026 (nota-90 b1): Apple Pay na folha do cartão (iPhone)
 };
 
 /// [nota-90 B0.1 · 05/12/2026] Explicação em PT-BR dos dois interruptores do

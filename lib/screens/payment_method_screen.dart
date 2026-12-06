@@ -8,7 +8,6 @@ import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../auth/auth_store.dart';
-import '../config/app_colors.dart';
 import '../config/app_spacing.dart';
 import '../config/business_rules.dart' show BRTokens;
 import '../models/order_model.dart';
@@ -23,6 +22,8 @@ import '../services/card_wallet_service.dart';
 import '../services/complemento_morada.dart';
 import '../services/fatura_nif_service.dart';
 import '../services/substituicao_service.dart';
+import '../services/presente_service.dart';
+import '../widgets/presente_pedido.dart';
 import '../widgets/substituicao_seletor.dart';
 import '../services/interruptores_app.dart';
 import '../services/limite_dinheiro_service.dart';
@@ -49,6 +50,7 @@ import '../widgets/valor_com_risco.dart';
 import '../l10n/tr.dart';
 import '../widgets/mbway_espera_pedido_dialog.dart';
 import '../utils/euros.dart';
+import '../widgets/promessa_entrega_widgets.dart';
 import 'complete_profile_screen.dart' show garantirContactoDoCliente;
 import '../config/bora_tema.dart';
 
@@ -841,6 +843,17 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen>
                                   ),
                         ),
                         const SizedBox(height: 12),
+                        // nota-90 · B15: a promessa de entrega (a mesma da
+                        // lista, da loja e do carrinho). Sem TEMPOS JUSTOS
+                        // ligados não desenha nada.
+                        if (!isErrand &&
+                            !cartStore.isTakeaway &&
+                            !AgendarPedidoEstado.instance
+                                .escolhaPara(cartStore.vendorRestaurantId))
+                          LinhaPromessaEntrega(
+                            restaurantId: cartStore.vendorRestaurantId,
+                            cliente: cartStore.deliveryLocation,
+                          ),
                         // FAVORES (errand) — breakdown do favor: SEM subtotal €0,
                         // SEM entrega €2,50, SEM taxa de serviço/15%.
                         if (isErrand) ...[
@@ -1169,6 +1182,9 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen>
                   lojaParceira: cartStore.isPartnerStore,
                   favorComLista: cartStore.errandSession?.hasPurchase ?? false,
                 ),
+                // nota-90 B14 (05/12/2026): "É um presente" — só restaurantes
+                // e lojas, desligado por defeito. Não mexe no preço.
+                PresenteCheckoutCartao(serviceType: cartStore.serviceType),
                 // C1 — nota opcional para o estafeta (liga ao customerNotes).
                 if (!widget.notaNoCarrinho)
                   CustomerNoteField(
@@ -1371,9 +1387,9 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen>
       Navigator.of(context).popUntil((route) => route.isFirst);
     }
     if (cancelFalhou) {
-      messenger.showSnackBar(SnackBar(
-        duration: const Duration(seconds: 6),
-        content: const Text(
+      messenger.showSnackBar(const SnackBar(
+        duration: Duration(seconds: 6),
+        content: Text(
             'Não conseguimos cancelar o pedido por falta de rede. Vê em "Pedidos" e cancela-o lá se ainda aparecer.'),
       ));
     }
@@ -1569,6 +1585,15 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen>
                   .tr),
           backgroundColor: Colors.red,
         ),
+      );
+      return;
+    }
+    // nota-90 B14: "É um presente" ligado mas com um dado em falta — avisa-se
+    // ANTES de cobrar (o cliente corrige ou desliga). Não toca no pedido.
+    final erroPresente = PresenteService.instance.erroPendente;
+    if (erroPresente != null) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(erroPresente), backgroundColor: Colors.red),
       );
       return;
     }
@@ -2046,6 +2071,9 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen>
     // depois de o pedido ter id real) leva a escolha "se faltar um produto".
     // Sem escolha, ou com o interruptor desligado, não faz nada.
     SubstituicaoService.instance.gravarPendenteEmSegundoPlano(orderId);
+    // nota-90 B14: o mesmo gancho leva os dados do presente (se o cliente
+    // marcou "É um presente"). Falhar aqui nunca perde o pedido.
+    PresenteService.instance.gravarPendenteEmSegundoPlano(orderId);
     if (orderId == null || fatura == null) return;
     FaturaNifService.instance
         .pedirEmSegundoPlano(orderId, nif: fatura.nif, nome: fatura.nome);

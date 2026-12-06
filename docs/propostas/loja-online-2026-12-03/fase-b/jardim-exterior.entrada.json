@@ -1,0 +1,1022 @@
+{
+ "numero": 13,
+ "cambio": 0.95,
+ "nicho": {
+  "slug": "jardim-exterior",
+  "nome": "Jardim e exterior",
+  "ordem": 150
+ },
+ "subcategorias": [
+  {
+   "slug": "rega",
+   "nome": "Rega",
+   "ordem": 10
+  },
+  {
+   "slug": "ferramentas",
+   "nome": "Ferramentas",
+   "ordem": 20
+  },
+  {
+   "slug": "vasos",
+   "nome": "Vasos",
+   "ordem": 30
+  },
+  {
+   "slug": "aves",
+   "nome": "Aves",
+   "ordem": 40
+  }
+ ],
+ "cabecalho": [
+  "ESCOLHA: 34 dos 36 pids da fase A (rega 7 (6 desligados), ferramentas 9 (3 desligados), vasos 9 (8 desligados), aves 9 (2 desligados)); 15 ligados, 19 desligados. Público (ordem do Danilo de 04/12). Variante = a 1.ª da CJ, salvo 1 trocada (mangueira extensível 1400650536222593024: Black-50ft-EU em vez de Black-50ft-US, por o encaixe americano não servir cá).",
+  "FORA (2): regador de aço 1386992372705005568 (a ficha traz uma marca no campo 'Brand'); mangueira metálica de 30 m 2411010158591625400 (ficha quase vazia, só 'Material: Stainless steel', 4,9 kg, e repete a mangueira metálica 1506155776640036864). Já fora na fase A: luvas (EPI) e luzes solares/LED (CE). Nada elétrico, solar, a pilha, com LED ou com bomba; sem temporizadores de rega, fontes, adubos, pesticidas, herbicidas, repelentes, sementes nem comida para aves; nenhuma marca no nome ou na ficha dos que ficaram.",
+  "DESLIGADOS (19): rega 5: agulheta 2603240651381611900 (sem medidas nem encaixe), mangueira metálica 1506155776640036864 (rosca europeia ou americana por confirmar; a embalagem diz 30,5 m para a variante de 7,5 m), mangueiras extensíveis A8EC0706 e 1400650536222593024 (falta o material do tubo: a ficha só diz o da pistola e das peças de alumínio), aspersor AB05D43B (ficha curta: não diz como liga); ferramentas 1: etiquetas de PVC 12FC11A9 (não diz quantas traz); vasos 7: bolsa de feltro 5DB675D3 (têxtil sem composição das fibras, Reg. (UE) 1007/2011, e sem medidas), vasos 19FBEEB1, 1641962352776056832 e 2409070701311625000 (sem medidas, como no C10), e pelo refinador o suporte de tubos de vidro 1450026393353195520 (não diz quantos tubos traz), o vaso de pinho 1642335409139093504 (3 cm de espessura, não diz se traz recipiente) e o vaso de 7 cm 400A1B88 (preço por confirmar: 14,96 € por um vaso de 0,35 USD, e não diz quantos traz); aves 2: casinha 1411202117389127680 (sem medidas e sem se saber se é ninho ou enfeite) e, pelo refinador, o comedouro em gota 0901307E (ficha de 'pet bowl': uso por confirmar, gaiola ou jardim). Nenhum espera certificado CE: nada elétrico entrou. Com os portes reais (05/12), 3 acima de 50 €, preço por confirmar: regador 1368365174125367296 (52,82 €), vaso comprido 1369589512036028416 (54,94 €), tesoura corta-ramos 1585093969111953408 (59,74 €). Produção (Claude.ai, 05/12 08:05, e2e_log 22944): ao ver as fotos desligou a tesoura dourada 1395705459947737088, 'marca na foto' (YINLONGDAO YLD-B0407 na lâmina).",
+  "REFINADOR (04/12): 19 ligados (eram 23) com os portes estimados; 16 depois dos portes reais de 05/12; 15 depois das fotos (05/12 08:05); 4 desligados a mais (suporte de tubos 1450026393353195520 e vaso de pinho 1642335409139093504 por conteúdo, vaso de 7 cm 400A1B88 por preço, comedouro em gota 0901307E por uso); textos acertados em 10 (regador C66FC092, tesoura 1427830944521392128 e mangueira desligada 1506155776640036864 sem 'inoxidável', que pede prova; tesoura 1418832910781386752 'fecho de segurança', etiquetas 1365916124931297280 com a medida da ficha, almofada 1749828336207007744 sem 'espuma', vasos 1369589512036028416 e 1452831716057157632 e comedouro 1481087848420610048 com 'segundo o fornecedor', comedouro CE935ACD sem a medida duvidosa); na rega, nenhum desligado tinha o dado em falta no texto, nas chaves das variantes ou no SKU: fica com 1 ligado em 7.",
+  "PORTES: 33 com os portes reais da CJ para PT (api_portes: o método mais barato que chega em 20 dias ou menos, ordem da Claude.ai de 04/12 09:33); 1 estimados (variante que não é a 1.ª ou sem portes)",
+  "ARMAZÉM: a ficha da CJ não traz stock por país; a api_portes calcula sempre a sair da China, por isso todos contam como China (3 € de direitos, 7 a 17 dias; 7 a 18 quando o método da CJ leva até 16 dias)"
+ ],
+ "lista_intro": [],
+ "lista_fim": [
+  "## Antes de abrir",
+  "- Ligados: 15 (rega 1, ferramentas 6, vasos 1, aves 7). Rega fica só com o regador de 1,2 L: a fase A só trouxe 9, as mangueiras, a agulheta e o aspersor não trazem o encaixe nem o material (não se inventou), e o regador de 1,5 L passa de 50 € com os portes reais. Vasos fica só com o vaso de pendurar: os outros esperam medidas, conteúdo ou composição, e o vaso comprido passa de 50 €.",
+  "- Portes: 33 reais da api_portes do jardim (05/12, md5 b811b30ad93e2b6b42b2abce89a2230f, todos a sair da China; o método mais barato que chega em 20 dias ou menos); 1 por estimativa, a mangueira 1400650536222593024 (desligada), por não ser a 1.ª variante.",
+  "- Mangueiras (desligadas): pedir ao fornecedor o material do tubo das 2 extensíveis (A8EC0706, 1400650536222593024) e o tipo de rosca/encaixe (europeu 3/4\" BSP ou americano) das 3; a metálica 1506155776640036864 diz torneira de 1,91 cm e a embalagem fala em 30,5 m para a variante de 7,5 m. Não se escreveu nada sobre água de beber.",
+  "- Ferramentas de corte ligadas (3 tesouras: 1414515508748881920, 1427830944521392128, 1418832910781386752; a dourada 1395705459947737088 desligada a 05/12 por marca na foto; a corta-ramos 1585093969111953408 ficou desligada a 05/12, preço acima de 50 €): todas com o aviso 'Lâmina afiada: guardar fora do alcance das crianças.'. A ficha da 1414515508748881920 nomeia um revestimento de marca registada: escreveu-se só 'revestimento antiaderente'. Onde a ficha diz 'stainless steel' (tesoura 1427830944521392128, bico do regador C66FC092, mangueira metálica desligada) escreveu-se só 'aço': 'inoxidável' pede prova.",
+  "- Ver as fotos dos ligados (daqui a CJ dá 403): marcas ou logótipos nas tesouras e nos comedouros; a cor da tesoura de lâmina fina 1427830944521392128 (variante única 'As shown': o texto não diz cor). Nos desligados: quantos tubos tem o suporte 1450026393353195520, se o vaso de pinho 1642335409139093504 traz tubo de vidro, se o comedouro em gota 0901307E é de gaiola. Visto pela Claude.ai a 05/12 08:05: a 1414515508748881920 não mostra logótipo e fica ligada; a dourada 1395705459947737088 tem marca na lâmina e ficou desligada.",
+  "- Preços dos ligados com os portes reais: ver a LISTA (o resumo no topo dá o mínimo e o máximo de todos). Acima de 50 € ficaram desligados com 'preço por confirmar' (regador de 1,5 L, vaso comprido, tesoura corta-ramos). Os mais baratos (etiquetas, vaso de pendurar, ~15 a 19 €) são quase tudo portes e direitos: caros para o que são, efeito da regra de preço aprovada.",
+  "- Medidas: os ligados sem medidas na ficha são o regador de 1,2 L (só capacidade), os comedouros 1481087848420610048, 1432529305719672832 e CE935ACD (a ficha escreve '1 7.5 * 20 * 24cm': tirou-se a medida) e as etiquetas em T 98E6207A; a ordem do nicho só pede medidas aos vasos. Os 3 vasos desligados por medidas e a casinha 1411202117389127680 ligam-se quando vierem as medidas.",
+  "- Comedouros: nenhum traz comida (a comida para aves fica fora); 'automatic' na CJ é por gravidade, nada elétrico. O 1415138661086924800 tem material contraditório (metal no texto, plástico no campo): o texto não diz o material."
+ ],
+ "produtos": [
+  {
+   "id": "2603240651381611900",
+   "vid": "2603240651381612200",
+   "sku": "CJYD280191101AZ",
+   "sub": "rega",
+   "titulo": "Agulheta de jato direto para mangueira, 1 unidade",
+   "descricao": "Agulheta metálica de jato direto para pôr na ponta da mangueira, para regar e lavar o pátio ou o carro. Metal, segundo o fornecedor. 1 unidade, sem mangueira.",
+   "imagens": [
+    "https://oss-cf.cjdropshipping.com/product/2026/03/24/06/01f59a69-bf6c-4bd7-b571-c1e7917421c8_trans.jpeg",
+    "https://oss-cf.cjdropshipping.com/product/2026/05/05/06/a5e07f18-c771-43ea-a694-59732b471b09.jpg",
+    "https://oss-cf.cjdropshipping.com/product/2026/03/24/06/59022ea5-fce2-4d64-b659-56e770de7185_trans.jpeg",
+    "https://oss-cf.cjdropshipping.com/product/2026/05/06/03/942de5cc-7941-4ebf-83a1-dda7a1864131.jpg",
+    "https://oss-cf.cjdropshipping.com/product/2026/05/06/03/b4cfc159-6ed2-4acf-ada4-b1bcc61c50cd.jpg",
+    "https://oss-cf.cjdropshipping.com/product/2026/05/06/03/0f268cfc-cbf2-46cf-b97b-795ef0c4fd62.jpg"
+   ],
+   "preco_usd": 0.43,
+   "peso_g": 40,
+   "listed": 1318,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 4.24,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": false,
+   "motivo_desligado": "a ficha não dá as medidas nem o tipo de encaixe na mangueira: pedir ao fornecedor antes de ligar",
+   "extra_lista": "variante: Direct jet Water Gun-1PC (a chave da CJ começa com um tab); o nome da CJ diz 'High Pressure' e o texto é de anúncio (360°, vários jatos) e não bate com a variante de jato direto: não se escreveu"
+  },
+  {
+   "id": "1506155776640036864",
+   "vid": "1506155776774254592",
+   "sku": "CJYL144633101AZ",
+   "sub": "rega",
+   "titulo": "Mangueira metálica de 7,5 m com agulheta regulável",
+   "descricao": "Mangueira de jardim de aço com 7,5 m (25 pés) e agulheta regulável de latão, segundo o fornecedor. Diâmetro interior de 3/8\" e exterior de 5/8\". Traz 2 anilhas de vedação.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/5c322e81-ef82-450e-9ab9-2afab834e11a.jpg",
+    "https://cf.cjdropshipping.com/042292a8-4e27-4c6d-829c-c93c9f730196.jpg",
+    "https://cf.cjdropshipping.com/bdf94240-6cf1-4b97-98d5-e86b65dba973.jpg",
+    "https://cf.cjdropshipping.com/fa2d1bd3-fe17-4280-b82d-d6d2bcfac418.jpg",
+    "https://cf.cjdropshipping.com/9b8e414c-cebf-43f0-a647-a7b036799081.jpg"
+   ],
+   "preco_usd": 8.52,
+   "peso_g": 1120,
+   "listed": 677,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 18.27,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": false,
+   "motivo_desligado": "rosca por confirmar: a ficha diz torneira de 1,91 cm (3/4\") sem dizer se a rosca é europeia ou americana, e a lista da embalagem fala em 30,5 m para a variante de 7,5 m: confirmar com o fornecedor",
+   "extra_lista": "variante: As shown-25FT (1120 g); temperatura de uso de 5 a 45 °C segundo a ficha; nada sobre água de beber: não se escreveu; a ficha diz 'stainless steel': escreveu-se só 'aço' (inoxidável pede prova)"
+  },
+  {
+   "id": "A8EC0706-89FF-4C59-858A-36A7828920EB",
+   "vid": "1475002809085726720",
+   "sku": "CJJZGJYL00346-30m",
+   "sub": "rega",
+   "titulo": "Mangueira extensível de 30 m com pistola de rega",
+   "descricao": "Mangueira extensível de jardim com 30 m e pistola de rega, para regar e lavar o carro. Pistola e pega de plástico ABS, segundo o fornecedor. Pressão de água de 2 a 6 kg/cm², segundo o fornecedor.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/20200911/390740378541.jpg",
+    "https://cf.cjdropshipping.com/20200911/2876487330575.jpg",
+    "https://cf.cjdropshipping.com/20200911/3259756548005.jpg",
+    "https://cf.cjdropshipping.com/20200911/15335854878820.jpg",
+    "https://cf.cjdropshipping.com/20200911/963243216922.jpg",
+    "https://cf.cjdropshipping.com/20200911/1101734811743.jpg"
+   ],
+   "preco_usd": 8.67,
+   "peso_g": 2050,
+   "listed": 658,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 30.34,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": false,
+   "motivo_desligado": "falta o material do tubo da mangueira (a ficha só diz o da pistola) e o tipo de encaixe na torneira: pedir ao fornecedor",
+   "extra_lista": "variante: 30m (2050 g; há 7,5 m e 15 m; a variante 'Head' é só a pistola)"
+  },
+  {
+   "id": "1400650536222593024",
+   "vid": "1779324495728226304",
+   "sku": "CJCC115885404DW",
+   "sub": "rega",
+   "titulo": "Mangueira extensível de 15 m, preta, versão EU",
+   "descricao": "Mangueira extensível de jardim de 15 m (50 pés), preta, com ponta, pega e armação de liga de alumínio, segundo o fornecedor. Versão europeia (EU) do encaixe. 1 unidade.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/1622775954838.jpg",
+    "https://oss-cf.cjdropshipping.com/product/2026/05/14/02/24256c2c-89bc-49f8-bedb-1b9af8bd2d6b.jpg",
+    "https://cf.cjdropshipping.com/1622775954844.jpg",
+    "https://cf.cjdropshipping.com/420dc1f4-9204-4510-990e-9b20c2fb2f12.jpg",
+    "https://oss-cf.cjdropshipping.com/product/2026/08/31/07/adc0993c-60a3-4c7d-a129-ebe2a6fb63b9.jpg",
+    "https://cf.cjdropshipping.com/1622775954832.jpg"
+   ],
+   "preco_usd": 6.77,
+   "peso_g": 1136,
+   "listed": 198,
+   "pais": "CN",
+   "stock": null,
+   "portes": null,
+   "ativo": false,
+   "motivo_desligado": "falta o material do tubo da mangueira (a ficha só diz as peças de alumínio) e o que traz o conjunto: pedir ao fornecedor",
+   "extra_lista": "variante: Black-50ft-EU (não é a 1.ª variante: portes por estimativa); a 1.ª é Black-50ft-US (encaixe americano), por isso escolheu-se a versão EU de 15 m"
+  },
+  {
+   "id": "C66FC092-F9E4-491B-A6E0-CDAD74E72C8B",
+   "vid": "A33A87FE-09F5-4609-80F2-1058F94FC133",
+   "sku": "CJJJJTJT05880-White",
+   "sub": "rega",
+   "titulo": "Regador de 1,2 L com bico comprido, branco",
+   "descricao": "Regador de plástico com bico comprido, para regar vasos e plantas. Capacidade de 1200 ml. Cor branca, 1 unidade. Plástico HIPS, bico de aço e anilha de TPR, segundo o fornecedor.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/2055/1559363739617.jpg",
+    "https://cf.cjdropshipping.com/2055/689672656751.jpg",
+    "https://cf.cjdropshipping.com/2055/472847025070.jpg",
+    "https://cf.cjdropshipping.com/2055/1568071149931.jpg",
+    "https://cf.cjdropshipping.com/2055/376875730954.jpg",
+    "https://cf.cjdropshipping.com/2055/190860904726.jpg"
+   ],
+   "preco_usd": 4.02,
+   "peso_g": 339,
+   "listed": 161,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 8.12,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": true,
+   "motivo_desligado": null,
+   "extra_lista": "variante: White; a ficha só dá a capacidade, não as medidas do regador; a ficha diz 'stainless steel': escreveu-se só 'aço' (inoxidável pede prova)"
+  },
+  {
+   "id": "1368365174125367296",
+   "vid": "1368365175580790784",
+   "sku": "CJJT103298901AZ",
+   "sub": "rega",
+   "titulo": "Regador de plástico de 1,5 L, cinzento-claro",
+   "descricao": "Regador de plástico para vasos de interior e exterior. Capacidade de 1,5 L. Cor cinzento-claro, 1 unidade. Plástico, segundo o fornecedor.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/1615078475692.jpg",
+    "https://cf.cjdropshipping.com/1615078475700.jpg",
+    "https://cf.cjdropshipping.com/1615078475707.jpg",
+    "https://cf.cjdropshipping.com/1615078475705.jpg",
+    "https://cf.cjdropshipping.com/1615078475969.jpg",
+    "https://cf.cjdropshipping.com/1615078475709.jpg"
+   ],
+   "preco_usd": 0.99,
+   "peso_g": 320,
+   "listed": 110,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 23.65,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": false,
+   "motivo_desligado": "preço por confirmar: 52,82 € com os portes reais (regador de 0,99 USD, 23,65 USD de portes para 320 g)",
+   "extra_lista": "variante: Light Grey-M; a ficha dá 'B037 light gray 1.5L' e '2.5L' e as variantes são M e L: a M (a mais leve e mais barata) é a de 1,5 L; a ficha não dá as medidas do regador; desligado a 05/12: acima de 50 € com os portes reais (a regra dos nichos anteriores)"
+  },
+  {
+   "id": "AB05D43B-6A41-47A7-9CB6-F57339F3BFDE",
+   "vid": "B7853525-711D-4ABC-97DD-E6F7D8E5F886",
+   "sku": "CJJZGJYL00200-Black",
+   "sub": "rega",
+   "titulo": "Aspersor de 5 jatos com tubo de 50 cm e mini válvula",
+   "descricao": "Conjunto de rega com aspersor de 5 jatos, tubo de 50 cm, mini válvula e gancho duplo. Plástico, segundo o fornecedor.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/20200521/2222308474901.jpg",
+    "https://cf.cjdropshipping.com/20200521/23837443912194.jpg",
+    "https://cf.cjdropshipping.com/20200521/229937998436.jpg",
+    "https://cf.cjdropshipping.com/20200521/3957458857093.jpg",
+    "https://cf.cjdropshipping.com/15897312/6151879663944.jpg",
+    "https://cf.cjdropshipping.com/20200521/1479860104463.jpg"
+   ],
+   "preco_usd": 1.2,
+   "peso_g": 77,
+   "listed": 66,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 4.72,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": false,
+   "motivo_desligado": "ficha curta: não diz como liga à mangueira ou à torneira nem as medidas do aspersor: confirmar com o fornecedor",
+   "extra_lista": "variante: Black (a ficha diz aspersor cinzento: ver a foto); pode ser de micro-rega (tubo fino), que não encaixa numa mangueira normal"
+  },
+  {
+   "id": "1414515508748881920",
+   "vid": "1414515510149779456",
+   "sku": "CJYL121139601AZ",
+   "sub": "ferramentas",
+   "titulo": "Tesoura de poda de 20 cm, amarela",
+   "descricao": "Tesoura de poda de lâmina curva para ramos e árvores de fruto; corta ramos até 30 mm de diâmetro. Comprimento de 200 mm e lâmina de 55 mm. Aço com revestimento antiaderente e cabo de PVC, segundo o fornecedor. Lâmina afiada: guardar fora do alcance das crianças.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/7a379307-2a84-4a95-8fb5-baa758c0eba7.jpg",
+    "https://cf.cjdropshipping.com/a0a0b80a-b27f-4c7a-ae13-ae212c1ea69f.jpg",
+    "https://cf.cjdropshipping.com/7e54c5ff-023b-4c90-bc58-395b110d9acd.jpg",
+    "https://cf.cjdropshipping.com/d3db7d35-0ae6-4f98-9794-9996f1a6f579.jpg",
+    "https://cf.cjdropshipping.com/47c60fe4-bcd4-4f9c-85de-d27c1c1395b4.jpg"
+   ],
+   "preco_usd": 1.68,
+   "peso_g": 275,
+   "listed": 201,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 10.01,
+    "metodo": "CJPacket Eub Special Line",
+    "dias": "8-12"
+   },
+   "ativo": true,
+   "motivo_desligado": null,
+   "extra_lista": "variante: Yellow; a ficha nomeia um revestimento de marca registada: escreveu-se só 'revestimento antiaderente'"
+  },
+  {
+   "id": "1585093969111953408",
+   "vid": "1585093969195839488",
+   "sku": "CJJT159686101AZ",
+   "sub": "ferramentas",
+   "titulo": "Tesoura corta-ramos de cabos compridos, 49,5 cm",
+   "descricao": "Tesoura de poda de dois cabos compridos, para cortar ramos mais grossos. Comprimento de 49,5 cm. Lâmina de aço de molibdénio e vanádio, segundo o fornecedor. Lâmina afiada: guardar fora do alcance das crianças.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/8f242dc6-7933-4763-915f-e7f13abeb33f.jpg",
+    "https://cf.cjdropshipping.com/f5dcbec4-3858-4a2f-8d45-5affa3d34920.jpg",
+    "https://cf.cjdropshipping.com/f99daea0-bef1-4bce-ab40-5e94af7a3db6.jpg",
+    "https://cf.cjdropshipping.com/2bbe5c8e-7cdf-478c-9053-79c1373042e6.jpg",
+    "https://cf.cjdropshipping.com/a0373b23-13e2-472e-994f-944112aa2e59.jpg"
+   ],
+   "preco_usd": 6.33,
+   "peso_g": 730,
+   "listed": 124,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 21.95,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": false,
+   "motivo_desligado": "preço por confirmar: 59,74 € com os portes reais (730 g, 21,95 USD de portes)",
+   "extra_lista": "variante: Home economy small (a mais pequena; a de abertura de 180° vai até 76 cm); a ficha diz 'Trim Size: 35CM' sem se perceber (35 mm?): não se escreveu o diâmetro de corte; 730 g; desligado a 05/12: acima de 50 € com os portes reais (a regra dos nichos anteriores)"
+  },
+  {
+   "id": "1427830944521392128",
+   "vid": "1427830946941505536",
+   "sku": "CJYL125545801AZ",
+   "sub": "ferramentas",
+   "titulo": "Tesoura de poda de lâmina fina, 23 cm",
+   "descricao": "Tesoura de lâmina comprida, fina e curva, para podar ramos finos e colher fruta. Comprimento de 230 mm e lâmina de 95 mm, 124 g. Aço com cabo de PP e TPR, segundo o fornecedor. Lâmina afiada: guardar fora do alcance das crianças.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/7e892cc7-a37a-49c1-9efc-7f1d333174d1.jpg",
+    "https://cf.cjdropshipping.com/80b74127-68bf-499d-998f-5d48a36fcf65.jpg",
+    "https://cf.cjdropshipping.com/5f2f8085-9e66-47d5-9d7a-ef3e4ee6490b.jpg",
+    "https://cf.cjdropshipping.com/e60cf85b-6197-437f-b2cd-eaa4b85d45f3.jpg",
+    "https://cf.cjdropshipping.com/5a8b0bb1-4e10-44ad-a705-470be77b3132.jpg"
+   ],
+   "preco_usd": 1.02,
+   "peso_g": 144,
+   "listed": 121,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 7.46,
+    "metodo": "CJPacket Eub Special Line",
+    "dias": "8-12"
+   },
+   "ativo": true,
+   "motivo_desligado": null,
+   "extra_lista": "variante: As shown (variante única: a cor é a da foto); a ficha diz 'foldable' e abertura de 2 mm sem se perceber: não se escreveu; a ficha diz 'stainless steel': escreveu-se só 'aço' (inoxidável pede prova)"
+  },
+  {
+   "id": "1418832910781386752",
+   "vid": "1418832913469935616",
+   "sku": "CJJT122594801AZ",
+   "sub": "ferramentas",
+   "titulo": "Tesoura de poda com fecho de segurança, preta",
+   "descricao": "Tesoura de poda para ramos, com fecho de segurança para a guardar fechada. Comprimento de 230 mm, 283 g. Cor preta. Aço manganês, segundo o fornecedor. Lâmina afiada: guardar fora do alcance das crianças.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/02cd5641-6336-4baf-85ef-3fd2488f9ef2.jpg",
+    "https://cf.cjdropshipping.com/21510176-53e8-44e6-a264-c3dce8691ddd.jpg",
+    "https://cf.cjdropshipping.com/d65df92a-16ed-4152-ab7e-eecaa186928c.jpg",
+    "https://cf.cjdropshipping.com/48a0a951-86fc-4b6d-95c0-2abd39cae088.jpg",
+    "https://cf.cjdropshipping.com/1c4731d9-14ee-4601-af05-45d9dd286c90.jpg"
+   ],
+   "preco_usd": 2.91,
+   "peso_g": 310,
+   "listed": 117,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 10.69,
+    "metodo": "CJPacket Eub Special Line",
+    "dias": "8-12"
+   },
+   "ativo": true,
+   "motivo_desligado": null,
+   "extra_lista": "variante: Black; 'Safety Lock' do nome escreveu-se como fecho de segurança para a guardar fechada"
+  },
+  {
+   "id": "98E6207A-6964-40C2-8B2E-5446A3022AEE",
+   "vid": "10B44EE5-32CA-42ED-9C7F-D3A8EC8B7382",
+   "sku": "CJJJJRZS00313-Green-Q100pcs",
+   "sub": "ferramentas",
+   "titulo": "Etiquetas em T para plantas, verdes, pack de 100",
+   "descricao": "Etiquetas de plástico em forma de T para espetar em vasos e tabuleiros e escrever o nome da planta a lápis ou caneta. Reutilizáveis. Cor verde, pack de 100. Plástico, segundo o fornecedor.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/20200424/2115870130015.jpg",
+    "https://cf.cjdropshipping.com/20200424/1527521589478.png",
+    "https://cf.cjdropshipping.com/20200424/878972623575.png",
+    "https://oss-cf.cjdropshipping.com/product/2026/09/23/08/248336d7-8584-47e3-8ffb-4cc6b31e1d78.jpg",
+    "https://cf.cjdropshipping.com/20200424/201088498282250.jpg",
+    "https://cf.cjdropshipping.com/20200424/352333389886.jpg"
+   ],
+   "preco_usd": 0.8,
+   "peso_g": 160,
+   "listed": 86,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 5.8,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": true,
+   "motivo_desligado": null,
+   "extra_lista": "variante: Green-Q100pcs; a ficha não dá as medidas das etiquetas. Com os portes reais: quase tudo é portes e direitos; caro para o que é, mas abaixo de 20 €"
+  },
+  {
+   "id": "12FC11A9-45BC-430B-BF9E-E1E8C6551B4E",
+   "vid": "248D2C6C-D254-4510-A67A-3E50EB3CDFC1",
+   "sku": "CJJJYSHB00035-Yellow",
+   "sub": "ferramentas",
+   "titulo": "Etiquetas de PVC para plantas, amarelas, 21 x 2 cm",
+   "descricao": "Etiquetas compridas de PVC para identificar plantas no jardim ou na horta. Medem 21 x 2 cm. Cor amarela. PVC, segundo o fornecedor.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/20200212/7344443139367.png",
+    "https://cf.cjdropshipping.com/20200212/1582838180781.png",
+    "https://cf.cjdropshipping.com/20200212/1685192185753.png",
+    "https://cf.cjdropshipping.com/20200212/1411396333325.png",
+    "https://oss-cf.cjdropshipping.com/product/2025/08/18/09/5db298ee-a74c-48d2-9132-db65bdd5dae0.jpg",
+    "https://cf.cjdropshipping.com/20200212/1308608336875.png"
+   ],
+   "preco_usd": 0.53,
+   "peso_g": 160,
+   "listed": 74,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 5.8,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": false,
+   "motivo_desligado": "a ficha não diz quantas etiquetas traz o pack (160 g): pedir ao fornecedor antes de ligar",
+   "extra_lista": "variante: Yellow; a categoria da CJ é 'Lace' (não bate)"
+  },
+  {
+   "id": "1365916124931297280",
+   "vid": "1365916126181199872",
+   "sku": "CJJT102397201AZ",
+   "sub": "ferramentas",
+   "titulo": "Etiquetas pequenas para plantas, amarelas, pack de 100",
+   "descricao": "Etiquetas pequenas de plástico, de cerca de 5 x 1 cm, para espetar em vasos e tabuleiros e escrever o nome da planta. Cor amarela, pack de 100. Plástico, segundo o fornecedor.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/1614494645033.jpg",
+    "https://cf.cjdropshipping.com/629d402e-8717-4368-986f-83840918f0f8.jpg",
+    "https://cf.cjdropshipping.com/76890b15-41b7-4507-8730-0af739d239bd.jpg",
+    "https://cf.cjdropshipping.com/1614494645038.jpg",
+    "https://cf.cjdropshipping.com/99a00cf4-fd18-4f17-bfb5-d0464af0a7d4.jpg",
+    "https://cf.cjdropshipping.com/1614582632037.jpg"
+   ],
+   "preco_usd": 0.36,
+   "peso_g": 45,
+   "listed": 71,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 4.31,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": true,
+   "motivo_desligado": null,
+   "extra_lista": "variante: Yellow; a ficha diz '100Pcs' e 'yellow label 5* 1CM100' (100 etiquetas de 5 x 1 cm). Com os portes reais: quase tudo é portes e direitos; caro para o que é, mas abaixo de 20 €"
+  },
+  {
+   "id": "1395705459947737088",
+   "vid": "1395705461289914368",
+   "sku": "CJJT113876101AZ",
+   "sub": "ferramentas",
+   "titulo": "Tesoura de poda cor dourada, 22 cm",
+   "descricao": "Tesoura de poda para ramos e árvores de fruto; corta até 35 mm de diâmetro. Comprimento de 220 mm e lâmina de 40 mm, 300 g. Aço de crómio-vanádio com cabo de plástico emborrachado, segundo o fornecedor. Cor dourada. Lâmina afiada: guardar fora do alcance das crianças.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/1621596781987.jpg",
+    "https://cf.cjdropshipping.com/1621596781984.jpg",
+    "https://cf.cjdropshipping.com/1621596781990.jpg",
+    "https://cf.cjdropshipping.com/1621596781991.jpg",
+    "https://cf.cjdropshipping.com/1621596781988.jpg"
+   ],
+   "preco_usd": 4.96,
+   "peso_g": 430,
+   "listed": 70,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 13.02,
+    "metodo": "CJPacket Eub Special Line",
+    "dias": "8-12"
+   },
+   "ativo": false,
+   "motivo_desligado": "marca na foto: a lâmina da 1.ª foto (1621596781987.jpg) tem escrito 'YINLONGDAO YLD-B0407' (Claude.ai, 05/12 08:05, e2e_log 22944)",
+   "extra_lista": "variante: Gold (é a cor; a ficha chama-lhe 'gold armor'; há prateada e preta mais baratas)"
+  },
+  {
+   "id": "1749828336207007744",
+   "vid": "1749828336290893824",
+   "sku": "CJYD195534701AZ",
+   "sub": "ferramentas",
+   "titulo": "Almofada para ajoelhar no jardim, azul, 45 x 28 cm",
+   "descricao": "Almofada para ajoelhar ao trabalhar no jardim. Mede 45 x 28 x 4 cm. Cor azul, 1 unidade. Plástico (EVA), segundo o fornecedor.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/quick/product/771ed478-d005-410d-b020-c2f6be9380ff.jpg",
+    "https://cf.cjdropshipping.com/quick/product/e5b438c6-c9ee-4e7b-8fbd-7eaacae7d8c0.jpg",
+    "https://cf.cjdropshipping.com/quick/product/434d0557-57a3-44e7-b431-c418e1ffe2d1.jpg",
+    "https://cf.cjdropshipping.com/quick/product/ecc64413-458e-4851-b28f-7271a01bf894.jpg",
+    "https://cf.cjdropshipping.com/quick/product/b5974c34-135b-4a48-8453-b4059ce04bfc.jpg",
+    "https://cf.cjdropshipping.com/quick/product/38606a5f-7255-462f-a925-6aa0b667098c.jpg"
+   ],
+   "preco_usd": 1.33,
+   "peso_g": 400,
+   "listed": 27,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 8.92,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": true,
+   "motivo_desligado": null,
+   "extra_lista": "variante: 45284cm Blue; não é EPI (não se veste): é um tapete para ajoelhar"
+  },
+  {
+   "id": "5DB675D3-C2DE-49D1-B241-362E6AF47417",
+   "vid": "02CE9217-1C2D-4F85-B6EF-56CA5F6650DB",
+   "sku": "CJJZGJYL00028-Vertical version 7",
+   "sub": "vasos",
+   "titulo": "Bolsa de parede para plantas com 7 bolsos",
+   "descricao": "Bolsa de feltro para pendurar na parede e plantar ervas aromáticas ou flores na vertical, com 7 bolsos. Para interior e exterior. Não traz plantas.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/15280416/3736024976750.png",
+    "https://cf.cjdropshipping.com/1616494392313.jpg",
+    "https://cf.cjdropshipping.com/1616496645593.png",
+    "https://cf.cjdropshipping.com/15313248/966747878455.jpg",
+    "https://cf.cjdropshipping.com/15280416/1985903225708.png",
+    "https://cf.cjdropshipping.com/15280416/46530951020.png"
+   ],
+   "preco_usd": 2.17,
+   "peso_g": 409,
+   "listed": 745,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 9.03,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": false,
+   "motivo_desligado": "falta a composição das fibras (Reg. (UE) 1007/2011): pedir ao fornecedor; a ficha também não dá as medidas",
+   "extra_lista": "variante: Vertical version 7; a ficha mistura 18, 4 e 7 bolsos e fala em 'materiais reciclados' sem prova: não se escreveu"
+  },
+  {
+   "id": "1450026393353195520",
+   "vid": "1450026393403527168",
+   "sku": "CJJT132271601AZ",
+   "sub": "vasos",
+   "titulo": "Suporte de parede de madeira com tubos de vidro, 20 x 40 cm",
+   "descricao": "Suporte de madeira para pendurar na parede, com tubos de vidro para pôr estacas e plantas em água. Mede 20 x 40 cm. Vidro borossilicato e madeira de cor envelhecida, segundo o fornecedor. Tem vidro: manusear com cuidado.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/1d2c66a9-d384-40aa-a2df-b7ad20539722.jpg",
+    "https://cf.cjdropshipping.com/6390c83f-d05a-4366-84fc-d9f78748fa3a.jpg",
+    "https://cf.cjdropshipping.com/9d428454-d332-4bab-badd-eeadeb7756b0.jpg",
+    "https://cf.cjdropshipping.com/b7a4ae4a-c296-4dc0-9777-49da431d2ab4.jpg",
+    "https://cf.cjdropshipping.com/c7f38d49-cbfd-402e-a7fd-f16c3c981980.jpg",
+    "https://cf.cjdropshipping.com/bb09e40d-2a01-4b18-aac6-a883d8b19814.jpg"
+   ],
+   "preco_usd": 3.89,
+   "peso_g": 395,
+   "listed": 294,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 8.85,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": false,
+   "motivo_desligado": "conteúdo por confirmar: a ficha não diz quantos tubos de vidro traz o suporte (fala em 'double layer' e a lista da embalagem diz 'Glass test tube vase*1'): pedir ao fornecedor",
+   "extra_lista": "variante: Retro color. DESLIGADO pelo refinador: um suporte com tubos tem de dizer quantos traz. Era o destaque dos vasos (listed 294)."
+  },
+  {
+   "id": "1369589512036028416",
+   "vid": "1369589513394982912",
+   "sku": "CJJT103741301AZ",
+   "sub": "vasos",
+   "titulo": "Vaso comprido de plástico, branco-marfim, 43 x 12 x 15 cm",
+   "descricao": "Vaso comprido para a varanda, o parapeito ou para pendurar na parede. Mede 43 x 12 x 15 cm. Cor branco-marfim, 1 unidade. Plástico PP, segundo o fornecedor. Não traz planta.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/1615370460906.jpg",
+    "https://cf.cjdropshipping.com/1615370460907.jpg",
+    "https://cf.cjdropshipping.com/1615370460909.jpg",
+    "https://cf.cjdropshipping.com/1615370460912.jpg",
+    "https://cf.cjdropshipping.com/1615370460692.jpg",
+    "https://cf.cjdropshipping.com/1615370460690.jpg"
+   ],
+   "preco_usd": 4.66,
+   "peso_g": 620,
+   "listed": 212,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 21.1,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": false,
+   "motivo_desligado": "preço por confirmar: 54,94 € com os portes reais (vaso de 4,66 USD, 21,10 USD de portes)",
+   "extra_lista": "variante: Off-white; o nome da CJ diz 'Self-Watering' mas a ficha não o explica: não se escreveu; desligado a 05/12: acima de 50 € com os portes reais (a regra dos nichos anteriores)"
+  },
+  {
+   "id": "1642335409139093504",
+   "vid": "1642335409206202368",
+   "sku": "CJJT172262601AZ",
+   "sub": "vasos",
+   "titulo": "Vaso de parede de madeira de pinho, 22 x 8,5 cm",
+   "descricao": "Vaso de madeira para pendurar na parede, para estacas ou flores. Mede 22 x 8,5 x 3 cm. Cor de madeira natural, 1 unidade. Pinho, segundo o fornecedor.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/95c8b6db-cca2-421d-94d3-9747636c803e.jpg",
+    "https://cf.cjdropshipping.com/b045b9f0-885a-4111-87bb-ff94e861be3f.jpg",
+    "https://oss-cf.cjdropshipping.com/product/2026/08/21/05/bf58cae3-76f1-4df8-a97e-82c7fc3fa1f8.jpg",
+    "https://oss-cf.cjdropshipping.com/product/2026/08/21/05/64851639-6eaa-4d01-8c84-6e4efc4d515c_trans.jpeg",
+    "https://cf.cjdropshipping.com/85f06f21-face-42eb-9627-d85c4119fb23.jpg",
+    "https://oss-cf.cjdropshipping.com/product/2025/12/22/01/141974c5-0745-4bf5-b8f3-eb827ac0e733.jpg"
+   ],
+   "preco_usd": 5.88,
+   "peso_g": 430,
+   "listed": 192,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 9.31,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": false,
+   "motivo_desligado": "conteúdo por confirmar: mede 22 x 8,5 x 3 cm e a ficha não diz se traz recipiente (tubo de vidro) para a água ou a terra: pedir ao fornecedor",
+   "extra_lista": "variante: Wood color. DESLIGADO pelo refinador: com 3 cm de espessura, sem recipiente não serve para estacas nem flores e a ficha só diz 'Vase *1'; há conjuntos de 7 e 'Set A' mais caros"
+  },
+  {
+   "id": "19FBEEB1-04D1-4D90-BF58-2650E457EC0A",
+   "vid": "1379314910206496768",
+   "sku": "CJJJJTCF05751-Green 3pcs-Single hole basin",
+   "sub": "vasos",
+   "titulo": "Vasos de parede empilháveis, verdes, conjunto de 3",
+   "descricao": "Vasos de plástico PP para pendurar na parede e empilhar uns nos outros, com vaso interior preto que sai para limpar e furos de drenagem. Cor verde, conjunto de 3.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/1617689130422.jpg",
+    "https://cf.cjdropshipping.com/2043/10183783745038.jpg",
+    "https://cf.cjdropshipping.com/2057/14087082371142.jpg",
+    "https://cf.cjdropshipping.com/2043/7843902303244.jpg",
+    "https://cf.cjdropshipping.com/2057/4200948883173.png",
+    "https://cf.cjdropshipping.com/1617689130421.jpg"
+   ],
+   "preco_usd": 3.42,
+   "peso_g": 897,
+   "listed": 146,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 15.37,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": false,
+   "motivo_desligado": "a ficha não dá as medidas: pedir ao fornecedor antes de ligar",
+   "extra_lista": "variante: Green 3pcs-Single hole basin (conjunto de 3; há 1 e 6)"
+  },
+  {
+   "id": "1452831716057157632",
+   "vid": "1452831716195569664",
+   "sku": "CJJT133093801AZ",
+   "sub": "vasos",
+   "titulo": "Vaso de pendurar de plástico, azul, 15 cm",
+   "descricao": "Vaso para pendurar na varanda ou pousar, com corrente, prato de escoamento e tampão do furo. Cerca de 15 cm de diâmetro e 8,5 cm de altura. Cor azul, 1 unidade. Plástico PP, segundo o fornecedor. Não traz planta.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/ab327674-1bc5-46b2-b373-3affce1a7af2.jpg",
+    "https://cf.cjdropshipping.com/0c69d283-be7d-4338-b431-47b9eba4a1d8.jpg",
+    "https://cf.cjdropshipping.com/d4d5ed67-44fe-4f6b-9d8f-98278f1a8215.jpg",
+    "https://cf.cjdropshipping.com/b7c32982-3afd-4cd0-8ad1-18db235b6e58.jpg",
+    "https://cf.cjdropshipping.com/c99412d0-3250-44e0-97e7-1bed13339f40.jpg"
+   ],
+   "preco_usd": 0.53,
+   "peso_g": 110,
+   "listed": 135,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 6.2,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": true,
+   "motivo_desligado": null,
+   "extra_lista": "variante: Blue. Com os portes reais: quase tudo é portes e direitos; caro para o que é, mas abaixo de 20 €"
+  },
+  {
+   "id": "400A1B88-C15D-4F52-870B-B2259F22602A",
+   "vid": "004D9488-96C8-4166-A67C-C7661EC355ED",
+   "sku": "CJJJJTCC00348-Green",
+   "sub": "vasos",
+   "titulo": "Vaso redondo pequeno, verde, 7 cm",
+   "descricao": "Vaso redondo pequeno para catos e suculentas. Mede 7 x 6,5 x 6,5 cm. Cor verde, 1 unidade. Resina, segundo o fornecedor. Não traz planta.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/2055/12919908506292.jpg",
+    "https://oss-cf.cjdropshipping.com/product/2026/05/27/08/31d420bc-0437-4da0-82bb-e64dbb5c08eb.jpg",
+    "https://cf.cjdropshipping.com/2055/1168115001296.jpg",
+    "https://cf.cjdropshipping.com/2055/1053386201759.jpg",
+    "https://cf.cjdropshipping.com/2055/1733622340595.jpg",
+    "https://cf.cjdropshipping.com/2055/2156444578432.jpg"
+   ],
+   "preco_usd": 0.35,
+   "peso_g": 50,
+   "listed": 96,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 4.37,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": false,
+   "motivo_desligado": "preço por confirmar: 14,96 € por um vaso de 7 cm de 0,35 USD (o resto são portes e direitos; nem com os portes reais desce de ~11 €), e a ficha não diz quantos vasos traz",
+   "extra_lista": "variante: Green (50 g). DESLIGADO pelo refinador: preço absurdo para o que é (numa loja em Portugal ~1–2 €); só ligar se vier em pack e o preço por vaso fizer sentido"
+  },
+  {
+   "id": "1641962352776056832",
+   "vid": "1641962352801222656",
+   "sku": "CJJT172146701AZ",
+   "sub": "vasos",
+   "titulo": "Vaso de cimento geométrico para pendurar (pequeno)",
+   "descricao": "Vaso de cimento vidrado com forma geométrica, para pendurar na varanda ou na parede. Tamanho pequeno, 1 unidade. Cimento, segundo o fornecedor.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/4b1be850-6af3-461a-ad14-9899b28d2314.jpg",
+    "https://cf.cjdropshipping.com/df212a67-3597-4c0c-855c-f4c213396c87.jpg",
+    "https://cf.cjdropshipping.com/7ea0a26f-c46e-4f1a-88ae-d457c54a9dc8.jpg",
+    "https://cf.cjdropshipping.com/b208313f-cd5a-471c-acd0-13cb4b1ca2e1.jpg",
+    "https://cf.cjdropshipping.com/23517b9d-3054-44f3-ae94-6b334a90e5ca.jpg",
+    "https://cf.cjdropshipping.com/87c8e1a2-525b-497a-8543-b47081e48178.jpg"
+   ],
+   "preco_usd": 2.69,
+   "peso_g": 370,
+   "listed": 89,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 8.53,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": false,
+   "motivo_desligado": "a ficha não dá as medidas (só 'S'): pedir ao fornecedor antes de ligar",
+   "extra_lista": "variante: Picture color-S; cimento: frágil"
+  },
+  {
+   "id": "2409070701311625000",
+   "vid": "2409070701311625200",
+   "sku": "CJYL213112701AZ",
+   "sub": "vasos",
+   "titulo": "Vasos redondos de plástico, brancos, conjunto de 5",
+   "descricao": "Conjunto de 5 vasos redondos de plástico com prato, para mesa ou chão. Cor branca. Plástico, segundo o fornecedor.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/quick/product/119ae1ef-2706-47c2-8512-45324672c8d2.jpg",
+    "https://cf.cjdropshipping.com/quick/product/68df1f47-fb4e-4d54-8bf8-3dea309e6a06.jpg",
+    "https://cf.cjdropshipping.com/quick/product/945e8abf-cdbe-4d20-af8f-ae956b15feda.jpg",
+    "https://cf.cjdropshipping.com/quick/product/096734d4-a1e1-4528-bfb1-935aaf047c3e.jpg"
+   ],
+   "preco_usd": 6.1,
+   "peso_g": 754,
+   "listed": 29,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 13.51,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": false,
+   "motivo_desligado": "a ficha não dá as medidas dos 5 vasos: pedir ao fornecedor antes de ligar",
+   "extra_lista": "variante: White-A Set Of 5; o nome da CJ diz 'Self-watering' sem explicar: não se escreveu"
+  },
+  {
+   "id": "1406054212013527040",
+   "vid": "1406054213603168256",
+   "sku": "CJNY118101401AZ",
+   "sub": "aves",
+   "titulo": "Casa de pássaros de madeira, 17,5 x 16 x 15 cm",
+   "descricao": "Ninho de madeira para pendurar numa árvore ou na varanda. Mede 17,5 x 16 x 15 cm. Madeira de paulównia polida, segundo o fornecedor. 1 unidade.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/1624064186812.jpg",
+    "https://cf.cjdropshipping.com/1624064186813.jpg",
+    "https://cf.cjdropshipping.com/1624064195381.jpg",
+    "https://cf.cjdropshipping.com/1624064201010.jpg",
+    "https://cf.cjdropshipping.com/1624064186817.jpg",
+    "https://cf.cjdropshipping.com/1624064191757.jpg"
+   ],
+   "preco_usd": 2.3,
+   "peso_g": 420,
+   "listed": 602,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 13.15,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": true,
+   "motivo_desligado": null,
+   "extra_lista": "variante: 17.5x16x15cm; o nome da CJ fala em papagaio e 'breeding box': escreveu-se só ninho"
+  },
+  {
+   "id": "1481087848420610048",
+   "vid": "1481087848533856256",
+   "sku": "CJNY139840201AZ",
+   "sub": "aves",
+   "titulo": "Comedouro de pássaros hexagonal de pendurar, cinzento",
+   "descricao": "Comedouro de pássaros hexagonal para pendurar no jardim ou na varanda, com telhado inclinado e tabuleiro à volta. Leva cerca de 1,2 kg de sementes. Cor cinzenta. Plástico e metal, segundo o fornecedor. Não traz comida.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/4adcefb1-3719-43ef-b0fa-60856acf9508.jpg",
+    "https://cf.cjdropshipping.com/fb8994be-f2a6-4c6f-aeab-7e70c3bebe26.jpg",
+    "https://cf.cjdropshipping.com/d9d5e73e-56bc-4270-9f1d-4f189a25ce20.jpg",
+    "https://cf.cjdropshipping.com/37f7d05d-fb35-43e3-bc63-26395b2bb87b.jpg",
+    "https://cf.cjdropshipping.com/b6702aa9-9919-4452-8375-cc6c1b17dda9.jpg"
+   ],
+   "preco_usd": 2.92,
+   "peso_g": 315,
+   "listed": 591,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 12.39,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": true,
+   "motivo_desligado": null,
+   "extra_lista": "variante: Grey; a ficha não dá as medidas"
+  },
+  {
+   "id": "1432529305719672832",
+   "vid": "1432529305749032960",
+   "sku": "CJNY127014701AZ",
+   "sub": "aves",
+   "titulo": "Comedouro de pássaros transparente de pendurar, verde",
+   "descricao": "Comedouro de pássaros para pendurar, com depósito transparente que vai deixando cair as sementes. Cor verde, 1 unidade. Plástico PP, segundo o fornecedor. Não traz comida.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/dcb28800-0b2c-40a8-ab59-27476bc0576f.jpg",
+    "https://cf.cjdropshipping.com/b1501d84-f9bf-4ea2-bc30-271d37f2ba19.jpg",
+    "https://oss-cf.cjdropshipping.com/product/2026/04/19/07/760604d0-347a-4259-a444-a89a7fd70a50.jpg",
+    "https://cf.cjdropshipping.com/6d850d55-676e-44f5-af39-12176effaa56.png",
+    "https://cf.cjdropshipping.com/2353af4f-6478-4db1-b9ad-19286c22a482.png",
+    "https://cf.cjdropshipping.com/9dc98d3b-66f9-45ec-96ec-c0fb37b5f054.png"
+   ],
+   "preco_usd": 2.07,
+   "peso_g": 320,
+   "listed": 526,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 16.06,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": true,
+   "motivo_desligado": null,
+   "extra_lista": "variante: Green; a ficha só dá a caixa (20 x 20 x 19 cm), não o comedouro; 'automatic' é por gravidade, nada elétrico"
+  },
+  {
+   "id": "CE935ACD-D8D1-4923-84A7-0A4EF7184CF9",
+   "vid": "64ADED27-AC61-435F-8B01-92FBD5D9E876",
+   "sku": "CJJJCWNY00048-Green",
+   "sub": "aves",
+   "titulo": "Comedouro de pássaros de pendurar, verde, 1 unidade",
+   "descricao": "Comedouro de pássaros de plástico para pendurar na varanda ou numa árvore. Cor verde, 1 unidade. Plástico, segundo o fornecedor. Não traz comida.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/20200506/1146767743434.png",
+    "https://cf.cjdropshipping.com/20200506/5036149739874.jpg",
+    "https://cf.cjdropshipping.com/20200506/3310079448466.jpg",
+    "https://cf.cjdropshipping.com/20200506/4309366071994.jpg",
+    "https://cf.cjdropshipping.com/20200506/935229724161.jpg",
+    "https://cf.cjdropshipping.com/20200506/947710421729.jpg"
+   ],
+   "preco_usd": 2.06,
+   "peso_g": 361,
+   "listed": 497,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 17.52,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": true,
+   "motivo_desligado": null,
+   "extra_lista": "variante: Green (1 unidade; há packs de 2 e 3); a ficha escreve '1 7.5 * 20 * 24cm' (17,5 ou 7,5?): tirou-se a medida do texto; o nome diz 'Waterproof': não se escreveu"
+  },
+  {
+   "id": "0901307E-478B-49AC-B269-F014C1D71007",
+   "vid": "A3BFA890-C1C0-4373-B904-833A99078830",
+   "sku": "CJJJCWNY00101-Blue",
+   "sub": "aves",
+   "titulo": "Comedouro de pássaros em forma de gota, com gancho, azul",
+   "descricao": "Comedouro de plástico em forma de gota, com gancho para pendurar, para pôr sementes aos pássaros. Cor azul, 1 unidade. Plástico, segundo o fornecedor. Não traz comida.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/2057/2160245226808.jpg",
+    "https://cf.cjdropshipping.com/2057/1041668085089.jpg",
+    "https://cf.cjdropshipping.com/2057/3423011499285.jpg",
+    "https://cf.cjdropshipping.com/2057/3653195025427.jpg",
+    "https://cf.cjdropshipping.com/2057/3244912529862.jpg"
+   ],
+   "preco_usd": 1.67,
+   "peso_g": 190,
+   "listed": 432,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 6.19,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": false,
+   "motivo_desligado": "uso por confirmar: a ficha diz 'pet bowl' e não diz se é para a gaiola ou para o jardim, nem as medidas: pedir ao fornecedor",
+   "extra_lista": "variante: Blue. DESLIGADO pelo refinador: a ficha é de taça para animais ('Type: Pet bowl and feeder', 'bowl, cup and bucket'): pode ser de gaiola, o que não bate com a subcategoria de jardim"
+  },
+  {
+   "id": "1415138661086924800",
+   "vid": "1415138662492016640",
+   "sku": "CJJT121298201AZ",
+   "sub": "aves",
+   "titulo": "Comedouro de pássaros de pendurar, preto, 21,5 cm",
+   "descricao": "Comedouro de pássaros para pendurar no jardim, com depósito que vai deixando cair as sementes. Mede 21,5 x 11 x 13 cm, 167 g. Cor preta, 1 unidade. Não traz comida.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/8c0eee63-6f40-4650-83a8-5934828abb5f.jpg",
+    "https://cf.cjdropshipping.com/c2c7cc1a-3a58-457b-830a-f99d2a42b365.jpg",
+    "https://cf.cjdropshipping.com/7bd1a3e0-c051-460a-bbdb-d6e5bf6d1a2a.jpg",
+    "https://cf.cjdropshipping.com/69089648-6e38-4b53-bba9-cdecf331bf7e.jpg",
+    "https://oss-cf.cjdropshipping.com/product/2026/10/19/05/60834035-2f06-45d8-a2be-948c1ea40729.jpg",
+    "https://cf.cjdropshipping.com/24bc1af7-6358-43b7-b34e-da43d4fca313.jpg"
+   ],
+   "preco_usd": 2.63,
+   "peso_g": 187,
+   "listed": 335,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 11.15,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": true,
+   "motivo_desligado": null,
+   "extra_lista": "variante: Black; material contraditório (o texto diz metal, o campo diz plástico): não se escreveu; 'automatic' é por gravidade"
+  },
+  {
+   "id": "1538061168294768640",
+   "vid": "1538061168408014848",
+   "sku": "CJJT150524201AZ",
+   "sub": "aves",
+   "titulo": "Comedouro de madeira para montar, 32 x 20 x 17 cm",
+   "descricao": "Comedouro de pássaros de madeira para pendurar; vem desmontado, para montar em casa. Mede cerca de 32 x 20 cm e 17 cm de altura. Contraplacado de madeira, segundo o fornecedor. Não traz comida.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/a2106a8e-4018-4968-b4ed-910fd0cb8077.jpg",
+    "https://cf.cjdropshipping.com/9a5ca602-ed37-41b9-863b-7bb854b4212f.jpg",
+    "https://cf.cjdropshipping.com/bf47a1b8-18c1-4d3e-8b56-7fc71831c23b.jpg",
+    "https://cf.cjdropshipping.com/a8ac7505-27e2-4959-8e0a-dabb20bc9c5b.jpg",
+    "https://cf.cjdropshipping.com/cbb9f722-6700-4867-be50-287c27af2af5.jpg"
+   ],
+   "preco_usd": 2.89,
+   "peso_g": 460,
+   "listed": 314,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 9.69,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": true,
+   "motivo_desligado": null,
+   "extra_lista": "variante: 32x20x17cm; o 'E1' e 'proteção ambiental' da ficha não se escreveram (pedem prova)"
+  },
+  {
+   "id": "1411202117389127680",
+   "vid": "1411202118823579648",
+   "sku": "CJJT120008201AZ",
+   "sub": "aves",
+   "titulo": "Casa de pássaros de madeira decorativa, vermelha",
+   "descricao": "Casinha de madeira pintada, de estilo rústico, para pendurar no jardim. Cor vermelha, modelo 1. Madeira, segundo o fornecedor.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/fcd761f2-6442-4cb7-b7de-7ef2dedd1c35.jpg",
+    "https://cf.cjdropshipping.com/97d936f5-2885-4330-85d7-066a0b0c3c44.jpg",
+    "https://cf.cjdropshipping.com/b6cb74b3-62ae-4135-a03e-eac764366d71.jpg",
+    "https://cf.cjdropshipping.com/775d7c8c-a056-45fe-8d3c-072ee7e025cf.jpg",
+    "https://cf.cjdropshipping.com/b8ee0f88-f6fe-4a3d-a98d-66c7ceb31715.jpg",
+    "https://cf.cjdropshipping.com/8ea44a1f-ebf6-463a-bc03-07b0a38de452.jpg"
+   ],
+   "preco_usd": 3.3,
+   "peso_g": 528,
+   "listed": 49,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 10.57,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": false,
+   "motivo_desligado": "a ficha não dá as medidas nem diz se serve de ninho ou é só enfeite: confirmar com o fornecedor",
+   "extra_lista": "variante: Red-1 Style (528 g; as outras pesam 820 g); categoria da CJ 'Craft Pendant'"
+  },
+  {
+   "id": "1537644234046713856",
+   "vid": "1537644234172542976",
+   "sku": "CJJT150430501AZ",
+   "sub": "aves",
+   "titulo": "Casa de pássaros de madeira pintada, 25 x 10 x 20 cm",
+   "descricao": "Ninho de madeira pintada para pendurar no jardim ou no pátio. Mede cerca de 25 x 10 x 20 cm. Madeira, segundo o fornecedor. 1 unidade.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/753ad7cb-9036-42c4-aa4f-aeec9bae2165.jpg",
+    "https://cf.cjdropshipping.com/50f6c928-2f03-4a70-bfd6-4719ee99fb60.jpg",
+    "https://cf.cjdropshipping.com/234f2550-4c0e-4744-a5a8-bb20cd796e5d.jpg",
+    "https://cf.cjdropshipping.com/3412084e-7089-4add-ab8c-6d81a31d7980.jpg",
+    "https://cf.cjdropshipping.com/084e238a-f439-4a31-8845-90ef6ec05892.jpg"
+   ],
+   "preco_usd": 7.66,
+   "peso_g": 370,
+   "listed": 43,
+   "pais": "CN",
+   "stock": null,
+   "portes": {
+    "usd": 15.29,
+    "metodo": "CJPacket Ordinary",
+    "dias": "5-9"
+   },
+   "ativo": true,
+   "motivo_desligado": null,
+   "extra_lista": "variante: 25x10x20cm (a ficha diz 26 x 11 x 21 cm)"
+  }
+ ]
+}

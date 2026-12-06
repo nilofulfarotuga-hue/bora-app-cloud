@@ -2761,7 +2761,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
         return;
       }
     } catch (_) {}
-    unawaited(_soundService.playLoop());
+    unawaited(_soundService.playLoop(som: SomBora.chamada));
   }
 
   Future<void> _triggerNewOrderFeedback(OrderModel order) async {

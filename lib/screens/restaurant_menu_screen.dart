@@ -52,6 +52,8 @@ import '../widgets/cartao_fidelidade.dart';
 import '../utils/euros.dart';
 import '../widgets/bora/foto_rede.dart';
 import '../config/bora_tema.dart';
+import '../utils/promessa_entrega.dart';
+import '../widgets/promessa_entrega_widgets.dart';
 
 class RestaurantMenuScreen extends StatefulWidget {
   final Restaurant restaurant;
@@ -912,12 +914,21 @@ class _StoreHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     // C6 (29/10/2026): o modo ocupado do parceiro só soma tempo (e mostra o aviso)
     // com o interruptor ligado; desligado (de fábrica) o corpo é o de sempre.
+    // nota-90 · B15: com os TEMPOS JUSTOS ligados o tempo é a promessa do
+    // servidor, em intervalo e com a hora ("35–45 min · até às 13:10");
+    // desligados (de fábrica) `promessa` vem a null e fica o tempo de sempre.
     return ModoOcupadoLigado(
-      builder: (context, ocupadoLigado) => _corpo(context, ocupadoLigado),
+      builder: (context, ocupadoLigado) => PromessaEntregaDaLoja(
+        restaurantId: model?.id,
+        cliente: context.watch<CartStore>().deliveryLocation,
+        builder: (context, promessa) =>
+            _corpo(context, ocupadoLigado, promessa),
+      ),
     );
   }
 
-  Widget _corpo(BuildContext context, bool ocupadoLigado) {
+  Widget _corpo(
+      BuildContext context, bool ocupadoLigado, PromessaEntrega? promessa) {
     final cart = context.watch<CartStore>();
     final store = context.watch<RestaurantStore>();
 
@@ -1027,6 +1038,12 @@ class _StoreHeader extends StatelessWidget {
                 _HeaderChip(
                   icon: Icons.schedule,
                   label: model!.faixaFechada,
+                )
+              else if (promessa != null)
+                _HeaderChip(
+                  icon: Icons.schedule,
+                  label: textoPromessa(
+                      promessa.deMin, promessa.ateMin, DateTime.now()),
                 )
               else if (window != null)
                 _HeaderChip(

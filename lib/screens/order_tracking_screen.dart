@@ -6,7 +6,6 @@ import 'package:latlong2/latlong.dart' as ll;
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show Supabase;
 
-import '../config/app_colors.dart';
 import '../config/app_spacing.dart';
 import '../models/chat_message.dart';
 import '../models/driver_model.dart';
@@ -27,6 +26,7 @@ import '../widgets/foto_prova_entrega.dart';
 import '../widgets/fatura_nif_pedido.dart';
 import '../widgets/partilhar_localizacao_card.dart';
 import '../widgets/partilhar_seguimento.dart';
+import '../widgets/presente_pedido.dart';
 import '../widgets/pedido_agendado_aviso.dart';
 // M10 2.12 (09/11/2026): mesmo texto de prazo do diálogo de reembolso.
 import '../widgets/refund_choice_dialog.dart'
@@ -66,6 +66,7 @@ import '../widgets/cartao_fidelidade.dart';
 import '../utils/conta_curta_dinheiro.dart';
 import '../utils/euros.dart';
 import '../config/bora_tema.dart';
+import '../widgets/promessa_entrega_widgets.dart';
 
 class OrderTrackingScreen extends StatefulWidget {
   const OrderTrackingScreen({super.key, required this.order});
@@ -856,6 +857,9 @@ class _BottomCardState extends State<_BottomCard> {
                     metodoPagamento: order.paymentMethod),
                 // ── NIF que não ficou na fatura: "Tentar de novo" ────────
                 FaturaNifAviso(order: order),
+                // ── nota-90 B14: é um presente — partilhar o link ────────
+                PresenteDoPedidoCartao(
+                    key: ValueKey('presente_${order.id}'), order: order),
                 // ── Order code + status ──────────────────────────────────
                 Row(
                   children: [
@@ -1001,6 +1005,15 @@ class _BottomCardState extends State<_BottomCard> {
                         driverPos: widget.driverPos),
                   ),
                 ],
+                // nota-90 · B15: a hora PROMETIDA (gravada no servidor quando o
+                // pedido foi feito), a nova hora se a loja pediu mais tempo e
+                // o pedido de desculpa se chegou atrasado. Sem TEMPOS JUSTOS
+                // ligados (ou pedido sem promessa) não desenha nada.
+                if (order.scheduledFor == null)
+                  AvisoPromessaPedido(
+                    orderId: order.id,
+                    entregue: order.status == OrderStatus.delivered,
+                  ),
                 // Festas "na hora" aceite com tempo: mostrar o prazo anunciado.
                 if (order.scheduledFor == null &&
                     order.status == OrderStatus.preparing &&

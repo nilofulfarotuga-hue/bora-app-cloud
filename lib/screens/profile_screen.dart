@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:image/image.dart' as img;
 import 'package:image_picker/image_picker.dart';
 
+import 'cartao_presente/cartao_presente_screen.dart';
 import '../utils/safe_image_picker.dart';
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -89,6 +90,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
   // nota-90 B12 (05/12/2026): com o interruptor ligado, o botão único de
   // promoções dá lugar à entrada "Notificações" (escolha por categoria).
   bool _notificacoesAEscolha = false;
+  // nota-90 B14: entrada "Cartão-presente" (interruptor desligado por defeito).
+  bool _cartaoPresenteLigado = false;
 
   // MULTI-PAPEL: saber se o utilizador já é profissional de limpeza para
   // adaptar a entrada de Limpeza (convite vs "a minha limpeza").
@@ -106,6 +109,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
         .ligado(InterruptoresApp.preferenciasNotificacoes)
         .then((ligado) {
       if (mounted && ligado) setState(() => _notificacoesAEscolha = true);
+    });
+    InterruptoresApp.instance
+        .ligado(InterruptoresApp.cartaoPresente)
+        .then((ligado) {
+      if (mounted && ligado) setState(() => _cartaoPresenteLigado = true);
     });
     // Editar perfil (11/11/2026): uma mudança feita no painel ou aprovada no
     // Suporte aparece aqui logo, sem sair e voltar a entrar.
@@ -928,6 +936,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           builder: (_) => const WalletHistoryScreen()),
                     ),
                   ),
+                  if (_cartaoPresenteLigado)
+                    ListTile(
+                      key: const Key('perfil_cartao_presente'),
+                      leading: const Icon(Icons.card_giftcard,
+                          color: AppColors.primary),
+                      title: Text('Cartão-presente'.tr),
+                      subtitle: Text('Oferecer saldo Bora ou usar um código'.tr),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                            builder: (_) => const CartaoPresenteScreen()),
+                      ),
+                    ),
                   ListTile(
                     leading: Icon(Icons.credit_card_outlined,
                         color: context.tema.marcaTexto),

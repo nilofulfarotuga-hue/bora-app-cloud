@@ -445,7 +445,7 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
           children: [
             ListTile(
               title: Text('Pausar a loja'.tr,
-                  style: TextStyle(fontWeight: FontWeight.w700)),
+                  style: const TextStyle(fontWeight: FontWeight.w700)),
               subtitle: Text(
                   'Os clientes veem "Fechada temporariamente" e não fazem pedidos. A loja volta sozinha.'.tr),
             ),
@@ -705,7 +705,7 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
             const SizedBox(height: 12),
             Text(
               'O que pretende fazer?'.tr,
-              style: TextStyle(fontWeight: FontWeight.w600),
+              style: const TextStyle(fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 8),
             Text(
@@ -787,7 +787,7 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
   // vibração + timeout de segurança. Tudo passa por aqui para garantir
   // que os 3 ciclos param em sincronia.
   Future<void> _startSoundAndVibration() async {
-    unawaited(_soundService.playLoop());
+    unawaited(_soundService.playLoop(som: SomBora.chamadaParceiro));
     unawaited(_startVibrationLoop());
     // 04/10/2026: o som repete até alguém aceitar ou recusar o pedido (como o
     // tablet da Glovo). Antes parava sozinho aos 60 s e o pedido ficava
@@ -814,14 +814,14 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Padding(
-                padding: EdgeInsets.fromLTRB(20, 16, 20, 4),
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
                 child: Text(
                   'Aceitar pedido — fica pronto em quanto tempo?'.tr,
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
                 ),
               ),
               Padding(
-                padding: EdgeInsets.fromLTRB(20, 0, 20, 8),
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
                 child: Text(
                   'Chamamos o estafeta a tempo de chegar quando estiver pronto.'.tr,
                   style: TextStyle(fontSize: 12, color: context.tema.textoSecundario),
@@ -1778,7 +1778,7 @@ class _OrdersSection extends StatelessWidget {
               Expanded(
                 child: Text(
                   'Nenhum pedido pendente no momento.'.tr,
-                  style: TextStyle(fontWeight: FontWeight.w500),
+                  style: const TextStyle(fontWeight: FontWeight.w500),
                 ),
               ),
             ],
@@ -2390,16 +2390,16 @@ class _PartnerOrderCardState extends State<_PartnerOrderCard>
               ),
               const SizedBox(height: 12),
               Padding(
-                padding: EdgeInsets.symmetric(horizontal: 20),
+                padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: Text(
                   'Aceitar pedido — tempo de preparação'.tr,
                   style:
-                      TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                      const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
                 ),
               ),
               Padding(
                 padding:
-                    EdgeInsets.symmetric(horizontal: 20, vertical: 4),
+                    const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
                 child: Text(
                   'O cliente será notificado com este tempo.'.tr,
                   style: TextStyle(fontSize: 12, color: context.tema.pedra500),
@@ -2538,7 +2538,7 @@ class _PartnerOrderCardState extends State<_PartnerOrderCard>
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Levantamento confirmado — bom dia!'.tr),
-            duration: Duration(seconds: 2),
+            duration: const Duration(seconds: 2),
           ),
         );
       }
@@ -3209,7 +3209,7 @@ class _ReservationsToggleCard extends StatelessWidget {
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
         title: Text(
           'Aceitar reservas de mesa'.tr,
-          style: TextStyle(fontWeight: FontWeight.w600),
+          style: const TextStyle(fontWeight: FontWeight.w600),
         ),
         subtitle: Text(
           enabled
@@ -3305,7 +3305,7 @@ class _TakeawayToggleCardState extends State<_TakeawayToggleCard> {
                 const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
             title: Text(
               'Aceitar pedidos para levantamento (Takeaway)'.tr,
-              style: TextStyle(fontWeight: FontWeight.w600),
+              style: const TextStyle(fontWeight: FontWeight.w600),
             ),
             subtitle: Text(
               takeawayEnabled
@@ -3345,7 +3345,7 @@ class _TakeawayToggleCardState extends State<_TakeawayToggleCard> {
                       children: [
                         Text(
                           'Tempo de preparação padrão'.tr,
-                          style: TextStyle(fontWeight: FontWeight.w600),
+                          style: const TextStyle(fontWeight: FontWeight.w600),
                         ),
                         Text(
                           'Em minutos (3-60). Aparece pré-seleccionado ao aceitar.'.tr,

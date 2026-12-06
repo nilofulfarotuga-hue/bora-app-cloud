@@ -1,0 +1,932 @@
+{
+ "numero": 14,
+ "cambio": 0.95,
+ "publico": false,
+ "nicho": {
+  "slug": "pequenos-eletrodomesticos",
+  "nome": "Pequenos eletrodomésticos",
+  "ordem": 160
+ },
+ "subcategorias": [
+  {
+   "slug": "cozinha-eletrica",
+   "nome": "Cozinha elétrica",
+   "ordem": 10
+  },
+  {
+   "slug": "cafe-leite",
+   "nome": "Café e leite",
+   "ordem": 20
+  },
+  {
+   "slug": "conforto-casa",
+   "nome": "Conforto em casa",
+   "ordem": 30
+  }
+ ],
+ "cabecalho": [
+  "ESCOLHA: 32 dos 40 pids da fase A (cozinha-eletrica 12, cafe-leite 12, conforto-casa 8); 0 ligados, 32 desligados. Nicho ESCONDIDO (publico=false, ordem da Claude.ai) enquanto não tiver nenhum ligado. Variante com ficha europeia (EU, tipo C/F, 220-240 V) em todos os que ligam à tomada; 9 com a 1.ª variante trocada: 8 pela EU (a 1.ª era de ficha US ou chinesa) e 1 por uma cor com nome claro: 1465237250194411520, 832A8F69, 1367647576505061376, B3ED9CE3, 879E9A7D, 469E88EF, D74D56BF, 2408120904011603800 e 68CA49AB (1.ª '9 style', padrão desconhecido). Os a USB, a pilhas ou com bateria não têm ficha. Tensão e potência na descrição sempre que a ficha as dá.",
+  "FORA (8): marca: vaporizador 7981E4A2 (a ficha diz 'Brand: Konka'); não é pequeno eletrodoméstico de casa: meias aquecidas 1460558940961116160 e 1939F8CE (vestuário, com bateria de lítio / caixas de pilhas); sem variante de ficha europeia: moinho 2503240315301621100 (só '220V', sem dizer a ficha; 3,65 kg e portes de 79,12 USD) e aquece-pés 1D009C38 (variantes 'USB' e 'CH' com 220 V na ficha: contraditório, nenhuma EU); ficha vazia: espumador 0D9A0437 (só 'aço inoxidável, espuma de leite': sem alimentação, potência nem medidas); incoerente: máquina de waffles 1410881589679886336 (nome '6 em 1' mas a variante EU é '3 em 1' sem dizer que placas; '750KG' de potência; 3,3 kg e portes de 49,10 USD); repetido: máquina de vácuo 1567458140797546496 (igual à 1534447681979035648; 1.ª variante US, medidas erradas '14*35*5.5 mm' e 'âmbito 21596036747'). Nada a gás ou a combustível, nada médico nem com promessas de saúde (as fichas que falam de 'saudável', 'comida de bebé' ou 'materiais medicinais' não se repetem).",
+  "DESLIGADOS (32, todos): 'falta a declaração de conformidade CE (LVD 2014/35/UE, EMC 2014/30/UE, RoHS 2011/65/UE) e a marcação CE: pedir ao fornecedor'; mais '; e a declaração Reg. (CE) 1935/2004' nos 24 que tocam em alimentos (os 12 de cozinha, balanças incluídas, e os 12 de café e leite); mais '; e o relatório UN38.3 da bateria' nos 4 recarregáveis por USB (liquidificadoras 1543179507669151744 e 1612730754591633408, picadora 1780867332303237120, moinho 1727170296903372800). Mais '; preço por confirmar (…)' nos 19 que passam de 50 € (portes da Alemanha; a regra de preço não se mexe); '; e a composição das fibras da capa (Reg. (UE) 1007/2011)' nos 3 aquece-pés com capa de tecido (EC6FFB51, 68CA49AB, 2408120904011603800); '; e a potência por confirmar' no vaporizador 1695001697946439680 (a ficha diz 40 W). Nenhum ligado: o C14 monta-se escondido, todos desligados até haver CE (ordem da Claude.ai de 05/12 07:16).",
+  "PORTES: 23 com os portes reais da CJ para PT a sair da Alemanha (api_portes de 05/12, de='DE': o método mais barato que chega em 20 dias ou menos; 14 DE-DHL Paket 1-3 dias, 9 só DE-GLS 2-6 dias); 9 estimados (a variante EU escolhida não é a 1.ª, e a api_portes só trouxe a 1.ª): ficam pais CN com a estimativa.",
+  "ARMAZÉM: a api_portes calculou a sair da Alemanha (de='DE') porque a ficha não diz o armazém; antes de ligar algum, confirmar que a CJ tem stock no armazém da Alemanha, senão sai da China (+3 € e 7 a 17 dias)",
+  "REFINADOR (05/12): não tirou nenhum (32 ficam, 0 ligados, publico=false, 23 UE). Textos acertados em 26 (título/descrição): 'aço inoxidável'/'inox' passou a 'aço' em 8 (inoxidável pede prova; o título 1770003551801061376 já não diz 'inox'), dúvidas para fora do texto do cliente (os '40 W' do vaporizador 1695001697946439680; 'na cor da foto' onde a ficha não dá a cor: 1414118990657228800, 8208295E, 1770003551801061376, 469E88EF), avisos de segurança acrescentados (lâminas e tomada nos moinhos e na batedeira; água quente e eletricidade nas chaleiras, jarros de leite e cozedor; vapor e tomada nos 5 vaporizadores; não usar a dormir nos 3 aquece-pés), material da ficha em 2 (colher-balança ABS, balança plástico), 'preta e inox' passou a 'preta e prateada' (1395320280041263104). Motivos mudados em 22: 19 com 'preço por confirmar', 3 com a composição das fibras, 1 com a potência (o 1695001697946439680 tem as duas)."
+ ],
+ "lista_intro": [],
+ "lista_fim": [
+  "## Antes de abrir",
+  "- Ligados: 0 de 32 (cozinha elétrica 0/12, café e leite 0/12, conforto em casa 0/8). O nicho fica ESCONDIDO (publico=false) até haver pelo menos um ligado; para o abrir, ligar os produtos e depois pôr publico=true.",
+  "- Papéis a pedir ao fornecedor, por produto: declaração de conformidade UE com a marcação CE (LVD 2014/35/UE, EMC 2014/30/UE, RoHS 2011/65/UE) em todos; declaração Reg. (CE) 1935/2004 nos 24 que tocam em alimentos (cozinha e café e leite); relatório UN38.3 da bateria nos 4 recarregáveis por USB (1543179507669151744, 1612730754591633408, 1780867332303237120, 1727170296903372800). Confirmar também o tipo de alimentação onde a ficha não o diz (1547155259099983872, 1747129117230772224, 1770003551801061376; e o 'carregador' da máquina de vácuo 1534447681979035648): se houver bateria de lítio, entra também o UN38.3. Manual de instruções e avisos em português (o 1650413638777315328 diz 'manual só em inglês'). Aparelhos elétricos também levam a marca do REEE (caixote riscado) e, para vender em Portugal, registo de produtor de REEE/pilhas: decisão do Danilo antes de ligar.",
+  "- Armazém: as 23 com portes reais contam como Alemanha (sem os 3 € de direitos, 3 a 8 dias). Antes de ligar, confirmar que a CJ tem stock na Alemanha para o vid escolhido; se não tiver, sai da China (+3 € e 7 a 17 dias) e os portes mudam. Os 9 com a variante EU que não é a 1.ª (1465237250194411520, 832A8F69, 1367647576505061376, B3ED9CE3, 879E9A7D, 469E88EF, D74D56BF, 68CA49AB, 2408120904011603800) estão como China com estimativa: pedir a api_portes para o vid da variante escolhida.",
+  "- Portes: md5 5308bfb9253fb2f12895cd3ce3106a63 (fase_b.py portes, 40 pids, todos com opção até 20 dias, todos de='DE'). A saída da Alemanha é cara: DE-DHL Paket 13 a 28 USD e, onde só há DE-GLS, 40 a 70 USD, mesmo em aparelhos de 1 a 5 USD (ex.: batedores de leite de 1,22 e 1,67 USD ficam a ~80 €).",
+  "- Preços (2 x custo, regra do Danilo, não se mexe): de 28,34 € a 201,94 €; 19 acima de 50 €, todos com 'preço por confirmar' no motivo: 1650413638777315328 (201,94 €), 2409220812061614500 (130,52 €), 1534447681979035648 (125,00 €), 2410020843271620000 (105,24 €), 1537312773661798400 (104,90 €), B3ED9CE3 (93,06 €), 1695001697946439680 (90,78 €), 1373843828880052224 (90,72 €), 1465237250194411520 (89,06 €), 1770003551801061376 (86,46 €), 1747129117230772224 (80,24 €), 1547155259099983872 (80,04 €), 8C81470F (79,34 €), 469E88EF (69,12 €), 1612730754591633408 (66,60 €), 942D569E (64,24 €), 1395320280041263104 (61,06 €), 1414118990657228800 (59,08 €), 8208295E (51,70 €). Os que só têm DE-GLS ficam muito acima de uma loja em Portugal: antes de ligar, pedir os portes da variante escolhida (da Alemanha e da China) e rever.",
+  "- Marcas: saiu o vaporizador Konka (7981E4A2). As fichas de 1395320280041263104 e 2409220812061614500 dizem 'Teflon' (marca registada do revestimento): não se escreveu; confirmar que a marca não aparece no aparelho, na caixa nem nas fotos. O 1367680723460427776 diz 'Print LOGO: Yes'. Ver as fotos de todos (daqui a CJ dá 403): logótipos, marcas de certificação desenhadas (CE, GS, TÜV, FDA…) que não se podem provar, e fichas que não sejam europeias (tipo C/F).",
+  "- Fichas incompletas (pedir ao fornecedor antes de ligar): sem tensão nem potência 1414118990657228800, 1465237250194411520, 1534447681979035648, D74D56BF; sem potência 2409220812061614500, 1780867332303237120, 1727170296903372800, 68CA49AB; potência estranha 1695001697946439680 (40 W num vaporizador); '1 adaptador' na caixa do 1395320280041263104 (confirmar ficha europeia de origem); 'tensão ≤36 V' no 1650413638777315328 (confirmar o transformador).",
+  "- Têxteis: os aquece-pés EC6FFB51, 68CA49AB e 2408120904011603800 têm capa de tecido sem composição na ficha; o motivo pede as percentagens exatas de cada fibra (Reg. (UE) 1007/2011, art. 9.º), além do CE. O texto não diz fibras ('tecido macio aveludado', 'peluche', 'macio').",
+  "- Repetidos (contagem certa): 4 batedores de leite de mão, 6 moinhos de café (não 5: 1367647576505061376, 879E9A7D, 1537312773661798400, 1727170296903372800, B3ED9CE3, 1650413638777315328) e 5 vaporizadores de roupa (não 4: 942D569E, 469E88EF, D74D56BF, 1695001697946439680, 2410020843271620000). Não se tirou nenhum para não baixar de 12/12/8. Quando houver CE, ligar primeiro: batedor 1383026652350648320 (33,84 €, ficha com 2 pilhas de 1,5 V e 5 W, DHL 1-3 dias; os outros 3 passam de 80 € e 2 nem dizem como se alimentam) e, como 2.º, o 1770003551801061376 (ficha completa, mas 86,46 €: só com portes mais baratos); moinho 1367647576505061376 (49,60 €, ficha completa: 220 V, 150 W, medidas, copo de alumínio) e 879E9A7D (46,72 €, ficha completa), os dois abaixo de 50 € mas com a variante EU por portes estimados; vaporizador 942D569E (64,24 €, a ficha mais completa: 850 W, 215 ml, medidas, DHL 1-3 dias) e 469E88EF (1500 W, 280 ml, com escova e copo; 69,12 € estimado). Os dois vaporizadores escolhidos passam de 50 €: preço por confirmar.",
+  "- Conforto em casa fica com 8 (o mínimo): saíram as 2 meias aquecidas (vestuário), o vaporizador Konka e o aquece-pés sem ficha europeia. Cozinha elétrica 12, café e leite 12.",
+  "- Para o Danilo (curto): 1) REEE: vender aparelhos elétricos em Portugal pede registo de produtor de REEE (e de pilhas/baterias, Reg. (UE) 2023/1542, nos que trazem pilhas ou bateria) e o caixote riscado no aparelho: decidir antes de ligar o 1.º. 2) Stock: confirmar que a CJ tem stock na Alemanha do vid EU escolhido; senão sai da China e o preço muda. 3) Portes: pedir a api_portes do vid escolhido (os 9 com a variante EU que não é a 1.ª estão por estimativa). Sem isto, nenhum liga.",
+  "- Nota técnica do CE: nos que trabalham a pilhas, por USB ou com bateria (abaixo de 50 V AC / 75 V DC) a LVD não se aplica, mas aplicam-se a EMC, a RoHS e a segurança geral (GPSR, Reg. (UE) 2023/988); pedir a declaração de conformidade na mesma. O motivo fica igual em todos para não haver produtos com papéis diferentes por engano."
+ ],
+ "produtos": [
+  {
+   "id": "1543179507669151744",
+   "vid": "1543179507702706176",
+   "sku": "CJYD151543201AZ",
+   "sub": "cozinha-eletrica",
+   "titulo": "Liquidificadora portátil recarregável de 380 ml, rosa",
+   "descricao": "Liquidificadora portátil de 380 ml para sumos e batidos, com 2 lâminas e bateria recarregável por cabo USB (incluído). Potência de 15 W, segundo o fornecedor. Rosa, 1 unidade. Lâminas afiadas: não pôr as mãos dentro do copo.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/22a8d2ca-e0aa-47e7-8d61-9884ba033ff5.png",
+    "https://oss-cf.cjdropshipping.com/product/2024/08/07/09/2f1f1454-407e-4f01-826f-67e9dc90f93a.jpg",
+    "https://cf.cjdropshipping.com/6c62d910-e696-4c80-a669-116de4f6372b.png",
+    "https://cf.cjdropshipping.com/30f08e61-7d4c-4f7d-a5f8-38ef5f8d23e4.png",
+    "https://cf.cjdropshipping.com/8a1a518c-408d-40cb-990b-6f8856edc5fd.png",
+    "https://oss-cf.cjdropshipping.com/product/2024/03/09/01/9f8b9192-7ad4-43a7-b0ea-cec6b954843e.jpg"
+   ],
+   "preco_usd": 3.26,
+   "peso_g": 438,
+   "listed": 14583,
+   "pais": "DE",
+   "stock": null,
+   "portes": {
+    "usd": 16.78,
+    "metodo": "DE-DHL Paket",
+    "dias": "1-3"
+   },
+   "ativo": false,
+   "motivo_desligado": "falta a declaração de conformidade CE (LVD 2014/35/UE, EMC 2014/30/UE, RoHS 2011/65/UE) e a marcação CE: pedir ao fornecedor; e a declaração Reg. (CE) 1935/2004; e o relatório UN38.3 da bateria",
+   "extra_lista": "variante: Pink-Two Knives (2 lâminas). Bateria recarregável por USB: a ficha não diz o tipo, mas nestes aparelhos é de lítio, por isso pede-se o UN38.3. A ficha diz 'food grade' sem declaração; não se repete. Refinador: sem mudanças no texto."
+  },
+  {
+   "id": "AE007827-8A08-49D5-8AE4-272A313575BE",
+   "vid": "39BE0C75-713E-4F3C-AC17-1B8DC908D013",
+   "sku": "CJJJJTCF01378-Black",
+   "sub": "cozinha-eletrica",
+   "titulo": "Colher doseadora com balança digital, preta",
+   "descricao": "Colher com balança digital e ecrã LCD para pesar café, chá, açúcar, especiarias ou farinha até 500 g, com precisão de 0,1 g. Tem tara, botão para fixar a leitura e desliga-se sozinha ao fim de 5 minutos. Funciona a pilhas. Em plástico ABS, segundo o fornecedor; mede 22,8 x 5,5 x 2,3 cm. Preta, 1 unidade.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/20200422/2156138208071.jpg",
+    "https://cf.cjdropshipping.com/20200416/1384738513095.jpg",
+    "https://cf.cjdropshipping.com/20200416/2305867150045.jpg",
+    "https://cf.cjdropshipping.com/20200416/778495569025.jpg",
+    "https://cf.cjdropshipping.com/20200416/1443724838143.jpg",
+    "https://cf.cjdropshipping.com/20200416/2963599035888.jpg"
+   ],
+   "preco_usd": 3.03,
+   "peso_g": 102,
+   "listed": 11554,
+   "pais": "DE",
+   "stock": null,
+   "portes": {
+    "usd": 13.19,
+    "metodo": "DE-DHL Paket",
+    "dias": "1-3"
+   },
+   "ativo": false,
+   "motivo_desligado": "falta a declaração de conformidade CE (LVD 2014/35/UE, EMC 2014/30/UE, RoHS 2011/65/UE) e a marcação CE: pedir ao fornecedor; e a declaração Reg. (CE) 1935/2004",
+   "extra_lista": "variante: Black. A ficha não diz que pilha leva nem se vem incluída; a ficha não dá tensão nem potência (é a pilhas). Toca nos alimentos: pede-se também a 1935/2004. Refinador: acrescentou-se o material da ficha (ABS)."
+  },
+  {
+   "id": "1612730754591633408",
+   "vid": "1612730754667130880",
+   "sku": "CJCF166038901AZ",
+   "sub": "cozinha-eletrica",
+   "titulo": "Liquidificadora portátil recarregável de 600 ml, preta",
+   "descricao": "Liquidificadora portátil de 600 ml para batidos e sumos, com 6 lâminas de aço, segundo o fornecedor. Bateria recarregável de 2 x 2000 mAh (7,4 V) com carregamento USB-C a 5 V; 150 W, segundo o fornecedor. Preta, 1 unidade. Lâminas afiadas: não pôr as mãos dentro do copo.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/83e09c9f-96b6-4709-a975-8b46e58b10f1.jpg",
+    "https://cf.cjdropshipping.com/f97019c4-da32-4583-bf46-c672953b5f8e.jpg",
+    "https://cf.cjdropshipping.com/33defe59-a19c-4e54-8a1b-2ccb18429914.png",
+    "https://oss-cf.cjdropshipping.com/product/2023/11/17/10/e4cbf330-d59f-4b2e-854d-183e4bf9f58e.jpg",
+    "https://oss-cf.cjdropshipping.com/product/2025/04/03/09/d8e4e4db-051f-44af-aaae-1114acc00a31.jpg",
+    "https://oss-cf.cjdropshipping.com/product/2025/04/03/09/9458fd34-af86-4d58-8e74-8440423f9e13.jpg"
+   ],
+   "preco_usd": 14.16,
+   "peso_g": 825,
+   "listed": 9739,
+   "pais": "DE",
+   "stock": null,
+   "portes": {
+    "usd": 20.89,
+    "metodo": "DE-DHL Paket",
+    "dias": "1-3"
+   },
+   "ativo": false,
+   "motivo_desligado": "falta a declaração de conformidade CE (LVD 2014/35/UE, EMC 2014/30/UE, RoHS 2011/65/UE) e a marcação CE: pedir ao fornecedor; e a declaração Reg. (CE) 1935/2004; e o relatório UN38.3 da bateria; preço por confirmar (66,60 €, portes DE-DHL Paket)",
+   "extra_lista": "variante: Black-USB. Bateria de 2 x 2000 mAh a 7,4 V (lítio): pede-se o UN38.3. A ficha fala de 'comida de bebé' e 'material saudável': não se repete. Refinador: a ficha diz 'aço inoxidável 304': escreveu-se só 'aço' (inoxidável pede prova)."
+  },
+  {
+   "id": "1414118990657228800",
+   "vid": "1414118992062320640",
+   "sku": "CJCF120931901AZ",
+   "sub": "cozinha-eletrica",
+   "titulo": "Cozedor de ovos elétrico a vapor",
+   "descricao": "Cozedor de ovos a vapor para o pequeno-almoço, com ficha europeia. Em plástico ABS e aço, segundo o fornecedor. 1 unidade, na cor da foto. Vapor e superfícies quentes durante o uso: não mergulhar a base em água.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/e4dcb22c-3ec3-42bf-a156-dc6cf52769f7.jpg",
+    "https://cf.cjdropshipping.com/a07a9d54-762e-4a26-b2bf-3e7d687cc1ad.jpg",
+    "https://cf.cjdropshipping.com/4f460edd-6f51-4446-8766-aa41f4f7bbc8.jpg",
+    "https://cf.cjdropshipping.com/2723571e-bd39-4f10-9928-897c6efc713e.jpg",
+    "https://cf.cjdropshipping.com/4f7bffbb-215b-4dd7-aefd-bfa920d7bfae.jpg"
+   ],
+   "preco_usd": 8.46,
+   "peso_g": 988,
+   "listed": 2217,
+   "pais": "DE",
+   "stock": null,
+   "portes": {
+    "usd": 22.63,
+    "metodo": "DE-DHL Paket",
+    "dias": "1-3"
+   },
+   "ativo": false,
+   "motivo_desligado": "falta a declaração de conformidade CE (LVD 2014/35/UE, EMC 2014/30/UE, RoHS 2011/65/UE) e a marcação CE: pedir ao fornecedor; e a declaração Reg. (CE) 1935/2004; preço por confirmar (59,08 €, portes DE-DHL Paket)",
+   "extra_lista": "variante: Picture color-EU. A ficha não dá tensão, potência, medidas nem quantos ovos leva: pedir ao fornecedor. É o mais procurado da CJ com ficha UE neste nicho (listed 2217). Cor por confirmar: a variante é 'Picture color' (ver na foto qual é). Refinador: 'aço inoxidável' passou a 'aço'; aviso de vapor e água."
+  },
+  {
+   "id": "8C81470F-28CA-4819-85DA-69E8522C41F7",
+   "vid": "62460AB0-7103-4F12-BEB1-F905D8F4507E",
+   "sku": "CJJJCFCJ01706-White-EU",
+   "sub": "cozinha-eletrica",
+   "titulo": "Batedeira de mão de 500 W com 5 velocidades, branca",
+   "descricao": "Batedeira elétrica de mão com 5 velocidades e função turbo, com varas para bater e ganchos para massas que se tiram para lavar. 220-240 V, 50/60 Hz, 500 W, ficha europeia. Branca, 1 unidade. Desligar da tomada antes de pôr ou tirar as varas.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/20200611/2096778608732.jpg",
+    "https://cf.cjdropshipping.com/20200611/813492100002.jpg",
+    "https://cf.cjdropshipping.com/20200610/4953352626762.jpg",
+    "https://cf.cjdropshipping.com/20200611/1975730418394.png",
+    "https://cf.cjdropshipping.com/20200611/1392397369879.jpg",
+    "https://cf.cjdropshipping.com/20200610/2142263132383.jpg"
+   ],
+   "preco_usd": 13.6,
+   "peso_g": 1444,
+   "listed": 787,
+   "pais": "DE",
+   "stock": null,
+   "portes": {
+    "usd": 28.16,
+    "metodo": "DE-DHL Paket",
+    "dias": "1-3"
+   },
+   "ativo": false,
+   "motivo_desligado": "falta a declaração de conformidade CE (LVD 2014/35/UE, EMC 2014/30/UE, RoHS 2011/65/UE) e a marcação CE: pedir ao fornecedor; e a declaração Reg. (CE) 1935/2004; preço por confirmar (79,34 €, portes DE-DHL Paket)",
+   "extra_lista": "variante: White-EU. Refinador: aviso de desligar antes de trocar as varas."
+  },
+  {
+   "id": "1780867332303237120",
+   "vid": "1780867332399706112",
+   "sku": "CJCJ201437201AZ",
+   "sub": "cozinha-eletrica",
+   "titulo": "Picadora elétrica recarregável de 250 ml, preta",
+   "descricao": "Picadora pequena de 250 ml para alho, cebola, ervas e legumes, com lâminas afiadas e carregamento por USB. O copo e a tampa separam-se para lavar. Em plástico PP, segundo o fornecedor; mede 11,5 x 9,3 x 11,5 cm. Preta, 1 unidade. Lâminas afiadas: não pôr os dedos dentro do copo.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/quick/product/faa0f4f9-96b0-4d8b-b944-db74a0ae07cd.jpg",
+    "https://cf.cjdropshipping.com/quick/product/afd5df7e-9ee3-4cf7-a8f0-5f1a6c09c1ca.jpg",
+    "https://oss-cf.cjdropshipping.com/product/2024/05/20/05/49bab2b9-6f4b-4564-8166-318d8070c1a1.jpg",
+    "https://cf.cjdropshipping.com/quick/product/3108b925-ac8e-4a47-93f6-09148266664f.jpg",
+    "https://cf.cjdropshipping.com/quick/product/3cf6669b-86cc-41b9-b129-1aad56a0a2dd.jpg",
+    "https://cf.cjdropshipping.com/quick/product/004b3dbf-540c-4f2d-92b6-43273e59371a.jpg"
+   ],
+   "preco_usd": 1.71,
+   "peso_g": 370,
+   "listed": 722,
+   "pais": "DE",
+   "stock": null,
+   "portes": {
+    "usd": 16.05,
+    "metodo": "DE-DHL Paket",
+    "dias": "1-3"
+   },
+   "ativo": false,
+   "motivo_desligado": "falta a declaração de conformidade CE (LVD 2014/35/UE, EMC 2014/30/UE, RoHS 2011/65/UE) e a marcação CE: pedir ao fornecedor; e a declaração Reg. (CE) 1935/2004; e o relatório UN38.3 da bateria",
+   "extra_lista": "variante: Black. Recarregável por USB: a ficha não diz o tipo de bateria, mas nestes aparelhos é de lítio, por isso pede-se o UN38.3. A ficha não dá a potência. Fala de 'comida de bebé': não se repete. A lista de embalagem só diz '1 picadora': não diz se traz o cabo USB. Refinador: tirou-se 'lâminas de aço inoxidável' (só no texto de venda da CJ, pede prova)."
+  },
+  {
+   "id": "1367680723460427776",
+   "vid": "1367680724932628480",
+   "sku": "CJJD103000901AZ",
+   "sub": "cozinha-eletrica",
+   "titulo": "Chaleira elétrica dobrável de 0,6 L, branca",
+   "descricao": "Chaleira elétrica de viagem em silicone, segundo o fornecedor, que se dobra para arrumar, com 0,6 L e proteção contra funcionamento a seco. 220 V, 600 W, ficha europeia, cabo de 0,8 m; aquece em 4 a 6 minutos. Mede 16,5 x 13,5 x 18 cm. Branca, 1 unidade. Água e superfícies quentes: não mergulhar a chaleira nem o cabo em água.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/1614915181871.png",
+    "https://cf.cjdropshipping.com/1614915181865.jpg",
+    "https://cf.cjdropshipping.com/1614915181879.png",
+    "https://cf.cjdropshipping.com/1614915181878.png",
+    "https://cf.cjdropshipping.com/1614915181877.png"
+   ],
+   "preco_usd": 3.41,
+   "peso_g": 520,
+   "listed": 572,
+   "pais": "DE",
+   "stock": null,
+   "portes": {
+    "usd": 17.65,
+    "metodo": "DE-DHL Paket",
+    "dias": "1-3"
+   },
+   "ativo": false,
+   "motivo_desligado": "falta a declaração de conformidade CE (LVD 2014/35/UE, EMC 2014/30/UE, RoHS 2011/65/UE) e a marcação CE: pedir ao fornecedor; e a declaração Reg. (CE) 1935/2004",
+   "extra_lista": "variante: White-EU. A ficha diz 'Print LOGO: Yes' (aceita logótipo do comprador): ver nas fotos que não tem marca. Refinador: cabo de 0,8 m (da ficha) e aviso de água quente e eletricidade."
+  },
+  {
+   "id": "1395320280041263104",
+   "vid": "1395320281408606208",
+   "sku": "CJCF113719001AZ",
+   "sub": "cozinha-eletrica",
+   "titulo": "Máquina elétrica de bolinhos, 12 de cada vez, preta",
+   "descricao": "Máquina elétrica para fazer 12 bolinhos de cada vez, com placas antiaderentes que aquecem por cima e por baixo e fecho para manter a tampa fechada. 220 V, 750 W, ficha europeia. Mede 23 x 23 x 7 cm. Preta e prateada, 1 unidade. Superfícies quentes durante o uso.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/1621509884500.jpg",
+    "https://cf.cjdropshipping.com/1621505054585.jpg",
+    "https://cf.cjdropshipping.com/1621505054588.jpg",
+    "https://cf.cjdropshipping.com/1621505054582.jpg",
+    "https://cf.cjdropshipping.com/1621505054589.jpg"
+   ],
+   "preco_usd": 5.93,
+   "peso_g": 1260,
+   "listed": 561,
+   "pais": "DE",
+   "stock": null,
+   "portes": {
+    "usd": 26.21,
+    "metodo": "DE-DHL Paket",
+    "dias": "1-3"
+   },
+   "ativo": false,
+   "motivo_desligado": "falta a declaração de conformidade CE (LVD 2014/35/UE, EMC 2014/30/UE, RoHS 2011/65/UE) e a marcação CE: pedir ao fornecedor; e a declaração Reg. (CE) 1935/2004; preço por confirmar (61,06 €, portes DE-DHL Paket)",
+   "extra_lista": "variante: Black-EU. A ficha diz 'Teflon' (marca registada) e 'mais saudável': não se repete; confirmar que nem o aparelho nem a caixa trazem a marca. A lista de embalagem traz '1 adaptador': confirmar que a ficha é europeia de origem. Ver nas fotos a forma dos bolinhos (o nome da CJ diz 'nut', noz). Refinador: 'preta e inox' passou a 'preta e prateada' (a ficha dá 'Stainless steel + Black' como cor)."
+  },
+  {
+   "id": "1534447681979035648",
+   "vid": "1534447682117447680",
+   "sku": "CJJT149876801AZ",
+   "sub": "cozinha-eletrica",
+   "titulo": "Máquina de vácuo para alimentos com 15 sacos, preta",
+   "descricao": "Máquina de embalar a vácuo para conservar alimentos, com 15 sacos incluídos. Em plástico, segundo o fornecedor; mede 38 x 7,5 x 5,5 cm. Preta, ficha europeia, 1 unidade. A barra de selagem aquece: não tocar durante o uso e desligar da tomada antes de limpar.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/ec702d38-6c6d-4711-83a3-57fd23972492.jpg",
+    "https://cf.cjdropshipping.com/ad3674aa-6192-45f3-a739-b417a8ae23d2.jpg",
+    "https://cf.cjdropshipping.com/9a7f6c12-6d99-41d4-a80a-427a5f6f8075.jpg",
+    "https://cf.cjdropshipping.com/0d57fe88-be3d-42f8-b71e-b2d883df7e43.jpg",
+    "https://cf.cjdropshipping.com/c5fae329-4272-4067-a011-d0ef0f382568.jpg",
+    "https://cf.cjdropshipping.com/ed8d16b3-d679-4530-8509-d1c4a5f163bc.jpg"
+   ],
+   "preco_usd": 16.48,
+   "peso_g": 1007,
+   "listed": 481,
+   "pais": "DE",
+   "stock": null,
+   "portes": {
+    "usd": 49.31,
+    "metodo": "DE-GLS",
+    "dias": "2-6"
+   },
+   "ativo": false,
+   "motivo_desligado": "falta a declaração de conformidade CE (LVD 2014/35/UE, EMC 2014/30/UE, RoHS 2011/65/UE) e a marcação CE: pedir ao fornecedor; e a declaração Reg. (CE) 1935/2004; preço por confirmar (125,00 €, portes DE-GLS)",
+   "extra_lista": "variante: Black-EU. A ficha não dá tensão nem potência e traz 'carregador' na lista: confirmar se é transformador ou se tem bateria (se tiver bateria de lítio, pede-se também o UN38.3). Os sacos tocam nos alimentos. A ficha não diz a medida dos 15 sacos: pedir ao fornecedor."
+  },
+  {
+   "id": "1465237250194411520",
+   "vid": "1465237250290880512",
+   "sku": "CJJT136643902BY",
+   "sub": "cozinha-eletrica",
+   "titulo": "Chaleira elétrica de bico fino, preta",
+   "descricao": "Chaleira elétrica de bico fino, boa para café de filtro e chá, com comando tátil, função de manter quente e marcas de nível no interior. Em aço, segundo o fornecedor; leva menos de 1 L. Preta, ficha europeia, 1 unidade. Água quente: verter com cuidado e não mergulhar a chaleira em água.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/dfd56af2-631d-4c55-b672-9395587efa48.jpg",
+    "https://cf.cjdropshipping.com/e675dad5-5d9e-4442-b744-3e225e48731f.png",
+    "https://cf.cjdropshipping.com/d617451a-5903-409f-a12c-56910623d6d2.png",
+    "https://cf.cjdropshipping.com/4c56de9a-8d26-41f2-b774-e39674e3dbe2.png",
+    "https://cf.cjdropshipping.com/34f59aef-dd95-4d34-9aff-73d6c8a22664.png",
+    "https://cf.cjdropshipping.com/88524fd6-704c-4133-b73f-122414c6493e.jpg"
+   ],
+   "preco_usd": 21.64,
+   "peso_g": 1281,
+   "listed": 391,
+   "pais": "CN",
+   "stock": null,
+   "portes": null,
+   "ativo": false,
+   "motivo_desligado": "falta a declaração de conformidade CE (LVD 2014/35/UE, EMC 2014/30/UE, RoHS 2011/65/UE) e a marcação CE: pedir ao fornecedor; e a declaração Reg. (CE) 1935/2004; preço por confirmar (89,06 €, portes estimativa)",
+   "extra_lista": "variante: Black a-EU (não é a 1.ª variante: portes por estimativa). A 1.ª é 'Black a-US' (ficha americana). A ficha não dá tensão, potência nem a capacidade exata. A ficha não explica a diferença entre 'Black a-EU' e 'Black b-EU': ver nas fotos. Refinador: 'aço inoxidável' passou a 'aço'; aviso de água quente."
+  },
+  {
+   "id": "832A8F69-C264-42A8-8A89-F466397FEE5D",
+   "vid": "2606240809221610600",
+   "sku": "CJJJJTCF00823-Yellow-EU",
+   "sub": "cozinha-eletrica",
+   "titulo": "Frigideira elétrica para omeletes de 350 W, amarela",
+   "descricao": "Frigideira elétrica pequena para omeletes e ovos, com revestimento antiaderente e pega isolada. 220 V, 50 Hz, 350 W, ficha europeia. Mede 29 x 15 x 5 cm, com 2 cm de fundo; aço e plástico PP, segundo o fornecedor. Amarela, 1 unidade. Superfícies quentes durante o uso.",
+   "imagens": [
+    "https://oss-cf.cjdropshipping.com/product/2026/06/23/06/823ee48e-e6bf-4d4a-a162-affe38c34854_trans.jpeg",
+    "https://cf.cjdropshipping.com/20190928/1678213754893.jpg",
+    "https://cf.cjdropshipping.com/20190928/1966507460940.png",
+    "https://cf.cjdropshipping.com/20190928/2966862900332.png",
+    "https://cf.cjdropshipping.com/20190928/7059423277152.png",
+    "https://cf.cjdropshipping.com/20190928/5726768763511.png"
+   ],
+   "preco_usd": 2.01,
+   "peso_g": 358,
+   "listed": 313,
+   "pais": "CN",
+   "stock": null,
+   "portes": null,
+   "ativo": false,
+   "motivo_desligado": "falta a declaração de conformidade CE (LVD 2014/35/UE, EMC 2014/30/UE, RoHS 2011/65/UE) e a marcação CE: pedir ao fornecedor; e a declaração Reg. (CE) 1935/2004",
+   "extra_lista": "variante: Yellow-EU (não é a 1.ª variante: portes por estimativa). A 1.ª é 'Pink-CH' (ficha chinesa, 4,68 USD). Refinador: 'aço inoxidável' passou a 'aço'."
+  },
+  {
+   "id": "8208295E-8F3F-43B6-82E4-583101992620",
+   "vid": "23D85833-E1BC-4845-908D-0D83EF8C18AE",
+   "sku": "CJJJJTCF01234-5kg x 0.1g",
+   "sub": "cozinha-eletrica",
+   "titulo": "Balança de cozinha digital até 5 kg com temporizador",
+   "descricao": "Balança digital de cozinha e de café até 5 kg, com divisões de 0,1 g, ecrã LCD, tara, temporizador e unidades g, oz e lb. Funciona com 3 pilhas AAA ou por cabo USB (incluído). Em plástico, segundo o fornecedor; mede 20 x 14,5 x 3 cm. 1 unidade, na cor da foto.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/20200312/1703163141557.jpg",
+    "https://cf.cjdropshipping.com/20200312/2649389365162.jpg",
+    "https://cf.cjdropshipping.com/20200312/1276190077084.jpg",
+    "https://cf.cjdropshipping.com/20200312/1928886171063.jpg",
+    "https://cf.cjdropshipping.com/20200312/1580358353710.jpg",
+    "https://cf.cjdropshipping.com/20200312/1316390104146.jpg"
+   ],
+   "preco_usd": 9.36,
+   "peso_g": 539,
+   "listed": 256,
+   "pais": "DE",
+   "stock": null,
+   "portes": {
+    "usd": 17.85,
+    "metodo": "DE-DHL Paket",
+    "dias": "1-3"
+   },
+   "ativo": false,
+   "motivo_desligado": "falta a declaração de conformidade CE (LVD 2014/35/UE, EMC 2014/30/UE, RoHS 2011/65/UE) e a marcação CE: pedir ao fornecedor; e a declaração Reg. (CE) 1935/2004; preço por confirmar (51,70 €, portes DE-DHL Paket)",
+   "extra_lista": "variante: 5kg x 0.1g. A ficha diz o peso 'com 3 pilhas AAA': confirmar se as pilhas vêm incluídas. Toca nos alimentos: pede-se também a 1935/2004. Cor por confirmar: a ficha não diz a cor (ver na foto). Refinador: material da ficha (plástico) e 'na cor da foto'."
+  },
+  {
+   "id": "1373843828880052224",
+   "vid": "1373843830205452288",
+   "sku": "CJCF105041901AZ",
+   "sub": "cafe-leite",
+   "titulo": "Espumador e aquecedor de leite de 500 W, branco",
+   "descricao": "Jarro elétrico que aquece o leite e faz espuma, com comando tátil. Leva 100 a 250 ml de leite para aquecer e até 150 ml para espuma; aquece em 60 a 80 segundos, segundo o fornecedor. 220 V, 500 W, ficha europeia. Branco, 1 unidade. Leite e superfícies quentes: não mergulhar o jarro em água.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/1616384062238.jpg",
+    "https://cf.cjdropshipping.com/1616384062237.jpg",
+    "https://cf.cjdropshipping.com/1616384062235.jpg",
+    "https://cf.cjdropshipping.com/1616384062236.jpg"
+   ],
+   "preco_usd": 24.1,
+   "peso_g": 1020,
+   "listed": 743,
+   "pais": "DE",
+   "stock": null,
+   "portes": {
+    "usd": 23.65,
+    "metodo": "DE-DHL Paket",
+    "dias": "1-3"
+   },
+   "ativo": false,
+   "motivo_desligado": "falta a declaração de conformidade CE (LVD 2014/35/UE, EMC 2014/30/UE, RoHS 2011/65/UE) e a marcação CE: pedir ao fornecedor; e a declaração Reg. (CE) 1935/2004; preço por confirmar (90,72 €, portes DE-DHL Paket)",
+   "extra_lista": "variante: White-EU. Refinador: aviso de líquido quente e água."
+  },
+  {
+   "id": "1367647576505061376",
+   "vid": "1367647578828705792",
+   "sku": "CJZN102972202BY",
+   "sub": "cafe-leite",
+   "titulo": "Moinho elétrico de café de 150 W, azul-marinho",
+   "descricao": "Moinho elétrico para café, grãos secos e especiarias, com copo em liga de alumínio, segundo o fornecedor. 220 V, 50 Hz, 150 W, ficha europeia. Mede 15,5 x 8,5 x 8,5 cm. Azul-marinho, 1 unidade. Lâminas afiadas: desligar da tomada antes de abrir ou limpar.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/1614907205824.jpg",
+    "https://cf.cjdropshipping.com/1614907205827.jpg",
+    "https://cf.cjdropshipping.com/1614907205838.jpg",
+    "https://cf.cjdropshipping.com/1614907205840.jpg",
+    "https://cf.cjdropshipping.com/1614907205822.jpg"
+   ],
+   "preco_usd": 8.29,
+   "peso_g": 726,
+   "listed": 601,
+   "pais": "CN",
+   "stock": null,
+   "portes": null,
+   "ativo": false,
+   "motivo_desligado": "falta a declaração de conformidade CE (LVD 2014/35/UE, EMC 2014/30/UE, RoHS 2011/65/UE) e a marcação CE: pedir ao fornecedor; e a declaração Reg. (CE) 1935/2004",
+   "extra_lista": "variante: Navy-EU (não é a 1.ª variante: portes por estimativa). A 1.ª é 'Navy-US'. O nome da CJ diz 'herb grinder' (moinho de ervas): vende-se só como moinho de café e especiarias. Refinador: aviso de segurança (lâminas/vapor e tomada)."
+  },
+  {
+   "id": "1747129117230772224",
+   "vid": "1747129117335629824",
+   "sku": "CJYD194942601AZ",
+   "sub": "cafe-leite",
+   "titulo": "Batedor de leite elétrico a pilhas, verde",
+   "descricao": "Batedor de mão a pilhas para fazer espuma de leite, bater ovos e misturar batidos, com mais de 3 velocidades, segundo o fornecedor. Verde, 1 unidade.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/quick/product/3af54eff-9664-4938-92f4-9f344457fc79.jpg",
+    "https://cf.cjdropshipping.com/17053632/2401160530170324400.jpg",
+    "https://cf.cjdropshipping.com/quick/product/44b11f4d-9ea4-489a-ab28-703399b55351.jpg",
+    "https://cf.cjdropshipping.com/17053632/2401160530170321600.jpg",
+    "https://cf.cjdropshipping.com/quick/product/5339edd6-9ff3-41b0-bc9f-b769f1e371ad.jpg",
+    "https://cf.cjdropshipping.com/17053632/2401160530170325200.jpg"
+   ],
+   "preco_usd": 1.67,
+   "peso_g": 145,
+   "listed": 443,
+   "pais": "DE",
+   "stock": null,
+   "portes": {
+    "usd": 40.56,
+    "metodo": "DE-GLS",
+    "dias": "2-6"
+   },
+   "ativo": false,
+   "motivo_desligado": "falta a declaração de conformidade CE (LVD 2014/35/UE, EMC 2014/30/UE, RoHS 2011/65/UE) e a marcação CE: pedir ao fornecedor; e a declaração Reg. (CE) 1935/2004; preço por confirmar (80,24 €, portes DE-GLS)",
+   "extra_lista": "variante: Green-Battery. A ficha não diz que pilhas leva, nem a potência exata ('menos de 100 W') nem as medidas. Refinador: sem mudanças no texto."
+  },
+  {
+   "id": "1383026652350648320",
+   "vid": "1383026653701214208",
+   "sku": "CJJT108366701AZ",
+   "sub": "cafe-leite",
+   "titulo": "Batedor de leite elétrico a pilhas, preto",
+   "descricao": "Batedor de mão para espuma de leite, café e ovos, a 2 pilhas de 1,5 V; 5 W. Em plástico e metal, segundo o fornecedor. Preto, 1 unidade.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/1618574150283.jpg",
+    "https://cf.cjdropshipping.com/1618574150281.jpg",
+    "https://cf.cjdropshipping.com/1618574150276.jpg",
+    "https://cf.cjdropshipping.com/1618574150286.jpg",
+    "https://cf.cjdropshipping.com/1618574150285.jpg"
+   ],
+   "preco_usd": 3.68,
+   "peso_g": 189,
+   "listed": 357,
+   "pais": "DE",
+   "stock": null,
+   "portes": {
+    "usd": 14.13,
+    "metodo": "DE-DHL Paket",
+    "dias": "1-3"
+   },
+   "ativo": false,
+   "motivo_desligado": "falta a declaração de conformidade CE (LVD 2014/35/UE, EMC 2014/30/UE, RoHS 2011/65/UE) e a marcação CE: pedir ao fornecedor; e a declaração Reg. (CE) 1935/2004",
+   "extra_lista": "variante: Black. A ficha não diz se as pilhas vêm incluídas nem as medidas. Refinador: sem mudanças no texto."
+  },
+  {
+   "id": "1547155259099983872",
+   "vid": "1547155259188064256",
+   "sku": "CJCF152452601AZ",
+   "sub": "cafe-leite",
+   "titulo": "Mini batedor de leite elétrico, verde",
+   "descricao": "Batedor de mão pequeno para fazer espuma de leite para o café. Mede 5 x 3 x 21 cm; em plástico, segundo o fornecedor. Verde, 1 unidade.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/7899bd38-9138-466b-991f-c90996e74b0d.jpg",
+    "https://oss-cf.cjdropshipping.com/product/2024/10/11/01/fa4905a4-271f-4c40-a4ad-7ae14a3eeb4f.jpg",
+    "https://cf.cjdropshipping.com/0f3c4f29-6816-493e-93c6-bae31c0c7695.jpg",
+    "https://cf.cjdropshipping.com/a914f6bb-6bd7-434b-96a2-f74f47708d5f.jpg",
+    "https://cf.cjdropshipping.com/76b6fc7a-f047-411c-9188-0a91fcb87980.jpg",
+    "https://oss-cf.cjdropshipping.com/product/2025/02/06/03/b09c7724-5c2a-497c-ae46-bf330f2b3c30.jpg"
+   ],
+   "preco_usd": 1.22,
+   "peso_g": 180,
+   "listed": 351,
+   "pais": "DE",
+   "stock": null,
+   "portes": {
+    "usd": 40.91,
+    "metodo": "DE-GLS",
+    "dias": "2-6"
+   },
+   "ativo": false,
+   "motivo_desligado": "falta a declaração de conformidade CE (LVD 2014/35/UE, EMC 2014/30/UE, RoHS 2011/65/UE) e a marcação CE: pedir ao fornecedor; e a declaração Reg. (CE) 1935/2004; preço por confirmar (80,04 €, portes DE-GLS); e, se tiver bateria de lítio, o relatório UN38.3 (alimentação por confirmar)",
+   "extra_lista": "variante: Green-1PCS. A ficha não diz como se alimenta (pilhas ou bateria) nem a potência: pedir ao fornecedor (se tiver bateria de lítio, pede-se também o UN38.3). Refinador: sem mudanças no texto."
+  },
+  {
+   "id": "2409220812061614500",
+   "vid": "2409220812061614800",
+   "sku": "CJYD214427501AZ",
+   "sub": "cafe-leite",
+   "titulo": "Espumador de leite automático de 580 ml, preto",
+   "descricao": "Jarro elétrico automático que aquece o leite e faz espuma, com 4 funções e 1 botão. Leva 580 ml e aquece a 60-70 °C; interior de aço com revestimento antiaderente, segundo o fornecedor. 220-240 V, ficha europeia. Preto, 1 unidade. Leite e superfícies quentes: não mergulhar o jarro em água.",
+   "imagens": [
+    "https://oss-cf.cjdropshipping.com/product/2024/09/22/08/6cffc9ff-0a12-47fb-84b4-2e3d4a399f1d_trans.jpeg",
+    "https://oss-cf.cjdropshipping.com/product/2024/09/22/08/995ebc11-1adf-491a-820e-8b3af1a8b4d1_trans.jpeg",
+    "https://oss-cf.cjdropshipping.com/product/2024/09/22/08/f5463774-20e4-4298-bf35-6f9f0ebdf56c_trans.jpeg",
+    "https://oss-cf.cjdropshipping.com/product/2024/09/22/08/311327eb-35f8-4f29-9e05-0d25d1ce7853_trans.jpeg",
+    "https://oss-cf.cjdropshipping.com/product/2024/09/22/08/9bfa7d9b-9d82-45d3-afd0-71816c8d77ef_trans.jpeg",
+    "https://oss-cf.cjdropshipping.com/product/2024/09/22/08/bb010a69-3d0c-4615-b2c0-737d6203c851_trans.jpeg"
+   ],
+   "preco_usd": 17.41,
+   "peso_g": 1200,
+   "listed": 272,
+   "pais": "DE",
+   "stock": null,
+   "portes": {
+    "usd": 51.28,
+    "metodo": "DE-GLS",
+    "dias": "2-6"
+   },
+   "ativo": false,
+   "motivo_desligado": "falta a declaração de conformidade CE (LVD 2014/35/UE, EMC 2014/30/UE, RoHS 2011/65/UE) e a marcação CE: pedir ao fornecedor; e a declaração Reg. (CE) 1935/2004; preço por confirmar (130,52 €, portes DE-GLS)",
+   "extra_lista": "variante: European Standard. A ficha diz 'Teflon' (marca registada): não se repete; confirmar que a marca não está no aparelho nem na caixa. A ficha não dá a potência. Refinador: 'aço inoxidável' passou a 'aço'; aviso de líquido quente e água."
+  },
+  {
+   "id": "1770003551801061376",
+   "vid": "1770003552094662656",
+   "sku": "CJYD199173801AZ",
+   "sub": "cafe-leite",
+   "titulo": "Batedor de leite elétrico com haste de aço",
+   "descricao": "Batedor de mão para espuma de leite, com haste de aço e corpo em plástico ABS, segundo o fornecedor. 3 V, 6 W, 10 000 a 14 000 rotações por minuto. 1 unidade, na cor da foto.",
+   "imagens": [
+    "https://oss-cf.cjdropshipping.com/product/2024/03/19/08/78bcba05-3c0f-4ad2-bd63-56059938ce81_trans.jpeg",
+    "https://oss-cf.cjdropshipping.com/product/2024/03/19/08/07f135d6-14fa-420d-a955-902a81b02ca3_trans.jpeg",
+    "https://cf.cjdropshipping.com/quick/product/cd73a35c-b214-40c8-ade9-9e9736a3ffee.jpg",
+    "https://cf.cjdropshipping.com/quick/product/3c59d895-65d8-4e55-95e4-ff140dec6f97.jpg",
+    "https://cf.cjdropshipping.com/quick/product/21302dd2-5314-4022-b3f5-c53703e8576e.jpg",
+    "https://oss-cf.cjdropshipping.com/product/2024/03/19/08/51a78238-075c-4507-a43a-bb684b028de6_trans.jpeg"
+   ],
+   "preco_usd": 3.17,
+   "peso_g": 320,
+   "listed": 206,
+   "pais": "DE",
+   "stock": null,
+   "portes": {
+    "usd": 42.33,
+    "metodo": "DE-GLS",
+    "dias": "2-6"
+   },
+   "ativo": false,
+   "motivo_desligado": "falta a declaração de conformidade CE (LVD 2014/35/UE, EMC 2014/30/UE, RoHS 2011/65/UE) e a marcação CE: pedir ao fornecedor; e a declaração Reg. (CE) 1935/2004; preço por confirmar (86,46 €, portes DE-GLS)",
+   "extra_lista": "variante: Stainless Steel Foamer. A 3 V deve ser a pilhas, mas a ficha não diz quais nem as medidas. Cor por confirmar: a variante só diz 'Stainless Steel Foamer' (ver na foto). Refinador: 'inox' saiu do título e do texto (pede prova)."
+  },
+  {
+   "id": "1727170296903372800",
+   "vid": "1727170296962093056",
+   "sku": "CJYD190317501AZ",
+   "sub": "cafe-leite",
+   "titulo": "Moinho de café elétrico recarregável, verde-claro",
+   "descricao": "Moinho de café pequeno e quadrado, para 25 a 30 g de grãos, com bateria recarregável por cabo USB-C (incluído). Em ABS e PC, com motor de cobre, segundo o fornecedor. Verde-claro, 1 unidade. Lâminas afiadas: desligar antes de abrir ou limpar.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/quick/product/e0667d6f-4464-4606-8d18-0524111cd28d.jpg",
+    "https://cf.cjdropshipping.com/17006112/1727170301709651968.jpg",
+    "https://cf.cjdropshipping.com/quick/product/29f0f384-6e85-4fc7-a4ea-c2fa09dcee2c.jpg",
+    "https://cf.cjdropshipping.com/quick/product/c85466a7-55fb-4a95-9584-ae76c19021b2.jpg",
+    "https://cf.cjdropshipping.com/17006112/1727170301206335488.jpg",
+    "https://cf.cjdropshipping.com/quick/product/6679bc69-1253-4a10-827f-1d00fb661cd5.jpg"
+   ],
+   "preco_usd": 9.62,
+   "peso_g": 420,
+   "listed": 188,
+   "pais": "DE",
+   "stock": null,
+   "portes": {
+    "usd": 16.58,
+    "metodo": "DE-DHL Paket",
+    "dias": "1-3"
+   },
+   "ativo": false,
+   "motivo_desligado": "falta a declaração de conformidade CE (LVD 2014/35/UE, EMC 2014/30/UE, RoHS 2011/65/UE) e a marcação CE: pedir ao fornecedor; e a declaração Reg. (CE) 1935/2004; e o relatório UN38.3 da bateria",
+   "extra_lista": "variante: Light Green. Bateria recarregável por USB-C: a ficha não diz o tipo, mas nestes aparelhos é de lítio, por isso pede-se o UN38.3. A ficha não dá a potência. Refinador: sem mudanças no texto."
+  },
+  {
+   "id": "1650413638777315328",
+   "vid": "1650413638840229888",
+   "sku": "CJJT174321301AZ",
+   "sub": "cafe-leite",
+   "titulo": "Moinho de café elétrico de mós cónicas, preto",
+   "descricao": "Moinho de café elétrico de mós cónicas com moagem regulável e comando tátil, com escova de limpeza, colher-medida, tabuleiro e copo para o café moído. Corpo em aço, segundo o fornecedor; leva menos de 1 L. Preto, ficha europeia, 1 unidade. Desligar da tomada antes de abrir ou limpar.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/a06b7acd-8ecd-45f3-8d0c-2ae3138fa1b2.jpg",
+    "https://cf.cjdropshipping.com/beb0cd0a-156a-4d66-9465-d674236ccffd.jpg",
+    "https://cf.cjdropshipping.com/a8d6dfb1-0b54-4542-b84b-942765a3f98b.jpg",
+    "https://cf.cjdropshipping.com/3053b3d3-a1f5-4f74-aae4-94f2dd5906c7.jpg",
+    "https://cf.cjdropshipping.com/e063ef4f-b68f-494d-821d-4db3225a880d.jpg"
+   ],
+   "preco_usd": 36.3,
+   "peso_g": 2750,
+   "listed": 168,
+   "pais": "DE",
+   "stock": null,
+   "portes": {
+    "usd": 69.98,
+    "metodo": "DE-GLS",
+    "dias": "2-6"
+   },
+   "ativo": false,
+   "motivo_desligado": "falta a declaração de conformidade CE (LVD 2014/35/UE, EMC 2014/30/UE, RoHS 2011/65/UE) e a marcação CE: pedir ao fornecedor; e a declaração Reg. (CE) 1935/2004; preço por confirmar (201,94 €, portes DE-GLS)",
+   "extra_lista": "variante: Black-EU. A ficha diz 'tensão ≤36 V' e não dá a potência: confirmar se traz transformador. O manual é só em inglês. 2,75 kg e só há portes GLS (69,98 USD). Refinador: 'aço inoxidável' passou a 'aço'."
+  },
+  {
+   "id": "B3ED9CE3-37D0-4A34-8983-CAB9F6177B14",
+   "vid": "55D14230-32FB-4319-B6CE-EA9AF61311F0",
+   "sku": "CJJJCFCJ01763-Black-EU plug",
+   "sub": "cafe-leite",
+   "titulo": "Moinho de café elétrico de mós, preto",
+   "descricao": "Moinho elétrico de mós para grãos de café, com depósito de 0,35 L. 120 W, segundo o fornecedor; ficha europeia. Preto, 1 unidade. Desligar da tomada antes de abrir ou limpar.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/20200618/33497735478.jpg",
+    "https://cf.cjdropshipping.com/20200618/1331182745286.jpg",
+    "https://cf.cjdropshipping.com/20200618/424420422028.jpg",
+    "https://cf.cjdropshipping.com/20200618/2248765367396.jpg",
+    "https://cf.cjdropshipping.com/20200618/836046638179.jpg",
+    "https://cf.cjdropshipping.com/20200618/2213055498803.jpg"
+   ],
+   "preco_usd": 23.1,
+   "peso_g": 1330,
+   "listed": 150,
+   "pais": "CN",
+   "stock": null,
+   "portes": null,
+   "ativo": false,
+   "motivo_desligado": "falta a declaração de conformidade CE (LVD 2014/35/UE, EMC 2014/30/UE, RoHS 2011/65/UE) e a marcação CE: pedir ao fornecedor; e a declaração Reg. (CE) 1935/2004; preço por confirmar (93,06 €, portes estimativa)",
+   "extra_lista": "variante: Black-EU plug (não é a 1.ª variante: portes por estimativa). A 1.ª é 'Black-US plug'. A ficha não dá a tensão nem as medidas. O nome da CJ diz 'stainless steel' mas a ficha não o dá como material: não se escreveu."
+  },
+  {
+   "id": "879E9A7D-C214-4C65-B1C2-D4801185B278",
+   "vid": "29C36481-02D6-4DED-BF3B-0302A8B5B798",
+   "sku": "CJJJJTCF02925-Black-EU",
+   "sub": "cafe-leite",
+   "titulo": "Moinho de café elétrico de 150 W, preto",
+   "descricao": "Moinho elétrico para café, grãos secos e especiarias. 220 V, 50 Hz, 150 W, ficha europeia. Mede 9 x 9 x 17,3 cm. Preto, 1 unidade. Lâminas afiadas: desligar da tomada antes de abrir ou limpar.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/2040/7913749710469.jpg",
+    "https://cf.cjdropshipping.com/2040/4292810205385.jpg",
+    "https://cf.cjdropshipping.com/2040/51734857723.jpg",
+    "https://cf.cjdropshipping.com/2040/4220798178210.jpg"
+   ],
+   "preco_usd": 7.29,
+   "peso_g": 687,
+   "listed": 144,
+   "pais": "CN",
+   "stock": null,
+   "portes": null,
+   "ativo": false,
+   "motivo_desligado": "falta a declaração de conformidade CE (LVD 2014/35/UE, EMC 2014/30/UE, RoHS 2011/65/UE) e a marcação CE: pedir ao fornecedor; e a declaração Reg. (CE) 1935/2004",
+   "extra_lista": "variante: Black-EU (não é a 1.ª variante: portes por estimativa). A 1.ª é 'White-US'. A ficha fala também de 'materiais medicinais' e de 'beleza': não se repete. Refinador: aviso de segurança (lâminas/vapor e tomada)."
+  },
+  {
+   "id": "1537312773661798400",
+   "vid": "1537312773766656000",
+   "sku": "CJJT150392901AZ",
+   "sub": "cafe-leite",
+   "titulo": "Moinho de café elétrico de 150 W, castanho",
+   "descricao": "Moinho elétrico para café e outros grãos secos, com botão, escova de limpeza e cabo de cerca de 95 cm. 220 V, 50 Hz, 150 W, ficha europeia redonda. Mede 9 x 18,5 cm. Castanho, 1 unidade. Lâminas afiadas: desligar da tomada antes de abrir ou limpar.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/ddcd3885-79f1-42b1-8cdf-bed1468f7c91.jpg",
+    "https://cf.cjdropshipping.com/5a9e21bd-c307-4117-86a1-f811fbe9b1db.jpg",
+    "https://cf.cjdropshipping.com/50e3043e-ccde-4615-846a-99f0514275de.jpg",
+    "https://cf.cjdropshipping.com/ad7170f3-fe4c-401a-a60f-fbdac6470ef4.jpg",
+    "https://cf.cjdropshipping.com/fac44fbd-42bd-4080-9d78-b5501aabbc52.jpg",
+    "https://cf.cjdropshipping.com/86d99d89-2ee7-41e3-89d3-f0375cfd440d.jpg"
+   ],
+   "preco_usd": 9.02,
+   "peso_g": 700,
+   "listed": 89,
+   "pais": "DE",
+   "stock": null,
+   "portes": {
+    "usd": 46.19,
+    "metodo": "DE-GLS",
+    "dias": "2-6"
+   },
+   "ativo": false,
+   "motivo_desligado": "falta a declaração de conformidade CE (LVD 2014/35/UE, EMC 2014/30/UE, RoHS 2011/65/UE) e a marcação CE: pedir ao fornecedor; e a declaração Reg. (CE) 1935/2004; preço por confirmar (104,90 €, portes DE-GLS)",
+   "extra_lista": "variante: Coffee-220V EU (castanho). A ficha chama-lhe 'aço inoxidável' mas dá o material como plástico: não se escreveu o material. Refinador: aviso de segurança (lâminas/vapor e tomada)."
+  },
+  {
+   "id": "1695001697946439680",
+   "vid": "1695001698021937152",
+   "sku": "CJYD183067002BY",
+   "sub": "conforto-casa",
+   "titulo": "Vaporizador de roupa portátil dobrável, bege",
+   "descricao": "Vaporizador de mão dobrável para tirar vincos da roupa, com depósito de menos de 0,8 L e 1 nível de temperatura. 111-240 V, ficha europeia. Bege, 1 unidade. Vapor quente: não apontar a pessoas; desligar da tomada antes de encher o depósito.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/79fb4401-74d7-46fb-8e6c-60cdc100b898.jpg",
+    "https://cf.cjdropshipping.com/13fc8037-9a4a-422c-803d-3e19047bf1ef.jpg",
+    "https://cf.cjdropshipping.com/f16cdcbf-f50d-4809-a08f-a71f8b787d63.jpg",
+    "https://cf.cjdropshipping.com/quick/product/922d71a6-619b-400e-a47e-23096b3d9faf.jpg",
+    "https://cf.cjdropshipping.com/4ebf3a62-a91f-4063-aaf2-846e110402fd.jpg"
+   ],
+   "preco_usd": 4.71,
+   "peso_g": 392,
+   "listed": 900,
+   "pais": "DE",
+   "stock": null,
+   "portes": {
+    "usd": 43.07,
+    "metodo": "DE-GLS",
+    "dias": "2-6"
+   },
+   "ativo": false,
+   "motivo_desligado": "falta a declaração de conformidade CE (LVD 2014/35/UE, EMC 2014/30/UE, RoHS 2011/65/UE) e a marcação CE: pedir ao fornecedor; e a potência por confirmar (a ficha diz 40 W); preço por confirmar (90,78 €, portes DE-GLS)",
+   "extra_lista": "variante: Beige-EU. 40 W é pouco para um vaporizador: confirmar a potência com o fornecedor. Refinador: tirou-se do texto os '40 W' (pouco para um vaporizador: dúvida não vai para o cliente; fica no motivo)."
+  },
+  {
+   "id": "469E88EF-86F3-460D-ABE3-8E0AE84CAF4B",
+   "vid": "F2095AA5-327D-4F5C-B0EA-CC06CDF68BDD",
+   "sku": "CJJJJTJT42416-EU-B",
+   "sub": "conforto-casa",
+   "titulo": "Vaporizador de roupa de mão de 1500 W",
+   "descricao": "Vaporizador de mão para tirar vincos da roupa, versão de 1 velocidade, com depósito de 280 ml, escova de pelo comprido e copo-medida. 220 V, 50 Hz, 1500 W, ficha europeia. 1 unidade, na cor da foto. Vapor quente: não apontar a pessoas; desligar da tomada antes de encher o depósito.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/2048/1349972103588.jpg",
+    "https://cf.cjdropshipping.com/2048/104778699232.png",
+    "https://cf.cjdropshipping.com/2048/9695168076544.jpg",
+    "https://cf.cjdropshipping.com/2048/1037645192673.jpg",
+    "https://cf.cjdropshipping.com/2048/695272920007.png",
+    "https://cf.cjdropshipping.com/2048/8581214415698.jpg"
+   ],
+   "preco_usd": 13.17,
+   "peso_g": 1130,
+   "listed": 199,
+   "pais": "CN",
+   "stock": null,
+   "portes": null,
+   "ativo": false,
+   "motivo_desligado": "falta a declaração de conformidade CE (LVD 2014/35/UE, EMC 2014/30/UE, RoHS 2011/65/UE) e a marcação CE: pedir ao fornecedor; preço por confirmar (69,12 €, portes estimativa)",
+   "extra_lista": "variante: EU-B (não é a 1.ª variante: portes por estimativa). A 1.ª é 'US-B' (ficha americana); a EU-B é a mesma versão simples de 1 velocidade. A ficha não diz a cor: ver nas fotos. Refinador: aviso de segurança (lâminas/vapor e tomada)."
+  },
+  {
+   "id": "942D569E-0B07-4C21-9EF2-173E3B2CCF5A",
+   "vid": "0EB3CA27-E83E-45E5-8E0A-DE72DC7F2059",
+   "sku": "CJJJJTJT16275-Black-220V EU",
+   "sub": "conforto-casa",
+   "titulo": "Vaporizador de roupa de mão de 850 W, preto",
+   "descricao": "Vaporizador de mão para tirar vincos da roupa, com depósito de 215 ml; aquece em 60 segundos e dá cerca de 13 minutos de vapor, segundo o fornecedor. 220 V, 850 W, ficha europeia. Mede 10 x 15 x 23 cm. Preto, 1 unidade. Vapor quente: não apontar a pessoas; desligar da tomada antes de encher o depósito.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/20200805/2273090903300.jpg",
+    "https://cf.cjdropshipping.com/20200805/55424199527.jpg",
+    "https://cf.cjdropshipping.com/20200805/910677409211.jpg",
+    "https://cf.cjdropshipping.com/20200805/1307542437240.jpg"
+   ],
+   "preco_usd": 15,
+   "peso_g": 630,
+   "listed": 127,
+   "pais": "DE",
+   "stock": null,
+   "portes": {
+    "usd": 18.81,
+    "metodo": "DE-DHL Paket",
+    "dias": "1-3"
+   },
+   "ativo": false,
+   "motivo_desligado": "falta a declaração de conformidade CE (LVD 2014/35/UE, EMC 2014/30/UE, RoHS 2011/65/UE) e a marcação CE: pedir ao fornecedor; preço por confirmar (64,24 €, portes DE-DHL Paket)",
+   "extra_lista": "variante: Black-220V EU. Refinador: aviso de água e eletricidade."
+  },
+  {
+   "id": "EC6FFB51-FE70-4A4B-A9FF-3B57584E0566",
+   "vid": "2501140226461609300",
+   "sku": "CJJJJTJT37864-Grey plug in-5V USB",
+   "sub": "conforto-casa",
+   "titulo": "Aquecedor de pés USB em forma de bota, cinzento",
+   "descricao": "Aquecedor de pés em forma de bota alta, em tecido macio aveludado, com placa de aquecimento de 21 x 21 cm que se tira para lavar a capa. Liga-se a USB de 5 V; 10 W e até cerca de 45 °C, segundo o fornecedor. Cinzento, 1 unidade. Não usar a dormir.",
+   "imagens": [
+    "https://oss-cf.cjdropshipping.com/product/2025/01/14/02/25007f37-9bf5-4461-9b2b-9a737f6a3b20.jpg",
+    "https://cf.cjdropshipping.com/20210108/4079627506526.jpg",
+    "https://oss-cf.cjdropshipping.com/product/2025/01/14/02/6ce8be81-26f9-4614-a686-919c074573d2.jpg",
+    "https://cf.cjdropshipping.com/2049/6538054731270.jpg",
+    "https://cf.cjdropshipping.com/2049/776938379951.jpg",
+    "https://cf.cjdropshipping.com/2049/803582342368.jpg"
+   ],
+   "preco_usd": 5.8,
+   "peso_g": 566,
+   "listed": 127,
+   "pais": "DE",
+   "stock": null,
+   "portes": {
+    "usd": 18.13,
+    "metodo": "DE-DHL Paket",
+    "dias": "1-3"
+   },
+   "ativo": false,
+   "motivo_desligado": "falta a declaração de conformidade CE (LVD 2014/35/UE, EMC 2014/30/UE, RoHS 2011/65/UE) e a marcação CE: pedir ao fornecedor; e a composição das fibras da capa (Reg. (UE) 1007/2011): pedir as percentagens exatas",
+   "extra_lista": "variante: Grey plug in-5V USB (a ficha não explica a diferença para 'Grey-5V USB', mais cara). Não diz se traz transformador para a tomada. A ficha não dá a composição do tecido (Reg. (UE) 1007/2011). Refinador: 'tecido de veludo' passou a 'tecido macio aveludado' (sem fibras); aviso de não usar a dormir."
+  },
+  {
+   "id": "D74D56BF-758D-4E35-972A-465CE13ADDB2",
+   "vid": "1497558727782436864",
+   "sku": "CJJJJTJT23272-Green-EU",
+   "sub": "conforto-casa",
+   "titulo": "Vaporizador de roupa portátil, verde",
+   "descricao": "Vaporizador de mão com depósito transparente e botão de vapor, para tirar vincos da roupa pendurada ou em cima da tábua; aquece em cerca de 50 segundos. Em plástico ABS, segundo o fornecedor. Verde, ficha europeia, 1 unidade. Vapor quente: não apontar a pessoas; desligar da tomada antes de encher o depósito.",
+   "imagens": [
+    "https://cf.cjdropshipping.com/5ca71c23-c3c1-48c8-b131-78afeb2d562c.jpg",
+    "https://cf.cjdropshipping.com/2050/1345388608892.jpg",
+    "https://cf.cjdropshipping.com/2050/22732498422148.jpg",
+    "https://cf.cjdropshipping.com/2042/2254529597403.jpg",
+    "https://cf.cjdropshipping.com/2042/14808575902860.jpg",
+    "https://cf.cjdropshipping.com/2050/2240115716066.jpg"
+   ],
+   "preco_usd": 6.3,
+   "peso_g": 720,
+   "listed": 109,
+   "pais": "CN",
+   "stock": null,
+   "portes": null,
+   "ativo": false,
+   "motivo_desligado": "falta a declaração de conformidade CE (LVD 2014/35/UE, EMC 2014/30/UE, RoHS 2011/65/UE) e a marcação CE: pedir ao fornecedor",
+   "extra_lista": "variante: Green-EU (não é a 1.ª variante: portes por estimativa). A 1.ª é 'Green-US'. A ficha não dá tensão, potência nem capacidade. Refinador: aviso de segurança (lâminas/vapor e tomada)."
+  },
+  {
+   "id": "2410020843271620000",
+   "vid": "2410020843271620200",
+   "sku": "CJYD215133001AZ",
+   "sub": "conforto-casa",
+   "titulo": "Vaporizador de roupa de mão de 1000 W, bege",
+   "descricao": "Vaporizador de mão para tirar vincos da roupa, com depósito de menos de 0,8 L, interior de aço, segundo o fornecedor, e 1 nível de temperatura. 111-240 V, 1000 W, ficha europeia. Bege, 1 unidade. Vapor quente: não apontar a pessoas; desligar da tomada antes de encher o depósito.",
+   "imagens": [
+    "https://oss-cf.cjdropshipping.com/product/2024/10/02/08/7894cb5e-1098-495f-b9b5-5a3180b49f99_trans.jpeg",
+    "https://oss-cf.cjdropshipping.com/product/2024/10/02/08/94991681-cead-43c3-9d54-d6f01cbd9c16_trans.jpeg",
+    "https://oss-cf.cjdropshipping.com/product/2024/10/02/08/f9ad5d57-e7e7-4360-8f8e-1f3350c26860_trans.jpeg",
+    "https://oss-cf.cjdropshipping.com/product/2024/10/02/08/8028c6d6-22ae-40aa-8b0b-ec8139673346_trans.jpeg",
+    "https://oss-cf.cjdropshipping.com/product/2024/10/02/08/9b378db0-cb12-4b24-85d4-d3bd42e2649d.jpg",
+    "https://cf.cjdropshipping.com/quick/product/24b82549-f8e3-4126-a6e5-e200bd53949c.jpg"
+   ],
+   "preco_usd": 7.46,
+   "peso_g": 870,
+   "listed": 107,
+   "pais": "DE",
+   "stock": null,
+   "portes": {
+    "usd": 47.93,
+    "metodo": "DE-GLS",
+    "dias": "2-6"
+   },
+   "ativo": false,
+   "motivo_desligado": "falta a declaração de conformidade CE (LVD 2014/35/UE, EMC 2014/30/UE, RoHS 2011/65/UE) e a marcação CE: pedir ao fornecedor; preço por confirmar (105,24 €, portes DE-GLS)",
+   "extra_lista": "variante: Beige-Europlug. Refinador: 'aço inoxidável' passou a 'aço'; aviso de água e eletricidade."
+  },
+  {
+   "id": "68CA49AB-E1AA-4687-BACF-A8D9F768056B",
+   "vid": "2610300819241624900",
+   "sku": "CJJJJTJT36087-Coffee-USB",
+   "sub": "conforto-casa",
+   "titulo": "Almofada aquece-pés USB em peluche, castanha",
+   "descricao": "Almofada aquece-pés em peluche, com bolso grande para pôr os pés ou as mãos, placa de aquecimento ligada por USB e capa que se tira para lavar. Mede cerca de 32 x 28 x 12 cm. Castanha, 1 unidade, com cabo USB. Não usar a dormir.",
+   "imagens": [
+    "https://oss-cf.cjdropshipping.com/product/2026/10/30/08/39b1c6a7-c762-4af4-b9e9-8ab23823efac.jpg",
+    "https://cf.cjdropshipping.com/203106/619725114092.jpg",
+    "https://oss-cf.cjdropshipping.com/product/2023/10/21/09/4c4458dd-ce80-44a3-9f9a-223ad9e9fe6b.jpg",
+    "https://cf.cjdropshipping.com/2050/207824676665.jpg",
+    "https://cf.cjdropshipping.com/203106/22801415812146.jpg",
+    "https://cf.cjdropshipping.com/203106/979844385110.jpg"
+   ],
+   "preco_usd": 4.09,
+   "peso_g": 370,
+   "listed": 81,
+   "pais": "CN",
+   "stock": null,
+   "portes": null,
+   "ativo": false,
+   "motivo_desligado": "falta a declaração de conformidade CE (LVD 2014/35/UE, EMC 2014/30/UE, RoHS 2011/65/UE) e a marcação CE: pedir ao fornecedor; e a composição das fibras da capa (Reg. (UE) 1007/2011): pedir as percentagens exatas",
+   "extra_lista": "variante: Coffee-USB (não é a 1.ª variante: portes por estimativa). A 1.ª é '9 style-USB' e a ficha não diz que padrão é. A ficha não dá a potência nem a composição do tecido (Reg. (UE) 1007/2011). Refinador: aviso de não usar a dormir."
+  },
+  {
+   "id": "2408120904011603800",
+   "vid": "2408120904011604800",
+   "sku": "CJYD210864102BY",
+   "sub": "conforto-casa",
+   "titulo": "Tapete aquece-pés elétrico com 9 níveis, cinzento",
+   "descricao": "Tapete aquecido e macio para os pés, com 9 níveis de temperatura (36 a 55 °C) e temporizador de 30 minutos a 2 horas. 220-240 V, 50 Hz, 75 W, ficha europeia, cabo de 1,7 m. Mede 40 x 39,5 x 1,5 cm. Cinzento, 1 unidade. Não usar a dormir nem com os pés molhados.",
+   "imagens": [
+    "https://oss-cf.cjdropshipping.com/product/2024/08/12/09/eb1e112f-cce5-4355-a661-e7ae6c0aa3d4.jpg",
+    "https://cf.cjdropshipping.com/quick/product/65491688-00dc-4642-89c3-71f8ce5be3f9.jpg",
+    "https://cf.cjdropshipping.com/quick/product/d0a48bc0-078d-4dd4-b999-8831dab9d5f1.jpg",
+    "https://oss-cf.cjdropshipping.com/product/2024/08/12/09/80595dd6-9679-44c4-9681-d68aa9896d55.jpg",
+    "https://oss-cf.cjdropshipping.com/product/2024/08/12/09/70002e75-9d32-4d22-8e18-815ea570f15d.jpg",
+    "https://cf.cjdropshipping.com/quick/product/5d08265a-64f9-4a4d-9512-640b97783149.jpg"
+   ],
+   "preco_usd": 9.95,
+   "peso_g": 530,
+   "listed": 28,
+   "pais": "CN",
+   "stock": null,
+   "portes": null,
+   "ativo": false,
+   "motivo_desligado": "falta a declaração de conformidade CE (LVD 2014/35/UE, EMC 2014/30/UE, RoHS 2011/65/UE) e a marcação CE: pedir ao fornecedor; e a composição das fibras da capa (Reg. (UE) 1007/2011): pedir as percentagens exatas",
+   "extra_lista": "variante: EU (não é a 1.ª variante: portes por estimativa). A 1.ª é 'US' (100-120 V). A ficha não dá a composição do tecido (Reg. (UE) 1007/2011). Refinador: aviso de água e eletricidade e de não usar a dormir."
+  }
+ ]
+}

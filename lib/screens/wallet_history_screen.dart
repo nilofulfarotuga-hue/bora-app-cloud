@@ -204,6 +204,7 @@ class _WalletHistoryScreenState extends State<WalletHistoryScreen> {
         iconCol = context.tema.sucessoTexto;
         break;
       case 'admin_grant':
+      case 'gift_card': // nota-90 B14: cartão-presente resgatado
         icon = Icons.card_giftcard;
         iconCol = context.tema.sucessoVivo;
         break;

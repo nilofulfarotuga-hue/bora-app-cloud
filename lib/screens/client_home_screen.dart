@@ -22,6 +22,7 @@ import '../services/location_service.dart';
 import '../stores/cart_store.dart';
 import '../stores/carwash_store.dart';
 import '../stores/casa_store.dart';
+import '../stores/inicio_vivo_store.dart';
 import '../stores/order_store.dart';
 import '../stores/restaurant_store.dart';
 import '../stores/session_store.dart';
@@ -34,15 +35,18 @@ import 'client/assistant/amigo_bora_entrada.dart';
 import '../widgets/home/checkin_diario_card.dart';
 import '../widgets/home/convite_categorias.dart';
 import '../widgets/home/respirar_categorias.dart';
+import '../widgets/home/descobrir_secao.dart';
 import '../widgets/home/meus_habituais.dart';
 import '../widgets/home/receita_do_dia_card.dart';
 import '../widgets/home/home_feed.dart';
+import '../widgets/home/inicio_vivo_seccoes.dart';
 import '../widgets/language_toggle.dart';
 import '../widgets/notification_bell.dart';
 import 'carry_groceries_screen.dart';
 import 'client/carwash/carwash_service_screen.dart';
 import 'client/loja_online/loja_online_screen.dart';
 import '../services/loja_online_service.dart';
+import '../utils/inicio_vivo.dart';
 import '../utils/selos_novo.dart';
 import 'client/casa/casa_categoria_screen.dart';
 import 'client/cleaning/cleaning_bookings_screen.dart';
@@ -62,7 +66,11 @@ import '../l10n/tr.dart';
 import '../widgets/pergunta_promocoes.dart';
 
 class ClientHomeScreen extends StatefulWidget {
-  const ClientHomeScreen({super.key});
+  const ClientHomeScreen({super.key, this.inicioVivo});
+
+  /// Página inicial viva (nota-90 B10). Só para testes: por omissão a página
+  /// cria a sua, com o relógio de Lisboa e as leituras do servidor.
+  final InicioVivoStore? inicioVivo;
 
   @override
   State<ClientHomeScreen> createState() => _ClientHomeScreenState();
@@ -82,9 +90,25 @@ class _ClientHomeScreenState extends State<ClientHomeScreen>
   // resume + Realtime delivered could stack two RatingScreen pushes.
   bool _ratingCheckInFlight = false;
 
+  // nota-90 B10 (05/12/2026): página inicial viva. Com `feature_inicio_vivo`
+  // desligado o store devolve a ordem de sempre e a página fica como era.
+  late final InicioVivoStore _inicioVivo =
+      widget.inicioVivo ?? InicioVivoStore();
+  String? _sessaoInicioVivo;
+
+  void _onInicioVivo() {
+    if (mounted) setState(() {});
+  }
+
+  void _carregarInicioVivo() {
+    _sessaoInicioVivo = context.read<AuthStore>().userId;
+    _inicioVivo.carregar(sessao: _sessaoInicioVivo);
+  }
+
   @override
   void initState() {
     super.initState();
+    _inicioVivo.addListener(_onInicioVivo);
     // Loja Online (15/11/2026, fechar-tudo-15-11 ponto E): o ladrilho só
     // aparece com loja_online_ativa ligada no painel.
     LojaOnlineService.instance.ativa.addListener(_onLojaOnline);
@@ -102,6 +126,7 @@ class _ClientHomeScreenState extends State<ClientHomeScreen>
       context.read<CasaStore>().refreshSettings();
       // 17/11/2026: selo "Novo" no canto dos atalhos (definição selos_novo).
       _carregarSelosNovo();
+      _carregarInicioVivo();
       // Bora Motorista so para quem tem acesso (regra 30/09, caso Beatriz 06/10).
       context.read<TvdeStore>().refreshAccess();
       _detectLocation();
@@ -141,6 +166,8 @@ class _ClientHomeScreenState extends State<ClientHomeScreen>
   @override
   void dispose() {
     _perguntaPromocoes?.cancel();
+    _inicioVivo.removeListener(_onInicioVivo);
+    if (widget.inicioVivo == null) _inicioVivo.dispose();
     WidgetsBinding.instance.removeObserver(this);
     _orderStore?.removeListener(_onOrderStoreChanged);
     LojaOnlineService.instance.ativa.removeListener(_onLojaOnline);
@@ -160,6 +187,8 @@ class _ClientHomeScreenState extends State<ClientHomeScreen>
       _checkUnratedOrders();
       // Aprovado no painel enquanto a app estava em fundo → aparece ao voltar.
       context.read<TvdeStore>().refreshAccess();
+      // A hora (e o tempo) podem ter mudado com a app em fundo.
+      _carregarInicioVivo();
     }
   }
 
@@ -400,8 +429,26 @@ class _ClientHomeScreenState extends State<ClientHomeScreen>
     final authStore = context.watch<AuthStore>();
     final firstName = () {
       final name = authStore.displayName ?? '';
+      // nota-90 B10: com a página viva, a saudação segue a hora de Lisboa
+      // ("Bom dia, Ana"; sem nome para o visitante).
+      if (_inicioVivo.ligado) return _inicioVivo.saudacao(nome: name);
       return name.isEmpty ? 'Olá!' : 'Olá, ${name.split(' ').first}!';
     }();
+    // Entrou ou saiu uma conta: o "Para ti" é de quem tem a sessão.
+    if (_inicioVivo.ligado && authStore.userId != _sessaoInicioVivo) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && authStore.userId != _sessaoInicioVivo) {
+          _carregarInicioVivo();
+        }
+      });
+    }
+    // "Os meus habituais" só contam para a ordem com a página viva ligada.
+    final temHabituais = _inicioVivo.ligado &&
+        context.select<OrderStore, bool>((s) => escolherHabituais(
+              s.ordersForCurrentClient(
+                  phone: authStore.currentClient?.phone,
+                  userId: authStore.userId),
+            ).isNotEmpty);
 
     return Scaffold(
       backgroundColor: context.tema.fundo,
@@ -410,6 +457,8 @@ class _ClientHomeScreenState extends State<ClientHomeScreen>
         children: [
           BoraAppBar(
             title: firstName,
+            // A saudação pela hora é mais comprida do que o "Olá, …".
+            titleMaxLines: _inicioVivo.ligado ? 2 : null,
             subtitle: 'O que precisas hoje?'.tr,
             actions: [
               // Alternador de idioma (2026-09-01) — primeiro dos actions para
@@ -473,47 +522,13 @@ class _ClientHomeScreenState extends State<ClientHomeScreen>
                   // descer muito"): espaços mais curtos, habituais e check-in
                   // compactos e a receita do dia passou para BAIXO da grelha.
                   const SizedBox(height: Spacing.lg),
-                  // Os meus habituais (adendo 4 · item 6, 29/10/2026): os
-                  // últimos pedidos, repetidos num toque. Some sozinho sem
-                  // pedidos entregues ou com o interruptor desligado.
-                  const MeusHabituais(),
-                  // Bora Todo Dia (13/10): check-in diário com sequência de 7
-                  // dias. Some sozinho se o servidor o tiver desligado.
-                  CheckinDiarioCard(
-                    key: ValueKey('checkin-${authStore.userId ?? ''}'),
-                  ),
-                  _buildCategoryGrid(context),
-                  const SizedBox(height: Spacing.lg),
-                  // Bora Todo Dia (15/10): receita do dia; some sozinha se o
-                  // servidor a tiver desligado. Desde 11/11 vem depois das
-                  // categorias (o cliente chega primeiro ao que quer pedir).
-                  ReceitaDoDiaCard(
-                    key: ValueKey('receita-${authStore.userId ?? ''}'),
-                  ),
-                  // FAIXAS DA HOME (05/10): carrossel lido de `home_banners`
-                  // (gerido no painel admin). Vazio ou com erro, volta o banner
-                  // antigo — a home nunca fica vazia.
-                  HomeBannerCarousel(
-                    key: ValueKey('faixas-${authStore.userId ?? ''}'),
-                    fallback: BoraPromoBanner(
-                      title: 'Entregas rápidas\ne seguras'.tr,
-                      subtitle:
-                          'Tudo o que precisas à distância de um toque'.tr,
-                      trailingIcon: Icons.delivery_dining,
-                      onTap: () => _navigateWithAddressGuard(() {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => const RestaurantsScreen(),
-                          ),
-                        );
-                      }),
-                    ),
-                  ),
-                  const SizedBox(height: Spacing.xl),
-                  // Pede outra vez · Os mais pedidos · Novidades · cozinhas ·
-                  // Todas as lojas — cada secção carrega e falha sozinha.
-                  HomeFeedSections(sessaoId: authStore.userId),
+                  // nota-90 B10 (05/12/2026): as secções e a ordem vêm de
+                  // [_seccao]. Com a página viva desligada é a ordem de
+                  // sempre (habituais, check-in, categorias, receita, faixas,
+                  // lojas); ligada, muda com a hora, o tempo e os eventos.
+                  for (final s
+                      in _inicioVivo.seccoes(temHabituais: temHabituais))
+                    ..._seccao(context, s, authStore),
                   // Espaco para o botao redondo de ajuda (BoraSupportFab, canto
                   // inferior direito) nao ficar por cima do ultimo elemento —
                   // com a grelha a 4 colunas o ultimo ladrilho passou a chegar
@@ -526,6 +541,81 @@ class _ClientHomeScreenState extends State<ClientHomeScreen>
         ],
       ),
     );
+  }
+
+  /// Os widgets de uma secção da página (nota-90 B10). As quatro secções
+  /// vivas vêm do [SeccaoVivaInicio]; as outras são as de sempre, com os
+  /// mesmos espaços de antes.
+  List<Widget> _seccao(
+      BuildContext context, SeccaoInicio seccao, AuthStore authStore) {
+    switch (seccao) {
+      case SeccaoInicio.evento:
+      case SeccaoInicio.tempo:
+      case SeccaoInicio.destaqueDaHora:
+      case SeccaoInicio.paraTi:
+        return [SeccaoVivaInicio(seccao: seccao, store: _inicioVivo)];
+      case SeccaoInicio.habituais:
+        // Os meus habituais (adendo 4 · item 6, 29/10/2026): os
+        // últimos pedidos, repetidos num toque. Some sozinho sem
+        // pedidos entregues ou com o interruptor desligado.
+        return const [MeusHabituais()];
+      case SeccaoInicio.checkin:
+        // Bora Todo Dia (13/10): check-in diário com sequência de 7
+        // dias. Some sozinho se o servidor o tiver desligado.
+        return [
+          CheckinDiarioCard(
+            key: ValueKey('checkin-${authStore.userId ?? ''}'),
+          ),
+        ];
+      case SeccaoInicio.categorias:
+        return [
+          _buildCategoryGrid(context),
+          const SizedBox(height: Spacing.lg),
+        ];
+      case SeccaoInicio.receita:
+        // Bora Todo Dia (15/10): receita do dia; some sozinha se o
+        // servidor a tiver desligado. Desde 11/11 vem depois das
+        // categorias (o cliente chega primeiro ao que quer pedir).
+        return [
+          ReceitaDoDiaCard(
+            key: ValueKey('receita-${authStore.userId ?? ''}'),
+          ),
+          // Descobrir (nota-90 B9, 05/12/2026): coleções de lojas que
+          // mudam sozinhas e listas prontas de mercado, logo a seguir à
+          // receita. Some sozinha com `feature_descobrir` desligado ou sem
+          // nada para mostrar.
+          DescobrirSecao(
+            key: ValueKey('descobrir-${authStore.userId ?? ''}'),
+          ),
+        ];
+      case SeccaoInicio.faixas:
+        // FAIXAS DA HOME (05/10): carrossel lido de `home_banners`
+        // (gerido no painel admin). Vazio ou com erro, volta o banner
+        // antigo — a home nunca fica vazia.
+        return [
+          HomeBannerCarousel(
+            key: ValueKey('faixas-${authStore.userId ?? ''}'),
+            fallback: BoraPromoBanner(
+              title: 'Entregas rápidas\ne seguras'.tr,
+              subtitle: 'Tudo o que precisas à distância de um toque'.tr,
+              trailingIcon: Icons.delivery_dining,
+              onTap: () => _navigateWithAddressGuard(() {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const RestaurantsScreen(),
+                  ),
+                );
+              }),
+            ),
+          ),
+          const SizedBox(height: Spacing.xl),
+        ];
+      case SeccaoInicio.lojas:
+        // Pede outra vez · Os mais pedidos · Novidades · cozinhas ·
+        // Todas as lojas — cada secção carrega e falha sozinha.
+        return [HomeFeedSections(sessaoId: authStore.userId)];
+    }
   }
 
   Widget _buildCategoryGrid(BuildContext context) {

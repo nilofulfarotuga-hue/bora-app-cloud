@@ -61,6 +61,7 @@ class AdminNotificationsInboxScreen extends StatefulWidget {
     'order_refund_failed': 'Reembolso de pedido falhou',
     'tip_refund_failed': 'Reembolso de gorjeta falhou',
     'stripe_failures': 'Cartões a falhar (3 ou mais)',
+    'mbway_falhas_dia': 'MB WAY com falhas no dia',
     'stripe_repeated_fails': 'Cartão a falhar várias vezes',
     'stripe_duas_contas': 'Stripe — duas contas',
     'stripe_connect_payout_failed': 'Pagamento pela Stripe Connect falhou',
@@ -77,6 +78,7 @@ class AdminNotificationsInboxScreen extends StatefulWidget {
     'support_ticket_new': 'Pedido de ajuda novo',
     'support_user_message': 'Mensagem ao suporte',
     'complaint_high': 'Reclamação grave',
+    'avaliacao_denunciada': 'Avaliação de loja denunciada',
     // Serviços, limpeza, lavagem, reservas
     'new_appointment': 'Marcação nova',
     'appointment_awaiting_confirmation': 'Marcação por confirmar',

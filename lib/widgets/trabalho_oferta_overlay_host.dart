@@ -312,7 +312,7 @@ class _TrabalhoOfertaOverlayHostState extends State<TrabalhoOfertaOverlayHost>
         await widget.tocarSom!();
       } else {
         _soundService ??= SoundService();
-        await _soundService!.playLoop();
+        await _soundService!.playLoop(som: SomBora.chamada);
       }
     } catch (e) {
       debugPrint('[BORA-TRABALHO] som não tocou: $e');

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -9,8 +10,10 @@ import '../models/order_model.dart';
 import '../models/rating_model.dart';
 import '../services/foto_avaliacao_service.dart';
 import '../services/interruptores_app.dart';
+import '../services/pedir_avaliacao_loja_service.dart';
 import '../services/tip_service.dart';
 import '../utils/safe_image_picker.dart';
+import '../widgets/avaliacoes/votos_pratos.dart';
 import '../widgets/bora/bora_accent_button.dart';
 import '../widgets/bora/bora_screen_app_bar.dart';
 import '../widgets/tip_selector.dart';
@@ -184,6 +187,17 @@ class _RatingScreenState extends State<RatingScreen> {
             : SnackBar(content: Text('Obrigado pela tua avaliação!'.tr)),
       );
       navigator.pop(true);
+      // nota-90 B4: o serviço decide se pede a avaliação da loja de apps
+      // (5 estrelas, pedido entregue, prazo, interruptor; nunca na web nem em
+      // contas de demonstração). Se a gorjeta ou a foto falhou, fica a saber
+      // e não pede neste pedido (nem depois de avaliar a loja a seguir).
+      // Nunca lança nem mostra erro.
+      unawaited(PedirAvaliacaoLojaService.instance.depoisDeAvaliar(
+        pedido: widget.order,
+        avaliado: widget.subjectType,
+        estrelas: _stars,
+        comPercalco: avisoGorjeta != null || avisoFoto != null,
+      ));
     } catch (e) {
       if (!mounted) return;
       setState(() => _submitting = false);
@@ -269,6 +283,18 @@ class _RatingScreenState extends State<RatingScreen> {
                   desativada: _submitting,
                   aoEscolher: _escolherFoto,
                   aoRemover: () => setState(() => _fotoBytes = null),
+                ),
+              ],
+              // nota-90 · B6: polegar para cima/baixo por prato (grava ao
+              // tocar; o próprio widget não aparece com o interruptor desligado).
+              if (_avaliaLoja) ...[
+                const SizedBox(height: 16),
+                VotosPratos(
+                  orderId: widget.order.id,
+                  pratos: [
+                    for (final i in widget.order.items)
+                      (productId: i.productId, nome: i.name),
+                  ],
                 ),
               ],
               // BUG 9 — esconder gorjeta em CASH. Em CASH não há como cobrar

@@ -1,0 +1,80 @@
+NOTICE:  database "prova_b9" does not exist, skipping
+NOTICE:  role "authenticator" has already been granted membership in role "anon" by role "postgres"
+NOTICE:  role "authenticator" has already been granted membership in role "authenticated" by role "postgres"
+NOTICE:  role "authenticator" has already been granted membership in role "service_role" by role "postgres"
+== PROPOSTA, 1.a vez
+NOTICE:  policy "descobrir_lojas_da_terra_admin" for relation "public.descobrir_lojas_da_terra" does not exist, skipping
+NOTICE:  policy "listas_prontas_ler" for relation "public.listas_prontas" does not exist, skipping
+NOTICE:  policy "listas_prontas_admin" for relation "public.listas_prontas" does not exist, skipping
+== escolhas do admin
+== PROPOSTA, 2.a vez (idempotente)
+NOTICE:  relation "descobrir_lojas_da_terra" already exists, skipping
+NOTICE:  relation "listas_prontas" already exists, skipping
+== afirmacoes
+OK  interruptor feature_descobrir criado DESLIGADO (false, categoria cliente)
+OK  configuração descobrir_colecoes criada (mínimo 3, 10 palavras do frio)
+OK  as 2 tabelas novas nascem com RLS ligada
+OK  as 3 funções novas estão fechadas a anon e a public
+OK  quem tem sessão pode chamar as 2 funções
+OK  as 2 funções são STABLE: só leem, não podem escrever
+OK  descobrir_colecoes é DEFINER com search_path fixo; a das listas é INVOKER
+OK  descobrir_colecoes devolve só coleção, posição, ligada, visível, janela e ids de loja: nenhuma contagem
+OK  as 4 listas-semente existem
+OK  semente "da terra": só as lojas da lista que existem nesta base (9)
+OK  idempotente: a loja que o admin desmarcou continua desmarcada
+OK  idempotente: o título que o admin mudou continua mudado
+OK  idempotente: a configuração que o admin gravou continua gravada
+OK  idempotente: a lista que o admin criou continua lá (5 listas, nenhuma repetida)
+
+OK  anon: descobrir_colecoes recusa (permission denied)
+OK  anon: descobrir_lista_do_mercado recusa
+OK  anon: nem lê as tabelas novas
+OK  papel authenticated sem utilizador (auth.uid() nulo): 0 coleções, mesmo com p_tudo
+OK  papel authenticated sem utilizador: a lista responde sem_sessao
+00000000-0000-0000-0000-00000000000c
+OK  o cliente não consegue ler os pedidos dos outros (RLS de orders)
+OK  cliente: recebe as 6 coleções, pela ordem do painel, todas visíveis
+OK  a bombar: mais pedidos primeiro; cancelados, recusados, de teste e de demonstração não contam
+OK  a bombar: em 24 h só havia 2 lojas, a janela alargou para 72 h
+OK  as outras coleções não têm janela
+OK  bem avaliados: nota >= 4,0, média ponderada (4,8 com 10 avaliações à frente de 5,0 com 1)
+OK  os da terra: só as marcadas (sem a que o admin desmarcou), as mais pedidas primeiro
+OK  baratos e bons: nota >= 4,0 e preço mediano na metade mais barata, o mais barato primeiro
+OK  novos no Bora: 60 dias pela data de abertura ao público (ou de criação), o mais novo primeiro
+OK  para o frio: lojas com sopas e pratos quentes; "ensopado" não conta como sopa
+OK  lojas "em breve", de demonstração, escondidas, por aprovar e suspensas nunca aparecem
+OK  cliente com p_tudo = true recebe o mesmo que sem ele (p_tudo é só do admin)
+OK  mínimo 4: as coleções com 3 lojas somem; a desligada no painel some
+00000000-0000-0000-0000-00000000000a
+OK  admin com p_tudo: vê as 6, mesmo desligadas ou com poucas lojas
+OK  admin: as 3 que o cliente não vê vêm marcadas visivel = false, com as lojas que teriam
+OK  admin sem p_tudo vê o mesmo que o cliente
+00000000-0000-0000-0000-00000000000c
+OK  lixo na configuração (texto no mínimo, nulo no máximo, palavras que não são lista): não rebenta, vale o valor de recurso
+OK  feature_descobrir desligado: o cliente não recebe coleções
+OK  feature_descobrir desligado: a lista responde desligado
+00000000-0000-0000-0000-00000000000a
+OK  feature_descobrir desligado: o admin continua a ver as 6 no painel
+00000000-0000-0000-0000-00000000000c
+OK  cliente: lê só as listas ativas (4 de 5)
+OK  cliente: não lê a tabela das lojas da terra
+OK  cliente: não cria listas (RLS)
+OK  cliente: não marca lojas da terra (RLS)
+00000000-0000-0000-0000-00000000000a
+OK  cliente: os UPDATE/DELETE/INSERT dele não mexeram em nada; o admin lê tudo (5 listas, 9 lojas)
+OK  admin: slug mal formado, itens que não são lista e título vazio são recusados (CHECK)
+00000000-0000-0000-0000-00000000000c
+OK  lista: responde ok com a lista, o título e o mercado
+OK  lista: uma linha por pedido de produto, pela ordem da lista
+OK  leite: ficam de fora o que tem opções, ao peso, +18, esgotado, indisponível, sem preço e o "parecido"; o que já voltou de esgotado entra
+OK  pão de forma: a pesquisa sem acentos encontra o produto
+OK  o que o mercado não tem vem com opções vazias (a app mostra "Não há neste mercado")
+OK  cereais: no máximo 5 marcas por omissão
+OK  p_opcoes fica entre 1 e 8 (1 → 1, 99 → 8, 0 → 1, nulo → 5)
+OK  cada opção vem no formato do catálogo (loja_produto_json), com o preço de catálogo tal como está
+OK  outro mercado: só produtos desse mercado
+OK  as unidades de cada pedido vêm da lista (2 leites no cabaz; 3 na lista criada pelo admin)
+OK  lista que não existe ou está desligada: lista_desconhecida
+OK  mercado "em breve", por aprovar ou que não existe: mercado_indisponivel
+OK  orders e restaurants ficaram como estavam (71 pedidos, 15 lojas)
+FIM  todas as afirmações passaram

@@ -23,6 +23,8 @@ import '../services/card_wallet_service.dart';
 import '../services/complemento_morada.dart';
 import '../services/fatura_nif_service.dart';
 import '../services/substituicao_service.dart';
+import '../services/presente_service.dart';
+import '../widgets/presente_pedido.dart';
 import '../widgets/substituicao_seletor.dart';
 import '../services/interruptores_app.dart';
 import '../services/limite_dinheiro_service.dart';
@@ -49,6 +51,7 @@ import '../widgets/valor_com_risco.dart';
 import '../l10n/tr.dart';
 import '../widgets/mbway_espera_pedido_dialog.dart';
 import '../utils/euros.dart';
+import '../widgets/promessa_entrega_widgets.dart';
 import 'complete_profile_screen.dart' show garantirContactoDoCliente;
 
 /// Mensagem única do bloqueio de "Em breve" no pagamento (PT-PT).
@@ -840,6 +843,17 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen>
                                   ),
                         ),
                         const SizedBox(height: 12),
+                        // nota-90 · B15: a promessa de entrega (a mesma da
+                        // lista, da loja e do carrinho). Sem TEMPOS JUSTOS
+                        // ligados não desenha nada.
+                        if (!isErrand &&
+                            !cartStore.isTakeaway &&
+                            !AgendarPedidoEstado.instance
+                                .escolhaPara(cartStore.vendorRestaurantId))
+                          LinhaPromessaEntrega(
+                            restaurantId: cartStore.vendorRestaurantId,
+                            cliente: cartStore.deliveryLocation,
+                          ),
                         // FAVORES (errand) — breakdown do favor: SEM subtotal €0,
                         // SEM entrega €2,50, SEM taxa de serviço/15%.
                         if (isErrand) ...[
@@ -1168,6 +1182,9 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen>
                   lojaParceira: cartStore.isPartnerStore,
                   favorComLista: cartStore.errandSession?.hasPurchase ?? false,
                 ),
+                // nota-90 B14 (05/12/2026): "É um presente" — só restaurantes
+                // e lojas, desligado por defeito. Não mexe no preço.
+                PresenteCheckoutCartao(serviceType: cartStore.serviceType),
                 // C1 — nota opcional para o estafeta (liga ao customerNotes).
                 if (!widget.notaNoCarrinho)
                   CustomerNoteField(
@@ -1571,6 +1588,15 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen>
       );
       return;
     }
+    // nota-90 B14: "É um presente" ligado mas com um dado em falta — avisa-se
+    // ANTES de cobrar (o cliente corrige ou desliga). Não toca no pedido.
+    final erroPresente = PresenteService.instance.erroPendente;
+    if (erroPresente != null) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(erroPresente), backgroundColor: Colors.red),
+      );
+      return;
+    }
     // Guardado já: o que o cliente escrever daqui para a frente não muda isto.
     final DadosFatura? faturaPedida = _faturaNif.pedido;
 
@@ -1927,9 +1953,17 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen>
         // espera-se pelo estado real (o mesmo diálogo do MB WAY) e só se
         // cancela se não entrar — e aí o servidor recusa se já estiver pago.
         var pagoTarde = false;
+        _fimEsperaMbway = null;
         if (piId == null && paymentService.ultimoMbwayJaTratado) {
           pagoTarde = await _showMBWayWaitingDialog(mbwayOrderId, amount);
           if (!mounted) return;
+          // achado-41: a janela viu o pedido já fechado no servidor — não se
+          // manda cancelar outra vez; diz-se o que aconteceu.
+          if (!pagoTarde && mbwayJaFechadoNoServidor(_fimEsperaMbway)) {
+            setState(() => _isProcessing = false);
+            await _mostrarFalhaMbway(_fraseFimMbway, amount, tokensUsed);
+            return;
+          }
         }
         if (piId == null && !pagoTarde) {
           // Diz PORQUE falhou (número sem MB WAY, sem rede, valor mínimo…)
@@ -1947,6 +1981,13 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen>
         var mbwayPaid = pagoTarde ||
             await _showMBWayWaitingDialog(mbwayOrderId, amount);
         if (!mbwayPaid && mounted) {
+          // achado-41: pedido que o servidor já cancelou ou devolveu não se
+          // manda cancelar outra vez (respondia 409 → "falta de rede").
+          if (mbwayJaFechadoNoServidor(_fimEsperaMbway)) {
+            setState(() => _isProcessing = false);
+            await _mostrarFalhaMbway(_fraseFimMbway, amount, tokensUsed);
+            return;
+          }
           // C3: o servidor recusa cancelar se o pagamento entrou entretanto;
           // aí o pedido segue como pago, com os tokens descontados.
           mbwayPaid =
@@ -1954,7 +1995,7 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen>
           if (!mbwayPaid) {
             if (!mounted) return;
             setState(() => _isProcessing = false);
-            await _mostrarFalhaMbway(mbwayNaoConfirmado, amount, tokensUsed);
+            await _mostrarFalhaMbway(_fraseFimMbway, amount, tokensUsed);
             return;
           }
         }
@@ -2030,6 +2071,9 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen>
     // depois de o pedido ter id real) leva a escolha "se faltar um produto".
     // Sem escolha, ou com o interruptor desligado, não faz nada.
     SubstituicaoService.instance.gravarPendenteEmSegundoPlano(orderId);
+    // nota-90 B14: o mesmo gancho leva os dados do presente (se o cliente
+    // marcou "É um presente"). Falhar aqui nunca perde o pedido.
+    PresenteService.instance.gravarPendenteEmSegundoPlano(orderId);
     if (orderId == null || fatura == null) return;
     FaturaNifService.instance
         .pedirEmSegundoPlano(orderId, nif: fatura.nif, nome: fatura.nome);
@@ -2069,12 +2113,28 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen>
     Navigator.pop(context, true);
   }
 
+  /// achado-41 (05/12/2026): como acabou a última espera do MB WAY. Sem isto, um
+  /// pedido que o servidor já tinha cancelado (ou pago tarde e devolvido) era
+  /// mandado cancelar outra vez, o servidor respondia 409 e o cliente lia
+  /// "não conseguimos cancelar por falta de rede".
+  MbwayFimEspera? _fimEsperaMbway;
+
+  /// A frase da falha, pelo motivo que a janela deu; sem motivo certo, a geral.
+  String get _fraseFimMbway {
+    final motivo = mbwayMotivoDoFim(_fimEsperaMbway);
+    return motivo == null ? mbwayNaoConfirmado : '$motivo $mbwayCarrinhoContinua';
+  }
+
   Future<bool> _showMBWayWaitingDialog(String orderId, double amount) async {
+    _fimEsperaMbway = null;
     return await showDialog<bool>(
           context: context,
           barrierDismissible: false,
-          builder: (_) =>
-              MbwayEsperaPedidoDialog(orderId: orderId, amount: amount),
+          builder: (_) => MbwayEsperaPedidoDialog(
+            orderId: orderId,
+            amount: amount,
+            onFim: (fim) => _fimEsperaMbway = fim,
+          ),
         ) ??
         false;
   }

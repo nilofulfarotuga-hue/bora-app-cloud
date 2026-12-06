@@ -19,5 +19,14 @@
 	     ou o resumo agendado escondem a corrida ao motorista. -->
 	<key>com.apple.developer.usernotifications.time-sensitive</key>
 	<true/>
+	<!-- Apple Pay (2026-12-06, nota-90 b1). Merchant ID criado e Apple Pay
+	     ligado no App ID pt.boraapp.bora; o perfil "Bora App Store" foi
+	     regenerado com a capacidade. Tem de ser igual a kAppleMerchantId em
+	     lib/config/ios_launch_flags.dart. O botao so aparece com o
+	     interruptor feature_apple_pay ligado no painel. -->
+	<key>com.apple.developer.in-app-payments</key>
+	<array>
+		<string>merchant.pt.boraapp.bora</string>
+	</array>
 </dict>
 </plist>

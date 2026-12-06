@@ -2,36 +2,70 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_stripe/flutter_stripe.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../services/interruptores_app.dart';
+
 /// Interruptores da primeira versão iOS (missão `ios-lancamento`, 2026-09-07).
 ///
 /// O Android e a web não mudam de comportamento: tudo aqui só actua quando a
 /// plataforma corrente é iOS.
 
-/// Apple Pay fica DESLIGADO na v1 iOS.
+/// APPLE PAY (nota-90 b1, 06/12/2026).
 ///
-/// O `PaymentSheet` já pede Apple Pay em 6 sítios (`Stripe.merchantIdentifier`
-/// está definido em `main.dart`), mas mostrar o botão sem Merchant ID e sem
-/// certificado Apple Pay emitidos dá um botão que falha — reprovação 2.1 na
-/// revisão da App Store. Fica para a v1.1, quando a conta de programador
-/// existir e o Merchant ID estiver criado.
+/// Até aqui ficava desligado no iOS (v1, 07/09): mostrar o botão sem Merchant
+/// ID nem certificado dá um botão que falha — reprovação 2.1 na App Store.
+/// A 06/12 a Claude.ai criou o Merchant ID `merchant.pt.boraapp.bora`, ligou o
+/// Apple Pay no App ID e regenerou o perfil; o certificado vai para o Stripe.
 ///
-/// Ligar com `--dart-define=APPLE_PAY_ENABLED=true` depois de o certificado
-/// estar emitido e testado.
+/// Agora quem manda é o interruptor `platform_settings.feature_apple_pay`
+/// (painel admin → "Apple Pay"), que nasce DESLIGADO. A porta única da folha do
+/// cartão ([comApplePayAtual], chamada em `folha_cartao.dart`) lê-o mesmo antes
+/// de abrir, por isso ligar/desligar no painel vale no pagamento seguinte, sem
+/// versão nova. Nenhum preço muda: é o mesmo PaymentIntent do cartão.
+///
+/// `--dart-define=APPLE_PAY_ENABLED=true` continua a forçar o botão (testes).
 const bool applePayEnabled = bool.fromEnvironment('APPLE_PAY_ENABLED');
+
+/// Merchant ID da Apple (tem de ser igual ao de `ios/Runner/Runner.entitlements`).
+const String kAppleMerchantId = 'merchant.pt.boraapp.bora';
 
 /// `defaultTargetPlatform` em vez de `Platform.isIOS`: `dart:io` não existe na
 /// web, e este ficheiro é importado por ecrãs que também correm na web.
 bool get _isIOS => defaultTargetPlatform == TargetPlatform.iOS;
 
-/// Configuração de Apple Pay a passar ao `PaymentSheet`.
+/// Regra pura: que Apple Pay passar ao `PaymentSheet`.
 ///
-/// Devolve `null` no iOS enquanto o Apple Pay não estiver aprovado — o Stripe
-/// simplesmente não desenha o botão. Fora do iOS mantém-se o que já existia
-/// (no Android o Stripe ignora este campo).
-PaymentSheetApplePay? get boraApplePay =>
-    (_isIOS && !applePayEnabled)
+/// No iOS só com o interruptor ligado (ou forçado por `APPLE_PAY_ENABLED`);
+/// desligado devolve `null` e o Stripe não desenha o botão. Fora do iOS
+/// mantém-se o que já existia (no Android o Stripe ignora este campo).
+PaymentSheetApplePay? applePayPara({
+  required bool ios,
+  required bool ligado,
+  bool forcado = false,
+}) =>
+    (ios && !ligado && !forcado)
         ? null
         : const PaymentSheetApplePay(merchantCountryCode: 'PT');
+
+/// Configuração de Apple Pay com o último valor lido do interruptor (sem
+/// esperar pelo servidor). Os ecrãs usam isto a montar os parâmetros; a porta
+/// única corrige com [comApplePayAtual] antes de abrir.
+PaymentSheetApplePay? get boraApplePay => applePayPara(
+      ios: _isIOS,
+      ligado: InterruptoresApp.instance.ligadoAgora(InterruptoresApp.applePay),
+      forcado: applePayEnabled,
+    );
+
+/// Lê o interruptor no servidor e acerta o Apple Pay dos [parametros].
+/// Fora do iOS devolve-os iguais. Nunca lança (sem resposta = desligado).
+Future<SetupPaymentSheetParameters> comApplePayAtual(
+    SetupPaymentSheetParameters parametros) async {
+  if (!_isIOS) return parametros;
+  final ligado =
+      await InterruptoresApp.instance.ligado(InterruptoresApp.applePay);
+  return parametros.copyWith(
+    applePay: applePayPara(ios: true, ligado: ligado, forcado: applePayEnabled),
+  );
+}
 
 /// Interruptor 5.2.1 (missão `ios-lancamento`, 2026-09-07) —
 /// `platform_settings.ios_hide_nonpartner_logos`.

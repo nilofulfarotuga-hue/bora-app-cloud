@@ -3,7 +3,7 @@ description: Plataforma híbrida de entregas BORA
 
 publish_to: 'none'
 
-version: 1.0.4+789
+version: 1.0.4+795
 
 environment:
   sdk: ">=3.0.0 <4.0.0"
@@ -72,6 +72,11 @@ dependencies:
   qr_flutter: ^4.1.0
   printing: ^5.11.0
   path_provider: ^2.1.4
+  # nota-90 B4 (05/12/2026) — pedir avaliação da loja de apps (Play / App Store)
+  # a quem deu 5 estrelas a um pedido entregue. Versão FIXA (o pubspec.lock é
+  # gitignored e o CI resolve do zero). Android: biblioteca nova
+  # com.google.android.play:review (não a play:core antiga); iOS: StoreKit.
+  in_app_review: 2.0.12
 
   # FOREGROUND SERVICE (Sessão 2026-05-17) — mantém driver/parceiro sempre
   # online em background com notificação persistente (padrão Glovo/Uber Eats).
@@ -144,6 +149,17 @@ flutter:
   uses-material-design: true
   assets:
     - assets/sounds/bora_alert.wav
+    # Sons do Bora (05/12/2026): só os .mp3 entram no pacote do Flutter (app
+    # aberta e web). Os .ogg vão em android/app/src/main/res/raw e os .caf em
+    # ios/Runner — registar a pasta inteira metia os três formatos no pacote.
+    - assets/toque/bora_chamada.mp3
+    - assets/toque/bora_chamada_parceiro.mp3
+    - assets/toque/bora_cancelado.mp3
+    - assets/toque/bora_mensagem.mp3
+    - assets/toque/bora_pronto.mp3
+    - assets/toque/bora_gorjeta.mp3
+    - assets/toque/bora_aviso.mp3
+    - assets/toque/bora_ja_esta.mp3
     - assets/categories/
     - assets/branding/
     - assets/fonts/

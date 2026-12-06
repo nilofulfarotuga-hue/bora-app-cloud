@@ -1,0 +1,47 @@
+B9 · o que a base de PRODUÇÃO respondeu a 05/12/2026 (só SELECT; nada foi aplicado).
+
+== 1. producao_colecoes_select.sql (o corpo de descobrir_colecoes, com p_tudo = true)
+
+colecao         | ligada | visivel | janela_horas | lojas (pela ordem em que o cliente as vê)
+a_bombar_hoje   | true   | true    | 72           | boom-burger-guarda, fuku-sushi-guarda, continente-guarda, goola-acai-guarda, burgerking-guarda, kfc-guarda, mcdonalds-guarda
+bem_avaliados   | true   | true    |              | boom-burger-guarda, sabores-brasil-guarda, goola-acai-guarda, 12aa2cbb-01bd-443b-a17e-633c169d4864
+os_da_terra     | true   | true    |              | jyosmi-sushi-guarda, boom-burger-guarda, fuku-sushi-guarda, sabores-brasil-guarda, goola-acai-guarda, farmacia-teixeira-guarda, pordosol-guarda, 12aa2cbb-01bd-443b-a17e-633c169d4864, tiagos-pizza-guarda, donerkebab-guarda
+baratos_e_bons  | true   | true    |              | 12aa2cbb-01bd-443b-a17e-633c169d4864, boom-burger-guarda, sabores-brasil-guarda
+novos_no_bora   | true   | true    |              | pizzaria-central-guarda, donerkebab-guarda, farmacia-teixeira-guarda, farmacia-se-guarda, boom-burger-guarda
+para_o_frio     | true   | true    |              | pizzaria-central-guarda, jyosmi-sushi-guarda, mcdonalds-guarda, 12aa2cbb-01bd-443b-a17e-633c169d4864
+
+As 6 coleções têm 3 lojas ou mais. "A bombar" precisou da janela de 72 horas
+(em 24 horas só havia 2 lojas com pedidos), por isso o cliente lê "A bombar
+esta semana". "Baratos e bons" está no limite: tem exatamente 3 lojas; se uma
+sair, a coleção some sozinha até voltar a ter 3.
+(12aa2cbb-… é a loja "Sabores de Casa Açaí".)
+
+== 2. producao_lista_select.sql ("Pequeno-almoço" no Continente, 5 opções por produto)
+
+linha | produto pedido  | opções | a que vem marcada                          | preço de catálogo
+1     | Leite           | 5      | Leite Meio Gordo Fresco Vigor              | 1.99
+2     | Pão de forma    | 5      | Pão de Forma Shape com Côdea Continente    | 2.99
+3     | Manteiga        | 5      | Manteiga com Sal Agros                     | 2.49
+4     | Fiambre         | 5      | Fiambre da Pá Fatiado Continente (200 gr)  | 1.59
+5     | Queijo          | 5      | Queijo Flamengo Fatiado Nova Açores        | 2.55
+6     | Cereais         | 5      | Cereais Chocapic (625 gr)                  | 5.14
+7     | Iogurtes        | 5      | Iogurte Natural Andechser                  | 1.15
+8     | Sumo de laranja | 5      | Sumo Laranja Capri-Sun                     | 6.9
+
+Tempo: 2162 ms para as 8 linhas (a app dá 8 s ao servidor e o teste de toques
+simula 2,5 s).
+Campos de cada opção (loja_produto_json): id, name, price, category, allergens,
+diet_tags, photo_url, price_low, is_on_sale, is_popular, sort_order,
+description, is_available, category_root, deposit_units, restaurant_id,
+discount_price, sold_by_weight, variable_weight, shelf_price_per_kg,
+partner_shelf_price. O preço que o cliente vê e paga é calculado na app pelo
+caminho de sempre (PricingService.applyMarkup → CartStore); a função não
+calcula preço nenhum.
+
+== 3. O que a função das listas precisa de ler, visto em produção
+
+Quem tem sessão (papel authenticated) pode executar pesquisa_produtos,
+loja_produto_json, is_demo_restaurant, is_demo_order e bora_normalize, e lê
+restaurants (aprovados), products, product_option_groups e as linhas não
+secretas de platform_settings. Por isso descobrir_lista_do_mercado pode ser
+SECURITY INVOKER.

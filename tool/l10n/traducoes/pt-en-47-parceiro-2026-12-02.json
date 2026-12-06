@@ -452,7 +452,7 @@
  "Não foi possível chamar o estafeta — #{0}.": "Couldn't call a courier — #{0}.",
  "Não foi possível chamar o estafeta. Tenta de novo.": "Couldn't call the courier. Try again.",
  "Não foi possível enviar o pedido. Tente de novo.": "Couldn't send the request. Try again.",
- "Não foi possível gravar a aceitação. Verifique a ligação e tente outra vez.": "Couldn't save the acceptance. Check your connection and try again.",
+ "Não foi possível gravar a aceitação. Verifica a ligação e tenta outra vez.": "Couldn't save the acceptance. Check your connection and try again.",
  "Não foi possível guardar a hora. Tenta de novo.": "Couldn't save the time. Try again.",
  "Não foi possível guardar o destaque.": "Couldn't save the highlight.",
  "Não foi possível guardar o produto: {0}": "Couldn't save the product: {0}",

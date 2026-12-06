@@ -1,0 +1,242 @@
+NOTICE:  database "prova_b6" does not exist, skipping
+== PROPOSTA, 1.a vez
+NOTICE:  policy "rating_reports_ler" for relation "public.rating_reports" does not exist, skipping
+NOTICE:  trigger "trg_resumo_ia_so_publicas" for relation "public.ratings" does not exist, skipping
+NOTICE:  policy "product_votes_ler" for relation "public.product_votes" does not exist, skipping
+== PROPOSTA, 2.a vez (idempotente)
+NOTICE:  relation "rating_reports" already exists, skipping
+NOTICE:  relation "rating_reports_pendentes" already exists, skipping
+NOTICE:  relation "rating_reports_quem_quando" already exists, skipping
+NOTICE:  column "so_publicas" of relation "restaurant_review_summary" already exists, skipping
+NOTICE:  relation "product_votes" already exists, skipping
+NOTICE:  relation "product_votes_loja_prato" already exists, skipping
+== afirmacoes
+OK  interruptor feature_avaliacoes_cliente criado (true)
+OK  avaliacoes_mais_gostado_min_votos criado (5)
+OK  rating_reports e product_votes nascem com RLS ligada
+OK  as 6 funções novas estão fechadas a anon
+OK  as 3 funções internas não se chamam de fora
+OK  ninguém escreve direto nas tabelas novas; anon nem lê
+
+OK  anon: avaliacoes_loja_cliente dá 42501 (sem permissão)
+OK  anon continua a conseguir ler ratings (a política nova não lhe parte a leitura)
+
+OK  ligado = true
+OK  total = 2: só R1 e R4 (fora a privada, a escondida, a de outra loja, a de teste e a de pedido não entregue)
+OK  a avaliação PRIVADA não aparece
+OK  a avaliação ESCONDIDA não aparece
+OK  avaliação com pedido de outra loja não aparece
+OK  avaliação de pedido de teste não aparece
+OK  avaliação de pedido não entregue não aparece
+OK  R4 aparece enquanto ninguém a denuncia
+OK  autor = só o primeiro nome ("ana margarida Silva" -> "Ana")
+OK  nome que é um número de telefone não sai (autor = null -> a app escreve "Cliente")
+OK  nunca o apelido nem o segundo nome
+OK  nunca telefone nem morada
+OK  não sai o id de quem avaliou nem o do pedido como campo
+OK  data em Europe/Lisbon (23:30 UTC de 01/12 = 01/12 em Lisboa no inverno)
+OK  nota da COMIDA = 4,0 (5 e 3)
+OK  nota da ENTREGA à parte = 4,5 em 2 (a privada ao estafeta não conta)
+OK  distribuição 5..1 certa
+OK  minha = false nas dos outros
+OK  tabela ratings (RLS): o visitante lê 5 da loja-1 (R1, R4, R5, R6, R7), nunca a privada nem a escondida
+OK  fotos: o visitante vê as 2 de avaliações públicas
+
+OK  não se denuncia a própria avaliação
+
+OK  conta de convidado não denuncia
+
+OK  motivo fora da lista é recusado
+OK  uma avaliação privada nem se confirma que existe
+OK  INSERT direto em rating_reports dá 42501
+OK  a Eva denuncia a R4
+OK  segunda denúncia da mesma pessoa não duplica
+OK  a Eva lê a sua denúncia (1 linha)
+
+OK  a denúncia de um cliente comum esconde (esconde = true, do_dono = false)
+OK  AVISO no painel: um só (a 2.ª tentativa não repete), gravidade média, com a loja, o motivo, "ficou escondida" e o atalho da moderação
+
+OK  DENUNCIADA: a R4 sai da página do cliente (total 2 -> 1)
+OK  e sai da média (4,0 -> 5,0)
+OK  DENUNCIADA: a R4 sai da leitura direta da tabela (RLS)
+OK  DENUNCIADA: a foto da R4 deixa de se poder abrir
+OK  DENUNCIADA: a R4 sai da lista antiga (get_restaurant_ratings_summary)
+OK  o visitante não lê as denúncias dos outros
+
+OK  DENUNCIADA: anon também não a lê na tabela
+
+OK  o autor continua a ler a sua avaliação
+
+OK  cliente não entra na moderação (42501)
+OK  cliente não esconde avaliações (42501)
+
+OK  admin vê a denúncia: loja, comentário, motivo e detalhe
+OK  admin: "todas" = 7 avaliações de lojas, "escondidas" = 1
+OK  admin REPÕE a R4 (denúncia improcedente)
+OK  a denúncia fica fechada, com quem decidiu
+
+OK  fica no registo de ações do admin
+
+OK  reposta: a R4 volta a aparecer ao cliente
+
+OK  admin ESCONDE a R4
+
+OK  escondida: a R4 some outra vez
+OK  uma avaliação escondida já não se denuncia
+OK  não se vota com o pedido de outra pessoa
+OK  não se vota num prato que não veio no pedido
+OK  voto fora de -1/0/1 é recusado
+OK  INSERT direto em product_votes dá 42501
+OK  visitante: gostei do bitoque
+OK  visitante: não gostei da sopa
+OK  votar duas vezes no mesmo prato não duplica
+
+OK  pedido cancelado não dá direito a voto
+
+OK  Ana: gostei do bitoque
+
+OK  Duarte: gostei do bitoque e da francesinha
+
+OK  Eva: não gostei do bitoque, gostei da francesinha
+OK  cada um só lê os seus votos (a Eva lê 2)
+OK  mínimo 5 votos: ainda sem "Mais gostado"
+
+
+OK  mínimo 2: "Mais gostado" = bitoque (3/1) e francesinha (2/0); a sopa (só polegares para baixo) nunca
+OK  a página do cliente traz os "Mais gostados" pela mesma ordem
+OK  visitante retira o voto do bitoque (0)
+OK  retirar o voto (0) desconta-o: o bitoque fica com 2/1 (66%) e, abaixo dos 70%, perde a etiqueta
+
+
+OK  4 pratos elegíveis -> só 3 levam a etiqueta
+
+
+OK  resumo antigo (so_publicas=false) NÃO vai ao cliente
+OK  o cliente continua sem ler a tabela do resumo
+
+
+OK  resumo só com públicas: aparece
+
+
+OK  feature_resumo_avaliacoes_ia desligado: o resumo não aparece
+
+
+OK  paginação: 1 por página, tem_mais certo
+
+OK  minha = true na avaliação de quem está a ver
+
+
+OK  interruptor desligado: a página devolve só {ligado:false}
+OK  desligado: não se denuncia, não se vota, não há "Mais gostado"
+
+
+OK  ponto de partida: o resumo por IA está à vista
+OK  o visitante denuncia a R1
+OK  DENUNCIADA: o resumo por IA da loja (que a pode citar) deixa de ir ao cliente
+
+OK  admin repõe a R1
+
+OK  o resumo fica de fora até a Edge o refazer (so_publicas = false)
+
+OK  admin esconde a R1 (painel novo)
+
+OK  ESCONDIDA (painel novo): o resumo por IA deixa de ir ao cliente
+
+OK  repor, mudar o comentário ou mexer na nota de um estafeta NÃO tira o resumo
+OK  ESCONDIDA (painel antigo): o resumo por IA deixa de ir ao cliente
+OK  PRIVADA depois de escrita: o resumo por IA deixa de ir ao cliente
+OK  APAGADA: o resumo por IA deixa de ir ao cliente
+OK  nome separado por tabulação, mudança de linha ou espaço que não parte: sai só o primeiro nome
+OK  o que não é só letras (ponto, símbolo, email, número, uma letra, vazio) dá null -> "Cliente"
+OK  nomes normais continuam a sair (com acentos e hífen)
+
+
+OK  o DONO da loja (coluna user_) denuncia uma crítica: recebe a mesma resposta de qualquer cliente
+
+OK  DONO: a denúncia do dono NÃO esconde a avaliação (página do cliente, leitura da tabela e regra)
+
+OK  DONO: a denúncia fica registada (pendente, esconde = false, do_dono = true)
+OK  DONO: o resumo por IA da loja não sai (a avaliação continua à vista)
+OK  DONO: AVISO no painel com gravidade baixa, a dizer que é do dono e que não foi escondida
+
+OK  o dono da loja-3 (só na coluna user_id) denuncia
+
+OK  DONO (coluna user_id): também não esconde
+
+OK  admin: as denúncias dos donos continuam na lista "denunciadas", marcadas do_dono = true e esconde = false
+
+OK  um cliente comum denuncia a mesma avaliação
+
+OK  denúncia normal continua a esconder logo, mesmo depois de o dono ter denunciado (denunciada não aparece)
+
+OK  admin esconde: fecha as 2 denúncias (a do dono e a do cliente)
+OK  admin muda de ideias e repõe
+OK  repor passa a improcedentes as denúncias que a decisão antiga tinha deixado procedentes
+
+OK  denúncia nova de uma avaliação que o admin já repôs: a resposta é a mesma
+
+OK  REPOSTA (depois de escondida): a denúncia nova NÃO a volta a esconder
+OK  o visitante denuncia a R10
+OK  a R10 sai logo da vista (denúncia normal)
+
+OK  admin recusa a denúncia e repõe a R10
+
+OK  a Eva denuncia a R10 já reposta: mesma resposta
+
+OK  REPOSTA: a R10 NÃO volta a esconder-se com a denúncia nova
+
+OK  REPOSTA: a denúncia nova fica pendente na lista do admin (esconde = false, do_dono = false)
+
+OK  REPOSTA: AVISO no painel com gravidade baixa, a dizer que já tinha sido reposta
+
+WARNING:  denunciar_avaliacao: a denuncia ficou gravada mas o aviso ao painel nao (23514: new row for relation "admin_notifications" violates check constraint "prova_avaria")
+OK  com o aviso ao painel avariado de propósito, a denúncia responde ok na mesma
+
+OK  AVISO AVARIADO: a denúncia ficou gravada e escondeu; só o aviso não entrou (a falha fica no registo do servidor)
+OK  cada denúncia nova cria um aviso: 9 denúncias, 8 avisos (só a do aviso avariado ficou sem)
+OK  nenhum aviso leva dados pessoais: nem quem denunciou, nem o texto livre, nem o cliente, nem o comentário
+
+OK  polegar_pratos_aplicavel fechada a anon; as duas funções internas não se chamam de fora
+
+OK  PEDIDO DE TESTE: votar_prato recusa (nao_aplicavel) e não grava nada
+OK  PEDIDO DE TESTE: o bloco dos polegares não se aplica
+
+OK  FARMÁCIA: votar_prato recusa (nao_aplicavel) e não grava nada
+OK  FARMÁCIA: o bloco dos polegares não se aplica
+OK  pedido normal de restaurante: o bloco aplica-se e o voto entra
+OK  pedido de outra pessoa ou que não existe: não se aplica (e não se confirma que existe)
+
+OK  anon: polegar_pratos_aplicavel dá 42501
+
+
+OK  FARMÁCIA: pratos_mais_gostados devolve vazio (e a página da loja também)
+
+
+OK  contraprova: a mesma loja, se não fosse farmácia, mostrava o produto (é a categoria que o tira)
+
+
+OK  ponto de partida: os 3 "Mais gostado" da loja-1 são bitoque, sopa e francesinha
+
+
+OK  INDISPONÍVEL: o bitoque sai dos "Mais gostado" e o lugar passa ao prato seguinte
+OK  INDISPONÍVEL: a página do cliente também não o mostra
+
+
+OK  prato sem a marca de disponível (null) conta como disponível, como na app
+
+
+OK  interruptor desligado: o bloco dos polegares não se aplica
+
+
+OK  a regra (_avaliacoes_loja_visiveis) lê-se com a chave de serviço e continua fechada a anon e a quem tem sessão
+
+
+OK  RESUMO: a leitura da Edge traz as 3 avaliações à vista da loja-1, mais recentes primeiro
+OK  RESUMO: são exatamente as mesmas avaliações que a página do cliente mostra
+OK  RESUMO: fora o pedido de teste, o pedido de outra loja, a privada e a escondida
+OK  contraprova: a leitura antiga da Edge (direta à tabela) deixava entrar o pedido de teste e o de outra loja
+OK  RESUMO: a avaliação com denúncia que esconde (R9, loja-3) não entra
+
+OK  quem tem sessão normal não chama a regra diretamente (42501)
+
+FIM: todas as afirmações passaram

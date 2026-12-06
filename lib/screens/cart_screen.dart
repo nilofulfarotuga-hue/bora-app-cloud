@@ -35,6 +35,8 @@ import 'payment_method_screen.dart';
 
 import '../l10n/tr.dart';
 import '../utils/euros.dart';
+import '../widgets/promessa_entrega_widgets.dart';
+import '../services/agendar_pedido_service.dart';
 
 class CartScreen extends StatelessWidget {
   const CartScreen({super.key});
@@ -471,15 +473,22 @@ class _CheckoutPanelState extends State<_CheckoutPanel> {
     // "calculada no fim" e o total sai SEM ela. Nunca um valor de recurso.
     final taxaPorConfirmar =
         resumo.taxaServico > 0 && !cartStore.taxaServicoConfirmada;
+    // 05/12/2026 (B4): o prémio do cartão da loja sai do que falta pagar,
+    // depois do saldo — a mesma ordem do servidor.
+    final premioCartaoLoja = resumo.cartaoLojaQueCabe(totalToPay -
+        (taxaPorConfirmar ? resumo.taxaServico : 0) -
+        walletAppliedEur);
     final remainingToPay = (totalToPay -
             (taxaPorConfirmar ? resumo.taxaServico : 0) -
-            walletAppliedEur +
+            walletAppliedEur -
+            premioCartaoLoja +
             settlementEur)
         .clamp(0.0, double.infinity);
     // Gorjeta junto da compra (30/10/2026): com o interruptor ligado e algo a
     // pagar por cartão/MB Way, a gorjeta vai no mesmo pagamento e o "Total a
     // pagar" já a mostra. Pago todo com saldo → continua à parte, como antes.
-    final restoSemGorjeta = totalToPay - walletAppliedEur + settlementEur;
+    final restoSemGorjeta =
+        totalToPay - walletAppliedEur - premioCartaoLoja + settlementEur;
     final gorjetaJunto = _gorjetaLigada && _gorjetaJunto;
     final gorjetaVaiJunto = TipService.vaiJuntoDaCompra(
         junto: gorjetaJunto, restoAPagarEur: restoSemGorjeta);
@@ -651,6 +660,14 @@ class _CheckoutPanelState extends State<_CheckoutPanel> {
                         value: -resumo.descontoPremio,
                         valorTexto: '-${eur(resumo.descontoPremio)}',
                       ),
+                    // 05/12/2026 (B4): prémio do cartão de fidelidade da loja.
+                    if (premioCartaoLoja > 0)
+                      _SummaryRow(
+                        key: const Key('linha_premio_cartao_loja'),
+                        label: 'Prémio do cartão da loja'.tr,
+                        value: -premioCartaoLoja,
+                        valorTexto: '-${eur(premioCartaoLoja)}',
+                      ),
                     if (cartStore.checkinDescontoFaltaCents > 0)
                       Padding(
                         key: const Key('falta_desconto_premio'),
@@ -751,6 +768,15 @@ class _CheckoutPanelState extends State<_CheckoutPanel> {
                       ),
                     ],
                     const Divider(height: Spacing.xxl),
+                    // nota-90 · B15: a promessa de entrega (a mesma da lista e
+                    // da loja). Sem TEMPOS JUSTOS ligados não desenha nada.
+                    if (!cartStore.isTakeaway &&
+                        !AgendarPedidoEstado.instance
+                            .escolhaPara(cartStore.vendorRestaurantId))
+                      LinhaPromessaEntrega(
+                        restaurantId: cartStore.vendorRestaurantId,
+                        cliente: cartStore.deliveryLocation,
+                      ),
                     _SummaryRow(
                       label: taxaPorConfirmar
                           ? 'Total sem a taxa de serviço'.tr

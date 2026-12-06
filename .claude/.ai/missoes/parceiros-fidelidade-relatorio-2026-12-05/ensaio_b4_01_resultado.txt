@@ -1,0 +1,23 @@
+1 desligado: cobrar=25.00000000000000000000 premios_a_espera=1
+2 quote: desconto=1000 cobrar=15.00000000000000000000 premio_ainda=ganho
+3 com premio: {"order_id": "00000000-0000-0000-0000-0000000000a1", "charge_total": 15.00000000000000000000, "menu_credit_applied_cents": 1000, "cartao_fidelidade_desconto_cents": 1000}
+3 sem premio: {"order_id": "00000000-0000-0000-0000-0000000000a2", "charge_total": 25.00000000000000000000, "menu_credit_applied_cents": 0, "cartao_fidelidade_desconto_cents": 0}
+3 premio: estado=usado desconto=1000 pedido=a1
+3 razao com: driver/cash_adjustment=-11.00 driver/earning=4.00 platform/commission=3.00 restaurant/cartao_fidelidade=-10.00 restaurant/earning=17.00
+3 razao sem: driver/cash_adjustment=-21.00 driver/earning=4.00 platform/commission=3.00 restaurant/earning=17.00
+3 a1: cliente_paga=15.00 estafeta_ganha=4.00 loja_recebe=7.00 bora_fica=4.00
+3 a2: cliente_paga=25.00 estafeta_ganha=4.00 loja_recebe=17.00 bora_fica=4.00
+4 acerto: pedidos=2 parte_loja=34.00 cartao=-10.00 liquido=24.00 comissao=6.00
+4 persistido: cartao=-10.00 liquido=24.00
+5 outro pedido: credito=0
+psql:.claude/.ai/missoes/parceiros-fidelidade-relatorio-2026-12-05/ensaio_b4_01_provas.sql:68: NOTICE:  5 dois premios no mesmo pedido: recusado OK
+6 pequeno: {"order_id": "00000000-0000-0000-0000-0000000000a4", "charge_total": 1.00000000000000000000, "menu_credit_applied_cents": 500, "cartao_fidelidade_desconto_cents": 500}
+6 saldo cobre tudo: {"order_id": "00000000-0000-0000-0000-0000000000a5", "charge_total": 0, "menu_credit_applied_cents": 0, "cartao_fidelidade_desconto_cents": 0} premio=ganho
+7 ir buscar: credito=0
+7 percentagem: {"order_id": "00000000-0000-0000-0000-0000000000a7", "charge_total": 21.00000000000000000000, "menu_credit_applied_cents": 400, "cartao_fidelidade_desconto_cents": 400}
+8 cancelado: premio=ganho pedido=-
+9 loja ve no pedido: {"estado": "usado", "premio_id": "e287ba7d-74ae-43b4-a8e2-0148eb8dd18c", "premio_pct": null, "tem_premio": true, "premio_tipo": "prato_ate", "premio_texto": "um prato à escolha até 10,00 €", "desconto_cents": 1000, "premio_valor_cents": 1000}
+9 cliente ve no pedido: 1000
+9 progresso: {"ativo": true, "faltam": 3, "carimbos": 2, "premio_pct": null, "premio_tipo": "prato_ate", "premios_por_usar": 1, "premio_valor_cents": 1000, "compras_necessarias": 5, "desconto_automatico": true}
+psql:.claude/.ai/missoes/parceiros-fidelidade-relatorio-2026-12-05/ensaio_b4_01_provas.sql:98: NOTICE:  9 anon nao gasta premios OK
+psql:.claude/.ai/missoes/parceiros-fidelidade-relatorio-2026-12-05/ensaio_b4_01_provas.sql:102: NOTICE:  9 cliente nao gasta premios direto OK

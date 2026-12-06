@@ -19,10 +19,18 @@
 //     kind?: string, bookingId?: string, type?: 'carwash_offer'|'carwash_status' }
 //
 // Secrets: FIREBASE_PROJECT_ID, FIREBASE_SERVICE_ACCOUNT.
+//
+// v3 (2026-12-05, missão sons-bora) — sons novos por aparelho (_shared/sons.ts): a oferta
+// toca `chamada` no iPhone com a app nova (alerta crítico só com o interruptor ligado); os
+// avisos de estado tocam `aviso`, `cancelado` ou `gorjeta`. Aparelho sem `app_build` (app
+// antiga) recebe o aviso de sempre, igual byte a byte. Continua DATA-ONLY no Android: a app
+// nova escolhe o som pelo `type`/`kind` e leva a mais `data.som`.
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { secretKey } from '../_shared/keys.ts'
 import { exigirServidorOuAdmin, respostaAoPing } from '../_shared/chaves.ts'
+import { alertaCriticoAtivo, nomeDoSom, somAps, somDoAvisoDeTrabalho, temSonsNovos, type Aparelho, type Som } from '../_shared/sons.ts'
+import { completarAparelhos, juntarAparelho } from '../_shared/sons_aparelhos.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -106,18 +114,18 @@ Deno.serve(async (req) => {
   // A funcao devolvia `no_fcm_token` e ninguem era chamado. Agora junta-se a
   // tabela nova `provider_push_tokens`, que guarda um aparelho por linha e
   // por papel, com a coluna antiga como recurso.
-  const tokens = new Set<string>()
+  const tokens = new Map<string, Aparelho>() // v3: token → plataforma e versão da app
 
   const { data: linhas, error: tokensErr } = await supabase
     .from('provider_push_tokens')
-    .select('fcm_token')
+    .select('fcm_token,platform,app_build')
     .eq('user_id', targetUserId)
     .eq('role', 'washer')
     .eq('active', true)
   if (tokensErr) {
     console.error('[notify-washer] erro a ler provider_push_tokens:', JSON.stringify(tokensErr))
   } else {
-    for (const l of linhas ?? []) if (l?.fcm_token) tokens.add(l.fcm_token as string)
+    for (const l of linhas ?? []) if (l?.fcm_token) juntarAparelho(tokens, l.fcm_token, l)
   }
 
   const { data: user, error: userErr } = await supabase
@@ -125,7 +133,7 @@ Deno.serve(async (req) => {
   if (userErr) {
     console.error('[notify-washer] DB error:', JSON.stringify(userErr))
   } else if (user?.fcm_token) {
-    tokens.add(user.fcm_token as string)
+    juntarAparelho(tokens, user.fcm_token)
   }
 
   // Sem aparelho de prestador E nao sendo prestador: e o cliente. Os
@@ -133,13 +141,13 @@ Deno.serve(async (req) => {
   if (tokens.size === 0 && !ehPrestador) {
     const { data: doCliente, error: errCliente } = await supabase
       .from('client_push_tokens')
-      .select('fcm_token')
+      .select('fcm_token,platform,app_build')
       .eq('user_id', targetUserId)
       .eq('active', true)
     if (errCliente) {
       console.error('[notify-washer] erro a ler client_push_tokens:', JSON.stringify(errCliente))
     } else {
-      for (const l of doCliente ?? []) if (l?.fcm_token) tokens.add(l.fcm_token as string)
+      for (const l of doCliente ?? []) if (l?.fcm_token) juntarAparelho(tokens, l.fcm_token, l)
     }
   }
 
@@ -172,17 +180,26 @@ Deno.serve(async (req) => {
     ...(kind ? { kind: String(kind) } : {}),
   }
 
-  const baseMessage = {
-      data: dataPayload,
+  // v3 (sons-bora) — o som deste aviso. Oferta = chamada; ao lavador, o estado
+  // (cancelado/gorjeta/aviso); ao cliente, cancelado nos cancelamentos e aviso no resto.
+  const somDoEstado = somDoAvisoDeTrabalho(false, kind)
+  const som: Som = isOffer ? 'chamada' : ehPrestador ? somDoEstado : (somDoEstado === 'cancelado' ? 'cancelado' : 'aviso')
+  const dataNova: Record<string, string> = { ...dataPayload, som: nomeDoSom(som) }
+  const critico = isOffer ? await alertaCriticoAtivo(supabase) : false
+  await completarAparelhos(supabase, tokens)
+
+  // Por aparelho: a app antiga recebe exactamente o de sempre (valores "legado").
+  const montar = (t: Aparelho) => ({
+      data: temSonsNovos(t) ? dataNova : dataPayload,
       android: { priority: 'high' },
       // [iPhone 2026-09-21] 'alert' + som + texto: 'background' e' push SILENCIOSO
       // para a Apple (sem banner, sem som; prioridade obrigatoria 5) — com token,
       // o iPhone nunca tocava. content-available fica para acordar a app tambem.
       apns: {
         headers: { 'apns-priority': '10', 'apns-push-type': 'alert' },
-        payload: { aps: { alert: { title: String(title), body: String(body) }, sound: isOffer ? 'bora_alert.wav' : 'default', 'content-available': 1 } },
+        payload: { aps: { alert: { title: String(title), body: String(body) }, sound: somAps(som, t, isOffer ? 'bora_alert.wav' : 'default', { critico }), 'content-available': 1 } },
       },
-  }
+  })
 
   // Envia a TODOS os aparelhos. Um token morto e desligado sozinho, sem
   // levar os outros a frente — a pessoa pode ter dois telemoveis.
@@ -190,8 +207,8 @@ Deno.serve(async (req) => {
   let enviados = 0
   const falhas: string[] = []
 
-  for (const fcmToken of tokens) {
-    const message = { message: { ...baseMessage, token: fcmToken } }
+  for (const [fcmToken, aparelho] of tokens) {
+    const message = { message: { ...montar(aparelho), token: fcmToken } }
     const fcmRes = await fetch(fcmUrl, {
       method: 'POST',
       headers: { 'Authorization': `Bearer ${accessToken}`, 'Content-Type': 'application/json' },

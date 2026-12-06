@@ -88,7 +88,7 @@ class _ImpressaoPedidosCartaoState extends State<ImpressaoPedidosCartao> {
     final aEspera = l.where(_aEsperaDaLoja).where((p) => !_vistos.contains(p.id)).toList();
     if (aEspera.isNotEmpty && !_aTocar) {
       _aTocar = true;
-      unawaited(_som.playLoop());
+      unawaited(_som.playLoop(som: SomBora.chamadaParceiro));
       HapticFeedback.heavyImpact();
     } else if (aEspera.isEmpty && _aTocar) {
       _aTocar = false;

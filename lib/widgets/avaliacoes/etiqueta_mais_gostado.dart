@@ -91,8 +91,7 @@ class MaisGostadosDaLoja {
 /// Desenha a etiqueta "Mais gostado" só se o prato [productId] for um dos
 /// mais gostados da loja [restaurantId]; senão não ocupa espaço.
 ///
-/// LIGAR no menu da loja (`lib/screens/restaurant_menu_screen.dart`, ficheiro
-/// reservado a outra sessão): ver o relatório do bloco B6.
+/// Ligado no cartão do prato do menu da loja (`restaurant_menu_screen.dart`).
 class EtiquetaMaisGostadoSe extends StatefulWidget {
   const EtiquetaMaisGostadoSe({
     super.key,

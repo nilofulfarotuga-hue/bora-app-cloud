@@ -70,3 +70,71 @@ Depois de aplicar cada um:
 - Sem ele: o Perfil fica com o botão único "Novidades e promoções" de sempre.
 - Prova local já feita: `.claude/.ai/provas/nota-90-2026-12-05/b12/prova_local_saida.txt` (86 verificações).
 - Voltar atrás: está no cabeçalho do ficheiro.
+
+## 4. Bloco 15 — tempos justos e garantia de pontualidade (ISTO MEXE EM DINHEIRO)
+
+- Ficheiro: `supabase/migrations/PROPOSTA_20261205_nota90_b15_tempos_justos_garantia.sql`
+- Nome da migração: `nota90_b15_tempos_justos_garantia`
+- Não foi submetido: blocos de dinheiro ficam em PROPOSTA (dá tokens ao cliente pela função
+  oficial `add_tokens`). Autorização do Danilo: 05/12/2026 10:02 e adendo 3 das 10:27.
+- O que faz: robô noturno só em SQL (mediana e P80 por loja, dia e faixa), referências por
+  loja e por tipo, promessa "de–até" gravada por pedido, botões "+ minutos" do parceiro a
+  empurrar a promessa, garantia de 200 tokens quando o pedido chega mais de 15 min depois do
+  FIM do intervalo (1 por pedido, 1 por cliente por dia, teto 12 000 tokens por mês), painel.
+- Nasce tudo DESLIGADO (`feature_tempos_justos`, `feature_garantia_pontualidade`), na app e
+  no SQL. A garantia só se liga depois de 7 dias de robô e com 85% ou mais a horas no painel.
+- Prova local já feita: `docs/propostas/nota-90-2026-12-05/b15/saida_prova.txt` (83 OK, com
+  bloco de rollback que deixa 0 tokens) e `saida_prova_revisor.txt` (24 OK, fronteiras e
+  corrida). Revisor de dinheiro: aprovado com correções (notas no e2e_log do B15).
+- Voltar atrás: está no cabeçalho do ficheiro ("COMO SE REVERTE").
+
+## 5. Bloco 14 — presente e cartão-presente (ISTO MEXE EM DINHEIRO)
+
+- Ficheiro: `supabase/migrations/PROPOSTA_20261205_nota90_b14_presente_cartao.sql`
+- Nome da migração: `nota90_b14_presente_cartao`
+- Não foi submetido: bloco de dinheiro (vende cartões pela Stripe e credita a Carteira Bora
+  pela função oficial `wallet_credit_generic`, que ganha o tipo `gift_card` e uma chave única).
+- Depois do SQL: publicar as Edge functions `cartao-presente-pagamento` e
+  `cartao-presente-confirmar` e a página `web/presente.html`; prova real antes de ligar
+  (comprar um cartão de 5 € e resgatá-lo noutra conta).
+- Nasce DESLIGADO: `feature_enviar_presente`, `feature_cartao_presente` (app e servidor).
+- Prova local já feita: `docs/propostas/nota-90-2026-12-05/b14/saida_prova.txt` (206 OK,
+  corridas e rollback). Revisor de dinheiro: aprovado com correções.
+- Decisão do dono: `cartao_presente_resgate_proprio` nasce true (quem compra pode resgatar o
+  próprio cartão); devolução feita direto na Stripe não trava o cartão (regra de operação no
+  `DINHEIRO.md`).
+- Voltar atrás: `docs/propostas/nota-90-2026-12-05/b14/reverter_b14.sql` (não usar a função
+  antiga do repo: dava a qualquer conta poder de creditar a própria carteira).
+
+## 6. Bloco 9 — Descobrir (coleções de lojas e listas prontas)
+
+- Ficheiro: `supabase/migrations/PROPOSTA_20261205_nota90_b9_descobrir.sql`
+- Nome da migração: `nota90_b9_descobrir`. Não mexe em dinheiro (só lê catálogo e
+  pedidos entregues, sem contagens nem dados de clientes).
+- Nasce DESLIGADO (`feature_descobrir` false no SQL e na app). Liga-se no painel:
+  Clientes > Descobrir.
+- Prova local: `docs/propostas/nota-90-2026-12-05/b9/saida_prova.txt` (58 OK).
+- Voltar atrás: está no cabeçalho do ficheiro.
+
+## 7. Bloco 10 — página inicial viva (hora, tempo e feriados)
+
+- Ficheiro: `supabase/migrations/PROPOSTA_20261205_nota90_b10_inicio_vivo.sql`
+- Nome da migração: `nota90_b10_inicio_vivo`. Não mexe em dinheiro.
+- Nasce DESLIGADO (`feature_inicio_vivo` false no SQL e na app). Liga-se no painel:
+  Clientes > Página inicial viva.
+- Depois do SQL: publicar a Edge function `tempo-guarda` (o cron do tempo chama-a de 30 em
+  30 min).
+- Sem nada do clube de futebol da cidade (ordem do Danilo, adendo 3; teste
+  `test/nota90_sem_clube_test.dart`).
+- Prova local: `docs/propostas/nota-90-2026-12-05/b10/saida_prova.txt` (112 OK).
+- Voltar atrás: está no cabeçalho do ficheiro.
+
+## Estado em 05/12/2026 ~18:45 UTC
+
+- B7 e B6 JÁ APLICADOS em produção pela Claude.ai às 15:42, com autorização do Danilo ("autorizo
+  as 3 partes da nota-90"): migrações `20261205154042_nota90_b7_ordenar_lojas` e
+  `20261205154249_nota90_b6_avaliacoes_cliente`. Cópia exata no repo com esses nomes (md5 do
+  texto igual ao de `supabase_migrations.schema_migrations`). Os interruptores
+  `feature_ordenar_lojas` e `feature_avaliacoes_cliente` ficaram LIGADOS no servidor.
+- B12 por aplicar: o conector pediu confirmação e ninguém respondeu (e2e_log 23408).
+- B14 e B15: por aplicar (dinheiro; propostas acima).

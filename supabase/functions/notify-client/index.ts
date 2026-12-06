@@ -1,5 +1,11 @@
 // @ts-nocheck
-// supabase/functions/notify-client/index.ts  v21
+// supabase/functions/notify-client/index.ts  v22
+//
+// v22 (05/12/2026, missão sons-bora-2026-12-05): cada aviso ao cliente leva o som do Bora
+//   (tabela em _shared/sons.ts): entregue = 'bora_ja_esta', cancelado = 'bora_cancelado', o
+//   resto = 'bora_aviso'. Só para o aparelho que já tem a app nova (app_build gravado em
+//   client_push_tokens); quem não tem recebe o canal e o som de sempre. O toque da aprovação
+//   do Favor (ring) fica como estava. Quem recebe e a ordem: iguais à v21.
 //
 // Sends a FCM push to the CLIENT.
 // Supports order lifecycle, reservation status AND appointment status.
@@ -23,6 +29,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { secretKey } from '../_shared/keys.ts'
 import { exigirServidorOuUtilizador, respostaAoPing, type UtilizadorDoPedido } from '../_shared/chaves.ts'
+import { canalESomAndroid, somAps, somDoAvisoAoCliente, type Aparelho } from '../_shared/sons.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -103,6 +110,10 @@ Deno.serve(async (req) => {
   const status         = payload.status        as string | undefined
   const kind           = payload.kind          as string | undefined
   const notifType      = payload.type          as string | undefined
+  // M1 08/11/2026: { ring: true, ring_seconds } → canal de alarme das ofertas (bora_offers_alarm_v4,
+  // som bora_alert) e o mesmo pedido de toque no payload de dados. Só para a aprovação do Favor.
+  const tocar          = payload.ring === true || payload.ring === 'true'
+  const tocarSegundos  = Math.min(600, Math.max(10, Number(payload.ring_seconds ?? 180) || 180))
   let title            = payload.title         as string | undefined
   let body             = payload.body          as string | undefined
 
@@ -171,20 +182,24 @@ Deno.serve(async (req) => {
     return json({ ok: false, reason: 'db_error' })
   }
 
-  const alvos: { token: string; origem: 'users' | 'client_push_tokens' }[] = []
+  const alvos: { token: string; origem: 'users' | 'client_push_tokens'; aparelho?: Aparelho | null }[] = []
   if (user?.fcm_token) alvos.push({ token: user.fcm_token, origem: 'users' })
 
   const { data: extras, error: extrasErr } = await supabase
     .from('client_push_tokens')
-    .select('fcm_token')
+    .select('fcm_token, platform, app_build')
     .eq('user_id', clientId)
     .eq('active', true)
   if (extrasErr) {
     console.error('[notify-client] client_push_tokens error:', JSON.stringify(extrasErr))
   }
   for (const e of extras ?? []) {
-    if (e.fcm_token && !alvos.some((a) => a.token === e.fcm_token)) {
-      alvos.push({ token: e.fcm_token, origem: 'client_push_tokens' })
+    // v22: o token antigo (users.fcm_token) é app antiga, salvo se o mesmo token estiver aqui
+    // com app_build — nesse caso fica a saber-se que aparelho é, sem mudar a quem se envia.
+    const jaEsta = e.fcm_token ? alvos.find((a) => a.token === e.fcm_token) : undefined
+    if (jaEsta) { if (!jaEsta.aparelho) jaEsta.aparelho = e }
+    else if (e.fcm_token) {
+      alvos.push({ token: e.fcm_token, origem: 'client_push_tokens', aparelho: e })
     }
   }
 
@@ -212,7 +227,13 @@ Deno.serve(async (req) => {
     ...(appointmentId ? { appointmentId: String(appointmentId) } : {}),
     ...(status        ? { status:        String(status) }        : {}),
     ...(kind          ? { kind:          String(kind) }          : {}),
+    // M1 08/11/2026: aprovação do preço do Favor — a app do cliente toca como as ofertas do
+    // estafeta (IncomingJobAlert) durante ring_seconds.
+    ...(tocar         ? { ring: 'true', ring_seconds: String(tocarSegundos) } : {}),
   }
+
+  // v22: o som deste aviso (entregue, cancelado ou aviso).
+  const som = somDoAvisoAoCliente(notifType, status, kind)
 
   let enviados = 0
   let falhados = 0
@@ -226,11 +247,13 @@ Deno.serve(async (req) => {
         data: dataPayload,
         android: {
           priority: 'high',
-          notification: { channel_id: 'bora_orders', sound: 'default' },
+          notification: tocar
+            ? { channel_id: 'bora_offers_alarm_v4', sound: 'bora_alert' }
+            : canalESomAndroid(som, alvo.aparelho, { channel_id: 'bora_orders', sound: 'default' }),
         },
         apns: {
           headers: { 'apns-priority': '10' },
-          payload: { aps: { sound: 'default', badge: 1, 'content-available': 1 } },
+          payload: { aps: { sound: tocar ? 'default' : somAps(som, alvo.aparelho, 'default'), badge: 1, 'content-available': 1 } },
         },
       },
     }
@@ -272,7 +295,7 @@ Deno.serve(async (req) => {
   const logCtx = notifType === 'reservation_status' ? `reservation=${reservationId}`
               : notifType === 'appointment_status'  ? `appointment=${appointmentId}`
               : `status=${status}`
-  console.log(`[notify-client v21] type=${dataPayload.type} client=${clientId} (${logCtx}) aparelhos=${alvos.length} enviados=${enviados} falhados=${falhados}`)
+  console.log(`[notify-client v22] type=${dataPayload.type} client=${clientId} (${logCtx}) aparelhos=${alvos.length} enviados=${enviados} falhados=${falhados}`)
 
   if (enviados === 0) {
     return json({ ok: false, reason: 'fcm_error', detail: ultimoErro })

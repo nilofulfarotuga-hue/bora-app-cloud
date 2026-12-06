@@ -20,6 +20,7 @@ import 'services/foreground_service.dart';
 import 'services/incoming_job_alert.dart';
 import 'services/interruptores_app.dart';
 import 'services/notification_service.dart';
+import 'services/pedido_ecra_bloqueado.dart';
 import 'services/stripe_contas.dart';
 import 'services/sound_service.dart';
 import 'services/web_presence.dart';
@@ -1134,6 +1135,30 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
             return engine;
           },
           dispose: (_, DispatchEngine engine) => engine.dispose(),
+        ),
+        // [nota-90 B11 · 05/12/2026] Pedido no ecrã bloqueado (Android): escuta
+        // o armazém de pedidos por fora e mantém um aviso fixo por pedido em
+        // curso do cliente. Depois do OrderStore (depende dele) e sem esperar
+        // que alguém o leia (lazy: false). Interruptor do painel:
+        // feature_pedido_ecra_bloqueado.
+        ProxyProvider2<AuthStore, OrderStore, PedidoEcraBloqueadoService>(
+          lazy: false,
+          create: (_) => PedidoEcraBloqueadoService(),
+          update: (_, AuthStore authStore, OrderStore orderStore,
+              PedidoEcraBloqueadoService? servico) {
+            servico ??= PedidoEcraBloqueadoService();
+            servico.attach(
+              escutar: orderStore,
+              pedidos: () => orderStore.ordersForCurrentClient(
+                phone: authStore.currentClient?.phone,
+                userId: authStore.userId,
+              ),
+              aCarregar: () => orderStore.isLoading,
+            );
+            return servico;
+          },
+          dispose: (_, PedidoEcraBloqueadoService servico) =>
+              servico.dispose(),
         ),
       ],
       child: MaterialApp(

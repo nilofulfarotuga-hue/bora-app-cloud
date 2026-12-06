@@ -1363,6 +1363,8 @@ const Set<String> kInterruptoresApp = <String>{
   'feature_pedir_avaliacao_loja',
   'pedir_avaliacao_loja_dias',
   'feature_ordenar_lojas', // 05/12/2026 (nota-90 B7): botão "Ordenar" nas listas
+  // 05/12/2026 (nota-90 B11): pedido em andamento na tela bloqueada (Android).
+  'feature_pedido_ecra_bloqueado',
   'feature_apple_pay', // 06/12/2026 (nota-90 b1): Apple Pay na folha do cartão (iPhone)
 };
 

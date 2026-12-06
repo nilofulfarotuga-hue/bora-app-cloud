@@ -7,7 +7,7 @@
 -- O que faz, por ordem:
 --   0. RECUSA correr se houver cartões pagos por resgatar (é dinheiro de
 --      clientes: primeiro devolve-se ou deixa-se resgatar, um a um, no painel).
---   1. Desliga os dois interruptores e pára os 3 crons.
+--   1. Desliga os dois interruptores e pára os 4 crons.
 --   2. Apaga as funções do bloco. _cartao_presente_recusa sai ANTES da tabela
 --      cartoes_presente (usa o tipo da linha; sem isto o drop da tabela falha).
 --   3. Apaga as 3 tabelas (com elas vão os dados de quem recebeu presentes).
@@ -49,7 +49,8 @@ do $$
 begin
   if exists (select 1 from pg_namespace where nspname = 'cron') then
     perform cron.unschedule(jobname) from cron.job
-     where jobname in ('cartao-presente-expirar', 'cartao-presente-confirmar-pendentes', 'presentes-rgpd-limpeza');
+     where jobname in ('cartao-presente-expirar', 'cartao-presente-confirmar-pendentes', 'presentes-rgpd-limpeza',
+                       'cartao-presente-devolucoes-stripe');
   end if;
 end $$;
 
@@ -60,6 +61,8 @@ drop function if exists public.admin_cartao_presente_pedir_reembolso(uuid, text)
 drop function if exists public.admin_cartao_presente_ver(uuid);
 drop function if exists public.admin_cartoes_presente_listar(text, integer);
 drop function if exists public.admin_cartoes_presente_resumo(integer);
+drop function if exists public.cartao_presente_cron_devolucoes();
+drop function if exists public.cartao_presente_stripe_devolvido(uuid, text, integer, text);
 drop function if exists public.cartao_presente_cron_confirmar();
 drop function if exists public.cartao_presente_expirar();
 drop function if exists public.cartao_presente_regenerar_codigo(uuid);

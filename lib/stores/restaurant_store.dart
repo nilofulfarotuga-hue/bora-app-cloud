@@ -1803,8 +1803,22 @@ class RestaurantStore extends ChangeNotifier {
     final index = _restaurants.indexWhere((r) => r.id == restaurantId);
     final anterior = index != -1 ? _restaurants[index] : null;
     if (index != -1) {
-      _restaurants[index] =
-          _restaurants[index].copyWith(businessHours: hours);
+      // nota-90 B21: o servidor só grava a semana e mantém os dias especiais;
+      // em memória fica igual, com os dias especiais atuais da loja (o ecrã
+      // pode trazer uma cópia antiga, de antes de marcar um dia especial).
+      final atual = _restaurants[index].businessHours;
+      _restaurants[index] = _restaurants[index].copyWith(
+          businessHours: BusinessHours(
+        mon: hours.mon,
+        tue: hours.tue,
+        wed: hours.wed,
+        thu: hours.thu,
+        fri: hours.fri,
+        sat: hours.sat,
+        sun: hours.sun,
+        specialDates: atual.specialDates,
+        nomesDiasEspeciais: atual.nomesDiasEspeciais,
+      ));
       notifyListeners();
     }
     try {

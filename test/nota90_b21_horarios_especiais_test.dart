@@ -240,4 +240,23 @@ void main() {
           contains('diferente'));
     });
   });
+
+  group('revisão: nome do feriado sugerido', () {
+    test('grava a chave PT e não a tradução do aparelho', () {
+      expect(
+          nomeDiaParaGravar('Christmas',
+              sugerido: 'Natal', sugeridoTraduzido: 'Christmas'),
+          'Natal');
+      expect(
+          nomeDiaParaGravar(' Natal ',
+              sugerido: 'Natal', sugeridoTraduzido: 'Christmas'),
+          'Natal');
+      expect(
+          nomeDiaParaGravar('Festa da loja',
+              sugerido: 'Natal', sugeridoTraduzido: 'Christmas'),
+          'Festa da loja');
+      expect(nomeDiaParaGravar('  '), isNull);
+      expect(nomeDiaParaGravar('Férias'), 'Férias');
+    });
+  });
 }

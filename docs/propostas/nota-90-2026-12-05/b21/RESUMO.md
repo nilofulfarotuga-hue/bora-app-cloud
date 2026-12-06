@@ -104,3 +104,18 @@ Conserto em `lib/screens/admin/admin_horarios_especiais_screen.dart`:
   falso alarme, são testes que entraram na produção depois de este ramo nascer
   (commits 90520066/ea10978b/343ef57f). Contra o ponto de partida
   (`git merge-base` = 8ff20429) o chão está limpo (+21 casos de teste).
+
+## Revisão (06/12/2026): notas menores — corrigidas
+
+- **Nome do feriado traduzido**: com o aparelho em inglês, tocar em "Natal"
+  gravava "Christmas" em `special_dates.nome` e o cliente PT via "(Christmas)".
+  Agora `nomeDiaParaGravar` grava a chave PT quando o nome sugerido fica como
+  veio; texto escrito à mão grava-se tal e qual. Teste novo.
+- **Horário semanal com cópia antiga**: o "Guardar" da semana punha em memória
+  os dias especiais de quando o ecrã abriu (apagava da loja em memória um dia
+  acabado de marcar). `updateBusinessHours` passa a manter os dias especiais
+  atuais da loja, como o servidor (`partner_guardar_horario`) já fazia.
+- **PT-BR no painel**: "continuam a valer" → "continuam valendo".
+- **PROPOSTA**: `partner_dia_especial` lê o `business_hours` com `for update`,
+  para duas gravações ao mesmo tempo não se apagarem. As funções antigas
+  (`admin_set_partner_special_date`, `partner_dias_fechados`) não foram mexidas.

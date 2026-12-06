@@ -190,7 +190,7 @@ class _AdminHorariosEspeciaisScreenState
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text(ligar
               ? 'Horários especiais LIGADOS. Os parceiros já podem marcar os dias.'
-              : 'Horários especiais DESLIGADOS. Os dias fechados de sempre continuam a valer.')));
+              : 'Horários especiais DESLIGADOS. Os dias fechados de sempre continuam valendo.')));
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(

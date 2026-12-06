@@ -283,13 +283,15 @@ class _FolhaDiaEspecialState extends State<_FolhaDiaEspecial> {
       setState(() => _erro = erro);
       return;
     }
-    final nome = _nome.text.trim();
+    final nome = nomeDiaParaGravar(_nome.text,
+        sugerido: widget.nomeInicial,
+        sugeridoTraduzido: widget.nomeInicial?.tr);
     Navigator.of(context).pop(_DiaEscolhido(
       _data,
       _fechado,
       _fechado ? null : _abre,
       _fechado ? null : _fecha,
-      nome.isEmpty ? null : nome,
+      nome,
     ));
   }
 

@@ -55,8 +55,11 @@ begin
     return jsonb_build_object('ok', false, 'error', 'data_invalida');
   end if;
 
+  -- for update: duas gravações ao mesmo tempo (parceiro e admin, ou dois
+  -- aparelhos) esperam uma pela outra em vez de uma apagar a outra.
   select coalesce(business_hours, '{}'::jsonb) into v_hours
-    from public.restaurants where id = p_restaurant_id;
+    from public.restaurants where id = p_restaurant_id
+    for update;
   if not found then
     return jsonb_build_object('ok', false, 'error', 'loja_inexistente');
   end if;

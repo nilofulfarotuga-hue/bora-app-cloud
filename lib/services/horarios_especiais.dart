@@ -186,3 +186,18 @@ String erroServidorDiaEspecial(String? codigo) {
       return 'Não foi possível guardar. Tenta de novo.'.tr;
   }
 }
+
+/// Nome a gravar num dia especial. Se o parceiro deixou o nome do feriado
+/// sugerido como veio (já traduzido para a língua do aparelho), grava-se a
+/// chave PT ("Natal"), para cada cliente o ver na sua língua; texto escrito
+/// à mão grava-se tal e qual. Vazio dá null.
+String? nomeDiaParaGravar(String escrito,
+    {String? sugerido, String? sugeridoTraduzido}) {
+  final nome = escrito.trim();
+  if (nome.isEmpty) return null;
+  if (sugerido != null &&
+      (nome == sugerido.trim() || nome == sugeridoTraduzido?.trim())) {
+    return sugerido;
+  }
+  return nome;
+}

@@ -50,6 +50,7 @@ import '../widgets/profile_switcher_button.dart';
 import '../widgets/partner/trocar_loja_topo.dart';
 import 'partner/equipa/partner_equipa_screen.dart';
 import 'partner/depois_entrega/partner_depois_entrega_screen.dart';
+import 'partner/assistente_parceiro_screen.dart';
 import 'partner/reservations/partner_reservations_home_screen.dart';
 import 'connect/connect_payments_screen.dart';
 import 'connect/connect_statement_screen.dart';
@@ -1513,6 +1514,9 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
             const SizedBox(height: 12),
             // M2 (2026-06-12) — fecho semanal read-only (transparência).
             PartnerWeeklyCloseoutCard(restaurantId: widget.restaurant.id),
+            // nota-90 B23 (06/12/2026): assistente da loja (interruptor
+            // feature_assistente_parceiro_ia; desligado não desenha nada).
+            AssistenteParceiroCartao(restaurantId: widget.restaurant.id),
           ]),
           // ── Separador "Loja" ───────────────────────────────────────────
           _paginaDoSeparador([

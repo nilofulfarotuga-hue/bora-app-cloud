@@ -126,6 +126,10 @@ class InterruptoresApp {
   // só existem depois da migração do bloco.
   static const agradecerCliente = 'feature_agradecer_cliente';
   static const cupoesLoja = 'feature_cupoes_loja';
+  // nota-90 B23 (06/12/2026): assistente do parceiro (perguntas sobre os
+  // números da própria loja, Claude Haiku). Nasce DESLIGADO: sem resposta do
+  // servidor o cartão não aparece na app do parceiro.
+  static const assistenteParceiroIa = 'feature_assistente_parceiro_ia';
 
   /// Valor de recurso quando o servidor não responde.
   static const Map<String, Object> _recurso = <String, Object>{
@@ -171,6 +175,7 @@ class InterruptoresApp {
     horariosEspeciais: false,
     agradecerCliente: false,
     cupoesLoja: false,
+    assistenteParceiroIa: false,
   };
 
   final Map<String, Object?> _cache = <String, Object?>{};

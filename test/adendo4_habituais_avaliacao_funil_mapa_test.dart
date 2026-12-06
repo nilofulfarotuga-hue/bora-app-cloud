@@ -472,6 +472,8 @@ void main() {
         // 06/12/2026 (nota-90 B22): depois da entrega (agradecer e cupões da loja).
         InterruptoresApp.agradecerCliente,
         InterruptoresApp.cupoesLoja,
+        // 06/12/2026 (nota-90 B23): assistente do parceiro (IA).
+        InterruptoresApp.assistenteParceiroIa,
       };
       expect(kInterruptoresApp, doCodigo);
     });

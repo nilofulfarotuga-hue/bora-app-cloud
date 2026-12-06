@@ -388,14 +388,14 @@ EstadoMinhaConta montarMinhaConta({
 
   // 7. Recibo verde do mês passado.
   if (recibo != null) {
-    final passado = recibo['recibo_passado'] == true;
     final mes = mesAnteriorPorExtenso(agora);
+    final (estado, detalhe) = estadoDoRecibo(recibo);
     itens.add(ItemConta(
       chave: 'recibo',
       rotulo: 'Recibo verde de $mes',
       rotuloCurto: 'recibo verde',
-      estado: passado ? EstadoItemConta.ok : EstadoItemConta.falta,
-      detalhe: passado ? null : 'Passa o recibo e marca aqui que já passaste.',
+      estado: estado,
+      detalhe: detalhe,
     ));
   }
 
@@ -428,6 +428,39 @@ EstadoMinhaConta montarMinhaConta({
   ));
 
   return EstadoMinhaConta(itens: itens, dividaCents: divida);
+}
+
+/// 04/12/2026: o semáforo do recibo verde do mês passado. [recibo] = a linha de
+/// `driver_monthly_invoice_summary` e, quando o servidor já tem o robô, o
+/// veredito em `recibo['robo']` (`meu_recibo_verde_estado`).
+(EstadoItemConta, String?) estadoDoRecibo(Map<String, dynamic> recibo) {
+  if (recibo['recibo_passado'] != true) {
+    return (
+      EstadoItemConta.falta,
+      'Toca aqui para enviar a foto ou o PDF do recibo.',
+    );
+  }
+  final robo = recibo['robo'];
+  if (robo is! Map) return (EstadoItemConta.ok, null); // servidor sem o robô
+  final motivo = (robo['motivo_pt'] ?? '').toString().trim();
+  return switch (robo['estado']?.toString()) {
+    'recusado' => (
+        EstadoItemConta.falta,
+        motivo.isNotEmpty
+            ? motivo
+            : 'O recibo não foi aceite. Toca aqui para enviar outro.',
+      ),
+    'a_ler' => (
+        EstadoItemConta.emAnalise,
+        'Recebido — o robô está a ler o teu recibo.',
+      ),
+    'duvida' => (
+        EstadoItemConta.emAnalise,
+        motivo.isNotEmpty ? motivo : 'Recebido — estamos a confirmar.',
+      ),
+    // aprovado; ou marcado pela app antiga, sem ficheiro (como antes: verde)
+    _ => (EstadoItemConta.ok, null),
+  };
 }
 
 // ── IBAN ────────────────────────────────────────────────────────────────────

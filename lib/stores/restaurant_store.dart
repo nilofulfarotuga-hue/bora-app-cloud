@@ -7,6 +7,7 @@ import '../models/order_model.dart';
 import '../models/partner_product.dart';
 import '../models/product_variant.dart';
 import '../models/restaurant_model.dart';
+import '../models/secao_loja.dart';
 import '../utils/image_proxy.dart';
 import '../services/foreground_service.dart';
 
@@ -20,11 +21,24 @@ class RestaurantStore extends ChangeNotifier {
   RealtimeChannel? _productsChannel;
 
   RestaurantStore() {
+    _uidDoCatalogo = supabase.auth.currentUser?.id;
     _init();
     // Reload restaurants whenever a Supabase auth session becomes active.
     // This handles the case where _init() runs before the anonymous session
     // is established (RLS requires auth.uid() IS NOT NULL for SELECT).
     supabase.auth.onAuthStateChange.listen((data) {
+      // baresi 03/12: as lojas escondidas (so_lista_permissao) só chegam a
+      // quem está na lista. O catálogo carregado como visitante não as tinha
+      // e, ao entrar, a loja abria com "Menu indisponível" até se atualizar a
+      // página. Ao entrar, ao sair ou ao trocar de conta recarrega-se tudo.
+      final uid = data.session?.user.id;
+      if (sessaoMudouDePessoa(_uidDoCatalogo, uid)) {
+        _uidDoCatalogo = uid;
+        _recargaPorSessao?.cancel();
+        _recargaPorSessao = Timer(
+            const Duration(milliseconds: 300), recarregarParaNovaSessao);
+        return;
+      }
       if (data.event == AuthChangeEvent.signedIn ||
           data.event == AuthChangeEvent.tokenRefreshed) {
         if (_restaurants.isEmpty) {
@@ -39,6 +53,26 @@ class RestaurantStore extends ChangeNotifier {
         }
       }
     });
+  }
+
+  /// Pessoa da sessão para quem o catálogo foi carregado (null = sem sessão).
+  String? _uidDoCatalogo;
+  Timer? _recargaPorSessao;
+
+  /// true quando a sessão passou a ser de OUTRA pessoa (entrar, sair, trocar
+  /// de conta). Renovar o token da mesma pessoa não conta.
+  @visibleForTesting
+  static bool sessaoMudouDePessoa(String? antes, String? agora) =>
+      antes != agora;
+
+  /// Recarrega lojas e produtos para a sessão atual. Uma carga que ainda
+  /// estivesse a correr foi pedida com a sessão antiga: espera-se que acabe e
+  /// carrega-se de novo (senão a carga partilhada devolvia o catálogo velho).
+  Future<void> recarregarParaNovaSessao() async {
+    await _restaurantsEmVoo;
+    await _produtosEmVoo;
+    await loadRestaurantsFromSupabase();
+    await loadProductsFromSupabase();
   }
 
   /// Sequences restaurant load first, then product load, to satisfy the FK
@@ -56,6 +90,15 @@ class RestaurantStore extends ChangeNotifier {
   /// "+" opens the detail screen for these (to choose options) instead of
   /// adding directly. Loaded lightweight (ids only) in loadProductsFromSupabase.
   final Set<String> _requiredOptionProductIds = <String>{};
+
+  /// product_ids com QUALQUER grupo de opções (obrigatório ou opcional).
+  /// Regra de 04/12/2026: o "+" nunca salta opções — estes abrem a ficha.
+  final Set<String> _comOpcoesProductIds = <String>{};
+
+  /// Resumo curto das opções obrigatórias por produto ("Pequena · Média ·
+  /// Grande"), mostrado no cartão do menu. Troca-se junto com
+  /// _requiredOptionProductIds (missão tamanhos-menu, 04/12/2026).
+  final Map<String, String> _resumoOpcoesPorProduto = <String, String>{};
   final Map<String, List<ProductVariant>> _variantsByProduct = {};
 
   final Map<String, Map<String, OrderModel>> _ordersByRestaurant = {};
@@ -75,6 +118,55 @@ class RestaurantStore extends ChangeNotifier {
       }
     }
     return null;
+  }
+
+  /// Produto já carregado, por id (null se não estiver na memória).
+  PartnerProduct? produtoPorId(String productId) {
+    for (final products in _productsByRestaurant.values) {
+      for (final product in products) {
+        if (product.id == productId) return product;
+      }
+    }
+    return null;
+  }
+
+  /// Resumo das opções obrigatórias do produto ("Pequena · Média · Grande")
+  /// para o cartão do menu; '' quando não há resumo.
+  String resumoOpcoes(String productId) =>
+      _resumoOpcoesPorProduto[productId] ?? '';
+
+  /// O produto tem algum grupo de opções (obrigatório ou opcional): o "+"
+  /// abre a ficha em vez de juntar ao carrinho (regra de 04/12/2026, para
+  /// todas as lojas, como na Glovo/Uber Eats).
+  bool temOpcoes(String productId) =>
+      _requiredOptionProductIds.contains(productId) ||
+      _comOpcoesProductIds.contains(productId);
+
+  /// Junta os nomes das opções num resumo curto: só as disponíveis, pela
+  /// ordem (sort_order), sem o que está entre parênteses nem o que vem depois
+  /// de '+', sem repetidos. Menos de 2 nomes dá ''.
+  /// Ex.: 'Pequena (12 peças)', 'Média (18 peças)', 'Média (18 peças) +
+  /// Pepsi grátis', 'Grande (44 peças)' → 'Pequena · Média · Grande'.
+  @visibleForTesting
+  static String resumoDeOpcoes(List<dynamic> itens) {
+    final disponiveis = itens
+        .whereType<Map>()
+        .where((i) => i['is_available'] != false)
+        .toList()
+      ..sort((a, b) => ((a['sort_order'] as num?) ?? 0)
+          .compareTo((b['sort_order'] as num?) ?? 0));
+    final nomes = <String>[];
+    final vistos = <String>{};
+    for (final item in disponiveis) {
+      var nome = (item['name'] ?? '').toString();
+      final mais = nome.indexOf('+');
+      if (mais >= 0) nome = nome.substring(0, mais);
+      nome = nome.replaceAll(RegExp(r'\([^)]*\)'), '');
+      nome = nome.replaceAll(RegExp(r'\s+'), ' ').trim();
+      if (nome.isEmpty) continue;
+      if (vistos.add(nome.toLowerCase())) nomes.add(nome);
+    }
+    return nomes.length < 2 ? '' : nomes.join(' · ');
   }
 
   List<PartnerProduct> partnerProductsForRestaurant(
@@ -149,11 +241,7 @@ class RestaurantStore extends ChangeNotifier {
     if (_storeLoading[restaurantId] == true) return;
 
     // Eviction de outros mercados já carregados (mantém 1 loja de cada vez).
-    for (final otherId in _storeFullyLoaded.keys.toList()) {
-      if (otherId == restaurantId) continue;
-      _productsByRestaurant.remove(otherId);
-      _storeFullyLoaded.remove(otherId);
-    }
+    _libertarOutrasLojas(restaurantId);
 
     _storeLoading[restaurantId] = true;
     notifyListeners();
@@ -230,6 +318,226 @@ class RestaurantStore extends ChangeNotifier {
     }
   }
 
+  // ─── Lojas grandes por partes (03/12/2026, app-leve-sem-fechar, Bloco 3) ──
+  // O full-load acima puxava os 19 997 produtos do Continente para a memória
+  // (20 páginas, 20 reconstruções do ecrã) e num Android de 3 GB o sistema
+  // matava a app. Agora, como a Glovo: ao abrir vêm as secções e os primeiros
+  // 12 de cada (`loja_secoes`, 1 pedido); cada secção carrega mais ao rolar
+  // (`loja_secao_pagina`). Quem decide é o servidor: loja parceira, loja
+  // pequena ou interruptor `loja_por_partes_ativa` desligado → `por_partes`
+  // false e segue o full-load de sempre. Erro no pedido → full-load também.
+  //
+  // `_productsByRestaurant[loja]` passa a ter só o que já desceu (primeiras
+  // páginas + promoções + mais vendidos), para o carrinho, o "junta mais" e
+  // o `productCategoryById` continuarem a funcionar como antes.
+
+  final Map<String, List<SecaoLoja>> _secoesPorLoja = {};
+  final Map<String, List<PartnerProduct>> _promocoesPorLoja = {};
+  final Map<String, List<PartnerProduct>> _popularesPorLoja = {};
+
+  /// Quantos ecrãs têm cada loja aberta (loja + categoria por cima = 2).
+  final Map<String, int> _lojasAbertas = {};
+
+  bool lojaPorPartes(String restaurantId) =>
+      _secoesPorLoja.containsKey(restaurantId);
+
+  /// Secções pela ordem da loja (`sort_order` do 1.º produto de cada uma).
+  List<SecaoLoja> secoesDaLoja(String restaurantId) =>
+      List.unmodifiable(_secoesPorLoja[restaurantId] ?? const <SecaoLoja>[]);
+
+  SecaoLoja? secaoDaLoja(String restaurantId, String categoria) {
+    final chave = categoria.toLowerCase();
+    for (final s in _secoesPorLoja[restaurantId] ?? const <SecaoLoja>[]) {
+      if (s.chave == chave) return s;
+    }
+    return null;
+  }
+
+  List<PartnerProduct> promocoesDaLoja(String restaurantId) =>
+      List.unmodifiable(_promocoesPorLoja[restaurantId] ?? const []);
+
+  List<PartnerProduct> popularesDaLoja(String restaurantId) =>
+      List.unmodifiable(_popularesPorLoja[restaurantId] ?? const []);
+
+  /// Chamar no `initState` de cada ecrã de loja (e [sairDaLoja] no
+  /// `dispose`). Carrega a loja por partes ou inteira, conforme o servidor,
+  /// e liga o realtime dos produtos só desta loja (Bloco 5).
+  Future<void> abrirLoja(String restaurantId) async {
+    if (restaurantId.isEmpty) return;
+    _lojasAbertas[restaurantId] = (_lojasAbertas[restaurantId] ?? 0) + 1;
+    _atualizarRealtimeProdutos();
+    if (lojaPorPartes(restaurantId)) return;
+    if (_storeFullyLoaded[restaurantId] == true) return;
+    if (_storeLoading[restaurantId] == true) return;
+    if (restaurantById(restaurantId)?.isPartner == true) {
+      return loadFullStoreProducts(restaurantId);
+    }
+
+    _storeLoading[restaurantId] = true;
+    notifyListeners();
+    Map<String, dynamic>? res;
+    try {
+      final raw = await supabase
+          .rpc('loja_secoes', params: {'p_restaurant_id': restaurantId});
+      if (raw is Map) res = Map<String, dynamic>.from(raw);
+    } catch (e) {
+      debugPrint('RestaurantStore: loja_secoes($restaurantId) => $e');
+    }
+    _storeLoading[restaurantId] = false;
+    if (res == null || res['por_partes'] != true) {
+      return loadFullStoreProducts(restaurantId);
+    }
+
+    _libertarOutrasLojas(restaurantId);
+    final porPagina = (res['por_secao'] as num?)?.toInt() ?? 12;
+    final secoes = <SecaoLoja>[];
+    for (final s in (res['secoes'] as List? ?? const [])) {
+      final m = Map<String, dynamic>.from(s as Map);
+      final foto = (m['foto'] as String?) ?? '';
+      final secao = SecaoLoja(
+        chave: (m['chave'] ?? '').toString(),
+        total: (m['total'] as num?)?.toInt() ?? 0,
+        foto: foto.isEmpty ? null : imagemParaMostrar(foto),
+        subcategorias: [
+          for (final c in (m['subcategorias'] as List? ?? const []))
+            c.toString(),
+        ],
+        porPagina: porPagina,
+      );
+      secao.juntar(_itensDeLinhas(m['produtos']), ultimaPagina: false);
+      secoes.add(secao);
+    }
+    _secoesPorLoja[restaurantId] = secoes;
+    _promocoesPorLoja[restaurantId] = [
+      for (final i in _itensDeLinhas(res['promocoes'])) i.produto,
+    ];
+    _popularesPorLoja[restaurantId] = [
+      for (final i in _itensDeLinhas(res['populares'])) i.produto,
+    ];
+    _reconstruirListaDaLoja(restaurantId);
+    notifyListeners();
+  }
+
+  /// Só o realtime (Bloco 5): para ecrãs que já têm os produtos desde o
+  /// arranque (menus dos restaurantes) e não precisam de os carregar.
+  /// Fecha-se com [sairDaLoja], como o [abrirLoja].
+  void seguirLoja(String restaurantId) {
+    if (restaurantId.isEmpty) return;
+    _lojasAbertas[restaurantId] = (_lojasAbertas[restaurantId] ?? 0) + 1;
+    _atualizarRealtimeProdutos();
+  }
+
+  /// Página seguinte de uma secção (ao rolar). Não faz nada se já está a
+  /// carregar ou se a secção acabou.
+  Future<void> carregarMaisDaSecao(String restaurantId, String categoria,
+      {int limite = 60}) async {
+    final secao = secaoDaLoja(restaurantId, categoria);
+    if (secao == null || secao.carregando || secao.esgotada) return;
+    secao.carregando = true;
+    notifyListeners();
+    try {
+      final c = secao.cursor;
+      final raw = await supabase.rpc('loja_secao_pagina', params: {
+        'p_restaurant_id': restaurantId,
+        'p_chave': secao.chave,
+        'p_depois_sort': c?.sortOrder,
+        'p_depois_id': c?.id,
+        'p_limite': limite,
+      });
+      final linhas = raw is List ? raw : const [];
+      secao.juntar(_itensDeLinhas(linhas),
+          ultimaPagina: linhas.length < limite);
+      // A loja pode ter sido trocada entretanto: só mexe na lista se ainda
+      // é esta secção que está em memória.
+      if (identical(secaoDaLoja(restaurantId, categoria), secao)) {
+        _reconstruirListaDaLoja(restaurantId);
+      }
+    } catch (e) {
+      debugPrint('RestaurantStore: loja_secao_pagina($restaurantId) => $e');
+    } finally {
+      secao.carregando = false;
+      notifyListeners();
+    }
+  }
+
+  /// Chamar no `dispose` do ecrã que chamou [abrirLoja]. Quando o último ecrã
+  /// da loja fecha, as páginas extra saem da memória (fica a 1.ª de cada
+  /// secção, que o carrinho e o "junta mais" usam) e o realtime desliga.
+  void sairDaLoja(String restaurantId) {
+    final n = (_lojasAbertas[restaurantId] ?? 0) - 1;
+    if (n > 0) {
+      _lojasAbertas[restaurantId] = n;
+      return;
+    }
+    _lojasAbertas.remove(restaurantId);
+    _atualizarRealtimeProdutos();
+    final secoes = _secoesPorLoja[restaurantId];
+    if (secoes == null) return;
+    for (final s in secoes) {
+      s.voltarAPrimeiraPagina();
+    }
+    _reconstruirListaDaLoja(restaurantId);
+    // Sem notifyListeners: quem mostrava esta loja já saiu do ecrã.
+  }
+
+  /// Mantém só [manter] entre as lojas grandes em memória (full-load ou por
+  /// partes). Parceiros e restaurantes do arranque nunca entram aqui.
+  void _libertarOutrasLojas(String manter) {
+    for (final otherId in {..._storeFullyLoaded.keys, ..._secoesPorLoja.keys}) {
+      if (otherId == manter) continue;
+      _productsByRestaurant.remove(otherId);
+      _storeFullyLoaded.remove(otherId);
+      _secoesPorLoja.remove(otherId);
+      _promocoesPorLoja.remove(otherId);
+      _popularesPorLoja.remove(otherId);
+    }
+  }
+
+  /// O realtime mudou um produto: as secções e os carrosséis mostram a
+  /// versão nova (têm a sua própria lista).
+  void _trocarNasSecoes(String restaurantId, PartnerProduct novo) {
+    for (final s in _secoesPorLoja[restaurantId] ?? const <SecaoLoja>[]) {
+      s.substituir(novo);
+    }
+    for (final l in [
+      _promocoesPorLoja[restaurantId],
+      _popularesPorLoja[restaurantId],
+    ]) {
+      if (l == null) continue;
+      final i = l.indexWhere((p) => p.id == novo.id);
+      if (i != -1) l[i] = novo;
+    }
+  }
+
+  void _reconstruirListaDaLoja(String restaurantId) {
+    final vistos = <String>{};
+    final lista = <PartnerProduct>[];
+    void juntar(Iterable<PartnerProduct> ps) {
+      for (final p in ps) {
+        if (vistos.add(p.id)) lista.add(p);
+      }
+    }
+
+    for (final s in _secoesPorLoja[restaurantId] ?? const <SecaoLoja>[]) {
+      juntar(s.produtos);
+    }
+    juntar(_promocoesPorLoja[restaurantId] ?? const []);
+    juntar(_popularesPorLoja[restaurantId] ?? const []);
+    _productsByRestaurant[restaurantId] = lista;
+  }
+
+  List<({PartnerProduct produto, int? sortOrder})> _itensDeLinhas(
+      Object? linhas) {
+    final out = <({PartnerProduct produto, int? sortOrder})>[];
+    for (final l in (linhas is List ? linhas : const [])) {
+      final m = Map<String, dynamic>.from(l as Map);
+      final p = _productFromRow(m);
+      if (p == null) continue;
+      out.add((produto: p, sortOrder: (m['sort_order'] as num?)?.toInt()));
+    }
+    return out;
+  }
+
   // 2026-05-14 perf: projecção explícita evita transferir colunas grandes
   // não usadas (search_normalized, taxonomy_*, needs_review, ...).
   static const String _productProjection =
@@ -277,6 +585,12 @@ class RestaurantStore extends ChangeNotifier {
     }
   }
 
+  /// nota-90 B9 (05/12/2026): o mesmo parse do catálogo, para as listas
+  /// prontas de mercado (`descobrir_lista_do_mercado` devolve os produtos no
+  /// formato de `loja_produto_json`). Null para linhas sem restaurant_id.
+  PartnerProduct? produtoDeLinha(Map<String, dynamic> linha) =>
+      _productFromRow(linha);
+
   /// B5 (2026-06-12): parse partilhado row→PartnerProduct (arranque +
   /// páginas lazy). Devolve null para rows sem restaurant_id.
   PartnerProduct? _productFromRow(Map<String, dynamic> data) {
@@ -314,7 +628,8 @@ class RestaurantStore extends ChangeNotifier {
       isOnSale: (data['is_on_sale'] as bool?) ?? false,
       discountPrice: discountPrice,
       source: ProductSource.api,
-      hasRequiredOptions: _requiredOptionProductIds.contains(productId),
+      // 04/12/2026: true com QUALQUER grupo de opções — o "+" abre a ficha.
+      hasRequiredOptions: temOpcoes(productId),
       allergens: allergens,
       soldByWeight: (data['sold_by_weight'] as bool?) ?? false,
       shelfPricePerKg: _numFromRow(data, 'shelf_price_per_kg'),
@@ -581,7 +896,7 @@ class RestaurantStore extends ChangeNotifier {
       if (includeIds.isEmpty) {
         debugPrint(
             'RestaurantStore: sem restaurantes carregados — produtos adiados');
-        _subscribeProductsRealtime();
+        _atualizarRealtimeProdutos();
         return;
       }
 
@@ -608,18 +923,34 @@ class RestaurantStore extends ChangeNotifier {
       // 27/10: tudo se monta em coleções locais e só se troca no fim, sem
       // awaits pelo meio (antes limpava-se aqui e outra carga enchia depois).
       final obrigatorios = <String>{};
+      // 04/12/2026 (missão tamanhos-menu): os nomes das opções vêm na mesma
+      // leitura, para o cartão do menu mostrar "Pequena · Média · Grande".
+      // Por produto fica o grupo obrigatório de menor sort_order.
+      final itensPorProduto = <String, List<dynamic>>{};
+      final ordemGrupoPorProduto = <String, int>{};
       try {
         int reqOffset = 0;
         while (true) {
           final List<dynamic> reqPage = await supabase
               .from('product_option_groups')
-              .select('product_id')
+              .select(
+                  'product_id,sort_order,product_option_items(name,is_available,sort_order)')
               .eq('is_required', true)
               .gte('min_choices', 1)
+              .order('id', ascending: true)
               .range(reqOffset, reqOffset + pageSize - 1);
           for (final r in reqPage) {
-            final pid = ((r as Map)['product_id'] ?? '').toString();
-            if (pid.isNotEmpty) obrigatorios.add(pid);
+            final linha = r as Map;
+            final pid = (linha['product_id'] ?? '').toString();
+            if (pid.isEmpty) continue;
+            obrigatorios.add(pid);
+            final ordem = (linha['sort_order'] as num?)?.toInt() ?? 0;
+            final anterior = ordemGrupoPorProduto[pid];
+            if (anterior == null || ordem < anterior) {
+              ordemGrupoPorProduto[pid] = ordem;
+              itensPorProduto[pid] =
+                  (linha['product_option_items'] as List?) ?? const [];
+            }
           }
           if (reqPage.length < pageSize) break;
           reqOffset += pageSize;
@@ -627,6 +958,52 @@ class RestaurantStore extends ChangeNotifier {
       } catch (e) {
         debugPrint('RestaurantStore: required-options flag load error => $e');
       }
+
+      // 04/12/2026 (acrescento do Danilo, caso Goola Açaí): QUALQUER grupo de
+      // opções (obrigatório ou opcional: extras, molhos, bebida) faz o "+"
+      // abrir a ficha, como na Glovo/Uber Eats. Só os ids (leve).
+      final comOpcoes = <String>{};
+      try {
+        int grpOffset = 0;
+        while (true) {
+          final List<dynamic> grpPage = await supabase
+              .from('product_option_groups')
+              .select('product_id')
+              .order('id', ascending: true)
+              .range(grpOffset, grpOffset + pageSize - 1);
+          for (final r in grpPage) {
+            final pid = ((r as Map)['product_id'] ?? '').toString();
+            if (pid.isNotEmpty) comOpcoes.add(pid);
+          }
+          if (grpPage.length < pageSize) break;
+          grpOffset += pageSize;
+        }
+      } catch (e) {
+        debugPrint('RestaurantStore: option-groups flag load error => $e');
+      }
+
+      // 03/12/2026 (caso Jyosmi, pedido bfefe16b de 28/11): o
+      // _productFromRow lê o hasRequiredOptions DESTE conjunto, por isso ele
+      // tem de estar trocado ANTES de se montarem os produtos. Antes trocava-se
+      // no fim: na primeira carga o conjunto estava vazio, todos os pratos
+      // vinham sem opção obrigatória e o "+" do menu juntava a "Caixa de
+      // Sushi" ao carrinho sem abrir a escolha do tamanho. Continua sem awaits
+      // entre a troca e o fim (regra de 27/10).
+      final resumos = <String, String>{};
+      itensPorProduto.forEach((pid, itens) {
+        final resumo = resumoDeOpcoes(itens);
+        if (resumo.isNotEmpty) resumos[pid] = resumo;
+      });
+      _requiredOptionProductIds
+        ..clear()
+        ..addAll(obrigatorios);
+      _comOpcoesProductIds
+        ..clear()
+        ..addAll(comOpcoes)
+        ..addAll(obrigatorios);
+      _resumoOpcoesPorProduto
+        ..clear()
+        ..addAll(resumos);
 
       final porLoja = <String, List<PartnerProduct>>{};
       final vistos = <String>{};
@@ -642,14 +1019,15 @@ class RestaurantStore extends ChangeNotifier {
         ..clear()
         ..addAll(porLoja);
       _storeFullyLoaded.clear();
+      // As lojas por partes também recomeçam (a lista delas acabou de sair).
+      _secoesPorLoja.clear();
+      _promocoesPorLoja.clear();
+      _popularesPorLoja.clear();
       _storeLoading.clear();
       // [15/11/2026, revisão] As listas recomeçam do princípio, por isso o
       // ponto onde cada mercado grande ia também: com o ponto antigo, uma
       // nova tentativa retomava mais à frente e saltava produtos.
       _storeCursor.clear();
-      _requiredOptionProductIds
-        ..clear()
-        ..addAll(obrigatorios);
       notifyListeners();
       debugPrint(
           'RestaurantStore: loaded products for ${_productsByRestaurant.length} restaurants');
@@ -657,7 +1035,7 @@ class RestaurantStore extends ChangeNotifier {
       debugPrint('RestaurantStore: loadProductsFromSupabase error => $e');
     }
 
-    _subscribeProductsRealtime();
+    _atualizarRealtimeProdutos();
   }
 
   Future<void> loadVariantsFromSupabase() async {
@@ -723,14 +1101,61 @@ class RestaurantStore extends ChangeNotifier {
       });
   }
 
-  void _subscribeProductsRealtime() {
-    if (_productsChannel != null) return;
+  // ─── Realtime dos produtos só das lojas abertas (03/12/2026, Bloco 5) ─────
+  // Antes TODOS os telemóveis ouviam a tabela products inteira (63 346
+  // produtos): cada robô de preços ou importação chegava a todos e
+  // reconstruía o ecrã, a gastar bateria e dados. Agora o canal só existe
+  // com uma loja aberta ([abrirLoja]) ou a loja do parceiro selecionada
+  // ([verLojaDoParceiro]) e filtra por `restaurant_id`. Fora disso a lista
+  // relê-se ao entrar na loja.
 
-    _productsChannel = supabase.channel('products_channel')
+  /// Lojas do parceiro com o painel aberto (o parceiro vê as mudanças ao vivo).
+  final Set<String> _lojasDoParceiro = {};
+  String _chaveRealtimeProdutos = '';
+
+  void verLojaDoParceiro(String? restaurantId) {
+    _lojasDoParceiro
+      ..clear()
+      ..addAll([if (restaurantId != null && restaurantId.isNotEmpty) restaurantId]);
+    _atualizarRealtimeProdutos();
+  }
+
+  /// Só para testes: as lojas que o realtime dos produtos está a ouvir.
+  @visibleForTesting
+  List<String> get lojasNoRealtime => lojasParaRealtime(
+      {for (final e in _lojasAbertas.entries) if (e.value > 0) e.key},
+      _lojasDoParceiro);
+
+  @visibleForTesting
+  static List<String> lojasParaRealtime(
+          Set<String> abertas, Set<String> doParceiro) =>
+      ({...abertas, ...doParceiro}.where((id) => id.isNotEmpty).toList()
+        ..sort());
+
+  void _atualizarRealtimeProdutos() {
+    final ids = lojasNoRealtime;
+    final chave = ids.join('|');
+    if (chave == _chaveRealtimeProdutos) return;
+    _chaveRealtimeProdutos = chave;
+    final antigo = _productsChannel;
+    _productsChannel = null;
+    if (antigo != null) unawaited(supabase.removeChannel(antigo));
+    if (ids.isEmpty) return;
+    _subscribeProductsRealtime(ids);
+  }
+
+  void _subscribeProductsRealtime(List<String> lojas) {
+    final filtro = PostgresChangeFilter(
+      type: PostgresChangeFilterType.inFilter,
+      column: 'restaurant_id',
+      value: lojas,
+    );
+    _productsChannel = supabase.channel('products_lojas_${lojas.join('_').hashCode}')
       ..onPostgresChanges(
         event: PostgresChangeEvent.insert,
         schema: 'public',
         table: 'products',
+        filter: filtro,
         callback: (payload) {
           final data = payload.newRecord;
           if (data.isEmpty) return;
@@ -756,7 +1181,8 @@ class RestaurantStore extends ChangeNotifier {
             source: ProductSource.api,
             // Um produto ao peso nasce já com o grupo obrigatório das porções
             // (set_product_weight_pricing) — o "+" tem de abrir o detalhe.
-            hasRequiredOptions: (data['sold_by_weight'] as bool?) ?? false,
+            hasRequiredOptions: ((data['sold_by_weight'] as bool?) ?? false) ||
+                temOpcoes(productId),
             soldByWeight: (data['sold_by_weight'] as bool?) ?? false,
             shelfPricePerKg: _numFromRow(data, 'shelf_price_per_kg'),
             ageRestricted: (data['age_restricted'] as bool?) ?? false,
@@ -777,6 +1203,7 @@ class RestaurantStore extends ChangeNotifier {
         event: PostgresChangeEvent.update,
         schema: 'public',
         table: 'products',
+        filter: filtro,
         callback: (payload) {
           final data = payload.newRecord;
           if (data.isEmpty) return;
@@ -801,7 +1228,8 @@ class RestaurantStore extends ChangeNotifier {
                 (data['category_root'] ?? list[index].categoryRoot).toString(),
             source: list[index].source, // preserve original source on update
             hasRequiredOptions: list[index].hasRequiredOptions ||
-                ((data['sold_by_weight'] as bool?) ?? false),
+                ((data['sold_by_weight'] as bool?) ?? false) ||
+                temOpcoes(productId),
             allergens: list[index].allergens,
             soldByWeight: (data['sold_by_weight'] as bool?) ??
                 list[index].soldByWeight,
@@ -819,6 +1247,7 @@ class RestaurantStore extends ChangeNotifier {
                 ? unidadesDepositoDaLinha(data)
                 : list[index].depositUnits,
           );
+          _trocarNasSecoes(restaurantId, list[index]);
           notifyListeners();
         },
       )
@@ -1607,6 +2036,7 @@ class RestaurantStore extends ChangeNotifier {
 
   @override
   void dispose() {
+    _recargaPorSessao?.cancel();
     _restaurantsChannel?.unsubscribe();
     _productsChannel?.unsubscribe();
     super.dispose();

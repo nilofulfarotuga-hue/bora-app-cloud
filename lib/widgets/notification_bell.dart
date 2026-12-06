@@ -1,8 +1,8 @@
-import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../screens/notifications_screen.dart';
 import '../services/in_app_notifications_service.dart';
+import '../utils/relogio_primeiro_plano.dart';
 
 /// T2.3 — Sino com badge de unread count. Polling 30s.
 class NotificationBell extends StatefulWidget {
@@ -12,14 +12,18 @@ class NotificationBell extends StatefulWidget {
 }
 
 class _NotificationBellState extends State<NotificationBell> {
-  Timer? _timer;
+  RelogioPrimeiroPlano? _timer;
   int _unread = 0;
 
   @override
   void initState() {
     super.initState();
     _refresh();
-    _timer = Timer.periodic(const Duration(seconds: 30), (_) => _refresh());
+    // 03/12/2026 (Bloco 5): de 30 em 30 s só com a app à frente e este ecrã
+    // à vista; ao voltar à app relê logo.
+    _timer = RelogioPrimeiroPlano(const Duration(seconds: 30), () {
+      if (mounted && ecraVisivel(context)) _refresh();
+    }, tiqueAoVoltar: true);
   }
 
   @override

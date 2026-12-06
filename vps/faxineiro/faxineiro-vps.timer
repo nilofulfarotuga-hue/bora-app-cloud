@@ -1,0 +1,11 @@
+# /etc/systemd/system/faxineiro-vps.timer — de 10 em 10 minutos, desde o arranque da maquina
+[Unit]
+Description=Faxineiro da VPS de 10 em 10 minutos
+
+[Timer]
+OnBootSec=3min
+OnCalendar=*:0/10
+AccuracySec=30s
+
+[Install]
+WantedBy=timers.target

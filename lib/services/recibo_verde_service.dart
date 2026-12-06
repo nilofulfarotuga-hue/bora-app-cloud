@@ -99,6 +99,36 @@ class ReciboVerdeService {
     return r is Map ? Map<String, dynamic>.from(r) : <String, dynamic>{};
   }
 
+  /// 04/12/2026: o que o robô decidiu sobre o recibo do mês
+  /// (`meu_recibo_verde_estado`). `estado`: sem_recibo | sem_ficheiro | a_ler |
+  /// aprovado | recusado | duvida. Servidor antigo → null.
+  static Future<Map<String, dynamic>?> estadoRobo(int ano, int mes) async {
+    try {
+      final r = await _sb.rpc('meu_recibo_verde_estado',
+          params: {'p_ano': ano, 'p_mes': mes});
+      return r is Map ? Map<String, dynamic>.from(r) : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Depois de enviar: espera pelo robô (normalmente 10–30 s). Devolve o último
+  /// estado lido — `a_ler` se o tempo acabar antes da resposta.
+  static Future<Map<String, dynamic>?> esperarVeredito(int ano, int mes,
+      {Duration limite = const Duration(seconds: 60),
+      Duration intervalo = const Duration(seconds: 4),
+      Future<Map<String, dynamic>?> Function()? ler}) async {
+    final fim = DateTime.now().add(limite);
+    Map<String, dynamic>? ultimo;
+    while (true) {
+      ultimo = await (ler?.call() ?? estadoRobo(ano, mes));
+      final e = ultimo?['estado'];
+      if (ultimo == null || (e != 'a_ler' && e != 'sem_recibo')) return ultimo;
+      if (DateTime.now().isAfter(fim)) return ultimo;
+      await Future<void>.delayed(intervalo);
+    }
+  }
+
   /// Envia o ficheiro e SÓ DEPOIS marca o recibo. Funções injetáveis para os
   /// testes (sem rede).
   static Future<Map<String, dynamic>> enviarEMarcar({

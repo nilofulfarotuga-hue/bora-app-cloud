@@ -13,6 +13,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { secretKey } from '../_shared/keys.ts'
 import { chamadaDoServidor, respostaAoPing } from '../_shared/chaves.ts'
+import { somAps, somDaMarcacao } from '../_shared/sons.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -72,7 +73,7 @@ Deno.serve(async (req) => {
 
   const { data: tokens } = await supabase
     .from('partner_push_tokens')
-    .select('id, fcm_token')
+    .select('id, fcm_token, platform, app_build')
     .eq('partner_id', provider.user_id)
     .eq('active', true)
   if (!tokens?.length) {
@@ -89,6 +90,10 @@ Deno.serve(async (req) => {
   }
 
   const fcmUrl = `https://fcm.googleapis.com/v1/projects/${firebaseProjectId}/messages:send`
+  // [sons-bora 05/12/2026] Marcação nova = chamada do parceiro; cancelada = som de cancelado;
+  // o resto = aviso. Só o iPhone com a app nova (app_build) recebe o .caf novo; os outros
+  // recebem o 'bora_alert.wav' de sempre. No Android é a app que escolhe o canal (data-only).
+  const som = somDaMarcacao(kind)
   const results = await Promise.allSettled(tokens.map(async (t) => {
     // DATA-ONLY: acorda o handler do Flutter, que desenha a notificacao persistente.
     const message = {
@@ -107,7 +112,7 @@ Deno.serve(async (req) => {
         // nunca tocava. Mesma correção que as outras ofertas levaram a 21/09.
         apns: {
           headers: { 'apns-priority': '10', 'apns-push-type': 'alert', 'apns-collapse-id': `marcacao:${appointmentId}` },
-          payload: { aps: { alert: { title: String(title), body: String(msgBody) }, 'content-available': 1, sound: 'bora_alert.wav', 'interruption-level': 'time-sensitive' } },
+          payload: { aps: { alert: { title: String(title), body: String(msgBody) }, 'content-available': 1, sound: somAps(som, t, 'bora_alert.wav'), 'interruption-level': 'time-sensitive' } },
         },
       },
     }

@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -9,6 +7,7 @@ import '../screens/handyman/handyman_home_screen.dart';
 import '../screens/washer/washer_home_screen.dart';
 import '../services/notification_service.dart';
 import '../services/trabalho_em_curso.dart';
+import '../utils/relogio_primeiro_plano.dart';
 
 /// O ATALHO — enquanto houver trabalho aceite, ele manda no ecrã.
 ///
@@ -65,7 +64,7 @@ class _AtalhoTrabalhoEmCursoState extends State<AtalhoTrabalhoEmCurso>
   /// "×": o trabalho (id + estado) que a pessoa mandou esconder.
   TrabalhoEmCurso? _escondido;
 
-  Timer? _relogio;
+  RelogioPrimeiroPlano? _relogio;
   RealtimeChannel? _canal;
   String? _canalDe;
 
@@ -74,7 +73,9 @@ class _AtalhoTrabalhoEmCursoState extends State<AtalhoTrabalhoEmCurso>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) => _verificar(entrar: true));
-    _relogio = Timer.periodic(AtalhoTrabalhoEmCurso.intervalo, (_) {
+    // 03/12/2026 (Bloco 5): só com a app à frente (ao voltar, o
+    // didChangeAppLifecycleState abaixo já verifica).
+    _relogio = RelogioPrimeiroPlano(AtalhoTrabalhoEmCurso.intervalo, () {
       if (mounted) _verificar();
     });
   }

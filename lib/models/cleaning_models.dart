@@ -469,6 +469,38 @@ class CleaningBooking {
   }
 }
 
+/// Uma linha por limpeza nas listas do cliente (B4 de 03/12/2026).
+///
+/// Fora de equipa fica tudo. Numa equipa a linha é a vaga 1 (tem o preço e o
+/// pagamento da equipa toda) — MENOS quando a vaga 1 caiu sem profissional
+/// (`cancelled_no_cleaner`, cron da hora marcada) e outra vaga continua de pé
+/// com a sua profissional: a equipa vai trabalhar e o cliente via a limpeza
+/// como "Cancelada — sem profissional". Aí a linha é a primeira vaga viva.
+List<CleaningBooking> reservasParaListaDoCliente(List<CleaningBooking> todas) {
+  final porEquipa = <String, List<CleaningBooking>>{};
+  for (final b in todas) {
+    if (b.isTeam) porEquipa.putIfAbsent(b.teamGroupId!, () => []).add(b);
+  }
+  CleaningBooking? linhaDaEquipa(List<CleaningBooking> vagas) {
+    final ordem = [...vagas]..sort((a, c) => a.teamSlot.compareTo(c.teamSlot));
+    final principal = ordem.where((v) => v.teamSlot == 1).firstOrNull;
+    if (principal == null) return null; // como antes: sem a vaga 1, não aparece
+    if (principal.status != CleaningStatus.cancelledNoCleaner) return principal;
+    return ordem
+            .where((v) => v.teamSlot > 1 && !v.status.isCancelled)
+            .firstOrNull ??
+        principal;
+  }
+
+  final escolhida = <String, CleaningBooking?>{
+    for (final e in porEquipa.entries) e.key: linhaDaEquipa(e.value),
+  };
+  return [
+    for (final b in todas)
+      if (!b.isTeam || identical(escolhida[b.teamGroupId], b)) b,
+  ];
+}
+
 /// Cancelamento pelo CLIENTE (regra do Danilo de 24/11/2026). Espelho, só
 /// para MOSTRAR antes de confirmar, da conta do servidor
 /// (`cancel_cleaning_booking`, migração 20261124055354); quem decide o valor

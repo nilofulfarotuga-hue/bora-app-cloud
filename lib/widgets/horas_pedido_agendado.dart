@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../l10n/tr.dart';
 import '../services/pedido_agendado_pronto_service.dart';
@@ -118,4 +119,55 @@ class _HorasPedidoAgendadoState extends State<HorasPedidoAgendado> {
       ],
     );
   }
+}
+
+/// Painel admin (PT-BR): quando o lembrete "Começa agora o pedido" foi enviado
+/// à loja (tabela `pedido_agendado_lembretes`). Sem lembrete ou sem a tabela:
+/// diz que ainda não foi enviado.
+class LembreteLojaAdmin extends StatelessWidget {
+  const LembreteLojaAdmin({super.key, required this.orderId, this.carregar});
+  final String orderId;
+
+  /// Os testes trocam a leitura do servidor.
+  final Future<Map<String, dynamic>?> Function(String orderId)? carregar;
+
+  Future<Map<String, dynamic>?> _ler() async {
+    if (carregar != null) return carregar!(orderId);
+    try {
+      return await Supabase.instance.client
+          .from('pedido_agendado_lembretes')
+          .select('enviado_em, comecar_em, preparo_min')
+          .eq('order_id', orderId)
+          .maybeSingle();
+    } catch (e) {
+      debugPrint('[LembreteLojaAdmin] $e');
+      return null;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<Map<String, dynamic>?>(
+      future: _ler(),
+      builder: (context, snap) {
+        if (snap.connectionState != ConnectionState.done) {
+          return const SizedBox.shrink();
+        }
+        final enviado = DateTime.tryParse('${snap.data?['enviado_em'] ?? ''}');
+        final texto = textoLembreteLojaAdmin(
+            enviado, (snap.data?['preparo_min'] as num?)?.toInt());
+        return Text(texto,
+            key: Key('lembrete_loja_$orderId'),
+            style: const TextStyle(fontSize: 12, color: Color(0xFF6B7280)));
+      },
+    );
+  }
+}
+
+/// "Lembrete à loja enviado às 19:25 (preparo de 20 min)" (PT-BR, Lisboa).
+String textoLembreteLojaAdmin(DateTime? enviado, int? preparoMin) {
+  if (enviado == null) return 'Lembrete à loja ("começa agora"): ainda não enviado';
+  final h = horasAgendadoLisboa(enviado, enviado).entrega;
+  return 'Lembrete à loja enviado às $h'
+      '${preparoMin != null ? ' (preparo de $preparoMin min)' : ''}';
 }

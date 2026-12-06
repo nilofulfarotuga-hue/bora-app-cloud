@@ -8,6 +8,7 @@ import '../../../models/reservation_model.dart';
 import '../../../stores/reservation_store.dart';
 import '../../../utils/hora_lisboa.dart';
 import '../../../widgets/bora/bora_screen_app_bar.dart';
+import '../../../widgets/bora/proposta_hora_cartao.dart';
 import 'reservation_checkout_screen.dart' show kOccasionOptions;
 
 import '../../../l10n/tr.dart';
@@ -159,6 +160,14 @@ class _ReservationDetailsScreenState extends State<ReservationDetailsScreen> {
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
                 children: [
                   _buildHeader(),
+                  if (_r.isSuggestedOtherTime)
+                    PropostaHoraCartao(
+                      reservation: _r,
+                      onAceitar: () =>
+                          responderSugestaoDeHora(context, _r, aceitar: true),
+                      onRecusar: () =>
+                          responderSugestaoDeHora(context, _r, aceitar: false),
+                    ),
                   const SizedBox(height: 12),
                   _buildWhenCard(),
                   const SizedBox(height: 12),
@@ -261,6 +270,7 @@ class _ReservationDetailsScreenState extends State<ReservationDetailsScreen> {
       return ('Sentado'.tr, AppColors.primary);
     }
     if (r.isApproved) return ('Confirmada'.tr, AppColors.primary);
+    if (r.isSuggestedOtherTime) return ('Hora sugerida'.tr, AppColors.warning);
     if (r.isPending) {
       return (
         r.status == ReservationStatus.pendingPayment

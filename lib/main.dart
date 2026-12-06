@@ -18,6 +18,7 @@ import 'utils/home_destino.dart' show abrirLojaPorId;
 import 'utils/portao_releitura.dart';
 import 'services/foreground_service.dart';
 import 'services/incoming_job_alert.dart';
+import 'services/interruptores_app.dart';
 import 'services/notification_service.dart';
 import 'services/stripe_contas.dart';
 import 'services/sound_service.dart';
@@ -46,6 +47,8 @@ import 'config/ios_launch_flags.dart';
 import 'dispatch/dispatch_engine.dart';
 import 'l10n/bora_lang.dart';
 import 'screens/admin/admin_crosstalk_screen.dart';
+import 'screens/admin/admin_espelho_fotos_screen.dart';
+import 'screens/admin/admin_mbway_falhas_screen.dart';
 import 'screens/admin/admin_whatsapp_screen.dart';
 import 'screens/admin/admin_agentes_email_screen.dart';
 import 'screens/admin/admin_decisoes_screen.dart';
@@ -65,6 +68,7 @@ import 'screens/admin/admin_tvde_access_requests_screen.dart';
 import 'screens/admin/admin_tvde_noshows_screen.dart';
 import 'screens/admin/admin_tvde_reservas_screen.dart';
 import 'screens/admin/admin_cleaning_cleaners_screen.dart';
+import 'screens/admin/admin_avaliacoes_lojas_screen.dart';
 import 'screens/admin/admin_ratings_screen.dart';
 import 'screens/admin/admin_skill_suggestions_metrics_screen.dart';
 import 'screens/admin/admin_acertos_semana_screen.dart';
@@ -94,6 +98,7 @@ import 'screens/admin/admin_bloqueios_screen.dart';
 import 'screens/admin/admin_carwash_screen.dart';
 import 'screens/admin/admin_encomendas_telefone_screen.dart';
 import 'screens/admin/admin_reativacao_screen.dart';
+import 'screens/admin/admin_cartoes_presente_screen.dart';
 import 'screens/admin/admin_support_escalations_screen.dart';
 import 'screens/admin/admin_support_tickets_screen.dart';
 import 'screens/admin/admin_cancellations_screen.dart';
@@ -127,6 +132,7 @@ import 'screens/driver_signup_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/partner_entry_screen.dart';
 import 'screens/deep_link_store_screen.dart';
+import 'screens/cartao_presente/cartao_presente_resgatar_screen.dart';
 import 'screens/qr_client_signup_screen.dart';
 import 'screens/reset_password_screen.dart';
 import 'screens/role_screen.dart';
@@ -161,6 +167,9 @@ import 'widgets/consent_banner.dart';
 import 'widgets/portao_do_prestador.dart';
 import 'widgets/terms_gate.dart';
 import 'services/platform_tag_service.dart';
+import 'services/fotos_falhadas.dart';
+import 'services/memoria_fotos.dart';
+import 'services/saida_app_service.dart';
 
 // Injected at build time via --dart-define=SUPABASE_URL=... --dart-define=SUPABASE_ANON_KEY=...
 // or --dart-define-from-file=.dart_defines
@@ -290,6 +299,11 @@ Future<void> _setupForegroundAndUrgentChannel() async {
     //     incoming_job_alert.dart, igual à que o MainActivity cria.
     await androidLocalPlugin?.createNotificationChannel(canalOfertasAlarme);
 
+    // 1a-bis) [05/12/2026 · sons-bora] Os 8 canais dos sons do Bora
+    //     (`bora_<som>_v1`), um por tipo de aviso. Definição única no enum
+    //     SomBora (incoming_job_alert.dart), igual à do MainActivity.kt.
+    await garantirCanaisDosSons(localPlugin);
+
     // 1b) PARTE A (2026-07-17) — canal de alta prioridade para AÇÕES PENDENTES
     //     do admin. A Edge Fn notify-admin-urgent envia channel_id
     //     'bora_admin_urgent'; sem este canal criado no device, o Android
@@ -399,9 +413,70 @@ Map<String, String> _diagnosticoWeb() {
   };
 }
 
+/// 03/12/2026 (app-leve-sem-fechar, Bloco 2): fotos que não carregam já não
+/// vão uma a uma — no máximo 1 resumo por domínio a cada 10 min.
+final FotosFalhadas _fotosFalhadas = FotosFalhadas(
+  enviar: (dominio, resumo) => unawaited(_gravarLinhaDiagnostico(
+    screen: 'fotos_falhadas',
+    mensagem: 'Fotos que nao carregaram: ${resumo['falhadas']} de $dominio '
+        '(codigos ${resumo['codigos']})',
+    extra: resumo,
+  )),
+);
+
+/// Uma linha em `debug_crash_logs` que não é um erro do Dart (resumo de fotos,
+/// saída da app). Mesmo contexto de aparelho que os crashes. Devolve `true`
+/// quando o servidor confirmou a linha (achado-12: quem guarda a pista no
+/// aparelho só a larga depois disto).
+Future<bool> _gravarLinhaDiagnostico({
+  required String screen,
+  required String mensagem,
+  Map<String, dynamic>? extra,
+  String? rasto,
+}) async {
+  try {
+    final supabase = Supabase.instance.client;
+    String? uid;
+    try {
+      uid = supabase.auth.currentUser?.id;
+    } catch (_) {/* sessão indisponível */}
+    await supabase.rpc('log_client_crash', params: {
+      'p_screen': screen,
+      'p_route': _currentRouteName,
+      'p_error_message': mensagem,
+      'p_stack_trace': rasto,
+      'p_platform': PlatformTagService.plataformaActual,
+      'p_app_version': _deviceDiag['app_version'],
+      'p_device_model': _deviceDiag['device_model'],
+      'p_android_version': _deviceDiag['android_version'],
+      'p_gms_status': NotificationService.fcmHealth,
+      'p_user_id': uid,
+      'p_extra': extra,
+    });
+    return true;
+  } catch (_) {
+    // Diagnóstico nunca rebenta a app; quem chama decide se tenta outra vez.
+    return false;
+  }
+}
+
+/// 03/12/2026 (app-leve-sem-fechar, Bloco 1): uma linha por fecho anormal.
+/// 05/12/2026 (nota-90, B3): o rasto do fecho, quando vem, sai do `extra`
+/// (que tem teto de tamanho) e vai para a coluna `stack_trace`.
+Future<bool> _registarSaidaApp(String motivo, Map<String, dynamic> extra) {
+  final linha = SaidaAppService.linhaParaRegisto(motivo, extra);
+  return _gravarLinhaDiagnostico(
+    screen: 'saida_app',
+    mensagem: linha.mensagem,
+    extra: linha.extra,
+    rasto: linha.rasto,
+  );
+}
+
 // TODO: remover após diagnóstico — grava crash na tabela debug_crash_logs.
 void _logCrashToSupabase(Object error, StackTrace stack, {String? screen}) {
   if (_isConnectivityError(error)) return;
+  if (_fotosFalhadas.registar(error)) return;
   try {
     final supabase = Supabase.instance.client;
     String? uid;
@@ -677,7 +752,19 @@ Future<void> main() async {
 
   // [F] Carrega o diagnóstico de aparelho para o logger de crash. Não bloqueia
   // o arranque (fire-and-forget); se a bridge falhar, os campos ficam null.
-  _loadDeviceDiagnostics();
+  // Bloco 1 (03/12/2026): só depois do diagnóstico, para as linhas levarem
+  // o modelo e a versão do aparelho.
+  // Bloco 4 (03/12/2026): limite da memória das fotos já no arranque e
+  // afinado (mais baixo em telemóveis com pouca RAM) quando se sabe a RAM.
+  MemoriaFotos.aplicar(const <String, String>{});
+  unawaited(_loadDeviceDiagnostics().then((_) {
+    MemoriaFotos.aplicar(_deviceDiag);
+    return SaidaAppService.iniciar(
+      _registarSaidaApp,
+      rastoLigado: () =>
+          InterruptoresApp.instance.ligado(InterruptoresApp.rastoSaidaApp),
+    );
+  }));
 
   // RGPD (04/10/2026): o consentimento lê-se ANTES de arrancar as
   // notificações. Sem resposta ao aviso de privacidade, o NotificationService
@@ -714,7 +801,9 @@ Future<void> main() async {
     // recurso). A folha do cartão troca para a chave que o servidor devolver
     // com cada pagamento (lib/services/stripe_contas.dart).
     StripeContas.chaveDeArranque = stripePublishableKey;
-    Stripe.merchantIdentifier = 'merchant.com.boraapp.app';
+    // nota-90 b1 (06/12/2026): o Merchant ID real, criado na Apple a 06/12
+    // (era 'merchant.com.boraapp.app', que nunca existiu).
+    Stripe.merchantIdentifier = kAppleMerchantId;
     // 2026-09-07 (missão ios-lancamento) — esquema de retorno do 3DS.
     //
     // Nunca esteve definido. No Android o Stripe safariviewcontroller não é
@@ -912,6 +1001,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       DriverStore.instance?.forceResubscribeIfStale();
     }
     BoraBubbleService.onAppLifecycleChange(state);
+    SaidaAppService.mudouCicloDeVida(state);
     // Exec6 GATE — alimenta o gate com lifecycle (FG heartbeat).
     OfferPresentationGate.updateLifecycle(state);
   }
@@ -1120,6 +1210,12 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
               const AdminSkillSuggestionsMetricsScreen(),
           // Sessão 6 §44 — Avaliações
           '/admin/ratings': (_) => const AdminRatingsScreen(),
+          // nota-90 (achado-9): destino do aviso `mbway_falhas_dia`.
+          '/admin/mbway-falhas': (_) => const AdminMbwayFalhasScreen(),
+          '/admin/fotos-nosso-servidor': (_) => const AdminEspelhoFotosScreen(),
+          // nota-90 · B6: é AQUI que abre o aviso "avaliação denunciada"
+          // (deep_link gravado por denunciar_avaliacao).
+          '/admin/avaliacoes-lojas': (_) => const AdminAvaliacoesLojasScreen(),
           // Acertos da semana (2026-09-07) — é AQUI que o aviso do fecho abre.
           // Faltava esta linha: o push do digest mandava '/admin/acertos-semana'
           // e, como a rota não existia, tocar no aviso não abria nada. O ecrã
@@ -1258,6 +1354,9 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
           '/admin/bloqueios': (_) => const AdminBloqueiosScreen(),
           '/admin/tvde/chats': (_) => const AdminTvdeChatsScreen(),
           '/admin/reativacao': (_) => const AdminReativacaoScreen(),
+          // nota-90 B14: destino dos avisos de cartão-presente (por rever,
+          // devolução por fechar).
+          '/admin/cartoes-presente': (_) => const AdminCartoesPresenteScreen(),
           // BLOCO D (2026-07-28) — QR codes impressos apontam para
           // https://bora-app-web.pages.dev/#/registo-cliente. URL CANÓNICA:
           // não renomear. Cai directo no registo de cliente (quem lê o cartaz
@@ -1291,6 +1390,21 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
                   settings: settings,
                 );
               }
+            }
+          }
+          // nota-90 B14 (05/12/2026): link de um cartão-presente,
+          //   /#/cartao/{código}   — URL CANÓNICA, está nos links já enviados.
+          if (name.startsWith(CartaoPresenteResgatarScreen.prefixo)) {
+            final codigo = Uri.decodeComponent(name
+                .substring(CartaoPresenteResgatarScreen.prefixo.length)
+                .split(RegExp(r'[?#]'))
+                .first);
+            if (codigo.isNotEmpty) {
+              return MaterialPageRoute<void>(
+                builder: (_) =>
+                    CartaoPresenteResgatarScreen(codigoInicial: codigo),
+                settings: settings,
+              );
             }
           }
           if (name.startsWith(ResetPasswordScreen.routeName)) {

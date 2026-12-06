@@ -22,6 +22,7 @@
 | **ceo-ai** | orchestrator | Motor de decisão estratégica; arranca no início de cada tarefa (MODO PROTECÇÃO TOTAL). |
 | **prompt-blindado-validator** | validator | Valida estrutura do prompt (MODO PROTECÇÃO, CEO-AI, business_rules, git push, /ctx, admin) antes de executar. |
 | **auto-rules-sync** | sync | Sincronizar regras de negócio entre código, CEO-AI e Obsidian quando uma regra muda. |
+| **cartaz-parceiro** | marketing | Cartazes/cartões de mesa/anúncio de parceiro novo: arte ChatGPT a partir das fotos REAIS do parceiro + logos/título/QR por cima (aprovado 02/12/2026, Jyosmi). |
 | **onboard-partner-restaurant** | onboarder | Onboardar restaurante parceiro de pasta (info.yaml+produtos.csv+fotos) via register-partner. Dry-run default. |
 | **onboard-partner-store** | onboarder | Onboardar loja parceira (retail). Categorias electrónica/vestuário/casa/beleza/brinquedos. |
 | **onboard-partner-pharmacy** | onboarder | Onboardar farmácia parceira (só OTC; bloqueia receita; disclaimer; licença INFARMED). |

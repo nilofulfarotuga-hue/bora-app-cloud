@@ -11,6 +11,7 @@ import '../../services/pricing_service.dart';
 import '../../services/remote_fees_service.dart';
 import '../../stores/cart_store.dart';
 import '../../stores/favorite_store.dart';
+import '../../models/secao_loja.dart';
 import '../../stores/restaurant_store.dart';
 import '../bora/banner_pausa_loja.dart';
 import '../bora/loja_fechada.dart';
@@ -18,10 +19,12 @@ import '../impressao/impressao_botoes_topo.dart';
 import 'market_category_chip_large.dart';
 import 'market_product_card.dart';
 import '../preco_com_promocao.dart';
+import '../promessa_entrega_widgets.dart';
 import '../valor_com_risco.dart';
 
 import '../../l10n/tr.dart';
 import '../../utils/euros.dart';
+import '../bora/foto_rede.dart';
 
 /// Tab "Loja" do interior do mercado — padrão Glovo.
 ///
@@ -123,10 +126,24 @@ class MarketStoreTab extends StatelessWidget {
       onlyAvailable: true,
     );
 
-    final promoProducts = products.where((p) => p.isOnSale).toList();
-    final popularProducts = products.where((p) => p.isPopular).toList();
+    // 03/12/2026 (app-leve-sem-fechar, Bloco 3): loja grande aberta por
+    // secções — as categorias, os totais e as fotos vêm do servidor (a loja
+    // inteira já não está na memória); cada carrossel tem os 1ºs 12.
+    final porPartes = restaurantStore.lojaPorPartes(restaurant.id);
+    final secoes = porPartes
+        ? restaurantStore.secoesDaLoja(restaurant.id)
+        : const <SecaoLoja>[];
+    final promoProducts = porPartes
+        ? restaurantStore.promocoesDaLoja(restaurant.id)
+        : products.where((p) => p.isOnSale).toList();
+    final popularProducts = porPartes
+        ? restaurantStore.popularesDaLoja(restaurant.id)
+        : products.where((p) => p.isPopular).toList();
     // TODAS as categorias por sort_order — alimenta a grelha E os carrosséis.
-    final orderedCats = _orderedCategories(products);
+    final orderedCats = porPartes
+        ? [for (final s in secoes) MapEntry(s.nome, s.produtos)]
+        : _orderedCategories(products);
+    final fotoDaSecao = {for (final s in secoes) s.nome: s.foto};
 
     // Favorito pelo id da loja (04/10) — o nome muda, o id não.
     final isFav = favoriteStore.isFavoriteStore(restaurant.id);
@@ -214,15 +231,24 @@ class MarketStoreTab extends StatelessWidget {
         // (PricingService.estimatedDeliveryFee) — antes era '€2,50' fixo no
         // texto, que ficava errado acima de 4 km e se a setting mudasse.
         SliverToBoxAdapter(
-          child: _StatsRow(
-            avgRating: restaurant.avgRating,
-            ratingsCount: restaurant.ratingsCount,
-            // 26/10 (item 4): loja fechada nunca mostra tempo de entrega.
-            etaText: restaurant.fechadaParaCliente
-                ? restaurant.faixaFechada
-                : _etaText(cartStore.distanceKm),
-            feeText:
-                eur(PricingService.estimatedDeliveryFee(distanceKm: cartStore.distanceKm, isPartner: isPartnerStore)),
+          // nota-90 · B15: com os TEMPOS JUSTOS ligados o tempo é a promessa
+          // do servidor (a mesma das listas, do carrinho e do checkout);
+          // desligados (de fábrica) `promessa` vem a null e fica o de sempre.
+          child: PromessaEntregaDaLoja(
+            restaurantId: restaurant.id,
+            cliente: cartStore.deliveryLocation,
+            builder: (context, promessa) => _StatsRow(
+              avgRating: restaurant.avgRating,
+              ratingsCount: restaurant.ratingsCount,
+              // 26/10 (item 4): loja fechada nunca mostra tempo de entrega.
+              etaText: restaurant.fechadaParaCliente
+                  ? restaurant.faixaFechada
+                  : promessa != null
+                      ? '{0}-{1} min'.trArgs([promessa.deMin, promessa.ateMin])
+                      : _etaText(cartStore.distanceKm),
+              feeText:
+                  eur(PricingService.estimatedDeliveryFee(distanceKm: cartStore.distanceKm, isPartner: isPartnerStore)),
+            ),
           ),
         ),
 
@@ -253,7 +279,9 @@ class MarketStoreTab extends StatelessWidget {
               categories: orderedCats
                   .map((e) => _CategoryEntry(
                         name: e.key,
-                        photoUrl: _photoForCategory(e.value),
+                        photoUrl: porPartes
+                            ? fotoDaSecao[e.key]
+                            : _photoForCategory(e.value),
                       ))
                   .toList(),
               restaurantId: restaurant.id,
@@ -414,11 +442,7 @@ class _HeroBanner extends StatelessWidget {
       fit: StackFit.expand,
       children: [
         if (url != null && url.isNotEmpty)
-          CachedNetworkImage(
-            imageUrl: url,
-            fit: BoxFit.cover,
-            errorWidget: (_, __, ___) => _solidFallback(),
-          )
+          FotoRede(url, erro: _solidFallback())
         else
           _solidFallback(),
         Container(

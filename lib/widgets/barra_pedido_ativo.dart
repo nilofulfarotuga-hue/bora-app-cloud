@@ -10,10 +10,12 @@ import '../l10n/tr.dart';
 import '../models/order_model.dart';
 import '../screens/order_tracking_screen.dart';
 import '../services/agendar_pedido.dart';
+import '../services/cliente_viagem_eta.dart';
 import '../services/interruptores_app.dart';
 import '../services/notification_service.dart';
 import '../services/order_eta_service.dart';
 import '../stores/order_store.dart';
+import '../utils/relogio_primeiro_plano.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Lógica pura (testada sem Flutter): que pedido mostrar, o que dizer, em
@@ -70,12 +72,6 @@ String tituloDoEstado(OrderModel o, {DateTime? agora}) {
   }
 }
 
-/// Em que fases a espera da loja ainda conta para o tempo estimado, e por isso
-/// o tempo já passado nessa fase desconta-se. Nas fases com estafeta a
-/// distância viva (posição do estafeta) é que manda: não se desconta nada.
-bool _descontaTempoDaFase(OrderStatus s) =>
-    s == OrderStatus.preparing || s == OrderStatus.callingDriver;
-
 /// Tempo estimado em texto, SEMPRE recalculado.
 ///
 /// * Base: `OrderEtaService` (tempo de preparação da loja, quando existe, mais
@@ -87,7 +83,11 @@ bool _descontaTempoDaFase(OrderStatus s) =>
 ///
 /// `null` quando não há como estimar (sem coordenadas): a barra mostra só o
 /// estado, sem inventar um número.
-String? etaDoPedido(OrderModel o, {Duration naFase = Duration.zero, LatLng? driverPos}) {
+///
+/// [etaViagem] (04/12/2026): hora da entrega pela viagem do estafeta quando há
+/// paragens antes desta ([ClienteViagemEta]); as paragens antes contam.
+String? etaDoPedido(OrderModel o,
+    {Duration naFase = Duration.zero, LatLng? driverPos, DateTime? etaViagem}) {
   if (!pedidoEmCurso(o)) return null;
   // Agendado (30/10/2026): a hora marcada, não um "chega em ~20 min".
   final marcado = o.scheduledFor;
@@ -109,17 +109,12 @@ String? etaDoPedido(OrderModel o, {Duration naFase = Duration.zero, LatLng? driv
       o.status.index <= OrderStatus.driverAccepted.index) {
     return OrderEtaService.label(o, driverPos: driverPos);
   }
-  final base = OrderEtaService.minutesRemaining(o, driverPos: driverPos);
-  if (base == null) return null;
-  var minutos = base;
-  // C6: com "fica pronto às HH:MM" o `base` já vem descontado do que passou
-  // (conta desde agora até à hora prometida): não se desconta duas vezes.
-  if (_descontaTempoDaFase(o.status) && o.readyAtPromised == null) {
-    minutos = base - naFase.inMinutes;
-  }
-  if (minutos < 5) minutos = 5;
-  // Arredonda para cima de 5 em 5, como o resto da app.
-  minutos = ((minutos / 5).ceil()) * 5;
+  // A conta (desconto do tempo na fase, mínimo 5, de 5 em 5) é a mesma do
+  // ecrã de acompanhamento: OrderEtaService.minutosAgora. C6: com "fica pronto
+  // às HH:MM" o tempo já vem descontado do que passou (não desconta 2 vezes).
+  final minutos = OrderEtaService.minutosAgora(o,
+      naFase: naFase, driverPos: driverPos, etaViagem: etaViagem);
+  if (minutos == null) return null;
   return 'Chega em ~{0} min'.trArgs([minutos]);
 }
 
@@ -171,7 +166,7 @@ class BarraPedidoAtivo extends StatefulWidget {
 
 class _BarraPedidoAtivoState extends State<BarraPedidoAtivo> {
   bool _ligado = true;
-  Timer? _relogio;
+  RelogioPrimeiroPlano? _relogio;
 
   /// Desde quando o pedido está neste estado (visto por esta app). Muda quando
   /// o estado muda — é aí que o tempo estimado se recalcula do zero.
@@ -186,15 +181,33 @@ class _BarraPedidoAtivoState extends State<BarraPedidoAtivo> {
       if (mounted && v != _ligado) setState(() => _ligado = v);
     });
     // Um minuto de cada vez chega: o tempo estimado anda em múltiplos de 5.
-    _relogio = Timer.periodic(const Duration(minutes: 1), (_) {
+    // 03/12/2026 (Bloco 5): só com a app à frente; ao voltar redesenha logo.
+    _relogio = RelogioPrimeiroPlano(const Duration(minutes: 1), () {
       if (mounted) setState(() {});
-    });
+    }, tiqueAoVoltar: true);
+    ClienteViagemEta.porPedido.addListener(_viagemMudou);
   }
 
   @override
   void dispose() {
     _relogio?.cancel();
+    ClienteViagemEta.porPedido.removeListener(_viagemMudou);
     super.dispose();
+  }
+
+  void _viagemMudou() {
+    if (mounted) setState(() {});
+  }
+
+  /// 04/12/2026: com estafeta a caminho, a hora conta com as paragens da
+  /// viagem dele (lida no máximo de minuto a minuto).
+  void _lerViagem(OrderModel o) {
+    if (viagemContaParaOPedido(o)) {
+      unawaited(ClienteViagemEta.ler(o.id));
+    } else if (ClienteViagemEta.de(o.id) != null) {
+      WidgetsBinding.instance
+          .addPostFrameCallback((_) => ClienteViagemEta.esquecer(o.id));
+    }
   }
 
   Duration _naFase(OrderModel o) {
@@ -274,7 +287,10 @@ class _BarraPedidoAtivoState extends State<BarraPedidoAtivo> {
           return const SizedBox.shrink();
         }
         _publicar(true);
-        final eta = etaDoPedido(o, naFase: _naFase(o));
+        _lerViagem(o);
+        final eta = etaDoPedido(o,
+            naFase: _naFase(o),
+            etaViagem: ClienteViagemEta.de(o.id)?.etaComParagensAntes);
         return BarraPedidoAtivoVista(
           pedido: o,
           eta: eta,

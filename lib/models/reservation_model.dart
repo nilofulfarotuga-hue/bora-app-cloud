@@ -62,6 +62,13 @@ class ReservationModel {
     this.meal,
     this.isGroupRequest = false,
     this.origem = 'app',
+    // Hora sugerida pelo parceiro numa reserva grátis (02/12/2026).
+    this.proposedFor,
+    this.proposedMeal,
+    this.proposalExpiresAt,
+    this.proposalOriginalFor,
+    this.proposalNote,
+    this.proposalOutcome,
     // JOIN restaurants (extras opcionais — populados quando fetch faz JOIN).
     this.restaurantName,
     this.restaurantPhotoUrl,
@@ -106,8 +113,30 @@ class ReservationModel {
   /// 'app' | 'whatsapp' | 'admin' | 'telefone'.
   final String origem;
 
+  /// Hora sugerida pelo parceiro (vale enquanto [isSuggestedOtherTime]).
+  final DateTime? proposedFor;
+
+  /// 'lunch' | 'dinner' da hora sugerida.
+  final String? proposedMeal;
+
+  /// Até quando o cliente pode responder; depois disso a reserva cai.
+  final DateTime? proposalExpiresAt;
+
+  /// Hora que o cliente tinha pedido antes da sugestão.
+  final DateTime? proposalOriginalFor;
+
+  /// Nota do parceiro com a sugestão (opcional).
+  final String? proposalNote;
+
+  /// 'accepted' | 'declined' | 'expired' depois de respondida.
+  final String? proposalOutcome;
+
   /// Reserva sem sinal (loja em modo grátis): não há crédito nem devolução.
   bool get isGratis => prepaymentCents == 0;
+
+  /// O parceiro sugeriu outra hora e o cliente ainda não respondeu.
+  bool get isSuggestedOtherTime =>
+      status == ReservationStatus.suggestedOtherTime;
 
   // JOIN restaurants extras (não no schema reservations).
   final String? restaurantName;
@@ -157,6 +186,12 @@ class ReservationModel {
       meal: row['meal'] as String?,
       isGroupRequest: (row['is_group_request'] as bool?) ?? false,
       origem: (row['origem'] as String?) ?? 'app',
+      proposedFor: parseTs(row['proposed_for']),
+      proposedMeal: row['proposed_meal'] as String?,
+      proposalExpiresAt: parseTs(row['proposal_expires_at']),
+      proposalOriginalFor: parseTs(row['proposal_original_for']),
+      proposalNote: row['proposal_note'] as String?,
+      proposalOutcome: row['proposal_outcome'] as String?,
       restaurantName: restaurantName,
       restaurantPhotoUrl: restaurantPhotoUrl,
     );
@@ -209,6 +244,12 @@ class ReservationModel {
         meal: meal,
         isGroupRequest: isGroupRequest,
         origem: origem,
+        proposedFor: proposedFor,
+        proposedMeal: proposedMeal,
+        proposalExpiresAt: proposalExpiresAt,
+        proposalOriginalFor: proposalOriginalFor,
+        proposalNote: proposalNote,
+        proposalOutcome: proposalOutcome,
         restaurantName: name ?? restaurantName,
         restaurantPhotoUrl: photoUrl ?? restaurantPhotoUrl,
       );
@@ -249,7 +290,7 @@ class ReservationModel {
       !isCancelled &&
       !isNoShow &&
       !isFinished &&
-      (isPending || isApproved || isArrived) &&
+      (isPending || isSuggestedOtherTime || isApproved || isArrived) &&
       reservedFor.isAfter(DateTime.now());
 
   bool get isPast =>

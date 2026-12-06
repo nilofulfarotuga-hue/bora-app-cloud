@@ -41,7 +41,11 @@ import '../utils/euros.dart';
 /// cozinhas (`utils/cozinhas.dart`). Preço do produto pelo MESMO caminho do
 /// resto da app (`PricingService.applyMarkup`) — nunca calculado à mão.
 class GlobalSearchScreen extends StatefulWidget {
-  const GlobalSearchScreen({super.key});
+  const GlobalSearchScreen({super.key, this.consultaInicial});
+
+  /// nota-90 B10 (05/12/2026): a pesquisa já abre com este termo escrito e
+  /// os resultados à vista (atalhos "Sopas", "Gelados"… da página inicial).
+  final String? consultaInicial;
 
   @override
   State<GlobalSearchScreen> createState() => _GlobalSearchScreenState();
@@ -76,6 +80,8 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
       }
       final servicos = context.read<ServicesStore>();
       if (servicos.providers.isEmpty) servicos.fetchProviders();
+      final inicial = (widget.consultaInicial ?? '').trim();
+      if (inicial.isNotEmpty) _usarTermo(inicial);
     });
   }
 

@@ -1,0 +1,32 @@
+# Missao vps-disco-cheio-04-12 (04/12/2026): logs que cresciam sem limite e ajudaram a encher o disco.
+# copytruncate: os processos continuam a escrever no mesmo ficheiro.
+/docker/hermes-agent-fvnc/data/guardafc/log/*.log /docker/hermes-agent-fvnc/data/guardafc/log/*.out {
+    su hermes-exec hermes-exec
+    daily
+    maxsize 20M
+    rotate 3
+    compress
+    missingok
+    notifempty
+    copytruncate
+}
+/opt/omniroute/data/logs/application/app.log {
+    su root root
+    daily
+    maxsize 20M
+    rotate 3
+    compress
+    missingok
+    notifempty
+    copytruncate
+}
+/var/log/voz-worker.log /var/log/hermes-voz-guarda.log /var/log/hermes-gateway-watchdog.log /var/log/porteiro-resumo.log /var/log/resumo-licoes.log /var/log/vigia-disco.log {
+    su root syslog
+    weekly
+    maxsize 10M
+    rotate 4
+    compress
+    missingok
+    notifempty
+    copytruncate
+}

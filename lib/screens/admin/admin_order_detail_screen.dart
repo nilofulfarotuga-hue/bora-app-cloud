@@ -16,6 +16,7 @@ import '../../widgets/admin/admin_entregue_sem_codigo_button.dart';
 import '../../widgets/admin/admin_codigo_entrega_section.dart';
 import '../../widgets/admin/admin_recibo_cliente_section.dart';
 import '../../widgets/admin/admin_talao_pedido_section.dart';
+import '../../widgets/admin/admin_lista_compras_estafeta_section.dart';
 import '../../widgets/admin/admin_pago_loja_section.dart';
 import '../../widgets/admin/admin_ofertas_do_pedido_section.dart';
 import '../../utils/conta_do_dinheiro_admin.dart';
@@ -102,6 +103,8 @@ class _AdminOrderDetailScreenState extends State<AdminOrderDetailScreen>
               'is_purchase_finalized, subtotal, customer_name, '
               // FESTAS (2026-08-25) — agendamento + tempo de preparo
               'scheduled_for, prep_time_minutes, customer_notes, '
+              // 04/12/2026: lista de compras do entregador (Bloco D).
+              'is_partner_store, '
               // 03/12/2026: hora de PRONTO dos agendados
               'distance_km, ready_at_promised, '
               // ronda 04/10 — aceite pela loja + prova de entrega
@@ -433,6 +436,12 @@ class _SummaryTab extends StatelessWidget {
                             fontWeight: FontWeight.w700),
                       ),
                     ),
+                  if (DateTime.tryParse('${order['scheduled_for'] ?? ''}') !=
+                      null)
+                    Padding(
+                      padding: const EdgeInsets.only(left: 30, bottom: 6),
+                      child: LembreteLojaAdmin(orderId: '${order['id']}'),
+                    ),
                   _row(
                       Icons.timer_outlined,
                       'Tempo de preparo',
@@ -718,15 +727,16 @@ class _ItemsTab extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(12),
       children: [
-        if (canonical.isNotEmpty) ...[
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 4),
-            child: Text('Items do pedido',
-                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+        // 04/12/2026 (compra-estafeta-legivel, Bloco D): a mesma lista que o
+        // entregador vê — nomes inteiros, extras, opções, prêmio com o custo
+        // no balcão e o reembolso do talão.
+        if (canonical.isNotEmpty)
+          AdminListaComprasEstafetaSection(
+            orderId: order['id'] as String,
+            items: canonical,
+            notas: order['customer_notes'] as String?,
+            parceiro: order['is_partner_store'] == true,
           ),
-          for (final raw in canonical)
-            if (raw is Map) _buildCanonicalRow(Map<String, dynamic>.from(raw)),
-        ],
         if (added.isNotEmpty) ...[
           const SizedBox(height: 12),
           Padding(
@@ -748,45 +758,6 @@ class _ItemsTab extends StatelessWidget {
             if (raw is Map) _buildAddedRow(Map<String, dynamic>.from(raw)),
         ],
       ],
-    );
-  }
-
-  Widget _buildCanonicalRow(Map<String, dynamic> m) {
-    final qty = m['qty'] ?? m['quantity'] ?? 1;
-    final name = m['name'] ?? m['title'] ?? '—';
-    final price = m['price'] ?? m['line_total'];
-    final status = m['purchaseStatus'] ?? m['purchase_status'];
-    Color? bg;
-    Widget? leadingIcon;
-    if (status == 'bought') {
-      bg = Colors.green.shade50;
-      leadingIcon =
-          const Icon(Icons.check_circle, color: Colors.green, size: 20);
-    } else if (status == 'unavailable') {
-      bg = Colors.red.shade50;
-      leadingIcon = const Icon(Icons.cancel, color: Colors.red, size: 20);
-    }
-    return Container(
-      color: bg,
-      child: ListTile(
-        dense: true,
-        leading: leadingIcon ??
-            CircleAvatar(
-              backgroundColor: AppColors.primary.withValues(alpha: 0.1),
-              child: Text('${qty}x', style: const TextStyle(fontSize: 11)),
-            ),
-        title: Text(name.toString(),
-            style: TextStyle(
-              decoration:
-                  status == 'unavailable' ? TextDecoration.lineThrough : null,
-            )),
-        subtitle: status != null
-            ? Text(status.toString(), style: const TextStyle(fontSize: 11))
-            : null,
-        trailing: price != null
-            ? Text('$qty× €${(price as num).toStringAsFixed(2)}')
-            : null,
-      ),
     );
   }
 

@@ -109,6 +109,7 @@ R = Roteador(ler_env(), maquina=MAQUINA, estado_path=ESTADO, avisar=avisar, regi
 # 31/10/2026 (missao motor-claude): porteiro do credito do Claude (Claude primeiro, gratis depois)
 from motor_bora.porteiro import Porteiro  # noqa: E402
 R.porteiro = Porteiro(R.env, AQUI, registar=registar, supa=SUPA)
+R.porteiro.avisar = avisar        # 04/12/2026 (B4): uma linha por hora ao Danilo quando o travao puxa
 
 
 def prompt_real():
@@ -278,6 +279,14 @@ class H(BaseHTTPRequestHandler):
                     R.porteiro.simular["sem_saldo"] = bool(d["sem_saldo"])
                 if "gasto_hoje_extra_usd" in d:
                     R.porteiro.simular["gasto_hoje_extra_usd"] = float(d["gasto_hoje_extra_usd"] or 0)
+                # 04/12/2026 (B4): travao por hora em simulacao, sem gastar
+                for k in ("hora_interno_usd_extra", "hora_conversa_usd_extra"):
+                    if k in d:
+                        R.porteiro.simular[k] = float(d[k] or 0)
+                if "hora_sonnet_extra" in d:
+                    R.porteiro.simular["hora_sonnet_extra"] = int(d["hora_sonnet_extra"] or 0)
+                if d.get("limpar_aviso_hora"):
+                    R.porteiro.hora_avisada = None
                 registar({"evento": "porteiro-simular", "simular": dict(R.porteiro.simular)})
                 return self._json(200, {"ok": True, "simular": R.porteiro.simular, "decisoes": R.porteiro.estado()["decisoes"]})
             if p == "/porteiro/recarregar":
@@ -330,6 +339,9 @@ def _laco_fundo():
             if agora - getattr(R.porteiro, "_ult_sync", 0) > 60:      # livro de gastos -> ia_gastos
                 R.porteiro._ult_sync = agora
                 R.porteiro.sincronizar()
+            if agora - getattr(R.porteiro, "_ult_racao", 0) > 300:    # 04/12: racao do dia (RPC ia_claude_pode)
+                R.porteiro._ult_racao = agora
+                R.porteiro.ler_racao()
             if agora - getattr(R.porteiro, "_ult_painel", 0) > 600:   # painel (platform_settings claude_*)
                 R.porteiro._ult_painel = agora
                 R.porteiro.ler_painel()

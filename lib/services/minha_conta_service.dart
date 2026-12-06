@@ -23,6 +23,7 @@ import 'atividade_service.dart';
 import 'estafeta_documentos_service.dart';
 import 'legal_fields_service.dart';
 import 'minha_conta.dart';
+import 'recibo_verde_service.dart';
 
 class MinhaContaService {
   MinhaContaService._();
@@ -157,7 +158,11 @@ class MinhaContaService {
         params: {'p_year': ant.year, 'p_month': ant.month});
     final lista = s is Map ? s['estafetas'] : null;
     if (lista is List && lista.isNotEmpty && lista.first is Map) {
-      return Map<String, dynamic>.from(lista.first as Map);
+      final linha = Map<String, dynamic>.from(lista.first as Map);
+      // 04/12/2026: o veredito do robô do recibo (servidor antigo → sem 'robo').
+      final robo = await ReciboVerdeService.estadoRobo(ant.year, ant.month);
+      if (robo != null && robo['ok'] == true) linha['robo'] = robo;
+      return linha;
     }
     return null;
   }

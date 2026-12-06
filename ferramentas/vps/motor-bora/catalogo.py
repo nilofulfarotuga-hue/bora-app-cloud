@@ -167,8 +167,31 @@ PERFIS["claude-volume"] = dict(PERFIS["volume"], candidatos=_com_resto("volume")
 PRECO_POR_MILHAO["claude"] = 2.0   # so para o custo estimado do motor_chamadas; o custo real esta em ia_gastos
 PERFIS["claude-so-decisao"] = dict(PERFIS["raciocinio"], modo="cadeia", candidatos=[])   # so o porteiro (OmniRoute)
 PERFIS["claude-so-volume"] = dict(PERFIS["volume"], modo="cadeia", candidatos=[])         # so o porteiro (OmniRoute)
+# 04/12/2026 (missao claude-mes-todo): as rotinas automaticas do Hermes (crons, rondas, agentes pelo OmniRoute) num
+# perfil proprio em Haiku; a conversa com o Danilo fica no claude-so-decisao (Sonnet). So o porteiro (o OmniRoute
+# tem a sua propria cadeia atras, que so se usa com o saldo a zero ou o Claude em baixo).
+PERFIS["claude-so-ronda"] = dict(PERFIS["raciocinio"], modo="cadeia", candidatos=[])
 # 08/11/2026 (M10 2.18): max_tokens 64000 igual ao porteiro (Gemini gratis aceita 64000, provado; Groq salta pelo tpm).
 # 01/11/2026 (missao infra-claude-tudo): o Dipsy do PC (pela Tailscale) e o Opus a pedido. Claude primeiro;
 # sem credito ou com erro desce a mesma rotacao gratis viva, do melhor para o pior. "Nunca ficar sem."
 PERFIS["claude-dipsy"] = dict(PERFIS["raciocinio"], modo="cadeia", max_tokens=64000, candidatos=_com_resto("raciocinio"))
 PERFIS["claude-opus"] = dict(PERFIS["raciocinio"], modo="cadeia", max_tokens=64000, candidatos=_com_resto("raciocinio"))
+
+
+# ---------------------------------------------------------------------------------------------------
+# 28/11/2026 (missao motor-sem-saldo-28-11): o saldo do Claude quase acabou e os agentes do Hermes
+# (perfil claude-agente) falhavam com "conversation has grown too long": a cadeia gratis estava mal montada.
+#  - mortos medidos no motor.log.jsonl: github (JSONDecodeError), mistral (402 sem subscricao), zen (401 chave
+#    expirada) e 2 modelos do kilo (404 "does not exist"). Saem de TODAS as cadeias.
+#  - claude-agente: primeiro os gratis de contexto grande (gemini 3.1/3.5 flash-lite, cloudflare llama 3.3 70b);
+#    o Groq (8 000 tokens/min) fica no fim, e o roteador salta-o quando o pedido (mensagens + ferramentas) passa o tpm.
+_MORTOS = {"github", "mistral", "zen"}
+_MODELOS_MORTOS = {("kilo", "dots-studio/dots-3-note-preview:free"), ("kilo", "liquid/lfm-2.5-2.6b:free")}
+for _p in PERFIS.values():
+    _p["candidatos"] = [x for x in _p.get("candidatos", []) if x[0] not in _MORTOS and x not in _MODELOS_MORTOS]
+
+_AGENTE_FRENTE = [("gemini", "gemini-3.1-flash-lite"), ("gemini", "gemini-3.5-flash-lite"),
+                  ("cloudflare", "@cf/meta/llama-3.3-70b-instruct-fp8-fast")]
+_AGENTE_RESTO = [x for x in PERFIS["claude-agente"]["candidatos"] if x not in _AGENTE_FRENTE]
+_AGENTE_GROQ = [x for x in _AGENTE_RESTO if x[0] == "groq"]
+PERFIS["claude-agente"]["candidatos"] = _AGENTE_FRENTE + [x for x in _AGENTE_RESTO if x[0] != "groq"] + _AGENTE_GROQ

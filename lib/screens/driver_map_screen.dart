@@ -44,6 +44,11 @@ import '../services/navigation_service.dart';
 import '../widgets/order_edit/driver_order_edit_notice.dart';
 import '../widgets/bora_support_fab.dart';
 import '../services/route_optimizer.dart';
+import '../models/viagem_model.dart';
+import '../services/viagem_service.dart';
+import '../widgets/viagem_widgets.dart';
+import '../widgets/talao_trocado.dart';
+import '../services/talao_mover_service.dart';
 import '../stores/driver_store.dart';
 import '../services/talao_nao_parceiro_service.dart';
 import '../services/peso_variavel_estafeta_service.dart';
@@ -60,6 +65,8 @@ import '../widgets/driver_chat_fab.dart';
 import '../widgets/payments/loja_pagamento.dart';
 import '../widgets/driver_invoice_nif_card.dart';
 import '../widgets/driver_item_options.dart';
+import '../widgets/driver_linha_compra.dart';
+import '../services/estafeta_premios_service.dart';
 import '../widgets/estado_gravacao_compra.dart';
 import '../widgets/fila_estafeta_widgets.dart';
 import '../widgets/entrega_marcada_estafeta.dart';
@@ -73,6 +80,7 @@ import '../widgets/favor_passos_card.dart';
 import '../widgets/payments/conta_curta_dinheiro_texto.dart';
 import '../utils/conta_curta_dinheiro.dart' show avisoCodigoPagoOnline;
 import '../widgets/substituicao_seletor.dart';
+import '../widgets/presente_pedido.dart';
 import '../utils/premio_checkin_linha.dart';
 import '../widgets/bora/bora_bottom_action_bar.dart';
 
@@ -213,6 +221,26 @@ class _DriverMapScreenState extends State<DriverMapScreen> {
   /// abriu do aviso "Próximo pedido"). Ganha a qualquer cálculo automático.
   String? _pedidoEscolhidoId;
 
+  /// Viagem 03/12: vistos da recolha com vários pedidos (por paragem), as
+  /// entregas que já arrancaram sozinhas e os avisos da viagem.
+  final Set<String> _conferidos = <String>{};
+  String? _conferidosDaParagem;
+  final Set<String> _aCaminhoAuto = <String>{};
+  StreamSubscription<String>? _avisosViagem;
+
+  void _viagemMudou() {
+    if (mounted) setState(() {});
+  }
+
+  void _avisoViagem(String texto) {
+    if (!mounted) return;
+    unawaited(HapticFeedback.mediumImpact());
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(texto),
+      duration: const Duration(seconds: 5),
+    ));
+  }
+
   /// Adenda 1 (14/11/2026): o que estava em espera no último desenho, para
   /// saber quando o seguinte abre (depois de entregar o atual).
   Set<String> _idsEmEspera = <String>{};
@@ -230,6 +258,8 @@ class _DriverMapScreenState extends State<DriverMapScreen> {
     _idsEmEspera = fila.emEspera.map((o) => o.id).toSet();
     _idsAtivosAntes = fila.ativos.map((o) => o.id).toSet();
     if (abriram.isEmpty || !saiuUm) return;
+    // Viagem 03/12: com a viagem no ecrã, a paragem seguinte abre sozinha.
+    if (ViagemService.atual.value.pedidos.length >= 2) return;
     final proximo = abriram.first;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) unawaited(_avisarProximo(proximo));
@@ -269,6 +299,8 @@ class _DriverMapScreenState extends State<DriverMapScreen> {
     // Capture DriverStore once in initState so fallback logic can access it
     // safely without async context issues.
     _driverStore = context.read<DriverStore>();
+    ViagemService.atual.addListener(_viagemMudou);
+    _avisosViagem = ViagemService.avisos.stream.listen(_avisoViagem);
     unawaited(_lerLarguraRota());
     // Compra guardada (14/11/2026): o que ficou só no telemóvel sobe agora, e
     // a fila lembra-se do pedido em curso mesmo depois de a app reiniciar.
@@ -437,6 +469,8 @@ class _DriverMapScreenState extends State<DriverMapScreen> {
 
   @override
   void dispose() {
+    ViagemService.atual.removeListener(_viagemMudou);
+    _avisosViagem?.cancel();
     _ciclo?.dispose();
     _feedTicker?.cancel();
     for (final m in _pontosCliente.values) {
@@ -919,11 +953,59 @@ class _DriverMapScreenState extends State<DriverMapScreen> {
     // Used ONLY for the driver marker and camera follow. Falls back to the
     // raw position until the first GPS fix kicks the interpolation loop.
     final displayPosition = _smoothedPosition ?? driverPosition;
-    final optimizedRoute = _withRealPickupCoords(
-      RouteOptimizer.optimize(myOrders, driverPosition),
-      myOrders,
-      restaurantStore,
-    );
+
+    // Viagem 03/12 (2+ pedidos): a ORDEM vem do servidor (viagem_do_estafeta);
+    // o ecrã mostra uma paragem de cada vez. Sem resposta, fica o de sempre.
+    final ativosTodos = meusTodos
+        .where((o) =>
+            o.status == OrderStatus.driverAccepted ||
+            o.status == OrderStatus.pickedUp ||
+            o.status == OrderStatus.onTheWay)
+        .toList();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      ViagemService.atualizarSeMudou(
+        [for (final o in ativosTodos) '${o.id}:${o.status.name}'],
+        foiCancelado: (id) => orderStore.orders
+            .any((o) => o.id == id && o.status == OrderStatus.cancelled),
+      );
+    });
+    final viagemServidor = ViagemService.atual.value;
+    final paragemViagem = viagemServidor.paragemAtual;
+    final pedidosParagem = paragemViagem == null
+        ? const <OrderModel>[]
+        : [
+            for (final p in paragemViagem.pedidos)
+              ...ativosTodos.where((o) => o.id == p.orderId),
+          ];
+    final viagem = viagemServidor.pedidos.length >= 2 &&
+            paragemViagem != null &&
+            pedidosParagem.isNotEmpty &&
+            pedidosParagem.length == paragemViagem.pedidos.length
+        ? viagemServidor
+        : null;
+
+    final optimizedRoute = viagem != null
+        ? OptimizedRoute(
+            stops: [
+              for (final p in viagem.paragens)
+                if (p.lat != null && p.lng != null)
+                  RouteStop(
+                    type: p.tipo == TipoParagem.entrega
+                        ? RouteStopType.delivery
+                        : RouteStopType.pickup,
+                    orderId: p.pedidos.first.orderId,
+                    location: ll.LatLng(p.lat!, p.lng!),
+                    label: '${p.verbo} ${p.letras}'
+                        '${p.tipo == TipoParagem.entrega ? ' — ${ViagemPedido.primeiroNome(p.pedidos.first.cliente)}' : ' — ${p.loja ?? ''}'}',
+                  ),
+            ],
+            totalDistanceKm: 0,
+          )
+        : _withRealPickupCoords(
+            RouteOptimizer.optimize(myOrders, driverPosition),
+            myOrders,
+            restaurantStore,
+          );
     final nextStop =
         optimizedRoute.stops.isNotEmpty ? optimizedRoute.stops.first : null;
 
@@ -955,6 +1037,14 @@ class _DriverMapScreenState extends State<DriverMapScreen> {
           break;
         }
       }
+    }
+    // Viagem 03/12: o pedido em foco é SEMPRE um da paragem atual (na compra
+    // com 2–3 pedidos, o separador que o estafeta abriu).
+    if (viagem != null) {
+      focusOrder = pedidosParagem
+              .where((o) => o.id == _pedidoEscolhidoId)
+              .firstOrNull ??
+          pedidosParagem.first;
     }
     // Fallback: nenhum pedido com acção pendente → usar o pedido cuja paragem
     // é primeira (ou o primeiro pedido na lista).
@@ -1191,6 +1281,88 @@ class _DriverMapScreenState extends State<DriverMapScreen> {
         pendingActions.add((order: focusOrder, action: a));
       }
     }
+    // Viagem 03/12: UM só botão, o da paragem atual, com a letra e o nome
+    // ("Recolhi o A — Bruna", "Entreguei o A — Bruna"). Nunca dois botões de
+    // recolher ou de entregar ao mesmo tempo.
+    String? acaoBloqueada;
+    if (viagem != null && paragemViagem != null && focusOrder != null) {
+      pendingActions.clear();
+      final foco = focusOrder;
+      final x = viagem.pedido(foco.id);
+      if (_conferidosDaParagem != paragemViagem.chave) {
+        _conferidosDaParagem = paragemViagem.chave;
+        _conferidos.clear();
+      }
+      // A entrega da paragem atual começa sozinha (o cliente vê "a caminho").
+      if (paragemViagem.tipo == TipoParagem.entrega &&
+          foco.status == OrderStatus.pickedUp &&
+          _aCaminhoAuto.add(foco.id)) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) unawaited(orderStore.startDelivery(foco));
+        });
+      }
+      final plano = acaoDaParagem(
+        paragemViagem,
+        comAcao: {
+          for (final o in pedidosParagem)
+            if (resolveDriverOrderAction(orderStore, o) != null) o.id,
+        },
+        estados: {for (final o in pedidosParagem) o.id: o.status.name},
+        conferidos: _conferidos,
+      );
+      switch (paragemViagem.tipo) {
+        case TipoParagem.recolha:
+        case TipoParagem.entrega:
+          acaoBloqueada = plano?.bloqueada;
+          final rotulo = plano?.rotulo;
+          final alvo = [
+            for (final id in plano?.pedidos ?? const <String>[])
+              ...pedidosParagem.where((o) => o.id == id),
+          ];
+          if (rotulo != null && alvo.isNotEmpty) {
+            final fecha = paragemViagem.tipo == TipoParagem.entrega &&
+                alvo.first.status == OrderStatus.onTheWay;
+            final base = resolveDriverOrderAction(orderStore, alvo.first);
+            pendingActions.add((
+              order: alvo.first,
+              action: DriverOrderAction(
+                label: rotulo,
+                successMessage: fecha
+                    ? 'Pedido ${x?.rotulo ?? ''} entregue'
+                    : (alvo.length > 1
+                        ? 'Pedidos recolhidos — escreve a letra em cada saco'
+                        : (base?.successMessage ?? 'Feito')),
+                execute: () async {
+                  var ok = true;
+                  for (final o in alvo) {
+                    final a = resolveDriverOrderAction(orderStore, o);
+                    if (a == null) continue;
+                    ok = await a.execute() && ok;
+                  }
+                  unawaited(ViagemService.recarregar());
+                  return ok;
+                },
+              ),
+            ));
+          }
+        case TipoParagem.compra:
+        case TipoParagem.favor:
+          // Compra: o talão primeiro (botão "Agora pagar o A"); Favor: os passos.
+          final a = resolveDriverOrderAction(orderStore, foco);
+          if (a != null) {
+            pendingActions.add((
+              order: foco,
+              action: x == null
+                  ? a
+                  : DriverOrderAction(
+                      label: '${a.label} — ${x.rotulo}',
+                      successMessage: a.successMessage,
+                      execute: a.execute,
+                    ),
+            ));
+          }
+      }
+    }
     final nextAction =
         pendingActions.isNotEmpty ? pendingActions.first.action : null;
     final topPadding = MediaQuery.of(context).padding.top;
@@ -1299,7 +1471,7 @@ class _DriverMapScreenState extends State<DriverMapScreen> {
                     focusOrder: focusOrder,
                     nextStop: nextStop,
                     allStops: optimizedRoute.stops,
-                    orders: myOrders,
+                    orders: viagem != null ? ativosTodos : myOrders,
                     driverPosition: displayPosition,
                     nextAction: nextAction,
                     pendingActions: pendingActions,
@@ -1307,6 +1479,13 @@ class _DriverMapScreenState extends State<DriverMapScreen> {
                     emEspera: fila.emEspera,
                     onEscolherPedido: (id) =>
                         setState(() => _pedidoEscolhidoId = id),
+                    viagem: viagem,
+                    viagemFeitas: ViagemService.paragensFeitas,
+                    conferidos: _conferidos,
+                    onConferir: (id, visto) => setState(() {
+                      visto ? _conferidos.add(id) : _conferidos.remove(id);
+                    }),
+                    acaoBloqueada: acaoBloqueada,
                   ),
                 );
               },
@@ -1482,7 +1661,24 @@ class _BottomPanel extends StatefulWidget {
     this.routeDurationMinutes,
     this.emEspera = const [],
     this.onEscolherPedido,
+    this.viagem,
+    this.viagemFeitas = 0,
+    this.conferidos = const {},
+    this.onConferir,
+    this.acaoBloqueada,
   });
+
+  /// Viagem com 2+ pedidos (03/12): uma paragem de cada vez, um só botão com
+  /// o nome. Null = o painel de sempre (um pedido).
+  final Viagem? viagem;
+  final int viagemFeitas;
+
+  /// Recolha com 2–3 pedidos: os já conferidos (o botão só fica ativo com todos).
+  final Set<String> conferidos;
+  final void Function(String orderId, bool visto)? onConferir;
+
+  /// Texto do botão desativado ("Confere os 2 pedidos primeiro").
+  final String? acaoBloqueada;
 
   final OrderModel? focusOrder;
   final RouteStop? nextStop;
@@ -1505,6 +1701,41 @@ class _BottomPanel extends StatefulWidget {
 
 class _BottomPanelState extends State<_BottomPanel> {
   bool _isLoading = false;
+
+  /// Mover talão 04/12/2026: o talão deste pedido passou para outro. Foto do
+  /// talão certo e o mesmo fecho de sempre (finalizar_talao_nao_parceiro: com
+  /// a compra já fechada só grava o talão e o valor pago na loja).
+  Future<void> _tirarTalaoCerto(OrderModel order) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final foto = await _captureReceiptForV2(context, order);
+    if (!mounted || foto == null) return;
+    final talao = await TalaoPendenteService.guardar(
+        orderId: order.id, foto: foto.$1, totalCents: foto.$2);
+    final caminho = await TalaoPendenteService.enviar(talao);
+    if (!mounted) return;
+    if (caminho == null) {
+      messenger.showSnackBar(SnackBar(
+          content: Text(TalaoPendenteService.avisoNaoEnviado(
+              TalaoPendenteService.porFotoId(talao.fotoId) ?? talao))));
+      return;
+    }
+    final r = await TalaoNaoParceiroService.finalizar(
+      orderId: order.id,
+      photoStoragePath: caminho,
+      driverTypedTotalCents: foto.$2,
+    );
+    if (!mounted) return;
+    if (!r.ok) {
+      messenger.showSnackBar(SnackBar(
+          content: Text(r.mensagem ?? 'Não foi possível gravar o talão.')));
+      return;
+    }
+    // Estado local já; o realtime confirma a seguir.
+    setState(() => order.finalPurchaseValue = foto.$2 / 100);
+    messenger.showSnackBar(
+        const SnackBar(content: Text('Talão gravado. Já podes entregar.')));
+    unawaited(ViagemService.recarregar());
+  }
 
   // ── [ronda 04/10 · #6] Reportar problema na entrega (padrão Glovo/Uber) ──
   static const List<(String, String)> _motivosProblema = [
@@ -1614,6 +1845,14 @@ class _BottomPanelState extends State<_BottomPanel> {
 
   bool get _isMultiStop => widget.allStops.length > 1;
 
+  /// Metros do estafeta à morada deste cliente (null sem GPS ou sem morada).
+  double? _metrosAteMorada(OrderModel order) {
+    final a = widget.driverPosition;
+    final b = order.destination;
+    if (a == null || b == null) return null;
+    return const ll.Distance().as(ll.LengthUnit.Meter, a, b);
+  }
+
   /// Shows a 4-digit code dialog before completing the delivery.
   /// Returns `true` if the driver entered the correct code and the order
   /// action succeeded, `false` otherwise (wrong code, cancelled, or failure).
@@ -1631,6 +1870,8 @@ class _BottomPanelState extends State<_BottomPanel> {
     // `State.context` lançava "Null check operator used on a null value"
     // (15× em debug_crash_logs, build 602, último 11/09).
     final orderStore = context.read<OrderStore>();
+    var falhasCodigo = 0;
+    var semCodigo = false;
 
     final confirmed = await showDialog<bool>(
       context: context,
@@ -1687,6 +1928,17 @@ class _BottomPanelState extends State<_BottomPanel> {
                   onPressed: () => Navigator.of(dialogContext).pop(false),
                   child: const Text('Cancelar'),
                 ),
+                // Viagem 03/12: o código falhou 2 vezes → entregar sem código
+                // com foto da entrega (fica registado no painel).
+                if (falhasCodigo >= 2)
+                  TextButton(
+                    key: const Key('btn_entregar_sem_codigo'),
+                    onPressed: () {
+                      semCodigo = true;
+                      Navigator.of(dialogContext).pop(false);
+                    },
+                    child: const Text('Entregar sem código'),
+                  ),
                 ElevatedButton(
                   onPressed: () async {
                     final entered = controller.text.trim();
@@ -1716,9 +1968,11 @@ class _BottomPanelState extends State<_BottomPanel> {
                         Navigator.of(dialogContext).pop(true);
                       }
                     } else if (r.error == 'wrong_pin') {
-                      setDialogState(() => errorText =
-                          'Código incorreto. Tentativas restantes: '
-                          '${r.attemptsLeft ?? '-'}.');
+                      setDialogState(() {
+                        falhasCodigo++;
+                        errorText = 'Código incorreto. Tentativas restantes: '
+                            '${r.attemptsLeft ?? '-'}.';
+                      });
                       controller.clear();
                     } else if (r.error == 'blocked') {
                       setDialogState(() => errorText =
@@ -1743,6 +1997,7 @@ class _BottomPanelState extends State<_BottomPanel> {
     // O PIN é validado e a entrega fechada pelo servidor dentro do diálogo
     // (finishOrderWithPin). Aqui só reagimos ao resultado — NÃO se chama
     // action.execute() (o servidor já pôs delivered e libertou o estafeta).
+    if (semCodigo && mounted) return _entregarSemCodigo(action, order);
     if (confirmed != true) return false;
     if (!mounted) return false;
     final messenger = ScaffoldMessenger.of(context);
@@ -1755,8 +2010,36 @@ class _BottomPanelState extends State<_BottomPanel> {
     );
     // Saldo de tokens: o trigger de entrega já correu no servidor.
     unawaited(context.read<DriverStore>().loadTokenBalance());
-    navigator.maybePop();
+    // Viagem 03/12: com mais pedidos na viagem, fica no mapa — a paragem
+    // seguinte abre sozinha (sem ecrã vazio).
+    unawaited(ViagemService.recarregar());
+    if (widget.orders.length <= 1) navigator.maybePop();
     return true;
+  }
+
+  /// Viagem 03/12: o código falhou 2 vezes → foto da entrega e
+  /// estafeta_entregar_sem_codigo (o servidor confere as 2 falhas e a foto e
+  /// regista no painel, como o admin_marcar_entregue_sem_codigo).
+  Future<bool> _entregarSemCodigo(
+      DriverOrderAction action, OrderModel order) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final temFoto =
+        await ProvaDeEntrega.garantirFoto(context, order, obrigatoria: true);
+    if (!temFoto || !mounted) return false;
+    setState(() => _isLoading = true);
+    final r = await ViagemService.entregarSemCodigo(order.id);
+    if (!mounted) return false;
+    setState(() => _isLoading = false);
+    messenger.showSnackBar(SnackBar(
+      content: Text(r.ok
+          ? '${action.successMessage} (sem código, com foto)'
+          : (r.mensagem ?? 'Não foi possível entregar.')),
+    ));
+    if (r.ok) {
+      unawaited(ViagemService.recarregar());
+      unawaited(context.read<DriverStore>().loadTokenBalance());
+    }
+    return r.ok;
   }
 
   void _showShoppingListSheet(BuildContext context, OrderModel order,
@@ -1831,6 +2114,15 @@ class _BottomPanelState extends State<_BottomPanel> {
                 setState(() => _isLoading = false);
                 if (!podeSeguir) return;
               }
+              // Viagem 03/12: entregar longe da morada DESTE cliente pede
+              // confirmação (o caso Bruna/Luís do Boom! Burger).
+              final longe = _metrosAteMorada(order);
+              final limite = widget.viagem?.avisoLongeM ?? 150;
+              if (willFinish && widget.viagem != null && longe != null && longe > limite) {
+                final eEste = await confirmarLongeDaMorada(context,
+                    nome: order.customerName ?? 'cliente', metros: longe.round());
+                if (!eEste || !mounted) return;
+              }
               // BUG 33: só o pedido 100% em dinheiro salta o código (o
               // estafeta recebe tudo em mão). 30/11/2026 (pedido 531f02be):
               // pedido a dinheiro com parte paga online (saldo, tokens,
@@ -1875,9 +2167,15 @@ class _BottomPanelState extends State<_BottomPanel> {
                 }
               } else {
                 if (mounted) setState(() => _isLoading = false);
+                // Viagem 03/12: o erro REAL do servidor, em português, com a
+                // letra do pedido ("Falta o talão do pedido A").
                 messenger.showSnackBar(
-                  const SnackBar(
-                    content: Text('Não foi possível atualizar o pedido.'),
+                  SnackBar(
+                    duration: const Duration(seconds: 6),
+                    content: Text(mensagemDoServidor(
+                      orderStore.lastUpdateError,
+                      letra: widget.viagem?.pedido(order.id)?.letra,
+                    )),
                   ),
                 );
               }
@@ -1902,7 +2200,8 @@ class _BottomPanelState extends State<_BottomPanel> {
               style: const TextStyle(fontWeight: FontWeight.w600),
             ),
     );
-    final semanticsId = semanticsIds[action.label];
+    final semanticsId = semanticsIds[action.label] ??
+        (widget.viagem != null ? 'btn_acao_viagem' : null);
     if (semanticsId == null) return button;
     return Semantics(identifier: semanticsId, child: button);
   }
@@ -1911,6 +2210,8 @@ class _BottomPanelState extends State<_BottomPanel> {
   Widget build(BuildContext context) {
     final focusOrder = widget.focusOrder;
     final nextStop = widget.nextStop;
+    final viagem = widget.viagem;
+    final compraNaViagem = viagem?.paragemAtual?.tipo == TipoParagem.compra;
     final eta = widget.routeDurationMinutes != null
         ? '${widget.routeDurationMinutes!.round()} min'
         : null;
@@ -1952,7 +2253,20 @@ class _BottomPanelState extends State<_BottomPanel> {
 
               // Compra guardada (14/11/2026): mais de um pedido ativo (mesma
               // loja) → o estafeta vê qual está aberto e troca com um toque.
-              if (focusOrder != null && widget.orders.length > 1) ...[
+              // Viagem 03/12: "Paragem 2 de 5" + letras; tocar abre a lista.
+              if (viagem != null) ...[
+                ViagemBarra(
+                  viagem: viagem,
+                  feitas: widget.viagemFeitas,
+                  onTap: () => mostrarListaParagens(
+                    context,
+                    viagem: viagem,
+                    feitas: widget.viagemFeitas,
+                    onEscolher: ViagemService.escolher,
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ] else if (focusOrder != null && widget.orders.length > 1) ...[
                 PedidosAtivosSeletor(
                   pedidos: widget.orders,
                   abertoId: focusOrder.id,
@@ -1961,7 +2275,7 @@ class _BottomPanelState extends State<_BottomPanel> {
                 const SizedBox(height: 12),
               ],
               // Adenda 1 (14/11/2026): os aceites por cima esperam aqui.
-              if (widget.emEspera.isNotEmpty) ...[
+              if (viagem == null && widget.emEspera.isNotEmpty) ...[
                 FilaEmEsperaContador(emEspera: widget.emEspera),
                 const SizedBox(height: 12),
               ],
@@ -1995,6 +2309,15 @@ class _BottomPanelState extends State<_BottomPanel> {
                     order: focusOrder,
                     posicaoEstafeta: widget.driverPosition,
                   )
+                else if (viagem?.paragemAtual != null)
+                  ParagemAtualCartao(
+                    paragem: viagem!.paragemAtual!,
+                    pedidosLocais: {for (final o in widget.orders) o.id: o},
+                    conferidos: widget.conferidos,
+                    onConferir: widget.onConferir,
+                    selecionadoId: focusOrder.id,
+                    onSelecionar: widget.onEscolherPedido,
+                  )
                 else if (_isMultiStop)
                   _StopList(
                     stops: widget.allStops,
@@ -2003,6 +2326,23 @@ class _BottomPanelState extends State<_BottomPanel> {
                   )
                 else
                   SingleOrderAddresses(order: focusOrder),
+
+                // Mover talão 04/12/2026 (Fuku Sushi): na viagem com 2+
+                // compras, "Este talão é do outro pedido" (como a Glovo).
+                if (viagem != null &&
+                    focusOrder.serviceType != OrderServiceType.errand)
+                  TalaoTrocadoBotao(
+                    viagem: viagem,
+                    onMovido: (_) => unawaited(ViagemService.recarregar()),
+                  ),
+                // O talão saiu para outro pedido: falta o talão certo deste.
+                for (final o in widget.orders.where(TalaoMoverService.faltaTalao))
+                  FaltaTalaoAviso(
+                    key: ValueKey('falta_talao_${o.id}'),
+                    rotulo: viagem?.pedido(o.id)?.rotulo ??
+                        ViagemPedido.primeiroNome(o.customerName ?? ''),
+                    onTirar: () => _tirarTalaoCerto(o),
+                  ),
 
                 // C7 (29/10/2026): Favor com compra — o que o cliente escolheu
                 // para quando faltar algo. Sem escolha não desenha nada.
@@ -2124,6 +2464,31 @@ class _BottomPanelState extends State<_BottomPanel> {
                 if (focusOrder.items.isNotEmpty &&
                     (focusOrder.status == OrderStatus.driverAccepted ||
                         focusOrder.status == OrderStatus.pickedUp)) ...[
+                  if (compraNaViagem &&
+                      !focusOrder.isPurchaseFinalized &&
+                      viagem?.pedido(focusOrder.id) != null) ...[
+                    // Viagem 03/12: um pedido de cada vez na caixa, cada um
+                    // com o seu talão ("Agora pagar o A").
+                    SizedBox(
+                      width: double.infinity,
+                      child: Semantics(
+                        identifier: 'btn_comprar_pedido',
+                        child: ElevatedButton.icon(
+                          onPressed: () =>
+                              _showShoppingListSheet(context, focusOrder),
+                          icon: const Icon(Icons.shopping_basket_outlined),
+                          label: Text(
+                              'Agora pagar o ${viagem!.pedido(focusOrder.id)!.rotulo}'),
+                          style: ElevatedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12)),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                  ],
                   SizedBox(
                     width: double.infinity,
                     child: OutlinedButton.icon(
@@ -2152,7 +2517,24 @@ class _BottomPanelState extends State<_BottomPanel> {
                 // (identical to pre-2026-05-16 behaviour). Multi-pending
                 // layout = Navegar full-width on top, one labelled button per
                 // pending order below. Empty list = Navegar only.
-                if (widget.pendingActions.length <= 1) ...[
+                if (widget.acaoBloqueada != null) ...[
+                  // Viagem 03/12: recolha de 2–3 pedidos — só com os vistos todos.
+                  SizedBox(
+                    width: double.infinity,
+                    child: Semantics(
+                      identifier: 'btn_recolher_bloqueado',
+                      child: ElevatedButton(
+                        onPressed: null,
+                        style: ElevatedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12)),
+                        ),
+                        child: Text(widget.acaoBloqueada!),
+                      ),
+                    ),
+                  ),
+                ] else if (widget.pendingActions.length <= 1) ...[
                   Row(
                     children: [
                       OutlinedButton.icon(
@@ -2246,7 +2628,9 @@ class _BottomPanelState extends State<_BottomPanel> {
                 // that the purchase reconcile had succeeded. Iterate every
                 // active non-partner shopping/restaurant order and render
                 // its own banner.
+                // Viagem 03/12: na viagem, só o do pedido da paragem atual.
                 for (final o in widget.orders.where((x) =>
+                    (viagem == null || x.id == focusOrder.id) &&
                     !x.isPartnerStore &&
                     (x.serviceType == OrderServiceType.storeShopping ||
                         x.serviceType == OrderServiceType.restaurant) &&
@@ -2922,10 +3306,13 @@ class _SummaryRow extends StatelessWidget {
     );
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 2),
+      // 04/12/2026: o rótulo quebra linha em ecrã pequeno / letra grande
+      // (antes transbordava por baixo do valor).
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: style),
+          Expanded(child: Text(label, style: style)),
+          const SizedBox(width: 8),
           Text(eur(value), style: style),
         ],
       ),
@@ -3241,6 +3628,11 @@ class _ShoppingListSheetContentState extends State<_ShoppingListSheetContent> {
   final Map<String, AjustePesoEstafeta> _ajustesPeso =
       <String, AjustePesoEstafeta>{};
 
+  /// 04/12/2026 (compra-estafeta-legivel, Bloco B): preço de balcão da linha
+  /// do prémio do check-in (produto_id → cêntimos), lido pela RPC só de
+  /// leitura `estafeta_premios_do_pedido`. No pedido o prémio vale 0 €.
+  final Map<String, int> _premiosCusto = <String, int>{};
+
   /// Compra guardada (14/11/2026, pedido b2b746d7): o valor e a foto do talão
   /// também entram no rascunho do servidor.
   int? _totalTalaoCents;
@@ -3293,7 +3685,35 @@ class _ShoppingListSheetContentState extends State<_ShoppingListSheetContent> {
     _loadProductPhotos();
     if (!_isPartnerStore) _loadAjustesPeso();
     if (_precisaSaco) unawaited(_carregarSaco());
+    if (_items.any(_ehPremio)) unawaited(_loadPremiosCusto());
   }
+
+  bool _ehPremio(CartItem i) =>
+      ehLinhaPremioCheckin(i.name, productId: i.productId);
+
+  Future<void> _loadPremiosCusto() async {
+    final custos = await EstafetaPremiosService.custosDoPedido(widget.order.id);
+    if (!mounted || custos.isEmpty) return;
+    setState(() => _premiosCusto.addAll(custos));
+  }
+
+  /// Preço de balcão da linha do prémio em EUR (null enquanto não chegou).
+  double? _custoPremio(CartItem i) {
+    var c = _premiosCusto[i.productId];
+    // Pedidos em que o id da linha não bate com o do vale: um só prémio na
+    // lista e um só vale → é esse.
+    if (c == null &&
+        _premiosCusto.length == 1 &&
+        _items.where(_ehPremio).length == 1) {
+      c = _premiosCusto.values.first;
+    }
+    return c == null ? null : c / 100.0;
+  }
+
+  /// O que os prémios (não marcados "Não há") somam ao balcão, em EUR.
+  double _premioNaCaixa(Iterable<CartItem> items) => items
+      .where((i) => i.purchaseStatus != 'unavailable' && _ehPremio(i))
+      .fold<double>(0, (s, i) => s + (_custoPremio(i) ?? 0));
 
   /// Repõe a marca do saco (telemóvel primeiro, depois o servidor) e diz ao
   /// servidor que este pedido pede saco — a partir daí ele recusa fechar a
@@ -3765,12 +4185,18 @@ class _ShoppingListSheetContentState extends State<_ShoppingListSheetContent> {
         precoBalcaoUnidade(i, parceiro: _isPartnerStore);
     // Total a pagar na caixa pela lista inteira — o mesmo do cartão laranja.
     // Os artigos marcados "não há" não passam na caixa.
+    // 04/12/2026 (Bloco B): o prémio do check-in passa no balcão ao custo do
+    // vale (no pedido vale 0 €) — só para o que o estafeta vê; o servidor
+    // continua a fazer as contas.
+    final premioNaCaixa = _premioNaCaixa(canonicalItems);
     final totalNaCaixa = totalBalcao(
-        canonicalItems.where((i) => i.purchaseStatus != 'unavailable'),
-        parceiro: _isPartnerStore);
+            canonicalItems.where((i) => i.purchaseStatus != 'unavailable'),
+            parceiro: _isPartnerStore) +
+        premioNaCaixa;
 
     // 31/10/2026 (peso variável): linha ajustada = o total da etiqueta.
     double caixaDaLinha(CartItem i) {
+      if (_ehPremio(i)) return _custoPremio(i) ?? 0;
       final a = _temPesoVariavel(i) ? _ajustesPeso[i.productId] : null;
       return a != null ? a.realCaixaCents / 100.0 : baseOf(i) * i.quantity;
     }
@@ -3902,6 +4328,10 @@ class _ShoppingListSheetContentState extends State<_ShoppingListSheetContent> {
                 telefone: order.clientPhone,
                 compacto: true,
               ),
+              // 04/12/2026 (compra-estafeta-legivel): as notas do cliente
+              // ("SEM TALHERES", "sem picles") no topo da lista — é no balcão
+              // que o estafeta precisa delas. Mesma fonte do painel do mapa.
+              DriverNotasClienteCartao(notas: order.customerNotes),
               if (widget.aviso != null) ...[
                 const SizedBox(height: 8),
                 Container(
@@ -3923,6 +4353,12 @@ class _ShoppingListSheetContentState extends State<_ShoppingListSheetContent> {
               // produto. Sem escolha não desenha nada.
               SubstituicaoLinhaEstafeta(
                   preferencia: order.substitutionPreference),
+              // nota-90 B14: é um presente — a quem entregar (o servidor só
+              // responde ao estafeta deste pedido, com a entrega em curso).
+              PresenteLinhaEstafeta(
+                  key: ValueKey('presente_${order.id}'),
+                  orderId: order.id,
+                  status: order.status),
               // M1 08/11/2026: NIF da fatura para pedir na caixa da loja
               // NÃO-parceira (o que o cliente pediu, ou o da Bora). Esconde-se
               // sozinho num erro; a função recusa a loja parceira.
@@ -4012,6 +4448,9 @@ class _ShoppingListSheetContentState extends State<_ShoppingListSheetContent> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Row(
+                              // 04/12/2026: nome em várias linhas — ícone,
+                              // foto e preço ficam alinhados ao topo.
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 if (isBought)
                                   Icon(Icons.check_circle,
@@ -4058,25 +4497,21 @@ class _ShoppingListSheetContentState extends State<_ShoppingListSheetContent> {
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
                                     children: [
-                                      Text(
-                                        '${WeightPortions.displayName(item)} × ${item.quantity}',
-                                        style: TextStyle(
-                                          fontSize: 14,
-                                          fontWeight: FontWeight.w500,
-                                          decoration: isUnavailable
-                                              ? TextDecoration.lineThrough
-                                              : null,
-                                          color: isUnavailable
-                                              ? Colors.grey
-                                              : Colors.black87,
-                                        ),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
+                                      // 04/12/2026 (compra-estafeta-legivel,
+                                      // pedido 2266f65e): "1×" à frente e
+                                      // grande, o nome INTEIRO (sem corte a 1
+                                      // linha), cada extra do nome ("+ Cebola")
+                                      // e cada opção escolhida (bebida,
+                                      // acompanhamento, molhos, remoções —
+                                      // DriverItemOptions) numa linha própria.
+                                      // O prémio leva a etiqueta PRÉMIO ao
+                                      // lado do nome, sem caixa a tapar nada.
+                                      DriverLinhaCompraTexto(
+                                        item: item,
+                                        riscado: isUnavailable,
                                       ),
-                                      // Quantidade × preço unitário — visível mesmo
-                                      // quando o nome acima é cortado pelo ellipsis
-                                      // (nome longo escondia o "× qty" fundido nele).
-                                      if (item.quantity > 1)
+                                      // Quantidade × preço unitário de balcão.
+                                      if (item.quantity > 1 && !_ehPremio(item))
                                         Padding(
                                           padding:
                                               const EdgeInsets.only(top: 2),
@@ -4085,45 +4520,6 @@ class _ShoppingListSheetContentState extends State<_ShoppingListSheetContent> {
                                             style: TextStyle(
                                               fontSize: 12,
                                               color: Colors.grey.shade600,
-                                            ),
-                                          ),
-                                        ),
-                                      // Opções escolhidas pelo cliente (bebida,
-                                      // acompanhamento, molhos...) — o estafeta
-                                      // precisa de as ver para pedir certo.
-                                      // T1: displayOptions inclui o preço
-                                      // cobrado por extra quando gravado.
-                                      // BUG-OPCOES-ESTAFETA (2026-09-20):
-                                      // extraído para DriverItemOptions — a
-                                      // versão inline nunca chegava a mostrar
-                                      // nada porque a cópia da sheet (ver
-                                      // copyOrderItemsForDriverSheet) descartava
-                                      // as opções.
-                                      DriverItemOptions(item: item),
-                                      // 04/11/2026: prémio do check-in — o
-                                      // cliente não paga; o estafeta compra
-                                      // no balcão e a Bora devolve-lhe.
-                                      if (ehLinhaPremioCheckin(item.name, productId: item.productId))
-                                        Container(
-                                          key: Key(
-                                              'premio_cliente_${item.productId}'),
-                                          margin:
-                                              const EdgeInsets.only(top: 4),
-                                          padding: const EdgeInsets.symmetric(
-                                              horizontal: 8, vertical: 4),
-                                          decoration: BoxDecoration(
-                                            color: const Color(0xFFFFF7ED),
-                                            borderRadius:
-                                                BorderRadius.circular(6),
-                                            border: Border.all(
-                                                color: const Color(0xFFF97316)),
-                                          ),
-                                          child: const Text(
-                                            'PRÉMIO do cliente: compra no balcão, a Bora paga-te este valor',
-                                            style: TextStyle(
-                                              fontSize: 12,
-                                              fontWeight: FontWeight.w700,
-                                              color: Color(0xFF9A3412),
                                             ),
                                           ),
                                         ),
@@ -4169,6 +4565,23 @@ class _ShoppingListSheetContentState extends State<_ShoppingListSheetContent> {
                                   final ajuste = _temPesoVariavel(item)
                                       ? _ajustesPeso[item.productId]
                                       : null;
+                                  // 04/12/2026 (Bloco B): o prémio mostra o
+                                  // preço de balcão que o estafeta paga (o
+                                  // custo do vale), nunca "0,00 €".
+                                  if (_ehPremio(item)) {
+                                    final custo = _custoPremio(item);
+                                    return Text(
+                                      custo == null ? '—' : eur(custo),
+                                      key: Key('premio_preco_${item.productId}'),
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 15,
+                                        color: isUnavailable
+                                            ? Colors.grey
+                                            : Colors.black87,
+                                      ),
+                                    );
+                                  }
                                   final preco = Text(
                                     eur(ajuste != null ? ajuste.realCaixaCents / 100.0 : caixa),
                                     style: TextStyle(
@@ -4230,13 +4643,18 @@ class _ShoppingListSheetContentState extends State<_ShoppingListSheetContent> {
                               ],
                             ),
                             // Partner stores: read-only list (driver only picks up).
+                            // 04/12/2026 (compra-estafeta-legivel): os botões
+                            // ficam SEMPRE por baixo do texto do produto, numa
+                            // linha própria; altura mínima (não fixa) para a
+                            // letra grande do sistema não cortar o rótulo.
                             if (!_isPartnerStore && isPending) ...[
                               const SizedBox(height: 8),
                               Row(
                                 children: [
                                   Expanded(
-                                    child: SizedBox(
-                                      height: 32,
+                                    child: ConstrainedBox(
+                                      constraints:
+                                          const BoxConstraints(minHeight: 40),
                                       child: ElevatedButton.icon(
                                         onPressed: () {
                                           setState(() {
@@ -4246,7 +4664,7 @@ class _ShoppingListSheetContentState extends State<_ShoppingListSheetContent> {
                                         },
                                         icon: const Icon(Icons.check, size: 16),
                                         label: const Text('Comprado',
-                                            style: TextStyle(fontSize: 12)),
+                                            style: TextStyle(fontSize: 13)),
                                         style: ElevatedButton.styleFrom(
                                           backgroundColor:
                                               Colors.green.shade600,
@@ -4261,11 +4679,14 @@ class _ShoppingListSheetContentState extends State<_ShoppingListSheetContent> {
                                       ),
                                     ),
                                   ),
-                                  if (!ehLinhaPremioCheckin(item.name, productId: item.productId)) ...[
+                                  // O prémio não tem "Não há" (mexia no total
+                                  // do cliente) — continua escondido.
+                                  if (!_ehPremio(item)) ...[
                                   const SizedBox(width: 8),
                                   Expanded(
-                                    child: SizedBox(
-                                      height: 32,
+                                    child: ConstrainedBox(
+                                      constraints:
+                                          const BoxConstraints(minHeight: 40),
                                       child: ElevatedButton.icon(
                                         onPressed: () {
                                           setState(() {
@@ -4277,7 +4698,7 @@ class _ShoppingListSheetContentState extends State<_ShoppingListSheetContent> {
                                         icon: const Icon(Icons.close,
                                             size: 16),
                                         label: const Text('Não há',
-                                            style: TextStyle(fontSize: 12)),
+                                            style: TextStyle(fontSize: 13)),
                                         style: ElevatedButton.styleFrom(
                                           backgroundColor: Colors.red.shade600,
                                           foregroundColor: Colors.white,
@@ -4295,6 +4716,11 @@ class _ShoppingListSheetContentState extends State<_ShoppingListSheetContent> {
                                 ],
                               ),
                             ],
+                            // Bloco B: por baixo dos botões, uma linha curta
+                            // (sem caixa) — o prémio paga-se no balcão.
+                            if (_ehPremio(item) && !_isPartnerStore)
+                              DriverPremioRodape(
+                                  key: Key('premio_cliente_${item.productId}')),
                           ],
                         ),
                       ),
@@ -4467,18 +4893,21 @@ class _ShoppingListSheetContentState extends State<_ShoppingListSheetContent> {
               ],
               const SizedBox(height: 6),
               Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    // B4+F2: total que o estafeta paga na caixa (preços base,
-                    // sem markup e sem o saco do Bora). "Estimado" porque o
-                    // preço de prateleira pode divergir do catálogo.
-                    'Total estimado na caixa:',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 15,
+                  const Expanded(
+                    child: Text(
+                      // B4+F2: total que o estafeta paga na caixa (preços base,
+                      // sem markup e sem o saco do Bora). "Estimado" porque o
+                      // preço de prateleira pode divergir do catálogo.
+                      'Total estimado na caixa:',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 15,
+                      ),
                     ),
                   ),
+                  const SizedBox(width: 8),
                   Text(
                     eur(adjustedTotal),
                     style: TextStyle(
@@ -4578,15 +5007,18 @@ class _ShoppingListSheetContentState extends State<_ShoppingListSheetContent> {
                   final cashTotal = (bruto < 0 ? 0.0 : bruto) +
                       order.debtCollectedCents / 100.0;
                   return Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'Cliente paga na entrega:',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w800,
-                          fontSize: 17,
+                      const Expanded(
+                        child: Text(
+                          'Cliente paga na entrega:',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 17,
+                          ),
                         ),
                       ),
+                      const SizedBox(width: 8),
                       Text(
                         eur(cashTotal),
                         style: TextStyle(
@@ -4603,23 +5035,30 @@ class _ShoppingListSheetContentState extends State<_ShoppingListSheetContent> {
                 // Mostra só o que a Bora reembolsa ao estafeta (25/10: nada
                 // sobre diferenças ou reembolsos ao cliente).
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'Bora reembolsa-te:',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 16,
+                    const Flexible(
+                      child: Text(
+                        'Bora reembolsa-te:',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 16,
+                        ),
                       ),
                     ),
+                    const SizedBox(width: 8),
                     // 25/10/2026 (Danilo): o reembolso é o valor REAL pago na
                     // caixa (escrito a seguir, com a foto), não o catálogo.
-                    Text(
-                      'o que pagares na caixa',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 15,
-                        color: Colors.green.shade700,
+                    // 04/12/2026: quebra linha em ecrã pequeno (transbordava).
+                    Expanded(
+                      child: Text(
+                        'o que pagares na caixa',
+                        textAlign: TextAlign.end,
+                        style: TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 15,
+                          color: Colors.green.shade700,
+                        ),
                       ),
                     ),
                   ],
@@ -4822,8 +5261,9 @@ class _ShoppingListSheetContentState extends State<_ShoppingListSheetContent> {
                               }
                             }
                             if (talao == null) {
-                              final result =
-                                  await _captureReceiptForV2(context, order);
+                              final result = await _captureReceiptForV2(
+                                  context, order,
+                                  premioBalcao: _premioNaCaixa(canonicalItems));
                               if (!mounted) return;
                               if (result == null) return; // cancelado
                               talao = await TalaoPendenteService.guardar(
@@ -4936,13 +5376,28 @@ class _ShoppingListSheetContentState extends State<_ShoppingListSheetContent> {
                             order.status = OrderStatus.onTheWay;
                             orderStore.refresh();
                             nav.pop();
-                            // 04/11/2026: prémio do check-in comprado no balcão.
+                            // 04/12/2026 (compra-estafeta-legivel, Bloco B): o
+                            // que a Bora devolve, tal como o servidor gravou
+                            // (cartão/MB Way: o talão inteiro, prémio incluído;
+                            // dinheiro: só o prémio). Em número grande.
                             final premioCents = resultado.premioCheckinCents;
+                            final devolveCents = await TalaoNaoParceiroService
+                                    .reembolsoAReceberCents(order.id) ??
+                                (premioCents > 0 ? premioCents : null);
                             messenger.showSnackBar(SnackBar(
-                                duration: Duration(seconds: premioCents > 0 ? 8 : 4),
-                                content: Text(premioCents > 0
-                                    ? 'Talão registado. A Bora devolve-te ${(premioCents / 100).toStringAsFixed(2).replaceAll('.', ',')} € do prémio no acerto.'
-                                    : 'Talão registado — a seguir para a morada do cliente')));
+                                duration: Duration(
+                                    seconds: devolveCents != null ? 8 : 4),
+                                content: devolveCents != null
+                                    ? AvisoBoraDevolve(cents: devolveCents)
+                                    : const Text(
+                                        'Talão registado — a seguir para a morada do cliente')));
+                            // Viagem 03/12: com mais pedidos, o seguinte é a
+                            // próxima paragem da viagem (pode ser outro talão
+                            // ou outra recolha) — não se abre a morada do cliente.
+                            unawaited(ViagemService.recarregar());
+                            if (ViagemService.atual.value.pedidos.length >= 2) {
+                              return;
+                            }
                             // [ronda 04/10 · #10] A seguir ao talão, o
                             // estafeta escolhe Google Maps ou Waze (antes
                             // abria sempre o Google Maps).
@@ -5059,8 +5514,19 @@ Future<bool?> _perguntarTalaoGuardado(
 /// Mostra modal para estafeta tirar foto do talão + digitar valor total.
 /// Returns (File, totalCents) ou null se cancelado. Decisão G: só câmara.
 Future<(File, int)?> _captureReceiptForV2(
-    BuildContext context, OrderModel order) async {
+    BuildContext context, OrderModel order,
+    {double premioBalcao = 0}) async {
   final isCash = order.paymentMethod == PaymentMethod.cash;
+  // Viagem 03/12: de que pedido é este talão, e os outros da mesma loja.
+  final viagem = ViagemService.atual.value;
+  final pedidoViagem = viagem.pedidos.length >= 2 ? viagem.pedido(order.id) : null;
+  final outrosDaLoja = pedidoViagem == null
+      ? const <ViagemPedido>[]
+      : [
+          for (final p in viagem.paragens)
+            if (p.tipo == TipoParagem.compra && p.pedidos.any((x) => x.orderId == order.id))
+              ...p.pedidos.where((x) => x.orderId != order.id && !x.compraFeita),
+        ];
   return showModalBottomSheet<(File, int)>(
     context: context,
     isScrollControlled: true,
@@ -5071,15 +5537,58 @@ Future<(File, int)?> _captureReceiptForV2(
         isCash: isCash,
         orderId: order.id,
         // 14/11/2026 (B.6b): o mesmo número do cartão laranja e da lista.
+        // 04/12/2026 (Bloco B): o prémio do check-in passa no balcão ao
+        // custo do vale (no pedido vale 0 €).
         valorEstimado: order.items.isEmpty
             ? null
             : totalBalcao(
-                order.items.where((i) => i.purchaseStatus != 'unavailable'),
-                parceiro: order.isPartnerStore),
+                    order.items.where((i) => i.purchaseStatus != 'unavailable'),
+                    parceiro: order.isPartnerStore) +
+                premioBalcao,
         lembrarSaco: precisaSacoViagem(order),
+        pedidoViagem: pedidoViagem,
+        outrosDaLoja: outrosDaLoja,
       );
     },
   );
+}
+
+/// Viagem 03/12: o pedido a que o talão fica ligado — letra, nome e itens.
+class _TalaoDoPedido extends StatelessWidget {
+  const _TalaoDoPedido({required this.pedido, this.discreto = false});
+
+  final ViagemPedido pedido;
+  final bool discreto;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: discreto ? Colors.grey.shade100 : pedido.cor.withValues(alpha: 0.08),
+        border: Border.all(color: discreto ? Colors.grey.shade300 : pedido.cor, width: discreto ? 1 : 2),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          LetraPedido(letra: pedido.letra, cor: pedido.cor, tamanho: discreto ? 24 : 32),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Talão do ${pedido.rotulo}  ${pedido.codigo}',
+                    style: TextStyle(fontWeight: FontWeight.w800, fontSize: discreto ? 13 : 15)),
+                if ((pedido.itensResumo ?? '').isNotEmpty)
+                  Text(pedido.itensResumo!, style: TextStyle(fontSize: discreto ? 12 : 14)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 /// Folha "Quanto pagaste na caixa?" (foto + valor). Pública só para o teste
@@ -5093,8 +5602,16 @@ class ReceiptCaptureSheet extends StatefulWidget {
     this.nifRpc,
     this.valorEstimado,
     this.lembrarSaco = false,
+    this.pedidoViagem,
+    this.outrosDaLoja = const [],
   });
   final bool isCash;
+
+  /// Viagem 03/12: o pedido a que o talão vai ficar ligado (letra, nome,
+  /// itens) e os outros da mesma loja por pagar — para não trocar talões
+  /// (caso Fuku Sushi: o talão do sashimi ficou no pedido do nigiri).
+  final ViagemPedido? pedidoViagem;
+  final List<ViagemPedido> outrosDaLoja;
 
   /// 20/11/2026: restaurante não-parceiro — o valor escrito inclui o saco
   /// para viagem comprado ao balcão (é o que a Bora reembolsa).
@@ -5209,6 +5726,60 @@ class _ReceiptCaptureSheetState extends State<ReceiptCaptureSheet> {
     }
   }
 
+  /// Viagem 03/12: com outro pedido da mesma loja por pagar, confirma de
+  /// quem é o talão ANTES de gravar. "É do outro" fecha a folha sem gravar.
+  Future<void> _confirmarPedidoEEnviar() async {
+    final este = widget.pedidoViagem;
+    if (este == null || widget.outrosDaLoja.isEmpty) {
+      _onSubmit();
+      return;
+    }
+    final eDeste = await showDialog<bool>(
+      context: context,
+      builder: (d) => AlertDialog(
+        title: Text('Este talão é do ${este.rotulo}?'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _TalaoDoPedido(pedido: este),
+            const SizedBox(height: 10),
+            const Text('Não confundir com:',
+                style: TextStyle(fontWeight: FontWeight.w600)),
+            const SizedBox(height: 6),
+            for (final o in widget.outrosDaLoja) ...[
+              _TalaoDoPedido(pedido: o, discreto: true),
+              const SizedBox(height: 6),
+            ],
+          ],
+        ),
+        actions: [
+          TextButton(
+            key: const Key('talao_e_de_outro'),
+            onPressed: () => Navigator.of(d).pop(false),
+            child: const Text('Não, é de outro pedido'),
+          ),
+          FilledButton(
+            key: const Key('talao_e_deste'),
+            onPressed: () => Navigator.of(d).pop(true),
+            child: Text('Sim, é do ${este.letra}'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || eDeste == null) return;
+    if (!eDeste) {
+      Navigator.of(context).pop();
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        duration: Duration(seconds: 6),
+        content: Text('Talão não gravado. Abre o separador do pedido certo '
+            '(A, B, C) e tira lá a foto deste talão.'),
+      ));
+      return;
+    }
+    _onSubmit();
+  }
+
   void _onSubmit() {
     // 28/10/2026: leitura tolerante ("7. 88", "7,88 €") e em cêntimos
     // inteiros — o double.tryParse falhava com o espaço.
@@ -5278,6 +5849,10 @@ class _ReceiptCaptureSheetState extends State<ReceiptCaptureSheet> {
               ),
               margin: const EdgeInsets.only(bottom: 16),
             ),
+            if (widget.pedidoViagem != null) ...[
+              _TalaoDoPedido(pedido: widget.pedidoViagem!),
+              const SizedBox(height: 12),
+            ],
             const Text(
               'Quanto pagaste na caixa?',
               style: TextStyle(fontWeight: FontWeight.w700, fontSize: 17),
@@ -5363,7 +5938,7 @@ class _ReceiptCaptureSheetState extends State<ReceiptCaptureSheet> {
               ),
             ElevatedButton.icon(
               // BUG I — disabled até foto + valor preenchidos
-              onPressed: _canSubmit ? _onSubmit : null,
+              onPressed: _canSubmit ? _confirmarPedidoEEnviar : null,
               icon: _submitting
                   ? const SizedBox(
                       width: 16,
@@ -5372,7 +5947,12 @@ class _ReceiptCaptureSheetState extends State<ReceiptCaptureSheet> {
                           strokeWidth: 2, color: Colors.white),
                     )
                   : const Icon(Icons.check),
-              label: Text(_submitting ? 'A enviar...' : 'Confirmar'),
+              label: Text(_submitting
+                  ? 'A enviar...'
+                  : (widget.pedidoViagem == null
+                      ? 'Confirmar'
+                      : 'Este talão é do ${widget.pedidoViagem!.rotulo}'
+                          '${(widget.pedidoViagem!.itensResumo ?? '').isEmpty ? '' : ' (${widget.pedidoViagem!.itensResumo})'}')),
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.green.shade600,
                 foregroundColor: Colors.white,

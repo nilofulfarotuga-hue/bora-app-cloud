@@ -1,8 +1,11 @@
 // cleaning-tempo-extra/regras.ts — parte pura (sem rede) da cobrança do «Precisa de mais tempo?».
 // Missão limpeza-extras-2026-11-30 (PROPOSTA). Testes: regras_test.ts (deno test).
 
-export type Acao = 'cobrar' | 'confirmar';
+// 01/12/2026 (PROPOSTA-6): 'autenticar' (3D Secure no cartão guardado) e 'devolver' (devolução do admin).
+export type Acao = 'cobrar' | 'confirmar' | 'autenticar' | 'devolver';
 export type Saida = 'succeeded' | 'processing' | 'failed' | 'requires_action';
+
+const ACOES: readonly string[] = ['cobrar', 'confirmar', 'autenticar', 'devolver'];
 
 /** Lê e valida o corpo do pedido da app. */
 export function lerPedido(body: unknown): { acao: Acao; pedidoId: string; telefone: string | null } | null {
@@ -10,7 +13,7 @@ export function lerPedido(body: unknown): { acao: Acao; pedidoId: string; telefo
   const b = (body ?? {}) as any;
   const acao = b.action;
   const id = typeof b.pedido_id === 'string' ? b.pedido_id : '';
-  if (acao !== 'cobrar' && acao !== 'confirmar') return null;
+  if (!ACOES.includes(acao)) return null;
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return null;
   const tel = typeof b.phone === 'string' && b.phone.trim() ? b.phone.trim() : null;
   return { acao, pedidoId: id.toLowerCase(), telefone: tel };
@@ -31,6 +34,22 @@ export function saidaDoPi(status: string | null | undefined): Saida {
     case 'canceled': return 'failed';
     default: return 'processing';
   }
+}
+
+/** Chave da devolução: uma por pedido (cleaning-tempo-extra-refund-<id>). */
+export function chaveDevolucaoValida(chave: unknown): chave is string {
+  return typeof chave === 'string' && /^cleaning-tempo-extra-refund-[0-9a-f-]{36}$/.test(chave);
+}
+
+/**
+ * Ao reler o PaymentIntent de um cartão que pediu autenticação: enquanto o cliente não confirma no
+ * telemóvel, o PI fica em 'requires_payment_method' (a tentativa off_session falhou por SCA). Isso
+ * NÃO é recusa — continua à espera da confirmação até ao prazo (o cron fecha-o depois).
+ */
+export function saidaComAutenticacao(status: string | null | undefined, requerAutenticacao: boolean): Saida {
+  const s = saidaDoPi(status);
+  if (requerAutenticacao && s === 'failed' && status === 'requires_payment_method') return 'requires_action';
+  return s;
 }
 
 /** Telefone para o MB Way em E.164 (+351 por omissão). */

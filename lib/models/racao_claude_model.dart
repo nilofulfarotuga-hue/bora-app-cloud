@@ -1,12 +1,15 @@
 // 29/11/2026 (missão economia-api-2026-11-29, B5): a ração diária do crédito do Claude.
 // Vem da RPC admin_credito_claude_hoje() (migração 20261129193000_economia_api_regra_e_racao.sql).
-// Regra do Danilo: o Claude é só para o que fala com pessoas; o interno vai aos motores grátis.
+// Regra do Danilo de 04/12/2026 (substitui a de 29/11): tudo pelo Claude — clientes e a conversa com o
+// Danilo em Sonnet, o interno (rondas, torre, fiscal, agentes, Dipsy) em Haiku. O gasto por robô traz o modelo
+// (migração 20261204083000_claude_mes_todo_painel.sql).
 
 double _num(Object? v) => v is num ? v.toDouble() : double.tryParse('${v ?? ''}') ?? 0;
 
-/// Gasto de hoje de um robô no Claude.
+/// Gasto de hoje de um robô no Claude (uma linha por robô e modelo).
 class GastoRoboHoje {
-  const GastoRoboHoje({required this.robo, required this.classe, required this.usd, required this.chamadas});
+  const GastoRoboHoje(
+      {required this.robo, required this.classe, required this.usd, required this.chamadas, this.modelo});
 
   final String robo;
 
@@ -15,19 +18,35 @@ class GastoRoboHoje {
   final double usd;
   final int chamadas;
 
+  /// claude-haiku-5-5 · claude-sonnet-5-5 · claude-opus-5-5 (nulo nas respostas antigas da RPC)
+  final String? modelo;
+
   factory GastoRoboHoje.fromJson(Map<String, dynamic> j) => GastoRoboHoje(
         robo: '${j['robo'] ?? '—'}',
         classe: '${j['classe'] ?? 'interno'}',
         usd: _num(j['usd']),
         chamadas: _num(j['chamadas']).round(),
+        modelo: j['modelo'] == null ? null : '${j['modelo']}',
       );
+
+  /// Nome curto do modelo, para o painel: Haiku, Sonnet, Opus (ou o id tal como veio).
+  static String rotuloModelo(String? m) {
+    final s = (m ?? '').toLowerCase();
+    if (s.contains('haiku')) return 'Haiku';
+    if (s.contains('sonnet')) return 'Sonnet';
+    if (s.contains('opus')) return 'Opus';
+    return m == null || m.isEmpty ? 'modelo ?' : m;
+  }
+
+  /// O interno usou Sonnet ou Opus hoje (só deve acontecer quando o Haiku falha 2 vezes no mesmo pedido).
+  bool get internoForaDoHaiku => classe == 'interno' && modelo != null && rotuloModelo(modelo) != 'Haiku';
 
   /// Rótulo PT-BR da classe, para o painel.
   static String rotuloClasse(String c) => switch (c) {
-        'pessoas' => 'fala com pessoas',
+        'pessoas' => 'fala com pessoas: Sonnet',
         'privado' => 'documentos pessoais (sem motor grátis)',
-        'jai' => 'site do Jai',
-        _ => 'interno (deveria estar no grátis)',
+        'jai' => 'site do Jai: Opus dentro da ração',
+        _ => 'interno: Haiku',
       };
 }
 

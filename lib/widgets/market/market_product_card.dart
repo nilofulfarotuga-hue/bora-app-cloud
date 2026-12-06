@@ -1,4 +1,3 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -19,6 +18,7 @@ import '../deposito_volta_nota.dart';
 import '../preco_com_promocao.dart';
 
 import '../../l10n/tr.dart';
+import '../bora/foto_rede.dart';
 
 /// Card horizontal estilo Glovo para secções de produtos no interior do mercado.
 /// Largura fixa ~160px, altura ~220px — adequado para scroll horizontal.
@@ -49,12 +49,15 @@ class MarketProductCard extends StatelessWidget {
   );
 
   void _handleAdd(BuildContext context) {
-    final variants =
-        context.read<RestaurantStore>().variantsForProduct(product.id);
+    final lojaStore = context.read<RestaurantStore>();
+    final variants = lojaStore.variantsForProduct(product.id);
     // 2026-09-18: produto com grupo obrigatório (ex.: ao peso, "Escolhe a
     // quantidade") nunca entra directo — senão o cliente levava 1 kg ao
     // preço de 200 g sem escolher nada.
-    if (variants.isNotEmpty || product.hasRequiredOptions) {
+    // 04/12/2026: qualquer grupo de opções (mesmo opcional) abre a ficha.
+    if (variants.isNotEmpty ||
+        product.hasRequiredOptions ||
+        lojaStore.temOpcoes(product.id)) {
       Navigator.push(
         context,
         MaterialPageRoute(
@@ -173,11 +176,7 @@ class _ProductImage extends StatelessWidget {
           width: double.infinity,
           height: MarketProductCard._imageHeight,
           child: product.photoUrl.isNotEmpty
-              ? CachedNetworkImage(
-                  imageUrl: product.photoUrl,
-                  fit: BoxFit.cover,
-                  errorWidget: (_, __, ___) => const _Placeholder(),
-                )
+              ? FotoRede(product.photoUrl, erro: const _Placeholder())
               : const _Placeholder(),
         ),
         if (product.isOnSale)

@@ -22,6 +22,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'app_update_service.dart';
 import 'fcm_token_helper.dart';
 import 'notification_service.dart';
 import 'web_presence.dart';
@@ -282,8 +283,86 @@ class PushTokenService {
       _lastRegisteredUserId = Supabase.instance.client.auth.currentUser?.id;
       _log('✓ token registado para $role '
           '(tabela: ${tabelaDoPapel(role)})');
+      await _gravarBuild(token);
+      unawaited(_pedirAlertaCriticoSeLigado(role));
     } catch (e) {
       _log('✗ register_push_token RPC failed for role=$role: $e');
+    }
+  }
+
+  /// [05/12/2026 · sons-bora] O número do build que se grava junto do token
+  /// (`app_build`). É por ele que o servidor sabe que este aparelho já tem os
+  /// canais e os ficheiros dos sons novos; sem ele, manda o aviso antigo.
+  /// `null` = não gravar: a web não tem canais nem `.caf`, e um build local
+  /// (sem `BORA_VERSION_CODE`) não tem número.
+  @visibleForTesting
+  static int? buildParaGravar({required bool web, required int versionCode}) {
+    if (web || versionCode <= 0) return null;
+    return versionCode;
+  }
+
+  /// [05/12/2026 · sons-bora B7] Chave do interruptor do alerta crítico do
+  /// iPhone (`platform_settings`, nasce desligado).
+  static const String chaveAlertaCriticoIos = 'ios_alerta_critico_ativo';
+
+  /// Pede-se a licença de alerta crítico? Só no iPhone, só a quem é chamado
+  /// para trabalhar (nunca ao cliente) e só com o interruptor ligado.
+  /// Sem a licença da Apple no binário o iOS ignora o pedido — por isso o
+  /// interruptor só se liga depois de a Apple aprovar
+  /// (docs/sons-bora/ALERTA_CRITICO_IPHONE.md).
+  @visibleForTesting
+  static bool devePedirAlertaCritico({
+    required String? plataforma,
+    required String papel,
+    required Object? interruptor,
+  }) {
+    if (plataforma != 'ios') return false;
+    if (papel == 'client' || !papeisComPush.contains(papel)) return false;
+    return interruptor == true || interruptor == 'true' || interruptor == 1;
+  }
+
+  static bool _alertaCriticoPedido = false;
+
+  /// Com o interruptor ligado, pede ao iPhone a permissão de alertas críticos
+  /// (uma vez por sessão). Qualquer falha fica só no registo: o aviso normal
+  /// continua a tocar.
+  static Future<void> _pedirAlertaCriticoSeLigado(String papel) async {
+    if (_alertaCriticoPedido) return;
+    final plataforma = _platform();
+    if (plataforma != 'ios') return;
+    try {
+      final linha = await Supabase.instance.client
+          .from('platform_settings')
+          .select('value')
+          .eq('key', chaveAlertaCriticoIos)
+          .maybeSingle();
+      if (!devePedirAlertaCritico(
+          plataforma: plataforma, papel: papel, interruptor: linha?['value'])) {
+        return;
+      }
+      _alertaCriticoPedido = true;
+      final r = await FirebaseMessaging.instance.requestPermission(
+          alert: true, badge: true, sound: true, criticalAlert: true);
+      _log('alerta crítico pedido: ${r.criticalAlert}');
+    } catch (e) {
+      _log('pedido de alerta crítico falhou (segue o aviso normal): $e');
+    }
+  }
+
+  /// Grava o build deste aparelho (RPC `push_token_gravar_build`). Falhar aqui
+  /// nunca estraga o registo do token: o aparelho fica só com o aviso antigo.
+  static Future<void> _gravarBuild(String token) async {
+    final build = buildParaGravar(
+        web: kIsWeb, versionCode: AppUpdateService.installedVersionCode);
+    if (build == null) return;
+    try {
+      await Supabase.instance.client.rpc(
+        'push_token_gravar_build',
+        params: {'p_fcm_token': token, 'p_app_build': build},
+      );
+      _log('✓ build $build gravado no token');
+    } catch (e) {
+      _log('✗ push_token_gravar_build falhou (segue com o aviso antigo): $e');
     }
   }
 
@@ -301,6 +380,7 @@ class PushTokenService {
     _papeisRegistados.clear();
     _papeisPedidos.clear();
     _papeisEmEspera.clear();
+    _alertaCriticoPedido = false;
   }
 
   static String? _deviceLabel() {

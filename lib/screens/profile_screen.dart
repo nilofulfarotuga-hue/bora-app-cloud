@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:image/image.dart' as img;
 import 'package:image_picker/image_picker.dart';
 
+import 'cartao_presente/cartao_presente_screen.dart';
 import '../utils/safe_image_picker.dart';
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -54,7 +55,9 @@ import 'support_screen.dart';
 import 'wallet_history_screen.dart';
 import 'client/assistant/assistant_memory_screen.dart';
 import '../services/assistant_service.dart';
+import '../services/interruptores_app.dart';
 import '../services/tvde_visibilidade.dart';
+import 'client/notificacoes_preferencias_screen.dart';
 
 import '../l10n/tr.dart';
 import 'client_login_screen.dart';
@@ -82,6 +85,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
   bool _marketingOptIn = false;
   bool _marketingSaving = false;
 
+  // nota-90 B12 (05/12/2026): com o interruptor ligado, o botão único de
+  // promoções dá lugar à entrada "Notificações" (escolha por categoria).
+  bool _notificacoesAEscolha = false;
+  // nota-90 B14: entrada "Cartão-presente" (interruptor desligado por defeito).
+  bool _cartaoPresenteLigado = false;
+
   // MULTI-PAPEL: saber se o utilizador já é profissional de limpeza para
   // adaptar a entrada de Limpeza (convite vs "a minha limpeza").
   RolesSummary _roles = RolesSummary.empty();
@@ -94,6 +103,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
     _ensureDriverLoaded();
     _loadRoles();
     _loadMarketingOptIn();
+    InterruptoresApp.instance
+        .ligado(InterruptoresApp.preferenciasNotificacoes)
+        .then((ligado) {
+      if (mounted && ligado) setState(() => _notificacoesAEscolha = true);
+    });
+    InterruptoresApp.instance
+        .ligado(InterruptoresApp.cartaoPresente)
+        .then((ligado) {
+      if (mounted && ligado) setState(() => _cartaoPresenteLigado = true);
+    });
     // Editar perfil (11/11/2026): uma mudança feita no painel ou aprovada no
     // Suporte aparece aqui logo, sem sair e voltar a entrar.
     final authStore = context.read<AuthStore>();
@@ -915,6 +934,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           builder: (_) => const WalletHistoryScreen()),
                     ),
                   ),
+                  if (_cartaoPresenteLigado)
+                    ListTile(
+                      key: const Key('perfil_cartao_presente'),
+                      leading: const Icon(Icons.card_giftcard,
+                          color: AppColors.primary),
+                      title: Text('Cartão-presente'.tr),
+                      subtitle: Text('Oferecer saldo Bora ou usar um código'.tr),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                            builder: (_) => const CartaoPresenteScreen()),
+                      ),
+                    ),
                   ListTile(
                     leading: const Icon(Icons.credit_card_outlined,
                         color: AppColors.primary),
@@ -1099,19 +1132,37 @@ class _ProfileScreenState extends State<ProfileScreen> {
             // operador (Lei n.º 144/2015, Livro de Reclamações).
             _SectionCard(
               children: [
-                SwitchListTile(
-                  secondary: const Icon(
-                    Icons.campaign_outlined,
-                    color: AppColors.primary,
+                if (_notificacoesAEscolha)
+                  ListTile(
+                    key: const Key('perfil_notificacoes'),
+                    leading: const Icon(
+                      Icons.notifications_outlined,
+                      color: AppColors.primary,
+                    ),
+                    title: Text('Notificações'.tr),
+                    subtitle: Text('Escolhe os avisos que queres receber'.tr),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const NotificacoesPreferenciasScreen(),
+                      ),
+                    ),
+                  )
+                else
+                  SwitchListTile(
+                    secondary: const Icon(
+                      Icons.campaign_outlined,
+                      color: AppColors.primary,
+                    ),
+                    title: const Text('Novidades e promoções'),
+                    subtitle: const Text(
+                      'Receber notificações com promoções e novidades da Bora. '
+                      'Os avisos dos teus pedidos continuam sempre.',
+                    ),
+                    value: _marketingOptIn,
+                    onChanged: _marketingSaving ? null : _setMarketingOptIn,
                   ),
-                  title: const Text('Novidades e promoções'),
-                  subtitle: const Text(
-                    'Receber notificações com promoções e novidades da Bora. '
-                    'Os avisos dos teus pedidos continuam sempre.',
-                  ),
-                  value: _marketingOptIn,
-                  onChanged: _marketingSaving ? null : _setMarketingOptIn,
-                ),
                 ListTile(
                   leading: const Icon(
                     Icons.info_outline,

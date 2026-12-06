@@ -1,0 +1,122 @@
+import 'package:flutter/material.dart';
+import 'package:latlong2/latlong.dart';
+
+import '../models/ordem_lojas.dart';
+import '../models/restaurant_model.dart';
+import '../services/interruptores_app.dart';
+import '../services/lojas_mais_pedidas.dart';
+import '../services/ordem_lojas_guardada.dart';
+import '../utils/ordenar_lojas.dart';
+import 'filtros_rapidos_lojas.dart';
+import 'folha_ordenar_lojas.dart';
+
+/// O que as listas de lojas do cliente (restaurantes, mercados, lojas e
+/// farmácias) têm em comum desde a nota-90 B7 (05/12/2026): a fila fixa com o
+/// botão "Ordenar" e os filtros rápidos, a ordem escolhida (guardada no
+/// aparelho) e os dados para ordenar.
+///
+/// Cada leitura chega por si e nenhuma lança: sem rede a lista fica como era,
+/// sem botão e sem filtros.
+mixin OrdemEFiltrosLojas<T extends StatefulWidget> on State<T> {
+  /// Filtros que o admin deixou ligados e a ordem por defeito do painel.
+  ConfigFiltrosLojas cfgFiltros = ConfigFiltrosLojas.desligada;
+
+  /// Filtros que a pessoa tem ativos agora.
+  FiltrosAtivos filtrosAtivos = const FiltrosAtivos();
+
+  Set<String> _lojasComEntregaGratis = const <String>{};
+
+  /// Interruptor `feature_ordenar_lojas`. [carregarOrdemEFiltros] põe-lhe logo
+  /// o último valor conhecido (ou o de recurso, ligado), para o ecrã não
+  /// abrir com a fila antiga e saltar para a nova; o servidor confirma depois.
+  bool ordenarLigado = false;
+
+  OrdemLojas? _escolhaDoCliente;
+  Map<String, int> _posicaoPedidos = const <String, int>{};
+  bool _modoOcupadoLigado = false;
+
+  /// Chamar uma vez, no `initState` do ecrã.
+  void carregarOrdemEFiltros() {
+    ConfigFiltrosLojas.carregar().then((cfg) async {
+      final gratis = cfg.entregaGratis
+          ? await carregarLojasComEntregaGratis()
+          : <String>{};
+      if (!mounted) return;
+      setState(() {
+        cfgFiltros = cfg;
+        _lojasComEntregaGratis = gratis;
+      });
+    });
+    final interruptores = InterruptoresApp.instance;
+    // Ainda antes do primeiro desenho (isto corre no initState).
+    ordenarLigado = interruptores.ligadoAgora(InterruptoresApp.ordenarLojas);
+    interruptores.ligado(InterruptoresApp.ordenarLojas).then((v) {
+      if (mounted && v != ordenarLigado) setState(() => ordenarLigado = v);
+    });
+    interruptores.ligado(InterruptoresApp.modoOcupadoParceiro).then((v) {
+      if (mounted && v != _modoOcupadoLigado) {
+        setState(() => _modoOcupadoLigado = v);
+      }
+    });
+    OrdemLojasGuardada.ler().then((o) {
+      if (mounted && o != null) setState(() => _escolhaDoCliente = o);
+    });
+    LojasMaisPedidas.carregar().then((m) {
+      if (mounted && m.isNotEmpty) setState(() => _posicaoPedidos = m);
+    });
+  }
+
+  /// A ordem em uso: escolha do cliente, senão a do painel, senão "mais perto".
+  OrdemLojas get ordemAtual => ordemEfetiva(
+        escolha: _escolhaDoCliente,
+        padrao: cfgFiltros.ordemPadrao,
+        temPedidos: _posicaoPedidos.isNotEmpty,
+      );
+
+  /// Há algum filtro ativo que o admin mantém ligado?
+  bool get filtrosEmUso => filtrosAtivos.algum && cfgFiltros.algumLigado;
+
+  /// A fila fixa: botão "Ordenar" (com [comOrdenar] e o interruptor ligado) e
+  /// os filtros rápidos que o admin deixou ligados.
+  Widget barraOrdemEFiltros({bool comOrdenar = true}) => FiltrosRapidosLojas(
+        config: cfgFiltros,
+        ativos: filtrosAtivos,
+        onChanged: (f) => setState(() => filtrosAtivos = f),
+        onOrdenar: comOrdenar && ordenarLigado ? _escolherOrdem : null,
+      );
+
+  Future<void> _escolherOrdem() async {
+    final escolhida = await mostrarFolhaOrdenarLojas(
+      context,
+      atual: ordemAtual,
+      opcoes: opcoesDeOrdem(temPedidos: _posicaoPedidos.isNotEmpty),
+    );
+    if (escolhida == null || !mounted) return;
+    setState(() => _escolhaDoCliente = escolhida);
+    await OrdemLojasGuardada.guardar(escolhida);
+  }
+
+  /// Tira as lojas que os filtros ativos escondem.
+  List<RestaurantModel> filtrarLojas(List<RestaurantModel> lojas) =>
+      aplicarFiltrosRapidos(
+        lojas,
+        ativos: filtrosAtivos,
+        config: cfgFiltros,
+        comEntregaGratis: _lojasComEntregaGratis,
+      );
+
+  /// Os dados de [loja] para ordenar. [nota] é a média que a lista carregou à
+  /// parte, quando existe.
+  DadosOrdenacao dadosDeOrdenacao(
+    RestaurantModel loja, {
+    required LatLng? cliente,
+    double? nota,
+  }) =>
+      dadosDaLoja(
+        loja,
+        cliente: cliente,
+        nota: nota,
+        posicaoPedidos: _posicaoPedidos[loja.id],
+        ocupadoLigado: _modoOcupadoLigado,
+      );
+}

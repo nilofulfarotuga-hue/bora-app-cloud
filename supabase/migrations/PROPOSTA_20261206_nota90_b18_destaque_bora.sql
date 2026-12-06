@@ -347,7 +347,8 @@ begin
        where p_estado is null or d.estado = p_estado), '[]'::jsonb));
 end $$;
 
--- aprovar | recusar | suspender. Aprovar cria as tranches a cobrar (uma por 7 dias).
+-- aprovar | recusar | suspender. Aprovar cria as tranches a cobrar (uma por 7 dias), a contar da
+-- data em que fica no ar: nunca de antes da aprovação (recusa 'pedido_expirado' se já acabou).
 -- Suspender tira-o do ar já e anula as tranches das semanas que ainda não começaram.
 create or replace function public.admin_destaque_decidir(p_id uuid, p_decisao text, p_motivo text default null)
 returns jsonb language plpgsql volatile security definer set search_path = public as $$
@@ -362,11 +363,27 @@ begin
   if p_decisao = 'aprovar' then
     if d.estado <> 'pendente' then raise exception 'so_pendentes'; end if;
     if not public._destaque_foto_da_loja(d.restaurant_id, d.foto_url) then raise exception 'foto_nao_e_da_loja'; end if;
+    -- Datas: um pedido que já acabou não se aprova (nunca esteve no ar; a semana pode até já estar
+    -- fechada no acerto). Um pedido cujo início já passou começa HOJE, com os mesmos dias e o mesmo
+    -- valor: a loja paga só o que fica no ar e a 1.ª tranche cai numa semana ainda por fechar.
+    if d.fim < public._destaque_hoje() then raise exception 'pedido_expirado'; end if;
+    if d.inicio < public._destaque_hoje() then
+      d.inicio := public._destaque_hoje();
+      d.fim := d.inicio + d.dias - 1;
+      if exists (select 1 from public.destaques_bora o
+                  where o.id <> d.id and o.restaurant_id = d.restaurant_id and o.lugar = d.lugar
+                    and coalesce(o.categoria, '') = coalesce(d.categoria, '')
+                    and o.estado in ('pendente', 'aprovado')
+                    and o.inicio <= d.fim and o.fim >= d.inicio) then
+        raise exception 'ja_tem_destaque_nestas_datas';
+      end if;
+    end if;
     perform pg_advisory_xact_lock(hashtext('destaque:' || d.lugar || ':' || coalesce(d.categoria, '')));
     v_max := public._destaque_def('destaque_max_por_lugar', 3)::int;
     v_ocup := public._destaque_ocupacao(d.lugar, d.categoria, d.inicio, d.fim, d.id);
     if v_ocup >= v_max then raise exception 'lugar_cheio'; end if;
     update public.destaques_bora set estado = 'aprovado', motivo = nullif(trim(p_motivo), ''),
+           inicio = d.inicio, fim = d.fim,
            decidido_por = auth.uid(), decidido_em = now() where id = p_id;
     v_tranches := ceil(d.dias / 7.0)::int;
     for v_k in 0 .. v_tranches - 1 loop
@@ -401,7 +418,8 @@ begin
   insert into public.admin_audit_log (admin_id, action, entity_type, entity_id, entity_id_text, details)
   values (auth.uid(), 'destaque_' || p_decisao, 'destaques_bora', d.id, d.id::text,
           jsonb_build_object('restaurant_id', d.restaurant_id, 'lugar', d.lugar, 'categoria', d.categoria,
-                             'dias', d.dias, 'valor_total', d.valor_total, 'motivo', p_motivo));
+                             'dias', d.dias, 'valor_total', d.valor_total, 'inicio', d.inicio, 'fim', d.fim,
+                             'motivo', p_motivo));
   return jsonb_build_object('id', d.id, 'estado',
     case p_decisao when 'aprovar' then 'aprovado' when 'recusar' then 'recusado' else 'suspenso' end);
 end $$;

@@ -109,6 +109,21 @@ class AdminDestaqueBoraScreen extends StatefulWidget {
 
   final AdminDestaqueFonte? fonte;
 
+  /// Erro do servidor ao decidir, em texto para o admin (PT-BR).
+  static String avisoDoErro(Object e) {
+    final s = '$e';
+    if (s.contains('lugar_cheio')) return 'Esse lugar já tem o máximo de destaques nessas datas.';
+    if (s.contains('foto_nao_e_da_loja')) return 'A foto não é mais uma foto da loja. Recuse e peça outra.';
+    if (s.contains('pedido_expirado')) {
+      return 'O período desse pedido já acabou: não dá para aprovar (nunca esteve no ar). Recuse com motivo.';
+    }
+    if (s.contains('ja_tem_destaque_nestas_datas')) {
+      return 'O início já passou e o pedido passaria a começar hoje, mas a loja já tem outro destaque '
+          'nesse lugar nessas datas. Recuse um dos dois.';
+    }
+    return 'Não deu para salvar: $e';
+  }
+
   @override
   State<AdminDestaqueBoraScreen> createState() => _AdminDestaqueBoraScreenState();
 }
@@ -198,18 +213,13 @@ class _AdminDestaqueBoraScreenState extends State<AdminDestaqueBoraScreen> {
     try {
       await _fonte.decidir(d.id, decisao, motivo: motivo);
       _aviso(decisao == 'aprovar'
-          ? 'Aprovado. As cobranças por semana foram criadas.'
+          ? 'Aprovado. As cobranças por semana foram criadas (a contar de hoje, se o início já tinha passado).'
           : decisao == 'recusar'
               ? 'Recusado.'
               : 'Suspenso: saiu do ar e as semanas que ainda não começaram não são cobradas.');
       await _carregar();
     } catch (e) {
-      final s = '$e';
-      _aviso(s.contains('lugar_cheio')
-          ? 'Esse lugar já tem o máximo de destaques nessas datas.'
-          : s.contains('foto_nao_e_da_loja')
-              ? 'A foto não é mais uma foto da loja. Recuse e peça outra.'
-              : 'Não deu para salvar: $e');
+      _aviso(AdminDestaqueBoraScreen.avisoDoErro(e));
     }
   }
 

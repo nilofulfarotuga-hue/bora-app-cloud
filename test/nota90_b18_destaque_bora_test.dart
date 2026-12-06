@@ -184,6 +184,12 @@ void main() {
       expect(DestaqueBoraService.motivoDoErro('P0001: lugar_cheio'), contains('máximo'));
       expect(DestaqueBoraService.motivoDoErro('foto_nao_e_da_loja'), contains('fotos da tua loja'));
     });
+
+    test('admin: pedido expirado e datas que se pisam explicados (PT-BR)', () {
+      expect(AdminDestaqueBoraScreen.avisoDoErro('P0001: pedido_expirado'), contains('já acabou'));
+      expect(AdminDestaqueBoraScreen.avisoDoErro('P0001: ja_tem_destaque_nestas_datas'), contains('começar hoje'));
+      expect(AdminDestaqueBoraScreen.avisoDoErro('P0001: lugar_cheio'), contains('máximo'));
+    });
   });
 
   group('interruptor e paridade', () {

@@ -245,6 +245,48 @@ select 'ACERTO loja-teste esta semana: linha Destaque Bora = ' || public._destaq
        || ' € (somada ao saldo; o resto do acerto fica igual)' as acerto
   from public.driver_settlement_week_bounds(now()) b;
 
+-- ── 9b. Datas na aprovação (achado do revisor, 06/12/2026): pedidos que ficaram pendentes para lá do início.
+-- Escritos aqui como superutilizador com datas no passado (a app nunca pede no passado; isto é o pedido
+-- que ficou à espera do admin). Categoria Supermercados, longe dos casos de cima.
+insert into public.destaques_bora (id, restaurant_id, lugar, categoria, dias, inicio, fim, foto_url, preco_semana, valor_total)
+select x.id::uuid, x.loja, 'categoria', 'supermercados', x.dias, h.d + x.desvio, h.d + x.desvio + x.dias - 1, x.foto, 5.00, x.valor
+  from (select (now() at time zone 'Europe/Lisbon')::date d) h,
+       (values ('00000000-0000-0000-0000-00000000e001', 'loja5', 14, -20, 'https://fotos/l5.jpg', 10.00),  -- já acabou
+               ('00000000-0000-0000-0000-00000000e002', 'loja5', 14,  -3, 'https://fotos/l5.jpg', 10.00),  -- começou há 3 dias
+               ('00000000-0000-0000-0000-00000000e003', 'loja2',  7,  -6, 'https://fotos/l2.jpg',  5.00),  -- começou há 6 dias
+               ('00000000-0000-0000-0000-00000000e004', 'loja2',  7,   1, 'https://fotos/l2.jpg',  5.00))  -- começa amanhã
+       x(id, loja, dias, desvio, foto, valor);
+select pg_temp.erro('pedido que ja acabou (14 dias, comecou ha 20) nao se aprova',
+  pg_temp.como(:admin, $q$select public.admin_destaque_decidir('00000000-0000-0000-0000-00000000e001','aprovar')::text$q$),
+  'pedido_expirado');
+select pg_temp.igual('o expirado fica pendente e sem tranches',
+  (select d.estado || '|' || count(c.id) from public.destaques_bora d left join public.destaque_cobrancas c on c.destaque_id = d.id
+    where d.id = '00000000-0000-0000-0000-00000000e001' group by d.estado), 'pendente|0');
+select pg_temp.igual('pedido que comecou ha 3 dias e aprovado',
+  pg_temp.como(:admin, $q$select public.admin_destaque_decidir('00000000-0000-0000-0000-00000000e002','aprovar') ->> 'estado'$q$),
+  'ok:aprovado');
+select pg_temp.igual('...e passa a comecar hoje, com os 14 dias inteiros',
+  (select (inicio = (now() at time zone 'Europe/Lisbon')::date) || '|' || (fim - inicio + 1)
+     from public.destaques_bora where id = '00000000-0000-0000-0000-00000000e002'), 'true|14');
+select pg_temp.igual('...tranches desde hoje (nenhuma antes da aprovacao): 2 x 5,00',
+  (select string_agg((c.semana_inicio - (now() at time zone 'Europe/Lisbon')::date) || ':' || c.valor, ',' order by c.semana_inicio)
+     from public.destaque_cobrancas c where c.destaque_id = '00000000-0000-0000-0000-00000000e002'), '0:5.00,7:5.00');
+select pg_temp.igual('...e a 1.a tranche cai na semana ainda por fechar (linha desta semana = -5,00)',
+  public._destaque_total_semana('loja5', b.week_start, b.week_end), -5.00::numeric)
+  from public.driver_settlement_week_bounds(now()) b;
+select pg_temp.igual('...nada a cobrar na semana passada (ja fechada)',
+  public._destaque_total_semana('loja5', b.week_start, b.week_end), 0::numeric)
+  from public.driver_settlement_week_bounds(now() - interval '7 days') b;
+select pg_temp.igual('...e esta no ar para o cliente',
+  pg_temp.como(:cli1, $q$select string_agg(restaurant_id, ',') from public.destaques_ativos('categoria','supermercados')$q$),
+  'ok:loja5');
+select pg_temp.erro('mudar para hoje nao pode pisar outro pedido da mesma loja no mesmo lugar',
+  pg_temp.como(:admin, $q$select public.admin_destaque_decidir('00000000-0000-0000-0000-00000000e003','aprovar')::text$q$),
+  'ja_tem_destaque_nestas_datas');
+select pg_temp.igual('...e esse fica como estava (pendente, datas originais)',
+  (select estado || '|' || (inicio - (now() at time zone 'Europe/Lisbon')::date)
+     from public.destaques_bora where id = '00000000-0000-0000-0000-00000000e003'), 'pendente|-6');
+
 -- ── 10. Suspender: sai do ar já; as semanas que ainda não começaram deixam de se cobrar
 select pg_temp.igual('admin suspende B',
   pg_temp.como(:admin, $q$select public.admin_destaque_decidir(@B@,'suspender','Foto escura') ->> 'estado'$q$),

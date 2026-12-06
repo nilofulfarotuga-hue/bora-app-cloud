@@ -1,4 +1,3 @@
-# saída de: bash docs/propostas/nota-90-2026-12-05/b18/correr_prova.sh  (06/12/2026, Postgres 16 local; linhas vazias das chamadas de verificação tiradas)
 == 1. copias de producao das funcoes de acerto (md5) e diferenca da PROPOSTA
 OK copia fiel de compute_partner_weekly_settlement: md5 cb2ccd124d2f9c090d017e8cc5ee2d36 = producao
 OK copia fiel de close_partner_week_settlements: md5 1f4cda7373be85dedf7761a548b9d310 = producao
@@ -26,6 +25,7 @@ Diferenca PROPOSTA - producao (so acrescenta):
    +      AND (c.semana_inicio::timestamp AT TIME ZONE 'Europe/Lisbon') >= b.week_start
    +      AND (c.semana_inicio::timestamp AT TIME ZONE 'Europe/Lisbon') <= b.week_end
 == 2. base local descartavel
+NOTICE:  database "prova_b18" does not exist, skipping
 == PROPOSTA do destaque, 1.a vez
 == PROPOSTA do destaque, 2.a vez (idempotente)
 NOTICE:  relation "destaques_bora" already exists, skipping
@@ -37,69 +37,430 @@ NOTICE:  relation "destaque_eventos" already exists, skipping
 == linha do acerto: definicao destaque_cobrar_no_acerto + funcao _destaque_total_semana (da PROPOSTA do acerto)
 == prova ponta a ponta (dentro de BEGIN ... ROLLBACK)
 NOTICE:  OK anon nao executa nenhuma funcao nova
+ igual 
+-------
+ 
+(1 row)
+
 NOTICE:  OK authenticated nao executa os ajudantes internos
+ igual 
+-------
+ 
+(1 row)
+
 NOTICE:  OK authenticated executa as 9 funcoes publicas
+ igual 
+-------
+ 
+(1 row)
+
 NOTICE:  OK RLS ligada nas 3 tabelas novas
+ igual 
+-------
+ 
+(1 row)
+
 NOTICE:  OK app nao le nem escreve as tabelas direto
+ igual 
+-------
+ 
+(1 row)
+
 NOTICE:  OK interruptor nasce desligado
+ igual 
+-------
+ 
+(1 row)
+
 NOTICE:  OK precos iniciais 5/5/7 e maximo 3
+ igual 
+-------
+ 
+(1 row)
+
 NOTICE:  OK desligado: parceiro nao pede (recusado: destaque_desligado)
+ erro 
+------
+ 
+(1 row)
+
 NOTICE:  OK desligado: cliente nao ve nada
+ igual 
+-------
+ 
+(1 row)
+
 NOTICE:  OK sem sessao nao ve precos (recusado: sem_sessao)
+ erro 
+------
+ 
+(1 row)
+
 NOTICE:  OK precos para o parceiro
+ igual 
+-------
+ 
+(1 row)
+
 NOTICE:  OK foto que nao e da loja (recusado: foto_nao_e_da_loja)
+ erro 
+------
+ 
+(1 row)
+
 NOTICE:  OK outro parceiro nao pede pela loja (recusado: forbidden)
+ erro 
+------
+ 
+(1 row)
+
 NOTICE:  OK so 7, 14 ou 30 dias (recusado: dias_invalidos)
+ erro 
+------
+ 
+(1 row)
+
 NOTICE:  OK categoria tem de existir (recusado: categoria_invalida)
+ erro 
+------
+ 
+(1 row)
+
 NOTICE:  OK nao comeca no passado (recusado: inicio_invalido)
+ erro 
+------
+ 
+(1 row)
+
 NOTICE:  OK pedido A aceite: 14 dias = 10,00
+ igual 
+-------
+ 
+(1 row)
+
 NOTICE:  OK nao repete o mesmo lugar nas mesmas datas (recusado: ja_tem_destaque_nestas_datas)
+ erro 
+------
+ 
+(1 row)
+
 NOTICE:  OK pedido B aceite: 30 dias na pagina inicial = 30,00
+ igual 
+-------
+ 
+(1 row)
+
 NOTICE:  OK ainda pendentes, cliente nao ve
+ igual 
+-------
+ 
+(1 row)
+
 NOTICE:  OK parceiro nao aprova (recusado: forbidden)
+ erro 
+------
+ 
+(1 row)
+
 NOTICE:  OK admin aprova A
+ igual 
+-------
+ 
+(1 row)
+
 NOTICE:  OK admin aprova B
+ igual 
+-------
+ 
+(1 row)
+
 NOTICE:  OK tranches de A: 2 x 5,00
+ igual 
+-------
+ 
+(1 row)
+
 NOTICE:  OK tranches de B: 4 x 7,00 + 2 dias = 2,00 (soma 30,00)
+ igual 
+-------
+ 
+(1 row)
+
 NOTICE:  OK aprovacoes ficam no registo do admin
- ok:{"id": "ed60617e-05c8-4c94-9e39-868f3136c54f", "fim": "2026-12-12", "estado": "pendente", "inicio": "2026-12-06", "valor_total": 5.00, "preco_semana": 5.00}
- ok:{"id": "c8f40a57-8fbd-4cc8-bed7-6445c446fee7", "fim": "2026-12-12", "estado": "pendente", "inicio": "2026-12-06", "valor_total": 5.00, "preco_semana": 5.00}
+ igual 
+-------
+ 
+(1 row)
+
+                                                                              como                                                                               
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------
+ ok:{"id": "0dc4dba6-a07f-4c9b-bd57-77010b9d32ff", "fim": "2026-12-12", "estado": "pendente", "inicio": "2026-12-06", "valor_total": 5.00, "preco_semana": 5.00}
+(1 row)
+
+                                                                              como                                                                               
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------
+ ok:{"id": "349144b7-ee75-4056-bec1-fd71ee7b9c99", "fim": "2026-12-12", "estado": "pendente", "inicio": "2026-12-06", "valor_total": 5.00, "preco_semana": 5.00}
+(1 row)
+
 NOTICE:  OK loja4 ainda consegue pedir (so 1 aprovado)
- ok:{"id": "ed60617e-05c8-4c94-9e39-868f3136c54f", "estado": "aprovado"}
- ok:{"id": "c8f40a57-8fbd-4cc8-bed7-6445c446fee7", "estado": "aprovado"}
+ igual 
+-------
+ 
+(1 row)
+
+                                  como                                   
+-------------------------------------------------------------------------
+ ok:{"id": "0dc4dba6-a07f-4c9b-bd57-77010b9d32ff", "estado": "aprovado"}
+(1 row)
+
+                                  como                                   
+-------------------------------------------------------------------------
+ ok:{"id": "349144b7-ee75-4056-bec1-fd71ee7b9c99", "estado": "aprovado"}
+(1 row)
+
 NOTICE:  OK o 4.o na mesma categoria e recusado na aprovacao (recusado: lugar_cheio)
+ erro 
+------
+ 
+(1 row)
+
 NOTICE:  OK e uma 5.a loja ja nem consegue pedir (recusado: lugar_cheio)
+ erro 
+------
+ 
+(1 row)
+
 NOTICE:  OK a pesquisa e outro lugar: ainda ha vaga
+ igual 
+-------
+ 
+(1 row)
+
 NOTICE:  OK recusar exige motivo (recusado: motivo_obrigatorio)
+ erro 
+------
+ 
+(1 row)
+
 NOTICE:  OK admin recusa loja4 com motivo
+ igual 
+-------
+ 
+(1 row)
+
 NOTICE:  OK o parceiro cancela o pedido da pesquisa (pendente)
+ igual 
+-------
+ 
+(1 row)
+
 NOTICE:  OK cliente ve os 3 da categoria Restaurantes
+ igual 
+-------
+ 
+(1 row)
+
 NOTICE:  OK faixa da pagina inicial: B com a foto real da loja
+ igual 
+-------
+ 
+(1 row)
+
 NOTICE:  OK outra categoria: nada
+ igual 
+-------
+ 
+(1 row)
+
+  como   
+---------
  ok:true
+(1 row)
+
+  como   
+---------
  ok:true
+(1 row)
+
+  como   
+---------
  ok:true
+(1 row)
+
 NOTICE:  OK clique do cliente 1 regista
+ igual 
+-------
+ 
+(1 row)
+
 NOTICE:  OK destaque recusado nao regista
+ igual 
+-------
+ 
+(1 row)
+
 NOTICE:  OK o parceiro ve: 2 vistas, 1 clique, 1 pedido vindo do destaque
+ igual 
+-------
+ 
+(1 row)
+
 NOTICE:  OK outro parceiro nao ve as metricas da loja (recusado: forbidden)
+ erro 
+------
+ 
+(1 row)
+
 NOTICE:  OK admin ve a lista com metricas e o que fica a cobrar
+ igual 
+-------
+ 
+(1 row)
+
 NOTICE:  OK cobrar no acerto desligado: linha = 0
+ igual 
+-------
+ 
+(1 row)
+
 NOTICE:  OK esta semana a loja paga A (5,00) + B (7,00): linha "Destaque Bora" = -12,00
+ igual 
+-------
+ 
+(1 row)
+
 NOTICE:  OK na semana da 5.a tranche de B so os 2 dias: -2,00
+ igual 
+-------
+ 
+(1 row)
+
 NOTICE:  OK soma de todas as semanas = 40,00 (10 + 30)
+ igual 
+-------
+ 
+(1 row)
+
 NOTICE:  OK loja recusada nao paga nada
+ igual 
+-------
+ 
+(1 row)
+
                                                     acerto                                                     
+---------------------------------------------------------------------------------------------------------------
  ACERTO loja-teste esta semana: linha Destaque Bora = -12.00 € (somada ao saldo; o resto do acerto fica igual)
+(1 row)
+
+NOTICE:  OK pedido que ja acabou (14 dias, comecou ha 20) nao se aprova (recusado: pedido_expirado)
+ erro 
+------
+ 
+(1 row)
+
+NOTICE:  OK o expirado fica pendente e sem tranches
+ igual 
+-------
+ 
+(1 row)
+
+NOTICE:  OK pedido que comecou ha 3 dias e aprovado
+ igual 
+-------
+ 
+(1 row)
+
+NOTICE:  OK ...e passa a comecar hoje, com os 14 dias inteiros
+ igual 
+-------
+ 
+(1 row)
+
+NOTICE:  OK ...tranches desde hoje (nenhuma antes da aprovacao): 2 x 5,00
+ igual 
+-------
+ 
+(1 row)
+
+NOTICE:  OK ...e a 1.a tranche cai na semana ainda por fechar (linha desta semana = -5,00)
+ igual 
+-------
+ 
+(1 row)
+
+NOTICE:  OK ...nada a cobrar na semana passada (ja fechada)
+ igual 
+-------
+ 
+(1 row)
+
+NOTICE:  OK ...e esta no ar para o cliente
+ igual 
+-------
+ 
+(1 row)
+
+NOTICE:  OK mudar para hoje nao pode pisar outro pedido da mesma loja no mesmo lugar (recusado: ja_tem_destaque_nestas_datas)
+ erro 
+------
+ 
+(1 row)
+
+NOTICE:  OK ...e esse fica como estava (pendente, datas originais)
+ igual 
+-------
+ 
+(1 row)
+
 NOTICE:  OK admin suspende B
+ igual 
+-------
+ 
+(1 row)
+
 NOTICE:  OK B fora do ar
+ igual 
+-------
+ 
+(1 row)
+
 NOTICE:  OK B: fica so a tranche desta semana (7,00); 4 anuladas
+ igual 
+-------
+ 
+(1 row)
+
 NOTICE:  OK parceiro nao muda precos (recusado: forbidden)
+ erro 
+------
+ 
+(1 row)
+
 NOTICE:  OK admin muda precos com motivo
+ igual 
+-------
+ 
+(1 row)
+
 NOTICE:  OK preco novo para pedidos novos (categoria 6)
+ igual 
+-------
+ 
+(1 row)
+
 NOTICE:  OK destaque A continua a 5,00/semana
+ igual 
+-------
+ 
+(1 row)
+
                                          resultado                                         
+-------------------------------------------------------------------------------------------
  RESULT destaque_teste=ponta_a_ponta linha_acerto_semana=-12.00 metricas=2/1/1 maximo_3=ok
+(1 row)
+
                             depois_do_rollback                             
+---------------------------------------------------------------------------
  ROLLBACK limpo: 0 destaques, 0 tranches, 0 eventos, interruptor desligado
-FIM: prova completa (53 verificacoes OK, rollback limpo)
+(1 row)
+FIM: prova completa (63 verificacoes OK, rollback limpo)

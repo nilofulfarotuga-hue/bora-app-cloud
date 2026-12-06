@@ -53,7 +53,7 @@ Ver `POR-DECIDIR.md` (ordem de aplicação, pagamento por cartão, escolhas feit
 ## Prova
 
 `bash docs/propostas/nota-90-2026-12-05/b18/correr_prova.sh` (Postgres 16 local) → `saida_prova.txt`:
-**55 verificações OK, rollback limpo.** O destaque de teste do princípio ao fim: desligado nada
+**63 verificações OK, rollback limpo.** O destaque de teste do princípio ao fim: desligado nada
 acontece → ligado, o parceiro pede (recusas: foto que não é da loja, outro dono, dias errados,
 categoria inexistente, data passada, repetido) → admin aprova (tranches 2 × 5,00 e 4 × 7,00 + 2,00)
 → 4.ª loja na mesma categoria recusada (máximo 3) → cliente vê com a foto real → 2 vistas, 1 clique,
@@ -67,6 +67,30 @@ Flutter: `test/nota90_b18_destaque_bora_test.dart` (16 testes: modelo, interrupt
 com "Patrocinado", ecrã do parceiro, painel admin, CSV) verde; `flutter analyze` sem avisos novos nos
 ficheiros mexidos; testes `l10n_*` e os que mencionam os ficheiros mexidos verdes. Inglês em
 `tool/l10n/traducoes/pt-en-53-nota-90-b18.json`.
+
+## Correção depois da revisão (06/12/2026): datas na aprovação
+
+O revisor tinha razão (achado real): `admin_destaque_decidir('aprovar')` não conferia as datas. Um
+pedido que ficou pendente depois do início (ou até depois do fim) era aprovado e gerava tranches
+desde `d.inicio`: a loja pagava semanas em que o anúncio nunca esteve no ar e, se a semana já tinha
+sido fechada pelo acerto de segunda (`run_weekly_closeout` → `close_partner_week_settlements`, só a
+semana anterior), a tranche ficava fora de qualquer acerto e a Bora perdia o valor.
+
+Agora, na PROPOSTA:
+- **fim < hoje** → recusa `pedido_expirado` (nada aprovado, nenhuma tranche). O painel explica em
+  PT-BR e o admin recusa com motivo.
+- **início < hoje ≤ fim** → o destaque passa a começar **hoje**, com os mesmos dias e o mesmo valor
+  (a loja recebe o tempo inteiro que pagou; o valor não muda, por isso não se mexe em preço). As
+  tranches começam na data da aprovação, por isso a 1.ª cai sempre na semana ainda por fechar. Se o
+  novo período pisar outro pedido da mesma loja no mesmo lugar → `ja_tem_destaque_nestas_datas`; o
+  máximo de 3 por lugar é conferido nas datas novas. As datas novas ficam no histórico do painel.
+
+Prova nova (secção 9b de `prova_b18.sql`, em `saida_prova.txt`): pedido de 14 dias que começou há 20
+dias → recusado `pedido_expirado`, fica pendente com 0 tranches; pedido de 14 dias que começou há 3
+dias → aprovado, passa a hoje..hoje+13, tranches `0:5.00,7:5.00` (dias desde hoje), linha desta
+semana = -5,00 e semana passada (fechada) = 0, e está no ar; pedido que, mudado para hoje, pisaria
+outro da mesma loja → recusado e fica com as datas originais. Teste Flutter novo: mensagens do painel
+para `pedido_expirado` e `ja_tem_destaque_nestas_datas`.
 
 ## O que falta
 

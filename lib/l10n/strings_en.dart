@@ -2162,10 +2162,10 @@ const Map<String, String> kStringsEn = <String, String>{
       'Code: {0} — Show it to the courier on delivery.',
   'Códigos':
       'Codes',
-  'Da aceitação até chamares o estafeta passam {0} min em média. Se é o normal, ajusta o tempo de preparação para a promessa ao cliente ser certa.':
-      'From acceptance until you call the courier takes {0} min on average. If that\'s normal, adjust your preparation time so the promise to the customer is right.',
   'Cópias':
       'Copies',
+  'Da aceitação até chamares o estafeta passam {0} min em média. Se é o normal, ajusta o tempo de preparação para a promessa ao cliente ser certa.':
+      'From acceptance until you call the courier takes {0} min on average. If that\'s normal, adjust your preparation time so the promise to the customer is right.',
   'Dados adicionais pedidos na verificação':
       'Additional details requested during verification',
   'Dados da empresa':
@@ -3428,10 +3428,10 @@ const Map<String, String> kStringsEn = <String, String>{
       'E.g. 2nd floor right · blue door · code 1234',
   'Ex.: Farmácia Holon ou uma morada':
       'E.g.: Farmácia Holon or an address',
-  'Ex.: Natal':
-      'E.g.: Christmas',
   'Ex.: Hambúrguer da casa':
       'E.g.: House burger',
+  'Ex.: Natal':
+      'E.g.: Christmas',
   'Ex.: Pizzas, Sobremesas, Bebidas...':
       'E.g. Pizzas, Desserts, Drinks...',
   'Ex.: Vai à Farmácia Holon na Sé e compra Ben-u-ron 1g':
@@ -4038,6 +4038,10 @@ const Map<String, String> kStringsEn = <String, String>{
       'Outbound at {0}.',
   'Identificação (opcional)':
       'Identification (optional)',
+  'Imaculada Conceição':
+      'Immaculate Conception',
+  'Implantação da República':
+      'Republic Day',
   'Impressora térmica Bluetooth no Android: instale uma app de impressão (por exemplo, RawBT) e escolha-a ao partilhar o ficheiro.':
       'Bluetooth thermal printer on Android: install a printing app (for example, RawBT) and choose it when sharing the file.',
   'Impressão automática, impressora e talão de teste':
@@ -4048,10 +4052,6 @@ const Map<String, String> kStringsEn = <String, String>{
       'Print ticket',
   'Imprimir talão de teste':
       'Print test ticket',
-  'Imaculada Conceição':
-      'Immaculate Conception',
-  'Implantação da República':
-      'Republic Day',
   'Inclui':
       'Includes',
   'Inclui {0} de deslocação':
@@ -7246,10 +7246,10 @@ const Map<String, String> kStringsEn = <String, String>{
       'Advertising or spam',
   'Pusemos {0} tokens ({1}) na tua conta para usares no próximo pedido.':
       'We added {0} tokens ({1}) to your account to use on your next order.',
-  'Páscoa':
-      'Easter',
   'Página inicial':
       'Home page',
+  'Páscoa':
+      'Easter',
   'Pão':
       'Bread',
   'Pão de forma':
@@ -7316,10 +7316,10 @@ const Map<String, String> kStringsEn = <String, String>{
       'How much do you want to give?',
   'Quanto queres pagar?':
       'How much do you want to pay?',
-  'Quanto vou receber esta semana?':
-      'How much will I receive this week?',
   'Quanto tempo':
       'How long',
+  'Quanto vou receber esta semana?':
+      'How much will I receive this week?',
   'Quantos móveis?':
       'How many pieces of furniture?',
   'Quarta':

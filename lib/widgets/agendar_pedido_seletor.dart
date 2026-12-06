@@ -23,6 +23,7 @@ import '../services/agendar_pedido.dart';
 import '../services/agendar_pedido_service.dart';
 import '../stores/cart_store.dart';
 import '../stores/restaurant_store.dart';
+import 'bora/aviso_dia_especial.dart';
 
 /// O que o carrinho põe no ecrã: lê o carrinho e a loja e mostra o seletor
 /// (ou nada). Uma só linha no `cart_screen.dart`.
@@ -69,10 +70,21 @@ class _AgendarPedidoNoCarrinhoState extends State<AgendarPedidoNoCarrinho> {
       pausaAte: loja?.pausaAte,
       lojaFechadaAgora: cart.lojaFechadaAgora,
     );
-    if (aviso == null) return seletor;
+    // nota-90 B21: no agendamento, o próximo dia especial da loja (ex.:
+    // "Fechada qui 25/12 (Natal)"), para o cliente perceber porque esse dia
+    // não aparece. Com o interruptor desligado não desenha nada.
+    final especial = loja == null
+        ? null
+        : AvisoDiaEspecial(
+            loja: loja, margem: const EdgeInsets.only(bottom: 8));
+    if (aviso == null && especial == null) return seletor;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [aviso, seletor],
+      children: [
+        if (aviso != null) aviso,
+        if (especial != null) especial,
+        seletor,
+      ],
     );
   }
 }

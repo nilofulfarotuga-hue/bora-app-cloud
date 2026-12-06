@@ -1368,6 +1368,7 @@ const Set<String> kInterruptoresApp = <String>{
   'feature_menu_ia_descricoes', // 06/12/2026 (nota-90 B17): IA de menu (parceiro aprova)
   'feature_talao_cozinha', // 06/12/2026 (nota-90 B19): talão de cozinha do parceiro
   'feature_equipa_lojas', // 06/12/2026 (nota-90 B20): equipa da loja e trocar de loja
+  'feature_horarios_especiais', // 06/12/2026 (nota-90 B21): horários especiais e feriados
 };
 
 /// [nota-90 B4 · 05/12/2026] Validação das duas chaves do pedido de avaliação

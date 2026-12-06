@@ -53,6 +53,7 @@ import '../utils/euros.dart';
 import '../widgets/bora/foto_rede.dart';
 import '../utils/promessa_entrega.dart';
 import '../widgets/promessa_entrega_widgets.dart';
+import '../widgets/bora/aviso_dia_especial.dart';
 
 class RestaurantMenuScreen extends StatefulWidget {
   final Restaurant restaurant;
@@ -551,8 +552,14 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen>
           BannerPausaLoja(restaurantId: widget.restaurantId),
           // 26/10 (item 4): fora de horário, "Fechado · abre às …" no topo.
           if (context.watch<RestaurantStore>().restaurantById(widget.restaurantId)
-              case final loja?)
+              case final loja?) ...[
             FaixaLojaFechada(loja: loja),
+            // nota-90 B21: próximo dia especial (Natal, horário diferente).
+            AvisoDiaEspecial(
+              loja: loja,
+              margem: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            ),
+          ],
           // Festas: aviso prévio das encomendas, sempre visível na loja.
           if (cart.vendorIsFestas)
             Container(

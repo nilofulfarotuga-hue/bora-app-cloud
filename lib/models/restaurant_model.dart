@@ -183,7 +183,13 @@ class BusinessHours {
     this.sat = const DayHours(),
     this.sun = const DayHours(),
     this.specialDates = const <String, DayHours>{},
+    this.nomesDiasEspeciais = const <String, String>{},
   });
+
+  /// nota-90 B21 (06/12/2026): o nome de cada dia especial ("Natal",
+  /// "Passagem de ano"), pela mesma data 'AAAA-MM-DD' de [specialDates]. Vem
+  /// da chave `nome` de `special_dates`; o servidor ignora-a nas contas.
+  final Map<String, String> nomesDiasEspeciais;
 
   /// Dias especiais (feriados, dias fechados, horário diferente) por data
   /// 'AAAA-MM-DD' de Lisboa: substituem o dia da semana, como `special_dates`
@@ -212,7 +218,21 @@ class BusinessHours {
       sat: DayHours.fromJson(m['sat'] as Map<String, dynamic>?),
       sun: DayHours.fromJson(m['sun'] as Map<String, dynamic>?),
       specialDates: _lerDiasEspeciais(m['special_dates']),
+      nomesDiasEspeciais: _lerNomesDiasEspeciais(m['special_dates']),
     );
+  }
+
+  static Map<String, String> _lerNomesDiasEspeciais(dynamic raw) {
+    if (raw is! List) return const <String, String>{};
+    final out = <String, String>{};
+    for (final e in raw) {
+      if (e is! Map) continue;
+      final data = e['date']?.toString() ?? '';
+      final nome = e['nome']?.toString().trim() ?? '';
+      if (nome.isEmpty || !RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(data)) continue;
+      out[data] = nome;
+    }
+    return out;
   }
 
   static Map<String, DayHours> _lerDiasEspeciais(dynamic raw) {
@@ -237,7 +257,13 @@ class BusinessHours {
         'sun': sun.toJson(),
         if (specialDates.isNotEmpty)
           'special_dates': [
-            for (final e in specialDates.entries) {'date': e.key, ...e.value.toJson()},
+            for (final e in specialDates.entries)
+              {
+                'date': e.key,
+                ...e.value.toJson(),
+                if (nomesDiasEspeciais[e.key] != null)
+                  'nome': nomesDiasEspeciais[e.key],
+              },
           ],
       };
 
@@ -281,6 +307,7 @@ class BusinessHours {
       sat: weekday == DateTime.saturday ? hours : sat,
       sun: weekday == DateTime.sunday ? hours : sun,
       specialDates: specialDates,
+      nomesDiasEspeciais: nomesDiasEspeciais,
     );
   }
 
@@ -300,7 +327,10 @@ class BusinessHours {
       other.sat == sat &&
       other.sun == sun &&
       other.specialDates.length == specialDates.length &&
-      specialDates.entries.every((e) => other.specialDates[e.key] == e.value);
+      specialDates.entries.every((e) => other.specialDates[e.key] == e.value) &&
+      other.nomesDiasEspeciais.length == nomesDiasEspeciais.length &&
+      nomesDiasEspeciais.entries
+          .every((e) => other.nomesDiasEspeciais[e.key] == e.value);
 
   @override
   int get hashCode => Object.hash(mon, tue, wed, thu, fri, sat, sun,

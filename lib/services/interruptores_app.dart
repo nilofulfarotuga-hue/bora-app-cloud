@@ -115,6 +115,11 @@ class InterruptoresApp {
   // com permissões) e "trocar de loja" no topo. Nasce DESLIGADO: as funções
   // dela só existem depois da migração do bloco.
   static const equipaLojas = 'feature_equipa_lojas';
+  // nota-90 B21 (06/12/2026): horários especiais e feriados — o parceiro marca
+  // dias fechados ou com horário diferente (com nome: "Natal") e o cliente vê
+  // o aviso na loja e no agendamento. Nasce DESLIGADO: sem resposta do
+  // servidor a app fica como era (os dias fechados de sempre continuam).
+  static const horariosEspeciais = 'feature_horarios_especiais';
 
   /// Valor de recurso quando o servidor não responde.
   static const Map<String, Object> _recurso = <String, Object>{
@@ -157,6 +162,7 @@ class InterruptoresApp {
     menuIaDescricoes: false,
     talaoCozinha: false,
     equipaLojas: false,
+    horariosEspeciais: false,
   };
 
   final Map<String, Object?> _cache = <String, Object?>{};

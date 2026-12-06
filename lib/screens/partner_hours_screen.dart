@@ -9,6 +9,8 @@ import '../utils/hora_lisboa.dart';
 import '../widgets/bora/bora_primary_button.dart';
 import '../widgets/bora/bora_screen_app_bar.dart';
 import '../widgets/pausa_do_dia_editor.dart';
+import '../services/interruptores_app.dart';
+import '../widgets/partner/horarios_especiais_parceiro.dart';
 
 import '../l10n/tr.dart';
 class PartnerHoursScreen extends StatefulWidget {
@@ -29,6 +31,12 @@ class _PartnerHoursScreenState extends State<PartnerHoursScreen> {
   bool _diasCarregados = false;
   bool _aGuardarDias = false;
 
+  // nota-90 B21 (06/12/2026): com o interruptor ligado, a secção dos dias
+  // fechados dá lugar a "Horários especiais e feriados" (fechado ou horário
+  // diferente, com nome). Desligado, fica tudo como era.
+  bool _especiais = InterruptoresApp.instance
+      .ligadoAgora(InterruptoresApp.horariosEspeciais);
+
   static List<({int weekday, String label})> get _days => [
     (weekday: DateTime.monday, label: 'Segunda-feira'.tr),
     (weekday: DateTime.tuesday, label: 'Terça-feira'.tr),
@@ -44,6 +52,11 @@ class _PartnerHoursScreenState extends State<PartnerHoursScreen> {
     super.initState();
     _hours = widget.restaurant.businessHours;
     _carregarDiasFechados();
+    InterruptoresApp.instance
+        .ligado(InterruptoresApp.horariosEspeciais)
+        .then((v) {
+      if (mounted && v != _especiais) setState(() => _especiais = v);
+    });
   }
 
   Future<void> _carregarDiasFechados() async {
@@ -220,6 +233,12 @@ class _PartnerHoursScreenState extends State<PartnerHoursScreen> {
               onPressed: _saving ? null : _save,
             ),
             const SizedBox(height: Spacing.xl),
+            if (_especiais)
+              SeccaoHorariosEspeciais(
+                restaurantId: widget.restaurant.id,
+                horasIniciais: widget.restaurant.businessHours,
+              )
+            else ...[
             Text(
               'Dias fechados (feriados, férias)'.tr,
               style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
@@ -261,6 +280,7 @@ class _PartnerHoursScreenState extends State<PartnerHoursScreen> {
                   ),
                 ],
               ),
+            ],
           ],
         ),
       ),

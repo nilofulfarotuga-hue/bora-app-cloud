@@ -2,6 +2,8 @@
 
 **Bloco:** nota-90-2026-12-05 · Adendo 2 · Convite por link ("indica um amigo, ganha 5 € em tokens").
 **Autorização:** Danilo, 05/12/2026 10:02 ("Eu autorizo fazer o que mexe com o dinheiro aí") e adendo das 10:21, só com os valores abaixo.
+**Correções do revisor de dinheiro:** 06/12/2026 (e2e_log 23474): revisão acima de N convites, mesma morada,
+retirar o prémio depois de reembolso, sem o pacote Android do referrer, convite guardado até aplicar com rede lenta.
 **Estado:** NADA aplicado em produção. Está tudo pronto no ficheiro
 `supabase/migrations/PROPOSTA_20261205_nota90_a2_convite_link.sql`; quem aplica é o dono.
 
@@ -20,7 +22,10 @@ como todos os tokens dados por `add_tokens`.
 | Teto por pessoa | não havia | **20 convites pagos por mês** (`referral_max_pagos_mes_por_pessoa`, mês de Lisboa) |
 | Teto geral do mês | não havia | `referral_teto_global_mes_cents`, nasce **0 = sem limite** (como pedido no adendo) |
 | Trava de digitação | não havia | `referral_teto_tokens_por_premio` = 1000: nenhum prémio passa disto |
-| Mesmo telemóvel / mesmo aparelho | pagava | **não conta** (fica registado com o motivo, visível no painel; sem fila de aprovação) |
+| Mesmo telemóvel / mesmo aparelho | pagava | **não conta** (fica registado com o motivo, visível no painel) |
+| Mesma morada de entrega (06/12) | pagava | **não conta**: 1.º pedido do amigo a menos de `referral_mesma_morada_metros` (50 m) de onde quem convida recebe pedidos (`mesma_morada`) ou de onde outro amigo que já contou recebeu o pedido do prémio (`morada_repetida`); sem coordenadas, compara o texto da morada |
+| Muitos convites da mesma pessoa (06/12) | pagava | a partir de `referral_revisao_acima_de` (**5**) convites pagos à mesma pessoa, cada convite novo dela fica **EM REVISÃO**: só é pago quando o admin carrega em "Aprovar" (com motivo; passa outra vez por todas as regras e tetos) |
+| Pedido do prémio reembolsado/cancelado depois (06/12) | os tokens ficavam | o convite aparece no painel em "Prémios a retirar"; "Retirar prémio" tira os tokens pela função oficial `admin_revoke_token_grant` (o que já foi gasto não volta e fica contado) |
 | Convidar-se a si próprio | recusado no registo | recusado no registo e outra vez na hora de pagar |
 | Conta de demonstração ou de teste (quem convida ou o amigo) | pagava (há 2 códigos de convite de contas de demonstração em produção) | **não conta** (`conta_demo`), pela mesma regra do check-in diário (`is_demo_user`) |
 | Conta antiga (já com pedidos entregues) a usar um código | aceitava | recusado (`conta_antiga`) |
@@ -32,22 +37,28 @@ escritos à mão: se faltar uma definição, não paga (o convite fica à espera
 
 **Objetos da base, lista fechada** (tudo no ficheiro da proposta; nada mais é criado nem alterado):
 
-- `platform_settings`: 5 linhas novas (`feature_convite_link`, `referral_max_pagos_mes_por_pessoa`,
-  `referral_teto_global_mes_cents`, `referral_teto_tokens_por_premio`, `referral_cliques_max_dia_por_codigo`).
-- `referral_invites`: 6 colunas novas (`premio_estado`, `premio_motivo`, `premio_pedido_id`,
-  `premio_tokens_referrer`, `premio_tokens_invited`, `premio_avaliado_at`), 1 regra de valores, 3 índices
-  (2 únicos), e os convites já pagos ficam marcados `pago` com os tokens que receberam de facto.
+- `platform_settings`: 7 linhas novas (`feature_convite_link`, `referral_max_pagos_mes_por_pessoa`,
+  `referral_teto_global_mes_cents`, `referral_teto_tokens_por_premio`, `referral_cliques_max_dia_por_codigo`,
+  e de 06/12 `referral_revisao_acima_de` = 5 e `referral_mesma_morada_metros` = 50).
+- `referral_invites`: 9 colunas novas (`premio_estado`, `premio_motivo`, `premio_pedido_id`,
+  `premio_tokens_referrer`, `premio_tokens_invited`, `premio_avaliado_at`, e de 06/12
+  `premio_aprovado_at`, `premio_retirado_at`, `premio_retirado_detalhe`), 1 regra de valores (estados `pago`,
+  `a_espera`, `nao_conta`, `revisao`), 3 índices (2 únicos), e os convites já pagos ficam marcados `pago` com os
+  tokens que receberam de facto.
 - Tabelas novas: `referral_antifraude` e `referral_aparelhos` (só o admin lê; só as funções escrevem).
 - `link_clicks` (já existia): passa a receber uma linha por clique no link (código, plataforma, dia).
 - Funções que já existiam e mudam de corpo: `fn_referral_reward_on_first_delivery` (gatilho da entrega) e
   `client_register_with_referral`. O gatilho `trg_referral_reward` não muda.
 - Funções novas internas (fechadas): `_convite_cfg_int`, `_convite_tel_norm`, `_convite_hash`,
   `_convite_codigo_norm`, `_convite_aparelho_hash`, `_convite_valores`, `_convite_registar_aparelho`,
-  `_convite_marcar`, `_convite_avaliar` (**a única que paga**, sempre por `add_tokens`).
+  `_convite_marcar`, `_convite_mesmo_sitio` (06/12), `_convite_avaliar` (**a única que paga**, sempre por
+  `add_tokens`).
 - Funções novas para as apps e o painel: `convite_regras` e `convite_abrir_link` (abertas a anónimos, de propósito),
-  `convite_aplicar`, `convite_meu_estado`, `admin_convites_funil`, `admin_convite_reavaliar`.
-- Lê, sem alterar: `orders`, `users`, `bora_tokens` (só pela `add_tokens`), `is_demo_user`, `_admin_op_guard`,
-  `log_admin_action`, `get_setting`.
+  `convite_aplicar`, `convite_meu_estado`, `admin_convites_funil`, `admin_convite_reavaliar`, e de 06/12
+  `admin_convite_aprovar` e `admin_convite_retirar_premio` (só admin, motivo obrigatório, auditadas).
+- Lê, sem alterar: `orders` (também a morada de entrega: `dropoff_lat`, `dropoff_lng`, `dropoff_address`), `users`,
+  `bora_tokens` (só pela `add_tokens` e, para retirar, pela `admin_revoke_token_grant`), `is_demo_user`,
+  `_admin_op_guard`, `log_admin_action`, `get_setting`.
 
 **O que NÃO muda:** preços, taxas, comissões, Stripe, carteira em euros, `post_order_to_ledger`,
 `apply_order_financial_split`, `finalizePurchase`, as Edge Functions de pagamento. Nenhum INSERT/UPDATE direto em
@@ -62,13 +73,17 @@ a pagar 5 € em vez de 0,50 € e não fica nenhum dia sem teto.
 
 - **Por convite pago:** 10 € em tokens (5 € + 5 €). Nunca mais do que isto: a trava de 1000 tokens por prémio corta
   qualquer valor maior, mesmo com erro de digitação.
-- **Por pessoa que convida:** 20 convites pagos por mês = 100 € em tokens para ela + 100 € para os 20 amigos =
-  **200 € por mês**. Os 20 podem cair todos no mesmo dia: **pior dia de uma pessoa = 200 €**, e depois zero até ao mês
-  seguinte (os outros ficam à espera).
+- **Por pessoa que convida, sem o admin aprovar nada (06/12):** os primeiros **5 convites pagos na vida** =
+  25 € para ela + 25 € para os 5 amigos = **50 €**. Do 6.º em diante cada convite fica EM REVISÃO e só é pago com
+  "Aprovar".
+- **Por pessoa que convida, com tudo aprovado:** 20 convites pagos por mês = 100 € em tokens para ela + 100 € para os
+  20 amigos = **200 € por mês**. Os 20 podem cair todos no mesmo dia: **pior dia de uma pessoa = 200 €**, e depois zero
+  até ao mês seguinte (os outros ficam à espera).
 - **Programa inteiro:** o teto geral nasce sem limite, por isso o pior dia é **10 € × número de amigos cujo 1.º
   pedido é entregue nesse dia**. Cada um desses amigos teve de: criar conta com um telemóvel que nenhuma outra conta
-  tem, num aparelho que nenhuma outra conta usou, e pagar e receber um pedido de 10 € ou mais. Ou seja, cada 10 € em
-  tokens correspondem a um cliente novo verdadeiro com um pedido pago.
+  tem, num aparelho que nenhuma outra conta usou, numa morada que não é a de quem convidou nem a de outro amigo que
+  já contou, e pagar e receber um pedido de 10 € ou mais. Ou seja, cada 10 € em tokens correspondem a um cliente novo
+  verdadeiro com um pedido pago.
   Exemplo: 5 amigos novos num dia = 50 €; 30 num dia = 300 €.
 - **Para pôr um teto em euros ao mês:** no painel, "Teto geral do mês" (em cêntimos; 30000 = 300 €/mês). Atingido o
   teto, os convites ficam à espera e não se perdem.
@@ -97,26 +112,43 @@ a pagar 5 € em vez de 0,50 € e não fica nenhum dia sem teto.
    do mês ao microssegundo; teto geral ao cêntimo; valor do token escrito errado) e corridas C2, C3 e C4 de
    `corrida_a2.sh` (uma só vaga disputada por duas ligações; 8 entregas ao mesmo tempo com teto 3 pagam 3).
 
-Saída completa da prova: `docs/propostas/nota-90-2026-12-05/a2/saida_prova.txt` (125 afirmações "OK": as 74 do
-implementador, mais as do revisor de dinheiro — fronteiras, corridas em duas ligações e reversão —, incluindo o bloco
-em rollback do fim da proposta: `tokens de quem convida: +1000 | tokens do amigo: +1000`, 2.ª avaliação `ja_tratado`).
-Cada tranca foi tirada à vez numa cópia da proposta e a prova falhou de todas as vezes (as provas mordem).
+4. **(06/12) Prémio pago e o pedido reembolsado ou cancelado depois; ou muitos convites da mesma pessoa.**
+   Fechado por: lista "Prémios a retirar" no funil e "Retirar prémio" pela função oficial (cada crédito uma vez;
+   retirar outra vez não tira nada; o convite continua `pago`, ninguém volta a ser pago por ele) e a revisão a partir
+   de 5 convites pagos (a aprovação fica escrita e não fura tetos nem o antifraude).
+   Prova local: `prova_a2_correcoes.sql`, secções K1 (revisão), K2 (mesma morada) e K3 (retirar).
+
+Saída completa da prova: `docs/propostas/nota-90-2026-12-05/a2/saida_prova.txt` (160 afirmações "OK": as 74 do
+implementador, as do revisor de dinheiro — fronteiras, corridas em duas ligações e reversão — e, de 06/12, 35 das
+correções (`prova_a2_correcoes.sql`), incluindo o bloco em rollback do fim da proposta:
+`tokens de quem convida: +1000 | tokens do amigo: +1000`, 2.ª avaliação `ja_tratado`). As secções de antes correm com
+a revisão a 0, porque provam os tetos com 7 e 20 convites pagos à mesma pessoa; a K1 liga-a e prova-a. Cada tranca
+foi tirada à vez numa cópia da proposta e a prova falhou de todas as vezes (as provas mordem); a 06/12 tirou-se a
+revisão e a verificação da morada, uma de cada vez, e a prova falhou nas duas.
 
 ## 4. Riscos que ficam (para o dono saber)
 
-- **Reembolso depois de entregue:** se o pedido for reembolsado depois de o prémio ser pago, os tokens não voltam
-  sozinhos. Não há estorno automático (não foi pedido).
-- **"Mesmo cartão":** não foi feito. A base não guarda a impressão do cartão nos pedidos (só o identificador do
-  pagamento na Stripe), e para a ir buscar era preciso mexer nas funções de pagamento protegidas.
+- **Reembolso depois de entregue (06/12):** o convite aparece em "Prémios a retirar" e o admin retira os tokens com
+  um toque. **Não é automático** de propósito: a única função oficial que retira um crédito de tokens é
+  `admin_revoke_token_grant` (precisa de admin); um gatilho novo a escrever em `bora_tokens` seria mexer na zona
+  protegida dos tokens. Os tokens que a pessoa já gastou num pedido não voltam (ficam contados em "já gastos").
+- **"Mesmo cartão":** continua por fazer. Em produção (SELECT de 06/12/2026) a tabela `orders` não guarda a impressão
+  do cartão (`fingerprint`): só `payment_intent_id`. Para a ter era preciso pedi-la à Stripe dentro do
+  `stripe-webhook` ou das funções de pagamento (zona protegida). Fica para o dono decidir. Hoje: 62 dos 119 pedidos
+  entregues foram em dinheiro, 51 por MB WAY e 6 por cartão.
 - **Convite antigo pago a menos:** em produção há 1 convite (criado a 11/11/2026) pago com 100 + 100 tokens em vez de
-  1000 + 1000: duas pessoas receberam 900 tokens (4,50 €) a menos cada. Esta proposta **não** compensa (não foi
-  pedido). Se o dono quiser, faz-se pelo painel (dar tokens), 900 a cada uma.
+  1000 + 1000: duas pessoas receberam 900 tokens (4,50 €) a menos cada. **Não se compensa: decisão do Danilo.** Fica só
+  registado aqui e no e2e_log.
+- **Mesma morada pode apanhar família ou vizinhos:** dois amigos verdadeiros no mesmo prédio (menos de 50 m) não
+  contam. Para afrouxar, baixar `referral_mesma_morada_metros` no painel (0 desliga a verificação).
 - **Telemóveis repetidos hoje:** há 10 números de telemóvel que aparecem em mais de uma conta. Um amigo com um desses
   números fica "não conta" (aparece no painel com o motivo).
 - **O telemóvel não é confirmado por SMS:** a ficha aceita qualquer número com formato de telemóvel português. Quem
   quiser enganar pode criar contas com números inventados. O que trava de verdade é cada conta precisar de um pedido
-  pago e entregue de 10 € ou mais, e o teto de 20 por mês por pessoa. O aparelho também é trava fraca: uma app antiga
-  ou uma chamada direta à função de sempre não envia o aparelho.
+  pago e entregue de 10 € ou mais **numa morada diferente** da de quem convida e da dos outros amigos que já contaram,
+  o teto de 20 por mês por pessoa e, a partir de 5 convites pagos, a aprovação do admin. O aparelho também é trava
+  fraca: o identificador é criado pela app (muda ao reinstalar) e uma app antiga ou uma chamada direta à função de
+  sempre não o envia.
 - **Entrega combinada em dinheiro:** estafeta, loja e "amigo" combinados podem dar por entregue um pedido em dinheiro
   que não existiu. O check-in diário já se protege disto (não conta o pedido que o próprio marcou entregue); este
   prémio não tem essa trava. **Recomendação do revisor:** ligar o "Teto geral do mês" (por exemplo 30000 = 300 €)
@@ -147,7 +179,38 @@ mexer nas definições; e, tirado tudo, o programa antigo continua a registar e 
 ## 6. Ordem para pôr a funcionar
 
 1. O dono aplica a proposta (corre uma vez; pode correr duas, é idempotente). A partir daqui o programa de código paga
-   1000 + 1000 com tetos.
-2. Publicar a app (o CI compila o pacote novo do Android) e a página `boraguarda.com/c/<código>` no repositório do
-   site.
+   1000 + 1000 com tetos, revisão a partir de 5 e a verificação da morada.
+2. Publicar a app (06/12: **sem pacote Android novo**; o `app_links` já vinha com o `supabase_flutter`, na mesma
+   versão) e a página `boraguarda.com/c/<código>` no repositório do site (ver "Como publicar a página", abaixo).
 3. Só depois, ligar `feature_convite_link` no painel.
+
+## 7. Porque saiu o pacote Android `play_install_referrer` (06/12/2026)
+
+O pacote (0.5.0) é só Kotlin, sem bibliotecas nativas `.so`, e pede minSdk 16. Mas o `build.gradle` dele traz no
+`buildscript` o Android Gradle Plugin **8.13.0** e o Kotlin 2.2.10, enquanto a app compila com o AGP **8.9.1** e o
+Kotlin 2.3.10; e nunca foi compilado no CI de produção (aqui não há SDK Android para o provar). Um erro aí partia a
+compilação Android que publica nas 3. Por isso saiu e o convite faz-se **sem ele, com o código no link**:
+
+- a página `boraguarda.com/c/<código>` mostra o código em grande; o botão copia-o e abre a loja de apps; "Já tenho a
+  app" abre a app com `pt.boraapp.bora://convite/<código>` (Android: `intent-filter` novo no `AndroidManifest.xml`;
+  iPhone: o esquema `pt.boraapp.bora` já estava no `Info.plist`);
+- a app guarda o código que chegou pelo link até a conta ser criada; no registo o campo "Tens um convite?" aparece já
+  preenchido (pelo link, ou lido da área de transferência no iPhone e no Android, só se tiver o formato
+  `BORA-XXX-XXXX`); a pessoa também pode colar ou escrever o código à mão;
+- rede lenta (correção do revisor): o código fica guardado no aparelho até o servidor responder; tenta outra vez com
+  espera crescente (2 s, 5 s, 15 s, 30 s), no arranque da app com a conta aberta e sempre que alguém entra na conta.
+  Só se esquece com uma resposta certa (aplicado ou recusado).
+
+## 8. Como publicar a página do convite (repositório bora-site) — fica para a Claude.ai
+
+Os ficheiros estão prontos em `docs/propostas/nota-90-2026-12-05/a2/site/` (teste: `node --test
+docs/propostas/nota-90-2026-12-05/a2/site/convite.test.js`, 12 verdes).
+
+1. Copiar a pasta `site/c/` (`index.html` + `convite.js`) para a raiz do repositório `bora-site`, em `c/`.
+2. Fazer com que qualquer `/c/<código>` sirva `c/index.html` com resposta 200: em Cloudflare Pages/Netlify juntar as
+   linhas de `site/_redirects.exemplo` ao `_redirects` do site; noutro alojamento, a regra equivalente.
+3. Na página, antes do `<script src="/c/convite.js">`, pôr `window.BORA_CONFIG = { supabaseUrl, supabaseKey }` com a
+   configuração **pública** que o site já usa (nunca escrever chaves no ficheiro do convite).
+4. Publicar o site e abrir `https://boraguarda.com/c/TESTE-123` num telemóvel: tem de mostrar a página (sem prémio,
+   enquanto o convite estiver desligado) e o botão para a loja de apps.
+5. Só faz efeito com a proposta aplicada e `feature_convite_link` ligado.

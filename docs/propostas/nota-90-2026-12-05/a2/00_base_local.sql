@@ -294,7 +294,9 @@ create table public.orders (
   payment_method text, payment_status text, refund_status text, refunded_at timestamptz,
   cancelled_at timestamptz, is_test_order boolean default false,
   customer_total numeric, final_total numeric, total numeric,
-  delivered_at timestamptz, created_at timestamptz default now());
+  delivered_at timestamptz, created_at timestamptz default now(),
+  -- 06/12/2026 (correções do revisor): a morada de entrega, para o antifraude
+  dropoff_lat numeric, dropoff_lng numeric, dropoff_address text);
 
 create table public.order_lifecycle_errors (
   id bigint generated always as identity primary key,
@@ -348,6 +350,31 @@ END;
 $function$;
 revoke all on function public.add_tokens(uuid, text, integer, text) from public, anon, authenticated;
 grant execute on function public.add_tokens(uuid, text, integer, text) to service_role;
+
+-- 06/12/2026 (correções do revisor): a função OFICIAL que retira um crédito de
+-- tokens (painel), cópia fiel de produção (md5 conferido em prova_a2_revisor.sql).
+CREATE OR REPLACE FUNCTION public.admin_revoke_token_grant(p_token_id uuid, p_reason text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE v_admin RECORD; v_grant RECORD;
+BEGIN
+  SELECT admin_id, admin_email INTO v_admin FROM public._admin_op_guard();
+  IF p_reason IS NULL OR length(trim(p_reason)) < 3 THEN RAISE EXCEPTION 'reason required'; END IF;
+  SELECT id, user_id, role, amount, is_used INTO v_grant FROM public.bora_tokens WHERE id = p_token_id;
+  IF NOT FOUND THEN RAISE EXCEPTION 'grant not found'; END IF;
+  IF v_grant.is_used THEN RAISE EXCEPTION 'already revoked/used'; END IF;
+  UPDATE public.bora_tokens SET is_used = true, used_at = now() WHERE id = p_token_id;
+  INSERT INTO public.admin_audit_log (admin_id, admin_email, action, entity_type, entity_id, details)
+  VALUES (v_admin.admin_id, v_admin.admin_email, 'tokens_revoke', 'user', v_grant.user_id,
+    jsonb_build_object('token_id', p_token_id, 'amount', v_grant.amount, 'role', v_grant.role, 'reason', trim(p_reason)));
+  RETURN jsonb_build_object('success', true, 'token_id', p_token_id, 'amount', v_grant.amount, 'user_id', v_grant.user_id);
+END;
+$function$;
+revoke all on function public.admin_revoke_token_grant(uuid, text) from public, anon;
+grant execute on function public.admin_revoke_token_grant(uuid, text) to authenticated, service_role;
 
 create table public.link_clicks (
   id uuid primary key default gen_random_uuid(), created_at timestamptz not null default now(),

@@ -2,10 +2,13 @@
 // nota-90 · Adendo 2 (05/12/2026). Sem dependências e SEM chaves neste ficheiro.
 //
 // O que faz:
-//  - iPhone  → App Store (antes mostra o código em grande, com botão de copiar:
-//              a app lê-o da área de transferência no registo);
-//  - Android → Play Store, com o código no "referrer" (a app lê-o ao abrir);
+//  - telemóvel (iPhone e Android) → mostra o código em grande. O botão
+//    principal copia-o e abre a loja de apps (a app lê-o da área de
+//    transferência no registo, ou a pessoa cola-o); "Já tenho a app" abre a
+//    app com pt.boraapp.bora://convite/<código> (a app guarda-o sozinha);
 //  - computador → app.boraguarda.com/?c=<código>.
+//  06/12/2026: o código viaja SÓ no link. Saiu o "referrer" da Play Store (o
+//  pacote Android que o lia nunca tinha sido compilado em produção).
 //  - Diz ao servidor que o link foi aberto (código, plataforma e dia; nada de
 //    dados pessoais) e mostra só o PRIMEIRO nome de quem convidou.
 //
@@ -19,6 +22,7 @@
   var PLAY = 'https://play.google.com/store/apps/details?id=pt.boraapp.bora';
   var APP_STORE = 'https://apps.apple.com/app/id6809954739';
   var WEB = 'https://app.boraguarda.com/';
+  var APP = 'pt.boraapp.bora://convite/';
 
   // A mesma forma que a app e o servidor aceitam.
   function normalizarCodigo(texto) {
@@ -61,14 +65,18 @@
     var codigo = normalizarCodigo(pedido && pedido.codigo);
     var loja = normalizarLoja(pedido && pedido.loja);
     if (plataforma === 'ios') return APP_STORE;
-    if (plataforma === 'android') {
-      if (!codigo) return PLAY;
-      var referrer = 'convite=' + codigo + (loja ? '&loja=' + loja : '');
-      return PLAY + '&referrer=' + encodeURIComponent(referrer);
-    }
+    if (plataforma === 'android') return PLAY;
     if (!codigo) return WEB;
     return WEB + '?c=' + encodeURIComponent(codigo) +
       (loja ? '&loja=' + encodeURIComponent(loja) : '');
+  }
+
+  // O link que abre a app já instalada (telemóvel). Sem código válido, nada.
+  function linkDaApp(pedido) {
+    var codigo = normalizarCodigo(pedido && pedido.codigo);
+    if (!codigo) return null;
+    var loja = normalizarLoja(pedido && pedido.loja);
+    return APP + encodeURIComponent(codigo) + (loja ? '?loja=' + encodeURIComponent(loja) : '');
   }
 
   // 500 → "5,00 €".
@@ -100,7 +108,7 @@
     var botao = plataforma === 'ios'
       ? 'Copiar o código e abrir a App Store'
       : plataforma === 'android'
-        ? 'Abrir na Play Store'
+        ? (valido ? 'Copiar o código e abrir a Play Store' : 'Abrir na Play Store')
         : 'Abrir a Bora';
     return { titulo: titulo, oferta: oferta, botao: botao, comConvite: valido };
   }
@@ -111,6 +119,7 @@
     plataformaDe: plataformaDe,
     lerPedido: lerPedido,
     destino: destino,
+    linkDaApp: linkDaApp,
     euros: euros,
     primeiroNome: primeiroNome,
     textos: textos,
@@ -169,11 +178,18 @@
       el('oferta').textContent = t.oferta;
       botao.textContent = t.botao;
 
-      // iPhone: o código em grande e o botão copia-o antes de ir à App Store
-      // (a app lê-o no registo). Sem convite válido, vai direto.
-      if (plataforma === 'ios' && pedido.codigo && (t.comConvite || resposta === null)) {
+      // Telemóvel: o código em grande; o botão copia-o antes de ir à loja de
+      // apps (a app lê-o no registo) e "Já tenho a app" abre a app com ele.
+      // Sem convite válido, vai direto.
+      var movel = plataforma === 'ios' || plataforma === 'android';
+      if (movel && pedido.codigo && (t.comConvite || resposta === null)) {
         el('codigo').textContent = pedido.codigo;
         el('bloco-codigo').hidden = false;
+        var jaTenho = el('ja-tenho');
+        if (jaTenho) {
+          jaTenho.setAttribute('href', linkDaApp(pedido));
+          jaTenho.hidden = false;
+        }
         botao.addEventListener('click', function (ev) {
           ev.preventDefault();
           copiar(pedido.codigo).then(function (ok) {
@@ -185,7 +201,7 @@
         });
         return;
       }
-      // Android e computador: segue sozinho; o botão fica para quem preferir.
+      // Computador (ou sem convite): segue sozinho; o botão fica para quem preferir.
       setTimeout(function () { raiz.location.replace(para); }, 900);
     });
   }

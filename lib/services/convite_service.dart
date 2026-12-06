@@ -2,14 +2,21 @@
 //
 // Três coisas, todas trocáveis nos testes:
 //  - [ConviteApi]: as chamadas ao servidor (regras, estado, aplicar);
-//  - [LeitorReferrer]: o referrer da Play Store (só Android);
+//  - [FonteLinks]: os links que abrem a app no telemóvel (deep link
+//    `pt.boraapp.bora://convite/<código>`); a verdadeira é [FonteLinksApp];
 //  - [ConviteEntrada]: o código que chegou por link fica guardado no aparelho
-//    até a pessoa criar conta, e é aplicado sozinho nesse momento.
+//    até ser aplicado: no registo, ou sozinho com a conta aberta, tentando
+//    outra vez com espera crescente quando a rede falha (correção do revisor,
+//    06/12/2026). Só se esquece com uma resposta certa do servidor.
+//
+// 06/12/2026: sem o pacote play_install_referrer (risco para a compilação
+// Android de produção, nunca tinha sido compilado). O código vai no link.
 //
 // Nada aqui decide dinheiro: quem paga, quanto e quando é o servidor.
 
 import 'dart:async';
 
+import 'package:app_links/app_links.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -81,7 +88,8 @@ class SupabaseConviteApi implements ConviteApi {
         'p_origem': origem.servidor,
       }).timeout(_espera);
       if (r is Map && r['ok'] == true) return ResultadoConvite.aplicado;
-      return ResultadoConvite.deMotivo(r is Map ? r['motivo'] as String? : null);
+      return ResultadoConvite.deMotivo(
+          r is Map ? r['motivo'] as String? : null);
     } catch (e) {
       debugPrint('[Convite] convite_aplicar falhou: $e');
       return ResultadoConvite.erro;
@@ -89,11 +97,28 @@ class SupabaseConviteApi implements ConviteApi {
   }
 }
 
-/// Quem lê o referrer de instalação da Play Store. Só existe no Android; a
-/// implementação a sério está em `convite_referrer_play.dart`.
-abstract class LeitorReferrer {
-  /// O texto do referrer, ou `null` se não houver. Pode lançar.
-  Future<String?> ler();
+/// Os links que abrem a app no telemóvel (o da página do convite).
+abstract class FonteLinks {
+  /// O link com que a app foi aberta, se houver. Pode lançar.
+  Future<Uri?> inicial();
+
+  /// Os links que chegam com a app já aberta.
+  Stream<Uri> novos();
+}
+
+/// A fonte verdadeira: o `app_links` que o `supabase_flutter` já traz (o
+/// mesmo pacote nativo que a recuperação da palavra-passe usa; nada novo para
+/// compilar).
+class FonteLinksApp implements FonteLinks {
+  FonteLinksApp();
+
+  final AppLinks _links = AppLinks();
+
+  @override
+  Future<Uri?> inicial() => _links.getInitialLink();
+
+  @override
+  Stream<Uri> novos() => _links.uriLinkStream;
 }
 
 /// Um convite à espera de a pessoa criar conta.
@@ -112,7 +137,8 @@ class ConviteEntrada {
     Future<bool> Function()? ligado,
   })  : _api = api,
         _ligado = ligado ??
-            (() => InterruptoresApp.instance.ligado(InterruptoresApp.conviteLink));
+            (() =>
+                InterruptoresApp.instance.ligado(InterruptoresApp.conviteLink));
 
   /// A instância da app. Os testes trocam-na e repõem-na.
   static ConviteEntrada instance = ConviteEntrada();
@@ -125,8 +151,19 @@ class ConviteEntrada {
   static const _kCodigo = 'bora_app.convite.codigo';
   static const _kOrigem = 'bora_app.convite.origem';
   static const _kLoja = 'bora_app.convite.loja';
-  static const _kReferrerLido = 'bora_app.convite.referrer_lido';
   static const _kAparelho = 'bora_app.convite.aparelho';
+
+  /// Esperas entre tentativas de aplicar o convite guardado quando o servidor
+  /// não responde (rede lenta): crescem; no fim o código continua guardado e
+  /// volta a tentar-se no próximo arranque ou na próxima entrada na conta.
+  static const List<Duration> esperasPadrao = <Duration>[
+    Duration(seconds: 2),
+    Duration(seconds: 5),
+    Duration(seconds: 15),
+    Duration(seconds: 30),
+  ];
+
+  bool _aplicando = false;
 
   /// O convite por link está ligado no painel? Nunca lança.
   Future<bool> ligado() async {
@@ -137,12 +174,14 @@ class ConviteEntrada {
     }
   }
 
-  /// No arranque da app: lê o código que veio no endereço (web) ou no
-  /// referrer da Play Store (Android, lido UMA vez por instalação).
+  /// No arranque da app na WEB: lê o código que veio no endereço
+  /// (`app.boraguarda.com/?c=<código>`). No telemóvel o código chega pelo link
+  /// que abre a app ([ouvirLinks]).
   ///
   /// - sem conta: fica guardado no aparelho até a pessoa criar conta;
-  /// - com conta ([temConta]): pede-se logo ao servidor, que é quem decide
-  ///   (conta com pedidos entregues não entra; o próprio código também não);
+  /// - com conta ([temConta]): fica guardado e pede-se logo ao servidor, que
+  ///   é quem decide (conta com pedidos entregues não entra; o próprio código
+  ///   também não); sem rede, tenta outra vez com espera crescente;
   /// - código sem formato de código: não se guarda nem se pede nada.
   ///
   /// Nunca lança; devolve o que ficou guardado.
@@ -151,42 +190,114 @@ class ConviteEntrada {
     required TargetPlatform plataforma,
     required bool temConta,
     Uri? url,
-    LeitorReferrer? leitor,
+    List<Duration> esperas = esperasPadrao,
   }) async {
+    if (!naWeb) return pendente();
+    return _tratar(ConviteLido.daUrl(url), OrigemConvite.linkWeb,
+        temConta: temConta, esperas: esperas);
+  }
+
+  /// Um link que abriu a app no telemóvel (`pt.boraapp.bora://convite/...`).
+  /// Outros links (recuperar a palavra-passe) são ignorados. Nunca lança.
+  Future<ConvitePendente?> capturarLink(
+    Uri? uri, {
+    required TargetPlatform plataforma,
+    required bool temConta,
+    List<Duration> esperas = esperasPadrao,
+  }) {
+    return _tratar(
+        ConviteLido.doLinkDaApp(uri),
+        plataforma == TargetPlatform.iOS
+            ? OrigemConvite.linkIos
+            : OrigemConvite.linkAndroid,
+        temConta: temConta,
+        esperas: esperas);
+  }
+
+  /// No telemóvel: o link com que a app abriu e os que chegarem depois.
+  /// Devolve a subscrição (para os testes a fecharem). Nunca lança.
+  StreamSubscription<Uri>? ouvirLinks({
+    required FonteLinks fonte,
+    required TargetPlatform plataforma,
+    required bool Function() temConta,
+    List<Duration> esperas = esperasPadrao,
+  }) {
+    Future<void> tratar(Uri? uri) async {
+      if (ConviteLido.doLinkDaApp(uri) == null) return;
+      await capturarLink(uri,
+          plataforma: plataforma, temConta: temConta(), esperas: esperas);
+    }
+
     try {
-      final prefs = await SharedPreferences.getInstance();
-      ConviteLido? lido;
-      var origem = OrigemConvite.linkWeb;
-      if (naWeb) {
-        lido = ConviteLido.daUrl(url);
-      } else if (plataforma == TargetPlatform.android &&
-          leitor != null &&
-          prefs.getBool(_kReferrerLido) != true) {
-        String? texto;
-        try {
-          texto = await leitor.ler().timeout(const Duration(seconds: 8));
-        } catch (e) {
-          // Sem Play Store, sem rede: tenta-se outra vez no próximo arranque.
-          debugPrint('[Convite] referrer não se leu: $e');
-          return pendente();
-        }
-        await prefs.setBool(_kReferrerLido, true);
-        lido = ConviteLido.doReferrer(texto);
-        origem = OrigemConvite.linkAndroid;
-      }
+      unawaited(fonte.inicial().then(tratar).catchError((Object e) {
+        debugPrint('[Convite] link inicial falhou: $e');
+      }));
+      return fonte.novos().listen(
+            (uri) => unawaited(tratar(uri)),
+            onError: (Object e) => debugPrint('[Convite] link falhou: $e'),
+          );
+    } catch (e) {
+      debugPrint('[Convite] ouvir links falhou: $e');
+      return null;
+    }
+  }
+
+  Future<ConvitePendente?> _tratar(ConviteLido? lido, OrigemConvite origem,
+      {required bool temConta, required List<Duration> esperas}) async {
+    try {
       if (lido != null) {
-        if (temConta) {
-          await _api.aplicar(lido.codigo,
-              aparelho: await aparelho(), origem: origem);
-        } else {
-          await _guardar(prefs, lido, origem);
-        }
+        final prefs = await SharedPreferences.getInstance();
+        await _guardar(prefs, lido, origem);
+        if (temConta) await aplicarPendente(esperas: esperas);
       }
     } catch (e) {
       debugPrint('[Convite] capturar falhou: $e');
     }
     return pendente();
   }
+
+  /// Aplica o convite guardado à conta com sessão (arranque com conta aberta,
+  /// entrada na conta, link aberto com conta). Com o interruptor desligado
+  /// não faz nada (o código fica guardado). Sem resposta do servidor tenta
+  /// outra vez depois de cada espera de [esperas]; só esquece o código com
+  /// uma resposta certa (aplicado, recusado). Devolve `null` se não havia
+  /// nada para aplicar ou se já está a aplicar. Nunca lança.
+  ///
+  /// [atraso]: espera antes de começar. Na entrada na conta dá tempo ao ecrã
+  /// de registo de aplicar ele o código (e dizer o resultado à pessoa); se o
+  /// aplicar, o código já não está guardado e aqui não se faz nada.
+  Future<ResultadoConvite?> aplicarPendente(
+      {List<Duration> esperas = esperasPadrao,
+      Duration atraso = Duration.zero}) async {
+    if (_aplicando) return null;
+    _aplicando = true;
+    try {
+      if (atraso > Duration.zero) await Future<void>.delayed(atraso);
+      final p = await pendente();
+      if (p == null || !await ligado()) return null;
+      var r = ResultadoConvite.erro;
+      for (var tentativa = 0;; tentativa++) {
+        r = await _api.aplicar(p.codigo,
+            aparelho: await aparelho(), origem: p.origem);
+        if (_definitivo(r)) {
+          await esquecer();
+          return r;
+        }
+        if (tentativa >= esperas.length) return r;
+        await Future<void>.delayed(esperas[tentativa]);
+      }
+    } catch (e) {
+      debugPrint('[Convite] aplicar o guardado falhou: $e');
+      return ResultadoConvite.erro;
+    } finally {
+      _aplicando = false;
+    }
+  }
+
+  /// Resposta certa do servidor: o código já não precisa de ficar guardado.
+  /// "Desligado" não é: o código espera que o convite volte a ser ligado.
+  static bool _definitivo(ResultadoConvite r) =>
+      r != ResultadoConvite.erro && r != ResultadoConvite.desligado;
 
   Future<void> _guardar(
       SharedPreferences prefs, ConviteLido lido, OrigemConvite origem) async {
@@ -240,13 +351,35 @@ class ConviteEntrada {
   }
 
   /// Ao criar conta com um código (escrito, do link ou colado): aplica-o pelo
-  /// caminho novo e esquece o que estava guardado. Nunca lança.
+  /// caminho novo, com poucas tentativas curtas (a pessoa está à espera no
+  /// ecrã). Se o servidor não responder, o código fica GUARDADO e
+  /// [aplicarPendente] volta a tentar sozinho (no arranque ou na entrada na
+  /// conta). Com resposta certa, esquece o que estava guardado. Nunca lança.
   Future<ResultadoConvite> aplicarNoRegisto(String codigo,
-      {OrigemConvite origem = OrigemConvite.codigo}) async {
+      {OrigemConvite origem = OrigemConvite.codigo,
+      List<Duration> esperas = const <Duration>[
+        Duration(seconds: 1),
+        Duration(seconds: 3),
+      ]}) async {
     final c = CodigoConvite.normalizar(codigo);
     if (c == null) return ResultadoConvite.codigoInvalido;
-    final r = await _api.aplicar(c, aparelho: await aparelho(), origem: origem);
-    if (r != ResultadoConvite.erro) await esquecer();
+    var r = ResultadoConvite.erro;
+    for (var tentativa = 0;; tentativa++) {
+      r = await _api.aplicar(c, aparelho: await aparelho(), origem: origem);
+      if (_definitivo(r) || tentativa >= esperas.length) break;
+      await Future<void>.delayed(esperas[tentativa]);
+    }
+    try {
+      if (_definitivo(r)) {
+        await esquecer();
+      } else {
+        final antes = await pendente();
+        await _guardar(
+            await SharedPreferences.getInstance(),
+            ConviteLido(c, loja: antes?.codigo == c ? antes!.loja : null),
+            origem);
+      }
+    } catch (_) {}
     return r;
   }
 }

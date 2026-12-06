@@ -1,4 +1,3 @@
-NOTICE:  database "prova_a2" does not exist, skipping
 == ANTES da PROPOSTA (a função de produção)
 
 
@@ -8,6 +7,7 @@ t
 
 OK  contraprova: num pedido de 25 € a função de produção paga 100 + 100 tokens (0,50 € + 0,50 €), em vez de 1000 + 1000
 == PROPOSTA, 1.a vez
+NOTICE:  constraint "referral_invites_premio_estado_check" of relation "referral_invites" does not exist, skipping
 NOTICE:  policy "referral_antifraude_select_admin" for relation "public.referral_antifraude" does not exist, skipping
 NOTICE:  policy "referral_aparelhos_select_admin" for relation "public.referral_aparelhos" does not exist, skipping
 == PROPOSTA, 2.a vez (idempotente)
@@ -17,6 +17,9 @@ NOTICE:  column "premio_pedido_id" of relation "referral_invites" already exists
 NOTICE:  column "premio_tokens_referrer" of relation "referral_invites" already exists, skipping
 NOTICE:  column "premio_tokens_invited" of relation "referral_invites" already exists, skipping
 NOTICE:  column "premio_avaliado_at" of relation "referral_invites" already exists, skipping
+NOTICE:  column "premio_aprovado_at" of relation "referral_invites" already exists, skipping
+NOTICE:  column "premio_retirado_at" of relation "referral_invites" already exists, skipping
+NOTICE:  column "premio_retirado_detalhe" of relation "referral_invites" already exists, skipping
 NOTICE:  relation "uq_referral_invites_invited_ativo" already exists, skipping
 NOTICE:  relation "uq_referral_invites_invited_pago" already exists, skipping
 NOTICE:  relation "idx_referral_invites_pagos" already exists, skipping
@@ -26,6 +29,8 @@ NOTICE:  relation "uq_referral_antifraude_aparelho" already exists, skipping
 NOTICE:  relation "idx_referral_antifraude_aparelho" already exists, skipping
 NOTICE:  relation "referral_aparelhos" already exists, skipping
 NOTICE:  relation "idx_referral_aparelhos_user" already exists, skipping
+== correções: valores com que nascem a revisão (5) e a morada (50 m)
+OK  referral_revisao_acima_de nasce 5 e referral_mesma_morada_metros nasce 50 (a revisão fica a 0 até à secção K1)
 == afirmacoes
 
 
@@ -307,29 +312,110 @@ signed_up
 t
 
 OK  REVERTER (só as funções): o programa volta ao que era em produção, com o erro conhecido (100 + 100 tokens)
-psql:/tmp/tmp.XXXX:137: NOTICE:  column "premio_estado" of relation "referral_invites" already exists, skipping
-psql:/tmp/tmp.XXXX:137: NOTICE:  column "premio_motivo" of relation "referral_invites" already exists, skipping
-psql:/tmp/tmp.XXXX:137: NOTICE:  column "premio_pedido_id" of relation "referral_invites" already exists, skipping
-psql:/tmp/tmp.XXXX:137: NOTICE:  column "premio_tokens_referrer" of relation "referral_invites" already exists, skipping
-psql:/tmp/tmp.XXXX:137: NOTICE:  column "premio_tokens_invited" of relation "referral_invites" already exists, skipping
-psql:/tmp/tmp.XXXX:137: NOTICE:  column "premio_avaliado_at" of relation "referral_invites" already exists, skipping
-psql:/tmp/tmp.XXXX:167: NOTICE:  relation "uq_referral_invites_invited_ativo" already exists, skipping
-psql:/tmp/tmp.XXXX:170: NOTICE:  relation "uq_referral_invites_invited_pago" already exists, skipping
-psql:/tmp/tmp.XXXX:173: NOTICE:  relation "idx_referral_invites_pagos" already exists, skipping
-psql:/tmp/tmp.XXXX:186: NOTICE:  relation "referral_antifraude" already exists, skipping
-psql:/tmp/tmp.XXXX:189: NOTICE:  relation "uq_referral_antifraude_telemovel" already exists, skipping
-psql:/tmp/tmp.XXXX:191: NOTICE:  relation "uq_referral_antifraude_aparelho" already exists, skipping
-psql:/tmp/tmp.XXXX:193: NOTICE:  relation "idx_referral_antifraude_aparelho" already exists, skipping
-psql:/tmp/tmp.XXXX:200: NOTICE:  relation "referral_aparelhos" already exists, skipping
-psql:/tmp/tmp.XXXX:201: NOTICE:  relation "idx_referral_aparelhos_user" already exists, skipping
+psql:/tmp/tmp.p73kL8VFgL:169: NOTICE:  column "premio_estado" of relation "referral_invites" already exists, skipping
+psql:/tmp/tmp.p73kL8VFgL:169: NOTICE:  column "premio_motivo" of relation "referral_invites" already exists, skipping
+psql:/tmp/tmp.p73kL8VFgL:169: NOTICE:  column "premio_pedido_id" of relation "referral_invites" already exists, skipping
+psql:/tmp/tmp.p73kL8VFgL:169: NOTICE:  column "premio_tokens_referrer" of relation "referral_invites" already exists, skipping
+psql:/tmp/tmp.p73kL8VFgL:169: NOTICE:  column "premio_tokens_invited" of relation "referral_invites" already exists, skipping
+psql:/tmp/tmp.p73kL8VFgL:169: NOTICE:  column "premio_avaliado_at" of relation "referral_invites" already exists, skipping
+psql:/tmp/tmp.p73kL8VFgL:169: NOTICE:  column "premio_aprovado_at" of relation "referral_invites" already exists, skipping
+psql:/tmp/tmp.p73kL8VFgL:169: NOTICE:  column "premio_retirado_at" of relation "referral_invites" already exists, skipping
+psql:/tmp/tmp.p73kL8VFgL:169: NOTICE:  column "premio_retirado_detalhe" of relation "referral_invites" already exists, skipping
+psql:/tmp/tmp.p73kL8VFgL:194: NOTICE:  relation "uq_referral_invites_invited_ativo" already exists, skipping
+psql:/tmp/tmp.p73kL8VFgL:197: NOTICE:  relation "uq_referral_invites_invited_pago" already exists, skipping
+psql:/tmp/tmp.p73kL8VFgL:200: NOTICE:  relation "idx_referral_invites_pagos" already exists, skipping
+psql:/tmp/tmp.p73kL8VFgL:213: NOTICE:  relation "referral_antifraude" already exists, skipping
+psql:/tmp/tmp.p73kL8VFgL:216: NOTICE:  relation "uq_referral_antifraude_telemovel" already exists, skipping
+psql:/tmp/tmp.p73kL8VFgL:218: NOTICE:  relation "uq_referral_antifraude_aparelho" already exists, skipping
+psql:/tmp/tmp.p73kL8VFgL:220: NOTICE:  relation "idx_referral_antifraude_aparelho" already exists, skipping
+psql:/tmp/tmp.p73kL8VFgL:227: NOTICE:  relation "referral_aparelhos" already exists, skipping
+psql:/tmp/tmp.p73kL8VFgL:228: NOTICE:  relation "idx_referral_aparelhos_user" already exists, skipping
 OK  aplicar outra vez a PROPOSTA não mexe nas definições que já lá estavam (o interruptor continua como o admin o deixou)
 
 OK  o amigo 92 regista-se pelo caminho novo
 
 OK  PROPOSTA aplicada outra vez depois do REVERTER: volta a pagar 1000 + 1000, com as travas
+== CORREÇÕES DO REVISOR (06/12/2026): revisão acima de N, mesma morada, retirar o prémio
+== K0. a função oficial que retira tokens é a de produção, letra a letra
+OK  admin_revoke_token_grant: igual à de produção (md5 de pg_get_functiondef, SELECT de 06/12/2026)
+OK  anónimo não chama aprovar nem retirar (42501)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+== K1. EM REVISÃO acima de N convites pagos à mesma pessoa
+
+OK  os amigos 201 a 206 do Zé registam-se
+
+
+OK  com N = 2, os 2 primeiros convites do Zé pagam sozinhos
+
+OK  o 3.º fica EM REVISÃO: nem um token a ninguém
+OK  no ecrã do Zé o convite em revisão aparece como "à espera" (o cliente não vê a palavra revisão)
+OK  um cliente não aprova (42501)
+OK  o admin tem de escrever o motivo
+OK  "Reavaliar" não tira a revisão: continua EM REVISÃO
+
+OK  um 2.º pedido entregue do amigo também não paga enquanto está em revisão
+OK  o admin aprova com motivo: paga 1000 + 1000 uma vez, fica escrito quem aprovou e fica na auditoria
+OK  aprovar outra vez não paga outra vez
+
+OK  o 4.º fica em revisão
+
+OK  aprovado mas com o teto do mês cheio (3): fica À ESPERA, a aprovação não fura o teto
+
+OK  teto reposto (20): reavaliar paga, porque a aprovação ficou guardada
+
+
+OK  revisão a 0 (desligada): paga sozinho, como antes
+
+
+OK  sem a definição da revisão não paga (fica à espera, como as outras definições)
+
+== K2. a MESMA MORADA de entrega não conta
+OK  as amigas 211 a 217 da Lia registam-se
+
+
+OK  pedido do amigo entregue a ~20 m de onde a Lia recebe: não conta, ninguém recebe
+
+OK  pedido a ~550 m: paga 1000 + 1000
+
+OK  pedido a ~30 m de onde outro amigo que já contou recebeu o prémio: não conta
+
+OK  sem coordenadas, a mesma morada escrita com outras maiúsculas e pontuação: não conta
+OK  morada curta demais, sem morada ou verificação a 0: não é "o mesmo sítio"
+
+
+OK  com a morada a 0 (não verifica), o mesmo pedido paga
+
+== K3. RETIRAR O PRÉMIO quando o pedido do prémio é reembolsado ou cancelado
+OK  o funil do admin mostra o convite da 212 na lista "a retirar"
+OK  um cliente não retira prémios (42501)
+OK  o admin tem de escrever o motivo
+OK  o admin retira: saem 1000 da Lia e 1000 da amiga (os créditos do convite, nem um token a mais)
+OK  foi pela função oficial (2 linhas "tokens_revoke" na auditoria) e a retirada fica registada
+OK  o convite continua "pago" (não volta a pagar), fica marcado como retirado e sai da lista
+OK  retirar outra vez não tira mais nada
+
+OK  um pedido novo da amiga 212 não volta a pagar o prémio retirado
+OK  pedido cancelado com os tokens da amiga já gastos: retira os 1000 da Lia e conta os 1000 gastos para o dono decidir
+OK  o funil conta 2 prémios retirados e 0 em revisão
+
+FIM (correções): todas as afirmações passaram
 == bloco PROVA EM ROLLBACK do fim da PROPOSTA (descomentado, tal como o dono o correria)
 RESULT 1.a={"estado": "pago", "tokens_amigo": 1000, "tokens_convida": 1000} | 2.a={"estado": "ignorado", "motivo": "ja_tratado"} | pedido de teste={"estado": "ignorado", "motivo": "pedido_de_teste"} | tokens de quem convida: +1000 | tokens do amigo: +1000
-OK  o bloco em rollback não deixou nada escrito (linhas de tokens/convites/antifraude: 87/58/56 antes, 87/58/56 depois)
+OK  o bloco em rollback não deixou nada escrito (linhas de tokens/convites/antifraude: 101/71/69 antes, 101/71/69 depois)
 == REVISOR: REVERTER com a parte opcional (tirar tudo)
 OK  REVERTER (com a parte opcional): saem as funções, tabelas, colunas e definições novas; as 5 definições antigas ficam
 

@@ -5,12 +5,20 @@
 // existia), o funil (cliques → contas criadas → primeiros pedidos → tokens
 // pagos) por pessoa, e os convites que não foram pagos, com o motivo.
 //
-// Não há fila de aprovação: quem decide é o servidor. "Reavaliar" só pede ao
-// servidor que olhe outra vez para um convite em espera, com as mesmas regras
-// e os mesmos tetos.
+// Quem decide é o servidor. "Reavaliar" só pede ao servidor que olhe outra
+// vez para um convite em espera, com as mesmas regras e os mesmos tetos.
+//
+// Correções do revisor (06/12/2026):
+//  - EM REVISÃO: a partir de N convites pagos à mesma pessoa, cada convite
+//    novo dela só é pago com "Aprovar" (com motivo; não fura tetos);
+//  - PRÊMIOS A RETIRAR: o pedido que deu o prêmio foi reembolsado ou
+//    cancelado depois; "Retirar prêmio" tira os tokens pela função oficial
+//    `admin_revoke_token_grant` (o que o cliente já gastou fica contado);
+//  - EXPORTAR: o funil por pessoa e os convites a acompanhar, em CSV.
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../services/admin_export_service.dart';
 import '../../services/definicoes_publicas.dart';
 import '../../utils/euros.dart';
 import '_admin_rpc_errors.dart';
@@ -40,18 +48,27 @@ const List<ValorConvite> kValoresConvite = [
       emCentavos: true),
   ValorConvite('referral_invite_expires_days', 'Validade do convite (dias)',
       'Dias que o amigo tem para receber o 1º pedido depois de criar a conta.'),
-  ValorConvite('referral_max_pagos_mes_por_pessoa',
+  ValorConvite(
+      'referral_max_pagos_mes_por_pessoa',
       'Teto por pessoa (convites pagos por mês)',
       'Depois desse número, os convites da pessoa ficam em espera. Com 0, nenhum convite é pago (todos ficam em espera).'),
   ValorConvite('referral_teto_global_mes_cents', 'Teto geral do mês',
       'Em centavos, somando todo mundo. 0 = sem teto geral.',
       emCentavos: true),
-  ValorConvite('referral_teto_tokens_por_premio',
+  ValorConvite(
+      'referral_teto_tokens_por_premio',
       'Trava de segurança (máximo de tokens por prêmio)',
       'Nenhum prêmio passa desse número de tokens, mesmo que o valor em centavos seja digitado errado. Para aumentar o prêmio é preciso aumentar também esta trava.'),
-  ValorConvite('referral_cliques_max_dia_por_codigo',
+  ValorConvite(
+      'referral_cliques_max_dia_por_codigo',
       'Máximo de cliques contados por código por dia',
       'Só para a contagem de cliques não ser inflada.'),
+  ValorConvite(
+      'referral_revisao_acima_de',
+      'Revisão a partir de N convites pagos',
+      'Quando a pessoa já tem esse número de convites pagos, cada convite novo dela fica em revisão até você aprovar. 0 = sem revisão.'),
+  ValorConvite('referral_mesma_morada_metros', 'Mesmo endereço (metros)',
+      'Se o 1º pedido do amigo for entregue a menos desses metros de onde quem convidou recebe pedidos (ou de outro amigo que já contou), o convite não conta. 0 = não verifica.'),
 ];
 
 /// O motivo do servidor, em português do Brasil.
@@ -75,6 +92,18 @@ String motivoConviteEmPtBr(String? motivo) {
       return 'esse celular já foi usado em outra conta';
     case 'mesmo_aparelho':
       return 'o mesmo aparelho já foi usado em outra conta';
+    case 'mesma_morada':
+      return 'o pedido do amigo foi entregue no mesmo endereço de quem convidou';
+    case 'morada_repetida':
+      return 'o pedido do amigo foi entregue no endereço de outro amigo que já contou';
+    case 'acima_de_n_convites':
+      return 'quem convidou já tem muitos convites pagos: precisa da sua aprovação';
+    case 'nao_esta_em_revisao':
+      return 'esse convite não está em revisão';
+    case 'ja_retirado':
+      return 'o prêmio desse convite já foi retirado';
+    case 'nao_foi_pago':
+      return 'esse convite não foi pago';
     case 'ja_tratado':
       return 'esse convite já foi resolvido';
     case 'convite_expirado':
@@ -110,6 +139,9 @@ class AdminConviteLinkTab extends StatefulWidget {
     this.gravarInterruptor,
     this.gravarValor,
     this.reavaliar,
+    this.aprovar,
+    this.retirarPremio,
+    this.exportar,
   });
 
   /// Por omissão, `admin_convites_funil(30)`.
@@ -127,6 +159,19 @@ class AdminConviteLinkTab extends StatefulWidget {
 
   /// Por omissão, `admin_convite_reavaliar`.
   final Future<Map<String, dynamic>> Function(String inviteId)? reavaliar;
+
+  /// Por omissão, `admin_convite_aprovar` (convite EM REVISÃO, com motivo).
+  final Future<Map<String, dynamic>> Function(String inviteId, String motivo)?
+      aprovar;
+
+  /// Por omissão, `admin_convite_retirar_premio` (com motivo).
+  final Future<Map<String, dynamic>> Function(String inviteId, String motivo)?
+      retirarPremio;
+
+  /// Por omissão, o CSV do painel ([AdminExportService]).
+  final Future<void> Function(
+          String arquivo, List<String> cabecalho, List<List<Object?>> linhas)?
+      exportar;
 
   @override
   State<AdminConviteLinkTab> createState() => _AdminConviteLinkTabState();
@@ -167,8 +212,7 @@ class _AdminConviteLinkTabState extends State<AdminConviteLinkTab> {
       _erro = null;
     });
     try {
-      final definicoes =
-          await (widget.carregarDefinicoes ?? _lerDefinicoes)();
+      final definicoes = await (widget.carregarDefinicoes ?? _lerDefinicoes)();
       final funil = await (widget.carregarFunil ?? _lerFunil)();
       if (!mounted) return;
       setState(() {
@@ -255,11 +299,13 @@ class _AdminConviteLinkTabState extends State<AdminConviteLinkTab> {
     if (ok != true || !mounted) return;
     final novo = int.tryParse(valor.text.trim());
     if (novo == null || novo < 0) {
-      setState(() => _aviso = 'O valor tem de ser um número inteiro, sem sinal.');
+      setState(
+          () => _aviso = 'O valor tem de ser um número inteiro, sem sinal.');
       return;
     }
     if (motivo.text.trim().length < 3) {
-      setState(() => _aviso = 'Sem motivo (mínimo 3 letras) não gravo o valor.');
+      setState(
+          () => _aviso = 'Sem motivo (mínimo 3 letras) não gravo o valor.');
       return;
     }
     await _fazer(() async {
@@ -295,6 +341,169 @@ class _AdminConviteLinkTabState extends State<AdminConviteLinkTab> {
         }
       });
 
+  /// Pede o motivo (obrigatório, mínimo 3 letras). `null` = cancelou.
+  Future<String?> _pedirMotivo(String titulo, String texto) async {
+    final motivo = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(titulo),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text(texto),
+          TextField(
+            key: const ValueKey('convite-acao-motivo'),
+            controller: motivo,
+            decoration: const InputDecoration(
+                labelText: 'Motivo (obrigatório, mínimo 3 letras)'),
+          ),
+        ]),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancelar')),
+          FilledButton(
+              key: const ValueKey('convite-acao-confirmar'),
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Confirmar')),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return null;
+    if (motivo.text.trim().length < 3) {
+      setState(() => _aviso = 'Sem motivo (mínimo 3 letras) não faço nada.');
+      return null;
+    }
+    return motivo.text.trim();
+  }
+
+  Future<void> _aprovar(String inviteId) async {
+    final motivo = await _pedirMotivo('Aprovar convite',
+        'O convite passa pelas mesmas regras e tetos; só é pago se couber. Isto mexe em dinheiro: fica registrado quem aprovou e por quê.');
+    if (motivo == null) return;
+    await _fazer(() async {
+      final aprovar = widget.aprovar ??
+          (String id, String m) async {
+            final r = await _sb.rpc('admin_convite_aprovar',
+                params: {'p_invite_id': id, 'p_motivo': m}).timeout(_espera);
+            return (r as Map).cast<String, dynamic>();
+          };
+      final r = await aprovar(inviteId, motivo);
+      switch (r['estado']) {
+        case 'pago':
+          return 'Aprovado e pago agora.';
+        case 'a_espera':
+          return 'Aprovado, mas continua em espera: ${motivoConviteEmPtBr(r['motivo'] as String?)}.';
+        case 'nao_conta':
+          return 'Não conta: ${motivoConviteEmPtBr(r['motivo'] as String?)}.';
+        default:
+          return 'Nada mudou: ${motivoConviteEmPtBr(r['motivo'] as String?)}.';
+      }
+    });
+  }
+
+  Future<void> _retirar(String inviteId) async {
+    final motivo = await _pedirMotivo('Retirar prêmio',
+        'Os tokens do prêmio saem das duas contas pela função oficial de tokens. O que a pessoa já gastou não volta e fica contado. Fica registrado quem retirou e por quê.');
+    if (motivo == null) return;
+    await _fazer(() async {
+      final retirar = widget.retirarPremio ??
+          (String id, String m) async {
+            final r = await _sb.rpc('admin_convite_retirar_premio',
+                params: {'p_invite_id': id, 'p_motivo': m}).timeout(_espera);
+            return (r as Map).cast<String, dynamic>();
+          };
+      final r = await retirar(inviteId, motivo);
+      if (r['estado'] == 'retirado') {
+        final gastos = _n(r['tokens_ja_gastos']);
+        return 'Prêmio retirado: ${_n(r['tokens_retirados'])} tokens.'
+            '${gastos > 0 ? ' $gastos tokens já tinham sido gastos e não voltam.' : ''}';
+      }
+      return 'Nada mudou: ${motivoConviteEmPtBr(r['motivo'] as String?)}.';
+    });
+  }
+
+  Future<void> _exportar() => _fazer(() async {
+        final porPessoa = ((_funil['por_pessoa'] as List?) ?? const [])
+            .map((e) => (e as Map).cast<String, dynamic>());
+        final atencao = ((_funil['atencao'] as List?) ?? const [])
+            .map((e) => (e as Map).cast<String, dynamic>());
+        final retirar = ((_funil['a_retirar'] as List?) ?? const [])
+            .map((e) => (e as Map).cast<String, dynamic>());
+        final linhas = <List<Object?>>[
+          for (final p in porPessoa)
+            [
+              'pessoa',
+              p['nome'],
+              p['codigo'],
+              p['cliques'],
+              p['contas_criadas'],
+              p['primeiros_pedidos'],
+              p['pagos'],
+              p['a_espera'],
+              p['nao_contam'],
+              p['tokens_pagos'],
+              '',
+              '',
+            ],
+          for (final a in atencao)
+            [
+              a['estado'],
+              a['quem_convidou'],
+              a['codigo'],
+              '',
+              '',
+              '',
+              '',
+              '',
+              '',
+              '',
+              motivoConviteEmPtBr(a['motivo'] as String?),
+              a['pedido_id'],
+            ],
+          for (final a in retirar)
+            [
+              'a_retirar',
+              a['quem_convidou'],
+              a['codigo'],
+              '',
+              '',
+              '',
+              '',
+              '',
+              '',
+              _n(a['tokens_convida']) + _n(a['tokens_amigo']),
+              'pedido ${a['pedido_estado'] ?? ''} ${a['reembolso'] ?? ''}'
+                  .trim(),
+              a['pedido_id'],
+            ],
+        ];
+        const cabecalho = [
+          'linha',
+          'nome',
+          'codigo',
+          'cliques',
+          'contas_criadas',
+          'primeiros_pedidos',
+          'pagos',
+          'em_espera',
+          'nao_contam',
+          'tokens',
+          'motivo',
+          'pedido',
+        ];
+        final dia = DateTime.now().toIso8601String().substring(0, 10);
+        final arquivo = 'bora_convites_funil_$dia.csv';
+        final exportar = widget.exportar ??
+            (String a, List<String> c, List<List<Object?>> l) =>
+                AdminExportService.instance.exportCsv(
+                    filename: a,
+                    headers: c,
+                    rows: l,
+                    subject: 'Bora — Funil do convite $dia');
+        await exportar(arquivo, cabecalho, linhas);
+        return 'Exportado: $arquivo (${linhas.length} linhas).';
+      });
+
   @override
   Widget build(BuildContext context) {
     if (_carregando && _funil.isEmpty) {
@@ -310,6 +519,9 @@ class _AdminConviteLinkTabState extends State<AdminConviteLinkTab> {
         .map((e) => (e as Map).cast<String, dynamic>())
         .toList();
     final atencao = ((_funil['atencao'] as List?) ?? const [])
+        .map((e) => (e as Map).cast<String, dynamic>())
+        .toList();
+    final aRetirar = ((_funil['a_retirar'] as List?) ?? const [])
         .map((e) => (e as Map).cast<String, dynamic>())
         .toList();
     final ligado = _definicoes[kChaveConviteLink] == true ||
@@ -395,13 +607,23 @@ class _AdminConviteLinkTabState extends State<AdminConviteLinkTab> {
             _linha('Convites pagos', '${_n(totais['pagos'])}'),
             _linha('Em espera', '${_n(totais['a_espera'])}'),
             _linha('Não contam', '${_n(totais['nao_contam'])}'),
+            _linha('Em revisão', '${_n(totais['em_revisao'])}'),
+            _linha('Prêmios retirados', '${_n(totais['retirados'])}'),
             const Divider(),
-            _linha(
-                'Tokens pagos',
+            _linha('Tokens pagos',
                 '${_n(totais['tokens_pagos'])} (≈${eurCents(_n(totais['cents_pagos']))})',
                 forte: true),
             _linha('Neste mês',
                 '${_n(mes['pagos'])} pagos · ${eurCents(_n(mes['cents_pagos']))}'),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                key: const ValueKey('convite-admin-exportar'),
+                onPressed: _gravando ? null : _exportar,
+                icon: const Icon(Icons.download_outlined),
+                label: const Text('Exportar (CSV)'),
+              ),
+            ),
           ]),
           _cartao([
             _titulo('Por pessoa'),
@@ -411,7 +633,8 @@ class _AdminConviteLinkTabState extends State<AdminConviteLinkTab> {
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 dense: true,
-                title: Text('${p['nome'] ?? 'Sem nome'} · ${p['codigo'] ?? ''}'),
+                title:
+                    Text('${p['nome'] ?? 'Sem nome'} · ${p['codigo'] ?? ''}'),
                 subtitle: Text(
                     'Cliques ${_n(p['cliques'])} · Contas criadas ${_n(p['contas_criadas'])} · Primeiros pedidos ${_n(p['primeiros_pedidos'])} · Pagos ${_n(p['pagos'])} · Em espera ${_n(p['a_espera'])} · Não contam ${_n(p['nao_contam'])}'),
                 trailing: Text('${_n(p['tokens_pagos'])} tokens',
@@ -421,7 +644,7 @@ class _AdminConviteLinkTabState extends State<AdminConviteLinkTab> {
           _cartao([
             _titulo('Convites que não foram pagos'),
             const Text(
-                'Em espera = pode ser pago depois (por exemplo, no mês seguinte ao teto). Não conta = o mesmo celular ou aparelho já tinha sido usado; não é pago.',
+                'Em espera = pode ser pago depois (por exemplo, no mês seguinte ao teto). Em revisão = só é pago se você aprovar. Não conta = o mesmo celular, aparelho ou endereço já tinha sido usado; não é pago.',
                 style: TextStyle(fontSize: 12)),
             if (atencao.isEmpty) const Text('Nenhum.'),
             for (final a in atencao)
@@ -430,17 +653,50 @@ class _AdminConviteLinkTabState extends State<AdminConviteLinkTab> {
                 dense: true,
                 title: Text(
                     '${a['quem_convidou'] ?? '?'} convidou ${a['convidado'] ?? '?'}'),
+                subtitle: Text('${switch (a['estado']) {
+                  'a_espera' => 'Em espera',
+                  'revisao' => 'Em revisão',
+                  _ => 'Não conta',
+                }}: ${motivoConviteEmPtBr(a['motivo'] as String?)} · código ${a['codigo'] ?? ''}'),
+                trailing: switch (a['estado']) {
+                  'a_espera' => TextButton(
+                      key: ValueKey('convite-reavaliar-${a['invite_id']}'),
+                      onPressed: _gravando
+                          ? null
+                          : () => _reavaliar('${a['invite_id']}'),
+                      child: const Text('Reavaliar'),
+                    ),
+                  'revisao' => TextButton(
+                      key: ValueKey('convite-aprovar-${a['invite_id']}'),
+                      onPressed: _gravando
+                          ? null
+                          : () => _aprovar('${a['invite_id']}'),
+                      child: const Text('Aprovar'),
+                    ),
+                  _ => null,
+                },
+              ),
+          ]),
+          _cartao([
+            _titulo('Prêmios a retirar'),
+            const Text(
+                'Convites pagos cujo pedido foi reembolsado ou cancelado depois. Os tokens não saem sozinhos: use "Retirar prêmio".',
+                style: TextStyle(fontSize: 12)),
+            if (aRetirar.isEmpty) const Text('Nenhum.'),
+            for (final a in aRetirar)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                dense: true,
+                title: Text(
+                    '${a['quem_convidou'] ?? '?'} convidou ${a['convidado'] ?? '?'}'),
                 subtitle: Text(
-                    '${a['estado'] == 'a_espera' ? 'Em espera' : 'Não conta'}: ${motivoConviteEmPtBr(a['motivo'] as String?)} · código ${a['codigo'] ?? ''}'),
-                trailing: a['estado'] == 'a_espera'
-                    ? TextButton(
-                        key: ValueKey('convite-reavaliar-${a['invite_id']}'),
-                        onPressed: _gravando
-                            ? null
-                            : () => _reavaliar('${a['invite_id']}'),
-                        child: const Text('Reavaliar'),
-                      )
-                    : null,
+                    'Pedido ${a['pedido_id'] ?? '?'}: ${a['reembolso'] != null ? 'reembolsado' : 'cancelado ou não entregue'} · ${_n(a['tokens_convida']) + _n(a['tokens_amigo'])} tokens pagos'),
+                trailing: TextButton(
+                  key: ValueKey('convite-retirar-${a['invite_id']}'),
+                  onPressed:
+                      _gravando ? null : () => _retirar('${a['invite_id']}'),
+                  child: const Text('Retirar prêmio'),
+                ),
               ),
           ]),
         ],

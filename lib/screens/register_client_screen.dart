@@ -68,10 +68,12 @@ class _RegisterClientScreenState extends State<RegisterClientScreen> {
     _restoreDraft().then((_) => _prepararConvite());
   }
 
-  /// nota-90 A2: quem chegou por um link de convite já traz o código (web e
-  /// Android). No iPhone, a página do link copia o código e este ecrã lê-o da
-  /// área de transferência: só aqui, só se tiver o formato de um código da
-  /// Bora (nunca se guarda outro texto), e diz-se à pessoa que foi lido.
+  /// nota-90 A2: quem chegou por um link de convite já traz o código (web, ou
+  /// a app aberta pelo link no telemóvel). Quem instalou a app primeiro: a
+  /// página do link copiou o código e este ecrã lê-o da área de transferência
+  /// (iPhone e Android): só aqui, só se tiver o formato de um código da Bora
+  /// (nunca se guarda outro texto), e diz-se à pessoa que foi lido. Também se
+  /// pode colar ou escrever à mão.
   Future<void> _prepararConvite() async {
     try {
       final entrada = ConviteEntrada.instance;
@@ -89,7 +91,12 @@ class _RegisterClientScreenState extends State<RegisterClientScreen> {
         });
         return;
       }
-      if (kIsWeb || defaultTargetPlatform != TargetPlatform.iOS) return;
+      final plataforma = defaultTargetPlatform;
+      if (kIsWeb ||
+          (plataforma != TargetPlatform.iOS &&
+              plataforma != TargetPlatform.android)) {
+        return;
+      }
       final copiado = await Clipboard.getData(Clipboard.kTextPlain);
       final codigo = CodigoConvite.daAreaDeTransferencia(copiado?.text);
       if (codigo == null ||
@@ -99,7 +106,9 @@ class _RegisterClientScreenState extends State<RegisterClientScreen> {
       }
       setState(() {
         _referralCodeController.text = codigo;
-        _origemConvite = OrigemConvite.linkIos;
+        _origemConvite = plataforma == TargetPlatform.iOS
+            ? OrigemConvite.linkIos
+            : OrigemConvite.linkAndroid;
         _avisoConvite =
             'Lemos o código que copiaste na página do convite. Se não for teu, apaga-o.'.tr;
       });
@@ -460,8 +469,8 @@ class _RegisterClientScreenState extends State<RegisterClientScreen> {
     final referralCode = _referralCodeController.text.trim().toUpperCase();
     if (referralCode.isNotEmpty) {
       // nota-90 A2: com o convite por link ligado, o código vai pelo caminho
-      // novo (que guarda de onde veio e o aparelho, para o antifraude). Se
-      // esse caminho não responder, segue o de sempre, aqui em baixo.
+      // novo (que guarda de onde veio e o aparelho, para o antifraude). Sem
+      // rede, o código fica guardado e é aplicado sozinho depois (06/12).
       final entrada = ConviteEntrada.instance;
       if (await entrada.ligado()) {
         final r = await entrada.aplicarNoRegisto(referralCode,
@@ -481,8 +490,13 @@ class _RegisterClientScreenState extends State<RegisterClientScreen> {
           case ResultadoConvite.codigoInvalido:
             await _tentarCodigoPromocional(referralCode);
             return;
-          case ResultadoConvite.desligado:
           case ResultadoConvite.erro:
+            // Sem rede: o código ficou guardado e é aplicado sozinho assim
+            // que houver resposta (com a conta aberta), com o aparelho e a
+            // origem para o antifraude. Não se usa o caminho antigo aqui.
+            dizer =
+                'Sem rede agora: o convite fica guardado e é aplicado sozinho assim que houver ligação.'.tr;
+          case ResultadoConvite.desligado:
             dizer = null;
         }
         if (dizer != null) {

@@ -18,7 +18,6 @@ import 'utils/home_destino.dart' show abrirLojaPorId;
 import 'utils/portao_releitura.dart';
 import 'services/foreground_service.dart';
 import 'services/incoming_job_alert.dart';
-import 'services/convite_referrer_play.dart';
 import 'services/convite_service.dart';
 import 'services/interruptores_app.dart';
 import 'services/notification_service.dart';
@@ -930,15 +929,34 @@ Future<void> main() async {
   }
 
   // nota-90 A2 (05/12/2026): convite por link. Guarda o código que veio no
-  // endereço (web: `?c=<código>`) ou no referrer da Play Store (Android) até
-  // a pessoa criar conta. Nunca lança nem trava o arranque.
+  // endereço (web: `?c=<código>`) ou no link que abre a app no telemóvel
+  // (`pt.boraapp.bora://convite/<código>`, 06/12: sem o pacote do referrer
+  // da Play Store) até ser aplicado. Com conta aberta, aplica o que estiver
+  // guardado (tenta outra vez com espera crescente se a rede falhar) e volta
+  // a tentar sempre que alguém entra na conta. Nunca lança nem trava o
+  // arranque.
   unawaited(ConviteEntrada.instance.capturarAoArrancar(
     naWeb: kIsWeb,
     plataforma: defaultTargetPlatform,
     temConta: Supabase.instance.client.auth.currentUser != null,
     url: Uri.base,
-    leitor: const LeitorReferrerPlay(),
   ));
+  if (!kIsWeb) {
+    ConviteEntrada.instance.ouvirLinks(
+      fonte: FonteLinksApp(),
+      plataforma: defaultTargetPlatform,
+      temConta: () => Supabase.instance.client.auth.currentUser != null,
+    );
+  }
+  if (Supabase.instance.client.auth.currentUser != null) {
+    unawaited(ConviteEntrada.instance.aplicarPendente());
+  }
+  Supabase.instance.client.auth.onAuthStateChange.listen((estado) {
+    if (estado.event == AuthChangeEvent.signedIn) {
+      unawaited(ConviteEntrada.instance
+          .aplicarPendente(atraso: const Duration(seconds: 20)));
+    }
+  }, onError: (Object e) => debugPrint('[Convite] auth: $e'));
 
   // Corrida TVDE a decorrer quando a app (re)arranca: volta sozinha para o
   // ecrã da corrida. Ver `services/retoma_corrida_tvde.dart` — 04/10/2026.

@@ -118,6 +118,9 @@ commit;
 -- que, sem nada disto, o programa antigo continua a registar e a pagar.)
 -- INICIO_OPCIONAL
 -- drop function if exists public.admin_convite_reavaliar(uuid);
+-- drop function if exists public.admin_convite_aprovar(uuid, text);
+-- drop function if exists public.admin_convite_retirar_premio(uuid, text);
+-- drop function if exists public._convite_mesmo_sitio(numeric, numeric, text, numeric, numeric, text, integer);
 -- drop function if exists public.admin_convites_funil(integer);
 -- drop function if exists public.convite_meu_estado(text);
 -- drop function if exists public.convite_aplicar(text, text, text);
@@ -141,7 +144,10 @@ commit;
 --   drop constraint if exists referral_invites_premio_estado_check,
 --   drop column if exists premio_estado, drop column if exists premio_motivo,
 --   drop column if exists premio_pedido_id, drop column if exists premio_tokens_referrer,
---   drop column if exists premio_tokens_invited, drop column if exists premio_avaliado_at;
+--   drop column if exists premio_tokens_invited, drop column if exists premio_avaliado_at,
+--   drop column if exists premio_aprovado_at,
+--   drop column if exists premio_retirado_at, drop column if exists premio_retirado_detalhe;
 -- delete from public.platform_settings where key in ('feature_convite_link',
 --   'referral_max_pagos_mes_por_pessoa', 'referral_teto_global_mes_cents',
---   'referral_teto_tokens_por_premio', 'referral_cliques_max_dia_por_codigo');
+--   'referral_teto_tokens_por_premio', 'referral_cliques_max_dia_por_codigo',
+--   'referral_revisao_acima_de', 'referral_mesma_morada_metros');

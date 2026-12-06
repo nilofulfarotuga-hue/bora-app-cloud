@@ -32,12 +32,22 @@ test('iPhone vai para a App Store', () => {
     'https://apps.apple.com/app/id6809954739');
 });
 
-test('Android vai para a Play Store com o código no referrer', () => {
+test('Android vai para a Play Store, sem referrer (o código vai no link da app)', () => {
   const pedido = c.lerPedido('/c/bora-ana-1a2b', '');
   const url = new URL(c.destino(pedido, c.plataformaDe(ANDROID, 5)));
   assert.equal(url.origin + url.pathname, 'https://play.google.com/store/apps/details');
   assert.equal(url.searchParams.get('id'), 'pt.boraapp.bora');
-  assert.equal(url.searchParams.get('referrer'), 'convite=BORA-ANA-1A2B');
+  assert.equal(url.searchParams.get('referrer'), null);
+});
+
+test('"Já tenho a app" abre a app com o código: pt.boraapp.bora://convite/<código>', () => {
+  assert.equal(c.linkDaApp(c.lerPedido('/c/bora-ana-1a2b', '')),
+    'pt.boraapp.bora://convite/BORA-ANA-1A2B');
+  assert.equal(c.linkDaApp(c.lerPedido('/c/BORA-ANA-1A2B', '?loja=rest_12')),
+    'pt.boraapp.bora://convite/BORA-ANA-1A2B?loja=rest_12');
+  assert.equal(c.linkDaApp(c.lerPedido('/c/%3Cscript%3E', '')), null);
+  assert.equal(c.linkDaApp({ codigo: 'x" onload="' }), null);
+  assert.equal(c.linkDaApp(null), null);
 });
 
 test('computador vai para app.boraguarda.com/?c=<código>', () => {
@@ -46,11 +56,9 @@ test('computador vai para app.boraguarda.com/?c=<código>', () => {
     'https://app.boraguarda.com/?c=BORA-ANA-1A2B');
 });
 
-test('destino opcional ?loja=<id> segue no referrer e no endereço da web', () => {
+test('destino opcional ?loja=<id> segue no endereço da web', () => {
   const pedido = c.lerPedido('/c/BORA-ANA-1A2B', '?loja=rest_12');
   assert.deepEqual(pedido, { codigo: 'BORA-ANA-1A2B', loja: 'rest_12' });
-  const play = new URL(c.destino(pedido, 'android'));
-  assert.equal(play.searchParams.get('referrer'), 'convite=BORA-ANA-1A2B&loja=rest_12');
   assert.equal(c.destino(pedido, 'outro'),
     'https://app.boraguarda.com/?c=BORA-ANA-1A2B&loja=rest_12');
   // Loja com caracteres estranhos é ignorada.
@@ -107,6 +115,9 @@ test('textos: desligado, inválido ou sem resposta não promete prémio', () => 
     assert.equal(t.botao, 'Abrir na Play Store');
   }
   assert.equal(c.textos(null, 'outro').botao, 'Abrir a Bora');
+  // Android com convite válido: copia o código antes de ir à Play Store.
+  assert.equal(c.textos({ ativo: true, valido: true, premio_amigo_cents: 500, minimo_cents: 1000 },
+    'android').botao, 'Copiar o código e abrir a Play Store');
 });
 
 test('a página não traz chaves, nem dependências de fora, nem frases proibidas', () => {

@@ -43,6 +43,8 @@
     display: block; width: 100%; padding: 14px 16px; border-radius: 12px; background: var(--verde);
     color: #fff; font-size: 16px; font-weight: 700; text-decoration: none;
   }
+  #ja-tenho { display: block; margin-top: 12px; color: var(--verde); font-size: 15px; font-weight: 600; }
+  #ja-tenho[hidden] { display: none; }
   #nota { min-height: 20px; margin: 12px 0 0; font-size: 13px; }
 </style>
 </head>
@@ -55,6 +57,7 @@
     <div id="codigo"></div>
   </div>
   <a id="abrir" href="https://app.boraguarda.com/">Abrir a Bora</a>
+  <a id="ja-tenho" href="#" hidden>Já tenho a app: abrir com o convite</a>
   <p id="nota" aria-live="polite"></p>
 </main>
 <!-- A configuração pública do site entra AQUI, antes do convite.js (passo 3). -->

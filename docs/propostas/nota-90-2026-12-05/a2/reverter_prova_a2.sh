@@ -66,6 +66,9 @@ set client_min_messages to warning;
 select prova.ok(to_regprocedure('public._convite_avaliar(uuid,text)') is null
             and to_regprocedure('public.convite_aplicar(text,text,text)') is null
             and to_regprocedure('public.convite_regras()') is null
+            and to_regprocedure('public.admin_convite_aprovar(uuid,text)') is null
+            and to_regprocedure('public.admin_convite_retirar_premio(uuid,text)') is null
+            and to_regprocedure('public._convite_mesmo_sitio(numeric,numeric,text,numeric,numeric,text,integer)') is null
             and to_regclass('public.referral_antifraude') is null
             and to_regclass('public.referral_aparelhos') is null
             and not exists (select 1 from information_schema.columns
@@ -73,7 +76,8 @@ select prova.ok(to_regprocedure('public._convite_avaliar(uuid,text)') is null
             and not exists (select 1 from public.platform_settings
                              where key in ('feature_convite_link', 'referral_max_pagos_mes_por_pessoa',
                                            'referral_teto_global_mes_cents', 'referral_teto_tokens_por_premio',
-                                           'referral_cliques_max_dia_por_codigo'))
+                                           'referral_cliques_max_dia_por_codigo', 'referral_revisao_acima_de',
+                                           'referral_mesma_morada_metros'))
             and (select count(*) from public.platform_settings
                   where key in ('referral_referrer_reward_cents', 'referral_invited_reward_cents',
                                 'referral_min_first_order_cents', 'referral_invite_expires_days', 'token_value_cents_x100')) = 5,

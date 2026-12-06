@@ -1,6 +1,10 @@
 // nota-90 · Adendo 2 (05/12/2026) — convite por link: forma dos códigos,
-// leitura do endereço e do referrer, e o tratamento do link de entrada
-// (com conta, sem conta, código inválido) com servidor e Play Store falsos.
+// leitura do endereço e do link que abre a app, e o tratamento do link de
+// entrada (com conta, sem conta, código inválido, rede lenta) com servidor e
+// links falsos. 06/12/2026: sem o referrer da Play Store (o pacote saiu); o
+// código vai no link `pt.boraapp.bora://convite/<código>`.
+import 'dart:async';
+
 import 'package:bora_app/models/convite.dart';
 import 'package:bora_app/services/convite_service.dart';
 import 'package:flutter/foundation.dart';
@@ -8,9 +12,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class ApiFalsa implements ConviteApi {
-  ApiFalsa({this.resposta = ResultadoConvite.aplicado});
+  ApiFalsa({this.resposta = ResultadoConvite.aplicado, this.respostas});
 
   ResultadoConvite resposta;
+
+  /// Respostas por ordem (rede lenta: erro, erro, aplicado); acabadas, vale
+  /// [resposta].
+  final List<ResultadoConvite>? respostas;
   final List<({String codigo, String? aparelho, OrigemConvite origem})>
       aplicados = [];
 
@@ -18,6 +26,10 @@ class ApiFalsa implements ConviteApi {
   Future<ResultadoConvite> aplicar(String codigo,
       {String? aparelho, OrigemConvite origem = OrigemConvite.codigo}) async {
     aplicados.add((codigo: codigo, aparelho: aparelho, origem: origem));
+    final r = respostas;
+    if (r != null && aplicados.length <= r.length) {
+      return r[aplicados.length - 1];
+    }
     return resposta;
   }
 
@@ -29,20 +41,25 @@ class ApiFalsa implements ConviteApi {
   Future<ConviteRegras> regras() async => ConviteRegras.semResposta;
 }
 
-class LeitorFalso implements LeitorReferrer {
-  LeitorFalso(this.texto, {this.falha = false});
+class LinksFalsos implements FonteLinks {
+  LinksFalsos({this.primeiro, this.falhaInicial = false});
 
-  final String? texto;
-  bool falha;
-  int leituras = 0;
+  final Uri? primeiro;
+  final bool falhaInicial;
+  final StreamController<Uri> chegam = StreamController<Uri>.broadcast();
 
   @override
-  Future<String?> ler() async {
-    leituras++;
-    if (falha) throw StateError('sem Play Store');
-    return texto;
+  Future<Uri?> inicial() async {
+    if (falhaInicial) throw StateError('sem link');
+    return primeiro;
   }
+
+  @override
+  Stream<Uri> novos() => chegam.stream;
 }
+
+/// Sem esperas nos testes (o número de tentativas é o que conta).
+const _semEspera = <Duration>[Duration.zero, Duration.zero, Duration.zero];
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
@@ -63,8 +80,8 @@ void main() {
       expect(CodigoConvite.daAreaDeTransferencia('bora-ana-1a2b\n'),
           'BORA-ANA-1A2B');
       expect(CodigoConvite.daAreaDeTransferencia('BEMVINDO'), isNull);
-      expect(CodigoConvite.daAreaDeTransferencia('a minha palavra-passe'),
-          isNull);
+      expect(
+          CodigoConvite.daAreaDeTransferencia('a minha palavra-passe'), isNull);
       expect(
           CodigoConvite.daAreaDeTransferencia(
               'Olá! Usa o código BORA-ANA-1A2B'),
@@ -76,12 +93,12 @@ void main() {
 
   group('ler o convite de fora', () {
     test('endereço da web: ?c= e ?loja=', () {
-      final l = ConviteLido.daUrl(
-          Uri.parse('https://app.boraguarda.com/?c=bora-ana-1a2b&loja=rest_12'));
+      final l = ConviteLido.daUrl(Uri.parse(
+          'https://app.boraguarda.com/?c=bora-ana-1a2b&loja=rest_12'));
       expect(l!.codigo, 'BORA-ANA-1A2B');
       expect(l.loja, 'rest_12');
-      expect(ConviteLido.daUrl(Uri.parse('https://app.boraguarda.com/')),
-          isNull);
+      expect(
+          ConviteLido.daUrl(Uri.parse('https://app.boraguarda.com/')), isNull);
       expect(
           ConviteLido.daUrl(Uri.parse('https://app.boraguarda.com/?c=a%20b')),
           isNull);
@@ -92,19 +109,47 @@ void main() {
           isNull);
     });
 
-    test('referrer da Play Store: convite=…; o referrer normal não é convite',
-        () {
-      final l = ConviteLido.doReferrer('convite=BORA-ANA-1A2B&loja=42');
+    test('link que abre a app: pt.boraapp.bora://convite/<código>', () {
+      final l = ConviteLido.doLinkDaApp(
+          Uri.parse('pt.boraapp.bora://convite/bora-ana-1a2b?loja=42'));
       expect(l!.codigo, 'BORA-ANA-1A2B');
       expect(l.loja, '42');
       expect(
-          ConviteLido.doReferrer(
-              'utm_source=google-play&utm_medium=organic'),
+          ConviteLido.doLinkDaApp(
+                  Uri.parse('pt.boraapp.bora://convite?c=BORA-RUI-9Z8Y'))!
+              .codigo,
+          'BORA-RUI-9Z8Y');
+      expect(
+          ConviteLido.doLinkDaApp(
+                  Uri.parse('https://boraguarda.com/c/BORA-ANA-1A2B'))!
+              .codigo,
+          'BORA-ANA-1A2B');
+      // O link de recuperar a palavra-passe e outros não são convite.
+      expect(
+          ConviteLido.doLinkDaApp(
+              Uri.parse('pt.boraapp.bora://reset-password?code=BORA-ANA-1A2B')),
           isNull);
-      expect(ConviteLido.doReferrer(''), isNull);
-      expect(ConviteLido.doReferrer(null), isNull);
-      expect(ConviteLido.doReferrer('convite=%%%'), isNull);
-      expect(ConviteLido.doReferrer('convite=${'A' * 600}'), isNull);
+      expect(
+          ConviteLido.doLinkDaApp(
+              Uri.parse('https://outro.pt/c/BORA-ANA-1A2B')),
+          isNull);
+      expect(
+          ConviteLido.doLinkDaApp(
+              Uri.parse('pt.boraapp.bora://convite/%3Cscript%3E')),
+          isNull);
+      expect(
+          ConviteLido.doLinkDaApp(Uri.parse('pt.boraapp.bora://convite/a/b')),
+          isNull);
+      expect(
+          ConviteLido.doLinkDaApp(
+              Uri.parse('pt.boraapp.bora://convite/${'A' * 600}')),
+          isNull);
+      expect(ConviteLido.doLinkDaApp(null), isNull);
+      expect(
+          ConviteLido.doLinkDaApp(Uri.parse(
+                  'pt.boraapp.bora://convite/BORA-ANA-1A2B?loja=../x'))!
+              .loja,
+          isNull);
     });
 
     test('link pessoal e endereços de partilha', () {
@@ -182,7 +227,8 @@ void main() {
           ResultadoConvite.jaTemConvite);
       expect(ResultadoConvite.deMotivo('codigo_invalido'),
           ResultadoConvite.codigoInvalido);
-      expect(ResultadoConvite.deMotivo('desligado'), ResultadoConvite.desligado);
+      expect(
+          ResultadoConvite.deMotivo('desligado'), ResultadoConvite.desligado);
       expect(ResultadoConvite.deMotivo('outra coisa'), ResultadoConvite.erro);
       expect(ResultadoConvite.deMotivo(null), ResultadoConvite.erro);
     });
@@ -255,74 +301,157 @@ void main() {
       expect(api.aplicados, isEmpty);
     });
 
-    test('Android: lê o referrer da Play Store UMA vez por instalação',
+    test('telemóvel SEM conta: o link que abre a app guarda o código',
         () async {
       final api = ApiFalsa();
       final e = ConviteEntrada(api: api, ligado: () async => true);
-      final leitor = LeitorFalso('convite=BORA-RUI-9Z8Y');
-      final p = await e.capturarAoArrancar(
-        naWeb: false,
+      final links = LinksFalsos(
+          primeiro: Uri.parse('pt.boraapp.bora://convite/BORA-RUI-9Z8Y'));
+      final sub = e.ouvirLinks(
+        fonte: links,
         plataforma: TargetPlatform.android,
-        temConta: false,
-        leitor: leitor,
+        temConta: () => false,
+        esperas: _semEspera,
       );
+      await pumpEventQueue();
+      final p = await e.pendente();
       expect(p!.codigo, 'BORA-RUI-9Z8Y');
       expect(p.origem, OrigemConvite.linkAndroid);
-      await e.capturarAoArrancar(
-        naWeb: false,
-        plataforma: TargetPlatform.android,
-        temConta: false,
-        leitor: leitor,
+      expect(api.aplicados, isEmpty, reason: 'sem conta não se pede nada');
+      await sub!.cancel();
+    });
+
+    test(
+        'telemóvel: link com a app já aberta; iPhone fica com origem iOS; '
+        'outros links ignorados', () async {
+      final api = ApiFalsa();
+      final e = ConviteEntrada(api: api, ligado: () async => true);
+      final links = LinksFalsos(falhaInicial: true);
+      final sub = e.ouvirLinks(
+        fonte: links,
+        plataforma: TargetPlatform.iOS,
+        temConta: () => false,
+        esperas: _semEspera,
       );
-      expect(leitor.leituras, 1);
+      links.chegam.add(Uri.parse('pt.boraapp.bora://reset-password?x=1'));
+      await pumpEventQueue();
+      expect(await e.pendente(), isNull,
+          reason: 'o link da palavra-passe não é convite');
+      links.chegam.add(Uri.parse('pt.boraapp.bora://convite/BORA-ANA-1A2B'));
+      await pumpEventQueue();
+      final p = await e.pendente();
+      expect(p!.codigo, 'BORA-ANA-1A2B');
+      expect(p.origem, OrigemConvite.linkIos);
+      await sub!.cancel();
     });
 
-    test('Android: referrer normal da Play não é convite; iPhone nem lê',
-        () async {
-      final e = ConviteEntrada(api: ApiFalsa(), ligado: () async => true);
-      final leitor =
-          LeitorFalso('utm_source=google-play&utm_medium=organic');
-      expect(
-          await e.capturarAoArrancar(
-            naWeb: false,
-            plataforma: TargetPlatform.android,
-            temConta: false,
-            leitor: leitor,
-          ),
-          isNull);
-      final noIphone = LeitorFalso('convite=BORA-RUI-9Z8Y');
-      expect(
-          await e.capturarAoArrancar(
-            naWeb: false,
-            plataforma: TargetPlatform.iOS,
-            temConta: false,
-            leitor: noIphone,
-          ),
-          isNull);
-      expect(noIphone.leituras, 0);
+    test('telemóvel COM conta: aplica logo e esquece o código', () async {
+      final api = ApiFalsa();
+      final e = ConviteEntrada(api: api, ligado: () async => true);
+      final p = await e.capturarLink(
+          Uri.parse('pt.boraapp.bora://convite/BORA-RUI-9Z8Y'),
+          plataforma: TargetPlatform.android,
+          temConta: true,
+          esperas: _semEspera);
+      expect(p, isNull);
+      expect(api.aplicados.single.codigo, 'BORA-RUI-9Z8Y');
+      expect(api.aplicados.single.origem, OrigemConvite.linkAndroid);
+      expect(api.aplicados.single.aparelho, isNotNull);
     });
 
-    test('Android: leitura falhada não rebenta e tenta outra vez depois',
-        () async {
-      final e = ConviteEntrada(api: ApiFalsa(), ligado: () async => true);
-      final leitor = LeitorFalso('convite=BORA-RUI-9Z8Y', falha: true);
+    test('rede lenta: tenta outra vez com espera e aplica à 3.ª', () async {
+      final api = ApiFalsa(respostas: [
+        ResultadoConvite.erro,
+        ResultadoConvite.erro,
+        ResultadoConvite.aplicado,
+      ]);
+      final e = ConviteEntrada(api: api, ligado: () async => true);
+      await e.capturarLink(Uri.parse('pt.boraapp.bora://convite/BORA-RUI-9Z8Y'),
+          plataforma: TargetPlatform.android,
+          temConta: false,
+          esperas: _semEspera);
+      final r = await e.aplicarPendente(esperas: _semEspera);
+      expect(r, ResultadoConvite.aplicado);
+      expect(api.aplicados.length, 3);
+      expect(await e.pendente(), isNull, reason: 'aplicado = esquecido');
+    });
+
+    test('a espera entre tentativas cresce', () {
+      const esperas = ConviteEntrada.esperasPadrao;
+      expect(esperas.length, greaterThanOrEqualTo(3));
+      for (var i = 1; i < esperas.length; i++) {
+        expect(esperas[i], greaterThan(esperas[i - 1]));
+      }
+    });
+
+    test(
+        'sem rede nenhuma: as tentativas acabam e o código FICA guardado '
+        'para o próximo arranque', () async {
+      final api = ApiFalsa(resposta: ResultadoConvite.erro);
+      final e = ConviteEntrada(api: api, ligado: () async => true);
+      await e.capturarLink(Uri.parse('pt.boraapp.bora://convite/BORA-RUI-9Z8Y'),
+          plataforma: TargetPlatform.android,
+          temConta: true,
+          esperas: _semEspera);
+      expect(api.aplicados.length, _semEspera.length + 1);
+      expect((await e.pendente())!.codigo, 'BORA-RUI-9Z8Y');
+      // Próximo arranque (ou entrada na conta), já com rede.
+      api.resposta = ResultadoConvite.aplicado;
+      expect(await e.aplicarPendente(esperas: _semEspera),
+          ResultadoConvite.aplicado);
+      expect(await e.pendente(), isNull);
+    });
+
+    test('recusa certa do servidor também esquece; desligado guarda', () async {
+      final api = ApiFalsa(resposta: ResultadoConvite.contaAntiga);
+      final e = ConviteEntrada(api: api, ligado: () async => true);
+      await e.capturarLink(Uri.parse('pt.boraapp.bora://convite/BORA-RUI-9Z8Y'),
+          plataforma: TargetPlatform.android,
+          temConta: true,
+          esperas: _semEspera);
+      expect(api.aplicados.length, 1, reason: 'recusa certa: não insiste');
+      expect(await e.pendente(), isNull);
+
+      final desligada = ConviteEntrada(api: api, ligado: () async => false);
+      await desligada.capturarLink(
+          Uri.parse('pt.boraapp.bora://convite/BORA-ANA-1A2B'),
+          plataforma: TargetPlatform.android,
+          temConta: true,
+          esperas: _semEspera);
+      expect(api.aplicados.length, 1,
+          reason: 'com o convite desligado no painel não se pede nada');
+      expect((await desligada.pendente())!.codigo, 'BORA-ANA-1A2B');
+    });
+
+    test('aplicar o guardado duas vezes ao mesmo tempo pede UMA vez', () async {
+      final api = ApiFalsa();
+      final e = ConviteEntrada(api: api, ligado: () async => true);
+      await e.capturarLink(Uri.parse('pt.boraapp.bora://convite/BORA-RUI-9Z8Y'),
+          plataforma: TargetPlatform.android,
+          temConta: false,
+          esperas: _semEspera);
+      final rs = await Future.wait([
+        e.aplicarPendente(esperas: _semEspera),
+        e.aplicarPendente(esperas: _semEspera),
+      ]);
       expect(
-          await e.capturarAoArrancar(
-            naWeb: false,
-            plataforma: TargetPlatform.android,
-            temConta: false,
-            leitor: leitor,
-          ),
-          isNull);
-      leitor.falha = false;
+          rs.whereType<ResultadoConvite>().single, ResultadoConvite.aplicado);
+      expect(api.aplicados.length, 1);
+      expect(await e.aplicarPendente(esperas: _semEspera), isNull,
+          reason: 'nada guardado: nada a fazer');
+    });
+
+    test('no telemóvel o arranque não lê endereço nenhum', () async {
+      final api = ApiFalsa();
+      final e = ConviteEntrada(api: api, ligado: () async => true);
       final p = await e.capturarAoArrancar(
         naWeb: false,
         plataforma: TargetPlatform.android,
-        temConta: false,
-        leitor: leitor,
+        temConta: true,
+        url: Uri.parse('https://app.boraguarda.com/?c=BORA-ANA-1A2B'),
       );
-      expect(p!.codigo, 'BORA-RUI-9Z8Y');
-      expect(leitor.leituras, 2);
+      expect(p, isNull);
+      expect(api.aplicados, isEmpty);
     });
 
     test('sem rede ao aplicar: o código fica guardado', () async {
@@ -332,10 +461,28 @@ void main() {
         naWeb: true,
         plataforma: TargetPlatform.android,
         temConta: false,
-        url: Uri.parse('https://app.boraguarda.com/?c=BORA-ANA-1A2B'),
+        url: Uri.parse('https://app.boraguarda.com/?c=BORA-ANA-1A2B&loja=7'),
       );
-      expect(await e.aplicarNoRegisto('BORA-ANA-1A2B'), ResultadoConvite.erro);
+      expect(await e.aplicarNoRegisto('BORA-ANA-1A2B', esperas: _semEspera),
+          ResultadoConvite.erro);
+      expect(api.aplicados.length, _semEspera.length + 1,
+          reason: 'tenta outra vez antes de desistir');
+      final p = (await e.pendente())!;
+      expect(p.codigo, 'BORA-ANA-1A2B');
+      expect(p.loja, '7', reason: 'a loja do link não se perde');
+    });
+
+    test('registo sem rede com código ESCRITO: fica guardado para depois',
+        () async {
+      final api = ApiFalsa(resposta: ResultadoConvite.erro);
+      final e = ConviteEntrada(api: api, ligado: () async => true);
+      expect(await e.aplicarNoRegisto('bora-ana-1a2b', esperas: const []),
+          ResultadoConvite.erro);
       expect((await e.pendente())!.codigo, 'BORA-ANA-1A2B');
+      api.resposta = ResultadoConvite.aplicado;
+      expect(await e.aplicarPendente(esperas: const []),
+          ResultadoConvite.aplicado);
+      expect(await e.pendente(), isNull);
     });
 
     test('o identificador da instalação é sempre o mesmo', () async {

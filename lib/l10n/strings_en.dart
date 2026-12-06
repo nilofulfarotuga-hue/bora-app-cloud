@@ -7504,6 +7504,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'No prepayment — this option is free.',
   'Sem pré-pagamento. Esta opção é gratuita.':
       'No prepayment. This option is free.',
+  'Sem rede agora: o convite fica guardado e é aplicado sozinho assim que houver ligação.':
+      'No connection right now: the invite is saved and applied automatically as soon as you are back online.',
   'Sem rede. Tenta outra vez.':
       'No connection. Try again.',
   'Sem regras de pacing.':

@@ -28,6 +28,10 @@
 --        referral_teto_global_mes_cents       0      teto do programa por mês, em cêntimos (0 = sem limite)
 --        referral_teto_tokens_por_premio      1000   teto de segurança de um prémio (contra erro de digitação)
 --        referral_cliques_max_dia_por_codigo  200    cliques contados por código por dia
+--        referral_revisao_acima_de            5      (06/12) a partir de 5 convites pagos à mesma pessoa, cada
+--                                                    convite novo dela fica EM REVISÃO até o admin aprovar (0 = sem revisão)
+--        referral_mesma_morada_metros         50     (06/12) 1.º pedido do amigo a menos de 50 m de onde quem convida
+--                                                    recebe, ou de outro amigo que já contou, NÃO CONTA (0 = não verifica)
 --      Continuam a mandar, sem mudar: referral_referrer_reward_cents (500),
 --      referral_invited_reward_cents (500), referral_min_first_order_cents
 --      (1000 = 10 €), referral_invite_expires_days (30), token_value_cents_x100 (50).
@@ -53,6 +57,12 @@
 --          convidado ou quando o admin carregar em "Reavaliar"): sem telemóvel
 --          válido na ficha, teto do mês da pessoa atingido, teto global
 --          atingido, definição em falta ou inválida;
+--        · NÃO CONTA também (06/12, correções do revisor): a MESMA MORADA de
+--          entrega de quem convida ('mesma_morada') ou de outro amigo que já
+--          contou ('morada_repetida'), por coordenadas ou pelo texto;
+--        · EM REVISÃO (06/12): passou em tudo, mas quem convida já tem N
+--          convites pagos: só paga quando o admin carregar em "Aprovar"
+--          (admin_convite_aprovar, com motivo; não fura tetos);
 --        · PAGA pela função oficial add_tokens, com a chave única de sempre
 --          ('referral-ref-<convite>' e 'referral-inv-<convite>').
 --   E. fn_referral_reward_on_first_delivery (gatilho trg_referral_reward em
@@ -79,6 +89,14 @@
 --      link_clicks sem IP nem agente), convite_aplicar() (registo pelo link),
 --      convite_meu_estado() (ecrã Convidar), admin_convites_funil() e
 --      admin_convite_reavaliar() (painel).
+--   H. (06/12, correções do revisor) admin_convite_aprovar() (convites EM
+--      REVISÃO) e admin_convite_retirar_premio(): quando o pedido do prémio é
+--      reembolsado ou cancelado DEPOIS de pago, o funil põe o convite na lista
+--      "a retirar" e o admin retira os tokens pela função OFICIAL
+--      admin_revoke_token_grant (crédito a crédito; o que já foi gasto fica
+--      contado para o dono decidir). Não é automático: a única função oficial
+--      que retira créditos é a do painel (precisa de admin), e um gatilho novo
+--      a escrever em bora_tokens seria mexer na zona protegida dos tokens.
 --
 -- O INTERRUPTOR feature_convite_link só liga o que o cliente VÊ (link, botões,
 -- aplicação automática, contagem de cliques). As travas e os tetos do prémio
@@ -122,6 +140,13 @@ insert into public.platform_settings (key, value, description, category) values
    'referral'),
   ('referral_cliques_max_dia_por_codigo', '200'::jsonb,
    'Cliques no link de convite contados por código por dia (acima disto deixa de contar; não bloqueia o link).',
+   'referral'),
+  -- correções do revisor (06/12/2026): antifraude sem SMS
+  ('referral_revisao_acima_de', '5'::jsonb,
+   'Convites pagos (desde sempre) a cada pessoa a partir dos quais cada convite novo dela fica EM REVISÃO: só é pago depois de o admin carregar em "Aprovar" no painel (os tetos e as regras continuam a valer). 0 = sem revisão.',
+   'referral'),
+  ('referral_mesma_morada_metros', '50'::jsonb,
+   'Antifraude: o 1.º pedido do amigo entregue a menos destes metros de uma morada de entrega de quem convidou, ou de outro amigo que já contou, NÃO CONTA. 0 = não verifica a morada.',
    'referral')
 on conflict (key) do nothing;
 
@@ -134,17 +159,19 @@ alter table public.referral_invites
   add column if not exists premio_pedido_id text,
   add column if not exists premio_tokens_referrer integer,
   add column if not exists premio_tokens_invited integer,
-  add column if not exists premio_avaliado_at timestamptz;
+  add column if not exists premio_avaliado_at timestamptz,
+  -- correções do revisor (06/12/2026): aprovação do admin (convites EM
+  -- REVISÃO) e prémio retirado depois de o pedido ser reembolsado/cancelado.
+  -- Quem aprovou/retirou fica só na auditoria (admin_audit_log): estas colunas
+  -- são lidas também por quem convidou (regra de acesso que já existia).
+  add column if not exists premio_aprovado_at timestamptz,
+  add column if not exists premio_retirado_at timestamptz,
+  add column if not exists premio_retirado_detalhe jsonb;
 
-do $$ begin
-  if not exists (select 1 from pg_constraint
-                  where conname = 'referral_invites_premio_estado_check'
-                    and conrelid = 'public.referral_invites'::regclass) then
-    alter table public.referral_invites
-      add constraint referral_invites_premio_estado_check
-      check (premio_estado is null or premio_estado in ('pago', 'a_espera', 'nao_conta'));
-  end if;
-end $$;
+alter table public.referral_invites drop constraint if exists referral_invites_premio_estado_check;
+alter table public.referral_invites
+  add constraint referral_invites_premio_estado_check
+  check (premio_estado is null or premio_estado in ('pago', 'a_espera', 'nao_conta', 'revisao'));
 
 -- Os convites já pagos ficam com o estado e os tokens que realmente receberam
 -- (lidos de bora_tokens; hoje é 1 convite, 100 + 100).
@@ -290,6 +317,8 @@ declare
   v_teto_premio  integer := public._convite_cfg_int('referral_teto_tokens_por_premio');
   v_max_mes      integer := public._convite_cfg_int('referral_max_pagos_mes_por_pessoa');
   v_teto_global  integer := public._convite_cfg_int('referral_teto_global_mes_cents');
+  v_revisao      integer := public._convite_cfg_int('referral_revisao_acima_de');
+  v_metros       integer := public._convite_cfg_int('referral_mesma_morada_metros');
   v_ativo        boolean;
   v_falta        text[] := '{}';
   v_ref_tokens   integer;
@@ -305,6 +334,8 @@ begin
   if v_teto_premio is null or v_teto_premio <= 0 then v_falta := array_append(v_falta, 'referral_teto_tokens_por_premio'::text); end if;
   if v_max_mes is null or v_max_mes <= 0 then v_falta := array_append(v_falta, 'referral_max_pagos_mes_por_pessoa'::text); end if;
   if v_teto_global is null or v_teto_global < 0 then v_falta := array_append(v_falta, 'referral_teto_global_mes_cents'::text); end if;
+  if v_revisao is null or v_revisao < 0 then v_falta := array_append(v_falta, 'referral_revisao_acima_de'::text); end if;
+  if v_metros is null or v_metros < 0 then v_falta := array_append(v_falta, 'referral_mesma_morada_metros'::text); end if;
 
   if array_length(v_falta, 1) is null then
     -- tokens = cêntimos × 100 ÷ token_value_cents_x100 (50 → cêntimos × 2),
@@ -325,8 +356,34 @@ begin
     'premio_convida_cents', case when v_ref_tokens is not null then (v_ref_tokens::bigint * v_x100 / 100)::integer end,
     'premio_amigo_cents', case when v_inv_tokens is not null then (v_inv_tokens::bigint * v_x100 / 100)::integer end,
     'max_mes_por_pessoa', v_max_mes,
-    'teto_global_mes_cents', v_teto_global);
+    'teto_global_mes_cents', v_teto_global,
+    'revisao_acima_de', v_revisao,
+    'mesma_morada_metros', v_metros);
 end;
+$fn$;
+
+-- Antifraude (06/12/2026): duas moradas de entrega são "o mesmo sítio"? Pelas
+-- coordenadas (a menos de p_metros, conta plana: chega para 50 m) ou, sem
+-- coordenadas, pelo texto da morada normalizado (minúsculas, sem pontuação nem
+-- espaços repetidos; só textos com 8 letras ou mais). Sem dados, não é.
+create or replace function public._convite_mesmo_sitio(
+  p_lat1 numeric, p_lng1 numeric, p_mor1 text,
+  p_lat2 numeric, p_lng2 numeric, p_mor2 text, p_metros integer)
+returns boolean
+language sql immutable
+set search_path to 'public'
+as $fn$
+  select case
+    when coalesce(p_metros, 0) <= 0 then false
+    when p_lat1 is not null and p_lng1 is not null and p_lat2 is not null and p_lng2 is not null then
+      111320.0 * sqrt(power((p_lat1 - p_lat2)::float8, 2)
+                      + power(((p_lng1 - p_lng2)::float8) * cos(radians(((p_lat1 + p_lat2) / 2)::float8)), 2))
+        <= p_metros
+    else coalesce(
+      length(regexp_replace(lower(coalesce(p_mor1, '')), '[^a-z0-9à-ÿ]+', '', 'g')) >= 8
+      and regexp_replace(lower(coalesce(p_mor1, '')), '[^a-z0-9à-ÿ]+', '', 'g')
+        = regexp_replace(lower(coalesce(p_mor2, '')), '[^a-z0-9à-ÿ]+', '', 'g'), false)
+  end
 $fn$;
 
 create or replace function public._convite_registar_aparelho(p_user uuid, p_aparelho_hash text)
@@ -400,18 +457,19 @@ begin
      or v_inv.premio_estado in ('pago', 'nao_conta') or v_inv.invited_user_id is null then
     return jsonb_build_object('estado', 'ignorado', 'motivo', 'ja_tratado');
   end if;
-  if v_inv.premio_estado is distinct from 'a_espera' and v_inv.expires_at <= now() then
+  if coalesce(v_inv.premio_estado, '') not in ('a_espera', 'revisao') and v_inv.expires_at <= now() then
     return jsonb_build_object('estado', 'ignorado', 'motivo', 'convite_expirado');
   end if;
 
   -- O pedido: o que o gatilho entrega, ou (reavaliação pelo admin) o que ficou
   -- guardado quando o convite passou a "à espera".
-  v_pedido := coalesce(p_order_id, case when v_inv.premio_estado = 'a_espera' then v_inv.premio_pedido_id end);
+  v_pedido := coalesce(p_order_id, case when v_inv.premio_estado in ('a_espera', 'revisao') then v_inv.premio_pedido_id end);
   if v_pedido is null then
     return jsonb_build_object('estado', 'ignorado', 'motivo', 'sem_pedido');
   end if;
   select o.id, o.user_id, o.status, o.is_test_order, o.payment_status, o.refund_status,
-         o.refunded_at, o.cancelled_at, o.customer_total, o.final_total, o.total
+         o.refunded_at, o.cancelled_at, o.customer_total, o.final_total, o.total,
+         o.dropoff_lat, o.dropoff_lng, o.dropoff_address
     into v_ord
     from public.orders o where o.id = v_pedido;
   if not found then
@@ -487,6 +545,25 @@ begin
     return public._convite_marcar(v_inv.id, 'nao_conta', 'mesmo_aparelho', v_ord.id);
   end if;
 
+  -- A mesma morada de entrega (06/12/2026): o pedido do amigo vai para onde
+  -- quem convidou já recebeu pedidos, ou para onde outro amigo que já contou
+  -- recebeu o pedido do prémio.
+  if exists (select 1 from public.orders o
+              where o.user_id = v_inv.referrer_user_id and o.status = 'delivered'
+                and public._convite_mesmo_sitio(v_ord.dropoff_lat, v_ord.dropoff_lng, v_ord.dropoff_address,
+                                                o.dropoff_lat, o.dropoff_lng, o.dropoff_address,
+                                                (v_val ->> 'mesma_morada_metros')::integer)) then
+    return public._convite_marcar(v_inv.id, 'nao_conta', 'mesma_morada', v_ord.id);
+  end if;
+  if exists (select 1 from public.referral_invites i
+               join public.orders o on o.id = i.premio_pedido_id
+              where i.id <> v_inv.id and i.premio_estado = 'pago'
+                and public._convite_mesmo_sitio(v_ord.dropoff_lat, v_ord.dropoff_lng, v_ord.dropoff_address,
+                                                o.dropoff_lat, o.dropoff_lng, o.dropoff_address,
+                                                (v_val ->> 'mesma_morada_metros')::integer)) then
+    return public._convite_marcar(v_inv.id, 'nao_conta', 'morada_repetida', v_ord.id);
+  end if;
+
   -- ── tetos: o que fica À ESPERA ────────────────────────────────────────────
   -- Tranca a linha de quem convida: dois convidados dele entregues ao mesmo
   -- tempo contam um de cada vez para o teto do mês.
@@ -512,6 +589,17 @@ begin
          > (v_val ->> 'teto_global_mes_cents')::integer then
       return public._convite_marcar(v_inv.id, 'a_espera', 'teto_global', v_ord.id);
     end if;
+  end if;
+
+  -- ── revisão (06/12/2026): a partir de N convites pagos à mesma pessoa,
+  -- cada convite novo dela só é pago depois de o admin o aprovar no painel
+  -- (admin_convite_aprovar). Passou por todas as regras e tetos acima.
+  if (v_val ->> 'revisao_acima_de')::integer > 0
+     and v_inv.premio_aprovado_at is null
+     and (select count(*) from public.referral_invites i
+           where i.referrer_user_id = v_inv.referrer_user_id and i.premio_estado = 'pago')
+         >= (v_val ->> 'revisao_acima_de')::integer then
+    return public._convite_marcar(v_inv.id, 'revisao', 'acima_de_n_convites', v_ord.id);
   end if;
 
   -- ── paga, pela função oficial, com a chave única por convite ──────────────
@@ -565,7 +653,7 @@ BEGIN
 
   SELECT * INTO v_invite FROM public.referral_invites
   WHERE invited_user_id = NEW.user_id AND status = 'signed_up'
-    AND (expires_at > now() OR premio_estado = 'a_espera') LIMIT 1;
+    AND (expires_at > now() OR premio_estado IN ('a_espera', 'revisao')) LIMIT 1;
   IF v_invite.id IS NULL THEN RETURN NEW; END IF;
 
   -- Regras, tetos e pagamento (pela add_tokens) vivem em _convite_avaliar.
@@ -771,7 +859,7 @@ begin
            'codigo', v_code.code,
            'amigos_entraram', count(*),
            'primeiros_pedidos', count(*) filter (where i.premio_estado = 'pago' or i.status = 'first_order_done'),
-           'a_espera', count(*) filter (where i.premio_estado = 'a_espera'),
+           'a_espera', count(*) filter (where i.premio_estado in ('a_espera', 'revisao')),
            'nao_contaram', count(*) filter (where i.premio_estado = 'nao_conta'),
            'tokens_ganhos', coalesce(sum(i.premio_tokens_referrer), 0))
     into v_res
@@ -797,6 +885,7 @@ declare
   v_totais  jsonb;
   v_pessoas jsonb;
   v_atencao jsonb;
+  v_retirar jsonb;
 begin
   perform public._admin_op_guard();
 
@@ -807,6 +896,8 @@ begin
            'pagos', count(*) filter (where i.premio_estado = 'pago'),
            'a_espera', count(*) filter (where i.premio_estado = 'a_espera'),
            'nao_contam', count(*) filter (where i.premio_estado = 'nao_conta'),
+           'em_revisao', count(*) filter (where i.premio_estado = 'revisao'),
+           'retirados', count(*) filter (where i.premio_retirado_at is not null),
            'tokens_pagos', coalesce(sum(coalesce(i.premio_tokens_referrer, 0) + coalesce(i.premio_tokens_invited, 0)), 0),
            'cents_pagos', coalesce(sum((coalesce(i.premio_tokens_referrer, 0) + coalesce(i.premio_tokens_invited, 0))::bigint * v_x100 / 100), 0))
     into v_totais
@@ -847,7 +938,30 @@ begin
         left join public.users ru on ru.id = i.referrer_user_id
         left join public.users iu on iu.id = i.invited_user_id
         left join public.referral_antifraude f on f.invite_id = i.id
-       where i.premio_estado in ('a_espera', 'nao_conta')
+       where i.premio_estado in ('a_espera', 'nao_conta', 'revisao')
+       order by i.premio_avaliado_at desc nulls last
+       limit 100
+    ) t;
+
+  -- Prémios pagos cujo pedido foi depois reembolsado, cancelado ou deixou de
+  -- estar entregue: o admin retira-os com "Retirar prémio"
+  -- (admin_convite_retirar_premio, pela função oficial admin_revoke_token_grant).
+  select coalesce(jsonb_agg(a order by (a ->> 'avaliado_em') desc), '[]'::jsonb)
+    into v_retirar
+    from (
+      select jsonb_build_object(
+               'invite_id', i.id, 'pedido_id', i.premio_pedido_id, 'avaliado_em', i.premio_avaliado_at,
+               'pedido_estado', o.status, 'reembolso', o.refund_status,
+               'codigo', c.code, 'quem_convidou', ru.name, 'convidado', iu.name,
+               'tokens_convida', i.premio_tokens_referrer, 'tokens_amigo', i.premio_tokens_invited) as a
+        from public.referral_invites i
+        left join public.orders o on o.id = i.premio_pedido_id
+        left join public.referral_codes c on c.user_id = i.referrer_user_id
+        left join public.users ru on ru.id = i.referrer_user_id
+        left join public.users iu on iu.id = i.invited_user_id
+       where i.premio_estado = 'pago' and i.premio_retirado_at is null and i.premio_pedido_id is not null
+         and (o.id is null or o.status is distinct from 'delivered'
+              or o.refund_status is not null or o.refunded_at is not null or o.cancelled_at is not null)
        order by i.premio_avaliado_at desc nulls last
        limit 100
     ) t;
@@ -861,7 +975,8 @@ begin
                         from public.referral_invites i where i.reward_paid_at >= v_mes_ini)),
     'valores', v_val,
     'por_pessoa', v_pessoas,
-    'atencao', v_atencao);
+    'atencao', v_atencao,
+    'a_retirar', v_retirar);
 end;
 $fn$;
 
@@ -884,6 +999,91 @@ begin
 end;
 $fn$;
 
+-- Painel (06/12/2026): aprovar um convite EM REVISÃO (acima de N convites pagos
+-- à mesma pessoa). Fica escrito quem aprovou e quando; depois passa pelas
+-- MESMAS regras e tetos de _convite_avaliar: a aprovação só tira a revisão,
+-- nunca fura um teto nem o antifraude.
+create or replace function public.admin_convite_aprovar(p_invite_id uuid, p_motivo text)
+returns jsonb
+language plpgsql security definer
+set search_path to 'public'
+as $fn$
+declare
+  v_res   jsonb;
+begin
+  perform public._admin_op_guard();
+  if p_invite_id is null then raise exception 'convite_obrigatorio'; end if;
+  if p_motivo is null or length(trim(p_motivo)) < 3 then raise exception 'motivo_obrigatorio'; end if;
+  update public.referral_invites
+     set premio_aprovado_at = now()
+   where id = p_invite_id and premio_estado = 'revisao';
+  if not found then
+    return jsonb_build_object('estado', 'ignorado', 'motivo', 'nao_esta_em_revisao');
+  end if;
+  v_res := public._convite_avaliar(p_invite_id, null);
+  perform public.log_admin_action('convite_aprovar'::text, 'referral_invite'::text, p_invite_id::text,
+                                  v_res || jsonb_build_object('motivo_admin', trim(p_motivo)));
+  return v_res;
+end;
+$fn$;
+
+-- Painel (06/12/2026): retirar o prémio de um convite pago (o pedido do amigo
+-- foi reembolsado ou cancelado depois, ou o admin viu fraude). Os tokens saem
+-- pela função OFICIAL admin_revoke_token_grant, crédito a crédito (as chaves
+-- 'referral-ref-<convite>' e 'referral-inv-<convite>'); um crédito já gasto
+-- num pedido não se pode retirar e fica contado em "ja_gastos" para o dono
+-- decidir. O convite continua "pago" (ninguém volta a ser pago por ele).
+create or replace function public.admin_convite_retirar_premio(p_invite_id uuid, p_motivo text)
+returns jsonb
+language plpgsql security definer
+set search_path to 'public'
+as $fn$
+declare
+  v_inv        public.referral_invites;
+  v_t          record;
+  v_retirados  integer := 0;
+  v_ja_gastos  integer := 0;
+  v_res        jsonb;
+begin
+  perform public._admin_op_guard();
+  if p_invite_id is null then raise exception 'convite_obrigatorio'; end if;
+  if p_motivo is null or length(trim(p_motivo)) < 3 then raise exception 'motivo_obrigatorio'; end if;
+  select * into v_inv from public.referral_invites where id = p_invite_id for update;
+  if not found then
+    return jsonb_build_object('estado', 'ignorado', 'motivo', 'convite_inexistente');
+  end if;
+  if v_inv.premio_estado is distinct from 'pago' then
+    return jsonb_build_object('estado', 'ignorado', 'motivo', 'nao_foi_pago');
+  end if;
+  if v_inv.premio_retirado_at is not null then
+    return jsonb_build_object('estado', 'ignorado', 'motivo', 'ja_retirado');
+  end if;
+
+  for v_t in
+    select t.id, t.amount, coalesce(t.is_used, false) as usado
+      from public.bora_tokens t
+     where t.role = 'client'
+       and t.source_order_id in ('referral-ref-' || v_inv.id::text, 'referral-inv-' || v_inv.id::text)
+     order by t.source_order_id
+  loop
+    if v_t.usado then
+      v_ja_gastos := v_ja_gastos + v_t.amount;
+    else
+      perform public.admin_revoke_token_grant(v_t.id, 'convite ' || v_inv.id::text || ': ' || trim(p_motivo));
+      v_retirados := v_retirados + v_t.amount;
+    end if;
+  end loop;
+
+  v_res := jsonb_build_object('estado', 'retirado', 'tokens_retirados', v_retirados,
+                              'tokens_ja_gastos', v_ja_gastos, 'motivo', trim(p_motivo));
+  update public.referral_invites
+     set premio_retirado_at = now(), premio_retirado_detalhe = v_res
+   where id = v_inv.id;
+  perform public.log_admin_action('convite_retirar_premio'::text, 'referral_invite'::text, v_inv.id::text, v_res);
+  return v_res;
+end;
+$fn$;
+
 -- ════════════════════════════════════════════════════════════════════════════
 -- GRANTS: tudo nasce fechado; abre-se só o que as apps chamam
 -- ════════════════════════════════════════════════════════════════════════════
@@ -895,12 +1095,14 @@ revoke all on function public._convite_aparelho_hash(text) from public, anon, au
 revoke all on function public._convite_valores() from public, anon, authenticated;
 revoke all on function public._convite_registar_aparelho(uuid, text) from public, anon, authenticated;
 revoke all on function public._convite_marcar(uuid, text, text, text) from public, anon, authenticated;
+revoke all on function public._convite_mesmo_sitio(numeric, numeric, text, numeric, numeric, text, integer) from public, anon, authenticated;
 revoke all on function public._convite_avaliar(uuid, text) from public, anon, authenticated;
 revoke all on function public.fn_referral_reward_on_first_delivery() from public, anon, authenticated;
 grant execute on function public._convite_cfg_int(text), public._convite_tel_norm(text),
   public._convite_hash(text), public._convite_codigo_norm(text), public._convite_aparelho_hash(text),
   public._convite_valores(), public._convite_registar_aparelho(uuid, text),
-  public._convite_marcar(uuid, text, text, text), public._convite_avaliar(uuid, text) to service_role;
+  public._convite_marcar(uuid, text, text, text), public._convite_avaliar(uuid, text),
+  public._convite_mesmo_sitio(numeric, numeric, text, numeric, numeric, text, integer) to service_role;
 
 revoke all on function public.client_register_with_referral(text) from public, anon;
 grant execute on function public.client_register_with_referral(text) to authenticated, service_role;
@@ -913,6 +1115,10 @@ revoke all on function public.admin_convites_funil(integer) from public, anon;
 grant execute on function public.admin_convites_funil(integer) to authenticated, service_role;
 revoke all on function public.admin_convite_reavaliar(uuid) from public, anon;
 grant execute on function public.admin_convite_reavaliar(uuid) to authenticated, service_role;
+revoke all on function public.admin_convite_aprovar(uuid, text) from public, anon;
+grant execute on function public.admin_convite_aprovar(uuid, text) to authenticated, service_role;
+revoke all on function public.admin_convite_retirar_premio(uuid, text) from public, anon;
+grant execute on function public.admin_convite_retirar_premio(uuid, text) to authenticated, service_role;
 
 -- Abertas a anon DE PROPÓSITO (motivo): convite_regras é mostrada no ecrã de
 -- criar conta, antes do login; convite_abrir_link é chamada pela página pública
@@ -954,10 +1160,24 @@ commit;
 --      and not exists (select 1 from public.users x
 --                       where x.id <> u.id and public._convite_tel_norm(x.phone) = public._convite_tel_norm(u.phone))
 --      and not exists (select 1 from public.referral_invites i where i.invited_user_id = o.user_id)
+--      and not exists (select 1 from public.referral_invites i join public.orders x on x.id = i.premio_pedido_id
+--                       where i.premio_estado = 'pago'
+--                         and public._convite_mesmo_sitio(o.dropoff_lat, o.dropoff_lng, o.dropoff_address,
+--                                                         x.dropoff_lat, x.dropoff_lng, x.dropoff_address,
+--                                                         public._convite_cfg_int('referral_mesma_morada_metros')))
 --    order by o.created_at desc limit 1;
 --   select c.user_id into v_convida
 --     from public.referral_codes c
 --    where c.user_id <> v_amigo and not public.is_demo_user(c.user_id)
+--      and not exists (select 1 from public.orders x, public.orders p
+--                       where p.id = v_pedido and x.user_id = c.user_id and x.status = 'delivered'
+--                         and public._convite_mesmo_sitio(p.dropoff_lat, p.dropoff_lng, p.dropoff_address,
+--                                                         x.dropoff_lat, x.dropoff_lng, x.dropoff_address,
+--                                                         public._convite_cfg_int('referral_mesma_morada_metros')))
+--      and (coalesce(public._convite_cfg_int('referral_revisao_acima_de'), 0) = 0
+--           or (select count(*) from public.referral_invites i
+--                where i.referrer_user_id = c.user_id and i.premio_estado = 'pago')
+--              < public._convite_cfg_int('referral_revisao_acima_de'))
 --    order by c.created_at limit 1;
 --   if v_pedido is null or v_convida is null then
 --     raise exception 'RESULT sem candidatos para a prova (pedido=%, quem convida=%)', v_pedido, v_convida;

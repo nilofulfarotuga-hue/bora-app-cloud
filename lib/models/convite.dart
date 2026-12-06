@@ -2,8 +2,14 @@
 //
 // Tudo o que é REGRA vem do servidor (`convite_regras`, `convite_meu_estado`):
 // prémio, mínimo do pedido e validade. Aqui só há forma: validar um código,
-// ler um código de um endereço ou do referrer da Play Store, e montar o link
-// e os endereços de partilha.
+// ler um código de um endereço (web) ou do link que abre a app
+// (`pt.boraapp.bora://convite/<código>`), e montar o link e os endereços de
+// partilha.
+//
+// 06/12/2026: SEM o pacote play_install_referrer (nunca tinha sido compilado
+// no Android de produção). O código viaja NO LINK: a página
+// boraguarda.com/c/<código> mostra-o, copia-o e abre a app por deep link; quem
+// instala primeiro cola-o (ou a app lê-o da área de transferência) no registo.
 
 /// O site institucional, onde vive a página do link (`/c/<código>`).
 const String kSiteDoConvite = 'https://boraguarda.com';
@@ -13,13 +19,15 @@ enum OrigemConvite {
   /// Escrito à mão no registo.
   codigo('codigo'),
 
-  /// Lido do Play Install Referrer (instalou pelo link no Android).
+  /// Android: a app abriu pelo link do convite (deep link) ou leu o código
+  /// que a página do link copiou.
   linkAndroid('link_android'),
 
   /// Lido do endereço `app.boraguarda.com/?c=<código>`.
   linkWeb('link_web'),
 
-  /// Colado da área de transferência no iPhone (a página do link copia-o).
+  /// iPhone: a app abriu pelo link do convite (deep link) ou leu o código
+  /// que a página do link copiou.
   linkIos('link_ios');
 
   const OrigemConvite(this.servidor);
@@ -27,9 +35,8 @@ enum OrigemConvite {
   /// O valor que o servidor conhece (`referral_antifraude.origem`).
   final String servidor;
 
-  static OrigemConvite deTexto(String? t) => OrigemConvite.values.firstWhere(
-      (o) => o.servidor == t,
-      orElse: () => OrigemConvite.codigo);
+  static OrigemConvite deTexto(String? t) => OrigemConvite.values
+      .firstWhere((o) => o.servidor == t, orElse: () => OrigemConvite.codigo);
 }
 
 /// O que aconteceu ao aplicar um convite ao criar conta.
@@ -90,7 +97,7 @@ abstract final class CodigoConvite {
   }
 }
 
-/// Um convite lido de fora (endereço da web ou referrer da Play Store).
+/// Um convite lido de fora (endereço da web ou link que abre a app).
 class ConviteLido {
   const ConviteLido(this.codigo, {this.loja});
 
@@ -114,21 +121,28 @@ class ConviteLido {
     return ConviteLido(codigo, loja: _loja(url.queryParameters['loja']));
   }
 
-  /// O referrer que o link da Play Store leva: `convite=<código>&loja=<id>`.
-  /// Um referrer normal da Play (`utm_source=google-play&utm_medium=organic`)
-  /// dá `null`.
-  static ConviteLido? doReferrer(String? referrer) {
-    final r = (referrer ?? '').trim();
-    if (r.isEmpty || r.length > 500) return null;
-    Map<String, String> pares;
-    try {
-      pares = Uri.splitQueryString(r);
-    } catch (_) {
-      return null;
+  /// O link que abre a app no telemóvel:
+  ///  - `pt.boraapp.bora://convite/<código>?loja=<id>` (o botão "Abrir na
+  ///    app" da página do convite);
+  ///  - `https://boraguarda.com/c/<código>` (se um dia o sistema abrir a app
+  ///    diretamente pelo link do site).
+  /// Qualquer outro link (recuperar a palavra-passe, por exemplo) dá `null`.
+  static ConviteLido? doLinkDaApp(Uri? uri) {
+    if (uri == null) return null;
+    final esquema = uri.scheme.toLowerCase();
+    final anfitriao = uri.host.toLowerCase();
+    String? bruto;
+    if (esquema == 'pt.boraapp.bora' && anfitriao == 'convite') {
+      final partes = uri.pathSegments.where((p) => p.isNotEmpty).toList();
+      bruto = partes.length == 1 ? partes.single : uri.queryParameters['c'];
+    } else if (esquema == 'https' &&
+        (anfitriao == 'boraguarda.com' || anfitriao == 'www.boraguarda.com')) {
+      final partes = uri.pathSegments.where((p) => p.isNotEmpty).toList();
+      if (partes.length == 2 && partes.first == 'c') bruto = partes[1];
     }
-    final codigo = CodigoConvite.normalizar(pares['convite']);
+    final codigo = CodigoConvite.normalizar(bruto);
     if (codigo == null) return null;
-    return ConviteLido(codigo, loja: _loja(pares['loja']));
+    return ConviteLido(codigo, loja: _loja(uri.queryParameters['loja']));
   }
 }
 

@@ -7,7 +7,8 @@
 # comentado no fim da PROPOSTA (tal como o dono o correria) e confirma que não
 # deixou nada escrito. O revisor de dinheiro juntou: prova_a2_revisor.sql
 # (fronteiras), corrida_a2.sh (duas ligações ao mesmo tempo) e
-# reverter_prova_a2.sh (o caminho de volta, REVERTER_a2.sql).
+# reverter_prova_a2.sh (o caminho de volta, REVERTER_a2.sql). As correções do
+# revisor (06/12/2026) estão em prova_a2_correcoes.sql.
 set -euo pipefail
 aqui="$(cd "$(dirname "$0")" && pwd)"
 raiz="$(cd "$aqui/../../../.." && pwd)"
@@ -23,6 +24,21 @@ echo "== PROPOSTA, 1.a vez"
 pg "-d prova_a2" < "$proposta"
 echo "== PROPOSTA, 2.a vez (idempotente)"
 pg "-d prova_a2" < "$proposta"
+# ── correções do revisor (06/12/2026): duas definições novas de antifraude.
+# Confere os valores com que nascem e põe a REVISÃO a 0 (desligada) para as
+# secções de antes, que provam os tetos com 7 e 20 convites pagos à mesma
+# pessoa; a revisão é provada ligada em prova_a2_correcoes.sql (secção K1).
+echo "== correções: valores com que nascem a revisão (5) e a morada (50 m)"
+pg "-d prova_a2" <<'SQL'
+do $$ begin
+  if (select value::text from public.platform_settings where key = 'referral_revisao_acima_de') is distinct from '5'
+     or (select value::text from public.platform_settings where key = 'referral_mesma_morada_metros') is distinct from '50' then
+    raise exception 'FALHOU: as definições novas não nascem com 5 e 50';
+  end if;
+end $$;
+update public.platform_settings set value = '0'::jsonb where key = 'referral_revisao_acima_de';
+SQL
+echo "OK  referral_revisao_acima_de nasce 5 e referral_mesma_morada_metros nasce 50 (a revisão fica a 0 até à secção K1)"
 echo "== afirmacoes"
 pg "-d prova_a2" < "$aqui/prova_a2.sql"
 # ── revisor de dinheiro (05/12/2026): fronteiras, corridas em duas ligações e reversão
@@ -32,6 +48,8 @@ echo "== REVISOR: corridas em duas ligações"
 bash "$aqui/corrida_a2.sh"
 echo "== REVISOR: REVERTER (só as funções) e PROPOSTA outra vez"
 bash "$aqui/reverter_prova_a2.sh" funcoes
+echo "== CORREÇÕES DO REVISOR (06/12/2026): revisão acima de N, mesma morada, retirar o prémio"
+pg "-d prova_a2" < "$aqui/prova_a2_correcoes.sql"
 echo "== bloco PROVA EM ROLLBACK do fim da PROPOSTA (descomentado, tal como o dono o correria)"
 antes="$(conta)"
 bloco="$(mktemp)"

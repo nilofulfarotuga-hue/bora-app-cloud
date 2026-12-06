@@ -1,4 +1,3 @@
-NOTICE:  database "prova_b13" does not exist, skipping
 == PROPOSTA, 1.a vez
 NOTICE:  policy "pedido_grupo_admin_le" for relation "public.pedido_grupo" does not exist, skipping
 NOTICE:  policy "pedido_grupo_pessoas_admin_le" for relation "public.pedido_grupo_pessoas" does not exist, skipping
@@ -8,6 +7,7 @@ NOTICE:  function public._pedido_grupo_estado(text,timestamptz,timestamptz) does
 NOTICE:  relation "pedido_grupo" already exists, skipping
 NOTICE:  relation "pedido_grupo_um_aberto_por_anfitriao" already exists, skipping
 NOTICE:  relation "pedido_grupo_criado_em_idx" already exists, skipping
+NOTICE:  relation "pedido_grupo_um_pedido_por_grupo" already exists, skipping
 NOTICE:  relation "pedido_grupo_pessoas" already exists, skipping
 NOTICE:  relation "pedido_grupo_itens" already exists, skipping
 NOTICE:  relation "pedido_grupo_itens_grupo_idx" already exists, skipping
@@ -226,8 +226,28 @@ OK  expirado não se grava: na tabela continua "fechado", sem pedido
 OK  o painel admin mostra-o como "expirado"
 
 OK  o grupo fechado e expirado não impede o Duarte de abrir, encher e fechar outro
+OK  o pedido do grupo 6 cai dentro da janela de 2 horas do grupo 5 (o caso a provar)
+
+OK  UM PEDIDO, UM GRUPO: o pedido feito depois do fecho do grupo 6 não faz o grupo 5 voltar a "fechado"
+OK  ... e o grupo 5 não se liga a ele (GRUPO_EXPIRADO)
 
 OK  pedido feito 1 h 20 depois do fecho: liga a esse (não ao de antes do fecho nem ao de depois da janela)
+OK  depois de o grupo 6 ficar pago, o grupo 5 continua "expirado" e não se liga
+
+OK  ... o convidado também vê o grupo 5 "expirado"
+
+OK  ... e quem espreita o link
+
+OK  ... e o painel admin
+OK  na tabela: o grupo 5 sem pedido; o ped-do-grupo-6 está num grupo só
+OK  o índice único recusa ligar o mesmo pedido a dois grupos (corrida de duas ligações)
+
+OK  o Duarte abre e fecha o grupo 8
+OK  ... e logo a seguir o grupo 9
+
+OK  o pedido feito antes do fecho do grupo 9 não é do 9 (mesmo com o 8 ainda por ligar)
+OK  ... é do grupo 8, o fechado mais recente antes dele
+OK  o Duarte cancela o grupo 9
 
 == 19. Pagou dentro da janela, mas a app só liga depois das 2 horas
 

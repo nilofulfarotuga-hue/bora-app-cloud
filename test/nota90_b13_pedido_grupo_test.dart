@@ -1778,6 +1778,41 @@ void main() {
       expect(PedidoGrupoAtivo.instance.codigo.value, isNull);
     });
 
+    // Revisão de 06/12/2026 (2.ª): o servidor dá "fechado" (não "expirado") a
+    // um grupo pago na janela e ainda por ligar. O conferir do anfitrião tenta
+    // ligá-lo, para a faixa do carrinho não dizer "a decorrer" a um grupo pago.
+    test('conferir: anfitrião com grupo "fechado" já pago liga o pedido e esquece; sem pedido fica', () async {
+      final pago = _grupoDeTres()..estado = 'fechado';
+      pago.falhaAoLigar = null; // o servidor encontra o pedido feito na janela
+      await PedidoGrupoAtivo.instance.guardar(_codigo);
+      await PedidoGrupoAtivo.instance.conferir(pago);
+      expect(pago.vezes('ligarPedido'), 1);
+      expect(pago.estado, 'pago');
+      expect(PedidoGrupoAtivo.instance.codigo.value, isNull);
+
+      final semPedido = _grupoDeTres()..estado = 'fechado';
+      await PedidoGrupoAtivo.instance.guardar(_codigo);
+      await PedidoGrupoAtivo.instance.conferir(semPedido);
+      expect(semPedido.vezes('ligarPedido'), 1);
+      expect(PedidoGrupoAtivo.instance.codigo.value, _codigo,
+          reason: 'ainda dentro da janela: o grupo continua a decorrer');
+
+      final semRede = _grupoDeTres()..estado = 'fechado';
+      semRede.falhaAoLigar =
+          const FalhaPedidoGrupo(RecusaPedidoGrupo.tempoEsgotado);
+      await PedidoGrupoAtivo.instance.conferir(semRede);
+      expect(PedidoGrupoAtivo.instance.codigo.value, _codigo);
+
+      final convidado = _grupoDeTres()
+        ..estado = 'fechado'
+        ..eu = 'Bruno';
+      convidado.falhaAoLigar = null;
+      await PedidoGrupoAtivo.instance.conferir(convidado);
+      expect(convidado.vezes('ligarPedido'), 0,
+          reason: 'só o anfitrião liga o pedido');
+      expect(PedidoGrupoAtivo.instance.codigo.value, _codigo);
+    });
+
     testWidgets('vigia do carrinho: o servidor diz GRUPO_EXPIRADO, pára e esquece o grupo', (t) async {
       final s = _grupoDeTres();
       final store = await _aberto(s);

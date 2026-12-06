@@ -595,9 +595,65 @@ update public.pedido_grupo set criado_em = now() - interval '100 minutes', fecha
 insert into public.orders (id, created_at, user_id, status, restaurant_id) values
   ('ped-do-grupo-6', (select fechado_em + interval '80 minutes' from public.pedido_grupo where codigo = :'cod6'),
      'd0000000-0000-0000-0000-00000000000d', 'created', 'loja-p');
+-- Revisão de 06/12/2026: o ped-do-grupo-6 cai também dentro da janela do cod5 (que
+-- expirou sem pedido). Um pedido é de um grupo só: o cod5 não "ressuscita" com ele.
+select prova.ok((select o.created_at between g.fechado_em and g.fechado_em + interval '2 hours'
+                   from public.orders o, public.pedido_grupo g
+                  where o.id = 'ped-do-grupo-6' and g.codigo = :'cod5'),
+                'o pedido do grupo 6 cai dentro da janela de 2 horas do grupo 5 (o caso a provar)');
+select prova.entra('authenticated', 'd0000000-0000-0000-0000-00000000000d');
+select prova.ok(public.pedido_grupo_ler(:'cod5')->>'estado' = 'expirado',
+                'UM PEDIDO, UM GRUPO: o pedido feito depois do fecho do grupo 6 não faz o grupo 5 voltar a "fechado"');
+select prova.ok(public.pedido_grupo_ligar_pedido(:'cod5')->>'reason' = 'GRUPO_EXPIRADO',
+                '... e o grupo 5 não se liga a ele (GRUPO_EXPIRADO)');
+reset role;
 select prova.entra('authenticated', 'd0000000-0000-0000-0000-00000000000d');
 select prova.ok(public.pedido_grupo_ligar_pedido(:'cod6')->>'pedido_id' = 'ped-do-grupo-6',
                 'pedido feito 1 h 20 depois do fecho: liga a esse (não ao de antes do fecho nem ao de depois da janela)');
+select prova.ok(public.pedido_grupo_ler(:'cod5')->>'estado' = 'expirado'
+            and public.pedido_grupo_ligar_pedido(:'cod5')->>'reason' = 'GRUPO_EXPIRADO',
+                'depois de o grupo 6 ficar pago, o grupo 5 continua "expirado" e não se liga');
+reset role;
+select prova.entra('authenticated', 'b0000000-0000-0000-0000-00000000000b');
+select prova.ok(public.pedido_grupo_ler(:'cod5')->>'estado' = 'expirado', '... o convidado também vê o grupo 5 "expirado"');
+reset role;
+select prova.entra('anon', null);
+select prova.ok(public.pedido_grupo_espreitar(:'cod5')->>'estado' = 'expirado', '... e quem espreita o link');
+reset role;
+select prova.entra('authenticated', '40000000-0000-0000-0000-000000000004');
+select prova.ok((select g->>'estado' = 'expirado' from jsonb_array_elements(public.admin_pedido_grupo_listar(100)->'grupos') g
+                  where g->>'codigo' = :'cod5'),
+                '... e o painel admin');
+reset role;
+select prova.ok((select estado = 'fechado' and order_id is null from public.pedido_grupo where codigo = :'cod5')
+            and (select count(*) = 1 from public.pedido_grupo where order_id = 'ped-do-grupo-6'),
+                'na tabela: o grupo 5 sem pedido; o ped-do-grupo-6 está num grupo só');
+select prova.ok(prova.estado($$update public.pedido_grupo set estado = 'pago', order_id = 'ped-do-grupo-6'
+                                where codigo = '$$ || :'cod5' || $$'$$) = '23505',
+                'o índice único recusa ligar o mesmo pedido a dois grupos (corrida de duas ligações)');
+-- o pedido feito ANTES do fecho de um grupo seguinte continua do grupo anterior:
+-- o Duarte fecha o 8, paga-o, abre e fecha o 9; o pedido do 8 não passa para o 9
+-- (no Mercado, onde o Duarte não tem mais pedidos)
+select prova.entra('authenticated', 'd0000000-0000-0000-0000-00000000000d');
+select public.pedido_grupo_criar('loja-np', 'Duarte', null, null)->>'codigo' as cod8 \gset
+select prova.ok(public.pedido_grupo_por_item(:'cod8', 'pizza', 1)->>'ok' = 'true'
+            and public.pedido_grupo_fechar(:'cod8')->>'estado' = 'fechado', 'o Duarte abre e fecha o grupo 8');
+select public.pedido_grupo_criar('loja-np', 'Duarte', null, null)->>'codigo' as cod9 \gset
+select prova.ok(public.pedido_grupo_por_item(:'cod9', 'pizza', 1)->>'ok' = 'true'
+            and public.pedido_grupo_fechar(:'cod9')->>'estado' = 'fechado', '... e logo a seguir o grupo 9');
+reset role;
+update public.pedido_grupo set criado_em = now() - interval '60 minutes', fechado_em = now() - interval '50 minutes'
+ where codigo = :'cod8';
+update public.pedido_grupo set criado_em = now() - interval '40 minutes', fechado_em = now() - interval '30 minutes'
+ where codigo = :'cod9';
+insert into public.orders (id, created_at, user_id, status, restaurant_id) values
+  ('ped-do-grupo-8', now() - interval '40 minutes', 'd0000000-0000-0000-0000-00000000000d', 'created', 'loja-np');
+select prova.entra('authenticated', 'd0000000-0000-0000-0000-00000000000d');
+select prova.ok(public.pedido_grupo_ligar_pedido(:'cod9')->>'reason' = 'PEDIDO_NAO_ENCONTRADO',
+                'o pedido feito antes do fecho do grupo 9 não é do 9 (mesmo com o 8 ainda por ligar)');
+select prova.ok(public.pedido_grupo_ligar_pedido(:'cod8')->>'pedido_id' = 'ped-do-grupo-8',
+                '... é do grupo 8, o fechado mais recente antes dele');
+select prova.ok(public.pedido_grupo_cancelar(:'cod9')->>'estado' = 'cancelado', 'o Duarte cancela o grupo 9');
 reset role;
 
 \echo

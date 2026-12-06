@@ -72,7 +72,9 @@
 --      foi feito, não a hora a que se liga: se o anfitrião pagou dentro da janela mas a
 --      app só pede a ligação depois das 2 horas (fechou a app, ficou sem rede), o grupo
 --      liga-se na mesma e nunca aparece "expirado" a ninguém. Só expira o grupo fechado
---      que não tem pedido nenhum dentro da janela.
+--      que não tem pedido nenhum dentro da janela. Um pedido é de um grupo só: nunca se
+--      liga um pedido que já é de outro grupo, e a janela acaba no fecho do grupo
+--      seguinte do mesmo anfitrião na mesma loja (índice único em order_id).
 --
 -- COMO SE REVERTE
 --   Para só desligar, sem reverter: no painel, Pedido em grupo → desligar
@@ -153,6 +155,9 @@ create table if not exists public.pedido_grupo (
 create unique index if not exists pedido_grupo_um_aberto_por_anfitriao
   on public.pedido_grupo (anfitriao_user_id) where estado = 'aberto';
 create index if not exists pedido_grupo_criado_em_idx on public.pedido_grupo (criado_em desc);
+-- um pedido liga-se a um grupo só (fecha a corrida de duas ligações ao mesmo tempo)
+create unique index if not exists pedido_grupo_um_pedido_por_grupo
+  on public.pedido_grupo (order_id) where order_id is not null;
 
 create table if not exists public.pedido_grupo_pessoas (
   grupo_id  uuid not null references public.pedido_grupo(id) on delete cascade,
@@ -276,6 +281,13 @@ $fn$;
 -- O pedido do anfitrião que pertence ao grupo fechado: o primeiro não cancelado nessa
 -- loja feito entre o fecho e o fim da janela para pagar. Conta a hora do pedido, nunca
 -- now(): um pedido feito dentro da janela é do grupo mesmo que se ligue mais tarde.
+-- Um pedido é de UM grupo só:
+--   - nunca um pedido que já está ligado a outro grupo;
+--   - a janela corta-se no fecho do grupo seguinte do mesmo anfitrião na mesma loja
+--     (não cancelado): o pedido pertence ao grupo fechado mais recente antes dele.
+--     Assim um grupo que expirou sem pedido não "ressuscita" com o pedido de um grupo
+--     que o anfitrião abriu e fechou a seguir.
+-- O índice único pedido_grupo_um_pedido_por_grupo fecha a corrida de duas ligações.
 -- Só LÊ orders.
 create or replace function public._pedido_grupo_pedido_na_janela(
   p_anfitriao uuid, p_restaurant_id text, p_fechado_em timestamptz)
@@ -292,6 +304,14 @@ as $fn$
      and o.created_at >= p_fechado_em
      and o.created_at <= p_fechado_em + public._pedido_grupo_janela_pagar()
      and coalesce(o.status, '') not in ('cancelled', 'rejected')
+     and not exists (select 1 from public.pedido_grupo g2
+                      where g2.order_id = o.id::text)
+     and not exists (select 1 from public.pedido_grupo g3
+                      where g3.anfitriao_user_id = p_anfitriao
+                        and g3.restaurant_id = p_restaurant_id
+                        and g3.estado <> 'cancelado'
+                        and g3.fechado_em > p_fechado_em
+                        and g3.fechado_em <= o.created_at)
    order by o.created_at asc
    limit 1;
 $fn$;
@@ -1108,9 +1128,14 @@ begin
     end if;
     return jsonb_build_object('ok', false, 'reason', 'PEDIDO_NAO_ENCONTRADO');
   end if;
-  update public.pedido_grupo
-     set estado = 'pago', order_id = v_pedido, atualizado_em = now()
-   where id = g.id;
+  begin
+    update public.pedido_grupo
+       set estado = 'pago', order_id = v_pedido, atualizado_em = now()
+     where id = g.id;
+  exception when unique_violation then
+    -- outro grupo ligou-se a este pedido no mesmo instante: não é deste
+    return jsonb_build_object('ok', false, 'reason', 'PEDIDO_NAO_ENCONTRADO');
+  end;
   return jsonb_build_object('ok', true, 'estado', 'pago', 'pedido_id', v_pedido);
 end;
 $fn$;

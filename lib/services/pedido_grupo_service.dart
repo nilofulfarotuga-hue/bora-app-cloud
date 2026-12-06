@@ -161,9 +161,14 @@ class PedidoGrupoService implements PedidoGrupoApi {
 /// UMA vez ao servidor para o ligar ao pedido; se ligou, devolve o grupo
 /// relido ("pago"). Se o servidor diz que não há pedido, devolve [g] como
 /// estava. Sem rede (ou sem resposta), lança a falha: quem chama não esquece.
+/// Com [tambemFechado], faz o mesmo a um grupo "fechado": o servidor dá
+/// "fechado" (não "expirado") a um grupo pago na janela e ainda por ligar.
 Future<PedidoGrupo> ligarSeExpirouDoAnfitriao(
-    PedidoGrupoApi api, PedidoGrupo g) async {
-  if (g.estado != EstadoPedidoGrupo.expirado || !g.souAnfitriao) return g;
+    PedidoGrupoApi api, PedidoGrupo g,
+    {bool tambemFechado = false}) async {
+  final porLigar = g.estado == EstadoPedidoGrupo.expirado ||
+      (tambemFechado && g.estado == EstadoPedidoGrupo.fechado);
+  if (!porLigar || !g.souAnfitriao) return g;
   try {
     if (await api.ligarPedido(g.codigo) != null) return await api.ler(g.codigo);
   } on FalhaPedidoGrupo catch (f) {
@@ -171,7 +176,7 @@ Future<PedidoGrupo> ligarSeExpirouDoAnfitriao(
         f.recusa == RecusaPedidoGrupo.outra) {
       rethrow;
     }
-    debugPrint('[PedidoGrupo] expirado sem pedido para ligar: $f');
+    debugPrint('[PedidoGrupo] ${g.estado.name} sem pedido para ligar: $f');
   }
   return g;
 }
@@ -215,13 +220,15 @@ class PedidoGrupoAtivo {
   /// (pago, cancelado, expirado) ou esta pessoa já não está nele, esquece-o,
   /// para o carrinho não mostrar para sempre "Tens um pedido em grupo a
   /// decorrer". Sem rede, fica como está. Ao anfitrião, um grupo "expirado"
-  /// ainda tenta ligar-se ao pedido antes de ser esquecido
-  /// ([ligarSeExpirouDoAnfitriao]).
+  /// ainda tenta ligar-se ao pedido antes de ser esquecido, e um "fechado"
+  /// também (pode já estar pago e por ligar: assim a faixa não fica a dizer
+  /// "a decorrer") ([ligarSeExpirouDoAnfitriao]).
   Future<void> conferir(PedidoGrupoApi api) async {
     final c = await ler();
     if (c == null) return;
     try {
-      final g = await ligarSeExpirouDoAnfitriao(api, await api.ler(c));
+      final g = await ligarSeExpirouDoAnfitriao(api, await api.ler(c),
+          tambemFechado: true);
       if (g.estado.acabou) await limpar(so: c);
     } on FalhaPedidoGrupo catch (f) {
       if (f.recusa.grupoAcabou) await limpar(so: c);

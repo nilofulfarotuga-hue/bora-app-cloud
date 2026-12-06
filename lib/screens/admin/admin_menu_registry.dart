@@ -74,6 +74,7 @@ import 'admin_encomendas_telefone_screen.dart';
 import 'admin_gorjetas_screen.dart';
 import 'admin_secretario_screen.dart';
 import 'admin_deleted_accounts_screen.dart';
+import 'admin_depois_entrega_screen.dart';
 import 'admin_descobrir_screen.dart';
 import 'admin_discovery_filters_screen.dart';
 import 'admin_dispatch_settings_screen.dart';
@@ -1370,6 +1371,17 @@ List<AdminMenuSection> adminMenuSections() => [
       color: Colors.purple,
       builder: () => const AdminRelatorioSemanalScreen(),
       keywords: const ['relatorio', 'relatório', 'semanal', 'segunda', 'resumo', 'email', 'whatsapp', 'parceiro', 'dica', 'reenviar'],
+      badge: 'novo',
+    ),
+    // 06/12/2026 (nota-90 B22): depois da entrega — agradecer ao cliente e cupões pagos pela loja.
+    AdminMenuItem(
+      id: 'parceiros_depois_entrega',
+      title: 'Depois da entrega (agradecer e cupões da loja)',
+      subtitle: 'Mensagem de agradecimento do parceiro ao cliente e cupões pagos pela loja para quem já comprou (descontados no acerto semanal): ver todos, ligar e desligar, limites, desligar um cupão e exportar CSV (planilha)',
+      icon: Icons.volunteer_activism_outlined,
+      color: Colors.deepOrange,
+      builder: () => const AdminDepoisEntregaScreen(),
+      keywords: const ['cupao', 'cupão', 'cupom', 'cupoes', 'cupões', 'agradecer', 'agradecimento', 'obrigado', 'depois da entrega', 'desconto', 'loja', 'parceiro', 'acerto', 'fidelizar'],
       badge: 'novo',
     ),
     AdminMenuItem(

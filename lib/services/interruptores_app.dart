@@ -99,6 +99,12 @@ class InterruptoresApp {
   // DESLIGADO: sem resposta do servidor o botão não aparece. Não mexe em
   // nenhum valor cobrado; o pagamento é o mesmo PaymentIntent do cartão.
   static const applePay = 'feature_apple_pay';
+  // nota-90 B22 (06/12/2026): "Depois da entrega" na app do parceiro.
+  // Agradecer ao cliente de um pedido entregue e cupões da loja (pagos pela
+  // loja, descontados no acerto semanal). Nascem DESLIGADOS: as funções deles
+  // só existem depois da migração do bloco.
+  static const agradecerCliente = 'feature_agradecer_cliente';
+  static const cupoesLoja = 'feature_cupoes_loja';
 
   /// Valor de recurso quando o servidor não responde.
   static const Map<String, Object> _recurso = <String, Object>{
@@ -137,6 +143,8 @@ class InterruptoresApp {
     inicioVivoEventos: true,
     inicioVivoParaTi: true,
     applePay: false,
+    agradecerCliente: false,
+    cupoesLoja: false,
   };
 
   final Map<String, Object?> _cache = <String, Object?>{};

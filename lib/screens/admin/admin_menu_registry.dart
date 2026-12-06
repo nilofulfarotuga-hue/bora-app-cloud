@@ -1376,8 +1376,8 @@ List<AdminMenuSection> adminMenuSections() => [
     // 06/12/2026 (nota-90 B22): depois da entrega — agradecer ao cliente e cupões pagos pela loja.
     AdminMenuItem(
       id: 'parceiros_depois_entrega',
-      title: 'Depois da entrega (agradecer e cupões da loja)',
-      subtitle: 'Mensagem de agradecimento do parceiro ao cliente e cupões pagos pela loja para quem já comprou (descontados no acerto semanal): ver todos, ligar e desligar, limites, desligar um cupão e exportar CSV (planilha)',
+      title: 'Depois da entrega (agradecer e cupons da loja)',
+      subtitle: 'Mensagem de agradecimento do parceiro ao cliente e cupons pagos pela loja para quem já comprou (descontados no acerto semanal): ver todos, ligar e desligar, limites, desligar um cupom e exportar CSV (planilha)',
       icon: Icons.volunteer_activism_outlined,
       color: Colors.deepOrange,
       builder: () => const AdminDepoisEntregaScreen(),

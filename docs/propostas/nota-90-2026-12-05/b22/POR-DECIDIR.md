@@ -87,7 +87,8 @@ do prémio, tal como no create_order.
 ## O que a prova local já mostra (sem a ligação)
 
 `saida_prova.txt`, passo 9 (em rollback): o `cupao_loja_usar_no_pedido` gasta o cupão de 2,50 €
-num pedido de teste de 17,00 €, o pedido entregue põe `-2.50` em `ledger_entries` (tipo
+num pedido de teste de 17,00 € (o valor cobrado, 14,50 €, é posto À MÃO por UPDATE: nenhum
+create_order nem quote passa ainda pelo cupão, por isso a conta do cliente NÃO está provada), o pedido entregue põe `-2.50` em `ledger_entries` (tipo
 `cupao_loja`), e o `compute_partner_weekly_settlement` remendado dá `cupoes_loja_total = -2.50`
 e o líquido da loja 11,20 − 2,50 = 8,70. Depois do rollback nada ficou.
 
@@ -98,3 +99,18 @@ e o líquido da loja 11,20 − 2,50 = 8,70. Depois do rollback nada ficou.
   coluna nova. Fazer junto com a ligação acima.
 - O cliente vê o cupão nas notificações; uma lista "Os meus cupões" no perfil fica para depois
   (a RLS já deixa o cliente ler as suas linhas de `cupoes_loja_clientes`).
+
+## Revisão de 06/12/2026 — o que é do dono decidir (não decidi)
+
+- **Os números do B22 não têm dono.** Nem o PROMPT da nota-90 nem a ESPEC.md da missão dão
+  valores; fui eu que os escolhi: 10 € máx. por cupão, 30 % máx., 3 cupões ativos por loja,
+  50 agradecimentos por loja em 24 h, 7 dias para agradecer, mínimos de 0,50 € e 5 %, público de
+  7 a 365 dias, validade de 1 a 60 dias, pedido mínimo até 100 €. Os 5 primeiros mudam-se no
+  painel; os outros estão no `parceiro_criar_cupao`. Confirmar ou dar outros antes de ligar.
+- **Pedido cancelado com dívida (`payment_status = 'cancelled_with_debt'`).** Hoje o cupão
+  volta em qualquer cancelamento, também neste (3 casos na produção em 120 dias). A loja não
+  perde nada (o acerto só conta entregues), mas o cliente que pagou a dívida fica outra vez com
+  o cupão. Devolver ou não nesse caso é escolha de produto.
+- **Linha "Cupões da loja" no cartão do acerto do parceiro e no painel de acertos.** Tem de vir
+  junto com a ligação ao checkout, antes de haver um cêntimo descontado a uma loja (o líquido
+  desce e a loja tem de ver porquê).

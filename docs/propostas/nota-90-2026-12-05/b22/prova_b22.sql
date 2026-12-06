@@ -213,7 +213,10 @@ begin
       'abaixo do mínimo de 10 € não desconta';
     r := public.cupao_loja_usar_no_pedido('00000000-0000-0000-0000-0000000000c1', 'loja-1', v_pedido, 1400, 1700);
     assert (r->>'used')::boolean and (r->>'desconto_cents')::int = 250, 'usar: ' || r::text;
-    -- O desenho do POR-DECIDIR soma o cupão ao crédito de menu: cobra-se 17,00 − 2,50.
+    -- ATENÇÃO (revisão 06/12): o valor cobrado NÃO sai de nenhum create_order/quote — esses
+    -- ainda não chamam o cupão (POR-DECIDIR). Aqui o 14,50 é posto À MÃO, a imitar o desenho
+    -- do POR-DECIDIR (cupão somado ao crédito de menu: 17,00 − 2,50). O que este passo prova é
+    -- o resto: gastar o cupão, a linha no razão e o acerto da loja.
     update orders set menu_credit_applied_cents = 250, final_total = 14.50, payment_status = 'paid',
                       status = 'driverAccepted' where id = v_pedido;
     r := public.cupao_loja_usar_no_pedido('00000000-0000-0000-0000-0000000000c1', 'loja-1', 'outro-pedido', 1400, 1700);
@@ -240,7 +243,7 @@ begin
     assert (select sum(desconto_cents) from cupoes_loja_clientes where estado = 'usado') = 250, 'resumo do descontado';
 
     raise exception 'RESULT %', jsonb_build_object(
-      'pedido', v_pedido, 'desconto_cents', 250, 'cobrado', 14.50,
+      'pedido', v_pedido, 'desconto_cents', 250, 'cobrado_posto_a_mao', 14.50,
       'razao_cupao_loja', (select amount from ledger_entries where order_id = v_pedido::uuid and type = 'cupao_loja'),
       'acerto_antes', v_antes->'net_balance', 'acerto_depois', v_depois->'net_balance',
       'cupoes_loja_total', v_depois->'cupoes_loja_total', 'direction', v_depois->'direction');

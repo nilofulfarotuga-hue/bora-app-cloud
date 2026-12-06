@@ -99,9 +99,9 @@ class _AdminDepoisEntregaScreenState extends State<AdminDepoisEntregaScreen> {
 
   static const _limites = <String, (String, int, int, int)>{
     // chave: (rótulo, mínimo, máximo, valor de recurso)
-    'cupoes_loja_max_valor_cents': ('Valor máximo de um cupão (em centavos: 1000 = 10 €)', 50, 5000, 1000),
-    'cupoes_loja_max_pct': ('Percentagem máxima de um cupão (%)', 5, 50, 30),
-    'cupoes_loja_max_ativos': ('Cupões ativos por loja ao mesmo tempo', 1, 10, 3),
+    'cupoes_loja_max_valor_cents': ('Valor máximo de um cupom (em centavos: 1000 = 10 €)', 50, 5000, 1000),
+    'cupoes_loja_max_pct': ('Porcentagem máxima de um cupom (%)', 5, 50, 30),
+    'cupoes_loja_max_ativos': ('Cupons ativos por loja ao mesmo tempo', 1, 10, 3),
     'agradecer_max_por_dia': ('Mensagens de agradecimento por loja em 24 h', 1, 500, 50),
     'agradecer_prazo_dias': ('Prazo para agradecer depois da entrega (dias)', 1, 30, 7),
   };
@@ -146,7 +146,7 @@ class _AdminDepoisEntregaScreenState extends State<AdminDepoisEntregaScreen> {
     } catch (e) {
       if (mounted) {
         setState(() => _erro =
-            'Não deu para ler. Se a migração do B22 ainda não foi aplicada, as funções de cupões não existem. ($e)');
+            'Não deu para ler. Se a migração do B22 ainda não foi aplicada, as funções de cupons não existem. ($e)');
       }
     } finally {
       if (mounted) setState(() => _carregando = false);
@@ -189,7 +189,7 @@ class _AdminDepoisEntregaScreenState extends State<AdminDepoisEntregaScreen> {
   Future<void> _desligarCupao(CupaoLoja c) async {
     try {
       final ok = await _desligar(c.id);
-      _aviso(ok ? 'Cupão desligado.' : 'A base recusou desligar.', erro: !ok);
+      _aviso(ok ? 'Cupom desligado.' : 'A base recusou desligar.', erro: !ok);
       if (ok) await _carregar();
     } catch (e) {
       _aviso('Erro ao desligar: $e', erro: true);
@@ -200,7 +200,7 @@ class _AdminDepoisEntregaScreenState extends State<AdminDepoisEntregaScreen> {
     final cupoes = _dados?.cupoes ?? const <CupaoLoja>[];
     await Clipboard.setData(ClipboardData(text: csvCupoesLoja(cupoes)));
     if (mounted) {
-      _aviso('CSV copiado (${cupoes.length} cupões). Cole numa planilha.');
+      _aviso('CSV copiado (${cupoes.length} cupons). Cole numa planilha.');
     }
   }
 
@@ -240,15 +240,15 @@ class _AdminDepoisEntregaScreenState extends State<AdminDepoisEntregaScreen> {
       children: [
         const Text(
           'A loja pode agradecer ao cliente de um pedido entregue (a mensagem chega às notificações '
-          'da app) e criar cupões pagos por ela para quem já comprou. O valor usado sai do acerto '
+          'da app) e criar cupons pagos por ela para quem já comprou. O valor usado sai do acerto '
           'semanal da loja numa linha própria (cupao_loja, no razão — o livro de lançamentos). '
-          'A loja nunca vê quem recebeu o cupão, só quantos.',
+          'A loja nunca vê quem recebeu o cupom, só quantos.',
           style: TextStyle(color: AppColors.textSecondary),
         ),
         const SizedBox(height: 8),
         Text(
           'Agradecimentos nos últimos 30 dias: ${d.agradecimentos30d} · '
-          'Cupões: ${d.cupoes.length} · Pago pelas lojas: ${euros.eurCents(pagoPelasLojas)}',
+          'Cupons: ${d.cupoes.length} · Pago pelas lojas: ${euros.eurCents(pagoPelasLojas)}',
           key: const Key('admin_depois_entrega_resumo'),
           style: const TextStyle(fontWeight: FontWeight.w600),
         ),
@@ -265,10 +265,10 @@ class _AdminDepoisEntregaScreenState extends State<AdminDepoisEntregaScreen> {
         SwitchListTile.adaptive(
           key: const Key('admin_cupoes_interruptor'),
           contentPadding: EdgeInsets.zero,
-          title: const Text('Cupões da loja ligados'),
+          title: const Text('Cupons da loja ligados'),
           subtitle: const Text(
               'feature_cupoes_loja. Mexe em dinheiro da loja (acerto semanal): só ligar com o "autorizo" do Danilo. '
-              'Sozinho não basta: a loja só consegue criar cupões quando o desconto no pagamento (abaixo) também estiver LIGADO.'),
+              'Sozinho não basta: a loja só consegue criar cupons quando o desconto no pagamento (abaixo) também estiver LIGADO.'),
           value: d.ligado('feature_cupoes_loja'),
           onChanged: (v) => _ligar('feature_cupoes_loja', v),
         ),
@@ -286,8 +286,8 @@ class _AdminDepoisEntregaScreenState extends State<AdminDepoisEntregaScreen> {
           title: Text(
               'Desconto no pagamento (checkout — a hora de pagar): ${d.ligado('cupoes_loja_desconto_no_pagamento') ? 'LIGADO' : 'DESLIGADO'}'),
           subtitle: const Text(
-              'cupoes_loja_desconto_no_pagamento. Só se liga junto com a ligação do cupão ao create_order '
-              '(ver POR-DECIDIR do B22). Até lá a criação de cupões é recusada (motivo pagamento_desligado) e nenhum cliente recebe aviso.'),
+              'cupoes_loja_desconto_no_pagamento. Só se liga junto com a ligação do cupom ao create_order '
+              '(ver POR-DECIDIR do B22). Até lá a criação de cupons é recusada (motivo pagamento_desligado) e nenhum cliente recebe aviso.'),
         ),
         const Divider(height: 24),
         const Text('Limites', style: TextStyle(fontWeight: FontWeight.w700)),
@@ -314,12 +314,12 @@ class _AdminDepoisEntregaScreenState extends State<AdminDepoisEntregaScreen> {
             ]),
           ),
         const Divider(height: 24),
-        const Text('Cupões de todas as lojas',
+        const Text('Cupons de todas as lojas',
             style: TextStyle(fontWeight: FontWeight.w700)),
         if (d.cupoes.isEmpty)
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 24),
-            child: Center(child: Text('Nenhum cupão criado ainda.')),
+            child: Center(child: Text('Nenhum cupom criado ainda.')),
           ),
         for (final c in d.cupoes) _linha(c),
       ],
@@ -340,7 +340,7 @@ class _AdminDepoisEntregaScreenState extends State<AdminDepoisEntregaScreen> {
         trailing: vale
             ? IconButton(
                 key: Key('admin_cupao_desligar_${c.id}'),
-                tooltip: 'Desligar o cupão',
+                tooltip: 'Desligar o cupom',
                 icon: const Icon(Icons.block),
                 onPressed: () => _desligarCupao(c),
               )

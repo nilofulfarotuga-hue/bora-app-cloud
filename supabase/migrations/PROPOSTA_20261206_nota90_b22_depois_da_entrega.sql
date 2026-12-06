@@ -233,6 +233,9 @@ begin
   if v_o.delivered_at < now() - make_interval(days => public._b22_inteiro('agradecer_prazo_dias', 7)) then
     return jsonb_build_object('ok', false, 'motivo', 'fora_de_prazo');
   end if;
+  -- Tranca por loja até ao fim da transação: dois envios ao mesmo tempo não passam
+  -- ambos a contagem do teto diário (revisão 06/12).
+  perform pg_advisory_xact_lock(hashtext('b22_agradecer'), hashtext(v_o.restaurant_id));
   if (select count(*) from public.parceiro_agradecimentos a
        where a.restaurant_id = v_o.restaurant_id and a.criado_em > now() - interval '24 hours')
      >= public._b22_inteiro('agradecer_max_por_dia', 50) then
@@ -308,6 +311,9 @@ begin
      or char_length(coalesce(v_titulo, '')) > 60 then
     return jsonb_build_object('ok', false, 'motivo', 'dados_invalidos');
   end if;
+  -- Tranca por loja até ao fim da transação: dois cupões criados ao mesmo tempo não passam
+  -- ambos a contagem do máximo de ativos (revisão 06/12).
+  perform pg_advisory_xact_lock(hashtext('b22_cupao'), hashtext(p_restaurant_id));
   if (select count(*) from public.cupoes_loja c
        where c.restaurant_id = p_restaurant_id and c.ativo and c.valido_ate > now())
      >= public._b22_inteiro('cupoes_loja_max_ativos', 3) then

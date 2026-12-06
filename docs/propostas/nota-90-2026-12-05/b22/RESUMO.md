@@ -10,6 +10,8 @@ Ramo `ai/2026-12-06-nota-90-b22`. ⚠️ Mexe em dinheiro (cupões pagos pela lo
   "Agradecer": abre a mensagem já escrita ("Obrigado pelo seu pedido, Ana! …"), pode mudar e
   envia. Chega às notificações da app do cliente ("Mensagem de Tasca da Prova"). Uma por pedido,
   até 50 por loja em 24 h, só pedidos entregues.
+  Os tetos (50 por dia; 3 cupões ativos) contam-se com uma tranca por loja
+  (`pg_advisory_xact_lock`): dois pedidos ao mesmo tempo não passam ambos a contagem.
 - **Cupões da loja.** "Criar cupão": valor fixo (até 10 €) ou % (até 30 %), pedido mínimo
   opcional, para quem comprou nos últimos 30/90/365 dias, válido 7/14/30 dias. Mostra antes
   "Vai para N clientes". Cada cliente recebe o seu cupão e um aviso ("2,50 € de desconto em
@@ -24,7 +26,7 @@ Ramo `ai/2026-12-06-nota-90-b22`. ⚠️ Mexe em dinheiro (cupões pagos pela lo
 
 ## Onde está no painel
 
-Menu do admin → Parceiros → **"Depois da entrega (agradecer e cupões da loja)"**
+Menu do admin → Parceiros → **"Depois da entrega (agradecer e cupons da loja)"**
 (`lib/screens/admin/admin_depois_entrega_screen.dart`, id `parceiros_depois_entrega`):
 ver todos os cupões de todas as lojas e os agradecimentos de 30 dias, ligar/desligar as duas
 funções, ver o estado do desconto no pagamento, configurar os 5 limites, desligar um cupão,
@@ -60,9 +62,20 @@ Idempotente.
 `bash docs/propostas/nota-90-2026-12-05/b22/correr_prova.sh` (Postgres 16 local, base
 `00_base_local.sql` lida da produção por SELECT, com a cópia exata do acerto de produção).
 `saida_prova.txt`: 13 passos + 5c, **TUDO OK**. O PRONTO (passo 9, em rollback com
-`RAISE EXCEPTION 'RESULT …'`): cupão de teste de 2,50 € aplicado num pedido de teste de 17,00 €
-(cobrado 14,50 €), linha `cupao_loja -2.50` no razão, acerto da loja `cupoes_loja_total -2.50`,
-líquido 11,20 − 2,50 = 8,70; depois do rollback nada ficou.
+`RAISE EXCEPTION 'RESULT …'`): cupão de teste de 2,50 € gasto num pedido de teste de 17,00 €
+pelo `cupao_loja_usar_no_pedido`, linha `cupao_loja -2.50` no razão, acerto da loja
+`cupoes_loja_total -2.50`, líquido 11,20 − 2,50 = 8,70; depois do rollback nada ficou.
+**O que a prova NÃO prova:** o valor cobrado ao cliente. Nenhum `create_order` nem `quote` passa
+pelo cupão (essa ligação está no POR-DECIDIR); o "14,50 €" do passo 9 é posto à mão por um
+UPDATE (`final_total`, `menu_credit_applied_cents`) a imitar esse desenho, e no RESULT chama-se
+`cobrado_posto_a_mao`. Só fica provado quando a ligação ao checkout for aplicada e testada.
+
+Reverter: `reverter_b22.sql` (mexe em dinheiro, não aplicado). Recusa se algum cupão já foi
+gasto; desfaz o remendo do acerto pelas mesmas âncoras ao contrário, repõe o check do razão,
+tira gatilho, coluna, políticas e funções; as tabelas e os dados ficam. O `correr_prova.sh`
+aplica, reverte, confere que o acerto volta ao md5 de produção
+(`cb2ccd124d2f9c090d017e8cc5ee2d36`), o check do razão à lista de antes e zero
+gatilhos/funções/coluna, e volta a aplicar.
 
 Flutter: `test/nota90_b22_depois_entrega_test.dart` (24 testes: modelo, serviço, ecrã do
 parceiro, separador Loja, interruptores, PROPOSTA, painel admin) verde; `test/l10n_*` verdes;

@@ -424,12 +424,28 @@ void main() {
       expect(codigo, contains('cupoes_loja_total'));
     });
 
+    test('tetos contados com tranca por loja (sem corrida)', () {
+      expect(sql, contains("pg_advisory_xact_lock(hashtext('b22_agradecer'), hashtext(v_o.restaurant_id))"));
+      expect(sql, contains("pg_advisory_xact_lock(hashtext('b22_cupao'), hashtext(p_restaurant_id))"));
+      // A tranca vem ANTES da contagem do teto.
+      expect(sql.indexOf("hashtext('b22_agradecer')"),
+          lessThan(sql.indexOf('from public.parceiro_agradecimentos a\n       where a.restaurant_id')));
+      expect(sql.indexOf("hashtext('b22_cupao')"),
+          lessThan(sql.indexOf('from public.cupoes_loja c\n       where c.restaurant_id')));
+    });
+
     test('a prova local passou (saida_prova.txt)', () {
       final saida = File('docs/propostas/nota-90-2026-12-05/b22/saida_prova.txt')
           .readAsStringSync();
       expect(saida, contains('OK 9 PRONTO RESULT'));
       expect(saida, contains('"cupoes_loja_total": -2.50'));
       expect(saida.trimRight(), endsWith('== TUDO OK'));
+      // O reverter volta ao acerto de produção e o PRONTO diz que o cobrado é posto à mão.
+      expect(saida, contains('OK reverter: igual ao de antes da PROPOSTA'));
+      expect(saida, contains('acerto md5 cb2ccd124d2f9c090d017e8cc5ee2d36'));
+      expect(saida, contains('"cobrado_posto_a_mao": 14.50'));
+      expect(File('docs/propostas/nota-90-2026-12-05/b22/reverter_b22.sql').existsSync(),
+          isTrue);
     });
 
     test('entrada no menu do painel admin', () {
@@ -478,6 +494,10 @@ void main() {
       expect(find.textContaining('Agradecimentos nos últimos 30 dias: 4'), findsOneWidget);
       expect(find.textContaining('Tasca da Prova · 2,50 €'), findsOneWidget);
       expect(find.textContaining('DESLIGADO'), findsOneWidget);
+      // Painel em PT-BR: cupom/cupons, nunca cupão/cupões.
+      expect(find.text('Cupons de todas as lojas'), findsOneWidget);
+      expect(find.textContaining('cupão'), findsNothing);
+      expect(find.textContaining('Cupões'), findsNothing);
 
       await tester.tap(find.byKey(const Key('admin_agradecer_interruptor')));
       await tester.pumpAndSettle();

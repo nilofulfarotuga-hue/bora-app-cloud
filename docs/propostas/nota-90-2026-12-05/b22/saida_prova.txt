@@ -41,7 +41,7 @@ NOTICE:  OK 5b
 NOTICE:  OK 5c {"ok": false, "motivo": "pagamento_desligado"}
 NOTICE:  OK 5c sem cupão e sem aviso
 == 6. CUPÕES: o dono cria um cupão de 2,50 € para quem já comprou (30 dias)
-NOTICE:  OK 6 {"id": "deec4fe1-206b-4c1d-bd9c-9252e970e203", "pct": null, "tipo": "valor", "ativo": true, "titulo": "Obrigado por voltar", "usados": 0, "enviados": 2, "criado_em": "2026-12-06T20:16:06.064716+00:00", "valido_ate": "2026-12-20T23:59:59+00:00", "valor_cents": 250, "publico_dias": 30, "descontado_cents": 0, "min_pedido_cents": 1000}
+NOTICE:  OK 6 {"id": "0016c931-6d65-45fb-96b8-6e2a1c5c4277", "pct": null, "tipo": "valor", "ativo": true, "titulo": "Obrigado por voltar", "usados": 0, "enviados": 2, "criado_em": "2026-12-06T20:46:25.573634+00:00", "valido_ate": "2026-12-20T23:59:59+00:00", "valor_cents": 250, "publico_dias": 30, "descontado_cents": 0, "min_pedido_cents": 1000}
 NOTICE:  OK 6b
 == 7. O cliente vê o SEU cupão e o aviso; quem não comprou não
 NOTICE:  OK 7a aviso: Obrigado por voltar — 2,50 € de desconto em pedidos a partir de 10,00 €. Válido até 20/12. Oferta da loja.
@@ -49,7 +49,7 @@ NOTICE:  OK 7b
 == 8. Checkout com o interruptor de pagamento DESLIGADO: o cupão não desconta
 NOTICE:  OK 8 {"used": false, "desconto_cents": 0}
 == 9. PRONTO (em ROLLBACK): cupão de teste aplicado num pedido de teste, com a linha no acerto
-NOTICE:  OK 9 PRONTO RESULT {"pedido": "22222222-2222-2222-2222-000000000005", "cobrado": 14.50, "direction": "bora_pays_partner", "acerto_antes": 0.00, "acerto_depois": 8.70, "desconto_cents": 250, "razao_cupao_loja": -2.50, "cupoes_loja_total": -2.50}
+NOTICE:  OK 9 PRONTO RESULT {"pedido": "22222222-2222-2222-2222-000000000005", "direction": "bora_pays_partner", "acerto_antes": 0.00, "acerto_depois": 8.70, "desconto_cents": 250, "razao_cupao_loja": -2.50, "cupoes_loja_total": -2.50, "cobrado_posto_a_mao": 14.50}
 == 9b. Depois do ROLLBACK nada ficou
 NOTICE:  OK 9b
 == 10. Pedido cancelado devolve o cupão (em ROLLBACK)
@@ -63,4 +63,35 @@ NOTICE:  OK 12b admin Tasca da Prova
 NOTICE:  OK 12c
 == 13. O remendo do acerto é aditivo: o que lá estava continua
 NOTICE:  OK 13
+== TUDO OK
+== reverter_b22.sql
+ _desremendar 
+--------------
+ 
+(1 row)
+
+OK reverter: igual ao de antes da PROPOSTA
+   acerto md5 cb2ccd124d2f9c090d017e8cc5ee2d36
+   check razao CHECK ((type = ANY (ARRAY['earning'::text, 'cash_adjustment'::text, 'commission'::text, 'payout'::text, 'deposit_volta'::text, 'embalagem'::text, 'cartao_fidelidade'::text])))
+   coluna cupoes_loja_total 0
+   gatilho 0
+   funcoes b22 0
+== PROPOSTA outra vez depois de reverter
+NOTICE:  relation "parceiro_agradecimentos" already exists, skipping
+NOTICE:  relation "parceiro_agradecimentos_pedido_uq" already exists, skipping
+NOTICE:  relation "parceiro_agradecimentos_loja_idx" already exists, skipping
+NOTICE:  relation "cupoes_loja" already exists, skipping
+NOTICE:  relation "cupoes_loja_loja_idx" already exists, skipping
+NOTICE:  relation "cupoes_loja_clientes" already exists, skipping
+NOTICE:  relation "cupoes_loja_clientes_pedido_uq" already exists, skipping
+NOTICE:  relation "cupoes_loja_clientes_user_idx" already exists, skipping
+NOTICE:  policy "parceiro_agradecimentos_ver" for relation "public.parceiro_agradecimentos" does not exist, skipping
+NOTICE:  policy "cupoes_loja_ver" for relation "public.cupoes_loja" does not exist, skipping
+NOTICE:  policy "cupoes_loja_clientes_ver" for relation "public.cupoes_loja_clientes" does not exist, skipping
+NOTICE:  trigger "orders_cupao_loja_razao" for relation "public.orders" does not exist, skipping
+ _remendar 
+-----------
+ 
+(1 row)
+
 == TUDO OK

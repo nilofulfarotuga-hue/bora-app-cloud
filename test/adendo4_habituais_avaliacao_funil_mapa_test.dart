@@ -461,6 +461,8 @@ void main() {
         InterruptoresApp.applePay,
         // 06/12/2026 (nota-90 B16): página "Saúde da loja" do parceiro.
         InterruptoresApp.saudeLoja,
+        // 06/12/2026 (nota-90 B17): IA de menu, o parceiro aprova.
+        InterruptoresApp.menuIaDescricoes,
       };
       expect(kInterruptoresApp, doCodigo);
     });

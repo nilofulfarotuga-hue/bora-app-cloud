@@ -103,6 +103,10 @@ class InterruptoresApp {
   // (números, comparação com o período anterior, 3 conselhos, CSV/PDF). Nasce
   // DESLIGADA: a função dela só existe depois da migração do bloco.
   static const saudeLoja = 'feature_saude_loja';
+  // nota-90 B17 (06/12/2026): IA de menu — a IA sugere a descrição e as
+  // etiquetas de um prato e o parceiro aprova antes de o cliente ver. Nasce
+  // DESLIGADO: as funções dela só existem depois da migração do bloco.
+  static const menuIaDescricoes = 'feature_menu_ia_descricoes';
 
   /// Valor de recurso quando o servidor não responde.
   static const Map<String, Object> _recurso = <String, Object>{
@@ -142,6 +146,7 @@ class InterruptoresApp {
     inicioVivoParaTi: true,
     applePay: false,
     saudeLoja: false,
+    menuIaDescricoes: false,
   };
 
   final Map<String, Object?> _cache = <String, Object?>{};

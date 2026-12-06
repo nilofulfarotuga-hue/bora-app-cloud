@@ -227,3 +227,49 @@ insert into public.product_view_daily (product_id, restaurant_id, day, user_id) 
   ('jyosmi-ta04a', 'jyosmi-sushi-guarda', '2026-12-06', '978bef06-9ca8-ef11-4f72-5e745e2137db'),
   ('jyosmi-ts02', 'jyosmi-sushi-guarda', '2026-12-06', '978bef06-9ca8-ef11-4f72-5e745e2137db'),
   ('jyosmi-ts11', 'jyosmi-sushi-guarda', '2026-12-06', '978bef06-9ca8-ef11-4f72-5e745e2137db');
+
+-- Revisão (06/12/2026): payment_status e accepted_at REAIS destes pedidos e os
+-- eventos 'callingDriver' (a loja chama o estafeta), lidos de produção por
+-- SELECT. Os 4 cancelados são checkouts com o pagamento falhado (2, 21/11) ou
+-- abandonado (2, 27/11), nunca aceites: não chegaram à loja.
+update public.orders o set payment_status = v.ps, accepted_at = v.acc::timestamptz
+  from (values
+  ('16cd885c-b2f4-451f-a692-93eb1ff0f09b', 'paid', '2026-10-31 12:57:06.538628+00'),
+  ('d573633b-813b-4b25-b808-ed2dfd22504f', 'paid', '2026-11-05 19:21:41.171917+00'),
+  ('b862d644-856a-40da-86eb-d2d5c1e66c51', 'paid', '2026-11-05 21:18:54.350466+00'),
+  ('c1e9495f-6753-42c3-b13e-33e051d9e345', 'paid', '2026-11-08 17:11:53.851995+00'),
+  ('7f527ceb-8a78-41a9-8754-3913870eb626', 'paid', '2026-11-14 18:13:24.976934+00'),
+  ('eae2a490-09c2-439c-a799-4bcde51bbec5', 'paid', '2026-11-17 20:03:41.329584+00'),
+  ('01e28f4a-fb99-4c1a-b24f-fbd172ff2e88', 'failed', null),
+  ('2faa329d-a924-44ca-9ec5-1efe768bee1a', 'failed', null),
+  ('faefafa1-2b58-4b76-8f0c-954423adf059', 'paid', '2026-11-21 20:16:28.367276+00'),
+  ('2f236cd9-2da8-43cc-9b84-04b29657e8f0', 'paid', '2026-11-22 19:34:42.48406+00'),
+  ('970c1cba-e89c-4a77-b8a9-67e141f02f77', 'paid', '2026-11-26 20:13:24.49517+00'),
+  ('1f17c8d1-aa5b-4645-a4f1-06bcba8f9913', 'cancelled_no_charge', null),
+  ('b0e76393-08f9-4aee-8cd4-f319691ecc76', 'cancelled_no_charge', null),
+  ('95751b38-20ef-4c86-8c14-e370f5589332', 'paid', '2026-11-27 20:48:05.078702+00'),
+  ('b73012c8-a8a0-4ff2-b042-bb2127a178e7', 'paid', '2026-11-28 19:31:40.952422+00'),
+  ('bfefe16b-619b-415e-8c56-e3bcc7bb0fe8', 'paid', '2026-11-28 19:37:48.290287+00'),
+  ('bf0c047c-0cd4-4c64-9105-86ae7c1a90b3', 'paid', '2026-11-29 17:36:33.216555+00'),
+  ('5ee4b599-731c-457c-97f8-df642cc0101d', 'paid', '2026-12-06 13:13:35.71189+00')
+  ) as v(id, ps, acc)
+ where o.id = v.id;
+insert into public.order_status_events (order_id, to_status, occurred_at) values
+  ('16cd885c-b2f4-451f-a692-93eb1ff0f09b', 'callingDriver', '2026-10-31 13:07:35.128145+00'),
+  ('2f236cd9-2da8-43cc-9b84-04b29657e8f0', 'callingDriver', '2026-11-22 19:50:00.558654+00'),
+  ('5ee4b599-731c-457c-97f8-df642cc0101d', 'callingDriver', '2026-12-06 13:25:53.616351+00'),
+  ('7f527ceb-8a78-41a9-8754-3913870eb626', 'callingDriver', '2026-11-14 18:29:02.765537+00'),
+  ('7f527ceb-8a78-41a9-8754-3913870eb626', 'callingDriver', '2026-11-14 18:50:00.921558+00'),
+  ('95751b38-20ef-4c86-8c14-e370f5589332', 'callingDriver', '2026-11-27 21:13:00.473921+00'),
+  ('95751b38-20ef-4c86-8c14-e370f5589332', 'callingDriver', '2026-11-27 21:13:33.989514+00'),
+  ('970c1cba-e89c-4a77-b8a9-67e141f02f77', 'callingDriver', '2026-11-26 20:27:59.234376+00'),
+  ('b73012c8-a8a0-4ff2-b042-bb2127a178e7', 'callingDriver', '2026-11-28 20:04:00.506111+00'),
+  ('b862d644-856a-40da-86eb-d2d5c1e66c51', 'callingDriver', '2026-11-05 21:25:27.78029+00'),
+  ('bf0c047c-0cd4-4c64-9105-86ae7c1a90b3', 'callingDriver', '2026-11-29 19:30:00.716453+00'),
+  ('bfefe16b-619b-415e-8c56-e3bcc7bb0fe8', 'callingDriver', '2026-11-28 20:02:00.369663+00'),
+  ('c1e9495f-6753-42c3-b13e-33e051d9e345', 'callingDriver', '2026-11-08 18:31:00.368753+00'),
+  ('c1e9495f-6753-42c3-b13e-33e051d9e345', 'callingDriver', '2026-11-08 18:36:24.134142+00'),
+  ('d573633b-813b-4b25-b808-ed2dfd22504f', 'callingDriver', '2026-11-05 19:31:18.891376+00'),
+  ('d573633b-813b-4b25-b808-ed2dfd22504f', 'callingDriver', '2026-11-05 19:37:23.524641+00'),
+  ('eae2a490-09c2-439c-a799-4bcde51bbec5', 'callingDriver', '2026-11-17 20:19:00.382049+00'),
+  ('faefafa1-2b58-4b76-8f0c-954423adf059', 'callingDriver', '2026-11-21 21:19:36.88625+00');

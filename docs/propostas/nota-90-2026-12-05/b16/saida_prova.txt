@@ -21,7 +21,7 @@ OK  dona da loja A NÃO vê a lista do admin
 OK  dono da loja B (restaurants.user_) vê a loja B
 OK  dono da loja B NÃO vê a loja A
 == 3. Os números da loja A (contados à mão)
-OK  pedidos = 5 (o de teste não conta, os da semana passada não contam)
+OK  pedidos = 5 (o de teste não conta, os da semana passada não contam, os 2 checkouts nunca pagos nem aceites não contam)
 OK  entregues = 3
 OK  cancelados = 2 (cancelado + recusado)
 OK  faturação = 60,00 (10 + 20 + 30)
@@ -29,31 +29,33 @@ OK  ticket médio = 20,00
 OK  clientes novos = 1 (c1)
 OK  clientes repetidos = 1 (c2 já comprou na semana anterior)
 OK  aceitação média = 3,0 min (4 e 2; o agendado fica de fora; conta o 1.º preparing)
-OK  preparação média = 27,0 min (24 e 30; o agendado fica de fora)
+OK  preparação média = 18,0 min em 2 (16 e 20: até a loja chamar o estafeta, sem a espera dele; o agendado fica de fora)
 OK  avaliações = 4,00 em 2 (a antiga e a do estafeta não contam)
 OK  semana anterior: 2 pedidos, 30,00
 OK  por hora: 24 horas, às 19h (Lisboa) 2 pedidos
 OK  por dia da semana: quarta 1, quinta 1, sábado 1
-OK  cancelamentos por motivo: client_request 1, partner_rejected 1
+OK  cancelamentos por motivo: client_request 1, partner_rejected 1 (sem "sem_motivo" dos checkouts nunca pagos)
 OK  pratos vistos e pouco pedidos: só o Prato X (6 vistas, 1 pedido; o Y vende)
 OK  estrelas: uma de 5 e uma de 3
 == 4. Admin: as lojas, pior primeiro
-INFO admin_lojas_saude = loja-b=63,loja-a=70,jyosmi-sushi-guarda=86
-OK  admin_lojas_saude: loja B (63) antes da loja A (70)
+INFO admin_lojas_saude = loja-b=60,loja-a=70,jyosmi-sushi-guarda=100
+OK  admin_lojas_saude: loja B (60: 4 de 5, o b5 nunca pago fica fora, o b6 aceite conta) antes da loja A (70)
+OK  loja B: 5 pedidos, 4 cancelados, preparação vazia (a chamada automática de 20 s não conta)
 OK  admin_lojas_saude: a loja de demonstração fica de fora
 == 5. Loja REAL (Jyosmi Sushi, amostra de produção) = SELECT direto em produção
-OK  Jyosmi pedidos = 15 (produção: 15)
+OK  Jyosmi pedidos = 11 (produção: 11; os 4 checkouts nunca pagos saem)
 OK  Jyosmi entregues = 11 (produção: 11)
-OK  Jyosmi cancelados = 4 (produção: 4)
+OK  Jyosmi cancelados = 0 (produção: 0; antes da revisão contava 4)
+OK  Jyosmi: nenhum motivo de cancelamento (antes: 4 "sem_motivo")
 OK  Jyosmi faturação = 336,55 (produção: 336.55)
 OK  Jyosmi ticket médio = 30,60 (produção: 30.60)
 OK  Jyosmi clientes novos = 5 (produção: 5)
 OK  Jyosmi clientes repetidos = 2 (produção: 2)
 OK  Jyosmi aceitação = 1,8 min (produção: 1.8)
-OK  Jyosmi preparação = 47,3 min (produção: 47.3)
+OK  Jyosmi preparação = 24,2 min em 9 (produção: 24.2 em 9; antes 47,3 com a espera do estafeta)
 OK  Jyosmi avaliações = 0 (produção: 0)
 OK  Jyosmi hora de pico = 20h Lisboa (produção: 20)
-OK  Jyosmi prato ts10: 11 vistas (produção: 11)
-INFO Jyosmi atual = {"pedidos": 15, "entregues": 11, "faturacao": 336.55, "cancelados": 4, "aceitacao_n": 9, "avaliacoes_n": 0, "preparacao_n": 9, "ticket_medio": 30.60, "aceitacao_min": 1.8, "clientes_novos": 5, "preparacao_min": 47.3, "avaliacao_media": null, "clientes_repetidos": 2}
-INFO Jyosmi anterior = {"pedidos": 3, "entregues": 3, "faturacao": 51.07, "cancelados": 0, "aceitacao_n": 3, "avaliacoes_n": 0, "preparacao_n": 3, "ticket_medio": 17.02, "aceitacao_min": 1.3, "clientes_novos": 3, "preparacao_min": 32.2, "avaliacao_media": null, "clientes_repetidos": 0}
+OK  Jyosmi prato ts10: 11 vistas (produção à hora da amostra: 11; a 06/12 à noite já 12, dado vivo)
+INFO Jyosmi atual = {"pedidos": 11, "entregues": 11, "faturacao": 336.55, "cancelados": 0, "aceitacao_n": 9, "avaliacoes_n": 0, "preparacao_n": 9, "ticket_medio": 30.60, "aceitacao_min": 1.8, "clientes_novos": 5, "preparacao_min": 24.2, "avaliacao_media": null, "clientes_repetidos": 2}
+INFO Jyosmi anterior = {"pedidos": 3, "entregues": 3, "faturacao": 51.07, "cancelados": 0, "aceitacao_n": 3, "avaliacoes_n": 0, "preparacao_n": 3, "ticket_medio": 17.02, "aceitacao_min": 1.3, "clientes_novos": 3, "preparacao_min": 8.9, "avaliacao_media": null, "clientes_repetidos": 0}
 == FIM: tudo a passar

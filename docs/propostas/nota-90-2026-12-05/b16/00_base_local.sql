@@ -63,7 +63,8 @@ create table public.orders (
   created_at timestamptz default now(), user_id uuid, status text,
   subtotal numeric, scheduled_for timestamptz, is_test_order boolean,
   cancellation_reason_code public.cancellation_reason_code,
-  restaurant_id text, items jsonb, delivered_at timestamptz);
+  restaurant_id text, items jsonb, delivered_at timestamptz,
+  payment_status text, accepted_at timestamptz);
 alter table public.orders enable row level security;
 
 create table public.order_status_events (

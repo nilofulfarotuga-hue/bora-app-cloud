@@ -43,11 +43,27 @@ insert into public.orders (id, created_at, user_id, status, subtotal, scheduled_
   ('b4', '2026-11-29 13:15+00', '00000000-0000-0000-0000-0000000000c1', 'cancelled', 25, null, false, null, 'loja-b', '[]'),
   ('d1', '2026-11-29 13:00+00', '00000000-0000-0000-0000-0000000000c1', 'cancelled', 25, null, false, null, 'demo-parceiro-loja', '[]');
 
+-- Revisão: checkouts que nunca chegaram à loja (pagamento falhado/abandonado,
+-- nunca aceites) NÃO contam; o que foi aceite e depois cancelado sem cobrança conta.
+insert into public.orders (id, created_at, user_id, status, subtotal, is_test_order, restaurant_id, items, payment_status, accepted_at) values
+  ('a8', '2026-11-26 20:29+00', '00000000-0000-0000-0000-0000000000c3', 'cancelled', 12, false, 'loja-a', '[{"productId":"pa-y","quantity":5}]', 'failed', null),
+  ('a9', '2026-11-26 20:29:30+00', '00000000-0000-0000-0000-0000000000c3', 'cancelled', 12, false, 'loja-a', '[]', 'cancelled_no_charge', null),
+  ('b5', '2026-11-29 14:00+00', '00000000-0000-0000-0000-0000000000c1', 'cancelled', 25, false, 'loja-b', '[]', 'failed', null),
+  ('b6', '2026-11-29 14:10+00', '00000000-0000-0000-0000-0000000000c1', 'cancelled', 25, false, 'loja-b', '[]', 'cancelled_no_charge', '2026-11-29 14:11+00');
+
 insert into public.order_status_events (order_id, to_status, occurred_at) values
   ('a1', 'preparing', '2026-11-25 19:04+00'), ('a1', 'preparing', '2026-11-25 19:10+00'),
   ('a1', 'pickedUp',  '2026-11-25 19:28+00'), ('a1', 'onTheWay', '2026-11-25 19:29+00'),
   ('a2', 'preparing', '2026-11-26 20:02+00'), ('a2', 'onTheWay', '2026-11-26 20:32+00'),
-  ('a5', 'preparing', '2026-11-28 20:30+00'), ('a5', 'onTheWay', '2026-11-28 21:05+00');
+  ('a5', 'preparing', '2026-11-28 20:30+00'), ('a5', 'onTheWay', '2026-11-28 21:05+00'),
+  -- revisão: a preparação acaba quando a loja chama o estafeta (callingDriver /
+  -- readyForPickup), não quando ele sai com o pedido
+  ('a1', 'callingDriver', '2026-11-25 19:20+00'), ('a1', 'callingDriver', '2026-11-25 19:22+00'),
+  ('a2', 'readyForPickup', '2026-11-26 20:22+00'),
+  ('a5', 'callingDriver', '2026-11-28 20:50+00'),
+  -- loja B: chamada automática 20 s depois de aceitar → não mede a cozinha
+  ('b1', 'preparing', '2026-11-29 13:01+00'), ('b1', 'callingDriver', '2026-11-29 13:01:20+00'),
+  ('b1', 'onTheWay', '2026-11-29 13:30+00');
 
 insert into public.ratings (created_at, subject_type, subject_id, stars, rating) values
   ('2026-11-26 21:00+00', 'partner', 'loja-a', 5, 5),
@@ -137,7 +153,7 @@ select prova.ok(prova.estado($q$select public.loja_saude('loja-a', 7)$q$) like '
 select set_config('request.jwt.claim.sub', :DONA_A, false);
 \o
 create temp table r as select public.loja_saude('loja-a', 7, :ATE) as j;
-select prova.ok((j #>> '{atual,pedidos}')::int = 5, 'pedidos = 5 (o de teste não conta, os da semana passada não contam)') from r;
+select prova.ok((j #>> '{atual,pedidos}')::int = 5, 'pedidos = 5 (o de teste não conta, os da semana passada não contam, os 2 checkouts nunca pagos nem aceites não contam)') from r;
 select prova.ok((j #>> '{atual,entregues}')::int = 3, 'entregues = 3') from r;
 select prova.ok((j #>> '{atual,cancelados}')::int = 2, 'cancelados = 2 (cancelado + recusado)') from r;
 select prova.ok((j #>> '{atual,faturacao}')::numeric = 60, 'faturação = 60,00 (10 + 20 + 30)') from r;
@@ -145,7 +161,8 @@ select prova.ok((j #>> '{atual,ticket_medio}')::numeric = 20, 'ticket médio = 2
 select prova.ok((j #>> '{atual,clientes_novos}')::int = 1, 'clientes novos = 1 (c1)') from r;
 select prova.ok((j #>> '{atual,clientes_repetidos}')::int = 1, 'clientes repetidos = 1 (c2 já comprou na semana anterior)') from r;
 select prova.ok((j #>> '{atual,aceitacao_min}')::numeric = 3.0, 'aceitação média = 3,0 min (4 e 2; o agendado fica de fora; conta o 1.º preparing)') from r;
-select prova.ok((j #>> '{atual,preparacao_min}')::numeric = 27.0, 'preparação média = 27,0 min (24 e 30; o agendado fica de fora)') from r;
+select prova.ok((j #>> '{atual,preparacao_min}')::numeric = 18.0 and (j #>> '{atual,preparacao_n}')::int = 2,
+  'preparação média = 18,0 min em 2 (16 e 20: até a loja chamar o estafeta, sem a espera dele; o agendado fica de fora)') from r;
 select prova.ok((j #>> '{atual,avaliacao_media}')::numeric = 4.00 and (j #>> '{atual,avaliacoes_n}')::int = 2,
   'avaliações = 4,00 em 2 (a antiga e a do estafeta não contam)') from r;
 select prova.ok((j #>> '{anterior,pedidos}')::int = 2 and (j #>> '{anterior,faturacao}')::numeric = 30,
@@ -156,7 +173,7 @@ select prova.ok((select string_agg((e->>'dia') || ':' || (e->>'pedidos'), ',' or
                    from jsonb_array_elements(j->'por_dia') e) = '1:0,2:0,3:1,4:1,5:0,6:1,7:0',
   'por dia da semana: quarta 1, quinta 1, sábado 1') from r;
 select prova.ok(j->'cancelamentos' = '[{"n":1,"motivo":"client_request"},{"n":1,"motivo":"partner_rejected"}]'::jsonb,
-  'cancelamentos por motivo: client_request 1, partner_rejected 1') from r;
+  'cancelamentos por motivo: client_request 1, partner_rejected 1 (sem "sem_motivo" dos checkouts nunca pagos)') from r;
 select prova.ok(j->'pratos_pouco_pedidos' = '[{"nome":"Prato X","vistas":6,"pedidos":1,"product_id":"pa-x"}]'::jsonb,
   'pratos vistos e pouco pedidos: só o Prato X (6 vistas, 1 pedido; o Y vende)') from r;
 select prova.ok((select (e->>'n')::int from jsonb_array_elements(j->'estrelas') e where (e->>'estrelas')::int = 5) = 1
@@ -169,8 +186,11 @@ select set_config('request.jwt.claim.sub', :A, false);
 \o
 select 'INFO admin_lojas_saude = ' || string_agg(restaurant_id || '=' || nota, ',') from public.admin_lojas_saude(7, :ATE);
 select prova.ok((select string_agg(restaurant_id || '=' || nota, ',') from public.admin_lojas_saude(7, :ATE)
-                  where restaurant_id like 'loja-%') = 'loja-b=63,loja-a=70',
-  'admin_lojas_saude: loja B (63) antes da loja A (70)');
+                  where restaurant_id like 'loja-%') = 'loja-b=60,loja-a=70',
+  'admin_lojas_saude: loja B (60: 4 de 5, o b5 nunca pago fica fora, o b6 aceite conta) antes da loja A (70)');
+select prova.ok((select pedidos = 5 and cancelados = 4 and preparacao_min is null
+                   from public.admin_lojas_saude(7, :ATE) where restaurant_id = 'loja-b'),
+  'loja B: 5 pedidos, 4 cancelados, preparação vazia (a chamada automática de 20 s não conta)');
 select prova.ok(not exists (select 1 from public.admin_lojas_saude(7, :ATE) where restaurant_id = 'demo-parceiro-loja'),
   'admin_lojas_saude: a loja de demonstração fica de fora');
 
@@ -179,22 +199,24 @@ select prova.ok(not exists (select 1 from public.admin_lojas_saude(7, :ATE) wher
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000b1', false);
 \o
 create temp table jy as select public.loja_saude('jyosmi-sushi-guarda', 30, '2026-12-06 18:00+00') as j;
-select prova.ok((j #>> '{atual,pedidos}')::int = 15, 'Jyosmi pedidos = 15 (produção: 15)') from jy;
+select prova.ok((j #>> '{atual,pedidos}')::int = 11, 'Jyosmi pedidos = 11 (produção: 11; os 4 checkouts nunca pagos saem)') from jy;
 select prova.ok((j #>> '{atual,entregues}')::int = 11, 'Jyosmi entregues = 11 (produção: 11)') from jy;
-select prova.ok((j #>> '{atual,cancelados}')::int = 4, 'Jyosmi cancelados = 4 (produção: 4)') from jy;
+select prova.ok((j #>> '{atual,cancelados}')::int = 0, 'Jyosmi cancelados = 0 (produção: 0; antes da revisão contava 4)') from jy;
+select prova.ok(j->'cancelamentos' = '[]'::jsonb, 'Jyosmi: nenhum motivo de cancelamento (antes: 4 "sem_motivo")') from jy;
 select prova.ok((j #>> '{atual,faturacao}')::numeric = 336.55, 'Jyosmi faturação = 336,55 (produção: 336.55)') from jy;
 select prova.ok((j #>> '{atual,ticket_medio}')::numeric = 30.60, 'Jyosmi ticket médio = 30,60 (produção: 30.60)') from jy;
 select prova.ok((j #>> '{atual,clientes_novos}')::int = 5, 'Jyosmi clientes novos = 5 (produção: 5)') from jy;
 select prova.ok((j #>> '{atual,clientes_repetidos}')::int = 2, 'Jyosmi clientes repetidos = 2 (produção: 2)') from jy;
 select prova.ok((j #>> '{atual,aceitacao_min}')::numeric = 1.8, 'Jyosmi aceitação = 1,8 min (produção: 1.8)') from jy;
-select prova.ok((j #>> '{atual,preparacao_min}')::numeric = 47.3, 'Jyosmi preparação = 47,3 min (produção: 47.3)') from jy;
+select prova.ok((j #>> '{atual,preparacao_min}')::numeric = 24.2 and (j #>> '{atual,preparacao_n}')::int = 9,
+  'Jyosmi preparação = 24,2 min em 9 (produção: 24.2 em 9; antes 47,3 com a espera do estafeta)') from jy;
 select prova.ok((j #>> '{atual,avaliacoes_n}')::int = 0, 'Jyosmi avaliações = 0 (produção: 0)') from jy;
 select prova.ok((select (e->>'hora')::int from jsonb_array_elements(j->'por_hora') e
                   order by (e->>'pedidos')::int desc, (e->>'hora')::int limit 1) = 20,
   'Jyosmi hora de pico = 20h Lisboa (produção: 20)') from jy;
 select prova.ok((select (e->>'vistas')::int from jsonb_array_elements(j->'pratos_pouco_pedidos') e
                   where e->>'product_id' = 'jyosmi-ts10') = 11,
-  'Jyosmi prato ts10: 11 vistas (produção: 11)') from jy;
+  'Jyosmi prato ts10: 11 vistas (produção à hora da amostra: 11; a 06/12 à noite já 12, dado vivo)') from jy;
 select 'INFO Jyosmi atual = ' || (j->'atual')::text from jy;
 select 'INFO Jyosmi anterior = ' || (j->'anterior')::text from jy;
 reset role;

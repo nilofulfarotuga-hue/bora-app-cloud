@@ -20,7 +20,12 @@
 --
 -- Definições (iguais na app e no SELECT direto da prova com dados reais):
 --   · pedidos      = pedidos criados na janela, sem pedidos de teste
---                    (orders.is_test_order).
+--                    (orders.is_test_order) e sem os checkouts que nunca
+--                    chegaram à loja: pagamento falhado ou abandonado
+--                    (payment_status 'failed' / 'cancelled_no_charge') e nunca
+--                    aceites (accepted_at nulo). Em produção, nos 60 dias até
+--                    06/12/2026, eram 20 dos 41 cancelamentos — não são culpa
+--                    da loja e não contam em lado nenhum.
 --   · entregues    = status 'delivered'; cancelados = 'cancelled' ou 'rejected'.
 --   · faturação    = soma de orders.subtotal (valor dos produtos) dos entregues.
 --   · ticket médio = faturação / entregues.
@@ -28,9 +33,13 @@
 --                    entregue antes nesta loja; repetido = os outros.
 --   · aceitação    = minutos entre o pedido criado e o 1.º 'preparing' em
 --                    order_status_events (pedidos agendados ficam de fora).
---   · preparação   = minutos entre o 1.º 'preparing' e o 1.º 'pickedUp' ou
---                    'onTheWay' depois dele (até o pedido sair da loja;
---                    pedidos agendados ficam de fora).
+--   · preparação   = minutos entre o 1.º 'preparing' e o 1.º
+--                    'callingDriver' ou 'readyForPickup' depois dele (a loja
+--                    marca pronto / chama o estafeta). NÃO inclui a procura do
+--                    estafeta nem a viagem dele até à loja. Pedidos agendados
+--                    ficam de fora, e também os que passam a 'callingDriver'
+--                    em menos de 1 min (chamada automática na aceitação: não
+--                    mede a cozinha).
 --   · avaliações   = ratings subject_type='partner' da loja, criadas na janela.
 --   · hora / dia   = hora de Lisboa da criação do pedido (dia 1 = segunda).
 --   · pratos       = vistas de product_view_daily (o funil, feature_funil_pratos)
@@ -64,6 +73,8 @@ as $$
       from public.orders o
      where o.restaurant_id = p_restaurant_id
        and coalesce(o.is_test_order, false) = false
+       and not (coalesce(o.payment_status, '') in ('failed', 'cancelled_no_charge')
+                and o.accepted_at is null)
        and o.created_at >= p_de and o.created_at < p_ate
   ),
   entregues as (select * from base where status = 'delivered'),
@@ -87,10 +98,15 @@ as $$
   tempos2 as (
     select t.*,
            (select min(ev.occurred_at) from public.order_status_events ev
-             where ev.order_id = t.id and ev.to_status in ('pickedUp', 'onTheWay')
-               and ev.occurred_at >= t.aceite) as saiu
+             where ev.order_id = t.id and ev.to_status in ('callingDriver', 'readyForPickup')
+               and ev.occurred_at >= t.aceite) as pronto
       from tempos t
      where t.aceite is not null
+  ),
+  prep as (
+    select * from tempos2
+     where pronto is not null and scheduled_for is null
+       and pronto - aceite >= interval '1 minute'
   ),
   aval as (
     select coalesce(r.stars::numeric, r.rating) as nota
@@ -112,9 +128,9 @@ as $$
     'aceitacao_min',  (select round(avg(extract(epoch from (aceite - created_at)) / 60.0)::numeric, 1)
                          from tempos2 where scheduled_for is null),
     'aceitacao_n',    (select count(*) from tempos2 where scheduled_for is null),
-    'preparacao_min', (select round(avg(extract(epoch from (saiu - aceite)) / 60.0)::numeric, 1)
-                         from tempos2 where saiu is not null and scheduled_for is null),
-    'preparacao_n',   (select count(*) from tempos2 where saiu is not null and scheduled_for is null),
+    'preparacao_min', (select round(avg(extract(epoch from (pronto - aceite)) / 60.0)::numeric, 1)
+                         from prep),
+    'preparacao_n',   (select count(*) from prep),
     'avaliacao_media', (select round(avg(nota), 2) from aval where nota is not null),
     'avaliacoes_n',    (select count(*) from aval where nota is not null)
   );
@@ -205,6 +221,8 @@ begin
                where o.restaurant_id = p_restaurant_id
                  and o.status in ('cancelled', 'rejected')
                  and coalesce(o.is_test_order, false) = false
+                 and not (coalesce(o.payment_status, '') in ('failed', 'cancelled_no_charge')
+                          and o.accepted_at is null)
                  and o.created_at >= v_de and o.created_at < v_ate
                group by 1) c), '[]'::jsonb),
     'pratos_pouco_pedidos', coalesce((
@@ -287,6 +305,8 @@ begin
        and exists (select 1 from public.orders o
                     where o.restaurant_id = r.id
                       and coalesce(o.is_test_order, false) = false
+                      and not (coalesce(o.payment_status, '') in ('failed', 'cancelled_no_charge')
+                               and o.accepted_at is null)
                       and o.created_at >= v_de - make_interval(days => v_dias)
                       and o.created_at < v_ate)
   ),

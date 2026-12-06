@@ -211,7 +211,7 @@ List<String> conselhosSaudeLoja(SaudeLoja s) {
         .trArgs([_dec(a.aceitacaoMin!)]));
   }
   if (a.preparacaoMin != null && a.preparacaoMin! > 25) {
-    out.add('Da aceitação até o pedido sair da loja passam {0} min em média. Se é o normal, ajusta o tempo de preparação para a promessa ao cliente ser certa.'
+    out.add('Da aceitação até chamares o estafeta passam {0} min em média. Se é o normal, ajusta o tempo de preparação para a promessa ao cliente ser certa.'
         .trArgs([_dec(a.preparacaoMin!)]));
   }
   if (a.avaliacoes >= 3 && (a.avaliacaoMedia ?? 5) < 4.3) {

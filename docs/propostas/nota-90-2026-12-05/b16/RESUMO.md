@@ -74,7 +74,7 @@ Desfazer: no topo do ficheiro.
 - `01_amostra_jyosmi.sql` — os pedidos, eventos de estado e vistas **reais** da
   loja Jyosmi Sushi, lidos de produção por SELECT (ids de cliente trocados por
   md5, itens só com productId e quantidade, sem moradas/nomes/telefones);
-- `prova_b16.sql` + `correr_prova.sh` → `saida_prova.txt`: **46 OK**, PROPOSTA
+- `prova_b16.sql` + `correr_prova.sh` → `saida_prova.txt`: **48 OK**, PROPOSTA
   aplicada duas vezes (idempotente). Prova portas fechadas (anon, cliente,
   outra loja, interna), interruptor, cada número de uma loja de brincar contado
   à mão, admin pior primeiro, e a loja real;
@@ -83,11 +83,12 @@ Desfazer: no topo do ficheiro.
 
 **Pronto: números de uma loja real batem com SELECT direto.** Jyosmi Sushi, 30
 dias até 2026-12-06 18:00 UTC — produção (SELECT direto) = `loja_saude` (base
-local, mesmos dados): pedidos 15, entregues 11, cancelados 4, faturação 336,55 €,
+local, mesmos dados): pedidos 11, entregues 11, cancelados 0, faturação 336,55 €,
 ticket médio 30,60 €, clientes novos 5, repetidos 2, aceitação 1,8 min,
-preparação 47,3 min, avaliações 0, hora de pico 20h, prato ts10 com 11 vistas.
+preparação 24,2 min (9 pedidos), avaliações 0, hora de pico 20h, prato ts10 com
+11 vistas na amostra (12 em produção à noite: alguém voltou a ver o prato).
 
-Flutter: `test/nota90_b16_saude_loja_test.dart` (20 testes: modelo, conselhos,
+Flutter: `test/nota90_b16_saude_loja_test.dart` (21 testes: modelo, conselhos,
 CSV, ecrã do parceiro, interruptor, admin, menu) verde; `test/l10n_*` verdes;
 os 63 testes que mencionam os ficheiros mexidos verdes; `flutter analyze` sem
 avisos novos. Traduções: `tool/l10n/traducoes/pt-en-53-nota-90-b16.json`.
@@ -99,9 +100,67 @@ avisos novos. Traduções: `tool/l10n/traducoes/pt-en-53-nota-90-b16.json`.
 2. Definições a confirmar com o Danilo: "faturação" é a soma de
    `orders.subtotal` (valor dos produtos) dos entregues — não é o que a loja
    recebe depois da comissão (isso continua no acerto semanal); "preparação" vai
-   da aceitação até o pedido sair da loja (inclui esperar pelo estafeta), porque
-   não há em produção um carimbo fiável de "pronto" (só 11 eventos
-   `partner_mark_ready`).
+   da aceitação até a loja chamar o estafeta (ver a revisão abaixo).
 3. As avaliações das lojas em produção são poucas (10 em 4 lojas, nenhuma da
    Jyosmi), por isso a nota da avaliação pesa pouco por agora.
 4. Ligar ao relatório semanal da outra sessão e ao assistente do parceiro (B23).
+
+## Revisão (06/12/2026) — os 2 problemas que bloqueavam
+
+Os dois eram **reais**. Corrigidos, com prova nova.
+
+### 1. Checkouts nunca pagos contavam como cancelamento da loja — REAL, corrigido
+
+Confirmado em produção por SELECT: os 4 "cancelados" da Jyosmi eram 2 checkouts
+com `payment_status='failed'` (21/11) e 2 com `'cancelled_no_charge'` (27/11),
+todos com `accepted_at` nulo e sem motivo; em toda a produção, nos últimos 60
+dias, 20 dos 41 cancelamentos são deste tipo.
+
+Conserto (PROPOSTA): em `_loja_saude_numeros` (base de pedidos, logo também
+cancelados e a taxa do admin), em `cancelamentos` (motivos) e no filtro de lojas
+do `admin_lojas_saude`, fica de fora todo o pedido com `payment_status in
+('failed','cancelled_no_charge') and accepted_at is null`. Um pedido aceite e
+depois cancelado sem cobrança continua a contar (é da loja).
+
+Jyosmi medida de novo: **11 pedidos e 0 cancelados** (antes 15 e 4); a lista
+de motivos fica vazia (antes 4 "Sem motivo indicado"); a nota no admin passa a
+100. O conselho "4 de 15 pedidos foram cancelados" desaparece (teste novo
+"Jyosmi real: não culpa a loja...").
+
+Prova: `00_base_local.sql` ganhou `payment_status` e `accepted_at` (tipos de
+produção: text e timestamptz); a amostra tem os valores reais de cada pedido;
+`prova_b16.sql` tem checkouts nunca pagos na loja A (não mudam nenhum número) e
+na loja B um nunca pago (fora) e um aceite e cancelado sem cobrança (conta) →
+loja B 5 pedidos, 4 cancelados, nota 60. `producao_select.sql` foi reescrito com
+a definição nova e mostra quantos checkouts saíram.
+
+### 2. "Preparação" incluía a procura e a viagem do estafeta — REAL, corrigido
+
+Conserto: a preparação vai do 1.º `preparing` ao 1.º `callingDriver` ou
+`readyForPickup` depois dele. Na app do parceiro o botão "Chamar estafeta já"
+(`markReadyForDriver`) põe o pedido em `callingDriver`; é o momento em que a
+cozinha diz que está (quase) pronto, antes da procura e da viagem do estafeta.
+Intervalos abaixo de 1 min ficam de fora: são lojas sem painel em que a chamada
+é automática na aceitação (Continente, McDonald's, Burger King: 0,0 min), que
+não medem cozinha nenhuma.
+
+Jyosmi medida de novo: **24,2 min em 9 pedidos** (antes 47,3 min). Em toda a
+produção, 30 dias, só a Sabores do Brasil (25,5 min em 5) passa os 25 min do
+conselho; antes quase todas passavam. O conselho passou a dizer "Da aceitação
+até chamares o estafeta passam X min" (tradução atualizada); no admin a linha
+diz "Preparação (da aceitação até a loja chamar o entregador; sem a espera
+dele)". O rótulo "Preparação" na app do parceiro ficou, porque agora mede mesmo
+a cozinha.
+
+Prova: a amostra tem os eventos `callingDriver` reais da Jyosmi; a loja A
+passa a 18,0 min (16 e 20, já sem a espera do estafeta) e a loja B tem uma
+chamada automática de 20 s que não conta.
+
+Limite que fica: um `callingDriver` às :00 certos (ex. 18:50:00, 20:04:00)
+parece a chamada automática pela hora prometida de pronto; mede o que a loja
+prometeu, não o carimbo "pronto" da cozinha. É o melhor sinal que há em
+produção (só 1 evento `readyForPickup`).
+
+Testes da revisão: `flutter analyze` limpo nos ficheiros mexidos;
+`test/nota90_b16_saude_loja_test.dart`, `test/l10n_*`, paridade e os testes que
+mencionam os ficheiros mexidos verdes; prova SQL 48 OK.

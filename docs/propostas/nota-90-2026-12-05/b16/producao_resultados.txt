@@ -1,21 +1,35 @@
 B16 · resultado de producao_select.sql em PRODUÇÃO (ojykpzwqrtusfeakzrna),
 06/12/2026, MCP Supabase, só SELECT. Loja real: Jyosmi Sushi
 (jyosmi-sushi-guarda). Janela: 2026-11-06 18:00 UTC até 2026-12-06 18:00 UTC.
+Revisão depois do revisor (definições novas: checkouts nunca pagos fora;
+preparação até a loja chamar o estafeta).
 
-k                   | v
---------------------+--------
-pedidos             | 15
-entregues           | 11
-cancelados          | 4
-faturacao           | 336.55
-ticket_medio        | 30.60
-clientes_novos      | 5
-clientes_repetidos  | 2
-aceitacao_min       | 1.8
-preparacao_min      | 47.3   (9 pedidos; os 2 agendados ficam de fora)
-avaliacoes_n        | 0
-hora_pico_lisboa    | 20
-vistas_ts10         | 11
+k                          | v       | antes da revisão
+---------------------------+---------+-----------------
+checkouts_nunca_pagos_fora | 4       | (contavam)
+pedidos                    | 11      | 15
+entregues                  | 11      | 11
+cancelados                 | 0       | 4
+faturacao                  | 336.55  | 336.55
+ticket_medio               | 30.60   | 30.60
+clientes_novos             | 5       | 5
+clientes_repetidos         | 2       | 2
+aceitacao_min              | 1.8     | 1.8
+preparacao_min             | 24.2    | 47.3 (até sair da loja)
+preparacao_n               | 9       | 9   (os 2 agendados ficam de fora)
+avaliacoes_n               | 0       | 0
+hora_pico_lisboa           | 20      | 20
+vistas_ts10                | 12      | 11  (*)
+
+(*) a amostra 01_amostra_jyosmi.sql foi tirada de manhã com 11 vistas; uma
+pessoa viu o prato ts10 outra vez a 06/12 depois disso (dado vivo). A prova
+local confere as 11 da amostra.
+
+Os 4 que saíram (SELECT em produção): 01e28f4a e 2faa329d (21/11, 20:15:46 e
+20:15:54, payment_status 'failed'), 1f17c8d1 e b0e76393 (27/11, 20:45:55 e
+20:46:52, 'cancelled_no_charge'); todos com accepted_at nulo e sem motivo; o
+mesmo cliente pediu logo a seguir e foi entregue. Em toda a produção, nos 60
+dias até 06/12, 20 dos 41 cancelamentos eram deste tipo.
 
 A mesma loja, com os mesmos dados (ids de cliente trocados por md5, itens só
 com productId e quantidade), está em 01_amostra_jyosmi.sql; prova_b16.sql

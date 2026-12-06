@@ -30,16 +30,19 @@ Map<String, dynamic> _resposta({
     'periodo': {'dias': 30, 'de': '2026-11-06T18:00:00+00:00', 'ate': '2026-12-06T18:00:00+00:00'},
     'atual': atual ??
         {
-          'pedidos': 15, 'entregues': 11, 'cancelados': 4, 'faturacao': 336.55,
+          // Revisão: os 4 checkouts nunca pagos nem aceites já não contam
+          // (antes 15 pedidos e 4 cancelados) e a preparação acaba quando a
+          // loja chama o estafeta (antes 47,3 min, com a espera dele).
+          'pedidos': 11, 'entregues': 11, 'cancelados': 0, 'faturacao': 336.55,
           'ticket_medio': 30.60, 'clientes_novos': 5, 'clientes_repetidos': 2,
-          'aceitacao_min': 1.8, 'aceitacao_n': 9, 'preparacao_min': 47.3,
+          'aceitacao_min': 1.8, 'aceitacao_n': 9, 'preparacao_min': 24.2,
           'preparacao_n': 9, 'avaliacao_media': null, 'avaliacoes_n': 0,
         },
     'anterior': anterior ??
         {
           'pedidos': 3, 'entregues': 3, 'cancelados': 0, 'faturacao': 51.07,
           'ticket_medio': 17.02, 'clientes_novos': 3, 'clientes_repetidos': 0,
-          'aceitacao_min': 1.3, 'preparacao_min': 32.2, 'avaliacao_media': null,
+          'aceitacao_min': 1.3, 'preparacao_min': 8.9, 'avaliacao_media': null,
           'avaliacoes_n': 0,
         },
     'por_hora': [for (var i = 0; i < 24; i++) {'hora': i, 'pedidos': h[i], 'faturacao': 0}],
@@ -65,15 +68,15 @@ void main() {
       final s = SaudeLoja.deJson(_resposta(porHora: _horasJyosmi()))!;
       expect(s.lojaNome, 'Jyosmi Sushi');
       expect(s.dias, 30);
-      expect(s.atual.pedidos, 15);
+      expect(s.atual.pedidos, 11);
       expect(s.atual.entregues, 11);
-      expect(s.atual.cancelados, 4);
+      expect(s.atual.cancelados, 0);
       expect(s.atual.faturacao, 336.55);
       expect(s.atual.ticketMedio, 30.60);
       expect(s.atual.clientesNovos, 5);
       expect(s.atual.clientesRepetidos, 2);
       expect(s.atual.aceitacaoMin, 1.8);
-      expect(s.atual.preparacaoMin, 47.3);
+      expect(s.atual.preparacaoMin, 24.2);
       expect(s.atual.avaliacaoMedia, isNull);
       expect(s.anterior.pedidos, 3);
       expect(s.porHora, hasLength(24));
@@ -104,13 +107,29 @@ void main() {
   });
 
   group('3 conselhos por regras', () {
-    test('Jyosmi: cancelamentos, preparação longa e hora de pico', () {
+    test('Jyosmi real: não culpa a loja por checkouts nunca pagos nem pela espera do estafeta', () {
       final s = SaudeLoja.deJson(_resposta(porHora: _horasJyosmi()))!;
+      final c = conselhosSaudeLoja(s);
+      expect(c, hasLength(3));
+      expect(c.join(' '), isNot(contains('cancelados')));
+      expect(c.join(' '), isNot(contains('tempo de preparação')));
+      expect(c[0], contains('20h'));
+      expect(c[1], contains('267%'));
+    });
+
+    test('cancelamentos a sério e cozinha lenta: os dois conselhos', () {
+      final s = SaudeLoja.deJson(_resposta(
+        porHora: _horasJyosmi(),
+        atual: {
+          'pedidos': 15, 'entregues': 11, 'cancelados': 4, 'aceitacao_min': 1.8,
+          'preparacao_min': 47.3, 'clientes_repetidos': 2,
+        },
+      ))!;
       final c = conselhosSaudeLoja(s);
       expect(c, hasLength(3));
       expect(c[0], contains('4 de 15 pedidos foram cancelados'));
       expect(c[1], contains('47,3 min'));
-      // o 3.º: a hora de pico (não há pratos pouco pedidos nem quedas)
+      expect(c[1], contains('chamares o estafeta'));
       expect(c[2], contains('20h'));
     });
 
@@ -153,10 +172,10 @@ void main() {
       ],
     ))!;
     final csv = saudeLojaParaCsv(s);
-    expect(csv, contains('Pedidos;15;3'));
+    expect(csv, contains('Pedidos;11;3'));
     expect(csv, contains('Faturação (€);336,55;51,07'));
     expect(csv, contains('Ticket médio (€);30,60;17,02'));
-    expect(csv, contains('Preparação (min);47,3;32,2'));
+    expect(csv, contains('Preparação (min);24,2;8,9'));
     expect(csv, contains('20h;6'));
     expect(csv, contains('Sem motivo indicado;4'));
     expect(csv, contains('"Temaki; salmão";11;1'));
@@ -174,8 +193,7 @@ void main() {
       ));
       await t.pumpAndSettle();
       expect(find.text('Saúde da loja'), findsOneWidget);
-      expect(find.text('15'), findsOneWidget);
-      expect(find.text('+400%'), findsOneWidget);
+      expect(find.text('+267%'), findsWidgets);
       expect(find.text('336,55 €'), findsOneWidget);
       expect(find.byKey(const Key('saude_conselho_0')), findsOneWidget);
       expect(find.byKey(const Key('saude_conselho_2')), findsOneWidget);

@@ -2048,8 +2048,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Code: {0} — Show it to the courier on delivery.',
   'Códigos':
       'Codes',
-  'Da aceitação até o pedido sair da loja passam {0} min em média. Se é o normal, ajusta o tempo de preparação para a promessa ao cliente ser certa.':
-      'From acceptance until the order leaves the store takes {0} min on average. If that\'s normal, adjust your preparation time so the promise to the customer is right.',
+  'Da aceitação até chamares o estafeta passam {0} min em média. Se é o normal, ajusta o tempo de preparação para a promessa ao cliente ser certa.':
+      'From acceptance until you call the courier takes {0} min on average. If that\'s normal, adjust your preparation time so the promise to the customer is right.',
   'Dados adicionais pedidos na verificação':
       'Additional details requested during verification',
   'Dados da empresa':

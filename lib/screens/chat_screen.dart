@@ -139,10 +139,14 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   String? _resolveCallPhone(BuildContext context, OrderModel o) {
-    final restaurantPhone = context
-        .read<RestaurantStore>()
-        .restaurantByName(o.vendorName)
+    // 06/12/2026: pelo restaurant_id (restaurantByName só devolve parceiras,
+    // e os mercados/não-parceiras ficavam sem telefone).
+    final lojas = context.read<RestaurantStore>();
+    final lojaPhone = (lojas.restaurantById(o.restaurantId) ??
+            lojas.restaurantByName(o.vendorName))
         ?.phone;
+    final restaurantPhone =
+        (lojaPhone ?? '').trim().isEmpty ? null : lojaPhone;
     return switch (widget.senderType) {
       ChatSenderType.client => switch (o.status) {
         OrderStatus.preparing            => restaurantPhone,

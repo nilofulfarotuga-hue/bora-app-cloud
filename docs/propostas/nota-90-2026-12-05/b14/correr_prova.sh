@@ -75,19 +75,27 @@ echo "OK  REVERSÃO: correr o reverter duas vezes não dá erro"
 
 echo "== PROPOSTA, 1.a vez"
 pg "-d prova_b14" < "$proposta"
+[ "$(um "select value::text from public.platform_settings where key = 'cartao_presente_resgate_proprio'")" = "true" ] \
+  || { echo "FALHOU: cartao_presente_resgate_proprio não nasceu true"; exit 1; }
+[ "$(um "select value::text from public.platform_settings where key = 'feature_cartao_presente'")" = "false" ] \
+  || { echo "FALHOU: o interruptor do cartão-presente não nasceu desligado"; exit 1; }
+echo "OK  ACABADA DE APLICAR: cartao_presente_resgate_proprio nasce true (decisão do dono) e feature_cartao_presente nasce false"
 echo "== PROPOSTA, 2.a vez (idempotente)"
 pg "-d prova_b14" < "$proposta"
 echo "== afirmacoes"
 pg "-d prova_b14" < "$aqui/prova_b14.sql"
 pg "-d prova_b14" < "$aqui/prova_b14_revisor.sql"
+pg "-d prova_b14" < "$aqui/prova_b14_correcoes_2026_12_06.sql"
 
 echo "== o bloco de PROVA EM ROLLBACK do fim da PROPOSTA (o que o dono corre em produção)"
-# Tira-se o bloco comentado tal como está no ficheiro, trocam-se os dois uuid
-# (comprador = r1, quem resgata = r3) e corre-se: tem de acabar em exceção com
+# Tira-se o bloco comentado tal como está no ficheiro, trocam-se os três uuid
+# (comprador = r1, quem resgata = r3, admin = 40..04) e corre-se: tem de acabar em exceção com
 # "RESULT TUDO CERTO" e não deixar NADA escrito.
 awk '/^-- do \$prova\$/{f=1} f{sub(/^-- ?/,""); print} /^-- \$prova\$;/{f=0}' "$proposta" > "$tmp/rollback.sql"
 sed -i "0,/00000000-0000-0000-0000-000000000000/s//11000000-0000-0000-0000-000000000001/" "$tmp/rollback.sql"
 sed -i "0,/00000000-0000-0000-0000-000000000000/s//11000000-0000-0000-0000-000000000003/" "$tmp/rollback.sql"
+sed -i "0,/00000000-0000-0000-0000-000000000000/s//40000000-0000-0000-0000-000000000004/" "$tmp/rollback.sql"
+grep -q "00000000-0000-0000-0000-000000000000" "$tmp/rollback.sql" && { echo "FALHOU: ficou um uuid por trocar no bloco de prova"; exit 1; }
 [ "$(wc -l < "$tmp/rollback.sql")" -gt 30 ] || { echo "FALHOU: não encontrei o bloco de prova em rollback na PROPOSTA"; exit 1; }
 contagem="select (select count(*) from public.cartoes_presente) || '/' || (select count(*) from public.wallet_transactions) || '/' || (select count(*) from public.cartao_presente_tentativas) || '/' || (select count(*) from public.admin_notifications) || '/' || (select coalesce(sum(free_balance_cents), 0) from public.client_wallets) || '/' || (select md5(string_agg(key || value::text, ',' order by key)) from public.platform_settings)"
 antes_rb="$(um "$contagem")"

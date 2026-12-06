@@ -58,3 +58,10 @@ verify_jwt = false
 verify_jwt = false
 [functions.tempo-guarda]
 verify_jwt = false
+
+# nota-90 B14 (06/12/2026, AINDA NÃO PUBLICADAS): cartão-presente. Validam quem chama no código
+# (utilizadorDoPedido / chamadaDoServidor), como create-payment-intent.
+[functions.cartao-presente-pagamento]
+verify_jwt = false
+[functions.cartao-presente-confirmar]
+verify_jwt = false

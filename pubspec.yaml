@@ -3,7 +3,7 @@ description: Plataforma híbrida de entregas BORA
 
 publish_to: 'none'
 
-version: 1.0.4+797
+version: 1.0.4+798
 
 environment:
   sdk: ">=3.0.0 <4.0.0"
@@ -66,6 +66,12 @@ dependencies:
 
   # SHARE + EXPORTS (CSV/PDF) — admin reports + cliente referral share sheet
   share_plus: ^10.0.0
+  # nota-90 A2 (06/12/2026): convite por link. O código vai no link que abre a
+  # app (pt.boraapp.bora://convite/<código>). app_links já vinha com o
+  # supabase_flutter (é o mesmo que trata o link de recuperar a palavra-passe):
+  # declara-se aqui só para o usar diretamente, na MESMA versão; nada nativo
+  # novo para compilar. (Saiu o play_install_referrer, nunca compilado.)
+  app_links: ^7.0.0
   csv: ^6.0.0
   pdf: ^3.10.0
   # QR do ecrã Fiscalização (motorista TVDE) — abre a página pública de verificação.

@@ -85,6 +85,10 @@ class InterruptoresApp {
   // Muito grande). Nasce DESLIGADO: sem resposta do servidor a letra fica a
   // do telemóvel, como sempre.
   static const letraGrande = 'feature_letra_grande';
+  // nota-90 A2 (05/12/2026): convite por link (link pessoal, botões de
+  // partilha, convite aplicado sozinho ao criar conta). Nasce DESLIGADO: sem
+  // resposta do servidor o ecrã "Convidar amigos" fica como era.
+  static const conviteLink = 'feature_convite_link';
   // 05/12/2026 (nota-90 B15): TEMPOS JUSTOS — a promessa de entrega passa a
   // vir do servidor, em intervalo ("35–45 min · até às 13:10"), igual em todos
   // os ecrãs. Nasce DESLIGADO: sem resposta do servidor cada ecrã mostra o
@@ -151,6 +155,7 @@ class InterruptoresApp {
     visualV2: false,
     modoEscuro: false,
     letraGrande: false,
+    conviteLink: false,
     temposJustos: false,
     garantiaPontualidade: false,
     enviarPresente: false,

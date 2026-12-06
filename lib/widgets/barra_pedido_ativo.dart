@@ -14,7 +14,9 @@ import '../services/cliente_viagem_eta.dart';
 import '../services/interruptores_app.dart';
 import '../services/notification_service.dart';
 import '../services/order_eta_service.dart';
+import '../services/promessa_entrega_service.dart';
 import '../stores/order_store.dart';
+import '../utils/promessa_entrega.dart';
 import '../utils/relogio_primeiro_plano.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -93,8 +95,16 @@ String tituloDoEstadoSemPedido(OrderStatus estado, {bool compras = false}) {
 ///
 /// [etaViagem] (04/12/2026): hora da entrega pela viagem do estafeta quando há
 /// paragens antes desta ([ClienteViagemEta]); as paragens antes contam.
+///
+/// [promessa] (nota-90 · B15, 06/12/2026): com os TEMPOS JUSTOS ligados, a
+/// promessa GRAVADA no servidor para este pedido (a mesma da página do pedido,
+/// já com a hora nova se a loja pediu mais tempo). Quando existe, é ela que a
+/// barra mostra: "Chega entre as 13:00 e as 13:10". `null` = a conta de antes.
 String? etaDoPedido(OrderModel o,
-    {Duration naFase = Duration.zero, LatLng? driverPos, DateTime? etaViagem}) {
+    {Duration naFase = Duration.zero,
+    LatLng? driverPos,
+    DateTime? etaViagem,
+    PromessaDoPedido? promessa}) {
   if (!pedidoEmCurso(o)) return null;
   // Agendado (30/10/2026): a hora marcada, não um "chega em ~20 min".
   final marcado = o.scheduledFor;
@@ -112,6 +122,7 @@ String? etaDoPedido(OrderModel o,
     final m = pronto.minute.toString().padLeft(2, '0');
     return 'Pronto às {0}'.trArgs(['$h:$m']);
   }
+  if (promessa != null) return textoPromessaDoPedido(promessa.de, promessa.ate);
   if (o.serviceType == OrderServiceType.storeShopping &&
       o.status.index <= OrderStatus.driverAccepted.index) {
     return OrderEtaService.label(o, driverPos: driverPos);
@@ -178,6 +189,36 @@ class _BarraPedidoAtivoState extends State<BarraPedidoAtivo> {
   /// Desde quando o pedido está neste estado (visto por esta app). Muda quando
   /// o estado muda — é aí que o tempo estimado se recalcula do zero.
   final Map<String, ({OrderStatus estado, DateTime desde})> _fase = {};
+
+  /// nota-90 · B15: a promessa gravada de cada pedido (null = não há, ou os
+  /// TEMPOS JUSTOS estão desligados). Lê-se outra vez quando o estado, o
+  /// pagamento ou a hora de pronto do pedido mudam (pagamento confirmado, loja
+  /// que pede mais tempo).
+  final Map<String, PromessaDoPedido?> _promessas = {};
+  final Set<String> _promessasALer = <String>{};
+
+  static String _chavePromessa(OrderModel o) =>
+      '${o.id}|${o.status.name}|${o.paymentStatus.name}|${o.readyAtPromised?.toIso8601String() ?? ''}';
+
+  PromessaDoPedido? _promessaDe(OrderModel o) {
+    final chave = _chavePromessa(o);
+    if (!_promessas.containsKey(chave) && _promessasALer.add(chave)) {
+      PromessaEntregaService.instance.doPedido(o.id).then((p) {
+        _promessasALer.remove(chave);
+        if (!mounted) return;
+        setState(() {
+          _promessas.removeWhere((k, _) => k.startsWith('${o.id}|'));
+          _promessas[chave] = p;
+        });
+      });
+    }
+    // Enquanto a leitura nova não chega, fica a última que se conhece.
+    if (_promessas.containsKey(chave)) return _promessas[chave];
+    for (final e in _promessas.entries) {
+      if (e.key.startsWith('${o.id}|')) return e.value;
+    }
+    return null;
+  }
 
   @override
   void initState() {
@@ -297,7 +338,8 @@ class _BarraPedidoAtivoState extends State<BarraPedidoAtivo> {
         _lerViagem(o);
         final eta = etaDoPedido(o,
             naFase: _naFase(o),
-            etaViagem: ClienteViagemEta.de(o.id)?.etaComParagensAntes);
+            etaViagem: ClienteViagemEta.de(o.id)?.etaComParagensAntes,
+            promessa: _promessaDe(o));
         return BarraPedidoAtivoVista(
           pedido: o,
           eta: eta,

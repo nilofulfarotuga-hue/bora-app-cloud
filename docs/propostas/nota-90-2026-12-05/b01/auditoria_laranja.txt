@@ -1,0 +1,43 @@
+== client_home_screen ==
+[INFO] === Audit '1 laranja/ecrã' — 0 ecrã(s) com laranja ===
+[INFO] Resultado: [OK] sem ecrãs 3+
+exit=0
+== restaurants_screen ==
+[INFO] === Audit '1 laranja/ecrã' — 0 ecrã(s) com laranja ===
+[INFO] Resultado: [OK] sem ecrãs 3+
+exit=0
+== restaurant_menu_screen ==
+[INFO] === Audit '1 laranja/ecrã' — 0 ecrã(s) com laranja ===
+[INFO] Resultado: [OK] sem ecrãs 3+
+exit=0
+== cart_screen ==
+[INFO] === Audit '1 laranja/ecrã' — 1 ecrã(s) com laranja ===
+[INFO] [!] lib/screens/cart_screen.dart: 2 dominante(s) — linhas [823, 842]
+[INFO] Resultado: [OK] sem ecrãs 3+
+exit=0
+== payment_method_screen ==
+[INFO] === Audit '1 laranja/ecrã' — 0 ecrã(s) com laranja ===
+[INFO] Resultado: [OK] sem ecrãs 3+
+exit=0
+== order_tracking_screen ==
+[INFO] === Audit '1 laranja/ecrã' — 0 ecrã(s) com laranja ===
+[INFO] Resultado: [OK] sem ecrãs 3+
+exit=0
+== profile_screen ==
+[INFO] === Audit '1 laranja/ecrã' — 0 ecrã(s) com laranja ===
+[INFO] Resultado: [OK] sem ecrãs 3+
+exit=0
+== wallet_history_screen ==
+[INFO] === Audit '1 laranja/ecrã' — 0 ecrã(s) com laranja ===
+[INFO] Resultado: [OK] sem ecrãs 3+
+exit=0
+== driver_home_screen ==
+[INFO] === Audit '1 laranja/ecrã' — 2 ecrã(s) com laranja ===
+[INFO] [!] lib/screens/driver/tvde/tvde_driver_home_screen.dart: 2 dominante(s) — linhas [977, 1282]
+[INFO] [OK] lib/screens/driver_home_screen.dart: 1 dominante(s)
+[INFO] Resultado: [OK] sem ecrãs 3+
+exit=0
+== partner_dashboard_screen ==
+[INFO] === Audit '1 laranja/ecrã' — 0 ecrã(s) com laranja ===
+[INFO] Resultado: [OK] sem ecrãs 3+
+exit=0

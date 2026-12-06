@@ -3,7 +3,6 @@ import 'dart:async' show Timer, unawaited;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../config/app_colors.dart';
 import '../config/app_spacing.dart';
 import '../models/order_service_type.dart';
 import '../models/restaurant_model.dart' show kFestasPrateleiraEncomenda;
@@ -35,6 +34,7 @@ import 'payment_method_screen.dart';
 
 import '../l10n/tr.dart';
 import '../utils/euros.dart';
+import '../config/bora_tema.dart';
 import '../widgets/promessa_entrega_widgets.dart';
 import '../services/agendar_pedido_service.dart';
 
@@ -74,7 +74,7 @@ class CartScreen extends StatelessWidget {
         );
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: BoraScreenAppBar(title: 'Carrinho'.tr),
       body: Column(
         children: [
@@ -165,14 +165,14 @@ class _EmptyCart extends StatelessWidget {
           Icon(
             Icons.shopping_cart_outlined,
             size: 64,
-            color: AppColors.textSecondary.withValues(alpha: 0.5),
+            color: context.tema.textoSecundario.withValues(alpha: 0.5),
           ),
           const SizedBox(height: Spacing.md),
           Text(
             'O carrinho está vazio.'.tr,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 16,
-              color: AppColors.textSecondary,
+              color: context.tema.textoSecundario,
             ),
           ),
         ],
@@ -214,9 +214,9 @@ class _CartItemTile extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(
           Spacing.md, Spacing.sm, Spacing.xs, Spacing.sm),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(Radii.lg),
-        boxShadow: AppColors.shadowSm,
+        color: context.tema.superficie,
+        borderRadius: BorderRadius.circular(context.tema.raioLg),
+        boxShadow: context.tema.sombraSm,
       ),
       child: Row(
         children: [
@@ -226,29 +226,29 @@ class _CartItemTile extends StatelessWidget {
               children: [
                 Text(
                   name,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.textPrimary,
+                    color: context.tema.texto,
                   ),
                 ),
                 if (options.isNotEmpty) ...[
                   const SizedBox(height: 2),
                   Text(
                     options.join('\n'),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
                       height: 1.3,
-                      color: AppColors.textSecondary,
+                      color: context.tema.textoSecundario,
                     ),
                   ),
                 ],
                 const SizedBox(height: 2),
                 Text(
                   eur(price),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 14,
-                    color: AppColors.textSecondary,
+                    color: context.tema.textoSecundario,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -263,27 +263,31 @@ class _CartItemTile extends StatelessWidget {
               ],
             ),
           ),
+          // nota-90 B0.1: rótulos para o leitor de ecrã (TalkBack/VoiceOver).
           IconButton(
+            tooltip: 'Menos um'.tr,
             icon: const Icon(Icons.remove_circle_outline),
-            color: AppColors.textSecondary,
+            color: context.tema.textoSecundario,
             onPressed: onDecrease,
           ),
           Text(
             '$quantity',
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w700,
-              color: AppColors.textPrimary,
+              color: context.tema.texto,
             ),
           ),
           IconButton(
+            tooltip: 'Mais um'.tr,
             icon: const Icon(Icons.add_circle_outline),
-            color: AppColors.primary,
+            color: context.tema.acao,
             onPressed: onIncrease,
           ),
           IconButton(
+            tooltip: 'Tirar do carrinho'.tr,
             icon: const Icon(Icons.delete_outline),
-            color: AppColors.error,
+            color: context.tema.erro,
             onPressed: onRemove,
           ),
         ],
@@ -508,10 +512,10 @@ class _CheckoutPanelState extends State<_CheckoutPanel> {
           Spacing.xl,
           Spacing.lg + MediaQuery.of(context).viewPadding.bottom,
         ),
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(Radii.xl)),
-          boxShadow: AppColors.shadowNav,
+        decoration: BoxDecoration(
+          color: context.tema.superficie,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(context.tema.raioXl)),
+          boxShadow: context.tema.sombraNav,
         ),
         child: Material(
           // 03/11/2026: o ListTile pinta o toque nesta camada (o Flutter 3.47 avisa
@@ -543,7 +547,7 @@ class _CheckoutPanelState extends State<_CheckoutPanel> {
                                       : OrderServiceType.restaurant,
                                 ),
                         contentPadding: EdgeInsets.zero,
-                        activeColor: AppColors.primary,
+                        activeColor: context.tema.marca,
                         title: Text(
                           'Ir buscar (takeaway, sem entrega)'.tr,
                           style: const TextStyle(fontWeight: FontWeight.w600),
@@ -564,7 +568,7 @@ class _CheckoutPanelState extends State<_CheckoutPanel> {
                           ? null
                           : (value) => cartStore.setApartmentDelivery(value),
                       contentPadding: EdgeInsets.zero,
-                      activeColor: AppColors.primary,
+                      activeColor: context.tema.marca,
                       title: Text(
                         'Entregar no apartamento (+1,50 €)'.tr,
                         style: const TextStyle(fontWeight: FontWeight.w600),
@@ -682,10 +686,10 @@ class _CheckoutPanelState extends State<_CheckoutPanel> {
                                 .toStringAsFixed(2)
                                 .replaceAll('.', ','),
                           ]),
-                          style: const TextStyle(
+                          style: TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w600,
-                              color: AppColors.accent),
+                              color: context.tema.nota),
                         ),
                       ),
                     if (cartStore.faltaParaMinimo > 0)
@@ -709,8 +713,8 @@ class _CheckoutPanelState extends State<_CheckoutPanel> {
                       ),
                       Text(
                         TipService.textoDoCarrinho(vaiJunto: gorjetaVaiJunto),
-                        style: const TextStyle(
-                            fontSize: 12, color: AppColors.textSecondary),
+                        style: TextStyle(
+                            fontSize: 12, color: context.tema.textoSecundario),
                       ),
                     ],
                     if (_gorjetaLigada && cartStore.tipCents > 0)
@@ -731,9 +735,9 @@ class _CheckoutPanelState extends State<_CheckoutPanel> {
                                     v ? _walletAppliedCents() : 0);
                               },
                         contentPadding: EdgeInsets.zero,
-                        activeColor: AppColors.primary,
-                        secondary: const Icon(Icons.account_balance_wallet,
-                            color: AppColors.primary),
+                        activeColor: context.tema.marca,
+                        secondary: Icon(Icons.account_balance_wallet,
+                            color: context.tema.marcaTexto),
                         title: Text(
                           'Usar saldo Bora'.tr,
                           style: const TextStyle(fontWeight: FontWeight.w600),
@@ -763,7 +767,7 @@ class _CheckoutPanelState extends State<_CheckoutPanel> {
                         child: Text(
                           'Liquidação automática da dívida em carteira.'.tr,
                           style: TextStyle(
-                              fontSize: 11, color: Colors.red.shade700),
+                              fontSize: 11, color: context.tema.erroTexto),
                         ),
                       ),
                     ],
@@ -791,14 +795,14 @@ class _CheckoutPanelState extends State<_CheckoutPanel> {
                       Container(
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
-                          color: Colors.red.shade50,
-                          border: Border.all(color: Colors.red.shade300),
-                          borderRadius: BorderRadius.circular(8),
+                          color: context.tema.erroFundo,
+                          border: Border.all(color: context.tema.erroTraco),
+                          borderRadius: BorderRadius.circular(context.tema.raioSm),
                         ),
                         child: Row(
                           children: [
                             Icon(Icons.block,
-                                color: Colors.red.shade700, size: 18),
+                                color: context.tema.erroTexto, size: 18),
                             const SizedBox(width: 8),
                             Expanded(
                               // BUG #1 (2026-05-13) — banner informativo, não bloqueia
@@ -809,7 +813,7 @@ class _CheckoutPanelState extends State<_CheckoutPanel> {
                                 'Carteira em dívida (saldo {0}). Paga com Cartão ou MBWay para liquidar automaticamente.'.trArgs([_wallet!.freeFormatted]),
                                 style: TextStyle(
                                   fontSize: 12,
-                                  color: Colors.red.shade900,
+                                  color: context.tema.erroForte,
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
@@ -848,7 +852,7 @@ class _CheckoutPanelState extends State<_CheckoutPanel> {
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
-                  color: Colors.grey.shade700,
+                  color: context.tema.pedra700,
                 ),
               ),
             ] else
@@ -857,7 +861,7 @@ class _CheckoutPanelState extends State<_CheckoutPanel> {
               // botão e o label. Cartão/MBWay liquidam a dívida no checkout;
               // só CASH é disabled em payment_method_screen.dart (BUG #1 §54).
               // 4.1.D — CTA único laranja do ecrã (regra "1 elemento laranja
-              // por ecrã"): substituído de BoraPrimaryButton para BoraAccentButton.
+              // por ecrã"): é o botão de destaque, não o verde.
               // Rótulo pelo total COM a taxa (mesmo por confirmar): o saldo
               // não paga uma taxa que o ecrã de pagamento ainda vai mostrar.
               label: (totalToPay - walletAppliedEur + settlementEur) <= 0
@@ -1051,8 +1055,8 @@ class _SummaryRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = accent
-        ? AppColors.accent
-        : (isStrong ? AppColors.textPrimary : AppColors.textSecondary);
+        ? context.tema.nota
+        : (isStrong ? context.tema.texto : context.tema.textoSecundario);
     final style = TextStyle(
       fontSize: isStrong ? 16 : 14,
       fontWeight: isStrong ? FontWeight.w800 : FontWeight.w500,
@@ -1073,9 +1077,9 @@ class _SummaryRow extends StatelessWidget {
                 if (subtitle != null)
                   Text(
                     subtitle!,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11,
-                      color: AppColors.textSecondary,
+                      color: context.tema.textoSecundario,
                     ),
                   ),
               ],
@@ -1112,16 +1116,16 @@ class _FaltaParaOMinimo extends StatelessWidget {
       padding: const EdgeInsets.only(top: Spacing.xs),
       child: Row(
         children: [
-          const Icon(Icons.add_shopping_cart,
-              size: 16, color: AppColors.primary),
+          Icon(Icons.add_shopping_cart,
+              size: 16, color: context.tema.marcaTexto),
           const SizedBox(width: Spacing.xs),
           Expanded(
             child: Text(
               texto.trArgs([falta.toStringAsFixed(2).replaceAll('.', ',')]),
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12.5,
                 fontWeight: FontWeight.w600,
-                color: AppColors.primary,
+                color: context.tema.marcaTexto,
               ),
             ),
           ),

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../config/app_colors.dart';
 import '../../config/app_spacing.dart';
+import '../../config/bora_tema.dart';
 
 /// Card categoria Bora — rounded 20, fundo gradiente, label bold.
 ///
@@ -73,17 +73,18 @@ class BoraTileCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = context.tema;
     return _ToqueMosaico(
       onTap: onTap,
       child: Container(
         height: height,
         decoration: BoxDecoration(
           gradient: gradient,
-          borderRadius: BorderRadius.circular(Radii.xl),
-          boxShadow: AppColors.shadowCard,
+          borderRadius: BorderRadius.circular(t.raioXl),
+          boxShadow: t.sombraCartao,
         ),
         clipBehavior: Clip.antiAlias,
-        child: _useImageLayout ? _buildImageLayout() : _buildLegacyLayout(),
+        child: _useImageLayout ? _buildImageLayout(t) : _buildLegacyLayout(),
       ),
     );
   }
@@ -95,7 +96,7 @@ class BoraTileCard extends StatelessWidget {
   /// Os assets em assets/categories/ são JPEG/WEBP opacos (sem alpha), por isso
   /// preenchem o tile inteiro (cover) em vez de flutuar sobre o gradient — o
   /// gradient passa a ser apenas moldura/fallback por trás da imagem.
-  Widget _buildImageLayout() {
+  Widget _buildImageLayout(BoraTema t) {
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -161,7 +162,7 @@ class BoraTileCard extends StatelessWidget {
               padding: EdgeInsets.symmetric(
                   horizontal: compacto ? 5 : 8, vertical: compacto ? 1.5 : 3),
               decoration: BoxDecoration(
-                color: AppColors.primary,
+                color: t.acao,
                 borderRadius: BorderRadius.circular(Radii.pill),
                 boxShadow: const [
                   BoxShadow(
@@ -174,7 +175,7 @@ class BoraTileCard extends StatelessWidget {
                 selo!,
                 maxLines: 1,
                 style: TextStyle(
-                  color: Colors.white,
+                  color: t.sobreAcao,
                   fontSize: compacto ? 9.5 : 12,
                   fontWeight: FontWeight.w800,
                   height: 1.1,
@@ -268,7 +269,8 @@ class BoraTileCard extends StatelessWidget {
 }
 
 /// Resposta ao toque do mosaico (27/11/2026, home-categorias-convite):
-/// ao pressionar encolhe para 0,96 em 120 ms (Cubic 0.23, 1, 0.32, 1) e volta
+/// ao pressionar encolhe para 0,96 (0,97 no visual v2: `BoraTema.escalaToque`)
+/// em 120 ms (Cubic 0.23, 1, 0.32, 1) e volta
 /// a 1 ao largar; no toque, uma vibração curta (selectionClick). Sem som.
 /// Vale sempre, mesmo com o convite desligado no painel — é resposta ao
 /// toque, não convite. Com "reduzir animações" fica só a vibração.
@@ -278,7 +280,6 @@ class _ToqueMosaico extends StatefulWidget {
   final VoidCallback onTap;
   final Widget child;
 
-  static const double escalaPremido = 0.96;
   static const Duration duracao = Duration(milliseconds: 120);
   static const Curve curva = Cubic(0.23, 1, 0.32, 1);
 
@@ -297,9 +298,10 @@ class _ToqueMosaicoState extends State<_ToqueMosaico> {
   @override
   Widget build(BuildContext context) {
     final semMovimento = MediaQuery.maybeDisableAnimationsOf(context) == true;
+    final t = context.tema;
     return AnimatedScale(
       key: const Key('bora_tile_toque'),
-      scale: _premido && !semMovimento ? _ToqueMosaico.escalaPremido : 1.0,
+      scale: _premido && !semMovimento ? t.escalaToque : 1.0,
       duration: semMovimento ? Duration.zero : _ToqueMosaico.duracao,
       curve: _ToqueMosaico.curva,
       child: InkWell(
@@ -310,7 +312,7 @@ class _ToqueMosaicoState extends State<_ToqueMosaico> {
         onHighlightChanged: (v) {
           if (v != _premido) setState(() => _premido = v);
         },
-        borderRadius: BorderRadius.circular(Radii.xl),
+        borderRadius: BorderRadius.circular(t.raioXl),
         child: widget.child,
       ),
     );

@@ -1603,7 +1603,8 @@ List<AdminMenuSection> adminMenuSections() => [
       icon: Icons.settings,
       color: Colors.grey,
       builder: () => const AdminPlatformSettingsScreen(),
-      keywords: const ['carteira', 'configuracoes', 'demo', 'plataforma', 'precos', 'regras', 'taxas'],
+      // nota-90 B0.1 (05/12/2026): é aqui que se liga o visual novo e o modo escuro.
+      keywords: const ['aparencia', 'carteira', 'configuracoes', 'demo', 'escuro', 'letra', 'letra grande', 'modo escuro', 'plataforma', 'precos', 'regras', 'taxas', 'tema', 'visual'],
     ),
     AdminMenuItem(
       id: 'sistema_conformidade_legal',

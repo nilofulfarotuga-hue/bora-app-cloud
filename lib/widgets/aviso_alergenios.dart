@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../config/app_colors.dart';
+import '../config/bora_tema.dart';
 import '../l10n/tr.dart';
 
 // Alergénios em falta (missão fechar-tudo-2026-11-10, E6).
@@ -38,14 +38,14 @@ class AvisoAlergenios extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: AppColors.warning.withValues(alpha: 0.10),
+        color: context.tema.aviso.withValues(alpha: 0.10),
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: AppColors.warning.withValues(alpha: 0.45)),
+        border: Border.all(color: context.tema.aviso.withValues(alpha: 0.45)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.info_outline, size: 18, color: AppColors.textPrimary),
+          Icon(Icons.info_outline, size: 18, color: context.tema.texto),
           const SizedBox(width: 8),
           Expanded(
             child: Column(
@@ -53,19 +53,19 @@ class AvisoAlergenios extends StatelessWidget {
               children: [
                 Text(
                   'Alergénios: contacta a loja antes de pagar.'.tr,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary,
+                    color: context.tema.texto,
                   ),
                 ),
                 if (noCarrinho) ...[
                   const SizedBox(height: 2),
                   Text(
                     'Há pratos sem a lista dos 14 alergénios. Se tens alergias ou intolerâncias, confirma com a loja antes de pagar.'.tr,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
-                      color: AppColors.textSecondary,
+                      color: context.tema.textoSecundario,
                       height: 1.35,
                     ),
                   ),

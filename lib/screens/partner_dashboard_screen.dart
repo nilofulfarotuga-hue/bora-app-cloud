@@ -67,6 +67,7 @@ import '../widgets/partner/agendados_contagem.dart';
 import '../widgets/viagem_parceiro_letras.dart';
 import '../l10n/tr.dart';
 import '../widgets/cartao_fidelidade.dart';
+import '../config/bora_tema.dart';
 class PartnerDashboardScreen extends StatefulWidget {
   const PartnerDashboardScreen({super.key, required this.restaurant});
 
@@ -444,7 +445,7 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
           children: [
             ListTile(
               title: Text('Pausar a loja'.tr,
-                  style: TextStyle(fontWeight: FontWeight.w700)),
+                  style: const TextStyle(fontWeight: FontWeight.w700)),
               subtitle: Text(
                   'Os clientes veem "Fechada temporariamente" e não fazem pedidos. A loja volta sozinha.'.tr),
             ),
@@ -690,8 +691,8 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
       context: context,
       barrierDismissible: false,
       builder: (ctx) => AlertDialog(
-        icon: const Icon(Icons.local_shipping_outlined,
-            size: 36, color: AppColors.warning),
+        icon: Icon(Icons.local_shipping_outlined,
+            size: 36, color: context.tema.aviso),
         title: Text('Sem estafetas disponíveis'.tr),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -704,19 +705,19 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
             const SizedBox(height: 12),
             Text(
               'O que pretende fazer?'.tr,
-              style: TextStyle(fontWeight: FontWeight.w600),
+              style: const TextStyle(fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 8),
             Text(
               'Total: {0}'.trArgs([euros.eur(total)]),
-              style: const TextStyle(
-                  fontSize: 13, color: Colors.black54),
+              style: TextStyle(
+                  fontSize: 13, color: context.tema.tintaMedia),
             ),
           ],
         ),
         actions: [
           TextButton(
-            style: TextButton.styleFrom(foregroundColor: AppColors.error),
+            style: TextButton.styleFrom(foregroundColor: context.tema.erro),
             onPressed: () => Navigator.pop(ctx, 'cancel'),
             child: Text('Cancelar pedido'.tr),
           ),
@@ -813,17 +814,17 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Padding(
-                padding: EdgeInsets.fromLTRB(20, 16, 20, 4),
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
                 child: Text(
                   'Aceitar pedido — fica pronto em quanto tempo?'.tr,
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
                 ),
               ),
               Padding(
-                padding: EdgeInsets.fromLTRB(20, 0, 20, 8),
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
                 child: Text(
                   'Chamamos o estafeta a tempo de chegar quando estiver pronto.'.tr,
-                  style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                  style: TextStyle(fontSize: 12, color: context.tema.textoSecundario),
                 ),
               ),
               Padding(
@@ -1057,12 +1058,12 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
     // barra de título e o seu botão "+" — sem duas barras nem dois botões.
     final noMenu = _separador == PartnerDashboardScreen.menu;
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       floatingActionButton: noMenu ? null : const BoraSupportFab(),
       appBar: noMenu
           ? null
           : AppBar(
-        backgroundColor: AppColors.primary,
+        backgroundColor: context.tema.barraTopo,
         foregroundColor: Colors.white,
         elevation: 0,
         flexibleSpace: const DecoratedBox(
@@ -1553,8 +1554,8 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
     return showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(context.tema.raioXl)),
       ),
       builder: (sheetCtx) {
         return DraggableScrollableSheet(
@@ -1570,7 +1571,7 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
                   width: 40,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: AppColors.divider,
+                    color: context.tema.divisor,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -1604,8 +1605,8 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
                           ? o.id.substring(0, 6).toUpperCase()
                           : o.id.toUpperCase();
                       final statusColor = o.status == OrderStatus.delivered
-                          ? Colors.green.shade700
-                          : Colors.red.shade700;
+                          ? context.tema.sucessoTexto
+                          : context.tema.erroTexto;
                       final statusLabel = o.status == OrderStatus.delivered
                           ? 'Entregue'.tr
                           : o.status == OrderStatus.cancelled
@@ -1615,7 +1616,7 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
                       return Card(
                         margin: EdgeInsets.zero,
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(context.tema.raioMd),
                         ),
                         child: Padding(
                           padding: const EdgeInsets.all(14),
@@ -1677,7 +1678,7 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
                                   return Text(
                                     label,
                                     style: TextStyle(
-                                        color: Colors.grey.shade700),
+                                        color: context.tema.pedra700),
                                   );
                                 },
                               ),
@@ -1696,7 +1697,7 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
                                   Text(
                                     when,
                                     style: TextStyle(
-                                      color: Colors.grey.shade600,
+                                      color: context.tema.pedra600,
                                       fontSize: 12,
                                     ),
                                   ),
@@ -1766,7 +1767,7 @@ class _OrdersSection extends StatelessWidget {
   Widget build(BuildContext context) {
     if (orders.isEmpty) {
       return Card(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(context.tema.raioLg)),
         child: Padding(
           padding: const EdgeInsets.all(20),
           child: Row(
@@ -1777,7 +1778,7 @@ class _OrdersSection extends StatelessWidget {
               Expanded(
                 child: Text(
                   'Nenhum pedido pendente no momento.'.tr,
-                  style: TextStyle(fontWeight: FontWeight.w500),
+                  style: const TextStyle(fontWeight: FontWeight.w500),
                 ),
               ),
             ],
@@ -1968,7 +1969,7 @@ class _PartnerOrderCardState extends State<_PartnerOrderCard>
                   Text(
                     '#$shortId',
                     style: theme.textTheme.labelSmall?.copyWith(
-                      color: Colors.grey.shade600,
+                      color: context.tema.pedra600,
                       letterSpacing: 0.5,
                     ),
                   ),
@@ -1988,7 +1989,7 @@ class _PartnerOrderCardState extends State<_PartnerOrderCard>
                 Text(
                   'Recebes'.tr,
                   style: theme.textTheme.labelSmall
-                      ?.copyWith(color: Colors.grey.shade600),
+                      ?.copyWith(color: context.tema.pedra600),
                 ),
                 Text(
                   widget.recebe == null
@@ -2056,7 +2057,7 @@ class _PartnerOrderCardState extends State<_PartnerOrderCard>
                     Text(
                       'Estafeta'.tr,
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color: Colors.grey.shade600,
+                        color: context.tema.pedra600,
                       ),
                     ),
                     Text(
@@ -2127,7 +2128,7 @@ class _PartnerOrderCardState extends State<_PartnerOrderCard>
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
             decoration: BoxDecoration(
               color: const Color(0xFFFDF2F8),
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(context.tema.raioSm),
               border: Border.all(color: const Color(0xFFFBCFE8)),
             ),
             // 03/12/2026: a regra da hora de PRONTO é só dos restaurantes com
@@ -2210,7 +2211,7 @@ class _PartnerOrderCardState extends State<_PartnerOrderCard>
                         style: TextStyle(
                           fontSize: 12,
                           height: 1.3,
-                          color: Colors.grey.shade600,
+                          color: context.tema.pedra600,
                         ),
                       ),
                     ),
@@ -2234,7 +2235,7 @@ class _PartnerOrderCardState extends State<_PartnerOrderCard>
               fontWeight: NotaDoPedido.temLinhaDeTalheres(order.customerNotes)
                   ? FontWeight.bold
                   : FontWeight.normal,
-              color: Colors.grey.shade700,
+              color: context.tema.pedra700,
             ),
           ),
         ],
@@ -2383,25 +2384,25 @@ class _PartnerOrderCardState extends State<_PartnerOrderCard>
                 width: 36,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: AppColors.divider,
+                  color: context.tema.divisor,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
               const SizedBox(height: 12),
               Padding(
-                padding: EdgeInsets.symmetric(horizontal: 20),
+                padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: Text(
                   'Aceitar pedido — tempo de preparação'.tr,
                   style:
-                      TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                      const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
                 ),
               ),
               Padding(
                 padding:
-                    EdgeInsets.symmetric(horizontal: 20, vertical: 4),
+                    const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
                 child: Text(
                   'O cliente será notificado com este tempo.'.tr,
-                  style: TextStyle(fontSize: 12, color: Colors.grey),
+                  style: TextStyle(fontSize: 12, color: context.tema.pedra500),
                 ),
               ),
               const SizedBox(height: 8),
@@ -2410,14 +2411,14 @@ class _PartnerOrderCardState extends State<_PartnerOrderCard>
                 return ListTile(
                   leading: Icon(
                     Icons.timer_outlined,
-                    color: isDefault ? AppColors.success : null,
+                    color: isDefault ? context.tema.sucesso : null,
                   ),
                   title: Text(
                     '{0} minutos'.trArgs([mins]),
                     style: TextStyle(
                       fontWeight:
                           isDefault ? FontWeight.w700 : FontWeight.w500,
-                      color: isDefault ? AppColors.success : null,
+                      color: isDefault ? context.tema.sucesso : null,
                     ),
                   ),
                   trailing: isDefault
@@ -2425,7 +2426,7 @@ class _PartnerOrderCardState extends State<_PartnerOrderCard>
                           'Padrão'.tr,
                           style: TextStyle(
                             fontSize: 12,
-                            color: AppColors.success,
+                            color: context.tema.sucesso,
                             fontWeight: FontWeight.w600,
                           ),
                         )
@@ -2537,7 +2538,7 @@ class _PartnerOrderCardState extends State<_PartnerOrderCard>
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Levantamento confirmado — bom dia!'.tr),
-            duration: Duration(seconds: 2),
+            duration: const Duration(seconds: 2),
           ),
         );
       }
@@ -2577,8 +2578,8 @@ class _PartnerOrderCardState extends State<_PartnerOrderCard>
                 : const Icon(Icons.notifications_active),
             label: Text(busy ? 'A marcar...'.tr : 'Marcar como Pronto'.tr),
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.accent,
-              foregroundColor: Colors.white,
+              backgroundColor: context.tema.destaque2,
+              foregroundColor: context.tema.sobreDestaque2,
               minimumSize: const Size(double.infinity, 48),
             ),
           ),
@@ -2602,7 +2603,7 @@ class _PartnerOrderCardState extends State<_PartnerOrderCard>
                 ? 'A confirmar...'.tr
                 : 'Cliente apareceu — Confirmar levantamento'.tr),
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primary,
+              backgroundColor: context.tema.acao,
               foregroundColor: Colors.white,
               minimumSize: const Size(double.infinity, 48),
             ),
@@ -2616,7 +2617,7 @@ class _PartnerOrderCardState extends State<_PartnerOrderCard>
             icon: const Icon(Icons.check_circle),
             label: Text('Levantado ✓'.tr),
             style: ElevatedButton.styleFrom(
-              disabledBackgroundColor: AppColors.primary,
+              disabledBackgroundColor: context.tema.marca,
               disabledForegroundColor: Colors.white,
               minimumSize: const Size(double.infinity, 48),
             ),
@@ -2632,7 +2633,7 @@ class _PartnerOrderCardState extends State<_PartnerOrderCard>
             label: Text(order.status.label),
             style: OutlinedButton.styleFrom(
               minimumSize: const Size(double.infinity, 48),
-              foregroundColor: Colors.grey,
+              foregroundColor: context.tema.pedra500,
             ),
           ),
         );
@@ -2669,8 +2670,8 @@ class _PartnerOrderCardState extends State<_PartnerOrderCard>
                   : const Icon(Icons.delivery_dining),
               label: Text(busy ? 'A chamar...'.tr : 'Chamar estafeta já'.tr),
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.accent,
-                foregroundColor: Colors.white,
+                backgroundColor: context.tema.destaque2,
+                foregroundColor: context.tema.sobreDestaque2,
                 minimumSize: const Size(double.infinity, 48),
               ),
             ),
@@ -2692,7 +2693,7 @@ class _PartnerOrderCardState extends State<_PartnerOrderCard>
             ),
             label: Text('À procura de estafeta...'.tr),
             style: ElevatedButton.styleFrom(
-              disabledBackgroundColor: Colors.grey.shade400,
+              disabledBackgroundColor: context.tema.pedra400,
               disabledForegroundColor: Colors.white,
               minimumSize: const Size(double.infinity, 48),
             ),
@@ -2709,7 +2710,7 @@ class _PartnerOrderCardState extends State<_PartnerOrderCard>
             icon: const Icon(Icons.directions_bike),
             label: Text('Estafeta a caminho'.tr),
             style: ElevatedButton.styleFrom(
-              disabledBackgroundColor: Colors.grey.shade400,
+              disabledBackgroundColor: context.tema.pedra400,
               disabledForegroundColor: Colors.white,
               minimumSize: const Size(double.infinity, 48),
             ),
@@ -2724,7 +2725,7 @@ class _PartnerOrderCardState extends State<_PartnerOrderCard>
             icon: const Icon(Icons.check_circle),
             label: Text('Entregue ✓'.tr),
             style: ElevatedButton.styleFrom(
-              disabledBackgroundColor: AppColors.primary,
+              disabledBackgroundColor: context.tema.marca,
               disabledForegroundColor: Colors.white,
               minimumSize: const Size(double.infinity, 48),
             ),
@@ -2741,7 +2742,7 @@ class _PartnerOrderCardState extends State<_PartnerOrderCard>
             label: Text(order.status.label),
             style: OutlinedButton.styleFrom(
               minimumSize: const Size(double.infinity, 48),
-              foregroundColor: Colors.grey,
+              foregroundColor: context.tema.pedra500,
             ),
           ),
         );
@@ -2789,23 +2790,23 @@ class _TakeawayBadge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: AppColors.success.withValues(alpha: 0.10),
+        color: context.tema.sucesso.withValues(alpha: 0.10),
         borderRadius: BorderRadius.circular(6),
         border: Border.all(
-            color: AppColors.success.withValues(alpha: 0.3), width: 1),
+            color: context.tema.sucesso.withValues(alpha: 0.3), width: 1),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.shopping_bag_outlined,
-              size: 16, color: AppColors.success),
+          Icon(Icons.shopping_bag_outlined,
+              size: 16, color: context.tema.sucesso),
           const SizedBox(width: 6),
           Text(
             'Takeaway · {0}'.trArgs([detail]),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w600,
-              color: AppColors.success,
+              color: context.tema.sucesso,
             ),
           ),
         ],
@@ -2831,15 +2832,15 @@ class _TakeawayPaymentIndicator extends StatelessWidget {
     final IconData icon;
     final String label;
     if (isCash) {
-      color = Colors.orange.shade800;
+      color = context.tema.avisoTexto;
       icon = Icons.payments_outlined;
       label = 'Receber {0} na loja'.trArgs([euros.eur(order.total)]);
     } else if (isPaid) {
-      color = AppColors.success;
+      color = context.tema.sucesso;
       icon = Icons.check_circle_outline;
       label = 'Pago online'.tr;
     } else {
-      color = Colors.grey.shade700;
+      color = context.tema.pedra700;
       icon = Icons.hourglass_empty;
       label = 'Pagamento online pendente'.tr;
     }
@@ -2883,13 +2884,13 @@ class _CurbsideAlert extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: Colors.orange.shade50,
-        borderRadius: BorderRadius.circular(8),
+        color: context.tema.avisoFundo,
+        borderRadius: BorderRadius.circular(context.tema.raioSm),
         border: Border.all(color: Colors.orange.shade400, width: 1.2),
       ),
       child: Row(
         children: [
-          Icon(Icons.directions_car, color: Colors.orange.shade800),
+          Icon(Icons.directions_car, color: context.tema.avisoTexto),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
@@ -2899,7 +2900,7 @@ class _CurbsideAlert extends StatelessWidget {
                   'CURBSIDE — cliente espera no carro'.tr,
                   style: TextStyle(
                     fontWeight: FontWeight.w700,
-                    color: Colors.orange.shade900,
+                    color: context.tema.avisoTextoForte,
                   ),
                 ),
                 if (info != null && info!.isNotEmpty)
@@ -2907,7 +2908,7 @@ class _CurbsideAlert extends StatelessWidget {
                     info!,
                     style: TextStyle(
                       fontSize: 13,
-                      color: Colors.orange.shade900,
+                      color: context.tema.avisoTextoForte,
                     ),
                   ),
               ],
@@ -3035,7 +3036,7 @@ class _EarningCard extends StatelessWidget {
     final formattedAmount = euros.eur(amount);
 
     return Card(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(context.tema.raioLg)),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Row(
@@ -3093,7 +3094,7 @@ class _OverviewCard extends StatelessWidget {
     final theme = Theme.of(context);
     final unavailable = totalProducts - availableProducts;
     return Card(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(context.tema.raioLg)),
       child: Padding(
         padding: const EdgeInsets.all(20),
         child: Column(
@@ -3157,7 +3158,7 @@ class _OverviewStat extends StatelessWidget {
       child: Container(
         decoration: BoxDecoration(
           color: color.withValues(alpha: 0.08),
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(context.tema.raioMd),
         ),
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -3199,8 +3200,8 @@ class _ReservationsToggleCard extends StatelessWidget {
     return Card(
       elevation: 0,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: Colors.grey.shade300),
+        borderRadius: BorderRadius.circular(context.tema.raioMd),
+        side: BorderSide(color: context.tema.pedra300),
       ),
       child: SwitchListTile.adaptive(
         value: enabled,
@@ -3208,7 +3209,7 @@ class _ReservationsToggleCard extends StatelessWidget {
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
         title: Text(
           'Aceitar reservas de mesa'.tr,
-          style: TextStyle(fontWeight: FontWeight.w600),
+          style: const TextStyle(fontWeight: FontWeight.w600),
         ),
         subtitle: Text(
           enabled
@@ -3216,7 +3217,7 @@ class _ReservationsToggleCard extends StatelessWidget {
               : 'Desligado — reservas ocultas aos clientes. (BR §14.10)'.tr,
           style: const TextStyle(fontSize: 12),
         ),
-        activeColor: AppColors.primary,
+        activeColor: context.tema.marca,
       ),
     );
   }
@@ -3292,8 +3293,8 @@ class _TakeawayToggleCardState extends State<_TakeawayToggleCard> {
     return Card(
       elevation: 0,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: Colors.grey.shade300),
+        borderRadius: BorderRadius.circular(context.tema.raioMd),
+        side: BorderSide(color: context.tema.pedra300),
       ),
       child: Column(
         children: [
@@ -3304,7 +3305,7 @@ class _TakeawayToggleCardState extends State<_TakeawayToggleCard> {
                 const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
             title: Text(
               'Aceitar pedidos para levantamento (Takeaway)'.tr,
-              style: TextStyle(fontWeight: FontWeight.w600),
+              style: const TextStyle(fontWeight: FontWeight.w600),
             ),
             subtitle: Text(
               takeawayEnabled
@@ -3312,7 +3313,7 @@ class _TakeawayToggleCardState extends State<_TakeawayToggleCard> {
                   : 'Desligado — só entrega. (BR §14.9)'.tr,
               style: const TextStyle(fontSize: 12),
             ),
-            activeColor: AppColors.primary,
+            activeColor: context.tema.marca,
           ),
           if (takeawayEnabled) ...[
             const Divider(height: 1),
@@ -3323,7 +3324,7 @@ class _TakeawayToggleCardState extends State<_TakeawayToggleCard> {
                   const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
               title: Text(
                 'Permitir levantamento no carro (Curbside)'.tr,
-                style: TextStyle(fontWeight: FontWeight.w600),
+                style: const TextStyle(fontWeight: FontWeight.w600),
               ),
               subtitle: Text(
                 curbsideEnabled
@@ -3331,7 +3332,7 @@ class _TakeawayToggleCardState extends State<_TakeawayToggleCard> {
                     : 'Apenas levantamento ao balcão.'.tr,
                 style: const TextStyle(fontSize: 12),
               ),
-              activeColor: AppColors.accent,
+              activeColor: context.tema.destaque2,
             ),
             const Divider(height: 1),
             Padding(
@@ -3344,11 +3345,11 @@ class _TakeawayToggleCardState extends State<_TakeawayToggleCard> {
                       children: [
                         Text(
                           'Tempo de preparação padrão'.tr,
-                          style: TextStyle(fontWeight: FontWeight.w600),
+                          style: const TextStyle(fontWeight: FontWeight.w600),
                         ),
                         Text(
                           'Em minutos (3-60). Aparece pré-seleccionado ao aceitar.'.tr,
-                          style: TextStyle(fontSize: 12, color: Colors.grey),
+                          style: TextStyle(fontSize: 12, color: context.tema.pedra500),
                         ),
                       ],
                     ),
@@ -3398,11 +3399,11 @@ class _ActionButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return InkWell(
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(context.tema.raioLg),
       onTap: onPressed,
       child: Ink(
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(context.tema.raioLg),
           color: theme.colorScheme.surface,
           boxShadow: [
             BoxShadow(
@@ -3464,10 +3465,10 @@ class _PendingReservationsBadge extends StatelessWidget {
         ? '1 reserva pendente'.tr
         : '{0} reservas pendentes'.trArgs([count]);
     return Material(
-      color: AppColors.warning,
-      borderRadius: BorderRadius.circular(12),
+      color: context.tema.aviso,
+      borderRadius: BorderRadius.circular(context.tema.raioMd),
       child: InkWell(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(context.tema.raioMd),
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
@@ -3490,7 +3491,7 @@ class _PendingReservationsBadge extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       'Toca para abrir Reservas Pro'.tr,
-                      style: TextStyle(
+                      style: const TextStyle(
                         color: Colors.white,
                         fontSize: 12,
                       ),
@@ -3526,14 +3527,14 @@ class _PausaLojaCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Card(
-      color: emPausa ? AppColors.warning.withValues(alpha: 0.12) : null,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      color: emPausa ? context.tema.aviso.withValues(alpha: 0.12) : null,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(context.tema.raioLg)),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
         child: Row(
           children: [
             Icon(emPausa ? Icons.pause_circle : Icons.storefront_outlined,
-                color: emPausa ? AppColors.warning : AppColors.primary),
+                color: emPausa ? context.tema.aviso : context.tema.marcaTexto),
             const SizedBox(width: 12),
             Expanded(
               child: Text(

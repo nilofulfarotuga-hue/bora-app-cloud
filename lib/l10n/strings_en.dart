@@ -170,6 +170,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Cancelling…',
   'A candidatura foi recusada. Contacta o suporte para mais informação.':
       'The application was rejected. Contact support for more information.',
+  'A carregar':
+      'Loading',
   'A carregar horários…':
       'Loading times…',
   'A carregar…':
@@ -982,6 +984,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Delete {0}?',
   'Aparece em grande no topo da tua loja na app, como o hambúrguer do mês.':
       'Shown prominently at the top of your store in the app, like the burger of the month.',
+  'Aparência':
+      'Appearance',
   'Apenas a equipa Bora vê. Não aparece no perfil público.':
       'Only the Bora team sees this. It does not appear on the public profile.',
   'Apenas levantamento ao balcão.':
@@ -1120,6 +1124,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Until when',
   'Até {0} por pessoa. Tu já tens {1}.':
       'Up to {0} per person. You already have {1}.',
+  'Automático':
+      'Automatic',
   'Autorizar':
       'Authorise',
   'Autorizar compra maior?':
@@ -1598,6 +1604,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Teas',
   'Cidade':
       'City',
+  'Claro':
+      'Light',
   'Cliente':
       'Customer',
   'Cliente BORA':
@@ -2922,6 +2930,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Write',
   'Escreves o preço do quilo; o cliente escolhe 200 g, 300 g, 400 g, meio quilo ou 1 kg.':
       'You enter the price per kilo; the customer chooses 200 g, 300 g, 400 g, half a kilo or 1 kg.',
+  'Escuro':
+      'Dark',
   'Esgotado':
       'Sold out',
   'Esgotado até eu voltar a ligar':
@@ -3702,6 +3712,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Did you like each dish?',
   'Gostei de {0}':
       'I liked {0}',
+  'Grande':
+      'Large',
   'Grupo aberto por {0}':
       'Group opened by {0}',
   'Grupo grande: este pedido não prende nenhuma mesa. O restaurante organiza as mesas e confirma.':
@@ -3734,6 +3746,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Save availability',
   'Guardar grupo':
       'Save group',
+  'Guardar nos favoritos':
+      'Save to favourites',
   'Guardar notas':
       'Save notes',
   'Guardar nova palavra-passe':
@@ -4210,6 +4224,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Clear time',
   'Limpar janela':
       'Clear window',
+  'Limpar pesquisa':
+      'Clear search',
   'Limpeza':
       'Cleaning',
   'Limpeza cancelada, sem custos.':
@@ -4336,8 +4352,12 @@ const Map<String, String> kStringsEn = <String, String>{
       'Closer: the agreed price stayed the same.',
   'Mais rápido':
       'Fastest',
+  'Mais um':
+      'One more',
   'Mais uma hora':
       'One more hour',
+  'Mais uma sacola':
+      'One bag more',
   'Mais vendido':
       'Best seller',
   'Mais vendidos':
@@ -4422,8 +4442,12 @@ const Map<String, String> kStringsEn = <String, String>{
       'Less',
   'Menos tempo de espera até à tua porta':
       'Shortest wait to your door',
+  'Menos um':
+      'One less',
   'Menos uma hora':
       'One hour less',
+  'Menos uma sacola':
+      'One bag less',
   'Mensagem':
       'Message',
   'Mensagem (opcional)':
@@ -4578,6 +4602,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Switch mode',
   'Mudar quando fica pronto':
       'Change ready time',
+  'Muito grande':
+      'Extra large',
   'Muito trabalho? Pausa a loja uns minutos.':
       'Too busy? Pause the store for a few minutes.',
   'Muito vistos, pouco pedidos':
@@ -4724,6 +4750,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Product name',
   'Nome na fatura (opcional)':
       'Name on the invoice (optional)',
+  'Normal':
+      'Normal',
   'Normal · até {0} min':
       'Standard · up to {0} min',
   'Normalmente na hora.':
@@ -7472,6 +7500,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Mon',
   'Segue a minha viagem Bora em tempo real: {0}':
       'Follow my Bora trip in real time: {0}',
+  'Segue o modo do telemóvel':
+      'Follows your phone\'s mode',
   'Seguinte':
       'Next',
   'Segunda':
@@ -7674,6 +7704,10 @@ const Map<String, String> kStringsEn = <String, String>{
       'Weekly',
   'Semanas anteriores':
       'Previous weeks',
+  'Sempre claro':
+      'Always light',
+  'Sempre escuro':
+      'Always dark',
   'Sentada':
       'Seated',
   'Sentado':
@@ -7870,6 +7904,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Size',
   'Tamanho da casa':
       'Home size',
+  'Tamanho da letra':
+      'Text size',
   'Tarefas':
       'Tasks',
   'Taxa base grátis; pagas só os km a mais':
@@ -8066,6 +8102,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Remove the photo',
   'Tirar destaque':
       'Remove highlight',
+  'Tirar do carrinho':
+      'Remove from cart',
   'Tirar dos favoritos':
       'Remove from favourites',
   'Tirar e devolver o valor':
@@ -8344,6 +8382,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'See my appointments',
   'Ver avaliações da loja':
       'See the store\'s reviews',
+  'Ver carrinho':
+      'View cart',
   'Ver carrinho · {0} €':
       'View cart · €{0}',
   'Ver carrinho · €{0}':

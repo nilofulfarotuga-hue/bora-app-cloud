@@ -32,6 +32,7 @@ import 'admin_cancellation_requests_screen.dart';
 import 'admin_autorizacao_promocoes_screen.dart';
 import 'admin_avaliacoes_lojas_screen.dart';
 import 'admin_inicio_vivo_screen.dart';
+import 'admin_saude_lojas_screen.dart';
 import 'admin_notificacoes_preferencias_screen.dart';
 import 'admin_cartoes_presente_screen.dart';
 import 'admin_carrinhos_abandonados_screen.dart';
@@ -1360,6 +1361,17 @@ List<AdminMenuSection> adminMenuSections() => [
       color: Colors.purple,
       builder: () => const AdminPartnersScreen(),
       keywords: const ['dados', 'desligar', 'editar', 'ligar', 'lojas', 'parceiros', 'restaurantes'],
+    ),
+    // nota-90 B16 (06/12/2026): saúde das lojas, pior primeiro.
+    AdminMenuItem(
+      id: 'parceiros_saude_lojas',
+      title: 'Saúde das lojas',
+      subtitle: 'As lojas pior primeiro (nota 0-100: cancelamentos, tempo de aceitação, avaliação, queda de pedidos), detalhe de cada uma, período 7 ou 30 dias, exportar CSV e ligar/desligar a página "Saúde da loja" no app do parceiro',
+      icon: Icons.monitor_heart_outlined,
+      color: AppColors.primary,
+      builder: () => const AdminSaudeLojasScreen(),
+      keywords: const ['saude', 'saúde', 'lojas', 'relatorio', 'relatórios', 'pior', 'nota', 'cancelamentos', 'faturacao', 'ticket', 'aceitacao', 'preparacao', 'csv', 'parceiro'],
+      badge: 'novo',
     ),
     // 05/12/2026 (parceiros-fidelidade-relatorio): relatório de segunda e cartão de fidelidade.
     AdminMenuItem(

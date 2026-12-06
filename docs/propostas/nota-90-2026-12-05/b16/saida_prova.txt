@@ -1,0 +1,59 @@
+NOTICE:  database "prova_b16" does not exist, skipping
+== PROPOSTA, 1.a vez
+== PROPOSTA, 2.a vez (idempotente)
+== afirmacoes
+== 1. Portas fechadas
+OK  interruptor feature_saude_loja nasce DESLIGADO
+OK  anon NÃO executa loja_saude
+OK  anon NÃO executa admin_lojas_saude
+OK  authenticated NÃO executa a interna _loja_saude_numeros
+OK  anon NÃO executa a interna _loja_saude_numeros
+OK  authenticated executa loja_saude
+OK  anon chamado a loja_saude → 42501 (sem permissão)
+OK  cliente qualquer na loja A → forbidden
+OK  cliente qualquer no admin_lojas_saude → forbidden
+OK  interruptor desligado: dona da loja A recebe {ok:false, error:desligado}
+OK  interruptor desligado: admin continua a ver
+== 2. Só a própria loja
+OK  dona da loja A (restaurants.user_id) vê a loja A
+OK  dona da loja A NÃO vê a loja B
+OK  dona da loja A NÃO vê a lista do admin
+OK  dono da loja B (restaurants.user_) vê a loja B
+OK  dono da loja B NÃO vê a loja A
+== 3. Os números da loja A (contados à mão)
+OK  pedidos = 5 (o de teste não conta, os da semana passada não contam)
+OK  entregues = 3
+OK  cancelados = 2 (cancelado + recusado)
+OK  faturação = 60,00 (10 + 20 + 30)
+OK  ticket médio = 20,00
+OK  clientes novos = 1 (c1)
+OK  clientes repetidos = 1 (c2 já comprou na semana anterior)
+OK  aceitação média = 3,0 min (4 e 2; o agendado fica de fora; conta o 1.º preparing)
+OK  preparação média = 27,0 min (24 e 30; o agendado fica de fora)
+OK  avaliações = 4,00 em 2 (a antiga e a do estafeta não contam)
+OK  semana anterior: 2 pedidos, 30,00
+OK  por hora: 24 horas, às 19h (Lisboa) 2 pedidos
+OK  por dia da semana: quarta 1, quinta 1, sábado 1
+OK  cancelamentos por motivo: client_request 1, partner_rejected 1
+OK  pratos vistos e pouco pedidos: só o Prato X (6 vistas, 1 pedido; o Y vende)
+OK  estrelas: uma de 5 e uma de 3
+== 4. Admin: as lojas, pior primeiro
+INFO admin_lojas_saude = loja-b=63,loja-a=70,jyosmi-sushi-guarda=86
+OK  admin_lojas_saude: loja B (63) antes da loja A (70)
+OK  admin_lojas_saude: a loja de demonstração fica de fora
+== 5. Loja REAL (Jyosmi Sushi, amostra de produção) = SELECT direto em produção
+OK  Jyosmi pedidos = 15 (produção: 15)
+OK  Jyosmi entregues = 11 (produção: 11)
+OK  Jyosmi cancelados = 4 (produção: 4)
+OK  Jyosmi faturação = 336,55 (produção: 336.55)
+OK  Jyosmi ticket médio = 30,60 (produção: 30.60)
+OK  Jyosmi clientes novos = 5 (produção: 5)
+OK  Jyosmi clientes repetidos = 2 (produção: 2)
+OK  Jyosmi aceitação = 1,8 min (produção: 1.8)
+OK  Jyosmi preparação = 47,3 min (produção: 47.3)
+OK  Jyosmi avaliações = 0 (produção: 0)
+OK  Jyosmi hora de pico = 20h Lisboa (produção: 20)
+OK  Jyosmi prato ts10: 11 vistas (produção: 11)
+INFO Jyosmi atual = {"pedidos": 15, "entregues": 11, "faturacao": 336.55, "cancelados": 4, "aceitacao_n": 9, "avaliacoes_n": 0, "preparacao_n": 9, "ticket_medio": 30.60, "aceitacao_min": 1.8, "clientes_novos": 5, "preparacao_min": 47.3, "avaliacao_media": null, "clientes_repetidos": 2}
+INFO Jyosmi anterior = {"pedidos": 3, "entregues": 3, "faturacao": 51.07, "cancelados": 0, "aceitacao_n": 3, "avaliacoes_n": 0, "preparacao_n": 3, "ticket_medio": 17.02, "aceitacao_min": 1.3, "clientes_novos": 3, "preparacao_min": 32.2, "avaliacao_media": null, "clientes_repetidos": 0}
+== FIM: tudo a passar

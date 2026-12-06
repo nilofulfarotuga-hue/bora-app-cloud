@@ -1,0 +1,23 @@
+B16 · resultado de producao_select.sql em PRODUÇÃO (ojykpzwqrtusfeakzrna),
+06/12/2026, MCP Supabase, só SELECT. Loja real: Jyosmi Sushi
+(jyosmi-sushi-guarda). Janela: 2026-11-06 18:00 UTC até 2026-12-06 18:00 UTC.
+
+k                   | v
+--------------------+--------
+pedidos             | 15
+entregues           | 11
+cancelados          | 4
+faturacao           | 336.55
+ticket_medio        | 30.60
+clientes_novos      | 5
+clientes_repetidos  | 2
+aceitacao_min       | 1.8
+preparacao_min      | 47.3   (9 pedidos; os 2 agendados ficam de fora)
+avaliacoes_n        | 0
+hora_pico_lisboa    | 20
+vistas_ts10         | 11
+
+A mesma loja, com os mesmos dados (ids de cliente trocados por md5, itens só
+com productId e quantidade), está em 01_amostra_jyosmi.sql; prova_b16.sql
+chama loja_saude('jyosmi-sushi-guarda', 30, '2026-12-06 18:00+00') na base
+local e confere cada número acima.

@@ -1,0 +1,164 @@
+== impressões digitais das PROPOSTAS (sha256)
+3ec987207adeb61d28ca604cbe06785bcbd0fcd6aeb763405ee7dc90401ab5d5  supabase/migrations/PROPOSTA_20261206_nota90_b31_parte1_metas_semana.sql
+b2421dcd55298c3c43e1b9435059e37b48e18de56412c2d5f7df4185b21436cd  supabase/migrations/PROPOSTA_20261206_nota90_b31_parte2_acerto_bonus_meta.sql
+== linhas de código que começam por DROP (tem de ser 0)
+0
+NOTICE:  database "prova_b31" does not exist, skipping
+== md5 das cópias verbatim (local = produção?)
+  compute_driver_settlement/3 local=583372e58c75d23d98bb1a21eedfb7c4 produção=583372e58c75d23d98bb1a21eedfb7c4 IGUAL
+  driver_settlement_week_bounds/1 local=bdc57f9e5f7c3d5c80090f974438ed0b produção=bdc57f9e5f7c3d5c80090f974438ed0b IGUAL
+  driver_settlement_parcelas/7 local=93ddf50f12469ade25b9e24fb1c8e625 produção=93ddf50f12469ade25b9e24fb1c8e625 IGUAL
+  driver_settlement_parcelas/8 local=0d7d5b81c2f53aef49678d51de31538d produção=0d7d5b81c2f53aef49678d51de31538d IGUAL
+  _prestador_semana_em_curso/1 local=f85f04b61d06c5fa60204f395d2c1861 produção=f85f04b61d06c5fa60204f395d2c1861 IGUAL
+== acerto ANTES das propostas (guardado para comparar)
+== PARTE 1, 1.a vez
+== PARTE 2, 1.a vez
+  B31: public.weekly_closeout_compile(date) atualizada
+  B31: public.extrato_prestador(integer,uuid) atualizada
+  B31: public.compute_driver_settlement(uuid,timestamptz,boolean) atualizada
+== PARTE 1, 2.a vez (idempotente)
+NOTICE:  relation "metas_semana_semanas" already exists, skipping
+== PARTE 2, 2.a vez (idempotente)
+  column "bonus_meta" of relation "driver_weekly_settlements" already exists, skipping
+  relation "bkp_b31_funcoes_20261206" already exists, skipping
+  B31: public.weekly_closeout_compile(date) já tem bonus_meta, salto
+  B31: public.extrato_prestador(integer,uuid) já tem bonus_meta, salto
+  B31: public.compute_driver_settlement(uuid,timestamptz,boolean) já tem bonus_meta, salto
+== interruptor depois de aplicar: false
+== config depois de aplicar: {"degraus": [{"entregas": 15, "bonus_eur": 5}, {"entregas": 30, "bonus_eur": 7}], "teto_semana_eur": 50}
+== simulação da semana 30/11–06/12/2026 (em ROLLBACK)
+              set_config              
+--------------------------------------
+ eeeeeeee-0000-4000-8000-00000000000e
+(1 row)
+
+  ok  interruptor nasce desligado: false
+  ok  estafetas com acerto igual ao de antes (desligado): 8
+              set_config              | set_config 
+--------------------------------------+------------
+ adadadad-0000-4000-8000-0000000000ad | 1
+(1 row)
+
+  ok  config inválida recusada (degraus a descer): config_invalida
+  ok  config inválida recusada (bónus negativo): config_invalida
+  ok  ligar pelo painel: t
+  ok  ligar ficou auditado: 1
+ set_config | set_config 
+------------+------------
+            | 
+(1 row)
+
+  quem chegou a cada degrau (ordem de chegada; teto 50,00 €):
+                                           linha                                            
+--------------------------------------------------------------------------------------------
+   Estafeta B  degrau 1 (15) às Mon 30/11 20:00  bónus 5.00  pago 5.00
+   Estafeta A  degrau 1 (15) às Tue 01/12 10:00  bónus 5.00  pago 5.00
+   Estafeta F  degrau 1 (15) às Tue 01/12 11:00  bónus 5.00  pago 5.00
+   Estafeta D  degrau 1 (15) às Wed 02/12 09:00  bónus 5.00  pago 5.00
+   Estafeta A  degrau 2 (30) às Thu 03/12 12:00  bónus 7.00  pago 7.00
+   Estafeta D  degrau 2 (30) às Fri 04/12 18:00  bónus 7.00  pago 7.00
+   Estafeta F  degrau 2 (30) às Sat 05/12 10:00  bónus 7.00  pago 7.00
+   Estafeta G  degrau 1 (15) às Sat 05/12 12:00  bónus 5.00  pago 5.00
+   Estafeta G  degrau 2 (30) às Sun 06/12 20:00  bónus 7.00  pago 4.00  (CORTADO pelo teto)
+   Estafeta H  degrau 1 (15) às Sun 06/12 21:00  bónus 5.00  pago 0.00  (CORTADO pelo teto)
+(10 rows)
+
+  ok  bónus Estafeta H: 0.00
+  ok  bónus Estafeta G: 9.00
+  ok  bónus Estafeta A: 12.00
+  ok  bónus Estafeta B: 5.00
+  ok  bónus Estafeta C: 0
+  ok  bónus Estafeta D: 12.00
+  ok  bónus Estafeta Demo E: 0
+  ok  bónus Estafeta F: 12.00
+  ok  total pago a todos = teto: 50.00
+  ok  G: 2.º degrau cortado (recebe só o que sobra): 4.00
+  ok  acerto 88888888-0000-4000-8000-000000000008 entregas: 15
+  ok  acerto 88888888-0000-4000-8000-000000000008 ganhos (sem bónus, igual a antes): 60.00000000000000000000
+  ok  acerto 88888888-0000-4000-8000-000000000008 ganhos = 60: 60.00000000000000000000
+  ok  acerto 88888888-0000-4000-8000-000000000008 dinheiro em mão: 0.00000000000000000000
+  ok  acerto 88888888-0000-4000-8000-000000000008 bónus meta: 0.00
+  ok  acerto 88888888-0000-4000-8000-000000000008 líquido = antes + bónus: 60.00
+  ok  acerto 88888888-0000-4000-8000-000000000008 líquido = 60: 60.00
+  ok  acerto 99999999-0000-4000-8000-000000000009 entregas: 30
+  ok  acerto 99999999-0000-4000-8000-000000000009 ganhos (sem bónus, igual a antes): 120.00000000000000000000
+  ok  acerto 99999999-0000-4000-8000-000000000009 ganhos = 120: 120.00000000000000000000
+  ok  acerto 99999999-0000-4000-8000-000000000009 dinheiro em mão: 0.00000000000000000000
+  ok  acerto 99999999-0000-4000-8000-000000000009 bónus meta: 9.00
+  ok  acerto 99999999-0000-4000-8000-000000000009 líquido = antes + bónus: 129.00
+  ok  acerto 99999999-0000-4000-8000-000000000009 líquido = 129: 129.00
+  ok  acerto aaaaaaaa-0000-4000-8000-00000000000a entregas: 32
+  ok  acerto aaaaaaaa-0000-4000-8000-00000000000a ganhos (sem bónus, igual a antes): 128.00000000000000000000
+  ok  acerto aaaaaaaa-0000-4000-8000-00000000000a ganhos = 128: 128.00000000000000000000
+  ok  acerto aaaaaaaa-0000-4000-8000-00000000000a dinheiro em mão: 40.00000000000000000000
+  ok  acerto aaaaaaaa-0000-4000-8000-00000000000a bónus meta: 12.00
+  ok  acerto aaaaaaaa-0000-4000-8000-00000000000a líquido = antes + bónus: 100.00
+  ok  acerto aaaaaaaa-0000-4000-8000-00000000000a líquido = 100: 100.00
+  ok  acerto bbbbbbbb-0000-4000-8000-00000000000b entregas: 16
+  ok  acerto bbbbbbbb-0000-4000-8000-00000000000b ganhos (sem bónus, igual a antes): 64.00000000000000000000
+  ok  acerto bbbbbbbb-0000-4000-8000-00000000000b ganhos = 64: 64.00000000000000000000
+  ok  acerto bbbbbbbb-0000-4000-8000-00000000000b dinheiro em mão: 0.00000000000000000000
+  ok  acerto bbbbbbbb-0000-4000-8000-00000000000b bónus meta: 5.00
+  ok  acerto bbbbbbbb-0000-4000-8000-00000000000b líquido = antes + bónus: 69.00
+  ok  acerto bbbbbbbb-0000-4000-8000-00000000000b líquido = 69: 69.00
+  ok  acerto cccccccc-0000-4000-8000-00000000000c entregas: 14
+  ok  acerto cccccccc-0000-4000-8000-00000000000c ganhos (sem bónus, igual a antes): 56.00000000000000000000
+  ok  acerto cccccccc-0000-4000-8000-00000000000c ganhos = 56: 56.00000000000000000000
+  ok  acerto cccccccc-0000-4000-8000-00000000000c dinheiro em mão: 0.00000000000000000000
+  ok  acerto cccccccc-0000-4000-8000-00000000000c bónus meta: 0
+  ok  acerto cccccccc-0000-4000-8000-00000000000c líquido = antes + bónus: 56.00
+  ok  acerto cccccccc-0000-4000-8000-00000000000c líquido = 56: 56.00
+  ok  acerto dddddddd-0000-4000-8000-00000000000d entregas: 31
+  ok  acerto dddddddd-0000-4000-8000-00000000000d ganhos (sem bónus, igual a antes): 124.00000000000000000000
+  ok  acerto dddddddd-0000-4000-8000-00000000000d ganhos = 124: 124.00000000000000000000
+  ok  acerto dddddddd-0000-4000-8000-00000000000d dinheiro em mão: 0.00000000000000000000
+  ok  acerto dddddddd-0000-4000-8000-00000000000d bónus meta: 12.00
+  ok  acerto dddddddd-0000-4000-8000-00000000000d líquido = antes + bónus: 136.00
+  ok  acerto dddddddd-0000-4000-8000-00000000000d líquido = 136: 136.00
+  ok  acerto ffffffff-0000-4000-8000-00000000000f entregas: 30
+  ok  acerto ffffffff-0000-4000-8000-00000000000f ganhos (sem bónus, igual a antes): 120.00000000000000000000
+  ok  acerto ffffffff-0000-4000-8000-00000000000f ganhos = 120: 120.00000000000000000000
+  ok  acerto ffffffff-0000-4000-8000-00000000000f dinheiro em mão: 0.00000000000000000000
+  ok  acerto ffffffff-0000-4000-8000-00000000000f bónus meta: 12.00
+  ok  acerto ffffffff-0000-4000-8000-00000000000f líquido = antes + bónus: 132.00
+  ok  acerto ffffffff-0000-4000-8000-00000000000f líquido = 132: 132.00
+  barra A: {"ok": true, "ligado": true, "degraus": [{"degrau": 1, "cortado": false, "atingido": true, "entregas": 15, "pago_cents": 500, "bonus_cents": 500}, {"degrau": 2, "cortado": false, "atingido": true, "entregas": 30, "pago_cents": 700, "bonus_cents": 700}], "proximo": null, "entregas": 32, "semana_fim": "2026-12-06T23:59:59+00:00", "semana_inicio": "2026-11-30T00:00:00+00:00", "teto_esgotado": true, "bonus_ganho_cents": 1200}
+  ok  barra A entregas: 32
+  ok  barra A bónus ganho (cêntimos): 1200
+  ok  barra A sem próximo degrau: null
+  ok  barra A teto esgotado: t
+  barra C: {"ok": true, "ligado": true, "degraus": [{"degrau": 1, "cortado": false, "atingido": false, "entregas": 15, "pago_cents": 0, "bonus_cents": 500}, {"degrau": 2, "cortado": false, "atingido": false, "entregas": 30, "pago_cents": 0, "bonus_cents": 700}], "proximo": {"faltam": 1, "entregas": 15, "bonus_cents": 500}, "entregas": 14, "semana_fim": "2026-12-06T23:59:59+00:00", "semana_inicio": "2026-11-30T00:00:00+00:00", "teto_esgotado": true, "bonus_ganho_cents": 0}
+  ok  barra C faltam: 1
+  ok  barra C próximo bónus: 500
+  ok  barra H 1.º degrau atingido mas cortado: t
+  ok  barra sem sessão recusa: auth_required
+  ok  semana congelada: 1
+  ok  desligado depois de congelar: A continua com 12: 12.00
+  ok  semana seguinte sem linha e desligado: 0: 0
+  ok  congelar desligado não cria semana nova: <NULL>
+  ok  linha do acerto: bonus_meta: 12.00
+  ok  linha do acerto: net_balance: 100.00
+  ok  linha do acerto: sentido: bora_pays_driver
+  parcelas A: [{"qty": 32, "label": "Entregas", "value_cents": 12800}, {"label": "Bónus meta", "value_cents": 1200}, {"label": "Dinheiro que recebeu em mão (devolve à Bora)", "value_cents": -4000}]
+  ok  parcelas A pela ordem: Entregas | Bónus meta | Dinheiro que recebeu em mão (devolve à Bora)
+  ok  soma das parcelas = líquido (cêntimos): 10000
+  ok  sem bónus a sobrecarga de 9 = a de 8: [{"qty": 32, "label": "Entregas", "value_cents": 12800}, {"label": "Dinheiro que recebeu em mão (devolve à Bora)", "value_cents": -4000}]
+  ok  extrato (app): acerto fechado tem "Bónus meta" 1200: 1200
+  ok  extrato (app): semana em curso tem parcelas: array
+  ok  comprovativo por email tem "Bónus meta" 1200: 1200
+  ok  linha paga fica como estava: 88
+  ok  painel recusa quem não é admin: forbidden
+  ok  configurar recusa quem não é admin: forbidden
+  ok  painel: usado: 5000
+  ok  painel: teto: 5000
+  ok  painel: semana congelada: t
+  ok  painel: estafetas (demo fora): 7
+  ok  painel: 1.ª linha (A, 32 entregas, 1200): 3201200
+  ok  anon não chama o bónus por estafeta: f
+  ok  authenticated não chama o bónus por estafeta: f
+  ok  anon não chama a barra: f
+  ok  authenticated chama a barra: t
+  ok  RLS ligada em metas_semana_semanas: t
+  PRONTO B31: semana simulada, contas certas, tudo em ROLLBACK.
+== depois do ROLLBACK: semanas congeladas=0, linhas de acerto=0, pedidos=212
+== resultado: 0 falhas

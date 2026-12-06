@@ -1584,6 +1584,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Expected arrival: {0}',
   'Chegas ao destino em ~{0} min':
       'You arrive at your destination in ~{0} min',
+  'Chegaste a todas as metas desta semana. Muito bem!':
+      'You\'ve reached every goal this week. Well done!',
   'Chegaste ao dia {0}: ganhaste {1}!':
       'You reached day {0}: you won {1}!',
   'Chegaste ao limite de mensagens de hoje. Amanhã há mais.':
@@ -3474,6 +3476,8 @@ const Map<String, String> kStringsEn = <String, String>{
       '{0} days left to win {1}.',
   'Faltam {0} dias para {1}':
       '{0} days to go for {1}',
+  'Faltam {0} entregas para mais {1}':
+      '{0} more deliveries for another {1}',
   'Faltam {0} h {1} min para ter PRONTO':
       '{0} h {1} min left to have it READY',
   'Faltam {0} min para ter PRONTO':
@@ -4524,6 +4528,10 @@ const Map<String, String> kStringsEn = <String, String>{
       'Tables, rides for later, cleanings and appointments all show up here.',
   'Mesas, limpezas e marcações aparecem todas aqui.':
       'Tables, cleanings and appointments all show up here.',
+  'Metas da semana':
+      'Weekly goals',
+  'Metas da semana: {0} entregas, bónus {1}':
+      'Weekly goals: {0} deliveries, bonus {1}',
   'Meus Cartões':
       'My Cards',
   'Min {0} · Max {1} · {2} itens':
@@ -5452,6 +5460,10 @@ const Map<String, String> kStringsEn = <String, String>{
       'The "Reserve a table" button is shown to customers.',
   'O básico para começar bem o dia.':
       'The basics to start the day well.',
+  'O bónus desta semana já acabou para todos. Há metas novas na segunda-feira.':
+      'This week\'s bonus has run out for everyone. New goals start on Monday.',
+  'O bónus entra no acerto de segunda-feira.':
+      'The bonus is added to Monday\'s settlement.',
   'O carrinho está vazio.':
       'The cart is empty.',
   'O carro':
@@ -8626,6 +8638,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'virtual assistant',
   'até {0} €':
       'up to €{0}',
+  'bónus ganho':
+      'bonus earned',
   'calculada no fim':
       'calculated at checkout',
   'cartão':
@@ -8850,6 +8864,8 @@ const Map<String, String> kStringsEn = <String, String>{
       '{0} of {1}',
   '{0} de {1} corridas restantes':
       '{0} of {1} rides left',
+  '{0} de {1} entregas':
+      '{0} of {1} deliveries',
   '{0} de {1} orçamentos recebidos':
       '{0} of {1} quotes received',
   '{0} de {1} · {2}':

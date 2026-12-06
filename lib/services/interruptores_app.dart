@@ -123,6 +123,11 @@ class InterruptoresApp {
   // DESLIGADO: sem resposta do servidor o botão não aparece. Não mexe em
   // nenhum valor cobrado; o pagamento é o mesmo PaymentIntent do cartão.
   static const applePay = 'feature_apple_pay';
+  // nota-90 B31 (06/12/2026): metas da semana do estafeta (15 entregas = 5 €,
+  // 30 = mais 7 €, teto semanal para todos). MEXE EM DINHEIRO (o bónus entra no
+  // acerto semanal), por isso nasce DESLIGADO: sem resposta do servidor a barra
+  // não aparece, e o servidor dá 0 € de bónus enquanto estiver desligado.
+  static const metasSemana = 'feature_metas_semana';
 
   /// Valor de recurso quando o servidor não responde.
   static const Map<String, Object> _recurso = <String, Object>{
@@ -167,6 +172,7 @@ class InterruptoresApp {
     inicioVivoEventos: true,
     inicioVivoParaTi: true,
     applePay: false,
+    metasSemana: false,
   };
 
   final Map<String, Object?> _cache = <String, Object?>{};

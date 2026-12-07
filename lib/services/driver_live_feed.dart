@@ -6,6 +6,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../utils/rastreio_interpolacao.dart';
+import 'definicoes_cache.dart';
 
 /// [Rastreio em tempo real · 07/10/2026] A posição do condutor atribuído, em
 /// tempo real, para o mapa do CLIENTE — corrida TVDE, entrega de
@@ -146,7 +147,7 @@ class RastreioSettings {
   static Future<void> _ler() async {
     final sb = Supabase.instance.client;
     Future<dynamic> get(String k) =>
-        sb.rpc('get_setting', params: {'p_key': k}).timeout(
+        lerDefinicao(sb, k).timeout(
               const Duration(seconds: 8),
             );
     try {

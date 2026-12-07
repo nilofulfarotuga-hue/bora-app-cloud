@@ -22,6 +22,7 @@ import '../services/web_presence.dart';
 import '../utils/constants.dart';
 import '../utils/mensagem_online_recusado.dart' show CodigoOnline;
 import '../utils/reconexao_canal_ofertas.dart';
+import '../utils/travao_posicao.dart';
 
 /// Grava `drivers.is_online` da linha do próprio (por `user_id`) e devolve a
 /// linha como ficou no servidor (`null` = nenhuma linha). Troca-se nos testes.
@@ -780,12 +781,13 @@ class DriverStore extends ChangeNotifier {
     return _capacityService.canAssignOrder(driver, order);
   }
 
-  // BUG 4 — throttle para orders.driver_lat/lng (max 1 update / 5s).
-  DateTime? _lastOrderLocationDbUpdate;
+  // BUG 4 — orders.driver_lat/lng com travão (ver `_travaoPedido`).
 
   // Throttle do upsert de posição a `drivers` (ver updateDriverLocation).
-  DateTime? _lastDriverUpsertAt;
   LatLng? _lastDriverUpsertLocation;
+  // [servidor-leve · 07/12/2026] 5 s + 15 m + sinal de vida 24 s.
+  final TravaoPosicao _travaoDrivers = TravaoPosicao();
+  final TravaoPosicao _travaoPedido = TravaoPosicao();
 
   double _distanceMeters(LatLng a, LatLng b) =>
       const Distance().as(LengthUnit.Meter, a, b);
@@ -801,16 +803,17 @@ class DriverStore extends ChangeNotifier {
     // emite a cada 1s e sem isto o rádio nunca dorme. 5s alinha com o
     // throttle que o cliente já vê em orders.driver_lat. Um salto grande
     // (>30m) fura o throttle para o dispatch nunca ver posição velha.
-    final agora = DateTime.now();
-    final ultimo = _lastDriverUpsertAt;
+    //
+    // [servidor-leve · 07/12/2026] Parado (≤ 15 m) não volta a escrever a
+    // mesma posição de 5 em 5 s: só a cada 24 s como sinal de vida
+    // (`TravaoPosicao`). Cada escrita aqui passa pelo gatilho
+    // `trg_sync_drivers_to_driver_locations` e pelo tempo real.
     final saltoGrande = _lastDriverUpsertLocation != null &&
         _distanceMeters(_lastDriverUpsertLocation!, location) > 30;
-    if (ultimo != null &&
-        agora.difference(ultimo).inSeconds < 5 &&
-        !saltoGrande) {
-      return; // orders.driver_lat abaixo tem o seu próprio throttle de 5s
+    if (!saltoGrande && !_travaoDrivers.pode(location)) {
+      return; // orders.driver_lat abaixo tem o seu próprio travão
     }
-    _lastDriverUpsertAt = agora;
+    _travaoDrivers.marcarEnviada(location);
     _lastDriverUpsertLocation = location;
 
     // F5.1 (2026-08-16): era um UPSERT por `id` — se o id da app fosse o
@@ -835,11 +838,11 @@ class DriverStore extends ChangeNotifier {
     final trackedId = _trackedOrderId;
     if (trackedId == null || trackedId.isEmpty) return;
     final now = DateTime.now();
-    if (_lastOrderLocationDbUpdate != null &&
-        now.difference(_lastOrderLocationDbUpdate!).inSeconds < 5) {
+    // [servidor-leve · 07/12] Mesmo travão: parado não reescreve o pedido.
+    if (!_travaoPedido.pode(location, agora: now)) {
       return;
     }
-    _lastOrderLocationDbUpdate = now;
+    _travaoPedido.marcarEnviada(location, agora: now);
     unawaited(
       _client
           .from('orders')
@@ -861,6 +864,7 @@ class DriverStore extends ChangeNotifier {
   /// It only exists to detect when the order reaches `delivered` and stop.
   void startTracking(OrderModel order) {
     if (order.destination == null && order.pickupLocation == null) return;
+    if (_trackedOrderId != order.id) _travaoPedido.esquecer();
     _trackedOrderId = order.id;
     _trackingTimer?.cancel();
     _trackingTimer = Timer.periodic(const Duration(seconds: 2), (_) {

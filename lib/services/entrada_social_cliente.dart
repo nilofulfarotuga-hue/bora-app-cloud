@@ -23,6 +23,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart' show closeInAppWebView;
+import 'definicoes_cache.dart';
 
 /// Ligação de volta à app (Android e iPhone). Está na allow-list do Supabase
 /// Auth desde antes desta missão — não mudar sem mudar lá também.
@@ -106,7 +107,7 @@ class EntradaSocialCliente {
     final cliente = Supabase.instance.client;
     Future<Object?> ler(String chave) async {
       try {
-        return await cliente.rpc('get_setting', params: {'p_key': chave});
+        return await lerDefinicao(cliente, chave);
       } catch (_) {
         return null;
       }

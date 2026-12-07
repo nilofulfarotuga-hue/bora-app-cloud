@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/order_model.dart';
 import '../utils/fica_pronto.dart';
+import 'definicoes_cache.dart';
 
 /// Computes a rough ETA (minutes remaining) until the client receives the
 /// order. Uses haversine distance + average speed. Not meant to be precise —
@@ -47,8 +48,7 @@ class OrderEtaService {
     _configured = true;
     Future<int> lerInt(String key, int fallback) async {
       try {
-        final res = await Supabase.instance.client
-            .rpc('get_setting', params: {'p_key': key});
+        final res = await lerDefinicao(Supabase.instance.client, key);
         return int.tryParse(res?.toString() ?? '') ?? fallback;
       } catch (e) {
         debugPrint('OrderEtaService.ensureConfigured($key) => $e');

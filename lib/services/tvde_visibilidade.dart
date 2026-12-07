@@ -24,6 +24,7 @@ import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/falha_de_acao.dart' show kAcaoTimeout;
+import 'definicoes_cache.dart';
 
 class TvdeVisibilidade {
   TvdeVisibilidade._();
@@ -52,8 +53,7 @@ class TvdeVisibilidade {
   static Future<void> _ler() async {
     for (var tentativa = 0; tentativa < 2; tentativa++) {
       try {
-        final res = await Supabase.instance.client
-            .rpc('get_setting', params: {'p_key': chave}).timeout(kAcaoTimeout);
+        final res = await lerDefinicao(Supabase.instance.client, chave).timeout(kAcaoTimeout);
         _aplicar(_comoBool(res));
         return;
       } catch (e) {

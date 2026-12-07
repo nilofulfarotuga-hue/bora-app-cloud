@@ -68,6 +68,7 @@ import 'sobremesas_screen.dart';
 
 import '../l10n/tr.dart';
 import '../widgets/pergunta_promocoes.dart';
+import '../services/definicoes_cache.dart';
 
 class ClientHomeScreen extends StatefulWidget {
   const ClientHomeScreen({super.key, this.inicioVivo});
@@ -157,8 +158,7 @@ class _ClientHomeScreenState extends State<ClientHomeScreen>
 
   Future<void> _carregarSelosNovo() async {
     try {
-      final v = await Supabase.instance.client
-          .rpc('get_setting', params: {'p_key': kSelosNovoChave})
+      final v = await lerDefinicao(Supabase.instance.client, kSelosNovoChave)
           .timeout(const Duration(seconds: 10));
       if (!mounted) return;
       setState(() => _selosNovo = lerSelosNovo(v));

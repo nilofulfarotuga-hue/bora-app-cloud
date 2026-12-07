@@ -1,6 +1,9 @@
 import 'package:flutter/foundation.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../utils/travao_posicao.dart';
 
 /// Throttled ping helper for the new admin live ops map (B1).
 ///
@@ -22,6 +25,7 @@ class DriverLocationPingService {
   static final instance = DriverLocationPingService._();
 
   DateTime? _lastPing;
+  LatLng? _ultimoPonto;
   bool _inFlight = false;
   // 14 s (23/09; era 45 s): a posição em driver_locations é o que o matching
   // TVDE/entregas lê no instante do pedido — com 45 s + GPS em fundo parado o
@@ -68,6 +72,20 @@ class DriverLocationPingService {
     if (_lastPing != null && now.difference(_lastPing!) < minimo) {
       return;
     }
+    // [servidor-leve · 07/12/2026] Parado (≤ 15 m) dentro dos 24 s do sinal
+    // de vida não vale a pena: o servidor (`driver_update_location`) já a
+    // deita fora sem escrever. Assim nem sai o pedido HTTP. O tique de 30 s do
+    // HeartbeatService passa sempre (> 24 s) e mantém o estafeta fresco.
+    final ponto = LatLng(latitude, longitude);
+    if (!TravaoPosicao.deveEnviar(
+      ultimaEm: _lastPing,
+      ultimoPonto: _ultimoPonto,
+      agora: now,
+      ponto: ponto,
+      intervaloMinimo: minimo,
+    )) {
+      return;
+    }
     _inFlight = true;
     try {
       await Supabase.instance.client.rpc('driver_update_location', params: {
@@ -78,6 +96,7 @@ class DriverLocationPingService {
         'p_is_online': isOnline,
       });
       _lastPing = now;
+      _ultimoPonto = ponto;
       try {
         final prefs = await SharedPreferences.getInstance();
         await prefs.setInt(kUltimaPosicaoTs, now.millisecondsSinceEpoch);

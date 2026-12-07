@@ -18,6 +18,7 @@ import '../services/notification_service.dart';
 import '../services/roles_service.dart';
 import '../services/secure_credentials_store.dart';
 import '../utils/constants.dart';
+import '../services/definicoes_cache.dart';
 
 enum AuthRole { client, driver, partner }
 
@@ -789,8 +790,7 @@ class AuthStore extends ChangeNotifier {
     if (!edgeSessaoConvidadoPublicada) return;
     if (_supabase.auth.currentUser != null) return;
     try {
-      final ativa = await _supabase
-          .rpc('get_setting', params: {'p_key': 'sessao_convidado_ativa'});
+      final ativa = await lerDefinicao(_supabase, 'sessao_convidado_ativa');
       if (ativa != true) return;
       final res = await _supabase.functions.invoke('sessao-convidado');
       final data = res.data;
@@ -824,8 +824,7 @@ class AuthStore extends ChangeNotifier {
   /// O painel deixa ver sem conta? Na dúvida (sem rede), deixa.
   Future<bool> visitantesPodemVer() async {
     try {
-      final v = await _supabase
-          .rpc('get_setting', params: {'p_key': 'visitantes_sem_conta'});
+      final v = await lerDefinicao(_supabase, 'visitantes_sem_conta');
       return v != false;
     } catch (_) {
       return true;

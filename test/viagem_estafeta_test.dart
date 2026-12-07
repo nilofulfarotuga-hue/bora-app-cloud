@@ -260,6 +260,18 @@ void main() {
     });
     tearDown(() => ViagemService.rpcParaTeste = null);
 
+    test('servidor com erro: não volta a pedir a cada desenho do mapa (caso 06/12)', () async {
+      var chamadas = 0;
+      ViagemService.rpcParaTeste = (fn, p) async {
+        chamadas++;
+        throw Exception('400 letra null');
+      };
+      for (var i = 0; i < 20; i++) {
+        await ViagemService.atualizarSeMudou(['fc65:onTheWay']);
+      }
+      expect(chamadas, 1);
+    });
+
     test('C6: pedido novo a meio — "Novo pedido C adicionado (paragem 3)", a atual não muda', () async {
       final antes = {
         'ok': true,

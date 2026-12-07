@@ -12,6 +12,7 @@ import '../stores/order_store.dart';
 import '../stores/restaurant_store.dart';
 import '../widgets/bora/bora_screen_app_bar.dart';
 import '../services/bloqueio_service.dart';
+import '../services/loja_colunas.dart';
 import '../widgets/bora_denunciar.dart';
 import '../widgets/loja_contacto_estafeta.dart';
 
@@ -114,6 +115,25 @@ class _ChatScreenState extends State<ChatScreen> {
       _chatStore = context.read<ChatStore>()..listen(widget.order.id);
       _markRead();
     });
+    _buscarTelefoneLoja();
+  }
+
+  /// fecho-tudo-2026-12-07 C1: o telefone da loja deixou de vir na lista das
+  /// lojas; pede-se à função guardada (só loja parceira e quem participa no
+  /// pedido). O parceiro não liga para a própria loja.
+  String? _telLojaServidor;
+
+  Future<void> _buscarTelefoneLoja() async {
+    if (widget.senderType == ChatSenderType.partner) return;
+    String? tel;
+    try {
+      tel = await LojaColunas.telefoneDoPedido(
+          Supabase.instance.client, widget.order.id);
+    } catch (_) {
+      return; // sem Supabase (testes) ou sem rede: fica o da lista
+    }
+    if (!mounted || tel == null) return;
+    setState(() => _telLojaServidor = tel);
   }
 
   /// M11: marca as mensagens dos outros como lidas (badge zera). Throttled —
@@ -145,8 +165,9 @@ class _ChatScreenState extends State<ChatScreen> {
     // nem ao estafeta nem ao cliente. restaurantByName já só devolve parceiras.
     final lojas = context.read<RestaurantStore>();
     final restaurantPhone = LojaContactoEstafeta.telefoneSeParceira(
-        lojas.restaurantById(o.restaurantId) ??
-            lojas.restaurantByName(o.vendorName));
+            lojas.restaurantById(o.restaurantId) ??
+                lojas.restaurantByName(o.vendorName)) ??
+        LojaContactoEstafeta.limpar(_telLojaServidor);
     return switch (widget.senderType) {
       ChatSenderType.client => switch (o.status) {
         OrderStatus.preparing            => restaurantPhone,

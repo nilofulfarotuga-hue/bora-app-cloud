@@ -13,6 +13,7 @@ import '../../l10n/tr.dart';
 import '../../models/equipa_loja.dart';
 import '../../services/equipa_service.dart';
 import '../../services/interruptores_app.dart';
+import '../../services/loja_colunas.dart';
 import '../../stores/restaurant_store.dart';
 
 class TrocarLojaTopo extends StatefulWidget {
@@ -63,9 +64,11 @@ class _TrocarLojaTopoState extends State<TrocarLojaTopo> {
     var r = store.restaurantById(loja.restaurantId);
     if (r == null) {
       try {
-        final linha = await Supabase.instance.client
+        // fecho-tudo C1: colunas escritas (nunca select()).
+        final sb = Supabase.instance.client;
+        final linha = await sb
             .from('restaurants')
-            .select()
+            .select(LojaColunas.doModeloAgora(sb))
             .eq('id', loja.restaurantId)
             .maybeSingle();
         if (linha != null) r = RestaurantStore.lojaDaLinha(linha);

@@ -1,18 +1,40 @@
--- Missão ganhos-simples-2026-12-04 — BLOCO P: a prioridade comprada com tokens
--- passa a contar no despacho.
+-- Aplicada em produção a 2026-12-07; ficheiro recuperado de supabase_migrations.schema_migrations pela missão fecho-tudo-2026-12-07
+-- Origem: supabase/migrations/PROPOSTA_20261206_nota90_b25_parte2_despacho.sql (texto igual ao de produção).
+-- =============================================================================
+-- PROPOSTA (NÃO aplicada em produção) — nota-90 B25, 06/12/2026 · PARTE 2 de 2
+-- A CAMINHO DE CASA no DESPACHO (zona protegida). Só proposta: a Claude.ai /
+-- Danilo aplicam. Aplicar DEPOIS da parte 1 (a guarda abaixo para tudo se a
+-- parte 1 ainda não estiver aplicada, sem mudar nada).
 --
--- Verificado a 04/12/2026: o botão "Activar Prioridade" grava drivers.priority_until,
--- mas nenhuma função do servidor nem o dispatch-engine o liam. O estafeta gastava
--- tokens e não ganhava nada.
---
--- O que muda (SÓ a ordem final de _dispatch_candidatos_online, que é a lista que
--- dispatch_candidatos_entrega devolve fora da fase "forçado"):
---   antes:  mesma loja primeiro, depois o mais perto
---   agora:  mesma loja primeiro, depois quem tem priority_until > now(), depois o mais perto
+-- O que muda (SÓ a ordem final de _dispatch_candidatos_online, a lista que
+-- dispatch_candidatos_entrega devolve ao dispatch-engine fora da fase "forçado"):
+--   hoje:  mesma loja, prioridade com tokens, mais perto
+--   agora: mesma loja, prioridade com tokens, A CAMINHO DE CASA NESSE SENTIDO, mais perto
+--   (decisão do Danilo, 07/12/2026 08:35: a prioridade paga com tokens fica À FRENTE do
+--   "a caminho de casa")
 -- NÃO muda: filtros (online, aprovado, GPS fresco, raio, máx. 3 ativos, favor
--- sozinho, demo, TVDE ocupado), TTL, ofertas, motor, fase forçada.
--- Corpo igual ao que estava no ar a 04/12/2026 (27/10 + reforço M10), mais a coluna
--- d_prio no CTE base e um critério no ORDER BY.
+-- sozinho, demo, TVDE ocupado), quem entra na lista, TTL, ofertas, motor, fase
+-- forçada, preços, ganhos. Um estafeta a caminho de casa continua a receber os
+-- pedidos que NÃO vão no sentido dele, pela ordem de sempre: é preferência,
+-- nunca bloqueia um pedido.
+-- Com feature_caminho_casa = false (como nasce) a coluna nova é sempre false e a
+-- ordem é exatamente a de hoje (provado em docs/propostas/nota-90-2026-12-05/b25/).
+-- Corpo igual ao que está no ar a 06/12/2026 (lido por SELECT a pg_get_functiondef),
+-- mais: a variável v_casa, a coluna no_sentido no CTE dist e um critério no ORDER BY.
+-- Mesma assinatura e mesmo tipo de retorno: CREATE OR REPLACE chega.
+--
+-- REVERTER (fora deste ficheiro, não se aplica): voltar a correr o corpo de
+-- supabase/migrations/20261204181000_dispatch_prioridade_com_tokens.sql, ou só
+-- desligar o interruptor feature_caminho_casa (fica inerte).
+-- =============================================================================
+
+DO $guarda$
+BEGIN
+  IF to_regprocedure('public._caminho_casa_no_sentido(uuid,double precision,double precision,text)') IS NULL THEN
+    RAISE EXCEPTION 'B25 parte 2: aplica primeiro a parte 1 (falta public._caminho_casa_no_sentido). Nada foi mudado.';
+  END IF;
+END
+$guarda$;
 
 CREATE OR REPLACE FUNCTION public._dispatch_candidatos_online(p_order_id text)
  RETURNS TABLE(driver_id uuid, user_id uuid, lat double precision, lng double precision, vehicle_type text, dist_km double precision, mesma_loja boolean)
@@ -29,6 +51,9 @@ DECLARE
   -- 27/10/2026 modo demonstracao (boom-burger): pedido demo -> so o estafeta demo; pedido normal -> nunca ele
   v_demo     boolean;
   v_demo_uid uuid;
+  -- 06/12/2026 nota-90 B25: "A caminho de casa" (só ordena, nunca filtra). Comparação de texto:
+  -- um valor estranho no interruptor nunca dá erro aqui, só deixa a preferência desligada.
+  v_casa     boolean := (public.get_setting('feature_caminho_casa') #>> '{}') = 'true';
 BEGIN
   SELECT x.id, x.service_type, x.requires_car, x.pickup_lat, x.pickup_lng, x.restaurant_id
     INTO o FROM public.orders x WHERE x.id = p_order_id;
@@ -88,7 +113,11 @@ BEGIN
                        power(sin(radians(o.pickup_lat::double precision - c.d_lat) / 2), 2)
                      + cos(radians(c.d_lat)) * cos(radians(o.pickup_lat::double precision))
                        * power(sin(radians(o.pickup_lng::double precision - c.d_lng) / 2), 2)))
-           END AS km
+           END AS km,
+           -- B25: o pedido leva este estafeta no sentido do destino que ele marcou?
+           -- (_caminho_casa_no_sentido nunca dá erro: falha = false)
+           CASE WHEN v_casa THEN public._caminho_casa_no_sentido(c.d_uid, c.d_lat, c.d_lng, o.id)
+                ELSE false END AS no_sentido
       FROM carga c
   )
   SELECT x.d_id, x.d_uid, x.d_lat, x.d_lng, x.d_veh, x.km, x.leva_mesma_loja
@@ -98,7 +127,8 @@ BEGIN
      AND NOT x.tem_favor
      AND (NOT v_favor OR x.ativos = 0)
      AND (o.pickup_lat IS NULL OR o.pickup_lng IS NULL OR (x.km IS NOT NULL AND x.km <= v_raio))
-   -- mesma loja continua acima de tudo; a prioridade só desempata antes da distância
-   ORDER BY x.leva_mesma_loja DESC, x.d_prio DESC, x.km ASC NULLS LAST;
+   -- mesma loja continua acima de tudo; depois a prioridade paga com tokens; depois quem vai
+   -- a caminho de casa nesse sentido (B25, decisão do Danilo 07/12/2026); por fim a distância
+   ORDER BY x.leva_mesma_loja DESC, x.d_prio DESC, x.no_sentido DESC, x.km ASC NULLS LAST;
 END;
 $function$;

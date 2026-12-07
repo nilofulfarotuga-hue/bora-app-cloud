@@ -1,3 +1,5 @@
+-- Aplicada em produção a 2026-12-06; ficheiro recuperado de supabase_migrations.schema_migrations pela missão fecho-tudo-2026-12-07
+-- Origem: supabase/migrations/20261206210000_fix_viagem_letras_variavel_do_loop.sql (igual ao de produção ignorando comentários e espaços).
 -- 06/12/2026 (aplicada em produção pela Claude.ai com "eu autorizo" do Danilo).
 -- _viagem_letras: a variável do FOR é nova dentro do laço; fora dele ficava NULL,
 -- a letra ia NULL e viagem_do_estafeta / cliente_viagem_do_pedido davam sempre 400.

@@ -1,3 +1,4 @@
+-- APLICADA como 20261206222340_nota90_b14_parte2_cartao_tabelas_carteira (ver supabase/migrations/20261206222340_nota90_b14_parte2_cartao_tabelas_carteira.sql)
 -- PROPOSTA — nota-90-2026-12-05 · bloco B14 · Presente e cartão-presente
 -- VERSÃO SEM APAGAR NADA (06/12/2026, ordem da Claude.ai das 21:15) · PARTE 2 de 4: tabelas do cartão-presente e crédito na Carteira
 --

@@ -1,3 +1,5 @@
+-- Aplicada em produção a 2026-12-03; ficheiro recuperado de supabase_migrations.schema_migrations pela missão fecho-tudo-2026-12-07
+-- Origem: supabase/migrations/20261203213000_loja_por_partes_2026_12_03.sql (igual ao de produção ignorando comentários e espaços).
 -- Missão app-leve-sem-fechar (03/12/2026), Bloco 3 — lojas grandes por partes.
 --
 -- PORQUÊ: ao abrir o Continente a app puxava os 19 997 produtos (20 páginas de

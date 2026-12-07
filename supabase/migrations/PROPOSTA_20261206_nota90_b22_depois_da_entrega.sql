@@ -1,3 +1,4 @@
+-- APLICADA como 20261206231749_nota90_b22_depois_da_entrega (ver supabase/migrations/20261206231749_nota90_b22_depois_da_entrega.sql)
 -- =============================================================================
 -- PROPOSTA · nota-90 B22 "Depois da entrega" (06/12/2026). NÃO APLICADA EM PRODUÇÃO.
 --

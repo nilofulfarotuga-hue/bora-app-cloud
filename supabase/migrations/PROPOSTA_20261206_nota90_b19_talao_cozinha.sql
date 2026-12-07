@@ -1,3 +1,4 @@
+-- APLICADA como 20261206231410_nota90_b19_talao_cozinha (ver supabase/migrations/20261206231410_nota90_b19_talao_cozinha.sql)
 -- PROPOSTA (NÃO APLICADA) — nota-90 B19 (06/12/2026): talão de cozinha do parceiro.
 --
 -- O QUE FAZ

@@ -1,3 +1,5 @@
+-- Aplicada em produção a 2026-12-04; ficheiro recuperado de supabase_migrations.schema_migrations pela missão fecho-tudo-2026-12-07
+-- Origem: supabase/migrations/20261204083000_claude_mes_todo_painel.sql (igual ao de produção ignorando comentários e espaços).
 -- 04/12/2026 (missão claude-mes-todo-2026-12-04, B2/B5). Regra do Danilo de 04/12: tudo pelo Claude,
 -- Haiku no automático, Sonnet para clientes e para a conversa com o Danilo. Não mexe em dinheiro da app.
 --

@@ -1,3 +1,5 @@
+-- Aplicada em produção a 2026-12-03; ficheiro recuperado de supabase_migrations.schema_migrations pela missão fecho-tudo-2026-12-07
+-- Origem: supabase/migrations/20261203224000_bkp_products_photo_url_20261203.sql (igual ao de produção ignorando comentários e espaços).
 -- Missão app-leve-sem-fechar (03/12/2026), Bloco 4 — cópia de segurança antes de
 -- trocar o photo_url das fotos do Continente pelo espelho no Storage.
 -- Para voltar atrás: update products p set photo_url = b.photo_url

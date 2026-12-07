@@ -1,3 +1,4 @@
+-- APLICADA como 20261206231826_nota90_b18_destaque_acerto (ver supabase/migrations/20261206231826_nota90_b18_destaque_acerto.sql)
 -- ============================================================================
 -- PROPOSTA (NÃO APLICADA) · nota-90 B18 · DESTAQUE BORA — LINHA NO ACERTO SEMANAL
 -- 06/12/2026 · ramo ai/2026-12-06-nota-90-b18

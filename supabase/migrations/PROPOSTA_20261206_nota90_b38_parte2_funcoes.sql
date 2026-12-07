@@ -1,3 +1,4 @@
+-- APLICADA como 20261207144225_nota90_b38_parte2_funcoes (ver supabase/migrations/20261207144225_nota90_b38_parte2_funcoes.sql)
 -- PROPOSTA — nota-90-2026-12-05 · bloco B38 · Pede por telefone e paga um familiar
 -- PARTE 2 de 3: as funções. NÃO APLICADA.
 --

@@ -63,7 +63,9 @@ class _Falso extends LevantarJaService {
 }
 
 class _FonteFalsa extends AdminLevantarJaFonte {
-  _FonteFalsa();
+  _FonteFalsa({this.stripeErro});
+
+  final String? stripeErro;
 
   final pagos = <List<String>>[];
   final recusados = <List<String>>[];
@@ -96,6 +98,7 @@ class _FonteFalsa extends AdminLevantarJaFonte {
           'criado_em': '2026-12-06T10:00:00Z',
           'prazo_ate': '2026-12-07T10:00:00Z',
           'atrasado': true,
+          'stripe_erro': stripeErro,
         }
       ];
 
@@ -271,6 +274,20 @@ void main() {
       expect(find.textContaining('não dá para recusar, pague o levantamento'), findsOneWidget);
     });
 
+    testWidgets('sem erro da Stripe não aparece o aviso de conferir', (t) async {
+      await t.pumpWidget(MaterialApp(home: AdminLevantarJaScreen(fonte: _FonteFalsa())));
+      await t.pumpAndSettle();
+      expect(find.byKey(const Key('levantar_ja_confirmar_stripe_l1')), findsNothing);
+    });
+
+    testWidgets('na fila depois de erro da Stripe: avisa para conferir antes de pagar', (t) async {
+      await t.pumpWidget(MaterialApp(home: AdminLevantarJaScreen(fonte: _FonteFalsa(stripeErro: 'card_declined'))));
+      await t.pumpAndSettle();
+      expect(find.textContaining('Erro da Stripe: card_declined'), findsOneWidget);
+      expect(find.byKey(const Key('levantar_ja_confirmar_stripe_l1')), findsOneWidget);
+      expect(find.textContaining('NÃO foi feita antes de pagar'), findsOneWidget);
+    });
+
     test('planilha: uma linha por levantamento, na ordem do cabeçalho', () {
       final linha = linhaCsvLevantarJa({
         'criado_em': '2026-12-06T10:00:00Z',
@@ -336,6 +353,20 @@ void main() {
       expect(c, contains("'payout', 'payout:' || v_payout::text"));
       expect(c, contains("'payout_estorno:' || l.payout_id::text"));
       expect(c, contains("if not public._levantar_ja_bool('feature_levantar_ja') then"));
+    });
+
+    test('Edge Function: erro incerto da Stripe não passa para a fila (não paga duas vezes)', () {
+      final s = File('supabase/functions/_propostas/levantar-ja-2026-12-06/index.ts').readAsStringSync();
+      // Repete com a MESMA chave de idempotência, nunca com uma nova.
+      expect(s, contains('{ idempotencyKey: prep.idempotency_key }'));
+      expect(RegExp('idempotencyKey').allMatches(s).length, 1);
+      expect(s, contains('tentativa <= 2'));
+      expect(s, contains("tipo === 'StripeConnectionError'"));
+      // Incerto devolve antes de gravar o resultado (que mandaria para a fila).
+      final incerto = s.indexOf("erro: 'incerto_confirmar_na_stripe'");
+      final resultado = s.indexOf("admin.rpc('levantar_ja_stripe_resultado'");
+      expect(incerto, greaterThan(0));
+      expect(resultado, greaterThan(incerto));
     });
 
     test('a prova local passou (saída guardada)', () {

@@ -397,6 +397,13 @@ class _AbaListaState extends State<_AbaLista> with AutomaticKeepAliveClientMixin
             if (l['comprovativo'] != null) Text('Comprovante: ${l['comprovativo']}'),
             if (l['motivo'] != null) Text('Motivo: ${l['motivo']}'),
             if (l['stripe_erro'] != null) Text('Erro da Stripe: ${l['stripe_erro']}'),
+            if (l['stripe_erro'] != null && estado == 'na_fila')
+              Text(
+                'Confira no painel da Stripe que a transferência NÃO foi feita antes de pagar; '
+                'senão o entregador recebe duas vezes.',
+                key: Key('levantar_ja_confirmar_stripe_${l['id']}'),
+                style: TextStyle(color: Colors.red.shade700, fontWeight: FontWeight.w700),
+              ),
             if (estado == 'na_fila' || estado == 'a_transferir')
               Wrap(
                 spacing: 8,

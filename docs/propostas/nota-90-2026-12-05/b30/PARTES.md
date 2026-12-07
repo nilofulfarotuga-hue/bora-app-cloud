@@ -29,7 +29,7 @@ Ficheiros que NÃO se aplicam com as partes:
 |---|---|---|
 | `REVERTER_b30.sql` | `3ad10e3d358e06eb3b220ea6c148d743` | Parar (passo 1, sem apagar) e desfazer (passos 2–4, em comentário; apagam). |
 | `PROVA_EM_ROLLBACK_b30.sql` | `1067265dd98eb47922406a40a4887c90` | Prova em produção depois de aplicar (sempre em rollback). |
-| `supabase/functions/_propostas/levantar-ja-2026-12-06/index.ts` | `b549468ea3c606663e5db89d374cbba2` | Edge Function da Stripe Connect (publicar como `levantar-ja`, verify_jwt=true) SÓ quando se quiser ligar `levantar_ja_stripe_ligado`. Sem ela, tudo vai para a fila do painel. |
+| `supabase/functions/_propostas/levantar-ja-2026-12-06/index.ts` | `efe99040035344c90ce44e22607113b8` | Edge Function da Stripe Connect (publicar como `levantar-ja`, verify_jwt=true) SÓ quando se quiser ligar `levantar_ja_stripe_ligado`. Sem ela, tudo vai para a fila do painel. Erro incerto da Stripe (rede, timeout, 5xx): repete uma vez com a mesma chave de idempotência e, se continuar incerto, deixa em `a_transferir` (não vai para a fila; o admin confere na Stripe antes de "Voltar para a fila"). |
 
 ## Prova local
 

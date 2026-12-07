@@ -18,6 +18,10 @@
 //      (stripe_account_owner: pessoal/empresa — M7, 08/11/2026);
 //   4. levantar_ja_stripe_resultado(id, ok, transfer_id, erro). Falhou → vai para a fila do
 //      painel (prazo de 24 h), o estafeta recebe na mesma.
+//   Erro de rede/timeout/5xx da Stripe é INCERTO (a transferência pode ter ido): repete-se uma
+//   vez com a MESMA chave de idempotência (a Stripe devolve a mesma transferência, nunca faz
+//   duas). Se continuar incerto, NÃO se marca falha: fica em 'a_transferir' e o admin confere
+//   no painel da Stripe antes de "Voltar para a fila" (senão a Bora pagaria duas vezes).
 // "Sem taxa" para o estafeta: o custo da transferência/payout da Stripe fica com a Bora.
 // =============================================================================
 
@@ -40,6 +44,19 @@ const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
 const SERVICE_KEY = secretKey() ?? '';
 const ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY') ?? '';
 const admin = createClient(SUPABASE_URL, SERVICE_KEY);
+
+// Erro em que a Stripe pode ter feito a transferência: rede, timeout, 5xx, rate limit.
+// Erros 4xx de pedido/cartão/permissão são definitivos (a transferência não foi criada).
+const erroIncerto = (e: unknown): boolean => {
+  const err = e as { type?: string; statusCode?: number } | null;
+  const tipo = err?.type ?? '';
+  if (tipo === 'StripeConnectionError' || tipo === 'StripeAPIError' || tipo === 'StripeRateLimitError') {
+    return true;
+  }
+  const status = err?.statusCode;
+  if (typeof status === 'number') return status >= 500 || status === 429;
+  return tipo === '' || tipo === 'StripeError';
+};
 
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
@@ -68,20 +85,36 @@ Deno.serve(async (req: Request) => {
 
     let transferId: string | null = null;
     let erro: string | null = null;
-    try {
-      const t = await stripe.transfers.create(
-        {
-          amount: prep.valor_cents,
-          currency: 'eur',
-          destination: prep.stripe_account_id,
-          description: 'Bora · Levantar já',
-          metadata: { levantamento_id: id, driver_id: prep.driver_id, origem: 'levantar_ja' },
-        },
-        { idempotencyKey: prep.idempotency_key },
-      );
-      transferId = t.id;
-    } catch (e) {
-      erro = e instanceof Error ? e.message : String(e);
+    let incerto = false;
+    // Até 2 tentativas, sempre com a mesma chave de idempotência: a 2.ª só acontece se a 1.ª
+    // deu erro incerto, e nunca cria uma segunda transferência.
+    for (let tentativa = 1; tentativa <= 2; tentativa++) {
+      try {
+        const t = await stripe.transfers.create(
+          {
+            amount: prep.valor_cents,
+            currency: 'eur',
+            destination: prep.stripe_account_id,
+            description: 'Bora · Levantar já',
+            metadata: { levantamento_id: id, driver_id: prep.driver_id, origem: 'levantar_ja' },
+          },
+          { idempotencyKey: prep.idempotency_key },
+        );
+        transferId = t.id;
+        erro = null;
+        incerto = false;
+        break;
+      } catch (e) {
+        erro = e instanceof Error ? e.message : String(e);
+        incerto = erroIncerto(e);
+        if (!incerto) break;
+      }
+    }
+
+    if (incerto) {
+      // Não se sabe se a transferência foi feita: não passa para a fila (evita pagar duas
+      // vezes). Fica 'a_transferir'; repetir esta chamada usa a mesma chave de idempotência.
+      return json({ ok: false, erro: 'incerto_confirmar_na_stripe', detalhe: erro }, 502);
     }
 
     const { data: res, error: resErr } = await admin.rpc('levantar_ja_stripe_resultado', {

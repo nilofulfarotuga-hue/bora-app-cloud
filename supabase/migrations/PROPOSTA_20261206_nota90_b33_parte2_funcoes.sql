@@ -269,7 +269,7 @@ begin
       v_sql := 'select coalesce(jsonb_agg(jsonb_build_object(''id'', p.id, ''loja'', p.restaurant_id,'
             || ' ''base'', b.base, ''tam'', public._lista_barata_tamanho(p.name))), ''[]''::jsonb)'
             || ' from public.products p'
-            || ' cross join lateral (select case when public.product_promocao_ativa(p.id)'
+            || ' cross join lateral (select case when public.product_promocao_ativa(p_product_id => p.id)'
             || ' then round(p.discount_price::numeric, 2) else round(p.price::numeric, 2) end as base) b'
             || ' where p.restaurant_id = any($1) and p.is_available and p.price > 0'
             || ' and not coalesce(p.sold_by_weight, false) and not coalesce(p.variable_weight, false)'

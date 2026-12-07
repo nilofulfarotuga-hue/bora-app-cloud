@@ -5,7 +5,7 @@ Ramo de integração: `ai/2026-12-07-fecho-tudo`. O bloco H (passos do PC) ficou
 
 ## O que se fez
 
-A (cara nova do cliente): PENDENTE_A
+A (cara nova do cliente): o desenho aprovado foi levado para os ecrãs Início, Loja, Carrinho e Acompanhar, com tema claro e escuro e títulos em Space Grotesk. Tudo fica atrás do interruptor `feature_cara_nova_cliente`, criado desligado e com botão no painel. As categorias continuam iguais às da v2. Há um só laranja por ecrã. O "+" continua a abrir a ficha quando o produto tem opções, e os tokens continuam no máximo a metade. A faixa "Chega a horas" e o "Pedir em grupo" só aparecem com os interruptores deles. Foram 34 testes novos e fotos de cada ecrã (e2e_log 25382, 25383, 25443 a 25447).
 
 B (acerto da compra de mercado): o servidor já tinha as 4 migrações de 07/12 e as Edge Functions iguais. O patch do PC (página `patch-acerto-compra-mercado-2026-12-07`) foi trazido aos pedaços, com o md5 de cada pedaço, do gz e do patch conferidos, e aplicado no ramo. Assim entram o quadro do acerto para o cliente (detalhe e acompanhamento do pedido) e a secção no painel. O ficheiro `20261207130000_acerto_compra_mercado.sql` não entrou: repetia as migrações que já estão no servidor e trazia uma versão mais velha da conta. Por ter nome mais recente, uma aplicação futura do repo ia pôr a conta velha por cima da nova (e2e_log 25441).
 
@@ -44,4 +44,5 @@ Nenhum destes foi escrito em lado nenhum.
 5. O chat id do Telegram do Danilo está no código da `resposta-dinheiro` (e em mais de 20 ficheiros).
 6. O aviso de oferta do estafeta fecha cedo porque o relógio do telemóvel está ~54 s adiantado. É dedução: precisa de prova no PC ou no telemóvel.
 7. E1 não foi reproduzido: foi o único pedido do estafeta por entregar, e precisa do PC (e2e_log 25428).
-8. Segurança fase 2: espera pela app nova nas lojas e pela subida de `app_min_supported_version_code`.
+8. O código de entrega (`OrderModel.deliveryCode`) lê o id do pedido como hexadecimal. Um pedido antigo com id de texto que não seja hexadecimal faria o ecrã de acompanhar dar erro, também na v2. Não mexi, porque é a zona que a sessão do PC está a consertar.
+9. Segurança fase 2: espera pela app nova nas lojas e pela subida de `app_min_supported_version_code`.

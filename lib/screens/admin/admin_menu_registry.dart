@@ -37,6 +37,7 @@ import 'admin_notificacoes_preferencias_screen.dart';
 import 'admin_pedidos_grupo_screen.dart';
 import 'admin_portas_certas_screen.dart';
 import 'admin_cartoes_presente_screen.dart';
+import 'admin_moeda_guarda_screen.dart';
 import 'admin_carrinhos_abandonados_screen.dart';
 import 'admin_cancellations_screen.dart';
 import 'admin_carwash_screen.dart';
@@ -1464,6 +1465,17 @@ List<AdminMenuSection> adminMenuSections() => [
       color: AppColors.primary,
       builder: () => const AdminCartoesPresenteScreen(),
       keywords: const ['presente', 'presentes', 'cartao', 'cartão', 'cartao-presente', 'gift', 'gift card', 'vale', 'oferta', 'oferecer', 'resgatar', 'resgate', 'devolucao', 'reembolso', 'passivo', 'validade'],
+      badge: 'novo',
+    ),
+    // 06/12/2026 (nota-90 B36): Moeda da Guarda — tokens no balcão das lojas parceiras.
+    AdminMenuItem(
+      id: 'clientes_moeda_guarda',
+      title: 'Moeda da Guarda (tokens no balcão)',
+      subtitle: 'Lojas parceiras que aderiram, compras registradas no balcão, quanto o Bora devolve às lojas e quanto as lojas pagam pelos tokens; anular uma compra, limites, recusas, exportar CSV e ligar/desligar',
+      icon: Icons.qr_code_2,
+      color: AppColors.primary,
+      builder: () => const AdminMoedaGuardaScreen(),
+      keywords: const ['moeda', 'moeda da guarda', 'balcao', 'balcão', 'tokens', 'qr', 'codigo', 'código', 'loja', 'lojas', 'aderir', 'adesao', 'adesão', 'desconto', 'acerto', 'anular', 'limites', 'cidade'],
       badge: 'novo',
     ),
     // 05/12/2026 (nota-90 B10): página inicial viva e pessoal.

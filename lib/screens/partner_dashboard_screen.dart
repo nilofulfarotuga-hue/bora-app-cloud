@@ -45,6 +45,7 @@ import '../utils/nota_do_pedido.dart';
 import '../widgets/biometric_login_tile.dart';
 import '../widgets/partner_weekly_closeout_card.dart';
 import '../widgets/profile_switcher_button.dart';
+import 'partner/moeda_guarda_balcao_screen.dart';
 import 'partner/reservations/partner_reservations_home_screen.dart';
 import 'connect/connect_payments_screen.dart';
 import 'connect/connect_statement_screen.dart';
@@ -1441,6 +1442,8 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
             // pratos (interruptores feature_resumo_avaliacoes_ia / feature_funil_pratos).
             // 05/12/2026: cartão de fidelidade (opcional, selo "Novidade").
             ParceiroCartaoFidelidadeCard(restaurantId: currentRestaurant.id),
+            // nota-90 B36 (06/12/2026): Moeda da Guarda (só com o interruptor ligado).
+            ParceiroMoedaGuardaCard(restaurantId: currentRestaurant.id),
             ResumoAvaliacoesCard(restaurantId: currentRestaurant.id),
             FunilPratosCard(restaurantId: currentRestaurant.id),
             _OverviewCard(

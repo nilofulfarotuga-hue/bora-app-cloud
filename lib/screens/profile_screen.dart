@@ -37,6 +37,7 @@ import 'ganhos_screen.dart';
 import 'handyman/handyman_home_screen.dart';
 import 'trabalhar_no_bora_screen.dart';
 import 'washer/washer_home_screen.dart';
+import 'client/moeda_guarda_screen.dart';
 import 'client/reservation/my_reservation_lists_screen.dart';
 import 'client/services/my_appointments_screen.dart';
 import 'client_favorites_screen.dart';
@@ -98,6 +99,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   // interruptor desligado aparece na mesma a quem já assina, para poder
   // cancelar num toque.
   bool _boraMaisVisivel = false;
+  bool _moedaGuardaLigada = false; // nota-90 B36
 
   // MULTI-PAPEL: saber se o utilizador já é profissional de limpeza para
   // adaptar a entrada de Limpeza (convite vs "a minha limpeza").
@@ -122,6 +124,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
       if (mounted && ligado) setState(() => _cartaoPresenteLigado = true);
     });
     unawaited(_verBoraMais());
+    InterruptoresApp.instance
+        .ligado(InterruptoresApp.moedaGuarda)
+        .then((ligado) {
+      if (mounted && ligado) setState(() => _moedaGuardaLigada = true);
+    });
     // Editar perfil (11/11/2026): uma mudança feita no painel ou aprovada no
     // Suporte aparece aqui logo, sem sair e voltar a entrar.
     final authStore = context.read<AuthStore>();
@@ -983,6 +990,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         context,
                         MaterialPageRoute(
                             builder: (_) => const CartaoPresenteScreen()),
+                      ),
+                    ),
+                  // nota-90 B36 (06/12/2026): tokens ao balcão das lojas parceiras.
+                  if (_moedaGuardaLigada)
+                    ListTile(
+                      key: const Key('perfil_moeda_guarda'),
+                      leading: Icon(Icons.qr_code_2,
+                          color: context.tema.marcaTexto),
+                      title: Text('Moeda da Guarda'.tr),
+                      subtitle: Text('Ganha e usa tokens ao balcão das lojas'.tr),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                            builder: (_) => const MoedaGuardaScreen()),
                       ),
                     ),
                   ListTile(

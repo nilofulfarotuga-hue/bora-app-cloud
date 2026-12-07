@@ -121,8 +121,17 @@ insert into m select 'pb', public.pedido_telefone_montar((select v from m where 
 select pg_temp.ok((public.pedido_telefone_cotar((select (v->>'id')::uuid from m where k='pb'))->>'cobrar_cents')::integer = 1890,
   'conta à mão (não-parceiro): 2×7,00 × 1,15 = 16,10 + entrega 2,50 + saco 0,30 = 18,90 €');
 insert into m select 'pl', public.pedido_telefone_montar((select v from m where k='base') || '{"lat":40.6000,"lng":-7.3000}');
-select pg_temp.ok((public.pedido_telefone_cotar((select (v->>'id')::uuid from m where k='pl'))->>'cobrar_cents')::integer = 2069,
-  'conta à mão (longe, 9,48 km): entrega 2,50 + 6 × 0,50 = 5,50 → 14,18 + 0,71 + 5,50 + 0,30 = 20,69 €');
+select pg_temp.ok((public.pedido_telefone_cotar((select (v->>'id')::uuid from m where k='pl'))->>'cobrar_cents')::integer = 2055
+                  and (select distancia_km from pedidos_telefone where id = (select (v->>'id')::uuid from m where k='pl')) = 9.72,
+  'conta à mão (longe, 9,72 km = linha reta × 1,3): entrega 2,50 + 0,50 × 5,72 = 5,36 (km proporcional) → 14,18 + 0,71 + 5,36 + 0,30 = 20,55 €');
+insert into platform_settings (key, value) values ('non_partner_payment_buffer_multiplier', '1.10'::jsonb)
+  on conflict (key) do update set value = excluded.value;
+select pg_temp.ok((select v->>'erro' = 'margem_de_pagamento' and (v->>'total_cents')::integer = 1890 and (v->>'cobrar_cents')::integer = 2079
+                     from (select public.pedido_telefone_cotar((select (v->>'id')::uuid from m where k='pb')) v) x),
+  'margem de pagamento acima de 1 (18,90 € × 1,10 = 20,79 €): recusado antes do link, o familiar nunca paga mais do que ouviu');
+update platform_settings set value = '1'::jsonb where key = 'non_partner_payment_buffer_multiplier';
+select pg_temp.ok((public.pedido_telefone_cotar((select (v->>'id')::uuid from m where k='pb'))->>'cobrar_cents')::integer = 1890,
+  'margem de volta a 1: o não-parceiro volta a cotar 18,90 €');
 insert into m select 'pmax', public.pedido_telefone_montar((select v from m where k='base') || '{"itens":[{"product_id":"bacalhau","quantidade":8}]}');
 select pg_temp.ok(public.pedido_telefone_cotar((select (v->>'id')::uuid from m where k='pmax'))->>'erro' = 'acima_do_maximo',
   'acima do máximo (8 bacalhaus = 86,59 € > 80 €) recusado antes de haver link');
@@ -188,6 +197,9 @@ select pg_temp.ok((select (v->>'ok')::boolean and not (v->>'reusar')::boolean an
                           and v->'entrada'->>'user_id' = '11000000-0000-0000-0000-000000000001'
                           and v->'entrada'->>'pedido_telefone_id' = (select v->>'id' from m where k='p1') from m where k='r1'),
   'reservar: volta a cotar (17,69 € igual), devolve a entrada do create_order com a conta da Maria');
+select pg_temp.ok((select (v->>'link_expira_em')::timestamptz = p.link_expira_em from m, pedidos_telefone p
+                    where k='r1' and p.id = (select (v->>'id')::uuid from m where k='p1')),
+  'reservar devolve o prazo do link (a Edge põe o rascunho a valer até lá + 30 min, não os 30 min padrão)');
 select pg_temp.ok((select v->'entrada' from m where k='r1') - 'pedido_telefone_id' = public._b38_entrada((select (v->>'id')::uuid from m where k='p1')) - 'pedido_telefone_id',
   'a entrada do pagamento é a MESMA que foi cotada');
 select pg_temp.ok(public.pedido_telefone_reservar_pagamento((select v #>> '{}' from m where k='cod1'))->>'erro' = 'a_preparar',

@@ -1,7 +1,7 @@
 == 0. as partes não apagam nada
 OK  0 DROP e todos os REVOKE são de objetos novos (nas 3 partes)
 03ef66fad8bc628a8e08615b55bbd9a1  supabase/migrations/PROPOSTA_20261206_nota90_b38_parte1_tabelas.sql
-610d52c6901c8bc8d49d0d353554a81d  supabase/migrations/PROPOSTA_20261206_nota90_b38_parte2_funcoes.sql
+4c60ad5e3f367278f19bb2ba1c211228  supabase/migrations/PROPOSTA_20261206_nota90_b38_parte2_funcoes.sql
 4f48f4926c39ee7b76389b4cf0e7f1d4  supabase/migrations/PROPOSTA_20261206_nota90_b38_parte3_cron.sql
 == 1. REVERSÃO
 OK  REVERSÃO: com 1 pedido a meio de pagar o reverter RECUSA e não mexe em nada
@@ -50,7 +50,9 @@ OK  conta à mão: (2×2,00 + 9,50) × 1,05 = 14,18 + serviço 0,71 + entrega 2,
 OK  as parcelas lidas a quem liga são as da cotação oficial (14,18 / 0,71 / 2,50)
 OK  a entrada não leva carteira, tokens, dívida nem vale; restaurante parceiro, 1 saco, cartão
 OK  conta à mão (não-parceiro): 2×7,00 × 1,15 = 16,10 + entrega 2,50 + saco 0,30 = 18,90 €
-OK  conta à mão (longe, 9,48 km): entrega 2,50 + 6 × 0,50 = 5,50 → 14,18 + 0,71 + 5,50 + 0,30 = 20,69 €
+OK  conta à mão (longe, 9,72 km = linha reta × 1,3): entrega 2,50 + 0,50 × 5,72 = 5,36 (km proporcional) → 14,18 + 0,71 + 5,36 + 0,30 = 20,55 €
+OK  margem de pagamento acima de 1 (18,90 € × 1,10 = 20,79 €): recusado antes do link, o familiar nunca paga mais do que ouviu
+OK  margem de volta a 1: o não-parceiro volta a cotar 18,90 €
 OK  acima do máximo (8 bacalhaus = 86,59 € > 80 €) recusado antes de haver link
 OK  conta com a carteira abaixo de -40 € recusada ANTES do link (o create_order recusava depois de pago)
 OK  sem o "sim" de quem liga não há link
@@ -67,6 +69,7 @@ OK  código errado: "link não é válido"
 OK  cliente com sessão não vê pedidos por telefone (nem os de outros)
 OK  o admin vê
 OK  reservar: volta a cotar (17,69 € igual), devolve a entrada do create_order com a conta da Maria
+OK  reservar devolve o prazo do link (a Edge põe o rascunho a valer até lá + 30 min, não os 30 min padrão)
 OK  a entrada do pagamento é a MESMA que foi cotada
 OK  segundo toque em "Pagar" durante a reserva: "a preparar" (não nasce outro pagamento)
 OK  ligar um PaymentIntent de valor diferente do que se ouviu: recusado
@@ -111,7 +114,7 @@ OK  a carteira não foi tocada
 OK  orders e payment_drafts só têm o que a prova lá pôs à mão (a PROPOSTA nunca escreve neles)
 == 4. PROVA EM ROLLBACK (o que o dono corre em produção)
 RESULT TUDO CERTO | total=23,75 € loja=Tasca da Sé prato=Bacalhau à Brás x2 oficial=23.75 link=64 letras ver=ok reservar=ok valor_diferente=recusado
-OK  PROVA EM ROLLBACK: TUDO CERTO e nada ficou escrito (pedidos/mensagens/orders/rascunhos/definições iguais: 12/10/2/2/eebbecef914d5e96f6c439050038e737)
+OK  PROVA EM ROLLBACK: TUDO CERTO e nada ficou escrito (pedidos/mensagens/orders/rascunhos/definições iguais: 12/10/2/2/5d951f7865ca2bacf4a28589c4b5ca23)
 == 5. corridas (ligações psql a sério ao mesmo tempo)
 OK  CORRIDA: 12 toques em "Pagar" ao mesmo tempo → 1 reserva o pagamento, os outros ouvem "a preparar" (11 respostas), 0 erros
 OK  CORRIDA: 12 sincronizações ao mesmo tempo → 1 pago, 2 mensagens (uma a quem liga, uma ao familiar), 0 erros
@@ -122,5 +125,7 @@ OK  código do link: só 64 letras 0-9a-f
 OK  número para a Zadarma: só algarismos
 OK  urlencode como o PHP (espaço +, !'()*~ em %XX)
 OK  assinatura Zadarma igual à conta feita à parte em Python
-== 6 OK
+OK  rascunho vale até ao fim do link + 30 min (nunca os 30 min padrão quando o link vale 120)
+OK  pago sem pedido: alerta aos 15 min e depois de hora a hora, nunca de 2 em 2 min
+== 8 OK
 == FIM: tudo certo

@@ -428,6 +428,13 @@ begin
   if v_total <= 0 or v_cobrar < v_total then
     return jsonb_build_object('ok', false, 'erro', 'cotacao_estranha', 'cotacao', v_q);
   end if;
+  -- A atendente lê um só valor como "o total". Se a margem do não-parceiro
+  -- (non_partner_payment_buffer_multiplier) subir acima de 1, o familiar pagaria a mais e a
+  -- sobra ia para a conta de quem ligou, não de quem pagou: recusa antes de haver link.
+  if v_cobrar <> v_total then
+    return jsonb_build_object('ok', false, 'erro', 'margem_de_pagamento',
+                              'total_cents', v_total, 'cobrar_cents', v_cobrar);
+  end if;
   if v_cobrar < 50 then
     return jsonb_build_object('ok', false, 'erro', 'valor_pequeno');
   end if;
@@ -702,6 +709,7 @@ begin
    where id = v_p.id;
   return jsonb_build_object('ok', true, 'reusar', false, 'id', v_p.id, 'user_id', v_p.user_id,
                             'cobrar_cents', v_p.cobrar_cents, 'entrada', v_c->'entrada',
+                            'link_expira_em', v_p.link_expira_em,
                             'descricao', 'Pedido por telefone Bora');
 end;
 $$;
@@ -1072,7 +1080,9 @@ begin
   end if;
   if not exists (select 1 from public.pedidos_telefone
                   where estado in ('rascunho', 'cotado', 'por_pagar', 'a_pagar', 'pago')
-                     or (dados_apagados_em is null and estado in ('entregue', 'cancelado', 'expirado')))
+                     -- RGPD: só acorda a Edge quando o prazo de apagar já passou (não 30 dias seguidos).
+                     or (dados_apagados_em is null and estado in ('entregue', 'cancelado', 'expirado')
+                         and atualizado_em < now() - make_interval(days => public._b38_cfg_num('pedido_telefone_apagar_dias', 30)::integer)))
      and not exists (select 1 from public.pedido_telefone_mensagens where estado = 'por_enviar') then
     return null;
   end if;

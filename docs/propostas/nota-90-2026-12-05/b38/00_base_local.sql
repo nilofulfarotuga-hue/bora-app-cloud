@@ -10,9 +10,13 @@
 -- de funções de preços). A imitação segue as regras do business_rules.md para restaurante:
 --   parceiro: produtos × 1,05 (os 5% no preço); não-parceiro: produtos × 1,15 (balcão + 15%);
 --   taxa de serviço 5% dos produtos (parceiro) ou 0 (não-parceiro);
---   entrega 2,50 € até 4 km, + 0,50 € por km (ou parte) acima;
+--   entrega 2,50 € até 4 km, + 0,50 € por km acima, ao km proporcional (como a regra e produção);
 --   saco 0,30 €;
---   charge_total = produtos + serviço + entrega + saco; payment_buffer_total = charge_total.
+--   charge_total = produtos + serviço + entrega + saco; payment_buffer_total = charge_total
+--   (× non_partner_payment_buffer_multiplier no não-parceiro, como em produção; hoje vale 1).
+-- ATENÇÃO: os 1,05/1,15 e os 5% de serviço são da imitação. Em produção o parceiro NÃO leva
+-- × 1,05, há taxa de serviço fixa e taxa de pedido pequeno (ver DINHEIRO.md). Os totais desta
+-- base NÃO são os de produção: só provam a mecânica.
 -- Serve para provar que a PROPOSTA (1) pergunta à função oficial EM NOME da conta de quem liga,
 -- (2) manda a mesma entrada à cotação e ao pagamento, (3) cobra exatamente o payment_buffer_total
 -- que a função devolve e (4) devolve a identidade de antes. As contas da imitação estão feitas
@@ -118,6 +122,7 @@ declare
   v_cat numeric := 0;
   v_prod numeric; v_serv numeric; v_ent numeric; v_saco numeric := 0.30; v_tot numeric;
   v_l jsonb;
+  v_buf numeric;
 begin
   if v_uid is null then raise exception 'AUTH_REQUIRED'; end if;
   if coalesce((p_input->>'wallet_applied_cents')::integer, 0) <> 0 then raise exception 'prova: carteira não devia ir'; end if;
@@ -128,10 +133,13 @@ begin
   end loop;
   v_prod := round(v_cat * case when v_parc then 1.05 else 1.15 end, 2);
   v_serv := case when v_parc then round(v_prod * 0.05, 2) else 0 end;
-  v_ent  := 2.50 + 0.50 * greatest(0, ceil(v_km - 4));
+  v_ent  := round(2.50 + 0.50 * greatest(0, v_km - 4), 2);
   v_tot  := v_prod + v_serv + v_ent + v_saco;
+  v_buf  := case when v_parc then v_tot
+                 else round(v_tot * coalesce((select (value #>> '{}')::numeric from public.platform_settings
+                                              where key = 'non_partner_payment_buffer_multiplier'), 1), 2) end;
   return jsonb_build_object('subtotal', v_prod, 'service_fee', v_serv, 'delivery_fee', v_ent, 'bag_fee', v_saco,
-                            'charge_total', v_tot, 'payment_buffer_total', v_tot, 'wallet_applied_cents', 0,
+                            'charge_total', v_tot, 'payment_buffer_total', v_buf, 'wallet_applied_cents', 0,
                             'customer_total', v_tot);
 end $$;
 

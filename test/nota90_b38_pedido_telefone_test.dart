@@ -333,10 +333,35 @@ void main() {
       expect(saida, isNot(contains('FALHOU')));
       // as contas à mão do DINHEIRO.md estão provadas
       final dinheiro = _ler('$_pasta/DINHEIRO.md');
-      for (final v in <String>['17,69', '18,90', '20,69', '86,59', '35,38']) {
+      for (final v in <String>['17,69', '18,90', '20,55', '86,59', '35,38']) {
         expect(saida, contains(v), reason: v);
         expect(dinheiro, contains(v), reason: v);
       }
+      // a entrega conta ao km proporcional (regra: +0,50 €/km acima de 4), nunca arredondada
+      expect(saida, isNot(contains('20,69')));
+      expect(_ler('$_pasta/00_base_local.sql'), isNot(contains('ceil(v_km')));
+    });
+
+    test('revisão: margem de pagamento, prazo do rascunho, alerta e cron (achados de 07/12)', () {
+      final p2 = _codigo(_ler(_partes[1]));
+      // o familiar nunca paga mais do que o total lido ao telefone
+      expect(p2, contains('if v_cobrar <> v_total then'));
+      expect(p2, contains("'margem_de_pagamento'"));
+      // a reserva devolve o prazo do link e a Edge põe-no no rascunho (não os 30 min padrão)
+      expect(p2, contains("'link_expira_em', v_p.link_expira_em"));
+      final edge = _ler('supabase/functions/pedido-telefone/index.ts');
+      expect(edge, contains('expires_at: expiraRascunho(r.link_expira_em, Date.now())'));
+      // pago sem pedido não fica a tentar em silêncio
+      expect(edge, contains('alertarPagoSemPedido(pi.created, Date.now())'));
+      expect(edge, contains('PAGO SEM PEDIDO'));
+      // o cron só acorda a Edge pelo RGPD quando o prazo de apagar já passou
+      final cron = p2.substring(p2.indexOf('function public.pedido_telefone_cron()'));
+      expect(cron.substring(0, cron.indexOf('return null;')), contains("'pedido_telefone_apagar_dias'"));
+      final saida = _ler('$_pasta/saida_prova.txt');
+      expect(saida, contains('OK  margem de pagamento acima de 1'));
+      expect(saida, contains('OK  reservar devolve o prazo do link'));
+      expect(saida, contains('OK  rascunho vale até ao fim do link + 30 min'));
+      expect(saida, contains('OK  pago sem pedido: alerta aos 15 min'));
     });
   });
 

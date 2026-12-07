@@ -21,7 +21,7 @@ Impressão digital = `md5sum` do ficheiro (fim de linha LF, como está no repo).
 | Parte | Ficheiro | md5 | O que faz | Rollback |
 |-------|----------|-----|-----------|----------|
 | B38.1 | `PROPOSTA_20261206_nota90_b38_parte1_tabelas.sql` | `03ef66fad8bc628a8e08615b55bbd9a1` | 9 definições (`feature_pedido_telefone`, `pedido_telefone_criar_conta`, `pedido_telefone_sms_ativo` = false; máximo 80 €, link 120 min, 3 por dia, fator de estrada 1,3, RGPD 30 dias, endereço do link), tabelas `pedidos_telefone` e `pedido_telefone_mensagens` (RLS, só o admin lê). | `REVERTER_b38.sql` |
-| B38.2 | `PROPOSTA_20261206_nota90_b38_parte2_funcoes.sql` | `610d52c6901c8bc8d49d0d353554a81d` | DINHEIRO. Funções do servidor (montar, cotar pela cotação oficial, confirmar, reservar/ligar/largar o pagamento, sincronizar, mensagens), a página do link (`pedido_telefone_ver`, anon, só leitura) e o painel (`admin_pedidos_telefone_*`). Nunca escreve em orders, rascunhos, carteiras, ledger ou tokens. | Desligar `feature_pedido_telefone`. Esquema: `REVERTER_b38.sql` (recusa com pedido a meio de pagar) |
+| B38.2 | `PROPOSTA_20261206_nota90_b38_parte2_funcoes.sql` | `4c60ad5e3f367278f19bb2ba1c211228` | DINHEIRO. Funções do servidor (montar, cotar pela cotação oficial, confirmar, reservar/ligar/largar o pagamento, sincronizar, mensagens), a página do link (`pedido_telefone_ver`, anon, só leitura) e o painel (`admin_pedidos_telefone_*`). Nunca escreve em orders, rascunhos, carteiras, ledger ou tokens. | Desligar `feature_pedido_telefone`. Esquema: `REVERTER_b38.sql` (recusa com pedido a meio de pagar) |
 | B38.3 | `PROPOSTA_20261206_nota90_b38_parte3_cron.sql` | `4f48f4926c39ee7b76389b4cf0e7f1d4` | Cron `pedido-telefone-sincronizar` de 2 em 2 min (chama a Edge com `{"acao":"sincronizar"}`; com o interruptor desligado não faz nada). | `REVERTER_b38.sql` (tira o cron) |
 
 Ficheiros só para desfazer ou provar (NÃO se aplicam com as partes):
@@ -60,7 +60,7 @@ Ficheiros só para desfazer ou provar (NÃO se aplicam com as partes):
 
 ## Provas locais (Postgres do contentor, base descartável)
 
-`correr_prova.sh` → `saida_prova.txt`: 104 linhas OK. 0 DROP nas partes; o reverter recusa com
+`correr_prova.sh` → `saida_prova.txt`: 109 linhas OK. 0 DROP nas partes; o reverter recusa com
 pedido a meio de pagar e deixa o esquema igual ao de antes; aplicar 2 vezes = mesma fotografia;
 afirmações com as contas à mão; `PROVA_EM_ROLLBACK_b38.sql` dá `RESULT TUDO CERTO` sem deixar
 nada escrito; corridas (12 toques em Pagar → 1 reserva; 12 sincronizações → 1 pago, 2

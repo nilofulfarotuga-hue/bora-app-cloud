@@ -36,7 +36,7 @@ import {
   stripeDaLinha,
   stripeParaNovoPagamento,
 } from '../_shared/stripe_contas.ts';
-import { assinaturaZadarma, codigoValido, numeroZadarma, telefonePt } from './logica.ts';
+import { alertarPagoSemPedido, assinaturaZadarma, codigoValido, expiraRascunho, numeroZadarma, telefonePt } from './logica.ts';
 
 const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? '';
 
@@ -246,6 +246,8 @@ async function acaoPagar(admin: Sb, codigo: string, tentativa = 0): Promise<Resp
     amount_cents: cents,
     wallet_applied_cents: 0,
     stripe_account: conta,
+    // O link vale mais do que os 30 min padrão do rascunho: sem isto o cleanup apagava-o antes.
+    expires_at: expiraRascunho(r.link_expira_em, Date.now()),
   }).select('id').single();
   if (dErr || !draftRow) {
     await admin.rpc('pedido_telefone_largar_reserva', { p_id: r.id });
@@ -297,6 +299,10 @@ async function acaoSincronizar(admin: Sb) {
             body: JSON.stringify({ payment_intent_id: pi.id }),
           });
           vistos.push({ id: v.id, finalize: f.status });
+          if (alertarPagoSemPedido(pi.created, Date.now())) {
+            await alertarContaStripe(admin, 'pedido-telefone',
+              `PAGO SEM PEDIDO: pedido por telefone ${v.id}, PI ${pi.id} (${pi.amount_received} cêntimos) pago há mais de 15 min e o create_order ainda não criou o pedido (finalize ${f.status}). Ver no painel: Pedidos por telefone.`);
+          }
         } else if (!d) {
           await alertarContaStripe(admin, 'pedido-telefone',
             `PAGO SEM RASCUNHO: pedido por telefone ${v.id}, PI ${pi.id} (${pi.amount_received} cêntimos). Ver no painel: Pedidos por telefone.`);

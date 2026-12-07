@@ -34,6 +34,7 @@ import 'admin_avaliacoes_lojas_screen.dart';
 import 'admin_inicio_vivo_screen.dart';
 import 'admin_notificacoes_preferencias_screen.dart';
 import 'admin_pedidos_grupo_screen.dart';
+import 'admin_portas_certas_screen.dart';
 import 'admin_cartoes_presente_screen.dart';
 import 'admin_carrinhos_abandonados_screen.dart';
 import 'admin_cancellations_screen.dart';
@@ -819,6 +820,17 @@ List<AdminMenuSection> adminMenuSections() => [
       color: Colors.blue,
       builder: () => const AdminAgendaEstafetasScreen(),
       keywords: const ['agenda', 'agendar', 'cobertura', 'amanha', 'turno', 'horario', 'escala', 'estafeta', 'entregador', 'online', 'melhores horas'],
+      badge: 'novo',
+    ),
+    // 06/12/2026 (nota-90 B29): Porta certa (pino e foto da entrada).
+    AdminMenuItem(
+      id: 'entregas_porta_certa',
+      title: 'Porta certa',
+      subtitle: 'Pinos e fotos da entrada que os entregadores salvaram para a próxima entrega no mesmo endereço: ver, procurar, editar a nota, desativar, exportar e ligar/desligar',
+      icon: Icons.door_front_door_outlined,
+      color: Colors.blue,
+      builder: () => const AdminPortasCertasScreen(),
+      keywords: const ['porta certa', 'porta', 'pino', 'foto da entrada', 'entrada', 'endereco', 'endereço', 'morada', 'entregador', 'estafeta', 'ligar', 'desligar', 'exportar'],
       badge: 'novo',
     ),
     AdminMenuItem(

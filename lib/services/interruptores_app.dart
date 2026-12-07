@@ -147,6 +147,11 @@ class InterruptoresApp {
   // pessoa). Nasce DESLIGADA: sem resposta do servidor o botão não aparece, e
   // a Edge Function ajuda-estafeta também recusa enquanto estiver desligada.
   static const ajudaIaEstafeta = 'feature_ajuda_ia_estafeta';
+  // nota-90 B29 (06/12/2026): Porta certa — o estafeta guarda o pino exato e
+  // uma foto da entrada para a próxima entrega na mesma morada (só estafetas
+  // veem). Nasce DESLIGADO: as funções dele só existem depois da migração do
+  // bloco; sem resposta do servidor o cartão não aparece.
+  static const portaCerta = 'feature_porta_certa';
   // nota-90 B41 (06/12/2026): painel admin com o menu por tarefas (Hoje,
   // Pedidos, Pessoas, Lojas, Dinheiro, Marketing, Robôs, Definições) e o ecrã
   // "Hoje". Nasce DESLIGADO: sem resposta do servidor o menu fica o de sempre.
@@ -200,6 +205,7 @@ class InterruptoresApp {
     pedidosAEspera: false,
     agendaEstafeta: false,
     ajudaIaEstafeta: false,
+    portaCerta: false,
     menuTarefasAdmin: false,
   };
 

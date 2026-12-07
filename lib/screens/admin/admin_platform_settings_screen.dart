@@ -1376,6 +1376,7 @@ const Set<String> kInterruptoresApp = <String>{
   'feature_pedidos_a_espera', // 06/12/2026 (nota-90 B26): "Pedidos à espera" do estafeta
   'feature_agenda_estafeta', // 06/12/2026 (nota-90 B27): agendar e melhores horas (estafeta)
   'feature_ajuda_ia_estafeta', // 06/12/2026 (nota-90 B28): ajuda por IA do estafeta
+  'feature_porta_certa', // 06/12/2026 (nota-90 B29): Porta certa (pino e foto da entrada, só estafetas)
   'feature_admin_menu_tarefas', // 06/12/2026 (nota-90 B41): menu do painel por tarefas + tela "Hoje"
 };
 

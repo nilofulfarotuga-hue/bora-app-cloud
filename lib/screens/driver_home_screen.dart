@@ -19,6 +19,7 @@ import '../services/fila_estafeta.dart';
 import '../widgets/fila_estafeta_widgets.dart';
 import '../services/viagem_service.dart';
 import '../widgets/viagem_widgets.dart';
+import '../widgets/porta_certa_estafeta.dart';
 import '../widgets/background_location_disclosure.dart';
 import '../widgets/cliente_nome_destaque.dart';
 import '../widgets/bora_support_fab.dart';
@@ -2219,6 +2220,9 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                 );
               },
             ),
+            // nota-90 B29 (06/12/2026): Porta certa — pino e foto da entrada
+            // guardados por um estafeta na mesma morada (só estafetas veem).
+            PortaCertaEstafeta(order: order),
             // ── fixed buttons ────────────────────────────────────────────
             const SizedBox(height: 16),
             Column(

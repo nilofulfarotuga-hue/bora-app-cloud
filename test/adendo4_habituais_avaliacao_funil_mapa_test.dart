@@ -475,6 +475,8 @@ void main() {
         InterruptoresApp.agendaEstafeta,
         // 06/12/2026 (nota-90 B28): ajuda por IA do estafeta.
         InterruptoresApp.ajudaIaEstafeta,
+        // 06/12/2026 (nota-90 B29): Porta certa (pino e foto da entrada).
+        InterruptoresApp.portaCerta,
         // 06/12/2026 (nota-90 B41): menu do painel admin por tarefas.
         InterruptoresApp.menuTarefasAdmin,
       };

@@ -1,4 +1,3 @@
--- APLICADA como 20261207143956_nota90_b31_parte2_acerto_bonus_meta (ver supabase/migrations/20261207143956_nota90_b31_parte2_acerto_bonus_meta.sql)
 -- =============================================================================
 -- PROPOSTA (NÃO aplicada em produção) — nota-90 B31, 06/12/2026 — PARTE 2 de 2
 -- METAS DA SEMANA: a linha "Bónus meta" entra no ACERTO SEMANAL do estafeta.

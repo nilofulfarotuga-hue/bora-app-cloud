@@ -1,4 +1,3 @@
--- APLICADA como 20261207073059_nota90_b14_parte4_crons (ver supabase/migrations/20261207073059_nota90_b14_parte4_crons.sql)
 -- PROPOSTA — nota-90-2026-12-05 · bloco B14 · Presente e cartão-presente
 -- VERSÃO SEM APAGAR NADA (06/12/2026, ordem da Claude.ai das 21:15) · PARTE 4 de 4: os 4 crons
 --

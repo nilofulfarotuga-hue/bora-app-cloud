@@ -1,4 +1,3 @@
--- APLICADA como 20261207143923_nota90_b31_parte1_metas_semana (ver supabase/migrations/20261207143923_nota90_b31_parte1_metas_semana.sql)
 -- =============================================================================
 -- PROPOSTA (NÃO aplicada em produção) — nota-90 B31, 06/12/2026 — PARTE 1 de 2
 -- METAS DA SEMANA DO ESTAFETA (DINHEIRO)

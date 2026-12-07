@@ -1,4 +1,3 @@
--- APLICADA como 20261207073042_nota90_b14_parte3_cartao_funcoes (ver supabase/migrations/20261207073042_nota90_b14_parte3_cartao_funcoes.sql)
 -- PROPOSTA — nota-90-2026-12-05 · bloco B14 · Presente e cartão-presente
 -- VERSÃO SEM APAGAR NADA (06/12/2026, ordem da Claude.ai das 21:15) · PARTE 3 de 4: funções do cartão-presente
 --

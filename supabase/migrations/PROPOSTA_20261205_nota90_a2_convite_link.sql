@@ -1,4 +1,3 @@
--- APLICADA como 20261206222515_nota90_a2_convite_link (ver supabase/migrations/20261206222515_nota90_a2_convite_link.sql)
 -- PROPOSTA — nota-90-2026-12-05 · Adendo 2 · Convite por link
 -- "indica um amigo, ganha 5 € em tokens"
 --

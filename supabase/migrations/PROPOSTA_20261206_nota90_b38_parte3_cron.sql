@@ -1,4 +1,3 @@
--- APLICADA como 20261207144241_nota90_b38_parte3_cron (ver supabase/migrations/20261207144241_nota90_b38_parte3_cron.sql)
 -- PROPOSTA — nota-90-2026-12-05 · bloco B38 · Pede por telefone e paga um familiar
 -- PARTE 3 de 3: o cron. NÃO APLICADA.
 --

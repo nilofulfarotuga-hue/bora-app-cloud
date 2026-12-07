@@ -1,4 +1,3 @@
--- APLICADA como 20261207143950_nota90_b32_parte3_ronda (ver supabase/migrations/20261207143950_nota90_b32_parte3_ronda.sql)
 -- =============================================================================
 -- PROPOSTA (NÃO aplicada em produção) — nota-90 B32, 06/12/2026 — PARTE 3 de 3
 -- BORA+ : ronda de hora a hora que confere as assinaturas na Stripe (renovações, cobranças

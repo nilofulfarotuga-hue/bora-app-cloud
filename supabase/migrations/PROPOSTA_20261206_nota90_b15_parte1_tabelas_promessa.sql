@@ -1,4 +1,3 @@
--- APLICADA como 20261207072439_nota90_b15_parte1_tabelas_promessa (ver supabase/migrations/20261207072439_nota90_b15_parte1_tabelas_promessa.sql)
 -- =============================================================================
 -- PROPOSTA · nota-90 · B15 + adendo 3 · Tempos justos e garantia de pontualidade
 -- VERSÃO SEM APAGAR NADA (06/12/2026, ordem da Claude.ai das 21:15) · PARTE 1 de 3: definições, tabelas, robô e cálculo da promessa

@@ -1,4 +1,3 @@
--- APLICADA como 20261206230931_nota90_b18_destaque_bora (ver supabase/migrations/20261206230931_nota90_b18_destaque_bora.sql)
 -- ============================================================================
 -- PROPOSTA (NÃO APLICADA) · nota-90 B18 · DESTAQUE BORA — anúncios dos parceiros
 -- 06/12/2026 · ramo ai/2026-12-06-nota-90-b18

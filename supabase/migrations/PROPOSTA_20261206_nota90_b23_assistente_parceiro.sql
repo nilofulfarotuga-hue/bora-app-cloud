@@ -1,4 +1,3 @@
--- APLICADA como 20261206230741_nota90_b23_assistente_parceiro (ver supabase/migrations/20261206230741_nota90_b23_assistente_parceiro.sql)
 -- =============================================================================
 -- PROPOSTA (NÃO aplicada em produção) — nota-90 B23, 06/12/2026
 -- Assistente do parceiro: perguntas em linguagem simples na app do parceiro

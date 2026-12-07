@@ -1,4 +1,3 @@
--- APLICADA como 20261207143712_nota90_b38_parte1_tabelas (ver supabase/migrations/20261207143712_nota90_b38_parte1_tabelas.sql)
 -- PROPOSTA — nota-90-2026-12-05 · bloco B38 · Pede por telefone e paga um familiar
 -- PARTE 1 de 3: definições (interruptores DESLIGADOS) e as duas tabelas novas. NÃO APLICADA.
 --

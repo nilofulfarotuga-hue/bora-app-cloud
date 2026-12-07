@@ -1,4 +1,3 @@
--- APLICADA como 20261207072822_nota90_b15_parte3_garantia_painel_crons (ver supabase/migrations/20261207072822_nota90_b15_parte3_garantia_painel_crons.sql)
 -- =============================================================================
 -- PROPOSTA · nota-90 · B15 + adendo 3 · Tempos justos e garantia de pontualidade
 -- VERSÃO SEM APAGAR NADA (06/12/2026, ordem da Claude.ai das 21:15) · PARTE 3 de 3: garantia de pontualidade, painel, crons e fecho do contabilista

@@ -1,4 +1,3 @@
--- APLICADA como 20261207072620_nota90_b15_parte2_gatilhos_pedido (ver supabase/migrations/20261207072620_nota90_b15_parte2_gatilhos_pedido.sql)
 -- =============================================================================
 -- PROPOSTA · nota-90 · B15 + adendo 3 · Tempos justos e garantia de pontualidade
 -- VERSÃO SEM APAGAR NADA (06/12/2026, ordem da Claude.ai das 21:15) · PARTE 2 de 3: promessa gravada no pedido (gatilhos em orders)

@@ -78,6 +78,23 @@ Deno.serve(async (req) => {
       : `🛍 ${counts.unavailable} ${plural} — €${valor} creditados na carteira. Estafeta a caminho!`
   }
 
+  // 07/12/2026 (missão acerto-compra-07-12, autorizo do Danilo e2e_log 25068): o
+  // finalizar_talao_nao_parceiro novo faz a conta única da compra e grava o texto em
+  // order_purchase_acerto.resumo ANTES de chamar esta função. Quando existe, é esse o texto
+  // do aviso (diz o que faltou, o que mudou e se devolvemos ao saldo, cobramos no cartão ou
+  // paga em dinheiro). Sem linha (pedido antigo), fica a mensagem de sempre acima.
+  try {
+    const { data: acerto } = await supabase
+      .from('order_purchase_acerto')
+      .select('resumo')
+      .eq('order_id', orderId)
+      .maybeSingle()
+    const resumo = String(acerto?.resumo ?? '').trim()
+    if (resumo) bodyText = `🛍 Compra concluída${vendorPart}. ${resumo} Estafeta a caminho!`
+  } catch (_e) {
+    // sem a conta final, segue com o texto antigo
+  }
+
   const { data: tokens } = await supabase
     .from('client_push_tokens')
     .select('fcm_token, platform, app_build')

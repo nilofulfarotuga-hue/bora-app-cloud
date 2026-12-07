@@ -29,6 +29,7 @@ import '../stores/session_store.dart';
 import '../stores/tvde_store.dart';
 import '../widgets/address_autocomplete_field.dart';
 import '../widgets/web_push_card.dart';
+import '../widgets/cara_nova/cara_nova.dart';
 import '../widgets/bora/bora.dart';
 import '../widgets/bora_assistant_fab.dart';
 import 'client/assistant/amigo_bora_entrada.dart';
@@ -419,8 +420,13 @@ class _ClientHomeScreenState extends State<ClientHomeScreen>
   // O nome mantém-se pelos 11 call sites — o "guard" hoje só navega.
   void _navigateWithAddressGuard(VoidCallback nav) => nav();
 
+  // 07/12/2026 (fecho-tudo, bloco A): a cara nova do cliente pendura-se por
+  // cima do ecrã de sempre (só com `feature_cara_nova_cliente` e o visual v2).
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      CaraNovaCliente(builder: _construir);
+
+  Widget _construir(BuildContext context) {
     final addressLine = context.select<CartStore, String>((store) {
       final street = store.dropoffStreet.trim();
       final city = store.dropoffCity.trim();
@@ -454,30 +460,59 @@ class _ClientHomeScreenState extends State<ClientHomeScreen>
                   userId: authStore.userId),
             ).isNotEmpty);
 
+    final caraNova = context.tema.ehCaraNova;
+    void pesquisar() {
+      _navigateWithAddressGuard(() {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => const GlobalSearchScreen(),
+          ),
+        );
+      });
+    }
+
+    final acoes = <Widget>[
+      // Alternador de idioma (2026-09-01) — primeiro dos actions para
+      // ficar bem à vista de quem não lê português. Vale para a app
+      // toda, não só para esta tela.
+      const LanguageToggle(),
+      // BUG 4 (Fase 6 / 2026-04-30): NotificationBell agora visível.
+      const NotificationBell(),
+      IconButton(
+        icon: Icon(Icons.swap_horiz, color: context.tema.sobreBarraTopo),
+        tooltip: 'Mudar modo'.tr,
+        onPressed: _handleTestMode,
+      ),
+    ];
+    // Cara nova: a linha do tempo na Guarda só com a página viva a tê-lo.
+    final cartaoTempo = _inicioVivo.ligado ? _inicioVivo.cartaoDoTempo : null;
+
     return Scaffold(
       backgroundColor: context.tema.fundo,
       floatingActionButton: const BoraClientFabs(),
       body: Column(
         children: [
+          if (caraNova)
+            // Mesmo sítio e mesmos botões: morada, idioma, sino, mudar modo e
+            // a pesquisa por cima das categorias — só mais bonito.
+            CabecalhoInicioCaraNova(
+              morada: addressLine,
+              onMorada: _openAddressPicker,
+              saudacao: firstName,
+              linhaTempo: cartaoTempo?.titulo,
+              subLinha: cartaoTempo?.subtitulo ?? 'O que precisas hoje?'.tr,
+              dicaPesquisa: 'O que queres pedir hoje?'.tr,
+              onPesquisar: pesquisar,
+              acoes: acoes,
+            )
+          else
           BoraAppBar(
             title: firstName,
             // A saudação pela hora é mais comprida do que o "Olá, …".
             titleMaxLines: _inicioVivo.ligado ? 2 : null,
             subtitle: 'O que precisas hoje?'.tr,
-            actions: [
-              // Alternador de idioma (2026-09-01) — primeiro dos actions para
-              // ficar bem à vista de quem não lê português. Vale para a app
-              // toda, não só para esta tela.
-              const LanguageToggle(),
-              // BUG 4 (Fase 6 / 2026-04-30): NotificationBell agora visível.
-              const NotificationBell(),
-              IconButton(
-                icon: Icon(Icons.swap_horiz,
-                    color: context.tema.sobreBarraTopo),
-                tooltip: 'Mudar modo'.tr,
-                onPressed: _handleTestMode,
-              ),
-            ],
+            actions: acoes,
           ),
           Expanded(
             child: SingleChildScrollView(
@@ -494,6 +529,8 @@ class _ClientHomeScreenState extends State<ClientHomeScreen>
                   // [Web 07/10/2026] Só no navegador e só até a permissão
                   // estar dada: regista o token em client_push_tokens.
                   const WebPushCard(role: 'client'),
+                  // Cara nova: a morada e a pesquisa estão no cabeçalho verde.
+                  if (!caraNova) ...[
                   BoraAddressBar(
                     label: 'Entrega em'.tr,
                     address: addressLine,
@@ -507,17 +544,9 @@ class _ClientHomeScreenState extends State<ClientHomeScreen>
                     // A LUPA ACHA TUDO (05/10): lojas de todas as secções e
                     // produtos — antes abria a lista de restaurantes, que só
                     // filtrava restaurantes pelo nome.
-                    onTap: () {
-                      _navigateWithAddressGuard(() {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => const GlobalSearchScreen(),
-                          ),
-                        );
-                      });
-                    },
+                    onTap: pesquisar,
                   ),
+                  ],
                   // Amigo Bora (08/11/2026): a entrada ÚNICA do assistente —
                   // "Ajuda-me a escolher" junto à pesquisa (o botão flutuante
                   // do assistente saiu). Some com o assistente desligado.
@@ -575,6 +604,10 @@ class _ClientHomeScreenState extends State<ClientHomeScreen>
         return [
           _buildCategoryGrid(context),
           const SizedBox(height: Spacing.lg),
+          // Cara nova (07/12/2026): "Chega a horas ou ganhas 1 €" logo a
+          // seguir às categorias. Só com os tempos justos e a garantia de
+          // pontualidade ligados (B15); sem eles não ocupa espaço.
+          if (context.tema.ehCaraNova) const FaixaGarantiaPontualidade(),
         ];
       case SeccaoInicio.receita:
         // Bora Todo Dia (15/10): receita do dia; some sozinha se o

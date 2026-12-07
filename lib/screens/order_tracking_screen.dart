@@ -68,6 +68,7 @@ import '../utils/conta_curta_dinheiro.dart';
 import '../utils/euros.dart';
 import '../config/bora_tema.dart';
 import '../widgets/promessa_entrega_widgets.dart';
+import '../widgets/cara_nova/cara_nova.dart';
 
 class OrderTrackingScreen extends StatefulWidget {
   const OrderTrackingScreen({super.key, required this.order});
@@ -404,8 +405,13 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
     }
   }
 
+  // 07/12/2026 (fecho-tudo, bloco A): a cara nova do cliente pendura-se por
+  // cima do ecrã de sempre (só com `feature_cara_nova_cliente` e o visual v2).
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      CaraNovaCliente(builder: _construir);
+
+  Widget _construir(BuildContext context) {
     final orderStore = context.watch<OrderStore>();
     // PERFORMANCE: read DriverStore (no full subscription) and use a scoped
     // selector below to react ONLY to the assigned driver's location. Without
@@ -1911,6 +1917,9 @@ class _EtaBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final isClose = status == OrderStatus.pickedUp ||
         status == OrderStatus.onTheWay;
+    // Cara nova (07/12/2026): a hora de chegada em letra grande ("Chega às
+    // 12:41") e a frase do estado por baixo. Os mesmos dados de sempre.
+    if (context.tema.ehCaraNova) return _caraNova(context, isClose);
     final accent = isClose ? Colors.green.shade600 : context.tema.avisoVivo;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -1957,6 +1966,51 @@ class _EtaBadge extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _caraNova(BuildContext context, bool isClose) {
+    final t = context.tema;
+    final hora = chegaAs;
+    final String titulo;
+    if (hora != null && label.startsWith('Chega em')) {
+      final l = hora.toLisboa();
+      titulo = 'Chega às {0}'.trArgs([
+        '${l.hour.toString().padLeft(2, '0')}:${l.minute.toString().padLeft(2, '0')}'
+      ]);
+    } else {
+      titulo = label;
+    }
+    final sub = _subLabel(status);
+    return Column(
+      key: const Key('cara_nova_eta'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (isClose)
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: t.sucessoTexto,
+            ),
+          ),
+        Text(
+          titulo,
+          style: TextStyle(
+            fontFamily: t.letraTitulos,
+            fontSize: 30,
+            height: 1.1,
+            fontWeight: FontWeight.w700,
+            color: t.texto,
+          ),
+        ),
+        if (sub.isNotEmpty) ...[
+          const SizedBox(height: 4),
+          Text(sub,
+              style: TextStyle(fontSize: 14, color: t.textoSecundario)),
+        ],
+      ],
     );
   }
 

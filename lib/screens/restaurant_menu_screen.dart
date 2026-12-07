@@ -55,6 +55,7 @@ import '../config/bora_tema.dart';
 import '../utils/promessa_entrega.dart';
 import '../widgets/promessa_entrega_widgets.dart';
 import '../widgets/bora/aviso_dia_especial.dart';
+import '../widgets/cara_nova/cara_nova.dart';
 
 class RestaurantMenuScreen extends StatefulWidget {
   final Restaurant restaurant;
@@ -495,10 +496,16 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen>
   }
 
   @override
-  Widget build(BuildContext context) {
+  // 07/12/2026 (fecho-tudo, bloco A): a cara nova do cliente pendura-se por
+  // cima do ecrã de sempre (só com `feature_cara_nova_cliente` e o visual v2).
+  Widget build(BuildContext context) =>
+      CaraNovaCliente(builder: _construir);
+
+  Widget _construir(BuildContext context) {
     final cart = context.watch<CartStore>();
     final favorites = context.watch<FavoriteStore>();
     final restaurantStore = context.watch<RestaurantStore>();
+    final caraNova = context.tema.ehCaraNova;
 
     final products = restaurantStore.partnerProductsForRestaurant(
       widget.restaurantId,
@@ -512,14 +519,18 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen>
       appBar: AppBar(
         title: Text(
           widget.restaurant.name,
-          style: const TextStyle(fontWeight: FontWeight.bold),
+          style: comLetraDeTitulo(
+              context, const TextStyle(fontWeight: FontWeight.bold)),
         ),
         backgroundColor: context.tema.barraTopo,
         foregroundColor: context.tema.sobreBarraTopo,
         elevation: 0,
-        flexibleSpace: const DecoratedBox(
-          decoration: BoxDecoration(gradient: AppColors.headerGradient),
-        ),
+        // Cara nova: a barra é o verde escuro liso do tema (sem o gradiente).
+        flexibleSpace: caraNova
+            ? null
+            : const DecoratedBox(
+                decoration: BoxDecoration(gradient: AppColors.headerGradient),
+              ),
         actions: [
           IconButton(
             // nota-90 B0.1: rótulo para o leitor de ecrã (TalkBack/VoiceOver).
@@ -852,7 +863,19 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen>
               top: false,
               minimum: const EdgeInsets.fromLTRB(
                   Spacing.lg, Spacing.sm, Spacing.lg, Spacing.lg),
-              child: BoraPrimaryButton(
+              // Cara nova: "Ver carrinho" é o botão principal da loja, o
+              // ÚNICO laranja do ecrã. O mesmo botão, no mesmo sítio.
+              child: caraNova
+                  ? BoraAccentButton(
+                      key: const Key('loja_ver_carrinho'),
+                      label: 'Ver carrinho · {0} €'.trArgs([cart.total.toStringAsFixed(2).replaceAll('.', ',')]),
+                      icon: Icons.shopping_cart,
+                      onPressed: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => const CartScreen()),
+                      ),
+                    )
+                  : BoraPrimaryButton(
                 label: 'Ver carrinho · {0} €'.trArgs([cart.total.toStringAsFixed(2).replaceAll('.', ',')]),
                 icon: Icons.shopping_cart,
                 onPressed: () => Navigator.push(
@@ -891,14 +914,20 @@ class _CartBadgeAction extends StatelessWidget {
             top: 8,
             right: 8,
             child: IgnorePointer(
+              // Cara nova: o laranja fica só no botão principal; o número do
+              // carrinho passa a branco com letra verde.
               child: CircleAvatar(
                 radius: 8,
-                backgroundColor: context.tema.destaque,
+                backgroundColor: context.tema.ehCaraNova
+                    ? context.tema.sobreBarraTopo
+                    : context.tema.destaque,
                 child: Text(
                   '$totalItems',
                   style: TextStyle(
                     fontSize: 10,
-                    color: context.tema.sobreDestaque,
+                    color: context.tema.ehCaraNova
+                        ? context.tema.barraTopo
+                        : context.tema.sobreDestaque,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -1023,14 +1052,80 @@ class _StoreHeader extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Text(
             name,
-            style: TextStyle(
-              fontSize: 22,
-              fontWeight: FontWeight.w800,
-              color: context.tema.tintaForte,
+            style: comLetraDeTitulo(
+              context,
+              TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.w800,
+                color: context.tema.tintaForte,
+              ),
             ),
           ),
         ),
         const SizedBox(height: 6),
+        if (context.tema.ehCaraNova)
+          // Cara nova: Nota · Chega · Entrega em três caixinhas e, com o
+          // pedido em grupo ligado, "Pedir em grupo com amigos". Os valores
+          // são os mesmos de sempre (mesma nota, mesma promessa, mesma taxa).
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Column(
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: CaixaMetricaLoja(
+                        rotulo: 'Nota'.tr,
+                        valor: rating != null && model != null
+                            ? FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: NotaLojaAvaliacoes(
+                                  restaurantId: model!.id,
+                                  restaurantName: name,
+                                  media: rating,
+                                  total: model!.ratingsCount,
+                                ),
+                              )
+                            : const Text('—'),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: CaixaMetricaLoja(
+                        rotulo: 'Chega'.tr,
+                        valor: Text(
+                          (model?.fechadaParaCliente ?? false)
+                              ? model!.faixaFechada
+                              : promessa != null
+                                  ? textoPromessa(promessa.deMin,
+                                      promessa.ateMin, DateTime.now())
+                                  : window != null
+                                      ? '{0}-{1} min'
+                                          .trArgs([window.$1, window.$2])
+                                      : '—',
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: CaixaMetricaLoja(
+                        rotulo: 'Entrega'.tr,
+                        valor: Text(fee != null ? eur(fee) : '—'),
+                      ),
+                    ),
+                  ],
+                ),
+                if (model != null)
+                  BotaoPedirEmGrupoLoja(
+                    restaurantId: model!.id,
+                    lojaNome: name,
+                  ),
+              ],
+            ),
+          )
+        else
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Wrap(
@@ -1240,10 +1335,13 @@ class _MenuSection extends StatelessWidget {
                   title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 16.5,
-                    fontWeight: FontWeight.w800,
-                    color: context.tema.tintaForte,
+                  style: comLetraDeTitulo(
+                    context,
+                    TextStyle(
+                      fontSize: 16.5,
+                      fontWeight: FontWeight.w800,
+                      color: context.tema.tintaForte,
+                    ),
                   ),
                 ),
               ),

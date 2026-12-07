@@ -235,9 +235,18 @@ Map<String, Object?> _sessao() {
 http.Response _ok(http.Request req, Object? corpo) =>
     http.Response(jsonEncode(corpo), 200, headers: _json, request: req);
 
+/// Respostas a mais do servidor de brincar, por fim do caminho (ex.:
+/// `'/rpc/get_user_tokens': 640`). Vazio por omissão: os ecrãs da B0.1 veem
+/// exatamente o mesmo servidor de sempre. Quem a enche limpa-a no fim
+/// (07/12/2026, fecho-tudo bloco A: cara nova do cliente).
+final Map<String, Object?> respostasExtraB01 = <String, Object?>{};
+
 Future<http.Response> _servidor(http.Request req) async {
   final caminho = req.url.path;
   final consulta = Uri.decodeFull(req.url.query);
+  for (final extra in respostasExtraB01.entries) {
+    if (caminho.endsWith(extra.key)) return _ok(req, extra.value);
+  }
   if (caminho.endsWith('/auth/v1/token')) return _ok(req, _sessao());
   if (caminho.endsWith('/auth/v1/user')) return _ok(req, _utilizador());
   final querUmaLinha = (req.headers['Accept'] ?? req.headers['accept'] ?? '')
@@ -446,11 +455,17 @@ Future<void> _servidorResponde(WidgetTester tester) async {
 /// Devolve os erros apanhados durante a montagem (lista vazia = limpo). Não
 /// rebenta aqui: quem chama decide (a foto "antes" e a "depois" passam pelo
 /// mesmíssimo caminho, por isso comparam-se).
+///
+/// [prefixo] muda o começo do nome da foto (por omissão `nota90_b01_`) e
+/// [depoisDaFoto], se vier, corre com o ecrã ainda montado, logo a seguir à
+/// foto — é aí que um teste confere o que está no ecrã (07/12/2026).
 Future<List<Object>> fotografaEcraB01(
   WidgetTester tester, {
   required EcraB01 ecra,
   required ThemeData tema,
   required String sufixo,
+  String prefixo = 'nota90_b01_',
+  Future<void> Function(WidgetTester tester)? depoisDaFoto,
 }) async {
   tester.view.physicalSize = kEcra;
   tester.view.devicePixelRatio = 1.0;
@@ -523,13 +538,17 @@ Future<List<Object>> fotografaEcraB01(
 
   final boundary =
       _chaveFoto.currentContext!.findRenderObject() as RenderRepaintBoundary;
-  final ficheiro = File('$kPastaFotos/nota90_b01_${ecra.nome}_$sufixo.png');
+  final ficheiro = File('$kPastaFotos/$prefixo${ecra.nome}_$sufixo.png');
   await tester.runAsync(() async {
     final image = await boundary.toImage();
     final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
     if (!ficheiro.parent.existsSync()) ficheiro.parent.createSync(recursive: true);
     ficheiro.writeAsBytesSync(bytes!.buffer.asUint8List());
   });
+  if (depoisDaFoto != null) {
+    await depoisDaFoto(tester);
+    apanha();
+  }
 
   // Desmonta e deixa correr o que ficou agendado (temporizadores das lojas,
   // do carrinho e do mapa), como fazem os outros testes que montam estes ecrãs.

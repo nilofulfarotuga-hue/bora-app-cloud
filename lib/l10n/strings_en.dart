@@ -11493,4 +11493,17 @@ const Map<String, String> kStringsEn = <String, String>{
   // 07/12/2026 acerto-compra-mercado
   'Total final':
       'Final total',
+  // 07/12/2026 (fecho-tudo, bloco A): cara nova da app do cliente.
+  'Só na Guarda':
+      'Only in Guarda',
+  'Chega a horas ou ganhas {0}.':
+      'On time or you get {0}.',
+  'Nas lojas com hora prometida: se o pedido chegar mais de {0} min depois, damos-te {1} tokens.':
+      'At stores with a promised time: if your order arrives more than {0} min late, we give you {1} tokens.',
+  'Pedir em grupo com amigos':
+      'Order as a group with friends',
+  'Prometido. Atraso de mais de {0} min dá tokens.':
+      'Promised. More than {0} min late earns you tokens.',
+  'Chega':
+      'Arrives',
 };

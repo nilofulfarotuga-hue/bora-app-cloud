@@ -65,7 +65,8 @@ SAUDACAO = ("Olá, está a falar com a assistente virtual da Bora. "
             "A chamada é gravada para qualidade. Em que posso ajudar?")
 NAO_GRAVAR = re.compile(r"n[aã]o (quero|aceito).{0,20}grava|sem grava|n[aã]o grave", re.I)
 # 07/12/2026 (missão hermes-vps-e-voz-saida): chamadas de SAÍDA. A Bora liga e diz logo quem é e porquê.
-SAIDA_ABERTURA = "Olá, fala a assistente virtual da Bora. A chamada é gravada. {motivo}"
+SAIDA_ABERTURA_1 = "Olá, fala a assistente virtual da Bora."
+SAIDA_ABERTURA = SAIDA_ABERTURA_1 + " A chamada é gravada. {motivo}"
 NOTA_SAIDA = ("[Nota da central: esta chamada foi feita PELA Bora (chamada de saída), não foi a pessoa que ligou. "
               "Liguei para {quem}. Motivo: {motivo} A pessoa já ouviu: «{abertura}». Agora ouves a resposta dela e "
               "tratas só deste assunto, em frases curtas. Quando ela confirmar que vai ver ou tratar, agradeces e "
@@ -253,38 +254,127 @@ async def edge_rapido(texto: str, v: str) -> bytes:
             t.cancel()
 
 
-async def falar_pcm(texto: str, voz: str) -> bytes:
-    """Voz: Google TTS se houver chave; senão edge-tts (pt-PT). Cada tentativa tem TTS_TIMEOUT_S no
-    máximo (a Microsoft falha ao acaso a partir da VPS e uma falha chegava a custar vários segundos).
-    Frases curtas ficam em cache."""
-    chave = f"{voz}|{texto}"
-    if chave in cache_tts:
-        return cache_tts[chave]
-    if _env("VOZ_MOTOR_VOZ") == "google" and _env("GEMINI_TTS_KEY"):
+# ─── Voz local gratuita: Piper na própria VPS (07/12/2026, continuação 3 da Claude.ai) ───────────────────────
+# Voz principal (o Danilo não quer pagar o Cloud TTS, 07/12 07:13): grátis, na própria VPS, sem chave nenhuma.
+# Piper (offline, CPU) com a voz pt_PT "tugão" (dados CC0) — a única voz de Portugal do Piper, masculina —
+# passada a registo feminino no ffmpeg (tom +40 %, timbre +18 %). Medido na VPS: ~1 s por frase curta.
+LOCAL_MODELO = _env("VOZ_LOCAL_MODELO", "/vozes/pt_PT-tugao-medium.onnx")
+LOCAL_FILTRO = _env("VOZ_LOCAL_FILTRO", "asetrate={r118},aresample={r},atempo=0.847,"
+                                         "rubberband=pitch=1.4:formant=preserved,aresample=8000")
+LOCAL = {"voz": None, "pausa": 0.0}
+LOCAL_TRINCO = asyncio.Lock()        # 1 CPU: uma frase de cada vez
+
+
+def local_ativo() -> bool:
+    return os.path.isfile(LOCAL_MODELO) and LOCAL["pausa"] <= time.monotonic()
+
+
+def _local_sintetizar(texto: str) -> tuple[bytes, int]:
+    if LOCAL["voz"] is None:
+        from piper import PiperVoice  # carregado só quando é preciso (~2 s a primeira vez)
+        LOCAL["voz"] = PiperVoice.load(LOCAL_MODELO)
+        LOG.info("voz local carregada: %s", os.path.basename(LOCAL_MODELO))
+    v = LOCAL["voz"]
+    return b"".join(c.audio_int16_bytes for c in v.synthesize(texto)), v.config.sample_rate
+
+
+async def local_pcm(texto: str) -> bytes:
+    async with LOCAL_TRINCO:
+        cru, taxa = await asyncio.to_thread(_local_sintetizar, texto)
+    filtro = LOCAL_FILTRO.format(r=taxa, r118=int(taxa * 1.18))
+    p = await asyncio.create_subprocess_exec(
+        "ffmpeg", "-loglevel", "error", "-f", "s16le", "-ar", str(taxa), "-ac", "1", "-i", "pipe:0",
+        "-af", filtro, "-f", "s16le", "-ac", "1", "pipe:1",
+        stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE)
+    pcm, _ = await p.communicate(cru)
+    if not pcm:
+        raise RuntimeError("voz local sem áudio")
+    return pcm
+
+
+# ─── Escolha da voz (07/12/2026): voz local → Gemini (se tiver crédito) → Microsoft ────────────────────────────────
+# A MESMA voz do princípio ao fim da chamada: a 1.ª frase de cada chamada fixa o motor (MOTOR_CHAMADA, por
+# chamada) e as seguintes usam esse; só se ele falhar se passa ao seguinte (antes isso do que silêncio).
+# A cache guarda cada frase por motor, para nunca misturar vozes.
+import contextvars  # noqa: E402
+
+MOTOR_CHAMADA: contextvars.ContextVar = contextvars.ContextVar("motor_chamada", default=None)
+
+
+def _gemini_livre() -> bool:
+    if not (_env("VOZ_MOTOR_VOZ") == "google" and _env("GEMINI_TTS_KEY")):
+        return False
+    agora = time.monotonic()
+    return any(GEMINI_PAUSA.get(m, 0) <= agora for m in GEMINI_MODELOS)
+
+
+def motores_voz() -> list[str]:
+    ordem = []
+    if local_ativo():
+        ordem.append("local")
+    if _gemini_livre():
+        ordem.append("gemini")
+    ordem.append("microsoft")
+    fixo = MOTOR_CHAMADA.get()
+    if fixo in ordem:
+        ordem.remove(fixo)
+        ordem.insert(0, fixo)
+    return ordem
+
+
+def motor_da_voz() -> str:
+    return MOTOR_CHAMADA.get() or motores_voz()[0]
+
+
+def em_cache(voz: str, texto: str) -> bytes | None:
+    """Som já feito desta frase com a voz desta chamada (ou com a principal, se a chamada ainda não fixou)."""
+    return cache_tts.get(f"{motor_da_voz()}|{voz}|{texto}")
+
+
+async def _sintetizar(motor: str, texto: str, voz: str) -> bytes:
+    if motor == "gemini":
         agora = time.monotonic()
-        livres = [m for m in GEMINI_MODELOS if GEMINI_PAUSA.get(m, 0) <= agora]
-        for modelo in livres[:3]:
+        for modelo in [m for m in GEMINI_MODELOS if GEMINI_PAUSA.get(m, 0) <= agora][:3]:
             try:
-                pcm = await asyncio.wait_for(gemini_pcm(texto, modelo), 4 + len(texto) / 40)
-                if len(texto) < 200:
-                    cache_tts[chave] = pcm
-                return pcm
+                return await asyncio.wait_for(gemini_pcm(texto, modelo), 4 + len(texto) / 40)
             except Exception as e:  # noqa: BLE001 — passa logo ao modelo seguinte (mesma voz)
                 quota = "429" in str(e)
-                GEMINI_PAUSA[modelo] = time.monotonic() + (60 if quota else 5 if isinstance(e, asyncio.TimeoutError) else 300)
-                LOG.warning("voz Google %s falhou (%s)", modelo, "quota do minuto" if quota else repr(e)[:120])
-    if _env("GOOGLE_TTS_KEY"):
+                sem_credito = " 402 " in f" {e} "   # pré-pago esgotado: não vale a pena tentar a cada chamada
+                GEMINI_PAUSA[modelo] = time.monotonic() + (
+                    60 if quota else 1800 if sem_credito else 5 if isinstance(e, asyncio.TimeoutError) else 300)
+                LOG.warning("voz Google %s falhou (%s)", modelo,
+                            "quota do minuto" if quota else "sem crédito, 30 min de lado" if sem_credito else repr(e)[:120])
+        raise RuntimeError("gemini tts sem modelo que responda")
+    if motor == "local":
         try:
-            pcm = await google_pcm(texto)
+            return await asyncio.wait_for(local_pcm(texto), 6 + len(texto) / 25)
+        except Exception:
+            LOCAL["pausa"] = time.monotonic() + 30
+            raise
+    return await microsoft_pcm(texto, voz)
+
+
+async def falar_pcm(texto: str, voz: str) -> bytes:
+    """Faz o som de uma frase com a voz desta chamada (ver acima). Frases curtas ficam em cache por motor."""
+    ultimo: Exception | None = None
+    for motor in motores_voz():
+        chave = f"{motor}|{voz}|{texto}"
+        if chave in cache_tts:
+            pcm = cache_tts[chave]
+        else:
+            try:
+                pcm = await _sintetizar(motor, texto, voz)
+            except Exception as e:  # noqa: BLE001 — passa ao motor seguinte
+                ultimo = e
+                continue
             if len(texto) < 200:
                 cache_tts[chave] = pcm
-            return pcm
-        except Exception as e:  # noqa: BLE001 — cai para o edge-tts
-            LOG.warning("google tts falhou: %s", e)
-    pcm = await microsoft_pcm(texto, voz)
-    if len(texto) < 200:
-        cache_tts[chave] = pcm
-    return pcm
+        if MOTOR_CHAMADA.get() is None:
+            MOTOR_CHAMADA.set(motor)
+        elif MOTOR_CHAMADA.get() != motor:
+            LOG.warning("voz da chamada (%s) falhou: esta frase saiu com %s", MOTOR_CHAMADA.get(), motor)
+        return pcm
+    raise RuntimeError(f"voz sem áudio em nenhum motor: {ultimo!r}"[:300])
 
 
 # ─── Voz em fluxo (27/11/2026, "ainda tá demorando") ─────────────────────────────────────────────────────
@@ -363,7 +453,7 @@ async def falar_fluxo(frase: str, voz: str, saida: asyncio.Queue):
             try:
                 pcm = await asyncio.wait_for(gemini_fluxo(frase, modelo, saida), 6 + len(frase) / 30)
                 if len(frase) < 200:
-                    cache_tts[f"{voz}|{frase}"] = pcm
+                    cache_tts[f"gemini|{voz}|{frase}"] = pcm
                 return
             except SemSomAinda as e:
                 quota = "429" in str(e)
@@ -576,7 +666,8 @@ async def pipeline_voz(fila_txt: asyncio.Queue, fila_audio: asyncio.Queue, voz: 
                 if not frase.strip():
                     continue                        # era só "Certo.": a ponte já o disse
         primeira = False
-        if f"{voz}|{frase}" in cache_tts or not (_env("VOZ_MOTOR_VOZ") == "google" and _env("GEMINI_TTS_KEY")):
+        # A frase faz-se inteira com a voz desta chamada; o fluxo da Gemini só se usa quando ela é a voz em serviço.
+        if em_cache(voz, frase) is not None or motor_da_voz() != "gemini":
             try:
                 pcm = await falar_pcm(frase, voz)
             except Exception as e:  # noqa: BLE001 — uma frase sem voz não derruba a chamada
@@ -629,6 +720,7 @@ async def tocar_fila(ch: "Chamada", fila_audio: asyncio.Queue) -> tuple[bool, st
 class Chamada:
     def __init__(self, leitor: asyncio.StreamReader, escritor: asyncio.StreamWriter):
         self.r, self.w = leitor, escritor
+        self.t0 = time.monotonic()         # a chamada chegou à central (para medir a 1.ª voz)
         self.audio_entrada: asyncio.Queue[bytes] = asyncio.Queue()
         self.gravacao = bytearray()        # linha do tempo da chamada (quem fala, por ordem)
         self.aberta = True
@@ -740,6 +832,13 @@ async def atender(leitor: asyncio.StreamReader, escritor: asyncio.StreamWriter):
         if telefone.startswith("saida:"):
             _, sid, num = (telefone.split(":", 2) + ["", ""])[:3]
             saida, telefone = {"id": sid}, num
+        # Prova de ENTRADA pelo canal local (dialplan entrada-teste, 07/12/2026): nasce marcada como teste,
+        # para não mandar o aviso urgente de "chamada" para o telemóvel do admin.
+        teste = telefone.startswith("teste:")
+        if teste:
+            telefone = telefone.split(":", 1)[1]
+        if saida is not None and not saida["id"]:     # saída sem linha da fila = ensaio: nunca conta como real
+            saida, teste = None, True
         cfg = await edge("voz-ferramentas", "config", {})
         defs = cfg.get("definicoes", {})
         voz = defs.get("voz_voz") or "pt-PT-RaquelNeural"
@@ -754,7 +853,7 @@ async def atender(leitor: asyncio.StreamReader, escritor: asyncio.StreamWriter):
                                                                "erro": "linha ocupada quando atenderam"})
             return
         async with linhas:
-            await conversa(ch, uid, telefone, cfg, voz, defs, saida)
+            await conversa(ch, uid, telefone, cfg, voz, defs, saida, teste)
     except Exception:
         LOG.exception("chamada falhou")
     finally:
@@ -766,29 +865,26 @@ async def atender(leitor: asyncio.StreamReader, escritor: asyncio.StreamWriter):
             pass
 
 
-async def conversa(ch: Chamada, uid: str, telefone: str, cfg: dict, voz: str, defs: dict, saida: dict | None = None):
+async def conversa(ch: Chamada, uid: str, telefone: str, cfg: dict, voz: str, defs: dict, saida: dict | None = None,
+                   teste: bool = False):
     # Enquanto a saudação toca, o cérebro põe o prompt na cache do Claude: a 1.ª resposta sai mais cedo.
     asyncio.create_task(edge("voz-cerebro", "aquecer", {}, timeout=20))
-    pedido_abrir = {"telefone": telefone, "sip_call_id": uid, "motor": cfg.get("motor")}
+    pedido_abrir = {"telefone": telefone, "sip_call_id": uid, "motor": cfg.get("motor"), "teste": teste}
     if saida:
         pedido_abrir["saida_id"] = saida["id"]
-    ab = await edge("voz-ferramentas", "abrir", pedido_abrir)
-    cid, quem, pedidos = ab.get("chamada_id"), ab.get("quem", {}), ab.get("pedidos", [])
+    # 07/12/2026: a chamada regista-se no servidor ENQUANTO a 1.ª frase já toca (antes esperava ~1 s calada).
+    t_abrir = asyncio.create_task(edge("voz-ferramentas", "abrir", pedido_abrir))
     saudacao = defs.get("voz_saudacao") or SAUDACAO
     nota_saida = ""
-    if saida:
-        info = ab.get("saida") or {}
-        motivo = (info.get("motivo") or "Temos um assunto da Bora para tratar consigo.").strip()
-        saudacao = SAIDA_ABERTURA.format(motivo=motivo)
-        alvo = f"{info.get('papel') or 'contacto'} {info.get('nome') or ''}".strip()
-        nota_saida = NOTA_SAIDA.format(quem=alvo, motivo=motivo, abertura=saudacao)
-        LOG.info("chamada de saída %s atendida (%s)", saida["id"], alvo)
     t_inicio = time.monotonic()
     if saida:
         # Numa chamada de saída a Bora fala primeiro: sem voz não há chamada (fica registado, não fica pendurada).
+        # 1.ª frase fixa (já em cache) toca logo; o resto (aviso de gravação + motivo) prepara-se enquanto toca.
         try:
-            pcm_abertura = await falar_pcm(saudacao, voz)
+            pcm_abertura = await falar_pcm(SAIDA_ABERTURA_1, voz)
         except Exception as e:  # noqa: BLE001
+            ab = await t_abrir
+            cid = ab.get("chamada_id")
             LOG.warning("saída %s sem voz para a abertura: %s", saida["id"], e)
             await edge("voz-ferramentas", "fechar", {"chamada_id": cid, "estado": "erro", "custo_usd": 0,
                                                      "resumo": "Chamada de saída atendida mas sem voz (TTS falhou).",
@@ -796,9 +892,33 @@ async def conversa(ch: Chamada, uid: str, telefone: str, cfg: dict, voz: str, de
             await edge("voz-ferramentas", "saida_estado", {"id": saida["id"], "estado": "falhou",
                                                            "erro": f"sem voz: {e}"[:300], "chamada_id": cid})
             return
-        await ch.tocar(pcm_abertura)
+        LOG.info("saída %s: 1.ª voz da abertura pronta %d ms depois de a chamada chegar à central (motor %s)",
+                 saida["id"], int((time.monotonic() - ch.t0) * 1000), MOTOR_CHAMADA.get())
+        a_tocar = asyncio.create_task(ch.tocar(pcm_abertura, interrompivel=False))
+        ab = await t_abrir
+        info = ab.get("saida") or {}
+        motivo = (info.get("motivo") or "Temos um assunto da Bora para tratar consigo.").strip()
+        saudacao = SAIDA_ABERTURA.format(motivo=motivo)
+        alvo = f"{info.get('papel') or 'contacto'} {info.get('nome') or ''}".strip()
+        nota_saida = NOTA_SAIDA.format(quem=alvo, motivo=motivo, abertura=saudacao)
+        LOG.info("chamada de saída %s atendida (%s)", saida["id"], alvo)
+        resto_ab = frases(saudacao[len(SAIDA_ABERTURA_1):].strip())
+        seguinte = asyncio.create_task(falar_pcm(resto_ab[0], voz)) if resto_ab else None
+        await a_tocar
+        if seguinte is not None:
+            try:
+                await ch.tocar(await seguinte, interrompivel=False)       # "A chamada é gravada."
+            except Exception as e:  # noqa: BLE001
+                LOG.warning("abertura: frase sem voz: %s", e)
+            if len(resto_ab) > 1:
+                await falar(ch, " ".join(resto_ab[1:]), voz)             # o motivo (pode ser interrompido)
     else:
-        await ch.tocar(await falar_pcm(saudacao, voz))
+        pcm_saudacao = await falar_pcm(saudacao, voz)
+        LOG.info("entrada: saudação pronta %d ms depois de a chamada chegar à central (motor %s)",
+                 int((time.monotonic() - ch.t0) * 1000), MOTOR_CHAMADA.get())
+        await ch.tocar(pcm_saudacao)
+        ab = await t_abrir
+    cid, quem, pedidos = ab.get("chamada_id"), ab.get("quem", {}), ab.get("pedidos", [])
     await edge("voz-ferramentas", "fala", {"chamada_id": cid, "quem": "atendente", "texto": saudacao, "ms": 0})
 
     mensagens, falas = [], [{"quem": "atendente", "texto": saudacao}]
@@ -856,7 +976,7 @@ async def conversa(ch: Chamada, uid: str, telefone: str, cfg: dict, voz: str, de
             "mensagens": mensagens, "custo_acumulado_usd": custo}, fila_txt))
         t_voz = asyncio.create_task(pipeline_voz(fila_txt, fila_audio, voz, t_ponte))
         ponte, t_ponte_som = (await t_ponte) if t_ponte else "", 0.0
-        som_ponte = cache_tts.get(f"{voz}|{ponte}") if ponte else None
+        som_ponte = em_cache(voz, ponte) if ponte else None
         if ponte and not som_ponte:
             ponte = ""                        # sem som em cache não se espera pela voz: segue sem ponte
         if ponte:
@@ -1058,6 +1178,7 @@ async def aquecer_frases():
     except Exception as e:  # noqa: BLE001
         LOG.warning("sem definições para aquecer: %s", e)
     frases.insert(0, SAUDACAO)
+    frases[1:1] = [SAIDA_ABERTURA_1, "A chamada é gravada."]   # abertura das chamadas de saída (07/12/2026)
     frases.extend(PONTES)
     for f in frases:
         try:

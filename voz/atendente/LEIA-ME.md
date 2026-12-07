@@ -70,7 +70,25 @@ Prova sem telefone (canal Local, faz de pessoa com `asterisk/sons/pessoa-teste.w
 teste na fila em estado `a_ligar` e, na central,
 `central.ami_originate('Local/pessoa@saida-teste', {'SAIDA_ID': '<id>', 'SAIDA_NUM': '351937501673'})`.
 
+## Voz (07/12/2026): voz local grátis como principal
+
+Ordem da voz: **voz local Piper** (grátis, na VPS) → Gemini TTS (se voltar a ter crédito; com 402 fica 30 min de
+lado) → Microsoft (último recurso). Sem Cloud TTS: o Danilo não quer pagar a voz (07/12 07:13). A 1.ª frase de
+cada chamada fixa o motor dessa chamada (a mesma voz do princípio ao fim); a cache guarda cada frase por motor.
+
+Voz local (07/12/2026): Piper 1.3 com `pt_PT-tugao-medium` (dados CC0; é a única voz de Portugal do Piper e é
+masculina) passada a registo feminino no ffmpeg (`VOZ_LOCAL_FILTRO`: tom ×1,4 e timbre ×1,18). O modelo vive em
+`vozes/` na VPS (fora do git; descarregar de huggingface.co/rhasspy/piper-voices, pt/pt_PT/tugão/medium) e
+monta-se em `/vozes`. ~1 s por frase curta; a central passou a 450 MB de memória. Medido 07/12: 1.ª voz da
+chamada de saída 857 ms e saudação de entrada 1,3 s depois de a chamada chegar à central.
+
 ## Provas
+
+- **Nunca** chamadas de teste para números reais (nem o 937 501 673): só pelo canal local na VPS, sem telefone.
+  Saída: linha de teste na fila em `a_ligar` e `central.ami_originate('Local/pessoa@saida-teste', {'SAIDA_ID': …,
+  'SAIDA_NUM': '351937501673'})`. Entrada: `central.ami_originate('Local/pessoa@saida-teste', {'TESTE': '1'},
+  contexto='entrada-teste', exten='351308812860')` — nasce marcada como teste e não manda o aviso urgente ao
+  telemóvel do admin (o contexto `entrada-zadarma` manda, porque conta como chamada real).
 
 - Texto (sem telefone): `node voz/atendente/simular_texto.mjs <ficheiro-com-a-senha> saida.json` — 10 casos.
 - Painel: admin → "Chamadas (atendente de voz)" (marcar "Mostrar testes").

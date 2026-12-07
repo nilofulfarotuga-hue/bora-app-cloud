@@ -1,5 +1,7 @@
 # Segredos da central de voz (conta SIP da Zadarma, senhas): só na VPS, nunca no git.
 segredos/
+segredos-central/
+vozes/
 .env
 # Gravação de prova gerada na VPS (prova de chamada de saída sem telefone).
 asterisk/sons/pessoa-teste.wav

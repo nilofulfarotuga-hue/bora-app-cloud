@@ -20,6 +20,7 @@ services:
     env_file: .env
     volumes:
       - voz-chamadores:/var/voz:ro
-    mem_limit: 220m
+      - ./vozes:/vozes:ro                     # voz local Piper pt_PT (descarregada na VPS, fora do git; 07/12/2026)
+    mem_limit: 450m                           # 220m -> 450m: a voz local (Piper + onnxruntime) ocupa ~150 MB
 volumes:
   voz-chamadores:

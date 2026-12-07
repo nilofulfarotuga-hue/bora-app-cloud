@@ -9,6 +9,7 @@ import '../services/estafeta_documentos_service.dart';
 import '../services/minha_conta.dart' show TextosFila;
 import '../utils/safe_image_picker.dart';
 import 'robo_documentos_estado.dart';
+import '../l10n/tr.dart';
 
 /// "Conta em análise": a lista do que falta, com um botão por item para tirar
 /// e enviar a foto (ou escrever o número) ali mesmo — sem refazer o cadastro.
@@ -64,12 +65,12 @@ class _EstafetaDocumentosEmFaltaState extends State<EstafetaDocumentosEmFalta> {
           children: [
             ListTile(
               leading: const Icon(Icons.camera_alt, color: AppColors.accent),
-              title: const Text('Tirar foto'),
+              title: Text('Tirar foto'.tr),
               onTap: () => Navigator.pop(ctx, ImageSource.camera),
             ),
             ListTile(
               leading: const Icon(Icons.photo_library, color: AppColors.accent),
-              title: const Text('Escolher da galeria'),
+              title: Text('Escolher da galeria'.tr),
               onTap: () => Navigator.pop(ctx, ImageSource.gallery),
             ),
           ],
@@ -90,7 +91,7 @@ class _EstafetaDocumentosEmFaltaState extends State<EstafetaDocumentosEmFalta> {
         imageQuality: 85,
       );
     } catch (_) {
-      _msg('Não foi possível abrir a câmara ou a galeria. Tenta de novo.');
+      _msg('Não foi possível abrir a câmara ou a galeria. Tenta de novo.'.tr);
       return;
     }
     if (ficheiro == null || !mounted) return;
@@ -103,14 +104,14 @@ class _EstafetaDocumentosEmFaltaState extends State<EstafetaDocumentosEmFalta> {
         rotulo: item.rotulo.toLowerCase(),
       );
       await EstafetaDocumentosService.gravar(item.chave, url);
-      _msg('${item.rotulo}: enviada. Obrigado!', ok: true);
+      _msg('{0}: enviada. Obrigado!'.trArgs([item.rotulo]), ok: true);
       await _carregar();
     } on FotoEnvioException catch (e) {
       _msg(e.mensagem);
     } on EstafetaDocumentoException catch (e) {
       _msg(e.mensagem);
     } catch (_) {
-      _msg('Não foi possível enviar. Verifica a ligação e tenta outra vez.');
+      _msg('Não foi possível enviar. Verifica a ligação e tenta outra vez.'.tr);
     } finally {
       if (mounted) setState(() => _aEnviar = null);
     }
@@ -135,11 +136,11 @@ class _EstafetaDocumentosEmFaltaState extends State<EstafetaDocumentosEmFalta> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancelar'),
+            child: Text('Cancelar'.tr),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, ctrl.text.trim()),
-            child: const Text('Enviar'),
+            child: Text('Enviar'.tr),
           ),
         ],
       ),
@@ -149,7 +150,7 @@ class _EstafetaDocumentosEmFaltaState extends State<EstafetaDocumentosEmFalta> {
     setState(() => _aEnviar = item.chave);
     try {
       await EstafetaDocumentosService.gravar(item.chave, valor);
-      _msg('${item.rotulo}: enviado. Obrigado!', ok: true);
+      _msg('{0}: enviado. Obrigado!'.trArgs([item.rotulo]), ok: true);
       await _carregar();
     } on EstafetaDocumentoException catch (e) {
       _msg(e.mensagem);
@@ -178,20 +179,20 @@ class _EstafetaDocumentosEmFaltaState extends State<EstafetaDocumentosEmFalta> {
       return FilledButton.icon(
         onPressed: ocupado ? null : () => _enviarFoto(item),
         icon: const Icon(Icons.camera_alt, size: 18),
-        label: const Text('Enviar foto'),
+        label: Text('Enviar foto'.tr),
         style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
       );
     }
     if (item.chave == 'document_number' || item.chave == 'license_plate') {
       return OutlinedButton(
         onPressed: ocupado ? null : () => _escreverTexto(item),
-        child: const Text('Escrever'),
+        child: Text('Escrever'.tr),
       );
     }
     if (item.chave == 'atividade') {
       return OutlinedButton(
         onPressed: ocupado ? null : _abrirComprovativo,
-        child: const Text('Enviar'),
+        child: Text('Enviar'.tr),
       );
     }
     return null; // IBAN: pelo Suporte
@@ -208,7 +209,7 @@ class _EstafetaDocumentosEmFaltaState extends State<EstafetaDocumentosEmFalta> {
           Expanded(
             child: Text(
               item.chave == 'iban'
-                  ? '${item.rotulo} — fala connosco no Suporte'
+                  ? '{0} — fala connosco no Suporte'.trArgs([item.rotulo])
                   : item.rotulo,
               style: const TextStyle(
                   color: Colors.red, fontWeight: FontWeight.w600),
@@ -223,14 +224,14 @@ class _EstafetaDocumentosEmFaltaState extends State<EstafetaDocumentosEmFalta> {
   /// O robô de documentos pediu este documento de novo: envia só aquele.
   Future<void> _reenviarCampo(String campo) async {
     final item = switch (campo) {
-      'drivers.registration_selfie_url' => const DocEmFalta(
-          chave: 'selfie', rotulo: 'Foto pessoal (selfie)', kindFoto: 'selfie'),
-      'drivers.document_photo_url' => const DocEmFalta(
-          chave: 'document', rotulo: 'Foto do documento', kindFoto: 'document'),
-      'drivers.vehicle_photo_url' => const DocEmFalta(
-          chave: 'vehicle', rotulo: 'Foto do veículo', kindFoto: 'vehicle'),
-      'drivers.vehicle_doc_url' => const DocEmFalta(
-          chave: 'vehicle_doc', rotulo: 'Documento do veículo', kindFoto: 'vehicle_doc'),
+      'drivers.registration_selfie_url' => DocEmFalta(
+          chave: 'selfie', rotulo: 'Foto pessoal (selfie)'.tr, kindFoto: 'selfie'),
+      'drivers.document_photo_url' => DocEmFalta(
+          chave: 'document', rotulo: 'Foto do documento'.tr, kindFoto: 'document'),
+      'drivers.vehicle_photo_url' => DocEmFalta(
+          chave: 'vehicle', rotulo: 'Foto do veículo'.tr, kindFoto: 'vehicle'),
+      'drivers.vehicle_doc_url' => DocEmFalta(
+          chave: 'vehicle_doc', rotulo: 'Documento do veículo'.tr, kindFoto: 'vehicle_doc'),
       _ => null,
     };
     if (item != null) {
@@ -293,9 +294,9 @@ class _EstafetaDocumentosEmFaltaState extends State<EstafetaDocumentosEmFalta> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Falta enviar',
-            style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+          Text(
+            'Falta enviar'.tr,
+            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
           ),
           const SizedBox(height: 4),
           // Missão m2 (08/11/2026): o texto fixo do que falta (o mesmo do

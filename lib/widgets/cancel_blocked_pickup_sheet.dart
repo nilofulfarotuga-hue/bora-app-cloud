@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../config/app_theme.dart';
+import '../l10n/tr.dart';
 
 // TODO: mover para configuração centralizada (env / remote config) em sessão futura.
 const String _supportPhone = '+351937501673';
@@ -29,10 +30,9 @@ class CancelBlockedPickupSheet extends StatelessWidget {
         await launchUrl(uri, mode: mode);
       } else if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text(
-              'Não foi possível abrir o telefone. '
-              'Liga manualmente: +351 937 501 673',
+              'Não foi possível abrir o telefone. Liga manualmente: +351 937 501 673'.tr,
             ),
           ),
         );
@@ -40,7 +40,7 @@ class CancelBlockedPickupSheet extends StatelessWidget {
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Erro ao abrir telefone: $e')),
+          SnackBar(content: Text('Erro ao abrir telefone: {0}'.trArgs([e]))),
         );
       }
     }
@@ -67,7 +67,7 @@ class CancelBlockedPickupSheet extends StatelessWidget {
               ),
             ),
             Text(
-              'Não consigo cancelar este pedido',
+              'Não consigo cancelar este pedido'.tr,
               style: Theme.of(context).textTheme.titleLarge?.copyWith(
                     fontWeight: FontWeight.bold,
                   ),
@@ -75,7 +75,7 @@ class CancelBlockedPickupSheet extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             Text(
-              'Após recolher, só o suporte pode cancelar.',
+              'Após recolher, só o suporte pode cancelar.'.tr,
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     color: Colors.grey.shade700,
                   ),
@@ -88,7 +88,7 @@ class CancelBlockedPickupSheet extends StatelessWidget {
                 onContactSupport();
               },
               icon: const Icon(Icons.chat_bubble_outline),
-              label: const Text('Contactar suporte'),
+              label: Text('Contactar suporte'.tr),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppTheme.primary,
                 foregroundColor: Colors.white,
@@ -102,7 +102,7 @@ class CancelBlockedPickupSheet extends StatelessWidget {
             OutlinedButton.icon(
               onPressed: () => _callSupport(context),
               icon: const Icon(Icons.phone_outlined),
-              label: const Text('Ligar agora (emergência)'),
+              label: Text('Ligar agora (emergência)'.tr),
               style: OutlinedButton.styleFrom(
                 foregroundColor: AppTheme.secondary,
                 side: const BorderSide(color: AppTheme.secondary, width: 2),
@@ -115,7 +115,7 @@ class CancelBlockedPickupSheet extends StatelessWidget {
             const SizedBox(height: 8),
             TextButton(
               onPressed: () => Navigator.of(context).pop(),
-              child: const Text('Voltar'),
+              child: Text('Voltar'.tr),
             ),
           ],
         ),

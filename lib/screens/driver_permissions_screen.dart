@@ -7,6 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../config/app_colors.dart';
 import '../services/permission_gate_service.dart';
 import '../widgets/bora/bora_screen_app_bar.dart';
+import '../l10n/tr.dart';
 
 /// Sessão 2026-06-11 — Estado visível (✅/❌) das 4 permissões críticas do
 /// estafeta, com correcção individual. Razão de existir: no Android 14+ a
@@ -73,12 +74,11 @@ class _DriverPermissionsScreenState extends State<DriverPermissionsScreen>
       final d = res.data;
       final enviados = d is Map ? (d['enviados'] ?? 0) : 0;
       msg = (enviados is num && enviados > 0)
-          ? 'Enviado. Deve tocar daqui a uns segundos, durante 30 segundos — '
-              'experimenta com o telemóvel em Vibrar e o ecrã apagado.'
-          : 'Não encontrámos nenhum aparelho registado nesta conta.';
+          ? 'Enviado. Deve tocar daqui a uns segundos, durante 30 segundos — experimenta com o telemóvel em Vibrar e o ecrã apagado.'.tr
+          : 'Não encontrámos nenhum aparelho registado nesta conta.'.tr;
     } catch (e) {
       debugPrint('[BORA-TOQUE] testar-toque falhou: $e');
-      msg = 'Não foi possível enviar o teste. Tenta outra vez.';
+      msg = 'Não foi possível enviar o teste. Tenta outra vez.'.tr;
     }
     if (!mounted) return;
     setState(() => _aTestar = false);
@@ -108,7 +108,7 @@ class _DriverPermissionsScreenState extends State<DriverPermissionsScreen>
         snap != null && snap.allOk && toque?.temProblemaGrave != true;
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: const BoraScreenAppBar(title: 'Permissões de pedidos'),
+      appBar: BoraScreenAppBar(title: 'Permissões de pedidos'.tr),
       body: snap == null
           ? const Center(child: CircularProgressIndicator())
           : RefreshIndicator(
@@ -135,11 +135,8 @@ class _DriverPermissionsScreenState extends State<DriverPermissionsScreen>
                           Expanded(
                             child: Text(
                               tudoOk
-                                  ? 'Tudo pronto — vais receber a chamada '
-                                      'de pedido mesmo com o ecrã bloqueado.'
-                                  : 'Falta pelo menos uma coisa. Sem '
-                                      'todas, podes perder pedidos com o '
-                                      'telemóvel bloqueado ou noutra app.',
+                                  ? 'Tudo pronto — vais receber a chamada de pedido mesmo com o ecrã bloqueado.'.tr
+                                  : 'Falta pelo menos uma coisa. Sem todas, podes perder pedidos com o telemóvel bloqueado ou noutra app.'.tr,
                               style: const TextStyle(fontSize: 14),
                             ),
                           ),
@@ -149,11 +146,9 @@ class _DriverPermissionsScreenState extends State<DriverPermissionsScreen>
                   ),
                   const SizedBox(height: 8),
                   _PermissionTile(
-                    title: 'Ecrã inteiro (telemóvel bloqueado)',
+                    title: 'Ecrã inteiro (telemóvel bloqueado)'.tr,
                     subtitle:
-                        'Acorda o ecrã e mostra a chamada de pedido por cima '
-                        'do bloqueio — como a Uber. A Play Store desliga isto '
-                        'na instalação (Android 14+).',
+                        'Acorda o ecrã e mostra a chamada de pedido por cima do bloqueio — como a Uber. A Play Store desliga isto na instalação (Android 14+).'.tr,
                     granted: snap.fullScreenIntent,
                     busy: _busy,
                     onFix: () => _fix(() async {
@@ -166,10 +161,9 @@ class _DriverPermissionsScreenState extends State<DriverPermissionsScreen>
                     }),
                   ),
                   _PermissionTile(
-                    title: 'Notificações',
+                    title: 'Notificações'.tr,
                     subtitle:
-                        'Aviso sonoro de novos pedidos e serviço activo em '
-                        'segundo plano.',
+                        'Aviso sonoro de novos pedidos e serviço activo em segundo plano.'.tr,
                     granted: snap.notifications,
                     busy: _busy,
                     onFix: () => _fix(() async {
@@ -178,9 +172,9 @@ class _DriverPermissionsScreenState extends State<DriverPermissionsScreen>
                     }),
                   ),
                   _PermissionTile(
-                    title: 'Mostrar sobre outras apps',
+                    title: 'Mostrar sobre outras apps'.tr,
                     subtitle:
-                        'Card do pedido por cima da app que estiveres a usar.',
+                        'Card do pedido por cima da app que estiveres a usar.'.tr,
                     granted: snap.overlay,
                     busy: _busy,
                     onFix: () => _fix(() async {
@@ -188,10 +182,9 @@ class _DriverPermissionsScreenState extends State<DriverPermissionsScreen>
                     }),
                   ),
                   _PermissionTile(
-                    title: 'Bateria sem optimização',
+                    title: 'Bateria sem optimização'.tr,
                     subtitle:
-                        'Impede o Android de matar a Bora em segundo plano '
-                        'durante turnos longos.',
+                        'Impede o Android de matar a Bora em segundo plano durante turnos longos.'.tr,
                     granted: snap.battery,
                     busy: _busy,
                     onFix: () => _fix(() async {
@@ -203,12 +196,11 @@ class _DriverPermissionsScreenState extends State<DriverPermissionsScreen>
                   // (Samsung A36 em Vibrar). Agora tocam pelo volume do
                   // ALARME — estas três linhas dizem o que as pode calar.
                   if (toque != null) ...[
-                    const Padding(
-                      padding: EdgeInsets.fromLTRB(4, 12, 4, 8),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(4, 12, 4, 8),
                       child: Text(
-                        'As ofertas tocam como um alarme, mesmo com o '
-                        'telemóvel em Vibrar.',
-                        style: TextStyle(
+                        'As ofertas tocam como um alarme, mesmo com o telemóvel em Vibrar.'.tr,
+                        style: const TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
                           color: AppColors.textPrimary,
@@ -216,12 +208,10 @@ class _DriverPermissionsScreenState extends State<DriverPermissionsScreen>
                       ),
                     ),
                     _PermissionTile(
-                      title: 'Volume do alarme',
+                      title: 'Volume do alarme'.tr,
                       subtitle: toque.volumeAlarme == null
-                          ? 'Tem de estar acima de zero.'
-                          : 'Tem de estar acima de zero. Agora: '
-                              '${toque.volumeAlarme} de '
-                              '${toque.volumeAlarmeMax ?? '?'}.',
+                          ? 'Tem de estar acima de zero.'.tr
+                          : 'Tem de estar acima de zero. Agora: {0} de {1}.'.trArgs([toque.volumeAlarme, toque.volumeAlarmeMax ?? '?']),
                       granted: toque.volumeAlarme == null
                           ? null
                           : toque.volumeAlarme! > 0,
@@ -232,9 +222,8 @@ class _DriverPermissionsScreenState extends State<DriverPermissionsScreen>
                       }),
                     ),
                     _PermissionTile(
-                      title: 'Canal das ofertas',
-                      subtitle: 'Tem de estar com som e importância alta '
-                          '(aparece no ecrã).',
+                      title: 'Canal das ofertas'.tr,
+                      subtitle: 'Tem de estar com som e importância alta (aparece no ecrã).'.tr,
                       granted: toque.canalOk,
                       busy: _busy,
                       acao: 'Abrir',
@@ -243,9 +232,8 @@ class _DriverPermissionsScreenState extends State<DriverPermissionsScreen>
                       }),
                     ),
                     _PermissionTile(
-                      title: 'Acesso ao Não incomodar',
-                      subtitle: 'Ajuda a oferta a tocar de noite, com o '
-                          '"Não incomodar" ligado.',
+                      title: 'Acesso ao Não incomodar'.tr,
+                      subtitle: 'Ajuda a oferta a tocar de noite, com o "Não incomodar" ligado.'.tr,
                       granted: toque.acessoNaoIncomodar,
                       aviso: true,
                       busy: _busy,
@@ -260,15 +248,14 @@ class _DriverPermissionsScreenState extends State<DriverPermissionsScreen>
                       onPressed: _aTestar ? null : _testarToque,
                       icon: const Icon(Icons.notifications_active_outlined),
                       label: Text(_aTestar
-                          ? 'A enviar…'
-                          : 'Testar o toque (30 segundos)'),
+                          ? 'A enviar…'.tr
+                          : 'Testar o toque (30 segundos)'.tr),
                     ),
                   ],
                   const SizedBox(height: 16),
-                  const Text(
-                    'Depois de activares uma permissão nas Definições, volta '
-                    'à Bora — o estado actualiza automaticamente.',
-                    style: TextStyle(
+                  Text(
+                    'Depois de activares uma permissão nas Definições, volta à Bora — o estado actualiza automaticamente.'.tr,
+                    style: const TextStyle(
                       fontSize: 12,
                       color: AppColors.textSecondary,
                     ),
@@ -340,7 +327,7 @@ class _PermissionTile extends StatelessWidget {
             ? null
             : TextButton(
                 onPressed: busy ? null : onFix,
-                child: Text(acao),
+                child: Text(acao.tr),
               ),
       ),
     );

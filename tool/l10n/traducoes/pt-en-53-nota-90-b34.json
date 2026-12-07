@@ -1,0 +1,4 @@
+{
+ "Buscar {1} em {0}. Pagar ao balcão; se o preço passar do combinado, pedir-me aprovação.": "Pick up {1} at {0}. Pay at the counter; if the price goes over what was agreed, ask me for approval.",
+ "Preço aproximado: {0}. Se o preço real passar do combinado, o estafeta pede-te aprovação antes de pagar.": "Approximate price: {0}. If the real price goes over what was agreed, the courier asks for your approval before paying."
+}

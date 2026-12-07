@@ -28,6 +28,7 @@ import '../config/app_colors.dart';
 // M10 2.14 iii (09/11/2026): preços no formato de Portugal ("2,50 €"),
 // só a forma de mostrar — os valores são os mesmos.
 import '../utils/euros.dart';
+import '../l10n/tr.dart';
 
 // [ronda 04/10 · #4] Era 40 com o servidor a dar 60 s
 // (`platform_settings.dispatch_offer_timeout_seconds`): a oferta fechava aqui
@@ -73,7 +74,7 @@ class _DriverOrderOverlay extends StatefulWidget {
 
 class _DriverOrderOverlayState extends State<_DriverOrderOverlay> {
   String? _orderId;
-  String _vendorName = 'Novo pedido';
+  String _vendorName = 'Novo pedido'.tr;
   double _total = 0;
   String _distanceKm = '0';
   double _driverEarnings = 0;
@@ -258,7 +259,7 @@ class _DriverOrderOverlayState extends State<_DriverOrderOverlay> {
                           const SizedBox(width: 8),
                           _Chip(
                             icon: Icons.payments_rounded,
-                            label: 'Ganhas ${eur(_driverEarnings)}',
+                            label: 'Ganhas {0}'.trArgs([eur(_driverEarnings)]),
                             color: _kBoraGreenDark,
                           ),
                         ],
@@ -276,7 +277,7 @@ class _DriverOrderOverlayState extends State<_DriverOrderOverlay> {
                       child: Semantics(
                         identifier: 'btn_recusar_oferta',
                         child: _ActionButton(
-                          label: 'Rejeitar',
+                          label: 'Rejeitar'.tr,
                           icon: Icons.close_rounded,
                           color: Colors.red.shade700,
                           onTap: () => _decide('reject'),
@@ -289,7 +290,7 @@ class _DriverOrderOverlayState extends State<_DriverOrderOverlay> {
                       child: Semantics(
                         identifier: 'btn_aceitar_oferta',
                         child: _ActionButton(
-                          label: 'Aceitar',
+                          label: 'Aceitar'.tr,
                           icon: Icons.check_rounded,
                           color: _kBoraGreen,
                           onTap: () => _decide('accept'),
@@ -332,10 +333,10 @@ class _Header extends StatelessWidget {
           const Icon(Icons.notifications_active_rounded,
               color: Colors.white, size: 22),
           const SizedBox(width: 8),
-          const Expanded(
+          Expanded(
             child: Text(
-              'Novo pedido!',
-              style: TextStyle(
+              'Novo pedido!'.tr,
+              style: const TextStyle(
                 color: Colors.white,
                 fontSize: 16,
                 fontWeight: FontWeight.w700,

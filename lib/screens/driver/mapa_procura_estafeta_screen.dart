@@ -5,6 +5,7 @@ import '../../config/app_colors.dart';
 import '../../services/interruptores_app.dart';
 import '../../services/mapa_procura_service.dart';
 import '../../widgets/bora/bora_screen_app_bar.dart';
+import '../../l10n/tr.dart';
 
 /// Centro da Guarda: onde o mapa abre quando ainda não há dados.
 const LatLng kCentroDaGuarda = LatLng(40.5373, -7.2680);
@@ -101,7 +102,7 @@ class _MapaProcuraEstafetaScreenState extends State<MapaProcuraEstafetaScreen> {
     } catch (e) {
       if (mounted) {
         setState(() {
-          _erro = 'Não foi possível ler o mapa agora. Tenta outra vez daqui a pouco.';
+          _erro = 'Não foi possível ler o mapa agora. Tenta outra vez daqui a pouco.'.tr;
           _carregou = true;
         });
       }
@@ -133,14 +134,14 @@ class _MapaProcuraEstafetaScreenState extends State<MapaProcuraEstafetaScreen> {
         : kCentroDaGuarda;
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: const BoraScreenAppBar(title: 'Onde há mais pedidos'),
+      appBar: BoraScreenAppBar(title: 'Onde há mais pedidos'.tr),
       body: !_ligado
-          ? const Center(
+          ? Center(
               child: Padding(
-                padding: EdgeInsets.all(24),
-                child: Text('Este mapa está desligado neste momento.',
+                padding: const EdgeInsets.all(24),
+                child: Text('Este mapa está desligado neste momento.'.tr,
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 16)),
+                    style: const TextStyle(fontSize: 16)),
               ),
             )
           : !_carregou
@@ -224,8 +225,8 @@ class _MapaProcuraEstafetaScreenState extends State<MapaProcuraEstafetaScreen> {
                               12 + MediaQuery.of(context).viewPadding.bottom),
                           child: Text(
                             daHora.isEmpty
-                                ? 'Sem pedidos nesta hora nos últimos 30 dias.'
-                                : 'Quanto mais forte a cor, mais pedidos de loja nesta hora nos últimos 30 dias. A zona é a da loja onde se recolhe.',
+                                ? 'Sem pedidos nesta hora nos últimos 30 dias.'.tr
+                                : 'Quanto mais forte a cor, mais pedidos de loja nesta hora nos últimos 30 dias. A zona é a da loja onde se recolhe.'.tr,
                             key: const Key('mapa_procura_legenda'),
                             style: const TextStyle(fontSize: 16, height: 1.3),
                           ),
@@ -266,18 +267,18 @@ class _BotaoMapaProcuraEstafetaState extends State<BotaoMapaProcuraEstafeta> {
       key: const Key('btn_mapa_procura'),
       onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
           builder: (_) => const MapaProcuraEstafetaScreen())),
-      child: const Padding(
-        padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         child: Row(
           children: [
-            Icon(Icons.local_fire_department_outlined,
+            const Icon(Icons.local_fire_department_outlined,
                 color: AppColors.primary, size: 22),
-            SizedBox(width: 8),
+            const SizedBox(width: 8),
             Expanded(
-              child: Text('Onde há mais pedidos',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+              child: Text('Onde há mais pedidos'.tr,
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
             ),
-            Icon(Icons.chevron_right),
+            const Icon(Icons.chevron_right),
           ],
         ),
       ),

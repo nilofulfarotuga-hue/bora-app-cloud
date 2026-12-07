@@ -123,6 +123,76 @@ class InterruptoresApp {
   // DESLIGADO: sem resposta do servidor o botão não aparece. Não mexe em
   // nenhum valor cobrado; o pagamento é o mesmo PaymentIntent do cartão.
   static const applePay = 'feature_apple_pay';
+  // nota-90 B24 (06/12/2026): a app do estafeta em inglês (linha "Idioma da
+  // app" no separador Conta e escolha gravada na conta). Nasce DESLIGADO:
+  // sem resposta do servidor a linha não aparece.
+  static const estafetaIngles = 'feature_estafeta_ingles';
+  // nota-90 B25 (06/12/2026): "A caminho de casa" na app do estafeta (marca o
+  // destino e recebe primeiro os pedidos nesse sentido). Mexe no despacho, por
+  // isso nasce DESLIGADO: sem resposta do servidor o atalho não aparece, e o
+  // servidor também recusa e ignora o destino enquanto estiver desligado.
+  static const caminhoCasa = 'feature_caminho_casa';
+  // nota-90 B26 (06/12/2026): "Pedidos à espera" na app do estafeta (lista dos
+  // pedidos perto à procura de estafeta e botão "Fico com este"). Mexe no
+  // despacho, por isso nasce DESLIGADO: sem resposta do servidor o atalho não
+  // aparece, e o servidor também recusa enquanto estiver desligado.
+  static const pedidosAEspera = 'feature_pedidos_a_espera';
+  // nota-90 B27 (06/12/2026): "Agendar e melhores horas" na app do estafeta
+  // ("vou estar online amanhã das 12 às 15" e o gráfico das melhores horas e
+  // zonas). Nasce DESLIGADO: as funções dele só existem depois da migração do
+  // bloco; sem resposta do servidor o atalho não aparece.
+  static const agendaEstafeta = 'feature_agenda_estafeta';
+  // nota-90 B28 (06/12/2026): ajuda por IA para estafetas (perguntas por
+  // texto ou voz, com as regras do Bora e o pedido em curso; passa a uma
+  // pessoa). Nasce DESLIGADA: sem resposta do servidor o botão não aparece, e
+  // a Edge Function ajuda-estafeta também recusa enquanto estiver desligada.
+  static const ajudaIaEstafeta = 'feature_ajuda_ia_estafeta';
+  // nota-90 B29 (06/12/2026): Porta certa — o estafeta guarda o pino exato e
+  // uma foto da entrada para a próxima entrega na mesma morada (só estafetas
+  // veem). Nasce DESLIGADO: as funções dele só existem depois da migração do
+  // bloco; sem resposta do servidor o cartão não aparece.
+  static const portaCerta = 'feature_porta_certa';
+  // nota-90 B30 (06/12/2026, DINHEIRO): "Levantar já" — o estafeta levanta o
+  // saldo já ganho quando quiser (mínimo 10 €, sem taxa, uma vez por dia).
+  // Nasce DESLIGADO: sem resposta do servidor o cartão não aparece, e o
+  // servidor recusa os pedidos com o interruptor desligado.
+  static const levantarJa = 'feature_levantar_ja';
+  // nota-90 B31 (06/12/2026): metas da semana do estafeta (15 entregas = 5 €,
+  // 30 = mais 7 €, teto semanal para todos). MEXE EM DINHEIRO (o bónus entra no
+  // acerto semanal), por isso nasce DESLIGADO: sem resposta do servidor a barra
+  // não aparece, e o servidor dá 0 € de bónus enquanto estiver desligado.
+  static const metasSemana = 'feature_metas_semana';
+  // nota-90 B32 (06/12/2026): Bora+ (assinatura com entrega grátis a partir
+  // de 15 €). MEXE EM DINHEIRO, por isso nasce DESLIGADO: sem resposta do
+  // servidor a entrada no Perfil não aparece, e o servidor não dá desconto
+  // nenhum enquanto estiver desligado.
+  static const boraMais = 'feature_bora_mais';
+  // nota-90 B33 (06/12/2026): "Lista mais barata da Guarda" — o cliente
+  // escreve ou fotografa a lista e o Bora compara os supermercados (uma loja
+  // ou duas na mesma volta, +1,50 € por loja a mais: DINHEIRO). Nasce
+  // DESLIGADO: sem resposta do servidor a entrada não aparece, e o servidor
+  // recusa as comparações com o interruptor desligado.
+  static const listaMaisBarata = 'feature_lista_mais_barata';
+  // nota-90 B34 (06/12/2026): "Qualquer prato da Guarda" — o Amigo Bora
+  // encontra na cidade o restaurante de um prato que nenhuma loja do Bora tem
+  // e abre um Favor já preenchido. Nasce DESLIGADO: sem resposta do servidor a
+  // app não diz ao Amigo que sabe abrir este pedido (fica o Favor normal).
+  static const pratoDaCidade = 'feature_prato_da_cidade';
+  // nota-90 B35 (06/12/2026): entrega de vizinhos (2 pedidos da mesma loja,
+  // menos de 400 m pela estrada, 10 min: cada um paga metade da taxa de
+  // entrega). MEXE EM DINHEIRO (devolução à carteira), por isso nasce
+  // DESLIGADO: sem resposta do servidor o aviso não aparece, e o servidor não
+  // forma pares enquanto estiver desligado.
+  static const entregaVizinhos = 'feature_entrega_vizinhos';
+  // nota-90 B37 (06/12/2026): Casa no automático — Perfil → calendário da
+  // casa (limpezas dos planos, cabaz semanal com confirmação na véspera,
+  // lembretes da farmácia) e resumo ao domingo. Nasce DESLIGADO: as funções
+  // dele só existem depois da migração do bloco.
+  static const planoCasa = 'feature_plano_casa';
+  // nota-90 B38 (06/12/2026): pedido por TELEFONE pago por link (quem liga ou
+  // um familiar). Nasce DESLIGADO. A app não o usa: quem o lê é a atendente de
+  // voz (voz-cerebro) e a base; fica aqui para o painel o listar com os outros.
+  static const pedidoTelefone = 'feature_pedido_telefone';
   // nota-90 B16 (06/12/2026): página "Saúde da loja" na app do parceiro
   // (números, comparação com o período anterior, 3 conselhos, CSV/PDF). Nasce
   // DESLIGADA: a função dela só existe depois da migração do bloco.
@@ -164,6 +234,11 @@ class InterruptoresApp {
   // Pedidos, Pessoas, Lojas, Dinheiro, Marketing, Robôs, Definições) e o ecrã
   // "Hoje". Nasce DESLIGADO: sem resposta do servidor o menu fica o de sempre.
   static const menuTarefasAdmin = 'feature_admin_menu_tarefas';
+  // nota-90 B36 (06/12/2026, DINHEIRO): MOEDA DA GUARDA — os tokens também ao
+  // balcão das lojas parceiras que aderirem (o cliente mostra o código que
+  // muda, a loja regista a compra). As contas são do servidor; na app o
+  // interruptor só mostra as entradas. Nasce DESLIGADO.
+  static const moedaGuarda = 'feature_moeda_guarda';
 
   /// Valor de recurso quando o servidor não responde.
   static const Map<String, Object> _recurso = <String, Object>{
@@ -208,6 +283,20 @@ class InterruptoresApp {
     inicioVivoEventos: true,
     inicioVivoParaTi: true,
     applePay: false,
+    estafetaIngles: false,
+    caminhoCasa: false,
+    pedidosAEspera: false,
+    agendaEstafeta: false,
+    ajudaIaEstafeta: false,
+    portaCerta: false,
+    levantarJa: false,
+    metasSemana: false,
+    boraMais: false,
+    listaMaisBarata: false,
+    pratoDaCidade: false,
+    entregaVizinhos: false,
+    planoCasa: false,
+    pedidoTelefone: false,
     saudeLoja: false,
     menuIaDescricoes: false,
     talaoCozinha: false,
@@ -218,6 +307,7 @@ class InterruptoresApp {
     assistenteParceiroIa: false,
     destaqueBora: false,
     menuTarefasAdmin: false,
+    moedaGuarda: false,
   };
 
   final Map<String, Object?> _cache = <String, Object?>{};

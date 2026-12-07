@@ -20,6 +20,7 @@ import 'package:flutter/foundation.dart';
 import 'package:image/image.dart' as img;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../l10n/tr.dart';
 import 'driver_documentos.dart';
 
 /// Bytes prontos a enviar, com o tipo certo.
@@ -115,15 +116,15 @@ class DriverFotoUpload {
   }) async {
     final pronta = await prepararFotoParaEnvio(bytes);
     if (pronta == null) {
-      const msg = 'Esta foto está num formato que não conseguimos ler. '
-          'Tira a foto com a câmara ou escolhe outra.';
+      // nota-90 B24: a frase segue o idioma da app (o rótulo já vem traduzido).
+      final msg = 'Esta foto está num formato que não conseguimos ler. Tira a foto com a câmara ou escolhe outra.'.tr;
       await registarFalha(kind, 'formato_ilegivel ${bytes.length} bytes');
-      throw const FotoEnvioException(msg, detalhe: 'formato_ilegivel');
+      throw FotoEnvioException(msg, detalhe: 'formato_ilegivel');
     }
     if (pronta.bytes.length > kFotoEstafetaMaxBytes) {
       await registarFalha(kind, 'grande_demais ${pronta.bytes.length} bytes');
       throw FotoEnvioException(
-          'A $rotulo tem mais de 10 MB. Tira outra foto, por favor.',
+          'A {0} tem mais de 10 MB. Tira outra foto, por favor.'.trArgs([rotulo]),
           detalhe: 'file_too_large');
     }
 
@@ -159,7 +160,7 @@ class DriverFotoUpload {
 
     await registarFalha(kind, ultimoErro ?? 'desconhecido');
     throw FotoEnvioException(
-        'Não conseguimos enviar a $rotulo. Tenta outra vez.',
+        'Não conseguimos enviar a {0}. Tenta outra vez.'.trArgs([rotulo]),
         detalhe: ultimoErro);
   }
 

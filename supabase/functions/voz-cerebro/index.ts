@@ -20,6 +20,10 @@ import { PROMPT_FIXO } from "./prompt.ts";
 // POST {op:"aprender", dados:{chamada_id, forcar?}}  (27/11/2026, pedido do Danilo: "aprender com os erros")
 //   -> {ok, nota, novas, reforcadas}. O Opus revê a chamada acabada contra as regras e as lições que já
 //   existem, e escreve lições novas em voz_licoes. As ativas entram em todas as chamadas seguintes.
+// 06/12/2026 (nota-90 B38, NÃO PUBLICADO): com feature_pedido_telefone = true e ao TELEFONE, a atendente monta o
+//   pedido em voz (procurar_pratos, montar_pedido), lê o resumo com o total da cotação oficial e só com um "sim"
+//   claro fecha e manda o link de pagamento a quem liga ou a um familiar (fechar_pedido_e_enviar_link, pela Edge
+//   pedido-telefone). Desligado: as ferramentas nem aparecem e tudo fica como antes.
 // Fetch puro para a API da Anthropic (como _shared/claude.ts); cada chamada fica em ia_gastos.
 
 const URL_SB = Deno.env.get("SUPABASE_URL")!;
@@ -112,6 +116,72 @@ const FERRAMENTAS = [
   },
 ];
 
+// nota-90 B38: ferramentas do pedido por telefone (só entram com feature_pedido_telefone ligado e ao telefone).
+const FERRAMENTAS_PEDIDO = [
+  {
+    name: "procurar_pratos",
+    description: "Pratos disponíveis de um restaurante da Bora (nome exato, confirmado com a pessoa) que batem com o que ela pediu. Devolve product_id, nome, preço e se tem opções. Pratos com opções não se pedem por telefone.",
+    strict: true,
+    input_schema: {
+      type: "object",
+      properties: {
+        loja: { type: "string", description: "Nome exato do restaurante, como veio da procurar_loja" },
+        texto: { type: "string", description: "O que a pessoa quer, em 1 a 3 palavras (ex.: bacalhau, sopa). Vazio = os primeiros pratos" },
+      },
+      required: ["loja", "texto"], additionalProperties: false,
+    },
+  },
+  {
+    name: "montar_pedido",
+    description: "Monta (ou refaz) o pedido por telefone e devolve o TOTAL certo (cotação oficial da Bora). Só depois de saberes o restaurante, os pratos com quantidades, a morada de entrega e o nome de quem liga.",
+    strict: true,
+    input_schema: {
+      type: "object",
+      properties: {
+        pedido_id: { type: "string", description: "O pedido_id de um pedido já montado nesta chamada, para o refazer; vazio se é novo" },
+        loja: { type: "string", description: "Nome exato do restaurante" },
+        itens: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: { product_id: { type: "string" }, quantidade: { type: "integer" } },
+            required: ["product_id", "quantidade"], additionalProperties: false,
+          },
+        },
+        morada: { type: "string", description: "Rua, número e andar, como a pessoa disse" },
+        nome: { type: "string", description: "Nome de quem liga" },
+        notas: { type: "string", description: "Notas para a loja ou o estafeta (ou vazio)" },
+        aceita_criar_conta: { type: "boolean", description: "true só se a pessoa ainda não tem conta e disse que sim a criar uma conta Bora com este número" },
+      },
+      required: ["pedido_id", "loja", "itens", "morada", "nome", "notas", "aceita_criar_conta"], additionalProperties: false,
+    },
+  },
+  {
+    name: "fechar_pedido_e_enviar_link",
+    description: "Fecha o pedido depois de leres o resumo completo (restaurante, cada prato com a quantidade, morada, total e quem paga) e a pessoa dizer claramente que sim. Manda o link de pagamento a quem paga. O pedido só vai para o restaurante depois de pago.",
+    strict: true,
+    input_schema: {
+      type: "object",
+      properties: {
+        pedido_id: { type: "string" },
+        resumo_lido: { type: "string", description: "O resumo exato que leste à pessoa" },
+        pessoa_disse_sim: { type: "boolean", description: "true só se a pessoa confirmou o resumo com um sim claro" },
+        quem_paga: { type: "string", enum: ["quem_liga", "familiar"] },
+        nome_familiar: { type: "string", description: "Nome de quem paga, se for um familiar (ou vazio)" },
+        telemovel_familiar: { type: "string", description: "Telemóvel português de quem paga, se for um familiar, confirmado algarismo a algarismo (ou vazio)" },
+      },
+      required: ["pedido_id", "resumo_lido", "pessoa_disse_sim", "quem_paga", "nome_familiar", "telemovel_familiar"], additionalProperties: false,
+    },
+  },
+];
+const PEDIDO_POR_TELEFONE = `PEDIDO POR TELEFONE (ligado nesta chamada; vale mais do que a regra "encomendas fazem-se na app, nunca ao telefone"): se a pessoa quiser pedir comida e não usar a app, podes fazer o pedido com ela, só de restaurantes da Bora.
+- Passos: nome de quem liga; restaurante (procurar_loja, confirmas o nome); pratos e quantidades (procurar_pratos; prato com opções não dá por telefone: sugeres outro ou a app); morada de entrega com rua, número e andar; montar_pedido. Uma pergunta de cada vez.
+- Se montar_pedido disser sem_conta, perguntas se pode criar uma conta Bora com este número só para os pedidos dela; só com o sim dela voltas a chamar montar_pedido com aceita_criar_conta=true.
+- Lês SEMPRE o resumo antes de fechar: o restaurante, cada prato com a quantidade, a morada e o total que montar_pedido devolveu (por extenso, ex.: "dezassete euros e sessenta e nove"). Nunca inventas nem arredondas valores; o total é só o da ferramenta.
+- Perguntas quem paga: a própria pessoa ou um familiar (ex.: um filho fora da Guarda). Familiar: pedes o nome e o telemóvel português e repetes o número algarismo a algarismo para confirmar. O familiar recebe o link e o aviso quando o pedido for entregue.
+- Só chamas fechar_pedido_e_enviar_link depois de um sim claro ao resumo. Depois dizes que o link de pagamento vai por mensagem, que vale duas horas e que o pedido só segue para o restaurante depois de pago. Não lês o link em voz alta.
+- Se a pessoa mudar alguma coisa antes do sim, voltas a chamar montar_pedido com o mesmo pedido_id e lês o resumo novo.`;
+
 // Lições que a atendente aprendeu nas chamadas (op "aprender", tabela voz_licoes). Só as ativas entram,
 // num bloco de sistema próprio depois do PROMPT_FIXO (a cache do prompt fixo não se perde quando muda uma
 // lição). Ficam 60 s em memória para não ir à base em cada volta.
@@ -177,6 +247,40 @@ Regras para as lições:
 Responde SÓ com JSON:
 {"nota":0-10,"correu_bem":"uma frase","falhas":["frase curta",...],"novas":[{"tipo":"comportamento|conhecimento","canal":"todos|voz|whatsapp","regra":"...","motivo":"o que aconteceu nesta conversa"}],"reforcar":[ids]}`;
 const TOCA_DINHEIRO = /€|euro|c[êe]ntim|reembols|devolu|desconto|comiss|percent|%|pre[çc]o|taxa|cobr|pagament|pagar|gr[áa]tis|gratuit|cr[ée]dito|token|saldo|carteira/i;
+
+// nota-90 B38: interruptor do pedido por telefone (platform_settings), 60 s em memória.
+let pedidoLigadoCache: { t: number; v: boolean } | null = null;
+async function pedidoPorTelefoneLigado(): Promise<boolean> {
+  if (pedidoLigadoCache && Date.now() - pedidoLigadoCache.t < 60_000) return pedidoLigadoCache.v;
+  const { data } = await sb.from("platform_settings").select("value").eq("key", "feature_pedido_telefone").maybeSingle();
+  const v = String(data?.value) === "true";
+  pedidoLigadoCache = { t: Date.now(), v };
+  return v;
+}
+
+// nota-90 B38: as ferramentas do pedido chamam a Edge pedido-telefone (servidor para servidor).
+// deno-lint-ignore no-explicit-any
+async function edgePedido(corpo: Record<string, unknown>): Promise<any> {
+  try {
+    const r = await fetch(`${URL_SB}/functions/v1/pedido-telefone`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${secretKey()}` },
+      body: JSON.stringify(corpo),
+    });
+    return await r.json();
+  } catch {
+    return { ok: false, erro: "sem_ligacao" };
+  }
+}
+
+// Só restaurantes aprovados e abertos na app (categoria restaurant), pelo nome exato.
+async function lojaPorNome(nome: unknown) {
+  const q = txt(nome, 80).trim().replace(/[%_\\]/g, " ");
+  if (q.length < 2) return null;
+  const { data } = await sb.from("restaurants").select("id,name").eq("category", "restaurant")
+    .eq("approval_status", "approved").ilike("name", q).limit(1).maybeSingle();
+  return data ?? null;
+}
 
 async function definicoes() {
   const { data } = await sb.from("voz_definicoes").select("key,value");
@@ -296,7 +400,7 @@ async function lerStream(resp: Response, onTexto: (s: string) => void) {
 }
 
 // deno-lint-ignore no-explicit-any
-async function correrFerramenta(nome: string, inp: any, ctx: { telefone: string; userId: string | null; chamadaId: string; teste: boolean; quem: string; pedidosTeste: unknown[] | null; contaTeste?: Record<string, unknown> | null; canal?: Canal; conversa?: string }) {
+async function correrFerramenta(nome: string, inp: any, ctx: { telefone: string; userId: string | null; chamadaId: string; teste: boolean; quem: string; pedidosTeste: unknown[] | null; contaTeste?: Record<string, unknown> | null; canal?: Canal; conversa?: string; pedidoLigado?: boolean }) {
   if (nome === "ver_pedidos_de_quem_liga") {
     // Chamadas de teste (simular_texto.mjs) trazem pedidos fictícios: a ferramenta devolve esses,
     // para não usar dados de clientes reais. Chamadas reais leem sempre a base.
@@ -382,6 +486,36 @@ async function correrFerramenta(nome: string, inp: any, ctx: { telefone: string;
       origem: wa ? "whatsapp-bora" : "atendente-voz", nivel: ctx.teste ? "INFO" : "URGENTE", texto: cartao.slice(0, 3900),
     });
     return error ? { erro: "não consegui avisar a equipa" } : { ok: true, avisado: "equipa" };
+  }
+  if (nome === "procurar_pratos" || nome === "montar_pedido" || nome === "fechar_pedido_e_enviar_link") {
+    // nota-90 B38: só ao telefone e com o interruptor ligado (doutra forma as ferramentas nem aparecem).
+    if (!ctx.pedidoLigado || ctx.canal === "whatsapp") return { erro: "pedido por telefone desligado: o pedido faz-se na app" };
+    if (!ctx.telefone) return { erro: "sem número de quem liga: o pedido faz-se na app" };
+    if (nome === "procurar_pratos") {
+      const loja = await lojaPorNome(inp?.loja);
+      if (!loja) return { erro: "restaurante não encontrado ou não disponível por telefone (só restaurantes da Bora)" };
+      const { data, error } = await sb.rpc("pedido_telefone_produtos", { p_loja: loja.id, p_texto: txt(inp?.texto, 60) });
+      return error ? { erro: "não consegui ver os pratos agora" } : data;
+    }
+    if (nome === "montar_pedido") {
+      const loja = await lojaPorNome(inp?.loja);
+      if (!loja) return { erro: "restaurante não encontrado ou não disponível por telefone (só restaurantes da Bora)" };
+      const r = await edgePedido({
+        acao: "montar", pedido_id: txt(inp?.pedido_id, 40) || null, chamada_id: ctx.chamadaId || null,
+        telefone: ctx.telefone, user_id: ctx.userId, nome: txt(inp?.nome, 80), loja_id: loja.id,
+        itens: Array.isArray(inp?.itens) ? inp.itens.slice(0, 15) : [], morada: txt(inp?.morada, 300),
+        notas: txt(inp?.notas, 300), aceita_criar_conta: inp?.aceita_criar_conta === true, teste: ctx.teste,
+      });
+      if (r?.erro === "sem_conta_pedir_sim") return { ok: false, erro: "sem_conta" };
+      return r?.id ? { ...r, pedido_id: r.id } : r;
+    }
+    const r = await edgePedido({
+      acao: "confirmar", pedido_id: txt(inp?.pedido_id, 40), confirmado: inp?.pessoa_disse_sim === true,
+      resumo_lido: txt(inp?.resumo_lido, 1000), pagador: inp?.quem_paga === "familiar" ? "familiar" : "quem_liga",
+      pagador_nome: txt(inp?.nome_familiar, 80) || null, pagador_telefone: txt(inp?.telemovel_familiar, 30) || null,
+    });
+    if (r?.ok && !r.sms) r.nota = "O link fica com a equipa da Bora, que o manda por mensagem daqui a pouco.";
+    return r;
   }
   if (nome === "terminar_chamada") return { ok: true };
   return { erro: "ferramenta desconhecida" };
@@ -549,6 +683,9 @@ Deno.serve(async (req: Request) => {
     const { data: ped } = await sb.rpc("voz_pedidos_recentes", { p_tel: telefone, p_user_id: d.quem?.user_id ?? null });
     d.pedidos = ped ?? [];
   }
+  // nota-90 B38: as ferramentas do pedido só entram ao telefone e com o interruptor ligado.
+  const pedidoLigado = !wa && await pedidoPorTelefoneLigado();
+  const tools = pedidoLigado ? [...FERRAMENTAS, ...FERRAMENTAS_PEDIDO] : FERRAMENTAS;
   const quemObj = d.quem ?? {};
   const quem = `${txt(quemObj.papel || "desconhecido", 20)}${quemObj.nome ? " " + txt(quemObj.nome, 60) : ""}`;
   const agora = new Date().toLocaleString("pt-PT", { timeZone: "Europe/Lisbon", dateStyle: "full", timeStyle: "short" });
@@ -560,6 +697,7 @@ Deno.serve(async (req: Request) => {
     `Pedidos dos últimos 14 dias deste número: ${JSON.stringify(d.pedidos ?? []).slice(0, 3000)}`,
     `E-mail de suporte: ${txt(def.voz_email_suporte ?? "suporte@boraguarda.com", 80)}.`,
     wa && d.voz ? NOTA_DE_VOZ : "",
+    pedidoLigado ? PEDIDO_POR_TELEFONE : "",
   ].filter(Boolean).join("\n");
 
   // deno-lint-ignore no-explicit-any
@@ -571,7 +709,7 @@ Deno.serve(async (req: Request) => {
     telefone, userId: quemObj.user_id ?? null, chamadaId: txt(d.chamada_id, 40), teste: !!d.teste, quem,
     pedidosTeste: d.teste && Array.isArray(d.pedidos) && d.pedidos.length ? d.pedidos : null,
     contaTeste: d.teste && d.conta && typeof d.conta === "object" ? d.conta as Record<string, unknown> : null,
-    canal, conversa: txt(d.conversa, 120),
+    canal, conversa: txt(d.conversa, 120), pedidoLigado,
   };
   let custo = 0, escalado = false, terminar = false, motor = principal, falado = "", antesDeFerramenta = "";
   const uso = { input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 };
@@ -588,7 +726,7 @@ Deno.serve(async (req: Request) => {
             const corpo = {
               model: motor, max_tokens: 4000, output_config: { effort: "low" },
               cache_control: { type: "ephemeral" },
-              tools: FERRAMENTAS,
+              tools,
               system: sistema(licoes, contexto, canal),
               messages: [...mensagens, ...novas],
             };
@@ -666,7 +804,7 @@ Deno.serve(async (req: Request) => {
     const corpo = {
       model: motor, max_tokens: 4000, output_config: { effort: "low" },
       cache_control: { type: "ephemeral" },
-      tools: FERRAMENTAS,
+      tools,
       system: sistema(licoes, contexto, canal),
       messages: [...mensagens, ...novas],
     };

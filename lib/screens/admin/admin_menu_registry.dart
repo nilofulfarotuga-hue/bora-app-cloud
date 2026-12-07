@@ -4,6 +4,7 @@ import '../../config/app_colors.dart';
 import '../../utils/search_text.dart' show normalizarPesquisa;
 
 import 'admin_apple_pay_screen.dart';
+import 'admin_levantar_ja_screen.dart';
 import 'admin_horarios_especiais_screen.dart';
 import 'admin_order_edits_screen.dart';
 import 'admin_pesquisas_sem_resultado_screen.dart';
@@ -36,7 +37,9 @@ import 'admin_inicio_vivo_screen.dart';
 import 'admin_saude_lojas_screen.dart';
 import 'admin_notificacoes_preferencias_screen.dart';
 import 'admin_pedidos_grupo_screen.dart';
+import 'admin_portas_certas_screen.dart';
 import 'admin_cartoes_presente_screen.dart';
+import 'admin_moeda_guarda_screen.dart';
 import 'admin_carrinhos_abandonados_screen.dart';
 import 'admin_cancellations_screen.dart';
 import 'admin_carwash_screen.dart';
@@ -67,6 +70,9 @@ import 'admin_support_escalations_screen.dart';
 import 'admin_suporte_conversas_screen.dart';
 import 'admin_conversas_ao_vivo_screen.dart';
 import 'admin_chamadas_voz_screen.dart';
+import 'admin_prato_cidade_screen.dart';
+import 'admin_plano_casa_screen.dart';
+import 'admin_pedidos_telefone_screen.dart';
 import 'admin_tvde_chats_screen.dart';
 import 'admin_bora_motorista_fechado_screen.dart';
 import 'admin_connect_payments_screen.dart';
@@ -79,6 +85,7 @@ import 'admin_secretario_screen.dart';
 import 'admin_deleted_accounts_screen.dart';
 import 'admin_depois_entrega_screen.dart';
 import 'admin_descobrir_screen.dart';
+import 'admin_lista_barata_screen.dart';
 import 'admin_menu_ia_screen.dart';
 import 'admin_equipa_lojas_screen.dart';
 import 'admin_discovery_filters_screen.dart';
@@ -184,13 +191,21 @@ import 'admin_livro_reclamacoes_screen.dart';
 import 'admin_comprovativo_atividade_screen.dart';
 import 'admin_robo_documentos_screen.dart';
 import 'admin_estafetas_fila_screen.dart';
+import 'admin_ajuda_estafeta_screen.dart';
 import 'admin_promocoes_screen.dart';
 import 'admin_modo_ocupado_screen.dart';
 import 'admin_fecho_mensal_screen.dart';
+import 'admin_metas_semana_screen.dart';
+import 'admin_entrega_vizinhos_screen.dart';
 import 'admin_alergenos_screen.dart';
 import 'admin_relatorio_semanal_screen.dart';
 import 'admin_assistente_parceiro_screen.dart';
 import 'admin_cartao_fidelidade_screen.dart';
+import 'admin_caminho_casa_screen.dart';
+import 'admin_pedidos_a_espera_screen.dart';
+// nota-90 B27 (06/12/2026): agenda dos estafetas e cobertura de amanhã.
+import 'admin_agenda_estafetas_screen.dart';
+import 'admin_bora_mais_screen.dart';
 import 'admin_destaque_bora_screen.dart';
 
 /// Registo ÚNICO do menu do painel admin (PT-BR).
@@ -626,6 +641,17 @@ List<AdminMenuSection> adminMenuSections() => [
       ),
       keywords: const ['mais', 'dinheiro', 'outros'],
       filhos: [
+    // nota-90 B30 (06/12/2026): "Levantar já" dos entregadores (fila de 24 h).
+    AdminMenuItem(
+      id: 'dinheiro_levantar_ja',
+      title: 'Levantar já (entregadores)',
+      subtitle: 'Entregadores que pediram o que já ganharam: pagar por MB Way ou transferência em até 24 h com comprovante, recusar, baixar planilha e ligar/desligar',
+      icon: Icons.bolt,
+      color: AppColors.primary,
+      builder: () => const AdminLevantarJaScreen(),
+      keywords: const ['levantar', 'levantamento', 'saque', 'sacar', 'adiantamento', 'payout', 'pagar', 'entregador', 'estafeta', 'mbway', 'fila', 'stripe', 'connect', 'csv'],
+      badge: 'novo',
+    ),
     AdminMenuItem(
       id: 'dinheiro_extratos_pessoas',
       title: 'Extratos por pessoa',
@@ -665,6 +691,17 @@ List<AdminMenuSection> adminMenuSections() => [
       builder: () => const AdminApplePayScreen(),
       keywords: const ['apple', 'apple pay', 'applepay', 'iphone', 'carteira', 'wallet', 'cartao', 'merchant', 'interruptor'],
     ),
+    // 06/12/2026 (nota-90 B32): Bora+, a assinatura com entrega grátis. DINHEIRO.
+    AdminMenuItem(
+      id: 'dinheiro_bora_mais',
+      title: 'Bora+ (assinatura)',
+      subtitle: 'Assinatura do cliente com entrega grátis (4,99 €/mês ou 49,99 €/ano): assinantes, receita, custo das entregas grátis, ligar e desligar, mudar valores, exportar CSV',
+      icon: Icons.verified_outlined,
+      color: AppColors.primary,
+      builder: () => const AdminBoraMaisScreen(),
+      keywords: const ['bora+', 'bora mais', 'boramais', 'assinatura', 'subscricao', 'subscrição', 'prime', 'uber one', 'entrega gratis', 'entrega grátis', 'plano', 'mensal', 'anual'],
+      badge: 'novo',
+    ),
     AdminMenuItem(
       id: 'dinheiro_gorjetas',
       title: 'Gorjetas',
@@ -673,6 +710,28 @@ List<AdminMenuSection> adminMenuSections() => [
       color: AppColors.primary,
       builder: () => const AdminGorjetasScreen(),
       keywords: const ['gorjeta', 'gorjetas', 'gratificacao', 'tip', 'tips', 'estafeta', 'motorista', 'reembolso'],
+    ),
+    // 06/12/2026 (nota-90 B31): metas da semana do entregador (bônus no acerto). DINHEIRO.
+    AdminMenuItem(
+      id: 'dinheiro_metas_semana',
+      title: 'Metas da semana (entregador)',
+      subtitle: 'Bônus por número de entregas na semana (15 = 5 €, 30 = mais 7 €) com teto semanal para todos: ver quem chegou, ligar e desligar, mudar valores, exportar CSV',
+      icon: Icons.flag_outlined,
+      color: AppColors.primary,
+      builder: () => const AdminMetasSemanaScreen(),
+      keywords: const ['metas', 'meta', 'bonus', 'bónus', 'bônus', 'semana', 'entregador', 'estafeta', 'incentivo', 'teto', 'acerto', 'degrau'],
+      badge: 'novo',
+    ),
+    // 06/12/2026 (nota-90 B35): entrega de vizinhos (metade da taxa cada). DINHEIRO.
+    AdminMenuItem(
+      id: 'dinheiro_entrega_vizinhos',
+      title: 'Entrega de vizinhos',
+      subtitle: 'Dois pedidos da mesma loja a menos de 400 m pela estrada em 10 min: cada cliente paga metade da taxa de entrega. Ver os pares, ligar e desligar, mudar valores, exportar CSV',
+      icon: Icons.people_alt_outlined,
+      color: AppColors.primary,
+      builder: () => const AdminEntregaVizinhosScreen(),
+      keywords: const ['vizinhos', 'vizinho', 'juntar', 'agrupar', 'par', 'pares', 'taxa de entrega', 'metade', 'desconto', 'carteira', 'mesmo estafeta'],
+      badge: 'novo',
     ),
     AdminMenuItem(
       id: 'dinheiro_pagamentos_orfaos',
@@ -812,6 +871,29 @@ List<AdminMenuSection> adminMenuSections() => [
       builder: () => const AdminDriversScreen(),
       keywords: const ['area do entregador', 'area do estafeta', 'agir por ele', 'estafeta', 'entregador', 'fazer por ele', 'auditoria'],
     ),
+    // 06/12/2026 (nota-90 B27): agenda dos estafetas ("vou estar online amanhã
+    // das 12 às 15") e cobertura do dia seguinte.
+    AdminMenuItem(
+      id: 'entregas_agenda_estafetas',
+      title: 'Agenda dos estafetas (cobertura de amanhã)',
+      subtitle: 'Quem marcou que vai estar online amanhã e a que horas, ao lado da procura média de cada hora; horas sem ninguém; ligar e desligar, dias à frente, exportar CSV',
+      icon: Icons.event_note_outlined,
+      color: Colors.blue,
+      builder: () => const AdminAgendaEstafetasScreen(),
+      keywords: const ['agenda', 'agendar', 'cobertura', 'amanha', 'turno', 'horario', 'escala', 'estafeta', 'entregador', 'online', 'melhores horas'],
+      badge: 'novo',
+    ),
+    // 06/12/2026 (nota-90 B29): Porta certa (pino e foto da entrada).
+    AdminMenuItem(
+      id: 'entregas_porta_certa',
+      title: 'Porta certa',
+      subtitle: 'Pinos e fotos da entrada que os entregadores salvaram para a próxima entrega no mesmo endereço: ver, procurar, editar a nota, desativar, exportar e ligar/desligar',
+      icon: Icons.door_front_door_outlined,
+      color: Colors.blue,
+      builder: () => const AdminPortasCertasScreen(),
+      keywords: const ['porta certa', 'porta', 'pino', 'foto da entrada', 'entrada', 'endereco', 'endereço', 'morada', 'entregador', 'estafeta', 'ligar', 'desligar', 'exportar'],
+      badge: 'novo',
+    ),
     AdminMenuItem(
       id: 'entregas_aprovacoes',
       title: 'Aprovações',
@@ -856,6 +938,28 @@ List<AdminMenuSection> adminMenuSections() => [
       color: Colors.orange,
       builder: () => const AdminDispatchSettingsScreen(),
       keywords: const ['chamada', 'chegam', 'como', 'configuracoes', 'desligados', 'despacho', 'distancias', 'entregadores', 'pedidos', 'reforco', 'regras', 'tempos'],
+    ),
+    // 06/12/2026 (nota-90 B25): "A caminho de casa" do estafeta.
+    AdminMenuItem(
+      id: 'entregas_caminho_casa',
+      title: 'A caminho de casa (estafeta)',
+      subtitle: 'O entregador marca o destino (casa) e recebe primeiro os pedidos nesse sentido: ver quem usou, ligar e desligar, vezes por dia, duração, km de avanço e desvio, exportar CSV',
+      icon: Icons.home_outlined,
+      color: Colors.green,
+      builder: () => const AdminCaminhoCasaScreen(),
+      keywords: const ['caminho', 'casa', 'destino', 'estafeta', 'entregador', 'despacho', 'sentido', 'preferencia', 'voltar'],
+      badge: 'novo',
+    ),
+    // 06/12/2026 (nota-90 B26): pedidos à espera do estafeta ("Fico com este").
+    AdminMenuItem(
+      id: 'entregas_pedidos_a_espera',
+      title: 'Pedidos à espera (estafeta)',
+      subtitle: 'Lista de pedidos procurando entregador que o estafeta vê e pega ("Fico com este"): ver quem pegou e quem chegou tarde, ligar e desligar, raio em km, exportar CSV',
+      icon: Icons.pending_actions_outlined,
+      color: Colors.green,
+      builder: () => const AdminPedidosAEsperaScreen(),
+      keywords: const ['pedidos', 'espera', 'fico', 'estafeta', 'entregador', 'pegar', 'despacho', 'raio', 'trinco', 'lista'],
+      badge: 'novo',
     ),
     ],
   ),
@@ -1114,6 +1218,36 @@ List<AdminMenuSection> adminMenuSections() => [
       builder: () => const AdminChamadasVozScreen(),
       keywords: const ['chamadas', 'telefone', 'voz', 'atendente', 'ligação', 'ligacao', 'assistente virtual', 'transcrição', 'áudio', 'gravação'],
     ),
+    // 06/12/2026 (nota-90 B34): prato que nenhuma loja do Bora tem → restaurante da cidade + Favor.
+    AdminMenuItem(
+      id: 'clientes_prato_cidade',
+      title: 'Qualquer prato da Guarda',
+      subtitle: 'O Amigo Bora acha na cidade o restaurante de um prato que nenhuma loja do Bora tem e abre um Favor: ligar/desligar, preços de referência, preço por nível do Google, pesquisas feitas e exportar CSV',
+      icon: Icons.restaurant_menu,
+      color: Colors.green,
+      builder: () => const AdminPratoCidadeScreen(),
+      keywords: const ['prato', 'cozido', 'restaurante', 'cidade', 'guarda', 'amigo', 'favor', 'google', 'preço aproximado', 'referência', 'pesquisas'],
+    ),
+    // 06/12/2026 (nota-90 B37): calendário da casa (limpeza, cabaz semanal, farmácia).
+    AdminMenuItem(
+      id: 'clientes_plano_casa',
+      title: 'Casa no automático',
+      subtitle: 'Calendário da casa do cliente (limpezas dos planos, cabaz semanal com confirmação na véspera, lembretes da farmácia) e resumo de domingo: ligar/desligar, horários, números, cabazes e exportar CSV',
+      icon: Icons.event_repeat,
+      color: Colors.green,
+      builder: () => const AdminPlanoCasaScreen(),
+      keywords: const ['casa', 'automático', 'automatico', 'calendário', 'calendario', 'cabaz', 'semanal', 'mercado', 'limpeza', 'farmácia', 'farmacia', 'lembrete', 'domingo', 'resumo', 'véspera'],
+    ),
+    // nota-90 B38 (06/12/2026): pedido feito por telefone e pago por link (quem liga ou um familiar).
+    AdminMenuItem(
+      id: 'clientes_pedidos_telefone',
+      title: 'Pedidos por telefone',
+      subtitle: 'Pedidos feitos com a atendente de voz e pagos por link (por quem ligou ou por um familiar): ver, copiar o link, marcar a mensagem enviada à mão, cancelar, exportar e ligar/desligar',
+      icon: Icons.phone_forwarded,
+      color: Colors.green,
+      builder: () => const AdminPedidosTelefoneScreen(),
+      keywords: const ['pedido por telefone', 'telefone', 'ligação', 'link de pagamento', 'familiar', 'filho', 'sem app', 'idoso', 'voz', 'atendente'],
+    ),
     AdminMenuItem(
       id: 'clientes_reclamacoes',
       title: 'Reclamações',
@@ -1299,6 +1433,17 @@ List<AdminMenuSection> adminMenuSections() => [
       keywords: const ['descobrir', 'colecao', 'colecoes', 'bombar', 'avaliados', 'terra', 'baratos', 'novos', 'frio', 'listas', 'prontas', 'mercado', 'cabaz', 'pequeno-almoco', 'churrasco', 'jantar', 'cliente', 'inicial', 'pagina'],
       badge: 'novo',
     ),
+    // nota-90 B33 (06/12/2026): Lista mais barata da Guarda.
+    AdminMenuItem(
+      id: 'clientes_lista_mais_barata',
+      title: 'Lista mais barata',
+      subtitle: 'O cliente escreve ou fotografa a lista de compras e o app compara Continente, Pingo Doce, Auchan e Mercadona: ver comparações e economia, ligar/desligar, editar lojas, taxa por loja a mais (dinheiro), distância e cotas do dia, baixar planilha',
+      icon: Icons.receipt_long_outlined,
+      color: AppColors.primary,
+      builder: () => const AdminListaBarataScreen(),
+      keywords: const ['lista', 'barata', 'mais barata', 'comparar', 'comparacao', 'supermercado', 'mercado', 'continente', 'pingo', 'auchan', 'mercadona', 'economia', 'poupanca', 'foto', 'taxa', 'csv', 'planilha'],
+      badge: 'novo',
+    ),
     AdminMenuItem(
       id: 'clientes_faixas_da_home',
       title: 'Faixas da home',
@@ -1350,6 +1495,17 @@ List<AdminMenuSection> adminMenuSections() => [
       color: AppColors.primary,
       builder: () => const AdminCartoesPresenteScreen(),
       keywords: const ['presente', 'presentes', 'cartao', 'cartão', 'cartao-presente', 'gift', 'gift card', 'vale', 'oferta', 'oferecer', 'resgatar', 'resgate', 'devolucao', 'reembolso', 'passivo', 'validade'],
+      badge: 'novo',
+    ),
+    // 06/12/2026 (nota-90 B36): Moeda da Guarda — tokens no balcão das lojas parceiras.
+    AdminMenuItem(
+      id: 'clientes_moeda_guarda',
+      title: 'Moeda da Guarda (tokens no balcão)',
+      subtitle: 'Lojas parceiras que aderiram, compras registradas no balcão, quanto o Bora devolve às lojas e quanto as lojas pagam pelos tokens; anular uma compra, limites, recusas, exportar CSV e ligar/desligar',
+      icon: Icons.qr_code_2,
+      color: AppColors.primary,
+      builder: () => const AdminMoedaGuardaScreen(),
+      keywords: const ['moeda', 'moeda da guarda', 'balcao', 'balcão', 'tokens', 'qr', 'codigo', 'código', 'loja', 'lojas', 'aderir', 'adesao', 'adesão', 'desconto', 'acerto', 'anular', 'limites', 'cidade'],
       badge: 'novo',
     ),
     // 05/12/2026 (nota-90 B10): página inicial viva e pessoal.
@@ -2042,6 +2198,17 @@ List<AdminMenuSection> adminMenuSections() => [
       color: Colors.deepPurple,
       builder: () => const AdminSupportStatsScreen(),
       keywords: const ['automatico', 'custo', 'estatisticas', 'numeros', 'resolvidos', 'sessoes', 'suporte'],
+    ),
+    // 06/12/2026 (nota-90 B28): ajuda por IA do entregador (Claude Haiku).
+    AdminMenuItem(
+      id: 'robos_ajuda_ia_entregador',
+      title: 'Ajuda por IA (entregador)',
+      subtitle: 'Perguntas do entregador por texto ou voz ("onde deixo o saco?") respondidas com as regras do Bora e o pedido em curso: ver perguntas e respostas, quais foram para pessoa, editar as regras, ligar e desligar, limite por dia, exportar CSV',
+      icon: Icons.support_agent,
+      color: Colors.deepPurple,
+      builder: () => const AdminAjudaEstafetaScreen(),
+      keywords: const ['ajuda', 'ia', 'estafeta', 'entregador', 'duvida', 'perguntas', 'regras', 'saco', 'cliente nao atende', 'haiku', 'claude', 'robo', 'voz'],
+      badge: 'novo',
     ),
     ],
   ),

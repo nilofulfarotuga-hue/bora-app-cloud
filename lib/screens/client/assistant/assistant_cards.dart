@@ -921,6 +921,9 @@ class AssistantAcoesChips extends StatelessWidget {
       // 18/11/2026: pedido especial à farmácia parceira.
       case 'pedir_farmacia':
         return Icons.local_pharmacy_outlined;
+      // nota-90 B34 (06/12/2026): prato de um restaurante da cidade.
+      case 'pedir_prato_cidade':
+        return Icons.restaurant_outlined;
     }
     return Icons.arrow_forward;
   }

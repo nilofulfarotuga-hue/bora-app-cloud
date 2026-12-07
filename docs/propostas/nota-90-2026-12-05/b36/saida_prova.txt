@@ -1,0 +1,96 @@
+== 1. base + corpo de produção
+md5 do acerto copiado de produção: c75aae3e25447d8577574cc9a964745f
+== PROPOSTA parte 1 e 2, 1.a vez
+== PROPOSTA parte 1 e 2, 2.a vez (idempotente)
+md5 do acerto depois da parte 2: b026ae6f65b24c2f6077df1032c97a58
+== afirmações
+  OK: feature_moeda_guarda nasce false
+  OK: 8 definições da Moeda da Guarda
+  OK: RLS ligada nas 4 tabelas novas
+  OK: desligado: cliente não recebe código
+  OK: desligado: loja não regista
+  OK: desligado: loja não adere
+  OK: ligar o interruptor ficou auditado
+  OK: membro sem dinheiro não adere
+  OK: loja não parceira não adere
+  OK: loja que não aderiu não regista
+  OK: dono da loja-1 adere
+  OK: dono da loja-2 (coluna user_) adere
+  OK: código de C1: saldo 1000, máximo 250 cents (metade de 5,00 €), autorizado 200, 8 letras
+  OK: código inventado recusado
+  OK: valor 0 recusado
+  OK: valor acima de 200 € recusado
+  OK: compra 1: desconto 2,00 € = 400 tokens, paga 10,50 €, ganha ROUND(10,50 x 3) = 32 tokens
+  OK: o mesmo código não serve duas vezes
+  OK: saldo de C1: 1000 - 400 + 32 = 632
+  OK: a app de C1 vê que a compra entrou (32 tokens ganhos)
+  OK: pedir código novo anula o anterior
+  OK: compra 2: 7,99 € sem desconto, ROUND(23,97) = 24 tokens
+  OK: limite de 2 compras por cliente, loja e dia
+  OK: C2 (101 tokens = 0,505 €): metade arredondada para baixo = 0,25 €
+  OK: compra 3: desconto 0,25 € = 50 tokens (nunca passa de metade de 101), paga 4,75 €, ganha ROUND(14,25) = 14
+  OK: saldo de C2: 101 - 50 + 14 = 65
+  OK: compra 4: 200 € dá 600 tokens (= teto do dia)
+  OK: compra 5 (loja-2): teto diário de ganho atingido, ganha 0
+  OK: o admin também não liga uma loja que não é parceira
+  OK: o admin não liga uma loja parceira que não aderiu (não aceitou os termos)
+  OK: a recusa não criou a loja-base na Moeda
+  OK: admin muda o teto de desconto da loja-1 para 3,00 €/dia
+  OK: C4 (2000 tokens) pode até 5,00 €
+  OK: compra 6: a loja-1 já deu 2,25 € hoje, sobra 0,75 € = 150 tokens; paga 9,25 €, ganha ROUND(27,75) = 28
+  OK: saldo de C4: 2000 - 150 + 28 = 1878
+  OK: o membro não regista compras na conta do dono
+  OK: o dono não regista compras na conta de alguém da equipa
+  OK: a loja não lê o saldo de tokens do cliente
+  OK: a loja não lê a tabela das compras (só pelas funções)
+  OK: o estado da loja não traz saldo de nenhum cliente
+  OK: membro sem dinheiro só vê o dia (sem semana nem lista)
+  OK: o cliente vê as suas 2 compras
+  OK: o cliente não vê quem da loja registou a compra
+  OK: o cliente não lê a auditoria
+  OK: o painel é só do admin
+  OK: o ajudante de anular está fechado
+  OK: sem sessão não há código (anon fechado)
+  OK: dono da loja-1 vê: paga 3,49 € de tokens (698 x 0,005), recebe 3,00 € de descontos, saldo -0,49 €
+  OK: acerto loja-1: 18,00 (pedido da app) - 3,49 (tokens ganhos) + 3,00 (tokens usados) = 17,51 €
+  OK: a linha gravada no acerto tem as duas colunas certas
+  OK: as 5 compras da loja-1 ficam ligadas a este acerto
+  OK: acerto loja-2: compra sem tokens ganhos nem usados dá 0
+  OK: lojas sem compras ao balcão: acerto igual ao de produção
+  OK: loja-1: a única diferença para o acerto de antes é -0,49 € (as duas linhas da moeda)
+  OK: painel: 6 compras, 698 tokens ganhos, 600 usados, Bora paga 3,00 € às lojas, lojas pagam 3,49 €
+  OK: painel conta as recusas por motivo (2 conta própria, 1 código inventado)
+  OK: anular pede motivo
+  OK: anular compra 1: devolve 400 tokens e retira os 32 ganhos
+  OK: saldo de C1 depois de anular: 656 - 32 + 400 = 1024
+  OK: anular refaz na hora o acerto pendente já guardado da loja-1: 17,51 → 15,67 € (sem esperar pelo cron)
+  OK: não se anula duas vezes
+  OK: C3 usa 1,50 € (metade dos 600 tokens) na loja-2; já não ganha (teto do dia)
+  OK: não se anula uma compra cujos tokens ganhos o cliente já gastou
+  OK: acerto loja-1 depois de anular: 18,00 - 3,33 (666 tokens) + 1,00 = 15,67 €
+  OK: acerto loja-2: o Bora devolve 1,50 € à loja-2
+  OK: acerto já pago: não se anula
+  OK: à 4.ª tentativa errada na hora, a pessoa da loja fica bloqueada
+  OK: desligado outra vez: não há código
+  OK: desligado: o acerto continua a pagar o que já foi registado
+  OK: 7 registos na auditoria
+  OK: 1 anulação na auditoria
+  OK: a retirada dos 32 tokens ficou no registo do admin
+  OK: tokens criados pela add_tokens com chave moeda-guarda-*: 5 ganhos (32, 24, 14, 600, 28; as compras com 0 não criam linha) + 1 devolução
+  OK: a devolução dos 400 tokens tem chave própria (não se repete)
+FIM-AFIRMACOES
+afirmações OK: 74
+== 2. sem DROP nem REVOKE de coisa que já exista
+OK: 0 vezes a palavra drop; todos os REVOKE são de objetos *moeda* criados nas próprias partes
+== 3. GUARDA: corpo do acerto mudado → parte 2 pára e não troca nada
+B36 parte 2 PARADA: o acerto semanal do parceiro mudou desde 06/12 (md5 d996c28bddd3d25ae47af7d8d574a6cc)
+OK: a parte 2 parou, a função ficou igual e as colunas novas não entraram (tudo ou nada)
+== 4. PROVA_EM_ROLLBACK_b36.sql (a de produção) numa base limpa
+RESULT TUDO CERTO | desconto=2,00 (400 tokens) pago=10,50 ganhos=32 saldo 1000 -> 632 | acerto: tokens ganhos -0,16 tokens usados +2,00 saldo da semana 18.00 -> 19.84 (+1,84) | nada fica escrito
+fotografia antes:  3/0/0/0/0/false
+fotografia depois: 3/0/0/0/0/false
+OK: o bloco de rollback não deixou nada escrito
+== 5. REVERTER_b36.sql repõe o corpo de produção
+md5 depois de reverter: c75aae3e25447d8577574cc9a964745f
+OK: corpo de produção reposto e nenhuma função *moeda* ficou
+FIM: prova completa

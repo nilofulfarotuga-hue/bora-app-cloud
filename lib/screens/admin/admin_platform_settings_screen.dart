@@ -1377,6 +1377,26 @@ const Set<String> kInterruptoresApp = <String>{
   'feature_modo_escuro',
   'feature_letra_grande', // nota-90 B0.1 (06/12/2026): Perfil > Tamanho da letra
   'feature_apple_pay', // 06/12/2026 (nota-90 b1): Apple Pay na folha do cartão (iPhone)
+  'feature_estafeta_ingles', // 06/12/2026 (nota-90 B24): app do estafeta em inglês
+  'feature_caminho_casa', // 06/12/2026 (nota-90 B25): "A caminho de casa" do estafeta
+  'feature_pedidos_a_espera', // 06/12/2026 (nota-90 B26): "Pedidos à espera" do estafeta
+  'feature_agenda_estafeta', // 06/12/2026 (nota-90 B27): agendar e melhores horas (estafeta)
+  'feature_ajuda_ia_estafeta', // 06/12/2026 (nota-90 B28): ajuda por IA do estafeta
+  'feature_porta_certa', // 06/12/2026 (nota-90 B29): Porta certa (pino e foto da entrada, só estafetas)
+  // nota-90 B30 (06/12/2026): "Levantar já" do entregador. Só liga/desliga a
+  // função; os valores (mínimo, prazo, Stripe) ficam na tela "Levantar já".
+  'feature_levantar_ja',
+  'feature_metas_semana', // 06/12/2026 (nota-90 B31): metas da semana do estafeta (bónus no acerto)
+  'feature_bora_mais', // 06/12/2026 (nota-90 B32): Bora+ (assinatura com entrega grátis). DINHEIRO
+  // nota-90 B33 (06/12/2026): "Lista mais barata da Guarda". Só liga/desliga;
+  // as lojas, a taxa por loja a mais e as rações ficam na tela "Lista mais barata".
+  'feature_lista_mais_barata',
+  'feature_prato_da_cidade', // 06/12/2026 (nota-90 B34): Amigo Bora acha o prato na cidade
+  'feature_entrega_vizinhos', // 06/12/2026 (nota-90 B35): entrega de vizinhos (metade da taxa cada)
+  'feature_plano_casa', // 06/12/2026 (nota-90 B37): Casa no automático (calendário da casa)
+  // nota-90 B38 (06/12/2026): pedido por telefone pago por link. Os valores são
+  // sempre os da cotação oficial; o interruptor só liga/desliga o caminho.
+  'feature_pedido_telefone',
   'feature_saude_loja', // 06/12/2026 (nota-90 B16): página "Saúde da loja" do parceiro
   'feature_menu_ia_descricoes', // 06/12/2026 (nota-90 B17): IA de menu (parceiro aprova)
   'feature_talao_cozinha', // 06/12/2026 (nota-90 B19): talão de cozinha do parceiro

@@ -48,6 +48,7 @@ import 'partner/partner_destaque_bora_screen.dart';
 import '../widgets/biometric_login_tile.dart';
 import '../widgets/partner_weekly_closeout_card.dart';
 import '../widgets/profile_switcher_button.dart';
+import 'partner/moeda_guarda_balcao_screen.dart';
 import '../widgets/partner/trocar_loja_topo.dart';
 import 'partner/equipa/partner_equipa_screen.dart';
 import 'partner/depois_entrega/partner_depois_entrega_screen.dart';
@@ -1526,6 +1527,8 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
             // pratos (interruptores feature_resumo_avaliacoes_ia / feature_funil_pratos).
             // 05/12/2026: cartão de fidelidade (opcional, selo "Novidade").
             ParceiroCartaoFidelidadeCard(restaurantId: currentRestaurant.id),
+            // nota-90 B36 (06/12/2026): Moeda da Guarda (só com o interruptor ligado).
+            ParceiroMoedaGuardaCard(restaurantId: currentRestaurant.id),
             // nota-90 B19: talão de cozinha (some com feature_talao_cozinha desligado).
             TalaoCozinhaCartao(
               restaurantId: currentRestaurant.id,

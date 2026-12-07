@@ -199,8 +199,8 @@ class FaixaDinheiroEstafeta extends StatelessWidget {
           return (
             cor: AppColors.primary,
             icone: Icons.storefront,
-            titulo: 'PAGAR ${eur(o.totalToCollectCash)} AO ESTABELECIMENTO',
-            sub: 'O cliente paga-te depois o mesmo valor em dinheiro. Ficas empatado — a Bora paga a tua corrida no fecho semanal.',
+            titulo: 'PAGAR {0} AO ESTABELECIMENTO'.trArgs([eur(o.totalToCollectCash)]),
+            sub: 'O cliente paga-te depois o mesmo valor em dinheiro. Ficas empatado — a Bora paga a tua corrida no fecho semanal.'.tr,
           );
         case LojaPagamento.irBuscar:
         case null:

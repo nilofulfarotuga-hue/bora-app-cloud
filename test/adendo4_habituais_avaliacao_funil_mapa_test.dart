@@ -465,6 +465,34 @@ void main() {
         InterruptoresApp.letraGrande,
         // 06/12/2026 (nota-90 b1): Apple Pay na folha do cartão do iPhone.
         InterruptoresApp.applePay,
+        // 06/12/2026 (nota-90 B24): app do estafeta em inglês.
+        InterruptoresApp.estafetaIngles,
+        // 06/12/2026 (nota-90 B25): "A caminho de casa" do estafeta.
+        InterruptoresApp.caminhoCasa,
+        // 06/12/2026 (nota-90 B26): "Pedidos à espera" do estafeta.
+        InterruptoresApp.pedidosAEspera,
+        // 06/12/2026 (nota-90 B27): agendar e melhores horas do estafeta.
+        InterruptoresApp.agendaEstafeta,
+        // 06/12/2026 (nota-90 B28): ajuda por IA do estafeta.
+        InterruptoresApp.ajudaIaEstafeta,
+        // 06/12/2026 (nota-90 B29): Porta certa (pino e foto da entrada).
+        InterruptoresApp.portaCerta,
+        // 06/12/2026 (nota-90 B30): "Levantar já" do estafeta (nasce desligado).
+        InterruptoresApp.levantarJa,
+        // 06/12/2026 (nota-90 B31): metas da semana do estafeta.
+        InterruptoresApp.metasSemana,
+        // 06/12/2026 (nota-90 B32): Bora+ (assinatura com entrega grátis).
+        InterruptoresApp.boraMais,
+        // 06/12/2026 (nota-90 B33): Lista mais barata da Guarda (nasce desligado).
+        InterruptoresApp.listaMaisBarata,
+        // 06/12/2026 (nota-90 B34): Qualquer prato da Guarda (nasce desligado).
+        InterruptoresApp.pratoDaCidade,
+        // 06/12/2026 (nota-90 B35): entrega de vizinhos.
+        InterruptoresApp.entregaVizinhos,
+        // 06/12/2026 (nota-90 B37): Casa no automático (nasce desligado).
+        InterruptoresApp.planoCasa,
+        // nota-90 B38 (06/12/2026): pedido por telefone pago por link.
+        InterruptoresApp.pedidoTelefone,
         // 06/12/2026 (nota-90 B16): página "Saúde da loja" do parceiro.
         InterruptoresApp.saudeLoja,
         // 06/12/2026 (nota-90 B17): IA de menu, o parceiro aprova.

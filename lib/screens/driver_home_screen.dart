@@ -19,6 +19,7 @@ import '../services/fila_estafeta.dart';
 import '../widgets/fila_estafeta_widgets.dart';
 import '../services/viagem_service.dart';
 import '../widgets/viagem_widgets.dart';
+import '../widgets/porta_certa_estafeta.dart';
 import '../widgets/background_location_disclosure.dart';
 import '../widgets/cliente_nome_destaque.dart';
 import '../widgets/bora_support_fab.dart';
@@ -66,16 +67,22 @@ import 'chat_screen.dart';
 import '../widgets/ganho_de_hoje_card.dart';
 import '../widgets/oferta_resumo_estafeta.dart';
 import '../widgets/entrega_marcada_estafeta.dart';
+import 'driver/ajuda_estafeta_screen.dart' show BotaoAjudaEstafeta;
 import 'driver/mapa_procura_estafeta_screen.dart' show BotaoMapaProcuraEstafeta;
+import 'driver/caminho_casa_screen.dart' show BotaoCaminhoCasa;
+import 'driver/pedidos_a_espera_screen.dart' show BotaoPedidosAEspera;
+import 'driver/agenda_estafeta_screen.dart' show BotaoAgendaEstafeta;
 import '../widgets/trocar_de_papel.dart';
 import '../widgets/driver_fiscal_card.dart';
 import '../widgets/estafeta_documentos_em_falta.dart';
+import '../widgets/driver/metas_semana_barra.dart';
 import '../services/role_switch_helper.dart';
 import '../services/tvde_visibilidade.dart';
 import 'driver_map_screen.dart';
 import 'driver_order_action_helper.dart';
 import '../widgets/bora/maior_18.dart';
 import '../widgets/verificacao_idade_sheet.dart';
+import '../l10n/bora_lang.dart';
 import '../l10n/tr.dart';
 import 'prestador/conta_suspensa_screen.dart';
 import '../services/minha_conta_service.dart';
@@ -227,11 +234,11 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
           SnackBar(
             duration: const Duration(seconds: 8),
             backgroundColor: Colors.orange.shade800,
-            content: const Text(
-              '⚠️ Faltam permissões para receber pedidos em background.',
+            content: Text(
+              '⚠️ Faltam permissões para receber pedidos em background.'.tr,
             ),
             action: SnackBarAction(
-              label: 'CORRIGIR',
+              label: 'CORRIGIR'.tr,
               textColor: Colors.white,
               onPressed: () async {
                 if (!mounted) return;
@@ -301,19 +308,18 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
         context: context,
         barrierDismissible: false,
         builder: (ctx) => AlertDialog(
-          title: const Text('Ficaste desligado'),
-          content: const Text(
-            'Enquanto a Bora esteve fechada, o sistema pôs-te offline e '
-            'deixaste de receber pedidos.\n\nQueres voltar a ficar online?',
+          title: Text('Ficaste desligado'.tr),
+          content: Text(
+            'Enquanto a Bora esteve fechada, o sistema pôs-te offline e deixaste de receber pedidos.\n\nQueres voltar a ficar online?'.tr,
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(ctx).pop(false),
-              child: const Text('Ficar offline'),
+              child: Text('Ficar offline'.tr),
             ),
             FilledButton(
               onPressed: () => Navigator.of(ctx).pop(true),
-              child: const Text('Voltar a ficar online'),
+              child: Text('Voltar a ficar online'.tr),
             ),
           ],
         ),
@@ -347,12 +353,11 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
       if (perm == LocationPermission.denied ||
           perm == LocationPermission.deniedForever) {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
             content: Text(
-              'Sem localização não podes ficar online. Permite a localização '
-              'no navegador (cadeado ao lado do endereço) e tenta de novo.',
+              'Sem localização não podes ficar online. Permite a localização no navegador (cadeado ao lado do endereço) e tenta de novo.'.tr,
             ),
-            duration: Duration(seconds: 8),
+            duration: const Duration(seconds: 8),
           ));
         }
         return false;
@@ -361,8 +366,8 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
     } catch (e) {
       debugPrint('[DriverHome] localização web: $e');
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('Não foi possível obter a localização. Tenta de novo.'),
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('Não foi possível obter a localização. Tenta de novo.'.tr),
         ));
       }
       return false;
@@ -381,13 +386,13 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
       setState(() {});
       messenger.showSnackBar(SnackBar(
         content: Text(perm == 'granted'
-            ? 'Notificações ativadas neste aparelho.'
-            : 'As notificações não ficaram ativas. Verifica a permissão do navegador.'),
+            ? 'Notificações ativadas neste aparelho.'.tr
+            : 'As notificações não ficaram ativas. Verifica a permissão do navegador.'.tr),
       ));
     } catch (e) {
       debugPrint('[DriverHome] ativar notificações web: $e');
-      messenger.showSnackBar(const SnackBar(
-        content: Text('Não foi possível ativar as notificações. Tenta de novo.'),
+      messenger.showSnackBar(SnackBar(
+        content: Text('Não foi possível ativar as notificações. Tenta de novo.'.tr),
       ));
     }
   }
@@ -437,11 +442,11 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
       if (!mounted) return;
       if (!success) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text(
-              'Tens pedidos activos. Conclui-os antes de ficar offline.',
+              'Tens pedidos activos. Conclui-os antes de ficar offline.'.tr,
             ),
-            duration: Duration(seconds: 3),
+            duration: const Duration(seconds: 3),
           ),
         );
         return;
@@ -472,11 +477,11 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
     if (conta == null && await DriverFiscalGate.bloqueado()) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-            'Confirma o teu NIF e a atividade aberta nas Finanças (Perfil › A minha conta) para voltares a aceitar entregas.',
+            'Confirma o teu NIF e a atividade aberta nas Finanças (Perfil › A minha conta) para voltares a aceitar entregas.'.tr,
           ),
-          duration: Duration(seconds: 5),
+          duration: const Duration(seconds: 5),
         ),
       );
       return;
@@ -579,12 +584,11 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         duration: const Duration(seconds: 6),
-        content: const Text(
-          'Estás online. Para receberes pedidos de forma mais fiável '
-          '(ecrã bloqueado ou noutra app), podes activar permissões extra.',
+        content: Text(
+          'Estás online. Para receberes pedidos de forma mais fiável (ecrã bloqueado ou noutra app), podes activar permissões extra.'.tr,
         ),
         action: SnackBarAction(
-          label: 'MELHORAR',
+          label: 'MELHORAR'.tr,
           onPressed: () async {
             if (!mounted) return;
             await PermissionGateService.ensureDriverOnlinePermissions(context);
@@ -827,12 +831,12 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
       if (mounted) {
         _resolveGpsFallback();
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text(
-                'GPS desligado. Ativa a localização para veres a tua posição.'),
-            duration: Duration(seconds: 8),
+                'GPS desligado. Ativa a localização para veres a tua posição.'.tr),
+            duration: const Duration(seconds: 8),
             action: SnackBarAction(
-              label: 'Ativar',
+              label: 'Ativar'.tr,
               onPressed: Geolocator.openLocationSettings,
             ),
           ),
@@ -851,12 +855,12 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
     if (permission == LocationPermission.deniedForever) {
       _resolveGpsFallback();
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content:
-              Text('Permissão de localização bloqueada. Ativa-a nas definições.'),
-          duration: Duration(seconds: 8),
+              Text('Permissão de localização bloqueada. Ativa-a nas definições.'.tr),
+          duration: const Duration(seconds: 8),
           action: SnackBarAction(
-            label: 'Definições',
+            label: 'Definições'.tr,
             onPressed: Geolocator.openAppSettings,
           ),
         ),
@@ -870,12 +874,11 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
       // silencioso e o estafeta ficava "online" à espera de nada.
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: const Text(
-              'Estás online mas sem localização: assim não recebes pedidos. '
-              'Permite a localização para começares a receber.'),
+          content: Text(
+              'Estás online mas sem localização: assim não recebes pedidos. Permite a localização para começares a receber.'.tr),
           duration: const Duration(seconds: 10),
           action: SnackBarAction(
-            label: 'Permitir',
+            label: 'Permitir'.tr,
             onPressed: () async {
               final p = await Geolocator.requestPermission();
               if (!mounted) return;
@@ -897,8 +900,8 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
     // MESMO PARADO. Antes era distanceFilter 50 m — estafeta parado à porta
     // do restaurante não mandava posição nenhuma e o GPS ficava velho.
     final LocationSettings locationSettings = await LocalizacaoOnline.definicoes(
-      titulo: 'Bora — estás online',
-      texto: 'Recebes os pedidos na hora, mesmo com a app em fundo.',
+      titulo: 'Bora — estás online'.tr,
+      texto: 'Recebes os pedidos na hora, mesmo com a app em fundo.'.tr,
     );
     if (!mounted || geracao != _gpsGeracao) return;
     _gpsSemServicoPorFundo = gpsLigadoSemServicoPorEstarEmFundo(locationSettings);
@@ -930,12 +933,12 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
       if (e is LocationServiceDisabledException) {
         _resolveGpsFallback();
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text(
-                'GPS desligado. Ativa a localização para veres a tua posição.'),
-            duration: Duration(seconds: 8),
+                'GPS desligado. Ativa a localização para veres a tua posição.'.tr),
+            duration: const Duration(seconds: 8),
             action: SnackBarAction(
-              label: 'Ativar',
+              label: 'Ativar'.tr,
               onPressed: Geolocator.openLocationSettings,
             ),
           ),
@@ -1056,9 +1059,9 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
           decoration: BoxDecoration(gradient: AppColors.headerGradient),
         ),
         title: RichText(
-          text: const TextSpan(
+          text: TextSpan(
             children: [
-              TextSpan(
+              const TextSpan(
                 text: 'BO',
                 style: TextStyle(
                     fontSize: 20,
@@ -1066,7 +1069,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                     color: Colors.white,
                     letterSpacing: 1),
               ),
-              TextSpan(
+              const TextSpan(
                 text: 'RA ',
                 style: TextStyle(
                     fontSize: 20,
@@ -1075,8 +1078,8 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                     letterSpacing: 1),
               ),
               TextSpan(
-                text: '· Estafeta',
-                style: TextStyle(
+                text: '· Estafeta'.tr,
+                style: const TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w400,
                     color: Colors.white70),
@@ -1092,7 +1095,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
           Row(
             children: [
               Text(
-                isAvailable ? "Online" : "Offline",
+                isAvailable ? 'Online'.tr : 'Offline'.tr,
                 style: const TextStyle(fontSize: 12),
               ),
               Semantics(
@@ -1139,13 +1142,13 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                       ? Icons.directions_car
                       : Icons.motorcycle,
                 ),
-                title: Text('Veículo: ${vehicleType.label}'),
+                title: Text('Veículo: {0}'.trArgs([vehicleType.label.tr])),
                 subtitle: Text(
                   (vehicleType == VehicleType.car ||
                           (!TvdeVisibilidade.aberto &&
                               vehicleType == VehicleType.carPassengers))
-                      ? 'Pode aceitar todos os serviços disponíveis.'
-                      : 'Disponível para restaurantes e pequenas entregas.',
+                      ? 'Pode aceitar todos os serviços disponíveis.'.tr
+                      : 'Disponível para restaurantes e pequenas entregas.'.tr,
                 ),
               ),
             ),
@@ -1183,7 +1186,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                         key: const Key('btn_abrir_paragem_mapa'),
                         onPressed: _navigateToMap,
                         icon: const Icon(Icons.map_outlined),
-                        label: const Text('Abrir a paragem no mapa'),
+                        label: Text('Abrir a paragem no mapa'.tr),
                         style: ElevatedButton.styleFrom(
                           padding: const EdgeInsets.symmetric(vertical: 14),
                         ),
@@ -1214,9 +1217,9 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
               // Missão m2 (08/11/2026): o comprovativo de atividade e o
               // NIF/recibo verde já NÃO aparecem aqui — este ramo é o das
               // ofertas. Vivem em "A minha conta" e na barra fina do mapa.
-              const Text(
-                "Pedidos disponíveis",
-                style: TextStyle(
+              Text(
+                'Pedidos disponíveis'.tr,
+                style: const TextStyle(
                   fontWeight: FontWeight.bold,
                   fontSize: 16,
                 ),
@@ -1286,9 +1289,9 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                     if (!widget.dentroDaBarra &&
                         orderStore.completedOrders.isNotEmpty) ...[
                       const SizedBox(height: 24),
-                      const Text(
-                        "Entregas concluídas",
-                        style: TextStyle(
+                      Text(
+                        'Entregas concluídas'.tr,
+                        style: const TextStyle(
                           fontWeight: FontWeight.bold,
                           fontSize: 16,
                         ),
@@ -1297,9 +1300,9 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                       ...orderStore.completedOrders.map(
                         (order) => ListTile(
                           contentPadding: EdgeInsets.zero,
-                          title: Text(order.serviceType.label),
+                          title: Text(order.serviceType.label.tr),
                           subtitle: Text(
-                            "${eur(order.total)} • ${order.distanceKm.toStringAsFixed(1)} km",
+                            '{0} • {1} km'.trArgs([eur(order.total), order.distanceKm.toStringAsFixed(1)]),
                           ),
                           trailing: Text(
                             "+${eur(order.driverEarnings)}",
@@ -1323,18 +1326,18 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
     final isRejected = status == DriverStatus.rejected;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('BORA — Estafeta'),
+        title: Text('BORA — Estafeta'.tr),
         actions: [
           // SALTAR ENTRE PAPEIS (2026-08-29): sem isto, quem acumula tinha de
           // sair da app e voltar a entrar para passar de estafeta a lavador.
           IconButton(
             icon: const Icon(Icons.work_outline),
-            tooltip: 'Trabalhar noutra coisa',
+            tooltip: 'Trabalhar noutra coisa'.tr,
             onPressed: () => abrirTrocaDePapel(context),
           ),
           IconButton(
             icon: const Icon(Icons.logout),
-            tooltip: 'Terminar sessão',
+            tooltip: 'Terminar sessão'.tr,
             onPressed: () async {
               context.read<AuthStore>().logout();
               await context.read<SessionStore>().clearRole();
@@ -1357,7 +1360,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                 ),
                 const SizedBox(height: 24),
                 Text(
-                  isRejected ? 'Conta rejeitada' : 'Conta em análise',
+                  isRejected ? 'Conta rejeitada'.tr : 'Conta em análise'.tr,
                   style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                         fontWeight: FontWeight.bold,
                       ),
@@ -1365,8 +1368,8 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                 const SizedBox(height: 16),
                 Text(
                   isRejected
-                      ? 'A sua candidatura não foi aprovada. Contacte o suporte para mais informações.'
-                      : 'A sua conta está a ser verificada pela nossa equipa. Receberá uma notificação quando for aprovada.',
+                      ? 'A sua candidatura não foi aprovada. Contacte o suporte para mais informações.'.tr
+                      : 'A sua conta está a ser verificada pela nossa equipa. Receberá uma notificação quando for aprovada.'.tr,
                   textAlign: TextAlign.center,
                   style: Theme.of(context)
                       .textTheme
@@ -1384,8 +1387,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                 // aqui so tinha 'Terminar sessao', que a mandava embora da app
                 // inteira por causa de um perfil so.
                 Text(
-                  'Entretanto podes usar a app normalmente para fazer os teus '
-                  'pedidos. A análise continua na mesma.',
+                  'Entretanto podes usar a app normalmente para fazer os teus pedidos. A análise continua na mesma.'.tr,
                   textAlign: TextAlign.center,
                   style: Theme.of(context)
                       .textTheme
@@ -1401,13 +1403,12 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                   onPressed: () async {
                     final ok = await activateRole(context, UserRole.client);
                     if (!ok && context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-                          content: Text('Não foi possível abrir o teu perfil '
-                              'de cliente. Tenta de novo.')));
+                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                          content: Text('Não foi possível abrir o teu perfil de cliente. Tenta de novo.'.tr)));
                     }
                   },
                   icon: const Icon(Icons.shopping_bag_outlined),
-                  label: const Text('Usar a app como cliente'),
+                  label: Text('Usar a app como cliente'.tr),
                 ),
               ],
             ),
@@ -1525,7 +1526,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                         ),
                         const SizedBox(width: 6),
                         Text(
-                          isAvailable ? 'Online' : 'Offline',
+                          isAvailable ? 'Online'.tr : 'Offline'.tr,
                           style: TextStyle(
                             // v1: branco (igual a hoje). No escuro a pastilha
                             // é clara, por isso o texto tem de ser escuro.
@@ -1581,9 +1582,28 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                       // Mapa simples de procura (adendo 4 · item 10, 29/10/2026):
                       // só leitura; some com o interruptor desligado.
                       const BotaoMapaProcuraEstafeta(),
+                      // nota-90 B25 (06/12/2026): "A caminho de casa" — o estafeta
+                      // marca o destino e recebe primeiro os pedidos nesse
+                      // sentido. Some com feature_caminho_casa desligado.
+                      const BotaoCaminhoCasa(),
+                      // nota-90 B26 (06/12/2026): pedidos perto à procura de
+                      // estafeta e "Fico com este" (servidor com trinco). Some
+                      // com feature_pedidos_a_espera desligado. Depois de ficar,
+                      // recarrega os pedidos para o novo aparecer já.
+                      BotaoPedidosAEspera(
+                        aoFicar: (_) => orderStore.loadOrders(force: true),
+                      ),
+                      // nota-90 B27 (06/12/2026): agendar quando vai estar
+                      // online e ver as melhores horas e zonas. Some com
+                      // feature_agenda_estafeta desligado.
+                      const BotaoAgendaEstafeta(),
                     ],
                   ),
                 ),
+                // nota-90 B31 (06/12/2026): metas da semana (15 entregas =
+                // 5 €, 30 = mais 7 €), pago no acerto. Some com
+                // feature_metas_semana desligado; relê a cada entrega.
+                MetasSemanaBarra(recarregarQuando: orderStore),
               ],
             ),
           ),
@@ -1651,8 +1671,8 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                       children: [
                         Text(
                           isAvailable
-                              ? 'À espera de pedidos…'
-                              : 'Estás offline',
+                              ? 'À espera de pedidos…'.tr
+                              : 'Estás offline'.tr,
                           style: const TextStyle(
                             fontWeight: FontWeight.w700,
                             fontSize: 15,
@@ -1661,8 +1681,8 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                         const SizedBox(height: 2),
                         Text(
                           isAvailable
-                              ? 'Novos pedidos aparecerão aqui.'
-                              : 'Ativa para começar a receber pedidos.',
+                              ? 'Novos pedidos aparecerão aqui.'.tr
+                              : 'Ativa para começar a receber pedidos.'.tr,
                           style: TextStyle(
                             fontSize: 12,
                             color: context.tema.pedra600,
@@ -1699,7 +1719,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
       child: FloatingActionButton(
         key: const Key('driver_map_recenter'),
         heroTag: 'driver_idle_recenter',
-        tooltip: 'Centrar no mapa',
+        tooltip: 'Centrar no mapa'.tr,
         backgroundColor: context.tema.acao,
         foregroundColor: Colors.white,
         onPressed: () {
@@ -1714,8 +1734,8 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
 
   Widget _buildEmptyState(bool hasActiveOrder) {
     final message = hasActiveOrder
-        ? "Conclua o pedido atual para receber novas entregas."
-        : "Nenhum pedido disponível no momento.";
+        ? 'Conclua o pedido atual para receber novas entregas.'.tr
+        : 'Nenhum pedido disponível no momento.'.tr;
 
     return Container(
       padding: const EdgeInsets.all(24),
@@ -1748,12 +1768,12 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
           builder: (ctx, setDialogState) {
             final bagFee = count * 0.10;
             return AlertDialog(
-              title: const Text('Sacolas utilizadas'),
+              title: Text('Sacolas utilizadas'.tr),
               content: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Text(
-                    'Quantas sacolas usou para embalar os produtos?',
+                  Text(
+                    'Quantas sacolas usou para embalar os produtos?'.tr,
                   ),
                   const SizedBox(height: 20),
                   Row(
@@ -1785,7 +1805,9 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                   if (count > 0) ...[
                     const SizedBox(height: 8),
                     Text(
-                      '$count sacola${count > 1 ? 's' : ''} × ${eur(0.10)} = ${eur(bagFee)}',
+                      BoraLang.isEnglish
+                          ? '{0} sacola{1} × {2} = {3}'.trArgs([count, count > 1 ? 's' : '', eur(0.10), eur(bagFee)])
+                          : '$count sacola${count > 1 ? 's' : ''} × ${eur(0.10)} = ${eur(bagFee)}',
                       style:
                           TextStyle(color: context.tema.pedra600, fontSize: 13),
                     ),
@@ -1793,7 +1815,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                     Padding(
                       padding: const EdgeInsets.only(top: 8),
                       child: Text(
-                        'Sem sacolas utilizadas',
+                        'Sem sacolas utilizadas'.tr,
                         style: TextStyle(
                             color: Colors.grey.shade500, fontSize: 13),
                       ),
@@ -1803,11 +1825,11 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
               actions: [
                 TextButton(
                   onPressed: () => Navigator.of(dialogContext).pop(false),
-                  child: const Text('Cancelar'),
+                  child: Text('Cancelar'.tr),
                 ),
                 ElevatedButton(
                   onPressed: () => Navigator.of(dialogContext).pop(true),
-                  child: const Text('Confirmar'),
+                  child: Text('Confirmar'.tr),
                 ),
               ],
             );
@@ -1833,13 +1855,13 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
         return StatefulBuilder(
           builder: (ctx, setDialogState) {
             return AlertDialog(
-              title: const Text('Código de entrega'),
+              title: Text('Código de entrega'.tr),
               content: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'Peça ao cliente o código de 4 dígitos para confirmar a entrega.',
+                  Text(
+                    'Peça ao cliente o código de 4 dígitos para confirmar a entrega.'.tr,
                   ),
                   // 30/11/2026: pedido a dinheiro pago em parte online.
                   if (avisoCodigoPagoOnline(order) != null) ...[
@@ -1857,7 +1879,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                     maxLength: 4,
                     autofocus: true,
                     decoration: InputDecoration(
-                      labelText: 'Código',
+                      labelText: 'Código'.tr,
                       counterText: '',
                       errorText: errorText,
                       border: const OutlineInputBorder(),
@@ -1873,7 +1895,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
               actions: [
                 TextButton(
                   onPressed: () => Navigator.of(dialogContext).pop(false),
-                  child: const Text('Cancelar'),
+                  child: Text('Cancelar'.tr),
                 ),
                 ElevatedButton(
                   onPressed: aEnviar
@@ -1881,7 +1903,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                       : () async {
                     final entered = controller.text.trim();
                     if (entered.length != 4) {
-                      setDialogState(() => errorText = 'Escreve os 4 dígitos.');
+                      setDialogState(() => errorText = 'Escreve os 4 dígitos.'.tr);
                       return;
                     }
                     setDialogState(() => aEnviar = true);
@@ -1901,7 +1923,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                         setDialogState(() {
                           aEnviar = false;
                           errorText =
-                              'O servidor não respondeu. Espera uns segundos e tenta de novo.';
+                              'O servidor não respondeu. Espera uns segundos e tenta de novo.'.tr;
                         });
                       }
                       return;
@@ -1915,21 +1937,20 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                       }
                     } else if (r.error == 'wrong_pin') {
                       setDialogState(() => errorText =
-                          'Código incorreto. Tentativas restantes: '
-                          '${r.attemptsLeft ?? '-'}.');
+                          'Código incorreto. Tentativas restantes: {0}.'.trArgs([r.attemptsLeft ?? '-']));
                       controller.clear();
                     } else if (r.error == 'blocked') {
                       setDialogState(() => errorText =
-                          'Bloqueado após 5 tentativas. O suporte foi avisado.');
+                          'Bloqueado após 5 tentativas. O suporte foi avisado.'.tr);
                     } else if (r.error == 'network') {
                       setDialogState(() => errorText =
-                          'Sem ligação ao servidor. Tenta de novo.');
+                          'Sem ligação ao servidor. Tenta de novo.'.tr);
                     } else if (r.error == 'invalid_status') {
                       setDialogState(() => errorText =
-                          'Esta entrega já não está em curso (pode já ter ficado concluída). Fecha e confirma em Pedidos.');
+                          'Esta entrega já não está em curso (pode já ter ficado concluída). Fecha e confirma em Pedidos.'.tr);
                     } else {
                       setDialogState(() => errorText =
-                          'Não foi possível concluir. Tenta de novo.');
+                          'Não foi possível concluir. Tenta de novo.'.tr);
                     }
                   },
                   child: aEnviar
@@ -1937,7 +1958,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                           width: 18,
                           height: 18,
                           child: CircularProgressIndicator(strokeWidth: 2))
-                      : const Text('Confirmar'),
+                      : Text('Confirmar'.tr),
                 ),
               ],
             );
@@ -1966,8 +1987,8 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
         ? favorRota.atual.coords
         : (hasPickedUp ? deliveryTarget : pickupTarget);
     final String navigationLabel = favorRota != null
-        ? "Navegar — ${favorRota.atual.rotuloCurto}"
-        : (hasPickedUp ? "Navegar para cliente" : "Navegar para recolha");
+        ? 'Navegar — {0}'.trArgs([favorRota.atual.rotuloCurto])
+        : (hasPickedUp ? 'Navegar para cliente'.tr : 'Navegar para recolha'.tr);
 
     return Card(
       margin: const EdgeInsets.only(bottom: 16),
@@ -1981,9 +2002,9 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  "Entrega em curso",
-                  style: TextStyle(
+                Text(
+                  "Entrega em curso".tr,
+                  style: const TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
                   ),
@@ -2010,30 +2031,30 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                   children: [
                     _InfoChip(
                       icon: Icons.restaurant,
-                      label: "Serviço",
-                      value: order.serviceType.label,
+                      label: 'Serviço'.tr,
+                      value: order.serviceType.label.tr,
                     ),
                     _InfoChip(
                       icon: Icons.euro,
-                      label: "Pedido",
+                      label: 'Pedido'.tr,
                       // 28/10/2026 (C3): o total do pedido (talão quando há),
                       // o mesmo "Total" da conta curta abaixo.
                       value: eur(order.finalTotal ?? order.total),
                     ),
                     _InfoChip(
                       icon: Icons.payments,
-                      label: "Ganhos",
+                      label: 'Ganhos'.tr,
                       value: "+${eur(order.driverEarnings)}",
                     ),
                     _InfoChip(
                       icon: Icons.social_distance,
-                      label: "Distância",
+                      label: 'Distância'.tr,
                       value: "${order.distanceKm.toStringAsFixed(1)} km",
                     ),
                     _InfoChip(
                       icon: Icons.account_balance_wallet,
-                      label: "Pagamento",
-                      value: order.paymentMethod.label,
+                      label: 'Pagamento'.tr,
+                      value: order.paymentMethod.label.tr,
                     ),
                   ],
                 ),
@@ -2051,7 +2072,9 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                   Padding(
                     padding: const EdgeInsets.only(left: 28),
                     child: Text(
-                      '↳ inclui ${eurCents(order.debtCollectedCents)} de dívida anterior',
+                      BoraLang.isEnglish
+                          ? '↳ inclui {0} de dívida anterior'.trArgs([eurCents(order.debtCollectedCents)])
+                          : '↳ inclui ${eurCents(order.debtCollectedCents)} de dívida anterior',
                       style: TextStyle(
                         color: context.tema.nota,
                         fontSize: 12,
@@ -2085,9 +2108,9 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                     order.pickupAddress != null &&
                     order.pickupAddress!.isNotEmpty) ...[
                   const SizedBox(height: 8),
-                  const Text(
-                    "Recolha:",
-                    style: TextStyle(fontWeight: FontWeight.w600),
+                  Text(
+                    'Recolha:'.tr,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
                   Text(
                     order.pickupAddress!,
@@ -2099,9 +2122,9 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                     order.dropoffAddress != null &&
                     order.dropoffAddress!.isNotEmpty) ...[
                   const SizedBox(height: 8),
-                  const Text(
-                    "Entrega:",
-                    style: TextStyle(fontWeight: FontWeight.w600),
+                  Text(
+                    'Entrega:'.tr,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
                   Text(
                     order.dropoffAddress!,
@@ -2112,9 +2135,9 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                 if (order.customerNotes != null &&
                     order.customerNotes!.isNotEmpty) ...[
                   const SizedBox(height: 8),
-                  const Text(
-                    "Nota do cliente:",
-                    style: TextStyle(fontWeight: FontWeight.w600),
+                  Text(
+                    'Nota do cliente:'.tr,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
                   Text(order.customerNotes!),
                 ],
@@ -2128,7 +2151,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                   EntregaMarcadaEstafeta(order: order),
                 ],
                 const SizedBox(height: 16),
-                Text("Estado: ${order.status.label}"),
+                Text('Estado: {0}'.trArgs([order.status.label.tr])),
                 if (order.isPurchaseFinalized) ...[
                   const SizedBox(height: 8),
                   Container(
@@ -2153,8 +2176,8 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                                 ? 'Pagaste {0} à loja na recolha'.trArgs(
                                     [eur(order.finalPurchaseValue ?? order.lojaPagarValor)])
                                 : order.finalTotal != null
-                                    ? 'Compra realizada · Valor: ${eur(order.finalTotal!)}'
-                                    : 'Compra realizada',
+                                    ? 'Compra realizada · Valor: {0}'.trArgs([eur(order.finalTotal!)])
+                                    : 'Compra realizada'.tr,
                             style: TextStyle(
                               color: context.tema.sucessoTexto,
                               fontWeight: FontWeight.w600,
@@ -2191,7 +2214,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          'Deixar à porta — tira uma foto ao entregar.',
+                          'Deixar à porta — tira uma foto ao entregar.'.tr,
                           style: TextStyle(
                               fontWeight: FontWeight.w600,
                               color: context.tema.marcaTexto),
@@ -2202,6 +2225,9 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                 );
               },
             ),
+            // nota-90 B29 (06/12/2026): Porta certa — pino e foto da entrada
+            // guardados por um estafeta na mesma morada (só estafetas veem).
+            PortaCertaEstafeta(order: order),
             // ── fixed buttons ────────────────────────────────────────────
             const SizedBox(height: 16),
             Column(
@@ -2215,7 +2241,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                       child: ElevatedButton.icon(
                         onPressed: _navigateToMap,
                         icon: const Icon(Icons.map),
-                        label: const Text("Ver mapa"),
+                        label: Text('Ver mapa'.tr),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -2367,7 +2393,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                             }
                           },
                     icon: const Icon(Icons.cancel_outlined),
-                    label: const Text('Cancelar entrega'),
+                    label: Text('Cancelar entrega'.tr),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: context.tema.erroVivo,
                       side: BorderSide(color: context.tema.erroVivo),
@@ -2388,20 +2414,24 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
                           content: Text(ok
-                              ? 'Pedido de ajuda enviado. Quem vier ajudar ganha 4 €.'
-                              : 'Não foi possível pedir ajuda.'),
+                              ? 'Pedido de ajuda enviado. Quem vier ajudar ganha 4 €.'.tr
+                              : 'Não foi possível pedir ajuda.'.tr),
                         ),
                       );
                     },
                     icon: const Icon(Icons.group_add_outlined),
-                    label: const Text('Preciso de ajuda'),
+                    label: Text('Preciso de ajuda'.tr),
                   ),
                 ],
+                // nota-90 B28 (06/12/2026): ajuda por IA com as regras do
+                // Bora e este pedido. Some com feature_ajuda_ia_estafeta
+                // desligado.
+                BotaoAjudaEstafeta(orderId: order.id),
               ],
             ),
             const SizedBox(height: 12),
             Text(
-              'Pedido #${order.id.length >= 6 ? order.id.substring(0, 6).toUpperCase() : order.id.toUpperCase()}',
+              'Pedido #{0}'.trArgs([order.id.length >= 6 ? order.id.substring(0, 6).toUpperCase() : order.id.toUpperCase()]),
               style: const TextStyle(
                 fontWeight: FontWeight.w700,
                 letterSpacing: 0.5,
@@ -2415,8 +2445,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
             ClienteNomeDestaque(nome: order.customerName, compacto: true),
             const SizedBox(height: 4),
             Text(
-              'Telefone do cliente: '
-              '${(order.clientPhone ?? '').isNotEmpty ? order.clientPhone! : 'Não disponível'}',
+              'Telefone do cliente: {0}'.trArgs([(order.clientPhone ?? '').isNotEmpty ? order.clientPhone! : 'Não disponível'.tr]),
             ),
             const SizedBox(height: 4),
             Row(
@@ -2427,7 +2456,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                         ? null
                         : () => _callPhone(order.clientPhone!),
                     icon: const Icon(Icons.call),
-                    label: const Text('Ligar cliente'),
+                    label: Text('Ligar cliente'.tr),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -2439,7 +2468,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                     order: order,
                     senderType: ChatSenderType.driver,
                     chatTarget: ChatTarget.client,
-                    label: 'Chat · Cliente',
+                    label: 'Chat · Cliente'.tr,
                   ),
                 ),
               ],
@@ -2450,7 +2479,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                 order: order,
                 senderType: ChatSenderType.driver,
                 chatTarget: ChatTarget.partner,
-                label: 'Chat · Restaurante',
+                label: 'Chat · Restaurante'.tr,
               ),
             ],
           ],
@@ -2468,7 +2497,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
       await launchUrl(uri, mode: mode);
     } else if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Não foi possível iniciar a chamada.')),
+        SnackBar(content: Text('Não foi possível iniciar a chamada.'.tr)),
       );
     }
   }
@@ -2477,19 +2506,19 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
     return await showDialog<bool>(
           context: ctx,
           builder: (_) => AlertDialog(
-            title: const Text('Cancelar entrega?'),
-            content: const Text(
-              'O pedido voltará para o sistema e outro estafeta poderá aceitá-lo.',
+            title: Text('Cancelar entrega?'.tr),
+            content: Text(
+              'O pedido voltará para o sistema e outro estafeta poderá aceitá-lo.'.tr,
             ),
             actions: [
               TextButton(
                 onPressed: () => Navigator.of(ctx).pop(false),
-                child: const Text('Não'),
+                child: Text('Não'.tr),
               ),
               TextButton(
                 onPressed: () => Navigator.of(ctx).pop(true),
                 style: TextButton.styleFrom(foregroundColor: context.tema.erroVivo),
-                child: const Text('Sim, cancelar'),
+                child: Text('Sim, cancelar'.tr),
               ),
             ],
           ),
@@ -2526,8 +2555,8 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
       SnackBar(
         content: Text(
           success
-              ? 'Entrega cancelada. Pedido devolvido ao sistema.'
-              : 'Não foi possível cancelar a entrega.',
+              ? 'Entrega cancelada. Pedido devolvido ao sistema.'.tr
+              : 'Não foi possível cancelar a entrega.'.tr,
         ),
       ),
     );
@@ -2553,9 +2582,9 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
   ) async {
     if (!isDriverAvailable) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-            "Fique online para aceitar pedidos.",
+            'Fique online para aceitar pedidos.'.tr,
           ),
         ),
       );
@@ -2565,8 +2594,8 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
     final driver = driverStore.currentDriver;
     if (driver == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text("Erro: estafeta não configurado."),
+        SnackBar(
+          content: Text('Erro: estafeta não configurado.'.tr),
         ),
       );
       return;
@@ -2574,9 +2603,9 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
     if (!driver.supportsService(order.serviceType,
         requiresCar: order.requiresCar)) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-            "Este pedido requer um veículo do tipo carro.",
+            'Este pedido requer um veículo do tipo carro.'.tr,
           ),
         ),
       );
@@ -2589,8 +2618,8 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
       debugPrint('[DriverHome] acceptOrder failed — order=${order.id}');
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text("Não foi possível aceitar este pedido."),
+        SnackBar(
+          content: Text('Não foi possível aceitar este pedido.'.tr),
         ),
       );
       return;
@@ -2611,8 +2640,8 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
     unawaited(_soundService.stop());
     setState(() => _highlightedOrderId = null);
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text("Pedido rejeitado."),
+      SnackBar(
+        content: Text('Pedido rejeitado.'.tr),
       ),
     );
   }
@@ -2843,10 +2872,10 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
     final description = isErrand
         ? (order.errandDescription?.trim().isNotEmpty == true
             ? order.errandDescription!
-            : 'Favor — ${order.errandLocation ?? "ver mapa"}')
-        : (order.vendorName ?? order.serviceType.label);
+            : 'Favor — {0}'.trArgs([order.errandLocation ?? 'ver mapa'.tr]))
+        : (order.vendorName ?? order.serviceType.label.tr);
     final dropoffText = order.dropoffAddress ?? order.dropoffStreet ?? '';
-    final paymentLabel = order.paymentMethod.label;
+    final paymentLabel = order.paymentMethod.label.tr;
     final driverLoc = context.read<DriverStore>().currentDriver?.location;
 
     // Auto-dismiss so the offer doesn't block the UI indefinitely. [ronda
@@ -2886,7 +2915,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
           canPop: false,
           child: AlertDialog(
             title: Text(
-                hasActiveOrders ? 'Novo pedido adicional!' : 'Novo pedido!'),
+                hasActiveOrders ? 'Novo pedido adicional!'.tr : 'Novo pedido!'.tr),
             content: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -2919,8 +2948,8 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                           color: const Color(0xFF14B8A6),
                           borderRadius: BorderRadius.circular(6),
                         ),
-                        child: const Text('FAVOR',
-                            style: TextStyle(
+                        child: Text('FAVOR'.tr,
+                            style: const TextStyle(
                                 color: Colors.white,
                                 fontSize: 11,
                                 fontWeight: FontWeight.w800)),
@@ -2933,8 +2962,8 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                             color: const Color(0xFFD97706),
                             borderRadius: BorderRadius.circular(6),
                           ),
-                          child: const Text('EXPRESSO',
-                              style: TextStyle(
+                          child: Text('EXPRESSO'.tr,
+                              style: const TextStyle(
                                   color: Colors.white,
                                   fontSize: 11,
                                   fontWeight: FontWeight.w800)),
@@ -2947,8 +2976,8 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                             border: Border.all(color: context.tema.pedra400),
                             borderRadius: BorderRadius.circular(6),
                           ),
-                          child: const Text('PARAR EM CASA',
-                              style: TextStyle(
+                          child: Text('PARAR EM CASA'.tr,
+                              style: const TextStyle(
                                   fontSize: 11, fontWeight: FontWeight.w700)),
                         ),
                     ]),
@@ -2966,7 +2995,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                     (order.pickupAddress ?? '').trim().isNotEmpty) ...[
                   const SizedBox(height: 4),
                   Text(
-                    'Recolha: ${order.pickupAddress!.trim()}',
+                    'Recolha: {0}'.trArgs([order.pickupAddress!.trim()]),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -2987,7 +3016,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                   Text(
                     // 28/10/2026: com a linha "Recolha:" por cima, esta diz
                     // o que é (igual ao cartão laranja).
-                    'Entrega: $dropoffText',
+                    'Entrega: {0}'.trArgs([dropoffText]),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -3009,7 +3038,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                       Text(
                         stackedEarnings != null
                             ? '+${_eurPt(stackedEarnings)}'
-                            : 'Ganho a confirmar',
+                            : 'Ganho a confirmar'.tr,
                         style: TextStyle(
                           fontSize: 20,
                           fontWeight: FontWeight.w800,
@@ -3039,7 +3068,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                     const Icon(Icons.account_balance_wallet, size: 16),
                     const SizedBox(width: 6),
                     Text(
-                      'Pagamento: $paymentLabel',
+                      'Pagamento: {0}'.trArgs([paymentLabel]),
                       style: const TextStyle(fontSize: 14),
                     ),
                   ],
@@ -3070,8 +3099,8 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                         Expanded(
                           child: Text(
                             stackedEarnings != null
-                                ? 'Pedido adicional: +${_eurPt(stackedEarnings)}'
-                                : 'Pedido adicional',
+                                ? 'Pedido adicional: +{0}'.trArgs([_eurPt(stackedEarnings)])
+                                : 'Pedido adicional'.tr,
                             style: TextStyle(
                               color: context.tema.sucessoVivo,
                               fontWeight: FontWeight.bold,
@@ -3088,7 +3117,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
               TextButton(
                 onPressed: () =>
                     Navigator.of(dialogCtx, rootNavigator: true).pop('reject'),
-                child: const Text('Recusar'),
+                child: Text('Recusar'.tr),
               ),
               ElevatedButton(
                 style: ElevatedButton.styleFrom(
@@ -3098,7 +3127,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                 onPressed: () =>
                     Navigator.of(dialogCtx, rootNavigator: true).pop('accept'),
                 // app-15-11: o ganho já está em destaque por cima.
-                child: const Text('Aceitar'),
+                child: Text('Aceitar'.tr),
               ),
             ],
           ),
@@ -3365,7 +3394,7 @@ class _DriverOrderAlertCardState extends State<_DriverOrderAlertCard>
             const SizedBox(width: 12),
             Expanded(
               child: Text(
-                'Oferta expirada — a procurar outro pedido…',
+                'Oferta expirada — a procurar outro pedido…'.tr,
                 style: TextStyle(color: context.tema.pedra700, fontSize: 14),
               ),
             ),
@@ -3457,7 +3486,7 @@ class _DriverOrderAlertCardState extends State<_DriverOrderAlertCard>
                         const SizedBox(width: 8),
                         Flexible(
                           child: Text(
-                            "Novo pedido disponível",
+                            'Novo pedido disponível'.tr,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: theme.textTheme.titleMedium?.copyWith(
@@ -3475,7 +3504,7 @@ class _DriverOrderAlertCardState extends State<_DriverOrderAlertCard>
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      order.serviceType.label,
+                      order.serviceType.label.tr,
                       style: theme.textTheme.titleLarge?.copyWith(
                             fontWeight: FontWeight.w700,
                           ) ??
@@ -3512,7 +3541,7 @@ class _DriverOrderAlertCardState extends State<_DriverOrderAlertCard>
                         order.pickupAddress!.isNotEmpty) ...[
                       const SizedBox(height: 8),
                       Text(
-                        "Recolha: ${order.pickupAddress!}",
+                        'Recolha: {0}'.trArgs([order.pickupAddress!]),
                         style: theme.textTheme.bodyMedium,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
@@ -3523,7 +3552,7 @@ class _DriverOrderAlertCardState extends State<_DriverOrderAlertCard>
                         order.dropoffAddress!.isNotEmpty) ...[
                       const SizedBox(height: 4),
                       Text(
-                        "Entrega: ${order.dropoffAddress!}",
+                        'Entrega: {0}'.trArgs([order.dropoffAddress!]),
                         style: theme.textTheme.bodyMedium,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
@@ -3533,7 +3562,7 @@ class _DriverOrderAlertCardState extends State<_DriverOrderAlertCard>
                         order.customerNotes!.isNotEmpty) ...[
                       const SizedBox(height: 8),
                       Text(
-                        "Nota do cliente:",
+                        'Nota do cliente:'.tr,
                         style: theme.textTheme.bodySmall?.copyWith(
                           fontWeight: FontWeight.w600,
                         ),
@@ -3548,7 +3577,7 @@ class _DriverOrderAlertCardState extends State<_DriverOrderAlertCard>
                         const SizedBox(width: 6),
                         Flexible(
                           child: Text(
-                            'Pagamento: ${order.paymentMethod.label}',
+                            'Pagamento: {0}'.trArgs([order.paymentMethod.label.tr]),
                             style: theme.textTheme.bodyMedium
                                 ?.copyWith(fontWeight: FontWeight.w600),
                             maxLines: 1,
@@ -3569,7 +3598,9 @@ class _DriverOrderAlertCardState extends State<_DriverOrderAlertCard>
                         order.items.isNotEmpty) ...[
                       const SizedBox(height: 8),
                       Text(
-                        'Pagar ao balcão: ${eur(totalBalcao(order.items) + EstafetaPremiosService.premioNoBalcao(order.items, _premiosCusto))}',
+                        BoraLang.isEnglish
+                            ? 'Pagar ao balcão: {0}'.trArgs([eur(totalBalcao(order.items) + EstafetaPremiosService.premioNoBalcao(order.items, _premiosCusto))])
+                            : 'Pagar ao balcão: ${eur(totalBalcao(order.items) + EstafetaPremiosService.premioNoBalcao(order.items, _premiosCusto))}',
                         style: theme.textTheme.bodyMedium?.copyWith(
                             fontWeight: FontWeight.w800,
                             color: context.tema.avisoTextoForte),
@@ -3652,7 +3683,7 @@ class _DriverOrderAlertCardState extends State<_DriverOrderAlertCard>
                     foregroundColor: context.tema.avisoTextoForte,
                     side: BorderSide(color: context.tema.avisoTextoForte),
                   ),
-                  child: const Text("Recusar"),
+                  child: Text('Recusar'.tr),
                 ),
               ),
               const SizedBox(width: 12),
@@ -3679,7 +3710,7 @@ class _DriverOrderAlertCardState extends State<_DriverOrderAlertCard>
                           ),
                         )
                       // app-15-11: o ganho já está em número grande por cima.
-                      : const Text('Aceitar'),
+                      : Text('Aceitar'.tr),
                 ),
               ),
             ],
@@ -3732,7 +3763,7 @@ class _AvailableOrderCardState extends State<_AvailableOrderCard> {
               children: [
                 Expanded(
                   child: Text(
-                    order.serviceType.label,
+                    order.serviceType.label.tr,
                     style: const TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
@@ -3786,12 +3817,12 @@ class _AvailableOrderCardState extends State<_AvailableOrderCard> {
                 if (order.paymentMethod == PaymentMethod.cash)
                 _InfoChip(
                   icon: Icons.euro,
-                  label: "Total",
+                  label: 'Total'.tr,
                   value: eur(order.total),
                 ),
                 _InfoChip(
                   icon: Icons.storefront,
-                  label: "Restaurante",
+                  label: 'Restaurante'.tr,
                   value: () {
                     final legs =
                         _offerLegDistances(order, widget.driverLocation);
@@ -3802,7 +3833,7 @@ class _AvailableOrderCardState extends State<_AvailableOrderCard> {
                 ),
                 _InfoChip(
                   icon: Icons.place,
-                  label: "Entrega",
+                  label: 'Entrega'.tr,
                   value: () {
                     final legs =
                         _offerLegDistances(order, widget.driverLocation);
@@ -3813,8 +3844,8 @@ class _AvailableOrderCardState extends State<_AvailableOrderCard> {
                 ),
                 _InfoChip(
                   icon: Icons.account_balance_wallet,
-                  label: "Pagamento",
-                  value: order.paymentMethod.label,
+                  label: 'Pagamento'.tr,
+                  value: order.paymentMethod.label.tr,
                 ),
               ],
             ),
@@ -3839,7 +3870,7 @@ class _AvailableOrderCardState extends State<_AvailableOrderCard> {
                 order.pickupAddress!.isNotEmpty) ...[
               const SizedBox(height: 8),
               Text(
-                "Recolha: ${order.pickupAddress!}",
+                'Recolha: {0}'.trArgs([order.pickupAddress!]),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -3849,7 +3880,7 @@ class _AvailableOrderCardState extends State<_AvailableOrderCard> {
                 order.dropoffAddress!.isNotEmpty) ...[
               const SizedBox(height: 4),
               Text(
-                "Entrega: ${order.dropoffAddress!}",
+                'Entrega: {0}'.trArgs([order.dropoffAddress!]),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -3858,7 +3889,7 @@ class _AvailableOrderCardState extends State<_AvailableOrderCard> {
                 order.customerNotes!.isNotEmpty) ...[
               const SizedBox(height: 8),
               Text(
-                "Nota do cliente:",
+                'Nota do cliente:'.tr,
                 style: TextStyle(color: context.tema.pedra700),
               ),
               Text(order.customerNotes!),
@@ -3878,7 +3909,7 @@ class _AvailableOrderCardState extends State<_AvailableOrderCard> {
                 Expanded(
                   child: OutlinedButton(
                     onPressed: widget.onReject,
-                    child: const Text("Recusar"),
+                    child: Text('Recusar'.tr),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -3898,7 +3929,7 @@ class _AvailableOrderCardState extends State<_AvailableOrderCard> {
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
                         // app-15-11: o ganho já está em número grande no topo do cartão.
-                        : const Text('Aceitar'),
+                        : Text('Aceitar'.tr),
                   ),
                 ),
               ],
@@ -3934,7 +3965,7 @@ class _CountdownBar extends StatelessWidget {
             Icon(Icons.timer_outlined, size: 16, color: color),
             const SizedBox(width: 6),
             Text(
-              'Expira em ${secondsLeft}s',
+              'Expira em {0}s'.trArgs([secondsLeft]),
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
@@ -3990,7 +4021,7 @@ class _ApartmentDeliveryBanner extends StatelessWidget {
           const SizedBox(width: 12),
           Expanded(
             child: Text(
-              "Entrega em apartamento — bónus +€1",
+              'Entrega em apartamento — bónus +€1'.tr,
               style: textStyle,
             ),
           ),
@@ -4063,7 +4094,7 @@ class _SemLocalizacao extends StatelessWidget {
                   size: 64, color: context.tema.textoSecundario),
               const SizedBox(height: 20),
               Text(
-                'Precisamos de saber onde estás',
+                'Precisamos de saber onde estás'.tr,
                 textAlign: TextAlign.center,
                 style: TextStyle(
                     fontSize: 22,
@@ -4072,10 +4103,11 @@ class _SemLocalizacao extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               Text(
-                'O mapa dos pedidos mostra o que está perto de ti, e sem a '
-                'localização não conseguimos saber o que te fica à mão.\n\n'
-                'Podes ligar a localização nas definições do telemóvel e '
-                'voltar aqui.',
+                ('O mapa dos pedidos mostra o que está perto de ti, e sem a '
+                        'localização não conseguimos saber o que te fica à mão.\n\n'
+                        'Podes ligar a localização nas definições do telemóvel e '
+                        'voltar aqui.')
+                    .tr,
                 textAlign: TextAlign.center,
                 style: TextStyle(
                     fontSize: 15,
@@ -4089,7 +4121,7 @@ class _SemLocalizacao extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(vertical: 14)),
                 onPressed: onTentarOutraVez,
                 icon: const Icon(Icons.refresh),
-                label: const Text('Tentar outra vez'),
+                label: Text('Tentar outra vez'.tr),
               ),
               const SizedBox(height: 12),
               OutlinedButton.icon(
@@ -4097,7 +4129,7 @@ class _SemLocalizacao extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(vertical: 14)),
                 onPressed: onAbrirDefinicoes,
                 icon: const Icon(Icons.settings_outlined),
-                label: const Text('Abrir as definições'),
+                label: Text('Abrir as definições'.tr),
               ),
             ],
           ),

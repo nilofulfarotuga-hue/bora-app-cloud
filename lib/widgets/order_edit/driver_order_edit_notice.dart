@@ -5,6 +5,7 @@ import '../../models/order_edit.dart';
 import '../../models/order_model.dart';
 import '../../services/order_edit_service.dart';
 import '../../utils/conta_curta_dinheiro.dart';
+import '../../l10n/tr.dart';
 
 /// Estafeta: a loja parceira mudou a lista do pedido que ele leva (PT-PT).
 /// A lista e o valor a cobrar já chegam actualizados pelo tempo real de
@@ -47,14 +48,13 @@ class _DriverOrderEditNoticeState extends State<DriverOrderEditNotice> {
             .toList();
         if (aplicados.isEmpty) return const SizedBox.shrink();
         final linhas = aplicados
-            .map((g) => '${g.eTirar ? 'Saiu' : 'Entrou'}: ${g.resumo}')
+            .map((g) => '${g.eTirar ? 'Saiu'.tr : 'Entrou'.tr}: ${g.resumo}')
             .join('\n');
         // 28/10/2026 (C3): com saldo/tokens, a conta curta diz de onde vem o
         // valor (a mesma linha dos cartões e da faixa laranja).
         final curta = contaCurtaDinheiro(order);
         final cobrar = order.paymentMethod == PaymentMethod.cash
-            ? '\nCobra ${order.totalToCollectCash.toStringAsFixed(2).replaceAll('.', ',')} € na entrega.'
-                '${curta != null ? '\n$curta' : ''}'
+            ? '\nCobra {0} € na entrega.{1}'.trArgs([order.totalToCollectCash.toStringAsFixed(2).replaceAll('.', ','), curta != null ? '\n$curta' : ''])
             : '';
         return Container(
           width: double.infinity,
@@ -66,7 +66,7 @@ class _DriverOrderEditNoticeState extends State<DriverOrderEditNotice> {
             border: Border.all(color: AppColors.info.withValues(alpha: 0.4)),
           ),
           child: Text(
-            'A loja alterou o pedido.\n$linhas$cobrar',
+            'A loja alterou o pedido.\n{0}{1}'.trArgs([linhas, cobrar]),
             style: const TextStyle(fontSize: 13, height: 1.35),
           ),
         );

@@ -7,6 +7,7 @@ import '../config/app_colors.dart';
 import '../models/chat_message.dart';
 import '../models/order_model.dart';
 import '../screens/chat_screen.dart';
+import '../l10n/tr.dart';
 
 /// Parte C (2026-06-12) — acesso de chat do ESTAFETA com seletor de
 /// destinatário (regra de negócio):
@@ -29,22 +30,22 @@ Future<void> openDriverChat(BuildContext context, OrderModel order,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Padding(
-            padding: EdgeInsets.fromLTRB(16, 14, 16, 4),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
             child: Text(
-              'Falar com…',
-              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+              'Falar com…'.tr,
+              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
             ),
           ),
           _TargetTile(
             icon: Icons.person_outline,
-            label: 'Cliente',
+            label: 'Cliente'.tr,
             unread: unreadClient,
             onTap: () => Navigator.pop(ctx, ChatTarget.client),
           ),
           _TargetTile(
             icon: Icons.storefront_outlined,
-            label: 'Restaurante',
+            label: 'Restaurante'.tr,
             unread: unreadPartner,
             onTap: () => Navigator.pop(ctx, ChatTarget.partner),
           ),
@@ -164,7 +165,7 @@ class _DriverChatFabState extends State<DriverChatFab> {
           clipBehavior: Clip.none,
           children: [
             Semantics(
-              label: 'Chat do pedido',
+              label: 'Chat do pedido'.tr,
               button: true,
               child: FloatingActionButton.small(
                 heroTag: 'map_chat_btn_driver',

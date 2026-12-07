@@ -1,0 +1,131 @@
+== 0. as partes não apagam nada
+OK  0 DROP e todos os REVOKE são de objetos novos (nas 3 partes)
+03ef66fad8bc628a8e08615b55bbd9a1  supabase/migrations/PROPOSTA_20261206_nota90_b38_parte1_tabelas.sql
+4c60ad5e3f367278f19bb2ba1c211228  supabase/migrations/PROPOSTA_20261206_nota90_b38_parte2_funcoes.sql
+4f48f4926c39ee7b76389b4cf0e7f1d4  supabase/migrations/PROPOSTA_20261206_nota90_b38_parte3_cron.sql
+== 1. REVERSÃO
+OK  REVERSÃO: com 1 pedido a meio de pagar o reverter RECUSA e não mexe em nada
+OK  REVERSÃO: o esquema ficou IGUAL ao de antes (148 linhas comparadas)
+OK  REVERSÃO: correr o reverter duas vezes não dá erro
+== 2. as 3 partes, 1.a e 2.a vez
+NOTICE:  relation "pedidos_telefone" already exists, skipping
+NOTICE:  relation "pedidos_telefone_codigo_uq" already exists, skipping
+NOTICE:  relation "pedidos_telefone_draft_uq" already exists, skipping
+NOTICE:  relation "pedidos_telefone_estado_idx" already exists, skipping
+NOTICE:  relation "pedidos_telefone_tel_idx" already exists, skipping
+NOTICE:  relation "pedidos_telefone_order_idx" already exists, skipping
+NOTICE:  relation "pedido_telefone_mensagens" already exists, skipping
+NOTICE:  relation "pedido_telefone_mensagens_uq" already exists, skipping
+NOTICE:  relation "pedido_telefone_mensagens_estado_idx" already exists, skipping
+OK  IDEMPOTENTE: aplicar duas vezes = aplicar uma (257 linhas comparadas)
+OK  9 definições, nenhuma repetida
+== 3. afirmações
+OK  feature_pedido_telefone nasce false
+OK  criar conta e SMS nascem desligados
+OK  desligado: montar recusa
+OK  desligado: procurar pratos recusa
+OK  desligado: pagar recusa
+OK  anon não lê as tabelas; ninguém de fora escreve
+OK  funções do servidor: só service_role (montar, cotar, confirmar, reservar, ligar, largar, falhou, sincronizar, mensagens)
+OK  ajudantes internos (_b38_*) fechados a anon e authenticated
+OK  a página do link (anon) só pode chamar pedido_telefone_ver
+OK  telefone fixo/estranho recusado
+OK  sem conta Bora: recusa (a Edge cria a conta só com o sim de quem liga e o interruptor ligado)
+OK  farmácia não se pede por telefone (só restaurantes)
+OK  loja "em breve" recusada
+OK  regra do "+": prato com grupo de opções NÃO entra sem as escolhas
+OK  prato esgotado recusado
+OK  prato de OUTRA loja recusado
+OK  quantidade 0 ou 21 recusada
+OK  morada sem coordenadas recusada
+OK  morada a mais de 30 km recusada (Porto)
+OK  montar: pedido da Maria (2 sopas + 1 bacalhau) ok
+OK  telefone gravado como +351912345678
+OK  distância = linha reta × 1,3 quando a Edge não manda a da estrada
+OK  distância da estrada MENOR que a linha reta não é aceite (o create_order recusava)
+OK  distância da estrada plausível (≥ linha reta e ≤ 3×) é usada
+OK  depois de cotar, a identidade de quem chamou volta a ser a de antes
+OK  a cotação foi feita EM NOME da conta de quem liga (Maria)
+OK  conta à mão: (2×2,00 + 9,50) × 1,05 = 14,18 + serviço 0,71 + entrega 2,50 + saco 0,30 = 17,69 €
+OK  as parcelas lidas a quem liga são as da cotação oficial (14,18 / 0,71 / 2,50)
+OK  a entrada não leva carteira, tokens, dívida nem vale; restaurante parceiro, 1 saco, cartão
+OK  conta à mão (não-parceiro): 2×7,00 × 1,15 = 16,10 + entrega 2,50 + saco 0,30 = 18,90 €
+OK  conta à mão (longe, 9,72 km = linha reta × 1,3): entrega 2,50 + 0,50 × 5,72 = 5,36 (km proporcional) → 14,18 + 0,71 + 5,36 + 0,30 = 20,55 €
+OK  margem de pagamento acima de 1 (18,90 € × 1,10 = 20,79 €): recusado antes do link, o familiar nunca paga mais do que ouviu
+OK  margem de volta a 1: o não-parceiro volta a cotar 18,90 €
+OK  acima do máximo (8 bacalhaus = 86,59 € > 80 €) recusado antes de haver link
+OK  conta com a carteira abaixo de -40 € recusada ANTES do link (o create_order recusava depois de pago)
+OK  sem o "sim" de quem liga não há link
+OK  telemóvel do familiar inválido recusado
+OK  familiar sem nome recusado
+OK  pedido sem cotação válida não confirma
+OK  cotação com mais de 30 min tem de ser refeita antes do link
+OK  confirmado: link https://app.boraguarda.com/pagar.html?c=<64 letras>
+OK  por pagar; o familiar paga e recebe o aviso de entrega; link vale 120 min
+OK  mensagem do link para o Rui (SMS desligado → fica "sem canal" no painel para mandar à mão)
+OK  depois do link já não se muda o pedido nem o preço
+OK  página do link: loja, pratos, 17,69 €, "Maria"; nunca a morada, telefones nem a conta
+OK  código errado: "link não é válido"
+OK  cliente com sessão não vê pedidos por telefone (nem os de outros)
+OK  o admin vê
+OK  reservar: volta a cotar (17,69 € igual), devolve a entrada do create_order com a conta da Maria
+OK  reservar devolve o prazo do link (a Edge põe o rascunho a valer até lá + 30 min, não os 30 min padrão)
+OK  a entrada do pagamento é a MESMA que foi cotada
+OK  segundo toque em "Pagar" durante a reserva: "a preparar" (não nasce outro pagamento)
+OK  ligar um PaymentIntent de valor diferente do que se ouviu: recusado
+OK  id de PaymentIntent estranho recusado
+OK  ligar o PaymentIntent de 17,69 € (conta empresa)
+OK  um SEGUNDO PaymentIntent no mesmo pedido: recusado
+OK  abrir o link outra vez: reaproveita o mesmo PaymentIntent
+OK  o preço mudou depois da chamada: o link deixa de valer (nunca se cobra um valor que ninguém ouviu)
+OK  e fica cancelado com o motivo
+OK  link expirado: não paga
+OK  4.º link do mesmo número no mesmo dia: recusado (máximo 3)
+OK  sincronizar: pagamento sem rascunho vai para a lista que a Edge confirma na Stripe (nada muda sozinho)
+OK  e o pedido continua "a pagar" até a Edge confirmar na Stripe
+OK  falhou com OUTRO PaymentIntent: não mexe
+OK  falhou (confirmado na Stripe pela Edge): aceite
+OK  volta a "por pagar" e o Rui pode tentar outra vez
+OK  sincronizar: 1 pago
+OK  o pedido por telefone fica pago e ligado ao pedido ord-maria
+OK  mensagens: "pago por Rui" à Maria e "pagamento de 17,69 € recebido" ao Rui
+OK  a página mostra "Pago. A loja está a preparar o pedido." e já não deixa pagar
+OK  sincronizar outra vez não repete nada (idempotente)
+OK  sincronizar: 1 entregue
+OK  o pedido por telefone fica entregue
+OK  o familiar (Rui) recebe o aviso de entrega
+OK  RGPD: 30 dias depois apagam-se nome/telemóvel do familiar, morada e notas (os valores e o pedido ficam para as contas)
+OK  RGPD: as mensagens ficam sem telefone e sem texto
+OK  RGPD: o link deixa de funcionar
+OK  link passado do prazo sem pagamento: expirado
+OK  pedido cancelado depois de pago: o pedido por telefone fica cancelado e avisa quem pagou (a devolução é a dos cancelamentos)
+OK  painel: cliente sem admin não lê a lista
+OK  painel: o admin vê a lista
+OK  painel: resumo do mês = 2 pagos, 35,38 € (17,69 + 17,69), 1 pago por familiar
+OK  painel: cancelar pede motivo
+OK  painel: cancelar um pedido cotado
+OK  painel: depois de pago não se cancela aqui (cancela-se o pedido pelo caminho normal)
+OK  painel: o cancelamento fica na auditoria
+OK  painel: "marcar como enviada à mão"
+OK  SMS ligado: a mensagem do link fica "por enviar"
+OK  a Edge apanha-a (1.ª tentativa)
+OK  SMS que falha 3 vezes fica "falhou" (o painel mostra-o para mandar à mão)
+OK  a carteira não foi tocada
+OK  orders e payment_drafts só têm o que a prova lá pôs à mão (a PROPOSTA nunca escreve neles)
+== 4. PROVA EM ROLLBACK (o que o dono corre em produção)
+RESULT TUDO CERTO | total=23,75 € loja=Tasca da Sé prato=Bacalhau à Brás x2 oficial=23.75 link=64 letras ver=ok reservar=ok valor_diferente=recusado
+OK  PROVA EM ROLLBACK: TUDO CERTO e nada ficou escrito (pedidos/mensagens/orders/rascunhos/definições iguais: 12/10/2/2/5d951f7865ca2bacf4a28589c4b5ca23)
+== 5. corridas (ligações psql a sério ao mesmo tempo)
+OK  CORRIDA: 12 toques em "Pagar" ao mesmo tempo → 1 reserva o pagamento, os outros ouvem "a preparar" (11 respostas), 0 erros
+OK  CORRIDA: 12 sincronizações ao mesmo tempo → 1 pago, 2 mensagens (uma a quem liga, uma ao familiar), 0 erros
+== 6. lógica da Edge pedido-telefone (Node)
+OK  telemóvel: 912 345 678, +351 e 00351 dão +351912345678
+OK  telemóvel: fixo, curto e estrangeiro recusados
+OK  código do link: só 64 letras 0-9a-f
+OK  número para a Zadarma: só algarismos
+OK  urlencode como o PHP (espaço +, !'()*~ em %XX)
+OK  assinatura Zadarma igual à conta feita à parte em Python
+OK  rascunho vale até ao fim do link + 30 min (nunca os 30 min padrão quando o link vale 120)
+OK  pago sem pedido: alerta aos 15 min e depois de hora a hora, nunca de 2 em 2 min
+== 8 OK
+== FIM: tudo certo

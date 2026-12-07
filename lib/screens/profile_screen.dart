@@ -8,6 +8,8 @@ import 'package:image/image.dart' as img;
 import 'package:image_picker/image_picker.dart';
 
 import 'cartao_presente/cartao_presente_screen.dart';
+import 'bora_mais_screen.dart';
+import '../services/bora_mais_service.dart';
 import '../utils/safe_image_picker.dart';
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -35,6 +37,7 @@ import 'ganhos_screen.dart';
 import 'handyman/handyman_home_screen.dart';
 import 'trabalhar_no_bora_screen.dart';
 import 'washer/washer_home_screen.dart';
+import 'client/moeda_guarda_screen.dart';
 import 'client/reservation/my_reservation_lists_screen.dart';
 import 'client/services/my_appointments_screen.dart';
 import 'client_favorites_screen.dart';
@@ -58,6 +61,7 @@ import '../services/assistant_service.dart';
 import '../services/interruptores_app.dart';
 import '../services/tvde_visibilidade.dart';
 import 'client/notificacoes_preferencias_screen.dart';
+import 'client/plano_casa_screen.dart';
 
 import '../l10n/tr.dart';
 import 'client_login_screen.dart';
@@ -92,6 +96,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
   bool _notificacoesAEscolha = false;
   // nota-90 B14: entrada "Cartão-presente" (interruptor desligado por defeito).
   bool _cartaoPresenteLigado = false;
+  // nota-90 B32: entrada "Bora+" (interruptor desligado por defeito). Com o
+  // interruptor desligado aparece na mesma a quem já assina, para poder
+  // cancelar num toque.
+  bool _boraMaisVisivel = false;
+  bool _moedaGuardaLigada = false; // nota-90 B36
+  // nota-90 B37: entrada "Casa no automático" (interruptor desligado por defeito).
+  bool _planoCasaLigado = false;
 
   // MULTI-PAPEL: saber se o utilizador já é profissional de limpeza para
   // adaptar a entrada de Limpeza (convite vs "a minha limpeza").
@@ -115,12 +126,34 @@ class _ProfileScreenState extends State<ProfileScreen> {
         .then((ligado) {
       if (mounted && ligado) setState(() => _cartaoPresenteLigado = true);
     });
+    unawaited(_verBoraMais());
+    InterruptoresApp.instance
+        .ligado(InterruptoresApp.moedaGuarda)
+        .then((ligado) {
+      if (mounted && ligado) setState(() => _moedaGuardaLigada = true);
+    });
+    InterruptoresApp.instance.ligado(InterruptoresApp.planoCasa).then((ligado) {
+      if (mounted && ligado) setState(() => _planoCasaLigado = true);
+    });
     // Editar perfil (11/11/2026): uma mudança feita no painel ou aprovada no
     // Suporte aparece aqui logo, sem sair e voltar a entrar.
     final authStore = context.read<AuthStore>();
     if (authStore.role == AuthRole.client) {
       unawaited(authStore.syncClientContactFromServer());
     }
+  }
+
+  Future<void> _verBoraMais() async {
+    final servico = BoraMaisService.instance;
+    var ver = await servico.ligado();
+    if (!ver) {
+      try {
+        ver = (await servico.estado()).assinante;
+      } on BoraMaisErro {
+        ver = false; // sem a migração do Bora+ a função não existe: fica escondido
+      }
+    }
+    if (mounted && ver) setState(() => _boraMaisVisivel = true);
   }
 
   Future<void> _abrirEditarPerfil() async {
@@ -936,6 +969,37 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           builder: (_) => const WalletHistoryScreen()),
                     ),
                   ),
+                  if (_boraMaisVisivel)
+                    ListTile(
+                      key: const Key('perfil_bora_mais'),
+                      leading: Icon(Icons.verified_outlined,
+                          color: context.tema.marcaTexto),
+                      title: Text('Bora+'.tr),
+                      subtitle: Text(
+                          'Entrega grátis nos teus pedidos. Cancelas quando quiseres.'.tr),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                            builder: (_) => const BoraMaisScreen()),
+                      ),
+                    ),
+                  if (_planoCasaLigado)
+                    ListTile(
+                      key: const Key('perfil_plano_casa'),
+                      leading: Icon(Icons.event_repeat_outlined,
+                          color: context.tema.marcaTexto),
+                      title: Text('Casa no automático'.tr),
+                      subtitle: Text(
+                          'Limpezas, cabaz da semana e farmácia num só calendário'
+                              .tr),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                            builder: (_) => const PlanoCasaScreen()),
+                      ),
+                    ),
                   if (_cartaoPresenteLigado)
                     ListTile(
                       key: const Key('perfil_cartao_presente'),
@@ -948,6 +1012,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         context,
                         MaterialPageRoute(
                             builder: (_) => const CartaoPresenteScreen()),
+                      ),
+                    ),
+                  // nota-90 B36 (06/12/2026): tokens ao balcão das lojas parceiras.
+                  if (_moedaGuardaLigada)
+                    ListTile(
+                      key: const Key('perfil_moeda_guarda'),
+                      leading: Icon(Icons.qr_code_2,
+                          color: context.tema.marcaTexto),
+                      title: Text('Moeda da Guarda'.tr),
+                      subtitle: Text('Ganha e usa tokens ao balcão das lojas'.tr),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                            builder: (_) => const MoedaGuardaScreen()),
                       ),
                     ),
                   ListTile(

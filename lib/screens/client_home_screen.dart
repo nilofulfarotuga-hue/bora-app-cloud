@@ -36,6 +36,7 @@ import '../widgets/home/checkin_diario_card.dart';
 import '../widgets/home/convite_categorias.dart';
 import '../widgets/home/respirar_categorias.dart';
 import '../widgets/home/descobrir_secao.dart';
+import '../widgets/home/lista_barata_entrada.dart';
 import '../widgets/home/meus_habituais.dart';
 import '../models/destaque_bora.dart';
 import '../widgets/destaque_bora_faixa.dart';
@@ -589,6 +590,11 @@ class _ClientHomeScreenState extends State<ClientHomeScreen>
           // nada para mostrar.
           DescobrirSecao(
             key: ValueKey('descobrir-${authStore.userId ?? ''}'),
+          ),
+          // nota-90 B33 (06/12/2026): "Lista mais barata da Guarda". Some
+          // sozinha com `feature_lista_mais_barata` desligado.
+          ListaBarataEntrada(
+            key: ValueKey('lista-barata-${authStore.userId ?? ''}'),
           ),
           // nota-90 A2 (05/12/2026): "Convida um amigo". Some sozinha
           // com o convite por link desligado no painel.

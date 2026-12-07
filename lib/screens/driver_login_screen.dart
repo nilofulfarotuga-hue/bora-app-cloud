@@ -20,6 +20,7 @@ import 'forgot_password_screen.dart';
 import 'driver_rejected_screen.dart';
 import 'driver_signup_screen.dart';
 import 'trabalhar_no_bora_screen.dart';
+import '../l10n/tr.dart';
 
 class DriverLoginScreen extends StatefulWidget {
   const DriverLoginScreen({super.key});
@@ -77,7 +78,7 @@ class _DriverLoginScreenState extends State<DriverLoginScreen> {
     final messenger = ScaffoldMessenger.of(context);
 
     final ok =
-        await bio.authenticate('Entra na Bora com a tua digital ou rosto');
+        await bio.authenticate('Entra na Bora com a tua digital ou rosto'.tr);
     if (!mounted) return;
     if (!ok) {
       setState(() => _isProcessing = false);
@@ -111,8 +112,8 @@ class _DriverLoginScreenState extends State<DriverLoginScreen> {
       });
       messenger.showSnackBar(SnackBar(
         content: Text(error == 'invalid'
-            ? 'Sessão biométrica expirada. Entra com a palavra-passe.'
-            : 'Sem ligação. Tenta novamente.'),
+            ? 'Sessão biométrica expirada. Entra com a palavra-passe.'.tr
+            : 'Sem ligação. Tenta novamente.'.tr),
       ));
       return;
     }
@@ -190,22 +191,22 @@ class _DriverLoginScreenState extends State<DriverLoginScreen> {
                       child: InkWell(
                         borderRadius: BorderRadius.circular(12),
                         onTap: _continuarCandidatura,
-                        child: const Padding(
-                          padding: EdgeInsets.all(14),
+                        child: Padding(
+                          padding: const EdgeInsets.all(14),
                           child: Row(
                             children: [
-                              Icon(Icons.edit_note, color: AppColors.accent),
-                              SizedBox(width: 12),
+                              const Icon(Icons.edit_note, color: AppColors.accent),
+                              const SizedBox(width: 12),
                               Expanded(
                                 child: Text(
-                                  'Tens uma candidatura em progresso. Continuar?',
-                                  style: TextStyle(
+                                  'Tens uma candidatura em progresso. Continuar?'.tr,
+                                  style: const TextStyle(
                                     color: AppColors.accent,
                                     fontWeight: FontWeight.w600,
                                   ),
                                 ),
                               ),
-                              Icon(Icons.arrow_forward_ios, size: 16, color: AppColors.accent),
+                              const Icon(Icons.arrow_forward_ios, size: 16, color: AppColors.accent),
                             ],
                           ),
                         ),
@@ -250,9 +251,9 @@ class _DriverLoginScreenState extends State<DriverLoginScreen> {
                       color: AppColors.accent.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: const Text(
-                      'Área do Estafeta',
-                      style: TextStyle(
+                    child: Text(
+                      'Área do Estafeta'.tr,
+                      style: const TextStyle(
                         fontSize: 14,
                         color: AppColors.accent,
                         fontWeight: FontWeight.w600,
@@ -264,18 +265,18 @@ class _DriverLoginScreenState extends State<DriverLoginScreen> {
                 const SizedBox(height: 40),
 
                 // ── Title ─────────────────────────────────────────────
-                const Text(
-                  'Entrar como estafeta',
-                  style: TextStyle(
+                Text(
+                  'Entrar como estafeta'.tr,
+                  style: const TextStyle(
                     fontSize: 24,
                     fontWeight: FontWeight.w700,
                     color: AppColors.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 6),
-                const Text(
-                  'Use o email e palavra-passe da sua conta.',
-                  style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
+                Text(
+                  'Use o email e palavra-passe da sua conta.'.tr,
+                  style: const TextStyle(fontSize: 14, color: AppColors.textSecondary),
                 ),
 
                 const SizedBox(height: 28),
@@ -288,15 +289,15 @@ class _DriverLoginScreenState extends State<DriverLoginScreen> {
                     keyboardType: TextInputType.emailAddress,
                     autocorrect: false,
                     autofillHints: const [AutofillHints.email],
-                    decoration: const InputDecoration(
-                      labelText: 'Email',
-                      prefixIcon: Icon(Icons.email_outlined),
+                    decoration: InputDecoration(
+                      labelText: 'Email'.tr,
+                      prefixIcon: const Icon(Icons.email_outlined),
                     ),
                     validator: (value) {
                       if (value == null || value.trim().isEmpty) {
-                        return 'Indica o email.';
+                        return 'Indica o email.'.tr;
                       }
-                      if (!value.contains('@')) return 'Email inválido.';
+                      if (!value.contains('@')) return 'Email inválido.'.tr;
                       return null;
                     },
                   ),
@@ -307,7 +308,7 @@ class _DriverLoginScreenState extends State<DriverLoginScreen> {
                     child: TextButton(
                       onPressed:
                           _isProcessing ? null : _useAnotherAccount,
-                      child: const Text('Entrar com outra conta'),
+                      child: Text('Entrar com outra conta'.tr),
                     ),
                   ),
                 const SizedBox(height: 16),
@@ -320,7 +321,7 @@ class _DriverLoginScreenState extends State<DriverLoginScreen> {
                     obscureText: _obscurePassword,
                     autofillHints: const [AutofillHints.password],
                     decoration: InputDecoration(
-                      labelText: 'Palavra-passe',
+                      labelText: 'Palavra-passe'.tr,
                       prefixIcon: const Icon(Icons.lock_outline),
                       suffixIcon: IconButton(
                         icon: Icon(
@@ -334,7 +335,7 @@ class _DriverLoginScreenState extends State<DriverLoginScreen> {
                     ),
                     validator: (value) {
                       if (value == null || value.isEmpty) {
-                        return 'Indica a palavra-passe.';
+                        return 'Indica a palavra-passe.'.tr;
                       }
                       return null;
                     },
@@ -347,7 +348,7 @@ class _DriverLoginScreenState extends State<DriverLoginScreen> {
                 Semantics(
                   identifier: 'btn_entrar_driver',
                   child: BoraPrimaryButton(
-                    label: 'Entrar',
+                    label: 'Entrar'.tr,
                     loading: _isProcessing,
                     color: AppColors.accent,
                     onPressed: _submit,
@@ -362,7 +363,7 @@ class _DriverLoginScreenState extends State<DriverLoginScreen> {
                     child: OutlinedButton.icon(
                       onPressed: _isProcessing ? null : _biometricLogin,
                       icon: const Icon(Icons.fingerprint),
-                      label: const Text('Entrar com biometria'),
+                      label: Text('Entrar com biometria'.tr),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: AppColors.accent,
                         side: const BorderSide(
@@ -384,7 +385,7 @@ class _DriverLoginScreenState extends State<DriverLoginScreen> {
                       side: const BorderSide(
                           color: AppColors.accent, width: 1.5),
                     ),
-                    child: const Text('Criar conta'),
+                    child: Text('Criar conta'.tr),
                   ),
                 ),
 
@@ -392,13 +393,13 @@ class _DriverLoginScreenState extends State<DriverLoginScreen> {
                 Center(
                   child: TextButton(
                     onPressed: _isProcessing ? null : _forgotPassword,
-                    child: const Text('Esqueci-me da palavra-passe'),
+                    child: Text('Esqueci-me da palavra-passe'.tr),
                   ),
                 ),
                 Center(
                   child: TextButton(
                     onPressed: _isProcessing ? null : _backToRoles,
-                    child: const Text('← Voltar à escolha de perfil'),
+                    child: Text('← Voltar à escolha de perfil'.tr),
                   ),
                 ),
               ],
@@ -437,11 +438,11 @@ class _DriverLoginScreenState extends State<DriverLoginScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(senhaErrada
-              ? 'Palavra-passe incorrecta. Se já tens conta, não cries outra.'
-              : 'Email ou palavra-passe incorretos.'),
+              ? 'Palavra-passe incorrecta. Se já tens conta, não cries outra.'.tr
+              : 'Email ou palavra-passe incorretos.'.tr),
           duration: const Duration(seconds: 8),
           action: SnackBarAction(
-            label: 'Esqueci a palavra-passe',
+            label: 'Esqueci a palavra-passe'.tr,
             onPressed: _forgotPassword,
           ),
         ),
@@ -470,7 +471,7 @@ class _DriverLoginScreenState extends State<DriverLoginScreen> {
       if (!mounted) return;
       setState(() => _isProcessing = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Erro de autenticação. Tente novamente.')),
+        SnackBar(content: Text('Erro de autenticação. Tente novamente.'.tr)),
       );
       return;
     }
@@ -541,11 +542,11 @@ class _DriverLoginScreenState extends State<DriverLoginScreen> {
         // Regra 1.18: um caso por papel, sem "o resto é a lavagem".
         final aviso = switch (papeis) {
           RolesSummary(cleanerPending: true) =>
-            'A tua candidatura à limpeza está em análise. Avisamos-te assim que estiver decidida.',
+            'A tua candidatura à limpeza está em análise. Avisamos-te assim que estiver decidida.'.tr,
           RolesSummary(washerPending: true) =>
-            'A tua candidatura à lavagem de carros está em análise. Avisamos-te assim que estiver decidida.',
+            'A tua candidatura à lavagem de carros está em análise. Avisamos-te assim que estiver decidida.'.tr,
           _ =>
-            'A tua candidatura à Casa e manutenção está em análise. Avisamos-te assim que estiver decidida.',
+            'A tua candidatura à Casa e manutenção está em análise. Avisamos-te assim que estiver decidida.'.tr,
         };
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text(aviso),
@@ -559,10 +560,10 @@ class _DriverLoginScreenState extends State<DriverLoginScreen> {
     // mantém-se a sessão (nunca se expulsa por causa do perfil).
     if (driverRow == null && !consultaFalhou) {
       setState(() => _isProcessing = false);
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(
-            'Esta conta ainda não tem perfil de trabalho. Toca em "Criar conta" para te candidatares.'),
-        duration: Duration(seconds: 8),
+            'Esta conta ainda não tem perfil de trabalho. Toca em "Criar conta" para te candidatares.'.tr),
+        duration: const Duration(seconds: 8),
       ));
       return;
     }

@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../config/app_colors.dart';
 import '../services/tvde_visibilidade.dart';
+import '../l10n/tr.dart';
 
 /// Declaração em destaque (prominent disclosure) de LOCALIZAÇÃO EM SEGUNDO PLANO.
 ///
@@ -69,10 +70,10 @@ class _DisclosureDialog extends StatelessWidget {
     return AlertDialog(
       backgroundColor: AppColors.surface,
       icon: const Icon(Icons.location_on, color: AppColors.primary, size: 40),
-      title: const Text(
-        'Localização em segundo plano',
+      title: Text(
+        'Localização em segundo plano'.tr,
         textAlign: TextAlign.center,
-        style: TextStyle(fontWeight: FontWeight.w700, fontSize: 18),
+        style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 18),
       ),
       content: SingleChildScrollView(
         child: Column(
@@ -82,26 +83,21 @@ class _DisclosureDialog extends StatelessWidget {
           // (TvdeVisibilidade) a declaração fala só de entregas e pedidos
           // (a finalidade é a mesma; só sai a palavra "corridas").
           children: [
-            const Text(
-              'O Bora recolhe a tua localização — incluindo quando a app está '
-              'fechada ou não está a ser usada — para:',
-              style: TextStyle(fontSize: 14, height: 1.4),
+            Text(
+              'O Bora recolhe a tua localização — incluindo quando a app está fechada ou não está a ser usada — para:'.tr,
+              style: const TextStyle(fontSize: 14, height: 1.4),
             ),
             const SizedBox(height: 10),
             _Bullet(TvdeVisibilidade.aberto
-                ? 'mostrar a tua posição em tempo real ao cliente e à '
-                    'central durante entregas e corridas;'
-                : 'mostrar a tua posição em tempo real ao cliente e à '
-                    'central durante as entregas;'),
+                ? 'mostrar a tua posição em tempo real ao cliente e à central durante entregas e corridas;'.tr
+                : 'mostrar a tua posição em tempo real ao cliente e à central durante as entregas;'.tr),
             _Bullet(TvdeVisibilidade.aberto
-                ? 'te enviar pedidos e corridas próximos enquanto estás '
-                    'Online.'
-                : 'te enviar pedidos próximos enquanto estás Online.'),
+                ? 'te enviar pedidos e corridas próximos enquanto estás Online.'.tr
+                : 'te enviar pedidos próximos enquanto estás Online.'.tr),
             const SizedBox(height: 12),
-            const Text(
-              'A recolha só acontece enquanto estás Online e para assim que '
-              'ficas Offline. Podes recusar — só não vais poder ficar Online.',
-              style: TextStyle(
+            Text(
+              'A recolha só acontece enquanto estás Online e para assim que ficas Offline. Podes recusar — só não vais poder ficar Online.'.tr,
+              style: const TextStyle(
                 fontSize: 13,
                 height: 1.4,
                 color: AppColors.textSecondary,
@@ -114,12 +110,12 @@ class _DisclosureDialog extends StatelessWidget {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(false),
-          child: const Text('Agora não'),
+          child: Text('Agora não'.tr),
         ),
         FilledButton(
           style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
           onPressed: () => Navigator.of(context).pop(true),
-          child: const Text('Aceitar e continuar'),
+          child: Text('Aceitar e continuar'.tr),
         ),
       ],
     );

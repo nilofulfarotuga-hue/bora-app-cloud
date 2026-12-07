@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../config/app_colors.dart';
+import '../l10n/tr.dart';
 
 /// Modelo a partir de 01/10/2026 (missão fecho-mensal-2026-09, B6A): o
 /// estafeta fatura a parte dele com recibo verde; a Bora cobra por conta dele.
@@ -109,22 +110,21 @@ class _DriverFiscalCardState extends State<DriverFiscalCard> {
                 children: [
                   Text(
                     f['bloqueado'] == true
-                        ? 'Falta o seu NIF e a atividade nas Finanças'
-                        : 'A partir de 1 de outubro passa a faturar a sua parte',
+                        ? 'Falta o seu NIF e a atividade nas Finanças'.tr
+                        : 'A partir de 1 de outubro passa a faturar a sua parte'.tr,
                     style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
                   ),
                   const SizedBox(height: 6),
                   Text(
                     f['bloqueado'] == true
-                        ? 'Enquanto não confirmar, não pode aceitar entregas.'
-                        : 'Confirme o seu NIF e que tem atividade aberta nas Finanças. '
-                            'Tem ${f['dias_restantes']} dia(s) (até ${f['prazo']}); depois disso não poderá aceitar entregas.',
+                        ? 'Enquanto não confirmar, não pode aceitar entregas.'.tr
+                        : 'Confirme o seu NIF e que tem atividade aberta nas Finanças. Tem {0} dia(s) (até {1}); depois disso não poderá aceitar entregas.'.trArgs([f['dias_restantes'], f['prazo']]),
                   ),
                   const SizedBox(height: 8),
                   FilledButton(
                     onPressed: _confirmarFiscal,
                     style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
-                    child: const Text('Confirmar NIF e atividade'),
+                    child: Text('Confirmar NIF e atividade'.tr),
                   ),
                 ],
               ),
@@ -150,7 +150,7 @@ Future<Map<String, dynamic>?> confirmarNifEAtividade(BuildContext context,
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setD) => AlertDialog(
-          title: const Text('NIF e atividade nas Finanças'),
+          title: Text('NIF e atividade nas Finanças'.tr),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -165,28 +165,28 @@ Future<Map<String, dynamic>?> confirmarNifEAtividade(BuildContext context,
                 contentPadding: EdgeInsets.zero,
                 value: atividade,
                 onChanged: (v) => setD(() => atividade = v ?? false),
-                title: const Text(
-                    'Tenho atividade aberta nas Finanças (trabalhador independente)'),
+                title: Text(
+                    'Tenho atividade aberta nas Finanças (trabalhador independente)'.tr),
               ),
             ],
           ),
           actions: [
             TextButton(
                 onPressed: () => Navigator.pop(ctx, false),
-                child: const Text('Cancelar')),
+                child: Text('Cancelar'.tr)),
             FilledButton(
               onPressed: () {
                 if (ctrl.text.length != 9) {
-                  setD(() => erro = 'O NIF tem 9 dígitos');
+                  setD(() => erro = 'O NIF tem 9 dígitos'.tr);
                   return;
                 }
                 if (!atividade) {
-                  setD(() => erro = 'Confirme que tem atividade aberta');
+                  setD(() => erro = 'Confirme que tem atividade aberta'.tr);
                   return;
                 }
                 Navigator.pop(ctx, true);
               },
-              child: const Text('Confirmar'),
+              child: Text('Confirmar'.tr),
             ),
           ],
         ),
@@ -200,13 +200,13 @@ Future<Map<String, dynamic>?> confirmarNifEAtividade(BuildContext context,
         params: {'p_nif': nif});
     if (!context.mounted) return null;
     ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Dados fiscais confirmados. Obrigado!')));
+        SnackBar(content: Text('Dados fiscais confirmados. Obrigado!'.tr)));
     return r is Map ? Map<String, dynamic>.from(r) : null;
   } catch (e) {
     if (!context.mounted) return null;
     final msg = e.toString().contains('nif_invalido')
-        ? 'Esse NIF não é válido. Confirme os 9 dígitos.'
-        : 'Não foi possível gravar. Tente outra vez.';
+        ? 'Esse NIF não é válido. Confirme os 9 dígitos.'.tr
+        : 'Não foi possível gravar. Tente outra vez.'.tr;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
     return null;
   }
@@ -220,19 +220,19 @@ Future<bool> marcarReciboPassado(BuildContext context,
   final ok = await showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
-      title: const Text('Já passei o recibo'),
+      title: Text('Já passei o recibo'.tr),
       content: TextField(
         controller: ctrl,
-        decoration: const InputDecoration(
-            labelText: 'N.º do recibo verde (ex.: FR ATSIRE01FR/12)'),
+        decoration: InputDecoration(
+            labelText: 'N.º do recibo verde (ex.: FR ATSIRE01FR/12)'.tr),
       ),
       actions: [
         TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancelar')),
+            child: Text('Cancelar'.tr)),
         FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Guardar')),
+            child: Text('Guardar'.tr)),
       ],
     ),
   );
@@ -247,8 +247,8 @@ Future<bool> marcarReciboPassado(BuildContext context,
     return true;
   } catch (e) {
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('Não foi possível gravar. Tente outra vez.')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('Não foi possível gravar. Tente outra vez.'.tr)));
     }
     return false;
   }
@@ -339,7 +339,7 @@ class DriverReciboCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final r = recibo;
-    final cliente = (r['cliente'] ?? 'Consumidor final').toString();
+    final cliente = (r['cliente'] ?? 'Consumidor final'.tr).toString();
     final clienteNif = (r['cliente_nif'] ?? '').toString().trim();
     return Card(
       child: Padding(
@@ -347,15 +347,15 @@ class DriverReciboCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Recibo verde do mês passado',
-                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+            Text('Recibo verde do mês passado'.tr,
+                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
             const SizedBox(height: 4),
             Text(_eur(r['total_a_faturar']),
                 style: const TextStyle(
                     fontSize: 28,
                     fontWeight: FontWeight.w900,
                     color: AppColors.primary)),
-            Text('${r['entregas']} entregas · cliente: $cliente · ${r['iva']}',
+            Text('{0} entregas · cliente: {1} · {2}'.trArgs([r['entregas'], cliente, r['iva']]),
                 style: const TextStyle(fontSize: 12, color: Colors.black54)),
             if (clienteNif.isNotEmpty) ...[
               const SizedBox(height: 8),
@@ -370,18 +370,18 @@ class DriverReciboCard extends StatelessWidget {
                   children: [
                     Expanded(
                       child: Text(
-                        'Passa o recibo à Bora, NIF $clienteNif',
+                        'Passa o recibo à Bora, NIF {0}'.trArgs([clienteNif]),
                         style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
                     ),
                     IconButton(
                       key: const Key('recibo_copiar_nif'),
-                      tooltip: 'Copiar NIF',
+                      tooltip: 'Copiar NIF'.tr,
                       icon: const Icon(Icons.copy, size: 18),
                       onPressed: () {
                         Clipboard.setData(ClipboardData(text: clienteNif));
                         ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('NIF copiado.')));
+                            SnackBar(content: Text('NIF copiado.'.tr)));
                       },
                     ),
                   ],
@@ -400,16 +400,16 @@ class DriverReciboCard extends StatelessWidget {
                     Clipboard.setData(
                         ClipboardData(text: '${r['texto_recibo']}'));
                     ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Texto copiado.')));
+                        SnackBar(content: Text('Texto copiado.'.tr)));
                   },
                   icon: const Icon(Icons.copy, size: 18),
-                  label: const Text('Copiar texto'),
+                  label: Text('Copiar texto'.tr),
                 ),
                 FilledButton(
                   onPressed: onMarcar,
                   style: FilledButton.styleFrom(
                       backgroundColor: AppColors.primary),
-                  child: const Text('Já passei o recibo'),
+                  child: Text('Já passei o recibo'.tr),
                 ),
               ],
             ),

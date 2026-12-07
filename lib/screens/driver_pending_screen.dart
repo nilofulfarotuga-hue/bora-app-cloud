@@ -8,6 +8,7 @@ import '../services/role_switch_helper.dart';
 import '../stores/session_store.dart';
 import '../widgets/aviso_atividade_banner.dart';
 import '../widgets/bora/bora_mascot.dart';
+import '../l10n/tr.dart';
 
 class DriverPendingScreen extends StatelessWidget {
   const DriverPendingScreen({super.key});
@@ -32,15 +33,15 @@ class DriverPendingScreen extends StatelessWidget {
                   const AvisoAtividadeBanner(
                       margem: EdgeInsets.only(bottom: Spacing.lg),
                       emCandidatura: true),
-                  const BoraMascot(
+                  BoraMascot(
                     variant: BoraMascotVariant.icon,
                     size: 96,
-                    semanticLabel: 'BORA',
+                    semanticLabel: 'BORA'.tr,
                   ),
                   const SizedBox(height: Spacing.xxxl),
-                  const Text(
-                    'Candidatura em análise',
-                    style: TextStyle(
+                  Text(
+                    'Candidatura em análise'.tr,
+                    style: const TextStyle(
                       fontSize: 24,
                       fontWeight: FontWeight.w700,
                       color: AppColors.textPrimary,
@@ -48,9 +49,9 @@ class DriverPendingScreen extends StatelessWidget {
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: Spacing.md),
-                  const Text(
-                    'A tua candidatura foi submetida com sucesso.\n\nA nossa equipa irá rever os teus documentos e entrar em contacto em breve.',
-                    style: TextStyle(
+                  Text(
+                    'A tua candidatura foi submetida com sucesso.\n\nA nossa equipa irá rever os teus documentos e entrar em contacto em breve.'.tr,
+                    style: const TextStyle(
                       fontSize: 15,
                       color: AppColors.textSecondary,
                       height: 1.5,
@@ -63,10 +64,9 @@ class DriverPendingScreen extends StatelessWidget {
                   // pessoa continua a poder usar a app como cliente — e antes
                   // daqui so tinha o botao "Sair", o que a mandava embora da app
                   // inteira por causa de um perfil so.
-                  const Text(
-                    'Entretanto podes usar a app normalmente para fazer os teus '
-                    'pedidos. A analise continua na mesma.',
-                    style: TextStyle(
+                  Text(
+                    'Entretanto podes usar a app normalmente para fazer os teus pedidos. A analise continua na mesma.'.tr,
+                    style: const TextStyle(
                       fontSize: 14,
                       color: AppColors.textSecondary,
                       height: 1.5,
@@ -100,14 +100,13 @@ class DriverPendingScreen extends StatelessWidget {
                         }
                         if (!ok && context.mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
+                              SnackBar(
                                   content: Text(
-                                      'Nao foi possivel abrir o teu perfil de cliente. '
-                                      'Tenta de novo.')));
+                                      'Nao foi possivel abrir o teu perfil de cliente. Tenta de novo.'.tr)));
                         }
                       },
                       icon: const Icon(Icons.shopping_bag_outlined),
-                      label: const Text('Usar a app como cliente'),
+                      label: Text('Usar a app como cliente'.tr),
                     ),
                   ),
                   const SizedBox(height: Spacing.md),
@@ -129,7 +128,7 @@ class DriverPendingScreen extends StatelessWidget {
                         side: const BorderSide(
                             color: AppColors.warning, width: 1.5),
                       ),
-                      child: const Text('Sair'),
+                      child: Text('Sair'.tr),
                     ),
                   ),
                 ],

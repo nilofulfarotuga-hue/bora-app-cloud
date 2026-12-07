@@ -17,6 +17,7 @@ import '../models/cart_item.dart';
 import '../services/weight_portions.dart';
 import '../utils/premio_checkin_linha.dart';
 import 'driver_item_options.dart';
+import '../l10n/tr.dart';
 
 /// O nome de uma linha partido para o balcão: o nome base em cima e cada
 /// extra que vinha escrito no nome entre parênteses numa linha própria.
@@ -148,9 +149,9 @@ class EtiquetaPremio extends StatelessWidget {
         borderRadius: BorderRadius.circular(4),
         border: Border.all(color: const Color(0xFFF97316)),
       ),
-      child: const Text(
-        'PRÉMIO',
-        style: TextStyle(
+      child: Text(
+        'PRÉMIO'.tr,
+        style: const TextStyle(
           fontSize: 10,
           fontWeight: FontWeight.w800,
           letterSpacing: 0.4,
@@ -166,16 +167,16 @@ class EtiquetaPremio extends StatelessWidget {
 class DriverPremioRodape extends StatelessWidget {
   const DriverPremioRodape({super.key});
 
-  static const String texto =
-      'Prémio do cliente — pagas no balcão e a Bora devolve-te.';
+  static String get texto =>
+      'Prémio do cliente — pagas no balcão e a Bora devolve-te.'.tr;
 
   @override
   Widget build(BuildContext context) {
-    return const Padding(
-      padding: EdgeInsets.only(top: 6),
+    return Padding(
+      padding: const EdgeInsets.only(top: 6),
       child: Text(
         texto,
-        style: TextStyle(
+        style: const TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.w600,
           color: Color(0xFF9A3412),
@@ -202,8 +203,8 @@ class AvisoBoraDevolve extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('Talão registado. A Bora devolve-te',
-            style: TextStyle(fontSize: 14, color: Colors.white)),
+        Text('Talão registado. A Bora devolve-te'.tr,
+            style: const TextStyle(fontSize: 14, color: Colors.white)),
         Text(
           euros(cents),
           style: const TextStyle(
@@ -212,8 +213,8 @@ class AvisoBoraDevolve extends StatelessWidget {
             color: Colors.white,
           ),
         ),
-        const Text('no acerto da semana.',
-            style: TextStyle(fontSize: 14, color: Colors.white)),
+        Text('no acerto da semana.'.tr,
+            style: const TextStyle(fontSize: 14, color: Colors.white)),
       ],
     );
   }
@@ -251,9 +252,9 @@ class DriverNotasClienteCartao extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'O cliente pediu:',
-                  style: TextStyle(
+                Text(
+                  'O cliente pediu:'.tr,
+                  style: const TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w800,
                     color: Color(0xFF854D0E),

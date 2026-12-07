@@ -1,0 +1,85 @@
+== Linha a linha (preço que a app mostra = base x 1,15 ao cêntimo)
+ 1 leite meio gordo 1l          continente 0.86->0.99 x6=5.94 | pingodoce 0.70->0.81 x6=4.86 | auchan 0.89->1.02 x6=6.12 | mercadona 0.79->0.91 x6=5.46
+ 2 ovos 12 un                   continente 2.49->2.86 x1=2.86 | pingodoce 2.39->2.75 x1=2.75 | auchan 2.59->2.98 x1=2.98 | mercadona 2.29->2.63 x1=2.63
+ 3 arroz agulha 1kg             continente 1.29->1.48 x2=2.96 | pingodoce 1.35->1.55 x2=3.10 | auchan 1.19->1.37 x2=2.74 | mercadona 1.25->1.44 x2=2.88
+ 4 esparguete 500g              continente 0.69->0.79 x2=1.58 | pingodoce 0.75->0.86 x2=1.72 | auchan 0.59->0.68 x2=1.36 | mercadona 0.65->0.75 x2=1.50
+ 5 azeite virgem extra 750ml    continente 6.99->8.04 x1=8.04 | pingodoce 7.49->8.61 x1=8.61 | auchan 6.79->7.81 x1=7.81
+ 6 açúcar 1kg                   continente 1.09->1.25 x1=1.25 | pingodoce 0.99->1.14 x1=1.14 | auchan 1.15->1.32 x1=1.32
+ 7 pão de forma                 continente 1.39->1.60 x1=1.60 | pingodoce 1.29->1.48 x1=1.48 | auchan 1.45->1.67 x1=1.67
+ 8 manteiga 250g                continente 2.19->2.52 x1=2.52 | pingodoce 2.29->2.63 x1=2.63 | auchan 1.99->2.29 x1=2.29 | mercadona 2.09->2.40 x1=2.40
+ 9 iogurte natural 4x120g       continente 1.19->1.37 x1=1.37 | pingodoce 1.09->1.25 x1=1.25 | auchan 1.25->1.44 x1=1.44 | mercadona 0.99->1.14 x1=1.14
+10 bananas                      continente 1.29->1.48 x1=1.48 | pingodoce 1.19->1.37 x1=1.37 | auchan 1.35->1.55 x1=1.55 | mercadona 1.15->1.32 x1=1.32
+11 café moído 250g              continente 3.49->4.01 x1=4.01 | pingodoce 3.29->3.78 x1=3.78 | auchan 3.59->4.13 x1=4.13
+12 papel higiénico 12 rolos     continente 4.99->5.74 x1=5.74 | pingodoce 5.29->6.08 x1=6.08 | auchan 4.49->5.16 x1=5.16
+13 detergente roupa             continente 7.99->9.19 x1=9.19 | pingodoce 8.49->9.76 x1=9.76 | auchan 6.99->8.04 x1=8.04
+14 atum                         continente 1.19->1.37 x3=4.11 | pingodoce 1.25->1.44 x3=4.32 | auchan 1.09->1.25 x3=3.75 | mercadona 0.99->1.14 x3=3.42
+15 água 1,5l                    continente 0.39->0.45 x6=2.70 | pingodoce 0.35->0.40 x6=2.40 | auchan 0.42->0.48 x6=2.88 | mercadona 0.29->0.33 x6=1.98
+
+== Cenário A · as 4 lojas, 2 km, 1,50 €
+total continente-guarda  cobertura=15 total=5535 c
+total pingodoce-guarda   cobertura=15 total=5525 c
+total auchan-guarda      cobertura=15 total=5324 c
+total mercadona-guarda   cobertura= 9 total=2273 c
+uma loja: auchan-guarda (15, 5324)
+km continente-guarda - pingodoce-guarda = 1.611
+km continente-guarda - auchan-guarda = 0.630
+km continente-guarda - mercadona-guarda = 1.693
+km pingodoce-guarda - auchan-guarda = 1.987
+km pingodoce-guarda - mercadona-guarda = 0.154
+km auchan-guarda - mercadona-guarda = 2.101  (fora)
+par pingodoce-guarda+auchan-guarda cobertura=15 subtotal=5018 +taxa=5168
+par continente-guarda+auchan-guarda cobertura=15 subtotal=5236 +taxa=5386
+par continente-guarda+mercadona-guarda cobertura=15 subtotal=5256 +taxa=5406
+par pingodoce-guarda+mercadona-guarda cobertura=15 subtotal=5298 +taxa=5448
+par continente-guarda+pingodoce-guarda cobertura=15 subtotal=5317 +taxa=5467
+par escolhido: pingodoce-guarda auchan-guarda km=1.99 subtotal=5018 partes: {'pingodoce-guarda': [1, 2, 6, 7, 9, 10, 11, 15], 'auchan-guarda': [3, 4, 5, 8, 12, 13, 14]}
+RESULTADO recomendacao=duas_lojas total=5168 cobertura=15 mais_cara=continente-guarda:5535 poupanca=367
+poupanca vs uma loja: 156
+
+== Cenário B · sem o Pingo Doce, 2 km (Auchan+Mercadona a 2,10 km fica de fora)
+total continente-guarda  cobertura=15 total=5535 c
+total auchan-guarda      cobertura=15 total=5324 c
+total mercadona-guarda   cobertura= 9 total=2273 c
+uma loja: auchan-guarda (15, 5324)
+km continente-guarda - auchan-guarda = 0.630
+km continente-guarda - mercadona-guarda = 1.693
+km auchan-guarda - mercadona-guarda = 2.101  (fora)
+par continente-guarda+auchan-guarda cobertura=15 subtotal=5236 +taxa=5386
+par continente-guarda+mercadona-guarda cobertura=15 subtotal=5256 +taxa=5406
+par escolhido: continente-guarda auchan-guarda km=0.63 subtotal=5236 partes: {'continente-guarda': [1, 2, 6, 7, 9, 10, 11, 15], 'auchan-guarda': [3, 4, 5, 8, 12, 13, 14]}
+RESULTADO recomendacao=uma_loja total=5324 cobertura=15 mais_cara=continente-guarda:5535 poupanca=211
+
+== Cenário C · sem o Pingo Doce, 2,2 km (Auchan+Mercadona já entra)
+total continente-guarda  cobertura=15 total=5535 c
+total auchan-guarda      cobertura=15 total=5324 c
+total mercadona-guarda   cobertura= 9 total=2273 c
+uma loja: auchan-guarda (15, 5324)
+km continente-guarda - auchan-guarda = 0.630
+km continente-guarda - mercadona-guarda = 1.693
+km auchan-guarda - mercadona-guarda = 2.101
+par auchan-guarda+mercadona-guarda cobertura=15 subtotal=5047 +taxa=5197
+par continente-guarda+auchan-guarda cobertura=15 subtotal=5236 +taxa=5386
+par continente-guarda+mercadona-guarda cobertura=15 subtotal=5256 +taxa=5406
+par escolhido: auchan-guarda mercadona-guarda km=2.10 subtotal=5047 partes: {'auchan-guarda': [3, 4, 5, 6, 7, 8, 11, 12, 13], 'mercadona-guarda': [1, 2, 9, 10, 14, 15]}
+RESULTADO recomendacao=duas_lojas total=5197 cobertura=15 mais_cara=continente-guarda:5535 poupanca=338
+poupanca vs uma loja: 127
+
+== Cenário D · as 4 lojas, taxa de 4,00 € (dividir deixa de compensar)
+total continente-guarda  cobertura=15 total=5535 c
+total pingodoce-guarda   cobertura=15 total=5525 c
+total auchan-guarda      cobertura=15 total=5324 c
+total mercadona-guarda   cobertura= 9 total=2273 c
+uma loja: auchan-guarda (15, 5324)
+km continente-guarda - pingodoce-guarda = 1.611
+km continente-guarda - auchan-guarda = 0.630
+km continente-guarda - mercadona-guarda = 1.693
+km pingodoce-guarda - auchan-guarda = 1.987
+km pingodoce-guarda - mercadona-guarda = 0.154
+km auchan-guarda - mercadona-guarda = 2.101  (fora)
+par pingodoce-guarda+auchan-guarda cobertura=15 subtotal=5018 +taxa=5418
+par continente-guarda+auchan-guarda cobertura=15 subtotal=5236 +taxa=5636
+par continente-guarda+mercadona-guarda cobertura=15 subtotal=5256 +taxa=5656
+par pingodoce-guarda+mercadona-guarda cobertura=15 subtotal=5298 +taxa=5698
+par continente-guarda+pingodoce-guarda cobertura=15 subtotal=5317 +taxa=5717
+par escolhido: pingodoce-guarda auchan-guarda km=1.99 subtotal=5018 partes: {'pingodoce-guarda': [1, 2, 6, 7, 9, 10, 11, 15], 'auchan-guarda': [3, 4, 5, 8, 12, 13, 14]}
+RESULTADO recomendacao=uma_loja total=5324 cobertura=15 mais_cara=continente-guarda:5535 poupanca=211

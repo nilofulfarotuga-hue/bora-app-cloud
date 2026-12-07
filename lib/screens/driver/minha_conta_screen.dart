@@ -13,6 +13,7 @@ import '../../widgets/driver_fiscal_card.dart';
 import '../../widgets/recibo_verde_secao.dart';
 import '../connect/connect_payments_screen.dart';
 import '../shared/comprovativo_atividade_screen.dart';
+import '../../l10n/tr.dart';
 
 /// "A MINHA CONTA" — o estafeta (e o motorista) vê tudo o que a conta precisa,
 /// num semáforo: vermelho falta, amarelo em análise, verde em ordem. Cada
@@ -72,7 +73,7 @@ class _MinhaContaScreenState extends State<MinhaContaScreen> {
     try {
       final gravou = await acao();
       if (gravou) {
-        _msg('${item.rotulo}: recebido. Obrigado!', ok: true);
+        _msg('{0}: recebido. Obrigado!'.trArgs([item.rotulo]), ok: true);
         MinhaContaService.versao.value++;
         await _carregar();
       }
@@ -83,7 +84,7 @@ class _MinhaContaScreenState extends State<MinhaContaScreen> {
     } on EstafetaDocumentoException catch (e) {
       _msg(e.mensagem);
     } catch (_) {
-      _msg('Não foi possível gravar. Verifica a ligação e tenta outra vez.');
+      _msg('Não foi possível gravar. Verifica a ligação e tenta outra vez.'.tr);
     } finally {
       if (mounted) setState(() => _aTratar = null);
     }
@@ -100,13 +101,13 @@ class _MinhaContaScreenState extends State<MinhaContaScreen> {
           children: [
             ListTile(
               leading: const Icon(Icons.camera_alt, color: AppColors.primary),
-              title: const Text('Tirar foto'),
+              title: Text('Tirar foto'.tr),
               onTap: () => Navigator.pop(ctx, ImageSource.camera),
             ),
             ListTile(
               leading:
                   const Icon(Icons.photo_library, color: AppColors.primary),
-              title: const Text('Escolher da galeria'),
+              title: Text('Escolher da galeria'.tr),
               onTap: () => Navigator.pop(ctx, ImageSource.gallery),
             ),
           ],
@@ -123,8 +124,8 @@ class _MinhaContaScreenState extends State<MinhaContaScreen> {
       ficheiro = await SafeImagePicker.pickImage(
           source: origem, maxWidth: 1200, imageQuality: 85);
     } catch (_) {
-      throw const MinhaContaException(
-          'Não foi possível abrir a câmara ou a galeria. Tenta de novo.');
+      throw MinhaContaException(
+          'Não foi possível abrir a câmara ou a galeria. Tenta de novo.'.tr);
     }
     if (ficheiro == null) return false;
     final bytes = await ficheiro.readAsBytes();
@@ -163,20 +164,20 @@ class _MinhaContaScreenState extends State<MinhaContaScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('Cancelar'),
+              child: Text('Cancelar'.tr),
             ),
             FilledButton(
               style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
               onPressed: () {
                 final t = ctrl.text.trim();
-                final e = t.isEmpty ? 'Escreve aqui primeiro.' : validar?.call(t);
+                final e = t.isEmpty ? 'Escreve aqui primeiro.'.tr : validar?.call(t);
                 if (e != null) {
                   setD(() => erro = e);
                   return;
                 }
                 Navigator.pop(ctx, t);
               },
-              child: const Text('Enviar'),
+              child: Text('Enviar'.tr),
             ),
           ],
         ),
@@ -195,7 +196,7 @@ class _MinhaContaScreenState extends State<MinhaContaScreen> {
   }
 
   Future<bool> _escreverMorada() async {
-    final v = await _pedirTexto('Morada', dica: 'Rua, número, código postal');
+    final v = await _pedirTexto('Morada'.tr, dica: 'Rua, número, código postal'.tr);
     if (v == null) return false;
     await MinhaContaService.gravarLegal(morada: v);
     return true;
@@ -208,7 +209,7 @@ class _MinhaContaScreenState extends State<MinhaContaScreen> {
       initialDate: DateTime(hoje.year - 30, 1, 1),
       firstDate: DateTime(hoje.year - 90),
       lastDate: DateTime(hoje.year - 18, hoje.month, hoje.day),
-      helpText: 'Data de nascimento',
+      helpText: 'Data de nascimento'.tr,
     );
     if (d == null) return false;
     await MinhaContaService.gravarLegal(nascimento: d);
@@ -217,12 +218,12 @@ class _MinhaContaScreenState extends State<MinhaContaScreen> {
 
   Future<bool> _escreverIban() async {
     final v = await _pedirTexto(
-      'IBAN para receberes',
-      dica: 'PT50 0000 0000 0000 0000 0000 0',
+      'IBAN para receberes'.tr,
+      dica: 'PT50 0000 0000 0000 0000 0000 0'.tr,
       maiusculas: TextCapitalization.characters,
       validar: (t) => ibanPtValido(t)
           ? null
-          : 'Confere o IBAN: PT seguido de 23 números.',
+          : 'Confere o IBAN: PT seguido de 23 números.'.tr,
     );
     if (v == null) return false;
     await MinhaContaService.gravarLegal(iban: v);
@@ -262,13 +263,12 @@ class _MinhaContaScreenState extends State<MinhaContaScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Como pagar ${euros(cents)} à Bora',
+              Text('Como pagar {0} à Bora'.trArgs([euros(cents)]),
                   style: const TextStyle(
                       fontSize: 18, fontWeight: FontWeight.w800)),
               const SizedBox(height: 10),
-              const Text(
-                  'Envia por MB Way para o número da Bora. Depois carrega em '
-                  '"Já paguei" e a nossa equipa confirma.'),
+              Text(
+                  'Envia por MB Way para o número da Bora. Depois carrega em "Já paguei" e a nossa equipa confirma.'.tr),
               const SizedBox(height: 14),
               Container(
                 padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
@@ -280,20 +280,20 @@ class _MinhaContaScreenState extends State<MinhaContaScreen> {
                   children: [
                     const Icon(Icons.phone_iphone, color: AppColors.primary),
                     const SizedBox(width: 10),
-                    const Expanded(
-                      child: Text('MB Way: ${MinhaContaService.mbwayBora}',
-                          style: TextStyle(
+                    Expanded(
+                      child: Text('MB Way: {0}'.trArgs([MinhaContaService.mbwayBora]),
+                          style: const TextStyle(
                               fontWeight: FontWeight.w800, fontSize: 16)),
                     ),
                     IconButton(
-                      tooltip: 'Copiar número',
+                      tooltip: 'Copiar número'.tr,
                       icon: const Icon(Icons.copy),
                       onPressed: () {
                         Clipboard.setData(ClipboardData(
                             text: MinhaContaService.mbwayBora
                                 .replaceAll(' ', '')));
                         ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Número copiado.')));
+                            SnackBar(content: Text('Número copiado.'.tr)));
                       },
                     ),
                   ],
@@ -309,7 +309,7 @@ class _MinhaContaScreenState extends State<MinhaContaScreen> {
                       padding: const EdgeInsets.symmetric(vertical: 14)),
                   onPressed: () => Navigator.pop(ctx, true),
                   icon: const Icon(Icons.check),
-                  label: const Text('Já paguei'),
+                  label: Text('Já paguei'.tr),
                 ),
               ),
             ],
@@ -319,8 +319,7 @@ class _MinhaContaScreenState extends State<MinhaContaScreen> {
     );
     if (pagou != true) return false;
     await MinhaContaService.avisarQueJaPaguei(cents);
-    _msg('Avisámos a equipa. Assim que confirmarmos o pagamento, isto fica '
-        'verde.', ok: true);
+    _msg('Avisámos a equipa. Assim que confirmarmos o pagamento, isto fica verde.'.tr, ok: true);
     return false; // fica vermelho até o admin confirmar
   }
 
@@ -332,7 +331,7 @@ class _MinhaContaScreenState extends State<MinhaContaScreen> {
     final enviou = await anexarReciboVerde(context,
         ano: ant.year, mes: ant.month, nomeMes: mesAnteriorPorExtenso(DateTime.now()));
     if (!enviou || !mounted) return false;
-    _msg('Recibo enviado. O robô está a ler… (uns segundos)', ok: true);
+    _msg('Recibo enviado. O robô está a ler… (uns segundos)'.tr, ok: true);
     MinhaContaService.versao.value++;
     await _carregar();
     final v = await ReciboVerdeService.esperarVeredito(ant.year, ant.month);
@@ -348,13 +347,12 @@ class _MinhaContaScreenState extends State<MinhaContaScreen> {
     final estado = v?['estado']?.toString();
     final motivo = (v?['motivo_pt'] ?? '').toString();
     final (titulo, texto, cor) = switch (estado) {
-      'aprovado' => ('Recibo confirmado', motivo, AppColors.success),
-      'recusado' => ('O recibo não bate', motivo, AppColors.error),
-      'duvida' => ('Recibo recebido', motivo, Colors.amber.shade800),
+      'aprovado' => ('Recibo confirmado'.tr, motivo, AppColors.success),
+      'recusado' => ('O recibo não bate'.tr, motivo, AppColors.error),
+      'duvida' => ('Recibo recebido'.tr, motivo, Colors.amber.shade800),
       _ => (
-          'Recibo recebido',
-          'O robô ainda está a ler o teu recibo. O resultado aparece aqui na '
-              'tua conta daqui a pouco.',
+          'Recibo recebido'.tr,
+          'O robô ainda está a ler o teu recibo. O resultado aparece aqui na tua conta daqui a pouco.'.tr,
           Colors.amber.shade800
         ),
     };
@@ -369,7 +367,7 @@ class _MinhaContaScreenState extends State<MinhaContaScreen> {
             TextButton(
               key: const Key('minha_conta_recibo_outro'),
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Enviar outro'),
+              child: Text('Enviar outro'.tr),
             ),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
@@ -387,8 +385,8 @@ class _MinhaContaScreenState extends State<MinhaContaScreen> {
   void _explicar(ItemConta item) {
     final texto = item.detalhe ??
         (item.estado == EstadoItemConta.emAnalise
-            ? 'Já recebemos. Estamos a confirmar — fica verde assim que estiver tudo certo.'
-            : 'Esta parte trata-a a nossa equipa. Se tiveres dúvidas, fala connosco no Suporte.');
+            ? 'Já recebemos. Estamos a confirmar — fica verde assim que estiver tudo certo.'.tr
+            : 'Esta parte trata-a a nossa equipa. Se tiveres dúvidas, fala connosco no Suporte.'.tr);
     _msg('${item.rotulo}: $texto');
   }
 
@@ -428,30 +426,30 @@ class _MinhaContaScreenState extends State<MinhaContaScreen> {
     }
     final ocupado = _aTratar != null;
     if (item.chave == 'stripe' && item.estado != EstadoItemConta.ok) {
-      return _acao('Configurar', ocupado, () => _tratar(item, _abrirStripe));
+      return _acao('Configurar'.tr, ocupado, () => _tratar(item, _abrirStripe));
     }
     if (item.estado != EstadoItemConta.falta) return null;
     if (item.eFoto) {
-      return _acao('Enviar foto', ocupado,
+      return _acao('Enviar foto'.tr, ocupado,
           () => _tratar(item, () => _enviarFoto(item)),
           icone: Icons.camera_alt, cheio: true);
     }
     return switch (item.chave) {
-      'recibo' => _acao('Enviar recibo', ocupado,
+      'recibo' => _acao('Enviar recibo'.tr, ocupado,
           () => _tratar(item, _enviarRecibo),
           icone: Icons.upload_file, cheio: true),
-      'document_number' || 'license_plate' => _acao('Escrever', ocupado,
+      'document_number' || 'license_plate' => _acao('Escrever'.tr, ocupado,
           () => _tratar(item, () => _escreverRegisto(item))),
-      'morada' => _acao('Escrever', ocupado, () => _tratar(item, _escreverMorada)),
+      'morada' => _acao('Escrever'.tr, ocupado, () => _tratar(item, _escreverMorada)),
       'nascimento' =>
-        _acao('Escolher', ocupado, () => _tratar(item, _escolherNascimento)),
-      'iban' => _acao('Escrever', ocupado, () => _tratar(item, _escreverIban)),
+        _acao('Escolher'.tr, ocupado, () => _tratar(item, _escolherNascimento)),
+      'iban' => _acao('Escrever'.tr, ocupado, () => _tratar(item, _escreverIban)),
       'fiscal' =>
-        _acao('Confirmar', ocupado, () => _tratar(item, _confirmarFiscal),
+        _acao('Confirmar'.tr, ocupado, () => _tratar(item, _confirmarFiscal),
             cheio: true),
       'atividade' =>
-        _acao('Enviar', ocupado, () => _tratar(item, _abrirComprovativo)),
-      'divida' => _acao('Como pagar', ocupado,
+        _acao('Enviar'.tr, ocupado, () => _tratar(item, _abrirComprovativo)),
+      'divida' => _acao('Como pagar'.tr, ocupado,
           () => _tratar(item, () => _comoPagar(item)),
           cheio: true),
       _ => null,
@@ -488,7 +486,7 @@ class _MinhaContaScreenState extends State<MinhaContaScreen> {
     final destaque = widget.focar == item.chave;
     final subtitulo = <String>{
       if (item.detalhe != null) item.detalhe!,
-      if (item.bloqueiaOnline) 'Sem isto não podes ficar online.',
+      if (item.bloqueiaOnline) 'Sem isto não podes ficar online.'.tr,
     }.join(' ');
     // 04/12/2026 (pedido do Danilo): a linha INTEIRA é tocável quando há
     // alguma coisa a fazer — não só o botão.
@@ -571,11 +569,10 @@ class _MinhaContaScreenState extends State<MinhaContaScreen> {
           Expanded(
             child: Text(
               ok
-                  ? 'Está tudo em ordem com a tua conta.'
+                  ? 'Está tudo em ordem com a tua conta.'.tr
                   : falta.length == 1
-                      ? 'Falta tratar de 1 coisa. Toca no botão ao lado.'
-                      : 'Faltam tratar ${falta.length} coisas. Toca no botão '
-                          'ao lado de cada uma.',
+                      ? 'Falta tratar de 1 coisa. Toca no botão ao lado.'.tr
+                      : 'Faltam tratar {0} coisas. Toca no botão ao lado de cada uma.'.trArgs([falta.length]),
               style: const TextStyle(fontWeight: FontWeight.w700),
             ),
           ),
@@ -590,7 +587,7 @@ class _MinhaContaScreenState extends State<MinhaContaScreen> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('A minha conta'),
+        title: Text('A minha conta'.tr),
         backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,
       ),
@@ -617,8 +614,7 @@ class _MinhaContaScreenState extends State<MinhaContaScreen> {
                       ],
                       const SizedBox(height: 8),
                       Text(
-                        'Para mudar alguma coisa que já está a verde (por exemplo '
-                        'o IBAN), fala connosco no Suporte.',
+                        'Para mudar alguma coisa que já está a verde (por exemplo o IBAN), fala connosco no Suporte.'.tr,
                         style: TextStyle(
                             fontSize: 12, color: Colors.grey.shade600),
                       ),
@@ -636,8 +632,8 @@ class _MinhaContaScreenState extends State<MinhaContaScreen> {
             children: [
               const Icon(Icons.wifi_off, size: 48, color: Colors.grey),
               const SizedBox(height: 12),
-              const Text(
-                'Não conseguimos ler a tua conta agora. Verifica a ligação.',
+              Text(
+                'Não conseguimos ler a tua conta agora. Verifica a ligação.'.tr,
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 12),
@@ -646,7 +642,7 @@ class _MinhaContaScreenState extends State<MinhaContaScreen> {
                   setState(() => _carregando = true);
                   _carregar();
                 },
-                child: const Text('Tentar de novo'),
+                child: Text('Tentar de novo'.tr),
               ),
             ],
           ),

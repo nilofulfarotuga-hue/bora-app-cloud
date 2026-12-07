@@ -7,6 +7,7 @@ import '../config/app_spacing.dart';
 import '../stores/session_store.dart';
 import '../widgets/bora/bora_accent_button.dart';
 import 'driver_signup_screen.dart';
+import '../l10n/tr.dart';
 
 class DriverRejectedScreen extends StatelessWidget {
   const DriverRejectedScreen({super.key, this.reason = ''});
@@ -36,9 +37,9 @@ class DriverRejectedScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: Spacing.xxxl),
-              const Text(
-                'Candidatura rejeitada',
-                style: TextStyle(
+              Text(
+                'Candidatura rejeitada'.tr,
+                style: const TextStyle(
                   fontSize: 24,
                   fontWeight: FontWeight.w700,
                   color: AppColors.textPrimary,
@@ -64,7 +65,7 @@ class DriverRejectedScreen extends StatelessWidget {
                       const SizedBox(width: Spacing.sm),
                       Expanded(
                         child: Text(
-                          'Motivo: $reason',
+                          'Motivo: {0}'.trArgs([reason]),
                           style: const TextStyle(
                             color: AppColors.error,
                             fontSize: 14,
@@ -78,7 +79,7 @@ class DriverRejectedScreen extends StatelessWidget {
               ],
               const SizedBox(height: Spacing.huge),
               BoraAccentButton(
-                label: 'Submeter novamente',
+                label: 'Submeter novamente'.tr,
                 onPressed: () => Navigator.pushReplacement(
                   context,
                   MaterialPageRoute(
@@ -99,7 +100,7 @@ class DriverRejectedScreen extends StatelessWidget {
                     side: const BorderSide(
                         color: AppColors.error, width: 1.5),
                   ),
-                  child: const Text('Sair'),
+                  child: Text('Sair'.tr),
                 ),
               ),
             ],

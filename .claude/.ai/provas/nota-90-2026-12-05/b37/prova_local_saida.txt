@@ -1,0 +1,116 @@
+== aplicar a PROPOSTA (1.ª vez) ==
+== aplicar a PROPOSTA (2.ª vez: tem de dar o mesmo) ==
+psql:supabase/migrations/PROPOSTA_20261206_nota90_b37_plano_casa.sql:127: NOTICE:  relation "plano_casa_cabazes" already exists, skipping
+psql:supabase/migrations/PROPOSTA_20261206_nota90_b37_plano_casa.sql:128: NOTICE:  relation "plano_casa_cabazes_user_idx" already exists, skipping
+psql:supabase/migrations/PROPOSTA_20261206_nota90_b37_plano_casa.sql:129: NOTICE:  relation "plano_casa_cabazes_proxima_idx" already exists, skipping
+psql:supabase/migrations/PROPOSTA_20261206_nota90_b37_plano_casa.sql:136: NOTICE:  relation "plano_casa_utilizadores" already exists, skipping
+psql:supabase/migrations/PROPOSTA_20261206_nota90_b37_plano_casa.sql:147: NOTICE:  relation "plano_casa_eventos" already exists, skipping
+psql:supabase/migrations/PROPOSTA_20261206_nota90_b37_plano_casa.sql:148: NOTICE:  relation "plano_casa_eventos_criado_idx" already exists, skipping
+psql:supabase/migrations/PROPOSTA_20261206_nota90_b37_plano_casa.sql:151: NOTICE:  relation "plano_casa_eventos_resumo_uq" already exists, skipping
+OK    definição que já existia (max=2) não mudou
+OK    feature_plano_casa nasce false
+OK    véspera às 18 e resumo às 19
+OK    uma política em cada tabela, mesmo aplicada 2 vezes
+OK    RLS ligada nas três tabelas
+OK    anon sem acesso às tabelas
+OK    anon não chama o calendário
+OK    cliente não chama o tick nem as internas
+OK    cliente e anon não chamam _plano_casa_int nem _plano_casa_ligado (mesmo com o default ACL de produção)
+OK    _plano_casa_int não lê chaves fora de plano_casa_* (segredo devolve o recurso)
+{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}
+OK    cliente com sessão não chama _plano_casa_int (permission denied for function _plano_casa_int)
+
+OK    tick desligado não faz nada
+== dados de teste: cliente A (3 pedidos entregues, 1 a caminho), cliente B, farmácia ==
+== cliente A, função desligada ==
+{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}
+OK    desligado: calendário vazio
+OK    desligado: não cria cabaz (DESLIGADO)
+== cliente A, função ligada: cabazes ==
+{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}
+OK    pedido de outro cliente (NAO_ENCONTRADO)
+OK    pedido ainda a caminho (PEDIDO_INVALIDO)
+OK    pedido que não é de loja (envio) (PEDIDO_INVALIDO)
+OK    dia da semana 9 (DIA_INVALIDO)
+OK    cabaz 1 com entrega amanhã e 2 artigos
+OK    máximo de cabazes (2, valor do painel) (DEMASIADOS_CABAZES)
+OK    cliente não escreve direto na tabela (permission denied for table plano_casa_cabazes)
+OK    criar cabaz NÃO liga o resumo de domingo (só o cliente o liga)
+OK    o cliente liga o resumo de domingo
+OK    resumo ligado fica gravado
+== o calendário (14 dias) tem as três coisas ==
+OK    tem limpeza, cabaz e farmácia
+OK    limpezas: visita marcada + 1 dia do plano semanal + 1 quinzenal = 3
+OK    a visita já marcada não aparece a dobrar
+OK    quinzenal: só uma vez em 14 dias, às 09:30
+OK    cancelada e 2.ª da equipa não aparecem
+OK    cabazes: 2 semanas de cada um = 4
+OK    cabaz de amanhã está por confirmar
+OK    só a próxima entrega pede confirmação
+OK    farmácia: só o lembrete ligado, com o nome da loja
+OK    por ordem de data
+OK    cliente B não vê nada do A
+{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}
+OK    cliente B: tabela vazia
+OK    cliente B: calendário vazio
+OK    cliente B não confirma o cabaz do A (NAO_ENCONTRADO)
+OK    cliente não vê o painel (SO_ADMIN)
+== cliente C: o calendário segue o gerador de visitas dos planos ==
+{"sub":"00000000-0000-0000-0000-00000000000c","role":"authenticated"}
+OK    amanhã às 10h fica a menos de 36 h: o gerador não cria, o calendário não mostra
+OK    dia com visita desmarcada por mudança de horário volta a aparecer do plano
+OK    cliente C: as semanas seguintes aparecem (d+8 e d+12)
+OK    cliente com sessão não chama _cleaning_setting_int (permission denied for function _cleaning_setting_int)
+== confirmar na véspera; fora de tempo recusa ==
+{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}
+OK    confirmar devolve o pedido antigo para o carrinho
+OK    confirmar 2 vezes não regista 2 vezes
+OK    confirmar a 4 dias da entrega (FORA_DE_TEMPO)
+OK    calendário mostra o cabaz confirmado
+== tick: aviso da véspera (uma vez) só a quem não confirmou ==
+{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}
+OK    mudar o dia do cabaz 2 para amanhã
+psql:.claude/.ai/provas/nota-90-2026-12-05/b37/01_prova_local.sql:171: NOTICE:  plano_casa push: relation "vault.decrypted_secrets" does not exist
+OK    tick: 1 aviso de véspera
+OK    tick outra vez: não repete o aviso
+OK    o aviso diz que sem confirmação não compra
+OK    o aviso da véspera diz que é dia de ENCOMENDAR (o dia não agenda a entrega)
+== tick: virar a semana — sem confirmação fica SALTADO, confirmado não ==
+OK    tick: 2 virados, 1 saltado
+OK    saltado é o não confirmado, com o motivo
+OK    próxima entrega passa para daqui a 6 dias e limpa a confirmação
+== resumo de domingo: uma vez por semana, só a quem quer ==
+psql:.claude/.ai/provas/nota-90-2026-12-05/b37/01_prova_local.sql:185: NOTICE:  plano_casa push: relation "vault.decrypted_secrets" does not exist
+OK    resumo: 1 cliente avisado
+OK    resumo outra vez: ninguém (uma vez por semana)
+OK    resumo conta a limpeza e os cabazes da semana
+psql:.claude/.ai/provas/nota-90-2026-12-05/b37/01_prova_local.sql:190: NOTICE:  plano_casa push: relation "vault.decrypted_secrets" does not exist
+OK    resumo da semana de d+1 corre (0 se o tick de domingo já o mandou)
+OK    resumo com farmácia (semana de d+1)
+{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}
+OK    desligar o resumo
+OK    sem resumo para quem desligou
+== saltar uma semana e desligar o cabaz ==
+{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}
+OK    saltar passa 7 dias
+OK    desligar
+OK    desligado sai do calendário (fica 1 cabaz)
+== interruptor desligado: mudar o dia e saltar recusam ==
+{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}
+OK    desligado: não muda o dia (DESLIGADO)
+OK    desligado: não salta (DESLIGADO)
+== painel (admin) ==
+{"sub":"00000000-0000-0000-0000-0000000000ad","role":"authenticated","app_metadata":{"role":"admin"}}
+OK    admin: números do painel
+OK    admin: lista para exportar sem o id inteiro do cliente
+OK    admin lê o registo
+== bloco de prova do cabeçalho (rollback) ==
+psql:bloco_de_prova_do_cabecalho:32: ERROR:  RESULT {"cabaz": true, "tipos": ["cabaz", "farmacia", "limpeza"], "eventos": 8, "veredicto": "PASSA", "rls_ligada": 3, "interruptor_antes": false}
+CONTEXT:  PL/pgSQL function inline_code_block line 27 at RAISE
+OK    o bloco de prova não deixou nada gravado
+== reverter (ficheiro à parte) ==
+OK    reverter tirou as tabelas
+OK    reverter tirou as funções
+OK    reverter tirou as definições
+== FIM: todas as verificações passaram ==
+PROVA LOCAL: 74 verificações OK, 0 falhas; bloco do cabeçalho = PASSA

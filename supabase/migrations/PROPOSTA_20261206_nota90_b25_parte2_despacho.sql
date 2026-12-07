@@ -1,3 +1,4 @@
+-- APLICADA como 20261207144320_nota90_b25_parte2_despacho (ver supabase/migrations/20261207144320_nota90_b25_parte2_despacho.sql)
 -- =============================================================================
 -- PROPOSTA (NÃO aplicada em produção) — nota-90 B25, 06/12/2026 · PARTE 2 de 2
 -- A CAMINHO DE CASA no DESPACHO (zona protegida). Só proposta: a Claude.ai /

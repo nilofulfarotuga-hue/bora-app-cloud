@@ -1,3 +1,4 @@
+-- APLICADA como 20261206231558_nota90_b20_equipa_lojas (ver supabase/migrations/20261206231558_nota90_b20_equipa_lojas.sql)
 -- PROPOSTA (06/12/2026) — missão nota-90-2026-12-05, bloco B20 "Equipa e várias lojas".
 -- NÃO aplicada por este bloco: o orquestrador revê e aplica tal como está.
 -- Pode correr mais de uma vez (idempotente) sem desfazer o que o admin gravar.

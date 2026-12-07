@@ -1,3 +1,4 @@
+-- APLICADA como 20261207144035_acerto_compra_mercado_b_funcoes_dinheiro (ver supabase/migrations/20261207144035_acerto_compra_mercado_b_funcoes_dinheiro.sql)
 -- ============================================================================
 -- Acerto da compra de mercado (missão acerto-compra-mercado-07-12)
 -- Autorização do Danilo: chat claude.ai 07/12/2026 12:35, "autorizo o conserto da compra"

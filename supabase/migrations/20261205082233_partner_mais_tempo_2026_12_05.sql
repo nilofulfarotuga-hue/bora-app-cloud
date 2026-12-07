@@ -1,3 +1,5 @@
+-- Aplicada em produção a 2026-12-05; ficheiro recuperado de supabase_migrations.schema_migrations pela missão fecho-tudo-2026-12-07
+-- Origem: supabase/migrations/20261205090000_partner_mais_tempo.sql (igual ao de produção ignorando comentários e espaços).
 -- 05/12/2026 (pedido do Danilo 08:19) · APLICADA em produção pela Claude.ai a 05/12.
 -- O parceiro aceitou com X minutos e vê que não chega: toca "+2 / +5 / +10 / +15 min" e o
 -- estafeta é chamado mais tarde; o cliente é avisado. Nos restaurantes o despacho

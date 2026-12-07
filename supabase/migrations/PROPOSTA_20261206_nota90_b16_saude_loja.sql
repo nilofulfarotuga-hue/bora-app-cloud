@@ -1,3 +1,4 @@
+-- APLICADA como 20261206231506_nota90_b16_saude_loja (ver supabase/migrations/20261206231506_nota90_b16_saude_loja.sql)
 -- =============================================================================
 -- nota-90 · B16 (06/12/2026) — SAÚDE DA LOJA E RELATÓRIOS.
 -- PROPOSTA: NÃO aplicada em produção. Prova local em

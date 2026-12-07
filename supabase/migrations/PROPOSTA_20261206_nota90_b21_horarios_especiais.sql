@@ -1,3 +1,4 @@
+-- APLICADA como 20261206230628_nota90_b21_horarios_especiais (ver supabase/migrations/20261206230628_nota90_b21_horarios_especiais.sql)
 -- PROPOSTA (NÃO APLICADA) · nota-90 B21 · 06/12/2026
 -- Horários especiais e feriados: o parceiro marca um dia FECHADO ou com
 -- HORÁRIO DIFERENTE (Natal, passagem de ano, 27/11 Dia da Cidade da Guarda…),

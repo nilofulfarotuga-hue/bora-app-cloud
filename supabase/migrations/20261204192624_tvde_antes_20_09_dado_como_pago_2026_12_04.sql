@@ -1,3 +1,5 @@
+-- Aplicada em produção a 2026-12-04; ficheiro recuperado de supabase_migrations.schema_migrations pela missão fecho-tudo-2026-12-07
+-- Origem: supabase/migrations/20261204193000_tvde_antes_20_09_dado_como_pago_2026_12_04.sql (igual ao de produção ignorando comentários e espaços).
 -- Ordem do Danilo 04/12/2026 19:25: as corridas TVDE de antes de 20/09 que nenhum acerto contou
 -- dão-se como pagas; deixam de aparecer como dívida (app do estafeta e painel, nos dois sentidos).
 -- Nenhum dado apagado: só o filtro de data nas contas.

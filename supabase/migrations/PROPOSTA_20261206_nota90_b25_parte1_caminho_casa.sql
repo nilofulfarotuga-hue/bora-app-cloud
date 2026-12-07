@@ -1,3 +1,4 @@
+-- APLICADA como 20261207144245_nota90_b25_parte1_caminho_casa (ver supabase/migrations/20261207144245_nota90_b25_parte1_caminho_casa.sql)
 -- =============================================================================
 -- PROPOSTA (NÃO aplicada em produção) — nota-90 B25, 06/12/2026 · PARTE 1 de 2
 -- A CAMINHO DE CASA: duas vezes por dia o estafeta marca o destino (casa ou

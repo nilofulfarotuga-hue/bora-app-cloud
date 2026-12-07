@@ -1,3 +1,5 @@
+-- Aplicada em produção a 2026-12-04; ficheiro recuperado de supabase_migrations.schema_migrations pela missão fecho-tudo-2026-12-07
+-- Origem: supabase/migrations/20261204141500_estafeta_premios_do_pedido.sql (igual ao de produção ignorando comentários e espaços).
 -- 04/12/2026 (missão compra-estafeta-legivel, Bloco B, pedido real 2266f65e — Burger King):
 -- a lista de compras do estafeta mostrava o prémio do check-in a "0,00 €" ao lado de "a Bora
 -- paga-te este valor". O preço de balcão está em checkin_premios_vales.custo_cents, que a regra de

@@ -1,3 +1,5 @@
+-- Aplicada em produção a 2026-12-05; ficheiro recuperado de supabase_migrations.schema_migrations pela missão fecho-tudo-2026-12-07
+-- Origem: supabase/migrations/20261204203000_recibo_verde_robo.sql (igual ao de produção ignorando comentários e espaços).
 -- 04/12/2026 · missão acerto-sem-teste-2026-12-04, BLOCO 3 (pedido do Danilo 19:35):
 -- o recibo verde do mês passa a ser lido pelo robô de documentos que já existe.
 --

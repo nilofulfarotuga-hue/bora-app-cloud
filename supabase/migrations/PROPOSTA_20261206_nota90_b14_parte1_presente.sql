@@ -1,3 +1,4 @@
+-- APLICADA como 20261206222302_nota90_b14_parte1_presente (ver supabase/migrations/20261206222302_nota90_b14_parte1_presente.sql)
 -- PROPOSTA — nota-90-2026-12-05 · bloco B14 · Presente e cartão-presente
 -- VERSÃO SEM APAGAR NADA (06/12/2026, ordem da Claude.ai das 21:15) · PARTE 1 de 4: definições e "enviar como presente"
 --

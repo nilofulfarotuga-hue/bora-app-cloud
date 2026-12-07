@@ -1,3 +1,4 @@
+// support-chatbot v47 (07/12/2026, Claude.ai): base e7e371a + morada/instrucoes de entrega aplicadas na hora (agent_aplicar_entrega).
 // Sessão 5A-1 B9 + 5C-β RAG + 5B-α B4 + 5B-β1 B5 + 5F B3 + 5F-α B2 — Edge Fn support-chatbot
 // v38 (2026-11-30, missão robos-sabem-tudo-2026-11-30, ordem do Danilo 30/11 12:00). Caso: um cliente com o
 // prémio "um Big Mac" do check-in perguntou como o usar e o robô disse que "não há secção de prémios". Agora:
@@ -377,10 +378,10 @@ function buildFunctionDeclarations() {
     {
       name: 'agent_propose_action',
       description:
-        'Propoe uma accao WRITE em modo shadow (skill UPDATE_DELIVERY_INSTRUCTIONS ou UPDATE_DELIVERY_ADDRESS). ' +
-        'O admin Danilo aprova manualmente antes de a accao ser executada. ' +
-        'NUNCA usar para leitura (usa as tools agent_get_* para isso). ' +
-        'Apos chamar, informa o cliente que a alteracao aguarda aprovacao.',
+        'Muda as instrucoes (UPDATE_DELIVERY_INSTRUCTIONS) ou a morada (UPDATE_DELIVERY_ADDRESS) de entrega de um pedido. ' +
+        'Fica feito NA HORA, sem aprovacao (regra do Danilo 07/12/2026). Se o cliente ainda nao disse a morada certa, pergunta primeiro. ' +
+        'Se o sitio e o mesmo e so falta o pormenor (urgencias do hospital, andar, portaria), usa UPDATE_DELIVERY_INSTRUCTIONS e mantem o que ja estava na nota. ' +
+        'NUNCA usar para leitura. Depois de aplicado=true, diz ao cliente "Ja esta!" e o que ficou; nunca digas que aguarda aprovacao.',
       parameters: {
         type: 'object',
         properties: {
@@ -706,7 +707,7 @@ const CLAUDE_SUPORTE_FIXO = [
   'DINHEIRO, REEMBOLSOS, DESCONTOS E RECLAMAÇÕES',
   '- Mostras os números reais das ferramentas (agent_get_order_full, agent_get_my_wallet_history, agent_get_my_tokens_history) e explicas a regra (abaixo). Nunca prometes um reembolso, desconto ou crédito que ainda não exista nos dados.',
   '- Reclamação séria (comida estragada, acidente, fraude, abuso, segurança, disputa com estafeta, motorista ou parceiro, apagar a conta ou pedir cópia dos dados) → mostras empatia, dizes que a equipa vai tratar e acabas com [HANDOFF_HUMAN].',
-  '- Nunca mexes em dinheiro fora das ferramentas de proposta (agent_propose_action_*), que ficam à espera de aprovação da equipa.',
+  '- Nunca mexes em dinheiro fora das ferramentas de proposta (agent_propose_action_*), que ficam à espera de aprovação da equipa. Morada e instruções de entrega são exceção: mudam na hora.',
   '',
   'REGRAS QUE PODES EXPLICAR',
   '- Entrega: €2,50 até 4 km e mais €0,50 por km a partir daí. Sacos: €0,30 nos restaurantes; €0,10 por saco nos mercados. Pagamento em dinheiro: no máximo €40 por pedido.',
@@ -728,7 +729,8 @@ const CLAUDE_SUPORTE_FIXO = [
   '- Cancelar a corrida marcada: na app, em "As minhas reservas" (reembolso automático quando foi paga online).',
   '',
   'FERRAMENTAS DE PROPOSTA E DE REGISTO',
-  '- Mudar instruções/morada de entrega, cancelar antes da compra, repor a senha, mudar o nome (só pelo suporte) ou o telefone quando a pessoa não o consegue mudar em Perfil > Editar perfil: usa a ferramenta de proposta certa e diz que fica à espera de aprovação da equipa. Confirma com a pessoa antes de propor um cancelamento (é irreversível).',
+  '- Mudar instruções/morada de entrega: pergunta a morada certa se ainda não a disse e usa agent_propose_action; fica feito NA HORA (diz "Já está!", nunca "à espera de aprovação").',
+  '- Cancelar antes da compra, repor a senha, mudar o nome (só pelo suporte) ou o telefone quando a pessoa não o consegue mudar em Perfil > Editar perfil: usa a ferramenta de proposta certa e diz que fica à espera de aprovação da equipa. Confirma com a pessoa antes de propor um cancelamento (é irreversível).',
   '- Problema técnico da app (erro, ecrã preto, lentidão): pergunta o que estava a fazer e que ecrã, regista com agent_ask_robot_b e diz que ficou registado para a equipa técnica.',
   '- Caso novo que nenhum guia cobre (depois de 1-2 perguntas, e nunca para disputas, questões legais, dados pessoais ou fraude): propose_skill_now, e diz que vais passar o caso à equipa.',
 ].join('\n');
@@ -1343,7 +1345,19 @@ Deno.serve(async (req: Request) => {
         if (propErr) {
           rpcRes = { ok: false, error: propErr.message };
         } else {
-          rpcRes = { ok: true, data: { proposed: true, action_id: actionId, message: 'Proposta criada. Aguarda aprovacao do admin.' } };
+          if (action_type === 'UPDATE_DELIVERY_ADDRESS' || action_type === 'UPDATE_DELIVERY_INSTRUCTIONS') {
+            // 07/12/2026: morada e instrucoes aplicam-se na hora (regra do Danilo).
+            const { data: apl, error: aplErr } = await adminClient.rpc('agent_aplicar_entrega', { p_action_id: actionId });
+            if (aplErr) {
+              rpcRes = { ok: false, error: aplErr.message };
+            } else if (apl && (apl as Record<string, unknown>).ok) {
+              rpcRes = { ok: true, data: { ...(apl as Record<string, unknown>), message: 'Alteracao FEITA agora no pedido. Diz ao cliente: Ja esta!' } };
+            } else {
+              rpcRes = { ok: false, error: `nao aplicado: ${JSON.stringify(apl)}` };
+            }
+          } else {
+            rpcRes = { ok: true, data: { proposed: true, action_id: actionId, message: 'Proposta criada. Aguarda aprovacao do admin.' } };
+          }
         }
       }
     } else if (EDGE_TOOLS[fnName]) {

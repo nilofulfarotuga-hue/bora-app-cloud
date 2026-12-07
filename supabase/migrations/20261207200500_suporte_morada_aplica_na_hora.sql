@@ -1,0 +1,4 @@
+-- Aplicada por MCP a 07/12/2026 20:05 (Claude.ai), nome no servidor: suporte_morada_aplica_na_hora_2026_12_07.
+-- Regra do Danilo: o robô do suporte pergunta a morada certa e atualiza NA HORA (sem aprovação).
+-- Função agent_aplicar_entrega(p_action_id uuid) (só service_role) + playbooks UPDATE_DELIVERY_ADDRESS/INSTRUCTIONS.
+-- Ver o corpo no servidor: select pg_get_functiondef('public.agent_aplicar_entrega'::regproc);

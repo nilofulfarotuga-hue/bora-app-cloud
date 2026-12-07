@@ -467,6 +467,8 @@ void main() {
         InterruptoresApp.applePay,
         // 06/12/2026 (nota-90 B24): app do estafeta em inglês.
         InterruptoresApp.estafetaIngles,
+        // 06/12/2026 (nota-90 B41): menu do painel admin por tarefas.
+        InterruptoresApp.menuTarefasAdmin,
       };
       expect(kInterruptoresApp, doCodigo);
     });

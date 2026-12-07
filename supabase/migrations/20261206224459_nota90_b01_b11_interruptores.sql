@@ -1,0 +1,6 @@
+insert into public.platform_settings (key, value, description, category) values
+  ('feature_visual_v2','false'::jsonb,'Visual novo da app (v2): fundos quentes, cantos e sombras numa só escala, cartões com mais respiro e categorias da página inicial a respirar. Desligado = a app fica igual à de sempre.','cliente'),
+  ('feature_modo_escuro','false'::jsonb,'Modo escuro: mostra em Perfil > Aparência a escolha Automático / Claro / Escuro. Só funciona com o feature_visual_v2 ligado. Desligado = a app fica sempre clara.','cliente'),
+  ('feature_letra_grande','false'::jsonb,'Letra grande: mostra em Perfil > Tamanho da letra a escolha Normal / Grande / Muito grande (multiplica a letra do telemóvel). Independente do visual v2. Desligado = a letra é a do telemóvel, como sempre.','cliente'),
+  ('feature_pedido_ecra_bloqueado','false'::jsonb,'Pedido na tela bloqueada (Android): enquanto o pedido do cliente está em andamento, o celular mostra um aviso fixo e silencioso com a barra de progresso e a hora prevista de chegada; tocar abre o acompanhamento. O aviso sai sozinho na entrega ou no cancelamento. Desligado: o app não mostra esse aviso e retira os que estiverem no celular. No iPhone e na web ainda não existe.','cliente')
+on conflict (key) do nothing;

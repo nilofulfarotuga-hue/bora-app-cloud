@@ -123,6 +123,11 @@ class InterruptoresApp {
   // DESLIGADO: sem resposta do servidor o botão não aparece. Não mexe em
   // nenhum valor cobrado; o pagamento é o mesmo PaymentIntent do cartão.
   static const applePay = 'feature_apple_pay';
+  // nota-90 B36 (06/12/2026, DINHEIRO): MOEDA DA GUARDA — os tokens também ao
+  // balcão das lojas parceiras que aderirem (o cliente mostra o código que
+  // muda, a loja regista a compra). As contas são do servidor; na app o
+  // interruptor só mostra as entradas. Nasce DESLIGADO.
+  static const moedaGuarda = 'feature_moeda_guarda';
 
   /// Valor de recurso quando o servidor não responde.
   static const Map<String, Object> _recurso = <String, Object>{
@@ -167,6 +172,7 @@ class InterruptoresApp {
     inicioVivoEventos: true,
     inicioVivoParaTi: true,
     applePay: false,
+    moedaGuarda: false,
   };
 
   final Map<String, Object?> _cache = <String, Object?>{};

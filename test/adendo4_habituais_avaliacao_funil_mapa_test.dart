@@ -479,6 +479,8 @@ void main() {
         InterruptoresApp.portaCerta,
         // 06/12/2026 (nota-90 B30): "Levantar já" do estafeta (nasce desligado).
         InterruptoresApp.levantarJa,
+        // 06/12/2026 (nota-90 B31): metas da semana do estafeta.
+        InterruptoresApp.metasSemana,
         // 06/12/2026 (nota-90 B41): menu do painel admin por tarefas.
         InterruptoresApp.menuTarefasAdmin,
       };

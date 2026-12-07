@@ -75,6 +75,7 @@ import 'driver/agenda_estafeta_screen.dart' show BotaoAgendaEstafeta;
 import '../widgets/trocar_de_papel.dart';
 import '../widgets/driver_fiscal_card.dart';
 import '../widgets/estafeta_documentos_em_falta.dart';
+import '../widgets/driver/metas_semana_barra.dart';
 import '../services/role_switch_helper.dart';
 import '../services/tvde_visibilidade.dart';
 import 'driver_map_screen.dart';
@@ -1599,6 +1600,10 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                     ],
                   ),
                 ),
+                // nota-90 B31 (06/12/2026): metas da semana (15 entregas =
+                // 5 €, 30 = mais 7 €), pago no acerto. Some com
+                // feature_metas_semana desligado; relê a cada entrega.
+                MetasSemanaBarra(recarregarQuando: orderStore),
               ],
             ),
           ),

@@ -184,6 +184,7 @@ import 'admin_ajuda_estafeta_screen.dart';
 import 'admin_promocoes_screen.dart';
 import 'admin_modo_ocupado_screen.dart';
 import 'admin_fecho_mensal_screen.dart';
+import 'admin_metas_semana_screen.dart';
 import 'admin_alergenos_screen.dart';
 import 'admin_relatorio_semanal_screen.dart';
 import 'admin_cartao_fidelidade_screen.dart';
@@ -683,6 +684,17 @@ List<AdminMenuSection> adminMenuSections() => [
       color: AppColors.primary,
       builder: () => const AdminGorjetasScreen(),
       keywords: const ['gorjeta', 'gorjetas', 'gratificacao', 'tip', 'tips', 'estafeta', 'motorista', 'reembolso'],
+    ),
+    // 06/12/2026 (nota-90 B31): metas da semana do entregador (bônus no acerto). DINHEIRO.
+    AdminMenuItem(
+      id: 'dinheiro_metas_semana',
+      title: 'Metas da semana (entregador)',
+      subtitle: 'Bônus por número de entregas na semana (15 = 5 €, 30 = mais 7 €) com teto semanal para todos: ver quem chegou, ligar e desligar, mudar valores, exportar CSV',
+      icon: Icons.flag_outlined,
+      color: AppColors.primary,
+      builder: () => const AdminMetasSemanaScreen(),
+      keywords: const ['metas', 'meta', 'bonus', 'bónus', 'bônus', 'semana', 'entregador', 'estafeta', 'incentivo', 'teto', 'acerto', 'degrau'],
+      badge: 'novo',
     ),
     AdminMenuItem(
       id: 'dinheiro_pagamentos_orfaos',

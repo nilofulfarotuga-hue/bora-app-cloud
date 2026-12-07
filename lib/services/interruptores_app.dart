@@ -157,6 +157,11 @@ class InterruptoresApp {
   // Nasce DESLIGADO: sem resposta do servidor o cartão não aparece, e o
   // servidor recusa os pedidos com o interruptor desligado.
   static const levantarJa = 'feature_levantar_ja';
+  // nota-90 B31 (06/12/2026): metas da semana do estafeta (15 entregas = 5 €,
+  // 30 = mais 7 €, teto semanal para todos). MEXE EM DINHEIRO (o bónus entra no
+  // acerto semanal), por isso nasce DESLIGADO: sem resposta do servidor a barra
+  // não aparece, e o servidor dá 0 € de bónus enquanto estiver desligado.
+  static const metasSemana = 'feature_metas_semana';
   // nota-90 B41 (06/12/2026): painel admin com o menu por tarefas (Hoje,
   // Pedidos, Pessoas, Lojas, Dinheiro, Marketing, Robôs, Definições) e o ecrã
   // "Hoje". Nasce DESLIGADO: sem resposta do servidor o menu fica o de sempre.
@@ -212,6 +217,7 @@ class InterruptoresApp {
     ajudaIaEstafeta: false,
     portaCerta: false,
     levantarJa: false,
+    metasSemana: false,
     menuTarefasAdmin: false,
   };
 

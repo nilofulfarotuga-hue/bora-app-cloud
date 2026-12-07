@@ -1,5 +1,8 @@
 // @ts-nocheck
 // supabase/functions/notify-driver/index.ts
+// v47 2026-12-07 (missão fecho-tudo, BLOCO C4) — sem emails escritos no código (o repo é
+//     público). Quem não é servidor nem tem app_metadata.role='admin' passa se o banco disser
+//     que é admin (RPC is_admin() com o token da pessoa) — a mesma regra do painel. Nada mais mudou.
 // v46 2026-12-05 (missão sons-bora) — o iPhone com a app nova toca o som novo da chamada
 //     (`bora_chamada.caf`; alerta crítico só com o interruptor `ios_alerta_critico_ativo`).
 //     Quem tem a app antiga (aparelho sem `app_build`) recebe o aviso de sempre, igual byte a
@@ -47,7 +50,7 @@
 // v39 2026-09-12 — stale-offer guard + legacy driver identity fix.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { secretKey } from '../_shared/keys.ts'
-import { chamadaDoServidor, respostaAoPing, utilizadorDoPedido } from '../_shared/chaves.ts'
+import { chamadaDoServidor, chavePublicavel, respostaAoPing, tokenBearer, utilizadorDoPedido } from '../_shared/chaves.ts'
 import { alertaCriticoAtivo, nomeDoSom, somAps, temSonsNovos } from '../_shared/sons.ts'
 
 const corsHeaders = {
@@ -291,13 +294,31 @@ Deno.serve(async (req) => {
 // service_role legada confirmada no Auth; senão só um admin com sessão confirmada no Auth.
 // Antes comparava o Bearer com a variável de ambiente e lia o papel do JWT à mão: recusava a
 // chave nova vinda só em apikey e qualquer chave secreta com outro nome.
-const ADMIN_EMAILS = ['nilofulfarotuga@gmail.com', 'nilofulfaro@gmail.com']
-async function autorizar(req:Request, _supabaseUrl:string, _serviceKey:string): Promise<{ ok:boolean, reason?:string }> {
+// v47 (07/12/2026, fecho-tudo C4): a lista de emails de admin saiu do código (repo público).
+// A pergunta "é admin?" passa a ser a do banco — is_admin(), a mesma do painel e das RLS —
+// feita com o token da própria pessoa (só depois de a sessão estar confirmada no Auth).
+async function autorizar(req:Request, supabaseUrl:string, _serviceKey:string): Promise<{ ok:boolean, reason?:string }> {
   if (await chamadaDoServidor(req)) return { ok:true }
   const u = await utilizadorDoPedido(req)
   if (!u) return { ok:false, reason:'sem_sessao_valida' }
-  if (u.app_metadata?.role === 'admin' || ADMIN_EMAILS.includes(String(u.email ?? '').toLowerCase())) return { ok:true }
+  if (u.app_metadata?.role === 'admin') return { ok:true }
+  if (await eAdminNoBanco(req, supabaseUrl)) return { ok:true }
   return { ok:false, reason:'papel_sem_permissao' }
+}
+
+async function eAdminNoBanco(req:Request, supabaseUrl:string): Promise<boolean> {
+  const token = tokenBearer(req)
+  if (!token || !supabaseUrl) return false
+  try {
+    const sb = createClient(supabaseUrl, chavePublicavel(), {
+      global: { headers: { Authorization: `Bearer ${token}` } },
+      auth: { persistSession: false },
+    })
+    const { data, error } = await sb.rpc('is_admin')
+    return !error && data === true
+  } catch (_) {
+    return false
+  }
 }
 
 // v45 (10/11/2026, pagar-na-loja) — a frase do dinheiro da oferta, igual à da app

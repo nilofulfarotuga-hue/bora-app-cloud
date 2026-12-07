@@ -325,7 +325,9 @@ class RestaurantStore extends ChangeNotifier {
   // 12 de cada (`loja_secoes`, 1 pedido); cada secção carrega mais ao rolar
   // (`loja_secao_pagina`). Quem decide é o servidor: loja parceira, loja
   // pequena ou interruptor `loja_por_partes_ativa` desligado → `por_partes`
-  // false e segue o full-load de sempre. Erro no pedido → full-load também.
+  // false e segue o full-load de sempre. Erro no pedido → repete com espera
+  // crescente (1 s, 2 s, 4 s) e depois mostra erro com "Tentar de novo";
+  // nunca descarrega a loja inteira como recurso.
   //
   // `_productsByRestaurant[loja]` passa a ter só o que já desceu (primeiras
   // páginas + promoções + mais vendidos), para o carrinho, o "junta mais" e
@@ -373,18 +375,72 @@ class RestaurantStore extends ChangeNotifier {
       return loadFullStoreProducts(restaurantId);
     }
 
+    await _carregarSecoes(restaurantId);
+  }
+
+  /// Lojas cujo `loja_secoes` falhou todas as tentativas: o ecrã mostra
+  /// "Tentar de novo" em vez de a app descarregar a loja inteira (07/12/2026,
+  /// o servidor afundou quando 23 mil produtos desciam como plano B).
+  final Set<String> _lojaComErro = {};
+
+  bool lojaComErro(String restaurantId) => _lojaComErro.contains(restaurantId);
+
+  /// Esperas entre tentativas do `loja_secoes` (1 pedido + 3 repetições).
+  @visibleForTesting
+  List<Duration> esperasLojaSecoes = const [
+    Duration(seconds: 1),
+    Duration(seconds: 2),
+    Duration(seconds: 4),
+  ];
+
+  /// Só para testes: substitui o pedido `loja_secoes`.
+  @visibleForTesting
+  Future<dynamic> Function(String restaurantId)? pedidoLojaSecoesParaTeste;
+
+  Future<dynamic> _pedirLojaSecoes(String restaurantId) =>
+      pedidoLojaSecoesParaTeste?.call(restaurantId) ??
+      supabase.rpc('loja_secoes', params: {'p_restaurant_id': restaurantId});
+
+  /// Botão "Tentar de novo" do ecrã da loja.
+  Future<void> tentarLojaDeNovo(String restaurantId) async {
+    if (restaurantId.isEmpty || _storeLoading[restaurantId] == true) return;
+    _lojaComErro.remove(restaurantId);
+    await _carregarSecoes(restaurantId);
+  }
+
+  Future<void> _carregarSecoes(String restaurantId) async {
+    _lojaComErro.remove(restaurantId);
     _storeLoading[restaurantId] = true;
     notifyListeners();
     Map<String, dynamic>? res;
-    try {
-      final raw = await supabase
-          .rpc('loja_secoes', params: {'p_restaurant_id': restaurantId});
-      if (raw is Map) res = Map<String, dynamic>.from(raw);
-    } catch (e) {
-      debugPrint('RestaurantStore: loja_secoes($restaurantId) => $e');
+    Object? erro;
+    for (var i = 0; i <= esperasLojaSecoes.length; i++) {
+      try {
+        final raw = await _pedirLojaSecoes(restaurantId);
+        if (raw is Map) {
+          res = Map<String, dynamic>.from(raw);
+          erro = null;
+          break;
+        }
+        erro = 'resposta sem mapa';
+      } catch (e) {
+        erro = e;
+        debugPrint('RestaurantStore: loja_secoes($restaurantId) => $e');
+      }
+      if (i < esperasLojaSecoes.length) {
+        await Future<void>.delayed(esperasLojaSecoes[i]);
+      }
     }
     _storeLoading[restaurantId] = false;
-    if (res == null || res['por_partes'] != true) {
+    if (res == null) {
+      // NUNCA descarregar a loja inteira como recurso: mostra erro.
+      _lojaComErro.add(restaurantId);
+      debugPrint('RestaurantStore: loja_secoes($restaurantId) esgotou tentativas => $erro');
+      notifyListeners();
+      return;
+    }
+    if (res['por_partes'] != true) {
+      // O servidor disse que a loja é pequena: full-load de sempre.
       return loadFullStoreProducts(restaurantId);
     }
 
@@ -1024,6 +1080,7 @@ class RestaurantStore extends ChangeNotifier {
       _promocoesPorLoja.clear();
       _popularesPorLoja.clear();
       _storeLoading.clear();
+      _lojaComErro.clear();
       // [15/11/2026, revisão] As listas recomeçam do princípio, por isso o
       // ponto onde cada mercado grande ia também: com o ponto antigo, uma
       // nova tentativa retomava mais à frente e saltava produtos.

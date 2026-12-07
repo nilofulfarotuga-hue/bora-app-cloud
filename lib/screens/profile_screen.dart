@@ -8,6 +8,8 @@ import 'package:image/image.dart' as img;
 import 'package:image_picker/image_picker.dart';
 
 import 'cartao_presente/cartao_presente_screen.dart';
+import 'bora_mais_screen.dart';
+import '../services/bora_mais_service.dart';
 import '../utils/safe_image_picker.dart';
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -92,6 +94,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
   bool _notificacoesAEscolha = false;
   // nota-90 B14: entrada "Cartão-presente" (interruptor desligado por defeito).
   bool _cartaoPresenteLigado = false;
+  // nota-90 B32: entrada "Bora+" (interruptor desligado por defeito). Com o
+  // interruptor desligado aparece na mesma a quem já assina, para poder
+  // cancelar num toque.
+  bool _boraMaisVisivel = false;
 
   // MULTI-PAPEL: saber se o utilizador já é profissional de limpeza para
   // adaptar a entrada de Limpeza (convite vs "a minha limpeza").
@@ -115,12 +121,26 @@ class _ProfileScreenState extends State<ProfileScreen> {
         .then((ligado) {
       if (mounted && ligado) setState(() => _cartaoPresenteLigado = true);
     });
+    unawaited(_verBoraMais());
     // Editar perfil (11/11/2026): uma mudança feita no painel ou aprovada no
     // Suporte aparece aqui logo, sem sair e voltar a entrar.
     final authStore = context.read<AuthStore>();
     if (authStore.role == AuthRole.client) {
       unawaited(authStore.syncClientContactFromServer());
     }
+  }
+
+  Future<void> _verBoraMais() async {
+    final servico = BoraMaisService.instance;
+    var ver = await servico.ligado();
+    if (!ver) {
+      try {
+        ver = (await servico.estado()).assinante;
+      } on BoraMaisErro {
+        ver = false; // sem a migração do Bora+ a função não existe: fica escondido
+      }
+    }
+    if (mounted && ver) setState(() => _boraMaisVisivel = true);
   }
 
   Future<void> _abrirEditarPerfil() async {
@@ -936,6 +956,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           builder: (_) => const WalletHistoryScreen()),
                     ),
                   ),
+                  if (_boraMaisVisivel)
+                    ListTile(
+                      key: const Key('perfil_bora_mais'),
+                      leading: Icon(Icons.verified_outlined,
+                          color: context.tema.marcaTexto),
+                      title: Text('Bora+'.tr),
+                      subtitle: Text(
+                          'Entrega grátis nos teus pedidos. Cancelas quando quiseres.'.tr),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                            builder: (_) => const BoraMaisScreen()),
+                      ),
+                    ),
                   if (_cartaoPresenteLigado)
                     ListTile(
                       key: const Key('perfil_cartao_presente'),

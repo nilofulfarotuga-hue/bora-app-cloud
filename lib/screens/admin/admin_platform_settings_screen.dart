@@ -1381,6 +1381,7 @@ const Set<String> kInterruptoresApp = <String>{
   // função; os valores (mínimo, prazo, Stripe) ficam na tela "Levantar já".
   'feature_levantar_ja',
   'feature_metas_semana', // 06/12/2026 (nota-90 B31): metas da semana do estafeta (bónus no acerto)
+  'feature_bora_mais', // 06/12/2026 (nota-90 B32): Bora+ (assinatura com entrega grátis). DINHEIRO
   'feature_admin_menu_tarefas', // 06/12/2026 (nota-90 B41): menu do painel por tarefas + tela "Hoje"
 };
 

@@ -198,3 +198,53 @@ DO $$ DECLARE n int; r jsonb; BEGIN
 END $$;
 RESET ROLE;
 ROLLBACK;
+
+-- T8 · revisão 07/12: oferta_ocupada (a regra do despacho) e entrega só com a cidade.
+-- A tem uma oferta viva noutro pedido (Q-oferta-A, loja-z): não pode ficar com P1 (loja-a)
+-- nem com o favor P6. Se a oferta for da MESMA loja de P1, P1 volta a poder; o favor nunca.
+-- Tudo em ROLLBACK. (RESET ROLE fora da transação: o ROLLBACK do T5 desfez o RESET de lá.)
+RESET ROLE;
+BEGIN;
+INSERT INTO public.orders (id, status, service_type, vendor_name, pickup_lat, pickup_lng, driver_earnings,
+                           distance_km, dispatch_calling_since, current_driver_offer_id, driver_offer_expires_at, restaurant_id)
+VALUES ('Q-oferta-A', 'callingDriver', 'restaurant', 'Oferta de A', 40.6360, -7.3930, 4.00, 1.0, now(),
+        'aaaaaaaa-0000-0000-0000-00000000000a', now() + interval '30 seconds', 'loja-z');
+UPDATE public.orders SET dropoff_city = NULL, dropoff_street = 'Rua do Cliente 12' WHERE id = 'P1-perto';
+SET LOCAL ROLE authenticated;
+DO $$
+DECLARE r jsonb; p1 jsonb; p6 jsonb;
+BEGIN
+  PERFORM set_config('request.jwt.claim.sub', 'aaaaaaaa-0000-0000-0000-00000000000a', true);
+  r := public.estafeta_pedidos_a_espera();
+  SELECT e INTO p1 FROM jsonb_array_elements(r->'pedidos') e WHERE e->>'order_id' = 'P1-perto';
+  SELECT e INTO p6 FROM jsonb_array_elements(r->'pedidos') e WHERE e->>'order_id' = 'P6-favor';
+  IF (p1->>'pode_ficar')::boolean OR (p6->>'pode_ficar')::boolean THEN RAISE EXCEPTION 'T8 A com oferta viva pode ficar: % %', p1, p6; END IF;
+  IF p1->>'entrega_zona' IS NOT NULL THEN RAISE EXCEPTION 'T8 mostrou a rua do cliente: %', p1; END IF;
+  IF public.estafeta_fico_com_este('P1-perto')->>'error' IS DISTINCT FROM 'estafeta_ocupado' THEN RAISE EXCEPTION 'T8 fico P1 com oferta viva'; END IF;
+  IF public.estafeta_fico_com_este('P6-favor')->>'error' IS DISTINCT FROM 'estafeta_ocupado' THEN RAISE EXCEPTION 'T8 fico favor com oferta viva'; END IF;
+  -- B não tem oferta: pode ficar com P1. E B não consegue perguntar pela oferta de A.
+  PERFORM set_config('request.jwt.claim.sub', 'bbbbbbbb-0000-0000-0000-00000000000b', true);
+  SELECT e INTO p1 FROM jsonb_array_elements(public.estafeta_pedidos_a_espera()->'pedidos') e WHERE e->>'order_id' = 'P1-perto';
+  IF NOT (p1->>'pode_ficar')::boolean THEN RAISE EXCEPTION 'T8 B devia poder ficar: %', p1; END IF;
+  IF public._pedidos_a_espera_oferta_ocupada('aaaaaaaa-0000-0000-0000-00000000000a', 'P1-perto') THEN RAISE EXCEPTION 'T8 B leu a oferta de A'; END IF;
+  IF (SELECT assigned_driver_id FROM public.orders WHERE id = 'P1-perto') IS NOT NULL THEN RAISE EXCEPTION 'T8 recusa mexeu no pedido'; END IF;
+  RAISE NOTICE 'OK T8a oferta viva noutra loja: P1 e favor pode_ficar=false e fico = estafeta_ocupado; B livre; entrega sem rua';
+END $$;
+RESET ROLE;
+UPDATE public.orders SET restaurant_id = 'loja-a' WHERE id = 'Q-oferta-A';
+SET LOCAL ROLE authenticated;
+DO $$
+DECLARE r jsonb; p1 jsonb; p6 jsonb;
+BEGIN
+  PERFORM set_config('request.jwt.claim.sub', 'aaaaaaaa-0000-0000-0000-00000000000a', true);
+  r := public.estafeta_pedidos_a_espera();
+  SELECT e INTO p1 FROM jsonb_array_elements(r->'pedidos') e WHERE e->>'order_id' = 'P1-perto';
+  SELECT e INTO p6 FROM jsonb_array_elements(r->'pedidos') e WHERE e->>'order_id' = 'P6-favor';
+  IF NOT (p1->>'pode_ficar')::boolean THEN RAISE EXCEPTION 'T8 mesma loja devia poder: %', p1; END IF;
+  IF (p6->>'pode_ficar')::boolean THEN RAISE EXCEPTION 'T8 favor com oferta viva: %', p6; END IF;
+  r := public.estafeta_fico_com_este('P1-perto');
+  IF NOT (r->>'ok')::boolean THEN RAISE EXCEPTION 'T8 mesma loja fico: %', r; END IF;
+  RAISE NOTICE 'OK T8b oferta viva da MESMA loja: P1 pode ficar (como no despacho); o favor continua barrado';
+END $$;
+RESET ROLE;
+ROLLBACK;

@@ -3204,6 +3204,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'This order is now too far from you.',
   'Este pedido já não estava à espera de pagamento, por isso o MB WAY não foi pedido outra vez.':
       'This order was no longer waiting for payment, so MB WAY was not requested again.',
+  'Este pedido já não existe. A lista foi atualizada.':
+      'This order no longer exists. The list has been updated.',
   'Este pedido já não pode ser cancelado.':
       'This order can no longer be cancelled.',
   'Este pedido já recebeu todos os orçamentos.':
@@ -3214,6 +3216,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'This order has already finished.',
   'Este pedido não está atribuído a ti.':
       'This order is not assigned to you.',
+  'Este pedido não está disponível para ti.':
+      'This order is not available to you.',
   'Este pedido não é teu ou já não podes mexer nele.':
       'This request is not yours or you can no longer change it.',
   'Este pedido precisa de carro.':

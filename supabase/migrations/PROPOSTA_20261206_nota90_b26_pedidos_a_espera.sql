@@ -31,7 +31,8 @@
 -- Quem pode (as mesmas regras de _dispatch_candidatos_online): aprovado, não
 -- banido, não apagado, online com sinal fresco, não 'rides_only', aceita o papel
 -- 'delivery', sem viagem TVDE ativa, menos de 3 entregas ativas, sem favor ativo
--- (favor novo só com 0 ativas), carro quando o pedido pede carro, regra do modo
+-- (favor novo só com 0 ativas), sem oferta viva noutro pedido (oferta_ocupada: a mesma
+-- exceção de mesma loja; revisão 07/12), carro quando o pedido pede carro, regra do modo
 -- demonstração, e o pedido dentro do raio (pedidos_a_espera_raio_km, 5 km).
 --
 -- O que cria:
@@ -41,6 +42,7 @@
 --      sem políticas: só as funções abaixo leem e escrevem).
 --   3. _pedidos_a_espera_estafeta(uid) — o estafeta e a carga dele (SECURITY INVOKER e
 --      só devolve a linha de quem tem a sessão: nunca o GPS/telefone de outro).
+--      _pedidos_a_espera_oferta_ocupada(uid, pedido) — a regra oferta_ocupada do despacho.
 --   4. estafeta_pedidos_a_espera() — a lista (só leitura).
 --   5. estafeta_fico_com_este(pedido) — ficar com o pedido (com trinco).
 --   6. admin_pedidos_a_espera_painel(dias) e admin_pedidos_a_espera_configurar
@@ -126,6 +128,33 @@ AS $$
     FROM d;
 $$;
 
+-- oferta_ocupada (revisão 07/12): a MESMA regra de _dispatch_candidatos_online. O estafeta
+-- que tem uma oferta viva noutro pedido não fica com este, salvo se os dois forem da mesma
+-- loja e nenhum for favor. Sem isto, podia ficar com um favor (ativos=0) e logo a seguir
+-- aceitar a oferta pelo driver_accept_offer, que não confere a carga.
+-- SECURITY INVOKER e só para auth.uid(), como a função de cima.
+CREATE OR REPLACE FUNCTION public._pedidos_a_espera_oferta_ocupada(p_uid uuid, p_order_id text)
+RETURNS boolean
+LANGUAGE sql
+STABLE SECURITY INVOKER
+SET search_path TO 'public'
+AS $$
+  SELECT COALESCE((
+    SELECT EXISTS (
+      SELECT 1 FROM public.orders a
+       WHERE a.id <> o.id
+         AND a.status = 'callingDriver'
+         AND a.current_driver_offer_id = ANY(ARRAY[d.id::text, COALESCE(d.user_id, d.id)::text])
+         AND a.driver_offer_expires_at > now()
+         AND (o.service_type = 'errand' OR a.service_type = 'errand'
+              OR o.restaurant_id IS NULL OR a.restaurant_id IS DISTINCT FROM o.restaurant_id))
+      FROM public.drivers d, public.orders o
+     WHERE d.user_id = p_uid
+       AND p_uid = auth.uid()
+       AND o.id = p_order_id
+     LIMIT 1), false);
+$$;
+
 CREATE OR REPLACE FUNCTION public._pedidos_a_espera_km(
   p_lat1 double precision, p_lng1 double precision,
   p_lat2 double precision, p_lng2 double precision)
@@ -201,7 +230,8 @@ BEGIN
                'order_id', o.id,
                'loja', COALESCE(o.vendor_name, 'Pedido'),
                'recolha', COALESCE(o.pickup_street, o.pickup_address),
-               'entrega_zona', COALESCE(o.dropoff_city, o.dropoff_street),
+               -- Só a cidade: a rua do cliente não se mostra antes de alguém aceitar.
+               'entrega_zona', NULLIF(btrim(o.dropoff_city), ''),
                'servico', o.service_type,
                'ganho', COALESCE(o.driver_earnings, 0),
                'gorjeta', round(COALESCE(o.tip_amount_cents, 0) / 100.0, 2),
@@ -219,7 +249,8 @@ BEGIN
                                           AND o.driver_offer_expires_at > now()
                                     THEN CEIL(EXTRACT(EPOCH FROM (o.driver_offer_expires_at - now())))::int END,
                'pode_ficar', (v_d.ativos < 3 AND NOT v_d.tem_favor
-                              AND (o.service_type IS DISTINCT FROM 'errand' OR v_d.ativos = 0))
+                              AND (o.service_type IS DISTINCT FROM 'errand' OR v_d.ativos = 0)
+                              AND NOT public._pedidos_a_espera_oferta_ocupada(v_uid, o.id))
              ) AS j
         FROM public.orders o
        WHERE o.status = 'callingDriver'
@@ -272,6 +303,10 @@ BEGIN
   v_raio := COALESCE((SELECT (value #>> '{}')::numeric FROM public.platform_settings
                        WHERE key = 'pedidos_a_espera_raio_km'), 5);
 
+  -- Trinco por estafeta (revisão 07/12): o mesmo estafeta a pedir dois pedidos ao mesmo
+  -- tempo (dois aparelhos) espera aqui, e o segundo já lê a carga com o primeiro pedido.
+  PERFORM pg_advisory_xact_lock(hashtext('fico_' || v_uid::text));
+
   SELECT * INTO v_d FROM public._pedidos_a_espera_estafeta(v_uid);
   IF NOT FOUND THEN
     RETURN jsonb_build_object('ok', false, 'error', 'nao_estafeta');
@@ -301,7 +336,8 @@ BEGIN
     WHEN public._estafeta_fiscal_bloqueado(v_uid) THEN 'estafeta_sem_nif_atividade'
     WHEN NOT v_d.online THEN 'estafeta_offline'
     WHEN v_d.ativos >= 3 OR v_d.tem_favor
-         OR (o.service_type = 'errand' AND v_d.ativos > 0) THEN 'estafeta_ocupado'
+         OR (o.service_type = 'errand' AND v_d.ativos > 0)
+         OR public._pedidos_a_espera_oferta_ocupada(v_uid, o.id) THEN 'estafeta_ocupado'
     WHEN v_carro AND COALESCE(v_d.d_veh, '') NOT IN ('car', 'carro_passageiros') THEN 'precisa_carro'
     WHEN (CASE WHEN public._e_pedido_demo_loja(o.id)
                THEN NOT (v_demo_uid IS NOT NULL AND v_uid = v_demo_uid)

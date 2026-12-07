@@ -79,6 +79,12 @@ void main() {
           'estafeta_sem_nif_atividade', 'desligado', 'pedido_indisponivel', 'rede']) {
         expect(ResultadoFicoComEste.fromMap({'ok': false, 'error': e}).mensagem, isNotEmpty, reason: e);
       }
+      // Revisão 07/12: pedido que já não existe diz que saiu (não "tenta outra vez").
+      final saiu = ResultadoFicoComEste.fromMap(const {'ok': false, 'error': 'pedido_inexistente'});
+      expect(saiu.mensagem, 'Este pedido já não existe. A lista foi atualizada.');
+      expect(saiu.pedidoSaiu, isTrue);
+      expect(ResultadoFicoComEste.fromMap(const {'ok': false, 'error': 'pedido_indisponivel'}).mensagem,
+          'Este pedido não está disponível para ti.');
     });
     test('em inglês sai traduzido', () {
       BoraLang.notifier.value = AppLang.en;

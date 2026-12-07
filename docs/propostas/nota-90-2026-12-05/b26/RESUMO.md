@@ -13,8 +13,20 @@ funções reais). Quem aplica: Claude.ai/Danilo.
 
 ## Ficheiro a aplicar
 `supabase/migrations/PROPOSTA_20261206_nota90_b26_pedidos_a_espera.sql`
-sha256 `4a6c87de6f8eb8508fdf5d81cc816321d7664881dfb72aeb71ada8d27e7fe1aa` (revisão 07/12; a
-versão anterior `a28deb03…` NÃO se aplica: tinha a fuga de GPS/telefone descrita abaixo)
+sha256 `d1fa46b280d89aacaecd1454987480b655b5ebe4321fa2591c5388a5a74908d3` (segunda revisão 07/12;
+as versões anteriores `a28deb03…` e `4a6c87de…` NÃO se aplicam: a primeira tinha a fuga de
+GPS/telefone, a segunda não tinha a regra oferta_ocupada nem o trinco por estafeta, abaixo)
+
+- Segunda revisão 07/12 (despacho): (1) faltava a regra `oferta_ocupada` de
+  `_dispatch_candidatos_online`: o estafeta com uma oferta viva noutro pedido podia "ficar" com um
+  favor e logo a seguir aceitar a oferta pelo `driver_accept_offer` (que não confere a carga).
+  Nova `_pedidos_a_espera_oferta_ocupada(uid, pedido)` (SECURITY INVOKER, só para `auth.uid()`),
+  com a mesma exceção de mesma loja: na lista dá `pode_ficar=false`, no "Fico com este" dá
+  `estafeta_ocupado`. Prova T8. (2) Trinco por estafeta
+  (`pg_advisory_xact_lock(hashtext('fico_' || uid))`) antes de ler a carga: o mesmo estafeta em
+  dois aparelhos já não fica com dois pedidos ao mesmo tempo. Prova "MESMO estafeta" na corrida
+  (sem o trinco dá ficou=2, confirmado). (3) `entrega_zona` mostra só a cidade (nunca a rua do
+  cliente antes de alguém aceitar).
 
 - Revisão 07/12 (segurança): `_pedidos_a_espera_estafeta(uid)` era SECURITY DEFINER e recebia
   qualquer uid; como em produção as funções novas dão EXECUTE a `authenticated` por defeito e o
@@ -40,7 +52,8 @@ Decisões:
 - Não escreve `current_driver_offer_id` antes de aceitar (isso dispararia o push de oferta e uma
   linha falsa em `ofertas_prestador_log`). Por isso não chama `driver_accept_offer` por dentro.
 - Quem pode: as mesmas regras de `_dispatch_candidatos_online` (aprovado, não banido, online com
-  sinal fresco, papel delivery, sem TVDE ativa, < 3 entregas, favor só livre, carro quando o pedido
+  sinal fresco, papel delivery, sem TVDE ativa, < 3 entregas, favor só livre, sem oferta viva
+  noutro pedido de outra loja (oferta_ocupada), carro quando o pedido
   pede, modo demonstração) + NIF/atividade (`_estafeta_fiscal_bloqueado`) + raio.
 - `trg_recalc_earnings_on_assign` continua a correr ao atribuir: em pedidos agrupados o ganho pode
   ser recalculado como já acontece hoje no aceitar normal.
@@ -56,10 +69,15 @@ Decisões:
   `drivers_select_own`): a função auxiliar não é SECURITY DEFINER; cliente e outro estafeta
   recebem 0 linhas do estafeta A (sem e com RLS); A vê-se a si e a lista continua a funcionar.
   Com a versão anterior da PROPOSTA o T7 falha (confirmado).
+- T8 (segunda revisão 07/12, em ROLLBACK): A com oferta viva noutra loja → P1 e o favor com
+  `pode_ficar=false` e "Fico com este" = `estafeta_ocupado`, sem mexer no pedido; B livre; B não
+  consegue perguntar pela oferta de A; entrega sem rua. Com a oferta da MESMA loja, P1 volta a
+  poder (como no despacho) e o favor continua barrado.
 - **Corrida: 20 rondas com os estafetas A e B em duas ligações reais a acordar no mesmo instante
   (10 sem segurar, 10 a segurar 0,3 s) + 1 ronda de trinco (A segura 2 s, B entra 0,5 s depois e
-  espera ~2 s pela tranca). 0 falhas em 21: em todas só um ficou.** Painel depois:
-  `{"ficou": 21, "ja_tem_estafeta": 21}`.
+  espera ~2 s pela tranca) + 1 ronda do MESMO estafeta em dois favores ao mesmo tempo (fica 1,
+  o outro dá estafeta_ocupado). 0 falhas em 22.** Painel depois:
+  `{"ficou": 22, "ja_tem_estafeta": 21, "estafeta_ocupado": 1}`.
 
 ## Opcional (fechar EXECUTE a anon)
 As funções já recusam sem sessão/admin e a tabela tem RLS sem políticas. Se quiserem também tirar

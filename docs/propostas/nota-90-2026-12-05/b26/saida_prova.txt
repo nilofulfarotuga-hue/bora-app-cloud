@@ -1,8 +1,7 @@
 == impressão digital da PROPOSTA (sha256)
-4a6c87de6f8eb8508fdf5d81cc816321d7664881dfb72aeb71ada8d27e7fe1aa  supabase/migrations/PROPOSTA_20261206_nota90_b26_pedidos_a_espera.sql
+d1fa46b280d89aacaecd1454987480b655b5ebe4321fa2591c5388a5a74908d3  supabase/migrations/PROPOSTA_20261206_nota90_b26_pedidos_a_espera.sql
 == DROP/REVOKE na PROPOSTA (tem de ser 0)
 0
-NOTICE:  database "prova_b26" does not exist, skipping
 == PROPOSTA, 1.a vez
 == PROPOSTA, 2.a vez (idempotente)
 NOTICE:  relation "pedidos_a_espera_registo" already exists, skipping
@@ -38,31 +37,37 @@ NOTICE:  OK T6 painel: estafeta barrado, raio validado (1 a 20), gravado e lido 
 
 WARNING:  no privileges were granted for "_pedidos_a_espera_estafeta"
 NOTICE:  OK T7 cliente e outro estafeta: 0 linhas (sem e com RLS); A vê-se a si e a lista funciona (3 pedidos)
+NOTICE:  OK T8a oferta viva noutra loja: P1 e favor pode_ficar=false e fico = estafeta_ocupado; B livre; entrega sem rua
+NOTICE:  OK T8b oferta viva da MESMA loja: P1 pode ficar (como no despacho); o favor continua barrado
 == CORRIDA: dois estafetas a carregar ao mesmo tempo
-ronda  1 (segura 0s): aaaaaaaa-0000-0000-0000-00000000000a FICOU 00:33:53.243 | bbbbbbbb-0000-0000-0000-00000000000b ja_tem_estafeta 00:33:53.249 | ficou=1 ja_tem_estafeta=1 | pedido: aaaaaaaa-0000-0000-0000-00000000000a driverAccepted
-ronda  2 (segura 0s): aaaaaaaa-0000-0000-0000-00000000000a ja_tem_estafeta 00:33:54.220 | bbbbbbbb-0000-0000-0000-00000000000b FICOU 00:33:54.218 | ficou=1 ja_tem_estafeta=1 | pedido: bbbbbbbb-0000-0000-0000-00000000000b driverAccepted
-ronda  3 (segura 0s): aaaaaaaa-0000-0000-0000-00000000000a ja_tem_estafeta 00:33:55.206 | bbbbbbbb-0000-0000-0000-00000000000b FICOU 00:33:55.204 | ficou=1 ja_tem_estafeta=1 | pedido: bbbbbbbb-0000-0000-0000-00000000000b driverAccepted
-ronda  4 (segura 0s): aaaaaaaa-0000-0000-0000-00000000000a ja_tem_estafeta 00:33:56.199 | bbbbbbbb-0000-0000-0000-00000000000b FICOU 00:33:56.197 | ficou=1 ja_tem_estafeta=1 | pedido: bbbbbbbb-0000-0000-0000-00000000000b driverAccepted
-ronda  5 (segura 0s): aaaaaaaa-0000-0000-0000-00000000000a ja_tem_estafeta 00:33:57.162 | bbbbbbbb-0000-0000-0000-00000000000b FICOU 00:33:57.160 | ficou=1 ja_tem_estafeta=1 | pedido: bbbbbbbb-0000-0000-0000-00000000000b driverAccepted
-ronda  6 (segura 0s): aaaaaaaa-0000-0000-0000-00000000000a ja_tem_estafeta 00:33:58.146 | bbbbbbbb-0000-0000-0000-00000000000b FICOU 00:33:58.144 | ficou=1 ja_tem_estafeta=1 | pedido: bbbbbbbb-0000-0000-0000-00000000000b driverAccepted
-ronda  7 (segura 0s): aaaaaaaa-0000-0000-0000-00000000000a FICOU 00:33:59.142 | bbbbbbbb-0000-0000-0000-00000000000b ja_tem_estafeta 00:33:59.146 | ficou=1 ja_tem_estafeta=1 | pedido: aaaaaaaa-0000-0000-0000-00000000000a driverAccepted
-ronda  8 (segura 0s): aaaaaaaa-0000-0000-0000-00000000000a ja_tem_estafeta 00:34:00.133 | bbbbbbbb-0000-0000-0000-00000000000b FICOU 00:34:00.131 | ficou=1 ja_tem_estafeta=1 | pedido: bbbbbbbb-0000-0000-0000-00000000000b driverAccepted
-ronda  9 (segura 0s): aaaaaaaa-0000-0000-0000-00000000000a ja_tem_estafeta 00:34:01.095 | bbbbbbbb-0000-0000-0000-00000000000b FICOU 00:34:01.092 | ficou=1 ja_tem_estafeta=1 | pedido: bbbbbbbb-0000-0000-0000-00000000000b driverAccepted
-ronda 10 (segura 0s): aaaaaaaa-0000-0000-0000-00000000000a ja_tem_estafeta 00:34:02.056 | bbbbbbbb-0000-0000-0000-00000000000b FICOU 00:34:02.054 | ficou=1 ja_tem_estafeta=1 | pedido: bbbbbbbb-0000-0000-0000-00000000000b driverAccepted
-ronda 11 (segura 0.3s): aaaaaaaa-0000-0000-0000-00000000000a FICOU 00:34:03.024 | bbbbbbbb-0000-0000-0000-00000000000b ja_tem_estafeta 00:34:03.327 | ficou=1 ja_tem_estafeta=1 | pedido: aaaaaaaa-0000-0000-0000-00000000000a driverAccepted
-ronda 12 (segura 0.3s): aaaaaaaa-0000-0000-0000-00000000000a ja_tem_estafeta 00:34:04.921 | bbbbbbbb-0000-0000-0000-00000000000b FICOU 00:34:04.615 | ficou=1 ja_tem_estafeta=1 | pedido: bbbbbbbb-0000-0000-0000-00000000000b driverAccepted
-ronda 13 (segura 0.3s): aaaaaaaa-0000-0000-0000-00000000000a FICOU 00:34:06.213 | bbbbbbbb-0000-0000-0000-00000000000b ja_tem_estafeta 00:34:06.516 | ficou=1 ja_tem_estafeta=1 | pedido: aaaaaaaa-0000-0000-0000-00000000000a driverAccepted
-ronda 14 (segura 0.3s): aaaaaaaa-0000-0000-0000-00000000000a FICOU 00:34:07.785 | bbbbbbbb-0000-0000-0000-00000000000b ja_tem_estafeta 00:34:08.088 | ficou=1 ja_tem_estafeta=1 | pedido: aaaaaaaa-0000-0000-0000-00000000000a driverAccepted
-ronda 15 (segura 0.3s): aaaaaaaa-0000-0000-0000-00000000000a FICOU 00:34:09.351 | bbbbbbbb-0000-0000-0000-00000000000b ja_tem_estafeta 00:34:09.654 | ficou=1 ja_tem_estafeta=1 | pedido: aaaaaaaa-0000-0000-0000-00000000000a driverAccepted
-ronda 16 (segura 0.3s): aaaaaaaa-0000-0000-0000-00000000000a ja_tem_estafeta 00:34:11.251 | bbbbbbbb-0000-0000-0000-00000000000b FICOU 00:34:10.949 | ficou=1 ja_tem_estafeta=1 | pedido: bbbbbbbb-0000-0000-0000-00000000000b driverAccepted
-ronda 17 (segura 0.3s): aaaaaaaa-0000-0000-0000-00000000000a FICOU 00:34:12.539 | bbbbbbbb-0000-0000-0000-00000000000b ja_tem_estafeta 00:34:12.847 | ficou=1 ja_tem_estafeta=1 | pedido: aaaaaaaa-0000-0000-0000-00000000000a driverAccepted
-ronda 18 (segura 0.3s): aaaaaaaa-0000-0000-0000-00000000000a ja_tem_estafeta 00:34:14.445 | bbbbbbbb-0000-0000-0000-00000000000b FICOU 00:34:14.141 | ficou=1 ja_tem_estafeta=1 | pedido: bbbbbbbb-0000-0000-0000-00000000000b driverAccepted
-ronda 19 (segura 0.3s): aaaaaaaa-0000-0000-0000-00000000000a ja_tem_estafeta 00:34:16.033 | bbbbbbbb-0000-0000-0000-00000000000b FICOU 00:34:15.726 | ficou=1 ja_tem_estafeta=1 | pedido: bbbbbbbb-0000-0000-0000-00000000000b driverAccepted
-ronda 20 (segura 0.3s): aaaaaaaa-0000-0000-0000-00000000000a ja_tem_estafeta 00:34:17.614 | bbbbbbbb-0000-0000-0000-00000000000b FICOU 00:34:17.310 | ficou=1 ja_tem_estafeta=1 | pedido: bbbbbbbb-0000-0000-0000-00000000000b driverAccepted
+ronda  1 (segura 0s): aaaaaaaa-0000-0000-0000-00000000000a FICOU 01:21:29.934 | bbbbbbbb-0000-0000-0000-00000000000b ja_tem_estafeta 01:21:29.936 | ficou=1 ja_tem_estafeta=1 | pedido: aaaaaaaa-0000-0000-0000-00000000000a driverAccepted
+ronda  2 (segura 0s): aaaaaaaa-0000-0000-0000-00000000000a FICOU 01:21:30.935 | bbbbbbbb-0000-0000-0000-00000000000b ja_tem_estafeta 01:21:30.938 | ficou=1 ja_tem_estafeta=1 | pedido: aaaaaaaa-0000-0000-0000-00000000000a driverAccepted
+ronda  3 (segura 0s): aaaaaaaa-0000-0000-0000-00000000000a FICOU 01:21:31.949 | bbbbbbbb-0000-0000-0000-00000000000b ja_tem_estafeta 01:21:31.952 | ficou=1 ja_tem_estafeta=1 | pedido: aaaaaaaa-0000-0000-0000-00000000000a driverAccepted
+ronda  4 (segura 0s): aaaaaaaa-0000-0000-0000-00000000000a FICOU 01:21:32.934 | bbbbbbbb-0000-0000-0000-00000000000b ja_tem_estafeta 01:21:32.937 | ficou=1 ja_tem_estafeta=1 | pedido: aaaaaaaa-0000-0000-0000-00000000000a driverAccepted
+ronda  5 (segura 0s): aaaaaaaa-0000-0000-0000-00000000000a FICOU 01:21:33.907 | bbbbbbbb-0000-0000-0000-00000000000b ja_tem_estafeta 01:21:33.909 | ficou=1 ja_tem_estafeta=1 | pedido: aaaaaaaa-0000-0000-0000-00000000000a driverAccepted
+ronda  6 (segura 0s): aaaaaaaa-0000-0000-0000-00000000000a ja_tem_estafeta 01:21:34.874 | bbbbbbbb-0000-0000-0000-00000000000b FICOU 01:21:34.872 | ficou=1 ja_tem_estafeta=1 | pedido: bbbbbbbb-0000-0000-0000-00000000000b driverAccepted
+ronda  7 (segura 0s): aaaaaaaa-0000-0000-0000-00000000000a FICOU 01:21:35.891 | bbbbbbbb-0000-0000-0000-00000000000b ja_tem_estafeta 01:21:35.894 | ficou=1 ja_tem_estafeta=1 | pedido: aaaaaaaa-0000-0000-0000-00000000000a driverAccepted
+ronda  8 (segura 0s): aaaaaaaa-0000-0000-0000-00000000000a FICOU 01:21:36.875 | bbbbbbbb-0000-0000-0000-00000000000b ja_tem_estafeta 01:21:36.878 | ficou=1 ja_tem_estafeta=1 | pedido: aaaaaaaa-0000-0000-0000-00000000000a driverAccepted
+ronda  9 (segura 0s): aaaaaaaa-0000-0000-0000-00000000000a ja_tem_estafeta 01:21:37.850 | bbbbbbbb-0000-0000-0000-00000000000b FICOU 01:21:37.849 | ficou=1 ja_tem_estafeta=1 | pedido: bbbbbbbb-0000-0000-0000-00000000000b driverAccepted
+ronda 10 (segura 0s): aaaaaaaa-0000-0000-0000-00000000000a ja_tem_estafeta 01:21:38.814 | bbbbbbbb-0000-0000-0000-00000000000b FICOU 01:21:38.812 | ficou=1 ja_tem_estafeta=1 | pedido: bbbbbbbb-0000-0000-0000-00000000000b driverAccepted
+ronda 11 (segura 0.3s): aaaaaaaa-0000-0000-0000-00000000000a FICOU 01:21:39.786 | bbbbbbbb-0000-0000-0000-00000000000b ja_tem_estafeta 01:21:40.089 | ficou=1 ja_tem_estafeta=1 | pedido: aaaaaaaa-0000-0000-0000-00000000000a driverAccepted
+ronda 12 (segura 0.3s): aaaaaaaa-0000-0000-0000-00000000000a ja_tem_estafeta 01:21:41.688 | bbbbbbbb-0000-0000-0000-00000000000b FICOU 01:21:41.384 | ficou=1 ja_tem_estafeta=1 | pedido: bbbbbbbb-0000-0000-0000-00000000000b driverAccepted
+ronda 13 (segura 0.3s): aaaaaaaa-0000-0000-0000-00000000000a ja_tem_estafeta 01:21:43.250 | bbbbbbbb-0000-0000-0000-00000000000b FICOU 01:21:42.947 | ficou=1 ja_tem_estafeta=1 | pedido: bbbbbbbb-0000-0000-0000-00000000000b driverAccepted
+ronda 14 (segura 0.3s): aaaaaaaa-0000-0000-0000-00000000000a FICOU 01:21:44.517 | bbbbbbbb-0000-0000-0000-00000000000b ja_tem_estafeta 01:21:44.819 | ficou=1 ja_tem_estafeta=1 | pedido: aaaaaaaa-0000-0000-0000-00000000000a driverAccepted
+ronda 15 (segura 0.3s): aaaaaaaa-0000-0000-0000-00000000000a ja_tem_estafeta 01:21:46.410 | bbbbbbbb-0000-0000-0000-00000000000b FICOU 01:21:46.107 | ficou=1 ja_tem_estafeta=1 | pedido: bbbbbbbb-0000-0000-0000-00000000000b driverAccepted
+ronda 16 (segura 0.3s): aaaaaaaa-0000-0000-0000-00000000000a FICOU 01:21:47.716 | bbbbbbbb-0000-0000-0000-00000000000b ja_tem_estafeta 01:21:48.019 | ficou=1 ja_tem_estafeta=1 | pedido: aaaaaaaa-0000-0000-0000-00000000000a driverAccepted
+ronda 17 (segura 0.3s): aaaaaaaa-0000-0000-0000-00000000000a FICOU 01:21:49.321 | bbbbbbbb-0000-0000-0000-00000000000b ja_tem_estafeta 01:21:49.625 | ficou=1 ja_tem_estafeta=1 | pedido: aaaaaaaa-0000-0000-0000-00000000000a driverAccepted
+ronda 18 (segura 0.3s): aaaaaaaa-0000-0000-0000-00000000000a FICOU 01:21:50.939 | bbbbbbbb-0000-0000-0000-00000000000b ja_tem_estafeta 01:21:51.242 | ficou=1 ja_tem_estafeta=1 | pedido: aaaaaaaa-0000-0000-0000-00000000000a driverAccepted
+ronda 19 (segura 0.3s): aaaaaaaa-0000-0000-0000-00000000000a ja_tem_estafeta 01:21:52.886 | bbbbbbbb-0000-0000-0000-00000000000b FICOU 01:21:52.581 | ficou=1 ja_tem_estafeta=1 | pedido: bbbbbbbb-0000-0000-0000-00000000000b driverAccepted
+ronda 20 (segura 0.3s): aaaaaaaa-0000-0000-0000-00000000000a FICOU 01:21:54.179 | bbbbbbbb-0000-0000-0000-00000000000b ja_tem_estafeta 01:21:54.482 | ficou=1 ja_tem_estafeta=1 | pedido: aaaaaaaa-0000-0000-0000-00000000000a driverAccepted
 == TRINCO: A segura 2 s; B carrega 0,5 s depois e tem de ESPERAR pela tranca
-  A: aaaaaaaa-0000-0000-0000-00000000000a FICOU 00:34:18.943   (acordou 2026-12-07 00:34:18.936336360+00)
-  B: bbbbbbbb-0000-0000-0000-00000000000b ja_tem_estafeta 00:34:20.949   (acordou 2026-12-07 00:34:19.436336360+00)
+  A: aaaaaaaa-0000-0000-0000-00000000000a FICOU 01:21:55.797   (acordou 2026-12-07 01:21:55.790739820+00)
+  B: bbbbbbbb-0000-0000-0000-00000000000b ja_tem_estafeta 01:21:57.803   (acordou 2026-12-07 01:21:56.290739820+00)
+== MESMO estafeta, dois aparelhos: A carrega em dois favores ao mesmo tempo (só um pode ficar)
+  F1: aaaaaaaa-0000-0000-0000-00000000000a FICOU 01:21:58.728
+  F2: aaaaaaaa-0000-0000-0000-00000000000a estafeta_ocupado 01:21:59.034
+  ficou=1 estafeta_ocupado=1
 == painel admin depois da corrida
-{"ficou": 21, "ja_tem_estafeta": 21}
-== resultado: 0 falhas em 21 corridas
+{"ficou": 22, "ja_tem_estafeta": 21, "estafeta_ocupado": 1}
+== resultado: 0 falhas em 22 corridas
 PRONTO B26: em todas as corridas só um estafeta ficou com o pedido.

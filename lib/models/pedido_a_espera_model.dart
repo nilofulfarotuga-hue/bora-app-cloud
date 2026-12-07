@@ -173,6 +173,10 @@ class ResultadoFicoComEste {
         return 'Confirma o NIF e a atividade aberta nas Finanças em A minha conta.'.tr;
       case 'desligado':
         return 'Os pedidos à espera estão desligados neste momento.'.tr;
+      case 'pedido_inexistente':
+        return 'Este pedido já não existe. A lista foi atualizada.'.tr;
+      case 'pedido_indisponivel':
+        return 'Este pedido não está disponível para ti.'.tr;
       default:
         return 'Não foi possível ficar com o pedido. Tenta outra vez.'.tr;
     }

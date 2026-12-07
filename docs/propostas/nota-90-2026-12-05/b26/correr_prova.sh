@@ -83,10 +83,27 @@ grep -q 'FICOU' /tmp/b26_ta || falhas=$((falhas+1))
 grep -q 'ja_tem_estafeta' /tmp/b26_tb || falhas=$((falhas+1))
 rm -f /tmp/b26_ta /tmp/b26_tb
 
+echo "== MESMO estafeta, dois aparelhos: A carrega em dois favores ao mesmo tempo (só um pode ficar)"
+q "update orders set status='delivered' where assigned_driver_id='$A' and status in ('driverAccepted','pickedUp','onTheWay')" >/dev/null
+for f in F1 F2; do
+  q "insert into orders (id, status, service_type, vendor_name, pickup_lat, pickup_lng, driver_earnings, distance_km, dispatch_calling_since) values ('$f', 'callingDriver', 'errand', 'Favor $f', 40.5380, -7.2690, 5.00, 1.0, now())" >/dev/null
+done
+t0="$(date -u -d '+0.8 seconds' '+%Y-%m-%d %H:%M:%S.%N+00')"
+carregar "$A" F1 0.3 "$t0" > /tmp/b26_f1 &
+carregar "$A" F2 0.3 "$t0" > /tmp/b26_f2 &
+wait
+echo "  F1: $(grep -E ' [0-9]{2}:[0-9]{2}:' /tmp/b26_f1)"
+echo "  F2: $(grep -E ' [0-9]{2}:[0-9]{2}:' /tmp/b26_f2)"
+nf=$(cat /tmp/b26_f1 /tmp/b26_f2 | grep -c ' FICOU ' || true)
+no=$(cat /tmp/b26_f1 /tmp/b26_f2 | grep -c ' estafeta_ocupado ' || true)
+echo "  ficou=$nf estafeta_ocupado=$no"
+if [ "$nf" != 1 ] || [ "$no" != 1 ]; then falhas=$((falhas+1)); fi
+rm -f /tmp/b26_f1 /tmp/b26_f2
+
 echo "== painel admin depois da corrida"
 q "select set_config('request.jwt.claim.sub','$A',false), set_config('prova.admin','1',false); select admin_pedidos_a_espera_painel(1)->'totais'" | tail -1
 
-echo "== resultado: $falhas falhas em 21 corridas"
+echo "== resultado: $falhas falhas em 22 corridas"
 [ "$falhas" = 0 ] && echo "PRONTO B26: em todas as corridas só um estafeta ficou com o pedido."
 pg "-d postgres -c 'drop database if exists prova_b26'" >/dev/null
 [ "$falhas" = 0 ]

@@ -178,6 +178,12 @@ class InterruptoresApp {
   // e abre um Favor já preenchido. Nasce DESLIGADO: sem resposta do servidor a
   // app não diz ao Amigo que sabe abrir este pedido (fica o Favor normal).
   static const pratoDaCidade = 'feature_prato_da_cidade';
+  // nota-90 B35 (06/12/2026): entrega de vizinhos (2 pedidos da mesma loja,
+  // menos de 400 m pela estrada, 10 min: cada um paga metade da taxa de
+  // entrega). MEXE EM DINHEIRO (devolução à carteira), por isso nasce
+  // DESLIGADO: sem resposta do servidor o aviso não aparece, e o servidor não
+  // forma pares enquanto estiver desligado.
+  static const entregaVizinhos = 'feature_entrega_vizinhos';
   // nota-90 B41 (06/12/2026): painel admin com o menu por tarefas (Hoje,
   // Pedidos, Pessoas, Lojas, Dinheiro, Marketing, Robôs, Definições) e o ecrã
   // "Hoje". Nasce DESLIGADO: sem resposta do servidor o menu fica o de sempre.
@@ -237,6 +243,7 @@ class InterruptoresApp {
     boraMais: false,
     listaMaisBarata: false,
     pratoDaCidade: false,
+    entregaVizinhos: false,
     menuTarefasAdmin: false,
   };
 

@@ -14,7 +14,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-final _nome = RegExp(r'^PROPOSTA_2026120[56].*nota90_(a2|b11|b13|b01|b26|b27|b29|b31).*\.sql$');
+final _nome = RegExp(r'^PROPOSTA_2026120[56].*nota90_(a2|b11|b13|b01|b26|b27|b29|b31|b35).*\.sql$');
 
 List<File> _propostas() {
   final ficheiros = Directory('supabase/migrations')
@@ -43,7 +43,7 @@ void main() {
 
   test('encontra as PROPOSTAs da A2, B11, B13, B01 e B29', () {
     final nomes = ficheiros.map((f) => f.uri.pathSegments.last).join(' ');
-    for (final bloco in ['a2', 'b11', 'b13', 'b01', 'b26', 'b27', 'b29', 'b31']) {
+    for (final bloco in ['a2', 'b11', 'b13', 'b01', 'b26', 'b27', 'b29', 'b31', 'b35']) {
       expect(nomes, contains('nota90_$bloco'), reason: 'falta a PROPOSTA $bloco');
     }
   });

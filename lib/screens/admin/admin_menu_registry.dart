@@ -187,6 +187,7 @@ import 'admin_promocoes_screen.dart';
 import 'admin_modo_ocupado_screen.dart';
 import 'admin_fecho_mensal_screen.dart';
 import 'admin_metas_semana_screen.dart';
+import 'admin_entrega_vizinhos_screen.dart';
 import 'admin_alergenos_screen.dart';
 import 'admin_relatorio_semanal_screen.dart';
 import 'admin_cartao_fidelidade_screen.dart';
@@ -708,6 +709,17 @@ List<AdminMenuSection> adminMenuSections() => [
       color: AppColors.primary,
       builder: () => const AdminMetasSemanaScreen(),
       keywords: const ['metas', 'meta', 'bonus', 'bónus', 'bônus', 'semana', 'entregador', 'estafeta', 'incentivo', 'teto', 'acerto', 'degrau'],
+      badge: 'novo',
+    ),
+    // 06/12/2026 (nota-90 B35): entrega de vizinhos (metade da taxa cada). DINHEIRO.
+    AdminMenuItem(
+      id: 'dinheiro_entrega_vizinhos',
+      title: 'Entrega de vizinhos',
+      subtitle: 'Dois pedidos da mesma loja a menos de 400 m pela estrada em 10 min: cada cliente paga metade da taxa de entrega. Ver os pares, ligar e desligar, mudar valores, exportar CSV',
+      icon: Icons.people_alt_outlined,
+      color: AppColors.primary,
+      builder: () => const AdminEntregaVizinhosScreen(),
+      keywords: const ['vizinhos', 'vizinho', 'juntar', 'agrupar', 'par', 'pares', 'taxa de entrega', 'metade', 'desconto', 'carteira', 'mesmo estafeta'],
       badge: 'novo',
     ),
     AdminMenuItem(

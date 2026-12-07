@@ -487,6 +487,8 @@ void main() {
         InterruptoresApp.listaMaisBarata,
         // 06/12/2026 (nota-90 B34): Qualquer prato da Guarda (nasce desligado).
         InterruptoresApp.pratoDaCidade,
+        // 06/12/2026 (nota-90 B35): entrega de vizinhos.
+        InterruptoresApp.entregaVizinhos,
         // 06/12/2026 (nota-90 B41): menu do painel admin por tarefas.
         InterruptoresApp.menuTarefasAdmin,
       };

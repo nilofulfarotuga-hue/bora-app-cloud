@@ -128,6 +128,10 @@ class InterruptoresApp {
   // e abre um Favor já preenchido. Nasce DESLIGADO: sem resposta do servidor a
   // app não diz ao Amigo que sabe abrir este pedido (fica o Favor normal).
   static const pratoDaCidade = 'feature_prato_da_cidade';
+  // nota-90 B41 (06/12/2026): painel admin com o menu por tarefas (Hoje,
+  // Pedidos, Pessoas, Lojas, Dinheiro, Marketing, Robôs, Definições) e o ecrã
+  // "Hoje". Nasce DESLIGADO: sem resposta do servidor o menu fica o de sempre.
+  static const menuTarefasAdmin = 'feature_admin_menu_tarefas';
 
   /// Valor de recurso quando o servidor não responde.
   static const Map<String, Object> _recurso = <String, Object>{
@@ -173,6 +177,7 @@ class InterruptoresApp {
     inicioVivoParaTi: true,
     applePay: false,
     pratoDaCidade: false,
+    menuTarefasAdmin: false,
   };
 
   final Map<String, Object?> _cache = <String, Object?>{};

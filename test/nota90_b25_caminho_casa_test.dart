@@ -354,10 +354,10 @@ void main() {
       expect(_entre(nova, '   WHERE NOT x.oferta_ocupada', 'ORDER BY'),
           _entre(hoje, '   WHERE NOT x.oferta_ocupada', 'ORDER BY').replaceFirst(
               '   -- mesma loja continua acima de tudo; a prioridade só desempata antes da distância\n',
-              '   -- mesma loja continua acima de tudo; depois quem vai a caminho de casa nesse sentido (B25);\n'
-                  '   -- a prioridade só desempata antes da distância\n'));
-      // A ordem: mesma loja > a caminho de casa > prioridade > distância.
-      expect(nova, contains('ORDER BY x.leva_mesma_loja DESC, x.no_sentido DESC, x.d_prio DESC, x.km ASC NULLS LAST;'));
+              '   -- mesma loja continua acima de tudo; depois a prioridade paga com tokens; depois quem vai\n'
+                  '   -- a caminho de casa nesse sentido (B25, decisão do Danilo 07/12/2026); por fim a distância\n'));
+      // A ordem (Danilo 07/12/2026): mesma loja > prioridade com tokens > a caminho de casa > distância.
+      expect(nova, contains('ORDER BY x.leva_mesma_loja DESC, x.d_prio DESC, x.no_sentido DESC, x.km ASC NULLS LAST;'));
       expect(hoje, contains('ORDER BY x.leva_mesma_loja DESC, x.d_prio DESC, x.km ASC NULLS LAST;'));
       // Desligado = coluna sempre false (nunca chama a função nova).
       expect(nova, contains("CASE WHEN v_casa THEN public._caminho_casa_no_sentido(c.d_uid, c.d_lat, c.d_lng, o.id)"));
@@ -392,6 +392,8 @@ void main() {
       // T12: um cliente que varre posições nunca vê true (a casa do estafeta é privada).
       expect(saida, contains('T12 cliente varreu 31 posições: true = 0 | pelo despacho o 1.º continua a ser B'));
       expect(saida, contains('T3 N = Estafeta B > Estafeta A | oferta N = Estafeta B | B recusa -> Estafeta A'));
+      // Danilo 07/12/2026: a prioridade paga com tokens fica à frente do "a caminho de casa".
+      expect(saida, contains('T3 A com prioridade paga e B a caminho de casa: N = Estafeta A > Estafeta B | oferta = Estafeta A'));
       // A cópia do despacho de hoje é a da produção (md5 lido a 06/12/2026 por SELECT).
       expect(saida, contains('5d8b0f65be3ae5c028b66c30970289d9'));
     });

@@ -31,7 +31,7 @@ while read -r fn nargs prod; do
   if [ "$loc" = "$prod" ]; then r=IGUAL; else r=DIFERENTE; falhas=$((falhas+1)); fi
   echo "  $fn/$nargs local=$loc produção=$prod $r"
 done <<'MD5'
-compute_driver_settlement 3 583372e58c75d23d98bb1a21eedfb7c4
+compute_driver_settlement 3 7635b4fee6ecaad2a1941a103000b73f
 driver_settlement_week_bounds 1 bdc57f9e5f7c3d5c80090f974438ed0b
 driver_settlement_parcelas 7 93ddf50f12469ade25b9e24fb1c8e625
 driver_settlement_parcelas 8 0d7d5b81c2f53aef49678d51de31538d

@@ -1,11 +1,11 @@
 == impressões digitais das PROPOSTAS (sha256)
 709cb026c855ce0972520b0c44e588e12b3eb8edafb58e65bdfed8810d3a9cb3  supabase/migrations/PROPOSTA_20261206_nota90_b31_parte1_metas_semana.sql
-eb5c1a5bed26a0990ce40991795705a1a1de5826c399eb3e91fd1701eb7ffee4  supabase/migrations/PROPOSTA_20261206_nota90_b31_parte2_acerto_bonus_meta.sql
+1e80766d301ad0a0c3f869f190f89ce851eb8d2ff8bc597a1371b5dfcc0e03d7  supabase/migrations/PROPOSTA_20261206_nota90_b31_parte2_acerto_bonus_meta.sql
 == linhas de código que começam por DROP (tem de ser 0)
 0
 NOTICE:  database "prova_b31" does not exist, skipping
 == md5 das cópias verbatim (local = produção?)
-  compute_driver_settlement/3 local=583372e58c75d23d98bb1a21eedfb7c4 produção=583372e58c75d23d98bb1a21eedfb7c4 IGUAL
+  compute_driver_settlement/3 local=7635b4fee6ecaad2a1941a103000b73f produção=7635b4fee6ecaad2a1941a103000b73f IGUAL
   driver_settlement_week_bounds/1 local=bdc57f9e5f7c3d5c80090f974438ed0b produção=bdc57f9e5f7c3d5c80090f974438ed0b IGUAL
   driver_settlement_parcelas/7 local=93ddf50f12469ade25b9e24fb1c8e625 produção=93ddf50f12469ade25b9e24fb1c8e625 IGUAL
   driver_settlement_parcelas/8 local=0d7d5b81c2f53aef49678d51de31538d produção=0d7d5b81c2f53aef49678d51de31538d IGUAL

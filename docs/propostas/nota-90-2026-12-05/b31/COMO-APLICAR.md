@@ -7,7 +7,13 @@ Interruptor nasce desligado.
 
 Versão de 07/12/2026 (2.ª correção): PARTE 1 corrigida (bónus retroativo; valores mudados a meio da
 semana; motivo obrigatório) e PARTE 2 com a sobrecarga de 9 fechada a anon (ver DINHEIRO.md). Usar SÓ
-os sha256 abaixo; os anteriores (3ec98720…, 39cb03b1…, b2421dcd…) já não valem.
+os sha256 abaixo; os anteriores (3ec98720…, 39cb03b1…, b2421dcd…, eb5c1a5b…) já não valem.
+
+3.ª correção (07/12/2026, depois do B30 levantar já): na PARTE 2 a troca do net_balance procura
+agora `- v_levantado, 2);` (o fim da conta viva) e mete `+ v_bonus_meta` a seguir, mantendo o
+`- v_levantado`. Corpo vivo de `compute_driver_settlement` nessa data: md5(prosrc)
+7635b4fee6ecaad2a1941a103000b73f (md5 do pg_get_functiondef 6255d1cc1d49e9498bb3ed10efafca23),
+copiado para `01_funcoes_vivas.sql`; `00_base_local.sql` ganhou `levantamentos_ja` e `levantado_ja`.
 
 ## Ordem
 
@@ -15,7 +21,7 @@ os sha256 abaixo; os anteriores (3ec98720…, 39cb03b1…, b2421dcd…) já não
    (sha256 709cb026c855ce0972520b0c44e588e12b3eb8edafb58e65bdfed8810d3a9cb3)
    — só cria coisas novas; ninguém recebe nada a mais com isto sozinho.
 2. `supabase/migrations/PROPOSTA_20261206_nota90_b31_parte2_acerto_bonus_meta.sql`
-   (sha256 eb5c1a5bed26a0990ce40991795705a1a1de5826c399eb3e91fd1701eb7ffee4)
+   (sha256 1e80766d301ad0a0c3f869f190f89ce851eb8d2ff8bc597a1371b5dfcc0e03d7)
    — ISTO MEXE EM PAGAMENTO/DINHEIRO (acerto semanal). Autorizado pelo Danilo 05/12/2026 10:02.
    Faz três trocas de texto nas funções vivas; se algum texto não aparecer exatamente 1 vez a
    migração pára e nada fica aplicado (por exemplo, se outra missão mexeu entretanto no

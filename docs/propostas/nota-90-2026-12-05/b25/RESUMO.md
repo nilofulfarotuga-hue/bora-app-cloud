@@ -15,11 +15,10 @@ dele, e se recusar o pedido segue para o próximo como sempre.
 - desvio = (estafeta → recolha) + (recolha → entrega) + (entrega → destino) − (estafeta → destino) ≤ **3 km**
 - Favor sem `dropoff_lat` usa `errand_location_lat/lng`. Dado em falta ou erro → sem preferência.
 
-Ordem nova dos candidatos: **mesma loja** > **a caminho de casa nesse sentido** > prioridade com
-tokens > mais perto. (Decisão minha: a caminho de casa fica à frente da prioridade comprada porque
-é uma correspondência deste pedido a este estafeta, boa também para o tempo do cliente; a
-prioridade é geral. Se a Claude.ai/Danilo preferir o contrário, é trocar a ordem das duas colunas
-no `ORDER BY` da parte 2.)
+Ordem nova dos candidatos: **mesma loja** > **prioridade paga com tokens** > **a caminho de casa
+nesse sentido** > mais perto. Decisão do Danilo (07/12/2026 08:35, e2e_log 24772): a prioridade
+paga com tokens fica À FRENTE do "a caminho de casa" (a proposta de 06/12 tinha o contrário).
+`ORDER BY x.leva_mesma_loja DESC, x.d_prio DESC, x.no_sentido DESC, x.km ASC NULLS LAST`.
 
 ## Porque é PROPOSTA (mexe no despacho)
 Zona protegida: nada foi aplicado em produção. O MCP do Supabase só correu SELECT (esquema,
@@ -32,7 +31,7 @@ ON CONFLICT DO NOTHING: aplicadas duas vezes seguidas na prova, igual.
 | parte | ficheiro | sha256 |
 |---|---|---|
 | 1 | `supabase/migrations/PROPOSTA_20261206_nota90_b25_parte1_caminho_casa.sql` | `d5ab48cf944bfa7389914a0b2a46d59f4e88f685251664d55d632206ee1e9515` |
-| 2 | `supabase/migrations/PROPOSTA_20261206_nota90_b25_parte2_despacho.sql` | `9a5082437124adec9d76e63cfc791ebced979e047fe110bfaa02c0e9ca5b7a84` |
+| 2 | `supabase/migrations/PROPOSTA_20261206_nota90_b25_parte2_despacho.sql` | `d96970641c9df426b91b1b6f412b7e17c0e8354bff0f0c52e4c37f067db43ccd` |
 
 - **Parte 1** (não toca no despacho): 5 chaves em `platform_settings` (`feature_caminho_casa` =
   **false**, `caminho_casa_vezes_dia` 2, `caminho_casa_validade_min` 90,
@@ -45,7 +44,7 @@ ON CONFLICT DO NOTHING: aplicadas duas vezes seguidas na prova, igual.
   está no ar hoje (md5 da produção `5d8b0f65be3ae5c028b66c30970289d9`, igual à cópia local) mais
   3 coisas: a variável `v_casa` (comparação de texto, um valor estranho nunca dá erro), a coluna
   `no_sentido` no CTE `dist` (só chama a função nova com o interruptor ligado) e `x.no_sentido DESC`
-  no `ORDER BY`. Mesma assinatura e tipo de retorno. Começa com uma guarda: sem a parte 1 aplicada
+  no `ORDER BY`, logo a seguir a `x.d_prio DESC` (07/12/2026). Mesma assinatura e tipo de retorno. Começa com uma guarda: sem a parte 1 aplicada
   pára com erro e não muda nada (provado).
 - Com a parte 1 + 2 aplicadas e o interruptor a false, o despacho é exatamente o de hoje.
 - Nota: em produção `dispatch_forcado_ligado = true`. Na fase "forçado" o
@@ -62,7 +61,8 @@ Dois estafetas: A (0,08 km da loja, sem modo) e B (0,8 km da loja, a caminho de 
 - T2 B marca casa (resta 1 hoje, 90 min).
 - **T3 pedido para norte → `B > A`, oferta vai ao B; B recusa → vai ao A. Pedido para sul →
   `A > B` e, se o A recusar, o B recebe. Favor no sentido → B primeiro. Recolha com desvio
-  grande → não conta.**
+  grande → não conta.** Com o A a comprar prioridade com tokens (e o B a caminho de casa) →
+  `A > B`, a oferta vai ao A; se o A recusar, vai ao B (prioridade paga à frente, 07/12).
 - T4 A já leva um pedido da mesma loja → `A > B` (mesma loja continua acima de tudo).
 - T5 trocar destino ligado não gasta. T6 3.ª vez no mesmo dia → `limite_do_dia`.
 - T7 dia novo volta a poder; modo expirado → ordem de sempre.
@@ -97,6 +97,6 @@ Dois estafetas: A (0,08 km da loja, sem modo) e B (0,8 km da loja, a caminho de 
 ## precisa-claude-ai (linha para o e2e_log, não escrita por mim: MCP só SELECT nesta ronda)
 ```sql
 insert into e2e_log (fluxo, passo, estado, detalhe) values ('nota-90-2026-12-05', 'b25-caminho-casa', 'precisa-claude-ai',
- 'PROPOSTA B25 em 2 partes (sem DROP/REVOKE): parte1 sha256 d5ab48cf944bfa7389914a0b2a46d59f4e88f685251664d55d632206ee1e9515, parte2 (despacho) sha256 9a5082437124adec9d76e63cfc791ebced979e047fe110bfaa02c0e9ca5b7a84. Prova local T0-T12 ok; _caminho_casa_no_sentido SECURITY INVOKER (cliente não descobre a casa do estafeta) (docs/propostas/nota-90-2026-12-05/b25/saida_prova.txt). Ramo ai/2026-12-06-nota-90-b25.');
+ 'PROPOSTA B25 em 2 partes (sem DROP/REVOKE): parte1 sha256 d5ab48cf944bfa7389914a0b2a46d59f4e88f685251664d55d632206ee1e9515, parte2 (despacho) sha256 d96970641c9df426b91b1b6f412b7e17c0e8354bff0f0c52e4c37f067db43ccd. Prova local T0-T12 ok; _caminho_casa_no_sentido SECURITY INVOKER (cliente não descobre a casa do estafeta) (docs/propostas/nota-90-2026-12-05/b25/saida_prova.txt). Ramo ai/2026-12-06-nota-90-b25.');
 ```
 (Confirmar as colunas do `e2e_log` antes de correr.)

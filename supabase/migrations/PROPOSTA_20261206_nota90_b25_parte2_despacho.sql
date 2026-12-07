@@ -7,7 +7,9 @@
 -- O que muda (SÓ a ordem final de _dispatch_candidatos_online, a lista que
 -- dispatch_candidatos_entrega devolve ao dispatch-engine fora da fase "forçado"):
 --   hoje:  mesma loja, prioridade com tokens, mais perto
---   agora: mesma loja, A CAMINHO DE CASA NESSE SENTIDO, prioridade com tokens, mais perto
+--   agora: mesma loja, prioridade com tokens, A CAMINHO DE CASA NESSE SENTIDO, mais perto
+--   (decisão do Danilo, 07/12/2026 08:35: a prioridade paga com tokens fica À FRENTE do
+--   "a caminho de casa")
 -- NÃO muda: filtros (online, aprovado, GPS fresco, raio, máx. 3 ativos, favor
 -- sozinho, demo, TVDE ocupado), quem entra na lista, TTL, ofertas, motor, fase
 -- forçada, preços, ganhos. Um estafeta a caminho de casa continua a receber os
@@ -123,8 +125,8 @@ BEGIN
      AND NOT x.tem_favor
      AND (NOT v_favor OR x.ativos = 0)
      AND (o.pickup_lat IS NULL OR o.pickup_lng IS NULL OR (x.km IS NOT NULL AND x.km <= v_raio))
-   -- mesma loja continua acima de tudo; depois quem vai a caminho de casa nesse sentido (B25);
-   -- a prioridade só desempata antes da distância
-   ORDER BY x.leva_mesma_loja DESC, x.no_sentido DESC, x.d_prio DESC, x.km ASC NULLS LAST;
+   -- mesma loja continua acima de tudo; depois a prioridade paga com tokens; depois quem vai
+   -- a caminho de casa nesse sentido (B25, decisão do Danilo 07/12/2026); por fim a distância
+   ORDER BY x.leva_mesma_loja DESC, x.d_prio DESC, x.no_sentido DESC, x.km ASC NULLS LAST;
 END;
 $function$;

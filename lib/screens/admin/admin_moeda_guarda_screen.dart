@@ -45,7 +45,7 @@ String moedaGuardaMotivoAdmin(String motivo) {
     case 'conta_da_propria_loja':
       return 'Loja tentou registrar na conta de alguém da própria loja';
     case 'loja_nao_aderiu':
-      return 'Loja não aderiu';
+      return 'Loja não aderiu (ela precisa aceitar os termos no app de parceiro)';
     case 'valor_invalido':
       return 'Valor inválido (zero ou acima do máximo)';
     case 'limite_compras_dia':
@@ -188,7 +188,7 @@ class _AdminMoedaGuardaScreenState extends State<AdminMoedaGuardaScreen> {
         'p_max_compra_cents': maxCompra,
         'p_max_desconto_dia_cents': maxDesc,
       });
-      if (r is Map && r['ok'] != true) _aviso('Recusado: ${r['motivo']}');
+      if (r is Map && r['ok'] != true) _aviso('Recusado: ${moedaGuardaMotivoAdmin('${r['motivo']}')}');
       await _recarregar();
     } catch (e) {
       _aviso('Não foi possível salvar: $e');

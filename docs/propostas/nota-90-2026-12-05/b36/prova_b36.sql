@@ -152,6 +152,11 @@ reset role;
 set role authenticated;
 select public._eu(:ADM);
 select public._ok(public.admin_moeda_loja('loja-np', true, false, null, null)->>'motivo' = 'so_lojas_parceiras', 'o admin também não liga uma loja que não é parceira');
+select public._ok(public.admin_moeda_loja('loja-base', true, false, null, null)->>'motivo' = 'loja_nao_aderiu', 'o admin não liga uma loja parceira que não aderiu (não aceitou os termos)');
+reset role;
+select public._ok(not exists (select 1 from public.moeda_lojas where restaurant_id = 'loja-base'), 'a recusa não criou a loja-base na Moeda');
+set role authenticated;
+select public._eu(:ADM);
 select public._ok((public.admin_moeda_loja('loja-1', true, false, null, 300)->>'ok')::boolean, 'admin muda o teto de desconto da loja-1 para 3,00 €/dia');
 select public._eu(:C4);
 insert into public._r select 'c4_cod', public.moeda_meu_codigo(600);
@@ -190,6 +195,11 @@ select public._ok((public.moeda_parceiro_estado('loja-1')->>'pode_dinheiro')::bo
   'membro sem dinheiro só vê o dia (sem semana nem lista)');
 select public._eu(:C1);
 select public._ok((select count(*) from public.moeda_movimentos) = 2, 'o cliente vê as suas 2 compras');
+do $$ begin
+  perform registado_por from public.moeda_movimentos;
+  raise exception 'FALHOU: cliente viu quem da loja registou a compra';
+exception when insufficient_privilege then raise notice 'OK: o cliente não vê quem da loja registou a compra';
+end $$;
 do $$ begin
   perform 1 from public.moeda_eventos;
   raise exception 'FALHOU: cliente leu a auditoria';
@@ -277,6 +287,12 @@ insert into public._r select 'anula1', public.admin_moeda_anular((select (v->>'m
 select public._ok((select (v->>'ok')::boolean and (v->>'tokens_devolvidos')::int = 400 and (v->>'tokens_retirados')::int = 32 from public._r where k = 'anula1'),
   'anular compra 1: devolve 400 tokens e retira os 32 ganhos');
 select public._ok(public.get_user_tokens(:C1) = 1024, 'saldo de C1 depois de anular: 656 - 32 + 400 = 1024');
+reset role;
+select public._ok((select moeda_tokens_ganhos_total = -3.33 and moeda_tokens_usados_total = 1.00 and net_balance = 15.67
+                     from public.partner_weekly_settlements where partner_id = 'loja-1'),
+  'anular refaz na hora o acerto pendente já guardado da loja-1: 17,51 → 15,67 € (sem esperar pelo cron)');
+set role authenticated;
+select public._eu(:ADM);
 select public._ok(public.admin_moeda_anular((select (v->>'movimento_id')::uuid from public._r where k = 'mov1'), 'outra vez')->>'motivo' = 'ja_anulado',
   'não se anula duas vezes');
 reset role;

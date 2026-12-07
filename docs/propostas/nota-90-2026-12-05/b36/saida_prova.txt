@@ -33,6 +33,8 @@ md5 do acerto depois da parte 2: b026ae6f65b24c2f6077df1032c97a58
   OK: compra 4: 200 € dá 600 tokens (= teto do dia)
   OK: compra 5 (loja-2): teto diário de ganho atingido, ganha 0
   OK: o admin também não liga uma loja que não é parceira
+  OK: o admin não liga uma loja parceira que não aderiu (não aceitou os termos)
+  OK: a recusa não criou a loja-base na Moeda
   OK: admin muda o teto de desconto da loja-1 para 3,00 €/dia
   OK: C4 (2000 tokens) pode até 5,00 €
   OK: compra 6: a loja-1 já deu 2,25 € hoje, sobra 0,75 € = 150 tokens; paga 9,25 €, ganha ROUND(27,75) = 28
@@ -44,6 +46,7 @@ md5 do acerto depois da parte 2: b026ae6f65b24c2f6077df1032c97a58
   OK: o estado da loja não traz saldo de nenhum cliente
   OK: membro sem dinheiro só vê o dia (sem semana nem lista)
   OK: o cliente vê as suas 2 compras
+  OK: o cliente não vê quem da loja registou a compra
   OK: o cliente não lê a auditoria
   OK: o painel é só do admin
   OK: o ajudante de anular está fechado
@@ -60,6 +63,7 @@ md5 do acerto depois da parte 2: b026ae6f65b24c2f6077df1032c97a58
   OK: anular pede motivo
   OK: anular compra 1: devolve 400 tokens e retira os 32 ganhos
   OK: saldo de C1 depois de anular: 656 - 32 + 400 = 1024
+  OK: anular refaz na hora o acerto pendente já guardado da loja-1: 17,51 → 15,67 € (sem esperar pelo cron)
   OK: não se anula duas vezes
   OK: C3 usa 1,50 € (metade dos 600 tokens) na loja-2; já não ganha (teto do dia)
   OK: não se anula uma compra cujos tokens ganhos o cliente já gastou
@@ -75,7 +79,7 @@ md5 do acerto depois da parte 2: b026ae6f65b24c2f6077df1032c97a58
   OK: tokens criados pela add_tokens com chave moeda-guarda-*: 5 ganhos (32, 24, 14, 600, 28; as compras com 0 não criam linha) + 1 devolução
   OK: a devolução dos 400 tokens tem chave própria (não se repete)
 FIM-AFIRMACOES
-afirmações OK: 70
+afirmações OK: 74
 == 2. sem DROP nem REVOKE de coisa que já exista
 OK: 0 vezes a palavra drop; todos os REVOKE são de objetos *moeda* criados nas próprias partes
 == 3. GUARDA: corpo do acerto mudado → parte 2 pára e não troca nada

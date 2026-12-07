@@ -55,7 +55,7 @@ arredondamento a 2 casas faz-se uma vez, na soma da semana (3 compras de 1 token
 por pedidos nem pelo `ledger_entries`; o rasto é a tabela `moeda_movimentos` (+ `moeda_eventos`)
 e a ligação `moeda_movimentos.settlement_id` ao acerto.
 
-## Contas da prova (feitas à mão; `prova_b36.sql`, 75 OK em `saida_prova.txt`)
+## Contas da prova (feitas à mão; `prova_b36.sql`, 74 afirmações OK em `saida_prova.txt`)
 
 Loja-1 tem também um pedido da app entregue na semana com 18,00 € de parte da loja.
 
@@ -78,7 +78,10 @@ loja). Diferença para o acerto de produção: **−0,49 €**.
 Anular a compra 1 (admin, motivo obrigatório): retira os 32 tokens ganhos
 (`admin_revoke_token_grant`), devolve os 400 usados (`add_tokens`, chave
 `moeda-guarda-devolve-<id>`). C1 = 656 − 32 + 400 = **1024**. Acerto loja-1: 666 tokens = −3,33 €;
-descontos 0,25 + 0,75 = +1,00 €; saldo 18,00 − 3,33 + 1,00 = **15,67 €**.
+descontos 0,25 + 0,75 = +1,00 €; saldo 18,00 − 3,33 + 1,00 = **15,67 €**. Se o acerto dessa semana
+já estava guardado como pendente (o cron de segunda), anular refaz a conta dele na hora
+(`compute_partner_weekly_settlement(..., true)`): o guardado passa de 17,51 € a 15,67 € (provado:
+`anular refaz na hora o acerto pendente`), e não se paga à loja o desconto de uma compra anulada.
 
 Compra 7: C3 (600 tokens) pede 3,00 € → só pode 1,50 € (metade de 3,00 €) na loja-2; paga 8,50 €
 e não ganha (teto). Acerto loja-2: **+1,50 €**. Anular a compra 4 é recusado (`tokens_ganhos_ja_gastos`).
@@ -104,7 +107,17 @@ nada escrito (testado localmente: fotografia das tabelas igual antes e depois).
 - Tudo auditado em `moeda_eventos` (registos, recusas com motivo, adesões, anulações, mudanças do
   admin); ligar/desligar e limites pela `admin_update_setting` (vai ao `admin_audit_log`).
 - Anular: só o admin, com motivo; recusa se o acerto dessa semana já foi pago ou se o cliente já
-  gastou os tokens ganhos.
+  gastou os tokens ganhos; com o acerto pendente já guardado, refaz a conta dele na hora.
+- Tokens devolvidos ao anular: entram pela `add_tokens` com validade NOVA de 60 dias. Se os tokens
+  originais estavam quase a caducar, o cliente fica com eles mais tempo e o Bora pode acabar a pagar
+  tokens que teriam caducado. Custo pequeno (no máximo os tokens dessa compra) e pago pelo Bora.
+- A adesão é da loja (`moeda_parceiro_aderir`, guarda `termos_versao`). O admin bloqueia,
+  desbloqueia, desliga e muda limites, e só volta a ligar uma loja que já aceitou os termos
+  (`loja_nao_aderiu` se nunca aderiu).
+- Arredondamento a 2 casas na soma da semana: a diferença (no máximo meio cêntimo por loja e por
+  semana) é paga pela loja ao Bora.
+- O cliente lê as suas compras sem ver quem da loja as registou (`registado_por`/`anulado_por`
+  fora da permissão de leitura).
 
 ## Como se desfaz
 

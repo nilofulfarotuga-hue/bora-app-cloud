@@ -128,7 +128,13 @@ alter table public.moeda_eventos    enable row level security;
 -- funções; o cliente lê os próprios movimentos e códigos pela política abaixo.
 revoke all on table public.moeda_lojas, public.moeda_codigos, public.moeda_movimentos, public.moeda_eventos
   from public, anon, authenticated;
-grant select on table public.moeda_movimentos, public.moeda_codigos to authenticated;
+grant select on table public.moeda_codigos to authenticated;
+-- O cliente lê as suas compras SEM ver quem da loja as registou ou anulou (registado_por e
+-- anulado_por ficam de fora: são pessoas da loja/admin, não do cliente).
+grant select (id, restaurant_id, user_id, codigo_id, valor_compra_cents, desconto_cents, tokens_usados,
+              valor_pago_cents, tokens_ganhos, token_valor_x100, custo_tokens_ganhos_eur, token_ganho_id,
+              dia_lisboa, estado, criado_em, anulado_em, motivo_anulacao, settlement_id)
+  on public.moeda_movimentos to authenticated;
 grant all on table public.moeda_lojas, public.moeda_codigos, public.moeda_movimentos, public.moeda_eventos to service_role;
 
 do $$ begin
@@ -474,7 +480,9 @@ end $$;
 
 -- Anular uma compra mal registada: SÓ o admin (retirar os tokens ganhos é pela função oficial
 -- admin_revoke_token_grant, que só o admin pode chamar). A loja pede ao suporte. Recusa se o
--- acerto dessa semana já foi pago ou se o cliente já gastou os tokens ganhos.
+-- acerto dessa semana já foi pago ou se o cliente já gastou os tokens ganhos. Se o acerto da
+-- semana já estava guardado (pendente), volta a fazer a conta dele na hora, para não se pagar
+-- à loja o desconto de uma compra anulada.
 create or replace function public._moeda_anular(p_mov uuid, p_motivo text)
 returns jsonb language plpgsql security definer set search_path to 'public' as $$
 declare
@@ -507,6 +515,12 @@ begin
   update public.moeda_movimentos
      set estado = 'anulado', anulado_em = now(), anulado_por = auth.uid(), motivo_anulacao = btrim(p_motivo)
    where id = p_mov;
+  if v_m.settlement_id is not null then
+    perform public.compute_partner_weekly_settlement(
+      v_m.restaurant_id,
+      (select s.week_start_at from public.partner_weekly_settlements s where s.id = v_m.settlement_id),
+      true);
+  end if;
   perform public._moeda_evento(v_m.restaurant_id, 'anulado', p_mov,
     jsonb_build_object('motivo', btrim(p_motivo), 'tokens_devolvidos', v_m.tokens_usados,
                        'tokens_retirados', v_m.tokens_ganhos));
@@ -614,7 +628,7 @@ begin
   return v_res;
 end $$;
 
--- O admin liga/desliga uma loja, bloqueia-a ou muda os limites dela (null = o geral).
+-- O admin desliga uma loja, bloqueia-a, volta a ligar uma que já aderiu ou muda os limites dela (null = o geral).
 create or replace function public.admin_moeda_loja(
   p_restaurant_id text, p_ativo boolean, p_bloqueada boolean,
   p_max_compra_cents integer default null, p_max_desconto_dia_cents integer default null)
@@ -628,11 +642,16 @@ begin
                                                where id = p_restaurant_id and coalesce(is_partner, false)) then
     return jsonb_build_object('ok', false, 'motivo', 'so_lojas_parceiras');
   end if;
+  -- A adesão é da loja (moeda_parceiro_aderir, com os termos). O admin só volta a ligar uma loja
+  -- que já aceitou os termos; nunca liga uma que não aderiu (pagaria tokens sem ter aceitado).
+  if coalesce(p_ativo, false) and not exists (select 1 from public.moeda_lojas
+                                               where restaurant_id = p_restaurant_id and termos_versao is not null) then
+    return jsonb_build_object('ok', false, 'motivo', 'loja_nao_aderiu');
+  end if;
   insert into public.moeda_lojas as l (restaurant_id, ativo, bloqueada_admin, max_compra_cents,
-                                       max_desconto_dia_cents, aderiu_em, aderiu_por, atualizado_em)
-  values (p_restaurant_id, coalesce(p_ativo, false) and not coalesce(p_bloqueada, false),
-          coalesce(p_bloqueada, false), p_max_compra_cents, p_max_desconto_dia_cents,
-          case when p_ativo then now() end, case when p_ativo then auth.uid() end, now())
+                                       max_desconto_dia_cents, atualizado_em)
+  values (p_restaurant_id, false,
+          coalesce(p_bloqueada, false), p_max_compra_cents, p_max_desconto_dia_cents, now())
   on conflict (restaurant_id) do update
     set ativo = coalesce(p_ativo, l.ativo) and not coalesce(p_bloqueada, l.bloqueada_admin),
         bloqueada_admin = coalesce(p_bloqueada, l.bloqueada_admin),

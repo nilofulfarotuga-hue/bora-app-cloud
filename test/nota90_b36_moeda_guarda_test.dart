@@ -171,6 +171,36 @@ void main() {
     });
   });
 
+  group('(B2) correções do revisor (07/12)', () {
+    final c = _codigo(_ler(_p1));
+    String corpo(String nome) {
+      final i = c.indexOf('function public.$nome(');
+      return c.substring(i, c.indexOf(r'end $$', i));
+    }
+
+    test('anular refaz na hora o acerto pendente já guardado', () {
+      final anular = corpo('_moeda_anular');
+      expect(anular, contains('if v_m.settlement_id is not null then'));
+      expect(anular, contains('perform public.compute_partner_weekly_settlement('));
+      // refaz DEPOIS de marcar a compra como anulada (senão a conta ainda a contava)
+      expect(anular.indexOf("set estado = 'anulado'"),
+          lessThan(anular.indexOf('compute_partner_weekly_settlement')));
+    });
+    test('o admin não liga uma loja que não aderiu', () {
+      final loja = corpo('admin_moeda_loja');
+      expect(loja, contains('termos_versao is not null'));
+      expect(loja, contains("'loja_nao_aderiu'"));
+      expect(loja.contains('aderiu_por'), isFalse);
+    });
+    test('o cliente não vê quem da loja registou ou anulou', () {
+      expect(c.contains('grant select on table public.moeda_movimentos'), isFalse);
+      final g = c.substring(c.indexOf('grant select ('), c.indexOf('on public.moeda_movimentos to authenticated'));
+      expect(g.contains('registado_por'), isFalse);
+      expect(g.contains('anulado_por'), isFalse);
+      expect(g, contains('user_id'));
+    });
+  });
+
   group('(C) acerto: guarda e impressões digitais', () {
     test('a parte 2 só troca o acerto se o corpo for o de 06/12', () {
       final c = _ler(_p2);
@@ -375,6 +405,30 @@ void main() {
       await t.pumpAndSettle();
       final grava = chamadas.firstWhere((c) => c.funcao == 'admin_update_setting');
       expect(grava.params, {'p_key': 'feature_moeda_guarda', 'p_value': true});
+    });
+
+    testWidgets('painel admin: ligar uma loja que não aderiu mostra o motivo em PT-BR', (t) async {
+      await t.pumpWidget(MaterialApp(
+          home: AdminMoedaGuardaScreen(rpc: (f, p) async {
+        if (f == 'admin_moeda_painel') {
+          return {
+            'ok': true, 'ligado': true, 'desde': '2026-11-30', 'ate': '2026-12-06',
+            'definicoes': <String, dynamic>{}, 'totais': <String, dynamic>{},
+            'lojas': [{'restaurant_id': 'loja-x', 'nome': 'Loja X', 'ativo': false,
+                       'bloqueada_admin': false, 'compras': 0}],
+            'movimentos': <dynamic>[], 'recusas': <String, dynamic>{},
+          };
+        }
+        if (f == 'admin_moeda_loja') return {'ok': false, 'motivo': 'loja_nao_aderiu'};
+        return {'ok': true};
+      })));
+      await t.pumpAndSettle();
+      await t.tap(find.byType(PopupMenuButton<String>));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Ligar (e desbloquear)'));
+      await t.pumpAndSettle();
+      expect(find.textContaining('Loja não aderiu (ela precisa aceitar os termos'), findsOneWidget);
+      expect(find.textContaining('loja_nao_aderiu'), findsNothing);
     });
   });
 }

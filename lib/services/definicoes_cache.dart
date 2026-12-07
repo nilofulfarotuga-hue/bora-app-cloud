@@ -62,7 +62,11 @@ class DefinicoesCache {
     final f = Future<dynamic>.sync(carregar).then((v) {
       _valores[chave] = _Entrada(v, relogio());
       return v;
-    }).whenComplete(() => _emVoo.remove(chave));
+    }).whenComplete(() {
+      // Bloco, não seta: `remove` devolve o próprio `f`, e um Future devolvido
+      // aqui faz o whenComplete esperar por si mesmo (ficava pendurado).
+      _emVoo.remove(chave);
+    });
     _emVoo[chave] = f;
     return f;
   }

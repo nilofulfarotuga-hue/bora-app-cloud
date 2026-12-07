@@ -1,5 +1,5 @@
 == impressões digitais das PROPOSTAS (sha256)
-75085930878cee106fbc6941d4a1c99a0739b56d48bcd98af639e3af6ebde228  supabase/migrations/PROPOSTA_20261206_nota90_b32_parte1_bora_mais.sql
+f7b29d79939df9cfa18c6dce3819bc4c945cd645d17215f458ac5ccb4e6377db  supabase/migrations/PROPOSTA_20261206_nota90_b32_parte1_bora_mais.sql
 94334a4e705f2f6ce9f523d5dc9da2936576574671c789c8b321a53ea2e514d4  supabase/migrations/PROPOSTA_20261206_nota90_b32_parte2_entrega_gratis.sql
 0516353ccf9a1ddb62914de924034623ccb2ffbf4b497de266716f457d4db18d  supabase/migrations/PROPOSTA_20261206_nota90_b32_parte3_ronda.sql
 == linhas de código que começam por DROP ou ALTER FUNCTION (tem de ser 0)
@@ -25,6 +25,7 @@ NOTICE:  database "prova_b32" does not exist, skipping
 mercado20 {"bag_fee": 0.10, "subtotal": 20.00, "service_fee": 0.99, "delivery_fee": 2.50, "service_type": "storeShopping", "customer_total": 23.59, "driver_earnings": 5.45, "small_order_fee": 0, "platform_commission": 0.99}
 parceiro16 {"bag_fee": 0.30, "subtotal": 16.00, "service_fee": 0.80, "delivery_fee": 2.50, "service_type": "restaurant", "customer_total": 19.60, "driver_earnings": 4.40, "small_order_fee": 0, "platform_commission": 1.60}
 == PARTE 1, 1.a vez
+  column "reembolsado_cents" of relation "bora_mais_pagamentos" already exists, skipping
 == PARTE 2, 1.a vez
   B32: public.quote_order_pricing(jsonb) atualizada
   B32: public._create_order_core(jsonb) atualizada
@@ -35,6 +36,7 @@ parceiro16 {"bag_fee": 0.30, "subtotal": 16.00, "service_fee": 0.80, "delivery_f
   relation "bora_mais_assinaturas_user" already exists, skipping
   relation "bora_mais_pagamentos" already exists, skipping
   relation "bora_mais_pagamentos_pago_em" already exists, skipping
+  column "reembolsado_cents" of relation "bora_mais_pagamentos" already exists, skipping
   relation "bora_mais_beneficios" already exists, skipping
   relation "bora_mais_beneficios_criado" already exists, skipping
   relation "bora_mais_beneficios_user" already exists, skipping
@@ -168,6 +170,22 @@ parceiro16 {"bag_fee": 0.30, "subtotal": 16.00, "service_fee": 0.80, "delivery_f
   OK      incomplete_expired → anulada: anulada
   OK      painel: anulada com subscrição Stripe aparece: t
   OK      painel: anulada sem Stripe continua fora: f
+--- 9c. Revisão 07/12: o painel não conta pedidos cancelados nem faturas devolvidas
+  OK      reembolso: a fatura não conta outra vez: 0
+  OK      reembolso gravado: 499
+  OK      reembolso nunca acima do pago: t
+  OK      sem o campo, o reembolso não se apaga: t
+  OK      custo: menos os 2 pedidos (cancelado e reembolsado) = −5,00: -500
+  OK      entregas grátis: menos 2: -2
+  OK      receita: menos 4,99 devolvidos: -499
+  OK      IVA: menos 0,93: -93
+  OK      reembolsos do mês 4,99: 499
+  OK      saldo = receita − IVA − custo: 406
+  OK      cobrança Bora+ reclassificada: bora_mais_cobranca low sem-link
+  OK      resumo diz que não é órfão: Bora+: cobrança da assinatura recebida (4,99 €). Não é pagamento órfão: não reembolsar.
+  OK      renovação falhada reclassificada: bora_mais_cobranca low Bora+: cobrança da assinatura falhou (4,99 €). Não é pagamento órfão: não reembolsar.
+  OK      cliente que não é do Bora+ continua órfão: pagamento_sem_etiqueta high
+  OK      pagamento do assinante que não é fatura continua órfão: pagamento_sem_etiqueta high /admin/orphans
 --- 10. Desligado = exatamente o preço de antes
   OK      desligado: igual ao de antes das PROPOSTAS (Ana, 16 €): {"bag_fee": 0.30, "subtotal": 16.00, "service_fee": 0.80, "delivery_fee": 2.50, "service_type": "restaurant", "customer_total": 19.60, "driver_earnings": 4.40, "small_order_fee": 0, "platform_commission": 1.60}
   OK      desligado: igual ao de antes (mercado 20 €): {"bag_fee": 0.10, "subtotal": 20.00, "service_fee": 0.99, "delivery_fee": 2.50, "service_type": "storeShopping", "customer_total": 23.59, "driver_earnings": 5.45, "small_order_fee": 0, "platform_commission": 0.99}

@@ -8,8 +8,10 @@ não há REVOKE sobre objetos que já existem, não se muda assinatura nenhuma. 
 ## Ordem e impressões digitais (sha256)
 
 1. `supabase/migrations/PROPOSTA_20261206_nota90_b32_parte1_bora_mais.sql`
-   `75085930878cee106fbc6941d4a1c99a0739b56d48bcd98af639e3af6ebde228`
+   `f7b29d79939df9cfa18c6dce3819bc4c945cd645d17215f458ac5ccb4e6377db`
    Só cria coisas novas (definições, 3 tabelas com RLS, funções). Sozinha não muda preço nenhum.
+   Revisão 07/12 (2.ª): também cria o gatilho `admin_notifications_bora_mais_cobranca` (só se não
+   existir) que tira o alarme 'high' das faturas do Bora+ no sininho (ver DINHEIRO.md § 7).
 2. `supabase/migrations/PROPOSTA_20261206_nota90_b32_parte2_entrega_gratis.sql`
    `94334a4e705f2f6ce9f523d5dc9da2936576574671c789c8b321a53ea2e514d4`
    Uma troca de texto no `quote_order_pricing` e outra no `_create_order_core` (cópia dos corpos

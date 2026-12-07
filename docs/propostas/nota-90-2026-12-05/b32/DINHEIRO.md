@@ -111,6 +111,27 @@ Contas: quem paga 4,99 € tem a entrega grátis (2,50 € por pedido ≥ 15 €
 do momento em que abre o Perfil; nenhuma pessoa tem duas subscrições a cobrar ao mesmo tempo; a
 fatura `in_carla_1` conta 1 vez.
 
+### 7. Revisão 07/12 (2.ª): o painel conta só o que é real e a cobrança não parece órfã
+
+- **Pedido cancelado, rejeitado ou reembolsado** (`orders.status` cancelled/rejected ou
+  `payment_status` refunded/cancelled*): a linha em `bora_mais_beneficios` fica (histórico), mas
+  sai do custo e da contagem do mês (`bora_mais_beneficio_conta`). Prova 9c: o pedido grátis
+  cancelado e o reembolsado tiram 2 × 2,50 = **5,00 €** ao custo e 2 entregas à contagem.
+- **Fatura reembolsada ou disputa perdida na Stripe**: a Edge Function lê as faturas com
+  `expand: ['data.charge.dispute']` e manda `reembolsado_cents` = `amount_refunded` + valor da
+  disputa `lost`, nunca acima do pago. A base guarda em `bora_mais_pagamentos.reembolsado_cents`
+  (a fatura continua a contar uma vez). Receita do mês = pago − devolvido; IVA na mesma proporção:
+  4,99 € devolvidos → receita −4,99, IVA −0,93 (prova 9c). Novo número no painel: "Reembolsos e
+  disputas". Limite: a ronda só confere assinaturas vivas/por pagar/falhadas; um reembolso feito
+  depois de a assinatura estar `terminada` só entra se alguém sincronizar essa assinatura.
+- **Aviso falso no sininho**: o `stripe-webhook` (não tocado) grava `pagamento_sem_etiqueta`
+  'high' para cada fatura da assinatura (o payment_intent não tem draft_id nem order_id). Um
+  gatilho `BEFORE INSERT` em `admin_notifications` reclassifica SÓ quando o cliente Stripe é de uma
+  assinatura Bora+ E a descrição é de fatura de assinatura ("Subscription …"): passa a
+  `bora_mais_cobranca`, gravidade 'low', sem ligação a /admin/orphans, com "Não é pagamento órfão:
+  não reembolsar". Outro cliente, ou outro pagamento do mesmo cliente, continua órfão (prova 9c).
+  A página /admin/orphans lê `payment_drafts` e não os avisos: não muda.
+
 ## Onde o dinheiro passa (e o que não muda)
 
 - **Cobrança**: Stripe Checkout em modo assinatura, na conta escolhida por

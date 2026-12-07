@@ -78,6 +78,22 @@ export function paramsCheckout(p: ParamsCheckout): Record<string, unknown> {
 type Qualquer = any;
 
 /**
+ * Revisão 07/12: quanto da fatura voltou ao cliente — reembolsos na Stripe (charge.amount_refunded)
+ * mais uma disputa PERDIDA (charge.dispute expandido, status 'lost'). Nunca acima do que foi pago.
+ * Devolve null quando a cobrança não veio expandida (a base então não mexe no valor gravado).
+ */
+export function reembolsadoDaFatura(f: Qualquer): number | null {
+  const ch = f?.charge;
+  if (!ch || typeof ch !== 'object') return null;
+  const pago = Number(f.amount_paid) || 0;
+  const reembolso = Number(ch.amount_refunded) || 0;
+  const disputa = ch.dispute && typeof ch.dispute === 'object' && ch.dispute.status === 'lost'
+    ? Number(ch.dispute.amount) || 0
+    : 0;
+  return Math.max(0, Math.min(pago, reembolso + disputa));
+}
+
+/**
  * O que a base (bora_mais_sincronizar) precisa de saber da assinatura na Stripe.
  * Só entram as faturas PAGAS e com valor > 0 (a do mês grátis vem a 0 € e não é receita).
  */
@@ -95,6 +111,7 @@ export function dadosParaBase(
       periodo_inicio: f.lines?.data?.[0]?.period?.start ?? f.period_start ?? null,
       periodo_fim: f.lines?.data?.[0]?.period?.end ?? f.period_end ?? null,
       pago_em: f.status_transitions?.paid_at ?? null,
+      ...(reembolsadoDaFatura(f) === null ? {} : { reembolsado_cents: reembolsadoDaFatura(f) }),
     }));
   return {
     stripe_account: conta,

@@ -92,6 +92,8 @@ CREATE TABLE IF NOT EXISTS public.bora_mais_pagamentos (
   stripe_invoice_id text NOT NULL UNIQUE,
   valor_cents       integer NOT NULL CHECK (valor_cents >= 0),
   iva_cents         integer NOT NULL DEFAULT 0,
+  -- Revisão 07/12: devolvido ao cliente na Stripe (reembolso + disputa perdida). Abate à receita.
+  reembolsado_cents integer NOT NULL DEFAULT 0 CHECK (reembolsado_cents >= 0),
   periodo_inicio    timestamptz,
   periodo_fim       timestamptz,
   pago_em           timestamptz NOT NULL DEFAULT now(),
@@ -100,6 +102,8 @@ CREATE TABLE IF NOT EXISTS public.bora_mais_pagamentos (
 COMMENT ON TABLE public.bora_mais_pagamentos IS
   'nota-90 B32 Bora+: faturas pagas na Stripe. stripe_invoice_id único = a mesma fatura nunca conta duas vezes.';
 CREATE INDEX IF NOT EXISTS bora_mais_pagamentos_pago_em ON public.bora_mais_pagamentos (pago_em);
+ALTER TABLE public.bora_mais_pagamentos
+  ADD COLUMN IF NOT EXISTS reembolsado_cents integer NOT NULL DEFAULT 0 CHECK (reembolsado_cents >= 0);
 
 CREATE TABLE IF NOT EXISTS public.bora_mais_beneficios (
   order_id       text PRIMARY KEY,
@@ -392,6 +396,13 @@ BEGIN
     ON CONFLICT (stripe_invoice_id) DO NOTHING;
     GET DIAGNOSTICS v_n = ROW_COUNT;
     v_novas := v_novas + v_n;
+    -- Revisão 07/12: reembolso ou disputa perdida na Stripe. A fatura continua a contar uma vez;
+    -- só o valor devolvido é atualizado (nunca acima do que foi pago).
+    UPDATE public.bora_mais_pagamentos
+       SET reembolsado_cents = LEAST(valor_cents, GREATEST(0, (v_f->>'reembolsado_cents')::int))
+     WHERE stripe_invoice_id = v_f->>'id'
+       AND v_f ? 'reembolsado_cents'
+       AND reembolsado_cents IS DISTINCT FROM LEAST(valor_cents, GREATEST(0, (v_f->>'reembolsado_cents')::int));
   END LOOP;
 
   RETURN jsonb_build_object('ok', true, 'id', p_assinatura, 'estado', v_estado,
@@ -477,6 +488,22 @@ END
 $fn$;
 
 -- 6. Painel admin (PT-BR) ------------------------------------------------------
+-- Revisão 07/12: um pedido cancelado, rejeitado ou reembolsado não custou a entrega à Bora.
+-- A linha em bora_mais_beneficios fica (histórico), mas não entra nas contas do mês.
+CREATE OR REPLACE FUNCTION public.bora_mais_beneficio_conta(p_order_id text)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path TO 'public', 'pg_temp'
+AS $fn$
+  SELECT NOT EXISTS (
+    SELECT 1 FROM public.orders o
+     WHERE o.id = p_order_id
+       AND (o.status::text IN ('cancelled', 'rejected')
+            OR o.payment_status::text IN ('refunded', 'cancelled', 'cancelled_no_charge', 'cancelled_with_debt')));
+$fn$;
+
 CREATE OR REPLACE FUNCTION public.admin_bora_mais_resumo(p_mes date DEFAULT NULL)
 RETURNS jsonb
 LANGUAGE plpgsql
@@ -492,14 +519,23 @@ DECLARE
                        AT TIME ZONE 'Europe/Lisbon';
   v_receita bigint;
   v_iva     bigint;
+  v_reemb   bigint;
   v_custo   numeric;
+  v_n_benef bigint;
 BEGIN
   IF auth.uid() IS NULL OR NOT public.is_admin() THEN RAISE EXCEPTION 'FORBIDDEN'; END IF;
   -- Assinaturas e pedidos de teste ficam fora das contas (regra do painel limpo).
-  SELECT COALESCE(SUM(valor_cents), 0), COALESCE(SUM(iva_cents), 0) INTO v_receita, v_iva
+  -- Receita = pago − devolvido (reembolso/disputa), no mês em que a fatura foi paga; o IVA
+  -- acompanha a parte que ficou.
+  SELECT COALESCE(SUM(valor_cents - reembolsado_cents), 0),
+         COALESCE(SUM(ROUND(iva_cents::numeric * (valor_cents - reembolsado_cents) / NULLIF(valor_cents, 0))), 0),
+         COALESCE(SUM(reembolsado_cents), 0)
+    INTO v_receita, v_iva, v_reemb
     FROM public.bora_mais_pagamentos WHERE NOT teste AND pago_em >= v_ini AND pago_em < v_fim;
-  SELECT COALESCE(SUM(desconto), 0) INTO v_custo
-    FROM public.bora_mais_beneficios WHERE NOT teste AND criado_em >= v_ini AND criado_em < v_fim;
+  SELECT COALESCE(SUM(desconto), 0), count(*) INTO v_custo, v_n_benef
+    FROM public.bora_mais_beneficios
+   WHERE NOT teste AND criado_em >= v_ini AND criado_em < v_fim
+     AND public.bora_mais_beneficio_conta(order_id);
   RETURN jsonb_build_object(
     'ligado', public.bora_mais_ligado(),
     'config', public.bora_mais_config(),
@@ -510,9 +546,9 @@ BEGIN
     'com_falha', (SELECT count(*) FROM public.bora_mais_assinaturas WHERE NOT teste AND estado = 'falhou'),
     'receita_mes_cents', v_receita,
     'iva_mes_cents', v_iva,
+    'reembolsos_mes_cents', v_reemb,
     'custo_entregas_mes_cents', ROUND(v_custo * 100)::bigint,
-    'entregas_gratis_mes', (SELECT count(*) FROM public.bora_mais_beneficios
-                             WHERE NOT teste AND criado_em >= v_ini AND criado_em < v_fim),
+    'entregas_gratis_mes', v_n_benef,
     'saldo_mes_cents', v_receita - v_iva - ROUND(v_custo * 100)::bigint);
 END
 $fn$;
@@ -534,7 +570,7 @@ BEGIN
         'cancelar_no_fim', a.cancelar_no_fim, 'cancelada_em', a.cancelada_em, 'teste', a.teste,
         'stripe_account', a.stripe_account, 'stripe_subscription_id', a.stripe_subscription_id,
         'criada_em', a.criada_em,
-        'pago_cents', (SELECT COALESCE(SUM(p.valor_cents), 0) FROM public.bora_mais_pagamentos p WHERE p.assinatura_id = a.id),
+        'pago_cents', (SELECT COALESCE(SUM(p.valor_cents - p.reembolsado_cents), 0) FROM public.bora_mais_pagamentos p WHERE p.assinatura_id = a.id),
         'entregas_gratis', (SELECT count(*) FROM public.bora_mais_beneficios b WHERE b.assinatura_id = a.id),
         'poupado', (SELECT COALESCE(SUM(b.desconto), 0) FROM public.bora_mais_beneficios b WHERE b.assinatura_id = a.id)) AS l
         FROM public.bora_mais_assinaturas a
@@ -592,6 +628,53 @@ BEGIN
 END
 $fn$;
 
+-- 7. Revisão 07/12: a cobrança do Bora+ não é "pagamento órfão" ----------------------
+-- Cada fatura da assinatura gera um payment_intent sem draft_id nem order_id; o stripe-webhook
+-- (zona protegida, não tocado) grava então 'pagamento_sem_etiqueta' com gravidade 'high'. Este
+-- gatilho só reclassifica o aviso quando o cliente da Stripe é o de uma assinatura Bora+ E a
+-- descrição é a de uma fatura de assinatura ('Subscription creation/update/cycle'): passa a
+-- 'bora_mais_cobranca', gravidade 'low', sem ligação a /admin/orphans. O aviso não se perde.
+CREATE OR REPLACE FUNCTION public.bora_mais_reclassificar_aviso()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public', 'pg_temp'
+AS $fn$
+DECLARE
+  v_cus text := NEW.payload->>'customer';
+  v_desc text := COALESCE(NEW.payload->>'description', '');
+BEGIN
+  IF NEW.event_type = 'pagamento_sem_etiqueta'
+     AND v_cus IS NOT NULL
+     AND v_desc ILIKE 'Subscription %'
+     AND EXISTS (SELECT 1 FROM public.bora_mais_assinaturas a WHERE a.stripe_customer_id = v_cus) THEN
+    NEW.event_type := 'bora_mais_cobranca';
+    NEW.severity   := 'low';
+    NEW.deep_link  := NULL;
+    NEW.summary    := 'Bora+: ' || CASE WHEN NEW.payload->>'event_type' = 'payment_intent.succeeded'
+                                        THEN 'cobrança da assinatura recebida'
+                                        ELSE 'cobrança da assinatura falhou' END
+                      || ' (' || replace(to_char(COALESCE(NULLIF((NEW.payload->>'amount_received')::numeric, 0),
+                                                         (NEW.payload->>'amount')::numeric, 0) / 100.0, 'FM999990.00'), '.', ',')
+                      || ' €). Não é pagamento órfão: não reembolsar.';
+  END IF;
+  RETURN NEW;
+END
+$fn$;
+
+DO $trg$
+BEGIN
+  IF to_regclass('public.admin_notifications') IS NOT NULL
+     AND NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'admin_notifications_bora_mais_cobranca'
+                        AND tgrelid = 'public.admin_notifications'::regclass) THEN
+    CREATE TRIGGER admin_notifications_bora_mais_cobranca
+      BEFORE INSERT ON public.admin_notifications
+      FOR EACH ROW WHEN (NEW.event_type = 'pagamento_sem_etiqueta')
+      EXECUTE FUNCTION public.bora_mais_reclassificar_aviso();
+  END IF;
+END
+$trg$;
+
 -- Permissões: tudo fechado; a app só chama bora_mais_estado; o painel só as admin_*;
 -- a Edge Function (service_role) as de iniciar/sincronizar/consultar.
 REVOKE ALL ON FUNCTION public.bora_mais_config() FROM PUBLIC, anon, authenticated;
@@ -605,6 +688,8 @@ REVOKE ALL ON FUNCTION public.bora_mais_da_pessoa(uuid) FROM PUBLIC, anon, authe
 REVOKE ALL ON FUNCTION public.bora_mais_por_conferir(integer) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.bora_mais_estado() FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.admin_bora_mais_resumo(date) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.bora_mais_beneficio_conta(text) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.bora_mais_reclassificar_aviso() FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.admin_bora_mais_lista(integer) FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.admin_bora_mais_configurar(boolean, jsonb) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.bora_mais_iniciar(uuid, text, boolean) TO service_role;

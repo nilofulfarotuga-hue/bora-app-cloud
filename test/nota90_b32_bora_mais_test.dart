@@ -330,6 +330,18 @@ void main() {
       expect(ligou, isTrue);
     });
 
+    testWidgets('revisão 07/12: mostra os reembolsos e disputas do mês', (t) async {
+      _ecraAlto(t);
+      await t.pumpWidget(_app(AdminBoraMaisScreen(
+        lerResumo: () async => {...resumo, 'reembolsos_mes_cents': 499},
+        lerLista: () async => lista,
+        configurar: ({bool? ligado, Map<String, dynamic>? config}) async => {'ok': true},
+      )));
+      await t.pumpAndSettle();
+      expect(find.text('Reembolsos e disputas'), findsOneWidget);
+      expect(t.widget<Text>(find.byKey(const Key('admin_bora_mais_reembolsos'))).data, '4,99 €');
+    });
+
     testWidgets('cabe num telemóvel estreito (360 px) sem transbordar', (t) async {
       t.view.physicalSize = const Size(720, 1600);
       t.view.devicePixelRatio = 2;

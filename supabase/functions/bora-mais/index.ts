@@ -46,7 +46,8 @@ async function sincronizar(admin: Cliente, linha: Linha, subId: string, sessionI
   const conta: ContaStripe = contaGravada(linha.stripe_account);
   const stripe = stripePara(conta);
   const sub = await stripe.subscriptions.retrieve(subId);
-  const faturas = await stripe.invoices.list({ subscription: subId, limit: 24 });
+  // Revisão 07/12: a cobrança (e a disputa) vêm expandidas para a base abater reembolsos à receita.
+  const faturas = await stripe.invoices.list({ subscription: subId, limit: 24, expand: ['data.charge.dispute'] });
   const { data, error } = await admin.rpc('bora_mais_sincronizar', {
     p_assinatura: linha.id,
     p_dados: dadosParaBase(sub, conta, faturas.data, sessionId),

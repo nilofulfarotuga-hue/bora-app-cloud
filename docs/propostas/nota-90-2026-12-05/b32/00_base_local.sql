@@ -75,7 +75,15 @@ CREATE TABLE public.orders (
   id text PRIMARY KEY, created_at timestamptz NOT NULL DEFAULT now(), user_id uuid, status text,
   service_type text, subtotal numeric, delivery_fee numeric, service_fee numeric,
   platform_commission numeric, driver_earnings numeric, customer_total numeric, bag_fee numeric,
-  restaurant_id text, is_test_order boolean);
+  restaurant_id text, is_test_order boolean, payment_status text);
+
+-- Revisão 07/12: o sininho do painel (colunas e CHECK lidos da produção por SELECT a 07/12/2026).
+CREATE TABLE public.admin_notifications (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(), created_at timestamptz NOT NULL DEFAULT now(),
+  event_type text NOT NULL,
+  severity text NOT NULL CHECK (severity = ANY (ARRAY['low', 'medium', 'high', 'critical'])),
+  entity_type text, entity_id text, summary text NOT NULL, payload jsonb DEFAULT '{}'::jsonb,
+  deep_link text, read_at timestamptz, archived_at timestamptz);
 
 -- Pessoas e lojas da prova (iguais antes e depois das PROPOSTAS).
 INSERT INTO auth.users (id, email) VALUES

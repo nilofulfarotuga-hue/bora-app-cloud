@@ -267,6 +267,63 @@ SELECT pg_temp.confere('painel: anulada com subscrição Stripe aparece',
 SELECT pg_temp.confere('painel: anulada sem Stripe continua fora',
   EXISTS (SELECT 1 FROM jsonb_array_elements(public.admin_bora_mais_lista()) l WHERE l->>'id' = (SELECT id::text FROM prova_dora)), false);
 
+\echo '--- 9c. Revisão 07/12: o painel não conta pedidos cancelados nem faturas devolvidas'
+SELECT pg_temp.como('d0000000-0000-0000-0000-00000000000d');
+SELECT set_config('prova.admin', '1', true);
+CREATE TEMP TABLE prova_r0 AS SELECT public.admin_bora_mais_resumo() AS r;
+-- O 1.º pedido grátis da Ana é cancelado: a linha de benefício fica, mas não custou a entrega.
+UPDATE orders SET status = 'cancelled' WHERE id = (SELECT o->>'order_id' FROM prova_o1);
+-- Outro pedido grátis (o de 'a terminar') foi reembolsado ao cliente.
+UPDATE orders SET payment_status = 'refunded' WHERE id = (SELECT o->>'order_id' FROM prova_o3);
+-- A fatura da Ana foi reembolsada na Stripe (a ronda lê charge.amount_refunded): 4,99 € devolvidos.
+SELECT pg_temp.confere('reembolso: a fatura não conta outra vez',
+  (public.bora_mais_sincronizar((SELECT id FROM prova_ass), jsonb_build_object('status', 'canceled',
+     'faturas', jsonb_build_array(jsonb_build_object('id', 'in_prova_1', 'valor_cents', 499, 'reembolsado_cents', 499))))->>'faturas_novas')::int, 0);
+SELECT pg_temp.confere('reembolso gravado', (SELECT reembolsado_cents FROM bora_mais_pagamentos WHERE stripe_invoice_id = 'in_prova_1'), 499);
+SELECT pg_temp.confere('reembolso nunca acima do pago',
+  (public.bora_mais_sincronizar((SELECT id FROM prova_ass), jsonb_build_object('status', 'canceled',
+     'faturas', jsonb_build_array(jsonb_build_object('id', 'in_prova_1', 'valor_cents', 499, 'reembolsado_cents', 9999)))) IS NOT NULL)
+  AND (SELECT reembolsado_cents FROM bora_mais_pagamentos WHERE stripe_invoice_id = 'in_prova_1') = 499, true);
+SELECT pg_temp.confere('sem o campo, o reembolso não se apaga',
+  (public.bora_mais_sincronizar((SELECT id FROM prova_ass), jsonb_build_object('status', 'canceled',
+     'faturas', jsonb_build_array(jsonb_build_object('id', 'in_prova_1', 'valor_cents', 499)))) IS NOT NULL)
+  AND (SELECT reembolsado_cents FROM bora_mais_pagamentos WHERE stripe_invoice_id = 'in_prova_1') = 499, true);
+CREATE TEMP TABLE prova_r1 AS SELECT public.admin_bora_mais_resumo() AS r;
+SELECT pg_temp.confere('custo: menos os 2 pedidos (cancelado e reembolsado) = −5,00',
+  ((SELECT r FROM prova_r1)->>'custo_entregas_mes_cents')::int - ((SELECT r FROM prova_r0)->>'custo_entregas_mes_cents')::int, -500);
+SELECT pg_temp.confere('entregas grátis: menos 2',
+  ((SELECT r FROM prova_r1)->>'entregas_gratis_mes')::int - ((SELECT r FROM prova_r0)->>'entregas_gratis_mes')::int, -2);
+SELECT pg_temp.confere('receita: menos 4,99 devolvidos',
+  ((SELECT r FROM prova_r1)->>'receita_mes_cents')::int - ((SELECT r FROM prova_r0)->>'receita_mes_cents')::int, -499);
+SELECT pg_temp.confere('IVA: menos 0,93',
+  ((SELECT r FROM prova_r1)->>'iva_mes_cents')::int - ((SELECT r FROM prova_r0)->>'iva_mes_cents')::int, -93);
+SELECT pg_temp.confere('reembolsos do mês 4,99', ((SELECT r FROM prova_r1)->>'reembolsos_mes_cents')::int, 499);
+SELECT pg_temp.confere('saldo = receita − IVA − custo',
+  ((SELECT r FROM prova_r1)->>'saldo_mes_cents')::int,
+  ((SELECT r FROM prova_r1)->>'receita_mes_cents')::int - ((SELECT r FROM prova_r1)->>'iva_mes_cents')::int
+    - ((SELECT r FROM prova_r1)->>'custo_entregas_mes_cents')::int);
+-- O aviso do stripe-webhook (não tocado) para a cobrança da assinatura deixa de parecer órfão.
+INSERT INTO admin_notifications (event_type, severity, entity_type, entity_id, summary, payload, deep_link) VALUES
+  ('pagamento_sem_etiqueta', 'high', 'payment_intent', 'pi_bm_1', 'Pagamento de 4.99 € sem pedido nem rascunho (Subscription update)',
+   '{"pi":"pi_bm_1","amount":499,"amount_received":499,"description":"Subscription update","customer":"cus_prova","event_type":"payment_intent.succeeded"}', '/admin/orphans'),
+  ('pagamento_sem_etiqueta', 'medium', 'payment_intent', 'pi_bm_2', 'Pagamento de 4.99 € payment_failed sem pedido nem rascunho (Subscription cycle)',
+   '{"pi":"pi_bm_2","amount":499,"amount_received":0,"description":"Subscription cycle","customer":"cus_prova","event_type":"payment_intent.payment_failed"}', '/admin/orphans'),
+  ('pagamento_sem_etiqueta', 'high', 'payment_intent', 'pi_orfao_1', 'Pagamento de 12.00 € sem pedido nem rascunho (Subscription update)',
+   '{"pi":"pi_orfao_1","amount":1200,"amount_received":1200,"description":"Subscription update","customer":"cus_desconhecido","event_type":"payment_intent.succeeded"}', '/admin/orphans'),
+  ('pagamento_sem_etiqueta', 'high', 'payment_intent', 'pi_orfao_2', 'Pagamento de 9.00 € sem pedido nem rascunho (Pedido Bora)',
+   '{"pi":"pi_orfao_2","amount":900,"amount_received":900,"description":"Pedido Bora","customer":"cus_prova","event_type":"payment_intent.succeeded"}', '/admin/orphans');
+SELECT pg_temp.confere('cobrança Bora+ reclassificada',
+  (SELECT event_type || ' ' || severity || ' ' || COALESCE(deep_link, 'sem-link') FROM admin_notifications WHERE entity_id = 'pi_bm_1'),
+  'bora_mais_cobranca low sem-link');
+SELECT pg_temp.confere('resumo diz que não é órfão', (SELECT summary FROM admin_notifications WHERE entity_id = 'pi_bm_1'),
+  'Bora+: cobrança da assinatura recebida (4,99 €). Não é pagamento órfão: não reembolsar.');
+SELECT pg_temp.confere('renovação falhada reclassificada', (SELECT event_type || ' ' || severity || ' ' || summary FROM admin_notifications WHERE entity_id = 'pi_bm_2'),
+  'bora_mais_cobranca low Bora+: cobrança da assinatura falhou (4,99 €). Não é pagamento órfão: não reembolsar.');
+SELECT pg_temp.confere('cliente que não é do Bora+ continua órfão', (SELECT event_type || ' ' || severity FROM admin_notifications WHERE entity_id = 'pi_orfao_1'),
+  'pagamento_sem_etiqueta high');
+SELECT pg_temp.confere('pagamento do assinante que não é fatura continua órfão', (SELECT event_type || ' ' || severity || ' ' || deep_link FROM admin_notifications WHERE entity_id = 'pi_orfao_2'),
+  'pagamento_sem_etiqueta high /admin/orphans');
+
 \echo '--- 10. Desligado = exatamente o preço de antes'
 SELECT public.admin_bora_mais_configurar(false, NULL) IS NOT NULL AS desligado;
 UPDATE bora_mais_assinaturas SET estado = 'anulada' WHERE estado = 'por_pagar';

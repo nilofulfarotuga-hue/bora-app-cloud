@@ -1,7 +1,7 @@
 // deno test supabase/functions/bora-mais/logica_test.ts
 // deno-lint-ignore-file no-explicit-any
 import { assertEquals } from 'https://deno.land/std@0.224.0/assert/mod.ts';
-import { dadosParaBase, decidirSessao, paramsCheckout, planoValido, urlComEstado } from './logica.ts';
+import { dadosParaBase, decidirSessao, paramsCheckout, planoValido, reembolsadoDaFatura, urlComEstado } from './logica.ts';
 
 Deno.test('sessão antiga paga (app perdeu o regresso): sincroniza, nunca anula', () => {
   assertEquals(
@@ -89,4 +89,22 @@ Deno.test('só faturas pagas e com valor entram', () => {
   assertEquals(d.faturas.length, 1);
   assertEquals(d.faturas[0], { id: 'in_1', valor_cents: 499, periodo_inicio: 1, periodo_fim: 2, pago_em: 5 });
   assertEquals(d.stripe_checkout_session_id, 'cs_1');
+});
+
+Deno.test('revisão 07/12: reembolso e disputa perdida abatem à fatura, nunca acima do pago', () => {
+  const base = { id: 'in_1', status: 'paid', amount_paid: 499 };
+  assertEquals(reembolsadoDaFatura(base), null); // cobrança não expandida: a base não mexe
+  assertEquals(reembolsadoDaFatura({ ...base, charge: 'ch_1' }), null);
+  assertEquals(reembolsadoDaFatura({ ...base, charge: { amount_refunded: 0, dispute: null } }), 0);
+  assertEquals(reembolsadoDaFatura({ ...base, charge: { amount_refunded: 200 } }), 200);
+  assertEquals(reembolsadoDaFatura({ ...base, charge: { amount_refunded: 0, dispute: { status: 'lost', amount: 499 } } }), 499);
+  assertEquals(reembolsadoDaFatura({ ...base, charge: { amount_refunded: 0, dispute: { status: 'won', amount: 499 } } }), 0);
+  assertEquals(reembolsadoDaFatura({ ...base, charge: { amount_refunded: 499, dispute: { status: 'lost', amount: 499 } } }), 499);
+  const d = dadosParaBase({ id: 'sub_1', status: 'active' }, 'empresa', [
+    { ...base, charge: { amount_refunded: 499 } },
+    { id: 'in_2', status: 'paid', amount_paid: 499, charge: 'ch_2' },
+  ]);
+  const f = d.faturas as any[];
+  assertEquals(f[0].reembolsado_cents, 499);
+  assertEquals('reembolsado_cents' in f[1], false);
 });

@@ -1,3 +1,6 @@
+-- ⚠️ NÃO CORRER EM PRODUÇÃO (aviso da sessão B, 07/12/2026): este script faz DROP/CREATE POLICY dentro de uma
+-- transação. Isso tranca orders/products/restaurants/drivers até ao fim. Uma prova igual trancou estas tabelas
+-- ~3,5 min a 07/12 (05:58–06:01 UTC) quando o MCP caiu a meio. Usar prova_bloco2_sem_trancas.sql (só leitura).
 -- Prova do Bloco 2 (servidor-leve-2026-12-07): corre a proposta PROPOSTA_20261207_servidor_leve_b2_rls_juntar_regras.sql DENTRO de uma transação
 -- que acaba sempre em RAISE EXCEPTION (= ROLLBACK). Nada fica aplicado. A mensagem do erro traz
 -- as contagens antes/depois para cliente, estafeta Valdemir, parceiro e anónimo. Correr pelo MCP

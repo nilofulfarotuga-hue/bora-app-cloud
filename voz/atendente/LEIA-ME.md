@@ -43,6 +43,33 @@ servidores da Zadarma (`identify` com sip, sipurifr, sipde e sipuriny.zadarma.co
 No telemóvel da Bora: `**21*<número Zadarma sem espaços e com 00351>#` e chamar.
 Para desligar o desvio: `##21#` (ou `##002#` para todos os desvios).
 
+## Chamadas de SAÍDA (07/12/2026, missão hermes-vps-e-voz-saida)
+
+A Bora também liga: loja parceira com pedido por aceitar há 5 min, restaurante com reserva sem resposta
+há 15 min, entregadores um a um quando falta entregador há 5 min (cron `voz-saida-regras` no banco), o
+Hermes (`voz_ligar` pela hermes-porta, op `rpc`) e o painel (botão "Ligar").
+
+```
+voz_ligar(p_numero, p_motivo, p_pedido_id…) --fila voz_chamadas_saida--> central (vigia de 15 em 15 s,
+  Edge voz-ferramentas op saida_proxima) --AMI 127.0.0.1:5038 Originate--> PJSIP/<número>@zadarma-saida
+  --atende--> dialplan saida-bora --AudioSocket--> central: "Olá, fala a assistente virtual da Bora.
+  A chamada é gravada. <motivo>" -> mesma conversa (voz-cerebro) -> chamadas_voz direcao='saida'
+```
+
+Limites (dentro da `voz_ligar`): só lojas/restaurantes parceiros, entregadores aprovados e os números da
+Bora em `voz_saida_numeros_bora`; nunca o número pessoal do Danilo; 1 chamada por número a cada 10 min;
+08:00–23:30 de Lisboa. Interruptores no painel: `voz_saida_ativa`, `voz_saida_regras_ativas`.
+
+**Ligar a linha de saída** (precisa da conta SIP da Zadarma: my.zadarma.com → Definições SIP; o CallerID
+do SIP tem de ser o número 351308812860): criar `segredos/zadarma` (pasta 700, ficheiro 600, fora do git)
+com `ZADARMA_SIP_USER=...` e `ZADARMA_SIP_SENHA=...`, depois `docker compose up -d --force-recreate asterisk`.
+O `arrancar.sh` junta o `pjsip-saida.conf` e deixa a marca `/var/voz/.saida-ligada`; sem ela a central só
+atende (o log diz "linha de saída da Zadarma por configurar").
+
+Prova sem telefone (canal Local, faz de pessoa com `asterisk/sons/pessoa-teste.wav`): pôr uma linha de
+teste na fila em estado `a_ligar` e, na central,
+`central.ami_originate('Local/pessoa@saida-teste', {'SAIDA_ID': '<id>', 'SAIDA_NUM': '351937501673'})`.
+
 ## Provas
 
 - Texto (sem telefone): `node voz/atendente/simular_texto.mjs <ficheiro-com-a-senha> saida.json` — 10 casos.

@@ -8,6 +8,7 @@ services:
     network_mode: host          # SIP 5060/udp e RTP 10000-10099/udp sem NAT do Docker
     volumes:
       - ./asterisk:/etc/asterisk-bora:ro
+      - ./segredos:/etc/asterisk-bora-segredos:ro   # conta SIP de saída da Zadarma (fora do git; 07/12/2026)
       - voz-chamadores:/var/voz
     env_file: .env
     entrypoint: ["/bin/sh", "/etc/asterisk-bora/arrancar.sh"]

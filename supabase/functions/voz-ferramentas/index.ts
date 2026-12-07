@@ -11,6 +11,8 @@ import { chamadaDoServidor } from "../_shared/chaves.ts";
 //
 // Operações (POST {op, dados}):
 //   ping | config | abrir | fala | fechar | pedidos | loja | livro | escalar | audio_upload
+//   saida_proxima | saida_estado (07/12/2026: chamadas de SAÍDA — a central vai buscar a próxima
+//   chamada da fila voz_chamadas_saida e conta como correu; abrir com saida_id marca a chamada como saída)
 //   limpar_audios (só servidor: cron diário voz-limpar-audios)
 
 const URL_SB = Deno.env.get("SUPABASE_URL")!;
@@ -80,7 +82,7 @@ Deno.serve(async (req: Request) => {
   try {
     switch (op) {
       case "ping":
-        return json({ ok: true, hora: new Date().toISOString(), versao: "v2" });
+        return json({ ok: true, hora: new Date().toISOString(), versao: "v3-saida" });
 
       // Definições + gasto do dia + motor a usar (reserva se o teto do dia passou).
       case "config": {
@@ -103,9 +105,15 @@ Deno.serve(async (req: Request) => {
           p_telefone: tel, p_sip_call_id: txt(d.sip_call_id, 200), p_motor: txt(d.motor, 60), p_teste: !!d.teste,
         });
         if (error) return json({ erro: error.message }, 500);
+        // Chamada de saída: liga a linha da chamada à fila (direcao='saida', motivo) e passa a "em curso".
+        let saida: unknown = null;
+        if (d.saida_id && ab?.chamada_id) {
+          const { data: s } = await sb.rpc("voz_saida_estado", { p_id: txt(d.saida_id, 40), p_estado: "em_curso", p_erro: null, p_chamada_id: ab.chamada_id });
+          saida = s ?? null;
+        }
         const userId = ab?.quem?.user_id ?? null;
         const { data: ped } = await sb.rpc("voz_pedidos_recentes", { p_tel: tel, p_user_id: userId });
-        return json({ ok: true, ...ab, pedidos: ped ?? [] });
+        return json({ ok: true, ...ab, pedidos: ped ?? [], saida });
       }
 
       case "fala": {
@@ -205,6 +213,27 @@ Deno.serve(async (req: Request) => {
         const { data, error } = await sb.storage.from("chamadas-voz").createSignedUploadUrl(caminho);
         if (error) return json({ erro: error.message }, 500);
         return json({ ok: true, caminho, url: data.signedUrl, token: data.token });
+      }
+
+      // Chamadas de saída (07/12/2026): a central reclama a próxima da fila (horário, interruptor e
+      // limites já foram vistos pela voz_ligar; a voz_saida_reclamar volta a ver o horário e o interruptor).
+      case "saida_proxima": {
+        const { data, error } = await sb.rpc("voz_saida_reclamar");
+        if (error) return json({ erro: error.message }, 500);
+        return json(data ?? { ok: true, chamada: null });
+      }
+
+      case "saida_estado": {
+        const estado = txt(d.estado, 20);
+        if (!["a_ligar", "em_curso", "concluida", "sem_resposta", "falhou", "cancelada"].includes(estado)) {
+          return json({ erro: "estado invalido" }, 400);
+        }
+        const { data, error } = await sb.rpc("voz_saida_estado", {
+          p_id: txt(d.id, 40), p_estado: estado, p_erro: d.erro ? txt(d.erro, 500) : null,
+          p_chamada_id: d.chamada_id ? txt(d.chamada_id, 40) : null,
+        });
+        if (error) return json({ erro: error.message }, 500);
+        return json(data);
       }
 
       default:

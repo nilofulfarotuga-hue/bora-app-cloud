@@ -14,6 +14,12 @@
 // 27/11/2026: cada chamada mostra a revisão automática (nota e falhas que o Opus encontrou) e o
 // botão "Lições" abre o que a atendente já aprendeu (admin_voz_licoes_screen.dart).
 // O aviso/push de cada chamada abre /admin/chamadas/<id>. Nada aqui mexe em dinheiro.
+// 07/12/2026 (missão hermes-vps-e-voz-saida): a Bora também LIGA (loja com pedido por aceitar 5 min,
+// reserva sem resposta 15 min, falta de entregador 5 min, Hermes ou à mão). Contratos novos
+// (migração 20261207060000_voz_chamadas_saida.sql):
+//   admin_chamadas_voz_v2(p_estado, p_limite, p_incluir_teste, p_direcao) — lista com direção e motivo
+//   admin_voz_saidas(p_limite)                                         — fila das chamadas feitas
+//   admin_voz_ligar(p_numero, p_motivo, p_teste)                       — ligar à mão (mesmos limites, auditado)
 
 import 'dart:async';
 
@@ -57,6 +63,39 @@ String rotuloPapelChamada(String? p) => switch (p) {
       _ => 'Número desconhecido',
     };
 
+/// Rótulos PT-BR do estado de uma chamada feita pela Bora (fila voz_chamadas_saida).
+String rotuloEstadoSaida(String? e) => switch (e) {
+      'pendente' => 'Na fila',
+      'a_ligar' => 'Tocando',
+      'em_curso' => 'Em conversa',
+      'concluida' => 'Concluída',
+      'sem_resposta' => 'Não atendeu',
+      'falhou' => 'Falhou',
+      'cancelada' => 'Cancelada',
+      _ => e ?? '—',
+    };
+
+/// Porque a Bora ligou (motivo_tipo da fila).
+String rotuloMotivoSaida(String? m) => switch (m) {
+      'loja_por_aceitar' => 'Pedido por aceitar (5 min)',
+      'reserva_sem_resposta' => 'Reserva sem resposta (15 min)',
+      'falta_estafeta' => 'Falta de entregador (5 min)',
+      'teste' => 'Teste',
+      _ => 'À mão / Hermes',
+    };
+
+/// Respostas de recusa da voz_ligar em PT-BR (o servidor devolve um código).
+String explicarRecusaLigar(String? erro) => switch (erro) {
+      'numero_nao_autorizado' => 'Número não autorizado: só lojas/restaurantes parceiros, entregadores aprovados ou números da Bora.',
+      'numero_bloqueado' => 'Este número nunca recebe chamadas da Bora.',
+      'numero_invalido' => 'Número inválido: só números portugueses (celular 9x ou fixo 2x).',
+      'fora_de_horas' => 'Fora do horário: só entre 08:00 e 23:30 (Lisboa).',
+      'limite_10_min' => 'Já houve uma chamada para este número nos últimos 10 minutos.',
+      'saida_desligada' => 'As chamadas de saída estão desligadas nas definições.',
+      'sem_motivo' => 'Escreva o motivo da chamada.',
+      _ => 'Não foi possível pôr a chamada na fila (${erro ?? 'erro'}).',
+    };
+
 Color _corEstado(String? e) => switch (e) {
       'resolvido' => AppColors.primary,
       'escalado' => AppColors.accent,
@@ -90,7 +129,9 @@ class _AdminChamadasVozScreenState extends State<AdminChamadasVozScreen> {
   bool _carregando = true;
   String? _erro;
   String _filtro = ''; // '' = todas · 'escalado' · 'resolvido'
+  String _direcao = ''; // '' = todas · 'entrada' · 'saida'
   bool _comTestes = false;
+  List<Map<String, dynamic>> _saidas = const [];
   RealtimeChannel? _canal;
   Timer? _atraso;
 
@@ -129,17 +170,24 @@ class _AdminChamadasVozScreenState extends State<AdminChamadasVozScreen> {
       _erro = null;
     });
     try {
-      final res = await _sb.rpc('admin_chamadas_voz', params: {
+      final res = await _sb.rpc('admin_chamadas_voz_v2', params: {
         'p_estado': _filtro.isEmpty ? null : _filtro,
         'p_limite': 300,
         'p_incluir_teste': _comTestes,
+        'p_direcao': _direcao.isEmpty ? null : _direcao,
       });
+      final saidas = await _sb.rpc('admin_voz_saidas', params: {'p_limite': 15});
       final defs = await _sb.from('voz_definicoes').select('key,value');
       if (!mounted) return;
       setState(() {
         _lista = (res is List ? res : const [])
             .whereType<Map>()
             .map((e) => Map<String, dynamic>.from(e))
+            .toList();
+        _saidas = (saidas is List ? saidas : const [])
+            .whereType<Map>()
+            .map((e) => Map<String, dynamic>.from(e))
+            .where((e) => _comTestes || e['teste'] != true)
             .toList();
         _defs = {
           for (final r in (defs as List).whereType<Map>()) '${r['key']}': r['value'],
@@ -163,10 +211,11 @@ class _AdminChamadasVozScreenState extends State<AdminChamadasVozScreen> {
   Future<void> _exportarCsv() async {
     String c(Object? v) => '"${(v ?? '').toString().replaceAll('"', '""')}"';
     final linhas = <String>[
-      'id;inicio_lisboa;duracao_s;telefone;quem;nome;estado;etiquetas;resumo;custo_usd;motor;teste',
+      'id;direcao;inicio_lisboa;duracao_s;telefone;quem;nome;estado;etiquetas;resumo;custo_usd;motor;teste',
       for (final i in _lista)
         [
-          i['id'], dataHoraLisboa(i['inicio']), i['duracao_s'], i['telefone'],
+          i['id'], i['direcao'] == 'saida' ? 'feita pela Bora' : 'recebida',
+          dataHoraLisboa(i['inicio']), i['duracao_s'], i['telefone'],
           rotuloPapelChamada(i['papel'] as String?), i['nome_identificado'],
           rotuloEstadoChamada(i['estado'] as String?),
           (i['etiquetas'] is List ? (i['etiquetas'] as List).join(',') : ''),
@@ -192,9 +241,78 @@ class _AdminChamadasVozScreenState extends State<AdminChamadasVozScreen> {
     }
   }
 
+  /// Ligar à mão: põe a chamada na fila pela admin_voz_ligar (mesmos limites da voz_ligar).
+  Future<void> _ligarAMao() async {
+    final numero = TextEditingController();
+    final motivo = TextEditingController(
+        text: 'Tem um pedido à espera na vossa app da Bora. Consegue ver, por favor?');
+    var teste = false;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setD) => AlertDialog(
+          title: const Text('Ligar pela atendente'),
+          content: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              TextField(
+                controller: numero,
+                keyboardType: TextInputType.phone,
+                decoration: const InputDecoration(
+                    labelText: 'Número (loja parceira, entregador ou número da Bora)',
+                    border: OutlineInputBorder()),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: motivo,
+                maxLines: 3,
+                decoration: const InputDecoration(
+                    labelText: 'Motivo (é a primeira coisa que a atendente diz, depois de "fala a Bora")',
+                    border: OutlineInputBorder()),
+              ),
+              CheckboxListTile(
+                value: teste,
+                onChanged: (v) => setD(() => teste = v ?? false),
+                title: const Text('Chamada de teste'),
+                contentPadding: EdgeInsets.zero,
+              ),
+              const Text(
+                  'Só entre 08:00 e 23:30 (Lisboa), no máximo 1 chamada por número a cada 10 minutos.',
+                  style: TextStyle(fontSize: 12, color: Colors.black54)),
+            ]),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
+            FilledButton.icon(
+                onPressed: () => Navigator.pop(ctx, true),
+                icon: const Icon(Icons.call),
+                label: const Text('Ligar')),
+          ],
+        ),
+      ),
+    );
+    final n = numero.text.trim(), m = motivo.text.trim();
+    numero.dispose();
+    motivo.dispose();
+    if (ok != true) return;
+    try {
+      final r = await _sb.rpc('admin_voz_ligar', params: {'p_numero': n, 'p_motivo': m, 'p_teste': teste});
+      final res = r is Map ? Map<String, dynamic>.from(r) : <String, dynamic>{};
+      if (res['ok'] == true) {
+        _aviso('Chamada na fila para ${res['nome'] ?? 'o número'}: a atendente liga em instantes.');
+      } else {
+        _aviso(explicarRecusaLigar(res['erro'] as String?));
+      }
+    } catch (e) {
+      _aviso('Não foi possível ligar: $e');
+    }
+    _carregar();
+  }
+
   @override
   Widget build(BuildContext context) {
     final ativo = _defs['voz_atendente_ativo'] == true;
+    final saidaAtiva = _defs['voz_saida_ativa'] == true;
+    final regrasAtivas = _defs['voz_saida_regras_ativas'] == true;
     final gastoHoje = _lista
         .where((c) {
           final d = DateTime.tryParse('${c['inicio'] ?? ''}');
@@ -219,6 +337,10 @@ class _AdminChamadasVozScreenState extends State<AdminChamadasVozScreen> {
               icon: const Icon(Icons.school),
               onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
                   builder: (_) => const AdminVozLicoesScreen()))),
+          IconButton(
+              tooltip: 'Ligar pela atendente',
+              icon: const Icon(Icons.add_call),
+              onPressed: _ligarAMao),
           IconButton(
               tooltip: 'Exportar CSV',
               icon: const Icon(Icons.download),
@@ -251,6 +373,77 @@ class _AdminChamadasVozScreenState extends State<AdminChamadasVozScreen> {
                 onTap: _defs.isEmpty ? null : _abrirDefinicoes,
               ),
             ),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(children: [
+                      Icon(Icons.call_made, color: saidaAtiva ? AppColors.primary : Colors.grey),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Chamadas feitas pela Bora: ${saidaAtiva ? 'LIGADAS' : 'DESLIGADAS'}'
+                          ' · regras automáticas ${regrasAtivas ? 'ligadas' : 'desligadas'}',
+                          style: const TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                      TextButton.icon(
+                          onPressed: _ligarAMao, icon: const Icon(Icons.add_call), label: const Text('Ligar')),
+                    ]),
+                    const Text(
+                      'A atendente liga para a loja com pedido por aceitar há 5 min, para o restaurante com reserva '
+                      'sem resposta há 15 min e para os entregadores, um a um, quando falta entregador há 5 min. '
+                      'Só parceiros, entregadores aprovados e números da Bora; 1 chamada por número a cada 10 min; '
+                      'das 08:00 às 23:30.',
+                      style: TextStyle(fontSize: 12, color: Colors.black54),
+                    ),
+                    if (_saidas.isEmpty)
+                      const Padding(
+                        padding: EdgeInsets.only(top: 6),
+                        child: Text('Ainda nenhuma chamada feita pela Bora.', style: TextStyle(fontSize: 12)),
+                      ),
+                    for (final s in _saidas.take(8))
+                      ListTile(
+                        dense: true,
+                        contentPadding: EdgeInsets.zero,
+                        leading: const Icon(Icons.call_made, size: 18),
+                        title: Text(
+                          '${s['nome'] ?? s['papel'] ?? '—'} · ${rotuloEstadoSaida(s['estado'] as String?)}'
+                          '${s['teste'] == true ? '  [TESTE]' : ''}',
+                        ),
+                        subtitle: Text(
+                          '${dataHoraLisboa(s['criado_em'])} · ${rotuloMotivoSaida(s['motivo_tipo'] as String?)}'
+                          ' · …${'${s['numero'] ?? ''}'.length > 3 ? '${s['numero']}'.substring('${s['numero']}'.length - 3) : ''}'
+                          '${(s['erro'] ?? '').toString().isNotEmpty ? '\n${s['erro']}' : ''}',
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        onTap: s['chamada_id'] == null
+                            ? null
+                            : () => Navigator.of(context).push(MaterialPageRoute<void>(
+                                builder: (_) => AdminChamadaVozScreen(chamadaId: '${s['chamada_id']}'))),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final f in const [('', 'Recebidas e feitas'), ('entrada', 'Recebidas'), ('saida', 'Feitas pela Bora')])
+                  ChoiceChip(
+                    label: Text(f.$2),
+                    selected: _direcao == f.$1,
+                    onSelected: (_) {
+                      setState(() => _direcao = f.$1);
+                      _carregar();
+                    },
+                  ),
+              ],
+            ),
+            const SizedBox(height: 4),
             Wrap(
               spacing: 8,
               children: [
@@ -306,8 +499,14 @@ class _AdminChamadasVozScreenState extends State<AdminChamadasVozScreen> {
             children: [
               Row(
                 children: [
+                  Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: Icon(c['direcao'] == 'saida' ? Icons.call_made : Icons.call_received,
+                        size: 18, color: c['direcao'] == 'saida' ? Colors.blueGrey : AppColors.primary),
+                  ),
                   Expanded(
                     child: Text(
+                      '${c['direcao'] == 'saida' ? 'Feita pela Bora · ' : ''}'
                       '${rotuloPapelChamada(c['papel'] as String?)}'
                       '${c['nome_identificado'] != null ? ' · ${c['nome_identificado']}' : ''}'
                       '${c['teste'] == true ? '  [TESTE]' : ''}',
@@ -326,6 +525,11 @@ class _AdminChamadasVozScreenState extends State<AdminChamadasVozScreen> {
                   '${c['telefone'] ?? 'sem número'} · ${_usd(c['custo_usd'])}'
                   '${c['tem_audio'] == true ? ' · áudio' : ''}',
                   style: const TextStyle(fontSize: 12, color: Colors.black54)),
+              if (c['direcao'] == 'saida' && (c['motivo'] ?? '').toString().isNotEmpty) ...[
+                const SizedBox(height: 4),
+                Text('Motivo: ${c['motivo']}',
+                    maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12)),
+              ],
               if ((c['resumo'] ?? '').toString().isNotEmpty) ...[
                 const SizedBox(height: 6),
                 Text('${c['resumo']}', maxLines: 3, overflow: TextOverflow.ellipsis),
@@ -585,6 +789,8 @@ class _DefinicoesVozSheet extends StatefulWidget {
 class _DefinicoesVozSheetState extends State<_DefinicoesVozSheet> {
   final _sb = Supabase.instance.client;
   late bool _ativo = widget.defs['voz_atendente_ativo'] == true;
+  late bool _saidaAtiva = widget.defs['voz_saida_ativa'] == true;
+  late bool _regrasAtivas = widget.defs['voz_saida_regras_ativas'] == true;
   late String _voz = '${widget.defs['voz_voz'] ?? 'pt-PT-RaquelNeural'}';
   late final _saudacao = TextEditingController(text: '${widget.defs['voz_saudacao'] ?? ''}');
   late final _motor = TextEditingController(text: '${widget.defs['voz_motor'] ?? ''}');
@@ -609,6 +815,8 @@ class _DefinicoesVozSheetState extends State<_DefinicoesVozSheet> {
     num? n(TextEditingController c) => num.tryParse(c.text.trim().replaceAll(',', '.'));
     final novos = <String, Object>{
       'voz_atendente_ativo': _ativo,
+      if (widget.defs.containsKey('voz_saida_ativa')) 'voz_saida_ativa': _saidaAtiva,
+      if (widget.defs.containsKey('voz_saida_regras_ativas')) 'voz_saida_regras_ativas': _regrasAtivas,
       'voz_voz': _voz,
       'voz_saudacao': _saudacao.text.trim(),
       'voz_motor': _motor.text.trim(),
@@ -653,6 +861,19 @@ class _DefinicoesVozSheetState extends State<_DefinicoesVozSheet> {
               onChanged: (v) => setState(() => _ativo = v),
               title: const Text('Atendente ligado'),
               subtitle: const Text('Desligado: quem liga ouve uma mensagem curta e o e-mail de suporte.'),
+            ),
+            SwitchListTile(
+              value: _saidaAtiva,
+              onChanged: (v) => setState(() => _saidaAtiva = v),
+              title: const Text('Chamadas feitas pela Bora'),
+              subtitle: const Text('Desligado: ninguém é chamado (nem à mão, nem pelas regras, nem pelo Hermes).'),
+            ),
+            SwitchListTile(
+              value: _regrasAtivas,
+              onChanged: _saidaAtiva ? (v) => setState(() => _regrasAtivas = v) : null,
+              title: const Text('Regras automáticas de chamada'),
+              subtitle: const Text('Loja com pedido por aceitar há 5 min, reserva sem resposta há 15 min, '
+                  'falta de entregador há 5 min (liga um a um).'),
             ),
             const SizedBox(height: 8),
             TextField(

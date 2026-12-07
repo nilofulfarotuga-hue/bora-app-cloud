@@ -1,22 +1,7 @@
--- PROPOSTA (NÃO APLICADA) · 07/12/2026 · missão fecho-tudo-2026-12-07 · achado do BLOCO D1.
--- ISTO MEXE EM PAGAMENTO/DINHEIRO (crédito na carteira do estafeta).
---
--- ERRO: admin_mark_receipt_paid (botão "pagar na carteira") e admin_mark_receipt_paid_external
--- (MB WAY / dinheiro / transferência) pagam SEMPRE driver_typed_total_cents (o talão inteiro) e
--- ainda gravam esse valor por cima de reimbursement_amount_cents. Num pedido A DINHEIRO com
--- prémio do check-in o finalizar grava reimbursement_amount_cents = só o custo do prémio (o resto o
--- estafeta já recebeu do cliente em mão). Resultado: o botão pagaria o talão inteiro.
--- Exemplo (simulado, recibo 1c175b3e do pedido e76752b0): talão 25,50 €, prémio 8,61 €.
--- Hoje: crédito 25,50 €. Certo: 8,61 €. Pagaria 16,89 € a mais.
--- Em MB WAY/cartão os dois campos são iguais (prova: todos os pending_admin reais a 07/12 têm
--- reimbursement_amount_cents = driver_typed_total_cents), por isso nada muda nesses pedidos.
--- admin_corrigir_talao já grava os dois campos iguais: continua certo.
---
--- CONSERTO: v_valor := COALESCE(reimbursement_amount_cents, driver_typed_total_cents), a mesma
--- conta de order_driver_reimbursement, admin_pendencias_operacao, extrato_prestador e
--- admin_extrato_dono (estes dois corrigidos em 20261207213018). Resto do corpo igual.
--- Antes (md5 pg_get_functiondef): admin_mark_receipt_paid c149f3a976a393b327c95a94f2b06a25,
--- admin_mark_receipt_paid_external 13a2fd12b41d10626b15bc734a57f4cc.
+-- 07/12/2026 · missão fecho-tudo-2026-12-07 · D1b · autorizo do Danilo 07/12/2026 ("autorizo a correção do pagamento do talão").
+-- admin_mark_receipt_paid e admin_mark_receipt_paid_external passam a pagar
+-- COALESCE(reimbursement_amount_cents, driver_typed_total_cents) em vez do talão inteiro.
+-- Antes (md5 pg_get_functiondef): c149f3a976a393b327c95a94f2b06a25 / 13a2fd12b41d10626b15bc734a57f4cc.
 
 CREATE OR REPLACE FUNCTION public.admin_mark_receipt_paid(p_receipt_id uuid, p_admin_notes text DEFAULT NULL::text)
  RETURNS jsonb

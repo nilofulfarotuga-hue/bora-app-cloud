@@ -64,6 +64,16 @@ MSG_DESLIGADO = ("Olá, ligou para a Bora. De momento não temos atendimento por
 SAUDACAO = ("Olá, está a falar com a assistente virtual da Bora. "
             "A chamada é gravada para qualidade. Em que posso ajudar?")
 NAO_GRAVAR = re.compile(r"n[aã]o (quero|aceito).{0,20}grava|sem grava|n[aã]o grave", re.I)
+# 07/12/2026 (missão hermes-vps-e-voz-saida): chamadas de SAÍDA. A Bora liga e diz logo quem é e porquê.
+SAIDA_ABERTURA = "Olá, fala a assistente virtual da Bora. A chamada é gravada. {motivo}"
+NOTA_SAIDA = ("[Nota da central: esta chamada foi feita PELA Bora (chamada de saída), não foi a pessoa que ligou. "
+              "Liguei para {quem}. Motivo: {motivo} A pessoa já ouviu: «{abertura}». Agora ouves a resposta dela e "
+              "tratas só deste assunto, em frases curtas. Quando ela confirmar que vai ver ou tratar, agradeces e "
+              "despedes-te (termina a chamada). Se não for a pessoa certa ou não puder falar, pedes desculpa e despedes-te.]")
+SAIDA_PAUSA_S = float(_env("VOZ_SAIDA_PAUSA_S", "15"))     # de quanto em quanto tempo se vê a fila de saída
+SAIDA_TOCAR_S = int(_env("VOZ_SAIDA_TOCAR_S", "30"))      # quanto tempo toca antes de desistir
+SAIDA_CALLERID = _env("VOZ_SAIDA_CALLERID", '"Bora" <351308812860>')
+AMI_PORTA = int(_env("VOZ_AMI_PORTA", "5038"))
 # 27/11/2026 (chamada das 12:30: a pessoa disse só "E..." e a atendente respondeu "Ah, certo. Estou a ouvir"):
 # hesitação sozinha não é uma fala. Não responde; junta-a ao que a pessoa disser a seguir.
 HESITACAO = re.compile(
@@ -721,21 +731,30 @@ def chamador_de(uid: str) -> str:
 async def atender(leitor: asyncio.StreamReader, escritor: asyncio.StreamWriter):
     ch = Chamada(leitor, escritor)
     tarefa_ler = asyncio.create_task(ch.ler())
+    saida = None
     try:
         await asyncio.sleep(0.2)  # dá tempo ao pacote UUID
         uid = ch.uuid or str(uuid.uuid4())
         telefone = chamador_de(uid)
+        # Chamada de SAÍDA (o dialplan saida-bora escreve "saida:<id da fila>:<número>").
+        if telefone.startswith("saida:"):
+            _, sid, num = (telefone.split(":", 2) + ["", ""])[:3]
+            saida, telefone = {"id": sid}, num
         cfg = await edge("voz-ferramentas", "config", {})
         defs = cfg.get("definicoes", {})
         voz = defs.get("voz_voz") or "pt-PT-RaquelNeural"
-        if defs.get("voz_atendente_ativo") is not True:
+        if saida is None and defs.get("voz_atendente_ativo") is not True:
             await ch.tocar(await falar_pcm(MSG_DESLIGADO, voz))
             return
         if linhas.locked():
-            await ch.tocar(await falar_pcm(MSG_OCUPADO, voz))
+            if saida is None:
+                await ch.tocar(await falar_pcm(MSG_OCUPADO, voz))
+            else:
+                await edge("voz-ferramentas", "saida_estado", {"id": saida["id"], "estado": "falhou",
+                                                               "erro": "linha ocupada quando atenderam"})
             return
         async with linhas:
-            await conversa(ch, uid, telefone, cfg, voz, defs)
+            await conversa(ch, uid, telefone, cfg, voz, defs, saida)
     except Exception:
         LOG.exception("chamada falhou")
     finally:
@@ -747,14 +766,39 @@ async def atender(leitor: asyncio.StreamReader, escritor: asyncio.StreamWriter):
             pass
 
 
-async def conversa(ch: Chamada, uid: str, telefone: str, cfg: dict, voz: str, defs: dict):
+async def conversa(ch: Chamada, uid: str, telefone: str, cfg: dict, voz: str, defs: dict, saida: dict | None = None):
     # Enquanto a saudação toca, o cérebro põe o prompt na cache do Claude: a 1.ª resposta sai mais cedo.
     asyncio.create_task(edge("voz-cerebro", "aquecer", {}, timeout=20))
-    ab = await edge("voz-ferramentas", "abrir", {"telefone": telefone, "sip_call_id": uid, "motor": cfg.get("motor")})
+    pedido_abrir = {"telefone": telefone, "sip_call_id": uid, "motor": cfg.get("motor")}
+    if saida:
+        pedido_abrir["saida_id"] = saida["id"]
+    ab = await edge("voz-ferramentas", "abrir", pedido_abrir)
     cid, quem, pedidos = ab.get("chamada_id"), ab.get("quem", {}), ab.get("pedidos", [])
     saudacao = defs.get("voz_saudacao") or SAUDACAO
+    nota_saida = ""
+    if saida:
+        info = ab.get("saida") or {}
+        motivo = (info.get("motivo") or "Temos um assunto da Bora para tratar consigo.").strip()
+        saudacao = SAIDA_ABERTURA.format(motivo=motivo)
+        alvo = f"{info.get('papel') or 'contacto'} {info.get('nome') or ''}".strip()
+        nota_saida = NOTA_SAIDA.format(quem=alvo, motivo=motivo, abertura=saudacao)
+        LOG.info("chamada de saída %s atendida (%s)", saida["id"], alvo)
     t_inicio = time.monotonic()
-    await ch.tocar(await falar_pcm(saudacao, voz))
+    if saida:
+        # Numa chamada de saída a Bora fala primeiro: sem voz não há chamada (fica registado, não fica pendurada).
+        try:
+            pcm_abertura = await falar_pcm(saudacao, voz)
+        except Exception as e:  # noqa: BLE001
+            LOG.warning("saída %s sem voz para a abertura: %s", saida["id"], e)
+            await edge("voz-ferramentas", "fechar", {"chamada_id": cid, "estado": "erro", "custo_usd": 0,
+                                                     "resumo": "Chamada de saída atendida mas sem voz (TTS falhou).",
+                                                     "etiquetas": ["sem_voz"]})
+            await edge("voz-ferramentas", "saida_estado", {"id": saida["id"], "estado": "falhou",
+                                                           "erro": f"sem voz: {e}"[:300], "chamada_id": cid})
+            return
+        await ch.tocar(pcm_abertura)
+    else:
+        await ch.tocar(await falar_pcm(saudacao, voz))
     await edge("voz-ferramentas", "fala", {"chamada_id": cid, "quem": "atendente", "texto": saudacao, "ms": 0})
 
     mensagens, falas = [], [{"quem": "atendente", "texto": saudacao}]
@@ -800,6 +844,8 @@ async def conversa(ch: Chamada, uid: str, telefone: str, cfg: dict, voz: str, de
                         if interrompido else texto)
         if t_ponte:
             para_cerebro = f"{para_cerebro}\n{NOTA_PONTE}"
+        if nota_saida and not mensagens:       # 1.ª fala da pessoa numa chamada de saída: o cérebro sabe porquê
+            para_cerebro = f"{nota_saida}\n{para_cerebro}"
         mensagens.append({"role": "user", "content": para_cerebro})
         # O cérebro responde em stream: cada frase completa vai logo para a voz e é dita enquanto
         # ele ainda escreve a seguinte (ou corre uma ferramenta). Sem frases de espera fixas.
@@ -870,6 +916,8 @@ async def conversa(ch: Chamada, uid: str, telefone: str, cfg: dict, voz: str, de
         "resumo": rs.get("resumo"), "etiquetas": rs.get("etiquetas") or [], "custo_usd": round(custo, 5),
         "audio_path": caminho, "primeira_palavra_ms": primeira_ms, "gravacao_consentida": consentiu})
     LOG.info("chamada %s fechada: %.4f USD, escalado=%s", cid, custo, escalado)
+    if saida:
+        await edge("voz-ferramentas", "saida_estado", {"id": saida["id"], "estado": "concluida", "chamada_id": cid})
     # 27/11/2026 ("tem que aprender com os erros"): o Opus revê a chamada e escreve lições para as próximas.
     # Corre em fundo: a linha fica livre para a chamada seguinte.
     if cid:
@@ -888,6 +936,107 @@ async def aprender(cid: str):
                  r.get("licoes_novas"), r.get("licoes_reforcadas") or r.get("erro"))
     except Exception as e:  # noqa: BLE001
         LOG.warning("aprender %s falhou: %s", cid, e)
+
+
+# ─── Chamadas de SAÍDA (07/12/2026) ──────────────────────────────────────────────────────────────────────
+# A fila vive na base (voz_chamadas_saida, porta voz_ligar). A central vê-a de SAIDA_PAUSA_S em SAIDA_PAUSA_S
+# segundos (só com a linha livre e com a linha de saída configurada no Asterisk) e pede ao Asterisk, pela AMI
+# em 127.0.0.1, para ligar. Quando a pessoa atende, o canal entra no dialplan saida-bora e volta à central
+# por AudioSocket como uma chamada normal, mas é a central que fala primeiro.
+def saida_ligada() -> bool:
+    return os.path.exists(os.path.join(PASTA_CHAMADORES, ".saida-ligada"))
+
+
+async def ami_originate(canal: str, variaveis: dict, contexto: str = "saida-bora", exten: str = "s",
+                        tocar_s: int = SAIDA_TOCAR_S) -> tuple[bool, str]:
+    """Pede ao Asterisk para ligar (Originate assíncrono) e espera pela resposta da rede.
+    Devolve (atendeu, motivo). Reason do Asterisk: 4 atendeu, 5 ocupado, 3 sem resposta, 8 congestão, 1 desligou."""
+    r, w = await asyncio.wait_for(asyncio.open_connection("127.0.0.1", AMI_PORTA), 5)
+    aid = uuid.uuid4().hex[:12]
+
+    def acao(**campos):
+        w.write(("".join(f"{k}: {v}\r\n" for k, v in campos.items()) + "\r\n").encode())
+
+    async def bloco(limite: float) -> dict:
+        d = {}
+        while True:
+            linha = (await asyncio.wait_for(r.readline(), limite)).decode(errors="replace").strip()
+            if not linha:
+                if d:
+                    return d
+                continue
+            if ":" in linha:
+                k, v = linha.split(":", 1)
+                d[k.strip()] = v.strip()
+    try:
+        await asyncio.wait_for(r.readline(), 5)                     # "Asterisk Call Manager/..."
+        acao(Action="Login", Username="central", Secret=_env("VOZ_SENHA"), Events="call")
+        await w.drain()
+        resp = await bloco(5)
+        if resp.get("Response") != "Success":
+            return False, f"AMI recusou o login: {resp.get('Message', '')}"
+        vars_txt = ",".join(f"{k}={v}" for k, v in variaveis.items())
+        acao(Action="Originate", ActionID=aid, Channel=canal, Context=contexto, Exten=exten, Priority="1",
+             Timeout=str(tocar_s * 1000), CallerID=SAIDA_CALLERID, Variable=vars_txt, Async="true")
+        await w.drain()
+        fim = time.monotonic() + tocar_s + 20
+        while time.monotonic() < fim:
+            ev = await bloco(max(1.0, fim - time.monotonic()))
+            if ev.get("ActionID") != aid:
+                continue
+            if ev.get("Response") == "Error":
+                return False, f"Originate recusado: {ev.get('Message', '')}"
+            if ev.get("Event") == "OriginateResponse":
+                if ev.get("Response") == "Success":
+                    return True, "atendeu"
+                motivos = {"1": "desligou", "3": "sem resposta", "5": "ocupado", "8": "congestionado/recusado pela rede"}
+                return False, motivos.get(ev.get("Reason", ""), f"falhou (Reason {ev.get('Reason')})")
+        return False, "sem resposta do Asterisk"
+    except asyncio.TimeoutError:
+        return False, "sem resposta do Asterisk (tempo)"
+    finally:
+        try:
+            acao(Action="Logoff")
+            await w.drain()
+            w.close()
+        except Exception:  # noqa: BLE001
+            pass
+
+
+async def ligar_para(ch_saida: dict):
+    """Liga a uma chamada da fila. O resto (conversa, gravação, fecho) acontece no atender()."""
+    sid, num = ch_saida["id"], re.sub(r"\D", "", str(ch_saida.get("numero") or ""))
+    LOG.info("a ligar (saída %s) para %s…%s: %s", sid, num[:3], num[-3:], (ch_saida.get("motivo") or "")[:80])
+    try:
+        atendeu, motivo = await ami_originate(f"PJSIP/{num}@zadarma-saida", {"SAIDA_ID": sid, "SAIDA_NUM": num})
+    except Exception as e:  # noqa: BLE001
+        atendeu, motivo = False, f"erro: {e!r}"[:200]
+    if not atendeu:
+        estado = "sem_resposta" if motivo in ("sem resposta", "ocupado", "desligou") else "falhou"
+        LOG.info("saída %s não atendida: %s", sid, motivo)
+        await edge("voz-ferramentas", "saida_estado", {"id": sid, "estado": estado, "erro": motivo})
+
+
+async def vigia_saida():
+    """Vê a fila de saída. Uma chamada de cada vez e só com a linha livre (a VPS tem 1 CPU)."""
+    avisou = False
+    while True:
+        await asyncio.sleep(SAIDA_PAUSA_S)
+        if not saida_ligada():
+            if not avisou:
+                LOG.info("chamadas de saída: linha de saída da Zadarma por configurar (segredos/zadarma); só atendo")
+                avisou = True
+            continue
+        avisou = False
+        if linhas.locked():
+            continue
+        try:
+            r = await edge("voz-ferramentas", "saida_proxima", {})
+            if r.get("chamada"):
+                await ligar_para(r["chamada"])
+                await asyncio.sleep(5)   # deixa a chamada atendida chegar à central antes de ver a fila outra vez
+        except Exception as e:  # noqa: BLE001
+            LOG.warning("vigia de saída: %s", e)
 
 
 async def vigia_diario():
@@ -924,6 +1073,7 @@ async def principal():
     LOG.info("central à escuta em %s", PORTA)
     asyncio.create_task(vigia_diario())
     asyncio.create_task(aquecer_frases())
+    asyncio.create_task(vigia_saida())
     async with servidor:
         await servidor.serve_forever()
 

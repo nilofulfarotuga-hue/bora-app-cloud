@@ -20,6 +20,9 @@
 /** Valor máximo que esta função cobra de uma vez (50 €), igual ao que a Edge sempre aceitou. */
 export const MAX_CENTS_PESO = 5000;
 
+/** Mínimo que a Stripe aceita cobrar em euros (0,50 €). Abaixo disso a Bora assume. */
+export const MIN_CENTS_CARTAO = 50;
+
 /** O que a Stripe devolve de um PaymentIntent e que o peso usa. */
 export interface PiLido {
   id: string;
@@ -59,7 +62,9 @@ export function acertoDaDiferenca(
   if (metodo === 'cash') return 'dinheiro';
   if (netExtraCents < 0) return 'carteira';
   if (netExtraCents > 0) {
-    return (metodo === 'card' || metodo === 'stripe') && cobrarNoCartaoLigado ? 'cartao_pendente' : 'bora_assume';
+    // 07/12/2026: igual a public._acerto_compra_conta — só de 0,50 € (mínimo da Stripe) a 50 €.
+    const cobravel = netExtraCents >= MIN_CENTS_CARTAO && netExtraCents <= MAX_CENTS_PESO;
+    return (metodo === 'card' || metodo === 'stripe') && cobrarNoCartaoLigado && cobravel ? 'cartao_pendente' : 'bora_assume';
   }
   return 'sem_diferenca';
 }
@@ -124,7 +129,9 @@ export async function cobrarDiferencaNoCartao(stripe: StripePeso, o: {
       confirm: true,
       off_session: true,
       automatic_payment_methods: { enabled: true, allow_redirects: 'never' },
-      description: `Bora — diferença de peso do pedido ${o.orderId.slice(0, 8)}`,
+      // 07/12/2026 (acerto-compra-mercado): cobra-se só o líquido da compra (faltas, substituições,
+      // acrescentados, peso e sacos juntos), não "o peso".
+      description: `Bora — acerto da compra do pedido ${o.orderId.slice(0, 8)}`,
       metadata: { kind: 'peso_variavel', order_id: o.orderId, bora_conta: o.conta, ...(o.metadataExtra ?? {}) },
     }, { idempotencyKey: o.idempotencyKey ?? `peso_${o.orderId}` });
     if (pi.status !== 'succeeded') {

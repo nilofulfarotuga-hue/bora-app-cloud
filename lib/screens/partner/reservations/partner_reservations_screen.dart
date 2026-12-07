@@ -180,7 +180,7 @@ class _PartnerReservationsScreenState extends State<PartnerReservationsScreen>
           e.motivo == MotivoFalhaRecusa.naoInstalada;
       messenger.showSnackBar(SnackBar(
         content: Text(e.toString().replaceFirst('Exception: ', '')),
-        backgroundColor: calmo ? null : context.tema.erroVivo,
+        backgroundColor: calmo ? null : Colors.red,
       ));
     }
   }

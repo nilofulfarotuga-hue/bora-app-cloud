@@ -25,6 +25,9 @@
 --           semana em curso passam a chamar a sobrecarga de 9 (com o bónus).
 --        c) weekly_closeout_compile (comprovativo por email): idem para a semana fechada.
 --      Os textos procurados foram contados na produção a 06/12/2026 (SELECT, 1 vez cada).
+--      07/12/2026: depois do B30 (levantar já) o fim da conta passou a "- v_levantado, 2);";
+--      a troca do net_balance procura agora esse texto e mantém o "- v_levantado" (recontado
+--      na produção a 07/12: todos os textos 1 vez; md5 do corpo vivo 7635b4fe…).
 --
 -- O que NÃO muda: preços, pricing_service, despacho, finalizePurchase, bora_tokens,
 -- stripe-webhook, RLS, ledger_entries (o bónus é um custo da Bora pago pelo acerto, como
@@ -100,8 +103,8 @@ DECLARE
       E'  -- nota-90 B31: bónus das metas da semana (0 com o interruptor desligado e a semana sem metas)\n'
       || E'  v_bonus_meta := public.metas_semana_bonus_estafeta(p_driver_id, v_bounds.week_start);\n\n'
       || '  v_net_balance := ROUND(v_total_earnings - v_total_cash_received',
-      '+ v_tokens_converted_value, 2);',
-      E'+ v_tokens_converted_value\n                       + v_bonus_meta, 2);',
+      '- v_levantado, 2);',
+      E'- v_levantado\n                       + v_bonus_meta, 2);',
       'net_balance, direction, status, pago_loja_na_recolha',
       'net_balance, direction, status, pago_loja_na_recolha, bonus_meta',
       'v_net_balance, v_direction, ''pending'', v_pago_loja',

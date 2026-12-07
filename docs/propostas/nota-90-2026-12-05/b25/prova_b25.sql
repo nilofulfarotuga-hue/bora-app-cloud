@@ -70,6 +70,16 @@ BEGIN
   RAISE NOTICE 'T3 N = % | oferta N = % | B recusa -> % | S = % | favor = %',
     pg_temp.lista('N-norte'), pg_temp.oferta('N-norte'), pg_temp.oferta('N-norte', ARRAY[B]),
     pg_temp.lista('S-sul'), pg_temp.lista('F-favor');
+  -- PRIORIDADE PAGA À FRENTE (Danilo 07/12/2026): o A compra prioridade com tokens e o B
+  -- continua a caminho de casa no sentido do pedido -> a oferta vai primeiro ao A.
+  UPDATE drivers SET priority_until = now() + interval '1 hour' WHERE user_id = A;
+  ASSERT pg_temp.lista('N-norte') = 'Estafeta A > Estafeta B', 'T3 prioridade paga à frente do caminho de casa: ' || pg_temp.lista('N-norte');
+  ASSERT pg_temp.oferta('N-norte') = 'Estafeta A', 'T3 oferta N vai ao A (prioridade paga)';
+  ASSERT pg_temp.oferta('N-norte', ARRAY[A]) = 'Estafeta B', 'T3 A recusa -> B (a caminho de casa) recebe';
+  RAISE NOTICE 'T3 A com prioridade paga e B a caminho de casa: N = % | oferta = %',
+    pg_temp.lista('N-norte'), pg_temp.oferta('N-norte');
+  UPDATE drivers SET priority_until = NULL WHERE user_id = A;
+  ASSERT pg_temp.lista('N-norte') = 'Estafeta B > Estafeta A', 'T3 sem prioridade volta: B primeiro';
 
   -- T4 mesma loja continua acima de tudo: A já leva um pedido da loja L
   INSERT INTO orders (id, status, service_type, restaurant_id, assigned_driver_id, driver_id)

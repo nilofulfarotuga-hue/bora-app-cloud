@@ -20,6 +20,8 @@ BEGIN
 END;
 $function$;
 
+-- compute_driver_settlement: corpo VIVO lido por SELECT a 07/12/2026 depois do B30 (levantar já);
+-- md5(prosrc)=7635b4fee6ecaad2a1941a103000b73f, md5(pg_get_functiondef)=6255d1cc1d49e9498bb3ed10efafca23.
 CREATE OR REPLACE FUNCTION public.compute_driver_settlement(p_driver_id uuid, p_week_start timestamp with time zone DEFAULT NULL::timestamp with time zone, p_persist boolean DEFAULT false)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -43,6 +45,7 @@ DECLARE
   v_tvde_sem_tarifa INT := 0;
   v_cancel_comp NUMERIC := 0;
   v_pago_loja NUMERIC := 0; -- 10/11/2026 pagar-na-loja
+  v_levantado NUMERIC := 0; -- nota-90 B30 (06/12/2026): "Levantar já" desta semana
   v_net_balance NUMERIC := 0;
   v_direction TEXT;
   v_settlement_id UUID;
@@ -129,9 +132,19 @@ BEGIN
     AND created_at >= v_bounds.week_start
     AND created_at <= v_bounds.week_end;
 
+  -- nota-90 B30 (06/12/2026): o que o estafeta já levantou esta semana por "Levantar já"
+  -- (não recusado) sai do acerto. Sem levantamentos é 0 e o acerto fica igual ao de antes.
+  SELECT COALESCE(SUM(l.valor_cents), 0) / 100.0
+    INTO v_levantado
+    FROM public.levantamentos_ja l
+   WHERE l.driver_id = p_driver_id
+     AND l.semana_inicio = v_bounds.week_start
+     AND l.estado <> 'recusado';
+
   v_net_balance := ROUND(v_total_earnings - v_total_cash_received
                        + v_total_reimbursements
-                       + v_tokens_converted_value, 2);
+                       + v_tokens_converted_value
+                       - v_levantado, 2);
   v_direction := CASE
     WHEN v_net_balance > 0 THEN 'bora_pays_driver'
     WHEN v_net_balance < 0 THEN 'driver_pays_bora'
@@ -145,14 +158,14 @@ BEGIN
       total_card_orders, cash_adjustments_due, total_reimbursements,
       tokens_converted_value,
       tvde_rides_count, tvde_earnings, tvde_cash_received,
-      net_balance, direction, status, pago_loja_na_recolha
+      net_balance, direction, status, pago_loja_na_recolha, levantado_ja
     ) VALUES (
       p_driver_id, v_bounds.week_start, v_bounds.week_end,
       v_total_deliveries, v_total_earnings, v_total_cash_received,
       v_total_card_orders, v_cash_adjustments_due, v_total_reimbursements,
       v_tokens_converted_value,
       v_tvde_rides, v_tvde_earnings, v_tvde_cash,
-      v_net_balance, v_direction, 'pending', v_pago_loja
+      v_net_balance, v_direction, 'pending', v_pago_loja, v_levantado
     )
     ON CONFLICT (driver_id, week_start_at) DO UPDATE SET
       total_deliveries       = EXCLUDED.total_deliveries,
@@ -167,7 +180,8 @@ BEGIN
       tvde_cash_received     = EXCLUDED.tvde_cash_received,
       net_balance            = EXCLUDED.net_balance,
       direction              = EXCLUDED.direction,
-      pago_loja_na_recolha   = EXCLUDED.pago_loja_na_recolha
+      pago_loja_na_recolha   = EXCLUDED.pago_loja_na_recolha,
+      levantado_ja           = EXCLUDED.levantado_ja
     WHERE public.driver_weekly_settlements.status NOT IN ('paid','received')
     RETURNING id INTO v_settlement_id;
   END IF;
@@ -189,6 +203,7 @@ BEGIN
     'tvde_cash_received', v_tvde_cash,
     'tvde_sem_dinheiro_em_mao_gravado', v_tvde_sem_tarifa,
     'tvde_cancel_comp', v_cancel_comp,
+    'levantado_ja', v_levantado,
     'net_balance', v_net_balance,
     'direction', v_direction,
     'settlement_id', v_settlement_id,

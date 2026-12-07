@@ -61,7 +61,13 @@ CREATE TABLE public.driver_weekly_settlements (
   payment_reference text, paid_at timestamptz, paid_by uuid, notes text, created_at timestamptz DEFAULT now(),
   tvde_rides_count integer DEFAULT 0, tvde_earnings numeric DEFAULT 0, tvde_cash_received numeric DEFAULT 0,
   total_reimbursements numeric DEFAULT 0, pago_loja_na_recolha numeric DEFAULT 0,
+  levantado_ja numeric NOT NULL DEFAULT 0, -- nota-90 B30 (aplicado em produção a 07/12/2026)
   UNIQUE (driver_id, week_start_at));
+-- nota-90 B30 "Levantar já" (em produção desde 07/12/2026): só as colunas que o corpo vivo de
+-- compute_driver_settlement lê. Na prova fica vazia, logo v_levantado = 0.
+CREATE TABLE public.levantamentos_ja (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(), driver_id uuid NOT NULL, valor_cents integer NOT NULL,
+  semana_inicio timestamptz NOT NULL, estado text NOT NULL DEFAULT 'na_fila');
 
 CREATE OR REPLACE FUNCTION public.is_admin() RETURNS boolean LANGUAGE sql STABLE AS
 $$ SELECT auth.uid() IS NOT NULL AND coalesce(current_setting('prova.admin', true), '') = '1' $$;

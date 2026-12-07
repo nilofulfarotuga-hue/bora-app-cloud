@@ -1,9 +1,10 @@
 == impressões digitais das PROPOSTAs (sha256)
 d5ab48cf944bfa7389914a0b2a46d59f4e88f685251664d55d632206ee1e9515  supabase/migrations/PROPOSTA_20261206_nota90_b25_parte1_caminho_casa.sql
-9a5082437124adec9d76e63cfc791ebced979e047fe110bfaa02c0e9ca5b7a84  supabase/migrations/PROPOSTA_20261206_nota90_b25_parte2_despacho.sql
+d96970641c9df426b91b1b6f412b7e17c0e8354bff0f0c52e4c37f067db43ccd  supabase/migrations/PROPOSTA_20261206_nota90_b25_parte2_despacho.sql
 == linhas de código que começam por apagar/retirar (tem de ser 0)
   PROPOSTA_20261206_nota90_b25_parte1_caminho_casa.sql: 0
   PROPOSTA_20261206_nota90_b25_parte2_despacho.sql: 0
+NOTICE:  database "prova_b25" does not exist, skipping
 == md5 do _dispatch_candidatos_online local (tem de ser igual ao da produção)
 5d8b0f65be3ae5c028b66c30970289d9
 == ANTES (despacho de hoje): pedido para norte
@@ -20,8 +21,9 @@ NOTICE:  relation "estafeta_caminho_casa_user_idx" already exists, skipping
 == valores: caminho_casa_avanco_min_km=1, caminho_casa_desvio_max_km=3, caminho_casa_validade_min=90, caminho_casa_vezes_dia=2
 == afirmações de uma sessão (em ROLLBACK)
 NOTICE:  T0 desligado: lista N = Estafeta A > Estafeta B, marcar = desligado
-NOTICE:  T2 B marcou casa: {"ok": true, "ativo": {"id": "82865f80-2aeb-4d62-9c32-909016308b90", "lat": 40.58, "lng": -7.268, "faltam_min": 90, "valido_ate": "2026-12-07T02:10:07.44515+00:00", "destino_nome": "Casa"}, "ligado": true, "vezes_dia": 2, "restam_hoje": 1, "usadas_hoje": 1, "validade_min": 90, "ultimo_destino": {"lat": 40.58, "lng": -7.268, "nome": "Casa"}}
+NOTICE:  T2 B marcou casa: {"ok": true, "ativo": {"id": "ff8355aa-a9b9-46a7-b2a1-5307040c6f7e", "lat": 40.58, "lng": -7.268, "faltam_min": 90, "valido_ate": "2026-12-07T16:11:03.18864+00:00", "destino_nome": "Casa"}, "ligado": true, "vezes_dia": 2, "restam_hoje": 1, "usadas_hoje": 1, "validade_min": 90, "ultimo_destino": {"lat": 40.58, "lng": -7.268, "nome": "Casa"}}
 NOTICE:  T3 N = Estafeta B > Estafeta A | oferta N = Estafeta B | B recusa -> Estafeta A | S = Estafeta A > Estafeta B | favor = Estafeta B > Estafeta A
+NOTICE:  T3 A com prioridade paga e B a caminho de casa: N = Estafeta A > Estafeta B | oferta = Estafeta A
 NOTICE:  T4 A com pedido da mesma loja: N = Estafeta A > Estafeta B
 NOTICE:  T6 3.ª vez no mesmo dia: {"ok": false, "error": "limite_do_dia", "vezes_dia": 2}
 WARNING:  _caminho_casa_no_sentido(bbbbbbbb-0000-0000-0000-00000000000b, N-norte): invalid input syntax for type numeric: "abc" — segue sem preferência

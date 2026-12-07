@@ -20,6 +20,7 @@ services:
     env_file: .env
     volumes:
       - voz-chamadores:/var/voz:ro
+      - ./segredos-central:/run/segredos:ro   # chave da conta de serviço do Cloud TTS (fora do git; 07/12/2026)
     mem_limit: 220m
 volumes:
   voz-chamadores:

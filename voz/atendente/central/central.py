@@ -253,6 +253,77 @@ async def edge_rapido(texto: str, v: str) -> bytes:
             t.cancel()
 
 
+# ─── Voz principal: Google Cloud Text-to-Speech (07/12/2026, autorização do Danilo 06:16) ────────────────
+# A Gemini TTS ficou sem crédito pré-pago (402) e a Microsoft é lenta demais a partir da VPS: quem ligava não
+# ouvia nada. Passa a ser o Cloud TTS do projeto boraapp-d2bea (faturação Google normal, alerta de orçamento
+# de 10 €/mês), com uma conta de serviço só para o TTS. A chave vive só no ficheiro de segredos da central
+# (VOZ_CLOUD_TTS_CRED, por defeito /run/segredos/google-tts.json, pasta segredos-central/ fora do git).
+# Voz: pt-PT feminina, escolhida UMA vez (Chirp3-HD > Neural2 > Wavenet) e fixa até a central reiniciar,
+# para a pessoa ouvir sempre a mesma mulher. Sem o ficheiro, nada muda (Gemini e Microsoft como antes).
+CLOUD_TTS_CRED = _env("VOZ_CLOUD_TTS_CRED", "/run/segredos/google-tts.json")
+CLOUD_TTS = {"voz": _env("VOZ_CLOUD_TTS_VOZ", ""), "acesso": "", "expira": 0.0, "pausa": 0.0}
+
+
+def cloud_tts_ativo() -> bool:
+    return os.path.isfile(CLOUD_TTS_CRED) and CLOUD_TTS["pausa"] <= time.monotonic()
+
+
+async def cloud_tts_acesso() -> str:
+    """Token OAuth da conta de serviço (JWT assinado aqui; renova 5 min antes de expirar)."""
+    if CLOUD_TTS["acesso"] and CLOUD_TTS["expira"] > time.time() + 300:
+        return CLOUD_TTS["acesso"]
+    from google.auth import crypt, jwt  # carregado só quando é preciso
+    with open(CLOUD_TTS_CRED) as f:
+        info = json.load(f)
+    agora = int(time.time())
+    afirmacao = jwt.encode(crypt.RSASigner.from_service_account_info(info), {
+        "iss": info["client_email"], "aud": info.get("token_uri", "https://oauth2.googleapis.com/token"),
+        "scope": "https://www.googleapis.com/auth/cloud-platform", "iat": agora, "exp": agora + 3600})
+    async with httpx.AsyncClient(timeout=10) as c:
+        r = await c.post(info.get("token_uri", "https://oauth2.googleapis.com/token"), data={
+            "grant_type": "urn:ietf:params:oauth:grant-type:jwt-bearer",
+            "assertion": afirmacao.decode() if isinstance(afirmacao, bytes) else afirmacao})
+    if r.status_code != 200:
+        raise RuntimeError(f"cloud tts token {r.status_code} {r.text[:150]}")
+    j = r.json()
+    CLOUD_TTS["acesso"], CLOUD_TTS["expira"] = j["access_token"], time.time() + int(j.get("expires_in", 3600))
+    return CLOUD_TTS["acesso"]
+
+
+async def cloud_tts_pcm(texto: str) -> bytes:
+    """Cloud TTS pt-PT em LINEAR16 8 kHz (o formato do Asterisk), sempre a mesma voz feminina."""
+    acesso = await cloud_tts_acesso()
+    cab = {"Authorization": f"Bearer {acesso}"}
+    async with httpx.AsyncClient(timeout=httpx.Timeout(6, connect=3)) as c:
+        if not CLOUD_TTS["voz"]:
+            rv = await c.get("https://texttospeech.googleapis.com/v1/voices", params={"languageCode": "pt-PT"}, headers=cab)
+            if rv.status_code != 200:
+                raise RuntimeError(f"cloud tts vozes {rv.status_code} {rv.text[:150]}")
+            fem = [v["name"] for v in rv.json().get("voices", [])
+                   if v.get("ssmlGender") == "FEMALE" and "pt-PT" in (v.get("languageCodes") or [])]
+            pref = ([n for n in fem if "Chirp3-HD" in n] or [n for n in fem if "Neural2" in n]
+                    or [n for n in fem if "Wavenet" in n] or fem)
+            if not pref:
+                raise RuntimeError("cloud tts sem voz feminina pt-PT")
+            CLOUD_TTS["voz"] = pref[0]
+            LOG.info("voz Cloud TTS fixada: %s", CLOUD_TTS["voz"])
+        r = await c.post("https://texttospeech.googleapis.com/v1/text:synthesize", headers=cab, json={
+            "input": {"text": texto},
+            "voice": {"languageCode": "pt-PT", "name": CLOUD_TTS["voz"]},
+            "audioConfig": {"audioEncoding": "LINEAR16", "sampleRateHertz": TAXA}})
+    if r.status_code != 200:
+        raise RuntimeError(f"cloud tts {r.status_code} {r.text[:150]}")
+    if not CLOUD_TTS.get("limpo"):
+        cache_tts.clear()          # 1.ª frase com a voz principal: as guardadas com outra voz saem
+        CLOUD_TTS["limpo"] = True
+        t = asyncio.get_running_loop().create_task(aquecer_frases())   # e voltam já com a voz nova
+        EM_FUNDO.add(t)
+        t.add_done_callback(EM_FUNDO.discard)
+    wav = base64.b64decode(r.json()["audioContent"])
+    with wave.open(io.BytesIO(wav)) as w:
+        return w.readframes(w.getnframes())
+
+
 async def falar_pcm(texto: str, voz: str) -> bytes:
     """Voz: Google TTS se houver chave; senão edge-tts (pt-PT). Cada tentativa tem TTS_TIMEOUT_S no
     máximo (a Microsoft falha ao acaso a partir da VPS e uma falha chegava a custar vários segundos).
@@ -260,13 +331,27 @@ async def falar_pcm(texto: str, voz: str) -> bytes:
     chave = f"{voz}|{texto}"
     if chave in cache_tts:
         return cache_tts[chave]
+    # 07/12/2026: 1.º Cloud TTS (voz principal, sempre a mesma); 2.º Gemini; último recurso Microsoft.
+    if cloud_tts_ativo():
+        for tentativa in (1, 2):
+            try:
+                pcm = await asyncio.wait_for(cloud_tts_pcm(texto), 4 + len(texto) / 60)
+                if len(texto) < 200:
+                    cache_tts[chave] = pcm
+                return pcm
+            except Exception as e:  # noqa: BLE001 — repete uma vez; depois passa à reserva
+                LOG.warning("voz Cloud TTS falhou (tentativa %d): %s", tentativa, repr(e)[:160])
+        CLOUD_TTS["pausa"] = time.monotonic() + 60   # falhou 2 vezes: 1 min na reserva, depois volta a tentar
+    # Com o Cloud TTS como voz principal, o que sai das reservas não fica guardado (a frase seguinte
+    # volta a tentar a voz principal: a pessoa não fica presa a outra voz).
+    guardar = not os.path.isfile(CLOUD_TTS_CRED)
     if _env("VOZ_MOTOR_VOZ") == "google" and _env("GEMINI_TTS_KEY"):
         agora = time.monotonic()
         livres = [m for m in GEMINI_MODELOS if GEMINI_PAUSA.get(m, 0) <= agora]
         for modelo in livres[:3]:
             try:
                 pcm = await asyncio.wait_for(gemini_pcm(texto, modelo), 4 + len(texto) / 40)
-                if len(texto) < 200:
+                if guardar and len(texto) < 200:
                     cache_tts[chave] = pcm
                 return pcm
             except Exception as e:  # noqa: BLE001 — passa logo ao modelo seguinte (mesma voz)
@@ -276,13 +361,13 @@ async def falar_pcm(texto: str, voz: str) -> bytes:
     if _env("GOOGLE_TTS_KEY"):
         try:
             pcm = await google_pcm(texto)
-            if len(texto) < 200:
+            if guardar and len(texto) < 200:
                 cache_tts[chave] = pcm
             return pcm
         except Exception as e:  # noqa: BLE001 — cai para o edge-tts
             LOG.warning("google tts falhou: %s", e)
     pcm = await microsoft_pcm(texto, voz)
-    if len(texto) < 200:
+    if guardar and len(texto) < 200:
         cache_tts[chave] = pcm
     return pcm
 
@@ -576,7 +661,10 @@ async def pipeline_voz(fila_txt: asyncio.Queue, fila_audio: asyncio.Queue, voz: 
                 if not frase.strip():
                     continue                        # era só "Certo.": a ponte já o disse
         primeira = False
-        if f"{voz}|{frase}" in cache_tts or not (_env("VOZ_MOTOR_VOZ") == "google" and _env("GEMINI_TTS_KEY")):
+        # Com o Cloud TTS ligado a frase faz-se inteira (≈0,3-0,6 s) com a voz principal; o fluxo da Gemini
+        # só se usa quando ela é a voz em serviço.
+        if (f"{voz}|{frase}" in cache_tts or cloud_tts_ativo()
+                or not (_env("VOZ_MOTOR_VOZ") == "google" and _env("GEMINI_TTS_KEY"))):
             try:
                 pcm = await falar_pcm(frase, voz)
             except Exception as e:  # noqa: BLE001 — uma frase sem voz não derruba a chamada

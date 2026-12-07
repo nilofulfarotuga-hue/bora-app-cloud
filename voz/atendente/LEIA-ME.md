@@ -70,6 +70,17 @@ Prova sem telefone (canal Local, faz de pessoa com `asterisk/sons/pessoa-teste.w
 teste na fila em estado `a_ligar` e, na central,
 `central.ami_originate('Local/pessoa@saida-teste', {'SAIDA_ID': '<id>', 'SAIDA_NUM': '351937501673'})`.
 
+## Voz principal: Google Cloud Text-to-Speech (07/12/2026, autorização do Danilo 06:16, teto 10 €/mês)
+
+Ordem da voz: **Cloud TTS** (pt-PT feminina, Chirp3-HD > Neural2 > Wavenet, escolhida uma vez e fixa) →
+Gemini TTS (se tiver crédito) → Microsoft (último recurso). Sem chave, fica como antes.
+
+Para ligar: no projeto Google `boraapp-d2bea` ativar a API Cloud Text-to-Speech, alerta de orçamento de
+10 €/mês (50/90/100 % para o e-mail da Bora), conta de serviço só para o TTS e uma chave JSON. A chave vai SÓ
+para `segredos-central/google-tts.json` na VPS (pasta 711; ficheiro `chown 65534:65534` e `chmod 400`, porque
+a central corre como `nobody`). Não é preciso reiniciar: a central vê o ficheiro na frase seguinte. No log
+aparece `voz Cloud TTS fixada: pt-PT-…`. Outra voz: `VOZ_CLOUD_TTS_VOZ=<nome>` no ambiente.
+
 ## Provas
 
 - Texto (sem telefone): `node voz/atendente/simular_texto.mjs <ficheiro-com-a-senha> saida.json` — 10 casos.

@@ -740,6 +740,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Still under review. Try again in a while.',
   'Ainda estamos a confirmar o pagamento. Vê o estado no ecrã da corrida — se o MB Way passou, ela segue sozinha.':
       'We are still confirming the payment. Check the status on the ride screen — if MB Way went through, it continues on its own.',
+  'Ainda estamos a confirmar o teu pagamento. Tenta daqui a um minuto.':
+      'We are still confirming your payment. Try again in a minute.',
   'Ainda estás a tempo — o cancelamento é grátis.':
       'You are still in time — cancelling is free.',
   'Ainda há poucos comentários para fazer um resumo.':
@@ -1268,6 +1270,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Bora+',
   'Bora+ ativo':
       'Bora+ active',
+  'Bora+ cancelado.':
+      'Bora+ cancelled.',
   'Brevemente':
       'Coming soon',
   'Buscar no menu...':
@@ -1422,6 +1426,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Cancel booking',
   'Cancelar reserva?':
       'Cancel booking?',
+  'Cancelas já e não voltamos a tentar cobrar.':
+      'It is cancelled now and we will not try to charge you again.',
   'Cancelas quando quiseres, num toque.':
       'Cancel whenever you like, in one tap.',
   'Cancelas quando quiseres, sem taxa, em Limpeza → O meu plano. Saltar uma limpeza é grátis até 24 h antes.':
@@ -2476,6 +2482,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Address saved',
   'Endereços':
       'Addresses',
+  'Enquanto o pagamento estiver em falta não tens entrega grátis. Voltamos a tentar cobrar nos próximos dias; se não quiseres continuar, cancela aqui.':
+      'While the payment is outstanding you don\'t get free delivery. We will try to charge again over the next few days; if you don\'t want to continue, cancel here.',
   'Entendi':
       'Got it',
   'Entra com a digital ou rosto, sem palavra-passe':
@@ -5934,6 +5942,10 @@ const Map<String, String> kStringsEn = <String, String>{
       'The amount is debited from your Bora wallet (if you don\'t have enough balance, it stays as a debt).',
   'O voto está a demorar a seguir. Verifica a ligação e tenta outra vez.':
       'Your vote is taking a while to send. Check your connection and try again.',
+  'O último pagamento do Bora+ falhou. Cancela-o no Perfil antes de assinar outra vez.':
+      'Your last Bora+ payment failed. Cancel it in your Profile before subscribing again.',
+  'O último pagamento falhou':
+      'Your last payment failed',
   'OK':
       'OK',
   'Obrigado pela avaliação!':

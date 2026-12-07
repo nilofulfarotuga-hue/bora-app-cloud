@@ -108,3 +108,26 @@ export function dadosParaBase(
     faturas: pagas,
   };
 }
+
+/** O que fazer com um 'por_pagar' que já tem sessão de pagamento na Stripe. */
+export type DecisaoSessao =
+  | { acao: 'sincronizar'; subId: string } // foi paga: a subscrição existe → copiar para a base
+  | { acao: 'expirar' } // ainda aberta: fecha-se (checkout.sessions.expire) antes de abrir outra
+  | { acao: 'anular' } // expirou sem ser paga: a linha passa a 'anulada'
+  | { acao: 'erro'; motivo: 'sessao_nao_bate' | 'sessao_sem_assinatura' };
+
+/**
+ * Revisão 07/12 (assinatura órfã): a decisão sobre a sessão antiga, lida na Stripe.
+ * Nunca anula uma linha cuja sessão foi paga ou ainda pode ser paga.
+ */
+export function decidirSessao(sessao: Qualquer, assinaturaId: string): DecisaoSessao {
+  if (!sessao || sessao.metadata?.bora_mais_id !== assinaturaId) {
+    return { acao: 'erro', motivo: 'sessao_nao_bate' };
+  }
+  const sub = typeof sessao.subscription === 'string' ? sessao.subscription : sessao.subscription?.id ?? null;
+  if (sub) return { acao: 'sincronizar', subId: String(sub) };
+  if (sessao.status === 'open') return { acao: 'expirar' };
+  if (sessao.status === 'expired') return { acao: 'anular' };
+  // 'complete' sem subscrição não devia acontecer em modo assinatura: não se mexe em nada.
+  return { acao: 'erro', motivo: 'sessao_sem_assinatura' };
+}

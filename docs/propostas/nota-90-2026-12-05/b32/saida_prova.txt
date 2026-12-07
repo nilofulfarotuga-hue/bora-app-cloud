@@ -1,5 +1,5 @@
 == impressões digitais das PROPOSTAS (sha256)
-241285058ae27c4b07ad2e171ee178275376971db74abc66571a3550d4124106  supabase/migrations/PROPOSTA_20261206_nota90_b32_parte1_bora_mais.sql
+75085930878cee106fbc6941d4a1c99a0739b56d48bcd98af639e3af6ebde228  supabase/migrations/PROPOSTA_20261206_nota90_b32_parte1_bora_mais.sql
 94334a4e705f2f6ce9f523d5dc9da2936576574671c789c8b321a53ea2e514d4  supabase/migrations/PROPOSTA_20261206_nota90_b32_parte2_entrega_gratis.sql
 0516353ccf9a1ddb62914de924034623ccb2ffbf4b497de266716f457d4db18d  supabase/migrations/PROPOSTA_20261206_nota90_b32_parte3_ronda.sql
 == linhas de código que começam por DROP ou ALTER FUNCTION (tem de ser 0)
@@ -137,6 +137,37 @@ parceiro16 {"bag_fee": 0.30, "subtotal": 16.00, "service_fee": 0.80, "delivery_f
   OK      primeiro mês grátis ligado pelo admin: t
   OK      Bruno (nunca teve) ganha 30 dias: 30
   OK      Ana (já teve) não ganha: 0
+--- 9b. Revisão 07/12: pagamento feito no navegador e a app perdeu o regresso (assinatura órfã)
+  OK      sessão gravada não muda o estado: por_pagar
+  OK      Perfil: por confirmar (a app pede confirmar ao abrir): t
+  OK      2.º iniciar com sessão por conferir: recusa: por_conferir
+  OK      a linha paga não foi anulada: por_pagar
+  OK      uma só linha da Carla: 1
+  OK      a ronda vai conferir a sessão da Carla: t
+  OK      sessão paga → ativa: ativa
+  OK      Carla tem a entrega grátis que pagou: 2.50
+  OK      e não abre 2.ª assinatura: ja_assinante
+  OK      Perfil: Bora+ ativo, nada por confirmar: ativa/false
+  OK      sessão expirada → anulada: anulada
+  OK      anulada sai da ronda: f
+  OK      depois de expirar pode abrir outra: por_pagar
+  OK      sem sessão: o iniciar anula e abre outra: 4999
+  OK      linha sem sessão anulada: anulada
+  OK      past_due → falhou: falhou
+  OK      falhou: sem entrega grátis: 0
+  OK      falhou: a Edge Function encontra-a para cancelar: falhou
+  OK      falhou: o Perfil mostra o pagamento em falta: falhou
+  OK      falhou: não abre 2.ª subscrição: pagamento_em_falta
+  OK      falhou: a ronda continua a conferir: t
+  OK      cancelada na Stripe → terminada: terminada
+  OK      depois de cancelar pode voltar a assinar: t
+  OK      fatura da Carla contada uma vez: 1
+  OK      incomplete → continua por pagar: por_pagar
+  OK      incomplete: o iniciar recusa (não abre outra por cima): por_conferir
+  OK      incomplete: a ronda confere: t
+  OK      incomplete_expired → anulada: anulada
+  OK      painel: anulada com subscrição Stripe aparece: t
+  OK      painel: anulada sem Stripe continua fora: f
 --- 10. Desligado = exatamente o preço de antes
   OK      desligado: igual ao de antes das PROPOSTAS (Ana, 16 €): {"bag_fee": 0.30, "subtotal": 16.00, "service_fee": 0.80, "delivery_fee": 2.50, "service_type": "restaurant", "customer_total": 19.60, "driver_earnings": 4.40, "small_order_fee": 0, "platform_commission": 1.60}
   OK      desligado: igual ao de antes (mercado 20 €): {"bag_fee": 0.10, "subtotal": 20.00, "service_fee": 0.99, "delivery_fee": 2.50, "service_type": "storeShopping", "customer_total": 23.59, "driver_earnings": 5.45, "small_order_fee": 0, "platform_commission": 0.99}

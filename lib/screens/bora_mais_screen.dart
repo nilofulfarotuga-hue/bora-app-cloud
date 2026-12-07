@@ -53,6 +53,9 @@ class _BoraMaisScreenState extends State<BoraMaisScreen>
   /// Saiu para o pagamento: ao voltar à app confirma-se na Stripe.
   bool _foiPagar = false;
 
+  /// Já pediu ao servidor para conferir um pagamento aberto (uma vez por ecrã).
+  bool _conferiu = false;
+
   BoraMaisService get _servico => widget.servico ?? BoraMaisService.instance;
 
   @override
@@ -84,6 +87,12 @@ class _BoraMaisScreenState extends State<BoraMaisScreen>
           _estado = e;
           _erro = null;
         });
+      }
+      // Pagou no navegador e a app perdeu o regresso (app morta, ou voltou
+      // pelo site): confere já na Stripe, em vez de oferecer "Assinar" outra vez.
+      if (mounted && e.porConfirmar && !_conferiu && !_aTrabalhar) {
+        _conferiu = true;
+        unawaited(_confirmar());
       }
     } on BoraMaisErro catch (e) {
       if (mounted) setState(() => _erro = e.mensagem);
@@ -129,7 +138,9 @@ class _BoraMaisScreenState extends State<BoraMaisScreen>
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text('Cancelar o Bora+?'.tr),
-        content: Text('Continuas com entrega grátis até {0} e não voltas a pagar.'.trArgs([dataBoraMais(a?.fimPeriodo)])),
+        content: Text(a?.falhou == true
+            ? 'Cancelas já e não voltamos a tentar cobrar.'.tr
+            : 'Continuas com entrega grátis até {0} e não voltas a pagar.'.trArgs([dataBoraMais(a?.fimPeriodo)])),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
@@ -147,7 +158,9 @@ class _BoraMaisScreenState extends State<BoraMaisScreen>
     setState(() => _aTrabalhar = true);
     try {
       final fim = await _servico.cancelar();
-      _aviso('Cancelado. Tens o Bora+ até {0}.'.trArgs([dataBoraMais(fim)]));
+      _aviso(a?.falhou == true
+          ? 'Bora+ cancelado.'.tr
+          : 'Cancelado. Tens o Bora+ até {0}.'.trArgs([dataBoraMais(fim)]));
     } on BoraMaisErro catch (e) {
       _aviso(e.mensagem);
     }
@@ -181,7 +194,9 @@ class _BoraMaisScreenState extends State<BoraMaisScreen>
                 children: [
                   _Vantagens(estado: e),
                   const SizedBox(height: 16),
-                  if (e.assinante)
+                  if (e.assinatura?.falhou == true)
+                    _EmFalta(aTrabalhar: _aTrabalhar, onCancelar: _cancelar)
+                  else if (e.assinante)
                     _Ativo(
                       estado: e,
                       aTrabalhar: _aTrabalhar,
@@ -417,6 +432,49 @@ class _Ativo extends StatelessWidget {
             ),
           ),
         ],
+      ]),
+    );
+  }
+}
+
+/// A última cobrança falhou (a Stripe ainda tenta): sem entrega grátis.
+/// A Stripe volta a tentar cobrar; o cliente pode cancelar aqui. Nunca
+/// lhe aparece "Assinar" por cima de uma subscrição ainda a cobrar.
+class _EmFalta extends StatelessWidget {
+  const _EmFalta({required this.aTrabalhar, required this.onCancelar});
+
+  final bool aTrabalhar;
+  final VoidCallback onCancelar;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tema;
+    return Container(
+      key: const Key('bora_mais_em_falta'),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: t.superficie,
+        borderRadius: BorderRadius.circular(t.raioLg),
+        border: Border.all(color: t.divisor),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('O último pagamento falhou'.tr,
+            style: TextStyle(
+                color: t.texto, fontSize: 18, fontWeight: FontWeight.w800)),
+        const SizedBox(height: 6),
+        Text(
+          'Enquanto o pagamento estiver em falta não tens entrega grátis. Voltamos a tentar cobrar nos próximos dias; se não quiseres continuar, cancela aqui.'.tr,
+          style: TextStyle(color: t.textoSecundario),
+        ),
+        const SizedBox(height: 8),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton(
+            key: const Key('bora_mais_cancelar'),
+            onPressed: aTrabalhar ? null : onCancelar,
+            child: Text('Cancelar Bora+'.tr),
+          ),
+        ),
       ]),
     );
   }

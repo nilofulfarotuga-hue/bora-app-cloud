@@ -1,7 +1,38 @@
 // deno test supabase/functions/bora-mais/logica_test.ts
 // deno-lint-ignore-file no-explicit-any
 import { assertEquals } from 'https://deno.land/std@0.224.0/assert/mod.ts';
-import { dadosParaBase, paramsCheckout, planoValido, urlComEstado } from './logica.ts';
+import { dadosParaBase, decidirSessao, paramsCheckout, planoValido, urlComEstado } from './logica.ts';
+
+Deno.test('sessão antiga paga (app perdeu o regresso): sincroniza, nunca anula', () => {
+  assertEquals(
+    decidirSessao({ status: 'complete', subscription: 'sub_9', metadata: { bora_mais_id: 'a1' } }, 'a1'),
+    { acao: 'sincronizar', subId: 'sub_9' },
+  );
+  assertEquals(
+    decidirSessao({ status: 'complete', subscription: { id: 'sub_9' }, metadata: { bora_mais_id: 'a1' } }, 'a1'),
+    { acao: 'sincronizar', subId: 'sub_9' },
+  );
+});
+
+Deno.test('sessão antiga aberta: expira antes de abrir outra; expirada: anula', () => {
+  assertEquals(decidirSessao({ status: 'open', subscription: null, metadata: { bora_mais_id: 'a1' } }, 'a1'), {
+    acao: 'expirar',
+  });
+  assertEquals(decidirSessao({ status: 'expired', subscription: null, metadata: { bora_mais_id: 'a1' } }, 'a1'), {
+    acao: 'anular',
+  });
+});
+
+Deno.test('sessão de outra assinatura ou completa sem subscrição: não mexe', () => {
+  assertEquals(decidirSessao({ status: 'expired', metadata: { bora_mais_id: 'outra' } }, 'a1'), {
+    acao: 'erro',
+    motivo: 'sessao_nao_bate',
+  });
+  assertEquals(decidirSessao({ status: 'complete', subscription: null, metadata: { bora_mais_id: 'a1' } }, 'a1'), {
+    acao: 'erro',
+    motivo: 'sessao_sem_assinatura',
+  });
+});
 
 Deno.test('plano só mensal ou anual', () => {
   assertEquals(planoValido('mensal'), 'mensal');

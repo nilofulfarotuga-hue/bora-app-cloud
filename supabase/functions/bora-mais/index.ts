@@ -28,7 +28,7 @@ import {
   stripePara,
   stripeParaNovoPagamento,
 } from '../_shared/stripe_contas.ts';
-import { dadosParaBase, paramsCheckout, planoValido } from './logica.ts';
+import { dadosParaBase, decidirSessao, paramsCheckout, planoValido } from './logica.ts';
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
@@ -53,6 +53,80 @@ async function sincronizar(admin: Cliente, linha: Linha, subId: string, sessionI
   });
   if (error) throw new Error(`sincronizar: ${error.message}`);
   return data;
+}
+
+/** Grava na base que a sessão de pagamento expirou sem ser paga ('por_pagar' → 'anulada'). */
+async function anularSessao(admin: Cliente, linha: Linha, sessionId: string) {
+  const { data, error } = await admin.rpc('bora_mais_sincronizar', {
+    p_assinatura: linha.id,
+    p_dados: { status: 'expired', stripe_checkout_session_id: sessionId },
+  });
+  if (error) throw new Error(`anular: ${error.message}`);
+  return data;
+}
+
+/**
+ * Revisão 07/12 (assinatura órfã). Um 'por_pagar' com sessão de pagamento NUNCA é anulado sem
+ * ler a sessão na Stripe:
+ *   - paga (tem subscrição) → sincroniza: o cliente fica com o Bora+ que pagou;
+ *   - aberta → com `expirarAberta` (vai abrir-se outra) expira-a na Stripe primeiro, para não
+ *     poder ser paga depois; se a Stripe recusar porque entretanto foi paga, sincroniza;
+ *   - expirada → anula.
+ * Um 'por_pagar' com subscrição 'incomplete' (cartão a pedir confirmação) é cancelado na Stripe
+ * antes de se abrir outra. Devolve 'sincronizada' | 'anulada' | 'aberta' | 'nada'.
+ */
+async function resolverPorPagar(
+  admin: Cliente,
+  linha: Linha,
+  expirarAberta: boolean,
+  sessionIdPedido?: string | null,
+): Promise<'sincronizada' | 'anulada' | 'aberta' | 'nada'> {
+  if (linha.estado !== 'por_pagar') return 'nada';
+  const stripe = stripePara(contaGravada(linha.stripe_account));
+  if (linha.stripe_subscription_id) {
+    const subId = String(linha.stripe_subscription_id);
+    const r = await sincronizar(admin, linha, subId);
+    if (r?.estado === 'por_pagar' && expirarAberta) {
+      await stripe.subscriptions.cancel(subId);
+      await sincronizar(admin, linha, subId);
+    }
+    return 'sincronizada';
+  }
+  const sessionId = sessionIdPedido || linha.stripe_checkout_session_id || null;
+  if (!sessionId) return 'nada'; // nunca chegou à Stripe: o bora_mais_iniciar anula-a
+  let sessao = await stripe.checkout.sessions.retrieve(String(sessionId));
+  let d = decidirSessao(sessao, String(linha.id));
+  if (d.acao === 'expirar') {
+    if (!expirarAberta) return 'aberta';
+    try {
+      sessao = await stripe.checkout.sessions.expire(String(sessionId));
+    } catch (_) {
+      // Pode ter sido paga no mesmo instante: lê outra vez e decide com o que a Stripe disser.
+      sessao = await stripe.checkout.sessions.retrieve(String(sessionId));
+    }
+    d = decidirSessao(sessao, String(linha.id));
+  }
+  if (d.acao === 'sincronizar') {
+    await sincronizar(admin, linha, d.subId, String(sessionId));
+    return 'sincronizada';
+  }
+  if (d.acao === 'anular') {
+    await anularSessao(admin, linha, String(sessionId));
+    return 'anulada';
+  }
+  if (d.acao === 'expirar') throw new Error('sessao_ainda_aberta');
+  throw new Error(d.motivo);
+}
+
+/** Cancela JÁ uma subscrição com o pagamento em falta e anula as faturas por cobrar. */
+async function cancelarEmFalta(admin: Cliente, linha: Linha) {
+  const subId = String(linha.stripe_subscription_id);
+  const stripe = stripePara(contaGravada(linha.stripe_account));
+  // Sem período pago não há "fim do período" a manter: cancela já, para a Stripe parar de cobrar.
+  await stripe.subscriptions.cancel(subId);
+  const abertas = await stripe.invoices.list({ subscription: subId, status: 'open', limit: 24 });
+  for (const f of abertas.data) await stripe.invoices.voidInvoice(f.id);
+  return sincronizar(admin, linha, subId);
 }
 
 Deno.serve(async (req) => {
@@ -81,7 +155,12 @@ Deno.serve(async (req) => {
     const falhas: string[] = [];
     for (const l of (linhas ?? []) as Linha[]) {
       try {
-        await sincronizar(admin, l, String(l.stripe_subscription_id));
+        if (l.estado === 'por_pagar') {
+          // Pago no navegador sem a app ver: a ronda lê a sessão (não expira as abertas).
+          await resolverPorPagar(admin, l, false);
+        } else {
+          await sincronizar(admin, l, String(l.stripe_subscription_id));
+        }
         ok++;
       } catch (e) {
         falhas.push(`${l.id}: ${e instanceof Error ? e.message : String(e)}`);
@@ -110,9 +189,20 @@ Deno.serve(async (req) => {
       const plano = planoValido(corpo?.plano);
       if (!plano) return json({ error: 'plano_invalido' }, 400);
 
-      // Se já há uma assinatura com Stripe, primeiro põe a base em dia (pode ter acabado).
-      const atual = await daPessoa();
-      if (atual?.stripe_subscription_id) await sincronizar(admin, atual, String(atual.stripe_subscription_id));
+      // Primeiro põe a base em dia com a Stripe (revisão 07/12, assinatura órfã):
+      //   - com subscrição: sincroniza (pode ter acabado, renovado ou falhado);
+      //   - 'por_pagar' com sessão: lê a sessão; paga → sincroniza (e o iniciar responde
+      //     'ja_assinante'); aberta → expira-a antes de abrir outra; expirada → anula.
+      let atual = await daPessoa();
+      if (atual?.estado === 'por_pagar') {
+        await resolverPorPagar(admin, atual, true);
+        atual = await daPessoa();
+      } else if (atual?.stripe_subscription_id) {
+        await sincronizar(admin, atual, String(atual.stripe_subscription_id));
+        atual = await daPessoa();
+      }
+      // Pagamento em falta: a Stripe ainda tenta cobrar a primeira. Nunca se abre uma segunda.
+      if (atual?.estado === 'falhou') return json({ error: 'pagamento_em_falta' }, 409);
 
       const { data: ini, error: iniErr } = await admin.rpc('bora_mais_iniciar', {
         p_user: user.id,
@@ -148,23 +238,27 @@ Deno.serve(async (req) => {
     if (acao === 'confirmar') {
       const a = await daPessoa();
       if (!a) return json({ estado: null });
-      let subId: string | null = a.stripe_subscription_id ?? null;
+      if (a.stripe_subscription_id) return json(await sincronizar(admin, a, String(a.stripe_subscription_id)));
       const sessionId: string | null = (typeof corpo?.session_id === 'string' && corpo.session_id) ||
         a.stripe_checkout_session_id || null;
-      if (!subId && sessionId) {
-        const stripe = stripePara(contaGravada(a.stripe_account));
-        const sessao = await stripe.checkout.sessions.retrieve(sessionId);
-        // A sessão tem de ser DESTA assinatura (nunca a de outra pessoa).
-        if (sessao.metadata?.bora_mais_id !== a.id) return json({ error: 'sessao_nao_bate' }, 409);
-        subId = typeof sessao.subscription === 'string' ? sessao.subscription : sessao.subscription?.id ?? null;
-      }
-      if (!subId) return json({ estado: a.estado, por_pagar: true });
-      return json(await sincronizar(admin, a, subId, sessionId));
+      if (!sessionId) return json({ estado: a.estado, por_pagar: true });
+      const stripe = stripePara(contaGravada(a.stripe_account));
+      const d = decidirSessao(await stripe.checkout.sessions.retrieve(sessionId), String(a.id));
+      // A sessão tem de ser DESTA assinatura (nunca a de outra pessoa).
+      if (d.acao === 'erro') return json({ error: d.motivo }, 409);
+      if (d.acao === 'sincronizar') return json(await sincronizar(admin, a, d.subId, sessionId));
+      if (d.acao === 'anular') return json(await anularSessao(admin, a, sessionId));
+      return json({ estado: a.estado, por_pagar: true }); // ainda aberta: o cliente pode estar a pagar
     }
 
     if (acao === 'cancelar') {
       const a = await daPessoa();
       if (!a?.stripe_subscription_id) return json({ error: 'sem_assinatura' }, 409);
+      if (a.estado === 'falhou') {
+        // Pagamento em falta (past_due): cancela já e anula as faturas por cobrar.
+        const r = await cancelarEmFalta(admin, a);
+        return json({ estado: r?.estado, fim_periodo: r?.fim_periodo });
+      }
       const stripe = stripePara(contaGravada(a.stripe_account));
       // Cancela no FIM do período já pago: o cliente mantém o Bora+ até lá (como Glovo Prime/Uber One).
       await stripe.subscriptions.update(String(a.stripe_subscription_id), { cancel_at_period_end: true });

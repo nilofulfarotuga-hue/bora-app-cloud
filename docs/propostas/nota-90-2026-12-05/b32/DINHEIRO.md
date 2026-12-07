@@ -78,6 +78,39 @@ isso a mesma base nunca sai duas vezes. O desconto sai de `delivery_fee`, de `cu
   saldo 4,99 − 0,93 − 5,00 = **−0,94 €**.
 - Anual vs mensal: 12 × 4,99 = 59,88; 59,88 − 49,99 = **9,89 €** de poupança (selo no ecrã).
 
+### 6. Revisão 07/12: nunca cobrar sem dar o Bora+ (assinatura órfã)
+
+O caso: o cliente paga 4,99 € no navegador e a app perde o regresso (app morta, ou volta pelo
+site). Antes, ao tocar outra vez em "Assinar", o `bora_mais_iniciar` anulava a linha paga e abria
+outra sessão: a subscrição paga ficava presa a uma linha `anulada` que a ronda não conferia e o
+painel escondia → 4,99 € por mês sem entrega grátis. Agora:
+
+- **A base**: o `bora_mais_iniciar` só anula um `por_pagar` que nunca chegou à Stripe (sem sessão
+  nem subscrição). Com sessão ou subscrição por conferir recusa `por_conferir`; com `falhou`
+  recusa `pagamento_em_falta`. Prova 9b: a Carla paga (sessão `cs_carla_1`) → o 2.º iniciar
+  recusa, a linha continua `por_pagar`, só há 1 linha dela, a ronda apanha-a; a sessão paga
+  sincroniza → `ativa`, desconto 2,50 €, 3.º iniciar `ja_assinante`.
+- **A Edge Function** (`assinar`): lê a sessão antiga na Stripe antes de abrir outra. Paga →
+  sincroniza (o cliente fica com o que pagou, sem 2.ª cobrança). Aberta → `checkout.sessions.expire`
+  primeiro (deixa de poder ser paga); se a Stripe recusar porque foi paga nesse instante, lê outra
+  vez e sincroniza. Expirada → anula (`bora_mais_sincronizar` com `status: 'expired'`).
+  Subscrição `incomplete` (cartão a pedir confirmação) → cancelada na Stripe antes de abrir outra.
+- **A ronda** (`bora_mais_por_conferir`): passa a incluir os `por_pagar` com sessão ou subscrição
+  (pago sem a app ver → sincroniza na hora seguinte; expirado → anula) e os `falhou` sempre.
+- **A app**: `bora_mais_estado` devolve `por_confirmar`; o Perfil › Bora+ chama `confirmar` ao
+  abrir em vez de mostrar "Assinar". `falhou` aparece como "O último pagamento falhou" com
+  "Cancelar Bora+" (e sem botão de assinar).
+- **Pagamento em falta** (`past_due`): `daPessoa` e `cancelar` aceitam `falhou`. Cancelar = cancela
+  JÁ na Stripe (não há período pago a manter) e anula as faturas abertas (`invoices.voidInvoice`):
+  a Stripe deixa de tentar cobrar. `assinar` com `falhou` responde `pagamento_em_falta` (nunca uma
+  2.ª subscrição enquanto a 1.ª ainda cobra). Prova 9b: `past_due` → `falhou`, desconto 0,
+  iniciar recusa, ronda confere; `canceled` → `terminada` e pode voltar a assinar.
+- **O painel**: uma linha `anulada` que tenha subscrição na Stripe aparece sempre na lista (e no CSV).
+
+Contas: quem paga 4,99 € tem a entrega grátis (2,50 € por pedido ≥ 15 €) desde a ronda seguinte ou
+do momento em que abre o Perfil; nenhuma pessoa tem duas subscrições a cobrar ao mesmo tempo; a
+fatura `in_carla_1` conta 1 vez.
+
 ## Onde o dinheiro passa (e o que não muda)
 
 - **Cobrança**: Stripe Checkout em modo assinatura, na conta escolhida por

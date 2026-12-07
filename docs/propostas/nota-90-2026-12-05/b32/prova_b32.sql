@@ -191,6 +191,82 @@ SELECT pg_temp.confere('primeiro mês grátis ligado pelo admin', (public.admin_
 SELECT pg_temp.confere('Bruno (nunca teve) ganha 30 dias', (public.bora_mais_iniciar('b0000000-0000-0000-0000-00000000000b', 'mensal')->>'dias_gratis')::int, 30);
 SELECT pg_temp.confere('Ana (já teve) não ganha', (public.bora_mais_iniciar('a0000000-0000-0000-0000-00000000000a', 'mensal')->>'dias_gratis')::int, 0);
 
+\echo '--- 9b. Revisão 07/12: pagamento feito no navegador e a app perdeu o regresso (assinatura órfã)'
+-- Carla abre o pagamento (a Edge Function grava a sessão da Stripe na linha) e paga no site;
+-- a app morre. Ao voltar ao Perfil toca outra vez em "Assinar".
+CREATE TEMP TABLE prova_carla AS
+  SELECT (public.bora_mais_iniciar('c0000000-0000-0000-0000-00000000000c', 'mensal')->>'id')::uuid AS id;
+SELECT public.bora_mais_sincronizar((SELECT id FROM prova_carla),
+  '{"stripe_account":"empresa","stripe_customer_id":"cus_carla","stripe_checkout_session_id":"cs_carla_1"}'::jsonb) IS NOT NULL AS sessao_gravada;
+SELECT pg_temp.confere('sessão gravada não muda o estado', (SELECT estado FROM bora_mais_assinaturas WHERE id = (SELECT id FROM prova_carla)), 'por_pagar');
+SELECT pg_temp.como('c0000000-0000-0000-0000-00000000000c');
+SELECT pg_temp.confere('Perfil: por confirmar (a app pede confirmar ao abrir)', (public.bora_mais_estado()->>'por_confirmar')::boolean, true);
+-- Sem a Edge Function ler a sessão, a base NUNCA anula a linha nem abre outra.
+SELECT pg_temp.confere('2.º iniciar com sessão por conferir: recusa', public.bora_mais_iniciar('c0000000-0000-0000-0000-00000000000c', 'mensal')->>'erro', 'por_conferir');
+SELECT pg_temp.confere('a linha paga não foi anulada', (SELECT estado FROM bora_mais_assinaturas WHERE id = (SELECT id FROM prova_carla)), 'por_pagar');
+SELECT pg_temp.confere('uma só linha da Carla', (SELECT count(*) FROM bora_mais_assinaturas WHERE user_id = 'c0000000-0000-0000-0000-00000000000c')::int, 1);
+SELECT pg_temp.confere('a ronda vai conferir a sessão da Carla',
+  EXISTS (SELECT 1 FROM public.bora_mais_por_conferir(1000) WHERE id = (SELECT id FROM prova_carla)), true);
+-- A Edge Function (ou a ronda) lê a sessão: paga, subscrição sub_carla ativa, fatura 4,99 €.
+SELECT pg_temp.confere('sessão paga → ativa', public.bora_mais_sincronizar((SELECT id FROM prova_carla), jsonb_build_object(
+  'stripe_subscription_id', 'sub_carla', 'stripe_checkout_session_id', 'cs_carla_1', 'status', 'active',
+  'current_period_start', extract(epoch FROM now())::bigint,
+  'current_period_end', extract(epoch FROM now() + interval '1 month')::bigint,
+  'faturas', jsonb_build_array(jsonb_build_object('id', 'in_carla_1', 'valor_cents', 499))))->>'estado', 'ativa');
+SELECT pg_temp.confere('Carla tem a entrega grátis que pagou',
+  public.bora_mais_desconto_entrega('c0000000-0000-0000-0000-00000000000c', 2.50, 16.00, 3, 'restaurant', false), 2.50::numeric);
+SELECT pg_temp.confere('e não abre 2.ª assinatura', public.bora_mais_iniciar('c0000000-0000-0000-0000-00000000000c', 'mensal')->>'erro', 'ja_assinante');
+SELECT pg_temp.confere('Perfil: Bora+ ativo, nada por confirmar',
+  (public.bora_mais_estado()->'assinatura'->>'estado') || '/' || (public.bora_mais_estado()->>'por_confirmar'), 'ativa/false');
+
+-- Dora abre o pagamento e desiste: a sessão expira (lida na Stripe, ou expirada pela Edge
+-- Function antes de abrir outra) e só então a linha é anulada.
+CREATE TEMP TABLE prova_dora AS
+  SELECT (public.bora_mais_iniciar('e0000000-0000-0000-0000-00000000000e', 'mensal')->>'id')::uuid AS id;
+SELECT public.bora_mais_sincronizar((SELECT id FROM prova_dora), '{"stripe_checkout_session_id":"cs_dora_1"}'::jsonb) IS NOT NULL AS sessao_gravada;
+SELECT pg_temp.confere('sessão expirada → anulada', public.bora_mais_sincronizar((SELECT id FROM prova_dora),
+  '{"status":"expired","stripe_checkout_session_id":"cs_dora_1"}'::jsonb)->>'estado', 'anulada');
+SELECT pg_temp.confere('anulada sai da ronda', EXISTS (SELECT 1 FROM public.bora_mais_por_conferir(1000) WHERE id = (SELECT id FROM prova_dora)), false);
+CREATE TEMP TABLE prova_dora2 AS
+  SELECT (public.bora_mais_iniciar('e0000000-0000-0000-0000-00000000000e', 'mensal')->>'id')::uuid AS id;
+SELECT pg_temp.confere('depois de expirar pode abrir outra', (SELECT estado FROM bora_mais_assinaturas WHERE id = (SELECT id FROM prova_dora2)), 'por_pagar');
+-- Uma linha que nunca chegou à Stripe (sem sessão) continua a ser anulada pelo iniciar.
+SELECT pg_temp.confere('sem sessão: o iniciar anula e abre outra', (public.bora_mais_iniciar('e0000000-0000-0000-0000-00000000000e', 'anual')->>'preco_cents')::int, 4999);
+SELECT pg_temp.confere('linha sem sessão anulada', (SELECT estado FROM bora_mais_assinaturas WHERE id = (SELECT id FROM prova_dora2)), 'anulada');
+
+-- Pagamento em falta (past_due): a Stripe continua a tentar cobrar a subscrição da Carla.
+SELECT pg_temp.confere('past_due → falhou', public.bora_mais_sincronizar((SELECT id FROM prova_carla),
+  '{"status":"past_due"}'::jsonb)->>'estado', 'falhou');
+SELECT pg_temp.confere('falhou: sem entrega grátis',
+  public.bora_mais_desconto_entrega('c0000000-0000-0000-0000-00000000000c', 2.50, 16.00, 3, 'restaurant', false), 0::numeric);
+SELECT pg_temp.confere('falhou: a Edge Function encontra-a para cancelar',
+  public.bora_mais_da_pessoa('c0000000-0000-0000-0000-00000000000c')->>'estado', 'falhou');
+SELECT pg_temp.confere('falhou: o Perfil mostra o pagamento em falta', public.bora_mais_estado()->'assinatura'->>'estado', 'falhou');
+SELECT pg_temp.confere('falhou: não abre 2.ª subscrição', public.bora_mais_iniciar('c0000000-0000-0000-0000-00000000000c', 'mensal')->>'erro', 'pagamento_em_falta');
+SELECT pg_temp.confere('falhou: a ronda continua a conferir',
+  EXISTS (SELECT 1 FROM public.bora_mais_por_conferir(1000) WHERE id = (SELECT id FROM prova_carla)), true);
+-- A Carla cancela (a Edge Function cancela já na Stripe e anula as faturas por cobrar).
+SELECT pg_temp.confere('cancelada na Stripe → terminada', public.bora_mais_sincronizar((SELECT id FROM prova_carla),
+  '{"status":"canceled"}'::jsonb)->>'estado', 'terminada');
+SELECT pg_temp.confere('depois de cancelar pode voltar a assinar', (public.bora_mais_iniciar('c0000000-0000-0000-0000-00000000000c', 'mensal')->>'ok')::boolean, true);
+SELECT pg_temp.confere('fatura da Carla contada uma vez', (SELECT count(*) FROM bora_mais_pagamentos WHERE stripe_invoice_id = 'in_carla_1')::int, 1);
+
+-- Uma subscrição que acabe numa linha 'anulada' (cartão a pedir confirmação, cancelada) aparece no painel.
+CREATE TEMP TABLE prova_eva AS
+  SELECT (public.bora_mais_iniciar('f0000000-0000-0000-0000-00000000000f', 'mensal')->>'id')::uuid AS id;
+SELECT pg_temp.confere('incomplete → continua por pagar', public.bora_mais_sincronizar((SELECT id FROM prova_eva),
+  '{"stripe_subscription_id":"sub_eva","status":"incomplete"}'::jsonb)->>'estado', 'por_pagar');
+SELECT pg_temp.confere('incomplete: o iniciar recusa (não abre outra por cima)', public.bora_mais_iniciar('f0000000-0000-0000-0000-00000000000f', 'mensal')->>'erro', 'por_conferir');
+SELECT pg_temp.confere('incomplete: a ronda confere', EXISTS (SELECT 1 FROM public.bora_mais_por_conferir(1000) WHERE id = (SELECT id FROM prova_eva)), true);
+SELECT pg_temp.confere('incomplete_expired → anulada', public.bora_mais_sincronizar((SELECT id FROM prova_eva),
+  '{"status":"incomplete_expired"}'::jsonb)->>'estado', 'anulada');
+SELECT pg_temp.como('d0000000-0000-0000-0000-00000000000d');
+SELECT set_config('prova.admin', '1', true);
+SELECT pg_temp.confere('painel: anulada com subscrição Stripe aparece',
+  EXISTS (SELECT 1 FROM jsonb_array_elements(public.admin_bora_mais_lista()) l WHERE l->>'stripe_subscription_id' = 'sub_eva'), true);
+SELECT pg_temp.confere('painel: anulada sem Stripe continua fora',
+  EXISTS (SELECT 1 FROM jsonb_array_elements(public.admin_bora_mais_lista()) l WHERE l->>'id' = (SELECT id::text FROM prova_dora)), false);
+
 \echo '--- 10. Desligado = exatamente o preço de antes'
 SELECT public.admin_bora_mais_configurar(false, NULL) IS NOT NULL AS desligado;
 UPDATE bora_mais_assinaturas SET estado = 'anulada' WHERE estado = 'por_pagar';

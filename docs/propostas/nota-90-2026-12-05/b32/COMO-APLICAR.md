@@ -8,7 +8,7 @@ não há REVOKE sobre objetos que já existem, não se muda assinatura nenhuma. 
 ## Ordem e impressões digitais (sha256)
 
 1. `supabase/migrations/PROPOSTA_20261206_nota90_b32_parte1_bora_mais.sql`
-   `241285058ae27c4b07ad2e171ee178275376971db74abc66571a3550d4124106`
+   `75085930878cee106fbc6941d4a1c99a0739b56d48bcd98af639e3af6ebde228`
    Só cria coisas novas (definições, 3 tabelas com RLS, funções). Sozinha não muda preço nenhum.
 2. `supabase/migrations/PROPOSTA_20261206_nota90_b32_parte2_entrega_gratis.sql`
    `94334a4e705f2f6ce9f523d5dc9da2936576574671c789c8b321a53ea2e514d4`
@@ -62,6 +62,10 @@ select public.bora_mais_desconto_entrega(user_id, 2.50, 20, 3, 'restaurant', fal
    `select desconto from bora_mais_beneficios where order_id = '<pedido>';` → 2,50
 4. Cancelar: Perfil › Bora+ › Cancelar Bora+.
    `select estado, cancelar_no_fim, fim_periodo from bora_mais_assinaturas where id = '<id>';` → `a_terminar`, true
+5. Assinatura órfã (revisão 07/12): com outra conta de teste, Assinar, pagar com 4242 e fechar a
+   app ANTES de voltar. Reabrir Perfil › Bora+: tem de aparecer "Bora+ ativo" (a app chama
+   `confirmar`), nunca "Assinar". `select estado, stripe_subscription_id from bora_mais_assinaturas
+   where user_id = '<teste>' order by criada_em;` → uma só linha, `ativa`, com `sub_…`.
 
 ## Prova local
 

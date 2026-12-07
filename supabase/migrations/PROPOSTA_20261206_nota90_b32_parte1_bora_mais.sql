@@ -272,7 +272,14 @@ $fn$;
 
 -- 4. Funções da Edge Function bora-mais (só service_role) --------------------
 -- Cria a assinatura 'por_pagar' com o preço de HOJE (o painel pode mudar o preço; quem já
--- assinou fica com o seu). Anula um 'por_pagar' antigo (checkout abandonado).
+-- assinou fica com o seu).
+-- Revisão 07/12 (assinatura órfã): só anula um 'por_pagar' que NUNCA chegou à Stripe (sem
+-- sessão nem subscrição). Um 'por_pagar' com sessão de pagamento só se fecha depois de a Edge
+-- Function ler a sessão na Stripe: paga → sincroniza; aberta → expira-a; expirada → anula
+-- (bora_mais_sincronizar com status 'expired'). Enquanto houver um assim, recusa 'por_conferir':
+-- nunca se abre uma segunda cobrança por cima de uma que pode já estar paga.
+-- Com o último pagamento em falta ('falhou', a Stripe ainda tenta cobrar) recusa
+-- 'pagamento_em_falta': o cliente atualiza o cartão ou cancela, nunca fica com duas subscrições.
 CREATE OR REPLACE FUNCTION public.bora_mais_iniciar(p_user uuid, p_plano text, p_teste boolean DEFAULT false)
 RETURNS jsonb
 LANGUAGE plpgsql
@@ -295,8 +302,18 @@ BEGIN
               WHERE user_id = p_user AND estado IN ('em_teste', 'ativa', 'a_terminar')) THEN
     RETURN jsonb_build_object('ok', false, 'erro', 'ja_assinante');
   END IF;
+  IF EXISTS (SELECT 1 FROM public.bora_mais_assinaturas
+              WHERE user_id = p_user AND estado = 'falhou') THEN
+    RETURN jsonb_build_object('ok', false, 'erro', 'pagamento_em_falta');
+  END IF;
+  IF EXISTS (SELECT 1 FROM public.bora_mais_assinaturas
+              WHERE user_id = p_user AND estado = 'por_pagar'
+                AND (stripe_checkout_session_id IS NOT NULL OR stripe_subscription_id IS NOT NULL)) THEN
+    RETURN jsonb_build_object('ok', false, 'erro', 'por_conferir');
+  END IF;
   UPDATE public.bora_mais_assinaturas SET estado = 'anulada', atualizada_em = now()
-   WHERE user_id = p_user AND estado = 'por_pagar';
+   WHERE user_id = p_user AND estado = 'por_pagar'
+     AND stripe_checkout_session_id IS NULL AND stripe_subscription_id IS NULL;
   v_preco := CASE p_plano WHEN 'anual' THEN (v_cfg->>'preco_anual_cents')::int
                           ELSE (v_cfg->>'preco_mensal_cents')::int END;
   INSERT INTO public.bora_mais_assinaturas (user_id, plano, preco_cents, teste)
@@ -320,6 +337,8 @@ $fn$;
 --            stripe_checkout_session_id, status, current_period_start, current_period_end
 --            (segundos Unix), cancel_at_period_end, faturas: [{ id, valor_cents,
 --            periodo_inicio, periodo_fim, pago_em }] (só as PAGAS) }
+-- status 'expired' = a SESSÃO de pagamento expirou sem ser paga (lida na Stripe pela Edge
+-- Function, ou expirada por ela antes de abrir outra): um 'por_pagar' passa a 'anulada'.
 CREATE OR REPLACE FUNCTION public.bora_mais_sincronizar(p_assinatura uuid, p_dados jsonb)
 RETURNS jsonb
 LANGUAGE plpgsql
@@ -343,7 +362,7 @@ BEGIN
     WHEN v_status = 'trialing' THEN CASE WHEN v_fim THEN 'a_terminar' ELSE 'em_teste' END
     WHEN v_status = 'active'   THEN CASE WHEN v_fim THEN 'a_terminar' ELSE 'ativa' END
     WHEN v_status IN ('past_due', 'unpaid') THEN 'falhou'
-    WHEN v_status IN ('canceled', 'incomplete_expired') THEN
+    WHEN v_status IN ('canceled', 'incomplete_expired', 'expired') THEN
          CASE WHEN v_a.estado = 'por_pagar' THEN 'anulada' ELSE 'terminada' END
     WHEN v_status = 'incomplete' THEN 'por_pagar'
     ELSE v_a.estado END;
@@ -381,7 +400,8 @@ BEGIN
 END
 $fn$;
 
--- A assinatura de quem pede (para a Edge Function cancelar/confirmar a certa).
+-- A assinatura de quem pede (para a Edge Function cancelar/confirmar a certa). Inclui 'falhou'
+-- (a Stripe ainda tenta cobrar): o cliente tem de a conseguir cancelar.
 CREATE OR REPLACE FUNCTION public.bora_mais_da_pessoa(p_user uuid)
 RETURNS jsonb
 LANGUAGE sql
@@ -390,11 +410,13 @@ SECURITY DEFINER
 SET search_path TO 'public', 'pg_temp'
 AS $fn$
   SELECT to_jsonb(a) FROM public.bora_mais_assinaturas a
-   WHERE a.user_id = p_user AND a.estado IN ('por_pagar', 'em_teste', 'ativa', 'a_terminar')
+   WHERE a.user_id = p_user AND a.estado IN ('por_pagar', 'em_teste', 'ativa', 'a_terminar', 'falhou')
    ORDER BY a.criada_em DESC LIMIT 1
 $fn$;
 
--- Assinaturas que a ronda tem de ir conferir à Stripe (renovação, falha, fim do período).
+-- Assinaturas que a ronda tem de ir conferir à Stripe (renovação, falha, fim do período) e os
+-- 'por_pagar' com sessão de pagamento (pago no navegador e a app perdeu o regresso: a ronda lê a
+-- sessão, sincroniza se foi paga e anula se expirou).
 CREATE OR REPLACE FUNCTION public.bora_mais_por_conferir(p_limite integer DEFAULT 200)
 RETURNS SETOF public.bora_mais_assinaturas
 LANGUAGE sql
@@ -403,10 +425,13 @@ SECURITY DEFINER
 SET search_path TO 'public', 'pg_temp'
 AS $fn$
   SELECT * FROM public.bora_mais_assinaturas
-   WHERE stripe_subscription_id IS NOT NULL
-     AND estado IN ('em_teste', 'ativa', 'a_terminar', 'falhou')
-     AND (fim_periodo IS NULL OR fim_periodo < now() + interval '1 day' OR atualizada_em < now() - interval '1 day')
-   ORDER BY fim_periodo NULLS FIRST
+   WHERE (stripe_subscription_id IS NOT NULL
+          AND estado IN ('em_teste', 'ativa', 'a_terminar', 'falhou')
+          AND (estado = 'falhou' OR fim_periodo IS NULL OR fim_periodo < now() + interval '1 day'
+               OR atualizada_em < now() - interval '1 day'))
+      OR (estado = 'por_pagar'
+          AND (stripe_checkout_session_id IS NOT NULL OR stripe_subscription_id IS NOT NULL))
+   ORDER BY fim_periodo NULLS FIRST, criada_em
    LIMIT GREATEST(1, LEAST(COALESCE(p_limite, 200), 1000))
 $fn$;
 
@@ -424,9 +449,11 @@ DECLARE
   v_a   public.bora_mais_assinaturas;
 BEGIN
   IF v_uid IS NULL THEN RAISE EXCEPTION 'AUTH_REQUIRED'; END IF;
+  -- 'falhou' também aparece (o cliente vê que o pagamento falhou e pode cancelar).
   SELECT * INTO v_a FROM public.bora_mais_assinaturas
-   WHERE user_id = v_uid AND estado IN ('em_teste', 'ativa', 'a_terminar') AND fim_periodo > now()
-   ORDER BY fim_periodo DESC LIMIT 1;
+   WHERE user_id = v_uid
+     AND ((estado IN ('em_teste', 'ativa', 'a_terminar') AND fim_periodo > now()) OR estado = 'falhou')
+   ORDER BY criada_em DESC LIMIT 1;
   RETURN jsonb_build_object(
     'ligado', public.bora_mais_ligado(),
     'preco_mensal_cents', (v_cfg->>'preco_mensal_cents')::int,
@@ -440,6 +467,10 @@ BEGIN
     'assinatura', CASE WHEN v_a.id IS NULL THEN NULL ELSE jsonb_build_object(
         'id', v_a.id, 'plano', v_a.plano, 'estado', v_a.estado, 'preco_cents', v_a.preco_cents,
         'fim_periodo', v_a.fim_periodo, 'cancelar_no_fim', v_a.cancelar_no_fim) END,
+    -- Pagamento aberto no navegador e ainda não conferido: a app pede 'confirmar' ao abrir.
+    'por_confirmar', EXISTS (SELECT 1 FROM public.bora_mais_assinaturas x
+                              WHERE x.user_id = v_uid AND x.estado = 'por_pagar'
+                                AND x.stripe_checkout_session_id IS NOT NULL),
     'poupado', COALESCE((SELECT SUM(desconto) FROM public.bora_mais_beneficios WHERE user_id = v_uid), 0),
     'entregas_gratis', (SELECT count(*) FROM public.bora_mais_beneficios WHERE user_id = v_uid));
 END
@@ -508,7 +539,7 @@ BEGIN
         'poupado', (SELECT COALESCE(SUM(b.desconto), 0) FROM public.bora_mais_beneficios b WHERE b.assinatura_id = a.id)) AS l
         FROM public.bora_mais_assinaturas a
         LEFT JOIN auth.users u ON u.id = a.user_id
-       WHERE a.estado <> 'anulada'
+       WHERE a.estado <> 'anulada' OR a.stripe_subscription_id IS NOT NULL  -- anulada com subscrição Stripe aparece sempre
        ORDER BY a.criada_em DESC
        LIMIT GREATEST(1, LEAST(COALESCE(p_limite, 500), 5000))) s), '[]'::jsonb);
 END

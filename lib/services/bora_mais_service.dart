@@ -20,7 +20,8 @@ typedef ChamarEdgeBoraMais = Future<Map<String, dynamic>> Function(
 class BoraMaisErro implements Exception {
   const BoraMaisErro(this.codigo);
 
-  /// `desligado`, `ja_assinante`, `plano_invalido`, `sem_assinatura`, `rede`…
+  /// `desligado`, `ja_assinante`, `plano_invalido`, `sem_assinatura`,
+  /// `pagamento_em_falta`, `por_conferir`, `rede`…
   final String codigo;
 
   /// A frase para o cliente (PT-PT).
@@ -32,6 +33,10 @@ class BoraMaisErro implements Exception {
         return 'Já tens o Bora+ ativo.'.tr;
       case 'sem_assinatura':
         return 'Não encontrámos uma assinatura para cancelar.'.tr;
+      case 'pagamento_em_falta':
+        return 'O último pagamento do Bora+ falhou. Cancela-o no Perfil antes de assinar outra vez.'.tr;
+      case 'por_conferir':
+        return 'Ainda estamos a confirmar o teu pagamento. Tenta daqui a um minuto.'.tr;
       default:
         return 'Não foi possível falar com o Bora. Tenta outra vez.'.tr;
     }

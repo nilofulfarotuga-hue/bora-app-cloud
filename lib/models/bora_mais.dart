@@ -18,7 +18,9 @@ class BoraMaisAssinatura {
   /// 'mensal' ou 'anual'.
   final String plano;
 
-  /// 'em_teste', 'ativa' ou 'a_terminar' (cancelada, ainda no período pago).
+  /// 'em_teste', 'ativa', 'a_terminar' (cancelada, ainda no período pago) ou
+  /// 'falhou' (a última cobrança falhou e a Stripe ainda tenta: sem entrega
+  /// grátis; o cliente atualiza o cartão ou cancela).
   final String estado;
   final int precoCents;
   final DateTime? fimPeriodo;
@@ -30,6 +32,9 @@ class BoraMaisAssinatura {
   bool get aTerminar => cancelarNoFim || estado == 'a_terminar';
 
   bool get emTeste => estado == 'em_teste';
+
+  /// A última cobrança falhou: não dá entrega grátis, mas pode cancelar-se.
+  bool get falhou => estado == 'falhou';
 
   static BoraMaisAssinatura? fromMap(Object? m) {
     if (m is! Map) return null;
@@ -57,6 +62,7 @@ class BoraMaisEstado {
     this.assinatura,
     this.poupado = 0,
     this.entregasGratis = 0,
+    this.porConfirmar = false,
   });
 
   final bool ligado;
@@ -71,6 +77,11 @@ class BoraMaisEstado {
   final double poupado;
   final int entregasGratis;
 
+  /// Há um pagamento aberto no navegador que ainda não foi conferido na
+  /// Stripe (ex.: a app morreu depois de pagar). O ecrã pede 'confirmar'.
+  final bool porConfirmar;
+
+  /// Tem assinatura (ativa, em teste, a terminar ou com o pagamento em falta).
   bool get assinante => assinatura != null;
 
   /// Quanto se poupa no anual face a 12 meses (para o selo "poupa X").
@@ -90,6 +101,7 @@ class BoraMaisEstado {
       assinatura: BoraMaisAssinatura.fromMap(m['assinatura']),
       poupado: (m['poupado'] as num?)?.toDouble() ?? 0,
       entregasGratis: i('entregas_gratis', 0),
+      porConfirmar: m['por_confirmar'] == true,
     );
   }
 }

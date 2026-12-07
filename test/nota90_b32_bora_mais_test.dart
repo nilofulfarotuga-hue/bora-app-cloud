@@ -217,6 +217,66 @@ void main() {
       expect(find.byKey(const Key('bora_mais_cancelar')), findsNothing);
     });
 
+    // Revisão 07/12 (assinatura órfã): pagou no navegador e a app perdeu o regresso.
+    testWidgets('pagamento por confirmar: ao abrir confere na Stripe e mostra o Bora+ ativo', (t) async {
+      _ecraAlto(t);
+      final f = _Falso({..._estadoServidor(), 'por_confirmar': true});
+      final servico = BoraMaisService(
+        rpc: (fn, p) async => f.estado,
+        edge: (corpo) async {
+          f.chamadas.add(corpo);
+          // O servidor leu a sessão paga e sincronizou.
+          f.estado = _estadoServidor(assinatura: {
+            'id': 'a1', 'plano': 'mensal', 'estado': 'ativa', 'preco_cents': 499,
+            'fim_periodo': '2027-01-06T10:00:00Z', 'cancelar_no_fim': false,
+          });
+          return {'estado': 'ativa'};
+        },
+        lerInterruptor: () async => true,
+      );
+      await t.pumpWidget(_app(BoraMaisScreen(servico: servico, abrirUrl: (_) async => true)));
+      await t.pumpAndSettle();
+      expect(f.chamadas.map((c) => c['acao']), ['confirmar']);
+      expect(find.text('Bora+ ativo'), findsOneWidget);
+      expect(find.byKey(const Key('bora_mais_assinar')), findsNothing);
+    });
+
+    testWidgets('sem nada por confirmar não chama a Stripe ao abrir', (t) async {
+      final f = _Falso(_estadoServidor());
+      await t.pumpWidget(_app(BoraMaisScreen(servico: f.servico(), abrirUrl: (_) async => true)));
+      await t.pumpAndSettle();
+      expect(f.chamadas, isEmpty);
+    });
+
+    testWidgets('pagamento em falta: sem "Assinar", cancela já', (t) async {
+      _ecraAlto(t);
+      final f = _Falso(_estadoServidor(assinatura: {
+        'id': 'a1', 'plano': 'mensal', 'estado': 'falhou', 'preco_cents': 499,
+        'fim_periodo': '2027-01-06T10:00:00Z', 'cancelar_no_fim': false,
+      }));
+      await t.pumpWidget(_app(BoraMaisScreen(servico: f.servico(), abrirUrl: (_) async => true)));
+      await t.pumpAndSettle();
+      expect(find.byKey(const Key('bora_mais_em_falta')), findsOneWidget);
+      expect(find.text('O último pagamento falhou'), findsOneWidget);
+      expect(find.byKey(const Key('bora_mais_assinar')), findsNothing);
+      expect(find.byKey(const Key('bora_mais_ativo')), findsNothing);
+      await t.ensureVisible(find.byKey(const Key('bora_mais_cancelar')));
+      await t.tap(find.byKey(const Key('bora_mais_cancelar')));
+      await t.pumpAndSettle();
+      expect(find.text('Cancelas já e não voltamos a tentar cobrar.'), findsOneWidget);
+      await t.tap(find.byKey(const Key('bora_mais_confirmar_cancelar')));
+      await t.pumpAndSettle();
+      expect(f.chamadas.last['acao'], 'cancelar');
+    });
+
+    test('recusas novas do servidor viram frase em PT-PT com inglês', () {
+      for (final c in ['pagamento_em_falta', 'por_conferir']) {
+        final m = BoraMaisErro(c).mensagem;
+        expect(m, isNot(const BoraMaisErro('rede').mensagem), reason: c);
+        expect(kStringsEn.containsKey(m), isTrue, reason: m);
+      }
+    });
+
     test('todas as frases do ecrã têm inglês', () {
       for (final k in [
         'Bora+', 'Assinar Bora+', 'Cancelar Bora+', 'Bora+ ativo', 'IVA incluído no preço.',
@@ -357,6 +417,32 @@ void main() {
       expect(p1, contains("'preco_mensal_cents', 499"));
       expect(p1, contains("'preco_anual_cents', 4999"));
       expect(p1, contains("'pedido_minimo_cents', 1500"));
+    });
+
+    // Revisão 07/12 (assinatura órfã): pago no navegador, a app perdeu o regresso.
+    test('nunca se anula um "por pagar" que já chegou à Stripe; a ronda confere-o', () {
+      final p1 = File('supabase/migrations/PROPOSTA_20261206_nota90_b32_parte1_bora_mais.sql').readAsStringSync();
+      expect(p1, contains("WHERE user_id = p_user AND estado = 'por_pagar'\n"
+          '     AND stripe_checkout_session_id IS NULL AND stripe_subscription_id IS NULL;'));
+      expect(p1, contains("'erro', 'por_conferir'"));
+      expect(p1, contains("'erro', 'pagamento_em_falta'"));
+      expect(p1, contains("OR (estado = 'por_pagar'\n"
+          '          AND (stripe_checkout_session_id IS NOT NULL OR stripe_subscription_id IS NOT NULL))'));
+      expect(p1, contains("estado IN ('por_pagar', 'em_teste', 'ativa', 'a_terminar', 'falhou')"));
+      expect(p1, contains("'por_confirmar', EXISTS"));
+    });
+
+    test('a Edge Function lê a sessão antiga, expira-a antes de abrir outra e cancela a que falhou', () {
+      final ef = File('supabase/functions/bora-mais/index.ts').readAsStringSync();
+      final assinar = ef.substring(ef.indexOf("if (acao === 'assinar')"), ef.indexOf("if (acao === 'confirmar')"));
+      expect(assinar, contains('await resolverPorPagar(admin, atual, true);'));
+      expect(assinar.indexOf('resolverPorPagar'), lessThan(assinar.indexOf("rpc('bora_mais_iniciar'")));
+      expect(assinar, contains("json({ error: 'pagamento_em_falta' }, 409)"));
+      expect(ef, contains('stripe.checkout.sessions.expire('));
+      expect(ef, contains("if (l.estado === 'por_pagar')"));
+      final cancelar = ef.substring(ef.indexOf("if (acao === 'cancelar')"));
+      expect(cancelar, contains("if (a.estado === 'falhou')"));
+      expect(ef, contains('stripe.invoices.voidInvoice('));
     });
   });
 }

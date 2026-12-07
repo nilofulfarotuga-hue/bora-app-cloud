@@ -36,6 +36,7 @@ driver_settlement_week_bounds 1 bdc57f9e5f7c3d5c80090f974438ed0b
 driver_settlement_parcelas 7 93ddf50f12469ade25b9e24fb1c8e625
 driver_settlement_parcelas 8 0d7d5b81c2f53aef49678d51de31538d
 _prestador_semana_em_curso 1 f85f04b61d06c5fa60204f395d2c1861
+admin_list_settlements_for_week 1 6d9f7b69f157c857ef3a0fc5a43b5aa5
 MD5
 
 echo "== acerto ANTES das propostas (guardado para comparar)"

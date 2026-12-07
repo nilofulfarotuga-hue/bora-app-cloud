@@ -3,10 +3,13 @@
 Nada disto pede confirmação humana: não há DROP, não há REVOKE sobre objetos que já existem, não se
 muda assinatura nenhuma. Interruptor nasce desligado.
 
+Versão de 07/12/2026: a PARTE 1 foi corrigida (bónus retroativo; ver DINHEIRO.md). Usar SÓ o sha256
+abaixo; o da versão de 06/12 (3ec98720…) já não vale. A PARTE 2 não mudou.
+
 ## Ordem
 
 1. `supabase/migrations/PROPOSTA_20261206_nota90_b31_parte1_metas_semana.sql`
-   (sha256 3ec987207adeb61d28ca604cbe06785bcbd0fcd6aeb763405ee7dc90401ab5d5)
+   (sha256 39cb03b16706f3d5c3260348d031d98209227d0bc7f99fb9b455b4df8774c86d)
    — só cria coisas novas; ninguém recebe nada a mais com isto sozinho.
 2. `supabase/migrations/PROPOSTA_20261206_nota90_b31_parte2_acerto_bonus_meta.sql`
    (sha256 b2421dcd55298c3c43e1b9435059e37b48e18de56412c2d5f7df4185b21436cd)

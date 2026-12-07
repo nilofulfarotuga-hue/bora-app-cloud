@@ -12,8 +12,9 @@
 -- no despacho, nem em nenhuma função que já exista. Aplicada sozinha, ninguém recebe um
 -- cêntimo a mais: o dinheiro só entra no acerto com a PARTE 2.
 --
--- Sem DROP e sem REVOKE: tudo é CREATE OR REPLACE / CREATE ... IF NOT EXISTS /
--- INSERT ... ON CONFLICT DO NOTHING. Aplicar duas vezes dá o mesmo resultado.
+-- Sem DROP e sem REVOKE sobre nada que já exista: tudo é CREATE OR REPLACE / CREATE ... IF
+-- NOT EXISTS / INSERT ... ON CONFLICT DO NOTHING; os REVOKE do fim só fecham a anon as
+-- funções NOVAS deste ficheiro. Aplicar duas vezes dá o mesmo resultado.
 -- O interruptor feature_metas_semana nasce DESLIGADO.
 --
 -- O que conta como entrega: pedido em orders com status 'delivered', delivered_at dentro da
@@ -22,18 +23,25 @@
 -- pedido de teste (is_test_order) e o estafeta NÃO é de demonstração (is_demo_driver).
 -- São exatamente os pedidos que o compute_driver_settlement já conta como "Entregas".
 --
--- Semana "congelada": na primeira vez que um estafeta abre a barra (ou o acerto corre) com
--- o interruptor LIGADO, a semana fica gravada em metas_semana_semanas com os degraus e o
--- teto desse momento. A partir daí:
+-- Semana "congelada": a semana EM CURSO fica gravada em metas_semana_semanas com os degraus
+-- e o teto desse momento quando, com o interruptor LIGADO, (a) um estafeta abre a barra ou
+-- (b) o admin liga o interruptor no painel (admin_metas_semana_configurar(true, ...)).
+-- A partir daí:
 --   · desligar o interruptor a meio da semana não tira o bónus prometido nessa semana;
 --   · mudar os valores no painel só vale para a semana seguinte.
--- Semana sem linha e interruptor desligado = 0 € de bónus.
+-- Correção 07/12/2026 (revisor, "bónus retroativo sem dono"): a config ATUAL só vale para a
+-- semana EM CURSO. Uma semana passada (ou futura) só tem bónus se tiver linha congelada;
+-- sem linha = 0 €, mesmo com o interruptor ligado. Assim abrir no painel os acertos de uma
+-- semana antiga (admin_list_settlements_for_week, admin_corrigir_pago_loja) nunca cria bónus
+-- numa semana que não começou com metas, e só a semana em curso pode ser congelada.
 --
 -- O que cria:
 --   1. platform_settings.feature_metas_semana (false) e platform_settings.metas_semana_config.
 --   2. metas_semana_semanas (RLS ligada, sem políticas: só as funções abaixo leem e escrevem).
 --   3. _metas_semana_config_valida(jsonb)     -> config limpa ou NULL se inválida.
---   4. _metas_semana_config_da_semana(ts)     -> config congelada / atual se ligado / NULL.
+--   4. _metas_semana_semana_em_curso()        -> segunda 00:00 (Lisboa) da semana de agora.
+--      _metas_semana_config_da_semana(ts)     -> config congelada / atual (só semana em curso
+--                                                e interruptor ligado) / NULL.
 --   5. _metas_semana_atribuicao(ts, jsonb)    -> quem chegou a cada degrau e quanto recebe.
 --   6. metas_semana_bonus_estafeta(uid, ts)   -> € do bónus desse estafeta nessa semana
 --                                                (é o que a PARTE 2 soma ao acerto).
@@ -115,6 +123,19 @@ END;
 $fn$;
 
 -- 4. Config de uma semana ------------------------------------------------------
+-- Início (segunda 00:00, Lisboa) da semana em curso. Função à parte só para haver um sítio
+-- único que diz "agora"; a prova local troca-a, dentro do ROLLBACK, para fingir outra data.
+CREATE OR REPLACE FUNCTION public._metas_semana_semana_em_curso()
+RETURNS timestamptz
+LANGUAGE sql
+STABLE
+SET search_path TO 'public', 'pg_temp'
+AS $fn$
+  SELECT b.week_start FROM public.driver_settlement_week_bounds(now()) b
+$fn$;
+
+-- Linha congelada da semana; sem linha, a config atual SÓ se a semana for a em curso e o
+-- interruptor estiver ligado; qualquer outra semana sem linha -> NULL (= 0 € de bónus).
 CREATE OR REPLACE FUNCTION public._metas_semana_config_da_semana(p_semana timestamptz)
 RETURNS jsonb
 LANGUAGE sql
@@ -122,17 +143,18 @@ STABLE
 SET search_path TO 'public', 'pg_temp'
 AS $fn$
   SELECT COALESCE(
-    (SELECT s.config FROM public.metas_semana_semanas s
-       JOIN public.driver_settlement_week_bounds(COALESCE(p_semana, now())) b
-         ON s.week_start_at = b.week_start),
-    CASE WHEN COALESCE((SELECT (ps.value #>> '{}')::boolean FROM public.platform_settings ps
+    (SELECT s.config FROM public.metas_semana_semanas s WHERE s.week_start_at = b.week_start),
+    CASE WHEN b.week_start = public._metas_semana_semana_em_curso()
+          AND COALESCE((SELECT (ps.value #>> '{}')::boolean FROM public.platform_settings ps
                          WHERE ps.key = 'feature_metas_semana'), false)
          THEN public._metas_semana_config_valida(
                 (SELECT ps.value FROM public.platform_settings ps WHERE ps.key = 'metas_semana_config'))
     END)
+    FROM public.driver_settlement_week_bounds(COALESCE(p_semana, public._metas_semana_semana_em_curso())) b
 $fn$;
 
--- Congela a semana (só se o interruptor estiver ligado e a config for válida).
+-- Congela a semana (só a semana EM CURSO, só com o interruptor ligado e a config válida).
+-- Pedida para outra semana não grava nada e devolve o que essa semana já tem.
 CREATE OR REPLACE FUNCTION public._metas_semana_congelar(p_semana timestamptz, p_por text)
 RETURNS jsonb
 LANGUAGE plpgsql
@@ -142,8 +164,9 @@ DECLARE
   v_b   record;
   v_cfg jsonb;
 BEGIN
-  SELECT * INTO v_b FROM public.driver_settlement_week_bounds(COALESCE(p_semana, now()));
-  IF COALESCE((SELECT (value #>> '{}')::boolean FROM public.platform_settings
+  SELECT * INTO v_b FROM public.driver_settlement_week_bounds(COALESCE(p_semana, public._metas_semana_semana_em_curso()));
+  IF v_b.week_start = public._metas_semana_semana_em_curso()
+     AND COALESCE((SELECT (value #>> '{}')::boolean FROM public.platform_settings
                 WHERE key = 'feature_metas_semana'), false) THEN
     v_cfg := public._metas_semana_config_valida(
                (SELECT value FROM public.platform_settings WHERE key = 'metas_semana_config'));
@@ -170,7 +193,7 @@ STABLE
 SET search_path TO 'public', 'pg_temp'
 AS $fn$
   WITH b AS (
-    SELECT * FROM public.driver_settlement_week_bounds(COALESCE(p_semana, now()))
+    SELECT * FROM public.driver_settlement_week_bounds(COALESCE(p_semana, public._metas_semana_semana_em_curso()))
   ), cfg AS (
     SELECT public._metas_semana_config_valida(p_config) AS c
   ), deg AS (
@@ -237,13 +260,10 @@ BEGIN
   IF v_uid IS NULL THEN
     RETURN jsonb_build_object('ok', false, 'error', 'auth_required');
   END IF;
-  SELECT * INTO v_b FROM public.driver_settlement_week_bounds(COALESCE(p_semana, now()));
-  -- Só a semana em curso congela (abrir uma semana antiga nunca cria promessa nova).
-  IF v_b.week_start = (SELECT week_start FROM public.driver_settlement_week_bounds(now())) THEN
-    v_cfg := public._metas_semana_congelar(v_b.week_start, 'estafeta');
-  ELSE
-    v_cfg := public._metas_semana_config_da_semana(v_b.week_start);
-  END IF;
+  SELECT * INTO v_b FROM public.driver_settlement_week_bounds(COALESCE(p_semana, public._metas_semana_semana_em_curso()));
+  -- Só a semana em curso congela (abrir uma semana antiga nunca cria promessa nova:
+  -- _metas_semana_congelar recusa qualquer outra semana).
+  v_cfg := public._metas_semana_congelar(v_b.week_start, 'estafeta');
   IF v_cfg IS NULL THEN
     RETURN jsonb_build_object('ok', true, 'ligado', false);
   END IF;
@@ -313,7 +333,7 @@ BEGIN
   IF auth.uid() IS NULL OR NOT public.is_admin() THEN
     RETURN jsonb_build_object('ok', false, 'error', 'forbidden');
   END IF;
-  SELECT * INTO v_b FROM public.driver_settlement_week_bounds(COALESCE(p_semana, now()));
+  SELECT * INTO v_b FROM public.driver_settlement_week_bounds(COALESCE(p_semana, public._metas_semana_semana_em_curso()));
   SELECT to_jsonb(s) INTO v_congel FROM public.metas_semana_semanas s WHERE s.week_start_at = v_b.week_start;
   v_cfg := public._metas_semana_config_da_semana(v_b.week_start);
 
@@ -368,7 +388,8 @@ SECURITY DEFINER
 SET search_path TO 'public', 'pg_temp'
 AS $fn$
 DECLARE
-  v_cfg jsonb;
+  v_cfg    jsonb;
+  v_semana jsonb;
 BEGIN
   IF auth.uid() IS NULL OR NOT public.is_admin() THEN
     RETURN jsonb_build_object('ok', false, 'error', 'forbidden');
@@ -385,16 +406,23 @@ BEGIN
     UPDATE public.platform_settings SET value = to_jsonb(p_ligado), updated_at = now(), updated_by = auth.uid()
      WHERE key = 'feature_metas_semana';
   END IF;
+  -- Ligar congela logo a semana em curso (com a config deste momento), para que a semana
+  -- não fique sem bónus só porque nenhum estafeta abriu a barra. Semana já congelada fica
+  -- como estava (mudar valores só vale para a seguinte).
+  IF p_ligado IS TRUE THEN
+    v_semana := public._metas_semana_congelar(public._metas_semana_semana_em_curso(), 'painel');
+  END IF;
   INSERT INTO public.admin_audit_log (admin_id, action, entity_type, entity_id_text, details)
   VALUES (auth.uid(), 'metas_semana_configurar', 'platform_settings', 'feature_metas_semana',
-          jsonb_build_object('ligado', p_ligado, 'config', v_cfg));
-  RETURN jsonb_build_object('ok', true, 'config', v_cfg);
+          jsonb_build_object('ligado', p_ligado, 'config', v_cfg, 'semana_congelada', v_semana));
+  RETURN jsonb_build_object('ok', true, 'config', v_cfg, 'config_da_semana', v_semana);
 END;
 $fn$;
 
 -- Fechar a anon (só funções NOVAS deste ficheiro): as auxiliares e o bónus por estafeta
 -- não se chamam de fora; correm dentro das funções SECURITY DEFINER acima e do acerto.
 REVOKE ALL ON FUNCTION public._metas_semana_config_valida(jsonb) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public._metas_semana_semana_em_curso() FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public._metas_semana_config_da_semana(timestamptz) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public._metas_semana_congelar(timestamptz, text) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public._metas_semana_atribuicao(timestamptz, jsonb) FROM PUBLIC, anon, authenticated;

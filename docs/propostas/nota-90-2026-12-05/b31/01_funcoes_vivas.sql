@@ -272,3 +272,77 @@ BEGIN
   RETURN public.compute_driver_settlement(p_uid, now(), false);
 END;
 $function$;
+
+-- Lida por SELECT a 07/12/2026 (correção do revisor: é o caminho real do painel que recalcula
+-- e grava o acerto de QUALQUER semana escolhida, também semanas passadas).
+CREATE OR REPLACE FUNCTION public.admin_list_settlements_for_week(p_week_start timestamp with time zone DEFAULT NULL::timestamp with time zone)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE
+  v_bounds RECORD;
+  v_drivers JSONB;
+  v_drv RECORD;
+BEGIN
+  IF NOT public._is_admin() THEN
+    RAISE EXCEPTION 'forbidden_admin_only' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT * INTO v_bounds FROM public.driver_settlement_week_bounds(
+    COALESCE(p_week_start, now())
+  );
+
+  FOR v_drv IN
+    SELECT DISTINCT assigned_driver_id::uuid AS id
+      FROM public.orders
+     WHERE status = 'delivered'
+       AND delivered_at >= v_bounds.week_start
+       AND delivered_at <= v_bounds.week_end
+       AND assigned_driver_id ~ '^[0-9a-f]{8}-'
+  LOOP
+    INSERT INTO public.driver_weekly_settlements (
+      driver_id, week_start_at, week_end_at, direction, status
+    ) VALUES (
+      v_drv.id, v_bounds.week_start, v_bounds.week_end, 'zero', 'pending'
+    )
+    ON CONFLICT (driver_id, week_start_at) DO NOTHING;
+
+    PERFORM public.compute_driver_settlement(v_drv.id, v_bounds.week_start, true);
+  END LOOP;
+
+  SELECT jsonb_agg(jsonb_build_object(
+    'settlement_id',         s.id,
+    'driver_id',             s.driver_id,
+    'driver_name',           COALESCE(d.name, 'Estafeta ' || left(s.driver_id::text, 8)),
+    'mbway_phone',           COALESCE(NULLIF(d.mbway_phone, ''), d.phone),
+    'total_deliveries',      s.total_deliveries,
+    'total_earnings',        s.total_earnings,
+    'total_cash_received',   s.total_cash_received,
+    'cash_adjustments_due',  s.cash_adjustments_due,
+    'net_balance',           s.net_balance,
+    'direction',             s.direction,
+    'status',                s.status,
+    'paid_at',               s.paid_at,
+    'payment_reference',     s.payment_reference,
+    'notes',                 s.notes
+  ) ORDER BY ABS(s.net_balance) DESC)
+  INTO v_drivers
+  FROM public.driver_weekly_settlements s
+  LEFT JOIN LATERAL (
+    SELECT dd.name, dd.mbway_phone, dd.phone
+      FROM public.drivers dd
+     WHERE dd.id = s.driver_id OR dd.user_id = s.driver_id
+     ORDER BY (dd.user_id = s.driver_id) DESC
+     LIMIT 1
+  ) d ON true
+  WHERE s.week_start_at = v_bounds.week_start;
+
+  RETURN jsonb_build_object(
+    'week_start', v_bounds.week_start,
+    'week_end',   v_bounds.week_end,
+    'settlements', COALESCE(v_drivers, '[]'::jsonb)
+  );
+END;
+$function$;

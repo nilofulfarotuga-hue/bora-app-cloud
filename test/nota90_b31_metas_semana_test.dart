@@ -320,6 +320,20 @@ void main() {
       expect(codigo, isNot(contains('ledger_entries')));
     });
 
+    test('sem bónus retroativo: config atual só na semana em curso; ligar congela a semana em curso', () {
+      final codigo = p1.split('\n').where((l) => !l.trim().startsWith('--')).join('\n');
+      final cfg = RegExp(r'FUNCTION public\._metas_semana_config_da_semana[\s\S]*?\$fn\$;').firstMatch(codigo)!.group(0)!;
+      expect(cfg, contains('b.week_start = public._metas_semana_semana_em_curso()'));
+      final congelar = RegExp(r'FUNCTION public\._metas_semana_congelar[\s\S]*?\$fn\$;').firstMatch(codigo)!.group(0)!;
+      expect(congelar, contains('v_b.week_start = public._metas_semana_semana_em_curso()'));
+      final configurar = RegExp(r'FUNCTION public\.admin_metas_semana_configurar[\s\S]*?\$fn\$;').firstMatch(codigo)!.group(0)!;
+      expect(configurar, contains("IF p_ligado IS TRUE THEN"));
+      expect(configurar, contains("public._metas_semana_congelar(public._metas_semana_semana_em_curso(), 'painel')"));
+      final saida = File('docs/propostas/nota-90-2026-12-05/b31/saida_prova.txt').readAsStringSync();
+      expect(saida, contains('ok  revisor: A no painel continua 88,00 (não 100,00): 88.00'));
+      expect(saida, contains('ok  revisor: estafetas conferidos (demo fora): 7'));
+    });
+
     test('a prova local existe e acabou sem falhas', () {
       final saida = File('docs/propostas/nota-90-2026-12-05/b31/saida_prova.txt').readAsStringSync();
       expect(saida, contains('PRONTO B31'));

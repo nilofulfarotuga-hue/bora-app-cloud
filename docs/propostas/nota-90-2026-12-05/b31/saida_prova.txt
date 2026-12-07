@@ -1,5 +1,5 @@
 == impressões digitais das PROPOSTAS (sha256)
-3ec987207adeb61d28ca604cbe06785bcbd0fcd6aeb763405ee7dc90401ab5d5  supabase/migrations/PROPOSTA_20261206_nota90_b31_parte1_metas_semana.sql
+39cb03b16706f3d5c3260348d031d98209227d0bc7f99fb9b455b4df8774c86d  supabase/migrations/PROPOSTA_20261206_nota90_b31_parte1_metas_semana.sql
 b2421dcd55298c3c43e1b9435059e37b48e18de56412c2d5f7df4185b21436cd  supabase/migrations/PROPOSTA_20261206_nota90_b31_parte2_acerto_bonus_meta.sql
 == linhas de código que começam por DROP (tem de ser 0)
 0
@@ -10,6 +10,7 @@ NOTICE:  database "prova_b31" does not exist, skipping
   driver_settlement_parcelas/7 local=93ddf50f12469ade25b9e24fb1c8e625 produção=93ddf50f12469ade25b9e24fb1c8e625 IGUAL
   driver_settlement_parcelas/8 local=0d7d5b81c2f53aef49678d51de31538d produção=0d7d5b81c2f53aef49678d51de31538d IGUAL
   _prestador_semana_em_curso/1 local=f85f04b61d06c5fa60204f395d2c1861 produção=f85f04b61d06c5fa60204f395d2c1861 IGUAL
+  admin_list_settlements_for_week/1 local=6d9f7b69f157c857ef3a0fc5a43b5aa5 produção=6d9f7b69f157c857ef3a0fc5a43b5aa5 IGUAL
 == acerto ANTES das propostas (guardado para comparar)
 == PARTE 1, 1.a vez
 == PARTE 2, 1.a vez
@@ -34,6 +35,52 @@ NOTICE:  relation "metas_semana_semanas" already exists, skipping
 
   ok  interruptor nasce desligado: false
   ok  estafetas com acerto igual ao de antes (desligado): 8
+     set_config      
+---------------------
+ 2026-12-09 12:00+00
+(1 row)
+
+              set_config              | set_config 
+--------------------------------------+------------
+ adadadad-0000-4000-8000-0000000000ad | 1
+(1 row)
+
+  ok  revisor: ligar pelo painel: t
+  ok  revisor: ligar congelou SÓ a semana em curso (07/12): 07/12
+  ok  revisor: semana 30/11 passada sem linha -> sem config: <NULL>
+  ok  revisor: congelar semana passada não grava: <NULL>
+  ok  revisor: congelar semana futura não grava: <NULL>
+  ok  revisor: continua só 1 semana congelada: 1
+  ok  revisor: semana passada, bónus de ffffffff-0000-4000-8000-00000000000f: 0
+  ok  revisor: linha gravada bonus_meta=0 de ffffffff-0000-4000-8000-00000000000f: 0
+  ok  revisor: líquido gravado = antes (sem bónus) de ffffffff-0000-4000-8000-00000000000f: 120.00
+  ok  revisor: semana passada, bónus de cccccccc-0000-4000-8000-00000000000c: 0
+  ok  revisor: linha gravada bonus_meta=0 de cccccccc-0000-4000-8000-00000000000c: 0
+  ok  revisor: líquido gravado = antes (sem bónus) de cccccccc-0000-4000-8000-00000000000c: 56.00
+  ok  revisor: semana passada, bónus de aaaaaaaa-0000-4000-8000-00000000000a: 0
+  ok  revisor: linha gravada bonus_meta=0 de aaaaaaaa-0000-4000-8000-00000000000a: 0
+  ok  revisor: líquido gravado = antes (sem bónus) de aaaaaaaa-0000-4000-8000-00000000000a: 88.00
+  ok  revisor: semana passada, bónus de bbbbbbbb-0000-4000-8000-00000000000b: 0
+  ok  revisor: linha gravada bonus_meta=0 de bbbbbbbb-0000-4000-8000-00000000000b: 0
+  ok  revisor: líquido gravado = antes (sem bónus) de bbbbbbbb-0000-4000-8000-00000000000b: 64.00
+  ok  revisor: semana passada, bónus de 99999999-0000-4000-8000-000000000009: 0
+  ok  revisor: linha gravada bonus_meta=0 de 99999999-0000-4000-8000-000000000009: 0
+  ok  revisor: líquido gravado = antes (sem bónus) de 99999999-0000-4000-8000-000000000009: 120.00
+  ok  revisor: semana passada, bónus de 88888888-0000-4000-8000-000000000008: 0
+  ok  revisor: linha gravada bonus_meta=0 de 88888888-0000-4000-8000-000000000008: 0
+  ok  revisor: líquido gravado = antes (sem bónus) de 88888888-0000-4000-8000-000000000008: 60.00
+  ok  revisor: semana passada, bónus de dddddddd-0000-4000-8000-00000000000d: 0
+  ok  revisor: linha gravada bonus_meta=0 de dddddddd-0000-4000-8000-00000000000d: 0
+  ok  revisor: líquido gravado = antes (sem bónus) de dddddddd-0000-4000-8000-00000000000d: 124.00
+  ok  revisor: estafetas conferidos (demo fora): 7
+  ok  revisor: A no painel continua 88,00 (não 100,00): 88.00
+  ok  revisor: barra da semana passada desligada: f
+  ok  revisor: barra não congelou a semana passada: 1
+     set_config      
+---------------------
+ 2026-12-02 12:00+00
+(1 row)
+
               set_config              | set_config 
 --------------------------------------+------------
  adadadad-0000-4000-8000-0000000000ad | 1
@@ -43,6 +90,7 @@ NOTICE:  relation "metas_semana_semanas" already exists, skipping
   ok  config inválida recusada (bónus negativo): config_invalida
   ok  ligar pelo painel: t
   ok  ligar ficou auditado: 1
+  ok  ligar congelou a semana em curso (30/11) com 15=5, 30=+7, teto 50: {"degraus": [{"entregas": 15, "bonus_eur": 5.00}, {"entregas": 30, "bonus_eur": 7.00}], "teto_semana_eur": 50.00}
  set_config | set_config 
 ------------+------------
             | 

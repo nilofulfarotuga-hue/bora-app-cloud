@@ -3,7 +3,7 @@
 -- Cópias VERBATIM da produção estão em 01_funcoes_vivas.sql (md5 conferido).
 -- Duplos (mesma assinatura, lógica reduzida, ditos aqui):
 --   auth.uid()                       -> GUC request.jwt.claim.sub
---   is_admin()                       -> GUC prova.admin = '1'
+--   is_admin() e _is_admin()         -> GUC prova.admin = '1'
 --   is_demo_driver(text)             -> uid na GUC prova.demo (lista separada por vírgulas)
 --   order_cash_in_hand(id)           -> orders.final_total (pedido pago todo em dinheiro)
 --   order_driver_reimbursement(id)   -> 0 (sem compras adiantadas nesta simulação)
@@ -34,7 +34,8 @@ CREATE TABLE public.admin_audit_log (
   entity_type text, entity_id uuid, details jsonb NOT NULL DEFAULT '{}'::jsonb, ip_address text,
   created_at timestamptz NOT NULL DEFAULT now(), entity_id_text text);
 
-CREATE TABLE public.drivers (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid UNIQUE, name text, email text);
+CREATE TABLE public.drivers (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid UNIQUE, name text, email text,
+  phone text, mbway_phone text);
 
 CREATE TABLE public.orders (
   id text PRIMARY KEY, created_at timestamptz NOT NULL DEFAULT now(), status text,
@@ -64,6 +65,9 @@ CREATE TABLE public.driver_weekly_settlements (
 
 CREATE OR REPLACE FUNCTION public.is_admin() RETURNS boolean LANGUAGE sql STABLE AS
 $$ SELECT auth.uid() IS NOT NULL AND coalesce(current_setting('prova.admin', true), '') = '1' $$;
+-- _is_admin() (usado pela cópia verbatim de admin_list_settlements_for_week) = mesma regra do duplo is_admin().
+CREATE OR REPLACE FUNCTION public._is_admin() RETURNS boolean LANGUAGE sql STABLE AS
+$$ SELECT public.is_admin() $$;
 CREATE OR REPLACE FUNCTION public.is_demo_driver(p_driver_id text) RETURNS boolean LANGUAGE sql STABLE AS
 $$ SELECT p_driver_id = ANY (string_to_array(coalesce(current_setting('prova.demo', true), ''), ',')) $$;
 CREATE OR REPLACE FUNCTION public.order_cash_in_hand(p_order_id text) RETURNS numeric LANGUAGE sql STABLE AS

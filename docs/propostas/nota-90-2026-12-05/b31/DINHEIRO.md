@@ -18,8 +18,39 @@ em produção. Tudo está pronto em PROPOSTA; a prova correu na base local em RO
 5. O bónus entra no acerto semanal: `net_balance` = o que já era + bónus. Linha nova no recibo
    "Bónus meta". Os ganhos das entregas, o dinheiro em mão, os reembolsos e os tokens ficam iguais.
 6. Interruptor `feature_metas_semana` nasce desligado. Desligado e semana sem metas = 0 €.
-   A semana fica "congelada" na primeira vez que alguém a vê com o interruptor ligado: desligar a
-   meio não tira o bónus prometido; mudar valores no painel só vale para a semana seguinte.
+   Só a semana EM CURSO pode ficar "congelada": quando o admin liga o interruptor no painel, ou
+   quando um estafeta abre a barra com o interruptor ligado. Desligar a meio não tira o bónus
+   prometido; mudar valores no painel só vale para a semana seguinte.
+7. Semana passada (ou futura) sem linha congelada = 0 €, MESMO com o interruptor ligado. A config
+   atual só vale para a semana em curso (correção do revisor de 07/12/2026, abaixo).
+
+## Correção de 07/12/2026: bónus retroativo sem dono (achado do revisor)
+
+Antes, com o interruptor ligado, uma semana SEM linha congelada usava a config atual, fosse qual
+fosse a semana. O painel recalcula e grava acertos de semanas passadas
+(`admin_list_settlements_for_week` e `admin_corrigir_pago_loja` chamam
+`compute_driver_settlement(..., true)`), por isso bastava ligar e abrir uma semana antiga.
+
+Conta à mão com dados reais (só SELECT na produção, 07/12/2026): o estafeta 4f61dd31 tem o acerto
+da semana 30/11 em `pending`, 19 entregas, líquido 69,97 €. 19 ≥ 15 → 1.º degrau. Com o erro, ligar
+e abrir essa semana no painel passava o líquido a 69,97 + 5,00 = **74,97 €**, pagos pela Bora numa
+semana que nunca teve metas (e até 50 € em cada semana antiga sem linha). Com a correção: a semana
+30/11 já passou e não tem linha → bónus 0 → continua **69,97 €**.
+
+O que mudou (só na PARTE 1; a PARTE 2 ficou igual, mesmo sha256):
+- função nova `_metas_semana_semana_em_curso()` = segunda 00:00 (Lisboa) de agora;
+- `_metas_semana_config_da_semana`: linha congelada; senão config atual SÓ se a semana for a em
+  curso e o interruptor estiver ligado; senão NULL (= 0 €);
+- `_metas_semana_congelar`: só grava a semana em curso;
+- `admin_metas_semana_configurar(true, ...)`: congela logo a semana em curso, para a semana em que
+  se liga não ficar sem bónus por nenhum estafeta ter aberto a barra.
+
+Provado em ROLLBACK (`saida_prova.txt`, secção "revisor"): relógio da prova em 09/12/2026, liga-se
+pelo painel (congela só 07/12), corre-se a cópia verbatim da produção de
+`admin_list_settlements_for_week('2026-11-30')` (md5 conferido): os 7 estafetas ficam com
+`bonus_meta = 0` e líquido igual ao de antes (A continua 88,00 €, não 100,00 €); congelar uma semana
+passada ou futura não grava nada; a barra de uma semana passada diz `ligado=false`. A mesma prova
+com a PARTE 1 antiga FALHA.
 
 ## A semana simulada (30/11 a 06/12/2026), contas feitas à mão
 
@@ -63,6 +94,7 @@ Todas estas contas foram conferidas uma a uma pela prova (`saida_prova.txt`, 0 f
 - interruptor desligado: o acerto dos 8 estafetas é IGUAL ao de antes das propostas (JSON inteiro,
   só com a chave nova `bonus_meta = 0`);
 - semana congelada e depois desligada: A continua com 12 €; semana seguinte sem metas: 0 €;
+- interruptor ligado e semana passada não congelada (recalculada pelo painel): 0 € para todos;
 - linha do acerto já paga não é reescrita (regra que já existia);
 - extrato da app e comprovativo por email mostram a linha "Bónus meta" de 12,00 €;
 - quem não é admin não vê o painel nem muda valores; `anon` e `authenticated` não chamam
@@ -77,7 +109,7 @@ Todas estas contas foram conferidas uma a uma pela prova (`saida_prova.txt`, 0 f
 
 PARTE 1 (só coisas novas): `platform_settings.feature_metas_semana` (false),
 `platform_settings.metas_semana_config`, tabela `metas_semana_semanas` (RLS sem políticas), funções
-`_metas_semana_config_valida`, `_metas_semana_config_da_semana`, `_metas_semana_congelar`,
+`_metas_semana_config_valida`, `_metas_semana_semana_em_curso`, `_metas_semana_config_da_semana`, `_metas_semana_congelar`,
 `_metas_semana_atribuicao`, `metas_semana_bonus_estafeta`, `metas_semana_meu_progresso`,
 `admin_metas_semana_painel`, `admin_metas_semana_configurar`.
 

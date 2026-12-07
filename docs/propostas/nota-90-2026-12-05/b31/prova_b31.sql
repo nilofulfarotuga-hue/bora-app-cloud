@@ -31,7 +31,66 @@ BEGIN
   PERFORM pg_temp.conferir('estafetas com acerto igual ao de antes (desligado)', n, 8);
 END $$;
 
+-- Relógio da prova: "agora" vem da GUC prova.agora (só dentro deste ROLLBACK). É a única
+-- coisa trocada nas PROPOSTAS; tudo o resto corre tal e qual.
+CREATE OR REPLACE FUNCTION public._metas_semana_semana_em_curso()
+RETURNS timestamptz LANGUAGE sql STABLE SET search_path TO 'public', 'pg_temp' AS
+$$ SELECT b.week_start FROM public.driver_settlement_week_bounds(current_setting('prova.agora')::timestamptz) b $$;
+
+-- ── 1b. Correção do revisor (bónus retroativo sem dono) ─────────────────────────────
+-- "Agora" = quarta 09/12/2026: a semana 30/11–06/12 JÁ PASSOU e nunca teve metas.
+-- Liga-se o interruptor e abre-se no painel o acerto dessa semana: bónus tem de ser 0.
+SAVEPOINT revisor;
+SELECT set_config('prova.agora', '2026-12-09 12:00+00', true);
+-- compute_driver_settlement (verbatim) só deixa outro utilizador recalcular se for admin em auth.users.
+INSERT INTO auth.users (id, raw_app_meta_data) VALUES ('adadadad-0000-4000-8000-0000000000ad', '{"role":"admin"}');
+SELECT set_config('request.jwt.claim.sub', 'adadadad-0000-4000-8000-0000000000ad', true),
+       set_config('prova.admin', '1', true);
+DO $$
+DECLARE r record; v jsonb; n int := 0; lista jsonb;
+BEGIN
+  PERFORM pg_temp.conferir('revisor: ligar pelo painel',
+    (public.admin_metas_semana_configurar(true, NULL)->>'ok')::boolean, true);
+  PERFORM pg_temp.conferir('revisor: ligar congelou SÓ a semana em curso (07/12)',
+    (SELECT string_agg(to_char(week_start_at AT TIME ZONE 'Europe/Lisbon', 'DD/MM'), ',') FROM metas_semana_semanas), '07/12');
+  PERFORM pg_temp.conferir('revisor: semana 30/11 passada sem linha -> sem config',
+    public._metas_semana_config_da_semana('2026-11-30 12:00+00'), NULL::jsonb);
+  PERFORM pg_temp.conferir('revisor: congelar semana passada não grava',
+    public._metas_semana_congelar('2026-11-30 12:00+00', 'prova'), NULL::jsonb);
+  PERFORM pg_temp.conferir('revisor: congelar semana futura não grava',
+    public._metas_semana_congelar('2026-12-16 12:00+00', 'prova'), NULL::jsonb);
+  PERFORM pg_temp.conferir('revisor: continua só 1 semana congelada',
+    (SELECT count(*) FROM metas_semana_semanas)::int, 1);
+
+  -- Caminho real do painel: admin_list_settlements_for_week (cópia verbatim da produção)
+  -- recalcula e GRAVA (persist=true) o acerto de cada estafeta da semana escolhida.
+  lista := public.admin_list_settlements_for_week('2026-11-30 12:00+00');
+  FOR r IN SELECT * FROM prova_antes WHERE uid::text <> current_setting('prova.demo') LOOP
+    PERFORM pg_temp.conferir('revisor: semana passada, bónus de ' || r.uid,
+      public.metas_semana_bonus_estafeta(r.uid, '2026-11-30 12:00+00'), 0::numeric);
+    PERFORM pg_temp.conferir('revisor: linha gravada bonus_meta=0 de ' || r.uid,
+      (SELECT bonus_meta FROM driver_weekly_settlements WHERE driver_id = r.uid), 0::numeric);
+    PERFORM pg_temp.conferir('revisor: líquido gravado = antes (sem bónus) de ' || r.uid,
+      (SELECT net_balance FROM driver_weekly_settlements WHERE driver_id = r.uid), (r.r->>'net_balance')::numeric);
+    n := n + 1;
+  END LOOP;
+  PERFORM pg_temp.conferir('revisor: estafetas conferidos (demo fora)', n, 7);
+  PERFORM pg_temp.conferir('revisor: A no painel continua 88,00 (não 100,00)',
+    (SELECT (x->>'net_balance')::numeric FROM jsonb_array_elements(lista->'settlements') x
+      WHERE x->>'driver_id' = 'aaaaaaaa-0000-4000-8000-00000000000a'), 88::numeric);
+
+  -- A barra de uma semana passada também não promete nada nem congela.
+  PERFORM set_config('request.jwt.claim.sub', 'aaaaaaaa-0000-4000-8000-00000000000a', true);
+  PERFORM pg_temp.conferir('revisor: barra da semana passada desligada',
+    (public.metas_semana_meu_progresso('2026-11-30 12:00+00')->>'ligado')::boolean, false);
+  PERFORM pg_temp.conferir('revisor: barra não congelou a semana passada',
+    (SELECT count(*) FROM metas_semana_semanas)::int, 1);
+END $$;
+ROLLBACK TO SAVEPOINT revisor;
+
 -- ── 2. Liga o interruptor (pelo caminho do painel, como admin) ──────────────────────
+-- "Agora" = quarta 02/12/2026: a semana 30/11–06/12 é a semana EM CURSO.
+SELECT set_config('prova.agora', '2026-12-02 12:00+00', true);
 SELECT set_config('request.jwt.claim.sub', 'adadadad-0000-4000-8000-0000000000ad', true),
        set_config('prova.admin', '1', true);
 DO $$ BEGIN
@@ -45,6 +104,9 @@ DO $$ BEGIN
     (public.admin_metas_semana_configurar(true, NULL)->>'ok')::boolean, true);
   PERFORM pg_temp.conferir('ligar ficou auditado',
     (SELECT count(*) FROM admin_audit_log WHERE action = 'metas_semana_configurar')::int, 1);
+  PERFORM pg_temp.conferir('ligar congelou a semana em curso (30/11) com 15=5, 30=+7, teto 50',
+    (SELECT config FROM metas_semana_semanas WHERE week_start_at = '2026-11-30 00:00+00'),
+    '{"degraus":[{"entregas":15,"bonus_eur":5},{"entregas":30,"bonus_eur":7}],"teto_semana_eur":50}'::jsonb);
 END $$;
 SELECT set_config('request.jwt.claim.sub', '', true), set_config('prova.admin', '', true);
 

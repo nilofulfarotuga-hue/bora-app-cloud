@@ -211,7 +211,7 @@ void main() {
       await t.pumpWidget(MaterialApp(
         home: AdminMetasSemanaScreen(
           ler: (_) async => painel,
-          configurar: ({ligado, config}) async {
+          configurar: ({ligado, config, motivo}) async {
             gravados.add({'ligado': ligado, 'config': config});
             return {'ok': true};
           },
@@ -230,11 +230,13 @@ void main() {
 
     testWidgets('editar valores manda os degraus certos', (t) async {
       final gravados = <Map<String, dynamic>?>[];
+      final motivos = <String?>[];
       await t.pumpWidget(MaterialApp(
         home: AdminMetasSemanaScreen(
           ler: (_) async => painel,
-          configurar: ({ligado, config}) async {
+          configurar: ({ligado, config, motivo}) async {
             gravados.add(config);
+            motivos.add(motivo);
             return {'ok': true};
           },
         ),
@@ -244,8 +246,10 @@ void main() {
       await t.pumpAndSettle();
       await t.enterText(find.byKey(const Key('admin_metas_degraus_campo')), '20=6; 40=8,5');
       await t.enterText(find.byKey(const Key('admin_metas_teto_campo')), '60');
+      await t.enterText(find.byKey(const Key('admin_metas_motivo_campo')), '  campanha de dezembro ');
       await t.tap(find.text('Salvar'));
       await t.pumpAndSettle();
+      expect(motivos.single, 'campanha de dezembro');
       expect(gravados.single, {
         'degraus': [
           {'entregas': 20, 'bonus_eur': 6},
@@ -253,6 +257,44 @@ void main() {
         ],
         'teto_semana_eur': 60,
       });
+    });
+
+    testWidgets('mudar valores sem motivo não grava nada e avisa', (t) async {
+      final gravados = <Map<String, dynamic>?>[];
+      await t.pumpWidget(MaterialApp(
+        home: AdminMetasSemanaScreen(
+          ler: (_) async => painel,
+          configurar: ({ligado, config, motivo}) async {
+            gravados.add(config);
+            return {'ok': true};
+          },
+        ),
+      ));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('admin_metas_valores')));
+      await t.pumpAndSettle();
+      await t.enterText(find.byKey(const Key('admin_metas_degraus_campo')), '20=6; 40=8,5');
+      await t.enterText(find.byKey(const Key('admin_metas_motivo_campo')), 'abc');
+      await t.tap(find.text('Salvar'));
+      await t.pumpAndSettle();
+      expect(gravados, isEmpty);
+      expect(find.textContaining('motivo da mudança'), findsOneWidget);
+    });
+
+    testWidgets('servidor recusa por falta de motivo: aviso claro', (t) async {
+      await t.pumpWidget(MaterialApp(
+        home: AdminMetasSemanaScreen(
+          ler: (_) async => painel,
+          configurar: ({ligado, config, motivo}) async => {'ok': false, 'error': 'motivo_obrigatorio'},
+        ),
+      ));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('admin_metas_valores')));
+      await t.pumpAndSettle();
+      await t.enterText(find.byKey(const Key('admin_metas_motivo_campo')), 'motivo qualquer');
+      await t.tap(find.text('Salvar'));
+      await t.pumpAndSettle();
+      expect(find.text('Não foi salvo: escreva o motivo da mudança (mínimo 5 letras).'), findsOneWidget);
     });
 
     testWidgets('exportar copia o CSV', (t) async {
@@ -332,6 +374,33 @@ void main() {
       final saida = File('docs/propostas/nota-90-2026-12-05/b31/saida_prova.txt').readAsStringSync();
       expect(saida, contains('ok  revisor: A no painel continua 88,00 (não 100,00): 88.00'));
       expect(saida, contains('ok  revisor: estafetas conferidos (demo fora): 7'));
+    });
+
+    test('valores a meio da semana: configurar congela ANTES de gravar e pede motivo', () {
+      final codigo = p1.split('\n').where((l) => !l.trim().startsWith('--')).join('\n');
+      final configurar = RegExp(r'FUNCTION public\.admin_metas_semana_configurar[\s\S]*?\$fn\$;').firstMatch(codigo)!.group(0)!;
+      expect(configurar, contains('p_motivo text DEFAULT NULL'));
+      expect(configurar, contains("'motivo_obrigatorio'"));
+      expect(configurar, contains("'motivo', v_motivo"));
+      final congelaAntes = configurar.indexOf('IF p_config IS NOT NULL OR p_ligado IS FALSE THEN');
+      final gravaConfig = configurar.indexOf("WHERE key = 'metas_semana_config'");
+      final gravaInterruptor = configurar.indexOf("WHERE key = 'feature_metas_semana'");
+      expect(congelaAntes, greaterThan(0));
+      expect(congelaAntes, lessThan(gravaConfig));
+      expect(congelaAntes, lessThan(gravaInterruptor));
+      expect(codigo, contains('admin_metas_semana_configurar(boolean, jsonb, text) FROM PUBLIC, anon'));
+      final saida = File('docs/propostas/nota-90-2026-12-05/b31/saida_prova.txt').readAsStringSync();
+      expect(saida, contains('ok  a semana em curso ficou congelada com os valores de ANTES'));
+      expect(saida, contains('ok  desligado a meio: A continua com 12 nesta semana: 12.00'));
+      expect(saida, contains('ok  mudar valores sem motivo é recusado: motivo_obrigatorio'));
+    });
+
+    test('parcelas de 9 argumentos nascem fechadas a anon', () {
+      final codigo = p2.split('\n').where((l) => !l.trim().startsWith('--')).join('\n');
+      expect(codigo, contains('REVOKE ALL ON FUNCTION public.driver_settlement_parcelas(integer, numeric, integer, numeric, numeric, numeric, numeric, numeric, numeric) FROM PUBLIC, anon;'));
+      expect(codigo, contains('TO authenticated, service_role;'));
+      final saida = File('docs/propostas/nota-90-2026-12-05/b31/saida_prova.txt').readAsStringSync();
+      expect(saida, contains('ok  anon não chama as parcelas de 9 (nasce fechada): f'));
     });
 
     test('a prova local existe e acabou sem falhas', () {

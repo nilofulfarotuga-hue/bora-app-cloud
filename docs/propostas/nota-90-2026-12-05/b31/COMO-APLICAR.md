@@ -1,18 +1,21 @@
 # B31 Metas da semana — como aplicar (Claude.ai, por MCP)
 
-Nada disto pede confirmação humana: não há DROP, não há REVOKE sobre objetos que já existem, não se
-muda assinatura nenhuma. Interruptor nasce desligado.
+Não há DROP, não há REVOKE sobre objetos que já existem, não se muda assinatura de nada que já
+exista. Há linhas REVOKE, mas só sobre funções NOVAS dos próprios ficheiros (fechar a anon); se o MCP
+pedir confirmação humana por elas (como pediu pelo DROP do B14), parar e pedir ao Danilo.
+Interruptor nasce desligado.
 
-Versão de 07/12/2026: a PARTE 1 foi corrigida (bónus retroativo; ver DINHEIRO.md). Usar SÓ o sha256
-abaixo; o da versão de 06/12 (3ec98720…) já não vale. A PARTE 2 não mudou.
+Versão de 07/12/2026 (2.ª correção): PARTE 1 corrigida (bónus retroativo; valores mudados a meio da
+semana; motivo obrigatório) e PARTE 2 com a sobrecarga de 9 fechada a anon (ver DINHEIRO.md). Usar SÓ
+os sha256 abaixo; os anteriores (3ec98720…, 39cb03b1…, b2421dcd…) já não valem.
 
 ## Ordem
 
 1. `supabase/migrations/PROPOSTA_20261206_nota90_b31_parte1_metas_semana.sql`
-   (sha256 39cb03b16706f3d5c3260348d031d98209227d0bc7f99fb9b455b4df8774c86d)
+   (sha256 709cb026c855ce0972520b0c44e588e12b3eb8edafb58e65bdfed8810d3a9cb3)
    — só cria coisas novas; ninguém recebe nada a mais com isto sozinho.
 2. `supabase/migrations/PROPOSTA_20261206_nota90_b31_parte2_acerto_bonus_meta.sql`
-   (sha256 b2421dcd55298c3c43e1b9435059e37b48e18de56412c2d5f7df4185b21436cd)
+   (sha256 eb5c1a5bed26a0990ce40991795705a1a1de5826c399eb3e91fd1701eb7ffee4)
    — ISTO MEXE EM PAGAMENTO/DINHEIRO (acerto semanal). Autorizado pelo Danilo 05/12/2026 10:02.
    Faz três trocas de texto nas funções vivas; se algum texto não aparecer exatamente 1 vez a
    migração pára e nada fica aplicado (por exemplo, se outra missão mexeu entretanto no
@@ -37,7 +40,7 @@ select public.compute_driver_settlement(user_id, now(), false)->>'bonus_meta' fr
 ## Para ligar (depois do Danilo ver o painel)
 
 Painel admin › Dinheiro e acertos › Mais dinheiro › Metas da semana (entregador) › interruptor.
-Ou `select admin_metas_semana_configurar(true, null);` com sessão de admin.
+Ou `select admin_metas_semana_configurar(true, null, 'motivo');` com sessão de admin (o motivo só é obrigatório ao mudar valores).
 
 ## Prova
 

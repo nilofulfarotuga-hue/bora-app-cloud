@@ -71,7 +71,7 @@ class AdminMetasSemanaScreen extends StatefulWidget {
   final Future<Object?> Function(DateTime semana)? ler;
 
   /// Para testes: grava sem servidor.
-  final Future<Object?> Function({bool? ligado, Map<String, dynamic>? config})? configurar;
+  final Future<Object?> Function({bool? ligado, Map<String, dynamic>? config, String? motivo})? configurar;
 
   @override
   State<AdminMetasSemanaScreen> createState() => _AdminMetasSemanaScreenState();
@@ -92,9 +92,9 @@ class _AdminMetasSemanaScreenState extends State<AdminMetasSemanaScreen> {
   Future<Object?> _lerServidor(DateTime semana) => Supabase.instance.client
       .rpc('admin_metas_semana_painel', params: {'p_semana': semana.toUtc().toIso8601String()});
 
-  Future<Object?> _gravarServidor({bool? ligado, Map<String, dynamic>? config}) =>
-      Supabase.instance.client
-          .rpc('admin_metas_semana_configurar', params: {'p_ligado': ligado, 'p_config': config});
+  Future<Object?> _gravarServidor({bool? ligado, Map<String, dynamic>? config, String? motivo}) =>
+      Supabase.instance.client.rpc('admin_metas_semana_configurar',
+          params: {'p_ligado': ligado, 'p_config': config, 'p_motivo': motivo});
 
   Future<void> _carregar() async {
     setState(() {
@@ -118,13 +118,16 @@ class _AdminMetasSemanaScreenState extends State<AdminMetasSemanaScreen> {
     }
   }
 
-  Future<void> _configurar({bool? ligado, Map<String, dynamic>? config}) async {
+  Future<void> _configurar({bool? ligado, Map<String, dynamic>? config, String? motivo}) async {
     try {
-      final r = await (widget.configurar ?? _gravarServidor)(ligado: ligado, config: config);
+      final r = await (widget.configurar ?? _gravarServidor)(ligado: ligado, config: config, motivo: motivo);
       if (r is Map && r['ok'] == false) {
-        _aviso(r['error'] == 'config_invalida'
-            ? 'Não foi salvo: valores inválidos (entregas a subir, bônus de 0 a 100 €, teto de 0 a 10 000 €).'
-            : 'Não foi salvo: ${r['error']}');
+        _aviso(switch (r['error']) {
+          'config_invalida' =>
+            'Não foi salvo: valores inválidos (entregas a subir, bônus de 0 a 100 €, teto de 0 a 10 000 €).',
+          'motivo_obrigatorio' => 'Não foi salvo: escreva o motivo da mudança (mínimo 5 letras).',
+          _ => 'Não foi salvo: ${r['error']}',
+        });
         return;
       }
       await _carregar();
@@ -145,7 +148,7 @@ class _AdminMetasSemanaScreenState extends State<AdminMetasSemanaScreen> {
 
   Future<void> _editar() async {
     final cfg = _r['config_atual'];
-    final r = await showDialog<(String, String)>(
+    final r = await showDialog<(String, String, String)>(
       context: context,
       builder: (_) => _DialogoValores(
         degraus: textoDegrausMetas(cfg),
@@ -159,7 +162,12 @@ class _AdminMetasSemanaScreenState extends State<AdminMetasSemanaScreen> {
       _aviso('Valores inválidos. Use por exemplo "15=5; 30=7" e um teto entre 0 e 10 000 €.');
       return;
     }
-    await _configurar(config: {'degraus': lista, 'teto_semana_eur': t});
+    final motivo = r.$3.trim();
+    if (motivo.length < 5) {
+      _aviso('Escreva o motivo da mudança (mínimo 5 letras). Fica registrado na auditoria.');
+      return;
+    }
+    await _configurar(config: {'degraus': lista, 'teto_semana_eur': t}, motivo: motivo);
   }
 
   Future<void> _exportar() async {
@@ -304,11 +312,13 @@ class _DialogoValores extends StatefulWidget {
 class _DialogoValoresState extends State<_DialogoValores> {
   late final _degraus = TextEditingController(text: widget.degraus);
   late final _teto = TextEditingController(text: widget.teto);
+  final _motivo = TextEditingController();
 
   @override
   void dispose() {
     _degraus.dispose();
     _teto.dispose();
+    _motivo.dispose();
     super.dispose();
   }
 
@@ -336,9 +346,18 @@ class _DialogoValoresState extends State<_DialogoValores> {
               labelText: 'Teto por semana (€), todos os entregadores juntos',
             ),
           ),
+          const SizedBox(height: 12),
+          TextField(
+            key: const Key('admin_metas_motivo_campo'),
+            controller: _motivo,
+            decoration: const InputDecoration(
+              labelText: 'Motivo da mudança (obrigatório)',
+              helperText: 'Fica registrado na auditoria do painel.',
+            ),
+          ),
           const SizedBox(height: 8),
           const Text(
-            'Se a semana atual já começou com metas, os valores novos valem a partir da próxima segunda-feira.',
+            'Com as metas ligadas, os valores novos valem a partir da próxima segunda-feira (a semana atual fica com os de agora).',
             style: TextStyle(fontSize: 12),
           ),
         ],
@@ -346,7 +365,7 @@ class _DialogoValoresState extends State<_DialogoValores> {
       actions: [
         TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancelar')),
         TextButton(
-          onPressed: () => Navigator.of(context).pop((_degraus.text, _teto.text)),
+          onPressed: () => Navigator.of(context).pop((_degraus.text, _teto.text, _motivo.text)),
           child: const Text('Salvar'),
         ),
       ],

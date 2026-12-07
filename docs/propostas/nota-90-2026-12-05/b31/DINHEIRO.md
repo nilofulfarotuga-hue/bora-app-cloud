@@ -52,6 +52,25 @@ pelo painel (congela só 07/12), corre-se a cópia verbatim da produção de
 passada ou futura não grava nada; a barra de uma semana passada diz `ligado=false`. A mesma prova
 com a PARTE 1 antiga FALHA.
 
+## Correção 2 de 07/12/2026: valores mudados a meio da semana (achados do revisor)
+
+Antes: com o interruptor ligado e a semana em curso ainda NÃO congelada (ligado numa semana anterior
+e nenhum estafeta abriu a barra), mudar os valores no painel valia logo para a semana em curso, e
+desligar a meio deixava a semana sem bónus (0 € a quem já tinha chegado aos degraus).
+
+Agora `admin_metas_semana_configurar(p_ligado, p_config, p_motivo)`:
+- mudar valores (`p_config`) ou desligar (`p_ligado = false`) congela PRIMEIRO a semana em curso com
+  a config de ANTES da mudança (só se o interruptor estiver ligado; desligado não grava nada);
+- mudar valores pede motivo (mínimo 5 letras; senão `motivo_obrigatorio` e nada muda); o motivo vai
+  para `admin_audit_log.details.motivo`. O painel tem o campo "Motivo da mudança".
+- PARTE 2: a sobrecarga nova `driver_settlement_parcelas` de 9 argumentos nasce fechada a anon
+  (REVOKE só sobre ela; EXECUTE para authenticated e service_role, igual à de 8 em produção).
+
+Conta à mão (semana 30/11, relógio da prova 02/12): ligado, sem linha congelada; muda-se para
+"10=3, teto 20" com motivo → a semana 30/11 fica com 15=5, 30=+7, teto 50; o A continua com
+5 + 7 = **12,00 €**. Desligar a meio em vez disso → mesma linha congelada, A continua com 12,00 €.
+Provado em ROLLBACK (`saida_prova.txt`, secção "meio da semana").
+
 ## A semana simulada (30/11 a 06/12/2026), contas feitas à mão
 
 Todos os estafetas ganham 4,00 € por entrega. O estafeta E é de demonstração (40 entregas: não conta

@@ -1,6 +1,6 @@
 == impressões digitais das PROPOSTAS (sha256)
-39cb03b16706f3d5c3260348d031d98209227d0bc7f99fb9b455b4df8774c86d  supabase/migrations/PROPOSTA_20261206_nota90_b31_parte1_metas_semana.sql
-b2421dcd55298c3c43e1b9435059e37b48e18de56412c2d5f7df4185b21436cd  supabase/migrations/PROPOSTA_20261206_nota90_b31_parte2_acerto_bonus_meta.sql
+709cb026c855ce0972520b0c44e588e12b3eb8edafb58e65bdfed8810d3a9cb3  supabase/migrations/PROPOSTA_20261206_nota90_b31_parte1_metas_semana.sql
+eb5c1a5bed26a0990ce40991795705a1a1de5826c399eb3e91fd1701eb7ffee4  supabase/migrations/PROPOSTA_20261206_nota90_b31_parte2_acerto_bonus_meta.sql
 == linhas de código que começam por DROP (tem de ser 0)
 0
 NOTICE:  database "prova_b31" does not exist, skipping
@@ -76,6 +76,44 @@ NOTICE:  relation "metas_semana_semanas" already exists, skipping
   ok  revisor: A no painel continua 88,00 (não 100,00): 88.00
   ok  revisor: barra da semana passada desligada: f
   ok  revisor: barra não congelou a semana passada: 1
+     set_config      
+---------------------
+ 2026-12-02 12:00+00
+(1 row)
+
+              set_config              | set_config 
+--------------------------------------+------------
+ adadadad-0000-4000-8000-0000000000ad | 1
+(1 row)
+
+  ok  meio da semana: ainda sem semana congelada: 0
+  ok  mudar valores sem motivo é recusado: motivo_obrigatorio
+  ok  motivo curto (só espaços) é recusado: motivo_obrigatorio
+  ok  recusa sem motivo não congelou nem mudou nada: 1
+  ok  mudar valores com motivo: t
+  ok  a semana em curso ficou congelada com os valores de ANTES: {"degraus": [{"entregas": 15, "bonus_eur": 5.00}, {"entregas": 30, "bonus_eur": 7.00}], "teto_semana_eur": 50.00}
+  ok  os valores novos ficaram gravados (valem para a semana seguinte): {"degraus": [{"entregas": 10, "bonus_eur": 3.00}], "teto_semana_eur": 20.00}
+  ok  A continua com 12 nesta semana (valores antigos): 12.00
+  ok  motivo ficou no admin_audit_log: teste do revisor
+     set_config      
+---------------------
+ 2026-12-02 12:00+00
+(1 row)
+
+              set_config              | set_config 
+--------------------------------------+------------
+ adadadad-0000-4000-8000-0000000000ad | 1
+(1 row)
+
+  ok  desligar pelo painel (sem ninguém ter aberto a barra): t
+  ok  desligar congelou antes a semana em curso: {"degraus": [{"entregas": 15, "bonus_eur": 5.00}, {"entregas": 30, "bonus_eur": 7.00}], "teto_semana_eur": 50.00}
+  ok  desligado a meio: A continua com 12 nesta semana: 12.00
+  ok  desligar com o interruptor já desligado não congela nada: t
+ set_config | set_config 
+------------+------------
+            | 
+(1 row)
+
      set_config      
 ---------------------
  2026-12-02 12:00+00
@@ -206,6 +244,8 @@ NOTICE:  relation "metas_semana_semanas" already exists, skipping
   ok  authenticated não chama o bónus por estafeta: f
   ok  anon não chama a barra: f
   ok  authenticated chama a barra: t
+  ok  anon não chama as parcelas de 9 (nasce fechada): f
+  ok  authenticated chama as parcelas de 9 (igual à de 8): t
   ok  RLS ligada em metas_semana_semanas: t
   PRONTO B31: semana simulada, contas certas, tudo em ROLLBACK.
 == depois do ROLLBACK: semanas congeladas=0, linhas de acerto=0, pedidos=212

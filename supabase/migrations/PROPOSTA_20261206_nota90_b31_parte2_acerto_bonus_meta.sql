@@ -6,7 +6,8 @@
 -- fazer o que mexe com o dinheiro aí"), valores do prompt nota-90 B31 (15 = 5 €, 30 = +7 €,
 -- teto 50 €/semana). Aplicar só DEPOIS da PARTE 1.
 --
--- Sem DROP, sem REVOKE, sem mudar assinaturas. O que faz:
+-- Sem DROP, sem mudar assinaturas; o único REVOKE é sobre a sobrecarga NOVA de 9 (criada
+-- aqui), para nascer fechada a anon como a de 8. O que faz:
 --   1. driver_weekly_settlements.bonus_meta (numeric, 0 por defeito) — ADD COLUMN IF NOT EXISTS.
 --   2. driver_settlement_parcelas com 9 argumentos (NOVA sobrecarga; a de 7 e a de 8 ficam
 --      iguais): as mesmas parcelas da de 8 + a linha "Bónus meta" logo a seguir a
@@ -70,6 +71,10 @@ AS $fn$
   END
   FROM base
 $fn$;
+-- Nasce fechada a anon (mesmos privilégios da sobrecarga de 8 em produção a 07/12/2026:
+-- authenticated e service_role). REVOKE só sobre esta função nova deste ficheiro.
+REVOKE ALL ON FUNCTION public.driver_settlement_parcelas(integer, numeric, integer, numeric, numeric, numeric, numeric, numeric, numeric) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.driver_settlement_parcelas(integer, numeric, integer, numeric, numeric, numeric, numeric, numeric, numeric) TO authenticated, service_role;
 
 -- 3. Cópia de segurança dos corpos vivos + trocas de texto com guarda ----------------
 CREATE TABLE IF NOT EXISTS public.bkp_b31_funcoes_20261206 (

@@ -21,7 +21,8 @@
 -- semana do acerto (driver_settlement_week_bounds: segunda 00:00 a domingo 23:59:59, hora de
 -- Lisboa), assigned_driver_id = user_id do estafeta (skill identidade-estafeta), NÃO é
 -- pedido de teste (is_test_order) e o estafeta NÃO é de demonstração (is_demo_driver).
--- São exatamente os pedidos que o compute_driver_settlement já conta como "Entregas".
+-- São os pedidos que o compute_driver_settlement conta como "Entregas", MENOS os dos
+-- estafetas de demonstração (o acerto conta-os; as metas não lhes dão bónus).
 --
 -- Semana "congelada": a semana EM CURSO fica gravada em metas_semana_semanas com os degraus
 -- e o teto desse momento quando, com o interruptor LIGADO, (a) um estafeta abre a barra ou
@@ -29,6 +30,10 @@
 -- A partir daí:
 --   · desligar o interruptor a meio da semana não tira o bónus prometido nessa semana;
 --   · mudar os valores no painel só vale para a semana seguinte.
+-- Correção 07/12/2026 (revisor, "valores mudados a meio da semana"): com o interruptor
+-- ligado, mudar valores ou desligar no painel congela PRIMEIRO a semana em curso com a config
+-- de antes da mudança (mesmo que nenhum estafeta tenha aberto a barra). Mudar valores pede
+-- motivo (p_motivo, mínimo 5 letras), que fica no admin_audit_log.
 -- Correção 07/12/2026 (revisor, "bónus retroativo sem dono"): a config ATUAL só vale para a
 -- semana EM CURSO. Uma semana passada (ou futura) só tem bónus se tiver linha congelada;
 -- sem linha = 0 €, mesmo com o interruptor ligado. Assim abrir no painel os acertos de uma
@@ -46,7 +51,7 @@
 --   6. metas_semana_bonus_estafeta(uid, ts)   -> € do bónus desse estafeta nessa semana
 --                                                (é o que a PARTE 2 soma ao acerto).
 --   7. metas_semana_meu_progresso(ts)         -> a barra da app do estafeta.
---   8. admin_metas_semana_painel(ts) e admin_metas_semana_configurar(bool, jsonb)
+--   8. admin_metas_semana_painel(ts) e admin_metas_semana_configurar(bool, jsonb, text)
 --      -> painel admin PT-BR (ver, ligar/desligar, editar, exportar), auditado.
 -- Fechado a anon: as funções de pessoa recusam sem sessão; as de admin sem is_admin();
 -- os EXECUTE vão só para authenticated (as auxiliares "_" ficam sem GRANT a ninguém).
@@ -381,7 +386,7 @@ END;
 $fn$;
 
 CREATE OR REPLACE FUNCTION public.admin_metas_semana_configurar(
-  p_ligado boolean DEFAULT NULL, p_config jsonb DEFAULT NULL)
+  p_ligado boolean DEFAULT NULL, p_config jsonb DEFAULT NULL, p_motivo text DEFAULT NULL)
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -389,7 +394,9 @@ SET search_path TO 'public', 'pg_temp'
 AS $fn$
 DECLARE
   v_cfg    jsonb;
+  v_antes  jsonb;
   v_semana jsonb;
+  v_motivo text := NULLIF(btrim(COALESCE(p_motivo, '')), '');
 BEGIN
   IF auth.uid() IS NULL OR NOT public.is_admin() THEN
     RETURN jsonb_build_object('ok', false, 'error', 'forbidden');
@@ -399,6 +406,19 @@ BEGIN
     IF v_cfg IS NULL THEN
       RETURN jsonb_build_object('ok', false, 'error', 'config_invalida');
     END IF;
+    -- Mudar valores de dinheiro pede motivo (fica no admin_audit_log).
+    IF v_motivo IS NULL OR length(v_motivo) < 5 THEN
+      RETURN jsonb_build_object('ok', false, 'error', 'motivo_obrigatorio');
+    END IF;
+  END IF;
+  -- Antes de mudar valores ou desligar: se estiver LIGADO, congela a semana em curso com a
+  -- config de AGORA (a de antes da mudança). Assim mudar valores só vale para a semana
+  -- seguinte e desligar não tira o bónus já prometido, mesmo que nenhum estafeta tenha
+  -- aberto a barra. Desligado, _metas_semana_congelar não grava nada.
+  IF p_config IS NOT NULL OR p_ligado IS FALSE THEN
+    v_antes := public._metas_semana_congelar(public._metas_semana_semana_em_curso(), 'painel');
+  END IF;
+  IF p_config IS NOT NULL THEN
     UPDATE public.platform_settings SET value = v_cfg, updated_at = now(), updated_by = auth.uid()
      WHERE key = 'metas_semana_config';
   END IF;
@@ -412,9 +432,11 @@ BEGIN
   IF p_ligado IS TRUE THEN
     v_semana := public._metas_semana_congelar(public._metas_semana_semana_em_curso(), 'painel');
   END IF;
+  v_semana := COALESCE(v_semana, v_antes);
   INSERT INTO public.admin_audit_log (admin_id, action, entity_type, entity_id_text, details)
   VALUES (auth.uid(), 'metas_semana_configurar', 'platform_settings', 'feature_metas_semana',
-          jsonb_build_object('ligado', p_ligado, 'config', v_cfg, 'semana_congelada', v_semana));
+          jsonb_build_object('ligado', p_ligado, 'config', v_cfg, 'motivo', v_motivo,
+                             'semana_congelada', v_semana));
   RETURN jsonb_build_object('ok', true, 'config', v_cfg, 'config_da_semana', v_semana);
 END;
 $fn$;
@@ -429,10 +451,10 @@ REVOKE ALL ON FUNCTION public._metas_semana_atribuicao(timestamptz, jsonb) FROM 
 REVOKE ALL ON FUNCTION public.metas_semana_bonus_estafeta(uuid, timestamptz) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.metas_semana_meu_progresso(timestamptz) FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.admin_metas_semana_painel(timestamptz) FROM PUBLIC, anon;
-REVOKE ALL ON FUNCTION public.admin_metas_semana_configurar(boolean, jsonb) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.admin_metas_semana_configurar(boolean, jsonb, text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.metas_semana_meu_progresso(timestamptz) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.admin_metas_semana_painel(timestamptz) TO authenticated;
-GRANT EXECUTE ON FUNCTION public.admin_metas_semana_configurar(boolean, jsonb) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.admin_metas_semana_configurar(boolean, jsonb, text) TO authenticated;
 
 -- REVERTER (não se corre; só para quem desfaz): desligar o interruptor no painel chega.
 -- As funções novas e a tabela não mexem em nada enquanto a PARTE 2 não estiver aplicada.

@@ -88,6 +88,65 @@ BEGIN
 END $$;
 ROLLBACK TO SAVEPOINT revisor;
 
+-- ── 1c. Correção do revisor (valores mudados a meio da semana / desligar sem congelar) ──
+-- "Agora" = quarta 02/12/2026 (semana 30/11 em curso). O interruptor está LIGADO mas a
+-- semana ainda NÃO está congelada (ligado numa semana anterior e ninguém abriu a barra).
+SAVEPOINT meio_semana;
+SELECT set_config('prova.agora', '2026-12-02 12:00+00', true);
+SELECT set_config('request.jwt.claim.sub', 'adadadad-0000-4000-8000-0000000000ad', true),
+       set_config('prova.admin', '1', true);
+UPDATE platform_settings SET value = 'true'::jsonb WHERE key = 'feature_metas_semana';
+DO $$ BEGIN
+  PERFORM pg_temp.conferir('meio da semana: ainda sem semana congelada',
+    (SELECT count(*) FROM metas_semana_semanas)::int, 0);
+  PERFORM pg_temp.conferir('mudar valores sem motivo é recusado',
+    public.admin_metas_semana_configurar(NULL, '{"degraus":[{"entregas":10,"bonus_eur":3}],"teto_semana_eur":20}')->>'error',
+    'motivo_obrigatorio');
+  PERFORM pg_temp.conferir('motivo curto (só espaços) é recusado',
+    public.admin_metas_semana_configurar(NULL, '{"degraus":[{"entregas":10,"bonus_eur":3}],"teto_semana_eur":20}', '   ')->>'error',
+    'motivo_obrigatorio');
+  PERFORM pg_temp.conferir('recusa sem motivo não congelou nem mudou nada',
+    (SELECT count(*) FROM metas_semana_semanas)::int * 10
+      + (SELECT count(*) FROM platform_settings WHERE key = 'metas_semana_config'
+           AND value = '{"degraus":[{"entregas":15,"bonus_eur":5},{"entregas":30,"bonus_eur":7}],"teto_semana_eur":50}'::jsonb)::int, 1);
+  PERFORM pg_temp.conferir('mudar valores com motivo',
+    (public.admin_metas_semana_configurar(NULL, '{"degraus":[{"entregas":10,"bonus_eur":3}],"teto_semana_eur":20}',
+       'teste do revisor')->>'ok')::boolean, true);
+  PERFORM pg_temp.conferir('a semana em curso ficou congelada com os valores de ANTES',
+    (SELECT config FROM metas_semana_semanas WHERE week_start_at = '2026-11-30 00:00+00'),
+    '{"degraus":[{"entregas":15,"bonus_eur":5},{"entregas":30,"bonus_eur":7}],"teto_semana_eur":50}'::jsonb);
+  PERFORM pg_temp.conferir('os valores novos ficaram gravados (valem para a semana seguinte)',
+    (SELECT value FROM platform_settings WHERE key = 'metas_semana_config'),
+    '{"degraus":[{"entregas":10,"bonus_eur":3}],"teto_semana_eur":20}'::jsonb);
+  PERFORM pg_temp.conferir('A continua com 12 nesta semana (valores antigos)',
+    public.metas_semana_bonus_estafeta('aaaaaaaa-0000-4000-8000-00000000000a', '2026-11-30 12:00+00'), 12.00);
+  PERFORM pg_temp.conferir('motivo ficou no admin_audit_log',
+    (SELECT details->>'motivo' FROM admin_audit_log WHERE action = 'metas_semana_configurar'
+      ORDER BY created_at DESC LIMIT 1), 'teste do revisor');
+END $$;
+ROLLBACK TO SAVEPOINT meio_semana;
+
+SAVEPOINT desligar_meio;
+-- (o ROLLBACK TO SAVEPOINT desfaz também os set_config: repor relógio e sessão de admin)
+SELECT set_config('prova.agora', '2026-12-02 12:00+00', true);
+SELECT set_config('request.jwt.claim.sub', 'adadadad-0000-4000-8000-0000000000ad', true),
+       set_config('prova.admin', '1', true);
+UPDATE platform_settings SET value = 'true'::jsonb WHERE key = 'feature_metas_semana';
+DO $$ BEGIN
+  PERFORM pg_temp.conferir('desligar pelo painel (sem ninguém ter aberto a barra)',
+    (public.admin_metas_semana_configurar(false, NULL)->>'ok')::boolean, true);
+  PERFORM pg_temp.conferir('desligar congelou antes a semana em curso',
+    (SELECT config FROM metas_semana_semanas WHERE week_start_at = '2026-11-30 00:00+00'),
+    '{"degraus":[{"entregas":15,"bonus_eur":5},{"entregas":30,"bonus_eur":7}],"teto_semana_eur":50}'::jsonb);
+  PERFORM pg_temp.conferir('desligado a meio: A continua com 12 nesta semana',
+    public.metas_semana_bonus_estafeta('aaaaaaaa-0000-4000-8000-00000000000a', '2026-11-30 12:00+00'), 12.00);
+  PERFORM pg_temp.conferir('desligar com o interruptor já desligado não congela nada',
+    (public.admin_metas_semana_configurar(false, NULL)->>'ok')::boolean
+      AND (SELECT count(*) FROM metas_semana_semanas) = 1, true);
+END $$;
+ROLLBACK TO SAVEPOINT desligar_meio;
+SELECT set_config('request.jwt.claim.sub', '', true), set_config('prova.admin', '', true);
+
 -- ── 2. Liga o interruptor (pelo caminho do painel, como admin) ──────────────────────
 -- "Agora" = quarta 02/12/2026: a semana 30/11–06/12 é a semana EM CURSO.
 SELECT set_config('prova.agora', '2026-12-02 12:00+00', true);
@@ -276,6 +335,10 @@ BEGIN
     has_function_privilege('anon', 'public.metas_semana_meu_progresso(timestamptz)', 'EXECUTE'), false);
   PERFORM pg_temp.conferir('authenticated chama a barra',
     has_function_privilege('authenticated', 'public.metas_semana_meu_progresso(timestamptz)', 'EXECUTE'), true);
+  PERFORM pg_temp.conferir('anon não chama as parcelas de 9 (nasce fechada)',
+    has_function_privilege('anon', 'public.driver_settlement_parcelas(integer,numeric,integer,numeric,numeric,numeric,numeric,numeric,numeric)', 'EXECUTE'), false);
+  PERFORM pg_temp.conferir('authenticated chama as parcelas de 9 (igual à de 8)',
+    has_function_privilege('authenticated', 'public.driver_settlement_parcelas(integer,numeric,integer,numeric,numeric,numeric,numeric,numeric,numeric)', 'EXECUTE'), true);
   PERFORM pg_temp.conferir('RLS ligada em metas_semana_semanas',
     (SELECT relrowsecurity FROM pg_class WHERE oid = 'public.metas_semana_semanas'::regclass), true);
 END $$;

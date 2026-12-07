@@ -491,6 +491,8 @@ void main() {
         InterruptoresApp.entregaVizinhos,
         // 06/12/2026 (nota-90 B37): Casa no automático (nasce desligado).
         InterruptoresApp.planoCasa,
+        // nota-90 B38 (06/12/2026): pedido por telefone pago por link.
+        InterruptoresApp.pedidoTelefone,
         // 06/12/2026 (nota-90 B41): menu do painel admin por tarefas.
         InterruptoresApp.menuTarefasAdmin,
       };

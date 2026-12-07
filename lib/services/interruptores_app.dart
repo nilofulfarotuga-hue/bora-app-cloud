@@ -189,6 +189,10 @@ class InterruptoresApp {
   // lembretes da farmácia) e resumo ao domingo. Nasce DESLIGADO: as funções
   // dele só existem depois da migração do bloco.
   static const planoCasa = 'feature_plano_casa';
+  // nota-90 B38 (06/12/2026): pedido por TELEFONE pago por link (quem liga ou
+  // um familiar). Nasce DESLIGADO. A app não o usa: quem o lê é a atendente de
+  // voz (voz-cerebro) e a base; fica aqui para o painel o listar com os outros.
+  static const pedidoTelefone = 'feature_pedido_telefone';
   // nota-90 B41 (06/12/2026): painel admin com o menu por tarefas (Hoje,
   // Pedidos, Pessoas, Lojas, Dinheiro, Marketing, Robôs, Definições) e o ecrã
   // "Hoje". Nasce DESLIGADO: sem resposta do servidor o menu fica o de sempre.
@@ -255,6 +259,7 @@ class InterruptoresApp {
     pratoDaCidade: false,
     entregaVizinhos: false,
     planoCasa: false,
+    pedidoTelefone: false,
     menuTarefasAdmin: false,
     moedaGuarda: false,
   };

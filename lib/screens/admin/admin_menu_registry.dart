@@ -70,6 +70,7 @@ import 'admin_conversas_ao_vivo_screen.dart';
 import 'admin_chamadas_voz_screen.dart';
 import 'admin_prato_cidade_screen.dart';
 import 'admin_plano_casa_screen.dart';
+import 'admin_pedidos_telefone_screen.dart';
 import 'admin_tvde_chats_screen.dart';
 import 'admin_bora_motorista_fechado_screen.dart';
 import 'admin_connect_payments_screen.dart';
@@ -1228,6 +1229,16 @@ List<AdminMenuSection> adminMenuSections() => [
       color: Colors.green,
       builder: () => const AdminPlanoCasaScreen(),
       keywords: const ['casa', 'automático', 'automatico', 'calendário', 'calendario', 'cabaz', 'semanal', 'mercado', 'limpeza', 'farmácia', 'farmacia', 'lembrete', 'domingo', 'resumo', 'véspera'],
+    ),
+    // nota-90 B38 (06/12/2026): pedido feito por telefone e pago por link (quem liga ou um familiar).
+    AdminMenuItem(
+      id: 'clientes_pedidos_telefone',
+      title: 'Pedidos por telefone',
+      subtitle: 'Pedidos feitos com a atendente de voz e pagos por link (por quem ligou ou por um familiar): ver, copiar o link, marcar a mensagem enviada à mão, cancelar, exportar e ligar/desligar',
+      icon: Icons.phone_forwarded,
+      color: Colors.green,
+      builder: () => const AdminPedidosTelefoneScreen(),
+      keywords: const ['pedido por telefone', 'telefone', 'ligação', 'link de pagamento', 'familiar', 'filho', 'sem app', 'idoso', 'voz', 'atendente'],
     ),
     AdminMenuItem(
       id: 'clientes_reclamacoes',

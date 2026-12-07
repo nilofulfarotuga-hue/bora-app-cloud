@@ -70,3 +70,9 @@ verify_jwt = false
 # (utilizador do pedido) e a ronda com chamadaDoServidor.
 [functions.bora-mais]
 verify_jwt = false
+
+# nota-90 B38 (06/12/2026, AINDA NÃO PUBLICADA): pedido por telefone. A ação "pagar" é pública
+# (página do link, só com o código de 64 letras); montar/confirmar/sincronizar validam a chave do
+# servidor no código (chamadaDoServidor).
+[functions.pedido-telefone]
+verify_jwt = false

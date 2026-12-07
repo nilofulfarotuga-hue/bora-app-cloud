@@ -23,8 +23,7 @@ class EntregaVizinhosAviso extends StatefulWidget {
   const EntregaVizinhosAviso.checkout({
     super.key,
     required String this.restaurantId,
-    required double this.lat,
-    required double this.lng,
+    required String this.addressId,
     required int this.taxaCents,
     this.serviceType = 'restaurant',
     this.servico,
@@ -37,14 +36,13 @@ class EntregaVizinhosAviso extends StatefulWidget {
     this.servico,
     this.ligadoParaTeste,
   })  : restaurantId = null,
-        lat = null,
-        lng = null,
+        addressId = null,
         taxaCents = null,
         serviceType = 'restaurant';
 
   final String? restaurantId;
-  final double? lat;
-  final double? lng;
+  /// Morada guardada do cliente (`client_addresses.id`) para onde vai o pedido.
+  final String? addressId;
   final int? taxaCents;
   final String serviceType;
   final String? orderId;
@@ -82,8 +80,7 @@ class _EntregaVizinhosAvisoState extends State<EntregaVizinhosAviso> {
     } else {
       final ok = await _servico.elegivelNoCheckout(
         restaurantId: widget.restaurantId!,
-        lat: widget.lat!,
-        lng: widget.lng!,
+        addressId: widget.addressId!,
         serviceType: widget.serviceType,
       );
       if (ok) {

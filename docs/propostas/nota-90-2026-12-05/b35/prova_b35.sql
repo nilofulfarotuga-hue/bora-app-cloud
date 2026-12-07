@@ -1,5 +1,7 @@
 -- B35 · Entrega de vizinhos · prova em ROLLBACK (base local prova_b35, nunca produção).
 -- Contas feitas à mão em DINHEIRO.md; aqui cada conta é conferida com RAISE EXCEPTION 'FALHOU …'.
+-- Revisão 07/12/2026: checkout só por morada GUARDADA + limite (S14), tetos do dia/mês e de pares
+-- por cliente por dia (S12, S13). Cada par usa clientes novos (máximo 1 par por cliente por dia).
 -- Moradas (Guarda): loja em 40.5373,-7.2676. Distâncias pela estrada = linha reta × 1,3.
 --   M1 40.5400,-7.2676 · M2 40.5420,-7.2676 (222 m em reta de M1 = 289 m pela estrada)
 --   M3 40.5430,-7.2676 (333 m em reta de M1 = 433 m pela estrada: longe demais)
@@ -21,7 +23,22 @@ INSERT INTO auth.users (id) VALUES
  ('c0000000-0000-0000-0000-000000000001'),('c0000000-0000-0000-0000-000000000002'),
  ('c0000000-0000-0000-0000-000000000003'),('c0000000-0000-0000-0000-000000000004'),
  ('c0000000-0000-0000-0000-000000000005'),('c0000000-0000-0000-0000-000000000006'),
- ('c0000000-0000-0000-0000-000000000007'),('a0000000-0000-0000-0000-00000000000a');
+ ('c0000000-0000-0000-0000-000000000007'),('c0000000-0000-0000-0000-000000000008'),
+ ('c0000000-0000-0000-0000-000000000009'),('c0000000-0000-0000-0000-000000000010'),
+ ('c0000000-0000-0000-0000-000000000011'),('c0000000-0000-0000-0000-000000000012'),
+ ('c0000000-0000-0000-0000-000000000013'),('c0000000-0000-0000-0000-000000000014'),
+ ('c0000000-0000-0000-0000-000000000015'),('c0000000-0000-0000-0000-000000000016'),
+ ('c0000000-0000-0000-0000-000000000017'),('c0000000-0000-0000-0000-000000000018'),
+ ('a0000000-0000-0000-0000-00000000000a');
+-- Moradas guardadas (o checkout só pergunta por uma destas, nunca por coordenadas soltas).
+INSERT INTO public.client_addresses (id, user_id, lat, lng) VALUES
+ ('ad000000-0000-0000-0000-000000000001','c0000000-0000-0000-0000-000000000001',40.5400,-7.2676),
+ ('ad000000-0000-0000-0000-000000000002','c0000000-0000-0000-0000-000000000002',40.5420,-7.2676),
+ ('ad000000-0000-0000-0000-000000000006','c0000000-0000-0000-0000-000000000006',40.5430,-7.2676),
+ ('ad000000-0000-0000-0000-000000000071','c0000000-0000-0000-0000-000000000007',40.5420,-7.2676),
+ ('ad000000-0000-0000-0000-000000000072','c0000000-0000-0000-0000-000000000007',40.5421,-7.2676),
+ ('ad000000-0000-0000-0000-000000000073','c0000000-0000-0000-0000-000000000007',40.5422,-7.2676),
+ ('ad000000-0000-0000-0000-000000000074','c0000000-0000-0000-0000-000000000007',40.5423,-7.2676);
 INSERT INTO public.restaurants VALUES ('loja-1','Loja Um'),('loja-2','Loja Dois'),('loja-3','Loja Três');
 -- d1/d2 = user_id dos estafetas (a app vê tudo pelo user_id)
 
@@ -36,7 +53,7 @@ DO $$ BEGIN
          ('B0','c0000000-0000-0000-0000-000000000002','preparing','restaurant','loja-1',2.50,3.80,40.5420,-7.2676, now());
   PERFORM pg_temp.ok((SELECT count(*) FROM vizinhos_pares) = 0, 'S0 desligado: nenhum par');
   PERFORM pg_temp.como('c0000000-0000-0000-0000-000000000002');
-  PERFORM pg_temp.ok(vizinhos_oferta_checkout('loja-1',40.5420,-7.2676,'restaurant')->>'elegivel' = 'false',
+  PERFORM pg_temp.ok(vizinhos_oferta_checkout('loja-1','ad000000-0000-0000-0000-000000000002','restaurant')->>'elegivel' = 'false',
     'S0 desligado: checkout não oferece');
   PERFORM pg_temp.ok(vizinhos_desconto_checkout_cents('loja-1',40.5420,-7.2676,'c0000000-0000-0000-0000-000000000002','restaurant',250) = 0,
     'S0 desligado: desconto 0');
@@ -69,7 +86,7 @@ DO $$ DECLARE r jsonb; BEGIN
   -- O 2.º cliente vê a oferta no checkout, sem nada do vizinho.
   PERFORM pg_temp.como('c0000000-0000-0000-0000-000000000002');
   SET LOCAL ROLE authenticated;
-  r := vizinhos_oferta_checkout('loja-1',40.5420,-7.2676,'restaurant');
+  r := vizinhos_oferta_checkout('loja-1','ad000000-0000-0000-0000-000000000002','restaurant');
   RESET ROLE;
   PERFORM pg_temp.ok((r->>'elegivel')::boolean, 'S1 checkout do 2.º: entra na entrega de vizinhos');
   PERFORM pg_temp.ok((SELECT array_agg(k ORDER BY k) FROM jsonb_object_keys(r) k) = ARRAY['elegivel','ligado','ok','parte_que_pagas'],
@@ -173,7 +190,7 @@ DO $$ BEGIN
   INSERT INTO orders (id,user_id,status,service_type,restaurant_id,delivery_fee,dropoff_lat,dropoff_lng,created_at)
   VALUES ('A3','c0000000-0000-0000-0000-000000000005','preparing','restaurant','loja-3',2.50,40.5400,-7.2676, now()-interval '2 min');
   PERFORM pg_temp.como('c0000000-0000-0000-0000-000000000006');
-  PERFORM pg_temp.ok(vizinhos_oferta_checkout('loja-3',40.5430,-7.2676,'restaurant')->>'elegivel' = 'false', 'S3 433 m: checkout não oferece');
+  PERFORM pg_temp.ok(vizinhos_oferta_checkout('loja-3','ad000000-0000-0000-0000-000000000006','restaurant')->>'elegivel' = 'false', 'S3 433 m: checkout não oferece');
   INSERT INTO orders (id,user_id,status,service_type,restaurant_id,delivery_fee,dropoff_lat,dropoff_lng,created_at)
   VALUES ('B3','c0000000-0000-0000-0000-000000000006','preparing','restaurant','loja-3',2.50,40.5430,-7.2676, now());
   PERFORM pg_temp.ok(NOT EXISTS (SELECT 1 FROM vizinhos_pares WHERE pedido_b='B3'), 'S3 433 m pela estrada: não junta');
@@ -223,16 +240,16 @@ DO $$ BEGIN
   PERFORM pg_temp.ok((SELECT count(*) FROM wallet_transactions WHERE related_order_id IN ('A7','B7')) = 0, 'S7 nada devolvido');
 
   INSERT INTO orders (id,user_id,status,service_type,restaurant_id,delivery_fee,dropoff_lat,dropoff_lng,created_at)
-  VALUES ('A8','c0000000-0000-0000-0000-000000000005','preparing','restaurant','loja-2',2.50,40.5400,-7.2676, now()-interval '1 min'),
-         ('B8','c0000000-0000-0000-0000-000000000006','preparing','restaurant','loja-2',2.50,40.5420,-7.2676, now());
+  VALUES ('A8','c0000000-0000-0000-0000-000000000008','preparing','restaurant','loja-2',2.50,40.5400,-7.2676, now()-interval '1 min'),
+         ('B8','c0000000-0000-0000-0000-000000000009','preparing','restaurant','loja-2',2.50,40.5420,-7.2676, now());
   UPDATE orders SET status='cancelled' WHERE id='B8';
   PERFORM pg_temp.ok((SELECT estado FROM vizinhos_pares WHERE pedido_b='B8') = 'cancelado', 'S8 um cancelado: par cancelado');
   PERFORM pg_temp.ok((SELECT count(*) FROM wallet_transactions WHERE related_order_id IN ('A8','B8')) = 0, 'S8 nada devolvido');
   UPDATE orders SET status='cancelled' WHERE id='A8';
 
   INSERT INTO orders (id,user_id,status,service_type,restaurant_id,delivery_fee,dropoff_lat,dropoff_lng,created_at)
-  VALUES ('A10','c0000000-0000-0000-0000-000000000003','preparing','restaurant','loja-1',2.50,40.5400,-7.2676, now()-interval '1 min'),
-         ('B10','c0000000-0000-0000-0000-000000000004','preparing','restaurant','loja-1',2.50,40.5420,-7.2676, now());
+  VALUES ('A10','c0000000-0000-0000-0000-000000000010','preparing','restaurant','loja-1',2.50,40.5400,-7.2676, now()-interval '1 min'),
+         ('B10','c0000000-0000-0000-0000-000000000011','preparing','restaurant','loja-1',2.50,40.5420,-7.2676, now());
   UPDATE orders SET status='driverAccepted', assigned_driver_id='d1' WHERE id='A10';
   UPDATE orders SET status='pickedUp' WHERE id='A10';
   UPDATE orders SET status='delivered' WHERE id='A10';
@@ -243,13 +260,125 @@ END $$;
 -- Desligar a meio não tira o que já foi prometido (par em curso fecha e devolve).
 DO $$ BEGIN
   INSERT INTO orders (id,user_id,status,service_type,restaurant_id,delivery_fee,dropoff_lat,dropoff_lng,created_at)
-  VALUES ('A11','c0000000-0000-0000-0000-000000000005','preparing','restaurant','loja-2',2.50,40.5400,-7.2676, now()-interval '1 min'),
-         ('B11','c0000000-0000-0000-0000-000000000006','preparing','restaurant','loja-2',2.50,40.5420,-7.2676, now());
+  VALUES ('A11','c0000000-0000-0000-0000-000000000012','preparing','restaurant','loja-2',2.50,40.5400,-7.2676, now()-interval '1 min'),
+         ('B11','c0000000-0000-0000-0000-000000000013','preparing','restaurant','loja-2',2.50,40.5420,-7.2676, now());
   UPDATE platform_settings SET value='false'::jsonb WHERE key='feature_entrega_vizinhos';
   UPDATE orders SET status='driverAccepted', assigned_driver_id='d2' WHERE id IN ('A11','B11');
   UPDATE orders SET status='pickedUp' WHERE id IN ('A11','B11');
   PERFORM pg_temp.ok((SELECT devolvido_a_cents + devolvido_b_cents FROM vizinhos_pares WHERE pedido_b='B11') = 250,
     'S11 desligado depois de juntar: cumpre o prometido (1,25 + 1,25)');
+END $$;
+
+-- ---------------------------------------------------------------------------
+-- S12 · TETO por cliente: c1 já esteve num par hoje (S1) -> não entra noutro (max 1/dia).
+--       Trava "duas contas da mesma pessoa a juntar sempre".
+-- ---------------------------------------------------------------------------
+DO $$ BEGIN
+  UPDATE platform_settings SET value='true'::jsonb WHERE key='feature_entrega_vizinhos';
+  INSERT INTO orders (id,user_id,status,service_type,restaurant_id,delivery_fee,dropoff_lat,dropoff_lng,created_at)
+  VALUES ('A12','c0000000-0000-0000-0000-000000000014','preparing','restaurant','loja-3',2.50,40.5400,-7.2676, now()-interval '1 min');
+  PERFORM pg_temp.ok(vizinhos_desconto_checkout_cents('loja-3',40.5420,-7.2676,'c0000000-0000-0000-0000-000000000001','restaurant',250) = 0,
+    'S12 c1 já teve 1 par hoje: sem desconto no checkout');
+  INSERT INTO orders (id,user_id,status,service_type,restaurant_id,delivery_fee,dropoff_lat,dropoff_lng,created_at)
+  VALUES ('B12','c0000000-0000-0000-0000-000000000001','preparing','restaurant','loja-3',2.50,40.5420,-7.2676, now());
+  PERFORM pg_temp.ok(NOT EXISTS (SELECT 1 FROM vizinhos_pares WHERE pedido_b='B12' OR pedido_a='A12'),
+    'S12 máximo de 1 par por cliente por dia: não junta');
+  UPDATE orders SET status='cancelled' WHERE id IN ('A12','B12');
+END $$;
+
+-- ---------------------------------------------------------------------------
+-- S13 · TETO do dia (1 000 cêntimos por omissão). Gasto até aqui (conta em DINHEIRO.md):
+--       S1 250 + S2 319 (147 + 172) + S11 250 = 819 -> faltam 181.
+--       Par novo 2,50 + 2,50 juntos: devolveria 125 + 125 = 250 > 181 -> não devolve nada.
+-- ---------------------------------------------------------------------------
+DO $$ DECLARE r jsonb; BEGIN
+  PERFORM pg_temp.ok(_vizinhos_gasto_cents(_vizinhos_inicio_dia()) = 819, 'S13 gasto do dia até aqui 8,19 €');
+  PERFORM pg_temp.ok(_vizinhos_restante_cents() = 181, 'S13 falta 1,81 € para o teto do dia (10,00 €)');
+  PERFORM pg_temp.ok(vizinhos_desconto_checkout_cents('loja-1',40.5420,-7.2676,'c0000000-0000-0000-0000-000000000016','restaurant',400) = 0,
+    'S13 desconto de 2,00 € não cabe nos 1,81 €: checkout sem desconto');
+  INSERT INTO orders (id,user_id,status,service_type,restaurant_id,delivery_fee,dropoff_lat,dropoff_lng,created_at)
+  VALUES ('A13','c0000000-0000-0000-0000-000000000015','preparing','restaurant','loja-1',2.50,40.5400,-7.2676, now()-interval '1 min'),
+         ('B13','c0000000-0000-0000-0000-000000000016','preparing','restaurant','loja-1',2.50,40.5420,-7.2676, now());
+  PERFORM pg_temp.ok(EXISTS (SELECT 1 FROM vizinhos_pares WHERE pedido_b='B13'), 'S13 par formado (ainda havia folga)');
+  UPDATE orders SET status='driverAccepted', assigned_driver_id='d1' WHERE id IN ('A13','B13');
+  UPDATE orders SET status='pickedUp' WHERE id IN ('A13','B13');
+  PERFORM pg_temp.ok((SELECT estado = 'juntos' AND devolvido_a_cents = 0 AND devolvido_b_cents = 0 AND motivo LIKE '%teto%'
+                        FROM vizinhos_pares WHERE pedido_b='B13'), 'S13 saíram juntos mas o teto não chega: devolve 0 e fica escrito');
+  PERFORM pg_temp.ok((SELECT count(*) FROM wallet_transactions WHERE related_order_id IN ('A13','B13')) = 0, 'S13 nenhuma linha de carteira');
+  PERFORM pg_temp.ok(_vizinhos_gasto_cents(_vizinhos_inicio_dia()) = 819, 'S13 gasto do dia continua 8,19 € (nunca passa os 10,00 €)');
+
+  -- Painel: tetos editáveis, com limites e auditoria (antes/depois).
+  PERFORM pg_temp.como('a0000000-0000-0000-0000-00000000000a');
+  PERFORM set_config('prova.admin','1',true);
+  r := admin_vizinhos_configurar(null, '{"teto_dia_cents": 20000, "teto_mes_cents": 15000}'::jsonb);
+  PERFORM pg_temp.ok(r->>'error' = 'config_invalida', 'painel: teto do dia maior que o do mês recusado');
+  r := admin_vizinhos_configurar(null, '{"teto_dia_cents": 12.5}'::jsonb);
+  PERFORM pg_temp.ok(r->>'error' = 'config_invalida', 'painel: teto com meio cêntimo recusado');
+  r := admin_vizinhos_configurar(null, '{"max_pares_cliente_dia": 50}'::jsonb);
+  PERFORM pg_temp.ok(r->>'error' = 'config_invalida', 'painel: 50 pares por cliente por dia recusado');
+  r := admin_vizinhos_configurar(null, '{"teto_dia_cents": 0}'::jsonb);
+  PERFORM pg_temp.ok((r->'config'->>'teto_dia_cents')::int = 0, 'painel: admin põe o teto do dia a 0');
+  PERFORM pg_temp.ok((SELECT (details->'antes'->'config'->>'teto_dia_cents')::int = 1000 AND (details->'config'->>'teto_dia_cents')::int = 0
+                        FROM admin_audit_log WHERE action='entrega_vizinhos_configurar' AND details->'config'->>'teto_dia_cents' = '0'),
+    'painel: auditoria guarda o antes (10,00 €) e o depois (0)');
+  PERFORM set_config('prova.admin','',true);
+  -- Teto 0: nem par novo, nem desconto, nem oferta no checkout.
+  INSERT INTO orders (id,user_id,status,service_type,restaurant_id,delivery_fee,dropoff_lat,dropoff_lng,created_at)
+  VALUES ('A13b','c0000000-0000-0000-0000-000000000017','preparing','restaurant','loja-2',2.50,40.5400,-7.2676, now()-interval '1 min'),
+         ('B13b','c0000000-0000-0000-0000-000000000018','preparing','restaurant','loja-2',2.50,40.5420,-7.2676, now());
+  PERFORM pg_temp.ok(NOT EXISTS (SELECT 1 FROM vizinhos_pares WHERE pedido_b='B13b'), 'S13 teto 0: não se formam pares');
+  PERFORM pg_temp.ok(vizinhos_desconto_checkout_cents('loja-2',40.5420,-7.2676,'c0000000-0000-0000-0000-000000000018','restaurant',250) = 0,
+    'S13 teto 0: desconto 0');
+  UPDATE orders SET status='cancelled' WHERE id IN ('A13b','B13b');
+  PERFORM pg_temp.como('a0000000-0000-0000-0000-00000000000a');
+  PERFORM set_config('prova.admin','1',true);
+  PERFORM admin_vizinhos_configurar(null, '{"teto_dia_cents": 1000}'::jsonb);
+  PERFORM set_config('prova.admin','',true);
+END $$;
+
+-- ---------------------------------------------------------------------------
+-- S14 · PRIVACIDADE do vizinho no checkout: só a morada GUARDADA do próprio cliente,
+--       no máximo 3 moradas diferentes por dia e 10 perguntas por hora.
+-- ---------------------------------------------------------------------------
+DO $$ DECLARE r jsonb; i int; BEGIN
+  PERFORM pg_temp.ok(NOT EXISTS (SELECT 1 FROM pg_proc WHERE proname='vizinhos_oferta_checkout'
+                                   AND pg_get_function_identity_arguments(oid) <> 'p_restaurant_id text, p_address_id uuid, p_service_type text'),
+    'S14 não existe forma do checkout com coordenadas soltas');
+  PERFORM pg_temp.ok(has_function_privilege('authenticated', 'public.vizinhos_oferta_checkout(text,uuid,text)', 'execute')
+                 AND NOT has_function_privilege('anon', 'public.vizinhos_oferta_checkout(text,uuid,text)', 'execute'),
+    'S14 aberta a authenticated (com morada e limite), fechada a anon');
+  PERFORM pg_temp.como('c0000000-0000-0000-0000-000000000007');
+  SET LOCAL ROLE authenticated;
+  r := vizinhos_oferta_checkout('loja-1','ad000000-0000-0000-0000-000000000001','restaurant');
+  RESET ROLE;
+  PERFORM pg_temp.ok(r->>'error' = 'morada_nao_e_tua' AND NOT r ? 'elegivel', 'S14 morada de outro cliente: recusada, sem resposta');
+  SET LOCAL ROLE authenticated;
+  r := vizinhos_oferta_checkout('loja-1','ad000000-0000-0000-0000-000000000071','restaurant');
+  PERFORM pg_temp.ok((r->>'ok')::boolean, 'S14 1.ª morada guardada: responde');
+  r := vizinhos_oferta_checkout('loja-1','ad000000-0000-0000-0000-000000000072','restaurant');
+  PERFORM pg_temp.ok((r->>'ok')::boolean, 'S14 2.ª morada: responde');
+  r := vizinhos_oferta_checkout('loja-1','ad000000-0000-0000-0000-000000000073','restaurant');
+  PERFORM pg_temp.ok((r->>'ok')::boolean, 'S14 3.ª morada: responde');
+  r := vizinhos_oferta_checkout('loja-1','ad000000-0000-0000-0000-000000000074','restaurant');
+  PERFORM pg_temp.ok(r->>'error' = 'limite' AND NOT r ? 'elegivel', 'S14 4.ª morada diferente no mesmo dia: limite, sem resposta');
+  FOR i IN 4..10 LOOP
+    r := vizinhos_oferta_checkout('loja-1','ad000000-0000-0000-0000-000000000071','restaurant');
+    IF NOT (r->>'ok')::boolean THEN RESET ROLE; PERFORM pg_temp.ok(false, 'S14 pergunta ' || i || ' devia responder'); END IF;
+  END LOOP;
+  r := vizinhos_oferta_checkout('loja-1','ad000000-0000-0000-0000-000000000071','restaurant');
+  RESET ROLE;
+  PERFORM pg_temp.ok(r->>'error' = 'limite' AND NOT r ? 'elegivel', 'S14 11.ª pergunta na mesma hora: limite, sem resposta');
+  PERFORM pg_temp.ok((SELECT count(*) FROM vizinhos_oferta_chamadas WHERE user_id='c0000000-0000-0000-0000-000000000007') = 10,
+    'S14 ficaram 10 perguntas registadas (as recusadas não contam)');
+  SET LOCAL ROLE authenticated;
+  BEGIN
+    PERFORM count(*) FROM vizinhos_oferta_chamadas;
+    RESET ROLE;
+    PERFORM pg_temp.ok(false, 'S14 cliente não pode ler vizinhos_oferta_chamadas');
+  EXCEPTION WHEN insufficient_privilege THEN
+    RESET ROLE;
+    PERFORM pg_temp.ok(true, 'S14 cliente não pode ler vizinhos_oferta_chamadas (permission denied)');
+  END;
 END $$;
 
 -- Painel admin (PT-BR) lê os totais.
@@ -258,8 +387,10 @@ DO $$ DECLARE r jsonb; BEGIN
   PERFORM set_config('prova.admin','1',true);
   r := admin_vizinhos_painel(7);
   RAISE NOTICE 'painel totais: %', r->'totais';
-  PERFORM pg_temp.ok((r->'totais'->>'juntos')::int = 3 AND (r->'totais'->>'separados')::int = 2
-                 AND (r->'totais'->>'cancelados')::int = 1, 'painel: 3 juntos, 2 separados, 1 cancelado');
+  PERFORM pg_temp.ok((r->'totais'->>'juntos')::int = 4 AND (r->'totais'->>'separados')::int = 2
+                 AND (r->'totais'->>'cancelados')::int = 1, 'painel: 4 juntos (S13 sem devolução pelo teto), 2 separados, 1 cancelado');
+  PERFORM pg_temp.ok((r->'gasto'->>'dia_cents')::int = 819 AND (r->'gasto'->>'restante_cents')::int = 181,
+    'painel: gasto do dia 8,19 €, faltam 1,81 € para o teto');
   PERFORM pg_temp.ok((r->'totais'->>'devolvido_cents')::int = 250 + 147 + 250 AND (r->'totais'->>'desconto_checkout_cents')::int = 172,
     'painel: devolvido 6,47 € e 1,72 € de desconto no checkout');
   PERFORM pg_temp.ok((r->'pares'->0->>'loja') IS NOT NULL, 'painel: lista dos pares com o nome da loja');

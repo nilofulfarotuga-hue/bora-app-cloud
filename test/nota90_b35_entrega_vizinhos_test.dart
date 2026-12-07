@@ -105,8 +105,7 @@ void main() {
       var chamadas = 0;
       await t.pumpWidget(_app(EntregaVizinhosAviso.checkout(
         restaurantId: 'loja-1',
-        lat: 40.54,
-        lng: -7.26,
+        addressId: 'ad-1',
         taxaCents: 250,
         ligadoParaTeste: false,
         servico: EntregaVizinhosService(rpc: (f, p) async {
@@ -123,8 +122,7 @@ void main() {
       Map<String, dynamic>? pedido;
       await t.pumpWidget(_app(EntregaVizinhosAviso.checkout(
         restaurantId: 'loja-1',
-        lat: 40.542,
-        lng: -7.2676,
+        addressId: 'ad-1',
         taxaCents: 250,
         ligadoParaTeste: true,
         servico: EntregaVizinhosService(rpc: (f, p) async {
@@ -135,16 +133,34 @@ void main() {
       )));
       await t.pumpAndSettle();
       expect(pedido!['p_restaurant_id'], 'loja-1');
+      // Privacidade do vizinho: só a morada guardada do cliente vai ao servidor, nunca coordenadas.
+      expect(pedido!['p_address_id'], 'ad-1');
+      expect(pedido!.keys, isNot(contains('p_lat')));
+      expect(pedido!.keys, isNot(contains('p_lng')));
       expect(
           find.text('Entrega de vizinhos: alguém perto de ti pediu nesta loja. Pagas só metade da taxa de entrega (1,25 €).'),
           findsOneWidget);
     });
 
+    testWidgets('checkout com limite de perguntas ou morada de outro: nada', (t) async {
+      for (final erro in ['limite', 'morada_nao_e_tua']) {
+        await t.pumpWidget(_app(EntregaVizinhosAviso.checkout(
+          key: ValueKey(erro),
+          restaurantId: 'loja-1',
+          addressId: 'ad-1',
+          taxaCents: 250,
+          ligadoParaTeste: true,
+          servico: EntregaVizinhosService(rpc: (f, p) async => {'ok': false, 'error': erro}),
+        )));
+        await t.pumpAndSettle();
+        expect(find.byKey(const Key('entrega_vizinhos_aviso')), findsNothing);
+      }
+    });
+
     testWidgets('checkout sem vizinho ou servidor em baixo: nada', (t) async {
       await t.pumpWidget(_app(EntregaVizinhosAviso.checkout(
         restaurantId: 'loja-1',
-        lat: 40.542,
-        lng: -7.2676,
+        addressId: 'ad-1',
         taxaCents: 250,
         ligadoParaTeste: true,
         servico: EntregaVizinhosService(rpc: (f, p) async => throw Exception('sem rede')),
@@ -181,11 +197,35 @@ void main() {
 
   group('painel admin (PT-BR)', () {
     test('valores: limites iguais aos do servidor', () {
-      expect(lerConfigVizinhos(janela: '10', raio: '400', fator: '1,3', prontos: '5'),
-          {'janela_min': 10, 'raio_estrada_m': 400, 'fator_estrada': 1.3, 'prontos_diferenca_min': 5});
+      expect(lerConfigVizinhos(janela: '10', raio: '400', fator: '1,3', prontos: '5'), {
+        'janela_min': 10,
+        'raio_estrada_m': 400,
+        'fator_estrada': 1.3,
+        'prontos_diferenca_min': 5,
+        'teto_dia_cents': 1000,
+        'teto_mes_cents': 15000,
+        'max_pares_cliente_dia': 1,
+      });
       expect(lerConfigVizinhos(janela: '10', raio: '5000', fator: '1,3', prontos: '5'), isNull);
       expect(lerConfigVizinhos(janela: '0', raio: '400', fator: '1,3', prontos: '5'), isNull);
       expect(lerConfigVizinhos(janela: '10', raio: '400', fator: 'x', prontos: '5'), isNull);
+    });
+
+    test('tetos: euros para cêntimos, dia ≤ mês, limites iguais aos do servidor', () {
+      Map<String, num>? c(String dia, String mes, String pares) => lerConfigVizinhos(
+          janela: '10', raio: '400', fator: '1,3', prontos: '5', tetoDiaEur: dia, tetoMesEur: mes, maxParesCliente: pares);
+      final ok = c('12,50', '200', '2')!;
+      expect(ok['teto_dia_cents'], 1250);
+      expect(ok['teto_mes_cents'], 20000);
+      expect(ok['max_pares_cliente_dia'], 2);
+      expect(c('0', '0', '0')!['teto_dia_cents'], 0); // teto 0 = desliga o custo sem desligar o interruptor
+      expect(c('300', '200', '1'), isNull); // dia maior que o mês
+      expect(c('1001', '5000', '1'), isNull); // dia acima de 1000 €
+      expect(c('10', '10001', '1'), isNull); // mês acima de 10000 €
+      expect(c('10,005', '150', '1'), isNull); // meio cêntimo
+      expect(c('-1', '150', '1'), isNull);
+      expect(c('10', '150', '11'), isNull); // mais de 10 pares por cliente por dia
+      expect(c('10', '150', '1,5'), isNull);
     });
 
     test('CSV com estado em PT-BR e euros com vírgula', () {
@@ -210,6 +250,10 @@ void main() {
     });
 
     testWidgets('vê, liga, edita e exporta', (t) async {
+      // Ecrã de computador (o painel é usado no PC): cabe tudo, com o cartão do teto.
+      t.view.physicalSize = const Size(1280, 1600);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
       final gravacoes = <Map<String, dynamic>>[];
       var ligado = false;
       String? clip;
@@ -222,7 +266,16 @@ void main() {
           ler: (dias) async => {
             'ok': true,
             'ligado': ligado,
-            'config': {'janela_min': 10, 'raio_estrada_m': 400, 'fator_estrada': 1.3, 'prontos_diferenca_min': 5},
+            'config': {
+              'janela_min': 10,
+              'raio_estrada_m': 400,
+              'fator_estrada': 1.3,
+              'prontos_diferenca_min': 5,
+              'teto_dia_cents': 1000,
+              'teto_mes_cents': 15000,
+              'max_pares_cliente_dia': 1,
+            },
+            'gasto': {'dia_cents': 250, 'mes_cents': 250, 'restante_cents': 750},
             'totais': {
               'pares': 1,
               'juntos': 1,
@@ -270,6 +323,29 @@ void main() {
       await t.tap(find.byKey(const Key('admin_vizinhos_salvar')));
       await t.pumpAndSettle();
       expect((gravacoes.last['config'] as Map)['raio_estrada_m'], 300);
+      expect((gravacoes.last['config'] as Map)['teto_dia_cents'], 1000); // teto vai sempre junto
+
+      // Teto visível e editável no painel.
+      expect(
+          find.text('Hoje: 2,50 € de 10,00 € · mês: 2,50 € de 150,00 € · ainda dá: 7,50 €. '
+              'Acabou o teto = sem pares novos e sem devolução.'),
+          findsOneWidget);
+      await t.tap(find.byKey(const Key('admin_vizinhos_valores')));
+      await t.pumpAndSettle();
+      expect(find.text('10,00'), findsOneWidget); // teto do dia em euros
+      await t.enterText(find.byKey(const Key('admin_vizinhos_campo_4')), '5');
+      await t.enterText(find.byKey(const Key('admin_vizinhos_campo_6')), '2');
+      await t.tap(find.byKey(const Key('admin_vizinhos_salvar')));
+      await t.pumpAndSettle();
+      expect((gravacoes.last['config'] as Map)['teto_dia_cents'], 500);
+      expect((gravacoes.last['config'] as Map)['max_pares_cliente_dia'], 2);
+      final antes = gravacoes.length;
+      await t.tap(find.byKey(const Key('admin_vizinhos_valores')));
+      await t.pumpAndSettle();
+      await t.enterText(find.byKey(const Key('admin_vizinhos_campo_4')), '500'); // dia > mês
+      await t.tap(find.byKey(const Key('admin_vizinhos_salvar')));
+      await t.pumpAndSettle();
+      expect(gravacoes.length, antes); // recusado no painel, nada enviado
 
       await t.tap(find.byKey(const Key('admin_vizinhos_exportar')));
       await t.pumpAndSettle();

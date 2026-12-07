@@ -15,9 +15,16 @@
 --   1. platform_settings: feature_entrega_vizinhos = false (nasce DESLIGADO) e
 --      entrega_vizinhos_config (janela 10 min, 400 m, fator de estrada 1,3, prontos 5 min).
 --   2. Tabela vizinhos_pares (um pedido só entra num par; RLS ligada sem políticas:
---      só as funções abaixo leem e escrevem).
+--      só as funções abaixo leem e escrevem) e vizinhos_oferta_chamadas (perguntas do checkout,
+--      para o limite por cliente; também fechada).
+--   TETOS (revisão 07/12/2026; não se LIGA sem eles): entrega_vizinhos_config.teto_dia_cents
+--      (10,00 €), teto_mes_cents (150,00 €) e max_pares_cliente_dia (1), dia/mês de Lisboa,
+--      conferidos no fecho do par com o par trancado (FOR UPDATE) e um trinco global; o desconto
+--      do checkout e a formação de pares também param quando o teto acaba. Editáveis no painel
+--      (admin_vizinhos_configurar) com auditoria do antes e do depois.
 --   3. Funções: distância pela estrada, procurar par, oferta no checkout (sem dados do
---      vizinho), desconto do checkout, marcar desconto, carteira (função NOVA
+--      vizinho; só para a morada GUARDADA do cliente e com limite de perguntas), TETOS de custo
+--      (dia, mês, pares por cliente por dia) conferidos no fecho do par, desconto do checkout, marcar desconto, carteira (função NOVA
 --      wallet_credit_vizinhos com chave de idempotência; a wallet_credit_generic de 5
 --      parâmetros fica como está), fecho do par, ecrã do cliente e painel admin.
 --   4. Dois gatilhos AFTER em orders (criados só se não existirem): ao criar o pedido
@@ -37,8 +44,8 @@ values
    'nota-90 B35: entrega de vizinhos (2 pedidos da mesma loja, <400 m pela estrada, 10 min) pagam metade da taxa cada. Nasce DESLIGADO.',
    'features'),
   ('entrega_vizinhos_config',
-   '{"janela_min":10,"raio_estrada_m":400,"fator_estrada":1.3,"prontos_diferenca_min":5,"tipos":["restaurant","storeShopping"]}'::jsonb,
-   'nota-90 B35: janela em minutos, raio pela estrada em metros, fator reta->estrada, diferença máxima entre os dois ficarem prontos (min), tipos de serviço que podem juntar.',
+   '{"janela_min":10,"raio_estrada_m":400,"fator_estrada":1.3,"prontos_diferenca_min":5,"tipos":["restaurant","storeShopping"],"teto_dia_cents":1000,"teto_mes_cents":15000,"max_pares_cliente_dia":1,"oferta_max_hora":10,"oferta_max_moradas_dia":3}'::jsonb,
+   'nota-90 B35: janela em minutos, raio pela estrada em metros, fator reta->estrada, diferença máxima entre os dois ficarem prontos (min), tipos de serviço que podem juntar; TETOS do custo para o Bora (devolvido + desconto no checkout) por dia e por mês de Lisboa em cêntimos, máximo de pares por cliente por dia; checkout: máximo de perguntas por hora e de moradas diferentes por dia por cliente.',
    'pricing')
 on conflict (key) do nothing;
 
@@ -70,6 +77,17 @@ create index if not exists vizinhos_pares_estado_idx on public.vizinhos_pares (e
 alter table public.vizinhos_pares enable row level security;
 revoke all on public.vizinhos_pares from anon, authenticated;
 
+-- Perguntas do checkout (limite por cliente: privacidade do vizinho). Só as funções escrevem.
+create table if not exists public.vizinhos_oferta_chamadas (
+  id bigserial primary key,
+  user_id uuid not null,
+  address_id uuid not null,
+  em timestamptz not null default now()
+);
+create index if not exists vizinhos_oferta_chamadas_user_idx on public.vizinhos_oferta_chamadas (user_id, em desc);
+alter table public.vizinhos_oferta_chamadas enable row level security;
+revoke all on public.vizinhos_oferta_chamadas from anon, authenticated;
+
 -- 3. Funções -------------------------------------------------------------------
 
 -- Configuração com valores de recurso (se alguém apagar uma chave, vale o da regra).
@@ -78,7 +96,7 @@ returns jsonb
 language sql stable security definer
 set search_path to 'public'
 as $$
-  select '{"janela_min":10,"raio_estrada_m":400,"fator_estrada":1.3,"prontos_diferenca_min":5,"tipos":["restaurant","storeShopping"]}'::jsonb
+  select '{"janela_min":10,"raio_estrada_m":400,"fator_estrada":1.3,"prontos_diferenca_min":5,"tipos":["restaurant","storeShopping"],"teto_dia_cents":1000,"teto_mes_cents":15000,"max_pares_cliente_dia":1,"oferta_max_hora":10,"oferta_max_moradas_dia":3}'::jsonb
          || coalesce((select value from public.platform_settings where key = 'entrega_vizinhos_config'
                        and jsonb_typeof(value) = 'object'), '{}'::jsonb)
 $$;
@@ -105,6 +123,56 @@ as $$
                     * coalesce((public._vizinhos_config()->>'fator_estrada')::numeric, 1.3) * 1000)::int end
 $$;
 
+-- TETOS (custo para o Bora = devolvido à carteira + desconto dado no checkout).
+-- Dia e mês contam pela hora de Lisboa e pela data em que o par se formou.
+create or replace function public._vizinhos_inicio_dia()
+returns timestamptz
+language sql stable
+set search_path to 'public'
+as $$ select date_trunc('day', now() at time zone 'Europe/Lisbon') at time zone 'Europe/Lisbon' $$;
+
+create or replace function public._vizinhos_inicio_mes()
+returns timestamptz
+language sql stable
+set search_path to 'public'
+as $$ select date_trunc('month', now() at time zone 'Europe/Lisbon') at time zone 'Europe/Lisbon' $$;
+
+create or replace function public._vizinhos_gasto_cents(p_desde timestamptz)
+returns integer
+language sql stable security definer
+set search_path to 'public'
+as $$
+  select coalesce(sum(devolvido_a_cents + devolvido_b_cents + desconto_b_checkout_cents), 0)::int
+    from public.vizinhos_pares where criado_em >= p_desde
+$$;
+
+-- Quanto ainda se pode gastar hoje (o menor entre o que falta do dia e o que falta do mês).
+create or replace function public._vizinhos_restante_cents()
+returns integer
+language sql stable security definer
+set search_path to 'public'
+as $$
+  with c as (select public._vizinhos_config() cfg)
+  select greatest(0, least(
+           coalesce((cfg->>'teto_dia_cents')::int, 0) - public._vizinhos_gasto_cents(public._vizinhos_inicio_dia()),
+           coalesce((cfg->>'teto_mes_cents')::int, 0) - public._vizinhos_gasto_cents(public._vizinhos_inicio_mes())))
+    from c
+$$;
+
+-- Pares (não cancelados) em que o cliente entrou hoje, como A ou como B.
+create or replace function public._vizinhos_pares_cliente_hoje(p_user_id uuid)
+returns integer
+language sql stable security definer
+set search_path to 'public'
+as $$
+  select count(*)::int
+    from public.vizinhos_pares v
+   where v.criado_em >= public._vizinhos_inicio_dia()
+     and v.estado <> 'cancelado'
+     and exists (select 1 from public.orders o
+                  where o.id in (v.pedido_a, v.pedido_b) and o.user_id = p_user_id)
+$$;
+
 -- Metade da taxa (o que cada um paga), arredondada ao cêntimo de cima (ROUND half-up).
 -- 250 -> 125; 295 -> 148 (o Bora fica com o meio cêntimo do lado dele: devolve 147).
 create or replace function public.vizinhos_metade_cents(p_taxa_cents integer)
@@ -117,7 +185,8 @@ as $$ select case when coalesce(p_taxa_cents, 0) <= 0 then 0 else round(p_taxa_c
 -- Regras: mesma loja; A criado nos janela_min ANTES de agora/B; A ainda não saiu da loja
 -- (created/preparing/callingDriver/driverAccepted); cliente diferente; mesmo tipo de pedido
 -- (teste com teste, real com real); tipo de serviço que pode juntar; A ainda não está em par;
--- distância pela estrada <= raio. O mais perto ganha.
+-- distância pela estrada <= raio; nenhum dos dois clientes chegou hoje ao máximo de pares
+-- (max_pares_cliente_dia: trava duas contas da mesma pessoa a juntar todos os dias). O mais perto ganha.
 create or replace function public._vizinhos_procurar_a(
   p_restaurant_id text, p_lat numeric, p_lng numeric, p_user_id uuid,
   p_quando timestamptz, p_service_type text, p_is_test boolean, p_excluir text default null)
@@ -139,6 +208,8 @@ as $$
      and o.service_type = p_service_type
      and coalesce(o.service_type, '') in (select jsonb_array_elements_text(cfg.c->'tipos'))
      and o.scheduled_for is null
+     and public._vizinhos_pares_cliente_hoje(p_user_id) < coalesce((cfg.c->>'max_pares_cliente_dia')::int, 1)
+     and public._vizinhos_pares_cliente_hoje(o.user_id) < coalesce((cfg.c->>'max_pares_cliente_dia')::int, 1)
      and not exists (select 1 from public.vizinhos_pares v where v.pedido_a = o.id or v.pedido_b = o.id)
      and public._vizinhos_estrada_m(o.dropoff_lat, o.dropoff_lng, p_lat, p_lng)
          <= coalesce((cfg.c->>'raio_estrada_m')::int, 400)
@@ -148,28 +219,62 @@ $$;
 
 -- Checkout do cliente (app): "este pedido entra na entrega de vizinhos?".
 -- Nunca devolve nada do vizinho (nem id, nem morada, nem nome, nem distância).
+-- PRIVACIDADE (revisão 07/12/2026): só responde para uma MORADA GUARDADA do próprio cliente
+-- (client_addresses, pelo id; nunca coordenadas soltas) e com limite por cliente:
+-- oferta_max_hora perguntas por hora (10) e oferta_max_moradas_dia moradas diferentes por dia (3).
+-- Sem isto, varrer coordenadas com dezenas de chamadas dava a borda do círculo de ~308 m em reta
+-- e, daí, a morada do vizinho. Com 3 pontos por dia e a janela de 10 min não há como triangular.
+-- Também responde "não" se o teto do dia/mês já não tem folga.
 create or replace function public.vizinhos_oferta_checkout(
-  p_restaurant_id text, p_lat numeric, p_lng numeric, p_service_type text default 'restaurant')
+  p_restaurant_id text, p_address_id uuid, p_service_type text default 'restaurant')
 returns jsonb
-language plpgsql stable security definer
+language plpgsql volatile security definer
 set search_path to 'public'
 as $$
 declare
   v_uid uuid := auth.uid();
+  v_cfg jsonb;
+  v_lat numeric;
+  v_lng numeric;
+  v_hora int;
+  v_moradas int;
   v_a text;
 begin
   if v_uid is null then return jsonb_build_object('ok', false, 'error', 'sem_sessao'); end if;
   if not public._vizinhos_ligado() then
     return jsonb_build_object('ok', true, 'ligado', false, 'elegivel', false);
   end if;
+  select a.lat, a.lng into v_lat, v_lng
+    from public.client_addresses a where a.id = p_address_id and a.user_id = v_uid;
+  if not found then return jsonb_build_object('ok', false, 'error', 'morada_nao_e_tua'); end if;
+  if v_lat is null or v_lng is null then
+    return jsonb_build_object('ok', true, 'ligado', true, 'elegivel', false);
+  end if;
+  v_cfg := public._vizinhos_config();
+  -- Um pedido de cada vez por cliente (duas abas ao mesmo tempo não passam o limite).
+  perform pg_advisory_xact_lock(hashtext('vizinhos_oferta:' || v_uid::text));
+  select count(*) into v_hora from public.vizinhos_oferta_chamadas
+   where user_id = v_uid and em >= now() - interval '1 hour';
+  if v_hora >= coalesce((v_cfg->>'oferta_max_hora')::int, 10) then
+    return jsonb_build_object('ok', false, 'error', 'limite');
+  end if;
+  select count(distinct address_id) into v_moradas from public.vizinhos_oferta_chamadas
+   where user_id = v_uid and em >= now() - interval '24 hours' and address_id <> p_address_id;
+  if v_moradas >= coalesce((v_cfg->>'oferta_max_moradas_dia')::int, 3) then
+    return jsonb_build_object('ok', false, 'error', 'limite');
+  end if;
+  insert into public.vizinhos_oferta_chamadas (user_id, address_id) values (v_uid, p_address_id);
+  if public._vizinhos_restante_cents() <= 0 then
+    return jsonb_build_object('ok', true, 'ligado', true, 'elegivel', false, 'parte_que_pagas', 0.5);
+  end if;
   select f.pedido_a into v_a
-    from public._vizinhos_procurar_a(p_restaurant_id, p_lat, p_lng, v_uid, now(), p_service_type, false) f;
+    from public._vizinhos_procurar_a(p_restaurant_id, v_lat, v_lng, v_uid, now(), p_service_type, false) f;
   return jsonb_build_object('ok', true, 'ligado', true, 'elegivel', v_a is not null, 'parte_que_pagas', 0.5);
 end;
 $$;
 
 -- Desconto do checkout em cêntimos para o pedido B (o encaixe no _create_order_core usa
--- isto; ver COMO-APLICAR.md). Desligado ou sem vizinho = 0.
+-- isto; ver COMO-APLICAR.md). Desligado, sem vizinho ou teto sem folga = 0.
 create or replace function public.vizinhos_desconto_checkout_cents(
   p_restaurant_id text, p_lat numeric, p_lng numeric, p_user_id uuid,
   p_service_type text, p_taxa_cents integer, p_is_test boolean default false)
@@ -181,6 +286,8 @@ declare
   v_a text;
 begin
   if not public._vizinhos_ligado() or coalesce(p_taxa_cents, 0) <= 0 then return 0; end if;
+  -- Teto: se o desconto já não cabe no que falta do dia/mês, não há desconto.
+  if p_taxa_cents - public.vizinhos_metade_cents(p_taxa_cents) > public._vizinhos_restante_cents() then return 0; end if;
   select f.pedido_a into v_a
     from public._vizinhos_procurar_a(p_restaurant_id, p_lat, p_lng, p_user_id, now(), p_service_type, p_is_test) f;
   if v_a is null then return 0; end if;
@@ -258,6 +365,7 @@ declare
   v_dev_a int := 0;
   v_dev_b int := 0;
   v_cheia_b int;
+  v_restante int;
 begin
   select * into p from public.vizinhos_pares where id = p_par_id for update;
   if not found or p.estado <> 'proposto' then
@@ -296,6 +404,24 @@ begin
   v_dev_a := greatest(0, p.taxa_a_cents - public.vizinhos_metade_cents(p.taxa_a_cents));
   v_cheia_b := p.taxa_b_cents + p.desconto_b_checkout_cents;
   v_dev_b := greatest(0, p.taxa_b_cents - public.vizinhos_metade_cents(v_cheia_b));
+
+  -- TETO (dia e mês de Lisboa). Um fecho de cada vez: o par já está trancado (FOR UPDATE) e o
+  -- trinco global impede dois fechos ao mesmo tempo de passarem os dois o teto.
+  -- O gasto já conta o desconto do checkout deste par (foi dado na hora do pedido).
+  -- Tudo ou nada: se as duas devoluções não cabem, não se devolve nada e fica escrito porquê.
+  perform pg_advisory_xact_lock(hashtext('vizinhos_teto'));
+  v_restante := public._vizinhos_restante_cents();
+  if v_dev_a + v_dev_b > v_restante then
+    update public.vizinhos_pares
+       set estado = 'juntos', juntos_em = now(), fechado_em = now(),
+           estafeta_user_id = a.assigned_driver_id,
+           taxa_a_cents = p.taxa_a_cents, taxa_b_cents = p.taxa_b_cents,
+           devolvido_a_cents = 0, devolvido_b_cents = 0,
+           motivo = 'saíram juntos, mas o teto do dia/mês já não chegava: sem devolução'
+     where id = p.id;
+    return jsonb_build_object('ok', true, 'estado', 'juntos', 'mexeu', true, 'teto', true,
+                              'devolvido_a_cents', 0, 'devolvido_b_cents', 0);
+  end if;
 
   if v_dev_a > 0 and a.user_id is not null then
     perform public.wallet_credit_vizinhos(a.user_id, v_dev_a, a.id, p.id);
@@ -345,6 +471,7 @@ declare
 begin
   if not public._vizinhos_ligado() then return null; end if;
   if new.restaurant_id is null or new.dropoff_lat is null or new.scheduled_for is not null then return null; end if;
+  if public._vizinhos_restante_cents() <= 0 then return null; end if;  -- teto do dia/mês gasto
   select f.pedido_a, f.distancia_m into v_a, v_m
     from public._vizinhos_procurar_a(new.restaurant_id, new.dropoff_lat, new.dropoff_lng, new.user_id,
                                      new.created_at, new.service_type, new.is_test_order, new.id) f;
@@ -434,6 +561,10 @@ begin
     'ligado', public._vizinhos_ligado(),
     'config', public._vizinhos_config(),
     'dias', v_dias,
+    'gasto', jsonb_build_object(
+        'dia_cents', public._vizinhos_gasto_cents(public._vizinhos_inicio_dia()),
+        'mes_cents', public._vizinhos_gasto_cents(public._vizinhos_inicio_mes()),
+        'restante_cents', public._vizinhos_restante_cents()),
     'totais', (select jsonb_build_object(
         'pares', count(*),
         'juntos', count(*) filter (where estado = 'juntos'),
@@ -464,16 +595,26 @@ set search_path to 'public'
 as $$
 declare
   v_novo jsonb;
+  v_antes jsonb := jsonb_build_object('ligado', public._vizinhos_ligado(), 'config', public._vizinhos_config());
 begin
   if not public.is_admin() then return jsonb_build_object('ok', false, 'error', 'so_admin'); end if;
   if p_config is not null then
     v_novo := public._vizinhos_config() || jsonb_strip_nulls(jsonb_build_object(
       'janela_min', p_config->'janela_min', 'raio_estrada_m', p_config->'raio_estrada_m',
-      'fator_estrada', p_config->'fator_estrada', 'prontos_diferenca_min', p_config->'prontos_diferenca_min'));
+      'fator_estrada', p_config->'fator_estrada', 'prontos_diferenca_min', p_config->'prontos_diferenca_min',
+      'teto_dia_cents', p_config->'teto_dia_cents', 'teto_mes_cents', p_config->'teto_mes_cents',
+      'max_pares_cliente_dia', p_config->'max_pares_cliente_dia'));
     if jsonb_typeof(v_novo->'janela_min') <> 'number' or (v_novo->>'janela_min')::numeric not between 1 and 60
        or jsonb_typeof(v_novo->'raio_estrada_m') <> 'number' or (v_novo->>'raio_estrada_m')::numeric not between 50 and 2000
        or jsonb_typeof(v_novo->'fator_estrada') <> 'number' or (v_novo->>'fator_estrada')::numeric not between 1 and 3
-       or jsonb_typeof(v_novo->'prontos_diferenca_min') <> 'number' or (v_novo->>'prontos_diferenca_min')::numeric not between 0 and 30 then
+       or jsonb_typeof(v_novo->'prontos_diferenca_min') <> 'number' or (v_novo->>'prontos_diferenca_min')::numeric not between 0 and 30
+       or jsonb_typeof(v_novo->'teto_dia_cents') <> 'number' or (v_novo->>'teto_dia_cents')::numeric not between 0 and 100000
+       or (v_novo->>'teto_dia_cents')::numeric <> trunc((v_novo->>'teto_dia_cents')::numeric)
+       or jsonb_typeof(v_novo->'teto_mes_cents') <> 'number' or (v_novo->>'teto_mes_cents')::numeric not between 0 and 1000000
+       or (v_novo->>'teto_mes_cents')::numeric <> trunc((v_novo->>'teto_mes_cents')::numeric)
+       or (v_novo->>'teto_dia_cents')::numeric > (v_novo->>'teto_mes_cents')::numeric
+       or jsonb_typeof(v_novo->'max_pares_cliente_dia') <> 'number' or (v_novo->>'max_pares_cliente_dia')::numeric not between 0 and 10
+       or (v_novo->>'max_pares_cliente_dia')::numeric <> trunc((v_novo->>'max_pares_cliente_dia')::numeric) then
       return jsonb_build_object('ok', false, 'error', 'config_invalida');
     end if;
     insert into public.platform_settings (key, value, category, updated_at, updated_by)
@@ -487,7 +628,7 @@ begin
   end if;
   insert into public.admin_audit_log (admin_id, action, entity_type, entity_id_text, details)
   values (auth.uid(), 'entrega_vizinhos_configurar', 'platform_settings', 'feature_entrega_vizinhos',
-          jsonb_build_object('ligado', p_ligado, 'config', v_novo));
+          jsonb_build_object('ligado', p_ligado, 'config', v_novo, 'antes', v_antes));
   return jsonb_build_object('ok', true, 'ligado', public._vizinhos_ligado(), 'config', public._vizinhos_config());
 end;
 $$;
@@ -497,18 +638,25 @@ revoke all on function public._vizinhos_config() from public, anon, authenticate
 revoke all on function public._vizinhos_ligado() from public, anon, authenticated;
 revoke all on function public._vizinhos_estrada_m(numeric, numeric, numeric, numeric) from public, anon, authenticated;
 revoke all on function public._vizinhos_procurar_a(text, numeric, numeric, uuid, timestamptz, text, boolean, text) from public, anon, authenticated;
+revoke all on function public._vizinhos_inicio_dia() from public, anon, authenticated;
+revoke all on function public._vizinhos_inicio_mes() from public, anon, authenticated;
+revoke all on function public._vizinhos_gasto_cents(timestamptz) from public, anon, authenticated;
+revoke all on function public._vizinhos_restante_cents() from public, anon, authenticated;
+revoke all on function public._vizinhos_pares_cliente_hoje(uuid) from public, anon, authenticated;
 revoke all on function public.vizinhos_desconto_checkout_cents(text, numeric, numeric, uuid, text, integer, boolean) from public, anon, authenticated;
 revoke all on function public.vizinhos_marcar_desconto_checkout(text, integer) from public, anon, authenticated;
 revoke all on function public.wallet_credit_vizinhos(uuid, integer, text, uuid) from public, anon, authenticated;
 revoke all on function public.vizinhos_fechar_par(uuid) from public, anon, authenticated;
 revoke all on function public._vizinhos_ao_criar() from public, anon, authenticated;
 revoke all on function public._vizinhos_ao_mudar() from public, anon, authenticated;
-revoke all on function public.vizinhos_oferta_checkout(text, numeric, numeric, text) from public, anon;
+revoke all on function public.vizinhos_oferta_checkout(text, uuid, text) from public, anon;
 revoke all on function public.vizinhos_meu_pedido(text) from public, anon;
 revoke all on function public.admin_vizinhos_painel(integer) from public, anon;
 revoke all on function public.admin_vizinhos_configurar(boolean, jsonb) from public, anon;
 grant execute on function public.vizinhos_metade_cents(integer) to authenticated;
-grant execute on function public.vizinhos_oferta_checkout(text, numeric, numeric, text) to authenticated;
+-- Aberta a authenticated SÓ nesta forma: morada guardada do próprio cliente + limite por hora/dia
+-- (a forma antiga com coordenadas soltas não existe: nunca foi aplicada).
+grant execute on function public.vizinhos_oferta_checkout(text, uuid, text) to authenticated;
 grant execute on function public.vizinhos_meu_pedido(text) to authenticated;
 grant execute on function public.admin_vizinhos_painel(integer) to authenticated;
 grant execute on function public.admin_vizinhos_configurar(boolean, jsonb) to authenticated;

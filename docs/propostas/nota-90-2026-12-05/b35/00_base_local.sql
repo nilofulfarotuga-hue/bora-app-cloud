@@ -35,6 +35,13 @@ CREATE TABLE public.admin_audit_log (
 
 CREATE TABLE public.restaurants (id text PRIMARY KEY, name text);
 
+-- Moradas guardadas (colunas lidas da produção a 07/12/2026; só as que a prova usa + obrigatórias).
+CREATE TABLE public.client_addresses (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid NOT NULL, label text NOT NULL DEFAULT 'Casa',
+  address text NOT NULL DEFAULT 'Rua de teste', lat double precision, lng double precision,
+  is_default boolean NOT NULL DEFAULT false, created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now());
+
 CREATE TABLE public.orders (
   id text PRIMARY KEY DEFAULT gen_random_uuid()::text, created_at timestamptz NOT NULL DEFAULT now(),
   user_id uuid, status text, service_type text, order_type text, restaurant_id text, vendor_name text,

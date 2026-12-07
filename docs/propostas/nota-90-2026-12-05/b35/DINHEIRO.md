@@ -24,6 +24,34 @@ PREPARAR. Nada aplicado em produção. Interruptor `feature_entrega_vizinhos` na
   foi mostrado).
 - Desligar a meio: pares já formados cumprem o prometido; não se formam pares novos.
 
+## Tetos (revisão 07/12/2026 — não se liga sem isto)
+
+O custo para o Bora = devolvido à carteira (A e B) + desconto dado no checkout (B). Conta-se
+pela data em que o par se formou, dia e mês pela hora de Lisboa.
+
+| Chave em `entrega_vizinhos_config` | Valor proposto | Limites no painel |
+|---|---|---|
+| `teto_dia_cents` | 1000 (**10,00 €/dia**) | 0 – 100000, dia ≤ mês |
+| `teto_mes_cents` | 15000 (**150,00 €/mês**) | 0 – 1000000 |
+| `max_pares_cliente_dia` | **1 par por cliente por dia** | 0 – 10 |
+
+Onde se confere:
+- `vizinhos_fechar_par`: com o par trancado (`FOR UPDATE`) e um trinco global
+  (`pg_advisory_xact_lock`), calcula o que falta do dia e do mês. Se as duas devoluções do par
+  não cabem, **não se devolve nada** (tudo ou nada), o par fica `juntos` com o motivo escrito.
+  Dois fechos ao mesmo tempo não conseguem passar os dois o teto.
+- `vizinhos_desconto_checkout_cents`: se o desconto não cabe no que falta, desconto 0.
+- `_vizinhos_ao_criar`: com o teto gasto não se formam pares novos.
+- `_vizinhos_procurar_a`: um cliente que já entrou num par hoje (como A ou B, sem contar pares
+  cancelados) não entra noutro. Trava a mesma pessoa com duas contas, ou dois vizinhos
+  combinados, a pedir sempre na mesma loja para a mesma morada.
+- Painel: mostra gasto do dia, do mês e quanto ainda dá; mudar os tetos fica na auditoria
+  com o valor de antes e o de depois.
+
+Pior caso com os valores propostos: 10,00 € por dia e 150,00 € por mês, nunca mais. O abuso
+descrito na revisão (2 contas, 2 pedidos, 2,50 € por par) dá no máximo 1 par por conta por dia
+e pára nos 10,00 € do dia para toda a gente.
+
 ## Contas feitas à mão (as mesmas que a prova confere)
 
 ### S1 — 2,50 € + 2,50 €, sem encaixe do checkout
@@ -50,9 +78,20 @@ Custo para o Bora: 1,25 + 1,25 = **2,50 €** (uma taxa inteira). Estafeta: 7,60
 Custo para o Bora: 1,47 + 1,72 = **3,19 €**. (Soma das taxas cheias 6,40 €; os clientes pagam
 1,48 + 1,73 = 3,21 €; 6,40 − 3,21 = 3,19 €. Confere.)
 
-### Painel no fim da prova (S1 + S2 + S11)
-Devolvido: 2,50 (S1) + 1,47 (S2) + 2,50 (S11) = **6,47 €**; desconto no checkout 1,72 €;
-3 juntos, 2 separados (S7, S10), 1 cancelado (S8). A prova confere estes números.
+### S12 — máximo de pares por cliente
+c1 já entrou no par do S1 hoje. Pede outra vez perto de um pedido novo: não junta, desconto 0.
+
+### S13 — teto do dia (10,00 €)
+Gasto até aqui: S1 2,50 + S2 3,19 (1,47 + 1,72) + S11 2,50 = **8,19 €**. Falta 10,00 − 8,19 = **1,81 €**.
+- Checkout com taxa 4,00 €: desconto seria 4,00 − 2,00 = 2,00 € > 1,81 € → **desconto 0**.
+- Par novo 2,50 € + 2,50 € sai junto: devolveria 1,25 + 1,25 = 2,50 € > 1,81 € → **devolve 0**,
+  par `juntos` com o motivo "teto"; o gasto do dia fica **8,19 €** (nunca passa os 10,00 €).
+- Admin põe o teto do dia a 0 → não se formam pares, desconto 0. Auditoria guarda 10,00 € → 0.
+
+### Painel no fim da prova (S1 + S2 + S11 + S13)
+Devolvido: 2,50 (S1) + 1,47 (S2) + 2,50 (S11) + 0 (S13) = **6,47 €**; desconto no checkout 1,72 €;
+gasto do dia 8,19 €, faltam 1,81 €; 4 juntos, 2 separados (S7, S10), 1 cancelado (S8).
+A prova confere estes números.
 
 ## Onde o dinheiro mexe (lista fechada)
 

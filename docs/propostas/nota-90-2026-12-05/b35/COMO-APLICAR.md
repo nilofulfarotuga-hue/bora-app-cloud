@@ -10,9 +10,14 @@ Interruptor `feature_entrega_vizinhos` nasce desligado. ISTO MEXE EM PAGAMENTO/D
 ## Ordem
 
 1. `supabase/migrations/PROPOSTA_20261206_nota90_b35_parte1_vizinhos_base.sql`
-   sha256 `e1f04a6380883272b390a2105d69fe6285af04d007a921fbdaa6345bb63de48c`
-   — tabela `vizinhos_pares`, interruptor + config, funções, painel, 2 gatilhos AFTER em
-   `orders` (criar par / fechar par e devolver à carteira). Desligado: nada muda.
+   sha256 `9a1a4496c3638a9baf087321963a559add802facab84e35934da79a02ff10a5d`
+   — tabelas `vizinhos_pares` e `vizinhos_oferta_chamadas`, interruptor + config (com os
+   TETOS: 10,00 €/dia, 150,00 €/mês, 1 par por cliente por dia), funções, painel, 2 gatilhos
+   AFTER em `orders` (criar par / fechar par e devolver à carteira). Desligado: nada muda.
+   Revisão 07/12/2026: o checkout (`vizinhos_oferta_checkout(text, uuid, text)`) só responde
+   para uma morada GUARDADA do próprio cliente (`client_addresses.id`), com 10 perguntas por
+   hora e 3 moradas diferentes por dia; a forma com coordenadas soltas deixou de existir (nunca
+   foi aplicada). Os tetos conferem-se no fecho do par, com o par trancado.
 2. `supabase/migrations/PROPOSTA_20261206_nota90_b35_parte2_encaixe_despacho.sql`
    sha256 `5cc3a294a537bbb3c6f0eecfa7a466ac8c90e11e70b45f8033b0d6bb769477ec`
    — **MEXE NO DESPACHO: precisa da Claude.ai/Danilo.** Um gatilho BEFORE novo
@@ -22,7 +27,9 @@ Interruptor `feature_entrega_vizinhos` nasce desligado. ISTO MEXE EM PAGAMENTO/D
    nenhuma função de despacho viva. Sem esta parte os pares formam-se, mas só saem juntos se o
    despacho normal calhar dar os dois ao mesmo estafeta.
 
-Conferido na produção a 06/12/2026 (SELECT): não existe `vizinhos_pares`; a
+Conferido na produção a 07/12/2026 (SELECT): não existem `vizinhos_pares` nem
+`vizinhos_oferta_chamadas`, nem nenhuma função `*vizinhos*` deste bloco; `client_addresses` tem
+`id`, `user_id`, `lat`, `lng` e RLS do próprio dono. A 06/12/2026: a
 `wallet_transactions` tem a chave única `idempotency_key` e aceita `kind='adjustment'`;
 o único gatilho BEFORE de status entre `trg_v` e `trg_zy` é o próprio `trg_zy_preassign_to_offer`.
 md5 do `_preassign_to_offer` vivo: 8b241922d4fb66b2645aacac5ac88191.
@@ -35,7 +42,7 @@ md5 do `_preassign_to_offer` vivo: 8b241922d4fb66b2645aacac5ac88191.
   baixar `delivery_fee`/totais em `v_desc` (o mesmo valor no `quote_order_pricing` para o ecrã e
   o PaymentIntent bater certo); depois do INSERT, `vizinhos_marcar_desconto_checkout(id, v_desc)`.
   Até lá B paga tudo e recebe a metade de volta à carteira (a conta fica certa, ver DINHEIRO.md).
-- **App cliente**: `EntregaVizinhosAviso.checkout(...)` no `cart_screen.dart` por baixo da taxa
+- **App cliente**: `EntregaVizinhosAviso.checkout(addressId: <id da morada guardada escolhida>, ...)` no `cart_screen.dart` por baixo da taxa
   de entrega, e `EntregaVizinhosAviso.pedido(orderId: …)` no `order_tracking_screen.dart`
   (ficheiros do ramo da fidelidade; widget pronto em `lib/widgets/entrega_vizinhos_aviso.dart`).
 
@@ -57,5 +64,5 @@ Painel admin › Dinheiro › Entrega de vizinhos › interruptor. Ou
 ## Prova
 
 `service postgresql start && bash docs/propostas/nota-90-2026-12-05/b35/correr_prova.sh`
-(Postgres local). Saída em `saida_prova.txt`: 0 falhas, 59 verificações, tudo em ROLLBACK,
+(Postgres local). Saída em `saida_prova.txt`: 0 falhas, 86 verificações, tudo em ROLLBACK,
 PARTE 1 e PARTE 2 aplicadas duas vezes (idempotentes). Contas em `DINHEIRO.md`.

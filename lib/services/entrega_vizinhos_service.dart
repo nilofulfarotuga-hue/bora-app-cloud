@@ -16,17 +16,20 @@ class EntregaVizinhosService {
       (rpc ?? (f, p) => Supabase.instance.client.rpc(f, params: p))(funcao, params);
 
   /// No checkout: este pedido entra na entrega de vizinhos?
+  ///
+  /// Só pela MORADA GUARDADA do cliente (`client_addresses.id`), nunca por
+  /// coordenadas soltas: o servidor confere que a morada é dele e limita as
+  /// perguntas (10 por hora, 3 moradas diferentes por dia) para ninguém
+  /// conseguir descobrir onde mora o vizinho a varrer o mapa.
   Future<bool> elegivelNoCheckout({
     required String restaurantId,
-    required double lat,
-    required double lng,
+    required String addressId,
     String serviceType = 'restaurant',
   }) async {
     try {
       final r = await _chamar('vizinhos_oferta_checkout', {
         'p_restaurant_id': restaurantId,
-        'p_lat': lat,
-        'p_lng': lng,
+        'p_address_id': addressId,
         'p_service_type': serviceType,
       });
       return r is Map && r['ok'] == true && r['elegivel'] == true;

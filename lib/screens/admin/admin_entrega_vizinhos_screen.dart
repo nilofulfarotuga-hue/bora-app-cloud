@@ -8,6 +8,9 @@
 //   · VÊ os pares dos últimos dias (juntos, separados, cancelados, em curso) e quanto custou;
 //   · LIGA/DESLIGA (platform_settings.feature_entrega_vizinhos, nasce desligado);
 //   · EDITA janela (min), raio pela estrada (m), fator reta→estrada e diferença entre prontos;
+//   · EDITA os TETOS do custo para o Bora (por dia e por mês, hora de Lisboa) e o máximo de pares
+//     por cliente por dia; vê quanto já se gastou hoje e no mês. Toda mudança fica na auditoria.
+//     Quando o teto acaba, os pares param e não se devolve mais nada até o dia/mês virar;
 //   · EXPORTA os pares em CSV (planilha) para a área de transferência.
 // RPCs: admin_vizinhos_painel / admin_vizinhos_configurar
 // (supabase/migrations/PROPOSTA_20261206_nota90_b35_parte1_vizinhos_base.sql). Horas de Lisboa.
@@ -38,19 +41,43 @@ String estadoVizinhosPtBr(Object? estado) {
   }
 }
 
-/// Lê os 4 valores editáveis. Null se algum estiver fora dos limites que o servidor aceita
-/// (janela 1–60 min, raio 50–2000 m, fator 1–3, prontos 0–30 min).
+/// Limites aceitos pelo servidor (admin_vizinhos_configurar), para a mensagem do painel.
+const String limitesVizinhosPtBr = 'janela 1–60 min, raio 50–2000 m, fator 1–3, prontos 0–30 min, '
+    'teto do dia 0–1000 €, teto do mês 0–10000 € (dia ≤ mês), pares por cliente por dia 0–10';
+
+/// Lê "12,50" (euros) para cêntimos. Null se não for número ou tiver mais de 2 casas.
+int? _centimos(String t) {
+  final v = t.trim().replaceAll('€', '').trim().replaceAll(',', '.');
+  if (!RegExp(r'^\d+(\.\d{1,2})?$').hasMatch(v)) return null;
+  return (double.parse(v) * 100).round();
+}
+
+/// Lê os valores editáveis. Null se algum estiver fora dos limites que o servidor aceita
+/// ([limitesVizinhosPtBr]). Os tetos entram em euros e saem em cêntimos.
 Map<String, num>? lerConfigVizinhos({
   required String janela,
   required String raio,
   required String fator,
   required String prontos,
+  String tetoDiaEur = '10',
+  String tetoMesEur = '150',
+  String maxParesCliente = '1',
 }) {
   num? n(String t) => num.tryParse(t.trim().replaceAll(',', '.'));
   final j = n(janela), r = n(raio), f = n(fator), p = n(prontos);
-  if (j == null || r == null || f == null || p == null) return null;
+  final td = _centimos(tetoDiaEur), tm = _centimos(tetoMesEur), mp = int.tryParse(maxParesCliente.trim());
+  if (j == null || r == null || f == null || p == null || td == null || tm == null || mp == null) return null;
   if (j < 1 || j > 60 || r < 50 || r > 2000 || f < 1 || f > 3 || p < 0 || p > 30) return null;
-  return {'janela_min': j, 'raio_estrada_m': r, 'fator_estrada': f, 'prontos_diferenca_min': p};
+  if (td > 100000 || tm > 1000000 || td > tm || mp < 0 || mp > 10) return null;
+  return {
+    'janela_min': j,
+    'raio_estrada_m': r,
+    'fator_estrada': f,
+    'prontos_diferenca_min': p,
+    'teto_dia_cents': td,
+    'teto_mes_cents': tm,
+    'max_pares_cliente_dia': mp,
+  };
 }
 
 /// CSV (planilha) dos pares, separador ';' (o Excel em português abre direto).
@@ -132,7 +159,7 @@ class _AdminEntregaVizinhosScreenState extends State<AdminEntregaVizinhosScreen>
       final r = await (widget.configurar ?? _gravarServidor)(ligado: ligado, config: config);
       if (r is Map && r['ok'] == false) {
         _aviso(r['error'] == 'config_invalida'
-            ? 'Não foi salvo: valores fora dos limites (janela 1–60 min, raio 50–2000 m, fator 1–3, prontos 0–30 min).'
+            ? 'Não foi salvo: valores fora dos limites ($limitesVizinhosPtBr).'
             : 'Não foi salvo: ${r['error']}');
         return;
       }
@@ -157,6 +184,7 @@ class _AdminEntregaVizinhosScreenState extends State<AdminEntregaVizinhosScreen>
   Future<void> _editar() async {
     final cfg = _cfg;
     String t(String k, Object d) => '${cfg[k] ?? d}'.replaceAll('.', ',');
+    String eur(String k, int d) => _eur(cfg[k] ?? d).replaceAll(' €', '');
     final r = await showDialog<List<String>>(
       context: context,
       builder: (_) => _DialogoValores(valores: [
@@ -164,12 +192,16 @@ class _AdminEntregaVizinhosScreenState extends State<AdminEntregaVizinhosScreen>
         t('raio_estrada_m', 400),
         t('fator_estrada', 1.3),
         t('prontos_diferenca_min', 5),
+        eur('teto_dia_cents', 1000),
+        eur('teto_mes_cents', 15000),
+        t('max_pares_cliente_dia', 1),
       ]),
     );
     if (r == null || !mounted) return;
-    final cfgNova = lerConfigVizinhos(janela: r[0], raio: r[1], fator: r[2], prontos: r[3]);
+    final cfgNova = lerConfigVizinhos(
+        janela: r[0], raio: r[1], fator: r[2], prontos: r[3], tetoDiaEur: r[4], tetoMesEur: r[5], maxParesCliente: r[6]);
     if (cfgNova == null) {
-      _aviso('Valores inválidos: janela 1–60 min, raio 50–2000 m, fator 1–3, prontos 0–30 min.');
+      _aviso('Valores inválidos: $limitesVizinhosPtBr.');
       return;
     }
     await _configurar(config: cfgNova);
@@ -186,6 +218,7 @@ class _AdminEntregaVizinhosScreenState extends State<AdminEntregaVizinhosScreen>
     final tot = _r['totais'] is Map ? Map<String, dynamic>.from(_r['totais'] as Map) : const <String, dynamic>{};
     final cfg = _cfg;
     final custo = ((tot['devolvido_cents'] as num?) ?? 0) + ((tot['desconto_checkout_cents'] as num?) ?? 0);
+    final gasto = _r['gasto'] is Map ? Map<String, dynamic>.from(_r['gasto'] as Map) : const <String, dynamic>{};
     return Scaffold(
       appBar: AppBar(
         title: const Text('Entrega de vizinhos'),
@@ -225,9 +258,22 @@ class _AdminEntregaVizinhosScreenState extends State<AdminEntregaVizinhosScreen>
                           title: const Text('Valores'),
                           subtitle: Text('Janela ${cfg['janela_min'] ?? 10} min · raio ${cfg['raio_estrada_m'] ?? 400} m pela estrada '
                               '(linha reta × ${'${cfg['fator_estrada'] ?? 1.3}'.replaceAll('.', ',')}) · '
-                              'prontos com até ${cfg['prontos_diferenca_min'] ?? 5} min de diferença'),
+                              'prontos com até ${cfg['prontos_diferenca_min'] ?? 5} min de diferença\n'
+                              'Teto: ${_eur(cfg['teto_dia_cents'] ?? 1000)} por dia · ${_eur(cfg['teto_mes_cents'] ?? 15000)} por mês · '
+                              'até ${cfg['max_pares_cliente_dia'] ?? 1} par(es) por cliente por dia'),
+                          isThreeLine: true,
                           trailing: const Icon(Icons.edit_outlined),
                           onTap: _editar,
+                        ),
+                      ),
+                      Card(
+                        child: ListTile(
+                          key: const Key('admin_vizinhos_teto'),
+                          leading: const Icon(Icons.savings_outlined),
+                          title: const Text('Teto do custo (devolvido + desconto no checkout)'),
+                          subtitle: Text('Hoje: ${_eur(gasto['dia_cents'])} de ${_eur(cfg['teto_dia_cents'] ?? 1000)} · '
+                              'mês: ${_eur(gasto['mes_cents'])} de ${_eur(cfg['teto_mes_cents'] ?? 15000)} · '
+                              'ainda dá: ${_eur(gasto['restante_cents'])}. Acabou o teto = sem pares novos e sem devolução.'),
                         ),
                       ),
                       const SizedBox(height: 8),
@@ -317,6 +363,9 @@ class _DialogoValoresState extends State<_DialogoValores> {
     'Raio pela estrada (metros)',
     'Fator linha reta → estrada',
     'Diferença máxima entre ficarem prontos (min)',
+    'Teto por dia (€, hora de Lisboa)',
+    'Teto por mês (€)',
+    'Máximo de pares por cliente por dia',
   ];
   late final List<TextEditingController> _c = [for (final v in widget.valores) TextEditingController(text: v)];
 
@@ -331,17 +380,19 @@ class _DialogoValoresState extends State<_DialogoValores> {
   @override
   Widget build(BuildContext context) => AlertDialog(
         title: const Text('Valores da entrega de vizinhos'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (var i = 0; i < _c.length; i++)
-              TextField(
-                key: Key('admin_vizinhos_campo_$i'),
-                controller: _c[i],
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                decoration: InputDecoration(labelText: _rotulos[i]),
-              ),
-          ],
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (var i = 0; i < _c.length; i++)
+                TextField(
+                  key: Key('admin_vizinhos_campo_$i'),
+                  controller: _c[i],
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  decoration: InputDecoration(labelText: _rotulos[i]),
+                ),
+            ],
+          ),
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),

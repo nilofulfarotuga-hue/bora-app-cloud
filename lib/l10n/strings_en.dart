@@ -11506,4 +11506,9 @@ const Map<String, String> kStringsEn = <String, String>{
       'Promised. More than {0} min late earns you tokens.',
   'Chega':
       'Arrives',
+  // 07/12/2026 (fecho-tudo, bloco F): loja que não abriu, com "Tentar de novo".
+  'Não foi possível abrir a loja.':
+      'Could not open the store.',
+  'Verifica a ligação e tenta de novo.':
+      'Check your connection and try again.',
 };

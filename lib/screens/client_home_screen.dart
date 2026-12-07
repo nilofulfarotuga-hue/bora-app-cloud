@@ -37,6 +37,8 @@ import '../widgets/home/convite_categorias.dart';
 import '../widgets/home/respirar_categorias.dart';
 import '../widgets/home/descobrir_secao.dart';
 import '../widgets/home/meus_habituais.dart';
+import '../models/destaque_bora.dart';
+import '../widgets/destaque_bora_faixa.dart';
 import '../widgets/home/convite_amigos_faixa.dart';
 import '../widgets/home/receita_do_dia_card.dart';
 import '../widgets/home/home_feed.dart';
@@ -614,6 +616,13 @@ class _ClientHomeScreenState extends State<ClientHomeScreen>
                 );
               }),
             ),
+          ),
+          // nota-90 B18 (06/12/2026): Destaque Bora — lojas patrocinadas
+          // (etiqueta "Patrocinado") logo a seguir às faixas. Some com o
+          // interruptor `feature_destaque_bora` desligado.
+          DestaqueBoraFaixa(
+            key: ValueKey('destaque-bora-${authStore.userId ?? ''}'),
+            lugar: DestaqueLugar.inicio,
           ),
           const SizedBox(height: Spacing.xl),
         ];

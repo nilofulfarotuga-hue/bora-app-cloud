@@ -18,6 +18,7 @@ import '../services/partner_price_rules.dart';
 import '../services/weight_portions.dart';
 import '../stores/partner_product_store.dart';
 import '../stores/restaurant_store.dart';
+import '../widgets/descricao_ia_cartao.dart';
 import '../widgets/etiquetas_menu_editor.dart';
 import '../widgets/promocao_parceiro_form.dart';
 
@@ -76,6 +77,9 @@ class _AddProductScreenState extends State<AddProductScreen> {
   // sem glúten). `_dietTagsInicial` serve para só gravar se o parceiro mexeu.
   List<String> _dietTags = const [];
   List<String> _dietTagsInicial = const [];
+  // nota-90 B17: muda quando a IA de menu aprova etiquetas, para o editor
+  // voltar a ler as etiquetas novas.
+  int _versaoEtiquetas = 0;
   // Parte 5 (rodada 2) — farmácia: produto exige receita médica.
   bool _requiresPrescription = false;
 
@@ -997,7 +1001,23 @@ class _AddProductScreenState extends State<AddProductScreen> {
                   // Etiquetas do menu (adendo 4 · item 5): só restaurantes.
                   if (widget.restaurant.category ==
                       BusinessCategory.restaurant) ...[
+                    // nota-90 B17 (06/12/2026): descrição e etiquetas
+                    // sugeridas pela IA, que o parceiro aprova.
+                    if (widget.product != null) ...[
+                      DescricaoIaCartao(
+                        productId: widget.product!.id,
+                        restaurantId: widget.restaurant.id,
+                        aoAprovar: (descricao, etiquetas) => setState(() {
+                          _descriptionController.text = descricao;
+                          _dietTags = List<String>.of(etiquetas);
+                          _dietTagsInicial = List<String>.of(etiquetas);
+                          _versaoEtiquetas++;
+                        }),
+                      ),
+                      const SizedBox(height: 12),
+                    ],
                     EtiquetasMenuEditor(
+                      key: ValueKey('etiquetas_$_versaoEtiquetas'),
                       inicial: _dietTags,
                       productId: widget.product?.id,
                       aoMudar: (v) => _dietTags = v,

@@ -11,6 +11,7 @@ import '../config/app_colors.dart';
 import '../widgets/order_edit/partner_order_edit_section.dart';
 import '../widgets/bora_support_fab.dart';
 import '../models/chat_message.dart';
+import '../models/equipa_loja.dart';
 import '../models/order_model.dart';
 import '../models/restaurant_model.dart';
 import '../widgets/chat_bubble_button.dart';
@@ -32,6 +33,7 @@ import '../widgets/origem_whatsapp_chip.dart';
 import '../services/pedido_origem_service.dart';
 import '../widgets/web_push_card.dart';
 import '../widgets/partner/painel_avaliacoes_e_funil.dart';
+import 'partner/partner_saude_loja_screen.dart';
 import '../widgets/partner/partner_agendados_atalho.dart';
 import '../widgets/partner/cartao_modo_ocupado.dart';
 import '../widgets/partner/mais_tempo_chips.dart';
@@ -42,9 +44,14 @@ import '../services/interruptores_app.dart';
 import '../widgets/partner/aviso_pagamento_estafeta.dart';
 import '../services/modo_ocupado_service.dart';
 import '../utils/nota_do_pedido.dart';
+import 'partner/partner_destaque_bora_screen.dart';
 import '../widgets/biometric_login_tile.dart';
 import '../widgets/partner_weekly_closeout_card.dart';
 import '../widgets/profile_switcher_button.dart';
+import '../widgets/partner/trocar_loja_topo.dart';
+import 'partner/equipa/partner_equipa_screen.dart';
+import 'partner/depois_entrega/partner_depois_entrega_screen.dart';
+import 'partner/assistente_parceiro_screen.dart';
 import 'partner/reservations/partner_reservations_home_screen.dart';
 import 'connect/connect_payments_screen.dart';
 import 'connect/connect_statement_screen.dart';
@@ -67,6 +74,8 @@ import '../widgets/partner/agendados_contagem.dart';
 import '../widgets/viagem_parceiro_letras.dart';
 import '../l10n/tr.dart';
 import '../widgets/cartao_fidelidade.dart';
+import '../services/talao_cozinha_service.dart';
+import 'partner/talao_cozinha_screen.dart';
 import '../config/bora_tema.dart';
 class PartnerDashboardScreen extends StatefulWidget {
   const PartnerDashboardScreen({super.key, required this.restaurant});
@@ -159,6 +168,13 @@ List<BoraLigacao> ligacoesDaLojaParceiro({
   required VoidCallback aoAbrirAgenda,
   required VoidCallback aoAbrirConta,
   required VoidCallback aoMudarModo,
+  // nota-90 B20 (06/12/2026): "Equipa" só com feature_equipa_lojas ligado.
+  bool equipa = false,
+  VoidCallback? aoAbrirEquipa,
+  // nota-90 B22 (06/12/2026): "Depois da entrega" só com
+  // feature_agradecer_cliente ou feature_cupoes_loja ligado.
+  bool depoisEntrega = false,
+  VoidCallback? aoAbrirDepoisEntrega,
 }) =>
     [
       BoraLigacao(
@@ -183,6 +199,22 @@ List<BoraLigacao> ligacoesDaLojaParceiro({
           titulo: 'Agenda de Marcações'.tr,
           subtitulo: 'Marcações, serviços, profissionais e financeiro'.tr,
           aoTocar: aoAbrirAgenda,
+        ),
+      if (equipa && aoAbrirEquipa != null)
+        BoraLigacao(
+          chave: 'equipa',
+          icone: Icons.groups_outlined,
+          titulo: 'Equipa'.tr,
+          subtitulo: 'Convidar funcionários e escolher o que podem fazer'.tr,
+          aoTocar: aoAbrirEquipa,
+        ),
+      if (depoisEntrega && aoAbrirDepoisEntrega != null)
+        BoraLigacao(
+          chave: 'depois_entrega',
+          icone: Icons.volunteer_activism_outlined,
+          titulo: 'Depois da entrega'.tr,
+          subtitulo: 'Agradecer aos clientes e cupões da loja'.tr,
+          aoTocar: aoAbrirDepoisEntrega,
         ),
       BoraLigacao(
         chave: 'minha_conta',
@@ -229,6 +261,11 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
   // Vertical Serviços / Barbearias — só mostra o atalho "Agenda de Marcações"
   // quando esta conta tem um service_provider associado (user_id = auth.uid()).
   bool _hasServiceProvider = false;
+  // nota-90 B20 (06/12/2026): linha "Equipa" no separador Loja.
+  bool _equipaLigada = false;
+  // nota-90 B22 (06/12/2026): linha "Depois da entrega" no separador Loja.
+  bool _agradecerLigado = false;
+  bool _cupoesLigado = false;
 
   // REGRA 5 — modal "Continuar +10 min / Cancelar" aparece quando
   // dispatch_online_attempt_seconds >= dispatch_max_total_seconds_with_drivers_online
@@ -295,10 +332,34 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
           .saveTokenForPartner(widget.restaurant.id)
           .ignore();
       unawaited(_checkServiceProvider());
+      unawaited(_lerEquipaLigada());
+      unawaited(_lerDepoisEntrega());
       unawaited(_carregarGanhos());
       _fatura.addListener(_aoMudarFatura);
       _fatura.ouvir(widget.restaurant.id);
     });
+  }
+
+  Future<void> _lerEquipaLigada() async {
+    final ligada =
+        await InterruptoresApp.instance.ligado(InterruptoresApp.equipaLojas);
+    if (mounted && ligada != _equipaLigada) {
+      setState(() => _equipaLigada = ligada);
+    }
+  }
+
+  Future<void> _lerDepoisEntrega() async {
+    final agradecer = await InterruptoresApp.instance
+        .ligado(InterruptoresApp.agradecerCliente);
+    final cupoes =
+        await InterruptoresApp.instance.ligado(InterruptoresApp.cupoesLoja);
+    if (mounted &&
+        (agradecer != _agradecerLigado || cupoes != _cupoesLigado)) {
+      setState(() {
+        _agradecerLigado = agradecer;
+        _cupoesLigado = cupoes;
+      });
+    }
   }
 
   Future<void> _carregarGanhos() async {
@@ -952,6 +1013,16 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
       }
     }
     cancelPartnerOrderNotification(order.id);
+    // nota-90 B19: talão de cozinha sozinho ao aceitar (interruptor + escolha do aparelho).
+    if (accepted) {
+      unawaited(TalaoCozinhaService.instance.aoAceitar(order,
+          loja: loja.name,
+          restaurantId: loja.id,
+          prontoEm: instante ??
+              (escolha.minutos == null
+                  ? null
+                  : DateTime.now().add(Duration(minutes: escolha.minutos!)))));
+    }
     if (!mounted) return;
     final shortId = order.id.length >= 6
         ? order.id.substring(0, 6).toUpperCase()
@@ -1147,6 +1218,9 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
         // m10_consertos_m8 procura-a depois do Aberta/Fechada do título.
         // ignore: prefer_const_literals_to_create_immutables
         actions: [
+          // nota-90 B20 (06/12/2026): trocar de loja (só com 2+ lojas e o
+          // interruptor feature_equipa_lojas ligado; senão não ocupa espaço).
+          TrocarLojaTopo(restaurantIdAtual: widget.restaurant.id),
           // [02/12/2026] PT/EN do painel, gravado na conta do parceiro.
           const PartnerLanguageToggle(),
           const NotificationBell(),
@@ -1294,6 +1368,14 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
                       prepMinutes: prep,
                     );
                     cancelPartnerOrderNotification(order.id);
+                    // nota-90 B19: talão de cozinha sozinho ao aceitar.
+                    if (accepted) {
+                      unawaited(TalaoCozinhaService.instance.aoAceitar(order,
+                          loja: currentRestaurant.name,
+                          restaurantId: currentRestaurant.id,
+                          prontoEm:
+                              DateTime.now().add(Duration(minutes: prep))));
+                    }
                     if (!context.mounted) return;
                     // BUG F (2026-05-13) — incluir o código do pedido
                     // para o parceiro identificar QUAL pedido em situacoes
@@ -1434,6 +1516,9 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
             const SizedBox(height: 12),
             // M2 (2026-06-12) — fecho semanal read-only (transparência).
             PartnerWeeklyCloseoutCard(restaurantId: widget.restaurant.id),
+            // nota-90 B23 (06/12/2026): assistente da loja (interruptor
+            // feature_assistente_parceiro_ia; desligado não desenha nada).
+            AssistenteParceiroCartao(restaurantId: widget.restaurant.id),
           ]),
           // ── Separador "Loja" ───────────────────────────────────────────
           _paginaDoSeparador([
@@ -1441,8 +1526,19 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
             // pratos (interruptores feature_resumo_avaliacoes_ia / feature_funil_pratos).
             // 05/12/2026: cartão de fidelidade (opcional, selo "Novidade").
             ParceiroCartaoFidelidadeCard(restaurantId: currentRestaurant.id),
+            // nota-90 B19: talão de cozinha (some com feature_talao_cozinha desligado).
+            TalaoCozinhaCartao(
+              restaurantId: currentRestaurant.id,
+              loja: currentRestaurant.name,
+            ),
+            // nota-90 B18 (06/12/2026): Destaque Bora (anúncios). Só com o
+            // interruptor feature_destaque_bora ligado.
+            ParceiroDestaqueBoraCard(restaurantId: currentRestaurant.id),
             ResumoAvaliacoesCard(restaurantId: currentRestaurant.id),
             FunilPratosCard(restaurantId: currentRestaurant.id),
+            // nota-90 B16 (06/12/2026): Saúde da loja (interruptor
+            // feature_saude_loja; desligado não desenha nada).
+            SaudeLojaEntradaCard(restaurantId: currentRestaurant.id),
             _OverviewCard(
               totalProducts: products.length,
               availableProducts: availableProducts,
@@ -1485,6 +1581,31 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
                   MaterialPageRoute(builder: (_) => const ProfileScreen()),
                 ),
                 aoMudarModo: _handleTestMode,
+                equipa: _equipaLigada,
+                aoAbrirEquipa: () {
+                  final dono = ehDonoDaLoja(currentRestaurant.ownerId,
+                      context.read<AuthStore>().userId);
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => PartnerEquipaScreen(
+                        restaurantId: currentRestaurant.id,
+                        restaurantName: currentRestaurant.name,
+                        dono: dono,
+                      ),
+                    ),
+                  );
+                },
+                depoisEntrega: _agradecerLigado || _cupoesLigado,
+                aoAbrirDepoisEntrega: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => PartnerDepoisEntregaScreen(
+                      restaurantId: currentRestaurant.id,
+                      restaurantName: currentRestaurant.name,
+                      agradecer: _agradecerLigado,
+                      cupoes: _cupoesLigado,
+                    ),
+                  ),
+                ),
               ),
             ),
             const SizedBox(height: 16),
@@ -2331,6 +2452,14 @@ class _PartnerOrderCardState extends State<_PartnerOrderCard>
                 ? null
                 : hhmmLisboa(order.readyAtPromised!),
           ),
+        // nota-90 B19: reimprimir o talão de cozinha de um pedido aceite.
+        if (order.status == OrderStatus.preparing && widget.loja != null)
+          BotaoImprimirTalao(
+            key: ValueKey('talao_${order.id}'),
+            order: order,
+            loja: widget.loja!.name,
+            restaurantId: widget.loja!.id,
+          ),
       ],
     );
   }
@@ -2463,6 +2592,14 @@ class _PartnerOrderCardState extends State<_PartnerOrderCard>
           'p_prep_minutes': chosen,
         },
       );
+      // nota-90 B19: talão de cozinha sozinho ao aceitar.
+      final loja = widget.loja;
+      if (loja != null) {
+        unawaited(TalaoCozinhaService.instance.aoAceitar(order,
+            loja: loja.name,
+            restaurantId: loja.id,
+            prontoEm: DateTime.now().add(Duration(minutes: chosen))));
+      }
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(

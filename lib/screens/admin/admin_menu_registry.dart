@@ -4,6 +4,7 @@ import '../../config/app_colors.dart';
 import '../../utils/search_text.dart' show normalizarPesquisa;
 
 import 'admin_apple_pay_screen.dart';
+import 'admin_horarios_especiais_screen.dart';
 import 'admin_order_edits_screen.dart';
 import 'admin_pesquisas_sem_resultado_screen.dart';
 import 'admin_lupa_sugestoes_screen.dart';
@@ -32,6 +33,7 @@ import 'admin_cancellation_requests_screen.dart';
 import 'admin_autorizacao_promocoes_screen.dart';
 import 'admin_avaliacoes_lojas_screen.dart';
 import 'admin_inicio_vivo_screen.dart';
+import 'admin_saude_lojas_screen.dart';
 import 'admin_notificacoes_preferencias_screen.dart';
 import 'admin_pedidos_grupo_screen.dart';
 import 'admin_cartoes_presente_screen.dart';
@@ -75,7 +77,10 @@ import 'admin_encomendas_telefone_screen.dart';
 import 'admin_gorjetas_screen.dart';
 import 'admin_secretario_screen.dart';
 import 'admin_deleted_accounts_screen.dart';
+import 'admin_depois_entrega_screen.dart';
 import 'admin_descobrir_screen.dart';
+import 'admin_menu_ia_screen.dart';
+import 'admin_equipa_lojas_screen.dart';
 import 'admin_discovery_filters_screen.dart';
 import 'admin_dispatch_settings_screen.dart';
 import 'admin_driver_approval_screen.dart';
@@ -118,6 +123,7 @@ import 'admin_parceiros_termos_screen.dart';
 import 'admin_partners_pending_screen.dart';
 import 'admin_partners_screen.dart';
 import 'admin_area_parceiro_screen.dart';
+import 'admin_talao_cozinha_screen.dart';
 import 'admin_loja_online_screen.dart';
 import 'admin_payments_cards_screen.dart';
 import 'admin_pending_actions_screen.dart';
@@ -183,7 +189,9 @@ import 'admin_modo_ocupado_screen.dart';
 import 'admin_fecho_mensal_screen.dart';
 import 'admin_alergenos_screen.dart';
 import 'admin_relatorio_semanal_screen.dart';
+import 'admin_assistente_parceiro_screen.dart';
 import 'admin_cartao_fidelidade_screen.dart';
+import 'admin_destaque_bora_screen.dart';
 
 /// Registo ÚNICO do menu do painel admin (PT-BR).
 ///
@@ -1373,6 +1381,17 @@ List<AdminMenuSection> adminMenuSections() => [
       builder: () => const AdminPartnersScreen(),
       keywords: const ['dados', 'desligar', 'editar', 'ligar', 'lojas', 'parceiros', 'restaurantes'],
     ),
+    // nota-90 B16 (06/12/2026): saúde das lojas, pior primeiro.
+    AdminMenuItem(
+      id: 'parceiros_saude_lojas',
+      title: 'Saúde das lojas',
+      subtitle: 'As lojas pior primeiro (nota 0-100: cancelamentos, tempo de aceitação, avaliação, queda de pedidos), detalhe de cada uma, período 7 ou 30 dias, exportar CSV e ligar/desligar a página "Saúde da loja" no app do parceiro',
+      icon: Icons.monitor_heart_outlined,
+      color: AppColors.primary,
+      builder: () => const AdminSaudeLojasScreen(),
+      keywords: const ['saude', 'saúde', 'lojas', 'relatorio', 'relatórios', 'pior', 'nota', 'cancelamentos', 'faturacao', 'ticket', 'aceitacao', 'preparacao', 'csv', 'parceiro'],
+      badge: 'novo',
+    ),
     // 05/12/2026 (parceiros-fidelidade-relatorio): relatório de segunda e cartão de fidelidade.
     AdminMenuItem(
       id: 'parceiros_relatorio_semanal',
@@ -1384,6 +1403,50 @@ List<AdminMenuSection> adminMenuSections() => [
       keywords: const ['relatorio', 'relatório', 'semanal', 'segunda', 'resumo', 'email', 'whatsapp', 'parceiro', 'dica', 'reenviar'],
       badge: 'novo',
     ),
+    // 06/12/2026 (nota-90 B17): IA de menu — descrições e etiquetas por IA que o parceiro aprova.
+    AdminMenuItem(
+      id: 'parceiros_menu_ia',
+      title: 'IA de menu',
+      subtitle: 'Descrições e etiquetas (vegetariano, picante, sem glúten) sugeridas por IA (Claude Haiku) que o parceiro corrige e aprova antes do cliente ver: ver as sugestões, ligar e desligar, ração diária por loja e exportar CSV (planilha)',
+      icon: Icons.auto_awesome,
+      color: Colors.purple,
+      builder: () => const AdminMenuIaScreen(),
+      keywords: const ['ia', 'menu', 'descricao', 'descrição', 'etiquetas', 'vegetariano', 'picante', 'gluten', 'glúten', 'haiku', 'claude', 'aprovar', 'sugestao', 'prato', 'parceiro'],
+      badge: 'novo',
+    ),
+    // 06/12/2026 (nota-90 B20): equipa da loja (funcionários com permissões) e várias lojas.
+    AdminMenuItem(
+      id: 'parceiros_equipa_lojas',
+      title: 'Equipa e várias lojas',
+      subtitle: 'Funcionários convidados pelo dono com permissões (aceitar pedidos, mexer no menu, ver dinheiro) e troca de loja no topo para quem tem várias: ver todas as equipas, ligar e desligar, máximo por loja, retirar alguém e exportar CSV (planilha)',
+      icon: Icons.groups_outlined,
+      color: Colors.teal,
+      builder: () => const AdminEquipaLojasScreen(),
+      keywords: const ['equipa', 'funcionario', 'funcionário', 'staff', 'membros', 'convite', 'permissoes', 'permissões', 'varias lojas', 'várias lojas', 'trocar loja', 'gerente', 'parceiro', 'dono'],
+      badge: 'novo',
+    ),
+    // 06/12/2026 (nota-90 B22): depois da entrega — agradecer ao cliente e cupões pagos pela loja.
+    AdminMenuItem(
+      id: 'parceiros_depois_entrega',
+      title: 'Depois da entrega (agradecer e cupons da loja)',
+      subtitle: 'Mensagem de agradecimento do parceiro ao cliente e cupons pagos pela loja para quem já comprou (descontados no acerto semanal): ver todos, ligar e desligar, limites, desligar um cupom e exportar CSV (planilha)',
+      icon: Icons.volunteer_activism_outlined,
+      color: Colors.deepOrange,
+      builder: () => const AdminDepoisEntregaScreen(),
+      keywords: const ['cupao', 'cupão', 'cupom', 'cupoes', 'cupões', 'agradecer', 'agradecimento', 'obrigado', 'depois da entrega', 'desconto', 'loja', 'parceiro', 'acerto', 'fidelizar'],
+      badge: 'novo',
+    ),
+    // 06/12/2026 (nota-90 B23): assistente do parceiro (IA, só leitura).
+    AdminMenuItem(
+      id: 'parceiros_assistente_ia',
+      title: 'Assistente do parceiro (IA)',
+      subtitle: 'Perguntas dos parceiros sobre os números da loja (Claude Haiku): ver perguntas e custo, ligar e desligar, ração diária, exportar CSV',
+      icon: Icons.auto_awesome_outlined,
+      color: Colors.purple,
+      builder: () => const AdminAssistenteParceiroScreen(),
+      keywords: const ['assistente', 'ia', 'claude', 'haiku', 'pergunta', 'parceiro', 'semana', 'promoção', 'promocao', 'racao', 'ração'],
+      badge: 'novo',
+    ),
     AdminMenuItem(
       id: 'parceiros_cartao_fidelidade',
       title: 'Cartão de fidelidade',
@@ -1392,6 +1455,39 @@ List<AdminMenuSection> adminMenuSections() => [
       color: Colors.purple,
       builder: () => const AdminCartaoFidelidadeScreen(),
       keywords: const ['fidelidade', 'cartao', 'cartão', 'carimbo', 'selo', 'premio', 'prêmio', 'stamp', 'loyalty', 'parceiro'],
+      badge: 'novo',
+    ),
+    // 06/12/2026 (nota-90 B19): talão de cozinha (impressão automática) dos parceiros.
+    AdminMenuItem(
+      id: 'parceiros_talao_cozinha',
+      title: 'Talão de cozinha (impressão)',
+      subtitle: 'Impressão do talão de cozinha pelos parceiros (navegador, Android e arquivo ESC/POS para impressora térmica): ligar e desligar, rodapé, pré-visualizar o talão de teste, impressões por loja e exportar',
+      icon: Icons.receipt_long_outlined,
+      color: Colors.purple,
+      builder: () => const AdminTalaoCozinhaScreen(),
+      keywords: const ['talao', 'talão', 'cozinha', 'imprimir', 'impressao', 'impressão', 'impressora', 'termica', 'térmica', 'bluetooth', 'escpos', 'esc/pos', 'cupom', 'automatico', 'aceitar'],
+      badge: 'novo',
+    ),
+    // 06/12/2026 (nota-90 B21): horários especiais e feriados das lojas.
+    AdminMenuItem(
+      id: 'parceiros_horarios_especiais',
+      title: 'Horários especiais e feriados',
+      subtitle: 'Dias fechados ou com outro horário (Natal, passagem de ano, 27/11 da Guarda): ligar/desligar, ver todas as lojas, marcar, apagar e exportar',
+      icon: Icons.event_busy,
+      color: Colors.purple,
+      builder: () => const AdminHorariosEspeciaisScreen(),
+      keywords: const ['horario', 'horário', 'feriado', 'feriados', 'natal', 'passagem de ano', 'fechado', 'dia especial', 'guarda', 'parceiro', 'interruptor'],
+      badge: 'novo',
+    ),
+    // nota-90 B18 (06/12/2026): Destaque Bora — anúncios pagos das lojas.
+    AdminMenuItem(
+      id: 'parceiros_destaque_bora',
+      title: 'Destaque Bora (anúncios)',
+      subtitle: 'Lojas que pagam para aparecer no topo da categoria, na página inicial ou na pesquisa: aprovar, recusar, suspender, preços por semana, vistas, cliques e pedidos, exportar (CSV)',
+      icon: Icons.campaign_outlined,
+      color: Colors.purple,
+      builder: () => const AdminDestaqueBoraScreen(),
+      keywords: const ['destaque', 'anuncio', 'anúncio', 'patrocinado', 'publicidade', 'ads', 'topo', 'parceiro', 'promover', 'vistas', 'cliques'],
       badge: 'novo',
     ),
     // 15/11/2026 (painel-admin-15-11): o admin faz pela loja o que o parceiro faz na app.

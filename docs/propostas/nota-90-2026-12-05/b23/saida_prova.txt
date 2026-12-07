@@ -1,0 +1,118 @@
+NOTICE:  database "prova_b23" does not exist, skipping
+== PROPOSTA, 1.a vez
+== PROPOSTA, 2.a vez (idempotente)
+NOTICE:  relation "partner_assistente_perguntas" already exists, skipping
+NOTICE:  relation "partner_assistente_perguntas_loja_dia" already exists, skipping
+== afirmacoes
+NOTICE:  --- contexto para o modelo ---
+Loja: Sushi Teste
+SEMANA PASSADA (24/11 a 30/11):
+- Pedidos: 12 (semana antes: 8; variação +50%)
+- Vendas: 340,50 €
+- Parte da loja: 289,43 €
+- Acerto da semana: 120,25 € (o Bora paga à loja)
+- Prato mais vendido: Gyoza (9 pedidos)
+- Hora com mais pedidos: 20h (5 pedidos)
+- Prato para promoção: Temaki salmão (40 vistas, 2 pedidos, conversão 5%) [escolhido entre os 15 pratos com mais pedidos]
+Pratos (pedidos / vistas; só os 15 com mais pedidos): Gyoza 9/30; Temaki salmão 2/40; Ramen 1/50; Mochi 0/3
+SEMANA EM CURSO (01/12 até hoje):
+- Pedidos: 4
+- Vendas: 98,00 €
+------------------------------
+NOTICE:  OK contexto ok
+NOTICE:  OK P1 pedidos 12, +50%
+NOTICE:  OK P1 vendas 340,50 €
+NOTICE:  OK P1 variacao_pct = 50
+NOTICE:  OK P2 promoção Temaki salmão 40/2/5%
+NOTICE:  OK P2 factos.promocao
+NOTICE:  OK P2 avisa o limite dos 15 pratos
+NOTICE:  OK P3 Gyoza 9
+NOTICE:  OK P4 20h 5 pedidos
+NOTICE:  OK P5 acerto 120,25 €
+NOTICE:  OK P5 semana em curso 4 / 98,00 €
+99999999-9999-9999-9999-999999999999
+1
+NOTICE:  OK admin com sessão lê o contexto
+
+
+
+NOTICE:  OK loja inexistente -> ok=false
+
+NOTICE:  OK anon não executa contexto
+
+NOTICE:  OK anon não executa pode
+
+NOTICE:  OK anon não executa reservar
+
+NOTICE:  OK anon não executa resumo admin
+
+NOTICE:  OK anon não executa configurar
+
+NOTICE:  OK anon não lê a tabela
+
+NOTICE:  OK RLS ligada
+
+11111111-1111-1111-1111-111111111111
+NOTICE:  OK dono não chama o contexto direto (42501)
+NOTICE:  OK não-admin não lê o resumo admin (42501)
+NOTICE:  OK dono não reserva direto (42501)
+
+NOTICE:  OK interruptor nasce DESLIGADO
+
+NOTICE:  OK desligado -> não pode
+
+NOTICE:  OK dono pode com interruptor ligado
+
+NOTICE:  OK outra pessoa não pode
+
+NOTICE:  OK dono só por user_id pode
+
+NOTICE:  OK ração de 2 esgotada
+
+NOTICE:  OK ração conta por loja
+
+NOTICE:  OK reserva recusada com ração esgotada
+
+NOTICE:  OK reserva recusada a quem não é dono
+
+NOTICE:  OK reservas recusadas não gravam
+
+NOTICE:  OK reserva 1 de 2 (loja-c)
+
+NOTICE:  OK reserva nasce em_curso
+
+NOTICE:  OK reserva 2 de 2 (loja-c)
+
+NOTICE:  OK reserva 3 recusada: a reserva conta logo para a ração
+
+NOTICE:  OK admin passa a ração e o dono, e conta
+
+11111111-1111-1111-1111-111111111111
+NOTICE:  OK dono A vê só as 2 dele
+
+22222222-2222-2222-2222-222222222222
+NOTICE:  OK dono B vê só a 1 dele
+
+33333333-3333-3333-3333-333333333333
+NOTICE:  OK dono só por user_id vê a 1 dele (RLS)
+
+22222222-2222-2222-2222-222222222222
+NOTICE:  OK dono não escreve direto na tabela
+99999999-9999-9999-9999-999999999999
+1
+NOTICE:  OK admin vê as 3
+
+NOTICE:  OK resumo admin: 3 perguntas
+NOTICE:  OK resumo admin: custo 0,0012 USD
+NOTICE:  OK resumo admin: loja A no topo com 2
+NOTICE:  OK resumo admin: 3 últimas
+99999999-9999-9999-9999-999999999999
+{"ok": true}
+NOTICE:  OK admin desliga
+
+NOTICE:  OK admin muda a ração para 30
+
+NOTICE:  OK configuração auditada
+
+NOTICE:  OK ração fora de 0..500 recusada
+B23: TODAS AS AFIRMACOES PASSARAM

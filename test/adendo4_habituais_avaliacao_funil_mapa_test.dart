@@ -465,6 +465,23 @@ void main() {
         InterruptoresApp.letraGrande,
         // 06/12/2026 (nota-90 b1): Apple Pay na folha do cartão do iPhone.
         InterruptoresApp.applePay,
+        // 06/12/2026 (nota-90 B16): página "Saúde da loja" do parceiro.
+        InterruptoresApp.saudeLoja,
+        // 06/12/2026 (nota-90 B17): IA de menu, o parceiro aprova.
+        InterruptoresApp.menuIaDescricoes,
+        // 06/12/2026 (nota-90 B19): talão de cozinha do parceiro.
+        InterruptoresApp.talaoCozinha,
+        // 06/12/2026 (nota-90 B20): equipa da loja e trocar de loja.
+        InterruptoresApp.equipaLojas,
+        // 06/12/2026 (nota-90 B21): horários especiais e feriados.
+        InterruptoresApp.horariosEspeciais,
+        // 06/12/2026 (nota-90 B22): depois da entrega (agradecer e cupões da loja).
+        InterruptoresApp.agradecerCliente,
+        InterruptoresApp.cupoesLoja,
+        // 06/12/2026 (nota-90 B23): assistente do parceiro (IA).
+        InterruptoresApp.assistenteParceiroIa,
+        // 06/12/2026 (nota-90 B18): Destaque Bora (anúncios dos parceiros).
+        InterruptoresApp.destaqueBora,
         // 06/12/2026 (nota-90 B41): menu do painel admin por tarefas.
         InterruptoresApp.menuTarefasAdmin,
       };

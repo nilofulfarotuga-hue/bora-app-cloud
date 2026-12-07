@@ -1241,6 +1241,12 @@ const Set<String> kChavesDinheiroSemMarca = <String>{
   'cleaning_travel_center_lat',
   'cleaning_travel_center_lng',
   'cleaning_road_fallback_factor',
+  // Destaque Bora (nota-90 B18, 06/12/2026): o preço por semana que a loja paga
+  // e a cobrança no acerto — vão com motivo e ficam auditados.
+  'destaque_preco_semana_categoria',
+  'destaque_preco_semana_pesquisa',
+  'destaque_preco_semana_inicio',
+  'destaque_cobrar_no_acerto',
 };
 
 /// [Limpeza longe e em equipa · 19/11/2026] Etiquetas PT-BR das chaves novas
@@ -1371,6 +1377,15 @@ const Set<String> kInterruptoresApp = <String>{
   'feature_modo_escuro',
   'feature_letra_grande', // nota-90 B0.1 (06/12/2026): Perfil > Tamanho da letra
   'feature_apple_pay', // 06/12/2026 (nota-90 b1): Apple Pay na folha do cartão (iPhone)
+  'feature_saude_loja', // 06/12/2026 (nota-90 B16): página "Saúde da loja" do parceiro
+  'feature_menu_ia_descricoes', // 06/12/2026 (nota-90 B17): IA de menu (parceiro aprova)
+  'feature_talao_cozinha', // 06/12/2026 (nota-90 B19): talão de cozinha do parceiro
+  'feature_equipa_lojas', // 06/12/2026 (nota-90 B20): equipa da loja e trocar de loja
+  'feature_horarios_especiais', // 06/12/2026 (nota-90 B21): horários especiais e feriados
+  'feature_agradecer_cliente', // 06/12/2026 (nota-90 B22): agradecer ao cliente depois da entrega
+  'feature_cupoes_loja', // 06/12/2026 (nota-90 B22, DINHEIRO): cupões pagos pela loja
+  'feature_assistente_parceiro_ia', // 06/12/2026 (nota-90 B23): assistente do parceiro (IA)
+  'feature_destaque_bora', // 06/12/2026 (nota-90 B18): Destaque Bora (anúncios dos parceiros)
   'feature_admin_menu_tarefas', // 06/12/2026 (nota-90 B41): menu do painel por tarefas + tela "Hoje"
 };
 

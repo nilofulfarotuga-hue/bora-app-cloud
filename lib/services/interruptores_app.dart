@@ -239,6 +239,16 @@ class InterruptoresApp {
   // muda, a loja regista a compra). As contas são do servidor; na app o
   // interruptor só mostra as entradas. Nasce DESLIGADO.
   static const moedaGuarda = 'feature_moeda_guarda';
+  // 07/12/2026 (fecho-tudo, bloco A): CARA NOVA da app do cliente (Início,
+  // Loja, Carrinho, Acompanhar o pedido) — desenho aprovado pelo Danilo a
+  // 07/12. Só muda o aspeto (cores, letra, cartões), nunca o caminho do
+  // pedido, e só vale por cima do visual v2. Nasce DESLIGADO: sem resposta do
+  // servidor os ecrãs ficam como estão.
+  static const caraNovaCliente = 'feature_cara_nova_cliente';
+  // Os números da garantia de pontualidade (B15) que a faixa "Chega a horas
+  // ou ganhas 1 €" da cara nova mostra. Só se LEEM: quem paga é o servidor.
+  static const garantiaTokens = 'garantia_pontualidade_tokens';
+  static const garantiaAtrasoMin = 'garantia_pontualidade_atraso_min';
 
   /// Valor de recurso quando o servidor não responde.
   static const Map<String, Object> _recurso = <String, Object>{
@@ -308,6 +318,9 @@ class InterruptoresApp {
     destaqueBora: false,
     menuTarefasAdmin: false,
     moedaGuarda: false,
+    caraNovaCliente: false,
+    garantiaTokens: 200,
+    garantiaAtrasoMin: 15,
   };
 
   final Map<String, Object?> _cache = <String, Object?>{};

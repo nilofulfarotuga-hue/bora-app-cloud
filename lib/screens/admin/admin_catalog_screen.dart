@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../config/app_colors.dart';
 import '../../config/app_spacing.dart';
+import '../../services/loja_colunas.dart';
 import '../../widgets/bora/bora_screen_app_bar.dart';
 import 'admin_product_prices_dialog.dart';
 import 'admin_product_variable_weight_dialog.dart';
@@ -388,10 +389,11 @@ class _AdminCatalogProductsScreenState extends State<_AdminCatalogProductsScreen
     final sb = Supabase.instance.client;
     var q = sb
         .from('products')
-        .select('id, name, description, price, partner_shelf_price, photo_url, '
+        // fecho-tudo-2026-12-07 C2: os preços de balcão deixam de se ler
+        // direto da tabela; vêm da função guardada lojas_precos_balcao.
+        .select('id, name, description, price, photo_url, '
             'is_available, is_popular, category, category_root, '
-            'taxonomy_section, sold_by_weight, shelf_price_per_kg, '
-            'variable_weight')
+            'taxonomy_section, sold_by_weight, variable_weight')
         .eq('restaurant_id', widget.restaurantId)
         .eq('variable_weight', true);
     // Vírgulas, parênteses e curingas partem o filtro "or" do PostgREST.
@@ -410,10 +412,14 @@ class _AdminCatalogProductsScreenState extends State<_AdminCatalogProductsScreen
         .select('is_partner, app_markup_pct')
         .eq('id', widget.restaurantId)
         .maybeSingle();
+    final precos = await LojaColunas.precosBalcao(sb, widget.restaurantId,
+        ids: [for (final r in rows) r['id'].toString()]);
     return [
       for (final r in rows)
         {
           ...r,
+          'partner_shelf_price': precos[r['id'].toString()]?.balcao,
+          'shelf_price_per_kg': precos[r['id'].toString()]?.porKg,
           'is_partner': loja?['is_partner'] == true,
           'app_markup_pct': loja?['app_markup_pct'],
         },

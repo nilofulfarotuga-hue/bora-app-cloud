@@ -2,6 +2,7 @@
 // Requires partner_hours_system migration (T4 of sessão nocturna 2026-04-29).
 
 import 'dart:convert';
+import '../../services/loja_colunas.dart';
 import '../../services/small_order_fee.dart';
 import '../../utils/io_compat.dart';
 
@@ -132,17 +133,24 @@ class _AdminPartnerDetailScreenState extends State<AdminPartnerDetailScreen>
   Future<void> _loadAll() async {
     setState(() => _loading = true);
     try {
-      final restaurantData = await Supabase.instance.client
+      final sb = Supabase.instance.client;
+      // fecho-tudo-2026-12-07 C1: telefone, email, WhatsApp e documentos já
+      // não se leem direto da tabela; vêm da função guardada do admin.
+      final publica = await sb
           .from('restaurants')
           .select(
-              'id, name, category, address, phone, email, is_partner, is_online, is_active_admin, business_hours, '
+              'id, name, category, address, is_partner, is_online, is_active_admin, business_hours, '
               'takeaway_enabled, reservations_enabled, curbside_enabled, takeaway_default_prep_minutes, hero_image_url, photo_url, '
-              'owner_doc_url, activity_doc_url, lat, lng, partner_commission_billing, user_id, '
-              'whatsapp, social_facebook, social_instagram, about_text, extra_categories, '
+              'lat, lng, partner_commission_billing, user_id, '
+              'social_facebook, social_instagram, about_text, extra_categories, '
               'min_order_cents_override, small_order_fee_cents_override, free_delivery_min_cents, '
               'embalagem_cents, embalagem_escalao_cents, partner_lang, reservation_mode')
           .eq('id', widget.restaurantId)
           .single();
+      final privados =
+          await LojaColunas.dadosPrivados(sb, ids: [widget.restaurantId]);
+      final restaurantData = LojaColunas.juntar(
+          Map<String, dynamic>.from(publica), privados[widget.restaurantId]);
       final openData = await Supabase.instance.client.rpc('is_partner_open', params: {
         'p_restaurant_id': widget.restaurantId,
         'p_at': DateTime.now().toUtc().toIso8601String(),

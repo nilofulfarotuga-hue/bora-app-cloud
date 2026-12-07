@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../config/app_colors.dart';
+import '../../services/loja_colunas.dart';
 import '../../widgets/bora/bora_screen_app_bar.dart';
 import '../../utils/hora_lisboa_ext.dart';
 import '_admin_rpc_errors.dart';
@@ -48,14 +49,21 @@ class _AdminEncomendasTelefoneScreenState
       final p = await _sb.rpc('admin_listar_encomendas_telefone', params: {'p_dias': 7});
       final l = await _sb
           .from('restaurants')
-          .select('id, name, phone, order_by_phone, phone_order_number, dispatch_delay_minutes, phone_prep_minutes')
+          // fecho-tudo-2026-12-07 C1: o telefone vem da função guardada.
+          .select('id, name, order_by_phone, phone_order_number, dispatch_delay_minutes, phone_prep_minutes')
           .eq('is_partner', false)
           .order('order_by_phone', ascending: false)
           .order('name');
+      final privados = await LojaColunas.dadosPrivados(_sb,
+          ids: [for (final r in l as List) (r as Map)['id'].toString()]);
       if (!mounted) return;
       setState(() {
         _pedidos = List<Map<String, dynamic>>.from(p as List);
-        _lojas = List<Map<String, dynamic>>.from(l as List);
+        _lojas = [
+          for (final r in l)
+            LojaColunas.juntar(Map<String, dynamic>.from(r as Map),
+                privados[r['id'].toString()]),
+        ];
         _loading = false;
       });
     } catch (e) {

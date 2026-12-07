@@ -1407,6 +1407,9 @@ const Set<String> kInterruptoresApp = <String>{
   'feature_assistente_parceiro_ia', // 06/12/2026 (nota-90 B23): assistente do parceiro (IA)
   'feature_destaque_bora', // 06/12/2026 (nota-90 B18): Destaque Bora (anúncios dos parceiros)
   'feature_admin_menu_tarefas', // 06/12/2026 (nota-90 B41): menu do painel por tarefas + tela "Hoje"
+  // 07/12/2026 (fecho-tudo, bloco A): cara nova do app do cliente (Início,
+  // Loja, Carrinho e Acompanhar o pedido). Só o visual; nada de dinheiro.
+  'feature_cara_nova_cliente',
 };
 
 /// [nota-90 B0.1 · 05/12/2026] Explicação em PT-BR dos dois interruptores do
@@ -1417,6 +1420,8 @@ const Map<String, String> kRotulosVisualV2 = <String, String>{
       'Visual novo do app (v2): fundo e cartões em tons quentes, cantos e sombras iguais em todas as telas e as categorias da tela inicial "respirando" de leve para chamar o toque. Desligado: o app fica com o visual de sempre. Não muda nenhum valor cobrado ou pago.',
   'feature_modo_escuro':
       'Modo escuro (tela com fundo escuro, bom para a noite). Ligado, o cliente escolhe em Perfil > Aparência: Automático (segue o celular), Claro ou Escuro. Quem não escolher fica em Claro. Só funciona com o "feature_visual_v2" ligado. Deixar desligado até todas as telas estarem prontas para o escuro. Não muda nenhum valor cobrado ou pago.',
+  'feature_cara_nova_cliente':
+      'Cara nova do app do cliente (desenho aprovado em 07/12): verde escuro, fundo creme, títulos em letra Space Grotesk e laranja só no botão principal, nas telas Início, Loja, Carrinho e Acompanhar o pedido. O caminho do pedido e os botões ficam nos mesmos lugares; as categorias da tela inicial ficam todas, na mesma ordem e com as mesmas imagens. Só funciona com o "feature_visual_v2" ligado. Desligado: essas telas ficam como estão hoje. Não muda nenhum valor cobrado ou pago.',
   'feature_letra_grande':
       'Letra maior para quem enxerga mal. Ligado, o cliente escolhe em Perfil > Tamanho da letra: Normal, Grande ou Muito grande (aumenta por cima do tamanho que o celular já usa). Funciona com ou sem o visual novo. Desligado: a letra fica a do celular, como sempre. Não muda nenhum valor cobrado ou pago.',
 };

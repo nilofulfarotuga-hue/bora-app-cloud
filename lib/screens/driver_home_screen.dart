@@ -3358,11 +3358,29 @@ class _DriverOrderAlertCardState extends State<_DriverOrderAlertCard>
           : (_secondsLeft - 1).clamp(0, _totalSeconds);
       setState(() => _secondsLeft = secs);
       if (_secondsLeft <= 0) {
+        // [fecho-tudo E3 · 07/12/2026] O fim do contador NÃO recusa a oferta.
+        // O contador usa o relógio do telemóvel; com o relógio do Danilo
+        // ~54 s adiantado, o cartão chamava driver_reject_offer 3–8 s depois
+        // de a oferta tocar (5 de 5 primeiras ofertas a 06–07/12 ficaram
+        // "recusou" com o servidor a dar 60 s) — "tocava e ao carregar não
+        // aceitava". Quem fecha a oferta é o servidor (expira e volta a
+        // chamar); o cartão sai quando o pedido sai da lista. Igual ao
+        // diálogo ('timeout') e à sobreposição ('expired'), que nunca recusam.
         _countdownTimer?.cancel();
-        // Timeout natural no fim do tempo do servidor — comportamento original.
-        widget.onReject();
       }
     });
+  }
+
+  @override
+  void didUpdateWidget(covariant _DriverOrderAlertCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Nova oferta do mesmo pedido (o servidor voltou a chamar este estafeta):
+    // o cartão fica montado (mesma chave), por isso o contador recomeça.
+    if (widget.order.driverOfferExpiresAt != oldWidget.order.driverOfferExpiresAt) {
+      _countdownTimer?.cancel();
+      _isExpiredOnArrival = false;
+      _startCountdown();
+    }
   }
 
   @override

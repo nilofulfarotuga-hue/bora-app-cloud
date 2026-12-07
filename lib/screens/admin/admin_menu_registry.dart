@@ -178,6 +178,7 @@ import 'admin_livro_reclamacoes_screen.dart';
 import 'admin_comprovativo_atividade_screen.dart';
 import 'admin_robo_documentos_screen.dart';
 import 'admin_estafetas_fila_screen.dart';
+import 'admin_ajuda_estafeta_screen.dart';
 import 'admin_promocoes_screen.dart';
 import 'admin_modo_ocupado_screen.dart';
 import 'admin_fecho_mensal_screen.dart';
@@ -1984,6 +1985,17 @@ List<AdminMenuSection> adminMenuSections() => [
       color: Colors.deepPurple,
       builder: () => const AdminSupportStatsScreen(),
       keywords: const ['automatico', 'custo', 'estatisticas', 'numeros', 'resolvidos', 'sessoes', 'suporte'],
+    ),
+    // 06/12/2026 (nota-90 B28): ajuda por IA do entregador (Claude Haiku).
+    AdminMenuItem(
+      id: 'robos_ajuda_ia_entregador',
+      title: 'Ajuda por IA (entregador)',
+      subtitle: 'Perguntas do entregador por texto ou voz ("onde deixo o saco?") respondidas com as regras do Bora e o pedido em curso: ver perguntas e respostas, quais foram para pessoa, editar as regras, ligar e desligar, limite por dia, exportar CSV',
+      icon: Icons.support_agent,
+      color: Colors.deepPurple,
+      builder: () => const AdminAjudaEstafetaScreen(),
+      keywords: const ['ajuda', 'ia', 'estafeta', 'entregador', 'duvida', 'perguntas', 'regras', 'saco', 'cliente nao atende', 'haiku', 'claude', 'robo', 'voz'],
+      badge: 'novo',
     ),
     ],
   ),

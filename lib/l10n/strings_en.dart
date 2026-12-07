@@ -184,6 +184,10 @@ const Map<String, String> kStringsEn = <String, String>{
       'Waiting for confirmation... {0} s',
   'A aguardar pagamento':
       'Awaiting payment',
+  'A ajuda está desligada de momento. Usa «Falar com uma pessoa» no suporte.':
+      'Help is switched off right now. Use «Talk to a person» in support.',
+  'A ajuda é só para estafetas aprovados.':
+      'Help is only for approved couriers.',
   'A aplicar…':
       'Applying…',
   'A app não tem acesso à câmara. Permite o acesso nas definições do telemóvel, ou escolhe um ficheiro.':
@@ -288,6 +292,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Sending…',
   'A equipa Bora está a rever os teus dados e cada ofício. Avisamos-te assim que estiver aprovado.':
       'The Bora team is reviewing your details and each trade. We\'ll let you know as soon as you\'re approved.',
+  'A equipa já recebeu a tua pergunta e responde-te.':
+      'The team has your question and will reply to you.',
   'A escada dos prémios volta ao dia 1':
       'The prize ladder goes back to day 1',
   'A essa hora a loja não recebe reservas.':
@@ -356,6 +362,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'The store is open from {0}h to {1}h.',
   'A loja está em pausa e não está a aceitar pedidos agora. Tenta daqui a pouco.':
       'The store is paused and not taking orders right now. Try again shortly.',
+  'A loja está fechada':
+      'The shop is closed',
   'A loja está fechada a essa hora. Nesse dia abre {0}.':
       'The store is closed at that time. On that day it opens {0}.',
   'A loja está fechada agora.':
@@ -670,6 +678,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Open the stop on the map',
   'Abrir as definições':
       'Open settings',
+  'Abrir chat':
+      'Open chat',
   'Abrir o WhatsApp da Bora':
       'Open Bora on WhatsApp',
   'Abrir o grupo':
@@ -1014,10 +1024,16 @@ const Map<String, String> kStringsEn = <String, String>{
       'Helps the offer ring at night, with "Do Not Disturb" on.',
   'Ajuda a Bora a saber quantos estafetas vai haver. Não te liga sozinho: no dia, ficas online como sempre.':
       'It helps Bora know how many couriers there will be. It doesn\'t switch you on by itself: on the day, you go online as usual.',
+  'Ajuda ao estafeta':
+      'Courier help',
   'Ajuda-me a escolher':
       'Help me choose',
   'Ajuda-nos a melhorar a app.':
       'Helps us improve the app.',
+  'Ajudou':
+      'It helped',
+  'Ajudou?':
+      'Did it help?',
   'Ajustado ao peso: {0}':
       'Adjusted to weight: {0}',
   'Ajustes na carteira':
@@ -2680,6 +2696,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Debt under €0.50 — it will be charged on the next order.',
   'Dívida paga! Tens €{0} em saldo.':
       'Debt paid! You have €{0} in balance.',
+  'Dúvidas na entrega, por escrito ou a falar':
+      'Questions about a delivery, typed or spoken',
   'E a volta?':
       'And the return?',
   'EX: BORA2026':
@@ -2962,6 +2980,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Shipped by mail',
   'Enviado. Deve tocar daqui a uns segundos, durante 30 segundos — experimenta com o telemóvel em Vibrar e o ecrã apagado.':
       'Sent. It should ring in a few seconds, for 30 seconds — try it with the phone on Vibrate and the screen off.',
+  'Enviado à equipa.':
+      'Sent to the team.',
   'Enviado. À espera que o cliente aceite.':
       'Sent. Waiting for the customer to accept.',
   'Enviar':
@@ -3352,6 +3372,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Enter your mobile number.',
   'Escreve os 4 dígitos.':
       'Type the 4 digits.',
+  'Escreve ou dita a tua pergunta':
+      'Type or say your question',
   'Escreve um preço válido, maior do que zero.':
       'Enter a valid price, greater than zero.',
   'Escreve um telefone válido.':
@@ -3854,6 +3876,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Talk to the Courier',
   'Falar com o Restaurante':
       'Talk to the Restaurant',
+  'Falar com uma pessoa':
+      'Talk to a person',
   'Falar com uma pessoa da equipa Bora':
       'Talk to someone on the Bora team',
   'Falar comigo no chat':
@@ -5558,6 +5582,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Never visited',
   'Não':
       'No',
+  'Não ajudou':
+      'It didn\'t help',
   'Não apareceu':
       'No-show',
   'Não aprovaste o pagamento a tempo na app do teu banco. A corrida não foi pedida e não foste cobrado.':
@@ -5776,6 +5802,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Couldn\'t update the summary.',
   'Não foi possível cancelar a entrega.':
       'Couldn\'t cancel the delivery.',
+  'Não foi possível avisar a equipa. Tenta outra vez.':
+      'Couldn\'t reach the team. Try again.',
   'Não foi possível cancelar.':
       'It could not be cancelled.',
   'Não foi possível cancelar. Tenta de novo.':
@@ -6040,6 +6068,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'The code could not be redeemed.',
   'Não foi possível resgatar: {0}':
       'Could not redeem: {0}',
+  'Não foi possível responder agora. Tenta outra vez.':
+      'Couldn\'t answer right now. Try again.',
   'Não foi possível responder. Tenta de novo.':
       'Could not send your answer. Try again.',
   'Não foi possível responder. Tenta outra vez.':
@@ -6138,6 +6168,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'No more cleanings will be booked in this series. Those already booked more than 24 h from now are cancelled; those in the next 24 h stay.',
   'Não tem data de fim (conta encerrada).':
       'No end date (account closed).',
+  'Não tenho troco':
+      'I don\'t have change',
   'Não tens acesso a esta reserva.':
       'You do not have access to this reservation.',
   'Não tens cartão guardado. Escolhe MB Way ou dinheiro.':
@@ -6268,6 +6300,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'The customer is waiting. Order scheduled for {0} — the courier is called close to the time.',
   'O cliente marcou para {0}.':
       'The customer booked for {0}.',
+  'O cliente não atende':
+      'The customer isn\'t answering',
   'O cliente paga e recebes este valor':
       'The customer pays and you receive this amount',
   'O cliente paga em dinheiro (aprox.)':
@@ -6714,6 +6748,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Thank you! Job confirmed.',
   'Obrigado. A avaliação fica escondida até a nossa equipa a analisar.':
       'Thank you. The review stays hidden until our team has looked at it.',
+  'Obrigado. Isto ajuda a melhorar as respostas.':
+      'Thanks. This helps improve the answers.',
   'Obrigatório':
       'Required',
   'Ocasião':
@@ -6752,6 +6788,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Where Guarda ordered the most in the last few hours',
   'Onde a Guarda mais pediu nos últimos dias':
       'Where Guarda ordered the most in the last few days',
+  'Onde deixo o saco?':
+      'Where do I leave the bag?',
   'Onde entregar':
       'Where to deliver',
   'Onde está e com quem fica a chave':
@@ -7554,6 +7592,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Profile updated.',
   'Perfil, dados da conta e terminar sessão':
       'Profile, account details and log out',
+  'Pergunta o que precisares sobre a entrega, por escrito ou a falar. Respondo com as regras do Bora e o teu pedido em curso.':
+      'Ask anything about the delivery, typed or spoken. I answer with Bora\'s rules and your current order.',
   'Perguntas frequentes':
       'Frequently asked questions',
   'Permissão de localização bloqueada. Ativa-a nas definições.':
@@ -9080,6 +9120,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'I have a group link',
   'Tens 1 pedido na fila':
       'You have 1 order in the queue',
+  'Tenho uma dúvida':
+      'I have a question',
   'Tens 15 minutos para confirmar a reserva.':
       'You have 15 minutes to confirm the booking.',
   'Tens a certeza que queres cancelar este pedido?':

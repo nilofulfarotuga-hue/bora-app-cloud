@@ -78,6 +78,7 @@ import 'admin_gorjetas_screen.dart';
 import 'admin_secretario_screen.dart';
 import 'admin_deleted_accounts_screen.dart';
 import 'admin_descobrir_screen.dart';
+import 'admin_lista_barata_screen.dart';
 import 'admin_discovery_filters_screen.dart';
 import 'admin_dispatch_settings_screen.dart';
 import 'admin_driver_approval_screen.dart';
@@ -1376,6 +1377,17 @@ List<AdminMenuSection> adminMenuSections() => [
       color: AppColors.primary,
       builder: () => const AdminDescobrirScreen(),
       keywords: const ['descobrir', 'colecao', 'colecoes', 'bombar', 'avaliados', 'terra', 'baratos', 'novos', 'frio', 'listas', 'prontas', 'mercado', 'cabaz', 'pequeno-almoco', 'churrasco', 'jantar', 'cliente', 'inicial', 'pagina'],
+      badge: 'novo',
+    ),
+    // nota-90 B33 (06/12/2026): Lista mais barata da Guarda.
+    AdminMenuItem(
+      id: 'clientes_lista_mais_barata',
+      title: 'Lista mais barata',
+      subtitle: 'O cliente escreve ou fotografa a lista de compras e o app compara Continente, Pingo Doce, Auchan e Mercadona: ver comparações e economia, ligar/desligar, editar lojas, taxa por loja a mais (dinheiro), distância e cotas do dia, baixar planilha',
+      icon: Icons.receipt_long_outlined,
+      color: AppColors.primary,
+      builder: () => const AdminListaBarataScreen(),
+      keywords: const ['lista', 'barata', 'mais barata', 'comparar', 'comparacao', 'supermercado', 'mercado', 'continente', 'pingo', 'auchan', 'mercadona', 'economia', 'poupanca', 'foto', 'taxa', 'csv', 'planilha'],
       badge: 'novo',
     ),
     AdminMenuItem(

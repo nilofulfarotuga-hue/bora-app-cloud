@@ -483,6 +483,8 @@ void main() {
         InterruptoresApp.metasSemana,
         // 06/12/2026 (nota-90 B32): Bora+ (assinatura com entrega grátis).
         InterruptoresApp.boraMais,
+        // 06/12/2026 (nota-90 B33): Lista mais barata da Guarda (nasce desligado).
+        InterruptoresApp.listaMaisBarata,
         // 06/12/2026 (nota-90 B41): menu do painel admin por tarefas.
         InterruptoresApp.menuTarefasAdmin,
       };

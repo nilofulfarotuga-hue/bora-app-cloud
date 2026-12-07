@@ -167,6 +167,12 @@ class InterruptoresApp {
   // servidor a entrada no Perfil não aparece, e o servidor não dá desconto
   // nenhum enquanto estiver desligado.
   static const boraMais = 'feature_bora_mais';
+  // nota-90 B33 (06/12/2026): "Lista mais barata da Guarda" — o cliente
+  // escreve ou fotografa a lista e o Bora compara os supermercados (uma loja
+  // ou duas na mesma volta, +1,50 € por loja a mais: DINHEIRO). Nasce
+  // DESLIGADO: sem resposta do servidor a entrada não aparece, e o servidor
+  // recusa as comparações com o interruptor desligado.
+  static const listaMaisBarata = 'feature_lista_mais_barata';
   // nota-90 B41 (06/12/2026): painel admin com o menu por tarefas (Hoje,
   // Pedidos, Pessoas, Lojas, Dinheiro, Marketing, Robôs, Definições) e o ecrã
   // "Hoje". Nasce DESLIGADO: sem resposta do servidor o menu fica o de sempre.
@@ -224,6 +230,7 @@ class InterruptoresApp {
     levantarJa: false,
     metasSemana: false,
     boraMais: false,
+    listaMaisBarata: false,
     menuTarefasAdmin: false,
   };
 

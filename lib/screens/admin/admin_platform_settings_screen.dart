@@ -1387,6 +1387,7 @@ const Set<String> kInterruptoresApp = <String>{
   'feature_lista_mais_barata',
   'feature_prato_da_cidade', // 06/12/2026 (nota-90 B34): Amigo Bora acha o prato na cidade
   'feature_entrega_vizinhos', // 06/12/2026 (nota-90 B35): entrega de vizinhos (metade da taxa cada)
+  'feature_plano_casa', // 06/12/2026 (nota-90 B37): Casa no automático (calendário da casa)
   'feature_admin_menu_tarefas', // 06/12/2026 (nota-90 B41): menu do painel por tarefas + tela "Hoje"
 };
 

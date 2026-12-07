@@ -184,6 +184,11 @@ class InterruptoresApp {
   // DESLIGADO: sem resposta do servidor o aviso não aparece, e o servidor não
   // forma pares enquanto estiver desligado.
   static const entregaVizinhos = 'feature_entrega_vizinhos';
+  // nota-90 B37 (06/12/2026): Casa no automático — Perfil → calendário da
+  // casa (limpezas dos planos, cabaz semanal com confirmação na véspera,
+  // lembretes da farmácia) e resumo ao domingo. Nasce DESLIGADO: as funções
+  // dele só existem depois da migração do bloco.
+  static const planoCasa = 'feature_plano_casa';
   // nota-90 B41 (06/12/2026): painel admin com o menu por tarefas (Hoje,
   // Pedidos, Pessoas, Lojas, Dinheiro, Marketing, Robôs, Definições) e o ecrã
   // "Hoje". Nasce DESLIGADO: sem resposta do servidor o menu fica o de sempre.
@@ -249,6 +254,7 @@ class InterruptoresApp {
     listaMaisBarata: false,
     pratoDaCidade: false,
     entregaVizinhos: false,
+    planoCasa: false,
     menuTarefasAdmin: false,
     moedaGuarda: false,
   };

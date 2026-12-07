@@ -61,6 +61,7 @@ import '../services/assistant_service.dart';
 import '../services/interruptores_app.dart';
 import '../services/tvde_visibilidade.dart';
 import 'client/notificacoes_preferencias_screen.dart';
+import 'client/plano_casa_screen.dart';
 
 import '../l10n/tr.dart';
 import 'client_login_screen.dart';
@@ -100,6 +101,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
   // cancelar num toque.
   bool _boraMaisVisivel = false;
   bool _moedaGuardaLigada = false; // nota-90 B36
+  // nota-90 B37: entrada "Casa no automático" (interruptor desligado por defeito).
+  bool _planoCasaLigado = false;
 
   // MULTI-PAPEL: saber se o utilizador já é profissional de limpeza para
   // adaptar a entrada de Limpeza (convite vs "a minha limpeza").
@@ -128,6 +131,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
         .ligado(InterruptoresApp.moedaGuarda)
         .then((ligado) {
       if (mounted && ligado) setState(() => _moedaGuardaLigada = true);
+    });
+    InterruptoresApp.instance.ligado(InterruptoresApp.planoCasa).then((ligado) {
+      if (mounted && ligado) setState(() => _planoCasaLigado = true);
     });
     // Editar perfil (11/11/2026): uma mudança feita no painel ou aprovada no
     // Suporte aparece aqui logo, sem sair e voltar a entrar.
@@ -976,6 +982,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         context,
                         MaterialPageRoute(
                             builder: (_) => const BoraMaisScreen()),
+                      ),
+                    ),
+                  if (_planoCasaLigado)
+                    ListTile(
+                      key: const Key('perfil_plano_casa'),
+                      leading: Icon(Icons.event_repeat_outlined,
+                          color: context.tema.marcaTexto),
+                      title: Text('Casa no automático'.tr),
+                      subtitle: Text(
+                          'Limpezas, cabaz da semana e farmácia num só calendário'
+                              .tr),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                            builder: (_) => const PlanoCasaScreen()),
                       ),
                     ),
                   if (_cartaoPresenteLigado)

@@ -88,13 +88,16 @@ class ViagemService {
     _aPedir = true;
     try {
       final r = await _rpc('viagem_do_estafeta');
-      _lidaEm = DateTime.now();
       if (r is Map && r['ok'] == true) {
         _aplicar(Viagem.fromJson(Map<String, dynamic>.from(r)), foiCancelado: foiCancelado);
       }
     } catch (e) {
       debugPrint('[Viagem] viagem_do_estafeta: $e');
     } finally {
+      // 06/12/2026: marca a hora MESMO com erro. Antes, um erro do servidor
+      // deixava _lidaEm vazio e cada desenho do mapa voltava a pedir (2.100
+      // pedidos em 25 min, ecrã do PIN preso/preto). Com erro espera 60 s.
+      _lidaEm = DateTime.now();
       _aPedir = false;
     }
     await _talvezTempos();

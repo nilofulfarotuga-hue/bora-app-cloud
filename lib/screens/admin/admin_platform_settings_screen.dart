@@ -1374,6 +1374,7 @@ const Set<String> kInterruptoresApp = <String>{
   // nota-90 B30 (06/12/2026): "Levantar já" do entregador. Só liga/desliga a
   // função; os valores (mínimo, prazo, Stripe) ficam na tela "Levantar já".
   'feature_levantar_ja',
+  'feature_admin_menu_tarefas', // 06/12/2026 (nota-90 B41): menu do painel por tarefas + tela "Hoje"
 };
 
 /// [nota-90 B0.1 · 05/12/2026] Explicação em PT-BR dos dois interruptores do

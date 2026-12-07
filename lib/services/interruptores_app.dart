@@ -128,6 +128,10 @@ class InterruptoresApp {
   // Nasce DESLIGADO: sem resposta do servidor o cartão não aparece, e o
   // servidor recusa os pedidos com o interruptor desligado.
   static const levantarJa = 'feature_levantar_ja';
+  // nota-90 B41 (06/12/2026): painel admin com o menu por tarefas (Hoje,
+  // Pedidos, Pessoas, Lojas, Dinheiro, Marketing, Robôs, Definições) e o ecrã
+  // "Hoje". Nasce DESLIGADO: sem resposta do servidor o menu fica o de sempre.
+  static const menuTarefasAdmin = 'feature_admin_menu_tarefas';
 
   /// Valor de recurso quando o servidor não responde.
   static const Map<String, Object> _recurso = <String, Object>{
@@ -173,6 +177,7 @@ class InterruptoresApp {
     inicioVivoParaTi: true,
     applePay: false,
     levantarJa: false,
+    menuTarefasAdmin: false,
   };
 
   final Map<String, Object?> _cache = <String, Object?>{};

@@ -482,6 +482,8 @@ void main() {
         InterruptoresApp.assistenteParceiroIa,
         // 06/12/2026 (nota-90 B18): Destaque Bora (anúncios dos parceiros).
         InterruptoresApp.destaqueBora,
+        // 06/12/2026 (nota-90 B41): menu do painel admin por tarefas.
+        InterruptoresApp.menuTarefasAdmin,
       };
       expect(kInterruptoresApp, doCodigo);
     });

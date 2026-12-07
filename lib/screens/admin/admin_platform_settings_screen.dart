@@ -1386,6 +1386,7 @@ const Set<String> kInterruptoresApp = <String>{
   'feature_cupoes_loja', // 06/12/2026 (nota-90 B22, DINHEIRO): cupões pagos pela loja
   'feature_assistente_parceiro_ia', // 06/12/2026 (nota-90 B23): assistente do parceiro (IA)
   'feature_destaque_bora', // 06/12/2026 (nota-90 B18): Destaque Bora (anúncios dos parceiros)
+  'feature_admin_menu_tarefas', // 06/12/2026 (nota-90 B41): menu do painel por tarefas + tela "Hoje"
 };
 
 /// [nota-90 B0.1 · 05/12/2026] Explicação em PT-BR dos dois interruptores do

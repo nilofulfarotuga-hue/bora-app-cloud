@@ -166,5 +166,42 @@ BEGIN
 END $$;
 RESET ROLE;
 
-DO $$ BEGIN RAISE NOTICE 'PRONTO B25: T0-T11 passaram (tudo em ROLLBACK).'; END $$;
+-- T12 a casa do estafeta não se descobre pela função (revisão 07/12/2026).
+-- Pior caso de produção: o ACL por defeito do schema public dá EXECUTE a authenticated.
+-- B tem o modo ligado (destino 40.58, -7.268) e o interruptor está ligado.
+GRANT EXECUTE ON FUNCTION public._caminho_casa_no_sentido(uuid, double precision, double precision, text) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.dispatch_candidatos_entrega(text) TO authenticated;
+SELECT pg_temp.liga(true);
+INSERT INTO public.estafeta_caminho_casa (user_id, destino_lat, destino_lng, destino_nome, valido_ate)
+VALUES ('bbbbbbbb-0000-0000-0000-00000000000b', 40.58, -7.268, 'Casa', now() + interval '60 minutes');
+DO $$
+DECLARE n int;
+BEGIN
+  ASSERT NOT (SELECT p.prosecdef FROM pg_proc p
+               WHERE p.oid = 'public._caminho_casa_no_sentido(uuid,double precision,double precision,text)'::regprocedure),
+         'T12 _caminho_casa_no_sentido tem de ser SECURITY INVOKER';
+  -- Controlo: o mesmo varrimento feito pelo dono responde t e f (o varrimento deteta a casa).
+  SELECT count(DISTINCT public._caminho_casa_no_sentido('bbbbbbbb-0000-0000-0000-00000000000b', g / 100.0, -7.268, 'N-norte'))
+    INTO n FROM generate_series(4040, 4070) g;
+  ASSERT n = 2, 'T12 controlo: o dono devia ver t e f no varrimento (viu ' || n || ' valores)';
+END $$;
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub', '99999999-0000-0000-0000-000000000099', true);
+DO $$
+DECLARE n_true int; n_total int; v_primeiro uuid;
+BEGIN
+  SELECT count(*) FILTER (WHERE r), count(*) INTO n_true, n_total
+    FROM (SELECT public._caminho_casa_no_sentido('bbbbbbbb-0000-0000-0000-00000000000b', g / 100.0, -7.268, 'N-norte') AS r
+            FROM generate_series(4040, 4070) g) x;
+  ASSERT n_true = 0, 'T12 um cliente chamou a função diretamente e viu true ' || n_true || ' vezes';
+  ASSERT NOT public._caminho_casa_no_sentido('bbbbbbbb-0000-0000-0000-00000000000b', 40.5373, -7.268, 'N-norte'),
+         'T12 chamada direta no ponto certo também tem de dar false';
+  -- Pelo despacho (SECURITY DEFINER do postgres) a preferência continua a funcionar.
+  SELECT c.user_id INTO v_primeiro FROM public.dispatch_candidatos_entrega('N-norte') c LIMIT 1;
+  ASSERT v_primeiro = 'bbbbbbbb-0000-0000-0000-00000000000b', 'T12 pelo despacho B continua primeiro';
+  RAISE NOTICE 'T12 cliente varreu % posições: true = % | pelo despacho o 1.º continua a ser B', n_total, n_true;
+END $$;
+RESET ROLE;
+
+DO $$ BEGIN RAISE NOTICE 'PRONTO B25: T0-T12 passaram (tudo em ROLLBACK).'; END $$;
 ROLLBACK;

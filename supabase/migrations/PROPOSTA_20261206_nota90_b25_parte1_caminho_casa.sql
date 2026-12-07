@@ -26,7 +26,8 @@
 --      caminho_casa_desvio_max_km (3).
 --   2. estafeta_caminho_casa — cada vez que o estafeta liga o modo (RLS ligada,
 --      sem políticas: só as funções abaixo leem e escrevem).
---   3. _caminho_casa_km, _caminho_casa_no_sentido (usada pela parte 2).
+--   3. _caminho_casa_km, _caminho_casa_no_sentido (usada pela parte 2; SECURITY
+--      INVOKER: chamada direta por um cliente dá sempre false, ver prova T12).
 --   4. estafeta_caminho_casa_estado / _marcar / _parar (app do estafeta).
 --   5. admin_caminho_casa_painel / admin_caminho_casa_configurar (painel PT-BR,
 --      auditado em admin_audit_log).
@@ -89,10 +90,16 @@ $$;
 
 -- O pedido leva o estafeta no sentido do destino que ele marcou? Nunca dá erro:
 -- qualquer falha devolve false e o despacho segue como sempre.
+-- SECURITY INVOKER de propósito (revisão 07/12/2026): o destino do estafeta é
+-- privado (onde ele mora). Quem a chama é _dispatch_candidatos_online, que é
+-- SECURITY DEFINER do postgres, por isso continua a ler a tabela. Uma chamada
+-- direta de um cliente (authenticated, que no Supabase recebe EXECUTE pelo ACL
+-- por defeito) bate na RLS sem políticas e devolve sempre false: não dá para
+-- triangular a casa de ninguém varrendo posições. Prova T12.
 CREATE OR REPLACE FUNCTION public._caminho_casa_no_sentido(
   p_uid uuid, p_lat double precision, p_lng double precision, p_order_id text)
 RETURNS boolean
-LANGUAGE plpgsql STABLE SECURITY DEFINER
+LANGUAGE plpgsql STABLE SECURITY INVOKER
 SET search_path TO 'public'
 AS $$
 DECLARE

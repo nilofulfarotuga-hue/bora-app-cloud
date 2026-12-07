@@ -6,7 +6,7 @@
 # 2. Mostra a ordem dos candidatos ANTES.
 # 3. Confirma que a parte 2 recusa sem a parte 1 (e não muda nada).
 # 4. Aplica a parte 1 e a parte 2 DUAS vezes (idempotente, sem apagar nada).
-# 5. Afirmações T0-T11 numa sessão, tudo em ROLLBACK (prova_b25.sql).
+# 5. Afirmações T0-T12 numa sessão, tudo em ROLLBACK (prova_b25.sql).
 set -euo pipefail
 aqui="$(cd "$(dirname "$0")" && pwd)"
 raiz="$(cd "$aqui/../../../.." && pwd)"

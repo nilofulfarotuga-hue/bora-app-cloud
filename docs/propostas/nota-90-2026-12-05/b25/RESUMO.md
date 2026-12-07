@@ -31,7 +31,7 @@ ON CONFLICT DO NOTHING: aplicadas duas vezes seguidas na prova, igual.
 ## Ficheiros a aplicar (por esta ordem)
 | parte | ficheiro | sha256 |
 |---|---|---|
-| 1 | `supabase/migrations/PROPOSTA_20261206_nota90_b25_parte1_caminho_casa.sql` | `e088df9f51aecc315f4dc81f2b5eea778d1a09311a58f84ead6e7fd9ca563967` |
+| 1 | `supabase/migrations/PROPOSTA_20261206_nota90_b25_parte1_caminho_casa.sql` | `d5ab48cf944bfa7389914a0b2a46d59f4e88f685251664d55d632206ee1e9515` |
 | 2 | `supabase/migrations/PROPOSTA_20261206_nota90_b25_parte2_despacho.sql` | `9a5082437124adec9d76e63cfc791ebced979e047fe110bfaa02c0e9ca5b7a84` |
 
 - **Parte 1** (não toca no despacho): 5 chaves em `platform_settings` (`feature_caminho_casa` =
@@ -70,6 +70,11 @@ Dois estafetas: A (0,08 km da loja, sem modo) e B (0,8 km da loja, a caminho de 
 - T9 sem sessão / não estafeta / destino inválido recusados. T10 painel: não-admin recusado,
   validações, auditoria, desligar no painel volta à ordem de sempre. T11 RLS: estafeta não lê nem
   escreve a tabela diretamente.
+- T12 (revisão 07/12/2026) a casa do estafeta não se descobre: `_caminho_casa_no_sentido` é
+  SECURITY INVOKER. Com o ACL de produção imitado (EXECUTE para authenticated), um cliente que
+  varre 31 latitudes recebe sempre false; o mesmo varrimento feito pelo dono dá true e false
+  (controlo); pelo despacho (SECURITY DEFINER do postgres) o B continua primeiro. Com a versão
+  antiga (SECURITY DEFINER) a prova falha em T12.
 
 ## App e painel (já no ramo, inertes até a PROPOSTA ser aplicada e ligada)
 - Estafeta: `lib/screens/driver/caminho_casa_screen.dart` (`BotaoCaminhoCasa` no ecrã de casa do
@@ -92,6 +97,6 @@ Dois estafetas: A (0,08 km da loja, sem modo) e B (0,8 km da loja, a caminho de 
 ## precisa-claude-ai (linha para o e2e_log, não escrita por mim: MCP só SELECT nesta ronda)
 ```sql
 insert into e2e_log (fluxo, passo, estado, detalhe) values ('nota-90-2026-12-05', 'b25-caminho-casa', 'precisa-claude-ai',
- 'PROPOSTA B25 em 2 partes (sem DROP/REVOKE): parte1 sha256 e088df9f51aecc315f4dc81f2b5eea778d1a09311a58f84ead6e7fd9ca563967, parte2 (despacho) sha256 9a5082437124adec9d76e63cfc791ebced979e047fe110bfaa02c0e9ca5b7a84. Prova local T0-T11 ok (docs/propostas/nota-90-2026-12-05/b25/saida_prova.txt). Ramo ai/2026-12-06-nota-90-b25.');
+ 'PROPOSTA B25 em 2 partes (sem DROP/REVOKE): parte1 sha256 d5ab48cf944bfa7389914a0b2a46d59f4e88f685251664d55d632206ee1e9515, parte2 (despacho) sha256 9a5082437124adec9d76e63cfc791ebced979e047fe110bfaa02c0e9ca5b7a84. Prova local T0-T12 ok; _caminho_casa_no_sentido SECURITY INVOKER (cliente não descobre a casa do estafeta) (docs/propostas/nota-90-2026-12-05/b25/saida_prova.txt). Ramo ai/2026-12-06-nota-90-b25.');
 ```
 (Confirmar as colunas do `e2e_log` antes de correr.)

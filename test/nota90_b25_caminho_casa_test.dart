@@ -346,9 +346,25 @@ void main() {
       expect(fn, contains('RETURN false;'));
     });
 
+    test('a regra "no sentido" é SECURITY INVOKER (cliente não descobre a casa)', () {
+      final p1 = File(_p1).readAsStringSync();
+      final fn = _entre(p1, 'FUNCTION public._caminho_casa_no_sentido', r'$$;');
+      expect(fn, contains('LANGUAGE plpgsql STABLE SECURITY INVOKER'));
+      expect(fn, isNot(contains('SECURITY DEFINER')));
+      // A impressão digital no RESUMO e na prova é a do ficheiro de agora.
+      final resumo = File('docs/propostas/nota-90-2026-12-05/b25/RESUMO.md').readAsStringSync();
+      final saida = File('docs/propostas/nota-90-2026-12-05/b25/saida_prova.txt').readAsStringSync();
+      const sha = 'd5ab48cf944bfa7389914a0b2a46d59f4e88f685251664d55d632206ee1e9515';
+      expect(resumo, contains(sha));
+      expect(saida, contains(sha));
+    });
+
     test('a prova local foi corrida e passou', () {
       final saida = File('docs/propostas/nota-90-2026-12-05/b25/saida_prova.txt').readAsStringSync();
-      expect(saida, contains('PRONTO B25: T0-T11 passaram'));
+      expect(saida, contains('PRONTO B25: T0-T12 passaram'));
+      expect(saida, contains('T11 RLS: leitura direta = 0 linhas, escrita direta recusada'));
+      // T12: um cliente que varre posições nunca vê true (a casa do estafeta é privada).
+      expect(saida, contains('T12 cliente varreu 31 posições: true = 0 | pelo despacho o 1.º continua a ser B'));
       expect(saida, contains('T3 N = Estafeta B > Estafeta A | oferta N = Estafeta B | B recusa -> Estafeta A'));
       // A cópia do despacho de hoje é a da produção (md5 lido a 06/12/2026 por SELECT).
       expect(saida, contains('5d8b0f65be3ae5c028b66c30970289d9'));

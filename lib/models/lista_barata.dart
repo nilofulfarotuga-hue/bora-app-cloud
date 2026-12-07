@@ -215,6 +215,8 @@ class ResultadoListaBarata {
     this.maisCaraTotalCents,
     this.poupancaCents,
     this.poupancaVsUmaLojaCents,
+    this.maisCaraUmaLoja,
+    this.poupancaUmaLojaCents,
     this.taxaLojaExtraCents = 150,
     this.naoEncontrados = const [],
     this.itens = const [],
@@ -238,12 +240,21 @@ class ResultadoListaBarata {
   final int? maisCaraTotalCents;
   final int? poupancaCents;
   final int? poupancaVsUmaLojaCents;
+
+  /// A loja mais cara com os mesmos produtos que a opção de UMA loja.
+  final String? maisCaraUmaLoja;
+
+  /// Poupança da opção de UMA loja (a que hoje se pode encomendar).
+  final int? poupancaUmaLojaCents;
   final int taxaLojaExtraCents;
   final List<String> naoEncontrados;
   final List<ItemListaBarata> itens;
   final List<LojaBarata> lojas;
 
   bool get dividir => recomendacao == 'duas_lojas' && duasLojas != null;
+
+  /// Quantos produtos da lista tem a opção de uma loja só.
+  int get umaLojaCobertura => loja(umaLoja)?.cobertura ?? cobertura;
 
   LojaBarata? loja(String? id) {
     for (final l in lojas) {
@@ -264,9 +275,11 @@ class ResultadoListaBarata {
     }
     final uma = m['uma_loja'];
     final cara = m['mais_cara'];
+    final caraUma = m['mais_cara_uma_loja'];
+    final rec = '${m['recomendacao'] ?? 'sem_resultado'}';
     return ResultadoListaBarata(
       ok: true,
-      recomendacao: '${m['recomendacao'] ?? 'sem_resultado'}',
+      recomendacao: rec,
       totalCents: _intOuNull(m['total_cents']),
       cobertura: _int(m['cobertura']),
       nItens: _int(m['n_itens']),
@@ -277,6 +290,13 @@ class ResultadoListaBarata {
       maisCaraTotalCents: cara is Map ? _intOuNull(cara['total_cents']) : null,
       poupancaCents: _intOuNull(m['poupanca_cents']),
       poupancaVsUmaLojaCents: _intOuNull(m['poupanca_vs_uma_loja_cents']),
+      // Servidor antigo (sem estes campos): com recomendação de uma loja são iguais.
+      maisCaraUmaLoja: caraUma is Map
+          ? '${caraUma['loja']}'
+          : (rec == 'uma_loja' && cara is Map ? '${cara['loja']}' : null),
+      poupancaUmaLojaCents: m.containsKey('poupanca_uma_loja_cents')
+          ? _intOuNull(m['poupanca_uma_loja_cents'])
+          : (rec == 'uma_loja' ? _intOuNull(m['poupanca_cents']) : null),
       taxaLojaExtraCents: _intOuNull(m['taxa_loja_extra_cents']) ?? 150,
       naoEncontrados: [
         for (final e in (m['nao_encontrados'] as List? ?? const [])) '$e',

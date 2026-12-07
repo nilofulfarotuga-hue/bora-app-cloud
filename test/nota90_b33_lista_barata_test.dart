@@ -7,6 +7,8 @@
 // test/fixtures/nota90_b33_cenario_a.json) para provar que:
 //  - a app lê a resposta e mostra a recomendação, o total e a poupança certos
 //    (dividir Pingo Doce + Auchan = 51,68 €; poupa 3,67 €; 1,56 € face a só Auchan);
+//  - em cima fica a opção que se pode ENCOMENDAR (tudo no Auchan, 53,24 €, poupa
+//    2,11 €): a divisão por duas lojas ainda não se encomenda e aparece como "em breve";
 //  - o preço por unidade que o servidor calcula é IGUAL ao do cartão do produto
 //    na app (PricingService.applyMarkup), linha a linha, nas 54 linhas;
 //  - "Pôr tudo no carrinho" leva os 15 produtos da loja certa com as unidades certas;
@@ -143,6 +145,9 @@ void main() {
       expect(r.maisCaraTotalCents, 5535);
       expect(r.umaLoja, 'auchan-guarda');
       expect(r.umaLojaTotalCents, 5324);
+      expect(r.umaLojaCobertura, 15);
+      expect(r.maisCaraUmaLoja, 'continente-guarda');
+      expect(r.poupancaUmaLojaCents, 211);
       final d = r.duasLojas!;
       expect(d.lojas, ['pingodoce-guarda', 'auchan-guarda']);
       expect(d.subtotalCents, 5018);
@@ -181,6 +186,28 @@ void main() {
       expect(sub, d.subtotalCents);
       expect(d.subtotalCents + d.taxaExtraCents, r.totalCents);
       expect(r.maisCaraTotalCents! - r.totalCents!, r.poupancaCents);
+      // A poupança da opção que se encomenda (uma loja) é a mesma conta.
+      expect(r.maisCaraTotalCents! - r.umaLojaTotalCents!, r.poupancaUmaLojaCents);
+    });
+
+    test('servidor sem os campos de uma loja: com recomendação de uma loja usa a poupança dela', () {
+      final uma = ResultadoListaBarata.fromJson({
+        'ok': true,
+        'recomendacao': 'uma_loja',
+        'total_cents': 5324,
+        'uma_loja': {'loja': 'auchan-guarda', 'cobertura': 15, 'total_cents': 5324},
+        'mais_cara': {'loja': 'continente-guarda', 'total_cents': 5535},
+        'poupanca_cents': 211,
+      });
+      expect(uma.poupancaUmaLojaCents, 211);
+      expect(uma.maisCaraUmaLoja, 'continente-guarda');
+      // Com a divisão recomendada e sem o campo, não se inventa a poupança.
+      final dividir = Map<String, dynamic>.of(cenarioA())
+        ..remove('poupanca_uma_loja_cents')
+        ..remove('mais_cara_uma_loja');
+      final semCampo = ResultadoListaBarata.fromJson(dividir);
+      expect(semCampo.poupancaUmaLojaCents, isNull);
+      expect(semCampo.maisCaraUmaLoja, isNull);
     });
 
     test('preço do servidor = preço do cartão na app (PricingService), nas 54 linhas', () {
@@ -233,7 +260,7 @@ void main() {
       ));
     }
 
-    testWidgets('lista de 15 → dividir por Pingo Doce e Auchan, 51,68 €, poupa 3,67 €',
+    testWidgets('lista de 15 → em cima tudo no Auchan 53,24 € (o que se encomenda); dividir 51,68 € em breve',
         (tester) async {
       final fonte = FonteFalsa();
       final recebidas = <(RestaurantModel, List<EscolhaLista>)>[];
@@ -244,11 +271,21 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(fonte.pedidos.single.length, 15);
-      expect(find.text('Dividir por Pingo Doce e Auchan'), findsOneWidget);
-      expect(find.text('51,68 €'), findsWidgets);
-      expect(find.text('Poupas 3,67 € em relação ao Continente.'), findsOneWidget);
-      expect(find.text('São 1,56 € a menos do que levar tudo no Auchan.'), findsOneWidget);
-      expect(find.text('Uma só entrega. Inclui 1,50 € pela segunda loja.'), findsOneWidget);
+      // O cartão de cima mostra só o que se pode pagar hoje: tudo no Auchan.
+      final cartao = find.byKey(const Key('lista_barata_recomendado'));
+      expect(find.descendant(of: cartao, matching: find.text('Tudo no Auchan')), findsOneWidget);
+      expect(tester.widget<Text>(find.byKey(const Key('lista_barata_total'))).data, '53,24 €');
+      expect(find.text('Poupas 2,11 € em relação ao Continente.'), findsOneWidget);
+      expect(find.text('Poupas 3,67 € em relação ao Continente.'), findsNothing);
+      expect(find.descendant(of: cartao, matching: find.text('51,68 €')), findsNothing);
+      // A divisão aparece como "em breve", com a conta certa.
+      expect(
+          find.text('Em breve: dividir por Pingo Doce e Auchan numa só entrega, '
+              '51,68 € com 1,50 € pela segunda loja.'),
+          findsOneWidget);
+      expect(find.text('Seriam 1,56 € a menos do que levar tudo no Auchan.'), findsOneWidget);
+      expect(find.text('Dividido por duas lojas (em breve)'), findsOneWidget);
+      expect(find.byKey(const Key('lista_barata_dividir_em_breve')), findsOneWidget);
       expect(find.byKey(const Key('lista_barata_parte_pingodoce-guarda')), findsOneWidget);
       expect(find.byKey(const Key('lista_barata_parte_auchan-guarda')), findsOneWidget);
       expect(find.byKey(const Key('lista_barata_loja_mercadona-guarda')), findsOneWidget);
@@ -317,6 +354,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('8'), findsWidgets);
       expect(find.text('3,67 €'), findsOneWidget);
+      // A economia da divisão é teórica; a de uma loja (a real) aparece à parte.
+      expect(find.text('Economia média (teórica, 2 lojas)'), findsOneWidget);
+      expect(find.text('Economia real média (1 loja)'), findsOneWidget);
+      expect(find.text('2,11 €'), findsOneWidget);
+      expect(find.text('6,33 €'), findsOneWidget);
       expect(tester.widget<TextField>(find.byKey(const Key('admin_lista_barata_taxa'))).controller!.text, '1,50');
 
       await tester.tap(find.byKey(const Key('admin_lista_barata_ligado')));
@@ -337,6 +379,7 @@ void main() {
         '1,50',
         '55,35',
         '3,67',
+        '2,11',
       ]);
     });
 
@@ -379,6 +422,8 @@ class _AdminFalso implements AdminListaBarataFonte {
         'por_foto': 1,
         'poupanca_media_cents': 367,
         'poupanca_total_cents': 1200,
+        'poupanca_uma_loja_media_cents': 211,
+        'poupanca_uma_loja_total_cents': 633,
         'sem_resultado': 0,
         'fotos_hoje': 2,
         'por_loja': [
@@ -400,6 +445,7 @@ class _AdminFalso implements AdminListaBarataFonte {
           'taxa_extra_cents': 150,
           'mais_cara_cents': 5535,
           'poupanca_cents': 367,
+          'poupanca_uma_loja_cents': 211,
         },
       ];
 

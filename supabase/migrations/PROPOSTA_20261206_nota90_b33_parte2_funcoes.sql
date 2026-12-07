@@ -26,6 +26,9 @@
 --     par onde é mais barato; total = soma + taxa (150 cêntimos por loja a mais). Recomenda-se
 --     dividir se cobre mais produtos, ou se cobre os mesmos e fica mais barato JÁ COM a taxa.
 --   * Poupança = total da loja mais cara (das que têm os mesmos produtos) − total recomendado.
+--   * Poupança de UMA loja (poupanca_uma_loja_cents) = a mesma conta para a opção de uma loja só,
+--     a que hoje se pode encomendar (a divisão por 2 lojas ainda não se encomenda). A app mostra
+--     essa em cima; o painel mostra as duas (a da divisão como "teórica").
 --   * A taxa de entrega base não entra: paga-se uma entrega só em qualquer das opções.
 
 -- Ajudantes --------------------------------------------------------------------------------------
@@ -164,6 +167,9 @@ declare
   v_mc_loja    text;
   v_mc_total   integer;
   v_poupanca   integer;
+  v_mcu_loja   text;
+  v_mcu_total  integer;
+  v_poup_uma   integer;
   v_vs_uma     integer;
   v_lojas_out  jsonb;
   v_par_out    jsonb;
@@ -208,6 +214,8 @@ begin
     return jsonb_build_object('ok', false, 'erro', 'lista_grande', 'max_itens', v_max_itens);
   end if;
 
+  -- Tranca por cliente: dois pedidos ao mesmo tempo não passam o limite do dia.
+  perform pg_advisory_xact_lock(hashtext('lista_barata_comparacao:' || v_uid::text));
   select count(*) into v_hoje
     from public.lista_barata_comparacoes c
    where c.user_id = v_uid
@@ -380,6 +388,18 @@ begin
     if v_rec = 'duas_lojas' and v_par.cob = v_uma.cob then
       v_vs_uma := v_uma.total - v_total;
     end if;
+    -- O mesmo termo de comparação para a opção de UMA loja (a que se encomenda hoje).
+    if v_rec = 'uma_loja' then
+      v_mcu_loja := v_mc_loja; v_mcu_total := v_mc_total;
+    else
+      select l.loja, sum(l.linha)::int into v_mcu_loja, v_mcu_total
+        from (select x.loja, x.linha_cents as linha from jsonb_to_recordset(v_linhas) as x(i int, loja text, linha_cents int)) as l
+       group by l.loja
+      having count(*) = v_uma.cob
+       order by sum(l.linha) desc, l.loja
+       limit 1;
+    end if;
+    v_poup_uma := case when v_mcu_loja is null then null else v_mcu_total - v_uma.total end;
   end if;
 
   -- Por loja: cobertura, total e os produtos (no formato do catálogo, para o carrinho).
@@ -443,11 +463,14 @@ begin
                    jsonb_build_object('loja', v_mc_loja, 'total_cents', v_mc_total) end,
     'poupanca_cents', v_poupanca,
     'poupanca_vs_uma_loja_cents', v_vs_uma,
+    'mais_cara_uma_loja', case when v_mcu_loja is null then null else
+                            jsonb_build_object('loja', v_mcu_loja, 'total_cents', v_mcu_total) end,
+    'poupanca_uma_loja_cents', v_poup_uma,
     'nao_encontrados', v_nao);
 
   insert into public.lista_barata_comparacoes
     (user_id, origem, itens, n_itens, n_encontrados, recomendacao, lojas, total_cents,
-     taxa_extra_cents, mais_cara_cents, poupanca_cents, resultado)
+     taxa_extra_cents, mais_cara_cents, poupanca_cents, poupanca_uma_loja_cents, resultado)
   values
     (v_uid, v_origem,
      (select coalesce(jsonb_agg(jsonb_build_object('nome', x ->> 'nome', 'unidades', (x ->> 'unidades')::int)
@@ -456,7 +479,7 @@ begin
      case v_rec when 'duas_lojas' then array[v_par.la, v_par.lb]
                 when 'uma_loja' then array[v_uma.loja] else '{}'::text[] end,
      v_total, case when v_rec = 'duas_lojas' then v_taxa else 0 end,
-     v_mc_total, v_poupanca, v_resumo)
+     v_mc_total, v_poupanca, v_poup_uma, v_resumo)
   returning id into v_id;
 
   return v_resumo || jsonb_build_object(
@@ -551,6 +574,8 @@ begin
     'sem_resultado', (select count(*) from c where recomendacao = 'sem_resultado'),
     'poupanca_media_cents', (select round(avg(poupanca_cents))::int from c where poupanca_cents is not null),
     'poupanca_total_cents', (select coalesce(sum(poupanca_cents), 0) from c where poupanca_cents is not null),
+    'poupanca_uma_loja_media_cents', (select round(avg(poupanca_uma_loja_cents))::int from c where poupanca_uma_loja_cents is not null),
+    'poupanca_uma_loja_total_cents', (select coalesce(sum(poupanca_uma_loja_cents), 0) from c where poupanca_uma_loja_cents is not null),
     'fotos_hoje', (select count(*) from public.lista_barata_fotos f
                     where (f.criado_em at time zone 'Europe/Lisbon')::date = (now() at time zone 'Europe/Lisbon')::date),
     'por_loja', coalesce((select jsonb_agg(jsonb_build_object('loja', x.loja, 'vezes', x.n) order by x.n desc, x.loja)
@@ -585,6 +610,7 @@ begin
              'taxa_extra_cents', c.taxa_extra_cents,
              'mais_cara_cents', c.mais_cara_cents,
              'poupanca_cents', c.poupanca_cents,
+             'poupanca_uma_loja_cents', c.poupanca_uma_loja_cents,
              'itens', c.itens) order by c.criado_em desc)
       from (select * from public.lista_barata_comparacoes
              where criado_em >= now() - make_interval(days => greatest(1, least(coalesce(p_dias, 30), 365)))

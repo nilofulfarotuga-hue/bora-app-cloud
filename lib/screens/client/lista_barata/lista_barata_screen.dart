@@ -391,14 +391,14 @@ class _ListaBarataScreenState extends State<ListaBarataScreen> {
             key: Key('lista_barata_loja_${l.id}'),
             loja: l,
             nItens: r.nItens,
-            melhor: !r.dividir && l.id == r.umaLoja,
+            melhor: l.id == r.umaLoja,
           ),
     ];
     if (r.dividir && duas != null) {
       out
         ..add(const SizedBox(height: Spacing.lg))
         ..add(Text(
-          'Dividido por duas lojas'.tr,
+          'Dividido por duas lojas (em breve)'.tr,
           style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
         ));
       for (final id in duas.lojas) {
@@ -457,11 +457,10 @@ class _Recomendado extends StatelessWidget {
   Widget build(BuildContext context) {
     final r = resultado;
     final duas = r.duasLojas;
-    final titulo = r.dividir && duas != null
-        ? 'Dividir por {0} e {1}'
-            .trArgs([r.nomeDaLoja(duas.lojas[0]), r.nomeDaLoja(duas.lojas[1])])
-        : 'Tudo no {0}'.trArgs([r.nomeDaLoja(r.umaLoja)]);
-    final poupanca = r.poupancaCents ?? 0;
+    // Em cima fica sempre a opção que se pode encomendar hoje: tudo numa loja.
+    // A divisão por duas lojas ainda não se encomenda; aparece só como "em breve".
+    final totalUma = r.umaLojaTotalCents ?? r.totalCents ?? 0;
+    final poupanca = r.poupancaUmaLojaCents ?? 0;
     final vsUma = r.poupancaVsUmaLojaCents ?? 0;
     return Container(
       key: const Key('lista_barata_recomendado'),
@@ -480,31 +479,26 @@ class _Recomendado extends StatelessWidget {
                   fontWeight: FontWeight.w700,
                   color: AppColors.primary)),
           const SizedBox(height: Spacing.xs),
-          Text(titulo,
+          Text('Tudo no {0}'.trArgs([r.nomeDaLoja(r.umaLoja)]),
               style:
                   const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
           const SizedBox(height: Spacing.xs),
           Text(
-            eurCents(r.totalCents ?? 0),
+            eurCents(totalUma),
             key: const Key('lista_barata_total'),
             style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800),
           ),
-          if (r.dividir && duas != null)
+          if (r.umaLojaCobertura < r.nItens)
             Text(
-              'Uma só entrega. Inclui {0} pela segunda loja.'
-                  .trArgs([eurCents(duas.taxaExtraCents)]),
+              '{0} de {1} produtos da lista.'
+                  .trArgs([r.umaLojaCobertura, r.nItens]),
               style: const TextStyle(fontSize: 13),
             ),
-          if (r.cobertura < r.nItens)
-            Text(
-              '{0} de {1} produtos da lista.'.trArgs([r.cobertura, r.nItens]),
-              style: const TextStyle(fontSize: 13),
-            ),
-          if (poupanca > 0 && r.maisCara != null) ...[
+          if (poupanca > 0 && r.maisCaraUmaLoja != null) ...[
             const SizedBox(height: Spacing.sm),
             Text(
               'Poupas {0} em relação ao {1}.'
-                  .trArgs([eurCents(poupanca), r.nomeDaLoja(r.maisCara)]),
+                  .trArgs([eurCents(poupanca), r.nomeDaLoja(r.maisCaraUmaLoja)]),
               key: const Key('lista_barata_poupanca'),
               style: const TextStyle(
                   fontSize: 15,
@@ -512,12 +506,26 @@ class _Recomendado extends StatelessWidget {
                   color: AppColors.primary),
             ),
           ],
-          if (r.dividir && vsUma > 0)
+          if (r.dividir && duas != null) ...[
+            const SizedBox(height: Spacing.sm),
             Text(
-              'São {0} a menos do que levar tudo no {1}.'
-                  .trArgs([eurCents(vsUma), r.nomeDaLoja(r.umaLoja)]),
+              'Em breve: dividir por {0} e {1} numa só entrega, {2} com {3} pela segunda loja.'
+                  .trArgs([
+                r.nomeDaLoja(duas.lojas[0]),
+                r.nomeDaLoja(duas.lojas[1]),
+                eurCents(duas.totalCents),
+                eurCents(duas.taxaExtraCents),
+              ]),
+              key: const Key('lista_barata_dividir_resumo'),
               style: const TextStyle(fontSize: 13),
             ),
+            if (vsUma > 0)
+              Text(
+                'Seriam {0} a menos do que levar tudo no {1}.'
+                    .trArgs([eurCents(vsUma), r.nomeDaLoja(r.umaLoja)]),
+                style: const TextStyle(fontSize: 13),
+              ),
+          ],
           const SizedBox(height: Spacing.xs),
           Text(
             'A taxa de entrega vê-se no carrinho, como sempre.'.tr,

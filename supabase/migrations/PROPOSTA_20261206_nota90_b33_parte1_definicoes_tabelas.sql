@@ -69,9 +69,13 @@ create table if not exists public.lista_barata_comparacoes (
   taxa_extra_cents  integer not null default 0,
   mais_cara_cents   integer,
   poupanca_cents    integer,
+  poupanca_uma_loja_cents integer,
   resultado         jsonb,
   criado_em         timestamptz not null default now()
 );
+-- Poupança da opção de UMA loja (a que hoje se pode encomendar); poupanca_cents é a da
+-- recomendação, que pode ser a divisão por 2 lojas (ainda não encomendável = poupança teórica).
+alter table public.lista_barata_comparacoes add column if not exists poupanca_uma_loja_cents integer;
 create index if not exists lista_barata_comparacoes_quando_idx
   on public.lista_barata_comparacoes (criado_em desc);
 create index if not exists lista_barata_comparacoes_user_idx

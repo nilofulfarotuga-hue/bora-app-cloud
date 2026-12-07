@@ -160,6 +160,12 @@ select pg_temp.ok(c.user_id = :cliente::uuid and c.recomendacao = 'duas_lojas' a
                   and c.origem = 'escrito' and c.id = (r.j ->> 'id')::uuid,
                   'A: comparação registada em lista_barata_comparacoes com os mesmos números')
   from public.lista_barata_comparacoes c, public.prova_res r where r.cenario = 'A';
+select pg_temp.ok((r.j ->> 'poupanca_uma_loja_cents')::int = 211
+                  and r.j -> 'mais_cara_uma_loja' ->> 'loja' = 'continente-guarda'
+                  and (r.j -> 'mais_cara_uma_loja' ->> 'total_cents')::int = 5535
+                  and c.poupanca_uma_loja_cents = 211,
+                  'A: a opção que se encomenda hoje (só Auchan 53,24 €) poupa 2,11 € face ao Continente, e fica registada')
+  from public.lista_barata_comparacoes c, public.prova_res r where r.cenario = 'A' and c.id = (r.j ->> 'id')::uuid;
 
 -- 4. Cenários B, C e D (o admin muda os valores no painel) ----------------------------------------
 set role authenticated;
@@ -196,6 +202,10 @@ select pg_temp.ok(
     else 'taxa de 4,00 €: 50,18+4,00 = 54,18 > 53,24 → só Auchan, poupa 2,11 €' end)
   from public.prova_res r join public.esperado_cenarios e on e.cenario = r.cenario where r.cenario in ('B', 'C', 'D')
  order by r.cenario;
+select pg_temp.ok((r.j ->> 'poupanca_uma_loja_cents')::int = 211
+                  and (r.cenario = 'C' or (r.j ->> 'poupanca_uma_loja_cents')::int = (r.j ->> 'poupanca_cents')::int),
+                  r.cenario || ': só Auchan poupa 2,11 € face ao Continente (em B e D é a própria recomendação)')
+  from public.prova_res r where r.cenario in ('B', 'C', 'D') order by r.cenario;
 select pg_temp.ok((j ->> 'taxa_loja_extra_cents')::int = 400 and (j -> 'duas_lojas' ->> 'taxa_extra_cents')::int = 400, 'D: a taxa do painel chega à conta')
   from public.prova_res where cenario = 'D';
 select pg_temp.ok((select count(*) from public.lista_barata_comparacoes where recomendacao = 'uma_loja' and taxa_extra_cents = 0) = 2,
@@ -272,6 +282,11 @@ select pg_temp.ok((j ->> 'comparacoes')::int = (select count(*) from public.list
                   and (j ->> 'ligado')::boolean and (j -> 'definicoes' ->> 'taxa_loja_extra_cents')::int = 150
                   and (j ->> 'fotos_hoje')::int = 2,
                   'painel: resumo conta comparações, clientes, divisões, fotos e mostra a taxa')
+  from public.prova_res where cenario = 'resumo';
+select pg_temp.ok((j ->> 'poupanca_uma_loja_total_cents')::int
+                    = (select sum(poupanca_uma_loja_cents) from public.lista_barata_comparacoes)
+                  and (j ->> 'poupanca_uma_loja_total_cents')::int < (j ->> 'poupanca_total_cents')::int,
+                  'painel: poupança de uma loja (a real) somada à parte e menor do que a teórica')
   from public.prova_res where cenario = 'resumo';
 select pg_temp.ok(jsonb_array_length(j) = (select count(*) from public.lista_barata_comparacoes)
                   and not (j::text like '%11111111-1111-1111-1111-111111111111%'),

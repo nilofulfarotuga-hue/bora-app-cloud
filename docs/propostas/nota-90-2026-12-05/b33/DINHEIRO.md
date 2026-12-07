@@ -34,6 +34,10 @@ lugar da base.
    recomendação é dividir quando o par tem mais produtos da lista, ou quando tem os mesmos e
    `subtotal + 1,50 €` fica mais barato.
 4. Poupança = total da loja mais cara com os mesmos produtos − total recomendado.
+5. Poupança de uma loja (`poupanca_uma_loja_cents`) = a mesma conta para a opção de uma loja só.
+   Enquanto não houver pedido de duas lojas, é ESTA que a app mostra em cima (a que se pode
+   encomendar); a divisão aparece por baixo como "em breve". O painel mostra as duas e chama
+   "teórica" à da divisão. Nos cenários A e C: só Auchan 53,24 € poupa 55,35 − 53,24 = **2,11 €**.
 
 ## Contas à mão (lista de 15 produtos, `contas_a_mao.py`, sem SQL)
 

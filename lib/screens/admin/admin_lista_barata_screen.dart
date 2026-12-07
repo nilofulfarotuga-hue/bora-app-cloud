@@ -94,6 +94,7 @@ const List<String> kCabecalhoCsvListaBarata = [
   'Taxa loja a mais (€)',
   'Loja mais cara (€)',
   'Economia (€)',
+  'Economia 1 loja (€)',
 ];
 
 String _euros(Object? cents) =>
@@ -116,6 +117,7 @@ List<dynamic> linhaCsvListaBarata(Map<String, dynamic> l) => [
       _euros(l['taxa_extra_cents']),
       _euros(l['mais_cara_cents']),
       _euros(l['poupanca_cents']),
+      _euros(l['poupanca_uma_loja_cents']),
     ];
 
 class AdminListaBarataScreen extends StatefulWidget {
@@ -380,9 +382,15 @@ class _AdminListaBarataScreenState extends State<AdminListaBarataScreen> {
                         _numero('Clientes', '${_resumo['clientes'] ?? 0}'),
                         _numero('Divididas em 2 lojas', '${_resumo['duas_lojas'] ?? 0}'),
                         _numero('Por foto', '${_resumo['por_foto'] ?? 0}'),
-                        _numero('Economia média',
+                        // A divisão por 2 lojas ainda não se encomenda: essa economia é teórica.
+                        // A real é a de 1 loja (a que o cliente consegue pagar hoje).
+                        _numero('Economia real média (1 loja)',
+                            eurCents(_resumo['poupanca_uma_loja_media_cents'] as num? ?? 0)),
+                        _numero('Economia real somada (1 loja)',
+                            eurCents(_resumo['poupanca_uma_loja_total_cents'] as num? ?? 0)),
+                        _numero('Economia média (teórica, 2 lojas)',
                             eurCents(_resumo['poupanca_media_cents'] as num? ?? 0)),
-                        _numero('Economia somada',
+                        _numero('Economia somada (teórica, 2 lojas)',
                             eurCents(_resumo['poupanca_total_cents'] as num? ?? 0)),
                         _numero('Sem resultado', '${_resumo['sem_resultado'] ?? 0}'),
                         _numero('Fotos lidas hoje', '${_resumo['fotos_hoje'] ?? 0}'),
@@ -436,7 +444,8 @@ class _AdminListaBarataScreenState extends State<AdminListaBarataScreen> {
                                 '${dataHoraLisboa(l['criado_em'])} · ${l['n_itens']} produtos · '
                                 '${[for (final x in (l['lojas'] as List? ?? const [])) '$x'].join(' + ')}'),
                             subtitle: Text(
-                                'Total ${_euros(l['total_cents'])} € · economia ${_euros(l['poupanca_cents'])} € · '
+                                'Total ${_euros(l['total_cents'])} € · economia ${_euros(l['poupanca_cents'])} € '
+                                '(1 loja: ${_euros(l['poupanca_uma_loja_cents'])} €) · '
                                 '${l['origem'] == 'foto' ? 'por foto' : 'escrita'}'),
                           ),
                     ],

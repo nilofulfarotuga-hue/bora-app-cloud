@@ -2320,12 +2320,10 @@ const Map<String, String> kStringsEn = <String, String>{
       'Voice dictation is not available on this device.',
   'Ditar por voz':
       'Dictate by voice',
-  'Dividido por duas lojas':
-      'Split between two stores',
+  'Dividido por duas lojas (em breve)':
+      'Split between two stores (coming soon)',
   'Dividir em 2 lojas':
       'Split across 2 stores',
-  'Dividir por {0} e {1}':
-      'Split between {0} and {1}',
   'Diz o que está incluído no preço.':
       'Say what\'s included in the price.',
   'Diz o que ficou mal. O profissional volta sem custo dentro da garantia, e a equipa do Bora acompanha.':
@@ -2414,6 +2412,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Under review by our team',
   'Em breve':
       'Coming soon',
+  'Em breve: dividir por {0} e {1} numa só entrega, {2} com {3} pela segunda loja.':
+      'Coming soon: split between {0} and {1} in a single delivery, {2} including {3} for the second store.',
   'Em curso':
       'In progress',
   'Em dinheiro só até {0}. Acima disso, só cartão ou MB Way.':
@@ -7834,6 +7834,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Seat at table',
   'Ser profissional de Casa':
       'Become a Home services pro',
+  'Seriam {0} a menos do que levar tudo no {1}.':
+      'That would be {0} less than getting everything at {1}.',
   'Serviço':
       'Service',
   'Serviço de transporte (motorista)':
@@ -7958,8 +7960,6 @@ const Map<String, String> kStringsEn = <String, String>{
       'Sat',
   'Sábado':
       'Saturday',
-  'São {0} a menos do que levar tudo no {1}.':
-      'That\'s {0} less than getting everything at {1}.',
   'São {0} profissionais: {1} por hora cada uma. Todas têm de aceitar.':
       'There are {0} professionals: {1} per hour each. All of them must accept.',
   'Série parada':
@@ -8376,8 +8376,6 @@ const Map<String, String> kStringsEn = <String, String>{
       'One of the chosen options is no longer available. Choose again in the store.',
   'Uma notificação com a receita do dia. Desligas quando quiseres.':
       'One notification with the recipe of the day. Turn it off whenever you like.',
-  'Uma só entrega. Inclui {0} pela segunda loja.':
-      'A single delivery. Includes {0} for the second store.',
   'Uma vez':
       'One-off',
   'Usado':

@@ -25,6 +25,18 @@ const Map<String, String> kFimCaminhoCasa = {
 
 String fimCaminhoCasa(String? f) => kFimCaminhoCasa[f] ?? (f ?? '—');
 
+/// Recusas do admin_caminho_casa_configurar, em PT-BR (o admin nunca vê o código cru).
+const Map<String, String> kErroCaminhoCasa = {
+  'unauthorized': 'sessão expirada, entre de novo',
+  'forbidden': 'só administradores podem mudar isto',
+  'vezes_fora_de_1_a_5': 'vezes por dia tem de ser de 1 a 5',
+  'validade_fora_de_15_a_240': 'a duração tem de ser de 15 a 240 minutos',
+  'avanco_fora_de_0_2_a_10': 'o avanço mínimo tem de ser de 0,2 a 10 km',
+  'desvio_fora_de_0_5_a_15': 'o desvio máximo tem de ser de 0,5 a 15 km',
+};
+
+String erroCaminhoCasa(Object? e) => kErroCaminhoCasa[e] ?? 'erro desconhecido (${e ?? '—'})';
+
 /// CSV (planilha) das ativações, separador ';' (o Excel em português abre direto).
 String csvCaminhoCasa(List<Map<String, dynamic>> ultimas) {
   String c(Object? v) => '"${(v ?? '').toString().replaceAll('"', '""').replaceAll('\n', ' ')}"';
@@ -116,7 +128,7 @@ class _AdminCaminhoCasaScreenState extends State<AdminCaminhoCasaScreen> {
     try {
       final r = await (widget.configurar ?? _gravarServidor)(params);
       if (r is Map && r['ok'] == false) {
-        _aviso('Não foi salvo: ${r['error']}');
+        _aviso('Não foi salvo: ${erroCaminhoCasa(r['error'])}');
         return;
       }
       await _carregar();
@@ -237,6 +249,12 @@ class _AdminCaminhoCasaScreenState extends State<AdminCaminhoCasaScreen> {
                         'pedidos pegos durante o modo: ${totais['pedidos_na_janela'] ?? 0}',
                         key: const Key('admin_caminho_casa_totais'),
                         style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      const Text(
+                        'Conta os pedidos criados durante o modo que estão com o entregador agora '
+                        '(não entram pedidos criados antes e aceitos durante o modo).',
+                        key: Key('admin_caminho_casa_totais_nota'),
+                        style: TextStyle(fontSize: 12),
                       ),
                       const Divider(),
                       const Text('Últimas ativações (hora de Lisboa)', style: TextStyle(fontWeight: FontWeight.w800)),

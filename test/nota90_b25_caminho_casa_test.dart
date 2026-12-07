@@ -283,6 +283,32 @@ void main() {
       expect(gravados.last, {'p_desvio_max_km': 2.5});
     });
 
+    testWidgets('recusa do servidor aparece em PT-BR, nunca o código cru', (t) async {
+      t.view.physicalSize = const Size(2400, 6000);
+      addTearDown(t.view.reset);
+      await t.pumpWidget(_app(AdminCaminhoCasaScreen(
+        ler: (_) async => painel,
+        configurar: (_) async => {'ok': false, 'error': 'vezes_fora_de_1_a_5'},
+      )));
+      await t.pumpAndSettle();
+      expect(find.byKey(const Key('admin_caminho_casa_totais_nota')), findsOneWidget);
+      await t.tap(find.byKey(const Key('admin_caminho_casa_interruptor')));
+      await t.pumpAndSettle();
+      expect(find.text('Não foi salvo: vezes por dia tem de ser de 1 a 5'), findsOneWidget);
+      expect(find.textContaining('vezes_fora_de_1_a_5'), findsNothing);
+    });
+
+    test('erroCaminhoCasa: cada recusa do SQL tem texto PT-BR', () {
+      final sql = File(_p1).readAsStringSync();
+      final codigos = RegExp(r"'error', '([a-z0-9_]+)'").allMatches(sql).map((m) => m.group(1)!).toSet()
+        ..removeAll({'desligado', 'nao_e_estafeta', 'destino_invalido', 'limite_do_dia'}); // do estafeta, não do admin
+      expect(codigos, isNotEmpty);
+      for (final c in codigos) {
+        expect(kErroCaminhoCasa.containsKey(c), isTrue, reason: c);
+      }
+      expect(erroCaminhoCasa('xyz'), 'erro desconhecido (xyz)');
+    });
+
     test('CSV com separador ; e aspas escapadas', () {
       final csv = csvCaminhoCasa([
         for (final u in painel['ultimas']! as List) Map<String, dynamic>.from(u as Map),

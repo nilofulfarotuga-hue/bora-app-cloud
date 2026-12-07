@@ -1,0 +1,5 @@
+-- JÁ APLICADA EM PRODUÇÃO a 07/12/2026 07:1x (Claude.ai por MCP, ordem do Danilo "tratar das duas aí").
+-- O gatilho fn_sync_drivers_to_driver_locations passa a gravar na linha do drivers.user_id (a que a app
+-- do cliente ouve) e não regrava se a RPC driver_update_location a escreveu há menos de 4,5 s.
+-- _agent_eta_min passa a ler as duas chaves. O texto completo da função está em produção;
+-- ver supabase_migrations.schema_migrations (name = posicao_estafeta_uma_linha_user_id_2026_12_07).

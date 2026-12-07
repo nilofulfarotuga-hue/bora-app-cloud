@@ -11,6 +11,7 @@ import 'admin_cleaning_bookings_screen.dart';
 import 'admin_marcacoes_confirmacao_screen.dart';
 import 'admin_menu_accordion.dart';
 import 'admin_menu_registry.dart';
+import 'admin_menu_tarefas.dart';
 import 'admin_notification_failures_screen.dart';
 import 'admin_orders_screen.dart';
 import 'admin_reservations_screen.dart';
@@ -39,7 +40,14 @@ class AdminDashboardContent extends StatelessWidget {
     this.demoBusy = false,
     this.onSetDemoVisivel,
     this.onOpenMenuItem,
+    this.menuTarefas = false,
   });
+
+  /// nota-90 B41 (06/12/2026): interruptor `feature_admin_menu_tarefas`.
+  /// Ligado, o menu arruma as mesmas entradas por tarefa (Hoje, Pedidos,
+  /// Pessoas, Lojas, Dinheiro, Marketing, Robôs, Definições). Desligado (o
+  /// padrão), o menu fica exatamente o de sempre.
+  final bool menuTarefas;
 
   final Map<String, dynamic> metrics;
   final List<String> favoritos;
@@ -81,7 +89,9 @@ class AdminDashboardContent extends StatelessWidget {
       ValueListenableBuilder<int>(
         valueListenable: EncomendasTelefoneAguardarCard.aguardar,
         builder: (_, aguardar, __) => AdminMenuAccordion(
-          sections: adminMenuSections(),
+          sections: menuTarefas
+              ? adminMenuPorTarefas(adminMenuSections())
+              : adminMenuSections(),
           favoritos: favoritos,
           onToggleFavorito: onToggleFavorito,
           onOpen: onOpenMenuItem,

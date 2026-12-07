@@ -36,13 +36,19 @@ import '../l10n/tr.dart';
 import '../utils/euros.dart';
 import '../config/bora_tema.dart';
 import '../widgets/promessa_entrega_widgets.dart';
+import '../widgets/cara_nova/cara_nova.dart';
 import '../services/agendar_pedido_service.dart';
 
 class CartScreen extends StatelessWidget {
   const CartScreen({super.key});
 
+  // 07/12/2026 (fecho-tudo, bloco A): a cara nova do cliente pendura-se por
+  // cima do ecrã de sempre (só com `feature_cara_nova_cliente` e o visual v2).
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      CaraNovaCliente(builder: _construir);
+
+  Widget _construir(BuildContext context) {
     final cartStore = context.watch<CartStore>();
     final pricing = cartStore.pricingBreakdown;
     // UM SÓ TOTAL (05/10/2026): as parcelas e o total são os do
@@ -60,6 +66,7 @@ class CartScreen extends StatelessWidget {
     // E6 (10/11/2026): carrinho de loja parceira (comida) com algum prato sem
     // os 14 alergénios preenchidos → "contacta a loja antes de pagar".
     final lojaId = cartStore.vendorRestaurantId;
+    final caraNova = context.tema.ehCaraNova;
     final avisoAlergenios = cartStore.isPartnerStore &&
         cartStore.items.isNotEmpty &&
         carrinhoComAlergeniosEmFalta(
@@ -80,6 +87,7 @@ class CartScreen extends StatelessWidget {
         children: [
           // nota-90 B13: pedido em grupo (não ocupa espaço com o interruptor desligado).
           const PedidoGrupoFaixa(),
+
           // Prémio do check-in (21/10/2026): aparece para aplicar na loja certa.
           if (cartStore.items.isNotEmpty)
             const Padding(
@@ -104,10 +112,24 @@ class CartScreen extends StatelessWidget {
                     // Missão maiores-18: aviso persistente no topo da lista
                     // quando há tabaco/álcool — o estafeta pede documento.
                     itemCount: cartStore.items.length +
-                        (cartStore.hasAgeRestricted ? 1 : 0),
+                        (cartStore.hasAgeRestricted ? 1 : 0) +
+                        (caraNova ? 1 : 0),
                     separatorBuilder: (_, __) =>
                         const SizedBox(height: Spacing.sm),
                     itemBuilder: (context, index) {
+                      // Cara nova (07/12/2026): "Chega entre as 12:35 e as
+                      // 12:45" — a promessa da loja (tempos justos, B15) —
+                      // no topo da lista, a rolar com os pratos. Sem
+                      // promessa não ocupa espaço.
+                      if (caraNova) {
+                        if (index == 0) {
+                          return ChegadaPrometidaCarrinho(
+                            restaurantId: cartStore.vendorRestaurantId,
+                            cliente: cartStore.deliveryLocation,
+                          );
+                        }
+                        index -= 1;
+                      }
                       if (cartStore.hasAgeRestricted) {
                         if (index == 0) return const Maior18Aviso();
                         index -= 1;

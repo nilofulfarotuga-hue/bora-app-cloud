@@ -1372,6 +1372,7 @@ const Set<String> kInterruptoresApp = <String>{
   'feature_letra_grande', // nota-90 B0.1 (06/12/2026): Perfil > Tamanho da letra
   'feature_apple_pay', // 06/12/2026 (nota-90 b1): Apple Pay na folha do cartão (iPhone)
   'feature_entrega_vizinhos', // 06/12/2026 (nota-90 B35): entrega de vizinhos (metade da taxa cada)
+  'feature_admin_menu_tarefas', // 06/12/2026 (nota-90 B41): menu do painel por tarefas + tela "Hoje"
 };
 
 /// [nota-90 B0.1 · 05/12/2026] Explicação em PT-BR dos dois interruptores do

@@ -3214,6 +3214,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'This order has already finished.',
   'Este pedido não está atribuído a ti.':
       'This order is not assigned to you.',
+  'Este pedido não tem o ponto da morada no mapa: não dá para guardar a porta.':
+      'This order has no map point for the address: the door can\'t be saved.',
   'Este pedido não é teu ou já não podes mexer nele.':
       'This request is not yours or you can no longer change it.',
   'Este pedido tem artigos para maiores de 18: terás de mostrar documento de identificação ao estafeta.':

@@ -11,6 +11,8 @@ drop function if exists public.estafeta_porta_certa_guardar(text, double precisi
 drop function if exists public.estafeta_porta_certa_ler(text);
 drop function if exists public._porta_certa_estafeta_ve_foto(text);
 drop function if exists public._porta_certa_do_pedido(text);
+drop function if exists public._porta_certa_mesma_morada_perto(text, text);
+drop function if exists public._porta_certa_numeros(text);
 drop function if exists public._porta_certa_chave_pedido(text, numeric, numeric);
 drop function if exists public._porta_certa_chave(text);
 drop function if exists public._porta_certa_inteiro(text, integer);

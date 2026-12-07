@@ -21,6 +21,8 @@ OK  ligar fica no registo do admin (admin_audit_log)
 OK  primeira entrega na morada: ainda não há porta guardada
 OK  pino a ~300 m da morada é recusado (longe_da_morada)
 OK  foto de fora do balde é recusada
+OK  link de OUTRO servidor com o mesmo caminho do balde é recusado (tem de começar pelo prefixo do projeto)
+OK  caminho com ".." é recusado
 OK  foto da pasta de OUTRO estafeta é recusada
 OK  a foto da prova de entrega (entrega_*) não serve de foto da porta
 OK  nota com mais de 200 letras é recusada
@@ -36,11 +38,14 @@ OK  PRONTO B29: na 2.ª entrega (o2, morada escrita de outra maneira) o Bruno v�
 OK  ... e a porta aparece como vinda de outra entrega
 OK  ... sem dizer quem a gravou nem de que pedido veio
 OK  texto diferente ("R. Comércio 12") mas a ~5 m: também encontra a porta pelo raio
+OK  pedido sem texto de morada (só o ponto, a ~2 m): encontra a porta pelo raio
 OK  o Bruno (pedido em curso na morada) consegue abrir a foto da porta no balde
 OK  ... mas não a foto da prova de entrega do pedido da Ana
 OK  o Bruno não lê a tabela diretamente (só pelas funções)
 
 OK  outra morada a ~700 m (o4): nenhuma porta
+OK  VIZINHO a ~14 m com outro número (Rua do Comércio 14): NÃO vê a porta do 12
+OK  pedido sem ponto de entrega: o pino é recusado (não há como conferir que está à porta)
 OK  a Carla (sem pedido na morada) não abre a foto da porta
 
 OK  o CLIENTE do pedido não vê a porta (só estafetas)
@@ -64,6 +69,7 @@ OK  ligar, editar e desativar ficam no registo do admin
 OK  depois de desativada, o estafeta já não vê a porta
 OK  ... e a morada fica livre para gravar outra vez
 OK  histórico: 1 desativada + 1 ativa nova
+OK  raio mal escrito ("25m") cai no valor de recurso (25)
 
 OK  o admin desliga
 

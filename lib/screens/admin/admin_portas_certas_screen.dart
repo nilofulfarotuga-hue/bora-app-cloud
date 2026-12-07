@@ -125,7 +125,11 @@ class _AdminPortasCertasScreenState extends State<AdminPortasCertasScreen> {
     });
     try {
       final r = await acao();
-      if (mounted) setState(() => _dados = r);
+      if (!mounted) return;
+      setState(() => _dados = r);
+      // O servidor devolve a lista sem pesquisa: com pesquisa escrita, volta a
+      // pedir a lista filtrada para não perder o que o admin estava a ver.
+      if (_termo != null) await _ler();
     } catch (e) {
       if (mounted) {
         setState(() => _erroAcao = 'Não deu para $oQue: ${_motivo(e)}');

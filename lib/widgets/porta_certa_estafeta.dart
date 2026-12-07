@@ -81,16 +81,27 @@ class _PortaCertaEstafetaState extends State<PortaCertaEstafeta> {
   @override
   void didUpdateWidget(covariant PortaCertaEstafeta old) {
     super.didUpdateWidget(old);
-    if (old.order.id != widget.order.id ||
-        old.order.status != widget.order.status) {
+    if (old.order.id != widget.order.id) {
+      // Outro pedido no mesmo sítio da árvore: a porta do anterior não pode
+      // ficar à vista enquanto a nova leitura não chega.
+      _leitura = LeituraPortaCerta.desligado;
+      _ler();
+    } else if (old.order.status != widget.order.status) {
       _ler();
     }
   }
 
+  /// Conta as leituras: só a mais recente pode mudar o cartão (uma resposta
+  /// antiga que chegue depois é ignorada).
+  int _leituraAtual = 0;
+
   Future<void> _ler() async {
+    final n = ++_leituraAtual;
     if (!PortaCertaEstafeta.mostraNoEstado(widget.order.status)) return;
-    final l = await _servico.ler(widget.order.id);
-    if (mounted) setState(() => _leitura = l);
+    final id = widget.order.id;
+    final l = await _servico.ler(id);
+    if (!mounted || n != _leituraAtual || id != widget.order.id) return;
+    setState(() => _leitura = l);
   }
 
   Future<Uint8List?> _tirarFotoReal() async {

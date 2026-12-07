@@ -7,7 +7,7 @@ nasce `false`. Não mexe em dinheiro.
 
 | # | Ficheiro | md5sum | O que faz |
 |---|----------|--------|-----------|
-| 1 | `supabase/migrations/PROPOSTA_20261206_nota90_b29_porta_certa.sql` | `185d6268e39f48352e0bdc30aa410ea1` | 3 definições (interruptor desligado, raio 25 m, distância máxima 150 m), tabela nova `portas_certas` (RLS), 6 ajudantes, `estafeta_porta_certa_ler/_guardar`, política NOVA `order_photos_select_porta_certa_estafeta` no balde `order-photos`, painel `admin_porta_certa_listar/_configurar/_editar_nota/_desativar`. |
+| 1 | `supabase/migrations/PROPOSTA_20261206_nota90_b29_porta_certa.sql` | `c182fe31263b312a9ed8bbb0d054955c` | 3 definições (interruptor desligado, raio 25 m, distância máxima 150 m), tabela nova `portas_certas` (RLS), 8 ajudantes (o raio só junta moradas cujo texto não diga que são casas diferentes), `estafeta_porta_certa_ler/_guardar`, política NOVA `order_photos_select_porta_certa_estafeta` no balde `order-photos`, painel `admin_porta_certa_listar/_configurar/_editar_nota/_desativar`. |
 
 Sem DROP, sem ALTER FUNCTION, sem REVOKE sobre objetos que já existem: os REVOKE são só
 sobre a tabela e as funções NOVAS do ficheiro. A política do balde e a da tabela só se criam

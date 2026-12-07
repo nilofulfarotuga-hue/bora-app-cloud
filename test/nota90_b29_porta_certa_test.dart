@@ -5,6 +5,7 @@
 // (e o admin) veem. O servidor (PROPOSTA_20261206_nota90_b29_porta_certa.sql)
 // prova-se à parte em docs/propostas/nota-90-2026-12-05/b29/ (Postgres local,
 // em rollback). Aqui prova-se a app: serviço, cartão do estafeta e painel.
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -182,6 +183,12 @@ void main() {
         expect(PortaCertaService.mensagemDoErro(c), isNotEmpty);
       }
     });
+    test('pedido sem ponto de entrega: mensagem própria, não a genérica', () {
+      expect(PortaCertaService.mensagemDoErro('sem_ponto_entrega'),
+          isNot(PortaCertaService.mensagemDoErro('qualquer_outro')));
+      expect(PortaCertaService.mensagemDoErro('sem_ponto_entrega'),
+          contains('ponto da morada'));
+    });
   });
 
   group('Cartão do estafeta', () {
@@ -314,6 +321,46 @@ void main() {
         ),
       );
       expect(find.byKey(const Key('porta_certa_cartao')), findsNothing);
+    });
+
+    testWidgets(
+        'outro pedido no mesmo sítio: a porta do anterior some logo e uma resposta antiga não fica por cima',
+        (t) async {
+      final respostas = <String, Completer<dynamic>>{};
+      Future<dynamic> rpc(String fn, Map<String, dynamic> p) =>
+          (respostas[p['p_order_id'] as String] ??= Completer<dynamic>()).future;
+      final svc = PortaCertaService(rpc: rpc, interruptor: () async => true);
+      Widget cartao(String id) => MaterialApp(
+          home: Scaffold(
+              body: SingleChildScrollView(
+                  child: PortaCertaEstafeta(
+                      order: _pedido(id, OrderStatus.pickedUp),
+                      servico: svc,
+                      fotoBuilder: foto))));
+      Map<String, dynamic> resposta(String nota) =>
+          {'ok': true, 'ligado': true, 'porta': _portaJson(nota: nota)};
+
+      await t.pumpWidget(cartao('o1'));
+      await t.pump();
+      respostas['o1']!.complete(resposta('Porta do o1'));
+      await t.pumpAndSettle();
+      expect(find.text('“Porta do o1”'), findsOneWidget);
+
+      // Muda para o o2 (resposta ainda por chegar): a porta do o1 sai logo.
+      await t.pumpWidget(cartao('o2'));
+      await t.pump();
+      expect(find.text('“Porta do o1”'), findsNothing);
+      expect(find.byKey(const Key('porta_certa_cartao')), findsNothing);
+
+      // Muda para o o3; chega primeiro o o3 e só depois o o2 (fora de ordem).
+      await t.pumpWidget(cartao('o3'));
+      await t.pump();
+      respostas['o3']!.complete(resposta('Porta do o3'));
+      await t.pumpAndSettle();
+      respostas['o2']!.complete(resposta('Porta do o2'));
+      await t.pumpAndSettle();
+      expect(find.text('“Porta do o3”'), findsOneWidget);
+      expect(find.text('“Porta do o2”'), findsNothing);
     });
 
     test('estados: aparece aceite/recolhido/a caminho; guarda só a caminho', () {
@@ -452,6 +499,39 @@ void main() {
           'https://www.google.com/maps/search/?api=1&query=40.53732,-7.26758');
     });
 
+    testWidgets('editar com pesquisa escrita: a lista volta filtrada pela pesquisa',
+        (t) async {
+      final pesquisas = <String?>[];
+      await t.pumpWidget(MaterialApp(
+        home: AdminPortasCertasScreen(
+          carregar: (q) async {
+            pesquisas.add(q);
+            return dados(portas: [porta()]);
+          },
+          // o servidor devolve a lista sem pesquisa (como admin_porta_certa_listar(null, 200))
+          editarNota: (id, n) async => dados(portas: [porta(), {...porta(), 'id': 'p2', 'morada': 'Outra rua'}]),
+          fotoBuilder: (u) => const SizedBox(height: 10),
+        ),
+      ));
+      await t.pumpAndSettle();
+      await t.enterText(find.byKey(const Key('admin_porta_pesquisa')), 'Comércio');
+      await t.testTextInput.receiveAction(TextInputAction.search);
+      await t.pumpAndSettle();
+      expect(pesquisas.last, 'Comércio');
+      final antes = pesquisas.length;
+
+      await t.ensureVisible(find.byKey(const Key('admin_porta_editar_p1')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('admin_porta_editar_p1')));
+      await t.pumpAndSettle();
+      await t.enterText(find.byKey(const Key('admin_porta_texto')), 'Portão azul');
+      await t.tap(find.byKey(const Key('admin_porta_texto_ok')));
+      await t.pumpAndSettle();
+      expect(pesquisas.length, antes + 1);
+      expect(pesquisas.last, 'Comércio');
+      expect(find.text('Outra rua'), findsNothing);
+    });
+
     testWidgets('sem portas: mensagem e exportar desligado', (t) async {
       await t.pumpWidget(MaterialApp(
           home: AdminPortasCertasScreen(carregar: (_) async => dados())));
@@ -473,6 +553,19 @@ void main() {
     test('a foto da porta só abre ao estafeta com pedido em curso na morada', () {
       expect(sql, contains('order_photos_select_porta_certa_estafeta'));
       expect(sql, contains("o.status in ('driverAccepted', 'pickedUp', 'onTheWay')"));
+    });
+    test('vizinho perto com outro número não conta como a mesma morada', () {
+      expect(sql, contains('function public._porta_certa_mesma_morada_perto(p_chave_a text, p_chave_b text)'));
+      expect(sql, contains('and public._porta_certa_mesma_morada_perto(p.morada_chave, o.chave)'));
+    });
+    test('foto: o link tem de começar pelo prefixo do projeto; sem ponto de entrega recusa', () {
+      expect(sql, isNot(contains("position(('/storage/v1/object/public/order-photos/'")));
+      expect(sql, contains("left(v_foto, char_length('https://ojykpzwqrtusfeakzrna.supabase.co/storage/v1/object/public/order-photos/'"));
+      expect(sql, contains("'error', 'sem_ponto_entrega'"));
+    });
+    test('valor mal escrito no painel: só esse erro se engole', () {
+      expect(sql, isNot(contains('exception when others')));
+      expect(sql, contains('exception when invalid_text_representation or numeric_value_out_of_range'));
     });
     test('não toca em dinheiro nem no despacho', () {
       final codigo = sql

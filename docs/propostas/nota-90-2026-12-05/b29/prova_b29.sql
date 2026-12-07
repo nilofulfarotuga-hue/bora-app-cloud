@@ -57,7 +57,16 @@ insert into public.orders (id, user_id, status, assigned_driver_id, dropoff_addr
   ('o4', 'd0000000-0000-0000-0000-00000000000d', 'onTheWay', 'c0000000-0000-0000-0000-00000000000c',
    'Avenida dos Bombeiros, 5, Guarda', 40.5400, -7.2600, true),
   ('o5', 'd0000000-0000-0000-0000-00000000000d', 'delivered', 'a0000000-0000-0000-0000-00000000000a',
-   'Rua do Comércio, 12 - 6300-000 Guarda', 40.5373, -7.2676, true);
+   'Rua do Comércio, 12 - 6300-000 Guarda', 40.5373, -7.2676, true),
+  -- vizinho do lado: OUTRO número, a ~14 m (o geocoder pôs as duas casas quase juntas)
+  ('o6', 'd0000000-0000-0000-0000-00000000000d', 'onTheWay', 'c0000000-0000-0000-0000-00000000000c',
+   'Rua do Comércio, 14 - 6300-000 Guarda', 40.53743, -7.2676, true),
+  -- pedido sem texto de morada, só o ponto, a ~2 m
+  ('o7', 'd0000000-0000-0000-0000-00000000000d', 'pickedUp', 'b0000000-0000-0000-0000-00000000000b',
+   null, 40.53731, -7.26759, true),
+  -- pedido com morada mas sem ponto de entrega
+  ('o8', 'd0000000-0000-0000-0000-00000000000d', 'onTheWay', 'c0000000-0000-0000-0000-00000000000c',
+   'Travessa Sem Ponto, 3, Guarda', null, null, true);
 update public.orders set delivered_at = now() - interval '5 hours' where id = 'o5';
 insert into storage.objects (bucket_id, name) values
   ('order-photos', 'a0000000-0000-0000-0000-00000000000a/porta_o1_1.jpg'),
@@ -100,6 +109,12 @@ select prova.ok(public.estafeta_porta_certa_guardar('o1', 40.5373, -7.2676,
     'https://exemplo.com/porta_x.jpg') ->> 'error' = 'url_invalida',
   'foto de fora do balde é recusada');
 select prova.ok(public.estafeta_porta_certa_guardar('o1', 40.5373, -7.2676,
+    'https://outro-servidor.com/storage/v1/object/public/order-photos/a0000000-0000-0000-0000-00000000000a/porta_o1_1.jpg') ->> 'error' = 'url_invalida',
+  'link de OUTRO servidor com o mesmo caminho do balde é recusado (tem de começar pelo prefixo do projeto)');
+select prova.ok(public.estafeta_porta_certa_guardar('o1', 40.5373, -7.2676,
+    'order-photos/a0000000-0000-0000-0000-00000000000a/porta_../b/x.jpg') ->> 'error' = 'url_invalida',
+  'caminho com ".." é recusado');
+select prova.ok(public.estafeta_porta_certa_guardar('o1', 40.5373, -7.2676,
     'https://ojykpzwqrtusfeakzrna.supabase.co/storage/v1/object/public/order-photos/b0000000-0000-0000-0000-00000000000b/porta_o1_1.jpg') ->> 'error' = 'url_invalida',
   'foto da pasta de OUTRO estafeta é recusada');
 select prova.ok(public.estafeta_porta_certa_guardar('o1', 40.5373, -7.2676,
@@ -141,6 +156,8 @@ select prova.ok(not (public.estafeta_porta_certa_ler('o2') -> 'porta') ? 'estafe
   '... sem dizer quem a gravou nem de que pedido veio');
 select prova.ok(public.estafeta_porta_certa_ler('o3') #>> '{porta,foto_url}' like '%porta_o1_1.jpg',
   'texto diferente ("R. Comércio 12") mas a ~5 m: também encontra a porta pelo raio');
+select prova.ok(public.estafeta_porta_certa_ler('o7') #>> '{porta,foto_url}' like '%porta_o1_1.jpg',
+  'pedido sem texto de morada (só o ponto, a ~2 m): encontra a porta pelo raio');
 select prova.ok((select count(*) = 1 from storage.objects where name like '%porta_o1_1.jpg'),
   'o Bruno (pedido em curso na morada) consegue abrir a foto da porta no balde');
 select prova.ok((select count(*) = 0 from storage.objects where name like '%entrega_o1_1.jpg'),
@@ -150,6 +167,10 @@ select prova.ok((select count(*) = 0 from public.portas_certas),
 select prova.entra('authenticated', 'c0000000-0000-0000-0000-00000000000c');
 select prova.ok(public.estafeta_porta_certa_ler('o4') -> 'porta' = 'null'::jsonb,
   'outra morada a ~700 m (o4): nenhuma porta');
+select prova.ok(public.estafeta_porta_certa_ler('o6') -> 'porta' = 'null'::jsonb,
+  'VIZINHO a ~14 m com outro número (Rua do Comércio 14): NÃO vê a porta do 12');
+select prova.ok(public.estafeta_porta_certa_guardar('o8', 40.5373, -7.2676) ->> 'error' = 'sem_ponto_entrega',
+  'pedido sem ponto de entrega: o pino é recusado (não há como conferir que está à porta)');
 select prova.ok((select count(*) = 0 from storage.objects where name like '%porta_o1_1.jpg'),
   'a Carla (sem pedido na morada) não abre a foto da porta');
 select prova.entra('authenticated', 'd0000000-0000-0000-0000-00000000000d');
@@ -174,7 +195,7 @@ select prova.ok((select count(*) = 1 and bool_and(pino_lat = 40.53733) and bool_
   'continua 1 porta ativa: pino novo, foto e nota de antes, último estafeta guardado');
 
 -- ── 5. Entregue: o Bruno deixa de abrir a foto ───────────────────────────────────────
-update public.orders set status = 'delivered', delivered_at = now() where id in ('o2', 'o3');
+update public.orders set status = 'delivered', delivered_at = now() where id in ('o2', 'o3', 'o7');
 select prova.entra('authenticated', 'b0000000-0000-0000-0000-00000000000b');
 select prova.ok((select count(*) = 0 from storage.objects where name like '%porta_o1_1.jpg'),
   'com os pedidos entregues o Bruno já não abre a foto da porta');
@@ -213,6 +234,12 @@ select prova.ok((public.estafeta_porta_certa_guardar('o3', 40.53735, -7.26762) -
 reset role;
 select prova.ok((select count(*) = 2 and count(*) filter (where ativo) = 1 from public.portas_certas),
   'histórico: 1 desativada + 1 ativa nova');
+
+-- ── 6b. Valor mal escrito no painel: usa o de recurso (e só esse erro se engole) ─────
+update public.platform_settings set value = '"25m"'::jsonb where key = 'porta_certa_raio_metros';
+select prova.ok(public._porta_certa_inteiro('porta_certa_raio_metros', 25) = 25,
+  'raio mal escrito ("25m") cai no valor de recurso (25)');
+update public.platform_settings set value = '25'::jsonb where key = 'porta_certa_raio_metros';
 
 -- ── 7. Desligar volta a esconder tudo ────────────────────────────────────────────────
 select prova.entra('authenticated', '40000000-0000-0000-0000-000000000004');

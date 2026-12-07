@@ -188,6 +188,8 @@ class PortaCertaService {
         'url_invalida' || 'foto_falhou' =>
           'Não foi possível enviar a foto. Tenta outra vez.'.tr,
         'nota_longa' => 'A nota pode ter no máximo 200 letras.'.tr,
+        'sem_ponto_entrega' =>
+          'Este pedido não tem o ponto da morada no mapa: não dá para guardar a porta.'.tr,
         'estado_invalido' =>
           'Só dá para guardar a porta durante a entrega.'.tr,
         'desligado' => 'A porta certa está desligada de momento.'.tr,

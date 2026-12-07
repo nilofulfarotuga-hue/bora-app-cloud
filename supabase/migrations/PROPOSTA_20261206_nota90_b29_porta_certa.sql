@@ -52,7 +52,7 @@ insert into public.platform_settings (key, value, description, category) values
    'Porta certa: na entrega o estafeta guarda o pino exato da porta e uma foto da entrada; na próxima entrega na mesma morada o estafeta vê o pino e a foto (o cliente nunca vê). Nota-90 B29. Não mexe em dinheiro.',
    'drivers'),
   ('porta_certa_raio_metros', '25'::jsonb,
-   'Porta certa: duas moradas contam como a mesma se o texto for igual ou se os pontos de entrega estiverem a menos destes metros.',
+   'Porta certa: duas moradas contam como a mesma se o texto for igual, ou se os pontos de entrega estiverem a menos destes metros e o texto não disser que é outra casa (números diferentes).',
    'drivers'),
   ('porta_certa_distancia_max_metros', '150'::jsonb,
    'Porta certa: o pino só se aceita se o estafeta estiver a menos destes metros do ponto de entrega do pedido (evita pinos gravados longe).',
@@ -125,7 +125,8 @@ declare v integer;
 begin
   select (value #>> '{}')::integer into v from public.platform_settings where key = p_chave;
   return coalesce(v, p_recurso);
-exception when others then
+exception when invalid_text_representation or numeric_value_out_of_range then
+  -- só um valor mal escrito no painel (ex.: "25m"); outro erro sobe e vê-se
   return p_recurso;
 end;
 $fn$;
@@ -153,8 +154,40 @@ as $fn$
                        then 'geo:' || round(p_lat, 4)::text || ',' || round(p_lng, 4)::text end);
 $fn$;
 
+-- Os números da morada ("rua 25 de abril 12 2 esq" -> {25,12,2}).
+create or replace function public._porta_certa_numeros(p_chave text)
+returns text[]
+language sql
+immutable
+set search_path to 'public'
+as $fn$
+  select coalesce(array(select m[1] from regexp_matches(coalesce(p_chave, ''), '([0-9]+)', 'g') as m),
+                  '{}'::text[]);
+$fn$;
+
+-- Duas moradas a menos do raio só contam como a mesma porta quando o texto não as
+-- distingue: uma delas não tem texto (chave "geo:"), ou os números de uma estão
+-- todos na outra ("R. Comércio 12" e "Rua do Comércio, 12 - 6300-000"). Com números
+-- diferentes ("Rua do Comércio 12" e "Rua do Comércio 14") é a casa do vizinho:
+-- não conta, mesmo a 15 m.
+create or replace function public._porta_certa_mesma_morada_perto(p_chave_a text, p_chave_b text)
+returns boolean
+language sql
+immutable
+set search_path to 'public'
+as $fn$
+  select case
+    when p_chave_a is null or p_chave_b is null then false
+    when p_chave_a like 'geo:%' or p_chave_b like 'geo:%' then true
+    else cardinality(public._porta_certa_numeros(p_chave_a)) > 0
+     and cardinality(public._porta_certa_numeros(p_chave_b)) > 0
+     and (public._porta_certa_numeros(p_chave_a) <@ public._porta_certa_numeros(p_chave_b)
+          or public._porta_certa_numeros(p_chave_b) <@ public._porta_certa_numeros(p_chave_a))
+  end;
+$fn$;
+
 -- A porta ativa da morada do pedido: primeiro a do mesmo texto, depois a mais perto
--- dentro do raio.
+-- dentro do raio (só se o texto não disser que é outra casa).
 create or replace function public._porta_certa_do_pedido(p_order_id text)
 returns uuid
 language sql
@@ -172,6 +205,7 @@ as $fn$
    where p.ativo
      and (p.morada_chave = o.chave
           or (o.lat is not null and p.destino_lat is not null
+              and public._porta_certa_mesma_morada_perto(p.morada_chave, o.chave)
               and public._haversine_km(o.lat, o.lng, p.destino_lat, p.destino_lng) * 1000
                   <= public._porta_certa_inteiro('porta_certa_raio_metros', 25)))
    order by coalesce(p.morada_chave = o.chave, false) desc,
@@ -219,6 +253,8 @@ revoke all on function public._porta_certa_ligada() from public, anon, authentic
 revoke all on function public._porta_certa_inteiro(text, integer) from public, anon, authenticated;
 revoke all on function public._porta_certa_chave(text) from public, anon, authenticated;
 revoke all on function public._porta_certa_chave_pedido(text, numeric, numeric) from public, anon, authenticated;
+revoke all on function public._porta_certa_numeros(text) from public, anon, authenticated;
+revoke all on function public._porta_certa_mesma_morada_perto(text, text) from public, anon, authenticated;
 revoke all on function public._porta_certa_do_pedido(text) from public, anon, authenticated;
 revoke all on function public._porta_certa_estafeta_ve_foto(text) from public, anon;
 -- a política do balde corre com o papel de quem pede: o estafeta precisa de EXECUTE.
@@ -330,19 +366,27 @@ begin
      or p_lat not between -90 and 90 or p_lng not between -180 and 180 then
     return jsonb_build_object('ok', false, 'error', 'pino_invalido');
   end if;
-  if v_o.dropoff_lat is not null and v_o.dropoff_lng is not null then
-    v_dist := public._haversine_km(v_o.dropoff_lat::double precision, v_o.dropoff_lng::double precision,
-                                   p_lat, p_lng) * 1000;
-    if v_dist > public._porta_certa_inteiro('porta_certa_distancia_max_metros', 150) then
-      return jsonb_build_object('ok', false, 'error', 'longe_da_morada',
-                                'metros', round(v_dist::numeric));
-    end if;
+  -- Sem ponto de entrega não há como conferir que o pino está à porta: recusa.
+  if v_o.dropoff_lat is null or v_o.dropoff_lng is null then
+    return jsonb_build_object('ok', false, 'error', 'sem_ponto_entrega');
   end if;
-  -- A foto tem de ser da pasta do próprio estafeta no balde order-photos e chamar-se
-  -- porta_* (é o que a política do balde deixa abrir). Não se aceita link de fora.
+  v_dist := public._haversine_km(v_o.dropoff_lat::double precision, v_o.dropoff_lng::double precision,
+                                 p_lat, p_lng) * 1000;
+  if v_dist > public._porta_certa_inteiro('porta_certa_distancia_max_metros', 150) then
+    return jsonb_build_object('ok', false, 'error', 'longe_da_morada',
+                              'metros', round(v_dist::numeric));
+  end if;
+  -- A foto tem de ser da pasta do próprio estafeta no balde order-photos deste
+  -- projeto e chamar-se porta_* (é o que a política do balde deixa abrir). O link
+  -- tem de COMEÇAR pelo prefixo exato: não se aceita link de outro servidor.
   if v_foto is not null
-     and position(('/storage/v1/object/public/order-photos/' || v_uid::text || '/porta_') in v_foto) = 0
-     and position(('order-photos/' || v_uid::text || '/porta_') in v_foto) <> 1 then
+     and (v_foto like '%..%'
+          or (left(v_foto, char_length('https://ojykpzwqrtusfeakzrna.supabase.co/storage/v1/object/public/order-photos/'
+                                       || v_uid::text || '/porta_'))
+                <> 'https://ojykpzwqrtusfeakzrna.supabase.co/storage/v1/object/public/order-photos/'
+                   || v_uid::text || '/porta_'
+              and left(v_foto, char_length('order-photos/' || v_uid::text || '/porta_'))
+                <> 'order-photos/' || v_uid::text || '/porta_')) then
     return jsonb_build_object('ok', false, 'error', 'url_invalida');
   end if;
   if v_nota is not null and char_length(v_nota) > 200 then

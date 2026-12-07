@@ -10,6 +10,7 @@ import '../config/app_theme.dart';
 import '../config/legal_identity.dart';
 import '../models/chat_message.dart';
 import '../models/order_model.dart';
+import '../services/loja_colunas.dart';
 import '../services/wallet_service.dart';
 import '../services/weight_portions.dart';
 import '../stores/driver_store.dart';
@@ -930,11 +931,10 @@ class _SellerCardState extends State<_SellerCard> {
     final id = widget.order.restaurantId;
     if (!_isPartner || id == null || id.isEmpty) return;
     try {
-      final row = await Supabase.instance.client
-          .from('restaurants')
-          .select('name, legal_name, nif, address')
-          .eq('id', id)
-          .maybeSingle()
+      // fecho-tudo-2026-12-07 C1: nome legal e NIF da loja vêm da função
+      // guardada (só quem participa no pedido os recebe).
+      final row = await LojaColunas.vendedorDoPedido(
+              Supabase.instance.client, widget.order.id)
           .timeout(const Duration(seconds: 8));
       if (!mounted || row == null) return;
       setState(() => _seller = Map<String, dynamic>.from(row));

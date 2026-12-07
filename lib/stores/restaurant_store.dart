@@ -10,6 +10,7 @@ import '../models/restaurant_model.dart';
 import '../models/secao_loja.dart';
 import '../utils/image_proxy.dart';
 import '../services/foreground_service.dart';
+import '../services/loja_colunas.dart';
 
 class RestaurantStore extends ChangeNotifier {
   final supabase = Supabase.instance.client;
@@ -596,10 +597,14 @@ class RestaurantStore extends ChangeNotifier {
 
   // 2026-05-14 perf: projecção explícita evita transferir colunas grandes
   // não usadas (search_normalized, taxonomy_*, needs_review, ...).
+  // fecho-tudo-2026-12-07 C2: sem `partner_shelf_price` nem
+  // `shelf_price_per_kg` (o que a loja recebe). O cliente nunca os usou e o
+  // servidor fecha-os ao público; o dono e o admin recebem-nos por
+  // [carregarPrecosBalcao].
   static const String _productProjection =
-      'id,restaurant_id,name,description,price,price_low,partner_shelf_price,'
+      'id,restaurant_id,name,description,price,price_low,'
       'photo_url,is_available,category,category_root,is_popular,is_on_sale,'
-      'discount_price,allergens,sold_by_weight,shelf_price_per_kg,diet_tags,'
+      'discount_price,allergens,sold_by_weight,diet_tags,'
       'variable_weight';
 
   /// Depósito Volta (09/11/2026): `products.deposit_units` só existe depois
@@ -675,7 +680,7 @@ class RestaurantStore extends ChangeNotifier {
       name: data['name'] ?? '',
       description: (data['description'] ?? '').toString(),
       price: price,
-      partnerShelfPrice: _shelfPriceFromRow(data),
+      partnerShelfPrice: _balcaoDaLinha(data),
       photoUrl: imagemParaMostrar(data['photo_url'] as String?),
       isAvailable: (data['is_available'] as bool?) ?? true,
       category: (data['category'] ?? '').toString(),
@@ -688,7 +693,7 @@ class RestaurantStore extends ChangeNotifier {
       hasRequiredOptions: temOpcoes(productId),
       allergens: allergens,
       soldByWeight: (data['sold_by_weight'] as bool?) ?? false,
-      shelfPricePerKg: _numFromRow(data, 'shelf_price_per_kg'),
+      shelfPricePerKg: _porKgDaLinha(data),
       // Missão maiores-18: tolerante a null (coluna pode não existir ainda).
       ageRestricted: (data['age_restricted'] as bool?) ?? false,
       dietTags: etiquetasDeLinha(data['diet_tags']),
@@ -712,6 +717,52 @@ class RestaurantStore extends ChangeNotifier {
     final raw = data['partner_shelf_price'];
     if (raw == null) return null;
     return double.tryParse(raw.toString());
+  }
+
+  // ─── Preços de balcão (fecho-tudo-2026-12-07, BLOCO C2) ──────────────────
+  // `partner_shelf_price` e `shelf_price_per_kg` deixam de vir no catálogo
+  // público. O parceiro (dono) e o admin recebem-nos por RPC guardada
+  // (`lojas_precos_balcao`), guardados aqui por id de produto — assim uma
+  // recarga do catálogo ou o tempo real não os apagam.
+  final Map<String, PrecosBalcao> _precosBalcao = {};
+
+  double? _balcaoDaLinha(Map<String, dynamic> data) {
+    if (data['partner_shelf_price'] != null) return _shelfPriceFromRow(data);
+    return _precosBalcao[(data['id'] ?? '').toString()]?.balcao;
+  }
+
+  double? _porKgDaLinha(Map<String, dynamic> data) {
+    final daLinha = _numFromRow(data, 'shelf_price_per_kg');
+    if (daLinha != null) return daLinha;
+    return _precosBalcao[(data['id'] ?? '').toString()]?.porKg;
+  }
+
+  /// Lê os preços de balcão da loja do parceiro e põe-nos nos produtos já
+  /// carregados. Só o dono e o admin recebem linhas; para os outros não muda
+  /// nada. Chamado ao abrir o painel da loja ([verLojaDoParceiro]).
+  Future<void> carregarPrecosBalcao(String restaurantId) async {
+    if (restaurantId.isEmpty) return;
+    final precos = await LojaColunas.precosBalcao(supabase, restaurantId);
+    if (precos.isEmpty) return;
+    aplicarPrecosBalcao(restaurantId, precos);
+  }
+
+  @visibleForTesting
+  void aplicarPrecosBalcao(String restaurantId, Map<String, PrecosBalcao> precos) {
+    _precosBalcao.addAll(precos);
+    final list = _productsByRestaurant[restaurantId];
+    if (list == null || list.isEmpty) return;
+    var mudou = false;
+    for (var i = 0; i < list.length; i++) {
+      final p = precos[list[i].id];
+      if (p == null) continue;
+      list[i] = list[i].copyWith(
+        partnerShelfPrice: p.balcao ?? list[i].partnerShelfPrice,
+        shelfPricePerKg: p.porKg ?? list[i].shelfPricePerKg,
+      );
+      mudou = true;
+    }
+    if (mudou) notifyListeners();
   }
 
   List<ProductVariant> variantsForProduct(String productId) =>
@@ -768,22 +819,51 @@ class RestaurantStore extends ChangeNotifier {
   }
 
   /// Recurso para lojas antigas sem dono gravado. Não usar sozinho.
+  ///
+  /// fecho-tudo-2026-12-07 C1: o email da loja deixa de vir na lista pública
+  /// (fica vazio). A loja sem dono com o email desta conta vem do servidor
+  /// (`parceiro_loja_pelo_email`, ver [_procurarLojaPeloEmail]). Email vazio
+  /// nunca encontra loja (antes apanhava a primeira loja sem email).
   RestaurantModel? restaurantByEmail(String? email) {
-    if (email == null) return null;
-    final normalized = email.toLowerCase();
-    try {
-      return restaurants.firstWhere(
-        (restaurant) => restaurant.email.toLowerCase() == normalized,
-      );
-    } catch (_) {
-      return null;
+    final normalized = (email ?? '').trim().toLowerCase();
+    if (normalized.isEmpty) return null;
+    for (final restaurant in restaurants) {
+      if (restaurant.email.isNotEmpty &&
+          restaurant.email.toLowerCase() == normalized) {
+        return restaurant;
+      }
     }
+    final id = _lojaPeloEmailId;
+    final daSessao =
+        (supabase.auth.currentUser?.email ?? '').trim().toLowerCase();
+    if (id != null && daSessao == normalized) return restaurantById(id);
+    return null;
   }
 
   bool hasPartnerWithEmail(String email) {
     final normalized = email.trim().toLowerCase();
+    if (normalized.isEmpty) return false;
     return restaurants
         .any((restaurant) => restaurant.email.toLowerCase() == normalized);
+  }
+
+  /// Loja antiga sem dono gravado com o email da conta com sessão (só contas
+  /// de parceiro). Ver [restaurantByEmail].
+  String? _lojaPeloEmailId;
+
+  Future<void> _procurarLojaPeloEmail() async {
+    final user = supabase.auth.currentUser;
+    if (user == null) {
+      _lojaPeloEmailId = null;
+      return;
+    }
+    if (restaurantByOwner(user.id) != null) return;
+    if ((user.userMetadata?['role'] ?? '').toString() != 'partner') return;
+    final id = await LojaColunas.lojaPeloMeuEmail(supabase);
+    if (id != _lojaPeloEmailId) {
+      _lojaPeloEmailId = id;
+      notifyListeners();
+    }
   }
 
   /// Checks for a restaurant owned by [userId] regardless of approval_status
@@ -845,9 +925,13 @@ class RestaurantStore extends ChangeNotifier {
       // BUG 4 follow-up: hide admin-suspended partners from public reads.
       // Admin can still see suspended ones via admin_partners_screen which
       // queries `restaurants` directly without this filter.
+      // fecho-tudo-2026-12-07 C1: colunas escritas, nunca select() — o
+      // servidor fecha as colunas privadas (NIF, IBAN, telefone, email…) e
+      // um select() inteiro passaria a falhar. Ver LojaColunas.
+      final colunas = LojaColunas.doModeloAgora(supabase);
       List<dynamic> response = await supabase
           .from('restaurants')
-          .select()
+          .select(colunas)
           .eq('is_active_admin', true)
           .eq('approval_status', 'approved');
 
@@ -856,7 +940,7 @@ class RestaurantStore extends ChangeNotifier {
         await _seedDefaultRestaurants();
         response = await supabase
             .from('restaurants')
-            .select()
+            .select(colunas)
             .eq('is_active_admin', true)
             .eq('approval_status', 'approved');
       }
@@ -881,6 +965,7 @@ class RestaurantStore extends ChangeNotifier {
     _subscribeRestaurantsRealtime();
     // Fire-and-forget: card badges can appear later without blocking.
     unawaited(_loadAverageRatings());
+    unawaited(_procurarLojaPeloEmail());
   }
 
   // ─── Average ratings cache (for restaurant cards) ───────────────────────
@@ -1175,6 +1260,10 @@ class RestaurantStore extends ChangeNotifier {
       ..clear()
       ..addAll([if (restaurantId != null && restaurantId.isNotEmpty) restaurantId]);
     _atualizarRealtimeProdutos();
+    // fecho-tudo C2: o preço de balcão já não vem no catálogo público.
+    if (restaurantId != null && restaurantId.isNotEmpty) {
+      unawaited(carregarPrecosBalcao(restaurantId));
+    }
   }
 
   /// Só para testes: as lojas que o realtime dos produtos está a ouvir.
@@ -1225,7 +1314,7 @@ class RestaurantStore extends ChangeNotifier {
             name: data['name'] ?? '',
             description: (data['description'] ?? '').toString(),
             price: (data['price'] as num? ?? 0).toDouble(),
-            partnerShelfPrice: _shelfPriceFromRow(data),
+            partnerShelfPrice: _balcaoDaLinha(data),
             photoUrl: imagemParaMostrar(data['photo_url'] as String?),
             isAvailable: data['is_available'] ?? true,
             category: (data['category'] ?? '').toString(),
@@ -1241,7 +1330,7 @@ class RestaurantStore extends ChangeNotifier {
             hasRequiredOptions: ((data['sold_by_weight'] as bool?) ?? false) ||
                 temOpcoes(productId),
             soldByWeight: (data['sold_by_weight'] as bool?) ?? false,
-            shelfPricePerKg: _numFromRow(data, 'shelf_price_per_kg'),
+            shelfPricePerKg: _porKgDaLinha(data),
             ageRestricted: (data['age_restricted'] as bool?) ?? false,
             dietTags: etiquetasDeLinha(data['diet_tags']),
             variableWeight: pesoVariavelDaLinha(data),
@@ -1277,7 +1366,12 @@ class RestaurantStore extends ChangeNotifier {
             name: data['name'] ?? '',
             description: data['description'] ?? '',
             price: (data['price'] as num? ?? 0).toDouble(),
-            partnerShelfPrice: _shelfPriceFromRow(data),
+            // fecho-tudo C2: com as colunas fechadas o tempo real já não as
+            // traz — fica o valor que já se sabia.
+            partnerShelfPrice: data.containsKey('partner_shelf_price')
+                ? _shelfPriceFromRow(data)
+                : (_precosBalcao[productId]?.balcao ??
+                    list[index].partnerShelfPrice),
             photoUrl: imagemParaMostrar(data['photo_url'] as String?),
             isAvailable: data['is_available'] ?? true,
             category: (data['category'] ?? list[index].category).toString(),

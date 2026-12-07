@@ -471,6 +471,8 @@ void main() {
         InterruptoresApp.caminhoCasa,
         // 06/12/2026 (nota-90 B26): "Pedidos à espera" do estafeta.
         InterruptoresApp.pedidosAEspera,
+        // 06/12/2026 (nota-90 B27): agendar e melhores horas do estafeta.
+        InterruptoresApp.agendaEstafeta,
         // 06/12/2026 (nota-90 B41): menu do painel admin por tarefas.
         InterruptoresApp.menuTarefasAdmin,
       };

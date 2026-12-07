@@ -69,6 +69,7 @@ import '../widgets/entrega_marcada_estafeta.dart';
 import 'driver/mapa_procura_estafeta_screen.dart' show BotaoMapaProcuraEstafeta;
 import 'driver/caminho_casa_screen.dart' show BotaoCaminhoCasa;
 import 'driver/pedidos_a_espera_screen.dart' show BotaoPedidosAEspera;
+import 'driver/agenda_estafeta_screen.dart' show BotaoAgendaEstafeta;
 import '../widgets/trocar_de_papel.dart';
 import '../widgets/driver_fiscal_card.dart';
 import '../widgets/estafeta_documentos_em_falta.dart';
@@ -1589,6 +1590,10 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                       BotaoPedidosAEspera(
                         aoFicar: (_) => orderStore.loadOrders(force: true),
                       ),
+                      // nota-90 B27 (06/12/2026): agendar quando vai estar
+                      // online e ver as melhores horas e zonas. Some com
+                      // feature_agenda_estafeta desligado.
+                      const BotaoAgendaEstafeta(),
                     ],
                   ),
                 ),

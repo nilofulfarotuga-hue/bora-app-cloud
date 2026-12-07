@@ -186,6 +186,8 @@ import 'admin_relatorio_semanal_screen.dart';
 import 'admin_cartao_fidelidade_screen.dart';
 import 'admin_caminho_casa_screen.dart';
 import 'admin_pedidos_a_espera_screen.dart';
+// nota-90 B27 (06/12/2026): agenda dos estafetas e cobertura de amanhã.
+import 'admin_agenda_estafetas_screen.dart';
 
 /// Registo ÚNICO do menu do painel admin (PT-BR).
 ///
@@ -805,6 +807,18 @@ List<AdminMenuSection> adminMenuSections() => [
       color: Colors.blue,
       builder: () => const AdminDriversScreen(),
       keywords: const ['area do entregador', 'area do estafeta', 'agir por ele', 'estafeta', 'entregador', 'fazer por ele', 'auditoria'],
+    ),
+    // 06/12/2026 (nota-90 B27): agenda dos estafetas ("vou estar online amanhã
+    // das 12 às 15") e cobertura do dia seguinte.
+    AdminMenuItem(
+      id: 'entregas_agenda_estafetas',
+      title: 'Agenda dos estafetas (cobertura de amanhã)',
+      subtitle: 'Quem marcou que vai estar online amanhã e a que horas, ao lado da procura média de cada hora; horas sem ninguém; ligar e desligar, dias à frente, exportar CSV',
+      icon: Icons.event_note_outlined,
+      color: Colors.blue,
+      builder: () => const AdminAgendaEstafetasScreen(),
+      keywords: const ['agenda', 'agendar', 'cobertura', 'amanha', 'turno', 'horario', 'escala', 'estafeta', 'entregador', 'online', 'melhores horas'],
+      badge: 'novo',
     ),
     AdminMenuItem(
       id: 'entregas_aprovacoes',

@@ -17,7 +17,9 @@ import '../../../services/assistant_service.dart';
 import '../../../stores/restaurant_store.dart';
 import '../../farmacia/prescricao_enviar_screen.dart';
 import '../../../services/tvde_visibilidade.dart';
+import '../../../utils/euros.dart';
 import '../../../utils/home_destino.dart';
+import '../../../utils/prato_cidade.dart';
 import '../../../widgets/bora_support_sheet.dart';
 import '../../errand_form_screen.dart';
 import '../../orders_screen.dart';
@@ -34,6 +36,19 @@ import 'assistant_encher_carrinho.dart';
   if (id.isEmpty) return null;
   return (restaurantId: id, termo: i < 0 ? '' : destino.substring(i + 1).trim());
 }
+
+/// nota-90 B34: o Favor do prato da cidade, já preenchido (compra ao balcão,
+/// estimativa = preço aproximado, local = restaurante com as coordenadas).
+ErrandPrefill prefillPratoCidade(PratoCidadeDestino pc) => ErrandPrefill(
+      description:
+          'Buscar {1} em {0}. Pagar ao balcão; se o preço passar do combinado, pedir-me aprovação.'
+              .trArgs([pc.restaurante, pc.prato]),
+      location: pc.local,
+      hasPurchase: true,
+      estimatedCents: pc.cents,
+      locationLat: pc.lat,
+      locationLng: pc.lng,
+    );
 
 mixin AssistantAcoesMixin<T extends StatefulWidget> on State<T> {
   /// A proposta a ser posta no carrinho agora (mostra o "a carregar").
@@ -154,6 +169,22 @@ mixin AssistantAcoesMixin<T extends StatefulWidget> on State<T> {
               prefill: ErrandPrefill(
                   description: d, location: '', hasPurchase: true),
             ),
+          ),
+        );
+      // nota-90 B34 (06/12/2026): prato que nenhuma loja do Bora tem → Favor
+      // já preenchido para o restaurante da cidade que o faz, com o preço
+      // aproximado; se o preço real passar do combinado, o estafeta pede aprovação.
+      case kAcaoPedirPratoCidade:
+        final pc = lerDestinoPratoCidade(d);
+        if (pc == null) return;
+        if (pc.cents > 0) {
+          snack('Preço aproximado: {0}. Se o preço real passar do combinado, o estafeta pede-te aprovação antes de pagar.'
+              .trArgs([eurCents(pc.cents)]));
+        }
+        await Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => ErrandFormScreen(prefill: prefillPratoCidade(pc)),
           ),
         );
       case 'marcar_limpeza':

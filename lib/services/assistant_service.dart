@@ -16,6 +16,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../l10n/tr.dart';
+import '../utils/prato_cidade.dart' show kAcaoPedirPratoCidade;
+import 'interruptores_app.dart';
 
 /// Chave de SharedPreferences com a conversa activa.
 const String kAssistantConversationPrefsKey = 'bora_assistant.conversation_id';
@@ -467,6 +469,7 @@ Map<String, dynamic> montarCorpoAssistente({
   double? dropoffLat,
   double? dropoffLng,
   bool apartmentDelivery = false,
+  bool pratoDaCidade = false,
 }) {
   final todas = <AssistantFotoEnvio>[
     if (imageBase64 != null && imageBase64.isNotEmpty)
@@ -491,7 +494,12 @@ Map<String, dynamic> montarCorpoAssistente({
     'dropoff_lng': dropoffLng,
     'apartment_delivery': apartmentDelivery,
     // 18/11/2026: ações novas que esta versão sabe abrir (as antigas recebem abrir_loja).
-    'acoes_suportadas': kAssistantAcoesSuportadas,
+    // nota-90 B34 (06/12/2026): com o interruptor ligado a app diz que sabe
+    // abrir o pedido do prato da cidade; desligado, o Amigo manda o Favor normal.
+    'acoes_suportadas': [
+      ...kAssistantAcoesSuportadas,
+      if (pratoDaCidade) kAcaoPedirPratoCidade,
+    ],
   };
 }
 
@@ -741,6 +749,8 @@ class AssistantService {
           dropoffLat: dropoffLat,
           dropoffLng: dropoffLng,
           apartmentDelivery: apartmentDelivery,
+          pratoDaCidade: await InterruptoresApp.instance
+              .ligado(InterruptoresApp.pratoDaCidade),
         ),
       );
       final data = res.data;

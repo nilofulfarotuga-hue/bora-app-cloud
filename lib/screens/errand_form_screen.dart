@@ -83,6 +83,8 @@ class ErrandPrefill {
     this.speed = 'normal',
     this.homeStop = false,
     this.homeStopReason,
+    this.locationLat,
+    this.locationLng,
   });
 
   final String description;
@@ -92,6 +94,12 @@ class ErrandPrefill {
   final String speed;
   final bool homeStop;
   final String? homeStopReason;
+
+  /// nota-90 B34 (06/12/2026): coordenadas do local do favor quando já se
+  /// sabem (restaurante encontrado pelo Amigo Bora). Valem enquanto o campo
+  /// mostrar o texto de [location]; se o cliente o mudar, volta o autocomplete.
+  final double? locationLat;
+  final double? locationLng;
 }
 
 class ErrandFormScreen extends StatefulWidget {
@@ -171,6 +179,10 @@ class _ErrandFormScreenState extends State<ErrandFormScreen> {
     if (p != null) {
       _descCtrl.text = p.description;
       _errandLocationCtrl.text = p.location;
+      if (p.locationLat != null && p.locationLng != null && p.location.trim().isNotEmpty) {
+        _errandLocation = LatLng(p.locationLat!, p.locationLng!);
+        _textoDoLocal = p.location.trim();
+      }
       _hasPurchase = p.hasPurchase;
       _purchaseAnswered = true;
       if (p.estimatedCents > 0) {

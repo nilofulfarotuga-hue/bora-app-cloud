@@ -173,6 +173,11 @@ class InterruptoresApp {
   // DESLIGADO: sem resposta do servidor a entrada não aparece, e o servidor
   // recusa as comparações com o interruptor desligado.
   static const listaMaisBarata = 'feature_lista_mais_barata';
+  // nota-90 B34 (06/12/2026): "Qualquer prato da Guarda" — o Amigo Bora
+  // encontra na cidade o restaurante de um prato que nenhuma loja do Bora tem
+  // e abre um Favor já preenchido. Nasce DESLIGADO: sem resposta do servidor a
+  // app não diz ao Amigo que sabe abrir este pedido (fica o Favor normal).
+  static const pratoDaCidade = 'feature_prato_da_cidade';
   // nota-90 B41 (06/12/2026): painel admin com o menu por tarefas (Hoje,
   // Pedidos, Pessoas, Lojas, Dinheiro, Marketing, Robôs, Definições) e o ecrã
   // "Hoje". Nasce DESLIGADO: sem resposta do servidor o menu fica o de sempre.
@@ -231,6 +236,7 @@ class InterruptoresApp {
     metasSemana: false,
     boraMais: false,
     listaMaisBarata: false,
+    pratoDaCidade: false,
     menuTarefasAdmin: false,
   };
 

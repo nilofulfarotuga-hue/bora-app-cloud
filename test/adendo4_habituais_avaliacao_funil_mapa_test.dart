@@ -467,6 +467,8 @@ void main() {
         InterruptoresApp.applePay,
         // 06/12/2026 (nota-90 B32): Bora+ (assinatura com entrega grátis).
         InterruptoresApp.boraMais,
+        // 06/12/2026 (nota-90 B41): menu do painel admin por tarefas.
+        InterruptoresApp.menuTarefasAdmin,
       };
       expect(kInterruptoresApp, doCodigo);
     });

@@ -33,6 +33,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'definicoes_cache.dart';
 
 class AppUpdateService {
   AppUpdateService._();
@@ -94,15 +95,13 @@ class AppUpdateService {
   }
 
   static Future<int?> _settingInt(String key) async {
-    final v = await Supabase.instance.client
-        .rpc('get_setting', params: {'p_key': key});
+    final v = await lerDefinicao(Supabase.instance.client, key);
     if (v is num) return v.toInt();
     return int.tryParse('${v ?? ''}'.replaceAll('"', ''));
   }
 
   static Future<String?> _settingText(String key) async {
-    final v = await Supabase.instance.client
-        .rpc('get_setting', params: {'p_key': key});
+    final v = await lerDefinicao(Supabase.instance.client, key);
     if (v == null) return null;
     final s = '$v'.replaceAll('"', '').trim();
     return s.isEmpty ? null : s;

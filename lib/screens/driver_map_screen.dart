@@ -84,6 +84,7 @@ import '../widgets/substituicao_seletor.dart';
 import '../widgets/presente_pedido.dart';
 import '../utils/premio_checkin_linha.dart';
 import '../widgets/bora/bora_bottom_action_bar.dart';
+import '../services/definicoes_cache.dart';
 
 // BUG 29: Google sobrepunha o nome da rua mais próxima (ex: "Alexandre
 // Herculano") perto do marker do dropoff, fazendo crer ao estafeta que a
@@ -209,8 +210,7 @@ class _DriverMapScreenState extends State<DriverMapScreen> {
 
   Future<void> _lerLarguraRota() async {
     try {
-      final v = await Supabase.instance.client
-          .rpc('get_setting', params: {'p_key': 'map_route_line_width'});
+      final v = await lerDefinicao(Supabase.instance.client, 'map_route_line_width');
       final n = double.tryParse(v?.toString() ?? '');
       if (n != null && n > 0 && n <= 40 && mounted) {
         setState(() => _larguraRota = n);

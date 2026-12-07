@@ -4,6 +4,7 @@ import 'package:uuid/uuid.dart';
 
 import '../models/falha_de_acao.dart';
 import '../models/cleaning_models.dart';
+import '../services/definicoes_cache.dart';
 
 /// LIMPEZA — store reativo do cliente. Camada read-only: preço e transições
 /// passam SEMPRE por RPC no backend (cleaning_quote / create_cleaning_booking).
@@ -96,7 +97,7 @@ class CleaningStore extends ChangeNotifier {
   /// Lê um setting via get_setting; devolve [fallback] em erro (padrão TvdeStore).
   Future<int> getSettingInt(String key, int fallback) async {
     try {
-      final res = await _sb.rpc('get_setting', params: {'p_key': key}).timeout(kAcaoTimeout);
+      final res = await lerDefinicao(_sb, key).timeout(kAcaoTimeout);
       if (res == null) return fallback;
       return int.tryParse(res.toString()) ?? fallback;
     } catch (e) {
@@ -107,8 +108,7 @@ class CleaningStore extends ChangeNotifier {
 
   Future<void> refreshStripeEnabled() async {
     try {
-      final res = await _sb
-          .rpc('get_setting', params: {'p_key': 'cleaning_stripe_enabled'}).timeout(kAcaoTimeout);
+      final res = await lerDefinicao(_sb, 'cleaning_stripe_enabled').timeout(kAcaoTimeout);
       _stripeEnabled = res?.toString() == 'true';
       notifyListeners();
     } catch (e) {

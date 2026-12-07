@@ -15,6 +15,7 @@ import '../models/staff_member_model.dart';
 import '../services/folha_cartao.dart';
 import '../services/stripe_contas.dart';
 import '../services/payment_service.dart';
+import '../services/definicoes_cache.dart';
 
 /// BLOCO E (2026-07-28) — o parceiro está em `reschedule_only` e a marcação já
 /// está paga: cancelar não é opção, reagendar é. O ecrã apanha este tipo para
@@ -191,8 +192,7 @@ class ServicesStore extends ChangeNotifier {
   /// se a leitura falhar ou vier inválida.
   Future<int> fetchMaxAdvanceDays() async {
     try {
-      final res = await _supabase
-          .rpc('get_setting', params: {'p_key': 'appointment_max_advance_days'}).timeout(kAcaoTimeout);
+      final res = await lerDefinicao(_supabase, 'appointment_max_advance_days').timeout(kAcaoTimeout);
       final n = res == null ? null : int.tryParse(res.toString());
       if (n == null || n <= 0) return 365;
       return n;
@@ -206,8 +206,7 @@ class ServicesStore extends ChangeNotifier {
   /// (`platform_settings.appointment_reschedule_max_count`). Fallback 2.
   Future<int> fetchRescheduleMaxCount() async {
     try {
-      final res = await _supabase.rpc('get_setting',
-          params: {'p_key': 'appointment_reschedule_max_count'}).timeout(kAcaoTimeout);
+      final res = await lerDefinicao(_supabase, 'appointment_reschedule_max_count').timeout(kAcaoTimeout);
       final n = res == null ? null : int.tryParse(res.toString());
       if (n == null || n < 0) return 2;
       return n;

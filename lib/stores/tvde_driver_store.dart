@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/falha_de_acao.dart';
 import '../services/notification_service.dart';
 import '../models/tvde_ride.dart';
+import '../services/definicoes_cache.dart';
 
 /// O que o servidor respondeu a uma leitura do estado do motorista: as
 /// corridas activas (a mais comprometida primeiro), a que está em fila e a
@@ -155,8 +156,7 @@ class TvdeDriverStore extends ChangeNotifier {
   /// Lê a janela de no-show (best-effort; default 5 min).
   Future<void> loadNoshowWait() async {
     try {
-      final v = await _sb
-          .rpc('get_setting', params: {'p_key': 'tvde_noshow_wait_minutes'});
+      final v = await lerDefinicao(_sb, 'tvde_noshow_wait_minutes');
       final n = v is num ? v.toInt() : int.tryParse(v.toString());
       if (n != null && n >= 0) {
         _noshowWaitMinutes = n;

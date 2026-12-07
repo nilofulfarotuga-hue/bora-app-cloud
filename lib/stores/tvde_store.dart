@@ -14,6 +14,7 @@ import '../services/notification_service.dart' show limparAvisosTvdeTerminados;
 import '../services/payment_service.dart';
 import '../services/tvde_visibilidade.dart';
 import '../utils/hora_lisboa.dart' show paredeLisboa;
+import '../services/definicoes_cache.dart';
 
 /// [21/10/2026 · A1] Parâmetro extra das RPCs que criam corridas
 /// (`tvde_request_ride`, `tvde_schedule_ride`, `tvde_schedule_roundtrip`).
@@ -1422,7 +1423,7 @@ class TvdeStore extends ChangeNotifier {
   /// (Não há cache central no app — cada call site lê direto, como o resto.)
   Future<int> getSettingInt(String key, int fallback) async {
     try {
-      final res = await _sb.rpc('get_setting', params: {'p_key': key}).timeout(kAcaoTimeout);
+      final res = await lerDefinicao(_sb, key).timeout(kAcaoTimeout);
       if (res == null) return fallback;
       return int.tryParse(res.toString()) ?? fallback;
     } catch (e) {
@@ -1436,7 +1437,7 @@ class TvdeStore extends ChangeNotifier {
   /// (`tvde_nav_zoom` = 17.5); `getSettingInt` truncava-as para 17.
   Future<double> getSettingDouble(String key, double fallback) async {
     try {
-      final res = await _sb.rpc('get_setting', params: {'p_key': key}).timeout(kAcaoTimeout);
+      final res = await lerDefinicao(_sb, key).timeout(kAcaoTimeout);
       if (res == null) return fallback;
       return double.tryParse(res.toString()) ?? fallback;
     } catch (e) {
@@ -1449,7 +1450,7 @@ class TvdeStore extends ChangeNotifier {
   /// `tvde_card_payments_enabled`). Falha fechada → devolve [fallback].
   Future<bool> getSettingBool(String key, bool fallback) async {
     try {
-      final res = await _sb.rpc('get_setting', params: {'p_key': key}).timeout(kAcaoTimeout);
+      final res = await lerDefinicao(_sb, key).timeout(kAcaoTimeout);
       if (res == null) return fallback;
       final s = res.toString().trim().toLowerCase();
       return s == 'true' || s == '1' || s == 't';

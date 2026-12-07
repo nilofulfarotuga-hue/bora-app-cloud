@@ -15,6 +15,7 @@
 // `get_setting`, com fallback 180 e cache em memória (uma leitura por sessão).
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../services/definicoes_cache.dart';
 
 /// Fallback de arranque/offline. A verdade vive em `platform_settings`
 /// (`dispatch_gps_fresh_seconds`, categoria dispatch).
@@ -71,8 +72,7 @@ Future<int> carregarLimiteGpsFresco() async {
   final cached = _limiteCache;
   if (cached != null) return cached;
   try {
-    final v = await Supabase.instance.client
-        .rpc('get_setting', params: {'p_key': 'dispatch_gps_fresh_seconds'});
+    final v = await lerDefinicao(Supabase.instance.client, 'dispatch_gps_fresh_seconds');
     final n = v is num
         ? v.toInt()
         : int.tryParse('${v ?? ''}'.replaceAll('"', '').trim());

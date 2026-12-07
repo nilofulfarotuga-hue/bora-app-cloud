@@ -14,6 +14,7 @@ import 'package:printing/printing.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../config/app_colors.dart';
+import '../../config/bora_tema.dart';
 import '../../models/pedido_impressao.dart';
 import '../../services/auto_address.dart';
 import '../../services/impressao_service.dart';
@@ -325,7 +326,7 @@ class _ImpressaoEnviarScreenState extends State<ImpressaoEnviarScreen> {
               selectedColor: AppColors.primary.withValues(alpha: 0.15),
               labelStyle: TextStyle(
                 fontWeight: o.$1 == atual ? FontWeight.w800 : FontWeight.w500,
-                color: o.$1 == atual ? AppColors.primaryDark : AppColors.textPrimary,
+                color: o.$1 == atual ? AppColors.primaryDark : context.tema.texto,
               ),
               onSelected: (_) {
                 mudar(o.$1);
@@ -340,24 +341,24 @@ class _ImpressaoEnviarScreenState extends State<ImpressaoEnviarScreen> {
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: AppColors.divider)),
+      decoration: BoxDecoration(color: context.tema.superficie, borderRadius: BorderRadius.circular(context.tema.raioMd), border: Border.all(color: context.tema.divisor)),
       child: Row(children: [
         ClipRRect(
           borderRadius: BorderRadius.circular(6),
           child: Container(
             width: 46,
             height: 62,
-            color: AppColors.background,
+            color: context.tema.fundo,
             child: f.capa != null
                 ? Image.memory(f.capa!, fit: BoxFit.cover)
-                : Icon(f.tipo == 'pdf' ? Icons.picture_as_pdf : Icons.image, color: AppColors.primary),
+                : Icon(f.tipo == 'pdf' ? Icons.picture_as_pdf : Icons.image, color: context.tema.marcaTexto),
           ),
         ),
         const SizedBox(width: 12),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(f.nome, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
-            Text('${f.paginas} ${f.paginas == 1 ? 'página' : 'páginas'}', style: const TextStyle(color: AppColors.textSecondary)),
+            Text('${f.paginas} ${f.paginas == 1 ? 'página' : 'páginas'}', style: TextStyle(color: context.tema.textoSecundario)),
           ]),
         ),
         IconButton(
@@ -385,11 +386,11 @@ class _ImpressaoEnviarScreenState extends State<ImpressaoEnviarScreen> {
     final loja = _loja;
     final total = (_preco?['total_cents'] as num?)?.toInt();
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: AppBar(title: const Text('Imprimir documentos')),
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 24), children: [
         Text('Envie os seus ficheiros e a ${widget.lojaNome} imprime. Vê o preço antes de enviar.',
-            style: const TextStyle(color: AppColors.textSecondary)),
+            style: TextStyle(color: context.tema.textoSecundario)),
         _titulo('1. O que quer imprimir'),
         for (var i = 0; i < _fich.length; i++) _cartaoFicheiro(i),
         Row(children: [
@@ -398,8 +399,8 @@ class _ImpressaoEnviarScreenState extends State<ImpressaoEnviarScreen> {
               key: const ValueKey('impressao_tirar_foto'),
               style: FilledButton.styleFrom(
                 minimumSize: const Size.fromHeight(52),
-                backgroundColor: AppColors.primary,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                backgroundColor: context.tema.acao,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(context.tema.raioMd)),
               ),
               onPressed: _aLer ? null : () => _juntarFotos(ImageSource.camera),
               icon: const Icon(Icons.photo_camera_outlined),
@@ -412,8 +413,8 @@ class _ImpressaoEnviarScreenState extends State<ImpressaoEnviarScreen> {
               key: const ValueKey('impressao_fotos_galeria'),
               style: FilledButton.styleFrom(
                 minimumSize: const Size.fromHeight(52),
-                backgroundColor: AppColors.primary,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                backgroundColor: context.tema.acao,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(context.tema.raioMd)),
               ),
               onPressed: _aLer ? null : () => _juntarFotos(ImageSource.gallery),
               icon: const Icon(Icons.photo_library_outlined),
@@ -426,9 +427,9 @@ class _ImpressaoEnviarScreenState extends State<ImpressaoEnviarScreen> {
           key: const ValueKey('impressao_escolher_ficheiros'),
           style: OutlinedButton.styleFrom(
             minimumSize: const Size.fromHeight(52),
-            side: const BorderSide(color: AppColors.primary),
+            side: BorderSide(color: context.tema.marca),
             foregroundColor: AppColors.primaryDark,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(context.tema.raioMd)),
           ),
           onPressed: _aLer ? null : _escolher,
           icon: _aLer
@@ -455,6 +456,7 @@ class _ImpressaoEnviarScreenState extends State<ImpressaoEnviarScreen> {
         Row(children: [
           const Expanded(child: Text('Cópias', style: TextStyle(fontWeight: FontWeight.w700))),
           IconButton.filledTonal(
+            tooltip: 'Menos uma cópia',
             onPressed: _copias > 1
                 ? () {
                     setState(() => _copias--);
@@ -465,6 +467,7 @@ class _ImpressaoEnviarScreenState extends State<ImpressaoEnviarScreen> {
           ),
           SizedBox(width: 40, child: Text('$_copias', textAlign: TextAlign.center, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800))),
           IconButton.filledTonal(
+            tooltip: 'Mais uma cópia',
             onPressed: _copias < 500
                 ? () {
                     setState(() => _copias++);
@@ -535,11 +538,11 @@ class _ImpressaoEnviarScreenState extends State<ImpressaoEnviarScreen> {
         _titulo('Preço'),
         Container(
           padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14)),
+          decoration: BoxDecoration(color: context.tema.superficie, borderRadius: BorderRadius.circular(14)),
           child: _fich.isEmpty
               ? const Text('Escolha os ficheiros para ver o preço.')
               : _erroPreco != null
-                  ? Text(_erroPreco!, style: const TextStyle(color: Colors.red))
+                  ? Text(_erroPreco!, style: TextStyle(color: context.tema.erroVivo))
                   : _preco == null
                       ? const LinearProgressIndicator()
                       : Column(children: [
@@ -549,10 +552,10 @@ class _ImpressaoEnviarScreenState extends State<ImpressaoEnviarScreen> {
                           const Divider(),
                           _linhaPreco('Total', total, forte: true),
                           if (_preco!['provisorio'] == true)
-                            const Padding(
-                              padding: EdgeInsets.only(top: 6),
+                            Padding(
+                              padding: const EdgeInsets.only(top: 6),
                               child: Text('Preços de referência: a loja ainda pode acertar a tabela.',
-                                  style: TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+                                  style: TextStyle(color: context.tema.textoSecundario, fontSize: 13)),
                             ),
                         ]),
         ),

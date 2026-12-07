@@ -10,6 +10,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../auth/auth_store.dart';
 import '../../config/app_colors.dart';
+import '../../config/bora_tema.dart';
 import '../../config/app_spacing.dart';
 import '../../l10n/tr.dart';
 import '../../services/client_address_service.dart';
@@ -246,11 +247,11 @@ class _FaltaSoIstoScreenState extends State<FaltaSoIstoScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Scaffold(
-      backgroundColor: AppColors.surface,
+      backgroundColor: context.tema.superficie,
       appBar: AppBar(
         elevation: 0,
-        backgroundColor: AppColors.primary,
-        foregroundColor: Colors.white,
+        backgroundColor: context.tema.barraTopo,
+        foregroundColor: context.tema.sobreBarraTopo,
         flexibleSpace: const DecoratedBox(
           decoration: BoxDecoration(gradient: AppColors.headerGradient),
         ),
@@ -266,7 +267,7 @@ class _FaltaSoIstoScreenState extends State<FaltaSoIstoScreen> {
               Text(
                 'Para o estafeta te encontrar e falar contigo.'.tr,
                 style: theme.textTheme.bodyMedium
-                    ?.copyWith(color: AppColors.textSubtle),
+                    ?.copyWith(color: context.tema.textoSuave),
               ),
               if (widget.precisaTelefone) ...[
                 const SizedBox(height: Spacing.xl),
@@ -330,7 +331,7 @@ class _FaltaSoIstoScreenState extends State<FaltaSoIstoScreen> {
                   'Arrasta o pino ou toca no mapa até ficar em cima da tua porta.'
                       .tr,
                   style: theme.textTheme.bodySmall
-                      ?.copyWith(color: AppColors.textSubtle),
+                      ?.copyWith(color: context.tema.textoSuave),
                 ),
                 const SizedBox(height: Spacing.sm),
                 _mapaComPino(),
@@ -340,7 +341,7 @@ class _FaltaSoIstoScreenState extends State<FaltaSoIstoScreen> {
                 key: const Key('falta_so_isto_continuar'),
                 label: 'Continuar'.tr,
                 loading: _aGuardar,
-                color: AppColors.primary,
+                color: context.tema.acao,
                 onPressed: _aGuardar ? null : _guardar,
               ),
             ],

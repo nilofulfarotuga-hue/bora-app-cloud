@@ -1,7 +1,7 @@
 // Os pedidos do cliente a uma farmácia (missão farmacias-2026-11-11).
 import 'package:flutter/material.dart';
 
-import '../../config/app_colors.dart';
+import '../../config/bora_tema.dart';
 import '../../models/pedido_prescricao.dart';
 import '../../services/prescricao_service.dart';
 import 'prescricao_estado_screen.dart';
@@ -42,7 +42,7 @@ class _FarmaciaPedidosScreenState extends State<FarmaciaPedidosScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: AppBar(title: Text('Pedidos à ${widget.farmaciaNome}')),
       body: RefreshIndicator(
         onRefresh: () async {
@@ -79,10 +79,10 @@ class _FarmaciaPedidosScreenState extends State<FarmaciaPedidosScreen> {
                 final quando = '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')} '
                     '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
                 return Material(
-                  color: Colors.white,
+                  color: context.tema.superficie,
                   borderRadius: BorderRadius.circular(14),
                   child: ListTile(
-                    leading: Icon(p.eReceita ? Icons.receipt_long : Icons.search, color: AppColors.primary),
+                    leading: Icon(p.eReceita ? Icons.receipt_long : Icons.search, color: context.tema.marcaTexto),
                     title: Text(p.eReceita ? 'Receita' : (p.descricao ?? 'Pedido especial'), maxLines: 1, overflow: TextOverflow.ellipsis),
                     subtitle: Text('$quando · ${rotuloEstadoPrescricao(p.estado)}'),
                     trailing: const Icon(Icons.chevron_right),

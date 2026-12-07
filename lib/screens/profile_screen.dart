@@ -571,10 +571,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   const SizedBox(height: 12),
                   Text(
                     displayName,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 20,
                       fontWeight: FontWeight.w800,
-                      color: Colors.white,
+                      color: context.tema.sobreBarraTopo,
                     ),
                   ),
                   const SizedBox(height: 4),
@@ -599,7 +599,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       icon: const Icon(Icons.edit_outlined, size: 18),
                       label: Text('Editar perfil'.tr),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: Colors.white,
+                        foregroundColor: context.tema.sobreBarraTopo,
                         side: const BorderSide(color: Colors.white70),
                         shape: const StadiumBorder(),
                         visualDensity: VisualDensity.compact,
@@ -1003,8 +1003,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   if (_cartaoPresenteLigado)
                     ListTile(
                       key: const Key('perfil_cartao_presente'),
-                      leading: const Icon(Icons.card_giftcard,
-                          color: AppColors.primary),
+                      leading: Icon(Icons.card_giftcard,
+                          color: context.tema.marcaTexto),
                       title: Text('Cartão-presente'.tr),
                       subtitle: Text('Oferecer saldo Bora ou usar um código'.tr),
                       trailing: const Icon(Icons.chevron_right),
@@ -1283,7 +1283,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     label: Text('Painel Admin'.tr),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: context.tema.acao,
-                      foregroundColor: Colors.white,
+                      foregroundColor: context.tema.sobreAcao,
                       padding: const EdgeInsets.symmetric(vertical: Spacing.md),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(context.tema.raioMd + 2),
@@ -1377,10 +1377,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
       child: bgImage == null
           ? Text(
               initial,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 36,
                 fontWeight: FontWeight.bold,
-                color: Colors.white,
+                color: context.tema.sobreBarraTopo,
               ),
             )
           : null,

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../config/app_colors.dart';
+import '../../../config/bora_tema.dart';
 import '../../../config/app_spacing.dart';
 import '../../../l10n/tr.dart';
 import '../../../models/pedido_grupo.dart';
@@ -111,9 +111,9 @@ class _PedidoGrupoCriarScreenState extends State<PedidoGrupoCriarScreen> {
 
   @override
   Widget build(BuildContext context) {
-    const titulo = TextStyle(
-        fontWeight: FontWeight.w700, color: AppColors.textPrimary);
-    const leve = TextStyle(color: AppColors.textSecondary);
+    final titulo = TextStyle(
+        fontWeight: FontWeight.w700, color: context.tema.texto);
+    final leve = TextStyle(color: context.tema.textoSecundario);
     final falha = _falha;
     final codigoQueJaTenho = falha?.recusa == RecusaPedidoGrupo.jaTensGrupo
         ? PedidoGrupoLink.codigoDe('${falha!.dados['codigo'] ?? ''}')
@@ -122,17 +122,17 @@ class _PedidoGrupoCriarScreenState extends State<PedidoGrupoCriarScreen> {
         falha?.recusa == RecusaPedidoGrupo.contaNecessaria;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: BoraScreenAppBar(title: 'Pedir em grupo'.tr),
       body: ListView(
         padding: const EdgeInsets.all(Spacing.lg),
         children: [
           Text(
             widget.lojaNome,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.w800,
-              color: AppColors.textPrimary,
+              color: context.tema.texto,
             ),
           ),
           const SizedBox(height: Spacing.xs),
@@ -164,7 +164,7 @@ class _PedidoGrupoCriarScreenState extends State<PedidoGrupoCriarScreen> {
                   key: Key('pedido_grupo_prazo_${m ?? 0}'),
                   label: Text(_prazoEmTexto(m)),
                   selected: _prazoMinutos == m,
-                  selectedColor: AppColors.primaryLight,
+                  selectedColor: context.tema.marcaSuave,
                   onSelected: (_) => setState(() => _prazoMinutos = m),
                 ),
             ],
@@ -186,7 +186,7 @@ class _PedidoGrupoCriarScreenState extends State<PedidoGrupoCriarScreen> {
                   key: Key('pedido_grupo_limite_${c ?? 0}'),
                   label: Text(c == null ? 'Sem limite'.tr : eurCents(c)),
                   selected: _limiteCents == c,
-                  selectedColor: AppColors.primaryLight,
+                  selectedColor: context.tema.marcaSuave,
                   onSelected: (_) => setState(() => _limiteCents = c),
                 ),
             ],
@@ -196,7 +196,7 @@ class _PedidoGrupoCriarScreenState extends State<PedidoGrupoCriarScreen> {
             Text(
               falha.mensagem,
               key: const Key('pedido_grupo_criar_erro'),
-              style: const TextStyle(color: AppColors.error),
+              style: TextStyle(color: context.tema.erro),
             ),
             const SizedBox(height: Spacing.md),
           ],

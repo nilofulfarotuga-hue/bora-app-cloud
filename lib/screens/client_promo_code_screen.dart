@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../config/app_colors.dart';
+import '../config/bora_tema.dart';
 import '../utils/euros.dart';
 import '../widgets/bora/bora_primary_button.dart';
 import '../widgets/bora/bora_screen_app_bar.dart';
@@ -117,14 +117,14 @@ class _ClientPromoCodeScreenState extends State<ClientPromoCodeScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: BoraScreenAppBar(title: 'Resgatar código'.tr),
       body: Padding(
         padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Icon(Icons.redeem, size: 64, color: AppColors.primary),
+            Icon(Icons.redeem, size: 64, color: context.tema.marcaTexto),
             const SizedBox(height: 8),
             Text(
               'Tens um código promocional?'.tr,
@@ -135,7 +135,7 @@ class _ClientPromoCodeScreenState extends State<ClientPromoCodeScreen> {
             Text(
               'Introduz o código abaixo para receber Bora Tokens na tua conta.'.tr,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+              style: TextStyle(fontSize: 13, color: context.tema.textoSecundario),
             ),
             const SizedBox(height: 24),
             TextField(
@@ -154,19 +154,19 @@ class _ClientPromoCodeScreenState extends State<ClientPromoCodeScreen> {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: AppColors.error.withValues(alpha: 0.08),
-                  borderRadius: BorderRadius.circular(8),
+                  color: context.tema.erro.withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(context.tema.raioSm),
                   border: Border.all(
-                      color: AppColors.error.withValues(alpha: 0.35)),
+                      color: context.tema.erro.withValues(alpha: 0.35)),
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.error_outline,
-                        color: AppColors.error, size: 18),
+                    Icon(Icons.error_outline,
+                        color: context.tema.erro, size: 18),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(_error!,
-                          style: const TextStyle(color: AppColors.error)),
+                          style: TextStyle(color: context.tema.erro)),
                     ),
                   ],
                 ),
@@ -177,20 +177,20 @@ class _ClientPromoCodeScreenState extends State<ClientPromoCodeScreen> {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: AppColors.success.withValues(alpha: 0.10),
-                  borderRadius: BorderRadius.circular(8),
+                  color: context.tema.sucesso.withValues(alpha: 0.10),
+                  borderRadius: BorderRadius.circular(context.tema.raioSm),
                   border: Border.all(
-                      color: AppColors.success.withValues(alpha: 0.35)),
+                      color: context.tema.sucesso.withValues(alpha: 0.35)),
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.check_circle,
-                        color: AppColors.success, size: 20),
+                    Icon(Icons.check_circle,
+                        color: context.tema.sucesso, size: 20),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(_successMessage!,
-                          style: const TextStyle(
-                              color: AppColors.success,
+                          style: TextStyle(
+                              color: context.tema.sucesso,
                               fontWeight: FontWeight.w600)),
                     ),
                   ],
@@ -207,7 +207,7 @@ class _ClientPromoCodeScreenState extends State<ClientPromoCodeScreen> {
             Text(
               'Os tokens são creditados na tua carteira Bora e podem ser usados como desconto até 50% no checkout.'.tr,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 12, color: AppColors.textSubtle),
+              style: TextStyle(fontSize: 12, color: context.tema.textoSuave),
             ),
           ],
         ),

@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../config/app_colors.dart';
 import '../../config/app_spacing.dart';
+import '../../config/bora_tema.dart';
 import '../../services/bloqueio_service.dart';
 
 import '../../l10n/tr.dart';
@@ -140,11 +140,11 @@ class _CarwashChatScreenState extends State<CarwashChatScreen> {
         .where((m) => !bloqueado || m['sender_role'] == widget.myRole)
         .toList();
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: AppBar(
         title: Text(widget.title),
-        backgroundColor: AppColors.primary,
-        foregroundColor: Colors.white,
+        backgroundColor: context.tema.barraTopo,
+        foregroundColor: context.tema.sobreBarraTopo,
         actions: [
           // Directriz 1.2: poder denunciar o que se le nesta conversa.
           BotaoDenunciar(
@@ -153,7 +153,11 @@ class _CarwashChatScreenState extends State<CarwashChatScreen> {
             onMudou: () => setState(() {}),
           ),
           if ((widget.otherPhone ?? '').isNotEmpty)
-            IconButton(onPressed: _call, icon: const Icon(Icons.phone)),
+            IconButton(
+              onPressed: _call,
+              icon: const Icon(Icons.phone),
+              tooltip: 'Ligar'.tr,
+            ),
         ],
       ),
       body: Column(
@@ -166,7 +170,7 @@ class _CarwashChatScreenState extends State<CarwashChatScreen> {
                       child: Text(
                         'Ainda não há mensagens.\nEscreva a primeira aqui em baixo.'.tr,
                         textAlign: TextAlign.center,
-                        style: const TextStyle(color: AppColors.textSubtle),
+                        style: TextStyle(color: context.tema.textoSuave),
                       ),
                     ),
                   )
@@ -188,14 +192,14 @@ class _CarwashChatScreenState extends State<CarwashChatScreen> {
                               maxWidth:
                                   MediaQuery.of(context).size.width * 0.75),
                           decoration: BoxDecoration(
-                            color: mine ? AppColors.primary : AppColors.card,
+                            color: mine ? context.tema.marca : context.tema.superficie,
                             borderRadius: BorderRadius.circular(14),
                           ),
                           child: Text(
                             (m['message'] ?? '').toString(),
                             style: TextStyle(
                               color:
-                                  mine ? Colors.white : AppColors.textPrimary,
+                                  mine ? context.tema.sobreMarca : context.tema.texto,
                             ),
                           ),
                         ),
@@ -232,8 +236,9 @@ class _CarwashChatScreenState extends State<CarwashChatScreen> {
                   IconButton.filled(
                     onPressed: _sending ? null : _send,
                     icon: const Icon(Icons.send),
+                    tooltip: 'Enviar'.tr,
                     style: IconButton.styleFrom(
-                        backgroundColor: AppColors.primary),
+                        backgroundColor: context.tema.acao),
                   ),
                 ],
               ),

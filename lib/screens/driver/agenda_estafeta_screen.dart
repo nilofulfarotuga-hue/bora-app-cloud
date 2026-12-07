@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../config/app_colors.dart';
 import '../../config/bora_tema.dart';
 import '../../l10n/tr.dart';
 import '../../services/agenda_estafeta_service.dart';
@@ -175,7 +174,7 @@ class _AgendaEstafetaScreenState extends State<AgendaEstafetaScreen> {
       length: 2,
       initialIndex: widget.separadorInicial,
       child: Scaffold(
-        backgroundColor: AppColors.background,
+        backgroundColor: context.tema.fundo,
         appBar: BoraScreenAppBar(
           title: 'Agendar e melhores horas'.tr,
           bottom: TabBar(
@@ -222,7 +221,7 @@ class _AgendaEstafetaScreenState extends State<AgendaEstafetaScreen> {
           const SizedBox(height: 4),
           Text(
             'Ajuda a Bora a saber quantos estafetas vai haver. Não te liga sozinho: no dia, ficas online como sempre.'.tr,
-            style: const TextStyle(fontSize: 15, color: AppColors.textSecondary, height: 1.3),
+            style: TextStyle(fontSize: 15, color: context.tema.textoSecundario, height: 1.3),
           ),
           const SizedBox(height: 16),
           SizedBox(
@@ -238,7 +237,7 @@ class _AgendaEstafetaScreenState extends State<AgendaEstafetaScreen> {
                   key: Key('agenda_dia_$i'),
                   label: Text(rotuloDia(d, agenda.hoje), style: const TextStyle(fontSize: 15)),
                   selected: mesmoDia(d, dia),
-                  selectedColor: AppColors.primary.withValues(alpha: 0.18),
+                  selectedColor: context.tema.marca.withValues(alpha: 0.18),
                   onSelected: (_) => setState(() => _dia = d),
                 );
               },
@@ -284,7 +283,7 @@ class _AgendaEstafetaScreenState extends State<AgendaEstafetaScreen> {
                 sugestao.map((h) => '${h.hora.toString().padLeft(2, '0')}h').join(', '),
               ]),
               key: const Key('agenda_sugestao'),
-              style: const TextStyle(fontSize: 15, color: AppColors.textSecondary),
+              style: TextStyle(fontSize: 15, color: context.tema.textoSecundario),
             ),
           ],
           const SizedBox(height: 16),
@@ -293,14 +292,14 @@ class _AgendaEstafetaScreenState extends State<AgendaEstafetaScreen> {
             child: FilledButton(
               key: const Key('agenda_marcar'),
               style: FilledButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                backgroundColor: context.tema.acao,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(context.tema.raioBotao)),
               ),
               onPressed: _aGravar ? null : _marcar,
               child: _aGravar
-                  ? const SizedBox(
+                  ? SizedBox(
                       width: 22, height: 22,
-                      child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
+                      child: CircularProgressIndicator(strokeWidth: 2.5, color: context.tema.sobreAcao))
                   : Text('Marcar {0}, {1}'.trArgs([rotuloDia(dia, agenda.hoje), blocoHoras(_inicio, _fim)]),
                       style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
             ),
@@ -314,14 +313,14 @@ class _AgendaEstafetaScreenState extends State<AgendaEstafetaScreen> {
               padding: const EdgeInsets.symmetric(vertical: 12),
               child: Text('Ainda não marcaste nada.'.tr,
                   key: const Key('agenda_vazia'),
-                  style: const TextStyle(fontSize: 15, color: AppColors.textSecondary)),
+                  style: TextStyle(fontSize: 15, color: context.tema.textoSecundario)),
             ),
           for (final m in agenda.marcacoes)
             Card(
               key: Key('agenda_marcacao_${m.id}'),
               margin: const EdgeInsets.symmetric(vertical: 4),
               child: ListTile(
-                leading: const Icon(Icons.event_available_outlined, color: AppColors.primary),
+                leading: Icon(Icons.event_available_outlined, color: context.tema.marcaTexto),
                 title: Text('${rotuloDia(m.dia, agenda.hoje)} · ${blocoHoras(m.horaInicio, m.horaFim)}',
                     style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
                 trailing: IconButton(
@@ -362,7 +361,7 @@ class _AgendaEstafetaScreenState extends State<AgendaEstafetaScreen> {
               key: Key('melhores_dow_${i + 1}'),
               label: Text(kDiasSemanaCurtos[i].tr, style: const TextStyle(fontSize: 15)),
               selected: dow == i + 1,
-              selectedColor: AppColors.primary.withValues(alpha: 0.18),
+              selectedColor: context.tema.marca.withValues(alpha: 0.18),
               onSelected: (_) => setState(() => _diaSemana = i + 1),
             ),
           ),
@@ -387,8 +386,8 @@ class _AgendaEstafetaScreenState extends State<AgendaEstafetaScreen> {
                           margin: const EdgeInsets.symmetric(horizontal: 1),
                           decoration: BoxDecoration(
                             color: topHoras.contains(h.hora)
-                                ? AppColors.primary
-                                : AppColors.primary.withValues(alpha: 0.25),
+                                ? context.tema.marca
+                                : context.tema.marca.withValues(alpha: 0.25),
                             borderRadius: const BorderRadius.vertical(top: Radius.circular(3)),
                           ),
                         ),
@@ -398,7 +397,7 @@ class _AgendaEstafetaScreenState extends State<AgendaEstafetaScreen> {
                           child: h.hora % 3 == 0
                               ? FittedBox(
                                   child: Text('${h.hora}h',
-                                      style: const TextStyle(fontSize: 11, color: AppColors.textSecondary)),
+                                      style: TextStyle(fontSize: 11, color: context.tema.textoSecundario)),
                                 )
                               : null,
                         ),
@@ -417,13 +416,13 @@ class _AgendaEstafetaScreenState extends State<AgendaEstafetaScreen> {
             padding: const EdgeInsets.symmetric(vertical: 12),
             child: Text('Ainda não há pedidos suficientes neste dia da semana.'.tr,
                 key: const Key('melhores_vazio'),
-                style: const TextStyle(fontSize: 15, color: AppColors.textSecondary)),
+                style: TextStyle(fontSize: 15, color: context.tema.textoSecundario)),
           ),
         for (final h in top)
           ListTile(
             key: Key('melhor_hora_${h.hora}'),
             contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.schedule, color: AppColors.primary),
+            leading: Icon(Icons.schedule, color: context.tema.marcaTexto),
             title: Text(blocoHoras(h.hora, h.hora + 1),
                 style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
             subtitle: Text('{0} pedidos nos últimos {1} dias'.trArgs([h.pedidos, m.dias]),
@@ -435,10 +434,10 @@ class _AgendaEstafetaScreenState extends State<AgendaEstafetaScreen> {
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
                       Text(_euros(h.ganhoMedio!),
-                          style: const TextStyle(
-                              fontSize: 22, fontWeight: FontWeight.w800, color: AppColors.primary)),
+                          style: TextStyle(
+                              fontSize: 22, fontWeight: FontWeight.w800, color: context.tema.marcaTexto)),
                       Text('ganho médio'.tr,
-                          style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+                          style: TextStyle(fontSize: 12, color: context.tema.textoSecundario)),
                     ],
                   ),
           ),
@@ -450,9 +449,9 @@ class _AgendaEstafetaScreenState extends State<AgendaEstafetaScreen> {
             key: Key('melhor_zona_$i'),
             contentPadding: EdgeInsets.zero,
             leading: CircleAvatar(
-              backgroundColor: AppColors.primary.withValues(alpha: 0.15),
+              backgroundColor: context.tema.marca.withValues(alpha: 0.15),
               child: Text('${i + 1}',
-                  style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.w800)),
+                  style: TextStyle(color: context.tema.marcaTexto, fontWeight: FontWeight.w800)),
             ),
             title: Text(
                 m.zonas[i].pertoDe == null
@@ -475,7 +474,7 @@ class _AgendaEstafetaScreenState extends State<AgendaEstafetaScreen> {
         const SizedBox(height: 12),
         Text(
           'Pedidos de loja dos últimos {0} dias. A zona é a da loja onde se recolhe, nunca a casa do cliente.'.trArgs([m.dias]),
-          style: const TextStyle(fontSize: 14, color: AppColors.textSecondary, height: 1.3),
+          style: TextStyle(fontSize: 14, color: context.tema.textoSecundario, height: 1.3),
         ),
       ],
     );
@@ -527,7 +526,7 @@ class _BotaoAgendaEstafetaState extends State<BotaoAgendaEstafeta> {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         child: Row(
           children: [
-            const Icon(Icons.event_note_outlined, color: AppColors.primary, size: 22),
+            Icon(Icons.event_note_outlined, color: context.tema.marcaTexto, size: 22),
             const SizedBox(width: 8),
             Expanded(
               child: Text('Agendar e melhores horas'.tr,

@@ -8,6 +8,7 @@
 import 'package:flutter/material.dart';
 
 import '../../config/app_colors.dart';
+import '../../config/bora_tema.dart';
 import '../../models/racao_claude_model.dart';
 import '../../stores/racao_claude_store.dart';
 import '_admin_rpc_errors.dart';
@@ -153,7 +154,7 @@ class _CartaoRacaoClaudeState extends State<CartaoRacaoClaude> {
                   : 'Dentro da ração. Clientes e a conversa com você: Sonnet. Automático (rondas, torre, fiscal, '
                       'agentes, radares, Dipsy): Haiku, e só sobe ao Sonnet se o Haiku falhar 2 vezes no mesmo pedido.',
               style: TextStyle(
-                  fontSize: 13, fontWeight: FontWeight.w600, color: passada ? AppColors.accent : AppColors.primary),
+                  fontSize: 13, fontWeight: FontWeight.w600, color: passada ? context.tema.nota : AppColors.primary),
             ),
             const SizedBox(height: 4),
             const Text(
@@ -167,7 +168,7 @@ class _CartaoRacaoClaudeState extends State<CartaoRacaoClaude> {
               Text(
                   'Atenção: ${internos.length} robô(s) do automático usaram Sonnet ou Opus hoje (o Haiku falhou 2 vezes) '
                   '— ver lista abaixo.',
-                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.accent)),
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: context.tema.nota)),
             ],
             const SizedBox(height: 10),
             const Text('Gasto de hoje por robô e modelo (dia de Lisboa)', style: TextStyle(fontWeight: FontWeight.w600)),
@@ -181,7 +182,7 @@ class _CartaoRacaoClaudeState extends State<CartaoRacaoClaude> {
                   child: Text(
                       '${g.robo} · ${GastoRoboHoje.rotuloModelo(g.modelo)} (${GastoRoboHoje.rotuloClasse(g.classe)}): '
                       '${_usd(g.usd)} · ${g.chamadas} chamadas',
-                      style: TextStyle(fontSize: 13, color: g.internoForaDoHaiku ? AppColors.accent : null)),
+                      style: TextStyle(fontSize: 13, color: g.internoForaDoHaiku ? context.tema.nota : null)),
                 )),
           ]);
         }

@@ -4,6 +4,7 @@ import 'package:latlong2/latlong.dart' as ll;
 import '../config/app_colors.dart';
 import '../widgets/auto_address_hint.dart';
 import '../config/app_spacing.dart';
+import '../config/bora_tema.dart';
 import '../services/auto_address.dart';
 import '../services/client_address_service.dart';
 import '../widgets/address_autocomplete_field.dart';
@@ -97,12 +98,12 @@ class _WelcomeAddressScreenState extends State<WelcomeAddressScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Scaffold(
-      backgroundColor: AppColors.surface,
+      backgroundColor: context.tema.superficie,
       resizeToAvoidBottomInset: true,
       appBar: AppBar(
         elevation: 0,
-        backgroundColor: AppColors.primary,
-        foregroundColor: Colors.white,
+        backgroundColor: context.tema.barraTopo,
+        foregroundColor: context.tema.sobreBarraTopo,
         flexibleSpace: const DecoratedBox(
           decoration: BoxDecoration(gradient: AppColors.headerGradient),
         ),
@@ -120,10 +121,10 @@ class _WelcomeAddressScreenState extends State<WelcomeAddressScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Icon(
+              Icon(
                 Icons.celebration_rounded,
                 size: 72,
-                color: AppColors.accent,
+                color: context.tema.nota,
               ),
               const SizedBox(height: Spacing.lg),
               Text(
@@ -131,7 +132,7 @@ class _WelcomeAddressScreenState extends State<WelcomeAddressScreen> {
                 textAlign: TextAlign.center,
                 style: theme.textTheme.headlineSmall?.copyWith(
                   fontWeight: FontWeight.w800,
-                  color: AppColors.primary,
+                  color: context.tema.marcaTexto,
                 ),
               ),
               const SizedBox(height: Spacing.sm),
@@ -139,7 +140,7 @@ class _WelcomeAddressScreenState extends State<WelcomeAddressScreen> {
                 'Adiciona a tua morada para vermos restaurantes e lojas perto de ti.'.tr,
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodyMedium
-                    ?.copyWith(color: Colors.grey.shade600),
+                    ?.copyWith(color: context.tema.pedra600),
               ),
               const SizedBox(height: Spacing.xxl),
               AddressAutocompleteField(
@@ -160,7 +161,7 @@ class _WelcomeAddressScreenState extends State<WelcomeAddressScreen> {
               BoraPrimaryButton(
                 label: 'Continuar'.tr,
                 loading: _isSaving,
-                color: AppColors.primary,
+                color: context.tema.acao,
                 onPressed: _saveAndContinue,
               ),
               const SizedBox(height: Spacing.sm),
@@ -168,7 +169,7 @@ class _WelcomeAddressScreenState extends State<WelcomeAddressScreen> {
                 onPressed: _isSaving ? null : _goHome,
                 child: Text(
                   'Saltar por agora'.tr,
-                  style: TextStyle(color: Colors.grey.shade600),
+                  style: TextStyle(color: context.tema.pedra600),
                 ),
               ),
             ],

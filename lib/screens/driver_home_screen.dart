@@ -1053,7 +1053,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
       floatingActionButton: const BoraSupportFab(),
       appBar: AppBar(
         backgroundColor: context.tema.barraTopo,
-        foregroundColor: Colors.white,
+        foregroundColor: context.tema.sobreBarraTopo,
         elevation: 0,
         flexibleSpace: const DecoratedBox(
           decoration: BoxDecoration(gradient: AppColors.headerGradient),
@@ -1061,12 +1061,12 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
         title: RichText(
           text: TextSpan(
             children: [
-              const TextSpan(
+              TextSpan(
                 text: 'BO',
                 style: TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.w900,
-                    color: Colors.white,
+                    color: context.tema.sobreBarraTopo,
                     letterSpacing: 1),
               ),
               const TextSpan(
@@ -1721,7 +1721,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
         heroTag: 'driver_idle_recenter',
         tooltip: 'Centrar no mapa'.tr,
         backgroundColor: context.tema.acao,
-        foregroundColor: Colors.white,
+        foregroundColor: context.tema.sobreAcao,
         onPressed: () {
           final pos = driverStore.currentDriver?.location ?? inicial;
           _mapaOciosoCtrl
@@ -1817,7 +1817,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                       child: Text(
                         'Sem sacolas utilizadas'.tr,
                         style: TextStyle(
-                            color: Colors.grey.shade500, fontSize: 13),
+                            color: context.tema.pedra500, fontSize: 13),
                       ),
                     ),
                 ],
@@ -3455,13 +3455,13 @@ class _DriverOrderAlertCardState extends State<_DriverOrderAlertCard>
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.schedule, color: Colors.white, size: 26),
+                  Icon(Icons.schedule, color: context.tema.sobreAcao, size: 26),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
                       agendado,
-                      style: const TextStyle(
-                        color: Colors.white,
+                      style: TextStyle(
+                        color: context.tema.sobreAcao,
                         fontSize: 18,
                         fontWeight: FontWeight.w900,
                       ),

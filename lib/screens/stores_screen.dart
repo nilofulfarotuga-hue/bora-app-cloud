@@ -4,6 +4,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
 
 import '../config/app_colors.dart';
+import '../config/bora_tema.dart';
 import '../config/ios_launch_flags.dart';
 import '../models/business_view_models.dart';
 import '../models/order_service_type.dart';
@@ -107,15 +108,16 @@ class _StoresScreenState extends State<StoresScreen>
                 ? null
                 : IconButton(
                     icon: const Icon(Icons.clear),
+                    tooltip: 'Limpar pesquisa'.tr,
                     onPressed: () {
                       _searchCtrl.clear();
                       setState(() => _query = '');
                     },
                   ),
             filled: true,
-            fillColor: Colors.white,
+            fillColor: context.tema.superficie,
             border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(context.tema.raioMd),
               borderSide: BorderSide.none,
             ),
             contentPadding: const EdgeInsets.symmetric(horizontal: 16),
@@ -128,7 +130,7 @@ class _StoresScreenState extends State<StoresScreen>
           Row(
             children: [
               Text('Ordenar:'.tr,
-                  style: const TextStyle(color: Colors.black54)),
+                  style: TextStyle(color: context.tema.tintaMedia)),
               const SizedBox(width: 8),
               ChoiceChip(
                 label: Text('Nome'.tr),
@@ -252,7 +254,7 @@ class _StoresScreenState extends State<StoresScreen>
     }
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       floatingActionButton: const BoraClientFabs(),
       appBar: BoraScreenAppBar(title: _title),
       // nota-90 B7: a pesquisa, o botão "Ordenar" e os filtros rápidos ficam
@@ -324,10 +326,10 @@ class _StoresScreenState extends State<StoresScreen>
         padding: const EdgeInsets.only(top: 8, bottom: 12),
         child: Text(
           title,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 20,
             fontWeight: FontWeight.bold,
-            color: Colors.black87,
+            color: context.tema.tintaForte,
           ),
         ),
       ),
@@ -575,8 +577,8 @@ class _StoreTile extends StatelessWidget {
         onTap: onTap,
         child: Container(
           decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(16),
+            color: context.tema.superficie,
+            borderRadius: BorderRadius.circular(context.tema.raioLg),
             boxShadow: [
               BoxShadow(
                 color: Colors.black.withValues(alpha: 0.07),
@@ -593,8 +595,8 @@ class _StoreTile extends StatelessWidget {
                 height: 80,
                 decoration: BoxDecoration(
                   color: bannerColor.withValues(alpha: 0.12),
-                  borderRadius:
-                      const BorderRadius.vertical(top: Radius.circular(16)),
+                  borderRadius: BorderRadius.vertical(
+                      top: Radius.circular(context.tema.raioLg)),
                 ),
                 child: Row(
                   children: [
@@ -619,10 +621,10 @@ class _StoreTile extends StatelessWidget {
                         children: [
                           Text(
                             entry.store.name,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 17,
                               fontWeight: FontWeight.bold,
-                              color: Colors.black87,
+                              color: context.tema.tintaForte,
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -632,7 +634,7 @@ class _StoreTile extends StatelessWidget {
                             _categoryLabel(cat),
                             style: TextStyle(
                               fontSize: 12,
-                              color: Colors.grey.shade600,
+                              color: context.tema.pedra600,
                             ),
                           ),
                           // Pausa do parceiro (04/10): "Fechada
@@ -647,8 +649,8 @@ class _StoreTile extends StatelessWidget {
                         ],
                       ),
                     ),
-                    const Icon(Icons.arrow_forward_ios,
-                        size: 16, color: Colors.grey),
+                    Icon(Icons.arrow_forward_ios,
+                        size: 16, color: context.tema.pedra500),
                     const SizedBox(width: 16),
                   ],
                 ),
@@ -663,7 +665,7 @@ class _StoreTile extends StatelessWidget {
                     Icon(
                       Icons.delivery_dining_rounded,
                       size: 15,
-                      color: Colors.grey.shade600,
+                      color: context.tema.pedra600,
                     ),
                     const SizedBox(width: 6),
                     // Expanded (era Text + Spacer): com a distância ao lado, o
@@ -675,14 +677,14 @@ class _StoreTile extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 12,
-                          color: Colors.grey.shade700,
+                          color: context.tema.pedra700,
                         ),
                       ),
                     ),
                     // nota-90 B7: a distância que serve à ordem "Mais perto".
                     if (entry.dados.distanciaKm != null) ...[
                       Icon(Icons.place_outlined,
-                          size: 15, color: Colors.grey.shade600),
+                          size: 15, color: context.tema.pedra600),
                       const SizedBox(width: 2),
                       Text(
                         '${entry.dados.distanciaKm!.toStringAsFixed(1)} km',
@@ -690,7 +692,7 @@ class _StoreTile extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
-                          color: Colors.grey.shade700,
+                          color: context.tema.pedra700,
                         ),
                       ),
                       if (entry.business.comingSoon) const SizedBox(width: 8),

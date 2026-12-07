@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../../config/app_colors.dart';
+import '../../../config/bora_tema.dart';
 import '../../../stores/reservation_store.dart';
 import '../../../widgets/bora/bora_screen_app_bar.dart';
 
@@ -143,7 +143,7 @@ class _ReservationWaitlistJoinScreenState
                 ? 'Estás na fila! Posição #{0}.'.trArgs([position])
                 : 'Estás na fila!',
           ),
-          backgroundColor: AppColors.primary,
+          backgroundColor: context.tema.sucesso,
         ),
       );
       Navigator.pop(context);
@@ -151,7 +151,7 @@ class _ReservationWaitlistJoinScreenState
       if (!mounted) return;
       final msg = e.toString().replaceFirst('Exception: ', '');
       messenger.showSnackBar(
-        SnackBar(content: Text(msg), backgroundColor: Colors.red),
+        SnackBar(content: Text(msg), backgroundColor: context.tema.erroVivo),
       );
     } finally {
       if (mounted) setState(() => _submitting = false);
@@ -161,7 +161,7 @@ class _ReservationWaitlistJoinScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: BoraScreenAppBar(title: 'Entrar na fila de espera'.tr),
       body: SafeArea(
         child: Column(
@@ -181,17 +181,17 @@ class _ReservationWaitlistJoinScreenState
                           children: [
                             Text(
                               'Lista de espera em {0}'.trArgs([widget.restaurantName]),
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w700,
-                                color: AppColors.textPrimary,
+                                color: context.tema.texto,
                               ),
                             ),
                             const SizedBox(height: 4),
                             Text(
                               'Sem pré-pagamento. Esta opção é gratuita.'.tr,
-                              style: const TextStyle(
-                                color: AppColors.textSecondary,
+                              style: TextStyle(
+                                color: context.tema.textoSecundario,
                                 fontSize: 13,
                               ),
                             ),
@@ -215,17 +215,17 @@ class _ReservationWaitlistJoinScreenState
                 child: FilledButton.icon(
                   onPressed: _submitting ? null : _onSubmit,
                   style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    foregroundColor: Colors.white,
+                    backgroundColor: context.tema.acao,
+                    foregroundColor: context.tema.sobreAcao,
                     padding: const EdgeInsets.symmetric(vertical: 14),
                   ),
                   icon: _submitting
-                      ? const SizedBox(
+                      ? SizedBox(
                           width: 18,
                           height: 18,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            color: Colors.white,
+                            color: context.tema.sobreAcao,
                           ),
                         )
                       : const Icon(Icons.schedule),
@@ -274,11 +274,11 @@ class _ReservationWaitlistJoinScreenState
                   ChoiceChip(
                     label: Text('$i'),
                     selected: _selectedPartySize == i,
-                    selectedColor: AppColors.primary,
+                    selectedColor: context.tema.marca,
                     labelStyle: TextStyle(
                       color: _selectedPartySize == i
-                          ? Colors.white
-                          : AppColors.textPrimary,
+                          ? context.tema.sobreMarca
+                          : context.tema.texto,
                       fontWeight: FontWeight.w600,
                     ),
                     onSelected: (_) =>
@@ -296,7 +296,7 @@ class _ReservationWaitlistJoinScreenState
               padding: const EdgeInsets.only(bottom: 8),
               child: Text(
                 'A que horas preferes? Se deixares vazio, ficas na fila para o dia todo.'.tr,
-                style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                style: TextStyle(fontSize: 12, color: context.tema.textoSecundario),
               ),
             ),
             Row(
@@ -353,7 +353,7 @@ class _ReservationWaitlistJoinScreenState
   Widget _buildExplainerCard() {
     return Card(
       elevation: 0,
-      color: AppColors.surface,
+      color: context.tema.superficie,
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Column(
@@ -361,9 +361,9 @@ class _ReservationWaitlistJoinScreenState
           children: [
             Text(
               'Como funciona a fila de espera'.tr,
-              style: const TextStyle(
+              style: TextStyle(
                 fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary,
+                color: context.tema.texto,
               ),
             ),
             const SizedBox(height: 8),
@@ -420,9 +420,9 @@ class _SectionLabel extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 8),
       child: Text(
         text,
-        style: const TextStyle(
+        style: TextStyle(
           fontWeight: FontWeight.w700,
-          color: AppColors.textPrimary,
+          color: context.tema.texto,
         ),
       ),
     );
@@ -440,14 +440,14 @@ class _Bullet extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.check_circle, size: 16, color: AppColors.primary),
+          Icon(Icons.check_circle, size: 16, color: context.tema.marcaTexto),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               text,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
-                color: AppColors.textSecondary,
+                color: context.tema.textoSecundario,
                 height: 1.4,
               ),
             ),

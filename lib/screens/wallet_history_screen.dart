@@ -122,7 +122,7 @@ class _WalletHistoryScreenState extends State<WalletHistoryScreen> {
                 label: Text('Pagar dívida agora ({0} €)'.trArgs([(b.debtCents / 100).toStringAsFixed(2).replaceAll('.', ',')])),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: context.tema.acao,
-                  foregroundColor: Colors.white,
+                  foregroundColor: context.tema.sobreAcao,
                   padding: const EdgeInsets.symmetric(vertical: 12),
                 ),
               ),

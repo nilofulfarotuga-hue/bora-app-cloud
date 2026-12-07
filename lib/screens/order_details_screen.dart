@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../config/app_colors.dart';
+import '../config/bora_tema.dart';
 import '../config/app_theme.dart';
 import '../config/legal_identity.dart';
 import '../models/chat_message.dart';
@@ -243,7 +244,7 @@ class _RefundBanner extends StatelessWidget {
     final method = order.refundMethod ?? 'stripe';
     final isWallet = method == 'wallet';
     final color = isWallet ? Colors.green.shade100 : Colors.amber.shade100;
-    final border = isWallet ? Colors.green : Colors.amber.shade700;
+    final border = isWallet ? context.tema.sucessoVivo : context.tema.ouroTexto;
     final icon = isWallet ? Icons.flash_on : Icons.access_time;
     final text = isWallet
         ? '{0} € disponíveis no Saldo Bora — imediato.'.trArgs([refundEur.toStringAsFixed(2).replaceAll('.', ',')])
@@ -295,7 +296,7 @@ class _CashbackBadge extends StatelessWidget {
           margin: const EdgeInsets.only(bottom: 16),
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: Colors.green.shade50,
+            color: context.tema.sucessoFundo,
             border: Border.all(color: Colors.green.shade300),
             borderRadius: BorderRadius.circular(10),
           ),
@@ -304,7 +305,7 @@ class _CashbackBadge extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  const Icon(Icons.celebration, color: Colors.green),
+                  Icon(Icons.celebration, color: context.tema.sucessoVivo),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
@@ -319,10 +320,10 @@ class _CashbackBadge extends StatelessWidget {
               Align(
                 alignment: Alignment.centerRight,
                 child: TextButton.icon(
-                  icon: const Icon(Icons.account_balance_wallet,
-                      size: 16, color: Colors.green),
+                  icon: Icon(Icons.account_balance_wallet,
+                      size: 16, color: context.tema.sucessoVivo),
                   label: Text('Ver no saldo'.tr,
-                      style: const TextStyle(color: Colors.green)),
+                      style: TextStyle(color: context.tema.sucessoVivo)),
                   onPressed: () {
                     Navigator.push(
                       context,
@@ -491,13 +492,13 @@ class _CancelOrderButtonState extends State<_CancelOrderButton> {
           await context.read<OrderStore>().loadOrders(force: true);
         }
       },
-      icon: const Icon(Icons.cancel_outlined, color: Colors.red),
+      icon: Icon(Icons.cancel_outlined, color: context.tema.erroVivo),
       label: Text(
         'Cancelar pedido'.tr,
-        style: const TextStyle(color: Colors.red),
+        style: TextStyle(color: context.tema.erroVivo),
       ),
       style: OutlinedButton.styleFrom(
-        side: const BorderSide(color: Colors.red),
+        side: BorderSide(color: context.tema.erroVivo),
         padding: const EdgeInsets.symmetric(vertical: 14),
       ),
     );
@@ -540,7 +541,7 @@ Future<String?> _showCashCancelDialog(BuildContext context, double feeEur) async
                 ),
                 if (error != null) ...[
                   const SizedBox(height: 8),
-                  Text(error!, style: const TextStyle(color: Colors.red)),
+                  Text(error!, style: TextStyle(color: ctx.tema.erroVivo)),
                 ],
               ],
             ),
@@ -638,7 +639,7 @@ class _StatusCard extends StatelessWidget {
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: _statusColor.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(context.tema.raioLg),
         border: Border.all(color: _statusColor.withValues(alpha: 0.3)),
       ),
       child: Row(
@@ -660,7 +661,7 @@ class _StatusCard extends StatelessWidget {
                   'Estado do pedido'.tr,
                   style: TextStyle(
                     fontSize: 12,
-                    color: Colors.grey.shade600,
+                    color: context.tema.pedra600,
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -709,8 +710,8 @@ class _DriverCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
+        color: context.tema.superficie,
+        borderRadius: BorderRadius.circular(context.tema.raioLg),
         boxShadow: const [
           BoxShadow(
             color: Color(0x14000000),
@@ -726,7 +727,7 @@ class _DriverCard extends StatelessWidget {
             'O teu estafeta'.tr,
             style: TextStyle(
               fontSize: 12,
-              color: Colors.grey.shade500,
+              color: context.tema.pedra500,
               fontWeight: FontWeight.w500,
             ),
           ),
@@ -743,7 +744,7 @@ class _DriverCard extends StatelessWidget {
                 ),
                 child: Icon(
                   Icons.person,
-                  color: Colors.green.shade700,
+                  color: context.tema.sucessoTexto,
                   size: 28,
                 ),
               ),
@@ -765,7 +766,7 @@ class _DriverCard extends StatelessWidget {
                         order.driverPhone!,
                         style: TextStyle(
                           fontSize: 13,
-                          color: Colors.grey.shade600,
+                          color: context.tema.pedra600,
                         ),
                       ),
                     ],
@@ -784,7 +785,7 @@ class _DriverCard extends StatelessWidget {
                   label: Text('Ligar'.tr),
                   style: OutlinedButton.styleFrom(
                     shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12)),
+                        borderRadius: BorderRadius.circular(context.tema.raioMd)),
                     padding: const EdgeInsets.symmetric(vertical: 12),
                   ),
                 ),
@@ -797,7 +798,7 @@ class _DriverCard extends StatelessWidget {
                   label: Text('Chat'.tr),
                   style: ElevatedButton.styleFrom(
                     shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12)),
+                        borderRadius: BorderRadius.circular(context.tema.raioMd)),
                     padding: const EdgeInsets.symmetric(vertical: 12),
                   ),
                 ),
@@ -847,7 +848,7 @@ class _OrderInfoCard extends StatelessWidget {
                 key: const Key('linha_desconto_tokens'),
                 label: 'Desconto de tokens'.tr,
                 value: '-${eur(order.tokensAppliedValueCents / 100)}',
-                cor: const Color(0xFF16A34A)),
+                cor: context.tema.sucesso),
           if (pagoPorCartaoOuMbWay(order) case final pago?)
             _Row(
                 key: const Key('linha_pago'),
@@ -969,7 +970,7 @@ class _SellerCardState extends State<_SellerCard> {
             if (nif.isNotEmpty) Text('NIF $nif', style: linha),
             if (morada.isNotEmpty) Text(morada, style: linha),
             const SizedBox(height: 8),
-            Divider(height: 1, color: Colors.grey.shade200),
+            Divider(height: 1, color: context.tema.pedra200),
             const SizedBox(height: 8),
           ],
           Text(
@@ -977,7 +978,7 @@ class _SellerCardState extends State<_SellerCard> {
             style: TextStyle(
               fontSize: 12,
               height: 1.4,
-              color: Colors.grey.shade600,
+              color: context.tema.pedra600,
             ),
           ),
         ],
@@ -1050,7 +1051,7 @@ class _CodeRow extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(label,
-                  style: TextStyle(fontSize: 12, color: Colors.grey.shade500)),
+                  style: TextStyle(fontSize: 12, color: context.tema.pedra500)),
               Text(code,
                   style: const TextStyle(
                       fontSize: 22,
@@ -1059,7 +1060,7 @@ class _CodeRow extends StatelessWidget {
               if (subtitle != null)
                 Text(subtitle!,
                     style:
-                        TextStyle(fontSize: 11, color: Colors.grey.shade500)),
+                        TextStyle(fontSize: 11, color: context.tema.pedra500)),
             ],
           ),
         ),
@@ -1105,7 +1106,7 @@ class _AddressCard extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(left: 9),
               child:
-                  Container(height: 20, width: 2, color: Colors.grey.shade300),
+                  Container(height: 20, width: 2, color: context.tema.pedra300),
             ),
           if (order.dropoffAddress != null && order.dropoffAddress!.isNotEmpty)
             _AddressRow(
@@ -1148,7 +1149,7 @@ class _AddressRow extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(label,
-                  style: TextStyle(fontSize: 11, color: Colors.grey.shade500)),
+                  style: TextStyle(fontSize: 11, color: context.tema.pedra500)),
               Text(address,
                   style: const TextStyle(
                       fontSize: 14, fontWeight: FontWeight.w500)),
@@ -1173,11 +1174,11 @@ class _NotesCard extends StatelessWidget {
       title: 'Notas'.tr,
       child: Row(
         children: [
-          Icon(Icons.notes_rounded, color: Colors.grey.shade500, size: 18),
+          Icon(Icons.notes_rounded, color: context.tema.pedra500, size: 18),
           const SizedBox(width: 10),
           Expanded(
             child: Text(notes,
-                style: TextStyle(fontSize: 14, color: Colors.grey.shade700)),
+                style: TextStyle(fontSize: 14, color: context.tema.pedra700)),
           ),
         ],
       ),
@@ -1217,8 +1218,8 @@ class _ItemsCard extends StatelessWidget {
                                 ? TextDecoration.lineThrough
                                 : null,
                             color: isUnavailable
-                                ? Colors.grey.shade400
-                                : Colors.black87,
+                                ? context.tema.pedra400
+                                : context.tema.tintaForte,
                           ),
                         ),
                         // T1 (2026-06-11): opções escolhidas com preço cobrado
@@ -1234,7 +1235,7 @@ class _ItemsCard extends StatelessWidget {
                               style: TextStyle(
                                 fontSize: 12,
                                 height: 1.3,
-                                color: Colors.grey.shade600,
+                                color: context.tema.pedra600,
                               ),
                             ),
                           ),
@@ -1279,7 +1280,7 @@ class _ItemsCard extends StatelessWidget {
                                 .trArgs([order.bagCount]),
                         style: TextStyle(
                           fontSize: 14,
-                          color: Colors.grey.shade600,
+                          color: context.tema.pedra600,
                         ),
                       ),
                     ),
@@ -1308,7 +1309,7 @@ class _ItemsCard extends StatelessWidget {
                       'Taxa de pedido pequeno'.tr,
                       style: TextStyle(
                         fontSize: 14,
-                        color: Colors.grey.shade600,
+                        color: context.tema.pedra600,
                       ),
                     ),
                   ),
@@ -1340,7 +1341,7 @@ class _ItemsCard extends StatelessWidget {
                           : 0),
                       style: TextStyle(
                         fontSize: 14,
-                        color: Colors.grey.shade600,
+                        color: context.tema.pedra600,
                       ),
                     ),
                   ),
@@ -1374,8 +1375,8 @@ class _Card extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
+        color: context.tema.superficie,
+        borderRadius: BorderRadius.circular(context.tema.raioLg),
         boxShadow: const [
           BoxShadow(
             color: Color(0x14000000),
@@ -1392,7 +1393,7 @@ class _Card extends StatelessWidget {
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w600,
-              color: Colors.grey.shade500,
+              color: context.tema.pedra500,
               letterSpacing: 0.5,
             ),
           ),
@@ -1426,7 +1427,7 @@ class _Row extends StatelessWidget {
         children: [
           Expanded(
             child: Text(label,
-                style: TextStyle(fontSize: 14, color: Colors.grey.shade600)),
+                style: TextStyle(fontSize: 14, color: context.tema.pedra600)),
           ),
           Text(
             value,
@@ -1515,7 +1516,7 @@ class _ErrandReceiptCardState extends State<_ErrandReceiptCard> {
                     urlOrPath: photo,
                     height: 200,
                     width: double.infinity,
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(context.tema.raioMd),
                   ),
                   const SizedBox(height: 12),
                 ] else
@@ -1524,7 +1525,7 @@ class _ErrandReceiptCardState extends State<_ErrandReceiptCard> {
                     child: Text(
                       'Ainda sem talão. Aparece aqui quando o estafeta concluir a compra.'.tr,
                       style:
-                          TextStyle(fontSize: 13, color: Colors.grey.shade600),
+                          TextStyle(fontSize: 13, color: context.tema.pedra600),
                     ),
                   ),
                 if (estimated > 0)
@@ -1661,7 +1662,7 @@ class _PurchaseV2CardState extends State<_PurchaseV2Card> {
             if (items.isEmpty)
               Text(
                 'À espera que o estafeta conclua a compra na loja…'.tr,
-                style: TextStyle(color: Colors.grey.shade600),
+                style: TextStyle(color: context.tema.pedra600),
               )
             else
               ...items.map(_itemRow),
@@ -1707,7 +1708,7 @@ class _PurchaseV2CardState extends State<_PurchaseV2Card> {
                   Expanded(
                     child: Text(
                       'Crédito por items indisponíveis'.tr,
-                      style: TextStyle(color: Colors.grey.shade700),
+                      style: TextStyle(color: context.tema.pedra700),
                     ),
                   ),
                   Text(
@@ -1723,7 +1724,7 @@ class _PurchaseV2CardState extends State<_PurchaseV2Card> {
               const SizedBox(height: 4),
               Text(
                 'Foi adicionado ao seu saldo livre (Carteira).'.tr,
-                style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                style: TextStyle(fontSize: 12, color: context.tema.pedra600),
               ),
             ],
             if (_receipt != null) ...[
@@ -1734,12 +1735,12 @@ class _PurchaseV2CardState extends State<_PurchaseV2Card> {
               Row(
                 children: [
                   Icon(Icons.shopping_basket,
-                      size: 18, color: Colors.grey.shade700),
+                      size: 18, color: context.tema.pedra700),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
                       'Soma dos itens'.tr,
-                      style: TextStyle(color: Colors.grey.shade700),
+                      style: TextStyle(color: context.tema.pedra700),
                     ),
                   ),
                   Text(
@@ -1796,7 +1797,7 @@ class _PurchaseV2CardState extends State<_PurchaseV2Card> {
                     style: TextStyle(
                       fontSize: 13,
                       color: status == 'unavailable'
-                          ? Colors.grey.shade700
+                          ? context.tema.pedra700
                           : color,
                     ),
                   ),
@@ -1807,7 +1808,7 @@ class _PurchaseV2CardState extends State<_PurchaseV2Card> {
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             decoration: BoxDecoration(
               color: color.withValues(alpha: 0.15),
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(context.tema.raioMd),
             ),
             child: Text(
               label,

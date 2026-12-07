@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../config/app_colors.dart';
 import '../../config/app_spacing.dart';
+import '../../config/bora_tema.dart';
 import '../../widgets/bora/bora_screen_app_bar.dart';
 import '_admin_rpc_errors.dart';
 import '../../utils/hora_lisboa_ext.dart';
@@ -279,10 +280,10 @@ class _StuckCard extends StatelessWidget {
     final tokensConsumed = data['tokens_consumed_at'] != null;
 
     final (label, color) = switch (payStatus) {
-      'requires_action' => ('Esperando o cliente confirmar', AppColors.accent),
-      'processing' => ('Liquidando no banco', AppColors.accent),
+      'requires_action' => ('Esperando o cliente confirmar', context.tema.nota),
+      'processing' => ('Liquidando no banco', context.tema.nota),
       'requires_payment_method' => ('Pagamento falhou', AppColors.error),
-      'requires_confirmation' => ('Por confirmar', AppColors.accent),
+      'requires_confirmation' => ('Por confirmar', context.tema.nota),
       _ => (payStatus, AppColors.textSubtle),
     };
 

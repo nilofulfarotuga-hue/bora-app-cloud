@@ -19,6 +19,7 @@ import 'package:provider/provider.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
 
 import '../../../config/app_colors.dart';
+import '../../../config/bora_tema.dart';
 import '../../../l10n/tr.dart';
 import '../../../services/assistant_service.dart';
 import '../../../stores/cart_store.dart';
@@ -591,13 +592,13 @@ class _AssistantChatScreenState extends State<AssistantChatScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: AppBar(
-        backgroundColor: AppColors.primary,
+        backgroundColor: context.tema.barraTopo,
         elevation: 0,
-        foregroundColor: Colors.white,
-        iconTheme: const IconThemeData(color: Colors.white),
-        actionsIconTheme: const IconThemeData(color: Colors.white),
+        foregroundColor: context.tema.sobreBarraTopo,
+        iconTheme: IconThemeData(color: context.tema.sobreBarraTopo),
+        actionsIconTheme: IconThemeData(color: context.tema.sobreBarraTopo),
         flexibleSpace: const DecoratedBox(
           decoration: BoxDecoration(gradient: AppColors.headerGradient),
         ),
@@ -613,7 +614,7 @@ class _AssistantChatScreenState extends State<AssistantChatScreen>
                 const Icon(Icons.auto_awesome, size: 20),
               const SizedBox(width: 8),
               Text(amigo ? 'Amigo Bora'.tr : 'Bora Assistente'.tr,
-                  style: const TextStyle(color: Colors.white)),
+                  style: TextStyle(color: context.tema.sobreBarraTopo)),
             ],
           ),
         ),
@@ -628,7 +629,7 @@ class _AssistantChatScreenState extends State<AssistantChatScreen>
           preferredSize: const Size.fromHeight(26),
           child: Container(
             width: double.infinity,
-            color: AppColors.primaryWash,
+            color: context.tema.marcaLavada,
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
             child: Text(
               _textoEstado(),
@@ -646,13 +647,13 @@ class _AssistantChatScreenState extends State<AssistantChatScreen>
               padding: const EdgeInsets.all(12),
               child: Row(
                 children: [
-                  const Icon(Icons.info_outline,
-                      size: 18, color: AppColors.accentDark),
+                  Icon(Icons.info_outline,
+                      size: 18, color: context.tema.notaForte),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(_banner!,
-                        style: const TextStyle(
-                            fontSize: 13, color: AppColors.textPrimary)),
+                        style: TextStyle(
+                            fontSize: 13, color: context.tema.texto)),
                   ),
                 ],
               ),
@@ -739,9 +740,9 @@ class _BalaoUtilizador extends StatelessWidget {
       child: Container(
         margin: const EdgeInsets.only(bottom: 10, left: 48),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        decoration: const BoxDecoration(
-          color: AppColors.primary,
-          borderRadius: BorderRadius.only(
+        decoration: BoxDecoration(
+          color: context.tema.marca,
+          borderRadius: const BorderRadius.only(
             topLeft: Radius.circular(16),
             topRight: Radius.circular(16),
             bottomLeft: Radius.circular(16),
@@ -777,7 +778,7 @@ class _BalaoUtilizador extends StatelessWidget {
                       onTap: () => BoraFotoEcraInteiro.abrir(context,
                           imagem: MemoryImage(b)),
                       child: ClipRRect(
-                        borderRadius: BorderRadius.circular(8),
+                        borderRadius: BorderRadius.circular(context.tema.raioSm),
                         child: Image.memory(b,
                             width: 84, height: 84, fit: BoxFit.cover),
                       ),
@@ -804,7 +805,7 @@ class _BalaoUtilizador extends StatelessWidget {
               if (imagens.isNotEmpty || (url != null && url.isNotEmpty))
                 const SizedBox(height: 6),
               Text(msg.texto,
-                  style: const TextStyle(color: Colors.white, fontSize: 15)),
+                  style: TextStyle(color: context.tema.sobreMarca, fontSize: 15)),
             ],
           ],
         ),
@@ -829,14 +830,14 @@ class BalaoEquipaBora extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: 12, right: 48),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: BoxDecoration(
-          color: AppColors.primaryLight,
+          color: context.tema.marcaSuave,
           borderRadius: const BorderRadius.only(
             topLeft: Radius.circular(4),
             topRight: Radius.circular(16),
             bottomLeft: Radius.circular(16),
             bottomRight: Radius.circular(16),
           ),
-          border: Border.all(color: AppColors.primary),
+          border: Border.all(color: context.tema.marca),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -860,8 +861,8 @@ class BalaoEquipaBora extends StatelessWidget {
             ),
             const SizedBox(height: 4),
             Text(texto,
-                style: const TextStyle(
-                    fontSize: 15, color: AppColors.textPrimary, height: 1.35)),
+                style: TextStyle(
+                    fontSize: 15, color: context.tema.texto, height: 1.35)),
           ],
         ),
       ),
@@ -887,9 +888,9 @@ class NotaEquipaAcompanha extends StatelessWidget {
           key: const Key('nota-equipa-acompanha'),
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           decoration: BoxDecoration(
-            color: AppColors.primaryWash,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: AppColors.divider),
+            color: context.tema.marcaLavada,
+            borderRadius: BorderRadius.circular(context.tema.raioMd),
+            border: Border.all(color: context.tema.divisor),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -941,18 +942,18 @@ class _BalaoAssistente extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               decoration: BoxDecoration(
-                color: AppColors.surface,
+                color: context.tema.superficie,
                 borderRadius: const BorderRadius.only(
                   topLeft: Radius.circular(4),
                   topRight: Radius.circular(16),
                   bottomLeft: Radius.circular(16),
                   bottomRight: Radius.circular(16),
                 ),
-                border: Border.all(color: AppColors.divider),
+                border: Border.all(color: context.tema.divisor),
               ),
               child: Text(r.texto,
-                  style: const TextStyle(
-                      fontSize: 15, color: AppColors.textPrimary, height: 1.35)),
+                  style: TextStyle(
+                      fontSize: 15, color: context.tema.texto, height: 1.35)),
             ),
           AssistantCartoesDaResposta(
             reply: r,
@@ -978,16 +979,16 @@ class _APensar extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 12),
       child: Row(
         children: [
-          const SizedBox(
+          SizedBox(
             width: 16,
             height: 16,
             child: CircularProgressIndicator(
-                strokeWidth: 2, color: AppColors.primary),
+                strokeWidth: 2, color: context.tema.marca),
           ),
           const SizedBox(width: 10),
           Text('a pensar…'.tr,
-              style: const TextStyle(
-                  color: AppColors.textSecondary,
+              style: TextStyle(
+                  color: context.tema.textoSecundario,
                   fontStyle: FontStyle.italic)),
         ],
       ),
@@ -1019,7 +1020,7 @@ class _Composer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: AppColors.surface,
+      color: context.tema.superficie,
       elevation: 6,
       child: SafeArea(
         top: false,
@@ -1039,7 +1040,7 @@ class _Composer extends StatelessWidget {
                   tooltip: aOuvir ? 'Parar'.tr : 'Ditar por voz'.tr,
                   onPressed: aPensar ? null : onVoz,
                   icon: Icon(aOuvir ? Icons.mic : Icons.mic_none),
-                  color: aOuvir ? AppColors.error : AppColors.primaryDark,
+                  color: aOuvir ? context.tema.erro : AppColors.primaryDark,
                 ),
               Expanded(
                 child: TextField(
@@ -1056,7 +1057,7 @@ class _Composer extends StatelessWidget {
                         : 'Escreve a tua lista…'.tr,
                     isDense: true,
                     filled: true,
-                    fillColor: AppColors.background,
+                    fillColor: context.tema.fundo,
                     contentPadding: const EdgeInsets.symmetric(
                         horizontal: 14, vertical: 10),
                     border: OutlineInputBorder(
@@ -1071,8 +1072,8 @@ class _Composer extends StatelessWidget {
                 tooltip: 'Enviar'.tr,
                 onPressed: aPensar ? null : onEnviar,
                 style: IconButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  foregroundColor: Colors.white,
+                  backgroundColor: context.tema.acao,
+                  foregroundColor: context.tema.sobreAcao,
                 ),
                 icon: const Icon(Icons.send),
               ),

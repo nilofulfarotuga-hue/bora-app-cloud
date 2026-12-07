@@ -10,7 +10,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../config/app_colors.dart';
+import '../../config/bora_tema.dart';
 import '../../config/app_spacing.dart';
 import '../../l10n/tr.dart';
 import '../../services/assistant_service.dart';
@@ -132,8 +132,8 @@ class _ReceitaDoDiaScreenState extends State<ReceitaDoDiaScreen> {
                 if (faltam.isNotEmpty) ...[
                   const SizedBox(height: 8),
                   Text('Não há: {0}.'.trArgs([faltam]),
-                      style: const TextStyle(
-                          fontSize: 13, color: AppColors.textSecondary)),
+                      style: TextStyle(
+                          fontSize: 13, color: context.tema.textoSecundario)),
                 ],
               ],
             ),
@@ -166,7 +166,7 @@ class _ReceitaDoDiaScreenState extends State<ReceitaDoDiaScreen> {
   Widget build(BuildContext context) {
     final r = _hoje.receita;
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: BoraScreenAppBar(title: 'Receita do dia'.tr),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(
@@ -181,7 +181,7 @@ class _ReceitaDoDiaScreenState extends State<ReceitaDoDiaScreen> {
                   imageUrl: r.fotoUrl!,
                   fit: BoxFit.cover,
                   errorWidget: (_, __, ___) =>
-                      const ColoredBox(color: AppColors.primaryWash),
+                      ColoredBox(color: context.tema.marcaLavada),
                 ),
               ),
             ),
@@ -189,17 +189,17 @@ class _ReceitaDoDiaScreenState extends State<ReceitaDoDiaScreen> {
           ],
           Text(
             r.titulo,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 22,
               fontWeight: FontWeight.w800,
-              color: AppColors.textPrimary,
+              color: context.tema.texto,
             ),
           ),
           if (r.resumo.isNotEmpty) ...[
             const SizedBox(height: 4),
             Text(r.resumo,
-                style: const TextStyle(
-                    fontSize: 14, color: AppColors.textSecondary)),
+                style: TextStyle(
+                    fontSize: 14, color: context.tema.textoSecundario)),
           ],
           const SizedBox(height: Spacing.sm),
           Wrap(
@@ -225,10 +225,10 @@ class _ReceitaDoDiaScreenState extends State<ReceitaDoDiaScreen> {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Padding(
-                    padding: EdgeInsets.only(top: 2),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
                     child: Icon(Icons.check_circle_outline,
-                        size: 18, color: AppColors.primary),
+                        size: 18, color: context.tema.marcaTexto),
                   ),
                   const SizedBox(width: Spacing.sm),
                   Expanded(
@@ -251,13 +251,13 @@ class _ReceitaDoDiaScreenState extends State<ReceitaDoDiaScreen> {
                 children: [
                   CircleAvatar(
                     radius: 12,
-                    backgroundColor: AppColors.primaryWash,
+                    backgroundColor: context.tema.marcaLavada,
                     child: Text(
                       '${n + 1}',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w800,
-                        color: AppColors.primary,
+                        color: context.tema.marcaTexto,
                       ),
                     ),
                   ),
@@ -273,9 +273,9 @@ class _ReceitaDoDiaScreenState extends State<ReceitaDoDiaScreen> {
             const SizedBox(height: Spacing.md),
             Container(
               decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppColors.divider),
+                color: context.tema.superficie,
+                borderRadius: BorderRadius.circular(context.tema.raioMd),
+                border: Border.all(color: context.tema.divisor),
               ),
               // 03/11/2026: camada Material própria para o toque do ListTile
               // (o Flutter 3.47 avisa quando a caixa com cor o tapa).
@@ -309,18 +309,18 @@ class _ReceitaDoDiaScreenState extends State<ReceitaDoDiaScreen> {
           child: ElevatedButton.icon(
             key: const Key('receita_por_no_carrinho'),
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.accent,
-              foregroundColor: Colors.white,
+              backgroundColor: context.tema.destaque,
+              foregroundColor: context.tema.sobreDestaque,
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14)),
             ),
             onPressed: _aMontar ? null : _porNoCarrinho,
             icon: _aMontar
-                ? const SizedBox(
+                ? SizedBox(
                     width: 18,
                     height: 18,
                     child: CircularProgressIndicator(
-                        strokeWidth: 2, color: Colors.white),
+                        strokeWidth: 2, color: context.tema.sobreDestaque),
                   )
                 : const Icon(Icons.shopping_cart_outlined),
             label: Text(
@@ -342,10 +342,10 @@ class _Titulo extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Text(
         texto,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 17,
           fontWeight: FontWeight.w800,
-          color: AppColors.textPrimary,
+          color: context.tema.texto,
         ),
       );
 }
@@ -359,17 +359,17 @@ class _Etiqueta extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
-          color: AppColors.surface2,
+          color: context.tema.superficie2,
           borderRadius: BorderRadius.circular(Radii.pill),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icone, size: 16, color: AppColors.textSecondary),
+            Icon(icone, size: 16, color: context.tema.textoSecundario),
             const SizedBox(width: 4),
             Text(texto,
-                style: const TextStyle(
-                    fontSize: 13, color: AppColors.textSecondary)),
+                style: TextStyle(
+                    fontSize: 13, color: context.tema.textoSecundario)),
           ],
         ),
       );

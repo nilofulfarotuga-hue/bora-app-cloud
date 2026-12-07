@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../../config/app_colors.dart';
 import '../../../config/app_spacing.dart';
+import '../../../config/bora_tema.dart';
 import '../../../models/tvde_fare_view.dart';
 import '../../../models/tvde_ride.dart';
 import '../../../stores/tvde_store.dart';
@@ -116,14 +117,14 @@ class _RideTileState extends State<_RideTile> {
     return Container(
       padding: const EdgeInsets.all(Spacing.md),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(Radii.md + 2),
-        border: Border.all(color: AppColors.divider),
+        color: context.tema.superficie,
+        borderRadius: BorderRadius.circular(context.tema.raioMd + 2),
+        border: Border.all(color: context.tema.divisor),
       ),
       child: Row(
         children: [
           CircleAvatar(
-            backgroundColor: AppColors.primaryWash,
+            backgroundColor: context.tema.marcaLavada,
             child: Icon(
               ride.isFinished
                   ? Icons.check
@@ -132,7 +133,7 @@ class _RideTileState extends State<_RideTile> {
                       : (ride.isEncomenda
                           ? Icons.inventory_2_outlined
                           : Icons.directions_car)),
-              color: AppColors.primary,
+              color: context.tema.marcaTexto,
               size: 20,
             ),
           ),
@@ -154,14 +155,14 @@ class _RideTileState extends State<_RideTile> {
                   '${ride.originLabel ?? 'Recolha'} → ${ride.destLabel ?? 'Destino'}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontWeight: FontWeight.w600,
-                      color: AppColors.textPrimary),
+                      color: context.tema.texto),
                 ),
                 const SizedBox(height: 2),
                 Text('$date · ${ride.statusLabel}',
-                    style: const TextStyle(
-                        fontSize: 12, color: AppColors.textSubtle)),
+                    style: TextStyle(
+                        fontSize: 12, color: context.tema.textoSuave)),
                 // [22/09] A marca de pago fica no histórico: quem paga tem de
                 // poder voltar atrás e ver que pagou, e em quê.
                 if (ReciboPago.vale(ride)) ...[
@@ -175,14 +176,14 @@ class _RideTileState extends State<_RideTile> {
                     child: Padding(
                       padding: const EdgeInsets.only(top: 4),
                       child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        const Icon(Icons.receipt_long_outlined,
-                            size: 14, color: AppColors.primary),
+                        Icon(Icons.receipt_long_outlined,
+                            size: 14, color: context.tema.marcaTexto),
                         const SizedBox(width: 4),
                         Text('Recibo'.tr,
-                            style: const TextStyle(
+                            style: TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w600,
-                                color: AppColors.primary)),
+                                color: context.tema.marcaTexto)),
                       ]),
                     ),
                   ),
@@ -190,8 +191,8 @@ class _RideTileState extends State<_RideTile> {
             ),
           ),
           Text(valorNoHistorico(ride, packageCents: packageCents),
-              style: const TextStyle(
-                  fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+              style: TextStyle(
+                  fontWeight: FontWeight.w700, color: context.tema.texto)),
         ],
       ),
     );
@@ -206,10 +207,10 @@ class _Empty extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.history, size: 56, color: AppColors.textSubtle),
+          Icon(Icons.history, size: 56, color: context.tema.textoSuave),
           const SizedBox(height: Spacing.md),
           Text('Ainda não tens corridas.'.tr,
-              style: const TextStyle(color: AppColors.textSecondary)),
+              style: TextStyle(color: context.tema.textoSecundario)),
         ],
       ),
     );
@@ -227,11 +228,11 @@ class _Erro extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.wifi_off, size: 56, color: AppColors.textSubtle),
+            Icon(Icons.wifi_off, size: 56, color: context.tema.textoSuave),
             const SizedBox(height: Spacing.md),
             Text('Não foi possível carregar as tuas corridas.'.tr,
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: AppColors.textSecondary)),
+                style: TextStyle(color: context.tema.textoSecundario)),
             const SizedBox(height: Spacing.md),
             OutlinedButton(
               onPressed: onRetry,

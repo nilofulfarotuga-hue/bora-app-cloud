@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
-import '../../../config/app_colors.dart';
+import '../../../config/bora_tema.dart';
 import '../../../config/app_spacing.dart';
 import '../../../l10n/tr.dart';
 import '../../../models/casa_models.dart';
@@ -29,10 +29,10 @@ class CasaTituloSecao extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: Spacing.sm),
       child: Text(
         texto,
-        style: const TextStyle(
+        style: TextStyle(
           fontWeight: FontWeight.w700,
           fontSize: 15,
-          color: AppColors.textPrimary,
+          color: context.tema.texto,
         ),
       ),
     );
@@ -60,10 +60,10 @@ class CasaCartao extends StatelessWidget {
       width: double.infinity,
       padding: padding,
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(Radii.lg),
+        color: context.tema.superficie,
+        borderRadius: BorderRadius.circular(context.tema.raioLg),
         border: Border.all(
-          color: destacado ? AppColors.primary : AppColors.divider,
+          color: destacado ? context.tema.marca : context.tema.divisor,
           width: destacado ? 2 : 1,
         ),
       ),
@@ -71,7 +71,7 @@ class CasaCartao extends StatelessWidget {
     );
     if (onTap == null) return caixa;
     return InkWell(
-      borderRadius: BorderRadius.circular(Radii.lg),
+      borderRadius: BorderRadius.circular(context.tema.raioLg),
       onTap: onTap,
       child: caixa,
     );
@@ -106,21 +106,21 @@ class CasaOpcaoPagamento extends StatelessWidget {
     final ativo = metodo.disponivel;
     final marcado = selecionado && ativo;
     final cor = ativo
-        ? (marcado ? AppColors.primary : AppColors.textSecondary)
-        : AppColors.textSubtle;
+        ? (marcado ? context.tema.marcaTexto : context.tema.textoSecundario)
+        : context.tema.textoSuave;
     return Padding(
       padding: const EdgeInsets.only(bottom: Spacing.sm),
       child: InkWell(
         key: ValueKey('casa_pagamento_${metodo.codigo}'),
-        borderRadius: BorderRadius.circular(Radii.md),
+        borderRadius: BorderRadius.circular(context.tema.raioMd),
         onTap: ativo ? onTap : onTapIndisponivel,
         child: Container(
           padding: const EdgeInsets.all(Spacing.md),
           decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(Radii.md),
+            color: context.tema.superficie,
+            borderRadius: BorderRadius.circular(context.tema.raioMd),
             border: Border.all(
-              color: marcado ? AppColors.primary : AppColors.divider,
+              color: marcado ? context.tema.marca : context.tema.divisor,
               width: marcado ? 2 : 1,
             ),
           ),
@@ -132,13 +132,13 @@ class CasaOpcaoPagamento extends StatelessWidget {
                 child: Text(
                   metodo.rotulo,
                   style: TextStyle(
-                    color: ativo ? AppColors.textPrimary : AppColors.textSubtle,
+                    color: ativo ? context.tema.texto : context.tema.textoSuave,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
               if (marcado)
-                const Icon(Icons.check_circle, color: AppColors.primary),
+                Icon(Icons.check_circle, color: context.tema.marcaTexto),
             ],
           ),
         ),
@@ -203,8 +203,8 @@ class _CasaEscolhaPagamentoState extends State<CasaEscolhaPagamento> {
             padding: const EdgeInsets.only(top: Spacing.xs),
             child: Text(
               explicacaoDinheiro,
-              style: const TextStyle(
-                  color: AppColors.textSecondary, fontSize: 13),
+              style: TextStyle(
+                  color: context.tema.textoSecundario, fontSize: 13),
             ),
           ),
         if (porque != null)
@@ -213,8 +213,8 @@ class _CasaEscolhaPagamentoState extends State<CasaEscolhaPagamento> {
             child: Text(
               porque,
               key: const Key('casa_pagamento_porque'),
-              style: const TextStyle(
-                  color: AppColors.textPrimary,
+              style: TextStyle(
+                  color: context.tema.texto,
                   fontSize: 13,
                   fontWeight: FontWeight.w600),
             ),
@@ -280,7 +280,7 @@ class _CasaFotoPrivadaState extends State<CasaFotoPrivada> {
     if (url == null) {
       conteudo = Center(
         child: _tentou
-            ? const Icon(Icons.image_outlined, color: AppColors.textSubtle)
+            ? Icon(Icons.image_outlined, color: context.tema.textoSuave)
             : const SizedBox(
                 width: 18,
                 height: 18,
@@ -293,23 +293,23 @@ class _CasaFotoPrivadaState extends State<CasaFotoPrivada> {
         width: t,
         height: t,
         fit: BoxFit.cover,
-        errorBuilder: (_, __, ___) => const Center(
-          child: Icon(Icons.broken_image_outlined, color: AppColors.textSubtle),
+        errorBuilder: (_, __, ___) => Center(
+          child: Icon(Icons.broken_image_outlined, color: context.tema.textoSuave),
         ),
       );
     }
     return InkWell(
-      borderRadius: BorderRadius.circular(Radii.md),
+      borderRadius: BorderRadius.circular(context.tema.raioMd),
       onTap: url == null
           ? null
           : () => BoraFotoEcraInteiro.abrir(context,
               urlOrPath: url, titulo: widget.titulo),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(Radii.md),
+        borderRadius: BorderRadius.circular(context.tema.raioMd),
         child: Container(
           width: t,
           height: t,
-          color: AppColors.surface2,
+          color: context.tema.superficie2,
           child: conteudo,
         ),
       ),
@@ -338,8 +338,8 @@ class CasaFilaDeFotos extends StatelessWidget {
         children: [
           Text(
             titulo,
-            style: const TextStyle(
-              color: AppColors.textSecondary,
+            style: TextStyle(
+              color: context.tema.textoSecundario,
               fontWeight: FontWeight.w600,
               fontSize: 13,
             ),
@@ -384,11 +384,11 @@ class CasaResumoProfissional extends StatelessWidget {
           children: [
             CircleAvatar(
               radius: 22,
-              backgroundColor: AppColors.primaryWash,
+              backgroundColor: context.tema.marcaLavada,
               backgroundImage:
                   p.photoUrl.isNotEmpty ? NetworkImage(p.photoUrl) : null,
               child: p.photoUrl.isEmpty
-                  ? const Icon(Icons.person, color: AppColors.primary)
+                  ? Icon(Icons.person, color: context.tema.marcaTexto)
                   : null,
             ),
             const SizedBox(width: Spacing.md),
@@ -399,15 +399,15 @@ class CasaResumoProfissional extends StatelessWidget {
                   Text(
                     p.nome.isEmpty ? 'Profissional'.tr : p.nome,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.w700,
-                      color: AppColors.textPrimary,
+                      color: context.tema.texto,
                     ),
                   ),
                   Text(
                     linha,
-                    style: const TextStyle(
-                        color: AppColors.textSecondary, fontSize: 12),
+                    style: TextStyle(
+                        color: context.tema.textoSecundario, fontSize: 12),
                   ),
                 ],
               ),
@@ -425,19 +425,19 @@ class CasaResumoProfissional extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(
                       horizontal: Spacing.sm, vertical: 3),
                   decoration: BoxDecoration(
-                    color: AppColors.primaryWash,
+                    color: context.tema.marcaLavada,
                     borderRadius: BorderRadius.circular(Radii.pill),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.verified,
-                          size: 13, color: AppColors.primary),
+                      Icon(Icons.verified,
+                          size: 13, color: context.tema.marcaTexto),
                       const SizedBox(width: 4),
                       Text(
                         casaSeloTr(s),
-                        style: const TextStyle(
-                          color: AppColors.primary,
+                        style: TextStyle(
+                          color: context.tema.marcaTexto,
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
                         ),
@@ -467,12 +467,12 @@ class CasaAvisoMaterial extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.construction_rounded, color: AppColors.primary),
+          Icon(Icons.construction_rounded, color: context.tema.marcaTexto),
           const SizedBox(width: Spacing.md),
           Expanded(
             child: Text(
               'O profissional leva só as ferramentas. O material (peças, parafusos, suportes, silicone) é teu: tem tudo em casa antes da hora marcada.'.tr,
-              style: const TextStyle(color: AppColors.textPrimary),
+              style: TextStyle(color: context.tema.texto),
             ),
           ),
         ],
@@ -499,7 +499,7 @@ class CasaLinhaResumo extends StatelessWidget {
           Expanded(
             flex: 2,
             child: Text(rotulo,
-                style: const TextStyle(color: AppColors.textSecondary)),
+                style: TextStyle(color: context.tema.textoSecundario)),
           ),
           const SizedBox(width: Spacing.sm),
           Expanded(
@@ -508,7 +508,7 @@ class CasaLinhaResumo extends StatelessWidget {
               valor,
               textAlign: TextAlign.right,
               style: TextStyle(
-                color: AppColors.textPrimary,
+                color: context.tema.texto,
                 fontWeight: forte ? FontWeight.w800 : FontWeight.w600,
                 fontSize: forte ? 16 : 14,
               ),

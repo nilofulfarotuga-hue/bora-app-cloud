@@ -22,7 +22,7 @@ import '../utils/safe_image_picker.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
 
-import '../config/app_colors.dart';
+import '../config/bora_tema.dart';
 import '../services/limite_dinheiro_service.dart';
 import '../services/favor_definicoes.dart';
 import '../utils/favor_passos.dart'
@@ -524,11 +524,11 @@ class _ErrandFormScreenState extends State<ErrandFormScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: AppBar(
         title: Text('Pedir um favor'.tr),
-        backgroundColor: AppColors.primary,
-        foregroundColor: AppColors.textOnPrimary,
+        backgroundColor: context.tema.barraTopo,
+        foregroundColor: context.tema.sobreBarraTopo,
       ),
       body: SafeArea(
         child: Column(
@@ -869,23 +869,23 @@ class _AvisoPellets extends StatelessWidget {
       key: const ValueKey('aviso-pellets'),
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: acima ? AppColors.error.withValues(alpha: 0.08) : AppColors.primaryWash,
+        color: acima ? context.tema.erro.withValues(alpha: 0.08) : context.tema.marcaLavada,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: acima ? AppColors.error : AppColors.divider),
+        border: Border.all(color: acima ? context.tema.erro : context.tema.divisor),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Icon(acima ? Icons.error_outline : Icons.info_outline,
               size: 18,
-              color: acima ? AppColors.error : AppColors.textSecondary),
+              color: acima ? context.tema.erro : context.tema.textoSecundario),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               '$texto$pediste',
               style: TextStyle(
                   fontSize: 13,
-                  color: acima ? AppColors.error : AppColors.textPrimary),
+                  color: acima ? context.tema.erro : context.tema.texto),
             ),
           ),
         ],
@@ -1012,9 +1012,9 @@ class _StepWhat extends StatelessWidget {
         Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: AppColors.primaryWash,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: AppColors.divider),
+            color: context.tema.marcaLavada,
+            borderRadius: BorderRadius.circular(context.tema.raioMd),
+            border: Border.all(color: context.tema.divisor),
           ),
           child: Text(
             // 08/10: a receita não obriga a passar em casa — basta a foto.
@@ -1030,7 +1030,7 @@ class _StepWhat extends StatelessWidget {
         const SizedBox(height: 4),
         Text(
           'Ex.: comprar algo na loja — o estafeta adianta e tu pagas o talão.'.tr,
-          style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+          style: TextStyle(fontSize: 12, color: context.tema.textoSecundario),
         ),
         const SizedBox(height: 8),
         Wrap(
@@ -1064,7 +1064,7 @@ class _StepWhat extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             'É só uma estimativa — pagas o valor exato do talão.'.tr,
-            style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+            style: TextStyle(fontSize: 12, color: context.tema.textoSecundario),
           ),
         ],
       ],
@@ -1108,7 +1108,7 @@ class _RequestPhoto extends StatelessWidget {
         Expanded(
           child: Text(
             uploading ? 'A enviar foto…' : 'Foto adicionada ✓',
-            style: const TextStyle(color: AppColors.textSecondary),
+            style: TextStyle(color: context.tema.textoSecundario),
           ),
         ),
         if (uploading)
@@ -1228,13 +1228,13 @@ class _StepWhere extends StatelessWidget {
                 FavorDefinicoes.adiantamentoMaxTexto,
                 FavorDefinicoes.paragemCasaTexto,
               ]),
-              style: const TextStyle(
-                  fontSize: 12, color: AppColors.textSecondary),
+              style: TextStyle(
+                  fontSize: 12, color: context.tema.textoSecundario),
             ),
           ),
         if (homeStop) ...[
           const SizedBox(height: 8),
-          Text('Motivo:'.tr, style: const TextStyle(color: AppColors.textSecondary)),
+          Text('Motivo:'.tr, style: TextStyle(color: context.tema.textoSecundario)),
           const SizedBox(height: 4),
           Wrap(
             spacing: 8,
@@ -1264,18 +1264,18 @@ class _StepWhere extends StatelessWidget {
           if (homeConfirmed)
             Row(
               children: [
-                const Icon(Icons.check_circle,
-                    color: AppColors.primary, size: 18),
+                Icon(Icons.check_circle,
+                    color: context.tema.marcaTexto, size: 18),
                 const SizedBox(width: 6),
                 Text('Morada da paragem definida'.tr,
-                    style: const TextStyle(
-                        fontSize: 12, color: AppColors.textSecondary)),
+                    style: TextStyle(
+                        fontSize: 12, color: context.tema.textoSecundario)),
               ],
             ),
         ],
         if (geoError != null) ...[
           const SizedBox(height: 12),
-          Text(geoError!, style: const TextStyle(color: AppColors.error)),
+          Text(geoError!, style: TextStyle(color: context.tema.erro)),
         ],
       ],
     );
@@ -1362,21 +1362,21 @@ class _AvisoAprovacaoPreco extends StatelessWidget {
       key: const ValueKey('aviso-aprovacao-preco-favor'),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppColors.primaryWash,
+        color: context.tema.marcaLavada,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: AppColors.divider),
+        border: Border.all(color: context.tema.divisor),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.phone_android, size: 18, color: AppColors.primary),
+          Icon(Icons.phone_android, size: 18, color: context.tema.marcaTexto),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               'Fica atento ao telemóvel: se o preço na loja for diferente, o estafeta vai pedir a tua aprovação e tens 3 minutos para responder.'
                   .tr,
-              style: const TextStyle(
-                  fontSize: 13, height: 1.35, color: AppColors.textPrimary),
+              style: TextStyle(
+                  fontSize: 13, height: 1.35, color: context.tema.texto),
             ),
           ),
         ],
@@ -1406,14 +1406,14 @@ class _SpeedCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(context.tema.raioMd),
       child: Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: selected ? AppColors.primaryWash : AppColors.surface,
-          borderRadius: BorderRadius.circular(12),
+          color: selected ? context.tema.marcaLavada : context.tema.superficie,
+          borderRadius: BorderRadius.circular(context.tema.raioMd),
           border: Border.all(
-            color: selected ? AppColors.primary : AppColors.divider,
+            color: selected ? context.tema.marca : context.tema.divisor,
             width: selected ? 2 : 1,
           ),
         ),
@@ -1427,7 +1427,7 @@ class _SpeedCard extends StatelessWidget {
                       style: const TextStyle(
                           fontSize: 16, fontWeight: FontWeight.w700)),
                   Text(subtitle,
-                      style: const TextStyle(color: AppColors.textSecondary)),
+                      style: TextStyle(color: context.tema.textoSecundario)),
                   const SizedBox(height: 4),
                   Text(tagline, style: const TextStyle(fontSize: 12)),
                 ],
@@ -1458,8 +1458,8 @@ class _Breakdown extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.surface2,
-        borderRadius: BorderRadius.circular(12),
+        color: context.tema.superficie2,
+        borderRadius: BorderRadius.circular(context.tema.raioMd),
       ),
       child: Column(
         children: [
@@ -1477,7 +1477,7 @@ class _Breakdown extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               'O valor da compra ajusta-se ao talão real.'.tr,
-              style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+              style: TextStyle(fontSize: 12, color: context.tema.textoSecundario),
             ),
           ],
         ],
@@ -1496,7 +1496,7 @@ class _Row extends StatelessWidget {
     final style = TextStyle(
       fontSize: strong ? 16 : 14,
       fontWeight: strong ? FontWeight.w800 : FontWeight.w500,
-      color: AppColors.textPrimary,
+      color: context.tema.texto,
     );
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 2),
@@ -1528,7 +1528,7 @@ class _StepHeader extends StatelessWidget {
               margin: EdgeInsets.only(right: i < 2 ? 6 : 0),
               height: 6,
               decoration: BoxDecoration(
-                color: active ? AppColors.primary : AppColors.divider,
+                color: active ? context.tema.marca : context.tema.divisor,
                 borderRadius: BorderRadius.circular(4),
               ),
             ),
@@ -1564,9 +1564,9 @@ class _PriceFooter extends StatelessWidget {
         ? 'desde €6'.tr
         : '${estimateApprox ? "~" : ""}${eur(total)}';
     return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.surface,
-        boxShadow: AppColors.shadowNav,
+      decoration: BoxDecoration(
+        color: context.tema.superficie,
+        boxShadow: context.tema.sombraNav,
       ),
       padding: EdgeInsets.fromLTRB(
           16, 12, 16, 12 + MediaQuery.of(context).padding.bottom),
@@ -1575,7 +1575,7 @@ class _PriceFooter extends StatelessWidget {
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Total'.tr, style: const TextStyle(color: AppColors.textSecondary)),
+              Text('Total'.tr, style: TextStyle(color: context.tema.textoSecundario)),
               Row(children: [
                 Text(priceLabel,
                     style: const TextStyle(
@@ -1599,8 +1599,8 @@ class _PriceFooter extends StatelessWidget {
           ElevatedButton(
             onPressed: onNext,
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primary,
-              foregroundColor: AppColors.textOnPrimary,
+              backgroundColor: context.tema.acao,
+              foregroundColor: context.tema.sobreAcao,
               padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
             ),
             child: Text(nextLabel),
@@ -1623,15 +1623,15 @@ class _AjudaFarmacia extends StatelessWidget {
       key: const Key('ajuda_farmacia'),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppColors.primaryWash,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.primary.withValues(alpha: 0.35)),
+        color: context.tema.marcaLavada,
+        borderRadius: BorderRadius.circular(context.tema.raioMd),
+        border: Border.all(color: context.tema.marca.withValues(alpha: 0.35)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.local_pharmacy_outlined,
-              color: AppColors.primary, size: 22),
+          Icon(Icons.local_pharmacy_outlined,
+              color: context.tema.marcaTexto, size: 22),
           const SizedBox(width: 10),
           Expanded(
             child: Text(

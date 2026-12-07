@@ -8,7 +8,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../config/app_colors.dart';
+import '../../config/bora_tema.dart';
 import '../../l10n/tr.dart';
 import '../../services/checkin_premios_service.dart';
 import '../../stores/cart_store.dart';
@@ -180,7 +180,7 @@ class _CheckinPremioServicoScreenState extends State<CheckinPremioServicoScreen>
     final temLimpeza = widget.vale.opcoes.contains('limpeza');
     final temLavagem = widget.vale.opcoes.contains('lavagem');
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: AppBar(title: Text('O teu prémio dos {0} dias'.trArgs([widget.vale.marco]))),
       body: ListView(
         key: const Key('premio_servico_form'),
@@ -188,7 +188,7 @@ class _CheckinPremioServicoScreenState extends State<CheckinPremioServicoScreen>
         children: [
           Text('Escolhe o teu prémio'.tr, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
           const SizedBox(height: 4),
-          Text('Não pagas nada por este serviço.'.tr, style: const TextStyle(color: AppColors.textSecondary)),
+          Text('Não pagas nada por este serviço.'.tr, style: TextStyle(color: context.tema.textoSecundario)),
           const SizedBox(height: 12),
           if (temLimpeza)
             _Opcao(
@@ -239,14 +239,14 @@ class _CheckinPremioServicoScreenState extends State<CheckinPremioServicoScreen>
           TextField(controller: _notas, decoration: InputDecoration(labelText: 'Notas (opcional)'.tr)),
           if (_erro != null) ...[
             const SizedBox(height: 10),
-            Text(_erro!, key: const Key('premio_servico_erro'), style: TextStyle(color: Colors.red.shade900)),
+            Text(_erro!, key: const Key('premio_servico_erro'), style: TextStyle(color: context.tema.erroForte)),
           ],
           const SizedBox(height: 16),
           FilledButton(
             key: const Key('btn_marcar_premio'),
             onPressed: _aEnviar ? null : _enviar,
             style: FilledButton.styleFrom(
-              backgroundColor: AppColors.primary,
+              backgroundColor: context.tema.acao,
               padding: const EdgeInsets.symmetric(vertical: 14),
             ),
             child: Text(_aEnviar ? 'A marcar…'.tr : 'Marcar o meu prémio'.tr),
@@ -278,13 +278,13 @@ class _Opcao extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 8),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: escolhida ? AppColors.primary : const Color(0xFFE5E7EB), width: escolhida ? 2 : 1),
+        side: BorderSide(color: escolhida ? context.tema.marca : context.tema.divisor, width: escolhida ? 2 : 1),
       ),
       child: ListTile(
         onTap: onTap,
         leading: Icon(
           escolhida ? Icons.check_circle : Icons.circle_outlined,
-          color: escolhida ? AppColors.primary : AppColors.textSubtle,
+          color: escolhida ? context.tema.marcaTexto : context.tema.textoSuave,
         ),
         title: Text(titulo, style: const TextStyle(fontWeight: FontWeight.w700)),
         subtitle: Text(subtitulo),

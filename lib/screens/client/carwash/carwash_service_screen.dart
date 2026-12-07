@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../../config/app_colors.dart';
+import '../../../config/bora_tema.dart';
 import '../../../config/app_spacing.dart';
 import '../../../models/carwash_models.dart';
 import '../../../stores/carwash_store.dart';
@@ -48,11 +48,11 @@ class _CarwashServiceScreenState extends State<CarwashServiceScreen> {
     final ativos = store.activeBookings;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: AppBar(
         title: Text('Lavagem Auto'.tr),
-        backgroundColor: AppColors.primary,
-        foregroundColor: Colors.white,
+        backgroundColor: context.tema.barraTopo,
+        foregroundColor: context.tema.sobreBarraTopo,
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
@@ -67,16 +67,16 @@ class _CarwashServiceScreenState extends State<CarwashServiceScreen> {
                   ],
                   Text(
                     'Vamos buscar o carro e entregamos lavado.'.tr,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.textPrimary,
+                      color: context.tema.texto,
                     ),
                   ),
                   const SizedBox(height: Spacing.xs),
                   Text(
                     'Escolha o serviço. O preço já inclui a recolha e a entrega.'.tr,
-                    style: const TextStyle(color: AppColors.textSecondary),
+                    style: TextStyle(color: context.tema.textoSecundario),
                   ),
                   const SizedBox(height: Spacing.lg),
                   for (final t in store.availableServices)
@@ -99,15 +99,15 @@ class _CarwashServiceScreenState extends State<CarwashServiceScreen> {
                   const SizedBox(height: Spacing.lg),
                   if (store.pastBookings.isNotEmpty) ...[
                     Text('Lavagens anteriores'.tr,
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontWeight: FontWeight.w700,
-                            color: AppColors.textPrimary)),
+                            color: context.tema.texto)),
                     const SizedBox(height: Spacing.sm),
                     for (final b in store.pastBookings.take(5))
                       ListTile(
                         contentPadding: EdgeInsets.zero,
-                        leading: const Icon(Icons.local_car_wash,
-                            color: AppColors.textSubtle),
+                        leading: Icon(Icons.local_car_wash,
+                            color: context.tema.textoSuave),
                         title: Text('${b.serviceType.label} · ${b.plate}'),
                         subtitle: Text(
                           // app-15-11: "12,50 €"
@@ -162,13 +162,13 @@ class _ServicoCard extends StatelessWidget {
         : '${quote!.totalEur.toStringAsFixed(0)} €';
     return InkWell(
       onTap: quote == null ? null : onTap,
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(context.tema.raioLg),
       child: Container(
         padding: const EdgeInsets.all(Spacing.lg),
         decoration: BoxDecoration(
-          color: AppColors.card,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppColors.divider),
+          color: context.tema.superficie,
+          borderRadius: BorderRadius.circular(context.tema.raioLg),
+          border: Border.all(color: context.tema.divisor),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -178,19 +178,19 @@ class _ServicoCard extends StatelessWidget {
                 Expanded(
                   child: Text(
                     type.label,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.w800,
-                      color: AppColors.textPrimary,
+                      color: context.tema.texto,
                     ),
                   ),
                 ),
                 Text(
                   preco,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 22,
                     fontWeight: FontWeight.w800,
-                    color: AppColors.primary,
+                    color: context.tema.marcaTexto,
                   ),
                 ),
               ],
@@ -198,8 +198,8 @@ class _ServicoCard extends StatelessWidget {
             const SizedBox(height: Spacing.sm),
             Text(
               type.description,
-              style: const TextStyle(
-                color: AppColors.textSecondary,
+              style: TextStyle(
+                color: context.tema.textoSecundario,
                 height: 1.35,
               ),
             ),
@@ -207,11 +207,11 @@ class _ServicoCard extends StatelessWidget {
               const SizedBox(height: Spacing.sm),
               Row(
                 children: [
-                  const Icon(Icons.schedule, size: 15, color: AppColors.textSubtle),
+                  Icon(Icons.schedule, size: 15, color: context.tema.textoSuave),
                   const SizedBox(width: 4),
                   Text('cerca de {0} min'.trArgs([quote!.durationMin]),
-                      style: const TextStyle(
-                          fontSize: 12, color: AppColors.textSubtle)),
+                      style: TextStyle(
+                          fontSize: 12, color: context.tema.textoSuave)),
                 ],
               ),
             ],
@@ -236,17 +236,17 @@ class _AtivoCard extends StatelessWidget {
           MaterialPageRoute(builder: (_) => const CarwashTrackingScreen()),
         );
       },
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(context.tema.raioLg),
       child: Container(
         padding: const EdgeInsets.all(Spacing.lg),
         decoration: BoxDecoration(
-          color: AppColors.primaryWash,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppColors.primary.withValues(alpha: 0.35)),
+          color: context.tema.marcaLavada,
+          borderRadius: BorderRadius.circular(context.tema.raioLg),
+          border: Border.all(color: context.tema.marca.withValues(alpha: 0.35)),
         ),
         child: Row(
           children: [
-            const Icon(Icons.local_car_wash, color: AppColors.primary),
+            Icon(Icons.local_car_wash, color: context.tema.marcaTexto),
             const SizedBox(width: Spacing.md),
             Expanded(
               child: Column(
@@ -254,17 +254,17 @@ class _AtivoCard extends StatelessWidget {
                 children: [
                   Text(
                     booking.status.clientLabel,
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontWeight: FontWeight.w800,
-                        color: AppColors.textPrimary),
+                        color: context.tema.texto),
                   ),
                   Text('${booking.serviceType.label} · ${booking.plate}',
-                      style: const TextStyle(
-                          fontSize: 12, color: AppColors.textSecondary)),
+                      style: TextStyle(
+                          fontSize: 12, color: context.tema.textoSecundario)),
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right, color: AppColors.textSubtle),
+            Icon(Icons.chevron_right, color: context.tema.textoSuave),
           ],
         ),
       ),

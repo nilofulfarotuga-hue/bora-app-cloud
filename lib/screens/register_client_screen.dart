@@ -8,6 +8,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../auth/auth_store.dart';
 import '../config/app_colors.dart';
 import '../config/app_spacing.dart';
+import '../config/bora_tema.dart';
 import '../models/convite.dart';
 import '../services/convite_service.dart';
 import '../services/multi_role_signup.dart';
@@ -167,11 +168,11 @@ class _RegisterClientScreenState extends State<RegisterClientScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Scaffold(
-      backgroundColor: AppColors.surface,
+      backgroundColor: context.tema.superficie,
       appBar: AppBar(
         elevation: 0,
-        backgroundColor: AppColors.primary,
-        foregroundColor: Colors.white,
+        backgroundColor: context.tema.barraTopo,
+        foregroundColor: context.tema.sobreBarraTopo,
         flexibleSpace: const DecoratedBox(
           decoration: BoxDecoration(gradient: AppColors.headerGradient),
         ),
@@ -199,7 +200,7 @@ class _RegisterClientScreenState extends State<RegisterClientScreen> {
                 Text(
                   'A tua app de entregas'.tr,
                   style: theme.textTheme.bodySmall
-                      ?.copyWith(color: AppColors.textSubtle),
+                      ?.copyWith(color: context.tema.textoSuave),
                 ),
                 const SizedBox(height: 24),
 
@@ -255,6 +256,9 @@ class _RegisterClientScreenState extends State<RegisterClientScreen> {
                     labelText: 'Palavra-passe'.tr,
                     prefixIcon: const Icon(Icons.lock_outline),
                     suffixIcon: IconButton(
+                      tooltip: _obscurePassword
+                          ? 'Mostrar palavra-passe'.tr
+                          : 'Esconder palavra-passe'.tr,
                       icon: Icon(_obscurePassword
                           ? Icons.visibility_outlined
                           : Icons.visibility_off_outlined),
@@ -274,6 +278,9 @@ class _RegisterClientScreenState extends State<RegisterClientScreen> {
                     labelText: 'Confirmar palavra-passe'.tr,
                     prefixIcon: const Icon(Icons.lock_outline),
                     suffixIcon: IconButton(
+                      tooltip: _obscureConfirm
+                          ? 'Mostrar palavra-passe'.tr
+                          : 'Esconder palavra-passe'.tr,
                       icon: Icon(_obscureConfirm
                           ? Icons.visibility_outlined
                           : Icons.visibility_off_outlined),
@@ -318,14 +325,14 @@ class _RegisterClientScreenState extends State<RegisterClientScreen> {
                       : (v) => setState(() => _acceptedTerms = v ?? false),
                   controlAffinity: ListTileControlAffinity.leading,
                   contentPadding: EdgeInsets.zero,
-                  activeColor: AppColors.accent,
+                  activeColor: context.tema.nota,
                   title: const TermsLinkText(),
                 ),
                 const SizedBox(height: 16),
                 BoraPrimaryButton(
                   label: 'Criar conta'.tr,
                   loading: _isSubmitting,
-                  color: AppColors.primary,
+                  color: context.tema.acao,
                   onPressed: _acceptedTerms ? _submit : null,
                 ),
                 const SizedBox(height: 20),
@@ -336,7 +343,7 @@ class _RegisterClientScreenState extends State<RegisterClientScreen> {
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Text('Já tenho conta?'.tr,
-                        style: TextStyle(color: Colors.grey.shade600)),
+                        style: TextStyle(color: context.tema.pedra600)),
                     TextButton(
                       onPressed: () => widget.voltarAoChamador
                           // Veio do "Entrar ou criar conta": volta a ele.
@@ -348,8 +355,8 @@ class _RegisterClientScreenState extends State<RegisterClientScreen> {
                             ),
                       child: Text(
                         'Iniciar sessão'.tr,
-                        style: const TextStyle(
-                            color: AppColors.accent,
+                        style: TextStyle(
+                            color: context.tema.nota,
                             fontWeight: FontWeight.bold),
                       ),
                     ),

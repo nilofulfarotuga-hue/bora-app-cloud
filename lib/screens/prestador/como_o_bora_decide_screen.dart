@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../config/app_colors.dart';
 import '../../config/app_spacing.dart';
+import '../../config/bora_tema.dart';
 import '../../services/tvde_visibilidade.dart';
 import '../../widgets/bora/bora_screen_app_bar.dart';
 
@@ -328,14 +329,14 @@ class _ComoOBoraDecideScreenState extends State<ComoOBoraDecideScreen> {
 
   @override
   Widget build(BuildContext context) {
-    const corpo = TextStyle(
+    final corpo = TextStyle(
       fontSize: 14,
-      color: AppColors.textPrimary,
+      color: context.tema.texto,
       height: 1.45,
     );
     final comBotao = widget.aoLer != null;
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: const BoraScreenAppBar(title: 'Como o Bora decide'),
       bottomNavigationBar: !comBotao
           ? null
@@ -352,8 +353,8 @@ class _ComoOBoraDecideScreenState extends State<ComoOBoraDecideScreen> {
                         padding: const EdgeInsets.only(bottom: Spacing.sm),
                         child: Text(
                           _erro!,
-                          style: const TextStyle(
-                              color: AppColors.error, fontSize: 13),
+                          style: TextStyle(
+                              color: context.tema.erro, fontSize: 13),
                         ),
                       ),
                     SizedBox(
@@ -362,13 +363,14 @@ class _ComoOBoraDecideScreenState extends State<ComoOBoraDecideScreen> {
                         key: const ValueKey('como-decide-li-e-percebi'),
                         onPressed: _aGravar ? null : _li,
                         style: FilledButton.styleFrom(
-                            backgroundColor: AppColors.primary),
+                            backgroundColor: context.tema.acao),
                         child: _aGravar
-                            ? const SizedBox(
+                            ? SizedBox(
                                 width: 22,
                                 height: 22,
                                 child: CircularProgressIndicator(
-                                    strokeWidth: 2, color: Colors.white))
+                                    strokeWidth: 2,
+                                    color: context.tema.sobreAcao))
                             : const Text(
                                 ComoOBoraDecideScreen.textoBotaoLi,
                                 style: TextStyle(
@@ -386,40 +388,42 @@ class _ComoOBoraDecideScreenState extends State<ComoOBoraDecideScreen> {
           padding: const EdgeInsets.fromLTRB(
               Spacing.lg, Spacing.lg, Spacing.lg, Spacing.xxxl),
           children: [
-            const Text(
+            Text(
               ComoOBoraDecide.titulo,
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w800,
-                color: AppColors.textPrimary,
+                color: context.tema.texto,
                 height: 1.3,
               ),
             ),
             const SizedBox(height: Spacing.sm),
-            const Text(
+            Text(
               ComoOBoraDecide.introducao,
               style: TextStyle(
-                  fontSize: 13, color: AppColors.textSecondary, height: 1.4),
+                  fontSize: 13,
+                  color: context.tema.textoSecundario,
+                  height: 1.4),
             ),
             for (final (titulo, paragrafos) in ComoOBoraDecide.seccoes)
               _secao(titulo, paragrafos, corpo),
             const SizedBox(height: Spacing.xxl),
-            const Divider(color: AppColors.divider),
+            Divider(color: context.tema.divisor),
             const SizedBox(height: Spacing.sm),
-            const Text(
+            Text(
               ComoOBoraDecide.tituloSuspensoes,
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w800,
-                color: AppColors.textPrimary,
+                color: context.tema.texto,
               ),
             ),
             for (final (titulo, paragrafos) in ComoOBoraDecide.suspensoes)
               _secao(titulo, paragrafos, corpo),
             const SizedBox(height: Spacing.lg),
-            const Text(
+            Text(
               ComoOBoraDecide.versao,
-              style: TextStyle(fontSize: 12, color: AppColors.textSubtle),
+              style: TextStyle(fontSize: 12, color: context.tema.textoSuave),
             ),
           ],
         ),
@@ -440,15 +444,16 @@ class LigacaoComoOBoraDecide extends StatelessWidget {
     return Padding(
       padding: margem ?? const EdgeInsets.only(bottom: Spacing.md),
       child: InkWell(
-        borderRadius: BorderRadius.circular(Radii.md),
+        borderRadius: BorderRadius.circular(context.tema.raioMd),
         onTap: () => ComoOBoraDecideScreen.abrir(context),
-        child: const Padding(
-          padding: EdgeInsets.symmetric(vertical: Spacing.sm),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: Spacing.sm),
           child: Row(
             children: [
-              Icon(Icons.policy_outlined, size: 20, color: AppColors.primary),
-              SizedBox(width: Spacing.sm),
-              Expanded(
+              Icon(Icons.policy_outlined,
+                  size: 20, color: context.tema.marcaTexto),
+              const SizedBox(width: Spacing.sm),
+              const Expanded(
                 child: Text(
                   'Como o Bora decide: o que a app faz sozinha e o que é '
                   'sempre decidido por uma pessoa',

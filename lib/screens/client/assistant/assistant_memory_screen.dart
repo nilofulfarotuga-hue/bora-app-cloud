@@ -11,6 +11,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../config/app_colors.dart';
+import '../../../config/bora_tema.dart';
 import '../../../l10n/tr.dart';
 import '../../../services/assistant_service.dart';
 import '../../../widgets/bora/bora_empty_placeholder.dart';
@@ -124,7 +125,7 @@ class _AssistantMemoryScreenState extends State<AssistantMemoryScreen> {
               child: Text('Voltar'.tr)),
           TextButton(
               onPressed: () => Navigator.pop(ctx, true),
-              style: TextButton.styleFrom(foregroundColor: AppColors.error),
+              style: TextButton.styleFrom(foregroundColor: context.tema.erro),
               child: Text('Esquecer tudo'.tr)),
         ],
       ),
@@ -164,7 +165,7 @@ class _AssistantMemoryScreenState extends State<AssistantMemoryScreen> {
     final mostrados = ((s?['savings_shown_cents'] as num?) ?? 0) / 100;
     final reais = ((s?['savings_realized_cents'] as num?) ?? 0) / 100;
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: BoraScreenAppBar(
         title: 'O que o Amigo Bora sabe de mim'.tr,
         actions: [
@@ -199,9 +200,9 @@ class _AssistantMemoryScreenState extends State<AssistantMemoryScreen> {
                       Container(
                         padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
-                          color: AppColors.primaryWash,
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: AppColors.primaryLight),
+                          color: context.tema.marcaLavada,
+                          borderRadius: BorderRadius.circular(context.tema.raioLg),
+                          border: Border.all(color: context.tema.marcaSuave),
                         ),
                         child: Row(
                           children: [
@@ -227,9 +228,9 @@ class _AssistantMemoryScreenState extends State<AssistantMemoryScreen> {
                                       eur(mostrados),
                                       (s?['orders_count'] as num?)?.toInt() ?? 0,
                                     ]),
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                         fontSize: 12,
-                                        color: AppColors.textSecondary),
+                                        color: context.tema.textoSecundario),
                                   ),
                                 ],
                               ),
@@ -241,10 +242,10 @@ class _AssistantMemoryScreenState extends State<AssistantMemoryScreen> {
                       // Amigo Bora: o resumo em frases (sem valores).
                       Text(
                         'O que sei de ti'.tr,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.textPrimary,
+                          color: context.tema.texto,
                         ),
                       ),
                       const SizedBox(height: 6),
@@ -255,8 +256,8 @@ class _AssistantMemoryScreenState extends State<AssistantMemoryScreen> {
                             Text(
                               'Ainda não sei nada de ti. Vou aprendendo com os teus pedidos e com o que me disseres.'
                                   .tr,
-                              style: const TextStyle(
-                                  fontSize: 13, color: AppColors.textSecondary),
+                              style: TextStyle(
+                                  fontSize: 13, color: context.tema.textoSecundario),
                             ),
                           ];
                         }
@@ -267,10 +268,10 @@ class _AssistantMemoryScreenState extends State<AssistantMemoryScreen> {
                               child: Row(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  const Padding(
-                                    padding: EdgeInsets.only(top: 2),
+                                  Padding(
+                                    padding: const EdgeInsets.only(top: 2),
                                     child: Icon(Icons.check_circle_outline,
-                                        size: 16, color: AppColors.primary),
+                                        size: 16, color: context.tema.marcaTexto),
                                   ),
                                   const SizedBox(width: 6),
                                   Expanded(
@@ -298,7 +299,7 @@ class _AssistantMemoryScreenState extends State<AssistantMemoryScreen> {
                           key: const Key('amigo-esquecer-tudo'),
                           onPressed: _apagarTudo,
                           style: TextButton.styleFrom(
-                              foregroundColor: AppColors.error),
+                              foregroundColor: context.tema.erro),
                           icon: const Icon(Icons.delete_sweep_outlined),
                           label: Text('Esquecer tudo'.tr),
                         ),
@@ -306,18 +307,18 @@ class _AssistantMemoryScreenState extends State<AssistantMemoryScreen> {
                       const SizedBox(height: 12),
                       Text(
                         'A minha memória'.tr,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.textPrimary,
+                          color: context.tema.texto,
                         ),
                       ),
                       const SizedBox(height: 4),
                       Text(
                         'O que o assistente aprendeu contigo. Podes apagar o que quiseres.'
                             .tr,
-                        style: const TextStyle(
-                            fontSize: 13, color: AppColors.textSecondary),
+                        style: TextStyle(
+                            fontSize: 13, color: context.tema.textoSecundario),
                       ),
                       const SizedBox(height: 10),
                       if (_memoria.isEmpty)
@@ -345,8 +346,8 @@ class _AssistantMemoryScreenState extends State<AssistantMemoryScreen> {
                               subtitle: Text(valorLegivel(m['value'])),
                               trailing: IconButton(
                                 tooltip: 'Apagar'.tr,
-                                icon: const Icon(Icons.delete_outline,
-                                    color: AppColors.error),
+                                icon: Icon(Icons.delete_outline,
+                                    color: context.tema.erro),
                                 onPressed: () => _apagar(m),
                               ),
                             ),

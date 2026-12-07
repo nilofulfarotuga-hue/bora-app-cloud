@@ -6,7 +6,7 @@ import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../config/ios_launch_flags.dart';
 
-import '../../../config/app_colors.dart';
+import '../../../config/bora_tema.dart';
 import '../../../services/folha_cartao.dart';
 import '../../../services/stripe_contas.dart';
 import '../../../services/payment_service.dart';
@@ -234,7 +234,7 @@ class _ReservationCheckoutScreenState extends State<ReservationCheckoutScreen> {
       messenger.showSnackBar(
         SnackBar(
           content: Text('Reserva pendente! O parceiro confirma em breve.'.tr),
-          backgroundColor: AppColors.primary,
+          backgroundColor: context.tema.sucesso,
         ),
       );
       navigator.popUntil((route) => route.isFirst);
@@ -258,7 +258,7 @@ class _ReservationCheckoutScreenState extends State<ReservationCheckoutScreen> {
           content: Text(
             isCanceled ? 'Pagamento cancelado' : 'Erro no pagamento. Tenta de novo.',
           ),
-          backgroundColor: isCanceled ? AppColors.accent : Colors.red,
+          backgroundColor: isCanceled ? context.tema.nota : context.tema.erroVivo,
         ),
       );
     } catch (e) {
@@ -277,7 +277,7 @@ class _ReservationCheckoutScreenState extends State<ReservationCheckoutScreen> {
       if (!mounted) return;
       final msg = e.toString().replaceFirst('Exception: ', '');
       messenger.showSnackBar(
-        SnackBar(content: Text(msg), backgroundColor: Colors.red),
+        SnackBar(content: Text(msg), backgroundColor: context.tema.erroVivo),
       );
     }
   }
@@ -322,7 +322,7 @@ class _ReservationCheckoutScreenState extends State<ReservationCheckoutScreen> {
         messenger.showSnackBar(
           SnackBar(
             content: Text('Pagamento MBWay não confirmado ou expirou.'.tr),
-            backgroundColor: Colors.red,
+            backgroundColor: context.tema.erroVivo,
           ),
         );
         return;
@@ -344,7 +344,7 @@ class _ReservationCheckoutScreenState extends State<ReservationCheckoutScreen> {
           content: Text(
             'Reserva submetida! O pagamento MB Way está a ser processado.'.tr,
           ),
-          backgroundColor: AppColors.primary,
+          backgroundColor: context.tema.sucesso,
         ),
       );
       navigator.popUntil((route) => route.isFirst);
@@ -352,7 +352,7 @@ class _ReservationCheckoutScreenState extends State<ReservationCheckoutScreen> {
       if (!mounted) return;
       final msg = e.toString().replaceFirst('Exception: ', '');
       messenger.showSnackBar(
-        SnackBar(content: Text(msg), backgroundColor: Colors.red),
+        SnackBar(content: Text(msg), backgroundColor: context.tema.erroVivo),
       );
     }
   }
@@ -360,7 +360,7 @@ class _ReservationCheckoutScreenState extends State<ReservationCheckoutScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: BoraScreenAppBar(title: 'Confirmar reserva'.tr),
       body: SafeArea(
         child: Column(
@@ -393,10 +393,10 @@ class _ReservationCheckoutScreenState extends State<ReservationCheckoutScreen> {
                   Text(
                     'Pagar €3 e reservar'.tr,
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.textPrimary,
+                      color: context.tema.texto,
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -405,17 +405,17 @@ class _ReservationCheckoutScreenState extends State<ReservationCheckoutScreen> {
                   FilledButton.icon(
                     onPressed: _processing ? null : _onConfirmAndPay,
                     style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.primary,
-                      foregroundColor: Colors.white,
+                      backgroundColor: context.tema.acao,
+                      foregroundColor: context.tema.sobreAcao,
                       padding: const EdgeInsets.symmetric(vertical: 14),
                     ),
                     icon: _processing
-                        ? const SizedBox(
+                        ? SizedBox(
                             width: 18,
                             height: 18,
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
-                              color: Colors.white,
+                              color: context.tema.sobreAcao,
                             ),
                           )
                         : const Icon(Icons.lock),
@@ -472,18 +472,18 @@ class _ReservationCheckoutScreenState extends State<ReservationCheckoutScreen> {
                 children: [
                   Text(
                     widget.restaurantName,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.textPrimary,
+                      color: context.tema.texto,
                     ),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     _formatDateTimePt(widget.selectedDateTime),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
-                      color: AppColors.textSecondary,
+                      color: context.tema.textoSecundario,
                     ),
                   ),
                   const SizedBox(height: 2),
@@ -491,9 +491,9 @@ class _ReservationCheckoutScreenState extends State<ReservationCheckoutScreen> {
                     widget.partySize == 1
                         ? '1 pessoa'
                         : '${widget.partySize} pessoas',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
-                      color: AppColors.textSecondary,
+                      color: context.tema.textoSecundario,
                     ),
                   ),
                 ],
@@ -506,11 +506,11 @@ class _ReservationCheckoutScreenState extends State<ReservationCheckoutScreen> {
   }
 
   Widget _photoFallback() => Container(
-        color: AppColors.surface,
+        color: context.tema.superficie,
         alignment: Alignment.center,
-        child: const Icon(
+        child: Icon(
           Icons.restaurant_outlined,
-          color: AppColors.primary,
+          color: context.tema.marcaTexto,
           size: 28,
         ),
       );
@@ -525,9 +525,9 @@ class _ReservationCheckoutScreenState extends State<ReservationCheckoutScreen> {
           children: [
             Text(
               'Detalhes (opcionais)'.tr,
-              style: const TextStyle(
+              style: TextStyle(
                 fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary,
+                color: context.tema.texto,
               ),
             ),
             const SizedBox(height: 12),
@@ -574,7 +574,7 @@ class _ReservationCheckoutScreenState extends State<ReservationCheckoutScreen> {
   Widget _buildTermsCard() {
     return Card(
       elevation: 0,
-      color: AppColors.surface,
+      color: context.tema.superficie,
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Column(
@@ -582,9 +582,9 @@ class _ReservationCheckoutScreenState extends State<ReservationCheckoutScreen> {
           children: [
             Text(
               'Como funciona o pré-pagamento'.tr,
-              style: const TextStyle(
+              style: TextStyle(
                 fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary,
+                color: context.tema.texto,
               ),
             ),
             const SizedBox(height: 8),
@@ -655,15 +655,15 @@ class _TermLine extends StatelessWidget {
           Icon(
             isWarning ? Icons.info_outline : Icons.check_circle,
             size: 16,
-            color: isWarning ? AppColors.textSubtle : AppColors.primary,
+            color: isWarning ? context.tema.textoSuave : context.tema.marcaTexto,
           ),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               text,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
-                color: AppColors.textSecondary,
+                color: context.tema.textoSecundario,
                 height: 1.4,
               ),
             ),

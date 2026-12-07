@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../auth/auth_store.dart';
-import '../config/app_colors.dart';
 import '../config/app_spacing.dart';
+import '../config/bora_tema.dart';
 import '../l10n/tr.dart';
 import '../utils/contact_validators.dart';
 import '../widgets/bora/bora_primary_button.dart';
@@ -116,7 +116,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     final podeGuardar = _haMudancas && !_aGuardar;
 
     return Scaffold(
-      backgroundColor: AppColors.surface,
+      backgroundColor: context.tema.superficie,
       appBar: BoraScreenAppBar(title: 'Editar perfil'.tr),
       body: SafeArea(
         child: Form(
@@ -152,7 +152,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     key: const Key('editar_perfil_nome_suporte'),
                     style: TextButton.styleFrom(
                       padding: EdgeInsets.zero,
-                      foregroundColor: AppColors.primary,
+                      foregroundColor: context.tema.marcaTexto,
                     ),
                     onPressed: () => Navigator.of(context).push(
                       MaterialPageRoute(builder: (_) => const SupportScreen()),
@@ -191,7 +191,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 Text(
                   'O email é o teu acesso e não se altera.'.tr,
                   style: theme.textTheme.bodySmall
-                      ?.copyWith(color: AppColors.textSubtle),
+                      ?.copyWith(color: context.tema.textoSuave),
                 ),
                 if (_erro != null) ...[
                   const SizedBox(height: Spacing.lg),
@@ -200,7 +200,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     padding: const EdgeInsets.all(Spacing.md),
                     decoration: BoxDecoration(
                       color: theme.colorScheme.errorContainer,
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(context.tema.raioMd),
                     ),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -224,7 +224,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   key: const Key('editar_perfil_guardar'),
                   label: 'Guardar'.tr,
                   loading: _aGuardar,
-                  color: AppColors.primary,
+                  color: context.tema.acao,
                   onPressed: podeGuardar ? _guardar : null,
                 ),
               ],

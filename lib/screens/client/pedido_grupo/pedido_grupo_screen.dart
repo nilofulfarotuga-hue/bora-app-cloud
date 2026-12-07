@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../../config/app_colors.dart';
+import '../../../config/bora_tema.dart';
 import '../../../config/app_spacing.dart';
 import '../../../l10n/tr.dart';
 import '../../../models/cart_item.dart';
@@ -240,7 +241,7 @@ class _PedidoGrupoScreenState extends State<PedidoGrupoScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: BoraScreenAppBar(title: 'Pedido em grupo'.tr),
       body: ListenableBuilder(
         listenable: _store,
@@ -310,10 +311,10 @@ class _PedidoGrupoScreenState extends State<PedidoGrupoScreen>
         const SizedBox(height: Spacing.xl),
         Text(
           'Quem está no grupo'.tr,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.w700,
-            color: AppColors.textPrimary,
+            color: context.tema.texto,
           ),
         ),
         const SizedBox(height: Spacing.sm),
@@ -329,30 +330,30 @@ class _PedidoGrupoScreenState extends State<PedidoGrupoScreen>
       key: const Key('pedido_grupo_por_juntar'),
       padding: const EdgeInsets.all(Spacing.md),
       decoration: BoxDecoration(
-        color: AppColors.primaryWash,
-        borderRadius: BorderRadius.circular(Radii.md),
+        color: context.tema.marcaLavada,
+        borderRadius: BorderRadius.circular(context.tema.raioMd),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
             'No teu carrinho, por juntar ao grupo'.tr,
-            style: const TextStyle(
-                fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+            style: TextStyle(
+                fontWeight: FontWeight.w700, color: context.tema.texto),
           ),
           const SizedBox(height: Spacing.sm),
           for (final l in linhas) ...[
             Text(
               '{0}× {1}'.trArgs([l.quantity, l.name]),
-              style: const TextStyle(color: AppColors.textPrimary),
+              style: TextStyle(color: context.tema.texto),
             ),
             if (l.selectedOptions.isNotEmpty)
               Text(
                 l.selectedOptions
                     .map((o) => '${o.group}: ${o.items.join(', ')}')
                     .join('\n'),
-                style: const TextStyle(
-                    fontSize: 12, color: AppColors.textSecondary),
+                style: TextStyle(
+                    fontSize: 12, color: context.tema.textoSecundario),
               ),
             TextField(
               controller:
@@ -391,15 +392,15 @@ class _PedidoGrupoScreenState extends State<PedidoGrupoScreen>
           children: [
             Text(
               etiquetas.isEmpty ? p.nome : '${p.nome} (${etiquetas.join(', ')})',
-              style: const TextStyle(
-                  fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+              style: TextStyle(
+                  fontWeight: FontWeight.w700, color: context.tema.texto),
             ),
             if (p.itens.isEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: Spacing.xs),
                 child: Text(
                   'Ainda não escolheu nada.'.tr,
-                  style: const TextStyle(color: AppColors.textSecondary),
+                  style: TextStyle(color: context.tema.textoSecundario),
                 ),
               ),
             for (final i in p.itens)
@@ -416,16 +417,16 @@ class _PedidoGrupoScreenState extends State<PedidoGrupoScreen>
                           if (i.opcoes.isNotEmpty)
                             Text(
                               _opcoesEmTexto(i),
-                              style: const TextStyle(
+                              style: TextStyle(
                                   fontSize: 12,
-                                  color: AppColors.textSecondary),
+                                  color: context.tema.textoSecundario),
                             ),
                           if (i.nota != null)
                             Text(
                               'Nota: {0}'.trArgs([i.nota]),
-                              style: const TextStyle(
+                              style: TextStyle(
                                   fontSize: 12,
-                                  color: AppColors.textSecondary),
+                                  color: context.tema.textoSecundario),
                             ),
                         ],
                       ),
@@ -436,8 +437,8 @@ class _PedidoGrupoScreenState extends State<PedidoGrupoScreen>
                       IconButton(
                         key: Key('pedido_grupo_tirar_${i.id}'),
                         tooltip: 'Tirar este prato'.tr,
-                        icon: const Icon(Icons.delete_outline,
-                            color: AppColors.textSecondary),
+                        icon: Icon(Icons.delete_outline,
+                            color: context.tema.textoSecundario),
                         onPressed:
                             _store.ocupado ? null : () => _store.tirar(i),
                       ),
@@ -465,7 +466,7 @@ class _PedidoGrupoScreenState extends State<PedidoGrupoScreen>
             child: Text(
               'Fecha o grupo quando alguém tiver juntado pratos.'.tr,
               textAlign: TextAlign.center,
-              style: const TextStyle(color: AppColors.textSecondary),
+              style: TextStyle(color: context.tema.textoSecundario),
             ),
           ),
         TextButton(
@@ -534,23 +535,23 @@ class _Cabecalho extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final g = grupo;
-    const leve = TextStyle(color: AppColors.textSecondary);
+    final leve = TextStyle(color: context.tema.textoSecundario);
     return Container(
       padding: const EdgeInsets.all(Spacing.lg),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(Radii.lg),
-        border: Border.all(color: AppColors.divider),
+        color: context.tema.superficie,
+        borderRadius: BorderRadius.circular(context.tema.raioLg),
+        border: Border.all(color: context.tema.divisor),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             g.lojaNome,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.w800,
-              color: AppColors.textPrimary,
+              color: context.tema.texto,
             ),
           ),
           const SizedBox(height: Spacing.xs),
@@ -590,12 +591,12 @@ class _Aviso extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cor = erro ? AppColors.error : AppColors.textSecondary;
+    final cor = erro ? context.tema.erro : context.tema.textoSecundario;
     return Container(
       padding: const EdgeInsets.all(Spacing.md),
       decoration: BoxDecoration(
         color: cor.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(Radii.md),
+        borderRadius: BorderRadius.circular(context.tema.raioMd),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,

@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../config/app_colors.dart';
 import '../config/app_spacing.dart';
+import '../config/bora_tema.dart';
 import '../services/roles_service.dart';
 import '../services/tvde_visibilidade.dart';
 import '../widgets/bora/bora.dart';
@@ -117,7 +118,7 @@ class _TrabalharNoBoraScreenState extends State<TrabalharNoBoraScreen> {
               child: Text('Agora não'.tr),
             ),
             FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
+              style: FilledButton.styleFrom(backgroundColor: ctx.tema.acao),
               onPressed: () => Navigator.pop(ctx, true),
               child: Text('Entrar'.tr),
             ),
@@ -142,8 +143,8 @@ class _TrabalharNoBoraScreenState extends State<TrabalharNoBoraScreen> {
               children: [
                 Text(
                   'Escolhe o que queres fazer. Podes fazer mais do que uma coisa — é a mesma conta, e os teus dados só se preenchem uma vez.'.tr,
-                  style:
-                      const TextStyle(color: AppColors.textSecondary, height: 1.4),
+                  style: TextStyle(
+                      color: context.tema.textoSecundario, height: 1.4),
                 ),
                 const SizedBox(height: Spacing.lg),
                 for (final a in atividades) ...[
@@ -153,7 +154,7 @@ class _TrabalharNoBoraScreenState extends State<TrabalharNoBoraScreen> {
                 const SizedBox(height: Spacing.sm),
                 Text(
                   'Tens um restaurante, uma loja ou um salão? Isso é uma parceria e faz-se pelo registo de parceiro.'.tr,
-                  style: const TextStyle(color: AppColors.textSubtle, fontSize: 12),
+                  style: TextStyle(color: context.tema.textoSuave, fontSize: 12),
                 ),
               ],
             ),
@@ -184,15 +185,15 @@ class _CartaoAtividade extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return InkWell(
-      borderRadius: BorderRadius.circular(Radii.md),
+      borderRadius: BorderRadius.circular(context.tema.raioMd),
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.all(Spacing.md),
         decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(Radii.md),
+          color: context.tema.superficie,
+          borderRadius: BorderRadius.circular(context.tema.raioMd),
           border: Border.all(
-            color: atividade.jaFaz ? AppColors.primary : AppColors.divider,
+            color: atividade.jaFaz ? context.tema.marca : context.tema.divisor,
             width: atividade.jaFaz ? 1.5 : 1,
           ),
         ),
@@ -202,10 +203,10 @@ class _CartaoAtividade extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(Spacing.sm),
               decoration: BoxDecoration(
-                color: AppColors.primaryWash,
-                borderRadius: BorderRadius.circular(Radii.sm),
+                color: context.tema.marcaLavada,
+                borderRadius: BorderRadius.circular(context.tema.raioSm),
               ),
-              child: Icon(_icone, color: AppColors.primary),
+              child: Icon(_icone, color: context.tema.marcaTexto),
             ),
             const SizedBox(width: Spacing.md),
             Expanded(
@@ -214,15 +215,15 @@ class _CartaoAtividade extends StatelessWidget {
                 children: [
                   Text(
                     atividade.titulo,
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary),
+                        color: context.tema.texto),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     atividade.descricao,
-                    style: const TextStyle(
-                        color: AppColors.textSecondary,
+                    style: TextStyle(
+                        color: context.tema.textoSecundario,
                         fontSize: 13,
                         height: 1.3),
                   ),
@@ -237,7 +238,7 @@ class _CartaoAtividade extends StatelessWidget {
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right, color: AppColors.textSubtle),
+            Icon(Icons.chevron_right, color: context.tema.textoSuave),
           ],
         ),
       ),

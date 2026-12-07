@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../config/app_colors.dart';
+import '../../config/bora_tema.dart';
 import '../../config/app_spacing.dart';
 import '../../l10n/tr.dart';
 import '../../stores/handyman_store.dart';
@@ -102,8 +102,8 @@ class _HandymanChatScreenState extends State<HandymanChatScreen> {
                     : _msgs.isEmpty
                         ? Center(
                             child: Text('Ainda não há mensagens.'.tr,
-                                style: const TextStyle(
-                                    color: AppColors.textSecondary)))
+                                style: TextStyle(
+                                    color: context.tema.textoSecundario)))
                         : ListView.builder(
                             reverse: true,
                             padding: const EdgeInsets.all(Spacing.md),
@@ -125,25 +125,25 @@ class _HandymanChatScreenState extends State<HandymanChatScreen> {
                                   constraints: const BoxConstraints(maxWidth: 300),
                                   decoration: BoxDecoration(
                                     color: meu
-                                        ? AppColors.primary
-                                        : AppColors.surface2,
-                                    borderRadius: BorderRadius.circular(Radii.lg),
+                                        ? context.tema.marca
+                                        : context.tema.superficie2,
+                                    borderRadius: BorderRadius.circular(context.tema.raioLg),
                                   ),
                                   child: Column(
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
                                       if (admin)
                                         Text('Equipa Bora'.tr,
-                                            style: const TextStyle(
+                                            style: TextStyle(
                                                 fontSize: 11,
                                                 fontWeight: FontWeight.w700,
-                                                color: AppColors.textSecondary)),
+                                                color: context.tema.textoSecundario)),
                                       Text(
                                         (m['message'] ?? '').toString(),
                                         style: TextStyle(
                                             color: meu
-                                                ? Colors.white
-                                                : AppColors.textPrimary),
+                                                ? context.tema.sobreMarca
+                                                : context.tema.texto),
                                       ),
                                       Text(
                                         dataHoraLisboa(m['created_at']),
@@ -151,7 +151,7 @@ class _HandymanChatScreenState extends State<HandymanChatScreen> {
                                             fontSize: 10.5,
                                             color: meu
                                                 ? Colors.white70
-                                                : AppColors.textSubtle),
+                                                : context.tema.textoSuave),
                                       ),
                                     ],
                                   ),

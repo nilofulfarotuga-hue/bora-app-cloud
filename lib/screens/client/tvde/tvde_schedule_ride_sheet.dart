@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../../config/app_colors.dart';
 import '../../../config/app_spacing.dart';
+import '../../../config/bora_tema.dart';
 import '../../../widgets/bora/bora.dart';
 
 import '../../../l10n/tr.dart';
@@ -168,7 +168,7 @@ class _TvdeScheduleRideSheetState extends State<TvdeScheduleRideSheet> {
               width: 40,
               height: 4,
               decoration: BoxDecoration(
-                color: AppColors.divider,
+                color: context.tema.divisor,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -181,28 +181,28 @@ class _TvdeScheduleRideSheetState extends State<TvdeScheduleRideSheet> {
           const SizedBox(height: Spacing.xs),
           Text(
             'Escolhe o dia e a hora. Procuramos motorista com antecedência e avisamos-te assim que estiver confirmado.'.trK(context.tvdeKind),
-            style: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
+            style: TextStyle(color: context.tema.textoSecundario, fontSize: 13),
           ),
           const SizedBox(height: Spacing.lg),
 
           // Selector de dia/hora.
           InkWell(
             onTap: _escolherDataHora,
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(context.tema.raioMd),
             child: Container(
               padding: const EdgeInsets.all(Spacing.md),
               decoration: BoxDecoration(
                 border: Border.all(
                   color: _escolhido == null
-                      ? AppColors.divider
-                      : AppColors.primary,
+                      ? context.tema.divisor
+                      : context.tema.marca,
                   width: _escolhido == null ? 1 : 1.5,
                 ),
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(context.tema.raioMd),
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.event, color: AppColors.primary),
+                  Icon(Icons.event, color: context.tema.marcaTexto),
                   const SizedBox(width: Spacing.md),
                   Expanded(
                     child: Text(
@@ -215,13 +215,13 @@ class _TvdeScheduleRideSheetState extends State<TvdeScheduleRideSheet> {
                             ? FontWeight.w400
                             : FontWeight.w600,
                         color: _escolhido == null
-                            ? AppColors.textSecondary
-                            : AppColors.textPrimary,
+                            ? context.tema.textoSecundario
+                            : context.tema.texto,
                       ),
                     ),
                   ),
-                  const Icon(Icons.chevron_right,
-                      color: AppColors.textSubtle),
+                  Icon(Icons.chevron_right,
+                      color: context.tema.textoSuave),
                 ],
               ),
             ),
@@ -232,13 +232,13 @@ class _TvdeScheduleRideSheetState extends State<TvdeScheduleRideSheet> {
           Container(
             padding: const EdgeInsets.all(Spacing.md),
             decoration: BoxDecoration(
-              color: AppColors.surface2,
-              borderRadius: BorderRadius.circular(12),
+              color: context.tema.superficie2,
+              borderRadius: BorderRadius.circular(context.tema.raioMd),
             ),
             child: Row(
               children: [
-                const Icon(Icons.payments_outlined,
-                    color: AppColors.primary, size: 20),
+                Icon(Icons.payments_outlined,
+                    color: context.tema.marcaTexto, size: 20),
                 const SizedBox(width: Spacing.sm),
                 Expanded(
                   child: Column(
@@ -252,8 +252,8 @@ class _TvdeScheduleRideSheetState extends State<TvdeScheduleRideSheet> {
                       if (widget.km != null)
                         Text(
                           '{0} km — o valor final é pela distância real.'.trArgs([widget.km!.toStringAsFixed(1)]),
-                          style: const TextStyle(
-                              color: AppColors.textSubtle, fontSize: 12),
+                          style: TextStyle(
+                              color: context.tema.textoSuave, fontSize: 12),
                         ),
                     ],
                   ),
@@ -266,7 +266,7 @@ class _TvdeScheduleRideSheetState extends State<TvdeScheduleRideSheet> {
             widget.cashEnabled
                 ? 'A seguir escolhes como pagas: dinheiro ao motorista, cartão ou MB Way.'.trK(context.tvdeKind)
                 : 'A seguir escolhes como pagas: cartão ou MB Way.',
-            style: const TextStyle(color: AppColors.textSubtle, fontSize: 12),
+            style: TextStyle(color: context.tema.textoSuave, fontSize: 12),
           ),
           const SizedBox(height: Spacing.xl),
           BoraAccentButton(

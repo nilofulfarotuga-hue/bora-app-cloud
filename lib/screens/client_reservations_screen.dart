@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../config/app_colors.dart';
+import '../config/bora_tema.dart';
 import '../models/appointment_model.dart';
 import '../models/cleaning_models.dart';
 import '../models/falha_de_acao.dart';
@@ -229,7 +230,7 @@ class _ClientReservationsScreenState extends State<ClientReservationsScreen>
           ),
           FilledButton(
             style: FilledButton.styleFrom(
-              backgroundColor: willRefund ? null : Colors.red,
+              backgroundColor: willRefund ? null : ctx.tema.erroVivo,
             ),
             onPressed: () => Navigator.pop(ctx, true),
             child: Text(willRefund
@@ -411,17 +412,17 @@ class _ClientReservationsScreenState extends State<ClientReservationsScreen>
       floatingActionButton: const BoraSupportFab(),
       appBar: AppBar(
         title: Text('As minhas reservas'.tr),
-        backgroundColor: AppColors.primary,
-        foregroundColor: Colors.white,
+        backgroundColor: context.tema.barraTopo,
+        foregroundColor: context.tema.sobreBarraTopo,
         elevation: 0,
         flexibleSpace: const DecoratedBox(
           decoration: BoxDecoration(gradient: AppColors.headerGradient),
         ),
         bottom: TabBar(
           controller: _tabController,
-          labelColor: Colors.white,
+          labelColor: context.tema.sobreBarraTopo,
           unselectedLabelColor: Colors.white70,
-          indicatorColor: Colors.white,
+          indicatorColor: context.tema.sobreBarraTopo,
           // Em 320 px o "Canceladas" saía cortado com a folga normal.
           labelPadding: const EdgeInsets.symmetric(horizontal: 4),
           tabs: [
@@ -455,7 +456,7 @@ class _ClientReservationsScreenState extends State<ClientReservationsScreen>
         onPressed: () => _cancel(r),
         icon: const Icon(Icons.cancel_outlined, size: 18),
         label: Text('Cancelar'.tr),
-        style: TextButton.styleFrom(foregroundColor: AppColors.error),
+        style: TextButton.styleFrom(foregroundColor: context.tema.erro),
       ),
     ];
   }
@@ -578,8 +579,8 @@ class _CartaoReserva extends StatelessWidget {
       margin: const EdgeInsets.symmetric(vertical: 6),
       elevation: 0,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: AppColors.divider),
+        borderRadius: BorderRadius.circular(context.tema.raioLg),
+        side: BorderSide(color: context.tema.divisor),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -596,11 +597,11 @@ class _CartaoReserva extends StatelessWidget {
                     width: 44,
                     height: 44,
                     decoration: BoxDecoration(
-                      color: AppColors.primaryLight,
-                      borderRadius: BorderRadius.circular(12),
+                      color: context.tema.marcaSuave,
+                      borderRadius: BorderRadius.circular(context.tema.raioMd),
                     ),
                     child: Icon(_icone(item.tipo),
-                        color: AppColors.primary, size: 24),
+                        color: context.tema.marcaTexto, size: 24),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -609,20 +610,20 @@ class _CartaoReserva extends StatelessWidget {
                       children: [
                         Text(
                           _nomeDoTipo(item.tipo),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
-                            color: AppColors.primary,
+                            color: context.tema.marcaTexto,
                             letterSpacing: 0.2,
                           ),
                         ),
                         const SizedBox(height: 2),
                         Text(
                           _quando(item.quando),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w800,
-                            color: AppColors.textPrimary,
+                            color: context.tema.texto,
                           ),
                         ),
                         for (final l in linhas) ...[
@@ -631,17 +632,17 @@ class _CartaoReserva extends StatelessWidget {
                             l,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 13,
-                              color: AppColors.textSecondary,
+                              color: context.tema.textoSecundario,
                             ),
                           ),
                         ],
                       ],
                     ),
                   ),
-                  const Icon(Icons.chevron_right,
-                      color: AppColors.textSubtle),
+                  Icon(Icons.chevron_right,
+                      color: context.tema.textoSuave),
                 ],
               ),
               const SizedBox(height: 10),
@@ -705,19 +706,19 @@ class _AvisoFalha extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppColors.warning.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(12),
+        color: context.tema.aviso.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(context.tema.raioMd),
       ),
       child: Row(
         children: [
-          const Icon(Icons.wifi_off_rounded, color: AppColors.warning),
+          Icon(Icons.wifi_off_rounded, color: context.tema.aviso),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
               'Não conseguimos carregar: {0}. Puxa para baixo para tentar de novo.'
                   .trArgs([nomes]),
-              style: const TextStyle(
-                  fontSize: 13, color: AppColors.textPrimary),
+              style: TextStyle(
+                  fontSize: 13, color: context.tema.texto),
             ),
           ),
         ],
@@ -740,10 +741,10 @@ class _VazioProximas extends StatelessWidget {
           icon: Icon(icon, size: 18),
           label: Text(texto),
           style: OutlinedButton.styleFrom(
-            foregroundColor: AppColors.primary,
-            side: const BorderSide(color: AppColors.primary),
+            foregroundColor: context.tema.marcaTexto,
+            side: BorderSide(color: context.tema.marca),
             shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12)),
+                borderRadius: BorderRadius.circular(context.tema.raioMd)),
           ),
         );
 
@@ -751,16 +752,16 @@ class _VazioProximas extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(20, 56, 20, 0),
       child: Column(
         children: [
-          const Icon(Icons.event_available_outlined,
-              size: 56, color: AppColors.textSubtle),
+          Icon(Icons.event_available_outlined,
+              size: 56, color: context.tema.textoSuave),
           const SizedBox(height: 16),
           Text(
             'Ainda não tens nada marcado'.tr,
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 17,
               fontWeight: FontWeight.w700,
-              color: AppColors.textPrimary,
+              color: context.tema.texto,
             ),
           ),
           const SizedBox(height: 6),
@@ -771,8 +772,8 @@ class _VazioProximas extends StatelessWidget {
                     : 'Mesas, limpezas e marcações aparecem todas aqui.')
                 .tr,
             textAlign: TextAlign.center,
-            style: const TextStyle(
-                fontSize: 14, color: AppColors.textSecondary),
+            style: TextStyle(
+                fontSize: 14, color: context.tema.textoSecundario),
           ),
           const SizedBox(height: 20),
           Wrap(
@@ -805,13 +806,13 @@ class _VazioSimples extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(32, 80, 32, 0),
       child: Column(
         children: [
-          Icon(icon, size: 56, color: AppColors.textSubtle),
+          Icon(icon, size: 56, color: context.tema.textoSuave),
           const SizedBox(height: 16),
           Text(
             texto,
             textAlign: TextAlign.center,
             style:
-                const TextStyle(color: AppColors.textSecondary, fontSize: 15),
+                TextStyle(color: context.tema.textoSecundario, fontSize: 15),
           ),
         ],
       ),

@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../auth/auth_store.dart';
-import '../config/app_colors.dart';
 import '../config/app_spacing.dart';
+import '../config/bora_tema.dart';
 import '../stores/session_store.dart';
 import '../widgets/bora/bora_accent_button.dart';
 import 'driver_signup_screen.dart';
@@ -17,7 +17,7 @@ class DriverRejectedScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: Spacing.xxxl),
@@ -27,22 +27,22 @@ class DriverRejectedScreen extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(Spacing.xxl),
                 decoration: BoxDecoration(
-                  color: AppColors.error.withValues(alpha: 0.1),
+                  color: context.tema.erro.withValues(alpha: 0.1),
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.cancel_rounded,
                   size: 72,
-                  color: AppColors.error,
+                  color: context.tema.erro,
                 ),
               ),
               const SizedBox(height: Spacing.xxxl),
               Text(
                 'Candidatura rejeitada'.tr,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 24,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary,
+                  color: context.tema.texto,
                 ),
                 textAlign: TextAlign.center,
               ),
@@ -51,23 +51,23 @@ class DriverRejectedScreen extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(Spacing.lg),
                   decoration: BoxDecoration(
-                    color: AppColors.error.withValues(alpha: 0.08),
-                    borderRadius: BorderRadius.circular(12),
+                    color: context.tema.erro.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(context.tema.raioMd),
                     border: Border.all(
-                      color: AppColors.error.withValues(alpha: 0.3),
+                      color: context.tema.erro.withValues(alpha: 0.3),
                     ),
                   ),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(Icons.info_outline,
-                          color: AppColors.error, size: 18),
+                      Icon(Icons.info_outline,
+                          color: context.tema.erro, size: 18),
                       const SizedBox(width: Spacing.sm),
                       Expanded(
                         child: Text(
                           'Motivo: {0}'.trArgs([reason]),
-                          style: const TextStyle(
-                            color: AppColors.error,
+                          style: TextStyle(
+                            color: context.tema.erro,
                             fontSize: 14,
                             height: 1.4,
                           ),
@@ -96,9 +96,9 @@ class DriverRejectedScreen extends StatelessWidget {
                     context.read<SessionStore>().clearRole();
                   },
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.error,
-                    side: const BorderSide(
-                        color: AppColors.error, width: 1.5),
+                    foregroundColor: context.tema.erro,
+                    side: BorderSide(
+                        color: context.tema.erro, width: 1.5),
                   ),
                   child: Text('Sair'.tr),
                 ),

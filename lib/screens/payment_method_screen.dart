@@ -1427,7 +1427,7 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen>
         content: Text(
             'Não conseguimos confirmar o teu pedido MB WAY anterior. Verifica a ligação e tenta de novo.'
                 .tr),
-        backgroundColor: Colors.red,
+        backgroundColor: context.tema.erroVivo,
       ));
       return true;
     }
@@ -1542,7 +1542,7 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen>
         SnackBar(
           content: Text(
               'Falta a morada de entrega. Volta atrás e escolhe uma morada.'.tr),
-          backgroundColor: Colors.red,
+          backgroundColor: context.tema.erroVivo,
         ),
       );
       return;
@@ -1558,7 +1558,7 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen>
           SnackBar(
             content: Text(
                 'Introduz um número de telemóvel português válido (9 dígitos).'.tr),
-            backgroundColor: Colors.red,
+            backgroundColor: context.tema.erroVivo,
           ),
         );
         return;
@@ -1583,7 +1583,7 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen>
           content: Text(
               'O NIF não é válido. Confere os 9 dígitos ou desliga a fatura com NIF.'
                   .tr),
-          backgroundColor: Colors.red,
+          backgroundColor: context.tema.erroVivo,
         ),
       );
       return;
@@ -1593,7 +1593,7 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen>
     final erroPresente = PresenteService.instance.erroPendente;
     if (erroPresente != null) {
       messenger.showSnackBar(
-        SnackBar(content: Text(erroPresente), backgroundColor: Colors.red),
+        SnackBar(content: Text(erroPresente), backgroundColor: context.tema.erroVivo),
       );
       return;
     }

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../../config/app_colors.dart';
+import '../../../config/bora_tema.dart';
 import '../../../config/app_spacing.dart';
 import '../../../l10n/tr.dart';
 import '../../../models/casa_models.dart';
@@ -163,16 +163,16 @@ class _CasaPedidoScreenState extends State<CasaPedidoScreen>
             children: [
               Text(
                 'Aceitar o orçamento de {0}'.trArgs([casaEuro(o.precoCents)]),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w800,
-                  color: AppColors.textPrimary,
+                  color: context.tema.texto,
                 ),
               ),
               const SizedBox(height: Spacing.sm),
               Text(
                 'Escolhe como vais pagar. Os outros orçamentos ficam recusados.'.tr,
-                style: const TextStyle(color: AppColors.textSecondary),
+                style: TextStyle(color: context.tema.textoSecundario),
               ),
               const SizedBox(height: Spacing.lg),
               CasaEscolhaPagamento(
@@ -193,8 +193,8 @@ class _CasaPedidoScreenState extends State<CasaPedidoScreen>
                   child: Text(
                     aviso!,
                     key: const Key('casa_aceitar_orcamento_aviso'),
-                    style: const TextStyle(
-                        color: AppColors.error, fontWeight: FontWeight.w600),
+                    style: TextStyle(
+                        color: context.tema.erro, fontWeight: FontWeight.w600),
                   ),
                 ),
               BoraPrimaryButton(
@@ -212,7 +212,7 @@ class _CasaPedidoScreenState extends State<CasaPedidoScreen>
               TextButton(
                 onPressed: () => Navigator.pop(ctx),
                 child: Text('Agora não'.tr,
-                    style: const TextStyle(color: AppColors.textSecondary)),
+                    style: TextStyle(color: context.tema.textoSecundario)),
               ),
             ],
           ),
@@ -305,7 +305,7 @@ class _CasaPedidoScreenState extends State<CasaPedidoScreen>
                       onPressed: () => setDialog(() => estrelas = i),
                       icon: Icon(
                         i <= estrelas ? Icons.star : Icons.star_border,
-                        color: AppColors.warning,
+                        color: context.tema.aviso,
                         size: 30,
                       ),
                     ),
@@ -354,7 +354,7 @@ class _CasaPedidoScreenState extends State<CasaPedidoScreen>
             children: [
               Text(
                 'Diz o que ficou mal. O profissional volta sem custo dentro da garantia, e a equipa do Bora acompanha.'.tr,
-                style: const TextStyle(color: AppColors.textSecondary),
+                style: TextStyle(color: context.tema.textoSecundario),
               ),
               const SizedBox(height: Spacing.sm),
               TextField(
@@ -437,7 +437,7 @@ class _CasaPedidoScreenState extends State<CasaPedidoScreen>
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
             child: Text('Cancelar pedido'.tr,
-                style: const TextStyle(color: AppColors.error)),
+                style: TextStyle(color: context.tema.erro)),
           ),
         ],
       ),
@@ -510,7 +510,7 @@ class _CasaPedidoScreenState extends State<CasaPedidoScreen>
     final servico = store.servicoPorId(p.servicoId);
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: BoraScreenAppBar(
         title: p.servicoNome.isEmpty ? 'O teu pedido'.tr : p.servicoNome,
       ),
@@ -587,7 +587,7 @@ class _CasaPedidoScreenState extends State<CasaPedidoScreen>
                 'Confirma depois de ver o trabalho. Se algo não estiver bem, pede para refazer.'.tr,
                 textAlign: TextAlign.center,
                 style:
-                    const TextStyle(color: AppColors.textSubtle, fontSize: 12),
+                    TextStyle(color: context.tema.textoSuave, fontSize: 12),
               ),
               const SizedBox(height: Spacing.md),
             ],
@@ -604,8 +604,8 @@ class _CasaPedidoScreenState extends State<CasaPedidoScreen>
               Text(
                 'A tua avaliação: {0} de 5'.trArgs([p.ratingCliente]),
                 textAlign: TextAlign.center,
-                style: const TextStyle(
-                    color: AppColors.textSecondary,
+                style: TextStyle(
+                    color: context.tema.textoSecundario,
                     fontWeight: FontWeight.w600),
               ),
               const SizedBox(height: Spacing.md),
@@ -623,7 +623,7 @@ class _CasaPedidoScreenState extends State<CasaPedidoScreen>
                 'O pedido só segue para os profissionais depois de pago. Se não pagares em 30 minutos, cai sozinho e não pagas nada.'.tr,
                 textAlign: TextAlign.center,
                 style:
-                    const TextStyle(color: AppColors.textSubtle, fontSize: 12),
+                    TextStyle(color: context.tema.textoSuave, fontSize: 12),
               ),
               const SizedBox(height: Spacing.md),
             ],
@@ -651,7 +651,7 @@ class _CasaPedidoScreenState extends State<CasaPedidoScreen>
               TextButton(
                 onPressed: _acaoEmCurso ? null : _cancelar,
                 child: Text('Cancelar pedido'.tr,
-                    style: const TextStyle(color: AppColors.error)),
+                    style: TextStyle(color: context.tema.erro)),
               ),
             ],
           ],
@@ -673,21 +673,21 @@ class _FaixaPedidoFeito extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(Spacing.lg),
       decoration: BoxDecoration(
-        color: AppColors.primaryWash,
-        borderRadius: BorderRadius.circular(Radii.lg),
+        color: context.tema.marcaLavada,
+        borderRadius: BorderRadius.circular(context.tema.raioLg),
       ),
       child: Row(
         children: [
-          const Icon(Icons.task_alt, color: AppColors.primary, size: 28),
+          Icon(Icons.task_alt, color: context.tema.marcaTexto, size: 28),
           const SizedBox(width: Spacing.md),
           Expanded(
             child: Text(
               orcamento
                   ? 'Pedido de orçamento enviado! Avisamos-te quando chegarem respostas.'.tr
                   : 'Pedido feito! Estamos a procurar um profissional para ti.'.tr,
-              style: const TextStyle(
+              style: TextStyle(
                 fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary,
+                color: context.tema.texto,
               ),
             ),
           ),
@@ -709,11 +709,11 @@ class _Aviso extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icone, color: AppColors.primary),
+          Icon(icone, color: context.tema.marcaTexto),
           const SizedBox(width: Spacing.md),
           Expanded(
             child: Text(texto,
-                style: const TextStyle(color: AppColors.textPrimary)),
+                style: TextStyle(color: context.tema.texto)),
           ),
         ],
       ),
@@ -733,9 +733,9 @@ class _FaixaFim extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(Spacing.lg),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(Radii.lg),
-        border: Border.all(color: AppColors.divider),
+        color: context.tema.superficie,
+        borderRadius: BorderRadius.circular(context.tema.raioLg),
+        border: Border.all(color: context.tema.divisor),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -743,15 +743,15 @@ class _FaixaFim extends StatelessWidget {
           Row(
             children: [
               Icon(expirado ? Icons.hourglass_top_outlined : Icons.cancel_outlined,
-                  color: AppColors.textSecondary),
+                  color: context.tema.textoSecundario),
               const SizedBox(width: Spacing.sm),
               Expanded(
                 child: Text(
                   casaEstadoTr(p.estado),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.w800,
                     fontSize: 16,
-                    color: AppColors.textPrimary,
+                    color: context.tema.texto,
                   ),
                 ),
               ),
@@ -764,15 +764,15 @@ class _FaixaFim extends StatelessWidget {
                 : p.cancelFeeCents > 0
                     ? 'Taxa de cancelamento: {0}.'.trArgs([casaEuro(p.cancelFeeCents)])
                     : 'Sem custo de cancelamento.'.tr,
-            style: const TextStyle(color: AppColors.textSecondary),
+            style: TextStyle(color: context.tema.textoSecundario),
           ),
           if (!expirado && (p.cancelReason ?? '').trim().isNotEmpty) ...[
             const SizedBox(height: Spacing.xs),
             // Motivo escrito por uma pessoa: fica como está (sem .tr).
             Text(
               p.cancelReason!.trim(),
-              style: const TextStyle(
-                  color: AppColors.textSubtle, fontStyle: FontStyle.italic),
+              style: TextStyle(
+                  color: context.tema.textoSuave, fontStyle: FontStyle.italic),
             ),
           ],
         ],
@@ -807,10 +807,10 @@ class _LinhaDoTempo extends StatelessWidget {
         children: [
           Text(
             casaEstadoTr(pedido.estado),
-            style: const TextStyle(
+            style: TextStyle(
               fontWeight: FontWeight.w800,
               fontSize: 16,
-              color: AppColors.textPrimary,
+              color: context.tema.texto,
             ),
           ),
           const SizedBox(height: Spacing.md),
@@ -828,13 +828,13 @@ class _LinhaDoTempo extends StatelessWidget {
                               : Icons.radio_button_unchecked,
                       size: 20,
                       color:
-                          i <= atual ? AppColors.primary : AppColors.textSubtle,
+                          i <= atual ? context.tema.marcaTexto : context.tema.textoSuave,
                     ),
                     if (i < passos.length - 1)
                       Container(
                         width: 2,
                         height: 20,
-                        color: i < atual ? AppColors.primary : AppColors.divider,
+                        color: i < atual ? context.tema.marca : context.tema.divisor,
                       ),
                   ],
                 ),
@@ -846,8 +846,8 @@ class _LinhaDoTempo extends StatelessWidget {
                       casaRotuloPasso(passos[i]),
                       style: TextStyle(
                         color: i <= atual
-                            ? AppColors.textPrimary
-                            : AppColors.textSubtle,
+                            ? context.tema.texto
+                            : context.tema.textoSuave,
                         fontWeight:
                             i == atual ? FontWeight.w800 : FontWeight.w500,
                       ),
@@ -857,8 +857,8 @@ class _LinhaDoTempo extends StatelessWidget {
                 if (i <= atual && _hora(passos[i]) != null)
                   Text(
                     casaQuandoTexto(_hora(passos[i])!),
-                    style: const TextStyle(
-                        color: AppColors.textSubtle, fontSize: 11),
+                    style: TextStyle(
+                        color: context.tema.textoSuave, fontSize: 11),
                   ),
               ],
             ),
@@ -890,19 +890,19 @@ class _CartaoExtra extends StatelessWidget {
         children: [
           Text(
             'O profissional pede mais {0}'.trArgs([casaEuro(extra.valorCents)]),
-            style: const TextStyle(
+            style: TextStyle(
               fontWeight: FontWeight.w800,
-              color: AppColors.textPrimary,
+              color: context.tema.texto,
             ),
           ),
           const SizedBox(height: Spacing.xs),
           // Motivo escrito pelo profissional: sem .tr.
           Text(extra.motivo,
-              style: const TextStyle(color: AppColors.textSecondary)),
+              style: TextStyle(color: context.tema.textoSecundario)),
           const SizedBox(height: Spacing.xs),
           Text(
             'Só é cobrado se aceitares.'.tr,
-            style: const TextStyle(color: AppColors.textSubtle, fontSize: 12),
+            style: TextStyle(color: context.tema.textoSuave, fontSize: 12),
           ),
           const SizedBox(height: Spacing.md),
           Row(
@@ -1022,10 +1022,10 @@ class _CartaoOrcamento extends StatelessWidget {
               children: [
                 Text(
                   casaEuro(o.precoCents),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 22,
                     fontWeight: FontWeight.w800,
-                    color: AppColors.textPrimary,
+                    color: context.tema.texto,
                   ),
                 ),
                 const SizedBox(width: Spacing.sm),
@@ -1034,13 +1034,13 @@ class _CartaoOrcamento extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(
                         horizontal: Spacing.sm, vertical: 2),
                     decoration: BoxDecoration(
-                      color: AppColors.primaryWash,
+                      color: context.tema.marcaLavada,
                       borderRadius: BorderRadius.circular(Radii.pill),
                     ),
                     child: Text(
                       'Mais barato'.tr,
-                      style: const TextStyle(
-                        color: AppColors.primary,
+                      style: TextStyle(
+                        color: context.tema.marcaTexto,
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
                       ),
@@ -1050,8 +1050,8 @@ class _CartaoOrcamento extends StatelessWidget {
                 if (estado.isNotEmpty)
                   Text(
                     estado,
-                    style: const TextStyle(
-                      color: AppColors.textSecondary,
+                    style: TextStyle(
+                      color: context.tema.textoSecundario,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -1143,7 +1143,7 @@ class _CartaoProfissional extends StatelessWidget {
             Text(
               'As mensagens e o telefone aparecem quando o trabalho estiver aceite e pago.'.tr,
               style:
-                  const TextStyle(color: AppColors.textSecondary, fontSize: 13),
+                  TextStyle(color: context.tema.textoSecundario, fontSize: 13),
             ),
         ],
       ),
@@ -1169,7 +1169,7 @@ class _CartaoTrabalhoFeito extends StatelessWidget {
           if (antes.isEmpty && depois.isEmpty && extra.isEmpty)
             Text(
               'O profissional não juntou fotos.'.tr,
-              style: const TextStyle(color: AppColors.textSecondary),
+              style: TextStyle(color: context.tema.textoSecundario),
             ),
           CasaFilaDeFotos(titulo: 'Antes'.tr, fotos: antes),
           CasaFilaDeFotos(titulo: 'Depois'.tr, fotos: depois),
@@ -1268,7 +1268,7 @@ class _CartaoFotosDoProblema extends StatelessWidget {
               padding: const EdgeInsets.only(bottom: Spacing.sm),
               child: Text(
                 'Ainda sem fotos. Uma foto ajuda o profissional a vir preparado.'.tr,
-                style: const TextStyle(color: AppColors.textSecondary),
+                style: TextStyle(color: context.tema.textoSecundario),
               ),
             ),
           Wrap(

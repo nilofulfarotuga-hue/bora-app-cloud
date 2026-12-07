@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../auth/auth_store.dart';
 import '../config/app_colors.dart';
 import '../config/app_spacing.dart';
+import '../config/bora_tema.dart';
 import '../stores/session_store.dart';
 import '../services/role_switch_helper.dart';
 import '../services/tvde_visibilidade.dart';
@@ -20,7 +21,7 @@ class RoleScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.surface,
+      backgroundColor: context.tema.superficie,
       body: SafeArea(
         // Stack só por causa do "PT | EN": este é o PRIMEIRO ecrã que alguém
         // vê ao instalar a app. Se o alternador só existisse na home, quem não
@@ -47,14 +48,14 @@ class RoleScreen extends StatelessWidget {
                       vertical: Spacing.xs + 2,
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.primary.withValues(alpha: 0.08),
-                      borderRadius: BorderRadius.circular(Radii.xl),
+                      color: context.tema.marca.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(context.tema.raioXl),
                     ),
                     child: Text(
                       'Entregas rápidas em Portugal'.tr,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 15,
-                        color: AppColors.primary,
+                        color: context.tema.marcaTexto,
                         fontWeight: FontWeight.w500,
                         letterSpacing: 0.3,
                       ),
@@ -79,7 +80,7 @@ class RoleScreen extends StatelessWidget {
                     rotulo: 'Sou Cliente'.tr,
                     paraQuem: 'Pedir comida, compras e serviços'.tr,
                     icone: Icons.person_outline,
-                    cor: AppColors.primary,
+                    cor: context.tema.acao,
                     papel: UserRole.client,
                   ),
                   const SizedBox(height: Spacing.md),
@@ -91,7 +92,7 @@ class RoleScreen extends StatelessWidget {
                             : 'Entregar, fazer limpezas ou lavagens')
                         .tr,
                     icone: Icons.delivery_dining,
-                    cor: AppColors.accent,
+                    cor: context.tema.destaque,
                     papel: UserRole.driver,
                   ),
                   const SizedBox(height: Spacing.md),
@@ -106,9 +107,9 @@ class RoleScreen extends StatelessWidget {
                   const Spacer(flex: 1),
                   Text(
                     'v1.0 · suporte@boraguarda.com'.tr,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11,
-                      color: AppColors.textSecondary,
+                      color: context.tema.textoSecundario,
                     ),
                   ),
                   const SizedBox(height: Spacing.lg),
@@ -196,9 +197,9 @@ class _PortaDoPerfil extends StatelessWidget {
         Text(
           paraQuem,
           textAlign: TextAlign.center,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 12,
-            color: AppColors.textSecondary,
+            color: context.tema.textoSecundario,
           ),
         ),
       ],

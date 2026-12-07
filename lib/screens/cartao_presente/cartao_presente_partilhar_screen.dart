@@ -4,6 +4,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../config/app_colors.dart';
 import '../../config/app_spacing.dart';
+import '../../config/bora_tema.dart';
 import '../../l10n/tr.dart';
 import '../../services/cartao_presente_service.dart';
 import '../../utils/euros.dart';
@@ -70,7 +71,7 @@ class _CartaoPresentePartilharScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: BoraScreenAppBar(title: 'Cartão-presente pronto'.tr),
       body: SafeArea(
         child: ListView(
@@ -81,35 +82,35 @@ class _CartaoPresentePartilharScreenState
               padding: const EdgeInsets.all(Spacing.xl),
               decoration: BoxDecoration(
                 gradient: AppColors.headerGradient,
-                borderRadius: BorderRadius.circular(Radii.xl),
+                borderRadius: BorderRadius.circular(context.tema.raioXl),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(Icons.card_giftcard,
-                      color: AppColors.textOnPrimary, size: 32),
+                  Icon(Icons.card_giftcard,
+                      color: context.tema.sobreMarca, size: 32),
                   const SizedBox(height: Spacing.md),
                   Text(
                     widget.paraNome.isEmpty
                         ? 'Cartão-presente Bora'.tr
                         : 'Cartão-presente para {0}'
                             .trArgs([widget.paraNome]),
-                    style: const TextStyle(
-                        color: AppColors.textOnPrimary, fontSize: 14),
+                    style: TextStyle(
+                        color: context.tema.sobreMarca, fontSize: 14),
                   ),
                   const SizedBox(height: Spacing.xs),
                   Text(
                     eurCents(widget.valorCents),
-                    style: const TextStyle(
-                        color: AppColors.textOnPrimary,
+                    style: TextStyle(
+                        color: context.tema.sobreMarca,
                         fontSize: 36,
                         fontWeight: FontWeight.w800),
                   ),
                   const SizedBox(height: Spacing.md),
                   SelectableText(
                     CartaoPresenteService.codigoLegivel(widget.codigo),
-                    style: const TextStyle(
-                        color: AppColors.textOnPrimary,
+                    style: TextStyle(
+                        color: context.tema.sobreMarca,
                         fontSize: 13,
                         letterSpacing: 1),
                   ),
@@ -127,14 +128,14 @@ class _CartaoPresentePartilharScreenState
             Text(
               'Quem abrir o link e entrar na sua conta Bora fica com o valor na Carteira. O cartão só pode ser usado uma vez e é válido por {0} meses.'
                   .trArgs(['${widget.validadeMeses}']),
-              style: const TextStyle(color: AppColors.textSecondary),
+              style: TextStyle(color: context.tema.textoSecundario),
             ),
             const SizedBox(height: Spacing.sm),
             Text(
               'Guarda este link: é com ele que se usa o cartão. Se o perderes, pedes um novo em "Os cartões que ofereci".'
                   .tr,
-              style: const TextStyle(
-                  fontSize: 12, color: AppColors.textSecondary),
+              style: TextStyle(
+                  fontSize: 12, color: context.tema.textoSecundario),
             ),
             const SizedBox(height: Spacing.xl),
             BoraPrimaryButton(
@@ -157,7 +158,7 @@ class _CartaoPresentePartilharScreenState
                   _aviso!,
                   key: const Key('cartao_partilhar_aviso'),
                   textAlign: TextAlign.center,
-                  style: const TextStyle(color: AppColors.textSecondary),
+                  style: TextStyle(color: context.tema.textoSecundario),
                 ),
               ),
           ],

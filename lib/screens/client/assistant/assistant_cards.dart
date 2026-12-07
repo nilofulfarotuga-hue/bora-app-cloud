@@ -8,6 +8,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../config/app_colors.dart';
+import '../../../config/bora_tema.dart';
 import '../../../l10n/tr.dart';
 import '../../../services/assistant_service.dart';
 import '../../../services/tvde_visibilidade.dart';
@@ -38,18 +39,18 @@ class AssistantProposalCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = proposta;
-    final badgeCor = p.isPartner ? AppColors.primary : AppColors.info;
+    final badgeCor = p.isPartner ? context.tema.marcaTexto : context.tema.info;
     final badgeTxt = p.isPartner ? 'Parceiro'.tr : 'Mercado'.tr;
     return Container(
       margin: EdgeInsets.only(top: compacto ? 8 : 10),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
+        color: context.tema.superficie,
+        borderRadius: BorderRadius.circular(context.tema.raioLg),
         border: Border.all(
           color: p.rank == 1 && !compacto
-              ? AppColors.primary.withValues(alpha: 0.45)
-              : AppColors.divider,
+              ? context.tema.marca.withValues(alpha: 0.45)
+              : context.tema.divisor,
         ),
         boxShadow: compacto
             ? null
@@ -70,10 +71,10 @@ class AssistantProposalCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   p.restaurantName,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary,
+                    color: context.tema.texto,
                   ),
                 ),
               ),
@@ -86,14 +87,14 @@ class AssistantProposalCard extends StatelessWidget {
               padding: const EdgeInsets.only(top: 6),
               child: Row(
                 children: [
-                  const Icon(Icons.schedule, size: 16, color: AppColors.error),
+                  Icon(Icons.schedule, size: 16, color: context.tema.erro),
                   const SizedBox(width: 6),
                   Text(
                     'Fechada agora'.tr,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
-                      color: AppColors.error,
+                      color: context.tema.erro,
                     ),
                   ),
                 ],
@@ -104,8 +105,8 @@ class AssistantProposalCard extends StatelessWidget {
               padding: const EdgeInsets.only(top: 4),
               child: Text(
                 'Tem {0}% da tua lista'.trArgs([p.coveragePct.round()]),
-                style: const TextStyle(
-                    fontSize: 12, color: AppColors.textSecondary),
+                style: TextStyle(
+                    fontSize: 12, color: context.tema.textoSecundario),
               ),
             ),
           const SizedBox(height: 10),
@@ -128,10 +129,10 @@ class AssistantProposalCard extends StatelessWidget {
             children: [
               Text(
                 'Total'.tr,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary,
+                  color: context.tema.texto,
                 ),
               ),
               Text(
@@ -149,8 +150,8 @@ class AssistantProposalCard extends StatelessWidget {
               padding: const EdgeInsets.only(top: 6),
               child: Row(
                 children: [
-                  const Icon(Icons.savings_outlined,
-                      size: 16, color: AppColors.primary),
+                  Icon(Icons.savings_outlined,
+                      size: 16, color: context.tema.marcaTexto),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
@@ -226,15 +227,15 @@ class _ItemLinha extends StatelessWidget {
                   item.name,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                      fontSize: 13, color: AppColors.textPrimary),
+                  style: TextStyle(
+                      fontSize: 13, color: context.tema.texto),
                 ),
                 Row(
                   children: [
                     Text(
                       '{0}× {1}'.trArgs([item.quantity, _eur(item.unitPrice)]),
-                      style: const TextStyle(
-                          fontSize: 12, color: AppColors.textSecondary),
+                      style: TextStyle(
+                          fontSize: 12, color: context.tema.textoSecundario),
                     ),
                     if (item.maior18) ...[
                       const SizedBox(width: 6),
@@ -245,10 +246,10 @@ class _ItemLinha extends StatelessWidget {
                 if (item.parecido)
                   Text(
                     'Parecido — confirma'.tr,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
-                      color: AppColors.warning,
+                      color: context.tema.aviso,
                     ),
                   ),
               ],
@@ -257,10 +258,10 @@ class _ItemLinha extends StatelessWidget {
           const SizedBox(width: 8),
           Text(
             _eur(item.lineTotal),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w600,
-              color: AppColors.textPrimary,
+              color: context.tema.texto,
             ),
           ),
         ],
@@ -280,15 +281,15 @@ class _Foto extends StatelessWidget {
       width: 40,
       height: 40,
       decoration: BoxDecoration(
-        color: AppColors.surface2,
-        borderRadius: BorderRadius.circular(8),
+        color: context.tema.superficie2,
+        borderRadius: BorderRadius.circular(context.tema.raioSm),
       ),
-      child: const Icon(Icons.shopping_basket_outlined,
-          size: 18, color: AppColors.textSubtle),
+      child: Icon(Icons.shopping_basket_outlined,
+          size: 18, color: context.tema.textoSuave),
     );
     if (u == null || u.isEmpty) return vazio;
     return ClipRRect(
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: BorderRadius.circular(context.tema.raioSm),
       child: Image.network(
         u,
         width: 40,
@@ -310,19 +311,19 @@ class _FaltaLinha extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
         children: [
-          const SizedBox(
+          SizedBox(
             width: 40,
             height: 40,
             child: Icon(Icons.remove_shopping_cart_outlined,
-                size: 18, color: AppColors.textSubtle),
+                size: 18, color: context.tema.textoSuave),
           ),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
               'Sem {0} ({1}×) nesta loja'.trArgs([item.query, item.quantity]),
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
-                color: AppColors.textSubtle,
+                color: context.tema.textoSuave,
                 decoration: TextDecoration.lineThrough,
               ),
             ),
@@ -346,11 +347,11 @@ class _Parcela extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Text(rotulo,
-              style: const TextStyle(
-                  fontSize: 13, color: AppColors.textSecondary)),
+              style: TextStyle(
+                  fontSize: 13, color: context.tema.textoSecundario)),
           Text(_eur(valor),
-              style: const TextStyle(
-                  fontSize: 13, color: AppColors.textPrimary)),
+              style: TextStyle(
+                  fontSize: 13, color: context.tema.texto)),
         ],
       ),
     );
@@ -401,16 +402,16 @@ class AssistantComparacaoCard extends StatelessWidget {
     final c = comparacao;
     final app = _nomeApp(c);
     final ganha = c.boraMaisBarato && !c.igual;
-    final cor = ganha ? AppColors.primaryDark : AppColors.textSecondary;
+    final cor = ganha ? AppColors.primaryDark : context.tema.textoSecundario;
     return Container(
       key: const Key('assistente-comparacao'),
       margin: const EdgeInsets.only(top: 10),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: ganha ? AppColors.primaryWash : AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
+        color: ganha ? context.tema.marcaLavada : context.tema.superficie,
+        borderRadius: BorderRadius.circular(context.tema.raioLg),
         border: Border.all(
-            color: ganha ? AppColors.primaryLight : AppColors.divider),
+            color: ganha ? context.tema.marcaSuave : context.tema.divisor),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -422,10 +423,10 @@ class AssistantComparacaoCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   'Comparação com a {0}'.trArgs([app]),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary,
+                    color: context.tema.texto,
                   ),
                 ),
               ),
@@ -464,14 +465,14 @@ class AssistantComparacaoCard extends StatelessWidget {
               child: Text(
                 '{0} não tem: {1}'
                     .trArgs([c.lojaBora, c.emFalta.take(5).join(', ')]),
-                style: const TextStyle(fontSize: 13, color: AppColors.error),
+                style: TextStyle(fontSize: 13, color: context.tema.erro),
               ),
             ),
           const SizedBox(height: 6),
           Text(
             'No Bora já conta a entrega e as taxas; o total da {0} é o que estava escrito no print.'
                 .trArgs([app]),
-            style: const TextStyle(fontSize: 12, color: AppColors.textSubtle),
+            style: TextStyle(fontSize: 12, color: context.tema.textoSuave),
           ),
         ],
       ),
@@ -493,7 +494,7 @@ class _LinhaArtigo extends StatelessWidget {
     TextStyle estilo(bool ganha) => TextStyle(
           fontSize: 13,
           fontWeight: ganha ? FontWeight.w700 : FontWeight.w400,
-          color: ganha ? AppColors.primaryDark : AppColors.textSecondary,
+          color: ganha ? AppColors.primaryDark : context.tema.textoSecundario,
         );
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 2),
@@ -506,7 +507,7 @@ class _LinhaArtigo extends StatelessWidget {
                   : linha.artigo,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 13, color: AppColors.textPrimary),
+              style: TextStyle(fontSize: 13, color: context.tema.texto),
             ),
           ),
           Text('$app ${_eurCents(linha.outraCents!)}', style: estilo(outraGanha)),
@@ -534,15 +535,15 @@ class _LinhaComparacao extends StatelessWidget {
             child: Text(rotulo,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                    fontSize: 13, color: AppColors.textSecondary)),
+                style: TextStyle(
+                    fontSize: 13, color: context.tema.textoSecundario)),
           ),
           const SizedBox(width: 8),
           Text(_eurCents(cents),
-              style: const TextStyle(
+              style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.textPrimary)),
+                  color: context.tema.texto)),
         ],
       ),
     );
@@ -569,9 +570,9 @@ class AssistantDivisaoCard extends StatelessWidget {
       margin: const EdgeInsets.only(top: 10),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.primaryWash,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.primaryLight),
+        color: context.tema.marcaLavada,
+        borderRadius: BorderRadius.circular(context.tema.raioLg),
+        border: Border.all(color: context.tema.marcaSuave),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -606,8 +607,8 @@ class AssistantDivisaoCard extends StatelessWidget {
               child: Text(
                 'Poupas {0} face à melhor loja sozinha (2 entregas)'
                     .trArgs([_eurCents(d.savingsVsBestSingleCents)]),
-                style: const TextStyle(
-                    fontSize: 13, color: AppColors.textSecondary),
+                style: TextStyle(
+                    fontSize: 13, color: context.tema.textoSecundario),
               ),
             ),
           for (final parte in d.parts)
@@ -644,23 +645,23 @@ class AssistantFavoresCard extends StatelessWidget {
       margin: const EdgeInsets.only(top: 10),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.divider),
+        color: context.tema.superficie,
+        borderRadius: BorderRadius.circular(context.tema.raioLg),
+        border: Border.all(color: context.tema.divisor),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Icon(Icons.directions_run, color: AppColors.primary),
+              Icon(Icons.directions_run, color: context.tema.marcaTexto),
               const SizedBox(width: 8),
               Text(
                 'Pedir como Favor'.tr,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary,
+                  color: context.tema.texto,
                 ),
               ),
             ],
@@ -669,7 +670,7 @@ class AssistantFavoresCard extends StatelessWidget {
           Text(
             'Isto não está em nenhuma loja da app — um estafeta vai buscar por ti.'
                 .tr,
-            style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+            style: TextStyle(fontSize: 13, color: context.tema.textoSecundario),
           ),
           const SizedBox(height: 8),
           for (final f in favores)
@@ -677,7 +678,7 @@ class AssistantFavoresCard extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: 2),
               child: Row(
                 children: [
-                  const Icon(Icons.check, size: 16, color: AppColors.primary),
+                  Icon(Icons.check, size: 16, color: context.tema.marcaTexto),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text('{0}× {1}'.trArgs([f.quantity, f.query]),
@@ -697,8 +698,8 @@ class AssistantFavoresCard extends StatelessWidget {
                 child: Text(
                   'O estafeta adianta até {0}; acertas pelo talão.'
                       .trArgs([_eurCents(p.maxAdvanceCents)]),
-                  style: const TextStyle(
-                      fontSize: 12, color: AppColors.textSubtle),
+                  style: TextStyle(
+                      fontSize: 12, color: context.tema.textoSuave),
                 ),
               ),
           ],
@@ -707,7 +708,7 @@ class AssistantFavoresCard extends StatelessWidget {
               padding: const EdgeInsets.only(top: 6),
               child: Text(
                 'Favores indisponíveis de momento.'.tr,
-                style: const TextStyle(fontSize: 13, color: AppColors.error),
+                style: TextStyle(fontSize: 13, color: context.tema.erro),
               ),
             ),
           if (temMaior18)
@@ -720,7 +721,7 @@ class AssistantFavoresCard extends StatelessWidget {
             onPressed: (p == null || p.available) ? onPedir : null,
             style: OutlinedButton.styleFrom(
               foregroundColor: AppColors.primaryDark,
-              side: const BorderSide(color: AppColors.primary),
+              side: BorderSide(color: context.tema.marca),
               minimumSize: const Size.fromHeight(44),
             ),
             icon: const Icon(Icons.directions_run),
@@ -791,16 +792,16 @@ class _AssistantListaExtraidaCardState
       margin: const EdgeInsets.only(top: 10),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.divider),
+        color: context.tema.superficie,
+        borderRadius: BorderRadius.circular(context.tema.raioLg),
+        border: Border.all(color: context.tema.divisor),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             'Li isto na tua lista — confirma ou corrige:'.tr,
-            style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+            style: TextStyle(fontSize: 13, color: context.tema.textoSecundario),
           ),
           const SizedBox(height: 8),
           Wrap(
@@ -822,7 +823,7 @@ class _AssistantListaExtraidaCardState
             onPressed:
                 _itens.isEmpty ? null : () => widget.onConfirmar(_mensagem),
             style: FilledButton.styleFrom(
-              backgroundColor: AppColors.primary,
+              backgroundColor: context.tema.acao,
               minimumSize: const Size.fromHeight(44),
             ),
             icon: const Icon(Icons.check),
@@ -863,16 +864,16 @@ class AmigoDeixaLinha extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(icone(deixa.tipo), size: 18, color: AppColors.primary),
+              Icon(icone(deixa.tipo), size: 18, color: context.tema.marcaTexto),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
                   deixa.texto,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
                     color: AppColors.primaryDark,
                     decoration: TextDecoration.underline,
-                    decorationColor: AppColors.primaryLight,
+                    decorationColor: context.tema.marcaSuave,
                   ),
                 ),
               ),
@@ -948,8 +949,8 @@ class AssistantAcoesChips extends StatelessWidget {
               avatar: Icon(icone(a.tipo), size: 16, color: AppColors.primaryDark),
               label: Text(a.rotulo),
               onPressed: () => onTap(a),
-              side: const BorderSide(color: AppColors.primaryLight),
-              backgroundColor: AppColors.primaryWash,
+              side: BorderSide(color: context.tema.marcaSuave),
+              backgroundColor: context.tema.marcaLavada,
             ),
         ],
       ),
@@ -980,8 +981,8 @@ class AssistantEmptyState extends StatelessWidget {
             Container(
               width: 72,
               height: 72,
-              decoration: const BoxDecoration(
-                color: AppColors.primaryLight,
+              decoration: BoxDecoration(
+                color: context.tema.marcaSuave,
                 shape: BoxShape.circle,
               ),
               child: const Icon(Icons.auto_awesome,
@@ -990,10 +991,10 @@ class AssistantEmptyState extends StatelessWidget {
             const SizedBox(height: 16),
             Text(
               'Diz-me o que precisas'.tr,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary,
+                color: context.tema.texto,
               ),
             ),
             const SizedBox(height: 6),
@@ -1001,8 +1002,8 @@ class AssistantEmptyState extends StatelessWidget {
               'Escreve a lista, dita por voz ou manda uma foto. Eu procuro nas lojas da Guarda e mostro-te onde fica mais barato.'
                   .tr,
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                  fontSize: 14, color: AppColors.textSecondary, height: 1.4),
+              style: TextStyle(
+                  fontSize: 14, color: context.tema.textoSecundario, height: 1.4),
             ),
             const SizedBox(height: 20),
             for (final s in sugestoes)
@@ -1014,7 +1015,7 @@ class AssistantEmptyState extends StatelessWidget {
                     onPressed: () => onSugestao(s),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: AppColors.primaryDark,
-                      side: const BorderSide(color: AppColors.primary),
+                      side: BorderSide(color: context.tema.marca),
                       padding: const EdgeInsets.symmetric(
                           horizontal: 14, vertical: 12),
                       alignment: Alignment.centerLeft,

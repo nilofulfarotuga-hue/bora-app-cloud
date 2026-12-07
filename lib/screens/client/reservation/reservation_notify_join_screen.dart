@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../../config/app_colors.dart';
+import '../../../config/bora_tema.dart';
 import '../../../stores/reservation_store.dart';
 import '../../../widgets/bora/bora_screen_app_bar.dart';
 
@@ -107,7 +107,7 @@ class _ReservationNotifyJoinScreenState
       messenger.showSnackBar(
         SnackBar(
           content: Text('Aviso activado! Avisamos-te se vagar.'.tr),
-          backgroundColor: AppColors.primary,
+          backgroundColor: context.tema.sucesso,
         ),
       );
       Navigator.pop(context);
@@ -115,7 +115,7 @@ class _ReservationNotifyJoinScreenState
       if (!mounted) return;
       final msg = e.toString().replaceFirst('Exception: ', '');
       messenger.showSnackBar(
-        SnackBar(content: Text(msg), backgroundColor: Colors.red),
+        SnackBar(content: Text(msg), backgroundColor: context.tema.erroVivo),
       );
     } finally {
       if (mounted) setState(() => _submitting = false);
@@ -125,7 +125,7 @@ class _ReservationNotifyJoinScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: BoraScreenAppBar(title: 'Avisar-me se vagar'.tr),
       body: SafeArea(
         child: Column(
@@ -145,17 +145,17 @@ class _ReservationNotifyJoinScreenState
                           children: [
                             Text(
                               'Notificação para {0}'.trArgs([widget.restaurantName]),
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w700,
-                                color: AppColors.textPrimary,
+                                color: context.tema.texto,
                               ),
                             ),
                             const SizedBox(height: 4),
                             Text(
                               'Avisamos-te se uma mesa ficar disponível.'.tr,
-                              style: const TextStyle(
-                                color: AppColors.textSecondary,
+                              style: TextStyle(
+                                color: context.tema.textoSecundario,
                                 fontSize: 13,
                               ),
                             ),
@@ -179,17 +179,17 @@ class _ReservationNotifyJoinScreenState
                 child: FilledButton.icon(
                   onPressed: _submitting ? null : _onSubmit,
                   style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    foregroundColor: Colors.white,
+                    backgroundColor: context.tema.acao,
+                    foregroundColor: context.tema.sobreAcao,
                     padding: const EdgeInsets.symmetric(vertical: 14),
                   ),
                   icon: _submitting
-                      ? const SizedBox(
+                      ? SizedBox(
                           width: 18,
                           height: 18,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            color: Colors.white,
+                            color: context.tema.sobreAcao,
                           ),
                         )
                       : const Icon(Icons.notifications_active),
@@ -250,11 +250,11 @@ class _ReservationNotifyJoinScreenState
                   ChoiceChip(
                     label: Text('$i'),
                     selected: _selectedPartySize == i,
-                    selectedColor: AppColors.primary,
+                    selectedColor: context.tema.marca,
                     labelStyle: TextStyle(
                       color: _selectedPartySize == i
-                          ? Colors.white
-                          : AppColors.textPrimary,
+                          ? context.tema.sobreMarca
+                          : context.tema.texto,
                       fontWeight: FontWeight.w600,
                     ),
                     onSelected: (_) =>
@@ -273,7 +273,7 @@ class _ReservationNotifyJoinScreenState
               min: 0,
               max: 180,
               divisions: 12,
-              activeColor: AppColors.primary,
+              activeColor: context.tema.marca,
               label: '{0} min'.trArgs([_flexibilityMinutes]),
               onChanged: (v) =>
                   setState(() => _flexibilityMinutes = v.round()),
@@ -282,9 +282,9 @@ class _ReservationNotifyJoinScreenState
               _flexibilityMinutes == 0
                   ? 'Apenas no horário exacto.'.tr
                   : 'Aceitas até $_flexibilityMinutes min antes ou depois.',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12,
-                color: AppColors.textSecondary,
+                color: context.tema.textoSecundario,
               ),
             ),
           ],
@@ -296,7 +296,7 @@ class _ReservationNotifyJoinScreenState
   Widget _buildExplainerCard() {
     return Card(
       elevation: 0,
-      color: AppColors.surface,
+      color: context.tema.superficie,
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Column(
@@ -304,9 +304,9 @@ class _ReservationNotifyJoinScreenState
           children: [
             Text(
               'Como funciona "Avisar-me se vagar"'.tr,
-              style: const TextStyle(
+              style: TextStyle(
                 fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary,
+                color: context.tema.texto,
               ),
             ),
             const SizedBox(height: 8),
@@ -363,9 +363,9 @@ class _SectionLabel extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 8),
       child: Text(
         text,
-        style: const TextStyle(
+        style: TextStyle(
           fontWeight: FontWeight.w700,
-          color: AppColors.textPrimary,
+          color: context.tema.texto,
         ),
       ),
     );
@@ -383,14 +383,14 @@ class _Bullet extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.check_circle, size: 16, color: AppColors.primary),
+          Icon(Icons.check_circle, size: 16, color: context.tema.marcaTexto),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               text,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
-                color: AppColors.textSecondary,
+                color: context.tema.textoSecundario,
                 height: 1.4,
               ),
             ),

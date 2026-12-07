@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../config/app_colors.dart';
+import '../../config/bora_tema.dart';
 import '../../config/app_spacing.dart';
 import '../../l10n/tr.dart';
 import '../../models/casa_models.dart';
@@ -116,7 +117,7 @@ class _HandymanTrabalhoScreenState extends State<HandymanTrabalhoScreen> {
           children: [
             Text(
               'O cliente tem de aceitar na app. Só faças o trabalho extra depois de ele aceitar.'.tr,
-              style: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
+              style: TextStyle(color: context.tema.textoSecundario, fontSize: 13),
             ),
             const SizedBox(height: Spacing.md),
             TextField(
@@ -197,7 +198,7 @@ class _HandymanTrabalhoScreenState extends State<HandymanTrabalhoScreen> {
           children: [
             Text(
               'O pedido volta a ser oferecido a outro profissional. Desistir muitas vezes conta na tua avaliação.'.tr,
-              style: const TextStyle(color: AppColors.textSecondary),
+              style: TextStyle(color: context.tema.textoSecundario),
             ),
             const SizedBox(height: Spacing.md),
             TextField(
@@ -211,7 +212,7 @@ class _HandymanTrabalhoScreenState extends State<HandymanTrabalhoScreen> {
               onPressed: () => Navigator.pop(ctx, false),
               child: Text('Voltar'.tr)),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: AppColors.error),
+            style: FilledButton.styleFrom(backgroundColor: context.tema.erro),
             onPressed: () => Navigator.pop(ctx, true),
             child: Text('Desistir'.tr),
           ),
@@ -304,12 +305,12 @@ class _HandymanTrabalhoScreenState extends State<HandymanTrabalhoScreen> {
                     Text(
                       'A cobrar ao cliente em dinheiro: {0}'.trArgs([casaEuro(p.totalCents)]),
                       key: const Key('casa_trabalho_cobrar'),
-                      style: const TextStyle(
-                          color: AppColors.textSecondary, fontSize: 12.5),
+                      style: TextStyle(
+                          color: context.tema.textoSecundario, fontSize: 12.5),
                     ),
                   const SizedBox(height: Spacing.sm),
                   Row(children: [
-                    const Icon(Icons.event, size: 18, color: AppColors.textSecondary),
+                    Icon(Icons.event, size: 18, color: context.tema.textoSecundario),
                     const SizedBox(width: Spacing.xs),
                     Expanded(
                         child: Text(casaJanelaTexto(p.scheduledAt, p.duracaoMin))),
@@ -329,9 +330,9 @@ class _HandymanTrabalhoScreenState extends State<HandymanTrabalhoScreen> {
                 children: [
                   Text(moradaCompleta.isEmpty ? '—' : moradaCompleta,
                       key: const Key('casa_trabalho_morada'),
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontWeight: FontWeight.w600,
-                          color: AppColors.textPrimary)),
+                          color: context.tema.texto)),
                   const SizedBox(height: Spacing.sm),
                   BotaoRota(morada: moradaCompleta, lat: p.lat, lng: p.lng),
                 ],
@@ -346,9 +347,9 @@ class _HandymanTrabalhoScreenState extends State<HandymanTrabalhoScreen> {
                 children: [
                   Text(
                     (p.cliente?.nome ?? '').isEmpty ? 'Cliente'.tr : p.cliente!.nome,
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontWeight: FontWeight.w600,
-                        color: AppColors.textPrimary),
+                        color: context.tema.texto),
                   ),
                   const SizedBox(height: Spacing.sm),
                   if (p.podeContactar)
@@ -383,8 +384,8 @@ class _HandymanTrabalhoScreenState extends State<HandymanTrabalhoScreen> {
                     Text(
                       'O contacto do cliente aparece quando o pedido estiver confirmado e pago.'.tr,
                       key: const Key('casa_trabalho_sem_contacto'),
-                      style: const TextStyle(
-                          color: AppColors.textSecondary, fontSize: 13),
+                      style: TextStyle(
+                          color: context.tema.textoSecundario, fontSize: 13),
                     ),
                 ],
               ),
@@ -402,20 +403,20 @@ class _HandymanTrabalhoScreenState extends State<HandymanTrabalhoScreen> {
                       if (p.quantidade != 1)
                         '× ${p.quantidade.toStringAsFixed(p.quantidade % 1 == 0 ? 0 : 1)}',
                     ].join(' '),
-                    style: const TextStyle(color: AppColors.textSecondary),
+                    style: TextStyle(color: context.tema.textoSecundario),
                   ),
                   if (p.descricao.trim().isNotEmpty) ...[
                     const SizedBox(height: Spacing.xs),
                     Text(p.descricao.trim(),
-                        style: const TextStyle(
-                            color: AppColors.textPrimary, height: 1.4)),
+                        style: TextStyle(
+                            color: context.tema.texto, height: 1.4)),
                   ],
                   for (final r in respostas)
                     Padding(
                       padding: const EdgeInsets.only(top: Spacing.xs),
                       child: Text('${r.$1}: ${r.$2}',
-                          style: const TextStyle(
-                              color: AppColors.textSecondary, fontSize: 13)),
+                          style: TextStyle(
+                              color: context.tema.textoSecundario, fontSize: 13)),
                     ),
                   if (p.fotosDe('problema').isNotEmpty) ...[
                     const SizedBox(height: Spacing.sm),
@@ -461,12 +462,12 @@ class _HandymanTrabalhoScreenState extends State<HandymanTrabalhoScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(casaEuro(e.valorCents),
-                                style: const TextStyle(
+                                style: TextStyle(
                                     fontWeight: FontWeight.w700,
-                                    color: AppColors.textPrimary)),
+                                    color: context.tema.texto)),
                             Text(e.motivo,
-                                style: const TextStyle(
-                                    color: AppColors.textSecondary,
+                                style: TextStyle(
+                                    color: context.tema.textoSecundario,
                                     fontSize: 13)),
                           ],
                         ),
@@ -476,10 +477,10 @@ class _HandymanTrabalhoScreenState extends State<HandymanTrabalhoScreen> {
                               fontSize: 12.5,
                               fontWeight: FontWeight.w600,
                               color: e.estado == 'aceite'
-                                  ? AppColors.primary
+                                  ? context.tema.marca
                                   : (e.estado == 'recusado'
-                                      ? AppColors.error
-                                      : AppColors.warning))),
+                                      ? context.tema.erro
+                                      : context.tema.aviso))),
                     ],
                   ),
                 ),
@@ -497,7 +498,7 @@ class _HandymanTrabalhoScreenState extends State<HandymanTrabalhoScreen> {
               CasaCaixa(
                 child: Text(
                   'O cliente pediu para refazer. Combina com ele pelas mensagens o dia para voltar.'.tr,
-                  style: const TextStyle(color: AppColors.textPrimary),
+                  style: TextStyle(color: context.tema.texto),
                 ),
               ),
 
@@ -525,7 +526,7 @@ class _HandymanTrabalhoScreenState extends State<HandymanTrabalhoScreen> {
               TextButton(
                 key: const Key('casa_trabalho_desistir'),
                 onPressed: _aAgir ? null : () => _desistir(p),
-                style: TextButton.styleFrom(foregroundColor: AppColors.error),
+                style: TextButton.styleFrom(foregroundColor: context.tema.erro),
                 child: Text('Desistir deste trabalho'.tr),
               ),
             ],
@@ -577,7 +578,7 @@ class CasaAcaoPrincipal extends StatelessWidget {
               'Para concluir, tira pelo menos uma foto de como ficou (depois).'.tr,
               key: const Key('casa_concluir_bloqueado'),
               textAlign: TextAlign.center,
-              style: const TextStyle(color: AppColors.warning, fontSize: 12.5),
+              style: TextStyle(color: context.tema.aviso, fontSize: 12.5),
             ),
           ),
       ],
@@ -612,9 +613,9 @@ class _FotosDoTipo extends StatelessWidget {
             children: [
               Expanded(
                 child: Text('$titulo (${fotos.length})',
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary)),
+                        color: context.tema.texto)),
               ),
               if (aEnviar)
                 const SizedBox(
@@ -662,9 +663,10 @@ class _AvaliarClienteDialogoState extends State<_AvaliarClienteDialogo> {
         children: [
           for (var i = 1; i <= 5; i++)
             IconButton(
+              tooltip: '${'Nota'.tr} $i',
               onPressed: () => setState(() => _nota = i),
               icon: Icon(i <= _nota ? Icons.star : Icons.star_border,
-                  color: AppColors.primary, size: 32),
+                  color: context.tema.marcaTexto, size: 32),
             ),
         ],
       ),

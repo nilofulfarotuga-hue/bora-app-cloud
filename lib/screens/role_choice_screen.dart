@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../config/app_colors.dart';
+import '../config/bora_tema.dart';
 import '../config/app_spacing.dart';
 import '../services/role_switch_helper.dart';
 import '../stores/session_store.dart';
@@ -43,7 +43,7 @@ class _RoleChoiceScreenState extends State<RoleChoiceScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.surface,
+      backgroundColor: context.tema.superficie,
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: Spacing.xxl),
@@ -62,17 +62,17 @@ class _RoleChoiceScreenState extends State<RoleChoiceScreen> {
               Text(
                 'Como queres entrar?'.tr,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 22,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary,
+                  color: context.tema.texto,
                 ),
               ),
               const SizedBox(height: Spacing.xs),
               Text(
                 'Esta conta tem mais do que um perfil no Bora. Depois dá para trocar em Perfil, sem sair da conta.'.tr,
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 14, color: AppColors.textSecondary),
+                style: TextStyle(fontSize: 14, color: context.tema.textoSecundario),
               ),
               const SizedBox(height: Spacing.xxl),
               for (final r in widget.roles)
@@ -125,7 +125,7 @@ class _RoleButton extends StatelessWidget {
       ),
       style: OutlinedButton.styleFrom(
         minimumSize: const Size.fromHeight(52),
-        side: const BorderSide(color: AppColors.primary),
+        side: BorderSide(color: context.tema.marca),
       ),
     );
   }

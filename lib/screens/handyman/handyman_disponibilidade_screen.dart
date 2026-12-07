@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../config/app_colors.dart';
+import '../../config/bora_tema.dart';
 import '../../config/app_spacing.dart';
 import '../../l10n/tr.dart';
 import '../../stores/handyman_store.dart';
@@ -58,7 +59,7 @@ class _HandymanDisponibilidadeScreenState
         children: [
           Text(
             'Marca os dias e as horas em que aceitas trabalhos. Só recebes ofertas que cabem numa janela que marcaste.'.tr,
-            style: const TextStyle(color: AppColors.textSecondary, height: 1.4),
+            style: TextStyle(color: context.tema.textoSecundario, height: 1.4),
           ),
           const SizedBox(height: Spacing.lg),
           CasaDisponibilidadeEditor(
@@ -84,7 +85,7 @@ class _HandymanDisponibilidadeScreenState
               child: Text(
                 'Tens alterações por guardar.'.tr,
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: AppColors.warning, fontSize: 12),
+                style: TextStyle(color: context.tema.aviso, fontSize: 12),
               ),
             ),
         ],
@@ -145,17 +146,17 @@ class CasaDisponibilidadeEditor extends StatelessWidget {
             padding: const EdgeInsets.all(Spacing.md),
             decoration: BoxDecoration(
               color: AppColors.warning.withValues(alpha: 0.08),
-              borderRadius: BorderRadius.circular(Radii.lg),
+              borderRadius: BorderRadius.circular(context.tema.raioLg),
               border: Border.all(color: AppColors.warning.withValues(alpha: 0.4)),
             ),
             child: Row(
               children: [
-                const Icon(Icons.touch_app_outlined, color: AppColors.warning),
+                Icon(Icons.touch_app_outlined, color: context.tema.aviso),
                 const SizedBox(width: Spacing.md),
                 Expanded(
                   child: Text(
                     'Ainda não marcaste nada. Toca no + de um dia para adicionar um horário.'.tr,
-                    style: const TextStyle(color: AppColors.textPrimary),
+                    style: TextStyle(color: context.tema.texto),
                   ),
                 ),
               ],
@@ -196,9 +197,9 @@ class _Dia extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: Spacing.sm),
       padding: const EdgeInsets.all(Spacing.md),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(Radii.lg),
-        border: Border.all(color: AppColors.divider),
+        color: context.tema.superficie,
+        borderRadius: BorderRadius.circular(context.tema.raioLg),
+        border: Border.all(color: context.tema.divisor),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -207,21 +208,21 @@ class _Dia extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(casaNomeDoDia(weekday),
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary)),
+                        color: context.tema.texto)),
               ),
               IconButton(
                 onPressed: enabled ? () => onAdd(weekday) : null,
-                icon: const Icon(Icons.add_circle_outline,
-                    color: AppColors.primary),
+                icon: Icon(Icons.add_circle_outline,
+                    color: context.tema.marcaTexto),
                 tooltip: 'Adicionar janela'.tr,
               ),
             ],
           ),
           if (slots.isEmpty)
             Text('Indisponível'.tr,
-                style: const TextStyle(color: AppColors.textSubtle, fontSize: 13))
+                style: TextStyle(color: context.tema.textoSuave, fontSize: 13))
           else
             Wrap(
               spacing: Spacing.sm,
@@ -230,9 +231,9 @@ class _Dia extends StatelessWidget {
                 for (final s in slots)
                   Chip(
                     label: Text('${s.start}–${s.end}'),
-                    backgroundColor: AppColors.primaryWash,
-                    labelStyle: const TextStyle(
-                        color: AppColors.primary,
+                    backgroundColor: context.tema.marcaLavada,
+                    labelStyle: TextStyle(
+                        color: context.tema.marcaTexto,
                         fontWeight: FontWeight.w600,
                         fontSize: 13),
                     deleteIcon: const Icon(Icons.close, size: 16),

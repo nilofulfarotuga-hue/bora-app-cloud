@@ -2,8 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../config/app_colors.dart';
-import '../config/app_spacing.dart';
+import '../config/bora_tema.dart';
 import '../config/maps_config.dart';
 import '../models/client_address.dart';
 import '../services/client_address_service.dart';
@@ -111,7 +110,7 @@ class _ClientAddressesScreenState extends State<ClientAddressesScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: BoraScreenAppBar(
         title: widget.selectMode
             ? 'Escolher morada'.tr
@@ -134,7 +133,7 @@ class _ClientAddressesScreenState extends State<ClientAddressesScreen> {
                         padding: const EdgeInsets.all(16),
                         child: Text(_error!,
                             textAlign: TextAlign.center,
-                            style: const TextStyle(color: AppColors.error)),
+                            style: TextStyle(color: context.tema.erro)),
                       ),
                     ),
                   ])
@@ -153,8 +152,8 @@ class _ClientAddressesScreenState extends State<ClientAddressesScreen> {
   Widget _empty() => ListView(
         children: [
           const SizedBox(height: 120),
-          const Icon(Icons.location_on_outlined,
-              size: 72, color: AppColors.textSubtle),
+          Icon(Icons.location_on_outlined,
+              size: 72, color: context.tema.textoSuave),
           const SizedBox(height: 12),
           Center(
             child: Text('Ainda não tens moradas guardadas'.tr,
@@ -165,7 +164,7 @@ class _ClientAddressesScreenState extends State<ClientAddressesScreen> {
             child: Text(
               'Adiciona Casa e Trabalho para escolheres mais rápido no checkout.'.tr,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+              style: TextStyle(fontSize: 13, color: context.tema.textoSecundario),
             ),
           ),
         ],
@@ -179,12 +178,12 @@ class _ClientAddressesScreenState extends State<ClientAddressesScreen> {
     };
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.card,
-        borderRadius: BorderRadius.circular(Radii.lg),
-        boxShadow: AppColors.shadowCard,
+        color: context.tema.superficie,
+        borderRadius: BorderRadius.circular(context.tema.raioLg),
+        boxShadow: context.tema.sombraCartao,
       ),
       child: ListTile(
-        leading: Icon(icon, color: AppColors.primary),
+        leading: Icon(icon, color: context.tema.marcaTexto),
         title: Row(
           children: [
             Flexible(
@@ -197,11 +196,11 @@ class _ClientAddressesScreenState extends State<ClientAddressesScreen> {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
-                  color: AppColors.primaryLight,
-                  borderRadius: BorderRadius.circular(8),
+                  color: context.tema.marcaSuave,
+                  borderRadius: BorderRadius.circular(context.tema.raioSm),
                 ),
                 child: Text('Predefinido'.tr,
-                    style: const TextStyle(fontSize: 10, color: AppColors.primary)),
+                    style: TextStyle(fontSize: 10, color: context.tema.marcaTexto)),
               ),
             ],
           ],
@@ -216,8 +215,8 @@ class _ClientAddressesScreenState extends State<ClientAddressesScreen> {
                 key: const Key('morada_complemento'),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                    fontSize: 16, color: AppColors.textSecondary),
+                style: TextStyle(
+                    fontSize: 16, color: context.tema.textoSecundario),
               ),
           ],
         ),
@@ -454,8 +453,8 @@ class _AddressFormSheetState extends State<_AddressFormSheet> {
                 Container(
                   margin: const EdgeInsets.only(top: 4),
                   decoration: BoxDecoration(
-                    border: Border.all(color: AppColors.divider),
-                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: context.tema.divisor),
+                    borderRadius: BorderRadius.circular(context.tema.raioSm),
                   ),
                   child: Column(
                     children: _predictions.take(5).map((p) {
@@ -497,7 +496,7 @@ class _AddressFormSheetState extends State<_AddressFormSheet> {
               ),
               if (_error != null) ...[
                 const SizedBox(height: 8),
-                Text(_error!, style: const TextStyle(color: AppColors.error)),
+                Text(_error!, style: TextStyle(color: context.tema.erro)),
               ],
               const SizedBox(height: 16),
               BoraPrimaryButton(

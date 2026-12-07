@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../../config/app_colors.dart';
+import '../../config/bora_tema.dart';
 import '../../services/admin_export_service.dart';
 import '../../widgets/bora/bora_screen_app_bar.dart';
 
@@ -145,7 +145,7 @@ class _ConnectStatementScreenState extends State<ConnectStatementScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: BoraScreenAppBar(
         title: 'Extrato'.tr,
         actions: [
@@ -179,7 +179,7 @@ class _ConnectStatementScreenState extends State<ConnectStatementScreen> {
                 : _error != null
                     ? Center(
                         child: Text(_error!,
-                            style: const TextStyle(color: AppColors.error)),
+                            style: TextStyle(color: context.tema.erro)),
                       )
                     : RefreshIndicator(
                         onRefresh: _load,
@@ -194,7 +194,7 @@ class _ConnectStatementScreenState extends State<ConnectStatementScreen> {
                                     child: Text(
                                       'Sem movimentos neste período.'.tr,
                                       style: TextStyle(
-                                          color: AppColors.textSecondary),
+                                          color: context.tema.textoSecundario),
                                     ),
                                   ),
                                 ),
@@ -225,7 +225,7 @@ class _ConnectStatementScreenState extends State<ConnectStatementScreen> {
     final ref = (l['reference'] ?? '').toString();
     return ListTile(
       dense: true,
-      leading: Icon(_kindIcon(kind), color: AppColors.primary),
+      leading: Icon(_kindIcon(kind), color: context.tema.marcaTexto),
       title: Text((l['description'] ?? '').toString()),
       subtitle: Text(
         '${_dateShort(l['occurred_at'] as String?)} · ${_kindLabel(kind)}'
@@ -236,7 +236,7 @@ class _ConnectStatementScreenState extends State<ConnectStatementScreen> {
         '${amount >= 0 ? '+' : ''}${_euro(amount)}',
         style: TextStyle(
           fontWeight: FontWeight.w700,
-          color: amount >= 0 ? AppColors.success : AppColors.textPrimary,
+          color: amount >= 0 ? context.tema.sucesso : context.tema.texto,
         ),
       ),
     );
@@ -270,8 +270,8 @@ class _ConnectStatementScreenState extends State<ConnectStatementScreen> {
             if (lastPayout != null)
               Text(
                 'Pago pela Stripe ✅ a {0}'.trArgs([_dateShort(lastPayout)]),
-                style: const TextStyle(
-                    color: AppColors.success, fontWeight: FontWeight.w600),
+                style: TextStyle(
+                    color: context.tema.sucesso, fontWeight: FontWeight.w600),
               ),
             if (!_connectEnabled)
               Padding(
@@ -279,7 +279,7 @@ class _ConnectStatementScreenState extends State<ConnectStatementScreen> {
                 child: Text(
                   'Pagamento ainda por transferência bancária.'.tr,
                   style: TextStyle(
-                      color: AppColors.textSecondary, fontSize: 13),
+                      color: context.tema.textoSecundario, fontSize: 13),
                 ),
               ),
           ],

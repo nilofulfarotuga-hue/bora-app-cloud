@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../../config/app_colors.dart';
+import '../../../config/bora_tema.dart';
 import '../../../config/app_spacing.dart';
 import '../../../l10n/tr.dart';
 import '../../../models/cleaning_models.dart';
@@ -87,7 +87,7 @@ class _CleaningPlanScreenState extends State<CleaningPlanScreen> {
           title: Text('Mudar dia e hora'.tr),
           content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('Vale a partir da próxima limpeza (as das próximas 24 h ficam como estão).'.tr,
-                style: const TextStyle(fontSize: 13, color: AppColors.textSecondary)),
+                style: TextStyle(fontSize: 13, color: context.tema.textoSecundario)),
             const SizedBox(height: Spacing.sm),
             Wrap(spacing: 4, children: [
               for (final d in CleaningPlanLabels.diasCurtos.entries)
@@ -137,9 +137,9 @@ class _CleaningPlanScreenState extends State<CleaningPlanScreen> {
         builder: (ctx, setD) => AlertDialog(
           title: Text('Horas por limpeza'.tr),
           content: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            IconButton(onPressed: horas > minimo ? () => setD(() => horas--) : null, icon: const Icon(Icons.remove)),
+            IconButton(tooltip: 'Menos uma hora'.tr, onPressed: horas > minimo ? () => setD(() => horas--) : null, icon: const Icon(Icons.remove)),
             Text('$horas h', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
-            IconButton(onPressed: horas < 10 ? () => setD(() => horas++) : null, icon: const Icon(Icons.add)),
+            IconButton(tooltip: 'Mais uma hora'.tr, onPressed: horas < 10 ? () => setD(() => horas++) : null, icon: const Icon(Icons.add)),
           ]),
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('Cancelar'.tr)),
@@ -176,7 +176,7 @@ class _CleaningPlanScreenState extends State<CleaningPlanScreen> {
           TextButton(
             key: const Key('plano-cancelar-confirmar'),
             onPressed: () => Navigator.pop(ctx, true),
-            child: Text('Cancelar o plano'.tr, style: const TextStyle(color: AppColors.error)),
+            child: Text('Cancelar o plano'.tr, style: TextStyle(color: context.tema.erro)),
           ),
         ],
       ),
@@ -231,14 +231,14 @@ class _CleaningPlanScreenState extends State<CleaningPlanScreen> {
                       if (p.charges.any((c) => c.needsAction))
                         _Aviso(
                           key: const Key('plano-aviso-confirmar'),
-                          cor: AppColors.accent,
+                          cor: context.tema.nota,
                           texto: 'O teu banco pede para confirmares um pagamento.'.tr,
                           botao: 'Confirmar pagamento'.tr,
                           onTap: () => _confirmarPagamento(p),
                         )
                       else if (p.charges.any((c) => c.status == 'failed'))
                         _Aviso(
-                          cor: AppColors.error,
+                          cor: context.tema.erro,
                           texto: 'Um pagamento não passou. Troca o cartão para não perderes a limpeza.'.tr,
                           botao: 'Trocar cartão'.tr,
                           onTap: () => _trocarCartao(p),
@@ -249,12 +249,12 @@ class _CleaningPlanScreenState extends State<CleaningPlanScreen> {
                       const SizedBox(height: Spacing.sm),
                       if (p.nextVisits.isEmpty)
                         Text('As próximas limpezas aparecem aqui logo que o plano comece.'.tr,
-                            style: const TextStyle(color: AppColors.textSecondary)),
+                            style: TextStyle(color: context.tema.textoSecundario)),
                       for (final v in p.nextVisits)
                         Card(
                           child: ListTile(
                             leading: Icon(v.confirmed ? Icons.check_circle : Icons.hourglass_top,
-                                color: v.confirmed ? AppColors.primary : AppColors.warning),
+                                color: v.confirmed ? context.tema.marcaTexto : context.tema.aviso),
                             title: Text(_quando(v.scheduledAt)),
                             subtitle: Text([
                               v.confirmed ? (v.cleanerName ?? 'Profissional confirmada'.tr) : 'À procura de profissional'.tr,
@@ -294,13 +294,13 @@ class _CleaningPlanScreenState extends State<CleaningPlanScreen> {
                       Text('Cobranças'.tr, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
                       const SizedBox(height: Spacing.sm),
                       if (p.charges.isEmpty)
-                        Text('Ainda não houve cobranças.'.tr, style: const TextStyle(color: AppColors.textSecondary)),
+                        Text('Ainda não houve cobranças.'.tr, style: TextStyle(color: context.tema.textoSecundario)),
                       for (final c in p.charges)
                         ListTile(
                           contentPadding: EdgeInsets.zero,
                           leading: Icon(
                             c.status == 'succeeded' ? Icons.receipt_long : (c.failed ? Icons.error_outline : Icons.schedule),
-                            color: c.status == 'succeeded' ? AppColors.primary : (c.failed ? AppColors.error : AppColors.textSecondary),
+                            color: c.status == 'succeeded' ? context.tema.marcaTexto : (c.failed ? context.tema.erro : context.tema.textoSecundario),
                           ),
                           title: Text('${CleaningLabels.euro(c.amountCents)} · ${c.kind == 'month' ? 'Mês'.tr : 'Limpeza'.tr}'),
                           subtitle: Text([
@@ -321,7 +321,7 @@ class _CleaningPlanScreenState extends State<CleaningPlanScreen> {
                           child: TextButton(
                             key: const Key('plano-cancelar'),
                             onPressed: _busy ? null : () => _cancelar(p),
-                            child: Text('Cancelar o plano'.tr, style: const TextStyle(color: AppColors.error)),
+                            child: Text('Cancelar o plano'.tr, style: TextStyle(color: context.tema.erro)),
                           ),
                         ),
                       const SizedBox(height: Spacing.xl),
@@ -355,7 +355,7 @@ class _Cabecalho extends StatelessWidget {
     return Container(
       key: const Key('plano-cabecalho'),
       padding: const EdgeInsets.all(Spacing.lg),
-      decoration: BoxDecoration(color: AppColors.primaryWash, borderRadius: BorderRadius.circular(16)),
+      decoration: BoxDecoration(color: context.tema.marcaLavada, borderRadius: BorderRadius.circular(16)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           Expanded(
@@ -364,13 +364,13 @@ class _Cabecalho extends StatelessWidget {
               style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18),
             ),
           ),
-          Chip(label: Text(estado), backgroundColor: Colors.white),
+          Chip(label: Text(estado), backgroundColor: context.tema.superficie),
         ]),
         Text('${p.label.tr} · ${CleaningPlanLabels.dias(p.daysOfWeek)} · ${p.horaCurta} · ${p.hours} h'
             '${p.teamSize > 1 ? ' · ${p.teamSize} ${'profissionais'.tr}' : ''}'),
         const SizedBox(height: Spacing.sm),
         Text('{0} por limpeza · {1}'.trArgs([CleaningLabels.euro(p.totalPerVisitCents), CleaningPlanLabels.euroHora(p.clientCentsPerHour)]),
-            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16, color: AppColors.primary)),
+            style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16, color: context.tema.marcaTexto)),
         if (p.frequency != 'once')
           Text('≈ {0} por mês · pago este mês: {1}'.trArgs([CleaningLabels.euro(p.approxMonthCents), CleaningLabels.euro(p.monthPaidCents)])),
         const SizedBox(height: Spacing.sm),
@@ -380,7 +380,7 @@ class _Cabecalho extends StatelessWidget {
         Text(p.cardLast4 != null
             ? 'Cartão {0} •••• {1} · {2}'.trArgs([p.cardBrand ?? '', p.cardLast4!, p.billingMode == 'monthly' ? 'O mês de uma vez'.tr : 'A cada limpeza (24 h antes)'.tr])
             : 'Sem cartão guardado.'.tr,
-            style: const TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+            style: TextStyle(color: context.tema.textoSecundario, fontSize: 13)),
       ]),
     );
   }
@@ -414,7 +414,7 @@ class _AvisoCartao extends StatelessWidget {
   final VoidCallback onTap;
   @override
   Widget build(BuildContext context) => _Aviso(
-        cor: AppColors.accent,
+        cor: context.tema.nota,
         texto: 'Falta guardar o cartão para o plano começar. Não cobramos nada agora.'.tr,
         botao: 'Juntar cartão'.tr,
         onTap: onTap,
@@ -429,7 +429,7 @@ class _SemPlano extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.all(Spacing.xl),
         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-          const Icon(Icons.cleaning_services, size: 56, color: AppColors.primary),
+          Icon(Icons.cleaning_services, size: 56, color: context.tema.marcaTexto),
           const SizedBox(height: Spacing.md),
           Text('Ainda não tens um plano de limpeza.'.tr, textAlign: TextAlign.center, style: const TextStyle(fontSize: 16)),
           const SizedBox(height: Spacing.lg),

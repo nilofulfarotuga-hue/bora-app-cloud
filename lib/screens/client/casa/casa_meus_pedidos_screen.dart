@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../../config/app_colors.dart';
+import '../../../config/bora_tema.dart';
 import '../../../config/app_spacing.dart';
 import '../../../l10n/tr.dart';
 import '../../../models/casa_models.dart';
@@ -74,7 +74,7 @@ class _CasaMeusPedidosScreenState extends State<CasaMeusPedidosScreen> {
     }
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: BoraScreenAppBar(title: 'Os meus pedidos'.tr),
       body: corpo,
     );
@@ -104,12 +104,12 @@ class _LinhaPedido extends StatelessWidget {
             width: 44,
             height: 44,
             decoration: BoxDecoration(
-              color: aberto ? AppColors.primaryWash : AppColors.surface2,
-              borderRadius: BorderRadius.circular(Radii.md),
+              color: aberto ? context.tema.marcaLavada : context.tema.superficie2,
+              borderRadius: BorderRadius.circular(context.tema.raioMd),
             ),
             child: Icon(
               casaIconeOficio(p.oficio),
-              color: aberto ? AppColors.primary : AppColors.textSubtle,
+              color: aberto ? context.tema.marcaTexto : context.tema.textoSuave,
             ),
           ),
           const SizedBox(width: Spacing.md),
@@ -120,16 +120,16 @@ class _LinhaPedido extends StatelessWidget {
                 Text(
                   p.servicoNome.isEmpty ? p.oficioNome : p.servicoNome,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary,
+                    color: context.tema.texto,
                   ),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   casaEstadoTr(p.estado),
                   style: TextStyle(
-                    color: aberto ? AppColors.primary : AppColors.textSecondary,
+                    color: aberto ? context.tema.marcaTexto : context.tema.textoSecundario,
                     fontWeight: FontWeight.w600,
                     fontSize: 13,
                   ),
@@ -137,8 +137,8 @@ class _LinhaPedido extends StatelessWidget {
                 if (quando != null)
                   Text(
                     casaQuandoTexto(quando),
-                    style: const TextStyle(
-                        color: AppColors.textSubtle, fontSize: 12),
+                    style: TextStyle(
+                        color: context.tema.textoSuave, fontSize: 12),
                   ),
                 if (precisaDeTi)
                   Padding(
@@ -147,8 +147,8 @@ class _LinhaPedido extends StatelessWidget {
                       p.estado == CasaEstado.orcamentos
                           ? 'Tens orçamentos para ver'.tr
                           : 'Precisa da tua resposta'.tr,
-                      style: const TextStyle(
-                        color: AppColors.textPrimary,
+                      style: TextStyle(
+                        color: context.tema.texto,
                         fontWeight: FontWeight.w700,
                         fontSize: 12,
                       ),
@@ -162,13 +162,13 @@ class _LinhaPedido extends StatelessWidget {
               padding: const EdgeInsets.only(left: Spacing.sm),
               child: Text(
                 casaEuro(p.totalCents),
-                style: const TextStyle(
+                style: TextStyle(
                   fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary,
+                  color: context.tema.texto,
                 ),
               ),
             ),
-          const Icon(Icons.chevron_right, color: AppColors.textSubtle),
+          Icon(Icons.chevron_right, color: context.tema.textoSuave),
         ],
       ),
     );

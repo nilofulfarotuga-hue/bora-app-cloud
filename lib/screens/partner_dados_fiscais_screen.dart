@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../config/app_colors.dart';
+import '../config/bora_tema.dart';
 import '../config/app_spacing.dart';
 import '../models/dados_fiscais_parceiro.dart';
 import '../services/dados_fiscais_parceiro_service.dart';
@@ -100,7 +100,7 @@ class _PartnerDadosFiscaisScreenState extends State<PartnerDadosFiscaisScreen> {
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(
       content: Text(texto),
-      backgroundColor: ok ? AppColors.success : null,
+      backgroundColor: ok ? context.tema.sucesso : null,
       duration: Duration(seconds: ok ? 3 : 6),
     ));
   }
@@ -183,8 +183,8 @@ class _PartnerDadosFiscaisScreenState extends State<PartnerDadosFiscaisScreen> {
             const SizedBox(height: Spacing.sm),
             Text(
               'Morada fiscal (a da loja): {0}'.trArgs([d.address]),
-              style: const TextStyle(
-                  fontSize: 13, color: AppColors.textSecondary),
+              style: TextStyle(
+                  fontSize: 13, color: context.tema.textoSecundario),
             ),
           ],
           const SizedBox(height: Spacing.xl),
@@ -193,13 +193,13 @@ class _PartnerDadosFiscaisScreenState extends State<PartnerDadosFiscaisScreen> {
             child: FilledButton.icon(
               onPressed: _aGravar ? null : _gravar,
               style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.primary),
+                  backgroundColor: context.tema.acao),
               icon: _aGravar
-                  ? const SizedBox(
+                  ? SizedBox(
                       width: 18,
                       height: 18,
                       child: CircularProgressIndicator(
-                          strokeWidth: 2, color: Colors.white))
+                          strokeWidth: 2, color: context.tema.sobreAcao))
                   : const Icon(Icons.save_outlined),
               label: Text('Guardar dados fiscais'.tr),
             ),
@@ -222,13 +222,13 @@ class DadosFiscaisEstadoCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final completo = emFalta.isEmpty;
-    final cor = completo ? AppColors.primary : AppColors.accent;
+    final cor = completo ? context.tema.marca : context.tema.nota;
     final rotulos = emFalta.map(rotuloEmFalta).toList();
     return Container(
       padding: const EdgeInsets.all(Spacing.lg),
       decoration: BoxDecoration(
         color: cor.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(Radii.md),
+        borderRadius: BorderRadius.circular(context.tema.raioMd),
         border: Border.all(color: cor.withValues(alpha: 0.5)),
       ),
       child: Row(
@@ -245,31 +245,31 @@ class DadosFiscaisEstadoCard extends StatelessWidget {
                   completo
                       ? 'Dados fiscais completos'.tr
                       : 'Para a loja poder abrir ao público, falta:'.tr,
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontWeight: FontWeight.w700,
                       fontSize: 15,
-                      color: AppColors.textPrimary),
+                      color: context.tema.texto),
                 ),
                 const SizedBox(height: Spacing.xs),
                 if (completo)
                   Text(
                     'A loja pode abrir ao público.'.tr,
                     style: TextStyle(
-                        fontSize: 13, color: AppColors.textSecondary),
+                        fontSize: 13, color: context.tema.textoSecundario),
                   )
                 else ...[
                   for (final r in rotulos)
                     Padding(
                       padding: const EdgeInsets.only(top: Spacing.xxs),
                       child: Text('• $r',
-                          style: const TextStyle(
-                              fontSize: 14, color: AppColors.textPrimary)),
+                          style: TextStyle(
+                              fontSize: 14, color: context.tema.texto)),
                     ),
                   const SizedBox(height: Spacing.sm),
                   Text(
                     'Preenche os dados abaixo e toca em "Guardar dados fiscais". A lei (DAC7) obriga a Bora a tê-los.'.tr,
                     style: TextStyle(
-                        fontSize: 13, color: AppColors.textSecondary),
+                        fontSize: 13, color: context.tema.textoSecundario),
                   ),
                 ],
               ],

@@ -9,7 +9,7 @@ import 'package:flutter_stripe/flutter_stripe.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../config/ios_launch_flags.dart';
 
-import '../config/app_colors.dart';
+import '../config/bora_tema.dart';
 import '../models/restaurant_model.dart';
 import '../services/folha_cartao.dart';
 import '../services/stripe_contas.dart';
@@ -247,7 +247,7 @@ class _ReservationFlowScreenState extends State<ReservationFlowScreen> {
         SnackBar(
           content: Text(
               e.error.localizedMessage ?? 'Erro no pagamento. Tenta de novo.'),
-          backgroundColor: Colors.red,
+          backgroundColor: context.tema.erroVivo,
         ),
       );
     } catch (_) {
@@ -264,9 +264,9 @@ class _ReservationFlowScreenState extends State<ReservationFlowScreen> {
       }
       if (!mounted) return;
       messenger.showSnackBar(
-        const SnackBar(
-          content: Text('Erro ao reservar. Tenta de novo.'),
-          backgroundColor: Colors.red,
+        SnackBar(
+          content: const Text('Erro ao reservar. Tenta de novo.'),
+          backgroundColor: context.tema.erroVivo,
         ),
       );
     }
@@ -314,9 +314,9 @@ class _ReservationFlowScreenState extends State<ReservationFlowScreen> {
       if (!mounted) return;
       if (!paid) {
         messenger.showSnackBar(
-          const SnackBar(
-            content: Text('Pagamento MBWay não confirmado ou expirou.'),
-            backgroundColor: Colors.red,
+          SnackBar(
+            content: const Text('Pagamento MBWay não confirmado ou expirou.'),
+            backgroundColor: context.tema.erroVivo,
           ),
         );
         return;
@@ -344,15 +344,15 @@ class _ReservationFlowScreenState extends State<ReservationFlowScreen> {
         SnackBar(
           content: Text(
               e.error.localizedMessage ?? 'Erro no pagamento. Tenta de novo.'),
-          backgroundColor: Colors.red,
+          backgroundColor: context.tema.erroVivo,
         ),
       );
     } catch (_) {
       if (!mounted) return;
       messenger.showSnackBar(
-        const SnackBar(
-          content: Text('Erro ao reservar. Tenta de novo.'),
-          backgroundColor: Colors.red,
+        SnackBar(
+          content: const Text('Erro ao reservar. Tenta de novo.'),
+          backgroundColor: context.tema.erroVivo,
         ),
       );
     }
@@ -412,6 +412,7 @@ class _ReservationFlowScreenState extends State<ReservationFlowScreen> {
                   const Text('Pessoas:', style: TextStyle(fontSize: 16)),
                   const Spacer(),
                   IconButton(
+                    tooltip: 'Menos pessoas',
                     onPressed: _submitting || _people <= 1
                         ? null
                         : () => setState(() => _people--),
@@ -419,6 +420,7 @@ class _ReservationFlowScreenState extends State<ReservationFlowScreen> {
                   ),
                   Text('$_people', style: const TextStyle(fontSize: 18)),
                   IconButton(
+                    tooltip: 'Mais pessoas',
                     onPressed: _submitting || _people >= 20
                         ? null
                         : () => setState(() => _people++),
@@ -441,19 +443,19 @@ class _ReservationFlowScreenState extends State<ReservationFlowScreen> {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: Colors.orange.shade50,
+                  color: context.tema.avisoFundo,
                   borderRadius: BorderRadius.circular(10),
                   border: Border.all(color: Colors.orange.shade200),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Row(
+                    Row(
                       children: [
                         Icon(Icons.info_outline,
-                            size: 16, color: AppColors.accent),
-                        SizedBox(width: 6),
-                        Text(
+                            size: 16, color: context.tema.nota),
+                        const SizedBox(width: 6),
+                        const Text(
                           'Pré-pagamento €3 (anti-no-show)',
                           style: TextStyle(
                               fontSize: 13, fontWeight: FontWeight.w700),
@@ -496,17 +498,17 @@ class _ReservationFlowScreenState extends State<ReservationFlowScreen> {
                 child: ElevatedButton(
                   onPressed: _submitting ? null : _submit,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    foregroundColor: Colors.white,
+                    backgroundColor: context.tema.acao,
+                    foregroundColor: context.tema.sobreAcao,
                     shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14)),
+                        borderRadius: BorderRadius.circular(context.tema.raioBotao)),
                   ),
                   child: _submitting
-                      ? const SizedBox(
+                      ? SizedBox(
                           width: 22,
                           height: 22,
                           child: CircularProgressIndicator(
-                              strokeWidth: 2, color: Colors.white),
+                              strokeWidth: 2, color: context.tema.sobreAcao),
                         )
                       : const Text('Confirmar reserva'),
                 ),

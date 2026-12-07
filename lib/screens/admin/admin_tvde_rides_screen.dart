@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../config/app_colors.dart';
 import '../../config/app_spacing.dart';
+import '../../config/bora_tema.dart';
 import '../../services/admin_export_service.dart';
 import '../../widgets/admin/confirmar_dinheiro.dart';
 import '../../widgets/bora/bora_screen_app_bar.dart';
@@ -314,7 +315,7 @@ class _RidesListState extends State<_RidesList>
             ? 'Nova roda iniciada — já está a tocar a outro motorista.'
             : 'Nova roda iniciada, mas não há motorista disponível agora. '
                 'O despacho continua a tentar sozinho.',
-        m['offered'] == true ? AppColors.success : AppColors.accent,
+        m['offered'] == true ? AppColors.success : context.tema.nota,
       );
     } catch (e) {
       if (!mounted) return;
@@ -712,14 +713,14 @@ class _RideCard extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(
                         horizontal: 8, vertical: 3),
                     decoration: BoxDecoration(
-                      color: AppColors.accent.withValues(alpha: 0.14),
+                      color: context.tema.nota.withValues(alpha: 0.14),
                       borderRadius: BorderRadius.circular(999),
                     ),
-                    child: const Text('Em fila (back-to-back)',
+                    child: Text('Em fila (back-to-back)',
                         style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w700,
-                            color: AppColors.accent)),
+                            color: context.tema.nota)),
                   ),
                 ],
                 const Spacer(),
@@ -749,7 +750,7 @@ class _RideCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 8),
-            _route(data['origin_label'] as String?,
+            _route(context, data['origin_label'] as String?,
                 data['dest_label'] as String?),
             const SizedBox(height: 8),
             _kv(Icons.person_outline, 'Cliente',
@@ -983,7 +984,7 @@ class _RideCard extends StatelessWidget {
     );
   }
 
-  Widget _route(String? origin, String? dest) {
+  Widget _route(BuildContext context, String? origin, String? dest) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -996,7 +997,7 @@ class _RideCard extends StatelessWidget {
                   overflow: TextOverflow.ellipsis)),
         ]),
         Row(children: [
-          const Icon(Icons.place, size: 14, color: AppColors.accent),
+          Icon(Icons.place, size: 14, color: context.tema.nota),
           const SizedBox(width: 6),
           Expanded(
               child: Text(dest ?? '—',

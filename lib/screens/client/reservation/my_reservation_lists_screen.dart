@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../config/app_colors.dart';
+import '../../../config/bora_tema.dart';
 import '../../../models/notify_entry.dart';
 import '../../../models/waitlist_entry.dart';
 import '../../../stores/reservation_store.dart';
@@ -55,7 +56,7 @@ class _MyReservationListsScreenState extends State<MyReservationListsScreen> {
             child: Text('Não'.tr),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: Colors.red),
+            style: FilledButton.styleFrom(backgroundColor: context.tema.erroVivo),
             onPressed: () => Navigator.pop(ctx, true),
             child: Text('Sair'.tr),
           ),
@@ -93,7 +94,7 @@ class _MyReservationListsScreenState extends State<MyReservationListsScreen> {
             child: Text('Não'.tr),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: Colors.red),
+            style: FilledButton.styleFrom(backgroundColor: context.tema.erroVivo),
             onPressed: () => Navigator.pop(ctx, true),
             child: Text('Cancelar aviso'.tr),
           ),
@@ -124,23 +125,23 @@ class _MyReservationListsScreenState extends State<MyReservationListsScreen> {
     return DefaultTabController(
       length: 2,
       child: Scaffold(
-        backgroundColor: AppColors.background,
+        backgroundColor: context.tema.fundo,
         appBar: AppBar(
-          backgroundColor: AppColors.primary,
+          backgroundColor: context.tema.barraTopo,
           elevation: 0,
-          foregroundColor: Colors.white,
-          iconTheme: const IconThemeData(color: Colors.white),
+          foregroundColor: context.tema.sobreBarraTopo,
+          iconTheme: IconThemeData(color: context.tema.sobreBarraTopo),
           flexibleSpace: const DecoratedBox(
             decoration: BoxDecoration(gradient: AppColors.headerGradient),
           ),
           title: Text(
             'Minhas Listas'.tr,
-            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+            style: TextStyle(color: context.tema.sobreBarraTopo, fontWeight: FontWeight.w600),
           ),
           bottom: TabBar(
-            labelColor: Colors.white,
+            labelColor: context.tema.sobreBarraTopo,
             unselectedLabelColor: Colors.white70,
-            indicatorColor: Colors.white,
+            indicatorColor: context.tema.sobreBarraTopo,
             tabs: [
               Tab(text: 'Fila de espera'.tr),
               Tab(text: 'Avisar se vagar'.tr),
@@ -225,7 +226,7 @@ class _MyReservationListsScreenState extends State<MyReservationListsScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.error_outline, size: 48, color: Colors.red),
+            Icon(Icons.error_outline, size: 48, color: context.tema.erroVivo),
             const SizedBox(height: 12),
             Text(msg, textAlign: TextAlign.center),
             const SizedBox(height: 16),
@@ -258,34 +259,34 @@ class _MyReservationListsScreenState extends State<MyReservationListsScreen> {
                     children: [
                       Text(
                         e.restaurantName ?? 'Restaurante',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.textPrimary,
+                          color: context.tema.texto,
                         ),
                       ),
                       const SizedBox(height: 4),
                       Text(
                         _formatDatePt(e.targetDate),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
-                          color: AppColors.textSecondary,
+                          color: context.tema.textoSecundario,
                         ),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         _waitlistTimeLabel(e),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
-                          color: AppColors.textSecondary,
+                          color: context.tema.textoSecundario,
                         ),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         e.people == 1 ? '1 pessoa' : '${e.people} pessoas',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
-                          color: AppColors.textSecondary,
+                          color: context.tema.textoSecundario,
                         ),
                       ),
                     ],
@@ -300,14 +301,14 @@ class _MyReservationListsScreenState extends State<MyReservationListsScreen> {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
                 decoration: BoxDecoration(
-                  color: AppColors.surface,
+                  color: context.tema.superficie,
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
                   'Notas: {0}'.trArgs([e.notes]),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
-                    color: AppColors.textSecondary,
+                    color: context.tema.textoSecundario,
                   ),
                 ),
               ),
@@ -318,13 +319,13 @@ class _MyReservationListsScreenState extends State<MyReservationListsScreen> {
                 width: double.infinity,
                 child: OutlinedButton.icon(
                   onPressed: () => _onLeaveWaitlist(e.id),
-                  icon: const Icon(Icons.exit_to_app, color: Colors.red),
+                  icon: Icon(Icons.exit_to_app, color: context.tema.erroVivo),
                   label: Text(
                     'Sair da fila'.tr,
-                    style: const TextStyle(color: Colors.red),
+                    style: TextStyle(color: context.tema.erroVivo),
                   ),
                   style: OutlinedButton.styleFrom(
-                    side: const BorderSide(color: Colors.red),
+                    side: BorderSide(color: context.tema.erroVivo),
                   ),
                 ),
               ),
@@ -350,31 +351,31 @@ class _MyReservationListsScreenState extends State<MyReservationListsScreen> {
     switch (e.status) {
       case 'waiting':
         label = e.position != null ? 'Em espera #${e.position}' : 'Em espera';
-        color = AppColors.primary;
+        color = context.tema.marcaTexto;
         break;
       case 'notified':
         label = 'Mesa pronta!'.tr;
-        color = AppColors.accent;
+        color = context.tema.nota;
         break;
       case 'seated':
         label = 'Sentado'.tr;
-        color = Colors.grey;
+        color = context.tema.pedra500;
         break;
       case 'cancelled_refund_pending':
         label = 'Cancelado (reembolso a processar)'.tr;
-        color = AppColors.warning;
+        color = context.tema.aviso;
         break;
       case 'cancelled':
         label = 'Cancelado'.tr;
-        color = Colors.grey;
+        color = context.tema.pedra500;
         break;
       case 'expired':
         label = 'Expirado'.tr;
-        color = Colors.grey;
+        color = context.tema.pedra500;
         break;
       default:
         label = e.status;
-        color = Colors.grey;
+        color = context.tema.pedra500;
     }
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -412,43 +413,43 @@ class _MyReservationListsScreenState extends State<MyReservationListsScreen> {
                     children: [
                       Text(
                         e.restaurantName ?? 'Restaurante',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.textPrimary,
+                          color: context.tema.texto,
                         ),
                       ),
                       const SizedBox(height: 4),
                       Text(
                         '${_formatDatePt(e.targetDate)} • ${e.targetTime.substring(0, 5)}',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
-                          color: AppColors.textSecondary,
+                          color: context.tema.textoSecundario,
                         ),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         'Flexibilidade: {0} min'.trArgs([e.flexibilityMinutes]),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
-                          color: AppColors.textSecondary,
+                          color: context.tema.textoSecundario,
                         ),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         e.people == 1 ? '1 pessoa' : '${e.people} pessoas',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
-                          color: AppColors.textSecondary,
+                          color: context.tema.textoSecundario,
                         ),
                       ),
                       if (e.isActive) ...[
                         const SizedBox(height: 4),
                         Text(
                           _expiryLabel(e.expiresAt),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
-                            color: AppColors.textSecondary,
+                            color: context.tema.textoSecundario,
                             fontStyle: FontStyle.italic,
                           ),
                         ),
@@ -465,13 +466,13 @@ class _MyReservationListsScreenState extends State<MyReservationListsScreen> {
                 width: double.infinity,
                 child: OutlinedButton.icon(
                   onPressed: () => _onLeaveNotify(e.id),
-                  icon: const Icon(Icons.cancel_outlined, color: Colors.red),
+                  icon: Icon(Icons.cancel_outlined, color: context.tema.erroVivo),
                   label: Text(
                     'Cancelar aviso'.tr,
-                    style: const TextStyle(color: Colors.red),
+                    style: TextStyle(color: context.tema.erroVivo),
                   ),
                   style: OutlinedButton.styleFrom(
-                    side: const BorderSide(color: Colors.red),
+                    side: BorderSide(color: context.tema.erroVivo),
                   ),
                 ),
               ),
@@ -500,31 +501,31 @@ class _MyReservationListsScreenState extends State<MyReservationListsScreen> {
     switch (e.status) {
       case 'active':
         label = 'Activo'.tr;
-        color = AppColors.primary;
+        color = context.tema.marcaTexto;
         break;
       case 'notified':
         label = 'Mesa vagou!'.tr;
-        color = AppColors.accent;
+        color = context.tema.nota;
         break;
       case 'converted':
         label = 'Convertido'.tr;
-        color = AppColors.info;
+        color = context.tema.info;
         break;
       case 'expired':
         label = 'Expirado'.tr;
-        color = Colors.grey;
+        color = context.tema.pedra500;
         break;
       case 'cancelled_refund_pending':
         label = 'Cancelado (reembolso a processar)'.tr;
-        color = AppColors.warning;
+        color = context.tema.aviso;
         break;
       case 'cancelled':
         label = 'Cancelado'.tr;
-        color = Colors.grey;
+        color = context.tema.pedra500;
         break;
       default:
         label = e.status;
-        color = Colors.grey;
+        color = context.tema.pedra500;
     }
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -548,15 +549,15 @@ class _MyReservationListsScreenState extends State<MyReservationListsScreen> {
       physics: const AlwaysScrollableScrollPhysics(),
       children: [
         const SizedBox(height: 80),
-        const Icon(Icons.inbox_outlined, size: 64, color: Colors.grey),
+        Icon(Icons.inbox_outlined, size: 64, color: context.tema.pedra500),
         const SizedBox(height: 16),
         Center(
           child: Text(
             title,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 17,
               fontWeight: FontWeight.w700,
-              color: AppColors.textPrimary,
+              color: context.tema.texto,
             ),
           ),
         ),
@@ -567,7 +568,7 @@ class _MyReservationListsScreenState extends State<MyReservationListsScreen> {
             child: Text(
               subtitle,
               textAlign: TextAlign.center,
-              style: const TextStyle(color: AppColors.textSecondary),
+              style: TextStyle(color: context.tema.textoSecundario),
             ),
           ),
         ),
@@ -576,8 +577,8 @@ class _MyReservationListsScreenState extends State<MyReservationListsScreen> {
           child: FilledButton.icon(
             onPressed: () => Navigator.pop(context),
             style: FilledButton.styleFrom(
-              backgroundColor: AppColors.primary,
-              foregroundColor: Colors.white,
+              backgroundColor: context.tema.acao,
+              foregroundColor: context.tema.sobreAcao,
             ),
             icon: const Icon(Icons.search),
             label: Text('Procurar mesa'.tr),
@@ -649,11 +650,11 @@ class _ThumbFallback extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: AppColors.surface,
+      color: context.tema.superficie,
       alignment: Alignment.center,
-      child: const Icon(
+      child: Icon(
         Icons.restaurant_outlined,
-        color: AppColors.primary,
+        color: context.tema.marcaTexto,
         size: 28,
       ),
     );

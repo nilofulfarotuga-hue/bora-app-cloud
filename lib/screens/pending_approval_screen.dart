@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../auth/auth_store.dart';
-import '../config/app_colors.dart';
+import '../config/bora_tema.dart';
 import '../config/app_spacing.dart';
 import '../stores/partner_appointments_store.dart';
 import '../stores/restaurant_store.dart';
@@ -113,7 +113,7 @@ class _PendingApprovalScreenState extends State<PendingApprovalScreen> {
     final categoryName = widget.categoryName;
 
     return Scaffold(
-      backgroundColor: AppColors.surface,
+      backgroundColor: context.tema.superficie,
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(Spacing.xl),
@@ -127,10 +127,10 @@ class _PendingApprovalScreenState extends State<PendingApprovalScreen> {
               const AvisoAtividadeBanner(
                   margem: EdgeInsets.only(bottom: Spacing.lg), emCandidatura: true),
               // Ícone de sucesso
-              const Icon(
+              Icon(
                 Icons.hourglass_bottom_rounded,
                 size: 72,
-                color: AppColors.accent,
+                color: context.tema.nota,
               ),
               const SizedBox(height: Spacing.xl),
 
@@ -140,7 +140,7 @@ class _PendingApprovalScreenState extends State<PendingApprovalScreen> {
                 textAlign: TextAlign.center,
                 style: theme.textTheme.headlineSmall?.copyWith(
                   fontWeight: FontWeight.bold,
-                  color: AppColors.primary,
+                  color: context.tema.marcaTexto,
                 ),
               ),
               const SizedBox(height: Spacing.lg),
@@ -150,7 +150,7 @@ class _PendingApprovalScreenState extends State<PendingApprovalScreen> {
                 'Obrigado por se registar!'.tr,
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodyLarge?.copyWith(
-                  color: Colors.grey.shade700,
+                  color: context.tema.pedra700,
                 ),
               ),
               const SizedBox(height: Spacing.xl),
@@ -158,7 +158,7 @@ class _PendingApprovalScreenState extends State<PendingApprovalScreen> {
               // Card com detalhes
               Card(
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(context.tema.raioMd),
                 ),
                 child: Padding(
                   padding: const EdgeInsets.all(Spacing.lg),
@@ -166,10 +166,10 @@ class _PendingApprovalScreenState extends State<PendingApprovalScreen> {
                     children: [
                       Row(
                         children: [
-                          const Icon(
+                          Icon(
                             Icons.info_outlined,
                             size: 20,
-                            color: AppColors.accent,
+                            color: context.tema.nota,
                           ),
                           const SizedBox(width: Spacing.sm),
                           Expanded(
@@ -186,14 +186,14 @@ class _PendingApprovalScreenState extends State<PendingApprovalScreen> {
                       Text(
                         'Verificaremos os teus documentos e dados (24-48h típico).'.tr,
                         style: theme.textTheme.bodySmall?.copyWith(
-                          color: Colors.grey.shade600,
+                          color: context.tema.pedra600,
                         ),
                       ),
                       const SizedBox(height: Spacing.md),
                       Text(
                         'Receberás uma notificação assim que formos aprovados.'.tr,
                         style: theme.textTheme.bodySmall?.copyWith(
-                          color: Colors.grey.shade600,
+                          color: context.tema.pedra600,
                         ),
                       ),
                     ],
@@ -205,7 +205,7 @@ class _PendingApprovalScreenState extends State<PendingApprovalScreen> {
               // Botão: Gerir a minha loja
               BoraPrimaryButton(
                 label: _isChecking ? 'A verificar...'.tr : 'Gerir a Minha Loja'.tr,
-                color: AppColors.primary,
+                color: context.tema.acao,
                 onPressed: _isChecking ? null : _handleManageStore,
               ),
               const SizedBox(height: Spacing.md),

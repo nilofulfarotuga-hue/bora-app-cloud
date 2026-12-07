@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../config/app_colors.dart';
+import '../../config/bora_tema.dart';
 import '../../config/app_spacing.dart';
 import '../../l10n/tr.dart';
 import '../../models/casa_models.dart';
@@ -96,8 +97,8 @@ class CasaGanhosConteudo extends StatelessWidget {
                         casaDiaMes(g.inicio!),
                         g.fim == null ? '—' : casaDiaMes(g.fim!),
                       ]),
-                style: const TextStyle(
-                    fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+                style: TextStyle(
+                    fontWeight: FontWeight.w700, color: context.tema.texto),
               ),
               const SizedBox(height: Spacing.sm),
               CasaGanhoGrande(cents: g.ganhoCents, legenda: 'Ganhaste'.tr),
@@ -118,7 +119,7 @@ class CasaGanhosConteudo extends StatelessWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(Icons.info_outline, color: AppColors.primary),
+                Icon(Icons.info_outline, color: context.tema.marcaTexto),
                 const SizedBox(width: Spacing.md),
                 Expanded(
                   child: Column(
@@ -128,21 +129,21 @@ class CasaGanhosConteudo extends StatelessWidget {
                         casaTextoComissao(p.comissaoPct, p.semComissaoAte,
                             agora: agora),
                         key: const Key('casa_ganhos_comissao'),
-                        style: const TextStyle(color: AppColors.textPrimary),
+                        style: TextStyle(color: context.tema.texto),
                       ),
                       const SizedBox(height: Spacing.xs),
                       Text(
                         'A comissão só conta nos trabalhos concluídos. O que recebes em dinheiro abate no acerto da semana.'.tr,
-                        style: const TextStyle(
-                            color: AppColors.textSecondary, fontSize: 12.5),
+                        style: TextStyle(
+                            color: context.tema.textoSecundario, fontSize: 12.5),
                       ),
                       if (!p.valoresAutorizados)
                         Padding(
                           padding: const EdgeInsets.only(top: Spacing.xs),
                           child: Text(
                             'Os valores da Casa ainda estão a ser aprovados.'.tr,
-                            style: const TextStyle(
-                                color: AppColors.warning, fontSize: 12.5),
+                            style: TextStyle(
+                                color: context.tema.aviso, fontSize: 12.5),
                           ),
                         ),
                     ],
@@ -154,7 +155,7 @@ class CasaGanhosConteudo extends StatelessWidget {
         CasaSeccao('Acertos semanais'.tr),
         if (g.acertos.isEmpty)
           Text('Ainda não há acertos.'.tr,
-              style: const TextStyle(color: AppColors.textSecondary))
+              style: TextStyle(color: context.tema.textoSecundario))
         else
           for (final a in g.acertos)
             CasaCaixa(
@@ -165,9 +166,9 @@ class CasaGanhosConteudo extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text('Semana de {0} a {1}'.trArgs([_data(a.inicio), _data(a.fim)]),
-                            style: const TextStyle(
+                            style: TextStyle(
                                 fontWeight: FontWeight.w600,
-                                color: AppColors.textPrimary)),
+                                color: context.tema.texto)),
                         Text(
                           [
                             '{0} trabalhos'.trArgs([a.trabalhos]),
@@ -176,8 +177,8 @@ class CasaGanhosConteudo extends StatelessWidget {
                                 ? 'pago em {0}'.trArgs([_data(a.pagoEm)])
                                 : 'por pagar'.tr,
                           ].join(' · '),
-                          style: const TextStyle(
-                              color: AppColors.textSecondary, fontSize: 12.5),
+                          style: TextStyle(
+                              color: context.tema.textoSecundario, fontSize: 12.5),
                         ),
                       ],
                     ),
@@ -189,14 +190,14 @@ class CasaGanhosConteudo extends StatelessWidget {
                           fontSize: 16,
                           color: a.aReceber
                               ? AppColors.primaryDark
-                              : AppColors.textPrimary)),
+                              : context.tema.texto)),
                 ],
               ),
             ),
         CasaSeccao('Trabalhos'.tr),
         if (g.lista.isEmpty)
           Text('Ainda não tens trabalhos pagos.'.tr,
-              style: const TextStyle(color: AppColors.textSecondary))
+              style: TextStyle(color: context.tema.textoSecundario))
         else
           for (final t in g.lista)
             CasaCaixa(
@@ -207,9 +208,9 @@ class CasaGanhosConteudo extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(t.servicoNome.isEmpty ? 'Trabalho'.tr : t.servicoNome,
-                            style: const TextStyle(
+                            style: TextStyle(
                                 fontWeight: FontWeight.w600,
-                                color: AppColors.textPrimary)),
+                                color: context.tema.texto)),
                         Text(
                           [
                             if (t.confirmadoEm != null)
@@ -224,8 +225,8 @@ class CasaGanhosConteudo extends StatelessWidget {
                             if (t.comissaoCents > 0)
                               'comissão {0}'.trArgs([casaEuro(t.comissaoCents)]),
                           ].where((s) => s.isNotEmpty).join(' · '),
-                          style: const TextStyle(
-                              color: AppColors.textSecondary, fontSize: 12.5),
+                          style: TextStyle(
+                              color: context.tema.textoSecundario, fontSize: 12.5),
                         ),
                       ],
                     ),
@@ -284,11 +285,11 @@ class _Par extends StatelessWidget {
             children: [
               Expanded(
                   child: Text(rotulo,
-                      style: const TextStyle(color: AppColors.textSecondary))),
+                      style: TextStyle(color: context.tema.textoSecundario))),
               Text(valor,
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontWeight: FontWeight.w600,
-                      color: AppColors.textPrimary)),
+                      color: context.tema.texto)),
             ],
           ),
         ),

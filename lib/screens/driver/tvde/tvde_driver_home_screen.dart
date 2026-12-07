@@ -12,6 +12,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../auth/auth_store.dart';
 import '../../../config/app_colors.dart';
+import '../../../config/bora_tema.dart';
 import '../../../config/app_spacing.dart';
 import '../../../models/driver_model.dart';
 import '../../../utils/mensagem_online_recusado.dart';
@@ -497,7 +498,7 @@ class _TvdeDriverHomeScreenState extends State<TvdeDriverHomeScreen>
         .toList();
     if (motivos.isEmpty && avisos.isEmpty) return null;
     final vermelho = motivos.isNotEmpty;
-    final cor = vermelho ? AppColors.error : const Color(0xFFD97706);
+    final cor = vermelho ? context.tema.erro : const Color(0xFFD97706);
     final texto = vermelho
         ? (motivos.length == 1
             ? 'Conformidade TVDE: ${motivos.first['rotulo'] ?? '1 impedimento'}'
@@ -507,10 +508,10 @@ class _TvdeDriverHomeScreenState extends State<TvdeDriverHomeScreen>
             : '${avisos.length} documentos a caducar nos próximos 30 dias');
     return Material(
       color: cor.withValues(alpha: 0.10),
-      borderRadius: BorderRadius.circular(Radii.md),
+      borderRadius: BorderRadius.circular(context.tema.raioMd),
       child: InkWell(
         key: const Key('tvde_conformidade_aviso'),
-        borderRadius: BorderRadius.circular(Radii.md),
+        borderRadius: BorderRadius.circular(context.tema.raioMd),
         onTap: _abrirConformidade,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
@@ -814,7 +815,7 @@ class _TvdeDriverHomeScreenState extends State<TvdeDriverHomeScreen>
     final messenger = ScaffoldMessenger.of(context);
     if (!_heartbeat.serverAck.value) {
       messenger.showMaterialBanner(MaterialBanner(
-        backgroundColor: Colors.red.shade700,
+        backgroundColor: context.tema.erroTexto,
         content: Text(
           _eEnc('Sem ligação ao servidor — podes não estar a receber corridas.',
               'Sem ligação ao servidor — podes não estar a receber corridas nem encomendas.'),
@@ -939,10 +940,10 @@ class _TvdeDriverHomeScreenState extends State<TvdeDriverHomeScreen>
     }
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: AppBar(
-        backgroundColor: AppColors.primary,
-        foregroundColor: Colors.white,
+        backgroundColor: context.tema.barraTopo,
+        foregroundColor: context.tema.sobreBarraTopo,
         title: const Text('Bora Motorista'),
         actions: [
           // SALTAR ENTRE PAPEIS (2026-08-29): o Danilo tinha de sair da app e
@@ -974,7 +975,7 @@ class _TvdeDriverHomeScreenState extends State<TvdeDriverHomeScreen>
                       padding: const EdgeInsets.symmetric(
                           horizontal: 5, vertical: 1),
                       decoration: BoxDecoration(
-                        color: AppColors.accent,
+                        color: context.tema.nota,
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: Text(
@@ -1100,8 +1101,8 @@ class _TvdeDriverHomeScreenState extends State<TvdeDriverHomeScreen>
                   top: MediaQuery.of(context).size.height * 0.55,
                   child: FloatingActionButton.extended(
                     heroTag: 'tvde_fiscalizacao',
-                    backgroundColor: Colors.white,
-                    foregroundColor: AppColors.textPrimary,
+                    backgroundColor: context.tema.superficie,
+                    foregroundColor: context.tema.texto,
                     onPressed: _abrirFiscalizacao,
                     icon: const Icon(Icons.local_police_outlined),
                     label: const Text('Mostrar à autoridade'),
@@ -1118,8 +1119,8 @@ class _TvdeDriverHomeScreenState extends State<TvdeDriverHomeScreen>
                       child: FloatingActionButton(
                       key: const Key('tvde_map_recenter'),
                       heroTag: 'tvde_map_recenter',
-                      backgroundColor: AppColors.primary,
-                      foregroundColor: Colors.white,
+                      backgroundColor: context.tema.acao,
+                      foregroundColor: context.tema.sobreAcao,
                       onPressed: () {
                         final c = _mapController;
                         if (c == null) return;
@@ -1177,7 +1178,7 @@ class _TvdeDriverHomeScreenState extends State<TvdeDriverHomeScreen>
                         child: Container(
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
-                            color: AppColors.primary,
+                            color: context.tema.marca,
                             borderRadius: BorderRadius.circular(16),
                             boxShadow: const [
                               BoxShadow(
@@ -1188,7 +1189,7 @@ class _TvdeDriverHomeScreenState extends State<TvdeDriverHomeScreen>
                           ),
                           child: Row(
                             children: [
-                              const Icon(Icons.delivery_dining, color: Colors.white),
+                              Icon(Icons.delivery_dining, color: context.tema.sobreMarca),
                               const SizedBox(width: 12),
                               Expanded(
                                 child: Column(
@@ -1198,8 +1199,8 @@ class _TvdeDriverHomeScreenState extends State<TvdeDriverHomeScreen>
                                       deliveryOffers.length == 1
                                           ? 'Nova oferta de entrega/favor'
                                           : '${deliveryOffers.length} ofertas de entrega/favor',
-                                      style: const TextStyle(
-                                          color: Colors.white,
+                                      style: TextStyle(
+                                          color: context.tema.sobreMarca,
                                           fontWeight: FontWeight.w700),
                                     ),
                                     const Text('Toca para ver e aceitar',
@@ -1208,7 +1209,7 @@ class _TvdeDriverHomeScreenState extends State<TvdeDriverHomeScreen>
                                   ],
                                 ),
                               ),
-                              const Icon(Icons.chevron_right, color: Colors.white),
+                              Icon(Icons.chevron_right, color: context.tema.sobreMarca),
                             ],
                           ),
                         ),
@@ -1262,8 +1263,8 @@ class _OnlinePanel extends StatelessWidget {
       padding:
           const EdgeInsets.symmetric(horizontal: Spacing.lg, vertical: Spacing.md),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(Radii.lg),
+        color: context.tema.superficie,
+        borderRadius: BorderRadius.circular(context.tema.raioLg),
         boxShadow: const [
           BoxShadow(color: Color(0x1F000000), blurRadius: 16, offset: Offset(0, -2)),
         ],
@@ -1279,7 +1280,7 @@ class _OnlinePanel extends StatelessWidget {
           const SizedBox(height: Spacing.sm),
           Row(
             children: [
-              const Icon(Icons.star, size: 16, color: AppColors.accent),
+              Icon(Icons.star, size: 16, color: context.tema.nota),
               const SizedBox(width: 4),
               Text(
                 (avgRating != null && avgRating! > 0)
@@ -1287,18 +1288,18 @@ class _OnlinePanel extends StatelessWidget {
                     : 'Sem avaliações ainda',
                 style: TextStyle(
                     fontSize: 12.5,
-                    color: AppColors.textSecondary,
+                    color: context.tema.textoSecundario,
                     fontWeight: FontWeight.w600),
               ),
               const Spacer(),
               if (onlineLabel != null) ...[
-                const Icon(Icons.timer_outlined,
-                    size: 16, color: AppColors.primary),
+                Icon(Icons.timer_outlined,
+                    size: 16, color: context.tema.marcaTexto),
                 const SizedBox(width: 4),
                 Text('Online há $onlineLabel',
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 12.5,
-                        color: AppColors.primary,
+                        color: context.tema.marcaTexto,
                         fontWeight: FontWeight.w700)),
               ],
             ],
@@ -1316,7 +1317,7 @@ class _OnlinePanel extends StatelessWidget {
             children: [
           Icon(isOnline ? Icons.local_taxi : Icons.local_taxi_outlined,
               size: 32,
-              color: isOnline ? AppColors.primary : AppColors.textSubtle),
+              color: isOnline ? context.tema.marcaTexto : context.tema.textoSuave),
           const SizedBox(width: Spacing.md),
           Expanded(
             child: Column(
@@ -1324,24 +1325,24 @@ class _OnlinePanel extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(isOnline ? 'Estás online' : 'Estás offline',
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w800,
-                        color: AppColors.textPrimary)),
+                        color: context.tema.texto)),
                 Text(
                   isOnline
                       ? _eEnc('À espera de corridas de passageiros.',
                           'À espera de corridas e encomendas.')
                       : _eEnc('Fica online para receber corridas.',
                           'Fica online para receber corridas e encomendas.'),
-                  style: TextStyle(color: AppColors.textSecondary, fontSize: 12.5),
+                  style: TextStyle(color: context.tema.textoSecundario, fontSize: 12.5),
                 ),
               ],
             ),
           ),
           Switch(
             value: isOnline,
-            activeColor: AppColors.primary,
+            activeColor: context.tema.marca,
             onChanged: onChanged,
           ),
             ],
@@ -1366,7 +1367,7 @@ class _LocatingBanner extends StatelessWidget {
           padding: const EdgeInsets.symmetric(
               horizontal: Spacing.lg, vertical: Spacing.sm),
           decoration: BoxDecoration(
-            color: AppColors.surface,
+            color: context.tema.superficie,
             borderRadius: BorderRadius.circular(999),
             boxShadow: const [BoxShadow(color: Color(0x14000000), blurRadius: 8)],
           ),
@@ -1379,7 +1380,7 @@ class _LocatingBanner extends StatelessWidget {
                   child: CircularProgressIndicator(strokeWidth: 2)),
               const SizedBox(width: Spacing.sm),
               Text('A obter a tua localização…',
-                  style: TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+                  style: TextStyle(color: context.tema.textoSecundario, fontSize: 13)),
             ],
           ),
         ),
@@ -1398,7 +1399,7 @@ class _GateScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final rejected = status == DriverStatus.rejected;
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       body: SafeArea(
         // [26/10/2026] Rola: a lista do que falta pode não caber no ecrã.
         child: Center(
@@ -1410,14 +1411,14 @@ class _GateScreen extends StatelessWidget {
               children: [
                 Icon(rejected ? Icons.cancel : Icons.hourglass_top,
                     size: 72,
-                    color: rejected ? AppColors.error : AppColors.primary),
+                    color: rejected ? context.tema.erro : context.tema.marcaTexto),
                 const SizedBox(height: Spacing.lg),
                 Text(
                   rejected ? 'Candidatura rejeitada' : 'Candidatura em análise',
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.titleLarge?.copyWith(
                       fontWeight: FontWeight.w800,
-                      color: AppColors.textPrimary),
+                      color: context.tema.texto),
                 ),
                 const SizedBox(height: Spacing.sm),
                 Text(
@@ -1425,7 +1426,7 @@ class _GateScreen extends StatelessWidget {
                       ? 'A tua candidatura a motorista de passageiros foi rejeitada. Contacta o suporte.'
                       : 'Vamos rever a tua candidatura a motorista de passageiros. Avisamos-te assim que for aprovada.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: AppColors.textSecondary),
+                  style: TextStyle(color: context.tema.textoSecundario),
                 ),
                 const SizedBox(height: Spacing.xl),
                 // [26/10/2026 · missão docs-reenvio-26-10] O que falta, com o

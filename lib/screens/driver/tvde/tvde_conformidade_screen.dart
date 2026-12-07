@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../../../config/app_colors.dart';
+import '../../../config/bora_tema.dart';
 import '../../../services/tvde_conformidade_service.dart';
 import '../../../utils/safe_image_picker.dart';
 import '../../../widgets/tvde/tvde_horas_servico_card.dart';
@@ -434,10 +434,10 @@ class _TvdeConformidadeScreenState extends State<TvdeConformidadeScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: AppBar(
-        backgroundColor: AppColors.primary,
-        foregroundColor: Colors.white,
+        backgroundColor: context.tema.barraTopo,
+        foregroundColor: context.tema.sobreBarraTopo,
         title: const Text('Conformidade TVDE'),
       ),
       body: _carregando
@@ -481,17 +481,17 @@ class _TvdeConformidadeScreenState extends State<TvdeConformidadeScreen> {
                 style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
             const SizedBox(height: 8),
             if (motivos.isEmpty && avisos.isEmpty)
-              const Row(children: [
-                Icon(Icons.check_circle, color: AppColors.primary),
-                SizedBox(width: 8),
-                Expanded(child: Text('Está tudo em ordem.')),
+              Row(children: [
+                Icon(Icons.check_circle, color: context.tema.marcaTexto),
+                const SizedBox(width: 8),
+                const Expanded(child: Text('Está tudo em ordem.')),
               ]),
             if (motivos.isNotEmpty) ...[
-              const Text('Impedimentos',
+              Text('Impedimentos',
                   style: TextStyle(
-                      color: AppColors.error, fontWeight: FontWeight.w700)),
+                      color: context.tema.erro, fontWeight: FontWeight.w700)),
               for (final m in motivos)
-                _linha(Icons.error_outline, AppColors.error,
+                _linha(Icons.error_outline, context.tema.erro,
                     _rotuloComValidade(m)),
             ],
             if (avisos.isNotEmpty) ...[
@@ -512,8 +512,8 @@ class _TvdeConformidadeScreenState extends State<TvdeConformidadeScreen> {
                         '(a Bora está a preparar a licença IMT).',
                 style: TextStyle(
                     color: bloqueioEfetivo
-                        ? AppColors.error
-                        : AppColors.textSecondary,
+                        ? context.tema.erro
+                        : context.tema.textoSecundario,
                     fontWeight: FontWeight.w600),
               ),
             ],
@@ -557,7 +557,7 @@ class _TvdeConformidadeScreenState extends State<TvdeConformidadeScreen> {
   Widget _seccao(String titulo, IconData icone, List<Widget> filhos) => Card(
         margin: const EdgeInsets.only(bottom: 12),
         child: ExpansionTile(
-          leading: Icon(icone, color: AppColors.primary),
+          leading: Icon(icone, color: context.tema.marcaTexto),
           title: Text(titulo,
               style: const TextStyle(fontWeight: FontWeight.w700)),
           childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
@@ -635,7 +635,7 @@ class _TvdeConformidadeScreenState extends State<TvdeConformidadeScreen> {
       const SizedBox(height: 8),
       if (_operadores.isEmpty)
         Text('Ainda não há operadores aprovados no Bora.',
-            style: TextStyle(color: AppColors.textSecondary))
+            style: TextStyle(color: context.tema.textoSecundario))
       else ...[
         DropdownButtonFormField<String>(
           initialValue: idsValidos.contains(_operadorId) ? _operadorId : null,

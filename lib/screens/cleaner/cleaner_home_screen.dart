@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../config/app_colors.dart';
 import '../../config/app_spacing.dart';
+import '../../config/bora_tema.dart';
 import '../../models/cleaning_models.dart';
 import '../../services/roles_service.dart';
 import '../../services/tvde_visibilidade.dart';
@@ -95,16 +95,16 @@ class _CleanerHomeScreenState extends State<CleanerHomeScreen> {
               ? _InviteView(onApply: _openApply)
               : switch (profile.approvalStatus) {
                   'approved' => _PanelView(store: store, roles: _roles),
-                  'pending' => const _StatusView(
+                  'pending' => _StatusView(
                       icon: Icons.hourglass_top,
-                      color: AppColors.warning,
+                      color: context.tema.aviso,
                       title: 'Candidatura em análise',
                       subtitle:
                           'A equipa Bora está a rever os teus dados. '
                           'Avisamos-te assim que estiver aprovada.',
                       // [26/10/2026] O que falta, com um botão por item para
                       // enviar aqui mesmo (mesma regra do painel).
-                      extra: PrestadorDocumentosEmFalta(papel: 'cleaner'),
+                      extra: const PrestadorDocumentosEmFalta(papel: 'cleaner'),
                     ),
                   // [01/11/2026 · B8] Motivo, até quando, quem decidiu e
                   // "Pedir revisão" (Diretiva 2024/2831 art. 11.º).
@@ -154,12 +154,12 @@ class _InviteView extends StatelessWidget {
             child: Container(
               width: 96,
               height: 96,
-              decoration: const BoxDecoration(
-                color: AppColors.primaryWash,
+              decoration: BoxDecoration(
+                color: context.tema.marcaLavada,
                 shape: BoxShape.circle,
               ),
-              child: const Icon(Icons.cleaning_services,
-                  size: 48, color: AppColors.primary),
+              child: Icon(Icons.cleaning_services,
+                  size: 48, color: context.tema.marcaTexto),
             ),
           ),
           const SizedBox(height: Spacing.lg),
@@ -168,15 +168,15 @@ class _InviteView extends StatelessWidget {
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                   fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary,
+                  color: context.tema.texto,
                 ),
           ),
           const SizedBox(height: Spacing.sm),
-          const Text(
+          Text(
             'Recebe 85% de cada limpeza + o valor dos produtos quando os '
             'levas. Tu escolhes os dias, as horas e a zona onde trabalhas.',
             textAlign: TextAlign.center,
-            style: TextStyle(color: AppColors.textSecondary, height: 1.4),
+            style: TextStyle(color: context.tema.textoSecundario, height: 1.4),
           ),
           const SizedBox(height: Spacing.xl),
           BoraPrimaryButton(
@@ -223,15 +223,15 @@ class _StatusView extends StatelessWidget {
             const SizedBox(height: Spacing.lg),
             Text(title,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary)),
+                    color: context.tema.texto)),
             const SizedBox(height: Spacing.sm),
             Text(subtitle,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
-                    color: AppColors.textSecondary, height: 1.4)),
+                style: TextStyle(
+                    color: context.tema.textoSecundario, height: 1.4)),
             if (extra != null) ...[
               const SizedBox(height: Spacing.xl),
               extra!,
@@ -256,19 +256,19 @@ class _RejectedView extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Icon(Icons.cancel_outlined, size: 64, color: AppColors.error),
+          Icon(Icons.cancel_outlined, size: 64, color: context.tema.erro),
           const SizedBox(height: Spacing.lg),
-          const Text('Candidatura recusada',
+          Text('Candidatura recusada',
               textAlign: TextAlign.center,
               style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary)),
+                  color: context.tema.texto)),
           if (reason != null && reason!.isNotEmpty) ...[
             const SizedBox(height: Spacing.sm),
             Text('Motivo: $reason',
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: AppColors.textSecondary)),
+                style: TextStyle(color: context.tema.textoSecundario)),
           ],
           const SizedBox(height: Spacing.xl),
           BoraPrimaryButton(
@@ -332,9 +332,9 @@ class _PanelView extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(Spacing.md),
             decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(Radii.lg),
-              border: Border.all(color: AppColors.divider),
+              color: context.tema.superficie,
+              borderRadius: BorderRadius.circular(context.tema.raioLg),
+              border: Border.all(color: context.tema.divisor),
             ),
             child: Row(
               children: [
@@ -343,8 +343,8 @@ class _PanelView extends StatelessWidget {
                       ? Icons.check_circle
                       : Icons.pause_circle_filled,
                   color: profile.isActive
-                      ? AppColors.primary
-                      : AppColors.textSubtle,
+                      ? context.tema.marcaTexto
+                      : context.tema.textoSuave,
                 ),
                 const SizedBox(width: Spacing.md),
                 Expanded(
@@ -355,17 +355,17 @@ class _PanelView extends StatelessWidget {
                         profile.isActive
                             ? 'A receber novas limpezas'
                             : 'Em pausa — sem novas ofertas',
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontWeight: FontWeight.w700,
-                            color: AppColors.textPrimary),
+                            color: context.tema.texto),
                       ),
                       if (profile.ratingsCount > 0)
                         Text(
                           '★ ${profile.ratingAvg.toStringAsFixed(1)} '
                           '(${profile.ratingsCount}) · '
                           '${profile.cleaningsDone} limpezas',
-                          style: const TextStyle(
-                              color: AppColors.textSecondary, fontSize: 12),
+                          style: TextStyle(
+                              color: context.tema.textoSecundario, fontSize: 12),
                         ),
                     ],
                   ),
@@ -467,7 +467,7 @@ class _PanelView extends StatelessWidget {
 
           if (store.slots.isEmpty) ...[
             InkWell(
-              borderRadius: BorderRadius.circular(Radii.lg),
+              borderRadius: BorderRadius.circular(context.tema.raioLg),
               onTap: () => Navigator.push(
                 context,
                 MaterialPageRoute(
@@ -476,24 +476,24 @@ class _PanelView extends StatelessWidget {
               child: Container(
                 padding: const EdgeInsets.all(Spacing.md),
                 decoration: BoxDecoration(
-                  color: AppColors.warning.withValues(alpha: 0.08),
-                  borderRadius: BorderRadius.circular(Radii.lg),
+                  color: context.tema.aviso.withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(context.tema.raioLg),
                   border: Border.all(
-                      color: AppColors.warning.withValues(alpha: 0.4)),
+                      color: context.tema.aviso.withValues(alpha: 0.4)),
                 ),
-                child: const Row(
+                child: Row(
                   children: [
-                    Icon(Icons.info_outline, color: AppColors.warning),
-                    SizedBox(width: Spacing.md),
+                    Icon(Icons.info_outline, color: context.tema.aviso),
+                    const SizedBox(width: Spacing.md),
                     Expanded(
                       child: Text(
                         'Ainda não marcaste a tua disponibilidade — sem ela '
                         'não recebes ofertas. Toca aqui para marcar os teus '
                         'dias e horas.',
-                        style: TextStyle(color: AppColors.textPrimary),
+                        style: TextStyle(color: context.tema.texto),
                       ),
                     ),
-                    Icon(Icons.chevron_right, color: AppColors.warning),
+                    Icon(Icons.chevron_right, color: context.tema.aviso),
                   ],
                 ),
               ),
@@ -512,11 +512,11 @@ class _PanelView extends StatelessWidget {
           // Agenda ativa
           const _SectionLabel('As minhas limpezas'),
           if (store.agenda.isEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: Spacing.md),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: Spacing.md),
               child: Text(
                 'Sem limpezas marcadas. As novas ofertas aparecem aqui.',
-                style: TextStyle(color: AppColors.textSecondary),
+                style: TextStyle(color: context.tema.textoSecundario),
               ),
             )
           else
@@ -564,7 +564,7 @@ class _DisponivelSwitchState extends State<_DisponivelSwitch> {
   @override
   Widget build(BuildContext context) => Switch(
         value: widget.activo,
-        activeThumbColor: AppColors.primary,
+        activeThumbColor: context.tema.marca,
         onChanged: _aGuardar ? null : _alternar,
       );
 }
@@ -582,24 +582,24 @@ class _ShortcutCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return InkWell(
-      borderRadius: BorderRadius.circular(Radii.lg),
+      borderRadius: BorderRadius.circular(context.tema.raioLg),
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.all(Spacing.md),
         decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(Radii.lg),
-          border: Border.all(color: AppColors.divider),
+          color: context.tema.superficie,
+          borderRadius: BorderRadius.circular(context.tema.raioLg),
+          border: Border.all(color: context.tema.divisor),
         ),
         child: Column(
           children: [
-            Icon(icon, color: AppColors.primary, size: 28),
+            Icon(icon, color: context.tema.marcaTexto, size: 28),
             const SizedBox(height: Spacing.xs),
             Text(label,
-                style: const TextStyle(
+                style: TextStyle(
                     fontWeight: FontWeight.w600,
                     fontSize: 13,
-                    color: AppColors.textPrimary)),
+                    color: context.tema.texto)),
           ],
         ),
       ),
@@ -616,10 +616,10 @@ class _SectionLabel extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: Spacing.sm),
       child: Text(text,
-          style: const TextStyle(
+          style: TextStyle(
               fontWeight: FontWeight.w800,
               fontSize: 15,
-              color: AppColors.textPrimary)),
+              color: context.tema.texto)),
     );
   }
 }
@@ -718,25 +718,25 @@ class _OfferCardState extends State<_OfferCard> {
       child: Container(
         padding: const EdgeInsets.all(Spacing.md),
         decoration: BoxDecoration(
-          color: AppColors.primaryWash,
-          borderRadius: BorderRadius.circular(Radii.lg),
-          border: Border.all(color: AppColors.primary, width: 1.5),
+          color: context.tema.marcaLavada,
+          borderRadius: BorderRadius.circular(context.tema.raioLg),
+          border: Border.all(color: context.tema.marca, width: 1.5),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text('${b.typeLabel} · ${b.sizeLabel}',
-                style: const TextStyle(
+                style: TextStyle(
                     fontWeight: FontWeight.w800,
-                    color: AppColors.textPrimary)),
+                    color: context.tema.texto)),
             const SizedBox(height: 2),
             Text(
               '${_fmtWhen(b.scheduledAt)} · ${b.addressCity}\n'
               'Ganhas ${CleaningLabels.euro(b.cleanerEarningsCents)}'
               '${b.productsBy == 'cleaner' ? ' (produtos incluídos)' : ''}'
               '${_deslocacao(b)}',
-              style: const TextStyle(
-                  color: AppColors.textSecondary, height: 1.4),
+              style: TextStyle(
+                  color: context.tema.textoSecundario, height: 1.4),
             ),
             _SelosDaSerie(booking: b, habitual: store.clienteHabitual(b)),
             // GUIA (15/10): o que fazer e o que levar, já antes de aceitar.
@@ -745,8 +745,8 @@ class _OfferCardState extends State<_OfferCard> {
               Padding(
                 padding: const EdgeInsets.only(top: Spacing.xs),
                 child: Text('Expira em $minsLeft min',
-                    style: const TextStyle(
-                        color: AppColors.warning,
+                    style: TextStyle(
+                        color: context.tema.aviso,
                         fontSize: 12,
                         fontWeight: FontWeight.w700)),
               ),
@@ -766,7 +766,7 @@ class _OfferCardState extends State<_OfferCard> {
                 Expanded(
                   child: FilledButton(
                     style: FilledButton.styleFrom(
-                        backgroundColor: AppColors.primary),
+                        backgroundColor: context.tema.acao),
                     onPressed: _respondendo
                         ? null
                         : () => _responder(() => store.acceptBooking(b.id),
@@ -840,9 +840,9 @@ class _AgendaCardState extends State<_AgendaCard> {
       child: Container(
         padding: const EdgeInsets.all(Spacing.md),
         decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(Radii.lg),
-          border: Border.all(color: AppColors.divider),
+          color: context.tema.superficie,
+          borderRadius: BorderRadius.circular(context.tema.raioLg),
+          border: Border.all(color: context.tema.divisor),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -851,13 +851,13 @@ class _AgendaCardState extends State<_AgendaCard> {
               children: [
                 Expanded(
                   child: Text('${b.typeLabel} · ${b.sizeLabel}',
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontWeight: FontWeight.w700,
-                          color: AppColors.textPrimary)),
+                          color: context.tema.texto)),
                 ),
                 Text(b.status.labelPt,
-                    style: const TextStyle(
-                        color: AppColors.primary,
+                    style: TextStyle(
+                        color: context.tema.marcaTexto,
                         fontSize: 12,
                         fontWeight: FontWeight.w700)),
               ],
@@ -870,8 +870,8 @@ class _AgendaCardState extends State<_AgendaCard> {
               'Ganhas ${CleaningLabels.euro(b.cleanerEarningsCents)} · '
               '${b.paymentMethod == 'cash' ? 'Dinheiro no local' : 'Pago na app'}'
               '${_deslocacao(b)}',
-              style: const TextStyle(
-                  color: AppColors.textSecondary, height: 1.4),
+              style: TextStyle(
+                  color: context.tema.textoSecundario, height: 1.4),
             ),
             _SelosDaSerie(booking: b, habitual: store.clienteHabitual(b)),
             // ABRIR A ROTA (2026-08-29): o motorista tem mapa, quem limpa
@@ -916,21 +916,21 @@ class _AgendaCardState extends State<_AgendaCard> {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
                   decoration: BoxDecoration(
-                    color: Colors.orange.shade50,
-                    borderRadius: BorderRadius.circular(Radii.lg),
+                    color: context.tema.avisoFundo,
+                    borderRadius: BorderRadius.circular(context.tema.raioLg),
                     border:
                         Border.all(color: Colors.orange.shade400, width: 1.5),
                   ),
                   child: Row(
                     children: [
                       Icon(Icons.payments,
-                          color: Colors.orange.shade900, size: 26),
+                          color: context.tema.avisoTextoForte, size: 26),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
                           'RECEBER ${CleaningLabels.euro(b.myShareCents)} EM DINHEIRO',
                           style: TextStyle(
-                            color: Colors.orange.shade900,
+                            color: context.tema.avisoTextoForte,
                             fontSize: 17,
                             fontWeight: FontWeight.w800,
                           ),
@@ -943,15 +943,15 @@ class _AgendaCardState extends State<_AgendaCard> {
                 children: [
                   CircleAvatar(
                     radius: 16,
-                    backgroundColor: AppColors.primaryWash,
+                    backgroundColor: context.tema.marcaLavada,
                     backgroundImage:
                         (_client?['photo_url'] as String?)?.isNotEmpty == true
                             ? NetworkImage(_client!['photo_url'] as String)
                             : null,
                     child: (_client?['photo_url'] as String?)?.isNotEmpty == true
                         ? null
-                        : const Icon(Icons.person,
-                            size: 18, color: AppColors.primary),
+                        : Icon(Icons.person,
+                            size: 18, color: context.tema.marcaTexto),
                   ),
                   const SizedBox(width: Spacing.sm),
                   Expanded(
@@ -959,9 +959,9 @@ class _AgendaCardState extends State<_AgendaCard> {
                       (_client?['name'] as String?)?.isNotEmpty == true
                           ? _client!['name'] as String
                           : 'Cliente',
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontWeight: FontWeight.w600,
-                          color: AppColors.textPrimary),
+                          color: context.tema.texto),
                     ),
                   ),
                   CleaningChatButton(
@@ -977,7 +977,7 @@ class _AgendaCardState extends State<_AgendaCard> {
                     IconButton(
                       onPressed: _callClient,
                       tooltip: 'Ligar',
-                      icon: const Icon(Icons.call, color: AppColors.primary),
+                      icon: Icon(Icons.call, color: context.tema.marcaTexto),
                     ),
                 ],
               ),
@@ -1002,7 +1002,7 @@ class _AgendaCardState extends State<_AgendaCard> {
                 Expanded(
                   child: FilledButton.icon(
                     style: FilledButton.styleFrom(
-                        backgroundColor: AppColors.primary),
+                        backgroundColor: context.tema.acao),
                     onPressed: _agindo
                         ? null
                         : () => _safe(context, () => store.markOnTheWay(b.id)),
@@ -1014,12 +1014,12 @@ class _AgendaCardState extends State<_AgendaCard> {
               ],
             ),
             // Regra de 24/11/2026: só há deslocação paga com "A caminho" marcado.
-            const Padding(
-              padding: EdgeInsets.only(top: Spacing.xs),
+            Padding(
+              padding: const EdgeInsets.only(top: Spacing.xs),
               child: Text(
                 'Toca em «A caminho» quando saíres. Se o cliente cancelar quando já estás a caminho, recebes a deslocação.',
-                key: Key('limpeza_dica_deslocacao'),
-                style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
+                key: const Key('limpeza_dica_deslocacao'),
+                style: TextStyle(color: context.tema.textoSecundario, fontSize: 12),
               ),
             ),
           ],
@@ -1036,7 +1036,7 @@ class _AgendaCardState extends State<_AgendaCard> {
                 Expanded(
                   child: FilledButton.icon(
                     style:
-                        FilledButton.styleFrom(backgroundColor: AppColors.primary),
+                        FilledButton.styleFrom(backgroundColor: context.tema.acao),
                     onPressed:
                         _agindo ? null : () => _safe(context, () => store.markStarted(b.id)),
                     icon: const Icon(Icons.play_arrow, size: 18),
@@ -1057,7 +1057,7 @@ class _AgendaCardState extends State<_AgendaCard> {
             FotosLimpezaProfissional(
                 bookingId: b.id, podeAntes: true, podeDepois: true),
             FilledButton.icon(
-              style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
+              style: FilledButton.styleFrom(backgroundColor: context.tema.acao),
               onPressed: _agindo
                   ? null
                   : () => _safe(context, () => store.markDone(b.id),
@@ -1071,9 +1071,9 @@ class _AgendaCardState extends State<_AgendaCard> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text(
+            Text(
               'À espera da confirmação do cliente (automática em 24 h).',
-              style: TextStyle(color: AppColors.textSubtle, fontSize: 12),
+              style: TextStyle(color: context.tema.textoSuave, fontSize: 12),
             ),
             const SizedBox(height: Spacing.sm),
             OutlinedButton.icon(
@@ -1107,8 +1107,9 @@ class _AgendaCardState extends State<_AgendaCard> {
                   for (var i = 1; i <= 5; i++)
                     IconButton(
                       onPressed: () => setDialogState(() => stars = i),
+                      tooltip: i == 1 ? '1 estrela' : '$i estrelas',
                       icon: Icon(i <= stars ? Icons.star : Icons.star_border,
-                          color: AppColors.warning, size: 30),
+                          color: ctx.tema.aviso, size: 30),
                     ),
                 ],
               ),
@@ -1151,7 +1152,8 @@ class _AgendaCardState extends State<_AgendaCard> {
     final b = booking;
     final canNoShow = DateTime.now().isAfter(b.scheduledAt);
     return PopupMenuButton<String>(
-      icon: const Icon(Icons.more_vert, color: AppColors.textSecondary),
+      tooltip: 'Mais opções',
+      icon: Icon(Icons.more_vert, color: context.tema.textoSecundario),
       onSelected: (v) {
         if (v == 'cancel') _confirmCancel(context);
         if (v == 'no_show') _confirmNoShow(context);
@@ -1185,8 +1187,8 @@ class _AgendaCardState extends State<_AgendaCard> {
               child: const Text('Manter')),
           TextButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Cancelar limpeza',
-                  style: TextStyle(color: AppColors.error))),
+              child: Text('Cancelar limpeza',
+                  style: TextStyle(color: ctx.tema.erro))),
         ],
       ),
     );
@@ -1210,8 +1212,8 @@ class _AgendaCardState extends State<_AgendaCard> {
               child: const Text('Voltar')),
           TextButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Marcar não comparência',
-                  style: TextStyle(color: AppColors.error))),
+              child: Text('Marcar não comparência',
+                  style: TextStyle(color: ctx.tema.erro))),
         ],
       ),
     );

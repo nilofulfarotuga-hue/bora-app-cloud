@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../config/app_colors.dart';
+import '../../config/bora_tema.dart';
 import '../../stores/cart_store.dart';
 import '../../widgets/bora/bora_screen_app_bar.dart';
 import '../../widgets/bora/coming_soon.dart';
@@ -143,11 +143,11 @@ class _MarketStoreScreenState extends State<MarketStoreScreen> {
                         fontWeight: FontWeight.w600, fontSize: 15),
                   ),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    foregroundColor: Colors.white,
+                    backgroundColor: context.tema.acao,
+                    foregroundColor: context.tema.sobreAcao,
                     padding: const EdgeInsets.symmetric(vertical: 13),
                     shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14)),
+                        borderRadius: BorderRadius.circular(context.tema.raioBotao)),
                   ),
                 ),
               ),

@@ -2,7 +2,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../../config/app_colors.dart';
+import '../../../config/bora_tema.dart';
 import '../../../config/app_spacing.dart';
 import '../../../stores/partner_appointments_store.dart';
 import '../../../widgets/bora/bora_screen_app_bar.dart';
@@ -46,11 +46,15 @@ class _PartnerAppointmentsFinanceScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: BoraScreenAppBar(
         title: 'Financeiro',
         actions: [
-          IconButton(icon: const Icon(Icons.refresh), onPressed: _refresh),
+          IconButton(
+            tooltip: 'Atualizar',
+            icon: const Icon(Icons.refresh),
+            onPressed: _refresh,
+          ),
         ],
       ),
       body: FutureBuilder<_FinanceData>(
@@ -98,13 +102,13 @@ class _PartnerAppointmentsFinanceScreenState
         childAspectRatio: 1.5,
         children: [
           _kpiCard('Marcações', '$totalAppointments', Icons.event_available,
-              AppColors.primary),
+              context.tema.marcaTexto),
           _kpiCard('Recebido', _eur(recebido), Icons.content_cut,
-              AppColors.primary),
+              context.tema.marcaTexto),
           _kpiCard('Retido (faltas)', _eur(retido), Icons.person_off_outlined,
-              AppColors.primary),
+              context.tema.marcaTexto),
           _kpiCard('Taxa Bora', _eur(taxaBora), Icons.percent,
-              AppColors.accent),
+              context.tema.nota),
         ],
       ),
       const SizedBox(height: Spacing.md),
@@ -127,14 +131,14 @@ class _PartnerAppointmentsFinanceScreenState
   Widget _netCard(num netCents) {
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.primary.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(Radii.lg),
+        color: context.tema.marca.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(context.tema.raioLg),
       ),
       padding: const EdgeInsets.all(Spacing.lg),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          const Expanded(
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -142,24 +146,24 @@ class _PartnerAppointmentsFinanceScreenState
                   'A repassar (estimado)',
                   style: TextStyle(
                     fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary,
+                    color: context.tema.texto,
                   ),
                 ),
-                SizedBox(height: 2),
+                const SizedBox(height: 2),
                 Text(
                   'A Bora transfere no acerto semanal.',
                   style: TextStyle(
-                      fontSize: 11.5, color: AppColors.textSecondary),
+                      fontSize: 11.5, color: context.tema.textoSecundario),
                 ),
               ],
             ),
           ),
           Text(
             _eur(netCents),
-            style: const TextStyle(
+            style: TextStyle(
               fontWeight: FontWeight.w800,
               fontSize: 20,
-              color: AppColors.primary,
+              color: context.tema.marcaTexto,
             ),
           ),
         ],
@@ -170,9 +174,9 @@ class _PartnerAppointmentsFinanceScreenState
   Widget _kpiCard(String label, String value, IconData icon, Color color) {
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.card,
-        borderRadius: BorderRadius.circular(Radii.lg),
-        boxShadow: AppColors.shadowCard,
+        color: context.tema.superficie,
+        borderRadius: BorderRadius.circular(context.tema.raioLg),
+        boxShadow: context.tema.sombraCartao,
       ),
       padding: const EdgeInsets.all(Spacing.md),
       child: Column(
@@ -194,9 +198,9 @@ class _PartnerAppointmentsFinanceScreenState
           ),
           Text(
             label,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12,
-              color: AppColors.textSecondary,
+              color: context.tema.textoSecundario,
             ),
           ),
         ],
@@ -220,9 +224,9 @@ class _PartnerAppointmentsFinanceScreenState
 
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.card,
-        borderRadius: BorderRadius.circular(Radii.lg),
-        boxShadow: AppColors.shadowCard,
+        color: context.tema.superficie,
+        borderRadius: BorderRadius.circular(context.tema.raioLg),
+        boxShadow: context.tema.sombraCartao,
       ),
       padding: const EdgeInsets.all(Spacing.lg),
       child: SizedBox(
@@ -267,7 +271,7 @@ class _PartnerAppointmentsFinanceScreenState
                   barRods: [
                     BarChartRodData(
                       toY: values[i],
-                      color: AppColors.primary,
+                      color: context.tema.marca,
                       width: 28,
                       borderRadius: BorderRadius.circular(4),
                     ),
@@ -285,14 +289,14 @@ class _PartnerAppointmentsFinanceScreenState
     final net = (r['net_payout_cents'] as num?) ?? 0;
     final status = (r['status'] as String?) ?? 'pending';
     final isPaid = status == 'paid';
-    final statusColor = isPaid ? AppColors.success : AppColors.warning;
+    final statusColor = isPaid ? context.tema.sucesso : context.tema.aviso;
 
     return Container(
       margin: const EdgeInsets.only(bottom: Spacing.md),
       decoration: BoxDecoration(
-        color: AppColors.card,
-        borderRadius: BorderRadius.circular(Radii.lg),
-        boxShadow: AppColors.shadowCard,
+        color: context.tema.superficie,
+        borderRadius: BorderRadius.circular(context.tema.raioLg),
+        boxShadow: context.tema.sombraCartao,
       ),
       child: Padding(
         padding: const EdgeInsets.all(Spacing.lg),
@@ -304,17 +308,17 @@ class _PartnerAppointmentsFinanceScreenState
                 children: [
                   Text(
                     _weekRange(r['week_start_at'], r['week_end_at']),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.w700,
-                      color: AppColors.textPrimary,
+                      color: context.tema.texto,
                     ),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     '$n ${n == 1 ? 'marcação' : 'marcações'}',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
-                      color: AppColors.textSecondary,
+                      color: context.tema.textoSecundario,
                     ),
                   ),
                 ],
@@ -325,10 +329,10 @@ class _PartnerAppointmentsFinanceScreenState
               children: [
                 Text(
                   _eur(net),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.w800,
                     fontSize: 15,
-                    color: AppColors.textPrimary,
+                    color: context.tema.texto,
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -337,7 +341,7 @@ class _PartnerAppointmentsFinanceScreenState
                       const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                   decoration: BoxDecoration(
                     color: statusColor.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(Radii.sm),
+                    borderRadius: BorderRadius.circular(context.tema.raioSm),
                   ),
                   child: Text(
                     isPaid ? 'Pago' : 'Pendente',
@@ -358,13 +362,13 @@ class _PartnerAppointmentsFinanceScreenState
 
   Widget _emptyCard(String msg) => Container(
         decoration: BoxDecoration(
-          color: AppColors.card,
-          borderRadius: BorderRadius.circular(Radii.lg),
-          boxShadow: AppColors.shadowCard,
+          color: context.tema.superficie,
+          borderRadius: BorderRadius.circular(context.tema.raioLg),
+          boxShadow: context.tema.sombraCartao,
         ),
         padding: const EdgeInsets.all(Spacing.lg),
         child: Text(msg,
-            style: const TextStyle(color: AppColors.textSecondary)),
+            style: TextStyle(color: context.tema.textoSecundario)),
       );
 
   Widget _error(String e) => Center(
@@ -373,8 +377,8 @@ class _PartnerAppointmentsFinanceScreenState
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.error_outline,
-                  size: 48, color: AppColors.error),
+              Icon(Icons.error_outline,
+                  size: 48, color: context.tema.erro),
               const SizedBox(height: 12),
               Text(e.replaceFirst('Exception: ', ''),
                   textAlign: TextAlign.center),
@@ -425,10 +429,10 @@ class _SectionTitle extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       text,
-      style: const TextStyle(
+      style: TextStyle(
         fontSize: 16,
         fontWeight: FontWeight.w800,
-        color: AppColors.textPrimary,
+        color: context.tema.texto,
       ),
     );
   }

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../config/app_colors.dart';
+import '../config/bora_tema.dart';
 import '../models/reservation_model.dart';
 import '../stores/partner_reservas_store.dart';
 import '../utils/hora_lisboa.dart';
@@ -110,7 +110,7 @@ class _PartnerReservationsScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       floatingActionButton: const BoraSupportFab(),
       appBar: const BoraScreenAppBar(title: 'Reservas'),
       body: FutureBuilder<List<ReservationModel>>(
@@ -201,7 +201,7 @@ class _ReservationCard extends StatelessWidget {
     }
   }
 
-  Color get _statusColor {
+  Color _statusColor(BoraTema t) {
     switch (reservation.status) {
       case ReservationStatus.pending:
       case ReservationStatus.pendingPayment:
@@ -211,7 +211,7 @@ class _ReservationCard extends StatelessWidget {
       case ReservationStatus.confirmed:
       case ReservationStatus.customerArrived:
       case ReservationStatus.arrived:
-        return Colors.green;
+        return t.sucessoVivo;
       case ReservationStatus.suggestedOtherTime:
         return Colors.blue;
       case ReservationStatus.rejected:
@@ -220,9 +220,9 @@ class _ReservationCard extends StatelessWidget {
       case ReservationStatus.cancelledRefunded:
       case ReservationStatus.cancelledNoRefund:
       case ReservationStatus.noShow:
-        return Colors.red;
+        return t.erroVivo;
       default:
-        return Colors.grey;
+        return t.pedra500;
     }
   }
 
@@ -251,7 +251,7 @@ class _ReservationCard extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(
                       horizontal: 8, vertical: 4),
                   decoration: BoxDecoration(
-                    color: _statusColor.withValues(alpha: 0.12),
+                    color: _statusColor(context.tema).withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Text(
@@ -259,7 +259,7 @@ class _ReservationCard extends StatelessWidget {
                     style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
-                        color: _statusColor),
+                        color: _statusColor(context.tema)),
                   ),
                 ),
               ],
@@ -295,8 +295,8 @@ class _ReservationCard extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: Colors.amber.shade50,
-                  border: Border.all(color: Colors.amber.shade200),
+                  color: context.tema.ouroFundo,
+                  border: Border.all(color: context.tema.ouroTraco),
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: const Text(

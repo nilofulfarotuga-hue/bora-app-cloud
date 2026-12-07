@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../config/app_colors.dart';
 import '../../config/app_spacing.dart';
+import '../../config/bora_tema.dart';
 import '../../models/cleaning_models.dart';
 import '../../stores/cleaner_store.dart';
 import '../../widgets/bora/bora.dart';
@@ -45,11 +45,11 @@ class _CleanerHistoryScreenState extends State<CleanerHistoryScreen> {
             final rows = snap.data ?? const [];
             if (rows.isEmpty) {
               return ListView(
-                children: const [
-                  SizedBox(height: 120),
+                children: [
+                  const SizedBox(height: 120),
                   Center(
                     child: Text('Ainda sem serviços concluídos.',
-                        style: TextStyle(color: AppColors.textSecondary)),
+                        style: TextStyle(color: context.tema.textoSecundario)),
                   ),
                 ],
               );
@@ -85,9 +85,9 @@ class _HistoryCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: Spacing.sm),
       padding: const EdgeInsets.all(Spacing.md),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(Radii.lg),
-        border: Border.all(color: AppColors.divider),
+        color: context.tema.superficie,
+        borderRadius: BorderRadius.circular(context.tema.raioLg),
+        border: Border.all(color: context.tema.divisor),
       ),
       child: Row(
         children: [
@@ -96,13 +96,13 @@ class _HistoryCard extends StatelessWidget {
             height: 44,
             decoration: BoxDecoration(
               color: cancelled
-                  ? AppColors.error.withValues(alpha: 0.1)
-                  : AppColors.primaryWash,
-              borderRadius: BorderRadius.circular(Radii.md),
+                  ? context.tema.erro.withValues(alpha: 0.1)
+                  : context.tema.marcaLavada,
+              borderRadius: BorderRadius.circular(context.tema.raioMd),
             ),
             child: Icon(
               cancelled ? Icons.cancel : Icons.check_circle,
-              color: cancelled ? AppColors.error : AppColors.primary,
+              color: cancelled ? context.tema.erro : context.tema.marcaTexto,
             ),
           ),
           const SizedBox(width: Spacing.md),
@@ -111,22 +111,22 @@ class _HistoryCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text('${b.typeLabel} · ${b.sizeLabel}',
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary)),
+                        color: context.tema.texto)),
                 const SizedBox(height: 2),
                 Text(
                   '$when · ${b.addressCity} · ${b.status.labelPt}',
-                  style: const TextStyle(
-                      color: AppColors.textSecondary, fontSize: 13),
+                  style: TextStyle(
+                      color: context.tema.textoSecundario, fontSize: 13),
                 ),
                 if (comp > 0) ...[
                   const SizedBox(height: 2),
-                  const Text(
+                  Text(
                     'Deslocação paga: o cliente cancelou quando já estavas a caminho. Entra no acerto da semana.',
-                    key: Key('limpeza_historico_deslocacao'),
+                    key: const Key('limpeza_historico_deslocacao'),
                     style: TextStyle(
-                        color: AppColors.primary,
+                        color: context.tema.marcaTexto,
                         fontSize: 12,
                         fontWeight: FontWeight.w600),
                   ),
@@ -147,8 +147,8 @@ class _HistoryCard extends StatelessWidget {
             style: TextStyle(
                 fontWeight: FontWeight.w800,
                 color: cancelled && comp <= 0
-                    ? AppColors.textSubtle
-                    : AppColors.primary),
+                    ? context.tema.textoSuave
+                    : context.tema.marcaTexto),
           ),
         ],
       ),

@@ -5,7 +5,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../../config/app_colors.dart';
+import '../../../config/bora_tema.dart';
 import '../../../config/app_spacing.dart';
 import '../../../l10n/tr.dart';
 import '../../../models/loja_online_produto.dart';
@@ -63,7 +63,7 @@ class _MinhasEncomendasLojaOnlineScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: BoraScreenAppBar(title: 'As minhas encomendas'.tr),
       body: FutureBuilder<List<Map<String, dynamic>>>(
         future: _futuro,
@@ -84,7 +84,7 @@ class _MinhasEncomendasLojaOnlineScreenState
           if (lista.isEmpty) {
             return Center(
               child: Text('Ainda não fizeste nenhuma encomenda.'.tr,
-                  style: const TextStyle(color: AppColors.textSecondary)),
+                  style: TextStyle(color: context.tema.textoSecundario)),
             );
           }
           return ListView.separated(
@@ -100,9 +100,9 @@ class _MinhasEncomendasLojaOnlineScreenState
               return Container(
                 padding: const EdgeInsets.all(Spacing.lg),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: context.tema.superficie,
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppColors.divider),
+                  border: Border.all(color: context.tema.divisor),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -112,21 +112,21 @@ class _MinhasEncomendasLojaOnlineScreenState
                             fontSize: 16, fontWeight: FontWeight.w700)),
                     const SizedBox(height: Spacing.xs),
                     Text(formatarEurosCents(_int(e['total_cents'])),
-                        style: const TextStyle(
-                            fontSize: 15, color: AppColors.textSecondary)),
+                        style: TextStyle(
+                            fontSize: 15, color: context.tema.textoSecundario)),
                     const SizedBox(height: Spacing.xs),
                     Text(lojaOnlineEstadoCliente(estado).tr,
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.primary)),
+                            color: context.tema.marcaTexto)),
                     if (prazo.isNotEmpty &&
                         estado != 'entregue' &&
                         estado != 'cancelada' &&
                         estado != 'falhou_pagamento')
                       Text(prazo,
-                          style: const TextStyle(
-                              fontSize: 13, color: AppColors.textSecondary)),
+                          style: TextStyle(
+                              fontSize: 13, color: context.tema.textoSecundario)),
                     if (tracking.isNotEmpty)
                       InkWell(
                         onTap: () =>

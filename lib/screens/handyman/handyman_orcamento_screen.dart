@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../config/app_colors.dart';
+import '../../config/bora_tema.dart';
 import '../../config/app_spacing.dart';
 import '../../l10n/tr.dart';
 import '../../models/casa_models.dart';
@@ -152,14 +152,14 @@ class _HandymanOrcamentoScreenState extends State<HandymanOrcamentoScreen> {
                 children: [
                   Text(
                     o.servicoNome.isNotEmpty ? o.servicoNome : o.oficioNome,
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w800,
-                        color: AppColors.textPrimary),
+                        color: context.tema.texto),
                   ),
                   if (o.oficioNome.isNotEmpty && o.servicoNome.isNotEmpty)
                     Text(o.oficioNome,
-                        style: const TextStyle(color: AppColors.textSecondary)),
+                        style: TextStyle(color: context.tema.textoSecundario)),
                   const SizedBox(height: Spacing.sm),
                   _Linha(Icons.place_outlined, [
                     if (o.localidade.isNotEmpty) o.localidade,
@@ -175,15 +175,15 @@ class _HandymanOrcamentoScreenState extends State<HandymanOrcamentoScreen> {
                   if (o.descricao.trim().isNotEmpty) ...[
                     const SizedBox(height: Spacing.sm),
                     Text(o.descricao.trim(),
-                        style: const TextStyle(
-                            color: AppColors.textPrimary, height: 1.4)),
+                        style: TextStyle(
+                            color: context.tema.texto, height: 1.4)),
                   ],
                   for (final r in respostas)
                     Padding(
                       padding: const EdgeInsets.only(top: Spacing.xs),
                       child: Text('${r.$1}: ${r.$2}',
-                          style: const TextStyle(
-                              color: AppColors.textSecondary, fontSize: 13)),
+                          style: TextStyle(
+                              color: context.tema.textoSecundario, fontSize: 13)),
                     ),
                   if (o.fotos.isNotEmpty) ...[
                     const SizedBox(height: Spacing.md),
@@ -197,12 +197,12 @@ class _HandymanOrcamentoScreenState extends State<HandymanOrcamentoScreen> {
                 destaque: true,
                 child: Row(
                   children: [
-                    const Icon(Icons.check_circle, color: AppColors.primary),
+                    Icon(Icons.check_circle, color: context.tema.marcaTexto),
                     const SizedBox(width: Spacing.md),
                     Expanded(
                       child: Text(
                           'Já enviaste o teu orçamento. Avisamos-te se o cliente o escolher.'.tr,
-                          style: const TextStyle(color: AppColors.textPrimary)),
+                          style: TextStyle(color: context.tema.texto)),
                     ),
                   ],
                 ),
@@ -233,8 +233,8 @@ class _HandymanOrcamentoScreenState extends State<HandymanOrcamentoScreen> {
                 const SizedBox(height: Spacing.xs),
                 Text(
                   casaTextoComissao(perfil.comissaoPct, perfil.semComissaoAte),
-                  style: const TextStyle(
-                      color: AppColors.textSecondary, fontSize: 12.5),
+                  style: TextStyle(
+                      color: context.tema.textoSecundario, fontSize: 12.5),
                 ),
               ],
               const SizedBox(height: Spacing.md),
@@ -264,7 +264,7 @@ class _HandymanOrcamentoScreenState extends State<HandymanOrcamentoScreen> {
                 value: _materiaisIncluidos,
                 onChanged: (v) => setState(() => _materiaisIncluidos = v),
                 title: Text('Os materiais estão incluídos no preço'.tr),
-                activeThumbColor: AppColors.primary,
+                activeThumbColor: context.tema.marca,
                 contentPadding: EdgeInsets.zero,
               ),
               const SizedBox(height: Spacing.sm),
@@ -318,11 +318,11 @@ class _Linha extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(top: Spacing.xs),
       child: Row(children: [
-        Icon(icone, size: 18, color: AppColors.textSecondary),
+        Icon(icone, size: 18, color: context.tema.textoSecundario),
         const SizedBox(width: Spacing.xs),
         Expanded(
             child: Text(texto,
-                style: const TextStyle(color: AppColors.textPrimary))),
+                style: TextStyle(color: context.tema.texto))),
       ]),
     );
   }

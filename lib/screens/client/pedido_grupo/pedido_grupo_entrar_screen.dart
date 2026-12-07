@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../auth/auth_store.dart';
-import '../../../config/app_colors.dart';
+import '../../../config/bora_tema.dart';
 import '../../../config/app_spacing.dart';
 import '../../../l10n/tr.dart';
 import '../../../models/pedido_grupo.dart';
@@ -185,7 +185,7 @@ class _PedidoGrupoEntrarScreenState extends State<PedidoGrupoEntrarScreen> {
       corpo = _convite(_espreita!);
     }
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: BoraScreenAppBar(title: 'Pedido em grupo'.tr),
       body: corpo,
     );
@@ -208,7 +208,7 @@ class _PedidoGrupoEntrarScreenState extends State<PedidoGrupoEntrarScreen> {
   }
 
   Widget _convite(EspreitaPedidoGrupo e) {
-    const leve = TextStyle(color: AppColors.textSecondary);
+    final leve = TextStyle(color: context.tema.textoSecundario);
     final porqueNao = _porqueNaoDa(e);
     String hora(DateTime d) {
       final l = horaLisboa(d);
@@ -218,24 +218,24 @@ class _PedidoGrupoEntrarScreenState extends State<PedidoGrupoEntrarScreen> {
     return ListView(
       padding: const EdgeInsets.all(Spacing.lg),
       children: [
-        const Icon(Icons.groups_outlined, size: 56, color: AppColors.primary),
+        Icon(Icons.groups_outlined, size: 56, color: context.tema.marcaTexto),
         const SizedBox(height: Spacing.md),
         Text(
           '{0} convidou-te para pedir em grupo'.trArgs([e.anfitriaoNome]),
           textAlign: TextAlign.center,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 20,
             fontWeight: FontWeight.w800,
-            color: AppColors.textPrimary,
+            color: context.tema.texto,
           ),
         ),
         const SizedBox(height: Spacing.xs),
         Text(e.lojaNome,
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
-                color: AppColors.textPrimary)),
+                color: context.tema.texto)),
         const SizedBox(height: Spacing.sm),
         Text(
           'Escolhes os teus pratos no teu telemóvel e juntas ao mesmo pedido. Quem abriu o grupo paga no fim.'
@@ -268,8 +268,8 @@ class _PedidoGrupoEntrarScreenState extends State<PedidoGrupoEntrarScreen> {
             porqueNao,
             key: const Key('pedido_grupo_entrar_fechado'),
             textAlign: TextAlign.center,
-            style: const TextStyle(
-                fontWeight: FontWeight.w600, color: AppColors.textPrimary),
+            style: TextStyle(
+                fontWeight: FontWeight.w600, color: context.tema.texto),
           )
         else if (!_temSessao) ...[
           Text(

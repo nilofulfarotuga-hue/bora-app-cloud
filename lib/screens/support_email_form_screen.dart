@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../config/app_colors.dart';
+import '../config/bora_tema.dart';
 import '../providers/support_settings_provider.dart';
 import '../widgets/bora/bora_primary_button.dart';
 import '../widgets/bora/bora_screen_app_bar.dart';
@@ -86,7 +86,7 @@ class _SupportEmailFormScreenState extends State<SupportEmailFormScreen> {
   Widget build(BuildContext context) {
     final provider = context.watch<SupportSettingsProvider>();
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: BoraScreenAppBar(title: 'Enviar email ao suporte'.tr),
       body: SafeArea(
         child: Form(
@@ -100,11 +100,11 @@ class _SupportEmailFormScreenState extends State<SupportEmailFormScreen> {
                   margin: const EdgeInsets.only(bottom: 12),
                   decoration: BoxDecoration(
                     color: const Color(0xFFFFF3E0),
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(context.tema.raioSm),
                   ),
                   child: Text(
                     'Sobre pedido #{0}'.trArgs([widget.orderId]),
-                    style: const TextStyle(color: AppColors.accent),
+                    style: TextStyle(color: context.tema.nota),
                   ),
                 ),
               TextFormField(
@@ -135,8 +135,8 @@ class _SupportEmailFormScreenState extends State<SupportEmailFormScreen> {
               const SizedBox(height: 16),
               Text(
                 'Resposta até {0} h em {1}'.trArgs([provider.slaHours, provider.supportEmail]),
-                style: const TextStyle(
-                    fontSize: 12, color: AppColors.textSecondary),
+                style: TextStyle(
+                    fontSize: 12, color: context.tema.textoSecundario),
               ),
               const SizedBox(height: 16),
               BoraPrimaryButton(

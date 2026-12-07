@@ -20,7 +20,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../config/app_colors.dart';
-import '../../../config/app_spacing.dart';
+import '../../../config/bora_tema.dart';
 import '../../../l10n/tr.dart';
 import '../../../services/assistant_service.dart';
 import '../../../services/amigo_voz.dart';
@@ -50,9 +50,9 @@ class AmigoBoraAvatar extends StatelessWidget {
       semanticLabel: 'Amigo Bora',
       errorBuilder: (_, __, ___) => CircleAvatar(
         radius: tamanho / 2,
-        backgroundColor: AppColors.primary,
+        backgroundColor: context.tema.marca,
         child: Icon(Icons.chat_bubble_outline,
-            size: tamanho * 0.55, color: Colors.white),
+            size: tamanho * 0.55, color: context.tema.sobreMarca),
       ),
     );
   }
@@ -151,9 +151,9 @@ class _Botao extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: AppColors.surface,
-      shape: const StadiumBorder(
-        side: BorderSide(color: AppColors.primaryLight),
+      color: context.tema.superficie,
+      shape: StadiumBorder(
+        side: BorderSide(color: context.tema.marcaSuave),
       ),
       child: InkWell(
         key: const Key('amigo-bora-botao'),
@@ -201,13 +201,13 @@ class _Cartao extends StatelessWidget {
       key: const Key('amigo-bora-cartao'),
       margin: const EdgeInsets.only(top: 10),
       decoration: BoxDecoration(
-        color: AppColors.primaryWash,
-        borderRadius: BorderRadius.circular(16),
+        color: context.tema.marcaLavada,
+        borderRadius: BorderRadius.circular(context.tema.raioLg),
       ),
       child: Material(
         type: MaterialType.transparency,
         child: InkWell(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(context.tema.raioLg),
           onTap: onAbrir,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(12, 12, 4, 4),
@@ -228,10 +228,10 @@ class _Cartao extends StatelessWidget {
                           texto,
                           maxLines: 3,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 14,
                             height: 1.35,
-                            color: AppColors.textPrimary,
+                            color: context.tema.texto,
                           ),
                         ),
                       ),
@@ -280,7 +280,7 @@ class _BotaoRosto extends StatelessWidget {
       label: 'Sou o Amigo. Fala comigo'.tr,
       excludeSemantics: true,
       child: Material(
-        color: AppColors.surface,
+        color: context.tema.superficie,
         borderRadius: BorderRadius.circular(18),
         child: InkWell(
           key: const Key('amigo-rosto-entrada'),
@@ -289,7 +289,7 @@ class _BotaoRosto extends StatelessWidget {
           child: Ink(
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: AppColors.primaryLight),
+              border: Border.all(color: context.tema.marcaSuave),
             ),
             padding: const EdgeInsets.fromLTRB(8, 6, 12, 6),
             child: Row(
@@ -316,16 +316,16 @@ class _BotaoRosto extends StatelessWidget {
                         'Conversa, comida, mercado, Favores… o que quiseres.'.tr,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
-                          color: AppColors.textSecondary,
+                          color: context.tema.textoSecundario,
                         ),
                       ),
                     ],
                   ),
                 ),
                 const SizedBox(width: 6),
-                const Icon(Icons.mic_rounded, color: AppColors.primary, size: 24),
+                Icon(Icons.mic_rounded, color: context.tema.marcaTexto, size: 24),
               ],
             ),
           ),
@@ -361,7 +361,7 @@ class AmigoMosaico extends StatelessWidget {
       child: InkWell(
         key: const Key('amigo-mosaico'),
         onTap: onTap ?? () => abrirAmigo(context),
-        borderRadius: BorderRadius.circular(Radii.xl),
+        borderRadius: BorderRadius.circular(context.tema.raioXl),
         child: Container(
           decoration: BoxDecoration(
             gradient: const LinearGradient(
@@ -369,8 +369,8 @@ class AmigoMosaico extends StatelessWidget {
               end: Alignment.bottomRight,
               colors: [Color(0xFFDCFCE7), Color(0xFF86EFAC)],
             ),
-            borderRadius: BorderRadius.circular(Radii.xl),
-            boxShadow: AppColors.shadowCard,
+            borderRadius: BorderRadius.circular(context.tema.raioXl),
+            boxShadow: context.tema.sombraCartao,
           ),
           clipBehavior: Clip.antiAlias,
           child: LayoutBuilder(builder: (context, c) {

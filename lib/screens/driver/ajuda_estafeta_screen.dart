@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
 
-import '../../config/app_colors.dart';
+import '../../config/bora_tema.dart';
 import '../../l10n/tr.dart';
 import '../../services/ajuda_estafeta_service.dart';
 import '../../services/interruptores_app.dart';
@@ -264,9 +264,9 @@ class _AjudaEstafetaScreenState extends State<AjudaEstafetaScreen> {
         margin: const EdgeInsets.symmetric(vertical: 6),
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: doEstafeta ? AppColors.primary : AppColors.surface,
+          color: doEstafeta ? context.tema.marca : context.tema.superficie,
           borderRadius: BorderRadius.circular(14),
-          border: doEstafeta ? null : Border.all(color: AppColors.divider),
+          border: doEstafeta ? null : Border.all(color: context.tema.divisor),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -276,7 +276,7 @@ class _AjudaEstafetaScreenState extends State<AjudaEstafetaScreen> {
               style: TextStyle(
                 fontSize: 16,
                 height: 1.35,
-                color: doEstafeta ? Colors.white : AppColors.textPrimary,
+                color: doEstafeta ? context.tema.sobreMarca : context.tema.texto,
               ),
             ),
             if (r != null && r.conversaId != null) ...[
@@ -287,8 +287,8 @@ class _AjudaEstafetaScreenState extends State<AjudaEstafetaScreen> {
                 runSpacing: 4,
                 children: [
                   Text('Ajudou?'.tr,
-                      style: const TextStyle(
-                          fontSize: 13, color: AppColors.textSecondary)),
+                      style: TextStyle(
+                          fontSize: 13, color: context.tema.textoSecundario)),
                   IconButton(
                     key: Key('ajuda_util_sim_${r.conversaId}'),
                     tooltip: 'Ajudou'.tr,
@@ -298,7 +298,7 @@ class _AjudaEstafetaScreenState extends State<AjudaEstafetaScreen> {
                       m.util == true
                           ? Icons.thumb_up
                           : Icons.thumb_up_outlined,
-                      color: AppColors.primary,
+                      color: context.tema.marcaTexto,
                     ),
                   ),
                   IconButton(
@@ -311,7 +311,7 @@ class _AjudaEstafetaScreenState extends State<AjudaEstafetaScreen> {
                       m.util == false
                           ? Icons.thumb_down
                           : Icons.thumb_down_outlined,
-                      color: AppColors.textSecondary,
+                      color: context.tema.textoSecundario,
                     ),
                   ),
                 ],
@@ -321,8 +321,8 @@ class _AjudaEstafetaScreenState extends State<AjudaEstafetaScreen> {
                 Row(
                   key: Key('ajuda_passou_${r.conversaId}'),
                   children: [
-                    const Icon(Icons.check_circle,
-                        color: AppColors.primary, size: 18),
+                    Icon(Icons.check_circle,
+                        color: context.tema.marcaTexto, size: 18),
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text('Enviado à equipa.'.tr,
@@ -361,7 +361,7 @@ class _AjudaEstafetaScreenState extends State<AjudaEstafetaScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: BoraScreenAppBar(title: 'Ajuda ao estafeta'.tr),
       body: SafeArea(
         child: Column(
@@ -374,8 +374,8 @@ class _AjudaEstafetaScreenState extends State<AjudaEstafetaScreen> {
                   Text(
                     'Pergunta o que precisares sobre a entrega, por escrito ou a falar. Respondo com as regras do Bora e o teu pedido em curso.'
                         .tr,
-                    style: const TextStyle(
-                        fontSize: 15, color: AppColors.textSecondary),
+                    style: TextStyle(
+                        fontSize: 15, color: context.tema.textoSecundario),
                   ),
                   const SizedBox(height: 12),
                   if (_mensagens.isEmpty)
@@ -409,9 +409,9 @@ class _AjudaEstafetaScreenState extends State<AjudaEstafetaScreen> {
             ),
             Container(
               padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
-              decoration: const BoxDecoration(
-                color: AppColors.surface,
-                border: Border(top: BorderSide(color: AppColors.divider)),
+              decoration: BoxDecoration(
+                color: context.tema.superficie,
+                border: Border(top: BorderSide(color: context.tema.divisor)),
               ),
               child: Row(
                 children: [
@@ -440,13 +440,13 @@ class _AjudaEstafetaScreenState extends State<AjudaEstafetaScreen> {
                       tooltip: _aOuvir ? 'Parar'.tr : 'Ditar por voz'.tr,
                       onPressed: _alternarVoz,
                       icon: Icon(_aOuvir ? Icons.stop_circle : Icons.mic,
-                          color: AppColors.primary),
+                          color: context.tema.marcaTexto),
                     ),
                   IconButton(
                     key: const Key('ajuda_enviar'),
                     tooltip: 'Enviar'.tr,
                     onPressed: _aPerguntar ? null : () => _perguntar(),
-                    icon: const Icon(Icons.send, color: AppColors.primary),
+                    icon: Icon(Icons.send, color: context.tema.marcaTexto),
                   ),
                 ],
               ),
@@ -498,7 +498,7 @@ class _BotaoAjudaEstafetaState extends State<BotaoAjudaEstafeta> {
         key: const Key('btn_ajuda_estafeta'),
         margin: const EdgeInsets.only(top: 12),
         child: ListTile(
-          leading: const Icon(Icons.support_agent, color: AppColors.primary),
+          leading: Icon(Icons.support_agent, color: context.tema.marcaTexto),
           title: Text('Ajuda ao estafeta'.tr,
               style: const TextStyle(fontWeight: FontWeight.w600)),
           subtitle: Text(

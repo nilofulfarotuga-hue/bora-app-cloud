@@ -2,7 +2,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../../config/app_colors.dart';
+import '../../../config/bora_tema.dart';
 import '../../../stores/partner_reservas_store.dart';
 import '../../../widgets/bora/bora_screen_app_bar.dart';
 
@@ -50,7 +50,7 @@ class _PartnerReservationsStatsScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: BoraScreenAppBar(title: 'Estatísticas'.tr),
       body: Column(
         children: [
@@ -92,8 +92,8 @@ class _PartnerReservationsStatsScreenState
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.error_outline,
-                              size: 48, color: Colors.red),
+                          Icon(Icons.error_outline,
+                              size: 48, color: context.tema.erroVivo),
                           const SizedBox(height: 12),
                           Text(
                             snap.error
@@ -141,11 +141,11 @@ class _PartnerReservationsStatsScreenState
 
     Color noShowColor;
     if (noShowRate < 5) {
-      noShowColor = AppColors.primary;
+      noShowColor = context.tema.marcaTexto;
     } else if (noShowRate < 10) {
-      noShowColor = AppColors.accent;
+      noShowColor = context.tema.nota;
     } else {
-      noShowColor = Colors.red;
+      noShowColor = context.tema.erroVivo;
     }
 
     return [
@@ -158,19 +158,19 @@ class _PartnerReservationsStatsScreenState
         childAspectRatio: 1.6,
         children: [
           _kpiCard('Total reservas'.tr, '$total', Icons.event_note,
-              AppColors.primary),
+              context.tema.marcaTexto),
           _kpiCard('Cobertos servidos'.tr, '$totalCovers',
-              Icons.restaurant, AppColors.primary),
+              Icons.restaurant, context.tema.marcaTexto),
           _kpiCard('Aprovação'.tr,
               '${approvalRate.toStringAsFixed(0)}%', Icons.check_circle,
-              AppColors.primary),
+              context.tema.marcaTexto),
           _kpiCard('No-shows'.tr,
               '${noShowRate.toStringAsFixed(1)}%',
               Icons.person_off, noShowColor),
           _kpiCard('Walk-ins'.tr, '$walkIns', Icons.directions_walk,
-              AppColors.accent),
+              context.tema.nota),
           _kpiCard('Sentados'.tr, '$seated', Icons.event_seat,
-              AppColors.primary),
+              context.tema.marcaTexto),
         ],
       ),
       const SizedBox(height: 24),
@@ -179,7 +179,7 @@ class _PartnerReservationsStatsScreenState
         style: TextStyle(
           fontSize: 16,
           fontWeight: FontWeight.w800,
-          color: AppColors.textPrimary,
+          color: context.tema.texto,
         ),
       ),
       const SizedBox(height: 12),
@@ -189,7 +189,7 @@ class _PartnerReservationsStatsScreenState
           child: Center(
             child: Text(
               'Sem dados no período seleccionado.'.tr,
-              style: TextStyle(color: AppColors.textSecondary),
+              style: TextStyle(color: context.tema.textoSecundario),
             ),
           ),
         )
@@ -225,9 +225,9 @@ class _PartnerReservationsStatsScreenState
             ),
             Text(
               label,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12,
-                color: AppColors.textSecondary,
+                color: context.tema.textoSecundario,
               ),
             ),
           ],
@@ -241,10 +241,10 @@ class _PartnerReservationsStatsScreenState
     final values = <int>[approved, rejected, noShows, walkIns];
     final labels = <String>['Aprov', 'Rejeit', 'No-show', 'Walk-in'];
     final colors = <Color>[
-      AppColors.primary,
-      Colors.red,
+      context.tema.marca,
+      context.tema.erroVivo,
       Colors.orange,
-      AppColors.accent,
+      context.tema.nota,
     ];
     final maxY = (values.fold<int>(0, (a, b) => a > b ? a : b)).toDouble();
     return BarChartData(
@@ -301,10 +301,10 @@ class _PartnerReservationsStatsScreenState
       spacing: 12,
       runSpacing: 8,
       children: [
-        _LegendDot(color: AppColors.primary, label: 'Aprovadas'.tr),
-        _LegendDot(color: Colors.red, label: 'Rejeitadas'.tr),
+        _LegendDot(color: context.tema.marca, label: 'Aprovadas'.tr),
+        _LegendDot(color: context.tema.erroVivo, label: 'Rejeitadas'.tr),
         _LegendDot(color: Colors.orange, label: 'No-shows'.tr),
-        _LegendDot(color: AppColors.accent, label: 'Walk-ins'.tr),
+        _LegendDot(color: context.tema.nota, label: 'Walk-ins'.tr),
       ],
     );
   }

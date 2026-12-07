@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../config/app_colors.dart';
+import '../../../config/bora_tema.dart';
 import '../../../config/app_spacing.dart';
 import '../../../l10n/tr.dart';
 import '../../../models/tvde_dest_change.dart';
@@ -98,7 +98,7 @@ class _TvdeDestChangeSheetState extends State<TvdeDestChangeSheet> {
     final media = MediaQuery.of(context);
     final inset = media.viewInsets.bottom;
     final safeBottom = media.padding.bottom;
-    const secundario = TextStyle(color: AppColors.textSecondary, fontSize: 13);
+    final secundario = TextStyle(color: context.tema.textoSecundario, fontSize: 13);
     const eur = TvdeDestChangeQuote.eur;
     const km = TvdeDestChangeQuote.km;
 
@@ -114,19 +114,19 @@ class _TvdeDestChangeSheetState extends State<TvdeDestChangeSheet> {
         children: [
           Row(
             children: [
-              const Icon(Icons.edit_location_alt_outlined,
-                  color: AppColors.primary),
+              Icon(Icons.edit_location_alt_outlined,
+                  color: context.tema.marcaTexto),
               const SizedBox(width: Spacing.sm),
               Expanded(
                 child: Text('Mudar destino'.tr,
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary)),
+                        color: context.tema.texto)),
               ),
               IconButton(
                 onPressed: () => Navigator.pop(context),
-                icon: const Icon(Icons.close, color: AppColors.textSecondary),
+                icon: Icon(Icons.close, color: context.tema.textoSecundario),
                 tooltip: 'Fechar'.tr,
               ),
             ],
@@ -135,8 +135,8 @@ class _TvdeDestChangeSheetState extends State<TvdeDestChangeSheet> {
           Text('Destino novo'.tr, style: secundario),
           Text(widget.destLabel,
               key: const Key('tvde_dest_change_label'),
-              style: const TextStyle(
-                  fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
+              style: TextStyle(
+                  fontWeight: FontWeight.w600, color: context.tema.texto)),
           const SizedBox(height: Spacing.md),
           Text(
             q.longer
@@ -156,10 +156,10 @@ class _TvdeDestChangeSheetState extends State<TvdeDestChangeSheet> {
                 ? 'Não pagas mais nada'.tr
                 : 'Pagas mais {0}'.trArgs([eur(q.clientDiffCents)]),
             key: const Key('tvde_dest_change_diff'),
-            style: const TextStyle(
+            style: TextStyle(
                 fontSize: 22,
                 fontWeight: FontWeight.w800,
-                color: AppColors.textPrimary),
+                color: context.tema.texto),
           ),
           if (q.minApplied && !q.isFree)
             Text(
@@ -177,7 +177,7 @@ class _TvdeDestChangeSheetState extends State<TvdeDestChangeSheet> {
               'Como se calcula: {0} até {1} km + {2} por km a mais. As paragens pagam-se à parte.'
                   .trArgs([eur(q.baseFareCents!), q.baseKm, eur(q.perKmCents!)]),
               key: const Key('tvde_dest_change_formula'),
-              style: const TextStyle(color: AppColors.textSubtle, fontSize: 11.5),
+              style: TextStyle(color: context.tema.textoSuave, fontSize: 11.5),
             ),
           ],
           if (_mbway) ...[
@@ -219,12 +219,12 @@ class _TvdeDestChangeSheetState extends State<TvdeDestChangeSheet> {
           children: [
             Expanded(
                 child: Text(k,
-                    style: const TextStyle(
-                        color: AppColors.textSecondary, fontSize: 13.5))),
+                    style: TextStyle(
+                        color: context.tema.textoSecundario, fontSize: 13.5))),
             Text(v,
                 style: TextStyle(
                     fontWeight: forte ? FontWeight.w700 : FontWeight.w500,
-                    color: AppColors.textPrimary,
+                    color: context.tema.texto,
                     fontSize: 13.5)),
           ],
         ),

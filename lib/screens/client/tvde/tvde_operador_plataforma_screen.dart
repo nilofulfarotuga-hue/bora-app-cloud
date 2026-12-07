@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../config/app_colors.dart';
+import '../../../config/bora_tema.dart';
 import '../../../config/app_spacing.dart';
 import '../../../services/tvde_conformidade_service.dart';
 import '../../../widgets/bora/bora.dart';
@@ -73,18 +73,18 @@ class _TvdeOperadorPlataformaScreenState
               : ListView(
                   padding: const EdgeInsets.all(Spacing.lg),
                   children: [
-                    const Text(
+                    Text(
                       'Quem gere a plataforma eletrónica de transporte (TVDE) '
                       'que estás a usar.',
-                      style: TextStyle(color: AppColors.textSecondary),
+                      style: TextStyle(color: context.tema.textoSecundario),
                     ),
                     const SizedBox(height: Spacing.md),
                     Container(
                       padding: const EdgeInsets.all(Spacing.lg),
                       decoration: BoxDecoration(
-                        color: AppColors.surface,
-                        borderRadius: BorderRadius.circular(Radii.md),
-                        border: Border.all(color: AppColors.divider),
+                        color: context.tema.superficie,
+                        borderRadius: BorderRadius.circular(context.tema.raioMd),
+                        border: Border.all(color: context.tema.divisor),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -118,13 +118,13 @@ class _Campo extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(rotulo,
-              style: const TextStyle(
-                  fontSize: 12, color: AppColors.textSubtle)),
+              style: TextStyle(
+                  fontSize: 12, color: context.tema.textoSuave)),
           SelectableText(valor,
-              style: const TextStyle(
+              style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.textPrimary)),
+                  color: context.tema.texto)),
         ],
       ),
     );

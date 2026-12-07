@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../config/app_colors.dart';
 import '../config/app_spacing.dart';
+import '../config/bora_tema.dart';
 import '../models/saved_card.dart';
 import '../services/card_wallet_service.dart';
 import '../widgets/bora/bora_screen_app_bar.dart';
@@ -73,7 +73,7 @@ class _MyCardsScreenState extends State<MyCardsScreen> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            style: TextButton.styleFrom(foregroundColor: AppColors.error),
+            style: TextButton.styleFrom(foregroundColor: ctx.tema.erro),
             child: Text('Remover'.tr),
           ),
         ],
@@ -99,7 +99,7 @@ class _MyCardsScreenState extends State<MyCardsScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message),
-        backgroundColor: isError ? AppColors.error : null,
+        backgroundColor: isError ? context.tema.erro : null,
       ),
     );
   }
@@ -107,7 +107,7 @@ class _MyCardsScreenState extends State<MyCardsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: BoraScreenAppBar(title: 'Meus Cartões'.tr),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
@@ -123,23 +123,23 @@ class _MyCardsScreenState extends State<MyCardsScreen> {
       padding: const EdgeInsets.all(Spacing.xxl),
       children: [
         const SizedBox(height: Spacing.huge),
-        const Icon(Icons.credit_card_off_outlined,
-            size: 56, color: AppColors.textSubtle),
+        Icon(Icons.credit_card_off_outlined,
+            size: 56, color: context.tema.textoSuave),
         const SizedBox(height: Spacing.lg),
         Text(
           'Ainda não tens cartões guardados'.tr,
           textAlign: TextAlign.center,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 17,
             fontWeight: FontWeight.w600,
-            color: AppColors.textPrimary,
+            color: context.tema.texto,
           ),
         ),
         const SizedBox(height: Spacing.sm),
         Text(
           'Quando pagares com cartão, guardamo-lo aqui para o pagamento seguinte ser só um toque.'.tr,
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 14, color: AppColors.textSecondary),
+          style: TextStyle(fontSize: 14, color: context.tema.textoSecundario),
         ),
       ],
     );
@@ -161,18 +161,18 @@ class _MyCardsScreenState extends State<MyCardsScreen> {
     final busy = _busyCardId == card.id;
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.card,
-        borderRadius: BorderRadius.circular(Radii.lg),
-        boxShadow: AppColors.shadowCard,
+        color: context.tema.superficie,
+        borderRadius: BorderRadius.circular(context.tema.raioLg),
+        boxShadow: context.tema.sombraCartao,
         border: card.isDefault
-            ? Border.all(color: AppColors.primary, width: 1.5)
+            ? Border.all(color: context.tema.marca, width: 1.5)
             : null,
       ),
       padding: const EdgeInsets.symmetric(
           horizontal: Spacing.lg, vertical: Spacing.md),
       child: Row(
         children: [
-          const Icon(Icons.credit_card, color: AppColors.primary),
+          Icon(Icons.credit_card, color: context.tema.marcaTexto),
           const SizedBox(width: Spacing.md),
           Expanded(
             child: Column(
@@ -184,10 +184,10 @@ class _MyCardsScreenState extends State<MyCardsScreen> {
                       child: Text(
                         '${card.prettyBrand} •••• ${card.last4}',
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w600,
-                          color: AppColors.textPrimary,
+                          color: context.tema.texto,
                         ),
                       ),
                     ),
@@ -197,15 +197,15 @@ class _MyCardsScreenState extends State<MyCardsScreen> {
                         padding: const EdgeInsets.symmetric(
                             horizontal: Spacing.sm, vertical: Spacing.xxs),
                         decoration: BoxDecoration(
-                          color: AppColors.primaryWash,
+                          color: context.tema.marcaLavada,
                           borderRadius: BorderRadius.circular(Radii.pill),
                         ),
                         child: Text(
                           'Principal'.tr,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.primary,
+                            color: context.tema.marcaTexto,
                           ),
                         ),
                       ),
@@ -215,8 +215,8 @@ class _MyCardsScreenState extends State<MyCardsScreen> {
                 const SizedBox(height: Spacing.xxs),
                 Text(
                   'Validade {0}'.trArgs([card.prettyExpiry]),
-                  style: const TextStyle(
-                      fontSize: 13, color: AppColors.textSecondary),
+                  style: TextStyle(
+                      fontSize: 13, color: context.tema.textoSecundario),
                 ),
               ],
             ),
@@ -243,7 +243,7 @@ class _MyCardsScreenState extends State<MyCardsScreen> {
                 PopupMenuItem(
                   value: 'remove',
                   child: Text('Remover cartão'.tr,
-                      style: const TextStyle(color: AppColors.error)),
+                      style: TextStyle(color: context.tema.erro)),
                 ),
               ],
             ),
@@ -257,7 +257,7 @@ class _MyCardsScreenState extends State<MyCardsScreen> {
       padding: const EdgeInsets.only(top: Spacing.sm, left: Spacing.xs, right: Spacing.xs),
       child: Text(
         'Guardamos apenas a marca e os últimos 4 dígitos. O número completo fica no Stripe, nunca no Bora.'.tr,
-        style: const TextStyle(fontSize: 12, color: AppColors.textSubtle),
+        style: TextStyle(fontSize: 12, color: context.tema.textoSuave),
       ),
     );
   }

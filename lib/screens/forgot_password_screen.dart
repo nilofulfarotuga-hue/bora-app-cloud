@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../auth/auth_store.dart';
-import '../config/app_colors.dart';
+import '../config/bora_tema.dart';
 import '../config/app_spacing.dart';
 import '../widgets/bora/bora_mascot.dart';
 import '../widgets/bora/bora_primary_button.dart';
@@ -74,14 +74,14 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.surface,
+      backgroundColor: context.tema.superficie,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
-        foregroundColor: AppColors.textPrimary,
+        foregroundColor: context.tema.texto,
         // achado-28: o tema põe os ícones das barras a branco; sem isto a seta
         // de voltar não se via neste fundo claro.
-        iconTheme: const IconThemeData(color: AppColors.textPrimary),
+        iconTheme: IconThemeData(color: context.tema.texto),
       ),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -111,16 +111,16 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           const SizedBox(height: Spacing.xxl + 4),
           Text(
             'Esqueceu-se da palavra-passe?'.tr,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 24,
               fontWeight: FontWeight.w700,
-              color: AppColors.textPrimary,
+              color: context.tema.texto,
             ),
           ),
           const SizedBox(height: Spacing.xs + 2),
           Text(
             'Indica o email da tua conta Bora. Enviamos-te uma ligação para definires uma palavra-passe nova.'.tr,
-            style: const TextStyle(fontSize: 14, color: AppColors.textSecondary),
+            style: TextStyle(fontSize: 14, color: context.tema.textoSecundario),
           ),
           const SizedBox(height: Spacing.xxl + 4),
           TextFormField(
@@ -158,34 +158,34 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const SizedBox(height: Spacing.xxl),
-        const Center(
+        Center(
           child: Icon(
             Icons.mark_email_read_outlined,
             size: 72,
-            color: AppColors.primary,
+            color: context.tema.marcaTexto,
           ),
         ),
         const SizedBox(height: Spacing.xxl),
         Text(
           'Vê o teu email'.tr,
           textAlign: TextAlign.center,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 24,
             fontWeight: FontWeight.w700,
-            color: AppColors.textPrimary,
+            color: context.tema.texto,
           ),
         ),
         const SizedBox(height: Spacing.md),
         Text(
           'Se este email estiver registado, enviámos-lhe uma ligação para definir uma palavra-passe nova. A ligação é válida durante 1 hora.'.tr,
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 14, color: AppColors.textSecondary),
+          style: TextStyle(fontSize: 14, color: context.tema.textoSecundario),
         ),
         const SizedBox(height: Spacing.md),
         Text(
           'Não recebeste? Vê a pasta de spam antes de pedir outra vez.'.tr,
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+          style: TextStyle(fontSize: 13, color: context.tema.textoSecundario),
         ),
         const SizedBox(height: Spacing.xxl + 4),
         BoraPrimaryButton(

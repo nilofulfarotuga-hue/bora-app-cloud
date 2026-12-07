@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../config/app_colors.dart';
+import '../config/bora_tema.dart';
 import '../config/app_spacing.dart';
 import '../models/restaurant_model.dart';
 import '../stores/restaurant_store.dart';
@@ -32,7 +32,7 @@ class FestasScreen extends StatelessWidget {
       });
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       floatingActionButton: const BoraSupportFab(),
       appBar: BoraScreenAppBar(title: 'Festas'.tr),
       body: casas.isEmpty
@@ -64,7 +64,7 @@ class _Cabecalho extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: Spacing.md),
       child: Text(
         'Salgados, doces e bolos por encomenda.'.tr,
-        style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+        style: TextStyle(fontSize: 13, color: context.tema.textoSecundario),
       ),
     );
   }
@@ -82,12 +82,12 @@ class _SemCasas extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(Icons.celebration_outlined,
-                size: 56, color: AppColors.textSecondary.withValues(alpha: .4)),
+                size: 56, color: context.tema.textoSecundario.withValues(alpha: .4)),
             const SizedBox(height: Spacing.md),
             Text(
               'Ainda não há casas de festa por aqui.'.tr,
               textAlign: TextAlign.center,
-              style: const TextStyle(color: AppColors.textSecondary),
+              style: TextStyle(color: context.tema.textoSecundario),
             ),
           ],
         ),

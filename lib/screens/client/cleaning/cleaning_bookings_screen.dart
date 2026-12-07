@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../config/app_colors.dart';
+import '../../../config/bora_tema.dart';
 import '../../../config/app_spacing.dart';
 import '../../../models/cleaning_models.dart';
 import '../../../stores/cleaning_store.dart';
@@ -168,8 +169,8 @@ class _CleaningBookingsScreenState extends State<CleaningBookingsScreen> {
           ? null
           : FloatingActionButton.extended(
               onPressed: _openWizard,
-              backgroundColor: AppColors.primary,
-              foregroundColor: Colors.white,
+              backgroundColor: context.tema.acao,
+              foregroundColor: context.tema.sobreAcao,
               icon: const Icon(Icons.add),
               label: Text('Agendar limpeza'.tr),
             ),
@@ -193,12 +194,12 @@ class _EmptyState extends StatelessWidget {
             child: Container(
               width: 96,
               height: 96,
-              decoration: const BoxDecoration(
-                color: AppColors.primaryWash,
+              decoration: BoxDecoration(
+                color: context.tema.marcaLavada,
                 shape: BoxShape.circle,
               ),
-              child: const Icon(Icons.cleaning_services,
-                  size: 48, color: AppColors.primary),
+              child: Icon(Icons.cleaning_services,
+                  size: 48, color: context.tema.marcaTexto),
             ),
           ),
           const SizedBox(height: Spacing.lg),
@@ -207,14 +208,14 @@ class _EmptyState extends StatelessWidget {
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                   fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary,
+                  color: context.tema.texto,
                 ),
           ),
           const SizedBox(height: Spacing.sm),
           Text(
             'Profissionais de limpeza verificadas, preço fechado à cabeça e pagamento só depois de confirmares o serviço.'.tr,
             textAlign: TextAlign.center,
-            style: const TextStyle(color: AppColors.textSecondary, height: 1.4),
+            style: TextStyle(color: context.tema.textoSecundario, height: 1.4),
           ),
           const SizedBox(height: Spacing.xl),
           BoraPrimaryButton(
@@ -237,10 +238,10 @@ class _SectionLabel extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: Spacing.sm),
       child: Text(text,
-          style: const TextStyle(
+          style: TextStyle(
               fontWeight: FontWeight.w800,
               fontSize: 15,
-              color: AppColors.textPrimary)),
+              color: context.tema.texto)),
     );
   }
 }
@@ -285,14 +286,14 @@ class _BookingCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
       InkWell(
-        borderRadius: BorderRadius.circular(Radii.lg),
+        borderRadius: BorderRadius.circular(context.tema.raioLg),
         onTap: onTap,
         child: Container(
           padding: const EdgeInsets.all(Spacing.md),
           decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(Radii.lg),
-            border: Border.all(color: AppColors.divider),
+            color: context.tema.superficie,
+            borderRadius: BorderRadius.circular(context.tema.raioLg),
+            border: Border.all(color: context.tema.divisor),
           ),
           child: Row(
             children: [
@@ -300,11 +301,11 @@ class _BookingCard extends StatelessWidget {
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(
-                  color: AppColors.primaryWash,
-                  borderRadius: BorderRadius.circular(Radii.md),
+                  color: context.tema.marcaLavada,
+                  borderRadius: BorderRadius.circular(context.tema.raioMd),
                 ),
-                child: const Icon(Icons.cleaning_services,
-                    color: AppColors.primary),
+                child: Icon(Icons.cleaning_services,
+                    color: context.tema.marcaTexto),
               ),
               const SizedBox(width: Spacing.md),
               Expanded(
@@ -312,14 +313,14 @@ class _BookingCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text('${b.typeLabel} · ${b.sizeLabel}',
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontWeight: FontWeight.w700,
-                            color: AppColors.textPrimary)),
+                            color: context.tema.texto)),
                     const SizedBox(height: 2),
                     Text(
                       '$when · ${CleaningLabels.euro(b.totalCents)}',
-                      style: const TextStyle(
-                          color: AppColors.textSecondary, fontSize: 13),
+                      style: TextStyle(
+                          color: context.tema.textoSecundario, fontSize: 13),
                     ),
                     if (selo != null) ...[
                       const SizedBox(height: 4),
@@ -340,7 +341,7 @@ class _BookingCard extends StatelessWidget {
                     horizontal: Spacing.sm, vertical: 4),
                 decoration: BoxDecoration(
                   color: _statusColor.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(Radii.md),
+                  borderRadius: BorderRadius.circular(context.tema.raioMd),
                 ),
                 child: Text(
                   b.status.labelPt,
@@ -362,7 +363,7 @@ class _BookingCard extends StatelessWidget {
                 icon: const Icon(Icons.refresh, size: 18),
                 label: Text('Marcar de novo'.tr),
                 style:
-                    TextButton.styleFrom(foregroundColor: AppColors.primary),
+                    TextButton.styleFrom(foregroundColor: context.tema.marcaTexto),
               ),
             ),
         ],

@@ -3,7 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../auth/auth_store.dart';
-import '../config/app_colors.dart';
+import '../config/bora_tema.dart';
 import '../models/partner_product.dart';
 import '../models/restaurant_model.dart';
 import '../services/destaque_loja_service.dart';
@@ -191,7 +191,7 @@ class _PartnerProductsScreenState extends State<PartnerProductsScreen> {
             child: Text('Cancelar'.tr),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: AppColors.error),
+            style: FilledButton.styleFrom(backgroundColor: ctx.tema.erro),
             onPressed: () => Navigator.pop(ctx, true),
             child: Text('Apagar'.tr),
           ),
@@ -229,7 +229,7 @@ class _PartnerProductsScreenState extends State<PartnerProductsScreen> {
         .toList();
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: BoraScreenAppBar(
           title: 'Produtos de {0}'.trArgs([widget.restaurant.name])),
       floatingActionButton: FloatingActionButton.extended(
@@ -269,15 +269,16 @@ class _PartnerProductsScreenState extends State<PartnerProductsScreen> {
                             suffixIcon: _pesquisa.text.isEmpty
                                 ? null
                                 : IconButton(
+                                    tooltip: 'Limpar pesquisa'.tr,
                                     icon: const Icon(Icons.clear),
                                     onPressed: () =>
                                         setState(_pesquisa.clear),
                                   ),
                             filled: true,
-                            fillColor: Colors.white,
+                            fillColor: context.tema.superficie,
                             isDense: true,
                             border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(12),
+                              borderRadius: BorderRadius.circular(context.tema.raioCampo),
                             ),
                           ),
                         ),
@@ -478,7 +479,7 @@ class _ProductTile extends StatelessWidget {
                 ),
                 TextButton.icon(
                   onPressed: onDelete,
-                  style: TextButton.styleFrom(foregroundColor: AppColors.error),
+                  style: TextButton.styleFrom(foregroundColor: context.tema.erro),
                   icon: const Icon(Icons.delete_outline, size: 18),
                   label: Text('Apagar'.tr),
                 ),
@@ -500,7 +501,7 @@ class _ProductPhoto extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ClipRRect(
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(context.tema.raioMd),
       child: Image.network(
         photoUrl,
         width: 72,
@@ -510,7 +511,7 @@ class _ProductPhoto extends StatelessWidget {
           return Container(
             width: 72,
             height: 72,
-            color: Colors.grey.shade200,
+            color: context.tema.pedra200,
             alignment: Alignment.center,
             child: Text(
               _fallbackInitial(name),

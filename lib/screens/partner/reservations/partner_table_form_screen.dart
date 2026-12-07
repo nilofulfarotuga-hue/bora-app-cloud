@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../../config/app_colors.dart';
+import '../../../config/bora_tema.dart';
 import '../../../models/restaurant_table.dart';
 import '../../../widgets/bora/bora_screen_app_bar.dart';
 import '../../../stores/partner_reservas_store.dart';
@@ -111,7 +111,7 @@ class _PartnerTableFormScreenState extends State<PartnerTableFormScreen> {
       messenger.showSnackBar(
         SnackBar(
           content: Text(widget.isEdit ? 'Mesa actualizada.'.tr : 'Mesa criada.'.tr),
-          backgroundColor: AppColors.primary,
+          backgroundColor: context.tema.marca,
         ),
       );
       navigator.pop(true);
@@ -119,7 +119,7 @@ class _PartnerTableFormScreenState extends State<PartnerTableFormScreen> {
       if (!mounted) return;
       messenger.showSnackBar(SnackBar(
         content: Text(e.toString().replaceFirst('Exception: ', '')),
-        backgroundColor: Colors.red,
+        backgroundColor: context.tema.erroVivo,
       ));
     } finally {
       if (mounted) setState(() => _submitting = false);
@@ -129,7 +129,7 @@ class _PartnerTableFormScreenState extends State<PartnerTableFormScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: BoraScreenAppBar(
         title: widget.isEdit ? 'Editar mesa'.tr : 'Adicionar mesa'.tr,
       ),
@@ -163,11 +163,12 @@ class _PartnerTableFormScreenState extends State<PartnerTableFormScreen> {
                                 'Capacidade'.tr,
                                 style: TextStyle(
                                   fontWeight: FontWeight.w700,
-                                  color: AppColors.textPrimary,
+                                  color: context.tema.texto,
                                 ),
                               ),
                             ),
                             IconButton(
+                              tooltip: 'Menos lugares'.tr,
                               onPressed: _capacity > 1
                                   ? () => setState(() => _capacity--)
                                   : null,
@@ -185,6 +186,7 @@ class _PartnerTableFormScreenState extends State<PartnerTableFormScreen> {
                               ),
                             ),
                             IconButton(
+                              tooltip: 'Mais lugares'.tr,
                               onPressed: _capacity < 30
                                   ? () => setState(() => _capacity++)
                                   : null,
@@ -252,17 +254,17 @@ class _PartnerTableFormScreenState extends State<PartnerTableFormScreen> {
                 child: FilledButton.icon(
                   onPressed: _submitting ? null : _onSubmit,
                   style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    foregroundColor: Colors.white,
+                    backgroundColor: context.tema.acao,
+                    foregroundColor: context.tema.sobreAcao,
                     padding: const EdgeInsets.symmetric(vertical: 14),
                   ),
                   icon: _submitting
-                      ? const SizedBox(
+                      ? SizedBox(
                           width: 18,
                           height: 18,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            color: Colors.white,
+                            color: context.tema.sobreAcao,
                           ),
                         )
                       : Icon(widget.isEdit ? Icons.save : Icons.add),

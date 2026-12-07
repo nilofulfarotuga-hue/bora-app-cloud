@@ -9,7 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../auth/auth_store.dart';
-import '../config/app_colors.dart';
+import '../config/bora_tema.dart';
 import '../models/driver_model.dart';
 import '../services/driver_documentos.dart';
 import '../services/driver_foto_upload.dart';
@@ -261,7 +261,7 @@ class _DriverSignupScreenState extends State<DriverSignupScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: const Icon(Icons.camera_alt, color: AppColors.accent),
+              leading: Icon(Icons.camera_alt, color: context.tema.nota),
               title: Text('Câmara'.tr),
               onTap: () {
                 Navigator.pop(context);
@@ -270,7 +270,7 @@ class _DriverSignupScreenState extends State<DriverSignupScreen> {
             ),
             ListTile(
               leading:
-                  const Icon(Icons.photo_library, color: AppColors.accent),
+                  Icon(Icons.photo_library, color: context.tema.nota),
               title: Text('Galeria'.tr),
               onTap: () {
                 Navigator.pop(context);
@@ -631,7 +631,7 @@ class _DriverSignupScreenState extends State<DriverSignupScreen> {
                 child: BoraPrimaryButton(
                   label: 'Criar Conta'.tr,
                   loading: _isProcessing,
-                  color: AppColors.primary,
+                  color: context.tema.acao,
                   onPressed: _acceptedTerms ? _createAccount : null,
                 ),
               );
@@ -647,7 +647,7 @@ class _DriverSignupScreenState extends State<DriverSignupScreen> {
                     BoraPrimaryButton(
                       label: 'Enviar Candidatura'.tr,
                       loading: _isProcessing,
-                      color: AppColors.primary,
+                      color: context.tema.acao,
                       onPressed: _submitFinal,
                     ),
                   ],
@@ -661,8 +661,8 @@ class _DriverSignupScreenState extends State<DriverSignupScreen> {
                   ElevatedButton(
                     onPressed: details.onStepContinue,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.primary,
-                      foregroundColor: Colors.white,
+                      backgroundColor: context.tema.acao,
+                      foregroundColor: context.tema.sobreAcao,
                     ),
                     child: Text('Continuar'.tr),
                   ),
@@ -722,12 +722,12 @@ class _DriverSignupScreenState extends State<DriverSignupScreen> {
                       padding: const EdgeInsets.all(12),
                       child: Row(
                         children: [
-                          const Icon(Icons.check_circle, color: AppColors.primary),
+                          Icon(Icons.check_circle, color: context.tema.marcaTexto),
                           const SizedBox(width: 12),
                           Expanded(
                             child: Text(
                               'Conta criada com sucesso. Podes continuar a preencher os restantes dados.'.tr,
-                              style: const TextStyle(color: AppColors.textSecondary),
+                              style: TextStyle(color: context.tema.textoSecundario),
                             ),
                           ),
                         ],
@@ -764,6 +764,9 @@ class _DriverSignupScreenState extends State<DriverSignupScreen> {
                             labelText: 'Palavra-passe *'.tr,
                             prefixIcon: const Icon(Icons.lock_outline),
                             suffixIcon: IconButton(
+                              tooltip: _obscurePassword
+                                  ? 'Mostrar palavra-passe'.tr
+                                  : 'Esconder palavra-passe'.tr,
                               icon: Icon(_obscurePassword
                                   ? Icons.visibility_off_outlined
                                   : Icons.visibility_outlined),
@@ -785,6 +788,9 @@ class _DriverSignupScreenState extends State<DriverSignupScreen> {
                             labelText: 'Confirmar palavra-passe *'.tr,
                             prefixIcon: const Icon(Icons.lock_outline),
                             suffixIcon: IconButton(
+                              tooltip: _obscureConfirm
+                                  ? 'Mostrar palavra-passe'.tr
+                                  : 'Esconder palavra-passe'.tr,
                               icon: Icon(_obscureConfirm
                                   ? Icons.visibility_off_outlined
                                   : Icons.visibility_outlined),
@@ -805,7 +811,7 @@ class _DriverSignupScreenState extends State<DriverSignupScreen> {
                                   setState(() => _acceptedTerms = v ?? false),
                           controlAffinity: ListTileControlAffinity.leading,
                           contentPadding: EdgeInsets.zero,
-                          activeColor: AppColors.accent,
+                          activeColor: context.tema.nota,
                           title: const TermsLinkText(),
                         ),
                       ],
@@ -829,11 +835,11 @@ class _DriverSignupScreenState extends State<DriverSignupScreen> {
                         height: 120,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: AppColors.surface,
+                          color: context.tema.superficie,
                           border: Border.all(
                             color: _selfieFile != null
-                                ? AppColors.primary
-                                : AppColors.divider,
+                                ? context.tema.marca
+                                : context.tema.divisor,
                             width: 2,
                           ),
                         ),
@@ -849,13 +855,13 @@ class _DriverSignupScreenState extends State<DriverSignupScreen> {
                             : Column(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
-                                  const Icon(Icons.camera_alt,
-                                      size: 32, color: AppColors.accent),
+                                  Icon(Icons.camera_alt,
+                                      size: 32, color: context.tema.nota),
                                   const SizedBox(height: 4),
                                   Text('Selfie (obrigatória)'.tr,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                           fontSize: 11,
-                                          color: AppColors.textSecondary)),
+                                          color: context.tema.textoSecundario)),
                                 ],
                               ),
                       ),
@@ -1047,10 +1053,10 @@ class _PhotoPicker extends StatelessWidget {
       child: Container(
         height: 80,
         decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(12),
+          color: context.tema.superficie,
+          borderRadius: BorderRadius.circular(context.tema.raioMd),
           border: Border.all(
-            color: file != null ? AppColors.primary : AppColors.divider,
+            color: file != null ? context.tema.marca : context.tema.divisor,
             width: 1.5,
           ),
         ),
@@ -1063,13 +1069,13 @@ class _PhotoPicker extends StatelessWidget {
             : Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Icon(Icons.add_photo_alternate_outlined,
-                      color: AppColors.accent, size: 28),
+                  Icon(Icons.add_photo_alternate_outlined,
+                      color: context.tema.nota, size: 28),
                   const SizedBox(width: 8),
                   Flexible(
                     child: Text(label,
-                        style: const TextStyle(
-                            color: AppColors.textSecondary, fontSize: 13)),
+                        style: TextStyle(
+                            color: context.tema.textoSecundario, fontSize: 13)),
                   ),
                 ],
               ),

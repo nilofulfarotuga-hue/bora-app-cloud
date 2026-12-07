@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../config/app_colors.dart';
+import '../../../config/bora_tema.dart';
 import '../../../config/app_spacing.dart';
 import '../../../utils/hora_lisboa.dart';
 import '../../../widgets/bora/bora_screen_app_bar.dart';
@@ -28,7 +28,7 @@ class BookingSuccessScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: BoraScreenAppBar(title: 'Marcação confirmada'.tr),
       body: SafeArea(
         child: Padding(
@@ -41,39 +41,39 @@ class BookingSuccessScreen extends StatelessWidget {
                 width: 96,
                 height: 96,
                 alignment: Alignment.center,
-                decoration: const BoxDecoration(
-                  color: AppColors.primaryLight,
+                decoration: BoxDecoration(
+                  color: context.tema.marcaSuave,
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(Icons.check_rounded,
-                    size: 56, color: AppColors.primary),
+                child: Icon(Icons.check_rounded,
+                    size: 56, color: context.tema.marcaTexto),
               ),
               const SizedBox(height: Spacing.xl),
               Text(
                 'Marcação confirmada!'.tr,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 22,
                   fontWeight: FontWeight.w800,
-                  color: AppColors.textPrimary,
+                  color: context.tema.texto,
                 ),
               ),
               const SizedBox(height: Spacing.sm),
               Text(
                 '{0} em {1}\n{2}'.trArgs([serviceName, providerName, _formatDateTimePt(scheduledAt)]),
                 textAlign: TextAlign.center,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 15,
                   height: 1.5,
-                  color: AppColors.textSecondary,
+                  color: context.tema.textoSecundario,
                 ),
               ),
               const SizedBox(height: Spacing.lg),
               Text(
                 'Pago: {0} € — valor total do serviço. Não há mais nada a pagar na loja.'.trArgs([(paidCents / 100).toStringAsFixed(2).replaceAll('.', ',')]),
                 textAlign: TextAlign.center,
-                style: const TextStyle(
-                    fontSize: 13, color: AppColors.textSubtle),
+                style: TextStyle(
+                    fontSize: 13, color: context.tema.textoSuave),
               ),
               const Spacer(),
               // 10/10/2026: leva ao separador Reservas, onde a marcação fica

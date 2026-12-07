@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../config/app_colors.dart';
+import '../../../config/bora_tema.dart';
 import '../../../config/app_spacing.dart';
 import '../../../auth/auth_store.dart';
 import '../../../services/destino_pendente.dart';
@@ -81,7 +82,7 @@ class _ProviderDetailScreenState extends State<ProviderDetailScreen> {
   Widget build(BuildContext context) {
     final p = widget.provider;
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: BoraScreenAppBar(title: p.name),
       body: SafeArea(
         child: Column(
@@ -101,25 +102,25 @@ class _ProviderDetailScreenState extends State<ProviderDetailScreen> {
                         children: [
                           Text(
                             p.name,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 22,
                               fontWeight: FontWeight.w800,
-                              color: AppColors.textPrimary,
+                              color: context.tema.texto,
                             ),
                           ),
                           if (p.ratingsCount > 0) ...[
                             const SizedBox(height: Spacing.sm),
                             Row(
                               children: [
-                                const Icon(Icons.star_rounded,
-                                    size: 18, color: AppColors.warning),
+                                Icon(Icons.star_rounded,
+                                    size: 18, color: context.tema.aviso),
                                 const SizedBox(width: Spacing.xxs),
                                 Text(
                                   '{0} · {1} avaliações'.trArgs([p.avgRating.toStringAsFixed(1), p.ratingsCount]),
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 14,
                                     fontWeight: FontWeight.w600,
-                                    color: AppColors.textSecondary,
+                                    color: context.tema.textoSecundario,
                                   ),
                                 ),
                               ],
@@ -130,15 +131,15 @@ class _ProviderDetailScreenState extends State<ProviderDetailScreen> {
                             Row(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Icon(Icons.place_outlined,
-                                    size: 16, color: AppColors.textSubtle),
+                                Icon(Icons.place_outlined,
+                                    size: 16, color: context.tema.textoSuave),
                                 const SizedBox(width: Spacing.xs),
                                 Expanded(
                                   child: Text(
                                     p.address!,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 14,
-                                      color: AppColors.textSecondary,
+                                      color: context.tema.textoSecundario,
                                     ),
                                   ),
                                 ),
@@ -150,10 +151,10 @@ class _ProviderDetailScreenState extends State<ProviderDetailScreen> {
                             const SizedBox(height: Spacing.lg),
                             Text(
                               p.description!,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 14,
                                 height: 1.45,
-                                color: AppColors.textSecondary,
+                                color: context.tema.textoSecundario,
                               ),
                             ),
                           ],
@@ -164,10 +165,10 @@ class _ProviderDetailScreenState extends State<ProviderDetailScreen> {
                           const SizedBox(height: Spacing.xl),
                           Text(
                             'Serviços'.tr,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 17,
                               fontWeight: FontWeight.w800,
-                              color: AppColors.textPrimary,
+                              color: context.tema.texto,
                             ),
                           ),
                           const SizedBox(height: Spacing.md),
@@ -254,10 +255,10 @@ class _ProviderDetailScreenState extends State<ProviderDetailScreen> {
             const SizedBox(height: Spacing.xl),
             Text(
               'A nossa equipa'.tr,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 17,
                 fontWeight: FontWeight.w800,
-                color: AppColors.textPrimary,
+                color: context.tema.texto,
               ),
             ),
             const SizedBox(height: Spacing.md),
@@ -306,16 +307,16 @@ class _ProviderDetailScreenState extends State<ProviderDetailScreen> {
           if (ig.isNotEmpty)
             IconButton(
               onPressed: () => open(toUri(ig, 'https://instagram.com/')),
-              icon: const Icon(Icons.camera_alt_outlined,
-                  color: AppColors.textSecondary, size: 22),
+              icon: Icon(Icons.camera_alt_outlined,
+                  color: context.tema.textoSecundario, size: 22),
               tooltip: 'Instagram'.tr,
               visualDensity: VisualDensity.compact,
             ),
           if (fb.isNotEmpty)
             IconButton(
               onPressed: () => open(toUri(fb, 'https://facebook.com/')),
-              icon: const Icon(Icons.facebook,
-                  color: AppColors.textSecondary, size: 22),
+              icon: Icon(Icons.facebook,
+                  color: context.tema.textoSecundario, size: 22),
               tooltip: 'Facebook'.tr,
               visualDensity: VisualDensity.compact,
             ),
@@ -335,19 +336,19 @@ class _ProviderDetailScreenState extends State<ProviderDetailScreen> {
         const SizedBox(height: Spacing.xl),
         Text(
           'Sobre'.tr,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 17,
             fontWeight: FontWeight.w800,
-            color: AppColors.textPrimary,
+            color: context.tema.texto,
           ),
         ),
         const SizedBox(height: Spacing.md),
         Text(
           about,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 14,
             height: 1.5,
-            color: AppColors.textSecondary,
+            color: context.tema.textoSecundario,
           ),
         ),
       ],
@@ -365,10 +366,10 @@ class _ProviderDetailScreenState extends State<ProviderDetailScreen> {
         const SizedBox(height: Spacing.xl),
         Text(
           'Galeria'.tr,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 17,
             fontWeight: FontWeight.w800,
-            color: AppColors.textPrimary,
+            color: context.tema.texto,
           ),
         ),
         const SizedBox(height: Spacing.md),
@@ -380,25 +381,25 @@ class _ProviderDetailScreenState extends State<ProviderDetailScreen> {
             itemCount: photos.length,
             separatorBuilder: (_, __) => const SizedBox(width: Spacing.sm),
             itemBuilder: (_, i) => InkWell(
-              borderRadius: BorderRadius.circular(Radii.md),
+              borderRadius: BorderRadius.circular(context.tema.raioMd),
               onTap: () => BoraFotoEcraInteiro.abrirVarias(
                 context,
                 photos.map(BoraFoto.url).toList(),
                 inicial: i,
               ),
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(Radii.md),
+                borderRadius: BorderRadius.circular(context.tema.raioMd),
                 child: CachedNetworkImage(
                   imageUrl: photos[i],
                   width: 110,
                   height: 110,
                   fit: BoxFit.cover,
-                  placeholder: (_, __) => Container(color: AppColors.surface),
+                  placeholder: (_, __) => Container(color: context.tema.superficie),
                   errorWidget: (_, __, ___) => Container(
-                    color: AppColors.surface,
+                    color: context.tema.superficie,
                     alignment: Alignment.center,
-                    child: const Icon(Icons.broken_image,
-                        color: AppColors.textSubtle),
+                    child: Icon(Icons.broken_image,
+                        color: context.tema.textoSuave),
                   ),
                 ),
               ),
@@ -422,14 +423,14 @@ class _ProviderDetailScreenState extends State<ProviderDetailScreen> {
         if (snap.hasError) {
           return Text(
             snap.error.toString().replaceFirst('Exception: ', ''),
-            style: const TextStyle(color: AppColors.error),
+            style: TextStyle(color: context.tema.erro),
           );
         }
         final services = snap.data ?? const [];
         if (services.isEmpty) {
           return Text(
             'Este prestador ainda não tem serviços.'.tr,
-            style: const TextStyle(color: AppColors.textSecondary),
+            style: TextStyle(color: context.tema.textoSecundario),
           );
         }
         return Column(
@@ -455,13 +456,13 @@ class _ServiceTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(Radii.lg),
+      borderRadius: BorderRadius.circular(context.tema.raioLg),
       child: Container(
         padding: const EdgeInsets.all(Spacing.md),
         decoration: BoxDecoration(
-          color: AppColors.card,
-          borderRadius: BorderRadius.circular(Radii.lg),
-          boxShadow: AppColors.shadowCard,
+          color: context.tema.superficie,
+          borderRadius: BorderRadius.circular(context.tema.raioLg),
+          boxShadow: context.tema.sombraCartao,
         ),
         child: Row(
           children: [
@@ -471,10 +472,10 @@ class _ServiceTile extends StatelessWidget {
                 children: [
                   Text(
                     service.name,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.textPrimary,
+                      color: context.tema.texto,
                     ),
                   ),
                   if (service.description != null &&
@@ -482,9 +483,9 @@ class _ServiceTile extends StatelessWidget {
                     const SizedBox(height: Spacing.xxs),
                     Text(
                       service.description!,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 13,
-                        color: AppColors.textSecondary,
+                        color: context.tema.textoSecundario,
                       ),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
@@ -493,14 +494,14 @@ class _ServiceTile extends StatelessWidget {
                   const SizedBox(height: Spacing.xs),
                   Row(
                     children: [
-                      const Icon(Icons.schedule,
-                          size: 14, color: AppColors.textSubtle),
+                      Icon(Icons.schedule,
+                          size: 14, color: context.tema.textoSuave),
                       const SizedBox(width: Spacing.xxs),
                       Text(
                         service.durationLabel,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
-                          color: AppColors.textSubtle,
+                          color: context.tema.textoSuave,
                         ),
                       ),
                     ],
@@ -511,11 +512,11 @@ class _ServiceTile extends StatelessWidget {
             const SizedBox(width: Spacing.md),
             Text(
               service.priceLabel,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.w800,
-                color: AppColors.primary,
-                fontFeatures: [FontFeature.tabularFigures()],
+                color: context.tema.marcaTexto,
+                fontFeatures: const [FontFeature.tabularFigures()],
               ),
             ),
           ],
@@ -537,9 +538,9 @@ class _StaffCard extends StatelessWidget {
       width: 164,
       padding: const EdgeInsets.all(Spacing.md),
       decoration: BoxDecoration(
-        color: AppColors.card,
-        borderRadius: BorderRadius.circular(Radii.lg),
-        boxShadow: AppColors.shadowCard,
+        color: context.tema.superficie,
+        borderRadius: BorderRadius.circular(context.tema.raioLg),
+        boxShadow: context.tema.sombraCartao,
       ),
       child: Column(
         children: [
@@ -550,10 +551,10 @@ class _StaffCard extends StatelessWidget {
             textAlign: TextAlign.center,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w700,
-              color: AppColors.textPrimary,
+              color: context.tema.texto,
             ),
           ),
           if ((staff.bio ?? '').isNotEmpty) ...[
@@ -563,9 +564,9 @@ class _StaffCard extends StatelessWidget {
               textAlign: TextAlign.center,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 11,
-                color: AppColors.textSecondary,
+                color: context.tema.textoSecundario,
               ),
             ),
           ],

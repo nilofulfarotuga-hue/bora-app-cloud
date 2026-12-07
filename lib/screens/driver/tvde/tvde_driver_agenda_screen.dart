@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
 
-import '../../../config/app_colors.dart';
+import '../../../config/bora_tema.dart';
 import '../../../config/app_spacing.dart';
 import '../../../models/tvde_ride.dart';
 import '../../../services/navigation_service.dart';
@@ -116,7 +116,7 @@ class _TvdeDriverAgendaScreenState extends State<TvdeDriverAgendaScreen> {
   Future<void> _devolver(TvdeRide r) async {
     final motivo = await showModalBottomSheet<String>(
       context: context,
-      backgroundColor: AppColors.surface,
+      backgroundColor: context.tema.superficie,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
       ),
@@ -133,7 +133,7 @@ class _TvdeDriverAgendaScreenState extends State<TvdeDriverAgendaScreen> {
               Text(
                 'Vamos procurar outro motorista para o cliente. Não és penalizado — avisar cedo é o que ajuda.'
                     .rk(r.rideKind),
-                style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+                style: TextStyle(fontSize: 13, color: context.tema.textoSecundario),
               ),
               const SizedBox(height: Spacing.md),
               for (final m in const [
@@ -186,27 +186,27 @@ class _TvdeDriverAgendaScreenState extends State<TvdeDriverAgendaScreen> {
         onRefresh: () => store.loadAgenda(),
         child: agenda.isEmpty
             ? ListView(
-                children: const [
-                  SizedBox(height: 120),
+                children: [
+                  const SizedBox(height: 120),
                   Icon(Icons.event_note,
-                      size: 56, color: AppColors.textSubtle),
-                  SizedBox(height: Spacing.md),
+                      size: 56, color: context.tema.textoSuave),
+                  const SizedBox(height: Spacing.md),
                   Center(
                     child: Text(
                       'Ainda não tens reservas marcadas.',
-                      style: TextStyle(color: AppColors.textSecondary),
+                      style: TextStyle(color: context.tema.textoSecundario),
                     ),
                   ),
-                  SizedBox(height: Spacing.xs),
+                  const SizedBox(height: Spacing.xs),
                   Center(
                     child: Padding(
-                      padding: EdgeInsets.symmetric(horizontal: Spacing.xl),
+                      padding: const EdgeInsets.symmetric(horizontal: Spacing.xl),
                       child: Text(
                         'Quando houver uma corrida marcada para ti, chega-te '
                         'aqui uma oferta para aceitares com antecedência.',
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                            color: AppColors.textSubtle, fontSize: 12),
+                            color: context.tema.textoSuave, fontSize: 12),
                       ),
                     ),
                   ),
@@ -246,10 +246,10 @@ class _TvdeDriverAgendaScreenState extends State<TvdeDriverAgendaScreen> {
     return Container(
       padding: const EdgeInsets.all(Spacing.lg),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: context.tema.superficie,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: podeConfirmar ? AppColors.primary : AppColors.divider,
+          color: podeConfirmar ? context.tema.marca : context.tema.divisor,
           width: podeConfirmar ? 1.5 : 1,
         ),
       ),
@@ -258,7 +258,7 @@ class _TvdeDriverAgendaScreenState extends State<TvdeDriverAgendaScreen> {
         children: [
           Row(
             children: [
-              const Icon(Icons.event, size: 18, color: AppColors.primary),
+              Icon(Icons.event, size: 18, color: context.tema.marcaTexto),
               const SizedBox(width: Spacing.sm),
               Expanded(
                 child: Text(
@@ -268,9 +268,9 @@ class _TvdeDriverAgendaScreenState extends State<TvdeDriverAgendaScreen> {
                 ),
               ),
               Text('€$ganho',
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontWeight: FontWeight.w800,
-                      color: AppColors.primary)),
+                      color: context.tema.marcaTexto)),
             ],
           ),
           if (perna != null) ...[
@@ -280,26 +280,26 @@ class _TvdeDriverAgendaScreenState extends State<TvdeDriverAgendaScreen> {
               padding: const EdgeInsets.symmetric(
                   horizontal: Spacing.sm, vertical: 2),
               decoration: BoxDecoration(
-                color: AppColors.primary.withValues(alpha: 0.10),
+                color: context.tema.marca.withValues(alpha: 0.10),
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Text(perna,
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.primary)),
+                      color: context.tema.marcaTexto)),
             ),
           ],
           const SizedBox(height: Spacing.xs),
           Text(_faltam(r.scheduledAt),
-              style: const TextStyle(
-                  fontSize: 12, color: AppColors.textSubtle)),
+              style: TextStyle(
+                  fontSize: 12, color: context.tema.textoSuave)),
           if (mostraCobranca) ...[
             const SizedBox(height: Spacing.xs),
             Text('cobras €$cobra ao cliente',
                 key: const Key('agenda_cobra_cliente'),
-                style: const TextStyle(
-                    fontSize: 12, color: AppColors.textSubtle)),
+                style: TextStyle(
+                    fontSize: 12, color: context.tema.textoSuave)),
           ],
           const SizedBox(height: Spacing.sm),
           _linha(Icons.trip_origin, r.originLabel ?? 'Recolha'),
@@ -309,14 +309,14 @@ class _TvdeDriverAgendaScreenState extends State<TvdeDriverAgendaScreen> {
 
           // O aviso que a missão pede, em texto claro.
           if (confirmou)
-            const Row(
+            Row(
               children: [
-                Icon(Icons.check_circle, size: 16, color: AppColors.primary),
-                SizedBox(width: 6),
+                Icon(Icons.check_circle, size: 16, color: context.tema.marcaTexto),
+                const SizedBox(width: 6),
                 Expanded(
                   child: Text(
                     'Já confirmaste que vais. A reserva é tua.',
-                    style: TextStyle(fontSize: 12, color: AppColors.primary),
+                    style: TextStyle(fontSize: 12, color: context.tema.marcaTexto),
                   ),
                 ),
               ],
@@ -325,14 +325,14 @@ class _TvdeDriverAgendaScreenState extends State<TvdeDriverAgendaScreen> {
             Container(
               padding: const EdgeInsets.all(Spacing.md),
               decoration: BoxDecoration(
-                color: AppColors.error.withValues(alpha: 0.08),
+                color: context.tema.erro.withValues(alpha: 0.08),
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(Icons.warning_amber_rounded,
-                      size: 18, color: AppColors.error),
+                  Icon(Icons.warning_amber_rounded,
+                      size: 18, color: context.tema.erro),
                   const SizedBox(width: Spacing.sm),
                   Expanded(
                     child: Text(
@@ -354,8 +354,8 @@ class _TvdeDriverAgendaScreenState extends State<TvdeDriverAgendaScreen> {
                 icon: const Icon(Icons.navigation),
                 label: const Text('A caminho'),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  foregroundColor: Colors.white,
+                  backgroundColor: context.tema.acao,
+                  foregroundColor: context.tema.sobreAcao,
                   padding: const EdgeInsets.symmetric(vertical: Spacing.md),
                 ),
               ),
@@ -373,8 +373,8 @@ class _TvdeDriverAgendaScreenState extends State<TvdeDriverAgendaScreen> {
                 icon: const Icon(Icons.undo, size: 18),
                 label: const Text('Devolver reserva'),
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.warning,
-                  side: const BorderSide(color: AppColors.warning),
+                  foregroundColor: context.tema.aviso,
+                  side: BorderSide(color: context.tema.aviso),
                   padding: const EdgeInsets.symmetric(vertical: Spacing.sm),
                 ),
               ),
@@ -388,12 +388,12 @@ class _TvdeDriverAgendaScreenState extends State<TvdeDriverAgendaScreen> {
   Widget _linha(IconData icon, String texto) => Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 15, color: AppColors.textSubtle),
+          Icon(icon, size: 15, color: context.tema.textoSuave),
           const SizedBox(width: Spacing.sm),
           Expanded(
             child: Text(texto,
-                style: const TextStyle(
-                    fontSize: 13, color: AppColors.textSecondary)),
+                style: TextStyle(
+                    fontSize: 13, color: context.tema.textoSecundario)),
           ),
         ],
       );

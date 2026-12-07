@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../config/bora_tema.dart';
 import '../../../l10n/tr.dart';
 
 /// Dialog modal exibido enquanto se aguarda confirmação MBWay do PAGAMENTO de
@@ -83,7 +84,7 @@ class _AppointmentMBWayWaitingDialogState
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       title: Row(
         children: [
-          Icon(Icons.phone_iphone, color: Colors.red.shade700),
+          Icon(Icons.phone_iphone, color: context.tema.erroTexto),
           const SizedBox(width: 8),
           Text('Aguarda confirmação MBWay'.tr),
         ],
@@ -101,7 +102,7 @@ class _AppointmentMBWayWaitingDialogState
           const SizedBox(height: 12),
           Text(
             'A aguardar confirmação... {0} s'.trArgs([_secondsLeft]),
-            style: TextStyle(color: Colors.grey.shade600, fontSize: 13),
+            style: TextStyle(color: context.tema.pedra600, fontSize: 13),
           ),
         ],
       ),

@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../auth/auth_store.dart';
 import '../config/app_colors.dart';
 import '../config/app_spacing.dart';
+import '../config/bora_tema.dart';
 import '../stores/partner_appointments_store.dart';
 import '../stores/restaurant_store.dart';
 import '../services/biometric_auth_service.dart';
@@ -159,14 +160,14 @@ class _PartnerLoginScreenState extends State<PartnerLoginScreen> {
     }
     final theme = Theme.of(context);
     return Scaffold(
-      backgroundColor: AppColors.surface,
+      backgroundColor: context.tema.superficie,
       appBar: AppBar(
         title: Text(
           'Aceder como parceiro'.tr,
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
-        backgroundColor: AppColors.primary,
-        foregroundColor: Colors.white,
+        backgroundColor: context.tema.barraTopo,
+        foregroundColor: context.tema.sobreBarraTopo,
         elevation: 0,
         flexibleSpace: const DecoratedBox(
           decoration: BoxDecoration(gradient: AppColors.headerGradient),
@@ -222,6 +223,9 @@ class _PartnerLoginScreenState extends State<PartnerLoginScreen> {
                   labelText: 'Palavra-passe'.tr,
                   prefixIcon: const Icon(Icons.lock_outline),
                   suffixIcon: IconButton(
+                    tooltip: _obscurePassword
+                        ? 'Mostrar palavra-passe'.tr
+                        : 'Esconder palavra-passe'.tr,
                     onPressed: () => setState(() {
                       _obscurePassword = !_obscurePassword;
                     }),

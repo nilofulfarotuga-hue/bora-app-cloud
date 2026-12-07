@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../config/app_colors.dart';
+import '../../../config/bora_tema.dart';
 import '../../../config/app_spacing.dart';
 import '../../../models/cleaning_models.dart';
 import '../../../stores/cleaning_store.dart';
@@ -265,12 +266,12 @@ class _CleaningTrackingScreenState extends State<CleaningTrackingScreen> {
               key: const Key('limpeza_cancelar_parar_serie'),
               onPressed: () => Navigator.pop(ctx, _EscolhaCancelar.serie),
               child: Text('Parar a série toda'.tr,
-                  style: const TextStyle(color: AppColors.error)),
+                  style: TextStyle(color: context.tema.erro)),
             ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, _EscolhaCancelar.esta),
             child: Text('Cancelar limpeza'.tr,
-                style: const TextStyle(color: AppColors.error)),
+                style: TextStyle(color: context.tema.erro)),
           ),
         ],
       ),
@@ -394,7 +395,7 @@ class _CleaningTrackingScreenState extends State<CleaningTrackingScreen> {
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
             child: Text('Parar série'.tr,
-                style: const TextStyle(color: AppColors.error)),
+                style: TextStyle(color: context.tema.erro)),
           ),
         ],
       ),
@@ -459,10 +460,11 @@ class _CleaningTrackingScreenState extends State<CleaningTrackingScreen> {
                 children: [
                   for (var i = 1; i <= 5; i++)
                     IconButton(
+                      tooltip: '{0} de 5 estrelas'.trArgs(['$i']),
                       onPressed: () => setDialogState(() => stars = i),
                       icon: Icon(
                         i <= stars ? Icons.star : Icons.star_border,
-                        color: AppColors.warning,
+                        color: context.tema.aviso,
                         size: 30,
                       ),
                     ),
@@ -628,7 +630,7 @@ class _CleaningTrackingScreenState extends State<CleaningTrackingScreen> {
               Text(
                 'Confirma para libertar o pagamento à profissional. Sem confirmação, é confirmada automaticamente em 24 h.'.tr,
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: AppColors.textSubtle, fontSize: 12),
+                style: TextStyle(color: context.tema.textoSuave, fontSize: 12),
               ),
             ],
             if (b.status == CleaningStatus.completed && !_rated)
@@ -646,7 +648,7 @@ class _CleaningTrackingScreenState extends State<CleaningTrackingScreen> {
               TextButton(
                 onPressed: _acaoEmCurso ? null : _cancel,
                 child: Text('Cancelar limpeza'.tr,
-                    style: const TextStyle(color: AppColors.error)),
+                    style: TextStyle(color: context.tema.erro)),
               ),
             ],
             // S1: a série continua mesmo com esta limpeza cancelada ou feita —
@@ -656,7 +658,7 @@ class _CleaningTrackingScreenState extends State<CleaningTrackingScreen> {
                 key: const Key('limpeza_parar_serie'),
                 onPressed: _acaoEmCurso ? null : _cancelSeries,
                 child: Text('Parar a série toda'.tr,
-                    style: const TextStyle(color: AppColors.textSecondary)),
+                    style: TextStyle(color: context.tema.textoSecundario)),
               ),
           ],
         ),
@@ -707,9 +709,9 @@ class _StatusTimeline extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(Spacing.lg),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(Radii.lg),
-        border: Border.all(color: AppColors.divider),
+        color: context.tema.superficie,
+        borderRadius: BorderRadius.circular(context.tema.raioLg),
+        border: Border.all(color: context.tema.divisor),
       ),
       child: Column(
         children: [
@@ -723,16 +725,16 @@ class _StatusTimeline extends StatelessWidget {
                       _steps[i].$3,
                       size: 22,
                       color: i <= current
-                          ? AppColors.primary
-                          : AppColors.textSubtle,
+                          ? context.tema.marcaTexto
+                          : context.tema.textoSuave,
                     ),
                     if (i < _steps.length - 1)
                       Container(
                         width: 2,
                         height: 22,
                         color: i < current
-                            ? AppColors.primary
-                            : AppColors.divider,
+                            ? context.tema.marca
+                            : context.tema.divisor,
                       ),
                   ],
                 ),
@@ -743,8 +745,8 @@ class _StatusTimeline extends StatelessWidget {
                     _steps[i].$2,
                     style: TextStyle(
                       color: i <= current
-                          ? AppColors.textPrimary
-                          : AppColors.textSubtle,
+                          ? context.tema.texto
+                          : context.tema.textoSuave,
                       fontWeight:
                           i == current ? FontWeight.w800 : FontWeight.w500,
                     ),
@@ -773,18 +775,18 @@ class _PaymentPendingBanner extends StatelessWidget {
       padding: const EdgeInsets.all(Spacing.md),
       decoration: BoxDecoration(
         color: AppColors.warning.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(Radii.lg),
+        borderRadius: BorderRadius.circular(context.tema.raioLg),
         border: Border.all(color: AppColors.warning.withValues(alpha: 0.4)),
       ),
       child: Row(
         children: [
-          const Icon(Icons.hourglass_top, color: AppColors.warning),
+          Icon(Icons.hourglass_top, color: context.tema.aviso),
           const SizedBox(width: Spacing.md),
           Expanded(
             child: Text(
               'Pagamento pendente — conclui para garantires a tua limpeza.'.tr,
-              style: const TextStyle(
-                  color: AppColors.textPrimary, fontWeight: FontWeight.w600),
+              style: TextStyle(
+                  color: context.tema.texto, fontWeight: FontWeight.w600),
             ),
           ),
           TextButton(
@@ -808,29 +810,29 @@ class _CancelledBanner extends StatelessWidget {
       padding: const EdgeInsets.all(Spacing.lg),
       decoration: BoxDecoration(
         color: AppColors.error.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(Radii.lg),
+        borderRadius: BorderRadius.circular(context.tema.raioLg),
         border: Border.all(color: AppColors.error.withValues(alpha: 0.4)),
       ),
       child: Row(
         children: [
-          const Icon(Icons.cancel, color: AppColors.error, size: 30),
+          Icon(Icons.cancel, color: context.tema.erro, size: 30),
           const SizedBox(width: Spacing.md),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(booking.status.labelPt,
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary)),
+                        color: context.tema.texto)),
                 if (booking.cancelFeeCents > 0)
                   Text(
                     booking.cancelledBy == 'client'
                         ? 'Taxa de deslocação (a profissional já estava a caminho): {0}'
                             .trArgs([CleaningLabels.euro(booking.cancelFeeCents)])
                         : 'Taxa de cancelamento: {0}'.trArgs([CleaningLabels.euro(booking.cancelFeeCents)]),
-                    style: const TextStyle(
-                        color: AppColors.textSecondary, fontSize: 13),
+                    style: TextStyle(
+                        color: context.tema.textoSecundario, fontSize: 13),
                   ),
               ],
             ),
@@ -859,18 +861,18 @@ class _CleanerCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(Spacing.md),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(Radii.lg),
-        border: Border.all(color: AppColors.divider),
+        color: context.tema.superficie,
+        borderRadius: BorderRadius.circular(context.tema.raioLg),
+        border: Border.all(color: context.tema.divisor),
       ),
       child: Row(
         children: [
           CircleAvatar(
             radius: 24,
-            backgroundColor: AppColors.primaryWash,
+            backgroundColor: context.tema.marcaLavada,
             backgroundImage: photo.isNotEmpty ? NetworkImage(photo) : null,
             child: photo.isEmpty
-                ? const Icon(Icons.person, color: AppColors.primary)
+                ? Icon(Icons.person, color: context.tema.marcaTexto)
                 : null,
           ),
           const SizedBox(width: Spacing.md),
@@ -879,17 +881,17 @@ class _CleanerCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(name,
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary)),
+                        color: context.tema.texto)),
                 Text(
                   count > 0
                       ? '★ {0} ({1}) · {2} limpezas'.trArgs([rating.toStringAsFixed(1), count, done])
                       : done > 0
                           ? '{0} limpezas'.trArgs([done])
                           : 'Nova na plataforma',
-                  style: const TextStyle(
-                      color: AppColors.textSecondary, fontSize: 13),
+                  style: TextStyle(
+                      color: context.tema.textoSecundario, fontSize: 13),
                 ),
               ],
             ),
@@ -898,7 +900,7 @@ class _CleanerCard extends StatelessWidget {
             IconButton(
               onPressed: onCall,
               tooltip: 'Ligar'.tr,
-              icon: const Icon(Icons.call, color: AppColors.primary),
+              icon: Icon(Icons.call, color: context.tema.marcaTexto),
             ),
         ],
       ),
@@ -930,24 +932,24 @@ class _TeamCard extends StatelessWidget {
       key: const Key('limpeza_equipa_cartao'),
       padding: const EdgeInsets.all(Spacing.lg),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(Radii.lg),
-        border: Border.all(color: AppColors.divider),
+        color: context.tema.superficie,
+        borderRadius: BorderRadius.circular(context.tema.raioLg),
+        border: Border.all(color: context.tema.divisor),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Icon(Icons.groups_outlined, color: AppColors.primary),
+              Icon(Icons.groups_outlined, color: context.tema.marcaTexto),
               const SizedBox(width: Spacing.sm),
               Expanded(
                 child: Text(
                   'A tua equipa · {0} de {1} confirmadas'
                       .trArgs([confirmadas, booking.teamSize]),
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontWeight: FontWeight.w700,
-                      color: AppColors.textPrimary),
+                      color: context.tema.texto),
                 ),
               ),
               IconButton(
@@ -973,8 +975,8 @@ class _TeamCard extends StatelessWidget {
                                 : Icons.hourglass_top,
                         size: 18,
                         color: t.cleanerId != null && !t.status.isCancelled
-                            ? AppColors.primary
-                            : AppColors.textSubtle,
+                            ? context.tema.marcaTexto
+                            : context.tema.textoSuave,
                       ),
                       const SizedBox(width: Spacing.xs),
                       Expanded(
@@ -989,7 +991,7 @@ class _TeamCard extends StatelessWidget {
                                     ])
                                   : 'Vaga {0} — à espera de profissional'
                                       .trArgs([t.teamSlot]),
-                          style: const TextStyle(color: AppColors.textPrimary),
+                          style: TextStyle(color: context.tema.texto),
                         ),
                       ),
                     ],
@@ -1023,8 +1025,8 @@ class _TeamCard extends StatelessWidget {
                           .join(' · ')
                     ]),
               key: const Key('limpeza_equipa_dinheiro'),
-              style: const TextStyle(
-                  color: AppColors.textSecondary, fontSize: 13),
+              style: TextStyle(
+                  color: context.tema.textoSecundario, fontSize: 13),
             ),
           ],
         ],
@@ -1043,9 +1045,9 @@ class _DetailsCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(Spacing.lg),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(Radii.lg),
-        border: Border.all(color: AppColors.divider),
+        color: context.tema.superficie,
+        borderRadius: BorderRadius.circular(context.tema.raioLg),
+        border: Border.all(color: context.tema.divisor),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../config/app_colors.dart';
 import '../../config/app_spacing.dart';
+import '../../config/bora_tema.dart';
 import '../../l10n/tr.dart';
 import '../../services/moeda_guarda_service.dart';
 import '../../utils/euros.dart';
@@ -40,7 +40,7 @@ class _ParceiroMoedaGuardaCardState extends State<ParceiroMoedaGuardaCard> {
       key: const Key('parceiro_moeda_guarda'),
       margin: const EdgeInsets.only(bottom: Spacing.md),
       child: ListTile(
-        leading: const Icon(Icons.qr_code_2, color: AppColors.primary),
+        leading: Icon(Icons.qr_code_2, color: context.tema.marcaTexto),
         title: Text('Moeda da Guarda'.tr,
             style: const TextStyle(fontWeight: FontWeight.w700)),
         subtitle: Text(
@@ -290,7 +290,7 @@ class _ResultadoCompra extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Card(
         key: const Key('moeda_resultado'),
-        color: AppColors.primary.withValues(alpha: 0.08),
+        color: context.tema.marca.withValues(alpha: 0.08),
         margin: const EdgeInsets.only(top: Spacing.md),
         child: Padding(
           padding: const EdgeInsets.all(Spacing.lg),

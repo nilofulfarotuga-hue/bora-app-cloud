@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
-import '../../config/app_colors.dart';
+import '../../config/bora_tema.dart';
 import '../../config/app_spacing.dart';
 import '../../l10n/tr.dart';
 import '../../services/moeda_guarda_service.dart';
@@ -163,7 +163,7 @@ class _MoedaGuardaScreenState extends State<MoedaGuardaScreen> {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppColors.primary, width: 2),
+              border: Border.all(color: context.tema.marca, width: 2),
             ),
             child: QrImageView(
               data: 'BORA-MOEDA:$codigo',
@@ -242,7 +242,7 @@ class _Mensagem extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.storefront_outlined, size: 48, color: AppColors.primary),
+              Icon(Icons.storefront_outlined, size: 48, color: context.tema.marcaTexto),
               const SizedBox(height: Spacing.md),
               Text(texto, textAlign: TextAlign.center),
               if (aoTentar != null) ...[
@@ -267,7 +267,7 @@ class _Feito extends StatelessWidget {
         key: const Key('moeda_feito'),
         padding: const EdgeInsets.all(Spacing.xxl),
         children: [
-          const Icon(Icons.check_circle, size: 64, color: AppColors.primary),
+          Icon(Icons.check_circle, size: 64, color: context.tema.marcaTexto),
           const SizedBox(height: Spacing.md),
           Text('Compra registada em {0}'.trArgs([dados['loja']?.toString() ?? '']),
               textAlign: TextAlign.center,
@@ -284,8 +284,8 @@ class _Feito extends StatelessWidget {
           const SizedBox(height: Spacing.md),
           Text('Ganhaste {0} tokens'.trArgs([_i('tokens_ganhos')]),
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                  fontSize: 22, fontWeight: FontWeight.w800, color: AppColors.primary)),
+              style: TextStyle(
+                  fontSize: 22, fontWeight: FontWeight.w800, color: context.tema.marcaTexto)),
           const SizedBox(height: Spacing.xl),
           OutlinedButton(onPressed: aoNovo, child: Text('Mostrar um código novo'.tr)),
         ],

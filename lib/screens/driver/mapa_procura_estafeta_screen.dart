@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 
-import '../../config/app_colors.dart';
+import '../../config/bora_tema.dart';
 import '../../services/interruptores_app.dart';
 import '../../services/mapa_procura_service.dart';
 import '../../widgets/bora/bora_screen_app_bar.dart';
@@ -118,8 +118,8 @@ class _MapaProcuraEstafetaScreenState extends State<MapaProcuraEstafetaScreen> {
           center: LatLng(daHora[i].lat, daHora[i].lng),
           radius: 260,
           strokeWidth: 1,
-          strokeColor: AppColors.primary,
-          fillColor: AppColors.primary.withValues(
+          strokeColor: context.tema.marca,
+          fillColor: context.tema.marca.withValues(
               alpha: 0.18 + 0.52 * intensidade(daHora[i].pedidos, maximo)),
         ),
     };
@@ -133,7 +133,7 @@ class _MapaProcuraEstafetaScreenState extends State<MapaProcuraEstafetaScreen> {
         ? LatLng(daHora.first.lat, daHora.first.lng)
         : kCentroDaGuarda;
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: BoraScreenAppBar(title: 'Onde há mais pedidos'.tr),
       body: !_ligado
           ? Center(
@@ -186,13 +186,13 @@ class _MapaProcuraEstafetaScreenState extends State<MapaProcuraEstafetaScreen> {
                                         const EdgeInsets.symmetric(horizontal: 12),
                                     decoration: BoxDecoration(
                                       color: ativa
-                                          ? AppColors.primary
+                                          ? context.tema.marca
                                           : Colors.transparent,
                                       borderRadius: BorderRadius.circular(22),
                                       border: Border.all(
                                           color: ativa
-                                              ? AppColors.primary
-                                              : AppColors.divider),
+                                              ? context.tema.marca
+                                              : context.tema.divisor),
                                     ),
                                     child: Text(
                                       '${h.toString().padLeft(2, '0')}h',
@@ -202,10 +202,10 @@ class _MapaProcuraEstafetaScreenState extends State<MapaProcuraEstafetaScreen> {
                                             ? FontWeight.w800
                                             : FontWeight.w400,
                                         color: ativa
-                                            ? Colors.white
+                                            ? context.tema.sobreMarca
                                             : (tem
-                                                ? AppColors.textPrimary
-                                                : AppColors.textSubtle),
+                                                ? context.tema.texto
+                                                : context.tema.textoSuave),
                                       ),
                                     ),
                                   ),
@@ -220,7 +220,7 @@ class _MapaProcuraEstafetaScreenState extends State<MapaProcuraEstafetaScreen> {
                         ),
                         Container(
                           width: double.infinity,
-                          color: Colors.white,
+                          color: context.tema.superficie,
                           padding: EdgeInsets.fromLTRB(16, 12, 16,
                               12 + MediaQuery.of(context).viewPadding.bottom),
                           child: Text(
@@ -271,8 +271,8 @@ class _BotaoMapaProcuraEstafetaState extends State<BotaoMapaProcuraEstafeta> {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         child: Row(
           children: [
-            const Icon(Icons.local_fire_department_outlined,
-                color: AppColors.primary, size: 22),
+            Icon(Icons.local_fire_department_outlined,
+                color: context.tema.marcaTexto, size: 22),
             const SizedBox(width: 8),
             Expanded(
               child: Text('Onde há mais pedidos'.tr,

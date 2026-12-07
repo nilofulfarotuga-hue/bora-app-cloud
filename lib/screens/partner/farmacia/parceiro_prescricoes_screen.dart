@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../config/app_colors.dart';
+import '../../../config/bora_tema.dart';
 import '../../../models/pedido_prescricao.dart';
 import '../../../models/restaurant_model.dart';
 import '../../../services/incoming_job_alert.dart';
@@ -155,7 +156,7 @@ class _FarmaciaReceitasCartaoState extends State<FarmaciaReceitasCartao> {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Material(
-        color: destaque ? AppColors.primary : Colors.white,
+        color: destaque ? context.tema.marca : context.tema.superficie,
         borderRadius: BorderRadius.circular(16),
         child: InkWell(
           key: const ValueKey('farmacia_receitas_cartao'),
@@ -164,26 +165,26 @@ class _FarmaciaReceitasCartaoState extends State<FarmaciaReceitasCartao> {
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Row(children: [
-              Icon(Icons.receipt_long, size: 30, color: destaque ? Colors.white : AppColors.primary),
+              Icon(Icons.receipt_long, size: 30, color: destaque ? context.tema.sobreMarca : context.tema.marcaTexto),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('Receitas e pedidos especiais',
-                      style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: destaque ? Colors.white : AppColors.textPrimary)),
+                      style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: destaque ? context.tema.sobreMarca : context.tema.texto)),
                   const SizedBox(height: 2),
                   Text(
                     linhas.isEmpty ? 'Sem pedidos à espera' : linhas.join('\n'),
                     key: const ValueKey('farmacia_receitas_cartao_texto'),
                     style: TextStyle(
                       color: destaque
-                          ? Colors.white
-                          : (c > 0 ? AppColors.primaryDark : AppColors.textSecondary),
+                          ? context.tema.sobreMarca
+                          : (c > 0 ? AppColors.primaryDark : context.tema.textoSecundario),
                       fontWeight: c > 0 && !destaque ? FontWeight.w700 : null,
                     ),
                   ),
                 ]),
               ),
-              Icon(Icons.chevron_right, color: destaque ? Colors.white : AppColors.textSecondary),
+              Icon(Icons.chevron_right, color: destaque ? context.tema.sobreMarca : context.tema.textoSecundario),
             ]),
           ),
         ),
@@ -202,7 +203,7 @@ class ParceiroPrescricoesScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: AppBar(title: const Text('Receitas e pedidos especiais')),
       body: StreamBuilder<List<PedidoPrescricao>>(
         stream: PrescricaoService().daLoja(restaurantId),
@@ -246,7 +247,7 @@ class ParceiroPrescricoesLista extends StatelessWidget {
     Widget seccao(String t, List<PedidoPrescricao> l, {bool forte = false}) => Padding(
           padding: const EdgeInsets.fromLTRB(4, 16, 4, 8),
           child: Text('$t (${l.length})',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: forte ? AppColors.primaryDark : AppColors.textPrimary)),
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: forte ? AppColors.primaryDark : context.tema.texto)),
         );
 
     Widget cartao(PedidoPrescricao p) {
@@ -260,11 +261,11 @@ class ParceiroPrescricoesLista extends StatelessWidget {
       return Padding(
         padding: const EdgeInsets.only(bottom: 8),
         child: Material(
-          color: espera ? AppColors.primaryWash : Colors.white,
+          color: espera ? context.tema.marcaLavada : context.tema.superficie,
           borderRadius: BorderRadius.circular(14),
           child: ListTile(
             contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-            leading: Icon(p.eReceita ? Icons.receipt_long : Icons.search, color: AppColors.primary, size: 28),
+            leading: Icon(p.eReceita ? Icons.receipt_long : Icons.search, color: context.tema.marcaTexto, size: 28),
             title: Text(p.eReceita ? 'Receita' : 'Pedido especial', style: const TextStyle(fontWeight: FontWeight.w700)),
             subtitle: Text([
               _hora(p.createdAt),
@@ -317,7 +318,7 @@ class ParceiroPrescricaoDetalheScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final svc = PrescricaoService();
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: AppBar(title: const Text('Pedido do cliente')),
       body: StreamBuilder<PedidoPrescricao?>(
         stream: svc.acompanhar(prescricaoId),
@@ -397,7 +398,7 @@ class _ParceiroPrescricaoCorpoState extends State<ParceiroPrescricaoCorpo> {
         width: double.infinity,
         margin: const EdgeInsets.only(bottom: 12),
         padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.divider)),
+        decoration: BoxDecoration(color: context.tema.superficie, borderRadius: BorderRadius.circular(16), border: Border.all(color: context.tema.divisor)),
         child: child,
       );
 
@@ -408,7 +409,7 @@ class _ParceiroPrescricaoCorpoState extends State<ParceiroPrescricaoCorpo> {
       child: Row(children: [
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(rotulo, style: const TextStyle(color: AppColors.textSecondary)),
+            Text(rotulo, style: TextStyle(color: context.tema.textoSecundario)),
             SelectableText(valor, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, letterSpacing: 2)),
           ]),
         ),
@@ -516,7 +517,7 @@ class _ParceiroPrescricaoCorpoState extends State<ParceiroPrescricaoCorpo> {
             _cartao(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(p.eReceita ? 'Receita' : 'Pedido especial', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
               const SizedBox(height: 4),
-              Text('${_hora(p.createdAt)} · ${_rotuloEstadoParceiro(p.estado)}', style: const TextStyle(color: AppColors.textSecondary)),
+              Text('${_hora(p.createdAt)} · ${_rotuloEstadoParceiro(p.estado)}', style: TextStyle(color: context.tema.textoSecundario)),
             ])),
             if (confirmado)
               _cartao(Column(children: [
@@ -544,7 +545,7 @@ class _ParceiroPrescricaoCorpoState extends State<ParceiroPrescricaoCorpo> {
                     width: double.infinity,
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: AppColors.primary.withValues(alpha: 0.08),
+                      color: context.tema.marca.withValues(alpha: 0.08),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Column(children: [
@@ -553,13 +554,13 @@ class _ParceiroPrescricaoCorpoState extends State<ParceiroPrescricaoCorpo> {
                         child: Text(eurosDeCents(p.valorMedicamentosCents),
                             style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w900, color: AppColors.primaryDark)),
                       ),
-                      const Text('Entregue o talão ao estafeta.', textAlign: TextAlign.center, style: TextStyle(color: AppColors.textSecondary)),
+                      Text('Entregue o talão ao estafeta.', textAlign: TextAlign.center, style: TextStyle(color: context.tema.textoSecundario)),
                     ]),
                   ),
                   if (_entrega != null) ...[
                     const SizedBox(height: 10),
                     Row(children: [
-                      const Icon(Icons.delivery_dining, color: AppColors.primary),
+                      Icon(Icons.delivery_dining, color: context.tema.marcaTexto),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(_entrega!.rotulo,
@@ -587,24 +588,24 @@ class _ParceiroPrescricaoCorpoState extends State<ParceiroPrescricaoCorpo> {
                 _codigo('Código de acesso e dispensa', p.receitaCodigoAcesso),
                 _codigo('Código de direito de opção', p.receitaCodigoOpcao),
                 if (p.dadosApagadosEm != null)
-                  const Text('Os dados da receita já foram apagados (30 dias).', style: TextStyle(color: AppColors.textSecondary)),
+                  Text('Os dados da receita já foram apagados (30 dias).', style: TextStyle(color: context.tema.textoSecundario)),
               ]))
             else
               _cartao(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Text('O cliente procura', style: TextStyle(color: AppColors.textSecondary)),
+                Text('O cliente procura', style: TextStyle(color: context.tema.textoSecundario)),
                 const SizedBox(height: 4),
                 Text(p.descricao ?? '', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
                 if (p.pedidoFotoPath != null) ...[const SizedBox(height: 10), _imagem(p.pedidoFotoPath, 'Foto do cliente', altura: 180)],
               ])),
             if ((p.nota ?? '').isNotEmpty)
               _cartao(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Text('Nota do cliente', style: TextStyle(color: AppColors.textSecondary)),
+                Text('Nota do cliente', style: TextStyle(color: context.tema.textoSecundario)),
                 const SizedBox(height: 4),
                 Text(p.nota!),
               ])),
             if ((p.morada ?? '').isNotEmpty)
               _cartao(Row(children: [
-                const Icon(Icons.place_outlined, color: AppColors.primary),
+                Icon(Icons.place_outlined, color: context.tema.marcaTexto),
                 const SizedBox(width: 8),
                 Expanded(child: Text(p.morada!)),
               ])),
@@ -614,7 +615,7 @@ class _ParceiroPrescricaoCorpoState extends State<ParceiroPrescricaoCorpo> {
                     style: const TextStyle(fontWeight: FontWeight.w700)),
                 if ((p.consentimentoTexto ?? '').isNotEmpty) ...[
                   const SizedBox(height: 6),
-                  Text(p.consentimentoTexto!, style: const TextStyle(color: AppColors.textSecondary)),
+                  Text(p.consentimentoTexto!, style: TextStyle(color: context.tema.textoSecundario)),
                 ],
                 if (p.assinaturaPath != null) ...[const SizedBox(height: 8), _imagem(p.assinaturaPath, 'Assinatura', altura: 90)],
               ])),
@@ -626,15 +627,15 @@ class _ParceiroPrescricaoCorpoState extends State<ParceiroPrescricaoCorpo> {
       ),
       if (espera)
         BoraBottomActionBar(
-          color: Colors.white,
+          color: context.tema.superficie,
           children: [
             SizedBox(
               height: 58,
               child: ElevatedButton.icon(
                 key: const ValueKey('farmacia_tenho_aceito'),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  foregroundColor: Colors.white,
+                  backgroundColor: context.tema.acao,
+                  foregroundColor: context.tema.sobreAcao,
                   textStyle: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                 ),
@@ -649,8 +650,8 @@ class _ParceiroPrescricaoCorpoState extends State<ParceiroPrescricaoCorpo> {
               child: OutlinedButton.icon(
                 key: const ValueKey('farmacia_nao_tenho'),
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.error,
-                  side: const BorderSide(color: AppColors.error, width: 1.5),
+                  foregroundColor: context.tema.erro,
+                  side: BorderSide(color: context.tema.erro, width: 1.5),
                   textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                 ),
@@ -733,7 +734,7 @@ class _FolhaTenhoAceitoState extends State<FolhaTenhoAceito> {
           onChanged: (v) => setState(() => _falta = v ?? false),
           contentPadding: EdgeInsets.zero,
           controlAffinity: ListTileControlAffinity.leading,
-          activeColor: AppColors.primary,
+          activeColor: context.tema.marca,
           title: Text(widget.eReceita ? 'Falta algum medicamento' : 'Só tenho parte do pedido'),
         ),
         if (_falta)
@@ -751,16 +752,16 @@ class _FolhaTenhoAceitoState extends State<FolhaTenhoAceito> {
             ChoiceChip(
               label: Text('$m min'),
               selected: _min == m,
-              selectedColor: AppColors.primaryWash,
+              selectedColor: context.tema.marcaLavada,
               onSelected: (_) => setState(() => _min = m),
             ),
         ]),
-        if (_erro != null) Padding(padding: const EdgeInsets.only(top: 10), child: Text(_erro!, style: const TextStyle(color: AppColors.error))),
+        if (_erro != null) Padding(padding: const EdgeInsets.only(top: 10), child: Text(_erro!, style: TextStyle(color: context.tema.erro))),
         const SizedBox(height: 16),
         SizedBox(
           height: 54,
           child: ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary, foregroundColor: Colors.white),
+            style: ElevatedButton.styleFrom(backgroundColor: context.tema.acao, foregroundColor: context.tema.sobreAcao),
             onPressed: _confirmar,
             child: const Text('Enviar ao cliente', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
           ),
@@ -808,7 +809,7 @@ class _FolhaNaoTenhoState extends State<FolhaNaoTenho> {
             groupValue: _motivo,
             // ignore: deprecated_member_use
             onChanged: (v) => setState(() => _motivo = v ?? _motivo),
-            activeColor: AppColors.primary,
+            activeColor: context.tema.marca,
             contentPadding: EdgeInsets.zero,
             title: Text(PrescricaoMotivo.rotulo(m)),
           ),
@@ -830,7 +831,7 @@ class _FolhaNaoTenhoState extends State<FolhaNaoTenho> {
         SizedBox(
           height: 54,
           child: ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: AppColors.error, foregroundColor: Colors.white),
+            style: ElevatedButton.styleFrom(backgroundColor: context.tema.erro, foregroundColor: context.tema.sobreAcao),
             onPressed: () => Navigator.of(context).pop(_RespostaRecusa(
               _motivo,
               _texto.text.trim().isEmpty ? null : _texto.text.trim(),

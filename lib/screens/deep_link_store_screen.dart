@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../config/app_colors.dart';
 import '../config/app_spacing.dart';
+import '../config/bora_tema.dart';
 import '../services/destino_pendente.dart';
 import '../stores/services_store.dart';
 import 'client/pedido_grupo/pedido_grupo_entrar_screen.dart';
@@ -28,14 +28,14 @@ class LojaEscondidaAviso extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: AppBar(
-        backgroundColor: AppColors.background,
+        backgroundColor: context.tema.fundo,
         elevation: 0,
-        foregroundColor: AppColors.textPrimary,
+        foregroundColor: context.tema.texto,
         // achado-28: o tema põe os ícones das barras a branco; sem isto a seta
         // de voltar não se via neste fundo claro.
-        iconTheme: const IconThemeData(color: AppColors.textPrimary),
+        iconTheme: IconThemeData(color: context.tema.texto),
       ),
       body: SafeArea(
         child: Center(
@@ -44,23 +44,23 @@ class LojaEscondidaAviso extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.lock_outline,
-                    size: 56, color: AppColors.textSecondary),
+                Icon(Icons.lock_outline,
+                    size: 56, color: context.tema.textoSecundario),
                 const SizedBox(height: Spacing.md),
                 Text(
                   'Esta loja ainda não está aberta.'.tr,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary,
+                    color: context.tema.texto,
                   ),
                 ),
                 const SizedBox(height: Spacing.sm),
                 Text(
                   'Entra com a tua conta para a ver.'.tr,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(color: AppColors.textSecondary),
+                  style: TextStyle(color: context.tema.textoSecundario),
                 ),
                 const SizedBox(height: Spacing.lg),
                 FilledButton(
@@ -172,7 +172,7 @@ class _DeepLinkStoreScreenState extends State<DeepLinkStoreScreen> {
 
   Widget _naoEncontrado(String mensagem) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       body: SafeArea(
         child: Center(
           child: Padding(
@@ -180,23 +180,23 @@ class _DeepLinkStoreScreenState extends State<DeepLinkStoreScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.storefront_outlined,
-                    size: 56, color: AppColors.textSecondary),
+                Icon(Icons.storefront_outlined,
+                    size: 56, color: context.tema.textoSecundario),
                 const SizedBox(height: Spacing.md),
                 Text(
                   mensagem,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 17,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary,
+                    color: context.tema.texto,
                   ),
                 ),
                 const SizedBox(height: Spacing.sm),
                 Text(
                   'Pode ter mudado de morada ou já não estar disponível.'.tr,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(color: AppColors.textSecondary),
+                  style: TextStyle(color: context.tema.textoSecundario),
                 ),
                 const SizedBox(height: Spacing.lg),
                 FilledButton(
@@ -218,10 +218,10 @@ class _DeepLinkStoreScreenState extends State<DeepLinkStoreScreen> {
       future: _destino,
       builder: (context, snap) {
         if (snap.connectionState != ConnectionState.done) {
-          return const Scaffold(
-            backgroundColor: AppColors.surface,
+          return Scaffold(
+            backgroundColor: context.tema.superficie,
             body: Center(
-              child: CircularProgressIndicator(color: AppColors.primary),
+              child: CircularProgressIndicator(color: context.tema.marca),
             ),
           );
         }

@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../config/app_colors.dart';
 import '../../config/app_spacing.dart';
+import '../../config/bora_tema.dart';
 import '../../models/carwash_models.dart';
 import '../../widgets/aviso_atividade_banner.dart';
 import '../../widgets/proximo_trabalho_card.dart';
@@ -186,17 +187,17 @@ class _WasherHomeScreenState extends State<WasherHomeScreen> {
       return Scaffold(
         appBar: AppBar(
           title: const Text('Lavagem Auto'),
-          backgroundColor: AppColors.primary,
-          foregroundColor: Colors.white,
+          backgroundColor: context.tema.barraTopo,
+          foregroundColor: context.tema.sobreBarraTopo,
         ),
-        body: const Center(
+        body: Center(
           child: Padding(
-            padding: EdgeInsets.all(Spacing.xxl),
+            padding: const EdgeInsets.all(Spacing.xxl),
             child: Text(
               'A tua conta ainda não está registada como lavador.\n'
               'Fala com a equipa Bora.',
               textAlign: TextAlign.center,
-              style: TextStyle(color: AppColors.textSecondary),
+              style: TextStyle(color: context.tema.textoSecundario),
             ),
           ),
         ),
@@ -212,11 +213,11 @@ class _WasherHomeScreenState extends State<WasherHomeScreen> {
             perfil.approvalStatus == 'suspended' ||
             perfil.approvalStatus == 'banned')) {
       return Scaffold(
-        backgroundColor: AppColors.background,
+        backgroundColor: context.tema.fundo,
         appBar: AppBar(
           title: const Text('Lavagem Auto'),
-          backgroundColor: AppColors.primary,
-          foregroundColor: Colors.white,
+          backgroundColor: context.tema.barraTopo,
+          foregroundColor: context.tema.sobreBarraTopo,
           actions: widget.comoEntrada
               ? acoesDaEntradaDoPrestador(context, modoAtual: 'washer')
               : null,
@@ -233,11 +234,11 @@ class _WasherHomeScreenState extends State<WasherHomeScreen> {
     final ativos = store.jobs.where((j) => j.status.isActive).toList();
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: AppBar(
         title: const Text('Lavagem Auto'),
-        backgroundColor: AppColors.primary,
-        foregroundColor: Colors.white,
+        backgroundColor: context.tema.barraTopo,
+        foregroundColor: context.tema.sobreBarraTopo,
         actions:
             widget.comoEntrada
                 ? acoesDaEntradaDoPrestador(context, modoAtual: 'washer')
@@ -277,7 +278,7 @@ class _WasherHomeScreenState extends State<WasherHomeScreen> {
                 margin: const EdgeInsets.only(bottom: Spacing.lg),
                 decoration: BoxDecoration(
                   color: AppColors.warning.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(context.tema.raioMd),
                 ),
                 child: const Text(
                   'A tua conta ainda está por aprovar. '
@@ -336,11 +337,11 @@ class _WasherHomeScreenState extends State<WasherHomeScreen> {
             ],
 
             if (store.offers.isEmpty && ativos.isEmpty)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: Spacing.huge),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: Spacing.huge),
                 child: Center(
                   child: Text('Sem pedidos de momento.',
-                      style: TextStyle(color: AppColors.textSubtle)),
+                      style: TextStyle(color: context.tema.textoSuave)),
                 ),
               ),
 
@@ -349,8 +350,8 @@ class _WasherHomeScreenState extends State<WasherHomeScreen> {
               for (final j in store.jobs.where((j) => !j.status.isActive).take(10))
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.check_circle_outline,
-                      color: AppColors.textSubtle),
+                  leading: Icon(Icons.check_circle_outline,
+                      color: context.tema.textoSuave),
                   title: Text('${j.plate} · ${j.serviceType.label}'),
                   subtitle: Text(j.status.clientLabel),
                   trailing: Text('${j.washerEarningsEur.toStringAsFixed(2)} €',
@@ -372,10 +373,10 @@ class _Seccao extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(bottom: Spacing.sm),
         child: Text(text,
-            style: const TextStyle(
+            style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w800,
-                color: AppColors.textPrimary)),
+                color: context.tema.texto)),
       );
 }
 
@@ -397,9 +398,9 @@ class _OfertaCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: Spacing.md),
       padding: const EdgeInsets.all(Spacing.lg),
       decoration: BoxDecoration(
-        color: AppColors.card,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.primary, width: 2),
+        color: context.tema.superficie,
+        borderRadius: BorderRadius.circular(context.tema.raioLg),
+        border: Border.all(color: context.tema.marca, width: 2),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -412,15 +413,15 @@ class _OfertaCard extends StatelessWidget {
                         fontSize: 17, fontWeight: FontWeight.w800)),
               ),
               Text('${b.washerEarningsEur.toStringAsFixed(2)} €',
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 20,
                       fontWeight: FontWeight.w800,
-                      color: AppColors.primary)),
+                      color: context.tema.marcaTexto)),
             ],
           ),
           const SizedBox(height: 2),
-          const Text('o que recebes',
-              style: TextStyle(fontSize: 11, color: AppColors.textSubtle)),
+          Text('o que recebes',
+              style: TextStyle(fontSize: 11, color: context.tema.textoSuave)),
           const SizedBox(height: Spacing.md),
           _linha(Icons.confirmation_number_outlined,
               '${b.plate}${b.carMakeModel.isEmpty ? '' : ' · ${b.carMakeModel}'}'
@@ -458,7 +459,7 @@ class _OfertaCard extends StatelessWidget {
                 child: FilledButton(
                   onPressed: onAccept,
                   style:
-                      FilledButton.styleFrom(backgroundColor: AppColors.primary),
+                      FilledButton.styleFrom(backgroundColor: context.tema.acao),
                   child: const Text('Aceitar'),
                 ),
               ),
@@ -514,9 +515,9 @@ class _TrabalhoCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: Spacing.md),
       padding: const EdgeInsets.all(Spacing.lg),
       decoration: BoxDecoration(
-        color: AppColors.card,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.divider),
+        color: context.tema.superficie,
+        borderRadius: BorderRadius.circular(context.tema.raioLg),
+        border: Border.all(color: context.tema.divisor),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -532,33 +533,35 @@ class _TrabalhoCard extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(
                     horizontal: Spacing.sm, vertical: 3),
                 decoration: BoxDecoration(
-                  color: AppColors.primaryWash,
+                  color: context.tema.marcaLavada,
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(b.status.clientLabel,
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.primary)),
+                        color: context.tema.marcaTexto)),
               ),
             ],
           ),
           const SizedBox(height: Spacing.sm),
           Text(b.addressLine,
-              style: const TextStyle(color: AppColors.textSecondary)),
+              style: TextStyle(color: context.tema.textoSecundario)),
           if (b.pickupNotes.isNotEmpty) ...[
             const SizedBox(height: 2),
             Text(b.pickupNotes,
-                style: const TextStyle(
-                    fontSize: 12, color: AppColors.textSubtle)),
+                style: TextStyle(
+                    fontSize: 12, color: context.tema.textoSuave)),
           ],
           const SizedBox(height: Spacing.md),
           Row(
             children: [
               IconButton.outlined(
+                  tooltip: 'Ligar ao cliente',
                   onPressed: onCall, icon: const Icon(Icons.phone)),
               const SizedBox(width: Spacing.sm),
               IconButton.outlined(
+                  tooltip: 'Falar com o cliente',
                   onPressed: onChat,
                   icon: const Icon(Icons.chat_bubble_outline)),
               const SizedBox(width: Spacing.md),
@@ -569,7 +572,7 @@ class _TrabalhoCard extends StatelessWidget {
                     child: FilledButton(
                       onPressed: onAvancar,
                       style: FilledButton.styleFrom(
-                          backgroundColor: AppColors.primary),
+                          backgroundColor: context.tema.acao),
                       child: Text(_acao,
                           style: const TextStyle(fontWeight: FontWeight.w700)),
                     ),

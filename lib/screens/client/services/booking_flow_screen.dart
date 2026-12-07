@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../config/app_colors.dart';
+import '../../../config/bora_tema.dart';
 import '../../../config/app_spacing.dart';
 import '../../../models/appointment_model.dart';
 import '../../../models/provider_service_model.dart';
@@ -416,7 +417,7 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
         SnackBar(
           content: Text(result.errorMessage ?? 'Não foi possível concluir.'),
           backgroundColor:
-              result.cancelled ? AppColors.accent : AppColors.error,
+              result.cancelled ? context.tema.nota : context.tema.erro,
         ),
       );
     } finally {
@@ -449,7 +450,7 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
       navigator.pop(true);
       messenger.showSnackBar(
         SnackBar(
-          backgroundColor: AppColors.success,
+          backgroundColor: context.tema.sucesso,
           duration: const Duration(seconds: 6),
           content: Text(
             'Marcação reagendada para {0} às {1}. Não há nada a pagar — o valor já está reservado.{2}'.trArgs([_formatDayLong(_slot!), _formatTime(_slot!), extra]),
@@ -460,7 +461,7 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
       if (!mounted) return;
       messenger.showSnackBar(SnackBar(
         content: Text(e.toString().replaceFirst('Exception: ', '')),
-        backgroundColor: AppColors.error,
+        backgroundColor: context.tema.erro,
       ));
     } finally {
       if (mounted) setState(() => _booking = false);
@@ -489,7 +490,7 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
       messenger.showSnackBar(
         SnackBar(
           content: Text(result.errorMessage ?? 'Não foi possível concluir.'),
-          backgroundColor: AppColors.error,
+          backgroundColor: context.tema.erro,
         ),
       );
       return;
@@ -540,7 +541,7 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
         if (!didPop) _onWillPop();
       },
       child: Scaffold(
-        backgroundColor: AppColors.background,
+        backgroundColor: context.tema.fundo,
         appBar: BoraScreenAppBar(title: _titles[_step]),
         body: SafeArea(
           child: FutureBuilder<void>(
@@ -610,18 +611,18 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
                   children: [
                     Text(
                       s.name,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary,
+                        color: context.tema.texto,
                       ),
                     ),
                     const SizedBox(height: Spacing.xxs),
                     Text(
                       s.durationLabel,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
-                        color: AppColors.textSubtle,
+                        color: context.tema.textoSuave,
                       ),
                     ),
                   ],
@@ -629,11 +630,11 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
               ),
               Text(
                 s.priceLabel,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w800,
-                  color: AppColors.primary,
-                  fontFeatures: [FontFeature.tabularFigures()],
+                  color: context.tema.marcaTexto,
+                  fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
             ],
@@ -658,19 +659,19 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
           },
           child: Row(
             children: [
-              const CircleAvatar(
+              CircleAvatar(
                 radius: 22,
-                backgroundColor: AppColors.primaryLight,
-                child: Icon(Icons.groups_outlined, color: AppColors.primary),
+                backgroundColor: context.tema.marcaSuave,
+                child: Icon(Icons.groups_outlined, color: context.tema.marcaTexto),
               ),
               const SizedBox(width: Spacing.md),
               Expanded(
                 child: Text(
                   'Qualquer disponível'.tr,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary,
+                    color: context.tema.texto,
                   ),
                 ),
               ),
@@ -696,19 +697,19 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
                     children: [
                       Text(
                         st.name,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.textPrimary,
+                          color: context.tema.texto,
                         ),
                       ),
                       if (st.specialties.isNotEmpty) ...[
                         const SizedBox(height: Spacing.xxs),
                         Text(
                           st.specialties.join(' · '),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
-                            color: AppColors.textSecondary,
+                            color: context.tema.textoSecundario,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -777,7 +778,7 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
                   Text(
                     'A verificar disponibilidade…'.tr,
                     style:
-                        const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                        TextStyle(fontSize: 12, color: context.tema.textoSecundario),
                   ),
                 ],
               ),
@@ -790,10 +791,10 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
             sliver: SliverToBoxAdapter(
               child: Text(
                 section.label,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 17,
                   fontWeight: FontWeight.w800,
-                  color: AppColors.textPrimary,
+                  color: context.tema.texto,
                 ),
               ),
             ),
@@ -874,10 +875,10 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
         children: [
           Text(
             _formatDayLong(_day!),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 15,
               fontWeight: FontWeight.w700,
-              color: AppColors.textPrimary,
+              color: context.tema.texto,
             ),
           ),
           const SizedBox(height: Spacing.md),
@@ -1001,19 +1002,19 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
     return Container(
       padding: const EdgeInsets.all(Spacing.lg),
       decoration: BoxDecoration(
-        color: AppColors.card,
-        borderRadius: BorderRadius.circular(Radii.lg),
-        boxShadow: AppColors.shadowCard,
+        color: context.tema.superficie,
+        borderRadius: BorderRadius.circular(context.tema.raioLg),
+        boxShadow: context.tema.sombraCartao,
       ),
       child: Column(
         children: [
           _summaryRow(Icons.content_cut, 'Serviço'.tr, service),
-          const Divider(height: Spacing.xl, color: AppColors.divider),
+          Divider(height: Spacing.xl, color: context.tema.divisor),
           _summaryRow(Icons.person_outline, 'Profissional'.tr, staff),
-          const Divider(height: Spacing.xl, color: AppColors.divider),
+          Divider(height: Spacing.xl, color: context.tema.divisor),
           _summaryRow(
               Icons.event, 'Data'.tr, '${_formatDayLong(slot)} · ${_formatTime(slot)}'),
-          const Divider(height: Spacing.xl, color: AppColors.divider),
+          Divider(height: Spacing.xl, color: context.tema.divisor),
           _summaryRow(Icons.euro, 'Preço'.tr, price, emphasize: true),
         ],
       ),
@@ -1025,11 +1026,11 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, size: 18, color: AppColors.primary),
+        Icon(icon, size: 18, color: context.tema.marcaTexto),
         const SizedBox(width: Spacing.md),
         Text(
           label,
-          style: const TextStyle(fontSize: 14, color: AppColors.textSecondary),
+          style: TextStyle(fontSize: 14, color: context.tema.textoSecundario),
         ),
         const Spacer(),
         Flexible(
@@ -1039,7 +1040,7 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
             style: TextStyle(
               fontSize: emphasize ? 16 : 14,
               fontWeight: emphasize ? FontWeight.w800 : FontWeight.w600,
-              color: emphasize ? AppColors.primary : AppColors.textPrimary,
+              color: emphasize ? context.tema.marcaTexto : context.tema.texto,
             ),
           ),
         ),
@@ -1060,21 +1061,21 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
     return Container(
       padding: const EdgeInsets.all(Spacing.md),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(Radii.md),
+        color: context.tema.superficie,
+        borderRadius: BorderRadius.circular(context.tema.raioMd),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.info_outline, size: 18, color: AppColors.info),
+          Icon(Icons.info_outline, size: 18, color: context.tema.info),
           const SizedBox(width: Spacing.sm),
           Expanded(
             child: Text(
               text,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
                 height: 1.4,
-                color: AppColors.textSecondary,
+                color: context.tema.textoSecundario,
               ),
             ),
           ),
@@ -1133,7 +1134,7 @@ class _StepIndicator extends StatelessWidget {
               child: Container(
                 height: 4,
                 decoration: BoxDecoration(
-                  color: i <= step ? AppColors.primary : AppColors.divider,
+                  color: i <= step ? context.tema.marca : context.tema.divisor,
                   borderRadius: BorderRadius.circular(Radii.pill),
                 ),
               ),
@@ -1160,15 +1161,15 @@ class _SelectableCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(Radii.lg),
+      borderRadius: BorderRadius.circular(context.tema.raioLg),
       child: Container(
         padding: const EdgeInsets.all(Spacing.md),
         decoration: BoxDecoration(
-          color: AppColors.card,
-          borderRadius: BorderRadius.circular(Radii.lg),
-          boxShadow: AppColors.shadowCard,
+          color: context.tema.superficie,
+          borderRadius: BorderRadius.circular(context.tema.raioLg),
+          boxShadow: context.tema.sombraCartao,
           border: selected
-              ? Border.all(color: AppColors.primary, width: 2)
+              ? Border.all(color: context.tema.marca, width: 2)
               : null,
         ),
         child: child,
@@ -1200,19 +1201,19 @@ class _DayCell extends StatelessWidget {
     if (!available) {
       return Container(
         decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(Radii.md),
-          border: Border.all(color: AppColors.divider),
+          color: context.tema.superficie,
+          borderRadius: BorderRadius.circular(context.tema.raioMd),
+          border: Border.all(color: context.tema.divisor),
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Text(
               wd,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
-                color: AppColors.textSubtle,
+                color: context.tema.textoSuave,
               ),
             ),
             const SizedBox(height: Spacing.xxs),
@@ -1221,7 +1222,7 @@ class _DayCell extends StatelessWidget {
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
-                color: AppColors.textSubtle.withValues(alpha: 0.6),
+                color: context.tema.textoSuave.withValues(alpha: 0.6),
               ),
             ),
             const SizedBox(height: 2),
@@ -1229,10 +1230,10 @@ class _DayCell extends StatelessWidget {
               'Indisponível'.tr,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 8.5,
                 fontWeight: FontWeight.w600,
-                color: AppColors.textSubtle,
+                color: context.tema.textoSuave,
               ),
             ),
           ],
@@ -1242,12 +1243,12 @@ class _DayCell extends StatelessWidget {
 
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(Radii.md),
+      borderRadius: BorderRadius.circular(context.tema.raioMd),
       child: Container(
         decoration: BoxDecoration(
-          color: selected ? AppColors.primary : AppColors.card,
-          borderRadius: BorderRadius.circular(Radii.md),
-          boxShadow: selected ? null : AppColors.shadowSm,
+          color: selected ? context.tema.acao : context.tema.superficie,
+          borderRadius: BorderRadius.circular(context.tema.raioMd),
+          boxShadow: selected ? null : context.tema.sombraSm,
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -1257,7 +1258,7 @@ class _DayCell extends StatelessWidget {
               style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
-                color: selected ? Colors.white70 : AppColors.textSubtle,
+                color: selected ? Colors.white70 : context.tema.textoSuave,
               ),
             ),
             const SizedBox(height: Spacing.xxs),
@@ -1266,7 +1267,7 @@ class _DayCell extends StatelessWidget {
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w800,
-                color: selected ? Colors.white : AppColors.textPrimary,
+                color: selected ? context.tema.sobreAcao : context.tema.texto,
               ),
             ),
           ],
@@ -1290,15 +1291,15 @@ class _SlotChip extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(Radii.md),
+      borderRadius: BorderRadius.circular(context.tema.raioMd),
       child: Container(
         padding:
             const EdgeInsets.symmetric(horizontal: Spacing.lg, vertical: Spacing.md),
         decoration: BoxDecoration(
-          color: selected ? AppColors.primary : AppColors.card,
-          borderRadius: BorderRadius.circular(Radii.md),
+          color: selected ? context.tema.acao : context.tema.superficie,
+          borderRadius: BorderRadius.circular(context.tema.raioMd),
           border: Border.all(
-            color: selected ? AppColors.primary : AppColors.divider,
+            color: selected ? context.tema.acao : context.tema.divisor,
           ),
         ),
         child: Text(
@@ -1306,7 +1307,7 @@ class _SlotChip extends StatelessWidget {
           style: TextStyle(
             fontSize: 14,
             fontWeight: FontWeight.w700,
-            color: selected ? Colors.white : AppColors.textPrimary,
+            color: selected ? context.tema.sobreAcao : context.tema.texto,
           ),
         ),
       ),
@@ -1334,13 +1335,13 @@ class _EmptyStep extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 56, color: AppColors.textSubtle),
+            Icon(icon, size: 56, color: context.tema.textoSuave),
             const SizedBox(height: Spacing.lg),
             Text(
               text,
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: AppColors.textSecondary,
+              style: TextStyle(
+                color: context.tema.textoSecundario,
                 fontSize: 15,
               ),
             ),
@@ -1372,7 +1373,7 @@ class _LoadError extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.error_outline, size: 48, color: AppColors.error),
+            Icon(Icons.error_outline, size: 48, color: context.tema.erro),
             const SizedBox(height: Spacing.md),
             Text(message, textAlign: TextAlign.center),
             const SizedBox(height: Spacing.lg),

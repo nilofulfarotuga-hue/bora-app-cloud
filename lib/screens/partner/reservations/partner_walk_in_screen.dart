@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../../config/app_colors.dart';
+import '../../../config/bora_tema.dart';
 import '../../../models/restaurant_table.dart';
 import '../../../widgets/bora/bora_screen_app_bar.dart';
 import '../../../stores/partner_reservas_store.dart';
@@ -87,7 +87,7 @@ class _PartnerWalkInScreenState extends State<PartnerWalkInScreen> {
         SnackBar(
           content:
               Text('Sentado na mesa {0}.'.trArgs([_selectedTable!.numero])),
-          backgroundColor: AppColors.primary,
+          backgroundColor: context.tema.marca,
         ),
       );
       Navigator.pop(context);
@@ -95,7 +95,7 @@ class _PartnerWalkInScreenState extends State<PartnerWalkInScreen> {
       if (!mounted) return;
       messenger.showSnackBar(SnackBar(
         content: Text(e.toString().replaceFirst('Exception: ', '')),
-        backgroundColor: Colors.red,
+        backgroundColor: context.tema.erroVivo,
       ));
     } finally {
       if (mounted) setState(() => _submitting = false);
@@ -105,7 +105,7 @@ class _PartnerWalkInScreenState extends State<PartnerWalkInScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: BoraScreenAppBar(title: 'Walk-in'.tr),
       body: SafeArea(
         child: FutureBuilder<List<RestaurantTable>>(
@@ -155,7 +155,7 @@ class _PartnerWalkInScreenState extends State<PartnerWalkInScreen> {
                                   'Pessoas'.tr,
                                   style: TextStyle(
                                     fontWeight: FontWeight.w700,
-                                    color: AppColors.textPrimary,
+                                    color: context.tema.texto,
                                   ),
                                 ),
                                 const SizedBox(height: 8),
@@ -167,11 +167,11 @@ class _PartnerWalkInScreenState extends State<PartnerWalkInScreen> {
                                       ChoiceChip(
                                         label: Text('$i'),
                                         selected: _party == i,
-                                        selectedColor: AppColors.primary,
+                                        selectedColor: context.tema.marca,
                                         labelStyle: TextStyle(
                                           color: _party == i
-                                              ? Colors.white
-                                              : AppColors.textPrimary,
+                                              ? context.tema.sobreMarca
+                                              : context.tema.texto,
                                           fontWeight: FontWeight.w600,
                                         ),
                                         onSelected: (_) =>
@@ -199,7 +199,7 @@ class _PartnerWalkInScreenState extends State<PartnerWalkInScreen> {
                                   'Mesa'.tr,
                                   style: TextStyle(
                                     fontWeight: FontWeight.w700,
-                                    color: AppColors.textPrimary,
+                                    color: context.tema.texto,
                                   ),
                                 ),
                                 const SizedBox(height: 8),
@@ -209,7 +209,7 @@ class _PartnerWalkInScreenState extends State<PartnerWalkInScreen> {
                                     child: Text(
                                       'Sem mesas com capacidade suficiente.'.tr,
                                       style: TextStyle(
-                                        color: AppColors.textSecondary,
+                                        color: context.tema.textoSecundario,
                                       ),
                                     ),
                                   )
@@ -223,11 +223,11 @@ class _PartnerWalkInScreenState extends State<PartnerWalkInScreen> {
                                           label: Text(
                                               'Mesa {0} ({1})'.trArgs([t.numero, t.capacity])),
                                           selected: _selectedTable?.id == t.id,
-                                          selectedColor: AppColors.primary,
+                                          selectedColor: context.tema.marca,
                                           labelStyle: TextStyle(
                                             color: _selectedTable?.id == t.id
-                                                ? Colors.white
-                                                : AppColors.textPrimary,
+                                                ? context.tema.sobreMarca
+                                                : context.tema.texto,
                                             fontWeight: FontWeight.w600,
                                           ),
                                           onSelected: (_) => setState(
@@ -251,7 +251,7 @@ class _PartnerWalkInScreenState extends State<PartnerWalkInScreen> {
                                   'Identificação (opcional)'.tr,
                                   style: TextStyle(
                                     fontWeight: FontWeight.w700,
-                                    color: AppColors.textPrimary,
+                                    color: context.tema.texto,
                                   ),
                                 ),
                                 const SizedBox(height: 8),
@@ -287,17 +287,17 @@ class _PartnerWalkInScreenState extends State<PartnerWalkInScreen> {
                     child: FilledButton.icon(
                       onPressed: _submitting ? null : _onSubmit,
                       style: FilledButton.styleFrom(
-                        backgroundColor: AppColors.primary,
-                        foregroundColor: Colors.white,
+                        backgroundColor: context.tema.acao,
+                        foregroundColor: context.tema.sobreAcao,
                         padding: const EdgeInsets.symmetric(vertical: 14),
                       ),
                       icon: _submitting
-                          ? const SizedBox(
+                          ? SizedBox(
                               width: 18,
                               height: 18,
                               child: CircularProgressIndicator(
                                 strokeWidth: 2,
-                                color: Colors.white,
+                                color: context.tema.sobreAcao,
                               ),
                             )
                           : const Icon(Icons.directions_walk),
@@ -327,7 +327,7 @@ class _PartnerWalkInScreenState extends State<PartnerWalkInScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(Icons.table_restaurant_outlined,
-                size: 64, color: Colors.grey),
+                size: 64, color: context.tema.pedra500),
             SizedBox(height: 16),
             Text(
               'Sem mesas configuradas'.tr,
@@ -339,7 +339,7 @@ class _PartnerWalkInScreenState extends State<PartnerWalkInScreen> {
             SizedBox(height: 6),
             Text(
               'Configura primeiro a planta da sala.'.tr,
-              style: TextStyle(color: AppColors.textSecondary),
+              style: TextStyle(color: context.tema.textoSecundario),
             ),
           ],
         ),

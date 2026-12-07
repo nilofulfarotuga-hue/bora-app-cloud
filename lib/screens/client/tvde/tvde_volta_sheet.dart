@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../../config/app_colors.dart';
 import '../../../config/app_spacing.dart';
+import '../../../config/bora_tema.dart';
 import '../../../l10n/tr.dart';
 import '../../../widgets/bora/bora_bottom_action_bar.dart';
 import '../../../models/ride_kind.dart';
@@ -89,7 +89,7 @@ class _TvdeVoltaSheetState extends State<TvdeVoltaSheet> {
                   const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
           const SizedBox(height: Spacing.xs),
           Text('Ida às {0}.'.trArgs([_hhmm(widget.ida)]),
-              style: const TextStyle(color: AppColors.textSubtle)),
+              style: TextStyle(color: context.tema.textoSuave)),
           const SizedBox(height: Spacing.md),
           _Opcao(
             key: const Key('volta_chamo_quando_terminar'),
@@ -117,12 +117,12 @@ class _TvdeVoltaSheetState extends State<TvdeVoltaSheet> {
             const SizedBox(height: Spacing.sm),
             Text(_erro!,
                 key: const Key('volta_erro'),
-                style: const TextStyle(color: AppColors.error)),
+                style: TextStyle(color: context.tema.erro)),
           ],
           const SizedBox(height: Spacing.lg),
           FilledButton(
             style: FilledButton.styleFrom(
-              backgroundColor: AppColors.primary,
+              backgroundColor: context.tema.acao,
               padding: const EdgeInsets.symmetric(vertical: Spacing.md),
             ),
             onPressed: podeContinuar
@@ -155,13 +155,13 @@ class _Opcao extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(context.tema.raioMd),
       child: Container(
         padding: const EdgeInsets.all(Spacing.md),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(context.tema.raioMd),
           border: Border.all(
-            color: selecionada ? AppColors.primary : AppColors.divider,
+            color: selecionada ? context.tema.marca : context.tema.divisor,
             width: selecionada ? 1.5 : 1,
           ),
         ),
@@ -171,7 +171,7 @@ class _Opcao extends StatelessWidget {
               selecionada
                   ? Icons.radio_button_checked
                   : Icons.radio_button_unchecked,
-              color: selecionada ? AppColors.primary : AppColors.textSubtle,
+              color: selecionada ? context.tema.marcaTexto : context.tema.textoSuave,
             ),
             const SizedBox(width: Spacing.md),
             Expanded(
@@ -182,8 +182,8 @@ class _Opcao extends StatelessWidget {
                       style: const TextStyle(fontWeight: FontWeight.w700)),
                   const SizedBox(height: 2),
                   Text(texto,
-                      style: const TextStyle(
-                          fontSize: 12, color: AppColors.textSubtle)),
+                      style: TextStyle(
+                          fontSize: 12, color: context.tema.textoSuave)),
                 ],
               ),
             ),

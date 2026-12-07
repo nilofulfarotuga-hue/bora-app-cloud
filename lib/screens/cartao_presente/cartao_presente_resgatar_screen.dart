@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../config/app_colors.dart';
 import '../../config/app_spacing.dart';
+import '../../config/bora_tema.dart';
 import '../../l10n/tr.dart';
 import '../../models/cartao_presente.dart';
 import '../../services/cartao_presente_service.dart';
@@ -161,7 +162,7 @@ class _CartaoPresenteResgatarScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: BoraScreenAppBar(title: 'Usar um cartão-presente'.tr),
       body: SafeArea(
         child: ListView(
@@ -193,7 +194,7 @@ class _CartaoPresenteResgatarScreenState
             labelText: 'Código do cartão-presente'.tr,
             isDense: true,
             border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(Radii.md)),
+                borderRadius: BorderRadius.circular(context.tema.raioMd)),
           ),
           onSubmitted: (_) => _ver(),
         ),
@@ -207,12 +208,12 @@ class _CartaoPresenteResgatarScreenState
           key: const Key('cartao_resgatar_erro'),
           padding: const EdgeInsets.all(Spacing.md),
           decoration: BoxDecoration(
-            color: AppColors.error.withValues(alpha: 0.08),
-            borderRadius: BorderRadius.circular(Radii.md),
-            border: Border.all(color: AppColors.error.withValues(alpha: 0.4)),
+            color: context.tema.erro.withValues(alpha: 0.08),
+            borderRadius: BorderRadius.circular(context.tema.raioMd),
+            border: Border.all(color: context.tema.erro.withValues(alpha: 0.4)),
           ),
           child: Text(_erro!,
-              style: const TextStyle(color: AppColors.error, fontSize: 13)),
+              style: TextStyle(color: context.tema.erro, fontSize: 13)),
         ),
         const SizedBox(height: Spacing.lg),
       ],
@@ -237,8 +238,8 @@ class _CartaoPresenteResgatarScreenState
             'resgatado_por_mim': visto.resgatadoPorMim,
           }),
           key: const Key('cartao_nao_pode'),
-          style: const TextStyle(
-              fontWeight: FontWeight.w600, color: AppColors.textPrimary),
+          style: TextStyle(
+              fontWeight: FontWeight.w600, color: context.tema.texto),
         ),
     ];
   }
@@ -251,26 +252,26 @@ class _CartaoPresenteResgatarScreenState
       padding: const EdgeInsets.all(Spacing.xl),
       decoration: BoxDecoration(
         gradient: AppColors.headerGradient,
-        borderRadius: BorderRadius.circular(Radii.xl),
+        borderRadius: BorderRadius.circular(context.tema.raioXl),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.card_giftcard,
-              color: AppColors.textOnPrimary, size: 32),
+          Icon(Icons.card_giftcard,
+              color: context.tema.sobreMarca, size: 32),
           const SizedBox(height: Spacing.md),
           Text(
             de.isEmpty
                 ? 'Cartão-presente Bora'.tr
                 : 'Cartão-presente de {0}'.trArgs([de]),
             style:
-                const TextStyle(color: AppColors.textOnPrimary, fontSize: 14),
+                TextStyle(color: context.tema.sobreMarca, fontSize: 14),
           ),
           const SizedBox(height: Spacing.xs),
           Text(
             eurCents(v.valorCents),
-            style: const TextStyle(
-                color: AppColors.textOnPrimary,
+            style: TextStyle(
+                color: context.tema.sobreMarca,
                 fontSize: 36,
                 fontWeight: FontWeight.w800),
           ),
@@ -278,8 +279,8 @@ class _CartaoPresenteResgatarScreenState
             const SizedBox(height: Spacing.md),
             Text(
               mensagem,
-              style: const TextStyle(
-                  color: AppColors.textOnPrimary,
+              style: TextStyle(
+                  color: context.tema.sobreMarca,
                   fontSize: 15,
                   fontStyle: FontStyle.italic),
             ),
@@ -288,8 +289,8 @@ class _CartaoPresenteResgatarScreenState
             const SizedBox(height: Spacing.md),
             Text(
               'Válido até {0}'.trArgs([_dia(v.expiraEm!)]),
-              style: const TextStyle(
-                  color: AppColors.textOnPrimary, fontSize: 12),
+              style: TextStyle(
+                  color: context.tema.sobreMarca, fontSize: 12),
             ),
           ],
         ],
@@ -299,7 +300,7 @@ class _CartaoPresenteResgatarScreenState
 
   List<Widget> _semConta() => [
         const SizedBox(height: Spacing.xxl),
-        const Icon(Icons.card_giftcard, size: 56, color: AppColors.primary),
+        Icon(Icons.card_giftcard, size: 56, color: context.tema.marcaTexto),
         const SizedBox(height: Spacing.md),
         Text(
           'Tens um cartão-presente Bora à tua espera.'.tr,
@@ -312,7 +313,7 @@ class _CartaoPresenteResgatarScreenState
           'Entra na tua conta, ou cria uma, para juntares o valor à tua Carteira Bora.'
               .tr,
           textAlign: TextAlign.center,
-          style: const TextStyle(color: AppColors.textSecondary),
+          style: TextStyle(color: context.tema.textoSecundario),
         ),
         const SizedBox(height: Spacing.xl),
         BoraPrimaryButton(
@@ -324,7 +325,7 @@ class _CartaoPresenteResgatarScreenState
 
   List<Widget> _sucesso(int cents) => [
         const SizedBox(height: Spacing.xxl),
-        const Icon(Icons.check_circle, size: 64, color: AppColors.success),
+        Icon(Icons.check_circle, size: 64, color: context.tema.sucesso),
         const SizedBox(height: Spacing.md),
         Text(
           '{0} na tua Carteira Bora'.trArgs([eurCents(cents)]),
@@ -337,7 +338,7 @@ class _CartaoPresenteResgatarScreenState
           'Podes usar este saldo para pagar os teus pedidos na Bora. Não dá para o levantar em dinheiro.'
               .tr,
           textAlign: TextAlign.center,
-          style: const TextStyle(color: AppColors.textSecondary),
+          style: TextStyle(color: context.tema.textoSecundario),
         ),
         const SizedBox(height: Spacing.xl),
         BoraPrimaryButton(

@@ -7,8 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../models/convite.dart';
 import '../services/convite_service.dart';
 import '../utils/origem_partilha.dart';
-import '../config/app_colors.dart';
-import '../config/app_spacing.dart';
+import '../config/bora_tema.dart';
 import '../widgets/bora_support_fab.dart';
 import '../widgets/bora/bora_primary_button.dart';
 import '../widgets/bora/bora_screen_app_bar.dart';
@@ -229,7 +228,7 @@ class _ReferralScreenState extends State<ReferralScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: BoraScreenAppBar(title: 'Convidar amigos'.tr),
       floatingActionButton: const BoraSupportFab(),
       body: RefreshIndicator(
@@ -240,7 +239,7 @@ class _ReferralScreenState extends State<ReferralScreen> {
                 ? ListView(children: [
                     const SizedBox(height: 80),
                     Center(child: Text(_error!,
-                        style: const TextStyle(color: AppColors.error))),
+                        style: TextStyle(color: context.tema.erro))),
                   ])
                 : _estado != null
                     ? _buildComLink(_estado!)
@@ -275,36 +274,36 @@ class _ReferralScreenState extends State<ReferralScreen> {
         Container(
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
-            color: AppColors.primaryLight,
-            borderRadius: BorderRadius.circular(Radii.lg),
-            boxShadow: AppColors.shadowCard,
+            color: context.tema.marcaSuave,
+            borderRadius: BorderRadius.circular(context.tema.raioLg),
+            boxShadow: context.tema.sombraCartao,
           ),
           child: Column(
             children: [
-              const Icon(Icons.card_giftcard,
-                  size: 48, color: AppColors.primary),
+              Icon(Icons.card_giftcard,
+                  size: 48, color: context.tema.marcaTexto),
               const SizedBox(height: 8),
               Text(
                 'O teu link'.tr,
                 style:
-                    const TextStyle(fontSize: 14, color: AppColors.textSecondary),
+                    TextStyle(fontSize: 14, color: context.tema.textoSecundario),
               ),
               const SizedBox(height: 8),
               SelectableText(
                 link,
                 key: const ValueKey('convite-link'),
                 textAlign: TextAlign.center,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w800,
-                  color: AppColors.textPrimary,
+                  color: context.tema.texto,
                 ),
               ),
               const SizedBox(height: 4),
               Text(
                 'Código: {0}'.trArgs([e.codigo]),
                 style:
-                    const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+                    TextStyle(fontSize: 13, color: context.tema.textoSecundario),
               ),
               const SizedBox(height: 16),
               Wrap(
@@ -338,8 +337,8 @@ class _ReferralScreenState extends State<ReferralScreen> {
                   _aviso!,
                   key: const ValueKey('convite-aviso'),
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
-                      fontSize: 13, color: AppColors.textPrimary),
+                  style: TextStyle(
+                      fontSize: 13, color: context.tema.texto),
                 ),
               ],
             ],
@@ -352,10 +351,10 @@ class _ReferralScreenState extends State<ReferralScreen> {
             children: [
               Text(
                 'Como funciona'.tr,
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
-                    color: AppColors.textPrimary),
+                    color: context.tema.texto),
               ),
               const SizedBox(height: 8),
               _step(1, 'Partilha o teu link com amigos.'.tr),
@@ -386,8 +385,8 @@ class _ReferralScreenState extends State<ReferralScreen> {
                   padding: const EdgeInsets.only(top: 4),
                   child: Text(
                     'Um convite não conta quando o telemóvel ou o aparelho do teu amigo já tinha sido usado noutra conta.'.tr,
-                    style: const TextStyle(
-                        fontSize: 12, color: AppColors.textSubtle),
+                    style: TextStyle(
+                        fontSize: 12, color: context.tema.textoSuave),
                   ),
                 ),
             ],
@@ -404,9 +403,9 @@ class _ReferralScreenState extends State<ReferralScreen> {
   Widget _cartao(Widget filho) => Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(Radii.lg),
-          boxShadow: AppColors.shadowCard,
+          color: context.tema.superficie,
+          borderRadius: BorderRadius.circular(context.tema.raioLg),
+          boxShadow: context.tema.sombraCartao,
         ),
         child: filho,
       );
@@ -416,7 +415,7 @@ class _ReferralScreenState extends State<ReferralScreen> {
         child: Text(
           nota,
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 11, color: AppColors.textSubtle),
+          style: TextStyle(fontSize: 11, color: context.tema.textoSuave),
         ),
       );
 
@@ -434,28 +433,28 @@ class _ReferralScreenState extends State<ReferralScreen> {
         Container(
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
-            color: AppColors.primaryLight,
-            borderRadius: BorderRadius.circular(Radii.lg),
-            boxShadow: AppColors.shadowCard,
+            color: context.tema.marcaSuave,
+            borderRadius: BorderRadius.circular(context.tema.raioLg),
+            boxShadow: context.tema.sombraCartao,
           ),
           child: Column(
             children: [
-              const Icon(Icons.card_giftcard,
-                  size: 48, color: AppColors.primary),
+              Icon(Icons.card_giftcard,
+                  size: 48, color: context.tema.marcaTexto),
               const SizedBox(height: 8),
               Text(
                 'O teu código'.tr,
                 style:
-                    const TextStyle(fontSize: 14, color: AppColors.textSecondary),
+                    TextStyle(fontSize: 14, color: context.tema.textoSecundario),
               ),
               const SizedBox(height: 8),
               Text(
                 code,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 28,
                   fontWeight: FontWeight.w900,
                   letterSpacing: 1.5,
-                  color: AppColors.textPrimary,
+                  color: context.tema.texto,
                 ),
               ),
               const SizedBox(height: 16),
@@ -486,10 +485,10 @@ class _ReferralScreenState extends State<ReferralScreen> {
             children: [
               Text(
                 'Como funciona'.tr,
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
-                    color: AppColors.textPrimary),
+                    color: context.tema.texto),
               ),
               const SizedBox(height: 8),
               _step(1, 'Partilha o teu código com amigos.'.tr),
@@ -515,10 +514,10 @@ class _ReferralScreenState extends State<ReferralScreen> {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             child: Text('Convites recentes'.tr,
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.textPrimary)),
+                    color: context.tema.texto)),
           ),
           ..._invites.map(_inviteTile),
         ],
@@ -537,15 +536,15 @@ class _ReferralScreenState extends State<ReferralScreen> {
           children: [
             CircleAvatar(
               radius: 12,
-              backgroundColor: AppColors.primary,
+              backgroundColor: context.tema.marca,
               child: Text('$n',
-                  style: const TextStyle(color: Colors.white, fontSize: 12)),
+                  style: TextStyle(color: context.tema.sobreMarca, fontSize: 12)),
             ),
             const SizedBox(width: 8),
             Expanded(
                 child: Text(text,
-                    style: const TextStyle(
-                        fontSize: 13, color: AppColors.textPrimary))),
+                    style: TextStyle(
+                        fontSize: 13, color: context.tema.texto))),
           ],
         ),
       );
@@ -557,8 +556,8 @@ class _ReferralScreenState extends State<ReferralScreen> {
           children: [
             Expanded(
               child: Text(label,
-                  style: const TextStyle(
-                      fontSize: 14, color: AppColors.textSecondary)),
+                  style: TextStyle(
+                      fontSize: 14, color: context.tema.textoSecundario)),
             ),
             const SizedBox(width: 8),
             Flexible(
@@ -568,7 +567,7 @@ class _ReferralScreenState extends State<ReferralScreen> {
                       fontSize: bold ? 18 : 15,
                       fontWeight: bold ? FontWeight.w800 : FontWeight.w600,
                       color:
-                          bold ? AppColors.primary : AppColors.textPrimary)),
+                          bold ? context.tema.marcaTexto : context.tema.texto)),
             ),
           ],
         ),
@@ -579,10 +578,10 @@ class _ReferralScreenState extends State<ReferralScreen> {
     // app-15-11: dia de Lisboa, mostrado como "15/11/2026".
     final created = horaLisboa(DateTime.parse(inv['created_at'] as String));
     final color = status == 'first_order_done'
-        ? AppColors.success
+        ? context.tema.sucesso
         : status == 'signed_up'
-            ? AppColors.warning
-            : AppColors.textSubtle;
+            ? context.tema.aviso
+            : context.tema.textoSuave;
     final label = {
       'pending': 'Convite enviado',
       'signed_up': 'Registou-se',
@@ -592,16 +591,16 @@ class _ReferralScreenState extends State<ReferralScreen> {
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 4),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(Radii.lg),
-        boxShadow: AppColors.shadowCard,
+        color: context.tema.superficie,
+        borderRadius: BorderRadius.circular(context.tema.raioLg),
+        boxShadow: context.tema.sombraCartao,
       ),
       child: ListTile(
         leading: CircleAvatar(backgroundColor: color, child: const Icon(Icons.person, color: Colors.white)),
         title: Text(inv['invited_email'] as String? ?? 'Amigo'),
         subtitle: Text('$label · ${created.day.toString().padLeft(2, '0')}/${created.month.toString().padLeft(2, '0')}/${created.year}'),
         trailing: status == 'first_order_done'
-            ? const Icon(Icons.check_circle, color: AppColors.success)
+            ? Icon(Icons.check_circle, color: context.tema.sucesso)
             : null,
       ),
     );

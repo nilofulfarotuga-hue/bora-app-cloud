@@ -4,7 +4,7 @@ import 'package:latlong2/latlong.dart' as ll;
 import 'package:provider/provider.dart';
 import 'package:uuid/uuid.dart';
 
-import '../../../config/app_colors.dart';
+import '../../../config/bora_tema.dart';
 import '../../../config/app_spacing.dart';
 import '../../../l10n/tr.dart';
 import '../../../models/casa_models.dart';
@@ -410,7 +410,7 @@ class _CasaPedidoWizardScreenState extends State<CasaPedidoWizardScreen> {
   Widget build(BuildContext context) {
     final config = context.watch<CasaStore>().config;
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: BoraScreenAppBar(title: _servico.nome),
       body: Column(
         children: [
@@ -423,8 +423,8 @@ class _CasaPedidoWizardScreenState extends State<CasaPedidoWizardScreen> {
               child: Text(
                 '{0} de {1} · {2}'.trArgs(
                     [_passo + 1, _titulos.length, _titulos[_passo]]),
-                style: const TextStyle(
-                    color: AppColors.textSecondary, fontSize: 13),
+                style: TextStyle(
+                    color: context.tema.textoSecundario, fontSize: 13),
               ),
             ),
           ),
@@ -474,7 +474,7 @@ class _CasaPedidoWizardScreenState extends State<CasaPedidoWizardScreen> {
                     onPressed: _voltar,
                     child: Text(
                       'Voltar'.tr,
-                      style: const TextStyle(color: AppColors.textSecondary),
+                      style: TextStyle(color: context.tema.textoSecundario),
                     ),
                   ),
                 ],
@@ -486,7 +486,7 @@ class _CasaPedidoWizardScreenState extends State<CasaPedidoWizardScreen> {
                     onPressed: _voltar,
                     child: Text(
                       _passo == 0 ? 'Cancelar'.tr : 'Voltar'.tr,
-                      style: const TextStyle(color: AppColors.textSecondary),
+                      style: TextStyle(color: context.tema.textoSecundario),
                     ),
                   ),
                   const SizedBox(width: Spacing.md),
@@ -520,22 +520,22 @@ class _CasaPedidoWizardScreenState extends State<CasaPedidoWizardScreen> {
               // Nome e descrição vêm do catálogo: sem .tr.
               Text(
                 s.nome,
-                style: const TextStyle(
+                style: TextStyle(
                   fontWeight: FontWeight.w800,
                   fontSize: 16,
-                  color: AppColors.textPrimary,
+                  color: context.tema.texto,
                 ),
               ),
               if (s.descricao.isNotEmpty) ...[
                 const SizedBox(height: 2),
                 Text(s.descricao,
-                    style: const TextStyle(color: AppColors.textSecondary)),
+                    style: TextStyle(color: context.tema.textoSecundario)),
               ],
               const SizedBox(height: Spacing.sm),
               Text(
                 casaTextoPreco(s, quoteMaxPros: config.quoteMaxPros),
-                style: const TextStyle(
-                  color: AppColors.primary,
+                style: TextStyle(
+                  color: context.tema.marcaTexto,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -573,10 +573,10 @@ class _CasaPedidoWizardScreenState extends State<CasaPedidoWizardScreen> {
               ),
               Text(
                 casaQuantidadeTexto(s, _quantidade),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary,
+                  color: context.tema.texto,
                 ),
               ),
               IconButton(
@@ -618,7 +618,7 @@ class _CasaPedidoWizardScreenState extends State<CasaPedidoWizardScreen> {
             child: Text(
               'Com fotos os profissionais dão um preço mais certo.'.tr,
               style:
-                  const TextStyle(color: AppColors.textSecondary, fontSize: 13),
+                  TextStyle(color: context.tema.textoSecundario, fontSize: 13),
             ),
           ),
         Wrap(
@@ -634,15 +634,15 @@ class _CasaPedidoWizardScreenState extends State<CasaPedidoWizardScreen> {
               ),
             if (_fotos.length < config.maxFotos)
               InkWell(
-                borderRadius: BorderRadius.circular(Radii.md),
+                borderRadius: BorderRadius.circular(context.tema.raioMd),
                 onTap: _aEscolherFoto ? null : _adicionarFoto,
                 child: Container(
                   width: 88,
                   height: 88,
                   decoration: BoxDecoration(
-                    color: AppColors.primaryWash,
-                    borderRadius: BorderRadius.circular(Radii.md),
-                    border: Border.all(color: AppColors.primary),
+                    color: context.tema.marcaLavada,
+                    borderRadius: BorderRadius.circular(context.tema.raioMd),
+                    border: Border.all(color: context.tema.marca),
                   ),
                   child: Center(
                     child: _aEscolherFoto
@@ -654,13 +654,13 @@ class _CasaPedidoWizardScreenState extends State<CasaPedidoWizardScreen> {
                         : Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Icon(Icons.add_a_photo_outlined,
-                                  color: AppColors.primary),
+                              Icon(Icons.add_a_photo_outlined,
+                                  color: context.tema.marcaTexto),
                               const SizedBox(height: 4),
                               Text(
                                 'Adicionar'.tr,
-                                style: const TextStyle(
-                                  color: AppColors.primary,
+                                style: TextStyle(
+                                  color: context.tema.marcaTexto,
                                   fontSize: 12,
                                   fontWeight: FontWeight.w600,
                                 ),
@@ -678,24 +678,24 @@ class _CasaPedidoWizardScreenState extends State<CasaPedidoWizardScreen> {
             width: double.infinity,
             padding: const EdgeInsets.all(Spacing.lg),
             decoration: BoxDecoration(
-              color: AppColors.primaryWash,
-              borderRadius: BorderRadius.circular(Radii.lg),
+              color: context.tema.marcaLavada,
+              borderRadius: BorderRadius.circular(context.tema.raioLg),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   casaEuro(total),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 22,
                     fontWeight: FontWeight.w800,
-                    color: AppColors.textPrimary,
+                    color: context.tema.texto,
                   ),
                 ),
                 Text(
                   'Valor indicativo — o valor final é calculado pelo Bora quando confirmas.'.tr,
-                  style: const TextStyle(
-                      color: AppColors.textSecondary, fontSize: 13),
+                  style: TextStyle(
+                      color: context.tema.textoSecundario, fontSize: 13),
                 ),
               ],
             ),
@@ -721,11 +721,11 @@ class _CasaPedidoWizardScreenState extends State<CasaPedidoWizardScreen> {
                   label: Text(o),
                   selected: _escolhas[p.id] == o,
                   onSelected: (_) => setState(() => _escolhas[p.id] = o),
-                  selectedColor: AppColors.primaryWash,
+                  selectedColor: context.tema.marcaLavada,
                   labelStyle: TextStyle(
                     color: _escolhas[p.id] == o
-                        ? AppColors.primary
-                        : AppColors.textSecondary,
+                        ? context.tema.marcaTexto
+                        : context.tema.textoSecundario,
                     fontWeight: _escolhas[p.id] == o
                         ? FontWeight.w700
                         : FontWeight.w500,
@@ -795,7 +795,7 @@ class _CasaPedidoWizardScreenState extends State<CasaPedidoWizardScreen> {
           padding: const EdgeInsets.all(Spacing.md),
           child: Row(
             children: [
-              const Icon(Icons.event, color: AppColors.primary),
+              Icon(Icons.event, color: context.tema.marcaTexto),
               const SizedBox(width: Spacing.md),
               Expanded(
                 child: Text(
@@ -804,13 +804,13 @@ class _CasaPedidoWizardScreenState extends State<CasaPedidoWizardScreen> {
                       : casaQuandoTexto(quando),
                   style: TextStyle(
                     color: quando == null
-                        ? AppColors.textSecondary
-                        : AppColors.textPrimary,
+                        ? context.tema.textoSecundario
+                        : context.tema.texto,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
-              const Icon(Icons.chevron_right, color: AppColors.textSubtle),
+              Icon(Icons.chevron_right, color: context.tema.textoSuave),
             ],
           ),
         ),
@@ -818,7 +818,7 @@ class _CasaPedidoWizardScreenState extends State<CasaPedidoWizardScreen> {
           padding: const EdgeInsets.only(top: Spacing.xs),
           child: Text(
             'Antecedência mínima: {0} h.'.trArgs([config.minLeadHours]),
-            style: const TextStyle(color: AppColors.textSubtle, fontSize: 12),
+            style: TextStyle(color: context.tema.textoSuave, fontSize: 12),
           ),
         ),
         const SizedBox(height: Spacing.lg),
@@ -871,7 +871,7 @@ class _CasaPedidoWizardScreenState extends State<CasaPedidoWizardScreen> {
         const SizedBox(height: Spacing.sm),
         Text(
           'O profissional só vê a rua e o número depois de aceitar o trabalho.'.tr,
-          style: const TextStyle(color: AppColors.textSubtle, fontSize: 12),
+          style: TextStyle(color: context.tema.textoSuave, fontSize: 12),
         ),
       ],
     );
@@ -933,12 +933,12 @@ class _CasaPedidoWizardScreenState extends State<CasaPedidoWizardScreen> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(Icons.info_outline, color: AppColors.primary),
+                Icon(Icons.info_outline, color: context.tema.marcaTexto),
                 const SizedBox(width: Spacing.md),
                 Expanded(
                   child: Text(
                     'O pedido de orçamento é grátis e sem compromisso. Até {0} profissionais respondem com o preço, o prazo e o que inclui; tu comparas, escolhes e só aí decides como pagar.'.trArgs([config.quoteMaxPros]),
-                    style: const TextStyle(color: AppColors.textPrimary),
+                    style: TextStyle(color: context.tema.texto),
                   ),
                 ),
               ],
@@ -958,7 +958,7 @@ class _CasaPedidoWizardScreenState extends State<CasaPedidoWizardScreen> {
           const SizedBox(height: Spacing.md),
           Text(
             'Cancelamento: grátis até {0} h antes · 50% entre {0} h e {1} h · 100% a menos de {1} h.'.trArgs([config.cancelFreeHours, config.cancelHalfHours]),
-            style: const TextStyle(color: AppColors.textSubtle, fontSize: 12),
+            style: TextStyle(color: context.tema.textoSuave, fontSize: 12),
           ),
         ],
       ],
@@ -985,7 +985,7 @@ class _Progresso extends StatelessWidget {
               child: Container(
                 height: 4,
                 decoration: BoxDecoration(
-                  color: i <= passo ? AppColors.primary : AppColors.divider,
+                  color: i <= passo ? context.tema.marca : context.tema.divisor,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -1013,7 +1013,7 @@ class _MiniaturaLocal extends StatelessWidget {
         children: [
           Positioned.fill(
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(Radii.md),
+              borderRadius: BorderRadius.circular(context.tema.raioMd),
               child: Image.memory(bytes, fit: BoxFit.cover),
             ),
           ),
@@ -1021,7 +1021,7 @@ class _MiniaturaLocal extends StatelessWidget {
             top: 2,
             right: 2,
             child: Material(
-              color: Colors.black54,
+              color: context.tema.pelicula,
               shape: const CircleBorder(),
               child: InkWell(
                 customBorder: const CircleBorder(),

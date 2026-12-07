@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../config/app_colors.dart';
+import '../config/bora_tema.dart';
 import '../config/business_rules.dart' show BRTokens;
 import '../widgets/bora/bora_screen_app_bar.dart';
 import '../widgets/bora_support_fab.dart';
@@ -299,7 +300,7 @@ class _GanhosScreenState extends State<GanhosScreen> {
                 const SizedBox(height: 4),
                 Text(
                   'Entra no acerto de segunda-feira.'.tr,
-                  style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                  style: TextStyle(fontSize: 12, color: context.tema.textoSecundario),
                 ),
               ],
             ),
@@ -310,8 +311,8 @@ class _GanhosScreenState extends State<GanhosScreen> {
               ),
               ElevatedButton(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.accent,
-                  foregroundColor: Colors.white,
+                  backgroundColor: context.tema.destaque,
+                  foregroundColor: context.tema.sobreDestaque,
                 ),
                 onPressed: () async {
                   Navigator.pop(ctx);
@@ -463,7 +464,7 @@ class _GanhosScreenState extends State<GanhosScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       // 04/12/2026: o "?" laranja tapava valores da lista quando flutuava;
       // vive agora na barra de cima, longe da coluna dos números.
       appBar: BoraScreenAppBar(
@@ -471,7 +472,7 @@ class _GanhosScreenState extends State<GanhosScreen> {
         actions: [
           IconButton(
             tooltip: 'Ajuda'.tr,
-            icon: const Icon(Icons.help_outline, color: AppColors.accent),
+            icon: Icon(Icons.help_outline, color: context.tema.nota),
             onPressed: () => BoraSupportFab.abrir(context),
           ),
           IconButton(
@@ -519,7 +520,7 @@ class _GanhosScreenState extends State<GanhosScreen> {
       padding: const EdgeInsets.fromLTRB(14, 10, 10, 6),
       decoration: BoxDecoration(
         color: const Color(0xFFFFF7ED),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(context.tema.raioMd),
         border: Border.all(color: const Color(0xFFFED7AA)),
       ),
       child: Column(
@@ -527,7 +528,7 @@ class _GanhosScreenState extends State<GanhosScreen> {
         children: [
           Row(
             children: [
-              const Icon(Icons.monetization_on, color: AppColors.accent, size: 22),
+              Icon(Icons.monetization_on, color: context.tema.nota, size: 22),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -542,10 +543,10 @@ class _GanhosScreenState extends State<GanhosScreen> {
                 key: const ValueKey('ganhos_converter'),
                 onPressed: (pode && !_aConverter) ? _showConvertDialog : null,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.accent,
-                  foregroundColor: Colors.white,
-                  disabledBackgroundColor: Colors.grey.shade300,
-                  disabledForegroundColor: Colors.grey.shade600,
+                  backgroundColor: context.tema.destaque,
+                  foregroundColor: context.tema.sobreDestaque,
+                  disabledBackgroundColor: context.tema.pedra300,
+                  disabledForegroundColor: context.tema.pedra600,
                 ),
                 child: _aConverter
                     ? const SizedBox(
@@ -568,14 +569,14 @@ class _GanhosScreenState extends State<GanhosScreen> {
                       ? 'Já converteste o máximo desta semana. Volta na segunda-feira.'.tr
                       : 'Ainda não tens tokens para converter.'.tr),
               key: const ValueKey('ganhos_tokens_regra'),
-              style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+              style: TextStyle(fontSize: 12, color: context.tema.textoSecundario),
             ),
           if (_convertidosSemanaTokens > 0 && _msgConversao == null)
             Padding(
               padding: const EdgeInsets.only(top: 2),
               child: Text(
                 'Esta semana já converteste {0} tokens ({1}). Entram no acerto de segunda-feira.'.trArgs([_convertidosSemanaTokens, euros.eurCents(_convertidosSemanaCents)]),
-                style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                style: TextStyle(fontSize: 12, color: context.tema.textoSecundario),
               ),
             ),
           if (_msgConversao != null)
@@ -583,10 +584,10 @@ class _GanhosScreenState extends State<GanhosScreen> {
               padding: const EdgeInsets.only(top: 4),
               child: Text(_msgConversao!,
                   key: const ValueKey('ganhos_msg_conversao'),
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
-                      color: Color(0xFF16A34A))),
+                      color: context.tema.sucesso)),
             ),
           Row(
             children: [
@@ -594,10 +595,10 @@ class _GanhosScreenState extends State<GanhosScreen> {
                 Expanded(
                   child: Text(
                     'Prioridade ativa até {0} · faltam {1}'.trArgs([_hhmm(_priorityUntil!), _fmtDuracao(resta)]),
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
-                        color: Color(0xFF16A34A)),
+                        color: context.tema.sucesso),
                   ),
                 )
               else
@@ -705,7 +706,7 @@ class _PrioritySection extends StatelessWidget {
         const SizedBox(height: 6),
         Text(
           'Durante este tempo, entre estafetas à mesma distância, o pedido vai primeiro para ti. Quem já leva um pedido da mesma loja continua à frente.'.tr,
-          style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+          style: TextStyle(fontSize: 12, color: context.tema.textoSecundario),
         ),
         if (priorityRemaining != null && ateHora != null) ...[
           const SizedBox(height: 6),
@@ -717,7 +718,7 @@ class _PrioritySection extends StatelessWidget {
         ],
         const SizedBox(height: 4),
         Text('Tens {0} tokens.'.trArgs([tokens]),
-            style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+            style: TextStyle(fontSize: 12, color: context.tema.textoSecundario)),
         const SizedBox(height: 12),
         GridView.count(
           shrinkWrap: true,
@@ -733,9 +734,9 @@ class _PrioritySection extends StatelessWidget {
                   enabled ? () => onBuy(opt.key, opt.minutes, opt.cost) : null,
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.primaryMid,
-                foregroundColor: Colors.white,
-                disabledBackgroundColor: Colors.grey.shade300,
-                disabledForegroundColor: Colors.grey.shade600,
+                foregroundColor: context.tema.sobreAcao,
+                disabledBackgroundColor: context.tema.pedra300,
+                disabledForegroundColor: context.tema.pedra600,
                 padding: const EdgeInsets.symmetric(horizontal: 4),
               ),
               child: Column(

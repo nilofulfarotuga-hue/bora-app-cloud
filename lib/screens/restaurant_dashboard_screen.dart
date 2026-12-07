@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../auth/auth_store.dart';
 import '../config/app_colors.dart';
+import '../config/bora_tema.dart';
 import '../models/order_model.dart';
 import '../models/restaurant_model.dart';
 import 'partner_call_driver_screen.dart';
@@ -62,11 +63,11 @@ class RestaurantDashboardScreen extends StatelessWidget {
 
     if (restaurants.isEmpty) {
       return Scaffold(
-        backgroundColor: AppColors.surface,
+        backgroundColor: context.tema.superficie,
         floatingActionButton: const BoraSupportFab(),
         appBar: AppBar(
-          backgroundColor: AppColors.primary,
-          foregroundColor: Colors.white,
+          backgroundColor: context.tema.barraTopo,
+          foregroundColor: context.tema.sobreBarraTopo,
           elevation: 0,
           flexibleSpace: const DecoratedBox(
             decoration: BoxDecoration(gradient: AppColors.headerGradient),
@@ -90,8 +91,8 @@ class RestaurantDashboardScreen extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.store_mall_directory_outlined,
-                    size: 64, color: Colors.grey),
+                Icon(Icons.store_mall_directory_outlined,
+                    size: 64, color: context.tema.pedra500),
                 const SizedBox(height: 16),
                 Text(
                   isPartnerContext
@@ -99,7 +100,7 @@ class RestaurantDashboardScreen extends StatelessWidget {
                       : 'Nenhum restaurante disponível no momento.\nAdicione parceiros através da consola interna.',
                   textAlign: TextAlign.center,
                   style: theme.textTheme.bodyLarge?.copyWith(
-                    color: Colors.grey.shade700,
+                    color: context.tema.pedra700,
                   ),
                 ),
                 if (isPartnerContext) ...[
@@ -124,11 +125,11 @@ class RestaurantDashboardScreen extends StatelessWidget {
     }
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       floatingActionButton: const BoraSupportFab(),
       appBar: AppBar(
-        backgroundColor: AppColors.primary,
-        foregroundColor: Colors.white,
+        backgroundColor: context.tema.barraTopo,
+        foregroundColor: context.tema.sobreBarraTopo,
         elevation: 0,
         flexibleSpace: const DecoratedBox(
           decoration: BoxDecoration(gradient: AppColors.headerGradient),
@@ -181,7 +182,7 @@ class RestaurantDashboardScreen extends StatelessWidget {
                 children: [
                   if (restaurant.photoUrl.isNotEmpty)
                     ClipRRect(
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(context.tema.raioMd),
                       child: Image.network(
                         restaurant.photoUrl,
                         height: 140,
@@ -344,8 +345,8 @@ class _OrderTileState extends State<_OrderTile> {
       margin: const EdgeInsets.only(top: 12),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppColors.surface2,
-        borderRadius: BorderRadius.circular(12),
+        color: context.tema.superficie2,
+        borderRadius: BorderRadius.circular(context.tema.raioMd),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -433,7 +434,7 @@ class _OrderStatusNote extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(context.tema.raioMd),
         border: Border.all(color: color.withValues(alpha: 0.3)),
       ),
       child: Row(
@@ -565,7 +566,7 @@ class _PartnerEarningsSection extends StatelessWidget {
           elevation: 0,
           color: Colors.grey.shade50,
           shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(context.tema.raioMd)),
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(
@@ -587,7 +588,7 @@ class _PartnerEarningsSection extends StatelessWidget {
                     child: Text(
                       'A mostrar os últimos ${latestOrders.length} de ${orders.length} pedidos.',
                       style: theme.textTheme.bodySmall
-                          ?.copyWith(color: Colors.grey.shade600),
+                          ?.copyWith(color: context.tema.pedra600),
                     ),
                   ),
               ],
@@ -599,7 +600,7 @@ class _PartnerEarningsSection extends StatelessWidget {
           elevation: 0,
           color: Colors.grey.shade50,
           shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(context.tema.raioMd)),
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(
@@ -634,7 +635,7 @@ class _PartnerEarningsSection extends StatelessWidget {
           elevation: 0,
           color: Colors.grey.shade50,
           shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(context.tema.raioMd)),
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(
@@ -669,7 +670,7 @@ class _PartnerEarningsSection extends StatelessWidget {
         Text(
           'Apenas pedidos parceiros não rejeitados contam para os ganhos.',
           style:
-              theme.textTheme.bodySmall?.copyWith(color: Colors.grey.shade600),
+              theme.textTheme.bodySmall?.copyWith(color: context.tema.pedra600),
         ),
       ],
     );
@@ -693,7 +694,7 @@ class _PartnerEarningsSection extends StatelessWidget {
         Text(
           _formatDateTime(order.createdAt),
           style:
-              theme.textTheme.bodySmall?.copyWith(color: Colors.grey.shade600),
+              theme.textTheme.bodySmall?.copyWith(color: context.tema.pedra600),
         ),
         const SizedBox(height: 8),
         _buildSummaryRow(context, 'Estado', order.status.label),
@@ -806,13 +807,13 @@ class _LedgerRestaurantCardState extends State<_LedgerRestaurantCard> {
     final theme = Theme.of(context);
     return Card(
       elevation: 0,
-      color: Colors.green.shade50,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      color: context.tema.sucessoFundo,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(context.tema.raioMd)),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         child: Row(
           children: [
-            const Icon(Icons.verified, color: Colors.green, size: 20),
+            Icon(Icons.verified, color: context.tema.sucessoVivo, size: 20),
             const SizedBox(width: 12),
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -820,13 +821,13 @@ class _LedgerRestaurantCardState extends State<_LedgerRestaurantCard> {
                 Text(
                   'Saldo liquidado',
                   style:
-                      theme.textTheme.bodySmall?.copyWith(color: Colors.grey),
+                      theme.textTheme.bodySmall?.copyWith(color: context.tema.pedra500),
                 ),
                 Text(
                   '€${_settled!.toStringAsFixed(2)}',
                   style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.bold,
-                    color: Colors.green.shade700,
+                    color: context.tema.sucessoTexto,
                   ),
                 ),
               ],

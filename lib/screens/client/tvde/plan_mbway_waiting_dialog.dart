@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../../stores/tvde_store.dart';
 
+import '../../../config/bora_tema.dart';
 import '../../../l10n/tr.dart';
 
 /// [Item A · MB Way] Dialog de espera da confirmação MB Way do PLANO TVDE.
@@ -76,7 +77,7 @@ class _PlanMbwayWaitingDialogState extends State<PlanMbwayWaitingDialog> {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       title: Row(
         children: [
-          Icon(Icons.phone_iphone, color: Colors.red.shade700),
+          Icon(Icons.phone_iphone, color: context.tema.erroTexto),
           const SizedBox(width: 8),
           Expanded(child: Text('Aguarda confirmação MBWay'.tr)),
         ],
@@ -94,7 +95,7 @@ class _PlanMbwayWaitingDialogState extends State<PlanMbwayWaitingDialog> {
           const SizedBox(height: 12),
           Text(
             'A aguardar confirmação... {0} s'.trArgs([_secondsLeft]),
-            style: TextStyle(color: Colors.grey.shade600, fontSize: 13),
+            style: TextStyle(color: context.tema.pedra600, fontSize: 13),
           ),
         ],
       ),

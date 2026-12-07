@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../config/app_colors.dart';
+import '../config/bora_tema.dart';
 import '../widgets/bora/bora_screen_app_bar.dart';
 import '../widgets/private_bucket_image.dart';
 
@@ -88,7 +88,7 @@ class _RestaurantRatingsListScreenState
                     child: Center(
                       child: Text(
                         'Ainda sem avaliações públicas.'.tr,
-                        style: const TextStyle(color: Colors.grey),
+                        style: TextStyle(color: context.tema.pedra500),
                       ),
                     ),
                   )
@@ -183,7 +183,7 @@ class _DriverRatingsListScreenState extends State<DriverRatingsListScreen> {
                     child: Center(
                       child: Text(
                         'Ainda sem avaliações públicas.'.tr,
-                        style: const TextStyle(color: Colors.grey),
+                        style: TextStyle(color: context.tema.pedra500),
                       ),
                     ),
                   )
@@ -225,7 +225,7 @@ class _SummaryCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                const Icon(Icons.star, color: AppColors.warning, size: 36),
+                Icon(Icons.star, color: context.tema.aviso, size: 36),
                 const SizedBox(width: 12),
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -239,7 +239,7 @@ class _SummaryCard extends StatelessWidget {
                     ),
                     Text(
                       total == 1 ? '$total avaliação' : '$total avaliações',
-                      style: const TextStyle(color: Colors.grey),
+                      style: TextStyle(color: context.tema.pedra500),
                     ),
                   ],
                 ),
@@ -284,11 +284,11 @@ class _DistBar extends StatelessWidget {
               borderRadius: BorderRadius.circular(4),
               child: Container(
                 height: 8,
-                color: Colors.grey.shade200,
+                color: context.tema.pedra200,
                 child: FractionallySizedBox(
                   alignment: Alignment.centerLeft,
                   widthFactor: pct,
-                  child: Container(color: AppColors.warning),
+                  child: Container(color: context.tema.aviso),
                 ),
               ),
             ),
@@ -331,7 +331,7 @@ class _RatingCard extends StatelessWidget {
     return Card(
       elevation: 1,
       margin: const EdgeInsets.only(bottom: 10),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(context.tema.raioMd)),
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(
@@ -344,14 +344,14 @@ class _RatingCard extends StatelessWidget {
                     return Icon(
                       i < stars ? Icons.star : Icons.star_border,
                       size: 16,
-                      color: AppColors.warning,
+                      color: context.tema.aviso,
                     );
                   }),
                 ),
                 const Spacer(),
                 Text(
                   _formatDate(data['created_at']),
-                  style: const TextStyle(fontSize: 11, color: Colors.grey),
+                  style: TextStyle(fontSize: 11, color: context.tema.pedra500),
                 ),
               ],
             ),
@@ -396,10 +396,10 @@ class _RatingCard extends StatelessWidget {
                 width: double.infinity,
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: AppColors.primaryLight,
-                  borderRadius: BorderRadius.circular(8),
-                  border: const Border(
-                    left: BorderSide(color: AppColors.primary, width: 3),
+                  color: context.tema.marcaSuave,
+                  borderRadius: BorderRadius.circular(context.tema.raioSm),
+                  border: Border(
+                    left: BorderSide(color: context.tema.marca, width: 3),
                   ),
                 ),
                 child: Column(
@@ -407,10 +407,10 @@ class _RatingCard extends StatelessWidget {
                   children: [
                     Text(
                       'Resposta do parceiro:'.tr,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontWeight: FontWeight.w700,
                         fontSize: 12,
-                        color: AppColors.primary,
+                        color: context.tema.marcaTexto,
                       ),
                     ),
                     const SizedBox(height: 4),

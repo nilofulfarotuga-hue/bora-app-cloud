@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../../config/app_colors.dart';
+import '../../../config/bora_tema.dart';
 import '../../../config/app_spacing.dart';
 import '../../../l10n/tr.dart';
 import '../../../services/bloqueio_service.dart';
@@ -149,7 +149,7 @@ class _CasaChatScreenState extends State<CasaChatScreen> {
                             ? 'Não foi possível carregar as mensagens. Verifica a ligação.'.tr
                             : 'Ainda sem mensagens. Combina aqui os pormenores do trabalho.'.tr,
                         textAlign: TextAlign.center,
-                        style: const TextStyle(color: AppColors.textSubtle),
+                        style: TextStyle(color: context.tema.textoSuave),
                       ),
                     ),
                   )
@@ -171,11 +171,11 @@ class _CasaChatScreenState extends State<CasaChatScreen> {
                               maxWidth:
                                   MediaQuery.of(context).size.width * 0.72),
                           decoration: BoxDecoration(
-                            color: minha ? AppColors.primary : AppColors.surface,
-                            borderRadius: BorderRadius.circular(Radii.md + 2),
+                            color: minha ? context.tema.marca : context.tema.superficie,
+                            borderRadius: BorderRadius.circular(context.tema.raioMd + 2),
                             border: minha
                                 ? null
-                                : Border.all(color: AppColors.divider),
+                                : Border.all(color: context.tema.divisor),
                           ),
                           child: m.senderRole == 'admin'
                               // A equipa do Bora também escreve aqui (painel).
@@ -183,22 +183,22 @@ class _CasaChatScreenState extends State<CasaChatScreen> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    const Text('Bora',
+                                    Text('Bora',
                                         style: TextStyle(
                                             fontSize: 11,
                                             fontWeight: FontWeight.w800,
-                                            color: AppColors.primary)),
+                                            color: context.tema.marcaTexto)),
                                     Text(m.texto,
-                                        style: const TextStyle(
-                                            color: AppColors.textPrimary)),
+                                        style: TextStyle(
+                                            color: context.tema.texto)),
                                   ],
                                 )
                               : Text(
                                   m.texto,
                                   style: TextStyle(
                                       color: minha
-                                          ? Colors.white
-                                          : AppColors.textPrimary),
+                                          ? context.tema.sobreMarca
+                                          : context.tema.texto),
                                 ),
                         ),
                       );
@@ -229,13 +229,13 @@ class _CasaChatScreenState extends State<CasaChatScreen> {
                           hintText: 'Escreve uma mensagem…'.tr,
                           counterText: '',
                           filled: true,
-                          fillColor: AppColors.surface,
+                          fillColor: context.tema.superficie,
                           contentPadding: const EdgeInsets.symmetric(
                               horizontal: Spacing.md, vertical: Spacing.sm),
                           border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(Radii.lg),
+                            borderRadius: BorderRadius.circular(context.tema.raioLg),
                             borderSide:
-                                const BorderSide(color: AppColors.divider),
+                                BorderSide(color: context.tema.divisor),
                           ),
                         ),
                       ),
@@ -246,7 +246,7 @@ class _CasaChatScreenState extends State<CasaChatScreen> {
                       onPressed: _aEnviar ? null : _enviar,
                       icon: const Icon(Icons.send),
                       style: IconButton.styleFrom(
-                          backgroundColor: AppColors.primary),
+                          backgroundColor: context.tema.acao),
                     ),
                   ],
                 ),

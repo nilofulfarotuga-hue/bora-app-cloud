@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../../auth/auth_store.dart';
 import '../../../config/app_colors.dart';
+import '../../../config/bora_tema.dart';
 import '../../../models/service_provider_model.dart';
 import '../../../services/notification_service.dart';
 import '../../../stores/partner_appointments_store.dart';
@@ -63,7 +64,7 @@ class _PartnerServicesHubScreenState extends State<PartnerServicesHubScreen> {
     // is pushed from the partner dashboard, the back button is the exit instead.
     final isHome = !Navigator.of(context).canPop();
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: BoraScreenAppBar(
         title: 'Marcações',
         actions: isHome
@@ -98,22 +99,22 @@ class _PartnerServicesHubScreenState extends State<PartnerServicesHubScreen> {
               const AvisoAtividadeBanner(),
               Container(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
-                color: AppColors.surface,
+                color: context.tema.superficie,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       provider.name,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w800,
-                        color: AppColors.textPrimary,
+                        color: context.tema.texto,
                       ),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       'Agenda, serviços, ${StaffTerminology.plural(provider.category).toLowerCase()} e financeiro.',
-                      style: const TextStyle(color: AppColors.textSecondary),
+                      style: TextStyle(color: context.tema.textoSecundario),
                     ),
                   ],
                 ),
@@ -226,13 +227,13 @@ class _Tile extends StatelessWidget {
     return ListTile(
       leading: CircleAvatar(
         backgroundColor: AppColors.primary.withValues(alpha: 0.1),
-        child: Icon(icon, color: AppColors.primary),
+        child: Icon(icon, color: context.tema.marcaTexto),
       ),
       title: Text(
         title,
-        style: const TextStyle(
+        style: TextStyle(
           fontWeight: FontWeight.w700,
-          color: AppColors.textPrimary,
+          color: context.tema.texto,
         ),
       ),
       subtitle: Text(subtitle),
@@ -247,23 +248,23 @@ class _EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Center(
+    return Center(
       child: Padding(
-        padding: EdgeInsets.all(32),
+        padding: const EdgeInsets.all(32),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.storefront_outlined, size: 64, color: Colors.grey),
-            SizedBox(height: 16),
-            Text(
+            Icon(Icons.storefront_outlined, size: 64, color: context.tema.pedra500),
+            const SizedBox(height: 16),
+            const Text(
               'Sem negócio de serviços',
               style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
             ),
-            SizedBox(height: 6),
+            const SizedBox(height: 6),
             Text(
               'Esta conta não tem um negócio de marcações associado.',
               textAlign: TextAlign.center,
-              style: TextStyle(color: AppColors.textSecondary),
+              style: TextStyle(color: context.tema.textoSecundario),
             ),
           ],
         ),
@@ -286,7 +287,7 @@ class _ErrorState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.error_outline, size: 48, color: AppColors.error),
+            Icon(Icons.error_outline, size: 48, color: context.tema.erro),
             const SizedBox(height: 12),
             Text(message, textAlign: TextAlign.center),
             const SizedBox(height: 12),

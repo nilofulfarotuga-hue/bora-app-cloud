@@ -11444,4 +11444,20 @@ const Map<String, String> kStringsEn = <String, String>{
       '🛍️ Plastic bag — {0}× €{1}',
   '🛍️ Saco plástico — {0}× €{1}':
       '🛍️ Plastic bag — {0}× €{1}',
+  'Mais pessoas':
+      'More people',
+  'Menos pessoas':
+      'Fewer people',
+  'Mostrar palavra-passe':
+      'Show password',
+  'Esconder palavra-passe':
+      'Hide password',
+  'Menos lugares':
+      'Fewer seats',
+  'Mais lugares':
+      'More seats',
+  'Tirar um':
+      'Remove one',
+  'Juntar um':
+      'Add one',
 };

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../config/app_colors.dart';
+import '../../config/bora_tema.dart';
 import '../../config/app_spacing.dart';
 import '../../l10n/tr.dart';
 import '../../models/casa_models.dart';
@@ -300,11 +301,11 @@ class _SemLigacao extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.wifi_off, size: 56, color: AppColors.textSubtle),
+              Icon(Icons.wifi_off, size: 56, color: context.tema.textoSuave),
               const SizedBox(height: Spacing.md),
               Text('Não conseguimos ligar ao Bora. Verifica a rede.'.tr,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(color: AppColors.textSecondary)),
+                  style: TextStyle(color: context.tema.textoSecundario)),
               const SizedBox(height: Spacing.lg),
               BoraPrimaryButton(
                 label: 'Tentar de novo'.tr,
@@ -334,9 +335,9 @@ class _Convite extends StatelessWidget {
             child: Container(
               width: 96,
               height: 96,
-              decoration: const BoxDecoration(
-                  color: AppColors.primaryWash, shape: BoxShape.circle),
-              child: const Icon(Icons.handyman, size: 48, color: AppColors.primary),
+              decoration: BoxDecoration(
+                  color: context.tema.marcaLavada, shape: BoxShape.circle),
+              child: Icon(Icons.handyman, size: 48, color: context.tema.marcaTexto),
             ),
           ),
           const SizedBox(height: Spacing.lg),
@@ -344,13 +345,13 @@ class _Convite extends StatelessWidget {
             'Ganha com trabalhos de casa'.tr,
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+                fontWeight: FontWeight.w700, color: context.tema.texto),
           ),
           const SizedBox(height: Spacing.sm),
           Text(
             'Montar móveis, pendurar e fixar, pequenas reparações, jardim e pequenas mudanças. Tu escolhes os ofícios, os dias e a zona.'.tr,
             textAlign: TextAlign.center,
-            style: const TextStyle(color: AppColors.textSecondary, height: 1.4),
+            style: TextStyle(color: context.tema.textoSecundario, height: 1.4),
           ),
           const SizedBox(height: Spacing.xl),
           BoraPrimaryButton(
@@ -378,19 +379,19 @@ class _Recusada extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Icon(Icons.cancel_outlined, size: 64, color: AppColors.error),
+          Icon(Icons.cancel_outlined, size: 64, color: context.tema.erro),
           const SizedBox(height: Spacing.lg),
           Text('Candidatura recusada'.tr,
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary)),
+                  color: context.tema.texto)),
           if ((motivo ?? '').trim().isNotEmpty) ...[
             const SizedBox(height: Spacing.sm),
             Text('Motivo: {0}'.trArgs([motivo!.trim()]),
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: AppColors.textSecondary)),
+                style: TextStyle(color: context.tema.textoSecundario)),
           ],
           const SizedBox(height: Spacing.xl),
           BoraPrimaryButton(
@@ -426,19 +427,19 @@ class _EmAnalise extends StatelessWidget {
         children: [
           const AvisoAtividadeBanner(
               margem: EdgeInsets.only(bottom: Spacing.lg), emCandidatura: true),
-          const Icon(Icons.hourglass_top, size: 64, color: AppColors.warning),
+          Icon(Icons.hourglass_top, size: 64, color: context.tema.aviso),
           const SizedBox(height: Spacing.lg),
           Text('Candidatura em análise'.tr,
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary)),
+                  color: context.tema.texto)),
           const SizedBox(height: Spacing.sm),
           Text(
             'A equipa Bora está a rever os teus dados e cada ofício. Avisamos-te assim que estiver aprovado.'.tr,
             textAlign: TextAlign.center,
-            style: const TextStyle(color: AppColors.textSecondary, height: 1.4),
+            style: TextStyle(color: context.tema.textoSecundario, height: 1.4),
           ),
           const SizedBox(height: Spacing.xl),
           // C10: aprovado sem horários não recebe nada — dizer já, enquanto
@@ -452,9 +453,9 @@ class _EmAnalise extends StatelessWidget {
                   children: [
                     Expanded(
                       child: Text(o.nome,
-                          style: const TextStyle(
+                          style: TextStyle(
                               fontWeight: FontWeight.w600,
-                              color: AppColors.textPrimary)),
+                              color: context.tema.texto)),
                     ),
                     Flexible(
                       child: Text(casaEstadoOficioTexto(o),
@@ -462,8 +463,8 @@ class _EmAnalise extends StatelessWidget {
                           style: TextStyle(
                               fontSize: 12.5,
                               color: o.aprovado
-                                  ? AppColors.primary
-                                  : AppColors.textSecondary)),
+                                  ? context.tema.marcaTexto
+                                  : context.tema.textoSecundario)),
                     ),
                   ],
                 ),
@@ -548,12 +549,12 @@ class _Painel extends StatelessWidget {
             InkWell(
               key: const Key('casa_trabalho_em_curso'),
               onTap: () => onAbrirTrabalho(ativo),
-              borderRadius: BorderRadius.circular(Radii.lg),
+              borderRadius: BorderRadius.circular(context.tema.raioLg),
               child: CasaCaixa(
                 destaque: true,
                 child: Row(
                   children: [
-                    const Icon(Icons.handyman, color: AppColors.primary),
+                    Icon(Icons.handyman, color: context.tema.marcaTexto),
                     const SizedBox(width: Spacing.md),
                     Expanded(
                       child: Column(
@@ -570,14 +571,14 @@ class _Painel extends StatelessWidget {
                                   : ativo.oficioNome,
                               casaEstadoParaProfissional(ativo.estado),
                             ].join(' · '),
-                            style: const TextStyle(color: AppColors.textPrimary),
+                            style: TextStyle(color: context.tema.texto),
                           ),
                         ],
                       ),
                     ),
                     Text('Continuar'.tr,
-                        style: const TextStyle(
-                            color: AppColors.primary,
+                        style: TextStyle(
+                            color: context.tema.marcaTexto,
                             fontWeight: FontWeight.w700)),
                   ],
                 ),
@@ -592,30 +593,30 @@ class _Painel extends StatelessWidget {
             InkWell(
               key: const Key('casa_aviso_documentos'),
               onTap: () => onAbrir(const HandymanDocumentosScreen()),
-              borderRadius: BorderRadius.circular(Radii.lg),
+              borderRadius: BorderRadius.circular(context.tema.raioLg),
               child: Container(
                 margin: const EdgeInsets.only(bottom: Spacing.md),
                 padding: const EdgeInsets.all(Spacing.md),
                 decoration: BoxDecoration(
                   color: AppColors.warning.withValues(alpha: 0.08),
-                  borderRadius: BorderRadius.circular(Radii.lg),
+                  borderRadius: BorderRadius.circular(context.tema.raioLg),
                   border:
                       Border.all(color: AppColors.warning.withValues(alpha: 0.4)),
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.warning_amber_rounded,
-                        color: AppColors.warning),
+                    Icon(Icons.warning_amber_rounded,
+                        color: context.tema.aviso),
                     const SizedBox(width: Spacing.md),
                     Expanded(
                       child: Text(
                         faltas.isNotEmpty
                             ? 'Tens documentos em falta ou recusados. Toca para enviar.'.tr
                             : 'Tens documentos a caducar. Toca para enviar os novos.'.tr,
-                        style: const TextStyle(color: AppColors.textPrimary),
+                        style: TextStyle(color: context.tema.texto),
                       ),
                     ),
-                    const Icon(Icons.chevron_right, color: AppColors.warning),
+                    Icon(Icons.chevron_right, color: context.tema.aviso),
                   ],
                 ),
               ),
@@ -625,7 +626,7 @@ class _Painel extends StatelessWidget {
           GanhoDeHojeCard(recarregarQuando: store),
           InkWell(
             onTap: () => onAbrir(const HandymanGanhosScreen()),
-            borderRadius: BorderRadius.circular(Radii.lg),
+            borderRadius: BorderRadius.circular(context.tema.raioLg),
             child: CasaCaixa(
               child: Row(
                 children: [
@@ -636,7 +637,7 @@ class _Painel extends StatelessWidget {
                       tamanho: 28,
                     ),
                   ),
-                  const Icon(Icons.chevron_right, color: AppColors.textSubtle),
+                  Icon(Icons.chevron_right, color: context.tema.textoSuave),
                 ],
               ),
             ),
@@ -695,7 +696,7 @@ class _Painel extends StatelessWidget {
               algumLigado
                   ? 'Sem ofertas agora. Quando houver, tocamos e aparecem aqui.'.tr
                   : 'Liga pelo menos um ofício para receberes ofertas.'.tr,
-              style: const TextStyle(color: AppColors.textSecondary),
+              style: TextStyle(color: context.tema.textoSecundario),
             )
           else
             for (final o in ofertas)
@@ -712,7 +713,7 @@ class _Painel extends StatelessWidget {
           CasaSeccao('Os meus trabalhos'.tr),
           if (store.trabalhosAtivos.isEmpty)
             Text('Sem trabalhos marcados.'.tr,
-                style: const TextStyle(color: AppColors.textSecondary))
+                style: TextStyle(color: context.tema.textoSecundario))
           else
             for (final p in store.trabalhosAtivos)
               _TrabalhoLinha(pedido: p, onTap: () => onAbrirTrabalho(p)),
@@ -759,13 +760,13 @@ class _OficiosCardState extends State<_OficiosCard> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text('Os meus ofícios'.tr,
-              style: const TextStyle(
-                  fontWeight: FontWeight.w800, color: AppColors.textPrimary)),
+              style: TextStyle(
+                  fontWeight: FontWeight.w800, color: context.tema.texto)),
           if (oficios.isEmpty)
             Padding(
               padding: const EdgeInsets.only(top: Spacing.sm),
               child: Text('Ainda não tens ofícios.'.tr,
-                  style: const TextStyle(color: AppColors.textSecondary)),
+                  style: TextStyle(color: context.tema.textoSecundario)),
             ),
           for (final o in oficios)
             SwitchListTile(
@@ -775,7 +776,7 @@ class _OficiosCardState extends State<_OficiosCard> {
                   ? null
                   : (v) => _mudar(o, v),
               title: Text(o.nome,
-                  style: const TextStyle(color: AppColors.textPrimary)),
+                  style: TextStyle(color: context.tema.texto)),
               subtitle: Text(
                 o.aprovado
                     ? (o.ligado
@@ -784,7 +785,7 @@ class _OficiosCardState extends State<_OficiosCard> {
                     : casaEstadoOficioTexto(o),
                 style: const TextStyle(fontSize: 12.5),
               ),
-              activeThumbColor: AppColors.primary,
+              activeThumbColor: context.tema.marca,
               contentPadding: EdgeInsets.zero,
               dense: true,
             ),
@@ -802,11 +803,11 @@ class _Atalho extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ActionChip(
-        avatar: Icon(icone, size: 18, color: AppColors.primary),
+        avatar: Icon(icone, size: 18, color: context.tema.marcaTexto),
         label: Text(texto),
         onPressed: onTap,
-        backgroundColor: AppColors.surface,
-        side: const BorderSide(color: AppColors.divider),
+        backgroundColor: context.tema.superficie,
+        side: BorderSide(color: context.tema.divisor),
       );
 }
 
@@ -820,7 +821,7 @@ class _TrabalhoLinha extends StatelessWidget {
     final p = pedido;
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(Radii.lg),
+      borderRadius: BorderRadius.circular(context.tema.raioLg),
       child: CasaCaixa(
         destaque: p.estado.ativo,
         child: Row(
@@ -830,17 +831,17 @@ class _TrabalhoLinha extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(p.servicoNome.isNotEmpty ? p.servicoNome : p.oficioNome,
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontWeight: FontWeight.w700,
-                          color: AppColors.textPrimary)),
+                          color: context.tema.texto)),
                   Text(
                     [
                       casaEstadoParaProfissional(p.estado),
                       casaJanelaTexto(p.scheduledAt, p.duracaoMin),
                       if (p.moradaCidade.isNotEmpty) p.moradaCidade,
                     ].join(' · '),
-                    style: const TextStyle(
-                        color: AppColors.textSecondary, fontSize: 12.5),
+                    style: TextStyle(
+                        color: context.tema.textoSecundario, fontSize: 12.5),
                   ),
                 ],
               ),
@@ -899,7 +900,7 @@ class CasaOfertaCartao extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(Icons.handyman, color: AppColors.primary),
+              Icon(Icons.handyman, color: context.tema.marcaTexto),
               const SizedBox(width: Spacing.sm),
               Expanded(
                 child: Column(
@@ -907,15 +908,15 @@ class CasaOfertaCartao extends StatelessWidget {
                   children: [
                     Text(
                       o.servicoNome.isNotEmpty ? o.servicoNome : o.oficioNome,
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontWeight: FontWeight.w800,
                           fontSize: 15.5,
-                          color: AppColors.textPrimary),
+                          color: context.tema.texto),
                     ),
                     if (o.oficioNome.isNotEmpty && o.servicoNome.isNotEmpty)
                       Text(o.oficioNome,
-                          style: const TextStyle(
-                              color: AppColors.textSecondary, fontSize: 12.5)),
+                          style: TextStyle(
+                              color: context.tema.textoSecundario, fontSize: 12.5)),
                   ],
                 ),
               ),
@@ -923,7 +924,7 @@ class CasaOfertaCartao extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(
                     horizontal: Spacing.sm, vertical: 2),
                 decoration: BoxDecoration(
-                  color: AppColors.primaryWash,
+                  color: context.tema.marcaLavada,
                   borderRadius: BorderRadius.circular(Radii.pill),
                 ),
                 child: Text(modo,
@@ -971,7 +972,7 @@ class CasaOfertaCartao extends StatelessWidget {
               child: Text(o.descricao.trim(),
                   maxLines: 3,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: AppColors.textPrimary)),
+                  style: TextStyle(color: context.tema.texto)),
             ),
           if (o.fotos.isNotEmpty) ...[
             const SizedBox(height: Spacing.sm),
@@ -982,7 +983,7 @@ class CasaOfertaCartao extends StatelessWidget {
             (o.jaOrcei
                 ? Row(
                     children: [
-                      const Icon(Icons.check_circle, color: AppColors.primary),
+                      Icon(Icons.check_circle, color: context.tema.marcaTexto),
                       const SizedBox(width: Spacing.xs),
                       Expanded(child: Text('Já enviaste o teu orçamento.'.tr)),
                       TextButton(
@@ -1047,12 +1048,12 @@ class _Info extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(top: 2),
         child: Row(children: [
-          Icon(icone, size: 17, color: AppColors.textSecondary),
+          Icon(icone, size: 17, color: context.tema.textoSecundario),
           const SizedBox(width: Spacing.xs),
           Expanded(
               child: Text(texto,
                   key: chave,
-                  style: const TextStyle(color: AppColors.textPrimary))),
+                  style: TextStyle(color: context.tema.texto))),
         ]),
       );
 }

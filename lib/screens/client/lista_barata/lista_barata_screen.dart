@@ -16,7 +16,7 @@ import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
-import '../../../config/app_colors.dart';
+import '../../../config/bora_tema.dart';
 import '../../../config/app_spacing.dart';
 import '../../../l10n/tr.dart';
 import '../../../models/descobrir.dart';
@@ -241,7 +241,7 @@ class _ListaBarataScreenState extends State<ListaBarataScreen> {
     final r = _resultado;
     final umaLoja = r?.umaLoja;
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: BoraScreenAppBar(title: 'Lista mais barata'.tr),
       bottomNavigationBar: r == null || umaLoja == null
           ? null
@@ -266,7 +266,7 @@ class _ListaBarataScreenState extends State<ListaBarataScreen> {
           Text(
             'Escreve a tua lista, um produto por linha, e nós vemos em que supermercado da Guarda fica mais barata.'
                 .tr,
-            style: const TextStyle(fontSize: 14, color: AppColors.textSecondary),
+            style: TextStyle(fontSize: 14, color: context.tema.textoSecundario),
           ),
           const SizedBox(height: Spacing.md),
           TextField(
@@ -289,9 +289,9 @@ class _ListaBarataScreenState extends State<ListaBarataScreen> {
               helperText:
                   'Para levar mais do que um, escreve 2x antes do produto.'.tr,
               filled: true,
-              fillColor: Colors.white,
+              fillColor: context.tema.superficie,
               border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(Radii.lg),
+                borderRadius: BorderRadius.circular(context.tema.raioLg),
               ),
             ),
           ),
@@ -331,23 +331,23 @@ class _ListaBarataScreenState extends State<ListaBarataScreen> {
               _avisoFoto!,
               key: const Key('lista_barata_aviso_foto'),
               style:
-                  const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+                  TextStyle(fontSize: 13, color: context.tema.textoSecundario),
             ),
           ],
           const SizedBox(height: Spacing.md),
           FilledButton.icon(
             key: const Key('lista_barata_comparar'),
             style: FilledButton.styleFrom(
-              backgroundColor: AppColors.primary,
+              backgroundColor: context.tema.acao,
               minimumSize: const Size.fromHeight(48),
             ),
             onPressed: _aComparar ? null : _comparar,
             icon: _aComparar
-                ? const SizedBox(
+                ? SizedBox(
                     width: 18,
                     height: 18,
                     child: CircularProgressIndicator(
-                        strokeWidth: 2, color: Colors.white))
+                        strokeWidth: 2, color: context.tema.sobreAcao))
                 : const Icon(Icons.compare_arrows),
             label: Text('Comparar preços'.tr),
           ),
@@ -356,7 +356,7 @@ class _ListaBarataScreenState extends State<ListaBarataScreen> {
             Text(
               _erro!,
               key: const Key('lista_barata_erro'),
-              style: const TextStyle(fontSize: 14, color: AppColors.error),
+              style: TextStyle(fontSize: 14, color: context.tema.erro),
             ),
           ],
           if (r != null) ..._resultadoWidgets(r),
@@ -373,7 +373,7 @@ class _ListaBarataScreenState extends State<ListaBarataScreen> {
           'Não encontrámos estes produtos nos supermercados. Experimenta escrever de outra maneira.'
               .tr,
           key: const Key('lista_barata_sem_resultado'),
-          style: const TextStyle(fontSize: 14, color: AppColors.textSecondary),
+          style: TextStyle(fontSize: 14, color: context.tema.textoSecundario),
         ),
       ];
     }
@@ -420,7 +420,7 @@ class _ListaBarataScreenState extends State<ListaBarataScreen> {
           'Encomendar das duas lojas numa só entrega ainda não está disponível na app. Por agora podes levar tudo no {0}.'
               .trArgs([r.nomeDaLoja(r.umaLoja)]),
           key: const Key('lista_barata_dividir_em_breve'),
-          style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+          style: TextStyle(fontSize: 13, color: context.tema.textoSecundario),
         ),
       ));
     }
@@ -441,7 +441,7 @@ class _ListaBarataScreenState extends State<ListaBarataScreen> {
         ..add(Text(
           'Não encontrámos: {0}'.trArgs([r.naoEncontrados.join(', ')]),
           key: const Key('lista_barata_nao_encontrados'),
-          style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+          style: TextStyle(fontSize: 13, color: context.tema.textoSecundario),
         ));
     }
     return out;
@@ -466,18 +466,18 @@ class _Recomendado extends StatelessWidget {
       key: const Key('lista_barata_recomendado'),
       padding: const EdgeInsets.all(Spacing.lg),
       decoration: BoxDecoration(
-        color: AppColors.primaryWash,
-        borderRadius: BorderRadius.circular(Radii.lg),
-        border: Border.all(color: AppColors.primary),
+        color: context.tema.marcaLavada,
+        borderRadius: BorderRadius.circular(context.tema.raioLg),
+        border: Border.all(color: context.tema.marca),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text('O mais barato'.tr,
-              style: const TextStyle(
+              style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.primary)),
+                  color: context.tema.marcaTexto)),
           const SizedBox(height: Spacing.xs),
           Text('Tudo no {0}'.trArgs([r.nomeDaLoja(r.umaLoja)]),
               style:
@@ -500,10 +500,10 @@ class _Recomendado extends StatelessWidget {
               'Poupas {0} em relação ao {1}.'
                   .trArgs([eurCents(poupanca), r.nomeDaLoja(r.maisCaraUmaLoja)]),
               key: const Key('lista_barata_poupanca'),
-              style: const TextStyle(
+              style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.primary),
+                  color: context.tema.marcaTexto),
             ),
           ],
           if (r.dividir && duas != null) ...[
@@ -530,7 +530,7 @@ class _Recomendado extends StatelessWidget {
           Text(
             'A taxa de entrega vê-se no carrinho, como sempre.'.tr,
             style:
-                const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                TextStyle(fontSize: 12, color: context.tema.textoSecundario),
           ),
         ],
       ),
@@ -557,10 +557,10 @@ class _LinhaLoja extends StatelessWidget {
       padding: const EdgeInsets.symmetric(
           horizontal: Spacing.md, vertical: Spacing.sm),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(Radii.md),
+        color: context.tema.superficie,
+        borderRadius: BorderRadius.circular(context.tema.raioMd),
         border: Border.all(
-            color: melhor ? AppColors.primary : AppColors.divider),
+            color: melhor ? context.tema.marca : context.tema.divisor),
       ),
       child: Row(
         children: [
@@ -573,8 +573,8 @@ class _LinhaLoja extends StatelessWidget {
                         fontSize: 15, fontWeight: FontWeight.w700)),
                 Text(
                   '{0} de {1} produtos'.trArgs([loja.cobertura, nItens]),
-                  style: const TextStyle(
-                      fontSize: 12, color: AppColors.textSecondary),
+                  style: TextStyle(
+                      fontSize: 12, color: context.tema.textoSecundario),
                 ),
               ],
             ),
@@ -607,9 +607,9 @@ class _ParteDaLoja extends StatelessWidget {
       margin: const EdgeInsets.only(top: Spacing.sm),
       padding: const EdgeInsets.all(Spacing.md),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(Radii.lg),
-        boxShadow: AppColors.shadowCard,
+        color: context.tema.superficie,
+        borderRadius: BorderRadius.circular(context.tema.raioLg),
+        boxShadow: context.tema.sombraCartao,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -638,10 +638,10 @@ class _ParteDaLoja extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(nomeDoItem(l.i),
-                            style: const TextStyle(
+                            style: TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w700,
-                                color: AppColors.primary)),
+                                color: context.tema.marcaTexto)),
                         Text(l.nomeProduto,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,

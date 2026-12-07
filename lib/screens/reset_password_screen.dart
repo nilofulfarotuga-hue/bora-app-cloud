@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../config/app_colors.dart';
+import '../config/bora_tema.dart';
 import '../config/app_spacing.dart';
 import '../config/auth_links.dart';
 import '../stores/session_store.dart';
@@ -378,7 +378,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.surface,
+      backgroundColor: context.tema.superficie,
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -425,23 +425,23 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
           ),
         ),
         const SizedBox(height: Spacing.xxl),
-        const Icon(Icons.link_off, size: 48, color: AppColors.textSecondary),
+        Icon(Icons.link_off, size: 48, color: context.tema.textoSecundario),
         const SizedBox(height: Spacing.lg),
         Text(
           (_linkJaUsado ? 'Ligação já usada' : 'Ligação inválida').tr,
           textAlign: TextAlign.center,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 24,
             fontWeight: FontWeight.w700,
-            color: AppColors.textPrimary,
+            color: context.tema.texto,
           ),
         ),
         const SizedBox(height: Spacing.md),
         Text(
           _invalidMessage,
           textAlign: TextAlign.center,
-          style: const TextStyle(
-              fontSize: 14, color: AppColors.textSecondary),
+          style: TextStyle(
+              fontSize: 14, color: context.tema.textoSecundario),
         ),
         const SizedBox(height: Spacing.xxl + 4),
         // [16/11] Link já usado: quem já gravou a palavra-passe só precisa de
@@ -480,25 +480,25 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const SizedBox(height: 40),
-        const Center(
+        Center(
           child: Icon(Icons.check_circle_outline,
-              size: 72, color: AppColors.primary),
+              size: 72, color: context.tema.marcaTexto),
         ),
         const SizedBox(height: Spacing.xxl),
         Text(
           'Palavra-passe alterada'.tr,
           textAlign: TextAlign.center,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 24,
             fontWeight: FontWeight.w700,
-            color: AppColors.textPrimary,
+            color: context.tema.texto,
           ),
         ),
         const SizedBox(height: Spacing.md),
         Text(
           'Já pode entrar na sua conta Bora com a palavra-passe nova.'.tr,
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 14, color: AppColors.textSecondary),
+          style: TextStyle(fontSize: 14, color: context.tema.textoSecundario),
         ),
         const SizedBox(height: Spacing.xxl + 4),
         BoraPrimaryButton(
@@ -526,16 +526,16 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
           const SizedBox(height: Spacing.xxl + 4),
           Text(
             'Nova palavra-passe'.tr,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 24,
               fontWeight: FontWeight.w700,
-              color: AppColors.textPrimary,
+              color: context.tema.texto,
             ),
           ),
           const SizedBox(height: Spacing.xs + 2),
           Text(
             'Defina a nova palavra-passe da sua conta Bora. Mínimo 6 caracteres.'.tr,
-            style: const TextStyle(fontSize: 14, color: AppColors.textSecondary),
+            style: TextStyle(fontSize: 14, color: context.tema.textoSecundario),
           ),
           const SizedBox(height: Spacing.xxl + 4),
           TextFormField(
@@ -545,6 +545,9 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
               labelText: 'Nova palavra-passe'.tr,
               prefixIcon: const Icon(Icons.lock_outline),
               suffixIcon: IconButton(
+                tooltip: _obscurePassword
+                    ? 'Mostrar palavra-passe'.tr
+                    : 'Esconder palavra-passe'.tr,
                 icon: Icon(
                   _obscurePassword
                       ? Icons.visibility_off_outlined
@@ -582,10 +585,10 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
             Text(
               _erroForm!,
               key: const Key('reset_password_erro'),
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
-                color: AppColors.error,
+                color: context.tema.erro,
               ),
             ),
           ],

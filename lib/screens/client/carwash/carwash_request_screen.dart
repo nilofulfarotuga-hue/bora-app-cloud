@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 
 import '../../../auth/auth_store.dart';
 import '../../../config/app_colors.dart';
+import '../../../config/bora_tema.dart';
 import '../../../config/app_spacing.dart';
 import '../../../config/maps_config.dart';
 import '../../../models/carwash_models.dart';
@@ -415,11 +416,11 @@ class _CarwashRequestScreenState extends State<CarwashRequestScreen> {
     final q = widget.quote;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: AppBar(
         title: Text(widget.serviceType.label),
-        backgroundColor: AppColors.primary,
-        foregroundColor: Colors.white,
+        backgroundColor: context.tema.barraTopo,
+        foregroundColor: context.tema.sobreBarraTopo,
       ),
       // [botoes-navbar-eta 31/08] rodapé aprovado: 16 além do viewPadding,
       // toque ≥56 (SafeArea(minimum) dava max(sistema,16) e colava na navbar).
@@ -437,10 +438,10 @@ class _CarwashRequestScreenState extends State<CarwashRequestScreen> {
                 Text(
                   'Total: {0}'.trArgs([eur(q.totalEur)]), // app-15-11: "12,50 €"
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary,
+                    color: context.tema.texto,
                   ),
                 ),
                 const SizedBox(height: Spacing.sm),
@@ -452,15 +453,15 @@ class _CarwashRequestScreenState extends State<CarwashRequestScreen> {
                 child: FilledButton(
                   onPressed: _submitting ? null : _submit,
                   style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.primary,
+                    backgroundColor: context.tema.acao,
                   ),
                   child: _submitting
-                      ? const SizedBox(
+                      ? SizedBox(
                           width: 22,
                           height: 22,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            color: Colors.white,
+                            color: context.tema.sobreAcao,
                           ),
                         )
                       // Duas linhas centradas se não couber a 360 px — nunca
@@ -527,8 +528,8 @@ class _CarwashRequestScreenState extends State<CarwashRequestScreen> {
                               child: CircularProgressIndicator(strokeWidth: 2)),
                           const SizedBox(width: Spacing.sm),
                           Text('A obter a sua localização...'.tr,
-                              style: const TextStyle(
-                                  fontSize: 13, color: AppColors.textSubtle)),
+                              style: TextStyle(
+                                  fontSize: 13, color: context.tema.textoSuave)),
                         ],
                       ),
                     )
@@ -647,13 +648,13 @@ class _CarwashRequestScreenState extends State<CarwashRequestScreen> {
                 key: const Key('lavagem_premio_checkin'),
                 padding: const EdgeInsets.all(Spacing.md),
                 decoration: BoxDecoration(
-                  color: AppColors.primaryWash,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppColors.primary.withValues(alpha: 0.35)),
+                  color: context.tema.marcaLavada,
+                  borderRadius: BorderRadius.circular(context.tema.raioMd),
+                  border: Border.all(color: context.tema.marca.withValues(alpha: 0.35)),
                 ),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Row(children: [
-                    const Icon(Icons.card_giftcard, color: AppColors.primary),
+                    Icon(Icons.card_giftcard, color: context.tema.marcaTexto),
                     const SizedBox(width: Spacing.sm),
                     Expanded(
                       child: Text('Tens uma lavagem por fora grátis (prémio do check-in)'.tr,
@@ -662,7 +663,7 @@ class _CarwashRequestScreenState extends State<CarwashRequestScreen> {
                     Switch(
                       key: const Key('lavagem_premio_usar'),
                       value: _usarPremio,
-                      activeThumbColor: AppColors.primary,
+                      activeThumbColor: context.tema.acao,
                       onChanged: (v) => setState(() => _usarPremio = v),
                     ),
                   ]),
@@ -670,14 +671,14 @@ class _CarwashRequestScreenState extends State<CarwashRequestScreen> {
                     _usarPremio
                         ? 'Usar o meu prémio: menos {0}.'.trArgs([eur(_premio!.valorCents / 100.0)])
                         : 'Guardas o prémio para outra vez.'.tr,
-                    style: const TextStyle(fontSize: 14, color: AppColors.textSecondary),
+                    style: TextStyle(fontSize: 14, color: context.tema.textoSecundario),
                   ),
                   if (_usarPremio && widget.serviceType != CarwashServiceType.exterior)
                     Padding(
                       padding: const EdgeInsets.only(top: Spacing.xs),
                       child: Text('O prémio paga a lavagem por fora. Pagas a diferença.'.tr,
                           key: const Key('lavagem_premio_diferenca'),
-                          style: const TextStyle(fontSize: 14, color: AppColors.textSecondary)),
+                          style: TextStyle(fontSize: 14, color: context.tema.textoSecundario)),
                     ),
                 ]),
               ),
@@ -694,7 +695,7 @@ class _CarwashRequestScreenState extends State<CarwashRequestScreen> {
             else ...[
             if (_restoSoDinheiro)
               Text('Com o prémio sobra tão pouco que só dá para pagar em dinheiro.'.tr,
-                  style: const TextStyle(fontSize: 14, color: AppColors.textSecondary)),
+                  style: TextStyle(fontSize: 14, color: context.tema.textoSecundario)),
             RadioListTile<String>(
               contentPadding: EdgeInsets.zero,
               value: 'cash',
@@ -737,8 +738,8 @@ class _CarwashRequestScreenState extends State<CarwashRequestScreen> {
               Container(
                 padding: const EdgeInsets.all(Spacing.lg),
                 decoration: BoxDecoration(
-                  color: AppColors.primaryWash,
-                  borderRadius: BorderRadius.circular(12),
+                  color: context.tema.marcaLavada,
+                  borderRadius: BorderRadius.circular(context.tema.raioMd),
                 ),
                 child: Column(children: [
                   // Prémio do check-in (28/11/2026): o servidor desconta o mesmo valor.
@@ -757,17 +758,17 @@ class _CarwashRequestScreenState extends State<CarwashRequestScreen> {
                             style: const TextStyle(fontWeight: FontWeight.w700)),
                       ),
                       Text(eur(_aPagarCents / 100.0),
-                          style: const TextStyle(
+                          style: TextStyle(
                               fontSize: 20,
                               fontWeight: FontWeight.w800,
-                              color: AppColors.primary)),
+                              color: context.tema.marcaTexto)),
                     ],
                   ),
                 ]),
               ),
               const SizedBox(height: Spacing.xs),
               Text('Recolha e entrega incluídas. Sem taxas por cima.'.tr,
-                  style: const TextStyle(fontSize: 12, color: AppColors.textSubtle)),
+                  style: TextStyle(fontSize: 12, color: context.tema.textoSuave)),
             ],
           ],
         ),
@@ -785,10 +786,10 @@ class _Titulo extends StatelessWidget {
         padding: const EdgeInsets.only(bottom: Spacing.sm),
         child: Text(
           text,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.w800,
-            color: AppColors.textPrimary,
+            color: context.tema.texto,
           ),
         ),
       );
@@ -812,26 +813,26 @@ class _FotoOpcional extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(Spacing.lg),
       decoration: BoxDecoration(
-        color: AppColors.surface2,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.divider),
+        color: context.tema.superficie2,
+        borderRadius: BorderRadius.circular(context.tema.raioMd),
+        border: Border.all(color: context.tema.divisor),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Icon(Icons.photo_camera_outlined,
-                  color: AppColors.textSecondary),
+              Icon(Icons.photo_camera_outlined,
+                  color: context.tema.textoSecundario),
               const SizedBox(width: Spacing.sm),
               Expanded(
                 child: Text(
                   foto == null
                       ? 'Quer juntar uma foto do carro?'.tr
                       : 'Foto juntada',
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontWeight: FontWeight.w700,
-                      color: AppColors.textPrimary),
+                      color: context.tema.texto),
                 ),
               ),
               if (foto == null)
@@ -843,8 +844,8 @@ class _FotoOpcional extends StatelessWidget {
           const SizedBox(height: Spacing.xs),
           Text(
             'Se quiser, junte uma foto de como o carro está agora. É rápido e fica tudo claro entre nós desde o início.'.tr,
-            style: const TextStyle(
-                fontSize: 12, color: AppColors.textSecondary, height: 1.35),
+            style: TextStyle(
+                fontSize: 12, color: context.tema.textoSecundario, height: 1.35),
           ),
         ],
       ),

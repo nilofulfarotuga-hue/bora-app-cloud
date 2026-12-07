@@ -73,7 +73,15 @@ teste na fila em estado `a_ligar` e, na central,
 ## Voz principal: Google Cloud Text-to-Speech (07/12/2026, autorização do Danilo 06:16, teto 10 €/mês)
 
 Ordem da voz: **Cloud TTS** (pt-PT feminina, Chirp3-HD > Neural2 > Wavenet, escolhida uma vez e fixa) →
-Gemini TTS (se tiver crédito) → Microsoft (último recurso). Sem chave, fica como antes.
+Gemini TTS (se tiver crédito; com 402 fica 30 min de lado) → **voz local Piper** (grátis, na VPS) →
+Microsoft (último recurso). A 1.ª frase de cada chamada fixa o motor dessa chamada (a mesma voz do princípio
+ao fim); a cache guarda cada frase por motor.
+
+Voz local (07/12/2026): Piper 1.3 com `pt_PT-tugao-medium` (dados CC0; é a única voz de Portugal do Piper e é
+masculina) passada a registo feminino no ffmpeg (`VOZ_LOCAL_FILTRO`: tom ×1,4 e timbre ×1,18). O modelo vive em
+`vozes/` na VPS (fora do git; descarregar de huggingface.co/rhasspy/piper-voices, pt/pt_PT/tugão/medium) e
+monta-se em `/vozes`. ~1 s por frase curta; a central passou a 450 MB de memória. Medido 07/12: 1.ª voz da
+chamada de saída 857 ms e saudação de entrada 1,3 s depois de a chamada chegar à central.
 
 Para ligar: no projeto Google `boraapp-d2bea` ativar a API Cloud Text-to-Speech, alerta de orçamento de
 10 €/mês (50/90/100 % para o e-mail da Bora), conta de serviço só para o TTS e uma chave JSON. A chave vai SÓ

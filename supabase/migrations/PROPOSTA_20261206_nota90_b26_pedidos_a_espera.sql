@@ -39,7 +39,8 @@
 --      platform_settings.pedidos_a_espera_raio_km (5).
 --   2. pedidos_a_espera_registo — cada carregar em "Fico com este" (RLS ligada,
 --      sem políticas: só as funções abaixo leem e escrevem).
---   3. _pedidos_a_espera_estafeta(uid) — o estafeta e a carga dele.
+--   3. _pedidos_a_espera_estafeta(uid) — o estafeta e a carga dele (SECURITY INVOKER e
+--      só devolve a linha de quem tem a sessão: nunca o GPS/telefone de outro).
 --   4. estafeta_pedidos_a_espera() — a lista (só leitura).
 --   5. estafeta_fico_com_este(pedido) — ficar com o pedido (com trinco).
 --   6. admin_pedidos_a_espera_painel(dias) e admin_pedidos_a_espera_configurar
@@ -76,11 +77,18 @@ COMMENT ON TABLE public.pedidos_a_espera_registo IS
   'nota-90 B26: cada "Fico com este" (ficou, ja_tem_estafeta, oferecido_a_outro, ...). Só as funções estafeta_fico_com_este e admin_pedidos_a_espera_painel lhe tocam.';
 
 -- 3. O estafeta que pede, com as regras do despacho ---------------------------------
+-- SECURITY INVOKER de propósito (revisão 07/12): devolve GPS e telefone do estafeta, e o
+-- PostgREST expõe funções começadas por '_' (em produção as funções novas dão EXECUTE a
+-- authenticated por defeito). Só é chamada de dentro de estafeta_pedidos_a_espera e
+-- estafeta_fico_com_este (SECURITY DEFINER), que lhe passam auth.uid(); aí corre com os
+-- direitos delas. Chamada direta por um cliente: corre com os direitos dele (RLS de drivers
+-- só deixa ver a própria linha) e o 'd.user_id = auth.uid()' devolve zero linhas para
+-- qualquer outro estafeta. Fica fechada sem REVOKE.
 CREATE OR REPLACE FUNCTION public._pedidos_a_espera_estafeta(p_uid uuid)
 RETURNS TABLE(d_id uuid, d_uid uuid, d_lat double precision, d_lng double precision,
               d_veh text, d_phone text, ativos integer, tem_favor boolean, online boolean)
 LANGUAGE sql
-STABLE SECURITY DEFINER
+STABLE SECURITY INVOKER
 SET search_path TO 'public'
 AS $$
   WITH d AS (
@@ -99,6 +107,7 @@ AS $$
            , false) AS online
       FROM public.drivers d
      WHERE d.user_id = p_uid
+       AND p_uid = auth.uid()
        AND d.approval_status = 'approved'
        AND (COALESCE(d.is_banned, false) = false
             OR (d.banned_until IS NOT NULL AND d.banned_until <= now()))

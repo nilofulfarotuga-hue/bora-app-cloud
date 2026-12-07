@@ -159,3 +159,42 @@ RESET ROLE;
 SELECT 'T6 auditoria: ' || action || ' ' || details::text AS auditoria FROM public.admin_audit_log;
 ROLLBACK;
 SELECT 'T6 depois do ROLLBACK, raio = ' || value::text AS raio FROM public.platform_settings WHERE key = 'pedidos_a_espera_raio_km';
+
+-- T7 · revisão 07/12: um cliente com sessão NÃO lê o GPS/telefone de outro estafeta pela
+-- função auxiliar _pedidos_a_espera_estafeta (o PostgREST expõe funções com '_').
+-- Montado como em produção: EXECUTE a authenticated (pg_default_acl) e RLS de drivers
+-- drivers_select_own (user_id = auth.uid()). Tudo em ROLLBACK.
+BEGIN;
+GRANT EXECUTE ON FUNCTION public._pedidos_a_espera_estafeta(uuid) TO authenticated;
+DO $$ BEGIN
+  IF (SELECT prosecdef FROM pg_proc WHERE oid = 'public._pedidos_a_espera_estafeta(uuid)'::regprocedure)
+  THEN RAISE EXCEPTION 'T7 _pedidos_a_espera_estafeta não pode ser SECURITY DEFINER'; END IF;
+END $$;
+SET LOCAL ROLE authenticated;
+DO $$ DECLARE n int; BEGIN
+  -- Sem RLS em drivers (pior caso): a guarda p_uid = auth.uid() já fecha.
+  PERFORM set_config('request.jwt.claim.sub', '99999999-0000-0000-0000-000000000099', true);
+  SELECT count(*) INTO n FROM public._pedidos_a_espera_estafeta('aaaaaaaa-0000-0000-0000-00000000000a');
+  IF n <> 0 THEN RAISE EXCEPTION 'T7 cliente leu o estafeta A sem RLS (% linhas)', n; END IF;
+  PERFORM set_config('request.jwt.claim.sub', 'bbbbbbbb-0000-0000-0000-00000000000b', true);
+  SELECT count(*) INTO n FROM public._pedidos_a_espera_estafeta('aaaaaaaa-0000-0000-0000-00000000000a');
+  IF n <> 0 THEN RAISE EXCEPTION 'T7 estafeta B leu o estafeta A (% linhas)', n; END IF;
+END $$;
+RESET ROLE;
+ALTER TABLE public.drivers ENABLE ROW LEVEL SECURITY;
+CREATE POLICY drivers_select_own ON public.drivers FOR SELECT TO authenticated USING (user_id = auth.uid());
+SET LOCAL ROLE authenticated;
+DO $$ DECLARE n int; r jsonb; BEGIN
+  PERFORM set_config('request.jwt.claim.sub', '99999999-0000-0000-0000-000000000099', true);
+  SELECT count(*) INTO n FROM public._pedidos_a_espera_estafeta('aaaaaaaa-0000-0000-0000-00000000000a');
+  IF n <> 0 THEN RAISE EXCEPTION 'T7 cliente leu o estafeta A com RLS (% linhas)', n; END IF;
+  -- O próprio estafeta continua a ver-se, e a lista (função definer) continua a funcionar.
+  PERFORM set_config('request.jwt.claim.sub', 'aaaaaaaa-0000-0000-0000-00000000000a', true);
+  SELECT count(*) INTO n FROM public._pedidos_a_espera_estafeta('aaaaaaaa-0000-0000-0000-00000000000a');
+  IF n <> 1 THEN RAISE EXCEPTION 'T7 A devia ver a própria linha (% linhas)', n; END IF;
+  r := public.estafeta_pedidos_a_espera();
+  IF NOT (r->>'ok')::boolean OR jsonb_array_length(r->'pedidos') < 1 THEN RAISE EXCEPTION 'T7 lista de A com RLS: %', r; END IF;
+  RAISE NOTICE 'OK T7 cliente e outro estafeta: 0 linhas (sem e com RLS); A vê-se a si e a lista funciona (% pedidos)', jsonb_array_length(r->'pedidos');
+END $$;
+RESET ROLE;
+ROLLBACK;

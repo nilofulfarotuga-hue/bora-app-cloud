@@ -13,7 +13,15 @@ funções reais). Quem aplica: Claude.ai/Danilo.
 
 ## Ficheiro a aplicar
 `supabase/migrations/PROPOSTA_20261206_nota90_b26_pedidos_a_espera.sql`
-sha256 `a28deb035db3963fbcd1b94f283f2605eca7a0a7af9ab9c150d955f4204fde20`
+sha256 `4a6c87de6f8eb8508fdf5d81cc816321d7664881dfb72aeb71ada8d27e7fe1aa` (revisão 07/12; a
+versão anterior `a28deb03…` NÃO se aplica: tinha a fuga de GPS/telefone descrita abaixo)
+
+- Revisão 07/12 (segurança): `_pedidos_a_espera_estafeta(uid)` era SECURITY DEFINER e recebia
+  qualquer uid; como em produção as funções novas dão EXECUTE a `authenticated` por defeito e o
+  PostgREST expõe funções com `_`, um cliente com sessão podia ler GPS e telefone de qualquer
+  estafeta. Agora é SECURITY INVOKER e filtra `p_uid = auth.uid()`: só é chamada pelas duas
+  funções definer (que lhe passam `auth.uid()`); chamada direta devolve zero linhas para outro
+  estafeta. Fechada sem REVOKE. Prova T7 (abaixo).
 
 - Sem DROP e sem REVOKE (só aparecem em comentários). Tudo CREATE OR REPLACE / IF NOT EXISTS /
   ON CONFLICT DO NOTHING. Aplicada duas vezes seguidas na prova: igual.
@@ -44,6 +52,10 @@ Decisões:
   fim); 9 recusas sem mexer no pedido; A fica; repetir = idempotente; B depois = ja_tem_estafeta;
   `driver_accept_offer` (cópia verbatim de produção) continua a funcionar; registo fechado a
   estafetas (RLS sem políticas); painel admin barra estafeta, valida raio 1–20, audita.
+- T7 (revisão 07/12, em ROLLBACK, montado como produção: EXECUTE a authenticated + RLS
+  `drivers_select_own`): a função auxiliar não é SECURITY DEFINER; cliente e outro estafeta
+  recebem 0 linhas do estafeta A (sem e com RLS); A vê-se a si e a lista continua a funcionar.
+  Com a versão anterior da PROPOSTA o T7 falha (confirmado).
 - **Corrida: 20 rondas com os estafetas A e B em duas ligações reais a acordar no mesmo instante
   (10 sem segurar, 10 a segurar 0,3 s) + 1 ronda de trinco (A segura 2 s, B entra 0,5 s depois e
   espera ~2 s pela tranca). 0 falhas em 21: em todas só um ficou.** Painel depois:

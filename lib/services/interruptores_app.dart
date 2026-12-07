@@ -129,6 +129,10 @@ class InterruptoresApp {
   // DESLIGADO: sem resposta do servidor a entrada não aparece, e o servidor
   // recusa as comparações com o interruptor desligado.
   static const listaMaisBarata = 'feature_lista_mais_barata';
+  // nota-90 B41 (06/12/2026): painel admin com o menu por tarefas (Hoje,
+  // Pedidos, Pessoas, Lojas, Dinheiro, Marketing, Robôs, Definições) e o ecrã
+  // "Hoje". Nasce DESLIGADO: sem resposta do servidor o menu fica o de sempre.
+  static const menuTarefasAdmin = 'feature_admin_menu_tarefas';
 
   /// Valor de recurso quando o servidor não responde.
   static const Map<String, Object> _recurso = <String, Object>{
@@ -174,6 +178,7 @@ class InterruptoresApp {
     inicioVivoParaTi: true,
     applePay: false,
     listaMaisBarata: false,
+    menuTarefasAdmin: false,
   };
 
   final Map<String, Object?> _cache = <String, Object?>{};

@@ -467,6 +467,8 @@ void main() {
         InterruptoresApp.applePay,
         // 06/12/2026 (nota-90 B33): Lista mais barata da Guarda (nasce desligado).
         InterruptoresApp.listaMaisBarata,
+        // 06/12/2026 (nota-90 B41): menu do painel admin por tarefas.
+        InterruptoresApp.menuTarefasAdmin,
       };
       expect(kInterruptoresApp, doCodigo);
     });

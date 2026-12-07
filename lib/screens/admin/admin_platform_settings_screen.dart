@@ -1374,6 +1374,7 @@ const Set<String> kInterruptoresApp = <String>{
   // nota-90 B33 (06/12/2026): "Lista mais barata da Guarda". Só liga/desliga;
   // as lojas, a taxa por loja a mais e as rações ficam na tela "Lista mais barata".
   'feature_lista_mais_barata',
+  'feature_admin_menu_tarefas', // 06/12/2026 (nota-90 B41): menu do painel por tarefas + tela "Hoje"
 };
 
 /// [nota-90 B0.1 · 05/12/2026] Explicação em PT-BR dos dois interruptores do

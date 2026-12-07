@@ -1,0 +1,22 @@
+diff --git a/supabase/functions/notify-purchase-finalized/index.ts b/supabase/functions/notify-purchase-finalized/index.ts
+index b89d5363..1c415274 100644
+--- a/supabase/functions/notify-purchase-finalized/index.ts
++++ b/supabase/functions/notify-purchase-finalized/index.ts
+@@ -70,7 +70,16 @@ Deno.serve(async (req) => {
+ 
+   const vendorPart = order.vendor_name ? ` em ${order.vendor_name}` : ''
+   let bodyText = `🛍 Compra concluída${vendorPart}. Estafeta a caminho!`
+-  if (counts.unavailable > 0) {
++  // 07/12/2026 (acerto-compra-mercado): a conta da compra é UMA só (faltas, substituições,
++  // acrescentados, peso e sacos) e o talão grava-a em order_purchase_acerto. O aviso diz essa conta.
++  const { data: acerto } = await supabase
++    .from('order_purchase_acerto')
++    .select('resumo')
++    .eq('order_id', orderId)
++    .maybeSingle()
++  if (acerto?.resumo) {
++    bodyText = `🛍 Compra concluída${vendorPart}. ${acerto.resumo} Estafeta a caminho!`
++  } else if (counts.unavailable > 0) {
+     const valor = (unavailableCents / 100).toFixed(2)
+     const plural = counts.unavailable === 1 ? 'item indisponível' : 'itens indisponíveis'
+     bodyText = isCash

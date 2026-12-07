@@ -15,6 +15,7 @@ import '../services/wallet_service.dart';
 import '../services/weight_portions.dart';
 import '../stores/driver_store.dart';
 import '../stores/order_store.dart';
+import '../widgets/acerto_compra_pedido.dart';
 import '../widgets/ajustes_peso_pedido.dart';
 import '../widgets/avaliacoes/nota_loja_avaliacoes.dart';
 import '../widgets/aviso_estafeta_noutro_pedido.dart';
@@ -155,6 +156,9 @@ class OrderDetailsScreen extends StatelessWidget {
             margem: const EdgeInsets.only(top: 16),
             metodoPagamento: liveOrder.paymentMethod,
           ),
+          // ── Conta final da compra (07/12/2026): faltas, substituições,
+          // acrescentados, peso e sacos numa só conta. Sem conta não desenha nada.
+          AcertoCompraPedido(orderId: liveOrder.id, status: liveOrder.status),
 
           const SizedBox(height: 16),
 

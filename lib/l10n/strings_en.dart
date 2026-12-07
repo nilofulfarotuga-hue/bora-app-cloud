@@ -11460,4 +11460,37 @@ const Map<String, String> kStringsEn = <String, String>{
       '🛍️ Plastic bag — {0}× €{1}',
   '🛍️ Saco plástico — {0}× €{1}':
       '🛍️ Plastic bag — {0}× €{1}',
+  // 07/12/2026 acerto-compra-mercado
+  'Não havia — devolvido':
+      'Not available — refunded',
+  // 07/12/2026 acerto-compra-mercado
+  'Substituído':
+      'Replaced',
+  // 07/12/2026 acerto-compra-mercado
+  'Acrescentado':
+      'Added',
+  // 07/12/2026 acerto-compra-mercado
+  'Ajuste de peso':
+      'Weight adjustment',
+  // 07/12/2026 acerto-compra-mercado
+  'Devolvido ao saldo: {0}':
+      'Returned to your balance: {0}',
+  // 07/12/2026 acerto-compra-mercado
+  'Cobrado a mais no cartão: {0}':
+      'Extra charged to your card: {0}',
+  // 07/12/2026 acerto-compra-mercado
+  'A cobrar no cartão: {0}':
+      'To be charged to your card: {0}',
+  // 07/12/2026 acerto-compra-mercado
+  'Fica por conta do Bora: {0}':
+      'Covered by Bora: {0}',
+  // 07/12/2026 acerto-compra-mercado
+  'A pagar ao estafeta: {0}':
+      'To pay the courier: {0}',
+  // 07/12/2026 acerto-compra-mercado
+  'Conta final da compra':
+      'Final shopping bill',
+  // 07/12/2026 acerto-compra-mercado
+  'Total final':
+      'Final total',
 };

@@ -17,6 +17,7 @@ import '../widgets/aviso_estafeta_noutro_pedido.dart';
 import '../widgets/farmacia_chegada_cliente.dart';
 import '../widgets/saco_ou_embalagem.dart';
 import '../widgets/address_text.dart';
+import '../widgets/acerto_compra_pedido.dart';
 import '../widgets/ajustes_peso_pedido.dart';
 import '../widgets/bora_support_fab.dart';
 import '../widgets/barra_pedido_ativo.dart' show BarraPedidoAtivoEstado;
@@ -855,6 +856,8 @@ class _BottomCardState extends State<_BottomCard> {
                     orderId: order.id,
                     status: order.status,
                     metodoPagamento: order.paymentMethod),
+                // ── Conta final da compra (07/12/2026) ─────────────────
+                AcertoCompraPedido(orderId: order.id, status: order.status),
                 // ── NIF que não ficou na fatura: "Tentar de novo" ────────
                 FaturaNifAviso(order: order),
                 // ── nota-90 B14: é um presente — partilhar o link ────────

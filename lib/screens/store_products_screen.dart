@@ -17,6 +17,7 @@ import '../utils/cart_feedback.dart';
 import '../utils/lupa_sugestoes.dart';
 import '../utils/pesquisa_lupa.dart';
 import '../utils/pesquisa_resultados.dart';
+import '../widgets/loja_erro_tentar_de_novo.dart';
 import '../widgets/lupa_sugestoes_painel.dart';
 import '../widgets/pesquisa_sem_resultado.dart';
 import '../widgets/bora/bora_product_card.dart';
@@ -712,7 +713,12 @@ class _StoreProductsScreenState extends State<StoreProductsScreen> {
                     child: restaurantStore
                             .storeProductsLoading(widget.restaurantId)
                         ? const Center(child: CircularProgressIndicator())
-                        : _EmptyState(
+                        : restaurantStore.lojaComErro(widget.restaurantId)
+                            ? LojaErroTentarDeNovo(
+                                aoTentar: () => restaurantStore
+                                    .tentarLojaDeNovo(widget.restaurantId),
+                              )
+                            : _EmptyState(
                             hasSearch: _searchQuery.isNotEmpty,
                             searchQuery: _searchQuery,
                             onRefresh: () => setState(() {}),

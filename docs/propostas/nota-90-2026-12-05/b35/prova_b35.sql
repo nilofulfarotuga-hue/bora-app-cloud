@@ -397,4 +397,43 @@ DO $$ DECLARE r jsonb; BEGIN
   RAISE NOTICE 'PRONTO B35: 2 pedidos juntos com as contas certas (S1 e S2), em ROLLBACK';
 END $$;
 
+-- ---------------------------------------------------------------------------
+-- S15 · readyForPickup (loja já marcou pronto, ainda não saiu) conta como "ainda na loja".
+-- ---------------------------------------------------------------------------
+DO $$ BEGIN
+  INSERT INTO auth.users (id) VALUES ('c0000000-0000-0000-0000-000000000019'),('c0000000-0000-0000-0000-000000000020'),
+                                     ('c0000000-0000-0000-0000-000000000021'),('c0000000-0000-0000-0000-000000000022');
+  INSERT INTO orders (id,user_id,status,service_type,restaurant_id,delivery_fee,driver_earnings,dropoff_lat,dropoff_lng,created_at)
+  VALUES ('A15','c0000000-0000-0000-0000-000000000019','readyForPickup','restaurant','loja-3',2.50,3.80,40.5400,-7.2676, now()-interval '2 min');
+  PERFORM pg_temp.ok((SELECT pedido_a FROM _vizinhos_procurar_a('loja-3',40.5420,-7.2676,'c0000000-0000-0000-0000-000000000020',
+                                                                now(),'restaurant',false,null)) = 'A15',
+    'S15 pedido A em readyForPickup ainda pode juntar');
+  UPDATE orders SET status='cancelled' WHERE id='A15';
+END $$;
+
+-- ---------------------------------------------------------------------------
+-- S16 · Se fechar o par rebentar (aqui a carteira rebenta de propósito), o pedido muda de
+--       estado na mesma (o estafeta não fica preso) e nada do dinheiro fica a meio.
+-- ---------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.wallet_credit_vizinhos(
+  p_user_id uuid, p_amount_cents integer, p_order_id text, p_par_id uuid)
+RETURNS jsonb LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'prova: a carteira rebentou'; END $$;
+DO $$ DECLARE v_par uuid; BEGIN
+  INSERT INTO orders (id,user_id,status,service_type,restaurant_id,delivery_fee,driver_earnings,assigned_driver_id,dropoff_lat,dropoff_lng,created_at)
+  VALUES ('A16','c0000000-0000-0000-0000-000000000021','driverAccepted','restaurant','loja-3',0.50,3.80,'d3',40.5400,-7.2676, now()-interval '3 min'),
+         ('B16','c0000000-0000-0000-0000-000000000022','driverAccepted','restaurant','loja-3',0.50,3.80,'d3',40.5420,-7.2676, now());
+  INSERT INTO vizinhos_pares (restaurant_id, pedido_a, pedido_b, distancia_estrada_m)
+  VALUES ('loja-3','A16','B16',289) ON CONFLICT DO NOTHING;
+  SELECT id INTO v_par FROM vizinhos_pares WHERE pedido_a='A16' AND pedido_b='B16';
+  PERFORM pg_temp.ok(v_par IS NOT NULL, 'S16 par A16+B16 em curso');
+  UPDATE orders SET status='pickedUp' WHERE id='A16';
+  UPDATE orders SET status='pickedUp' WHERE id='B16';
+  PERFORM pg_temp.ok((SELECT count(*) FROM orders WHERE id IN ('A16','B16') AND status='pickedUp') = 2,
+    'S16 carteira rebentou no fecho, mas os dois pedidos passaram a pickedUp');
+  PERFORM pg_temp.ok((SELECT estado FROM vizinhos_pares WHERE id=v_par) = 'proposto',
+    'S16 o par fica como estava (proposto), nada a meio');
+  PERFORM pg_temp.ok((SELECT count(*) FROM wallet_transactions WHERE related_order_id IN ('A16','B16')) = 0,
+    'S16 nenhuma linha de carteira a meio');
+END $$;
+
 ROLLBACK;

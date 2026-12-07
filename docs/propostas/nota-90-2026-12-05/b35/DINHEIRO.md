@@ -7,8 +7,9 @@ PREPARAR. Nada aplicado em produção. Interruptor `feature_entrega_vizinhos` na
 
 - Cada cliente do par paga **metade da sua própria taxa de entrega** (`orders.delivery_fee`).
   As duas taxas podem ser diferentes (km a mais acima de 4 km: +0,50 €/km).
-- Metade = `round(taxa_cêntimos / 2)` (meio cêntimo arredonda para cima; o Bora fica com esse
-  meio cêntimo do lado dele, nunca o cliente).
+- Metade = `round(taxa_cêntimos / 2)` (meio cêntimo arredonda para cima). Com taxa ímpar **o
+  cliente paga o meio cêntimo a mais** (ex.: taxa 2,95 € → paga 1,48 € em vez de 1,475 € e
+  recebe 1,47 € de volta); o Bora nunca devolve mais do que metade. Decisão de sentido: Danilo.
 - **A (primeiro)** paga a taxa toda no checkout. Quando os dois saem juntos (os dois recolhidos
   pelo MESMO estafeta), recebe na carteira: `taxa_A − metade(taxa_A)`.
 - **B (segundo)** paga metade no checkout (quando o encaixe do checkout existir). Na carteira

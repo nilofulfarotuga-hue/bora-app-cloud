@@ -174,7 +174,8 @@ as $$
 $$;
 
 -- Metade da taxa (o que cada um paga), arredondada ao cêntimo de cima (ROUND half-up).
--- 250 -> 125; 295 -> 148 (o Bora fica com o meio cêntimo do lado dele: devolve 147).
+-- 250 -> 125; 295 -> 148: com taxa ímpar O CLIENTE PAGA O MEIO CÊNTIMO A MAIS (paga 148 em vez
+-- de 147,5 e recebe 147 de volta). A app faz a mesma conta com (taxa + 1) ~/ 2.
 create or replace function public.vizinhos_metade_cents(p_taxa_cents integer)
 returns integer
 language sql immutable
@@ -183,7 +184,7 @@ as $$ select case when coalesce(p_taxa_cents, 0) <= 0 then 0 else round(p_taxa_c
 
 -- Procura o pedido A para um pedido (ou morada) novo. Só devolve o id; quem chama decide.
 -- Regras: mesma loja; A criado nos janela_min ANTES de agora/B; A ainda não saiu da loja
--- (created/preparing/callingDriver/driverAccepted); cliente diferente; mesmo tipo de pedido
+-- (created/preparing/readyForPickup/callingDriver/driverAccepted); cliente diferente; mesmo tipo de pedido
 -- (teste com teste, real com real); tipo de serviço que pode juntar; A ainda não está em par;
 -- distância pela estrada <= raio; nenhum dos dois clientes chegou hoje ao máximo de pares
 -- (max_pares_cliente_dia: trava duas contas da mesma pessoa a juntar todos os dias). O mais perto ganha.
@@ -202,7 +203,7 @@ as $$
      and o.id is distinct from p_excluir
      and o.created_at <= p_quando
      and o.created_at >= p_quando - make_interval(mins => coalesce((cfg.c->>'janela_min')::int, 10))
-     and o.status in ('created','preparing','callingDriver','driverAccepted')
+     and o.status in ('created','preparing','readyForPickup','callingDriver','driverAccepted')
      and o.user_id is distinct from p_user_id
      and coalesce(o.is_test_order, false) = coalesce(p_is_test, false)
      and o.service_type = p_service_type
@@ -489,6 +490,9 @@ $$;
 
 -- Gatilho AFTER UPDATE em orders: tenta fechar o par do pedido (corre mesmo desligado,
 -- para cumprir o que já foi prometido a quem entrou num par enquanto estava ligado).
+-- Se fechar o par rebentar (carteira, gatilho de saldo, ...), o bloco BEGIN … EXCEPTION
+-- desfaz SÓ o que o fecho fez (dinheiro e par ficam como estavam, o par continua 'proposto')
+-- e o pedido muda de estado na mesma: o estafeta nunca fica preso por causa dos vizinhos.
 create or replace function public._vizinhos_ao_mudar()
 returns trigger
 language plpgsql security definer
@@ -500,7 +504,11 @@ begin
   select id into v_par from public.vizinhos_pares
    where (pedido_a = new.id or pedido_b = new.id) and estado = 'proposto';
   if v_par is not null then
-    perform public.vizinhos_fechar_par(v_par);
+    begin
+      perform public.vizinhos_fechar_par(v_par);
+    exception when others then
+      raise log '[vizinhos] fechar o par % (pedido %) falhou: %', v_par, new.id, sqlerrm;
+    end;
   end if;
   return null;
 end;

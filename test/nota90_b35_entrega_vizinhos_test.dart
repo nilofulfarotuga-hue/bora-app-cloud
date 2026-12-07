@@ -98,6 +98,25 @@ void main() {
       expect(saida, contains('== resultado: 0 falhas'));
       expect(saida, isNot(contains('FALHOU')));
     });
+
+    test('fechar o par nunca trava o pedido: gatilho com BEGIN … EXCEPTION (prova S16)', () {
+      final sql = File(_p1).readAsStringSync();
+      final ini = sql.indexOf('create or replace function public._vizinhos_ao_mudar()');
+      expect(ini, greaterThan(-1));
+      final corpo = sql.substring(ini, sql.indexOf(r'$$;', ini));
+      expect(corpo, contains('exception when others then'));
+      expect(corpo, contains('perform public.vizinhos_fechar_par(v_par);'));
+      final saida = File('docs/propostas/nota-90-2026-12-05/b35/saida_prova.txt').readAsStringSync();
+      expect(saida, contains('ok  S16 carteira rebentou no fecho, mas os dois pedidos passaram a pickedUp'));
+      expect(saida, contains('ok  S16 nenhuma linha de carteira a meio'));
+    });
+
+    test('readyForPickup conta como "ainda na loja" ao procurar o par (prova S15)', () {
+      final sql = File(_p1).readAsStringSync();
+      expect(sql, contains("o.status in ('created','preparing','readyForPickup','callingDriver','driverAccepted')"));
+      final saida = File('docs/propostas/nota-90-2026-12-05/b35/saida_prova.txt').readAsStringSync();
+      expect(saida, contains('ok  S15 pedido A em readyForPickup ainda pode juntar'));
+    });
   });
 
   group('aviso do cliente (PT-PT)', () {

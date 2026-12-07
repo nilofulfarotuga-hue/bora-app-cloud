@@ -1,5 +1,5 @@
 == impressões digitais das PROPOSTAS (sha256)
-9a1a4496c3638a9baf087321963a559add802facab84e35934da79a02ff10a5d  supabase/migrations/PROPOSTA_20261206_nota90_b35_parte1_vizinhos_base.sql
+c55a1892b10432e6e3224c3d28f99e03d3f785d9abb25347240ea7166711413e  supabase/migrations/PROPOSTA_20261206_nota90_b35_parte1_vizinhos_base.sql
 5cc3a294a537bbb3c6f0eecfa7a466ac8c90e11e70b45f8033b0d6bb769477ec  supabase/migrations/PROPOSTA_20261206_nota90_b35_parte2_encaixe_despacho.sql
 == linhas de código que começam por DROP ou ALTER FUNCTION (tem de ser 0)
 0
@@ -24,7 +24,7 @@ NOTICE:  relation "vizinhos_oferta_chamadas_user_idx" already exists, skipping
 == config depois de aplicar: {"tipos": ["restaurant", "storeShopping"], "janela_min": 10, "fator_estrada": 1.3, "raio_estrada_m": 400, "teto_dia_cents": 1000, "teto_mes_cents": 15000, "oferta_max_hora": 10, "max_pares_cliente_dia": 1, "prontos_diferenca_min": 5, "oferta_max_moradas_dia": 3}
 == gatilhos novos em orders: trg_vizinhos_ao_criar, trg_vizinhos_ao_mudar, trg_zx_vizinhos_mesmo_estafeta
 == ordem dos gatilhos BEFORE UPDATE OF status (o zx corre antes do zy): trg_zx_vizinhos_mesmo_estafeta < trg_zy_preassign_to_offer
-== cenários S0–S11 (em ROLLBACK)
+== cenários S0–S16 (em ROLLBACK)
   ok  S0 interruptor nasce desligado
   ok  S0 desligado: nenhum par
   ok  S0 desligado: checkout não oferece
@@ -113,5 +113,10 @@ NOTICE:  relation "vizinhos_oferta_chamadas_user_idx" already exists, skipping
   ok  painel: devolvido 6,47 € e 1,72 € de desconto no checkout
   ok  painel: lista dos pares com o nome da loja
   PRONTO B35: 2 pedidos juntos com as contas certas (S1 e S2), em ROLLBACK
+  ok  S15 pedido A em readyForPickup ainda pode juntar
+  ok  S16 par A16+B16 em curso
+  ok  S16 carteira rebentou no fecho, mas os dois pedidos passaram a pickedUp
+  ok  S16 o par fica como estava (proposto), nada a meio
+  ok  S16 nenhuma linha de carteira a meio
 == depois do ROLLBACK: pares=0, linhas de carteira=0, pedidos=0, interruptor=false
 == resultado: 0 falhas

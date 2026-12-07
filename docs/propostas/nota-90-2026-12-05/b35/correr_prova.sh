@@ -5,7 +5,7 @@
 # 1. Cria a base descartável prova_b35, monta a base de brincar e as cópias verbatim das
 #    funções vivas (confere o md5 de cada uma com o md5 lido na produção a 06/12/2026).
 # 2. Aplica a PARTE 1 e a PARTE 2 DUAS vezes (prova que é idempotente e não precisa de DROP).
-# 3. Cenários S0–S11 (prova_b35.sql), TUDO dentro de BEGIN … ROLLBACK.
+# 3. Cenários S0–S16 (prova_b35.sql), TUDO dentro de BEGIN … ROLLBACK.
 set -euo pipefail
 aqui="$(cd "$(dirname "$0")" && pwd)"
 raiz="$(cd "$aqui/../../../.." && pwd)"
@@ -50,7 +50,7 @@ echo "== config depois de aplicar: $(q "select value from platform_settings wher
 echo "== gatilhos novos em orders: $(q "select string_agg(tgname, ', ' order by tgname) from pg_trigger where tgrelid='public.orders'::regclass and tgname like '%vizinhos%'")"
 echo "== ordem dos gatilhos BEFORE UPDATE OF status (o zx corre antes do zy): $(q "select string_agg(tgname, ' < ' order by tgname) from pg_trigger where tgrelid='public.orders'::regclass and tgname in ('trg_zx_vizinhos_mesmo_estafeta','trg_zy_preassign_to_offer')")"
 
-echo "== cenários S0–S11 (em ROLLBACK)"
+echo "== cenários S0–S16 (em ROLLBACK)"
 set +e
 pg "-d prova_b35" < "$aqui/prova_b35.sql" 2>&1 | sed -E 's/^(psql:[^ ]* )?NOTICE:  /  /' | tee "$saida"
 set -e

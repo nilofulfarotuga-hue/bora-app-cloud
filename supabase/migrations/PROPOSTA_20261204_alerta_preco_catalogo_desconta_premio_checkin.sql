@@ -1,3 +1,5 @@
+-- SUBSTITUÍDA — NÃO APLICAR. Aplicada a 07/12/2026 (missão fecho-tudo, bloco D2) com um acerto,
+-- como 20261207213149_d2_alerta_preco_catalogo_desconta_premio_checkin.sql.
 -- 04/12/2026 (missão compra-estafeta-legivel, Bloco C, pedido real 2266f65e — Burger King):
 -- o prémio do check-in entra no pedido a 0 € (basePrice 0), mas o estafeta paga-o no balcão e
 -- vem no talão. O alerta contava-o a 0 → o talão parecia 4,18 € mais caro, disparava um falso

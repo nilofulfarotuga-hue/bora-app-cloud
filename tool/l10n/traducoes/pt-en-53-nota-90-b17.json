@@ -1,0 +1,21 @@
+{
+ "A IA sugere a descrição e as etiquetas. Só aparece aos clientes depois de aprovares. A foto do prato não é alterada.": "The AI suggests the description and the labels. Customers only see it after you approve. The dish photo is not changed.",
+ "A descrição por IA está desligada.": "AI descriptions are turned off.",
+ "A descrição tem de ter entre 1 e 600 letras.": "The description must have between 1 and 600 characters.",
+ "A descrição tem de ter no máximo 600 letras.": "The description can have at most 600 characters.",
+ "Aprovado. Os clientes já veem a descrição nova.": "Approved. Customers now see the new description.",
+ "Aprovar": "Approve",
+ "Chegaste ao limite de sugestões de hoje. Amanhã há mais.": "You reached today's suggestion limit. More tomorrow.",
+ "Corrige à vontade": "Edit as you like",
+ "Deitar fora": "Discard",
+ "Descrição com IA": "AI description",
+ "Escreve uma descrição antes de aprovar.": "Write a description before approving.",
+ "Esta sugestão já foi decidida.": "This suggestion was already decided.",
+ "Este prato não é da tua loja.": "This dish is not from your store.",
+ "Guarda primeiro o nome do prato.": "Save the dish name first.",
+ "Não foi possível guardar. Tenta outra vez.": "Could not save. Try again.",
+ "Não foi possível pedir a sugestão. Tenta outra vez.": "Could not request the suggestion. Try again.",
+ "Sugerir descrição com IA": "Suggest description with AI",
+ "Sugestão deitada fora. O prato ficou como estava.": "Suggestion discarded. The dish stayed as it was.",
+ "Sugestão por aprovar (os clientes ainda não a veem)": "Suggestion awaiting approval (customers don't see it yet)"
+}

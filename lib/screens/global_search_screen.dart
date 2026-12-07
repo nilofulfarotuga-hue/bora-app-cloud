@@ -25,6 +25,8 @@ import '../utils/pesquisa_atalhos.dart';
 import '../utils/pesquisa_lupa.dart';
 import '../widgets/bora/bora_screen_app_bar.dart';
 import '../widgets/bora/coming_soon.dart';
+import '../models/destaque_bora.dart';
+import '../widgets/destaque_bora_faixa.dart';
 import '../widgets/lupa_sugestoes_painel.dart';
 import '../widgets/pesquisa_sem_resultado.dart';
 import 'client/services/provider_detail_screen.dart';
@@ -280,6 +282,11 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
               ),
             ),
           ),
+          // nota-90 B18 (06/12/2026): Destaque Bora no topo da pesquisa, só
+          // com resultados à vista e a etiqueta "Patrocinado". Some com o
+          // interruptor desligado.
+          if (modoDaLupa(_q) == ModoLupa.pesquisa)
+            const DestaqueBoraFaixa(lugar: DestaqueLugar.pesquisa),
           Expanded(
             child: switch (modoDaLupa(_q)) {
               ModoLupa.vazio => _sugestoes(),

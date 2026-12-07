@@ -193,6 +193,43 @@ class InterruptoresApp {
   // um familiar). Nasce DESLIGADO. A app não o usa: quem o lê é a atendente de
   // voz (voz-cerebro) e a base; fica aqui para o painel o listar com os outros.
   static const pedidoTelefone = 'feature_pedido_telefone';
+  // nota-90 B16 (06/12/2026): página "Saúde da loja" na app do parceiro
+  // (números, comparação com o período anterior, 3 conselhos, CSV/PDF). Nasce
+  // DESLIGADA: a função dela só existe depois da migração do bloco.
+  static const saudeLoja = 'feature_saude_loja';
+  // nota-90 B17 (06/12/2026): IA de menu — a IA sugere a descrição e as
+  // etiquetas de um prato e o parceiro aprova antes de o cliente ver. Nasce
+  // DESLIGADO: as funções dela só existem depois da migração do bloco.
+  static const menuIaDescricoes = 'feature_menu_ia_descricoes';
+  // nota-90 B19 (06/12/2026): talão de cozinha do parceiro (pré-visualizar,
+  // imprimir pelo navegador/sistema, ficheiro ESC/POS e "imprimir sozinho ao
+  // aceitar"). Nasce DESLIGADO: sem resposta do servidor nada aparece.
+  static const talaoCozinha = 'feature_talao_cozinha';
+  // nota-90 B20 (06/12/2026): equipa da loja (o dono convida funcionários
+  // com permissões) e "trocar de loja" no topo. Nasce DESLIGADO: as funções
+  // dela só existem depois da migração do bloco.
+  static const equipaLojas = 'feature_equipa_lojas';
+  // nota-90 B21 (06/12/2026): horários especiais e feriados — o parceiro marca
+  // dias fechados ou com horário diferente (com nome: "Natal") e o cliente vê
+  // o aviso na loja e no agendamento. Nasce DESLIGADO: sem resposta do
+  // servidor a app fica como era (os dias fechados de sempre continuam).
+  static const horariosEspeciais = 'feature_horarios_especiais';
+  // nota-90 B22 (06/12/2026): "Depois da entrega" na app do parceiro.
+  // Agradecer ao cliente de um pedido entregue e cupões da loja (pagos pela
+  // loja, descontados no acerto semanal). Nascem DESLIGADOS: as funções deles
+  // só existem depois da migração do bloco.
+  static const agradecerCliente = 'feature_agradecer_cliente';
+  static const cupoesLoja = 'feature_cupoes_loja';
+  // nota-90 B23 (06/12/2026): assistente do parceiro (perguntas sobre os
+  // números da própria loja, Claude Haiku). Nasce DESLIGADO: sem resposta do
+  // servidor o cartão não aparece na app do parceiro.
+  static const assistenteParceiroIa = 'feature_assistente_parceiro_ia';
+  // nota-90 B18 (06/12/2026): DESTAQUE BORA — o parceiro compra destaque no
+  // topo da categoria, na faixa da página inicial ou no topo da pesquisa, e o
+  // cliente vê-o com a etiqueta "Patrocinado". Nasce DESLIGADO: sem resposta
+  // do servidor não aparece nem se pede. A cobrança no acerto é outra chave,
+  // só do servidor (`destaque_cobrar_no_acerto`, dinheiro).
+  static const destaqueBora = 'feature_destaque_bora';
   // nota-90 B41 (06/12/2026): painel admin com o menu por tarefas (Hoje,
   // Pedidos, Pessoas, Lojas, Dinheiro, Marketing, Robôs, Definições) e o ecrã
   // "Hoje". Nasce DESLIGADO: sem resposta do servidor o menu fica o de sempre.
@@ -260,6 +297,15 @@ class InterruptoresApp {
     entregaVizinhos: false,
     planoCasa: false,
     pedidoTelefone: false,
+    saudeLoja: false,
+    menuIaDescricoes: false,
+    talaoCozinha: false,
+    equipaLojas: false,
+    horariosEspeciais: false,
+    agradecerCliente: false,
+    cupoesLoja: false,
+    assistenteParceiroIa: false,
+    destaqueBora: false,
     menuTarefasAdmin: false,
     moedaGuarda: false,
   };

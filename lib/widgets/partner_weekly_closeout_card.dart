@@ -156,6 +156,17 @@ class _PartnerWeeklyCloseoutCardState extends State<PartnerWeeklyCloseoutCard> {
                         fontWeight: FontWeight.w700,
                         color: AppColors.textPrimary),
                   ),
+                // nota-90 B18 (06/12/2026): Destaque Bora, linha própria do
+                // acerto (`destaque_bora_total`, negativo = a loja paga). Só
+                // existe depois da PROPOSTA do acerto aplicada e ligada.
+                if (_num(current['destaque_bora_total']) < 0)
+                  Text(
+                    'Destaque Bora: {0} (descontado)'
+                        .trArgs([_euros(-_num(current['destaque_bora_total']))]),
+                    key: const Key('fecho_destaque_bora'),
+                    style: const TextStyle(
+                        fontSize: 12, color: AppColors.textPrimary),
+                  ),
                 // pagar-na-loja (10/11/2026): o que já recebeste em mão do
                 // estafeta na recolha (pedidos da app pagos em dinheiro). Já
                 // está descontado do que a Bora te paga.
@@ -238,13 +249,18 @@ class _PartnerWeeklyCloseoutCardState extends State<PartnerWeeklyCloseoutCard> {
     final direction = (h['direction'] as String?) ?? 'zero';
     final (netText, netColor) = _netLabel(direction, net);
     final status = _statusPt(h['status']?.toString());
+    // nota-90 B18: semana fechada com Destaque Bora explica o saldo mais baixo.
+    final destaque = _num(h['destaque_bora_total']);
     return Padding(
       padding: const EdgeInsets.only(bottom: Spacing.xs),
       child: Row(
         children: [
           Expanded(
             child: Text(
-              'Semana {0} → {1} · {2}'.trArgs([_fmtDate(h['week_start']?.toString()), _fmtDate(h['week_end']?.toString()), orders == 1 ? '1 pedido'.tr : '{0} pedidos'.trArgs([orders])]),
+              'Semana {0} → {1} · {2}'.trArgs([_fmtDate(h['week_start']?.toString()), _fmtDate(h['week_end']?.toString()), orders == 1 ? '1 pedido'.tr : '{0} pedidos'.trArgs([orders])]) +
+                  (destaque < 0
+                      ? ' · ${'Destaque Bora: {0} (descontado)'.trArgs([_euros(-destaque)])}'
+                      : ''),
               style: const TextStyle(
                   fontSize: 11, color: AppColors.textSecondary),
             ),

@@ -25,6 +25,7 @@ import '../valor_com_risco.dart';
 import '../../l10n/tr.dart';
 import '../../utils/euros.dart';
 import '../bora/foto_rede.dart';
+import '../bora/aviso_dia_especial.dart';
 
 /// Tab "Loja" do interior do mercado — padrão Glovo.
 ///
@@ -225,6 +226,13 @@ class MarketStoreTab extends StatelessWidget {
 
         // 26/10 (item 4): faixa "Fechado · abre às …" logo abaixo da capa.
         SliverToBoxAdapter(child: FaixaLojaFechada(loja: restaurant)),
+        // nota-90 B21: próximo dia especial (Natal, horário diferente).
+        SliverToBoxAdapter(
+          child: AvisoDiaEspecial(
+            loja: restaurant,
+            margem: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+          ),
+        ),
 
         // ── 3. Stats row ──────────────────────────────────────────────────
         // Taxa de entrega pela MESMA fonte da lista de restaurantes

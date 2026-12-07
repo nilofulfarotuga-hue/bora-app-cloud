@@ -1,0 +1,42 @@
+NOTICE:  database "prova_b20" does not exist, skipping
+== PROPOSTA, 1.a vez
+== PROPOSTA, 2.a vez (idempotente)
+NOTICE:  relation "restaurant_members" already exists, skipping
+NOTICE:  relation "restaurant_members_loja_email_uq" already exists, skipping
+NOTICE:  relation "restaurant_members_user_idx" already exists, skipping
+== afirmacoes
+== 1. Interruptor nasce DESLIGADO; limite 10; RLS ligada
+NOTICE:  OK 1
+== 2. Funções fechadas a anon
+NOTICE:  OK 2
+== 3. Desligado: o dono não consegue convidar
+NOTICE:  OK 3 {"ok": false, "motivo": "desligado"}
+== 4. Várias lojas: o dono vê as DUAS (user_ e user_id) no "trocar de loja"
+NOTICE:  OK 4 loja-1:dono, loja-3:dono
+== 5. O dono convida: funcionário sem dinheiro nem menu; gerente com tudo
+NOTICE:  OK 5 email guardado: funcionario@prova.local, gerente@prova.local
+== 6. Outro dono não convida para a loja-1 nem vê a equipa dela
+NOTICE:  OK 6
+== 7. Só o convidado aceita (o cliente não consegue aceitar o convite dele)
+NOTICE:  OK 7
+== 8. Funcionário e gerente veem o convite e aceitam
+NOTICE:  OK 8a {"ok": true, "restaurant_id": "loja-1"}
+NOTICE:  OK 8b {"ok": true, "restaurant_id": "loja-1"}
+== 9. PRONTO: RLS com o JWT do FUNCIONÁRIO SEM acesso ao dinheiro
+NOTICE:  OK 9 funcionário: 1 linha, dinheiro={"ok": false, "motivo": "sem_permissao"}, orders=0, prato intocado
+NOTICE:  OK 9h insert direto recusado
+== 9c-dono. Controlo: com as mesmas políticas, o dono LÊ os pedidos da loja-1
+NOTICE:  OK 9c-dono lê 3 pedidos da loja-1 e 0 da loja-2
+== 10. Gerente com dinheiro e menu: vê as vendas entregues e muda o prato
+NOTICE:  OK 10 loja-1: {"ok": true, "vendas": 32.50, "pedidos": 2}
+== 11. O dono vê o dinheiro das DUAS lojas (user_ e user_id) e atualiza permissões
+NOTICE:  OK 11
+== 12. Retirar: o dono tira o gerente; ele perde o acesso logo
+NOTICE:  OK 12
+== 13. Desligar o interruptor corta o acesso da equipa (o dono continua)
+NOTICE:  OK 13
+NOTICE:  OK 13b dono continua com 2 lojas
+== 14. anon não chega a nada; admin vê tudo
+NOTICE:  OK 14a anon recusado
+NOTICE:  OK 14b admin vê 2
+== TUDO OK

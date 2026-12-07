@@ -15,6 +15,11 @@ OK    RLS ligada nas três tabelas
 OK    anon sem acesso às tabelas
 OK    anon não chama o calendário
 OK    cliente não chama o tick nem as internas
+OK    cliente e anon não chamam _plano_casa_int nem _plano_casa_ligado (mesmo com o default ACL de produção)
+OK    _plano_casa_int não lê chaves fora de plano_casa_* (segredo devolve o recurso)
+{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}
+OK    cliente com sessão não chama _plano_casa_int (permission denied for function _plano_casa_int)
+
 OK    tick desligado não faz nada
 == dados de teste: cliente A (3 pedidos entregues, 1 a caminho), cliente B, farmácia ==
 == cliente A, função desligada ==
@@ -57,8 +62,7 @@ OK    calendário mostra o cabaz confirmado
 == tick: aviso da véspera (uma vez) só a quem não confirmou ==
 {"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}
 OK    mudar o dia do cabaz 2 para amanhã
-psql:.claude/.ai/provas/nota-90-2026-12-05/b37/01_prova_local.sql:137: NOTICE:  plano_casa push: relation "vault.decrypted_secrets" does not exist
-psql:.claude/.ai/provas/nota-90-2026-12-05/b37/01_prova_local.sql:137: NOTICE:  plano_casa push: relation "vault.decrypted_secrets" does not exist
+psql:.claude/.ai/provas/nota-90-2026-12-05/b37/01_prova_local.sql:146: NOTICE:  plano_casa push: relation "vault.decrypted_secrets" does not exist
 OK    tick: 1 aviso de véspera
 OK    tick outra vez: não repete o aviso
 OK    o aviso diz que sem confirmação não compra
@@ -67,10 +71,12 @@ OK    tick: 2 virados, 1 saltado
 OK    saltado é o não confirmado, com o motivo
 OK    próxima entrega passa para daqui a 6 dias e limpa a confirmação
 == resumo de domingo: uma vez por semana, só a quem quer ==
-psql:.claude/.ai/provas/nota-90-2026-12-05/b37/01_prova_local.sql:150: NOTICE:  plano_casa push: relation "vault.decrypted_secrets" does not exist
+psql:.claude/.ai/provas/nota-90-2026-12-05/b37/01_prova_local.sql:159: NOTICE:  plano_casa push: relation "vault.decrypted_secrets" does not exist
 OK    resumo: 1 cliente avisado
 OK    resumo outra vez: ninguém (uma vez por semana)
 OK    resumo conta a limpeza e os cabazes da semana
+psql:.claude/.ai/provas/nota-90-2026-12-05/b37/01_prova_local.sql:164: NOTICE:  plano_casa push: relation "vault.decrypted_secrets" does not exist
+OK    resumo da semana de d+1 corre (0 se o tick de domingo já o mandou)
 OK    resumo com farmácia (semana de d+1)
 {"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}
 OK    desligar o resumo
@@ -94,4 +100,4 @@ OK    reverter tirou as tabelas
 OK    reverter tirou as funções
 OK    reverter tirou as definições
 == FIM: todas as verificações passaram ==
-PROVA LOCAL: 61 verificações OK, 0 falhas; bloco do cabeçalho = PASSA
+PROVA LOCAL: 65 verificações OK, 0 falhas; bloco do cabeçalho = PASSA

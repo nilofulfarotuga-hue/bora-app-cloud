@@ -184,10 +184,12 @@ returns boolean language sql stable security definer set search_path = public, p
   select coalesce((select (value #>> '{}') = 'true' from public.platform_settings where key = 'feature_plano_casa'), false);
 $$;
 
+-- Só lê as definições do próprio bloco (plano_casa_*): nunca uma chave secreta de platform_settings.
 create or replace function public._plano_casa_int(p_key text, p_recurso integer)
 returns integer language plpgsql stable security definer set search_path = public, pg_temp as $$
 declare v integer;
 begin
+  if p_key is null or p_key not like 'plano\_casa\_%' then return p_recurso; end if;
   select (value #>> '{}')::integer into v from public.platform_settings where key = p_key;
   return coalesce(v, p_recurso);
 exception when others then return p_recurso;
@@ -582,8 +584,8 @@ begin
 end $$;
 
 -- 7) Permissões: só as funções novas -------------------------------------------------------------
-revoke all on function public._plano_casa_ligado() from public, anon;
-revoke all on function public._plano_casa_int(text, integer) from public, anon;
+revoke all on function public._plano_casa_ligado() from public, anon, authenticated;
+revoke all on function public._plano_casa_int(text, integer) from public, anon, authenticated;
 revoke all on function public._plano_casa_proxima(integer, date) from public, anon;
 revoke all on function public._plano_casa_avisar(uuid, text, text, text, text) from public, anon, authenticated;
 revoke all on function public._plano_casa_eventos(uuid, date, date) from public, anon, authenticated;

@@ -13,6 +13,8 @@ create or replace function auth.uid() returns uuid language sql stable as $$
 $$;
 grant usage on schema auth to anon, authenticated, service_role;
 grant usage on schema public to anon, authenticated, service_role;
+-- como em produção (pg_default_acl do postgres): funções novas dão EXECUTE a anon/authenticated/service_role
+alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;
 create table public.platform_settings (
   key text primary key, value jsonb, description text, category text,
   updated_at timestamptz default now(), updated_by uuid, is_secret boolean default false

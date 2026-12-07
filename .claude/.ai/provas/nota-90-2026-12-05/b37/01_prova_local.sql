@@ -33,6 +33,15 @@ select pg_temp.confere('RLS ligada nas três tabelas', count(*) = 3) from pg_cla
 select pg_temp.confere('anon sem acesso às tabelas', not has_table_privilege('anon', 'public.plano_casa_cabazes', 'select') and not has_table_privilege('anon', 'public.plano_casa_eventos', 'select'));
 select pg_temp.confere('anon não chama o calendário', not has_function_privilege('anon', 'public.plano_casa_calendario(integer)', 'execute'));
 select pg_temp.confere('cliente não chama o tick nem as internas', not has_function_privilege('authenticated', 'public.plano_casa_tick()', 'execute') and not has_function_privilege('authenticated', 'public._plano_casa_eventos(uuid, date, date)', 'execute') and not has_function_privilege('authenticated', 'public._plano_casa_resumo(date)', 'execute'));
+select pg_temp.confere('cliente e anon não chamam _plano_casa_int nem _plano_casa_ligado (mesmo com o default ACL de produção)', not has_function_privilege('authenticated', 'public._plano_casa_int(text, integer)', 'execute') and not has_function_privilege('anon', 'public._plano_casa_int(text, integer)', 'execute') and not has_function_privilege('authenticated', 'public._plano_casa_ligado()', 'execute') and not has_function_privilege('anon', 'public._plano_casa_ligado()', 'execute'));
+insert into public.platform_settings (key, value, is_secret) values ('b37_segredo_prova', '42'::jsonb, true);
+select pg_temp.confere('_plano_casa_int não lê chaves fora de plano_casa_* (segredo devolve o recurso)', public._plano_casa_int('b37_segredo_prova', -1) = -1 and public._plano_casa_int(null, -1) = -1 and public._plano_casa_int('plano_casa_max_cabazes', -1) = 2);
+delete from public.platform_settings where key = 'b37_segredo_prova';
+set role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', false);
+select pg_temp.recusa('cliente com sessão não chama _plano_casa_int', 'select public._plano_casa_int(''plano_casa_max_cabazes'', -1)', 'permission denied');
+reset role;
+select set_config('request.jwt.claims', '', false);
 select pg_temp.confere('tick desligado não faz nada', public.plano_casa_tick() = '{"ligado": false}'::jsonb);
 
 \echo == dados de teste: cliente A (3 pedidos entregues, 1 a caminho), cliente B, farmácia ==
@@ -150,7 +159,10 @@ select pg_temp.confere('próxima entrega passa para daqui a 6 dias e limpa a con
 select pg_temp.confere('resumo: 1 cliente avisado', public._plano_casa_resumo((select d + 8 from hoje)) = 1);
 select pg_temp.confere('resumo outra vez: ninguém (uma vez por semana)', public._plano_casa_resumo((select d + 8 from hoje)) = 0);
 select pg_temp.confere('resumo conta a limpeza e os cabazes da semana', count(*) = 1) from public.avisos_enviados where kind = 'plano_casa_resumo' and related_id = (select (d + 8)::text from hoje) and body = 'Esta semana: 1 limpeza, 2 cabazes. Toque para ver o calendário.';
-select pg_temp.confere('resumo com farmácia (semana de d+1)', public._plano_casa_resumo((select d + 1 from hoje)) >= 0 and (select count(*) from public.avisos_enviados where kind = 'plano_casa_resumo' and related_id = (select (d + 1)::text from hoje) and body = 'Esta semana: 2 limpezas, 2 cabazes, 1 lembrete da farmácia. Toque para ver o calendário.') = 1);
+-- (o resumo corre numa instrução à parte: o count da mesma instrução não vê o que a função acabou de gravar;
+--  só passava ao domingo depois das 19h, quando o tick já o tinha mandado)
+select pg_temp.confere('resumo da semana de d+1 corre (0 se o tick de domingo já o mandou)', public._plano_casa_resumo((select d + 1 from hoje)) >= 0);
+select pg_temp.confere('resumo com farmácia (semana de d+1)', (select count(*) from public.avisos_enviados where kind = 'plano_casa_resumo' and related_id = (select (d + 1)::text from hoje) and body = 'Esta semana: 2 limpezas, 2 cabazes, 1 lembrete da farmácia. Toque para ver o calendário.') = 1);
 set role authenticated;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', false);
 select pg_temp.confere('desligar o resumo', public.plano_casa_resumo_definir(false) = false);

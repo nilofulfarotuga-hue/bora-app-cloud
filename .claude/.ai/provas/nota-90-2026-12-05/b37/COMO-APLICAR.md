@@ -8,13 +8,18 @@ confirmado vai para o carrinho pelo "Pedir de novo" de sempre e o cliente paga n
 
 | Ficheiro | md5 | sha256 |
 |---|---|---|
-| `supabase/migrations/PROPOSTA_20261206_nota90_b37_plano_casa.sql` | `4a467c97b041f984223fb4daac87a60b` | `1cbb5c628c186d98cbfa2207b632f4b21b6a148168c1ff58f89a159c3b8cdba4` |
+| `supabase/migrations/PROPOSTA_20261206_nota90_b37_plano_casa.sql` | `1d4dbdd87c2a94a2d01646bc2891d0e2` | `1b8bd33a1cf6e71ea84199b52daa136c76febf2c8b488f428657dcf0c0f3458e` |
 
 - Aplicar com `apply_migration` (nome sugerido `nota90_b37_plano_casa`). Idempotente: aplicar duas vezes
   dá o mesmo (provado). Só `insert ... on conflict do nothing`, `create table/index if not exists`,
   `create or replace function` (só funções NOVAS `plano_casa_*` / `_plano_casa_*`; a 06/12 não existe
   nenhuma: `select count(*) from pg_proc where proname like '%plano_casa%'` = 0), políticas e o cron
   dentro de `DO $$ ... if not exists`, e `revoke` só sobre as três tabelas novas e as funções novas.
+- Revisão de 07/12 (segurança): `_plano_casa_int` e `_plano_casa_ligado` são SECURITY DEFINER e em
+  produção o default ACL do postgres dá EXECUTE a `authenticated` em toda a função nova. Por isso as duas
+  levam agora `revoke ... from public, anon, authenticated` (só as chamam as outras funções do bloco, que
+  correm como dono) e `_plano_casa_int` só lê chaves `plano_casa_*` (qualquer outra devolve o recurso):
+  um cliente com sessão já não consegue ler definições secretas de `platform_settings` por ela.
   O script de prova recusa a proposta se ela tiver a palavra DROP.
 - Lê (não escreve) `orders` (só o pedido antigo do próprio cliente), `cleaning_bookings`,
   `cleaning_plans`, `farmacia_lembretes`, `restaurants`. Escreve só nas três tabelas novas.
@@ -26,7 +31,7 @@ confirmado vai para o carrinho pelo "Pedir de novo" de sempre e o cliente paga n
   `supabase/migrations/` e correr `get_advisors` (as três tabelas nascem com RLS ligada).
   O bloco de prova só LÊ um pedido entregue que já existe; escreve (e desfaz) uma linha em
   `cleaning_plans` (sem gatilhos), uma em `farmacia_lembretes` e o cabaz.
-- Prova local (Postgres 16 de deitar fora): `prova_local_saida.txt` — **61 verificações OK**, bloco do
+- Prova local (Postgres 16 de deitar fora): `prova_local_saida.txt` — **65 verificações OK** (a base local reproduz o default ACL de produção; prova que o cliente leva `permission denied` em `_plano_casa_int` e que uma chave secreta devolve o recurso), bloco do
   cabeçalho = PASSA, aplicar 2 vezes igual, reverter limpo. Correr outra vez:
   `PGHOST=<socket> PGPORT=<porta> PGUSER=postgres ./02_correr_prova_local.sh`.
 

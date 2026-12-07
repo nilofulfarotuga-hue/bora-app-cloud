@@ -1,0 +1,22 @@
+{
+ "\"A caminho de casa\" está desligado neste momento.": "\"Heading home\" is turned off right now.",
+ "A caminho de casa": "Heading home",
+ "Desligado. Voltas a receber os pedidos pela ordem normal.": "Turned off. You'll get orders in the normal order again.",
+ "Destino trocado. Continuas a caminho de casa.": "Destination changed. You're still heading home.",
+ "Escreve a morada para onde vais.": "Type the address you're heading to.",
+ "Hoje ainda podes usar {0} de {1} vezes.": "You can still use it {0} of {1} times today.",
+ "Ligado até às {0} (faltam {1} min).": "On until {0} ({1} min left).",
+ "Ligado! Recebes primeiro os pedidos nesse sentido.": "On! You'll get orders going that way first.",
+ "Ligado.": "On.",
+ "Ligar por {0} min": "Turn on for {0} min",
+ "Já usaste as {0} vezes de hoje. Amanhã há mais.": "You've used all {0} times today. More tomorrow.",
+ "Marca para onde vais e recebes primeiro os pedidos nesse sentido. Os outros pedidos continuam a chegar como sempre.": "Set where you're heading and you'll get orders going that way first. Other orders keep coming as usual.",
+ "Morada de casa ou outro sítio": "Home address or another place",
+ "Não encontrámos esse destino. Escreve a morada de outra forma.": "We couldn't find that destination. Try typing the address differently.",
+ "Não foi possível guardar agora. Tenta outra vez.": "Couldn't save right now. Try again.",
+ "Não foi possível ler o teu estado agora. Tenta outra vez daqui a pouco.": "Couldn't load your status right now. Try again in a moment.",
+ "O teu destino": "Your destination",
+ "Só estafetas aprovados podem usar isto.": "Only approved couriers can use this.",
+ "Usar o último destino: {0}": "Use the last destination: {0}",
+ "sem nome": "unnamed"
+}

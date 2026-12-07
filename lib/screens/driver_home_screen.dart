@@ -67,6 +67,7 @@ import '../widgets/ganho_de_hoje_card.dart';
 import '../widgets/oferta_resumo_estafeta.dart';
 import '../widgets/entrega_marcada_estafeta.dart';
 import 'driver/mapa_procura_estafeta_screen.dart' show BotaoMapaProcuraEstafeta;
+import 'driver/caminho_casa_screen.dart' show BotaoCaminhoCasa;
 import '../widgets/trocar_de_papel.dart';
 import '../widgets/driver_fiscal_card.dart';
 import '../widgets/estafeta_documentos_em_falta.dart';
@@ -1576,6 +1577,10 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                       // Mapa simples de procura (adendo 4 · item 10, 29/10/2026):
                       // só leitura; some com o interruptor desligado.
                       const BotaoMapaProcuraEstafeta(),
+                      // nota-90 B25 (06/12/2026): "A caminho de casa" — o estafeta
+                      // marca o destino e recebe primeiro os pedidos nesse
+                      // sentido. Some com feature_caminho_casa desligado.
+                      const BotaoCaminhoCasa(),
                     ],
                   ),
                 ),

@@ -127,6 +127,11 @@ class InterruptoresApp {
   // app" no separador Conta e escolha gravada na conta). Nasce DESLIGADO:
   // sem resposta do servidor a linha não aparece.
   static const estafetaIngles = 'feature_estafeta_ingles';
+  // nota-90 B25 (06/12/2026): "A caminho de casa" na app do estafeta (marca o
+  // destino e recebe primeiro os pedidos nesse sentido). Mexe no despacho, por
+  // isso nasce DESLIGADO: sem resposta do servidor o atalho não aparece, e o
+  // servidor também recusa e ignora o destino enquanto estiver desligado.
+  static const caminhoCasa = 'feature_caminho_casa';
   // nota-90 B41 (06/12/2026): painel admin com o menu por tarefas (Hoje,
   // Pedidos, Pessoas, Lojas, Dinheiro, Marketing, Robôs, Definições) e o ecrã
   // "Hoje". Nasce DESLIGADO: sem resposta do servidor o menu fica o de sempre.
@@ -176,6 +181,7 @@ class InterruptoresApp {
     inicioVivoParaTi: true,
     applePay: false,
     estafetaIngles: false,
+    caminhoCasa: false,
     menuTarefasAdmin: false,
   };
 

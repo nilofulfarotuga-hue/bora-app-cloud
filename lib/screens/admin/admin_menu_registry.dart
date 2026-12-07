@@ -185,6 +185,7 @@ import 'admin_alergenos_screen.dart';
 import 'admin_relatorio_semanal_screen.dart';
 import 'admin_cartao_fidelidade_screen.dart';
 import 'admin_caminho_casa_screen.dart';
+import 'admin_pedidos_a_espera_screen.dart';
 
 /// Registo ÚNICO do menu do painel admin (PT-BR).
 ///
@@ -859,6 +860,17 @@ List<AdminMenuSection> adminMenuSections() => [
       color: Colors.green,
       builder: () => const AdminCaminhoCasaScreen(),
       keywords: const ['caminho', 'casa', 'destino', 'estafeta', 'entregador', 'despacho', 'sentido', 'preferencia', 'voltar'],
+      badge: 'novo',
+    ),
+    // 06/12/2026 (nota-90 B26): pedidos à espera do estafeta ("Fico com este").
+    AdminMenuItem(
+      id: 'entregas_pedidos_a_espera',
+      title: 'Pedidos à espera (estafeta)',
+      subtitle: 'Lista de pedidos procurando entregador que o estafeta vê e pega ("Fico com este"): ver quem pegou e quem chegou tarde, ligar e desligar, raio em km, exportar CSV',
+      icon: Icons.pending_actions_outlined,
+      color: Colors.green,
+      builder: () => const AdminPedidosAEsperaScreen(),
+      keywords: const ['pedidos', 'espera', 'fico', 'estafeta', 'entregador', 'pegar', 'despacho', 'raio', 'trinco', 'lista'],
       badge: 'novo',
     ),
     ],

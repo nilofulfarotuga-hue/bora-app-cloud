@@ -508,6 +508,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'The booking was already at that time.',
   'A seguir escolhes como pagas: dinheiro ao motorista, cartão ou MB Way.':
       'Next you choose how to pay: cash to the driver, card or MB Way.',
+  'A ser oferecido a outro estafeta. Se ninguém aceitar, fica livre daqui a {0} s.':
+      'Being offered to another courier. If nobody accepts, it becomes free in {0} s.',
   'A sessão de recuperação expirou. Peça uma nova ligação.':
       'The recovery session has expired. Please request a new link.',
   'A sua candidatura não foi aprovada. Contacte o suporte para mais informações.':
@@ -944,6 +946,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Don\'t have an account yet?',
   'Ainda não temos a posição do carro. Tenta daqui a um minuto.':
       'We do not have the position of the car yet. Try again in a minute.',
+  'Ainda não temos a tua localização. Liga o GPS e tenta outra vez.':
+      'We don\'t have your location yet. Turn on GPS and try again.',
   'Ainda não tens NIF guardado.':
       'You don\'t have a tax number saved yet.',
   'Ainda não tens cartões guardados':
@@ -2054,6 +2058,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Confirm after checking the work. If something is not right, ask for it to be redone.',
   'Confirma na app MB WAY':
       'Confirm in the MB WAY app',
+  'Confirma o NIF e a atividade aberta nas Finanças em A minha conta.':
+      'Confirm your tax number (NIF) and open activity with the Tax Authority in My account.',
   'Confirma o pagamento':
       'Confirm the payment',
   'Confirma o pagamento na app MB WAY.':
@@ -3616,10 +3622,16 @@ const Map<String, String> kStringsEn = <String, String>{
       'This order has not been paid by {0} yet.',
   'Este pedido de aprovação já foi respondido.':
       'This approval request has already been answered.',
+  'Este pedido está a ser oferecido a outro estafeta. Tenta daqui a {0} s.':
+      'This order is being offered to another courier. Try again in {0} s.',
   'Este pedido foi cancelado.':
       'This order was cancelled.',
+  'Este pedido já está longe demais de ti.':
+      'This order is now too far from you.',
   'Este pedido já não estava à espera de pagamento, por isso o MB WAY não foi pedido outra vez.':
       'This order was no longer waiting for payment, so MB WAY was not requested again.',
+  'Este pedido já não existe. A lista foi atualizada.':
+      'This order no longer exists. The list has been updated.',
   'Este pedido já não pode ser cancelado.':
       'This order can no longer be cancelled.',
   'Este pedido já recebeu todos os orçamentos.':
@@ -3630,10 +3642,14 @@ const Map<String, String> kStringsEn = <String, String>{
       'This order has already finished.',
   'Este pedido não está atribuído a ti.':
       'This order is not assigned to you.',
+  'Este pedido não está disponível para ti.':
+      'This order is not available to you.',
   'Este pedido não é teu ou já não podes mexer nele.':
       'This request is not yours or you can no longer change it.',
   'Este pedido requer um veículo do tipo carro.':
       'This order requires a car.',
+  'Este pedido precisa de carro.':
+      'This order needs a car.',
   'Este pedido tem artigos para maiores de 18: terás de mostrar documento de identificação ao estafeta.':
       'This order has 18+ items: you will need to show an ID to the courier.',
   'Este pedido tem tabaco ou bebidas alcoólicas. Pede o documento de identificação ao cliente antes de entregar.':
@@ -4044,6 +4060,10 @@ const Map<String, String> kStringsEn = <String, String>{
       'Keep an eye on your phone: if the price at the shop is different, the courier will ask for your approval and you will have 3 minutes to answer.',
   'Fica guardada no separador Reservas, em baixo.':
       'It is kept in the Reservations tab, at the bottom.',
+  'Fica online para ficares com pedidos.':
+      'Go online to take orders.',
+  'Fica online para ver os pedidos à espera perto de ti.':
+      'Go online to see waiting orders near you.',
   'Fica para a Bora (entregas no acerto)':
       'Bora\'s share (you hand it over in the settlement)',
   'Fica para ti':
@@ -4064,6 +4084,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'You keep',
   'Ficaste desligado':
       'You were disconnected',
+  'Fico com este':
+      'I\'ll take it',
   'Fila de espera':
       'Waiting list',
   'Fila de espera e avisos':
@@ -4688,6 +4710,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'You already have the maximum photos of this type.',
   'Já tens outro trabalho marcado a essa hora.':
       'You already have another job booked at that time.',
+  'Já tens pedidos que chegue. Acaba uma entrega primeiro.':
+      'You already have enough orders. Finish a delivery first.',
   'Já tens um pedido MB Way à espera. Aprova-o na app MB Way.':
       'You already have an MB Way request waiting. Approve it in the MB Way app.',
   'Já tens um pedido em grupo aberto em {0}. Fecha-o ou cancela-o primeiro.':
@@ -5838,6 +5862,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'We couldn\'t reach the server. Check your connection and try again.',
   'Não foi possível fazer o check-in. Tenta de novo.':
       'Could not check in. Please try again.',
+  'Não foi possível ficar com o pedido. Tenta outra vez.':
+      'Couldn\'t take the order. Try again.',
   'Não foi possível garantir a volta. A corrida não foi pedida — tenta outra vez.':
       'The return trip could not be secured. The ride was not requested — try again.',
   'Não foi possível gravar a aceitação. Verifica a ligação e tenta outra vez.':
@@ -5914,6 +5940,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Couldn\'t load your status right now. Try again in a moment.',
   'Não foi possível ler os dados fiscais. Verifica a ligação e tenta de novo.':
       'Couldn\'t read the tax details. Check your connection and try again.',
+  'Não foi possível ler os pedidos agora. Tenta outra vez daqui a pouco.':
+      'Couldn\'t load the orders right now. Try again in a moment.',
   'Não foi possível ler os teus dados. Tenta de novo.':
       'Couldn\'t read your details. Try again.',
   'Não foi possível ligar.':
@@ -6014,6 +6042,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Not available at this supermarket',
   'Não há pagamento por confirmar.':
       'There\'s no payment to confirm.',
+  'Não há pedidos à espera até {0} de ti. Estás em dia!':
+      'No waiting orders within {0} of you. You\'re all caught up!',
   'Não há: {0}.':
       'Not available: {0}.',
   'Não incluídos':
@@ -6798,6 +6828,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Scheduled orders are not available right now.',
   'Os pedidos marcados para mais tarde, com o aviso 30 minutos antes.':
       'Orders scheduled for later, with a reminder 30 minutes before.',
+  'Os pedidos à espera estão desligados neste momento.':
+      'Waiting orders are turned off right now.',
   'Os planos com cartão fazem-se na app do telemóvel.':
       'Card plans are set up in the phone app.',
   'Os pratos mais gostados':
@@ -6842,6 +6874,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Other',
   'Outro documento':
       'Other document',
+  'Outro estafeta ficou com este pedido primeiro.':
+      'Another courier took this order first.',
   'Outro motivo':
       'Another reason',
   'Outro motivo: {0}':
@@ -7368,6 +7402,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Order {0}',
   'Pedidos':
       'Orders',
+  'Pedidos a procurar estafeta até {0} de ti. Quem carregar primeiro fica com o pedido.':
+      'Orders looking for a courier within {0} of you. Whoever taps first gets the order.',
   'Pedidos agendados':
       'Scheduled orders',
   'Pedidos disponíveis':
@@ -7384,6 +7420,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Special requests: {0}',
   'Pedidos na fila':
       'Orders in the queue',
+  'Pedidos à espera':
+      'Waiting orders',
   'Pedimos o cancelamento do teu Favor. O suporte vai fechar o pedido.':
       'We have asked to cancel your errand. Support will close the order.',
   'Pedir a garantia':
@@ -9636,6 +9674,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'virtual assistant',
   'até {0} €':
       'up to €{0}',
+  'até à recolha':
+      'to pickup',
   'calculada no fim':
       'calculated at checkout',
   'cartão':
@@ -9646,6 +9686,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'about {0} min',
   'com {0}':
       'with {0}',
+  'com {0} de gorjeta':
+      'including {0} tip',
   'comissão {0}':
       'commission {0}',
   'comprovativo de atividade':
@@ -9658,6 +9700,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'rides',
   'das {0} às {1}{2}':
       'from {0} to {1}{2}',
+  'de entrega':
+      'delivery',
   'de manhã':
       'in the morning',
   'desde 12 €/h':
@@ -9770,6 +9814,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'unpaid',
   'por {0}':
       'via {0}',
+  'precisa de carro':
+      'needs a car',
   'profissionais':
       'professionals',
   'quarta':
@@ -10164,6 +10210,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'It\'s the name that goes on your dishes.',
   'É só uma estimativa — pagas o valor exato do talão.':
       'It is only an estimate — you pay the exact amount on the receipt.',
+  'É teu! O pedido já está na tua lista.':
+      'It\'s yours! The order is now in your list.',
   'É um presente':
       'It\'s a gift',
   'É um presente. Entrega a {0} e pede-lhe o código.':
@@ -10184,6 +10232,10 @@ const Map<String, String> kStringsEn = <String, String>{
       'Last 7 days',
   'Últimos 90 dias':
       'Last 90 days',
+  'à espera agora':
+      'waiting now',
+  'à espera há {0} min':
+      'waiting for {0} min',
   'à noite':
       'at night',
   'à quarta':

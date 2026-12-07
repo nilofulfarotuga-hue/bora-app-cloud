@@ -68,6 +68,7 @@ import '../widgets/oferta_resumo_estafeta.dart';
 import '../widgets/entrega_marcada_estafeta.dart';
 import 'driver/mapa_procura_estafeta_screen.dart' show BotaoMapaProcuraEstafeta;
 import 'driver/caminho_casa_screen.dart' show BotaoCaminhoCasa;
+import 'driver/pedidos_a_espera_screen.dart' show BotaoPedidosAEspera;
 import '../widgets/trocar_de_papel.dart';
 import '../widgets/driver_fiscal_card.dart';
 import '../widgets/estafeta_documentos_em_falta.dart';
@@ -1581,6 +1582,13 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                       // marca o destino e recebe primeiro os pedidos nesse
                       // sentido. Some com feature_caminho_casa desligado.
                       const BotaoCaminhoCasa(),
+                      // nota-90 B26 (06/12/2026): pedidos perto à procura de
+                      // estafeta e "Fico com este" (servidor com trinco). Some
+                      // com feature_pedidos_a_espera desligado. Depois de ficar,
+                      // recarrega os pedidos para o novo aparecer já.
+                      BotaoPedidosAEspera(
+                        aoFicar: (_) => orderStore.loadOrders(force: true),
+                      ),
                     ],
                   ),
                 ),

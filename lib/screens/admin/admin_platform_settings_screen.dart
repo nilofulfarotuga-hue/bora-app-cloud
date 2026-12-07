@@ -1373,6 +1373,7 @@ const Set<String> kInterruptoresApp = <String>{
   'feature_apple_pay', // 06/12/2026 (nota-90 b1): Apple Pay na folha do cartão (iPhone)
   'feature_estafeta_ingles', // 06/12/2026 (nota-90 B24): app do estafeta em inglês
   'feature_caminho_casa', // 06/12/2026 (nota-90 B25): "A caminho de casa" do estafeta
+  'feature_pedidos_a_espera', // 06/12/2026 (nota-90 B26): "Pedidos à espera" do estafeta
   'feature_admin_menu_tarefas', // 06/12/2026 (nota-90 B41): menu do painel por tarefas + tela "Hoje"
 };
 

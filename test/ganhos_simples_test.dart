@@ -219,7 +219,7 @@ void main() {
   group('Bloco P — prioridade com tokens no despacho', () {
     test('mesma loja acima de tudo, depois prioridade, depois distância', () {
       final s = _ler(
-          'supabase/migrations/20261204181000_dispatch_prioridade_com_tokens.sql');
+          'supabase/migrations/20261204173123_dispatch_prioridade_com_tokens.sql');
       expect(s,
           contains('ORDER BY x.leva_mesma_loja DESC, x.d_prio DESC, x.km ASC NULLS LAST'));
       expect(s, contains('d.priority_until > now()'));

@@ -224,6 +224,19 @@ Deno.serve(async (req) => {
 
   const nifAvisado = nifFlagged ? await avisarNifDoTalao(supabase, orderId, nifCheck) : false
 
+  // v16 (07/12/2026, acerto-compra-mercado): o talão contra o pedido — comprado que não está no talão,
+  // linha do talão fora do pedido (substituição ou acrescentado?), sacos do talão vs app. Avisa o
+  // estafeta e grava em order_lifecycle_errors (public.talao_conferir_itens). Nunca falha a leitura.
+  let conferencia: unknown = null
+  if (looksLikeReceipt && parsed && Array.isArray(parsed.lines) && parsed.lines.length > 0) {
+    try {
+      const { data: cData, error: cErr } = await supabase.rpc('talao_conferir_itens', { p_order_id: orderId })
+      conferencia = cErr ? { error: cErr.message } : cData
+    } catch (e) {
+      console.error('[ocr-receipt] conferencia:', e)
+    }
+  }
+
   // v11 — PRECO VIVO: linhas parseadas -> motor de atualizacao de catalogo
   // (so nao-parceiros; guardas ±30%; auditoria; kill switch proprio na RPC).
   let priceLive: unknown = null
@@ -252,6 +265,7 @@ Deno.serve(async (req) => {
     nif: { ...nifCheck, avisado: nifAvisado },
     store_check: lojaCheck,
     lines_check: linhasCheck,
+    conferencia,
   })
 })
 
@@ -278,7 +292,7 @@ async function conferirLojaDoPedido(supabase: any, orderId: string, lida: string
   }
 }
 
-// ── Helpers ───────────────────────────────────────────────────────────────
+// ── Helpers ───────────────────────────────────────────────────────────────────────
 
 type ParsedLine = { name: string; qty: number; unit_price_cents: number }
 type ParsedReceipt = {

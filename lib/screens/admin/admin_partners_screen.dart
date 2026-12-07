@@ -10,6 +10,7 @@ import '../../widgets/admin/lojas_sem_telefone_aviso.dart';
 import '../../widgets/bora/bora_screen_app_bar.dart';
 import '../../services/admin_audit_service.dart';
 import '../../services/admin_export_service.dart';
+import '../../services/loja_colunas.dart';
 import '../../models/restaurant_model.dart';
 import '../../stores/restaurant_store.dart';
 import 'admin_partner_detail_screen.dart';
@@ -67,15 +68,25 @@ class _AdminPartnersScreenState extends State<AdminPartnersScreen> {
       _error = null;
     });
     try {
-      final data = await Supabase.instance.client
+      final sb = Supabase.instance.client;
+      final data = await sb
           .from('restaurants')
-          // 26/10 (adendo A5): a linha inteira — "aberta agora?" calcula-se
-          // daqui, para TODAS as lojas (pendentes e desligadas incluídas).
-          .select()
+          // 26/10 (adendo A5): "aberta agora?" calcula-se daqui, para TODAS as
+          // lojas (pendentes e desligadas incluídas).
+          // fecho-tudo-2026-12-07 C1: colunas escritas (nunca select()): o
+          // servidor fecha as colunas privadas e um select() inteiro falhava.
+          .select(LojaColunas.doModeloAgora(sb))
           .order('name');
+      // Telefone/WhatsApp (aviso "lojas sem telefone") vêm pela função
+      // guardada do admin, juntos a cada linha.
+      final privados = await LojaColunas.dadosPrivados(sb);
       if (mounted) {
         setState(() {
-          _restaurants = List<Map<String, dynamic>>.from(data);
+          _restaurants = [
+            for (final r in data)
+              LojaColunas.juntar(Map<String, dynamic>.from(r),
+                  privados[r['id']?.toString()]),
+          ];
           _loading = false;
         });
       }

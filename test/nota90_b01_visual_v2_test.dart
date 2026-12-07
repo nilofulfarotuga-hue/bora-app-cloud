@@ -1123,6 +1123,24 @@ void main() {
           isTrue,
           reason: 'os dois botões de destaque do carrinho são if/else');
       contagem.remove('cart_screen');
+      // A loja (07/12/2026, cara nova do cliente): na cara nova o "Ver
+      // carrinho" é o botão laranja; no v2 o laranja é o número do carrinho.
+      // São os dois ramos de um mesmo if (`caraNova`/`ehCaraNova`): no ecrã
+      // só aparece um. A foto da cara nova confere o único laranja no ecrã.
+      final loja = _ler('lib/screens/restaurant_menu_screen.dart');
+      expect(contagem['restaurant_menu_screen'], 2);
+      expect(
+          RegExp(r'caraNova\s*\?\s*BoraAccentButton\([\s\S]*?:\s*BoraPrimaryButton\(')
+              .hasMatch(loja),
+          isTrue,
+          reason: 'o botão laranja da loja só existe na cara nova');
+      expect(
+          RegExp(r'ehCaraNova\s*\?\s*context\.tema\.sobreBarraTopo\s*:\s*'
+                  r'context\.tema\.destaque\b')
+              .hasMatch(loja),
+          isTrue,
+          reason: 'o número laranja do carrinho só existe fora da cara nova');
+      contagem.remove('restaurant_menu_screen');
       for (final e in contagem.entries) {
         expect(e.value, lessThanOrEqualTo(1),
             reason: '${e.key} tem ${e.value} elementos de destaque laranja');

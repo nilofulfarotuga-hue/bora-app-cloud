@@ -512,6 +512,8 @@ void main() {
         InterruptoresApp.destaqueBora,
         // 06/12/2026 (nota-90 B41): menu do painel admin por tarefas.
         InterruptoresApp.menuTarefasAdmin,
+        // 07/12/2026 (fecho-tudo, bloco A): cara nova do cliente (nasce desligado).
+        InterruptoresApp.caraNovaCliente,
       };
       expect(kInterruptoresApp, doCodigo);
     });

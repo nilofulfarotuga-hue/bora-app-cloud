@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../models/order_model.dart';
 import '../models/restaurant_model.dart';
+import '../services/loja_colunas.dart';
 import '../stores/restaurant_store.dart';
 import '../l10n/tr.dart';
 
@@ -16,7 +17,8 @@ import '../l10n/tr.dart';
 /// da recolha liga-se à loja; depois só ao cliente.
 ///
 /// O número vem de `restaurants.phone` (senão `whatsapp`) pelo
-/// `restaurant_id` do pedido. Loja sem número: não há botão.
+/// `restaurant_id` do pedido, pela função guardada `loja_telefone_do_pedido`
+/// (fecho-tudo-2026-12-07). Loja sem número: não há botão.
 ///
 /// Correção do Danilo (06/12/2026, 18:13): SÓ lojas PARCEIRAS
 /// (`restaurants.is_partner = true`). Não-parceira (McDonald's, Continente…)
@@ -123,7 +125,7 @@ class _LojaContactoEstafetaState extends State<LojaContactoEstafeta> {
       _aplicar(_cache[id]);
       return;
     }
-    _buscar(id);
+    _buscar(id, o.id);
   }
 
   void _aplicar(Map<String, dynamic>? r) {
@@ -131,15 +133,24 @@ class _LojaContactoEstafetaState extends State<LojaContactoEstafeta> {
     _tel = LojaContactoEstafeta.telefoneDaLinha(r);
   }
 
-  Future<void> _buscar(String id) async {
+  Future<void> _buscar(String id, String orderId) async {
     Map<String, dynamic>? r;
     try {
-      r = await Supabase.instance.client
+      // fecho-tudo-2026-12-07 C1: o telefone da loja já não se lê direto da
+      // tabela; vem da função guardada, só para quem participa no pedido.
+      final sb = Supabase.instance.client;
+      final linha = await sb
           .from('restaurants')
-          .select('phone, whatsapp, is_partner')
+          .select('is_partner')
           .eq('id', id)
           .maybeSingle()
           .timeout(const Duration(seconds: 10));
+      if (linha != null) {
+        final tel = linha['is_partner'] == true
+            ? await LojaColunas.telefoneDoPedido(sb, orderId)
+            : null;
+        r = {'is_partner': linha['is_partner'], 'phone': tel};
+      }
       _cache[id] = r;
     } catch (e) {
       debugPrint('[loja_contacto] $e');

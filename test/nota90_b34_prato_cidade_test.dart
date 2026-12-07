@@ -97,9 +97,14 @@ void main() {
 
     test('o Favor sai preenchido: compra ao balcão, estimativa e coordenadas', () {
       final p = prefillPratoCidade(lerDestinoPratoCidade(destinoDoServidor)!);
-      expect(p.description, contains('Ir ao O Cozido buscar cozido à portuguesa'));
-      expect(p.description, contains('pagar ao balcão'));
-      expect(p.description, contains('confirmar o preço real'));
+      // Revisão b34 (07/12/2026): igual ao texto do servidor (prato_cidade.ts)
+      // e sem prometer uma confirmação que o tecto do Favor nem sempre faz.
+      expect(
+          p.description,
+          'Buscar cozido à portuguesa em O Cozido. Pagar ao balcão; se o '
+          'preço passar do combinado, pedir-me aprovação.');
+      expect(p.description, contains('Pagar ao balcão'));
+      expect(p.description, isNot(contains('confirmar o preço real')));
       expect(p.location, 'O Cozido, Rua A 3, Guarda');
       expect(p.hasPurchase, isTrue);
       expect(p.estimatedCents, 1450);
@@ -136,6 +141,9 @@ void main() {
       expect(find.text('Desligado'), findsOneWidget);
       expect(find.textContaining('2 = 12,50 €'), findsOneWidget);
       expect(find.text('Ligação automática ao restaurante: fora'), findsOneWidget);
+      // Revisão b34: o painel explica que a aprovação só vem acima do teto.
+      expect(find.textContaining('o preço real passar do combinado (teto da compra)'), findsOneWidget);
+      expect(find.textContaining('Dentro do teto paga sem pedir'), findsOneWidget);
       expect(find.textContaining('14,50 € · Tasca do Teste · ativo'), findsOneWidget);
       expect(find.textContaining('06/12 13:00 · Tasca do Teste / Casa Dois · ~14,50 € (referência do restaurante)'),
           findsOneWidget);

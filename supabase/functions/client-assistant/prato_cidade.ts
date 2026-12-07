@@ -2,9 +2,9 @@
 //
 // O cliente pede um prato que nenhuma loja do Bora tem (caso da Bruna, cozido à portuguesa, 20/11):
 // o Amigo Bora procura na cidade quem o faz (places-proxy, pesquisa de texto da Google), diz um preço
-// APROXIMADO e abre um Favor já preenchido para o estafeta ir buscar e pagar ao balcão. O preço real
-// confirma-se antes de comprar pelo fluxo de aprovação do Favor que já existe (tecto da compra,
-// favor_aprovacoes, 3 minutos para o cliente aprovar). Nada aqui cobra, paga ou calcula taxas: a
+// APROXIMADO e abre um Favor já preenchido para o estafeta ir buscar e pagar ao balcão. Se o preço real
+// passar do combinado (tecto da compra), o fluxo de aprovação do Favor que já existe pede ao cliente
+// (favor_aprovacoes, 3 minutos para aprovar); dentro do tecto o estafeta paga sem pedir. Nada aqui cobra, paga ou calcula taxas: a
 // estimativa só pré-preenche o campo "quanto custa mais ou menos" do Favor, que o cliente pode mudar.
 //
 // Lógica pura (testes em prato_cidade_test.ts). Interruptor: platform_settings.feature_prato_da_cidade
@@ -103,6 +103,20 @@ export function filtrarLugares(lugares: LugarCidade[], max = 3): LugarCidade[] {
   return bons.sort((a, b) => aberto(b) - aberto(a) || peso(b) - peso(a)).slice(0, Math.max(1, Math.min(5, max)));
 }
 
+/**
+ * O restaurante que leva o botão "Pedir a: …": o primeiro que não está fechado agora. Os resultados
+ * já vêm com os abertos primeiro, por isso, se o primeiro está fechado agora, estão todos e não há
+ * botão (revisão b34, 07/12/2026: nunca abrir um Favor para um restaurante fechado).
+ */
+export function lugarDoBotao(lugares: LugarCidade[]): LugarCidade | null {
+  return lugares.find((l) => l.aberto_agora !== false) ?? null;
+}
+
+/** Rótulo do botão (sem "ao"/"à": o nome do restaurante pode ser masculino ou feminino). */
+export function rotuloPratoCidade(nome: string): string {
+  return `Pedir a: ${campo(nome, 60)}`.slice(0, 40);
+}
+
 function arredondar50(c: number): number {
   return Math.max(50, Math.round(c / 50) * 50);
 }
@@ -174,9 +188,29 @@ export function lerDestinoPratoCidade(destino: unknown): DestinoPrato | null {
   return { prato, restaurante, morada: p[2].trim(), lat: n(p[3]), lng: n(p[4]), cents: Number.isFinite(cents) && cents > 0 ? Math.round(cents) : 0 };
 }
 
-/** O que o estafeta lê no Favor (PT-PT). Igual ao texto da app. */
-export function descricaoFavorPrato(prato: string, restaurante: string): string {
-  return `Ir ao ${campo(restaurante, 60)} buscar ${campo(prato, 60)} e pagar ao balcão. Antes de pagar, confirmar o preço real comigo na app.`;
+// Partes fixas do texto do Favor (iguais ao texto da app, lib/screens/client/assistant/assistant_acoes.dart).
+// Revisão b34 (07/12/2026): a aprovação do Favor só é pedida quando o preço real passa do combinado
+// (tecto da compra), por isso o texto diz isso e não promete uma confirmação que nem sempre acontece.
+const FAVOR_A = 'Buscar ';
+const FAVOR_B = ' em ';
+const FAVOR_C = '. Pagar ao balcão; se o preço passar do combinado, pedir-me aprovação.';
+
+/**
+ * O que o estafeta lê no Favor (PT-PT). Igual ao texto da app. Com [max], corta só os nomes
+ * (nunca o fim da frase, que é a parte que diz o que fazer com o preço).
+ */
+export function descricaoFavorPrato(prato: string, restaurante: string, max = 0): string {
+  let p = campo(prato, 60);
+  let r = campo(restaurante, 60);
+  const fixo = FAVOR_A.length + FAVOR_B.length + FAVOR_C.length;
+  if (max > 0 && fixo + p.length + r.length > max) {
+    const livre = Math.max(8, max - fixo);
+    const meio = Math.floor(livre / 2);
+    const rMax = Math.max(4, livre - Math.min(p.length, meio));
+    r = r.slice(0, rMax).trim();
+    p = p.slice(0, Math.max(4, livre - r.length)).trim();
+  }
+  return `${FAVOR_A}${p}${FAVOR_B}${r}${FAVOR_C}`;
 }
 
 /** Texto para a pesquisa da Google. */
@@ -193,7 +227,7 @@ export function acaoPratoParaApp(a: { tipo: string; rotulo: string; destino: str
   if (a.tipo !== ACAO_PEDIR_PRATO_CIDADE || suporta) return a;
   const d = lerDestinoPratoCidade(a.destino);
   if (!d) return a;
-  return { tipo: 'pedir_favor', rotulo: 'Pedir um Favor', destino: descricaoFavorPrato(d.prato, d.restaurante).slice(0, 120) };
+  return { tipo: 'pedir_favor', rotulo: 'Pedir um Favor', destino: descricaoFavorPrato(d.prato, d.restaurante, 120) };
 }
 
 export function eur(cents: number): string {
@@ -201,7 +235,9 @@ export function eur(cents: number): string {
 }
 
 /** O que a ferramenta devolve ao modelo (sem place_id nem coordenadas: não lhe servem). */
-export function paraModelo(prato: string, lugares: LugarCidade[], precos: PrecoAproximado[]): Record<string, unknown> {
+export function paraModelo(
+  prato: string, lugares: LugarCidade[], precos: PrecoAproximado[], comBotao = true,
+): Record<string, unknown> {
   if (!lugares.length) {
     return {
       encontrados: 0,
@@ -217,6 +253,8 @@ export function paraModelo(prato: string, lugares: LugarCidade[], precos: PrecoA
       nota_google: l.nota,
       preco_aproximado: `${eur(precos[i].min_cents)} a ${eur(precos[i].max_cents)}`,
     })),
-    nota: 'O botão para pedir ao PRIMEIRO restaurante já aparece sozinho por baixo da tua resposta. Diz em 1-2 frases: o restaurante, que o preço é APROXIMADO (o intervalo que veio aqui), que o estafeta vai lá buscar e paga ao balcão e que, antes de pagar, confirma contigo o preço real na app. Se o primeiro não estiver aberto agora, diz-o. Nunca prometas que o prato existe hoje: o restaurante é que confirma.',
+    nota: comBotao
+      ? 'O botão para pedir ao PRIMEIRO restaurante que não está fechado agora já aparece sozinho por baixo da tua resposta. Diz em 1-2 frases: o restaurante, que o preço é APROXIMADO (o intervalo que veio aqui), que o estafeta vai lá buscar e paga ao balcão e que, se o preço real passar do combinado, te pede aprovação na app antes de pagar. Se não se souber se está aberto agora, diz-o. Nunca prometas que o prato existe hoje: o restaurante é que confirma.'
+      : 'Estes restaurantes estão todos FECHADOS agora, por isso não há botão para pedir. Diz em 1-2 frases quem faz o prato e que está fechado agora, e sugere tentar mais tarde. Nunca prometas que o prato existe hoje.',
   };
 }

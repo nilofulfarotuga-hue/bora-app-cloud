@@ -1,4 +1,4 @@
 {
- "Ir ao {0} buscar {1} e pagar ao balcão. Antes de pagar, confirmar o preço real comigo na app.": "Go to {0}, pick up {1} and pay at the counter. Before paying, confirm the real price with me in the app.",
- "Preço aproximado: {0}. O estafeta confirma contigo o preço real antes de pagar.": "Approximate price: {0}. The courier confirms the real price with you before paying."
+ "Buscar {1} em {0}. Pagar ao balcão; se o preço passar do combinado, pedir-me aprovação.": "Pick up {1} at {0}. Pay at the counter; if the price goes over what was agreed, ask me for approval.",
+ "Preço aproximado: {0}. Se o preço real passar do combinado, o estafeta pede-te aprovação antes de pagar.": "Approximate price: {0}. If the real price goes over what was agreed, the courier asks for your approval before paying."
 }

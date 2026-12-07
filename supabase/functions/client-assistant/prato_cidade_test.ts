@@ -10,8 +10,10 @@ import {
   lerDestinoPratoCidade,
   type LugarCidade,
   lugarDe,
+  lugarDoBotao,
   paraModelo,
   precoAproximado,
+  rotuloPratoCidade,
   textoPesquisaPrato,
 } from './prato_cidade.ts';
 
@@ -89,16 +91,18 @@ Deno.test('app antiga recebe o Favor normal já escrito; app nova recebe a açã
   assertEquals(acaoPratoParaApp(a, true), a);
   const velha = acaoPratoParaApp(a, false);
   assertEquals(velha.tipo, 'pedir_favor');
-  assertStringIncludes(velha.destino!, 'Ir ao O Cozido buscar cozido');
+  assertStringIncludes(velha.destino!, 'Buscar cozido em O Cozido');
   assert(velha.destino!.length <= 120);
   const outra = { tipo: 'abrir_loja', rotulo: 'x', destino: 'r1' };
   assertEquals(acaoPratoParaApp(outra, false), outra);
 });
 
-Deno.test('textos: Favor diz pagar ao balcão e confirmar o preço; pesquisa é na Guarda', () => {
+Deno.test('textos: Favor diz pagar ao balcão e pedir aprovação acima do combinado; pesquisa é na Guarda', () => {
   const t = descricaoFavorPrato('cozido à portuguesa', 'O Cozido');
-  assertStringIncludes(t, 'pagar ao balcão');
-  assertStringIncludes(t, 'confirmar o preço real');
+  assertStringIncludes(t, 'Pagar ao balcão');
+  assertStringIncludes(t, 'se o preço passar do combinado, pedir-me aprovação');
+  // Revisão b34: não promete uma confirmação que o tecto do Favor nem sempre faz.
+  assert(!t.includes('confirmar o preço real'));
   assertEquals(textoPesquisaPrato('cozido à portuguesa'), 'cozido à portuguesa restaurante Guarda');
 });
 
@@ -115,4 +119,39 @@ Deno.test('lugarDe defende-se de lixo e o modelo recebe intervalo, nunca id nem 
   assert(!s.includes('40.53'));
   assertStringIncludes(s, '10,50 € a 16,50 €');
   assertEquals((paraModelo('x', [], []) as { encontrados: number }).encontrados, 0);
+});
+
+// Revisão b34 (07/12/2026) ─────────────────────────────────────────────────────
+
+Deno.test('fechado agora: o botão vai para o primeiro que não está fechado; todos fechados = sem botão', () => {
+  const fechados = [
+    lugar({ place_id: 'a', nome: 'Tasca A', aberto_agora: false }),
+    lugar({ place_id: 'b', nome: 'Tasca B', aberto_agora: false, nota: 4.9 }),
+  ];
+  const r = filtrarLugares(fechados, 3);
+  assertEquals(r.length, 2);
+  assertEquals(lugarDoBotao(r), null);
+  const semBotao = JSON.stringify(paraModelo('cozido', r, r.map(() => precoAproximado('cozido', null, [])), false));
+  assertStringIncludes(semBotao, 'FECHADOS agora');
+  assert(!semBotao.includes('já aparece sozinho'));
+  const mistos = filtrarLugares([...fechados, lugar({ place_id: 'c', nome: 'Sem Horário', aberto_agora: null })], 3);
+  assertEquals(lugarDoBotao(mistos)?.place_id, 'c');
+  assertEquals(lugarDoBotao([]), null);
+});
+
+Deno.test('app antiga: o fim do Favor nunca fica cortado, só os nomes encurtam', () => {
+  const longo = { tipo: ACAO_PEDIR_PRATO_CIDADE, rotulo: 'x', destino: destinoPratoCidade('cozido à portuguesa com enchidos da serra', lugar({ place_id: 'p', nome: 'Restaurante O Pastor da Serra da Estrela' }), 1300) };
+  const d = acaoPratoParaApp(longo, false).destino!;
+  assert(d.length <= 120, `tem ${d.length}`);
+  assert(d.endsWith('pedir-me aprovação.'), d);
+  assert(d.startsWith('Buscar cozido'), d);
+  assertStringIncludes(d, ' em Restaurante O');
+  const curto = acaoPratoParaApp({ ...longo, destino: destinoPratoCidade('cozido à portuguesa', lugar({ place_id: 'q', nome: 'Restaurante O Pastor' }), 1300) }, false).destino!;
+  assertEquals(curto, 'Buscar cozido à portuguesa em Restaurante O Pastor. Pagar ao balcão; se o preço passar do combinado, pedir-me aprovação.');
+});
+
+Deno.test('rótulo do botão serve para nomes masculinos e femininos', () => {
+  assertEquals(rotuloPratoCidade('Taberna da Sé'), 'Pedir a: Taberna da Sé');
+  assert(!rotuloPratoCidade('Casa do Cozido').includes('Pedir ao'));
+  assert(rotuloPratoCidade('Restaurante Com Um Nome Muito Comprido Mesmo').length <= 40);
 });

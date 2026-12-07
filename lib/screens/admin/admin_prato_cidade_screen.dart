@@ -13,8 +13,8 @@
 //     (tabela prato_cidade_referencias, RLS is_admin());
 //   - VÊ cada pesquisa do Amigo (tabela prato_cidade_pesquisas) e EXPORTA em CSV.
 // Nada disto muda valor cobrado ou pago: o preço aproximado só preenche a
-// estimativa do Favor, e o estafeta confirma o preço real com o cliente antes
-// de pagar.
+// estimativa do Favor; se o preço real passar do combinado (teto da compra),
+// o estafeta pede aprovação ao cliente antes de pagar.
 
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -504,7 +504,8 @@ class _AdminPratoCidadeScreenState extends State<AdminPratoCidadeScreen> {
                   'Quando o cliente pede ao Amigo Bora um prato que nenhuma loja do Bora tem '
                   '(ex.: cozido à portuguesa), o Amigo procura na Guarda o restaurante que faz, '
                   'diz o preço aproximado e abre um Favor já preenchido. O entregador vai buscar, '
-                  'paga no balcão e confirma o preço real com o cliente antes de pagar. '
+                  'paga no balcão e, se o preço real passar do combinado (teto da compra), pede aprovação '
+                  'ao cliente no app antes de pagar. Dentro do teto paga sem pedir. '
                   'Não muda nenhum valor cobrado ou pago.',
                   style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
                 ),
@@ -553,8 +554,8 @@ class _AdminPratoCidadeScreenState extends State<AdminPratoCidadeScreen> {
               title: Text('Ligação automática ao restaurante: fora'),
               subtitle: Text(
                   'O atendente de voz da VPS só atende ligações; não liga para fora, e a VPS não '
-                  'tem folga para isso. O preço real é confirmado pelo entregador no balcão, com a '
-                  'aprovação do cliente no app.'),
+                  'tem folga para isso. O entregador vê o preço real no balcão e, se passar do '
+                  'combinado (teto da compra), pede aprovação ao cliente no app.'),
             ),
           ),
           if (_erro != null)

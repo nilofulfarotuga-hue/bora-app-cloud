@@ -55,6 +55,24 @@ async function obterChave(): Promise<string> {
   return chaveGoogle;
 }
 
+// ── interruptor do prato da cidade (nota-90 B34, revisão 07/12/2026) ─────────
+// A pesquisa de texto da Google é das chamadas mais caras: procurar_prato só responde com
+// platform_settings.feature_prato_da_cidade = true (sem a definição = desligado). Cache de 60 s.
+let pratoLigado: { ate: number; valor: boolean } | null = null;
+
+async function pratoDaCidadeLigado(): Promise<boolean> {
+  if (pratoLigado && pratoLigado.ate > Date.now()) return pratoLigado.valor;
+  const admin = createClient(Deno.env.get("SUPABASE_URL")!, secretKey()!);
+  const { data, error } = await admin
+    .from("platform_settings")
+    .select("value")
+    .eq("key", "feature_prato_da_cidade")
+    .maybeSingle();
+  const valor = !error && data?.value === true;
+  pratoLigado = { ate: Date.now() + 60_000, valor };
+  return valor;
+}
+
 // ── rate limit simples (por isolate) ─────────────────────────────────────────
 const janelas = new Map<string, { inicio: number; contagem: number }>();
 const LIMITE_POR_MINUTO = 40;
@@ -272,6 +290,9 @@ Deno.serve(async (req: Request) => {
     if (acao === "procurar_prato") {
       const texto = String(body.texto ?? "").trim().slice(0, 120);
       if (texto.length < 3) return responder({ lugares: [] });
+      if (!(await pratoDaCidadeLigado())) {
+        return responder({ lugares: [], desligado: true });
+      }
       const chaveCache = `p|${texto.toLowerCase()}`;
       const emCache = doCache(chaveCache);
       if (emCache) return responder(emCache);

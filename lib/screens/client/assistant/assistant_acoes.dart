@@ -41,7 +41,7 @@ import 'assistant_encher_carrinho.dart';
 /// estimativa = preço aproximado, local = restaurante com as coordenadas).
 ErrandPrefill prefillPratoCidade(PratoCidadeDestino pc) => ErrandPrefill(
       description:
-          'Ir ao {0} buscar {1} e pagar ao balcão. Antes de pagar, confirmar o preço real comigo na app.'
+          'Buscar {1} em {0}. Pagar ao balcão; se o preço passar do combinado, pedir-me aprovação.'
               .trArgs([pc.restaurante, pc.prato]),
       location: pc.local,
       hasPurchase: true,
@@ -173,12 +173,12 @@ mixin AssistantAcoesMixin<T extends StatefulWidget> on State<T> {
         );
       // nota-90 B34 (06/12/2026): prato que nenhuma loja do Bora tem → Favor
       // já preenchido para o restaurante da cidade que o faz, com o preço
-      // aproximado; o estafeta confirma o preço real antes de pagar.
+      // aproximado; se o preço real passar do combinado, o estafeta pede aprovação.
       case kAcaoPedirPratoCidade:
         final pc = lerDestinoPratoCidade(d);
         if (pc == null) return;
         if (pc.cents > 0) {
-          snack('Preço aproximado: {0}. O estafeta confirma contigo o preço real antes de pagar.'
+          snack('Preço aproximado: {0}. Se o preço real passar do combinado, o estafeta pede-te aprovação antes de pagar.'
               .trArgs([eurCents(pc.cents)]));
         }
         await Navigator.push(

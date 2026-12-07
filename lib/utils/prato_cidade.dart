@@ -5,8 +5,8 @@
 // que o faz, a morada, as coordenadas e o preço aproximado (cêntimos), no
 // formato "prato|restaurante|morada|lat|lng|cêntimos" (igual ao servidor,
 // supabase/functions/client-assistant/prato_cidade.ts). A app abre o Favor já
-// preenchido; o estafeta vai buscar, paga ao balcão e confirma o preço real com
-// o cliente antes de pagar (aprovação do Favor que já existe).
+// preenchido; o estafeta vai buscar e paga ao balcão; se o preço real passar
+// do combinado, pede aprovação ao cliente (aprovação do Favor que já existe).
 
 /// Tipo da ação do Amigo.
 const String kAcaoPedirPratoCidade = 'pedir_prato_cidade';

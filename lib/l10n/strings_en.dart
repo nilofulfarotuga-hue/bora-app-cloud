@@ -1266,6 +1266,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Search the menu...',
   'Buscar produtos...':
       'Search products...',
+  'Buscar {1} em {0}. Pagar ao balcão; se o preço passar do combinado, pedir-me aprovação.':
+      'Pick up {1} at {0}. Pay at the counter; if the price goes over what was agreed, ask me for approval.',
   'COBERTO PELO PLANO — não cobrar':
       'COVERED BY THE PLAN — do not charge',
   'COBRA {0} AO CLIENTE':
@@ -4002,8 +4004,6 @@ const Map<String, String> kStringsEn = <String, String>{
       'Start: {0}',
   'Iogurtes':
       'Yoghurts',
-  'Ir ao {0} buscar {1} e pagar ao balcão. Antes de pagar, confirmar o preço real comigo na app.':
-      'Go to {0}, pick up {1} and pay at the counter. Before paying, confirm the real price with me in the app.',
   'Ir buscar':
       'Pick up',
   'Ir buscar (takeaway, sem entrega)':
@@ -6860,8 +6860,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Approximate price',
   'Preço aproximado · o valor final depende do peso':
       'Approximate price · the final amount depends on the weight',
-  'Preço aproximado: {0}. O estafeta confirma contigo o preço real antes de pagar.':
-      'Approximate price: {0}. The courier confirms the real price with you before paying.',
+  'Preço aproximado: {0}. Se o preço real passar do combinado, o estafeta pede-te aprovação antes de pagar.':
+      'Approximate price: {0}. If the real price goes over what was agreed, the courier asks for your approval before paying.',
   'Preço combinado':
       'Agreed price',
   'Preço de balcão. É só isto que pagas. Depois cobras ao cliente.':

@@ -139,10 +139,12 @@ import {
   filtrarLugares,
   type LugarCidade,
   lugarDe,
+  lugarDoBotao,
   NIVEL_PRECO_RECURSO,
   paraModelo,
   precoAproximado,
   type ReferenciaPrato,
+  rotuloPratoCidade,
   textoPesquisaPrato,
 } from './prato_cidade.ts';
 import { type Escolhido, eRespostaGenerica, type FaltaContacto, notaFaltaContacto, oQueFalta, textoFaltaContacto } from './contacto.ts';
@@ -482,7 +484,7 @@ function buildFunctionDeclarations() {
     {
       // nota-90 B34 (06/12/2026): só vai ao modelo com feature_prato_da_cidade ligado.
       name: 'prato_na_cidade',
-      description: 'Um PRATO de restaurante que nenhuma loja do Bora tem (search_products não o encontrou; ex.: "cozido à portuguesa", "francesinha", "polvo à lagareiro"): procura na Guarda os restaurantes que o fazem, diz um preço APROXIMADO e põe o botão para pedir um Favor ao primeiro (o estafeta vai buscar e paga ao balcão, e confirma o preço real com o cliente antes de pagar). Não uses para mercearia, tabaco ou álcool (isso é favor_price) nem para lojas que estão no Bora.',
+      description: 'Um PRATO de restaurante que nenhuma loja do Bora tem (search_products não o encontrou; ex.: "cozido à portuguesa", "francesinha", "polvo à lagareiro"): procura na Guarda os restaurantes que o fazem, diz um preço APROXIMADO e põe o botão para pedir um Favor ao primeiro (o estafeta vai buscar e paga ao balcão; se o preço real passar do combinado, pede aprovação ao cliente antes de pagar). Não uses para mercearia, tabaco ou álcool (isso é favor_price) nem para lojas que estão no Bora.',
       parameters: { type: 'object', properties: { prato: { type: 'string', description: 'O prato como o cliente o disse, em português (ex.: "cozido à portuguesa").' } }, required: ['prato'] },
     },
     {
@@ -695,7 +697,7 @@ function buildSystemFixo(personalidade = false, pesquisa = false, pratoCidade = 
   ];
   if (pratoCidade) {
     // nota-90 B34 (06/12/2026): caso da Bruna (cozido à portuguesa, 20/11).
-    lines.push('4b. PRATO QUE NENHUMA LOJA DO BORA TEM: se a pessoa quer um prato de restaurante (cozido à portuguesa, francesinha, polvo…) e search_products não o encontrou em nenhuma loja do Bora, chama prato_na_cidade com o prato. Responde em 1-2 frases com o restaurante e o preço APROXIMADO que vieram da ferramenta, e explica que o estafeta vai lá buscar, paga ao balcão e confirma contigo o preço real antes de pagar. O botão aparece sozinho. Nunca inventes restaurantes nem preços.');
+    lines.push('4b. PRATO QUE NENHUMA LOJA DO BORA TEM: se a pessoa quer um prato de restaurante (cozido à portuguesa, francesinha, polvo…) e search_products não o encontrou em nenhuma loja do Bora, chama prato_na_cidade com o prato. Responde em 1-2 frases com o restaurante e o preço APROXIMADO que vieram da ferramenta, e explica que o estafeta vai lá buscar e paga ao balcão e que, se o preço real passar do combinado, pede aprovação na app antes de pagar. O botão aparece sozinho (não aparece se estiverem todos fechados agora). Nunca inventes restaurantes nem preços.');
   }
   if (pesquisa) {
     lines.push('20. PESQUISA NA INTERNET (web_search): SÓ para o tempo e a previsão, a agenda e os eventos da Guarda (concertos, feiras, cinema, teatro), notícias, resultados de futebol, a farmácia de serviço e horários de serviços públicos. Uma ou duas pesquisas chegam; responde em 1-3 frases com o que encontraste, dizendo de onde veio (ex.: "segundo o IPMA", "na agenda da Câmara"), sem links compridos. Se não encontrares, diz que não encontraste — nunca inventes nem passes à equipa por isso. NUNCA pesquises produtos, preços, lojas ou restaurantes da Bora (isso é search_products e lojas_abertas) nem preços de outras apps.');
@@ -1466,9 +1468,11 @@ Deno.serve(async (req: Request) => {
           const { data: refs } = await adminClient.from('prato_cidade_referencias').select('prato, preco_cents, restaurante, ativo').eq('ativo', true).limit(500);
           const referencias = ((refs ?? []) as Json[]) as ReferenciaPrato[];
           const precos = lugares.map((l) => precoAproximado(prato, l, referencias, s.pratoNivelCents));
-          if (lugares.length) {
-            const l = lugares[0];
-            acoes.unshift({ tipo: ACAO_PEDIR_PRATO_CIDADE, rotulo: `Pedir ao ${l.nome}`.slice(0, 40), destino: destinoPratoCidade(prato, l, precos[0].cents) });
+          // Revisão b34 (07/12/2026): o botão vai para o primeiro que não está fechado agora; todos fechados = sem botão.
+          const doBotao = lugarDoBotao(lugares);
+          if (doBotao) {
+            const i = lugares.indexOf(doBotao);
+            acoes.unshift({ tipo: ACAO_PEDIR_PRATO_CIDADE, rotulo: rotuloPratoCidade(doBotao.nome), destino: destinoPratoCidade(prato, doBotao, precos[i].cents) });
           }
           // Registo para o painel (sem a tabela, migração por aplicar, segue sem registo).
           const { error: le } = await adminClient.from('prato_cidade_pesquisas').insert({
@@ -1477,7 +1481,7 @@ Deno.serve(async (req: Request) => {
             preco_aprox_cents: precos[0]?.cents ?? null, fonte_preco: precos[0]?.fonte ?? null,
           });
           if (le) console.warn('[B34] registo da pesquisa:', le.message);
-          return { ok: true, data: paraModelo(prato, lugares, precos) };
+          return { ok: true, data: paraModelo(prato, lugares, precos, doBotao !== null) };
         }
         case 'get_orders': {
           const { data, error } = await userClient.rpc('agent_get_user_orders_summary', { p_limit: Math.max(1, Math.min(20, Math.round(num(args.p_limit, 5)))) });

@@ -444,6 +444,10 @@ begin
      set estado = 'recusado', motivo = trim(p_motivo), recusado_em = now(),
          recusado_por = v_admin.admin_id, atualizado_em = now()
    where id = p_id returning * into l;
+  -- O valor volta ao acerto GRAVADO dessa semana (o fecho de segunda já pode ter gravado o
+  -- net_balance com o desconto; recibos e lista do fecho leem esse valor). Só regrava se o
+  -- acerto não estiver paid/received (já barrado acima).
+  perform public.compute_driver_settlement(l.driver_id, l.semana_inicio, true);
   perform public.log_admin_action('levantar_ja_recusado', 'levantamento', l.id::text,
     jsonb_build_object('valor_cents', l.valor_cents, 'motivo', trim(p_motivo), 'driver_id', l.driver_id));
   return jsonb_build_object('ok', true, 'levantamento', public._levantar_ja_linha(l));

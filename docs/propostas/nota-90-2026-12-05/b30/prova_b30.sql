@@ -126,6 +126,29 @@ select prova_ok((select (j->>'net_balance')::numeric = 9.40 and (j->>'levantado_
 select prova_ok((select net_balance = 9.40 and levantado_ja = 20.00 from public.driver_weekly_settlements s, a1
                   where s.id = (a1.j->>'settlement_id')::uuid), 'acerto gravado com levantado_ja = 20,00');
 
+\echo '== 6b. Acerto já gravado em pending (fecho de segunda), admin recusa: o gravado volta a 29,40'
+begin;
+select prova_ok((select s.status = 'pending' and s.net_balance = 9.40 from public.driver_weekly_settlements s
+                  where s.driver_id = '11111111-1111-1111-1111-111111111111'
+                    and s.week_start_at = (select l.semana_inicio from public.levantamentos_ja l
+                                            where l.driver_id = '11111111-1111-1111-1111-111111111111')),
+  'antes: acerto gravado pending com 9,40 €');
+set role authenticated;
+select prova_ok((public.admin_levantar_ja_recusar((select id from public.levantamentos_ja
+                   where driver_id = '11111111-1111-1111-1111-111111111111'), 'recusa depois do fecho') ->> 'ok')::boolean,
+  'admin recusa o levantamento do E1 depois do acerto gravado');
+reset role;
+select prova_ok((select s.status = 'pending' and s.net_balance = 29.40 and s.levantado_ja = 0
+                        and s.direction = 'bora_pays_driver'
+                   from public.driver_weekly_settlements s
+                  where s.driver_id = '11111111-1111-1111-1111-111111111111'
+                    and s.week_start_at = (select l.semana_inicio from public.levantamentos_ja l
+                                            where l.driver_id = '11111111-1111-1111-1111-111111111111')),
+  'depois: acerto GRAVADO volta a 29,40 € (levantado_ja 0), sem chamar o compute à mão');
+rollback;
+select prova_ok((select net_balance = 9.40 from public.driver_weekly_settlements s, a1
+                  where s.id = (a1.j->>'settlement_id')::uuid), '6b desfeito (rollback): o E1 segue para o pagamento');
+
 \echo '== 7. Admin paga o E1 com comprovativo'
 create temp table l1 as select id from public.levantamentos_ja where driver_id = '11111111-1111-1111-1111-111111111111'; grant select on l1 to public;
 set role authenticated;

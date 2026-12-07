@@ -36,6 +36,11 @@ sem taxa. O que levanta sai do acerto de segunda-feira.
 
 - O acerto semanal desconta todos os levantamentos da semana que **não** estão recusados
   (`na_fila`, `a_transferir`, `pago`). Recusado → o valor volta ao acerto.
+- **Recusar regrava o acerto gravado.** O fecho de segunda (00:05) grava o `net_balance` já com
+  o desconto, e os recibos e a lista do fecho leem esse valor gravado. Por isso
+  `admin_levantar_ja_recusar`, depois do estorno, chama
+  `compute_driver_settlement(driver, semana_inicio, true)`, que só regrava se o acerto não
+  estiver `paid`/`received` (esse caso já é barrado antes).
 - **Recusar só enquanto o acerto dessa semana não foi pago.** Depois de pago (com o desconto),
   recusar deixava o estafeta sem o dinheiro: a função recusa e o admin tem de pagar.
 - "Sem taxa": o estafeta recebe o valor inteiro. Na Stripe o custo da transferência/payout
@@ -66,6 +71,9 @@ Estafeta E1 nesta semana (ficheiro `01_dados_prova.sql`):
 - Depois: líquido 29,40 − 20,00 = **9,40 €**; disponível 9,40 − 3,15 = **6,25 €**; segundo pedido
   no mesmo dia recusado
 - Acerto semanal gravado: `net_balance` **9,40 €** (`bora_pays_driver`), `levantado_ja` **20,00 €**
+- Caso "recusa depois do fecho" (prova 6b, em rollback): acerto gravado `pending` com 9,40 €,
+  admin recusa os 20,00 € → acerto gravado volta a 9,40 + 20,00 = **29,40 €**, `levantado_ja` **0**,
+  sem ninguém chamar o cálculo à mão. Sem esta linha ficava 9,40 € e o estafeta perdia 20,00 €.
 - Admin paga com comprovativo `MBW-123`: payout `paid`; pagar outra vez e recusar recusados;
   auditado em `admin_audit_log`
 

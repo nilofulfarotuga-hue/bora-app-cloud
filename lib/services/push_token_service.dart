@@ -366,13 +366,52 @@ class PushTokenService {
     }
   }
 
-  /// Decisão A — Multi-device: NÃO apaga tokens em logout. O token deste
-  /// device continua activo para receber pushes futuros se o user
-  /// re-autenticar. Tokens só ficam inactivos via mark_token_failed após
-  /// 3 falhas FCM consecutivas.
+  /// [fecho-tudo 07/12/2026 · E2] Chamada da RPC de saída; o teste troca-a.
+  @visibleForTesting
+  static Future<dynamic> Function(String fcmToken)? sairRpcParaTeste;
+
+  /// [fecho-tudo 07/12/2026 · E2] Token deste aparelho; o teste troca-o.
+  @visibleForTesting
+  static String? Function()? tokenParaTeste;
+
+  /// [fecho-tudo 07/12/2026 · E2] Terminar sessão desliga ESTE aparelho em
+  /// todos os papéis da conta que sai (RPC `push_token_sair`, só auth.uid()).
   ///
-  /// Esta função é um no-op explícito — exposta apenas por simetria com
-  /// AdminPushService API. Reset local apenas.
+  /// Caso: o telemóvel do Danilo entrou a 28/10 com a conta do dono da
+  /// Boom! Burger para montar a loja; ao sair, o aparelho ficou inscrito na
+  /// loja e a 07/12 tocava a chamada do PARCEIRO no telemóvel dele. A regra
+  /// dele: a chamada de pedido novo da loja toca só nos aparelhos da loja.
+  /// O servidor também se protege sozinho (gatilho trg_push_token_um_dono: o
+  /// aparelho é da última conta que entrou), por isso uma falha aqui só se
+  /// regista e a saída segue. Chamar ANTES do signOut (precisa do JWT).
+  /// Os outros aparelhos da mesma conta não são tocados.
+  static Future<void> sairDoAparelho() async {
+    final token = (tokenParaTeste ??
+        () => NotificationService.instance.fcmToken ?? _lastRegisteredToken)();
+    try {
+      if (token == null || token.isEmpty) return;
+      final teste = sairRpcParaTeste;
+      if (teste != null) {
+        await teste(token);
+      } else {
+        if (Supabase.instance.client.auth.currentUser == null) return;
+        await Supabase.instance.client
+            .rpc('push_token_sair', params: {'p_fcm_token': token})
+            .timeout(const Duration(seconds: 4));
+      }
+      _log('✓ aparelho desligado da conta que saiu');
+    } catch (e) {
+      _log('✗ push_token_sair falhou (o servidor desliga na próxima entrada): $e');
+    } finally {
+      // Quem entrar a seguir (mesmo a mesma conta) volta a registar o
+      // aparelho — sem isto o dedup de sessão saltava o registo.
+      resetSessionState();
+    }
+  }
+
+  /// Decisão A — Multi-device: os OUTROS aparelhos da conta continuam ativos.
+  /// Desde 07/12/2026 (E2) o aparelho que termina sessão desliga-se pelo
+  /// [sairDoAparelho]; aqui é só o reset local.
   static void resetSessionState() {
     _lastRegisteredToken = null;
     _lastRegisteredRole = null;

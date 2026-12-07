@@ -15,6 +15,7 @@ import '../services/floating_bubble_service.dart';
 import '../services/foreground_service.dart';
 import '../services/heartbeat_service.dart';
 import '../services/notification_service.dart';
+import '../services/push_token_service.dart';
 import '../services/roles_service.dart';
 import '../services/secure_credentials_store.dart';
 import '../utils/constants.dart';
@@ -869,6 +870,10 @@ class AuthStore extends ChangeNotifier {
 
   Future<void> _signOutBackground({bool pararEstafeta = false}) async {
     if (pararEstafeta) await _pararServicoDoEstafeta();
+    // fecho-tudo 07/12/2026 (E2): este aparelho deixa de tocar pela conta que
+    // sai (chamada da loja, ofertas de estafeta). Antes do signOut: precisa
+    // do JWT. Nunca rebenta nem demora mais de 4 s.
+    await PushTokenService.sairDoAparelho();
     try {
       await _supabase.auth.signOut();
     } catch (e) {

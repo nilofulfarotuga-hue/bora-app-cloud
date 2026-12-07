@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../auth/auth_store.dart';
-import '../config/app_colors.dart';
 import '../config/app_spacing.dart';
+import '../config/bora_tema.dart';
 import '../services/role_switch_helper.dart';
 import '../stores/session_store.dart';
 import '../widgets/aviso_atividade_banner.dart';
@@ -16,7 +16,7 @@ class DriverPendingScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: Spacing.xxxl),
@@ -41,19 +41,19 @@ class DriverPendingScreen extends StatelessWidget {
                   const SizedBox(height: Spacing.xxxl),
                   Text(
                     'Candidatura em análise'.tr,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 24,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.textPrimary,
+                      color: context.tema.texto,
                     ),
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: Spacing.md),
                   Text(
                     'A tua candidatura foi submetida com sucesso.\n\nA nossa equipa irá rever os teus documentos e entrar em contacto em breve.'.tr,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 15,
-                      color: AppColors.textSecondary,
+                      color: context.tema.textoSecundario,
                       height: 1.5,
                     ),
                     textAlign: TextAlign.center,
@@ -66,9 +66,9 @@ class DriverPendingScreen extends StatelessWidget {
                   // inteira por causa de um perfil so.
                   Text(
                     'Entretanto podes usar a app normalmente para fazer os teus pedidos. A analise continua na mesma.'.tr,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 14,
-                      color: AppColors.textSecondary,
+                      color: context.tema.textoSecundario,
                       height: 1.5,
                     ),
                     textAlign: TextAlign.center,
@@ -79,7 +79,7 @@ class DriverPendingScreen extends StatelessWidget {
                     height: 52,
                     child: FilledButton.icon(
                       style: FilledButton.styleFrom(
-                          backgroundColor: AppColors.primary),
+                          backgroundColor: context.tema.acao),
                       onPressed: () async {
                         // app-15-11 (varredura 9166, n.º 2): logo a seguir à
                         // candidatura já não há sessão (o registo termina-a);
@@ -124,9 +124,9 @@ class DriverPendingScreen extends StatelessWidget {
                         }
                       },
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: AppColors.warning,
-                        side: const BorderSide(
-                            color: AppColors.warning, width: 1.5),
+                        foregroundColor: context.tema.aviso,
+                        side: BorderSide(
+                            color: context.tema.aviso, width: 1.5),
                       ),
                       child: Text('Sair'.tr),
                     ),

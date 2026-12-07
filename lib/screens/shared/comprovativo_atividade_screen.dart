@@ -21,7 +21,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 
-import '../../config/app_colors.dart';
+import '../../config/bora_tema.dart';
 import '../../services/atividade_service.dart';
 import '../../utils/safe_image_picker.dart';
 
@@ -422,7 +422,7 @@ class _ComprovativoAtividadeScreenState
         if (_nomeFicheiro != null) ...[
           const SizedBox(height: 8),
           Row(children: [
-            const Icon(Icons.check_circle, color: AppColors.success, size: 20),
+            Icon(Icons.check_circle, color: context.tema.sucesso, size: 20),
             const SizedBox(width: 6),
             Expanded(
               child: Text(
@@ -436,7 +436,7 @@ class _ComprovativoAtividadeScreenState
           const SizedBox(height: 12),
           Text(_aviso!,
               key: const Key('atividade-aviso'),
-              style: const TextStyle(color: AppColors.error)),
+              style: TextStyle(color: context.tema.erro)),
         ],
         const SizedBox(height: 16),
         SizedBox(
@@ -446,11 +446,11 @@ class _ComprovativoAtividadeScreenState
             key: const Key('atividade-enviar'),
             onPressed: _enviando ? null : _enviar,
             child: _enviando
-                ? const SizedBox(
+                ? SizedBox(
                     width: 22,
                     height: 22,
                     child: CircularProgressIndicator(
-                        strokeWidth: 2.5, color: Colors.white))
+                        strokeWidth: 2.5, color: context.tema.sobreAcao))
                 : Text(e.status == AtividadeStatus.recusada
                     ? 'Enviar de novo'
                     : 'Enviar comprovativo'),
@@ -466,20 +466,20 @@ class _CartaoEstado extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (cor, icone) = switch (estado.status) {
-      AtividadeStatus.aprovada => (AppColors.success, Icons.verified_outlined),
-      AtividadeStatus.recusada => (AppColors.error, Icons.cancel_outlined),
+      AtividadeStatus.aprovada => (context.tema.sucesso, Icons.verified_outlined),
+      AtividadeStatus.recusada => (context.tema.erro, Icons.cancel_outlined),
       AtividadeStatus.emAnalise when estado.temDocumento => (
-          AppColors.info,
+          context.tema.info,
           Icons.hourglass_top_outlined
         ),
-      _ => (AppColors.warning, Icons.description_outlined),
+      _ => (context.tema.aviso, Icons.description_outlined),
     };
     return Container(
       key: const Key('atividade-estado'),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: cor.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(context.tema.raioMd),
         border: Border.all(color: cor.withValues(alpha: 0.35)),
       ),
       child: Row(
@@ -515,9 +515,9 @@ class _CodigoLimpeza extends StatelessWidget {
       key: const Key('atividade-codigo-limpeza'),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.info.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.info.withValues(alpha: 0.35)),
+        color: context.tema.info.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(context.tema.raioMd),
+        border: Border.all(color: context.tema.info.withValues(alpha: 0.35)),
       ),
       child: const Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -589,7 +589,7 @@ class _Centro extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icone, size: 40, color: AppColors.textSecondary),
+            Icon(icone, size: 40, color: context.tema.textoSecundario),
             const SizedBox(height: 12),
             Text(texto, textAlign: TextAlign.center),
             if (botao != null) ...[const SizedBox(height: 16), botao!],

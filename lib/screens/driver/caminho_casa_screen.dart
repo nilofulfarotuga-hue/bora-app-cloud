@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../config/app_colors.dart';
+import '../../config/bora_tema.dart';
 import '../../config/maps_config.dart';
 import '../../l10n/tr.dart';
 import '../../services/caminho_casa_service.dart';
@@ -63,7 +63,7 @@ class _CaminhoCasaScreenState extends State<CaminhoCasaScreen> {
     ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
       key: const Key('caminho_casa_aviso'),
       content: Text(t, style: const TextStyle(fontSize: 16)),
-      backgroundColor: bom ? AppColors.primary : null,
+      backgroundColor: bom ? context.tema.marca : null,
     ));
   }
 
@@ -112,7 +112,7 @@ class _CaminhoCasaScreenState extends State<CaminhoCasaScreen> {
   Widget build(BuildContext context) {
     final e = _estado;
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: BoraScreenAppBar(title: 'A caminho de casa'.tr),
       body: e == null
           ? const Center(child: CircularProgressIndicator())
@@ -154,7 +154,7 @@ class _CaminhoCasaScreenState extends State<CaminhoCasaScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(children: [
-              const Icon(Icons.home_rounded, color: AppColors.primary, size: 28),
+              Icon(Icons.home_rounded, color: context.tema.marcaTexto, size: 28),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(ativo.nome ?? 'O teu destino'.tr,
@@ -196,7 +196,7 @@ class _CaminhoCasaScreenState extends State<CaminhoCasaScreen> {
               ? 'Hoje ainda podes usar {0} de {1} vezes.'.trArgs([e.restamHoje, e.vezesDia])
               : 'Já usaste as {0} vezes de hoje. Amanhã há mais.'.trArgs([e.vezesDia]),
           key: const Key('caminho_casa_restam'),
-          style: const TextStyle(fontSize: 15, color: AppColors.textSecondary),
+          style: TextStyle(fontSize: 15, color: context.tema.textoSecundario),
         ),
         if (podeUsar) ...[
           const SizedBox(height: 12),
@@ -218,13 +218,13 @@ class _CaminhoCasaScreenState extends State<CaminhoCasaScreen> {
             child: FilledButton(
               key: const Key('caminho_casa_ligar'),
               style: FilledButton.styleFrom(
-                backgroundColor: AppColors.primary,
+                backgroundColor: context.tema.acao,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
               ),
               onPressed: _aGuardar ? null : () => _ligar(null),
               child: _aGuardar
-                  ? const SizedBox(
-                      width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
+                  ? SizedBox(
+                      width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: context.tema.sobreAcao))
                   : Text('Ligar por {0} min'.trArgs([e.validadeMin]),
                       style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
             ),
@@ -287,7 +287,7 @@ class _BotaoCaminhoCasaState extends State<BotaoCaminhoCasa> {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         child: Row(
           children: [
-            const Icon(Icons.home_outlined, color: AppColors.primary, size: 22),
+            Icon(Icons.home_outlined, color: context.tema.marcaTexto, size: 22),
             const SizedBox(width: 8),
             Expanded(
               child: Text('A caminho de casa'.tr, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),

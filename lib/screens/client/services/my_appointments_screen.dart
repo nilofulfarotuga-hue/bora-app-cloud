@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../config/app_colors.dart';
+import '../../../config/bora_tema.dart';
 import '../../../config/app_spacing.dart';
 import '../../../models/appointment_model.dart';
 import '../../../stores/services_store.dart';
@@ -59,9 +60,9 @@ class _MyAppointmentsScreenState extends State<MyAppointmentsScreen>
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.card,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(Radii.lg)),
+      backgroundColor: context.tema.superficie,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(context.tema.raioLg)),
       ),
       builder: (_) => _AppointmentDetailSheet(
         appointment: a,
@@ -136,7 +137,7 @@ class _MyAppointmentsScreenState extends State<MyAppointmentsScreen>
       if (!mounted) return;
       messenger.showSnackBar(SnackBar(
         content: Text(e.toString().replaceFirst('Exception: ', '')),
-        backgroundColor: AppColors.error,
+        backgroundColor: context.tema.erro,
       ));
     }
   }
@@ -168,7 +169,7 @@ class _MyAppointmentsScreenState extends State<MyAppointmentsScreen>
           ),
           FilledButton(
             style: FilledButton.styleFrom(
-              backgroundColor: lessThan24h ? AppColors.error : null,
+              backgroundColor: lessThan24h ? context.tema.erro : null,
             ),
             onPressed: () => Navigator.pop(ctx, true),
             child: Text(lessThan24h
@@ -182,6 +183,7 @@ class _MyAppointmentsScreenState extends State<MyAppointmentsScreen>
     if (confirmed != true || !mounted) return;
 
     final messenger = ScaffoldMessenger.of(context);
+    final tema = context.tema;
     try {
       final willRefund =
           await context.read<ServicesStore>().cancelAppointment(a.id);
@@ -198,7 +200,7 @@ class _MyAppointmentsScreenState extends State<MyAppointmentsScreen>
       messenger.showSnackBar(
         SnackBar(
           content: Text(e.toString()),
-          backgroundColor: AppColors.accent,
+          backgroundColor: tema.nota,
           duration: const Duration(seconds: 8),
           action: SnackBarAction(
             label: 'Reagendar'.tr,
@@ -211,7 +213,7 @@ class _MyAppointmentsScreenState extends State<MyAppointmentsScreen>
       messenger.showSnackBar(
         SnackBar(
           content: Text(e.toString().replaceFirst('Exception: ', '')),
-          backgroundColor: AppColors.error,
+          backgroundColor: tema.erro,
         ),
       );
     }
@@ -220,7 +222,7 @@ class _MyAppointmentsScreenState extends State<MyAppointmentsScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: BoraScreenAppBar(title: 'As minhas marcações'.tr),
       body: Column(
         children: [
@@ -336,13 +338,13 @@ class _AppointmentList extends StatelessWidget {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(emptyIcon, size: 56, color: AppColors.textSubtle),
+                        Icon(emptyIcon, size: 56, color: context.tema.textoSuave),
                         const SizedBox(height: Spacing.lg),
                         Text(
                           emptyText,
                           textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            color: AppColors.textSecondary,
+                          style: TextStyle(
+                            color: context.tema.textoSecundario,
                             fontSize: 15,
                           ),
                         ),
@@ -390,15 +392,15 @@ class _AppointmentCard extends StatelessWidget {
             : 'Barbearia'.tr;
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(Radii.lg),
+      borderRadius: BorderRadius.circular(context.tema.raioLg),
       child: Container(
       margin: const EdgeInsets.symmetric(
           horizontal: Spacing.md, vertical: Spacing.xs),
       padding: const EdgeInsets.all(Spacing.md),
       decoration: BoxDecoration(
-        color: AppColors.card,
-        borderRadius: BorderRadius.circular(Radii.lg),
-        boxShadow: AppColors.shadowCard,
+        color: context.tema.superficie,
+        borderRadius: BorderRadius.circular(context.tema.raioLg),
+        boxShadow: context.tema.sombraCartao,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -414,10 +416,10 @@ class _AppointmentCard extends StatelessWidget {
                   children: [
                     Text(
                       providerName,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary,
+                        color: context.tema.texto,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -426,9 +428,9 @@ class _AppointmentCard extends StatelessWidget {
                       const SizedBox(height: Spacing.xxs),
                       Text(
                         a.serviceName!,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
-                          color: AppColors.textSecondary,
+                          color: context.tema.textoSecundario,
                         ),
                       ),
                     ],
@@ -436,18 +438,18 @@ class _AppointmentCard extends StatelessWidget {
                     Text(
                       // app-15-11: hora de Lisboa, não a do aparelho.
                       _formatDateTimePt(horaLisboa(a.scheduledAt)),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 13,
-                        color: AppColors.textSecondary,
+                        color: context.tema.textoSecundario,
                       ),
                     ),
                     if (a.staffName != null) ...[
                       const SizedBox(height: Spacing.xxs),
                       Text(
                         'com {0}'.trArgs([a.staffName]),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
-                          color: AppColors.textSubtle,
+                          color: context.tema.textoSuave,
                         ),
                       ),
                     ],
@@ -456,19 +458,19 @@ class _AppointmentCard extends StatelessWidget {
                       // FIM DO SINAL: preço e valor cobrado são o mesmo — mostrar
                       // os dois lado a lado era redundante ("€15 • Sinal €3").
                       _paymentLabel(a),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.textPrimary,
+                        color: context.tema.texto,
                       ),
                     ),
                     if (a.wasRescheduled && a.originalScheduledAt != null) ...[
                       const SizedBox(height: Spacing.xxs),
                       Text(
                         'Reagendada · era {0}'.trArgs([_formatDateTimePt(horaLisboa(a.originalScheduledAt!))]),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 11.5,
-                          color: AppColors.textSubtle,
+                          color: context.tema.textoSuave,
                         ),
                       ),
                     ],
@@ -483,10 +485,10 @@ class _AppointmentCard extends StatelessWidget {
             const SizedBox(height: Spacing.xs),
             Text(
               _rescheduleHint(a, rescheduleMaxCount),
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12,
                 height: 1.35,
-                color: AppColors.textSecondary,
+                color: context.tema.textoSecundario,
               ),
             ),
           ],
@@ -500,14 +502,14 @@ class _AppointmentCard extends StatelessWidget {
                       icon: const Icon(Icons.event_repeat, size: 18),
                       label: Text('Reagendar'.tr),
                       style: TextButton.styleFrom(
-                          foregroundColor: AppColors.primary),
+                          foregroundColor: context.tema.marcaTexto),
                     )
                   : TextButton.icon(
                       onPressed: onCancel,
                       icon: const Icon(Icons.cancel_outlined, size: 18),
                       label: Text('Cancelar'.tr),
                       style:
-                          TextButton.styleFrom(foregroundColor: AppColors.error),
+                          TextButton.styleFrom(foregroundColor: context.tema.erro),
                     ),
             ),
           ],
@@ -520,7 +522,7 @@ class _AppointmentCard extends StatelessWidget {
                 icon: const Icon(Icons.refresh, size: 18),
                 label: Text('Marcar de novo'.tr),
                 style:
-                    TextButton.styleFrom(foregroundColor: AppColors.primary),
+                    TextButton.styleFrom(foregroundColor: context.tema.marcaTexto),
               ),
             ),
           ],
@@ -552,7 +554,7 @@ class _ProviderThumb extends StatelessWidget {
   Widget build(BuildContext context) {
     final hasPhoto = photoUrl != null && photoUrl!.isNotEmpty;
     return ClipRRect(
-      borderRadius: BorderRadius.circular(Radii.md),
+      borderRadius: BorderRadius.circular(context.tema.raioMd),
       child: SizedBox(
         width: 56,
         height: 56,
@@ -576,9 +578,9 @@ class _ThumbFallback extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: AppColors.surface,
+      color: context.tema.superficie,
       alignment: Alignment.center,
-      child: const Icon(Icons.content_cut, color: AppColors.primary, size: 26),
+      child: Icon(Icons.content_cut, color: context.tema.marcaTexto, size: 26),
     );
   }
 }
@@ -589,12 +591,12 @@ class _StatusBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (label, color) = _resolve(appointment);
+    final (label, color) = _resolve(appointment, context.tema);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: Spacing.sm, vertical: Spacing.xs),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(Radii.xl),
+        borderRadius: BorderRadius.circular(context.tema.raioXl),
       ),
       child: Text(
         label,
@@ -607,13 +609,13 @@ class _StatusBadge extends StatelessWidget {
     );
   }
 
-  static (String, Color) _resolve(AppointmentModel a) {
-    if (a.isCompleted) return ('Concluída'.tr, AppColors.primary);
-    if (a.isNoShow) return ('Faltou'.tr, AppColors.error);
-    if (a.isCancelled) return ('Cancelada'.tr, Colors.grey);
-    if (a.isConfirmed) return ('Confirmada'.tr, AppColors.success);
-    if (a.isPendingPayment) return ('Aguarda pagamento'.tr, AppColors.accent);
-    return (a.status, Colors.grey);
+  static (String, Color) _resolve(AppointmentModel a, BoraTema t) {
+    if (a.isCompleted) return ('Concluída'.tr, t.marcaTexto);
+    if (a.isNoShow) return ('Faltou'.tr, t.erro);
+    if (a.isCancelled) return ('Cancelada'.tr, t.pedra500);
+    if (a.isConfirmed) return ('Confirmada'.tr, t.sucesso);
+    if (a.isPendingPayment) return ('Aguarda pagamento'.tr, t.nota);
+    return (a.status, t.pedra500);
   }
 }
 
@@ -688,8 +690,8 @@ class _AppointmentDetailSheet extends StatelessWidget {
               width: 36,
               height: 4,
               decoration: BoxDecoration(
-                color: AppColors.divider,
-                borderRadius: BorderRadius.circular(Radii.xl),
+                color: context.tema.divisor,
+                borderRadius: BorderRadius.circular(context.tema.raioXl),
               ),
             ),
           ),
@@ -701,10 +703,10 @@ class _AppointmentDetailSheet extends StatelessWidget {
               Expanded(
                 child: Text(
                   providerName,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 17,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary,
+                    color: context.tema.texto,
                   ),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
@@ -771,10 +773,10 @@ class _AppointmentDetailSheet extends StatelessWidget {
             const SizedBox(height: Spacing.md),
             Text(
               _rescheduleHint(a, rescheduleMaxCount),
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
                 height: 1.35,
-                color: AppColors.textSecondary,
+                color: context.tema.textoSecundario,
               ),
             ),
             const SizedBox(height: Spacing.sm),
@@ -785,8 +787,8 @@ class _AppointmentDetailSheet extends StatelessWidget {
                 icon: const Icon(Icons.event_repeat, size: 18),
                 label: Text('Reagendar marcação'.tr),
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.primary,
-                  side: const BorderSide(color: AppColors.primary),
+                  foregroundColor: context.tema.marcaTexto,
+                  side: BorderSide(color: context.tema.marcaTexto),
                 ),
               ),
             ),
@@ -800,8 +802,8 @@ class _AppointmentDetailSheet extends StatelessWidget {
                 icon: const Icon(Icons.cancel_outlined, size: 18),
                 label: Text('Cancelar marcação'.tr),
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.error,
-                  side: const BorderSide(color: AppColors.error),
+                  foregroundColor: context.tema.erro,
+                  side: BorderSide(color: context.tema.erro),
                 ),
               ),
             ),
@@ -830,25 +832,25 @@ class _DetailRow extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 18, color: AppColors.textSubtle),
+          Icon(icon, size: 18, color: context.tema.textoSuave),
           const SizedBox(width: Spacing.sm),
           SizedBox(
             width: 104,
             child: Text(
               label,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
-                color: AppColors.textSecondary,
+                color: context.tema.textoSecundario,
               ),
             ),
           ),
           Expanded(
             child: Text(
               value,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13.5,
                 fontWeight: FontWeight.w600,
-                color: AppColors.textPrimary,
+                color: context.tema.texto,
               ),
             ),
           ),
@@ -871,7 +873,7 @@ class _ErrorState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.error_outline, size: 48, color: AppColors.error),
+            Icon(Icons.error_outline, size: 48, color: context.tema.erro),
             const SizedBox(height: Spacing.md),
             Text(message, textAlign: TextAlign.center),
             const SizedBox(height: Spacing.lg),

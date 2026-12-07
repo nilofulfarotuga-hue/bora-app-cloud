@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../config/app_colors.dart';
+import '../../../config/bora_tema.dart';
 import '../../../models/floor_plan.dart';
 import '../../../models/restaurant_table.dart';
 import '../../../stores/partner_reservas_store.dart';
@@ -190,7 +191,7 @@ class _PartnerFloorPlanEditorScreenState
             child: Text('Não'.tr),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: Colors.red),
+            style: FilledButton.styleFrom(backgroundColor: context.tema.erroVivo),
             onPressed: () => Navigator.pop(ctx, true),
             child: Text('Eliminar'.tr),
           ),
@@ -212,7 +213,7 @@ class _PartnerFloorPlanEditorScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: BoraScreenAppBar(
         title: 'Planta de sala'.tr,
         actions: [
@@ -235,8 +236,8 @@ class _PartnerFloorPlanEditorScreenState
                   child: Row(
                     children: [
                       if (_selectedPlan?.id == p.id)
-                        const Icon(Icons.check,
-                            size: 18, color: AppColors.primary)
+                        Icon(Icons.check,
+                            size: 18, color: context.tema.marcaTexto)
                       else
                         const SizedBox(width: 18),
                       const SizedBox(width: 8),
@@ -262,9 +263,9 @@ class _PartnerFloorPlanEditorScreenState
       floatingActionButton: _selectedPlan == null
           ? null
           : FloatingActionButton(
-              backgroundColor: AppColors.primary,
+              backgroundColor: context.tema.acao,
               onPressed: _addTable,
-              child: const Icon(Icons.add, color: Colors.white),
+              child: Icon(Icons.add, color: context.tema.sobreAcao),
             ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
@@ -281,7 +282,7 @@ class _PartnerFloorPlanEditorScreenState
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.grid_off, size: 64, color: Colors.grey),
+            Icon(Icons.grid_off, size: 64, color: context.tema.pedra500),
             const SizedBox(height: 16),
             Text(
               'Sem planos de sala'.tr,
@@ -294,14 +295,14 @@ class _PartnerFloorPlanEditorScreenState
             Text(
               'Cria o primeiro plano para começar a configurar mesas.'.tr,
               textAlign: TextAlign.center,
-              style: TextStyle(color: AppColors.textSecondary),
+              style: TextStyle(color: context.tema.textoSecundario),
             ),
             const SizedBox(height: 20),
             FilledButton.icon(
               onPressed: _createDefaultPlan,
               style: FilledButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                foregroundColor: Colors.white,
+                backgroundColor: context.tema.acao,
+                foregroundColor: context.tema.sobreAcao,
               ),
               icon: const Icon(Icons.add),
               label: Text('Criar plano padrão'.tr),
@@ -326,7 +327,7 @@ class _PartnerFloorPlanEditorScreenState
           height: canvasH,
           decoration: BoxDecoration(
             color: const Color(0xFFE8EAED),
-            border: Border.all(color: Colors.grey.shade400),
+            border: Border.all(color: context.tema.pedra400),
           ),
           child: Stack(
             children: [
@@ -339,7 +340,7 @@ class _PartnerFloorPlanEditorScreenState
                       'Plano vazio.\nUsa o + para adicionar mesas.'.tr,
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        color: AppColors.textSecondary,
+                        color: context.tema.textoSecundario,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -402,15 +403,15 @@ class _PartnerFloorPlanEditorScreenState
               children: [
                 Text(
                   t.numero,
-                  style: const TextStyle(
-                    color: Colors.white,
+                  style: TextStyle(
+                    color: context.tema.sobreMarca,
                     fontWeight: FontWeight.w800,
                     fontSize: 14,
                   ),
                 ),
                 Text(
                   '${t.capacity}p',
-                  style: const TextStyle(color: Colors.white, fontSize: 10),
+                  style: TextStyle(color: context.tema.sobreMarca, fontSize: 10),
                 ),
               ],
             ),

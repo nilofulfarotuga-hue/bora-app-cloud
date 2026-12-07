@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../../config/app_colors.dart';
+import '../../../config/bora_tema.dart';
 import '../../../config/app_spacing.dart';
 import '../../../models/provider_service_model.dart';
 import '../../../stores/partner_appointments_store.dart';
@@ -39,8 +39,9 @@ class _PartnerManageServicesScreenState
     final saved = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      shape: RoundedRectangleBorder(
+        borderRadius:
+            BorderRadius.vertical(top: Radius.circular(context.tema.raioXl)),
       ),
       builder: (_) => _ServiceForm(existing: existing),
     );
@@ -61,7 +62,7 @@ class _PartnerManageServicesScreenState
             child: const Text('Cancelar'),
           ),
           TextButton(
-            style: TextButton.styleFrom(foregroundColor: AppColors.error),
+            style: TextButton.styleFrom(foregroundColor: context.tema.erro),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Desactivar'),
           ),
@@ -72,16 +73,16 @@ class _PartnerManageServicesScreenState
     try {
       await store.deactivateService(s.id);
       if (!mounted) return;
-      messenger.showSnackBar(const SnackBar(
-        content: Text('Serviço desactivado.'),
-        backgroundColor: AppColors.success,
+      messenger.showSnackBar(SnackBar(
+        content: const Text('Serviço desactivado.'),
+        backgroundColor: context.tema.sucesso,
       ));
       _refresh();
     } catch (e) {
       if (!mounted) return;
       messenger.showSnackBar(SnackBar(
         content: Text(e.toString().replaceFirst('Exception: ', '')),
-        backgroundColor: AppColors.error,
+        backgroundColor: context.tema.erro,
       ));
     }
   }
@@ -89,12 +90,12 @@ class _PartnerManageServicesScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: const BoraScreenAppBar(title: 'Serviços'),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _openForm(),
-        backgroundColor: AppColors.accent,
-        foregroundColor: Colors.white,
+        backgroundColor: context.tema.destaque,
+        foregroundColor: context.tema.sobreDestaque,
         icon: const Icon(Icons.add),
         label: const Text('Novo serviço'),
       ),
@@ -135,8 +136,8 @@ class _PartnerManageServicesScreenState
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.error_outline,
-                  size: 48, color: AppColors.error),
+              Icon(Icons.error_outline,
+                  size: 48, color: context.tema.erro),
               const SizedBox(height: 12),
               Text(e.replaceFirst('Exception: ', ''),
                   textAlign: TextAlign.center),
@@ -150,23 +151,23 @@ class _PartnerManageServicesScreenState
         ),
       );
 
-  Widget _empty() => const Center(
+  Widget _empty() => Center(
         child: Padding(
-          padding: EdgeInsets.all(32),
+          padding: const EdgeInsets.all(32),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.content_cut, size: 64, color: Colors.grey),
-              SizedBox(height: 16),
-              Text(
+              Icon(Icons.content_cut, size: 64, color: context.tema.pedra500),
+              const SizedBox(height: 16),
+              const Text(
                 'Sem serviços',
                 style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
               ),
-              SizedBox(height: 6),
+              const SizedBox(height: 6),
               Text(
                 'Adiciona o primeiro serviço no botão "Novo serviço".',
                 textAlign: TextAlign.center,
-                style: TextStyle(color: AppColors.textSecondary),
+                style: TextStyle(color: context.tema.textoSecundario),
               ),
             ],
           ),
@@ -190,9 +191,9 @@ class _ServiceTile extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: Spacing.md),
       decoration: BoxDecoration(
-        color: AppColors.card,
-        borderRadius: BorderRadius.circular(Radii.lg),
-        boxShadow: AppColors.shadowCard,
+        color: context.tema.superficie,
+        borderRadius: BorderRadius.circular(context.tema.raioLg),
+        boxShadow: context.tema.sombraCartao,
       ),
       child: Padding(
         padding: const EdgeInsets.all(Spacing.lg),
@@ -204,18 +205,18 @@ class _ServiceTile extends StatelessWidget {
                 children: [
                   Text(
                     service.name,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.w700,
                       fontSize: 15,
-                      color: AppColors.textPrimary,
+                      color: context.tema.texto,
                     ),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     '${service.durationLabel} · ${service.priceLabel}',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
-                      color: AppColors.textSecondary,
+                      color: context.tema.textoSecundario,
                     ),
                   ),
                 ],
@@ -227,7 +228,7 @@ class _ServiceTile extends StatelessWidget {
               onPressed: onEdit,
             ),
             IconButton(
-              icon: const Icon(Icons.delete_outline, color: AppColors.error),
+              icon: Icon(Icons.delete_outline, color: context.tema.erro),
               tooltip: 'Desactivar',
               onPressed: onDeactivate,
             ),
@@ -324,7 +325,7 @@ class _ServiceFormState extends State<_ServiceForm> {
       if (!mounted) return;
       messenger.showSnackBar(SnackBar(
         content: Text(e.toString().replaceFirst('Exception: ', '')),
-        backgroundColor: AppColors.error,
+        backgroundColor: context.tema.erro,
       ));
       setState(() => _saving = false);
     }
@@ -346,10 +347,10 @@ class _ServiceFormState extends State<_ServiceForm> {
         children: [
           Text(
             isEdit ? 'Editar serviço' : 'Novo serviço',
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w800,
-              color: AppColors.textPrimary,
+              color: context.tema.texto,
             ),
           ),
           const SizedBox(height: Spacing.lg),

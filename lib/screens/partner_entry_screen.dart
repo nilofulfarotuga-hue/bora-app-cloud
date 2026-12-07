@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../auth/auth_store.dart';
-import '../config/app_colors.dart';
+import '../config/bora_tema.dart';
 import '../models/service_provider_model.dart';
 import '../stores/partner_appointments_store.dart';
 import '../stores/restaurant_store.dart';
@@ -84,9 +84,9 @@ class _PartnerLoading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Scaffold(
-      backgroundColor: AppColors.surface,
-      body: Center(child: CircularProgressIndicator(color: AppColors.primary)),
+    return Scaffold(
+      backgroundColor: context.tema.superficie,
+      body: Center(child: CircularProgressIndicator(color: context.tema.marcaTexto)),
     );
   }
 }

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../config/app_colors.dart';
+import '../../config/bora_tema.dart';
 import '../../widgets/bora/bora_bottom_action_bar.dart';
 import '../../widgets/bora/bora_screen_app_bar.dart';
 
@@ -108,11 +108,12 @@ class _ConnectPaymentsScreenState extends State<ConnectPaymentsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: BoraScreenAppBar(
         title: 'Receber pagamentos'.tr,
         actions: [
           IconButton(
+            tooltip: 'Atualizar'.tr,
             icon: const Icon(Icons.refresh),
             onPressed: _loading ? null : _load,
           ),
@@ -128,11 +129,11 @@ class _ConnectPaymentsScreenState extends State<ConnectPaymentsScreen> {
                 children: [
                   if (_error != null)
                     Card(
-                      color: AppColors.error.withValues(alpha: 0.08),
+                      color: context.tema.erro.withValues(alpha: 0.08),
                       child: Padding(
                         padding: const EdgeInsets.all(16),
                         child: Text(_error!,
-                            style: const TextStyle(color: AppColors.error)),
+                            style: TextStyle(color: context.tema.erro)),
                       ),
                     )
                   else ...[
@@ -147,7 +148,7 @@ class _ConnectPaymentsScreenState extends State<ConnectPaymentsScreen> {
                     Text(
                       'Os pagamentos são processados por uma entidade certificada. Depois de configurado, o dinheiro das tuas vendas cai diretamente na tua conta bancária, todas as semanas.'.tr,
                       style: TextStyle(
-                          color: AppColors.textSecondary, fontSize: 13),
+                          color: context.tema.textoSecundario, fontSize: 13),
                     ),
                   ],
                 ],
@@ -160,27 +161,27 @@ class _ConnectPaymentsScreenState extends State<ConnectPaymentsScreen> {
     final (label, color, icon) = switch (_statusCode) {
       'enabled' => (
           'A receber normalmente'.tr,
-          AppColors.success,
+          context.tema.sucesso,
           Icons.check_circle
         ),
       'pending' => (
           'Em verificação'.tr,
-          AppColors.warning,
+          context.tema.aviso,
           Icons.hourglass_top
         ),
       'restricted' => (
           'Bloqueado — faltam dados'.tr,
-          AppColors.error,
+          context.tema.erro,
           Icons.error_outline
         ),
       'disabled' => (
           'Bloqueado — faltam dados'.tr,
-          AppColors.error,
+          context.tema.erro,
           Icons.block
         ),
       _ => (
           'Ainda não configurado'.tr,
-          AppColors.textSecondary,
+          context.tema.textoSecundario,
           Icons.account_balance_outlined
         ),
     };
@@ -206,7 +207,7 @@ class _ConnectPaymentsScreenState extends State<ConnectPaymentsScreen> {
               Text(
                 'Configura uma vez e recebe as tuas vendas diretamente na tua conta.'.tr,
                 textAlign: TextAlign.center,
-                style: TextStyle(color: AppColors.textSecondary),
+                style: TextStyle(color: context.tema.textoSecundario),
               ),
             ],
           ],
@@ -233,8 +234,8 @@ class _ConnectPaymentsScreenState extends State<ConnectPaymentsScreen> {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(Icons.chevron_right,
-                        size: 18, color: AppColors.textSecondary),
+                    Icon(Icons.chevron_right,
+                        size: 18, color: context.tema.textoSecundario),
                     Expanded(child: Text(_ptRequirement(key))),
                   ],
                 ),
@@ -244,7 +245,7 @@ class _ConnectPaymentsScreenState extends State<ConnectPaymentsScreen> {
             Text(
               'Toca em "Continuar" para completar.'.tr,
               style:
-                  TextStyle(color: AppColors.textSecondary, fontSize: 13),
+                  TextStyle(color: context.tema.textoSecundario, fontSize: 13),
             ),
           ],
         ),
@@ -262,17 +263,17 @@ class _ConnectPaymentsScreenState extends State<ConnectPaymentsScreen> {
       width: double.infinity,
       child: ElevatedButton.icon(
         style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.primary,
-          foregroundColor: Colors.white,
+          backgroundColor: context.tema.acao,
+          foregroundColor: context.tema.sobreAcao,
           padding: const EdgeInsets.symmetric(vertical: 16),
         ),
         onPressed: _busy ? null : _openOnboarding,
         icon: _busy
-            ? const SizedBox(
+            ? SizedBox(
                 width: 18,
                 height: 18,
                 child: CircularProgressIndicator(
-                    strokeWidth: 2, color: Colors.white),
+                    strokeWidth: 2, color: context.tema.sobreAcao),
               )
             : Icon(_isEnabled ? Icons.open_in_new : Icons.arrow_forward),
         label: Text(label),

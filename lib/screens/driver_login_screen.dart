@@ -5,8 +5,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../auth/auth_store.dart';
-import '../config/app_colors.dart';
 import '../config/app_spacing.dart';
+import '../config/bora_tema.dart';
 import '../services/biometric_auth_service.dart';
 import '../services/login_prefs.dart';
 import '../services/notification_service.dart';
@@ -167,7 +167,7 @@ class _DriverLoginScreenState extends State<DriverLoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.surface,
+      backgroundColor: context.tema.superficie,
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(
@@ -186,27 +186,27 @@ class _DriverLoginScreenState extends State<DriverLoginScreen> {
                   Padding(
                     padding: const EdgeInsets.only(bottom: 16),
                     child: Material(
-                      color: AppColors.accent.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(12),
+                      color: context.tema.notaSuave,
+                      borderRadius: BorderRadius.circular(context.tema.raioMd),
                       child: InkWell(
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(context.tema.raioMd),
                         onTap: _continuarCandidatura,
                         child: Padding(
                           padding: const EdgeInsets.all(14),
                           child: Row(
                             children: [
-                              const Icon(Icons.edit_note, color: AppColors.accent),
+                              Icon(Icons.edit_note, color: context.tema.nota),
                               const SizedBox(width: 12),
                               Expanded(
                                 child: Text(
                                   'Tens uma candidatura em progresso. Continuar?'.tr,
-                                  style: const TextStyle(
-                                    color: AppColors.accent,
+                                  style: TextStyle(
+                                    color: context.tema.nota,
                                     fontWeight: FontWeight.w600,
                                   ),
                                 ),
                               ),
-                              const Icon(Icons.arrow_forward_ios, size: 16, color: AppColors.accent),
+                              Icon(Icons.arrow_forward_ios, size: 16, color: context.tema.nota),
                             ],
                           ),
                         ),
@@ -218,14 +218,14 @@ class _DriverLoginScreenState extends State<DriverLoginScreen> {
                 // ── Logo ──────────────────────────────────────────────
                 Center(
                   child: RichText(
-                    text: const TextSpan(
+                    text: TextSpan(
                       children: [
                         TextSpan(
                           text: 'BO',
                           style: TextStyle(
                             fontSize: 44,
                             fontWeight: FontWeight.w900,
-                            color: AppColors.primary,
+                            color: context.tema.marcaTexto,
                             letterSpacing: 2,
                           ),
                         ),
@@ -234,7 +234,7 @@ class _DriverLoginScreenState extends State<DriverLoginScreen> {
                           style: TextStyle(
                             fontSize: 44,
                             fontWeight: FontWeight.w900,
-                            color: AppColors.accent,
+                            color: context.tema.nota,
                             letterSpacing: 2,
                           ),
                         ),
@@ -248,14 +248,14 @@ class _DriverLoginScreenState extends State<DriverLoginScreen> {
                     padding:
                         const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                     decoration: BoxDecoration(
-                      color: AppColors.accent.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(12),
+                      color: context.tema.seloNeutroFundo,
+                      borderRadius: BorderRadius.circular(context.tema.raioMd),
                     ),
                     child: Text(
                       'Área do Estafeta'.tr,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 14,
-                        color: AppColors.accent,
+                        color: context.tema.seloNeutroTexto,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -267,16 +267,16 @@ class _DriverLoginScreenState extends State<DriverLoginScreen> {
                 // ── Title ─────────────────────────────────────────────
                 Text(
                   'Entrar como estafeta'.tr,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 24,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary,
+                    color: context.tema.texto,
                   ),
                 ),
                 const SizedBox(height: 6),
                 Text(
                   'Use o email e palavra-passe da sua conta.'.tr,
-                  style: const TextStyle(fontSize: 14, color: AppColors.textSecondary),
+                  style: TextStyle(fontSize: 14, color: context.tema.textoSecundario),
                 ),
 
                 const SizedBox(height: 28),
@@ -324,6 +324,9 @@ class _DriverLoginScreenState extends State<DriverLoginScreen> {
                       labelText: 'Palavra-passe'.tr,
                       prefixIcon: const Icon(Icons.lock_outline),
                       suffixIcon: IconButton(
+                        tooltip: _obscurePassword
+                            ? 'Mostrar palavra-passe'.tr
+                            : 'Esconder palavra-passe'.tr,
                         icon: Icon(
                           _obscurePassword
                               ? Icons.visibility_off_outlined
@@ -350,7 +353,7 @@ class _DriverLoginScreenState extends State<DriverLoginScreen> {
                   child: BoraPrimaryButton(
                     label: 'Entrar'.tr,
                     loading: _isProcessing,
-                    color: AppColors.accent,
+                    color: context.tema.destaque,
                     onPressed: _submit,
                   ),
                 ),
@@ -365,9 +368,9 @@ class _DriverLoginScreenState extends State<DriverLoginScreen> {
                       icon: const Icon(Icons.fingerprint),
                       label: Text('Entrar com biometria'.tr),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: AppColors.accent,
-                        side: const BorderSide(
-                            color: AppColors.accent, width: 1.5),
+                        foregroundColor: context.tema.nota,
+                        side: BorderSide(
+                            color: context.tema.nota, width: 1.5),
                       ),
                     ),
                   ),
@@ -381,9 +384,9 @@ class _DriverLoginScreenState extends State<DriverLoginScreen> {
                   child: OutlinedButton(
                     onPressed: _isProcessing ? null : _goToSignup,
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.accent,
-                      side: const BorderSide(
-                          color: AppColors.accent, width: 1.5),
+                      foregroundColor: context.tema.nota,
+                      side: BorderSide(
+                          color: context.tema.nota, width: 1.5),
                     ),
                     child: Text('Criar conta'.tr),
                   ),

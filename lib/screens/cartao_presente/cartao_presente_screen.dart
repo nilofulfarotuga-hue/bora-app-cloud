@@ -2,8 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../../config/app_colors.dart';
 import '../../config/app_spacing.dart';
+import '../../config/bora_tema.dart';
 import '../../l10n/tr.dart';
 import '../../models/cartao_presente.dart';
 import '../../services/cartao_presente_service.dart';
@@ -137,7 +137,7 @@ class _CartaoPresenteScreenState extends State<CartaoPresenteScreen> {
   Widget build(BuildContext context) {
     final meus = _meus;
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: BoraScreenAppBar(title: 'Cartão-presente'.tr),
       body: SafeArea(
         child: RefreshIndicator(
@@ -148,7 +148,7 @@ class _CartaoPresenteScreenState extends State<CartaoPresenteScreen> {
               Text(
                 'Oferece saldo Bora a quem quiseres. Quem recebe usa-o para pagar pedidos.'
                     .tr,
-                style: const TextStyle(color: AppColors.textSecondary),
+                style: TextStyle(color: context.tema.textoSecundario),
               ),
               const SizedBox(height: Spacing.lg),
               BoraPrimaryButton(
@@ -174,7 +174,7 @@ class _CartaoPresenteScreenState extends State<CartaoPresenteScreen> {
                   padding: const EdgeInsets.only(bottom: Spacing.sm),
                   child: Text(_erro!,
                       key: const Key('cartao_lista_erro'),
-                      style: const TextStyle(color: AppColors.error)),
+                      style: TextStyle(color: context.tema.erro)),
                 ),
               if (meus == null && _erro == null)
                 const Padding(
@@ -183,15 +183,15 @@ class _CartaoPresenteScreenState extends State<CartaoPresenteScreen> {
                 )
               else if (meus != null && meus.isEmpty)
                 Text('Ainda não ofereceste nenhum cartão-presente.'.tr,
-                    style: const TextStyle(color: AppColors.textSecondary))
+                    style: TextStyle(color: context.tema.textoSecundario))
               else if (meus != null)
                 for (final c in meus)
                   Card(
                     key: Key('cartao_meu_${c.id}'),
                     margin: const EdgeInsets.only(bottom: Spacing.sm),
                     child: ListTile(
-                      leading: const Icon(Icons.card_giftcard,
-                          color: AppColors.primary),
+                      leading: Icon(Icons.card_giftcard,
+                          color: context.tema.marcaTexto),
                       title: Text(
                         (c.paraNome ?? '').isEmpty
                             ? eurCents(c.valorCents)

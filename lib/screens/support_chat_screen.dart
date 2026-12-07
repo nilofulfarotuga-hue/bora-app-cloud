@@ -10,6 +10,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../config/app_colors.dart';
+import '../config/bora_tema.dart';
 import '../providers/support_settings_provider.dart';
 import '../widgets/bora_support_sheet.dart';
 
@@ -348,19 +349,19 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
   Widget build(BuildContext context) {
     final provider = context.watch<SupportSettingsProvider>();
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: AppBar(
-        backgroundColor: AppColors.primary,
+        backgroundColor: context.tema.barraTopo,
         elevation: 0,
-        foregroundColor: Colors.white,
-        iconTheme: const IconThemeData(color: Colors.white),
-        actionsIconTheme: const IconThemeData(color: Colors.white),
+        foregroundColor: context.tema.sobreBarraTopo,
+        iconTheme: IconThemeData(color: context.tema.sobreBarraTopo),
+        actionsIconTheme: IconThemeData(color: context.tema.sobreBarraTopo),
         flexibleSpace: const DecoratedBox(
           decoration: BoxDecoration(gradient: AppColors.headerGradient),
         ),
         title: Text(
           'Bora IA — assistente'.tr,
-          style: const TextStyle(color: Colors.white),
+          style: TextStyle(color: context.tema.sobreBarraTopo),
         ),
         actions: [
           IconButton(
@@ -377,7 +378,7 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
             child: Text(
               _statusBarText(provider),
-              style: const TextStyle(fontSize: 11, color: AppColors.accent),
+              style: TextStyle(fontSize: 11, color: context.tema.nota),
             ),
           ),
         ),
@@ -387,7 +388,7 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
           if (_errorBanner != null)
             Container(
               width: double.infinity,
-              color: const Color(0xFFFFEBEE),
+              color: context.tema.erroFundo,
               padding: const EdgeInsets.all(12),
               child: Text(
                 _errorBanner!,
@@ -397,7 +398,7 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
           if (_modoEquipa)
             Container(
               width: double.infinity,
-              color: AppColors.primaryWash,
+              color: context.tema.marcaLavada,
               padding: const EdgeInsets.all(12),
               child: Row(
                 children: [
@@ -415,7 +416,7 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
           else if (_escalated)
             Container(
               width: double.infinity,
-              color: const Color(0xFFE3F2FD),
+              color: context.tema.infoFundo,
               padding: const EdgeInsets.all(12),
               child: Row(
                 children: [
@@ -454,7 +455,7 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
               child: TextButton(
                 style: TextButton.styleFrom(
-                  foregroundColor: AppColors.textSecondary,
+                  foregroundColor: context.tema.textoSecundario,
                   textStyle: const TextStyle(fontSize: 12),
                 ),
                 onPressed: () {
@@ -526,15 +527,15 @@ class _MessageBubble extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: BoxDecoration(
           color: isUser
-              ? AppColors.accent
+              ? context.tema.destaque2
               : msg.isEquipa
-                  ? AppColors.primaryWash
-                  : AppColors.surface,
+                  ? context.tema.marcaLavada
+                  : context.tema.superficie,
           borderRadius: BorderRadius.only(
-            topLeft: const Radius.circular(16),
-            topRight: const Radius.circular(16),
-            bottomLeft: Radius.circular(isUser ? 16 : 4),
-            bottomRight: Radius.circular(isUser ? 4 : 16),
+            topLeft: Radius.circular(context.tema.raioLg),
+            topRight: Radius.circular(context.tema.raioLg),
+            bottomLeft: Radius.circular(isUser ? context.tema.raioLg : 4),
+            bottomRight: Radius.circular(isUser ? 4 : context.tema.raioLg),
           ),
         ),
         child: Column(
@@ -556,7 +557,7 @@ class _MessageBubble extends StatelessWidget {
             Text(
               msg.content,
               style: TextStyle(
-                color: isUser ? Colors.white : AppColors.textPrimary,
+                color: isUser ? context.tema.sobreDestaque2 : context.tema.texto,
                 fontSize: 14,
               ),
             ),
@@ -593,9 +594,9 @@ class _Composer extends StatelessWidget {
     return SafeArea(
       child: Container(
         padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-        decoration: const BoxDecoration(
-          color: AppColors.surface,
-          border: Border(top: BorderSide(color: AppColors.divider)),
+        decoration: BoxDecoration(
+          color: context.tema.superficie,
+          border: Border(top: BorderSide(color: context.tema.divisor)),
         ),
         child: Row(
           children: [
@@ -622,8 +623,9 @@ class _Composer extends StatelessWidget {
                     ),
                   )
                 : IconButton(
-                    icon: const Icon(Icons.send,
-                        color: AppColors.accent),
+                    tooltip: 'Enviar'.tr,
+                    icon: Icon(Icons.send,
+                        color: context.tema.destaque),
                     onPressed: onSend,
                   ),
           ],

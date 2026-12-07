@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../config/app_colors.dart';
+import '../config/bora_tema.dart';
 import '../l10n/tr.dart';
 import '../stores/favorite_store.dart';
 import '../widgets/bora/bora_screen_app_bar.dart';
@@ -111,7 +111,7 @@ class _ClientFavoritesScreenState extends State<ClientFavoritesScreen> {
           child: Text(
             text,
             textAlign: TextAlign.center,
-            style: const TextStyle(color: AppColors.textSecondary),
+            style: TextStyle(color: context.tema.textoSecundario),
           ),
         ),
         if (retry)
@@ -158,7 +158,7 @@ class _ClientFavoritesScreenState extends State<ClientFavoritesScreen> {
               title: Text(p['name'] as String? ?? '—'),
               trailing: IconButton(
                 tooltip: 'Tirar dos favoritos'.tr,
-                icon: const Icon(Icons.favorite, color: AppColors.error),
+                icon: Icon(Icons.favorite, color: context.tema.erro),
                 onPressed: () => _unfavorite(id),
               ),
             ),
@@ -167,7 +167,7 @@ class _ClientFavoritesScreenState extends State<ClientFavoritesScreen> {
       );
     }
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: BoraScreenAppBar(title: 'Favoritos'.tr),
       floatingActionButton: const BoraSupportFab(),
       body: RefreshIndicator(onRefresh: _load, child: body),

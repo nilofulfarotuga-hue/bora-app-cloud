@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../config/app_colors.dart';
 import '../../config/app_spacing.dart';
+import '../../config/bora_tema.dart';
 import '../../services/bloqueio_service.dart';
 import '../../stores/tvde_chat_store.dart';
 import '../../widgets/bora/bora.dart';
@@ -135,14 +135,14 @@ class _TvdeChatScreenState extends State<TvdeChatScreen> {
           if (syncError != null)
             Container(
               width: double.infinity,
-              color: AppColors.warning.withValues(alpha: 0.12),
+              color: context.tema.aviso.withValues(alpha: 0.12),
               padding: const EdgeInsets.symmetric(
                 horizontal: Spacing.md,
                 vertical: Spacing.xs,
               ),
               child: Text(
                 syncError.tr,
-                style: const TextStyle(color: AppColors.textPrimary),
+                style: TextStyle(color: context.tema.texto),
                 textAlign: TextAlign.center,
               ),
             ),
@@ -150,7 +150,7 @@ class _TvdeChatScreenState extends State<TvdeChatScreen> {
             child: messages.isEmpty
                 ? Center(
                     child: Text('Ainda sem mensagens. Diz olá 👋'.tr,
-                        style: const TextStyle(color: AppColors.textSubtle)),
+                        style: TextStyle(color: context.tema.textoSuave)),
                   )
                 : ListView.builder(
                     controller: _scroll,
@@ -170,17 +170,20 @@ class _TvdeChatScreenState extends State<TvdeChatScreen> {
                               maxWidth:
                                   MediaQuery.of(context).size.width * 0.72),
                           decoration: BoxDecoration(
-                            color: mine ? AppColors.primary : AppColors.surface,
-                            borderRadius: BorderRadius.circular(Radii.md + 2),
+                            color: mine
+                                ? context.tema.marca
+                                : context.tema.superficie,
+                            borderRadius:
+                                BorderRadius.circular(context.tema.raioMd + 2),
                             border: mine
                                 ? null
-                                : Border.all(color: AppColors.divider),
+                                : Border.all(color: context.tema.divisor),
                           ),
                           child: Text(m.content,
                               style: TextStyle(
                                   color: mine
-                                      ? Colors.white
-                                      : AppColors.textPrimary)),
+                                      ? context.tema.sobreMarca
+                                      : context.tema.texto)),
                         ),
                       );
                     },
@@ -208,13 +211,14 @@ class _TvdeChatScreenState extends State<TvdeChatScreen> {
                       decoration: InputDecoration(
                         hintText: 'Escreve uma mensagem…'.tr,
                         filled: true,
-                        fillColor: AppColors.surface,
+                        fillColor: context.tema.superficie,
                         contentPadding: const EdgeInsets.symmetric(
                             horizontal: Spacing.md, vertical: Spacing.sm),
                         border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(Radii.lg),
+                          borderRadius:
+                              BorderRadius.circular(context.tema.raioLg),
                           borderSide:
-                              const BorderSide(color: AppColors.divider),
+                              BorderSide(color: context.tema.divisor),
                         ),
                       ),
                     ),
@@ -223,8 +227,9 @@ class _TvdeChatScreenState extends State<TvdeChatScreen> {
                   IconButton.filled(
                     onPressed: _sending ? null : _send,
                     icon: const Icon(Icons.send),
+                    tooltip: 'Enviar'.tr,
                     style: IconButton.styleFrom(
-                        backgroundColor: AppColors.primary),
+                        backgroundColor: context.tema.acao),
                   ),
                 ],
               ),

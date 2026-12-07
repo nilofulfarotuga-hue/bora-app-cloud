@@ -8,7 +8,7 @@ import 'package:image_picker/image_picker.dart';
 import '../../utils/safe_image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../../config/app_colors.dart';
+import '../../config/bora_tema.dart';
 import '../../config/app_spacing.dart';
 import '../../services/legal_fields_service.dart';
 import '../../services/tvde_visibilidade.dart';
@@ -204,25 +204,25 @@ class _DriverRoleApplyScreenState extends State<DriverRoleApplyScreen> {
                   : ('Faz entregas quando quiseres — com a mesma conta. '
                           'Só precisamos dos dados do teu veículo e documentos.')
                       .tr,
-              style: const TextStyle(
-                  color: AppColors.textSecondary, height: 1.4),
+              style: TextStyle(
+                  color: context.tema.textoSecundario, height: 1.4),
             ),
             if (widget.prefill != null) ...[
               const SizedBox(height: Spacing.md),
               Container(
                 padding: const EdgeInsets.all(Spacing.md),
                 decoration: BoxDecoration(
-                  color: AppColors.primaryWash,
-                  borderRadius: BorderRadius.circular(Radii.md),
+                  color: context.tema.marcaLavada,
+                  borderRadius: BorderRadius.circular(context.tema.raioMd),
                 ),
                 child: Row(children: [
-                  const Icon(Icons.check_circle, color: AppColors.primary, size: 20),
+                  Icon(Icons.check_circle, color: context.tema.marcaTexto, size: 20),
                   const SizedBox(width: Spacing.sm),
                   Expanded(
                     child: Text(
                       'Reaproveitámos o teu nome e telefone do perfil de limpeza.'.tr,
                       style:
-                          const TextStyle(color: AppColors.textPrimary, fontSize: 13),
+                          TextStyle(color: context.tema.texto, fontSize: 13),
                     ),
                   ),
                 ]),
@@ -322,15 +322,15 @@ class _DocPicker extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return InkWell(
-      borderRadius: BorderRadius.circular(Radii.md),
+      borderRadius: BorderRadius.circular(context.tema.raioMd),
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.all(Spacing.md),
         decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(Radii.md),
+          color: context.tema.superficie,
+          borderRadius: BorderRadius.circular(context.tema.raioMd),
           border: Border.all(
-            color: picked ? AppColors.primary : AppColors.divider,
+            color: picked ? context.tema.marca : context.tema.divisor,
             width: picked ? 1.5 : 1,
           ),
         ),
@@ -347,20 +347,20 @@ class _DocPicker extends StatelessWidget {
               )
             else
               Icon(picked ? Icons.check_circle : Icons.upload_file,
-                  color: picked ? AppColors.primary : AppColors.textSecondary),
+                  color: picked ? context.tema.marcaTexto : context.tema.textoSecundario),
             const SizedBox(width: Spacing.md),
             Expanded(
               child: Text(picked ? 'Anexado'.tr : label,
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontWeight: FontWeight.w600,
-                      color: AppColors.textPrimary)),
+                      color: context.tema.texto)),
             ),
             if (picked)
               Text('Trocar'.tr,
-                  style: const TextStyle(
-                      color: AppColors.primary, fontWeight: FontWeight.w600))
+                  style: TextStyle(
+                      color: context.tema.marcaTexto, fontWeight: FontWeight.w600))
             else
-              const Icon(Icons.chevron_right, color: AppColors.textSubtle),
+              Icon(Icons.chevron_right, color: context.tema.textoSuave),
           ],
         ),
       ),

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../config/app_colors.dart';
+import '../../config/bora_tema.dart';
 import '../../services/driver_foto_upload.dart';
 import '../../services/estafeta_documentos_service.dart';
 import '../../services/minha_conta.dart';
@@ -61,7 +62,7 @@ class _MinhaContaScreenState extends State<MinhaContaScreen> {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(texto),
-      backgroundColor: ok ? AppColors.success : null,
+      backgroundColor: ok ? context.tema.sucesso : null,
       duration: Duration(seconds: ok ? 3 : 6),
     ));
   }
@@ -100,13 +101,13 @@ class _MinhaContaScreenState extends State<MinhaContaScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: const Icon(Icons.camera_alt, color: AppColors.primary),
+              leading: Icon(Icons.camera_alt, color: context.tema.marcaTexto),
               title: Text('Tirar foto'.tr),
               onTap: () => Navigator.pop(ctx, ImageSource.camera),
             ),
             ListTile(
               leading:
-                  const Icon(Icons.photo_library, color: AppColors.primary),
+                  Icon(Icons.photo_library, color: context.tema.marcaTexto),
               title: Text('Escolher da galeria'.tr),
               onTap: () => Navigator.pop(ctx, ImageSource.gallery),
             ),
@@ -167,7 +168,7 @@ class _MinhaContaScreenState extends State<MinhaContaScreen> {
               child: Text('Cancelar'.tr),
             ),
             FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
+              style: FilledButton.styleFrom(backgroundColor: context.tema.acao),
               onPressed: () {
                 final t = ctrl.text.trim();
                 final e = t.isEmpty ? 'Escreve aqui primeiro.'.tr : validar?.call(t);
@@ -273,12 +274,12 @@ class _MinhaContaScreenState extends State<MinhaContaScreen> {
               Container(
                 padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
                 decoration: BoxDecoration(
-                  color: AppColors.primary.withValues(alpha: 0.08),
+                  color: context.tema.marca.withValues(alpha: 0.08),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.phone_iphone, color: AppColors.primary),
+                    Icon(Icons.phone_iphone, color: context.tema.marcaTexto),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text('MB Way: {0}'.trArgs([MinhaContaService.mbwayBora]),
@@ -305,7 +306,7 @@ class _MinhaContaScreenState extends State<MinhaContaScreen> {
                 child: FilledButton.icon(
                   key: const Key('minha_conta_ja_paguei'),
                   style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.primary,
+                      backgroundColor: context.tema.acao,
                       padding: const EdgeInsets.symmetric(vertical: 14)),
                   onPressed: () => Navigator.pop(ctx, true),
                   icon: const Icon(Icons.check),
@@ -347,8 +348,8 @@ class _MinhaContaScreenState extends State<MinhaContaScreen> {
     final estado = v?['estado']?.toString();
     final motivo = (v?['motivo_pt'] ?? '').toString();
     final (titulo, texto, cor) = switch (estado) {
-      'aprovado' => ('Recibo confirmado'.tr, motivo, AppColors.success),
-      'recusado' => ('O recibo não bate'.tr, motivo, AppColors.error),
+      'aprovado' => ('Recibo confirmado'.tr, motivo, context.tema.sucesso),
+      'recusado' => ('O recibo não bate'.tr, motivo, context.tema.erro),
       'duvida' => ('Recibo recebido'.tr, motivo, Colors.amber.shade800),
       _ => (
           'Recibo recebido'.tr,
@@ -370,7 +371,7 @@ class _MinhaContaScreenState extends State<MinhaContaScreen> {
               child: Text('Enviar outro'.tr),
             ),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
+            style: FilledButton.styleFrom(backgroundColor: context.tema.acao),
             onPressed: () => Navigator.pop(ctx, false),
             child: const Text('OK'),
           ),
@@ -463,11 +464,11 @@ class _MinhaContaScreenState extends State<MinhaContaScreen> {
       return icone == null
           ? FilledButton(
               onPressed: cb,
-              style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
+              style: FilledButton.styleFrom(backgroundColor: context.tema.acao),
               child: Text(texto))
           : FilledButton.icon(
               onPressed: cb,
-              style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
+              style: FilledButton.styleFrom(backgroundColor: context.tema.acao),
               icon: Icon(icone, size: 18),
               label: Text(texto));
     }
@@ -495,7 +496,7 @@ class _MinhaContaScreenState extends State<MinhaContaScreen> {
       key: Key('minha_conta_item_${item.chave}'),
       padding: const EdgeInsets.only(bottom: 8),
       child: Material(
-        color: Colors.white,
+        color: context.tema.superficie,
         borderRadius: BorderRadius.circular(12),
         child: InkWell(
           key: Key('minha_conta_toque_${item.chave}'),
@@ -530,14 +531,14 @@ class _MinhaContaScreenState extends State<MinhaContaScreen> {
                     style: TextStyle(
                         fontWeight: FontWeight.w700,
                         color: item.emFalta && !item.opcional
-                            ? AppColors.error
-                            : AppColors.textPrimary)),
+                            ? context.tema.erro
+                            : context.tema.texto)),
                 if (subtitulo.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.only(top: 2),
                     child: Text(subtitulo,
                         style: TextStyle(
-                            fontSize: 12, color: Colors.grey.shade700)),
+                            fontSize: 12, color: context.tema.pedra700)),
                   ),
               ],
             ),
@@ -557,14 +558,14 @@ class _MinhaContaScreenState extends State<MinhaContaScreen> {
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
         color: ok
-            ? AppColors.success.withValues(alpha: 0.08)
-            : Colors.red.shade50,
+            ? context.tema.sucesso.withValues(alpha: 0.08)
+            : context.tema.erroFundo,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
         children: [
           Icon(ok ? Icons.verified : Icons.assignment_late_outlined,
-              color: ok ? AppColors.success : AppColors.error, size: 28),
+              color: ok ? context.tema.sucesso : context.tema.erro, size: 28),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
@@ -585,11 +586,11 @@ class _MinhaContaScreenState extends State<MinhaContaScreen> {
   Widget build(BuildContext context) {
     final e = _estado;
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: AppBar(
         title: Text('A minha conta'.tr),
-        backgroundColor: AppColors.primary,
-        foregroundColor: Colors.white,
+        backgroundColor: context.tema.barraTopo,
+        foregroundColor: context.tema.sobreBarraTopo,
       ),
       body: _carregando
           ? const Center(child: CircularProgressIndicator())
@@ -616,7 +617,7 @@ class _MinhaContaScreenState extends State<MinhaContaScreen> {
                       Text(
                         'Para mudar alguma coisa que já está a verde (por exemplo o IBAN), fala connosco no Suporte.'.tr,
                         style: TextStyle(
-                            fontSize: 12, color: Colors.grey.shade600),
+                            fontSize: 12, color: context.tema.pedra600),
                       ),
                     ],
                   ),
@@ -630,7 +631,7 @@ class _MinhaContaScreenState extends State<MinhaContaScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.wifi_off, size: 48, color: Colors.grey),
+              Icon(Icons.wifi_off, size: 48, color: context.tema.pedra500),
               const SizedBox(height: 12),
               Text(
                 'Não conseguimos ler a tua conta agora. Verifica a ligação.'.tr,

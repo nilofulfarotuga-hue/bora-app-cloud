@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../config/app_colors.dart';
+import '../../../config/bora_tema.dart';
 import '../../../l10n/tr.dart';
 import '../../../stores/partner_reservas_store.dart';
 
@@ -87,7 +87,7 @@ class _SugerirHorarioSheetState extends State<SugerirHorarioSheet> {
                     ? 'O cliente pediu às {0}, mesa {1}, {2} pessoas.'
                     : 'O cliente pediu às {0}, {2} pessoas.')
                 .trArgs([o.horaAtual, o.mesaAtual ?? '', o.pessoas]),
-            style: const TextStyle(color: AppColors.textSecondary),
+            style: TextStyle(color: context.tema.textoSecundario),
           ),
           const SizedBox(height: 16),
           if (turnos.isEmpty)
@@ -113,7 +113,7 @@ class _SugerirHorarioSheetState extends State<SugerirHorarioSheet> {
                     key: ValueKey('hora-$h'),
                     label: Text(h),
                     selected: _hora == h && _turno?.meal == t.meal,
-                    selectedColor: AppColors.primary.withValues(alpha: 0.18),
+                    selectedColor: context.tema.marca.withValues(alpha: 0.18),
                     onSelected: (_) => _escolherHora(t, h),
                   ),
               ],
@@ -126,7 +126,7 @@ class _SugerirHorarioSheetState extends State<SugerirHorarioSheet> {
             if (_turno!.mesas.isEmpty)
               Text(
                 'Não há mesas livres para este grupo nesse turno.'.tr,
-                style: const TextStyle(color: AppColors.error),
+                style: TextStyle(color: context.tema.erro),
               )
             else
               Wrap(
@@ -141,7 +141,7 @@ class _SugerirHorarioSheetState extends State<SugerirHorarioSheet> {
                           : m.numero),
                       selected: _mesaId == m.id,
                       selectedColor:
-                          AppColors.primary.withValues(alpha: 0.18),
+                          context.tema.marca.withValues(alpha: 0.18),
                       onSelected: (_) => setState(() => _mesaId = m.id),
                     ),
                 ],
@@ -161,7 +161,7 @@ class _SugerirHorarioSheetState extends State<SugerirHorarioSheet> {
             'O cliente recebe um aviso e tem até 30 minutos para aceitar. Sem resposta, a reserva é cancelada e a mesa fica livre.'
                 .tr,
             style:
-                const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                TextStyle(fontSize: 12, color: context.tema.textoSecundario),
           ),
           const SizedBox(height: 12),
           FilledButton.icon(
@@ -179,8 +179,8 @@ class _SugerirHorarioSheetState extends State<SugerirHorarioSheet> {
                     )
                 : null,
             style: FilledButton.styleFrom(
-              backgroundColor: AppColors.primary,
-              foregroundColor: Colors.white,
+              backgroundColor: context.tema.acao,
+              foregroundColor: context.tema.sobreAcao,
               minimumSize: const Size.fromHeight(48),
             ),
             icon: const Icon(Icons.schedule_send, size: 18),

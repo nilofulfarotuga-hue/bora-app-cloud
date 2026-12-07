@@ -551,7 +551,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
               child: FloatingActionButton.small(
                 heroTag: 'map_recenter_btn_client',
                 backgroundColor: context.tema.acao,
-                foregroundColor: Colors.white,
+                foregroundColor: context.tema.sobreAcao,
                 onPressed: _onRecenter,
                 child: const Icon(Icons.my_location),
               ),
@@ -954,7 +954,7 @@ class _BottomCardState extends State<_BottomCard> {
                     padding: const EdgeInsets.symmetric(
                         horizontal: 12, vertical: 10),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF0FDF4),
+                      color: context.tema.marcaLavada,
                       borderRadius: BorderRadius.circular(10),
                       border: Border.all(color: const Color(0xFFBBF7D0)),
                     ),

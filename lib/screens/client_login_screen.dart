@@ -7,6 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../auth/auth_store.dart';
 import '../config/app_colors.dart';
 import '../config/app_spacing.dart';
+import '../config/bora_tema.dart';
 import '../services/biometric_auth_service.dart';
 import '../services/login_prefs.dart';
 import '../services/notification_service.dart';
@@ -187,7 +188,7 @@ class _ClientLoginScreenState extends State<ClientLoginScreen> {
       return RoleChoiceScreen(roles: roleChoices);
     }
     return Scaffold(
-      backgroundColor: AppColors.surface,
+      backgroundColor: context.tema.superficie,
       appBar: widget.voltarAoChamador ? barraEntrarOuCriarConta() : null,
       body: SafeArea(
         child: SingleChildScrollView(
@@ -209,9 +210,9 @@ class _ClientLoginScreenState extends State<ClientLoginScreen> {
                     'Para finalizar o pedido, entra na tua conta ou cria uma — o teu carrinho fica guardado.'
                         .tr,
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 14,
-                      color: AppColors.textSecondary,
+                      color: context.tema.textoSecundario,
                     ),
                   ),
                   const SizedBox(height: Spacing.lg),
@@ -229,9 +230,9 @@ class _ClientLoginScreenState extends State<ClientLoginScreen> {
                 Center(
                   child: Text(
                     'Área do Cliente'.tr,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 14,
-                      color: AppColors.textSecondary,
+                      color: context.tema.textoSecundario,
                       fontWeight: FontWeight.w500,
                     ),
                   ),
@@ -242,16 +243,16 @@ class _ClientLoginScreenState extends State<ClientLoginScreen> {
                 // ── Title ─────────────────────────────────────────────
                 Text(
                   'Iniciar sessão'.tr,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 24,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary,
+                    color: context.tema.texto,
                   ),
                 ),
                 const SizedBox(height: Spacing.xs + 2),
                 Text(
                   'Entra com a tua conta de cliente'.tr,
-                  style: const TextStyle(fontSize: 14, color: AppColors.textSecondary),
+                  style: TextStyle(fontSize: 14, color: context.tema.textoSecundario),
                 ),
 
                 const SizedBox(height: Spacing.xxl + 4),
@@ -298,6 +299,9 @@ class _ClientLoginScreenState extends State<ClientLoginScreen> {
                       labelText: 'Palavra-passe'.tr,
                       prefixIcon: const Icon(Icons.lock_outline),
                       suffixIcon: IconButton(
+                        tooltip: _obscurePassword
+                            ? 'Mostrar palavra-passe'.tr
+                            : 'Esconder palavra-passe'.tr,
                         icon: Icon(
                           _obscurePassword
                               ? Icons.visibility_off_outlined

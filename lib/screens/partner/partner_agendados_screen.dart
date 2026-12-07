@@ -13,7 +13,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../../config/app_colors.dart';
+import '../../config/bora_tema.dart';
 import '../../models/restaurant_model.dart';
 import '../../services/agendar_pedido.dart';
 import '../../services/agendar_pedido_service.dart';
@@ -161,7 +161,7 @@ class _PartnerAgendadosScreenState extends State<PartnerAgendadosScreen> {
                       padding: const EdgeInsets.only(bottom: 8),
                       child: Text(_erro!,
                           key: const Key('agendados-erro'),
-                          style: const TextStyle(color: AppColors.error)),
+                          style: TextStyle(color: context.tema.erro)),
                     ),
                   if (urgentes.isNotEmpty)
                     Container(
@@ -169,13 +169,13 @@ class _PartnerAgendadosScreenState extends State<PartnerAgendadosScreen> {
                       margin: const EdgeInsets.only(bottom: 12),
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: AppColors.warning.withValues(alpha: 0.12),
+                        color: context.tema.aviso.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: AppColors.warning),
+                        border: Border.all(color: context.tema.aviso),
                       ),
                       child: Row(
                         children: [
-                          const Icon(Icons.alarm, color: AppColors.warning),
+                          Icon(Icons.alarm, color: context.tema.aviso),
                           const SizedBox(width: 10),
                           Expanded(
                             child: Text(
@@ -195,7 +195,7 @@ class _PartnerAgendadosScreenState extends State<PartnerAgendadosScreen> {
                         'Nenhum pedido agendado de momento.'.tr,
                         key: Key('agendados-vazio'),
                         textAlign: TextAlign.center,
-                        style: TextStyle(color: AppColors.textSecondary),
+                        style: TextStyle(color: context.tema.textoSecundario),
                       ),
                     ),
                   ..._porDia(agora),
@@ -243,7 +243,7 @@ class _PartnerAgendadosScreenState extends State<PartnerAgendadosScreen> {
       inicio: inicio,
       fim: inicio.add(const Duration(minutes: kAgendarJanelaMinutos)),
     );
-    final cor = urgente ? AppColors.warning : AppColors.divider;
+    final cor = urgente ? context.tema.aviso : context.tema.divisor;
     return Card(
       key: Key('agendado-${p.id}'),
       margin: const EdgeInsets.only(bottom: 10),
@@ -267,12 +267,12 @@ class _PartnerAgendadosScreenState extends State<PartnerAgendadosScreen> {
                     key: Key('agendado-falta-${p.id}'),
                     style: TextStyle(
                       fontWeight: FontWeight.w700,
-                      color: urgente ? AppColors.warning : AppColors.textSecondary,
+                      color: urgente ? context.tema.aviso : context.tema.textoSecundario,
                     ),
                   ),
                 ),
                 Text('#${p.codigo}',
-                    style: const TextStyle(color: AppColors.textSecondary)),
+                    style: TextStyle(color: context.tema.textoSecundario)),
               ],
             ),
             const SizedBox(height: 6),
@@ -281,11 +281,11 @@ class _PartnerAgendadosScreenState extends State<PartnerAgendadosScreen> {
             if (p.itens.isNotEmpty) Text(p.itens),
             const SizedBox(height: 4),
             Text('${_euros(p.totalEur)} · ${_metodo(p)}',
-                style: const TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+                style: TextStyle(color: context.tema.textoSecundario, fontSize: 13)),
             if ((p.notas ?? '').trim().isNotEmpty) ...[
               const SizedBox(height: 4),
               Text(p.notas!,
-                  style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+                  style: TextStyle(fontSize: 12, color: context.tema.textoSecundario)),
             ],
             const SizedBox(height: 6),
             Text(
@@ -296,7 +296,7 @@ class _PartnerAgendadosScreenState extends State<PartnerAgendadosScreen> {
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
-                color: p.aceite ? AppColors.success : AppColors.error,
+                color: p.aceite ? context.tema.sucesso : context.tema.erro,
               ),
             ),
           ],

@@ -7,6 +7,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
 
 import '../../../config/app_colors.dart';
+import '../../../config/bora_tema.dart';
 import '../../../config/app_spacing.dart';
 import '../../../models/tvde_ride.dart';
 import '../../../services/sound_service.dart';
@@ -320,23 +321,23 @@ class _TvdeOfferScreenState extends State<TvdeOfferScreen> {
                     child: Container(
                   padding: const EdgeInsets.all(Spacing.lg),
                   decoration: BoxDecoration(
-                    color: AppColors.surface,
-                    borderRadius: BorderRadius.circular(Radii.lg),
+                    color: context.tema.superficie,
+                    borderRadius: BorderRadius.circular(context.tema.raioLg),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Center(
                         child: Text('€$net',
-                            style: const TextStyle(
+                            style: TextStyle(
                                 fontSize: 40,
                                 fontWeight: FontWeight.w800,
-                                color: AppColors.primary)),
+                                color: context.tema.marcaTexto)),
                       ),
                       Center(
                         child: Text('O teu ganho · $km km',
                             style: TextStyle(
-                                color: AppColors.textSecondary, fontSize: 13)),
+                                color: context.tema.textoSecundario, fontSize: 13)),
                       ),
                       // PART2 — método de pagamento visível já na oferta.
                       const SizedBox(height: Spacing.sm),
@@ -356,8 +357,8 @@ class _TvdeOfferScreenState extends State<TvdeOfferScreen> {
                         const SizedBox(height: 2),
                         Center(
                           child: Text(toPickup,
-                              style: const TextStyle(
-                                  color: AppColors.primary,
+                              style: TextStyle(
+                                  color: context.tema.marcaTexto,
                                   fontSize: 12,
                                   fontWeight: FontWeight.w600)),
                         ),
@@ -370,14 +371,14 @@ class _TvdeOfferScreenState extends State<TvdeOfferScreen> {
                       const SizedBox(height: Spacing.md),
                       _PointRow(
                         icon: Icons.my_location,
-                        color: AppColors.primary,
+                        color: context.tema.marcaTexto,
                         label: 'Recolha',
                         value: ride.originLabel ?? 'Local de recolha',
                       ),
                       const SizedBox(height: Spacing.md),
                       _PointRow(
                         icon: Icons.location_on,
-                        color: AppColors.accent,
+                        color: context.tema.nota,
                         label: 'Destino',
                         value: ride.destLabel ?? 'Destino',
                       ),
@@ -459,7 +460,7 @@ class _OfferMiniMap extends StatelessWidget {
     );
     final compact = MediaQuery.of(context).size.height < 700;
     return ClipRRect(
-      borderRadius: BorderRadius.circular(Radii.md),
+      borderRadius: BorderRadius.circular(context.tema.raioMd),
       child: SizedBox(
         height: compact ? 110 : 150,
         child: IgnorePointer(
@@ -489,7 +490,7 @@ class _OfferMiniMap extends StatelessWidget {
               gmaps.Polyline(
                 polylineId: const gmaps.PolylineId('offer_line'),
                 points: [origin, dest],
-                color: AppColors.primary,
+                color: context.tema.marca,
                 width: 4,
                 patterns: [gmaps.PatternItem.dash(18), gmaps.PatternItem.gap(10)],
               ),
@@ -534,12 +535,12 @@ class _PointRow extends StatelessWidget {
             children: [
               Text(label,
                   style: TextStyle(
-                      color: AppColors.textSubtle,
+                      color: context.tema.textoSuave,
                       fontSize: 12,
                       fontWeight: FontWeight.w600)),
               Text(value,
-                  style: const TextStyle(
-                      color: AppColors.textPrimary,
+                  style: TextStyle(
+                      color: context.tema.texto,
                       fontSize: 15,
                       fontWeight: FontWeight.w600)),
             ],

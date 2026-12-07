@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../config/app_colors.dart';
+import '../../../config/bora_tema.dart';
 import '../../../config/app_spacing.dart';
 import '../../../models/tvde_dest_change.dart' show TvdeDestChangeQuote;
 import '../../../models/tvde_ride.dart';
@@ -236,7 +237,7 @@ class _TvdeMyReservationsScreenState extends State<TvdeMyReservationsScreen> {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      backgroundColor: AppColors.surface,
+      backgroundColor: context.tema.superficie,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -257,7 +258,7 @@ class _TvdeMyReservationsScreenState extends State<TvdeMyReservationsScreen> {
         context: context,
         isScrollControlled: true,
         useSafeArea: true,
-        backgroundColor: AppColors.surface,
+        backgroundColor: context.tema.superficie,
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
         ),
@@ -367,13 +368,13 @@ class _TvdeMyReservationsScreenState extends State<TvdeMyReservationsScreen> {
                   ? ListView(
                       children: [
                         const SizedBox(height: 120),
-                        const Icon(Icons.event_available,
-                            size: 56, color: AppColors.textSubtle),
+                        Icon(Icons.event_available,
+                            size: 56, color: context.tema.textoSuave),
                         const SizedBox(height: Spacing.md),
                         Center(
                           child: Text(
                             'Ainda não tens viagens marcadas.'.tr,
-                            style: const TextStyle(color: AppColors.textSecondary),
+                            style: TextStyle(color: context.tema.textoSecundario),
                           ),
                         ),
                         const SizedBox(height: Spacing.xs),
@@ -384,8 +385,8 @@ class _TvdeMyReservationsScreenState extends State<TvdeMyReservationsScreen> {
                             child: Text(
                               'No ecrã de pedir motorista tens "Marcar para depois".'.trK(context.tvdeKind),
                               textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                  color: AppColors.textSubtle, fontSize: 12),
+                              style: TextStyle(
+                                  color: context.tema.textoSuave, fontSize: 12),
                             ),
                           ),
                         ),
@@ -455,9 +456,9 @@ class _TvdeMyReservationsScreenState extends State<TvdeMyReservationsScreen> {
     return Container(
       padding: const EdgeInsets.all(Spacing.lg),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: context.tema.superficie,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.divider),
+        border: Border.all(color: context.tema.divisor),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -474,7 +475,7 @@ class _TvdeMyReservationsScreenState extends State<TvdeMyReservationsScreen> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(
-                color: AppColors.primaryWash,
+                color: context.tema.marcaLavada,
                 borderRadius: BorderRadius.circular(999),
               ),
               child: Row(
@@ -495,7 +496,7 @@ class _TvdeMyReservationsScreenState extends State<TvdeMyReservationsScreen> {
           ],
           Row(
             children: [
-              const Icon(Icons.event, size: 18, color: AppColors.primary),
+              Icon(Icons.event, size: 18, color: context.tema.marcaTexto),
               const SizedBox(width: Spacing.sm),
               Text(
                 _quando(r.scheduledAt),
@@ -518,7 +519,7 @@ class _TvdeMyReservationsScreenState extends State<TvdeMyReservationsScreen> {
             const SizedBox(height: Spacing.sm),
             Text(
               'Termina o pagamento para a reserva ficar marcada. Se não concluíres em 15 minutos, cancelamos sozinhos e não és cobrado.'.tr,
-              style: const TextStyle(fontSize: 12, color: AppColors.textSubtle),
+              style: TextStyle(fontSize: 12, color: context.tema.textoSuave),
             ),
           ],
           if (r.reservationStatus == 'sem_motorista') ...[
@@ -527,15 +528,15 @@ class _TvdeMyReservationsScreenState extends State<TvdeMyReservationsScreen> {
               r.paymentMethod == 'cash'
                   ? 'Não encontrámos motorista para esta hora. Podes marcar outra viagem.'.trK(r.rideKind)
                   : 'Não encontrámos motorista para esta hora. O reembolso é automático — não precisas de fazer nada.'.trK(r.rideKind),
-              style: const TextStyle(
-                  fontSize: 12, color: AppColors.textSubtle),
+              style: TextStyle(
+                  fontSize: 12, color: context.tema.textoSuave),
             ),
           ],
           if (r.cancelReason == 'payment_timeout') ...[
             const SizedBox(height: Spacing.sm),
             Text(
               'A reserva foi cancelada por o pagamento não ter sido concluído a tempo. Não foste cobrado.'.tr,
-              style: const TextStyle(fontSize: 12, color: AppColors.textSubtle),
+              style: TextStyle(fontSize: 12, color: context.tema.textoSuave),
             ),
           ],
           if (podeCancelar) ...[
@@ -574,7 +575,7 @@ class _TvdeMyReservationsScreenState extends State<TvdeMyReservationsScreen> {
                     _cancelaGratis(r)
                         ? 'Cancelar (grátis)'.tr
                         : 'Cancelar reserva',
-                    style: const TextStyle(color: AppColors.error),
+                    style: TextStyle(color: context.tema.erro),
                   ),
                 ),
               ],
@@ -588,12 +589,12 @@ class _TvdeMyReservationsScreenState extends State<TvdeMyReservationsScreen> {
   Widget _linha(IconData icon, String texto) => Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 16, color: AppColors.textSubtle),
+          Icon(icon, size: 16, color: context.tema.textoSuave),
           const SizedBox(width: Spacing.sm),
           Expanded(
             child: Text(texto,
-                style: const TextStyle(
-                    fontSize: 13, color: AppColors.textSecondary)),
+                style: TextStyle(
+                    fontSize: 13, color: context.tema.textoSecundario)),
           ),
         ],
       );
@@ -606,17 +607,17 @@ class _TvdeMyReservationsScreenState extends State<TvdeMyReservationsScreen> {
     switch (naoVeio ? 'nao_compareceu' : r.reservationStatus) {
       case 'atribuida':
       case 'ativada':
-        cor = AppColors.primary;
+        cor = context.tema.marcaTexto;
         break;
       case 'nao_compareceu':
-        cor = AppColors.warning; // [24/10/2026] cor própria
+        cor = context.tema.aviso; // [24/10/2026] cor própria
         break;
       case 'sem_motorista':
       case 'cancelada':
-        cor = AppColors.error;
+        cor = context.tema.erro;
         break;
       default:
-        cor = AppColors.textSecondary;
+        cor = context.tema.textoSecundario;
     }
     return Container(
       padding:
@@ -687,27 +688,27 @@ class _EscolherDestinoSheetState extends State<_EscolherDestinoSheet> {
         children: [
           Row(
             children: [
-              const Icon(Icons.edit_location_alt_outlined,
-                  color: AppColors.primary),
+              Icon(Icons.edit_location_alt_outlined,
+                  color: context.tema.marcaTexto),
               const SizedBox(width: Spacing.sm),
               Expanded(
                 child: Text('Mudar destino'.tr,
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary)),
+                        color: context.tema.texto)),
               ),
               IconButton(
                 onPressed: () => Navigator.pop(context),
-                icon: const Icon(Icons.close, color: AppColors.textSecondary),
+                icon: Icon(Icons.close, color: context.tema.textoSecundario),
                 tooltip: 'Fechar'.tr,
               ),
             ],
           ),
           const SizedBox(height: Spacing.xs),
           Text('Escreve a morada nova e escolhe-a na lista.'.tr,
-              style: const TextStyle(
-                  color: AppColors.textSecondary, fontSize: 13)),
+              style: TextStyle(
+                  color: context.tema.textoSecundario, fontSize: 13)),
           const SizedBox(height: Spacing.md),
           KeyedSubtree(
             key: const Key('reserva_destino_novo'),
@@ -841,7 +842,7 @@ class _ReservaDestinoSheetState extends State<_ReservaDestinoSheet> {
     final q = widget.quote;
     final media = MediaQuery.of(context);
     final inset = media.viewInsets.bottom;
-    const secundario = TextStyle(color: AppColors.textSecondary, fontSize: 13);
+    final secundario = TextStyle(color: context.tema.textoSecundario, fontSize: 13);
     const eur = TvdeDestChangeQuote.eur;
     final km = (q['route_km'] ?? q['km_new'] ?? 0);
     final kmTxt = TvdeDestChangeQuote.km(km is num ? km.toDouble() : 0);
@@ -860,19 +861,19 @@ class _ReservaDestinoSheetState extends State<_ReservaDestinoSheet> {
         children: [
           Row(
             children: [
-              const Icon(Icons.edit_location_alt_outlined,
-                  color: AppColors.primary),
+              Icon(Icons.edit_location_alt_outlined,
+                  color: context.tema.marcaTexto),
               const SizedBox(width: Spacing.sm),
               Expanded(
                 child: Text('Mudar destino'.tr,
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary)),
+                        color: context.tema.texto)),
               ),
               IconButton(
                 onPressed: () => Navigator.pop(context),
-                icon: const Icon(Icons.close, color: AppColors.textSecondary),
+                icon: Icon(Icons.close, color: context.tema.textoSecundario),
                 tooltip: 'Fechar'.tr,
               ),
             ],
@@ -881,8 +882,8 @@ class _ReservaDestinoSheetState extends State<_ReservaDestinoSheet> {
           Text('Destino novo'.tr, style: secundario),
           Text((q['dest_label'] ?? '').toString(),
               key: const Key('reserva_destino_label'),
-              style: const TextStyle(
-                  fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
+              style: TextStyle(
+                  fontWeight: FontWeight.w600, color: context.tema.texto)),
           const SizedBox(height: Spacing.md),
           Text('A viagem fica com {0} km.'.trArgsK(widget.rideKind, [kmTxt]),
               key: const Key('reserva_destino_km'), style: secundario),
@@ -897,10 +898,10 @@ class _ReservaDestinoSheetState extends State<_ReservaDestinoSheet> {
                     ? 'Devolvemos {0}'.trArgs([eur(-_diff)])
                     : 'Não pagas mais nada'.tr,
             key: const Key('reserva_destino_diff'),
-            style: const TextStyle(
+            style: TextStyle(
                 fontSize: 22,
                 fontWeight: FontWeight.w800,
-                color: AppColors.textPrimary),
+                color: context.tema.texto),
           ),
           const SizedBox(height: Spacing.sm),
           Text(_comoPagas, style: secundario),
@@ -942,12 +943,12 @@ class _ReservaDestinoSheetState extends State<_ReservaDestinoSheet> {
           children: [
             Expanded(
                 child: Text(k,
-                    style: const TextStyle(
-                        color: AppColors.textSecondary, fontSize: 13.5))),
+                    style: TextStyle(
+                        color: context.tema.textoSecundario, fontSize: 13.5))),
             Text(v,
                 style: TextStyle(
                     fontWeight: forte ? FontWeight.w700 : FontWeight.w500,
-                    color: AppColors.textPrimary,
+                    color: context.tema.texto,
                     fontSize: 13.5)),
           ],
         ),

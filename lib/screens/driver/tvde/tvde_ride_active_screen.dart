@@ -15,6 +15,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../config/app_colors.dart';
 import '../../../config/app_spacing.dart';
+import '../../../config/bora_tema.dart';
 import '../../../models/tvde_fare_view.dart';
 import '../../../models/falha_de_acao.dart';
 import '../../../models/tvde_ride.dart';
@@ -889,7 +890,7 @@ class _TvdeRideActiveScreenState extends State<TvdeRideActiveScreen> {
   /// destino da próxima. São linhas a direito, sem pedir rota à Google: são
   /// orientação de relance, não navegação — a navegação é da corrida actual.
   Set<Polyline> _queuedPolylines(TvdeRide current, TvdeRide queued) {
-    final claro = AppColors.primary.withValues(alpha: 0.45);
+    final claro = context.tema.marca.withValues(alpha: 0.45);
     return {
       Polyline(
         polylineId: const PolylineId('tvde_queued_link'),
@@ -946,7 +947,7 @@ class _TvdeRideActiveScreenState extends State<TvdeRideActiveScreen> {
   Polyline _polylineDaRota(List<ll.LatLng> pontos) => Polyline(
         polylineId: const PolylineId('tvde_route'),
         points: pontos.toGMaps(),
-        color: AppColors.primary,
+        color: context.tema.marca,
         // B2 — linha grossa (cobre quase a largura da rua). [03/10] Vem de
         // `map_route_line_width` (12 por omissão), a mesma do estafeta.
         width: _larguraRota.round(),
@@ -2124,8 +2125,8 @@ class _TvdeRideActiveScreenState extends State<TvdeRideActiveScreen> {
             bottom: caixa.maxHeight * _sheetExtent + Spacing.md,
             child: FloatingActionButton.small(
               heroTag: 'tvde_recenter',
-              backgroundColor: AppColors.surface,
-              foregroundColor: AppColors.primary,
+              backgroundColor: context.tema.superficie,
+              foregroundColor: context.tema.marcaTexto,
               onPressed: () => _recenter(driverPos, center),
               child: const Icon(Icons.my_location),
             ),
@@ -2142,7 +2143,7 @@ class _TvdeRideActiveScreenState extends State<TvdeRideActiveScreen> {
               left: Spacing.md,
               bottom: caixa.maxHeight * _sheetExtent + Spacing.md,
               child: Material(
-                color: AppColors.surface,
+                color: context.tema.superficie,
                 shape: const CircleBorder(),
                 elevation: 3,
                 child: TvdeSosButton(rideId: ride.id, compacto: true),
@@ -2245,15 +2246,15 @@ class _DetalheDaCorrida extends StatelessWidget {
               children: [
                 CircleAvatar(
                   radius: 18,
-                  backgroundColor: AppColors.primary.withValues(alpha: 0.12),
+                  backgroundColor: context.tema.marcaVeu,
                   backgroundImage: (actions._passengerPhotoUrl != null &&
                           actions._passengerPhotoUrl!.isNotEmpty)
                       ? NetworkImage(actions._passengerPhotoUrl!)
                       : null,
                   child: (actions._passengerPhotoUrl == null ||
                           actions._passengerPhotoUrl!.isEmpty)
-                      ? const Icon(Icons.person,
-                          size: 18, color: AppColors.primary)
+                      ? Icon(Icons.person,
+                          size: 18, color: context.tema.marcaTexto)
                       : null,
                 ),
                 const SizedBox(width: Spacing.sm),
@@ -2261,8 +2262,8 @@ class _DetalheDaCorrida extends StatelessWidget {
                   child: Text(actions._passengerName!,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                          color: AppColors.textPrimary,
+                      style: TextStyle(
+                          color: context.tema.texto,
                           fontSize: 14,
                           fontWeight: FontWeight.w700)),
                 ),
@@ -2272,7 +2273,7 @@ class _DetalheDaCorrida extends StatelessWidget {
                   child: IconButton(
                     onPressed: () => actions._openChat(ride),
                     icon: const Icon(Icons.chat_bubble_outline),
-                    color: AppColors.primary,
+                    color: context.tema.marcaTexto,
                     tooltip: 'Mensagem',
                   ),
                 ),
@@ -2281,7 +2282,7 @@ class _DetalheDaCorrida extends StatelessWidget {
                   IconButton(
                     onPressed: actions._callPassenger,
                     icon: const Icon(Icons.call),
-                    color: AppColors.primary,
+                    color: context.tema.marcaTexto,
                     tooltip: 'Ligar',
                   ),
               ],
@@ -2311,13 +2312,13 @@ class _DetalheDaCorrida extends StatelessWidget {
             const SizedBox(height: Spacing.xs),
             Row(
               children: [
-                const Icon(Icons.add_location_alt,
-                    size: 15, color: AppColors.primary),
+                Icon(Icons.add_location_alt,
+                    size: 15, color: context.tema.marcaTexto),
                 const SizedBox(width: 4),
                 Text(
                     'Paragens: +€${(ride.extraStopsDriverCents / 100).toStringAsFixed(2)}',
-                    style: const TextStyle(
-                        color: AppColors.primary,
+                    style: TextStyle(
+                        color: context.tema.marcaTexto,
                         fontSize: 13,
                         fontWeight: FontWeight.w700)),
               ],
@@ -2368,7 +2369,7 @@ class _DetalheDaCorrida extends StatelessWidget {
                 icon: const Icon(Icons.undo, size: 17),
                 label: const Text('Devolver reserva'),
                 style: TextButton.styleFrom(
-                  foregroundColor: AppColors.textSecondary,
+                  foregroundColor: context.tema.textoSecundario,
                   padding: const EdgeInsets.symmetric(horizontal: 4),
                   visualDensity: VisualDensity.compact,
                 ),
@@ -2381,8 +2382,8 @@ class _DetalheDaCorrida extends StatelessWidget {
           Text(
               '${'Viagem'.rk(ride.rideKind)}: ${ride.originLabel ?? 'Recolha'} → '
               '${ride.destLabel ?? 'Destino'}',
-              style: const TextStyle(
-                  color: AppColors.textSecondary, fontSize: 12.5)),
+              style: TextStyle(
+                  color: context.tema.textoSecundario, fontSize: 12.5)),
         ],
       ),
     );
@@ -2499,11 +2500,11 @@ class TvdeCorridaCabecalho extends StatelessWidget {
                   ride.driverPhaseTitle(passengerName: passengerName),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 17,
                       height: 1.25,
                       fontWeight: FontWeight.w800,
-                      color: AppColors.textPrimary),
+                      color: context.tema.texto),
                 ),
               ),
               if (naoLidas > 0 && onChat != null)
@@ -2512,7 +2513,7 @@ class TvdeCorridaCabecalho extends StatelessWidget {
                   child: IconButton(
                     onPressed: onChat,
                     icon: const Icon(Icons.chat_bubble_outline),
-                    color: AppColors.primary,
+                    color: context.tema.marcaTexto,
                     tooltip: 'Mensagem',
                   ),
                 ),
@@ -2527,14 +2528,14 @@ class TvdeCorridaCabecalho extends StatelessWidget {
             const SizedBox(height: Spacing.xs),
             Row(
               children: [
-                const Icon(Icons.schedule, size: 15, color: AppColors.primary),
+                Icon(Icons.schedule, size: 15, color: context.tema.marcaTexto),
                 const SizedBox(width: 6),
                 Flexible(
                   child: Text(avisoDaReserva(ride.scheduledAt!),
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.primary)),
+                          color: context.tema.marcaTexto)),
                 ),
               ],
             ),
@@ -2560,20 +2561,20 @@ class TvdeCorridaCabecalho extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(alvoRotulo,
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.textSecondary)),
+                            color: context.tema.textoSecundario)),
                     const SizedBox(height: 2),
                     Text(
                       alvoMorada,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontSize: 20,
                           height: 1.2,
                           fontWeight: FontWeight.w800,
-                          color: AppColors.textPrimary),
+                          color: context.tema.texto),
                     ),
                   ],
                 ),
@@ -2593,24 +2594,24 @@ class TvdeCorridaCabecalho extends StatelessWidget {
                     ? const SizedBox.shrink()
                     : Row(
                         children: [
-                          const Icon(Icons.schedule,
-                              size: 15, color: AppColors.textSecondary),
+                          Icon(Icons.schedule,
+                              size: 15, color: context.tema.textoSecundario),
                           const SizedBox(width: 4),
                           Flexible(
                             child: Text(eta,
-                                style: const TextStyle(
+                                style: TextStyle(
                                     fontSize: 13.5,
                                     fontWeight: FontWeight.w600,
-                                    color: AppColors.textSecondary)),
+                                    color: context.tema.textoSecundario)),
                           ),
                         ],
                       ),
               ),
               Text('Ganhas €$net',
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w800,
-                      color: AppColors.primary)),
+                      color: context.tema.marcaTexto)),
             ],
           ),
         ],
@@ -2639,23 +2640,23 @@ class _BotaoNavegar extends StatelessWidget {
         label: rotulo,
         excludeSemantics: true,
         child: Material(
-          color: AppColors.primary,
-          borderRadius: BorderRadius.circular(Radii.md),
+          color: context.tema.acao,
+          borderRadius: BorderRadius.circular(context.tema.raioMd),
           child: InkWell(
             key: const ValueKey<String>('tvde_corrida_navegar'),
-            borderRadius: BorderRadius.circular(Radii.md),
+            borderRadius: BorderRadius.circular(context.tema.raioMd),
             onTap: onPressed,
-            child: const SizedBox(
+            child: SizedBox(
               width: 64,
               height: 56,
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.navigation, color: Colors.white, size: 22),
-                  SizedBox(height: 2),
+                  Icon(Icons.navigation, color: context.tema.sobreAcao, size: 22),
+                  const SizedBox(height: 2),
                   Text('Navegar',
                       style: TextStyle(
-                          color: Colors.white,
+                          color: context.tema.sobreAcao,
                           fontSize: 11.5,
                           fontWeight: FontWeight.w700)),
                 ],
@@ -2736,7 +2737,7 @@ class TvdeCorridaBotaoPrincipal extends StatelessWidget {
     }
 
     return BoraBottomActionBar(
-      color: AppColors.surface,
+      color: context.tema.superficie,
       children: [
         BoraAccentButton(
           label: label,
@@ -2897,10 +2898,11 @@ class _TvdeCorridaGavetaState extends State<TvdeCorridaGaveta> {
         snap: true,
         snapSizes: _snaps,
         builder: (context, scrollController) => DecoratedBox(
-          decoration: const BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(Radii.lg)),
-            boxShadow: [
+          decoration: BoxDecoration(
+            color: context.tema.superficie,
+            borderRadius:
+                BorderRadius.vertical(top: Radius.circular(context.tema.raioLg)),
+            boxShadow: const [
               BoxShadow(
                   color: Color(0x1F000000),
                   blurRadius: 16,
@@ -2934,7 +2936,7 @@ class _TvdeCorridaGavetaState extends State<TvdeCorridaGaveta> {
                                   width: 48,
                                   height: 5,
                                   decoration: BoxDecoration(
-                                    color: AppColors.textSubtle
+                                    color: context.tema.textoSuave
                                         .withValues(alpha: 0.45),
                                     borderRadius: BorderRadius.circular(3),
                                   ),
@@ -3014,19 +3016,19 @@ class _StopsSection extends StatelessWidget {
       margin: const EdgeInsets.only(top: Spacing.sm),
       padding: const EdgeInsets.all(Spacing.md),
       decoration: BoxDecoration(
-        color: AppColors.primary.withValues(alpha: 0.06),
-        borderRadius: BorderRadius.circular(Radii.md),
+        color: context.tema.marca.withValues(alpha: 0.06),
+        borderRadius: BorderRadius.circular(context.tema.raioMd),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Row(
+          Row(
             children: [
-              Icon(Icons.route, size: 16, color: AppColors.primary),
-              SizedBox(width: 6),
+              Icon(Icons.route, size: 16, color: context.tema.marcaTexto),
+              const SizedBox(width: 6),
               Text('Paragens do cliente',
                   style: TextStyle(
-                      color: AppColors.textPrimary,
+                      color: context.tema.texto,
                       fontSize: 13.5,
                       fontWeight: FontWeight.w800)),
             ],
@@ -3088,13 +3090,13 @@ class _StopTile extends StatelessWidget {
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: stop.reached
-                      ? AppColors.primary
-                      : AppColors.primary.withValues(alpha: 0.15),
+                      ? context.tema.marca
+                      : context.tema.marca.withValues(alpha: 0.15),
                   shape: BoxShape.circle,
                 ),
                 child: Text('${stop.seq}',
                     style: TextStyle(
-                        color: stop.reached ? Colors.white : AppColors.primary,
+                        color: stop.reached ? context.tema.sobreMarca : context.tema.marcaTexto,
                         fontSize: 12,
                         fontWeight: FontWeight.w800)),
               ),
@@ -3103,14 +3105,14 @@ class _StopTile extends StatelessWidget {
                 child: Text(label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                        color: AppColors.textPrimary,
+                    style: TextStyle(
+                        color: context.tema.texto,
                         fontSize: 13,
                         fontWeight: FontWeight.w600)),
               ),
               if (stop.reached)
-                const Icon(Icons.check_circle,
-                    size: 18, color: AppColors.primary),
+                Icon(Icons.check_circle,
+                    size: 18, color: context.tema.marcaTexto),
             ],
           ),
           if (!stop.reached) ...[
@@ -3120,11 +3122,11 @@ class _StopTile extends StatelessWidget {
               icon: const Icon(Icons.where_to_vote, size: 18),
               label: const Text('Cheguei à paragem'),
               style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.primary,
-                side:
-                    BorderSide(color: AppColors.primary.withValues(alpha: 0.5)),
+                foregroundColor: context.tema.marcaTexto,
+                side: BorderSide(
+                    color: context.tema.marca.withValues(alpha: 0.5)),
                 shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(Radii.md)),
+                    borderRadius: BorderRadius.circular(context.tema.raioMd)),
               ),
             ),
           ] else ...[
@@ -3132,12 +3134,12 @@ class _StopTile extends StatelessWidget {
             Row(
               children: [
                 Icon(remaining > 0 ? Icons.timer : Icons.check,
-                    size: 14, color: AppColors.textSecondary),
+                    size: 14, color: context.tema.textoSecundario),
                 const SizedBox(width: 4),
                 Text(
                   remaining > 0 ? 'Espera grátis · $mm:$ss' : 'Espera concluída',
-                  style: const TextStyle(
-                      color: AppColors.textSecondary,
+                  style: TextStyle(
+                      color: context.tema.textoSecundario,
                       fontSize: 12,
                       fontWeight: FontWeight.w600),
                 ),
@@ -3171,7 +3173,7 @@ class _WaitChip extends StatelessWidget {
       padding:
           const EdgeInsets.symmetric(horizontal: Spacing.md, vertical: 6),
       decoration: BoxDecoration(
-        color: (unlocked ? AppColors.error : AppColors.primary)
+        color: (unlocked ? context.tema.erro : context.tema.marca)
             .withValues(alpha: 0.10),
         borderRadius: BorderRadius.circular(999),
       ),
@@ -3180,7 +3182,7 @@ class _WaitChip extends StatelessWidget {
         children: [
           Icon(unlocked ? Icons.person_off : Icons.timer,
               size: 15,
-              color: unlocked ? AppColors.error : AppColors.primary),
+              color: unlocked ? context.tema.erro : context.tema.marcaTexto),
           const SizedBox(width: 6),
           Flexible(
             child: Text(
@@ -3188,7 +3190,7 @@ class _WaitChip extends StatelessWidget {
                   ? 'Espera {0} — podes marcar "não compareceu" (menu ⋮)'.rkArgs(rideKind, ['$mm:$ss'])
                   : 'À espera do passageiro · {0}'.rkArgs(rideKind, ['$mm:$ss']),
               style: TextStyle(
-                  color: unlocked ? AppColors.error : AppColors.primary,
+                  color: unlocked ? context.tema.erro : context.tema.marcaTexto,
                   fontSize: 12.5,
                   fontWeight: FontWeight.w700),
             ),
@@ -3229,27 +3231,27 @@ class _QueuedRideCard extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(Spacing.md),
       decoration: BoxDecoration(
-        color: AppColors.primary.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(Radii.md),
-        border: Border.all(color: AppColors.primary.withValues(alpha: 0.25)),
+        color: context.tema.marca.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(context.tema.raioMd),
+        border: Border.all(color: context.tema.marca.withValues(alpha: 0.25)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Icon(Icons.queue, size: 16, color: AppColors.primary),
+              Icon(Icons.queue, size: 16, color: context.tema.marcaTexto),
               const SizedBox(width: 6),
               Expanded(
                 child: Text('Próxima corrida — depois desta'.rk(queued.rideKind),
-                    style: const TextStyle(
-                        color: AppColors.primary,
+                    style: TextStyle(
+                        color: context.tema.marcaTexto,
                         fontSize: 13,
                         fontWeight: FontWeight.w800)),
               ),
               Text('€$net',
-                  style: const TextStyle(
-                      color: AppColors.primary,
+                  style: TextStyle(
+                      color: context.tema.marcaTexto,
                       fontSize: 20,
                       fontWeight: FontWeight.w800)),
             ],
@@ -3259,8 +3261,8 @@ class _QueuedRideCard extends StatelessWidget {
             '${queued.originLabel ?? 'Recolha'} → ${queued.destLabel ?? 'Destino'}',
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-                color: AppColors.textPrimary,
+            style: TextStyle(
+                color: context.tema.texto,
                 fontSize: 13,
                 fontWeight: FontWeight.w600),
           ),
@@ -3271,7 +3273,7 @@ class _QueuedRideCard extends StatelessWidget {
               ligacaoKm.toStringAsFixed(1),
               queued.estDistanceKm.toStringAsFixed(1),
             ]),
-            style: const TextStyle(color: AppColors.textSecondary, fontSize: 12),
+            style: TextStyle(color: context.tema.textoSecundario, fontSize: 12),
           ),
           Align(
             alignment: Alignment.centerRight,

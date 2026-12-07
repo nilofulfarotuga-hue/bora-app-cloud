@@ -7,6 +7,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../../config/app_colors.dart';
 import '../../../config/app_spacing.dart';
+import '../../../config/bora_tema.dart';
 import '../../../models/tvde_subscription.dart';
 import '../../../services/payment_service.dart';
 import '../../../stores/tvde_store.dart';
@@ -248,8 +249,8 @@ class _TvdePlansScreenState extends State<TvdePlansScreen> {
             const SizedBox(height: Spacing.lg),
           ],
           Text('Planos disponíveis'.tr,
-              style: const TextStyle(
-                  fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+              style: TextStyle(
+                  fontWeight: FontWeight.w700, color: context.tema.texto)),
           const SizedBox(height: Spacing.sm),
           const _WeekdayNotice(),
           const SizedBox(height: Spacing.sm),
@@ -292,17 +293,17 @@ class _PendingBanner extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(Spacing.md),
       decoration: BoxDecoration(
-        color: AppColors.primaryWash,
-        borderRadius: BorderRadius.circular(Radii.md + 2),
+        color: context.tema.marcaLavada,
+        borderRadius: BorderRadius.circular(context.tema.raioMd + 2),
       ),
       child: Row(
         children: [
-          const Icon(Icons.hourglass_top, color: AppColors.primary),
+          Icon(Icons.hourglass_top, color: context.tema.marcaTexto),
           const SizedBox(width: Spacing.md),
           Expanded(
             child: Text(
               'Pedido de adesão enviado. A equipa Bora vai ativar o teu plano em breve.'.tr,
-              style: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
+              style: TextStyle(color: context.tema.textoSecundario, fontSize: 13),
             ),
           ),
         ],
@@ -321,17 +322,17 @@ class _WeekdayNotice extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(Spacing.md),
       decoration: BoxDecoration(
-        color: AppColors.primaryWash,
-        borderRadius: BorderRadius.circular(Radii.md + 2),
+        color: context.tema.marcaLavada,
+        borderRadius: BorderRadius.circular(context.tema.raioMd + 2),
       ),
       child: Row(
         children: [
-          const Icon(Icons.event_available, color: AppColors.primary),
+          Icon(Icons.event_available, color: context.tema.marcaTexto),
           const SizedBox(width: Spacing.md),
           Expanded(
             child: Text(
               'Válido Segunda a Sexta. Aos fins de semana (sábado e domingo) as corridas não são cobertas pelo plano — paga-se a tarifa normal.'.tr,
-              style: const TextStyle(color: AppColors.textSecondary, fontSize: 12.5),
+              style: TextStyle(color: context.tema.textoSecundario, fontSize: 12.5),
             ),
           ),
         ],
@@ -352,18 +353,18 @@ class _ActiveSubscription extends StatelessWidget {
       padding: const EdgeInsets.all(Spacing.lg),
       decoration: BoxDecoration(
         gradient: AppColors.headerGradient,
-        borderRadius: BorderRadius.circular(Radii.lg),
+        borderRadius: BorderRadius.circular(context.tema.raioLg),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Icon(Icons.card_membership, color: Colors.white),
+              Icon(Icons.card_membership, color: context.tema.sobreMarca),
               const SizedBox(width: Spacing.sm),
               Text(sub.planLabel,
-                  style: const TextStyle(
-                      color: Colors.white,
+                  style: TextStyle(
+                      color: context.tema.sobreMarca,
                       fontSize: 18,
                       fontWeight: FontWeight.w700)),
             ],
@@ -408,9 +409,9 @@ class _PlanCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: Spacing.sm),
       padding: const EdgeInsets.all(Spacing.md),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(Radii.md + 2),
-        border: Border.all(color: AppColors.divider),
+        color: context.tema.superficie,
+        borderRadius: BorderRadius.circular(context.tema.raioMd + 2),
+        border: Border.all(color: context.tema.divisor),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -419,17 +420,17 @@ class _PlanCard extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(title,
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontWeight: FontWeight.w700,
-                      color: AppColors.textPrimary)),
+                      color: context.tema.texto)),
               Text(price,
-                  style: const TextStyle(
-                      fontWeight: FontWeight.w700, color: AppColors.primary)),
+                  style: TextStyle(
+                      fontWeight: FontWeight.w700, color: context.tema.marcaTexto)),
             ],
           ),
           const SizedBox(height: 4),
           Text(detail,
-              style: const TextStyle(fontSize: 12, color: AppColors.textSubtle)),
+              style: TextStyle(fontSize: 12, color: context.tema.textoSuave)),
           const SizedBox(height: Spacing.sm),
           SizedBox(
             width: double.infinity,
@@ -438,10 +439,10 @@ class _PlanCard extends StatelessWidget {
               icon: const Icon(Icons.add_card, size: 18),
               label: Text('Quero aderir'.tr),
               style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.primary,
-                side: const BorderSide(color: AppColors.primary),
+                foregroundColor: context.tema.marcaTexto,
+                side: BorderSide(color: context.tema.marcaTexto),
                 shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(Radii.md)),
+                    borderRadius: BorderRadius.circular(context.tema.raioMd)),
               ),
             ),
           ),

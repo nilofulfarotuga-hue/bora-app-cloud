@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 
 import '../../config/app_colors.dart';
+import '../../config/bora_tema.dart';
 import '../../models/pedido_impressao.dart';
 import '../../services/impressao_service.dart';
 import '../../widgets/bora/bora_bottom_action_bar.dart';
@@ -45,7 +46,7 @@ class _ImpressaoEstadoScreenState extends State<ImpressaoEstadoScreen> {
           padding: const EdgeInsets.symmetric(vertical: 4),
           child: Row(children: [
             Icon(k <= i ? Icons.check_circle : Icons.radio_button_unchecked,
-                color: k <= i ? AppColors.primary : AppColors.textSecondary),
+                color: k <= i ? context.tema.marcaTexto : context.tema.textoSecundario),
             const SizedBox(width: 10),
             Text(impressaoEstadoTexto(ordem[k], personalizado: p.personalizado),
                 style: TextStyle(fontWeight: k == i ? FontWeight.w800 : FontWeight.w500)),
@@ -63,7 +64,7 @@ class _ImpressaoEstadoScreenState extends State<ImpressaoEstadoScreen> {
         final terminado = p != null &&
             (p.estado == ImpressaoEstado.recusado || p.estado == ImpressaoEstado.cancelado || p.estado == ImpressaoEstado.expirado);
         return Scaffold(
-          backgroundColor: AppColors.background,
+          backgroundColor: context.tema.fundo,
           appBar: AppBar(title: Text(widget.lojaNome)),
           body: p == null
               ? const Center(child: CircularProgressIndicator())
@@ -72,17 +73,17 @@ class _ImpressaoEstadoScreenState extends State<ImpressaoEstadoScreen> {
                     Container(
                       padding: const EdgeInsets.all(12),
                       margin: const EdgeInsets.only(bottom: 12),
-                      decoration: BoxDecoration(color: AppColors.accent.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
+                      decoration: BoxDecoration(color: AppColors.accent.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(context.tema.raioMd)),
                       child: const Text('Pedido de teste: nada é cobrado.', style: TextStyle(fontWeight: FontWeight.w700)),
                     ),
                   Text(impressaoEstadoTexto(p.estado, personalizado: p.personalizado),
                       style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
                   const SizedBox(height: 6),
-                  Text(p.resumo, style: const TextStyle(color: AppColors.textSecondary)),
+                  Text(p.resumo, style: TextStyle(color: context.tema.textoSecundario)),
                   if (p.personalizado)
-                    const Padding(
-                      padding: EdgeInsets.only(top: 6),
-                      child: Text('A loja envia-lhe uma prova antes de produzir.', style: TextStyle(color: AppColors.textSecondary)),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Text('A loja envia-lhe uma prova antes de produzir.', style: TextStyle(color: context.tema.textoSecundario)),
                     ),
                   if (p.estado == ImpressaoEstado.recusado && p.motivoRecusa != null)
                     Padding(padding: const EdgeInsets.only(top: 8), child: Text('Motivo: ${p.motivoRecusa}')),
@@ -92,7 +93,7 @@ class _ImpressaoEstadoScreenState extends State<ImpressaoEstadoScreen> {
                     const SizedBox(height: 16),
                     Container(
                       padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14)),
+                      decoration: BoxDecoration(color: context.tema.superficie, borderRadius: BorderRadius.circular(14)),
                       child: Column(children: [
                         const Text('Código para levantar na loja'),
                         const SizedBox(height: 4),
@@ -105,14 +106,14 @@ class _ImpressaoEstadoScreenState extends State<ImpressaoEstadoScreen> {
                   if (p.totalCents != null || p.artigoCents != null)
                     Container(
                       padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14)),
+                      decoration: BoxDecoration(color: context.tema.superficie, borderRadius: BorderRadius.circular(14)),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                         if (p.artigoCents != null) _linha(p.personalizado ? 'Personalizado' : 'Impressão', p.artigoCents),
                         if (p.taxaServicoCents != null) _linha('Taxa de serviço', p.taxaServicoCents),
                         if (p.entrega && p.taxaEntregaCents != null) _linha('Entrega', p.taxaEntregaCents),
                         if (p.totalCents != null) ...[const Divider(), _linha('Total', p.totalCents, forte: true)],
                         if (p.metodoPagamento != null)
-                          Text('Pagamento: ${_metodoTexto(p.metodoPagamento!)}', style: const TextStyle(color: AppColors.textSecondary)),
+                          Text('Pagamento: ${_metodoTexto(p.metodoPagamento!)}', style: TextStyle(color: context.tema.textoSecundario)),
                       ]),
                     ),
                   if (p.estado == ImpressaoEstado.orcamentado) ...[

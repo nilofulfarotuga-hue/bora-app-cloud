@@ -7,6 +7,7 @@ import 'package:latlong2/latlong.dart' as ll;
 import 'package:provider/provider.dart';
 
 import '../../../config/app_colors.dart';
+import '../../../config/bora_tema.dart';
 import '../../../config/app_spacing.dart';
 import '../../../config/maps_config.dart';
 import '../../../l10n/tr.dart';
@@ -352,11 +353,11 @@ class _CleaningPlanWizardScreenState extends State<CleaningPlanWizardScreen> {
                     key: const Key('plano-voltar'),
                     onPressed: _busy ? null : _voltar,
                     style: OutlinedButton.styleFrom(
-                      side: const BorderSide(color: AppColors.dividerStrong, width: 1.5),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Radii.md + 2)),
+                      side: BorderSide(color: context.tema.divisorForte, width: 1.5),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(context.tema.raioMd + 2)),
                       padding: const EdgeInsets.symmetric(horizontal: Spacing.lg),
                     ),
-                    child: Text('Voltar'.tr, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
+                    child: Text('Voltar'.tr, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: context.tema.texto)),
                   ),
                 ),
                 const SizedBox(width: Spacing.sm),
@@ -658,13 +659,13 @@ class _CleaningPlanWizardScreenState extends State<CleaningPlanWizardScreen> {
         key: const Key('plano-resumo-preco'),
         padding: const EdgeInsets.all(Spacing.lg),
         decoration: BoxDecoration(
-          color: AppColors.primaryWash,
+          color: context.tema.marcaLavada,
           borderRadius: BorderRadius.circular(16),
         ),
         child: q == null
             ? (_quoteLoading
                 ? const Center(child: CircularProgressIndicator())
-                : Text(_store.erro ?? 'Sem preço — verifica a ligação.'.tr, style: const TextStyle(fontSize: 16, color: AppColors.error)))
+                : Text(_store.erro ?? 'Sem preço — verifica a ligação.'.tr, style: TextStyle(fontSize: 16, color: context.tema.erro)))
             : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text('{0} por limpeza'.trArgs([CleaningLabels.euro(q.totalPerVisitCents)]),
                     key: const Key('plano-preco-visita'),
@@ -672,7 +673,7 @@ class _CleaningPlanWizardScreenState extends State<CleaningPlanWizardScreen> {
                 if (q.frequency != 'once')
                   Text('cerca de {0} limpezas por mês'.trArgs([q.visitsPerMonth.round() < 1 ? 1 : q.visitsPerMonth.round()]),
                       key: const Key('plano-limpezas-mes'),
-                      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
+                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: context.tema.texto)),
               ]),
       ),
       const SizedBox(height: Spacing.lg),
@@ -698,9 +699,9 @@ class _CleaningPlanWizardScreenState extends State<CleaningPlanWizardScreen> {
       Container(
         key: const Key('plano-linha-cartao'),
         padding: const EdgeInsets.all(Spacing.md),
-        decoration: BoxDecoration(border: Border.all(color: AppColors.divider), borderRadius: BorderRadius.circular(12)),
+        decoration: BoxDecoration(border: Border.all(color: context.tema.divisor), borderRadius: BorderRadius.circular(12)),
         child: Row(children: [
-          const Icon(Icons.credit_card, color: AppColors.primary),
+          Icon(Icons.credit_card, color: context.tema.marcaTexto),
           const SizedBox(width: Spacing.md),
           Expanded(
             child: Text(
@@ -715,7 +716,7 @@ class _CleaningPlanWizardScreenState extends State<CleaningPlanWizardScreen> {
       ),
       const SizedBox(height: Spacing.md),
       Text('Agora não pagas nada. Cancelas quando quiseres, sem taxa.'.tr,
-          style: const TextStyle(fontSize: 16, color: AppColors.textSecondary, height: 1.35)),
+          style: TextStyle(fontSize: 16, color: context.tema.textoSecundario, height: 1.35)),
     ];
   }
 }
@@ -766,7 +767,7 @@ class _Progresso extends StatelessWidget {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('Passo {0} de {1}'.trArgs([passo, total]),
               key: const Key('plano-passo'),
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: AppColors.textSecondary)),
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: context.tema.textoSecundario)),
           const SizedBox(height: Spacing.sm),
           Row(children: [
             for (var i = 1; i <= total; i++) ...[
@@ -775,7 +776,7 @@ class _Progresso extends StatelessWidget {
                 child: Container(
                   height: 6,
                   decoration: BoxDecoration(
-                    color: i <= passo ? AppColors.primary : AppColors.divider,
+                    color: i <= passo ? context.tema.marca : context.tema.divisor,
                     borderRadius: BorderRadius.circular(3),
                   ),
                 ),
@@ -792,7 +793,7 @@ class _Titulo extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(top: Spacing.md, bottom: Spacing.lg),
-        child: Text(texto, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, height: 1.2, color: AppColors.textPrimary)),
+        child: Text(texto, style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, height: 1.2, color: context.tema.texto)),
       );
 }
 
@@ -802,7 +803,7 @@ class _Pergunta extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(bottom: Spacing.sm),
-        child: Text(texto, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+        child: Text(texto, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: context.tema.texto)),
       );
 }
 
@@ -812,7 +813,7 @@ class _Ajuda extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(bottom: Spacing.md),
-        child: Text(texto, style: const TextStyle(fontSize: 16, color: AppColors.textSecondary, height: 1.35)),
+        child: Text(texto, style: TextStyle(fontSize: 16, color: context.tema.textoSecundario, height: 1.35)),
       );
 }
 
@@ -847,21 +848,21 @@ class _Opcao extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cor = escolhida ? Colors.white : AppColors.textPrimary;
-    final sub = escolhida ? Colors.white : AppColors.textSecondary;
+    final cor = escolhida ? context.tema.sobreMarca : context.tema.texto;
+    final sub = escolhida ? context.tema.sobreMarca : context.tema.textoSecundario;
     final visto = Icon(
       escolhida ? Icons.check_circle : (marcavel ? Icons.check_box_outline_blank : Icons.radio_button_unchecked),
-      color: escolhida ? Colors.white : AppColors.textSubtle,
+      color: escolhida ? context.tema.sobreMarca : context.tema.textoSuave,
       size: 24,
     );
     return Semantics(
       selected: escolhida,
       button: true,
       child: Material(
-        color: escolhida ? AppColors.primary : AppColors.card,
+        color: escolhida ? context.tema.marca : context.tema.superficie,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(compacto ? 10 : 14),
-          side: BorderSide(color: escolhida ? AppColors.primary : AppColors.dividerStrong, width: 1.5),
+          side: BorderSide(color: escolhida ? context.tema.marca : context.tema.divisorForte, width: 1.5),
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -875,7 +876,7 @@ class _Opcao extends StatelessWidget {
                       Expanded(child: Text(titulo, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: cor, height: 1.25))),
                       SizedBox(
                         width: 20,
-                        child: escolhida ? const Icon(Icons.check_circle, color: Colors.white, size: 20) : null,
+                        child: escolhida ? Icon(Icons.check_circle, color: context.tema.sobreMarca, size: 20) : null,
                       ),
                     ]),
                   )
@@ -903,8 +904,8 @@ class _Opcao extends StatelessWidget {
                                   if (selo != null)
                                     Container(
                                       padding: const EdgeInsets.symmetric(horizontal: Spacing.sm, vertical: 2),
-                                      decoration: BoxDecoration(color: AppColors.accent, borderRadius: BorderRadius.circular(Radii.pill)),
-                                      child: Text(selo!, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white)),
+                                      decoration: BoxDecoration(color: context.tema.destaque, borderRadius: BorderRadius.circular(Radii.pill)),
+                                      child: Text(selo!, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: context.tema.sobreDestaque)),
                                     ),
                                 ]),
                                 if (subtitulo != null)
@@ -977,7 +978,7 @@ class _Passador extends StatelessWidget {
           child: Text(valor,
               key: const Key('plano-horas'),
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: AppColors.textPrimary)),
+              style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: context.tema.texto)),
         ),
         _botao(const Key('plano-horas-mais'), Icons.add, mais, 'Mais uma hora'.tr),
       ]);
@@ -994,12 +995,12 @@ class _BotaoGrande extends StatelessWidget {
         width: double.infinity,
         child: OutlinedButton.icon(
           onPressed: onTap,
-          icon: Icon(icone, color: AppColors.primary),
-          label: Text(texto, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+          icon: Icon(icone, color: context.tema.marcaTexto),
+          label: Text(texto, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: context.tema.texto)),
           style: OutlinedButton.styleFrom(
             alignment: Alignment.centerLeft,
             padding: const EdgeInsets.symmetric(horizontal: Spacing.lg),
-            side: const BorderSide(color: AppColors.dividerStrong, width: 1.5),
+            side: BorderSide(color: context.tema.divisorForte, width: 1.5),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
           ),
         ),
@@ -1014,9 +1015,9 @@ class _Linha extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.symmetric(vertical: Spacing.xs),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Icon(icone, size: 22, color: AppColors.textSecondary),
+          Icon(icone, size: 22, color: context.tema.textoSecundario),
           const SizedBox(width: Spacing.md),
-          Expanded(child: Text(texto, style: const TextStyle(fontSize: 16, height: 1.35, color: AppColors.textPrimary))),
+          Expanded(child: Text(texto, style: TextStyle(fontSize: 16, height: 1.35, color: context.tema.texto))),
         ]),
       );
 }

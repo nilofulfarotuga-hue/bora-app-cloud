@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../config/app_colors.dart';
+import '../../../config/bora_tema.dart';
 import '../../../models/client_restaurant_profile.dart';
 import '../../../stores/partner_reservas_store.dart';
 import '../../../widgets/bora/bora_bottom_action_bar.dart';
@@ -106,25 +107,25 @@ class _PartnerClientProfilesScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: AppBar(
-        backgroundColor: AppColors.primary,
+        backgroundColor: context.tema.barraTopo,
         elevation: 0,
-        iconTheme: const IconThemeData(color: Colors.white),
-        actionsIconTheme: const IconThemeData(color: Colors.white),
+        iconTheme: IconThemeData(color: context.tema.sobreBarraTopo),
+        actionsIconTheme: IconThemeData(color: context.tema.sobreBarraTopo),
         flexibleSpace: const DecoratedBox(
           decoration: BoxDecoration(gradient: AppColors.headerGradient),
         ),
         title: Text(
           'Clientes'.tr,
-          style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+          style: TextStyle(color: context.tema.sobreBarraTopo, fontWeight: FontWeight.w600),
         ),
         bottom: TabBar(
           controller: _tab,
           onTap: (_) => setState(() {}),
-          labelColor: Colors.white,
+          labelColor: context.tema.sobreBarraTopo,
           unselectedLabelColor: Colors.white70,
-          indicatorColor: Colors.white,
+          indicatorColor: context.tema.sobreBarraTopo,
           tabs: [
             Tab(text: 'Todos'.tr),
             Tab(text: 'VIP'),
@@ -160,8 +161,8 @@ class _PartnerClientProfilesScreenState
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.error_outline,
-                              size: 48, color: Colors.red),
+                          Icon(Icons.error_outline,
+                              size: 48, color: context.tema.erroVivo),
                           const SizedBox(height: 12),
                           Text(
                             snap.error
@@ -194,7 +195,7 @@ class _PartnerClientProfilesScreenState
                             child: Text(
                               'Sem perfis para mostrar.'.tr,
                               style:
-                                  TextStyle(color: AppColors.textSecondary),
+                                  TextStyle(color: context.tema.textoSecundario),
                             ),
                           ),
                         ),
@@ -218,14 +219,14 @@ class _PartnerClientProfilesScreenState
                           leading: CircleAvatar(
                             backgroundColor: p.isVip
                                 ? const Color(0xFFD4AF37)
-                                : AppColors.primary
+                                : context.tema.marca
                                     .withValues(alpha: 0.1),
                             child: Icon(
                               p.isBlocked
                                   ? Icons.block
                                   : (p.isVip ? Icons.star : Icons.person),
                               color:
-                                  p.isVip ? Colors.white : AppColors.primary,
+                                  p.isVip ? Colors.white : context.tema.marcaTexto,
                             ),
                           ),
                           title: Row(
@@ -247,7 +248,7 @@ class _PartnerClientProfilesScreenState
                               if (p.isBlocked)
                                 _SmallBadge(
                                   label: 'Bloqueado'.tr,
-                                  color: Colors.red,
+                                  color: context.tema.erroVivo,
                                 ),
                             ],
                           ),
@@ -265,9 +266,9 @@ class _PartnerClientProfilesScreenState
                               ),
                               Text(
                                 _relativeLastVisit(p.lastVisitAt),
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 12,
-                                  color: AppColors.textSecondary,
+                                  color: context.tema.textoSecundario,
                                   fontStyle: FontStyle.italic,
                                 ),
                               ),
@@ -382,7 +383,7 @@ class _ProfileEditorSheetState extends State<_ProfileEditorSheet> {
               child: Text('Cancelar'.tr),
             ),
             FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: Colors.red),
+              style: FilledButton.styleFrom(backgroundColor: context.tema.erroVivo),
               onPressed: () => Navigator.pop(ctx, ctrl.text.trim()),
               child: Text('Bloquear'.tr),
             ),
@@ -452,16 +453,16 @@ class _ProfileEditorSheetState extends State<_ProfileEditorSheet> {
           children: [
             Text(
               p.clientName ?? 'Cliente'.tr,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w800,
-                color: AppColors.textPrimary,
+                color: context.tema.texto,
               ),
             ),
             if ((p.clientPhone ?? '').isNotEmpty)
               Text(
                 p.clientPhone!,
-                style: const TextStyle(color: AppColors.textSecondary),
+                style: TextStyle(color: context.tema.textoSecundario),
               ),
             const SizedBox(height: 12),
             SwitchListTile(
@@ -481,7 +482,7 @@ class _ProfileEditorSheetState extends State<_ProfileEditorSheet> {
                     : 'Não pode fazer reservas'.tr,
               ),
               value: _isBlocked,
-              activeThumbColor: Colors.red,
+              activeThumbColor: context.tema.erroVivo,
               onChanged: _toggleBlock,
             ),
             const SizedBox(height: 8),
@@ -505,8 +506,8 @@ class _ProfileEditorSheetState extends State<_ProfileEditorSheet> {
               child: FilledButton.icon(
                 onPressed: _saveNotes,
                 style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  foregroundColor: Colors.white,
+                  backgroundColor: context.tema.acao,
+                  foregroundColor: context.tema.sobreAcao,
                 ),
                 icon: const Icon(Icons.save),
                 label: Text('Guardar notas'.tr),

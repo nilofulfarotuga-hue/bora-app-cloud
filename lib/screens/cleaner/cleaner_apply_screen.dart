@@ -6,8 +6,8 @@ import 'package:latlong2/latlong.dart' as ll;
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../../config/app_colors.dart';
 import '../../config/app_spacing.dart';
+import '../../config/bora_tema.dart';
 import '../../config/maps_config.dart';
 import '../../services/legal_fields_service.dart';
 import '../../services/provider_upload_service.dart';
@@ -320,29 +320,29 @@ class _CleanerApplyScreenState extends State<CleanerApplyScreen> {
           padding: EdgeInsets.fromLTRB(Spacing.lg, Spacing.lg, Spacing.lg,
               BoraBottomActionBar.folgaInferior(context)),
           children: [
-            const Text(
+            Text(
               'Trabalha quando queres, recebe 85% do valor de cada limpeza '
               'e constrói a tua carteira de clientes.',
-              style: TextStyle(color: AppColors.textSecondary, height: 1.4),
+              style: TextStyle(color: context.tema.textoSecundario, height: 1.4),
             ),
             if (_fromOtherRole) ...[
               const SizedBox(height: Spacing.md),
               Container(
                 padding: const EdgeInsets.all(Spacing.md),
                 decoration: BoxDecoration(
-                  color: AppColors.primaryWash,
-                  borderRadius: BorderRadius.circular(Radii.md),
+                  color: context.tema.marcaLavada,
+                  borderRadius: BorderRadius.circular(context.tema.raioMd),
                 ),
-                child: const Row(
+                child: Row(
                   children: [
-                    Icon(Icons.check_circle, color: AppColors.primary, size: 20),
-                    SizedBox(width: Spacing.sm),
+                    Icon(Icons.check_circle, color: context.tema.marcaTexto, size: 20),
+                    const SizedBox(width: Spacing.sm),
                     Expanded(
                       child: Text(
                         'Já preenchemos os teus dados a partir do teu perfil de '
                         'estafeta. Só falta o que é específico da limpeza.',
                         style: TextStyle(
-                            color: AppColors.textPrimary, fontSize: 13),
+                            color: context.tema.texto, fontSize: 13),
                       ),
                     ),
                   ],
@@ -355,24 +355,24 @@ class _CleanerApplyScreenState extends State<CleanerApplyScreen> {
                 onTap: () => _pick(true),
                 child: CircleAvatar(
                   radius: 48,
-                  backgroundColor: AppColors.primaryWash,
+                  backgroundColor: context.tema.marcaLavada,
                   backgroundImage: _photo != null
                       ? boraLocalImage(_photo!.path)
                       : (_prefillPhotoUrl.isNotEmpty
                           ? NetworkImage(_prefillPhotoUrl)
                           : null),
                   child: (_photo == null && _prefillPhotoUrl.isEmpty)
-                      ? const Icon(Icons.add_a_photo,
-                          color: AppColors.primary, size: 28)
+                      ? Icon(Icons.add_a_photo,
+                          color: context.tema.marcaTexto, size: 28)
                       : null,
                 ),
               ),
             ),
             const SizedBox(height: Spacing.xs),
-            const Center(
+            Center(
               child: Text('Foto de perfil *',
                   style: TextStyle(
-                      color: AppColors.textSecondary, fontSize: 12)),
+                      color: context.tema.textoSecundario, fontSize: 12)),
             ),
             const SizedBox(height: Spacing.lg),
             _DocTile(
@@ -427,24 +427,24 @@ class _CleanerApplyScreenState extends State<CleanerApplyScreen> {
                 if (_baseCoords != null) setState(() => _baseCoords = null);
               },
             ),
-            const Padding(
-              padding: EdgeInsets.only(top: 6, left: 12),
+            Padding(
+              padding: const EdgeInsets.only(top: 6, left: 12),
               child: Text(
                 'Escolhe uma sugestão para te mostrarmos limpezas perto de ti.',
-                style: TextStyle(color: AppColors.textSubtle, fontSize: 12),
+                style: TextStyle(color: context.tema.textoSuave, fontSize: 12),
               ),
             ),
             const SizedBox(height: Spacing.lg),
             Text('Raio de serviço: ${_radiusKm.round()} km',
-                style: const TextStyle(
+                style: TextStyle(
                     fontWeight: FontWeight.w600,
-                    color: AppColors.textPrimary)),
+                    color: context.tema.texto)),
             Slider(
               value: _radiusKm,
               min: 5,
               max: 50,
               divisions: 9,
-              activeColor: AppColors.primary,
+              activeColor: context.tema.marca,
               label: '${_radiusKm.round()} km',
               onChanged: (v) => setState(() => _radiusKm = v),
             ),
@@ -460,15 +460,15 @@ class _CleanerApplyScreenState extends State<CleanerApplyScreen> {
               ),
             ),
             const SizedBox(height: Spacing.lg),
-            const Text('Materiais obrigatórios',
+            Text('Materiais obrigatórios',
                 style: TextStyle(
                     fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary)),
+                    color: context.tema.texto)),
             const SizedBox(height: Spacing.xs),
-            const Text(
+            Text(
               'Os materiais estão incluídos no serviço, sem custo para o '
               'cliente. Confirma que tens todos:',
-              style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
+              style: TextStyle(color: context.tema.textoSecundario, fontSize: 13),
             ),
             const SizedBox(height: Spacing.xs),
             for (final m in _requiredMaterials)
@@ -482,11 +482,11 @@ class _CleanerApplyScreenState extends State<CleanerApplyScreen> {
                   }
                 }),
                 title: Text(m,
-                    style: const TextStyle(color: AppColors.textPrimary)),
+                    style: TextStyle(color: context.tema.texto)),
                 dense: true,
                 contentPadding: EdgeInsets.zero,
                 controlAffinity: ListTileControlAffinity.leading,
-                activeColor: AppColors.primary,
+                activeColor: context.tema.marca,
               ),
             const SizedBox(height: Spacing.md),
             // [01/11/2026 · B8] Diretiva 2024/2831: como a app decide.
@@ -498,11 +498,11 @@ class _CleanerApplyScreenState extends State<CleanerApplyScreen> {
               onPressed: _submit,
             ),
             const SizedBox(height: Spacing.md),
-            const Text(
+            Text(
               'Depois de aprovada, define a tua disponibilidade semanal '
               'para começares a receber limpezas.',
               textAlign: TextAlign.center,
-              style: TextStyle(color: AppColors.textSubtle, fontSize: 12),
+              style: TextStyle(color: context.tema.textoSuave, fontSize: 12),
             ),
           ],
         ),
@@ -524,37 +524,37 @@ class _DocTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return InkWell(
-      borderRadius: BorderRadius.circular(Radii.md),
+      borderRadius: BorderRadius.circular(context.tema.raioMd),
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.all(Spacing.md),
         decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(Radii.md),
+          color: context.tema.superficie,
+          borderRadius: BorderRadius.circular(context.tema.raioMd),
           border: Border.all(
-            color: picked ? AppColors.primary : AppColors.divider,
+            color: picked ? context.tema.marca : context.tema.divisor,
             width: picked ? 1.5 : 1,
           ),
         ),
         child: Row(
           children: [
             Icon(picked ? Icons.check_circle : Icons.upload_file,
-                color: picked ? AppColors.primary : AppColors.textSecondary),
+                color: picked ? context.tema.marcaTexto : context.tema.textoSecundario),
             const SizedBox(width: Spacing.md),
             Expanded(
               child: Text(
                 picked ? 'Documento anexado' : label,
-                style: const TextStyle(
+                style: TextStyle(
                     fontWeight: FontWeight.w600,
-                    color: AppColors.textPrimary),
+                    color: context.tema.texto),
               ),
             ),
             if (picked)
-              const Text('Trocar',
+              Text('Trocar',
                   style: TextStyle(
-                      color: AppColors.primary, fontWeight: FontWeight.w600))
+                      color: context.tema.marcaTexto, fontWeight: FontWeight.w600))
             else
-              const Icon(Icons.chevron_right, color: AppColors.textSubtle),
+              Icon(Icons.chevron_right, color: context.tema.textoSuave),
           ],
         ),
       ),

@@ -8,7 +8,7 @@
 // Um único laranja no ecrã: o botão "Criar cupão".
 import 'package:flutter/material.dart';
 
-import '../../../config/app_colors.dart';
+import '../../../config/bora_tema.dart';
 import '../../../l10n/tr.dart';
 import '../../../models/depois_entrega.dart';
 import '../../../services/depois_entrega_service.dart';
@@ -81,7 +81,7 @@ class _PartnerDepoisEntregaScreenState
   void _aviso(String texto, {bool erro = false}) {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(texto),
-      backgroundColor: erro ? AppColors.error : AppColors.primary,
+      backgroundColor: erro ? context.tema.erro : context.tema.marca,
     ));
   }
 
@@ -151,7 +151,7 @@ class _PartnerDepoisEntregaScreenState
             key: const Key('cupao_desligar_confirmar'),
             onPressed: () => Navigator.pop(ctx, true),
             child: Text('Desligar'.tr,
-                style: const TextStyle(color: AppColors.error)),
+                style: TextStyle(color: context.tema.erro)),
           ),
         ],
       ),
@@ -163,10 +163,10 @@ class _PartnerDepoisEntregaScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: AppBar(
-        backgroundColor: AppColors.primary,
-        foregroundColor: Colors.white,
+        backgroundColor: context.tema.barraTopo,
+        foregroundColor: context.tema.sobreBarraTopo,
         title: Text('Depois da entrega'.tr),
       ),
       body: _carregando
@@ -189,18 +189,18 @@ class _PartnerDepoisEntregaScreenState
   Widget _titulo(String t) => Padding(
         padding: const EdgeInsets.only(bottom: 6),
         child: Text(t,
-            style: const TextStyle(
+            style: TextStyle(
                 fontFamily: 'Inter',
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary)),
+                color: context.tema.texto)),
       );
 
   Widget _explicacao(String t) => Padding(
         padding: const EdgeInsets.only(bottom: 12),
         child: Text(t,
-            style: const TextStyle(
-                fontFamily: 'Inter', color: AppColors.textSecondary)),
+            style: TextStyle(
+                fontFamily: 'Inter', color: context.tema.textoSecundario)),
       );
 
   List<Widget> _parteAgradecer() => [
@@ -212,27 +212,27 @@ class _PartnerDepoisEntregaScreenState
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 12),
             child: Text('Sem pedidos entregues nos últimos dias.'.tr,
-                style: const TextStyle(color: AppColors.textSecondary)),
+                style: TextStyle(color: context.tema.textoSecundario)),
           ),
         for (final p in _pedidos)
           Card(
             key: Key('agradecer_pedido_${p.orderId}'),
             child: ListTile(
-              leading: const Icon(Icons.receipt_long_outlined,
-                  color: AppColors.primary),
+              leading: Icon(Icons.receipt_long_outlined,
+                  color: context.tema.marcaTexto),
               title: Text(p.cliente ?? 'Cliente'.tr),
               subtitle: Text(
                   '#${p.orderId.length > 6 ? p.orderId.substring(0, 6) : p.orderId} · ${euros.eur(p.total)}'),
               trailing: p.agradecido
                   ? Chip(
-                      avatar: const Icon(Icons.check,
-                          size: 16, color: AppColors.primary),
+                      avatar: Icon(Icons.check,
+                          size: 16, color: context.tema.marcaTexto),
                       label: Text('Agradecido'.tr),
                     )
                   : OutlinedButton(
                       key: Key('agradecer_${p.orderId}'),
                       style: OutlinedButton.styleFrom(
-                          foregroundColor: AppColors.primary),
+                          foregroundColor: context.tema.marcaTexto),
                       onPressed: () => _agradecer(p),
                       child: Text('Agradecer'.tr),
                     ),
@@ -251,21 +251,21 @@ class _PartnerDepoisEntregaScreenState
             margin: const EdgeInsets.only(bottom: 12),
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: AppColors.primaryWash,
-              borderRadius: BorderRadius.circular(12),
+              color: context.tema.marcaLavada,
+              borderRadius: BorderRadius.circular(context.tema.raioMd),
             ),
             child: Text(
                 'Os cupões abrem quando o desconto no pagamento estiver ligado. Até lá não dá para criar, e nenhum cliente recebe promessas de desconto.'
                     .tr,
-                style: const TextStyle(color: AppColors.textPrimary)),
+                style: TextStyle(color: context.tema.texto)),
           ),
         SizedBox(
           width: double.infinity,
           child: FilledButton.icon(
             key: const Key('cupao_criar'),
             style: FilledButton.styleFrom(
-              backgroundColor: AppColors.accent,
-              foregroundColor: Colors.white,
+              backgroundColor: context.tema.destaque,
+              foregroundColor: context.tema.sobreDestaque,
               padding: const EdgeInsets.symmetric(vertical: 14),
             ),
             // Sem desconto no pagamento o servidor recusa (pagamento_desligado):
@@ -278,7 +278,7 @@ class _PartnerDepoisEntregaScreenState
         const SizedBox(height: 12),
         if (_cupoes.cupoes.isEmpty)
           Text('Ainda não criaste nenhum cupão.'.tr,
-              style: const TextStyle(color: AppColors.textSecondary)),
+              style: TextStyle(color: context.tema.textoSecundario)),
         for (final c in _cupoes.cupoes) _linhaCupao(c),
       ];
 
@@ -291,7 +291,7 @@ class _PartnerDepoisEntregaScreenState
       key: Key('cupao_${c.id}'),
       child: ListTile(
         leading: Icon(Icons.local_offer,
-            color: vale ? AppColors.primary : AppColors.textSubtle),
+            color: vale ? context.tema.marcaTexto : context.tema.textoSuave),
         title: Text(c.titulo ?? '${c.valorTexto} ${'de desconto'.tr}'),
         subtitle: Text([
           '${c.valorTexto} · ${'até {0}'.trArgs([ate])}',
@@ -312,7 +312,7 @@ class _PartnerDepoisEntregaScreenState
                 onPressed: () => _desligar(c),
               )
             : Text(c.ativo ? 'Expirado'.tr : 'Desligado'.tr,
-                style: const TextStyle(color: AppColors.textSecondary)),
+                style: TextStyle(color: context.tema.textoSecundario)),
       ),
     );
   }
@@ -362,7 +362,7 @@ class _FolhaAgradecerState extends State<_FolhaAgradecer> {
           const SizedBox(height: 8),
           FilledButton(
             key: const Key('agradecer_enviar'),
-            style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
+            style: FilledButton.styleFrom(backgroundColor: context.tema.acao),
             onPressed:
                 valido ? () => Navigator.pop(context, _ctrl.text.trim()) : null,
             child: Text('Enviar'.tr),
@@ -569,19 +569,19 @@ class _FolhaCupaoState extends State<_FolhaCupao> {
             Text(
               'O cupão é pago pela loja: o que os clientes usarem sai do teu acerto semanal.'
                   .tr,
-              style: const TextStyle(color: AppColors.textSecondary),
+              style: TextStyle(color: context.tema.textoSecundario),
             ),
             if (_erro != null)
               Padding(
                 padding: const EdgeInsets.only(top: 8),
                 child: Text(_erro!,
                     key: const Key('cupao_erro'),
-                    style: const TextStyle(color: AppColors.error)),
+                    style: TextStyle(color: context.tema.erro)),
               ),
             const SizedBox(height: 12),
             FilledButton(
               key: const Key('cupao_enviar'),
-              style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
+              style: FilledButton.styleFrom(backgroundColor: context.tema.acao),
               onPressed: _confirmar,
               child: Text('Enviar cupão'.tr),
             ),

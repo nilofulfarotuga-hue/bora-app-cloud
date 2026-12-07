@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../auth/auth_store.dart';
 import '../config/app_colors.dart';
 import '../config/app_spacing.dart';
+import '../config/bora_tema.dart';
 import '../l10n/tr.dart';
 import '../utils/contact_validators.dart';
 import '../utils/telefone_internacional.dart';
@@ -95,11 +96,11 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
       // Em modo bloqueante o botão "voltar" do telemóvel também não sai.
       canPop: !widget.bloqueante,
       child: Scaffold(
-        backgroundColor: AppColors.surface,
+        backgroundColor: context.tema.superficie,
         appBar: AppBar(
           elevation: 0,
-          backgroundColor: AppColors.primary,
-          foregroundColor: Colors.white,
+          backgroundColor: context.tema.barraTopo,
+          foregroundColor: context.tema.sobreBarraTopo,
           automaticallyImplyLeading: !widget.bloqueante,
           flexibleSpace: const DecoratedBox(
             decoration: BoxDecoration(gradient: AppColors.headerGradient),
@@ -131,7 +132,7 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
                     'Precisamos do seu nome e telemóvel para lhe ligarmos se algo correr mal com o seu pedido. Não é usado para mais nada.'
                         .tr,
                     style: theme.textTheme.bodyMedium
-                        ?.copyWith(color: AppColors.textSubtle),
+                        ?.copyWith(color: context.tema.textoSuave),
                   ),
                   const SizedBox(height: Spacing.xl),
                   TextFormField(
@@ -156,7 +157,7 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
                   BoraPrimaryButton(
                     label: 'Guardar'.tr,
                     loading: _aGuardar,
-                    color: AppColors.primary,
+                    color: context.tema.acao,
                     onPressed: _aGuardar ? null : _guardar,
                   ),
                   if (!widget.bloqueante) ...[

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../config/app_colors.dart';
+import '../config/bora_tema.dart';
 import '../config/app_spacing.dart';
 import '../config/legal_identity.dart';
 import '../services/app_update_service.dart';
@@ -55,7 +55,7 @@ class LegalInfoScreen extends StatelessWidget {
         : 'Versão de desenvolvimento';
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: const BoraScreenAppBar(title: 'Sobre / Informação legal'),
       body: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(
@@ -64,25 +64,25 @@ class LegalInfoScreen extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             // ── (a) Nome da app + versão ─────────────────────────────────
-            const _Cartao(
+            _Cartao(
               children: [
                 ListTile(
-                  leading: Icon(Icons.info_outline, color: AppColors.primary),
-                  title: Text(
+                  leading: Icon(Icons.info_outline, color: context.tema.marcaTexto),
+                  title: const Text(
                     LegalIdentity.appName,
                     style: TextStyle(fontWeight: FontWeight.w700),
                   ),
-                  subtitle: Text(versao),
+                  subtitle: const Text(versao),
                 ),
               ],
             ),
 
             // ── (b) Quem opera a Bora ────────────────────────────────────
-            const _Cartao(
+            _Cartao(
               titulo: 'Quem opera a Bora',
               children: [
                 Padding(
-                  padding: EdgeInsets.fromLTRB(
+                  padding: const EdgeInsets.fromLTRB(
                       Spacing.lg, Spacing.sm, Spacing.lg, Spacing.lg),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -92,7 +92,7 @@ class LegalInfoScreen extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w600,
-                          color: AppColors.textPrimary,
+                          color: context.tema.texto,
                           height: 1.4,
                         ),
                       ),
@@ -100,16 +100,16 @@ class LegalInfoScreen extends StatelessWidget {
                         LegalIdentity.qualidade,
                         style: TextStyle(
                           fontSize: 13,
-                          color: AppColors.textSecondary,
+                          color: context.tema.textoSecundario,
                           height: 1.4,
                         ),
                       ),
-                      SizedBox(height: Spacing.xs),
+                      const SizedBox(height: Spacing.xs),
                       Text(
                         'NIPC ${LegalIdentity.nipc}',
                         style: TextStyle(
                           fontSize: 14,
-                          color: AppColors.textPrimary,
+                          color: context.tema.texto,
                           height: 1.4,
                         ),
                       ),
@@ -117,7 +117,7 @@ class LegalInfoScreen extends StatelessWidget {
                         'Sede: ${LegalIdentity.morada}',
                         style: TextStyle(
                           fontSize: 14,
-                          color: AppColors.textPrimary,
+                          color: context.tema.texto,
                           height: 1.4,
                         ),
                       ),
@@ -152,14 +152,14 @@ class LegalInfoScreen extends StatelessWidget {
             _Cartao(
               titulo: 'Resolução alternativa de litígios',
               children: [
-                const Padding(
-                  padding: EdgeInsets.fromLTRB(
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
                       Spacing.lg, Spacing.sm, Spacing.lg, Spacing.sm),
                   child: Text(
                     LegalIdentity.ralAviso,
                     style: TextStyle(
                       fontSize: 14,
-                      color: AppColors.textPrimary,
+                      color: context.tema.texto,
                       height: 1.45,
                     ),
                   ),
@@ -193,9 +193,9 @@ class LegalInfoScreen extends StatelessWidget {
                       Spacing.lg, Spacing.sm, Spacing.lg, Spacing.sm),
                   child: Material(
                     color: _amareloLivro,
-                    borderRadius: BorderRadius.circular(Radii.md),
+                    borderRadius: BorderRadius.circular(context.tema.raioMd),
                     child: InkWell(
-                      borderRadius: BorderRadius.circular(Radii.md),
+                      borderRadius: BorderRadius.circular(context.tema.raioMd),
                       onTap: () => _abrir(context,
                           Uri.parse(LegalIdentity.livroReclamacoesUrl)),
                       child: Container(
@@ -203,13 +203,13 @@ class LegalInfoScreen extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(
                             horizontal: Spacing.lg, vertical: Spacing.md),
                         decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(Radii.md),
+                          borderRadius: BorderRadius.circular(context.tema.raioMd),
                           border: Border.all(color: Colors.black, width: 2),
                         ),
-                        child: const Column(
+                        child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Text(
+                            const Text(
                               'LIVRO DE RECLAMAÇÕES',
                               textAlign: TextAlign.center,
                               style: TextStyle(
@@ -219,12 +219,12 @@ class LegalInfoScreen extends StatelessWidget {
                                 letterSpacing: 0.5,
                               ),
                             ),
-                            SizedBox(height: Spacing.xxs),
+                            const SizedBox(height: Spacing.xxs),
                             Text(
                               'Eletrónico',
                               textAlign: TextAlign.center,
                               style: TextStyle(
-                                color: Colors.black87,
+                                color: context.tema.tintaForte,
                                 fontSize: 12,
                                 fontWeight: FontWeight.w600,
                               ),
@@ -235,15 +235,15 @@ class LegalInfoScreen extends StatelessWidget {
                     ),
                   ),
                 ),
-                const Padding(
-                  padding: EdgeInsets.fromLTRB(
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
                       Spacing.lg, Spacing.xs, Spacing.lg, Spacing.lg),
                   child: Text(
                     'Também podes apresentar reclamação no Livro de '
                     'Reclamações Eletrónico.',
                     style: TextStyle(
                       fontSize: 13,
-                      color: AppColors.textSecondary,
+                      color: context.tema.textoSecundario,
                       height: 1.4,
                     ),
                   ),
@@ -255,18 +255,18 @@ class LegalInfoScreen extends StatelessWidget {
             // Reg. (UE) 2024/1689, art. 50.º/1. O aviso saiu da fala do Amigo
             // (ordem do Danilo) e vive aqui e na etiqueta "assistente
             // virtual" do cabeçalho do ecrã do Amigo.
-            const _Cartao(
+            _Cartao(
               titulo: 'Amigo Bora',
               children: [
                 Padding(
-                  key: ValueKey('legal-amigo-assistente-virtual'),
-                  padding: EdgeInsets.fromLTRB(
+                  key: const ValueKey('legal-amigo-assistente-virtual'),
+                  padding: const EdgeInsets.fromLTRB(
                       Spacing.lg, Spacing.sm, Spacing.lg, Spacing.lg),
                   child: Text(
                     kAvisoLegalAssistente,
                     style: TextStyle(
                       fontSize: 14,
-                      color: AppColors.textPrimary,
+                      color: context.tema.texto,
                       height: 1.45,
                     ),
                   ),
@@ -304,23 +304,23 @@ class LegalInfoScreen extends StatelessWidget {
                 ListTile(
                   key: const ValueKey('legal-como-o-bora-decide'),
                   leading:
-                      const Icon(Icons.policy_outlined, color: AppColors.primary),
-                  title: const Text(
+                      Icon(Icons.policy_outlined, color: context.tema.marcaTexto),
+                  title: Text(
                     'Como o Bora decide',
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
-                      color: AppColors.textPrimary,
+                      color: context.tema.texto,
                     ),
                   ),
-                  subtitle: const Text(
+                  subtitle: Text(
                     'O que a app faz sozinha, o que é sempre decidido por uma '
                     'pessoa e como pedir revisão',
                     style:
-                        TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                        TextStyle(fontSize: 12, color: context.tema.textoSecundario),
                   ),
-                  trailing: const Icon(Icons.chevron_right,
-                      color: AppColors.textSubtle),
+                  trailing: Icon(Icons.chevron_right,
+                      color: context.tema.textoSuave),
                   onTap: () => ComoOBoraDecideScreen.abrir(context),
                 ),
               ],
@@ -366,12 +366,12 @@ class _Cartao extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: Spacing.md),
       child: Container(
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(Radii.lg),
-          boxShadow: AppColors.shadowCard,
+          borderRadius: BorderRadius.circular(context.tema.raioLg),
+          boxShadow: context.tema.sombraCartao,
         ),
         child: Material(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(Radii.lg),
+          color: context.tema.superficie,
+          borderRadius: BorderRadius.circular(context.tema.raioLg),
           clipBehavior: Clip.antiAlias,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -382,10 +382,10 @@ class _Cartao extends StatelessWidget {
                       Spacing.lg - Spacing.xxs, Spacing.lg, Spacing.xs),
                   child: Text(
                     titulo!,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
-                      color: Colors.black54,
+                      color: context.tema.tintaMedia,
                       letterSpacing: 0.4,
                     ),
                   ),
@@ -417,21 +417,21 @@ class _LinhaLigacao extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListTile(
-      leading: Icon(icone, color: AppColors.primary),
+      leading: Icon(icone, color: context.tema.marcaTexto),
       title: Text(
         titulo,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 14,
           fontWeight: FontWeight.w600,
-          color: AppColors.textPrimary,
+          color: context.tema.texto,
         ),
       ),
       subtitle: Text(
         subtitulo,
-        style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+        style: TextStyle(fontSize: 12, color: context.tema.textoSecundario),
       ),
       trailing:
-          const Icon(Icons.open_in_new, size: 18, color: AppColors.textSubtle),
+          Icon(Icons.open_in_new, size: 18, color: context.tema.textoSuave),
       onTap: onTap,
     );
   }

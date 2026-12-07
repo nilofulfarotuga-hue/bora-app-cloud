@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../config/app_colors.dart';
+import '../../config/bora_tema.dart';
 import '../../config/app_spacing.dart';
 import '../../l10n/tr.dart';
 import '../../models/casa_models.dart';
@@ -80,16 +80,16 @@ class CasaDocumentosPainel extends StatelessWidget {
       children: [
         if (faltas.isNotEmpty) ...[
           Text('O que falta'.tr,
-              style: const TextStyle(
+              style: TextStyle(
                   fontWeight: FontWeight.w700,
                   fontSize: 16,
-                  color: AppColors.textPrimary)),
+                  color: context.tema.texto)),
           const SizedBox(height: Spacing.sm),
           for (final f in faltas)
             _Linha(
               key: ValueKey('casa_falta_${f.tipo}_${f.oficio ?? ''}'),
               icone: Icons.error_outline,
-              corIcone: AppColors.warning,
+              corIcone: context.tema.aviso,
               titulo: f.titulo,
               subtitulo: f.explicacao,
               botao: 'Enviar'.tr,
@@ -99,14 +99,14 @@ class CasaDocumentosPainel extends StatelessWidget {
           const SizedBox(height: Spacing.lg),
         ],
         Text('Documentos enviados'.tr,
-            style: const TextStyle(
+            style: TextStyle(
                 fontWeight: FontWeight.w700,
                 fontSize: 16,
-                color: AppColors.textPrimary)),
+                color: context.tema.texto)),
         const SizedBox(height: Spacing.sm),
         if (atuais.isEmpty)
           Text('Ainda não enviaste nenhum documento.'.tr,
-              style: const TextStyle(color: AppColors.textSecondary))
+              style: TextStyle(color: context.tema.textoSecundario))
         else
           for (final d in atuais)
             Builder(builder: (context) {
@@ -129,8 +129,8 @@ class CasaDocumentosPainel extends StatelessWidget {
                     ? Icons.check_circle
                     : (atencao ? Icons.warning_amber_rounded : Icons.hourglass_top),
                 corIcone: d.estado == 'approved' && aviso == null
-                    ? AppColors.primary
-                    : (atencao ? AppColors.warning : AppColors.textSecondary),
+                    ? context.tema.marca
+                    : (atencao ? context.tema.aviso : context.tema.textoSecundario),
                 titulo: oficio == null
                     ? casaNomeDocumento(d.tipo)
                     : '${casaNomeDocumento(d.tipo)} · $oficio',
@@ -169,9 +169,9 @@ class _Linha extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: Spacing.sm),
       padding: const EdgeInsets.all(Spacing.md),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(Radii.lg),
-        border: Border.all(color: AppColors.divider),
+        color: context.tema.superficie,
+        borderRadius: BorderRadius.circular(context.tema.raioLg),
+        border: Border.all(color: context.tema.divisor),
       ),
       child: Row(
         children: [
@@ -182,13 +182,13 @@ class _Linha extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(titulo,
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontWeight: FontWeight.w600,
-                        color: AppColors.textPrimary)),
+                        color: context.tema.texto)),
                 const SizedBox(height: 2),
                 Text(subtitulo,
-                    style: const TextStyle(
-                        color: AppColors.textSecondary, fontSize: 12.5)),
+                    style: TextStyle(
+                        color: context.tema.textoSecundario, fontSize: 12.5)),
               ],
             ),
           ),
@@ -198,7 +198,7 @@ class _Linha extends StatelessWidget {
             IconButton(
               tooltip: 'Enviar de novo'.tr,
               onPressed: onTap,
-              icon: const Icon(Icons.upload_file, color: AppColors.textSubtle),
+              icon: Icon(Icons.upload_file, color: context.tema.textoSuave),
             ),
         ],
       ),

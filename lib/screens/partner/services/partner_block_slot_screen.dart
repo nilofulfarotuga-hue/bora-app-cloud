@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../../config/app_colors.dart';
+import '../../../config/bora_tema.dart';
 import '../../../config/app_spacing.dart';
 import '../../../models/staff_member_model.dart';
 import '../../../stores/partner_appointments_store.dart';
@@ -127,16 +127,16 @@ class _PartnerBlockSlotScreenState extends State<PartnerBlockSlotScreen> {
                 : _reasonCtrl.text.trim(),
           );
       if (!mounted) return;
-      messenger.showSnackBar(const SnackBar(
-        content: Text('Horário bloqueado.'),
-        backgroundColor: AppColors.success,
+      messenger.showSnackBar(SnackBar(
+        content: const Text('Horário bloqueado.'),
+        backgroundColor: context.tema.sucesso,
       ));
       Navigator.pop(context);
     } catch (e) {
       if (!mounted) return;
       messenger.showSnackBar(SnackBar(
         content: Text(e.toString().replaceFirst('Exception: ', '')),
-        backgroundColor: AppColors.error,
+        backgroundColor: context.tema.erro,
       ));
     } finally {
       if (mounted) setState(() => _submitting = false);
@@ -150,7 +150,7 @@ class _PartnerBlockSlotScreenState extends State<PartnerBlockSlotScreen> {
     final category =
         context.watch<PartnerAppointmentsStore>().provider?.category;
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: const BoraScreenAppBar(title: 'Bloquear horário'),
       body: SafeArea(
         child: _loading
@@ -263,8 +263,8 @@ class _PartnerBlockSlotScreenState extends State<PartnerBlockSlotScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.error_outline,
-                  size: 48, color: AppColors.error),
+              Icon(Icons.error_outline,
+                  size: 48, color: context.tema.erro),
               const SizedBox(height: 12),
               Text(_loadError!, textAlign: TextAlign.center),
               const SizedBox(height: 12),
@@ -283,7 +283,7 @@ class _PartnerBlockSlotScreenState extends State<PartnerBlockSlotScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.info_outline, size: 64, color: Colors.grey),
+              Icon(Icons.info_outline, size: 64, color: context.tema.pedra500),
               const SizedBox(height: 16),
               Text(
                 'Sem ${StaffTerminology.plural(category).toLowerCase()}',
@@ -295,7 +295,7 @@ class _PartnerBlockSlotScreenState extends State<PartnerBlockSlotScreen> {
                 'Cria um ${StaffTerminology.singular(category).toLowerCase()} '
                 'primeiro para poder bloquear horários.',
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: AppColors.textSecondary),
+                style: TextStyle(color: context.tema.textoSecundario),
               ),
             ],
           ),
@@ -312,9 +312,9 @@ class _Section extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.card,
-        borderRadius: BorderRadius.circular(Radii.lg),
-        boxShadow: AppColors.shadowCard,
+        color: context.tema.superficie,
+        borderRadius: BorderRadius.circular(context.tema.raioLg),
+        boxShadow: context.tema.sombraCartao,
       ),
       padding: const EdgeInsets.all(Spacing.lg),
       child: Column(
@@ -322,9 +322,9 @@ class _Section extends StatelessWidget {
         children: [
           Text(
             title,
-            style: const TextStyle(
+            style: TextStyle(
               fontWeight: FontWeight.w700,
-              color: AppColors.textPrimary,
+              color: context.tema.texto,
             ),
           ),
           const SizedBox(height: Spacing.sm),

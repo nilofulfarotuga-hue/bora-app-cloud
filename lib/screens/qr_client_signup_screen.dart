@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../auth/auth_store.dart';
-import '../config/app_colors.dart';
+import '../config/bora_tema.dart';
 import '../stores/session_store.dart';
 import 'register_client_screen.dart';
 
@@ -50,9 +50,9 @@ class _QrClientSignupScreenState extends State<QrClientSignupScreen> {
   @override
   Widget build(BuildContext context) {
     if (_redirecting) {
-      return const Scaffold(
-        backgroundColor: AppColors.surface,
-        body: Center(child: CircularProgressIndicator(color: AppColors.primary)),
+      return Scaffold(
+        backgroundColor: context.tema.superficie,
+        body: Center(child: CircularProgressIndicator(color: context.tema.marca)),
       );
     }
     return const RegisterClientScreen();

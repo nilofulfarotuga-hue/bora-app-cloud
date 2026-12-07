@@ -6,7 +6,7 @@
 // Um único laranja no ecrã: o botão "Convidar".
 import 'package:flutter/material.dart';
 
-import '../../../config/app_colors.dart';
+import '../../../config/bora_tema.dart';
 import '../../../l10n/tr.dart';
 import '../../../models/equipa_loja.dart';
 import '../../../services/equipa_service.dart';
@@ -71,7 +71,7 @@ class _PartnerEquipaScreenState extends State<PartnerEquipaScreen> {
   void _aviso(String texto, {bool erro = false}) {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(texto),
-      backgroundColor: erro ? AppColors.error : AppColors.primary,
+      backgroundColor: erro ? context.tema.erro : context.tema.marca,
     ));
   }
 
@@ -119,7 +119,7 @@ class _PartnerEquipaScreenState extends State<PartnerEquipaScreen> {
             key: const Key('equipa_retirar_confirmar'),
             onPressed: () => Navigator.pop(ctx, true),
             child: Text('Retirar'.tr,
-                style: const TextStyle(color: AppColors.error)),
+                style: TextStyle(color: context.tema.erro)),
           ),
         ],
       ),
@@ -136,27 +136,27 @@ class _PartnerEquipaScreenState extends State<PartnerEquipaScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: AppBar(
-        backgroundColor: AppColors.primary,
-        foregroundColor: Colors.white,
+        backgroundColor: context.tema.barraTopo,
+        foregroundColor: context.tema.sobreBarraTopo,
         title: Text('Equipa'.tr),
       ),
       floatingActionButton: widget.dono
           ? FloatingActionButton.extended(
               key: const Key('equipa_convidar'),
-              backgroundColor: AppColors.accent,
-              foregroundColor: Colors.white,
+              backgroundColor: context.tema.destaque,
+              foregroundColor: context.tema.sobreDestaque,
               onPressed: _convidar,
               icon: const Icon(Icons.person_add_alt_1),
               label: Text('Convidar'.tr),
             )
           : null,
       body: _carregando
-          ? const Center(
-              child: CircularProgressIndicator(color: AppColors.primary))
+          ? Center(
+              child: CircularProgressIndicator(color: context.tema.marca))
           : RefreshIndicator(
-              color: AppColors.primary,
+              color: context.tema.marca,
               onRefresh: _carregar,
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
@@ -171,14 +171,14 @@ class _PartnerEquipaScreenState extends State<PartnerEquipaScreen> {
                     Text(
                       'Convida quem trabalha contigo pelo email da conta Bora. Escolhe o que cada pessoa pode fazer; podes mudar ou retirar quando quiseres.'
                           .tr,
-                      style: const TextStyle(color: AppColors.textSecondary),
+                      style: TextStyle(color: context.tema.textoSecundario),
                     ),
                     const SizedBox(height: 12),
                     if (_erro)
                       Text(
                         'Não foi possível ler a equipa. Puxa para baixo para tentar de novo.'
                             .tr,
-                        style: const TextStyle(color: AppColors.error),
+                        style: TextStyle(color: context.tema.erro),
                       )
                     else if (_equipa.isEmpty)
                       Padding(
@@ -187,7 +187,7 @@ class _PartnerEquipaScreenState extends State<PartnerEquipaScreen> {
                           'Ainda não tens ninguém na equipa.'.tr,
                           textAlign: TextAlign.center,
                           style:
-                              const TextStyle(color: AppColors.textSecondary),
+                              TextStyle(color: context.tema.textoSecundario),
                         ),
                       ),
                     for (final m in _equipa) _cartaoMembro(m),
@@ -200,12 +200,12 @@ class _PartnerEquipaScreenState extends State<PartnerEquipaScreen> {
 
   Widget _cartaoConvite(ConviteEquipa c) => Card(
         child: ListTile(
-          leading: const Icon(Icons.mail_outline, color: AppColors.primary),
+          leading: Icon(Icons.mail_outline, color: context.tema.marcaTexto),
           title: Text(c.lojaNome),
           subtitle: Text(_resumoPermissoes(c.permissoes)),
           trailing: FilledButton(
             key: Key('equipa_aceitar_${c.id}'),
-            style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
+            style: FilledButton.styleFrom(backgroundColor: context.tema.acao),
             onPressed: () => _aceitar(c),
             child: Text('Aceitar'.tr),
           ),
@@ -216,12 +216,12 @@ class _PartnerEquipaScreenState extends State<PartnerEquipaScreen> {
         child: ListTile(
           key: Key('equipa_membro_${m.id}'),
           leading: CircleAvatar(
-            backgroundColor: AppColors.primaryLight,
+            backgroundColor: context.tema.marcaSuave,
             child: Icon(
               m.estado == EstadoMembroEquipa.ativo
                   ? Icons.person
                   : Icons.hourglass_empty,
-              color: AppColors.primary,
+              color: context.tema.marcaTexto,
             ),
           ),
           title: Text(m.email, overflow: TextOverflow.ellipsis),
@@ -259,10 +259,10 @@ class _Titulo extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(bottom: 8),
         child: Text(texto,
-            style: const TextStyle(
+            style: TextStyle(
                 fontSize: 17,
                 fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary)),
+                color: context.tema.texto)),
       );
 }
 
@@ -277,7 +277,7 @@ class _Interruptores extends StatelessWidget {
         children: [
           SwitchListTile.adaptive(
             key: const Key('equipa_perm_pedidos'),
-            activeTrackColor: AppColors.primary,
+            activeTrackColor: context.tema.marca,
             contentPadding: EdgeInsets.zero,
             title: Text('Aceitar pedidos'.tr),
             subtitle: Text('Ver, aceitar e preparar os pedidos da loja'.tr),
@@ -286,7 +286,7 @@ class _Interruptores extends StatelessWidget {
           ),
           SwitchListTile.adaptive(
             key: const Key('equipa_perm_menu'),
-            activeTrackColor: AppColors.primary,
+            activeTrackColor: context.tema.marca,
             contentPadding: EdgeInsets.zero,
             title: Text('Mexer no menu'.tr),
             subtitle: Text('Produtos, preços e esgotados'.tr),
@@ -295,7 +295,7 @@ class _Interruptores extends StatelessWidget {
           ),
           SwitchListTile.adaptive(
             key: const Key('equipa_perm_dinheiro'),
-            activeTrackColor: AppColors.primary,
+            activeTrackColor: context.tema.marca,
             contentPadding: EdgeInsets.zero,
             title: Text('Ver dinheiro'.tr),
             subtitle: Text('Vendas, ganhos e faturas'.tr),
@@ -361,7 +361,7 @@ class _FolhaConviteState extends State<_FolhaConvite> {
             const SizedBox(height: 12),
             FilledButton(
               key: const Key('equipa_enviar_convite'),
-              style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
+              style: FilledButton.styleFrom(backgroundColor: context.tema.acao),
               onPressed: _enviar,
               child: Text('Enviar convite'.tr),
             ),
@@ -397,7 +397,7 @@ class _FolhaPermissoesState extends State<_FolhaPermissoes> {
             const SizedBox(height: 12),
             FilledButton(
               key: const Key('equipa_gravar_permissoes'),
-              style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
+              style: FilledButton.styleFrom(backgroundColor: context.tema.acao),
               onPressed: () => Navigator.pop(context, _p),
               child: Text('Gravar'.tr),
             ),

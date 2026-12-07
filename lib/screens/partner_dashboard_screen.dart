@@ -8,6 +8,7 @@ import 'package:vibration/vibration.dart';
 
 import '../auth/auth_store.dart';
 import '../config/app_colors.dart';
+import '../config/bora_tema.dart';
 import '../widgets/order_edit/partner_order_edit_section.dart';
 import '../widgets/bora_support_fab.dart';
 import '../models/chat_message.dart';
@@ -77,7 +78,6 @@ import '../l10n/tr.dart';
 import '../widgets/cartao_fidelidade.dart';
 import '../services/talao_cozinha_service.dart';
 import 'partner/talao_cozinha_screen.dart';
-import '../config/bora_tema.dart';
 class PartnerDashboardScreen extends StatefulWidget {
   const PartnerDashboardScreen({super.key, required this.restaurant});
 
@@ -604,7 +604,7 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
                 content: Text('Nova reserva de {0}'.trArgs([clientName])),
-                backgroundColor: AppColors.warning,
+                backgroundColor: context.tema.aviso,
                 duration: const Duration(seconds: 4),
               ),
             );
@@ -808,8 +808,8 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
         SnackBar(
           content: Text(msg),
           backgroundColor: action == 'continue_10min'
-              ? AppColors.success
-              : AppColors.error,
+              ? context.tema.sucesso
+              : context.tema.erro,
           duration: const Duration(seconds: 3),
         ),
       );
@@ -824,7 +824,7 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(_semDetalhe(e, 'Não foi possível registar a decisão. Tente outra vez.'.tr)),
-          backgroundColor: AppColors.error,
+          backgroundColor: context.tema.erro,
         ),
       );
     }
@@ -1136,7 +1136,7 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
           ? null
           : AppBar(
         backgroundColor: context.tema.barraTopo,
-        foregroundColor: Colors.white,
+        foregroundColor: context.tema.sobreBarraTopo,
         elevation: 0,
         flexibleSpace: const DecoratedBox(
           decoration: BoxDecoration(gradient: AppColors.headerGradient),
@@ -2051,8 +2051,8 @@ class _PartnerOrderCardState extends State<_PartnerOrderCard>
       builder: (context, child) {
         final highlight = theme.colorScheme.secondary.withValues(alpha: 0.22);
         final background = _isNew
-            ? Color.lerp(Colors.white, highlight, _flashController.value)!
-            : Colors.white;
+            ? Color.lerp(context.tema.superficie, highlight, _flashController.value)!
+            : context.tema.superficie;
         final elevation = _isNew ? 2.0 + (_flashController.value * 4) : 1.0;
         final borderSide = _isNew
             ? BorderSide(
@@ -2616,7 +2616,7 @@ class _PartnerOrderCardState extends State<_PartnerOrderCard>
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(_semDetalhe(e, 'Não foi possível aceitar o pedido. Tente outra vez.'.tr)),
-            backgroundColor: Colors.red.shade700,
+            backgroundColor: context.tema.erroTexto,
           ),
         );
       }
@@ -2653,7 +2653,7 @@ class _PartnerOrderCardState extends State<_PartnerOrderCard>
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(_semDetalhe(e, 'Não foi possível marcar como pronto. Tente outra vez.'.tr)),
-            backgroundColor: Colors.red.shade700,
+            backgroundColor: context.tema.erroTexto,
           ),
         );
       }
@@ -2687,7 +2687,7 @@ class _PartnerOrderCardState extends State<_PartnerOrderCard>
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(_semDetalhe(e, 'Não foi possível marcar como levantado. Tente outra vez.'.tr)),
-            backgroundColor: Colors.red.shade700,
+            backgroundColor: context.tema.erroTexto,
           ),
         );
       }
@@ -2744,7 +2744,7 @@ class _PartnerOrderCardState extends State<_PartnerOrderCard>
                 : 'Cliente apareceu — Confirmar levantamento'.tr),
             style: ElevatedButton.styleFrom(
               backgroundColor: context.tema.acao,
-              foregroundColor: Colors.white,
+              foregroundColor: context.tema.sobreAcao,
               minimumSize: const Size(double.infinity, 48),
             ),
           ),
@@ -2758,7 +2758,7 @@ class _PartnerOrderCardState extends State<_PartnerOrderCard>
             label: Text('Levantado ✓'.tr),
             style: ElevatedButton.styleFrom(
               disabledBackgroundColor: context.tema.marca,
-              disabledForegroundColor: Colors.white,
+              disabledForegroundColor: context.tema.sobreMarca,
               minimumSize: const Size(double.infinity, 48),
             ),
           ),
@@ -2866,7 +2866,7 @@ class _PartnerOrderCardState extends State<_PartnerOrderCard>
             label: Text('Entregue ✓'.tr),
             style: ElevatedButton.styleFrom(
               disabledBackgroundColor: context.tema.marca,
-              disabledForegroundColor: Colors.white,
+              disabledForegroundColor: context.tema.sobreMarca,
               minimumSize: const Size(double.infinity, 48),
             ),
           ),
@@ -3472,7 +3472,7 @@ class _TakeawayToggleCardState extends State<_TakeawayToggleCard> {
                     : 'Apenas levantamento ao balcão.'.tr,
                 style: const TextStyle(fontSize: 12),
               ),
-              activeColor: context.tema.destaque2,
+              activeColor: context.tema.nota,
             ),
             const Divider(height: 1),
             Padding(

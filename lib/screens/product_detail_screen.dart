@@ -6,7 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../config/allergens.dart';
 import '../widgets/aviso_alergenios.dart';
-import '../config/app_colors.dart';
+import '../config/bora_tema.dart';
 import '../models/cart_item.dart';
 import '../models/partner_product.dart';
 import '../models/product_option.dart';
@@ -287,7 +287,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     final hasGroups = variants.isEmpty && _groups.isNotEmpty;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       body: // 26/10 (item 13): no computador (1440 px) a foto tapava tudo — a ficha
       // fica com largura máxima, centrada, como a Glovo e a Uber.
       Center(
@@ -304,13 +304,14 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   expandedHeight: math.min(
                       MediaQuery.of(context).size.width, _larguraMaxFicha),
                   pinned: true,
-                  backgroundColor: Colors.white,
-                  foregroundColor: Colors.black87,
+                  backgroundColor: context.tema.superficie,
+                  foregroundColor: context.tema.tintaForte,
                   leading: Padding(
                     padding: const EdgeInsets.all(8.0),
                     child: CircleAvatar(
-                      backgroundColor: Colors.black54,
+                      backgroundColor: context.tema.pelicula,
                       child: IconButton(
+                        tooltip: 'Voltar'.tr,
                         icon: const Icon(Icons.arrow_back, color: Colors.white),
                         onPressed: () => Navigator.of(context).pop(),
                         padding: EdgeInsets.zero,
@@ -339,17 +340,17 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                 // ── Product name + description ───────────────────────────────
                 SliverToBoxAdapter(
                   child: Container(
-                    color: Colors.white,
+                    color: context.tema.superficie,
                     padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
                           widget.product.name,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 22,
                             fontWeight: FontWeight.w800,
-                            color: Colors.black87,
+                            color: context.tema.tintaForte,
                           ),
                         ),
                         // Venda ao peso: "desde €1,14" e o preço ao cliente
@@ -361,10 +362,10 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                             displayPrice: PricingService.applyMarkup(
                                 widget.product.price, widget.isPartnerStore),
                             soldByWeight: true,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.w700,
-                              color: AppColors.primary,
+                              color: context.tema.marcaTexto,
                             ),
                           ),
                         ],
@@ -378,10 +379,10 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                               productId: widget.product.id,
                               isPartnerStore: widget.isPartnerStore,
                               compacto: false,
-                              estiloPreco: const TextStyle(
+                              estiloPreco: TextStyle(
                                 fontSize: 18,
                                 fontWeight: FontWeight.w800,
-                                color: AppColors.primary,
+                                color: context.tema.marcaTexto,
                               ),
                               semPromocao: const SizedBox.shrink(),
                             ),
@@ -403,7 +404,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                             widget.product.description,
                             style: TextStyle(
                               fontSize: 14,
-                              color: Colors.grey.shade600,
+                              color: context.tema.pedra600,
                               height: 1.4,
                             ),
                           ),
@@ -424,10 +425,10 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                         if (widget.product.allergens.isNotEmpty) ...[
                           Text(
                             'Alergénios'.tr,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w700,
-                              color: Colors.black87,
+                              color: context.tema.tintaForte,
                             ),
                           ),
                           const SizedBox(height: 6),
@@ -444,9 +445,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                                   visualDensity: VisualDensity.compact,
                                   materialTapTargetSize:
                                       MaterialTapTargetSize.shrinkWrap,
-                                  backgroundColor: Colors.amber.shade50,
+                                  backgroundColor: context.tema.ouroFundo,
                                   side: BorderSide(
-                                      color: Colors.amber.shade200),
+                                      color: context.tema.ouroTraco),
                                 ),
                             ],
                           ),
@@ -482,10 +483,10 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                         total == 1
                             ? '1 marca disponível'.tr
                             : '$total marcas disponíveis',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
-                          color: Colors.grey,
+                          color: context.tema.pedra500,
                           letterSpacing: 0.3,
                         ),
                       ),
@@ -647,9 +648,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: AppColors.shadowCard,
+        color: context.tema.superficie,
+        borderRadius: BorderRadius.circular(context.tema.raioLg),
+        boxShadow: context.tema.sombraCartao,
       ),
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
       child: Column(
@@ -660,18 +661,18 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               Expanded(
                 child: Text(
                   g.name,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w800,
-                    color: AppColors.textPrimary,
+                    color: context.tema.texto,
                   ),
                 ),
               ),
               if (g.isRequired)
-                _Badge(label: 'Obrigatório'.tr, color: AppColors.accent)
+                _Badge(label: 'Obrigatório'.tr, color: context.tema.nota)
               else
                 _Badge(
-                    label: 'Opcional'.tr, color: AppColors.textSecondary),
+                    label: 'Opcional'.tr, color: context.tema.textoSecundario),
             ],
           ),
           const SizedBox(height: 2),
@@ -679,10 +680,10 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             children: [
               Text(
                 _groupHint(g),
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.textSecondary),
+                    color: context.tema.textoSecundario),
               ),
               const Spacer(),
               Text(
@@ -690,7 +691,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
-                  color: satisfied ? AppColors.primary : AppColors.textSubtle,
+                  color: satisfied ? context.tema.marcaTexto : context.tema.textoSuave,
                 ),
               ),
             ],
@@ -722,8 +723,10 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             Icon(icon,
                 size: 22,
                 color: selected
-                    ? AppColors.primary
-                    : (disabled ? AppColors.textSubtle : AppColors.textSecondary)),
+                    ? context.tema.marcaTexto
+                    : (disabled
+                        ? context.tema.textoSuave
+                        : context.tema.textoSecundario)),
             const SizedBox(width: 12),
             Expanded(
               child: Text(
@@ -731,8 +734,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                 style: TextStyle(
                   fontSize: 14.5,
                   color: it.isAvailable
-                      ? AppColors.textPrimary
-                      : AppColors.textSubtle,
+                      ? context.tema.texto
+                      : context.tema.textoSuave,
                   decoration: it.isAvailable
                       ? TextDecoration.none
                       : TextDecoration.lineThrough,
@@ -742,10 +745,10 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             if (it.priceAdd > 0)
               Text(
                 '+${eur(it.priceAdd)}',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13.5,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.primary,
+                  color: context.tema.marcaTexto,
                 ),
               ),
           ],
@@ -775,9 +778,10 @@ class _HeroPlaceholder extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: const Color(0xFFEEEEEE),
-      child: const Center(
-        child: Icon(Icons.fastfood_rounded, size: 80, color: Colors.grey),
+      color: context.tema.pedra200,
+      child: Center(
+        child: Icon(Icons.fastfood_rounded,
+            size: 80, color: context.tema.pedra500),
       ),
     );
   }
@@ -816,8 +820,8 @@ class _VariantCard extends StatelessWidget {
         duration: const Duration(milliseconds: 200),
         curve: Curves.easeOut,
         decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
+          color: context.tema.superficie,
+          borderRadius: BorderRadius.circular(context.tema.raioLg),
           border: Border.all(
             color: isSelected ? primaryColor : Colors.transparent,
             width: 2,
@@ -837,7 +841,7 @@ class _VariantCard extends StatelessWidget {
           children: [
             // ── Variant image ──────────────────────────────────────────────
             ClipRRect(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(context.tema.raioMd),
               child: SizedBox(
                 width: 72,
                 height: 72,
@@ -860,10 +864,10 @@ class _VariantCard extends StatelessWidget {
                 children: [
                   Text(
                     variant.brandName,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
-                      color: Colors.black87,
+                      color: context.tema.tintaForte,
                     ),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
@@ -872,7 +876,7 @@ class _VariantCard extends StatelessWidget {
                   if (isCheapest)
                     _Badge(label: 'Mais barato'.tr, color: Colors.green.shade600)
                   else if (isPremium)
-                    _Badge(label: 'Premium'.tr, color: AppColors.info),
+                    _Badge(label: 'Premium'.tr, color: context.tema.info),
                   const SizedBox(height: 6),
                   Text(
                     eur(displayPrice),
@@ -896,12 +900,12 @@ class _VariantCard extends StatelessWidget {
                 color: isSelected ? primaryColor : Colors.transparent,
                 shape: BoxShape.circle,
                 border: Border.all(
-                  color: isSelected ? primaryColor : Colors.grey.shade300,
+                  color: isSelected ? primaryColor : context.tema.pedra300,
                   width: 2,
                 ),
               ),
               child: isSelected
-                  ? const Icon(Icons.check, size: 16, color: Colors.white)
+                  ? Icon(Icons.check, size: 16, color: context.tema.sobreMarca)
                   : null,
             ),
           ],
@@ -925,7 +929,7 @@ class _Badge extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(context.tema.raioSm),
         border: Border.all(color: color.withValues(alpha: 0.3), width: 0.8),
       ),
       child: Text(
@@ -959,11 +963,12 @@ class _StepButton extends StatelessWidget {
         padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
           color: disabled
-              ? Colors.grey.withValues(alpha: 0.08)
+              ? context.tema.pedra500.withValues(alpha: 0.08)
               : color.withValues(alpha: 0.12),
           borderRadius: BorderRadius.circular(10),
         ),
-        child: Icon(icon, size: 20, color: disabled ? Colors.grey : color),
+        child: Icon(icon,
+            size: 20, color: disabled ? context.tema.pedra500 : color),
       ),
     );
   }
@@ -973,9 +978,9 @@ class _SmallPlaceholder extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: const Color(0xFFEEEEEE),
-      child:
-          const Center(child: Icon(Icons.image_outlined, color: Colors.grey)),
+      color: context.tema.pedra200,
+      child: Center(
+          child: Icon(Icons.image_outlined, color: context.tema.pedra500)),
     );
   }
 }
@@ -991,6 +996,7 @@ class _CartBadge extends StatelessWidget {
       alignment: Alignment.center,
       children: [
         IconButton(
+          tooltip: 'Carrinho'.tr,
           icon: const Icon(Icons.shopping_cart_outlined),
           onPressed: () => Navigator.push(
             context,
@@ -1004,7 +1010,7 @@ class _CartBadge extends StatelessWidget {
             child: IgnorePointer(
               child: CircleAvatar(
                 radius: 8,
-                backgroundColor: Colors.red,
+                backgroundColor: context.tema.erroVivo,
                 child: Text(
                   '${cartStore.totalItems}',
                   style: const TextStyle(fontSize: 10, color: Colors.white),

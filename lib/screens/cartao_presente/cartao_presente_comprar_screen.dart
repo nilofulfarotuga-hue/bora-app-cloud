@@ -3,8 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../config/app_colors.dart';
 import '../../config/app_spacing.dart';
+import '../../config/bora_tema.dart';
 import '../../l10n/tr.dart';
 import '../../models/cartao_presente.dart';
 import '../../services/cartao_presente_service.dart';
@@ -197,13 +197,13 @@ class _CartaoPresenteComprarScreenState
         prefixText: prefixo,
         isDense: true,
         border:
-            OutlineInputBorder(borderRadius: BorderRadius.circular(Radii.md)),
+            OutlineInputBorder(borderRadius: BorderRadius.circular(context.tema.raioMd)),
       );
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: BoraScreenAppBar(title: 'Oferecer um cartão-presente'.tr),
       body: SafeArea(
         child: _aCarregar
@@ -233,7 +233,7 @@ class _CartaoPresenteComprarScreenState
               'Assim que aceitares, o cartão-presente fica pronto para enviar. Não feches este ecrã.'
                   .tr,
               textAlign: TextAlign.center,
-              style: const TextStyle(color: AppColors.textSecondary),
+              style: TextStyle(color: context.tema.textoSecundario),
             ),
             const SizedBox(height: Spacing.xl),
             TextButton(
@@ -264,7 +264,7 @@ class _CartaoPresenteComprarScreenState
                 key: Key('cartao_valor_$v'),
                 label: Text(eurCents(v)),
                 selected: !_outroValor && _valorCents == v,
-                selectedColor: AppColors.primaryLight,
+                selectedColor: context.tema.marcaSuave,
                 onSelected: _aPagar
                     ? null
                     : (_) => setState(() {
@@ -277,7 +277,7 @@ class _CartaoPresenteComprarScreenState
               key: const Key('cartao_valor_outro'),
               label: Text('Outro valor'.tr),
               selected: _outroValor,
-              selectedColor: AppColors.primaryLight,
+              selectedColor: context.tema.marcaSuave,
               onSelected: _aPagar
                   ? null
                   : (_) => setState(() {
@@ -376,14 +376,14 @@ class _CartaoPresenteComprarScreenState
           key: const Key('cartao_condicoes'),
           padding: const EdgeInsets.all(Spacing.md),
           decoration: BoxDecoration(
-            color: AppColors.surface2,
-            borderRadius: BorderRadius.circular(Radii.md),
+            color: context.tema.superficie2,
+            borderRadius: BorderRadius.circular(context.tema.raioMd),
           ),
           child: Text(
             'Válido por {0} meses a contar da compra. O valor entra na Carteira Bora de quem o receber e serve para pagar pedidos na Bora. Não dá para levantar em dinheiro nem para passar a outra conta.'
                 .trArgs(['${_config.validadeMeses}']),
             style:
-                const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                TextStyle(fontSize: 12, color: context.tema.textoSecundario),
           ),
         ),
         if (_erro != null) ...[
@@ -392,13 +392,13 @@ class _CartaoPresenteComprarScreenState
             key: const Key('cartao_erro'),
             padding: const EdgeInsets.all(Spacing.md),
             decoration: BoxDecoration(
-              color: AppColors.error.withValues(alpha: 0.08),
-              borderRadius: BorderRadius.circular(Radii.md),
+              color: context.tema.erro.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(context.tema.raioMd),
               border:
-                  Border.all(color: AppColors.error.withValues(alpha: 0.4)),
+                  Border.all(color: context.tema.erro.withValues(alpha: 0.4)),
             ),
             child: Text(_erro!,
-                style: const TextStyle(color: AppColors.error, fontSize: 13)),
+                style: TextStyle(color: context.tema.erro, fontSize: 13)),
           ),
         ],
         const SizedBox(height: Spacing.lg),
@@ -432,7 +432,7 @@ class _Metodo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cor = marcado ? AppColors.primary : AppColors.dividerStrong;
+    final cor = marcado ? context.tema.marca : context.tema.divisorForte;
     return Semantics(
       button: true,
       inMutuallyExclusiveGroup: true,
@@ -440,14 +440,14 @@ class _Metodo extends StatelessWidget {
       label: rotulo,
       child: InkWell(
         key: chave,
-        borderRadius: BorderRadius.circular(Radii.md),
+        borderRadius: BorderRadius.circular(context.tema.raioMd),
         onTap: onTap,
         child: Container(
           padding: const EdgeInsets.symmetric(
               horizontal: Spacing.md, vertical: Spacing.md),
           decoration: BoxDecoration(
-            color: marcado ? AppColors.primaryWash : AppColors.card,
-            borderRadius: BorderRadius.circular(Radii.md),
+            color: marcado ? context.tema.marcaLavada : context.tema.superficie,
+            borderRadius: BorderRadius.circular(context.tema.raioMd),
             border: Border.all(color: cor, width: marcado ? 2 : 1),
           ),
           child: Row(
@@ -456,7 +456,7 @@ class _Metodo extends StatelessWidget {
               Icon(icone,
                   size: 20,
                   color:
-                      marcado ? AppColors.primary : AppColors.textSecondary),
+                      marcado ? context.tema.marcaTexto : context.tema.textoSecundario),
               const SizedBox(width: Spacing.sm),
               Flexible(
                 child: Text(

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../config/app_colors.dart';
+import '../config/bora_tema.dart';
 import '../models/partner_product.dart';
 import '../models/product_option.dart';
 import '../widgets/bora/bora_primary_button.dart';
@@ -83,7 +83,7 @@ class _ProductOptionsManageScreenState
               onPressed: () => Navigator.pop(ctx, false),
               child: Text('Cancelar'.tr)),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: AppColors.error),
+            style: ElevatedButton.styleFrom(backgroundColor: context.tema.erro),
             onPressed: () => Navigator.pop(ctx, true),
             child: Text('Apagar'.tr),
           ),
@@ -106,10 +106,10 @@ class _ProductOptionsManageScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: BoraScreenAppBar(title: 'Opções · {0}'.trArgs([widget.product.name])),
       floatingActionButton: FloatingActionButton.extended(
-        backgroundColor: AppColors.primary,
+        backgroundColor: context.tema.acao,
         onPressed: () => _openEditor(),
         icon: const Icon(Icons.add),
         label: Text('Adicionar grupo'.tr),
@@ -133,7 +133,7 @@ class _ProductOptionsManageScreenState
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.tune, size: 64, color: AppColors.primary),
+              Icon(Icons.tune, size: 64, color: context.tema.marcaTexto),
               const SizedBox(height: 16),
               Text('Sem grupos de opções'.tr,
                   style: Theme.of(context).textTheme.titleMedium),
@@ -141,7 +141,7 @@ class _ProductOptionsManageScreenState
               Text(
                 'Adiciona grupos como "Escolha os Acompanhamentos" ou "Extras".'.tr,
                 textAlign: TextAlign.center,
-                style: TextStyle(color: AppColors.textSecondary),
+                style: TextStyle(color: context.tema.textoSecundario),
               ),
             ],
           ),
@@ -151,9 +151,9 @@ class _ProductOptionsManageScreenState
   Widget _groupCard(ProductOptionGroup g) {
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: AppColors.shadowCard,
+        color: context.tema.superficie,
+        borderRadius: BorderRadius.circular(context.tema.raioLg),
+        boxShadow: context.tema.sombraCartao,
       ),
       padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
       child: Row(
@@ -166,21 +166,21 @@ class _ProductOptionsManageScreenState
                   children: [
                     Flexible(
                       child: Text(g.name,
-                          style: const TextStyle(
+                          style: TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.w800,
-                              color: AppColors.textPrimary)),
+                              color: context.tema.texto)),
                     ),
                     const SizedBox(width: 8),
                     Container(
                       padding: const EdgeInsets.symmetric(
                           horizontal: 8, vertical: 3),
                       decoration: BoxDecoration(
-                        color: (g.isRequired
-                                ? AppColors.accent
-                                : AppColors.textSecondary)
-                            .withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(8),
+                        color: g.isRequired
+                            ? context.tema.notaSuave
+                            : context.tema.textoSecundario
+                                .withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(context.tema.raioSm),
                       ),
                       child: Text(
                         g.isRequired ? 'Obrigatório'.tr : 'Opcional'.tr,
@@ -188,8 +188,8 @@ class _ProductOptionsManageScreenState
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
                           color: g.isRequired
-                              ? AppColors.accent
-                              : AppColors.textSecondary,
+                              ? context.tema.nota
+                              : context.tema.textoSecundario,
                         ),
                       ),
                     ),
@@ -198,18 +198,20 @@ class _ProductOptionsManageScreenState
                 const SizedBox(height: 4),
                 Text(
                   'Min {0} · Max {1} · {2} itens'.trArgs([g.minChoices, g.maxChoices, g.items.length]),
-                  style: const TextStyle(
-                      fontSize: 12.5, color: AppColors.textSecondary),
+                  style: TextStyle(
+                      fontSize: 12.5, color: context.tema.textoSecundario),
                 ),
               ],
             ),
           ),
           IconButton(
-            icon: const Icon(Icons.edit_outlined, color: AppColors.primary),
+            tooltip: 'Editar'.tr,
+            icon: Icon(Icons.edit_outlined, color: context.tema.marcaTexto),
             onPressed: () => _openEditor(g),
           ),
           IconButton(
-            icon: const Icon(Icons.delete_outline, color: AppColors.error),
+            tooltip: 'Apagar'.tr,
+            icon: Icon(Icons.delete_outline, color: context.tema.erro),
             onPressed: () => _deleteGroup(g),
           ),
         ],
@@ -361,7 +363,7 @@ class _GroupEditorScreenState extends State<_GroupEditorScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: BoraScreenAppBar(
           title: widget.group == null ? 'Novo grupo'.tr : 'Editar grupo'.tr),
       body: SafeArea(
@@ -430,8 +432,9 @@ class _GroupEditorScreenState extends State<_GroupEditorScreen> {
         children: [
           Expanded(child: Text(label)),
           IconButton(
+            tooltip: 'Tirar um'.tr,
             icon: const Icon(Icons.remove_circle_outline),
-            color: AppColors.primary,
+            color: context.tema.marcaTexto,
             onPressed: () => onChanged(value - 1),
           ),
           SizedBox(
@@ -442,8 +445,9 @@ class _GroupEditorScreenState extends State<_GroupEditorScreen> {
                     fontSize: 18, fontWeight: FontWeight.bold)),
           ),
           IconButton(
+            tooltip: 'Juntar um'.tr,
             icon: const Icon(Icons.add_circle_outline),
-            color: AppColors.primary,
+            color: context.tema.marcaTexto,
             onPressed: () => onChanged(value + 1),
           ),
         ],
@@ -487,12 +491,13 @@ class _GroupEditorScreenState extends State<_GroupEditorScreen> {
             tooltip: it.available ? 'Disponível'.tr : 'Indisponível'.tr,
             icon: Icon(
               it.available ? Icons.visibility : Icons.visibility_off,
-              color: it.available ? AppColors.primary : AppColors.textSubtle,
+              color: it.available ? context.tema.marcaTexto : context.tema.textoSuave,
             ),
             onPressed: () => setState(() => it.available = !it.available),
           ),
           IconButton(
-            icon: const Icon(Icons.close, color: AppColors.error),
+            tooltip: 'Remover'.tr,
+            icon: Icon(Icons.close, color: context.tema.erro),
             onPressed: _items.length <= 1
                 ? null
                 : () => setState(() {

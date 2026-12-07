@@ -515,7 +515,7 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen>
           style: const TextStyle(fontWeight: FontWeight.bold),
         ),
         backgroundColor: context.tema.barraTopo,
-        foregroundColor: Colors.white,
+        foregroundColor: context.tema.sobreBarraTopo,
         elevation: 0,
         flexibleSpace: const DecoratedBox(
           decoration: BoxDecoration(gradient: AppColors.headerGradient),
@@ -540,7 +540,7 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen>
                 color:
                     favorites.isFavoriteStore(widget.restaurantId)
                         ? Colors.redAccent
-                        : Colors.white,
+                        : context.tema.sobreBarraTopo,
               ),
             ),
           ),
@@ -1445,10 +1445,10 @@ class _GlovoProductCard extends StatelessWidget {
                                         : context.tema.marca,
                                     borderRadius: BorderRadius.circular(context.tema.raioSm),
                                   ),
-                                  child: const Icon(
+                                  child: Icon(
                                     Icons.add,
                                     size: 16,
-                                    color: Colors.white,
+                                    color: context.tema.sobreMarca,
                                   ),
                                 ),
                               ),
@@ -1571,7 +1571,7 @@ class _SectionProductsScreen extends StatelessWidget {
           style: const TextStyle(fontWeight: FontWeight.bold),
         ),
         backgroundColor: context.tema.barraTopo,
-        foregroundColor: Colors.white,
+        foregroundColor: context.tema.sobreBarraTopo,
         elevation: 0,
         flexibleSpace: const DecoratedBox(
           decoration: BoxDecoration(gradient: AppColors.headerGradient),
@@ -1778,7 +1778,7 @@ class _SectionProductCard extends StatelessWidget {
                         padding: const EdgeInsets.all(7),
                         child: Icon(Icons.add,
                             size: 18,
-                            color: Colors.white,
+                            color: context.tema.sobreAcao,
                             semanticLabel: 'Adicionar'.tr),
                       ),
                     ),
@@ -1941,9 +1941,9 @@ class _LegacyMenuItemCard extends StatelessWidget {
                     child: InkWell(
                       borderRadius: BorderRadius.circular(10),
                       onTap: tapAdd,
-                      child: const Padding(
-                        padding: EdgeInsets.all(8),
-                        child: Icon(Icons.add, size: 20, color: Colors.white),
+                      child: Padding(
+                        padding: const EdgeInsets.all(8),
+                        child: Icon(Icons.add, size: 20, color: context.tema.sobreAcao),
                       ),
                     ),
                   ),

@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../config/app_colors.dart';
 import '../../config/app_spacing.dart';
+import '../../config/bora_tema.dart';
 import '../../services/bloqueio_service.dart';
 import '../../stores/cleaning_chat_store.dart';
 import '../../widgets/bora/bora.dart';
@@ -136,7 +136,7 @@ class _CleaningChatScreenState extends State<CleaningChatScreen> {
             child: messages.isEmpty
                 ? Center(
                     child: Text('Ainda sem mensagens. Diz olá 👋'.tr,
-                        style: const TextStyle(color: AppColors.textSubtle)),
+                        style: TextStyle(color: context.tema.textoSuave)),
                   )
                 : ListView.builder(
                     controller: _scroll,
@@ -157,12 +157,13 @@ class _CleaningChatScreenState extends State<CleaningChatScreen> {
                                   MediaQuery.of(context).size.width * 0.72),
                           decoration: BoxDecoration(
                             color: mine
-                                ? AppColors.primary
-                                : AppColors.surface,
-                            borderRadius: BorderRadius.circular(Radii.md + 2),
+                                ? context.tema.marca
+                                : context.tema.superficie,
+                            borderRadius:
+                                BorderRadius.circular(context.tema.raioMd + 2),
                             border: mine
                                 ? null
-                                : Border.all(color: AppColors.divider),
+                                : Border.all(color: context.tema.divisor),
                           ),
                           child: m.senderRole == 'admin'
                               // 2026-10-03: a equipa da Bora também escreve
@@ -171,21 +172,21 @@ class _CleaningChatScreenState extends State<CleaningChatScreen> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    const Text('Bora',
+                                    Text('Bora',
                                         style: TextStyle(
                                             fontSize: 11,
                                             fontWeight: FontWeight.w800,
-                                            color: AppColors.primary)),
+                                            color: context.tema.marcaTexto)),
                                     Text(m.content,
-                                        style: const TextStyle(
-                                            color: AppColors.textPrimary)),
+                                        style: TextStyle(
+                                            color: context.tema.texto)),
                                   ],
                                 )
                               : Text(m.content,
                                   style: TextStyle(
                                       color: mine
-                                          ? Colors.white
-                                          : AppColors.textPrimary)),
+                                          ? context.tema.sobreMarca
+                                          : context.tema.texto)),
                         ),
                       );
                     },
@@ -213,13 +214,14 @@ class _CleaningChatScreenState extends State<CleaningChatScreen> {
                       decoration: InputDecoration(
                         hintText: 'Escreve uma mensagem…'.tr,
                         filled: true,
-                        fillColor: AppColors.surface,
+                        fillColor: context.tema.superficie,
                         contentPadding: const EdgeInsets.symmetric(
                             horizontal: Spacing.md, vertical: Spacing.sm),
                         border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(Radii.lg),
+                          borderRadius:
+                              BorderRadius.circular(context.tema.raioLg),
                           borderSide:
-                              const BorderSide(color: AppColors.divider),
+                              BorderSide(color: context.tema.divisor),
                         ),
                       ),
                     ),
@@ -228,8 +230,9 @@ class _CleaningChatScreenState extends State<CleaningChatScreen> {
                   IconButton.filled(
                     onPressed: _sending ? null : _send,
                     icon: const Icon(Icons.send),
+                    tooltip: 'Enviar'.tr,
                     style: IconButton.styleFrom(
-                        backgroundColor: AppColors.primary),
+                        backgroundColor: context.tema.acao),
                   ),
                 ],
               ),

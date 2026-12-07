@@ -13,8 +13,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../../config/app_colors.dart';
 import '../../config/app_spacing.dart';
+import '../../config/bora_tema.dart';
 import '../../l10n/tr.dart';
 import '../../models/destaque_bora.dart';
 import '../../services/destaque_bora_service.dart';
@@ -83,7 +83,7 @@ class _ParceiroDestaqueBoraCardState extends State<ParceiroDestaqueBoraCard> {
       key: const Key('parceiro_destaque_bora_card'),
       margin: const EdgeInsets.only(bottom: Spacing.md),
       child: ListTile(
-        leading: const Icon(Icons.campaign_outlined, color: AppColors.primary),
+        leading: Icon(Icons.campaign_outlined, color: context.tema.marcaTexto),
         title: Text('Destaque Bora'.tr,
             style: const TextStyle(fontWeight: FontWeight.w700)),
         subtitle: Text(
@@ -236,7 +236,7 @@ class _PartnerDestaqueBoraScreenState extends State<PartnerDestaqueBoraScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: AppBar(title: Text('Destaque Bora'.tr)),
       body: _aCarregar
           ? const Center(child: CircularProgressIndicator())
@@ -255,7 +255,7 @@ class _PartnerDestaqueBoraScreenState extends State<PartnerDestaqueBoraScreen> {
                       Text(
                         'A tua loja no topo, com a etiqueta "Patrocinado". O Bora aprova antes de aparecer. Paga-se no acerto semanal, numa linha própria.'
                             .tr,
-                        style: const TextStyle(color: AppColors.textSecondary),
+                        style: TextStyle(color: context.tema.textoSecundario),
                       ),
                       const SizedBox(height: Spacing.lg),
                       if (!_precos.ligado)
@@ -268,7 +268,7 @@ class _PartnerDestaqueBoraScreenState extends State<PartnerDestaqueBoraScreen> {
                       const SizedBox(height: Spacing.sm),
                       if (_meus.isEmpty)
                         Text('Ainda não pediste nenhum destaque.'.tr,
-                            style: const TextStyle(color: AppColors.textSecondary)),
+                            style: TextStyle(color: context.tema.textoSecundario)),
                       for (final d in _meus) _CartaoMeu(destaque: d, aoCancelar: () => _cancelar(d)),
                     ],
                   ),
@@ -336,7 +336,7 @@ class _PartnerDestaqueBoraScreenState extends State<PartnerDestaqueBoraScreen> {
         Text('Foto da loja'.tr, style: const TextStyle(fontWeight: FontWeight.w700)),
         const SizedBox(height: Spacing.xs),
         Text('Só as fotos reais da tua loja.'.tr,
-            style: const TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+            style: TextStyle(color: context.tema.textoSecundario, fontSize: 13)),
         const SizedBox(height: Spacing.sm),
         if (_fotos.isEmpty)
           Text('A tua loja ainda não tem fotos. Junta uma foto da loja antes de pedir destaque.'.tr)
@@ -355,15 +355,15 @@ class _PartnerDestaqueBoraScreenState extends State<PartnerDestaqueBoraScreen> {
                   child: Container(
                     width: 130,
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(Radii.sm),
+                      borderRadius: BorderRadius.circular(context.tema.raioSm),
                       border: Border.all(
-                        color: escolhida ? AppColors.primary : AppColors.divider,
+                        color: escolhida ? context.tema.marca : context.tema.divisor,
                         width: escolhida ? 3 : 1,
                       ),
                     ),
                     clipBehavior: Clip.antiAlias,
                     child: Image.network(u, fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => Container(color: AppColors.surface2)),
+                        errorBuilder: (_, __, ___) => Container(color: context.tema.superficie2)),
                   ),
                 );
               },
@@ -389,7 +389,7 @@ class _PartnerDestaqueBoraScreenState extends State<PartnerDestaqueBoraScreen> {
           width: double.infinity,
           child: FilledButton(
             key: const Key('destaque_pedir'),
-            style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
+            style: FilledButton.styleFrom(backgroundColor: context.tema.acao),
             onPressed: _foto == null || _aEnviar ? null : _pedir,
             child: Text(_aEnviar ? 'A enviar…'.tr : 'Pedir destaque'.tr),
           ),
@@ -426,7 +426,7 @@ class _CartaoMeu extends StatelessWidget {
                 ),
                 Text(d.aCorrer ? 'No ar'.tr : _nomeEstado(d.estado),
                     style: TextStyle(
-                      color: d.aCorrer ? AppColors.primary : AppColors.textSecondary,
+                      color: d.aCorrer ? context.tema.marcaTexto : context.tema.textoSecundario,
                       fontWeight: FontWeight.w600,
                     )),
               ],
@@ -437,7 +437,7 @@ class _CartaoMeu extends StatelessWidget {
             if ((d.motivo ?? '').isNotEmpty &&
                 (d.estado == DestaqueEstado.recusado || d.estado == DestaqueEstado.suspenso))
               Text('Motivo: {0}'.trArgs([d.motivo]),
-                  style: const TextStyle(color: AppColors.textSecondary)),
+                  style: TextStyle(color: context.tema.textoSecundario)),
             const SizedBox(height: Spacing.sm),
             Row(
               children: [
@@ -470,7 +470,7 @@ class _Numero extends StatelessWidget {
       child: Column(
         children: [
           Text('$valor', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
-          Text(rotulo, style: const TextStyle(color: AppColors.textSecondary)),
+          Text(rotulo, style: TextStyle(color: context.tema.textoSecundario)),
         ],
       ),
     );

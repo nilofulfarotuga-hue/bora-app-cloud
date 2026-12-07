@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../../config/app_colors.dart';
 import '../../../config/app_spacing.dart';
+import '../../../config/bora_tema.dart';
 import '../../../services/tvde_conformidade_service.dart';
 import '../../../widgets/bora/bora.dart';
 import 'tvde_operador_plataforma_screen.dart';
@@ -157,10 +157,10 @@ class _TvdeQueixasScreenState extends State<TvdeQueixasScreen> {
           _Bloco(
             titulo: 'Livro de Reclamações',
             children: [
-              const Text(
+              Text(
                 'Podes apresentar uma reclamação oficial no Livro de '
                 'Reclamações Eletrónico.',
-                style: TextStyle(color: AppColors.textSecondary),
+                style: TextStyle(color: context.tema.textoSecundario),
               ),
               const SizedBox(height: Spacing.sm),
               OutlinedButton.icon(
@@ -181,9 +181,9 @@ class _TvdeQueixasScreenState extends State<TvdeQueixasScreen> {
                 Text(
                   'Sobre a viagem ${rideId.replaceAll('-', '').substring(0, 8).toUpperCase()}',
                   key: const Key('tvde_queixa_viagem'),
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontWeight: FontWeight.w600,
-                      color: AppColors.textPrimary),
+                      color: context.tema.texto),
                 ),
                 const SizedBox(height: Spacing.sm),
               ],
@@ -253,17 +253,17 @@ class _TvdeQueixasScreenState extends State<TvdeQueixasScreen> {
               else if (_erroLista)
                 Row(
                   children: [
-                    const Expanded(
+                    Expanded(
                         child: Text('Não foi possível carregar as queixas.',
-                            style: TextStyle(color: AppColors.textSecondary))),
+                            style: TextStyle(color: context.tema.textoSecundario))),
                     TextButton(
                         onPressed: _carregarQueixas,
                         child: const Text('Tentar outra vez')),
                   ],
                 )
               else if (_queixas!.isEmpty)
-                const Text('Ainda não fizeste nenhuma queixa.',
-                    style: TextStyle(color: AppColors.textSecondary))
+                Text('Ainda não fizeste nenhuma queixa.',
+                    style: TextStyle(color: context.tema.textoSecundario))
               else
                 for (final q in _queixas!) _QueixaItem(q: q),
             ],
@@ -274,11 +274,11 @@ class _TvdeQueixasScreenState extends State<TvdeQueixasScreen> {
           _Bloco(
             titulo: 'Resolução de litígios',
             children: [
-              const Text(
+              Text(
                 'Em caso de litígio de consumo podes recorrer a um centro de '
                 'arbitragem de conflitos de consumo. Mais informação no '
                 'Portal do Consumidor: $_urlPortalConsumidor',
-                style: TextStyle(color: AppColors.textSecondary),
+                style: TextStyle(color: context.tema.textoSecundario),
               ),
               Align(
                 alignment: Alignment.centerLeft,
@@ -320,18 +320,18 @@ class _Bloco extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(Spacing.lg),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(Radii.md),
-        border: Border.all(color: AppColors.divider),
+        color: context.tema.superficie,
+        borderRadius: BorderRadius.circular(context.tema.raioMd),
+        border: Border.all(color: context.tema.divisor),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(titulo,
-              style: const TextStyle(
+              style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary)),
+                  color: context.tema.texto)),
           const SizedBox(height: Spacing.sm),
           ...children,
         ],
@@ -360,23 +360,23 @@ class _QueixaItem extends StatelessWidget {
               Expanded(
                 child: Text(
                   'N.º ${q['numero'] ?? ''} · ${kCategoriasQueixaTvde[categoria] ?? categoria}',
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontWeight: FontWeight.w600,
-                      color: AppColors.textPrimary),
+                      color: context.tema.texto),
                 ),
               ),
               Text(_estados[estado] ?? estado,
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.primary)),
+                      color: context.tema.marcaTexto)),
             ],
           ),
           if (resposta != null && resposta.isNotEmpty) ...[
             const SizedBox(height: 2),
             Text('Resposta: $resposta',
-                style: const TextStyle(
-                    fontSize: 13, color: AppColors.textSecondary)),
+                style: TextStyle(
+                    fontSize: 13, color: context.tema.textoSecundario)),
           ],
           const Divider(),
         ],

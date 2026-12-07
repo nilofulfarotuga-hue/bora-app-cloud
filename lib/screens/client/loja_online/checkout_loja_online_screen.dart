@@ -7,7 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../auth/auth_store.dart';
-import '../../../config/app_colors.dart';
+import '../../../config/bora_tema.dart';
 import '../../../config/app_spacing.dart';
 import '../../../l10n/tr.dart';
 import '../../../models/loja_online_produto.dart';
@@ -249,38 +249,39 @@ class _CheckoutLojaOnlineScreenState extends State<CheckoutLojaOnlineScreen> {
   Widget build(BuildContext context) {
     final p = widget.produto;
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: BoraScreenAppBar(title: 'Encomendar'.tr),
       body: ListView(
         padding: const EdgeInsets.all(Spacing.lg),
         children: [
           Text(p.titulo,
-              style: const TextStyle(
+              style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary)),
+                  color: context.tema.texto)),
           if (p.prazoTexto.isNotEmpty) ...[
             const SizedBox(height: Spacing.xs),
             Text(p.prazoTexto,
                 key: const Key('loja_online_checkout_prazo'),
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.primary)),
+                    color: context.tema.marcaTexto)),
           ],
           const SizedBox(height: Spacing.lg),
           Row(
             children: [
               Expanded(
                 child: Text('Quantidade'.tr,
-                    style: const TextStyle(
-                        fontSize: 15, color: AppColors.textPrimary)),
+                    style: TextStyle(
+                        fontSize: 15, color: context.tema.texto)),
               ),
               IconButton(
                 key: const Key('loja_online_menos'),
                 onPressed: _aPagar || _quantidade <= 1
                     ? null
                     : () => setState(() => _quantidade--),
+                tooltip: 'Menos um'.tr,
                 icon: const Icon(Icons.remove_circle_outline),
               ),
               Text('$_quantidade',
@@ -292,16 +293,17 @@ class _CheckoutLojaOnlineScreenState extends State<CheckoutLojaOnlineScreen> {
                 onPressed: _aPagar || _quantidade >= 5
                     ? null
                     : () => setState(() => _quantidade++),
+                tooltip: 'Mais um'.tr,
                 icon: const Icon(Icons.add_circle_outline),
               ),
             ],
           ),
           const SizedBox(height: Spacing.md),
           Text('Morada de envio'.tr,
-              style: const TextStyle(
+              style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary)),
+                  color: context.tema.texto)),
           const SizedBox(height: Spacing.sm),
           _campo(_nome, 'Nome completo'.tr,
               key: const Key('loja_online_nome')),
@@ -310,7 +312,7 @@ class _CheckoutLojaOnlineScreenState extends State<CheckoutLojaOnlineScreen> {
               key: const Key('loja_online_telefone')),
           if (_moradas.isNotEmpty) ...[
             Text('As tuas moradas'.tr,
-                style: const TextStyle(fontSize: 13, color: AppColors.textSecondary)),
+                style: TextStyle(fontSize: 13, color: context.tema.textoSecundario)),
             const SizedBox(height: Spacing.xs),
             Wrap(
               spacing: Spacing.sm,
@@ -352,10 +354,10 @@ class _CheckoutLojaOnlineScreenState extends State<CheckoutLojaOnlineScreen> {
             ],
           ),
           Text('Como queres pagar?'.tr,
-              style: const TextStyle(
+              style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary)),
+                  color: context.tema.texto)),
           RadioListTile<LojaOnlineMetodo>(
             key: const Key('loja_online_mbway'),
             value: LojaOnlineMetodo.mbway,
@@ -372,16 +374,16 @@ class _CheckoutLojaOnlineScreenState extends State<CheckoutLojaOnlineScreen> {
           ),
           Text(
             'Esta loja envia pelo correio: não há pagamento em dinheiro.'.tr,
-            style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+            style: TextStyle(fontSize: 13, color: context.tema.textoSecundario),
           ),
           if (_aviso != null) ...[
             const SizedBox(height: Spacing.md),
             Text(_aviso!,
                 key: const Key('loja_online_aviso'),
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.textPrimary)),
+                    color: context.tema.texto)),
           ],
         ],
       ),
@@ -395,16 +397,16 @@ class _CheckoutLojaOnlineScreenState extends State<CheckoutLojaOnlineScreen> {
               key: const Key('loja_online_pagar'),
               onPressed: _aPagar ? null : _pagar,
               style: FilledButton.styleFrom(
-                backgroundColor: AppColors.accent,
+                backgroundColor: context.tema.destaque,
                 shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14)),
               ),
               child: _aPagar
-                  ? const SizedBox(
+                  ? SizedBox(
                       width: 22,
                       height: 22,
                       child: CircularProgressIndicator(
-                          strokeWidth: 2.5, color: Colors.white))
+                          strokeWidth: 2.5, color: context.tema.sobreDestaque))
                   : Text(
                       'Pagar {0}'.trArgs([formatarEurosCents(_totalCents)]),
                       style: const TextStyle(

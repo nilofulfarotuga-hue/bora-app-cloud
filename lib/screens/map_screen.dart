@@ -7,6 +7,7 @@ import 'package:latlong2/latlong.dart' as ll;
 import 'package:provider/provider.dart';
 
 import '../auth/auth_store.dart';
+import '../config/bora_tema.dart';
 import '../config/maps_config.dart';
 import '../models/order_model.dart';
 import '../services/directions_service.dart';
@@ -611,6 +612,7 @@ class _MapScreenState extends State<MapScreen> {
                           suffixIcon: _searchController.text.isEmpty
                               ? null
                               : IconButton(
+                                  tooltip: 'Limpar pesquisa',
                                   icon: const Icon(Icons.close),
                                   onPressed: _clearSearchField,
                                 ),
@@ -647,7 +649,7 @@ class _MapScreenState extends State<MapScreen> {
                     padding: const EdgeInsets.only(top: 8),
                     child: Material(
                       elevation: 4,
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(context.tema.raioMd),
                       clipBehavior: Clip.antiAlias,
                       child: ConstrainedBox(
                         constraints: const BoxConstraints(maxHeight: 240),
@@ -768,7 +770,7 @@ class _MapScreenState extends State<MapScreen> {
                     right: 16,
                     child: Material(
                       elevation: 4,
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(context.tema.raioMd),
                       child: Padding(
                         padding: const EdgeInsets.symmetric(
                             horizontal: 14, vertical: 10),
@@ -834,7 +836,7 @@ class _MapScreenState extends State<MapScreen> {
           if (!widget.pickerMode && price != null)
             Container(
               width: double.infinity,
-              color: Colors.white,
+              color: context.tema.superficie,
               padding: const EdgeInsets.all(16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

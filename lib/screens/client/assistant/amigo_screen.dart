@@ -25,6 +25,7 @@ import 'package:provider/provider.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
 
 import '../../../config/app_colors.dart';
+import '../../../config/bora_tema.dart';
 import '../../../l10n/tr.dart';
 import '../../../services/amigo_voz.dart';
 import '../../../services/assistant_service.dart';
@@ -555,7 +556,7 @@ class _AmigoScreenState extends State<AmigoScreen>
     final r = _resposta;
     final temCartoes = r != null && (r.temCartoes || r.deixa != null);
     return Scaffold(
-      backgroundColor: const Color(0xFFF0FDF4),
+      backgroundColor: context.tema.marcaLavada,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         surfaceTintColor: Colors.transparent,
@@ -586,11 +587,11 @@ class _AmigoScreenState extends State<AmigoScreen>
                   key: const Key('amigo-assistente-virtual'),
                   maxLines: 1,
                   softWrap: false,
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontFamily: 'Inter',
                       fontWeight: FontWeight.w600,
                       fontSize: 12,
-                      color: AppColors.textSecondary)),
+                      color: context.tema.textoSecundario)),
             ],
           ),
         ),
@@ -786,9 +787,9 @@ class _BotaoSom extends StatelessWidget {
       builder: (context, _) {
         final (icone, texto, cor) = switch (voz.somEstado) {
           AmigoSomEstado.ligado => (Icons.volume_up_rounded, 'Som'.tr, AppColors.primaryDark),
-          AmigoSomEstado.desligado => (Icons.volume_off_rounded, 'Sem som'.tr, AppColors.textSecondary),
-          AmigoSomEstado.semVoz => (Icons.voice_over_off_rounded, 'Sem voz'.tr, AppColors.textSecondary),
-          AmigoSomEstado.precisaToque => (Icons.touch_app_rounded, 'Toca para ouvir'.tr, AppColors.primary),
+          AmigoSomEstado.desligado => (Icons.volume_off_rounded, 'Sem som'.tr, context.tema.textoSecundario),
+          AmigoSomEstado.semVoz => (Icons.voice_over_off_rounded, 'Sem voz'.tr, context.tema.textoSecundario),
+          AmigoSomEstado.precisaToque => (Icons.touch_app_rounded, 'Toca para ouvir'.tr, context.tema.marcaTexto),
         };
         return Padding(
           padding: const EdgeInsets.only(right: 4),
@@ -842,9 +843,9 @@ class _CartaoEquipa extends StatelessWidget {
       margin: const EdgeInsets.only(top: 12),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.primary, width: 1.5),
+        color: context.tema.superficie,
+        borderRadius: BorderRadius.circular(context.tema.raioLg),
+        border: Border.all(color: context.tema.marca, width: 1.5),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -863,11 +864,11 @@ class _CartaoEquipa extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text(texto,
-              style: const TextStyle(
+              style: TextStyle(
                   fontFamily: 'Inter',
                   fontSize: 16,
                   height: 1.35,
-                  color: AppColors.textPrimary)),
+                  color: context.tema.texto)),
         ],
       ),
     );
@@ -907,7 +908,7 @@ class _Legenda extends StatelessWidget {
         ouvido.isEmpty ? 'Estou a ouvir…'.tr : ouvido,
         key: const Key('amigo-legenda-ouvir'),
         style: _estilo.copyWith(
-            color: ouvido.isEmpty ? AppColors.textSecondary : AppColors.textPrimary),
+            color: ouvido.isEmpty ? context.tema.textoSecundario : context.tema.texto),
       );
     } else if (fase == AmigoFase.aPensar) {
       corpo = Column(
@@ -915,7 +916,7 @@ class _Legenda extends StatelessWidget {
         children: [
           if (pergunta.isNotEmpty)
             Text('Tu: {0}'.trArgs([pergunta]),
-                style: const TextStyle(fontSize: 14, color: AppColors.textSecondary)),
+                style: TextStyle(fontSize: 14, color: context.tema.textoSecundario)),
           const SizedBox(height: 4),
           Text('Hum… deixa-me ver.'.tr, style: _estilo),
         ],
@@ -940,9 +941,9 @@ class _Legenda extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: context.tema.superficie,
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: AppColors.primaryLight),
+          border: Border.all(color: context.tema.marcaSuave),
           boxShadow: const [
             BoxShadow(color: Color(0x14000000), blurRadius: 12, offset: Offset(0, 4)),
           ],
@@ -990,17 +991,17 @@ class _CartaoDeixa extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(top: 10),
       child: Material(
-        color: destacada ? AppColors.primaryWash : Colors.white,
+        color: destacada ? context.tema.marcaLavada : context.tema.superficie,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(context.tema.raioLg),
           side: BorderSide(
-            color: destacada ? AppColors.primary : AppColors.primaryLight,
+            color: destacada ? context.tema.marca : context.tema.marcaSuave,
             width: destacada ? 2 : 1,
           ),
         ),
         child: InkWell(
           key: const Key('amigo-deixa-cartao'),
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(context.tema.raioLg),
           onTap: onTap,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(12, 12, 8, 12),
@@ -1009,8 +1010,8 @@ class _CartaoDeixa extends StatelessWidget {
                 Container(
                   width: 38,
                   height: 38,
-                  decoration: const BoxDecoration(
-                    color: AppColors.primaryWash,
+                  decoration: BoxDecoration(
+                    color: context.tema.marcaLavada,
                     shape: BoxShape.circle,
                   ),
                   child: Icon(AmigoDeixaLinha.icone(deixa.tipo),
@@ -1059,10 +1060,10 @@ class _Comandos extends StatelessWidget {
     final aPensar = fase == AmigoFase.aPensar;
     return Container(
       padding: const EdgeInsets.fromLTRB(8, 10, 8, 12),
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-        boxShadow: [BoxShadow(color: Color(0x14000000), blurRadius: 16, offset: Offset(0, -4))],
+      decoration: BoxDecoration(
+        color: context.tema.superficie,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(context.tema.raioXxl)),
+        boxShadow: const [BoxShadow(color: Color(0x14000000), blurRadius: 16, offset: Offset(0, -4))],
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.end,
@@ -1086,11 +1087,11 @@ class _Comandos extends StatelessWidget {
                   child: Material(
                     key: const Key('amigo-microfone'),
                     color: !microfoneOk || aPensar
-                        ? AppColors.primaryLight
-                        : (aOuvir ? AppColors.primaryDark : AppColors.primary),
+                        ? context.tema.marcaSuave
+                        : (aOuvir ? AppColors.primaryDark : context.tema.acao),
                     shape: CircleBorder(
                       side: BorderSide(
-                        color: aOuvir ? AppColors.primaryLight : Colors.white,
+                        color: aOuvir ? context.tema.marcaSuave : context.tema.superficie,
                         width: 4,
                       ),
                     ),
@@ -1197,7 +1198,7 @@ class _CaixaEscrever extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.fromLTRB(8, 8, 8, 10),
-      color: Colors.white,
+      color: context.tema.superficie,
       child: Row(
         children: [
           IconButton(
@@ -1218,7 +1219,7 @@ class _CaixaEscrever extends StatelessWidget {
                 hintText: 'Escreve ao Amigo…'.tr,
                 isDense: true,
                 filled: true,
-                fillColor: AppColors.background,
+                fillColor: context.tema.fundo,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(20),
                   borderSide: BorderSide.none,
@@ -1229,7 +1230,7 @@ class _CaixaEscrever extends StatelessWidget {
           IconButton(
             key: const Key('amigo-enviar'),
             tooltip: 'Enviar'.tr,
-            color: AppColors.primary,
+            color: context.tema.marcaTexto,
             icon: const Icon(Icons.send_rounded),
             onPressed: onEnviar,
           ),

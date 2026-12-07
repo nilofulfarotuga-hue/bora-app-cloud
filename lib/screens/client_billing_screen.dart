@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../config/app_colors.dart';
 import '../config/app_spacing.dart';
+import '../config/bora_tema.dart';
 import '../l10n/tr.dart';
 import '../services/fatura_nif_service.dart';
 import '../utils/nif_pt.dart';
@@ -153,7 +153,7 @@ class _ClientBillingScreenState extends State<ClientBillingScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: BoraScreenAppBar(title: 'Dados de faturação'.tr),
       body: _aCarregar
           ? const Center(child: CircularProgressIndicator())
@@ -185,8 +185,8 @@ class _ClientBillingScreenState extends State<ClientBillingScreen> {
                     Text(
                       'O NIF é opcional. Guardado aqui, vem já preenchido quando pedires fatura com NIF.'
                           .tr,
-                      style: const TextStyle(
-                          fontSize: 13, color: AppColors.textSecondary),
+                      style: TextStyle(
+                          fontSize: 13, color: context.tema.textoSecundario),
                     ),
                     const SizedBox(height: Spacing.lg),
                     if (_guardado != null)

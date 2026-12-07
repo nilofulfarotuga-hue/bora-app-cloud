@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../../config/app_colors.dart';
+import '../../../config/bora_tema.dart';
 import '../../../config/app_spacing.dart';
 import '../../../models/appointment_model.dart';
 import '../../../stores/partner_appointments_store.dart';
@@ -80,14 +80,14 @@ class _PartnerAgendaScreenState extends State<PartnerAgendaScreen> {
       if (!mounted) return;
       messenger.showSnackBar(SnackBar(
         content: Text(okMessage),
-        backgroundColor: AppColors.success,
+        backgroundColor: context.tema.sucesso,
       ));
       _refresh();
     } catch (e) {
       if (!mounted) return;
       messenger.showSnackBar(SnackBar(
         content: Text(e.toString().replaceFirst('Exception: ', '')),
-        backgroundColor: AppColors.error,
+        backgroundColor: context.tema.erro,
       ));
     } finally {
       if (mounted) setState(() => _busy.remove(a.id));
@@ -141,7 +141,7 @@ class _PartnerAgendaScreenState extends State<PartnerAgendaScreen> {
             child: const Text('Voltar'),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: AppColors.error),
+            style: FilledButton.styleFrom(backgroundColor: context.tema.erro),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Cancelar marcação'),
           ),
@@ -161,11 +161,15 @@ class _PartnerAgendaScreenState extends State<PartnerAgendaScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: BoraScreenAppBar(
         title: 'Agenda',
         actions: [
-          IconButton(icon: const Icon(Icons.refresh), onPressed: _refresh),
+          IconButton(
+            tooltip: 'Atualizar',
+            icon: const Icon(Icons.refresh),
+            onPressed: _refresh,
+          ),
         ],
       ),
       body: Column(
@@ -236,8 +240,8 @@ class _PartnerAgendaScreenState extends State<PartnerAgendaScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.error_outline,
-                  size: 48, color: AppColors.error),
+              Icon(Icons.error_outline,
+                  size: 48, color: context.tema.erro),
               const SizedBox(height: 12),
               Text(e.replaceFirst('Exception: ', ''),
                   textAlign: TextAlign.center),
@@ -318,25 +322,25 @@ class _AppointmentCard extends StatelessWidget {
     final Color statusColor;
     final String statusLabel;
     if (isBlocked) {
-      statusColor = AppColors.accent;
+      statusColor = context.tema.nota;
       statusLabel = 'Bloqueado';
     } else if (isCancelled) {
-      statusColor = AppColors.error;
+      statusColor = context.tema.erro;
       statusLabel = 'Cancelada';
     } else if (isCompleted) {
-      statusColor = AppColors.textSubtle;
+      statusColor = context.tema.textoSuave;
       statusLabel = 'Concluída';
     } else if (isNoShow) {
-      statusColor = AppColors.error;
+      statusColor = context.tema.erro;
       statusLabel = 'Faltou';
     } else if (isAwaiting) {
-      statusColor = AppColors.warning;
+      statusColor = context.tema.aviso;
       statusLabel = 'Foi feita? Diz-nos';
     } else if (isConfirmed) {
-      statusColor = AppColors.success;
+      statusColor = context.tema.sucesso;
       statusLabel = 'Confirmada';
     } else {
-      statusColor = AppColors.warning;
+      statusColor = context.tema.aviso;
       statusLabel = 'Por pagar';
     }
 
@@ -348,7 +352,7 @@ class _AppointmentCard extends StatelessWidget {
     final titleStyle = TextStyle(
       fontWeight: FontWeight.w700,
       fontSize: 15,
-      color: isCancelled ? AppColors.textSecondary : AppColors.textPrimary,
+      color: isCancelled ? context.tema.textoSecundario : context.tema.texto,
       decoration: isCancelled ? TextDecoration.lineThrough : null,
     );
 
@@ -358,9 +362,9 @@ class _AppointmentCard extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: Spacing.md),
       decoration: BoxDecoration(
-        color: AppColors.card,
-        borderRadius: BorderRadius.circular(Radii.lg),
-        boxShadow: AppColors.shadowCard,
+        color: context.tema.superficie,
+        borderRadius: BorderRadius.circular(context.tema.raioLg),
+        boxShadow: context.tema.sombraCartao,
         border: Border(left: BorderSide(color: statusColor, width: 4)),
       ),
       child: Padding(
@@ -372,10 +376,10 @@ class _AppointmentCard extends StatelessWidget {
               children: [
                 Text(
                   _timeLabel,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.w800,
                     fontSize: 16,
-                    color: AppColors.textPrimary,
+                    color: context.tema.texto,
                   ),
                 ),
                 const SizedBox(width: Spacing.md),
@@ -383,8 +387,8 @@ class _AppointmentCard extends StatelessWidget {
                   child: Text(clientName, style: titleStyle),
                 ),
                 if (a.wasRescheduled) ...[
-                  const _StatusChip(
-                      label: 'Reagendada', color: AppColors.primary),
+                  _StatusChip(
+                      label: 'Reagendada', color: context.tema.marcaTexto),
                   const SizedBox(width: Spacing.xs),
                 ],
                 _StatusChip(label: statusLabel, color: statusColor),
@@ -411,7 +415,7 @@ class _AppointmentCard extends StatelessWidget {
                 ),
             ],
             if (showActions) ...[
-              const Divider(height: Spacing.xl, color: AppColors.divider),
+              Divider(height: Spacing.xl, color: context.tema.divisor),
               Wrap(
                 spacing: Spacing.sm,
                 runSpacing: Spacing.sm,
@@ -429,7 +433,7 @@ class _AppointmentCard extends StatelessWidget {
                   OutlinedButton.icon(
                     onPressed: onNoShow,
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.error,
+                      foregroundColor: context.tema.erro,
                     ),
                     icon: const Icon(Icons.person_off, size: 18),
                     label: const Text('Faltou'),
@@ -437,7 +441,7 @@ class _AppointmentCard extends StatelessWidget {
                   OutlinedButton.icon(
                     onPressed: onCancel,
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.error,
+                      foregroundColor: context.tema.erro,
                     ),
                     icon: const Icon(Icons.event_busy, size: 18),
                     label: const Text('Cancelar'),
@@ -468,7 +472,7 @@ class _StatusChip extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(Radii.sm),
+        borderRadius: BorderRadius.circular(context.tema.raioSm),
       ),
       child: Text(
         label,
@@ -493,14 +497,14 @@ class _MetaRow extends StatelessWidget {
       padding: const EdgeInsets.only(top: 2),
       child: Row(
         children: [
-          Icon(icon, size: 14, color: AppColors.textSecondary),
+          Icon(icon, size: 14, color: context.tema.textoSecundario),
           const SizedBox(width: 6),
           Expanded(
             child: Text(
               text,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
-                color: AppColors.textSecondary,
+                color: context.tema.textoSecundario,
               ),
             ),
           ),
@@ -515,22 +519,22 @@ class _EmptyAgenda extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Center(
+    return Center(
       child: Padding(
-        padding: EdgeInsets.all(32),
+        padding: const EdgeInsets.all(32),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.event_available, size: 64, color: Colors.grey),
-            SizedBox(height: 16),
-            Text(
+            Icon(Icons.event_available, size: 64, color: context.tema.pedra500),
+            const SizedBox(height: 16),
+            const Text(
               'Sem marcações',
               style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
             ),
-            SizedBox(height: 6),
+            const SizedBox(height: 6),
             Text(
               'Não há marcações para este período.',
-              style: TextStyle(color: AppColors.textSecondary),
+              style: TextStyle(color: context.tema.textoSecundario),
             ),
           ],
         ),

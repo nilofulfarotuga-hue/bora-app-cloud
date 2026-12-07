@@ -12,6 +12,7 @@ import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../config/app_colors.dart';
+import '../../../config/bora_tema.dart';
 import '../../../models/pedido_impressao.dart';
 import '../../../models/restaurant_model.dart';
 import '../../../services/impressao_service.dart';
@@ -133,7 +134,7 @@ class _ImpressaoPedidosCartaoState extends State<ImpressaoPedidosCartao> {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Material(
-        color: destaque ? AppColors.primary : Colors.white,
+        color: destaque ? context.tema.marca : context.tema.superficie,
         borderRadius: BorderRadius.circular(16),
         child: InkWell(
           key: const ValueKey('impressao_pedidos_cartao'),
@@ -142,21 +143,21 @@ class _ImpressaoPedidosCartaoState extends State<ImpressaoPedidosCartao> {
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Row(children: [
-              Icon(Icons.print, size: 30, color: destaque ? Colors.white : AppColors.primary),
+              Icon(Icons.print, size: 30, color: destaque ? context.tema.sobreMarca : context.tema.marcaTexto),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('Impressões e personalizados',
                       style: TextStyle(
-                          fontSize: 17, fontWeight: FontWeight.w800, color: destaque ? Colors.white : AppColors.textPrimary)),
+                          fontSize: 17, fontWeight: FontWeight.w800, color: destaque ? context.tema.sobreMarca : context.tema.texto)),
                   const SizedBox(height: 2),
                   Text(
                     destaque ? '$n à espera de resposta — toque para responder' : 'Sem pedidos à espera · preços',
-                    style: TextStyle(color: destaque ? Colors.white : AppColors.textSecondary),
+                    style: TextStyle(color: destaque ? context.tema.sobreMarca : context.tema.textoSecundario),
                   ),
                 ]),
               ),
-              Icon(Icons.chevron_right, color: destaque ? Colors.white : AppColors.textSecondary),
+              Icon(Icons.chevron_right, color: destaque ? context.tema.sobreMarca : context.tema.textoSecundario),
             ]),
           ),
         ),
@@ -177,7 +178,7 @@ class ParceiroImpressoesScreen extends StatelessWidget {
     return DefaultTabController(
       length: 2,
       child: Scaffold(
-        backgroundColor: AppColors.background,
+        backgroundColor: context.tema.fundo,
         appBar: AppBar(
           title: const Text('Impressões e personalizados'),
           bottom: const TabBar(tabs: [Tab(text: 'Pedidos'), Tab(text: 'Preços')]),
@@ -222,7 +223,7 @@ class _ListaPedidos extends StatelessWidget {
             final p = l[i];
             final espera = _aEsperaDaLoja(p);
             return Material(
-              color: Colors.white,
+              color: context.tema.superficie,
               borderRadius: BorderRadius.circular(14),
               child: InkWell(
                 borderRadius: BorderRadius.circular(14),
@@ -231,10 +232,10 @@ class _ListaPedidos extends StatelessWidget {
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: espera ? AppColors.primary : AppColors.divider, width: espera ? 2 : 1),
+                    border: Border.all(color: espera ? context.tema.marca : context.tema.divisor, width: espera ? 2 : 1),
                   ),
                   child: Row(children: [
-                    Icon(p.personalizado ? Icons.card_giftcard : Icons.print, color: AppColors.primary, size: 28),
+                    Icon(p.personalizado ? Icons.card_giftcard : Icons.print, color: context.tema.marcaTexto, size: 28),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -242,10 +243,10 @@ class _ListaPedidos extends StatelessWidget {
                             style: const TextStyle(fontWeight: FontWeight.w700), maxLines: 2, overflow: TextOverflow.ellipsis),
                         const SizedBox(height: 2),
                         Text('${_hora(p.createdAt)} · ${p.entrega ? 'entrega' : 'levantar na loja'}${p.isDemo ? ' · TESTE' : ''}',
-                            style: const TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+                            style: TextStyle(color: context.tema.textoSecundario, fontSize: 13)),
                         const SizedBox(height: 4),
                         Text(_rotuloLoja(p),
-                            style: TextStyle(color: espera ? AppColors.primaryDark : AppColors.textSecondary, fontWeight: FontWeight.w700)),
+                            style: TextStyle(color: espera ? AppColors.primaryDark : context.tema.textoSecundario, fontWeight: FontWeight.w700)),
                       ]),
                     ),
                     if (p.artigoCents != null)
@@ -347,7 +348,7 @@ class _ParceiroImpressaoDetalheScreenState extends State<ParceiroImpressaoDetalh
       builder: (context, snap) {
         final p = snap.data;
         return Scaffold(
-          backgroundColor: AppColors.background,
+          backgroundColor: context.tema.fundo,
           appBar: AppBar(title: Text(p?.personalizado == true ? 'Personalizado' : 'Pedido de impressão')),
           body: p == null
               ? const Center(child: CircularProgressIndicator())
@@ -356,13 +357,13 @@ class _ParceiroImpressaoDetalheScreenState extends State<ParceiroImpressaoDetalh
                     Container(
                       padding: const EdgeInsets.all(12),
                       margin: const EdgeInsets.only(bottom: 12),
-                      decoration: BoxDecoration(color: AppColors.accent.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
+                      decoration: BoxDecoration(color: context.tema.nota.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
                       child: const Text('Pedido de TESTE: nada foi cobrado ao cliente.', style: TextStyle(fontWeight: FontWeight.w700)),
                     ),
                   Text(_rotuloLoja(p), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
                   const SizedBox(height: 4),
                   Text('Recebido ${_hora(p.createdAt)} · ${p.entrega ? 'entrega pelo Bora' : 'levantar na loja'}',
-                      style: const TextStyle(color: AppColors.textSecondary)),
+                      style: TextStyle(color: context.tema.textoSecundario)),
                   const SizedBox(height: 16),
                   if (!p.personalizado) ...[
                     const Text('O que imprimir', style: TextStyle(fontWeight: FontWeight.w800)),
@@ -374,7 +375,7 @@ class _ParceiroImpressaoDetalheScreenState extends State<ParceiroImpressaoDetalh
                     for (final f in p.ficheiros)
                       ListTile(
                         contentPadding: EdgeInsets.zero,
-                        leading: Icon(f.tipo == 'pdf' ? Icons.picture_as_pdf : Icons.image, color: AppColors.primary),
+                        leading: Icon(f.tipo == 'pdf' ? Icons.picture_as_pdf : Icons.image, color: context.tema.marcaTexto),
                         title: Text(f.nome, maxLines: 1, overflow: TextOverflow.ellipsis),
                         subtitle: Text('${f.paginas} pág.'),
                         trailing: const Icon(Icons.download),
@@ -392,8 +393,8 @@ class _ParceiroImpressaoDetalheScreenState extends State<ParceiroImpressaoDetalh
                         icon: const Icon(Icons.image),
                         label: const Text('Abrir a foto do cliente'),
                       ),
-                    const Text('Lembre-se: envie a prova ao cliente antes de produzir.',
-                        style: TextStyle(color: AppColors.textSecondary)),
+                    Text('Lembre-se: envie a prova ao cliente antes de produzir.',
+                        style: TextStyle(color: context.tema.textoSecundario)),
                   ],
                   if (p.nota != null) ...[const SizedBox(height: 10), Text('Nota do cliente: ${p.nota}')],
                   if (p.entrega && p.morada != null) ...[const SizedBox(height: 10), Text('Morada: ${p.morada}')],
@@ -413,7 +414,7 @@ class _ParceiroImpressaoDetalheScreenState extends State<ParceiroImpressaoDetalh
     Widget principal(String t, VoidCallback f) => SizedBox(
           height: 52,
           child: FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
+            style: FilledButton.styleFrom(backgroundColor: context.tema.acao),
             onPressed: _ocupado ? null : f,
             child: Text(t, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
           ),
@@ -521,12 +522,12 @@ class _ParceiroImpressaoPrecosState extends State<ParceiroImpressaoPrecos> {
         Container(
           margin: const EdgeInsets.only(bottom: 12, top: 8),
           padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(color: AppColors.accent.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
+          decoration: BoxDecoration(color: context.tema.nota.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
           child: const Text('Preços provisórios — mudem para os vossos e carreguem em Gravar.',
               style: TextStyle(fontWeight: FontWeight.w700)),
         ),
-      const Text('Preço de balcão (o que cobram na loja). O cliente vê o preço com as taxas do Bora.',
-          style: TextStyle(color: AppColors.textSecondary)),
+      Text('Preço de balcão (o que cobram na loja). O cliente vê o preço com as taxas do Bora.',
+          style: TextStyle(color: context.tema.textoSecundario)),
       const SizedBox(height: 12),
       for (final e in ImpressaoService.chavesPreco.entries)
         Padding(
@@ -545,7 +546,7 @@ class _ParceiroImpressaoPrecosState extends State<ParceiroImpressaoPrecos> {
       SizedBox(
         height: 52,
         child: FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
+          style: FilledButton.styleFrom(backgroundColor: context.tema.acao),
           onPressed: _aGravar ? null : _gravar,
           child: Text(_aGravar ? 'A gravar…' : 'Gravar preços', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
         ),

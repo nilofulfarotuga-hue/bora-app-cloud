@@ -4,7 +4,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_overlay_window/flutter_overlay_window.dart' as fow;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../config/app_colors.dart';
+import '../config/bora_tema.dart';
 import '../services/permission_gate_service.dart';
 import '../widgets/bora/bora_screen_app_bar.dart';
 import '../l10n/tr.dart';
@@ -107,7 +107,7 @@ class _DriverPermissionsScreenState extends State<DriverPermissionsScreen>
     final tudoOk =
         snap != null && snap.allOk && toque?.temProblemaGrave != true;
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: BoraScreenAppBar(title: 'Permissões de pedidos'.tr),
       body: snap == null
           ? const Center(child: CircularProgressIndicator())
@@ -127,8 +127,8 @@ class _DriverPermissionsScreenState extends State<DriverPermissionsScreen>
                                 ? Icons.verified_outlined
                                 : Icons.warning_amber_rounded,
                             color: tudoOk
-                                ? AppColors.success
-                                : AppColors.error,
+                                ? context.tema.sucesso
+                                : context.tema.erro,
                             size: 32,
                           ),
                           const SizedBox(width: 12),
@@ -200,10 +200,10 @@ class _DriverPermissionsScreenState extends State<DriverPermissionsScreen>
                       padding: const EdgeInsets.fromLTRB(4, 12, 4, 8),
                       child: Text(
                         'As ofertas tocam como um alarme, mesmo com o telemóvel em Vibrar.'.tr,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
-                          color: AppColors.textPrimary,
+                          color: context.tema.texto,
                         ),
                       ),
                     ),
@@ -255,9 +255,9 @@ class _DriverPermissionsScreenState extends State<DriverPermissionsScreen>
                   const SizedBox(height: 16),
                   Text(
                     'Depois de activares uma permissão nas Definições, volta à Bora — o estado actualiza automaticamente.'.tr,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
-                      color: AppColors.textSecondary,
+                      color: context.tema.textoSecundario,
                     ),
                     textAlign: TextAlign.center,
                   ),
@@ -296,7 +296,7 @@ class _PermissionTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ok = granted == true;
-    final corFalta = aviso ? AppColors.accent : AppColors.error;
+    final corFalta = aviso ? context.tema.nota : context.tema.erro;
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
       child: ListTile(
@@ -309,10 +309,10 @@ class _PermissionTile extends StatelessWidget {
                   ? (aviso ? Icons.error_outline : Icons.cancel)
                   : Icons.help_outline,
           color: ok
-              ? AppColors.success
+              ? context.tema.sucesso
               : granted == false
                   ? corFalta
-                  : AppColors.textSecondary,
+                  : context.tema.textoSecundario,
           size: 28,
         ),
         title: Text(

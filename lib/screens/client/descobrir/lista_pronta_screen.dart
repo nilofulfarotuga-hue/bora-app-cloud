@@ -13,7 +13,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../../config/app_colors.dart';
+import '../../../config/bora_tema.dart';
 import '../../../config/app_spacing.dart';
 import '../../../l10n/tr.dart';
 import '../../../models/descobrir.dart';
@@ -194,10 +194,10 @@ class _ListaProntaScreenState extends State<ListaProntaScreen> {
     // -1 = não levar; null = fechou sem escolher.
     final escolhido = await showModalBottomSheet<int>(
       context: context,
-      backgroundColor: Colors.white,
+      backgroundColor: context.tema.superficie,
       isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(Radii.xl)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(context.tema.raioXl)),
       ),
       builder: (ctx) => SafeArea(
         child: ConstrainedBox(
@@ -225,14 +225,14 @@ class _ListaProntaScreenState extends State<ListaProntaScreen> {
                   subtitle: Text(eur(precoMostrado(linha.opcoes[j],
                       lojaParceira: m.isPartner, lojaId: m.id))),
                   trailing: _escolha[i] == j
-                      ? const Icon(Icons.check_circle, color: AppColors.primary)
+                      ? Icon(Icons.check_circle, color: context.tema.marcaTexto)
                       : null,
                   onTap: () => Navigator.pop(ctx, j),
                 ),
               ListTile(
                 key: Key('lista_nao_levar_$i'),
-                leading: const Icon(Icons.remove_shopping_cart_outlined,
-                    color: AppColors.textSecondary),
+                leading: Icon(Icons.remove_shopping_cart_outlined,
+                    color: context.tema.textoSecundario),
                 title: Text('Não levar este produto'.tr),
                 onTap: () => Navigator.pop(ctx, -1),
               ),
@@ -253,7 +253,7 @@ class _ListaProntaScreenState extends State<ListaProntaScreen> {
     final r = _resolvida;
     final temEscolhas = _escolhas().isNotEmpty;
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: BoraScreenAppBar(title: widget.lista.titulo.tr),
       bottomNavigationBar: r == null || !temEscolhas
           ? null
@@ -270,8 +270,8 @@ class _ListaProntaScreenState extends State<ListaProntaScreen> {
                         child: Text(
                           'Não foi possível montar o carrinho agora. Tenta outra vez.'
                               .tr,
-                          style: const TextStyle(
-                              fontSize: 13, color: AppColors.error),
+                          style: TextStyle(
+                              fontSize: 13, color: context.tema.erro),
                         ),
                       ),
                     BoraAccentButton(
@@ -293,7 +293,7 @@ class _ListaProntaScreenState extends State<ListaProntaScreen> {
             Text(
               widget.lista.descricao.tr,
               style:
-                  const TextStyle(fontSize: 14, color: AppColors.textSecondary),
+                  TextStyle(fontSize: 14, color: context.tema.textoSecundario),
             ),
             const SizedBox(height: Spacing.lg),
           ],
@@ -306,7 +306,7 @@ class _ListaProntaScreenState extends State<ListaProntaScreen> {
             Text(
               'Não há mercados abertos de momento. Tenta mais tarde.'.tr,
               style:
-                  const TextStyle(fontSize: 14, color: AppColors.textSecondary),
+                  TextStyle(fontSize: 14, color: context.tema.textoSecundario),
             )
           else
             Wrap(
@@ -318,13 +318,13 @@ class _ListaProntaScreenState extends State<ListaProntaScreen> {
                     key: Key('lista_mercado_${m.id}'),
                     label: Text(m.name),
                     selected: _mercado?.id == m.id,
-                    backgroundColor: Colors.white,
-                    selectedColor: AppColors.primaryWash,
-                    checkmarkColor: AppColors.primary,
+                    backgroundColor: context.tema.superficie,
+                    selectedColor: context.tema.marcaLavada,
+                    checkmarkColor: context.tema.marcaTexto,
                     side: BorderSide(
                       color: _mercado?.id == m.id
-                          ? AppColors.primary
-                          : AppColors.divider,
+                          ? context.tema.marca
+                          : context.tema.divisor,
                     ),
                     onSelected: (_) => _escolherMercado(m),
                   ),
@@ -344,7 +344,7 @@ class _ListaProntaScreenState extends State<ListaProntaScreen> {
       return [
         Text(
           'Escolhe um mercado para veres os produtos e os preços.'.tr,
-          style: const TextStyle(fontSize: 14, color: AppColors.textSecondary),
+          style: TextStyle(fontSize: 14, color: context.tema.textoSecundario),
         ),
         const SizedBox(height: Spacing.md),
         for (final item in widget.lista.itens)
@@ -352,8 +352,8 @@ class _ListaProntaScreenState extends State<ListaProntaScreen> {
             padding: const EdgeInsets.only(bottom: Spacing.sm),
             child: Row(
               children: [
-                const Icon(Icons.check_circle_outline,
-                    size: 20, color: AppColors.primary),
+                Icon(Icons.check_circle_outline,
+                    size: 20, color: context.tema.marcaTexto),
                 const SizedBox(width: Spacing.sm),
                 Expanded(
                   child: Text(
@@ -377,7 +377,7 @@ class _ListaProntaScreenState extends State<ListaProntaScreen> {
           child: Text(
             'A procurar os produtos…'.tr,
             style:
-                const TextStyle(fontSize: 14, color: AppColors.textSecondary),
+                TextStyle(fontSize: 14, color: context.tema.textoSecundario),
           ),
         ),
       ];
@@ -442,16 +442,16 @@ class _Aviso extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(Spacing.lg),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(Radii.lg),
-        border: Border.all(color: AppColors.divider),
+        color: context.tema.superficie,
+        borderRadius: BorderRadius.circular(context.tema.raioLg),
+        border: Border.all(color: context.tema.divisor),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(texto,
               style:
-                  const TextStyle(fontSize: 14, color: AppColors.textPrimary)),
+                  TextStyle(fontSize: 14, color: context.tema.texto)),
           if (acao != null) ...[
             const SizedBox(height: Spacing.sm),
             TextButton(onPressed: aoTocar, child: Text(acao!)),
@@ -468,13 +468,13 @@ class _FotoProduto extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const vazio = ColoredBox(
-      color: AppColors.primaryWash,
+    final vazio = ColoredBox(
+      color: context.tema.marcaLavada,
       child: Icon(Icons.shopping_basket_outlined,
-          color: AppColors.primary, size: 22),
+          color: context.tema.marcaTexto, size: 22),
     );
     return ClipRRect(
-      borderRadius: BorderRadius.circular(Radii.sm),
+      borderRadius: BorderRadius.circular(context.tema.raioSm),
       child: SizedBox(
         width: 48,
         height: 48,
@@ -515,9 +515,9 @@ class _Linha extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(
           Spacing.md, Spacing.sm, Spacing.xs, Spacing.sm),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(Radii.lg),
-        boxShadow: AppColors.shadowCard,
+        color: context.tema.superficie,
+        borderRadius: BorderRadius.circular(context.tema.raioLg),
+        boxShadow: context.tema.sombraCartao,
       ),
       child: Row(
         children: [
@@ -529,10 +529,10 @@ class _Linha extends StatelessWidget {
               children: [
                 Text(
                   nomeDaLinha,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.primary,
+                    color: context.tema.marcaTexto,
                   ),
                 ),
                 const SizedBox(height: Spacing.xxs),
@@ -547,18 +547,18 @@ class _Linha extends StatelessWidget {
                     fontSize: 14,
                     fontWeight: p == null ? FontWeight.w400 : FontWeight.w600,
                     color: p == null
-                        ? AppColors.textSecondary
-                        : AppColors.textPrimary,
+                        ? context.tema.textoSecundario
+                        : context.tema.texto,
                   ),
                 ),
                 if (p != null) ...[
                   const SizedBox(height: Spacing.xxs),
                   Text(
                     eur(precoMostrado(p, lojaParceira: lojaParceira, lojaId: lojaId)),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.textPrimary,
+                      color: context.tema.texto,
                     ),
                   ),
                 ],

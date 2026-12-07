@@ -3,6 +3,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
 
 import '../config/app_colors.dart';
+import '../config/bora_tema.dart';
 import '../models/partner_product.dart';
 import '../models/restaurant_model.dart';
 import '../stores/order_store.dart';
@@ -139,14 +140,14 @@ class _PartnerCallDriverScreenState extends State<PartnerCallDriverScreen> {
     final canSubmit = !_isSubmitting && subtotal > 0 && products.isNotEmpty;
 
     return Scaffold(
-      backgroundColor: AppColors.surface,
+      backgroundColor: context.tema.superficie,
       appBar: AppBar(
         title: Text(
           'Chamar estafeta'.tr,
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
-        backgroundColor: AppColors.primary,
-        foregroundColor: Colors.white,
+        backgroundColor: context.tema.barraTopo,
+        foregroundColor: context.tema.sobreBarraTopo,
         elevation: 0,
         flexibleSpace: const DecoratedBox(
           decoration: BoxDecoration(gradient: AppColors.headerGradient),
@@ -168,7 +169,7 @@ class _PartnerCallDriverScreenState extends State<PartnerCallDriverScreen> {
                 Text(
                   'O cliente pediu-te ao balcão ou por telefone? Chama um estafeta para lhe levar a encomenda. O cliente paga em dinheiro os produtos ao teu preço, mais a comissão Bora (10%), a taxa de serviço (5%) e a entrega. Tu ficas com o valor dos produtos.'.tr,
                   style: theme.textTheme.bodyMedium
-                      ?.copyWith(color: Colors.grey.shade700),
+                      ?.copyWith(color: context.tema.pedra700),
                 ),
                 const SizedBox(height: 24),
                 TextFormField(
@@ -241,9 +242,9 @@ class _PartnerCallDriverScreenState extends State<PartnerCallDriverScreen> {
                 const SizedBox(height: 12),
                 if (products.isEmpty)
                   Card(
-                    color: Colors.orange.shade50,
+                    color: context.tema.avisoFundo,
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(context.tema.raioMd),
                       side: BorderSide(color: Colors.orange.shade200),
                     ),
                     child: Padding(
@@ -288,7 +289,7 @@ class _PartnerCallDriverScreenState extends State<PartnerCallDriverScreen> {
                   Text(
                     'Escolhe pelo menos um produto para chamar um estafeta.'.tr,
                     style: theme.textTheme.bodySmall?.copyWith(
-                      color: Colors.grey.shade700,
+                      color: context.tema.pedra700,
                     ),
                   ),
                 ],
@@ -456,7 +457,7 @@ class _ProductSelectionTile extends StatelessWidget {
     final theme = Theme.of(context);
     final isDecrementDisabled = quantity == 0;
     return Card(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(context.tema.raioMd)),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -488,6 +489,7 @@ class _ProductSelectionTile extends StatelessWidget {
                 Row(
                   children: [
                     IconButton(
+                      tooltip: 'Tirar um'.tr,
                       onPressed: isDecrementDisabled ? null : onDecrement,
                       icon: const Icon(Icons.remove_circle_outline),
                     ),
@@ -496,6 +498,7 @@ class _ProductSelectionTile extends StatelessWidget {
                       style: theme.textTheme.titleMedium,
                     ),
                     IconButton(
+                      tooltip: 'Juntar um'.tr,
                       onPressed: onIncrement,
                       icon: const Icon(Icons.add_circle_outline),
                     ),
@@ -528,7 +531,7 @@ class _OrderSummaryCard extends StatelessWidget {
     final taxa = (subtotal * 0.05 * 100).roundToDouble() / 100;
     const entregaDesde = 2.50;
     return Card(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(context.tema.raioMd)),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -561,7 +564,7 @@ class _OrderSummaryCard extends StatelessWidget {
             Text(
               'O total certo aparece quando chamares o estafeta. O estafeta paga-te esse total na recolha e cobra o mesmo ao cliente.'.tr,
               style: theme.textTheme.bodySmall
-                  ?.copyWith(color: Colors.grey.shade700),
+                  ?.copyWith(color: context.tema.pedra700),
             ),
           ],
         ),

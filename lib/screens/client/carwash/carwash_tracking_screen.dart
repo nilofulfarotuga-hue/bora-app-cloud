@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../config/app_colors.dart';
+import '../../../config/bora_tema.dart';
 import '../../../config/app_spacing.dart';
 import '../../../models/carwash_models.dart';
 import '../../../services/carwash_upload_service.dart';
@@ -128,10 +129,11 @@ class _CarwashTrackingScreenState extends State<CarwashTrackingScreen>
                 children: [
                   for (var i = 1; i <= 5; i++)
                     IconButton(
+                      tooltip: '{0} estrelas'.trArgs([i]),
                       onPressed: () => setLocal(() => estrelas = i),
                       icon: Icon(
                         i <= estrelas ? Icons.star : Icons.star_border,
-                        color: AppColors.warning,
+                        color: context.tema.aviso,
                       ),
                     ),
                 ],
@@ -165,14 +167,15 @@ class _CarwashTrackingScreenState extends State<CarwashTrackingScreen>
     }
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: AppBar(
         title: Text('A sua lavagem'.tr),
-        backgroundColor: AppColors.primary,
-        foregroundColor: Colors.white,
+        backgroundColor: context.tema.barraTopo,
+        foregroundColor: context.tema.sobreBarraTopo,
         actions: [
           if (b.washerId != null && b.status.isActive)
             IconButton(
+              tooltip: 'Mensagem'.tr,
               icon: const Icon(Icons.chat_bubble_outline),
               onPressed: () => Navigator.push(
                 context,
@@ -241,8 +244,8 @@ class _CarwashTrackingScreenState extends State<CarwashTrackingScreen>
                 padding: const EdgeInsets.all(Spacing.lg),
                 margin: const EdgeInsets.only(bottom: Spacing.lg),
                 decoration: BoxDecoration(
-                  color: AppColors.warning.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(12),
+                  color: context.tema.aviso.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(context.tema.raioMd),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -252,7 +255,7 @@ class _CarwashTrackingScreenState extends State<CarwashTrackingScreen>
                     const SizedBox(height: Spacing.xs),
                     Text(
                       'Este pedido ainda não foi pago por {0}.'.trArgs([b.paymentMethod == 'card' ? 'cartão' : 'MB WAY']),
-                      style: const TextStyle(color: AppColors.textSecondary),
+                      style: TextStyle(color: context.tema.textoSecundario),
                     ),
                     const SizedBox(height: Spacing.md),
                     SizedBox(
@@ -276,7 +279,7 @@ class _CarwashTrackingScreenState extends State<CarwashTrackingScreen>
                                 }
                               },
                         style: FilledButton.styleFrom(
-                            backgroundColor: AppColors.primary),
+                            backgroundColor: context.tema.acao),
                         child: Text(
                             'Pagar {0} €'.trArgs([b.totalEur.toStringAsFixed(2).replaceAll('.', ',')])),
                       ),
@@ -308,7 +311,7 @@ class _CarwashTrackingScreenState extends State<CarwashTrackingScreen>
                 child: FilledButton(
                   onPressed: () => _confirmar(b),
                   style:
-                      FilledButton.styleFrom(backgroundColor: AppColors.primary),
+                      FilledButton.styleFrom(backgroundColor: context.tema.acao),
                   child: Text('Está tudo certo — fechar pedido'.tr),
                 ),
               ),
@@ -320,7 +323,7 @@ class _CarwashTrackingScreenState extends State<CarwashTrackingScreen>
               TextButton(
                 onPressed: () => _cancelar(b),
                 child: Text('Cancelar lavagem'.tr,
-                    style: const TextStyle(color: AppColors.error)),
+                    style: TextStyle(color: context.tema.erro)),
               ),
             ],
           ],
@@ -360,29 +363,29 @@ class _EstadoCabecalho extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(Spacing.lg),
       decoration: BoxDecoration(
-        color: AppColors.primaryWash,
-        borderRadius: BorderRadius.circular(16),
+        color: context.tema.marcaLavada,
+        borderRadius: BorderRadius.circular(context.tema.raioLg),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             b.status.clientLabel,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.w800,
-              color: AppColors.textPrimary,
+              color: context.tema.texto,
             ),
           ),
           if (washerName.isNotEmpty && b.status.isActive) ...[
             const SizedBox(height: 2),
             Text('com {0}'.trArgs([washerName]),
-                style: const TextStyle(color: AppColors.textSecondary)),
+                style: TextStyle(color: context.tema.textoSecundario)),
           ],
           const SizedBox(height: Spacing.xs),
           Text(subtitulo,
-              style: const TextStyle(
-                  color: AppColors.textSecondary, height: 1.35)),
+              style: TextStyle(
+                  color: context.tema.textoSecundario, height: 1.35)),
         ],
       ),
     );
@@ -411,17 +414,17 @@ class _BarraEstados extends StatelessWidget {
                     height: 22,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: i <= atual ? AppColors.primary : AppColors.divider,
+                      color: i <= atual ? context.tema.marca : context.tema.divisor,
                     ),
                     child: i < atual
-                        ? const Icon(Icons.check, size: 14, color: Colors.white)
+                        ? Icon(Icons.check, size: 14, color: context.tema.sobreMarca)
                         : null,
                   ),
                   if (i < kCarwashSteps.length - 1)
                     Container(
                       width: 2,
                       height: 26,
-                      color: i < atual ? AppColors.primary : AppColors.divider,
+                      color: i < atual ? context.tema.marca : context.tema.divisor,
                     ),
                 ],
               ),
@@ -433,8 +436,8 @@ class _BarraEstados extends StatelessWidget {
                   style: TextStyle(
                     fontWeight: i == atual ? FontWeight.w800 : FontWeight.w400,
                     color: i <= atual
-                        ? AppColors.textPrimary
-                        : AppColors.textSubtle,
+                        ? context.tema.texto
+                        : context.tema.textoSuave,
                   ),
                 ),
               ),
@@ -455,9 +458,9 @@ class _CartaoDados extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(Spacing.lg),
       decoration: BoxDecoration(
-        color: AppColors.card,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.divider),
+        color: context.tema.superficie,
+        borderRadius: BorderRadius.circular(context.tema.raioLg),
+        border: Border.all(color: context.tema.divisor),
       ),
       child: Column(
         children: [
@@ -489,10 +492,10 @@ class _CartaoDados extends StatelessWidget {
                     style: const TextStyle(fontWeight: FontWeight.w800)),
               ),
               Text(eur(b.totalEur), // app-15-11: "12,50 €"
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.w800,
-                      color: AppColors.primary)),
+                      color: context.tema.marcaTexto)),
             ],
           ),
         ],
@@ -533,8 +536,8 @@ class _Fotos extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(titulo,
-            style: const TextStyle(
-                fontWeight: FontWeight.w800, color: AppColors.textPrimary)),
+            style: TextStyle(
+                fontWeight: FontWeight.w800, color: context.tema.texto)),
         const SizedBox(height: Spacing.sm),
         SizedBox(
           height: 110,
@@ -578,7 +581,7 @@ class _FotoTile extends StatelessWidget {
                     ? Container(
                         width: 140,
                         height: 88,
-                        color: AppColors.surface2,
+                        color: context.tema.superficie2,
                         child: Center(
                           child: aCarregar
                               ? const SizedBox(
@@ -587,8 +590,8 @@ class _FotoTile extends StatelessWidget {
                                   child:
                                       CircularProgressIndicator(strokeWidth: 2),
                                 )
-                              : const Icon(Icons.image_not_supported_outlined,
-                                  color: AppColors.textSubtle),
+                              : Icon(Icons.image_not_supported_outlined,
+                                  color: context.tema.textoSuave),
                         ),
                       )
                     : Image.network(url,
@@ -598,9 +601,9 @@ class _FotoTile extends StatelessWidget {
                         errorBuilder: (_, __, ___) => Container(
                               width: 140,
                               height: 88,
-                              color: AppColors.surface2,
-                              child: const Icon(Icons.broken_image,
-                                  color: AppColors.textSubtle),
+                              color: context.tema.superficie2,
+                              child: Icon(Icons.broken_image,
+                                  color: context.tema.textoSuave),
                             )),
               ),
             ),
@@ -608,8 +611,8 @@ class _FotoTile extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(top: 2),
                 child: Text(foto.angle,
-                    style: const TextStyle(
-                        fontSize: 11, color: AppColors.textSubtle)),
+                    style: TextStyle(
+                        fontSize: 11, color: context.tema.textoSuave)),
               ),
           ],
         );

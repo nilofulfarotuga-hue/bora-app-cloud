@@ -13,6 +13,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../auth/auth_store.dart';
 import '../../config/app_colors.dart';
+import '../../config/bora_tema.dart';
 import '../../l10n/tr.dart';
 import '../../models/order_model.dart';
 import '../../models/pedido_prescricao.dart';
@@ -92,7 +93,7 @@ class _PrescricaoEstadoScreenState extends State<PrescricaoEstadoScreen> {
   Widget build(BuildContext context) {
     final p = _pedido;
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: AppBar(title: Text(_nomeFarmacia ?? 'Pedido à farmácia')),
       body: !_carregou
           ? Center(
@@ -443,10 +444,10 @@ class _PrescricaoEstadoCorpoState extends State<PrescricaoEstadoCorpo> {
   Widget _cartao({required Widget child, Color? cor}) => Padding(
         padding: const EdgeInsets.only(bottom: 12),
         child: Material(
-          color: cor ?? Colors.white,
+          color: cor ?? context.tema.superficie,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-            side: const BorderSide(color: AppColors.divider),
+            borderRadius: BorderRadius.circular(context.tema.raioLg),
+            side: BorderSide(color: context.tema.divisor),
           ),
           child: Padding(
             padding: const EdgeInsets.all(16),
@@ -463,12 +464,12 @@ class _PrescricaoEstadoCorpoState extends State<PrescricaoEstadoCorpo> {
           const SizedBox(width: 12),
           Expanded(
             child: Text(titulo,
-                style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: AppColors.textPrimary)),
+                style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: context.tema.texto)),
           ),
         ]),
         if (texto != null) ...[
           const SizedBox(height: 10),
-          Text(texto, style: const TextStyle(fontSize: 15, height: 1.4, color: AppColors.textSecondary)),
+          Text(texto, style: TextStyle(fontSize: 15, height: 1.4, color: context.tema.textoSecundario)),
         ],
       ]),
     );
@@ -502,7 +503,7 @@ class _PrescricaoEstadoCorpoState extends State<PrescricaoEstadoCorpo> {
           groupValue: _metodo,
           // ignore: deprecated_member_use
           onChanged: (x) => setState(() => _metodo = x ?? _metodo),
-          activeColor: AppColors.primary,
+          activeColor: context.tema.marca,
           contentPadding: EdgeInsets.zero,
           title: Row(children: [Icon(i, size: 20), const SizedBox(width: 8), Flexible(child: Text(t))]),
         );
@@ -538,7 +539,7 @@ class _PrescricaoEstadoCorpoState extends State<PrescricaoEstadoCorpo> {
                   ? 'O cartão é cobrado com a margem do Favor, um pouco acima do total. Vê o valor exato antes de pagar.'
                   : 'O MB Way pede o valor com a margem do Favor, um pouco acima do total. Vê o valor exato na app MB WAY antes de aprovar.',
               key: const Key('prescricao_nota_margem'),
-              style: const TextStyle(fontSize: 13, color: AppColors.textSecondary, height: 1.35),
+              style: TextStyle(fontSize: 13, color: context.tema.textoSecundario, height: 1.35),
             ),
           ),
       ]),
@@ -551,7 +552,7 @@ class _PrescricaoEstadoCorpoState extends State<PrescricaoEstadoCorpo> {
         margin: const EdgeInsets.only(bottom: 12),
         decoration: BoxDecoration(
           color: const Color(0xFFFFF7ED),
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(context.tema.raioMd),
           border: Border.all(color: const Color(0xFFFED7AA)),
         ),
         child: const Text(
@@ -562,14 +563,14 @@ class _PrescricaoEstadoCorpoState extends State<PrescricaoEstadoCorpo> {
 
   Widget _codigoGrande(String rotulo, String codigo, String ajuda) => _cartao(
         child: Column(children: [
-          Text(rotulo, style: const TextStyle(fontSize: 15, color: AppColors.textSecondary)),
+          Text(rotulo, style: TextStyle(fontSize: 15, color: context.tema.textoSecundario)),
           const SizedBox(height: 8),
           FittedBox(
             child: Text(codigo,
                 style: const TextStyle(fontSize: 40, fontWeight: FontWeight.w900, letterSpacing: 8, color: AppColors.primaryDark)),
           ),
           const SizedBox(height: 6),
-          Text(ajuda, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.textSecondary)),
+          Text(ajuda, textAlign: TextAlign.center, style: TextStyle(color: context.tema.textoSecundario)),
         ]),
       );
 
@@ -618,7 +619,7 @@ class _PrescricaoEstadoCorpoState extends State<PrescricaoEstadoCorpo> {
       case PrescricaoEstado.enviado:
         final falta = p.expiraEm?.difference(agora);
         final min = falta == null ? null : (falta.inSeconds / 60).ceil().clamp(0, 999);
-        filhos.add(_cabecalho(Icons.hourglass_top, AppColors.primary, 'Enviado à ${widget.farmaciaNome}',
+        filhos.add(_cabecalho(Icons.hourglass_top, context.tema.marcaTexto, 'Enviado à ${widget.farmaciaNome}',
             'A farmácia vai responder em poucos minutos se tem ${p.eReceita ? 'os seus medicamentos' : 'o que pediu'} e quanto custa.'
             '${min != null ? '\nSe não responder em $min min, avisamos e não é cobrado nada.' : ''}'));
         filhos.add(const Padding(padding: EdgeInsets.all(8), child: LinearProgressIndicator(minHeight: 6)));
@@ -636,7 +637,7 @@ class _PrescricaoEstadoCorpoState extends State<PrescricaoEstadoCorpo> {
         ].join('\n');
         filhos.add(_cabecalho(
           Icons.check_circle,
-          AppColors.success,
+          context.tema.sucesso,
           parcial
               ? 'A farmácia tem parte do seu pedido'
               : (p.eReceita ? 'A farmácia tem os seus medicamentos' : 'A farmácia tem o que pediu'),
@@ -646,7 +647,7 @@ class _PrescricaoEstadoCorpoState extends State<PrescricaoEstadoCorpo> {
         if (_recusaConfirmar != null) {
           filhos.add(_cartao(
             child: Row(children: [
-              const Icon(Icons.storefront, color: AppColors.primary),
+              Icon(Icons.storefront, color: context.tema.marcaTexto),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
@@ -713,17 +714,17 @@ class _PrescricaoEstadoCorpoState extends State<PrescricaoEstadoCorpo> {
         final motivo = [PrescricaoMotivo.rotulo(p.motivoRecusa), if ((p.motivoTexto ?? '').isNotEmpty) p.motivoTexto!]
             .where((x) => x.isNotEmpty)
             .join(' — ');
-        filhos.add(_cabecalho(Icons.info_outline, AppColors.warning, 'A farmácia não tem o seu pedido',
+        filhos.add(_cabecalho(Icons.info_outline, context.tema.aviso, 'A farmácia não tem o seu pedido',
             '${motivo.isEmpty ? '' : 'Motivo: $motivo\n'}${(p.voltaATer ?? '').isNotEmpty ? 'Volta a ter: ${p.voltaATer}\n' : ''}Não foi cobrado nada.'));
         botoes.add(OutlinedButton(onPressed: _enviarOutraVez, child: const Text('Enviar outra vez')));
         break;
       case PrescricaoEstado.expirado:
-        filhos.add(_cabecalho(Icons.timer_off_outlined, AppColors.textSecondary, 'A farmácia não respondeu a tempo',
+        filhos.add(_cabecalho(Icons.timer_off_outlined, context.tema.textoSecundario, 'A farmácia não respondeu a tempo',
             'Não foi cobrado nada. Pode enviar outra vez.'));
         botoes.add(BoraPrimaryButton(label: 'Enviar outra vez', icon: Icons.refresh, onPressed: _enviarOutraVez));
         break;
       case PrescricaoEstado.cancelado:
-        filhos.add(_cabecalho(Icons.cancel_outlined, AppColors.textSecondary, 'Pedido cancelado', 'Não foi cobrado nada.'));
+        filhos.add(_cabecalho(Icons.cancel_outlined, context.tema.textoSecundario, 'Pedido cancelado', 'Não foi cobrado nada.'));
         botoes.add(OutlinedButton(onPressed: _enviarOutraVez, child: const Text('Enviar outra vez')));
         break;
       case PrescricaoEstado.confirmado:
@@ -731,7 +732,7 @@ class _PrescricaoEstadoCorpoState extends State<PrescricaoEstadoCorpo> {
         final entregue = p.estado == PrescricaoEstado.entregue;
         // app-15-11: em demonstração não há estafeta nem cobrança — nada de
         // "pagamento" nem de código "para dar ao estafeta".
-        filhos.add(_cabecalho(Icons.verified, AppColors.success, entregue ? 'Entregue' : 'Pedido confirmado',
+        filhos.add(_cabecalho(Icons.verified, context.tema.sucesso, entregue ? 'Entregue' : 'Pedido confirmado',
             entregue
                 ? null
                 : p.isDemo
@@ -743,7 +744,7 @@ class _PrescricaoEstadoCorpoState extends State<PrescricaoEstadoCorpo> {
         if ((p.codigoLevantamento ?? '').isNotEmpty) {
           filhos.add(_cartao(
             child: Row(children: [
-              const Icon(Icons.qr_code_2, color: AppColors.primary),
+              Icon(Icons.qr_code_2, color: context.tema.marcaTexto),
               const SizedBox(width: 10),
               Expanded(child: Text('Código de levantamento na farmácia: ${p.codigoLevantamento}')),
             ]),

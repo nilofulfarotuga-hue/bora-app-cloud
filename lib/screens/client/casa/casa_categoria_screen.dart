@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../../config/app_colors.dart';
+import '../../../config/bora_tema.dart';
 import '../../../config/app_spacing.dart';
 import '../../../l10n/tr.dart';
 import '../../../models/casa_models.dart';
@@ -85,16 +85,16 @@ class _CasaCategoriaScreenState extends State<CasaCategoriaScreen> {
           children: [
             Text(
               'Do que precisas em casa?'.tr,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.w800,
-                color: AppColors.textPrimary,
+                color: context.tema.texto,
               ),
             ),
             const SizedBox(height: Spacing.xs),
             Text(
               'Escolhe o trabalho. Nos de preço fixo vês já o valor; nos outros pedes orçamento grátis e escolhes o profissional.'.tr,
-              style: const TextStyle(color: AppColors.textSecondary),
+              style: TextStyle(color: context.tema.textoSecundario),
             ),
             const SizedBox(height: Spacing.lg),
             _BotaoMeusPedidos(
@@ -108,7 +108,7 @@ class _CasaCategoriaScreenState extends State<CasaCategoriaScreen> {
                 child: Text(
                   'Ainda não há trabalhos disponíveis. Volta daqui a pouco.'.tr,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(color: AppColors.textSecondary),
+                  style: TextStyle(color: context.tema.textoSecundario),
                 ),
               ),
             for (final o in oficios) ...[
@@ -129,7 +129,7 @@ class _CasaCategoriaScreenState extends State<CasaCategoriaScreen> {
     }
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: BoraScreenAppBar(title: 'Casa e manutenção'.tr),
       body: corpo,
     );
@@ -147,22 +147,22 @@ class _Brevemente extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.home_repair_service_outlined,
-                size: 64, color: AppColors.primary),
+            Icon(Icons.home_repair_service_outlined,
+                size: 64, color: context.tema.marcaTexto),
             const SizedBox(height: Spacing.lg),
             Text(
               'Brevemente'.tr,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 22,
                 fontWeight: FontWeight.w800,
-                color: AppColors.textPrimary,
+                color: context.tema.texto,
               ),
             ),
             const SizedBox(height: Spacing.sm),
             Text(
               'Montagem de móveis, pequenas reparações, jardim e mais — feitos por profissionais da tua zona. Estamos quase a abrir.'.tr,
               textAlign: TextAlign.center,
-              style: const TextStyle(color: AppColors.textSecondary),
+              style: TextStyle(color: context.tema.textoSecundario),
             ),
           ],
         ),
@@ -185,14 +185,14 @@ class _BotaoMeusPedidos extends StatelessWidget {
           horizontal: Spacing.lg, vertical: Spacing.md),
       child: Row(
         children: [
-          const Icon(Icons.list_alt_outlined, color: AppColors.primary),
+          Icon(Icons.list_alt_outlined, color: context.tema.marcaTexto),
           const SizedBox(width: Spacing.md),
           Expanded(
             child: Text(
               'Os meus pedidos'.tr,
-              style: const TextStyle(
+              style: TextStyle(
                 fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary,
+                color: context.tema.texto,
               ),
             ),
           ),
@@ -201,19 +201,19 @@ class _BotaoMeusPedidos extends StatelessWidget {
               padding:
                   const EdgeInsets.symmetric(horizontal: Spacing.sm, vertical: 2),
               decoration: BoxDecoration(
-                color: AppColors.primary,
+                color: context.tema.marca,
                 borderRadius: BorderRadius.circular(Radii.pill),
               ),
               child: Text(
                 '$ativos',
-                style: const TextStyle(
-                  color: Colors.white,
+                style: TextStyle(
+                  color: context.tema.sobreMarca,
                   fontWeight: FontWeight.w700,
                   fontSize: 12,
                 ),
               ),
             ),
-          const Icon(Icons.chevron_right, color: AppColors.textSubtle),
+          Icon(Icons.chevron_right, color: context.tema.textoSuave),
         ],
       ),
     );
@@ -246,7 +246,7 @@ class _CartaoOficio extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           InkWell(
-            borderRadius: BorderRadius.circular(Radii.lg),
+            borderRadius: BorderRadius.circular(context.tema.raioLg),
             onTap: onAlternar,
             child: Padding(
               padding: const EdgeInsets.all(Spacing.lg),
@@ -256,11 +256,11 @@ class _CartaoOficio extends StatelessWidget {
                     width: 44,
                     height: 44,
                     decoration: BoxDecoration(
-                      color: AppColors.primaryWash,
-                      borderRadius: BorderRadius.circular(Radii.md),
+                      color: context.tema.marcaLavada,
+                      borderRadius: BorderRadius.circular(context.tema.raioMd),
                     ),
                     child: Icon(casaIconeOficio(oficio.codigo),
-                        color: AppColors.primary),
+                        color: context.tema.marcaTexto),
                   ),
                   const SizedBox(width: Spacing.md),
                   Expanded(
@@ -271,23 +271,23 @@ class _CartaoOficio extends StatelessWidget {
                         // levam .tr — não são texto da app.
                         Text(
                           oficio.nome,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontWeight: FontWeight.w700,
                             fontSize: 15,
-                            color: AppColors.textPrimary,
+                            color: context.tema.texto,
                           ),
                         ),
                         if (oficio.descricao.isNotEmpty)
                           Text(
                             oficio.descricao,
-                            style: const TextStyle(
-                                color: AppColors.textSecondary, fontSize: 12),
+                            style: TextStyle(
+                                color: context.tema.textoSecundario, fontSize: 12),
                           ),
                       ],
                     ),
                   ),
                   Icon(aberto ? Icons.expand_less : Icons.expand_more,
-                      color: AppColors.textSubtle),
+                      color: context.tema.textoSuave),
                 ],
               ),
             ),
@@ -334,22 +334,22 @@ class _LinhaServico extends StatelessWidget {
                 children: [
                   Text(
                     servico.nome,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.w600,
-                      color: AppColors.textPrimary,
+                      color: context.tema.texto,
                     ),
                   ),
                   if (servico.descricao.isNotEmpty)
                     Text(
                       servico.descricao,
-                      style: const TextStyle(
-                          color: AppColors.textSecondary, fontSize: 12),
+                      style: TextStyle(
+                          color: context.tema.textoSecundario, fontSize: 12),
                     ),
                   const SizedBox(height: 4),
                   Text(
                     casaTextoPreco(servico, quoteMaxPros: quoteMaxPros),
                     style: TextStyle(
-                      color: orc ? AppColors.textPrimary : AppColors.primary,
+                      color: orc ? context.tema.texto : context.tema.marcaTexto,
                       fontWeight: FontWeight.w700,
                       fontSize: 13,
                     ),
@@ -357,7 +357,7 @@ class _LinhaServico extends StatelessWidget {
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right, color: AppColors.textSubtle),
+            Icon(Icons.chevron_right, color: context.tema.textoSuave),
           ],
         ),
       ),

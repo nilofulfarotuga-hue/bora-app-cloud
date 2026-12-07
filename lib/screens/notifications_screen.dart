@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../config/app_colors.dart';
 import '../config/app_spacing.dart';
+import '../config/bora_tema.dart';
 import '../models/order_model.dart';
 import '../services/assistant_service.dart';
 import '../services/in_app_notifications_service.dart';
@@ -185,7 +185,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   Widget build(BuildContext context) {
     final unreadCount = _items.where((n) => n['read_at'] == null).length;
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: BoraScreenAppBar(
         title: 'Notificações'.tr,
         actions: [
@@ -193,7 +193,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             TextButton(
               onPressed: _markAll,
               child: Text('Marcar todas'.tr,
-                  style: const TextStyle(color: Colors.white)),
+                  style: TextStyle(color: context.tema.sobreBarraTopo)),
             ),
         ],
       ),
@@ -217,7 +217,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                       const SizedBox(height: 80),
                       Center(
                           child: Text('Sem notificações.'.tr,
-                              style: const TextStyle(color: AppColors.textSecondary))),
+                              style: TextStyle(color: context.tema.textoSecundario))),
                     ],
                   )
                 : ListView.builder(
@@ -231,29 +231,29 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                             horizontal: Spacing.md, vertical: Spacing.xs),
                         decoration: BoxDecoration(
                           color: unread
-                              ? AppColors.primaryLight
-                              : AppColors.surface,
-                          borderRadius: BorderRadius.circular(Radii.lg),
-                          boxShadow: AppColors.shadowCard,
+                              ? context.tema.marcaSuave
+                              : context.tema.superficie,
+                          borderRadius: BorderRadius.circular(context.tema.raioLg),
+                          boxShadow: context.tema.sombraCartao,
                         ),
                         child: ListTile(
                           leading: Icon(_iconFor(n['kind'] as String? ?? ''),
-                              color: AppColors.primary),
+                              color: context.tema.marcaTexto),
                           title: Text(n['title'] as String? ?? '',
                               style: TextStyle(
-                                  color: AppColors.textPrimary,
+                                  color: context.tema.texto,
                                   fontWeight: unread
                                       ? FontWeight.bold
                                       : FontWeight.normal)),
                           subtitle: Text(n['body'] as String? ?? '',
-                              style: const TextStyle(
-                                  color: AppColors.textSecondary)),
+                              style: TextStyle(
+                                  color: context.tema.textoSecundario)),
                           trailing: unread
                               ? Container(
                                   width: 10,
                                   height: 10,
-                                  decoration: const BoxDecoration(
-                                      color: AppColors.error,
+                                  decoration: BoxDecoration(
+                                      color: context.tema.erro,
                                       shape: BoxShape.circle))
                               : null,
                           onTap: () => _open(n),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../config/app_colors.dart';
 import '../../config/app_spacing.dart';
+import '../../config/bora_tema.dart';
 import '../../l10n/tr.dart';
 import '../../models/casa_models.dart';
 import '../../utils/hora_lisboa.dart';
@@ -123,7 +124,7 @@ class CasaGanhoGrande extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(legenda ?? 'Ganhas'.tr,
-            style: const TextStyle(color: AppColors.textSecondary, fontSize: 12.5)),
+            style: TextStyle(color: context.tema.textoSecundario, fontSize: 12.5)),
         Text(
           casaEuro(cents),
           key: const Key('casa_ganho_grande'),
@@ -158,11 +159,11 @@ class CasaFotosFila extends StatelessWidget {
     if (paths.isEmpty) return const SizedBox.shrink();
     if (urlDe == null) {
       return Row(children: [
-        const Icon(Icons.photo_library_outlined,
-            size: 18, color: AppColors.textSecondary),
+        Icon(Icons.photo_library_outlined,
+            size: 18, color: context.tema.textoSecundario),
         const SizedBox(width: Spacing.xs),
         Text('{0} fotos'.trArgs([paths.length]),
-            style: const TextStyle(color: AppColors.textSecondary)),
+            style: TextStyle(color: context.tema.textoSecundario)),
       ]);
     }
     return SizedBox(
@@ -221,10 +222,10 @@ class _MiniaturaState extends State<_Miniatura> {
       width: widget.tamanho,
       height: widget.tamanho,
       decoration: BoxDecoration(
-        color: AppColors.surface2,
-        borderRadius: BorderRadius.circular(Radii.md),
+        color: context.tema.superficie2,
+        borderRadius: BorderRadius.circular(context.tema.raioMd),
       ),
-      child: const Icon(Icons.image_outlined, color: AppColors.textSubtle),
+      child: Icon(Icons.image_outlined, color: context.tema.textoSuave),
     );
     return FutureBuilder<String?>(
       future: _url,
@@ -234,7 +235,7 @@ class _MiniaturaState extends State<_Miniatura> {
         return GestureDetector(
           onTap: () => _abrir(url),
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(Radii.md),
+            borderRadius: BorderRadius.circular(context.tema.raioMd),
             child: Image.network(
               url,
               width: widget.tamanho,
@@ -268,10 +269,10 @@ class CasaCaixa extends StatelessWidget {
       margin: margem,
       padding: const EdgeInsets.all(Spacing.md),
       decoration: BoxDecoration(
-        color: destaque ? AppColors.primaryWash : AppColors.surface,
-        borderRadius: BorderRadius.circular(Radii.lg),
+        color: destaque ? context.tema.marcaLavada : context.tema.superficie,
+        borderRadius: BorderRadius.circular(context.tema.raioLg),
         border: Border.all(
-            color: destaque ? AppColors.primary : AppColors.divider,
+            color: destaque ? context.tema.marca : context.tema.divisor,
             width: destaque ? 1.5 : 1),
       ),
       child: child,
@@ -288,10 +289,10 @@ class CasaSeccao extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(top: Spacing.md, bottom: Spacing.sm),
         child: Text(texto,
-            style: const TextStyle(
+            style: TextStyle(
                 fontWeight: FontWeight.w800,
                 fontSize: 16,
-                color: AppColors.textPrimary)),
+                color: context.tema.texto)),
       );
 }
 
@@ -308,9 +309,9 @@ class CasaAvisoSemHorarios extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: Spacing.md),
         padding: const EdgeInsets.all(Spacing.md),
         decoration: BoxDecoration(
-          color: AppColors.warning.withValues(alpha: 0.08),
-          borderRadius: BorderRadius.circular(Radii.lg),
-          border: Border.all(color: AppColors.warning.withValues(alpha: 0.4)),
+          color: context.tema.aviso.withValues(alpha: 0.08),
+          borderRadius: BorderRadius.circular(context.tema.raioLg),
+          border: Border.all(color: context.tema.aviso.withValues(alpha: 0.4)),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -318,12 +319,12 @@ class CasaAvisoSemHorarios extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(Icons.event_busy, color: AppColors.warning),
+                Icon(Icons.event_busy, color: context.tema.aviso),
                 const SizedBox(width: Spacing.md),
                 Expanded(
                   child: Text(
                     'Sem horários não recebes trabalhos. Define os teus horários.'.tr,
-                    style: const TextStyle(color: AppColors.textPrimary),
+                    style: TextStyle(color: context.tema.texto),
                   ),
                 ),
               ],
@@ -338,7 +339,7 @@ class CasaAvisoSemHorarios extends StatelessWidget {
                 label: Text('Definir horários'.tr),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: AppColors.primaryDark,
-                  side: const BorderSide(color: AppColors.primary),
+                  side: BorderSide(color: context.tema.marca),
                 ),
               ),
             ),

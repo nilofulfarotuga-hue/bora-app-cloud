@@ -8,6 +8,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:table_calendar/table_calendar.dart';
 
 import '../../../config/app_colors.dart';
+import '../../../config/bora_tema.dart';
 import '../../../config/app_spacing.dart';
 import '../../../models/staff_member_model.dart';
 import '../../../stores/partner_appointments_store.dart';
@@ -48,8 +49,8 @@ class _PartnerManageStaffScreenState extends State<PartnerManageStaffScreen> {
     final saved = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(context.tema.raioXl)),
       ),
       builder: (_) => _StaffForm(existing: existing),
     );
@@ -78,7 +79,7 @@ class _PartnerManageStaffScreenState extends State<PartnerManageStaffScreen> {
             child: const Text('Cancelar'),
           ),
           TextButton(
-            style: TextButton.styleFrom(foregroundColor: AppColors.error),
+            style: TextButton.styleFrom(foregroundColor: context.tema.erro),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Desactivar'),
           ),
@@ -91,14 +92,14 @@ class _PartnerManageStaffScreenState extends State<PartnerManageStaffScreen> {
       if (!mounted) return;
       messenger.showSnackBar(SnackBar(
         content: Text('$term desactivado.'),
-        backgroundColor: AppColors.success,
+        backgroundColor: context.tema.sucesso,
       ));
       _refresh();
     } catch (e) {
       if (!mounted) return;
       messenger.showSnackBar(SnackBar(
         content: Text(e.toString().replaceFirst('Exception: ', '')),
-        backgroundColor: AppColors.error,
+        backgroundColor: context.tema.erro,
       ));
     }
   }
@@ -107,12 +108,12 @@ class _PartnerManageStaffScreenState extends State<PartnerManageStaffScreen> {
   Widget build(BuildContext context) {
     final category = context.watch<PartnerAppointmentsStore>().provider?.category;
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: BoraScreenAppBar(title: StaffTerminology.plural(category)),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _openForm(),
-        backgroundColor: AppColors.accent,
-        foregroundColor: Colors.white,
+        backgroundColor: context.tema.destaque,
+        foregroundColor: context.tema.sobreDestaque,
         icon: const Icon(Icons.add),
         label: Text('Novo ${StaffTerminology.singular(category).toLowerCase()}'),
       ),
@@ -154,8 +155,8 @@ class _PartnerManageStaffScreenState extends State<PartnerManageStaffScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.error_outline,
-                  size: 48, color: AppColors.error),
+              Icon(Icons.error_outline,
+                  size: 48, color: context.tema.erro),
               const SizedBox(height: 12),
               Text(e.replaceFirst('Exception: ', ''),
                   textAlign: TextAlign.center),
@@ -178,7 +179,7 @@ class _PartnerManageStaffScreenState extends State<PartnerManageStaffScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.people_alt_outlined, size: 64, color: Colors.grey),
+            Icon(Icons.people_alt_outlined, size: 64, color: context.tema.pedra500),
             const SizedBox(height: 16),
             Text(
               'Sem $pluralLower',
@@ -188,7 +189,7 @@ class _PartnerManageStaffScreenState extends State<PartnerManageStaffScreen> {
             Text(
               'Adiciona o primeiro $singularLower no botão "Novo $singularLower".',
               textAlign: TextAlign.center,
-              style: const TextStyle(color: AppColors.textSecondary),
+              style: TextStyle(color: context.tema.textoSecundario),
             ),
           ],
         ),
@@ -216,9 +217,9 @@ class _StaffTile extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: Spacing.md),
       decoration: BoxDecoration(
-        color: AppColors.card,
-        borderRadius: BorderRadius.circular(Radii.lg),
-        boxShadow: AppColors.shadowCard,
+        color: context.tema.superficie,
+        borderRadius: BorderRadius.circular(context.tema.raioLg),
+        boxShadow: context.tema.sombraCartao,
       ),
       child: Padding(
         padding: const EdgeInsets.all(Spacing.lg),
@@ -233,7 +234,7 @@ class _StaffTile extends StatelessWidget {
                       hasPhoto ? NetworkImage(staff.photoUrl!) : null,
                   child: hasPhoto
                       ? null
-                      : const Icon(Icons.person, color: AppColors.primary),
+                      : Icon(Icons.person, color: context.tema.marcaTexto),
                 ),
                 const SizedBox(width: Spacing.md),
                 Expanded(
@@ -242,19 +243,19 @@ class _StaffTile extends StatelessWidget {
                     children: [
                       Text(
                         staff.name,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontWeight: FontWeight.w700,
                           fontSize: 15,
-                          color: AppColors.textPrimary,
+                          color: context.tema.texto,
                         ),
                       ),
                       if (staff.specialties.isNotEmpty) ...[
                         const SizedBox(height: 4),
                         Text(
                           staff.specialties.join(' · '),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 13,
-                            color: AppColors.textSecondary,
+                            color: context.tema.textoSecundario,
                           ),
                         ),
                       ],
@@ -267,8 +268,8 @@ class _StaffTile extends StatelessWidget {
                   onPressed: onEdit,
                 ),
                 IconButton(
-                  icon: const Icon(Icons.delete_outline,
-                      color: AppColors.error),
+                  icon: Icon(Icons.delete_outline,
+                      color: context.tema.erro),
                   tooltip: 'Desactivar',
                   onPressed: onDeactivate,
                 ),
@@ -416,7 +417,7 @@ class _StaffFormState extends State<_StaffForm> {
       });
       messenger.showSnackBar(SnackBar(
         content: Text('Erro ao enviar foto: $e'),
-        backgroundColor: AppColors.error,
+        backgroundColor: context.tema.erro,
       ));
     }
   }
@@ -465,7 +466,7 @@ class _StaffFormState extends State<_StaffForm> {
       if (!mounted) return;
       messenger.showSnackBar(SnackBar(
         content: Text(e.toString().replaceFirst('Exception: ', '')),
-        backgroundColor: AppColors.error,
+        backgroundColor: context.tema.erro,
       ));
       setState(() => _saving = false);
     }
@@ -492,10 +493,10 @@ class _StaffFormState extends State<_StaffForm> {
         children: [
           Text(
             isEdit ? 'Editar ${term.toLowerCase()}' : 'Novo ${term.toLowerCase()}',
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w800,
-              color: AppColors.textPrimary,
+              color: context.tema.texto,
             ),
           ),
           const SizedBox(height: Spacing.lg),
@@ -515,8 +516,8 @@ class _StaffFormState extends State<_StaffForm> {
                     child: _uploadingPhoto
                         ? const CircularProgressIndicator()
                         : (!hasLocalPhoto && !hasNetworkPhoto
-                            ? const Icon(Icons.person,
-                                size: 40, color: AppColors.primary)
+                            ? Icon(Icons.person,
+                                size: 40, color: context.tema.marcaTexto)
                             : null),
                   ),
                   Positioned(
@@ -524,8 +525,8 @@ class _StaffFormState extends State<_StaffForm> {
                     bottom: 0,
                     child: Container(
                       padding: const EdgeInsets.all(6),
-                      decoration: const BoxDecoration(
-                        color: AppColors.accent,
+                      decoration: BoxDecoration(
+                        color: context.tema.nota,
                         shape: BoxShape.circle,
                       ),
                       child: const Icon(Icons.camera_alt,
@@ -663,15 +664,15 @@ class _StaffAvailabilityScreenState extends State<_StaffAvailabilityScreen>
             endTime: _fmt(cfg.end, const TimeOfDay(hour: 18, minute: 0)),
           );
       if (!mounted) return;
-      messenger.showSnackBar(const SnackBar(
-        content: Text('Disponibilidade guardada.'),
-        backgroundColor: AppColors.success,
+      messenger.showSnackBar(SnackBar(
+        content: const Text('Disponibilidade guardada.'),
+        backgroundColor: context.tema.sucesso,
       ));
     } catch (e) {
       if (!mounted) return;
       messenger.showSnackBar(SnackBar(
         content: Text(e.toString().replaceFirst('Exception: ', '')),
-        backgroundColor: AppColors.error,
+        backgroundColor: context.tema.erro,
       ));
     } finally {
       if (mounted) setState(() => _savingDays.remove(dow));
@@ -696,17 +697,17 @@ class _StaffAvailabilityScreenState extends State<_StaffAvailabilityScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: BoraScreenAppBar(title: widget.staff.name),
       body: Column(
         children: [
           Material(
-            color: AppColors.card,
+            color: context.tema.superficie,
             child: TabBar(
               controller: _tab,
-              labelColor: AppColors.primary,
-              unselectedLabelColor: AppColors.textSecondary,
-              indicatorColor: AppColors.primary,
+              labelColor: context.tema.marcaTexto,
+              unselectedLabelColor: context.tema.textoSecundario,
+              indicatorColor: context.tema.marca,
               tabs: const [
                 Tab(text: 'Padrão semanal'),
                 Tab(text: 'Calendário do mês'),
@@ -762,9 +763,9 @@ class _StaffAvailabilityScreenState extends State<_StaffAvailabilityScreen>
     return Container(
       margin: const EdgeInsets.only(bottom: Spacing.md),
       decoration: BoxDecoration(
-        color: AppColors.card,
-        borderRadius: BorderRadius.circular(Radii.lg),
-        boxShadow: AppColors.shadowCard,
+        color: context.tema.superficie,
+        borderRadius: BorderRadius.circular(context.tema.raioLg),
+        boxShadow: context.tema.sombraCartao,
       ),
       child: Padding(
         padding: const EdgeInsets.all(Spacing.lg),
@@ -776,16 +777,16 @@ class _StaffAvailabilityScreenState extends State<_StaffAvailabilityScreen>
                 Expanded(
                   child: Text(
                     _dayNames[dow],
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.w700,
                       fontSize: 15,
-                      color: AppColors.textPrimary,
+                      color: context.tema.texto,
                     ),
                   ),
                 ),
                 Switch(
                   value: cfg.isWorking,
-                  activeThumbColor: AppColors.primary,
+                  activeThumbColor: context.tema.marca,
                   onChanged: (v) => setState(
                     () => _config[dow] = cfg.copyWith(isWorking: v),
                   ),
@@ -967,7 +968,7 @@ class _StaffMonthCalendarState extends State<_StaffMonthCalendar> {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(msg),
-      backgroundColor: error ? AppColors.error : AppColors.success,
+      backgroundColor: error ? context.tema.erro : context.tema.sucesso,
     ));
   }
 
@@ -998,8 +999,8 @@ class _StaffMonthCalendarState extends State<_StaffMonthCalendar> {
     final ex = _exceptions[_ymd(day)];
     final action = await showModalBottomSheet<String>(
       context: context,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(context.tema.raioXl)),
       ),
       builder: (ctx) => SafeArea(
         child: Column(
@@ -1011,34 +1012,34 @@ class _StaffMonthCalendarState extends State<_StaffMonthCalendar> {
                   Spacing.lg, Spacing.lg, Spacing.lg, Spacing.xs),
               child: Text(
                 '${day.day} de ${_monthsPt[day.month - 1]}',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 17,
                   fontWeight: FontWeight.w800,
-                  color: AppColors.textPrimary,
+                  color: context.tema.texto,
                 ),
               ),
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(Spacing.lg, 0, Spacing.lg, Spacing.sm),
               child: Text(_statusLabel(day, ex),
-                  style: const TextStyle(
-                      fontSize: 13, color: AppColors.textSecondary)),
+                  style: TextStyle(
+                      fontSize: 13, color: context.tema.textoSecundario)),
             ),
             const Divider(height: 1),
             ListTile(
-              leading: const Icon(Icons.event_available, color: AppColors.primary),
+              leading: Icon(Icons.event_available, color: context.tema.marcaTexto),
               title: const Text('Seguir o padrão semanal'),
               subtitle: const Text('Remove qualquer exceção deste dia'),
               onTap: () => Navigator.pop(ctx, 'pattern'),
             ),
             ListTile(
-              leading: const Icon(Icons.block, color: AppColors.error),
+              leading: Icon(Icons.block, color: context.tema.erro),
               title: const Text('Marcar como folga / indisponível'),
               subtitle: const Text('Sem horários disponíveis neste dia'),
               onTap: () => Navigator.pop(ctx, 'off'),
             ),
             ListTile(
-              leading: const Icon(Icons.schedule, color: AppColors.accent),
+              leading: Icon(Icons.schedule, color: context.tema.nota),
               title: const Text('Horário diferente neste dia'),
               subtitle: const Text('Define início e fim só para esta data'),
               onTap: () => Navigator.pop(ctx, 'custom'),
@@ -1155,9 +1156,9 @@ class _StaffMonthCalendarState extends State<_StaffMonthCalendar> {
       children: [
         Container(
           decoration: BoxDecoration(
-            color: AppColors.card,
-            borderRadius: BorderRadius.circular(Radii.lg),
-            boxShadow: AppColors.shadowCard,
+            color: context.tema.superficie,
+            borderRadius: BorderRadius.circular(context.tema.raioLg),
+            boxShadow: context.tema.sombraCartao,
           ),
           padding: const EdgeInsets.symmetric(
               horizontal: Spacing.sm, vertical: Spacing.md),
@@ -1178,15 +1179,15 @@ class _StaffMonthCalendarState extends State<_StaffMonthCalendar> {
               formatButtonVisible: false,
               titleTextFormatter: (date, _) =>
                   '${_monthsPt[date.month - 1]} ${date.year}',
-              titleTextStyle: const TextStyle(
+              titleTextStyle: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w800,
-                color: AppColors.textPrimary,
+                color: context.tema.texto,
               ),
               leftChevronIcon:
-                  const Icon(Icons.chevron_left, color: AppColors.textPrimary),
+                  Icon(Icons.chevron_left, color: context.tema.texto),
               rightChevronIcon:
-                  const Icon(Icons.chevron_right, color: AppColors.textPrimary),
+                  Icon(Icons.chevron_right, color: context.tema.texto),
             ),
             onPageChanged: (focused) {
               _focused = focused;
@@ -1203,10 +1204,10 @@ class _StaffMonthCalendarState extends State<_StaffMonthCalendar> {
               dowBuilder: (context, day) => Center(
                 child: Text(
                   _dowShortPt[day.weekday - 1],
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.textSubtle,
+                    color: context.tema.textoSuave,
                   ),
                 ),
               ),
@@ -1234,21 +1235,21 @@ class _StaffMonthCalendarState extends State<_StaffMonthCalendar> {
       {bool isToday = false, bool isSelected = false, bool isOutside = false}) {
     final mark = isOutside ? _DayMark.none : _markFor(day);
     final dotColor = switch (mark) {
-      _DayMark.dayOff => AppColors.error,
-      _DayMark.custom => AppColors.accent,
-      _DayMark.pattern => AppColors.primary,
+      _DayMark.dayOff => context.tema.erro,
+      _DayMark.custom => context.tema.nota,
+      _DayMark.pattern => context.tema.marca,
       _DayMark.none => Colors.transparent,
     };
     final dot = isSelected
-        ? (mark == _DayMark.none ? Colors.transparent : Colors.white)
+        ? (mark == _DayMark.none ? Colors.transparent : context.tema.sobreMarca)
         : dotColor;
     return Container(
       margin: const EdgeInsets.all(4),
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         color: isSelected
-            ? AppColors.primary
-            : (isToday ? AppColors.primaryLight : null),
+            ? context.tema.marca
+            : (isToday ? context.tema.marcaSuave : null),
       ),
       alignment: Alignment.center,
       child: Column(
@@ -1261,8 +1262,8 @@ class _StaffMonthCalendarState extends State<_StaffMonthCalendar> {
               fontWeight:
                   (isToday || isSelected) ? FontWeight.w800 : FontWeight.w500,
               color: isSelected
-                  ? Colors.white
-                  : (isOutside ? AppColors.textSubtle : AppColors.textPrimary),
+                  ? context.tema.sobreMarca
+                  : (isOutside ? context.tema.textoSuave : context.tema.texto),
             ),
           ),
           const SizedBox(height: 2),
@@ -1280,22 +1281,22 @@ class _StaffMonthCalendarState extends State<_StaffMonthCalendar> {
     return Container(
       padding: const EdgeInsets.all(Spacing.md),
       decoration: BoxDecoration(
-        color: AppColors.card,
-        borderRadius: BorderRadius.circular(Radii.lg),
-        boxShadow: AppColors.shadowCard,
+        color: context.tema.superficie,
+        borderRadius: BorderRadius.circular(context.tema.raioLg),
+        boxShadow: context.tema.sombraCartao,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Legenda',
+          Text('Legenda',
               style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary)),
+                  color: context.tema.texto)),
           const SizedBox(height: Spacing.sm),
-          _legendRow(AppColors.primary, 'Trabalha (segue o padrão semanal)'),
-          _legendRow(AppColors.accent, 'Horário diferente neste dia'),
-          _legendRow(AppColors.error, 'Folga / indisponível'),
+          _legendRow(context.tema.marca, 'Trabalha (segue o padrão semanal)'),
+          _legendRow(context.tema.nota, 'Horário diferente neste dia'),
+          _legendRow(context.tema.erro, 'Folga / indisponível'),
         ],
       ),
     );
@@ -1314,8 +1315,8 @@ class _StaffMonthCalendarState extends State<_StaffMonthCalendar> {
           const SizedBox(width: Spacing.sm),
           Expanded(
             child: Text(label,
-                style: const TextStyle(
-                    fontSize: 13, color: AppColors.textSecondary)),
+                style: TextStyle(
+                    fontSize: 13, color: context.tema.textoSecundario)),
           ),
         ],
       ),
@@ -1326,14 +1327,14 @@ class _StaffMonthCalendarState extends State<_StaffMonthCalendar> {
     return Container(
       padding: const EdgeInsets.all(Spacing.md),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(Radii.md),
+        color: context.tema.superficie,
+        borderRadius: BorderRadius.circular(context.tema.raioMd),
       ),
-      child: const Row(
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.info_outline, size: 18, color: AppColors.info),
-          SizedBox(width: Spacing.sm),
+          Icon(Icons.info_outline, size: 18, color: context.tema.info),
+          const SizedBox(width: Spacing.sm),
           Expanded(
             child: Text(
               'Toca num dia para marcar folga, um horário diferente, ou voltar '
@@ -1342,7 +1343,7 @@ class _StaffMonthCalendarState extends State<_StaffMonthCalendar> {
               style: TextStyle(
                 fontSize: 13,
                 height: 1.4,
-                color: AppColors.textSecondary,
+                color: context.tema.textoSecundario,
               ),
             ),
           ),

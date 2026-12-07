@@ -8,7 +8,7 @@ library;
 
 import 'package:flutter/material.dart';
 
-import '../../config/app_colors.dart';
+import '../../config/bora_tema.dart';
 import '../../widgets/estafeta_documentos_em_falta.dart';
 import '../../widgets/prestador_documentos_em_falta.dart';
 
@@ -28,15 +28,15 @@ class DocumentosEmFaltaScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: AppBar(title: Text(_titulo)),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          const Text(
+          Text(
             'A equipa Bora pediu-te estes documentos. Envia cada um no botão '
             'ao lado; depois revemos e avisamos-te.',
-            style: TextStyle(fontSize: 15, color: AppColors.textSecondary),
+            style: TextStyle(fontSize: 15, color: context.tema.textoSecundario),
           ),
           const SizedBox(height: 12),
           switch (papel) {

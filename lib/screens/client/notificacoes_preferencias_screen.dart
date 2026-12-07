@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../config/app_colors.dart';
+import '../../config/bora_tema.dart';
 import '../../config/app_spacing.dart';
 import '../../l10n/tr.dart';
 import '../../models/preferencias_notificacoes.dart';
@@ -44,7 +44,7 @@ class _NotificacoesPreferenciasScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: BoraScreenAppBar(title: 'Notificações'.tr),
       body: ListenableBuilder(
         listenable: _store,
@@ -70,7 +70,7 @@ class _NotificacoesPreferenciasScreenState
         Text(
           'Escolhe os avisos que queres receber. Cada mudança fica guardada na hora.'
               .tr,
-          style: const TextStyle(fontSize: 14, color: AppColors.textSecondary),
+          style: TextStyle(fontSize: 14, color: context.tema.textoSecundario),
         ),
         const SizedBox(height: Spacing.md),
         if (_store.aviso != AvisoPreferenciasNotificacoes.nenhum) ...[
@@ -79,14 +79,14 @@ class _NotificacoesPreferenciasScreenState
         ],
         Container(
           decoration: BoxDecoration(
-            color: AppColors.card,
-            borderRadius: BorderRadius.circular(Radii.md),
-            boxShadow: AppColors.shadowSm,
+            color: context.tema.superficie,
+            borderRadius: BorderRadius.circular(context.tema.raioMd),
+            boxShadow: context.tema.sombraSm,
           ),
           child: Column(
             children: [
               for (var i = 0; i < categorias.length; i++) ...[
-                if (i > 0) const Divider(height: 1, color: AppColors.divider),
+                if (i > 0) Divider(height: 1, color: context.tema.divisor),
                 _linha(categorias[i]),
               ],
             ],
@@ -100,12 +100,12 @@ class _NotificacoesPreferenciasScreenState
     final (icone, titulo, descricao) = _textos(c);
     return SwitchListTile(
       key: Key('notif_pref_${c.chave}'),
-      secondary: Icon(icone, color: AppColors.primary),
+      secondary: Icon(icone, color: context.tema.marcaTexto),
       title: Text(titulo,
           style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
       subtitle: Text(descricao,
-          style: const TextStyle(fontSize: 13, color: AppColors.textSecondary)),
-      activeThumbColor: AppColors.primary,
+          style: TextStyle(fontSize: 13, color: context.tema.textoSecundario)),
+      activeThumbColor: context.tema.marca,
       value: _store.ligada(c),
       onChanged: c.sempreLigada || _store.aGravar
           ? null
@@ -165,18 +165,18 @@ class _Aviso extends StatelessWidget {
       key: const Key('notif_prefs_aviso'),
       padding: const EdgeInsets.all(Spacing.md),
       decoration: BoxDecoration(
-        color: AppColors.error.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(Radii.md),
-        border: Border.all(color: AppColors.error.withValues(alpha: 0.3)),
+        color: context.tema.erro.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(context.tema.raioMd),
+        border: Border.all(color: context.tema.erro.withValues(alpha: 0.3)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.error_outline, color: AppColors.error, size: 20),
+          Icon(Icons.error_outline, color: context.tema.erro, size: 20),
           const SizedBox(width: Spacing.sm),
           Expanded(
             child: Text(texto,
-                style: const TextStyle(fontSize: 14, color: AppColors.textPrimary)),
+                style: TextStyle(fontSize: 14, color: context.tema.texto)),
           ),
         ],
       ),

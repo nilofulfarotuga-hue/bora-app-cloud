@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../config/app_colors.dart';
+import '../../../config/bora_tema.dart';
 import '../../../widgets/bora/bora_screen_app_bar.dart';
 import 'partner_client_profiles_screen.dart';
 import 'partner_floor_plan_editor_screen.dart';
@@ -28,28 +28,28 @@ class PartnerReservationsHomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: BoraScreenAppBar(title: 'Reservas Pro'.tr),
       body: ListView(
         children: [
           Container(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
-            color: AppColors.surface,
+            color: context.tema.superficie,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   restaurantName,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w800,
-                    color: AppColors.textPrimary,
+                    color: context.tema.texto,
                   ),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   'Gestão de reservas, mesas e clientes.'.tr,
-                  style: TextStyle(color: AppColors.textSecondary),
+                  style: TextStyle(color: context.tema.textoSecundario),
                 ),
               ],
             ),
@@ -138,14 +138,14 @@ class _Tile extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListTile(
       leading: CircleAvatar(
-        backgroundColor: AppColors.primary.withValues(alpha: 0.1),
-        child: Icon(icon, color: AppColors.primary),
+        backgroundColor: context.tema.marca.withValues(alpha: 0.1),
+        child: Icon(icon, color: context.tema.marcaTexto),
       ),
       title: Text(
         title,
-        style: const TextStyle(
+        style: TextStyle(
           fontWeight: FontWeight.w700,
-          color: AppColors.textPrimary,
+          color: context.tema.texto,
         ),
       ),
       subtitle: Text(subtitle),

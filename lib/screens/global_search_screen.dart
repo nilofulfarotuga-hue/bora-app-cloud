@@ -5,8 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../config/app_colors.dart';
 import '../config/app_spacing.dart';
+import '../config/bora_tema.dart';
 import '../l10n/tr.dart';
 import '../models/restaurant_model.dart';
 import '../models/service_provider_model.dart';
@@ -227,7 +227,7 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       resizeToAvoidBottomInset: true,
       appBar: BoraScreenAppBar(title: 'Pesquisar'.tr),
       body: Column(
@@ -239,14 +239,14 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
               height: 52,
               padding: const EdgeInsets.symmetric(horizontal: Spacing.lg),
               decoration: BoxDecoration(
-                color: AppColors.surface2,
+                color: context.tema.superficie2,
                 borderRadius: BorderRadius.circular(Radii.pill),
-                border: Border.all(color: AppColors.divider),
+                border: Border.all(color: context.tema.divisor),
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.search,
-                      color: AppColors.textSecondary, size: 22),
+                  Icon(Icons.search,
+                      color: context.tema.textoSecundario, size: 22),
                   const SizedBox(width: Spacing.sm),
                   Expanded(
                     child: TextField(
@@ -507,8 +507,8 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
                 Expanded(
                   child: Text(
                     'Não foi possível pesquisar agora. Verifica a ligação.'.tr,
-                    style: const TextStyle(
-                        fontSize: 13, color: AppColors.textSecondary),
+                    style: TextStyle(
+                        fontSize: 13, color: context.tema.textoSecundario),
                   ),
                 ),
                 TextButton(
@@ -600,10 +600,10 @@ class _Cabecalho extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Text(
         texto,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 16,
           fontWeight: FontWeight.w800,
-          color: AppColors.textPrimary,
+          color: context.tema.texto,
         ),
       );
 }
@@ -620,12 +620,12 @@ class _Vazio extends StatelessWidget {
       padding: const EdgeInsets.all(Spacing.xxl),
       children: [
         Icon(Icons.search_off,
-            size: 56, color: AppColors.textSecondary.withValues(alpha: 0.4)),
+            size: 56, color: context.tema.textoSecundario.withValues(alpha: 0.4)),
         const SizedBox(height: Spacing.md),
         Text(
           texto,
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 14, color: AppColors.textSecondary),
+          style: TextStyle(fontSize: 14, color: context.tema.textoSecundario),
         ),
         if (acao != null) ...[
           const SizedBox(height: Spacing.md),
@@ -660,10 +660,10 @@ class _ProdutoLinha extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: Spacing.sm),
       child: Material(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(Radii.md),
+        color: context.tema.superficie,
+        borderRadius: BorderRadius.circular(context.tema.raioMd),
         child: InkWell(
-          borderRadius: BorderRadius.circular(Radii.md),
+          borderRadius: BorderRadius.circular(context.tema.raioMd),
           onTap: () {
             aoAbrir();
             abrirProduto(context, (produto['id'] ?? '').toString());
@@ -673,22 +673,22 @@ class _ProdutoLinha extends StatelessWidget {
             child: Row(
               children: [
                 ClipRRect(
-                  borderRadius: BorderRadius.circular(Radii.sm),
+                  borderRadius: BorderRadius.circular(context.tema.raioSm),
                   child: SizedBox(
                     width: 56,
                     height: 56,
                     child: foto.isEmpty
-                        ? const ColoredBox(
-                            color: AppColors.surface2,
+                        ? ColoredBox(
+                            color: context.tema.superficie2,
                             child: Icon(Icons.fastfood_outlined,
-                                color: AppColors.textSubtle),
+                                color: context.tema.textoSuave),
                           )
                         : CachedNetworkImage(
                             imageUrl: foto,
                             fit: BoxFit.cover,
                             memCacheWidth: 168,
                             errorWidget: (_, __, ___) =>
-                                const ColoredBox(color: AppColors.surface2),
+                                ColoredBox(color: context.tema.superficie2),
                           ),
                   ),
                 ),
@@ -706,8 +706,8 @@ class _ProdutoLinha extends StatelessWidget {
                       Text(lojaNome,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                              fontSize: 12, color: AppColors.textSecondary)),
+                          style: TextStyle(
+                              fontSize: 12, color: context.tema.textoSecundario)),
                       if (emBreve) ...[
                         const SizedBox(height: 4),
                         const ComingSoonChip(dense: true),
@@ -747,10 +747,10 @@ class _ServicoLinha extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: Spacing.sm),
       child: Material(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(Radii.md),
+        color: context.tema.superficie,
+        borderRadius: BorderRadius.circular(context.tema.raioMd),
         child: InkWell(
-          borderRadius: BorderRadius.circular(Radii.md),
+          borderRadius: BorderRadius.circular(context.tema.raioMd),
           onTap: () {
             aoAbrir();
             Navigator.push(
@@ -764,22 +764,22 @@ class _ServicoLinha extends StatelessWidget {
             child: Row(
               children: [
                 ClipRRect(
-                  borderRadius: BorderRadius.circular(Radii.sm),
+                  borderRadius: BorderRadius.circular(context.tema.raioSm),
                   child: SizedBox(
                     width: 56,
                     height: 56,
                     child: foto.isEmpty
-                        ? const ColoredBox(
-                            color: AppColors.surface2,
+                        ? ColoredBox(
+                            color: context.tema.superficie2,
                             child: Icon(Icons.content_cut,
-                                color: AppColors.textSubtle),
+                                color: context.tema.textoSuave),
                           )
                         : CachedNetworkImage(
                             imageUrl: foto,
                             fit: BoxFit.cover,
                             memCacheWidth: 168,
                             errorWidget: (_, __, ___) =>
-                                const ColoredBox(color: AppColors.surface2),
+                                ColoredBox(color: context.tema.superficie2),
                           ),
                   ),
                 ),
@@ -797,8 +797,8 @@ class _ServicoLinha extends StatelessWidget {
                       Text(tipo,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                              fontSize: 12, color: AppColors.textSecondary)),
+                          style: TextStyle(
+                              fontSize: 12, color: context.tema.textoSecundario)),
                       if (provider.comingSoon) ...[
                         const SizedBox(height: 4),
                         const ComingSoonChip(dense: true),
@@ -806,7 +806,7 @@ class _ServicoLinha extends StatelessWidget {
                     ],
                   ),
                 ),
-                const Icon(Icons.chevron_right, color: AppColors.textSubtle),
+                Icon(Icons.chevron_right, color: context.tema.textoSuave),
               ],
             ),
           ),

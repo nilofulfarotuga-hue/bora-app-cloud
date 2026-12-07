@@ -10,6 +10,7 @@
 import 'package:flutter/material.dart';
 
 import '../../config/app_colors.dart';
+import '../../config/bora_tema.dart';
 import '../../l10n/tr.dart';
 import '../../services/checkin_premios_service.dart';
 import '../../utils/checkin_regras.dart';
@@ -103,7 +104,7 @@ class _CheckinPremiosScreenState extends State<CheckinPremiosScreen> {
   Widget build(BuildContext context) {
     final e = _estado;
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: AppBar(title: Text('Os meus prémios'.tr)),
       body: _aCarregar
           ? const Center(child: CircularProgressIndicator())
@@ -176,7 +177,7 @@ class _CheckinPremiosScreenState extends State<CheckinPremiosScreen> {
 
   Widget _vazio(String t) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 24),
-        child: Text(t, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.textSecondary)),
+        child: Text(t, textAlign: TextAlign.center, style: TextStyle(color: context.tema.textoSecundario)),
       );
 }
 
@@ -224,7 +225,7 @@ class _ValeCartao extends StatelessWidget {
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
-        side: BorderSide(color: podeUsar ? AppColors.primary : const Color(0xFFE5E7EB)),
+        side: BorderSide(color: podeUsar ? context.tema.marca : context.tema.divisor),
       ),
       child: Padding(
         padding: const EdgeInsets.all(12),
@@ -235,7 +236,7 @@ class _ValeCartao extends StatelessWidget {
               height: 46,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: podeUsar ? const Color(0xFFDCFCE7) : const Color(0xFFF3F4F6),
+                color: podeUsar ? context.tema.marcaSuave : const Color(0xFFF3F4F6),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Text(
@@ -250,7 +251,7 @@ class _ValeCartao extends StatelessWidget {
                 children: [
                   Text(v.titulo.tr, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
                   const SizedBox(height: 2),
-                  Text(_subtitulo(), style: const TextStyle(fontSize: 12.5, color: AppColors.textSecondary, height: 1.3)),
+                  Text(_subtitulo(), style: TextStyle(fontSize: 12.5, color: context.tema.textoSecundario, height: 1.3)),
                 ],
               ),
             ),
@@ -259,7 +260,7 @@ class _ValeCartao extends StatelessWidget {
               FilledButton(
                 key: Key('btn_usar_${v.id}'),
                 onPressed: aUsar ? null : onUsar,
-                style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
+                style: FilledButton.styleFrom(backgroundColor: context.tema.acao),
                 child: Text(aUsar ? '…' : (v.ehServico ? 'Escolher'.tr : 'Usar'.tr)),
               ),
             ],
@@ -290,9 +291,9 @@ class _EscadaCartao extends StatelessWidget {
       key: const Key('premios_escada'),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: const Color(0xFFF0FDF4),
+        color: context.tema.marcaLavada,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.primary),
+        border: Border.all(color: context.tema.marca),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -322,7 +323,7 @@ class _EscadaCartao extends StatelessWidget {
                 FilledButton(
                   key: const Key('btn_escada_levantar_ecra'),
                   onPressed: aLevantar ? null : onLevantar,
-                  style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
+                  style: FilledButton.styleFrom(backgroundColor: context.tema.acao),
                   child: Text(aLevantar ? '…' : 'Levantar'.tr),
                 ),
               ],
@@ -368,16 +369,16 @@ class _DegrauLinha extends StatelessWidget {
             height: 34,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: guardado ? AppColors.primary : Colors.white,
+              color: guardado ? context.tema.marca : context.tema.superficie,
               borderRadius: BorderRadius.circular(9),
-              border: Border.all(color: guardado || p != null ? AppColors.primary : const Color(0xFFE5E7EB)),
+              border: Border.all(color: guardado || p != null ? context.tema.marca : context.tema.divisor),
             ),
             child: Text(
               '${marco.dia}',
               style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w800,
-                color: guardado ? Colors.white : AppColors.primaryDark,
+                color: guardado ? context.tema.sobreMarca : AppColors.primaryDark,
               ),
             ),
           ),
@@ -413,10 +414,10 @@ class _SugestaoCartao extends StatelessWidget {
       key: const Key('premios_sugestao'),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.tema.superficie,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.primary, width: 1.5),
-        boxShadow: AppColors.shadowCard,
+        border: Border.all(color: context.tema.marca, width: 1.5),
+        boxShadow: context.tema.sombraCartao,
       ),
       child: Row(
         children: [
@@ -430,12 +431,12 @@ class _SugestaoCartao extends StatelessWidget {
                     style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.primaryDark)),
                 const SizedBox(height: 2),
                 Text(marco.titulo.tr,
-                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.textPrimary)),
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: context.tema.texto)),
                 if (marco.lojaNome != null || valor.isNotEmpty)
                   Text(
                     [if (marco.lojaNome != null) marco.lojaNome!, if (valor.isNotEmpty) 'vale {0}'.trArgs([valor])]
                         .join(' · '),
-                    style: const TextStyle(fontSize: 12.5, color: AppColors.textSecondary),
+                    style: TextStyle(fontSize: 12.5, color: context.tema.textoSecundario),
                   ),
                 if (precisaPedido) ...[
                   const SizedBox(height: 4),

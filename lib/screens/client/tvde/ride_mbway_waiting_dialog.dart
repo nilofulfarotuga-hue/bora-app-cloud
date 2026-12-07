@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../../stores/tvde_store.dart';
 
+import '../../../config/bora_tema.dart';
 import '../../../l10n/tr.dart';
 import '../../../models/ride_kind.dart';
 
@@ -208,7 +209,7 @@ class _TvdeRideMbwayWaitingDialogState
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       title: Row(
         children: [
-          Icon(Icons.phone_iphone, color: Colors.red.shade700),
+          Icon(Icons.phone_iphone, color: context.tema.erroTexto),
           const SizedBox(width: 8),
           Expanded(child: Text('Aguarda confirmação MBWay'.tr)),
         ],

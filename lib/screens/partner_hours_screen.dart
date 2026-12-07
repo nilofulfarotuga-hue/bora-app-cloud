@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../config/app_colors.dart';
+import '../config/bora_tema.dart';
 import '../config/app_spacing.dart';
 import '../models/restaurant_model.dart';
 import '../stores/restaurant_store.dart';
@@ -194,7 +194,7 @@ class _PartnerHoursScreenState extends State<PartnerHoursScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: BoraScreenAppBar(title: 'Horários de funcionamento'.tr),
       body: SafeArea(
         child: ListView(
@@ -202,7 +202,7 @@ class _PartnerHoursScreenState extends State<PartnerHoursScreen> {
           children: [
             Text(
               'Define as horas de abertura e fecho. Os clientes só conseguem fazer pedidos dentro destas janelas.'.tr,
-              style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
+              style: TextStyle(color: context.tema.textoSecundario, fontSize: 13),
             ),
             const SizedBox(height: Spacing.lg),
             Align(
@@ -246,7 +246,7 @@ class _PartnerHoursScreenState extends State<PartnerHoursScreen> {
             const SizedBox(height: 4),
             Text(
               'Nestes dias a loja aparece fechada o dia todo. Fica guardado logo.'.tr,
-              style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
+              style: TextStyle(color: context.tema.textoSecundario, fontSize: 13),
             ),
             const SizedBox(height: Spacing.sm),
             if (!_diasCarregados)
@@ -326,9 +326,9 @@ class _DayRow extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.divider),
+        color: context.tema.superficie,
+        borderRadius: BorderRadius.circular(context.tema.raioMd),
+        border: Border.all(color: context.tema.divisor),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -342,10 +342,10 @@ class _DayRow extends StatelessWidget {
                   children: [
                     Text(
                       label,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary,
+                        color: context.tema.texto,
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -355,7 +355,7 @@ class _DayRow extends StatelessWidget {
                         fontSize: 12,
                         color: hours.closed
                             ? Colors.red.shade400
-                            : AppColors.textSecondary,
+                            : context.tema.textoSecundario,
                       ),
                     ),
                   ],
@@ -364,7 +364,7 @@ class _DayRow extends StatelessWidget {
               if (!hours.closed) ...[
                 _TimePill(value: hours.open, onTap: onTapOpen),
                 const SizedBox(width: 6),
-                const Text('–', style: TextStyle(color: AppColors.textSecondary)),
+                Text('–', style: TextStyle(color: context.tema.textoSecundario)),
                 const SizedBox(width: 6),
                 _TimePill(value: hours.close, onTap: onTapClose),
                 const SizedBox(width: 10),
@@ -372,7 +372,7 @@ class _DayRow extends StatelessWidget {
               Switch(
                 value: !hours.closed,
                 onChanged: (open) => onToggleClosed(!open),
-                activeColor: AppColors.primary,
+                activeColor: context.tema.acao,
               ),
             ],
           ),
@@ -394,19 +394,19 @@ class _TimePill extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: BorderRadius.circular(context.tema.raioSm),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
-          color: AppColors.primary.withValues(alpha: 0.08),
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: AppColors.primary.withValues(alpha: 0.25)),
+          color: context.tema.marca.withValues(alpha: 0.08),
+          borderRadius: BorderRadius.circular(context.tema.raioSm),
+          border: Border.all(color: context.tema.marca.withValues(alpha: 0.25)),
         ),
         child: Text(
           value,
-          style: const TextStyle(
+          style: TextStyle(
             fontWeight: FontWeight.w700,
-            color: AppColors.primary,
+            color: context.tema.marcaTexto,
           ),
         ),
       ),

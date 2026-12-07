@@ -22,6 +22,9 @@ DOMINANT = [
     r"BoraAccentButton", r"AppColors\.accent\b", r"AppColors\.accentDark\b",
     r"AppColors\.secondary\b", r"AppColors\.secondaryDark\b",
     r"Color\(0xFFF97316\)", r"Color\(0xFFFB923C\)", r"Color\(0xFFEA580C\)",
+    # Tokens do sistema visual v2 (nota-90 B0.1/B39): o destaque laranja lido
+    # por `context.tema` conta igual ao `AppColors.accent` (em v1 é o mesmo).
+    r"tema\.destaque\b", r"tema\.destaqueForte\b", r"tema\.destaque2\b",
 ]
 DOMINANT_RE = re.compile("|".join(DOMINANT))
 # Contextos SEMÂNTICOS (não contam): estado/aviso/marcador/mapa/gradient de tile.

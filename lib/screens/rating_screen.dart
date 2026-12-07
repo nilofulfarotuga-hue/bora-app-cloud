@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../config/app_colors.dart';
+import '../config/bora_tema.dart';
 import '../models/order_model.dart';
 import '../models/rating_model.dart';
 import '../services/convite_service.dart';
@@ -253,13 +253,14 @@ class _RatingScreenState extends State<RatingScreen> {
                 children: List.generate(5, (i) {
                   final filled = i < _stars;
                   return IconButton(
+                    tooltip: '{0} de 5 estrelas'.trArgs([i + 1]),
                     iconSize: 40,
                     onPressed: _submitting
                         ? null
                         : () => setState(() => _stars = i + 1),
                     icon: Icon(
                       filled ? Icons.star : Icons.star_border,
-                      color: AppColors.warning,
+                      color: context.tema.aviso,
                     ),
                   );
                 }),
@@ -348,7 +349,7 @@ class _RatingScreenState extends State<RatingScreen> {
                   style: const TextStyle(fontSize: 12),
                 ),
                 contentPadding: EdgeInsets.zero,
-                activeThumbColor: AppColors.primary,
+                activeThumbColor: context.tema.marca,
               ),
               const SizedBox(height: 12),
               BoraAccentButton(
@@ -398,7 +399,7 @@ class _FotoDoPrato extends StatelessWidget {
           Stack(
             children: [
               ClipRRect(
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(context.tema.raioMd),
                 child: Image.memory(bytes!,
                     height: 160, width: double.infinity, fit: BoxFit.cover),
               ),

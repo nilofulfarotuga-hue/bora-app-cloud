@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
-import '../../../config/app_colors.dart';
+import '../../../config/bora_tema.dart';
 import '../../../config/app_spacing.dart';
 import '../../../models/carwash_models.dart';
 import '../../../services/payment_service.dart';
@@ -259,12 +259,12 @@ class _MbwayWaitingDialogState extends State<_MbwayWaitingDialog> {
           Text(
             'Enviámos um pedido de {0} € para o teu MB WAY. Aprova-o para confirmar a lavagem.'.trArgs([(widget.amountCents / 100).toStringAsFixed(2)]),
             textAlign: TextAlign.center,
-            style: const TextStyle(color: AppColors.textSecondary, height: 1.4),
+            style: TextStyle(color: context.tema.textoSecundario, height: 1.4),
           ),
           const SizedBox(height: Spacing.md),
           Text('$_secondsLeft s',
-              style: const TextStyle(
-                  fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+              style: TextStyle(
+                  fontWeight: FontWeight.w700, color: context.tema.texto)),
         ],
       ),
     );

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../../../config/app_colors.dart';
+import '../../../config/bora_tema.dart';
 import '../../../config/app_spacing.dart';
 import '../../../l10n/tr.dart';
 import '../../../models/ride_kind.dart';
@@ -146,12 +146,12 @@ class _TvdeDescobrirCategoriaScreenState
               child: Container(
                 width: 96,
                 height: 96,
-                decoration: const BoxDecoration(
-                  color: AppColors.primaryLight,
+                decoration: BoxDecoration(
+                  color: context.tema.marcaSuave,
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(Icons.auto_awesome,
-                    size: 48, color: AppColors.primary),
+                child: Icon(Icons.auto_awesome,
+                    size: 48, color: context.tema.marcaTexto),
               ),
             ),
             const SizedBox(height: Spacing.xl),

@@ -10,6 +10,7 @@ import 'package:uuid/uuid.dart';
 import '../../../auth/auth_store.dart';
 import '../../../config/app_colors.dart';
 import '../../../config/app_spacing.dart';
+import '../../../config/bora_tema.dart';
 import '../../../config/maps_config.dart';
 import '../../../models/tvde_ride.dart';
 import '../../../services/atalhos_morada_service.dart';
@@ -674,7 +675,7 @@ class _TvdeRequestRideScreenState extends State<TvdeRequestRideScreen> {
     final result = await showModalBottomSheet<_TvdePayResult>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.surface,
+      backgroundColor: context.tema.superficie,
       // Protege o topo (notch). O FUNDO não vem daqui — `useSafeArea` aplica
       // `SafeArea(bottom: false)`; quem trata da barra do sistema é o
       // `padding.bottom` somado dentro de `_TvdePaymentSheet`.
@@ -711,7 +712,7 @@ class _TvdeRequestRideScreenState extends State<TvdeRequestRideScreen> {
     final quando = await showModalBottomSheet<DateTime>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.surface,
+      backgroundColor: context.tema.superficie,
       useSafeArea: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
@@ -731,7 +732,7 @@ class _TvdeRequestRideScreenState extends State<TvdeRequestRideScreen> {
     final pag = await showModalBottomSheet<_TvdePayResult>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.surface,
+      backgroundColor: context.tema.superficie,
       useSafeArea: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
@@ -881,7 +882,7 @@ class _TvdeRequestRideScreenState extends State<TvdeRequestRideScreen> {
     final ida = await showModalBottomSheet<DateTime>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.surface,
+      backgroundColor: context.tema.superficie,
       useSafeArea: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
@@ -903,7 +904,7 @@ class _TvdeRequestRideScreenState extends State<TvdeRequestRideScreen> {
     final volta = await showModalBottomSheet<TvdeEscolhaVolta>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.surface,
+      backgroundColor: context.tema.superficie,
       useSafeArea: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
@@ -916,7 +917,7 @@ class _TvdeRequestRideScreenState extends State<TvdeRequestRideScreen> {
     final pag = await showModalBottomSheet<_TvdePayResult>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.surface,
+      backgroundColor: context.tema.superficie,
       useSafeArea: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
@@ -1422,7 +1423,7 @@ class _TvdeRequestRideScreenState extends State<TvdeRequestRideScreen> {
     final escolha = await showModalBottomSheet<TvdeEscolhaVolta>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.surface,
+      backgroundColor: context.tema.superficie,
       useSafeArea: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
@@ -1452,7 +1453,7 @@ class _TvdeRequestRideScreenState extends State<TvdeRequestRideScreen> {
     final result = await showModalBottomSheet<_TvdePayResult>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.surface,
+      backgroundColor: context.tema.superficie,
       // Protege o topo (notch). O FUNDO não vem daqui — `useSafeArea` aplica
       // `SafeArea(bottom: false)`; quem trata da barra do sistema é o
       // `padding.bottom` somado dentro de `_TvdePaymentSheet`.
@@ -2030,7 +2031,7 @@ class _TvdeRequestRideScreenState extends State<TvdeRequestRideScreen> {
                     controller: _pickupController,
                     labelText: 'Ponto de recolha'.tr,
                     prefixIcon:
-                        const Icon(Icons.my_location, color: AppColors.primary),
+                        Icon(Icons.my_location, color: context.tema.marcaTexto),
                     onSelected: _onPickupSelected,
                     onChanged: _onPickupEditado,
                     helperText: ajudaDaRecolha(
@@ -2149,7 +2150,7 @@ class _TvdeRequestRideScreenState extends State<TvdeRequestRideScreen> {
                   padding: const EdgeInsets.only(top: Spacing.xs),
                   child: Text(
                     'Válida por 12 horas após a compra — depois disso perdes a volta.'.tr,
-                    style: const TextStyle(fontSize: 12, color: AppColors.textSubtle),
+                    style: TextStyle(fontSize: 12, color: context.tema.textoSuave),
                   ),
                 ),
             ],
@@ -2204,8 +2205,8 @@ class _TvdeRequestRideScreenState extends State<TvdeRequestRideScreen> {
                   icon: const Icon(Icons.schedule),
                   label: Text('Marcar para depois'.tr),
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.primary,
-                    side: const BorderSide(color: AppColors.primary),
+                    foregroundColor: context.tema.marcaTexto,
+                    side: BorderSide(color: context.tema.marcaTexto),
                     padding:
                         const EdgeInsets.symmetric(vertical: Spacing.lg),
                     shape: RoundedRectangleBorder(
@@ -2223,7 +2224,7 @@ class _TvdeRequestRideScreenState extends State<TvdeRequestRideScreen> {
                       ? 'Incluída no teu plano — não pagas nada ao motorista.'.trK(context.tvdeKind)
                       : 'Escolhes como pagar depois de solicitares.',
               textAlign: TextAlign.center,
-              style: const TextStyle(color: AppColors.textSubtle, fontSize: 12),
+              style: TextStyle(color: context.tema.textoSuave, fontSize: 12),
             ),
             if (_reservasLigadas) ...[
               const SizedBox(height: Spacing.sm),
@@ -2322,7 +2323,7 @@ class _PickupMap extends StatelessWidget {
     };
 
     return ClipRRect(
-      borderRadius: BorderRadius.circular(Radii.lg),
+      borderRadius: BorderRadius.circular(context.tema.raioLg),
       child: SizedBox(
         height: 220,
         child: Stack(
@@ -2343,8 +2344,8 @@ class _PickupMap extends StatelessWidget {
               bottom: Spacing.sm,
               child: FloatingActionButton.small(
                 heroTag: 'tvde_pickup_recenter',
-                backgroundColor: AppColors.surface,
-                foregroundColor: AppColors.primary,
+                backgroundColor: context.tema.superficie,
+                foregroundColor: context.tema.marcaTexto,
                 onPressed: onRecenter,
                 child: const Icon(Icons.my_location),
               ),
@@ -2365,34 +2366,34 @@ class _PlansTeaser extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(Radii.md + 2),
+      borderRadius: BorderRadius.circular(context.tema.raioMd + 2),
       child: Container(
         padding: const EdgeInsets.all(Spacing.md),
         decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(Radii.md + 2),
-          border: Border.all(color: AppColors.divider),
+          color: context.tema.superficie,
+          borderRadius: BorderRadius.circular(context.tema.raioMd + 2),
+          border: Border.all(color: context.tema.divisor),
         ),
         child: Row(
           children: [
-            const Icon(Icons.card_membership, color: AppColors.primary),
+            Icon(Icons.card_membership, color: context.tema.marcaTexto),
             const SizedBox(width: Spacing.md),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text('Planos Bora Motorista'.trK(context.tvdeKind),
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontWeight: FontWeight.w700,
-                          color: AppColors.textPrimary)),
+                          color: context.tema.texto)),
                   const SizedBox(height: 2),
                   Text('Corridas incluídas por dia a partir de €3. Vê e adere.'.trK(context.tvdeKind),
-                      style: const TextStyle(
-                          fontSize: 12, color: AppColors.textSubtle)),
+                      style: TextStyle(
+                          fontSize: 12, color: context.tema.textoSuave)),
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right, color: AppColors.textSubtle),
+            Icon(Icons.chevron_right, color: context.tema.textoSuave),
           ],
         ),
       ),
@@ -2425,11 +2426,11 @@ class _EstimateCard extends StatelessWidget {
       padding: const EdgeInsets.all(Spacing.lg),
       decoration: BoxDecoration(
         gradient: AppColors.headerGradient,
-        borderRadius: BorderRadius.circular(Radii.lg),
+        borderRadius: BorderRadius.circular(context.tema.raioLg),
       ),
       child: Row(
         children: [
-          const Icon(Icons.receipt_long, color: Colors.white),
+          Icon(Icons.receipt_long, color: context.tema.sobreMarca),
           const SizedBox(width: Spacing.md),
           Expanded(
             child: Column(
@@ -2439,11 +2440,11 @@ class _EstimateCard extends StatelessWidget {
                     style: const TextStyle(color: Colors.white70, fontSize: 12)),
                 const SizedBox(height: 2),
                 if (loading)
-                  const SizedBox(
+                  SizedBox(
                       height: 20,
                       width: 20,
                       child: CircularProgressIndicator(
-                          strokeWidth: 2, color: Colors.white))
+                          strokeWidth: 2, color: context.tema.sobreMarca))
                 else
                   Text(
                     !hasKm
@@ -2451,8 +2452,8 @@ class _EstimateCard extends StatelessWidget {
                         : '${isFree ? 'Grátis' : eurCents(payableCents)}'
                             '  ·  ${km!.toStringAsFixed(1)} km'
                             '${etaMinutes != null ? '  ·  ~$etaMinutes min' : ''}',
-                    style: const TextStyle(
-                        color: Colors.white,
+                    style: TextStyle(
+                        color: context.tema.sobreMarca,
                         fontSize: 20,
                         fontWeight: FontWeight.w700),
                   ),
@@ -2461,12 +2462,12 @@ class _EstimateCard extends StatelessWidget {
                   Row(
                     children: [
                       Icon(isFree ? Icons.check_circle : Icons.info_outline,
-                          color: Colors.white, size: 14),
+                          color: context.tema.sobreMarca, size: 14),
                       const SizedBox(width: 4),
                       Flexible(
                         child: Text(message!,
-                            style: const TextStyle(
-                                color: Colors.white,
+                            style: TextStyle(
+                                color: context.tema.sobreMarca,
                                 fontSize: 12.5,
                                 fontWeight: FontWeight.w600)),
                       ),
@@ -2673,9 +2674,9 @@ class _TvdePaymentSheetState extends State<_TvdePaymentSheet> {
 
     return Container(
       decoration: BoxDecoration(
-        color: Colors.amber.shade50,
+        color: context.tema.ouroFundo,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.amber.shade200),
+        border: Border.all(color: context.tema.ouroTraco),
       ),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 10, 12, 2),
@@ -2684,8 +2685,8 @@ class _TvdePaymentSheetState extends State<_TvdePaymentSheet> {
           children: [
             Row(
               children: [
-                const Icon(Icons.monetization_on,
-                    color: Colors.amber, size: 20),
+                Icon(Icons.monetization_on,
+                    color: context.tema.ouro, size: 20),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -2714,7 +2715,7 @@ class _TvdePaymentSheetState extends State<_TvdePaymentSheet> {
                 Expanded(
                   child: SliderTheme(
                     data: SliderTheme.of(context).copyWith(
-                      activeTrackColor: Colors.amber.shade700,
+                      activeTrackColor: context.tema.ouroTexto,
                       thumbColor: Colors.amber.shade800,
                       inactiveTrackColor: Colors.amber.shade100,
                     ),
@@ -2772,31 +2773,32 @@ class _TvdePaymentSheetState extends State<_TvdePaymentSheet> {
         children: [
           Row(
             children: [
-              const Icon(Icons.payments_outlined, color: AppColors.primary),
+              Icon(Icons.payments_outlined, color: context.tema.marcaTexto),
               const SizedBox(width: Spacing.sm),
               Expanded(
                 child: Text('Pagamento'.tr,
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary)),
+                        color: context.tema.texto)),
               ),
               IconButton(
+                  tooltip: 'Fechar'.tr,
                   onPressed: () => Navigator.pop(context),
                   icon: const Icon(Icons.close)),
             ],
           ),
           const SizedBox(height: Spacing.xs),
           Text('Total: {0}'.trArgs([eur]),
-              style: const TextStyle(
+              style: TextStyle(
                   fontSize: 22,
                   fontWeight: FontWeight.w800,
-                  color: AppColors.textPrimary)),
+                  color: context.tema.texto)),
           if (widget.message != null) ...[
             const SizedBox(height: 4),
             Text(widget.message!,
-                style: const TextStyle(
-                    fontSize: 13, color: AppColors.textSecondary)),
+                style: TextStyle(
+                    fontSize: 13, color: context.tema.textoSecundario)),
           ],
           const SizedBox(height: Spacing.md),
           TvdePaymentSelector(
@@ -2833,10 +2835,10 @@ class _TvdePaymentSheetState extends State<_TvdePaymentSheet> {
                 ? 'Pagar {0} em dinheiro'.trArgs([eur])
                 : 'Pagar $eur',
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 15,
               fontWeight: FontWeight.w700,
-              color: AppColors.textPrimary,
+              color: context.tema.texto,
             ),
           ),
           const SizedBox(height: Spacing.sm),
@@ -2899,24 +2901,24 @@ class _RoundtripToggle extends StatelessWidget {
     final hasPrice = priceCents > 0;
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(Radii.md + 2),
+        color: context.tema.superficie,
+        borderRadius: BorderRadius.circular(context.tema.raioMd + 2),
         border: Border.all(
-            color: value ? AppColors.primary : AppColors.divider),
+            color: value ? context.tema.marca : context.tema.divisor),
       ),
       child: SwitchListTile(
         value: value,
         onChanged: hasPrice ? onChanged : null,
-        activeColor: AppColors.primary,
+        activeColor: context.tema.marca,
         contentPadding: const EdgeInsets.symmetric(horizontal: Spacing.md),
         title: Row(
           children: [
-            const Icon(Icons.sync_alt, size: 18, color: AppColors.primary),
+            Icon(Icons.sync_alt, size: 18, color: context.tema.marcaTexto),
             const SizedBox(width: Spacing.sm),
             Text('Garantir a volta'.tr,
-                style: const TextStyle(
+                style: TextStyle(
                     fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary)),
+                    color: context.tema.texto)),
           ],
         ),
         subtitle: Padding(
@@ -2932,17 +2934,17 @@ class _RoundtripToggle extends StatelessWidget {
                       TextSpan(
                         text:
                             ' · poupas €{0}'.trArgs([(savingCents / 100).toStringAsFixed(2)]),
-                        style: const TextStyle(
-                            color: AppColors.primary,
+                        style: TextStyle(
+                            color: context.tema.marcaTexto,
                             fontWeight: FontWeight.w600),
                       ),
                   ]),
-                  style: const TextStyle(
-                      fontSize: 12, color: AppColors.textSubtle),
+                  style: TextStyle(
+                      fontSize: 12, color: context.tema.textoSuave),
                 )
               : Text(
                   'Escolhe o destino para ver o preço do pacote.'.tr,
-                  style: const TextStyle(fontSize: 12, color: AppColors.textSubtle),
+                  style: TextStyle(fontSize: 12, color: context.tema.textoSuave),
                 ),
         ),
       ),
@@ -2977,19 +2979,19 @@ class _ReturnCreditCard extends StatelessWidget {
       padding: const EdgeInsets.all(Spacing.md),
       decoration: BoxDecoration(
         gradient: AppColors.headerGradient,
-        borderRadius: BorderRadius.circular(Radii.lg),
+        borderRadius: BorderRadius.circular(context.tema.raioLg),
       ),
       child: Row(
         children: [
-          const Icon(Icons.sync_alt, color: Colors.white),
+          Icon(Icons.sync_alt, color: context.tema.sobreMarca),
           const SizedBox(width: Spacing.md),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text('Tens uma volta garantida'.tr,
-                    style: const TextStyle(
-                        color: Colors.white, fontWeight: FontWeight.w700)),
+                    style: TextStyle(
+                        color: context.tema.sobreMarca, fontWeight: FontWeight.w700)),
                 if (prazo.isNotEmpty)
                   Text(prazo,
                       style: const TextStyle(
@@ -3000,8 +3002,8 @@ class _ReturnCreditCard extends StatelessWidget {
           FilledButton(
             onPressed: busy ? null : onCall,
             style: FilledButton.styleFrom(
-                backgroundColor: Colors.white,
-                foregroundColor: AppColors.primary),
+                backgroundColor: context.tema.sobreMarca,
+                foregroundColor: context.tema.marcaTexto),
             child: Text('Chamar a volta'.tr),
           ),
         ],
@@ -3022,9 +3024,9 @@ class _ValeSemIdaCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(Spacing.md),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(Radii.lg),
-        border: Border.all(color: AppColors.primary),
+        color: context.tema.superficie,
+        borderRadius: BorderRadius.circular(context.tema.raioLg),
+        border: Border.all(color: context.tema.marcaTexto),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -3035,8 +3037,8 @@ class _ValeSemIdaCard extends StatelessWidget {
           Text(
               'O teu pagamento está guardado e a Bora já foi avisada — vamos falar contigo. Não precisas de pagar outra vez.'
                   .tr,
-              style: const TextStyle(
-                  fontSize: 13, color: AppColors.textSecondary)),
+              style: TextStyle(
+                  fontSize: 13, color: context.tema.textoSecundario)),
           Align(
             alignment: Alignment.centerRight,
             child: TextButton(
@@ -3162,7 +3164,7 @@ class _ReturnSheetState extends State<_ReturnSheet> {
     // campos e botão sempre visíveis. A lição da Ronda 2 mantém-se — sai-se
     // só pelo "X" do AppBar, nunca por toque fora.
     return Scaffold(
-      backgroundColor: AppColors.surface,
+      backgroundColor: context.tema.superficie,
       appBar: BoraScreenAppBar(title: 'Chamar a minha volta'.tr),
       body: SingleChildScrollView(
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
@@ -3178,7 +3180,7 @@ class _ReturnSheetState extends State<_ReturnSheet> {
           children: [
             Text(
                 'A volta já está paga. Confirma de onde sais e para onde vais.'.tr,
-                style: const TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+                style: TextStyle(color: context.tema.textoSecundario, fontSize: 13)),
             const SizedBox(height: Spacing.md),
             AddressAutocompleteField(
               key: _originKey,
@@ -3228,7 +3230,7 @@ class _ReturnSheetState extends State<_ReturnSheet> {
             if (_error != null) ...[
               const SizedBox(height: Spacing.sm),
               Text(_error!,
-                  style: const TextStyle(color: AppColors.error, fontSize: 12.5)),
+                  style: TextStyle(color: context.tema.erro, fontSize: 12.5)),
             ],
             const SizedBox(height: Spacing.lg),
             BoraAccentButton(

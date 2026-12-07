@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../config/app_colors.dart';
+import '../../config/bora_tema.dart';
 import '../../l10n/tr.dart';
 import '../../models/saude_loja.dart';
 import '../../services/admin_export_service.dart';
@@ -48,7 +48,7 @@ class _SaudeLojaEntradaCardState extends State<SaudeLojaEntradaCard> {
       key: const Key('saude_loja_entrada'),
       margin: const EdgeInsets.only(bottom: 12),
       child: ListTile(
-        leading: const Icon(Icons.monitor_heart_outlined, color: AppColors.primary),
+        leading: Icon(Icons.monitor_heart_outlined, color: context.tema.marcaTexto),
         title: Text('Saúde da loja'.tr,
             style: const TextStyle(fontWeight: FontWeight.w800)),
         subtitle: Text(
@@ -166,7 +166,7 @@ class _PartnerSaudeLojaScreenState extends State<PartnerSaudeLojaScreen> {
                     key: Key('saude_dias_$d'),
                     label: Text(d == 7 ? 'Últimos 7 dias'.tr : 'Últimos 30 dias'.tr),
                     selected: _dias == d,
-                    selectedColor: AppColors.primaryLight,
+                    selectedColor: context.tema.marcaSuave,
                     onSelected: (_) {
                       if (_dias == d) return;
                       _dias = d;
@@ -304,7 +304,7 @@ class _Titulo extends StatelessWidget {
                 style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
             if (sub != null)
               Text(sub!,
-                  style: const TextStyle(fontSize: 13, color: AppColors.textSecondary)),
+                  style: TextStyle(fontSize: 13, color: context.tema.textoSecundario)),
           ],
         ),
       );
@@ -322,18 +322,18 @@ class _Numero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final v = variacao;
-    Color cor = AppColors.textSecondary;
+    Color cor = context.tema.textoSecundario;
     if (v != null && v != 0) {
       final bom = maisEPior ? v < 0 : v > 0;
-      cor = bom ? AppColors.success : AppColors.error;
+      cor = bom ? context.tema.sucesso : context.tema.erro;
     }
     return Container(
       key: chave == null ? null : Key(chave!),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: context.tema.superficie,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.divider),
+        border: Border.all(color: context.tema.divisor),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -342,7 +342,7 @@ class _Numero extends StatelessWidget {
           Text(rotulo,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 13, color: AppColors.textSecondary)),
+              style: TextStyle(fontSize: 13, color: context.tema.textoSecundario)),
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
@@ -388,7 +388,7 @@ class _Barras extends StatelessWidget {
                     Container(
                       height: 70 * valores[i] / maximo,
                       decoration: BoxDecoration(
-                        color: AppColors.primary,
+                        color: context.tema.marca,
                         borderRadius: BorderRadius.circular(3),
                       ),
                     ),
@@ -396,7 +396,7 @@ class _Barras extends StatelessWidget {
                     Text(rotulo(i),
                         maxLines: 1,
                         overflow: TextOverflow.clip,
-                        style: const TextStyle(fontSize: 10, color: AppColors.textSecondary)),
+                        style: TextStyle(fontSize: 10, color: context.tema.textoSecundario)),
                   ],
                 ),
               ),
@@ -441,7 +441,7 @@ class _Conselhos extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  const Icon(Icons.lightbulb_outline, color: AppColors.accent),
+                  Icon(Icons.lightbulb_outline, color: context.tema.nota),
                   const SizedBox(width: 8),
                   Text('3 conselhos para este período'.tr,
                       style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../../config/app_colors.dart';
+import '../../../config/bora_tema.dart';
 import '../../../models/falha_de_acao.dart';
 import '../../../models/reservation_model.dart';
 import '../../../stores/reservation_store.dart';
@@ -150,7 +150,7 @@ class _ReservationDetailsScreenState extends State<ReservationDetailsScreen> {
     // valor; o getter _r faz o lookup com listen:false.
     context.watch<ReservationStore>();
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: BoraScreenAppBar(title: 'Detalhes da reserva'.tr),
       body: SafeArea(
         child: Column(
@@ -215,10 +215,10 @@ class _ReservationDetailsScreenState extends State<ReservationDetailsScreen> {
                 children: [
                   Text(
                     _r.restaurantName ?? 'Restaurante',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.textPrimary,
+                      color: context.tema.texto,
                     ),
                   ),
                   const SizedBox(height: 6),
@@ -233,11 +233,11 @@ class _ReservationDetailsScreenState extends State<ReservationDetailsScreen> {
   }
 
   Widget _photoFallback() => Container(
-        color: AppColors.surface,
+        color: context.tema.superficie,
         alignment: Alignment.center,
-        child: const Icon(
+        child: Icon(
           Icons.restaurant_outlined,
-          color: AppColors.primary,
+          color: context.tema.marcaTexto,
           size: 28,
         ),
       );
@@ -263,24 +263,24 @@ class _ReservationDetailsScreenState extends State<ReservationDetailsScreen> {
 
   (String, Color) _resolveStatus() {
     final r = _r;
-    if (r.isFinished) return ('Concluída'.tr, AppColors.primary);
-    if (r.isNoShow) return ('Não compareceu'.tr, Colors.red);
-    if (r.isArrived) return ('Chegou'.tr, AppColors.primary);
+    if (r.isFinished) return ('Concluída'.tr, context.tema.marcaTexto);
+    if (r.isNoShow) return ('Não compareceu'.tr, context.tema.erroVivo);
+    if (r.isArrived) return ('Chegou'.tr, context.tema.marcaTexto);
     if (r.status == ReservationStatus.seated) {
-      return ('Sentado'.tr, AppColors.primary);
+      return ('Sentado'.tr, context.tema.marcaTexto);
     }
-    if (r.isApproved) return ('Confirmada'.tr, AppColors.primary);
-    if (r.isSuggestedOtherTime) return ('Hora sugerida'.tr, AppColors.warning);
+    if (r.isApproved) return ('Confirmada'.tr, context.tema.marcaTexto);
+    if (r.isSuggestedOtherTime) return ('Hora sugerida'.tr, context.tema.aviso);
     if (r.isPending) {
       return (
         r.status == ReservationStatus.pendingPayment
             ? 'Aguarda pagamento'.tr
             : 'Pendente',
-        AppColors.accent,
+        context.tema.nota,
       );
     }
-    if (r.isCancelled) return (_labelForStatus(r.status), Colors.grey);
-    return (_labelForStatus(r.status), Colors.grey);
+    if (r.isCancelled) return (_labelForStatus(r.status), context.tema.pedra500);
+    return (_labelForStatus(r.status), context.tema.pedra500);
   }
 
   static String _labelForStatus(String status) {
@@ -321,16 +321,16 @@ class _ReservationDetailsScreenState extends State<ReservationDetailsScreen> {
             Text(
               // app-15-11: hora de Lisboa, não a do aparelho.
               _formatDateTimePt(horaLisboa(_r.reservedFor)),
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.w600,
-                color: AppColors.textPrimary,
+                color: context.tema.texto,
               ),
             ),
             const SizedBox(height: 4),
             Text(
               _r.people == 1 ? '1 pessoa' : '${_r.people} pessoas',
-              style: const TextStyle(color: AppColors.textSecondary),
+              style: TextStyle(color: context.tema.textoSecundario),
             ),
           ],
         ),
@@ -376,20 +376,20 @@ class _ReservationDetailsScreenState extends State<ReservationDetailsScreen> {
     final eur = (_r.prepaymentCents / 100).toStringAsFixed(2);
     final status = _r.status;
     String label;
-    Color color = AppColors.textSecondary;
+    Color color = context.tema.textoSecundario;
     if (_r.isPending) {
       label = 'A processar'.tr;
-      color = AppColors.accent;
+      color = context.tema.nota;
     } else if (_r.isApproved || _r.isArrived || _r.isFinished) {
       label = 'Confirmado'.tr;
-      color = AppColors.primary;
+      color = context.tema.marcaTexto;
     } else if (status == ReservationStatus.cancelledRefunded ||
         status == ReservationStatus.rejectedRefunded) {
       label = 'Reembolsado'.tr;
-      color = AppColors.primary;
+      color = context.tema.marcaTexto;
     } else if (status == ReservationStatus.cancelledNoRefund || _r.isNoShow) {
       label = 'Não reembolsado'.tr;
-      color = Colors.red;
+      color = context.tema.erroVivo;
     } else {
       label = '—';
     }
@@ -411,9 +411,9 @@ class _ReservationDetailsScreenState extends State<ReservationDetailsScreen> {
               children: [
                 Text(
                   '€{0} pré-pagamento'.trArgs([eur]),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.w600,
-                    color: AppColors.textPrimary,
+                    color: context.tema.texto,
                   ),
                 ),
                 Text(
@@ -482,13 +482,13 @@ class _ReservationDetailsScreenState extends State<ReservationDetailsScreen> {
               widget.onCancelRequested?.call();
               Navigator.pop(context);
             },
-            icon: const Icon(Icons.cancel_outlined, color: Colors.red),
+            icon: Icon(Icons.cancel_outlined, color: context.tema.erroVivo),
             label: Text(
               'Cancelar reserva'.tr,
-              style: const TextStyle(color: Colors.red),
+              style: TextStyle(color: context.tema.erroVivo),
             ),
             style: OutlinedButton.styleFrom(
-              side: const BorderSide(color: Colors.red),
+              side: BorderSide(color: context.tema.erroVivo),
             ),
           ),
         ),
@@ -500,17 +500,17 @@ class _ReservationDetailsScreenState extends State<ReservationDetailsScreen> {
             child: FilledButton.icon(
               onPressed: _arriving ? null : _markArrived,
               style: FilledButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                foregroundColor: Colors.white,
+                backgroundColor: context.tema.acao,
+                foregroundColor: context.tema.sobreAcao,
                 padding: const EdgeInsets.symmetric(vertical: 12),
               ),
               icon: _arriving
-                  ? const SizedBox(
+                  ? SizedBox(
                       width: 16,
                       height: 16,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        color: Colors.white,
+                        color: context.tema.sobreAcao,
                       ),
                     )
                   : const Icon(Icons.location_on),
@@ -529,13 +529,13 @@ class _ReservationDetailsScreenState extends State<ReservationDetailsScreen> {
                 widget.onCancelRequested?.call();
                 Navigator.pop(context);
               },
-              icon: const Icon(Icons.cancel_outlined, color: Colors.red),
+              icon: Icon(Icons.cancel_outlined, color: context.tema.erroVivo),
               label: Text(
                 'Cancelar'.tr,
-                style: const TextStyle(color: Colors.red),
+                style: TextStyle(color: context.tema.erroVivo),
               ),
               style: OutlinedButton.styleFrom(
-                side: const BorderSide(color: Colors.red),
+                side: BorderSide(color: context.tema.erroVivo),
               ),
             ),
           ),
@@ -605,13 +605,13 @@ class _SectionTitle extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Icon(icon, size: 18, color: AppColors.primary),
+        Icon(icon, size: 18, color: context.tema.marcaTexto),
         const SizedBox(width: 6),
         Text(
           text,
-          style: const TextStyle(
+          style: TextStyle(
             fontWeight: FontWeight.w700,
-            color: AppColors.textPrimary,
+            color: context.tema.texto,
           ),
         ),
       ],
@@ -633,16 +633,16 @@ class _DetailRow extends StatelessWidget {
         children: [
           Text(
             label,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12,
-              color: AppColors.textSecondary,
+              color: context.tema.textoSecundario,
               fontWeight: FontWeight.w600,
             ),
           ),
           const SizedBox(height: 2),
           Text(
             value,
-            style: const TextStyle(color: AppColors.textPrimary),
+            style: TextStyle(color: context.tema.texto),
           ),
         ],
       ),

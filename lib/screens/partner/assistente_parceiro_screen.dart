@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../config/app_colors.dart';
+import '../../config/bora_tema.dart';
 import '../../l10n/tr.dart';
 import '../../models/assistente_parceiro_model.dart';
 import '../../services/assistente_parceiro_service.dart';
@@ -73,7 +73,7 @@ class _AssistenteParceiroScreenState extends State<AssistenteParceiroScreen> {
                 children: [
                   Text(
                     'Pergunta sobre a tua loja. Respondo com os teus números da semana passada e desta semana.'.tr,
-                    style: const TextStyle(fontSize: 16, color: AppColors.textSecondary),
+                    style: TextStyle(fontSize: 16, color: context.tema.textoSecundario),
                   ),
                   const SizedBox(height: 12),
                   Wrap(
@@ -125,7 +125,7 @@ class _AssistenteParceiroScreenState extends State<AssistenteParceiroScreen> {
                   IconButton(
                     key: const Key('assistente_enviar'),
                     tooltip: 'Perguntar'.tr,
-                    color: AppColors.primary,
+                    color: context.tema.marcaTexto,
                     icon: const Icon(Icons.send),
                     onPressed: _aPensar ? null : () => _perguntar(_campo.text),
                   ),
@@ -157,7 +157,7 @@ class _AssistenteParceiroScreenState extends State<AssistenteParceiroScreen> {
                 padding: const EdgeInsets.only(top: 4),
                 child: Text(r.aviso!,
                     key: const Key('assistente_aviso'),
-                    style: const TextStyle(fontSize: 14, color: AppColors.textSecondary)),
+                    style: TextStyle(fontSize: 14, color: context.tema.textoSecundario)),
               ),
             if (linhas.isNotEmpty) ...[
               const SizedBox(height: 12),
@@ -174,12 +174,12 @@ class _AssistenteParceiroScreenState extends State<AssistenteParceiroScreen> {
               const SizedBox(height: 8),
               Text(
                 'Resposta escrita por IA com os números acima. Pode errar: confirma no extrato.'.tr,
-                style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                style: TextStyle(fontSize: 12, color: context.tema.textoSecundario),
               ),
             ],
             if (r.racao > 0)
               Text('{0} de {1} perguntas hoje'.trArgs([r.usadas, r.racao]),
-                  style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+                  style: TextStyle(fontSize: 12, color: context.tema.textoSecundario)),
           ],
         ),
       ),
@@ -218,7 +218,7 @@ class _AssistenteParceiroCartaoState extends State<AssistenteParceiroCartao> {
       key: const Key('assistente_parceiro_cartao'),
       margin: const EdgeInsets.only(bottom: 12),
       child: ListTile(
-        leading: const Icon(Icons.auto_awesome, color: AppColors.primary),
+        leading: Icon(Icons.auto_awesome, color: context.tema.marcaTexto),
         title: Text('Pergunta ao assistente'.tr,
             style: const TextStyle(fontWeight: FontWeight.w800)),
         subtitle: Text('"Como correu a semana?" · "Que prato devo pôr em promoção?"'.tr),

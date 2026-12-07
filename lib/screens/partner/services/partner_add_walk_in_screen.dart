@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../../config/app_colors.dart';
+import '../../../config/bora_tema.dart';
 import '../../../config/app_spacing.dart';
 import '../../../models/provider_service_model.dart';
 import '../../../models/staff_member_model.dart';
@@ -108,7 +108,7 @@ class _PartnerAddWalkInScreenState extends State<PartnerAddWalkInScreen> {
       });
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(e.toString().replaceFirst('Exception: ', '')),
-        backgroundColor: AppColors.error,
+        backgroundColor: context.tema.erro,
       ));
     }
   }
@@ -162,16 +162,16 @@ class _PartnerAddWalkInScreenState extends State<PartnerAddWalkInScreen> {
             clientName: name,
           );
       if (!mounted) return;
-      messenger.showSnackBar(const SnackBar(
-        content: Text('Marcação criada.'),
-        backgroundColor: AppColors.success,
+      messenger.showSnackBar(SnackBar(
+        content: const Text('Marcação criada.'),
+        backgroundColor: context.tema.sucesso,
       ));
       Navigator.pop(context);
     } catch (e) {
       if (!mounted) return;
       messenger.showSnackBar(SnackBar(
         content: Text(e.toString().replaceFirst('Exception: ', '')),
-        backgroundColor: AppColors.error,
+        backgroundColor: context.tema.erro,
       ));
     } finally {
       if (mounted) setState(() => _submitting = false);
@@ -185,7 +185,7 @@ class _PartnerAddWalkInScreenState extends State<PartnerAddWalkInScreen> {
     final category =
         context.watch<PartnerAppointmentsStore>().provider?.category;
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: const BoraScreenAppBar(title: 'Adicionar marcação'),
       body: SafeArea(
         child: _loading
@@ -285,12 +285,12 @@ class _PartnerAddWalkInScreenState extends State<PartnerAddWalkInScreen> {
                           child: Center(child: CircularProgressIndicator()),
                         )
                       : _slots.isEmpty
-                          ? const Padding(
-                              padding: EdgeInsets.symmetric(vertical: 8),
+                          ? Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 8),
                               child: Text(
                                 'Sem horários livres neste dia.',
                                 style: TextStyle(
-                                    color: AppColors.textSecondary),
+                                    color: context.tema.textoSecundario),
                               ),
                             )
                           : Wrap(
@@ -301,11 +301,11 @@ class _PartnerAddWalkInScreenState extends State<PartnerAddWalkInScreen> {
                                   ChoiceChip(
                                     label: Text('${_two(s.hour)}:${_two(s.minute)}'),
                                     selected: _slot == s,
-                                    selectedColor: AppColors.primary,
+                                    selectedColor: context.tema.marca,
                                     labelStyle: TextStyle(
                                       color: _slot == s
-                                          ? Colors.white
-                                          : AppColors.textPrimary,
+                                          ? context.tema.sobreMarca
+                                          : context.tema.texto,
                                       fontWeight: FontWeight.w600,
                                     ),
                                     onSelected: (_) =>
@@ -339,8 +339,8 @@ class _PartnerAddWalkInScreenState extends State<PartnerAddWalkInScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.error_outline,
-                  size: 48, color: AppColors.error),
+              Icon(Icons.error_outline,
+                  size: 48, color: context.tema.erro),
               const SizedBox(height: 12),
               Text(_loadError!, textAlign: TextAlign.center),
               const SizedBox(height: 12),
@@ -359,7 +359,7 @@ class _PartnerAddWalkInScreenState extends State<PartnerAddWalkInScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.info_outline, size: 64, color: Colors.grey),
+              Icon(Icons.info_outline, size: 64, color: context.tema.pedra500),
               const SizedBox(height: 16),
               const Text(
                 'Configuração em falta',
@@ -370,7 +370,7 @@ class _PartnerAddWalkInScreenState extends State<PartnerAddWalkInScreen> {
                 'Cria pelo menos um serviço e um '
                 '${StaffTerminology.singular(category).toLowerCase()} primeiro.',
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: AppColors.textSecondary),
+                style: TextStyle(color: context.tema.textoSecundario),
               ),
             ],
           ),
@@ -387,9 +387,9 @@ class _Section extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.card,
-        borderRadius: BorderRadius.circular(Radii.lg),
-        boxShadow: AppColors.shadowCard,
+        color: context.tema.superficie,
+        borderRadius: BorderRadius.circular(context.tema.raioLg),
+        boxShadow: context.tema.sombraCartao,
       ),
       padding: const EdgeInsets.all(Spacing.lg),
       child: Column(
@@ -397,9 +397,9 @@ class _Section extends StatelessWidget {
         children: [
           Text(
             title,
-            style: const TextStyle(
+            style: TextStyle(
               fontWeight: FontWeight.w700,
-              color: AppColors.textPrimary,
+              color: context.tema.texto,
             ),
           ),
           const SizedBox(height: Spacing.sm),

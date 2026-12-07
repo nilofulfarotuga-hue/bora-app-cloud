@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../auth/auth_store.dart';
-import '../config/app_colors.dart';
+import '../config/bora_tema.dart';
 import '../models/order_model.dart';
 import '../stores/order_store.dart';
 import '../stores/session_store.dart';
@@ -249,7 +249,7 @@ class ContaEstafetaScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: BoraScreenAppBar(title: 'Conta'.tr),
       body: ListView(
         padding: const EdgeInsets.all(16),
@@ -397,7 +397,7 @@ class _PedidosEstafetaCorpoState extends State<PedidosEstafetaCorpo> {
         (podeHaverMaisNoServidor ? ' (há mais por carregar)'.tr : '');
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: BoraScreenAppBar(title: 'Pedidos'.tr),
       body: ListView(
         padding: const EdgeInsets.all(16),
@@ -416,8 +416,8 @@ class _PedidosEstafetaCorpoState extends State<PedidosEstafetaCorpo> {
                   )
                 : ListTile(
                     key: const Key('pedidos_estafeta_em_curso'),
-                    leading: const Icon(Icons.delivery_dining,
-                        color: AppColors.primary),
+                    leading: Icon(Icons.delivery_dining,
+                        color: context.tema.marcaTexto),
                     title: Text(resumo),
                     subtitle: Text('Os botões estão no Início.'.tr),
                     trailing: const Icon(Icons.chevron_right),
@@ -436,7 +436,7 @@ class _PedidosEstafetaCorpoState extends State<PedidosEstafetaCorpo> {
                     key: ValueKey('pedidos_estafeta_periodo_${p.name}'),
                     label: Text(p.rotulo),
                     selected: p == _periodo,
-                    selectedColor: AppColors.primary.withValues(alpha: 0.15),
+                    selectedColor: context.tema.marca.withValues(alpha: 0.15),
                     onSelected: (_) => _escolher(p),
                   ),
                   const SizedBox(width: 8),
@@ -464,23 +464,23 @@ class _PedidosEstafetaCorpoState extends State<PedidosEstafetaCorpo> {
                               Text(
                                 'Ganhaste — {0}'.trArgs([_periodo.rotulo.toLowerCase()]),
                                 style: TextStyle(
-                                    color: Colors.grey.shade700, fontSize: 13),
+                                    color: context.tema.pedra700, fontSize: 13),
                               ),
                               const SizedBox(height: 2),
                               Text(
                                 eur(ganho),
                                 key: const Key('pedidos_estafeta_total_valor'),
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 28,
                                   fontWeight: FontWeight.bold,
-                                  color: AppColors.primary,
+                                  color: context.tema.marcaTexto,
                                 ),
                               ),
                               Text(
                                 contagem,
                                 key: const Key(
                                     'pedidos_estafeta_total_contagem'),
-                                style: TextStyle(color: Colors.grey.shade700),
+                                style: TextStyle(color: context.tema.pedra700),
                               ),
                             ],
                           ),
@@ -506,7 +506,7 @@ class _PedidosEstafetaCorpoState extends State<PedidosEstafetaCorpo> {
                             : 'Sem entregas neste período.'.tr,
                         key: const Key('pedidos_estafeta_historico_vazio'),
                         textAlign: TextAlign.center,
-                        style: TextStyle(color: Colors.grey.shade700),
+                        style: TextStyle(color: context.tema.pedra700),
                       ),
                     )
                   else

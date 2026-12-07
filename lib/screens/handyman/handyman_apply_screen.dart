@@ -4,7 +4,7 @@ import 'package:latlong2/latlong.dart' as ll;
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../../config/app_colors.dart';
+import '../../config/bora_tema.dart';
 import '../../config/app_spacing.dart';
 import '../../config/maps_config.dart';
 import '../../l10n/tr.dart';
@@ -321,26 +321,26 @@ class _HandymanApplyScreenState extends State<HandymanApplyScreen> {
           children: [
             Text(
               'Faz pequenos trabalhos de casa perto de ti: montar móveis, pendurar e fixar, pequenas reparações, jardim e pequenas mudanças. Tu escolhes os ofícios, os dias e a zona.'.tr,
-              style: const TextStyle(color: AppColors.textSecondary, height: 1.4),
+              style: TextStyle(color: context.tema.textoSecundario, height: 1.4),
             ),
             if (_fromOtherRole) ...[
               const SizedBox(height: Spacing.md),
               Container(
                 padding: const EdgeInsets.all(Spacing.md),
                 decoration: BoxDecoration(
-                  color: AppColors.primaryWash,
-                  borderRadius: BorderRadius.circular(Radii.md),
+                  color: context.tema.marcaLavada,
+                  borderRadius: BorderRadius.circular(context.tema.raioMd),
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.check_circle,
-                        color: AppColors.primary, size: 20),
+                    Icon(Icons.check_circle,
+                        color: context.tema.marcaTexto, size: 20),
                     const SizedBox(width: Spacing.sm),
                     Expanded(
                       child: Text(
                         'Já preenchemos os teus dados a partir do teu outro perfil. Só falta o que é da Casa.'.tr,
-                        style: const TextStyle(
-                            color: AppColors.textPrimary, fontSize: 13),
+                        style: TextStyle(
+                            color: context.tema.texto, fontSize: 13),
                       ),
                     ),
                   ],
@@ -353,15 +353,15 @@ class _HandymanApplyScreenState extends State<HandymanApplyScreen> {
                 onTap: _escolherFoto,
                 child: CircleAvatar(
                   radius: 48,
-                  backgroundColor: AppColors.primaryWash,
+                  backgroundColor: context.tema.marcaLavada,
                   backgroundImage: _photo != null
                       ? boraLocalImage(_photo!.path)
                       : (_prefillPhotoUrl.isNotEmpty
                           ? NetworkImage(_prefillPhotoUrl)
                           : null),
                   child: (_photo == null && _prefillPhotoUrl.isEmpty)
-                      ? const Icon(Icons.add_a_photo,
-                          color: AppColors.primary, size: 28)
+                      ? Icon(Icons.add_a_photo,
+                          color: context.tema.marcaTexto, size: 28)
                       : null,
                 ),
               ),
@@ -369,8 +369,8 @@ class _HandymanApplyScreenState extends State<HandymanApplyScreen> {
             const SizedBox(height: Spacing.xs),
             Center(
               child: Text('Foto de perfil *'.tr,
-                  style: const TextStyle(
-                      color: AppColors.textSecondary, fontSize: 12)),
+                  style: TextStyle(
+                      color: context.tema.textoSecundario, fontSize: 12)),
             ),
             const SizedBox(height: Spacing.lg),
             _DocTile(
@@ -425,7 +425,7 @@ class _HandymanApplyScreenState extends State<HandymanApplyScreen> {
             _Titulo('Os teus ofícios *'.tr),
             Text(
               'Cada ofício é aprovado à parte. Só recebes trabalhos dos ofícios aprovados.'.tr,
-              style: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
+              style: TextStyle(color: context.tema.textoSecundario, fontSize: 13),
             ),
             const SizedBox(height: Spacing.sm),
             if (!store.configCarregada)
@@ -439,7 +439,7 @@ class _HandymanApplyScreenState extends State<HandymanApplyScreen> {
                   Expanded(
                     child: Text(
                         'Não foi possível carregar os ofícios.'.tr,
-                        style: const TextStyle(color: AppColors.textSecondary)),
+                        style: TextStyle(color: context.tema.textoSecundario)),
                   ),
                   TextButton(
                     onPressed: store.loadConfig,
@@ -462,7 +462,7 @@ class _HandymanApplyScreenState extends State<HandymanApplyScreen> {
                             }
                           }),
                   title: Text(o.nome,
-                      style: const TextStyle(color: AppColors.textPrimary)),
+                      style: TextStyle(color: context.tema.texto)),
                   subtitle: Text(
                     [
                       if (o.descricao.trim().isNotEmpty) o.descricao.trim(),
@@ -474,7 +474,7 @@ class _HandymanApplyScreenState extends State<HandymanApplyScreen> {
                   dense: true,
                   contentPadding: EdgeInsets.zero,
                   controlAffinity: ListTileControlAffinity.leading,
-                  activeColor: AppColors.primary,
+                  activeColor: context.tema.marca,
                 ),
                 if (_oficios.contains(o.codigo) &&
                     (o.documentoExigido ?? '').isNotEmpty)
@@ -503,7 +503,7 @@ class _HandymanApplyScreenState extends State<HandymanApplyScreen> {
             _Titulo('Seguro de acidentes de trabalho *'.tr),
             Text(
               'Anexa a apólice. Pedimos o número e a validade para te avisar antes de caducar.'.tr,
-              style: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
+              style: TextStyle(color: context.tema.textoSecundario, fontSize: 13),
             ),
             const SizedBox(height: Spacing.sm),
             _DocTile(
@@ -542,19 +542,19 @@ class _HandymanApplyScreenState extends State<HandymanApplyScreen> {
               padding: const EdgeInsets.only(top: 6, left: 12),
               child: Text(
                 'Escolhe uma sugestão para te mostrarmos trabalhos perto de ti.'.tr,
-                style: const TextStyle(color: AppColors.textSubtle, fontSize: 12),
+                style: TextStyle(color: context.tema.textoSuave, fontSize: 12),
               ),
             ),
             const SizedBox(height: Spacing.lg),
             Text('Raio de serviço: {0} km'.trArgs([_radiusKm.round()]),
-                style: const TextStyle(
-                    fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
+                style: TextStyle(
+                    fontWeight: FontWeight.w600, color: context.tema.texto)),
             Slider(
               value: _radiusKm,
               min: 5,
               max: 50,
               divisions: 9,
-              activeColor: AppColors.primary,
+              activeColor: context.tema.marca,
               label: '${_radiusKm.round()} km',
               onChanged: (v) => setState(() => _radiusKm = v),
             ),
@@ -566,7 +566,7 @@ class _HandymanApplyScreenState extends State<HandymanApplyScreen> {
               onChanged: (v) => setState(() => _temCarrinha = v),
               title: Text('Tenho carrinha'.tr),
               subtitle: Text('Para pequenas mudanças e transporte de móveis.'.tr),
-              activeThumbColor: AppColors.primary,
+              activeThumbColor: context.tema.marca,
               contentPadding: EdgeInsets.zero,
             ),
             SwitchListTile(
@@ -574,7 +574,7 @@ class _HandymanApplyScreenState extends State<HandymanApplyScreen> {
               onChanged: (v) => setState(() => _temFerramentas = v),
               title: Text('Tenho as minhas ferramentas'.tr),
               subtitle: Text('Berbequim, chaves, nível, escada…'.tr),
-              activeThumbColor: AppColors.primary,
+              activeThumbColor: context.tema.marca,
               contentPadding: EdgeInsets.zero,
             ),
             const SizedBox(height: Spacing.md),
@@ -593,7 +593,7 @@ class _HandymanApplyScreenState extends State<HandymanApplyScreen> {
             _Titulo('A tua disponibilidade'.tr),
             Text(
               'Sem disponibilidade marcada não recebes ofertas. Podes mudar depois.'.tr,
-              style: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
+              style: TextStyle(color: context.tema.textoSecundario, fontSize: 13),
             ),
             const SizedBox(height: Spacing.sm),
             CasaDisponibilidadeEditor(
@@ -614,7 +614,7 @@ class _HandymanApplyScreenState extends State<HandymanApplyScreen> {
             Text(
               'Depois de aprovado, ligas e desligas cada ofício no teu painel.'.tr,
               textAlign: TextAlign.center,
-              style: const TextStyle(color: AppColors.textSubtle, fontSize: 12),
+              style: TextStyle(color: context.tema.textoSuave, fontSize: 12),
             ),
           ],
         ),
@@ -631,8 +631,8 @@ class _Titulo extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(bottom: Spacing.xs),
         child: Text(texto,
-            style: const TextStyle(
-                fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+            style: TextStyle(
+                fontWeight: FontWeight.w700, color: context.tema.texto)),
       );
 }
 
@@ -651,22 +651,22 @@ class _DocTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return InkWell(
-      borderRadius: BorderRadius.circular(Radii.md),
+      borderRadius: BorderRadius.circular(context.tema.raioMd),
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.all(Spacing.md),
         decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(Radii.md),
+          color: context.tema.superficie,
+          borderRadius: BorderRadius.circular(context.tema.raioMd),
           border: Border.all(
-            color: picked ? AppColors.primary : AppColors.divider,
+            color: picked ? context.tema.marca : context.tema.divisor,
             width: picked ? 1.5 : 1,
           ),
         ),
         child: Row(
           children: [
             Icon(picked ? Icons.check_circle : Icons.upload_file,
-                color: picked ? AppColors.primary : AppColors.textSecondary),
+                color: picked ? context.tema.marcaTexto : context.tema.textoSecundario),
             const SizedBox(width: Spacing.md),
             Expanded(
               child: Column(
@@ -674,23 +674,23 @@ class _DocTile extends StatelessWidget {
                 children: [
                   Text(
                     picked ? '{0} — anexado'.trArgs([label]) : label,
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontWeight: FontWeight.w600,
-                        color: AppColors.textPrimary),
+                        color: context.tema.texto),
                   ),
                   if (detalhe != null)
                     Text(detalhe!,
-                        style: const TextStyle(
-                            color: AppColors.textSecondary, fontSize: 12)),
+                        style: TextStyle(
+                            color: context.tema.textoSecundario, fontSize: 12)),
                 ],
               ),
             ),
             if (picked)
               Text('Trocar'.tr,
-                  style: const TextStyle(
-                      color: AppColors.primary, fontWeight: FontWeight.w600))
+                  style: TextStyle(
+                      color: context.tema.marcaTexto, fontWeight: FontWeight.w600))
             else
-              const Icon(Icons.chevron_right, color: AppColors.textSubtle),
+              Icon(Icons.chevron_right, color: context.tema.textoSuave),
           ],
         ),
       ),

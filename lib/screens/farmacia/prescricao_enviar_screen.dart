@@ -7,7 +7,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
-import '../../config/app_colors.dart';
+import '../../config/bora_tema.dart';
 import '../../models/pedido_prescricao.dart';
 import '../../services/auto_address.dart';
 import '../../services/prescricao_service.dart';
@@ -307,13 +307,13 @@ class _PrescricaoEnviarScreenState extends State<PrescricaoEnviarScreen> {
         helperText: ajuda,
         helperMaxLines: 2,
         filled: true,
-        fillColor: Colors.white,
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+        fillColor: context.tema.superficie,
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(context.tema.raioCampo)),
       );
 
   Widget _titulo(String t) => Padding(
         padding: const EdgeInsets.only(top: 20, bottom: 8),
-        child: Text(t, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+        child: Text(t, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: context.tema.texto)),
       );
 
   Widget _escolhaReceita() {
@@ -321,17 +321,17 @@ class _PrescricaoEnviarScreenState extends State<PrescricaoEnviarScreen> {
       final sel = _porCodigos == codigos;
       return Expanded(
         child: InkWell(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(context.tema.raioMd),
           onTap: () => setState(() => _porCodigos = codigos),
           child: Container(
             padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
             decoration: BoxDecoration(
-              color: sel ? AppColors.primaryWash : Colors.white,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: sel ? AppColors.primary : AppColors.dividerStrong, width: sel ? 2 : 1),
+              color: sel ? context.tema.marcaLavada : context.tema.superficie,
+              borderRadius: BorderRadius.circular(context.tema.raioMd),
+              border: Border.all(color: sel ? context.tema.marca : context.tema.divisorForte, width: sel ? 2 : 1),
             ),
             child: Column(children: [
-              Icon(icone, color: sel ? AppColors.primary : AppColors.textSecondary),
+              Icon(icone, color: sel ? context.tema.marcaTexto : context.tema.textoSecundario),
               const SizedBox(height: 6),
               Text(texto, textAlign: TextAlign.center, style: TextStyle(fontWeight: sel ? FontWeight.w700 : FontWeight.w500)),
             ]),
@@ -351,14 +351,14 @@ class _PrescricaoEnviarScreenState extends State<PrescricaoEnviarScreen> {
     if (_foto != null) {
       return Stack(children: [
         ClipRRect(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(context.tema.raioMd),
           child: Image.memory(_foto!, height: 200, width: double.infinity, fit: BoxFit.cover),
         ),
         Positioned(
           right: 8,
           top: 8,
           child: Material(
-            color: Colors.black54,
+            color: context.tema.pelicula,
             shape: const CircleBorder(),
             child: IconButton(
               tooltip: 'Tirar a foto',
@@ -372,12 +372,12 @@ class _PrescricaoEnviarScreenState extends State<PrescricaoEnviarScreen> {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.dividerStrong),
+        color: context.tema.superficie,
+        borderRadius: BorderRadius.circular(context.tema.raioMd),
+        border: Border.all(color: context.tema.divisorForte),
       ),
       child: Column(children: [
-        Text(vazio, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.textSecondary)),
+        Text(vazio, textAlign: TextAlign.center, style: TextStyle(color: context.tema.textoSecundario)),
         const SizedBox(height: 10),
         Wrap(spacing: 10, runSpacing: 8, alignment: WrapAlignment.center, children: [
           OutlinedButton.icon(
@@ -399,7 +399,7 @@ class _PrescricaoEnviarScreenState extends State<PrescricaoEnviarScreen> {
   Widget build(BuildContext context) {
     final titulo = _eReceita ? 'Tenho receita' : 'Pedir à farmácia';
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: AppBar(title: Text(titulo)),
       body: ListView(
         controller: _scroll,
@@ -412,24 +412,24 @@ class _PrescricaoEnviarScreenState extends State<PrescricaoEnviarScreen> {
               padding: const EdgeInsets.all(14),
               margin: const EdgeInsets.only(bottom: 10),
               decoration: BoxDecoration(
-                color: AppColors.warning.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppColors.warning),
+                color: context.tema.aviso.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(context.tema.raioMd),
+                border: Border.all(color: context.tema.aviso),
               ),
               child: Row(children: [
-                const Icon(Icons.schedule, color: AppColors.warning),
+                Icon(Icons.schedule, color: context.tema.aviso),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(_cons!.avisoFechada!,
-                      style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.textPrimary, height: 1.35)),
+                      style: TextStyle(fontWeight: FontWeight.w700, color: context.tema.texto, height: 1.35)),
                 ),
               ]),
             ),
           Container(
             padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(color: AppColors.primaryWash, borderRadius: BorderRadius.circular(12)),
+            decoration: BoxDecoration(color: context.tema.marcaLavada, borderRadius: BorderRadius.circular(context.tema.raioMd)),
             child: Row(children: [
-              const Icon(Icons.local_pharmacy_outlined, color: AppColors.primary),
+              Icon(Icons.local_pharmacy_outlined, color: context.tema.marcaTexto),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
@@ -438,7 +438,7 @@ class _PrescricaoEnviarScreenState extends State<PrescricaoEnviarScreen> {
                           'Só paga depois de confirmar.'
                       : 'Diga o que procura. A ${widget.farmaciaNome} confirma se tem e o preço. '
                           'Só paga depois de confirmar.',
-                  style: const TextStyle(color: AppColors.textPrimary, height: 1.35),
+                  style: TextStyle(color: context.tema.texto, height: 1.35),
                 ),
               ),
             ]),
@@ -518,7 +518,7 @@ class _PrescricaoEnviarScreenState extends State<PrescricaoEnviarScreen> {
               ),
               if (_guardadas.isNotEmpty) ...[
                 const SizedBox(height: 8),
-                const Text('Moradas guardadas', style: TextStyle(color: AppColors.textSecondary)),
+                Text('Moradas guardadas', style: TextStyle(color: context.tema.textoSecundario)),
                 const SizedBox(height: 4),
                 Wrap(spacing: 8, runSpacing: 6, children: [
                   for (final g in _guardadas)
@@ -546,13 +546,13 @@ class _PrescricaoEnviarScreenState extends State<PrescricaoEnviarScreen> {
                 Container(
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: AppColors.divider),
+                    color: context.tema.superficie,
+                    borderRadius: BorderRadius.circular(context.tema.raioMd),
+                    border: Border.all(color: context.tema.divisor),
                   ),
                   child: Text(
                     _cons?.texto ?? 'A carregar…',
-                    style: const TextStyle(fontSize: 15, height: 1.4, color: AppColors.textPrimary),
+                    style: TextStyle(fontSize: 15, height: 1.4, color: context.tema.texto),
                   ),
                 ),
                 CheckboxListTile(
@@ -560,7 +560,7 @@ class _PrescricaoEnviarScreenState extends State<PrescricaoEnviarScreen> {
                   onChanged: (v) => setState(() => _autorizo = v ?? false),
                   contentPadding: EdgeInsets.zero,
                   controlAffinity: ListTileControlAffinity.leading,
-                  activeColor: AppColors.primary,
+                  activeColor: context.tema.marca,
                   title: const Text('Li e autorizo'),
                 ),
                 AssinaturaDedo(controller: _assinatura),
@@ -570,12 +570,12 @@ class _PrescricaoEnviarScreenState extends State<PrescricaoEnviarScreen> {
           if (_erro != null)
             Padding(
               padding: const EdgeInsets.only(top: 12),
-              child: Text(_erro!, style: const TextStyle(color: AppColors.error, fontWeight: FontWeight.w600)),
+              child: Text(_erro!, style: TextStyle(color: context.tema.erro, fontWeight: FontWeight.w600)),
             ),
         ],
       ),
       bottomNavigationBar: BoraBottomActionBar(
-        color: Colors.white,
+        color: context.tema.superficie,
         children: [
           BoraPrimaryButton(
             label: 'Enviar à farmácia',

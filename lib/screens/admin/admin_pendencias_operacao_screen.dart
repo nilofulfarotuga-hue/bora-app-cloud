@@ -27,6 +27,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../config/app_colors.dart';
 import '../../config/app_spacing.dart';
+import '../../config/bora_tema.dart';
 import '../../utils/gps_parado.dart';
 import '../../widgets/bora/bora_screen_app_bar.dart';
 import '_admin_rpc_errors.dart';
@@ -1282,7 +1283,7 @@ class _ChipTotal extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cor = n == 0 ? AppColors.success : AppColors.accent;
+    final cor = n == 0 ? AppColors.success : context.tema.nota;
     return Container(
       padding: const EdgeInsets.symmetric(
           horizontal: Spacing.md, vertical: Spacing.xs),
@@ -1315,7 +1316,7 @@ class _Contador extends StatelessWidget {
         padding: const EdgeInsets.symmetric(
             horizontal: Spacing.sm, vertical: Spacing.xxs),
         decoration: BoxDecoration(
-          color: n == 0 ? AppColors.success : AppColors.accent,
+          color: n == 0 ? AppColors.success : context.tema.nota,
           borderRadius: BorderRadius.circular(Radii.pill),
         ),
         child: Text('$n',
@@ -1386,7 +1387,7 @@ class _SecaoTile extends StatelessWidget {
         childrenPadding:
             const EdgeInsets.fromLTRB(Spacing.md, 0, Spacing.md, Spacing.md),
         leading: Icon(secao.icone,
-            color: vazio ? AppColors.success : AppColors.accent),
+            color: vazio ? AppColors.success : context.tema.nota),
         title: Row(
           children: [
             Expanded(
@@ -1448,18 +1449,19 @@ class _Titulo extends StatelessWidget {
     required this.texto,
     this.valor,
     this.etiqueta,
-    this.corEtiqueta = AppColors.accent,
+    this.corEtiqueta,
   });
 
   final String texto;
   final String? valor;
   final String? etiqueta;
-  final Color corEtiqueta;
+  final Color? corEtiqueta;
 
   @override
   Widget build(BuildContext context) {
     final v = valor;
     final e = etiqueta;
+    final corEtiqueta = this.corEtiqueta ?? context.tema.nota;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

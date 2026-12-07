@@ -5,7 +5,7 @@
 // Tudo some com o interruptor `feature_talao_cozinha` desligado.
 import 'package:flutter/material.dart';
 
-import '../../config/app_colors.dart';
+import '../../config/bora_tema.dart';
 import '../../l10n/tr.dart';
 import '../../models/order_model.dart';
 import '../../services/talao_cozinha.dart';
@@ -128,8 +128,8 @@ class _TalaoCozinhaScreenState extends State<TalaoCozinhaScreen> {
           Card(
             elevation: 0,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-              side: BorderSide(color: Colors.grey.shade300),
+              borderRadius: BorderRadius.circular(context.tema.raioMd),
+              side: BorderSide(color: context.tema.pedra300),
             ),
             child: Column(
               children: [
@@ -137,7 +137,7 @@ class _TalaoCozinhaScreenState extends State<TalaoCozinhaScreen> {
                   key: const ValueKey('talao_automatico'),
                   value: _pref.automatico,
                   onChanged: (v) => _mudar(_pref.copiar(automatico: v)),
-                  activeThumbColor: AppColors.primary,
+                  activeThumbColor: context.tema.marca,
                   title: Text('Imprimir sozinho ao aceitar'.tr,
                       style: const TextStyle(fontWeight: FontWeight.w600)),
                   subtitle: Text(
@@ -205,7 +205,7 @@ class _TalaoCozinhaScreenState extends State<TalaoCozinhaScreen> {
           Text(
             'Impressora térmica Bluetooth no Android: instale uma app de impressão (por exemplo, RawBT) e escolha-a ao partilhar o ficheiro.'
                 .tr,
-            style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
+            style: TextStyle(fontSize: 12, color: context.tema.pedra700),
           ),
         ],
       ),
@@ -237,12 +237,12 @@ class _TalaoCozinhaCartaoState extends State<TalaoCozinhaCartao> {
         return Card(
           elevation: 0,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-            side: BorderSide(color: Colors.grey.shade300),
+            borderRadius: BorderRadius.circular(context.tema.raioMd),
+            side: BorderSide(color: context.tema.pedra300),
           ),
           child: ListTile(
             key: const ValueKey('talao_cartao'),
-            leading: const Icon(Icons.receipt_long_outlined, color: AppColors.primary),
+            leading: Icon(Icons.receipt_long_outlined, color: context.tema.marcaTexto),
             title: Text('Talão de cozinha'.tr,
                 style: const TextStyle(fontWeight: FontWeight.w600)),
             subtitle: Text('Impressão automática, impressora e talão de teste'.tr,

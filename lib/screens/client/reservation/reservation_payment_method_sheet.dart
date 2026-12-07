@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../auth/auth_store.dart';
-import '../../../config/app_colors.dart';
+import '../../../config/bora_tema.dart';
 import '../../../models/saved_card.dart';
 import '../../../services/card_wallet_service.dart';
 import '../../../widgets/card_mandate_notice.dart';
@@ -149,25 +149,25 @@ class _ReservationPaymentMethodSheetState
                   height: 4,
                   margin: const EdgeInsets.only(bottom: 14),
                   decoration: BoxDecoration(
-                    color: Colors.grey.shade300,
+                    color: context.tema.pedra300,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
               ),
               Text(
                 '${widget.title.tr} — ${eur(widget.amountEur)}',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary,
+                  color: context.tema.texto,
                 ),
               ),
               const SizedBox(height: 4),
               Text(
                 'Escolhe o método de pré-pagamento.'.tr,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
-                  color: AppColors.textSecondary,
+                  color: context.tema.textoSecundario,
                 ),
               ),
               const SizedBox(height: 12),
@@ -212,9 +212,9 @@ class _ReservationPaymentMethodSheetState
                 const SizedBox(height: 4),
                 Text(
                   'Telemóvel português associado à tua conta MBWay (9 dígitos).'.tr,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
-                    color: AppColors.textSecondary,
+                    color: context.tema.textoSecundario,
                   ),
                 ),
               ],
@@ -224,10 +224,10 @@ class _ReservationPaymentMethodSheetState
               Text(
                 'Pagar {0} €'.trArgs([widget.amountEur.toStringAsFixed(2).replaceAll('.', ',')]),
                 textAlign: TextAlign.center,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary,
+                  color: context.tema.texto,
                 ),
               ),
               const SizedBox(height: 8),
@@ -238,8 +238,8 @@ class _ReservationPaymentMethodSheetState
                 child: FilledButton.icon(
                   onPressed: _onConfirm,
                   style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    foregroundColor: Colors.white,
+                    backgroundColor: context.tema.acao,
+                    foregroundColor: context.tema.sobreAcao,
                     padding: const EdgeInsets.symmetric(vertical: 14),
                   ),
                   icon: const Icon(Icons.lock),
@@ -292,7 +292,7 @@ class _OptionTile extends StatelessWidget {
         side: BorderSide(
           color: isSelected
               ? Theme.of(context).colorScheme.primary
-              : Colors.grey.shade300,
+              : context.tema.pedra300,
           width: 1.2,
         ),
       ),

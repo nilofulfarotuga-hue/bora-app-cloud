@@ -4,8 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
-import '../../config/app_colors.dart';
 import '../../config/app_spacing.dart';
+import '../../config/bora_tema.dart';
 import '../../models/carwash_models.dart';
 import '../../services/carwash_upload_service.dart';
 import '../../widgets/bora/bora_bottom_action_bar.dart';
@@ -100,11 +100,11 @@ class _WasherPickupPhotosScreenState extends State<WasherPickupPhotosScreen> {
     final feitas = _paths.length;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: AppBar(
         title: const Text('Fotos da recolha'),
-        backgroundColor: AppColors.primary,
-        foregroundColor: Colors.white,
+        backgroundColor: context.tema.barraTopo,
+        foregroundColor: context.tema.sobreBarraTopo,
       ),
       // [botoes-navbar-eta 31/08] rodapé aprovado: 16 além do viewPadding,
       // toque ≥56 (SafeArea(minimum) dava max(sistema,16) e colava na navbar).
@@ -114,15 +114,15 @@ class _WasherPickupPhotosScreenState extends State<WasherPickupPhotosScreen> {
             // Cinzento até as 4 estarem — e o servidor valida na mesma.
             onPressed: (_completo && !_submitting) ? _confirmarRecolha : null,
             style: FilledButton.styleFrom(
-              backgroundColor: AppColors.primary,
-              disabledBackgroundColor: AppColors.divider,
+              backgroundColor: context.tema.acao,
+              disabledBackgroundColor: context.tema.divisor,
             ),
             child: _submitting
-                ? const SizedBox(
+                ? SizedBox(
                     width: 22,
                     height: 22,
                     child: CircularProgressIndicator(
-                        strokeWidth: 2, color: Colors.white))
+                        strokeWidth: 2, color: context.tema.sobreAcao))
                 : Text(
                     _completo
                         ? 'Recolhi o carro'
@@ -139,8 +139,8 @@ class _WasherPickupPhotosScreenState extends State<WasherPickupPhotosScreen> {
           Container(
             padding: const EdgeInsets.all(Spacing.lg),
             decoration: BoxDecoration(
-              color: AppColors.primaryWash,
-              borderRadius: BorderRadius.circular(12),
+              color: context.tema.marcaLavada,
+              borderRadius: BorderRadius.circular(context.tema.raioMd),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -148,10 +148,10 @@ class _WasherPickupPhotosScreenState extends State<WasherPickupPhotosScreen> {
                 Text('${widget.booking.plate} · ${widget.booking.carMakeModel}',
                     style: const TextStyle(fontWeight: FontWeight.w800)),
                 const SizedBox(height: Spacing.xs),
-                const Text(
+                Text(
                   'Tira as quatro fotos do carro antes de o levar. '
                   'Protege-te a ti e ao cliente.',
-                  style: TextStyle(color: AppColors.textSecondary, height: 1.35),
+                  style: TextStyle(color: context.tema.textoSecundario, height: 1.35),
                 ),
               ],
             ),
@@ -193,28 +193,28 @@ class _AnguloTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: aEnviar ? null : onTap,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(context.tema.raioMd),
       child: Container(
         padding: const EdgeInsets.all(Spacing.md),
         decoration: BoxDecoration(
-          color: AppColors.card,
-          borderRadius: BorderRadius.circular(12),
+          color: context.tema.superficie,
+          borderRadius: BorderRadius.circular(context.tema.raioMd),
           border: Border.all(
-            color: enviada ? AppColors.primary : AppColors.divider,
+            color: enviada ? context.tema.marca : context.tema.divisor,
             width: enviada ? 2 : 1,
           ),
         ),
         child: Row(
           children: [
             ClipRRect(
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(context.tema.raioSm),
               child: ficheiro == null
                   ? Container(
                       width: 72,
                       height: 72,
-                      color: AppColors.surface2,
-                      child: const Icon(Icons.photo_camera_outlined,
-                          color: AppColors.textSubtle),
+                      color: context.tema.superficie2,
+                      child: Icon(Icons.photo_camera_outlined,
+                          color: context.tema.textoSuave),
                     )
                   : Image.file(File(ficheiro!.path),
                       width: 72, height: 72, fit: BoxFit.cover),
@@ -225,9 +225,9 @@ class _AnguloTile extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(angle.label,
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontWeight: FontWeight.w800,
-                          color: AppColors.textPrimary)),
+                          color: context.tema.texto)),
                   const SizedBox(height: 2),
                   Text(
                     aEnviar
@@ -238,8 +238,8 @@ class _AnguloTile extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 12,
                       color: enviada
-                          ? AppColors.primary
-                          : AppColors.textSecondary,
+                          ? context.tema.marcaTexto
+                          : context.tema.textoSecundario,
                     ),
                   ),
                 ],
@@ -253,7 +253,7 @@ class _AnguloTile extends StatelessWidget {
             else
               Icon(
                 enviada ? Icons.check_circle : Icons.camera_alt,
-                color: enviada ? AppColors.primary : AppColors.textSubtle,
+                color: enviada ? context.tema.marcaTexto : context.tema.textoSuave,
               ),
           ],
         ),

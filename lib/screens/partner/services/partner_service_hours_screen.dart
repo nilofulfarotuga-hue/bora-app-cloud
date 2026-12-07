@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../../config/app_colors.dart';
+import '../../../config/bora_tema.dart';
 import '../../../config/app_spacing.dart';
 import '../../../models/staff_member_model.dart';
 import '../../../models/weekly_hours.dart';
@@ -72,7 +72,7 @@ class _PartnerServiceHoursScreenState extends State<PartnerServiceHoursScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(e.toString().replaceFirst('Exception: ', '')),
-        backgroundColor: AppColors.error,
+        backgroundColor: context.tema.erro,
       ));
     }
   }
@@ -85,7 +85,7 @@ class _PartnerServiceHoursScreenState extends State<PartnerServiceHoursScreen> {
       if (err != null) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text('${kWeekdayNamesPt[entry.key]}: $err'),
-          backgroundColor: AppColors.error,
+          backgroundColor: context.tema.erro,
         ));
         return;
       }
@@ -100,15 +100,15 @@ class _PartnerServiceHoursScreenState extends State<PartnerServiceHoursScreen> {
             week: _week,
           );
       if (!mounted) return;
-      messenger.showSnackBar(const SnackBar(
-        content: Text('Horário guardado. Já vale para as próximas marcações.'),
-        backgroundColor: AppColors.success,
+      messenger.showSnackBar(SnackBar(
+        content: const Text('Horário guardado. Já vale para as próximas marcações.'),
+        backgroundColor: context.tema.sucesso,
       ));
     } catch (e) {
       if (!mounted) return;
       messenger.showSnackBar(SnackBar(
         content: Text(e.toString().replaceFirst('Exception: ', '')),
-        backgroundColor: AppColors.error,
+        backgroundColor: context.tema.erro,
       ));
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -118,7 +118,7 @@ class _PartnerServiceHoursScreenState extends State<PartnerServiceHoursScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: const BoraScreenAppBar(title: 'Horário de atendimento'),
       body: FutureBuilder<void>(
         future: _loadFuture,
@@ -195,14 +195,14 @@ class _InfoBanner extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(Spacing.md),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(Radii.md),
+        color: context.tema.superficie,
+        borderRadius: BorderRadius.circular(context.tema.raioMd),
       ),
-      child: const Row(
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.info_outline, size: 18, color: AppColors.info),
-          SizedBox(width: Spacing.sm),
+          Icon(Icons.info_outline, size: 18, color: context.tema.info),
+          const SizedBox(width: Spacing.sm),
           Expanded(
             child: Text(
               'É este horário que o cliente vê ao marcar. Nenhuma marcação '
@@ -210,7 +210,7 @@ class _InfoBanner extends StatelessWidget {
               style: TextStyle(
                 fontSize: 13,
                 height: 1.4,
-                color: AppColors.textSecondary,
+                color: context.tema.textoSecundario,
               ),
             ),
           ),
@@ -253,19 +253,19 @@ class _EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Center(
+    return Center(
       child: Padding(
-        padding: EdgeInsets.all(Spacing.xxxl),
+        padding: const EdgeInsets.all(Spacing.xxxl),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.people_outline, size: 48, color: AppColors.textSubtle),
-            SizedBox(height: Spacing.md),
+            Icon(Icons.people_outline, size: 48, color: context.tema.textoSuave),
+            const SizedBox(height: Spacing.md),
             Text(
               'Adiciona primeiro um profissional à tua equipa.\n'
               'O horário é definido por profissional.',
               textAlign: TextAlign.center,
-              style: TextStyle(color: AppColors.textSecondary),
+              style: TextStyle(color: context.tema.textoSecundario),
             ),
           ],
         ),
@@ -287,7 +287,7 @@ class _ErrorState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.error_outline, size: 48, color: AppColors.error),
+            Icon(Icons.error_outline, size: 48, color: context.tema.erro),
             const SizedBox(height: Spacing.md),
             Text(message, textAlign: TextAlign.center),
             const SizedBox(height: Spacing.lg),

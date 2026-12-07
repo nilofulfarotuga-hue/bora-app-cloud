@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../auth/auth_store.dart';
 import '../config/app_colors.dart';
+import '../config/bora_tema.dart';
 import '../config/app_spacing.dart';
 import '../models/order_model.dart';
 import 'cart_screen.dart';
@@ -151,14 +152,14 @@ class _OrdersScreenState extends State<OrdersScreen> {
     final showInitialLoader = store.isLoading && orders.isEmpty;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       floatingActionButton: const BoraSupportFab(),
       appBar: BoraScreenAppBar(title: 'Pedidos'.tr),
       body: showInitialLoader
           ? const SkeletonLista(comFoto: false)
           : RefreshIndicator(
               onRefresh: () => store.loadOrders(force: true),
-              color: AppColors.primary,
+              color: context.tema.marca,
               child: orders.isEmpty
                   ? LayoutBuilder(
                       builder: (context, constraints) => SingleChildScrollView(
@@ -274,22 +275,22 @@ class _EmptyOrders extends StatelessWidget {
           Icon(
             Icons.receipt_long_outlined,
             size: 72,
-            color: AppColors.textSecondary.withValues(alpha: 0.4),
+            color: context.tema.textoSecundario.withValues(alpha: 0.4),
           ),
           const SizedBox(height: Spacing.lg),
           Text(
             'Ainda não fizeste pedidos'.tr,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w800,
-              color: AppColors.textPrimary,
+              color: context.tema.texto,
             ),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: Spacing.sm),
           Text(
             'Explora os restaurantes e lojas disponíveis na tua área.'.tr,
-            style: const TextStyle(fontSize: 14, color: AppColors.textSecondary),
+            style: TextStyle(fontSize: 14, color: context.tema.textoSecundario),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: Spacing.xl),
@@ -301,12 +302,12 @@ class _EmptyOrders extends StatelessWidget {
             icon: const Icon(Icons.restaurant_menu),
             label: Text('Ver restaurantes'.tr),
             style: OutlinedButton.styleFrom(
-              foregroundColor: AppColors.primary,
-              side: const BorderSide(color: AppColors.primary, width: 1.5),
+              foregroundColor: context.tema.marcaTexto,
+              side: BorderSide(color: context.tema.marca, width: 1.5),
               padding: const EdgeInsets.symmetric(
                   horizontal: Spacing.xl, vertical: Spacing.md),
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(Radii.md),
+                borderRadius: BorderRadius.circular(context.tema.raioMd),
               ),
             ),
           ),
@@ -342,17 +343,17 @@ class _OrderCard extends StatelessWidget {
     final dinheiro = dinheiroDoCliente(order);
 
     return Material(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(Radii.lg),
+      color: context.tema.superficie,
+      borderRadius: BorderRadius.circular(context.tema.raioLg),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(Radii.lg),
+        borderRadius: BorderRadius.circular(context.tema.raioLg),
         child: Container(
           padding: const EdgeInsets.symmetric(
               horizontal: Spacing.lg, vertical: Spacing.md),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(Radii.lg),
-            boxShadow: AppColors.shadowCard,
+            borderRadius: BorderRadius.circular(context.tema.raioLg),
+            boxShadow: context.tema.sombraCartao,
           ),
           child: Row(
             children: [
@@ -364,9 +365,9 @@ class _OrderCard extends StatelessWidget {
                       children: [
                         Text(
                           order.orderCode,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 13,
-                            color: AppColors.textSecondary,
+                            color: context.tema.textoSecundario,
                             fontWeight: FontWeight.w600,
                             letterSpacing: 0.5,
                           ),
@@ -374,10 +375,10 @@ class _OrderCard extends StatelessWidget {
                         const Spacer(),
                         Text(
                           totalLabel,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w800,
-                            color: AppColors.textPrimary,
+                            color: context.tema.texto,
                           ),
                         ),
                       ],
@@ -387,10 +388,10 @@ class _OrderCard extends StatelessWidget {
                         order.vendorName!.isNotEmpty)
                       Text(
                         order.vendorName!,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.textPrimary,
+                          color: context.tema.texto,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -400,9 +401,9 @@ class _OrderCard extends StatelessWidget {
                         'Inclui {0} € de dívida anterior'.trArgs([
                           (order.debtCollectedCents / 100).toStringAsFixed(2).replaceAll('.', ',')
                         ]),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
-                          color: AppColors.textSecondary,
+                          color: context.tema.textoSecundario,
                         ),
                       ),
                     // 28/10/2026 (C3): o total fica em cima; quanto paga em
@@ -412,9 +413,9 @@ class _OrderCard extends StatelessWidget {
                         '${'Paga em dinheiro'.tr}: ${eur(dinheiro.emDinheiro)}'
                         ' · ${'Já pago com saldo/tokens'.tr}: ${eur(dinheiro.jaPago)}',
                         key: const Key('cliente_paga_em_dinheiro'),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
-                          color: AppColors.textSecondary,
+                          color: context.tema.textoSecundario,
                         ),
                       ),
                     const SizedBox(height: Spacing.sm),
@@ -429,10 +430,10 @@ class _OrderCard extends StatelessWidget {
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 8, vertical: 4),
                               decoration: BoxDecoration(
-                                color: AppColors.primaryWash,
-                                borderRadius: BorderRadius.circular(12),
+                                color: context.tema.marcaLavada,
+                                borderRadius: BorderRadius.circular(context.tema.raioMd),
                                 border: Border.all(
-                                    color: AppColors.primaryLight),
+                                    color: context.tema.marcaSuave),
                               ),
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
@@ -459,7 +460,7 @@ class _OrderCard extends StatelessWidget {
               const SizedBox(width: Spacing.sm),
               Icon(
                 Icons.chevron_right,
-                color: AppColors.textSecondary.withValues(alpha: 0.5),
+                color: context.tema.textoSecundario.withValues(alpha: 0.5),
               ),
             ],
           ),
@@ -491,7 +492,7 @@ void _showWalletAdjustModal(BuildContext context, List<WalletTx> txs) {
             const SizedBox(height: 4),
             Text(
               'Movimentos relacionados com este pedido.'.tr,
-              style: const TextStyle(fontSize: 12, color: Colors.black54),
+              style: TextStyle(fontSize: 12, color: ctx.tema.tintaMedia),
             ),
             const SizedBox(height: 12),
             ...txs.map((tx) {
@@ -503,8 +504,8 @@ void _showWalletAdjustModal(BuildContext context, List<WalletTx> txs) {
                       ? Icons.swap_horiz
                       : Icons.shopping_basket,
                   color: tx.kind == 'settlement'
-                      ? AppColors.primary
-                      : Colors.red.shade700,
+                      ? ctx.tema.marcaTexto
+                      : ctx.tema.erroTexto,
                 ),
                 title: Text(tx.kindLabel),
                 subtitle: Text(tx.reason),
@@ -513,7 +514,7 @@ void _showWalletAdjustModal(BuildContext context, List<WalletTx> txs) {
                   '$sign${eurCents(tx.amountCents.abs())}',
                   style: TextStyle(
                     fontWeight: FontWeight.w700,
-                    color: tx.isCredit ? Colors.green : Colors.red,
+                    color: tx.isCredit ? ctx.tema.sucessoVivo : ctx.tema.erroVivo,
                   ),
                 ),
               );

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../config/app_colors.dart';
+import '../config/bora_tema.dart';
 import '../config/app_spacing.dart';
 import '../models/restaurant_model.dart';
 import '../utils/hora_lisboa.dart';
@@ -91,7 +91,7 @@ class _FestasQuandoScreenState extends State<FestasQuandoScreen> {
     final pronto = _dia != null && _hora != null;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: BoraScreenAppBar(title: 'Quando queres?'.tr),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(
@@ -109,14 +109,14 @@ class _FestasQuandoScreenState extends State<FestasQuandoScreen> {
                 const SizedBox(height: 4),
                 Text(
                   'A loja está aberta das {0}h às {1}h.'.trArgs([widget.horaAbertura, widget.horaFecho]),
-                  style: const TextStyle(
-                      fontSize: 12, color: AppColors.textSecondary),
+                  style: TextStyle(
+                      fontSize: 12, color: context.tema.textoSecundario),
                 ),
                 const SizedBox(height: Spacing.sm),
                 if (_dia == null)
                   Text('Escolhe primeiro o dia.'.tr,
-                      style: const TextStyle(
-                          fontSize: 13, color: AppColors.textSecondary))
+                      style: TextStyle(
+                          fontSize: 13, color: context.tema.textoSecundario))
                 else
                   Wrap(
                     spacing: 8,
@@ -139,7 +139,7 @@ class _FestasQuandoScreenState extends State<FestasQuandoScreen> {
             decoration: BoxDecoration(
               color: const Color(0xFFFFF7ED),
               border: Border.all(color: const Color(0xFFFED7AA)),
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(context.tema.raioMd),
             ),
             child: Text(
               'Os dias riscados não cumprem o aviso prévio de {0} dia. Se precisares para mais cedo, fala com a loja — o contacto está na página.'.trArgs([kFestasAvisoDias]),
@@ -161,10 +161,10 @@ class _FestasQuandoScreenState extends State<FestasQuandoScreen> {
                     )
                 : null,
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primary,
-              foregroundColor: Colors.white,
+              backgroundColor: context.tema.acao,
+              foregroundColor: context.tema.sobreAcao,
               shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14)),
+                  borderRadius: BorderRadius.circular(context.tema.raioBotao)),
             ),
             child: Text('Continuar'.tr,
                 style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
@@ -183,10 +183,10 @@ class _FestasQuandoScreenState extends State<FestasQuandoScreen> {
     for (final d in const ['S', 'T', 'Q', 'Q', 'S', 'S', 'D']) {
       celulas.add(Center(
         child: Text(d,
-            style: const TextStyle(
+            style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w800,
-                color: AppColors.textSecondary)),
+                color: context.tema.textoSecundario)),
       ));
     }
     for (var i = 0; i < desloca; i++) {
@@ -225,6 +225,7 @@ class _FestasQuandoScreenState extends State<FestasQuandoScreen> {
                   ? () => setState(
                       () => _mes = DateTime(_mes.year, _mes.month - 1))
                   : null,
+              tooltip: 'Mês anterior'.tr,
               icon: const Icon(Icons.chevron_left_rounded),
             ),
             Expanded(
@@ -238,6 +239,7 @@ class _FestasQuandoScreenState extends State<FestasQuandoScreen> {
             IconButton(
               onPressed: () => setState(
                   () => _mes = DateTime(_mes.year, _mes.month + 1)),
+              tooltip: 'Mês seguinte'.tr,
               icon: const Icon(Icons.chevron_right_rounded),
             ),
           ],
@@ -263,7 +265,7 @@ class _Cartao extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.all(Spacing.md),
         decoration: BoxDecoration(
-          color: AppColors.surface,
+          color: context.tema.superficie,
           borderRadius: BorderRadius.circular(14),
         ),
         child: child,
@@ -287,8 +289,8 @@ class _DiaCelula extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: activo
-          ? AppColors.primary
-          : (riscado ? const Color(0xFFF7F7F6) : AppColors.surface),
+          ? context.tema.marca
+          : (riscado ? const Color(0xFFF7F7F6) : context.tema.superficie),
       borderRadius: BorderRadius.circular(10),
       child: InkWell(
         onTap: onTap,
@@ -300,10 +302,10 @@ class _DiaCelula extends StatelessWidget {
               fontSize: 13,
               fontWeight: riscado ? FontWeight.w500 : FontWeight.w700,
               color: activo
-                  ? Colors.white
+                  ? context.tema.sobreMarca
                   : (riscado
                       ? const Color(0xFFC7CDC9)
-                      : AppColors.textPrimary),
+                      : context.tema.texto),
               decoration:
                   riscado ? TextDecoration.lineThrough : TextDecoration.none,
               decorationColor: const Color(0xFFC7CDC9),
@@ -326,7 +328,7 @@ class _Pastilha extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: activa ? AppColors.primary : AppColors.surface,
+      color: activa ? context.tema.marca : context.tema.superficie,
       borderRadius: BorderRadius.circular(10),
       child: InkWell(
         onTap: onTap,
@@ -336,7 +338,7 @@ class _Pastilha extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(10),
             border: Border.all(
-                color: activa ? AppColors.primary : AppColors.dividerStrong,
+                color: activa ? context.tema.marca : context.tema.divisorForte,
                 width: 1.5),
           ),
           child: Text(
@@ -344,7 +346,7 @@ class _Pastilha extends StatelessWidget {
             style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w700,
-              color: activa ? Colors.white : AppColors.textPrimary,
+              color: activa ? context.tema.sobreMarca : context.tema.texto,
             ),
           ),
         ),

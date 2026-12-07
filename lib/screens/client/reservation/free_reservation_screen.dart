@@ -3,7 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../auth/auth_store.dart';
-import '../../../config/app_colors.dart';
+import '../../../config/bora_tema.dart';
 import '../../../l10n/bora_lang.dart';
 import '../../../l10n/tr.dart';
 import '../../../utils/hora_lisboa.dart';
@@ -240,7 +240,7 @@ class _FreeReservationScreenState extends State<FreeReservationScreen> {
   Widget build(BuildContext context) {
     final a = _avail;
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: BoraScreenAppBar(title: 'Reservar mesa — {0}'.trArgs([widget.restaurantName])),
       body: SafeArea(
         child: ListView(
@@ -249,11 +249,11 @@ class _FreeReservationScreenState extends State<FreeReservationScreen> {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: AppColors.primaryWash,
+                color: context.tema.marcaLavada,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Row(children: [
-                const Icon(Icons.event_seat_outlined, color: AppColors.primary),
+                Icon(Icons.event_seat_outlined, color: context.tema.marcaTexto),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
@@ -287,6 +287,7 @@ class _FreeReservationScreenState extends State<FreeReservationScreen> {
             _titulo('Pessoas'.tr),
             Row(children: [
               IconButton.filledTonal(
+                tooltip: 'Menos pessoas'.tr,
                 onPressed: _people > 1
                     ? () {
                         setState(() => _people--);
@@ -300,6 +301,7 @@ class _FreeReservationScreenState extends State<FreeReservationScreen> {
                 child: Text('$_people', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
               ),
               IconButton.filledTonal(
+                tooltip: 'Mais pessoas'.tr,
                 onPressed: _people < 30
                     ? () {
                         setState(() => _people++);
@@ -316,13 +318,13 @@ class _FreeReservationScreenState extends State<FreeReservationScreen> {
                 child: Center(child: CircularProgressIndicator()),
               )
             else if (_erro != null)
-              Text(_erro!, style: const TextStyle(color: AppColors.error))
+              Text(_erro!, style: TextStyle(color: context.tema.erro))
             else if (a != null && a['ok'] != true)
-              Text(_motivo(a['motivo'] as String?), style: const TextStyle(color: AppColors.error))
+              Text(_motivo(a['motivo'] as String?), style: TextStyle(color: context.tema.erro))
             else if (a != null) ...[
               _titulo('Hora'.tr),
               Text('Entre {0} e {1}'.trArgs([a['inicio'], a['fim']]),
-                  style: const TextStyle(color: AppColors.textSecondary)),
+                  style: TextStyle(color: context.tema.textoSecundario)),
               const SizedBox(height: 8),
               Wrap(
                 spacing: 8,
@@ -338,13 +340,13 @@ class _FreeReservationScreenState extends State<FreeReservationScreen> {
               ),
               if (_horas.isEmpty)
                 Text('Já não há horas para hoje neste turno.'.tr,
-                    style: const TextStyle(color: AppColors.error)),
+                    style: TextStyle(color: context.tema.erro)),
               const SizedBox(height: 16),
               if (_grupo)
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: AppColors.surface2,
+                    color: context.tema.superficie2,
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Text(
@@ -355,7 +357,7 @@ class _FreeReservationScreenState extends State<FreeReservationScreen> {
                 _titulo('Mesa'.tr),
                 if (_mesas.isEmpty)
                   Text('Não há mesas livres para este grupo neste turno. Escolha outro turno ou dia.'.tr,
-                      style: const TextStyle(color: AppColors.error))
+                      style: TextStyle(color: context.tema.erro))
                 else
                   Wrap(
                     spacing: 8,
@@ -372,7 +374,7 @@ class _FreeReservationScreenState extends State<FreeReservationScreen> {
                   ),
                 const SizedBox(height: 6),
                 Text('A mesa fica guardada para si enquanto o restaurante responde.'.tr,
-                    style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+                    style: TextStyle(color: context.tema.textoSecundario, fontSize: 12)),
               ],
               const SizedBox(height: 16),
               _titulo('Os seus dados'.tr),
@@ -404,8 +406,8 @@ class _FreeReservationScreenState extends State<FreeReservationScreen> {
                 child: FilledButton(
                   onPressed: _sending ? null : _enviar,
                   child: _sending
-                      ? const SizedBox(
-                          width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                      ? SizedBox(
+                          width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2, color: context.tema.sobreAcao))
                       : Text('Pedir reserva (grátis)'.tr,
                           style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                 ),

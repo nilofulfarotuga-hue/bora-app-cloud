@@ -5,6 +5,7 @@ import 'package:latlong2/latlong.dart' as ll;
 import 'package:provider/provider.dart';
 
 import '../../../config/app_colors.dart';
+import '../../../config/bora_tema.dart';
 import '../../../config/app_spacing.dart';
 import '../../../config/maps_config.dart';
 import '../../../services/checkin_premios_service.dart';
@@ -608,9 +609,9 @@ class _CleaningWizardScreenState extends State<CleaningWizardScreen> {
                   ),
                   TextButton(
                     onPressed: _goBack,
-                    child: const Text(
+                    child: Text(
                       'Voltar',
-                      style: TextStyle(color: AppColors.textSecondary),
+                      style: TextStyle(color: context.tema.textoSecundario),
                     ),
                   ),
                 ],
@@ -627,7 +628,7 @@ class _CleaningWizardScreenState extends State<CleaningWizardScreen> {
                     onPressed: _goBack,
                     child: Text(
                       _step == 0 ? 'Cancelar' : 'Voltar',
-                      style: const TextStyle(color: AppColors.textSecondary),
+                      style: TextStyle(color: context.tema.textoSecundario),
                     ),
                   ),
                   const SizedBox(width: Spacing.md),
@@ -683,13 +684,14 @@ class _CleaningWizardScreenState extends State<CleaningWizardScreen> {
                         _refreshQuote();
                       }
                     : null,
+                tooltip: 'Menos uma hora'.tr,
                 icon: const Icon(Icons.remove_circle_outline),
               ),
               Text('$_hours h',
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.textPrimary)),
+                      color: context.tema.texto)),
               IconButton(
                 onPressed: _hours < 12
                     ? () {
@@ -697,6 +699,7 @@ class _CleaningWizardScreenState extends State<CleaningWizardScreen> {
                         _refreshQuote();
                       }
                     : null,
+                tooltip: 'Mais uma hora'.tr,
                 icon: const Icon(Icons.add_circle_outline),
               ),
             ],
@@ -717,8 +720,8 @@ class _CleaningWizardScreenState extends State<CleaningWizardScreen> {
                 child: Text(
                   'Cada profissional faz {0} h, todas à mesma hora.'
                       .trArgs([_hours]),
-                  style: const TextStyle(
-                      color: AppColors.textSecondary, fontSize: 13),
+                  style: TextStyle(
+                      color: context.tema.textoSecundario, fontSize: 13),
                 ),
               ),
           ],
@@ -731,29 +734,29 @@ class _CleaningWizardScreenState extends State<CleaningWizardScreen> {
             padding: const EdgeInsets.only(top: Spacing.md),
             child: InkWell(
               key: const Key('limpeza_sugere_equipa'),
-              borderRadius: BorderRadius.circular(Radii.md),
+              borderRadius: BorderRadius.circular(context.tema.raioMd),
               onTap: _passarParaEquipa,
               child: Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(Spacing.md),
                 decoration: BoxDecoration(
-                  color: AppColors.primaryWash,
-                  borderRadius: BorderRadius.circular(Radii.md),
+                  color: context.tema.marcaLavada,
+                  borderRadius: BorderRadius.circular(context.tema.raioMd),
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.groups_outlined, color: AppColors.primary),
+                    Icon(Icons.groups_outlined, color: context.tema.marcaTexto),
                     const SizedBox(width: Spacing.sm),
                     Expanded(
                       child: Text(
                         'Casa grande ou vivenda? Com 2 profissionais fica pronto mais depressa'
                             .tr,
-                        style: const TextStyle(
-                            color: AppColors.textPrimary,
+                        style: TextStyle(
+                            color: context.tema.texto,
                             fontWeight: FontWeight.w600),
                       ),
                     ),
-                    const Icon(Icons.chevron_right, color: AppColors.primary),
+                    Icon(Icons.chevron_right, color: context.tema.marcaTexto),
                   ],
                 ),
               ),
@@ -781,7 +784,7 @@ class _CleaningWizardScreenState extends State<CleaningWizardScreen> {
           padding: const EdgeInsets.only(bottom: Spacing.sm),
           child: Text(
             'Quer que a profissional leve os produtos de limpeza, ou prefere que ela use os seus (de casa)?'.tr,
-            style: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
+            style: TextStyle(color: context.tema.textoSecundario, fontSize: 13),
           ),
         ),
         _choiceRow([
@@ -809,7 +812,7 @@ class _CleaningWizardScreenState extends State<CleaningWizardScreen> {
             child: Text(
               'Com recorrência tens desconto e tentamos sempre a mesma profissional.'.tr,
               style:
-                  const TextStyle(color: AppColors.textSecondary, fontSize: 13),
+                  TextStyle(color: context.tema.textoSecundario, fontSize: 13),
             ),
           ),
         const SizedBox(height: Spacing.xl),
@@ -879,19 +882,19 @@ class _CleaningWizardScreenState extends State<CleaningWizardScreen> {
       children: [
         _sectionTitle('Data e hora'.tr),
         InkWell(
-          borderRadius: BorderRadius.circular(Radii.md),
+          borderRadius: BorderRadius.circular(context.tema.raioMd),
           onTap: _pickDateTime,
           child: Container(
             width: double.infinity,
             padding: const EdgeInsets.all(Spacing.md),
             decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(Radii.md),
-              border: Border.all(color: AppColors.divider),
+              color: context.tema.superficie,
+              borderRadius: BorderRadius.circular(context.tema.raioMd),
+              border: Border.all(color: context.tema.divisor),
             ),
             child: Row(
               children: [
-                const Icon(Icons.event, color: AppColors.primary),
+                Icon(Icons.event, color: context.tema.marcaTexto),
                 const SizedBox(width: Spacing.md),
                 Expanded(
                   child: Text(
@@ -900,13 +903,13 @@ class _CleaningWizardScreenState extends State<CleaningWizardScreen> {
                         : _fmtDateTime(_scheduledAt!),
                     style: TextStyle(
                       color: _scheduledAt == null
-                          ? AppColors.textSecondary
-                          : AppColors.textPrimary,
+                          ? context.tema.textoSecundario
+                          : context.tema.texto,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
-                const Icon(Icons.chevron_right, color: AppColors.textSubtle),
+                Icon(Icons.chevron_right, color: context.tema.textoSuave),
               ],
             ),
           ),
@@ -918,7 +921,7 @@ class _CleaningWizardScreenState extends State<CleaningWizardScreen> {
             padding: const EdgeInsets.only(top: Spacing.xs),
             child: Text(
               'Antecedência mínima: {0} h.'.trArgs([_leadHours]),
-              style: const TextStyle(color: AppColors.textSubtle, fontSize: 12),
+              style: TextStyle(color: context.tema.textoSuave, fontSize: 12),
             ),
           ),
         const SizedBox(height: Spacing.lg),
@@ -989,8 +992,8 @@ class _CleaningWizardScreenState extends State<CleaningWizardScreen> {
             child: Text(
               'A que escolheres fica na equipa; as outras vagas vão para as primeiras disponíveis.'
                   .tr,
-              style: const TextStyle(
-                  color: AppColors.textSecondary, fontSize: 13),
+              style: TextStyle(
+                  color: context.tema.textoSecundario, fontSize: 13),
             ),
           ),
         if (_cleanersLoading)
@@ -1006,13 +1009,13 @@ class _CleaningWizardScreenState extends State<CleaningWizardScreen> {
             onTap: () => setState(() => _requestedCleanerId = null),
             child: Row(
               children: [
-                const Icon(Icons.auto_awesome, color: AppColors.primary),
+                Icon(Icons.auto_awesome, color: context.tema.marcaTexto),
                 const SizedBox(width: Spacing.md),
                 Expanded(
                   child: Text('Primeira disponível (recomendado)'.tr,
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontWeight: FontWeight.w600,
-                          color: AppColors.textPrimary)),
+                          color: context.tema.texto)),
                 ),
               ],
             ),
@@ -1025,12 +1028,12 @@ class _CleaningWizardScreenState extends State<CleaningWizardScreen> {
                 children: [
                   CircleAvatar(
                     radius: 20,
-                    backgroundColor: AppColors.primaryWash,
+                    backgroundColor: context.tema.marcaLavada,
                     backgroundImage: c.photoUrl.isNotEmpty
                         ? NetworkImage(c.photoUrl)
                         : null,
                     child: c.photoUrl.isEmpty
-                        ? const Icon(Icons.person, color: AppColors.primary)
+                        ? Icon(Icons.person, color: context.tema.marcaTexto)
                         : null,
                   ),
                   const SizedBox(width: Spacing.md),
@@ -1043,15 +1046,15 @@ class _CleaningWizardScreenState extends State<CleaningWizardScreen> {
                             Flexible(
                               child: Text(c.name,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                       fontWeight: FontWeight.w600,
-                                      color: AppColors.textPrimary)),
+                                      color: context.tema.texto)),
                             ),
                             if (c.isFavorite)
-                              const Padding(
-                                padding: EdgeInsets.only(left: Spacing.xs),
+                              Padding(
+                                padding: const EdgeInsets.only(left: Spacing.xs),
                                 child: Icon(Icons.favorite,
-                                    size: 14, color: AppColors.error),
+                                    size: 14, color: context.tema.erro),
                               ),
                           ],
                         ),
@@ -1061,8 +1064,8 @@ class _CleaningWizardScreenState extends State<CleaningWizardScreen> {
                               : c.cleaningsDone > 0
                                   ? '{0} limpezas'.trArgs([c.cleaningsDone])
                                   : 'Nova na plataforma',
-                          style: const TextStyle(
-                              color: AppColors.textSecondary, fontSize: 12),
+                          style: TextStyle(
+                              color: context.tema.textoSecundario, fontSize: 12),
                         ),
                       ],
                     ),
@@ -1076,7 +1079,7 @@ class _CleaningWizardScreenState extends State<CleaningWizardScreen> {
               child: Text(
                 'Nenhuma profissional livre neste horário — podes reservar na mesma e nós encontramos a primeira disponível.'.tr,
                 style:
-                    const TextStyle(color: AppColors.textSecondary, fontSize: 13),
+                    TextStyle(color: context.tema.textoSecundario, fontSize: 13),
               ),
             ),
         ],
@@ -1096,7 +1099,7 @@ class _CleaningWizardScreenState extends State<CleaningWizardScreen> {
             key: const Key('limpeza_premio_cobre_tudo'),
             width: double.infinity,
             padding: const EdgeInsets.all(Spacing.md),
-            decoration: BoxDecoration(color: AppColors.primaryWash, borderRadius: BorderRadius.circular(Radii.lg)),
+            decoration: BoxDecoration(color: context.tema.marcaLavada, borderRadius: BorderRadius.circular(context.tema.raioLg)),
             child: Text('Não pagas nada: o prémio cobre esta limpeza.'.tr,
                 style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: AppColors.primaryDark)),
           )
@@ -1105,7 +1108,7 @@ class _CleaningWizardScreenState extends State<CleaningWizardScreen> {
           Padding(
             padding: const EdgeInsets.only(bottom: Spacing.sm),
             child: Text('Com o prémio sobra tão pouco que só dá para pagar em dinheiro.'.tr,
-                style: const TextStyle(fontSize: 14, color: AppColors.textSecondary)),
+                style: TextStyle(fontSize: 14, color: context.tema.textoSecundario)),
           ),
         _PaymentOption(
           icon: Icons.euro,
@@ -1137,9 +1140,9 @@ class _CleaningWizardScreenState extends State<CleaningWizardScreen> {
           width: double.infinity,
           padding: const EdgeInsets.all(Spacing.lg),
           decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(Radii.lg),
-            border: Border.all(color: AppColors.divider),
+            color: context.tema.superficie,
+            borderRadius: BorderRadius.circular(context.tema.raioLg),
+            border: Border.all(color: context.tema.divisor),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1193,8 +1196,8 @@ class _CleaningWizardScreenState extends State<CleaningWizardScreen> {
                                   .join(' · ')
                             ]),
                       key: const Key('limpeza_equipa_dinheiro_resumo'),
-                      style: const TextStyle(
-                          color: AppColors.textSecondary, fontSize: 12),
+                      style: TextStyle(
+                          color: context.tema.textoSecundario, fontSize: 12),
                     ),
                   ),
               ] else if (quote != null) ...[
@@ -1235,7 +1238,7 @@ class _CleaningWizardScreenState extends State<CleaningWizardScreen> {
           'Cancelamento grátis enquanto a profissional não estiver a caminho. Se já estiver a caminho, pagas só a deslocação dela (a partir de {0}).'
               .trArgs([CleaningLabels.euro(_cancelDeslocacaoMinCents)]),
           key: const Key('limpeza_politica_cancelamento'),
-          style: const TextStyle(color: AppColors.textSubtle, fontSize: 12),
+          style: TextStyle(color: context.tema.textoSuave, fontSize: 12),
         ),
       ],
     );
@@ -1246,10 +1249,10 @@ class _CleaningWizardScreenState extends State<CleaningWizardScreen> {
   Widget _sectionTitle(String text) => Padding(
         padding: const EdgeInsets.only(bottom: Spacing.sm),
         child: Text(text,
-            style: const TextStyle(
+            style: TextStyle(
                 fontWeight: FontWeight.w700,
                 fontSize: 15,
-                color: AppColors.textPrimary)),
+                color: context.tema.texto)),
       );
 
   Widget _choiceRow(List<Widget> children) => Wrap(
@@ -1263,9 +1266,9 @@ class _CleaningWizardScreenState extends State<CleaningWizardScreen> {
       label: Text(label),
       selected: selected,
       onSelected: (_) => onTap(),
-      selectedColor: AppColors.primaryWash,
+      selectedColor: context.tema.marcaLavada,
       labelStyle: TextStyle(
-        color: selected ? AppColors.primary : AppColors.textSecondary,
+        color: selected ? context.tema.marcaTexto : context.tema.textoSecundario,
         fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
       ),
     );
@@ -1279,12 +1282,12 @@ class _CleaningWizardScreenState extends State<CleaningWizardScreen> {
         children: [
           Expanded(
             child: Text(label,
-                style: const TextStyle(color: AppColors.textSecondary)),
+                style: TextStyle(color: context.tema.textoSecundario)),
           ),
           Text(
             value,
             style: TextStyle(
-              color: AppColors.textPrimary,
+              color: context.tema.texto,
               fontWeight: bold ? FontWeight.w800 : FontWeight.w600,
               fontSize: bold ? 16 : 14,
             ),
@@ -1322,7 +1325,7 @@ class _StepHeader extends StatelessWidget {
               child: Container(
                 height: 4,
                 decoration: BoxDecoration(
-                  color: i <= step ? AppColors.primary : AppColors.divider,
+                  color: i <= step ? context.tema.marca : context.tema.divisor,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -1347,8 +1350,8 @@ class _QuoteCard extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(Spacing.lg),
       decoration: BoxDecoration(
-        color: AppColors.primaryWash,
-        borderRadius: BorderRadius.circular(Radii.lg),
+        color: context.tema.marcaLavada,
+        borderRadius: BorderRadius.circular(context.tema.raioLg),
       ),
       child: loading || q == null
           ? const Center(
@@ -1360,8 +1363,8 @@ class _QuoteCard extends StatelessWidget {
             )
           : Row(
               children: [
-                const Icon(Icons.cleaning_services,
-                    color: AppColors.primary, size: 28),
+                Icon(Icons.cleaning_services,
+                    color: context.tema.marcaTexto, size: 28),
                 const SizedBox(width: Spacing.md),
                 Expanded(
                   child: Column(
@@ -1369,28 +1372,28 @@ class _QuoteCard extends StatelessWidget {
                     children: [
                       Text(
                         CleaningLabels.euro(q.totalCents),
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontSize: 22,
                             fontWeight: FontWeight.w800,
-                            color: AppColors.textPrimary),
+                            color: context.tema.texto),
                       ),
                       Text(
                         '≈ {0} h de serviço'.trArgs([(q.durationMin / 60).toStringAsFixed(q.durationMin % 60 == 0 ? 0 : 1)]),
-                        style: const TextStyle(
-                            color: AppColors.textSecondary, fontSize: 13),
+                        style: TextStyle(
+                            color: context.tema.textoSecundario, fontSize: 13),
                       ),
                       if (q.teamSize > 1)
                         Text(
                           '{0} profissionais'.trArgs([q.teamSize]),
-                          style: const TextStyle(
-                              color: AppColors.textSecondary, fontSize: 13),
+                          style: TextStyle(
+                              color: context.tema.textoSecundario, fontSize: 13),
                         ),
                       if (q.travelFeeCents > 0)
                         Text(
                           'inclui {0} de deslocação'.trArgs(
                               [CleaningLabels.euro(q.teamTravelFeeCents)]),
-                          style: const TextStyle(
-                              color: AppColors.textSecondary, fontSize: 13),
+                          style: TextStyle(
+                              color: context.tema.textoSecundario, fontSize: 13),
                         ),
                     ],
                   ),
@@ -1416,7 +1419,7 @@ class _TravelInfo extends StatelessWidget {
         ? CleaningLabels.outOfAreaMessage(quote.maxDistanceKm)
         : '${CleaningLabels.travelFeeLabel(quote.travelDistanceKm)}: '
             '+ ${CleaningLabels.euro(quote.travelFeeCents)}';
-    final cor = fora ? AppColors.error : AppColors.textSecondary;
+    final cor = fora ? context.tema.erro : context.tema.textoSecundario;
     return Padding(
       padding: const EdgeInsets.only(top: Spacing.sm),
       child: Row(
@@ -1456,15 +1459,15 @@ class _CleanerOption extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: Spacing.sm),
       child: InkWell(
-        borderRadius: BorderRadius.circular(Radii.md),
+        borderRadius: BorderRadius.circular(context.tema.raioMd),
         onTap: onTap,
         child: Container(
           padding: const EdgeInsets.all(Spacing.md),
           decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(Radii.md),
+            color: context.tema.superficie,
+            borderRadius: BorderRadius.circular(context.tema.raioMd),
             border: Border.all(
-              color: selected ? AppColors.primary : AppColors.divider,
+              color: selected ? context.tema.marca : context.tema.divisor,
               width: selected ? 2 : 1,
             ),
           ),
@@ -1492,22 +1495,22 @@ class _PaymentOption extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = enabled
-        ? (selected ? AppColors.primary : AppColors.textSecondary)
-        : AppColors.textSubtle;
+        ? (selected ? context.tema.marcaTexto : context.tema.textoSecundario)
+        : context.tema.textoSuave;
     return Padding(
       padding: const EdgeInsets.only(bottom: Spacing.sm),
       child: InkWell(
-        borderRadius: BorderRadius.circular(Radii.md),
+        borderRadius: BorderRadius.circular(context.tema.raioMd),
         onTap: enabled ? onTap : null,
         child: Container(
           padding: const EdgeInsets.all(Spacing.md),
           decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(Radii.md),
+            color: context.tema.superficie,
+            borderRadius: BorderRadius.circular(context.tema.raioMd),
             border: Border.all(
               color: selected && enabled
-                  ? AppColors.primary
-                  : AppColors.divider,
+                  ? context.tema.marca
+                  : context.tema.divisor,
               width: selected && enabled ? 2 : 1,
             ),
           ),
@@ -1519,12 +1522,12 @@ class _PaymentOption extends StatelessWidget {
                 child: Text(label,
                     style: TextStyle(
                         color: enabled
-                            ? AppColors.textPrimary
-                            : AppColors.textSubtle,
+                            ? context.tema.texto
+                            : context.tema.textoSuave,
                         fontWeight: FontWeight.w600)),
               ),
               if (selected && enabled)
-                const Icon(Icons.check_circle, color: AppColors.primary),
+                Icon(Icons.check_circle, color: context.tema.marcaTexto),
             ],
           ),
         ),
@@ -1546,37 +1549,37 @@ class _PremioCartao extends StatelessWidget {
         key: const Key('limpeza_premio_checkin'),
         padding: const EdgeInsets.all(Spacing.md),
         decoration: BoxDecoration(
-          color: AppColors.primaryWash,
-          borderRadius: BorderRadius.circular(Radii.lg),
-          border: Border.all(color: AppColors.primary.withValues(alpha: 0.35)),
+          color: context.tema.marcaLavada,
+          borderRadius: BorderRadius.circular(context.tema.raioLg),
+          border: Border.all(color: context.tema.marca.withValues(alpha: 0.35)),
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            const Icon(Icons.card_giftcard, color: AppColors.primary),
+            Icon(Icons.card_giftcard, color: context.tema.marcaTexto),
             const SizedBox(width: Spacing.sm),
             Expanded(
               child: Text(
                 'Tens {0} h de limpeza grátis (prémio do check-in)'.trArgs([premio.horas ?? 2]),
-                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: context.tema.texto),
               ),
             ),
             Switch(
               key: const Key('limpeza_premio_usar'),
               value: usar,
-              activeThumbColor: AppColors.primary,
+              activeThumbColor: context.tema.marca,
               onChanged: onMudar,
             ),
           ]),
           Text(
             usar ? 'Usar o meu prémio: menos {0}.'.trArgs([CleaningLabels.euro(premio.valorCents)]) : 'Guardas o prémio para outra vez.'.tr,
-            style: const TextStyle(fontSize: 14, color: AppColors.textSecondary),
+            style: TextStyle(fontSize: 14, color: context.tema.textoSecundario),
           ),
           if (diferenca)
             Padding(
               padding: const EdgeInsets.only(top: Spacing.xs),
               child: Text('O prémio paga {0} h de limpeza Standard. Pagas a diferença.'.trArgs([premio.horas ?? 2]),
                   key: const Key('limpeza_premio_diferenca'),
-                  style: const TextStyle(fontSize: 14, color: AppColors.textSecondary)),
+                  style: TextStyle(fontSize: 14, color: context.tema.textoSecundario)),
             ),
         ]),
       );

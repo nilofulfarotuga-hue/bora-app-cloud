@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../../../config/app_colors.dart';
 import '../../../config/app_spacing.dart';
+import '../../../config/bora_tema.dart';
 import '../../../models/tvde_fare_view.dart';
 import '../../../models/tvde_ride.dart';
 import '../../../services/pending_rating_queue.dart';
@@ -182,14 +183,14 @@ class _TvdeRateScreenState extends State<TvdeRateScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const SizedBox(height: Spacing.lg),
-              const Icon(Icons.check_circle,
-                  size: 64, color: AppColors.primary),
+              Icon(Icons.check_circle,
+                  size: 64, color: context.tema.marcaTexto),
               const SizedBox(height: Spacing.md),
               Text('Viagem concluída'.trK(widget.ride.rideKind),
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.titleLarge?.copyWith(
                       fontWeight: FontWeight.w700,
-                      color: AppColors.textPrimary)),
+                      color: context.tema.texto)),
               const SizedBox(height: Spacing.xs),
               Text(
                   covered
@@ -198,19 +199,20 @@ class _TvdeRateScreenState extends State<TvdeRateScreen> {
                           : 'Corrida incluída no teu plano — não pagaste nada.'.rk(widget.ride.rideKind))
                       : 'Pagaste €{0}{1}'.trArgs([fare.toStringAsFixed(2), fareView.isPaidOnline ? ' no app.' : ' em dinheiro.']),
                   textAlign: TextAlign.center,
-                  style: const TextStyle(color: AppColors.textSecondary)),
+                  style: TextStyle(color: context.tema.textoSecundario)),
               const SizedBox(height: Spacing.xl),
               Text('Como foi o motorista?'.trK(widget.ride.rideKind),
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontWeight: FontWeight.w600,
-                      color: AppColors.textPrimary)),
+                      color: context.tema.texto)),
               const SizedBox(height: Spacing.md),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: List.generate(5, (i) {
                   final star = i + 1;
                   return IconButton(
+                    tooltip: '{0} de 5 estrelas'.trArgs([star]),
                     iconSize: 40,
                     onPressed: () => setState(() => _stars = star),
                     icon: Icon(
@@ -232,7 +234,7 @@ class _TvdeRateScreenState extends State<TvdeRateScreen> {
               if (_gorjetaLigada && widget.ride.isPaidOnline && !covered) ...[
                 const SizedBox(height: Spacing.lg),
                 Text('Queres deixar uma gorjeta ao motorista?'.trK(widget.ride.rideKind),
-                    style: const TextStyle(color: AppColors.textSecondary)),
+                    style: TextStyle(color: context.tema.textoSecundario)),
                 const SizedBox(height: Spacing.sm),
                 TipSelector(
                   enabled: !_sending,

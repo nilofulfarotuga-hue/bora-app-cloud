@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../config/app_colors.dart';
+import '../../../config/bora_tema.dart';
 import '../../../l10n/tr.dart';
 import '../../../models/client_restaurant_profile.dart';
 import '../../../models/reservation_model.dart';
@@ -104,7 +105,7 @@ class _PartnerReservationsScreenState extends State<PartnerReservationsScreen>
       messenger.showSnackBar(
         SnackBar(
           content: Text('Reserva aceite. Cliente foi avisado.'.tr),
-          backgroundColor: AppColors.primary,
+          backgroundColor: context.tema.marca,
         ),
       );
       _refreshAll();
@@ -112,7 +113,7 @@ class _PartnerReservationsScreenState extends State<PartnerReservationsScreen>
       if (!mounted) return;
       messenger.showSnackBar(SnackBar(
         content: Text(e.toString().replaceFirst('Exception: ', '')),
-        backgroundColor: Colors.red,
+        backgroundColor: context.tema.erroVivo,
       ));
     }
   }
@@ -134,8 +135,8 @@ class _PartnerReservationsScreenState extends State<PartnerReservationsScreen>
                   ? 'Ao rejeitar, o cliente é avisado e a Bora devolve-lhe os {0} do pré-pagamento.'
                       .trArgs([eurCents(r.prepaymentCents)])
                   : 'Ao rejeitar, o cliente é avisado.'.tr,
-              style: const TextStyle(
-                  color: AppColors.textSecondary, fontSize: 13),
+              style: TextStyle(
+                  color: context.tema.textoSecundario, fontSize: 13),
             ),
             const SizedBox(height: 12),
             TextField(
@@ -154,7 +155,7 @@ class _PartnerReservationsScreenState extends State<PartnerReservationsScreen>
             child: Text('Voltar'.tr),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: Colors.red),
+            style: FilledButton.styleFrom(backgroundColor: context.tema.erroVivo),
             onPressed: () => Navigator.pop(ctx, true),
             child: Text('Rejeitar'.tr),
           ),
@@ -207,7 +208,7 @@ class _PartnerReservationsScreenState extends State<PartnerReservationsScreen>
       if (!mounted) return;
       final prazo = DateTime.tryParse('${res['expires_at'] ?? ''}');
       messenger.showSnackBar(SnackBar(
-        backgroundColor: AppColors.primary,
+        backgroundColor: context.tema.marca,
         content: Text(prazo == null
             ? 'Sugestão enviada ao cliente.'.tr
             : 'Sugestão enviada. O cliente tem até às {0} para responder.'
@@ -218,7 +219,7 @@ class _PartnerReservationsScreenState extends State<PartnerReservationsScreen>
       if (!mounted) return;
       messenger.showSnackBar(SnackBar(
         content: Text(e.toString().replaceFirst('Exception: ', '')),
-        backgroundColor: Colors.red,
+        backgroundColor: context.tema.erroVivo,
       ));
     }
   }
@@ -236,7 +237,7 @@ class _PartnerReservationsScreenState extends State<PartnerReservationsScreen>
         builder: (ctx) => AlertDialog(
           title: Row(
             children: [
-              Icon(Icons.check_circle, color: AppColors.primary),
+              Icon(Icons.check_circle, color: context.tema.marcaTexto),
               SizedBox(width: 8),
               Text('Chegada marcada'.tr),
             ],
@@ -252,7 +253,7 @@ class _PartnerReservationsScreenState extends State<PartnerReservationsScreen>
               const SizedBox(height: 8),
               Text(
                 'A Bora deve-te {0} (settlement semanal).'.trArgs([eurCents(payoutCents)]),
-                style: const TextStyle(color: AppColors.textSecondary),
+                style: TextStyle(color: context.tema.textoSecundario),
               ),
             ],
           ),
@@ -269,7 +270,7 @@ class _PartnerReservationsScreenState extends State<PartnerReservationsScreen>
       if (!mounted) return;
       messenger.showSnackBar(SnackBar(
         content: Text(e.toString().replaceFirst('Exception: ', '')),
-        backgroundColor: Colors.red,
+        backgroundColor: context.tema.erroVivo,
       ));
     }
   }
@@ -297,7 +298,7 @@ class _PartnerReservationsScreenState extends State<PartnerReservationsScreen>
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Sentado na mesa {0}.'.trArgs([selected.numero])),
-          backgroundColor: AppColors.primary,
+          backgroundColor: context.tema.marca,
         ),
       );
       _refreshAll();
@@ -305,7 +306,7 @@ class _PartnerReservationsScreenState extends State<PartnerReservationsScreen>
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(e.toString().replaceFirst('Exception: ', '')),
-        backgroundColor: Colors.red,
+        backgroundColor: context.tema.erroVivo,
       ));
     }
   }
@@ -324,7 +325,7 @@ class _PartnerReservationsScreenState extends State<PartnerReservationsScreen>
                 ? 'Mesa libertada (ocupada {0} min).'.trArgs([turnTime])
                 : 'Mesa libertada.'.tr,
           ),
-          backgroundColor: AppColors.primary,
+          backgroundColor: context.tema.marca,
         ),
       );
       _refreshAll();
@@ -332,7 +333,7 @@ class _PartnerReservationsScreenState extends State<PartnerReservationsScreen>
       if (!mounted) return;
       messenger.showSnackBar(SnackBar(
         content: Text(e.toString().replaceFirst('Exception: ', '')),
-        backgroundColor: Colors.red,
+        backgroundColor: context.tema.erroVivo,
       ));
     }
   }
@@ -340,24 +341,24 @@ class _PartnerReservationsScreenState extends State<PartnerReservationsScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: AppBar(
-        backgroundColor: AppColors.primary,
+        backgroundColor: context.tema.barraTopo,
         elevation: 0,
-        iconTheme: const IconThemeData(color: Colors.white),
-        actionsIconTheme: const IconThemeData(color: Colors.white),
+        iconTheme: IconThemeData(color: context.tema.sobreBarraTopo),
+        actionsIconTheme: IconThemeData(color: context.tema.sobreBarraTopo),
         flexibleSpace: const DecoratedBox(
           decoration: BoxDecoration(gradient: AppColors.headerGradient),
         ),
         title: Text(
           'Reservas'.tr,
-          style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+          style: TextStyle(color: context.tema.sobreBarraTopo, fontWeight: FontWeight.w600),
         ),
         bottom: TabBar(
           controller: _tabController,
-          labelColor: Colors.white,
+          labelColor: context.tema.sobreBarraTopo,
           unselectedLabelColor: Colors.white70,
-          indicatorColor: Colors.white,
+          indicatorColor: context.tema.sobreBarraTopo,
           tabs: [
             Tab(text: 'Pendentes'.tr),
             Tab(text: 'Hoje'.tr),
@@ -392,8 +393,8 @@ class _PartnerReservationsScreenState extends State<PartnerReservationsScreen>
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.error_outline,
-                      size: 48, color: Colors.red),
+                  Icon(Icons.error_outline,
+                      size: 48, color: context.tema.erroVivo),
                   const SizedBox(height: 12),
                   Text(
                     snap.error.toString().replaceFirst('Exception: ', ''),
@@ -420,7 +421,7 @@ class _PartnerReservationsScreenState extends State<PartnerReservationsScreen>
                 Center(
                   child: Text(
                     empty,
-                    style: const TextStyle(color: AppColors.textSecondary),
+                    style: TextStyle(color: context.tema.textoSecundario),
                   ),
                 ),
               ],
@@ -464,8 +465,8 @@ class _PartnerReservationsScreenState extends State<PartnerReservationsScreen>
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.error_outline,
-                      size: 48, color: Colors.red),
+                  Icon(Icons.error_outline,
+                      size: 48, color: context.tema.erroVivo),
                   const SizedBox(height: 12),
                   Text(
                     snap.error.toString().replaceFirst('Exception: ', ''),
@@ -492,7 +493,7 @@ class _PartnerReservationsScreenState extends State<PartnerReservationsScreen>
                 Center(
                   child: Text(
                     'Sem reservas futuras agendadas.'.tr,
-                    style: TextStyle(color: AppColors.textSecondary),
+                    style: TextStyle(color: context.tema.textoSecundario),
                   ),
                 ),
               ],
@@ -621,10 +622,10 @@ class _ReservationCardState extends State<_ReservationCard> {
                           Expanded(
                             child: Text(
                               clientName,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w700,
-                                color: AppColors.textPrimary,
+                                color: context.tema.texto,
                               ),
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -637,33 +638,33 @@ class _ReservationCardState extends State<_ReservationCard> {
                           if (widget.profile?.isBlocked == true)
                             _Badge(
                               label: 'Bloqueado'.tr,
-                              color: Colors.red,
+                              color: context.tema.erroVivo,
                             ),
                         ],
                       ),
                       if (clientPhone.isNotEmpty)
                         Text(
                           clientPhone,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
-                            color: AppColors.textSecondary,
+                            color: context.tema.textoSecundario,
                           ),
                         ),
                       const SizedBox(height: 4),
                       Text(
                         _formatDateTimePt(horaLisboa(r.reservedFor)),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
-                          color: AppColors.textSecondary,
+                          color: context.tema.textoSecundario,
                         ),
                       ),
                       Text(
                         r.people == 1
                             ? '1 pessoa'.tr
                             : '{0} pessoas'.trArgs([r.people]),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
-                          color: AppColors.textSecondary,
+                          color: context.tema.textoSecundario,
                         ),
                       ),
                       if (r.isGratis || r.meal != null || r.isGroupRequest)
@@ -676,13 +677,13 @@ class _ReservationCardState extends State<_ReservationCard> {
                             children: [
                               _MesaDaReserva(reservationId: r.id),
                               if (r.isGroupRequest)
-                                _Badge(label: 'Pedido de grupo'.tr, color: AppColors.info),
+                                _Badge(label: 'Pedido de grupo'.tr, color: context.tema.info),
                               if (r.meal == 'lunch')
-                                _Badge(label: 'Almoço'.tr, color: AppColors.textSecondary),
+                                _Badge(label: 'Almoço'.tr, color: context.tema.textoSecundario),
                               if (r.meal == 'dinner')
-                                _Badge(label: 'Jantar'.tr, color: AppColors.textSecondary),
+                                _Badge(label: 'Jantar'.tr, color: context.tema.textoSecundario),
                               if (r.isGratis)
-                                _Badge(label: 'Grátis'.tr, color: AppColors.primary),
+                                _Badge(label: 'Grátis'.tr, color: context.tema.marcaTexto),
                               if (r.origem == 'whatsapp')
                                 _Badge(label: 'WhatsApp'.tr, color: Color(0xFF25D366)),
                             ],
@@ -700,14 +701,14 @@ class _ReservationCardState extends State<_ReservationCard> {
                 padding: const EdgeInsets.symmetric(
                     horizontal: 8, vertical: 6),
                 decoration: BoxDecoration(
-                  color: AppColors.surface,
+                  color: context.tema.superficie,
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
                   r.notes!,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
-                    color: AppColors.textSecondary,
+                    color: context.tema.textoSecundario,
                   ),
                 ),
               ),
@@ -747,13 +748,13 @@ class _ReservationCardState extends State<_ReservationCard> {
         width: double.infinity,
         padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
-          color: AppColors.warning.withValues(alpha: 0.12),
+          color: context.tema.aviso.withValues(alpha: 0.12),
           borderRadius: BorderRadius.circular(8),
         ),
         child: Text(
           'Sugeriste as {0}. À espera da resposta do cliente até às {1}.'
               .trArgs([p == null ? '—' : _hhmm(p), ate == null ? '—' : _hhmm(ate)]),
-          style: const TextStyle(fontSize: 13, color: AppColors.textPrimary),
+          style: TextStyle(fontSize: 13, color: context.tema.texto),
         ),
       );
     }
@@ -764,8 +765,8 @@ class _ReservationCardState extends State<_ReservationCard> {
             child: FilledButton.icon(
               onPressed: () => _run(widget.onAccept),
               style: FilledButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                foregroundColor: Colors.white,
+                backgroundColor: context.tema.acao,
+                foregroundColor: context.tema.sobreAcao,
               ),
               icon: const Icon(Icons.check, size: 18),
               label: Text('Aceitar'.tr),
@@ -776,8 +777,8 @@ class _ReservationCardState extends State<_ReservationCard> {
             child: OutlinedButton.icon(
               onPressed: () => _run(widget.onReject),
               style: OutlinedButton.styleFrom(
-                foregroundColor: Colors.red,
-                side: const BorderSide(color: Colors.red),
+                foregroundColor: context.tema.erroVivo,
+                side: BorderSide(color: context.tema.erroVivo),
               ),
               icon: const Icon(Icons.close, size: 18),
               label: Text('Rejeitar'.tr),
@@ -813,8 +814,8 @@ class _ReservationCardState extends State<_ReservationCard> {
         child: FilledButton.icon(
           onPressed: () => _run(widget.onSeat),
           style: FilledButton.styleFrom(
-            backgroundColor: AppColors.primary,
-            foregroundColor: Colors.white,
+            backgroundColor: context.tema.acao,
+            foregroundColor: context.tema.sobreAcao,
           ),
           icon: const Icon(Icons.event_seat, size: 18),
           label: Text('Sentar na mesa'.tr),
@@ -828,8 +829,8 @@ class _ReservationCardState extends State<_ReservationCard> {
             child: FilledButton.icon(
               onPressed: () => _run(widget.onMarkArrival),
               style: FilledButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                foregroundColor: Colors.white,
+                backgroundColor: context.tema.acao,
+                foregroundColor: context.tema.sobreAcao,
               ),
               icon: const Icon(Icons.location_on, size: 18),
               label: Text('Marcar chegada'.tr),
@@ -899,7 +900,7 @@ class _MesaDaReserva extends StatelessWidget {
       builder: (context, snap) {
         final n = snap.data;
         if (n == null) return const SizedBox.shrink();
-        return _Badge(label: 'Mesa {0}'.trArgs([n]), color: AppColors.accent);
+        return _Badge(label: 'Mesa {0}'.trArgs([n]), color: context.tema.nota);
       },
     );
   }
@@ -942,31 +943,31 @@ class _StatusBadge extends StatelessWidget {
     Color color;
     if (r.isFinished) {
       label = 'Concluída'.tr;
-      color = AppColors.primary;
+      color = context.tema.marcaTexto;
     } else if (r.seatedAt != null) {
       label = 'Sentada'.tr;
-      color = AppColors.primary;
+      color = context.tema.marcaTexto;
     } else if (r.arrivedAt != null) {
       label = 'Chegou'.tr;
-      color = AppColors.primary;
+      color = context.tema.marcaTexto;
     } else if (r.isCancelled) {
       label = 'Cancelada'.tr;
-      color = Colors.grey;
+      color = context.tema.pedra500;
     } else if (r.isNoShow) {
       label = 'Não apareceu'.tr;
-      color = Colors.red;
+      color = context.tema.erroVivo;
     } else if (r.isApproved) {
       label = 'Confirmada'.tr;
-      color = AppColors.primary;
+      color = context.tema.marcaTexto;
     } else if (r.isSuggestedOtherTime) {
       label = 'Hora sugerida'.tr;
-      color = AppColors.warning;
+      color = context.tema.aviso;
     } else if (r.isPending) {
       label = 'Pendente'.tr;
-      color = AppColors.accent;
+      color = context.tema.nota;
     } else {
       label = r.status;
-      color = Colors.grey;
+      color = context.tema.pedra500;
     }
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -1029,11 +1030,11 @@ class _TablePickerSheet extends StatelessWidget {
                       return ListTile(
                         leading: CircleAvatar(
                           backgroundColor:
-                              AppColors.primary.withValues(alpha: 0.1),
+                              context.tema.marca.withValues(alpha: 0.1),
                           child: Text(
                             t.numero,
-                            style: const TextStyle(
-                              color: AppColors.primary,
+                            style: TextStyle(
+                              color: context.tema.marcaTexto,
                               fontWeight: FontWeight.bold,
                               fontSize: 12,
                             ),
@@ -1079,9 +1080,9 @@ class _FutureDateHeader extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 6),
       child: Text(
         _formatDateHeaderPt(date),
-        style: const TextStyle(
+        style: TextStyle(
           fontWeight: FontWeight.w700,
-          color: AppColors.textPrimary,
+          color: context.tema.texto,
           fontSize: 14,
         ),
       ),

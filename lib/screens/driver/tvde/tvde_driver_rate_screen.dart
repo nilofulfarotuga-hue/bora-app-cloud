@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../../config/app_colors.dart';
+import '../../../config/bora_tema.dart';
 import '../../../config/app_spacing.dart';
 import '../../../models/tvde_ride.dart';
 import '../../../services/pending_rating_queue.dart';
@@ -127,18 +127,18 @@ class _TvdeDriverRateScreenState extends State<TvdeDriverRateScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const SizedBox(height: Spacing.lg),
-              const Icon(Icons.check_circle,
-                  size: 64, color: AppColors.primary),
+              Icon(Icons.check_circle,
+                  size: 64, color: context.tema.marcaTexto),
               const SizedBox(height: Spacing.md),
               Text('Viagem concluída'.rk(ride.rideKind),
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.titleLarge?.copyWith(
                       fontWeight: FontWeight.w700,
-                      color: AppColors.textPrimary)),
+                      color: context.tema.texto)),
               const SizedBox(height: Spacing.xs),
               Text('Ganhaste €{0} nesta corrida.'.rkArgs(ride.rideKind, [earn.toStringAsFixed(2)]),
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: AppColors.textSecondary)),
+                  style: TextStyle(color: context.tema.textoSecundario)),
               if (ride.isCounterRide) ...[
                 const SizedBox(height: Spacing.sm),
                 const Center(child: TvdeCounterRideBadge()),
@@ -146,9 +146,9 @@ class _TvdeDriverRateScreenState extends State<TvdeDriverRateScreen> {
               const SizedBox(height: Spacing.xl),
               Text('Como foi o passageiro?'.rk(ride.rideKind),
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontWeight: FontWeight.w600,
-                      color: AppColors.textPrimary)),
+                      color: context.tema.texto)),
               const SizedBox(height: Spacing.md),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -156,9 +156,10 @@ class _TvdeDriverRateScreenState extends State<TvdeDriverRateScreen> {
                   final star = i + 1;
                   return IconButton(
                     iconSize: 40,
+                    tooltip: star == 1 ? '1 estrela' : '$star estrelas',
                     onPressed: () => setState(() => _stars = star),
                     icon: Icon(star <= _stars ? Icons.star : Icons.star_border,
-                        color: AppColors.accent),
+                        color: context.tema.destaque),
                   );
                 }),
               ),

@@ -3,7 +3,7 @@
 // loja teve nem nada de clientes. Sem laranja (não há ação principal aqui).
 import 'package:flutter/material.dart';
 
-import '../../../config/app_colors.dart';
+import '../../../config/bora_tema.dart';
 import '../../../config/app_spacing.dart';
 import '../../../l10n/tr.dart';
 import '../../../models/descobrir.dart';
@@ -33,7 +33,7 @@ class ColecaoLojasScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: BoraScreenAppBar(title: tituloDaColecao(colecao)),
       body: ListView.separated(
         padding: const EdgeInsets.fromLTRB(
@@ -46,8 +46,8 @@ class ColecaoLojasScreen extends StatelessWidget {
               padding: const EdgeInsets.only(bottom: Spacing.xs),
               child: Text(
                 legendaDaColecao(colecao),
-                style: const TextStyle(
-                    fontSize: 14, color: AppColors.textSecondary),
+                style: TextStyle(
+                    fontSize: 14, color: context.tema.textoSecundario),
               ),
             );
           }
@@ -85,21 +85,21 @@ class CartaoLojaDescobrir extends StatelessWidget {
     // A sombra fica por fora do cartão branco (por dentro escurecia-o).
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(Radii.lg),
-        boxShadow: AppColors.shadowCard,
+        color: context.tema.superficie,
+        borderRadius: BorderRadius.circular(context.tema.raioLg),
+        boxShadow: context.tema.sombraCartao,
       ),
       child: Material(
         type: MaterialType.transparency,
         child: InkWell(
-          borderRadius: BorderRadius.circular(Radii.lg),
+          borderRadius: BorderRadius.circular(context.tema.raioLg),
           onTap: onTap,
           child: Padding(
             padding: const EdgeInsets.all(Spacing.md),
             child: Row(
               children: [
                 ClipRRect(
-                  borderRadius: BorderRadius.circular(Radii.md),
+                  borderRadius: BorderRadius.circular(context.tema.raioMd),
                   child: SizedBox(
                     width: 56,
                     height: 56,
@@ -122,10 +122,10 @@ class CartaoLojaDescobrir extends StatelessWidget {
                         loja.name,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.textPrimary,
+                          color: context.tema.texto,
                         ),
                       ),
                       if (detalhe.isNotEmpty) ...[
@@ -134,8 +134,8 @@ class CartaoLojaDescobrir extends StatelessWidget {
                           detalhe,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                              fontSize: 13, color: AppColors.textSecondary),
+                          style: TextStyle(
+                              fontSize: 13, color: context.tema.textoSecundario),
                         ),
                       ],
                     ],
@@ -143,20 +143,20 @@ class CartaoLojaDescobrir extends StatelessWidget {
                 ),
                 if (nota != null) ...[
                   const SizedBox(width: Spacing.sm),
-                  const Icon(Icons.star_rounded,
-                      size: 18, color: AppColors.primary),
+                  Icon(Icons.star_rounded,
+                      size: 18, color: context.tema.marcaTexto),
                   const SizedBox(width: Spacing.xxs),
                   Text(
                     nota.toStringAsFixed(1).replaceAll('.', ','),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.textPrimary,
+                      color: context.tema.texto,
                     ),
                   ),
                 ],
                 const SizedBox(width: Spacing.xs),
-                const Icon(Icons.chevron_right, color: AppColors.textSubtle),
+                Icon(Icons.chevron_right, color: context.tema.textoSuave),
               ],
             ),
           ),
@@ -174,14 +174,14 @@ class _Inicial extends StatelessWidget {
   Widget build(BuildContext context) {
     final letra = nome.trim().isEmpty ? '?' : nome.trim()[0].toUpperCase();
     return ColoredBox(
-      color: AppColors.primaryWash,
+      color: context.tema.marcaLavada,
       child: Center(
         child: Text(
           letra,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 22,
             fontWeight: FontWeight.w800,
-            color: AppColors.primary,
+            color: context.tema.marcaTexto,
           ),
         ),
       ),

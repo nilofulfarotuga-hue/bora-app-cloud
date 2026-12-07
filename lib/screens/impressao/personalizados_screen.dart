@@ -8,7 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../../config/app_colors.dart';
+import '../../config/bora_tema.dart';
 import '../../services/impressao_service.dart';
 import '../../utils/safe_image_picker.dart';
 import '../../widgets/bora/bora_bottom_action_bar.dart';
@@ -40,7 +40,7 @@ class _PersonalizadosScreenState extends State<PersonalizadosScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: AppBar(title: const Text('Personalizados')),
       body: FutureBuilder<List<Map<String, dynamic>>>(
         future: _f,
@@ -59,7 +59,7 @@ class _PersonalizadosScreenState extends State<PersonalizadosScreen> {
             itemBuilder: (context, i) {
               final p = l[i];
               return Material(
-                color: Colors.white,
+                color: context.tema.superficie,
                 borderRadius: BorderRadius.circular(14),
                 clipBehavior: Clip.antiAlias,
                 child: InkWell(
@@ -69,7 +69,7 @@ class _PersonalizadosScreenState extends State<PersonalizadosScreen> {
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                     Expanded(
                       child: p['photo_url'] == null
-                          ? const Icon(Icons.card_giftcard, size: 48, color: AppColors.primary)
+                          ? Icon(Icons.card_giftcard, size: 48, color: context.tema.marcaTexto)
                           : Image.network(p['photo_url'] as String, fit: BoxFit.cover),
                     ),
                     Padding(
@@ -78,7 +78,7 @@ class _PersonalizadosScreenState extends State<PersonalizadosScreen> {
                         Text((p['name'] ?? '').toString(), maxLines: 2, overflow: TextOverflow.ellipsis,
                             style: const TextStyle(fontWeight: FontWeight.w700)),
                         const SizedBox(height: 2),
-                        const Text('Preço a confirmar pela loja', style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+                        Text('Preço a confirmar pela loja', style: TextStyle(color: context.tema.textoSecundario, fontSize: 12)),
                       ]),
                     ),
                   ]),
@@ -174,7 +174,7 @@ class _PersonalizadoPedirScreenState extends State<PersonalizadoPedirScreen> {
     return AspectRatio(
       aspectRatio: 1.3,
       child: Container(
-        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
+        decoration: BoxDecoration(color: context.tema.superficie, borderRadius: BorderRadius.circular(context.tema.raioLg)),
         clipBehavior: Clip.antiAlias,
         child: Stack(fit: StackFit.expand, children: [
           if (foto != null) Opacity(opacity: 0.35, child: Image.network(foto, fit: BoxFit.cover)),
@@ -184,15 +184,15 @@ class _PersonalizadoPedirScreenState extends State<PersonalizadoPedirScreen> {
                 width: 150,
                 height: 120,
                 decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppColors.divider, width: 2),
+                  color: context.tema.superficie,
+                  borderRadius: BorderRadius.circular(context.tema.raioMd),
+                  border: Border.all(color: context.tema.divisor, width: 2),
                   boxShadow: const [BoxShadow(blurRadius: 8, color: Colors.black12)],
                 ),
                 clipBehavior: Clip.antiAlias,
                 child: _foto != null
                     ? Image.memory(_foto!, fit: BoxFit.cover)
-                    : const Icon(Icons.add_photo_alternate, size: 44, color: AppColors.textSecondary),
+                    : Icon(Icons.add_photo_alternate, size: 44, color: context.tema.textoSecundario),
               ),
               if (_texto.text.trim().isNotEmpty)
                 Padding(
@@ -213,13 +213,13 @@ class _PersonalizadoPedirScreenState extends State<PersonalizadoPedirScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: AppBar(title: Text((widget.produto['name'] ?? 'Personalizado').toString())),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         _previa(),
         const SizedBox(height: 8),
-        const Text('Pré-visualização simples. A loja envia-lhe uma prova antes de produzir.',
-            style: TextStyle(color: AppColors.textSecondary)),
+        Text('Pré-visualização simples. A loja envia-lhe uma prova antes de produzir.',
+            style: TextStyle(color: context.tema.textoSecundario)),
         const SizedBox(height: 16),
         OutlinedButton.icon(
           style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50)),
@@ -236,9 +236,9 @@ class _PersonalizadoPedirScreenState extends State<PersonalizadoPedirScreen> {
         ),
         Row(children: [
           const Expanded(child: Text('Quantidade', style: TextStyle(fontWeight: FontWeight.w700))),
-          IconButton.filledTonal(onPressed: _qtd > 1 ? () => setState(() => _qtd--) : null, icon: const Icon(Icons.remove)),
+          IconButton.filledTonal(tooltip: 'Menos um', onPressed: _qtd > 1 ? () => setState(() => _qtd--) : null, icon: const Icon(Icons.remove)),
           SizedBox(width: 40, child: Text('$_qtd', textAlign: TextAlign.center, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800))),
-          IconButton.filledTonal(onPressed: _qtd < 200 ? () => setState(() => _qtd++) : null, icon: const Icon(Icons.add)),
+          IconButton.filledTonal(tooltip: 'Mais um', onPressed: _qtd < 200 ? () => setState(() => _qtd++) : null, icon: const Icon(Icons.add)),
         ]),
         const SizedBox(height: 12),
         Wrap(spacing: 8, children: [

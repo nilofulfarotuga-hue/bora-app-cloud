@@ -10,7 +10,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
-import '../../../config/app_colors.dart';
+import '../../../config/bora_tema.dart';
 import '../../../config/app_spacing.dart';
 import '../../../l10n/tr.dart';
 import '../../../models/loja_online_produto.dart';
@@ -43,7 +43,7 @@ class _ProdutoLojaOnlineScreenState extends State<ProdutoLojaOnlineScreen> {
     final p = widget.produto;
     final prazo = p.prazoTexto;
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: BoraScreenAppBar(title: 'Loja Online'.tr),
       body: ListView(
         padding: const EdgeInsets.only(bottom: Spacing.xxl),
@@ -61,27 +61,27 @@ class _ProdutoLojaOnlineScreenState extends State<ProdutoLojaOnlineScreen> {
               children: [
                 Text(
                   p.titulo,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 22,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary,
+                    color: context.tema.texto,
                   ),
                 ),
                 const SizedBox(height: Spacing.sm),
                 Text(
                   p.precoTexto,
                   key: const Key('loja_online_preco'),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 28,
                     fontWeight: FontWeight.w800,
-                    color: AppColors.primary,
+                    color: context.tema.marcaTexto,
                   ),
                 ),
                 Text(
                   'Preço final, com IVA e envio incluídos'.tr,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
-                    color: AppColors.textSecondary,
+                    color: context.tema.textoSecundario,
                   ),
                 ),
                 if (prazo.isNotEmpty) ...[
@@ -90,21 +90,21 @@ class _ProdutoLojaOnlineScreenState extends State<ProdutoLojaOnlineScreen> {
                     key: const Key('loja_online_prazo'),
                     padding: const EdgeInsets.all(Spacing.lg),
                     decoration: BoxDecoration(
-                      color: AppColors.primaryWash,
+                      color: context.tema.marcaLavada,
                       borderRadius: BorderRadius.circular(16),
                     ),
                     child: Row(
                       children: [
-                        const Icon(Icons.local_shipping_outlined,
-                            size: 28, color: AppColors.primary),
+                        Icon(Icons.local_shipping_outlined,
+                            size: 28, color: context.tema.marcaTexto),
                         const SizedBox(width: Spacing.md),
                         Expanded(
                           child: Text(
                             prazo,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.w700,
-                              color: AppColors.textPrimary,
+                              color: context.tema.texto,
                             ),
                           ),
                         ),
@@ -116,19 +116,19 @@ class _ProdutoLojaOnlineScreenState extends State<ProdutoLojaOnlineScreen> {
                   const SizedBox(height: Spacing.xl),
                   Text(
                     'Sobre este produto'.tr,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.textPrimary,
+                      color: context.tema.texto,
                     ),
                   ),
                   const SizedBox(height: Spacing.xs),
                   Text(
                     p.descricao,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 15,
                       height: 1.4,
-                      color: AppColors.textSecondary,
+                      color: context.tema.textoSecundario,
                     ),
                   ),
                 ],
@@ -155,9 +155,9 @@ class _ProdutoLojaOnlineScreenState extends State<ProdutoLojaOnlineScreen> {
                               CheckoutLojaOnlineScreen(produto: p)))
                       : null,
                   style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.accent,
-                    disabledBackgroundColor: AppColors.divider,
-                    disabledForegroundColor: AppColors.textSecondary,
+                    backgroundColor: context.tema.destaque,
+                    disabledBackgroundColor: context.tema.divisor,
+                    disabledForegroundColor: context.tema.textoSecundario,
                     shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14)),
                   ),
@@ -172,9 +172,9 @@ class _ProdutoLojaOnlineScreenState extends State<ProdutoLojaOnlineScreen> {
               Text(
                 'Pagas com MB WAY ou cartão e recebes pelo correio.'.tr,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
-                  color: AppColors.textSecondary,
+                  color: context.tema.textoSecundario,
                 ),
               ),
             ],
@@ -204,18 +204,18 @@ class _Carrossel extends StatelessWidget {
       return SizedBox(
         height: 260,
         child: Container(
-          color: AppColors.primaryWash,
+          color: context.tema.marcaLavada,
           alignment: Alignment.center,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(Icons.image_outlined,
                   size: 64,
-                  color: AppColors.textSecondary.withValues(alpha: .5)),
+                  color: context.tema.textoSecundario.withValues(alpha: .5)),
               const SizedBox(height: Spacing.sm),
               Text(
                 'Sem fotografia'.tr,
-                style: const TextStyle(color: AppColors.textSecondary),
+                style: TextStyle(color: context.tema.textoSecundario),
               ),
             ],
           ),
@@ -233,7 +233,7 @@ class _Carrossel extends StatelessWidget {
             itemBuilder: (context, i) => CachedNetworkImage(
               imageUrl: imagens[i],
               fit: BoxFit.cover,
-              placeholder: (_, __) => Container(color: AppColors.surface2),
+              placeholder: (_, __) => Container(color: context.tema.superficie2),
               errorWidget: (_, __, ___) => const FotoLojaOnline(),
             ),
           ),
@@ -252,7 +252,7 @@ class _Carrossel extends StatelessWidget {
                       margin: const EdgeInsets.symmetric(horizontal: 3),
                       decoration: BoxDecoration(
                         color: i == pagina
-                            ? AppColors.primary
+                            ? context.tema.marca
                             : Colors.white.withValues(alpha: .8),
                         borderRadius: BorderRadius.circular(999),
                       ),

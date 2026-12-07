@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../config/app_colors.dart';
 import '../config/app_spacing.dart';
+import '../config/bora_tema.dart';
 import '../l10n/tr.dart';
 import '../models/order_model.dart';
 import '../models/restaurant_model.dart';
@@ -242,7 +243,7 @@ class _PartnerEarningsScreenState extends State<PartnerEarningsScreen> {
         .toList();
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       floatingActionButton: const BoraSupportFab(),
       appBar: BoraScreenAppBar(title: 'Ganhos'.tr),
       body: SafeArea(
@@ -309,15 +310,15 @@ class _PartnerEarningsScreenState extends State<PartnerEarningsScreen> {
             const SizedBox(height: Spacing.xl),
             Row(
               children: [
-                const Icon(Icons.receipt_long_outlined,
-                    size: 20, color: AppColors.textPrimary),
+                Icon(Icons.receipt_long_outlined,
+                    size: 20, color: context.tema.texto),
                 const SizedBox(width: 8),
                 Text(
                   'Pedidos entregues ({0})'.trArgs([totais == null ? '—' : pedidosRpc.length]),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary,
+                    color: context.tema.texto,
                   ),
                 ),
               ],
@@ -331,7 +332,7 @@ class _PartnerEarningsScreenState extends State<PartnerEarningsScreen> {
                     _extratoLoading
                         ? 'A carregar…'.tr
                         : 'Sem ligação ao servidor — os pedidos aparecem assim que voltar.'.tr,
-                    style: const TextStyle(color: AppColors.textSecondary),
+                    style: TextStyle(color: context.tema.textoSecundario),
                   ),
                 ),
               )
@@ -341,7 +342,7 @@ class _PartnerEarningsScreenState extends State<PartnerEarningsScreen> {
                 child: Center(
                   child: Text(
                     'Ainda não há pedidos entregues neste período.'.tr,
-                    style: TextStyle(color: AppColors.textSecondary),
+                    style: TextStyle(color: context.tema.textoSecundario),
                   ),
                 ),
               )
@@ -396,16 +397,16 @@ class _PeriodSelector extends StatelessWidget {
           height: 42,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: selected ? AppColors.primary : Colors.white,
+            color: selected ? context.tema.acao : context.tema.superficie,
             borderRadius: BorderRadius.circular(10),
             border: Border.all(
-              color: selected ? AppColors.primary : Colors.grey.shade300,
+              color: selected ? context.tema.acao : context.tema.pedra300,
             ),
           ),
           child: Text(
             label,
             style: TextStyle(
-              color: selected ? Colors.white : AppColors.textPrimary,
+              color: selected ? context.tema.sobreAcao : context.tema.texto,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -431,7 +432,7 @@ class _HeroCard extends StatelessWidget {
       padding: const EdgeInsets.all(Spacing.xl),
       decoration: BoxDecoration(
         gradient: AppColors.headerGradient,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(context.tema.raioLg),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -450,8 +451,8 @@ class _HeroCard extends StatelessWidget {
             amount == null
                 ? '—'
                 : '${amount!.toStringAsFixed(2).replaceAll('.', ',')} €',
-            style: const TextStyle(
-              color: Colors.white,
+            style: TextStyle(
+              color: context.tema.sobreBarraTopo,
               fontSize: 42,
               fontWeight: FontWeight.w900,
             ),
@@ -490,7 +491,7 @@ class _KpiRow extends StatelessWidget {
     return Row(
       children: [
         Expanded(
-          child: _kpi(
+          child: _kpi(context,
             icon: Icons.shopping_bag_outlined,
             label: 'Pedidos'.tr,
             value: ordersCount == null ? '—' : '$ordersCount',
@@ -498,7 +499,7 @@ class _KpiRow extends StatelessWidget {
         ),
         const SizedBox(width: 10),
         Expanded(
-          child: _kpi(
+          child: _kpi(context,
             icon: Icons.trending_up,
             label: 'Média por pedido'.tr,
             value: _eur(avgTicket),
@@ -506,7 +507,7 @@ class _KpiRow extends StatelessWidget {
         ),
         const SizedBox(width: 10),
         Expanded(
-          child: _kpi(
+          child: _kpi(context,
             icon: Icons.percent,
             label: commissionSobre == null
                 ? 'Comissão Bora'.tr
@@ -518,33 +519,33 @@ class _KpiRow extends StatelessWidget {
     );
   }
 
-  Widget _kpi(
+  Widget _kpi(BuildContext context,
       {required IconData icon, required String label, required String value}) {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 10),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.divider),
+        color: context.tema.superficie,
+        borderRadius: BorderRadius.circular(context.tema.raioMd),
+        border: Border.all(color: context.tema.divisor),
       ),
       child: Column(
         children: [
-          Icon(icon, size: 22, color: AppColors.primary),
+          Icon(icon, size: 22, color: context.tema.marcaTexto),
           const SizedBox(height: 6),
           Text(
             value,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 15,
               fontWeight: FontWeight.w800,
-              color: AppColors.textPrimary,
+              color: context.tema.texto,
             ),
           ),
           const SizedBox(height: 2),
           Text(
             label,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 11,
-              color: AppColors.textSecondary,
+              color: context.tema.textoSecundario,
             ),
             textAlign: TextAlign.center,
           ),
@@ -590,9 +591,9 @@ class _EarningsChart extends StatelessWidget {
       height: 200,
       padding: const EdgeInsets.fromLTRB(12, 16, 12, 8),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.divider),
+        color: context.tema.superficie,
+        borderRadius: BorderRadius.circular(context.tema.raioMd),
+        border: Border.all(color: context.tema.divisor),
       ),
       child: BarChart(
         BarChartData(
@@ -621,9 +622,9 @@ class _EarningsChart extends StatelessWidget {
                       padding: const EdgeInsets.only(top: 4),
                       child: Text(
                         '${d.day}/${d.month}',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 10,
-                          color: AppColors.textSecondary,
+                          color: context.tema.textoSecundario,
                         ),
                       ),
                     );
@@ -640,7 +641,7 @@ class _EarningsChart extends StatelessWidget {
                 barRods: [
                   BarChartRodData(
                     toY: daily[i],
-                    color: AppColors.primary,
+                    color: context.tema.marca,
                     width: buckets == 7 ? 18 : 6,
                     borderRadius: const BorderRadius.vertical(
                         top: Radius.circular(4)),
@@ -686,9 +687,9 @@ class _PedidoExtratoTile extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.divider),
+        color: context.tema.superficie,
+        borderRadius: BorderRadius.circular(context.tema.raioMd),
+        border: Border.all(color: context.tema.divisor),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -702,47 +703,47 @@ class _PedidoExtratoTile extends StatelessWidget {
                   ' · ${_pagamento(pedido['pagamento'] as String?)}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                      fontSize: 12, color: AppColors.textSecondary),
+                  style: TextStyle(
+                      fontSize: 12, color: context.tema.textoSecundario),
                 ),
               ),
               Text(
                 _eur(pedido['fica_para_o_parceiro_cents']),
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w800,
-                    color: AppColors.primary),
+                    color: context.tema.marcaTexto),
               ),
             ],
           ),
           const SizedBox(height: 6),
           // A3 (04/10/2026): vendas ao preço da loja; comissão Bora 10 %.
-          _linha('Vendas (preço da loja)'.tr, _eur(pedido['produtos_cents'])),
-          _linha('Entrega e taxas (pagas pelo cliente à Bora)'.tr,
+          _linha(context, 'Vendas (preço da loja)'.tr, _eur(pedido['produtos_cents'])),
+          _linha(context, 'Entrega e taxas (pagas pelo cliente à Bora)'.tr,
               _eur(pedido['entrega_e_taxas_cents'])),
-          _linha(
+          _linha(context,
               'Comissão Bora {0}{1}'.trArgs([pedido['sobre_txt'] ?? '', pct == null ? '' : ' (${pct.toString().replaceAll('.', ',')} %)']),
               _eur(pedido['parte_bora_cents'])),
           // Embalagem da loja (23/11/2026): 100 % tua, já somada ao "Fica
           // para ti" (extrato_parceiro.embalagem_cents).
           if (((pedido['embalagem_cents'] as num?) ?? 0) > 0)
-            _linha('Embalagem (é da loja)'.tr, _eur(pedido['embalagem_cents'])),
-          _linha('Fica para ti'.tr, _eur(pedido['fica_para_o_parceiro_cents']),
+            _linha(context, 'Embalagem (é da loja)'.tr, _eur(pedido['embalagem_cents'])),
+          _linha(context, 'Fica para ti'.tr, _eur(pedido['fica_para_o_parceiro_cents']),
               bold: true),
           // pagar-na-loja (10/11/2026): pedido da app pago em dinheiro — o
           // estafeta pagou-te na recolha.
           if (((pedido['recebido_em_mao_na_recolha_cents'] as num?) ?? 0) > 0)
-            _linha('Recebido em mão na recolha (o estafeta pagou-te)'.tr,
+            _linha(context, 'Recebido em mão na recolha (o estafeta pagou-te)'.tr,
                 _eur(pedido['recebido_em_mao_na_recolha_cents']))
           else if (((pedido['recebido_pelo_parceiro_cents'] as num?) ?? 0) > 0)
-            _linha('Recebeste em dinheiro (abate no fecho)'.tr,
+            _linha(context, 'Recebeste em dinheiro (abate no fecho)'.tr,
                 _eur(pedido['recebido_pelo_parceiro_cents'])),
         ],
       ),
     );
   }
 
-  Widget _linha(String k, String v, {bool bold = false}) => Padding(
+  Widget _linha(BuildContext context, String k, String v, {bool bold = false}) => Padding(
         padding: const EdgeInsets.only(top: 2),
         child: Row(children: [
           Expanded(
@@ -750,12 +751,12 @@ class _PedidoExtratoTile extends StatelessWidget {
                   style: TextStyle(
                       fontSize: 12,
                       fontWeight: bold ? FontWeight.w700 : FontWeight.w400,
-                      color: AppColors.textPrimary))),
+                      color: context.tema.texto))),
           Text(v,
               style: TextStyle(
                   fontSize: 12,
                   fontWeight: bold ? FontWeight.w800 : FontWeight.w500,
-                  color: AppColors.textPrimary)),
+                  color: context.tema.texto)),
         ]),
       );
 }
@@ -786,8 +787,8 @@ class _ReservationsSection extends StatelessWidget {
   Widget build(BuildContext context) {
     return Card(
       elevation: 0,
-      color: AppColors.card,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      color: context.tema.superficie,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(context.tema.raioMd)),
       child: Padding(
         padding: const EdgeInsets.all(Spacing.lg),
         child: Column(
@@ -795,15 +796,15 @@ class _ReservationsSection extends StatelessWidget {
           children: [
             Row(
               children: [
-                const Icon(Icons.event_seat,
-                    size: 20, color: AppColors.primary),
+                Icon(Icons.event_seat,
+                    size: 20, color: context.tema.marcaTexto),
                 const SizedBox(width: 8),
                 Text(
                   'Reservas'.tr,
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary,
+                    color: context.tema.texto,
                   ),
                 ),
                 const Spacer(),
@@ -821,7 +822,7 @@ class _ReservationsSection extends StatelessWidget {
                   'Créditos usados ({0})'.trArgs([periodLabel]),
               detail: _label(usedCount, 'reserva', 'reservas'),
               amount: _euros(usedCents),
-              amountColor: AppColors.primary,
+              amountColor: context.tema.marcaTexto,
               hint: 'A receber no acerto semanal'.tr,
             ),
             const SizedBox(height: 10),
@@ -829,7 +830,7 @@ class _ReservationsSection extends StatelessWidget {
               label: 'Créditos pendentes'.tr,
               detail: _label(pendingCount, 'reserva', 'reservas'),
               amount: _euros(pendingCents),
-              amountColor: AppColors.textSecondary,
+              amountColor: context.tema.textoSecundario,
               hint: 'Cliente ainda não usou no restaurante'.tr,
             ),
           ],
@@ -864,10 +865,10 @@ class _Row extends StatelessWidget {
             Expanded(
               child: Text(
                 label,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.textPrimary,
+                  color: context.tema.texto,
                 ),
               ),
             ),
@@ -884,9 +885,9 @@ class _Row extends StatelessWidget {
         const SizedBox(height: 2),
         Text(
           '$detail · $hint',
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 11,
-            color: AppColors.textSecondary,
+            color: context.tema.textoSecundario,
           ),
         ),
       ],
@@ -925,23 +926,23 @@ class _TopProductsSection extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(Spacing.lg),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: AppColors.shadowCard,
+        color: context.tema.superficie,
+        borderRadius: BorderRadius.circular(context.tema.raioLg),
+        boxShadow: context.tema.sombraCartao,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Icon(Icons.trending_up, size: 20, color: AppColors.textPrimary),
+              Icon(Icons.trending_up, size: 20, color: context.tema.texto),
               SizedBox(width: 8),
               Text(
                 'Produtos mais vendidos'.tr,
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary,
+                  color: context.tema.texto,
                 ),
               ),
             ],
@@ -950,7 +951,7 @@ class _TopProductsSection extends StatelessWidget {
           if (top.isEmpty)
             Text(
               'Sem vendas neste período.'.tr,
-              style: TextStyle(color: AppColors.textSecondary),
+              style: TextStyle(color: context.tema.textoSecundario),
             )
           else
             ...top.asMap().entries.map((entry) {
@@ -964,8 +965,8 @@ class _TopProductsSection extends StatelessWidget {
                     CircleAvatar(
                       radius: 11,
                       backgroundColor: idx == 1
-                          ? Colors.amber.shade700
-                          : Colors.grey.shade400,
+                          ? context.tema.ouroTexto
+                          : context.tema.pedra400,
                       child: Text(
                         '$idx',
                         style: const TextStyle(
@@ -980,18 +981,18 @@ class _TopProductsSection extends StatelessWidget {
                       child: Text(
                         name,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 14,
-                          color: AppColors.textPrimary,
+                          color: context.tema.texto,
                         ),
                       ),
                     ),
                     Text(
                       '{0} un.'.trArgs([qty]),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary,
+                        color: context.tema.texto,
                       ),
                     ),
                   ],
@@ -1029,23 +1030,23 @@ class _PeakHoursSection extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(Spacing.lg),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: AppColors.shadowCard,
+        color: context.tema.superficie,
+        borderRadius: BorderRadius.circular(context.tema.raioLg),
+        boxShadow: context.tema.sombraCartao,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Icon(Icons.access_time, size: 20, color: AppColors.textPrimary),
+              Icon(Icons.access_time, size: 20, color: context.tema.texto),
               SizedBox(width: 8),
               Text(
                 'Horário de pico'.tr,
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary,
+                  color: context.tema.texto,
                 ),
               ),
             ],
@@ -1055,9 +1056,9 @@ class _PeakHoursSection extends StatelessWidget {
             maxCount == 0
                 ? 'Sem pedidos neste período.'.tr
                 : 'Hora mais movimentada: {0}:00 — {1} pedido{2}'.trArgs([peakHour.toString().padLeft(2, '0'), maxCount, maxCount == 1 ? '' : 's']),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12,
-              color: AppColors.textSecondary,
+              color: context.tema.textoSecundario,
             ),
           ),
           const SizedBox(height: Spacing.md),
@@ -1079,7 +1080,7 @@ class _PeakHoursSection extends StatelessWidget {
                           height: (60 * ratio).clamp(2.0, 60.0),
                           decoration: BoxDecoration(
                             color: isPeak
-                                ? Colors.orange.shade700
+                                ? context.tema.avisoVivo
                                 : Colors.green.shade600.withValues(alpha: 0.6),
                             borderRadius: BorderRadius.circular(2),
                           ),
@@ -1088,9 +1089,9 @@ class _PeakHoursSection extends StatelessWidget {
                         if (h % 4 == 0)
                           Text(
                             '${h.toString().padLeft(2, '0')}h',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 9,
-                              color: AppColors.textSecondary,
+                              color: context.tema.textoSecundario,
                             ),
                           )
                         else
@@ -1153,9 +1154,9 @@ class _WeeklyCloseoutSection extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: AppColors.shadowCard,
+        color: context.tema.superficie,
+        borderRadius: BorderRadius.circular(context.tema.raioLg),
+        boxShadow: context.tema.sombraCartao,
       ),
       padding: const EdgeInsets.all(Spacing.lg),
       child: Column(
@@ -1164,14 +1165,14 @@ class _WeeklyCloseoutSection extends StatelessWidget {
           Row(
             children: [
               Icon(Icons.calendar_month_outlined,
-                  size: 20, color: AppColors.textPrimary),
+                  size: 20, color: context.tema.texto),
               SizedBox(width: 8),
               Text(
                 'Fecho semanal'.tr,
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary,
+                  color: context.tema.texto,
                 ),
               ),
             ],
@@ -1187,19 +1188,19 @@ class _WeeklyCloseoutSection extends StatelessWidget {
             Text(
               'Sem dados ainda — o fecho aparece aqui após as primeiras vendas.'.tr,
               style:
-                  TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                  TextStyle(fontSize: 12, color: context.tema.textoSecundario),
             )
           else ...[
             Text(
               'Esta semana: {0} pedidos · {1} em vendas'.trArgs([current['total_orders'] ?? 0, _eur(current['gross_sales'] as num?)]),
-              style: const TextStyle(
-                  fontSize: 13, color: AppColors.textPrimary),
+              style: TextStyle(
+                  fontSize: 13, color: context.tema.texto),
             ),
             const SizedBox(height: 2),
             Text(
               'Comissão Bora: {0} sobre {1} de vendas · fica para ti {2}'.trArgs([_eur(current['commission_total'] as num?), _eur(current['gross_sales'] as num?), _eur(current['partner_share'] as num?)]),
-              style: const TextStyle(
-                  fontSize: 12, color: AppColors.textSecondary),
+              style: TextStyle(
+                  fontSize: 12, color: context.tema.textoSecundario),
             ),
             const SizedBox(height: 4),
             Text(
@@ -1210,18 +1211,18 @@ class _WeeklyCloseoutSection extends StatelessWidget {
                 fontSize: 14,
                 fontWeight: FontWeight.w800,
                 color: (current['direction'] == 'partner_pays_bora')
-                    ? Colors.orange.shade800
-                    : AppColors.primary,
+                    ? context.tema.avisoTexto
+                    : context.tema.marcaTexto,
               ),
             ),
             const SizedBox(height: 2),
             Text(
               'A Bora fecha a semana todas as segundas e transfere após o fecho.'.tr,
               style:
-                  TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                  TextStyle(fontSize: 11, color: context.tema.textoSecundario),
             ),
             if (extrato != null) ...[
-              const Divider(height: 20, color: AppColors.divider),
+              Divider(height: 20, color: context.tema.divisor),
               Row(children: [
                 Expanded(
                     child: Text('Já transferido'.tr,
@@ -1261,18 +1262,18 @@ class _WeeklyCloseoutSection extends StatelessWidget {
                   padding: EdgeInsets.only(top: 4),
                   child: Text(
                     'Transferências automáticas (Stripe) desligadas — os pagamentos saem por MB Way / transferência, marcados pela Bora.'.tr,
-                    style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                    style: TextStyle(fontSize: 11, color: context.tema.textoSecundario),
                   ),
                 ),
             ],
             if (history.isNotEmpty) ...[
-              const Divider(height: 20, color: AppColors.divider),
+              Divider(height: 20, color: context.tema.divisor),
               Text(
                 'Semanas anteriores'.tr,
                 style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary),
+                    color: context.tema.texto),
               ),
               const SizedBox(height: 4),
               for (final h in history.take(4))
@@ -1283,17 +1284,17 @@ class _WeeklyCloseoutSection extends StatelessWidget {
                       Expanded(
                         child: Text(
                           _weekLabel(h['week_start'] as String?),
-                          style: const TextStyle(
+                          style: TextStyle(
                               fontSize: 12,
-                              color: AppColors.textSecondary),
+                              color: context.tema.textoSecundario),
                         ),
                       ),
                       Text(
                         '${_eur(h['net_balance'] as num?)} · ${_statusLabel(h['status'] as String?)}',
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.textPrimary),
+                            color: context.tema.texto),
                       ),
                     ],
                   ),

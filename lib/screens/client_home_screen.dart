@@ -1243,7 +1243,7 @@ class _AddressPickerScreenState extends State<_AddressPickerScreen> {
           style: const TextStyle(fontWeight: FontWeight.bold),
         ),
         backgroundColor: context.tema.barraTopo,
-        foregroundColor: Colors.white,
+        foregroundColor: context.tema.sobreBarraTopo,
         elevation: 0,
         flexibleSpace: const DecoratedBox(
           decoration: BoxDecoration(gradient: AppColors.headerGradient),

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../config/app_colors.dart';
+import '../../../config/bora_tema.dart';
 import '../../../services/ficha_legal_service.dart';
 import '../../../widgets/bora/bora_bottom_action_bar.dart';
 
@@ -192,10 +192,10 @@ class _FichaLegalFormScreenState extends State<FichaLegalFormScreen> {
   Widget _titulo(String t) => Padding(
         padding: const EdgeInsets.only(top: 12, bottom: 8),
         child: Text(t,
-            style: const TextStyle(
+            style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w800,
-                color: AppColors.primary)),
+                color: context.tema.marcaTexto)),
       );
 
   @override
@@ -203,8 +203,8 @@ class _FichaLegalFormScreenState extends State<FichaLegalFormScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Ficha legal do motorista'),
-        backgroundColor: AppColors.primary,
-        foregroundColor: Colors.white,
+        backgroundColor: context.tema.barraTopo,
+        foregroundColor: context.tema.sobreBarraTopo,
       ),
       body: !_carregado
           ? const Center(child: CircularProgressIndicator())
@@ -213,15 +213,15 @@ class _FichaLegalFormScreenState extends State<FichaLegalFormScreen> {
                   BoraBottomActionBar.folgaInferior(context, base: 16)),
               children: [
                 if (_original == null)
-                  const Padding(
-                    padding: EdgeInsets.only(bottom: 8),
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
                     child: Text(
                         'Sem ligação: não deu para ler os teus dados, por isso não é possível gravar agora. Volta a abrir com rede.',
-                        style: TextStyle(color: AppColors.error)),
+                        style: TextStyle(color: context.tema.erro)),
                   ),
-                const Text(
+                Text(
                   'Estes dados aparecem no ecrã "Mostrar à autoridade". Recebes um aviso 30 dias antes de cada documento expirar; com um documento expirado não consegues ficar online.',
-                  style: TextStyle(color: AppColors.textSecondary),
+                  style: TextStyle(color: context.tema.textoSecundario),
                 ),
                 _titulo('Motorista'),
                 _campo('tvde_cert_numero'),

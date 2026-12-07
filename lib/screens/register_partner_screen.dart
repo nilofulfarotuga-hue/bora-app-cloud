@@ -13,6 +13,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../auth/auth_store.dart';
 import '../config/app_colors.dart';
 import '../config/app_spacing.dart';
+import '../config/bora_tema.dart';
 import '../models/restaurant_model.dart';
 import '../services/legal_fields_service.dart';
 import '../services/multi_role_signup.dart';
@@ -256,7 +257,7 @@ class _RegisterPartnerScreenState extends State<RegisterPartnerScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: const Icon(Icons.camera_alt, color: AppColors.accent),
+              leading: Icon(Icons.camera_alt, color: context.tema.nota),
               title: const Text('Tirar foto'),
               onTap: () {
                 Navigator.pop(context);
@@ -265,7 +266,7 @@ class _RegisterPartnerScreenState extends State<RegisterPartnerScreen> {
             ),
             ListTile(
               leading:
-                  const Icon(Icons.photo_library, color: AppColors.accent),
+                  Icon(Icons.photo_library, color: context.tema.nota),
               title: const Text('Escolher da galeria'),
               onTap: () {
                 Navigator.pop(context);
@@ -303,7 +304,7 @@ class _RegisterPartnerScreenState extends State<RegisterPartnerScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: const Icon(Icons.camera_alt, color: AppColors.accent),
+              leading: Icon(Icons.camera_alt, color: context.tema.nota),
               title: const Text('Tirar foto'),
               onTap: () {
                 Navigator.pop(context);
@@ -312,7 +313,7 @@ class _RegisterPartnerScreenState extends State<RegisterPartnerScreen> {
             ),
             ListTile(
               leading:
-                  const Icon(Icons.photo_library, color: AppColors.accent),
+                  Icon(Icons.photo_library, color: context.tema.nota),
               title: const Text('Escolher da galeria'),
               onTap: () {
                 Navigator.pop(context);
@@ -715,14 +716,14 @@ class _RegisterPartnerScreenState extends State<RegisterPartnerScreen> {
     final theme = Theme.of(context);
 
     return Scaffold(
-      backgroundColor: AppColors.surface,
+      backgroundColor: context.tema.superficie,
       appBar: AppBar(
         title: const Text(
           'Criar conta de parceiro',
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
-        backgroundColor: AppColors.primary,
-        foregroundColor: Colors.white,
+        backgroundColor: context.tema.barraTopo,
+        foregroundColor: context.tema.sobreBarraTopo,
         elevation: 0,
         flexibleSpace: const DecoratedBox(
           decoration: BoxDecoration(gradient: AppColors.headerGradient),
@@ -836,7 +837,7 @@ class _RegisterPartnerScreenState extends State<RegisterPartnerScreen> {
                         'Documentos (opcionais) — ajudam a aprovar mais depressa.',
                         style: TextStyle(
                           fontSize: 12,
-                          color: Colors.grey.shade600,
+                          color: context.tema.pedra600,
                     ),
                   ),
                       const SizedBox(height: 8),
@@ -846,9 +847,9 @@ class _RegisterPartnerScreenState extends State<RegisterPartnerScreen> {
                       height: 100,
                       width: double.infinity,
                       decoration: BoxDecoration(
-                        color: Colors.grey.shade100,
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: Colors.grey.shade300),
+                        color: context.tema.pedra100,
+                        borderRadius: BorderRadius.circular(context.tema.raioSm),
+                        border: Border.all(color: context.tema.pedra300),
                       ),
                       alignment: Alignment.center,
                       child: _ownerDocFile == null
@@ -856,7 +857,7 @@ class _RegisterPartnerScreenState extends State<RegisterPartnerScreen> {
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 Icon(Icons.upload_file,
-                                    color: Colors.grey.shade600),
+                                    color: context.tema.pedra600),
                                 const SizedBox(height: 4),
                                 const Text('Documento Proprietário (opcional)'),
                               ],
@@ -864,8 +865,8 @@ class _RegisterPartnerScreenState extends State<RegisterPartnerScreen> {
                           : Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                const Icon(Icons.check_circle,
-                                    color: Colors.green),
+                                Icon(Icons.check_circle,
+                                    color: context.tema.sucessoVivo),
                                 const SizedBox(width: 8),
                                 Text(_ownerDocFile!.path.split('/').last),
                               ],
@@ -879,9 +880,9 @@ class _RegisterPartnerScreenState extends State<RegisterPartnerScreen> {
                       height: 100,
                       width: double.infinity,
                       decoration: BoxDecoration(
-                        color: Colors.grey.shade100,
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: Colors.grey.shade300),
+                        color: context.tema.pedra100,
+                        borderRadius: BorderRadius.circular(context.tema.raioSm),
+                        border: Border.all(color: context.tema.pedra300),
                       ),
                       alignment: Alignment.center,
                       child: _activityDocFile == null
@@ -889,7 +890,7 @@ class _RegisterPartnerScreenState extends State<RegisterPartnerScreen> {
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 Icon(Icons.upload_file,
-                                    color: Colors.grey.shade600),
+                                    color: context.tema.pedra600),
                                 const SizedBox(height: 4),
                                 const Text('Documento Atividade (opcional)'),
                               ],
@@ -897,8 +898,8 @@ class _RegisterPartnerScreenState extends State<RegisterPartnerScreen> {
                           : Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                const Icon(Icons.check_circle,
-                                    color: Colors.green),
+                                Icon(Icons.check_circle,
+                                    color: context.tema.sucessoVivo),
                                 const SizedBox(width: 8),
                                 Text(_activityDocFile!.path.split('/').last),
                               ],
@@ -923,8 +924,8 @@ class _RegisterPartnerScreenState extends State<RegisterPartnerScreen> {
                         padding: const EdgeInsets.all(Spacing.md),
                         child: Row(
                           children: [
-                            const Icon(Icons.check_circle,
-                                color: AppColors.primary),
+                            Icon(Icons.check_circle,
+                                color: context.tema.marcaTexto),
                             const SizedBox(width: 12),
                             Expanded(
                               child: Text(
@@ -961,6 +962,9 @@ class _RegisterPartnerScreenState extends State<RegisterPartnerScreen> {
                         labelText: 'Palavra-passe',
                         prefixIcon: const Icon(Icons.lock_outline),
                         suffixIcon: IconButton(
+                          tooltip: _obscurePassword
+                              ? 'Mostrar palavra-passe'
+                              : 'Esconder palavra-passe',
                           icon: Icon(
                             _obscurePassword
                                 ? Icons.visibility_outlined
@@ -982,6 +986,9 @@ class _RegisterPartnerScreenState extends State<RegisterPartnerScreen> {
                         labelText: 'Confirmar palavra-passe',
                         prefixIcon: const Icon(Icons.lock_outline),
                         suffixIcon: IconButton(
+                          tooltip: _obscureConfirmPassword
+                              ? 'Mostrar palavra-passe'
+                              : 'Esconder palavra-passe',
                           icon: Icon(
                             _obscureConfirmPassword
                                 ? Icons.visibility_outlined
@@ -1050,9 +1057,9 @@ class _RegisterPartnerScreenState extends State<RegisterPartnerScreen> {
                         height: 120,
                         width: 120,
                         decoration: BoxDecoration(
-                          color: Colors.grey.shade100,
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: Colors.grey.shade300),
+                          color: context.tema.pedra100,
+                          borderRadius: BorderRadius.circular(context.tema.raioLg),
+                          border: Border.all(color: context.tema.pedra300),
                           image: _logoFile != null
                               ? DecorationImage(
                                   image: boraLocalImage(_logoFile!.path),
@@ -1066,23 +1073,23 @@ class _RegisterPartnerScreenState extends State<RegisterPartnerScreen> {
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
                                   Icon(Icons.add_a_photo_outlined,
-                                      color: Colors.grey.shade600, size: 28),
+                                      color: context.tema.pedra600, size: 28),
                                   const SizedBox(height: 6),
                                   Text(
                                     'Logo\n(quadrada)',
                                     textAlign: TextAlign.center,
                                     style: TextStyle(
                                         fontSize: 12,
-                                        color: Colors.grey.shade700),
+                                        color: context.tema.pedra700),
                                   ),
                                 ],
                               )
-                            : const Align(
+                            : Align(
                                 alignment: Alignment.bottomRight,
                                 child: Padding(
-                                  padding: EdgeInsets.all(6),
+                                  padding: const EdgeInsets.all(6),
                                   child: Icon(Icons.check_circle,
-                                      color: Colors.green, size: 24),
+                                      color: context.tema.sucessoVivo, size: 24),
                                 ),
                               ),
                       ),
@@ -1093,7 +1100,7 @@ class _RegisterPartnerScreenState extends State<RegisterPartnerScreen> {
                     'Logo do estabelecimento (opcional) — aparece nas listas '
                     'e no ícone',
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                    style: TextStyle(fontSize: 12, color: context.tema.pedra600),
                   ),
                   const SizedBox(height: Spacing.lg),
                   GestureDetector(
@@ -1102,9 +1109,9 @@ class _RegisterPartnerScreenState extends State<RegisterPartnerScreen> {
                       height: 110,
                       width: double.infinity,
                       decoration: BoxDecoration(
-                        color: Colors.grey.shade100,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: Colors.grey.shade300),
+                        color: context.tema.pedra100,
+                        borderRadius: BorderRadius.circular(context.tema.raioMd),
+                        border: Border.all(color: context.tema.pedra300),
                         image: _coverFile != null
                             ? DecorationImage(
                                 image: boraLocalImage(_coverFile!.path),
@@ -1118,22 +1125,22 @@ class _RegisterPartnerScreenState extends State<RegisterPartnerScreen> {
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 Icon(Icons.panorama_outlined,
-                                    color: Colors.grey.shade600, size: 28),
+                                    color: context.tema.pedra600, size: 28),
                                 const SizedBox(height: 6),
                                 Text(
                                   'Capa\n(retangular)',
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
-                                      color: Colors.grey.shade700),
+                                      color: context.tema.pedra700),
                                 ),
                               ],
                             )
-                          : const Align(
+                          : Align(
                               alignment: Alignment.bottomRight,
                               child: Padding(
-                                padding: EdgeInsets.all(8),
+                                padding: const EdgeInsets.all(8),
                                 child: Icon(Icons.check_circle,
-                                    color: Colors.green, size: 28),
+                                    color: context.tema.sucessoVivo, size: 28),
                               ),
                             ),
                     ),
@@ -1143,7 +1150,7 @@ class _RegisterPartnerScreenState extends State<RegisterPartnerScreen> {
                     'Capa do estabelecimento (opcional) — aparece no topo da '
                     'página',
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                    style: TextStyle(fontSize: 12, color: context.tema.pedra600),
                   ),
                   const SizedBox(height: Spacing.xl),
                   Card(
@@ -1174,7 +1181,7 @@ class _RegisterPartnerScreenState extends State<RegisterPartnerScreen> {
                     'Ao submeter, a sua conta ficará pendente de análise (24-48h).',
                     style: TextStyle(
                       fontSize: 12,
-                      color: Colors.grey.shade600,
+                      color: context.tema.pedra600,
                     ),
                     textAlign: TextAlign.center,
                   ),

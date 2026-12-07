@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../../config/app_colors.dart';
+import '../../../config/bora_tema.dart';
 import '../../../config/app_spacing.dart';
 import '../../../models/service_provider_model.dart';
 import '../../../stores/services_store.dart';
@@ -44,7 +44,7 @@ class _ServicesCategoryScreenState extends State<ServicesCategoryScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: BoraScreenAppBar(
         title: 'Beleza'.tr,
         actions: [
@@ -105,14 +105,14 @@ class _ServicesCategoryScreenState extends State<ServicesCategoryScreen> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.content_cut,
-                      size: 56, color: AppColors.textSubtle),
+                  Icon(Icons.content_cut,
+                      size: 56, color: context.tema.textoSuave),
                   const SizedBox(height: Spacing.lg),
                   Text(
                     'Ainda não há serviços disponíveis\nVolta em breve!'.tr,
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: AppColors.textSecondary,
+                    style: TextStyle(
+                      color: context.tema.textoSecundario,
                       fontSize: 15,
                     ),
                   ),
@@ -138,12 +138,12 @@ class _ProviderCard extends StatelessWidget {
       identifier: 'cartao_servico',
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(Radii.lg),
+        borderRadius: BorderRadius.circular(context.tema.raioLg),
         child: Container(
           decoration: BoxDecoration(
-            color: AppColors.card,
-            borderRadius: BorderRadius.circular(Radii.lg),
-            boxShadow: AppColors.shadowCard,
+            color: context.tema.superficie,
+            borderRadius: BorderRadius.circular(context.tema.raioLg),
+            boxShadow: context.tema.sombraCartao,
           ),
           clipBehavior: Clip.antiAlias,
           child: Row(
@@ -179,10 +179,10 @@ class _ProviderCard extends StatelessWidget {
                           Expanded(
                             child: Text(
                               provider.name,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w700,
-                                color: AppColors.textPrimary,
+                                color: context.tema.texto,
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -206,15 +206,15 @@ class _ProviderCard extends StatelessWidget {
                         const SizedBox(height: Spacing.xs),
                         Row(
                           children: [
-                            const Icon(Icons.place_outlined,
-                                size: 14, color: AppColors.textSubtle),
+                            Icon(Icons.place_outlined,
+                                size: 14, color: context.tema.textoSuave),
                             const SizedBox(width: Spacing.xs),
                             Expanded(
                               child: Text(
                                 provider.address!,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 13,
-                                  color: AppColors.textSecondary,
+                                  color: context.tema.textoSecundario,
                                 ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
@@ -227,9 +227,9 @@ class _ProviderCard extends StatelessWidget {
                   ),
                 ),
               ),
-              const Padding(
-                padding: EdgeInsets.only(right: Spacing.sm),
-                child: Icon(Icons.chevron_right, color: AppColors.textSubtle),
+              Padding(
+                padding: const EdgeInsets.only(right: Spacing.sm),
+                child: Icon(Icons.chevron_right, color: context.tema.textoSuave),
               ),
             ],
           ),
@@ -248,20 +248,20 @@ class _RatingRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        const Icon(Icons.star_rounded, size: 16, color: AppColors.warning),
+        Icon(Icons.star_rounded, size: 16, color: context.tema.aviso),
         const SizedBox(width: Spacing.xxs),
         Text(
           avg.toStringAsFixed(1),
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w700,
-            color: AppColors.textPrimary,
+            color: context.tema.texto,
           ),
         ),
         const SizedBox(width: Spacing.xs),
         Text(
           '($count)',
-          style: const TextStyle(fontSize: 12, color: AppColors.textSubtle),
+          style: TextStyle(fontSize: 12, color: context.tema.textoSuave),
         ),
       ],
     );
@@ -274,9 +274,9 @@ class _PhotoFallback extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: AppColors.surface,
+      color: context.tema.superficie,
       alignment: Alignment.center,
-      child: const Icon(Icons.content_cut, color: AppColors.primary, size: 28),
+      child: Icon(Icons.content_cut, color: context.tema.marcaTexto, size: 28),
     );
   }
 }
@@ -294,7 +294,7 @@ class _ErrorState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.error_outline, size: 48, color: AppColors.error),
+            Icon(Icons.error_outline, size: 48, color: context.tema.erro),
             const SizedBox(height: Spacing.md),
             Text(message, textAlign: TextAlign.center),
             const SizedBox(height: Spacing.lg),

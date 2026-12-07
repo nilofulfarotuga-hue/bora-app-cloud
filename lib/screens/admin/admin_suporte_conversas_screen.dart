@@ -17,6 +17,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../config/app_colors.dart';
+import '../../config/bora_tema.dart';
 import '../../utils/hora_lisboa.dart';
 import '../../widgets/bora/bora_screen_app_bar.dart';
 
@@ -188,7 +189,7 @@ class _AdminSuporteConversasScreenState
           return ListTile(
             leading: CircleAvatar(
               backgroundColor:
-                  naoLida ? AppColors.accent : AppColors.primaryWash,
+                  naoLida ? context.tema.nota : AppColors.primaryWash,
               foregroundColor: naoLida ? Colors.white : AppColors.primaryDark,
               child: Icon(r['modo'] == 'admin'
                   ? Icons.support_agent
@@ -223,7 +224,7 @@ class _AdminSuporteConversasScreenState
             ),
             isThreeLine: true,
             trailing: naoLida
-                ? const Icon(Icons.circle, size: 12, color: AppColors.accent)
+                ? Icon(Icons.circle, size: 12, color: context.tema.nota)
                 : null,
             onTap: () async {
               await Navigator.of(context).pushNamed(
@@ -414,8 +415,8 @@ class _AdminSuporteConversaScreenState
                             horizontal: 12, vertical: 6),
                         child: Row(
                           children: [
-                            const Icon(Icons.pan_tool_alt_outlined,
-                                size: 18, color: AppColors.accentDark),
+                            Icon(Icons.pan_tool_alt_outlined,
+                                size: 18, color: context.tema.notaForte),
                             const SizedBox(width: 8),
                             const Expanded(
                               child: Text(

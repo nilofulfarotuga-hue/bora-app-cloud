@@ -17,7 +17,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
-import '../../../config/app_colors.dart';
+import '../../../config/bora_tema.dart';
 import '../../../config/app_spacing.dart';
 import '../../../l10n/tr.dart';
 import '../../../models/loja_online_produto.dart';
@@ -61,7 +61,7 @@ class _LojaOnlineScreenState extends State<LojaOnlineScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: BoraScreenAppBar(
         title: 'Loja Online'.tr,
         actions: [
@@ -144,9 +144,9 @@ class _VitrineState extends State<_Vitrine> {
       children: [
         Text(
           'Produtos da nossa loja, enviados pelo correio para a tua casa.'.tr,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 14,
-            color: AppColors.textSecondary,
+            color: context.tema.textoSecundario,
           ),
         ),
         if (variosNichos) ...[
@@ -195,15 +195,15 @@ class _VitrineState extends State<_Vitrine> {
           const SizedBox(height: Spacing.xl),
           Text(
             grupo.nicho.nome,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w700,
-              color: AppColors.textPrimary,
+              color: context.tema.texto,
             ),
           ),
           Text(
             'Os mais vendidos primeiro'.tr,
-            style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+            style: TextStyle(fontSize: 12, color: context.tema.textoSecundario),
           ),
           if (grupo.subcategorias.isNotEmpty) ...[
             // Juiz 15/11 (7): se a subcategoria escolhida desaparecer, volta a "Todos".
@@ -277,13 +277,13 @@ class _TituloNovidade extends StatelessWidget {
           padding: const EdgeInsets.symmetric(
               horizontal: Spacing.md, vertical: Spacing.xs),
           decoration: BoxDecoration(
-            color: AppColors.accent,
+            color: context.tema.destaque,
             borderRadius: BorderRadius.circular(999),
           ),
           child: Text(
             'Novidade da semana'.tr,
-            style: const TextStyle(
-              color: Colors.white,
+            style: TextStyle(
+              color: context.tema.sobreDestaque,
               fontSize: 12,
               fontWeight: FontWeight.w700,
             ),
@@ -295,10 +295,10 @@ class _TituloNovidade extends StatelessWidget {
             nicho.nome,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w700,
-              color: AppColors.textPrimary,
+              color: context.tema.texto,
             ),
           ),
         ),
@@ -317,9 +317,9 @@ class _ProdutoCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.card,
+        color: context.tema.superficie,
         borderRadius: BorderRadius.circular(16),
-        boxShadow: AppColors.shadowCard,
+        boxShadow: context.tema.sombraCartao,
       ),
       clipBehavior: Clip.antiAlias,
       child: Material(
@@ -340,27 +340,27 @@ class _ProdutoCard extends StatelessWidget {
                       produto.titulo,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 13,
                         height: 1.2,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.textPrimary,
+                        color: context.tema.texto,
                       ),
                     ),
                     const SizedBox(height: Spacing.xs),
                     Text(
                       produto.precoTexto,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.primary,
+                        color: context.tema.marcaTexto,
                       ),
                     ),
                     const SizedBox(height: Spacing.xs),
                     Row(
                       children: [
-                        const Icon(Icons.local_shipping_outlined,
-                            size: 14, color: AppColors.textSecondary),
+                        Icon(Icons.local_shipping_outlined,
+                            size: 14, color: context.tema.textoSecundario),
                         const SizedBox(width: Spacing.xs),
                         Expanded(
                           child: Text(
@@ -372,9 +372,9 @@ class _ProdutoCard extends StatelessWidget {
                                 : 'Enviado pelo correio'.tr,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 11,
-                              color: AppColors.textSecondary,
+                              color: context.tema.textoSecundario,
                             ),
                           ),
                         ),
@@ -403,17 +403,17 @@ class FotoLojaOnline extends StatelessWidget {
   Widget build(BuildContext context) {
     final u = url;
     final semFoto = Container(
-      color: AppColors.primaryWash,
+      color: context.tema.marcaLavada,
       alignment: Alignment.center,
       child: Icon(Icons.image_outlined,
           size: tamanhoIcone,
-          color: AppColors.textSecondary.withValues(alpha: .5)),
+          color: context.tema.textoSecundario.withValues(alpha: .5)),
     );
     if (u == null || u.isEmpty) return semFoto;
     return CachedNetworkImage(
       imageUrl: u,
       fit: BoxFit.cover,
-      placeholder: (_, __) => Container(color: AppColors.surface2),
+      placeholder: (_, __) => Container(color: context.tema.superficie2),
       errorWidget: (_, __, ___) => semFoto,
     );
   }
@@ -431,21 +431,21 @@ class _EmBreve extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(Icons.storefront_outlined,
-                size: 56, color: AppColors.textSecondary.withValues(alpha: .4)),
+                size: 56, color: context.tema.textoSecundario.withValues(alpha: .4)),
             const SizedBox(height: Spacing.md),
             Text(
               'Em breve'.tr,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary,
+                color: context.tema.texto,
               ),
             ),
             const SizedBox(height: Spacing.sm),
             Text(
               'A Loja Online da Bora está quase pronta. Volta em breve.'.tr,
               textAlign: TextAlign.center,
-              style: const TextStyle(color: AppColors.textSecondary),
+              style: TextStyle(color: context.tema.textoSecundario),
             ),
           ],
         ),
@@ -477,14 +477,14 @@ class _Aviso extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(_icone,
-                size: 56, color: AppColors.textSecondary.withValues(alpha: .4)),
+                size: 56, color: context.tema.textoSecundario.withValues(alpha: .4)),
             const SizedBox(height: Spacing.md),
             Text(
               _vazia
                   ? 'Ainda não há produtos nesta loja.'.tr
                   : 'Não foi possível carregar a loja. Tenta outra vez.'.tr,
               textAlign: TextAlign.center,
-              style: const TextStyle(color: AppColors.textSecondary),
+              style: TextStyle(color: context.tema.textoSecundario),
             ),
             if (onTentar != null) ...[
               const SizedBox(height: Spacing.lg),

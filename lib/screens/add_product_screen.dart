@@ -11,6 +11,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../auth/auth_store.dart';
 import '../config/allergens.dart';
 import '../config/app_colors.dart';
+import '../config/bora_tema.dart';
 import '../models/etiquetas_dieta.dart';
 import '../models/partner_product.dart';
 import '../models/restaurant_model.dart';
@@ -402,7 +403,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Não foi possível abrir a câmara.'.tr),
-          backgroundColor: Colors.red,
+          backgroundColor: context.tema.erroVivo,
         ),
       );
     }
@@ -427,7 +428,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Não foi possível abrir a galeria.'.tr),
-          backgroundColor: Colors.red,
+          backgroundColor: context.tema.erroVivo,
         ),
       );
     }
@@ -502,7 +503,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Erro a enviar foto: {0}'.trArgs([e])),
-          backgroundColor: Colors.red,
+          backgroundColor: context.tema.erroVivo,
         ),
       );
       return null;
@@ -531,7 +532,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
                 child: Text(
                   'Não foi possível ler as percentagens da plataforma.'.tr,
                   style: theme.textTheme.bodySmall
-                      ?.copyWith(color: AppColors.error),
+                      ?.copyWith(color: context.tema.erro),
                 ),
               ),
               TextButton(
@@ -553,7 +554,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
           width: double.infinity,
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           decoration: BoxDecoration(
-            color: AppColors.primary.withValues(alpha: 0.08),
+            color: context.tema.marca.withValues(alpha: 0.08),
             borderRadius: BorderRadius.circular(10),
           ),
           child: Column(
@@ -613,7 +614,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
           width: double.infinity,
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           decoration: BoxDecoration(
-            color: AppColors.primary.withValues(alpha: 0.08),
+            color: context.tema.marca.withValues(alpha: 0.08),
             borderRadius: BorderRadius.circular(10),
           ),
           child: Column(
@@ -698,7 +699,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
           Stack(
             children: [
               ClipRRect(
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(context.tema.raioSm),
                 child: Image(
                   image: boraLocalImage(_selectedImage!.path),
                   height: 180,
@@ -706,11 +707,11 @@ class _AddProductScreenState extends State<AddProductScreen> {
                   fit: BoxFit.cover,
                   errorBuilder: (_, __, ___) => Container(
                     height: 180,
-                    color: Colors.grey[200],
-                    child: const Icon(
+                    color: context.tema.pedra200,
+                    child: Icon(
                       Icons.broken_image,
                       size: 60,
-                      color: Colors.grey,
+                      color: context.tema.pedra500,
                     ),
                   ),
                 ),
@@ -719,9 +720,10 @@ class _AddProductScreenState extends State<AddProductScreen> {
                 top: 8,
                 right: 8,
                 child: IconButton(
-                  icon: const CircleAvatar(
-                    backgroundColor: Colors.black54,
-                    child: Icon(Icons.close, color: Colors.white, size: 20),
+                  tooltip: 'Remover foto'.tr,
+                  icon: CircleAvatar(
+                    backgroundColor: context.tema.pelicula,
+                    child: const Icon(Icons.close, color: Colors.white, size: 20),
                   ),
                   onPressed: () {
                     if (mounted) setState(() => _selectedImage = null);
@@ -734,7 +736,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
           Stack(
             children: [
               ClipRRect(
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(context.tema.raioSm),
                 child: Image.network(
                   _existingImageUrl!,
                   height: 180,
@@ -742,11 +744,11 @@ class _AddProductScreenState extends State<AddProductScreen> {
                   fit: BoxFit.cover,
                   errorBuilder: (_, __, ___) => Container(
                     height: 180,
-                    color: Colors.grey[200],
-                    child: const Icon(
+                    color: context.tema.pedra200,
+                    child: Icon(
                       Icons.broken_image,
                       size: 60,
-                      color: Colors.grey,
+                      color: context.tema.pedra500,
                     ),
                   ),
                 ),
@@ -755,9 +757,10 @@ class _AddProductScreenState extends State<AddProductScreen> {
                 top: 8,
                 right: 8,
                 child: IconButton(
-                  icon: const CircleAvatar(
-                    backgroundColor: Colors.black54,
-                    child: Icon(Icons.close, color: Colors.white, size: 20),
+                  tooltip: 'Remover foto'.tr,
+                  icon: CircleAvatar(
+                    backgroundColor: context.tema.pelicula,
+                    child: const Icon(Icons.close, color: Colors.white, size: 20),
                   ),
                   onPressed: () {
                     if (mounted) setState(() => _existingImageUrl = null);
@@ -770,16 +773,16 @@ class _AddProductScreenState extends State<AddProductScreen> {
           Container(
             height: 180,
             decoration: BoxDecoration(
-              color: Colors.grey[200],
-              borderRadius: BorderRadius.circular(8),
+              color: context.tema.pedra200,
+              borderRadius: BorderRadius.circular(context.tema.raioSm),
             ),
             child: Center(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.image_outlined, size: 60, color: Colors.grey),
+                  Icon(Icons.image_outlined, size: 60, color: context.tema.pedra500),
                   SizedBox(height: 8),
-                  Text('Sem foto'.tr, style: TextStyle(color: Colors.grey)),
+                  Text('Sem foto'.tr, style: TextStyle(color: context.tema.pedra500)),
                 ],
               ),
             ),
@@ -793,8 +796,8 @@ class _AddProductScreenState extends State<AddProductScreen> {
                 icon: const Icon(Icons.camera_alt),
                 label: Text('Tirar foto'.tr),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  foregroundColor: Colors.white,
+                  backgroundColor: context.tema.acao,
+                  foregroundColor: context.tema.sobreAcao,
                 ),
               ),
             ),
@@ -805,8 +808,8 @@ class _AddProductScreenState extends State<AddProductScreen> {
                 icon: const Icon(Icons.photo_library),
                 label: Text('Galeria'.tr),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  foregroundColor: Colors.white,
+                  backgroundColor: context.tema.acao,
+                  foregroundColor: context.tema.sobreAcao,
                 ),
               ),
             ),
@@ -828,7 +831,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
               padding: EdgeInsets.only(top: 4),
               child: Text(
                 'A enviar imagem...'.tr,
-                style: TextStyle(fontSize: 12, color: Colors.grey),
+                style: TextStyle(fontSize: 12, color: context.tema.pedra500),
               ),
             ),
           ),
@@ -841,14 +844,14 @@ class _AddProductScreenState extends State<AddProductScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Scaffold(
-      backgroundColor: AppColors.surface,
+      backgroundColor: context.tema.superficie,
       appBar: AppBar(
         title: Text(
           widget.isEditing ? 'Editar produto'.tr : 'Adicionar produto'.tr,
           style: const TextStyle(fontWeight: FontWeight.bold),
         ),
-        backgroundColor: AppColors.primary,
-        foregroundColor: Colors.white,
+        backgroundColor: context.tema.barraTopo,
+        foregroundColor: context.tema.sobreBarraTopo,
         elevation: 0,
         flexibleSpace: const DecoratedBox(
           decoration: BoxDecoration(gradient: AppColors.headerGradient),
@@ -974,7 +977,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
                     Text(
                       'Seleciona os alergénios presentes neste produto (Reg. UE 1169/2011).'.tr,
                       style: theme.textTheme.bodySmall
-                          ?.copyWith(color: AppColors.textSubtle),
+                          ?.copyWith(color: context.tema.textoSuave),
                     ),
                     const SizedBox(height: 8),
                     Wrap(

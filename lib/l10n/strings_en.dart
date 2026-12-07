@@ -3644,6 +3644,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'You chose {0} of {1}',
   'Esconder':
       'Hide',
+  'Esconder palavra-passe':
+      'Hide password',
   'Esconder pedidos':
       'Hide orders',
   'Esconder semanas anteriores':
@@ -5134,6 +5136,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Add more',
   'Juntar outra actividade':
       'Add another activity',
+  'Juntar um':
+      'Add one',
   'Juntar um cabaz semanal':
       'Add a weekly basket',
   'Juntar uma foto (opcional)':
@@ -5560,12 +5564,16 @@ const Map<String, String> kStringsEn = <String, String>{
       'More than one professional only in the Per hour mode.',
   'Mais gostado':
       'Most liked',
+  'Mais lugares':
+      'More seats',
   'Mais pedidos':
       'Most ordered',
   'Mais perto':
       'Nearest',
   'Mais perto: o preço combinado ficou igual.':
       'Closer: the agreed price stayed the same.',
+  'Mais pessoas':
+      'More people',
   'Mais prioridade':
       'More priority',
   'Mais rápido':
@@ -5680,6 +5688,10 @@ const Map<String, String> kStringsEn = <String, String>{
       'Best hours',
   'Menos':
       'Less',
+  'Menos lugares':
+      'Fewer seats',
+  'Menos pessoas':
+      'Fewer people',
   'Menos tempo de espera até à tua porta':
       'Shortest wait to your door',
   'Menos um':
@@ -5814,6 +5826,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Show this code to the courier on delivery',
   'Mostrar estafeta no mapa e calcular rotas em tempo real.':
       'Show the courier on the map and calculate routes in real time.',
+  'Mostrar palavra-passe':
+      'Show password',
   'Mostrar sobre outras apps':
       'Show over other apps',
   'Mostrar um código novo':
@@ -10154,6 +10168,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Take a photo of the list',
   'Tirar pausa':
       'Remove pause',
+  'Tirar um':
+      'Remove one',
   'Tiveste {0} pedidos contra {1} no período anterior. Uma promoção ou um prato em destaque ajudam a recuperar.':
       'You had {0} orders against {1} in the previous period. A promotion or a featured dish helps you recover.',
   'Toca em "Continuar" para completar.':

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../config/app_colors.dart';
+import '../config/bora_tema.dart';
 import '../models/cart_item.dart';
 import '../models/partner_product.dart';
 import '../models/product_variant.dart';
@@ -447,11 +447,12 @@ class _StoreProductsScreenState extends State<StoreProductsScreen> {
         onSubmitted: _registo.registarJa,
         decoration: InputDecoration(
           hintText: 'Buscar produtos...'.tr,
-          hintStyle: TextStyle(color: Colors.grey.shade400),
-          prefixIcon: Icon(Icons.search, color: Colors.grey.shade400),
+          hintStyle: TextStyle(color: context.tema.pedra400),
+          prefixIcon: Icon(Icons.search, color: context.tema.pedra400),
           suffixIcon: _searchQuery.isNotEmpty
               ? IconButton(
                   icon: const Icon(Icons.clear),
+                  tooltip: 'Limpar pesquisa'.tr,
                   onPressed: () => _limparPesquisa(),
                 )
               : null,
@@ -459,7 +460,7 @@ class _StoreProductsScreenState extends State<StoreProductsScreen> {
           fillColor: const Color(0xFFF0F0F0),
           contentPadding: const EdgeInsets.symmetric(vertical: 0),
           border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(context.tema.raioMd),
             borderSide: BorderSide.none,
           ),
         ),
@@ -496,13 +497,16 @@ class _StoreProductsScreenState extends State<StoreProductsScreen> {
                   selectedColor: Theme.of(context).colorScheme.primary,
                   backgroundColor: const Color(0xFFF0F0F0),
                   labelStyle: TextStyle(
-                    color: isSelected ? Colors.white : Colors.black87,
+                    color: isSelected
+                        ? context.tema.sobreMarca
+                        : context.tema.tintaForte,
                     fontWeight: FontWeight.w600,
                     fontSize: 13,
                   ),
                   padding: const EdgeInsets.symmetric(horizontal: 4),
                   shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(20)),
+                      borderRadius:
+                          BorderRadius.circular(context.tema.raioXl)),
                 );
               },
             ),
@@ -609,7 +613,7 @@ class _StoreProductsScreenState extends State<StoreProductsScreen> {
                         if (!cartStore.isTakeaway)
                           EntregaGratisDaLoja(
                             restaurantId: widget.restaurantId,
-                            fundo: Colors.white,
+                            fundo: context.tema.superficie,
                             padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
                           ),
                         // Farmácias (11/11/2026): "Tenho receita", "Peça aqui" e "Repetir todos os meses".
@@ -756,7 +760,8 @@ class _StoreProductsScreenState extends State<StoreProductsScreen> {
                   style: ElevatedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 14),
                     shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14)),
+                        borderRadius:
+                            BorderRadius.circular(context.tema.raioBotao)),
                   ),
                 ),
               ),
@@ -804,7 +809,7 @@ class _BarraLojaDelegate extends SliverPersistentHeaderDelegate {
         ? alturaCampo
         : (alturaCampo - shrinkOffset).clamp(0.0, alturaCampo).toDouble();
     return Material(
-      color: Colors.white,
+      color: context.tema.superficie,
       elevation: shrinkOffset > 0 || overlapsContent ? 2 : 0,
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -856,7 +861,7 @@ class _EmptyState extends StatelessWidget {
             Icon(
               hasSearch ? Icons.search_off_rounded : Icons.inventory_2_outlined,
               size: 72,
-              color: Colors.grey.shade300,
+              color: context.tema.pedra300,
             ),
             const SizedBox(height: 16),
             Text(
@@ -867,7 +872,7 @@ class _EmptyState extends StatelessWidget {
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
-                color: Colors.grey.shade600,
+                color: context.tema.pedra600,
               ),
             ),
             const SizedBox(height: 8),
@@ -876,7 +881,7 @@ class _EmptyState extends StatelessWidget {
                   ? 'Experimenta outra palavra.'.tr
                   : 'Esta loja ainda não tem produtos.'.tr,
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 13, color: Colors.grey.shade400),
+              style: TextStyle(fontSize: 13, color: context.tema.pedra400),
             ),
             if (!hasSearch) ...[
               const SizedBox(height: 24),
@@ -888,7 +893,8 @@ class _EmptyState extends StatelessWidget {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
                   shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12)),
+                      borderRadius:
+                          BorderRadius.circular(context.tema.raioMd)),
                 ),
               ),
             ],
@@ -941,8 +947,8 @@ class _SkeletonLoaderState extends State<_SkeletonLoader>
           child: Container(
             height: 110,
             decoration: BoxDecoration(
-              color: Colors.grey.shade200,
-              borderRadius: BorderRadius.circular(16),
+              color: context.tema.pedra200,
+              borderRadius: BorderRadius.circular(context.tema.raioLg),
             ),
           ),
         ),
@@ -1284,7 +1290,7 @@ class _SectionHeader extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(context.tema.raioLg),
         child: Stack(
           children: [
             Container(
@@ -1479,8 +1485,8 @@ class _ProductCardState extends State<_ProductCard>
         scale: _scaleAnimation,
         child: Container(
           decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(16),
+            color: context.tema.superficie,
+            borderRadius: BorderRadius.circular(context.tema.raioLg),
             boxShadow: [
               BoxShadow(
                 color: Colors.black.withValues(alpha: 0.06),
@@ -1535,7 +1541,9 @@ class _ProductCardState extends State<_ProductCard>
                           isFav ? Icons.favorite : Icons.favorite_border,
                           key: ValueKey(isFav),
                           size: 20,
-                          color: isFav ? Colors.red : Colors.grey.shade400,
+                          color: isFav
+                              ? context.tema.erroVivo
+                              : context.tema.pedra400,
                         ),
                       ),
                     ),
@@ -1561,7 +1569,7 @@ class _ProductCardState extends State<_ProductCard>
                   const SizedBox(height: 2),
                   Text(
                     widget.product.description,
-                    style: TextStyle(fontSize: 12, color: Colors.grey.shade500),
+                    style: TextStyle(fontSize: 12, color: context.tema.pedra500),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -1592,7 +1600,7 @@ class _ProductCardState extends State<_ProductCard>
                             fontSize: 15,
                             color: widget.product.price > 0
                                 ? primaryColor
-                                : Colors.grey.shade500,
+                                : context.tema.pedra500,
                           ),
                         ),
                       ),
@@ -1751,7 +1759,7 @@ class _VariantMiniCard extends StatelessWidget {
             children: [
               // ── Variant image ────────────────────────────────────────────
               ClipRRect(
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(context.tema.raioSm),
                 child: SizedBox(
                   width: 52,
                   height: 52,
@@ -1781,10 +1789,12 @@ class _VariantMiniCard extends StatelessWidget {
                     ),
                     if (showCheapestBadge) ...[
                       const SizedBox(height: 3),
-                      _Badge(label: 'Mais barato'.tr, color: Colors.green),
+                      _Badge(
+                          label: 'Mais barato'.tr,
+                          color: context.tema.sucessoVivo),
                     ] else if (showPremiumBadge) ...[
                       const SizedBox(height: 3),
-                      _Badge(label: 'Premium'.tr, color: AppColors.info),
+                      _Badge(label: 'Premium'.tr, color: context.tema.info),
                     ],
                   ],
                 ),
@@ -1955,8 +1965,9 @@ class _PlaceholderImage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       color: const Color(0xFFF0F0F0),
-      child: const Center(
-        child: Icon(Icons.shopping_bag_outlined, size: 40, color: Colors.grey),
+      child: Center(
+        child: Icon(Icons.shopping_bag_outlined,
+            size: 40, color: context.tema.pedra500),
       ),
     );
   }
@@ -1992,19 +2003,19 @@ class _QtyButton extends StatelessWidget {
         icon == Icons.add && context.watch<CartStore>().lojaFechada;
     final avisoFechada = context.watch<CartStore>().avisoLojaFechada;
     final effectiveColor =
-        (comingSoon || fechada) ? Colors.grey.shade500 : color;
+        (comingSoon || fechada) ? context.tema.pedra500 : color;
     final button = InkWell(
       onTap: fechada
           ? () => showLojaFechadaSnackBar(context, avisoFechada)
           : comingSoon
               ? () => showComingSoonBlockedSnackBar(context)
               : onTap,
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: BorderRadius.circular(context.tema.raioSm),
       child: Container(
         padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
           color: effectiveColor.withValues(alpha: 0.1),
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(context.tema.raioSm),
         ),
         child: Icon(icon, size: 18, color: effectiveColor),
       ),
@@ -2029,6 +2040,7 @@ class _CartBadge extends StatelessWidget {
       children: [
         IconButton(
           icon: const Icon(Icons.shopping_cart_outlined),
+          tooltip: 'Ver carrinho'.tr,
           onPressed: () => Navigator.push(
             context,
             MaterialPageRoute(builder: (_) => const CartScreen()),
@@ -2117,7 +2129,7 @@ class _SuggestionsPanel extends StatelessWidget {
 
     if (rpcLoading && !hasRpc) {
       return Container(
-        color: Colors.white,
+        color: context.tema.superficie,
         padding: const EdgeInsets.symmetric(vertical: 12),
         child: const Center(
           child: SizedBox(
@@ -2133,7 +2145,7 @@ class _SuggestionsPanel extends StatelessWidget {
       // m11 (09/11): nunca beco sem saída — "Não encontrei X aqui" + "Pede ao Amigo".
       if (!rpcLoading && respondida) {
         return Container(
-          color: Colors.white,
+          color: context.tema.superficie,
           child: PesquisaSemResultado(termo: termo, loja: loja, farmacia: farmacia),
         );
       }
@@ -2141,7 +2153,7 @@ class _SuggestionsPanel extends StatelessWidget {
     }
 
     return Container(
-      color: Colors.white,
+      color: context.tema.superficie,
       child: ListView(
         padding: const EdgeInsets.symmetric(vertical: 4),
         children: [
@@ -2155,7 +2167,7 @@ class _SuggestionsPanel extends StatelessWidget {
                     const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
               ),
               subtitle: Text('Categoria'.tr,
-                  style: const TextStyle(fontSize: 11, color: Colors.grey)),
+                  style: TextStyle(fontSize: 11, color: context.tema.pedra500)),
               onTap: () => onPickSection(
                   (s['category_root'] ?? s['name'] ?? '').toString()),
             ),
@@ -2174,11 +2186,11 @@ class _SuggestionsPanel extends StatelessWidget {
                       : Container(
                           width: 36,
                           height: 36,
-                          color: Colors.grey.shade200,
-                          child: const Icon(
+                          color: context.tema.pedra200,
+                          child: Icon(
                               Icons.image_not_supported_outlined,
                               size: 18,
-                              color: Colors.grey),
+                              color: context.tema.pedra500),
                         ),
                 ),
                 title: Text(p.name,
@@ -2203,11 +2215,11 @@ class _SuggestionsPanel extends StatelessWidget {
                       : Container(
                           width: 36,
                           height: 36,
-                          color: Colors.grey.shade200,
-                          child: const Icon(
+                          color: context.tema.pedra200,
+                          child: Icon(
                               Icons.image_not_supported_outlined,
                               size: 18,
-                              color: Colors.grey),
+                              color: context.tema.pedra500),
                         ),
                 ),
                 title: Text(p.name,

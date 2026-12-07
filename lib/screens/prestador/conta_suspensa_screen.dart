@@ -4,7 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../auth/auth_store.dart';
-import '../../config/app_colors.dart';
+import '../../config/bora_tema.dart';
 import '../../config/app_spacing.dart';
 import '../../config/legal_identity.dart';
 import '../../services/prestador_suspensao_service.dart';
@@ -165,8 +165,8 @@ class _ContaSuspensaViewState extends State<ContaSuspensaView> {
   @override
   Widget build(BuildContext context) {
     if (_aCarregar) {
-      return const Center(
-        child: CircularProgressIndicator(color: AppColors.primary),
+      return Center(
+        child: CircularProgressIndicator(color: context.tema.marcaTexto),
       );
     }
     final r = _registo;
@@ -182,16 +182,16 @@ class _ContaSuspensaViewState extends State<ContaSuspensaView> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Icon(Icons.pause_circle_outline,
-              size: 64, color: AppColors.error),
+          Icon(Icons.pause_circle_outline,
+              size: 64, color: context.tema.erro),
           const SizedBox(height: Spacing.md),
           Text(
             r?.titulo ?? widget.tituloSemRegisto.tr,
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.w800,
-              color: AppColors.textPrimary,
+              color: context.tema.texto,
             ),
           ),
           const SizedBox(height: Spacing.lg),
@@ -199,15 +199,17 @@ class _ContaSuspensaViewState extends State<ContaSuspensaView> {
             Text(
               widget.textoSemRegisto,
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                  fontSize: 15, color: AppColors.textSecondary, height: 1.45),
+              style: TextStyle(
+                  fontSize: 15,
+                  color: context.tema.textoSecundario,
+                  height: 1.45),
             ),
             if (_falhouLeitura) ...[
               const SizedBox(height: Spacing.md),
               Text(
                 'Não conseguimos ler os detalhes agora. Verifica a rede.'.tr,
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 13, color: AppColors.textSubtle),
+                style: TextStyle(fontSize: 13, color: context.tema.textoSuave),
               ),
               TextButton(
                 onPressed: _carregar,
@@ -222,7 +224,7 @@ class _ContaSuspensaViewState extends State<ContaSuspensaView> {
             style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w700,
-              color: Colors.black54,
+              color: context.tema.tintaMedia,
             ),
           ),
           const SizedBox(height: Spacing.xs),
@@ -262,8 +264,8 @@ class _ContaSuspensaViewState extends State<ContaSuspensaView> {
         children: [
           _Rotulo('Motivo'.tr),
           Text(r.motivo ?? '—',
-              style: const TextStyle(
-                  fontSize: 15, color: AppColors.textPrimary, height: 1.45)),
+              style: TextStyle(
+                  fontSize: 15, color: context.tema.texto, height: 1.45)),
           const SizedBox(height: Spacing.md),
           _Linha('Data da decisão'.tr,
               r.decididoEm != null ? diaEHoraSuspensao(r.decididoEm!) : '—'),
@@ -279,15 +281,15 @@ class _ContaSuspensaViewState extends State<ContaSuspensaView> {
       Text(
         'Esta decisão foi tomada por uma pessoa da equipa Bora, não pela app. Se não concordares, pede revisão: uma pessoa revê o teu caso e responde por escrito, com os motivos, em 7 dias.'.tr,
         style: TextStyle(
-            fontSize: 13, color: AppColors.textSecondary, height: 1.45),
+            fontSize: 13, color: context.tema.textoSecundario, height: 1.45),
       ),
       if (_mensagemOk != null) ...[
         const SizedBox(height: Spacing.md),
-        _Aviso(texto: _mensagemOk!, cor: AppColors.success),
+        _Aviso(texto: _mensagemOk!, cor: context.tema.sucesso),
       ],
       if (estadoRevisao != null) ...[
         const SizedBox(height: Spacing.md),
-        _Aviso(texto: estadoRevisao, cor: AppColors.info),
+        _Aviso(texto: estadoRevisao, cor: context.tema.info),
       ],
       if (r.revisaoResposta != null) ...[
         const SizedBox(height: Spacing.md),
@@ -297,8 +299,8 @@ class _ContaSuspensaViewState extends State<ContaSuspensaView> {
                 ? 'Resposta da equipa Bora ({0})'.trArgs([diaSuspensao(r.revistoEm!)])
                 : 'Resposta da equipa Bora'.tr),
             Text(r.revisaoResposta!,
-                style: const TextStyle(
-                    fontSize: 14, color: AppColors.textPrimary, height: 1.45)),
+                style: TextStyle(
+                    fontSize: 14, color: context.tema.texto, height: 1.45)),
           ],
         ),
       ],
@@ -308,7 +310,7 @@ class _ContaSuspensaViewState extends State<ContaSuspensaView> {
           FilledButton.icon(
             key: const ValueKey('pedir-revisao'),
             style: FilledButton.styleFrom(
-              backgroundColor: AppColors.primary,
+              backgroundColor: context.tema.acao,
               padding: const EdgeInsets.symmetric(vertical: Spacing.md),
             ),
             onPressed: () => setState(() {
@@ -359,14 +361,14 @@ class _ContaSuspensaViewState extends State<ContaSuspensaView> {
                   FilledButton(
                     key: const ValueKey('enviar-revisao'),
                     style: FilledButton.styleFrom(
-                        backgroundColor: AppColors.primary),
+                        backgroundColor: context.tema.acao),
                     onPressed: _aEnviar ? null : _enviarPedido,
                     child: _aEnviar
-                        ? const SizedBox(
+                        ? SizedBox(
                             width: 18,
                             height: 18,
                             child: CircularProgressIndicator(
-                                strokeWidth: 2, color: Colors.white),
+                                strokeWidth: 2, color: context.tema.sobreAcao),
                           )
                         : Text('Enviar pedido'.tr),
                   ),
@@ -407,7 +409,7 @@ class ContaSuspensaScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: BoraScreenAppBar(title: 'A minha conta'.tr),
       body: SafeArea(
         top: false,
@@ -569,7 +571,7 @@ class _PortaoContaSuspensaState extends State<PortaoContaSuspensa> {
   Widget build(BuildContext context) {
     if (!_desligado || _entrarNaMesma) return widget.child;
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: BoraScreenAppBar(title: 'A minha conta'.tr),
       body: SafeArea(
         top: false,
@@ -597,9 +599,9 @@ class _Caixa extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.all(Spacing.lg),
         decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(Radii.lg),
-          boxShadow: AppColors.shadowCard,
+          color: context.tema.superficie,
+          borderRadius: BorderRadius.circular(context.tema.raioLg),
+          boxShadow: context.tema.sombraCartao,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -617,10 +619,10 @@ class _Rotulo extends StatelessWidget {
         padding: const EdgeInsets.only(bottom: Spacing.xs),
         child: Text(
           texto,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w700,
-            color: Colors.black54,
+            color: context.tema.tintaMedia,
             letterSpacing: 0.3,
           ),
         ),
@@ -643,8 +645,8 @@ class _Linha extends StatelessWidget {
             ),
             TextSpan(text: valor),
           ]),
-          style: const TextStyle(
-              fontSize: 14, color: AppColors.textPrimary, height: 1.4),
+          style: TextStyle(
+              fontSize: 14, color: context.tema.texto, height: 1.4),
         ),
       );
 }
@@ -659,12 +661,12 @@ class _Aviso extends StatelessWidget {
         padding: const EdgeInsets.all(Spacing.md),
         decoration: BoxDecoration(
           color: cor.withValues(alpha: 0.10),
-          borderRadius: BorderRadius.circular(Radii.md),
+          borderRadius: BorderRadius.circular(context.tema.raioMd),
           border: Border.all(color: cor.withValues(alpha: 0.35)),
         ),
         child: Text(texto,
-            style: const TextStyle(
-                fontSize: 14, color: AppColors.textPrimary, height: 1.4)),
+            style: TextStyle(
+                fontSize: 14, color: context.tema.texto, height: 1.4)),
       );
 }
 
@@ -682,20 +684,20 @@ class _Contacto extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(Radii.md),
+        color: context.tema.superficie,
+        borderRadius: BorderRadius.circular(context.tema.raioMd),
         child: ListTile(
-          leading: Icon(icone, color: AppColors.primary),
+          leading: Icon(icone, color: context.tema.marcaTexto),
           title: Text(titulo,
-              style: const TextStyle(
+              style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.textPrimary)),
+                  color: context.tema.texto)),
           subtitle: Text(subtitulo,
-              style: const TextStyle(
-                  fontSize: 12, color: AppColors.textSecondary)),
-          trailing: const Icon(Icons.open_in_new,
-              size: 18, color: AppColors.textSubtle),
+              style: TextStyle(
+                  fontSize: 12, color: context.tema.textoSecundario)),
+          trailing: Icon(Icons.open_in_new,
+              size: 18, color: context.tema.textoSuave),
           onTap: onTap,
         ),
       );

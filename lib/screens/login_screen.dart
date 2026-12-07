@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../auth/auth_store.dart';
 import '../config/app_colors.dart';
 import '../config/app_spacing.dart';
+import '../config/bora_tema.dart';
 import '../stores/driver_store.dart';
 import '../stores/session_store.dart';
 import '../widgets/bora/bora_primary_button.dart';
@@ -47,25 +48,25 @@ class _LoginScreenState extends State<LoginScreen> {
     return DefaultTabController(
       length: 2,
       child: Scaffold(
-        backgroundColor: AppColors.surface,
+        backgroundColor: context.tema.superficie,
         appBar: AppBar(
           elevation: 0,
-          backgroundColor: AppColors.primary,
-          foregroundColor: Colors.white,
+          backgroundColor: context.tema.barraTopo,
+          foregroundColor: context.tema.sobreBarraTopo,
           flexibleSpace: const DecoratedBox(
             decoration: BoxDecoration(gradient: AppColors.headerGradient),
           ),
           title: Text(
             'BORA APP'.tr,
-            style: const TextStyle(
-              color: Colors.white,
+            style: TextStyle(
+              color: context.tema.sobreBarraTopo,
               fontWeight: FontWeight.w800,
               letterSpacing: 0.3,
             ),
           ),
           bottom: TabBar(
-            indicatorColor: Colors.white,
-            labelColor: Colors.white,
+            indicatorColor: context.tema.sobreBarraTopo,
+            labelColor: context.tema.sobreBarraTopo,
             unselectedLabelColor: Colors.white70,
             labelStyle: const TextStyle(fontWeight: FontWeight.w700),
             tabs: [
@@ -124,7 +125,7 @@ class _LoginScreenState extends State<LoginScreen> {
             children: [
               Text(
                 'Ainda não tem conta?'.tr,
-                style: const TextStyle(color: AppColors.textSecondary),
+                style: TextStyle(color: context.tema.textoSecundario),
               ),
               TextButton(
                 onPressed: () async {
@@ -193,7 +194,7 @@ class _LoginScreenState extends State<LoginScreen> {
             children: [
               Text(
                 'Primeira vez como estafeta?'.tr,
-                style: const TextStyle(color: AppColors.textSecondary),
+                style: TextStyle(color: context.tema.textoSecundario),
               ),
               TextButton(
                 onPressed: () {

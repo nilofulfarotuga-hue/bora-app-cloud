@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../auth/auth_store.dart';
 import '../../config/app_colors.dart';
+import '../../config/bora_tema.dart';
 import '../../config/app_spacing.dart';
 import '../../l10n/tr.dart';
 import '../../models/order_model.dart';
@@ -144,14 +145,14 @@ class _PlanoCasaScreenState extends State<PlanoCasaScreen> {
                 child: Text(
                     'Confirmas na véspera ou no próprio dia e o pedido segue logo para a loja.'
                         .tr,
-                    style: const TextStyle(color: AppColors.textSecondary)),
+                    style: TextStyle(color: context.tema.textoSecundario)),
               ),
               for (var d = 1; d <= 7; d++)
                 ListTile(
                   key: Key('plano_casa_dia_$d'),
                   title: Text(nomeDiaSemana(d)),
                   trailing: d == atual
-                      ? const Icon(Icons.check, color: AppColors.primary)
+                      ? Icon(Icons.check, color: context.tema.marcaTexto)
                       : null,
                   onTap: () => Navigator.pop(ctx, d),
                 ),
@@ -185,8 +186,8 @@ class _PlanoCasaScreenState extends State<PlanoCasaScreen> {
             for (final o in pedidos)
               ListTile(
                 key: Key('plano_casa_pedido_${o.id}'),
-                leading: const Icon(Icons.shopping_basket_outlined,
-                    color: AppColors.primary),
+                leading: Icon(Icons.shopping_basket_outlined,
+                    color: context.tema.marcaTexto),
                 title: Text(o.vendorName ?? o.serviceType.label),
                 subtitle: Text(resumoDosProdutos(o),
                     maxLines: 2, overflow: TextOverflow.ellipsis),
@@ -207,7 +208,7 @@ class _PlanoCasaScreenState extends State<PlanoCasaScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: BoraScreenAppBar(title: 'Casa no automático'.tr),
       body: ListenableBuilder(
         listenable: _store,
@@ -236,7 +237,7 @@ class _PlanoCasaScreenState extends State<PlanoCasaScreen> {
           Text(
             'Limpezas, cabaz da semana e farmácia num só calendário. Sem a tua confirmação na véspera, o cabaz não é comprado.'
                 .tr,
-            style: const TextStyle(color: AppColors.textSecondary),
+            style: TextStyle(color: context.tema.textoSecundario),
           ),
           const SizedBox(height: Spacing.lg),
           _titulo('Próximas duas semanas'.tr),
@@ -252,9 +253,9 @@ class _PlanoCasaScreenState extends State<PlanoCasaScreen> {
                 padding: const EdgeInsets.only(
                     top: Spacing.sm, bottom: Spacing.xs),
                 child: Text(rotuloDia(d.key, _hoje),
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontWeight: FontWeight.w700,
-                        color: AppColors.textSecondary)),
+                        color: context.tema.textoSecundario)),
               ),
               for (final e in d.value) _linhaEvento(e),
             ],
@@ -274,7 +275,7 @@ class _PlanoCasaScreenState extends State<PlanoCasaScreen> {
             child: SwitchListTile(
               key: const Key('plano_casa_resumo'),
               value: _store.resumoDomingo,
-              activeThumbColor: AppColors.primary,
+              activeThumbColor: context.tema.marca,
               onChanged: _store.ocupado
                   ? null
                   : (v) async {
@@ -332,7 +333,7 @@ class _PlanoCasaScreenState extends State<PlanoCasaScreen> {
             ListTile(
               leading: CircleAvatar(
                 backgroundColor: AppColors.primary.withValues(alpha: 0.1),
-                child: Icon(icone, color: AppColors.primary),
+                child: Icon(icone, color: context.tema.marcaTexto),
               ),
               title: Text(titulo,
                   style: const TextStyle(fontWeight: FontWeight.w700)),
@@ -349,7 +350,7 @@ class _PlanoCasaScreenState extends State<PlanoCasaScreen> {
                     FilledButton(
                       key: const Key('plano_casa_confirmar'),
                       style: FilledButton.styleFrom(
-                          backgroundColor: AppColors.primary),
+                          backgroundColor: context.tema.acao),
                       onPressed:
                           _store.ocupado ? null : () => _confirmar(cabaz),
                       child: Text('Confirmar e ir ao carrinho'.tr),
@@ -393,8 +394,8 @@ class _PlanoCasaScreenState extends State<PlanoCasaScreen> {
       key: Key('plano_casa_cabaz_${c.id}'),
       margin: const EdgeInsets.only(bottom: Spacing.sm),
       child: ListTile(
-        leading: const Icon(Icons.shopping_basket_outlined,
-            color: AppColors.primary),
+        leading: Icon(Icons.shopping_basket_outlined,
+            color: context.tema.marcaTexto),
         title: Text(c.loja == null ? c.nome : '${c.nome} · ${c.loja}'),
         subtitle: Text(
             '${'Todas as semanas: {0}'.trArgs([nomeDiaSemana(c.diaSemana)])} · ${c.resumo()}'),
@@ -434,8 +435,8 @@ class _CartaoVazio extends StatelessWidget {
         padding: const EdgeInsets.all(Spacing.lg),
         child: Row(
           children: [
-            const Icon(Icons.event_available_outlined,
-                color: AppColors.primary, size: 32),
+            Icon(Icons.event_available_outlined,
+                color: context.tema.marcaTexto, size: 32),
             const SizedBox(width: Spacing.md),
             Expanded(child: Text(texto)),
           ],

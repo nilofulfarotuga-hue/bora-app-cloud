@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../../config/app_colors.dart';
+import '../../config/bora_tema.dart';
 import '../../l10n/tr.dart';
 import '../../models/pedido_a_espera_model.dart';
 import '../../services/interruptores_app.dart';
@@ -77,7 +77,7 @@ class _PedidosAEsperaScreenState extends State<PedidosAEsperaScreen> {
     ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
       key: const Key('pedidos_espera_resultado'),
       content: Text(r.mensagem, style: const TextStyle(fontSize: 16)),
-      backgroundColor: r.ok ? AppColors.primary : null,
+      backgroundColor: r.ok ? context.tema.marca : null,
     ));
     if (r.ok) {
       await widget.aoFicar?.call(p.orderId);
@@ -92,7 +92,7 @@ class _PedidosAEsperaScreenState extends State<PedidosAEsperaScreen> {
     final lista = _lista;
     final aviso = lista?.aviso;
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: BoraScreenAppBar(title: 'Pedidos à espera'.tr),
       body: lista == null
           ? const Center(child: CircularProgressIndicator())
@@ -117,7 +117,7 @@ class _PedidosAEsperaScreenState extends State<PedidosAEsperaScreen> {
                       child: Text(
                         'Pedidos a procurar estafeta até {0} de ti. Quem carregar primeiro fica com o pedido.'
                             .trArgs([kmEstafeta(lista.raioKm)]),
-                        style: const TextStyle(fontSize: 15, color: AppColors.textSecondary),
+                        style: TextStyle(fontSize: 15, color: context.tema.textoSecundario),
                       ),
                     ),
                     for (final p in lista.pedidos)
@@ -183,7 +183,7 @@ class _CartaoPedido extends StatelessWidget {
                               if ((p.recolha ?? '').isNotEmpty) p.recolha!,
                               if ((p.entregaZona ?? '').isNotEmpty) p.entregaZona!,
                             ].join(' → '),
-                            style: const TextStyle(fontSize: 15, color: AppColors.textSecondary),
+                            style: TextStyle(fontSize: 15, color: context.tema.textoSecundario),
                           ),
                         ),
                     ],
@@ -197,11 +197,11 @@ class _CartaoPedido extends StatelessWidget {
                     children: [
                       Text(eurosEstafeta(p.ganhoTotal),
                           key: Key('pedido_espera_ganho_${p.orderId}'),
-                          style: const TextStyle(
-                              fontSize: 28, fontWeight: FontWeight.w800, color: AppColors.primary)),
+                          style: TextStyle(
+                              fontSize: 28, fontWeight: FontWeight.w800, color: context.tema.marcaTexto)),
                       if (p.gorjeta > 0)
                         Text('com {0} de gorjeta'.trArgs([eurosEstafeta(p.gorjeta)]),
-                            style: const TextStyle(fontSize: 13, color: AppColors.textSecondary)),
+                            style: TextStyle(fontSize: 13, color: context.tema.textoSecundario)),
                     ],
                   ),
                 ),
@@ -217,7 +217,7 @@ class _CartaoPedido extends StatelessWidget {
                 p.esperaTexto,
                 if (p.precisaCarro) 'precisa de carro'.tr,
               ].join(' · '),
-              style: const TextStyle(fontSize: 14, color: AppColors.textSecondary),
+              style: TextStyle(fontSize: 14, color: context.tema.textoSecundario),
             ),
             const SizedBox(height: 12),
             if (p.oferecidoAOutro)
@@ -237,15 +237,15 @@ class _CartaoPedido extends StatelessWidget {
                 child: FilledButton(
                   key: Key('pedido_espera_fico_${p.orderId}'),
                   style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.primary,
+                    backgroundColor: context.tema.acao,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                   ),
                   onPressed: bloqueado ? null : aoCarregar,
                   child: aFicar
-                      ? const SizedBox(
+                      ? SizedBox(
                           width: 22,
                           height: 22,
-                          child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
+                          child: CircularProgressIndicator(strokeWidth: 2.5, color: context.tema.sobreAcao))
                       : Text('Fico com este'.tr,
                           style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
                 ),
@@ -290,7 +290,7 @@ class _BotaoPedidosAEsperaState extends State<BotaoPedidosAEspera> {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         child: Row(
           children: [
-            const Icon(Icons.pending_actions_outlined, color: AppColors.primary, size: 22),
+            Icon(Icons.pending_actions_outlined, color: context.tema.marcaTexto, size: 22),
             const SizedBox(width: 8),
             Expanded(
               child: Text('Pedidos à espera'.tr,

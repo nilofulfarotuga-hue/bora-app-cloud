@@ -14,6 +14,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../config/app_colors.dart';
 import '../../../config/app_spacing.dart';
+import '../../../config/bora_tema.dart';
 import '../../../models/tvde_cancel_quote.dart';
 import '../../../models/tvde_dest_change.dart';
 import '../../../models/tvde_fare_view.dart';
@@ -453,7 +454,7 @@ class _TvdeRideTrackingScreenState extends State<TvdeRideTrackingScreen>
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      backgroundColor: AppColors.surface,
+      backgroundColor: context.tema.superficie,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -500,7 +501,7 @@ class _TvdeRideTrackingScreenState extends State<TvdeRideTrackingScreen>
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      backgroundColor: AppColors.surface,
+      backgroundColor: context.tema.superficie,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -593,7 +594,7 @@ class _TvdeRideTrackingScreenState extends State<TvdeRideTrackingScreen>
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      backgroundColor: AppColors.surface,
+      backgroundColor: context.tema.superficie,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -621,7 +622,7 @@ class _TvdeRideTrackingScreenState extends State<TvdeRideTrackingScreen>
         context: context,
         isScrollControlled: true,
         useSafeArea: true,
-        backgroundColor: AppColors.surface,
+        backgroundColor: context.tema.superficie,
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
         ),
@@ -790,7 +791,7 @@ class _TvdeRideTrackingScreenState extends State<TvdeRideTrackingScreen>
           Polyline(
             polylineId: const PolylineId('tvde_route'),
             points: route.points.toGMaps(),
-            color: AppColors.primary,
+            color: context.tema.marca,
             width: 12,
             startCap: Cap.roundCap,
             endCap: Cap.roundCap,
@@ -962,7 +963,7 @@ class _TvdeRideTrackingScreenState extends State<TvdeRideTrackingScreen>
               if (carro.isNotEmpty) ...[
                 const SizedBox(height: 4),
                 Text(carro,
-                    style: const TextStyle(color: AppColors.textSecondary)),
+                    style: TextStyle(color: context.tema.textoSecundario)),
               ],
               const SizedBox(height: 8),
               Text(
@@ -971,8 +972,8 @@ class _TvdeRideTrackingScreenState extends State<TvdeRideTrackingScreen>
                         ? 'Chegada ao destino em ~{0} min'.trArgs([eta])
                         : 'Chega em ~{0} min'.trArgs([eta]))
                     : 'A calcular o tempo de chegada…'.tr,
-                style: const TextStyle(
-                    fontWeight: FontWeight.w600, color: AppColors.primary),
+                style: TextStyle(
+                    fontWeight: FontWeight.w600, color: context.tema.marcaTexto),
               ),
             ],
           ),
@@ -1326,7 +1327,7 @@ class _TvdeRideTrackingScreenState extends State<TvdeRideTrackingScreen>
           Polyline(
             polylineId: const PolylineId('tvde_driver_route'),
             points: route.points.toGMaps(),
-            color: AppColors.accent,
+            color: context.tema.nota,
             width: 6,
             startCap: Cap.roundCap,
             endCap: Cap.roundCap,
@@ -1437,7 +1438,7 @@ class _TvdeRideTrackingScreenState extends State<TvdeRideTrackingScreen>
       centro,
       21,
       Paint()
-        ..color = alcancada ? AppColors.textSubtle : AppColors.textPrimary,
+        ..color = alcancada ? context.tema.textoSuave : context.tema.texto,
     );
 
     final tp = TextPainter(
@@ -1739,7 +1740,7 @@ class _TvdeRideTrackingScreenState extends State<TvdeRideTrackingScreen>
     if (ride.isCancelled) {
       return _TerminalView(
         icon: Icons.cancel,
-        color: AppColors.error,
+        color: context.tema.erro,
         title: ride.statusLabel,
         onClose: () {
           store.clearActiveRide();
@@ -1887,8 +1888,8 @@ class _TvdeRideTrackingScreenState extends State<TvdeRideTrackingScreen>
                 : 200,
             child: FloatingActionButton.small(
               heroTag: 'tvde_client_recenter',
-              backgroundColor: AppColors.surface,
-              foregroundColor: AppColors.primary,
+              backgroundColor: context.tema.superficie,
+              foregroundColor: context.tema.marcaTexto,
               onPressed: () => _recenter(ride),
               child: const Icon(Icons.my_location),
             ),
@@ -1901,7 +1902,7 @@ class _TvdeRideTrackingScreenState extends State<TvdeRideTrackingScreen>
               top: Spacing.md,
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: AppColors.surface,
+                  color: context.tema.superficie,
                   borderRadius: BorderRadius.circular(999),
                   boxShadow: const [
                     BoxShadow(
@@ -1920,7 +1921,7 @@ class _TvdeRideTrackingScreenState extends State<TvdeRideTrackingScreen>
               top: Spacing.md + 52,
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: AppColors.surface,
+                  color: context.tema.superficie,
                   borderRadius: BorderRadius.circular(999),
                   boxShadow: const [
                     BoxShadow(
@@ -1947,11 +1948,11 @@ class _TvdeRideTrackingScreenState extends State<TvdeRideTrackingScreen>
               snap: true,
               snapSizes: const [stripSize, 0.82],
               builder: (context, scrollCtrl) => Container(
-                decoration: const BoxDecoration(
-                  color: AppColors.surface,
+                decoration: BoxDecoration(
+                  color: context.tema.superficie,
                   borderRadius:
-                      BorderRadius.vertical(top: Radius.circular(20)),
-                  boxShadow: [
+                      const BorderRadius.vertical(top: Radius.circular(20)),
+                  boxShadow: const [
                     BoxShadow(
                         color: Color(0x29000000),
                         blurRadius: 16,
@@ -1968,7 +1969,7 @@ class _TvdeRideTrackingScreenState extends State<TvdeRideTrackingScreen>
                         width: 40,
                         height: 4,
                         decoration: BoxDecoration(
-                          color: AppColors.divider,
+                          color: context.tema.divisor,
                           borderRadius: BorderRadius.circular(999),
                         ),
                       ),
@@ -2092,7 +2093,7 @@ class _CompactStrip extends StatelessWidget {
           Icon(
             ride.isInProgress ? Icons.navigation : Icons.directions_car,
             size: 20,
-            color: AppColors.primary,
+            color: context.tema.marcaTexto,
           ),
           const SizedBox(width: Spacing.sm),
           Expanded(
@@ -2104,22 +2105,22 @@ class _CompactStrip extends StatelessWidget {
               // recolhido (prova na web, 21/09). Duas linhas para ela.
               maxLines: ride.isQueued ? 2 : 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
+              style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary),
+                  color: context.tema.texto),
             ),
           ),
           Text(
             fare.clientLabel.split(' ').first, // só o valor, o resto no painel
-            style: const TextStyle(
+            style: TextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.w700,
-                color: AppColors.primary),
+                color: context.tema.marcaTexto),
           ),
           const SizedBox(width: 4),
-          const Icon(Icons.keyboard_arrow_up,
-              size: 20, color: AppColors.textSecondary),
+          Icon(Icons.keyboard_arrow_up,
+              size: 20, color: context.tema.textoSecundario),
         ],
       ),
     );
@@ -2298,8 +2299,8 @@ class _StatusPanel extends StatelessWidget {
           Spacing.md + MediaQuery.of(context).viewPadding.bottom),
       padding: const EdgeInsets.all(Spacing.lg),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(Radii.lg),
+        color: context.tema.superficie,
+        borderRadius: BorderRadius.circular(context.tema.raioLg),
         boxShadow: const [
           BoxShadow(color: Color(0x1F000000), blurRadius: 16, offset: Offset(0, -2)),
         ],
@@ -2333,13 +2334,13 @@ class _StatusPanel extends StatelessWidget {
               children: [
                 CircleAvatar(
                   radius: 22,
-                  backgroundColor: AppColors.primary.withValues(alpha: 0.12),
+                  backgroundColor: context.tema.marcaVeu,
                   backgroundImage:
                       (driverPhotoUrl != null && driverPhotoUrl!.isNotEmpty)
                           ? NetworkImage(driverPhotoUrl!)
                           : null,
                   child: (driverPhotoUrl == null || driverPhotoUrl!.isEmpty)
-                      ? const Icon(Icons.person, color: AppColors.primary)
+                      ? Icon(Icons.person, color: context.tema.marcaTexto)
                       : null,
                 ),
                 const SizedBox(width: Spacing.md),
@@ -2350,66 +2351,66 @@ class _StatusPanel extends StatelessWidget {
                       Text(_headline(),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                               fontWeight: FontWeight.w700,
                               fontSize: 15,
-                              color: AppColors.textPrimary)),
+                              color: context.tema.texto)),
                       // [1C] carro: marca/modelo · cor (a matrícula vai à parte).
                       if (_carLine() != null)
                         Text(_carLine()!,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                                 fontSize: 12.5,
-                                color: AppColors.textSecondary)),
+                                color: context.tema.textoSecundario)),
                       // [Conformidade TVDE · 30/09] lugares · ano · operador.
                       if (_linhaLegal() != null)
                         Text(_linhaLegal()!,
                             key: const Key('tvde_cartao_linha_legal'),
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                                 fontSize: 12,
-                                color: AppColors.textSecondary)),
+                                color: context.tema.textoSecundario)),
                       if (driverCmtvde != null && driverCmtvde!.isNotEmpty)
                         Text('Certificado TVDE n.º $driverCmtvde',
                             key: const Key('tvde_cartao_cmtvde'),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                                 fontSize: 12,
-                                color: AppColors.textSecondary)),
+                                color: context.tema.textoSecundario)),
                       if (driverFalaPortugues)
-                        const Row(
-                          key: Key('tvde_cartao_fala_portugues'),
+                        Row(
+                          key: const Key('tvde_cartao_fala_portugues'),
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Icon(Icons.translate,
-                                size: 13, color: AppColors.primary),
-                            SizedBox(width: 3),
+                                size: 13, color: context.tema.marcaTexto),
+                            const SizedBox(width: 3),
                             Text('Fala português',
                                 style: TextStyle(
                                     fontSize: 12,
                                     fontWeight: FontWeight.w600,
-                                    color: AppColors.primary)),
+                                    color: context.tema.marcaTexto)),
                           ],
                         ),
                     ],
                   ),
                 ),
                 if (driverRating != null && driverRating! > 0) ...[
-                  const Icon(Icons.star, size: 16, color: AppColors.accent),
+                  Icon(Icons.star, size: 16, color: context.tema.nota),
                   const SizedBox(width: 2),
                   Text(driverRating!.toStringAsFixed(1),
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontWeight: FontWeight.w600,
-                          color: AppColors.textPrimary)),
+                          color: context.tema.texto)),
                   // [1C] "5,0" de uma única avaliação não é o mesmo que de 200.
                   if (driverRatingsCount != null && driverRatingsCount! > 0) ...[
                     const SizedBox(width: 3),
                     Text('($driverRatingsCount)',
-                        style: const TextStyle(
-                            fontSize: 12, color: AppColors.textSubtle)),
+                        style: TextStyle(
+                            fontSize: 12, color: context.tema.textoSuave)),
                   ],
                 ],
               ],
@@ -2423,15 +2424,15 @@ class _StatusPanel extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(
                     horizontal: Spacing.md, vertical: Spacing.sm),
                 decoration: BoxDecoration(
-                  color: AppColors.surface2,
-                  borderRadius: BorderRadius.circular(Radii.md),
-                  border: Border.all(color: AppColors.dividerStrong, width: 1.5),
+                  color: context.tema.superficie2,
+                  borderRadius: BorderRadius.circular(context.tema.raioMd),
+                  border: Border.all(color: context.tema.divisorForte, width: 1.5),
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Icon(Icons.directions_car,
-                        size: 20, color: AppColors.textSecondary),
+                    Icon(Icons.directions_car,
+                        size: 20, color: context.tema.textoSecundario),
                     const SizedBox(width: Spacing.sm),
                     Flexible(
                       child: Text(
@@ -2439,11 +2440,11 @@ class _StatusPanel extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         textAlign: TextAlign.center,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 24,
                           fontWeight: FontWeight.w800,
                           letterSpacing: 2.5,
-                          color: AppColors.textPrimary,
+                          color: context.tema.texto,
                         ),
                       ),
                     ),
@@ -2463,7 +2464,7 @@ class _StatusPanel extends StatelessWidget {
                     'driver-documents', driverVehiclePhoto!),
                 height: 120,
                 width: double.infinity,
-                borderRadius: BorderRadius.circular(Radii.md),
+                borderRadius: BorderRadius.circular(context.tema.raioMd),
               ),
             ],
             // E — falar com o motorista (chat + ligar).
@@ -2479,10 +2480,10 @@ class _StatusPanel extends StatelessWidget {
                       icon: const Icon(Icons.chat_bubble_outline, size: 18),
                       label: Text('Mensagem'.tr),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: AppColors.primary,
-                        side: const BorderSide(color: AppColors.primary),
+                        foregroundColor: context.tema.marcaTexto,
+                        side: BorderSide(color: context.tema.marcaTexto),
                         shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(Radii.md)),
+                            borderRadius: BorderRadius.circular(context.tema.raioMd)),
                       ),
                     ),
                   ),
@@ -2495,9 +2496,9 @@ class _StatusPanel extends StatelessWidget {
                       icon: const Icon(Icons.call, size: 18),
                       label: Text('Ligar'.tr),
                       style: FilledButton.styleFrom(
-                        backgroundColor: AppColors.primary,
+                        backgroundColor: context.tema.acao,
                         shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(Radii.md)),
+                            borderRadius: BorderRadius.circular(context.tema.raioMd)),
                       ),
                     ),
                   ),
@@ -2510,15 +2511,15 @@ class _StatusPanel extends StatelessWidget {
               const SizedBox(height: Spacing.sm),
               Row(
                 children: [
-                  const Icon(Icons.where_to_vote,
-                      size: 15, color: AppColors.primary),
+                  Icon(Icons.where_to_vote,
+                      size: 15, color: context.tema.marcaTexto),
                   const SizedBox(width: 4),
                   // O cabeçalho já diz "{Nome} chegou" — aqui vale a pena o
                   // dado a mais, não repetir a mesma frase duas vezes.
                   Text(
                     'O carro já está no ponto de recolha.'.tr,
-                    style: const TextStyle(
-                        color: AppColors.primary,
+                    style: TextStyle(
+                        color: context.tema.marcaTexto,
                         fontSize: 12.5,
                         fontWeight: FontWeight.w700),
                   ),
@@ -2528,8 +2529,8 @@ class _StatusPanel extends StatelessWidget {
               const SizedBox(height: Spacing.sm),
               Row(
                 children: [
-                  const Icon(Icons.schedule,
-                      size: 15, color: AppColors.primary),
+                  Icon(Icons.schedule,
+                      size: 15, color: context.tema.marcaTexto),
                   const SizedBox(width: 4),
                   Expanded(
                     child: Text(
@@ -2539,8 +2540,8 @@ class _StatusPanel extends StatelessWidget {
                       // min"); a uma linha o número ficava cortado.
                       maxLines: ride.isQueued ? 2 : 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                          color: AppColors.primary,
+                      style: TextStyle(
+                          color: context.tema.marcaTexto,
                           fontSize: 12.5,
                           fontWeight: FontWeight.w700),
                     ),
@@ -2558,7 +2559,7 @@ class _StatusPanel extends StatelessWidget {
                     height: 22,
                     child: CircularProgressIndicator(strokeWidth: 2))
               else
-                Icon(_icon(ride), color: AppColors.primary),
+                Icon(_icon(ride), color: context.tema.marcaTexto),
               const SizedBox(width: Spacing.md),
               Expanded(
                 // Estado honesto (30/08): enquanto o pagamento online não está
@@ -2568,10 +2569,10 @@ class _StatusPanel extends StatelessWidget {
                     ride.isAwaitingPayment
                         ? 'A confirmar pagamento…'.tr
                         : ride.statusLabel,
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary)),
+                        color: context.tema.texto)),
               ),
               if (fare.coveredByPlan && fare.clientTotalCents == 0)
                 // [Item B] corrida coberta pelo plano → cliente paga €0.
@@ -2579,20 +2580,20 @@ class _StatusPanel extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(
                       horizontal: Spacing.sm, vertical: 4),
                   decoration: BoxDecoration(
-                    color: AppColors.primary.withValues(alpha: 0.12),
+                    color: context.tema.marcaVeu,
                     borderRadius: BorderRadius.circular(999),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.check_circle,
-                          size: 14, color: AppColors.primary),
+                      Icon(Icons.check_circle,
+                          size: 14, color: context.tema.marcaTexto),
                       const SizedBox(width: 4),
                       Text('Incluída no plano'.tr,
-                          style: const TextStyle(
+                          style: TextStyle(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w700,
-                              color: AppColors.primary)),
+                              color: context.tema.marcaTexto)),
                     ],
                   ),
                 )
@@ -2603,17 +2604,17 @@ class _StatusPanel extends StatelessWidget {
                 Flexible(
                   child: Text(fare.clientLabel,
                       textAlign: TextAlign.end,
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.primary)),
+                          color: context.tema.marcaTexto)),
                 ),
             ],
           ),
           const SizedBox(height: Spacing.sm),
           Text(
             '${ride.originLabel ?? 'Recolha'} → ${ride.destLabel ?? 'Destino'}',
-            style: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
+            style: TextStyle(color: context.tema.textoSecundario, fontSize: 13),
           ),
           // [1A] Não conseguimos ler o cartão do motorista há três tentativas.
           // Dizê-lo baixinho é melhor do que deixar o cliente a olhar para um
@@ -2622,14 +2623,14 @@ class _StatusPanel extends StatelessWidget {
             const SizedBox(height: Spacing.xs),
             Row(
               children: [
-                const Icon(Icons.sync_problem,
-                    size: 14, color: AppColors.textSubtle),
+                Icon(Icons.sync_problem,
+                    size: 14, color: context.tema.textoSuave),
                 const SizedBox(width: 4),
                 Expanded(
                   child: Text(
                     'A ligar-se ao motorista…'.trK(context.tvdeKind),
-                    style: const TextStyle(
-                        color: AppColors.textSubtle, fontSize: 11.5),
+                    style: TextStyle(
+                        color: context.tema.textoSuave, fontSize: 11.5),
                   ),
                 ),
               ],
@@ -2642,8 +2643,8 @@ class _StatusPanel extends StatelessWidget {
             const SizedBox(height: Spacing.xs),
             Row(
               children: [
-                const Icon(Icons.gps_off,
-                    size: 14, color: AppColors.textSubtle),
+                Icon(Icons.gps_off,
+                    size: 14, color: context.tema.textoSuave),
                 const SizedBox(width: 4),
                 Expanded(
                   child: Text(
@@ -2655,8 +2656,8 @@ class _StatusPanel extends StatelessWidget {
                         // fora da rede que garante que ela tem inglês.
                         : 'Última posição há {0} min'.trArgs(
                             [lastFixSeconds! ~/ 60]),
-                    style: const TextStyle(
-                        color: AppColors.textSubtle, fontSize: 11.5),
+                    style: TextStyle(
+                        color: context.tema.textoSuave, fontSize: 11.5),
                   ),
                 ),
               ],
@@ -2679,8 +2680,8 @@ class _StatusPanel extends StatelessWidget {
                       // "aparece dentro de momentos".
                       ? 'O pagamento não foi concluído — ainda não começámos a procurar motorista e não foste cobrado. Toca em «Pagar de novo» ou cancela sem custo.'.trK(context.tvdeKind)
                       : 'Ainda não começámos a procurar motorista — estamos à espera da confirmação do pagamento. Se já confirmaste, aparece dentro de momentos.'.trK(context.tvdeKind),
-              style: const TextStyle(
-                  color: AppColors.textSubtle, fontSize: 12),
+              style: TextStyle(
+                  color: context.tema.textoSuave, fontSize: 12),
             ),
             if (onPayAgain != null) ...[
               const SizedBox(height: Spacing.md),
@@ -2699,7 +2700,7 @@ class _StatusPanel extends StatelessWidget {
             const SizedBox(height: Spacing.sm),
             Text(
               'O teu motorista aceitou a tua corrida e está a terminar outra viagem aqui perto. Segue logo para a tua recolha — és o próximo.'.trK(context.tvdeKind),
-              style: const TextStyle(color: AppColors.textSubtle, fontSize: 12),
+              style: TextStyle(color: context.tema.textoSuave, fontSize: 12),
             ),
           ],
           _buildStops(context),
@@ -2708,7 +2709,7 @@ class _StatusPanel extends StatelessWidget {
           if (ride.isNoDriver) ...[
             Text(
               'De momento não há motoristas disponíveis. Podes tentar novamente.'.trK(context.tvdeKind),
-              style: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
+              style: TextStyle(color: context.tema.textoSecundario, fontSize: 13),
             ),
             // 04/10: a procura tem fim (tvde_procura_max_minutos); se a corrida
             // estava paga na app, o reembolso sai sozinho.
@@ -2716,7 +2717,7 @@ class _StatusPanel extends StatelessWidget {
               const SizedBox(height: Spacing.xs),
               Text(
                 'Como pagaste na app, o valor é devolvido automaticamente.'.tr,
-                style: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
+                style: TextStyle(color: context.tema.textoSecundario, fontSize: 13),
               ),
             ],
             const SizedBox(height: Spacing.md),
@@ -2730,7 +2731,7 @@ class _StatusPanel extends StatelessWidget {
             TextButton(onPressed: onClose, child: Text('Fechar'.tr)),
           ] else if (ride.isInProgress) ...[
             Text('Boa viagem! O preço é o que viste ao pedir.'.trK(context.tvdeKind),
-                style: const TextStyle(color: AppColors.textSubtle, fontSize: 12)),
+                style: TextStyle(color: context.tema.textoSuave, fontSize: 12)),
           ] else ...[
             OutlinedButton.icon(
               onPressed: busy ? null : onCancel,
@@ -2826,24 +2827,24 @@ class _StatusPanel extends StatelessWidget {
         const Divider(height: Spacing.lg),
         Row(
           children: [
-            const Icon(Icons.add_location_alt_outlined,
-                size: 18, color: AppColors.primary),
+            Icon(Icons.add_location_alt_outlined,
+                size: 18, color: context.tema.marcaTexto),
             const SizedBox(width: Spacing.sm),
             Expanded(
               child: Text('Paragens'.tr,
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontWeight: FontWeight.w700,
                       fontSize: 14,
-                      color: AppColors.textPrimary)),
+                      color: context.tema.texto)),
             ),
             Text('${stops.length}/$maxStops',
-                style: const TextStyle(color: AppColors.textSecondary, fontSize: 12.5)),
+                style: TextStyle(color: context.tema.textoSecundario, fontSize: 12.5)),
           ],
         ),
         const SizedBox(height: 2),
         Text(
           'Passa por outro sítio a caminho — €{0} por paragem. A paragem não está incluída no plano.{1}'.trArgs([feePerStopEur.toStringAsFixed(2), ride.isPaidOnline ? ' Pagas a paragem na hora.' : ' ${'Pagas ao motorista no fim.'.trK(ride.rideKind)}']),
-          style: const TextStyle(color: AppColors.textSubtle, fontSize: 11.5),
+          style: TextStyle(color: context.tema.textoSuave, fontSize: 11.5),
         ),
         for (final s in stops) ...[
           const SizedBox(height: Spacing.sm),
@@ -2865,28 +2866,28 @@ class _StatusPanel extends StatelessWidget {
                 : const Icon(Icons.add, size: 18),
             label: Text(addingStop ? 'A adicionar…' : 'Adicionar paragem'),
             style: OutlinedButton.styleFrom(
-              foregroundColor: AppColors.primary,
-              side: const BorderSide(color: AppColors.primary),
+              foregroundColor: context.tema.marcaTexto,
+              side: BorderSide(color: context.tema.marcaTexto),
               shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(Radii.md)),
+                  borderRadius: BorderRadius.circular(context.tema.raioMd)),
             ),
           )
         else if (stops.length >= maxStops)
           Text('Máximo de {0} paragens atingido.'.trArgs([maxStops]),
-              style: const TextStyle(color: AppColors.textSubtle, fontSize: 12)),
+              style: TextStyle(color: context.tema.textoSuave, fontSize: 12)),
         if (stops.isNotEmpty) ...[
           const SizedBox(height: Spacing.sm),
           Row(
             children: [
               Expanded(
                 child: Text('Paragens ({0} × €{1})'.trArgs([stops.length, feePerStopEur.toStringAsFixed(2)]),
-                    style: const TextStyle(
-                        color: AppColors.textSecondary, fontSize: 13)),
+                    style: TextStyle(
+                        color: context.tema.textoSecundario, fontSize: 13)),
               ),
               Text(eurCents(ride.extraStopsFeeCents), // app-15-11
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontWeight: FontWeight.w700,
-                      color: AppColors.textPrimary,
+                      color: context.tema.texto,
                       fontSize: 13)),
             ],
           ),
@@ -2922,10 +2923,10 @@ class _TerminalView extends StatelessWidget {
               const SizedBox(height: Spacing.lg),
               Text(title,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.textPrimary)),
+                      color: context.tema.texto)),
               const SizedBox(height: Spacing.xl),
               BoraPrimaryButton(
                   label: 'Fechar'.tr, icon: Icons.check, onPressed: onClose),
@@ -2968,19 +2969,19 @@ class _StopRow extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: Spacing.sm, vertical: 8),
       decoration: BoxDecoration(
-        color: AppColors.background,
-        borderRadius: BorderRadius.circular(Radii.md),
+        color: context.tema.fundo,
+        borderRadius: BorderRadius.circular(context.tema.raioMd),
       ),
       child: Row(
         children: [
           CircleAvatar(
             radius: 12,
-            backgroundColor: AppColors.primary.withValues(alpha: 0.12),
+            backgroundColor: context.tema.marcaVeu,
             child: Text('${stop.seq}',
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.primary)),
+                    color: context.tema.marcaTexto)),
           ),
           const SizedBox(width: Spacing.sm),
           Expanded(
@@ -2988,20 +2989,20 @@ class _StopRow extends StatelessWidget {
               stop.label ?? 'Paragem ${stop.seq}',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                  fontSize: 13, color: AppColors.textPrimary),
+              style: TextStyle(
+                  fontSize: 13, color: context.tema.texto),
             ),
           ),
           if (reached) ...[
             Icon(cd != null ? Icons.timer_outlined : Icons.check_circle,
-                size: 15, color: AppColors.primary),
+                size: 15, color: context.tema.marcaTexto),
             const SizedBox(width: 4),
             Text(
               cd != null ? 'Espera $cd' : 'Espera concluída',
-              style: const TextStyle(
+              style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.primary),
+                  color: context.tema.marcaTexto),
             ),
           ] else
             IconButton(
@@ -3009,7 +3010,7 @@ class _StopRow extends StatelessWidget {
               padding: EdgeInsets.zero,
               constraints: const BoxConstraints(),
               onPressed: onRemove,
-              icon: const Icon(Icons.close, size: 18, color: AppColors.textSecondary),
+              icon: Icon(Icons.close, size: 18, color: context.tema.textoSecundario),
               tooltip: 'Remover paragem'.tr,
             ),
         ],
@@ -3099,32 +3100,32 @@ class _StopPayConfirmSheetState extends State<_StopPayConfirmSheet> {
         children: [
           Row(
             children: [
-              const Icon(Icons.add_location_alt_outlined,
-                  color: AppColors.primary),
+              Icon(Icons.add_location_alt_outlined,
+                  color: context.tema.marcaTexto),
               const SizedBox(width: Spacing.sm),
               Expanded(
                 child: Text('Paragem extra — {0}'.trArgs([eur]),
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary)),
+                        color: context.tema.texto)),
               ),
               IconButton(
                 onPressed: () => Navigator.pop(context),
-                icon: const Icon(Icons.close, color: AppColors.textSecondary),
+                icon: Icon(Icons.close, color: context.tema.textoSecundario),
                 tooltip: 'Fechar'.tr,
               ),
             ],
           ),
           const SizedBox(height: Spacing.xs),
           Text(widget.label,
-              style: const TextStyle(color: AppColors.textSecondary)),
+              style: TextStyle(color: context.tema.textoSecundario)),
           const SizedBox(height: Spacing.md),
           Text(
             isMbway
                 ? 'Esta corrida foi paga por MB Way. A paragem é cobrada agora — só é adicionada depois de confirmares no MB Way.'.trK(context.tvdeKind)
                 : 'Esta corrida foi paga no cartão. A paragem é cobrada agora — só é adicionada depois de o pagamento passar.'.trK(context.tvdeKind),
-            style: const TextStyle(color: AppColors.textSecondary),
+            style: TextStyle(color: context.tema.textoSecundario),
           ),
           if (isMbway) ...[
             const SizedBox(height: Spacing.md),
@@ -3214,16 +3215,17 @@ class _AddStopSheetState extends State<_AddStopSheet> {
               Row(
                 children: [
                   Icon(widget.icon ?? Icons.add_location_alt_outlined,
-                      color: AppColors.primary),
+                      color: context.tema.marcaTexto),
                   const SizedBox(width: Spacing.sm),
                   Expanded(
                     child: Text(widget.title ?? 'Adicionar paragem'.tr,
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w700,
-                            color: AppColors.textPrimary)),
+                            color: context.tema.texto)),
                   ),
                   IconButton(
+                    tooltip: 'Fechar'.tr,
                     onPressed: () => Navigator.pop(context),
                     icon: const Icon(Icons.close),
                   ),
@@ -3234,7 +3236,7 @@ class _AddStopSheetState extends State<_AddStopSheet> {
                   widget.subtitle ??
                       'Escolhe onde o motorista deve passar a caminho do destino.'.trK(context.tvdeKind),
                   style:
-                      const TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+                      TextStyle(color: context.tema.textoSecundario, fontSize: 13)),
               const SizedBox(height: Spacing.md),
               AddressAutocompleteField(
                 controller: _controller,

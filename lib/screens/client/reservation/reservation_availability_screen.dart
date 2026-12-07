@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../../../config/app_colors.dart';
+import '../../../config/bora_tema.dart';
 import '../../../stores/reservation_store.dart';
 import '../../../utils/hora_lisboa.dart';
 import '../../../widgets/bora/bora_screen_app_bar.dart';
@@ -204,9 +204,9 @@ class _ReservationAvailabilityScreenState
   @override
   Widget build(BuildContext context) {
     if (_gratis == null) {
-      return const Scaffold(
-        backgroundColor: AppColors.background,
-        body: Center(child: CircularProgressIndicator()),
+      return Scaffold(
+        backgroundColor: context.tema.fundo,
+        body: const Center(child: CircularProgressIndicator()),
       );
     }
     if (_gratis == true) {
@@ -216,7 +216,7 @@ class _ReservationAvailabilityScreenState
       );
     }
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: BoraScreenAppBar(
         title: 'Reservar — {0}'.trArgs([widget.restaurantName]),
       ),
@@ -233,17 +233,17 @@ class _ReservationAvailabilityScreenState
                 child: FilledButton.icon(
                   onPressed: _searching ? null : _searchAvailability,
                   style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    foregroundColor: Colors.white,
+                    backgroundColor: context.tema.acao,
+                    foregroundColor: context.tema.sobreAcao,
                     padding: const EdgeInsets.symmetric(vertical: 14),
                   ),
                   icon: _searching
-                      ? const SizedBox(
+                      ? SizedBox(
                           width: 18,
                           height: 18,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            color: Colors.white,
+                            color: context.tema.sobreAcao,
                           ),
                         )
                       : const Icon(Icons.search),
@@ -281,9 +281,9 @@ class _ReservationAvailabilityScreenState
             // ── Data ──
             Text(
               'Data'.tr,
-              style: const TextStyle(
+              style: TextStyle(
                 fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary,
+                color: context.tema.texto,
               ),
             ),
             const SizedBox(height: 8),
@@ -300,9 +300,9 @@ class _ReservationAvailabilityScreenState
             // ── Pessoas ──
             Text(
               'Pessoas'.tr,
-              style: const TextStyle(
+              style: TextStyle(
                 fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary,
+                color: context.tema.texto,
               ),
             ),
             const SizedBox(height: 8),
@@ -314,11 +314,11 @@ class _ReservationAvailabilityScreenState
                   ChoiceChip(
                     label: Text('$i'),
                     selected: _selectedPartySize == i,
-                    selectedColor: AppColors.primary,
+                    selectedColor: context.tema.marca,
                     labelStyle: TextStyle(
                       color: _selectedPartySize == i
-                          ? Colors.white
-                          : AppColors.textPrimary,
+                          ? context.tema.sobreMarca
+                          : context.tema.texto,
                       fontWeight: FontWeight.w600,
                     ),
                     onSelected: (_) => setState(() => _selectedPartySize = i),
@@ -333,9 +333,9 @@ class _ReservationAvailabilityScreenState
             // ── Hora (opcional) ──
             Text(
               'Hora (opcional)'.tr,
-              style: const TextStyle(
+              style: TextStyle(
                 fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary,
+                color: context.tema.texto,
               ),
             ),
             const SizedBox(height: 8),
@@ -401,8 +401,8 @@ class _ReservationAvailabilityScreenState
                   OutlinedButton(
                     onPressed: () => _openCheckout(slot),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.primary,
-                      side: const BorderSide(color: AppColors.primary),
+                      foregroundColor: context.tema.marcaTexto,
+                      side: BorderSide(color: context.tema.marcaTexto),
                       padding: const EdgeInsets.symmetric(
                           horizontal: 16, vertical: 10),
                     ),
@@ -436,22 +436,22 @@ class _ReservationAvailabilityScreenState
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Icon(Icons.event_busy, size: 40, color: Colors.grey),
+            Icon(Icons.event_busy, size: 40, color: context.tema.pedra500),
             const SizedBox(height: 12),
             Text(
               title,
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary,
+                color: context.tema.texto,
               ),
             ),
             const SizedBox(height: 6),
             Text(
               'Tenta outra data ou junta-te à fila.'.tr,
               textAlign: TextAlign.center,
-              style: const TextStyle(color: AppColors.textSecondary),
+              style: TextStyle(color: context.tema.textoSecundario),
             ),
             const SizedBox(height: 16),
             OutlinedButton.icon(

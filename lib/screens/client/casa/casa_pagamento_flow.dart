@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
-import '../../../config/app_colors.dart';
+import '../../../config/bora_tema.dart';
 import '../../../config/app_spacing.dart';
 import '../../../l10n/tr.dart';
 import '../../../models/casa_models.dart';
@@ -253,12 +253,12 @@ class _EsperaMbwayState extends State<_EsperaMbway> {
             'Enviámos um pedido de {0} para o teu MB WAY. Aprova-o para confirmar o serviço.'
                 .trArgs([casaEuro(widget.totalCents)]),
             textAlign: TextAlign.center,
-            style: const TextStyle(color: AppColors.textSecondary, height: 1.4),
+            style: TextStyle(color: context.tema.textoSecundario, height: 1.4),
           ),
           const SizedBox(height: Spacing.md),
           Text('$_faltam s',
-              style: const TextStyle(
-                  fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+              style: TextStyle(
+                  fontWeight: FontWeight.w700, color: context.tema.texto)),
         ],
       ),
     );

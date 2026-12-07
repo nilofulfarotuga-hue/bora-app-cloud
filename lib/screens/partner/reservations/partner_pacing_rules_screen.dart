@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../config/app_colors.dart';
+import '../../../config/bora_tema.dart';
 import '../../../stores/partner_reservas_store.dart';
 
 import '../../../l10n/tr.dart';
@@ -128,7 +129,7 @@ class _PartnerPacingRulesScreenState extends State<PartnerPacingRulesScreen>
             child: Text('Não'.tr),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: Colors.red),
+            style: FilledButton.styleFrom(backgroundColor: context.tema.erroVivo),
             onPressed: () => Navigator.pop(ctx, true),
             child: Text('Remover'.tr),
           ),
@@ -143,24 +144,24 @@ class _PartnerPacingRulesScreenState extends State<PartnerPacingRulesScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: AppBar(
-        backgroundColor: AppColors.primary,
+        backgroundColor: context.tema.barraTopo,
         elevation: 0,
-        iconTheme: const IconThemeData(color: Colors.white),
-        actionsIconTheme: const IconThemeData(color: Colors.white),
+        iconTheme: IconThemeData(color: context.tema.sobreBarraTopo),
+        actionsIconTheme: IconThemeData(color: context.tema.sobreBarraTopo),
         flexibleSpace: const DecoratedBox(
           decoration: BoxDecoration(gradient: AppColors.headerGradient),
         ),
         title: Text(
           'Configurações'.tr,
-          style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+          style: TextStyle(color: context.tema.sobreBarraTopo, fontWeight: FontWeight.w600),
         ),
         bottom: TabBar(
           controller: _tab,
-          labelColor: Colors.white,
+          labelColor: context.tema.sobreBarraTopo,
           unselectedLabelColor: Colors.white70,
-          indicatorColor: Colors.white,
+          indicatorColor: context.tema.sobreBarraTopo,
           tabs: [
             Tab(text: 'Tempos de mesa'.tr),
             Tab(text: 'Pacing'.tr),
@@ -175,9 +176,9 @@ class _PartnerPacingRulesScreenState extends State<PartnerPacingRulesScreen>
         ],
       ),
       floatingActionButton: FloatingActionButton(
-        backgroundColor: AppColors.primary,
+        backgroundColor: context.tema.acao,
         onPressed: _tab.index == 0 ? _addTurnTime : _addPacingRule,
-        child: const Icon(Icons.add, color: Colors.white),
+        child: Icon(Icons.add, color: context.tema.sobreAcao),
       ),
     );
   }
@@ -210,15 +211,16 @@ class _PartnerPacingRulesScreenState extends State<PartnerPacingRulesScreen>
                 margin: const EdgeInsets.symmetric(
                     horizontal: 12, vertical: 6),
                 child: ListTile(
-                  leading: const Icon(Icons.timer_outlined,
-                      color: AppColors.primary),
+                  leading: Icon(Icons.timer_outlined,
+                      color: context.tema.marcaTexto),
                   title: Text(
                     'Pessoas {0}-{1} • {2} min'.trArgs([r['party_size_min'], r['party_size_max'], r['minutes']]),
                   ),
                   subtitle: Text(_dayLabel(r['day_of_week'] as int?)),
                   trailing: IconButton(
-                    icon: const Icon(Icons.delete_outline,
-                        color: Colors.red),
+                    tooltip: 'Apagar'.tr,
+                    icon: Icon(Icons.delete_outline,
+                        color: context.tema.erroVivo),
                     onPressed: () => _deleteTurnTime(r['id'] as String),
                   ),
                 ),
@@ -267,16 +269,17 @@ class _PartnerPacingRulesScreenState extends State<PartnerPacingRulesScreen>
                 margin: const EdgeInsets.symmetric(
                     horizontal: 12, vertical: 6),
                 child: ListTile(
-                  leading: const Icon(Icons.schedule,
-                      color: AppColors.primary),
+                  leading: Icon(Icons.schedule,
+                      color: context.tema.marcaTexto),
                   title: Text(
                     '${_dayLabel(r['day_of_week'] as int?)}'
                     ' • ${start.substring(0, 5)}-${end.substring(0, 5)}',
                   ),
                   subtitle: Text(parts.join(' • ')),
                   trailing: IconButton(
-                    icon: const Icon(Icons.delete_outline,
-                        color: Colors.red),
+                    tooltip: 'Apagar'.tr,
+                    icon: Icon(Icons.delete_outline,
+                        color: context.tema.erroVivo),
                     onPressed: () => _deletePacingRule(r['id'] as String),
                   ),
                 ),
@@ -307,7 +310,7 @@ class _PartnerPacingRulesScreenState extends State<PartnerPacingRulesScreen>
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.tune, size: 48, color: Colors.grey),
+            Icon(Icons.tune, size: 48, color: context.tema.pedra500),
             const SizedBox(height: 12),
             Text(
               title,
@@ -320,7 +323,7 @@ class _PartnerPacingRulesScreenState extends State<PartnerPacingRulesScreen>
             Text(
               subtitle,
               textAlign: TextAlign.center,
-              style: const TextStyle(color: AppColors.textSecondary),
+              style: TextStyle(color: context.tema.textoSecundario),
             ),
           ],
         ),
@@ -357,7 +360,7 @@ class _TurnTimeDialogState extends State<_TurnTimeDialog> {
               min: 1,
               max: 20,
               divisions: 19,
-              activeColor: AppColors.primary,
+              activeColor: context.tema.marca,
               labels: RangeLabels(
                 _range.start.toInt().toString(),
                 _range.end.toInt().toString(),
@@ -371,7 +374,7 @@ class _TurnTimeDialogState extends State<_TurnTimeDialog> {
               min: 30,
               max: 300,
               divisions: 18,
-              activeColor: AppColors.primary,
+              activeColor: context.tema.marca,
               label: '$_minutes',
               onChanged: (v) => setState(() => _minutes = v.round()),
             ),
@@ -528,7 +531,7 @@ class _PacingRuleDialogState extends State<_PacingRuleDialog> {
               min: 0,
               max: 50,
               divisions: 10,
-              activeColor: AppColors.primary,
+              activeColor: context.tema.marca,
               label: '$_walkInPct%',
               onChanged: (v) => setState(() => _walkInPct = v.round()),
             ),

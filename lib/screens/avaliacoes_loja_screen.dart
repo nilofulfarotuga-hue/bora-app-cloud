@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../config/app_colors.dart';
 import '../config/app_spacing.dart';
+import '../config/bora_tema.dart';
 import '../l10n/bora_lang.dart';
 import '../l10n/tr.dart';
 import '../models/avaliacao_loja.dart';
@@ -85,7 +86,7 @@ class _AvaliacoesLojaScreenState extends State<AvaliacoesLojaScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: BoraScreenAppBar(title: 'Avaliações'.tr),
       body: ListenableBuilder(
         listenable: _store,
@@ -110,7 +111,7 @@ class _AvaliacoesLojaScreenState extends State<AvaliacoesLojaScreen> {
               );
             case EstadoAvaliacoesLoja.pronto:
               return RefreshIndicator(
-                color: AppColors.primary,
+                color: context.tema.marca,
                 onRefresh: _store.carregar,
                 child: _Corpo(
                   nomeDaLoja: widget.restaurantName,
@@ -148,10 +149,10 @@ class _Corpo extends StatelessWidget {
         if (nomeDaLoja.trim().isNotEmpty) ...[
           Text(
             nomeDaLoja,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 22,
               fontWeight: FontWeight.w800,
-              color: AppColors.textPrimary,
+              color: context.tema.texto,
             ),
           ),
           const SizedBox(height: Spacing.md),
@@ -172,7 +173,7 @@ class _Corpo extends StatelessWidget {
         const SizedBox(height: Spacing.xs),
         Text(
           'Só avalia quem recebeu um pedido desta loja.'.tr,
-          style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+          style: TextStyle(fontSize: 13, color: context.tema.textoSecundario),
         ),
         const SizedBox(height: Spacing.md),
         if (lista.isEmpty)
@@ -183,7 +184,7 @@ class _Corpo extends StatelessWidget {
               'Ainda sem avaliações públicas.'.tr,
               textAlign: TextAlign.center,
               style:
-                  const TextStyle(fontSize: 15, color: AppColors.textSecondary),
+                  TextStyle(fontSize: 15, color: context.tema.textoSecundario),
             ),
           )
         else
@@ -199,7 +200,7 @@ class _Corpo extends StatelessWidget {
             child: Text(
               'Não foi possível carregar mais avaliações. Tenta outra vez.'.tr,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 13, color: AppColors.error),
+              style: TextStyle(fontSize: 13, color: context.tema.erro),
             ),
           ),
         if (store.temMais)
@@ -209,7 +210,7 @@ class _Corpo extends StatelessWidget {
               key: const Key('avaliacoes_loja_ver_mais'),
               style: OutlinedButton.styleFrom(
                 minimumSize: const Size.fromHeight(48),
-                foregroundColor: AppColors.primary,
+                foregroundColor: context.tema.marcaTexto,
               ),
               onPressed: store.aCarregarMais ? null : store.carregarMais,
               child: Text(store.aCarregarMais
@@ -230,10 +231,10 @@ class _Titulo extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Text(
         texto,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 17,
           fontWeight: FontWeight.w800,
-          color: AppColors.textPrimary,
+          color: context.tema.texto,
         ),
       );
 }
@@ -269,7 +270,7 @@ class _CartaoNotas extends StatelessWidget {
                     total: resumo.total,
                   ),
                 ),
-                const VerticalDivider(width: Spacing.xxl, color: AppColors.divider),
+                VerticalDivider(width: Spacing.xxl, color: context.tema.divisor),
                 Expanded(
                   child: _Nota(
                     key: const Key('nota_entrega'),
@@ -319,17 +320,17 @@ class _Nota extends StatelessWidget {
       children: [
         Row(
           children: [
-            Icon(icone, size: 18, color: AppColors.textSecondary),
+            Icon(icone, size: 18, color: context.tema.textoSecundario),
             const SizedBox(width: Spacing.xs),
             Flexible(
               child: Text(
                 rotulo,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.textSecondary,
+                  color: context.tema.textoSecundario,
                 ),
               ),
             ),
@@ -341,16 +342,16 @@ class _Nota extends StatelessWidget {
           children: [
             Text(
               temNota ? notaComUmaCasa(media!) : '—',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 30,
                 fontWeight: FontWeight.w800,
-                color: AppColors.textPrimary,
+                color: context.tema.texto,
                 height: 1.1,
               ),
             ),
             if (temNota) ...[
               const SizedBox(width: Spacing.xs),
-              const Icon(Icons.star_rounded, size: 24, color: AppColors.warning),
+              Icon(Icons.star_rounded, size: 24, color: context.tema.aviso),
             ],
           ],
         ),
@@ -361,7 +362,7 @@ class _Nota extends StatelessWidget {
               : total == 1
                   ? '1 avaliação'.tr
                   : '{0} avaliações'.trArgs([total]),
-          style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+          style: TextStyle(fontSize: 12, color: context.tema.textoSecundario),
         ),
       ],
     );
@@ -389,8 +390,8 @@ class _Barra extends StatelessWidget {
           SizedBox(
             width: 28,
             child: Text('$estrelas★',
-                style: const TextStyle(
-                    fontSize: 12, color: AppColors.textSecondary)),
+                style: TextStyle(
+                    fontSize: 12, color: context.tema.textoSecundario)),
           ),
           Expanded(
             child: ClipRRect(
@@ -398,8 +399,8 @@ class _Barra extends StatelessWidget {
               child: LinearProgressIndicator(
                 value: parte,
                 minHeight: 8,
-                backgroundColor: AppColors.divider,
-                valueColor: const AlwaysStoppedAnimation(AppColors.warning),
+                backgroundColor: context.tema.divisor,
+                valueColor: AlwaysStoppedAnimation(context.tema.aviso),
               ),
             ),
           ),
@@ -409,7 +410,7 @@ class _Barra extends StatelessWidget {
               '$quantas',
               textAlign: TextAlign.end,
               style:
-                  const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                  TextStyle(fontSize: 12, color: context.tema.textoSecundario),
             ),
           ),
         ],
@@ -430,16 +431,16 @@ class _CartaoResumoIa extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(Spacing.lg),
       decoration: BoxDecoration(
-        color: AppColors.primaryWash,
-        borderRadius: BorderRadius.circular(Radii.lg),
+        color: context.tema.marcaLavada,
+        borderRadius: BorderRadius.circular(context.tema.raioLg),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Icon(Icons.auto_awesome_rounded,
-                  size: 18, color: AppColors.primary),
+              Icon(Icons.auto_awesome_rounded,
+                  size: 18, color: context.tema.marcaTexto),
               const SizedBox(width: Spacing.sm),
               Text(
                 'Em resumo'.tr,
@@ -454,8 +455,8 @@ class _CartaoResumoIa extends StatelessWidget {
           const SizedBox(height: Spacing.sm),
           Text(
             texto,
-            style: const TextStyle(
-                fontSize: 14, height: 1.45, color: AppColors.textPrimary),
+            style: TextStyle(
+                fontSize: 14, height: 1.45, color: context.tema.texto),
           ),
           const SizedBox(height: Spacing.sm),
           Text(
@@ -464,7 +465,7 @@ class _CartaoResumoIa extends StatelessWidget {
                 : 'Resumo escrito por IA a partir das avaliações públicas, em {0}.'
                     .trArgs([data]),
             style:
-                const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                TextStyle(fontSize: 12, color: context.tema.textoSecundario),
           ),
         ],
       ),
@@ -487,10 +488,10 @@ class _LinhaMaisGostado extends StatelessWidget {
               prato.nome,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.w600,
-                color: AppColors.textPrimary,
+                color: context.tema.texto,
               ),
             ),
           ),
@@ -498,7 +499,7 @@ class _LinhaMaisGostado extends StatelessWidget {
           Text(
             '{0}% gostaram ({1})'.trArgs([prato.percentagem, prato.votos]),
             style:
-                const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                TextStyle(fontSize: 12, color: context.tema.textoSecundario),
           ),
           const SizedBox(width: Spacing.sm),
           const EtiquetaMaisGostado(),
@@ -536,17 +537,17 @@ class _CartaoAvaliacao extends StatelessWidget {
                   a.autor ?? 'Cliente'.tr,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary,
+                    color: context.tema.texto,
                   ),
                 ),
               ),
               Text(
                 a.data,
-                style: const TextStyle(
-                    fontSize: 12, color: AppColors.textSecondary),
+                style: TextStyle(
+                    fontSize: 12, color: context.tema.textoSecundario),
               ),
             ],
           ),
@@ -562,7 +563,7 @@ class _CartaoAvaliacao extends StatelessWidget {
                           ? Icons.star_rounded
                           : Icons.star_outline_rounded,
                       size: 18,
-                      color: AppColors.warning,
+                      color: context.tema.aviso,
                     ),
                 ],
               ),
@@ -572,8 +573,8 @@ class _CartaoAvaliacao extends StatelessWidget {
             const SizedBox(height: Spacing.sm),
             Text(
               a.comentario!,
-              style: const TextStyle(
-                  fontSize: 14, height: 1.45, color: AppColors.textPrimary),
+              style: TextStyle(
+                  fontSize: 14, height: 1.45, color: context.tema.texto),
             ),
           ],
           if (a.fotoUrl != null) ...[
@@ -583,7 +584,7 @@ class _CartaoAvaliacao extends StatelessWidget {
               urlOrPath: a.fotoUrl!,
               height: 180,
               width: double.infinity,
-              borderRadius: BorderRadius.circular(Radii.md),
+              borderRadius: BorderRadius.circular(context.tema.raioMd),
               tituloAmpliada: 'Foto do prato'.tr,
             ),
           ],
@@ -598,12 +599,12 @@ class _CartaoAvaliacao extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(
                         horizontal: Spacing.sm, vertical: Spacing.xs),
                     decoration: BoxDecoration(
-                      color: AppColors.surface2,
+                      color: context.tema.superficie2,
                       borderRadius: BorderRadius.circular(Radii.pill),
                     ),
                     child: Text(e,
-                        style: const TextStyle(
-                            fontSize: 12, color: AppColors.textSecondary)),
+                        style: TextStyle(
+                            fontSize: 12, color: context.tema.textoSecundario)),
                   ),
               ],
             ),
@@ -614,8 +615,8 @@ class _CartaoAvaliacao extends StatelessWidget {
               width: double.infinity,
               padding: const EdgeInsets.all(Spacing.md),
               decoration: BoxDecoration(
-                color: AppColors.primaryWash,
-                borderRadius: BorderRadius.circular(Radii.sm),
+                color: context.tema.marcaLavada,
+                borderRadius: BorderRadius.circular(context.tema.raioSm),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -632,10 +633,10 @@ class _CartaoAvaliacao extends StatelessWidget {
                   ),
                   const SizedBox(height: Spacing.xs),
                   Text(a.resposta!,
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontSize: 13,
                           height: 1.4,
-                          color: AppColors.textPrimary)),
+                          color: context.tema.texto)),
                 ],
               ),
             ),
@@ -647,17 +648,17 @@ class _CartaoAvaliacao extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(vertical: Spacing.md),
                     child: Text(
                       'A tua avaliação'.tr,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.textSecondary,
+                        color: context.tema.textoSecundario,
                       ),
                     ),
                   )
                 : TextButton.icon(
                     key: Key('denunciar_${a.id}'),
                     style: TextButton.styleFrom(
-                      foregroundColor: AppColors.textSecondary,
+                      foregroundColor: context.tema.textoSecundario,
                       minimumSize: const Size(48, 48),
                     ),
                     onPressed: aoDenunciar,
@@ -762,18 +763,18 @@ class _FolhaDenunciaState extends State<_FolhaDenuncia> {
             children: [
               Text(
                 'Denunciar avaliação'.tr,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w800,
-                  color: AppColors.textPrimary,
+                  color: context.tema.texto,
                 ),
               ),
               const SizedBox(height: Spacing.xs),
               Text(
                 'Diz-nos o que está errado. A avaliação fica escondida até a nossa equipa a analisar.'
                     .tr,
-                style: const TextStyle(
-                    fontSize: 13, color: AppColors.textSecondary),
+                style: TextStyle(
+                    fontSize: 13, color: context.tema.textoSecundario),
               ),
               const SizedBox(height: Spacing.sm),
               for (final m in MotivoDenuncia.values)
@@ -783,14 +784,14 @@ class _FolhaDenunciaState extends State<_FolhaDenuncia> {
                   minTileHeight: 48,
                   enabled: !_aEnviar,
                   selected: _motivo == m,
-                  selectedColor: AppColors.textPrimary,
+                  selectedColor: context.tema.texto,
                   leading: Icon(
                     _motivo == m
                         ? Icons.radio_button_checked
                         : Icons.radio_button_unchecked,
                     color: _motivo == m
-                        ? AppColors.primary
-                        : AppColors.textSecondary,
+                        ? context.tema.marca
+                        : context.tema.textoSecundario,
                   ),
                   title: Text(_rotulo(m), style: const TextStyle(fontSize: 15)),
                   onTap: () => setState(() {
@@ -815,7 +816,7 @@ class _FolhaDenunciaState extends State<_FolhaDenuncia> {
                 Text(
                   _erro!,
                   key: const Key('denuncia_erro'),
-                  style: const TextStyle(fontSize: 13, color: AppColors.error),
+                  style: TextStyle(fontSize: 13, color: context.tema.erro),
                 ),
               ],
               const SizedBox(height: Spacing.md),

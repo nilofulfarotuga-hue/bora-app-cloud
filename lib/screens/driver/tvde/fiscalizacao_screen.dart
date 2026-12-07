@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../../config/app_colors.dart';
+import '../../../config/bora_tema.dart';
 import '../../../services/ficha_legal_service.dart';
 import 'ficha_legal_form_screen.dart';
 
@@ -80,7 +81,7 @@ class _FiscalizacaoScreenState extends State<FiscalizacaoScreen> {
   Widget build(BuildContext context) {
     final f = _ficha;
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: context.tema.superficie,
       body: SafeArea(
         child: Column(
           children: [
@@ -168,23 +169,23 @@ class _Topo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: AppColors.primary,
+      color: context.tema.barraTopo,
       padding: const EdgeInsets.fromLTRB(20, 12, 8, 12),
       child: Row(
         children: [
-          const Icon(Icons.local_police_outlined, color: Colors.white, size: 30),
+          Icon(Icons.local_police_outlined, color: context.tema.sobreBarraTopo, size: 30),
           const SizedBox(width: 12),
-          const Expanded(
+          Expanded(
             child: Text('Fiscalização TVDE',
                 style: TextStyle(
-                    color: Colors.white,
+                    color: context.tema.sobreBarraTopo,
                     fontSize: 24,
                     fontWeight: FontWeight.w800)),
           ),
           IconButton(
             tooltip: 'Fechar',
             onPressed: onFechar,
-            icon: const Icon(Icons.close, color: Colors.white, size: 30),
+            icon: Icon(Icons.close, color: context.tema.sobreBarraTopo, size: 30),
           ),
         ],
       ),
@@ -205,11 +206,11 @@ class _Secao extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(titulo.toUpperCase(),
-              style: const TextStyle(
+              style: TextStyle(
                   fontSize: 14,
                   letterSpacing: 1.1,
                   fontWeight: FontWeight.w800,
-                  color: AppColors.primary)),
+                  color: context.tema.marcaTexto)),
           const SizedBox(height: 6),
           ...linhas,
           const Divider(height: 22),
@@ -260,11 +261,11 @@ class _Motorista extends StatelessWidget {
         children: [
           CircleAvatar(
             radius: 44,
-            backgroundColor: AppColors.primaryWash,
+            backgroundColor: context.tema.marcaLavada,
             backgroundImage:
                 (foto != null && foto.isNotEmpty) ? NetworkImage(foto) : null,
             child: (foto == null || foto.isEmpty)
-                ? const Icon(Icons.person, size: 44, color: AppColors.primary)
+                ? Icon(Icons.person, size: 44, color: context.tema.marcaTexto)
                 : null,
           ),
           const SizedBox(width: 16),

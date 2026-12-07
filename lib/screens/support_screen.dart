@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../config/app_colors.dart';
+import '../config/bora_tema.dart';
 import '../widgets/bora/bora_screen_app_bar.dart';
 
 import '../l10n/tr.dart';
@@ -148,7 +148,7 @@ class _SupportScreenState extends State<SupportScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.tema.fundo,
       appBar: BoraScreenAppBar(
         title: 'Suporte'.tr,
         actions: [
@@ -168,9 +168,9 @@ class _SupportScreenState extends State<SupportScreen> {
         children: [
           // ── FAQ chips ────────────────────────────────────────────────────
           Container(
-            color: Colors.white,
+            color: context.tema.superficie,
             child: ExpansionTile(
-              leading: const Icon(Icons.quiz_outlined, color: AppColors.primary),
+              leading: Icon(Icons.quiz_outlined, color: context.tema.marcaTexto),
               title: Text(
                 'Perguntas frequentes'.tr,
                 style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
@@ -183,8 +183,8 @@ class _SupportScreenState extends State<SupportScreen> {
                       dense: true,
                       title: Text(faq.question.tr,
                           style: const TextStyle(fontSize: 13)),
-                      trailing: const Icon(Icons.send,
-                          size: 16, color: AppColors.primary),
+                      trailing: Icon(Icons.send,
+                          size: 16, color: context.tema.marcaTexto),
                       onTap: () {
                         setState(() => _faqExpanded = false);
                         _sendMessage(faq.question.tr);
@@ -207,7 +207,7 @@ class _SupportScreenState extends State<SupportScreen> {
 
           // ── Input bar ─────────────────────────────────────────────────────
           Container(
-            color: Colors.white,
+            color: context.tema.superficie,
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
             child: SafeArea(
               top: false,
@@ -224,7 +224,8 @@ class _SupportScreenState extends State<SupportScreen> {
                         contentPadding: const EdgeInsets.symmetric(
                             horizontal: 16, vertical: 10),
                         border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(24),
+                          borderRadius:
+                              BorderRadius.circular(context.tema.raioXxl),
                           borderSide: BorderSide.none,
                         ),
                       ),
@@ -233,10 +234,11 @@ class _SupportScreenState extends State<SupportScreen> {
                   ),
                   const SizedBox(width: 8),
                   CircleAvatar(
-                    backgroundColor: AppColors.primary,
+                    backgroundColor: context.tema.acao,
                     child: IconButton(
-                      icon:
-                          const Icon(Icons.send, color: Colors.white, size: 18),
+                      tooltip: 'Enviar'.tr,
+                      icon: Icon(Icons.send,
+                          color: context.tema.sobreAcao, size: 18),
                       onPressed: () => _sendMessage(_ctrl.text),
                     ),
                   ),
@@ -283,19 +285,19 @@ class _MessageBubble extends StatelessWidget {
         ),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: BoxDecoration(
-          color: isUser ? AppColors.primary : AppColors.surface,
+          color: isUser ? context.tema.marca : context.tema.superficie,
           borderRadius: BorderRadius.only(
             topLeft: const Radius.circular(18),
             topRight: const Radius.circular(18),
             bottomLeft: Radius.circular(isUser ? 18 : 4),
             bottomRight: Radius.circular(isUser ? 4 : 18),
           ),
-          boxShadow: AppColors.shadowCard,
+          boxShadow: context.tema.sombraCartao,
         ),
         child: Text(
           msg.text,
           style: TextStyle(
-            color: isUser ? Colors.white : AppColors.textPrimary,
+            color: isUser ? context.tema.sobreMarca : context.tema.texto,
             fontSize: 14,
             height: 1.4,
           ),

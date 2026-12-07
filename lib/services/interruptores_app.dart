@@ -123,6 +123,10 @@ class InterruptoresApp {
   // DESLIGADO: sem resposta do servidor o botão não aparece. Não mexe em
   // nenhum valor cobrado; o pagamento é o mesmo PaymentIntent do cartão.
   static const applePay = 'feature_apple_pay';
+  // nota-90 B38 (06/12/2026): pedido por TELEFONE pago por link (quem liga ou
+  // um familiar). Nasce DESLIGADO. A app não o usa: quem o lê é a atendente de
+  // voz (voz-cerebro) e a base; fica aqui para o painel o listar com os outros.
+  static const pedidoTelefone = 'feature_pedido_telefone';
 
   /// Valor de recurso quando o servidor não responde.
   static const Map<String, Object> _recurso = <String, Object>{
@@ -167,6 +171,7 @@ class InterruptoresApp {
     inicioVivoEventos: true,
     inicioVivoParaTi: true,
     applePay: false,
+    pedidoTelefone: false,
   };
 
   final Map<String, Object?> _cache = <String, Object?>{};

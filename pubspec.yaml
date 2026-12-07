@@ -173,6 +173,11 @@ flutter:
     - family: Inter
       fonts:
         - asset: assets/fonts/Inter-VariableFont.ttf
+    # 07/12/2026 (fecho-tudo, bloco A): títulos da cara nova do cliente.
+    # Google Fonts, licença SIL OFL 1.1 (assets/fonts/SpaceGrotesk-OFL.txt).
+    - family: SpaceGrotesk
+      fonts:
+        - asset: assets/fonts/SpaceGrotesk-VariableFont.ttf
 
 flutter_launcher_icons:
   android: true

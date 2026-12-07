@@ -9,6 +9,7 @@ import '../../main.dart' show routeObserver;
 import '../../stores/session_store.dart';
 import '../../services/admin_push_service.dart';
 import '../../services/auth_admin_service.dart';
+import '../../services/interruptores_app.dart';
 import '../../widgets/admin/alerta_livro_reclamacoes_card.dart';
 import '../../widgets/admin/encomendas_telefone_aguardar_card.dart';
 import '../../widgets/admin_closed_partners_card.dart';
@@ -19,6 +20,7 @@ import 'admin_dashboard_content.dart';
 import 'admin_global_search_screen.dart';
 import 'admin_menu_accordion.dart';
 import 'admin_menu_registry.dart';
+import 'admin_menu_tarefas.dart';
 import 'admin_notifications_inbox_screen.dart';
 
 /// Painel Admin (PT-BR, só o Danilo usa) — o que ele vê ao abrir.
@@ -59,6 +61,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
   List<String> _favoritos = const [];
   bool _demoBusy = false;
 
+  /// nota-90 B41 (06/12/2026): menu por tarefas, atrás do interruptor
+  /// `feature_admin_menu_tarefas` (nasce desligado: menu de sempre).
+  bool _menuTarefas =
+      InterruptoresApp.instance.ligadoAgora(InterruptoresApp.menuTarefasAdmin);
+
   @override
   void initState() {
     super.initState();
@@ -66,6 +73,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
     _loadPendingSuggestionsCount();
     _loadUnreadNotificationsCount();
     _loadFavoritos();
+    _loadMenuTarefas();
     // 5F-β — registar FCM token admin + ouvir taps em pushes.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -137,6 +145,12 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
     } catch (_) {/* silent */}
   }
 
+  Future<void> _loadMenuTarefas() async {
+    final v = await InterruptoresApp.instance
+        .ligado(InterruptoresApp.menuTarefasAdmin);
+    if (mounted && v != _menuTarefas) setState(() => _menuTarefas = v);
+  }
+
   Future<void> _loadFavoritos() async {
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -171,6 +185,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
     } catch (_) {/* o FutureBuilder mostra o erro */}
     await _loadPendingSuggestionsCount();
     await _loadUnreadNotificationsCount();
+    await _loadMenuTarefas();
   }
 
   /// Interruptor "mostrar dados de demonstração" (platform_settings
@@ -276,7 +291,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                   ValueListenableBuilder<int>(
                     valueListenable: EncomendasTelefoneAguardarCard.aguardar,
                     builder: (_, aguardar, __) => AdminMenuAccordion(
-                      sections: adminMenuSections(),
+                      sections: _menuTarefas
+                          ? adminMenuPorTarefas(adminMenuSections())
+                          : adminMenuSections(),
                       favoritos: _favoritos,
                       onToggleFavorito: _toggleFavorito,
                       badges: {
@@ -307,6 +324,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                   pendingSuggestionsCount: _pendingSuggestionsCount,
                   demoBusy: _demoBusy,
                   onSetDemoVisivel: _setDemoVisivel,
+                  menuTarefas: _menuTarefas,
                 ),
               ],
             );

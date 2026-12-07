@@ -152,6 +152,11 @@ class InterruptoresApp {
   // veem). Nasce DESLIGADO: as funções dele só existem depois da migração do
   // bloco; sem resposta do servidor o cartão não aparece.
   static const portaCerta = 'feature_porta_certa';
+  // nota-90 B30 (06/12/2026, DINHEIRO): "Levantar já" — o estafeta levanta o
+  // saldo já ganho quando quiser (mínimo 10 €, sem taxa, uma vez por dia).
+  // Nasce DESLIGADO: sem resposta do servidor o cartão não aparece, e o
+  // servidor recusa os pedidos com o interruptor desligado.
+  static const levantarJa = 'feature_levantar_ja';
   // nota-90 B41 (06/12/2026): painel admin com o menu por tarefas (Hoje,
   // Pedidos, Pessoas, Lojas, Dinheiro, Marketing, Robôs, Definições) e o ecrã
   // "Hoje". Nasce DESLIGADO: sem resposta do servidor o menu fica o de sempre.
@@ -206,6 +211,7 @@ class InterruptoresApp {
     agendaEstafeta: false,
     ajudaIaEstafeta: false,
     portaCerta: false,
+    levantarJa: false,
     menuTarefasAdmin: false,
   };
 

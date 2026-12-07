@@ -1377,6 +1377,9 @@ const Set<String> kInterruptoresApp = <String>{
   'feature_agenda_estafeta', // 06/12/2026 (nota-90 B27): agendar e melhores horas (estafeta)
   'feature_ajuda_ia_estafeta', // 06/12/2026 (nota-90 B28): ajuda por IA do estafeta
   'feature_porta_certa', // 06/12/2026 (nota-90 B29): Porta certa (pino e foto da entrada, só estafetas)
+  // nota-90 B30 (06/12/2026): "Levantar já" do entregador. Só liga/desliga a
+  // função; os valores (mínimo, prazo, Stripe) ficam na tela "Levantar já".
+  'feature_levantar_ja',
   'feature_admin_menu_tarefas', // 06/12/2026 (nota-90 B41): menu do painel por tarefas + tela "Hoje"
 };
 

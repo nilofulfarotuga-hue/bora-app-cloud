@@ -1,6 +1,6 @@
 // nota-90 B37 (06/12/2026) — Casa no automático: modelo, estado, ecrã do
 // cliente e painel. O SQL prova-se à parte, num Postgres de deitar fora
-// (.claude/.ai/provas/nota-90-2026-12-05/b37/, 61 verificações).
+// (.claude/.ai/provas/nota-90-2026-12-05/b37/, 74 verificações).
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -10,6 +10,8 @@ import 'package:bora_app/screens/admin/admin_plano_casa_screen.dart';
 import 'package:bora_app/screens/admin/admin_platform_settings_screen.dart';
 import 'package:bora_app/screens/client/plano_casa_screen.dart';
 import 'package:bora_app/services/interruptores_app.dart';
+import 'package:bora_app/services/notification_service.dart'
+    show abrirPlanoCasaDoAviso, ehAvisoPlanoCasa;
 import 'package:bora_app/services/plano_casa_service.dart';
 import 'package:bora_app/stores/plano_casa_store.dart';
 
@@ -103,6 +105,7 @@ class ApiFalsa implements PlanoCasaApi {
 
 class AdminApiFalsa implements PlanoCasaAdminApi {
   final gravados = <String, Object>{};
+  final desligados = <String>[];
   bool ligado = false;
 
   @override
@@ -116,7 +119,7 @@ class AdminApiFalsa implements PlanoCasaAdminApi {
   Future<List<PlanoCasaCabazAdmin>> cabazes() async => [
         PlanoCasaCabazAdmin.deMapa({
           'id': 'c1', 'nome': 'Cabaz da semana', 'loja': 'Continente; Guarda',
-          'itens': 12, 'dia_semana': 5, 'ativo': true,
+          'itens': 12, 'dia_semana': 5, 'ativo': !desligados.contains('c1'),
           'proxima_entrega': '2026-12-11', 'cliente': 'ab12cd34',
           'confirmados': 3, 'saltados': 1, 'criado_em': '2026-12-01',
         }),
@@ -126,6 +129,9 @@ class AdminApiFalsa implements PlanoCasaAdminApi {
     gravados[chave] = valor;
     if (chave == kPlanoCasaChave) ligado = valor == true;
   }
+
+  @override
+  Future<void> desligarCabaz(String cabazId) async => desligados.add(cabazId);
 }
 
 Future<PlanoCasaStore> storePronto(ApiFalsa api) async {
@@ -165,6 +171,15 @@ void main() {
       expect(nomeDiaSemana(7), 'Domingo');
     });
 
+    test('rótulos dos dias certos na mudança da hora (dia de 23 h)', () {
+      // 28/03/2027: a hora de verão começa em Portugal.
+      expect(rotuloDia(DateTime(2027, 3, 28), DateTime(2027, 3, 28, 23)), 'Hoje');
+      expect(rotuloDia(DateTime(2027, 3, 29), DateTime(2027, 3, 28)), 'Amanhã');
+      expect(rotuloDia(DateTime(2027, 3, 29), DateTime(2027, 3, 28, 23, 30)),
+          'Amanhã');
+      expect(rotuloDia(DateTime(2027, 10, 31), DateTime(2027, 10, 30)), 'Amanhã');
+    });
+
     test('cabaz: só se confirma na véspera ou no dia, e uma vez', () {
       final c = CabazCasa.deMapa(cabazDeTeste())!;
       expect(c.resumo(), '6× Leite, 2× Pão, 1.5× Fruta +1');
@@ -179,11 +194,27 @@ void main() {
       expect(CabazCasa.deMapa({...cabazDeTeste(), 'dia_semana': 9}), isNull);
     });
 
-    test('erro do servidor vira frase para o cliente', () {
+    test('erro do servidor vira frase para o cliente (por tu, com .tr)', () {
       final e = PlanoCasaErro.deTexto(
           'FORA_DE_TEMPO: Só pode confirmar na véspera ou no próprio dia.');
       expect(e.codigo, 'FORA_DE_TEMPO');
-      expect(e.mensagem, 'Só pode confirmar na véspera ou no próprio dia.');
+      expect(e.mensagem, 'Só podes confirmar na véspera ou no próprio dia.');
+      expect(PlanoCasaErro.deTexto('SEM_SESSAO: Tem de entrar na sua conta.')
+          .mensagem, 'Tens de entrar na tua conta.');
+      expect(
+          PlanoCasaErro.deTexto(
+                  'DEMASIADOS_CABAZES: Já tem o máximo de cabazes ligados.')
+              .mensagem,
+          'Já tens o máximo de cabazes ligados.');
+      for (final c in [
+        'SEM_SESSAO', 'DESLIGADO', 'DIA_INVALIDO', 'NAO_ENCONTRADO',
+        'PEDIDO_INVALIDO', 'DEMASIADOS_CABAZES', 'FORA_DE_TEMPO',
+      ]) {
+        expect(PlanoCasaErro.fraseDoCodigo(c), isNotNull, reason: c);
+      }
+      // Código que a app não conhece: fica a frase do servidor.
+      expect(PlanoCasaErro.deTexto('NOVO_CODIGO: Frase nova.').mensagem,
+          'Frase nova.');
       expect(PlanoCasaErro.deTexto('rede caiu').codigo, 'ERRO');
     });
   });
@@ -200,7 +231,7 @@ void main() {
 
       final s2 = await storePronto(ApiFalsa(falharConfirmar: true));
       final r2 = await s2.confirmar('cab-1');
-      expect(r2.erro, 'Só pode confirmar na véspera ou no próprio dia.');
+      expect(r2.erro, 'Só podes confirmar na véspera ou no próprio dia.');
     });
 
     test('resumo de domingo volta atrás se o servidor falhar', () async {
@@ -235,6 +266,9 @@ void main() {
       expect(find.text('Lembrete da farmácia'), findsOneWidget);
       expect(find.text('Cabaz da semana'), findsNWidgets(2));
       expect(find.textContaining('Falta confirmar'), findsOneWidget);
+      expect(find.textContaining('Hora de repetir o pedido'), findsOneWidget);
+      // Ainda por confirmar: não há "Ir ao carrinho".
+      expect(find.byKey(const Key('plano_casa_ir_carrinho')), findsNothing);
       // Só o cabaz da véspera tem os botões.
       expect(find.byKey(const Key('plano_casa_confirmar')), findsOneWidget);
 
@@ -264,8 +298,43 @@ void main() {
       await t.tap(find.byKey(const Key('plano_casa_confirmar')));
       await t.pumpAndSettle();
       expect(confirmado, isNull);
-      expect(find.text('Só pode confirmar na véspera ou no próprio dia.'),
+      expect(find.text('Só podes confirmar na véspera ou no próprio dia.'),
           findsOneWidget);
+    });
+
+    testWidgets(
+        'cabaz já confirmado: "Ir ao carrinho" volta a encher o carrinho',
+        (t) async {
+      final api = ApiFalsa()
+        ..eventos = [
+          {
+            ...calendarioDeTeste().first,
+            'estado': 'confirmado',
+            'confirmado': true,
+          },
+          calendarioDeTeste()[3],
+        ]
+        ..listaCabazes = [
+          {...cabazDeTeste(), 'confirmado_para': '2026-12-11'},
+        ];
+      final abertos = <String>[];
+      await t.pumpWidget(MaterialApp(
+        home: PlanoCasaScreen(
+          store: PlanoCasaStore(api: api),
+          hoje: hoje,
+          pedidosParaCabaz: const [],
+          aoConfirmar: abertos.add,
+        ),
+      ));
+      await t.pumpAndSettle();
+      expect(find.textContaining('Confirmado'), findsOneWidget);
+      expect(find.byKey(const Key('plano_casa_confirmar')), findsNothing);
+      // Só o cabaz desta semana (o da semana seguinte não tem botão).
+      expect(find.byKey(const Key('plano_casa_ir_carrinho')), findsOneWidget);
+      await t.tap(find.byKey(const Key('plano_casa_ir_carrinho')));
+      await t.pumpAndSettle();
+      expect(api.chamadas, contains('confirmar:cab-1'));
+      expect(abertos, ['pedido-42']);
     });
 
     testWidgets('mudar o dia, desligar, resumo e calendário vazio', (t) async {
@@ -289,6 +358,10 @@ void main() {
       await t.pumpAndSettle();
       await t.tap(find.text('Mudar o dia'));
       await t.pumpAndSettle();
+      // O dia é o de encomendar: não agenda a entrega.
+      expect(find.text('Em que dia queres encomendar o cabaz?'), findsOneWidget);
+      expect(find.textContaining('o pedido segue logo para a loja'),
+          findsOneWidget);
       await t.tap(find.byKey(const Key('plano_casa_dia_2')));
       await t.pumpAndSettle();
       expect(api.chamadas, contains('dia:cab-1:2'));
@@ -312,6 +385,18 @@ void main() {
           find.text(
               'Ainda não tens pedidos entregues de mercado ou restaurante para repetir.'),
           findsOneWidget);
+    });
+  });
+
+  group('avisos da Casa no automático', () {
+    test('o toque nos avisos plano_casa_* abre o calendário da casa', () {
+      expect(ehAvisoPlanoCasa('plano_casa_vespera'), isTrue);
+      expect(ehAvisoPlanoCasa('plano_casa_resumo'), isTrue);
+      expect(ehAvisoPlanoCasa('chat'), isFalse);
+      expect(ehAvisoPlanoCasa(null), isFalse);
+      // Outros tipos seguem para os outros handlers.
+      expect(abrirPlanoCasaDoAviso('farmacia_lembrete_mensal'), isFalse);
+      expect(abrirPlanoCasaDoAviso(null), isFalse);
     });
   });
 
@@ -376,6 +461,31 @@ void main() {
       await t.tap(find.byKey(const Key('plano-casa-exportar')));
       await t.pumpAndSettle();
       expect(csv, contains('Cabaz da semana'));
+    });
+
+    testWidgets('desligar o cabaz de um cliente (com confirmação)', (t) async {
+      t.view.physicalSize = const Size(900, 1800);
+      t.view.devicePixelRatio = 1.0;
+      addTearDown(t.view.reset);
+      final api = AdminApiFalsa();
+      await t.pumpWidget(MaterialApp(home: AdminPlanoCasaScreen(api: api)));
+      await t.pumpAndSettle();
+      await t.scrollUntilVisible(
+          find.byKey(const Key('plano-casa-desligar-c1')), 200);
+      await t.tap(find.byKey(const Key('plano-casa-desligar-c1')));
+      await t.pumpAndSettle();
+      expect(find.text('Desligar este cabaz?'), findsOneWidget);
+      await t.tap(find.text('Cancelar'));
+      await t.pumpAndSettle();
+      expect(api.desligados, isEmpty);
+
+      await t.tap(find.byKey(const Key('plano-casa-desligar-c1')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('plano-casa-desligar-confirmar')));
+      await t.pumpAndSettle();
+      expect(api.desligados, ['c1']);
+      expect(find.textContaining('DESLIGADO'), findsOneWidget);
+      expect(find.byKey(const Key('plano-casa-desligar-c1')), findsNothing);
     });
   });
 }

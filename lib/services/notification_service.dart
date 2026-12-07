@@ -21,6 +21,7 @@ import '../config/app_colors.dart';
 import '../models/chat_message.dart';
 import '../models/order_model.dart';
 import '../screens/chat_screen.dart';
+import '../screens/client/plano_casa_screen.dart';
 import '../screens/farmacia/prescricao_estado_screen.dart';
 import '../screens/partner/farmacia/parceiro_prescricoes_screen.dart';
 import '../screens/notifications_screen.dart';
@@ -728,6 +729,27 @@ bool _abrirFarmaciaDoAviso(String? type, String id, String? restaurantId, [int t
   return true;
 }
 
+/// [nota-90 B37] Avisos da Casa no automático (véspera do cabaz e resumo de
+/// domingo, `_plano_casa_avisar`): o toque abre o calendário da casa.
+bool ehAvisoPlanoCasa(String? type) =>
+    type == 'plano_casa_vespera' || type == 'plano_casa_resumo';
+
+/// Abre a Casa no automático a partir do aviso. Devolve true se o tipo é
+/// deste aviso (mesmo que o navegador ainda não esteja pronto).
+bool abrirPlanoCasaDoAviso(String? type, [int tentativa = 0]) {
+  if (!ehAvisoPlanoCasa(type)) return false;
+  final nav = NotificationService.navigatorKey.currentState;
+  if (nav == null) {
+    if (tentativa < 5) {
+      Future<void>.delayed(const Duration(seconds: 2),
+          () => abrirPlanoCasaDoAviso(type, tentativa + 1));
+    }
+    return true;
+  }
+  nav.push(MaterialPageRoute<void>(builder: (_) => const PlanoCasaScreen()));
+  return true;
+}
+
 void _onLocalNotifTap(NotificationResponse response) {
   // ignore: avoid_print
   print('[NOTIF TAP] FG actionId=${response.actionId} payload=${response.payload} type=${response.notificationResponseType}');
@@ -747,6 +769,7 @@ void _onLocalNotifTap(NotificationResponse response) {
         data['restaurantId']?.toString())) {
       return;
     }
+    if (abrirPlanoCasaDoAviso(data['type']?.toString())) return;
     // [Oferta sobreposta 20/09 · Bloco 3] Botões Aceitar/Recusar da oferta
     // TVDE (imediata ou de reserva): a decisão é tratada ao nível da app.
     const accoesTvde = {
@@ -1734,6 +1757,7 @@ void _abrirTrabalhoDoPush(RemoteMessage msg) {
       msg.data['restaurantId']?.toString() ?? msg.data['kind']?.toString())) {
     return;
   }
+  if (abrirPlanoCasaDoAviso(type)) return;
   // [08/11/2026 · m6] "Restaurante do dia" (push-clientes-alvo com
   // restaurant_id): o toque abre a loja sugerida.
   if (type == kTipoRestauranteDoDia) {

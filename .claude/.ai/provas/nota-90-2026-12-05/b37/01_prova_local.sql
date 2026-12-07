@@ -108,7 +108,9 @@ insert into cab select 'c2', public.plano_casa_cabaz_criar('o2', extract(isodow 
 select pg_temp.confere('cabaz 1 com entrega amanhã e 2 artigos', proxima_entrega = (select d + 1 from hoje) and jsonb_array_length(itens) = 2 and loja = 'Mercado A' and nome = 'Cabaz da semana') from public.plano_casa_cabazes where id = (select id from cab where nome = 'c1');
 select pg_temp.recusa('máximo de cabazes (2, valor do painel)', $q$select public.plano_casa_cabaz_criar('o3', 3, null)$q$, 'DEMASIADOS_CABAZES');
 select pg_temp.recusa('cliente não escreve direto na tabela', $q$insert into public.plano_casa_cabazes (user_id, order_id, dia_semana, proxima_entrega) values ('00000000-0000-0000-0000-00000000000a', 'o3', 1, current_date)$q$, 'permission denied');
-select pg_temp.confere('criar cabaz liga o resumo de domingo', resumo_domingo) from public.plano_casa_utilizadores where user_id = '00000000-0000-0000-0000-00000000000a';
+select pg_temp.confere('criar cabaz NÃO liga o resumo de domingo (só o cliente o liga)', not resumo_domingo) from public.plano_casa_utilizadores where user_id = '00000000-0000-0000-0000-00000000000a';
+select pg_temp.confere('o cliente liga o resumo de domingo', public.plano_casa_resumo_definir(true) = true);
+select pg_temp.confere('resumo ligado fica gravado', resumo_domingo) from public.plano_casa_utilizadores where user_id = '00000000-0000-0000-0000-00000000000a';
 
 \echo == o calendário (14 dias) tem as três coisas ==
 create temp table cal as select e from jsonb_array_elements(public.plano_casa_calendario(14)) e;
@@ -129,6 +131,29 @@ select pg_temp.confere('cliente B: calendário vazio', public.plano_casa_calenda
 select pg_temp.recusa('cliente B não confirma o cabaz do A', format('select public.plano_casa_cabaz_confirmar(%L)', (select id from cab where nome = 'c1')), 'NAO_ENCONTRADO');
 select pg_temp.recusa('cliente não vê o painel', 'select public.plano_casa_admin_resumo()', 'SO_ADMIN');
 
+\echo == cliente C: o calendário segue o gerador de visitas dos planos ==
+reset role;
+insert into auth.users (id) values ('00000000-0000-0000-0000-00000000000c');
+insert into public.cleaning_plans (id, client_user_id, segment, frequency, days_of_week, visit_time, start_date, hours,
+       status, client_cents_per_hour, pro_cents_per_hour, total_per_visit_cents, lat, lng)
+select '22222222-2222-2222-2222-222222222222', '00000000-0000-0000-0000-00000000000c', 'casa', 'weekly',
+       array[extract(isodow from d + 1)::int, extract(isodow from d + 5)::int], '10:00', d, 2, 'active', 1500, 1000, 3000, 40.5, -7.2 from hoje;
+-- visita de d+5 desmarcada por mudança de horário: o gerador refá-la, o calendário tem de a mostrar
+insert into public.cleaning_bookings (client_user_id, scheduled_at, status, plan_id, plan_visit_date, cancel_reason)
+select '00000000-0000-0000-0000-00000000000c', ((d + 5) + time '10:00') at time zone 'Europe/Lisbon', 'cancelled_client',
+       '22222222-2222-2222-2222-222222222222', d + 5, 'plano_mudou_horario' from hoje;
+set role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000c","role":"authenticated"}', false);
+create temp table cal_c as select e from jsonb_array_elements(public.plano_casa_calendario(14)) e;
+select pg_temp.confere('amanhã às 10h fica a menos de 36 h: o gerador não cria, o calendário não mostra', (select count(*) from cal_c, hoje where (e ->> 'data')::date = d + 1) = 0);
+select pg_temp.confere('dia com visita desmarcada por mudança de horário volta a aparecer do plano', (select count(*) from cal_c, hoje where (e ->> 'data')::date = d + 5 and e ->> 'estado' = 'plano') = 1);
+select pg_temp.confere('cliente C: as semanas seguintes aparecem (d+8 e d+12)', (select count(*) from cal_c, hoje where (e ->> 'data')::date in (d + 8, d + 12)) = 2);
+select pg_temp.recusa('cliente com sessão não chama _cleaning_setting_int', 'select public._cleaning_setting_int(''cleaning_plan_min_lead_hours'', 0)', 'permission denied');
+reset role;
+delete from public.cleaning_bookings where plan_id = '22222222-2222-2222-2222-222222222222';
+delete from public.cleaning_plans where id = '22222222-2222-2222-2222-222222222222';
+set role authenticated;
+
 \echo == confirmar na véspera; fora de tempo recusa ==
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', false);
 select pg_temp.confere('confirmar devolve o pedido antigo para o carrinho', public.plano_casa_cabaz_confirmar((select id from cab where nome = 'c1')) ->> 'order_id' = 'o1');
@@ -146,6 +171,7 @@ reset role;
 select pg_temp.confere('tick: 1 aviso de véspera', (public.plano_casa_tick() ->> 'avisos_vespera')::int = 1);
 select pg_temp.confere('tick outra vez: não repete o aviso', (public.plano_casa_tick() ->> 'avisos_vespera')::int = 0);
 select pg_temp.confere('o aviso diz que sem confirmação não compra', count(*) = 1) from public.avisos_enviados where kind = 'plano_casa_vespera' and body like '%Sem a sua confirmação não fazemos a compra.%' and related_id = (select id::text from cab where nome = 'c2');
+select pg_temp.confere('o aviso da véspera diz que é dia de ENCOMENDAR (o dia não agenda a entrega)', count(*) = 1) from public.avisos_enviados where kind = 'plano_casa_vespera' and title = 'Amanhã é dia de encomendar o seu cabaz' and body like '%hoje ou amanhã e o pedido segue logo%';
 
 \echo == tick: virar a semana — sem confirmação fica SALTADO, confirmado não ==
 update public.plano_casa_cabazes set proxima_entrega = (select d - 1 from hoje), confirmado_para = null where id = (select id from cab where nome = 'c2');
@@ -176,6 +202,15 @@ select pg_temp.confere('saltar passa 7 dias', public.plano_casa_cabaz_saltar((se
 select pg_temp.confere('desligar', public.plano_casa_cabaz_desligar((select id from cab where nome = 'c2'))::text = '');
 select pg_temp.confere('desligado sai do calendário (fica 1 cabaz)', (select count(*) from jsonb_array_elements(public.plano_casa_calendario(14)) e where e ->> 'tipo' = 'cabaz') = 1);
 reset role;
+
+\echo == interruptor desligado: mudar o dia e saltar recusam ==
+update public.platform_settings set value = 'false'::jsonb where key = 'feature_plano_casa';
+set role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', false);
+select pg_temp.recusa('desligado: não muda o dia', format('select public.plano_casa_cabaz_mudar_dia(%L, 3)', (select id from cab where nome = 'c1')), 'DESLIGADO');
+select pg_temp.recusa('desligado: não salta', format('select public.plano_casa_cabaz_saltar(%L)', (select id from cab where nome = 'c1')), 'DESLIGADO');
+reset role;
+update public.platform_settings set value = 'true'::jsonb where key = 'feature_plano_casa';
 
 \echo == painel (admin) ==
 set role authenticated;

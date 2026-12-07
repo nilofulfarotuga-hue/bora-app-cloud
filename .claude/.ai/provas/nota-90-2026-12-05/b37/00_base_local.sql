@@ -38,8 +38,15 @@ create table public.cleaning_plans (
 );
 create table public.cleaning_bookings (
   id uuid primary key default gen_random_uuid(), client_user_id uuid not null, scheduled_at timestamptz not null,
-  status text not null default 'scheduled', team_slot integer not null default 1, plan_id uuid, plan_visit_date date
+  status text not null default 'scheduled', team_slot integer not null default 1, plan_id uuid, plan_visit_date date,
+  cancel_reason text
 );
+-- como em produção (20260705100003): fechada ao cliente; a proposta chama-a por dentro (security definer)
+create or replace function public._cleaning_setting_int(p_key text, p_default integer)
+returns integer language sql stable security definer set search_path to 'public' as $$
+  select coalesce((select (value #>> '{}')::numeric::integer from platform_settings where key = p_key), p_default);
+$$;
+revoke all on function public._cleaning_setting_int(text, integer) from public, anon, authenticated;
 create table public.farmacia_lembretes (
   id uuid primary key default gen_random_uuid(), created_at timestamptz not null default now(),
   user_id uuid not null, restaurant_id text not null references public.restaurants(id), prescricao_id uuid,

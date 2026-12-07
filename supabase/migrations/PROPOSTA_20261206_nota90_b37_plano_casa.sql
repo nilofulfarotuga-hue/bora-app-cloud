@@ -98,7 +98,7 @@ insert into public.platform_settings (key, value, description, category) values
    'Casa no automático (nota-90 B37): calendário da casa no app do cliente com as limpezas dos planos, o cabaz semanal do mercado (um pedido antigo que se repete num dia da semana, com confirmação na véspera; sem confirmação não compra nada) e os lembretes da farmácia. Resumo da semana no domingo para quem quiser. Desligado: o calendário some do app e os avisos param. Não muda nenhum valor cobrado ou pago.',
    'cliente'),
   ('plano_casa_vespera_hora', '18'::jsonb,
-   'Casa no automático: hora de Lisboa (0 a 23) em que sai o aviso da véspera do cabaz ("amanhã é dia do cabaz, confirme hoje").',
+   'Casa no automático: hora de Lisboa (0 a 23) em que sai o aviso da véspera do cabaz ("amanhã é dia de encomendar o cabaz, confirme hoje ou amanhã").',
    'cliente'),
   ('plano_casa_resumo_hora', '19'::jsonb,
    'Casa no automático: hora de Lisboa (0 a 23) do resumo de domingo (o que vem na semana: limpezas, cabaz, farmácia).',
@@ -130,7 +130,7 @@ create index if not exists plano_casa_cabazes_proxima_idx on public.plano_casa_c
 
 create table if not exists public.plano_casa_utilizadores (
   user_id uuid primary key,
-  resumo_domingo boolean not null default true,
+  resumo_domingo boolean not null default false,  -- só quem liga no ecrã (nada nasce ligado)
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -234,6 +234,7 @@ declare
   r record;
   d date;
   v_hoje date := (now() at time zone 'Europe/Lisbon')::date;
+  v_lead integer;
 begin
   if p_uid is null or p_ate < p_de then return v; end if;
 
@@ -257,12 +258,19 @@ begin
   -- poucos). As mesmas regras do gerador (_cleaning_plan_gerar_visitas): dias da semana do
   -- plano, quinzenal = semanas (de segunda a domingo) pares a contar da do início, dias
   -- saltados fora; "uma vez" = só o primeiro dia, e só se ainda não houver visita nenhuma.
+  -- Como o gerador: só dias a pelo menos cleaning_plan_min_lead_hours (36 h) daqui (antes disso
+  -- ele já não cria a visita) e as visitas desmarcadas por mudança de horário ou de horas não
+  -- contam (o gerador refá-las).
+  v_lead := public._cleaning_setting_int('cleaning_plan_min_lead_hours', 36);
   for r in
     select p.id, p.frequency, p.days_of_week, p.visit_time, p.start_date, p.end_date, p.skipped_dates
       from public.cleaning_plans p
      where p.client_user_id = p_uid and p.status = 'active'
   loop
-    if r.frequency = 'once' and exists (select 1 from public.cleaning_bookings b where b.plan_id = r.id) then
+    if r.frequency = 'once' and exists (select 1 from public.cleaning_bookings b
+                                         where b.plan_id = r.id and coalesce(b.team_slot, 1) = 1
+                                           and not (b.status like 'cancelled%'
+                                                    and b.cancel_reason in ('plano_mudou_horario', 'plano_mudou_horas'))) then
       continue;
     end if;
     d := r.start_date;
@@ -272,8 +280,12 @@ begin
          and not (r.frequency = 'biweekly'
                   and ((date_trunc('week', d)::date - date_trunc('week', r.start_date)::date) / 7) % 2 <> 0)
       then
-        if d >= p_de and not exists (select 1 from public.cleaning_bookings b
-                                      where b.plan_id = r.id and b.plan_visit_date = d) then
+        if d >= p_de
+           and ((d + r.visit_time) at time zone 'Europe/Lisbon') >= now() + make_interval(hours => v_lead)
+           and not exists (select 1 from public.cleaning_bookings b
+                            where b.plan_id = r.id and b.plan_visit_date = d
+                              and not (b.status like 'cancelled%'
+                                       and b.cancel_reason in ('plano_mudou_horario', 'plano_mudou_horas'))) then
           v := v || jsonb_build_object('tipo', 'limpeza', 'data', d, 'hora', to_char(r.visit_time, 'HH24:MI'),
                                        'nome', null, 'ref_id', r.id::text, 'estado', 'plano',
                                        'precisa_confirmar', false, 'confirmado', true);
@@ -382,6 +394,9 @@ returns date language plpgsql security definer set search_path = public, pg_temp
 declare v_uid uuid := auth.uid(); v_prox date; v_hoje date := (now() at time zone 'Europe/Lisbon')::date;
 begin
   if v_uid is null then raise exception 'SEM_SESSAO: Tem de entrar na sua conta.' using errcode = '42501'; end if;
+  if not public._plano_casa_ligado() then
+    raise exception 'DESLIGADO: A Casa no automático ainda não está disponível.' using errcode = 'P0001';
+  end if;
   if p_dia is null or p_dia < 1 or p_dia > 7 then
     raise exception 'DIA_INVALIDO: Escolha um dia da semana.' using errcode = 'P0001';
   end if;
@@ -439,6 +454,9 @@ returns date language plpgsql security definer set search_path = public, pg_temp
 declare v_uid uuid := auth.uid(); c record;
 begin
   if v_uid is null then raise exception 'SEM_SESSAO: Tem de entrar na sua conta.' using errcode = '42501'; end if;
+  if not public._plano_casa_ligado() then
+    raise exception 'DESLIGADO: A Casa no automático ainda não está disponível.' using errcode = 'P0001';
+  end if;
   select * into c from public.plano_casa_cabazes where id = p_id and user_id = v_uid and ativo for update;
   if c.id is null then raise exception 'NAO_ENCONTRADO: Cabaz não encontrado.' using errcode = 'P0002'; end if;
   update public.plano_casa_cabazes
@@ -530,9 +548,9 @@ begin
       insert into public.plano_casa_eventos (user_id, cabaz_id, tipo, para)
       values (r.user_id, r.id, 'aviso_vespera', r.proxima_entrega);
       perform public._plano_casa_avisar(r.user_id, 'plano_casa_vespera',
-        'Amanhã é dia do seu cabaz',
-        'Confirme hoje o ' || r.nome || coalesce(' (' || r.loja || ')', '') ||
-        '. Sem a sua confirmação não fazemos a compra.', r.id::text);
+        'Amanhã é dia de encomendar o seu cabaz',
+        'Confirme o ' || r.nome || coalesce(' (' || r.loja || ')', '') ||
+        ' hoje ou amanhã e o pedido segue logo para a loja. Sem a sua confirmação não fazemos a compra.', r.id::text);
       n_avisos := n_avisos + 1;
     end loop;
   end if;

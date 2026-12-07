@@ -210,8 +210,11 @@ String nomeDiaSemana(int dia) => switch (dia) {
 
 /// "Hoje", "Amanhã" ou "Quinta-feira, 10/12".
 String rotuloDia(DateTime dia, DateTime hoje) {
-  final h = DateTime(hoje.year, hoje.month, hoje.day);
-  final diff = dia.difference(h).inDays;
+  // Conta-se em UTC: entre meias-noites locais, na mudança da hora o dia tem
+  // 23 h e o inDays dava 0 ("Hoje" no dia seguinte).
+  final diff = DateTime.utc(dia.year, dia.month, dia.day)
+      .difference(DateTime.utc(hoje.year, hoje.month, hoje.day))
+      .inDays;
   if (diff == 0) return 'Hoje'.tr;
   if (diff == 1) return 'Amanhã'.tr;
   final dd = dia.day.toString().padLeft(2, '0');

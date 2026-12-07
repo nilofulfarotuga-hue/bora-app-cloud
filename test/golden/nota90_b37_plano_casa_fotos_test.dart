@@ -84,6 +84,8 @@ class _AdminApi implements PlanoCasaAdminApi {
       ];
   @override
   Future<void> gravarDefinicao(String chave, Object valor) async {}
+  @override
+  Future<void> desligarCabaz(String cabazId) async {}
 }
 
 void main() {

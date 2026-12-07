@@ -153,6 +153,10 @@ abstract class PlanoCasaAdminApi {
   Future<PlanoCasaResumoAdmin> resumo();
   Future<List<PlanoCasaCabazAdmin>> cabazes();
   Future<void> gravarDefinicao(String chave, Object valor);
+
+  /// Desliga o cabaz de um cliente (RPC plano_casa_cabaz_desligar, que
+  /// aceita admin). Não apaga nada: o cabaz fica na lista como DESLIGADO.
+  Future<void> desligarCabaz(String cabazId);
 }
 
 class PlanoCasaAdminSupabase implements PlanoCasaAdminApi {
@@ -184,6 +188,12 @@ class PlanoCasaAdminSupabase implements PlanoCasaAdminApi {
   Future<void> gravarDefinicao(String chave, Object valor) async {
     await _sb.rpc('admin_update_setting',
         params: {'p_key': chave, 'p_value': valor}).timeout(_tempo);
+  }
+
+  @override
+  Future<void> desligarCabaz(String cabazId) async {
+    await _sb.rpc('plano_casa_cabaz_desligar',
+        params: {'p_id': cabazId}).timeout(_tempo);
   }
 }
 
@@ -244,6 +254,41 @@ class _AdminPlanoCasaScreenState extends State<AdminPlanoCasaScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(feito)));
+      await _carregar();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(humanizeAdminRpcError(e))));
+    } finally {
+      if (mounted) setState(() => _gravando = false);
+    }
+  }
+
+  Future<void> _desligarCabaz(PlanoCasaCabazAdmin c) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Desligar este cabaz?'),
+        content: Text(
+            'O cabaz "${c.nome}" do cliente ${c.cliente} para de pedir confirmação e de aparecer no calendário dele. Nada é apagado.'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancelar')),
+          FilledButton(
+              key: const Key('plano-casa-desligar-confirmar'),
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Desligar')),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    setState(() => _gravando = true);
+    try {
+      await _api.desligarCabaz(c.id);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Cabaz desligado.')));
       await _carregar();
     } catch (e) {
       if (!mounted) return;
@@ -407,6 +452,16 @@ class _AdminPlanoCasaScreenState extends State<AdminPlanoCasaScreen> {
                               '${c.confirmadoPara != null ? ' (confirmada)' : ''} · cliente ${c.cliente} · '
                               '${c.confirmados} confirmados, ${c.saltados} pulados${c.ativo ? '' : ' · DESLIGADO'}',
                             ),
+                            trailing: c.ativo
+                                ? IconButton(
+                                    key: Key('plano-casa-desligar-${c.id}'),
+                                    tooltip: 'Desligar este cabaz',
+                                    icon: const Icon(Icons.power_settings_new),
+                                    onPressed: _gravando
+                                        ? null
+                                        : () => _desligarCabaz(c),
+                                  )
+                                : null,
                           ),
                         ),
                     ],

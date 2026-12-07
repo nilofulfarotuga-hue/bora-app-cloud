@@ -8,7 +8,7 @@ confirmado vai para o carrinho pelo "Pedir de novo" de sempre e o cliente paga n
 
 | Ficheiro | md5 | sha256 |
 |---|---|---|
-| `supabase/migrations/PROPOSTA_20261206_nota90_b37_plano_casa.sql` | `1d4dbdd87c2a94a2d01646bc2891d0e2` | `1b8bd33a1cf6e71ea84199b52daa136c76febf2c8b488f428657dcf0c0f3458e` |
+| `supabase/migrations/PROPOSTA_20261206_nota90_b37_plano_casa.sql` | `ac5f5493665fbb8b09a4bf9d962ad140` | `e3535035ac90f86b00dd69ff2265a48fb28a4518841c355c67137c16aaf7fbe5` |
 
 - Aplicar com `apply_migration` (nome sugerido `nota90_b37_plano_casa`). Idempotente: aplicar duas vezes
   dá o mesmo (provado). Só `insert ... on conflict do nothing`, `create table/index if not exists`,
@@ -21,6 +21,14 @@ confirmado vai para o carrinho pelo "Pedir de novo" de sempre e o cliente paga n
   correm como dono) e `_plano_casa_int` só lê chaves `plano_casa_*` (qualquer outra devolve o recurso):
   um cliente com sessão já não consegue ler definições secretas de `platform_settings` por ela.
   O script de prova recusa a proposta se ela tiver a palavra DROP.
+- Revisão de 07/12 (2.ª, achados do revisor): o resumo de domingo nasce DESLIGADO (só quem o liga no
+  ecrã o recebe; criar um cabaz já não o liga); `plano_casa_cabaz_mudar_dia` e `plano_casa_cabaz_saltar`
+  recusam com o interruptor desligado (`desligar` continua a funcionar, também para o admin); o
+  calendário só mostra dias de plano de limpeza que o gerador vai mesmo criar (a partir de
+  `cleaning_plan_min_lead_hours`, 36 h, lido por `_cleaning_setting_int`, que já existe em produção) e
+  volta a mostrar os dias com visita desmarcada por mudança de horário/horas (o gerador refá-las); o
+  aviso da véspera diz "Amanhã é dia de encomendar o seu cabaz" (o dia escolhido não agenda a entrega:
+  confirmar leva ao checkout e o pedido segue logo).
 - Lê (não escreve) `orders` (só o pedido antigo do próprio cliente), `cleaning_bookings`,
   `cleaning_plans`, `farmacia_lembretes`, `restaurants`. Escreve só nas três tabelas novas.
 - Cria o trabalho pg_cron `plano-casa-tick` (`17 * * * *`), só se não existir. Com
@@ -31,7 +39,7 @@ confirmado vai para o carrinho pelo "Pedir de novo" de sempre e o cliente paga n
   `supabase/migrations/` e correr `get_advisors` (as três tabelas nascem com RLS ligada).
   O bloco de prova só LÊ um pedido entregue que já existe; escreve (e desfaz) uma linha em
   `cleaning_plans` (sem gatilhos), uma em `farmacia_lembretes` e o cabaz.
-- Prova local (Postgres 16 de deitar fora): `prova_local_saida.txt` — **65 verificações OK** (a base local reproduz o default ACL de produção; prova que o cliente leva `permission denied` em `_plano_casa_int` e que uma chave secreta devolve o recurso), bloco do
+- Prova local (Postgres 16 de deitar fora): `prova_local_saida.txt` — **74 verificações OK** (a base local reproduz o default ACL de produção; prova que o cliente leva `permission denied` em `_plano_casa_int` e que uma chave secreta devolve o recurso), bloco do
   cabeçalho = PASSA, aplicar 2 vezes igual, reverter limpo. Correr outra vez:
   `PGHOST=<socket> PGPORT=<porta> PGUSER=postgres ./02_correr_prova_local.sh`.
 

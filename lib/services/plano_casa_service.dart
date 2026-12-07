@@ -5,20 +5,38 @@
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../l10n/tr.dart';
 import '../models/plano_casa.dart';
 
-/// Erro com a frase do servidor ("Só pode confirmar na véspera…").
+/// Erro do servidor já em frase para o cliente.
 class PlanoCasaErro implements Exception {
   PlanoCasaErro(this.codigo, this.mensagem);
   final String codigo;
   final String mensagem;
 
-  /// "FORA_DE_TEMPO: Só pode confirmar…" → código + frase.
+  /// A frase da app para cada código do servidor: trata o cliente por tu e
+  /// passa por .tr (o servidor escreve em PT-PT formal e só em português).
+  /// Código desconhecido: null (fica a frase do servidor).
+  static String? fraseDoCodigo(String codigo) => switch (codigo) {
+        'SEM_SESSAO' => 'Tens de entrar na tua conta.'.tr,
+        'DESLIGADO' => 'A Casa no automático ainda não está disponível.'.tr,
+        'DIA_INVALIDO' => 'Escolhe um dia da semana.'.tr,
+        'NAO_ENCONTRADO' => 'Não encontrámos este cabaz ou pedido.'.tr,
+        'PEDIDO_INVALIDO' =>
+          'Só um pedido entregue de mercado, loja ou restaurante, com artigos, serve de cabaz.'
+              .tr,
+        'DEMASIADOS_CABAZES' => 'Já tens o máximo de cabazes ligados.'.tr,
+        'FORA_DE_TEMPO' => 'Só podes confirmar na véspera ou no próprio dia.'.tr,
+        _ => null,
+      };
+
+  /// "FORA_DE_TEMPO: Só pode confirmar…" → código + frase da app.
   static PlanoCasaErro deTexto(String texto) {
     final i = texto.indexOf(':');
     if (i > 0 && RegExp(r'^[A-Z_]+$').hasMatch(texto.substring(0, i).trim())) {
+      final codigo = texto.substring(0, i).trim();
       return PlanoCasaErro(
-          texto.substring(0, i).trim(), texto.substring(i + 1).trim());
+          codigo, fraseDoCodigo(codigo) ?? texto.substring(i + 1).trim());
     }
     return PlanoCasaErro('ERRO', texto);
   }

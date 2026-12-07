@@ -131,10 +131,20 @@ class _PlanoCasaScreenState extends State<PlanoCasaScreen> {
             children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(
-                    Spacing.lg, 0, Spacing.lg, Spacing.sm),
-                child: Text('Em que dia chega o cabaz?'.tr,
+                    Spacing.lg, 0, Spacing.lg, Spacing.xs),
+                child: Text('Em que dia queres encomendar o cabaz?'.tr,
                     style: const TextStyle(
                         fontSize: 16, fontWeight: FontWeight.w800)),
+              ),
+              // O dia não agenda a entrega: confirmar leva ao checkout de
+              // sempre e o pedido segue logo (revisão B37).
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                    Spacing.lg, 0, Spacing.lg, Spacing.sm),
+                child: Text(
+                    'Confirmas na véspera ou no próprio dia e o pedido segue logo para a loja.'
+                        .tr,
+                    style: const TextStyle(color: AppColors.textSecondary)),
               ),
               for (var d = 1; d <= 7; d++)
                 ListTile(
@@ -307,7 +317,7 @@ class _PlanoCasaScreenState extends State<PlanoCasaScreen> {
       if (e.tipo == TipoEventoCasa.cabaz && e.confirmado) 'Confirmado'.tr,
       if (e.tipo == TipoEventoCasa.cabaz && e.estado == 'por_confirmar')
         'Falta confirmar'.tr,
-      if (e.tipo == TipoEventoCasa.farmacia) 'Repetir o pedido'.tr,
+      if (e.tipo == TipoEventoCasa.farmacia) 'Hora de repetir o pedido'.tr,
     ];
     final cabaz =
         e.tipo == TipoEventoCasa.cabaz ? _store.cabaz(e.refId) : null;
@@ -350,6 +360,26 @@ class _PlanoCasaScreenState extends State<PlanoCasaScreen> {
                       child: Text('Saltar esta semana'.tr),
                     ),
                   ],
+                ),
+              ),
+            // Já confirmado, mas a compra pode não ter seguido (loja fechada,
+            // carrinho não substituído, saiu do checkout): volta ao carrinho.
+            // Confirmar outra vez no servidor não regista nada de novo.
+            if (cabaz != null &&
+                e.confirmado &&
+                e.precisaConfirmar &&
+                !_hoje.isBefore(e.data.subtract(const Duration(days: 1))))
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                    Spacing.lg, 0, Spacing.lg, Spacing.sm),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: OutlinedButton.icon(
+                    key: const Key('plano_casa_ir_carrinho'),
+                    onPressed: _store.ocupado ? null : () => _confirmar(cabaz),
+                    icon: const Icon(Icons.shopping_cart_outlined),
+                    label: Text('Ir ao carrinho'.tr),
+                  ),
                 ),
               ),
           ],

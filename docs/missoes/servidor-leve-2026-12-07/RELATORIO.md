@@ -39,6 +39,17 @@ Na app: `lib/services/definicoes_cache.dart` (novo) guarda cada chave de `get_se
 
 Robôs da VPS (só reporto, não mexi): duas máquinas em Python (`Python-urllib/3.12`) — a VPS Hostinger (Frankfurt, 187.124.1.156) e uma máquina NOS em Almada (89.180.57.105, provavelmente o PC). Cada uma, em 3 h: `motor_estado` ~1 060 (de 10 em 10 s), `porteiro_entrada` ~1 070 (só a VPS, de 10 em 10 s), `whatsapp_settings` ~820 (de 13 em 13 s), `whatsapp_saida` / `whatsapp_messages` / `whatsapp_tasks` ~530 cada (de 20 em 20 s). As duas máquinas fazem o mesmo trabalho em duplicado. Há também uma Edge Function (Deno) a ler `platform_settings` 690 vezes em 3 h (de 16 em 16 s).
 
+## Publicação (07/12, 09:50 UTC)
+
+Pedido #121 junto em `autonomous-night-2026-04-29` (commit `fee43591`) pelo `publicar-pedido.mjs`, com os 3 testes verdes (no head `47c3d2d6`: análise 0 erros, testes unitários verdes, varredura de ecrãs no simulador iPhone verde).
+- **Web:** publicada (Build & Deploy Web, Cloudflare, verde às 08:4x UTC).
+- **Android:** publicado no Play, testes fechados (alpha), versionCode 807 (autoteste dos 3 perfis no emulador verde; AAB enviado às 09:26 UTC).
+- **iPhone:** `build-ios` ainda a correr às 09:50 UTC; o resultado vê-se no run 47782339834.
+
+Correção à secção do Bloco 3: o primeiro CI apanhou um erro meu no `DefinicoesCache` (o `whenComplete` devolvia o próprio Future e a segunda leitura ficava pendurada; 7 testes com timeout). A sessão B corrigiu no `47c3d2d6` antes de publicar. Ver também `RELATORIO-sessao-b.md`: foi a sessão B que aplicou o Bloco 1 no servidor, e o meu `prova_rls_rollback.sql` **não se corre** (tranca as tabelas); usar `prova_bloco2_sem_trancas.sql`.
+
+Fica para a Claude.ai (por MCP): correr a prova do Bloco 2 sem trancas e só então aplicar a proposta; medir as escritas de `driver_locations` depois da app nova; escrever a linha no `e2e_log` (fluxo `servidor-leve-2026-12-07`).
+
 ## Regras cumpridas
 
 Não mexi em preços, comissões, tokens, Stripe, `dispatch_engine`, `pricing_service.dart` nem `finalizePurchase`. Nada do Bloco 2 foi aplicado em produção.

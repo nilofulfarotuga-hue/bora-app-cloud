@@ -203,6 +203,28 @@ DO $$ DECLARE id13 uuid; BEGIN
   RAISE NOTICE 'T11 ok: desligado recusa marcar; desmarcar continua possível';
 END $$;
 
+-- T12 · dia mais à frente (amanhã+7): a média usa as 4 últimas semanas COMPLETAS,
+-- não conta amanhã (futuro, 0 pedidos). Antes dava 0,8 às 20h; agora 1,0.
+SELECT set_config('prova.admin', '1', true);
+DO $$
+DECLARE c jsonb := admin_agenda_cobertura((SELECT amanha FROM t_dia) + 7);
+BEGIN
+  ASSERT (c->>'dia')::date = (SELECT amanha FROM t_dia) + 7, c->>'dia';
+  ASSERT (c->'por_hora'->20->>'procura_media')::numeric = 1.0, c->'por_hora'->20;
+  ASSERT (c->'por_hora'->13->>'procura_media')::numeric = 0.5, c->'por_hora'->13;
+  RAISE NOTICE 'T12 ok: amanhã+7 usa 4 semanas completas (20h=1,0 e 13h=0,5)';
+END $$;
+SELECT set_config('prova.admin', '', true);
+
+-- T13 · as auxiliares não são SECURITY DEFINER (não abrem drivers a quem as chame à mão)
 RESET ROLE;
+DO $$ BEGIN
+  ASSERT NOT EXISTS (SELECT 1 FROM pg_proc WHERE proname IN
+    ('_agenda_estafeta_aprovado', '_agenda_estafeta_ligado', '_agenda_estafeta_max_dias') AND prosecdef);
+  ASSERT (SELECT count(*) FROM pg_proc WHERE proname IN
+    ('_agenda_estafeta_aprovado', '_agenda_estafeta_ligado', '_agenda_estafeta_max_dias')) = 3;
+  RAISE NOTICE 'T13 ok: _agenda_estafeta_aprovado/_ligado/_max_dias sem SECURITY DEFINER';
+END $$;
+
 DO $$ BEGIN RAISE NOTICE 'PRONTO B27 (local): todas as afirmações passaram; tudo volta atrás com ROLLBACK'; END $$;
 ROLLBACK;

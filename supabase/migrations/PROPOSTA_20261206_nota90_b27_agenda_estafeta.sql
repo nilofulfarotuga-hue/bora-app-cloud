@@ -64,10 +64,13 @@ CREATE INDEX IF NOT EXISTS estafeta_agenda_user_idx ON public.estafeta_agenda (u
 ALTER TABLE public.estafeta_agenda ENABLE ROW LEVEL SECURITY;
 
 -- 3. Quem é estafeta ------------------------------------------------------------------
+-- As três auxiliares NÃO são SECURITY DEFINER: só são chamadas de dentro das funções
+-- públicas (essas sim DEFINER, correm como dono). Assim um cliente com sessão que as
+-- chame à mão não fica a saber se um uuid é estafeta aprovado (o RLS de drivers manda).
 CREATE OR REPLACE FUNCTION public._agenda_estafeta_aprovado(p_uid uuid)
 RETURNS boolean
 LANGUAGE sql
-STABLE SECURITY DEFINER
+STABLE
 SET search_path TO 'public', 'pg_temp'
 AS $$
   SELECT p_uid IS NOT NULL AND EXISTS (
@@ -82,7 +85,7 @@ $$;
 CREATE OR REPLACE FUNCTION public._agenda_estafeta_ligado()
 RETURNS boolean
 LANGUAGE sql
-STABLE SECURITY DEFINER
+STABLE
 SET search_path TO 'public', 'pg_temp'
 AS $$
   SELECT COALESCE((SELECT (value #>> '{}')::boolean FROM public.platform_settings
@@ -92,7 +95,7 @@ $$;
 CREATE OR REPLACE FUNCTION public._agenda_estafeta_max_dias()
 RETURNS integer
 LANGUAGE sql
-STABLE SECURITY DEFINER
+STABLE
 SET search_path TO 'public', 'pg_temp'
 AS $$
   SELECT LEAST(GREATEST(COALESCE((SELECT (value #>> '{}')::integer FROM public.platform_settings
@@ -293,8 +296,13 @@ AS $$
 DECLARE
   v_dia date := COALESCE(p_dia, (now() AT TIME ZONE 'Europe/Lisbon')::date + 1);
   v_dow integer := EXTRACT(isodow FROM v_dia)::int;
-  v_inicio_4s timestamptz := ((v_dia - 28)::timestamp) AT TIME ZONE 'Europe/Lisbon';
-  v_fim_4s    timestamptz := (v_dia::timestamp) AT TIME ZONE 'Europe/Lisbon';
+  -- Base: as 4 últimas ocorrências COMPLETAS do mesmo dia da semana, antes de hoje
+  -- (Lisboa). Para amanhã é igual a v_dia-28..v_dia; para dias mais à frente não
+  -- conta hoje (incompleto) nem dias futuros (0 pedidos), que baixavam a média.
+  v_ref date := LEAST(v_dia, (now() AT TIME ZONE 'Europe/Lisbon')::date);
+  v_ultimo date := v_ref - (((EXTRACT(isodow FROM v_ref)::int - v_dow + 6) % 7) + 1);
+  v_inicio_4s timestamptz := ((v_ultimo - 21)::timestamp) AT TIME ZONE 'Europe/Lisbon';
+  v_fim_4s    timestamptz := ((v_ultimo + 1)::timestamp) AT TIME ZONE 'Europe/Lisbon';
 BEGIN
   IF NOT public.is_admin() THEN
     RAISE EXCEPTION 'forbidden' USING ERRCODE = '42501';

@@ -1,6 +1,6 @@
 == impressão digital da PROPOSTA (sha256 e md5)
-aa4c4c516be0495f1a05e29f501e135209054b19a2b5a827202e266caabeba7e  supabase/migrations/PROPOSTA_20261206_nota90_b27_agenda_estafeta.sql
-8db92a9910c81d561a0f2ed29302fd51  supabase/migrations/PROPOSTA_20261206_nota90_b27_agenda_estafeta.sql
+1cf5980b0d180824092d6db8076b74640a004fdfb36377bddfb76048e79455f1  supabase/migrations/PROPOSTA_20261206_nota90_b27_agenda_estafeta.sql
+fb57a210e9ebadf8b3657d51fa53eabc  supabase/migrations/PROPOSTA_20261206_nota90_b27_agenda_estafeta.sql
 == DROP/REVOKE na PROPOSTA (tem de ser 0)
 0
 NOTICE:  database "prova_b27" does not exist, skipping
@@ -23,10 +23,12 @@ NOTICE:  T7 ok: Bruno marca 13–14 e só vê a dele
 NOTICE:  T7 ok: Bruno não cancela a marcação da Ana
 NOTICE:  T8 ok: estafeta não abre o painel (forbidden)
 NOTICE:  T8 ok: cobertura de amanhã: 12h=1, 13h=2, 14h=1, 16h=1, 17h=0; procura 20h=1,0 e 13h=0,5; buraco às 20h
-NOTICE:  T8 cobertura (resumo): {"dia": "2026-12-07", "buracos": [20], "estafetas": 2, "marcacoes": [{"id": "7ee43939-4708-4b4d-bb83-3e7100d297c3", "estafeta": "Ana Teste", "hora_fim": 1, "marcado_em": "06/12 21:47", "hora_inicio": 0}, {"id": "92cfdeed-5d16-4282-9a11-63917c73efa2", "estafeta": "Ana Teste", "hora_fim": 2, "marcado_em": "06/12 21:47", "hora_inicio": 1}, {"id": "f9a067d2-c9c4-4d49-a030-71d2d5ea3866", "estafeta": "Ana Teste", "hora_fim": 15, "marcado_em": "06/12 21:47", "hora_inicio": 12}, {"id": "54ae14e3-47f1-479a-a852-590c66fe94b3", "estafeta": "Bruno Teste", "hora_fim": 14, "marcado_em": "06/12 21:47", "hora_inicio": 13}, {"id": "0c4c452b-6b47-41f6-af62-74d9b811fe38", "estafeta": "Ana Teste", "hora_fim": 17, "marcado_em": "06/12 21:47", "hora_inicio": 15}]}
+NOTICE:  T8 cobertura (resumo): {"dia": "2026-12-08", "buracos": [20], "estafetas": 2, "marcacoes": [{"id": "af07fe4e-102f-4dc2-a730-f1efbb069ac7", "estafeta": "Ana Teste", "hora_fim": 1, "marcado_em": "07/12 01:27", "hora_inicio": 0}, {"id": "6f5c8c90-997f-44b7-80d9-7e24563c25b6", "estafeta": "Ana Teste", "hora_fim": 2, "marcado_em": "07/12 01:27", "hora_inicio": 1}, {"id": "ff0ff5f6-6ac1-41b6-98c2-70ae60a932af", "estafeta": "Ana Teste", "hora_fim": 15, "marcado_em": "07/12 01:27", "hora_inicio": 12}, {"id": "5eafe374-ce47-4611-b48a-7def6a7a7612", "estafeta": "Bruno Teste", "hora_fim": 14, "marcado_em": "07/12 01:27", "hora_inicio": 13}, {"id": "03b479b2-acea-4a4a-85dc-ce36265be5eb", "estafeta": "Ana Teste", "hora_fim": 17, "marcado_em": "07/12 01:27", "hora_inicio": 15}]}
 NOTICE:  T9 ok: cancelar tira da cobertura; cancelar 2 vezes = nao_encontrado
 NOTICE:  T10 ok: melhores horas: 20h com 4 pedidos e 4,30 EUR de ganho médio; zona 1 perto de Tasca do Teste
-NOTICE:  T10 resposta: {"ok": true, "dias": 30, "horas": [{"hora": 13, "pedidos": 2, "dia_semana": 1, "ganho_medio": 5.00}, {"hora": 20, "pedidos": 4, "dia_semana": 1, "ganho_medio": 4.30}], "zonas": [{"lat": 40.53824999999999, "lng": -7.27175, "pedidos": 4, "perto_de": "Tasca do Teste"}, {"lat": 40.52924999999999, "lng": -7.25995, "pedidos": 2, "perto_de": "Pizzaria Teste"}]}
+NOTICE:  T10 resposta: {"ok": true, "dias": 30, "horas": [{"hora": 13, "pedidos": 2, "dia_semana": 2, "ganho_medio": 5.00}, {"hora": 20, "pedidos": 4, "dia_semana": 2, "ganho_medio": 4.30}], "zonas": [{"lat": 40.53824999999999, "lng": -7.27175, "pedidos": 4, "perto_de": "Tasca do Teste"}, {"lat": 40.52924999999999, "lng": -7.25995, "pedidos": 2, "perto_de": "Pizzaria Teste"}]}
 NOTICE:  T11 ok: desligado recusa marcar; desmarcar continua possível
+NOTICE:  T12 ok: amanhã+7 usa 4 semanas completas (20h=1,0 e 13h=0,5)
+NOTICE:  T13 ok: _agenda_estafeta_aprovado/_ligado/_max_dias sem SECURITY DEFINER
 NOTICE:  PRONTO B27 (local): todas as afirmações passaram; tudo volta atrás com ROLLBACK
 == depois do ROLLBACK: marcações na tabela = 0 · interruptor = false

@@ -77,6 +77,8 @@ class _AgendaEstafetaScreenState extends State<AgendaEstafetaScreen> {
   MelhoresHoras? _melhores;
   String? _erro;
   bool _aGravar = false;
+  final Set<String> _aDesmarcar = <String>{};
+  bool _mapaLigado = InterruptoresApp.instance.ligadoAgora(InterruptoresApp.mapaProcuraEstafeta);
 
   DateTime? _dia;
   int _inicio = 12;
@@ -87,6 +89,9 @@ class _AgendaEstafetaScreenState extends State<AgendaEstafetaScreen> {
   void initState() {
     super.initState();
     _carregar();
+    InterruptoresApp.instance.ligado(InterruptoresApp.mapaProcuraEstafeta).then((v) {
+      if (mounted && v != _mapaLigado) setState(() => _mapaLigado = v);
+    });
   }
 
   Future<void> _carregar() async {
@@ -144,6 +149,9 @@ class _AgendaEstafetaScreenState extends State<AgendaEstafetaScreen> {
   }
 
   Future<void> _cancelar(MarcacaoAgenda m) async {
+    // Segundo toque enquanto o primeiro ainda corre: ignora (o servidor diria
+    // nao_encontrado e o estafeta via "Não foi possível" depois de "Desmarcado.").
+    if (!_aDesmarcar.add(m.id)) return;
     String? erro;
     try {
       erro = await _service.cancelar(m.id);
@@ -152,11 +160,13 @@ class _AgendaEstafetaScreenState extends State<AgendaEstafetaScreen> {
     }
     if (!mounted) return;
     if (erro != null) {
+      _aDesmarcar.remove(m.id);
       _aviso('Não foi possível desmarcar. Tenta outra vez.'.tr);
       return;
     }
     _aviso('Desmarcado.'.tr);
     await _carregar();
+    _aDesmarcar.remove(m.id);
   }
 
   @override
@@ -452,14 +462,16 @@ class _AgendaEstafetaScreenState extends State<AgendaEstafetaScreen> {
             subtitle: Text('{0} pedidos'.trArgs([m.zonas[i].pedidos]),
                 style: const TextStyle(fontSize: 15)),
           ),
-        const SizedBox(height: 8),
-        OutlinedButton.icon(
-          key: const Key('melhores_ver_mapa'),
-          onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
-              builder: (_) => const MapaProcuraEstafetaScreen())),
-          icon: const Icon(Icons.map_outlined),
-          label: Text('Ver no mapa de procura'.tr, style: const TextStyle(fontSize: 16)),
-        ),
+        if (_mapaLigado) ...[
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            key: const Key('melhores_ver_mapa'),
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => const MapaProcuraEstafetaScreen())),
+            icon: const Icon(Icons.map_outlined),
+            label: Text('Ver no mapa de procura'.tr, style: const TextStyle(fontSize: 16)),
+          ),
+        ],
         const SizedBox(height: 12),
         Text(
           'Pedidos de loja dos últimos {0} dias. A zona é a da loja onde se recolhe, nunca a casa do cliente.'.trArgs([m.dias]),

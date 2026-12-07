@@ -18,9 +18,9 @@ semanas), as horas com procura e ninguém marcado (a vermelho), a lista das marc
 nome, setas para mudar de dia, interruptor, "dias à frente" (1 a 14) e exportar CSV.
 
 ## Ficheiro a aplicar
-`supabase/migrations/PROPOSTA_20261206_nota90_b27_agenda_estafeta.sql` (380 linhas)
-- sha256 `aa4c4c516be0495f1a05e29f501e135209054b19a2b5a827202e266caabeba7e`
-- md5 `8db92a9910c81d561a0f2ed29302fd51`
+`supabase/migrations/PROPOSTA_20261206_nota90_b27_agenda_estafeta.sql` (388 linhas)
+- sha256 `1cf5980b0d180824092d6db8076b74640a004fdfb36377bddfb76048e79455f1`
+- md5 `fb57a210e9ebadf8b3657d51fa53eabc`
 
 Uma só parte (não precisa de ser cortada: não toca em nenhum objeto que já exista em produção;
 os nomes novos foram confirmados livres por SELECT a 06/12).
@@ -45,6 +45,11 @@ os nomes novos foram confirmados livres por SELECT a 06/12).
   13h=0,5, buraco às 20h** (pedido de teste e cancelado não contam); T9 desmarcar tira da
   cobertura; T10 melhores horas: 20h com 4 pedidos e 4,30 € de ganho médio, zona 1 perto de
   "Tasca do Teste"; T11 desligado recusa marcar e deixa desmarcar.
+  T12 (revisão 07/12): para um dia mais à frente (amanhã+7) a procura média usa as 4
+  últimas semanas COMPLETAS antes de hoje (20h=1,0; antes dava 0,8 por contar amanhã, que
+  ainda não tem pedidos). T13: as auxiliares `_agenda_estafeta_aprovado/_ligado/_max_dias`
+  já não são SECURITY DEFINER (um cliente com sessão não consegue saber se um uuid é
+  estafeta aprovado); as funções públicas continuam DEFINER e chamam-nas como dono.
 - Leitura real da produção (só SELECT, mesma conta da função, 06/12 ~21:50): as melhores horas
   de segunda (amanhã) nos últimos 30 dias são 14h e 16h (2 pedidos cada, 4,04 € e 4,85 € de
   ganho médio).

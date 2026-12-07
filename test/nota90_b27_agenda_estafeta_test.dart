@@ -3,6 +3,7 @@
 // devolveram na prova SQL local (docs/propostas/nota-90-2026-12-05/b27/saida_prova.txt, T8 e
 // T10). As regras do servidor (sobreposição, dias, RLS, interruptor, auditoria) estão provadas
 // lá; aqui prova-se que a app e o painel mostram certo o que o servidor devolve.
+import 'dart:async';
 import 'dart:io';
 
 import 'package:bora_app/l10n/bora_lang.dart';
@@ -45,6 +46,9 @@ class _FakeAgenda extends AgendaEstafetaService {
   final marcados = <(DateTime, int, int)>[];
   final cancelados = <String>[];
 
+  /// Se não for null, cancelar() só responde quando este Completer acabar.
+  Completer<void>? travarCancelar;
+
   @override
   Future<AgendaEstafeta> minha() async => AgendaEstafeta.fromJson(agenda);
 
@@ -64,6 +68,9 @@ class _FakeAgenda extends AgendaEstafetaService {
   @override
   Future<String?> cancelar(String id) async {
     cancelados.add(id);
+    if (travarCancelar != null) await travarCancelar!.future;
+    // Como o servidor: a segunda vez sobre a mesma marcação já não a encontra.
+    if (cancelados.where((c) => c == id).length > 1) return 'nao_encontrado';
     agenda = _agenda();
     return null;
   }
@@ -159,6 +166,36 @@ void main() {
       await t.pumpAndSettle();
       expect(s.cancelados, ['m1']);
       expect(find.text('Ainda não marcaste nada.'), findsOneWidget);
+    });
+
+    testWidgets('dois toques seguidos em desmarcar: um só pedido, sem aviso de erro', (t) async {
+      final s = _FakeAgenda(agenda: _agenda(marcacoes: const [
+        {'id': 'm1', 'dia': '2026-12-07', 'hora_inicio': 12, 'hora_fim': 15},
+      ]))
+        ..travarCancelar = Completer<void>();
+      await _abrir(t, s);
+      await t.tap(find.byKey(const Key('agenda_desmarcar_m1')));
+      await t.pump();
+      await t.tap(find.byKey(const Key('agenda_desmarcar_m1')));
+      await t.pump();
+      s.travarCancelar!.complete();
+      await t.pumpAndSettle();
+      expect(s.cancelados, ['m1']);
+      expect(find.text('Desmarcado.'), findsOneWidget);
+      expect(find.text('Não foi possível desmarcar. Tenta outra vez.'), findsNothing);
+      expect(find.text('Ainda não marcaste nada.'), findsOneWidget);
+    });
+
+    testWidgets('"Ver no mapa de procura" segue o interruptor do mapa', (t) async {
+      addTearDown(() => InterruptoresApp.instance.definirParaTeste(const {}));
+      InterruptoresApp.instance.definirParaTeste({InterruptoresApp.mapaProcuraEstafeta: false});
+      await _abrir(t, _FakeAgenda(agenda: _agenda()), separador: 1);
+      expect(find.byKey(const Key('melhores_grafico')), findsOneWidget);
+      expect(find.byKey(const Key('melhores_ver_mapa')), findsNothing);
+      InterruptoresApp.instance.definirParaTeste({InterruptoresApp.mapaProcuraEstafeta: true});
+      await t.pumpWidget(const SizedBox());
+      await _abrir(t, _FakeAgenda(agenda: _agenda()), separador: 1);
+      expect(find.byKey(const Key('melhores_ver_mapa')), findsOneWidget);
     });
 
     testWidgets('bloco sobreposto nem chega ao servidor', (t) async {
@@ -290,6 +327,32 @@ void main() {
       await t.tap(find.byKey(const Key('admin_agenda_dia_depois')));
       await t.pumpAndSettle();
       expect(pedidos.last, DateTime(2026, 12, 8));
+    });
+
+    testWidgets('"Amanhã" vem do dia que o servidor devolve (Lisboa), não do relógio do aparelho', (t) async {
+      await t.binding.setSurfaceSize(const Size(500, 2400));
+      addTearDown(() => t.binding.setSurfaceSize(null));
+      final pedidos = <DateTime?>[];
+      // Aparelho fora de Portugal já no dia 07; em Lisboa ainda é 06, amanhã = 07.
+      await t.pumpWidget(MaterialApp(
+        home: AdminAgendaEstafetasScreen(
+          hoje: DateTime(2026, 12, 7),
+          ler: (dia) async {
+            pedidos.add(dia);
+            final c = cobertura();
+            if (dia != null) c['dia'] = '${dia.year}-${'${dia.month}'.padLeft(2, '0')}-${'${dia.day}'.padLeft(2, '0')}';
+            return c;
+          },
+          configurar: ({bool? ligado, int? maxDias}) async => {'ok': true},
+        ),
+      ));
+      await t.pumpAndSettle();
+      expect(pedidos.single, isNull);
+      expect(find.text('Amanhã · segunda, 07/12'), findsOneWidget);
+      await t.tap(find.byKey(const Key('admin_agenda_dia_depois')));
+      await t.pumpAndSettle();
+      expect(pedidos.last, DateTime(2026, 12, 8));
+      expect(t.widget<Text>(find.byKey(const Key('admin_agenda_dia'))).data, 'terça, 08/12');
     });
 
     test('CSV com as horas e as marcações', () {

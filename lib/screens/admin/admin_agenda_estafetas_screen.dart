@@ -62,6 +62,7 @@ class _AdminAgendaEstafetasScreenState extends State<AdminAgendaEstafetasScreen>
   bool _carregando = true;
   String? _erro;
   DateTime? _dia; // null = amanhã (decide o servidor, em hora de Lisboa)
+  DateTime? _amanhaLisboa; // o "amanhã" que o servidor devolveu (hora de Lisboa)
   Map<String, dynamic> _r = const {};
 
   @override
@@ -82,10 +83,14 @@ class _AdminAgendaEstafetasScreenState extends State<AdminAgendaEstafetasScreen>
       _erro = null;
     });
     try {
-      final r = await (widget.ler ?? _lerServidor)(_dia);
+      final pedido = _dia;
+      final r = await (widget.ler ?? _lerServidor)(pedido);
       if (!mounted) return;
       setState(() {
         _r = r is Map ? Map<String, dynamic>.from(r) : const {};
+        // Sem dia pedido, o servidor responde com AMANHÃ em hora de Lisboa: é essa
+        // a referência do rótulo "Amanhã", não o relógio do aparelho.
+        if (pedido == null) _amanhaLisboa = DateTime.tryParse('${_r['dia'] ?? ''}') ?? _amanhaLisboa;
         _carregando = false;
       });
     } catch (e) {
@@ -181,7 +186,8 @@ class _AdminAgendaEstafetasScreenState extends State<AdminAgendaEstafetasScreen>
     final marc = _lista('marcacoes');
     final dia = _diaMostrado;
     final hoje = widget.hoje ?? DateTime.now();
-    final eAmanha = dia.difference(DateTime(hoje.year, hoje.month, hoje.day)).inDays == 1;
+    final amanha = _amanhaLisboa ?? DateTime(hoje.year, hoje.month, hoje.day + 1);
+    final eAmanha = dia.year == amanha.year && dia.month == amanha.month && dia.day == amanha.day;
     final maxEst = porHora.fold<num>(1, (a, x) => (x['estafetas'] is num && x['estafetas'] > a) ? x['estafetas'] as num : a);
     final maxProc = porHora.fold<num>(1, (a, x) => (x['procura_media'] is num && x['procura_media'] > a) ? x['procura_media'] as num : a);
     return Scaffold(

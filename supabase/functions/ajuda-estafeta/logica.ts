@@ -72,6 +72,27 @@ const ROTULOS_CONTEXTO: Record<string, string> = {
   favor: 'favor pedido',
 };
 
+/** Campos de texto livre escritos pelo cliente: passam por limparDadosPessoais. */
+const CAMPOS_TEXTO_LIVRE = new Set(['notas_do_cliente', 'favor']);
+
+/**
+ * Tira do texto livre do cliente o que o identifica antes de ir ao Claude: telefones
+ * (9 ou mais algarismos, com ou sem +351 e espaços), emails, a rua com o número da porta
+ * e os códigos postais. Fica o resto da nota (ex.: «Tocar no 2.º esquerdo»).
+ */
+export function limparDadosPessoais(texto: string): string {
+  return texto
+    .replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, '[email]')
+    .replace(/\+?\d(?:[\s.-]?\d){8,}/g, '[telefone]')
+    .replace(/\b\d{4}-\d{3}\b/g, '[código postal]')
+    .replace(
+      /\b(rua|r\.|avenida|av\.?|travessa|tv\.|largo|pra[çc]a|estrada|rotunda|beco|cal[çc]ada|alameda|urbaniza[çc][ãa]o|bairro|quinta)\s[^,;\n]*/gi,
+      '[morada]',
+    )
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 /** O pedido em curso em texto (só os campos conhecidos; o id não vai). */
 export function textoDoContexto(ctx: unknown): string {
   // deno-lint-ignore no-explicit-any
@@ -83,7 +104,9 @@ export function textoDoContexto(ctx: unknown): string {
   for (const [chave, rotulo] of Object.entries(ROTULOS_CONTEXTO)) {
     const v = c.pedido[chave];
     if (v === undefined || v === null || v === '') continue;
-    const valor = typeof v === 'boolean' ? (v ? 'sim' : 'não') : String(v);
+    const bruto = typeof v === 'boolean' ? (v ? 'sim' : 'não') : String(v);
+    const valor = CAMPOS_TEXTO_LIVRE.has(chave) ? limparDadosPessoais(bruto) : bruto;
+    if (!valor) continue;
     linhas.push(`- ${rotulo}: ${valor}`);
   }
   return `PEDIDO EM CURSO:\n${linhas.join('\n')}`;

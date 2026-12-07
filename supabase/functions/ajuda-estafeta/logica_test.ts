@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import {
   lerRespostaClaude,
+  limparDadosPessoais,
   limparPergunta,
   mensagensParaClaude,
   respostaSemClaude,
@@ -75,6 +76,23 @@ teste('o pedido em texto leva o que interessa e nada do cliente', () => {
   assert.match(t, /dinheiro a receber do cliente \(€\): 18\.4/);
   assert.doesNotMatch(t, /ped-interno-1|Nome Secreto|\+351900000000/);
   assert.match(textoDoContexto(null), /nenhum/);
+});
+
+teste('notas do cliente e favor vão ao Claude sem telefone, email nem rua', () => {
+  const t = textoDoContexto({
+    tem_pedido: true,
+    pedido: {
+      notas_do_cliente: 'Tocar no 2.º esquerdo, ligar 912 345 678 ou ana@mail.pt',
+      favor: 'Levantar encomenda na Rua Direita 12, 6300-123 Guarda; liga +351912345678',
+    },
+  });
+  assert.match(t, /notas do cliente: Tocar no 2\.º esquerdo/);
+  assert.match(t, /\[telefone\]/);
+  assert.doesNotMatch(t, /912 345 678|912345678|ana@mail\.pt|Rua Direita|6300-123/);
+  assert.equal(limparDadosPessoais('Deixar à porta'), 'Deixar à porta');
+  assert.equal(limparDadosPessoais('Av. da Liberdade 5'), '[morada]');
+  // Nota que só tinha um telefone não fica a meio: sai «[telefone]», não texto do cliente.
+  assert.equal(limparDadosPessoais('917000000'), '[telefone]');
 });
 
 teste('a conversa para o Claude acaba sempre no estafeta', () => {

@@ -19,7 +19,9 @@ uma reclamação para a equipa e oferece o chat do suporte já com a pergunta es
 - Ração por pessoa: `ajuda_ia_estafeta_max_dia` perguntas nas últimas 24 h (40; 1–200 no painel).
 - O pedido em curso vai ao Claude SEM nome, telefone nem morada do cliente
   (`ajuda_estafeta_contexto`: estado, loja, pagamento, dinheiro a receber, «Deixar à porta»,
-  apartamento, sacos, +18, compra já paga, notas do cliente, favor).
+  apartamento, sacos, +18, compra já paga, notas do cliente, favor). As notas do cliente e o
+  favor são texto livre: antes de irem ao Claude, `limparDadosPessoais` (logica.ts) apaga
+  telefones, emails, códigos postais e a rua com o número da porta («Tocar no 2.º esquerdo» fica).
 - App em inglês (B24): a app manda `lingua: 'en'` e o Claude responde em inglês.
 
 ## As regras (14, editáveis no painel)

@@ -212,7 +212,8 @@ class _AdminAjudaEstafetaScreenState extends State<AdminAjudaEstafetaScreen> {
                           child: Text(
                             'O entregador pergunta por texto ou voz ("onde deixo o saco?", "o cliente não atende") '
                             'e o robô responde com as regras abaixo e o pedido em curso dele (sem nome, telefone nem '
-                            'endereço do cliente). Robô: só Claude Haiku, custo em ia_gastos (robô edge-ajuda-estafeta). '
+                            'endereço do cliente; nas notas do cliente e no favor, telefones, e-mails, ruas e códigos postais '
+                            'são apagados antes de ir ao robô). Robô: só Claude Haiku, custo em ia_gastos (robô edge-ajuda-estafeta). '
                             'Sem Claude, responde a regra que bate pelas palavras-chave. "Falar com uma pessoa" abre uma '
                             'reclamação para a equipe (Suporte > Reclamações). Não mexe em dinheiro nem no despacho.',
                           ),

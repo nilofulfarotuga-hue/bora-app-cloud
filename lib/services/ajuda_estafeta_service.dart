@@ -101,7 +101,8 @@ class AjudaEstafetaService {
         'p_util': util,
       }).timeout(const Duration(seconds: 10));
 
-  /// Faz a pergunta. Nunca lança: sem rede devolve `motivo: 'sem_rede'`.
+  /// Faz a pergunta. Nunca lança: sem rede devolve `motivo: 'sem_rede'`; uma
+  /// recusa do servidor devolve o motivo dele (ex.: 'nao_e_estafeta').
   Future<AjudaResposta> perguntar(String pergunta, {String? orderId}) async {
     final p = pergunta.trim();
     if (p.length < 2) {
@@ -109,6 +110,16 @@ class AjudaEstafetaService {
     }
     try {
       return AjudaResposta.deJson(await _perguntar(p, orderId));
+    } on FunctionException catch (e) {
+      // A Edge Function responde 401/403/400 com corpo ({error: 'nao_e_estafeta'},
+      // {error: 'sem_sessao'}, ...): o functions.invoke lança, mas o motivo vem
+      // em e.details. Só é 'sem_rede' quando não há resposta nenhuma.
+      debugPrint('[AjudaEstafeta] servidor ${e.status}: ${e.details}');
+      final d = e.details;
+      if (d is Map && (d['error'] ?? d['reason']) != null) {
+        return AjudaResposta.deJson(d);
+      }
+      return const AjudaResposta(ok: false, motivo: 'erro');
     } catch (e) {
       debugPrint('[AjudaEstafeta] perguntar falhou: $e');
       return const AjudaResposta(ok: false, motivo: 'sem_rede');

@@ -12,6 +12,8 @@
 //  - as perguntas reais da prova em Postgres caíram todas na regra certa.
 import 'dart:io';
 
+import 'package:bora_app/l10n/bora_lang.dart';
+import 'package:bora_app/l10n/tr.dart';
 import 'package:bora_app/screens/admin/admin_ajuda_estafeta_screen.dart';
 import 'package:bora_app/screens/admin/admin_menu_registry.dart';
 import 'package:bora_app/screens/driver/ajuda_estafeta_screen.dart';
@@ -20,6 +22,7 @@ import 'package:bora_app/services/interruptores_app.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show FunctionException;
 
 const _proposta = 'supabase/migrations/PROPOSTA_20261206_nota90_b28_ajuda_ia_estafeta.sql';
 const _edge = 'supabase/functions/ajuda-estafeta/index.ts';
@@ -39,10 +42,12 @@ class _Fake {
     'motor': 'claude',
   };
   bool rebentar = false;
+  Object? lancar;
 
   AjudaEstafetaService get service => AjudaEstafetaService(
         perguntar: (p, o) async {
           perguntas.add((p, o));
+          if (lancar != null) throw lancar!;
           if (rebentar) throw Exception('sem rede');
           return resposta;
         },
@@ -90,6 +95,18 @@ void main() {
       expect(r.motivo, 'sem_rede');
       expect(f.perguntas.single, ('o cliente não atende', 'p1'));
     });
+    test('recusa do servidor (401/403/400) traz o motivo dele, não "sem_rede"', () async {
+      final f = _Fake()
+        ..lancar = const FunctionException(
+            status: 403, details: {'ok': false, 'error': 'nao_e_estafeta'});
+      final r = await f.service.perguntar('onde deixo o saco?');
+      expect(r.ok, isFalse);
+      expect(r.motivo, 'nao_e_estafeta');
+      f.lancar = const FunctionException(status: 401, details: {'ok': false, 'error': 'sem_sessao'});
+      expect((await f.service.perguntar('onde deixo o saco?')).motivo, 'sem_sessao');
+      f.lancar = const FunctionException(status: 500, details: 'Internal Server Error');
+      expect((await f.service.perguntar('onde deixo o saco?')).motivo, 'erro');
+    });
     test('passar a pessoa devolve a reclamação; avaliar devolve ok', () async {
       final f = _Fake();
       expect(await f.service.passarHumano('c-1', detalhe: 'x'), 'q-9');
@@ -134,6 +151,32 @@ void main() {
       await t.tap(find.descendant(of: find.byKey(const Key('ajuda_passou_c-1')), matching: find.text('Abrir chat')));
       await t.pumpAndSettle();
       expect(suporteCom, 'ped-1|O cliente não atende');
+    });
+
+    testWidgets('estafeta não aprovado vê o aviso certo, não "Sem ligação"', (t) async {
+      final f = _Fake()
+        ..lancar = const FunctionException(
+            status: 403, details: {'ok': false, 'error': 'nao_e_estafeta'});
+      await t.pumpWidget(_app(AjudaEstafetaScreen(service: f.service)));
+      await t.tap(find.text('Onde deixo o saco?'));
+      await t.pumpAndSettle();
+      expect(find.text('A ajuda é só para estafetas aprovados.'), findsOneWidget);
+      expect(find.textContaining('Sem ligação'), findsNothing);
+    });
+
+    testWidgets('app em inglês: a sugestão mostra-se em inglês e vai ao servidor em português', (t) async {
+      final antes = BoraLang.notifier.value;
+      BoraLang.notifier.value = AppLang.en;
+      addTearDown(() => BoraLang.notifier.value = antes);
+      final f = _Fake();
+      await t.pumpWidget(_app(AjudaEstafetaScreen(orderId: 'ped-1', service: f.service)));
+      final emIngles = 'O cliente não atende'.tr;
+      expect(emIngles, isNot('O cliente não atende'));
+      await t.tap(find.text(emIngles));
+      await t.pumpAndSettle();
+      expect(f.perguntas.single, ('O cliente não atende', 'ped-1'));
+      // O balão do estafeta continua na língua da app.
+      expect(find.text(emIngles), findsOneWidget);
     });
 
     testWidgets('pergunta escrita; sem passar a pessoa o botão é contornado', (t) async {
@@ -324,6 +367,15 @@ void main() {
       }
     });
 
+    test('notas do cliente e favor (texto livre) passam por limparDadosPessoais antes do Claude', () {
+      final logica = File(_logica).readAsStringSync();
+      expect(logica, contains("const CAMPOS_TEXTO_LIVRE = new Set(['notas_do_cliente', 'favor'])"));
+      expect(logica, contains('CAMPOS_TEXTO_LIVRE.has(chave) ? limparDadosPessoais(bruto) : bruto'));
+      expect(logica, contains("'[telefone]'"));
+      expect(logica, contains("'[email]'"));
+      expect(logica, contains("'[morada]'"));
+    });
+
     test('Edge Function: só Claude Haiku pelo porteiro, sem motores grátis', () {
       final ts = File(_edge).readAsStringSync();
       final logica = File(_logica).readAsStringSync();
@@ -347,6 +399,21 @@ void main() {
       expect(saida, contains('conversas=0 reclamacoes=0 interruptor=false regras=14'));
       // A impressão digital da prova é a do ficheiro que está no repo.
       expect(saida, contains(RegExp(r'[0-9a-f]{64}  supabase/migrations/PROPOSTA_20261206_nota90_b28_ajuda_ia_estafeta\.sql')));
+      // E é a mesma que o RESUMO e o COMO-APLICAR mandam conferir antes de aplicar.
+      final sha = RegExp(r'([0-9a-f]{64})  supabase/migrations/PROPOSTA_20261206_nota90_b28')
+          .firstMatch(saida)!
+          .group(1)!;
+      final md5 = RegExp(r'\n([0-9a-f]{32})  supabase/migrations/PROPOSTA_20261206_nota90_b28')
+          .firstMatch(saida)!
+          .group(1)!;
+      for (final doc in [
+        'docs/propostas/nota-90-2026-12-05/b28/RESUMO.md',
+        'docs/propostas/nota-90-2026-12-05/b28/COMO-APLICAR.md',
+      ]) {
+        final t = File(doc).readAsStringSync();
+        expect(t, contains(sha), reason: doc);
+        expect(t, contains(md5), reason: doc);
+      }
     });
   });
 }

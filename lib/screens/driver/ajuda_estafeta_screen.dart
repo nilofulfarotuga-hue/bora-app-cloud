@@ -112,7 +112,10 @@ class _AjudaEstafetaScreenState extends State<AjudaEstafetaScreen> {
     }
   }
 
-  Future<void> _perguntar([String? texto]) async {
+  /// [paraServidor]: o texto que vai ao servidor quando é diferente do que se
+  /// mostra (as sugestões vão sempre em português, porque as palavras-chave das
+  /// regras escritas estão em português; a app em inglês mostra-as traduzidas).
+  Future<void> _perguntar([String? texto, String? paraServidor]) async {
     final pergunta = (texto ?? _campo.text).trim();
     if (pergunta.length < 2 || _aPerguntar) return;
     if (_aOuvir) await _pararVoz();
@@ -122,7 +125,8 @@ class _AjudaEstafetaScreenState extends State<AjudaEstafetaScreen> {
       _campo.clear();
     });
     _descer();
-    final r = await _service.perguntar(pergunta, orderId: widget.orderId);
+    final r = await _service.perguntar(paraServidor ?? pergunta,
+        orderId: widget.orderId);
     if (!mounted) return;
     setState(() {
       _aPerguntar = false;
@@ -383,7 +387,7 @@ class _AjudaEstafetaScreenState extends State<AjudaEstafetaScreen> {
                           ActionChip(
                             key: Key('ajuda_sugestao_$s'),
                             label: Text(s.tr),
-                            onPressed: () => _perguntar(s.tr),
+                            onPressed: () => _perguntar(s.tr, s),
                           ),
                       ],
                     ),

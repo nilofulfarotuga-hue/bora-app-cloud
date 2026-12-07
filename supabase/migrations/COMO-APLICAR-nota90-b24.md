@@ -14,11 +14,13 @@ Só acrescenta:
 Aplicar com `apply_migration` (nome `nota90_b24_estafeta_ingles`). Depois copiar o ficheiro para
 `supabase/migrations/<timestamp de produção>_nota90_b24_estafeta_ingles.sql`.
 
-## Parte 2 (opcional) — `PROPOSTA_20261206_nota90_b24_estafeta_ingles_parte2_permissoes.sql`
+## Parte 2 (recomendada, logo a seguir à parte 1) — `PROPOSTA_20261206_nota90_b24_estafeta_ingles_parte2_permissoes.sql`
 
-Fecha a `anon` as duas funções novas (regra "função nova nasce fechada a anon"). São funções
-acabadas de criar: o REVOKE não tira nada a ninguém. Se o Supabase pedir confirmação, deixa-se
-por aplicar — as funções já recusam quem não tem sessão (`auth_required` / `admin_only`).
+Fecha a `anon` e a `PUBLIC` as duas funções novas (regra CLAUDE.md §5 "função nova nasce fechada
+a anon"). Sem ela, as duas ficam executáveis por `anon` pelo privilégio por defeito. São funções
+acabadas de criar na parte 1: o REVOKE não tira nada a ninguém. Aplicar sempre junto com a
+parte 1 (as funções já recusam quem não tem sessão com `auth_required` / `admin_only`, mas a
+regra manda fechá-las).
 
 ## Prova em rollback (06/12/2026, feita por SELECT/DO, nada ficou)
 

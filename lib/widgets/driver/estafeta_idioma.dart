@@ -26,8 +26,59 @@ class EstafetaIdioma {
   /// botão, a escolha dele ganha e não se volta a ler do servidor.
   static final Set<String> _aplicadas = <String>{};
 
+  /// Idioma do aparelho posto de lado enquanto o modo estafeta está aberto
+  /// com o interruptor desligado (ver [entrarModoEstafeta]).
+  static AppLang? _postoDeLado;
+
   @visibleForTesting
-  static void esquecerParaTeste() => _aplicadas.clear();
+  static void esquecerParaTeste() {
+    _aplicadas.clear();
+    _postoDeLado = null;
+  }
+
+  /// Chamar ao abrir o modo estafeta (`DriverMainScreen.initState`).
+  ///
+  /// O idioma ([BoraLang]) é um só para a app inteira e fica no aparelho: quem
+  /// escolheu inglês no lado do cliente veria o estafeta em inglês mesmo com o
+  /// interruptor `feature_estafeta_ingles` DESLIGADO. Desligado, o modo
+  /// estafeta fica em português SEM mexer na escolha gravada no aparelho; ao
+  /// sair ([sairModoEstafeta]) volta o idioma que estava. Se o servidor disser
+  /// que o interruptor está ligado, devolve-se logo o idioma do aparelho.
+  static Future<void> entrarModoEstafeta() async {
+    if (!InterruptoresApp.instance
+        .ligadoAgora(InterruptoresApp.estafetaIngles)) {
+      _forcarPortugues();
+    }
+    bool ligado;
+    try {
+      ligado = await InterruptoresApp.instance
+          .ligado(InterruptoresApp.estafetaIngles);
+    } catch (_) {
+      ligado = false;
+    }
+    if (ligado) {
+      _devolverIdioma();
+    } else {
+      _forcarPortugues();
+    }
+  }
+
+  /// Chamar ao fechar o modo estafeta (`DriverMainScreen.dispose`).
+  static void sairModoEstafeta() => _devolverIdioma();
+
+  static void _forcarPortugues() {
+    if (!BoraLang.isEnglish) return;
+    _postoDeLado ??= BoraLang.current;
+    // Só em memória: as preferências do aparelho guardam a escolha da pessoa.
+    BoraLang.notifier.value = AppLang.pt;
+  }
+
+  static void _devolverIdioma() {
+    final antes = _postoDeLado;
+    if (antes == null) return;
+    _postoDeLado = null;
+    BoraLang.notifier.value = antes;
+  }
 
   /// Lê `drivers.driver_lang` da conta com sessão e aplica-o ao aparelho.
   /// Nunca lança e nunca bloqueia o ecrã: sem rede, sem interruptor ou sem a
@@ -39,12 +90,14 @@ class EstafetaIdioma {
       }
       final uid = Supabase.instance.client.auth.currentUser?.id;
       if (uid == null || _aplicadas.contains(uid)) return;
-      _aplicadas.add(uid);
       final row = await Supabase.instance.client
           .from('drivers')
           .select('driver_lang')
           .eq('user_id', uid)
           .maybeSingle();
+      // Só depois de a leitura correr bem: sem rede no arranque, a próxima
+      // abertura do modo estafeta volta a tentar.
+      _aplicadas.add(uid);
       final lang = row?['driver_lang'] as String?;
       if (lang == 'en') {
         await BoraLang.set(AppLang.en);

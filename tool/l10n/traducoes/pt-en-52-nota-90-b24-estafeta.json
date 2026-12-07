@@ -525,5 +525,8 @@
  "— (por definir)": "— (to be defined)",
  "— tokens": "— tokens",
  "↳ inclui {0} de dívida anterior": "↳ includes {0} of previous debt",
- "⚠️ Faltam permissões para receber pedidos em background.": "⚠️ Missing permissions to receive orders in the background."
+ "⚠️ Faltam permissões para receber pedidos em background.": "⚠️ Missing permissions to receive orders in the background.",
+ "Esta foto está num formato que não conseguimos ler. Tira a foto com a câmara ou escolhe outra.": "We can't read this photo's format. Take the photo with the camera or choose another one.",
+ "A {0} tem mais de 10 MB. Tira outra foto, por favor.": "The {0} is larger than 10 MB. Please take another photo.",
+ "Não conseguimos enviar a {0}. Tenta outra vez.": "We couldn't upload the {0}. Please try again."
 }

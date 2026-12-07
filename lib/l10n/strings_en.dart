@@ -616,6 +616,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'The return must be at least 30 minutes after the outbound ride.',
   'A {0} de ti':
       '{0} from you',
+  'A {0} tem mais de 10 MB. Tira outra foto, por favor.':
+      'The {0} is larger than 10 MB. Please take another photo.',
   'ASSIM O CLIENTE VÊ O CARTÃO':
       'THIS IS HOW CUSTOMERS SEE THE CARD',
   'Aberta':
@@ -3418,6 +3420,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'This delivery is no longer in progress (it may already be completed). Close and check in Orders.',
   'Esta entrega já não está em curso. Fecha e confirma em Pedidos.':
       'This delivery is no longer in progress. Close and check in Orders.',
+  'Esta foto está num formato que não conseguimos ler. Tira a foto com a câmara ou escolhe outra.':
+      'We can\'t read this photo\'s format. Take the photo with the camera or choose another one.',
   'Esta ligação expirou ou já foi utilizada. As ligações de recuperação são válidas durante 1 hora e só podem ser usadas uma vez.':
       'This link has expired or has already been used. Recovery links are valid for 1 hour and can only be used once.',
   'Esta ligação expirou ou já foi utilizada. Peça um email novo para redefinir a palavra-passe.':
@@ -5526,6 +5530,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'We cannot confirm the payment right now. Check the status on the ride screen.',
   'Não conseguimos confirmar o teu pedido MB WAY anterior. Verifica a ligação e tenta de novo.':
       'We could not check your previous MB WAY order. Check your connection and try again.',
+  'Não conseguimos enviar a {0}. Tenta outra vez.':
+      'We couldn\'t upload the {0}. Please try again.',
   'Não conseguimos enviar o email neste momento. Tenta mais tarde ou fala connosco pelo apoio ao cliente.':
       'We cannot send the email at the moment. Try later or get in touch through customer support.',
   'Não conseguimos falar com o servidor. Verifica a ligação e tenta outra vez.':

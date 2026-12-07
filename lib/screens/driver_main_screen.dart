@@ -90,13 +90,19 @@ class _DriverMainScreenState extends State<DriverMainScreen> {
     _orderStore = context.read<OrderStore>();
     _ofertasVistas.addAll(_orderStore!.availableOrders.map((o) => o.id));
     _orderStore!.addListener(_aoMudarPedidos);
-    // nota-90 B24: idioma escolhido na conta (só com o interruptor ligado).
-    EstafetaIdioma.aplicarDaConta();
+    // nota-90 B24: com o interruptor desligado o estafeta fica em português
+    // (mesmo com inglês escolhido no lado do cliente); ligado, vale o idioma
+    // escolhido na conta.
+    // Fora do build: mudar o idioma avisa o MaterialApp.
+    Future.microtask(EstafetaIdioma.entrarModoEstafeta)
+        .whenComplete(EstafetaIdioma.aplicarDaConta);
   }
 
   @override
   void dispose() {
     _orderStore?.removeListener(_aoMudarPedidos);
+    // Fora da árvore em desmontagem: o idioma avisa o MaterialApp.
+    Future.microtask(EstafetaIdioma.sairModoEstafeta);
     super.dispose();
   }
 

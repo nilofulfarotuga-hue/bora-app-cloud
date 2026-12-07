@@ -266,6 +266,99 @@ void main() {
     });
   });
 
+  // Achado do revisor (07/12/2026): o idioma é um só para a app inteira e
+  // fica no aparelho. Com o interruptor DESLIGADO, quem escolheu inglês no
+  // lado do cliente não pode ver o estafeta em inglês.
+  group('B24 · interruptor desligado manda no modo estafeta', () {
+    setUp(() {
+      SharedPreferences.setMockInitialValues({BoraLang.prefsKey: 'en'});
+      BoraLang.notifier.value = AppLang.en;
+      EstafetaIdioma.esquecerParaTeste();
+    });
+    tearDown(() {
+      BoraLang.notifier.value = AppLang.pt;
+      EstafetaIdioma.esquecerParaTeste();
+      InterruptoresApp.instance.esquecer();
+    });
+
+    testWidgets('desligado + inglês no aparelho: Conta fica "Perfil"',
+        (t) async {
+      InterruptoresApp.instance
+          .definirParaTeste({InterruptoresApp.estafetaIngles: false});
+      await EstafetaIdioma.entrarModoEstafeta();
+      await t.pumpWidget(ValueListenableBuilder<AppLang>(
+        valueListenable: BoraLang.notifier,
+        builder: (_, lang, __) => MaterialApp(
+          key: ValueKey(lang),
+          home: ContaEstafetaScreen(aoMudarModo: () {}),
+        ),
+      ));
+      await t.pump();
+      expect(BoraLang.current, AppLang.pt);
+      expect(find.text('Perfil'), findsOneWidget);
+      expect(find.text('Profile'), findsNothing);
+      // A escolha gravada no aparelho (lado do cliente) não se perde.
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString(BoraLang.prefsKey), 'en');
+    });
+
+    test('ao sair do modo estafeta volta o inglês do aparelho', () async {
+      InterruptoresApp.instance
+          .definirParaTeste({InterruptoresApp.estafetaIngles: false});
+      await EstafetaIdioma.entrarModoEstafeta();
+      expect(BoraLang.current, AppLang.pt);
+      EstafetaIdioma.sairModoEstafeta();
+      expect(BoraLang.current, AppLang.en);
+    });
+
+    test('ligado: o inglês do aparelho fica', () async {
+      InterruptoresApp.instance
+          .definirParaTeste({InterruptoresApp.estafetaIngles: true});
+      await EstafetaIdioma.entrarModoEstafeta();
+      expect(BoraLang.current, AppLang.en);
+      EstafetaIdioma.sairModoEstafeta();
+      expect(BoraLang.current, AppLang.en);
+    });
+
+    test('desligado e em português: nada muda', () async {
+      BoraLang.notifier.value = AppLang.pt;
+      InterruptoresApp.instance
+          .definirParaTeste({InterruptoresApp.estafetaIngles: false});
+      await EstafetaIdioma.entrarModoEstafeta();
+      expect(BoraLang.current, AppLang.pt);
+      EstafetaIdioma.sairModoEstafeta();
+      expect(BoraLang.current, AppLang.pt);
+    });
+
+    test('o ecrã principal do estafeta chama entrar e sair', () {
+      final src = File('lib/screens/driver_main_screen.dart').readAsStringSync();
+      expect(src, contains('EstafetaIdioma.entrarModoEstafeta'));
+      expect(src, contains('EstafetaIdioma.sairModoEstafeta'));
+    });
+  });
+
+  group('B24 · mensagens do envio de fotos', () {
+    tearDown(() => BoraLang.notifier.value = AppLang.pt);
+
+    test('o rótulo traduzido entra numa frase toda em inglês', () {
+      BoraLang.notifier.value = AppLang.en;
+      final rotulo = 'foto do documento'.tr;
+      expect('A {0} tem mais de 10 MB. Tira outra foto, por favor.'
+          .trArgs([rotulo]), isNot(contains('tem mais')));
+      expect('Não conseguimos enviar a {0}. Tenta outra vez.'.trArgs([rotulo]),
+          startsWith("We couldn't upload the "));
+      final src = File('lib/services/driver_foto_upload.dart').readAsStringSync();
+      expect(src, contains("'A {0} tem mais de 10 MB. Tira outra foto, por favor.'.trArgs([rotulo])"));
+      expect(src, contains("'Não conseguimos enviar a {0}. Tenta outra vez.'.trArgs([rotulo])"));
+    });
+
+    test('em português a frase fica igual à de antes', () {
+      BoraLang.notifier.value = AppLang.pt;
+      expect('A {0} tem mais de 10 MB. Tira outra foto, por favor.'
+          .trArgs(['selfie']), 'A selfie tem mais de 10 MB. Tira outra foto, por favor.');
+    });
+  });
+
   group('B24 · frases do estafeta em inglês', () {
     tearDown(() => BoraLang.notifier.value = AppLang.pt);
 

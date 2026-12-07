@@ -140,8 +140,11 @@ Flutter, 3 GB para emulador. Medir com
 - NÃO FAZER: devolver dinheiro aos 4 clientes dos tokens nem os 2,50 € do Martim; da lista
   Uber/iFood nada além da lupa e do carro a deslizar; preços dos mercados; prémios do check-in.
 - Check-in diário no ar (5,5,10,10,15,15,40 tokens; 60 dias). 2.ª novidade: Receita do Dia.
-- TVDE: fila inteligente (40 s, passa ao 2.º sem recalcular); reservas tocam pelo tempo de
-  estrada (mínimo 10 min).
+- TVDE FECHADO desde 04/11/2026 (ordem do Danilo, repetida a 07/12/2026): não se mexe em TVDE.
+  Não consertar, não melhorar, não sugerir tarefas nem abrir sessões de TVDE. Os ecrãs de TVDE
+  ficam fora dos testes de fotos (golden) e das verificações visuais. Erro achado num ecrã de
+  TVDE regista-se no e2e_log e não vira tarefa. Regras antigas, só como arquivo: fila
+  inteligente (40 s, passa ao 2.º sem recalcular); reservas tocam pelo tempo de estrada.
 - Marca "Já Está" registada no INPI; a app continua "Bora". A Stripe está no nome dele: não mexer.
 - Mercadona parada até "vamos reabrir a loja" (página `mercadona-reabrir-loja`).
 

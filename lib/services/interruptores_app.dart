@@ -127,6 +127,10 @@ class InterruptoresApp {
   // um familiar). Nasce DESLIGADO. A app não o usa: quem o lê é a atendente de
   // voz (voz-cerebro) e a base; fica aqui para o painel o listar com os outros.
   static const pedidoTelefone = 'feature_pedido_telefone';
+  // nota-90 B41 (06/12/2026): painel admin com o menu por tarefas (Hoje,
+  // Pedidos, Pessoas, Lojas, Dinheiro, Marketing, Robôs, Definições) e o ecrã
+  // "Hoje". Nasce DESLIGADO: sem resposta do servidor o menu fica o de sempre.
+  static const menuTarefasAdmin = 'feature_admin_menu_tarefas';
 
   /// Valor de recurso quando o servidor não responde.
   static const Map<String, Object> _recurso = <String, Object>{
@@ -172,6 +176,7 @@ class InterruptoresApp {
     inicioVivoParaTi: true,
     applePay: false,
     pedidoTelefone: false,
+    menuTarefasAdmin: false,
   };
 
   final Map<String, Object?> _cache = <String, Object?>{};

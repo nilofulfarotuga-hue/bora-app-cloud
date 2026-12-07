@@ -1374,6 +1374,7 @@ const Set<String> kInterruptoresApp = <String>{
   // nota-90 B38 (06/12/2026): pedido por telefone pago por link. Os valores são
   // sempre os da cotação oficial; o interruptor só liga/desliga o caminho.
   'feature_pedido_telefone',
+  'feature_admin_menu_tarefas', // 06/12/2026 (nota-90 B41): menu do painel por tarefas + tela "Hoje"
 };
 
 /// [nota-90 B0.1 · 05/12/2026] Explicação em PT-BR dos dois interruptores do

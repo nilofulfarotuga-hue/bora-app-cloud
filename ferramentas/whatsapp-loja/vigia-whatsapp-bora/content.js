@@ -13,7 +13,7 @@
   if (window.__vigiaBora) { console.log('[VigiaBora] ja ativa'); return; }
   window.__vigiaBora = true;
 
-  const VERSION = 'v9c-2026-09-02-entrega-confirmada';
+  const VERSION = 'v9i-2026-12-08-envio-pelo-link';
   const ARRANQUE = Date.now();          // so e "nova" a mensagem que o WhatsApp diz que esta por ler, ou que chegou depois do arranque
   const marca = (k, v) => { try { document.documentElement.setAttribute('data-vigia-' + k, String(v)); } catch {} };
   marca('bora', VERSION);
@@ -22,6 +22,8 @@
   const VARRER_MS = 3000;
   const PENDENTES_MS = 2000;
   const COMANDOS_MS = 5000;
+  const LS_PENDENTE = 'bora_vigia_pendente_link_v9g';   // envio a meio, quando a conversa se abriu pelo link
+  const LS_RECARGA = 'bora_vigia_ultima_recarga_v9g';
   const KEY_HANDLED = 'bora_vigia_handled_v7';
   const KEY_ENVIADAS = 'bora_vigia_enviadas_v7';
   const KEY_CENSO = 'bora_vigia_censo_v7e';
@@ -89,7 +91,11 @@
   function tituloAberto() {
     const h = document.querySelector('#main header');
     if (!h) return '';
-    const s = h.querySelector('span[title]') || h.querySelector('span[dir="auto"]');
+    // v9h (08/12): contas WhatsApp Business tem no cabecalho um selo "Conta comercial" (span[title]) antes do
+    // nome; esse selo nao e o titulo (e clicar nele nao abre o painel de info).
+    const selo = /^(conta comercial|conta empresarial|business account|official business account|conta oficial)/i;
+    const s = [...h.querySelectorAll('span[title]')].find(x => !selo.test((x.getAttribute('title') || '').trim()))
+      || h.querySelector('span[dir="auto"]');
     return s ? (s.getAttribute('title') || s.textContent || '').trim() : '';
   }
   // NESTE BUILD (02/09/2026) o data-id e so um hexadecimal sem JID e as classes sao ofuscadas. O que e
@@ -128,16 +134,30 @@
     const h = document.querySelector('#main header');
     if (!h) return '';
     const antes = (document.body.innerText || '');
-    (h.querySelector('span[title]') || h).click();
+    // v9h: clicar no NOME (nao no selo "Conta comercial", que so mostra uma dica)
+    ([...h.querySelectorAll('span[title]')].find(x => (x.getAttribute('title') || '').trim() === titulo)
+      || [...h.querySelectorAll('span[title]')].find(x => !/^(conta comercial|conta empresarial|business account|official business account|conta oficial)/i.test((x.getAttribute('title') || '').trim()))
+      || h).click();
     await espera(900);
     let numero = ''; let ehGrupoPainel = false;
+    // v9d (08/12/2026): so conta o texto que APARECEU com o painel. O body inteiro tem a lista de conversas, com
+    // os numeros de outros contactos: dava "mais de um numero = grupo" para TODOS os contactos guardados com nome
+    // (o robo nunca lhes conseguia responder; 08/12 o 351931992662 guardado como "Danilo").
+    // Um numero conta se aparece MAIS vezes depois de abrir o painel do que antes (o proprio numero pode ja estar
+    // escrito na conversa; os da lista de conversas nao mudam).
+    const RE_NUM = /\+\s?\d{2,3}[\s\d]{8,14}/g;
+    const contar = t => { const m = new Map(); for (const x of (t.match(RE_NUM) || []).map(soDigitos)) m.set(x, (m.get(x) || 0) + 1); return m; };
+    const numAntes = contar(antes);
+    const linhasAntes = new Set(antes.split('\n').map(s => s.trim()).filter(Boolean));
     for (let i = 0; i < 6 && !numero && !ehGrupoPainel; i++) {
-      const txt = (document.body.innerText || '');
+      const tudo = (document.body.innerText || '');
+      const novosNums = [...contar(tudo).entries()].filter(([n, k]) => k > (numAntes.get(n) || 0)).map(([n]) => '+' + n);
+      const txt = tudo.split('\n').map(s => s.trim()).filter(s => s && !linhasAntes.has(s)).join('\n') + '\n' + novosNums.join('\n');
       // v9b: o painel de um GRUPO tambem tem numeros (os participantes) -- a 23:16 apanhou o numero de um
       // participante de "Brasileiros na Guarda". Se o painel fala de participantes/membros/sair do grupo, e grupo: zero numeros.
       if (/\d+\s+(participantes|members|membros)|sair do grupo|exit group|leave group|info do grupo|group info|descri[çc][ãa]o do grupo|criado por|created by/i.test(txt)) { ehGrupoPainel = true; break; }
       const m = txt.match(/\+\s?\d{2,3}[\s\d]{8,14}/g) || [];
-      const cands = m.map(soDigitos).filter(d => d.length >= 11 && d !== OWN);
+      const cands = [...new Set(m.map(soDigitos))].filter(d => d.length >= 11 && d !== OWN);
       if (cands.length === 1) numero = cands[0];          // mais do que um numero no painel = nao e um contacto
       else if (cands.length > 1) { ehGrupoPainel = true; break; }
       if (!numero) await espera(400);
@@ -239,7 +259,14 @@
     busca.focus(); document.execCommand('selectAll', false, null); document.execCommand('delete', false, null);
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     await espera(400);
-    const c = await esperarContexto(4000);
+    let c = await esperarContexto(4000);
+    // v9e (08/12): contacto guardado com nome que nunca escreveu desde o arranque -> o numero ainda nao esta no
+    // mapa; le-se no painel de info (so assim um aviso proativo chega a um cliente guardado com nome).
+    if (c && !c.numero && !c.grupo && c.titulo) {
+      const n = await numeroPeloPainel(c.titulo);
+      c = contextoAberto() || c;
+      if (n && !c.numero) c = { ...c, numero: n };
+    }
     return !!(c && c.numero === numero);
   }
 
@@ -254,10 +281,13 @@
     return mensagensAbertas(ctx).filter(m => m.dir === 'saida' && !antes.has(m.id) && mesmoTexto(m.texto, texto)).slice(-1)[0] || null;
   }
   // Devolve {ok, msg_id, estado, erro}. ok SO quando a bolha com este texto apareceu NESTA conversa.
-  async function enviar(texto, numeroEsperado, antesOriginal) {
+  async function enviar(texto, numeroEsperado, antesOriginal, tituloConfiado) {
     if (ENVIO_DESLIGADO) { log('ENVIO DESLIGADO: NAO envio para', numeroEsperado); return { ok: false, erro: 'envio desligado' }; }
+    // v9i: conversa aberta pelo link /send?phone= -> o link ja garante o numero; aqui confirma-se que continua a
+    // ser a MESMA conversa (titulo igual) do principio ao fim do envio.
+    const certa = c => !!c && (tituloConfiado ? c.titulo === tituloConfiado : (c.numero === numeroEsperado && !c.grupo));
     const cAberta = contextoAberto();
-    if (!cAberta || cAberta.numero !== numeroEsperado || cAberta.grupo) { log('ABORTAR: conversa aberta nao e', numeroEsperado); return { ok: false, erro: 'conversa aberta nao e a certa' }; }
+    if (!certa(cAberta)) { log('ABORTAR: conversa aberta nao e', numeroEsperado); return { ok: false, erro: 'conversa aberta nao e a certa' }; }
     // a bolha de uma tentativa anterior apareceu tarde? entao ja esta enviada -- nunca duplicar
     const tardia = antesOriginal ? bolhaDoTexto(cAberta, texto, antesOriginal) : null;
     if (tardia) { enviadas.add(tardia.id); guardaSet(KEY_ENVIADAS, enviadas); return { ok: true, msg_id: tardia.id, estado: tardia.estado || 'visto', tardia: true }; }
@@ -276,7 +306,7 @@
     await espera(Math.min(2500, 600 + texto.length * 15));
     // a conversa ainda e a certa? (a varredura ja nao corre ao mesmo tempo, mas o WhatsApp pode mudar sozinho)
     const cAntesDeEnviar = contextoAberto();
-    if (!cAntesDeEnviar || cAntesDeEnviar.numero !== numeroEsperado || cAntesDeEnviar.grupo) {
+    if (!certa(cAntesDeEnviar)) {
       try { document.execCommand('selectAll', false, null); document.execCommand('delete', false, null); } catch {}
       log('ABORTAR antes do clique: a conversa mudou para', cAntesDeEnviar && cAntesDeEnviar.titulo);
       return { ok: false, erro: 'conversa mudou antes de enviar' };
@@ -290,13 +320,13 @@
     while (Date.now() - t0 < 5000 && !bolha) {
       await espera(400);
       const agora = contextoAberto();
-      if (!agora || agora.numero !== numeroEsperado) return { ok: false, erro: 'conversa mudou depois do clique' };
+      if (!certa(agora)) return { ok: false, erro: 'conversa mudou depois do clique' };
       bolha = bolhaDoTexto(agora, texto, antes);
     }
     if (!bolha) return { ok: false, erro: 'sem bolha em 5 s', composer_vazio: !(c.innerText || '').trim() };
     while (bolha.estado === 'relogio' && Date.now() - t0 < 20000) {
       await espera(1000);
-      const agora = contextoAberto(); if (!agora || agora.numero !== numeroEsperado) break;
+      const agora = contextoAberto(); if (!certa(agora)) break;
       bolha = bolhaDoTexto(agora, texto, antes) || bolha;
     }
     enviadas.add(bolha.id); guardaSet(KEY_ENVIADAS, enviadas);
@@ -371,6 +401,15 @@
         let res = { ok: false, erro: 'nao tentado' }; let antesOriginal = null; let tent = 0;
         for (tent = 1; tent <= 3 && !res.ok; tent++) {
           const aberto = await abrirPorNumero(numero);
+          if (!aberto && tent === 1) {
+            // v9g (ordem do Danilo 08/12 13:00): a pesquisa nao abriu a conversa certa (contacto guardado com nome,
+            // ou numero que nunca escreveu) -> abre-se pelo link oficial no MESMO separador. O envio fica guardado
+            // no localStorage para sobreviver ao recarregar da pagina; o arranque retoma-o (retomarPendente).
+            localStorage.setItem(LS_PENDENTE, JSON.stringify({ item, numero, criado: Date.now() }));
+            log('a abrir pelo link', numero.slice(0, 5) + '***' + numero.slice(-3), item.motivo);
+            location.href = 'https://web.whatsapp.com/send?phone=' + numero;
+            return;
+          }
           if (!aberto) { res = { ok: false, erro: 'nao consegui abrir a conversa' }; await espera(1500); continue; }
           if (!antesOriginal) antesOriginal = new Set(mensagensAbertas(contextoAberto()).filter(m => m.dir === 'saida').map(m => m.id));
           res = await enviar(item.texto, numero, tent > 1 ? antesOriginal : null);
@@ -383,6 +422,70 @@
       }
     } catch (e) { log('despachar falhou', e.message); }
     finally { ocupada = false; }
+  }
+
+  // v9g: o envio que saiu pelo link. A pagina recarregou e abriu a conversa; confirma-se que e o numero certo
+  // (pelo composer, pelo titulo ou pelo painel de info) e envia-se. Nunca se envia para outra conversa.
+  async function retomarPendente() {
+    let p = null;
+    try { p = JSON.parse(localStorage.getItem(LS_PENDENTE) || 'null'); } catch { p = null; }
+    if (!p || !p.item) return;
+    localStorage.removeItem(LS_PENDENTE);
+    const item = p.item, numero = p.numero;
+    let res = { ok: false, erro: 'link: nao tentado' };
+    if (Date.now() - (p.criado || 0) > 5 * 60 * 1000) res = { ok: false, erro: 'link: pendente com mais de 5 min' };
+    else {
+      ocupada = true;
+      try {
+        let ctx = null;
+        for (let i = 0; i < 60 && !ctx; i++) {        // ate 30 s para a conversa do link aparecer
+          const c = contextoAberto();
+          if (c && (c.numero || c.titulo) && document.querySelector('footer div[contenteditable="true"]')) ctx = c;
+          else await espera(500);
+        }
+        if (ctx && !ctx.numero && !ctx.grupo && ctx.titulo) {
+          const n = await numeroPeloPainel(ctx.titulo);
+          ctx = contextoAberto() || ctx;
+          if (n && !ctx.numero) ctx = { ...ctx, numero: n };
+        }
+        // O link /send?phone=N so abre a conversa de N (ou mostra "numero invalido"). Se o numero nao se le no
+        // ecra (contacto guardado, conta comercial), confia-se no link e liga-se o nome a N para o envio confirmar.
+        const invalido = /(n[uú]mero de telefone partilhado atrav[eé]s de url [eé] inv[aá]lido|phone number shared via url is invalid)/i.test(document.body.innerText || '');
+        if (ctx && !ctx.numero && !ctx.grupo && ctx.titulo && !invalido) {
+          numerosGuardados.set(ctx.titulo, numero); guardaMapa(KEY_NUMEROS, numerosGuardados);
+          ctx = { ...ctx, numero };
+          log('link: numero confirmado pelo proprio link para', ctx.titulo);
+        }
+        if (!ctx) res = { ok: false, erro: 'link: a conversa nao abriu (numero sem WhatsApp?)' };
+        else if (invalido) res = { ok: false, erro: 'link: numero sem WhatsApp' };
+        else if (ctx.grupo || ctx.numero !== numero) res = { ok: false, erro: 'link: abriu outra conversa' };
+        else {
+          await espera(1500);
+          res = await enviar(item.texto, numero, null, ctx.titulo);
+        }
+      } catch (e) { res = { ok: false, erro: 'link: ' + (e && e.message) }; }
+      finally { ocupada = false; }
+    }
+    const dados = { id: item.id, numero, texto: item.texto, ok: !!res.ok, msg_id: res.msg_id || null, estado: res.estado || null, tentativas: 1, erro: res.ok ? null : (res.erro || 'sem bolha') };
+    try { await bg({ tipo: 'enviado', dados }); } catch {}
+    log('enviado pelo link', numero.slice(0, 5) + '***' + numero.slice(-3), res.ok, res.estado || res.erro, item.motivo);
+  }
+
+  // v9g: versao nova no disco -> o background recarrega a extensao e esta pagina recarrega (sem reiniciar o
+  // Chrome). No maximo uma tentativa a cada 10 min, para nunca entrar em ciclo.
+  async function verificarVersao() {
+    try {
+      const s = await bg({ tipo: 'saude' });
+      const nova = s && s.extensao_versao;
+      if (!nova || nova === VERSION) return;
+      const ultima = Number(localStorage.getItem(LS_RECARGA) || 0);
+      if (Date.now() - ultima < 10 * 60 * 1000) return;
+      if (ocupada || localStorage.getItem(LS_PENDENTE)) return;
+      localStorage.setItem(LS_RECARGA, String(Date.now()));
+      log('versao nova no disco:', nova, '(esta:', VERSION + ') -> recarregar a extensao');
+      try { await bg({ tipo: 'recarregar' }); } catch {}
+      setTimeout(() => location.reload(), 4000);
+    } catch { /* cerebro em baixo: tenta-se no proximo ciclo */ }
   }
 
   // --- comandos remotos do cerebro (auditoria sem 2a sessao do WhatsApp Web) ---
@@ -459,6 +562,11 @@
     catch (e) { log('AVISO: cerebro local nao respondeu (', e.message, ')'); }
     log('VERSAO ' + VERSION, ENVIO_DESLIGADO ? '(ENVIO DESLIGADO)' : '');
     if (!localStorage.getItem(KEY_HANDLED)) { log('1a vez: baseline, nao respondo ao historico'); }
+    if (localStorage.getItem(LS_PENDENTE)) {
+      for (let i = 0; i < 60 && !document.querySelector('#pane-side'); i++) await espera(1000);
+      await retomarPendente();
+    }
+    setInterval(verificarVersao, 60 * 1000);
     setInterval(varrer, VARRER_MS);
     setInterval(despachar, PENDENTES_MS);
     setInterval(comandos, COMANDOS_MS);

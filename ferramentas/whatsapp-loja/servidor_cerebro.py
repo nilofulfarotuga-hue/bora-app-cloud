@@ -109,6 +109,10 @@ def emitir(numero, texto, motivo):
         return None
     item = {"id": str(uuid.uuid4()), "numero": numero, "texto": texto, "motivo": motivo,
             "criada": datetime.datetime.now().isoformat(timespec="seconds")}
+    _motivos[item["id"]] = str(motivo or "")
+    if len(_motivos) > 2000:
+        for k in list(_motivos)[:1000]:
+            _motivos.pop(k, None)
     with _saida_lock:
         _saida.append(item)
         _emitidos.append((numero, _norm(texto)))
@@ -117,7 +121,21 @@ def emitir(numero, texto, motivo):
     return item["id"]
 
 
-PRAZO_AVISO_S = 45 * 60          # aviso automatico (cron:*): passado isto ja nao faz sentido (o pedido mudou)
+_motivos = {}                    # id da fila -> motivo (para saber se uma falha de entrega era de uma prova)
+
+
+def versao_extensao_no_disco():
+    """08/12: a extensao compara a sua VERSION com esta e, se for diferente, recarrega-se sozinha
+    (chrome.runtime.reload + recarregar a pagina) -- nunca mais reiniciar o Chrome para mudar a extensao."""
+    try:
+        txt = open(os.path.join(BASE, "vigia-whatsapp-bora", "content.js"), encoding="utf-8").read(4000)
+        m = re.search(r"const VERSION = '([^']+)'", txt)
+        return m.group(1) if m else None
+    except OSError:
+        return None
+
+
+PRAZO_AVISO_S = 45 * 60         # aviso automatico (cron:*): passado isto ja nao faz sentido (o pedido mudou)
 PRAZO_RESPOSTA_S = 3 * 3600      # resposta a quem escreveu: ainda serve umas horas depois
 
 
@@ -199,15 +217,20 @@ def _entrega_falhou(numero, texto, erro, msg_id=None):
     Se voltar a falhar: o Danilo sabe, e se a VPS estiver emparelhada a mensagem sai por la."""
     chave = (numero, _norm(texto))
     agora = time.time()
+    # 08/12 (ordem do Danilo 13:00): falhas de PROVAS (motivo com "prova") nao vao ao Telegram nem a VPS.
+    prova = "prova" in _motivos.get(str(msg_id or ""), "")
     for k, q in list(_reenviados.items()):
         if agora - q > 600:
             _reenviados.pop(k, None)
     if chave not in _reenviados and not envio_desligado():
         _reenviados[chave] = agora
         registar({"evento": "entrega-falhou-1a-vez", "numero": numero, "texto": texto[:120], "erro": erro, "acao": "volta a fila em 30 s"})
-        threading.Timer(30, lambda: emitir_e_registar(numero, texto, "reenvio:" + str(erro or "sem bolha")[:40])).start()
+        motivo = ("prova:" if prova else "") + "reenvio:" + str(erro or "sem bolha")[:40]
+        threading.Timer(30, lambda: emitir_e_registar(numero, texto, motivo)).start()
         return
-    registar({"evento": "entrega-falhou", "numero": numero, "texto": texto[:200], "erro": erro, "msg_id": msg_id})
+    registar({"evento": "entrega-falhou", "numero": numero, "texto": texto[:200], "erro": erro, "msg_id": msg_id, "prova": prova})
+    if prova:
+        return
     vps = bool(supa.definicao("vps_emparelhada", False))
     if vps and PORTA != "vps-baileys":
         try:
@@ -437,7 +460,12 @@ def _processar(numero):
         dec = {"acao": "responder", "textos": [agente.SEM_RESPOSTA_TEXTO], "motivo": "erro", "tarefas": [t["id"]]}
     registar({"evento": "decisao", "numero": numero, "acao": dec.get("acao"), "textos": dec.get("textos"), "modelo": dec.get("modelo"),
               "ferramentas": dec.get("ferramentas"), "tarefas": dec.get("tarefas"), "segundos": dec.get("segundos"), "erro": dec.get("erro")})
-    ids = [emitir(numero, t, dec.get("acao")) for t in (dec.get("textos") or [])] if dec.get("acao") in ("responder", "escalar") else []
+    # mensagens de prova (msg_id "prova-...") saem com motivo "prova:..." (falhas nao vao ao Telegram)
+    prova = any(str(m or "").startswith("prova") for m in (evento.get("msg_ids") or []))
+    motivo = ("prova:" if prova else "") + str(dec.get("acao"))
+    if prova:
+        dec["caminho"] = (dec.get("caminho") or "") + ":prova"   # fica na decisao da linha em whatsapp_messages
+    ids = [emitir(numero, t, motivo) for t in (dec.get("textos") or [])] if dec.get("acao") in ("responder", "escalar") else []
     agente.registar_mensagens(evento, dec, enviada=False, porta=PORTA, ids_saida=ids)
     return dec
 
@@ -567,10 +595,11 @@ def vigiar_entregas_falhadas(agora):
         return
     limite = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=1)).isoformat()
     try:
-        r = supa.select("whatsapp_messages", select="numero,texto,created_at", porta="eq." + PORTA,
+        r = supa.select("whatsapp_messages", select="numero,texto,created_at,decisao", porta="eq." + PORTA,
                         direcao="eq.saida", entrega_estado="eq.falhou", created_at="gte." + limite, limit="20")
     except Exception:  # noqa: BLE001
         return
+    r = [x for x in r if "prova" not in str(x.get("decisao") or "")]   # 08/12: falhas de provas nao contam
     if len(r) < 3:
         return
     _avisou_falhas = agora
@@ -614,6 +643,10 @@ def porta_muda(agora):
                                                "motivo": "porta-muda-" + PORTA, "origem": it["id"], "estado": "pendente"}, devolve=False)
             except Exception:
                 pass
+    with _saida_lock:
+        so_provas = bool(_saida) and all("prova" in str(it.get("motivo") or "") for it in _saida)
+    if so_provas:
+        return                                    # 08/12: fila so com provas -> nao vai ao Telegram
     if agora - _avisou_porta_muda > 600:
         _avisou_porta_muda = agora
         avisar("WhatsApp da loja — A PORTA ESTÁ MUDA: %d mensagem(ns) ficaram na fila e ninguém as veio buscar há %d s. "
@@ -692,7 +725,8 @@ class H(BaseHTTPRequestHandler):
             return self._json(200, {"ok": True, "servico": "cerebro-whatsapp", "versao": VERSAO, "porta": PORTA,
                                     "envio_desligado": envio_desligado(), "envio_ligado_supabase": supa.definicao("envio_ligado"),
                                     "cadeia": modelos.estado(), "ollama": modelos.ollama_vivo(), "pedir_censo": pedir,
-                                    "em_buffer": len(_buffer), "em_fila": len(_saida)})
+                                    "em_buffer": len(_buffer), "em_fila": len(_saida),
+                                    "extensao_versao": versao_extensao_no_disco()})
         if self.path.startswith("/pendentes"):
             global _ultimo_envio, _ultimo_pendentes
             _ultimo_pendentes = time.time()          # a porta esta viva: e ela que vem buscar a fila

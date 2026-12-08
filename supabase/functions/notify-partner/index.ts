@@ -1,4 +1,12 @@
 // @ts-nocheck
+// v30 (07/12/2026, missão fecho-tudo-2026-12-07, bloco E2): a chamada da loja toca SÓ nos
+//   aparelhos da loja. Caso: o telemóvel do Danilo entrou a 28/10 com a conta do dono da
+//   Boom! Burger e ficou inscrito; a 07/12 tocava a chamada do parceiro. Agora os destinos são
+//   os aparelhos ativos das contas da loja — as DUAS colunas de dono (user_ e user_id) e a
+//   equipa ativa com permissão de pedidos (restaurant_members, com feature_equipa_lojas ligado).
+//   O token antigo restaurants.fcm_token só serve de recurso se não estiver ativo noutra conta.
+//   No servidor, o gatilho trg_push_token_um_dono desliga o aparelho das contas antigas quando
+//   outra conta entra nele (migração 20261207212736). O resto: igual à v29.
 // v29 (05/12/2026, missão sons-bora-2026-12-05): cada aviso ao parceiro leva o som do Bora
 //   (tabela em _shared/sons.ts) no iPhone que já tem a app nova (app_build gravado). Quem não
 //   tem app_build recebe o 'bora_alert.wav' de sempre. No Android o aviso continua data-only:
@@ -29,6 +37,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { secretKey } from '../_shared/keys.ts'
 import { chamadaDoServidor, respostaAoPing, tokenBearer, utilizadorDoPedido } from '../_shared/chaves.ts'
 import { alertaCriticoAtivo, somAps, somDoAvisoAoParceiro, type Aparelho, type Som } from '../_shared/sons.ts'
+import { contasDaLojaParaChamar, tokenEstaNoutraConta } from '../_shared/contas_da_loja.ts'
 
 // v29: kinds que chegam aqui e que a tabela de _shared/sons.ts ainda não conhece.
 // 'personalizado_novo' é um pedido novo à loja (irmão de 'impressao_nova'); a app já o trata assim.
@@ -62,7 +71,7 @@ Deno.serve(async (req) => {
   const supabaseUrl = Deno.env.get('SUPABASE_URL')!
   const serviceKey = secretKey()!
   const anonKey = Deno.env.get('SUPABASE_ANON_KEY') ?? ''
-  console.log('[notify-partner] v29 INVOKED')
+  console.log('[notify-partner] v30 INVOKED')
   const servidor = await chamadaDoServidor(req)
   if (servidor) {
     const pong = await respostaAoPing(req, corsHeaders)
@@ -126,18 +135,20 @@ Deno.serve(async (req) => {
 
   const destinos: { token: string; rowId: string | null; aparelho: Aparelho | null }[] = []
   const vistos = new Set<string>()
-  const partnerId = restaurant?.user_ ?? restaurant?.user_id ?? null
-  if (partnerId) {
+  // v30: as contas da loja (dono pelas duas colunas + equipa ativa com pedidos).
+  const contasDaLoja = await contasDaLojaParaChamar(supabase, restaurantId, restaurant)
+  if (contasDaLoja.length > 0) {
     const { data: pushRows } = await supabase.from('partner_push_tokens')
-      .select('id, fcm_token, platform, app_build').eq('partner_id', partnerId).eq('active', true)
-      .order('last_used_at', { ascending: false }).limit(10)
+      .select('id, fcm_token, platform, app_build').in('partner_id', contasDaLoja).eq('active', true)
+      .order('last_used_at', { ascending: false }).limit(20)
     for (const r of pushRows ?? []) {
       const t = String(r.fcm_token ?? '')
       if (t && !vistos.has(t)) { vistos.add(t); destinos.push({ token: t, rowId: r.id as string, aparelho: r }) }
     }
   }
   if (restaurant?.fcm_token && !vistos.has(restaurant.fcm_token)) {
-    if (destinos.length === 0) {
+    // v30: o token antigo só se o aparelho não estiver agora noutra conta.
+    if (destinos.length === 0 && !(await tokenEstaNoutraConta(supabase, restaurant.fcm_token, contasDaLoja))) {
       // v29: token antigo da loja = app antiga, salvo se o mesmo token tiver app_build gravado.
       const { data: ap } = await supabase.from('partner_push_tokens')
         .select('platform, app_build').eq('fcm_token', restaurant.fcm_token).not('app_build', 'is', null).limit(1)
@@ -145,7 +156,7 @@ Deno.serve(async (req) => {
     }
   }
   if (destinos.length === 0) {
-    console.log('[notify-partner] v29 no fcm token found for restaurant', restaurantId)
+    console.log('[notify-partner] v30 no fcm token found for restaurant', restaurantId)
     return json({ ok: false, reason: 'no_fcm_token' })
   }
   let accessToken: string
@@ -216,7 +227,7 @@ Deno.serve(async (req) => {
       })
       const fcmBody = await fcmRes.json().catch(() => ({}))
       if (!fcmRes.ok) {
-        console.error(`[notify-partner] v29 FCM error: ${JSON.stringify(fcmBody)}`)
+        console.error(`[notify-partner] v30 FCM error: ${JSON.stringify(fcmBody)}`)
         const errorCode = fcmBody?.error?.details?.[0]?.errorCode ?? ''
         if (errorCode === 'UNREGISTERED' || errorCode === 'INVALID_ARGUMENT') {
           if (d.rowId) await supabase.from('partner_push_tokens').update({ active: false }).eq('id', d.rowId)
@@ -226,13 +237,13 @@ Deno.serve(async (req) => {
       }
       return true
     } catch (e) {
-      console.error('[notify-partner] v29 FCM fetch failed', String(e))
+      console.error('[notify-partner] v30 FCM fetch failed', String(e))
       return false
     }
   }
   const resultados = await Promise.all(destinos.map(enviarPara))
   const enviados = resultados.filter(Boolean).length
-  console.log(`[notify-partner] v29 FCM sent ok ${enviados}/${destinos.length}`)
+  console.log(`[notify-partner] v30 FCM sent ok ${enviados}/${destinos.length}`)
   if (enviados === 0) return json({ ok: false, reason: 'fcm_error', destinos: destinos.length })
   return json({ ok: true, enviados, destinos: destinos.length })
 })

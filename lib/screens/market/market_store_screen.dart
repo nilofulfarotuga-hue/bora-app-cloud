@@ -1,3 +1,4 @@
+import '../../widgets/loja_erro_tentar_de_novo.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -100,25 +101,30 @@ class _MarketStoreScreenState extends State<MarketStoreScreen> {
               child: ComingSoonBanner(text: restaurant.comingSoonLabel),
             ),
           Expanded(
-            child: IndexedStack(
-              index: _selectedTab,
-              children: [
-                MarketStoreTab(
-                  restaurant: restaurant,
-                  storeName: widget.storeName,
-                  isPartnerStore: widget.isPartnerStore,
-                ),
-                MarketCategoriesTab(
-                  restaurantId: widget.restaurantId,
-                  storeName: widget.storeName,
-                  isPartnerStore: widget.isPartnerStore,
-                ),
-                MarketReorderTab(
-                  storeName: widget.storeName,
-                  isPartnerStore: widget.isPartnerStore,
-                ),
-              ],
-            ),
+            child: restaurantStore.lojaComErro(widget.restaurantId)
+                ? LojaErroTentarDeNovo(
+                    aoTentar: () =>
+                        restaurantStore.tentarLojaDeNovo(widget.restaurantId),
+                  )
+                : IndexedStack(
+                    index: _selectedTab,
+                    children: [
+                      MarketStoreTab(
+                        restaurant: restaurant,
+                        storeName: widget.storeName,
+                        isPartnerStore: widget.isPartnerStore,
+                      ),
+                      MarketCategoriesTab(
+                        restaurantId: widget.restaurantId,
+                        storeName: widget.storeName,
+                        isPartnerStore: widget.isPartnerStore,
+                      ),
+                      MarketReorderTab(
+                        storeName: widget.storeName,
+                        isPartnerStore: widget.isPartnerStore,
+                      ),
+                    ],
+                  ),
           ),
         ],
       ),
@@ -138,7 +144,8 @@ class _MarketStoreScreenState extends State<MarketStoreScreen> {
                   ),
                   icon: const Icon(Icons.shopping_cart),
                   label: Text(
-                    'Ver carrinho · €{0}'.trArgs([cartStore.total.toStringAsFixed(2)]),
+                    'Ver carrinho · €{0}'
+                        .trArgs([cartStore.total.toStringAsFixed(2)]),
                     style: const TextStyle(
                         fontWeight: FontWeight.w600, fontSize: 15),
                   ),
@@ -147,7 +154,8 @@ class _MarketStoreScreenState extends State<MarketStoreScreen> {
                     foregroundColor: context.tema.sobreAcao,
                     padding: const EdgeInsets.symmetric(vertical: 13),
                     shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(context.tema.raioBotao)),
+                        borderRadius:
+                            BorderRadius.circular(context.tema.raioBotao)),
                   ),
                 ),
               ),

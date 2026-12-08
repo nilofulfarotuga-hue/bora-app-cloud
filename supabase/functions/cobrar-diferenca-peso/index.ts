@@ -80,15 +80,57 @@ async function interruptorLigado(admin: Admin): Promise<boolean> {
   return v === true || v === 'true';
 }
 
+/**
+ * 07/12/2026: atualiza a conta da compra (order_purchase_acerto, escrita pelo talão) com o que
+ * aconteceu no cartão e refaz o texto com public._acerto_compra_resumo. Devolve o texto novo, ou
+ * null se o pedido não tem conta gravada (fechado antes desta versão). Nunca lança.
+ */
+async function atualizarAcerto(admin: Admin, orderId: string, r: {
+  via: 'cartao_cobrado' | 'bora_assume'; cobradoCents: number; assumeCents: number; totalFinalCents?: number;
+}): Promise<string | null> {
+  try {
+    const { data: a } = await admin.from('order_purchase_acerto')
+      .select('falta_cents, substituido_cents, acrescentado_cents, peso_cents, sacos_cents, liquido_cents')
+      .eq('order_id', orderId).maybeSingle();
+    if (!a) return null;
+    const { data: resumo } = await admin.rpc('_acerto_compra_resumo', {
+      p_falta: a.falta_cents, p_subst: a.substituido_cents, p_acresc: a.acrescentado_cents,
+      p_peso: a.peso_cents, p_sacos: a.sacos_cents, p_liquido: a.liquido_cents, p_via: r.via, p_dinheiro: null,
+    });
+    await admin.from('order_purchase_acerto').update({
+      acerto_via: r.via,
+      cobrado_cartao_cents: r.cobradoCents,
+      bora_assume_cents: r.assumeCents,
+      ...(r.via === 'bora_assume' ? { cobrar_cartao_cents: 0 } : {}),
+      ...(r.totalFinalCents != null ? { total_final_cents: r.totalFinalCents } : {}),
+      ...(typeof resumo === 'string' ? { resumo } : {}),
+      updated_at: new Date().toISOString(),
+    }).eq('order_id', orderId);
+    return typeof resumo === 'string' ? resumo : null;
+  } catch (e) {
+    console.error('[cobrar-diferenca-peso] acerto:', e instanceof Error ? e.message : String(e));
+    return null;
+  }
+}
+
+/** O aviso ao cliente quando o cartão foi cobrado: a conta da compra, ou a frase curta sem ela. */
+export function textoCobrado(amountCents: number, resumo: string | null): string {
+  if (resumo && resumo.trim()) return resumo;
+  const euros = (amountCents / 100).toFixed(2).replace('.', ',');
+  return `Cobrámos ${euros} € no teu cartão: é o acerto da compra (o que foi acrescentado, substituído ou pesado, menos o que não havia).`;
+}
+
 async function boraAssume(admin: Admin, orderId: string, motivo: string, amountCents: number) {
   await admin.from('order_weight_adjustments')
     .update({ settled_via: 'bora_assume', settled_at: new Date().toISOString() })
     .eq('order_id', orderId).eq('settled_via', 'cartao_pendente');
+  // 07/12/2026: a conta da compra (order_purchase_acerto) passa a dizer que a Bora assume.
+  await atualizarAcerto(admin, orderId, { via: 'bora_assume', cobradoCents: 0, assumeCents: amountCents });
   const euros = (amountCents / 100).toFixed(2).replace('.', ',');
   await admin.from('porteiro_entrada').insert({
     origem: 'cobrar-diferenca-peso',
     nivel: 'URGENTE',
-    texto: `Peso variável: não deu para cobrar ${euros} € no cartão do pedido ${orderId.slice(0, 8)} ` +
+    texto: `Acerto da compra: não deu para cobrar ${euros} € no cartão do pedido ${orderId.slice(0, 8)} ` +
       `(${motivo}). A Bora assume a diferença. Ver Operação do dia → Ajustes de peso.`,
   });
   await admin.from('e2e_log').insert({
@@ -212,13 +254,17 @@ Deno.serve(async (req) => {
     await admin.from('order_weight_adjustments')
       .update({ settled_via: 'cartao_cobrado', settled_at: agora })
       .eq('order_id', orderId).eq('settled_via', 'cartao_pendente');
+    // 07/12/2026 (acerto-compra-mercado): o aviso diz a conta verdadeira da compra (faltas,
+    // substituições, acrescentados, peso e sacos), não "pesaram mais".
+    const resumo = await atualizarAcerto(admin, orderId, {
+      via: 'cartao_cobrado', cobradoCents: amountCents, assumeCents: 0, totalFinalCents: Math.round(novoTotal * 100),
+    });
     if (o.user_id) {
-      const euros = (amountCents / 100).toFixed(2).replace('.', ',');
       await admin.rpc('_push_in_app_notification', {
         p_user_id: o.user_id,
         p_kind: 'order_weight_adjusted',
-        p_title: 'Diferença de peso cobrada',
-        p_body: `Cobrámos ${euros} € no teu cartão: os produtos ao quilo pesaram mais do que o previsto.`,
+        p_title: 'Acerto da compra',
+        p_body: textoCobrado(amountCents, resumo),
         p_related_id: orderId,
       });
     }

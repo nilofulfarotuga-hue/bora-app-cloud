@@ -557,8 +557,7 @@ class _ReceiptCardState extends State<_ReceiptCard> {
   /// (RPC admin_mark_receipt_paid; o saldo acompanha o histórico no servidor).
   Future<void> _markPaid() async {
     if (_busy) return;
-    final eur = (((widget.row['driver_typed_total_cents'] as int?) ?? 0) / 100)
-        .toStringAsFixed(2);
+    final eur = (valorAPagarTalaoCents(widget.row) / 100).toStringAsFixed(2);
     final ok = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
@@ -608,8 +607,7 @@ class _ReceiptCardState extends State<_ReceiptCard> {
   /// SEM creditar a carteira (RPC admin_mark_receipt_paid_external).
   Future<void> _markPaidExternal() async {
     if (_busy) return;
-    final eur = (((widget.row['driver_typed_total_cents'] as int?) ?? 0) / 100)
-        .toStringAsFixed(2);
+    final eur = (valorAPagarTalaoCents(widget.row) / 100).toStringAsFixed(2);
     String metodo = 'mbway';
     DateTime data = DateTime.now();
     final refCtrl = TextEditingController();
@@ -1229,3 +1227,12 @@ class _OcrRow extends StatelessWidget {
     ]);
   }
 }
+
+/// Valor que o servidor paga ao estafeta ao marcar o talão como pago
+/// (admin_mark_receipt_paid / _external, corrigido a 07/12/2026): o reembolso
+/// gravado no fecho (num pedido a dinheiro com prémio do check-in é só o custo
+/// do prémio) e, se não houver, o talão escrito pelo estafeta.
+int valorAPagarTalaoCents(Map<String, dynamic> row) =>
+    (row['reimbursement_amount_cents'] as int?) ??
+    (row['driver_typed_total_cents'] as int?) ??
+    0;

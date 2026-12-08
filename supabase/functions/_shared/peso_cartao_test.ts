@@ -47,6 +47,8 @@ Deno.test('acertoDaDiferenca: a mesma decisão que o talão (finalizar_talao_nao
   assertEquals(acertoDaDiferenca(250, 'card', false), 'bora_assume'); // interruptor desligado
   assertEquals(acertoDaDiferenca(250, 'mbway', true), 'bora_assume'); // MB Way nunca se cobra outra vez
   assertEquals(acertoDaDiferenca(0, 'card', true), 'sem_diferenca');
+  assertEquals(acertoDaDiferenca(8, 'card', true), 'bora_assume'); // abaixo do mínimo da Stripe (0,50 €)
+  assertEquals(acertoDaDiferenca(5001, 'card', true), 'bora_assume'); // acima do limite da Edge
   assertEquals(acertoDaDiferenca(250, 'cash', true), 'dinheiro');
   assertEquals(acertoDaDiferenca(-50, 'cash', true), 'dinheiro');
 });

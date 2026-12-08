@@ -9,6 +9,7 @@ import '../../widgets/private_bucket_image.dart';
 import '../../widgets/saco_ou_embalagem.dart';
 import '../../widgets/admin/admin_fatura_nif_section.dart';
 import '../../widgets/admin/admin_substituicao_section.dart';
+import '../../widgets/admin/admin_acerto_compra_section.dart';
 import '../../widgets/admin/admin_rascunho_compra_section.dart';
 import '../../widgets/admin/admin_saco_viagem_section.dart';
 import '../../widgets/admin/admin_favor_passos_section.dart';
@@ -507,6 +508,8 @@ class _SummaryTab extends StatelessWidget {
           // 14/11/2026 (compra guardada): o que o entregador já marcou na
           // lista de compras. Sem rascunho não desenha nada.
           AdminRascunhoCompraSection(orderId: order['id'] as String),
+          // 07/12/2026: conta líquida da compra (talão) e devolver saldo ao cartão.
+          AdminAcertoCompraSection(orderId: order['id'] as String),
           // 20/11/2026: sacola para viagem do restaurante não-parceiro —
           // marcada por quem e quando, e alerta se fechou sem ela.
           AdminSacoViagemSection(orderId: order['id'] as String),

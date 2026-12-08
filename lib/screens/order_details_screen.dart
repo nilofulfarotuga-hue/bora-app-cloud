@@ -10,10 +10,12 @@ import '../config/app_theme.dart';
 import '../config/legal_identity.dart';
 import '../models/chat_message.dart';
 import '../models/order_model.dart';
+import '../services/loja_colunas.dart';
 import '../services/wallet_service.dart';
 import '../services/weight_portions.dart';
 import '../stores/driver_store.dart';
 import '../stores/order_store.dart';
+import '../widgets/acerto_compra_pedido.dart';
 import '../widgets/ajustes_peso_pedido.dart';
 import '../widgets/avaliacoes/nota_loja_avaliacoes.dart';
 import '../widgets/aviso_estafeta_noutro_pedido.dart';
@@ -154,6 +156,9 @@ class OrderDetailsScreen extends StatelessWidget {
             margem: const EdgeInsets.only(top: 16),
             metodoPagamento: liveOrder.paymentMethod,
           ),
+          // ── Conta final da compra (07/12/2026): faltas, substituições,
+          // acrescentados, peso e sacos numa só conta. Sem conta não desenha nada.
+          AcertoCompraPedido(orderId: liveOrder.id, status: liveOrder.status),
 
           const SizedBox(height: 16),
 
@@ -930,11 +935,10 @@ class _SellerCardState extends State<_SellerCard> {
     final id = widget.order.restaurantId;
     if (!_isPartner || id == null || id.isEmpty) return;
     try {
-      final row = await Supabase.instance.client
-          .from('restaurants')
-          .select('name, legal_name, nif, address')
-          .eq('id', id)
-          .maybeSingle()
+      // fecho-tudo-2026-12-07 C1: nome legal e NIF da loja vêm da função
+      // guardada (só quem participa no pedido os recebe).
+      final row = await LojaColunas.vendedorDoPedido(
+              Supabase.instance.client, widget.order.id)
           .timeout(const Duration(seconds: 8));
       if (!mounted || row == null) return;
       setState(() => _seller = Map<String, dynamic>.from(row));

@@ -371,7 +371,10 @@ void main() {
 
     test('as ferramentas do pedido só entram ao telefone e com o interruptor ligado', () {
       expect(voz, contains('const pedidoLigado = !wa && await pedidoPorTelefoneLigado();'));
-      expect(voz, contains('const tools = pedidoLigado ? [...FERRAMENTAS, ...FERRAMENTAS_PEDIDO] : FERRAMENTAS;'));
+      // 08/12/2026 (whatsapp-bora-sabe-tudo): o WhatsApp tem a sua própria lista, sem as ferramentas do pedido.
+      expect(voz, contains('const tools = pedidoLigado ? [...FERRAMENTAS, ...FERRAMENTAS_PEDIDO]\n'
+          '    : wa ? [...FERRAMENTAS.filter((f) => f.name !== "terminar_chamada"), ...FERRAMENTAS_WHATSAPP] : FERRAMENTAS;'));
+      expect('FERRAMENTAS_PEDIDO]'.allMatches(voz).length, 1);
       expect(voz, contains('.eq("key", "feature_pedido_telefone")'));
       expect(voz, contains('pedidoLigado ? PEDIDO_POR_TELEFONE : ""'));
       // as duas chamadas ao Claude da conversa usam a lista certa; o aquecer fica igual

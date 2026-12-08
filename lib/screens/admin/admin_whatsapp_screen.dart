@@ -14,6 +14,7 @@ import '../../widgets/bora/bora_screen_app_bar.dart';
 import '../../utils/hora_lisboa.dart';
 import '../../services/admin_export_service.dart';
 import '_admin_rpc_errors.dart';
+import 'admin_whatsapp_robo.dart';
 
 /// "13/09" (dia de Lisboa) de um instante; null sem data.
 String? diaMesLisboa(Object? iso) {
@@ -49,7 +50,9 @@ class AdminWhatsappScreen extends StatefulWidget {
 class _AdminWhatsappScreenState extends State<AdminWhatsappScreen>
     with SingleTickerProviderStateMixin {
   final _supabase = Supabase.instance.client;
-  late final TabController _tabs = TabController(length: 4, vsync: this);
+  late final TabController _tabs = TabController(length: 5, vsync: this);
+  // 08/12/2026 (missão whatsapp-bora-sabe-tudo): quem é cada número (cliente, parceiro e loja, contato pessoal, dono).
+  Map<String, dynamic> _quem = {};
   bool? _envioLigado;
   Object? _desligadoEm;
   Object? _motivoDesligado;
@@ -99,7 +102,16 @@ class _AdminWhatsappScreenState extends State<AdminWhatsappScreen>
           .not('ferramentas', 'is', null)
           .order('created_at', ascending: false)
           .limit(150);
+      Map<String, dynamic> quem = {};
+      try {
+        final numeros = c.take(150).map((r) => '${r['numero']}').toList();
+        final q = await _supabase.rpc('admin_wa_quem', params: {'p_numeros': numeros});
+        if (q is Map) quem = Map<String, dynamic>.from(q);
+      } catch (_) {
+        // sem "quem é": a lista abre na mesma
+      }
       setState(() {
+        _quem = quem;
         _envioLigado = defs.containsKey('envio_ligado') ? defs['envio_ligado'] == true : null;
         _desligadoEm = defs['envio_desligado_em'];
         _motivoDesligado = defs['envio_desligado_motivo'];
@@ -273,6 +285,7 @@ class _AdminWhatsappScreenState extends State<AdminWhatsappScreen>
             Tab(text: 'Leads'),
             Tab(text: 'Lista de espera'),
             Tab(text: 'Ferramentas'),
+            Tab(text: 'Robô'),
           ],
         ),
       ),
@@ -289,7 +302,13 @@ class _AdminWhatsappScreenState extends State<AdminWhatsappScreen>
                 ? const Center(child: CircularProgressIndicator())
                 : TabBarView(
                     controller: _tabs,
-                    children: [_conversas(), _leadsTab(), _listaEspera(), _ferramentasTab()],
+                    children: [
+                      _conversas(),
+                      _leadsTab(),
+                      _listaEspera(),
+                      _ferramentasTab(),
+                      const AdminWhatsappRoboTab(),
+                    ],
                   ),
           ),
         ],
@@ -337,7 +356,8 @@ class _AdminWhatsappScreenState extends State<AdminWhatsappScreen>
             child: Icon(assumido ? Icons.person : (pausado ? Icons.pause : Icons.smart_toy), color: cor, size: 20),
           ),
           title: Text(c['nome']?.toString().isNotEmpty == true ? '${c['nome']} · ${_mask(numero)}' : '+$numero'),
-          subtitle: Text('${c['papel'] ?? 'desconhecido'} · ${c['lingua'] ?? ''} · $estado\n'
+          subtitle: Text('${_quem[numero] is Map ? quemEhTexto(Map<String, dynamic>.from(_quem[numero] as Map)) : (c['papel'] ?? 'desconhecido')}'
+              ' · ${c['lingua'] ?? ''} · $estado\n'
               '${_tiposConversa[c['tipo_conversa']] ?? 'Incerto'} · última msg: ${dataHoraLisboa(c['ultima_msg_em'])}'),
           isThreeLine: true,
           trailing: PopupMenuButton<String>(
@@ -545,7 +565,31 @@ class _ConversaScreenState extends State<_ConversaScreen> {
           ),
         ],
       ),
-      body: FutureBuilder<List<Map<String, dynamic>>>(
+      body: Column(
+        children: [
+          WhatsappRoboDaConversa(numero: '${c['numero'] ?? ''}'),
+          Expanded(child: _mensagens(context)),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _reenviar(BuildContext context, Map<String, dynamic> r) async {
+    try {
+      final res = await Supabase.instance.client.rpc('admin_wa_reenviar_aviso', params: {'p_id': r['id']});
+      if (!context.mounted) return;
+      final ok = res is Map && res['ok'] == true;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(ok ? 'Voltou para a fila de envio.' : 'Não deu: ${res is Map ? res['erro'] : res}')));
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(humanizeAdminRpcError(e))));
+      }
+    }
+  }
+
+  Widget _mensagens(BuildContext context) {
+    return FutureBuilder<List<Map<String, dynamic>>>(
         future: _future,
         builder: (context, snap) {
           if (snap.connectionState != ConnectionState.done) {
@@ -588,6 +632,12 @@ class _ConversaScreenState extends State<_ConversaScreen> {
                       Text(texto),
                       const SizedBox(height: 4),
                       Text(meta, style: const TextStyle(fontSize: 11, color: AppColors.textSubtle)),
+                      if (saida && r['enviada'] != true && r['entrega_estado'] != 'reenviada')
+                        TextButton(
+                          key: Key('wa_conversa_reenviar_${r['id']}'),
+                          onPressed: () => _reenviar(context, r),
+                          child: const Text('Reenviar'),
+                        ),
                     ],
                   ),
                 ),
@@ -595,7 +645,6 @@ class _ConversaScreenState extends State<_ConversaScreen> {
             },
           );
         },
-      ),
-    );
+      );
   }
 }

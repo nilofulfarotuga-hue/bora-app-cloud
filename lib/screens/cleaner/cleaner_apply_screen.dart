@@ -20,6 +20,7 @@ import '../../widgets/address_autocomplete_field.dart';
 import '../../widgets/bora/bora.dart';
 import '../../widgets/legal_fields_section.dart';
 import '../prestador/como_o_bora_decide_screen.dart';
+import '../../widgets/regras_atividade_cartao.dart' show CaeNecessarioInfo;
 
 /// LIMPEZA — candidatura a profissional de limpeza (cleaner_apply).
 /// A aprovação é feita pelo admin no painel (paridade F5).
@@ -413,6 +414,8 @@ class _CleanerApplyScreenState extends State<CleanerApplyScreen> {
             // D3 — nome legal, NIF, morada pessoal, IBAN, data de nascimento
             // e autocertificação (DSA art. 30 + DAC7). A "zona base" abaixo
             // continua a ser só para o matching por distância.
+            // 08/12/2026 (cae-cadastro): o código de atividade certo, antes de enviar.
+            const CaeNecessarioInfo(papel: 'limpeza'),
             LegalFieldsSection(controller: _legal, enabled: !_uploading),
             const SizedBox(height: Spacing.lg),
             AddressAutocompleteField(

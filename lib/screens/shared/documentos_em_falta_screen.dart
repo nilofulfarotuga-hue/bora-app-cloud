@@ -11,6 +11,7 @@ import 'package:flutter/material.dart';
 import '../../config/bora_tema.dart';
 import '../../widgets/estafeta_documentos_em_falta.dart';
 import '../../widgets/prestador_documentos_em_falta.dart';
+import '../../widgets/regras_atividade_cartao.dart';
 
 /// [papel] vem no `related_id` do aviso: driver, cleaner, washer ou handyman.
 class DocumentosEmFaltaScreen extends StatelessWidget {
@@ -39,6 +40,8 @@ class DocumentosEmFaltaScreen extends StatelessWidget {
             style: TextStyle(fontSize: 15, color: context.tema.textoSecundario),
           ),
           const SizedBox(height: 12),
+          // 08/12/2026 (cae-cadastro): o que a lei pede (CAE certo, seguro, carta, mochila…).
+          const RegrasAtividadeCartao(),
           switch (papel) {
             'cleaner' || 'washer' || 'handyman' =>
               PrestadorDocumentosEmFalta(papel: papel),

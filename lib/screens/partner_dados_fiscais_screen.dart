@@ -7,6 +7,7 @@ import '../services/dados_fiscais_parceiro_service.dart';
 import '../services/legal_fields_service.dart';
 import '../utils/conformidade_mensagem.dart';
 import '../widgets/legal_fields_section.dart';
+import '../widgets/parceiro_documentos_cartao.dart';
 
 import '../l10n/tr.dart';
 /// Lê os dados fiscais da loja (por defeito `parceiro_dados_fiscais`).
@@ -204,6 +205,8 @@ class _PartnerDadosFiscaisScreenState extends State<PartnerDadosFiscaisScreen> {
               label: Text('Guardar dados fiscais'.tr),
             ),
           ),
+          // 08/12/2026 (cae-cadastro, bloco I): os documentos da loja antes de abrir ao público.
+          ParceiroDocumentosCartao(restaurantId: widget.restaurantId),
         ],
       ),
     );

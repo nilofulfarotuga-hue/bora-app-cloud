@@ -21,6 +21,12 @@
 // 402). A leitura vai pelo _shared/documentos_robo.ts → _shared/ia_visao.ts: Claude primeiro
 // (claude-haiku-5-5; pouca certeza → claude-sonnet-5-5), privado=true (nenhum motor grátis vê documentos
 // de identificação). Sem Claude, cada documento fica "ia_falhou" e vê-se à mão (como antes com o Gemini).
+//
+// v5 (08/12/2026, missão cae-cadastro-2026-12-08): lê TODOS os códigos de atividade (CAE/CIRS), a data do
+// documento, a data de início, se está cessada e se a morada é em Portugal; grava-os em
+// documentos_verificacoes. A decisão do código é do servidor (_atividade_veredito_alvo). Tipos novos:
+// seguro_acidentes_trabalho, direito_trabalhar, carta_conducao (com categorias), mochila_termica e os
+// documentos dos parceiros (comprovativo do IBAN, alvará e registo do INFARMED).
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { chaveSecreta, exigirServidor } from '../_shared/chaves.ts'
@@ -102,7 +108,9 @@ Deno.serve(async (req) => {
     const { data: ant } = await admin.from('documentos_verificacoes').select('*')
       .eq('user_id', userId).eq('campo', alvo.campo).eq('path', alvo.path).is('revertido_em', null)
       .order('id', { ascending: false }).limit(1).maybeSingle()
-    if (ant && !reverificar) {
+    // A prévia da app não lê os códigos de atividade: o comprovativo lê-se sempre aqui de novo.
+    const previaSemCodigos = ant?.modo === 'previa' && esperado === 'comprovativo_atividade_AT'
+    if (ant && !reverificar && !previaSemCodigos) {
       if (ant.modo === 'previa') {
         // O candidato já foi avisado na app antes de enviar; se enviou mesmo assim, decide o Danilo.
         const insistiu = ant.decisao === 'errado'
@@ -181,10 +189,55 @@ Deno.serve(async (req) => {
       esperado, leitura: a.leitura, nomeConta: info.nome_conta ?? null, nifConta: info.nif_conta ?? null,
       confiancaMin: confMin, hoje: hojeEmLisboa(),
     })
+
+    // v5 (08/12/2026, missão cae-cadastro): o comprovativo de atividade tem de ter o CAE certo para o papel.
+    // O modelo só LÊ os códigos; quem decide se servem é o servidor (_atividade_veredito_alvo, tabela
+    // activity_codes_allowed). Código errado → "errado" (com o motivo e o caminho nas Finanças); dúvida → Danilo.
+    const lido = a.leitura
+    const codigos = (lido.codigos_atividade ?? []).map((c) => c.codigo)
+    let cod: any = null
+    if (esperado === 'comprovativo_atividade_AT' && v.tipo_detectado !== 'outro' && lido.legivel) {
+      const { data: vc, error: erroCod } = await admin.rpc('_atividade_veredito_alvo', {
+        p_uid: userId, p_papel: alvo.papel ?? null, p_ref: alvo.ref ?? null, p_codigos: codigos,
+        p_data_doc: lido.data_documento, p_cessada: lido.cessada, p_morada_pt: lido.morada_pt,
+      })
+      if (erroCod) {
+        await admin.from('e2e_log').insert({
+          fluxo: 'robo-documentos', passo: 'codigo', estado: 'falhou',
+          detalhe: `u=${userId.slice(0, 8)} ${erroCod.message}`.slice(0, 300), device: 'edge-verificar-documento',
+        })
+      } else {
+        cod = vc
+      }
+      if (cod?.estado === 'errado' && v.decisao !== 'errado') {
+        if (v.confianca >= confMin) {
+          v.decisao = 'errado'
+          v.motivo_pt = String(cod.motivo_pt ?? v.motivo_pt)
+        } else {
+          v.decisao = 'duvida'
+          v.motivo_pt = 'O código de atividade não parece o certo, mas a leitura não é segura; fica para análise.'
+        }
+      } else if (cod?.estado === 'duvida' && v.decisao === 'ok') {
+        v.decisao = 'duvida'
+        v.motivo_pt = 'O código de atividade fica para o Danilo confirmar.'
+      }
+    }
+
     const { data: gravada, error: erroGravar } = await admin.from('documentos_verificacoes').insert({
       ...base, modelo: a.modelo, tipo_detectado: v.tipo_detectado, legivel: v.legivel,
       nome_bate: v.nome_bate, nif_bate: v.nif_bate, validade: v.validade, confianca: v.confianca,
       motivo_pt: v.motivo_pt, decisao: v.decisao,
+      codigos_atividade: esperado === 'comprovativo_atividade_AT' ? codigos : null,
+      atividade_data_documento: lido.data_documento, atividade_data_inicio: lido.data_inicio,
+      atividade_cessada: lido.cessada, atividade_morada_pt: lido.morada_pt,
+      codigo_veredito: cod?.estado ?? null, codigo_motivo: cod?.motivo_pt ?? null,
+      codigo_motivo_admin: cod?.motivo_admin ?? null, codigo_que_falta: cod?.codigo_que_falta ?? null,
+      carta_categorias: lido.categorias_carta?.length ? lido.categorias_carta : null,
+      pais_documento: lido.pais_documento,
+      extra: {
+        codigos: lido.codigos_atividade ?? [], seguro_ramo_at: lido.seguro_ramo_at,
+        mochila_aberta: lido.mochila_aberta, documento_visivel: lido.documento_visivel,
+      },
     }).select('id').single()
     if (erroGravar || !gravada) {
       resultados.push({ campo: alvo.campo, estado: 'nao_gravou', detalhe: erroGravar?.message ?? null })

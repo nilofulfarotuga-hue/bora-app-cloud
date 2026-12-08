@@ -294,6 +294,61 @@ class _DriverMapScreenState extends State<DriverMapScreen> {
     if (abrir ?? true) setState(() => _pedidoEscolhidoId = o.id);
   }
 
+  // ── Ecrã preto depois do código (07/12/2026, pedido 9ac9e22c) ─────────────
+  // Acabou a entrega → volta SEMPRE ao ecrã de espera (Uber Eats, Glovo).
+  // Antes quem fechava o mapa era o painel de baixo, depois do diálogo do
+  // código; mas o pedido passa a entregue ANTES de o diálogo fechar, o painel
+  // era desmontado e o fecho nunca corria: o estafeta ficava no mapa sem
+  // pedido nenhum (ecrã preto) até fechar a app. Agora é o próprio ecrã.
+
+  /// Já houve pelo menos um pedido (ativo ou em espera) neste mapa.
+  bool _teveEntregas = false;
+
+  /// No último desenho não havia pedido nenhum, ativo nem em espera.
+  bool _semEntregas = false;
+
+  /// O mapa fecha-se sozinho UMA vez só.
+  bool _fechouSozinho = false;
+  Timer? _fecharTimer;
+
+  void _verSeFicouSemEntregas(List<OrderModel> meusTodos) {
+    _semEntregas = meusTodos.isEmpty;
+    if (!_semEntregas) {
+      _teveEntregas = true;
+      return;
+    }
+    if (!_teveEntregas || _fechouSozinho) return;
+    WidgetsBinding.instance
+        .addPostFrameCallback((_) => _fecharSeSemEntregas());
+  }
+
+  /// O painel de baixo chama isto depois de uma entrega fechada (com código,
+  /// a dinheiro ou sem código). Não depende de o painel ainda existir.
+  void _entregaConcluida() {
+    if (!mounted) return;
+    setState(() {});
+    WidgetsBinding.instance
+        .addPostFrameCallback((_) => _fecharSeSemEntregas());
+  }
+
+  /// Fecha o mapa e volta ao ecrã inicial do estafeta — só se continuar sem
+  /// pedidos, se este mapa estiver no topo (um diálogo ou a câmara por cima:
+  /// espera que fechem) e se houver ecrã por baixo (nunca a pilha vazia).
+  void _fecharSeSemEntregas() {
+    if (!mounted || _fechouSozinho || !_teveEntregas || !_semEntregas) return;
+    final rota = ModalRoute.of(context);
+    if (rota != null && !rota.isCurrent) {
+      _fecharTimer?.cancel();
+      _fecharTimer = Timer(
+          const Duration(milliseconds: 300), _fecharSeSemEntregas);
+      return;
+    }
+    final nav = Navigator.of(context);
+    if (!nav.canPop()) return;
+    _fechouSozinho = true;
+    nav.pop();
+  }
+
   @override
   void initState() {
     super.initState();
@@ -472,6 +527,7 @@ class _DriverMapScreenState extends State<DriverMapScreen> {
   void dispose() {
     ViagemService.atual.removeListener(_viagemMudou);
     _avisosViagem?.cancel();
+    _fecharTimer?.cancel();
     _ciclo?.dispose();
     _feedTicker?.cancel();
     for (final m in _pontosCliente.values) {
@@ -941,6 +997,7 @@ class _DriverMapScreenState extends State<DriverMapScreen> {
     final fila = FilaEstafeta.doEstafeta(meusTodos);
     final myOrders = fila.ativos;
     _verSeAbriuOProximo(fila, meusTodos);
+    _verSeFicouSemEntregas(meusTodos);
     // O em curso guardado no servidor (uma pergunta por mudança nos pedidos).
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (await FilaEstafeta.atualizarDoServidor(meusTodos) && mounted) {
@@ -1455,9 +1512,25 @@ class _DriverMapScreenState extends State<DriverMapScreen> {
               child: FaixaDinheiroEstafeta(order: focusOrder),
             ),
 
+          // 07/12/2026: sem pedido nenhum (ativo ou em espera) o mapa nunca
+          // fica vazio — diz-o e dá o caminho de volta.
+          if (_semEntregas && (driver != null || _teveEntregas))
+            Positioned(
+              key: const ValueKey('mapa_sem_entregas_pos'),
+              left: 24,
+              right: 24,
+              top: MediaQuery.of(context).size.height * 0.30,
+              child: const _SemEntregasEmCurso(),
+            ),
+
           // Bottom info panel — draggable sheet: map fills most of the screen,
           // panel minimised by default, expands on drag.
+          // 07/12/2026 (ecrã preto): a chave segura o painel no seu lugar.
+          // Sem ela, quando o botão do chat e a faixa do dinheiro saíam (o
+          // pedido passava a entregue), o Flutter reaproveitava o lugar deles
+          // para o painel e desmontava-o com o diálogo do código ainda aberto.
           Positioned.fill(
+            key: const ValueKey('mapa_painel_baixo'),
             child: DraggableScrollableSheet(
               initialChildSize: 0.15,
               minChildSize: 0.15,
@@ -1487,6 +1560,7 @@ class _DriverMapScreenState extends State<DriverMapScreen> {
                       visto ? _conferidos.add(id) : _conferidos.remove(id);
                     }),
                     acaoBloqueada: acaoBloqueada,
+                    onEntregaConcluida: _entregaConcluida,
                   ),
                 );
               },
@@ -1648,6 +1722,58 @@ class _DriverMapScreenState extends State<DriverMapScreen> {
   }
 }
 
+// ─── Sem entregas em curso (07/12/2026) ──────────────────────────────────────
+
+/// O mapa sem pedido para mostrar nunca fica vazio (o "ecrã preto" do pedido
+/// 9ac9e22c): diz-o e dá o caminho de volta ao ecrã de espera.
+class _SemEntregasEmCurso extends StatelessWidget {
+  const _SemEntregasEmCurso();
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      key: const Key('mapa_sem_entregas'),
+      color: Colors.white,
+      elevation: 6,
+      borderRadius: BorderRadius.circular(16),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.check_circle_outline,
+                color: AppColors.primary, size: 40),
+            const SizedBox(height: 10),
+            const Text(
+              'Sem entregas em curso',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+                color: Color(0xFF111827),
+              ),
+            ),
+            const SizedBox(height: 16),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                key: const Key('btn_voltar_sem_entregas'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: Colors.white,
+                  minimumSize: const Size.fromHeight(48),
+                ),
+                onPressed: () => Navigator.of(context).maybePop(),
+                child: const Text('Voltar'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 // ─── Bottom panel ─────────────────────────────────────────────────────────────
 
 class _BottomPanel extends StatefulWidget {
@@ -1667,7 +1793,13 @@ class _BottomPanel extends StatefulWidget {
     this.conferidos = const {},
     this.onConferir,
     this.acaoBloqueada,
+    this.onEntregaConcluida,
   });
+
+  /// 07/12/2026 (ecrã preto): o ecrã do mapa decide se fecha depois de uma
+  /// entrega. Guarda-se ANTES do diálogo do código: este painel pode já não
+  /// existir quando o diálogo fecha.
+  final VoidCallback? onEntregaConcluida;
 
   /// Viagem com 2+ pedidos (03/12): uma paragem de cada vez, um só botão com
   /// o nome. Null = o painel de sempre (um pedido).
@@ -1873,6 +2005,13 @@ class _BottomPanelState extends State<_BottomPanel> {
     final orderStore = context.read<OrderStore>();
     var falhasCodigo = 0;
     var semCodigo = false;
+    // 07/12/2026 (ecrã preto, pedido 9ac9e22c): tudo o que é preciso DEPOIS
+    // do diálogo guarda-se agora. O pedido passa a entregue com o diálogo
+    // aberto e este painel pode ser desmontado; o fecho do mapa e o aviso
+    // "Pedido entregue" não podem depender dele.
+    final aposEntregar = widget.onEntregaConcluida;
+    final messenger = ScaffoldMessenger.of(context);
+    final driverStore = context.read<DriverStore>();
 
     final confirmed = await showDialog<bool>(
       context: context,
@@ -2000,9 +2139,8 @@ class _BottomPanelState extends State<_BottomPanel> {
     // action.execute() (o servidor já pôs delivered e libertou o estafeta).
     if (semCodigo && mounted) return _entregarSemCodigo(action, order);
     if (confirmed != true) return false;
-    if (!mounted) return false;
-    final messenger = ScaffoldMessenger.of(context);
-    final navigator = Navigator.of(context);
+    // Daqui para baixo NÃO se olha para `mounted` nem para `context`: o
+    // painel pode já ter saído (era isso que deixava o ecrã preto).
     messenger.showSnackBar(
       SnackBar(
         content: Text(action.successMessage),
@@ -2010,11 +2148,12 @@ class _BottomPanelState extends State<_BottomPanel> {
       ),
     );
     // Saldo de tokens: o trigger de entrega já correu no servidor.
-    unawaited(context.read<DriverStore>().loadTokenBalance());
+    unawaited(driverStore.loadTokenBalance());
     // Viagem 03/12: com mais pedidos na viagem, fica no mapa — a paragem
-    // seguinte abre sozinha (sem ecrã vazio).
+    // seguinte abre sozinha (sem ecrã vazio). Sem nenhum, o ecrã do mapa
+    // volta ao ecrã de espera.
     unawaited(ViagemService.recarregar());
-    if (widget.orders.length <= 1) navigator.maybePop();
+    aposEntregar?.call();
     return true;
   }
 
@@ -2024,13 +2163,15 @@ class _BottomPanelState extends State<_BottomPanel> {
   Future<bool> _entregarSemCodigo(
       DriverOrderAction action, OrderModel order) async {
     final messenger = ScaffoldMessenger.of(context);
+    // 07/12/2026 (ecrã preto): guardados antes de esperar pelo servidor.
+    final aposEntregar = widget.onEntregaConcluida;
+    final driverStore = context.read<DriverStore>();
     final temFoto =
         await ProvaDeEntrega.garantirFoto(context, order, obrigatoria: true);
     if (!temFoto || !mounted) return false;
     setState(() => _isLoading = true);
     final r = await ViagemService.entregarSemCodigo(order.id);
-    if (!mounted) return false;
-    setState(() => _isLoading = false);
+    if (mounted) setState(() => _isLoading = false);
     messenger.showSnackBar(SnackBar(
       content: Text(r.ok
           ? '${action.successMessage} (sem código, com foto)'
@@ -2038,7 +2179,8 @@ class _BottomPanelState extends State<_BottomPanel> {
     ));
     if (r.ok) {
       unawaited(ViagemService.recarregar());
-      unawaited(context.read<DriverStore>().loadTokenBalance());
+      unawaited(driverStore.loadTokenBalance());
+      aposEntregar?.call();
     }
     return r.ok;
   }
@@ -2133,8 +2275,10 @@ class _BottomPanelState extends State<_BottomPanel> {
                 return;
               }
               final messenger = ScaffoldMessenger.of(context);
-              final nav = Navigator.of(context);
               final orderStore = context.read<OrderStore>();
+              // 07/12/2026 (ecrã preto): guardado antes de esperar — com a
+              // entrega fechada este painel pode já ter saído.
+              final aposEntregar = widget.onEntregaConcluida;
               setState(() => _isLoading = true);
               final success = await action.execute();
               // O servidor pediu o código (pedido misto): abre a caixa em vez
@@ -2156,16 +2300,12 @@ class _BottomPanelState extends State<_BottomPanel> {
                   ),
                 );
                 // BUG 5 — pós Concluir entrega volta para home estafeta em vez
-                // de ficar na tela detail vazia. Só pop quando NÃO há mais
-                // pedidos activos; com stacking, ficar no mapa.
-                // Adenda 1 (14/11/2026): com pedidos na fila fica no mapa — o
-                // seguinte abre aqui com o aviso "Próximo pedido".
-                if (willFinish &&
-                    mounted &&
-                    widget.orders.length <= 1 &&
-                    widget.emEspera.isEmpty) {
-                  nav.popUntil((route) => route.isFirst);
-                }
+                // de ficar na tela detail vazia. Com stacking ou pedidos na
+                // fila (Adenda 1, 14/11/2026) fica no mapa — o seguinte abre
+                // aqui. 07/12/2026: quem decide é o ecrã do mapa (sem pedidos
+                // → volta ao ecrã de espera), mesmo que este painel já não
+                // exista ("mounted" falso deixava o estafeta no ecrã preto).
+                if (willFinish) aposEntregar?.call();
               } else {
                 if (mounted) setState(() => _isLoading = false);
                 // Viagem 03/12: o erro REAL do servidor, em português, com a

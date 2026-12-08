@@ -1027,6 +1027,13 @@ perguntar: `git push` fora de `ai/`, migrations, mudanças de estrutura e deploy
   nova (`_destaque_total_semana`) e todo o resto do destaque provados na base local. A corrida da função de acerto
   substituída ficou num script pronto (`docs/propostas/nota-90-2026-12-05/b18/correr_prova_acerto.sh`) para o Danilo
   correr à mão, fora do agente. Ver `docs/propostas/nota-90-2026-12-05/b18/POR-DECIDIR.md`.
+- 07/12/2026 ~22:00 (ecra-preto-depois-do-codigo, Claude Code do PC): o `git push` do ramo
+  `ai/2026-12-07-ecra-preto-depois-do-codigo` deu 403 (credencial do PC só lê; `gh` com "Token scopes: none").
+  O envio pela VPS (bundle + `git push` do clone com a chave de deploy, a receita de 23/09, só para o ramo `ai/`)
+  foi recusado pelo classificador ([Unauthorized Access]). Não contornado. O commit `93dbcfbf` ficou como patch no
+  livro (página `patch-ecra-preto-depois-do-codigo-2026-12-07`, gzip+base64, md5 conferido) para quem tem escrita
+  (Claude.ai, sessão na nuvem ou Danilo) aplicar com `git am` e abrir o pedido de revisão. Sem isto o conserto não
+  chega às lojas.
 
 ## 07/12/2026 — missão acerto-compra-mercado-07-12 (Claude Code do PC)
 

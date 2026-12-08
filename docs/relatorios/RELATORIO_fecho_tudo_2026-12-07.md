@@ -21,11 +21,11 @@ G (repo = servidor): há agora um ficheiro de migração para cada migração ap
 
 ## Publicação
 
-PENDENTE_PUB
+O pedido de revisão 133 (https://github.com/nilofulfarotuga-hue/bora-app-cloud/pull/133) foi juntado ao ramo autonomous-night-2026-04-29 no commit 68c85366, depois de todos os testes ficarem verdes. Web: o deploy no Cloudflare Pages correu bem (corrida 47941396467). Android: o AAB subiu para o Closed Testing (alpha) e o autoteste dos 3 perfis no emulador passou (corrida 47941396489). iPhone: a parte A (compilar e correr no simulador, com a varredura de ecrãs) e a parte B (IPA assinado enviado ao App Store Connect) correram bem (corrida 47941396631). O versionCode foi subido pelo CI, sem mexer à mão. Uma tentativa de cancelar uma corrida velha do iPhone, para libertar a fila, foi negada pelo modo automático; ficou registada em docs/TRANCAS.md e esperou-se a fila.
 
 ## Ligado
 
-PENDENTE_LIGADO
+feature_cara_nova_cliente ficou ligado a 08/12/2026 às 00:59 UTC. O SELECT feito depois mostra value=true (e2e_log 25623). Só aparece nas versões que já têm o código novo; as versões antigas ignoram o interruptor. Continuam desligados, como manda a missão: a segurança fase 2 (espera a app nova e a versão mínima), a chamada ao estafeta aos 30 min, o cartão de fidelidade, o robô de WhatsApp da loja e o alerta crítico do iPhone.
 
 ## Fica só para o Danilo
 

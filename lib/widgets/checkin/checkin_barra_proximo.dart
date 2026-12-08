@@ -19,6 +19,7 @@ class CheckinBarraProximo extends StatelessWidget {
     required this.faltam,
     required this.progresso,
     this.precisaPedido = false,
+    this.pedidosFaltam,
   });
 
   final CheckinMarco marco;
@@ -27,6 +28,10 @@ class CheckinBarraProximo extends StatelessWidget {
   /// 0..1 desde o prémio anterior até este.
   final double progresso;
   final bool precisaPedido;
+
+  /// 08/12/2026 (níveis): pedidos que ainda faltam para este prémio (do
+  /// servidor). Com este valor, [precisaPedido] (regra antiga) deixa de contar.
+  final int? pedidosFaltam;
 
   @override
   Widget build(BuildContext context) {
@@ -37,12 +42,19 @@ class CheckinBarraProximo extends StatelessWidget {
             ? 'Falta 1 dia para {0}'.trArgs([titulo])
             : 'Faltam {0} dias para {1}'.trArgs([faltam, titulo]);
     final valor = valorEmEuros(marco.valorCents);
-    final baixo = precisaPedido
-        ? 'Falta 1 pedido para desbloquear o prémio'.tr
-        : [
+    final niveis = marco.pedidosPrecisos != null;
+    final aviso = niveis ? (pedidosFaltam ?? marco.pedidosFaltam ?? 0) > 0 : precisaPedido;
+    final baixo = niveis
+        ? [
             if (valor.isNotEmpty) 'Vale {0}'.trArgs([valor]),
-            if (marco.lojaNome != null) marco.lojaNome!,
-          ].join(' · ');
+            textoPedidosPrecisos(marco.pedidosPrecisos),
+          ].where((t) => t.isNotEmpty).join(' · ')
+        : precisaPedido
+            ? 'Falta 1 pedido para desbloquear o prémio'.tr
+            : [
+                if (valor.isNotEmpty) 'Vale {0}'.trArgs([valor]),
+                if (marco.lojaNome != null) marco.lojaNome!,
+              ].join(' · ');
     return Container(
       key: const Key('checkin_barra_proximo'),
       padding: const EdgeInsets.fromLTRB(8, 8, 10, 8),
@@ -88,7 +100,7 @@ class CheckinBarraProximo extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w600,
-                      color: precisaPedido ? AppColors.textSecondary : AppColors.primaryDark,
+                      color: aviso ? AppColors.textSecondary : AppColors.primaryDark,
                     ),
                   ),
                 ],

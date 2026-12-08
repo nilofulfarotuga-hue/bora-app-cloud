@@ -25,6 +25,8 @@ class CheckinFestaPremio extends StatelessWidget {
     this.aDecidir = false,
     this.texto = '',
     this.precisaPedido = false,
+    this.pedidosFaltam,
+    this.minimoProdutosCents = 1000,
   });
 
   final CheckinDegrau guardado;
@@ -38,6 +40,18 @@ class CheckinFestaPremio extends StatelessWidget {
   /// A regra da escada em 3 linhas (vem do servidor).
   final String texto;
   final bool precisaPedido;
+
+  /// 08/12/2026 (níveis): pedidos que faltam para este prémio (do servidor).
+  /// Com este valor, [precisaPedido] (regra antiga) deixa de contar.
+  final int? pedidosFaltam;
+  final int minimoProdutosCents;
+
+  bool get _mostraFalta => pedidosFaltam != null ? pedidosFaltam! > 0 : precisaPedido;
+
+  String get _textoFalta => pedidosFaltam != null
+      ? '{0}. O prémio fica guardado e abre sozinho quando os tiveres.'.trArgs(
+          [textoPedidosFaltam(pedidosFaltam, minimoCents: minimoProdutosCents)])
+      : 'Falta 1 pedido para desbloquear. O prémio fica guardado e abre sozinho quando fizeres um pedido.'.tr;
 
   @override
   Widget build(BuildContext context) {
@@ -99,7 +113,7 @@ class CheckinFestaPremio extends StatelessWidget {
               style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppColors.textSecondary),
             ),
           ],
-          if (precisaPedido) ...[
+          if (_mostraFalta) ...[
             const SizedBox(height: 10),
             Container(
               key: const Key('checkin_falta_pedido'),
@@ -114,8 +128,7 @@ class CheckinFestaPremio extends StatelessWidget {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'Falta 1 pedido para desbloquear. O prémio fica guardado e abre sozinho quando fizeres um pedido.'
-                          .tr,
+                      _textoFalta,
                       style: const TextStyle(fontSize: 12, height: 1.3, color: Color(0xFF92400E)),
                     ),
                   ),

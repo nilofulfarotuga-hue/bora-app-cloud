@@ -2420,6 +2420,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Contact support',
   'Contam como tempo a mais, ao mesmo preço por hora.':
       'They count as extra time, at the same hourly price.',
+  'Contam os pedidos entregues e pagos nos últimos {0} dias, com pelo menos {1} em produtos. O pedido em que usas um prémio não conta.':
+      'Orders that count: delivered and paid in the last {0} days, with at least {1} in products. The order where you use a reward does not count.',
   'Contas com a Bora':
       'Accounts with Bora',
   'Conteúdo sexual ou impróprio':
@@ -4334,12 +4336,16 @@ const Map<String, String> kStringsEn = <String, String>{
       '1 day left to win {0}.',
   'Falta 1 dia para {0}':
       '1 day to go for {0}',
+  'Falta 1 pedido (de pelo menos {0} em produtos) para libertar o prémio':
+      '1 more order (of at least {0} in products) to unlock the reward',
   'Falta 1 pedido para desbloquear o prémio':
       '1 order left to unlock the prize',
   'Falta 1 pedido para desbloquear o prémio. Tens até {0}.':
       '1 order left to unlock the prize. You have until {0}.',
   'Falta 1 pedido para desbloquear. O prémio fica guardado e abre sozinho quando fizeres um pedido.':
       '1 order left to unlock. The prize stays saved and unlocks by itself when you place an order.',
+  'Falta 1 pedido para libertar o prémio':
+      '1 more order to unlock the reward',
   'Falta a foto da receita':
       'Prescription photo missing',
   'Falta a foto do trabalho feito.':
@@ -4442,6 +4448,10 @@ const Map<String, String> kStringsEn = <String, String>{
       '{0} h {1} min left to have it READY',
   'Faltam {0} min para ter PRONTO':
       '{0} min left to have it READY',
+  'Faltam {0} pedidos (de pelo menos {1} em produtos) para libertar o prémio':
+      '{0} more orders (of at least {1} in products) to unlock the reward',
+  'Faltam {0} pedidos para libertar o prémio':
+      '{0} more orders to unlock the reward',
   'Faltam {0} € para a entrega grátis':
       '{0} € to go for free delivery',
   'Faltam {0} € para evitar a taxa de pedido pequeno':
@@ -4494,6 +4504,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Do small home jobs near you: furniture assembly, hanging and mounting, small repairs, garden work and small moves. You choose the trades, the days and the area.',
   'Fazer check-in':
       'Check in',
+  'Fazer um pedido':
+      'Place an order',
   'Fazes a compra':
       'You do the shopping',
   'Fecha o grupo quando alguém tiver juntado pratos.':
@@ -5302,6 +5314,10 @@ const Map<String, String> kStringsEn = <String, String>{
       'You already have the maximum number of active coupons. Turn one off first.',
   'Já tens o máximo de fotos deste tipo.':
       'You already have the maximum photos of this type.',
+  'Já tens os pedidos: o prémio fica livre em breve':
+      'You have the orders: the reward unlocks soon',
+  'Já tens os pedidos: o prémio fica livre em breve.':
+      'You have the orders: the reward unlocks soon.',
   'Já tens outro trabalho marcado a essa hora.':
       'You already have another job booked at that time.',
   'Já tens pedidos que chegue. Acaba uma entrega primeiro.':
@@ -6396,6 +6412,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'We couldn\'t open sharing. The group link is: {0}',
   'Não foi possível abrir a página para entrar. Tenta outra vez.':
       'Could not open the sign-in page. Please try again.',
+  'Não foi possível abrir as regras. Vê em {0}':
+      'Could not open the rules. See {0}',
   'Não foi possível abrir essa loja. Tenta de novo.':
       'Could not open that store. Try again.',
   'Não foi possível abrir esta página.':
@@ -7168,6 +7186,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'The recipient\'s name is too long.',
   'O nome tem de ter entre 2 e 60 caracteres.':
       'Your name must be between 2 and 60 characters.',
+  'O número ao lado do saco diz quantos pedidos precisas para libertar esse prémio.':
+      'The number next to the bag shows how many orders you need to unlock that reward.',
   'O pagamento MB WAY do teu pedido anterior entrou. Abrimos os teus pedidos.':
       'The MB WAY payment for your previous order went through. We opened your orders.',
   'O pagamento MB WAY entrou tarde e foi devolvido: o dinheiro volta à tua conta.':
@@ -8574,8 +8594,12 @@ const Map<String, String> kStringsEn = <String, String>{
       'We need to know where you are',
   'Precisamos do seu nome e telemóvel para lhe ligarmos se algo correr mal com o seu pedido. Não é usado para mais nada.':
       'We need your name and mobile number so we can call you if anything goes wrong with your order. It is not used for anything else.',
+  'Precisas de 1 pedido':
+      'You need 1 order',
   'Precisas de conta Bora':
       'You need a Bora account',
+  'Precisas de {0} pedidos':
+      'You need {0} orders',
   'Preciso de ajuda':
       'I need help',
   'Preciso de talheres e guardanapos':
@@ -8816,6 +8840,12 @@ const Map<String, String> kStringsEn = <String, String>{
       'Reward: {0}',
   'Prémios do check-in diário':
       'Daily check-in prizes',
+  'Prémios grandes ({0} ou mais, limpeza e lavagem): {1}':
+      'Big rewards ({0} or more, cleaning and car wash): {1}',
+  'Prémios médios (de {0} a menos de {1}): {2}':
+      'Medium rewards ({0} to under {1}): {2}',
+  'Prémios pequenos (menos de {0}): {1}':
+      'Small rewards (under {0}): {1}',
   'Próximas':
       'Upcoming',
   'Próximas duas semanas':
@@ -10050,6 +10080,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'I have a question',
   'Tens 1 pedido na fila':
       'You have 1 order in the queue',
+  'Tens 1 pedido que conta para os prémios.':
+      'You have 1 order that counts towards rewards.',
   'Tens 15 minutos para confirmar a reserva.':
       'You have 15 minutes to confirm the booking.',
   'Tens a certeza que queres cancelar este pedido?':
@@ -10110,6 +10142,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'You have {0} to answer.',
   'Tens {0} pedidos na fila':
       'You have {0} orders in the queue',
+  'Tens {0} pedidos que contam para os prémios.':
+      'You have {0} orders that count towards rewards.',
   'Tens {0} tokens':
       'You have {0} tokens',
   'Tens {0} tokens.':
@@ -10614,6 +10648,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'View all {0} orders',
   'Ver os {0} produtos de {1}':
       'See all {0} products in {1}',
+  'Ver regras':
+      'See the rules',
   'Ver restaurantes':
       'See restaurants',
   'Ver resumo ({0})':
@@ -10856,6 +10892,10 @@ const Map<String, String> kStringsEn = <String, String>{
       'sent to {0} · used {1} · paid by the store {2}',
   'ex: Escolha os Acompanhamentos':
       'e.g. Choose your sides',
+  'falta 1':
+      '1 to go',
+  'faltam {0}':
+      '{0} to go',
   'fev':
       'Feb',
   'foto do documento':
@@ -11256,6 +11296,8 @@ const Map<String, String> kStringsEn = <String, String>{
       '{0} · Store health',
   '{0} · até {1}':
       '{0} · until {1}',
+  '{0} · já os tens':
+      '{0} · you have them',
   '{0} · mudar':
       '{0} · change',
   '{0} · pago':
@@ -11310,6 +11352,10 @@ const Map<String, String> kStringsEn = <String, String>{
       '{0}% liked it ({1})',
   '{0}-{1} min':
       '{0}-{1} min',
+  '{0}. O prémio fica guardado e abre sozinho quando os tiveres.':
+      '{0}. The reward stays saved and unlocks by itself when you have them.',
+  '{0}. Tens até {1}.':
+      '{0}. You have until {1}.',
   '{0}/{1}/{2} às {3}:{4}':
       '{0}/{1}/{2} at {3}:{4}',
   '{0}: as melhores horas':

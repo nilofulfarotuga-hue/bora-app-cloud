@@ -57,7 +57,14 @@ class CheckinMarco {
     this.valorCents,
     this.lojaId,
     this.lojaFotoUrl,
+    this.pedidosPrecisos,
+    this.pedidosFaltam,
   });
+
+  /// 08/12/2026 (níveis): pedidos que este prémio pede (1, 2 ou 3) e quantos
+  /// ainda faltam a esta pessoa. `null` = servidor antigo. Vem do servidor.
+  final int? pedidosPrecisos;
+  final int? pedidosFaltam;
 
   /// 10/11/2026 (Bloco G): valor do prémio em euros (preço na app), à vista no
   /// caminho; `null` quando o painel não o tem (o serviço do dia 30).
@@ -101,6 +108,8 @@ class CheckinMarco {
         lojaId: (m['loja_id'] ?? '').toString().trim().isEmpty ? null : '${m['loja_id']}',
         lojaFotoUrl:
             (m['loja_foto_url'] ?? '').toString().trim().isEmpty ? null : '${m['loja_foto_url']}',
+        pedidosPrecisos: m['pedidos_precisos'] == null ? null : _int(m['pedidos_precisos']),
+        pedidosFaltam: m['pedidos_faltam'] == null ? null : _int(m['pedidos_faltam']),
       );
 
   static CheckinMarco? talvez(dynamic v) =>
@@ -195,7 +204,14 @@ class CheckinVale {
     this.marcacaoTipo,
     this.origem = 'checkin',
     this.visto = false,
+    this.pedidosPrecisos,
+    this.pedidosFaltam,
   });
+
+  /// 08/12/2026 (níveis): pedidos que o prémio pede e quantos faltam (só no
+  /// estado 'a_espera_pedido'). `null` = servidor antigo.
+  final int? pedidosPrecisos;
+  final int? pedidosFaltam;
 
   final String id;
   final int marco;
@@ -264,6 +280,8 @@ class CheckinVale {
         marcacaoTipo: m['marcacao_tipo'] as String?,
         origem: '${m['origem'] ?? 'checkin'}',
         visto: m['visto'] == true,
+        pedidosPrecisos: m['pedidos_precisos'] == null ? null : _int(m['pedidos_precisos']),
+        pedidosFaltam: m['pedidos_faltam'] == null ? null : _int(m['pedidos_faltam']),
       );
 }
 
@@ -454,6 +472,61 @@ String mensagemErroEscada(String? reason, {DateTime? proximoPremioEm}) {
   }
 }
 
+/// Um nível de prémio (08/12/2026): pequeno, médio ou grande e os pedidos que pede.
+class CheckinNivel {
+  const CheckinNivel({required this.nivel, required this.pedidos, this.desdeCents, this.ateCents});
+
+  /// 'pequeno' | 'medio' | 'grande'.
+  final String nivel;
+  final int pedidos;
+  final int? desdeCents;
+  final int? ateCents;
+
+  static CheckinNivel? fromJson(dynamic v) {
+    if (v is! Map) return null;
+    final m = v.cast<String, dynamic>();
+    return CheckinNivel(
+      nivel: '${m['nivel'] ?? ''}',
+      pedidos: _int(m['pedidos']),
+      desdeCents: m['desde_cents'] == null ? null : _int(m['desde_cents']),
+      ateCents: m['ate_cents'] == null ? null : _int(m['ate_cents']),
+    );
+  }
+}
+
+/// Os pedidos que contam para libertar os prémios (regra de 08/12/2026): entregues
+/// e pagos nos últimos [dias] dias, cada um com pelo menos [minimoProdutosCents] em
+/// produtos. A conta é toda do servidor; a app só mostra.
+class CheckinPedidos {
+  const CheckinPedidos({
+    required this.validos,
+    this.dias = 30,
+    this.minimoProdutosCents = 1000,
+    this.niveis = const [],
+  });
+
+  final int validos;
+  final int dias;
+  final int minimoProdutosCents;
+  final List<CheckinNivel> niveis;
+
+  static CheckinPedidos? fromJson(dynamic v) {
+    if (v is! Map) return null;
+    final m = v.cast<String, dynamic>();
+    return CheckinPedidos(
+      validos: _int(m['validos']),
+      dias: _int(m['dias'], 30),
+      minimoProdutosCents: _int(m['minimo_produtos_cents'], 1000),
+      niveis: (m['niveis'] is List)
+          ? (m['niveis'] as List).map(CheckinNivel.fromJson).whereType<CheckinNivel>().toList()
+          : const [],
+    );
+  }
+}
+
+/// Página pública com as regras do check-in (a mesma que o servidor manda).
+const String kRegrasCheckinUrl = 'https://boraguarda.com/regras-checkin';
+
 /// Estado dos marcos + os vales da pessoa.
 class CheckinPremiosEstado {
   const CheckinPremiosEstado({
@@ -474,7 +547,29 @@ class CheckinPremiosEstado {
     this.precisaPedido = false,
     this.perdao,
     this.lembrete,
+    this.pedidos,
+    this.regrasUrl,
   });
+
+  /// 08/12/2026 (níveis): os pedidos válidos da pessoa. `null` = servidor antigo.
+  final CheckinPedidos? pedidos;
+
+  /// 08/12/2026: página com as regras (vem do servidor; por omissão a do site).
+  final String? regrasUrl;
+
+  /// O endereço das regras a abrir no "Ver regras".
+  String get linkRegras =>
+      (regrasUrl ?? '').trim().isEmpty ? kRegrasCheckinUrl : regrasUrl!.trim();
+
+  /// Pedidos que ainda faltam para o prémio [chave] (do servidor). `null` se o
+  /// servidor ainda não manda a regra dos níveis.
+  int? pedidosFaltamPara(String? chave) {
+    if (chave == null) return null;
+    for (final m in marcos) {
+      if (m.chave == chave) return m.pedidosFaltam;
+    }
+    return null;
+  }
 
   /// R4 (10/11/2026): UMA sugestão — o prémio mais valioso a que já chegou.
   final CheckinMarco? sugestao;
@@ -552,6 +647,8 @@ class CheckinPremiosEstado {
         precisaPedido: parcial.precisaPedido,
         perdao: parcial.perdao ?? perdao,
         lembrete: parcial.lembrete ?? lembrete,
+        pedidos: parcial.pedidos ?? pedidos,
+        regrasUrl: parcial.regrasUrl ?? regrasUrl,
       );
 
   List<CheckinVale> get porUsar => vales.where((v) => v.ativo).toList();
@@ -624,6 +721,8 @@ class CheckinPremiosEstado {
       precisaPedido: m['precisa_pedido'] == true,
       perdao: CheckinPerdao.fromJson(m['perdao']),
       lembrete: CheckinLembrete.fromJson(m['lembrete']),
+      pedidos: CheckinPedidos.fromJson(m['pedidos']),
+      regrasUrl: (m['regras_url'] ?? '').toString().trim().isEmpty ? null : '${m['regras_url']}',
     );
   }
 }
@@ -682,6 +781,13 @@ String textoEstadoVale(CheckinVale v) {
     case 'guardado':
       return 'Guardado'.tr;
     case 'a_espera_pedido':
+      final f = v.pedidosFaltam;
+      if (f != null) {
+        if (f <= 0) return 'Já tens os pedidos: o prémio fica livre em breve.'.tr;
+        return f == 1
+            ? 'Falta 1 pedido para libertar o prémio'.tr
+            : 'Faltam {0} pedidos para libertar o prémio'.trArgs([f]);
+      }
       return 'Falta 1 pedido para desbloquear o prémio'.tr;
     case 'usado':
       return 'Usado'.tr;

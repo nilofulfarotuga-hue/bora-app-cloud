@@ -1,9 +1,31 @@
 {
   "manifest_version": 3,
   "name": "Vigia WhatsApp Bora",
-  "version": "2.3",
+  "version": "2.6",
   "description": "Atendimento do Bora no WhatsApp Web (v9, 02/09/2026): entrega confirmada pela bolha, tranca unica, grupos nunca, comandos remotos do cerebro.",
   "content_scripts": [
+    {
+      "matches": [
+        "https://web.whatsapp.com/*"
+      ],
+      "js": [
+        "audio_pagina.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "https://web.whatsapp.com/*"
+      ],
+      "js": [
+        "chamadas_pagina.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN",
+      "all_frames": true,
+      "match_about_blank": true
+    },
     {
       "matches": [
         "https://web.whatsapp.com/*"

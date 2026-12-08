@@ -13,7 +13,7 @@ Prazo: 3 minutos desde a pergunta. Se o Claude Code falhar ou nao tiver a certez
 e a equipa e avisada (porteiro). Se passar o prazo sem nada, a base faz o mesmo sozinha (wa_consultas_agente_expirar).
 O agente pode ficar com a conversa uns minutos (assumir_min): as mensagens seguintes da pessoa vem-lhe diretas.
 
-Correr:   python agente_consultas.py           (fica a vigiar a fila; uma instancia so, trinco na porta 8791)
+Correr:   python agente_consultas.py           (fica a vigiar a fila; uma instancia so, trinco na porta 8794; a 8791 e da ponte_chamadas.py)
           python agente_consultas.py --uma     (trata no maximo uma consulta e sai; para provas)
 Nada de segredos aqui: a chave do Supabase vem do .env que o cerebro/supa.py ja le, e nunca se imprime.
 """
@@ -251,7 +251,7 @@ def trinco():
     """Uma instancia so: a tarefa agendada pode arrancar outra por cima."""
     s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     try:
-        s.bind(("127.0.0.1", 8791))
+        s.bind(("127.0.0.1", 8794))  # 08-12 noite: a 8791 e da ponte_chamadas.py
     except OSError:
         return None
     s.listen(1)

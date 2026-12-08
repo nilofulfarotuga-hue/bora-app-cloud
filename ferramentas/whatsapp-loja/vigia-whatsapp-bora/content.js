@@ -13,7 +13,7 @@
   if (window.__vigiaBora) { console.log('[VigiaBora] ja ativa'); return; }
   window.__vigiaBora = true;
 
-  const VERSION = 'v9i-2026-12-08-envio-pelo-link';
+  const VERSION = 'v9z-2026-12-08-notif-ligacoes';
   const ARRANQUE = Date.now();          // so e "nova" a mensagem que o WhatsApp diz que esta por ler, ou que chegou depois do arranque
   const marca = (k, v) => { try { document.documentElement.setAttribute('data-vigia-' + k, String(v)); } catch {} };
   marca('bora', VERSION);
@@ -24,6 +24,11 @@
   const COMANDOS_MS = 5000;
   const LS_PENDENTE = 'bora_vigia_pendente_link_v9g';   // envio a meio, quando a conversa se abriu pelo link
   const LS_RECARGA = 'bora_vigia_ultima_recarga_v9g';
+  // v9u (08/12/2026 17:2x): envio em curso, para sobreviver a uma recarga da pagina a meio (incidente das 16:56) e
+  // gancho de prova que recarrega a pagina logo depois do clique (so em mensagens de prova).
+  const LS_EM_ENVIO = 'bora_vigia_em_envio_v9u';
+  const LS_RECARGA_TESTE = 'bora_vigia_recarga_teste_v9u';
+  let itemAtual = null;
   const KEY_HANDLED = 'bora_vigia_handled_v7';
   const KEY_ENVIADAS = 'bora_vigia_enviadas_v7';
   const KEY_CENSO = 'bora_vigia_censo_v7e';
@@ -32,7 +37,15 @@
   const log = (...a) => { console.log('[VigiaBora]', ...a); logRemoto(a.map(x => (typeof x === 'string' ? x : JSON.stringify(x))).join(' ')); };
   window.addEventListener('error', (e) => logRemoto('ERRO JS: ' + (e.message || e)));
   window.addEventListener('unhandledrejection', (e) => logRemoto('PROMESSA REJEITADA: ' + (e.reason && e.reason.message || e.reason)));
-  const espera = ms => new Promise(r => setTimeout(r, ms));
+  // v9o (08/12/2026 15:50): num separador escondido o Chrome abranda os temporizadores da pagina para 1 vez por minuto
+  // (a chamada de teste das 15:44 tocou 35 s e o vigia nem a viu). As esperas resolvem-se tambem no compasso que vem
+  // do service worker (porta 'relogio', 4 por segundo), que nao e abrandado.
+  const _esperas = [];
+  function soltarEsperas() {
+    const agora = Date.now();
+    for (let i = _esperas.length - 1; i >= 0; i--) if (_esperas[i][0] <= agora) { const ok = _esperas[i][1]; _esperas.splice(i, 1); ok(); }
+  }
+  const espera = ms => new Promise(r => { _esperas.push([Date.now() + ms, r]); setTimeout(soltarEsperas, ms); });
   const soDigitos = s => ((s || '').match(/\d/g) || []).join('');
   const ehNumero = t => /^\+?\d[\d\s]{6,}$/.test((t || '').trim());
   const norm = t => (t || '').replace(/\s+/g, ' ').trim().toLowerCase();
@@ -188,12 +201,24 @@
       const incerta = !proprio && !!meta && !!ctx && !doContacto;
       const dir = (proprio || incerta) ? 'saida' : 'entrada';
       const texto = (m.querySelector('.copyable-text span.selectable-text, .selectable-text')?.innerText || pre?.innerText || '').trim();
-      const audio = !!m.querySelector('[data-icon="audio-play"],[data-icon="ptt-status"],[data-icon="audio-download"],audio');
+      const audio = pareceAudio(m);
       const img = !!m.querySelector('img[src^="blob:"]') && !audio;
-      const tipo = audio ? 'audio' : (img ? 'imagem' : 'texto');
+      // v9j (adendo 2, 08/12): mensagem sem texto que nao se reconhece NUNCA e saltada em silencio (as notas de voz
+      // eram: 0 audios da porta do PC em 30 dias). Vai como 'desconhecido' e fica no log.
+      let tipo = audio ? 'audio' : (img ? 'imagem' : (texto ? 'texto' : 'desconhecido'));
+      // v9y (08/12, chamada-4): o aviso de chamada perdida/nao atendida chega como bolha sem .selectable-text
+      // (icones=tail-in) e ia como 'desconhecido' -> o robo respondia "Nao consegui abrir essa mensagem".
+      if (tipo === 'desconhecido' && pareceChamadaPerdida(m)) tipo = 'chamada_perdida';
       const th = meta.match(/^\[(\d{1,2}:\d{2}),\s*(\d{2})\/(\d{2})\/(\d{4})\]/);
       const ts = th ? `${th[4]}-${th[3]}-${th[2]}T${th[1].padStart(5, '0')}:00` : null;
-      if (!texto && !audio && !img) continue;
+      if (tipo === 'desconhecido') {
+        const icones = [...m.querySelectorAll('[data-icon]')].map(x => x.getAttribute('data-icon')).slice(0, 8).join(',');
+        log('mensagem sem texto nao reconhecida (vai como desconhecido)', id, 'icones=' + icones,
+          'txt=' + (m.innerText || '').replace(/\s+/g, ' ').slice(0, 60));
+      }
+      if (tipo === 'chamada_perdida') {
+        log('aviso de chamada perdida', id, 'txt=' + (m.innerText || '').replace(/\s+/g, ' ').slice(0, 60));
+      }
       out.push({ id, dir, incerta, rem, texto, tipo, ts, estado, el: m });
     }
     return out;
@@ -205,14 +230,71 @@
     const b64 = await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(fr.result.split(',')[1]); fr.onerror = rej; fr.readAsDataURL(b); });
     return { b64, mime: b.type || 'application/octet-stream', bytes: b.size };
   }
+  // v9j: nota de voz / audio reconhecido por varios sinais (o WhatsApp Web muda os nomes dos icones).
+  const RE_ROTULO_AUDIO = /(mensagem de voz|nota de voz|voice message|reproduzir|play (audio|voice|message)|[áa]udio|ptt)/i;
+  function pareceAudio(m) {
+    if (m.querySelector('audio, [data-icon*="audio"], [data-icon*="ptt"], [data-icon*="voice"], [data-icon*="mic"]')) return true;
+    if ([...m.querySelectorAll('[aria-label], [title]')].some(x => RE_ROTULO_AUDIO.test(x.getAttribute('aria-label') || x.getAttribute('title') || ''))) return true;
+    return !!m.querySelector('[role="slider"]') && /\b\d{1,2}:\d{2}\b/.test(m.innerText || '');
+  }
+  // v9y: bolha de chamada perdida / nao atendida (PT-BR "Ligação de voz perdida", PT-PT "Chamada de voz perdida", EN "Missed voice call")
+  const RE_CHAMADA_PERDIDA = /((liga[çc][ãa]o|chamada) (de )?(voz|v[íi]deo)( perdida| n[ãa]o atendida)?|(liga[çc][ãa]o|chamada) perdida|n[ãa]o atendida|missed (voice |video )?call|ligar de volta|call back)/i;
+  function pareceChamadaPerdida(m) {
+    if (m.querySelector('[data-icon*="miss"], [data-icon*="call"], [data-icon*="voice-call"], [data-icon*="video-call"]')) return true;
+    const rot = [...m.querySelectorAll('[aria-label], [title]')].map(x => x.getAttribute('aria-label') || x.getAttribute('title') || '').join(' ');
+    return RE_CHAMADA_PERDIDA.test((m.innerText || '') + ' ' + rot);
+  }
+  function botaoTocar(el) {
+    const cands = [...el.querySelectorAll('button, [role="button"]')];
+    return cands.find(b => b.querySelector('[data-icon*="play"], [data-icon*="audio-download"], [data-icon*="download"]'))
+      || cands.find(b => /(reproduzir|play|descarregar|download|transferir)/i.test(b.getAttribute('aria-label') || ''))
+      || null;
+  }
+  // v9k: os bytes da nota de voz vem do audio_pagina.js (mundo da pagina), que apanha o <audio> fora do DOM.
+  function bytesParaBase64(buf) {
+    const u = new Uint8Array(buf); let s = '';
+    for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000));
+    return btoa(s);
+  }
   async function apanharAudio(el) {
+    const botao = el.querySelector("[aria-label='Reproduzir mensagem de voz'], [aria-label='Play voice message']")?.closest('button,[role="button"]')
+      || el.querySelector("[aria-label='Reproduzir mensagem de voz'], [aria-label='Play voice message']") || botaoTocar(el);
+    if (botao) {
+      const dados = await new Promise((resolve) => {
+        const fim = setTimeout(() => { window.removeEventListener('message', ouvir); resolve(null); }, 15000);
+        function ouvir(e) {
+          if (e.source !== window || !e.data || (e.data.__vigia !== 'audio-dados' && e.data.__vigia !== 'audio-erro')) return;
+          clearTimeout(fim); window.removeEventListener('message', ouvir);
+          if (e.data.__vigia === 'audio-erro') { log('audio: erro na pagina', e.data.erro); resolve(null); } else resolve(e.data);
+        }
+        window.addEventListener('message', ouvir);
+        window.postMessage({ __vigia: 'armar-audio', ms: 15000 }, '*');
+        botao.click();
+        setTimeout(() => { if (!el.querySelector("[aria-label='Pausar mensagem de voz'], [aria-label='Pause voice message']")) botao.click(); }, 4000);
+      });
+      const pausa = el.querySelector("[aria-label='Pausar mensagem de voz'], [aria-label='Pause voice message']");
+      if (pausa) (pausa.closest('button,[role="button"]') || pausa).click();
+      if (dados && dados.bytes && dados.bytes.byteLength > 500) {
+        return { b64: bytesParaBase64(dados.bytes), mime: dados.mime || 'audio/ogg', bytes: dados.bytes.byteLength };
+      }
+    }
     let a = el.querySelector('audio[src^="blob:"]');
     if (!a) {
-      const btn = el.querySelector('[data-icon="audio-play"]')?.closest('button,[role="button"]') || el.querySelector('[data-icon="audio-download"]')?.closest('button,[role="button"]');
-      if (btn) { btn.click(); }
-      for (let i = 0; i < 12 && !a; i++) { await espera(500); a = el.querySelector('audio[src^="blob:"]') || document.querySelector('audio[src^="blob:"]'); }
+      // tocar SEM SOM ate haver blob, e repor
+      const antes = new Set([...document.querySelectorAll('audio')]);
+      const mudo = () => document.querySelectorAll('audio').forEach(x => { try { x.muted = true; x.volume = 0; } catch {} });
+      const vigia = setInterval(mudo, 50);
+      const btn = botaoTocar(el);
+      if (btn) { mudo(); btn.click(); }
+      for (let i = 0; i < 24 && !a; i++) {
+        await espera(500);
+        a = el.querySelector('audio[src^="blob:"]') || [...document.querySelectorAll('audio[src^="blob:"]')].find(x => !antes.has(x)) || document.querySelector('audio[src^="blob:"]');
+        if (!a && i === 8) { const b2 = botaoTocar(el); if (b2) b2.click(); }   // 1.o clique pode so ter descarregado
+      }
       if (a) { try { a.pause(); a.currentTime = 0; } catch {} }
-      const pausa = el.querySelector('[data-icon="audio-pause"]')?.closest('button,[role="button"]'); if (pausa) pausa.click();
+      const pausa = [...el.querySelectorAll('button, [role="button"]')].find(b => b.querySelector('[data-icon*="pause"]') || /(pausa|pause)/i.test(b.getAttribute('aria-label') || ''));
+      if (pausa) pausa.click();
+      setTimeout(() => { clearInterval(vigia); document.querySelectorAll('audio').forEach(x => { try { x.muted = false; x.volume = 1; } catch {} }); }, 1500);
     }
     if (!a) return null;
     try { return await blobParaBase64(a.src); } catch (e) { log('audio blob falhou', e.message); return null; }
@@ -276,7 +358,11 @@
         || document.querySelector('footer [data-icon="wds-ic-send-filled"]')?.closest('button')
         || document.querySelector('footer [data-icon="send"]')?.closest('button') || null;
   }
-  const mesmoTexto = (bolha, texto) => { const a = norm(bolha), b = norm(texto); return a === b || (b.length > 60 && a.startsWith(b.slice(0, 60))); };
+  // v9s (08/12/2026 16:57): textos com mudancas de linha ("app:\n\n• Parceiros") leem-se na bolha sem espaco
+  // ("app:• Parceiros"); a comparacao falhava, a entrega dava "sem bolha" e o texto saia 3 vezes. Compara-se sem
+  // espaco nenhum.
+  const semEspacos = t => norm(t).replace(/\s+/g, '');
+  const mesmoTexto = (bolha, texto) => { const a = semEspacos(bolha), b = semEspacos(texto); return a === b || (b.length > 50 && a.startsWith(b.slice(0, 50))); };
   function bolhaDoTexto(ctx, texto, antes) {
     return mensagensAbertas(ctx).filter(m => m.dir === 'saida' && !antes.has(m.id) && mesmoTexto(m.texto, texto)).slice(-1)[0] || null;
   }
@@ -314,6 +400,14 @@
     const btn = botaoEnviar();
     if (btn) btn.click();
     else c.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true }));
+    if (localStorage.getItem(LS_RECARGA_TESTE) && itemAtual && /prova/.test(itemAtual.motivo || '')) {
+      localStorage.removeItem(LS_RECARGA_TESTE);
+      // 2,5 s depois do clique: a mensagem ja saiu (o caso do incidente das 16:56), a pagina recarrega antes da confirmacao
+      await espera(2500);
+      log('PROVA: recarrego a pagina 2,5 s depois do clique de enviar');
+      location.reload();
+      await espera(30000);                                   // a pagina morre aqui
+    }
     // CONFIRMACAO: a bolha com este texto tem de aparecer nesta conversa (ate 5 s); se ficar de relogio
     // (sem rede), espera-se mais 15 s pelo visto.
     let bolha = null; const t0 = Date.now();
@@ -358,7 +452,8 @@
         if (!ctx.numero) {
           const n = await numeroPeloPainel(titulo);
           ctx = contextoAberto() || ctx;
-          if (!n || !ctx.numero) { log('sem numero (grupo ou contacto sem numero legivel), salto 30 min', titulo); saltadas.set(titulo, Date.now()); continue; }
+          if (!n) { log('sem numero (grupo ou contacto sem numero legivel), salto 30 min', titulo); saltadas.set(titulo, Date.now()); continue; }
+          if (!ctx.numero) ctx = { ...ctx, numero: n };   // v9l: numero conhecido (mapa ou painel) mesmo quando o cabecalho de uma conta comercial nao o mostra
         }
         const numero = ctx.numero;
         if (numero === OWN) continue;
@@ -380,7 +475,7 @@
         }
         for (const m of entradas) {
           const ev = { numero, msg_id: m.id, dir: 'entrada', tipo: m.tipo, texto: m.texto, ts: m.ts, nome_guardado: nomeGuardado, grupo: false };
-          if (m.tipo === 'audio') { const a = await apanharAudio(m.el); if (a) { ev.audio_b64 = a.b64; ev.mime = a.mime; } }
+          if (m.tipo === 'audio') { const a = await apanharAudio(m.el); if (a) { ev.audio_b64 = a.b64; ev.mime = a.mime; log('nota de voz apanhada', m.id, a.bytes + ' bytes', a.mime); } else log('nota de voz SEM som apanhado (vai com marca)', m.id); }
           if (m.tipo === 'imagem') { const im = await apanharImagem(m.el); if (im) { ev.imagem_b64 = im.b64; ev.mime = im.mime; } }
           try { const r = await bg({ tipo: 'evento', evento: ev }); log('evento', numero, m.tipo, '->', r && r.acao); }
           catch (e) { log('cerebro offline?', e.message); handled.delete(m.id); }
@@ -399,13 +494,22 @@
       for (const item of (r && r.mensagens) || []) {
         const numero = soDigitos(item.numero);
         let res = { ok: false, erro: 'nao tentado' }; let antesOriginal = null; let tent = 0;
-        for (tent = 1; tent <= 3 && !res.ok; tent++) {
+        itemAtual = item;
+        localStorage.setItem(LS_EM_ENVIO, JSON.stringify({ item, numero, t: Date.now() }));
+        // v9u: num REENVIO, se o texto ja esta nas ultimas bolhas enviadas desta conversa, a 1.a vez ja tinha saido
+        // (16:57: a pagina recarregou depois do clique e o reenvio mandou outra vez) -> da-se por entregue, sem enviar.
+        if (/reenvio/.test(item.motivo || '') && (await abrirPorNumero(numero))) {
+          const ja = mensagensAbertas(contextoAberto()).filter(m => m.dir === 'saida').slice(-6).reverse().find(m => mesmoTexto(m.texto, item.texto));
+          if (ja) { res = { ok: true, msg_id: ja.id, estado: ja.estado || 'visto', ja_estava: true }; tent = 1; log('reenvio: o texto ja estava na conversa, nao envio outra vez'); }
+        }
+        for (tent = res.ok ? 2 : 1; tent <= 3 && !res.ok; tent++) {
           const aberto = await abrirPorNumero(numero);
           if (!aberto && tent === 1) {
             // v9g (ordem do Danilo 08/12 13:00): a pesquisa nao abriu a conversa certa (contacto guardado com nome,
             // ou numero que nunca escreveu) -> abre-se pelo link oficial no MESMO separador. O envio fica guardado
             // no localStorage para sobreviver ao recarregar da pagina; o arranque retoma-o (retomarPendente).
             localStorage.setItem(LS_PENDENTE, JSON.stringify({ item, numero, criado: Date.now() }));
+            localStorage.removeItem(LS_EM_ENVIO);                 // o envio pelo link e retomado por retomarPendente
             log('a abrir pelo link', numero.slice(0, 5) + '***' + numero.slice(-3), item.motivo);
             location.href = 'https://web.whatsapp.com/send?phone=' + numero;
             return;
@@ -417,7 +521,8 @@
         }
         const dados = { id: item.id, numero, texto: item.texto, ok: !!res.ok, msg_id: res.msg_id || null, estado: res.estado || null, tentativas: Math.min(tent - 1, 3), erro: res.ok ? null : (res.erro || 'sem bolha') };
         try { await bg({ tipo: 'enviado', dados }); } catch {}
-        log('enviado', numero, res.ok, res.estado || res.erro, 'tent=' + dados.tentativas, item.motivo);
+        localStorage.removeItem(LS_EM_ENVIO); itemAtual = null;
+        log('enviado', numero, res.ok, res.estado || res.erro, 'tent=' + dados.tentativas, item.motivo, res.ja_estava ? '(ja estava)' : '');
         await espera(1500);
       }
     } catch (e) { log('despachar falhou', e.message); }
@@ -426,6 +531,27 @@
 
   // v9g: o envio que saiu pelo link. A pagina recarregou e abriu a conversa; confirma-se que e o numero certo
   // (pelo composer, pelo titulo ou pelo painel de info) e envia-se. Nunca se envia para outra conversa.
+  // v9u: a pagina recarregou a meio de um envio. Abre a conversa e ve se a bolha ja la esta: sim -> entregue (nunca se
+  // envia outra vez); nao -> falhou (o servidor volta a pôr na fila 30 s depois, e o reenvio ve outra vez as bolhas).
+  async function retomarEmEnvio() {
+    let p = null;
+    try { p = JSON.parse(localStorage.getItem(LS_EM_ENVIO) || 'null'); } catch { p = null; }
+    localStorage.removeItem(LS_EM_ENVIO);
+    if (!p || !p.item || Date.now() - (p.t || 0) > 10 * 60 * 1000) return;
+    ocupada = true;
+    try {
+      let res = { ok: false, erro: 'recarregou a meio do envio' };
+      if (await abrirPorNumero(p.numero)) {
+        await espera(1500);
+        const ja = mensagensAbertas(contextoAberto()).filter(m => m.dir === 'saida').slice(-6).reverse().find(m => mesmoTexto(m.texto, p.item.texto));
+        if (ja) res = { ok: true, msg_id: ja.id, estado: ja.estado || 'visto' };
+      }
+      const dados = { id: p.item.id, numero: p.numero, texto: p.item.texto, ok: !!res.ok, msg_id: res.msg_id || null, estado: res.estado || null, tentativas: 1, erro: res.ok ? null : res.erro };
+      try { await bg({ tipo: 'enviado', dados }); } catch {}
+      log('depois de recarregar: envio a meio', p.numero.slice(-3), res.ok ? 'a bolha ja estava -> entregue' : res.erro);
+    } finally { ocupada = false; }
+  }
+
   async function retomarPendente() {
     let p = null;
     try { p = JSON.parse(localStorage.getItem(LS_PENDENTE) || 'null'); } catch { p = null; }
@@ -505,6 +631,156 @@
               const msgs = mensagensAbertas(ctx).slice(-(cmd.n || 8)).map(m => ({ id: m.id, dir: m.dir, incerta: m.incerta, rem: m.rem, texto: (m.texto || '').slice(0, 300), tipo: m.tipo, ts: m.ts, estado: m.estado }));
               resultado = { id: cmd.id, ok: true, contexto: { titulo: ctx.titulo, grupo: ctx.grupo, numero: ctx.numero }, mensagens: msgs };
             }
+          } else if (cmd.tipo === 'reprocessar_audios') {
+            // v9k: volta a ler as ultimas N notas de voz recebidas deste numero (que antes chegaram sem som) e entrega-as
+            // ao cerebro seguidas, com msg_id novo, para uma resposta so.
+            const numero = soDigitos(cmd.numero || '');
+            const ctx = numero && (await abrirPorNumero(numero)) ? contextoAberto() : null;
+            if (!ctx) resultado.erro = 'nao abriu';
+            else {
+              await espera(2000);
+              const audios = mensagensAbertas(ctx).filter(m => m.dir === 'entrada' && m.tipo === 'audio').slice(-(cmd.n || 2));
+              const evs = [];
+              for (const m of audios) {
+                const a = await apanharAudio(m.el);
+                evs.push({ numero, msg_id: m.id + '-reproc-v9k', dir: 'entrada', tipo: 'audio', texto: '', ts: m.ts, nome_guardado: ehNumero(ctx.titulo) ? null : ctx.titulo, grupo: false, ...(a ? { audio_b64: a.b64, mime: a.mime } : {}) });
+                log('reprocessar: nota de voz', m.id, a ? (a.bytes + ' bytes') : 'SEM som');
+              }
+              for (const ev of evs) { try { await bg({ tipo: 'evento', evento: ev }); } catch (e) { log('reprocessar: evento falhou', e.message); } }
+              resultado = { id: cmd.id, ok: evs.length > 0, notas: evs.length, com_som: evs.filter(e => e.audio_b64).length };
+            }
+          } else if (cmd.tipo === 'diagnostico_chamadas') {
+            // v9p (08/12/2026 16:25): as chamadas de teste ficam em "A ligar..." e nunca chegam a este separador. O que
+            // e que este WhatsApp Web mostra sobre chamadas? (barra da esquerda, avisos, microfone, permissao)
+            const rotulos = [...document.querySelectorAll('header button,header [role="button"],nav button,nav [role="button"],[data-navbar-item] button,[role="navigation"] [role="button"]')]
+              .map(rotuloDe).filter(Boolean);
+            const todos = botoes().map(rotuloDe).filter(Boolean);
+            const texto = document.body.innerText || '';
+            const avisos = [];
+            const re = /[^\n]*(chamada|liga[çc][ãa]o|liga[çc][õo]es|calls?\b|ligar|videochamada|microfone)[^\n]*/gi;
+            let m; while ((m = re.exec(texto)) && avisos.length < 15) avisos.push(m[0].trim().slice(0, 160));
+            let dispositivos = null, permissao = null;
+            try { dispositivos = (await navigator.mediaDevices.enumerateDevices()).map(d => d.kind + (d.label ? ':' + d.label.slice(0, 30) : '')); } catch (e) { dispositivos = 'erro ' + e.message; }
+            try { permissao = (await navigator.permissions.query({ name: 'microphone' })).state; } catch (e) { permissao = 'erro ' + e.message; }
+            resultado = { id: cmd.id, ok: true, versao: VERSION, barra: rotulos.slice(0, 40), botoes_visiveis: todos.slice(0, 60), avisos,
+                          microfone_permissao: permissao, dispositivos, titulo: document.title, url: location.pathname,
+                          visivel: document.visibilityState };
+          } else if (cmd.tipo === 'ler_recentes_e_privacidade') {
+            // v9w (Claude.ai 18:11): SO LER. Ligações > Recentes; depois Configurações > Privacidade > Ligações (o estado do
+            // "Silenciar desconhecidos"). Carrega so em itens de navegacao, nunca em interruptores. Volta as Conversas.
+            const itens = () => [...document.querySelectorAll('button,[role="button"],[role="listitem"],[role="row"],div[tabindex]')].filter(visivel);
+            const primeiraLinha = (e) => ((e.innerText || '').trim().split('\n')[0] || '').trim();
+            const achar = (re) => itens().filter((e) => re.test(primeiraLinha(e)) || re.test(rotuloDe(e))).pop();
+            const linhasCom = (re) => (document.body.innerText || '').split('\n').map((l) => l.trim()).filter((l) => l && re.test(l)).slice(0, 25);
+            const passos = [];
+            const nav = (re) => botoes().find((b) => re.test(rotuloDe(b)));
+            const aba = nav(/^(liga[çc][õo]es|chamadas|calls)(\s|$)/i);
+            if (aba) { aba.click(); await espera(3000); }
+            const recentes = [...document.querySelectorAll('[role="listitem"],[role="row"]')].filter(visivel)
+              .map((e) => (rotuloDe(e) || (e.innerText || '')).replace(/\s+/g, ' ').trim().slice(0, 140)).filter(Boolean).slice(0, 25);
+            passos.push('ligacoes:' + !!aba);
+            // neste WhatsApp Web nao ha botao "Configurações" na barra: as definicoes estao em "Você"
+            const cfg = nav(/^(configura[çc][õo]es|defini[çc][õo]es|settings)(\s|$)/i) || nav(/^(voc[êe]|you)$/i);
+            let privacidade = null, ligacoes = null, interruptores = [], textos = [];
+            if (cfg) {
+              cfg.click(); await espera(2500); passos.push('configuracoes');
+              privacidade = achar(/^privacidade$|^privacy$/i);
+              if (privacidade) {
+                privacidade.click(); await espera(2500); passos.push('privacidade');
+                ligacoes = achar(/^liga[çc][õo]es$|^chamadas$|^calls$/i);
+                if (ligacoes) { ligacoes.click(); await espera(2500); passos.push('ligacoes-privacidade'); }
+              }
+              interruptores = [...document.querySelectorAll('[role="switch"],[role="checkbox"],input[type="checkbox"]')].filter(visivel)
+                .map((el) => ({ rotulo: ((el.closest('[role="button"],label,div[tabindex]') || el.parentElement || el).innerText || rotuloDe(el) || '').replace(/\s+/g, ' ').trim().slice(0, 160),
+                                ligado: el.getAttribute('aria-checked') ?? String(!!el.checked) }));
+              textos = linhasCom(/silenci|desconhecid|unknown|liga[çc]/i);
+            }
+            const volta = nav(/^(conversas|chats)(\s|$)/i);
+            if (volta) volta.click();
+            await espera(1500);
+            resultado = { id: cmd.id, ok: true, versao: VERSION, passos, recentes, interruptores, textos,
+                          sem_botao_configuracoes: !cfg, voltou_as_conversas: !!document.querySelector('#pane-side') };
+          } else if (cmd.tipo === 'notificacoes_ligacoes') {
+            // v9y (chamada-4, ordem da Claude.ai 08/12): Configurações > Notificações do PROPRIO WhatsApp Web: se o
+            // interruptor dos avisos de ligações/chamadas estiver desligado, liga-o (so esse). Depois Privacidade >
+            // Ligações SO LER ("Silenciar ligações de desconhecidos"). Nunca mexe em permissoes do Chrome.
+            const itens = () => [...document.querySelectorAll('button,[role="button"],[role="listitem"],[role="row"],div[tabindex]')].filter(visivel);
+            const primeiraLinha = (e) => ((e.innerText || '').trim().split('\n')[0] || '').trim();
+            const achar = (re) => itens().filter((e) => re.test(primeiraLinha(e)) || re.test(rotuloDe(e))).pop();
+            const nav = (re) => botoes().find((b) => re.test(rotuloDe(b)));
+            const lerInterruptores = () => [...document.querySelectorAll('[role="switch"],[role="checkbox"],input[type="checkbox"]')].filter(visivel)
+              .map((el) => ({ el, rotulo: ((el.closest('[role="button"],label,div[tabindex]') || el.parentElement || el).innerText || rotuloDe(el) || '').replace(/\s+/g, ' ').trim().slice(0, 160),
+                              ligado: String(el.getAttribute('aria-checked') ?? !!el.checked) }));
+            // so o texto do painel das definicoes (sobe a partir do 1.o interruptor; nunca a conversa aberta)
+            const painelTexto = () => { let e = document.querySelector('[role="switch"],[role="checkbox"],input[type="checkbox"]'); if (!e) return '';
+              while (e.parentElement && (e.parentElement.innerText || '').length < 2500 && !e.parentElement.querySelector('#main')) e = e.parentElement; return e.innerText || ''; };
+            let notifTextos = [];
+            const passos = []; let notifAntes = [], notifDepois = [], ligadoAgora = null, privInterruptores = [], privTextos = [];
+            const abrirCfg = async () => { const c = nav(/^(configura[çc][õo]es|defini[çc][õo]es|settings)(\s|$)/i) || nav(/^(voc[êe]|you)$/i); if (c) { c.click(); await espera(2500); } return !!c; };
+            if (await abrirCfg()) {
+              passos.push('configuracoes');
+              const notif = achar(/^notifica[çc][õo]es$|^notifications$/i);
+              if (notif) {
+                notif.click(); await espera(2500); passos.push('notificacoes');
+                // v9z: a pagina pode ter uma sub-pagina "Ligações"/"Chamadas" (sem interruptor a vista na 1.a pagina)
+                notifTextos = painelTexto().split('\n').map((l) => l.trim()).filter(Boolean)
+                  .filter((l) => !/^\d{1,2}:\d{2}$/.test(l)).slice(0, 60);
+                let lista = lerInterruptores();
+                if (!lista.some((x) => /(liga[çc][õo]es|chamadas|calls)/i.test(x.rotulo))) {
+                  const sub = achar(/^(liga[çc][õo]es|chamadas|calls)$/i);
+                  if (sub) { sub.click(); await espera(2500); passos.push('sub-ligacoes'); lista = lerInterruptores();
+                    notifTextos = notifTextos.concat(['--- sub ---'], painelTexto().split('\n').map((l) => l.trim()).filter(Boolean).slice(0, 40)); }
+                }
+                notifAntes = lista.map(({ rotulo, ligado }) => ({ rotulo, ligado }));
+                const alvo = lista.find((x) => /(liga[çc][õo]es|chamadas|calls)/i.test(x.rotulo));
+                if (alvo && alvo.ligado === 'false') {
+                  alvo.el.click(); await espera(1500); ligadoAgora = alvo.rotulo; passos.push('ligou:' + alvo.rotulo.slice(0, 60));
+                } else passos.push(alvo ? 'ja-ligado' : 'sem-interruptor-de-ligacoes');
+                notifDepois = lerInterruptores().map(({ rotulo, ligado }) => ({ rotulo, ligado }));
+              }
+              const volta1 = nav(/^(conversas|chats)(\s|$)/i); if (volta1) { volta1.click(); await espera(1500); }
+              if (await abrirCfg()) {
+                const priv = achar(/^privacidade$|^privacy$/i);
+                if (priv) {
+                  priv.click(); await espera(2500); passos.push('privacidade');
+                  const lig = achar(/^liga[çc][õo]es$|^chamadas$|^calls$/i);
+                  if (lig) { lig.click(); await espera(2500); passos.push('ligacoes-privacidade'); }
+                  privInterruptores = lerInterruptores().map(({ rotulo, ligado }) => ({ rotulo, ligado }));
+                  privTextos = (document.body.innerText || '').split('\n').map((l) => l.trim()).filter((l) => l && /silenci|desconhecid|unknown/i.test(l)).slice(0, 10);
+                }
+              }
+            }
+            const volta = nav(/^(conversas|chats)(\s|$)/i);
+            if (volta) volta.click();
+            await espera(1500);
+            resultado = { id: cmd.id, ok: true, versao: VERSION, passos, notificacoes_antes: notifAntes, notificacoes_depois: notifDepois,
+                          ligou: ligadoAgora, notificacoes_textos: notifTextos, privacidade_ligacoes: privInterruptores, privacidade_textos: privTextos,
+                          voltou_as_conversas: !!document.querySelector('#pane-side') };
+          } else if (cmd.tipo === 'armar_recarga') {
+            // v9u: so para provas -- a proxima mensagem de PROVA recarrega a pagina logo depois do clique de enviar
+            localStorage.setItem(LS_RECARGA_TESTE, String(Date.now()));
+            resultado = { id: cmd.id, ok: true, armado: true };
+          } else if (cmd.tipo === 'ler_ligacoes') {
+            // v9r: abre a aba "Ligações" SO PARA LER (avisos, botoes, interruptores) e volta as Conversas. Nao carrega
+            // em nada dentro da aba.
+            const nav = (re) => botoes().find((b) => re.test(rotuloDe(b)));
+            // o rotulo pode trazer o numero de chamadas perdidas ("Ligações\n2"): basta comecar pela palavra
+            const aba = nav(/^(liga[çc][õo]es|chamadas|calls)(\s|$)/i);
+            if (!aba) resultado.erro = 'sem botao Ligações na barra';
+            else {
+              const antes = new Set((document.body.innerText || '').split('\n').map((l) => l.trim()).filter(Boolean));
+              aba.click();
+              await espera(3000);
+              const linhasNovas = (document.body.innerText || '').split('\n').map((l) => l.trim()).filter((l) => l && !antes.has(l)).slice(0, 60);
+              const interruptores = [...document.querySelectorAll('[role="switch"],[role="checkbox"],input[type="checkbox"]')].filter(visivel)
+                .map((el) => ({ rotulo: (rotuloDe(el) || (el.closest('label, [role="button"], div') || el).innerText || '').trim().slice(0, 100),
+                                ligado: el.getAttribute('aria-checked') ?? String(!!el.checked) }));
+              resultado = { id: cmd.id, ok: true, versao: VERSION, texto_da_aba: linhasNovas, botoes: botoes().map(rotuloDe).filter(Boolean).slice(0, 60), interruptores };
+              const volta = nav(/^(conversas|chats)(\s|$)/i);
+              if (volta) volta.click();
+              await espera(1500);
+              resultado.voltou_as_conversas = !!document.querySelector('#pane-side');
+            }
           } else if (cmd.tipo === 'estado') {
             const rows = linhas();
             resultado = { id: cmd.id, ok: true, versao: VERSION, linhas: rows.length, nao_lidas: rows.filter(temNaoLida).map(tituloDaLinha), aberta: contextoAberto(), saltadas: [...saltadas.keys()] };
@@ -555,6 +831,177 @@
     log('CENSO terminado:', n, 'conversas', n > 0 ? '' : '(nenhuma entregue -- volta a tentar no proximo arranque)');
   }
 
+  // --- chamadas de voz do WhatsApp (adendo 2, 08/12/2026) ---------------------------------------------------------
+  // O robo atende chamadas de VOZ com o interruptor do painel (wa_chamadas_atender) ligado, ou sempre para os numeros
+  // de teste. A pagina (chamadas_pagina.js) da o microfone falso e apanha o som; aqui atende-se, liga-se a ponte do PC
+  // (pelo service worker, porta 'chamada') e desliga-se. Chamada de video: recusa e mensagem escrita (o servidor).
+  // A janela que serve o microfone falso e a que liga a ponte (o WhatsApp pode abrir a chamada noutra janela); a
+  // informacao da chamada passa entre janelas pelo localStorage (mesma origem).
+  const LS_CHAMADA = 'bora_vigia_chamada_v9n';
+  const LS_DESLIGAR = 'bora_vigia_desligar_v9n';
+  const RE_ACEITAR = /^(aceitar|atender|accept|answer)\b/i;
+  const RE_RECUSAR = /^(recusar|rejeitar|decline|ignorar|ignore)\b/i;
+  const RE_DESLIGAR = /^(terminar|encerrar|desligar|end call|end|hang up|sair da (chamada|liga[çc][ãa]o)|leave)\b/i;
+  // v9p: o WhatsApp Web da Bora esta em portugues do Brasil ("Ligações", "Nova ligação"): ligacao conta como chamada
+  const RE_CHAMADA = /chamada|liga[çc][ãa]o|call|a ligar|ligando|calling|est[aá] a ligar/i;
+  let cfgChamadas = { atender: false, apos_s: 1, numeros_teste: [] };
+  let chamadaPorta = null, tocouEm = 0, diagEm = 0;
+
+  const rotuloDe = (el) => (el.getAttribute('aria-label') || el.getAttribute('title') || el.innerText || '').trim();
+  const visivel = (el) => !!(el && (el.offsetParent || el.getClientRects().length));
+  const botoes = (raiz) => [...(raiz || document).querySelectorAll('button,[role="button"]')].filter(visivel);
+  const lerJson = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } };
+
+  function b64(buf) { let s = ''; const u = new Uint8Array(buf); for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); }
+  function deB64(t) { const s = atob(t); const u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u.buffer; }
+
+  function acharChamadaRecebida() {
+    const aceitar = botoes().find((b) => RE_ACEITAR.test(rotuloDe(b)));
+    if (!aceitar) return null;
+    let c = aceitar;
+    for (let i = 0; i < 10 && c.parentElement; i++) {
+      c = c.parentElement;
+      if (botoes(c).some((b) => RE_RECUSAR.test(rotuloDe(b)))) break;
+    }
+    const texto = (c.innerText || '').trim();
+    if (!RE_CHAMADA.test(texto + ' ' + rotuloDe(aceitar))) return null;     // "Aceitar" de outra coisa (convite, etc.)
+    const recusar = botoes(c).find((b) => RE_RECUSAR.test(rotuloDe(b)));
+    const video = /v[ií]deo/i.test(texto + ' ' + rotuloDe(aceitar));
+    const linhas = texto.split('\n').map((l) => l.trim()).filter((l) => l && !/chamada|liga[çc][ãa]o|ligando|call|aceitar|atender|recusar|accept|decline|whatsapp|a ligar|calling/i.test(l));
+    const nome = linhas[0] || '';
+    const digitos = nome.replace(/\D/g, '');
+    const numero = digitos.length >= 9 ? (digitos.length === 9 ? '351' + digitos : digitos) : (numerosGuardados.get(nome) || '');
+    return { aceitar, recusar, video, nome, numero, texto: texto.slice(0, 200) };
+  }
+
+  function clicarDesligar() {
+    const b = botoes().find((x) => RE_DESLIGAR.test(rotuloDe(x)));
+    if (b) { b.click(); return true; }
+    return false;
+  }
+
+  function pararChamada(motivo, desligarAqui) {
+    if (chamadaPorta) { try { chamadaPorta.postMessage({ fim: true }); chamadaPorta.disconnect(); } catch (_) {} chamadaPorta = null; }
+    window.postMessage({ __vigia: 'chamada-parar', motivo }, '*');
+    localStorage.removeItem(LS_CHAMADA);
+    if (desligarAqui && !clicarDesligar()) localStorage.setItem(LS_DESLIGAR, String(Date.now()));   // outra janela desliga
+    log('chamada: fim', motivo);
+  }
+
+  function ligarPonte() {
+    const info = lerJson(LS_CHAMADA);
+    if (chamadaPorta || !info || Date.now() - info.t > 120000) return;
+    info.ponte = true; localStorage.setItem(LS_CHAMADA, JSON.stringify(info));
+    chamadaPorta = chrome.runtime.connect({ name: 'chamada' });
+    chamadaPorta.onMessage.addListener((m) => {
+      if (m.som) { const buf = deB64(m.som); window.postMessage({ __vigia: 'chamada-som', bytes: buf }, '*', [buf]); }
+      else if (m.fim) {
+        const p = chamadaPorta; chamadaPorta = null;
+        try { p.disconnect(); } catch (_) {}
+        if (m.erro) bg({ tipo: 'chamada_evento', dados: { tipo: 'central-em-baixo', numero: info.numero, erro: m.erro } }).catch(() => {});
+        pararChamada('a central acabou' + (m.erro ? ' (' + m.erro + ')' : ''), true);
+      }
+    });
+    chamadaPorta.onDisconnect.addListener(() => { if (chamadaPorta) pararChamada('ponte caiu', true); });
+    chamadaPorta.postMessage({ abrir: true, numero: info.numero, teste: !!info.teste });
+    window.postMessage({ __vigia: 'chamada-iniciar' }, '*');
+    log('chamada: ponte ligada', (info.numero || '').slice(-3), info.teste ? 'teste' : 'real');
+  }
+
+  window.addEventListener('message', (e) => {
+    if (e.source !== window || !e.data) return;
+    const d = e.data;
+    if (d.__vigia === 'chamada-capturado') { if (chamadaPorta) chamadaPorta.postMessage({ audio: b64(d.bytes) }); }
+    else if (d.__vigia === 'chamada-estado') {
+      log('chamada (pagina):', d.estado, d.detalhe);
+      if (d.estado === 'microfone-falso') ligarPonte();
+      if (d.estado === 'ligacao-acabou' && chamadaPorta) pararChamada('ligacao ' + d.detalhe, false);
+    }
+  });
+
+  async function configChamadas() {
+    try { cfgChamadas = Object.assign(cfgChamadas, await bg({ tipo: 'chamadas_config' })); } catch (_) {}
+    const info = lerJson(LS_CHAMADA);
+    window.postMessage({ __vigia: 'chamada-config', atender: !!cfgChamadas.atender || !!(info && Date.now() - info.t < 120000) }, '*');
+  }
+
+  let vigiando = false;
+  async function vigiarChamadas() {
+    if (vigiando) return;
+    vigiando = true;
+    try { await vigiarChamadas1(); } finally { vigiando = false; }
+  }
+  async function vigiarChamadas1() {
+    // pedido de desligar de outra janela
+    const des = Number(localStorage.getItem(LS_DESLIGAR) || 0);
+    if (des && Date.now() - des < 8000 && clicarDesligar()) { localStorage.removeItem(LS_DESLIGAR); log('chamada: desliguei a pedido da outra janela'); }
+    const c = acharChamadaRecebida();
+    if (!c) {
+      tocouEm = 0;
+      if (Date.now() - diagEm > 30000 && /(chamada|liga[çc][ãa]o) de (voz|v[ií]deo)|voice call|video call|est[aá] (a ligar|ligando)|a ligar|ligando/i.test((document.body.innerText || '').slice(0, 20000))) {
+        diagEm = Date.now();
+        log('chamada? (diagnostico) botoes visiveis:', botoes().slice(0, 25).map(rotuloDe).filter(Boolean).join(' | ').slice(0, 600));
+      }
+      return;
+    }
+    if (!tocouEm) { tocouEm = Date.now(); log('chamada a tocar:', c.video ? 'video' : 'voz', (c.numero || '').slice(-3) || '(sem numero)', c.nome ? 'nome lido' : 'sem nome', '|', c.texto.replace(/\s+/g, ' ')); }
+    const teste = (cfgChamadas.numeros_teste || []).includes(c.numero);
+    if (!cfgChamadas.atender && !teste) return;                       // desligado: deixa tocar (atende-se no telemovel)
+    if (Date.now() - tocouEm < (Number(cfgChamadas.apos_s) || 1) * 1000) return;
+    if (c.video) {
+      if (c.recusar) c.recusar.click();
+      tocouEm = 0;
+      bg({ tipo: 'chamada_evento', dados: { tipo: 'video', numero: c.numero, nome: c.nome } }).catch(() => {});
+      log('chamada de video recusada; mensagem escrita pedida ao servidor');
+      return;
+    }
+    const ativa = lerJson(LS_CHAMADA);
+    if (chamadaPorta || (ativa && Date.now() - ativa.t < 120000)) {
+      if (c.recusar) c.recusar.click();
+      tocouEm = 0;
+      bg({ tipo: 'chamada_evento', dados: { tipo: 'ocupado', numero: c.numero, nome: c.nome } }).catch(() => {});
+      log('chamada recusada: o robo ja esta noutra chamada');
+      return;
+    }
+    localStorage.setItem(LS_CHAMADA, JSON.stringify({ numero: c.numero, nome: c.nome, teste, t: Date.now() }));
+    window.postMessage({ __vigia: 'chamada-config', atender: true }, '*');
+    await espera(150);
+    c.aceitar.click();
+    tocouEm = 0;
+    log('chamada atendida pelo robo', (c.numero || '').slice(-3), teste ? 'teste' : 'real');
+    // se nenhuma janela pedir o microfone em 5 s, liga-se a ponte daqui (ouve-se quem liga; a voz pode nao chegar)
+    setTimeout(() => {
+      const i = lerJson(LS_CHAMADA);
+      if (!i || i.ponte || chamadaPorta) return;
+      if (Date.now() - Number(localStorage.getItem('bora_vigia_mic_global') || 0) < 10000) return;   // outra janela tem a chamada
+      log('chamada: sem pedido de microfone em 5 s; ligo a ponte daqui'); ligarPonte();
+    }, 5000);
+  }
+
+  // --- compasso do service worker (v9o) ----------------------------------------------------------------------------
+  const _ultimo = {};
+  function talvez(nome, ms, fn) { const a = Date.now(); if (a - (_ultimo[nome] || 0) >= ms) { _ultimo[nome] = a; try { fn(); } catch (_) {} } }
+  let relogioLigadoEm = 0;
+  function ligarRelogio() {
+    let p;
+    try { p = chrome.runtime.connect({ name: 'relogio' }); } catch (_) { return; }   // extensao recarregada: este script morreu
+    relogioLigadoEm = Date.now();
+    p.onMessage.addListener(() => {
+      soltarEsperas();
+      talvez('chamadas', 700, vigiarChamadas);
+      talvez('despachar', PENDENTES_MS, despachar);
+      talvez('varrer', VARRER_MS, varrer);
+      talvez('comandos', COMANDOS_MS, comandos);
+      talvez('cfgch', 15000, configChamadas);
+      talvez('versao', 60000, verificarVersao);
+      try { p.postMessage({ ok: 1 }); } catch (_) {}           // a resposta mantem o service worker acordado
+    });
+    p.onDisconnect.addListener(() => {
+      // o service worker foi reiniciado: volta-se a ligar logo (sem setTimeout, que esta abrandado)
+      if (Date.now() - relogioLigadoEm > 2000) ligarRelogio(); else setTimeout(ligarRelogio, 2000);
+    });
+  }
+
   // --- arranque -------------------------------------------------------------
   (async () => {
     let s = null;
@@ -566,10 +1013,20 @@
       for (let i = 0; i < 60 && !document.querySelector('#pane-side'); i++) await espera(1000);
       await retomarPendente();
     }
+    if (localStorage.getItem(LS_EM_ENVIO)) {
+      for (let i = 0; i < 60 && !document.querySelector('#pane-side'); i++) await espera(1000);
+      await retomarEmEnvio();
+    }
     setInterval(verificarVersao, 60 * 1000);
     setInterval(varrer, VARRER_MS);
     setInterval(despachar, PENDENTES_MS);
     setInterval(comandos, COMANDOS_MS);
+    configChamadas();
+    setInterval(configChamadas, 15000);
+    ligarRelogio();
+    setInterval(vigiarChamadas, 700);
+    // janela da chamada aberta pelo WhatsApp: a pagina ja serviu o microfone falso antes de este script chegar
+    if (Date.now() - Number(sessionStorage.getItem('bora_vigia_mic') || 0) < 120000) ligarPonte();
     if (s && s.pedir_censo) { setTimeout(censo, 8000); }
     const alvo = document.querySelector('#pane-side');
     if (alvo) new MutationObserver(() => { clearTimeout(window.__vigiaObs); window.__vigiaObs = setTimeout(varrer, 1200); }).observe(alvo, { childList: true, subtree: true, characterData: true });

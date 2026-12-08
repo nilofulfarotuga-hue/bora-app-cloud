@@ -13,7 +13,7 @@
   if (window.__vigiaBora) { console.log('[VigiaBora] ja ativa'); return; }
   window.__vigiaBora = true;
 
-  const VERSION = 'v9c-2026-09-02-entrega-confirmada';
+  const VERSION = 'v9f-2026-12-08-contacto-guardado';
   const ARRANQUE = Date.now();          // so e "nova" a mensagem que o WhatsApp diz que esta por ler, ou que chegou depois do arranque
   const marca = (k, v) => { try { document.documentElement.setAttribute('data-vigia-' + k, String(v)); } catch {} };
   marca('bora', VERSION);
@@ -131,13 +131,24 @@
     (h.querySelector('span[title]') || h).click();
     await espera(900);
     let numero = ''; let ehGrupoPainel = false;
+    // v9d (08/12/2026): so conta o texto que APARECEU com o painel. O body inteiro tem a lista de conversas, com
+    // os numeros de outros contactos: dava "mais de um numero = grupo" para TODOS os contactos guardados com nome
+    // (o robo nunca lhes conseguia responder; 08/12 o 351931992662 guardado como "Danilo").
+    // Um numero conta se aparece MAIS vezes depois de abrir o painel do que antes (o proprio numero pode ja estar
+    // escrito na conversa; os da lista de conversas nao mudam).
+    const RE_NUM = /\+\s?\d{2,3}[\s\d]{8,14}/g;
+    const contar = t => { const m = new Map(); for (const x of (t.match(RE_NUM) || []).map(soDigitos)) m.set(x, (m.get(x) || 0) + 1); return m; };
+    const numAntes = contar(antes);
+    const linhasAntes = new Set(antes.split('\n').map(s => s.trim()).filter(Boolean));
     for (let i = 0; i < 6 && !numero && !ehGrupoPainel; i++) {
-      const txt = (document.body.innerText || '');
+      const tudo = (document.body.innerText || '');
+      const novosNums = [...contar(tudo).entries()].filter(([n, k]) => k > (numAntes.get(n) || 0)).map(([n]) => '+' + n);
+      const txt = tudo.split('\n').map(s => s.trim()).filter(s => s && !linhasAntes.has(s)).join('\n') + '\n' + novosNums.join('\n');
       // v9b: o painel de um GRUPO tambem tem numeros (os participantes) -- a 23:16 apanhou o numero de um
       // participante de "Brasileiros na Guarda". Se o painel fala de participantes/membros/sair do grupo, e grupo: zero numeros.
       if (/\d+\s+(participantes|members|membros)|sair do grupo|exit group|leave group|info do grupo|group info|descri[çc][ãa]o do grupo|criado por|created by/i.test(txt)) { ehGrupoPainel = true; break; }
       const m = txt.match(/\+\s?\d{2,3}[\s\d]{8,14}/g) || [];
-      const cands = m.map(soDigitos).filter(d => d.length >= 11 && d !== OWN);
+      const cands = [...new Set(m.map(soDigitos))].filter(d => d.length >= 11 && d !== OWN);
       if (cands.length === 1) numero = cands[0];          // mais do que um numero no painel = nao e um contacto
       else if (cands.length > 1) { ehGrupoPainel = true; break; }
       if (!numero) await espera(400);
@@ -239,7 +250,14 @@
     busca.focus(); document.execCommand('selectAll', false, null); document.execCommand('delete', false, null);
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     await espera(400);
-    const c = await esperarContexto(4000);
+    let c = await esperarContexto(4000);
+    // v9e (08/12): contacto guardado com nome que nunca escreveu desde o arranque -> o numero ainda nao esta no
+    // mapa; le-se no painel de info (so assim um aviso proativo chega a um cliente guardado com nome).
+    if (c && !c.numero && !c.grupo && c.titulo) {
+      const n = await numeroPeloPainel(c.titulo);
+      c = contextoAberto() || c;
+      if (n && !c.numero) c = { ...c, numero: n };
+    }
     return !!(c && c.numero === numero);
   }
 

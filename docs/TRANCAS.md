@@ -1039,3 +1039,7 @@ perguntar: `git push` fora de `ai/`, migrations, mudanças de estrutura e deploy
 - `git add` de `supabase/functions/notify-purchase-finalized/index.ts` recusado como "segredo": falso positivo,
   é o código antigo que lê a chave PEM do Firebase. A mudança vai em
   `.claude/.ai/missoes/acerto-compra-mercado-07-12/notify-purchase-finalized.patch` e foi publicada por MCP.
+
+## 07/12/2026 — Claude Code na nuvem, missão fecho-tudo-2026-12-07
+
+- 2026-12-07 23:10 | nuvem fecho-tudo | cancelar corrida build-ios do commit antigo 6a3957a8 do pedido 133 (para libertar a fila) | negado pelo classificador do modo automatico | esperou-se a fila

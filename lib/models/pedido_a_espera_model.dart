@@ -124,11 +124,11 @@ class ListaPedidosAEspera {
   /// Frase para o ecrã quando não há lista (null = há lista para mostrar).
   String? get aviso {
     if (!ok) return 'Não foi possível ler os pedidos agora. Tenta outra vez daqui a pouco.'.tr;
-    if (!ligado) return 'Os pedidos à espera estão desligados neste momento.'.tr;
-    if (!online) return 'Fica online para ver os pedidos à espera perto de ti.'.tr;
+    if (!ligado) return 'Os pedidos livres perto estão desligados neste momento.'.tr;
+    if (!online) return 'Fica online para ver os pedidos livres perto de ti.'.tr;
     if (semGps) return 'Ainda não temos a tua localização. Liga o GPS e tenta outra vez.'.tr;
     if (pedidos.isEmpty) {
-      return 'Não há pedidos à espera até {0} de ti. Estás em dia!'.trArgs([kmEstafeta(raioKm)]);
+      return 'Não há pedidos livres até {0} de ti. Estás em dia!'.trArgs([kmEstafeta(raioKm)]);
     }
     return null;
   }
@@ -172,7 +172,7 @@ class ResultadoFicoComEste {
       case 'estafeta_sem_nif_atividade':
         return 'Confirma o NIF e a atividade aberta nas Finanças em A minha conta.'.tr;
       case 'desligado':
-        return 'Os pedidos à espera estão desligados neste momento.'.tr;
+        return 'Os pedidos livres perto estão desligados neste momento.'.tr;
       case 'pedido_inexistente':
         return 'Este pedido já não existe. A lista foi atualizada.'.tr;
       case 'pedido_indisponivel':

@@ -875,8 +875,10 @@ List<AdminMenuSection> adminMenuSections() => [
     // das 12 às 15") e cobertura do dia seguinte.
     AdminMenuItem(
       id: 'entregas_agenda_estafetas',
-      title: 'Agenda dos estafetas (cobertura de amanhã)',
-      subtitle: 'Quem marcou que vai estar online amanhã e a que horas, ao lado da procura média de cada hora; horas sem ninguém; ligar e desligar, dias à frente, exportar CSV',
+      // topo-estafeta-uber (08/12/2026): no app o ecrã chama-se "Melhores horas"
+      // (separadores "Melhores horas" e "O meu horário").
+      title: 'Agenda dos estafetas · Melhores horas (cobertura de amanhã)',
+      subtitle: 'No app: "Melhores horas" → "O meu horário". Quem marcou que vai estar online amanhã e a que horas, ao lado da procura média de cada hora; horas sem ninguém; ligar e desligar, dias à frente, exportar CSV',
       icon: Icons.event_note_outlined,
       color: Colors.blue,
       builder: () => const AdminAgendaEstafetasScreen(),
@@ -953,12 +955,13 @@ List<AdminMenuSection> adminMenuSections() => [
     // 06/12/2026 (nota-90 B26): pedidos à espera do estafeta ("Fico com este").
     AdminMenuItem(
       id: 'entregas_pedidos_a_espera',
-      title: 'Pedidos à espera (estafeta)',
-      subtitle: 'Lista de pedidos procurando entregador que o estafeta vê e pega ("Fico com este"): ver quem pegou e quem chegou tarde, ligar e desligar, raio em km, exportar CSV',
+      // topo-estafeta-uber (08/12/2026): no app o nome passou a "Pedidos livres perto".
+      title: 'Pedidos livres perto (estafeta)',
+      subtitle: 'Antes "Pedidos à espera". Lista de pedidos procurando entregador que o estafeta vê e pega ("Fico com este"): ver quem pegou e quem chegou tarde, ligar e desligar, raio em km, exportar CSV',
       icon: Icons.pending_actions_outlined,
       color: Colors.green,
       builder: () => const AdminPedidosAEsperaScreen(),
-      keywords: const ['pedidos', 'espera', 'fico', 'estafeta', 'entregador', 'pegar', 'despacho', 'raio', 'trinco', 'lista'],
+      keywords: const ['pedidos', 'livres', 'perto', 'espera', 'fico', 'estafeta', 'entregador', 'pegar', 'despacho', 'raio', 'trinco', 'lista'],
       badge: 'novo',
     ),
     ],

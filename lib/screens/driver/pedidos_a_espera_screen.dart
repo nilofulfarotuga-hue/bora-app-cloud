@@ -8,8 +8,9 @@ import '../../models/pedido_a_espera_model.dart';
 import '../../services/interruptores_app.dart';
 import '../../services/pedidos_a_espera_service.dart';
 import '../../widgets/bora/bora_screen_app_bar.dart';
+import '../../widgets/driver/atalho_estafeta_tile.dart';
 
-/// nota-90 B26 (06/12/2026) — Pedidos à espera.
+/// nota-90 B26 (06/12/2026) — Pedidos livres perto (era "Pedidos à espera").
 ///
 /// Lista dos pedidos perto que estão à procura de estafeta (ganho em número
 /// grande, distância, paragens) e o botão "Fico com este". Quem decide é o
@@ -93,7 +94,7 @@ class _PedidosAEsperaScreenState extends State<PedidosAEsperaScreen> {
     final aviso = lista?.aviso;
     return Scaffold(
       backgroundColor: context.tema.fundo,
-      appBar: BoraScreenAppBar(title: 'Pedidos à espera'.tr),
+      appBar: BoraScreenAppBar(title: 'Pedidos livres perto'.tr),
       body: lista == null
           ? const Center(child: CircularProgressIndicator())
           : RefreshIndicator(
@@ -103,6 +104,11 @@ class _PedidosAEsperaScreenState extends State<PedidosAEsperaScreen> {
                 padding: EdgeInsets.fromLTRB(
                     16, 12, 16, 16 + MediaQuery.of(context).viewPadding.bottom),
                 children: [
+                  ComoFuncionaEstafeta(
+                    key: const Key('pedidos_espera_como_funciona'),
+                    texto: "Aqui vês os pedidos perto de ti que ainda não têm estafeta. Escolhe um e carrega em 'Fico com este': fica teu, sem esperares que te toque. Se outro estafeta carregar primeiro, fica com ele."
+                        .tr,
+                  ),
                   if (aviso != null)
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 48, horizontal: 8),
@@ -257,12 +263,15 @@ class _CartaoPedido extends StatelessWidget {
   }
 }
 
-/// Atalho no cartão do topo do ecrã do estafeta (ao lado de "Onde há mais
-/// pedidos"). Some com `feature_pedidos_a_espera` desligado.
+/// Atalho na grelha do topo do ecrã do estafeta. Some com
+/// `feature_pedidos_a_espera` desligado.
 class BotaoPedidosAEspera extends StatefulWidget {
-  const BotaoPedidosAEspera({super.key, this.aoFicar});
+  const BotaoPedidosAEspera({super.key, this.aoFicar, this.largura});
 
   final Future<void> Function(String orderId)? aoFicar;
+
+  /// Largura do ladrilho na grelha (null = largura toda).
+  final double? largura;
 
   @override
   State<BotaoPedidosAEspera> createState() => _BotaoPedidosAEsperaState();
@@ -282,24 +291,16 @@ class _BotaoPedidosAEsperaState extends State<BotaoPedidosAEspera> {
   @override
   Widget build(BuildContext context) {
     if (!_ligado) return const SizedBox.shrink();
-    return InkWell(
+    // topo-estafeta-uber (08/12/2026): era "Pedidos à espera" — o Danilo achou
+    // confuso; o nome novo diz o que é.
+    return AtalhoEstafetaTile(
       key: const Key('btn_pedidos_a_espera'),
-      onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+      largura: widget.largura,
+      icone: Icons.pending_actions_outlined,
+      titulo: 'Pedidos livres perto'.tr,
+      descricao: 'Pedidos sem estafeta: escolhe um e fica com ele'.tr,
+      aoTocar: () => Navigator.of(context).push(MaterialPageRoute<void>(
           builder: (_) => PedidosAEsperaScreen(aoFicar: widget.aoFicar))),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        child: Row(
-          children: [
-            Icon(Icons.pending_actions_outlined, color: context.tema.marcaTexto, size: 22),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text('Pedidos à espera'.tr,
-                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-            ),
-            const Icon(Icons.chevron_right),
-          ],
-        ),
-      ),
     );
   }
 }

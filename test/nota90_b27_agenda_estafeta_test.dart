@@ -76,7 +76,7 @@ class _FakeAgenda extends AgendaEstafetaService {
   }
 }
 
-Future<void> _abrir(WidgetTester t, AgendaEstafetaService s, {int separador = 0}) async {
+Future<void> _abrir(WidgetTester t, AgendaEstafetaService s, {int separador = 1}) async {
   await t.binding.setSurfaceSize(const Size(420, 1400));
   addTearDown(() => t.binding.setSurfaceSize(null));
   await t.pumpWidget(MaterialApp(home: AgendaEstafetaScreen(service: s, separadorInicial: separador)));
@@ -189,12 +189,12 @@ void main() {
     testWidgets('"Ver no mapa de procura" segue o interruptor do mapa', (t) async {
       addTearDown(() => InterruptoresApp.instance.definirParaTeste(const {}));
       InterruptoresApp.instance.definirParaTeste({InterruptoresApp.mapaProcuraEstafeta: false});
-      await _abrir(t, _FakeAgenda(agenda: _agenda()), separador: 1);
+      await _abrir(t, _FakeAgenda(agenda: _agenda()), separador: 0);
       expect(find.byKey(const Key('melhores_grafico')), findsOneWidget);
       expect(find.byKey(const Key('melhores_ver_mapa')), findsNothing);
       InterruptoresApp.instance.definirParaTeste({InterruptoresApp.mapaProcuraEstafeta: true});
       await t.pumpWidget(const SizedBox());
-      await _abrir(t, _FakeAgenda(agenda: _agenda()), separador: 1);
+      await _abrir(t, _FakeAgenda(agenda: _agenda()), separador: 0);
       expect(find.byKey(const Key('melhores_ver_mapa')), findsOneWidget);
     });
 
@@ -228,7 +228,7 @@ void main() {
 
     testWidgets('melhores horas: gráfico, ganho médio grande e zonas', (t) async {
       final s = _FakeAgenda(agenda: _agenda());
-      await _abrir(t, s, separador: 1);
+      await _abrir(t, s, separador: 0);
       expect(find.byKey(const Key('melhores_grafico')), findsOneWidget);
       expect(find.text('Segunda: as melhores horas'), findsOneWidget);
       expect(find.byKey(const Key('melhor_hora_20')), findsOneWidget);
@@ -267,8 +267,30 @@ void main() {
       InterruptoresApp.instance.definirParaTeste({InterruptoresApp.agendaEstafeta: true});
       await t.pumpWidget(const MaterialApp(home: Scaffold(body: BotaoAgendaEstafeta(key: Key('outro')))));
       await t.pumpAndSettle();
-      expect(find.text('Agendar e melhores horas'), findsOneWidget);
+      expect(find.text('Melhores horas'), findsOneWidget);
       InterruptoresApp.instance.definirParaTeste({InterruptoresApp.agendaEstafeta: false});
+    });
+
+    // topo-estafeta-uber (08/12/2026): "Agendar e melhores horas" confundia.
+    testWidgets('nomes claros: abre em "Melhores horas", marcar é "O meu horário", e diz como funciona',
+        (t) async {
+      await t.binding.setSurfaceSize(const Size(420, 1400));
+      addTearDown(() => t.binding.setSurfaceSize(null));
+      await t.pumpWidget(MaterialApp(home: AgendaEstafetaScreen(service: _FakeAgenda(agenda: _agenda()))));
+      await t.pumpAndSettle();
+      expect(find.text('Agendar e melhores horas'), findsNothing);
+      expect(find.text('Agendar'), findsNothing);
+      expect(find.text('O meu horário'), findsOneWidget);
+      expect(find.byKey(const Key('agenda_como_funciona')), findsOneWidget);
+      expect(
+          find.text(
+              'Vê a que horas e em que zonas há mais pedidos em cada dia da semana. Se quiseres, marca quando vais estar online: ajuda a Bora a ter estafetas que cheguem. Não te liga sozinho.'),
+          findsOneWidget);
+      // Abre no separador das melhores horas (o gráfico à vista).
+      expect(find.byKey(const Key('melhores_grafico')), findsOneWidget);
+      await t.tap(find.byKey(const Key('agenda_tab_agendar')));
+      await t.pumpAndSettle();
+      expect(find.text('Quando vais estar online?'), findsOneWidget);
     });
   });
 

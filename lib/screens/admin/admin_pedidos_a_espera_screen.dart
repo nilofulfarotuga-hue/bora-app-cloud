@@ -162,7 +162,8 @@ class _AdminPedidosAEsperaScreenState extends State<AdminPedidosAEsperaScreen> {
     final agora = _lista('a_espera_agora');
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Pedidos à espera (estafeta)'),
+        // topo-estafeta-uber (08/12/2026): mesmo nome que o estafeta vê no app.
+        title: const Text('Pedidos livres perto (estafeta)'),
         actions: [
           IconButton(
               key: const Key('admin_pedidos_espera_exportar'),
@@ -186,6 +187,7 @@ class _AdminPedidosAEsperaScreenState extends State<AdminPedidosAEsperaScreen> {
                         child: const Padding(
                           padding: EdgeInsets.all(12),
                           child: Text(
+                            'No app o atalho se chama "Pedidos livres perto" (antes "Pedidos à espera"). '
                             'O estafeta online vê os pedidos perto que estão procurando entregador (ganho, '
                             'distância e paradas) e aperta "Fico com este". O servidor tranca o pedido '
                             '(trinco): se dois apertarem ao mesmo tempo, só um fica; o outro vê "outro estafeta '
@@ -196,7 +198,7 @@ class _AdminPedidosAEsperaScreenState extends State<AdminPedidosAEsperaScreen> {
                       ),
                       SwitchListTile(
                         key: const Key('admin_pedidos_espera_interruptor'),
-                        title: const Text('Pedidos à espera ligado'),
+                        title: const Text('Pedidos livres perto ligado'),
                         subtitle: const Text(
                             'Interruptor feature_pedidos_a_espera. Desligado = o atalho some da app do estafeta e o servidor recusa.'),
                         value: ligado,

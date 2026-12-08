@@ -9,6 +9,8 @@ import 'package:flutter/material.dart';
 import '../../config/app_colors.dart';
 import '../../l10n/tr.dart';
 import '../../services/checkin_premios_service.dart';
+import '../../utils/checkin_regras.dart';
+import 'checkin_regras_link.dart';
 
 Future<void> mostrarCheckinMes(
   BuildContext context,
@@ -70,8 +72,12 @@ class CheckinMesSheet extends StatelessWidget {
               // 04/11/2026: calendário com TODOS os prémios do mês.
               CalendarioPremios(estado: e),
               const SizedBox(height: 12),
+              if (e.pedidos != null) ...[
+                _PedidosResumo(pedidos: e.pedidos!),
+                const SizedBox(height: 12),
+              ],
               for (final m in e.marcos) ...[
-                _MarcoLinha(marco: m, diaMarco: e.diaMarco),
+                _MarcoLinha(marco: m, diaMarco: e.diaMarco, minimoCents: e.pedidos?.minimoProdutosCents ?? 1000),
                 const SizedBox(height: 8),
               ],
               const SizedBox(height: 4),
@@ -80,6 +86,8 @@ class CheckinMesSheet extends StatelessWidget {
                     .trArgs([e.cicloDias]),
                 style: const TextStyle(fontSize: 12, color: AppColors.textSubtle, height: 1.3),
               ),
+              if (e.pedidos != null || e.regrasUrl != null)
+                Align(alignment: Alignment.centerLeft, child: CheckinRegrasLink(url: e.linkRegras)),
               if (abrirPremios != null) ...[
                 const SizedBox(height: 14),
                 FilledButton.icon(
@@ -143,6 +151,7 @@ class CalendarioPremios extends StatelessWidget {
               tokens: e.tokensDoDia(dia),
               feito: e.diasSeguidos > 0 && dia <= e.diaMarco,
               hoje: dia == e.diaDeHoje,
+              pedidos: porDia[dia]?.pedidosPrecisos,
             );
           },
         ),
@@ -151,6 +160,14 @@ class CalendarioPremios extends StatelessWidget {
           'Nos dias sem prémio novo ganhas os tokens do dia. O prémio que já conquistaste fica guardado.'.tr,
           style: const TextStyle(fontSize: 12, color: AppColors.textSecondary, height: 1.3),
         ),
+        if (e.marcos.any((m) => ehPremio(m) && m.pedidosPrecisos != null)) ...[
+          const SizedBox(height: 4),
+          Text(
+            'O número ao lado do saco diz quantos pedidos precisas para libertar esse prémio.'.tr,
+            key: const Key('checkin_cal_legenda_pedidos'),
+            style: const TextStyle(fontSize: 12, color: AppColors.textSecondary, height: 1.3),
+          ),
+        ],
         if (bloqueado) ...[
           const SizedBox(height: 6),
           Text(
@@ -171,6 +188,7 @@ class _DiaCalendario extends StatelessWidget {
     required this.tokens,
     required this.feito,
     required this.hoje,
+    this.pedidos,
   });
 
   final int dia;
@@ -178,6 +196,9 @@ class _DiaCalendario extends StatelessWidget {
   final int tokens;
   final bool feito;
   final bool hoje;
+
+  /// 08/12/2026 (níveis): pedidos que o prémio deste dia pede.
+  final int? pedidos;
 
   bool get _temPremio => marco != null && marco!.tipo != 'tokens';
 
@@ -233,11 +254,32 @@ class _DiaCalendario extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text('$dia',
-              style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  color: feito ? AppColors.primaryDark : AppColors.textSubtle)),
+          if (_temPremio && pedidos != null && pedidos! > 0)
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text('$dia',
+                    style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: feito ? AppColors.primaryDark : AppColors.textSubtle)),
+                Row(
+                  key: Key('checkin_cal_pedidos_$dia'),
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.shopping_bag_outlined, size: 9, color: AppColors.accent),
+                    Text('$pedidos',
+                        style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: AppColors.accent)),
+                  ],
+                ),
+              ],
+            )
+          else
+            Text('$dia',
+                style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: feito ? AppColors.primaryDark : AppColors.textSubtle)),
           meio,
           Text(
             _temPremio ? _curto(m!.titulo.tr) : (tokens > 0 ? 'tokens'.tr : ''),
@@ -311,10 +353,11 @@ class _Progresso extends StatelessWidget {
 }
 
 class _MarcoLinha extends StatelessWidget {
-  const _MarcoLinha({required this.marco, required this.diaMarco});
+  const _MarcoLinha({required this.marco, required this.diaMarco, this.minimoCents = 1000});
 
   final CheckinMarco marco;
   final int diaMarco;
+  final int minimoCents;
 
   IconData get _icone => switch (marco.tipo) {
         'tokens' => Icons.toll_rounded,
@@ -386,6 +429,21 @@ class _MarcoLinha extends StatelessWidget {
                     marco.descricao.tr,
                     style: const TextStyle(fontSize: 12, color: AppColors.textSecondary, height: 1.3),
                   ),
+                // 08/12/2026 (níveis): quantos pedidos este prémio pede e quantos faltam.
+                if (ehPremio(marco) && textoPedidosPrecisos(marco.pedidosPrecisos).isNotEmpty)
+                  Text(
+                    (marco.pedidosFaltam ?? 0) > 0
+                        ? '{0} · {1}'.trArgs([
+                            textoPedidosPrecisos(marco.pedidosPrecisos),
+                            marco.pedidosFaltam == 1
+                                ? 'falta 1'.tr
+                                : 'faltam {0}'.trArgs([marco.pedidosFaltam]),
+                          ])
+                        : '{0} · já os tens'.trArgs([textoPedidosPrecisos(marco.pedidosPrecisos)]),
+                    key: Key('checkin_marco_pedidos_${marco.dia}'),
+                    style: const TextStyle(
+                        fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.primaryDark, height: 1.3),
+                  ),
               ],
             ),
           ),
@@ -399,6 +457,45 @@ class _MarcoLinha extends StatelessWidget {
               fontWeight: FontWeight.w700,
               color: feito ? AppColors.primaryDark : AppColors.textSubtle,
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 08/12/2026 (níveis): quantos pedidos válidos a pessoa tem e o que conta.
+class _PedidosResumo extends StatelessWidget {
+  const _PedidosResumo({required this.pedidos});
+
+  final CheckinPedidos pedidos;
+
+  @override
+  Widget build(BuildContext context) {
+    final n = pedidos.validos;
+    final minimo = eurosCurto(pedidos.minimoProdutosCents);
+    return Container(
+      key: const Key('checkin_pedidos_resumo'),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFF7ED),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFFED7AA)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            n == 1
+                ? 'Tens 1 pedido que conta para os prémios.'.tr
+                : 'Tens {0} pedidos que contam para os prémios.'.trArgs([n]),
+            style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Contam os pedidos entregues e pagos nos últimos {0} dias, com pelo menos {1} em produtos. O pedido em que usas um prémio não conta.'
+                .trArgs([pedidos.dias, minimo]),
+            style: const TextStyle(fontSize: 12, color: AppColors.textSecondary, height: 1.3),
           ),
         ],
       ),

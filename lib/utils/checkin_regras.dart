@@ -10,6 +10,7 @@
 //  R5 perdão: 1 dia falhado por mês, só com compra;
 //  R6 teto de custo do mês com aviso aos 80%;
 //  R8 lembrete à hora habitual, no máximo 1 por dia, pára depois de 3 falhas.
+import '../l10n/tr.dart';
 import '../services/checkin_premios_service.dart';
 import 'euros.dart';
 
@@ -102,6 +103,37 @@ String valorEmEuros(int? cents) => (cents == null || cents <= 0) ? '' : eurCents
 
 /// R2: o prémio ainda espera pelo pedido pago.
 bool faltaPedido(CheckinVale v) => v.estado == 'a_espera_pedido';
+
+/// Níveis de pedidos (08/12/2026). Os números vêm do servidor
+/// (`client_checkin_premios`: `pedidos_precisos`, `pedidos_faltam`, `pedidos`);
+/// a app não faz contas, só escreve a frase.
+
+/// "10 €" quando é redondo, senão "6,50 €".
+String eurosCurto(int cents) =>
+    cents % 100 == 0 ? '${cents ~/ 100} €' : eurCents(cents);
+
+/// "Precisas de 1 pedido" / "Precisas de 3 pedidos". Vazio sem número.
+String textoPedidosPrecisos(int? n) {
+  if (n == null || n <= 0) return '';
+  return n == 1 ? 'Precisas de 1 pedido'.tr : 'Precisas de {0} pedidos'.trArgs([n]);
+}
+
+/// "Faltam 2 pedidos (de pelo menos 10 € em produtos) para libertar o prémio".
+/// Vazio quando não falta nenhum ou o servidor não diz.
+String textoPedidosFaltam(int? faltam, {int minimoCents = 1000}) {
+  if (faltam == null || faltam <= 0) return '';
+  final minimo = eurosCurto(minimoCents);
+  return faltam == 1
+      ? 'Falta 1 pedido (de pelo menos {0} em produtos) para libertar o prémio'.trArgs([minimo])
+      : 'Faltam {0} pedidos (de pelo menos {1} em produtos) para libertar o prémio'
+          .trArgs([faltam, minimo]);
+}
+
+/// Linha curta para o calendário e os degraus: "1 pedido" / "3 pedidos".
+String textoPedidosCurto(int? n) {
+  if (n == null || n <= 0) return '';
+  return n == 1 ? '1 pedido'.tr : '{0} pedidos'.trArgs([n]);
+}
 
 /// R3: o que acontece amanhã depois de carregar "Quero este" hoje.
 /// A escada dos prémios volta sempre ao dia 1; a semana de tokens só volta ao

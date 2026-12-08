@@ -49,6 +49,7 @@ import '../../utils/checkin_regras.dart';
 import '../checkin/checkin_barra_proximo.dart';
 import '../checkin/checkin_caminho.dart';
 import '../checkin/checkin_festa_premio.dart';
+import '../checkin/checkin_regras_link.dart';
 import '../checkin/confete.dart';
 
 /// Festa de chegar a um degrau da escada: vibração forte e o som curto da Bora.
@@ -477,6 +478,8 @@ class _CheckinDiarioCardState extends State<CheckinDiarioCard>
                     onContinuar: _continuar,
                     texto: esc.texto,
                     precisaPedido: p?.precisaPedido ?? false,
+                    pedidosFaltam: p?.pedidosFaltamPara(esc.guardado!.chave),
+                    minimoProdutosCents: p?.pedidos?.minimoProdutosCents ?? 1000,
                   ),
                 ] else if (guardado) ...[
                   const SizedBox(height: 10),
@@ -752,18 +755,34 @@ class _CheckinDiarioCardState extends State<CheckinDiarioCard>
                       style: const TextStyle(
                           fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.primaryDark),
                     ),
+                  // 08/12/2026 (níveis): quantos pedidos este prémio pede.
+                  if (ehPremio(m) && textoPedidosCurto(m.pedidosPrecisos).isNotEmpty) ...[
+                    const SizedBox(width: 6),
+                    Text(
+                      textoPedidosCurto(m.pedidosPrecisos),
+                      key: Key('checkin_mes_pedidos_${m.dia}'),
+                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.textSecondary),
+                    ),
+                  ],
                 ],
               ),
             ),
           Align(
             alignment: Alignment.centerLeft,
-            child: TextButton.icon(
-              key: const Key('btn_os_meus_premios_cartao'),
-              onPressed: _abrirPremios,
-              icon: const Icon(Icons.card_giftcard, size: 16),
-              label: Text(p.porUsar.isNotEmpty
-                  ? 'Os meus prémios ({0})'.trArgs([p.porUsar.length])
-                  : 'Os meus prémios'.tr),
+            child: Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                TextButton.icon(
+                  key: const Key('btn_os_meus_premios_cartao'),
+                  onPressed: _abrirPremios,
+                  icon: const Icon(Icons.card_giftcard, size: 16),
+                  label: Text(p.porUsar.isNotEmpty
+                      ? 'Os meus prémios ({0})'.trArgs([p.porUsar.length])
+                      : 'Os meus prémios'.tr),
+                ),
+                // 08/12/2026: as regras completas (só com o servidor dos níveis).
+                if (p.pedidos != null || p.regrasUrl != null) CheckinRegrasLink(url: p.linkRegras),
+              ],
             ),
           ),
           if (p.lembrete != null) _linhaLembrete(p.lembrete!),
@@ -822,6 +841,7 @@ class _CheckinDiarioCardState extends State<CheckinDiarioCard>
           faltam: prox.faltam,
           progresso: prox.progresso,
           precisaPedido: p.precisaPedido,
+          pedidosFaltam: prox.marco.pedidosFaltam,
         ),
       ],
       if (perdao != null && perdao.pendente && !e.alreadyDone) ...[

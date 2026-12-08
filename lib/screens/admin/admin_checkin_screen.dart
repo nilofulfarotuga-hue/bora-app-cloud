@@ -14,6 +14,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../config/app_colors.dart';
+import '../../widgets/admin/admin_checkin_niveis_card.dart';
 import '../../widgets/admin/admin_csv_button.dart';
 import '../../widgets/bora/bora_screen_app_bar.dart';
 import '_admin_rpc_errors.dart';
@@ -42,6 +43,11 @@ class _AdminCheckinScreenState extends State<AdminCheckinScreen> {
   Map<String, dynamic>? _resumo;
   List<Map<String, dynamic>> _clientes = [];
   _Periodo _periodo = _Periodo.dia;
+
+  /// 08/12/2026 (níveis): pedidos válidos e prêmios esperando pedido, por
+  /// user_id (admin_checkin_pedidos). `null` = o servidor ainda não tem a função.
+  Map<String, dynamic>? _pedidos;
+  bool _pedidosFalta = false;
 
   bool _ligado = true;
   bool _exigeTel = true;
@@ -119,11 +125,26 @@ class _AdminCheckinScreenState extends State<AdminCheckinScreen> {
         if (!_semFuncao(e)) rethrow;
         falta = true;
       }
+      Map<String, dynamic>? pedidos;
+      var pedidosFalta = false;
+      if (clientes.isNotEmpty) {
+        try {
+          final r = await supa.rpc('admin_checkin_pedidos', params: {
+            'p_user_ids': [for (final c in clientes.take(200)) '${c['user_id']}'],
+          });
+          if (r is Map) pedidos = r.cast<String, dynamic>();
+        } catch (e) {
+          debugPrint('[AdminCheckin] pedidos válidos: $e');
+          pedidosFalta = true;
+        }
+      }
       if (!mounted) return;
       setState(() {
         _defs = mapa;
         _resumo = resumo;
         _clientes = clientes;
+        _pedidos = pedidos;
+        _pedidosFalta = pedidosFalta;
         _faltaServidor = falta;
         _preencher();
         _loading = false;
@@ -651,6 +672,15 @@ class _AdminCheckinScreenState extends State<AdminCheckinScreen> {
         ),
         onSubmitted: (_) => _load(),
       ),
+      if (_pedidosFalta)
+        const Padding(
+          key: Key('admin_checkin_pedidos_falta'),
+          padding: EdgeInsets.only(top: 8),
+          child: Text(
+            'Pedidos válidos: o servidor ainda não tem a função admin_checkin_pedidos (pedido feito à Claude.ai, missão checkin-niveis).',
+            style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+          ),
+        ),
       if (_clientes.isEmpty)
         const Padding(padding: EdgeInsets.only(top: 8), child: Text('Ninguém nesta lista.')),
       for (final c in _clientes)
@@ -671,6 +701,7 @@ class _AdminCheckinScreenState extends State<AdminCheckinScreen> {
                     '${c['fez_hoje'] == true ? 'fez hoje' : (c['em_sequencia'] == true ? 'em sequência' : 'sequência perdida')}'
                     ' · ${c['total_checkins']} check-ins · ${c['total_tokens_checkin']} tokens ganhos',
             'Saldo agora: ${c['saldo_tokens'] ?? 0} tokens (${_euros((c['saldo_tokens'] as num?) ?? 0)})',
+            ...linhasPedidosCheckin(_pedidos?['${c['user_id']}']),
           ].join('\n')),
           isThreeLine: true,
           trailing: PopupMenuButton<String>(
@@ -808,6 +839,15 @@ class _AdminCheckinScreenState extends State<AdminCheckinScreen> {
                       const Divider(height: 32),
                       _totais(),
                       const Divider(height: 32),
+                      // 08/12/2026: níveis de pedidos dos prêmios (checkin_niveis_pedidos).
+                      if (_defs.containsKey('checkin_niveis_pedidos')) ...[
+                        AdminCheckinNiveisCard(
+                          key: ValueKey('niveis_${_defs['checkin_niveis_pedidos']}'),
+                          valor: _defs['checkin_niveis_pedidos'],
+                          aoSalvar: _load,
+                        ),
+                        const Divider(height: 32),
+                      ],
                       _listaClientes(),
                     ],
                   ],

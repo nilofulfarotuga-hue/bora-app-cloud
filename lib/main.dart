@@ -91,6 +91,7 @@ import 'screens/admin/admin_vigia_servidor_screen.dart';
 import 'screens/admin/admin_lupa_sugestoes_screen.dart';
 import 'screens/admin/admin_motoristas_documentos_screen.dart';
 import 'screens/admin/admin_comprovativo_atividade_screen.dart';
+import 'screens/admin/admin_codigos_atividade_screen.dart';
 import 'screens/admin/admin_revisoes_screen.dart';
 import 'screens/admin/admin_robo_documentos_screen.dart';
 import 'screens/admin/admin_conformidade_legal_screen.dart';
@@ -1379,6 +1380,8 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
               const AdminComprovativoAtividadeScreen(),
           // [29/10/2026 · adendo 3] robô fiscal de documentos (deep link do aviso "tem tudo certo").
           '/admin/documentos-robo': (_) => const AdminRoboDocumentosScreen(),
+          // [08/12/2026 · cae-cadastro] deep link dos avisos do código de atividade e dos prazos.
+          '/admin/codigos-atividade': (_) => const AdminCodigosAtividadeScreen(abaInicial: 1),
           '/admin/reembolsos': (_) => const AdminReceiptsScreen(),
           '/admin/tvde/ida-e-volta': (_) => const AdminTvdeRoundtripsScreen(),
           '/admin/tvde/pagos-sem-corrida': (_) =>

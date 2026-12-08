@@ -17,6 +17,7 @@ import '../../widgets/legal_fields_section.dart';
 import '../prestador/como_o_bora_decide_screen.dart';
 import '../shared/comprovativo_atividade_screen.dart';
 import '../../l10n/tr.dart';
+import '../../widgets/regras_atividade_cartao.dart' show CaeNecessarioInfo;
 
 /// MULTI-PAPEL — candidatura a estafeta/motorista para um utilizador JÁ
 /// autenticado (tipicamente uma profissional de limpeza a adicionar o 2.º
@@ -277,6 +278,8 @@ class _DriverRoleApplyScreenState extends State<DriverRoleApplyScreen> {
             // D3 — nome legal, NIF, morada, IBAN, data de nascimento e
             // autocertificação: obrigatórios antes de ativar (DSA art. 30 +
             // DAC7).
+            // 08/12/2026 (cae-cadastro): o código de atividade certo, antes de enviar.
+            const CaeNecessarioInfo(papel: 'estafeta'),
             LegalFieldsSection(controller: _legal, enabled: !_busy),
             const SizedBox(height: Spacing.lg),
             _DocPicker(

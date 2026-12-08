@@ -189,6 +189,7 @@ import 'admin_revisoes_screen.dart';
 import 'admin_avisos_prestadores_screen.dart';
 import 'admin_livro_reclamacoes_screen.dart';
 import 'admin_comprovativo_atividade_screen.dart';
+import 'admin_codigos_atividade_screen.dart';
 import 'admin_robo_documentos_screen.dart';
 import 'admin_estafetas_fila_screen.dart';
 import 'admin_ajuda_estafeta_screen.dart';
@@ -1898,6 +1899,16 @@ List<AdminMenuSection> adminMenuSections() => [
       color: Colors.blueGrey,
       builder: () => const AdminComprovativoAtividadeScreen(),
       keywords: const ['atividade', 'comprovativo', 'financas', 'nif', 'prestador', 'estafeta', 'limpeza', 'lavagem', 'tvde', 'cae', 'lembrete', 'documento'],
+    ),
+    // [08/12/2026 · missão cae-cadastro] Códigos de atividade (CAE) por categoria + aprovados fora da regra.
+    AdminMenuItem(
+      id: 'sistema_codigos_atividade',
+      title: 'Códigos de atividade (CAE)',
+      subtitle: 'Códigos das Finanças certos por categoria (ver, criar, desligar, auditar), seguro de acidentes de trabalho, aprovados fora da regra com o prazo de cada um, exportar CSV',
+      icon: Icons.rule_folder_outlined,
+      color: Colors.blueGrey,
+      builder: () => const AdminCodigosAtividadeScreen(),
+      keywords: const ['cae', 'codigo', 'atividade', 'financas', '1519', '53202', '81210', 'seguro', 'acidentes', 'trabalho', 'carta', 'mochila', 'direito a trabalhar', 'prazo', 'fora da regra', 'parceiro', 'infarmed', 'csv'],
     ),
     // [08/11/2026 · missão m2] Estafetas: fila de espera e semáforo da conta (mesmo da app).
     AdminMenuItem(

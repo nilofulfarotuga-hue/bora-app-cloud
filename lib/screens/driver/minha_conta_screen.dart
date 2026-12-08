@@ -14,6 +14,7 @@ import '../../widgets/driver_fiscal_card.dart';
 import '../../widgets/recibo_verde_secao.dart';
 import '../connect/connect_payments_screen.dart';
 import '../shared/comprovativo_atividade_screen.dart';
+import '../../widgets/regras_atividade_cartao.dart';
 import '../../l10n/tr.dart';
 
 /// "A MINHA CONTA" — o estafeta (e o motorista) vê tudo o que a conta precisa,
@@ -602,6 +603,8 @@ class _MinhaContaScreenState extends State<MinhaContaScreen> {
                     padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
                     children: [
                       _cabecalho(e),
+                      // 08/12/2026 (cae-cadastro): o que a lei pede (CAE certo, seguro, carta, mochila…).
+                      RegrasAtividadeCartao(key: ValueKey('regras-${MinhaContaService.versao.value}')),
                       for (final item in e.itens) ...[
                         _linha(item),
                         if (item.chave == 'recibo' && item.emFalta)

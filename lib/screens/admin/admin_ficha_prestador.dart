@@ -21,6 +21,7 @@ import '../../widgets/private_bucket_image.dart';
 import 'admin_casa_comum.dart'
     show casaDocumentoEstadoPtBr, casaDocumentoTipoPtBr;
 import 'admin_suspensao_comum.dart';
+import 'admin_codigos_atividade_screen.dart' show AdminRegraFichaCartao;
 
 /// 'cleaner' (limpeza), 'washer' (lavagem) ou 'handyman' (Casa e manutenção,
 /// 31/10/2026 — linha de `casa_profissionais`).
@@ -171,6 +172,11 @@ class _FichaPrestador extends StatelessWidget {
               ),
             ),
           ),
+          // 08/12/2026 (cae-cadastro): códigos lidos, veredito, motivo, seguro e validades.
+          if (userId != null) ...[
+            AdminRegraFichaCartao(userId: userId),
+            const SizedBox(height: 12),
+          ],
           Center(
             child: foto != null
                 ? SizedBox(

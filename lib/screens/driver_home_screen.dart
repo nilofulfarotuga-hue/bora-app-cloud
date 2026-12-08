@@ -1663,6 +1663,10 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
               aoAbrirGanhos: widget.aoAbrirGanhos,
               aoAbrirPedidos: widget.aoAbrirPedidos,
               aoFicarComPedido: (_) => orderStore.loadOrders(force: true),
+              // Missão m2 (08/11/2026): "Falta: NIF, IBAN e dívida" só aqui,
+              // no mapa sem ofertas; toque abre "A minha conta".
+              faltaConta:
+                  const BarraFaltaConta(margem: EdgeInsets.only(top: 6)),
               // O chip dos tokens (à direita, na mesma linha) não é tapado.
               reservaDireita: 132,
             ),

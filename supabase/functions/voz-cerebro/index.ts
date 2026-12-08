@@ -34,6 +34,7 @@ import { PROMPT_FIXO } from "./prompt.ts";
 //   v19 (adendo 1, 10:55): pedido_do_cliente (mudar morada/hora/nota/telefone ou cancelar um pedido DO PRÓPRIO
 //   número, só depois de o cliente confirmar; a equipa trata no painel, o cancelamento entra em cancellation_requests);
 //   papéis dono e amigo; interruptores por tipo de ação (whatsapp_settings.robo_acoes).
+//   v21 (08/12, 14:28): ferramenta lojas_abertas (RPC assistant_lojas_abertas) no telefone e no WhatsApp.
 // Fetch puro para a API da Anthropic (como _shared/claude.ts); cada chamada fica em ia_gastos.
 
 const URL_SB = Deno.env.get("SUPABASE_URL")!;
@@ -88,6 +89,17 @@ const FERRAMENTAS = [
     input_schema: {
       type: "object", properties: { nome: { type: "string", description: "Nome ou parte do nome da loja" } },
       required: ["nome"], additionalProperties: false,
+    },
+  },
+  {
+    // 08/12/2026 (v21): "que restaurantes estão abertos?" — antes não havia como saber e a resposta foi "não consigo".
+    name: "lojas_abertas",
+    description: "Lojas da Bora abertas AGORA na app (horário + pausa): nome, se é parceira, cozinha e quantos minutos faltam para fechar. Chamar SEMPRE em perguntas como \"o que está aberto\", \"que restaurantes/farmácias/mercados estão abertos\".",
+    strict: true,
+    input_schema: {
+      type: "object",
+      properties: { tipo: { type: "string", enum: ["restaurantes", "mercados", "farmacias", "lojas", "todas"] } },
+      required: ["tipo"], additionalProperties: false,
     },
   },
   {
@@ -491,7 +503,7 @@ async function lerStream(resp: Response, onTexto: (s: string) => void) {
 async function estadoPorNome(nomes: string[]): Promise<Record<string, Record<string, unknown>>> {
   const out: Record<string, Record<string, unknown>> = {};
   if (!nomes.length) return out;
-  const { data: rs } = await sb.from("restaurants").select("id,name").in("name", nomes.slice(0, 5));
+  const { data: rs } = await sb.from("restaurants").select("id,name").in("name", nomes.slice(0, 20));
   const ids = (rs ?? []).map((r) => r.id);
   if (!ids.length) return out;
   const { data: est } = await sb.rpc("wa_estado_lojas", { p_ids: ids });
@@ -544,6 +556,24 @@ async function correrFerramenta(nome: string, inp: any, ctx: { telefone: string;
         disponivel_na_app: r.approval_status === "approved" && !r.coming_soon, horario: r.business_hours ?? null,
       })),
     };
+  }
+  if (nome === "lojas_abertas") {
+    // Mesma regra da voz_procurar_loja (só lojas que a app mostra; pergunta genérica = até 15 ABERTAS do tipo,
+    // parceiras primeiro) e da wa_estado_lojas (horário + pausa). A assistant_lojas_abertas não tem as farmácias parceiras.
+    const perguntas: Record<string, string> = {
+      restaurantes: "restaurantes abertos", mercados: "mercados", farmacias: "farmácias", lojas: "lojas", todas: "o que está aberto",
+    };
+    const tipo = perguntas[inp?.tipo] ? inp.tipo : "todas";
+    const { data, error } = await sb.rpc("voz_procurar_loja", { p_nome: perguntas[tipo] });
+    if (error) return { erro: "não consegui ver as lojas abertas agora; diz que na app se vê a lista" };
+    // deno-lint-ignore no-explicit-any
+    const achadas = ((data ?? []) as any[]).filter((r) => r.disponivel_na_app !== false);
+    const estado = await estadoPorNome(achadas.map((r) => String(r.nome)));
+    const lista = achadas.map((r) => ({ r, e: estado[String(r.nome)] ?? {} }))
+      .filter(({ e }) => e.aberta_agora !== false)
+      .map(({ r, e }) => ({ nome: r.nome, parceira: !!r.parceira, tipo: r.tipo, fecha_daqui_a_min: e.fecha_daqui_a_min ?? null }))
+      .sort((a, b) => Number(b.parceira) - Number(a.parceira));
+    return { abertas_agora: lista.length, lojas: lista.slice(0, 15), nota: "Diz os nomes (parceiras primeiro, até cerca de dez; ao telefone no máximo cinco) e que a lista toda se vê na app." };
   }
   if (nome === "procurar_no_livro") {
     // 27/11/2026: só conhecimento feito para o público (respostas do assistente da app, ajuda da app e

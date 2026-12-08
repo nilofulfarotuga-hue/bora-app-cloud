@@ -48,7 +48,7 @@ from cerebro import agente, fichas, manual, modelos, supa, tarefas, telegram, ve
 LOG = os.path.join(BASE, "atendimento-log.jsonl")
 AUDIOS = os.path.join(BASE, "audios")
 IMAGENS = os.path.join(BASE, "imagens")
-VERSAO = "v3-multicerebro-2026-09-02"
+VERSAO = "v4-voz-cerebro-2026-12-08"
 PORT = int(os.environ.get("CEREBRO_PORT", "8790"))
 PORTA = os.environ.get("CEREBRO_PORTA", "pc-extensao")
 FLAG_ENVIO_DESLIGADO = os.path.join(BASE, "ENVIO_DESLIGADO")
@@ -117,15 +117,66 @@ def emitir(numero, texto, motivo):
     return item["id"]
 
 
+PRAZO_AVISO_S = 45 * 60          # aviso automatico (cron:*): passado isto ja nao faz sentido (o pedido mudou)
+PRAZO_RESPOSTA_S = 3 * 3600      # resposta a quem escreveu: ainda serve umas horas depois
+
+
+def _expirou(item):
+    try:
+        criada = datetime.datetime.fromisoformat(item.get("criada"))
+    except Exception:
+        return False
+    idade = (datetime.datetime.now() - criada).total_seconds()
+    return idade > (PRAZO_AVISO_S if str(item.get("motivo") or "").startswith("cron:") else PRAZO_RESPOSTA_S)
+
+
+def limpar_expirados():
+    """Tira da fila o que passou do prazo e marca-o no banco (o painel mostra-o como preso, com Reenviar)."""
+    with _saida_lock:
+        velhos = [it for it in _saida if _expirou(it)]
+        if velhos:
+            _saida[:] = [it for it in _saida if not _expirou(it)]
+    for it in velhos:
+        registar({"evento": "saida-expirou", "numero": it.get("numero"), "motivo": it.get("motivo"), "criada": it.get("criada")})
+        try:
+            supa.update("whatsapp_messages", {"entrega_estado": "expirou",
+                                              "entrega_erro": "a porta esteve muda e a mensagem passou do prazo; reenviar pelo painel se ainda fizer sentido"},
+                        msg_id="eq." + str(it.get("id")))
+        except Exception:
+            pass
+
+
 _ultimo_pendentes = 0.0   # quando a porta veio buscar a fila pela ultima vez (a extensao pede de 2 em 2 s)
 _avisou_porta_muda = 0.0
 _emitidos = []          # (numero, texto normalizado) das ultimas 300 saidas do proprio cerebro
 _norm = lambda t: re.sub(r"\s+", " ", (t or "").strip().lower())[:200]
 
 
+def com_indicativo(numero):
+    """08/12/2026: os avisos do cron vinham de orders.client_phone sem o 351 ("966365308"); a extensao procurava
+    "+966365308" (indicativo da Arabia Saudita) e falhava "nao consegui abrir a conversa". Movel PT de 9 digitos
+    ganha o 351."""
+    n = fichas.so_digitos(numero)
+    if len(n) == 9 and n.startswith("9"):
+        return "351" + n
+    return n
+
+
+def ja_avisado(numero, motivo, horas=6):
+    """Segunda rede contra avisos repetidos (o ficheiro de avisados da VPS perdeu-se: 9 avisos seguidos a 04/12)."""
+    desde = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=horas)).isoformat()
+    n9 = fichas.so_digitos(numero)[-9:]
+    try:
+        return bool(supa.select("whatsapp_messages", select="id", numero="in.(%s,351%s)" % (n9, n9),
+                                decisao="eq." + motivo, created_at="gte." + desde, limit="1"))
+    except Exception:
+        return False
+
+
 def emitir_e_registar(numero, texto, motivo, modelo=None):
     """Poe na fila E escreve a linha em whatsapp_messages com msg_id = id da fila: e por esse id que o
     /enviado marca a entrega (a v2 procurava pelo texto -- virgulas e parenteses partem o filtro)."""
+    numero = com_indicativo(numero)
     if not numero_real(numero):
         registar({"evento": "numero-de-prova-ignorado", "numero": numero, "motivo": motivo})
         return None
@@ -459,7 +510,10 @@ def _cron():
                     from cerebro import ferramentas_bot as FB
                     media, n = FB._media_entrega_min()
                     for o in (tarefas.pedidos_atrasados(media if n >= 3 else 45) if sou_a_porta_principal() else []):
-                        emitir_e_registar(fichas.so_digitos(o["client_phone"]),
+                        if ja_avisado(o["client_phone"], "cron:atraso-pedido"):
+                            registar({"evento": "atraso-ja-avisado", "numero": o["client_phone"], "pedido": o["id"][:8]})
+                            continue
+                        emitir_e_registar(o["client_phone"],
                                "Olá! O seu pedido está a demorar mais do que o normal — peço desculpa. Estamos a tratar dele e "
                                "aviso-o assim que sair. Se preferir, é só dizer.", "cron:atraso-pedido")
                         avisar("WhatsApp da loja — pedido %s (%s) ha %s min, acima da media (%s). Avisei o cliente." % (
@@ -529,6 +583,7 @@ def porta_muda(agora):
     """A fila tem mensagens e ninguem as vem buscar -> a porta esta morta. Marca no banco, avisa o Danilo
     (uma vez por 10 min) e passa o que esta em fila para a outra porta, se ela estiver emparelhada."""
     global _avisou_porta_muda
+    limpar_expirados()
     with _saida_lock:
         n, item = len(_saida), (_saida[0] if _saida else None)
     if not n or envio_desligado():
@@ -537,9 +592,16 @@ def porta_muda(agora):
     if parada < 90:
         return
     registar({"evento": "porta-muda", "em_fila": n, "sem_pendentes_ha_s": round(parada), "porta": PORTA})
-    with _saida_lock:
-        presos, _saida[:] = list(_saida), []
     vps = bool(supa.definicao("vps_emparelhada", False)) and PORTA != "vps-baileys"
+    # 08/12/2026: a fila ja nao se deita fora (a 06-07/12 tres avisos perderam-se assim). Se a VPS estiver
+    # emparelhada passa para la; senao fica a espera que o separador volte, com o prazo de `_expirou`.
+    with _saida_lock:
+        if vps:
+            presos, _saida[:] = list(_saida), []
+        else:
+            presos = [it for it in _saida if not it.get("porta_muda_marcada")]
+            for it in presos:
+                it["porta_muda_marcada"] = True
     for it in presos:
         try:
             supa.update("whatsapp_messages", {"entrega_estado": "porta-muda", "entrega_erro": "a porta nao veio buscar a fila ha %d s" % parada},
@@ -640,11 +702,15 @@ class H(BaseHTTPRequestHandler):
                 with _saida_lock:
                     _saida.clear()
                 return self._json(200, {"mensagens": []})
+            limpar_expirados()
             with _saida_lock:
                 if not _saida or time.time() - _ultimo_envio < ESPACO_MIN_ENVIO_S:
-                    return self._json(200, {"mensagens": []})
-                item = _saida.pop(0)
-                _ultimo_envio = time.time()
+                    item = None
+                else:
+                    item = _saida.pop(0)
+                    _ultimo_envio = time.time()
+            if item is None:
+                return self._json(200, {"mensagens": []})
             # TRAVA DO ANONIMATO NO MOMENTO DO ENVIO (04/09, remate 3). A trava do `emitir()` corre
             # na CRIACAO; uma mensagem escrita antes da correccao ja estava na fila e passava por
             # baixo dela. Aqui e' a ultima porta antes de sair mesmo. Nao se apaga nem se marca como

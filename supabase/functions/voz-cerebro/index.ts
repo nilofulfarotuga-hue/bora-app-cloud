@@ -1,5 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { secretKey } from "../_shared/keys.ts";
+import { chamadaDoServidor } from "../_shared/chaves.ts";
 import { PROMPT_FIXO } from "./prompt.ts";
 
 // voz-cerebro (25/11/2026, missão atendente-voz-2026-11-25, bloco B3): o cérebro do atendente de voz.
@@ -24,6 +25,15 @@ import { PROMPT_FIXO } from "./prompt.ts";
 //   pedido em voz (procurar_pratos, montar_pedido), lê o resumo com o total da cotação oficial e só com um "sim"
 //   claro fecha e manda o link de pagamento a quem liga ou a um familiar (fechar_pedido_e_enviar_link, pela Edge
 //   pedido-telefone). Desligado: as ferramentas nem aparecem e tudo fica como antes.
+// 08/12/2026 (v18, missão whatsapp-bora-sabe-tudo): a porta do PC (servidor_cerebro.py) passa a mandar TODAS as
+//   mensagens do WhatsApp da Bora para aqui (acabou o caminho rápido sem ferramentas). Entra com a chave de serviço
+//   (chamadaDoServidor) ou com a x-voz-token. Quem escreve vem de wa_quem_fala (parceiro com as lojas que representa,
+//   dono_teste, ...). Ferramentas só do WhatsApp: procurar_produtos, acao_na_loja (contacto REGISTADO de uma loja
+//   fecha o dia, pausa, reabre ou tira um produto; a RPC recusa o resto e avisa o dono) e registar_interesse (lista de
+//   espera de estafetas, parceiros novos). procurar_loja diz se a loja está aberta agora (horário + pausa).
+//   v19 (adendo 1, 10:55): pedido_do_cliente (mudar morada/hora/nota/telefone ou cancelar um pedido DO PRÓPRIO
+//   número, só depois de o cliente confirmar; a equipa trata no painel, o cancelamento entra em cancellation_requests);
+//   papéis dono e amigo; interruptores por tipo de ação (whatsapp_settings.robo_acoes).
 // Fetch puro para a API da Anthropic (como _shared/claude.ts); cada chamada fica em ia_gastos.
 
 const URL_SB = Deno.env.get("SUPABASE_URL")!;
@@ -113,6 +123,69 @@ const FERRAMENTAS = [
     description: "Desliga a chamada depois da tua última frase. Só depois de te despedires.",
     strict: true,
     input_schema: { type: "object", properties: { motivo: { type: "string" } }, required: ["motivo"], additionalProperties: false },
+  },
+];
+
+// 08/12/2026: ferramentas só do WhatsApp (por escrito, onde se sabe ao certo o número de quem escreve).
+const FERRAMENTAS_WHATSAPP = [
+  {
+    name: "procurar_produtos",
+    description: "Produtos de uma loja da Bora (nome exato, como veio da procurar_loja) que batem com o que a pessoa procura, e se estão disponíveis na app agora. Não devolve preços: o preço certo vê-se na app.",
+    strict: true,
+    input_schema: {
+      type: "object",
+      properties: {
+        loja: { type: "string", description: "Nome exato da loja" },
+        texto: { type: "string", description: "O que a pessoa procura, 1 a 3 palavras (ex.: paracetamol, pizza)" },
+      },
+      required: ["loja", "texto"], additionalProperties: false,
+    },
+  },
+  {
+    name: "acao_na_loja",
+    description: "Só para um CONTACTO REGISTADO de uma loja (está nas 'lojas que representa' do contexto) que avisa algo da operação: fechar_hoje (fechado hoje / fecha já até amanhã), pausar (cheios: pausa por minutos), reabrir (já abriram), produto_indisponivel (acabou um produto). Uma chamada por loja. A equipa é avisada na hora e pode desfazer no painel.",
+    strict: true,
+    input_schema: {
+      type: "object",
+      properties: {
+        loja_id: { type: "string", description: "loja_id da lista de lojas que a pessoa representa" },
+        acao: { type: "string", enum: ["fechar_hoje", "pausar", "reabrir", "produto_indisponivel"] },
+        produto: { type: "string", description: "Nome do produto que acabou (vazio se não for produto_indisponivel)" },
+        minutos: { type: "integer", description: "Minutos de pausa (10 a 480) se for pausar; 0 nos outros casos" },
+      },
+      required: ["loja_id", "acao", "produto", "minutos"], additionalProperties: false,
+    },
+  },
+  {
+    name: "registar_interesse",
+    description: "Guarda quem quer ser estafeta (lista de espera) ou quem tem um negócio e quer ser parceiro, e avisa a equipa. Chamar depois de saber o nome (e o nome do negócio, se for parceiro).",
+    strict: true,
+    input_schema: {
+      type: "object",
+      properties: {
+        tipo: { type: "string", enum: ["estafeta", "parceiro"] },
+        nome: { type: "string", description: "Nome da pessoa" },
+        negocio: { type: "string", description: "Nome e tipo do negócio (vazio se for estafeta)" },
+        notas: { type: "string", description: "O que mais a pessoa disse de útil (veículo, Instagram, etc.) ou vazio" },
+      },
+      required: ["tipo", "nome", "negocio", "notas"], additionalProperties: false,
+    },
+  },
+  {
+    // 08/12/2026 (adendo 1): o cliente pede para mudar a morada, a hora, uma nota, o telefone ou cancelar um pedido DELE.
+    name: "pedido_do_cliente",
+    description: "Regista e trata o que o cliente pede sobre um pedido DELE (dos pedidos deste número no contexto): mudar_morada, mudar_hora, nota (para a loja ou o estafeta), telefone, cancelar. Só depois de repetires o que vai ser feito e o cliente dizer que sim (cliente_confirmou=true). A equipa é avisada na hora e trata no painel; o cancelamento entra como pedido de cancelamento, com a regra da taxa.",
+    strict: true,
+    input_schema: {
+      type: "object",
+      properties: {
+        pedido: { type: "string", description: "Código do pedido como vem nos pedidos deste número (8 caracteres)" },
+        tipo: { type: "string", enum: ["mudar_morada", "mudar_hora", "nota", "telefone", "cancelar"] },
+        o_que_pede: { type: "string", description: "Exatamente o que muda, ex.: \"morada nova: Rua X 12, 2.º esq.\" ou \"entregar às 20:30\"" },
+        cliente_confirmou: { type: "boolean", description: "true só se o cliente disse que sim ao que lhe repetiste" },
+      },
+      required: ["pedido", "tipo", "o_que_pede", "cliente_confirmou"], additionalProperties: false,
+    },
   },
 ];
 
@@ -214,7 +287,22 @@ const WHATSAPP = `CANAL DESTA CONVERSA: WhatsApp da Bora (937 501 673), por escr
 - Pedes o nome só quando é preciso para tratar o assunto (pedido, registo, queixa), uma vez.
 - Se a mensagem disser "[imagem]" ou "[documento]", tu não vês o ficheiro: se parecer importante (comprovativo, foto de um problema num pedido, documentos de registo), passas à equipa com o resumo e dizes que a equipa vai ver.
 - Se for claramente conversa pessoal com quem gere o número (amigos, família) ou um assunto que não é da Bora, respondes só "Obrigada pela mensagem, já passo à equipa." e passas à equipa.
-- Se perguntarem se és uma pessoa ou um robô: "Sou a assistente virtual da Bora." Nunca digas que és o Claude, nem de que empresa és, nem que há um dono.`;
+- Se perguntarem se és uma pessoa ou um robô: "Sou a assistente virtual da Bora." Nunca digas que és o Claude, nem de que empresa és, nem que há um dono.
+
+QUEM ESCREVE E O QUE FAZES NO WHATSAPP (08/12; estas regras valem mais do que as de cima quando chocam):
+- No contexto tens quem escreve: cliente, estafeta, parceiro (com as lojas que representa), dono, amigo ou desconhecido. Usa-o desde a primeira resposta: a um parceiro falas como a um parceiro da Bora, nunca como a um cliente. Nunca respondes com uma frase feita que não tem nada a ver com o que a pessoa escreveu.
+- AVISO DE UMA LOJA ("hoje estamos fechados", "fechamos já", "estamos cheios", "acabou o X", "já abrimos"): se quem escreve representa essa loja (está nas lojas que representa), fazes logo com acao_na_loja, sem pedir confirmação, uma chamada por loja; se disser "ambas", "as duas" ou "todas", fazes em todas as lojas que representa. Fechado hoje = fechar_hoje; cheios ou pausa = pausar com os minutos que disser (sem dizer, 60); acabou um produto = produto_indisponivel; já abriram = reabrir. Depois confirmas numa frase curta o que ficou feito, com o nome das lojas (ex.: "Obrigada pelo aviso, Rita. A Farmácia da Sé e a Farmácia Teixeira ficam fechadas na app até ao fim do dia."). Se disser que fecha mais cedo a uma hora que ainda não chegou, não fechas já: passas à equipa e dizes que fica tratado.
+- Se acao_na_loja recusar, ou se quem escreve NÃO representa essa loja (número desconhecido a dizer que uma loja fechou): não mexes em loja nenhuma; agradeces, perguntas com quem estás a falar e de que loja, e passas à equipa (etiqueta parceiro) com a mensagem tal e qual.
+- Dinheiro, reembolsos, descontos, pagamentos ao parceiro e reclamações: nunca decides, passas à equipa.
+- Quem quer ser ESTAFETA (ou motorista, ou trabalhar a fazer entregas): de momento a equipa está completa e as aprovações dependem da procura, por isso fica numa lista de espera. Pedes o nome (uma vez) e chamas registar_interesse (estafeta); dizes que ficou na lista e que é avisado aqui quando abrir vaga. Nunca mandas para outro número, e-mail ou formulário.
+- Quem tem um NEGÓCIO e quer ser parceiro: conversa de venda, curta e com vontade: a loja aparece na app da Bora, os clientes da Guarda pedem e os estafetas da Bora entregam; para restaurantes a comissão da Bora é de 10% sobre os pedidos feitos pela app (esta é a única vez em que dizes uma comissão; outros negócios: a equipa diz as condições); a equipa monta a loja sem trabalho para o dono (fotos e lista de produtos com preços, ou o Instagram/Facebook para ir buscar as fotos) e mostra antes de a pôr no ar. Pedes o nome e o nome do negócio, uma pergunta de cada vez, e chamas registar_interesse (parceiro). Nunca empurras a pessoa para fora da conversa.
+- "Oi", "olá", "bom dia" sozinhos: respondes como uma pessoa, curto e natural (cumprimento e "em que posso ajudar?"), sem textos feitos sobre outros assuntos.
+- Se a pessoa escrever em inglês (ou noutra língua), respondes nessa língua, com o mesmo cuidado.
+- Quem pede para falar com o dono, com o responsável ou com uma pessoa: dizes que passas à equipa, que responde aqui, e passas; nunca dizes nomes nem que há um dono.
+- O CLIENTE PEDE UMA MUDANÇA num pedido dele (esqueceu-se de mudar a morada, quer outra hora, uma nota para a loja ou o estafeta, outro telefone, cancelar): vês o pedido com ver_pedidos_de_quem_liga, repetes numa frase o que vai ser feito e pedes confirmação ("Confirma: a morada do pedido do Tiago's passa para Rua X, 12?"). Só com o sim chamas pedido_do_cliente (cliente_confirmou=true) e dizes o que ficou: a equipa já recebeu e trata na hora (não digas que já está mudado na app). Se a mudança de morada puder mudar a taxa de entrega, dizes que a equipa confirma o valor antes de mudar. Cancelar: dizes a regra antes de pedir o sim (grátis enquanto nenhum estafeta aceitou; 2,50 € com estafeta já atribuído; depois de o estafeta levantar já não há reembolso) e o pedido de cancelamento fica registado para a equipa aplicar a regra; reembolsos fora da regra e exceções passam à equipa. Número que não é o do pedido não mexe em nada.
+- O DONO (papel dono): é o dono da Bora a escrever do telemóvel dele. Respondes como assistente dele, direto e prático: podes usar todas as ferramentas, dar dados internos que as ferramentas devolvam e fazer o que ele pedir dentro do alcance; o que não conseguires fazer daqui, dizes o que falta. Não o tratas pelo nome.
+- AMIGO ou contacto pessoal (papel amigo): conversa humana, curta e simpática, como alguém próximo da equipa; não vendes, não falas de pedidos nem mexes em contas, nunca finges ser o dono, e passas à equipa (etiqueta outro) com a mensagem para ele ver.
+- Lojas abertas ou fechadas: procurar_loja devolve aberta_agora e em_pausa_ate; dizes só o que ela devolver. Produtos de uma loja: procurar_produtos (existe e está disponível ou não); o preço de cada produto vê-se na app e não dás valores de produtos.`;
 const NOTA_DE_VOZ = `ESTA RESPOSTA VAI EM NOTA DE VOZ (a pessoa mandou um áudio): escreve como se fala, frases curtas, sem links, sem listas, sem símbolos nem emojis; valores e horas por extenso ("dois euros e cinquenta", "nove e meia"); se tiveres de dar a app, diz "boraguarda ponto com, barra baixar".`;
 
 // deno-lint-ignore no-explicit-any
@@ -399,8 +487,20 @@ async function lerStream(resp: Response, onTexto: (s: string) => void) {
   return { blocos: blocos.filter(Boolean), modelo, stop, uso };
 }
 
+// 08/12/2026: aberta agora? (horário da loja + pausa), pelos nomes que a procura devolveu.
+async function estadoPorNome(nomes: string[]): Promise<Record<string, Record<string, unknown>>> {
+  const out: Record<string, Record<string, unknown>> = {};
+  if (!nomes.length) return out;
+  const { data: rs } = await sb.from("restaurants").select("id,name").in("name", nomes.slice(0, 5));
+  const ids = (rs ?? []).map((r) => r.id);
+  if (!ids.length) return out;
+  const { data: est } = await sb.rpc("wa_estado_lojas", { p_ids: ids });
+  for (const e of (est ?? []) as Record<string, unknown>[]) out[String(e.loja)] = e;
+  return out;
+}
+
 // deno-lint-ignore no-explicit-any
-async function correrFerramenta(nome: string, inp: any, ctx: { telefone: string; userId: string | null; chamadaId: string; teste: boolean; quem: string; pedidosTeste: unknown[] | null; contaTeste?: Record<string, unknown> | null; canal?: Canal; conversa?: string; pedidoLigado?: boolean }) {
+async function correrFerramenta(nome: string, inp: any, ctx: { telefone: string; userId: string | null; chamadaId: string; teste: boolean; quem: string; pedidosTeste: unknown[] | null; contaTeste?: Record<string, unknown> | null; canal?: Canal; conversa?: string; pedidoLigado?: boolean; ultimaMensagem?: string }) {
   if (nome === "ver_pedidos_de_quem_liga") {
     // Chamadas de teste (simular_texto.mjs) trazem pedidos fictícios: a ferramenta devolve esses,
     // para não usar dados de clientes reais. Chamadas reais leem sempre a base.
@@ -423,12 +523,17 @@ async function correrFerramenta(nome: string, inp: any, ctx: { telefone: string;
     if (q.length < 2) return { erro: "nome curto" };
     const { data, error } = await sb.rpc("voz_procurar_loja", { p_nome: q });
     if (!error) {
+      const estado = await estadoPorNome((data ?? []).map((r: Record<string, unknown>) => String(r.nome)));
       return {
-        lojas: (data ?? []).map((r: Record<string, unknown>) => ({
-          nome: r.nome, tipo: r.tipo, parceira: !!r.parceira, disponivel_na_app: !!r.disponivel_na_app,
-          horario: r.horario ?? null, parecenca: r.parecenca,
-        })),
-        nota: "Os nomes vêm por parecença com o que ouviste. Se a parecença for menor que 1, confirma com a pessoa o nome certo antes de continuar.",
+        lojas: (data ?? []).map((r: Record<string, unknown>) => {
+          const e = estado[String(r.nome)] ?? {};
+          return {
+            nome: r.nome, tipo: r.tipo, parceira: !!r.parceira, disponivel_na_app: !!r.disponivel_na_app,
+            aberta_agora: e.aberta_agora ?? null, em_pausa_ate: e.em_pausa_ate ?? null,
+            horario: r.horario ?? null, parecenca: r.parecenca,
+          };
+        }),
+        nota: "Os nomes vêm por parecença com o que ouviste. Se a parecença for menor que 1, confirma com a pessoa o nome certo antes de continuar. aberta_agora já conta o horário de hoje e a pausa da loja (hora de Lisboa).",
       };
     }
     const { data: d2 } = await sb.from("restaurants").select("name,category,is_partner,coming_soon,business_hours,approval_status")
@@ -517,6 +622,64 @@ async function correrFerramenta(nome: string, inp: any, ctx: { telefone: string;
     if (r?.ok && !r.sms) r.nota = "O link fica com a equipa da Bora, que o manda por mensagem daqui a pouco.";
     return r;
   }
+  if (nome === "procurar_produtos") {
+    const q = txt(inp?.loja, 80).trim().replace(/[%_\\]/g, " ");
+    if (q.length < 2) return { erro: "diz o nome da loja" };
+    const { data: loja } = await sb.from("restaurants").select("id,name").eq("approval_status", "approved")
+      .ilike("name", q).limit(1).maybeSingle();
+    if (!loja) return { erro: "loja não encontrada pelo nome exato: usa primeiro procurar_loja" };
+    const palavras = txt(inp?.texto, 60).toLowerCase().replace(/[%_,()*.:"']/g, " ").split(/\s+/).filter((w) => w.length >= 3).slice(0, 3);
+    let pq = sb.from("products").select("name,is_available,category").eq("restaurant_id", loja.id);
+    if (palavras.length) pq = pq.or(palavras.map((w) => `name.ilike.*${w}*`).join(","));
+    const { data: ps } = await pq.order("is_available", { ascending: false }).limit(10);
+    return {
+      loja: loja.name,
+      produtos: (ps ?? []).map((p) => ({ nome: p.name, disponivel: p.is_available !== false, categoria: p.category ?? null })),
+      nota: "Preços: a app mostra o preço certo de cada produto (não dês valores). Lista vazia = não encontrei nada com esse nome.",
+    };
+  }
+  if (nome === "acao_na_loja") {
+    if (ctx.canal !== "whatsapp") return { erro: "só no WhatsApp" };
+    const acao = txt(inp?.acao, 30);
+    const { data: ligada } = await sb.rpc("_wa_acao_loja_ligada", { p_acao: acao });
+    if (ligada === false) return { ok: false, erro: "esta ação está desligada no painel: agradece e passa à equipa" };
+    const { data, error } = await sb.rpc("wa_robo_acao_loja", {
+      p_tel: ctx.telefone, p_restaurant_id: txt(inp?.loja_id, 80), p_acao: acao,
+      p_produto: txt(inp?.produto, 120) || null,
+      p_minutos: acao === "pausar" ? (Number(inp?.minutos) > 0 ? Math.round(Number(inp.minutos)) : 60) : null,
+      p_mensagem: txt(ctx.ultimaMensagem, 1000), p_teste: ctx.teste,
+    });
+    if (error) return { ok: false, erro: "não consegui mexer na loja agora: passa à equipa" };
+    return data;
+  }
+  if (nome === "pedido_do_cliente") {
+    if (ctx.canal !== "whatsapp") return { erro: "só no WhatsApp" };
+    const { data, error } = await sb.rpc("wa_cliente_pedido", {
+      p_tel: ctx.telefone, p_order_id: txt(inp?.pedido, 40).trim(), p_tipo: txt(inp?.tipo, 20),
+      p_pedido: txt(inp?.o_que_pede, 600), p_confirmado: inp?.cliente_confirmou === true, p_teste: ctx.teste,
+    });
+    if (error) return { ok: false, erro: "não consegui registar agora: passa à equipa" };
+    return data;
+  }
+  if (nome === "registar_interesse") {
+    const tipo = inp?.tipo === "parceiro" ? "parceiro" : "estafeta";
+    const dados = { nome: txt(inp?.nome, 80), negocio: txt(inp?.negocio, 120) || null, notas: txt(inp?.notas, 400) || null, origem: "voz-cerebro" };
+    // Provas não entram na lista de espera real (a vaga avisava a lista por ordem).
+    if (!ctx.teste) {
+      const { error } = await sb.from("whatsapp_leads").insert({
+        numero: ctx.telefone, tipo, estado: tipo === "estafeta" ? "lista_espera" : "novo", dados,
+      });
+      if (error) return { ok: false, erro: "não consegui guardar agora: passa à equipa" };
+    }
+    await sb.from("porteiro_entrada").insert({
+      origem: "whatsapp-bora", nivel: "INFO",
+      texto: `💬 WHATSAPP DA BORA${ctx.teste ? " [TESTE]" : ""} — ${tipo === "estafeta" ? "lista de espera de estafetas" : "negócio quer ser parceiro"}\n` +
+        `Quem: ${dados.nome || "sem nome"} (${ctx.telefone || "sem número"})` + (dados.negocio ? `\nNegócio: ${dados.negocio}` : "") +
+        (dados.notas ? `\nNotas: ${dados.notas}` : "") +
+        (ctx.conversa ? `\nConversa: /admin/conversas/whatsapp_loja/${encodeURIComponent(ctx.conversa)}` : ""),
+    });
+    return { ok: true, guardado: tipo === "estafeta" ? "lista de espera" : "pedido de parceria", equipa_avisada: true };
+  }
   if (nome === "terminar_chamada") return { ok: true };
   return { erro: "ferramenta desconhecida" };
 }
@@ -528,10 +691,13 @@ Deno.serve(async (req: Request) => {
   // deno-lint-ignore no-explicit-any
   let b: any;
   try { b = JSON.parse(raw || "{}"); } catch { return json({ erro: "JSON invalido" }, 400); }
-  const token = String(req.headers.get("x-voz-token") ?? "");
-  if (token.length < 32) return json({ erro: "sem senha" }, 401);
-  const { data: t } = await sb.from("voz_ferramentas_tokens").select("hash").eq("hash", await sha256(token)).eq("ativo", true).maybeSingle();
-  if (!t) return json({ erro: "senha invalida ou cancelada" }, 401);
+  // 08/12/2026: a porta do PC do WhatsApp entra com a chave de serviço; a central de voz e a VPS com a x-voz-token.
+  if (!(await chamadaDoServidor(req))) {
+    const senha = String(req.headers.get("x-voz-token") ?? "");
+    if (senha.length < 32) return json({ erro: "sem senha" }, 401);
+    const { data: t } = await sb.from("voz_ferramentas_tokens").select("hash").eq("hash", await sha256(senha)).eq("ativo", true).maybeSingle();
+    if (!t) return json({ erro: "senha invalida ou cancelada" }, 401);
+  }
 
   const op = String(b?.op ?? "");
   // deno-lint-ignore no-explicit-any
@@ -676,8 +842,24 @@ Deno.serve(async (req: Request) => {
   // No WhatsApp não há chamada aberta pela voz-ferramentas: quem escreve e os pedidos dele vêm daqui.
   if (wa && !d.quem && telefone) {
     // 30/11/2026: o parâmetro chama-se p_tel (com p_telefone a chamada falhava e a pessoa ficava "desconhecido").
-    const { data: q } = await sb.rpc("voz_identificar", { p_tel: telefone });
-    d.quem = q ?? {};
+    // 08/12/2026: wa_quem_fala = voz_identificar + contactos das lojas (loja_contactos) + número de teste do dono.
+    const { data: q, error: eq } = await sb.rpc("wa_quem_fala", { p_tel: telefone });
+    if (eq) {
+      const { data: q2 } = await sb.rpc("voz_identificar", { p_tel: telefone });
+      d.quem = q2 ?? {};
+    } else d.quem = q ?? {};
+  }
+  // Lojas que a pessoa representa, com o estado de agora (para o aviso "hoje estamos fechados").
+  let lojasDaPessoa = "";
+  if (wa && Array.isArray(d.quem?.lojas_que_representa) && d.quem.lojas_que_representa.length) {
+    const ls = d.quem.lojas_que_representa as Record<string, unknown>[];
+    const { data: est } = await sb.rpc("wa_estado_lojas", { p_ids: ls.map((l) => String(l.loja_id)) });
+    const porId: Record<string, Record<string, unknown>> = {};
+    for (const e of (est ?? []) as Record<string, unknown>[]) porId[String(e.loja_id)] = e;
+    lojasDaPessoa = "Lojas que esta pessoa representa (contacto registado; acao_na_loja só nestas): " + ls.map((l) => {
+      const e = porId[String(l.loja_id)] ?? {};
+      return `${l.loja} (loja_id ${l.loja_id}, ${e.aberta_agora ? "aberta agora" : "fechada agora"}${e.em_pausa_ate ? `, em pausa até ${e.em_pausa_ate}` : ""}${l.pode_operar ? "" : ", SEM permissão para mexer na loja"})`;
+    }).join("; ") + ".";
   }
   if (wa && !Array.isArray(d.pedidos) && telefone) {
     const { data: ped } = await sb.rpc("voz_pedidos_recentes", { p_tel: telefone, p_user_id: d.quem?.user_id ?? null });
@@ -685,7 +867,8 @@ Deno.serve(async (req: Request) => {
   }
   // nota-90 B38: as ferramentas do pedido só entram ao telefone e com o interruptor ligado.
   const pedidoLigado = !wa && await pedidoPorTelefoneLigado();
-  const tools = pedidoLigado ? [...FERRAMENTAS, ...FERRAMENTAS_PEDIDO] : FERRAMENTAS;
+  const tools = pedidoLigado ? [...FERRAMENTAS, ...FERRAMENTAS_PEDIDO]
+    : wa ? [...FERRAMENTAS.filter((f) => f.name !== "terminar_chamada"), ...FERRAMENTAS_WHATSAPP] : FERRAMENTAS;
   const quemObj = d.quem ?? {};
   const quem = `${txt(quemObj.papel || "desconhecido", 20)}${quemObj.nome ? " " + txt(quemObj.nome, 60) : ""}`;
   const agora = new Date().toLocaleString("pt-PT", { timeZone: "Europe/Lisbon", dateStyle: "full", timeStyle: "short" });
@@ -694,6 +877,8 @@ Deno.serve(async (req: Request) => {
     `Agora em Portugal: ${agora}.`,
     `Número de quem ${wa ? "escreve" : "liga"}: ${telefone || "desconhecido"} — reconhecido como: ${quem} (por confirmar com a pessoa).`,
     wa && d.push_name ? `Nome no perfil do WhatsApp (pode não ser o nome real): ${txt(d.push_name, 60)}.` : "",
+    lojasDaPessoa,
+    wa && (quemObj.papel === "dono" || quemObj.papel === "amigo") ? `Nota sobre quem escreve: ${txt(quemObj.nota, 300)}` : "",
     `Pedidos dos últimos 14 dias deste número: ${JSON.stringify(d.pedidos ?? []).slice(0, 3000)}`,
     `E-mail de suporte: ${txt(def.voz_email_suporte ?? "suporte@boraguarda.com", 80)}.`,
     wa && d.voz ? NOTA_DE_VOZ : "",
@@ -710,6 +895,11 @@ Deno.serve(async (req: Request) => {
     pedidosTeste: d.teste && Array.isArray(d.pedidos) && d.pedidos.length ? d.pedidos : null,
     contaTeste: d.teste && d.conta && typeof d.conta === "object" ? d.conta as Record<string, unknown> : null,
     canal, conversa: txt(d.conversa, 120), pedidoLigado,
+    ultimaMensagem: (() => {
+      const c = mensagens[mensagens.length - 1]?.content;
+      // deno-lint-ignore no-explicit-any
+      return typeof c === "string" ? c : Array.isArray(c) ? c.filter((x: any) => x?.type === "text").map((x: any) => x.text).join(" ") : "";
+    })(),
   };
   let custo = 0, escalado = false, terminar = false, motor = principal, falado = "", antesDeFerramenta = "";
   const uso = { input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 };

@@ -1,0 +1,150 @@
+# -*- coding: utf-8 -*-
+"""voz_cerebro.py (08/12/2026, missao whatsapp-bora-sabe-tudo) -- a porta do PC passa a responder pelo cerebro unico.
+
+Caso que obrigou a isto: a Rita (contacto das 2 farmacias parceiras) escreveu "Hoje ambas as farmacias estao
+fechadas" e o caminho rapido (qwen pelo Motor Bora, SEM ferramentas) respondeu "Entregamos de farmacia na Guarda."
+Agora TODA a mensagem individual vai para a Edge voz-cerebro (o mesmo cerebro do telefone e da VPS: Claude com as
+ferramentas do Bora -- pedidos, conta, lojas abertas, produtos, livro, passar a equipa, e no WhatsApp tambem fechar
+a loja de quem a representa, lista de espera de estafetas e parceiros novos). Sem respostas fixas.
+
+A conversa vem de whatsapp_messages (ultimas 48 h deste numero) + a mensagem nova. Entra com a chave de servico que
+o supa.py ja le (nunca se imprime). Se a Edge falhar: uma frase curta a dizer que a equipa responde aqui + Telegram.
+"""
+import datetime
+import json
+import re
+import time
+import urllib.error
+import urllib.request
+
+from . import supa
+
+TIMEOUT_S = 90
+MAX_MENSAGENS = 16
+_tenant = {"id": None, "t": 0.0}
+
+FALHA_TEXTO = "Recebi a sua mensagem. A equipa responde-lhe aqui assim que possível."
+
+
+_RE_INVOLUCRO = re.compile(r"^[\s\S]*?<response>|</response>[\s\S]*$", re.I)
+_RE_MARCAS = re.compile(r"\bantml:[\w-]+|</?(?:response|thinking|answer)>", re.I)
+
+
+def limpar(texto):
+    """08/12 (prova 1): a resposta veio com marcas internas do modelo antes do texto ("...<response>Bom dia!...").
+    Fica so o que esta dentro de <response>, e nenhuma marca sai para o cliente."""
+    t = str(texto or "")
+    if "<response>" in t.lower():
+        t = _RE_INVOLUCRO.sub("", t)
+    return _RE_MARCAS.sub("", t).strip()
+
+
+def _tenant_bora():
+    """id do tenant 'bora' (assistant_tenants): a conversa e '<tenant>:<numero>', como na VPS (links do painel)."""
+    if _tenant["id"] and time.time() - _tenant["t"] < 3600:
+        return _tenant["id"]
+    try:
+        t = supa.um("assistant_tenants", select="id", slug="eq.bora")
+        _tenant.update(id=(t or {}).get("id"), t=time.time())
+    except Exception:
+        pass
+    return _tenant["id"]
+
+
+def _variantes(numero):
+    n = "".join(c for c in str(numero or "") if c.isdigit())
+    v9 = n[-9:]
+    return sorted({n, v9, "351" + v9})
+
+
+def historico(numero, horas=48):
+    """Mensagens anteriores (sem a nova), em papeis user/assistant, seguidas iguais juntas, a comecar num user."""
+    desde = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=horas)).isoformat()
+    try:
+        rows = supa.select("whatsapp_messages", select="direcao,texto,transcricao,tipo,decisao,enviada,created_at",
+                           numero="in.(%s)" % ",".join(_variantes(numero)), created_at="gte." + desde,
+                           order="created_at.desc", limit="60")
+    except Exception:
+        rows = []
+    linhas = []
+    for r in reversed(rows):
+        dec = r.get("decisao") or ""
+        if dec in ("historico", "silencio-missao") or dec.startswith("cron:"):
+            continue
+        if r.get("direcao") == "entrada":
+            t = (r.get("texto") or "").strip()
+            if r.get("tipo") == "audio" and r.get("transcricao"):
+                t = "🎤 " + r["transcricao"].strip()
+            if t:
+                linhas.append(["user", t])
+        elif r.get("direcao") == "saida" and r.get("enviada"):
+            t = (r.get("texto") or "").strip()
+            if t:
+                linhas.append(["assistant", t])
+    juntas = []
+    for papel, t in linhas:
+        if juntas and juntas[-1][0] == papel:
+            juntas[-1][1] += "\n" + t
+        else:
+            juntas.append([papel, t])
+    while juntas and juntas[0][0] != "user":
+        juntas.pop(0)
+    return juntas
+
+
+def responder(numero, msg, nome_guardado=None, teste=False, registar=None):
+    """Devolve a decisao no formato do agente: {acao, textos, modelo, ferramentas, caminho, segundos, escalado}.
+    None se a Edge nao respondeu (quem chama decide o que dizer)."""
+    registar = registar or (lambda o: None)
+    t0 = time.time()
+    conversa = historico(numero)
+    if conversa and conversa[-1][0] == "user":
+        conversa[-1][1] += "\n" + msg
+    else:
+        conversa.append(["user", msg])
+    conversa = conversa[-MAX_MENSAGENS:]
+    while conversa and conversa[0][0] != "user":
+        conversa.pop(0)
+    tenant = _tenant_bora()
+    dados = {"canal": "whatsapp", "telefone": numero, "mensagens": [{"role": p, "content": t} for p, t in conversa],
+             "conversa": ("%s:%s" % (tenant, numero)) if tenant else numero, "teste": bool(teste)}
+    if nome_guardado:
+        dados["push_name"] = nome_guardado
+    # Adendo 1 (08/12): quem fala. O nome guardado no telemovel so chega por aqui (a base nao o tem): guardado com
+    # nome e sem conta Bora = amigo / contacto pessoal do dono (conversa humana, nao vende, nao mexe em contas).
+    try:
+        quem = supa.rpc("wa_quem_fala", {"p_tel": numero}) or {}
+        if nome_guardado and quem.get("papel") == "desconhecido" and not any(c.isdigit() for c in nome_guardado):
+            quem = {"papel": "amigo", "nome": nome_guardado.split()[0],
+                    "nota": "Contacto guardado no telemovel de quem gere o numero, sem conta Bora: contacto pessoal. "
+                            "Conversa humana e curta, nao vendes, nao mexes em contas, e a equipa e avisada."}
+        if quem:
+            dados["quem"] = quem
+    except Exception as e:  # noqa: BLE001 -- sem isto a Edge identifica sozinha
+        registar({"evento": "wa-quem-fala-erro", "numero": numero, "erro": str(e)[:160]})
+    corpo = json.dumps({"op": "responder", "dados": dados}, ensure_ascii=False).encode("utf-8")
+    req = urllib.request.Request(supa.URL + "/functions/v1/voz-cerebro", data=corpo, method="POST", headers={
+        "Content-Type": "application/json", "Authorization": "Bearer " + supa.KEY, "apikey": supa.KEY})
+    try:
+        with urllib.request.urlopen(req, timeout=TIMEOUT_S) as r:
+            j = json.loads(r.read().decode("utf-8") or "{}")
+    except urllib.error.HTTPError as e:
+        registar({"evento": "voz-cerebro-erro", "numero": numero, "http": e.code, "erro": e.read()[:200].decode("utf-8", "replace")})
+        return None
+    except Exception as e:  # noqa: BLE001
+        registar({"evento": "voz-cerebro-erro", "numero": numero, "erro": "%s: %s" % (type(e).__name__, str(e)[:200])})
+        return None
+    texto = limpar(j.get("texto") or "")
+    if not texto:
+        registar({"evento": "voz-cerebro-vazio", "numero": numero, "resposta": str(j)[:300]})
+        return None
+    ferramentas = []
+    for m in j.get("novas_mensagens") or []:
+        if m.get("role") != "assistant" or not isinstance(m.get("content"), list):
+            continue
+        for b in m["content"]:
+            if isinstance(b, dict) and b.get("type") == "tool_use":
+                ferramentas.append({"nome": b.get("name"), "args": b.get("input")})
+    return {"acao": "responder", "textos": [texto], "modelo": "voz-cerebro:" + str(j.get("motor") or ""),
+            "ferramentas": ferramentas, "caminho": "voz-cerebro", "segundos": round(time.time() - t0, 1),
+            "escalado": bool(j.get("escalado")), "custo_usd": j.get("custo_usd"), "erro": j.get("erro")}

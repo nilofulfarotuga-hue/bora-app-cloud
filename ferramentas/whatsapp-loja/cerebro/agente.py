@@ -864,7 +864,30 @@ def atender(evento, registar=None, modo_prova=False, emitir=None):
         fichas.guardar(f)
         dec.update(acao="silencio-pausado", motivo="bot pausado/assumido pelo Danilo neste contacto")
         return dec
-    so_ack = all(RE_ACK.match(t) for t in textos if not t.startswith("[")) and "?" not in msg
+
+    # 08/12/2026 (missao whatsapp-bora-sabe-tudo): TODA a mensagem vai ao cerebro unico (Edge voz-cerebro, Claude com
+    # ferramentas). Os caminhos de baixo (textos fixos, fio, caminho rapido sem ferramentas) ficam so para
+    # CEREBRO_VOZ=0. A 08/12 o caminho rapido respondeu a Rita "Entregamos de farmacia na Guarda.".
+    if os.environ.get("CEREBRO_VOZ", "1") != "0":
+        from . import voz_cerebro
+        r = voz_cerebro.responder(numero, msg, evento.get("nome_guardado"), teste=modo_prova, registar=registar)
+        fio.anotar_troca(f, "entrada", msg)
+        if r is None:
+            # A Edge nao respondeu: a pessoa sabe que foi lida e a equipa sabe na hora.
+            threading.Thread(target=telegram.enviar, args=(
+                "WhatsApp da loja — o cérebro não respondeu a %s (%s): \"%s\". Responde-lhe tu por aqui." % (
+                    numero, f.get("papel") or "?", msg[:300]), registar), daemon=True).start()
+            r = {"acao": "escalar", "textos": [voz_cerebro.FALHA_TEXTO], "modelo": "voz-cerebro-falhou",
+                 "ferramentas": [], "caminho": "voz-cerebro-falhou", "motivo": "a Edge voz-cerebro nao respondeu",
+                 "segundos": round(time.time() - t0, 1)}
+        fio.anotar_troca(f, "saida", " ".join(r.get("textos") or []))
+        fichas.marcar_cumprimento(f)
+        f["ultima_resposta_bot_em"] = fichas.agora()
+        fichas.guardar(f)
+        dec.update(r)
+        return dec
+
+    so_ack =all(RE_ACK.match(t) for t in textos if not t.startswith("[")) and "?" not in msg
     if so_ack and len(msg) <= 40:
         # Ate 04/09 isto era SILENCIO. Ordem nova do Danilo: so o cumprimento pode levar uma frase
         # de cortesia; tudo o resto leva conteudo. Um "ok" leva o fecho com o passo seguinte, e se

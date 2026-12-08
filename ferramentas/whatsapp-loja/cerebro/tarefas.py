@@ -210,8 +210,12 @@ def pedidos_atrasados(media_min):
         avisados = set()
     out = []
     try:
+        # 08/12/2026: so pedidos das ultimas 6 h e a andar (antes entravam pedidos rejeitados/parados de ha semanas e,
+        # na VPS, o ficheiro de avisados perdia-se: 573 avisos em 30 dias, 9 seguidos ao mesmo numero a 04/12).
+        desde = (_agora() - datetime.timedelta(hours=6)).isoformat()
         rows = supa.select("orders", select="id,status,created_at,client_phone,vendor_name,assigned_driver_id",
-                           status="not.in.(delivered,cancelled)", is_test_order="not.is.true", order="created_at.asc", limit="50")
+                           status="not.in.(delivered,cancelled,rejected,refunded)", is_test_order="not.is.true",
+                           created_at="gte." + desde, order="created_at.asc", limit="50")
     except Exception:
         rows = []
     agora = _agora()

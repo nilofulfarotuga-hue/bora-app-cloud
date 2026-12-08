@@ -42,6 +42,11 @@ import { PROMPT_FIXO } from "./prompt.ts";
 //   fora da Bora responde-se numa frase (não vai à equipa); lista "o que nunca dizes" no prompt. Import pelo esm.sh.
 //   v22 (17:22, caso real 16:57): tempo_ate_casa (RPC voz_tempo_ate_casa): lojas abertas pelo tempo aproximado até
 //   à porta (morada guardada na conta ou zona dita, geocodificada pelo Google como no pedido-telefone).
+//   v23 (08/12, adendo 1, escada c): consultar_agente (só WhatsApp). O que nem as ferramentas nem o livro sabem vai
+//   para a fila wa_consultas_agente; o Claude Code do PC (agente_consultas.py) investiga só a ler e a resposta sai
+//   sozinha nesta conversa pela whatsapp_saida (prazo 3 min; passado o prazo a equipa é avisada e a pessoa recebe uma
+//   frase honesta). Se o agente ficou com a conversa (assumir_ate no futuro), a mensagem nova vai-lhe direta e daqui
+//   não sai texto: devolve {texto:"", agente_assumiu:true}.
 // Fetch puro para a API da Anthropic (como _shared/claude.ts); cada chamada fica em ia_gastos.
 
 const URL_SB = Deno.env.get("SUPABASE_URL")!;
@@ -228,6 +233,20 @@ const FERRAMENTAS_WHATSAPP = [
       required: ["pedido", "tipo", "o_que_pede", "cliente_confirmou"], additionalProperties: false,
     },
   },
+  {
+    // 08/12/2026 (adendo 1, escada c): o último degrau antes de dizer "não sei", que nunca se diz.
+    name: "consultar_agente",
+    description: "Último degrau: pergunta a quem conhece a Bora por dentro (lê o código, a base e o livro) uma coisa da Bora que nem as tuas ferramentas nem procurar_no_livro responderam. Responde sozinho nesta conversa em poucos minutos. Antes, tenta SEMPRE as ferramentas e o livro. Não serve para dinheiro, reembolsos, descontos, queixas, nem para o que a pessoa quer que alguém FAÇA (isso é passar_a_equipa). Depois de chamar, dizes numa frase natural que vais confirmar e respondes aqui daqui a pouco; não adiantas nenhuma resposta.",
+    strict: true,
+    input_schema: {
+      type: "object",
+      properties: {
+        pergunta: { type: "string", description: "A pergunta da pessoa, completa e clara, com o que for preciso para responder (loja, produto, pedido, zona)" },
+        ja_tentei: { type: "string", description: "Que ferramentas usaste e o que devolveram (ou vazio)" },
+      },
+      required: ["pergunta", "ja_tentei"], additionalProperties: false,
+    },
+  },
 ];
 
 // nota-90 B38: ferramentas do pedido por telefone (só entram com feature_pedido_telefone ligado e ao telefone).
@@ -344,7 +363,8 @@ QUEM ESCREVE E O QUE FAZES NO WHATSAPP (08/12; estas regras valem mais do que as
 - O CLIENTE PEDE UMA MUDANÇA num pedido dele (esqueceu-se de mudar a morada, quer outra hora, uma nota para a loja ou o estafeta, outro telefone, cancelar): vês o pedido com ver_pedidos_de_quem_liga, repetes numa frase o que vai ser feito e pedes confirmação ("Confirma: a morada do pedido do Tiago's passa para Rua X, 12?"). Só com o sim chamas pedido_do_cliente (cliente_confirmou=true) e dizes o que ficou: a equipa já recebeu e trata na hora (não digas que já está mudado na app). Se a mudança de morada puder mudar a taxa de entrega, dizes que a equipa confirma o valor antes de mudar. Cancelar: dizes a regra antes de pedir o sim (grátis enquanto nenhum estafeta aceitou; 2,50 € com estafeta já atribuído; depois de o estafeta levantar já não há reembolso) e o pedido de cancelamento fica registado para a equipa aplicar a regra; reembolsos fora da regra e exceções passam à equipa. Número que não é o do pedido não mexe em nada.
 - O DONO (papel dono): é o dono da Bora a escrever do telemóvel dele. Respondes como assistente dele, direto e prático: podes usar todas as ferramentas, dar dados internos que as ferramentas devolvam e fazer o que ele pedir dentro do alcance; o que não conseguires fazer daqui, dizes o que falta. Não o tratas pelo nome.
 - AMIGO ou contacto pessoal (papel amigo): conversa humana, curta e simpática, como alguém próximo da equipa; não vendes, não falas de pedidos nem mexes em contas, nunca finges ser o dono, e passas à equipa (etiqueta outro) com a mensagem para ele ver.
-- Lojas abertas ou fechadas: lojas_abertas (por tipo) ou procurar_loja (uma loja: aberta_agora, em_pausa_ate, abre_as); dizes só o que elas devolverem. "Qual chega mais depressa?" / "o mais rápido até casa": tempo_ate_casa (nunca dizes que não consegues saber). Produtos de uma loja: procurar_produtos (existe e está disponível ou não); o preço de cada produto vê-se na app e não dás valores de produtos.`;
+- Lojas abertas ou fechadas: lojas_abertas (por tipo) ou procurar_loja (uma loja: aberta_agora, em_pausa_ate, abre_as); dizes só o que elas devolverem. "Qual chega mais depressa?" / "o mais rápido até casa": tempo_ate_casa (nunca dizes que não consegues saber). Produtos de uma loja: procurar_produtos (existe e está disponível ou não); o preço de cada produto vê-se na app e não dás valores de produtos.
+- NUNCA dizes "não sei", "não tenho essa informação" nem "daqui não consigo saber" a uma pergunta sobre a Bora. Sobes a escada, por ordem: 1) o que sabes de cor e as tuas ferramentas; 2) procurar_no_livro com 1 a 3 palavras-chave (e outra vez com outras palavras, se a primeira não deu); 3) consultar_agente, que responde sozinho aqui em poucos minutos: dizes numa frase natural que vais confirmar (ex.: "Deixe-me só confirmar isso e respondo-lhe já aqui.") e não adiantas resposta. O que a pessoa quer que alguém FAÇA (dinheiro, reembolsos, queixas, mudanças) continua a ir para passar_a_equipa, não para consultar_agente.`;
 const NOTA_DE_VOZ = `ESTA RESPOSTA VAI EM NOTA DE VOZ (a pessoa mandou um áudio): escreve como se fala, frases curtas, sem links, sem listas, sem símbolos nem emojis; valores e horas por extenso ("dois euros e cinquenta", "nove e meia"); se tiveres de dar a app, diz "boraguarda ponto com, barra baixar".`;
 
 // deno-lint-ignore no-explicit-any
@@ -566,7 +586,7 @@ async function estadoPorNome(nomes: string[]): Promise<Record<string, Record<str
 }
 
 // deno-lint-ignore no-explicit-any
-async function correrFerramenta(nome: string, inp: any, ctx: { telefone: string; userId: string | null; chamadaId: string; teste: boolean; quem: string; pedidosTeste: unknown[] | null; contaTeste?: Record<string, unknown> | null; canal?: Canal; conversa?: string; pedidoLigado?: boolean; ultimaMensagem?: string }) {
+async function correrFerramenta(nome: string, inp: any, ctx: { telefone: string; userId: string | null; chamadaId: string; teste: boolean; quem: string; pedidosTeste: unknown[] | null; contaTeste?: Record<string, unknown> | null; canal?: Canal; conversa?: string; pedidoLigado?: boolean; ultimaMensagem?: string; recentes?: { de: string; texto: string }[] }) {
   if (nome === "ver_pedidos_de_quem_liga") {
     // Chamadas de teste (simular_texto.mjs) trazem pedidos fictícios: a ferramenta devolve esses,
     // para não usar dados de clientes reais. Chamadas reais leem sempre a base.
@@ -674,6 +694,24 @@ async function correrFerramenta(nome: string, inp: any, ctx: { telefone: string;
     }
     const trechos = cands.filter((c) => c.n >= 1).sort((a, b) => b.n - a.n).slice(0, 4).map((c) => c.t.slice(0, 900));
     return { trechos: trechos.length ? trechos : ["nada encontrado"] };
+  }
+  if (nome === "consultar_agente") {
+    if (ctx.canal !== "whatsapp") return { erro: "só no WhatsApp: ao telefone, passa à equipa" };
+    const pergunta = txt(inp?.pergunta, 1200).trim();
+    if (pergunta.length < 5) return { erro: "pergunta vazia" };
+    // Uma consulta aberta por conversa: se já há uma à espera, não se abre outra (a resposta vem na mesma).
+    if (ctx.conversa) {
+      const { data: aberta } = await sb.from("wa_consultas_agente").select("id")
+        .eq("conversa", ctx.conversa).in("estado", ["pendente", "a_tratar"]).gt("prazo_ate", new Date().toISOString()).limit(1);
+      if (aberta?.length) return { ok: true, ja_estava: true, nota: "Já está a ser confirmado: diz numa frase que respondes aqui daqui a pouco." };
+    }
+    const { error } = await sb.from("wa_consultas_agente").insert({
+      canal: "whatsapp", conversa: ctx.conversa || null, numero: ctx.telefone || null, teste: ctx.teste,
+      pergunta: pergunta + (txt(inp?.ja_tentei, 600).trim() ? `\n(o robô já tentou: ${txt(inp?.ja_tentei, 600).trim()})` : ""),
+      contexto: [{ de: "quem_escreve", texto: ctx.quem }, ...(ctx.recentes ?? [])],
+    });
+    if (error) return { erro: "não consegui pedir a confirmação agora: passa à equipa" };
+    return { ok: true, nota: "Pedido de confirmação feito. Diz numa frase natural que vais confirmar e respondes aqui daqui a pouco. Não adiantes resposta nenhuma." };
   }
   if (nome === "passar_a_equipa") {
     const wa = ctx.canal === "whatsapp";
@@ -992,13 +1030,36 @@ Deno.serve(async (req: Request) => {
   // deno-lint-ignore no-explicit-any
   const mensagens: any[] = Array.isArray(d.mensagens) ? d.mensagens.slice(-60) : [];
   if (!mensagens.length || mensagens[mensagens.length - 1]?.role !== "user") return json({ erro: "a ultima mensagem tem de ser do cliente" }, 400);
+  // v23 (adendo 1, escada c): o agente ficou com esta conversa (respondeu e pediu uns minutos). A mensagem nova
+  // vai-lhe direta como nova consulta e daqui não sai texto (a porta do PC lê agente_assumiu e fica calada).
+  // deno-lint-ignore no-explicit-any
+  const textoDe = (c: any) => typeof c === "string" ? c : Array.isArray(c) ? c.filter((x: any) => x?.type === "text").map((x: any) => x.text).join(" ") : "";
+  const recentes = mensagens.slice(-12).map((m) => ({ de: m.role === "user" ? "pessoa" : "bora", texto: txt(textoDe(m.content), 600) }))
+    .filter((m) => m.texto.trim());
+  const conversaWa = txt(d.conversa, 120);
+  if (wa && conversaWa) {
+    const { data: comAgente } = await sb.from("wa_consultas_agente").select("id")
+      .eq("conversa", conversaWa).gt("assumir_ate", new Date().toISOString()).limit(1);
+    if (comAgente?.length) {
+      const ultima = txt(textoDe(mensagens[mensagens.length - 1]?.content), 1200).trim();
+      const { error: eAg } = await sb.from("wa_consultas_agente").insert({
+        canal: "whatsapp", conversa: conversaWa, numero: telefone || null, teste: !!d.teste,
+        pergunta: ultima || "(mensagem sem texto)", contexto: [{ de: "quem_escreve", texto: quem }, ...recentes],
+        nota: "conversa com o agente (assumir_ate)",
+      });
+      if (!eAg) {
+        return json({ texto: "", novas_mensagens: [], custo_usd: 0, uso: {}, motor: "agente", escalado: false, terminar: false, agente_assumiu: true });
+      }
+      // Se a fila falhar, o robô responde como sempre (ninguém fica sem resposta).
+    }
+  }
   // deno-lint-ignore no-explicit-any
   const novas: any[] = [];
   const ctx = {
     telefone, userId: quemObj.user_id ?? null, chamadaId: txt(d.chamada_id, 40), teste: !!d.teste, quem,
     pedidosTeste: d.teste && Array.isArray(d.pedidos) && d.pedidos.length ? d.pedidos : null,
     contaTeste: d.teste && d.conta && typeof d.conta === "object" ? d.conta as Record<string, unknown> : null,
-    canal, conversa: txt(d.conversa, 120), pedidoLigado,
+    canal, conversa: txt(d.conversa, 120), pedidoLigado, recentes,
     ultimaMensagem: (() => {
       const c = mensagens[mensagens.length - 1]?.content;
       // deno-lint-ignore no-explicit-any

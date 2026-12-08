@@ -880,7 +880,8 @@ def atender(evento, registar=None, modo_prova=False, emitir=None):
             r = {"acao": "escalar", "textos": [voz_cerebro.FALHA_TEXTO], "modelo": "voz-cerebro-falhou",
                  "ferramentas": [], "caminho": "voz-cerebro-falhou", "motivo": "a Edge voz-cerebro nao respondeu",
                  "segundos": round(time.time() - t0, 1)}
-        fio.anotar_troca(f, "saida", " ".join(r.get("textos") or []))
+        if r.get("textos"):  # 08/12: com o agente a tratar da conversa (acao aguardar) nao ha saida a anotar
+            fio.anotar_troca(f, "saida", " ".join(r["textos"]))
         fichas.marcar_cumprimento(f)
         f["ultima_resposta_bot_em"] = fichas.agora()
         fichas.guardar(f)

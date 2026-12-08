@@ -134,6 +134,12 @@ def responder(numero, msg, nome_guardado=None, teste=False, registar=None):
     except Exception as e:  # noqa: BLE001
         registar({"evento": "voz-cerebro-erro", "numero": numero, "erro": "%s: %s" % (type(e).__name__, str(e)[:200])})
         return None
+    if j.get("agente_assumiu"):
+        # 08/12 (adendo 1, escada c): o agente (Claude Code do PC, agente_consultas.py) tem esta conversa. A mensagem
+        # ja foi para a fila wa_consultas_agente e a resposta dele sai pela whatsapp_saida: daqui nao sai nada.
+        registar({"evento": "agente-tem-a-conversa", "numero": numero})
+        return {"acao": "aguardar", "textos": [], "modelo": "agente", "ferramentas": [], "caminho": "agente-assumiu",
+                "segundos": round(time.time() - t0, 1), "escalado": False}
     texto = limpar(j.get("texto") or "")
     if not texto:
         registar({"evento": "voz-cerebro-vazio", "numero": numero, "resposta": str(j)[:300]})

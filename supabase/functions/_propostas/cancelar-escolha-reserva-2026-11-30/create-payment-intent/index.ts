@@ -209,6 +209,12 @@ async function modeNew(req: Request, cart: Record<string, any>, body: unknown): 
     });
     reservar = d.reservar;
     motivoReserva = d.motivo;
+    // 08/12/2026 (Claude.ai, antes de abrir a todos): o evento payment_intent.amount_capturable_updated só
+    // está no webhook da conta EMPRESA. Pagamento na conta pessoal (app antiga) cobra logo, como antes.
+    if (reservar && conta !== 'empresa') {
+      reservar = false;
+      motivoReserva = 'conta_pessoal_cobra_logo';
+    }
   } catch (e) {
     console.error('[create-payment-intent new] reserva não avaliada (cobra-se logo):', e);
     reservar = false;

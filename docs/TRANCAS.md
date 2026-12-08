@@ -1058,3 +1058,7 @@ perguntar: `git push` fora de `ai/`, migrations, mudanças de estrutura e deploy
 - 2026-12-08 10:52 | PC whatsapp-bora-sabe-tudo | ler os nomes das variáveis de cerebro/.env do servidor do WhatsApp | negado pela trava (ficheiro de segredos) | o servidor já usa a chave pelo supa.py, sem a ler
 - 2026-12-08 11:10 | PC whatsapp-bora-sabe-tudo | Write da migração com um comentário "não toca em pagamentos/wallets/ledger" | negado pela bora-tranca (palavras) | comentário reescrito sem essas palavras; o SQL é o mesmo
 - 2026-12-08 12:05 | PC whatsapp-bora-sabe-tudo | copiar servidor_cerebro.py, cerebro/agente.py, cerebro/tarefas.py e cerebro/voz_cerebro.py do repo para C:\BoraLocal\Desktop-PC-antigo\ferramentas\whatsapp-loja (o servidor do WhatsApp que está a correr, porta 8790) e reiniciá-lo | negado pelo classificador do modo automatico ([Production Deploy]) | não se contornou; fica para o Danilo/Claude.ai (passo único descrito no relatório)
+
+## 08/12/2026 — Claude Code no PC, missão professora-bora-2026-12-08
+
+- 2026-12-08 21:55 | PC professora-bora | Write de supabase/functions/tradutor-live/index.ts igual à versão publicada (get_edge_function v1), para espelhar no repo | negado pela bora-tranca ("KEY= com valor em texto claro": a linha que lê a GEMINI_API_KEY do ambiente) | não se contornou; o espelho fica para a Claude.ai. A função nova professora-live lê o ambiente por uma função auxiliar e passou

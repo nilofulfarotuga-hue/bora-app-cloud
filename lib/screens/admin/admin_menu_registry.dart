@@ -70,6 +70,7 @@ import 'admin_support_escalations_screen.dart';
 import 'admin_suporte_conversas_screen.dart';
 import 'admin_conversas_ao_vivo_screen.dart';
 import 'admin_chamadas_voz_screen.dart';
+import 'admin_professora_screen.dart';
 import 'admin_prato_cidade_screen.dart';
 import 'admin_plano_casa_screen.dart';
 import 'admin_pedidos_telefone_screen.dart';
@@ -1217,6 +1218,16 @@ List<AdminMenuSection> adminMenuSections() => [
       color: Colors.green,
       builder: () => const AdminChamadasVozScreen(),
       keywords: const ['chamadas', 'telefone', 'voz', 'atendente', 'ligação', 'ligacao', 'assistente virtual', 'transcrição', 'áudio', 'gravação'],
+    ),
+    // 08/12/2026 (professora-bora-2026-12-08): app web que ensina a falar outra língua só com a voz.
+    AdminMenuItem(
+      id: 'clientes_professora',
+      title: 'Professora Bora (línguas)',
+      subtitle: 'Aulas de línguas só por voz (bora-professor.pages.dev): alunos, minutos e custo do Gemini por dia; limites de minutos, ligar/desligar e bloquear aluno',
+      icon: Icons.record_voice_over,
+      color: Colors.green,
+      builder: () => const AdminProfessoraScreen(),
+      keywords: const ['professora', 'línguas', 'linguas', 'inglês', 'aprender', 'aulas', 'gemini', 'voz', 'custo', 'minutos', 'tradutor'],
     ),
     // 06/12/2026 (nota-90 B34): prato que nenhuma loja do Bora tem → restaurante da cidade + Favor.
     AdminMenuItem(

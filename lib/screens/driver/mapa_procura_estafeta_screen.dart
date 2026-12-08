@@ -5,6 +5,7 @@ import '../../config/bora_tema.dart';
 import '../../services/interruptores_app.dart';
 import '../../services/mapa_procura_service.dart';
 import '../../widgets/bora/bora_screen_app_bar.dart';
+import '../../widgets/driver/atalho_estafeta_tile.dart';
 import '../../l10n/tr.dart';
 
 /// Centro da Guarda: onde o mapa abre quando ainda não há dados.
@@ -237,10 +238,13 @@ class _MapaProcuraEstafetaScreenState extends State<MapaProcuraEstafetaScreen> {
   }
 }
 
-/// Atalho para o mapa, no cartão do topo do ecrã do estafeta. Some se o
+/// Atalho para o mapa, na grelha do topo do ecrã do estafeta. Some se o
 /// painel admin desligar `feature_mapa_procura_estafeta`.
 class BotaoMapaProcuraEstafeta extends StatefulWidget {
-  const BotaoMapaProcuraEstafeta({super.key});
+  const BotaoMapaProcuraEstafeta({super.key, this.largura});
+
+  /// Largura do ladrilho na grelha (null = largura toda).
+  final double? largura;
 
   @override
   State<BotaoMapaProcuraEstafeta> createState() =>
@@ -263,25 +267,14 @@ class _BotaoMapaProcuraEstafetaState extends State<BotaoMapaProcuraEstafeta> {
   @override
   Widget build(BuildContext context) {
     if (!_ligado) return const SizedBox.shrink();
-    return InkWell(
+    return AtalhoEstafetaTile(
       key: const Key('btn_mapa_procura'),
-      onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+      largura: widget.largura,
+      icone: Icons.local_fire_department_outlined,
+      titulo: 'Onde há mais pedidos'.tr,
+      descricao: 'Mapa das zonas com mais pedidos agora'.tr,
+      aoTocar: () => Navigator.of(context).push(MaterialPageRoute<void>(
           builder: (_) => const MapaProcuraEstafetaScreen())),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        child: Row(
-          children: [
-            Icon(Icons.local_fire_department_outlined,
-                color: context.tema.marcaTexto, size: 22),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text('Onde há mais pedidos'.tr,
-                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-            ),
-            const Icon(Icons.chevron_right),
-          ],
-        ),
-      ),
     );
   }
 }

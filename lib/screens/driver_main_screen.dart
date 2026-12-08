@@ -167,6 +167,7 @@ class _DriverMainScreenState extends State<DriverMainScreen> {
           DriverHomeScreen(
             dentroDaBarra: true,
             aoAbrirGanhos: () => _mudar(DriverMainScreen.ganhos),
+            aoAbrirPedidos: () => _mudar(DriverMainScreen.pedidos),
           ),
           _abertos.contains(DriverMainScreen.ganhos)
               ? GanhosScreen(key: ValueKey('ganhos_$_aberturasGanhos'))

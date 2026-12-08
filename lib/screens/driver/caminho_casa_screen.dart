@@ -7,6 +7,7 @@ import '../../services/caminho_casa_service.dart';
 import '../../services/interruptores_app.dart';
 import '../../services/place_autocomplete_service.dart';
 import '../../widgets/bora/bora_screen_app_bar.dart';
+import '../../widgets/driver/atalho_estafeta_tile.dart';
 
 /// Procura as coordenadas de um destino escrito à mão. Nos testes entra uma falsa.
 typedef ProcurarDestinoCaminhoCasa = Future<DestinoCaminhoCasa?> Function(String texto);
@@ -257,10 +258,13 @@ class _Texto extends StatelessWidget {
       );
 }
 
-/// Atalho no cartão do topo do ecrã do estafeta (ao lado de "Onde há mais
-/// pedidos"). Some com `feature_caminho_casa` desligado.
+/// Atalho na grelha do topo do ecrã do estafeta. Some com
+/// `feature_caminho_casa` desligado.
 class BotaoCaminhoCasa extends StatefulWidget {
-  const BotaoCaminhoCasa({super.key});
+  const BotaoCaminhoCasa({super.key, this.largura});
+
+  /// Largura do ladrilho na grelha (null = largura toda).
+  final double? largura;
 
   @override
   State<BotaoCaminhoCasa> createState() => _BotaoCaminhoCasaState();
@@ -280,22 +284,13 @@ class _BotaoCaminhoCasaState extends State<BotaoCaminhoCasa> {
   @override
   Widget build(BuildContext context) {
     if (!_ligado) return const SizedBox.shrink();
-    return InkWell(
+    return AtalhoEstafetaTile(
       key: const Key('btn_caminho_casa'),
-      onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const CaminhoCasaScreen())),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        child: Row(
-          children: [
-            Icon(Icons.home_outlined, color: context.tema.marcaTexto, size: 22),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text('A caminho de casa'.tr, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-            ),
-            const Icon(Icons.chevron_right),
-          ],
-        ),
-      ),
+      largura: widget.largura,
+      icone: Icons.home_outlined,
+      titulo: 'A caminho de casa'.tr,
+      descricao: 'Recebe primeiro pedidos no sentido de casa'.tr,
+      aoTocar: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const CaminhoCasaScreen())),
     );
   }
 }

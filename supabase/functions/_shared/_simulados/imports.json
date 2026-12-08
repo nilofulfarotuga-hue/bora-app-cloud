@@ -1,0 +1,6 @@
+{
+  "imports": {
+    "https://esm.sh/stripe@14.21.0?target=deno": "./stripe.ts",
+    "https://esm.sh/@supabase/supabase-js@2": "./supabase.ts"
+  }
+}

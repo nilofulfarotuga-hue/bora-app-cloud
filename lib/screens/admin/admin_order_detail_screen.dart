@@ -879,6 +879,12 @@ class _PaymentTab extends StatelessWidget {
             onFeito: onRefresh,
           ),
         ],
+        // 08/12/2026: pedido de cartão que já saiu da reserva — cobrado ou
+        // liberado, e quando (só aparece se o pedido teve reserva).
+        if (paymentStatus != 'authorized' &&
+            method == 'card' &&
+            order['id'] is String)
+          HistoricoReservaCartaoAdmin(orderId: order['id'] as String),
         // 10/11/2026 pagar-na-loja: situação da loja + correção do valor pago.
         const SizedBox(height: 12),
         AdminPagoLojaSection(order: order, onSalvo: onRefresh),

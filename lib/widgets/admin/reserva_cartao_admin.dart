@@ -235,3 +235,85 @@ class _ReservaCartaoAdminState extends State<ReservaCartaoAdmin> {
     );
   }
 }
+
+/// 08/12/2026 (missão cartao-reserva-terminar): o que aconteceu à reserva de um
+/// pedido que JÁ NÃO está reservado — para o admin ver que o pedido passou por
+/// uma reserva no cartão e como acabou. null = o pedido nunca teve reserva.
+/// `ler` recebe as colunas reserva_cents, reserva_capturada_em,
+/// reserva_libertada_em; datas em hora de Lisboa.
+String? rotuloHistoricoReservaAdmin(Map<String, dynamic>? r) {
+  if (r == null || r['reserva_cents'] is! num) return null;
+  final cents = r['reserva_cents'] as num;
+  final valor = '€ ${(cents / 100).toStringAsFixed(2).replaceAll('.', ',')}';
+  DateTime? data(Object? v) =>
+      v == null ? null : DateTime.tryParse(v.toString())?.toLisboa();
+  final cobrada = data(r['reserva_capturada_em']);
+  final liberada = data(r['reserva_libertada_em']);
+  if (cobrada != null) {
+    return 'Reservado $valor no cartão; cobrado em ${_dataHora(cobrada)}.';
+  }
+  if (liberada != null) {
+    return 'Reservado $valor no cartão; reserva liberada em ${_dataHora(liberada)} (o cliente não pagou nada).';
+  }
+  return 'Reservado $valor no cartão; ainda por cobrar ou liberar.';
+}
+
+/// Linha no separador Pagamento do pedido, para pedidos de cartão que já não
+/// estão `authorized`. Consulta à parte e tolerante: sem colunas ou sem rede,
+/// não mostra nada (o resto do ecrã nunca depende disto).
+class HistoricoReservaCartaoAdmin extends StatefulWidget {
+  const HistoricoReservaCartaoAdmin(
+      {super.key, required this.orderId, this.lerReserva});
+
+  final String orderId;
+
+  /// Só para testes.
+  final Future<Map<String, dynamic>?> Function(String orderId)? lerReserva;
+
+  @override
+  State<HistoricoReservaCartaoAdmin> createState() =>
+      _HistoricoReservaCartaoAdminState();
+}
+
+class _HistoricoReservaCartaoAdminState
+    extends State<HistoricoReservaCartaoAdmin> {
+  String? _texto;
+
+  @override
+  void initState() {
+    super.initState();
+    _ler();
+  }
+
+  Future<void> _ler() async {
+    try {
+      final ler = widget.lerReserva ??
+          (String id) async => await Supabase.instance.client
+              .from('orders')
+              .select(
+                  'reserva_cents, reserva_capturada_em, reserva_libertada_em')
+              .eq('id', id)
+              .maybeSingle()
+              .timeout(const Duration(seconds: 8));
+      final t = rotuloHistoricoReservaAdmin(await ler(widget.orderId));
+      if (mounted) setState(() => _texto = t);
+    } catch (_) {
+      // colunas ainda por criar ou sem rede: não se mostra nada
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = _texto;
+    if (t == null) return const SizedBox.shrink();
+    return Padding(
+      key: const Key('reserva_historico_admin'),
+      padding: const EdgeInsets.only(top: 8),
+      child: Row(children: [
+        const Icon(Icons.credit_card, size: 16, color: AppColors.textSecondary),
+        const SizedBox(width: 6),
+        Expanded(child: Text(t, style: const TextStyle(fontSize: 12))),
+      ]),
+    );
+  }
+}

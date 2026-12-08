@@ -24,6 +24,7 @@ import Stripe from 'https://esm.sh/stripe@14.21.0?target=deno';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { secretKey } from './keys.ts';
 import { type ContaStripe, alertarContaStripe, ehFluxoTvde, segredoWebhook, stripePara } from './stripe_contas.ts';
+import { marcarCobrado } from './reserva_cartao.ts'; // v39 (30/11 + 08/12/2026): reservar no cartão e cobrar depois
 
 // A conta desta instância: cada função (stripe-webhook / stripe-webhook-empresa) chama
 // tratarWebhookStripe com a sua conta fixa, por isso estes dois valores nunca mudam a meio.
@@ -934,6 +935,16 @@ export async function tratarWebhookStripe(req: Request, conta: ContaStripe): Pro
           let finalOrderId = '';
           try { finalOrderId = String(JSON.parse(resBody)?.order_id ?? ''); } catch (_) { /* corpo não-JSON */ }
           if (res.ok && finalOrderId) await registarCobranca(finalOrderId, intent);
+          // v39 (b) — pagamento que esteve só reservado e acabou de ser cobrado: se o pedido ainda
+          // estiver 'authorized' (a função que cobra caiu a meio), passa a 'paid'. Pode repetir-se:
+          // marcarCobrado só mexe em pedidos que ainda não têm a cobrança gravada.
+          if (res.ok && finalOrderId && intent.metadata?.bora_reserva === '1') {
+            try {
+              await marcarCobrado(supabase, finalOrderId, intent.id, Number(intent.amount_received ?? 0));
+            } catch (e) {
+              falha(`reserva: pedido não ficou pago depois da cobrança (${finalOrderId}): ${e instanceof Error ? e.message : String(e)}`);
+            }
+          }
         } catch (e) {
           console.error('[stripe-webhook] finalize fetch failed:', e);
           throw e; // v36 (ronda 04/10 A.3) — sem resposta do finalize → 500, a Stripe repete
@@ -1040,6 +1051,36 @@ export async function tratarWebhookStripe(req: Request, conta: ContaStripe): Pro
       } else {
         console.log('[stripe-webhook] dispatch not triggered — status:', currentStatus,
           'isPartnerRestaurant:', isPartnerRestaurant);
+      }
+      break;
+    }
+
+    // ── v39 (a) — cartão com o valor RESERVADO (por cobrar) ────────────────────────────────
+    // Só pedidos de entrega criados com reserva pelo create-payment-intent v31 (bora_reserva='1' +
+    // draft_id). O finalize v18 cria o pedido em 'authorized'; a cobrança é feita mais tarde pela
+    // capturar-reserva-pedido, quando o pedido avança. Falha do finalize = 500 (a Stripe repete).
+    // A limpeza, a lavagem e a Casa também reservam no cartão e recebem este evento: têm o caminho
+    // delas, por isso sem bora_reserva não se faz nada aqui.
+    case 'payment_intent.amount_capturable_updated': {
+      const intent = event.data.object as Stripe.PaymentIntent;
+      const draftReserva = intent.metadata?.draft_id;
+      if (intent.metadata?.bora_reserva !== '1' || !draftReserva) {
+        console.log('[stripe-webhook] reserva de outro fluxo (limpeza/lavagem/casa) — nada a fazer aqui:', intent.id);
+        break;
+      }
+      const finalizeUrl = `${Deno.env.get('SUPABASE_URL')}/functions/v1/finalize-order-from-intent`;
+      const res = await fetch(finalizeUrl, {
+        method: 'POST',
+        headers: serverHeaders,
+        body: JSON.stringify({ payment_intent_id: intent.id }),
+      });
+      const resBody = await res.text();
+      console.log('[stripe-webhook] finalize (reserva) invoked:', intent.id, 'draft=', draftReserva,
+        'status:', res.status, 'body:', resBody);
+      // 409 também é falha aqui: quer dizer que o finalize no ar ainda não conhece a reserva
+      // (pi_not_succeeded) — o cliente tem o valor preso e não tem pedido. A Stripe repete.
+      if (res.status >= 500 || res.status === 401 || res.status === 403 || res.status === 409) {
+        falha(`finalize-order-from-intent (reserva) ${res.status}: ${resBody.slice(0, 300)}`);
       }
       break;
     }

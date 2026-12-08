@@ -1,5 +1,9 @@
 # PROPOSTA — `supabase/functions/_shared/stripe_webhook_core.ts` v39 (reserva no cartão)
 
+> **08/12/2026 (missão cartao-reserva-terminar):** as três inserções JÁ ESTÃO aplicadas em
+> `supabase/functions/_shared/stripe_webhook_core.ts` (v39), com teste `_shared/stripe_webhook_core_reserva_test.ts`.
+> Para publicar: ver `docs/missoes/cartao-reserva-terminar-2026-12-08.md` (passo 4). Este ficheiro fica só de histórico.
+
 Missão cancelar-escolha-reserva-2026-11-30. Autorização do Danilo: 30/11/2026 05:09 e "eu autorizo" às 05:33.
 
 O classificador do modo automático recusou a edição deste ficheiro na sessão da nuvem (zona protegida: o

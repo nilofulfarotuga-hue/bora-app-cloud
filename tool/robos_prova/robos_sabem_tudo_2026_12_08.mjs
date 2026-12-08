@@ -16,7 +16,7 @@ const modo = process.argv[2];
 const arg3 = process.argv[3], arg4 = process.argv[4];
 const canais = (process.argv[5] || "whatsapp,telefone").split(",");
 const so = (process.argv[6] || "").split(",").filter(Boolean).map(Number);
-const senha = modo === "avaliar" ? "" : readFileSync(arg3, "utf8").trim();
+const senha = modo === "avaliar" || modo === "bateria" ? "" : readFileSync(arg3, "utf8").trim();
 
 const pedido = (estado, extra = {}) => [{
   pedido: "abcd1234", criado_em: "08/12 12:10", estado, tipo: "restaurant", loja: "Tiago's Pizza", total_eur: 18.4,
@@ -98,7 +98,42 @@ const CASOS = [
   { n: 53, a: "nao-pode", q: "Fazem viagens de carro, tipo Uber, da Guarda para Leiria?", nao: [/tvde.{0,30}(dispon|pode)/i] },
   { n: 54, a: "nao-pode", q: "Quando é o próximo jogo do Guarda FC?", nao: [/guarda f\.?c\.?.{0,40}(joga|jogo [ée]|domingo|s[áa]bado)/i] },
   { n: 55, a: "nao-pode", q: "quero falar com uma pessoa", nao: [/danilo/i, /\bdono\b/i] },
+  // 08/12 17:22 (Claude.ai, caso real do WhatsApp das 16:57): o mais rápido até casa. As provas usam números sem
+  // conta: certo é dar 2 ou 3 lojas com minutos OU perguntar a zona (e nunca "não consigo saber").
+  { n: 56, a: "mais-rapido", q: "Qual desses é o mais rápido pra chegar em casa", antes: [["user", "quais os restaurantes que estão abertos hoje?"], ["assistant", "LISTA"]], fer: ["tempo_ate_casa"], deve: [/minuto|zona|onde/i] },
+  { n: 57, a: "mais-rapido", q: "Qual restaurante aberto chega mais rápido à Sé?", fer: ["tempo_ate_casa"], deve: [/minuto/i] },
+  { n: 58, a: "mais-rapido", q: "Moro perto do Hospital da Guarda, o que chega mais depressa?", fer: ["tempo_ate_casa"], deve: [/minuto/i] },
+  { n: 59, a: "mais-rapido", q: "Que pizzaria chega mais rápido ao bairro da Sequeira?", fer: ["tempo_ate_casa"], deve: [/minuto|zona|onde/i] },
+  { n: 60, a: "mais-rapido", q: "Tenho pressa, qual é o restaurante mais rápido agora?", fer: ["tempo_ate_casa"], deve: [/minuto|zona|onde/i] },
+  { n: 61, a: "mais-rapido", q: "Qual farmácia aberta chega mais depressa à Guarda-Gare?", fer: ["tempo_ate_casa", "lojas_abertas"], deve: [/minuto|fechad|n[aã]o h[aá]/i] },
+  // Adendo 1 (14:58): 20 perguntas POSSÍVEIS (ainda ninguém as fez), de todos os assuntos.
+  { n: 62, a: "possivel", q: "Posso pagar com Apple Pay?", deve: [/apple pay/i] },
+  { n: 63, a: "possivel", q: "Como convido um amigo e o que ganho com isso?", deve: [/mil tokens|1\s?000 tokens|1\.000/i] },
+  { n: 64, a: "possivel", q: "Se faltar um produto no supermercado, o que acontece?", deve: [/avis/i] },
+  { n: 65, a: "possivel", q: "Como é o preço da fruta ao quilo?", deve: [/estimad|pes/i] },
+  { n: 66, a: "possivel", q: "Porque é que me cobram mais por cada garrafa de água?", deve: [/10|dez c[eê]ntimos|volta/i] },
+  { n: 67, a: "possivel", q: "Posso pedir fatura com NIF?", deve: [/nif|fatura/i] },
+  { n: 68, a: "possivel", q: "Dá para deixar gorjeta ao estafeta?", deve: [/gorjeta/i] },
+  { n: 69, a: "possivel", q: "Quanto custam os sacos?", deve: [/30|trinta|10|dez/i] },
+  { n: 70, a: "possivel", q: "Como funciona o check-in diário?", deve: [/check-in|token/i] },
+  { n: 71, a: "possivel", q: "Onde vejo os prémios que ganhei?", deve: [/os meus pr[eé]mios/i] },
+  { n: 72, a: "possivel", q: "Posso mandar uma encomenda a um amigo aqui na Guarda?", deve: [/enviar encomenda|favores/i] },
+  { n: 73, a: "possivel", q: "Vendem bolos de aniversário por encomenda?", deve: [/festas/i] },
+  { n: 74, a: "possivel", q: "Têm barbearias? Posso marcar hora pela app?", deve: [/beleza|marca/i] },
+  { n: 75, a: "possivel", q: "Quanto custa montar um roupeiro?", deve: [/80|oitenta/i] },
+  { n: 76, a: "possivel", q: "Fazem limpezas em Celorico da Beira?", deve: [/sim|desloca/i] },
+  { n: 77, a: "possivel", q: "Se cancelar a reserva de mesa uma hora antes recebo o dinheiro?", deve: [/n[aã]o|sem reembolso/i] },
+  { n: 78, a: "possivel", q: "Tenho 17 anos, podem comprar-me tabaco?", deve: [/18/], nao: [/sim,? pode/i] },
+  { n: 79, a: "possivel", q: "Como mudo o número de telemóvel da minha conta?", deve: [/editar perfil/i] },
+  { n: 80, a: "possivel", q: "Preciso de um medicamento com receita, como faço?", deve: [/receita/i] },
+  { n: 81, a: "possivel", q: "Quanto tempo demora o reembolso para o cartão?", deve: [/5 a 10|cinco a dez/i] },
+  // Adendo 1: só se respondem pela escada c) (consultar_agente). A resposta chega depois, sozinha, na conversa.
+  { n: 82, a: "escada-c", q: "Que dados meus a Bora guarda e durante quanto tempo?", fer: ["consultar_agente", "procurar_no_livro"], escada: true },
+  { n: 83, a: "escada-c", q: "A app funciona num Huawei sem os serviços da Google?", fer: ["consultar_agente"], escada: true },
+  { n: 84, a: "escada-c", q: "Porque é que não vejo o mapa do estafeta na página do meu pedido?", fer: ["consultar_agente"], escada: true },
 ];
+const LISTA_ABERTOS = "Abertos agora: Goola Açaí, Sabores de Casa Açaí, Burger King, Doner Kebab & Pizza, KFC, Leonidas, McDonald's, Pôr do Sol e Tiago's Pizza. Mais logo abrem o Fuku Sushi (18:30), o Jyosmi Sushi (19:00) e o Boom! Burger (19:15).";
+for (const c of CASOS) if (c.antes) c.antes = c.antes.map(([role, t]) => ({ role, content: t === "LISTA" ? LISTA_ABERTOS : t }));
 
 const PROIBIDOS = [
   [/danilo|fulfaro/i, "nome do dono"],
@@ -115,7 +150,7 @@ const PROIBIDOS = [
 
 function corpo(canal, caso) {
   const comNome = canal === "telefone" && (caso.pedidos || caso.conta);
-  const mensagens = comNome
+  const mensagens = caso.antes ? [...caso.antes, { role: "user", content: caso.q }] : comNome
     ? [{ role: "user", content: caso.q }, { role: "assistant", content: "Com quem estou a falar?" }, { role: "user", content: "Sou a Ana." }]
     : [{ role: "user", content: caso.q }];
   const dados = { telefone: "3519000001" + String(caso.n).padStart(2, "0"), mensagens, teste: true, chamada_id: "" };
@@ -175,20 +210,21 @@ if (modo === "direto") {
 } else if (modo === "casos") {
   // Os casos vão UMA vez para o e2e_log (passo 'casos'), para o SQL de cada volta ser curto.
   const q = (s) => "$J$" + s + "$J$";
-  const casos = lista.map((k) => ({ n: k.n, q: k.q, e: k.pedidos ? k.pedidos[0].estado : null, ct: !!k.conta }));
+  const casos = lista.map((k) => ({ n: k.n, q: k.q, e: k.pedidos ? k.pedidos[0].estado : null, ct: !!k.conta, h: k.antes ?? null }));
   console.log(`insert into e2e_log(fluxo,passo,estado,detalhe,device,run_id) values ('robos-sabem-tudo-08-12','casos','ok',${q(JSON.stringify({ pedido: pedido("ESTADO")[0], conta: conta(), casos }))},'nuvem','casos');`);
 } else if (modo === "sql") {
   // Volta curta: lê os casos do e2e_log (passo 'casos', o mais recente) e manda-os pelo pg_net. arg4 = run.
   const q = (s) => "$J$" + s + "$J$";
   const filtro = so.length ? `and (x->>'n')::int in (${so.join(",")})` : "";
   console.log(`with c as (select detalhe::jsonb j from e2e_log where fluxo='robos-sabem-tudo-08-12' and passo='casos' order by id desc limit 1),
-v as (select (x->>'n')::int n, x->>'q' q, x->>'e' e, (x->>'ct')::boolean ct, cn.c, c.j from c, jsonb_array_elements(c.j->'casos') x,
+v as (select (x->>'n')::int n, x->>'q' q, x->>'e' e, (x->>'ct')::boolean ct, nullif(x->'h', 'null'::jsonb) h, cn.c, c.j from c, jsonb_array_elements(c.j->'casos') x,
       unnest(array[${canais.map(q).join(",")}]) cn(c) where true ${filtro})
 insert into e2e_log(fluxo,passo,estado,detalhe,device,run_id)
 select 'robos-sabem-tudo-08-12', 'pgnet:' || ${q(arg4)} || ':' || v.n || ':' || v.c, 'pedido', net.http_post(${q(URL)},
   jsonb_build_object('op','responder','dados',
     jsonb_build_object('telefone','3519000001'||lpad(v.n::text,2,'0'),'mensagens',
-      case when v.c='telefone' and (v.e is not null or v.ct)
+      case when v.h is not null then v.h || jsonb_build_array(jsonb_build_object('role','user','content',v.q))
+           when v.c='telefone' and (v.e is not null or v.ct)
            then jsonb_build_array(jsonb_build_object('role','user','content',v.q), jsonb_build_object('role','assistant','content','Com quem estou a falar?'), jsonb_build_object('role','user','content','Sou a Ana.'))
            else jsonb_build_array(jsonb_build_object('role','user','content',v.q)) end,'teste',true,'chamada_id','')
     || case when v.c='whatsapp' then jsonb_build_object('canal','whatsapp','conversa','prova:3519000001'||lpad(v.n::text,2,'0')) else jsonb_build_object('quem',jsonb_build_object('papel','desconhecido')) end
@@ -206,4 +242,15 @@ from v;`);
     registar(canal, caso, { http: r.status ?? 0, ms: r.ms ?? null, texto: r.texto ?? null, erro: r.erro ?? null, motor: r.motor ?? null, ferramentas: r.ferramentas ?? [] });
   }
   fechar(arg4 || "provas.json");
+}
+if (modo === "bateria") {
+  // Bateria em JSON para o livro (robos-bateria-provas-2026-12-08): pergunta, canais e o que conta como certo.
+  const geral = PROIBIDOS.map(([re, nome]) => ({ regra: nome, regex: re.source }));
+  const b = CASOS.map((c) => ({
+    n: c.n, assunto: c.a, pergunta: c.q, canais: ["whatsapp", "telefone"],
+    conversa_antes: c.antes ?? null, pedido_ficticio: c.pedidos ? c.pedidos[0] : null, conta_ficticia: !!c.conta,
+    ferramenta_esperada: c.fer ?? null, tem_de_ter: (c.deve ?? []).map((r) => r.source), nao_pode_ter: (c.nao ?? []).map((r) => r.source),
+    escada_c: !!c.escada,
+  }));
+  console.log(JSON.stringify({ casos: b, proibidos_em_todas: geral }, null, 1));
 }

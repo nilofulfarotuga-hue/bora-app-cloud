@@ -40,6 +40,8 @@ import { PROMPT_FIXO } from "./prompt.ts";
 //   a app mostra); info_entrega (tempo real de entrega e pedido mínimo, RPC voz_info_entrega); procurar_produtos
 //   também ao telefone e só em lojas que a app mostra; WhatsApp: vê o pedido do número antes de pedir o nome; assunto
 //   fora da Bora responde-se numa frase (não vai à equipa); lista "o que nunca dizes" no prompt. Import pelo esm.sh.
+//   v22 (17:22, caso real 16:57): tempo_ate_casa (RPC voz_tempo_ate_casa): lojas abertas pelo tempo aproximado até
+//   à porta (morada guardada na conta ou zona dita, geocodificada pelo Google como no pedido-telefone).
 // Fetch puro para a API da Anthropic (como _shared/claude.ts); cada chamada fica em ia_gastos.
 
 const URL_SB = Deno.env.get("SUPABASE_URL")!;
@@ -113,6 +115,21 @@ const FERRAMENTAS = [
     description: "Tempo real de entrega dos últimos 30 dias (mediana e quase todos até, por tipo: restaurantes, mercados/farmácia/lojas) e o pedido mínimo / taxa de pedido pequeno de agora. Chamar em perguntas sobre quanto tempo demora, tempo médio, se há valor mínimo ou taxa de pedido pequeno.",
     strict: true,
     input_schema: { type: "object", properties: {}, required: [], additionalProperties: false },
+  },
+  {
+    // 08/12/2026 (v22, caso real do WhatsApp das 16:57): "qual desses é o mais rápido pra chegar em casa?" teve
+    // como resposta "daqui não consigo saber". Agora vê o tempo aproximado de cada loja aberta até à porta.
+    name: "tempo_ate_casa",
+    description: "Lojas abertas agora de um tipo, ordenadas pelo tempo aproximado até à porta de quem fala (preparação da loja, muito movimento, estafeta e caminho). Usa a morada guardada na conta deste número; se a pessoa disser uma zona, rua ou sítio da Guarda, passa-a em zona. Chamar SEMPRE em \"qual chega mais depressa/mais rápido?\", \"qual demora menos até minha casa?\", \"o que chega mais rápido ao bairro X?\". Se devolver precisa_zona, perguntas a zona da Guarda e voltas a chamar com ela.",
+    strict: true,
+    input_schema: {
+      type: "object",
+      properties: {
+        zona: { type: "string", description: "Zona, rua ou sítio da Guarda que a pessoa disse; vazio = morada guardada na conta" },
+        tipo: { type: "string", enum: ["restaurantes", "mercados", "farmacias", "lojas", "festas", "todas"] },
+      },
+      required: ["zona", "tipo"], additionalProperties: false,
+    },
   },
   {
     name: "procurar_produtos",
@@ -327,7 +344,7 @@ QUEM ESCREVE E O QUE FAZES NO WHATSAPP (08/12; estas regras valem mais do que as
 - O CLIENTE PEDE UMA MUDANÇA num pedido dele (esqueceu-se de mudar a morada, quer outra hora, uma nota para a loja ou o estafeta, outro telefone, cancelar): vês o pedido com ver_pedidos_de_quem_liga, repetes numa frase o que vai ser feito e pedes confirmação ("Confirma: a morada do pedido do Tiago's passa para Rua X, 12?"). Só com o sim chamas pedido_do_cliente (cliente_confirmou=true) e dizes o que ficou: a equipa já recebeu e trata na hora (não digas que já está mudado na app). Se a mudança de morada puder mudar a taxa de entrega, dizes que a equipa confirma o valor antes de mudar. Cancelar: dizes a regra antes de pedir o sim (grátis enquanto nenhum estafeta aceitou; 2,50 € com estafeta já atribuído; depois de o estafeta levantar já não há reembolso) e o pedido de cancelamento fica registado para a equipa aplicar a regra; reembolsos fora da regra e exceções passam à equipa. Número que não é o do pedido não mexe em nada.
 - O DONO (papel dono): é o dono da Bora a escrever do telemóvel dele. Respondes como assistente dele, direto e prático: podes usar todas as ferramentas, dar dados internos que as ferramentas devolvam e fazer o que ele pedir dentro do alcance; o que não conseguires fazer daqui, dizes o que falta. Não o tratas pelo nome.
 - AMIGO ou contacto pessoal (papel amigo): conversa humana, curta e simpática, como alguém próximo da equipa; não vendes, não falas de pedidos nem mexes em contas, nunca finges ser o dono, e passas à equipa (etiqueta outro) com a mensagem para ele ver.
-- Lojas abertas ou fechadas: lojas_abertas (por tipo) ou procurar_loja (uma loja: aberta_agora, em_pausa_ate, abre_as); dizes só o que elas devolverem. Produtos de uma loja: procurar_produtos (existe e está disponível ou não); o preço de cada produto vê-se na app e não dás valores de produtos.`;
+- Lojas abertas ou fechadas: lojas_abertas (por tipo) ou procurar_loja (uma loja: aberta_agora, em_pausa_ate, abre_as); dizes só o que elas devolverem. "Qual chega mais depressa?" / "o mais rápido até casa": tempo_ate_casa (nunca dizes que não consegues saber). Produtos de uma loja: procurar_produtos (existe e está disponível ou não); o preço de cada produto vê-se na app e não dás valores de produtos.`;
 const NOTA_DE_VOZ = `ESTA RESPOSTA VAI EM NOTA DE VOZ (a pessoa mandou um áudio): escreve como se fala, frases curtas, sem links, sem listas, sem símbolos nem emojis; valores e horas por extenso ("dois euros e cinquenta", "nove e meia"); se tiveres de dar a app, diz "boraguarda ponto com, barra baixar".`;
 
 // deno-lint-ignore no-explicit-any
@@ -512,6 +529,30 @@ async function lerStream(resp: Response, onTexto: (s: string) => void) {
   return { blocos: blocos.filter(Boolean), modelo, stop, uso };
 }
 
+// v22: zona dita pela pessoa -> coordenadas (Google Geocoding, a mesma chave e os mesmos limites do pedido-telefone).
+let chaveGoogle: string | null = null;
+async function geocodificarNaGuarda(zona: string): Promise<{ lat: number; lng: number } | null> {
+  if (!chaveGoogle) {
+    chaveGoogle = Deno.env.get("GOOGLE_MAPS_SERVER_KEY") ?? null;
+    if (!chaveGoogle) {
+      const { data } = await sb.from("server_config").select("valor").eq("chave", "google_maps_server_key").maybeSingle();
+      chaveGoogle = (data?.valor as string | undefined) ?? null;
+    }
+  }
+  if (!chaveGoogle) return null;
+  const url = `https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(zona + ", Guarda")}` +
+    `&components=country:PT&region=pt&language=pt-PT&bounds=40.45,-7.40|40.62,-7.15&key=${chaveGoogle}`;
+  try {
+    const r = await fetch(url);
+    const d = await r.json();
+    const loc = d?.results?.[0]?.geometry?.location;
+    if (typeof loc?.lat !== "number" || typeof loc?.lng !== "number") return null;
+    return { lat: loc.lat, lng: loc.lng };
+  } catch {
+    return null;
+  }
+}
+
 // 08/12/2026: aberta agora? (horário da loja + pausa), pelos nomes que a procura devolveu.
 async function estadoPorNome(nomes: string[]): Promise<Record<string, Record<string, unknown>>> {
   const out: Record<string, Record<string, unknown>> = {};
@@ -587,6 +628,22 @@ async function correrFerramenta(nome: string, inp: any, ctx: { telefone: string;
   if (nome === "info_entrega") {
     const { data, error } = await sb.rpc("voz_info_entrega");
     if (error || !data) return { erro: "não consegui ver agora; diz que a app mostra a estimativa e o carrinho mostra as taxas" };
+    return data;
+  }
+  if (nome === "tempo_ate_casa") {
+    // v22: a zona dita pela pessoa vira coordenadas pelo Google (como no pedido-telefone); a RPC só aceita pontos
+    // dentro da Guarda. Sem zona, a RPC usa a morada guardada na conta deste número (nunca a devolve).
+    const tipos = ["restaurantes", "mercados", "farmacias", "lojas", "festas", "todas"];
+    const tipo = tipos.includes(inp?.tipo) ? inp.tipo : "restaurantes";
+    const zona = txt(inp?.zona, 120).trim();
+    let ponto: string | null = null;
+    if (zona.length >= 3) {
+      const g = await geocodificarNaGuarda(zona);
+      if (!g) return { precisa_zona: true, zona_nao_reconhecida: true, nota: "Não reconheci essa zona: pede uma rua ou um sítio conhecido perto." };
+      ponto = `${g.lat},${g.lng}`;
+    }
+    const { data, error } = await sb.rpc("voz_tempo_ate_casa", { p_tel: ponto ? null : (ctx.telefone || null), p_zona: ponto, p_tipo: tipo });
+    if (error || !data) return { erro: "não consegui calcular agora; diz que a app mostra a estimativa de cada loja no carrinho" };
     return data;
   }
   if (nome === "procurar_no_livro") {

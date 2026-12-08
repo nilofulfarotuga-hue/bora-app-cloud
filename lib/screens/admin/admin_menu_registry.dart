@@ -70,6 +70,7 @@ import 'admin_support_escalations_screen.dart';
 import 'admin_suporte_conversas_screen.dart';
 import 'admin_conversas_ao_vivo_screen.dart';
 import 'admin_chamadas_voz_screen.dart';
+import 'admin_wa_consultas_agente_screen.dart';
 import 'admin_prato_cidade_screen.dart';
 import 'admin_plano_casa_screen.dart';
 import 'admin_pedidos_telefone_screen.dart';
@@ -1217,6 +1218,16 @@ List<AdminMenuSection> adminMenuSections() => [
       color: Colors.green,
       builder: () => const AdminChamadasVozScreen(),
       keywords: const ['chamadas', 'telefone', 'voz', 'atendente', 'ligação', 'ligacao', 'assistente virtual', 'transcrição', 'áudio', 'gravação'],
+    ),
+    // 08/12/2026 (robos-sabem-tudo, adendo 1, escada c): o que o robô do WhatsApp não sabe vai ao agente do PC.
+    AdminMenuItem(
+      id: 'clientes_wa_consultas_agente',
+      title: 'Perguntas ao agente (WhatsApp)',
+      subtitle: 'O que o robô do WhatsApp não soube e perguntou ao agente do PC: ver pergunta e resposta, responder como Equipe Bora, devolver a conversa ao robô e ligar/desligar',
+      icon: Icons.contact_support_outlined,
+      color: Colors.green,
+      builder: () => const AdminWaConsultasAgenteScreen(),
+      keywords: const ['whatsapp', 'robô', 'robo', 'agente', 'perguntas', 'não sei', 'confirmar', 'escada', 'consultas'],
     ),
     // 06/12/2026 (nota-90 B34): prato que nenhuma loja do Bora tem → restaurante da cidade + Favor.
     AdminMenuItem(

@@ -36,6 +36,9 @@ chrome.runtime.onMessage.addListener((req, _sender, sendResponse) => {
       if (req.tipo === 'log') return sendResponse(await post('/log', { linha: req.linha, versao: req.versao }, 5000));
       if (req.tipo === 'responder') return sendResponse(await post('/responder', { numero: req.numero, msg: req.msg, grupo: false }, 50000));
       if (req.tipo === 'lembretes') return sendResponse(await get('/lembretes', 8000));
+      // v9g (08/12/2026): versao nova no disco -> recarrega a extensao inteira (le de novo content.js e este
+      // ficheiro), sem reiniciar o Chrome. O content.js recarrega a pagina logo a seguir.
+      if (req.tipo === 'recarregar') { sendResponse({ ok: true }); setTimeout(() => chrome.runtime.reload(), 300); return; }
       sendResponse({ erro: 'pedido desconhecido: ' + req.tipo });
     } catch (e) {
       sendResponse({ erro: e.message || String(e) });

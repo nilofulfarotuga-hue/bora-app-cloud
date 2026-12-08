@@ -393,11 +393,10 @@ class _CaeNecessarioInfoState extends State<CaeNecessarioInfo> {
         Text(t),
         const SizedBox(height: 4),
         Text(
-          'Sem o código certo não conseguimos aprovar a tua conta. Se já tens atividade aberta com outro '
-          'código (por exemplo o 1519), acrescenta este no Portal das Finanças: Atividade > Alteração de '
-          'atividade. É grátis e fica feito na hora.'
-          '${kPapeisComSeguro.contains(widget.papel) ? ' Também vais precisar do seguro de acidentes de trabalho '
-              '(obrigatório por lei para quem trabalha por conta própria).' : ''}',
+          'Precisas de atividade aberta nas Finanças. ${_porOficio.isNotEmpty ? 'Para eletricidade, gás e '
+              'obra também precisas do título profissional. ' : ''}Se já tens atividade aberta com o código '
+          '1519 «Outros prestadores de serviços», também serve; recomendamos acrescentar este no Portal das '
+          'Finanças: Atividade > Alteração de atividade. É grátis e fica feito na hora.',
           style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
         ),
       ]),
@@ -458,8 +457,8 @@ class _CaeDosMeusPapeisState extends State<CaeDosMeusPapeis> {
           ),
         const SizedBox(height: 6),
         Text(
-          'Se já tens atividade aberta com outro código (por exemplo o 1519 «Outros prestadores de '
-          'serviços»), acrescenta o certo: ${_r?.caminhoFinancas ?? 'no Portal das Finanças, Atividade > Alteração de atividade.'} '
+          'O código 1519 «Outros prestadores de serviços» também serve; recomendamos acrescentar o certo: '
+          '${_r?.caminhoFinancas ?? 'no Portal das Finanças, Atividade > Alteração de atividade.'} '
           'Depois envia aqui o comprovativo de início ou de alteração de atividade. O robô lê os códigos e '
           'diz-te logo se falta algum.',
           style: const TextStyle(fontSize: 13),

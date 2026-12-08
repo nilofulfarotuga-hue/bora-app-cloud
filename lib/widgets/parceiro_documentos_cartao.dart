@@ -245,7 +245,7 @@ class _ParceiroDocumentosCartaoState extends State<ParceiroDocumentosCartao> {
     final chave = (i['chave'] ?? '').toString();
     final estado = (i['estado'] ?? 'falta').toString();
     final robo = i['robo'] is Map ? Map<String, dynamic>.from(i['robo'] as Map) : null;
-    final motivo = robo?['decisao'] == 'errado' ? robo?['motivo']?.toString() : null;
+    final motivo = (robo != null && robo['decisao'] == 'errado') ? robo['motivo']?.toString() : null;
     final (icone, cor, txt) = switch (estado) {
       'ok' => (Icons.check_circle, AppColors.success, 'Em dia'),
       'analise' => (Icons.hourglass_top, AppColors.info, 'Em análise'),

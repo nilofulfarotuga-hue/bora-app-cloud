@@ -43,7 +43,11 @@ Passados 3 minutos sem resposta, a base avisa a equipa e manda à pessoa uma fra
    `insert into wa_consultas_agente (conversa, numero, pergunta, teste) values ('prova-pc', '351931992662', 'A Bora entrega em Celorico da Beira?', true);`
    Em menos de 3 minutos a linha tem de ficar `estado='respondida'` com `resposta` preenchida
    (`teste=true` nunca vai para a `whatsapp_saida`). Ver também `agente-consultas.log`.
-8. Registar no e2e_log (fluxo `robos-sabem-tudo-08-12`, passo `agente-consultas-instalado`) com o SELECT da prova.
+8. Só depois da prova do passo 7: LIGAR a escada. Nasce desligada (`whatsapp_settings.wa_consultar_agente_ligado =
+   false`): desligada, o robô não promete "vou confirmar" e passa à equipa como antes (as provas com `teste:true`
+   passam por cima do interruptor). Liga-se no painel, Clientes > "Perguntas ao agente (WhatsApp)", ou pela base:
+   `update whatsapp_settings set value='true'::jsonb, updated_at=now() where key='wa_consultar_agente_ligado';`
+9. Registar no e2e_log (fluxo `robos-sabem-tudo-08-12`, passo `agente-consultas-instalado`) com o SELECT da prova.
 
 ## O que o agente pode e não pode
 

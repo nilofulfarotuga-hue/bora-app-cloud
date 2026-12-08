@@ -400,6 +400,16 @@ const TOCA_DINHEIRO = /€|euro|c[êe]ntim|reembols|devolu|desconto|comiss|perce
 
 // nota-90 B38: interruptor do pedido por telefone (platform_settings), 60 s em memória.
 let pedidoLigadoCache: { t: number; v: boolean } | null = null;
+// v23: interruptor da escada c) (painel: "Perguntas ao agente (WhatsApp)").
+let agenteLigadoCache: { t: number; v: boolean } | null = null;
+async function agenteLigado(): Promise<boolean> {
+  if (agenteLigadoCache && Date.now() - agenteLigadoCache.t < 60_000) return agenteLigadoCache.v;
+  const { data } = await sb.from("whatsapp_settings").select("value").eq("key", "wa_consultar_agente_ligado").maybeSingle();
+  const v = data?.value === true || String(data?.value) === "true";
+  agenteLigadoCache = { t: Date.now(), v };
+  return v;
+}
+
 async function pedidoPorTelefoneLigado(): Promise<boolean> {
   if (pedidoLigadoCache && Date.now() - pedidoLigadoCache.t < 60_000) return pedidoLigadoCache.v;
   const { data } = await sb.from("platform_settings").select("value").eq("key", "feature_pedido_telefone").maybeSingle();
@@ -697,6 +707,11 @@ async function correrFerramenta(nome: string, inp: any, ctx: { telefone: string;
   }
   if (nome === "consultar_agente") {
     if (ctx.canal !== "whatsapp") return { erro: "só no WhatsApp: ao telefone, passa à equipa" };
+    // Interruptor do painel (whatsapp_settings.wa_consultar_agente_ligado, nasce desligado até o agente do PC estar
+    // instalado): desligado, o robô não promete "vou confirmar" e segue para a equipa como antes.
+    if (!ctx.teste && !(await agenteLigado())) {
+      return { erro: "agente desligado: não digas que vais confirmar; passa à equipa com passar_a_equipa e diz que a equipa responde aqui" };
+    }
     const pergunta = txt(inp?.pergunta, 1200).trim();
     if (pergunta.length < 5) return { erro: "pergunta vazia" };
     // Uma consulta aberta por conversa: se já há uma à espera, não se abre outra (a resposta vem na mesma).

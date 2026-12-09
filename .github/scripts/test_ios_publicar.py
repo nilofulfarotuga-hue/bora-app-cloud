@@ -470,5 +470,56 @@ class FicheirosDoRepo(unittest.TestCase):
         self.assertEqual(ip.proximo_nome([]), "1.0.1")
 
 
+class GetPaciente(unittest.TestCase):
+    """Corrida 48186990484 (09/12/2026): ReadTimeout no 1.o GET matava a submissao."""
+
+    def setUp(self):
+        self._get_real = ip.requests.get
+        self._sleep_real = ip.time.sleep
+        self._h_real = ip._h
+        self.esperas = []
+        ip.time.sleep = self.esperas.append
+        ip._h = lambda: {}
+
+    def tearDown(self):
+        ip.requests.get = self._get_real
+        ip.time.sleep = self._sleep_real
+        ip._h = self._h_real
+
+    def _falha(self, vezes):
+        chamadas = []
+
+        class Resp:
+            status_code = 200
+
+            @staticmethod
+            def json():
+                return {"data": ["ok"]}
+
+        def get(url, **kw):
+            chamadas.append(url)
+            if len(chamadas) <= vezes:
+                raise ip.requests.exceptions.ReadTimeout("a Apple nao respondeu")
+            return Resp()
+        ip.requests.get = get
+        return chamadas
+
+    def test_timeout_passageiro_repete_e_devolve_a_resposta(self):
+        chamadas = self._falha(2)
+        with contextlib.redirect_stdout(io.StringIO()) as saida:
+            c, j = ip.get("/v1/builds", **{"filter[version]": "614"})
+        self.assertEqual((c, j), (200, {"data": ["ok"]}))
+        self.assertEqual(len(chamadas), 3)
+        self.assertEqual(self.esperas, [15, 30])
+        self.assertIn("::warning::", saida.getvalue())
+
+    def test_apple_sempre_calada_acaba_por_rebentar(self):
+        chamadas = self._falha(99)
+        with contextlib.redirect_stdout(io.StringIO()):
+            with self.assertRaises(ip.requests.exceptions.ReadTimeout):
+                ip.get("/v1/builds")
+        self.assertEqual(len(chamadas), ip.GET_TENTATIVAS)
+
+
 if __name__ == "__main__":
     unittest.main()

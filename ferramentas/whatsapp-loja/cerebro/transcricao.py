@@ -89,7 +89,9 @@ def _groq_audio(caminho, idioma="pt"):
     def campo(nome, valor):
         return ("--%s\r\nContent-Disposition: form-data; name=\"%s\"\r\n\r\n%s\r\n" % (limite, nome, valor)).encode()
 
-    corpo = campo("model", "whisper-large-v3-turbo") + campo("language", idioma) + campo("response_format", "json") + campo("temperature", "0")
+    # adendo 2 (08/12): verbose_json traz avg_logprob por segmento. Nota so com ruido (prova b da Claude.ai): o whisper
+    # inventou "E ai" com avg_logprob -1,0; fala real deu -0,28 a -0,35. O no_speech_prob do Groq vem sempre a 0.
+    corpo = campo("model", "whisper-large-v3-turbo") + campo("language", idioma) + campo("response_format", "verbose_json") + campo("temperature", "0")
     corpo += ("--%s\r\nContent-Disposition: form-data; name=\"file\"; filename=\"audio.wav\"\r\nContent-Type: audio/wav\r\n\r\n" % limite).encode()
     corpo += dados + ("\r\n--%s--\r\n" % limite).encode()
     req = urllib.request.Request("https://api.groq.com/openai/v1/audio/transcriptions", data=corpo,
@@ -97,15 +99,41 @@ def _groq_audio(caminho, idioma="pt"):
                                           "User-Agent": UA_BROWSER, "Accept": "application/json"})
     with urllib.request.urlopen(req, timeout=60) as r:
         d = json.loads(r.read())
-    return (d.get("text") or "").strip(), "groq:whisper-large-v3-turbo"
+    texto = (d.get("text") or "").strip()
+    segs = d.get("segments") or []
+    duvidoso = not segs or all(float(s.get("avg_logprob") or 0) < -0.7 or float(s.get("no_speech_prob") or 0) > 0.6 for s in segs)
+    return texto, "groq:whisper-large-v3-turbo" + (":duvidoso" if duvidoso or len(texto.split()) <= 3 else "")
+
+
+def segundos_de_fala(caminho):
+    """Segundos de fala segundo o VAD Silero (o do faster-whisper, local, ~0,2 s). None se nao der para medir.
+    O webrtcvad conta ruido alto como fala (medido 08/12: 3,2 s de 'fala' numa nota so com ruido); o Silero deu 0,0."""
+    try:
+        from faster_whisper.audio import decode_audio
+        from faster_whisper.vad import VadOptions, get_speech_timestamps
+        a = decode_audio(caminho, sampling_rate=16000)
+        return sum(x["end"] - x["start"] for x in get_speech_timestamps(a, VadOptions())) / 16000.0
+    except Exception:  # noqa: BLE001
+        return None
+
+
+SEM_FALA = "sem-fala"
 
 
 def transcrever(caminho, idioma="pt"):
-    """Devolve (texto, motor, erros). Nunca levanta: se tudo falhar, texto='' e erros diz porque."""
+    """Devolve (texto, motor, erros). Nunca levanta: se tudo falhar, texto='' e erros diz porque.
+    motor == SEM_FALA: a nota nao tem fala que se perceba (so ruido) -> quem chama pede para repetir ou escrever."""
     erros = []
     for fn in (_groq_audio, _local, _gemini_audio):
         try:
             texto, motor = fn(caminho) if fn is _gemini_audio else fn(caminho, idioma)
+            if fn is _groq_audio and motor.endswith(":duvidoso"):
+                # transcricao curta ou pouco segura: so vale se o VAD Silero ouvir fala de verdade
+                fala = segundos_de_fala(caminho)
+                if fala is not None and fala < 0.3:
+                    erros.append("groq ouviu %r mas o VAD Silero nao ouviu fala (%.1f s)" % (texto[:40], fala))
+                    return "", SEM_FALA, erros
+                motor = motor[:-len(":duvidoso")]
             if texto:
                 return texto, motor, erros
             erros.append(fn.__name__ + ": vazio")

@@ -808,6 +808,12 @@ def sombra_do_danilo(numero, texto_danilo, registar=None):
         registar({"evento": "sombra-erro", "numero": numero, "erro": "%s: %s" % (type(e).__name__, str(e)[:200])})
 
 
+CHAMADA_PERDIDA_TEXTO = ("Olá! Vimos a sua chamada e não conseguimos atender agora. "
+                         "Diga-nos por aqui em que podemos ajudar (pode mandar áudio).")
+CHAMADA_PERDIDA_INTERVALO_S = 30 * 60
+_CHAMADA_PERDIDA_EM = {}   # numero -> time.time() da ultima resposta a chamada perdida (reserva da ficha)
+
+
 def atender(evento, registar=None, modo_prova=False, emitir=None):
     """evento = {numero, msg_ids:[], textos:[], audios:[caminhos], imagens:[caminhos], nome_guardado, porta, grupo}
     Devolve decisao = {acao, textos, motivo, modelo, tarefas, ficha, transcricoes, segundos}."""
@@ -822,7 +828,10 @@ def atender(evento, registar=None, modo_prova=False, emitir=None):
     if evento.get("grupo") or RE_GRUPO_HINT.search(" ".join(evento.get("msg_ids") or [])):
         dec.update(acao="ignorar-grupo", motivo="grupo: nunca")
         return dec
-    if not numero or numero == OWN:
+    # 08/12/2026: as provas de entrega (msg_id "prova-...") podem usar o numero da propria loja (conversa "voce"),
+    # o unico numero verdadeiro de teste que nao e de uma pessoa; as mensagens reais desse numero continuam ignoradas.
+    so_provas = bool(evento.get("msg_ids")) and all(str(m or "").startswith("prova") for m in evento.get("msg_ids"))
+    if not numero or (numero == OWN and not so_provas):
         dec.update(acao="ignorar", motivo="sem numero ou e a propria loja")
         return dec
 
@@ -835,13 +844,37 @@ def atender(evento, registar=None, modo_prova=False, emitir=None):
         f["nome"], f["nome_fonte"] = evento["nome_guardado"][:80], "contacto_guardado"
     f["ultima_msg_em"] = fichas.agora()
 
+    # 08/12/2026 (chamada-4): o aviso de chamada perdida nao e "mensagem que nao consegui abrir". Responde-se uma vez
+    # com o texto fixo do Danilo, no maximo uma vez por pessoa a cada 30 min. Se vier texto/audio junto, segue normal.
+    if evento.get("chamada_perdida") and not any((t or "").strip() for t in (evento.get("textos") or [])) \
+            and not evento.get("audios") and not evento.get("imagens"):
+        if fichas.pausado(f):
+            fichas.guardar(f)
+            dec.update(acao="silencio-pausado", motivo="chamada perdida; bot pausado neste contacto")
+            return dec
+        ultima = max(_CHAMADA_PERDIDA_EM.get(numero, 0), float(f.get("chamada_perdida_resp_em") or 0))
+        if time.time() - ultima < CHAMADA_PERDIDA_INTERVALO_S:
+            dec.update(acao="silencio", motivo="chamada perdida: ja respondida ha menos de 30 min")
+            return dec
+        _CHAMADA_PERDIDA_EM[numero] = time.time()
+        f["chamada_perdida_resp_em"] = time.time()
+        fichas.guardar(f)
+        dec.update(acao="responder", textos=[CHAMADA_PERDIDA_TEXTO], motivo="chamada perdida", caminho="chamada-perdida",
+                   segundos=round(time.time() - t0, 2))
+        return dec
+
     # 2. audio e imagem -> texto
     textos = [t for t in (evento.get("textos") or []) if (t or "").strip()]
     from . import transcricao
     for a in evento.get("audios") or []:
         txt, motor, erros = transcricao.transcrever(a)
         dec["transcricoes"].append({"ficheiro": a, "texto": txt, "motor": motor, "erros": erros})
-        textos.append(("[áudio transcrito] " + txt) if txt else "[áudio que não consegui ouvir]")
+        if motor == transcricao.SEM_FALA:
+            # adendo 2 (08/12): nota so com ruido -- antes o whisper inventava "E ai" e o robo respondia a isso
+            textos.append("[a pessoa mandou uma nota de voz sem fala que se perceba (só ruído): pede-lhe com naturalidade "
+                          "para repetir mais perto do telemóvel ou escrever]")
+        else:
+            textos.append(("[áudio transcrito] " + txt) if txt else "[áudio que não consegui ouvir]")
     for im in evento.get("imagens") or []:
         desc, erro = transcricao.ver_imagem(im, "papel=%s nome=%s" % (f.get("papel"), f.get("nome")))
         dec["descricoes"].append({"ficheiro": im, "descricao": desc, "erro": erro})
@@ -870,7 +903,9 @@ def atender(evento, registar=None, modo_prova=False, emitir=None):
     # CEREBRO_VOZ=0. A 08/12 o caminho rapido respondeu a Rita "Entregamos de farmacia na Guarda.".
     if os.environ.get("CEREBRO_VOZ", "1") != "0":
         from . import voz_cerebro
-        r = voz_cerebro.responder(numero, msg, evento.get("nome_guardado"), teste=modo_prova, registar=registar)
+        # 08/12: provas pelo /evento (msg_id "prova-...") tambem vao como teste -- sem isso o cartao da equipa saia URGENTE
+        prova = modo_prova or any(str(m or "").startswith("prova") for m in (evento.get("msg_ids") or []))
+        r = voz_cerebro.responder(numero, msg, evento.get("nome_guardado"), teste=prova, registar=registar)
         fio.anotar_troca(f, "entrada", msg)
         if r is None:
             # A Edge nao respondeu: a pessoa sabe que foi lida e a equipa sabe na hora.
@@ -1172,7 +1207,13 @@ def registar_mensagens(evento, dec, enviada=False, porta="pc-extensao", ids_said
     ids_saida = ids_saida or []
     for i, t in enumerate(evento.get("textos") or []):
         linhas.append({"msg_id": ids[i] if i < len(ids) else None, "numero": numero, "direcao": "entrada", "porta": porta,
-                       "tipo": "texto", "texto": (t or "")[:2000], "ts_whatsapp": evento.get("ts")})
+                       # adendo 2: as marcas do servidor ("[a pessoa mandou uma nota de voz..." / "[mensagem sem texto...")
+                       "tipo": ("audio" if (t or "").startswith("[a pessoa mandou uma nota de voz")
+                                else "desconhecido" if (t or "").startswith("[mensagem sem texto") else "texto"),
+                       "texto": (t or "")[:2000], "ts_whatsapp": evento.get("ts")})
+    if evento.get("chamada_perdida"):
+        linhas.append({"msg_id": evento.get("msg_id_chamada"), "numero": numero, "direcao": "entrada", "porta": porta,
+                       "tipo": "chamada_perdida", "texto": "[chamada de WhatsApp perdida]", "ts_whatsapp": evento.get("ts")})
     for tr in dec.get("transcricoes") or []:
         linhas.append({"numero": numero, "direcao": "entrada", "porta": porta, "tipo": "audio", "transcricao": tr.get("texto"),
                        "modelo": tr.get("motor"), "media_url": tr.get("ficheiro")})

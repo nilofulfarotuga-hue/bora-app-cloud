@@ -12,3 +12,13 @@ if (-not $temChrome) {
   Start-Process -FilePath $exe -ArgumentList @('--profile-directory=Default','--no-first-run','https://web.whatsapp.com')
   Add-Content $log ("{0} chrome estava fechado -> aberto no WhatsApp Web" -f (Get-Date -Format s))
 }
+# 08/12/2026: o Chrome pode estar aberto com o separador do WhatsApp descartado (14:41-14:48 ficou 7 min calado).
+# O servidor (porta 8790) mede ha quanto tempo a extensao nao vem buscar a fila e avisa no Telegram; aqui fica no log.
+try {
+  $s = Invoke-RestMethod 'http://127.0.0.1:8790/saude' -TimeoutSec 5
+  if ($s.extensao_calada_s -ge 180) {
+    Add-Content $log ("{0} extensao calada ha {1} s (o servidor avisa no Telegram)" -f (Get-Date -Format s), $s.extensao_calada_s)
+  }
+} catch {
+  Add-Content $log ("{0} servidor do WhatsApp (8790) sem resposta" -f (Get-Date -Format s))
+}

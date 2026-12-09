@@ -1310,6 +1310,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Apply',
   'Apple Sign-In — em configuração.':
       'Apple Sign-In — being set up.',
+  'Aprende a falar inglês, espanhol, francês e mais, só com a voz.':
+      'Learn to speak English, Spanish, French and more, just with your voice.',
   'Apresentação (opcional)':
       'About you (optional)',
   'Apresente este código no balcão':
@@ -1358,6 +1360,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Card and MB WAY tips go into your weekly settlement. Tips given afterwards have the payment fee taken off.',
   'As denúncias estão desligadas de momento.':
       'Reporting is switched off at the moment.',
+  'As ferramentas voltam em breve.':
+      'The tools will be back soon.',
   'As fotos «antes» tiram-se antes de começar.':
       '"Before" photos are taken before starting.',
   'As fotos «depois» tiram-se com a limpeza em curso.':
@@ -2432,6 +2436,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Orders that count: delivered and paid in the last {0} days, with at least {1} in products. The order where you use a reward does not count.',
   'Contas com a Bora':
       'Accounts with Bora',
+  'Contas, prazos e papéis da casa sempre em dia.':
+      'Bills, deadlines and household paperwork always up to date.',
   'Conteúdo sexual ou impróprio':
       'Sexual or inappropriate content',
   'Continuamos a procurar estafeta…':
@@ -3188,6 +3194,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Sign in to your account to see it.',
   'Entra na Bora com a tua digital ou rosto':
       'Sign in to Bora with your fingerprint or face',
+  'Entra na tua conta Bora para usar os minutos grátis de cada dia.':
+      'Sign in to your Bora account to use the free minutes each day.',
   'Entra na tua conta para denunciar uma avaliação.':
       'Sign in to your account to report a review.',
   'Entra na tua conta para escolher o prémio.':
@@ -3230,6 +3238,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Join the group',
   'Entrar no painel na mesma':
       'Go to the dashboard anyway',
+  'Entrar noutro aparelho':
+      'Sign in on another device',
   'Entrar num pedido em grupo':
       'Join a group order',
   'Entrar ou criar conta':
@@ -4320,6 +4330,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Facebook',
   'Fala comigo':
       'Talk to me',
+  'Fala na tua língua e o telemóvel traduz em voz alta para a outra pessoa.':
+      'Speak in your language and the phone translates out loud for the other person.',
   'Falar com Bora IA':
       'Talk to Bora AI',
   'Falar com humano':
@@ -4568,6 +4580,10 @@ const Map<String, String> kStringsEn = <String, String>{
       'Done. The customer has been notified and gets the difference.',
   'Feito. O cliente foi avisado.':
       'Done. The customer has been notified.',
+  'Ferramentas':
+      'Tools',
+  'Ferramentas do dia a dia, grátis com a tua conta Bora.':
+      'Everyday tools, free with your Bora account.',
   'Festas':
       'Parties',
   'Fiambre':
@@ -5830,12 +5846,16 @@ const Map<String, String> kStringsEn = <String, String>{
       'My Lists',
   'Minhas Reservas':
       'My Bookings',
+  'Minutos grátis de hoje acabaram':
+      'Free minutes for today are used up',
   'Modo ocupado':
       'Busy mode',
   'Modo ocupado desligado. Os clientes voltam a ver o tempo normal.':
       'Busy mode off. Customers see the normal time again.',
   'Modo ocupado: +{0} min{1}. Desliga-se sozinho.':
       'Busy mode: +{0} min{1}. It turns off on its own.',
+  'Modo poupança sempre grátis':
+      'Saver mode always free',
   'Moeda da Guarda':
       'Guarda Coin',
   'Montagem de móveis, pequenas reparações, jardim e mais — feitos por profissionais da tua zona. Estamos quase a abrir.':
@@ -6096,6 +6116,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Live',
   'No carrinho do {0}':
       'In your {0} cart',
+  'No computador ou noutro telemóvel, abre a Professora ou o Tradutor, toca em "Tenho um código" e escreve:':
+      'On the computer or another phone, open the Teacher or the Translator, tap "I have a code" and type:',
   'No ecrã de pedir motorista tens "Marcar para depois".':
       'On the request-a-driver screen you have "Book for later".',
   'No ecrã inicial, escolhe a categoria (Restaurantes, Supermercados, etc.), seleciona a loja, adiciona produtos ao carrinho e carrega em "Finalizar Pedido". Escolhe o método de pagamento e confirma.':
@@ -6474,6 +6496,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Couldn\'t open {0}',
   'Não foi possível abrir {0}. Copiámos o link: cola-o onde quiseres.':
       'Couldn\'t open {0}. We copied the link: paste it wherever you like.',
+  'Não foi possível abrir. Verifica a internet e tenta de novo.':
+      'Could not open. Check your internet and try again.',
   'Não foi possível abrir. Verifica a ligação e tenta de novo.':
       'Couldn\'t open. Check your connection and try again.',
   'Não foi possível aceitar este pedido.':
@@ -6592,6 +6616,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Couldn\'t convert the tokens. Try again.',
   'Não foi possível criar a reserva. Tenta de novo.':
       'The booking could not be created. Try again.',
+  'Não foi possível criar o código. Tenta de novo.':
+      'Could not create the code. Try again.',
   'Não foi possível criar o ficheiro.':
       'Could not create the file.',
   'Não foi possível criar o link da viagem. Tenta de novo.':
@@ -8794,6 +8820,10 @@ const Map<String, String> kStringsEn = <String, String>{
       'Best-selling products',
   'Produtos, preços e esgotados':
       'Products, prices and sold-out items',
+  'Professora Bora':
+      'Bora Teacher',
+  'Professora de línguas, tradutor de voz e Em Dia. Grátis com a tua conta.':
+      'Language teacher, voice translator and Em Dia. Free with your account.',
   'Profissionais de limpeza verificadas, preço fechado à cabeça e pagamento só depois de confirmares o serviço.':
       'Verified cleaning professionals, a fixed price up front and payment only after you confirm the service.',
   'Profissional':
@@ -10414,6 +10444,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'This week\'s jobs',
   'Trabalhos, um a um':
       'Jobs, one by one',
+  'Tradutor Bora':
+      'Bora Translator',
   'Transferido para humano.':
       'Transferred to a human.',
   'Transferências automáticas (Stripe) desligadas — os pagamentos saem por MB Way / transferência, marcados pela Bora.':
@@ -10794,6 +10826,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Valid until {0}',
   'Válido durante':
       'Valid for',
+  'Válido durante 10 minutos, uma só vez.':
+      'Valid for 10 minutes, one time only.',
   'Válido mais {0}h{1}':
       'Valid for another {0}h{1}',
   'Válido por {0} meses a contar da compra. O valor entra na Carteira Bora de quem o receber e serve para pagar pedidos na Bora. Não dá para levantar em dinheiro nem para passar a outra conta.':
@@ -11250,6 +11284,8 @@ const Map<String, String> kStringsEn = <String, String>{
       '{0} months',
   '{0} min':
       '{0} min',
+  '{0} min grátis hoje':
+      '{0} free min today',
   '{0} minutos':
       '{0} minutes',
   '{0} móveis':
@@ -11604,41 +11640,4 @@ const Map<String, String> kStringsEn = <String, String>{
       '🛍️ Plastic bag — {0}× €{1}',
   '🛍️ Saco plástico — {0}× €{1}':
       '🛍️ Plastic bag — {0}× €{1}',
-  // Ferramentas (08/12/2026, ferramentas-bora)
-  'Ferramentas':
-      'Tools',
-  'Ferramentas do dia a dia, grátis com a tua conta Bora.':
-      'Everyday tools, free with your Bora account.',
-  'As ferramentas voltam em breve.':
-      'The tools will be back soon.',
-  'Professora Bora':
-      'Bora Teacher',
-  'Aprende a falar inglês, espanhol, francês e mais, só com a voz.':
-      'Learn to speak English, Spanish, French and more, just with your voice.',
-  'Tradutor Bora':
-      'Bora Translator',
-  'Fala na tua língua e o telemóvel traduz em voz alta para a outra pessoa.':
-      'Speak in your language and the phone translates out loud for the other person.',
-  'Modo poupança sempre grátis':
-      'Saver mode always free',
-  'Contas, prazos e papéis da casa sempre em dia.':
-      'Bills, deadlines and household paperwork always up to date.',
-  'Entrar noutro aparelho':
-      'Sign in on another device',
-  'Entra na tua conta Bora para usar os minutos grátis de cada dia.':
-      'Sign in to your Bora account to use the free minutes each day.',
-  'Não foi possível abrir. Verifica a internet e tenta de novo.':
-      'Could not open. Check your internet and try again.',
-  '{0} min grátis hoje':
-      '{0} free min today',
-  'Minutos grátis de hoje acabaram':
-      'Free minutes for today are used up',
-  'Não foi possível criar o código. Tenta de novo.':
-      'Could not create the code. Try again.',
-  'No computador ou noutro telemóvel, abre a Professora ou o Tradutor, toca em "Tenho um código" e escreve:':
-      'On the computer or another phone, open the Teacher or the Translator, tap "I have a code" and type:',
-  'Válido durante 10 minutos, uma só vez.':
-      'Valid for 10 minutes, one time only.',
-  'Professora de línguas, tradutor de voz e Em Dia. Grátis com a tua conta.':
-      'Language teacher, voice translator and Em Dia. Free with your account.',
 };

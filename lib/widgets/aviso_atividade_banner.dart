@@ -18,6 +18,8 @@ import 'package:flutter/material.dart';
 import '../config/app_colors.dart';
 import '../screens/shared/comprovativo_atividade_screen.dart';
 import '../services/atividade_service.dart';
+import '../services/regras_atividade_service.dart' show MinhasRegras;
+import 'regras_atividade_cartao.dart' show RegrasAtividadeAviso;
 
 /// Título do aviso (função pura, testada).
 String tituloDoAvisoAtividade(AtividadeEstado e) =>
@@ -49,6 +51,7 @@ class AvisoAtividadeBanner extends StatefulWidget {
     this.emCandidatura = false,
     this.compacto = false,
     this.dispensavel = false,
+    this.carregarRegras,
   });
 
   /// Margem à volta do cartão (cada ecrã tem o seu espaçamento).
@@ -68,6 +71,9 @@ class AvisoAtividadeBanner extends StatefulWidget {
 
   /// Injeção para os testes (por defeito, abre [ComprovativoAtividadeScreen]).
   final Future<void> Function(BuildContext context)? abrir;
+
+  /// Injeção para os testes da linha "O que falta na tua conta" (por defeito, o servidor).
+  final Future<MinhasRegras?> Function()? carregarRegras;
 
   /// Escondido nesta sessão pelo "×" (memória, não disco: volta na próxima
   /// abertura da app).
@@ -117,6 +123,19 @@ class _AvisoAtividadeBannerState extends State<AvisoAtividadeBanner> {
 
   @override
   Widget build(BuildContext context) {
+    // 08/12/2026 (cae-cadastro): por baixo, a linha "O que falta na tua conta" (código certo,
+    // seguro, direito a trabalhar, carta, mochila) — aparece em todos os ecrãs que já têm este aviso.
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _cartao(context),
+        RegrasAtividadeAviso(margem: widget.margem, carregar: widget.carregarRegras),
+      ],
+    );
+  }
+
+  Widget _cartao(BuildContext context) {
     final e = _estado;
     if (e == null || !e.mostrarAviso) return const SizedBox.shrink();
     if (widget.dispensavel && AvisoAtividadeBanner.dispensadoNestaSessao) {

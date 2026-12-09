@@ -510,6 +510,23 @@ a home nunca fica vazia.
 > e a lupa só filtrava restaurantes pelo nome — "leite" ou "pizzza" não achavam nada. No
 > mesmo dia, a faixa de boas-vindas nasceu a dizer 10 € quando a oferta é 5 € em tokens.
 
+### 1.29 O código de atividade e o seguro definidos antes de abrir
+
+Categoria ou papel novo só abre com as linhas na tabela activity_codes_allowed e o seguro definido.
+
+Isto quer dizer: os códigos CAE certos, aceites e antigos do papel (e, na Casa, de cada ofício)
+estão em `activity_codes_allowed`; o papel entra em `_atividade_papeis_regra` (para o robô e o
+painel saberem que regra lhe aplicar); e fica decidido em `prestador_regras_definicoes.papeis_seguro_at`
+se se pede o seguro de acidentes de trabalho (obrigatório por lei para todo o trabalhador
+independente, DL 159/99 e Lei 98/2009). Sem isto o robô dos documentos não sabe se o comprovativo
+serve, e a pessoa é aprovada sem o código certo. Loja parceira de tipo novo: as linhas `parceiro`
+com o tipo de loja em `oficio` (compatível, nunca recusa sozinho — é o Danilo quem fecha parcerias).
+
+> **Cicatriz (08/12/2026, Danilo):** o robô só dizia se o ficheiro era o comprovativo das Finanças
+> e não lia os códigos; a tabela da limpeza tinha o 81290, que já não existe na CAE-Rev.4; e havia
+> estafetas aprovados só com o CIRS 1519, que a AT diz ser residual. "Sem o CAE certo, ninguém é
+> aprovado." Missão cae-cadastro-2026-12-08.
+
 
 ## 2. ONDE CADA COISA VIVE — A REGRA DOS GÉMEOS
 

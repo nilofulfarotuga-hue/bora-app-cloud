@@ -64,18 +64,13 @@ import '../stores/order_store.dart';
 import '../stores/session_store.dart';
 import '../widgets/chat_bubble_button.dart';
 import 'chat_screen.dart';
-import '../widgets/ganho_de_hoje_card.dart';
 import '../widgets/oferta_resumo_estafeta.dart';
 import '../widgets/entrega_marcada_estafeta.dart';
 import 'driver/ajuda_estafeta_screen.dart' show BotaoAjudaEstafeta;
-import 'driver/mapa_procura_estafeta_screen.dart' show BotaoMapaProcuraEstafeta;
-import 'driver/caminho_casa_screen.dart' show BotaoCaminhoCasa;
-import 'driver/pedidos_a_espera_screen.dart' show BotaoPedidosAEspera;
-import 'driver/agenda_estafeta_screen.dart' show BotaoAgendaEstafeta;
 import '../widgets/trocar_de_papel.dart';
 import '../widgets/driver_fiscal_card.dart';
 import '../widgets/estafeta_documentos_em_falta.dart';
-import '../widgets/driver/metas_semana_barra.dart';
+import '../widgets/driver/topo_estafeta.dart';
 import '../services/role_switch_helper.dart';
 import '../services/tvde_visibilidade.dart';
 import 'driver_map_screen.dart';
@@ -99,6 +94,7 @@ class DriverHomeScreen extends StatefulWidget {
     super.key,
     this.dentroDaBarra = false,
     this.aoAbrirGanhos,
+    this.aoAbrirPedidos,
   });
 
   /// Bloco F (10/11/2026): `true` quando é o separador "Início" do
@@ -109,6 +105,10 @@ class DriverHomeScreen extends StatefulWidget {
   /// app-15-11: dentro da barra, o toque em "Ganhos de hoje" salta para o
   /// separador Ganhos em vez de abrir outro ecrã de Ganhos por cima.
   final VoidCallback? aoAbrirGanhos;
+
+  /// topo-estafeta-uber (08/12/2026): "Última entrega" → "VER ATIVIDADE"
+  /// salta para o separador Pedidos (histórico).
+  final VoidCallback? aoAbrirPedidos;
 
   @override
   State<DriverHomeScreen> createState() => _DriverHomeScreenState();
@@ -1552,62 +1552,6 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
             ),
           ),
 
-          // ── Ganhos de hoje ────────────────────────────────────────────
-          // O mesmo cartão, com o mesmo número, dos outros ecrãs de casa
-          // (TVDE, limpeza, lavagem). Total do dia de tudo o que ele faz.
-          Positioned(
-            left: 16,
-            right: 16,
-            top: MediaQuery.of(context).padding.top + 60,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // Missão m2 (08/11/2026): "Falta: NIF, IBAN e dívida 1,47 €".
-                // Só aqui, no mapa sem ofertas nem pedidos. Toque abre
-                // "A minha conta".
-                const BarraFaltaConta(margem: EdgeInsets.only(bottom: 8)),
-                Material(
-                  color: context.tema.superficie,
-                  elevation: 2,
-                  borderRadius: BorderRadius.circular(context.tema.raioMd),
-                  clipBehavior: Clip.antiAlias,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      GanhoDeHojeCard(
-                        recarregarQuando: orderStore,
-                        aoTocar: widget.aoAbrirGanhos,
-                      ),
-                      // Mapa simples de procura (adendo 4 · item 10, 29/10/2026):
-                      // só leitura; some com o interruptor desligado.
-                      const BotaoMapaProcuraEstafeta(),
-                      // nota-90 B25 (06/12/2026): "A caminho de casa" — o estafeta
-                      // marca o destino e recebe primeiro os pedidos nesse
-                      // sentido. Some com feature_caminho_casa desligado.
-                      const BotaoCaminhoCasa(),
-                      // nota-90 B26 (06/12/2026): pedidos perto à procura de
-                      // estafeta e "Fico com este" (servidor com trinco). Some
-                      // com feature_pedidos_a_espera desligado. Depois de ficar,
-                      // recarrega os pedidos para o novo aparecer já.
-                      BotaoPedidosAEspera(
-                        aoFicar: (_) => orderStore.loadOrders(force: true),
-                      ),
-                      // nota-90 B27 (06/12/2026): agendar quando vai estar
-                      // online e ver as melhores horas e zonas. Some com
-                      // feature_agenda_estafeta desligado.
-                      const BotaoAgendaEstafeta(),
-                    ],
-                  ),
-                ),
-                // nota-90 B31 (06/12/2026): metas da semana (15 entregas =
-                // 5 €, 30 = mais 7 €), pago no acerto. Some com
-                // feature_metas_semana desligado; relê a cada entrega.
-                MetasSemanaBarra(recarregarQuando: orderStore),
-              ],
-            ),
-          ),
-
           // ── Centrar o mapa (missão m2 · bloco 4) ──────────────────────
           Positioned(
             right: 16,
@@ -1702,6 +1646,29 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
               ),
             ),
               ],
+            ),
+          ),
+
+          // ── Topo: ganho de hoje, metas e atalhos ─────────────────────
+          // topo-estafeta-uber (08/12/2026, pedido do Danilo com fotos da
+          // Uber Driver): o cartão que tapava 2/3 do mapa passou a uma
+          // pastilha "€0,00 ▾" + a tira fina das metas; tocando, abre o
+          // cartão com Hoje / Metas / Última entrega e os 4 atalhos
+          // (cada um com o seu interruptor). Fica por ÚLTIMO na pilha para,
+          // aberto, o fundo escuro tapar o resto e fechar ao toque.
+          // "Falta: NIF, IBAN…" (missão m2) vive lá dentro, por baixo da tira.
+          Positioned.fill(
+            child: TopoEstafeta(
+              recarregarQuando: orderStore,
+              aoAbrirGanhos: widget.aoAbrirGanhos,
+              aoAbrirPedidos: widget.aoAbrirPedidos,
+              aoFicarComPedido: (_) => orderStore.loadOrders(force: true),
+              // Missão m2 (08/11/2026): "Falta: NIF, IBAN e dívida" só aqui,
+              // no mapa sem ofertas; toque abre "A minha conta".
+              faltaConta:
+                  const BarraFaltaConta(margem: EdgeInsets.only(top: 6)),
+              // O chip dos tokens (à direita, na mesma linha) não é tapado.
+              reservaDireita: 132,
             ),
           ),
         ],

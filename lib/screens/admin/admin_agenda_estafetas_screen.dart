@@ -192,7 +192,8 @@ class _AdminAgendaEstafetasScreenState extends State<AdminAgendaEstafetasScreen>
     final maxProc = porHora.fold<num>(1, (a, x) => (x['procura_media'] is num && x['procura_media'] > a) ? x['procura_media'] as num : a);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Agenda dos estafetas'),
+        // topo-estafeta-uber (08/12/2026): no app é "Melhores horas".
+        title: const Text('Agenda dos estafetas · Melhores horas'),
         actions: [
           IconButton(
               key: const Key('admin_agenda_exportar'),
@@ -216,6 +217,8 @@ class _AdminAgendaEstafetasScreenState extends State<AdminAgendaEstafetasScreen>
                         child: const Padding(
                           padding: EdgeInsets.all(12),
                           child: Text(
+                            'No app o atalho se chama "Melhores horas" (separadores "Melhores horas" e "O meu '
+                            'horário"; antes "Agendar e melhores horas"). '
                             'Na app, o entregador marca quando vai estar online ("amanhã das 12 às 15") e vê as '
                             'melhores horas e zonas pelo histórico. É só intenção: não liga ninguém sozinho nem '
                             'muda o despacho, os preços ou os ganhos. Aqui você vê a cobertura de cada hora ao '
@@ -226,7 +229,7 @@ class _AdminAgendaEstafetasScreenState extends State<AdminAgendaEstafetasScreen>
                       ),
                       SwitchListTile(
                         key: const Key('admin_agenda_interruptor'),
-                        title: const Text('Agendar e melhores horas ligado'),
+                        title: const Text('Melhores horas ligado'),
                         subtitle: const Text(
                             'Interruptor feature_agenda_estafeta. Desligado = o atalho some da app do entregador e o servidor recusa marcações novas (desmarcar continua possível).'),
                         value: ligado,

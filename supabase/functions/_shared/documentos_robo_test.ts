@@ -3,6 +3,8 @@
 // os nomes e NIFs aqui são inventados.
 import {
   decidir,
+  lerCodigos,
+  lerLeitura,
   detetarMime,
   type EntradaDecisao,
   lerResposta,
@@ -26,6 +28,16 @@ const leitura = (o: Partial<Leitura>): Leitura => ({
   validade: null,
   cara_nitida: null,
   confianca: 0.97,
+  codigos_atividade: [],
+  data_documento: null,
+  data_inicio: null,
+  cessada: null,
+  morada_pt: null,
+  categorias_carta: [],
+  pais_documento: null,
+  seguro_ramo_at: null,
+  mochila_aberta: null,
+  documento_visivel: null,
   ...o,
 });
 
@@ -139,4 +151,72 @@ Deno.test('o pedido ao modelo proíbe biometria e injeção', () => {
   const p = promptDoDocumento('selfie');
   afirmar(p.includes('NÃO compares rostos'), 'sem biometria');
   afirmar(p.includes('ignora-o por completo'), 'sem injeção');
+});
+
+// ── 08/12/2026 (missão cae-cadastro): códigos de atividade e documentos novos ──
+Deno.test('códigos lidos: só algarismos, 4 = CIRS, 5 = CAE, sem repetidos', () => {
+  const c = lerCodigos([
+    { codigo: 'CAE 53202', principal: true }, { codigo: '1519' }, '53202', { codigo: 'abc' }, 81210,
+  ]);
+  afirmar(c.length === 3, `esperava 3 códigos, veio ${c.length}`);
+  afirmar(c[0].codigo === '53202' && c[0].tipo === 'cae' && c[0].principal, 'principal 53202');
+  afirmar(c[1].codigo === '1519' && c[1].tipo === 'cirs', '1519 é CIRS');
+  afirmar(c[2].codigo === '81210', '81210 em número também serve');
+  afirmar(lerCodigos(null).length === 0, 'lixo dá lista vazia');
+});
+
+Deno.test('leitura nova: datas, cessada, carta e país limpos', () => {
+  const l = lerLeitura({
+    tipo_detectado: 'comprovativo_atividade_AT', legivel: true, confianca: 0.9,
+    codigos_atividade: [{ codigo: '53202', principal: true }], data_documento: '2026-03-01', data_inicio: 'ontem',
+    cessada: false, morada_pt: true, categorias_carta: ['a1', 'B', 'XYZ'], pais_documento: 'br',
+  });
+  afirmar(l !== null, 'leitura válida');
+  afirmar(l!.data_documento === '2026-03-01' && l!.data_inicio === null, 'datas');
+  afirmar(l!.cessada === false && l!.morada_pt === true, 'cessada/morada');
+  afirmar(l!.categorias_carta.join(',') === 'A1,B', 'categorias filtradas');
+  afirmar(l!.pais_documento === 'BR', 'país em maiúsculas');
+});
+
+Deno.test('certidão permanente serve como comprovativo de atividade', () => {
+  const v = decidir(entrada({ leitura: leitura({ tipo_detectado: 'certidao_permanente' }) }));
+  afirmar(v.decisao === 'ok', `certidão: ${v.decisao}`);
+});
+
+Deno.test('mochila fechada ou sem documento à vista = errado', () => {
+  const v = decidir(entrada({
+    esperado: 'mochila_termica',
+    leitura: leitura({ tipo_detectado: 'mochila_termica', mochila_aberta: false, documento_visivel: true }),
+  }));
+  afirmar(v.decisao === 'errado' && v.motivo_pt.includes('isolamento'), `mochila: ${v.decisao}`);
+  const ok = decidir(entrada({
+    esperado: 'mochila_termica',
+    leitura: leitura({ tipo_detectado: 'mochila_termica', mochila_aberta: true, documento_visivel: true }),
+  }));
+  afirmar(ok.decisao === 'ok', `mochila boa: ${ok.decisao}`);
+});
+
+Deno.test('seguro de outro ramo = errado; de acidentes de trabalho fora de prazo = errado', () => {
+  const ramo = decidir(entrada({
+    esperado: 'seguro_acidentes_trabalho',
+    leitura: leitura({ tipo_detectado: 'seguro_acidentes_trabalho', seguro_ramo_at: false }),
+  }));
+  afirmar(ramo.decisao === 'errado', `ramo: ${ramo.decisao}`);
+  const fora = decidir(entrada({
+    esperado: 'seguro_acidentes_trabalho',
+    leitura: leitura({ tipo_detectado: 'seguro_acidentes_trabalho', seguro_ramo_at: true, validade: '2020-01-01' }),
+  }));
+  afirmar(fora.decisao === 'errado', `validade: ${fora.decisao}`);
+});
+
+Deno.test('direito a trabalhar: passaporte sozinho fica para análise', () => {
+  const v = decidir(entrada({
+    esperado: 'direito_trabalhar', leitura: leitura({ tipo_detectado: 'passaporte' }),
+  }));
+  afirmar(v.decisao === 'duvida', `passaporte: ${v.decisao}`);
+});
+
+Deno.test('o pedido ao modelo pede os códigos sem os inventar', () => {
+  const p = promptDoDocumento('comprovativo_atividade_AT');
+  afirmar(p.includes('codigos_atividade') && p.includes('não inventes'), 'prompt dos códigos');
 });

@@ -215,7 +215,12 @@ void main() {
       expect(home, contains('if (!widget.dentroDaBarra)\n                  Container('));
       expect(home, contains('if (!widget.dentroDaBarra)\n            Card('));
       expect(home, contains('if (!widget.dentroDaBarra &&\n'));
-      expect(home, contains('aoTocar: widget.aoAbrirGanhos'));
+      // topo-estafeta-uber (08/12/2026): o ganho de hoje passou do cartão
+      // GanhoDeHojeCard para o topo novo (TopoEstafeta). O toque continua a
+      // saltar para o separador Ganhos, sem empilhar outro ecrã de Ganhos.
+      expect(home, contains('aoAbrirGanhos: widget.aoAbrirGanhos'));
+      final topo = _ler('lib/widgets/driver/topo_estafeta.dart');
+      expect(topo, contains('_irPara(widget.aoAbrirGanhos'));
     });
 
     test('sem rótulos técnicos nem duas palavras para recusar', () {

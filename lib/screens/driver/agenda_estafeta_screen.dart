@@ -5,6 +5,7 @@ import '../../l10n/tr.dart';
 import '../../services/agenda_estafeta_service.dart';
 import '../../services/interruptores_app.dart';
 import '../../widgets/bora/bora_screen_app_bar.dart';
+import '../../widgets/driver/atalho_estafeta_tile.dart';
 import 'mapa_procura_estafeta_screen.dart';
 
 /// Nomes dos dias da semana (1 = segunda … 7 = domingo), em PT-PT; passam por
@@ -49,9 +50,9 @@ String rotuloDia(DateTime dia, DateTime hoje) {
 
 String _euros(double v) => '${v.toStringAsFixed(2).replaceAll('.', ',')} €';
 
-/// nota-90 B27 (06/12/2026) — Agendar e melhores horas.
+/// nota-90 B27 (06/12/2026) — Melhores horas (era "Agendar e melhores horas").
 ///
-/// Separador "Agendar": o estafeta marca quando vai estar online ("amanhã das
+/// Separador "O meu horário" (era "Agendar"): o estafeta marca quando vai estar online ("amanhã das
 /// 12 às 15"); o admin vê a cobertura do dia seguinte. É só intenção: não o
 /// liga sozinho nem mexe nas ofertas.
 /// Separador "Melhores horas": pedidos e ganho médio por hora para cada dia
@@ -62,7 +63,7 @@ class AgendaEstafetaScreen extends StatefulWidget {
 
   final AgendaEstafetaService? service;
 
-  /// 0 = Agendar, 1 = Melhores horas.
+  /// 0 = Melhores horas, 1 = O meu horário (marcar).
   final int separadorInicial;
 
   @override
@@ -175,16 +176,19 @@ class _AgendaEstafetaScreenState extends State<AgendaEstafetaScreen> {
       initialIndex: widget.separadorInicial,
       child: Scaffold(
         backgroundColor: context.tema.fundo,
+        // topo-estafeta-uber (08/12/2026): era "Agendar e melhores horas", com
+        // "Agendar" primeiro. O Danilo achou confuso: abre-se agora no que o
+        // estafeta procura (as melhores horas) e marcar fica em "O meu horário".
         appBar: BoraScreenAppBar(
-          title: 'Agendar e melhores horas'.tr,
+          title: 'Melhores horas'.tr,
           bottom: TabBar(
             labelColor: context.tema.sobreBarraTopo,
             unselectedLabelColor: context.tema.sobreBarraTopo.withValues(alpha: 0.75),
             indicatorColor: context.tema.sobreBarraTopo,
             labelStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
             tabs: [
-              Tab(key: const Key('agenda_tab_agendar'), text: 'Agendar'.tr),
               Tab(key: const Key('agenda_tab_melhores'), text: 'Melhores horas'.tr),
+              Tab(key: const Key('agenda_tab_agendar'), text: 'O meu horário'.tr),
             ],
           ),
         ),
@@ -194,7 +198,23 @@ class _AgendaEstafetaScreenState extends State<AgendaEstafetaScreen> {
                 ? const Center(child: CircularProgressIndicator())
                 : !_agenda!.ligado
                     ? _Mensagem('O agendamento está desligado neste momento.'.tr)
-                    : TabBarView(children: [_separadorAgendar(), _separadorMelhores()]),
+                    : Column(
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                            child: ComoFuncionaEstafeta(
+                              key: const Key('agenda_como_funciona'),
+                              texto:
+                                  'Vê a que horas e em que zonas há mais pedidos em cada dia da semana. Se quiseres, marca quando vais estar online: ajuda a Bora a ter estafetas que cheguem. Não te liga sozinho.'
+                                      .tr,
+                            ),
+                          ),
+                          Expanded(
+                            child: TabBarView(
+                                children: [_separadorMelhores(), _separadorAgendar()]),
+                          ),
+                        ],
+                      ),
       ),
     );
   }
@@ -495,10 +515,13 @@ class _Mensagem extends StatelessWidget {
       );
 }
 
-/// Atalho no cartão do topo do ecrã do estafeta, por baixo de "Onde há mais
-/// pedidos". Some com `feature_agenda_estafeta` desligado.
+/// Atalho na grelha do topo do ecrã do estafeta. Some com
+/// `feature_agenda_estafeta` desligado.
 class BotaoAgendaEstafeta extends StatefulWidget {
-  const BotaoAgendaEstafeta({super.key});
+  const BotaoAgendaEstafeta({super.key, this.largura});
+
+  /// Largura do ladrilho na grelha (null = largura toda).
+  final double? largura;
 
   @override
   State<BotaoAgendaEstafeta> createState() => _BotaoAgendaEstafetaState();
@@ -518,24 +541,15 @@ class _BotaoAgendaEstafetaState extends State<BotaoAgendaEstafeta> {
   @override
   Widget build(BuildContext context) {
     if (!_ligado) return const SizedBox.shrink();
-    return InkWell(
+    // topo-estafeta-uber (08/12/2026): era "Agendar e melhores horas".
+    return AtalhoEstafetaTile(
       key: const Key('btn_agenda_estafeta'),
-      onTap: () => Navigator.of(context)
+      largura: widget.largura,
+      icone: Icons.event_note_outlined,
+      titulo: 'Melhores horas'.tr,
+      descricao: 'Quando há mais pedidos e marcar o teu horário'.tr,
+      aoTocar: () => Navigator.of(context)
           .push(MaterialPageRoute<void>(builder: (_) => const AgendaEstafetaScreen())),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        child: Row(
-          children: [
-            Icon(Icons.event_note_outlined, color: context.tema.marcaTexto, size: 22),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text('Agendar e melhores horas'.tr,
-                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-            ),
-            const Icon(Icons.chevron_right),
-          ],
-        ),
-      ),
     );
   }
 }

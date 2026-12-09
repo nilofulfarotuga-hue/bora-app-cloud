@@ -71,6 +71,7 @@ import 'admin_suporte_conversas_screen.dart';
 import 'admin_conversas_ao_vivo_screen.dart';
 import 'admin_chamadas_voz_screen.dart';
 import 'admin_professora_screen.dart';
+import 'admin_wa_consultas_agente_screen.dart';
 import 'admin_prato_cidade_screen.dart';
 import 'admin_plano_casa_screen.dart';
 import 'admin_pedidos_telefone_screen.dart';
@@ -190,6 +191,7 @@ import 'admin_revisoes_screen.dart';
 import 'admin_avisos_prestadores_screen.dart';
 import 'admin_livro_reclamacoes_screen.dart';
 import 'admin_comprovativo_atividade_screen.dart';
+import 'admin_codigos_atividade_screen.dart';
 import 'admin_robo_documentos_screen.dart';
 import 'admin_estafetas_fila_screen.dart';
 import 'admin_ajuda_estafeta_screen.dart';
@@ -876,8 +878,10 @@ List<AdminMenuSection> adminMenuSections() => [
     // das 12 às 15") e cobertura do dia seguinte.
     AdminMenuItem(
       id: 'entregas_agenda_estafetas',
-      title: 'Agenda dos estafetas (cobertura de amanhã)',
-      subtitle: 'Quem marcou que vai estar online amanhã e a que horas, ao lado da procura média de cada hora; horas sem ninguém; ligar e desligar, dias à frente, exportar CSV',
+      // topo-estafeta-uber (08/12/2026): no app o ecrã chama-se "Melhores horas"
+      // (separadores "Melhores horas" e "O meu horário").
+      title: 'Agenda dos estafetas · Melhores horas (cobertura de amanhã)',
+      subtitle: 'No app: "Melhores horas" → "O meu horário". Quem marcou que vai estar online amanhã e a que horas, ao lado da procura média de cada hora; horas sem ninguém; ligar e desligar, dias à frente, exportar CSV',
       icon: Icons.event_note_outlined,
       color: Colors.blue,
       builder: () => const AdminAgendaEstafetasScreen(),
@@ -954,12 +958,13 @@ List<AdminMenuSection> adminMenuSections() => [
     // 06/12/2026 (nota-90 B26): pedidos à espera do estafeta ("Fico com este").
     AdminMenuItem(
       id: 'entregas_pedidos_a_espera',
-      title: 'Pedidos à espera (estafeta)',
-      subtitle: 'Lista de pedidos procurando entregador que o estafeta vê e pega ("Fico com este"): ver quem pegou e quem chegou tarde, ligar e desligar, raio em km, exportar CSV',
+      // topo-estafeta-uber (08/12/2026): no app o nome passou a "Pedidos livres perto".
+      title: 'Pedidos livres perto (estafeta)',
+      subtitle: 'Antes "Pedidos à espera". Lista de pedidos procurando entregador que o estafeta vê e pega ("Fico com este"): ver quem pegou e quem chegou tarde, ligar e desligar, raio em km, exportar CSV',
       icon: Icons.pending_actions_outlined,
       color: Colors.green,
       builder: () => const AdminPedidosAEsperaScreen(),
-      keywords: const ['pedidos', 'espera', 'fico', 'estafeta', 'entregador', 'pegar', 'despacho', 'raio', 'trinco', 'lista'],
+      keywords: const ['pedidos', 'livres', 'perto', 'espera', 'fico', 'estafeta', 'entregador', 'pegar', 'despacho', 'raio', 'trinco', 'lista'],
       badge: 'novo',
     ),
     ],
@@ -1228,6 +1233,16 @@ List<AdminMenuSection> adminMenuSections() => [
       color: Colors.green,
       builder: () => const AdminProfessoraScreen(),
       keywords: const ['professora', 'línguas', 'linguas', 'inglês', 'aprender', 'aulas', 'gemini', 'voz', 'custo', 'minutos', 'tradutor'],
+    ),
+    // 08/12/2026 (robos-sabem-tudo, adendo 1, escada c): o que o robô do WhatsApp não sabe vai ao agente do PC.
+    AdminMenuItem(
+      id: 'clientes_wa_consultas_agente',
+      title: 'Perguntas ao agente (WhatsApp)',
+      subtitle: 'O que o robô do WhatsApp não soube e perguntou ao agente do PC: ver pergunta e resposta, responder como Equipe Bora, devolver a conversa ao robô e ligar/desligar',
+      icon: Icons.contact_support_outlined,
+      color: Colors.green,
+      builder: () => const AdminWaConsultasAgenteScreen(),
+      keywords: const ['whatsapp', 'robô', 'robo', 'agente', 'perguntas', 'não sei', 'confirmar', 'escada', 'consultas'],
     ),
     // 06/12/2026 (nota-90 B34): prato que nenhuma loja do Bora tem → restaurante da cidade + Favor.
     AdminMenuItem(
@@ -1909,6 +1924,16 @@ List<AdminMenuSection> adminMenuSections() => [
       color: Colors.blueGrey,
       builder: () => const AdminComprovativoAtividadeScreen(),
       keywords: const ['atividade', 'comprovativo', 'financas', 'nif', 'prestador', 'estafeta', 'limpeza', 'lavagem', 'tvde', 'cae', 'lembrete', 'documento'],
+    ),
+    // [08/12/2026 · missão cae-cadastro] Códigos de atividade (CAE) por categoria + aprovados fora da regra.
+    AdminMenuItem(
+      id: 'sistema_codigos_atividade',
+      title: 'Códigos de atividade (CAE)',
+      subtitle: 'Códigos das Finanças certos por categoria (ver, criar, desligar, auditar), seguro de acidentes de trabalho, aprovados fora da regra com o prazo de cada um, exportar CSV',
+      icon: Icons.rule_folder_outlined,
+      color: Colors.blueGrey,
+      builder: () => const AdminCodigosAtividadeScreen(),
+      keywords: const ['cae', 'codigo', 'atividade', 'financas', '1519', '53202', '81210', 'seguro', 'acidentes', 'trabalho', 'carta', 'mochila', 'direito a trabalhar', 'prazo', 'fora da regra', 'parceiro', 'infarmed', 'csv'],
     ),
     // [08/11/2026 · missão m2] Estafetas: fila de espera e semáforo da conta (mesmo da app).
     AdminMenuItem(

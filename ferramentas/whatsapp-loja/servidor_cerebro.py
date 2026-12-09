@@ -54,6 +54,9 @@ PORTA = os.environ.get("CEREBRO_PORTA", "pc-extensao")
 FLAG_ENVIO_DESLIGADO = os.path.join(BASE, "ENVIO_DESLIGADO")
 FLAG_CENSO = os.path.join(BASE, "PEDIR_CENSO")
 JANELA_S = 4.0      # 02/09 11:20: eram 9 s; o Danilo quer resposta na hora e uma pessoa manda a 2a bolha em <4 s ou nao manda
+# adendo 2 (08/12): a extensao leva ~5-8 s a captar cada nota de voz; duas notas seguidas chegavam com 6 s de intervalo
+# e saiam DUAS respostas (prova c da Claude.ai). Com audio no buffer espera-se mais, para sair uma resposta so.
+JANELA_AUDIO_S = 12.0
 ESPACO_MIN_ENVIO_S = 4.0
 
 
@@ -107,6 +110,10 @@ def emitir(numero, texto, motivo):
     if envio_desligado():
         registar({"evento": "saida-suprimida", "numero": numero, "texto": texto[:300], "motivo": motivo, "envio_desligado": True})
         return None
+    if not numero_real(numero):
+        # 08/12: as respostas a provas (351 900 000 xxx) iam para a fila e a extensao abria o numero falso no WhatsApp
+        registar({"evento": "numero-de-prova-ignorado", "numero": numero, "motivo": motivo, "texto": texto[:300]})
+        return None
     item = {"id": str(uuid.uuid4()), "numero": numero, "texto": texto, "motivo": motivo,
             "criada": datetime.datetime.now().isoformat(timespec="seconds")}
     _motivos[item["id"]] = str(motivo or "")
@@ -121,6 +128,9 @@ def emitir(numero, texto, motivo):
     return item["id"]
 
 
+MARCA_AUDIO_SEM_SOM = "[a pessoa mandou uma nota de voz mas o som nao chegou: pede-lhe com naturalidade para repetir ou escrever]"
+MARCA_AUDIO_DESLIGADO = "[a pessoa mandou uma nota de voz, mas as notas de voz estao desligadas: pede-lhe com naturalidade para escrever]"
+MARCA_DESCONHECIDA = "[mensagem sem texto que nao consegui ler (nota de voz, ficheiro ou figurinha): pede-lhe com naturalidade para escrever]"
 _motivos = {}                    # id da fila -> motivo (para saber se uma falha de entrega era de uma prova)
 
 
@@ -167,7 +177,9 @@ def limpar_expirados():
 _ultimo_pendentes = 0.0   # quando a porta veio buscar a fila pela ultima vez (a extensao pede de 2 em 2 s)
 _avisou_porta_muda = 0.0
 _emitidos = []          # (numero, texto normalizado) das ultimas 300 saidas do proprio cerebro
-_norm = lambda t: re.sub(r"\s+", " ", (t or "").strip().lower())[:200]
+# 08/12/2026 16:57: sem espaco nenhum -- a extensao le "app:\n\n• Parceiros" como "app:• Parceiros"; com espacos o texto
+# do proprio bot nao era reconhecido, contava como "o Danilo respondeu a mao" e pausava o bot 2 h.
+_norm = lambda t: re.sub(r"\s+", "", (t or "").lower())[:200]
 
 
 def com_indicativo(numero):
@@ -209,6 +221,7 @@ def emitir_e_registar(numero, texto, motivo, modelo=None):
 
 
 _reenviados = {}          # (numero, texto normalizado) -> quando; uma segunda volta na fila, nunca mais
+_ultima_entrada = {}      # numero -> time.time() da ultima mensagem recebida (08/12: reenvio velho nao sai se a pessoa ja escreveu outra vez)
 
 
 def _entrega_falhou(numero, texto, erro, msg_id=None):
@@ -226,7 +239,14 @@ def _entrega_falhou(numero, texto, erro, msg_id=None):
         _reenviados[chave] = agora
         registar({"evento": "entrega-falhou-1a-vez", "numero": numero, "texto": texto[:120], "erro": erro, "acao": "volta a fila em 30 s"})
         motivo = ("prova:" if prova else "") + "reenvio:" + str(erro or "sem bolha")[:40]
-        threading.Timer(30, lambda: emitir_e_registar(numero, texto, motivo)).start()
+        def _reenviar(desde=agora):
+            # 08/12 (Claude.ai 17:2x): se a pessoa escreveu outra vez depois da falha, a conversa seguiu: o que vale e a
+            # resposta a ultima mensagem, nao a repeticao de uma resposta antiga.
+            if _ultima_entrada.get(numero, 0) > desde:
+                registar({"evento": "reenvio-cancelado", "numero": numero, "motivo": "a pessoa escreveu outra vez", "texto": texto[:120]})
+                return
+            emitir_e_registar(numero, texto, motivo)
+        threading.Timer(30, _reenviar).start()
         return
     registar({"evento": "entrega-falhou", "numero": numero, "texto": texto[:200], "erro": erro, "msg_id": msg_id, "prova": prova})
     if prova:
@@ -261,13 +281,14 @@ def _e_texto_proprio(numero, texto):
     n = _norm(texto)
     if not n:
         return False
-    if any(num == numero and t == n for num, t in _emitidos):
+    igual = lambda t: t == n or (len(n) > 50 and len(t) > 50 and (t.startswith(n[:50]) or n.startswith(t[:50])))
+    if any(num == numero and igual(t) for num, t in _emitidos):
         return True
     try:
         rows = supa.select("whatsapp_messages", select="texto", numero="eq." + numero, direcao="eq.saida",
                            created_at="gte." + (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=48)).isoformat(),
                            order="created_at.desc", limit="40")
-        return any(_norm(r.get("texto")) == n for r in rows)
+        return any(igual(_norm(r.get("texto"))) for r in rows)
     except Exception:
         return False
 
@@ -375,7 +396,10 @@ def _guardar_media(b64, mime, pasta, prefixo):
     os.makedirs(pasta, exist_ok=True)
     ext = {"audio/ogg": ".ogg", "audio/mpeg": ".mp3", "audio/mp4": ".m4a", "audio/webm": ".webm", "audio/wav": ".wav",
            "image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp"}.get((mime or "").split(";")[0], ".bin")
-    caminho = os.path.join(pasta, "%s-%s%s" % (prefixo, datetime.datetime.now().strftime("%Y%m%d-%H%M%S"), ext))
+    # adendo 2 (08/12): nome unico -- duas notas de voz no mesmo segundo escreviam no MESMO ficheiro e a segunda
+    # transcricao saia igual a primeira.
+    caminho = os.path.join(pasta, "%s-%s-%s%s" % (prefixo, datetime.datetime.now().strftime("%Y%m%d-%H%M%S"),
+                                                   uuid.uuid4().hex[:8], ext))
     try:
         open(caminho, "wb").write(base64.b64decode(b64))
         return caminho
@@ -399,9 +423,14 @@ def receber(ev):
     tipo = ev.get("tipo") or "texto"
     pedaco = {"msg_id": msg_id, "tipo": tipo, "texto": ev.get("texto") or "", "ts": ev.get("ts")}
     if tipo == "audio":
-        pedaco["audio"] = _guardar_media(ev.get("audio_b64"), ev.get("mime") or "audio/ogg", AUDIOS, numero)
+        # adendo 2 (08/12): interruptor "Responder audios" do painel (whatsapp_settings.wa_responder_audios)
+        if supa.definicao("wa_responder_audios", True) is False:
+            pedaco["desligado"] = True
+        else:
+            pedaco["audio"] = _guardar_media(ev.get("audio_b64"), ev.get("mime") or "audio/ogg", AUDIOS, numero)
     if tipo == "imagem":
         pedaco["imagem"] = _guardar_media(ev.get("imagem_b64"), ev.get("mime") or "image/jpeg", IMAGENS, numero)
+    _ultima_entrada[numero] = time.time()
     registar({"evento": "entrada", "numero": numero, "msg_id": msg_id, "tipo": tipo, "texto": (ev.get("texto") or "")[:300],
               "nome_guardado": ev.get("nome_guardado")})
     if envio_desligado():
@@ -422,10 +451,11 @@ def receber(ev):
             b["nome_guardado"] = ev["nome_guardado"]
         if b["timer"]:
             b["timer"].cancel()
-        b["timer"] = threading.Timer(JANELA_S, _processar, args=(numero,))
+        janela = JANELA_AUDIO_S if any(p.get("tipo") == "audio" for p in b["pedacos"]) else JANELA_S
+        b["timer"] = threading.Timer(janela, _processar, args=(numero,))
         b["timer"].daemon = True
         b["timer"].start()
-    return {"ok": True, "acao": "em-buffer", "janela_s": JANELA_S}
+    return {"ok": True, "acao": "em-buffer", "janela_s": janela}
 
 
 def _evento_de(numero, b):
@@ -436,12 +466,21 @@ def _evento_de(numero, b):
         registar({"evento": "buffer-cortado", "numero": numero, "recebidos": len(pedacos), "ficam": 3,
                   "descartados": [(p.get("texto") or "")[:60] for p in pedacos[:-3]]})
         pedacos = pedacos[-3:]
+    # 08/12 (chamada-4): o aviso de chamada perdida vai como sinal proprio, nunca como "mensagem que nao consegui ler"
+    chamadas = [p for p in pedacos if p["tipo"] == "chamada_perdida"]
+    pedacos = [p for p in pedacos if p["tipo"] != "chamada_perdida"] or []
     return {"numero": numero, "porta": PORTA, "nome_guardado": b.get("nome_guardado"),
-            "msg_ids": [p["msg_id"] for p in pedacos],
-            "textos": [p["texto"] for p in pedacos if p["tipo"] == "texto"],
+            "chamada_perdida": bool(chamadas), "msg_id_chamada": chamadas[-1]["msg_id"] if chamadas else None,
+            "msg_ids": [p["msg_id"] for p in pedacos] or [p["msg_id"] for p in chamadas],
+            # adendo 2 (08/12): nada e saltado em silencio. Nota de voz sem som captado e mensagem que a extensao nao
+            # reconheceu chegam ao cerebro com uma marca (ele pede para repetir ou escrever).
+            "textos": [p["texto"] for p in pedacos if p["tipo"] == "texto"]
+                      + [MARCA_AUDIO_DESLIGADO if p.get("desligado") else MARCA_AUDIO_SEM_SOM
+                         for p in pedacos if p["tipo"] == "audio" and not p.get("audio")]
+                      + [MARCA_DESCONHECIDA for p in pedacos if p["tipo"] == "desconhecido"],
             "audios": [p["audio"] for p in pedacos if p.get("audio")],
             "imagens": [p["imagem"] for p in pedacos if p.get("imagem")],
-            "ts": pedacos[-1].get("ts")}
+            "ts": (pedacos or chamadas)[-1].get("ts")}
 
 
 def _processar(numero):
@@ -573,6 +612,7 @@ def _cron():
             # hoje e ninguem deu por isso). Isto e o mesmo buraco da falha F, visto do outro lado: o cerebro
             # decidiu, a mensagem ficou na fila e o cliente nunca soube.
             porta_muda(agora)
+            vigia_extensao(agora)
             vigiar_entregas_falhadas(agora)
             # VAGA ABERTA (02/09 noite): o Danilo abre a vaga no painel; o bot avisa a lista de espera pela ordem
             if agora - ultimo_vaga > 300:
@@ -606,6 +646,72 @@ def vigiar_entregas_falhadas(agora):
     avisar("WhatsApp da loja — a porta %s tem %d mensagens que NAO foram entregues na ultima hora. "
            "Ultima para %s. Se esta porta e a reserva, isto e' ruido; se e' a principal, os clientes "
            "nao estao a receber." % (PORTA, len(r), (r[0] or {}).get("numero")))
+
+
+_cfg_chamadas = {"t": 0.0, "v": None}
+
+
+def chamadas_config():
+    """whatsapp_settings.wa_chamadas_atender / wa_chamadas_atender_apos_s, 30 s em memoria. Nasce desligado."""
+    if _cfg_chamadas["v"] is None or time.time() - _cfg_chamadas["t"] > 30:
+        apos = supa.definicao("wa_chamadas_atender_apos_s", 1)
+        _cfg_chamadas["v"] = {"atender": supa.definicao("wa_chamadas_atender", False) is True,
+                              "apos_s": float(apos) if isinstance(apos, (int, float)) else 1.0,
+                              "ponte": "ws://127.0.0.1:8791",
+                              # chamadas de prova (WhatsApp pessoal de teste): atendidas mesmo com o interruptor desligado
+                              # e registadas como teste
+                              "numeros_teste": ["351931992662"]}
+        _cfg_chamadas["t"] = time.time()
+    return _cfg_chamadas["v"]
+
+
+TXT_CHAMADA = {
+    "video": "Olá! Por aqui não atendemos chamadas de vídeo. Pode ligar por chamada de voz ou escrever-nos aqui, que respondemos logo.",
+    "ocupado": "Olá! Vimos a sua chamada, mas a linha estava ocupada. Pode escrever-nos aqui o que precisa ou ligar daqui a pouco.",
+    "central-em-baixo": "Olá! Vimos a sua chamada, mas não a conseguimos atender agora. Escreva-nos aqui o que precisa, por favor.",
+}
+
+
+def chamada_evento(d):
+    """Adendo 2 (08/12): a extensao nao atendeu uma chamada do WhatsApp (video, robo ocupado, central em baixo):
+    mensagem escrita a quem ligou e, se foi falha nossa, aviso a equipa."""
+    tipo = str(d.get("tipo") or "")
+    numero = fichas.so_digitos(d.get("numero"))
+    registar({"evento": "chamada-whatsapp", "tipo": tipo, "numero": numero, "nome_lido": bool(d.get("nome")), "erro": d.get("erro")})
+    mid = None
+    if tipo in TXT_CHAMADA and numero:
+        mid = emitir_e_registar(numero, TXT_CHAMADA[tipo], "chamada:" + tipo)
+    if tipo in ("ocupado", "central-em-baixo") and numero not in chamadas_config().get("numeros_teste", []):
+        avisar("WhatsApp da loja — chamada de voz de %s não atendida pelo robô (%s)%s." % (
+            numero or "número desconhecido", tipo, "" if mid else "; não consegui escrever-lhe, responde tu"))
+    return {"ok": True, "mensagem": bool(mid)}
+
+
+EXT_CALADA_S = 180
+_arranque = time.time()
+_ext_calada = {"desde": None, "avisou": 0.0}
+
+
+def extensao_calada_s(agora=None):
+    return round((agora or time.time()) - (_ultimo_pendentes or _arranque))
+
+
+def vigia_extensao(agora):
+    """08/12/2026 14:41: o Chrome descartou o separador do WhatsApp e a extensao ficou 7 min calada sem ninguem
+    saber (a porta_muda so olha quando ha fila). Mais de 3 min sem vir buscar a fila = regista e avisa (1x/30 min)."""
+    calada = extensao_calada_s(agora)
+    if calada < EXT_CALADA_S:
+        if _ext_calada["desde"]:
+            registar({"evento": "extensao-voltou", "calada_s": round(agora - _ext_calada["desde"]) + EXT_CALADA_S})
+            _ext_calada["desde"] = None
+        return
+    if not _ext_calada["desde"]:
+        _ext_calada["desde"] = agora
+        registar({"evento": "extensao-calada", "sem_pendentes_ha_s": calada, "porta": PORTA})
+    if agora - _ext_calada["avisou"] > 1800 and PORTA != "vps-baileys":
+        _ext_calada["avisou"] = agora
+        avisar("WhatsApp da loja — a extensão do Chrome está calada há %d min: as mensagens novas não estão a ser lidas "
+               "nem respondidas. Normalmente é o separador do WhatsApp Web fechado ou adormecido pelo Chrome." % (calada // 60))
 
 
 def porta_muda(agora):
@@ -726,7 +832,10 @@ class H(BaseHTTPRequestHandler):
                                     "envio_desligado": envio_desligado(), "envio_ligado_supabase": supa.definicao("envio_ligado"),
                                     "cadeia": modelos.estado(), "ollama": modelos.ollama_vivo(), "pedir_censo": pedir,
                                     "em_buffer": len(_buffer), "em_fila": len(_saida),
-                                    "extensao_versao": versao_extensao_no_disco()})
+                                    "extensao_versao": versao_extensao_no_disco(), "extensao_calada_s": extensao_calada_s()})
+        if self.path.startswith("/chamadas_config"):
+            # adendo 2 (08/12): o que a extensao precisa para atender as chamadas de voz do WhatsApp
+            return self._json(200, chamadas_config())
         if self.path.startswith("/pendentes"):
             global _ultimo_envio, _ultimo_pendentes
             _ultimo_pendentes = time.time()          # a porta esta viva: e ela que vem buscar a fila
@@ -815,6 +924,8 @@ class H(BaseHTTPRequestHandler):
             if self.path.startswith("/comando"):
                 cid = pedir_comando(d.get("tipo") or "estado", **{k: v for k, v in d.items() if k in ("titulo", "numero", "n")})
                 return self._json(200, {"ok": True, "id": cid})
+            if self.path.startswith("/chamada_evento"):
+                return self._json(200, chamada_evento(d))
             if self.path.startswith("/emitir"):
                 # so local (127.0.0.1): uma mensagem para a fila desta porta, com registo e entrega confirmada.
                 # Serve a prova 2 (envio forcado a falhar) e o painel admin.

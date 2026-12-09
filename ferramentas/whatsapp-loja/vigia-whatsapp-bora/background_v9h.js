@@ -22,7 +22,20 @@ async function post(caminho, corpo, ms) {
   } finally { to.fim(); }
 }
 
+// 08/12/2026 14:41: o separador do WhatsApp recarregado em segundo plano foi descartado pelo Chrome (poupanca de
+// memoria) e a extensao ficou 7 min calada. Cada mensagem do content script volta a marcar o separador como nao
+// descartavel (o Chrome esquece a marca quando o separador recarrega).
+const naoDescartar = new Set();
+function marcarNaoDescartavel(tabId) {
+  if (tabId == null) return;
+  chrome.tabs.update(tabId, { autoDiscardable: false }, () => {
+    const erro = chrome.runtime.lastError;
+    if (!erro && !naoDescartar.has(tabId)) { naoDescartar.add(tabId); post('/log', { versao: 'bg', linha: 'separador ' + tabId + ' marcado como nao descartavel' }, 5000).catch(() => {}); }
+  });
+}
+
 chrome.runtime.onMessage.addListener((req, _sender, sendResponse) => {
+  try { if (_sender && _sender.tab) marcarNaoDescartavel(_sender.tab.id); } catch (_) {}
   (async () => {
     try {
       if (!req || !req.tipo) return sendResponse({ erro: 'pedido desconhecido' });
@@ -36,6 +49,8 @@ chrome.runtime.onMessage.addListener((req, _sender, sendResponse) => {
       if (req.tipo === 'log') return sendResponse(await post('/log', { linha: req.linha, versao: req.versao }, 5000));
       if (req.tipo === 'responder') return sendResponse(await post('/responder', { numero: req.numero, msg: req.msg, grupo: false }, 50000));
       if (req.tipo === 'lembretes') return sendResponse(await get('/lembretes', 8000));
+      if (req.tipo === 'chamadas_config') return sendResponse(await get('/chamadas_config', 6000));
+      if (req.tipo === 'chamada_evento') return sendResponse(await post('/chamada_evento', req.dados, 15000));
       // v9g (08/12/2026): versao nova no disco -> recarrega a extensao inteira (le de novo content.js e este
       // ficheiro), sem reiniciar o Chrome. O content.js recarrega a pagina logo a seguir.
       if (req.tipo === 'recarregar') { sendResponse({ ok: true }); setTimeout(() => chrome.runtime.reload(), 300); return; }
@@ -45,4 +60,47 @@ chrome.runtime.onMessage.addListener((req, _sender, sendResponse) => {
     }
   })();
   return true;
+});
+
+// Adendo 2 (08/12/2026): chamadas de voz do WhatsApp. O content script abre a porta 'chamada'; aqui liga-se a ponte do
+// PC (ponte_chamadas.py, ws://127.0.0.1:8791) e passa-se o som nos dois sentidos (base64 na porta, binario no WebSocket).
+// Um WebSocket com trafego mantem o service worker acordado.
+const PONTE = 'ws://127.0.0.1:8791';
+function b64(buf) { let s = ''; const u = new Uint8Array(buf); for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); }
+function deB64(t) { const s = atob(t); const u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }
+chrome.runtime.onConnect.addListener((porta) => {
+  if (porta.name !== 'chamada') return;
+  let ws = null, aberto = false, acabou = false;
+  const fim = (erro) => {
+    if (acabou) return; acabou = true;
+    try { porta.postMessage({ fim: true, erro: erro || null }); } catch (_) {}
+    try { if (ws && aberto) ws.send(JSON.stringify({ fim: true })); ws && ws.close(); } catch (_) {}
+  };
+  porta.onMessage.addListener((m) => {
+    if (m.abrir) {
+      ws = new WebSocket(PONTE);
+      ws.binaryType = 'arraybuffer';
+      ws.onopen = () => { aberto = true; ws.send(JSON.stringify({ numero: m.numero || '', teste: !!m.teste })); };
+      ws.onmessage = (e) => {
+        if (typeof e.data === 'string') { try { const j = JSON.parse(e.data); if (j.fim) fim(j.erro); } catch (_) {} return; }
+        try { porta.postMessage({ som: b64(e.data) }); } catch (_) {}
+      };
+      ws.onerror = () => fim(aberto ? 'ponte com erro' : 'ponte do PC em baixo');
+      ws.onclose = () => fim(aberto ? null : 'ponte do PC em baixo');
+    } else if (m.audio && ws && aberto) {
+      try { ws.send(deB64(m.audio)); } catch (_) {}
+    } else if (m.fim) {
+      fim(null);
+    }
+  });
+  porta.onDisconnect.addListener(() => { acabou = true; try { if (ws && aberto) ws.send(JSON.stringify({ fim: true })); ws && ws.close(); } catch (_) {} });
+});
+
+// v9o (08/12/2026 15:50): compasso para o content script. Num separador escondido o Chrome abranda os temporizadores
+// da pagina para 1 vez por minuto; os do service worker nao. 4 batidas por segundo; o content script responde a cada
+// uma, o que mantem o service worker acordado.
+chrome.runtime.onConnect.addListener((porta) => {
+  if (porta.name !== 'relogio') return;
+  const t = setInterval(() => { try { porta.postMessage({ t: 1 }); } catch (_) { clearInterval(t); } }, 250);
+  porta.onDisconnect.addListener(() => clearInterval(t));
 });

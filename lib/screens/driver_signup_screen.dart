@@ -25,6 +25,7 @@ import 'driver_pending_screen.dart';
 import 'prestador/como_o_bora_decide_screen.dart';
 import 'shared/comprovativo_atividade_screen.dart';
 import '../l10n/tr.dart';
+import '../widgets/regras_atividade_cartao.dart' show CaeNecessarioInfo;
 
 class DriverSignupScreen extends StatefulWidget {
   const DriverSignupScreen({super.key});
@@ -1018,6 +1019,8 @@ class _DriverSignupScreenState extends State<DriverSignupScreen> {
                   // D3 — obrigatório por lei antes de ativar (DSA art. 30 +
                   // DAC7). O servidor recusa o "aprovar" enquanto faltar algo;
                   // o botão "Enviar Candidatura" valida isto primeiro.
+                  // 08/12/2026 (cae-cadastro): o código de atividade certo, antes de enviar.
+                  const CaeNecessarioInfo(papel: 'estafeta'),
                   LegalFieldsSection(
                     controller: _legal,
                     enabled: !_isProcessing,

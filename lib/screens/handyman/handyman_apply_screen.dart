@@ -23,6 +23,7 @@ import '../prestador/como_o_bora_decide_screen.dart';
 import 'casa_camara.dart';
 import 'handyman_disponibilidade_screen.dart';
 import 'handyman_documentos_screen.dart' show pedirNumeroEValidade;
+import '../../widgets/regras_atividade_cartao.dart' show CaeNecessarioInfo;
 
 /// CASA — candidatura a profissional de Casa e manutenção (`casa_candidatura`).
 /// Molde do `CleanerApplyScreen` (mesmo construtor, mesmo pré-preenchimento,
@@ -418,6 +419,8 @@ class _HandymanApplyScreenState extends State<HandymanApplyScreen> {
             const SizedBox(height: Spacing.lg),
             // NIF, nome legal, morada pessoal, IBAN, data de nascimento e
             // autocertificação (DSA art. 30 + DAC7) — mesmo bloco da limpeza.
+            // 08/12/2026 (cae-cadastro): o código de atividade certo, antes de enviar.
+            const CaeNecessarioInfo(papel: 'casa'),
             LegalFieldsSection(controller: _legal, enabled: !_uploading),
             const SizedBox(height: Spacing.lg),
 

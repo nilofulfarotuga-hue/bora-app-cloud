@@ -34,6 +34,13 @@ const _p6 = <String, dynamic>{
 Map<String, dynamic> _lista([List<Map<String, dynamic>> pedidos = const [_p6, _p1, _p2]]) =>
     {'ok': true, 'ligado': true, 'online': true, 'raio_km': 5, 'pedidos': pedidos};
 
+/// topo-estafeta-uber (08/12/2026): o ecrã ganhou a caixa "Como funciona" no
+/// topo; num ecrã de telemóvel alto os cartões continuam todos à vista.
+Future<void> _alto(WidgetTester t) async {
+  await t.binding.setSurfaceSize(const Size(420, 1400));
+  addTearDown(() => t.binding.setSurfaceSize(null));
+}
+
 void main() {
   setUp(() => BoraLang.notifier.value = AppLang.pt);
 
@@ -55,13 +62,13 @@ void main() {
     });
     test('estados da lista viram avisos em PT-PT', () {
       expect(ListaPedidosAEspera.fromMap(const {'ok': true, 'ligado': false}).aviso,
-          'Os pedidos à espera estão desligados neste momento.');
+          'Os pedidos livres perto estão desligados neste momento.');
       expect(ListaPedidosAEspera.fromMap(const {'ok': true, 'ligado': true, 'online': false}).aviso,
-          'Fica online para ver os pedidos à espera perto de ti.');
+          'Fica online para ver os pedidos livres perto de ti.');
       expect(ListaPedidosAEspera.fromMap(const {'ok': true, 'ligado': true, 'sem_gps': true}).aviso,
           contains('GPS'));
       expect(ListaPedidosAEspera.fromMap(const {'ok': true, 'ligado': true, 'raio_km': 5, 'pedidos': []}).aviso,
-          'Não há pedidos à espera até 5,0 km de ti. Estás em dia!');
+          'Não há pedidos livres até 5,0 km de ti. Estás em dia!');
       expect(ListaPedidosAEspera.fromMap(const {'ok': false, 'error': 'unauthorized'}).aviso,
           startsWith('Não foi possível ler'));
       expect(ListaPedidosAEspera.fromMap('lixo').ok, isFalse);
@@ -116,8 +123,17 @@ void main() {
   group('ecrã do estafeta', () {
     testWidgets('mostra ganho grande, km e paragens; oferta de outro sem botão', (t) async {
       final s = PedidosAEsperaService(chamar: (f, p) async => _lista());
+      await _alto(t);
       await t.pumpWidget(MaterialApp(home: PedidosAEsperaScreen(service: s, recarregarCada: null)));
       await t.pumpAndSettle();
+      // topo-estafeta-uber (08/12/2026): nome claro e "Como funciona" no topo.
+      expect(find.text('Pedidos livres perto'), findsOneWidget);
+      expect(find.text('Pedidos à espera'), findsNothing);
+      expect(find.byKey(const Key('pedidos_espera_como_funciona')), findsOneWidget);
+      expect(
+          find.text(
+              "Aqui vês os pedidos perto de ti que ainda não têm estafeta. Escolhe um e carrega em 'Fico com este': fica teu, sem esperares que te toque. Se outro estafeta carregar primeiro, fica com ele."),
+          findsOneWidget);
       expect(find.byKey(const Key('pedido_espera_ganho_P1-perto')), findsOneWidget);
       expect(find.text('5,60 €'), findsOneWidget);
       expect(find.text('com 1,00 € de gorjeta'), findsOneWidget);
@@ -139,6 +155,7 @@ void main() {
         fico++;
         return resposta.future;
       });
+      await _alto(t);
       await t.pumpWidget(MaterialApp(
           home: PedidosAEsperaScreen(
               service: s, recarregarCada: null, aoFicar: (id) async => ficou.add(id))));
@@ -164,6 +181,7 @@ void main() {
         }
         return {'ok': false, 'error': 'ja_tem_estafeta'};
       });
+      await _alto(t);
       await t.pumpWidget(MaterialApp(home: PedidosAEsperaScreen(service: s, recarregarCada: null)));
       await t.pumpAndSettle();
       await t.tap(find.byKey(const Key('pedido_espera_fico_P1-perto')));
@@ -178,7 +196,7 @@ void main() {
       await t.pumpWidget(MaterialApp(home: PedidosAEsperaScreen(service: s, recarregarCada: null)));
       await t.pumpAndSettle();
       expect(find.byKey(const Key('pedidos_espera_aviso')), findsOneWidget);
-      expect(find.text('Os pedidos à espera estão desligados neste momento.'), findsOneWidget);
+      expect(find.text('Os pedidos livres perto estão desligados neste momento.'), findsOneWidget);
     });
 
     testWidgets('atalho no ecrã de casa só com o interruptor ligado', (t) async {

@@ -22,7 +22,21 @@ class MetasSemanaBarra extends StatefulWidget {
     this.servico,
     this.ligadoParaTeste,
     this.margem = const EdgeInsets.only(top: 8),
+    this.dados,
+    this.comCartao = true,
+    this.esconderValores = false,
   });
+
+  /// O olho do topo do estafeta: esconde o bónus ganho (os degraus ficam).
+  final bool esconderValores;
+
+  /// topo-estafeta-uber (08/12/2026): o topo do estafeta já leu as metas (para
+  /// a tira fina). Com `dados`, a barra só desenha — não lê nada outra vez.
+  final MetasSemana? dados;
+
+  /// `false` dentro de outro cartão (a página "Metas" do topo): sem sombra
+  /// nem fundo próprio.
+  final bool comCartao;
 
   /// Quando notifica (uma entrega acabou), a barra volta a ler o progresso.
   final Listenable? recarregarQuando;
@@ -55,6 +69,7 @@ class _MetasSemanaBarraState extends State<MetasSemanaBarra> {
   @override
   void initState() {
     super.initState();
+    if (widget.dados != null) return;
     widget.recarregarQuando?.addListener(_pedirLeitura);
     _arrancar();
   }
@@ -93,8 +108,10 @@ class _MetasSemanaBarraState extends State<MetasSemanaBarra> {
 
   @override
   Widget build(BuildContext context) {
-    if (!_ligado || !_m.mostrar) return const SizedBox.shrink();
-    final m = _m;
+    final m = widget.dados ?? _m;
+    if ((widget.dados == null && !_ligado) || !m.mostrar) {
+      return const SizedBox.shrink();
+    }
     final prox = m.proximo;
     final String frase;
     if (prox == null) {
@@ -109,8 +126,8 @@ class _MetasSemanaBarraState extends State<MetasSemanaBarra> {
       padding: widget.margem,
       child: Material(
         key: const Key('metas_semana_barra'),
-        color: Theme.of(context).cardColor,
-        elevation: 2,
+        color: widget.comCartao ? Theme.of(context).cardColor : Colors.transparent,
+        elevation: widget.comCartao ? 2 : 0,
         borderRadius: BorderRadius.circular(14),
         child: Semantics(
           label: 'Metas da semana: {0} entregas, bónus {1}'
@@ -142,7 +159,7 @@ class _MetasSemanaBarraState extends State<MetasSemanaBarra> {
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
                         Text(
-                          eurosMeta(m.bonusGanhoCents),
+                          widget.esconderValores ? '•,•• €' : eurosMeta(m.bonusGanhoCents),
                           key: const Key('metas_semana_bonus'),
                           style: const TextStyle(
                               fontSize: 26, fontWeight: FontWeight.w800, color: _verde),

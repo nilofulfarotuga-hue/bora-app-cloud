@@ -1,0 +1,302 @@
+[
+  {
+    "nav": "chrome",
+    "passo": "ecrã de entrada aparece sem conta",
+    "ok": true,
+    "detalhe": ""
+  },
+  {
+    "nav": "chrome",
+    "passo": "código errado mostra erro",
+    "ok": true,
+    "detalhe": "Código errado ou fora de prazo. Peça um novo na app Bora."
+  },
+  {
+    "nav": "chrome",
+    "passo": "entrar com código 123456",
+    "ok": true,
+    "detalhe": ""
+  },
+  {
+    "nav": "chrome",
+    "passo": "trocar modo Poupança ↔ Voz natural",
+    "ok": true,
+    "detalhe": "premium mostra \"10 min\""
+  },
+  {
+    "nav": "chrome",
+    "passo": "escolher a língua da outra pessoa (procurar \"fran\")",
+    "ok": true,
+    "detalhe": "fr-FR"
+  },
+  {
+    "nav": "chrome",
+    "passo": "botão de trocar as línguas",
+    "ok": true,
+    "detalhe": "pt-PT / fr-FR"
+  },
+  {
+    "nav": "chrome",
+    "passo": "recentes na lista de línguas",
+    "ok": true,
+    "detalhe": "Recentes, Todas"
+  },
+  {
+    "nav": "chrome",
+    "passo": "descobrir sozinho: deteta inglês e traduz para português",
+    "ok": true,
+    "detalhe": "en-GB → \"Olá, onde fica a farmácia?\""
+  },
+  {
+    "nav": "chrome",
+    "passo": "frente a frente: a tradução aparece no lado de cima, rodado 180°",
+    "ok": true,
+    "detalhe": "\"Where should I leave the parcel?\" · matrix(-1, 0, 0, -1, 0, 0)"
+  },
+  {
+    "nav": "chrome",
+    "passo": "o meu lado mostra o que eu disse",
+    "ok": true,
+    "detalhe": "Onde deixo a encomenda?"
+  },
+  {
+    "nav": "chrome",
+    "passo": "tocar numa frase abre ecrã inteiro com letra enorme",
+    "ok": true,
+    "detalhe": "\"Fica a cinco minutos daqui, sempre em frente.\" a 42.9px"
+  },
+  {
+    "nav": "chrome",
+    "passo": "favorita: estrela guarda e vai para o servidor (progresso_guardar)",
+    "ok": true,
+    "detalhe": "servidor tem 1 favorita(s)"
+  },
+  {
+    "nav": "chrome",
+    "passo": "copiar a frase",
+    "ok": true,
+    "detalhe": "\"Fica a cinco minutos daqui, sempre em frente.\""
+  },
+  {
+    "nav": "chrome",
+    "passo": "histórico: lista, filtro favoritas e apagar (favoritas ficam)",
+    "ok": true,
+    "detalhe": "tudo=3 fav=1 depois de apagar=1"
+  },
+  {
+    "nav": "chrome",
+    "passo": "voz natural: token do servidor e tradução",
+    "ok": true,
+    "detalhe": "\"Bom dia, tem alergias?\" → \"Good morning, do you have any allergies?\" · faltam 120 s"
+  },
+  {
+    "nav": "chrome",
+    "passo": "minutos acabados: ecrã das 3 saídas (a, b, c) e lembra a Poupança",
+    "ok": true,
+    "detalhe": "saídas=abc"
+  },
+  {
+    "nav": "chrome",
+    "passo": "saída b: +10 minutos com tokens",
+    "ok": true,
+    "detalhe": "9 min"
+  },
+  {
+    "nav": "chrome",
+    "passo": "saída c: pagar 1 hora por MB WAY (pede e confirma)",
+    "ok": true,
+    "detalhe": "60 min"
+  },
+  {
+    "nav": "chrome",
+    "passo": "opções desligadas não aparecem (nunca botão morto) e \"Continuar em Poupança\"",
+    "ok": true,
+    "detalhe": "saídas=a"
+  },
+  {
+    "nav": "chrome",
+    "passo": "360x640: conversa sem cortes",
+    "ok": true,
+    "detalhe": "tudo dentro do ecrã"
+  },
+  {
+    "nav": "chrome",
+    "passo": "360x640: entrada e saídas sem cortes",
+    "ok": true,
+    "detalhe": "saídas=true entrada=true"
+  },
+  {
+    "nav": "chrome",
+    "passo": "entrar sozinho com ?b= e tira o b do endereço",
+    "ok": true,
+    "detalhe": "http://127.0.0.1:49676/?simular=1"
+  },
+  {
+    "nav": "chrome",
+    "passo": "modo escuro",
+    "ok": true,
+    "detalhe": "rgb(11, 21, 16)"
+  },
+  {
+    "nav": "chrome",
+    "passo": "prefers-reduced-motion respeitado",
+    "ok": true,
+    "detalhe": "0.001s"
+  },
+  {
+    "nav": "chrome",
+    "passo": "sair da conta volta à entrada",
+    "ok": true,
+    "detalhe": ""
+  },
+  {
+    "nav": "chrome",
+    "passo": "PWA: manifesto e service worker",
+    "ok": true,
+    "detalhe": "{\"nome\":\"Tradutor Bora\",\"icones\":4,\"sw\":true}"
+  },
+  {
+    "nav": "chrome",
+    "passo": "reconhecimento de voz existe neste navegador",
+    "ok": true,
+    "detalhe": "SpeechRecognition/webkitSpeechRecognition"
+  },
+  {
+    "nav": "chrome",
+    "passo": "consola sem erros",
+    "ok": true,
+    "detalhe": "zero erros"
+  },
+  {
+    "nav": "webkit",
+    "passo": "ecrã de entrada aparece sem conta",
+    "ok": true,
+    "detalhe": ""
+  },
+  {
+    "nav": "webkit",
+    "passo": "código errado mostra erro",
+    "ok": true,
+    "detalhe": "Código errado ou fora de prazo. Peça um novo na app Bora."
+  },
+  {
+    "nav": "webkit",
+    "passo": "entrar com código 123456",
+    "ok": true,
+    "detalhe": ""
+  },
+  {
+    "nav": "webkit",
+    "passo": "trocar modo Poupança ↔ Voz natural",
+    "ok": true,
+    "detalhe": "premium mostra \"10 min\""
+  },
+  {
+    "nav": "webkit",
+    "passo": "escolher a língua da outra pessoa (procurar \"fran\")",
+    "ok": true,
+    "detalhe": "fr-FR"
+  },
+  {
+    "nav": "webkit",
+    "passo": "botão de trocar as línguas",
+    "ok": true,
+    "detalhe": "pt-PT / fr-FR"
+  },
+  {
+    "nav": "webkit",
+    "passo": "recentes na lista de línguas",
+    "ok": true,
+    "detalhe": "Recentes, Todas"
+  },
+  {
+    "nav": "webkit",
+    "passo": "descobrir sozinho: deteta inglês e traduz para português",
+    "ok": true,
+    "detalhe": "en-GB → \"Olá, onde fica a farmácia?\""
+  },
+  {
+    "nav": "webkit",
+    "passo": "frente a frente: a tradução aparece no lado de cima, rodado 180°",
+    "ok": true,
+    "detalhe": "\"Where should I leave the parcel?\" · matrix(-1, 0, 0, -1, 0, 0)"
+  },
+  {
+    "nav": "webkit",
+    "passo": "o meu lado mostra o que eu disse",
+    "ok": true,
+    "detalhe": "Onde deixo a encomenda?"
+  },
+  {
+    "nav": "webkit",
+    "passo": "tocar numa frase abre ecrã inteiro com letra enorme",
+    "ok": true,
+    "detalhe": "\"Fica a cinco minutos daqui, sempre em frente.\" a 42.900002px"
+  },
+  {
+    "nav": "webkit",
+    "passo": "favorita: estrela guarda e vai para o servidor (progresso_guardar)",
+    "ok": true,
+    "detalhe": "servidor tem 1 favorita(s)"
+  },
+  {
+    "nav": "webkit",
+    "passo": "histórico: lista, filtro favoritas e apagar (favoritas ficam)",
+    "ok": true,
+    "detalhe": "tudo=3 fav=1 depois de apagar=1"
+  },
+  {
+    "nav": "webkit",
+    "passo": "voz natural: token do servidor e tradução",
+    "ok": true,
+    "detalhe": "\"Bom dia, tem alergias?\" → \"Good morning, do you have any allergies?\" · faltam 120 s"
+  },
+  {
+    "nav": "webkit",
+    "passo": "minutos acabados: ecrã das 3 saídas (a, b, c) e lembra a Poupança",
+    "ok": true,
+    "detalhe": "saídas=abc"
+  },
+  {
+    "nav": "webkit",
+    "passo": "saída b: +10 minutos com tokens",
+    "ok": true,
+    "detalhe": "9 min"
+  },
+  {
+    "nav": "webkit",
+    "passo": "saída c: pagar 1 hora por MB WAY (pede e confirma)",
+    "ok": true,
+    "detalhe": "60 min"
+  },
+  {
+    "nav": "webkit",
+    "passo": "opções desligadas não aparecem (nunca botão morto) e \"Continuar em Poupança\"",
+    "ok": true,
+    "detalhe": "saídas=a"
+  },
+  {
+    "nav": "webkit",
+    "passo": "360x640: conversa sem cortes",
+    "ok": true,
+    "detalhe": "tudo dentro do ecrã"
+  },
+  {
+    "nav": "webkit",
+    "passo": "360x640: entrada e saídas sem cortes",
+    "ok": true,
+    "detalhe": "saídas=true entrada=true"
+  },
+  {
+    "nav": "webkit",
+    "passo": "entrar sozinho com ?b= e tira o b do endereço",
+    "ok": true,
+    "detalhe": "http://127.0.0.1:49676/?simular=1"
+  },
+  {
+    "nav": "webkit",
+    "passo": "consola sem erros",
+    "ok": true,
+    "detalhe": "zero erros"
+  }
+]

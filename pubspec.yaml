@@ -167,6 +167,7 @@ flutter:
     - assets/toque/bora_aviso.mp3
     - assets/toque/bora_ja_esta.mp3
     - assets/categories/
+    - assets/ferramentas/
     - assets/branding/
     - assets/fonts/
   fonts:

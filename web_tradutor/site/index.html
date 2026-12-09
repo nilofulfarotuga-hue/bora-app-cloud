@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#16A34A" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b1510" media="(prefers-color-scheme: dark)">
+<meta name="description" content="Fale com qualquer pessoa, cada um na sua língua. Tradutor de conversa do Bora.">
+<title>Tradutor Bora</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+
+<!-- Ícones (desenhados para o Tradutor Bora, traço 2, cantos redondos) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-parar" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2.5" fill="currentColor"/></symbol>
+    <symbol id="i-teclado" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7 10h.01M11 10h.01M15 10h.01M7 14h10" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+    <symbol id="i-trocar" viewBox="0 0 24 24"><path d="M7 4v14M7 18l-3-3M7 18l3-3M17 20V6M17 6l-3 3M17 6l3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-estrela" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="i-estrela-cheia" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="i-copiar" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="i-partilhar" viewBox="0 0 24 24"><path d="M12 15V4M12 4L8 8M12 4l4 4M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-ouvir" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-fechar" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+    <symbol id="i-rodar" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-historico" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5M12 8v4.5l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-apagar" viewBox="0 0 24 24"><path d="M5 7h14M10 7V5h4v2M7 7l1 12a1.5 1.5 0 0 0 1.5 1.3h5A1.5 1.5 0 0 0 16 19l1-12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-presente" viewBox="0 0 24 24"><rect x="4" y="9" width="16" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 9h18M12 9v11M12 9c-1.5-4-6-4-6-1.5S10 9 12 9zm0 0c1.5-4 6-4 6-1.5S14 9 12 9z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="i-moeda" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7.5v9M14.8 9.5c-.5-1-1.5-1.4-2.8-1.4-1.6 0-2.6.8-2.6 1.9 0 2.6 5.6 1.4 5.6 4 0 1.1-1.1 1.9-2.8 1.9-1.4 0-2.5-.5-3-1.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-telemovel" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M11 18.2h2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-folha" viewBox="0 0 24 24"><path d="M5 19c0-8 5-13 14-14-1 9-6 14-14 14zM5 19l7-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-onda" viewBox="0 0 24 24"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 10.5v3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+    <symbol id="i-globo" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3.5 12h17M12 3.5c2.6 2.6 3.6 5.5 3.6 8.5s-1 5.9-3.6 8.5c-2.6-2.6-3.6-5.5-3.6-8.5s1-5.9 3.6-8.5z" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+    <symbol id="i-procurar" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 16l4 4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+    <symbol id="i-sair" viewBox="0 0 24 24"><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M15 8l4 4-4 4M19 12H9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-enviar" viewBox="0 0 24 24"><path d="M4.5 12L19.5 5l-4 14-3.5-5.5z M12 13.5l7.5-8.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+    <symbol id="i-voltar" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-tartaruga" viewBox="0 0 24 24"><path d="M4 15c0-4 3.5-7 8-7s8 3 8 7zM6.5 15v3M17.5 15v3M20 13.5h1.5a1.5 1.5 0 0 0 0-3H20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-vez" viewBox="0 0 24 24"><path d="M7 7h10l-3-3M17 17H7l3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  </defs>
+</svg>
+
+<!-- ============ A ARRANCAR ============ -->
+<section id="ecra-arranque" class="ecra arranque" aria-label="A abrir">
+  <div class="marca"><span class="marca-ponto"></span>Tradutor Bora</div>
+</section>
+
+<!-- ============ ENTRAR ============ -->
+<section id="ecra-entrar" class="ecra entrar" hidden aria-labelledby="entrar-titulo">
+  <div class="entrar-corpo">
+    <div class="entrar-ilustra" aria-hidden="true">
+      <img class="img-slot" data-slot="entrar" alt="" hidden>
+      <svg class="ilustra-svg" viewBox="0 0 320 200" role="presentation">
+        <defs>
+          <linearGradient id="g-chao" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--verde-claro)"/><stop offset="1" stop-color="var(--fundo)"/></linearGradient>
+        </defs>
+        <rect x="10" y="150" width="300" height="40" rx="20" fill="url(#g-chao)"/>
+        <!-- pessoa da esquerda: balão verde -->
+        <g class="il-esq">
+          <path d="M34 34h112a22 22 0 0 1 22 22v34a22 22 0 0 1-22 22H86l-26 22v-22H34a22 22 0 0 1-22-22V56a22 22 0 0 1 22-22z" fill="#16A34A"/>
+          <text x="90" y="80" text-anchor="middle" font-family="Inter,sans-serif" font-weight="800" font-size="26" fill="#fff">Olá!</text>
+        </g>
+        <!-- pessoa da direita: balão escuro -->
+        <g class="il-dir">
+          <path d="M286 62H174a22 22 0 0 0-22 22v34a22 22 0 0 0 22 22h60l26 22v-22h26a22 22 0 0 0 22-22V84a22 22 0 0 0-22-22z" fill="var(--tinta)"/>
+          <text x="230" y="108" text-anchor="middle" font-family="Inter,sans-serif" font-weight="800" font-size="24" fill="var(--fundo)">Hello!</text>
+        </g>
+        <!-- onda entre os dois -->
+        <g class="il-onda" stroke="#F97316" stroke-width="5" stroke-linecap="round">
+          <path d="M146 148v10"/><path d="M156 142v22"/><path d="M166 146v14"/><path d="M176 140v26"/>
+        </g>
+      </svg>
+    </div>
+    <h1 id="entrar-titulo" class="entrar-titulo">Tradutor Bora</h1>
+    <p class="entrar-lema">Fale com qualquer pessoa, cada um na sua língua.</p>
+
+    <button id="entrar-ouvir" class="botao-ouvir" type="button"><svg><use href="#i-ouvir"/></svg><span>Ouvir como se entra</span></button>
+
+    <form id="form-codigo" class="cartao-entrar" autocomplete="off" novalidate>
+      <h2>Entrar com o código do Bora</h2>
+      <p class="ajuda">Na app Bora: <b>Ferramentas</b>, depois <b>Entrar noutro aparelho</b>. Escreva os 6 números.</p>
+      <div class="caixas" id="caixas" role="group" aria-label="Código de 6 números">
+        <input inputmode="numeric" pattern="[0-9]*" maxlength="1" aria-label="Número 1" autocomplete="one-time-code">
+        <input inputmode="numeric" pattern="[0-9]*" maxlength="1" aria-label="Número 2">
+        <input inputmode="numeric" pattern="[0-9]*" maxlength="1" aria-label="Número 3">
+        <input inputmode="numeric" pattern="[0-9]*" maxlength="1" aria-label="Número 4">
+        <input inputmode="numeric" pattern="[0-9]*" maxlength="1" aria-label="Número 5">
+        <input inputmode="numeric" pattern="[0-9]*" maxlength="1" aria-label="Número 6">
+      </div>
+      <p id="codigo-erro" class="erro" role="alert"></p>
+      <button id="entrar-codigo" class="botao-principal" type="submit" disabled><svg><use href="#i-check"/></svg>Entrar</button>
+    </form>
+
+    <details class="cartao-entrar outra-forma" id="det-senha">
+      <summary>Entrar com email e senha</summary>
+      <form id="form-senha" autocomplete="on" novalidate>
+        <label>Email <input id="senha-email" type="email" autocomplete="username" inputmode="email" required></label>
+        <label>Senha <input id="senha-senha" type="password" autocomplete="current-password" required></label>
+        <p id="senha-erro" class="erro" role="alert"></p>
+        <button class="botao-principal" type="submit">Entrar</button>
+      </form>
+    </details>
+
+    <p class="sem-conta">Ainda não tem conta? <a href="https://boraguarda.com/app" target="_blank" rel="noopener">Criar conta no Bora</a></p>
+  </div>
+</section>
+
+<!-- ============ CONVERSA FRENTE A FRENTE ============ -->
+<main id="ecra-conversa" class="ecra conversa" hidden>
+  <!-- metade da outra pessoa (rodada 180°: os controlos ficam do lado dela) -->
+  <section class="metade outra rodada" id="metade-outra" data-lado="outra" aria-label="Lado da outra pessoa">
+    <div class="falas" id="falas-outra" aria-live="polite"></div>
+    <form class="escrever" data-lado="outra" hidden><input type="text" enterkeyhint="send" maxlength="1000" aria-label="Escrever para traduzir"><button type="submit" class="botao-icone cheio" aria-label="Traduzir"><svg><use href="#i-enviar"/></svg></button></form>
+    <div class="controles">
+      <p class="estado-lado" data-lado="outra"></p>
+      <div class="controles-linha">
+        <button class="chip-lingua" type="button" data-acao="lingua" data-lado="outra"><span class="chip-bandeira"></span><span class="chip-nome"></span></button>
+        <button class="mic" type="button" data-acao="mic" data-lado="outra" aria-label="Falar (outra pessoa)">
+          <svg class="anel" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46"/></svg>
+          <svg class="mic-icone"><use href="#i-mic"/></svg>
+        </button>
+        <div class="icones">
+          <button class="botao-icone" type="button" data-acao="escrever" data-lado="outra" aria-label="Escrever"><svg><use href="#i-teclado"/></svg></button>
+          <button class="botao-icone" type="button" data-acao="rodar" aria-label="Virar este lado"><svg><use href="#i-rodar"/></svg></button>
+        </div>
+      </div>
+    </div>
+    <div class="escolher-dele" id="escolher-dele" hidden>
+      <p class="escolher-dele-titulo">Tap your language<br><span>Toque na sua língua</span></p>
+      <div class="escolher-dele-grelha" id="escolher-dele-grelha"></div>
+      <button class="botao-texto" type="button" data-acao="dele-mais">More · Mais línguas</button>
+    </div>
+  </section>
+
+  <!-- barra do meio -->
+  <nav class="barra" aria-label="Controlo">
+    <button class="botao-icone" type="button" data-acao="trocar" aria-label="Trocar as línguas"><svg><use href="#i-trocar"/></svg></button>
+    <div class="modo" role="radiogroup" aria-label="Modo de tradução">
+      <button type="button" role="radio" class="modo-op" data-modo="poupanca" aria-checked="true"><svg><use href="#i-folha"/></svg><span class="modo-nome">Poupança</span><span class="modo-sub">grátis</span></button>
+      <button type="button" role="radio" class="modo-op" data-modo="premium" aria-checked="false"><svg><use href="#i-onda"/></svg><span class="modo-nome">Voz natural</span><span class="modo-sub" id="modo-minutos">10 min</span></button>
+    </div>
+    <button class="botao-icone" type="button" data-acao="menu" aria-label="Menu"><svg><use href="#i-menu"/></svg></button>
+    <p class="aviso" id="aviso" role="status" hidden></p>
+  </nav>
+
+  <!-- a minha metade -->
+  <section class="metade minha" id="metade-minha" data-lado="minha" aria-label="O meu lado">
+    <div class="falas" id="falas-minha" aria-live="polite"></div>
+    <form class="escrever" data-lado="minha" hidden><input type="text" enterkeyhint="send" maxlength="1000" aria-label="Escrever para traduzir" placeholder="Escreva para traduzir"><button type="submit" class="botao-icone cheio" aria-label="Traduzir"><svg><use href="#i-enviar"/></svg></button></form>
+    <div class="controles">
+      <p class="estado-lado" data-lado="minha"></p>
+      <div class="controles-linha">
+        <button class="chip-lingua" type="button" data-acao="lingua" data-lado="minha"><span class="chip-bandeira"></span><span class="chip-nome"></span></button>
+        <button class="mic" type="button" data-acao="mic" data-lado="minha" aria-label="Falar">
+          <svg class="anel" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46"/></svg>
+          <svg class="mic-icone"><use href="#i-mic"/></svg>
+        </button>
+        <div class="icones">
+          <button class="botao-icone" type="button" data-acao="escrever" data-lado="minha" aria-label="Escrever"><svg><use href="#i-teclado"/></svg></button>
+          <button class="botao-icone" type="button" data-acao="historico" aria-label="Histórico e favoritas"><svg><use href="#i-historico"/></svg></button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ============ ESCOLHER LÍNGUA ============ -->
+<dialog id="dlg-linguas" class="folha" aria-labelledby="linguas-titulo">
+  <div class="folha-topo">
+    <button class="botao-icone" type="button" data-fechar aria-label="Voltar"><svg><use href="#i-voltar"/></svg></button>
+    <h2 id="linguas-titulo">Língua</h2>
+  </div>
+  <button type="button" class="linha-auto" id="linguas-auto" aria-pressed="false">
+    <span class="linha-auto-icone"><svg><use href="#i-globo"/></svg></span>
+    <span><b>Descobrir sozinho</b><small>Percebo a língua quando a pessoa falar ou escrever</small></span>
+    <span class="visto"><svg><use href="#i-check"/></svg></span>
+  </button>
+  <label class="procurar"><svg><use href="#i-procurar"/></svg><input id="linguas-procurar" type="search" placeholder="Procurar língua" aria-label="Procurar língua"></label>
+  <div class="linguas-lista" id="linguas-lista"></div>
+</dialog>
+
+<!-- ============ MENU ============ -->
+<dialog id="dlg-menu" class="folha baixa" aria-labelledby="menu-titulo">
+  <div class="folha-topo">
+    <h2 id="menu-titulo">Tradutor Bora</h2>
+    <button class="botao-icone" type="button" data-fechar aria-label="Fechar"><svg><use href="#i-fechar"/></svg></button>
+  </div>
+  <div class="menu-lista">
+    <button type="button" class="menu-item" data-acao="historico"><svg><use href="#i-historico"/></svg><span>Histórico e frases favoritas</span></button>
+    <div class="menu-item opcao"><svg><use href="#i-ouvir"/></svg><span>Velocidade da voz</span>
+      <div class="pares" role="radiogroup" aria-label="Velocidade da voz"><button type="button" role="radio" data-vel="0.8">Devagar</button><button type="button" role="radio" data-vel="1">Normal</button></div></div>
+    <div class="menu-item opcao"><svg><use href="#i-tartaruga"/></svg><span>Esperar quando paro de falar</span>
+      <div class="pares" role="radiogroup" aria-label="Tempo de espera"><button type="button" role="radio" data-espera="1300">Normal</button><button type="button" role="radio" data-espera="2500">Mais</button></div></div>
+    <div class="menu-item opcao"><svg><use href="#i-vez"/></svg><span>Passar a vez sozinho</span>
+      <div class="pares" role="radiogroup" aria-label="Passar a vez sozinho"><button type="button" role="radio" data-alternar="1">Sim</button><button type="button" role="radio" data-alternar="0">Não</button></div></div>
+    <button type="button" class="menu-item" data-acao="como"><svg><use href="#i-ouvir"/></svg><span>Como funciona (ouvir)</span></button>
+    <button type="button" class="menu-item" data-acao="sair"><svg><use href="#i-sair"/></svg><span>Sair da conta <small id="menu-nome"></small></span></button>
+  </div>
+</dialog>
+
+<!-- ============ HISTÓRICO ============ -->
+<dialog id="dlg-historico" class="folha" aria-labelledby="hist-titulo">
+  <div class="folha-topo">
+    <button class="botao-icone" type="button" data-fechar aria-label="Voltar"><svg><use href="#i-voltar"/></svg></button>
+    <h2 id="hist-titulo">Histórico</h2>
+  </div>
+  <div class="separadores" role="tablist">
+    <button type="button" role="tab" data-filtro="tudo" aria-selected="true">Tudo</button>
+    <button type="button" role="tab" data-filtro="fav" aria-selected="false"><svg><use href="#i-estrela-cheia"/></svg>Favoritas</button>
+  </div>
+  <p class="nota-privada">Fica só neste telemóvel. As favoritas também ficam guardadas na sua conta Bora.</p>
+  <ol class="hist-lista" id="hist-lista"></ol>
+  <button type="button" class="botao-perigo" id="hist-apagar"><svg><use href="#i-apagar"/></svg><span>Apagar histórico</span></button>
+</dialog>
+
+<!-- ============ ECRÃ INTEIRO ============ -->
+<dialog id="dlg-grande" class="grande" aria-label="Frase em letra grande">
+  <div class="grande-corpo" id="grande-corpo">
+    <p class="grande-lingua" id="grande-lingua"></p>
+    <p class="grande-texto" id="grande-texto"></p>
+    <p class="grande-orig" id="grande-orig"></p>
+  </div>
+  <div class="grande-acoes">
+    <button type="button" data-g="ouvir"><svg><use href="#i-ouvir"/></svg><span>Ouvir</span></button>
+    <button type="button" data-g="fav"><svg><use href="#i-estrela"/></svg><span>Guardar</span></button>
+    <button type="button" data-g="copiar"><svg><use href="#i-copiar"/></svg><span>Copiar</span></button>
+    <button type="button" data-g="partilhar"><svg><use href="#i-partilhar"/></svg><span>Partilhar</span></button>
+    <button type="button" data-g="rodar"><svg><use href="#i-rodar"/></svg><span>Virar</span></button>
+    <button type="button" data-g="fechar"><svg><use href="#i-fechar"/></svg><span>Fechar</span></button>
+  </div>
+</dialog>
+
+<!-- ============ ACABARAM OS MINUTOS: 3 SAÍDAS ============ -->
+<dialog id="dlg-saidas" class="folha saidas" aria-labelledby="saidas-titulo">
+  <div class="saidas-corpo">
+    <div class="saidas-ilustra" aria-hidden="true">
+      <img class="img-slot" data-slot="minutos" alt="" hidden>
+      <svg class="ilustra-svg" viewBox="0 0 200 120">
+        <circle cx="100" cy="60" r="46" fill="var(--verde-claro)"/>
+        <circle cx="100" cy="60" r="34" fill="none" stroke="var(--linha)" stroke-width="10"/>
+        <path d="M100 26a34 34 0 0 1 4 .2" fill="none" stroke="#F97316" stroke-width="10" stroke-linecap="round"/>
+        <path d="M100 42v19l11 7" fill="none" stroke="var(--tinta)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M150 30c0-10 6-16 18-17-1 12-7 17-18 17zM150 30l8-8" fill="none" stroke="#16A34A" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div>
+    <h2 id="saidas-titulo">Acabaram os minutos de voz natural de hoje</h2>
+    <p class="saidas-gratis"><svg><use href="#i-folha"/></svg><span>O modo <b>Poupança</b> continua grátis e sem limite.</span></p>
+    <div class="saidas-lista" id="saidas-lista"></div>
+    <p class="saidas-incentivo"><a href="https://app.boraguarda.com" target="_blank" rel="noopener">Faça um pedido no Bora e ganhe tokens para mais minutos</a></p>
+    <button type="button" class="botao-principal" id="saidas-continuar"><svg><use href="#i-folha"/></svg>Continuar grátis em Poupança</button>
+    <button type="button" class="botao-texto" id="saidas-ouvir"><svg><use href="#i-ouvir"/></svg>Ouvir outra vez</button>
+  </div>
+</dialog>
+
+<script src="app.js"></script>
+</body>
+</html>

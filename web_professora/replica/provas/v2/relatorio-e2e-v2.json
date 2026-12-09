@@ -1,0 +1,199 @@
+{
+  "quando": "2026-12-08T23:20:12.190Z",
+  "verdes": 32,
+  "vermelhos": 0,
+  "relatorio": [
+    {
+      "motor": "chrome",
+      "passo": "01 entrada abre com 3 caminhos",
+      "ok": true,
+      "detalhe": "3 botões grandes"
+    },
+    {
+      "motor": "chrome",
+      "passo": "02 código errado mostra erro",
+      "ok": true,
+      "detalhe": "❌ Código errado"
+    },
+    {
+      "motor": "chrome",
+      "passo": "03 entrada por código 123456",
+      "ok": true,
+      "detalhe": "linguas"
+    },
+    {
+      "motor": "chrome",
+      "passo": "04 escolher inglês e a Lia",
+      "ok": true,
+      "detalhe": "tela=inicio lingua=en prof=lia"
+    },
+    {
+      "motor": "chrome",
+      "passo": "05 anel de minutos mostra 10",
+      "ok": true,
+      "detalhe": "10 min"
+    },
+    {
+      "motor": "chrome",
+      "passo": "06 aula liga, mostra cartão e guarda frase",
+      "ok": true,
+      "detalhe": "pronto=true cartão=true frases=1"
+    },
+    {
+      "motor": "chrome",
+      "passo": "07 parar faz resumo, marca a aula e o dia",
+      "ok": true,
+      "detalhe": "parou=true feita=2026-12-08 dias=1"
+    },
+    {
+      "motor": "chrome",
+      "passo": "08 muda para espanhol com progresso novo",
+      "ok": true,
+      "detalhe": "bandeira=\"Espanhol\" es=0 en=1"
+    },
+    {
+      "motor": "chrome",
+      "passo": "09 volta ao inglês sem perder nada",
+      "ok": true,
+      "detalhe": "en frases=1 estrelas=★☆☆☆☆☆"
+    },
+    {
+      "motor": "chrome",
+      "passo": "10 mapa A0→C1 com 24 aulas, 1 feita, 1 a seguir",
+      "ok": true,
+      "detalhe": "nós=24 feitos=1 agora=1"
+    },
+    {
+      "motor": "chrome",
+      "passo": "11 tocar numa aula abre a folha com Começar",
+      "ok": true,
+      "detalhe": "A0 · Não percebi"
+    },
+    {
+      "motor": "chrome",
+      "passo": "12 temas da vida real por imagem",
+      "ok": true,
+      "detalhe": "7 temas"
+    },
+    {
+      "motor": "chrome",
+      "passo": "13 tema restaurante abre a cena e fica feito",
+      "ok": true,
+      "detalhe": "título=\"🎭 Restaurante\" feito=2026-12-08"
+    },
+    {
+      "motor": "chrome",
+      "passo": "14 progresso com medalhas e dias do mês",
+      "ok": true,
+      "detalhe": "medalhas ganhas=2"
+    },
+    {
+      "motor": "chrome",
+      "passo": "15 definições: devagar, legendas, letras",
+      "ok": true,
+      "detalhe": "devagar=true legendas=true --esc=1.3"
+    },
+    {
+      "motor": "chrome",
+      "passo": "16 minutos acabados sem pagar: só o convite (nunca botão morto)",
+      "ok": true,
+      "detalhe": "{\"c\":1,\"t\":0,\"k\":0,\"inc\":1}"
+    },
+    {
+      "motor": "chrome",
+      "passo": "17 três saídas pela ordem a) b) c) + incentivo",
+      "ok": true,
+      "detalhe": "sConvite,sTokens,sPacote"
+    },
+    {
+      "motor": "chrome",
+      "passo": "18 +10 minutos com 50 tokens",
+      "ok": true,
+      "detalhe": "anel=10 min saldo=190"
+    },
+    {
+      "motor": "chrome",
+      "passo": "19 comprar 1 hora por MB WAY (pendente → confirmado)",
+      "ok": true,
+      "detalhe": "60 min"
+    },
+    {
+      "motor": "chrome",
+      "passo": "20 pulso com 0 s restantes: fecha depois da frase e mostra as saídas",
+      "ok": true,
+      "detalhe": "tela=fim"
+    },
+    {
+      "motor": "chrome",
+      "passo": "21 limite_total: \"Hoje a escola está cheia\"",
+      "ok": true,
+      "detalhe": ""
+    },
+    {
+      "motor": "chrome",
+      "passo": "22 ecrã 360x640 sem cortes nem scroll horizontal (9 ecrãs)",
+      "ok": true,
+      "detalhe": "inicio,mapa,temas,progresso,profs,defs,linguas,fim,aula"
+    },
+    {
+      "motor": "chrome",
+      "passo": "23 sair da conta: volta à entrada e o progresso fica no servidor",
+      "ok": true,
+      "detalhe": "entrada apagada=true frases no servidor=1"
+    },
+    {
+      "motor": "chrome",
+      "passo": "24 voltar a entrar recupera as línguas do servidor",
+      "ok": true,
+      "detalhe": "tela=inicio"
+    },
+    {
+      "motor": "chrome",
+      "passo": "25 ?b= entra sozinho e tira o bilhete do endereço",
+      "ok": true,
+      "detalhe": "http://localhost:8792/?simular=1"
+    },
+    {
+      "motor": "chrome",
+      "passo": "26 entrada por email e senha",
+      "ok": true,
+      "detalhe": "linguas"
+    },
+    {
+      "motor": "chrome",
+      "passo": "27 PWA: service worker ativo e manifesto",
+      "ok": true,
+      "detalhe": "sw=true 4 ícones, standalone"
+    },
+    {
+      "motor": "chrome",
+      "passo": "28 recarregar pelo service worker (rede primeiro) abre bem",
+      "ok": true,
+      "detalhe": ""
+    },
+    {
+      "motor": "webkit",
+      "passo": "01 Safari: entrar, francês, Tomé",
+      "ok": true,
+      "detalhe": "inicio"
+    },
+    {
+      "motor": "webkit",
+      "passo": "02 Safari: aula liga (AudioContext depois do toque) e para",
+      "ok": true,
+      "detalhe": "pronto=true parou=true"
+    },
+    {
+      "motor": "webkit",
+      "passo": "03 Safari 360x640: início, mapa e saídas sem cortes",
+      "ok": true,
+      "detalhe": "{\"c0\":[],\"c1\":[],\"c2\":[]}"
+    },
+    {
+      "motor": "geral",
+      "passo": "consola sem erros (todas as páginas)",
+      "ok": true,
+      "detalhe": "0 erros"
+    }
+  ]
+}

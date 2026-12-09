@@ -1,0 +1,340 @@
+{
+  "quando": "2026-12-08T23:01:29.967Z",
+  "segundos_gemini": 31,
+  "resultado": [
+    {
+      "passo": "entrar por ?b= (bilhete verdadeiro) e tirar o b do endereço",
+      "ok": true,
+      "detalhe": "http://127.0.0.1:62661/"
+    },
+    {
+      "passo": "ver o nome \"Test\" e os minutos",
+      "ok": true,
+      "detalhe": "menu-nome=\"(Test)\" · Voz natural \"9 min\" · servidor: premium 60/600 s, poupança ligada=true"
+    },
+    {
+      "passo": "Poupança: o servidor traduz e a tradução aparece no ecrã (lado de cima)",
+      "ok": true,
+      "detalhe": "\"Onde fica a estação de comboios?\" → \"Where is the train station?\" (pt-PT→en-GB) · HTTP 200"
+    },
+    {
+      "passo": "Poupança: speechSynthesis.speak chamado com a tradução",
+      "ok": true,
+      "detalhe": "{\"texto\":\"Where is the train station?\",\"lang\":\"en-GB\"}"
+    },
+    {
+      "passo": "Voz natural: token do servidor e ligação ao Gemini Live (setupComplete)",
+      "ok": true,
+      "detalhe": "token HTTP 200 ok=true modelo=models/gemini-4-live restante=540s motivo="
+    },
+    {
+      "passo": "Voz natural: transcrição inglesa e tradução em português no ecrã",
+      "ok": true,
+      "detalhe": "\"Hello. Where is the train station?\" → \"Olá. Onde é a estação de comboios?\""
+    },
+    {
+      "passo": "Voz natural: voz recebida do Gemini (frames de áudio)",
+      "ok": true,
+      "detalhe": "9 frames, 78 KB"
+    },
+    {
+      "passo": "Voz natural: pulso no servidor e minutos a descer",
+      "ok": true,
+      "detalhe": "pulso de 30s → segundos_hoje 60 → 120, restante 540 → 480 s (ecrã 480 s)"
+    },
+    {
+      "passo": "Voz natural: parar fecha a ligação",
+      "ok": true,
+      "detalhe": "33 s de ligação"
+    },
+    {
+      "passo": "entrar por código de 6 números noutro contexto",
+      "ok": true,
+      "detalhe": "HTTP 200 ok=true nome=Test "
+    },
+    {
+      "passo": "sair (contexto do código) volta à entrada e o servidor revoga",
+      "ok": true,
+      "detalhe": "HTTP 200 {\"ok\":true}"
+    },
+    {
+      "passo": "sair (contexto do bilhete) volta à entrada e o servidor revoga",
+      "ok": true,
+      "detalhe": "HTTP 200 {\"ok\":true}"
+    },
+    {
+      "passo": "depois de sair, o servidor responde sem_conta",
+      "ok": true,
+      "detalhe": "{\"ok\":false,\"motivo\":\"sem_conta\"}"
+    },
+    {
+      "passo": "consola sem erros",
+      "ok": true,
+      "detalhe": "zero erros"
+    }
+  ],
+  "conversa": [
+    {
+      "quem": "b",
+      "t": "2026-12-08T23:00:46.665Z",
+      "status": 200,
+      "pedido": {
+        "action": "entrar_bilhete",
+        "bilhete": "0464…"
+      },
+      "resposta": {
+        "ok": true,
+        "nome": "Test",
+        "bonus": null,
+        "pacote": {
+          "ligado": false,
+          "minutos": 60,
+          "preco_cents": 199
+        },
+        "tokens": {
+          "saldo": 0
+        },
+        "convite": {
+          "link": "…",
+          "codigo": "…",
+          "ligado": true,
+          "minutos": 20
+        },
+        "bloqueado": false,
+        "professora": {
+          "ligada": true,
+          "segundos_hoje": 120,
+          "limite_segundos": 600
+        },
+        "emdia_ligado": true,
+        "pagar_tokens": {
+          "ligado": false,
+          "opcoes": [
+            10,
+            30
+          ],
+          "tokens_por_minuto": 5
+        },
+        "tradutor_premium": {
+          "ligado": true,
+          "segundos_hoje": 60,
+          "limite_segundos": 600
+        },
+        "tradutor_poupanca": {
+          "ligado": true,
+          "pedidos_hoje": 5,
+          "limite_pedidos": 0
+        }
+      }
+    },
+    {
+      "quem": "b",
+      "t": "2026-12-08T23:00:46.831Z",
+      "status": 200,
+      "pedido": {
+        "action": "progresso_ler",
+        "ferramenta": "tradutor"
+      },
+      "resposta": {
+        "ok": true,
+        "dados": {},
+        "atualizado_em": null
+      }
+    },
+    {
+      "quem": "b",
+      "t": "2026-12-08T23:00:51.327Z",
+      "status": 200,
+      "pedido": {
+        "action": "traduzir",
+        "texto": "Onde fica a estação de comboios?",
+        "de": "pt-PT",
+        "para": "en-GB"
+      },
+      "resposta": {
+        "ok": true,
+        "traducao": "Where is the train station?",
+        "de_detectado": "pt-PT",
+        "uso": {
+          "promptTokenCount": 97,
+          "candidatesTokenCount": 30,
+          "totalTokenCount": 127,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 97
+            }
+          ],
+          "serviceTier": "standard"
+        }
+      }
+    },
+    {
+      "quem": "b",
+      "t": "2026-12-08T23:00:53.208Z",
+      "status": 200,
+      "pedido": {
+        "action": "token",
+        "ferramenta": "tradutor_premium"
+      },
+      "resposta": {
+        "ok": true,
+        "bonus": null,
+        "modelo": "models/gemini-4-live",
+        "sessao": "a1cd9eaa-0def-480b-9088-88edc17a02c9",
+        "segundos_hoje": 60,
+        "limite_segundos": 600,
+        "sessao_segundos": 540,
+        "restante_segundos": 540,
+        "token": "(token 76 car.)"
+      }
+    },
+    {
+      "quem": "b",
+      "t": "2026-12-08T23:01:23.712Z",
+      "status": 200,
+      "pedido": {
+        "action": "pulso",
+        "sessao": "a1cd9eaa-0def-480b-9088-88edc17a02c9",
+        "segundos": 30
+      },
+      "resposta": {
+        "ok": true,
+        "desligado": false,
+        "segundos_hoje": 120,
+        "limite_segundos": 600,
+        "restante_segundos": 480
+      }
+    },
+    {
+      "quem": "b",
+      "t": "2026-12-08T23:01:24.193Z",
+      "status": 200,
+      "pedido": {
+        "action": "pulso",
+        "sessao": "a1cd9eaa-0def-480b-9088-88edc17a02c9",
+        "segundos": 1
+      },
+      "resposta": {
+        "ok": true,
+        "desligado": false,
+        "segundos_hoje": 120,
+        "limite_segundos": 600,
+        "restante_segundos": 480
+      }
+    },
+    {
+      "quem": "codigo",
+      "t": "2026-12-08T23:01:26.553Z",
+      "status": 200,
+      "pedido": {
+        "action": "estado"
+      },
+      "resposta": {
+        "ok": false,
+        "motivo": "sem_conta"
+      }
+    },
+    {
+      "quem": "codigo",
+      "t": "2026-12-08T23:01:27.425Z",
+      "status": 200,
+      "pedido": {
+        "action": "entrar_codigo",
+        "codigo": "******"
+      },
+      "resposta": {
+        "ok": true,
+        "nome": "Test",
+        "bonus": null,
+        "pacote": {
+          "ligado": false,
+          "minutos": 60,
+          "preco_cents": 199
+        },
+        "tokens": {
+          "saldo": 0
+        },
+        "convite": {
+          "link": "…",
+          "codigo": "…",
+          "ligado": true,
+          "minutos": 20
+        },
+        "bloqueado": false,
+        "professora": {
+          "ligada": true,
+          "segundos_hoje": 120,
+          "limite_segundos": 600
+        },
+        "emdia_ligado": true,
+        "pagar_tokens": {
+          "ligado": false,
+          "opcoes": [
+            10,
+            30
+          ],
+          "tokens_por_minuto": 5
+        },
+        "tradutor_premium": {
+          "ligado": true,
+          "segundos_hoje": 120,
+          "limite_segundos": 600
+        },
+        "tradutor_poupanca": {
+          "ligado": true,
+          "pedidos_hoje": 6,
+          "limite_pedidos": 0
+        }
+      }
+    },
+    {
+      "quem": "codigo",
+      "t": "2026-12-08T23:01:27.564Z",
+      "status": 200,
+      "pedido": {
+        "action": "progresso_ler",
+        "ferramenta": "tradutor"
+      },
+      "resposta": {
+        "ok": true,
+        "dados": {},
+        "atualizado_em": null
+      }
+    },
+    {
+      "quem": "codigo",
+      "t": "2026-12-08T23:01:28.489Z",
+      "status": 200,
+      "pedido": {
+        "action": "sair"
+      },
+      "resposta": {
+        "ok": true
+      }
+    },
+    {
+      "quem": "b",
+      "t": "2026-12-08T23:01:29.235Z",
+      "status": 200,
+      "pedido": {
+        "action": "sair"
+      },
+      "resposta": {
+        "ok": true
+      }
+    },
+    {
+      "quem": "b",
+      "t": "2026-12-08T23:01:29.528Z",
+      "status": 200,
+      "pedido": {
+        "action": "estado"
+      },
+      "resposta": {
+        "ok": false,
+        "motivo": "sem_conta"
+      }
+    }
+  ]
+}

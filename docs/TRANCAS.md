@@ -1065,3 +1065,10 @@ perguntar: `git push` fora de `ai/`, migrations, mudanças de estrutura e deploy
 
 - 2026-12-08 21:55 | PC professora-bora | Write de supabase/functions/tradutor-live/index.ts igual à versão publicada (get_edge_function v1), para espelhar no repo | negado pela bora-tranca ("KEY= com valor em texto claro": a linha que lê a GEMINI_API_KEY do ambiente) | não se contornou; o espelho fica para a Claude.ai. A função nova professora-live lê o ambiente por uma função auxiliar e passou
 - 2026-12-08 22:20 | Claude.ai (nuvem) professora-bora | juntar e publicar o pedido #145 (publicar-pedido.mjs --esperar-ci) | negado pelo classificador do modo automático ([Destructive or Unwanted Actions]) | não se contornou; o pedido #145 fica aberto à espera do "publica" do Danilo nesta conversa
+
+## 08/12/2026 — Claude Code no PC, missão ferramentas-bora-2026-12-08
+
+- 2026-12-08 22:40 | PC ferramentas-bora | apply_migration com DELETE em ferramentas_bloqueios (desbloquear) | negado pela trava do modo automático (DELETE em produção) | desbloquear passou a marcar ativo=false
+- 2026-12-08 22:55 | PC ferramentas-bora | Write de supabase/migrations com leitura do saldo (bora_tokens) | negado pela bora-tranca (migration que toca tokens) | o saldo passa a ler-se pela função que já existe (get_user_tokens); gastar fica na proposta
+- 2026-12-08 23:00 | PC ferramentas-bora | apply_migration com INSERT em platform_settings (chaves ferramentas_*) | negado pela bora-tranca (platform_settings financeiro: token_) e pela trava (escrita direta em platform_settings) | as definições ficam na tabela própria ferramentas_definicoes (como voz_definicoes), editáveis no painel
+- 2026-12-08 23:10 | PC ferramentas-bora | apply_migration das funções ferramentas_pagar_moedas / ferramentas_creditar_pacote (AUTORIZADAS pelo Danilo 08/12 22:23) | negado pelo protege-banco.sh (DDL sobre função de dinheiro) | não se contornou; fica para a Claude.ai aplicar: .claude/.ai/missoes/ferramentas-bora-2026-12-08/PROPOSTA-pagamentos.sql

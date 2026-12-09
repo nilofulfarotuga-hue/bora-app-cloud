@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#16A34A">
+<meta name="description" content="A Professora Bora ensina a falar outra língua só com a voz. Sem ler nem escrever.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Professora">
+<title>Professora Bora</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css?v=2">
+</head>
+<body>
+<!-- Professora Bora v2 (08/12/2026). Os ecrãs são desenhados pelo app.js; o ecrã da aula é fixo porque a ligação de voz vive nele. -->
+<div id="raiz"></div>
+
+<section class="ec aula" id="ecAula" hidden aria-label="Aula">
+  <header class="barra">
+    <button class="ic" id="aSair" type="button" aria-label="Sair da aula"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <h1 id="aTitulo">Aula</h1>
+    <div class="anel" id="aAnel" role="img" aria-label="Minutos que faltam hoje"><svg viewBox="0 0 52 52"><circle class="f" cx="26" cy="26" r="22"/><circle class="p" cx="26" cy="26" r="22" stroke-dasharray="0 200"/></svg><b>0<small>min</small></b></div>
+  </header>
+  <div class="corpo">
+    <section class="cartao" id="cartao" aria-live="polite">
+      <span class="ilu quem" id="quem"></span>
+      <div id="figura" class="e" aria-hidden="true" hidden></div>
+      <div id="frase">Toca no botão verde</div>
+      <div id="significado">e fala. Não precisas de ler nem de escrever.</div>
+      <div id="legenda" hidden></div>
+    </section>
+    <div class="ctls" role="group" aria-label="Pedidos à professora">
+      <button class="ctl" id="cRepete" type="button" aria-label="Repetir"><span class="e" aria-hidden="true">🔁</span>Repetir</button>
+      <button class="ctl" id="cDevagar" type="button" aria-label="Mais devagar"><span class="e" aria-hidden="true">🐢</span>Devagar</button>
+      <button class="ctl" id="cNaoPercebi" type="button" aria-label="Não percebi"><span class="e" aria-hidden="true">❓</span>Não percebi</button>
+      <button class="ctl" id="cParar" type="button" aria-label="Parar a aula"><span class="e" aria-hidden="true">⏹️</span>Parar</button>
+    </div>
+  </div>
+  <footer class="dock">
+    <div class="linha">
+      <button id="btnMic" type="button" aria-label="Começar a aula">
+        <svg id="icoPlay" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+        <svg id="icoStop" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" hidden><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+      </button>
+      <div class="estado"><div id="estado"><span class="e" aria-hidden="true">😴</span><span id="estadoTxt">Parada</span></div><div id="sub">Toca e fala. Podes pousar o telemóvel.</div></div>
+    </div>
+  </footer>
+</section>
+
+<noscript><p style="padding:24px;font:18px Inter,sans-serif">A Professora Bora precisa de JavaScript ligado.</p></noscript>
+<script src="desenhos.js?v=2"></script>
+<script src="app.js?v=2"></script>
+</body>
+</html>

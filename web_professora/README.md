@@ -1,3 +1,12 @@
+# Professora Bora v2 (08/12/2026) — por publicar
+
+`site/` passou a v2: conta Bora obrigatória (Edge Function `ferramentas`, contrato em `docs/ferramentas/CONTRATO-SERVIDOR.md`),
+várias línguas com progresso separado, mapa A0→C1, temas da vida real, 3 professoras (Sol/Aoede, Lia/Kore, Tomé/Puck),
+revisão de hoje, medalhas, voz própria dia 1 vs agora, definições, ecrã das 3 saídas quando acabam os minutos.
+Ficheiros: `index.html` (casca + ecrã da aula), `app.js` (tudo), `app.css`, `desenhos.js` (ilustrações SVG próprias),
+`img/lista.json` + `img/PEDIDOS.md` (imagens opcionais por cima dos desenhos). `?simular=1` = servidor falso, só para testes.
+Teste: `node web_professora/testes/e2e_professora_v2.mjs` (Chrome + WebKit, provas em `replica/provas/v2/`).
+
 # Professora Bora v1 (missão professora-bora-2026-12-08)
 
 App web (PWA) que ensina a FALAR outra língua só com a voz, também para quem não sabe ler.

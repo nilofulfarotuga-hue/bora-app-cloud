@@ -1,0 +1,373 @@
+{
+  "quando": "2026-12-08T23:05:27.284Z",
+  "segundos_gemini": 56,
+  "resultado": [
+    {
+      "passo": "entrar por código (servidor verdadeiro)",
+      "ok": true,
+      "detalhe": "HTTP 200 ok=true nome=Test professora 120/600 s · tela=linguas"
+    },
+    {
+      "passo": "escolher inglês",
+      "ok": true,
+      "detalhe": "tela=inicio lingua=en prof=sol"
+    },
+    {
+      "passo": "aula: token do servidor e ligação ao Gemini Live",
+      "ok": true,
+      "detalhe": "HTTP 200 ok=true modelo=models/gemini-4-live restante=480s anel antes=\"8 min\" "
+    },
+    {
+      "passo": "aula: a professora fala (áudio recebido e transcrição dela)",
+      "ok": true,
+      "detalhe": "7 frames de áudio (114 KB) · \"Hello! Welcome! I am Sol,\""
+    },
+    {
+      "passo": "aula: o Gemini ouve o microfone (transcrição do aluno)",
+      "ok": true,
+      "detalhe": "\"Hello. My name is Danilo. Nice to meet you.\""
+    },
+    {
+      "passo": "aula: parar fecha a ligação",
+      "ok": true,
+      "detalhe": "56 s de aula · 3 falas · 159 frames de áudio"
+    },
+    {
+      "passo": "aula: pulso conta os minutos no servidor",
+      "ok": true,
+      "detalhe": "29s→hoje 180, 25s→hoje 180"
+    },
+    {
+      "passo": "progresso guardado no servidor igual ao do aparelho",
+      "ok": true,
+      "detalhe": "servidor {\"ok\":true,\"atualizado_em\":1796771101419,\"lingua\":\"en\",\"prof\":\"sol\",\"aulas\":1,\"frases\":0,\"dias\":1} · aparelho atualizado_em=1796771101419 aulas=1 frases=0"
+    },
+    {
+      "passo": "outro aparelho (outro código): progresso_ler mostra o mesmo",
+      "ok": true,
+      "detalhe": "servidor {\"ok\":true,\"atualizado_em\":1796771101419,\"lingua\":\"en\",\"prof\":\"sol\",\"aulas\":1,\"frases\":0,\"dias\":1} · aparelho 2 lingua=en atualizado_em=1796771101419"
+    },
+    {
+      "passo": "sair (c2) volta à entrada e o servidor revoga",
+      "ok": true,
+      "detalhe": "HTTP 200 {\"ok\":true}"
+    },
+    {
+      "passo": "sair (c1) volta à entrada e o servidor revoga",
+      "ok": true,
+      "detalhe": "HTTP 200 {\"ok\":true}"
+    },
+    {
+      "passo": "WebKit 360x640: ecrã de entrada sem cortes",
+      "ok": true,
+      "detalhe": "3 botões grandes"
+    },
+    {
+      "passo": "consola sem erros",
+      "ok": true,
+      "detalhe": "zero erros"
+    }
+  ],
+  "conversa": [
+    {
+      "quem": "c1",
+      "t": "2026-12-08T23:04:03.561Z",
+      "status": 200,
+      "pedido": {
+        "action": "entrar_codigo"
+      },
+      "resposta": {
+        "ok": true,
+        "nome": "Test",
+        "bonus": null,
+        "pacote": {
+          "ligado": false,
+          "minutos": 60,
+          "preco_cents": 199
+        },
+        "tokens": {
+          "saldo": 0
+        },
+        "convite": "…",
+        "bloqueado": false,
+        "professora": {
+          "ligada": true,
+          "segundos_hoje": 120,
+          "limite_segundos": 600
+        },
+        "emdia_ligado": true,
+        "pagar_tokens": {
+          "ligado": false,
+          "opcoes": [
+            10,
+            30
+          ],
+          "tokens_por_minuto": 5
+        },
+        "tradutor_premium": {
+          "ligado": true,
+          "segundos_hoje": 120,
+          "limite_segundos": 600
+        },
+        "tradutor_poupanca": {
+          "ligado": true,
+          "pedidos_hoje": 6,
+          "limite_pedidos": 0
+        }
+      }
+    },
+    {
+      "quem": "c1",
+      "t": "2026-12-08T23:04:04.282Z",
+      "status": 200,
+      "pedido": {
+        "action": "progresso_ler",
+        "ferramenta": "professora"
+      },
+      "resposta": {
+        "ok": true,
+        "dados": {
+          "atualizado_em": 1796769663849
+        },
+        "atualizado_em": "2026-12-08T22:41:00.703754+00:00"
+      }
+    },
+    {
+      "quem": "c1",
+      "t": "2026-12-08T23:04:06.554Z",
+      "status": 200,
+      "pedido": {
+        "action": "token",
+        "ferramenta": "professora"
+      },
+      "resposta": {
+        "ok": true,
+        "bonus": null,
+        "modelo": "models/gemini-4-live",
+        "sessao": "24b03bf9-2861-4cbb-9c22-29f8eec1858b",
+        "segundos_hoje": 120,
+        "limite_segundos": 600,
+        "sessao_segundos": 480,
+        "restante_segundos": 480,
+        "token": "(token)"
+      }
+    },
+    {
+      "quem": "c1",
+      "t": "2026-12-08T23:04:06.965Z",
+      "status": 200,
+      "pedido": {
+        "action": "progresso_guardar",
+        "ferramenta": "professora"
+      },
+      "resposta": {
+        "ok": true,
+        "atualizado_em": "2026-12-08T23:04:03.550392+00:00"
+      }
+    },
+    {
+      "quem": "c1",
+      "t": "2026-12-08T23:04:36.843Z",
+      "status": 200,
+      "pedido": {
+        "action": "pulso",
+        "segundos": 29
+      },
+      "resposta": {
+        "ok": true,
+        "desligado": false,
+        "segundos_hoje": 180,
+        "limite_segundos": 600,
+        "restante_segundos": 420
+      }
+    },
+    {
+      "quem": "c1",
+      "t": "2026-12-08T23:04:42.696Z",
+      "status": 200,
+      "pedido": {
+        "action": "progresso_guardar",
+        "ferramenta": "professora"
+      },
+      "resposta": {
+        "ok": true,
+        "atualizado_em": "2026-12-08T23:04:39.354763+00:00"
+      }
+    },
+    {
+      "quem": "c1",
+      "t": "2026-12-08T23:05:01.744Z",
+      "status": 200,
+      "pedido": {
+        "action": "pulso",
+        "segundos": 25
+      },
+      "resposta": {
+        "ok": true,
+        "desligado": false,
+        "segundos_hoje": 180,
+        "limite_segundos": 600,
+        "restante_segundos": 420
+      }
+    },
+    {
+      "quem": "c1",
+      "t": "2026-12-08T23:05:03.116Z",
+      "status": 200,
+      "pedido": {
+        "action": "progresso_guardar",
+        "ferramenta": "professora"
+      },
+      "resposta": {
+        "ok": true,
+        "atualizado_em": "2026-12-08T23:04:59.739258+00:00"
+      }
+    },
+    {
+      "quem": "c1",
+      "t": "2026-12-08T23:05:06.097Z",
+      "status": 200,
+      "pedido": {
+        "action": "progresso_ler",
+        "ferramenta": "professora"
+      },
+      "resposta": {
+        "ok": true,
+        "dados": {
+          "lingua": "en",
+          "atualizado_em": 1796771101419
+        },
+        "atualizado_em": "2026-12-08T23:04:59.739258+00:00"
+      }
+    },
+    {
+      "quem": "c2",
+      "t": "2026-12-08T23:05:19.232Z",
+      "status": 200,
+      "pedido": {
+        "action": "entrar_codigo"
+      },
+      "resposta": {
+        "ok": true,
+        "nome": "Test",
+        "bonus": null,
+        "pacote": {
+          "ligado": false,
+          "minutos": 60,
+          "preco_cents": 199
+        },
+        "tokens": {
+          "saldo": 0
+        },
+        "convite": "…",
+        "bloqueado": false,
+        "professora": {
+          "ligada": true,
+          "segundos_hoje": 180,
+          "limite_segundos": 600
+        },
+        "emdia_ligado": true,
+        "pagar_tokens": {
+          "ligado": false,
+          "opcoes": [
+            10,
+            30
+          ],
+          "tokens_por_minuto": 5
+        },
+        "tradutor_premium": {
+          "ligado": true,
+          "segundos_hoje": 120,
+          "limite_segundos": 600
+        },
+        "tradutor_poupanca": {
+          "ligado": true,
+          "pedidos_hoje": 6,
+          "limite_pedidos": 0
+        }
+      }
+    },
+    {
+      "quem": "c2",
+      "t": "2026-12-08T23:05:19.479Z",
+      "status": 200,
+      "pedido": {
+        "action": "progresso_ler",
+        "ferramenta": "professora"
+      },
+      "resposta": {
+        "ok": true,
+        "dados": {
+          "lingua": "en",
+          "atualizado_em": 1796771101419
+        },
+        "atualizado_em": "2026-12-08T23:04:59.739258+00:00"
+      }
+    },
+    {
+      "quem": "c2",
+      "t": "2026-12-08T23:05:19.670Z",
+      "status": 200,
+      "pedido": {
+        "action": "progresso_ler",
+        "ferramenta": "professora"
+      },
+      "resposta": {
+        "ok": true,
+        "dados": {
+          "lingua": "en",
+          "atualizado_em": 1796771101419
+        },
+        "atualizado_em": "2026-12-08T23:04:59.739258+00:00"
+      }
+    },
+    {
+      "quem": "c2",
+      "t": "2026-12-08T23:05:21.072Z",
+      "status": 200,
+      "pedido": {
+        "action": "progresso_guardar",
+        "ferramenta": "professora"
+      },
+      "resposta": {
+        "ok": true,
+        "atualizado_em": "2026-12-08T23:05:17.732678+00:00"
+      }
+    },
+    {
+      "quem": "c2",
+      "t": "2026-12-08T23:05:21.228Z",
+      "status": 200,
+      "pedido": {
+        "action": "sair"
+      },
+      "resposta": {
+        "ok": true
+      }
+    },
+    {
+      "quem": "c1",
+      "t": "2026-12-08T23:05:22.867Z",
+      "status": 200,
+      "pedido": {
+        "action": "progresso_guardar",
+        "ferramenta": "professora"
+      },
+      "resposta": {
+        "ok": true,
+        "atualizado_em": "2026-12-08T23:05:19.515295+00:00"
+      }
+    },
+    {
+      "quem": "c1",
+      "t": "2026-12-08T23:05:23.072Z",
+      "status": 200,
+      "pedido": {
+        "action": "sair"
+      },
+      "resposta": {
+        "ok": true
+      }
+    }
+  ]
+}

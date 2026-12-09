@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#16A34A">
+<title>Tradutor Bora</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday tool, used face to face with a stranger
+   IDEA a phone call screen: the conversation is the page, one big round button at the thumb
+   PICTURE the live conversation itself, two sides like a chat, the button ring breathing with the voice
+   COLOUR ground white / night #0c1410, ink #0f1a14, Bora green #16A34A leads, orange #F97316 while speaking
+   TYPE Inter 700 for translations, Inter 400 for originals
+   LAYOUT one screen: top bar (title + language), conversation fills, dock at the bottom; same on phone and laptop */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1410);--ink:light-dark(#0f1a14,#eef5f0);--muted:light-dark(#5b6b61,#9fb3a6);--line:light-dark(#e3ebe6,#223129);--green:#16A34A;--green-soft:light-dark(#e8f7ee,#13281c);--orange:#F97316;--orange-soft:light-dark(#fff1e6,#2e1d10);--card:light-dark(#f5f8f6,#142019)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;margin:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;display:grid;grid-template-rows:auto 1fr auto;overflow:hidden}
+.top{display:flex;align-items:center;gap:12px;justify-content:space-between;padding:calc(env(safe-area-inset-top,0px) + 12px) max(16px,env(safe-area-inset-right,0px)) 12px max(16px,env(safe-area-inset-left,0px));border-bottom:1px solid var(--line)}
+.top h1{font-size:22px;line-height:1.05;letter-spacing:-.02em;font-weight:700;display:flex;align-items:center;gap:8px}
+.top h1 i{width:10px;height:10px;border-radius:50%;background:var(--green);display:inline-block}
+.lang{display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+.lang label{font-size:13px;color:var(--muted)}
+select{font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 10px;max-width:46vw}
+#conversa{overflow-y:auto;padding:16px max(16px,env(safe-area-inset-left,0px)) 24px;display:flex;flex-direction:column;gap:12px;scroll-behavior:smooth}
+.vazio{margin:auto 0;max-width:520px;align-self:center;text-align:left;color:var(--muted);font-size:15px;padding:8px 0}
+.vazio b{color:var(--ink)}
+.bolha{max-width:min(86%,640px);padding:12px 14px;border-radius:18px;display:flex;flex-direction:column;gap:6px}
+.bolha.eu{align-self:flex-end;background:var(--green-soft);border-bottom-right-radius:6px}
+.bolha.outro{align-self:flex-start;background:var(--card);border-bottom-left-radius:6px}
+.bolha.exemplo{opacity:.72}
+.quem{font-size:13px;color:var(--muted);display:flex;gap:8px;align-items:center;justify-content:space-between}
+.trad{font-size:20px;line-height:1.3;font-weight:700;letter-spacing:-.01em;white-space:pre-wrap;overflow-wrap:anywhere}
+.orig{font-size:15px;color:var(--muted);white-space:pre-wrap;overflow-wrap:anywhere}
+.rep{font:inherit;font-size:13px;color:var(--green);background:none;border:0;padding:4px 0;cursor:pointer;font-weight:600}
+.rep:hover{text-decoration:underline}
+.dock{border-top:1px solid var(--line);padding:14px max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 14px) max(16px,env(safe-area-inset-left,0px));display:grid;gap:12px;justify-items:center}
+.linha{display:flex;align-items:center;gap:16px;width:100%;max-width:640px;justify-content:center}
+#btn{--n:0;position:relative;width:84px;height:84px;border-radius:50%;border:0;background:var(--green);color:#fff;font:inherit;font-weight:700;font-size:15px;cursor:pointer;flex:none;box-shadow:0 0 0 calc(4px + var(--n)*22px) color-mix(in srgb,var(--green) 22%,transparent);transition:box-shadow .08s linear,background .2s}
+#btn:focus-visible{outline:3px solid var(--orange);outline-offset:4px}
+#btn.on{background:#0f7a36}
+#btn.fala{background:var(--orange);box-shadow:0 0 0 calc(4px + var(--n)*22px) color-mix(in srgb,var(--orange) 25%,transparent)}
+#btn svg{width:30px;height:30px;display:block;margin:0 auto 2px}
+.estado{min-width:0;flex:1;max-width:340px}
+#estado{font-weight:700;font-size:18px;line-height:1.2}
+#sub{font-size:14px;color:var(--muted)}
+form{display:flex;gap:8px;width:100%;max-width:640px}
+form input{flex:1;font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+form button{font:inherit;font-weight:600;font-size:15px;border:0;border-radius:12px;padding:10px 14px;background:var(--ink);color:var(--bg);cursor:pointer}
+form button:disabled{opacity:.4;cursor:default}
+.erro{color:#dc2626}
+@media(prefers-reduced-motion:reduce){#btn{transition:none}#conversa{scroll-behavior:auto}}
+@media(min-width:900px){.trad{font-size:22px}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1><i></i>Tradutor Bora</h1>
+  <div class="lang">
+    <label for="lingua">A outra pessoa fala</label>
+    <select id="lingua">
+      <option value="auto">Descobrir sozinho</option>
+      <option value="English">Inglês</option>
+      <option value="Spanish">Espanhol</option>
+      <option value="French">Francês</option>
+      <option value="Italian">Italiano</option>
+      <option value="German">Alemão</option>
+      <option value="Hindi">Hindi</option>
+      <option value="Nepali">Nepalês</option>
+      <option value="Urdu">Urdu</option>
+      <option value="Bengali">Bengali</option>
+      <option value="Punjabi">Punjabi</option>
+      <option value="Arabic">Árabe</option>
+      <option value="Ukrainian">Ucraniano</option>
+      <option value="Romanian">Romeno</option>
+      <option value="Mandarin Chinese">Chinês</option>
+    </select>
+  </div>
+</header>
+
+<main id="conversa" aria-live="polite">
+  <p class="vazio" id="vazio"><b>Toque no botão verde e fale normalmente.</b> Quando você parar de falar, eu traduzo em voz alta para a outra pessoa. Quando ela falar em qualquer língua, eu digo em português para você. Exemplo:</p>
+  <div class="bolha eu exemplo"><div class="quem"><span>Você</span><span>exemplo</span></div><div class="trad">Hello, do you know where the train station is?</div><div class="orig">Olá, você sabe onde fica a estação de comboios?</div></div>
+  <div class="bolha outro exemplo"><div class="quem"><span>A outra pessoa</span><span>exemplo</span></div><div class="trad">Sim, fica a cinco minutos daqui, sempre em frente.</div><div class="orig">Yes, it's five minutes from here, straight ahead.</div></div>
+</main>
+
+<footer class="dock">
+  <div class="linha">
+    <button id="btn" type="button" aria-label="Começar a traduzir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span id="btntxt">Começar</span></button>
+    <div class="estado"><div id="estado">Parado</div><div id="sub">Funciona melhor no Chrome, com o som alto.</div></div>
+  </div>
+  <form id="form" autocomplete="off">
+    <input id="texto" placeholder="Ou escreva aqui para traduzir" aria-label="Escrever para traduzir">
+    <button id="enviar" disabled>Traduzir</button>
+  </form>
+</footer>
+
+<script>
+{
+const FN = 'https://ojykpzwqrtusfeakzrna.supabase.co/functions/v1/tradutor-live';
+const PIN = 'bora-tradutor-2612';
+const MODELO = 'models/gemini-4-live';
+const WSURL = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained';
+const SYS = `You are a live consecutive interpreter running on a phone. You are NOT an assistant and you never talk for yourself.
+Two people share this phone. Danilo speaks Brazilian Portuguese. The other person speaks another language; right now that language is: {OUTRA}.
+Every time someone finishes speaking:
+- If they spoke Portuguese: say ONLY the faithful translation into the other person's language.
+- If they spoke any other language: say ONLY the faithful translation into natural Brazilian Portuguese. From then on, treat that language as the other person's language.
+Rules: never answer questions, never give opinions, never greet, never add explanations, never say "he said" or "she says". A question is translated as a question. Keep the speaker's first person, tone and meaning, in short natural spoken sentences. If you only hear noise, a cough or unclear sounds, stay completely silent.`;
+const WORKLET = "class Cap extends AudioWorkletProcessor{process(i){const c=i[0]&&i[0][0];if(c)this.port.postMessage(c.slice(0));return true}}registerProcessor('cap',Cap)";
+
+const $ = (id) => document.getElementById(id);
+const btn = $('btn'), conversa = $('conversa'), lingua = $('lingua'), form = $('form'), texto = $('texto'), enviarBtn = $('enviar');
+const nomes = (() => { try { return new Intl.DisplayNames(['pt-BR'], { type: 'language' }); } catch { return null; } })();
+
+let ligado = false, pronto = false, ws = null, handle = null, tentativas = 0;
+let stream = null, ctxIn = null, ctxOut = null, noCap = null, wake = null;
+let fila = new Float32Array(0), saida = [], nivel = 0, tFim = 0, fontes = [], turno = null, falaAtual = false;
+try { const s = localStorage.getItem('tradutor-lingua'); if (s) lingua.value = s; } catch {}
+
+function estado(t, sub, erro) {
+  $('estado').textContent = t;
+  $('sub').textContent = sub ?? '';
+  $('sub').className = erro ? 'erro' : '';
+}
+function instrucao() {
+  const l = lingua.value;
+  return SYS.replace('{OUTRA}', l === 'auto' ? 'English (until you hear the other person speak a different language)' : l);
+}
+function ehPortugues(t, code) {
+  if (code) return /^pt/i.test(code);
+  const s = ' ' + t.toLowerCase().replace(/[.,!?;:]/g, ' ') + ' ';
+  if (/[ãõç]/.test(s)) return true;
+  const w = [' você ', ' não ', ' é ', ' está ', ' isso ', ' obrigad', ' sim ', ' com ', ' uma ', ' eu ', ' tem ', ' fica ', ' onde ', ' quanto ', ' muito ', ' aqui ', ' agora ', ' também '];
+  return w.filter((x) => s.includes(x)).length >= 2;
+}
+function nomeLingua(code) {
+  if (!code) return '';
+  try { return nomes ? nomes.of(code.split('-')[0]) : code; } catch { return code; }
+}
+
+// ---------- bolhas ----------
+function novoTurno() {
+  $('vazio')?.remove();
+  conversa.querySelectorAll('.exemplo').forEach((e) => e.remove());
+  const el = document.createElement('div');
+  el.className = 'bolha eu';
+  el.innerHTML = '<div class="quem"><span class="q"></span><span class="l"></span></div><div class="trad"></div><div class="orig"></div>';
+  conversa.append(el);
+  turno = { el, orig: '', trad: '', audio: [], codIn: '', codOut: '' };
+  return turno;
+}
+function desenhar(t) {
+  const eu = t.trad ? !ehPortugues(t.trad, t.codOut) : ehPortugues(t.orig, t.codIn) || !t.orig;
+  t.el.className = 'bolha ' + (eu ? 'eu' : 'outro');
+  t.el.querySelector('.q').textContent = eu ? 'Você' : 'A outra pessoa';
+  const cod = eu ? t.codOut : t.codIn;
+  t.el.querySelector('.l').textContent = cod ? nomeLingua(cod) : '';
+  t.el.querySelector('.trad').textContent = t.trad || '…';
+  t.el.querySelector('.orig').textContent = t.orig;
+  conversa.scrollTop = conversa.scrollHeight;
+}
+function fecharTurno() {
+  const t = turno; turno = null;
+  if (!t) return;
+  if (!t.trad && !t.orig) { t.el.remove(); return; }
+  desenhar(t);
+  if (t.audio.length) {
+    const b = document.createElement('button');
+    b.className = 'rep'; b.type = 'button'; b.textContent = 'Repetir';
+    b.onclick = () => repetir(t.audio);
+    t.el.append(b);
+  }
+}
+
+// ---------- som que sai ----------
+function decodificar(b64) {
+  const bin = atob(b64), n = Math.floor(bin.length / 2), f = new Float32Array(n);
+  for (let i = 0; i < n; i++) { let v = bin.charCodeAt(2 * i) | (bin.charCodeAt(2 * i + 1) << 8); if (v >= 32768) v -= 65536; f[i] = v / 32768; }
+  return f;
+}
+function tocarF32(f) {
+  if (!ctxOut || !f.length) return;
+  const buf = ctxOut.createBuffer(1, f.length, 24000);
+  buf.copyToChannel(f, 0);
+  const s = ctxOut.createBufferSource();
+  s.buffer = buf; s.connect(ctxOut.destination);
+  const t = Math.max(ctxOut.currentTime + 0.04, tFim);
+  s.start(t); tFim = t + buf.duration;
+  fontes.push(s); s.onended = () => { fontes = fontes.filter((x) => x !== s); };
+}
+function repetir(lista) {
+  if (!ctxOut) ctxOut = new AudioContext();
+  ctxOut.resume();
+  lista.forEach(tocarF32);
+}
+function calar() { fontes.forEach((s) => { try { s.stop(); } catch {} }); fontes = []; tFim = 0; }
+const aFalar = () => !!ctxOut && ctxOut.currentTime < tFim + 0.45;
+
+// ---------- som que entra ----------
+function b64(i16) {
+  const u = new Uint8Array(i16.buffer); let s = '';
+  for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+function aoFrame(f) {
+  let q = 0; for (let i = 0; i < f.length; i++) q += f[i] * f[i];
+  nivel = Math.max(nivel * 0.85, Math.min(1, Math.sqrt(q / f.length) * 6));
+  const r = ctxIn.sampleRate / 16000;
+  const tudo = new Float32Array(fila.length + f.length); tudo.set(fila); tudo.set(f, fila.length);
+  let i = 0;
+  while ((i + 1) * r <= tudo.length) {
+    const a = Math.floor(i * r), b = Math.floor((i + 1) * r);
+    let s = 0; for (let k = a; k < b; k++) s += tudo[k];
+    saida.push(s / Math.max(1, b - a)); i++;
+  }
+  fila = tudo.slice(Math.floor(i * r));
+  while (saida.length >= 1600) {
+    const bloco = saida.splice(0, 1600);
+    if (!pronto || aFalar() || ws?.readyState !== 1) continue; // não ouve enquanto a tradução toca
+    const i16 = new Int16Array(bloco.length);
+    for (let k = 0; k < bloco.length; k++) i16[k] = Math.max(-1, Math.min(1, bloco[k])) * 0x7fff;
+    ws.send(JSON.stringify({ realtimeInput: { audio: { data: b64(i16), mimeType: 'audio/pcm;rate=16000' } } }));
+  }
+}
+function anima() {
+  if (!ligado) { btn.style.setProperty('--n', 0); return; }
+  const fala = aFalar();
+  if (fala !== falaAtual) { falaAtual = fala; btn.classList.toggle('fala', fala); if (pronto) estado(fala ? 'A falar a tradução' : 'A ouvir', fala ? 'Espere acabar para responder.' : 'Fale normalmente. Eu traduzo quando parar.'); }
+  btn.style.setProperty('--n', fala ? 0.35 + Math.random() * 0.15 : nivel.toFixed(3));
+  requestAnimationFrame(anima);
+}
+
+// ---------- ligação ao Gemini Live ----------
+async function ligar() {
+  if (!ligado) return;
+  estado(tentativas ? 'A religar…' : 'A ligar…', '');
+  let token;
+  try {
+    const r = await fetch(FN, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pin: PIN, action: 'token' }) });
+    token = (await r.json()).token;
+    if (!token) throw new Error('sem token');
+  } catch (e) {
+    return religar('Não consegui falar com o servidor.');
+  }
+  if (!ligado) return;
+  const sock = new WebSocket(WSURL + '?access_token=' + encodeURIComponent(token));
+  ws = sock;
+  sock.onopen = () => sock.send(JSON.stringify({ setup: {
+    model: MODELO,
+    generationConfig: { responseModalities: ['AUDIO'] },
+    systemInstruction: { parts: [{ text: instrucao() }] },
+    inputAudioTranscription: {}, outputAudioTranscription: {},
+    realtimeInputConfig: { automaticActivityDetection: { silenceDurationMs: 700, prefixPaddingMs: 200 } },
+    contextWindowCompression: { slidingWindow: {} },
+    sessionResumption: handle ? { handle } : {},
+  } }));
+  sock.onmessage = async (e) => {
+    let m; try { m = JSON.parse(typeof e.data === 'string' ? e.data : await e.data.text()); } catch { return; }
+    if (m.setupComplete) { pronto = true; tentativas = 0; enviarBtn.disabled = false; falaAtual = null; return; }
+    if (m.sessionResumptionUpdate?.resumable && m.sessionResumptionUpdate.newHandle) handle = m.sessionResumptionUpdate.newHandle;
+    const sc = m.serverContent; if (!sc) return;
+    if (sc.interrupted) calar();
+    if (sc.inputTranscription?.text) {
+      const t = turno || novoTurno(); t.orig += sc.inputTranscription.text;
+      if (sc.inputTranscription.languageCode) t.codIn = sc.inputTranscription.languageCode;
+      desenhar(t);
+    }
+    for (const p of sc.modelTurn?.parts ?? []) {
+      if (p.inlineData?.data && /audio/.test(p.inlineData.mimeType || '')) { const f = decodificar(p.inlineData.data); const t = turno || novoTurno(); t.audio.push(f); tocarF32(f); }
+    }
+    if (sc.outputTranscription?.text) {
+      const t = turno || novoTurno(); t.trad += sc.outputTranscription.text;
+      if (sc.outputTranscription.languageCode) t.codOut = sc.outputTranscription.languageCode;
+      desenhar(t);
+    }
+    if (sc.turnComplete) fecharTurno();
+  };
+  sock.onclose = (e) => {
+    if (ws !== sock) return;
+    pronto = false; enviarBtn.disabled = true;
+    if (e.code === 1008 || e.code === 1007) handle = null;
+    religar(e.reason ? 'A ligação caiu: ' + e.reason.slice(0, 80) : '');
+  };
+}
+function religar(msg) {
+  if (!ligado) return;
+  tentativas++;
+  estado('A religar…', msg, !!msg);
+  if (tentativas > 6) { parar(); estado('Parado', (msg || 'A ligação falhou várias vezes.') + ' Toque em Começar de novo.', true); return; }
+  setTimeout(ligar, Math.min(8000, 500 * tentativas));
+}
+
+async function comecar() {
+  ligado = true; tentativas = 0; handle = null;
+  btn.classList.add('on'); $('btntxt').textContent = 'Parar'; btn.setAttribute('aria-label', 'Parar de traduzir');
+  estado('A ligar…', 'Permita o microfone se o navegador perguntar.');
+  try {
+    ctxOut = ctxOut || new AudioContext(); ctxOut.resume();
+    try { if (navigator.audioSession) navigator.audioSession.type = 'play-and-record'; } catch {}
+    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
+    ctxIn = new AudioContext();
+    await ctxIn.audioWorklet.addModule(URL.createObjectURL(new Blob([WORKLET], { type: 'application/javascript' })));
+    const src = ctxIn.createMediaStreamSource(stream);
+    noCap = new AudioWorkletNode(ctxIn, 'cap');
+    const mudo = ctxIn.createGain(); mudo.gain.value = 0;
+    src.connect(noCap); noCap.connect(mudo); mudo.connect(ctxIn.destination);
+    noCap.port.onmessage = (e) => aoFrame(e.data);
+  } catch (e) {
+    parar();
+    estado('Sem microfone', 'Toque no cadeado ao lado do endereço e permita o microfone. Depois toque em Começar.', true);
+    return;
+  }
+  try { wake = await navigator.wakeLock?.request('screen'); } catch {}
+  requestAnimationFrame(anima);
+  ligar();
+}
+function parar() {
+  ligado = false; pronto = false; enviarBtn.disabled = true;
+  const s = ws; ws = null; try { s?.close(); } catch {}
+  stream?.getTracks().forEach((t) => t.stop()); stream = null;
+  try { ctxIn?.close(); } catch {} ctxIn = null; noCap = null;
+  fila = new Float32Array(0); saida = []; calar();
+  if (turno) fecharTurno();
+  try { wake?.release(); } catch {} wake = null;
+  btn.classList.remove('on', 'fala'); $('btntxt').textContent = 'Começar'; btn.setAttribute('aria-label', 'Começar a traduzir');
+  estado('Parado', 'Toque em Começar para traduzir de novo.');
+}
+
+btn.onclick = () => (ligado ? parar() : comecar());
+lingua.onchange = () => {
+  try { localStorage.setItem('tradutor-lingua', lingua.value); } catch {}
+  if (ligado && ws) { handle = null; const s = ws; ws = null; pronto = false; try { s.close(); } catch {} tentativas = 0; ligar(); }
+};
+form.onsubmit = (e) => {
+  e.preventDefault();
+  const t = texto.value.trim();
+  if (!t || !pronto || ws?.readyState !== 1) return;
+  if (turno) fecharTurno();
+  const n = novoTurno(); n.orig = t; desenhar(n);
+  ws.send(JSON.stringify({ realtimeInput: { text: t } }));
+  texto.value = '';
+};
+document.addEventListener('visibilitychange', async () => {
+  if (document.visibilityState === 'visible' && ligado && !wake) { try { wake = await navigator.wakeLock?.request('screen'); } catch {} }
+});
+}
+</script>
+</body>
+</html>

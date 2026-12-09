@@ -1,0 +1,122 @@
+[
+  {
+    "passo": "pwa-manifesto",
+    "ok": true,
+    "detalhe": "manifest.webmanifest acessível e service worker disponível"
+  },
+  {
+    "passo": "servidor-entrar",
+    "ok": true,
+    "detalhe": "a página entrou no servidor com o código do aparelho"
+  },
+  {
+    "passo": "ligar-gemini",
+    "ok": true,
+    "detalhe": "setupComplete recebido"
+  },
+  {
+    "passo": "primeira-pergunta",
+    "ok": true,
+    "detalhe": "professora: \"Olá! Eu sou a Professora Bora, e estou aqui para te guiar nessa jornada de forma simples e prática. Para começarmos, me diga: qual é o idioma que você quer apre\""
+  },
+  {
+    "passo": "entrevista",
+    "ok": true,
+    "detalhe": "aluno: \"Quero aprender inglês.\" → professora: \"Maravilha! E para que você quer aprender inglês? É para trabalho, viagem, ou outro motivo? E quantos minutos por dia você quer praticar?\""
+  },
+  {
+    "passo": "entrevista",
+    "ok": true,
+    "detalhe": "aluno: \"Para o trabalho. Sou estafeta, entrego comida aos clientes.\" → professora: \"dar muito nas entregas. Agora, me diga, qual é o seu nível atual no idioma? Você é do zero, sabe um pouco, ou já tem um nível intermediário?\""
+  },
+  {
+    "passo": "entrevista",
+    "ok": true,
+    "detalhe": "aluno: \"Do zero, não sei nada.\" → professora: \" te ensinar o que realmente importa, me conte: no seu trabalho, quais situações você enfrenta, como falar com clientes ou pedir informações?\""
+  },
+  {
+    "passo": "entrevista",
+    "ok": true,
+    "detalhe": "aluno: \"Entregar comida, falar com o cliente na porta e com o restaurante. Gosto de futebol.\" → professora: \"ntregas, do restaurante até a porta do cliente. Vamos começar com saudações básicas e educação.\n\n👂Repita comigo: Hello, here is your order.\""
+  },
+  {
+    "passo": "save_profile",
+    "ok": true,
+    "detalhe": "{\"language\":\"Inglês\",\"native_language\":\"Português\",\"goal\":\"Trabalho como estafeta (entregas)\",\"level\":\"Do zero\",\"situations\":\"Entregar comida, falar com clientes na porta e com o restaurante\",\"likes\":\"Futebol\",\"minutes_per_day\":null}"
+  },
+  {
+    "passo": "show_card",
+    "ok": true,
+    "detalhe": "{\"figura\":\"🍕👋\",\"frase\":\"Hello, here is your order.\",\"significado\":\"Olá, aqui está o seu pedido.\"}"
+  },
+  {
+    "passo": "repetir",
+    "ok": true,
+    "detalhe": "professora: \"Muito bem! Agora vamos aprender a agradecer. Repita: Thank you.\""
+  },
+  {
+    "passo": "como-se-diz",
+    "ok": true,
+    "detalhe": "professora: \"Diz-se \"Thank you\". Repita comigo: Thank you.\""
+  },
+  {
+    "passo": "microfone-voz",
+    "ok": true,
+    "detalhe": "transcrição do microfone: \" |  |  | Name is Danilo. Nice to meet you. |  |  | \""
+  },
+  {
+    "passo": "botao-repetir",
+    "ok": true,
+    "detalhe": "depois do botão Repetir: \"Diz-se \"Thank you\". Repita comigo: Thank you.Claro. Thank you. Agora repita comigo.\""
+  },
+  {
+    "passo": "roleplay",
+    "ok": true,
+    "detalhe": "professora: \"Diga: \"Hello, \""
+  },
+  {
+    "passo": "roleplay-2",
+    "ok": true,
+    "detalhe": "professora: \"hereMuito perto! Diga \"Here is your order.\" Vamos tentar de novo?\""
+  },
+  {
+    "passo": "rede-cai-religa",
+    "ok": true,
+    "detalhe": "tinha handle=true; voltou a ligar (tentativas a zero=true)"
+  },
+  {
+    "passo": "rede-cai-continua",
+    "ok": true,
+    "detalhe": "professora depois da queda: \"Sem problemas! Estávamos a treinar a entrega. Estávamos a praticar a frase \"Here is your order\". Vamos tentar de novo?\""
+  },
+  {
+    "passo": "offline-mostra",
+    "ok": true,
+    "detalhe": "estado no ecrã: \"Sem internet\""
+  },
+  {
+    "passo": "offline-volta",
+    "ok": true,
+    "detalhe": "voltou sozinha quando a rede voltou"
+  },
+  {
+    "passo": "parar-guardar",
+    "ok": true,
+    "detalhe": "aulas=1, frases=2 (🍕👋 Hello, here is your order. | 🙏 Thank you), próximo=\"Continuar a prática do diálogo de entrega e treinar números básicos.\""
+  },
+  {
+    "passo": "servidor-guardou",
+    "ok": "Inglês",
+    "detalhe": "servidor: perfil=Inglês, frases=2, minutos hoje=4"
+  },
+  {
+    "passo": "dia-seguinte",
+    "ok": true,
+    "detalhe": "abertura da aula 2 (sem repetir as perguntas, com revisão): \"Olá! Que bom ter você de volta para mais um treino. Vamos começar revisando o que aprendeu ontem: \"Hello, here is your order\". Repita comigo: Hello, here is your order.\""
+  },
+  {
+    "passo": "consola-sem-erros",
+    "ok": true,
+    "detalhe": "nenhum"
+  }
+]

@@ -42,6 +42,7 @@ import '../widgets/home/meus_habituais.dart';
 import '../models/destaque_bora.dart';
 import '../widgets/destaque_bora_faixa.dart';
 import '../widgets/home/convite_amigos_faixa.dart';
+import '../widgets/home/ferramentas_faixa.dart';
 import '../widgets/home/receita_do_dia_card.dart';
 import '../widgets/home/home_feed.dart';
 import '../widgets/home/inicio_vivo_seccoes.dart';
@@ -633,6 +634,11 @@ class _ClientHomeScreenState extends State<ClientHomeScreen>
           // com o convite por link desligado no painel.
           ConviteAmigosFaixa(
             key: ValueKey('convite-${authStore.userId ?? ''}'),
+          ),
+          // Ferramentas (08/12/2026): Professora Bora, Tradutor Bora e Em Dia.
+          // Some sozinho com as três desligadas no painel.
+          FerramentasFaixa(
+            key: ValueKey('ferramentas-${authStore.userId ?? ''}'),
           ),
         ];
       case SeccaoInicio.faixas:

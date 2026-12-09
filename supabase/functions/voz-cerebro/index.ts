@@ -667,7 +667,8 @@ async function correrFerramenta(nome: string, inp: any, ctx: { telefone: string;
     const tipo = tipos.includes(inp?.tipo) ? inp.tipo : "restaurantes";
     const zona = txt(inp?.zona, 120).trim();
     let ponto: string | null = null;
-    if (zona.length >= 3) {
+    // 08/12 (bateria #57): "Sé" tem 2 letras; com >= 3 caía na morada guardada e o robô dizia que não localizava.
+    if (zona.length >= 2) {
       const g = await geocodificarNaGuarda(zona);
       if (!g) return { precisa_zona: true, zona_nao_reconhecida: true, nota: "Não reconheci essa zona: pede uma rua ou um sítio conhecido perto." };
       ponto = `${g.lat},${g.lng}`;

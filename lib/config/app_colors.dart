@@ -148,4 +148,12 @@ class AppColors {
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
+  // Ferramentas (09/12/2026) — esmeralda → verde-água (Professora, Tradutor e
+  // Em Dia). Sem laranja (regra "1 elemento laranja por ecrã") e mais escuro
+  // que o verde dos Supermercados para não se confundir.
+  static const LinearGradient tileFerramentas = LinearGradient(
+    colors: [Color(0xFF047857), Color(0xFF10B981)],
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+  );
 }

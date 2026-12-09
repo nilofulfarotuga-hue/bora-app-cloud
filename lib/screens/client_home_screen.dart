@@ -42,6 +42,8 @@ import '../widgets/home/meus_habituais.dart';
 import '../models/destaque_bora.dart';
 import '../widgets/destaque_bora_faixa.dart';
 import '../widgets/home/convite_amigos_faixa.dart';
+import '../services/ferramentas_service.dart';
+import 'ferramentas_screen.dart';
 import '../widgets/home/receita_do_dia_card.dart';
 import '../widgets/home/home_feed.dart';
 import '../widgets/home/inicio_vivo_seccoes.dart';
@@ -119,6 +121,9 @@ class _ClientHomeScreenState extends State<ClientHomeScreen>
     // aparece com loja_online_ativa ligada no painel.
     LojaOnlineService.instance.ativa.addListener(_onLojaOnline);
     LojaOnlineService.instance.atualizarInterruptor();
+    // Ferramentas (09/12/2026): o ladrilho só aparece com alguma das três
+    // ligada no painel (a mesma regra da antiga faixa).
+    unawaited(_carregarFerramentas());
     // BUG #5 (2026-05-12) — observa lifecycle para re-checar pedidos avaliáveis
     // quando app volta ao foreground (não precisa reabrir manualmente).
     WidgetsBinding.instance.addObserver(this);
@@ -181,6 +186,13 @@ class _ClientHomeScreenState extends State<ClientHomeScreen>
 
   void _onLojaOnline() {
     if (mounted) setState(() {});
+  }
+
+  bool _ferramentasLigadas = false;
+
+  Future<void> _carregarFerramentas() async {
+    final e = await FerramentasService().estado();
+    if (mounted && e.algumaLigada) setState(() => _ferramentasLigadas = true);
   }
 
   // BUG #5 (2026-05-12) — quando a app volta ao foreground (resumed),
@@ -634,6 +646,8 @@ class _ClientHomeScreenState extends State<ClientHomeScreen>
           ConviteAmigosFaixa(
             key: ValueKey('convite-${authStore.userId ?? ''}'),
           ),
+          // Ferramentas: desde 09/12/2026 é um ladrilho 3D na grelha das
+          // categorias (ver tileFerramentas), já não uma faixa aqui.
         ];
       case SeccaoInicio.faixas:
         // FAIXAS DA HOME (05/10): carrossel lido de `home_banners`
@@ -935,6 +949,23 @@ class _ClientHomeScreenState extends State<ClientHomeScreen>
           onTap: () => Navigator.push(
             context,
             MaterialPageRoute(builder: (_) => const LojaOnlineScreen()),
+          ),
+        ),
+      );
+    }
+
+    // Ferramentas (09/12/2026, pedido do Danilo): ladrilho 3D como os outros
+    // (caixa de ferramentas com balão de fala e globo de línguas, Gemini).
+    // Abre o ecrã com a Professora, o Tradutor e o Em Dia.
+    if (_ferramentasLigadas) {
+      tiles.add(
+        _TileData(
+          label: 'Ferramentas'.tr,
+          gradient: AppColors.tileFerramentas,
+          imageAsset: 'assets/categories/cat_ferramentas.webp',
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const FerramentasScreen()),
           ),
         ),
       );

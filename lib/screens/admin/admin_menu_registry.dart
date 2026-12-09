@@ -72,6 +72,7 @@ import 'admin_conversas_ao_vivo_screen.dart';
 import 'admin_chamadas_voz_screen.dart';
 import 'admin_professora_screen.dart';
 import 'admin_wa_consultas_agente_screen.dart';
+import 'admin_ferramentas_screen.dart';
 import 'admin_prato_cidade_screen.dart';
 import 'admin_plano_casa_screen.dart';
 import 'admin_pedidos_telefone_screen.dart';
@@ -1224,15 +1225,16 @@ List<AdminMenuSection> adminMenuSections() => [
       builder: () => const AdminChamadasVozScreen(),
       keywords: const ['chamadas', 'telefone', 'voz', 'atendente', 'ligação', 'ligacao', 'assistente virtual', 'transcrição', 'áudio', 'gravação'],
     ),
-    // 08/12/2026 (professora-bora-2026-12-08): app web que ensina a falar outra língua só com a voz.
+    // 08/12/2026 (ferramentas-bora-2026-12-08): Professora Bora + Tradutor Bora + Em Dia numa só página
+    // (a página da Professora v1 abre-se lá dentro, por um botão).
     AdminMenuItem(
-      id: 'clientes_professora',
-      title: 'Professora Bora (línguas)',
-      subtitle: 'Aulas de línguas só por voz (bora-professor.pages.dev): alunos, minutos e custo do Gemini por dia; limites de minutos, ligar/desligar e bloquear aluno',
-      icon: Icons.record_voice_over,
+      id: 'clientes_ferramentas',
+      title: 'Ferramentas (Professora, Tradutor, Em Dia)',
+      subtitle: 'Ligar/desligar cada ferramenta, minutos grátis por dia, convite, pagamentos (tokens e pacote de 1 hora), uso, minutos e custo do Gemini por dia, bloquear pessoa',
+      icon: Icons.handyman_rounded,
       color: Colors.green,
-      builder: () => const AdminProfessoraScreen(),
-      keywords: const ['professora', 'línguas', 'linguas', 'inglês', 'aprender', 'aulas', 'gemini', 'voz', 'custo', 'minutos', 'tradutor'],
+      builder: () => const AdminFerramentasScreen(),
+      keywords: const ['ferramentas', 'professora', 'tradutor', 'em dia', 'línguas', 'linguas', 'inglês', 'aulas', 'gemini', 'voz', 'custo', 'minutos', 'tokens', 'pacote'],
     ),
     // 08/12/2026 (robos-sabem-tudo, adendo 1, escada c): o que o robô do WhatsApp não sabe vai ao agente do PC.
     AdminMenuItem(

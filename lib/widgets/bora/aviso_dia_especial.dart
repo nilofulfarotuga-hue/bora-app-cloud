@@ -4,6 +4,7 @@ import '../../config/app_colors.dart';
 import '../../models/restaurant_model.dart';
 import '../../services/horarios_especiais.dart';
 import '../../services/interruptores_app.dart';
+import '../../config/bora_tema.dart';
 
 /// HORÁRIOS ESPECIAIS (nota-90 B21, 06/12/2026): uma caixa pequena na loja e
 /// no agendamento a dizer o próximo dia especial dos 7 seguintes — "Fechada
@@ -69,10 +70,10 @@ class _AvisoDiaEspecialState extends State<AvisoDiaEspecial> {
             Expanded(
               child: Text(
                 textoDiaEspecialCliente(dia, agora),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.textPrimary,
+                  color: context.tema.texto,
                 ),
               ),
             ),

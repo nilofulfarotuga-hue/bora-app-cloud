@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../config/app_colors.dart';
 import '../bora/foto_rede.dart';
+import '../../config/bora_tema.dart';
 
 /// Card quadrado de categoria para o grid 4 colunas do interior do mercado.
 /// Mostra foto do produto mais popular da categoria + nome sobreposto.
@@ -56,10 +57,10 @@ class MarketCategoryChipLarge extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w600,
-              color: AppColors.textPrimary,
+              color: context.tema.texto,
             ),
           ),
         ],

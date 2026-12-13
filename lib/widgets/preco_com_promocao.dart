@@ -4,6 +4,7 @@ import '../l10n/tr.dart';
 import '../models/promocao.dart';
 import '../services/promocoes_service.dart';
 import '../utils/euros.dart';
+import '../config/bora_tema.dart';
 
 /// O preço de um produto quando tem promoção ativa (adendo 5 · item 4):
 /// preço novo em destaque, o antigo riscado ao lado e, por baixo, em pequeno,
@@ -74,13 +75,13 @@ class _PrecoComPromocaoState extends State<PrecoComPromocao> {
         final riscadoStyle = widget.estiloPreco.copyWith(
           fontSize: tamanho - (widget.compacto ? 1.5 : 2),
           fontWeight: FontWeight.w400,
-          color: Colors.grey.shade600,
+          color: context.tema.pedra600,
           decoration: TextDecoration.lineThrough,
         );
         final legalStyle = TextStyle(
           fontSize: widget.compacto ? 9.5 : 12,
           height: 1.2,
-          color: Colors.grey.shade600,
+          color: context.tema.pedra600,
         );
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,

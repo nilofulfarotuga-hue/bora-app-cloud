@@ -15,6 +15,7 @@ import '../bora/coming_soon.dart';
 import '../../l10n/tr.dart';
 import '../confirmar_substituir_carrinho.dart';
 import '../../utils/euros.dart';
+import '../../config/bora_tema.dart';
 
 /// Tab "Pedir de novo" — lista os pedidos anteriores do cliente nesta loja e
 /// permite reordenar com um toque (Glovo/Uber "order again"). A lógica vive em
@@ -54,19 +55,19 @@ class MarketReorderTab extends StatelessWidget {
               const SizedBox(height: 16),
               Text(
                 'Ainda sem pedidos nesta loja'.tr,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimary,
+                  color: context.tema.texto,
                 ),
               ),
               const SizedBox(height: 8),
               Text(
                 'Os teus pedidos anteriores nesta loja vão aparecer aqui para reordenar com um toque.'.tr,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 14,
-                  color: AppColors.textSecondary,
+                  color: context.tema.textoSecundario,
                   height: 1.5,
                 ),
               ),
@@ -146,7 +147,7 @@ class _ReorderCard extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.tema.superficie,
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
@@ -166,16 +167,16 @@ class _ReorderCard extends StatelessWidget {
                 _formatDate(order.createdAt),
                 style: TextStyle(
                   fontSize: 13,
-                  color: Colors.grey.shade600,
+                  color: context.tema.pedra600,
                 ),
               ),
               const Spacer(),
               Text(
                 eur(total),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.bold,
-                  color: Colors.black87,
+                  color: context.tema.tintaForte,
                 ),
               ),
             ],
@@ -186,7 +187,7 @@ class _ReorderCard extends StatelessWidget {
             '${itemNames.isEmpty ? '' : ' · $itemNames'}',
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 13, color: Colors.grey.shade800),
+            style: TextStyle(fontSize: 13, color: context.tema.pedra700),
           ),
           const SizedBox(height: 12),
           SizedBox(

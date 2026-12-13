@@ -91,7 +91,7 @@ class _MarketStoreScreenState extends State<MarketStoreScreen> {
     }
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F5F5),
+      backgroundColor: context.tema.pedra100,
       body: Column(
         children: [
           // "Em breve": banner fixo no topo. As 3 tabs continuam navegáveis.

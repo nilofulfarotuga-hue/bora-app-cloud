@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../l10n/tr.dart';
+import '../../config/bora_tema.dart';
 
 /// Nota pequena e discreta dos produtos ao quilo dos mercados NÃO-parceiros
 /// (`products.variable_weight`, 31/10/2026): fruta, legumes, talho, peixaria.
@@ -45,7 +46,9 @@ class PesoVariavelNota extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (!variableWeight) return const SizedBox.shrink();
-    final cor = Colors.grey.shade600;
+    // O selo compacto assenta num fundo branco fixo (por cima da foto); a
+    // nota grande assenta no fundo do tema (modo escuro, 13/12/2026).
+    final cor = compacta ? Colors.grey.shade600 : context.tema.pedra600;
 
     final Widget conteudo;
     if (compacta) {

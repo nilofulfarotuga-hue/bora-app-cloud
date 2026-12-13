@@ -26,6 +26,7 @@ import '../../l10n/tr.dart';
 import '../../utils/euros.dart';
 import '../bora/foto_rede.dart';
 import '../bora/aviso_dia_especial.dart';
+import '../../config/bora_tema.dart';
 
 /// Tab "Loja" do interior do mercado — padrão Glovo.
 ///
@@ -194,10 +195,10 @@ class MarketStoreTab extends StatelessWidget {
               children: [
                 Text(
                   storeName,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 26,
                     fontWeight: FontWeight.bold,
-                    color: AppColors.textPrimary,
+                    color: context.tema.texto,
                   ),
                 ),
                 if (restaurant.podeAnunciarFrescura) ...[
@@ -546,7 +547,7 @@ class _StatsRow extends StatelessWidget {
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       padding: const EdgeInsets.symmetric(vertical: 12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.tema.superficie,
         borderRadius: BorderRadius.circular(12),
         boxShadow: const [
           BoxShadow(color: Color(0x0F000000), blurRadius: 4, offset: Offset(0, 2)),
@@ -602,13 +603,13 @@ class _StatCell extends StatelessWidget {
           Icon(icon, color: iconColor, size: 18),
           const SizedBox(height: 2),
           Text(label,
-              style: const TextStyle(
+              style: TextStyle(
                   fontWeight: FontWeight.bold,
                   fontSize: 13,
-                  color: AppColors.textPrimary)),
+                  color: context.tema.texto)),
           Text(sublabel,
-              style: const TextStyle(
-                  fontSize: 10, color: AppColors.textSecondary)),
+              style: TextStyle(
+                  fontSize: 10, color: context.tema.textoSecundario)),
         ],
       );
 }
@@ -619,7 +620,7 @@ class _Divider extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         width: 1,
         height: 32,
-        color: AppColors.divider,
+        color: context.tema.divisor,
       );
 }
 
@@ -654,18 +655,18 @@ class _SearchBar extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           decoration: BoxDecoration(
-            color: const Color(0xFFF5F5F5),
+            color: context.tema.pedra100,
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: const Color(0xFFE0E0E0)),
+            border: Border.all(color: context.tema.pedra300),
           ),
           child: Row(
             children: [
-              const Icon(Icons.search, color: AppColors.textSecondary, size: 20),
+              Icon(Icons.search, color: context.tema.textoSecundario, size: 20),
               const SizedBox(width: 8),
               Text(
                 'Procurar em {0}...'.trArgs([storeName]),
-                style: const TextStyle(
-                  color: AppColors.textSecondary,
+                style: TextStyle(
+                  color: context.tema.textoSecundario,
                   fontSize: 14,
                 ),
               ),
@@ -703,10 +704,10 @@ class _CategoryGrid extends StatelessWidget {
             padding: const EdgeInsets.only(bottom: 10),
             child: Text(
               'Comprar por categoria'.tr,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 17,
                 fontWeight: FontWeight.bold,
-                color: AppColors.textPrimary,
+                color: context.tema.texto,
               ),
             ),
           ),
@@ -776,10 +777,10 @@ class _HorizontalSection extends StatelessWidget {
             children: [
               Text(
                 title,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 17,
                   fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimary,
+                  color: context.tema.texto,
                 ),
               ),
               GestureDetector(
@@ -787,12 +788,12 @@ class _HorizontalSection extends StatelessWidget {
                 child: Container(
                   width: 28,
                   height: 28,
-                  decoration: const BoxDecoration(
-                    color: AppColors.textPrimary,
+                  decoration: BoxDecoration(
+                    color: context.tema.texto,
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(Icons.arrow_forward,
-                      color: Colors.white, size: 16),
+                  child: Icon(Icons.arrow_forward,
+                      color: context.tema.superficie, size: 16),
                 ),
               ),
             ],
@@ -881,11 +882,11 @@ class _Footer extends StatelessWidget {
             children: [
               Text(
                 'Informações sobre as taxas '.tr,
-                style: const TextStyle(
-                    fontSize: 12, color: AppColors.textSecondary),
+                style: TextStyle(
+                    fontSize: 12, color: context.tema.textoSecundario),
               ),
-              const Icon(Icons.info_outline,
-                  size: 14, color: AppColors.textSecondary),
+              Icon(Icons.info_outline,
+                  size: 14, color: context.tema.textoSecundario),
             ],
           ),
         ),

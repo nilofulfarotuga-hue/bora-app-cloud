@@ -8,6 +8,7 @@ import '../services/payment_biometric_gate.dart';
 import 'bora/bora_primary_button.dart';
 
 import '../l10n/tr.dart';
+import '../config/bora_tema.dart';
 
 /// Botão de pagamento partilhado por todas as verticais que cobram cartão
 /// (Carteira Única, Parte 2/6).
@@ -143,7 +144,7 @@ class _UnifiedCheckoutButtonState extends State<UnifiedCheckoutButton> {
       padding: const EdgeInsets.symmetric(
           horizontal: Spacing.md, vertical: Spacing.sm),
       decoration: BoxDecoration(
-        color: AppColors.surface2,
+        color: context.tema.superficie2,
         borderRadius: BorderRadius.circular(Radii.md),
       ),
       child: Row(
@@ -154,14 +155,14 @@ class _UnifiedCheckoutButtonState extends State<UnifiedCheckoutButton> {
             child: Text(
               '${card.prettyBrand} •••• ${card.last4}',
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
-                color: AppColors.textPrimary,
+                color: context.tema.texto,
               ),
             ),
           ),
-          const Icon(Icons.fingerprint, size: 18, color: AppColors.textSecondary),
+          Icon(Icons.fingerprint, size: 18, color: context.tema.textoSecundario),
         ],
       ),
     );

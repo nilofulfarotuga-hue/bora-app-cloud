@@ -8,6 +8,7 @@ import '../../models/restaurant_model.dart';
 import '../../stores/cart_store.dart';
 import '../../stores/restaurant_store.dart';
 import '../../utils/home_destino.dart';
+import '../../config/bora_tema.dart';
 
 /// LOJA FECHADA (melhorias-paridade 26/10, item 4 — regra do Danilo de 27/08).
 ///
@@ -113,7 +114,7 @@ Future<void> mostrarLojasAbertasParecidas(
             if (abertas.isEmpty)
               Text(
                 'De momento não há lojas parecidas abertas.'.tr,
-                style: const TextStyle(color: AppColors.textSecondary),
+                style: TextStyle(color: context.tema.textoSecundario),
               )
             else
               for (final r in abertas)

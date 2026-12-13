@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../config/app_colors.dart';
 import '../config/app_spacing.dart';
 import '../l10n/tr.dart';
+import '../config/bora_tema.dart';
 
 /// "Talheres e guardanapos" no pagamento (paridade pequena 1, 29/10/2026).
 ///
@@ -19,7 +20,7 @@ class TalheresCard extends StatelessWidget {
     return Container(
       key: const Key('cartao_talheres'),
       decoration: BoxDecoration(
-        color: AppColors.card,
+        color: context.tema.superficie,
         borderRadius: BorderRadius.circular(Radii.lg),
         boxShadow: AppColors.shadowCard,
       ),
@@ -51,8 +52,8 @@ class TalheresCard extends StatelessWidget {
             child: Text(
               'Se não precisares, poupas plástico e ajudas a loja. Só enviamos se pedires.'
                   .tr,
-              style: const TextStyle(
-                  fontSize: 16, color: AppColors.textSecondary, height: 1.3),
+              style: TextStyle(
+                  fontSize: 16, color: context.tema.textoSecundario, height: 1.3),
             ),
           ),
         ],
@@ -88,7 +89,7 @@ class TrocoCard extends StatelessWidget {
       key: const Key('cartao_troco'),
       margin: const EdgeInsets.only(top: 8),
       decoration: BoxDecoration(
-        color: AppColors.card,
+        color: context.tema.superficie,
         borderRadius: BorderRadius.circular(Radii.lg),
         boxShadow: AppColors.shadowCard,
       ),
@@ -124,8 +125,8 @@ class TrocoCard extends StatelessWidget {
           Text(
             'Avisamos o estafeta, mas o troco depende dele. Se puderes, paga com o valor certo.'
                 .tr,
-            style: const TextStyle(
-                fontSize: 16, color: AppColors.textSecondary, height: 1.3),
+            style: TextStyle(
+                fontSize: 16, color: context.tema.textoSecundario, height: 1.3),
           ),
         ],
       ),
@@ -164,14 +165,14 @@ class _ChipNota extends StatelessWidget {
             color: ativo ? AppColors.primary : Colors.transparent,
             borderRadius: BorderRadius.circular(24),
             border: Border.all(
-                color: ativo ? AppColors.primary : AppColors.divider),
+                color: ativo ? AppColors.primary : context.tema.divisor),
           ),
           child: Text(
             texto,
             style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w600,
-              color: ativo ? Colors.white : AppColors.textPrimary,
+              color: ativo ? Colors.white : context.tema.texto,
             ),
           ),
         ),

@@ -14,6 +14,7 @@ import '../stores/restaurant_store.dart';
 import '../utils/cart_feedback.dart';
 import '../utils/euros.dart';
 import 'bora/foto_rede.dart';
+import '../config/bora_tema.dart';
 
 /// Os produtos que a tira "Juntar mais" oferece (paridade pequena 5,
 /// 29/10/2026): até [max] da MESMA loja, do mais barato para o mais caro,
@@ -166,9 +167,9 @@ class _CartaoJuntar extends StatelessWidget {
       width: 230,
       padding: const EdgeInsets.all(Spacing.sm),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.tema.superficie,
         borderRadius: BorderRadius.circular(Radii.lg),
-        border: Border.all(color: AppColors.divider),
+        border: Border.all(color: context.tema.divisor),
       ),
       child: Row(
         children: [
@@ -212,8 +213,8 @@ class _CartaoJuntar extends StatelessWidget {
                 ),
                 Text(
                   eur(preco),
-                  style: const TextStyle(
-                      fontSize: 16, color: AppColors.textSecondary),
+                  style: TextStyle(
+                      fontSize: 16, color: context.tema.textoSecundario),
                 ),
               ],
             ),

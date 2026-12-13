@@ -8,6 +8,7 @@ import '../../stores/restaurant_store.dart';
 
 import '../../l10n/tr.dart';
 import '../bora/foto_rede.dart';
+import '../../config/bora_tema.dart';
 
 /// Tab "Categorias" do interior do mercado — lista vertical estilo Glovo.
 /// Thumbnail + nome + sub-categorias resumo + chevron.
@@ -114,7 +115,7 @@ class MarketCategoriesTab extends StatelessWidget {
       return Center(
         child: Text(
           'Sem categorias disponíveis.'.tr,
-          style: const TextStyle(color: AppColors.textSecondary),
+          style: TextStyle(color: context.tema.textoSecundario),
         ),
       );
     }
@@ -123,7 +124,7 @@ class MarketCategoriesTab extends StatelessWidget {
       padding: const EdgeInsets.only(top: 8, bottom: 24),
       itemCount: categories.length,
       separatorBuilder: (_, __) =>
-          const Divider(height: 1, color: AppColors.divider),
+          Divider(height: 1, color: context.tema.divisor),
       itemBuilder: (context, i) {
         final entry = categories[i];
         final catName = entry.nome;
@@ -190,10 +191,10 @@ class _CategoryListTile extends StatelessWidget {
                 children: [
                   Text(
                     categoryName,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w600,
-                      color: AppColors.textPrimary,
+                      color: context.tema.texto,
                     ),
                   ),
                   if (subCatsLabel.isNotEmpty) ...[
@@ -202,25 +203,25 @@ class _CategoryListTile extends StatelessWidget {
                       subCatsLabel,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
-                        color: AppColors.textSecondary,
+                        color: context.tema.textoSecundario,
                       ),
                     ),
                   ],
                   const SizedBox(height: 2),
                   Text(
                     '{0} produto{1}'.trArgs([productCount, productCount != 1 ? 's' : '']),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11,
-                      color: AppColors.textSecondary,
+                      color: context.tema.textoSecundario,
                     ),
                   ),
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right,
-                color: AppColors.textSecondary, size: 22),
+            Icon(Icons.chevron_right,
+                color: context.tema.textoSecundario, size: 22),
           ],
         ),
       ),

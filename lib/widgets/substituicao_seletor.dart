@@ -7,6 +7,7 @@ import '../config/app_spacing.dart';
 import '../l10n/tr.dart';
 import '../models/order_service_type.dart';
 import '../services/substituicao_service.dart';
+import '../config/bora_tema.dart';
 
 /// "Se faltar um produto" — a pergunta do ecrã de pagamento (adendo 5, item 7).
 ///
@@ -113,7 +114,7 @@ class SubstituicaoCard extends StatelessWidget {
     return Container(
       key: const Key('substituicao_cartao'),
       decoration: BoxDecoration(
-        color: AppColors.card,
+        color: context.tema.superficie,
         borderRadius: BorderRadius.circular(Radii.lg),
         boxShadow: AppColors.shadowCard,
       ),
@@ -130,7 +131,7 @@ class SubstituicaoCard extends StatelessWidget {
           Text(
             'Escolhe agora. Guardamos a tua escolha para a próxima vez.'.tr,
             style:
-                const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                TextStyle(fontSize: 12, color: context.tema.textoSecundario),
           ),
           const SizedBox(height: Spacing.sm),
           for (final e in SubstituicaoEscolha.values)
@@ -180,7 +181,7 @@ class _Opcao extends StatelessWidget {
                     ? Icons.radio_button_checked
                     : Icons.radio_button_unchecked,
                 size: 22,
-                color: marcada ? AppColors.primary : AppColors.textSubtle,
+                color: marcada ? AppColors.primary : context.tema.textoSuave,
               ),
               const SizedBox(width: Spacing.md),
               Expanded(
@@ -195,8 +196,8 @@ class _Opcao extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       escolha.explicacao,
-                      style: const TextStyle(
-                          fontSize: 12, color: AppColors.textSecondary),
+                      style: TextStyle(
+                          fontSize: 12, color: context.tema.textoSecundario),
                     ),
                   ],
                 ),

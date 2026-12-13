@@ -7,6 +7,7 @@ import '../l10n/tr.dart';
 import '../services/interruptores_app.dart';
 import '../services/promessa_entrega_service.dart';
 import '../utils/promessa_entrega.dart';
+import '../config/bora_tema.dart';
 
 /// TEMPOS JUSTOS (nota-90 · B15, 05/12/2026).
 ///
@@ -85,12 +86,12 @@ class LinhaPromessaEntrega extends StatelessWidget {
           padding: const EdgeInsets.only(bottom: Spacing.sm),
           child: Row(
             children: [
-              const Icon(Icons.schedule, size: 18, color: AppColors.textSecondary),
+              Icon(Icons.schedule, size: 18, color: context.tema.textoSecundario),
               const SizedBox(width: Spacing.sm),
               Expanded(
                 child: Text(
                   'Chega em {0}'.trArgs([textoPromessa(promessa.deMin, promessa.ateMin, agora ?? DateTime.now())]),
-                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: context.tema.texto),
                 ),
               ),
             ],

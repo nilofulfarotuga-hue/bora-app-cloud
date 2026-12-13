@@ -458,7 +458,7 @@ class _StoreProductsScreenState extends State<StoreProductsScreen> {
                 )
               : null,
           filled: true,
-          fillColor: const Color(0xFFF0F0F0),
+          fillColor: context.tema.pedra200,
           contentPadding: const EdgeInsets.symmetric(vertical: 0),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(context.tema.raioMd),
@@ -496,7 +496,7 @@ class _StoreProductsScreenState extends State<StoreProductsScreen> {
                   selected: isSelected,
                   onSelected: (_) => _escolherCategoria(cat),
                   selectedColor: Theme.of(context).colorScheme.primary,
-                  backgroundColor: const Color(0xFFF0F0F0),
+                  backgroundColor: context.tema.pedra200,
                   labelStyle: TextStyle(
                     color: isSelected
                         ? context.tema.sobreMarca
@@ -565,7 +565,7 @@ class _StoreProductsScreenState extends State<StoreProductsScreen> {
         _farmaciaVisivel && (emPesquisa || _botaoReceitaEscondido);
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F5F5),
+      backgroundColor: context.tema.pedra100,
       floatingActionButton: const BoraClientFabs(),
       appBar: BoraScreenAppBar(
         title: widget.storeName,
@@ -1320,10 +1320,10 @@ class _SectionHeader extends StatelessWidget {
                     Expanded(
                       child: Text(
                         category,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
-                          color: Colors.black87,
+                          color: context.tema.tintaForte,
                         ),
                       ),
                     ),
@@ -1336,10 +1336,10 @@ class _SectionHeader extends StatelessWidget {
                       ),
                       child: Text(
                         '$count ${count == 1 ? 'produto' : 'produtos'}',
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
-                            color: Colors.black54),
+                            color: context.tema.tintaMedia),
                       ),
                     ),
                   ],
@@ -1754,7 +1754,7 @@ class _VariantMiniCard extends StatelessWidget {
         : eur(markedPrice);
 
     return Material(
-      color: const Color(0xFFF7F7F7),
+      color: context.tema.superficie2,
       borderRadius: BorderRadius.circular(10),
       child: InkWell(
         borderRadius: BorderRadius.circular(10),
@@ -1913,23 +1913,23 @@ class _ProductThumbnail extends StatelessWidget {
             photoUrl,
             largura: 60,
             altura: 60,
-            erro: _iconBox(),
+            erro: _iconBox(context),
           ),
         ),
       );
     }
-    return _iconBox();
+    return _iconBox(context);
   }
 
-  Widget _iconBox() {
+  Widget _iconBox(BuildContext context) {
     return Container(
       width: 60,
       height: 60,
       decoration: BoxDecoration(
-        color: const Color(0xFFF0F0F0),
+        color: context.tema.pedra200,
         borderRadius: BorderRadius.circular(10),
       ),
-      child: Icon(_fallbackIcon, size: 30, color: Colors.grey.shade400),
+      child: Icon(_fallbackIcon, size: 30, color: context.tema.pedra400),
     );
   }
 }
@@ -1970,7 +1970,7 @@ class _PlaceholderImage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: const Color(0xFFF0F0F0),
+      color: context.tema.pedra200,
       child: Center(
         child: Icon(Icons.shopping_bag_outlined,
             size: 40, color: context.tema.pedra500),

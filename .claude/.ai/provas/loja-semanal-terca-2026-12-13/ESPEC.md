@@ -8,6 +8,8 @@ Missão `loja-semanal-terca-2026-12-13` + adendo 1. Ramo `ai/2026-12-13-loja-sem
    (`pricing_calculate_loja` = backup + bloco final), `partner_store_share`, gatilhos do pedido.
 3. `20261213220000_loja_semanal_terca_3_rota_avisos_painel.sql` — por aplicar. Rota, avisos, RPCs, crons.
 4. `20261213230000_loja_semanal_terca_4_camisola_opcoes.sql` — por aplicar. Tamanho/Nome/Número.
+5. `20261213233000_loja_semanal_terca_5_diario_levantar.sql` — por aplicar (md5 d9f43384…). Modo
+   diário (ovos), levantar no estádio (sem taxa de entrega), número 0–99, opções do guarda-redes.
 Backup das funções de dinheiro: `public.bkp_fn_loja_semanal_20261213`.
 
 ## Provas já feitas
@@ -22,3 +24,11 @@ Backup das funções de dinheiro: `public.bkp_fn_loja_semanal_20261213`.
 ## Por provar (precisa das partes 2–4 aplicadas e de um navegador fora desta nuvem)
 - Transação desfeita: `pricing_calculate_loja` e `create_order` em dinheiro de teste.
 - Captura do checkout web com a conta do Danilo e da camisola 3D publicada.
+
+## Adendo 2 (13/12/2026)
+- Link da loja abre o mesmo ecrã da lista (`prepararNegocio`), com o diálogo "Carrinho activo".
+- Modo escuro: preço do cartão de mercado, seletor de agendar, seletor semanal; pente fino nas lojas
+  (ajudante) com golden claro/escuro em `test/golden/lojas_modo_escuro_test.dart`.
+- Testes: `test/entrega_semanal_test.dart` (ovos 33,29 €; levantar GFC 20,99 €),
+  `test/camisola_gfc_ficha_test.dart` (SILVA 7 = 30 €; guarda-redes XL nº 1 = 25 €).
+- Corrigido pelo caminho: o talão da cozinha e a lista do estafeta/admin não mostravam o nome/número.

@@ -1,11 +1,11 @@
 -- Missão loja-semanal-terca-2026-12-13 (pedido do Danilo, 13/12/2026; texto em
 -- claude_ai_memoria 'prompt-loja-semanal-terca-2026-12-13', md5 4e05afa8306f43c6d941f2c05524f815).
--- Parte 1: configuração da entrega semanal por loja (terça + janelas, taxas, rápida, rota), opções com texto,
+-- Parte 1: configuração da entrega semanal por loja, stock da entrega rápida, opções com texto,
 -- marcação do cliente (terça + janela ou rápida) e o que a app pergunta ao servidor.
--- Valores de dinheiro = os do texto da missão e do adendo 1 (autorização do Danilo para esta missão):
--- entrega 2,50 €, serviço 0,99 €, rápida 6,00 € (estafeta ganha 4,50 €), rota 1=3 € 2=4 € 3=6 € 4=8 €
--- +2 € por cada a mais. Adendo 1 (13/12 19:31): Guarda FC = parceira normal (acerto normal, sem
--- contabilista); a rápida não depende de stock; ovos = loja da Bora (sem acerto).
+-- Valores de dinheiro = os do texto da missão (autorização do Danilo para esta missão):
+-- entrega 2,50 €, serviço 0,99 €, rápida 6,00 €, rota 1=3 € 2=4 € 3=6 € 4=8 € +2 € por cada a mais.
+-- Aplicada pela Claude.ai por MCP a 13/12 19:42 (versão 20261213194244), sem os "drop policy if exists".
+-- O adendo 1 (sem stock na rápida, ganho 4,50 €, acerto normal) entra na parte 2.
 -- Backup das funções que as partes 2 e 3 substituem: public.bkp_fn_loja_semanal_20261213.
 
 -- 1) Configuração por loja ----------------------------------------------------------------------
@@ -23,18 +23,18 @@ create table if not exists public.loja_entrega_semanal (
   taxa_servico_cents     integer not null default 99 check (taxa_servico_cents >= 0),
   entrega_rapida_ligada  boolean not null default false,
   taxa_rapida_cents      integer not null default 600 check (taxa_rapida_cents >= 0),
-  ganho_rapida_cents     integer not null default 450 check (ganho_rapida_cents >= 0),
   rota_tabela            jsonb not null default '{"1":300,"2":400,"3":600,"4":800,"extra":200}'::jsonb,
   rota_minimo_estafeta   integer not null default 3 check (rota_minimo_estafeta >= 1),
   rota_antecedencia_min  integer not null default 60 check (rota_antecedencia_min between 10 and 720),
   danilo_user_id         uuid not null default '4f61dd31-5e9e-4a7c-a557-7d53d2ceded7',
   avisar_parceiro        boolean not null default false,
-  loja_da_bora           boolean not null default false,  -- true = sem acerto semanal (a loja é da Bora)
+  loja_da_bora           boolean not null default false,
+  acerto_ligado          boolean not null default false,
+  acerto_ok_contabilista boolean not null default false,
   atualizado_em          timestamptz not null default now(),
   atualizado_por         text
 );
 alter table public.loja_entrega_semanal enable row level security;
-drop policy if exists loja_entrega_semanal_admin_ler on public.loja_entrega_semanal;
 create policy loja_entrega_semanal_admin_ler on public.loja_entrega_semanal
   for select to authenticated using (public.is_admin());
 comment on table public.loja_entrega_semanal is
@@ -46,7 +46,12 @@ values ('guarda-fc-loja', true, true, true, false, 'missao loja-semanal-terca-20
        ('ovos-frescos-guarda', true, false, false, true, 'missao loja-semanal-terca-2026-12-13')
 on conflict (restaurant_id) do nothing;
 
--- 2) Opções com texto (nome/número da camisola) ----------------------------------------------------
+-- 2) Stock para entrega rápida (por produto) ------------------------------------------------------
+alter table public.products add column if not exists stock_entrega_rapida integer not null default 0;
+comment on column public.products.stock_entrega_rapida is
+  'Unidades prontas para a entrega rápida (até 1 hora) das lojas semanais. 0 = a opção rápida não aparece.';
+
+-- 3) Opções com texto (nome/número da camisola) ----------------------------------------------------
 alter table public.product_option_groups add column if not exists input_tipo text
   check (input_tipo is null or input_tipo in ('texto','numero'));
 alter table public.product_option_groups add column if not exists input_max_len integer;
@@ -55,7 +60,7 @@ alter table public.product_option_groups add column if not exists input_max inte
 comment on column public.product_option_groups.input_tipo is
   'Quando preenchido, escolher o item do grupo pede um texto ao cliente (texto até input_max_len letras, ou número entre input_min e input_max). Vai em selected_options[].texto.';
 
--- 3) Marcação do cliente antes de criar o pedido ---------------------------------------------------
+-- 4) Marcação do cliente antes de criar o pedido ---------------------------------------------------
 create table if not exists public.pedido_entrega_semanal_pendente (
   id             uuid primary key default gen_random_uuid(),
   user_id        uuid not null,
@@ -74,11 +79,10 @@ create table if not exists public.pedido_entrega_semanal_pendente (
 create index if not exists pedido_entrega_semanal_pendente_user_idx
   on public.pedido_entrega_semanal_pendente (user_id, restaurant_id, criado_em desc);
 alter table public.pedido_entrega_semanal_pendente enable row level security;
-drop policy if exists pesp_proprio on public.pedido_entrega_semanal_pendente;
 create policy pesp_proprio on public.pedido_entrega_semanal_pendente
   for select to authenticated using (user_id = auth.uid() or public.is_admin());
 
--- 4) Rotas e pedidos semanais -----------------------------------------------------------------------
+-- 5) Rotas e pedidos semanais -----------------------------------------------------------------------
 create table if not exists public.entrega_semanal_rotas (
   id               uuid primary key default gen_random_uuid(),
   restaurant_id    text not null,
@@ -100,7 +104,6 @@ create table if not exists public.entrega_semanal_rotas (
   unique (restaurant_id, data_entrega, janela_id, teste)
 );
 alter table public.entrega_semanal_rotas enable row level security;
-drop policy if exists esr_admin_ler on public.entrega_semanal_rotas;
 create policy esr_admin_ler on public.entrega_semanal_rotas
   for select to authenticated using (public.is_admin() or estafeta_user_id = auth.uid());
 
@@ -122,7 +125,6 @@ create table if not exists public.pedido_entrega_semanal (
 create index if not exists pedido_entrega_semanal_loja_idx
   on public.pedido_entrega_semanal (restaurant_id, data_entrega, janela_id);
 alter table public.pedido_entrega_semanal enable row level security;
-drop policy if exists pes_ler on public.pedido_entrega_semanal;
 create policy pes_ler on public.pedido_entrega_semanal
   for select to authenticated using (public.is_admin() or user_id = auth.uid());
 
@@ -132,11 +134,10 @@ create table if not exists public.entrega_semanal_avisos (
   detalhe    jsonb
 );
 alter table public.entrega_semanal_avisos enable row level security;
-drop policy if exists esa_admin on public.entrega_semanal_avisos;
 create policy esa_admin on public.entrega_semanal_avisos
   for select to authenticated using (public.is_admin());
 
--- 5) Funções de apoio ------------------------------------------------------------------------------
+-- 6) Funções de apoio ------------------------------------------------------------------------------
 create or replace function public._e_loja_semanal(p_rid text)
 returns boolean language sql stable security definer set search_path to 'public' as $$
   select exists (select 1 from public.loja_entrega_semanal c where c.restaurant_id = p_rid and c.ligado);
@@ -228,8 +229,8 @@ begin
   return coalesce(v, 'terca');
 end $$;
 
--- 6) O que a app pergunta: datas, janelas, taxas e se a rápida está disponível ---------------------
-create or replace function public.entrega_semanal_opcoes(p_restaurant_id text)
+-- 7) O que a app pergunta: datas, janelas, taxas e se a rápida está disponível ---------------------
+create or replace function public.entrega_semanal_opcoes(p_restaurant_id text, p_product_ids text[] default null)
 returns jsonb language plpgsql stable security definer set search_path to 'public' as $$
 declare
   c record; v_datas jsonb := '[]'::jsonb; d record; v_jan jsonb; v_rap boolean; v_motivo text;
@@ -254,6 +255,15 @@ begin
   if not v_rap then v_motivo := 'desligada';
   elsif not coalesce((public.is_partner_open(p_restaurant_id, now())->>'is_open')::boolean, false) then
     v_rap := false; v_motivo := 'loja_fechada';
+  elsif p_product_ids is not null and cardinality(p_product_ids) > 0 then
+    v_rap := not exists (select 1 from unnest(p_product_ids) x(pid)
+                          left join public.products p on p.id = x.pid
+                          where coalesce(p.stock_entrega_rapida, 0) <= 0);
+    if not v_rap then v_motivo := 'sem_stock'; end if;
+  else
+    v_rap := exists (select 1 from public.products p
+                      where p.restaurant_id = p_restaurant_id and p.stock_entrega_rapida > 0);
+    if not v_rap then v_motivo := 'sem_stock'; end if;
   end if;
 
   return jsonb_build_object(
@@ -268,7 +278,7 @@ begin
                                  'taxa', round(c.taxa_rapida_cents / 100.0, 2), 'motivo', v_motivo));
 end $$;
 
--- 7) O cliente escolhe a terça + janela (ou a rápida) antes de pagar --------------------------------
+-- 8) O cliente escolhe a terça + janela (ou a rápida) antes de pagar --------------------------------
 create or replace function public.client_preparar_entrega_semanal(
   p_restaurant_id text, p_modo text, p_data date default null, p_janela text default null)
 returns jsonb language plpgsql volatile security definer set search_path to 'public' as $$
@@ -316,9 +326,9 @@ revoke all on function public._es_rotulo_data(date) from public, anon;
 revoke all on function public._es_janela(text, text) from public, anon;
 revoke all on function public._es_ganho_rota_cents(jsonb, integer) from public, anon;
 revoke all on function public._es_modo(text) from public, anon;
-revoke all on function public.entrega_semanal_opcoes(text) from public, anon;
+revoke all on function public.entrega_semanal_opcoes(text, text[]) from public, anon;
 revoke all on function public.client_preparar_entrega_semanal(text, text, date, text) from public, anon;
 grant execute on function public._e_loja_semanal(text) to authenticated, service_role;
 grant execute on function public._es_modo(text) to authenticated, service_role;
-grant execute on function public.entrega_semanal_opcoes(text) to authenticated, service_role;
+grant execute on function public.entrega_semanal_opcoes(text, text[]) to authenticated, service_role;
 grant execute on function public.client_preparar_entrega_semanal(text, text, date, text) to authenticated;

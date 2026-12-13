@@ -1362,6 +1362,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Reviews aren\'t available yet.',
   'As avaliações estão a demorar a chegar. Verifica a ligação e tenta outra vez.':
       'The reviews are taking a while to load. Check your connection and try again.',
+  'As camisolas personalizadas chegam em 2 a 4 semanas.':
+      'Personalised shirts arrive in 2 to 4 weeks.',
   'As de cartão e MB WAY entram no acerto da semana. Nas dadas depois, sai a taxa do pagamento.':
       'Card and MB WAY tips go into your weekly settlement. Tips given afterwards have the payment fee taken off.',
   'As denúncias estão desligadas de momento.':
@@ -1690,6 +1692,12 @@ const Map<String, String> kStringsEn = <String, String>{
       'Coffee',
   'Calendário':
       'Calendar',
+  'Camisola':
+      'Shirt',
+  'Camisola de guarda-redes':
+      'Goalkeeper shirt',
+  'Camisola principal':
+      'Home shirt',
   'Canal das ofertas':
       'Offers channel',
   'Cancelada':
@@ -2694,6 +2702,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Receipt date: {0}',
   'Data e hora':
       'Date and time',
+  'De 0 a 99.':
+      'From 0 to 99.',
   'De 15 em 15 dias ou todas as semanas, desde 9,80 €/h. Só cartão, cancelas quando quiseres.':
       'Every 2 weeks or every week, from 9,80 €/h. Card only, cancel whenever you like.',
   'De momento não há lojas parecidas abertas.':
@@ -5144,6 +5154,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Unavailable',
   'Indisponível':
       'Unavailable',
+  'Indisponível de momento':
+      'Unavailable right now',
   'Indisponível temporariamente. Tenta daqui a pouco.':
       'Temporarily unavailable. Try again shortly.',
   'Informações sobre as taxas ':
@@ -6184,6 +6196,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Name (up to {0} letters)',
   'Nome (opcional)':
       'Name (optional)',
+  'Nome até 12 letras (+{0}) e número de 0 a 99 (+{1}). Podes pôr só um dos dois. Camisola com nome e número: {2}.':
+      'Name up to 12 letters (+{0}) and number from 0 to 99 (+{1}). You can add just one of them. Shirt with name and number: {2}.',
   'Nome completo':
       'Full name',
   'Nome completo *':
@@ -6206,6 +6220,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Name on the invoice (optional)',
   'Nome na fatura: {0}':
       'Name on the invoice: {0}',
+  'Nome nas costas':
+      'Name on the back',
   'Nome, telemóvel, veículo e terminar sessão':
       'Name, phone, vehicle and sign out',
   'Normal':
@@ -6994,6 +7010,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Ordering illegal items or weapons is not allowed.\nPrescription medicine? Attach a photo of the prescription — the courier doesn\'t need to stop at your place.',
   'Não, só um recado':
       'No, just an errand',
+  'Número':
+      'Number',
   'Número ({0} a {1})':
       'Number ({0} to {1})',
   'Número / Identificação':
@@ -8528,6 +8546,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Allow curbside pickup',
   'Personalizar em 3D':
       'Customise in 3D',
+  'Personalização: nome +{0}, número +{1}':
+      'Personalisation: name +{0}, number +{1}',
   'Perto de {0}':
       'Near {0}',
   'Período (dias)':
@@ -10032,6 +10052,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Only approved couriers can use this.',
   'Só ganhar':
       'Just earn',
+  'Só letras, até 12.':
+      'Letters only, up to 12.',
   'Só letras, até {0}':
       'Letters only, up to {0}',
   'Só medicamentos não sujeitos a receita (OTC) devem ser vendidos aqui.':
@@ -10214,6 +10236,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'You have 1 order in the queue',
   'Tens 1 pedido que conta para os prémios.':
       'You have 1 order that counts towards rewards.',
+  'Tens 14 dias para devolver, exceto camisolas personalizadas com nome ou número.':
+      'You have 14 days to return it, except for shirts personalised with a name or number.',
   'Tens 15 minutos para confirmar a reserva.':
       'You have 15 minutes to confirm the booking.',
   'Tens a certeza que queres cancelar este pedido?':
@@ -11096,8 +11120,12 @@ const Map<String, String> kStringsEn = <String, String>{
       'nothing to settle',
   'no acerto da semana.':
       'in the weekly settlement.',
+  'nome':
+      'name',
   'nov':
       'Nov',
+  'número':
+      'number',
   'o Bora paga à loja':
       'Bora pays the store',
   'o Bora paga-te':

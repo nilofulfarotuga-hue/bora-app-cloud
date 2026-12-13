@@ -89,9 +89,11 @@ TalaoCozinha talaoDoPedido(OrderModel o,
           opcoes: [
             for (final op in i.selectedOptions)
               if (op.items.isNotEmpty)
-                op.group.trim().isEmpty
-                    ? op.items.join(', ')
-                    : '${op.group}: ${op.items.join(', ')}',
+                // Camisola (13/12/2026): o nome/número escrito vai no talão.
+                (op.group.trim().isEmpty
+                        ? op.items.join(', ')
+                        : '${op.group}: ${op.items.join(', ')}') +
+                    ((op.texto ?? '').trim().isEmpty ? '' : ' «${op.texto!.trim()}»'),
           ],
         ),
     ],

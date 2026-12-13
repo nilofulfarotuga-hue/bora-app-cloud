@@ -6,7 +6,6 @@ import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../config/allergens.dart';
-import '../widgets/camisola3d/camisola3d.dart';
 import '../widgets/aviso_alergenios.dart';
 import '../config/bora_tema.dart';
 import '../models/cart_item.dart';
@@ -28,6 +27,7 @@ import '../widgets/bora/weight_price_text.dart';
 import '../widgets/deposito_volta_nota.dart';
 import '../widgets/etiquetas_dieta_chips.dart';
 import '../widgets/preco_com_promocao.dart';
+import 'camisola_gfc_ficha.dart';
 import 'cart_screen.dart';
 
 import '../l10n/tr.dart';
@@ -256,61 +256,6 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     _snackEFecha('{0} × {1} adicionado ao carrinho'.trArgs([widget.product.name, _quantity]));
   }
 
-  // ── Camisola 3D (13/12/2026, adendo 1 A6) ───────────────────────────────────
-  ProductOptionGroup? _grupo3d(String? tipo) {
-    for (final g in _groups) {
-      if (tipo == null ? (g.inputTipo == null && g.isRequired) : g.inputTipo == tipo) return g;
-    }
-    return null;
-  }
-
-  bool get _temCamisola3d =>
-      widget.product.id.startsWith('gfc-camisola') && _grupo3d(null) != null;
-
-  Future<void> _personalizar3d() async {
-    final gT = _grupo3d(null), gN = _grupo3d('texto'), gNum = _grupo3d('numero');
-    String? atual(ProductOptionGroup? g) {
-      final ids = g == null ? null : _sel[g.id];
-      if (g == null || ids == null || ids.isEmpty) return null;
-      return g.items.where((i) => ids.contains(i.id)).map((i) => i.name).firstOrNull;
-    }
-
-    final escolha = await abrirCamisola3d(context,
-        caminho: caminhoCamisola3d(
-          tamanho: atual(gT),
-          nome: gN != null && _selCount(gN) > 0 ? _textos[gN.id]?.text.trim() : null,
-          numero: gNum != null && _selCount(gNum) > 0 ? int.tryParse(_textos[gNum.id]?.text.trim() ?? '') : null,
-          preco: _precoCatalogo,
-          extraNome: gN == null || gN.items.isEmpty ? 5 : gN.items.first.priceAdd,
-          extraNumero: gNum == null || gNum.items.isEmpty ? 5 : gNum.items.first.priceAdd,
-        ));
-    if (escolha == null || !mounted) return;
-    setState(() {
-      if (gT != null) {
-        final it = gT.items.where((i) => i.name.toUpperCase() == escolha.tamanho).firstOrNull;
-        if (it != null) _sel[gT.id] = {it.id};
-      }
-      void texto(ProductOptionGroup? g, String? v) {
-        if (g == null || g.items.isEmpty) return;
-        if (v == null) {
-          _sel.remove(g.id);
-        } else {
-          _sel[g.id] = {g.items.first.id};
-          _textoDe(g).text = v;
-        }
-      }
-
-      texto(gN, escolha.nome);
-      texto(gNum, escolha.numero?.toString());
-    });
-    if (_requiredOk) {
-      _addWithOptions(context);
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Confirma as opções antes de adicionar.'.tr)));
-    }
-  }
-
   void _addWithOptions(BuildContext context) {
     if (_lojaFechadaAvisa()) return;
     final selected = <SelectedOption>[];
@@ -351,6 +296,11 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Adendo 2 (13/12/2026): a camisola do Guarda FC tem a ficha da loja do
+    // clube (3D, kit, tamanho, nome e número).
+    if (eCamisolaGfc(widget.product.id)) {
+      return CamisolaGfcFicha(product: widget.product, isPartnerStore: widget.isPartnerStore);
+    }
     final cartStore = context.watch<CartStore>();
     final rawVariants =
         context.watch<RestaurantStore>().variantsForProduct(widget.product.id);
@@ -487,16 +437,6 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                               color: context.tema.pedra600,
                               height: 1.4,
                             ),
-                          ),
-                        ],
-                        // Camisola do Guarda FC (13/12/2026, adendo 1 A6): personalizar em 3D.
-                        if (_temCamisola3d) ...[
-                          const SizedBox(height: 12),
-                          OutlinedButton.icon(
-                            key: const Key('personalizar_3d'),
-                            icon: const Icon(Icons.threed_rotation),
-                            label: Text('Personalizar em 3D'.tr),
-                            onPressed: _personalizar3d,
                           ),
                         ],
                         // Etiquetas do menu (adendo 4 · item 5).

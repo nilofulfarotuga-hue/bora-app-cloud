@@ -140,6 +140,9 @@ class RestaurantStore extends ChangeNotifier {
   /// abre a ficha em vez de juntar ao carrinho (regra de 04/12/2026, para
   /// todas as lojas, como na Glovo/Uber Eats).
   bool temOpcoes(String productId) =>
+      // Adendo 2 (13/12/2026): a camisola do Guarda FC abre sempre a ficha
+      // (kit, tamanho, nome e número), mesmo antes de as opções chegarem.
+      productId.startsWith('gfc-camisola-') ||
       _requiredOptionProductIds.contains(productId) ||
       _comOpcoesProductIds.contains(productId);
 

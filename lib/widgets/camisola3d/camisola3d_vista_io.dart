@@ -9,11 +9,14 @@ import 'package:webview_flutter/webview_flutter.dart';
 const kCamisola3dBaseNativa = 'https://app.boraguarda.com/';
 
 class Camisola3dVista extends StatefulWidget {
-  const Camisola3dVista({super.key, required this.caminho, required this.aoReceber});
+  const Camisola3dVista({super.key, required this.caminho, required this.aoReceber, this.estado});
 
   /// Caminho relativo com os parâmetros (ex.: camisola3d/index.html?tamanho=M).
   final String caminho;
   final void Function(Map<String, dynamic> mensagem) aoReceber;
+
+  /// Estado a mostrar no palco (kit, nome, número); enviado sempre que muda.
+  final Map<String, Object?>? estado;
 
   @override
   State<Camisola3dVista> createState() => _Camisola3dVistaState();
@@ -26,10 +29,29 @@ class _Camisola3dVistaState extends State<Camisola3dVista> {
     ..addJavaScriptChannel('BoraCamisola', onMessageReceived: (m) {
       try {
         final d = jsonDecode(m.message);
-        if (d is Map) widget.aoReceber(Map<String, dynamic>.from(d));
+        if (d is! Map) return;
+        if (d['tipo'] == 'camisola3d_pronta') {
+          _pronta = true;
+          _enviarEstado();
+        }
+        widget.aoReceber(Map<String, dynamic>.from(d));
       } catch (_) {}
     })
     ..loadRequest(Uri.parse('$kCamisola3dBaseNativa${widget.caminho}'));
+
+  bool _pronta = false;
+
+  void _enviarEstado() {
+    final e = widget.estado;
+    if (!_pronta || e == null) return;
+    _ctl.runJavaScript('window.boraAtualizar && window.boraAtualizar(${jsonEncode(e)});');
+  }
+
+  @override
+  void didUpdateWidget(covariant Camisola3dVista old) {
+    super.didUpdateWidget(old);
+    if (jsonEncode(old.estado) != jsonEncode(widget.estado)) _enviarEstado();
+  }
 
   @override
   Widget build(BuildContext context) => WebViewWidget(controller: _ctl);

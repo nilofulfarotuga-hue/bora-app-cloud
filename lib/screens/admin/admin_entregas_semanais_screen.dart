@@ -139,6 +139,68 @@ class _AdminEntregasSemanaisScreenState extends State<AdminEntregasSemanaisScree
   Future<void> _guardar(String rid, Map<String, dynamic> cfg) =>
       _rpc('admin_entrega_semanal_config_guardar', {'p_restaurant_id': rid, 'p_cfg': cfg}, ok: 'Salvo.');
 
+  /// Adendo 2 (13/12/2026): dias da semana (loja diária), levantar na loja e o texto do levantar.
+  Future<void> _guardarExtra(String rid, Map<String, dynamic> cfg) =>
+      _rpc('admin_entrega_semanal_extra_guardar', {'p_restaurant_id': rid, 'p_cfg': cfg}, ok: 'Salvo.');
+
+  Future<void> _editarDias(String rid, Map<String, dynamic> c) async {
+    final atuais = <int>{
+      for (final d in _lista(c['dias_semana'])) if (int.tryParse('$d') case final n?) n,
+    };
+    final escolhidos = await showDialog<Set<int>>(
+      context: context,
+      builder: (ctx) {
+        final sel = {...atuais};
+        return StatefulBuilder(
+          builder: (ctx, set) => AlertDialog(
+            title: const Text('Dias de entrega'),
+            content: Column(mainAxisSize: MainAxisSize.min, children: [
+              const Text('Com dias marcados a loja entrega nesses dias (ex.: ovos todos os dias). '
+                  'Sem nenhum, vale o "Dia da entrega" acima (loja semanal).',
+                  style: TextStyle(fontSize: 12, color: Colors.black54)),
+              for (var d = 1; d <= 7; d++)
+                CheckboxListTile(
+                  key: Key('admin_es_dia_$d'),
+                  dense: true,
+                  value: sel.contains(d),
+                  title: Text(_dias[d]),
+                  onChanged: (v) => set(() => v == true ? sel.add(d) : sel.remove(d)),
+                ),
+            ]),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancelar')),
+              FilledButton(onPressed: () => Navigator.pop(ctx, sel), child: const Text('Salvar')),
+            ],
+          ),
+        );
+      },
+    );
+    if (escolhidos == null) return;
+    await _guardarExtra(rid, {'dias_semana': (escolhidos.toList()..sort())});
+  }
+
+  Future<void> _editarTextoLevantar(String rid, dynamic atual) async {
+    final ctl = TextEditingController(text: '${atual ?? ''}');
+    final v = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Texto do levantar'),
+        content: TextField(
+          key: const Key('admin_es_levantar_texto'),
+          controller: ctl,
+          maxLength: 120,
+          decoration: const InputDecoration(hintText: 'Ex.: Levantar na loja do clube — Estádio Municipal da Guarda'),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancelar')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, ctl.text), child: const Text('Salvar')),
+        ],
+      ),
+    );
+    if (v == null) return;
+    await _guardarExtra(rid, {'levantar_texto': v.trim()});
+  }
+
   // ---------- edição de valores ----------
 
   Future<void> _editarCents(String rid, String campo, String titulo, dynamic atual) async {
@@ -413,6 +475,33 @@ class _AdminEntregasSemanaisScreenState extends State<AdminEntregasSemanaisScree
           const Divider(),
           _linha('Dia da entrega', _dias[(c['dia_semana'] as num?)?.toInt().clamp(1, 7) ?? 2],
               () => _editarInteiro(rid, 'dia_semana', 'Dia da entrega (1 = segunda … 7 = domingo)', c['dia_semana'])),
+          _linha(
+            'Dias de entrega (loja diária)',
+            _lista(c['dias_semana']).isEmpty
+                ? 'só o dia acima'
+                : _lista(c['dias_semana'])
+                    .map((d) => _dias[(int.tryParse('$d') ?? 1).clamp(1, 7)].substring(0, 3))
+                    .join(' · '),
+            () => _editarDias(rid, c),
+            key: Key('admin_es_dias_$rid'),
+          ),
+          SwitchListTile(
+            key: Key('admin_es_levantar_ligado_$rid'),
+            dense: true,
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Levantar na loja (sem taxa de entrega)'),
+            subtitle: const Text('O cliente vai buscar; paga só a taxa de serviço'),
+            value: c['levantar_ligado'] == true,
+            onChanged: _ocupado ? null : (v) => _guardarExtra(rid, {'levantar_ligado': v}),
+          ),
+          _linha(
+              'Texto do levantar',
+              switch ('${c['levantar_texto'] ?? '—'}') {
+                final t when t.length > 28 => '${t.substring(0, 27)}…',
+                final t => t,
+              },
+              () => _editarTextoLevantar(rid, c['levantar_texto']),
+              key: Key('admin_es_levantar_texto_$rid')),
           _linha('Corte', '${_dias[(c['corte_dia'] as num?)?.toInt().clamp(1, 7) ?? 7]} ${'${c['corte_hora'] ?? ''}'.padRight(5).substring(0, 5)}',
               () => _editarCorte(rid, c)),
           _linha(

@@ -64,7 +64,11 @@ List<CartItem> copyOrderItemsForDriverSheet(List<CartItem> items) {
 /// checkout. A porção ao peso ([WeightPortions.kGroupName]) sai porque já vai
 /// no nome ([WeightPortions.displayName]).
 List<SelectedOption> optionsForDriver(CartItem item) {
-  final priced = item.selectedOptionsPriced;
+  // 13/12/2026 (camisola): a versão com preço do servidor não traz o nome/
+  // número escrito; [CartItem.displayOptions] junta-o pelo nome do grupo.
+  final priced = item.selectedOptionsPriced.isEmpty
+      ? const <SelectedOption>[]
+      : item.displayOptions;
   final pricedGroups = priced.map((o) => o.group).toSet();
   return [
     ...priced,
@@ -100,7 +104,8 @@ class DriverItemOptions extends StatelessWidget {
       child: Text(
         options
             .map((o) =>
-                '${o.group}: ${o.items.map(semPrecoDaOpcao).join(', ')}')
+                '${o.group}: ${o.items.map(semPrecoDaOpcao).join(', ')}'
+                '${(o.texto ?? '').isEmpty ? '' : ' «${o.texto}»'}')
             .join('\n'),
         softWrap: true,
         style: TextStyle(

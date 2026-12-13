@@ -74,6 +74,13 @@ select public.livro_aprender('claude-code', 'o que errei', 'a regra certa');
     pessoa. Ao cliente vai só o que ele manda dizer.
 14. **Privacidade:** páginas `[PESSOAL]` do livro e dados de clientes nunca vão para motores
     grátis que treinam com o conteúdo.
+15. **Servidor de produção nas horas dos pedidos** (13/12/2026; o servidor travou ao jantar a 07/12
+    e a 13/12 por trabalho de agentes): das 11:30 às 14:30 e das 18:30 às 22:30 (Lisboa) nada de
+    `create`/`alter`/`drop`, migrações ou tabelas de backup em produção. Cada mudança obriga a API
+    a reler a base (11 s no Micro) e as apps caem. A migração fica no ramo e aplica-se fora dessas
+    horas; exceção só para consertar o que está partido agora. A qualquer hora, nada de leituras
+    pesadas: sem `list_tables` do MCP (48 s cada), sem `count(*)` nem `pg_get_functiondef` sobre
+    tudo. Ler só a tabela/função que se vai mudar, com `set statement_timeout = '5s'`.
 
 ## 5. NAVEGADOR E CONTAS
 

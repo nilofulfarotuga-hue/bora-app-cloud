@@ -15,6 +15,7 @@ import '../services/entrega_semanal.dart';
 import '../services/pricing_service.dart';
 import '../stores/cart_store.dart';
 import '../stores/order_store.dart';
+import '../stores/restaurant_store.dart';
 import 'package:flutter_stripe/flutter_stripe.dart' show StripeException, FailureCode;
 
 import '../models/saved_card.dart';
@@ -278,8 +279,19 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen>
   }
 
   /// A pergunta dos talheres aparece neste pedido?
+  /// 13/12/2026 (Danilo): lojas que não são de comida (ovos, camisolas,
+  /// farmácias, lojas) não levam "SEM TALHERES" na nota.
   bool _mostraTalheres(CartStore cart) =>
-      _perguntarTalheres && NotaDoPedido.perguntaTalheres(cart.serviceType);
+      _perguntarTalheres &&
+      NotaDoPedido.perguntaTalheresNaLoja(
+        cart.serviceType,
+        lojaNaoComida: context
+                .read<RestaurantStore>()
+                .restaurantById(cart.vendorRestaurantId)
+                ?.lojaNaoComida ==
+            true,
+        lojaSemanal: cart.lojaSemanal,
+      );
 
   /// A pergunta do troco aparece neste pedido (dinheiro, com estafeta)?
   bool _mostraTroco(CartStore cart) =>

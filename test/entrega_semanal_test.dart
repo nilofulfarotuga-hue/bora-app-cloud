@@ -4,8 +4,11 @@
 import 'package:bora_app/models/cart_item.dart';
 import 'package:bora_app/models/order_service_type.dart';
 import 'package:bora_app/models/product_option.dart';
+import 'package:bora_app/models/restaurant_model.dart';
 import 'package:bora_app/services/entrega_semanal.dart';
 import 'package:bora_app/stores/cart_store.dart';
+import 'package:bora_app/utils/euros.dart' as euros;
+import 'package:bora_app/utils/nota_do_pedido.dart';
 import 'package:bora_app/widgets/aviso_alergenios.dart';
 import 'package:bora_app/widgets/camisola3d/camisola3d.dart';
 import 'package:bora_app/widgets/entrega_semanal_seletor.dart';
@@ -44,6 +47,11 @@ Future<Object?> servidor(String fn, Map<String, dynamic> p) async {
       if (rid == 'guarda-fc-loja') return opcoes(rapida: true, levantar: true);
       if (rid == 'ovos-frescos-guarda') return opcoes(rapida: false, diario: true, taxaEntrega: 0);
       return {'ligado': false};
+    case 'entrega_semanal_lojas_resumo':
+      return [
+        {'restaurant_id': 'guarda-fc-loja', 'taxa_entrega': 2.5, 'modo_diario': false, 'dias': [2], 'de': '10:00', 'ate': '20:00'},
+        {'restaurant_id': 'ovos-frescos-guarda', 'taxa_entrega': 0, 'modo_diario': true, 'dias': [1, 2, 3, 4, 5, 6, 7], 'de': '10:00', 'ate': '20:00'},
+      ];
     case 'client_preparar_entrega_semanal':
       marcacoes.add(p);
       if (p['p_modo'] == 'rapida' && p['p_restaurant_id'] != 'guarda-fc-loja') {
@@ -279,6 +287,69 @@ void main() {
       await t.pump();
       expect(e.escolhaDe('guarda-fc-loja')?.levantar, isTrue);
       expect(c.tipCents, 0);
+    });
+  });
+
+  group('P0 13/12 22:50: cartões das listas nas lojas semanais', () {
+    test('uma chamada traz o resumo: ovos "Todos os dias 10–20h" grátis, Guarda FC "À terça" 2,50 €', () async {
+      await e.carregarResumo();
+      final ovos = e.resumoDe('ovos-frescos-guarda')!;
+      final gfc = e.resumoDe('guarda-fc-loja')!;
+      expect(ovos.textoHorario, 'Todos os dias 10–20h');
+      expect(ovos.entregaGratis, isTrue);
+      expect(gfc.textoHorario, 'À terça');
+      expect(gfc.taxaEntrega, 2.5);
+      expect(e.resumoDe('boom'), isNull);
+      // O topo da loja usa o resumo enquanto as opções da loja não chegam.
+      expect(e.textoJanelasDaLoja('ovos-frescos-guarda'), 'Todos os dias 10–20h');
+    });
+
+    test('cartões: Restaurantes e Supermercados mostram a taxa da loja e o horário, nunca "min"', () async {
+      await e.carregarResumo();
+      final ovos = e.resumoDe('ovos-frescos-guarda')!;
+      final gfc = e.resumoDe('guarda-fc-loja')!;
+      expect(ovos.textoTaxa, 'Entrega grátis');
+      expect(ovos.textoRodape, 'Entrega grátis · Todos os dias 10–20h');
+      expect(gfc.textoTaxa, euros.eur(2.5));
+      expect(gfc.textoRodape, 'Entrega ${euros.eur(2.5)} · À terça');
+      expect(ovos.textoRodape, isNot(contains('min')));
+      expect(ovos.textoRodape, isNot(contains('rápida')));
+    });
+
+    test('loja dos ovos não é comida: sem "SEM TALHERES" na nota', () {
+      const ovos = RestaurantModel(
+        id: 'ovos-frescos-guarda',
+        name: 'Ovos Fulfaro',
+        phone: '',
+        address: 'Guarda',
+        email: '',
+        photoUrl: '',
+        cuisineType: '',
+        isPartner: true,
+        category: BusinessCategory.store,
+      );
+      expect(ovos.lojaNaoComida, isTrue);
+      expect(
+          NotaDoPedido.perguntaTalheresNaLoja(OrderServiceType.restaurant,
+              lojaNaoComida: ovos.lojaNaoComida, lojaSemanal: false),
+          isFalse);
+      expect(
+          NotaDoPedido.perguntaTalheresNaLoja(OrderServiceType.restaurant,
+              lojaNaoComida: false, lojaSemanal: true),
+          isFalse);
+      // Restaurante de comida continua a perguntar.
+      expect(
+          NotaDoPedido.perguntaTalheresNaLoja(OrderServiceType.restaurant,
+              lojaNaoComida: false, lojaSemanal: false),
+          isTrue);
+    });
+
+    test('pedido semanal com janela: hora do cliente (parceiro não pergunta, acompanhamento sem "Fica pronto")', () async {
+      await e.verificarLoja('ovos-frescos-guarda');
+      final quarta = DateTime(2026, 12, 16, 14);
+      expect(e.horaDoCliente('ovos-frescos-guarda', quarta), isTrue);
+      expect(e.horaDoCliente('ovos-frescos-guarda', null), isFalse);
+      expect(e.horaDoCliente('boom', quarta), isFalse);
     });
   });
 

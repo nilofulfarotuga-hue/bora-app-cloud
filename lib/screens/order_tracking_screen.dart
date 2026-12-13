@@ -37,6 +37,7 @@ import '../widgets/refund_choice_dialog.dart'
         textoReservaLibertada,
         tituloDevolverAoMeio,
         tituloOpcaoSaldo;
+import '../services/entrega_semanal.dart';
 import '../services/taxas_cancelamento.dart';
 import '../widgets/aviso_cartao_reservado.dart';
 import '../widgets/takeaway/pickup_code_card.dart';
@@ -138,6 +139,9 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
     // [31/08] carrega as chaves eta_* das definições (uma vez, best-effort).
     OrderEtaService.ensureConfigured();
     unawaited(RastreioSettings.carregar());
+    // 13/12/2026: loja semanal/diária? (o "Fica pronto" da loja não se mostra
+    // por cima da janela que o cliente escolheu).
+    unawaited(EntregaSemanalEstado.instance.verificarLoja(widget.order.restaurantId));
   }
 
   /// [07/10] Abre/troca/fecha o canal do estafeta conforme o pedido.
@@ -955,7 +959,11 @@ class _BottomCardState extends State<_BottomCard> {
                 ],
                 // ── 17/11/2026: a loja marcou quando fica pronto (horas ou
                 // dias à frente) — "Fica pronto sexta, 21/11, às 15:00".
-                if (OrderEtaService.textoProntoLonge(order) != null) ...[
+                // 13/12/2026 (Danilo): nas lojas semanais/diárias a hora é a
+                // janela do cliente (aviso de cima) — sem "Fica pronto" da loja.
+                if (OrderEtaService.textoProntoLonge(order) != null &&
+                    !EntregaSemanalEstado.instance
+                        .horaDoCliente(order.restaurantId, order.scheduledFor)) ...[
                   const SizedBox(height: 14),
                   Container(
                     key: const Key('aviso_fica_pronto'),

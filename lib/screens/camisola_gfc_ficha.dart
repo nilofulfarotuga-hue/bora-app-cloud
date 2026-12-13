@@ -246,6 +246,11 @@ class _CamisolaGfcFichaState extends State<CamisolaGfcFicha> {
       appBar: AppBar(
         backgroundColor: tema.superficie,
         foregroundColor: tema.texto,
+        // 13/12/2026 (Danilo): o tema da app força o título branco
+        // (sobreBarraTopo); com o fundo claro não se lia — cor explícita.
+        iconTheme: IconThemeData(color: tema.texto),
+        titleTextStyle: Theme.of(context).appBarTheme.titleTextStyle?.copyWith(color: tema.texto) ??
+            TextStyle(color: tema.texto, fontSize: 20, fontWeight: FontWeight.w700),
         title: Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis),
       ),
       body: Center(

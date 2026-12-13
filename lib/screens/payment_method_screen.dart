@@ -52,6 +52,7 @@ import '../l10n/tr.dart';
 import '../widgets/mbway_espera_pedido_dialog.dart';
 import '../utils/euros.dart';
 import '../widgets/promessa_entrega_widgets.dart';
+import '../widgets/entrega_semanal_seletor.dart';
 import 'complete_profile_screen.dart' show garantirContactoDoCliente;
 import '../config/bora_tema.dart';
 
@@ -851,9 +852,12 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen>
                             !cartStore.isTakeaway &&
                             !AgendarPedidoEstado.instance
                                 .escolhaPara(cartStore.vendorRestaurantId))
-                          LinhaPromessaEntrega(
-                            restaurantId: cartStore.vendorRestaurantId,
-                            cliente: cartStore.deliveryLocation,
+                          ChegadaEntregaSemanal(
+                            lojaId: cartStore.vendorRestaurantId,
+                            senao: LinhaPromessaEntrega(
+                              restaurantId: cartStore.vendorRestaurantId,
+                              cliente: cartStore.deliveryLocation,
+                            ),
                           ),
                         // FAVORES (errand) — breakdown do favor: SEM subtotal €0,
                         // SEM entrega €2,50, SEM taxa de serviço/15%.

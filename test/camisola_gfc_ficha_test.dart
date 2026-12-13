@@ -6,6 +6,7 @@
 // o painel do parceiro, o talão e o painel admin).
 import 'dart:convert';
 
+import 'package:bora_app/config/app_theme.dart';
 import 'package:bora_app/models/order_model.dart';
 import 'package:bora_app/models/partner_product.dart';
 import 'package:bora_app/models/product_option.dart';
@@ -79,7 +80,7 @@ List<ProductOptionGroup> _gruposDe(String produto) => _todos
     .map(ProductOptionGroup.fromMap)
     .toList();
 
-Future<CartStore> _abrir(WidgetTester tester, PartnerProduct produto) async {
+Future<CartStore> _abrir(WidgetTester tester, PartnerProduct produto, {ThemeData? tema}) async {
   tester.view.physicalSize = const Size(1080, 2400);
   tester.view.devicePixelRatio = 2.6;
   addTearDown(tester.view.resetPhysicalSize);
@@ -92,7 +93,7 @@ Future<CartStore> _abrir(WidgetTester tester, PartnerProduct produto) async {
       ChangeNotifierProvider<CartStore>.value(value: cart),
       ChangeNotifierProvider<RestaurantStore>(create: (_) => RestaurantStore()),
     ],
-    child: MaterialApp(navigatorKey: navegador, home: const Scaffold(body: Text('casa'))),
+    child: MaterialApp(navigatorKey: navegador, theme: tema, home: const Scaffold(body: Text('casa'))),
   ));
   navegador.currentState!.push(MaterialPageRoute<void>(
     builder: (_) => ProductDetailScreen(product: produto, isPartnerStore: true),
@@ -204,6 +205,17 @@ void main() {
       expect(it.quantity, 2);
       expect(it.selectedOptions.map((o) => o.resumo),
           ['Tamanho: M', 'Nome: Com nome «SILVA»', 'Número: Com número «7»']);
+      await _arrumar(tester);
+    });
+
+    testWidgets('modo claro: o título da barra de cima lê-se (não é branco sobre branco)', (tester) async {
+      await _abrir(tester, _principal, tema: AppTheme.lightTheme);
+      final titulo = find.descendant(of: find.byType(AppBar), matching: find.text(_principal.name));
+      expect(titulo, findsOneWidget);
+      final estilo = tester
+          .widget<DefaultTextStyle>(find.ancestor(of: titulo, matching: find.byType(DefaultTextStyle)).first)
+          .style;
+      expect(estilo.color, isNot(Colors.white));
       await _arrumar(tester);
     });
 

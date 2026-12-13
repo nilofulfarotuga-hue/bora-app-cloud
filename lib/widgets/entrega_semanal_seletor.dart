@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../config/app_colors.dart';
+import '../config/app_spacing.dart';
 import '../config/bora_tema.dart';
 import '../l10n/tr.dart';
 import '../services/entrega_semanal.dart';
@@ -187,4 +188,76 @@ class _EntregaSemanalNoCarrinhoState extends State<EntregaSemanalNoCarrinho> {
       );
 
   static String _capital(String s) => s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
+}
+
+/// Numa loja semanal/diária o carrinho e o pagamento mostram a janela
+/// escolhida ("Segunda 14/12, Manhã 10:00–12:00"), o levantamento ou a
+/// "Entrega rápida até 1 hora" — nunca a promessa de minutos (Danilo,
+/// 13/12/2026). Nas outras lojas desenha [senao] (a promessa de sempre).
+/// [cartao] = o cartão grande do topo do carrinho (cara nova); senão a linha.
+class ChegadaEntregaSemanal extends StatelessWidget {
+  const ChegadaEntregaSemanal({super.key, required this.lojaId, required this.senao, this.cartao = false});
+
+  final String? lojaId;
+  final Widget senao;
+  final bool cartao;
+
+  @override
+  Widget build(BuildContext context) {
+    final est = EntregaSemanalEstado.instance;
+    return ListenableBuilder(
+      listenable: est,
+      builder: (context, _) {
+        if (!est.eSemanal(lojaId)) return senao;
+        final texto = est.textoChegada(lojaId);
+        if (texto == null) return const SizedBox.shrink();
+        final e = est.escolhaDe(lojaId);
+        final icone = e?.levantar == true
+            ? Icons.storefront_outlined
+            : e?.rapida == true
+                ? Icons.bolt
+                : Icons.event_outlined;
+        final t = context.tema;
+        if (cartao) {
+          return Container(
+            key: const Key('chegada_semanal_carrinho'),
+            width: double.infinity,
+            padding: const EdgeInsets.all(Spacing.lg),
+            decoration: BoxDecoration(color: t.barraTopo, borderRadius: BorderRadius.circular(t.raioLg)),
+            child: Row(
+              children: [
+                Icon(icone, size: 30, color: t.sobreBarraTopoSuave),
+                const SizedBox(width: Spacing.md),
+                Expanded(
+                  child: Text(
+                    texto,
+                    style: TextStyle(
+                      fontFamily: t.letraTitulos,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                      color: t.sobreBarraTopo,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        }
+        return Padding(
+          key: const Key('linha_chegada_semanal'),
+          padding: const EdgeInsets.only(bottom: Spacing.sm),
+          child: Row(
+            children: [
+              Icon(icone, size: 18, color: t.textoSecundario),
+              const SizedBox(width: Spacing.sm),
+              Expanded(
+                child: Text(texto,
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: t.texto)),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
 }

@@ -255,11 +255,15 @@ class MarketStoreTab extends StatelessWidget {
               avgRating: restaurant.avgRating,
               ratingsCount: restaurant.ratingsCount,
               // 26/10 (item 4): loja fechada nunca mostra tempo de entrega.
+              // 13/12/2026 (Danilo): loja semanal/diária mostra as janelas
+              // ("Todos os dias 10–20h", "À terça"), nunca minutos.
               etaText: restaurant.fechadaParaCliente
                   ? restaurant.faixaFechada
-                  : promessa != null
+                  : EntregaSemanalEstado.instance.textoJanelasDaLoja(restaurant.id) ??
+                  (promessa != null
                       ? '{0}-{1} min'.trArgs([promessa.deMin, promessa.ateMin])
-                      : _etaText(cartStore.distanceKm),
+                      : _etaText(cartStore.distanceKm)),
+              etaSublabel: EntregaSemanalEstado.instance.eSemanal(restaurant.id) ? 'Horário'.tr : 'ETA',
               feeText: _taxaEntregaTexto(cartStore, gratis: 'Grátis'.tr),
             ),
            ),
@@ -543,12 +547,14 @@ class _StatsRow extends StatelessWidget {
     required this.avgRating,
     required this.ratingsCount,
     required this.etaText,
+    this.etaSublabel = 'ETA',
     required this.feeText,
   });
 
   final double? avgRating;
   final int ratingsCount;
   final String etaText;
+  final String etaSublabel;
 
   /// Taxa de entrega calculada (fonte: PricingService) — nunca hardcoded.
   final String feeText;
@@ -581,7 +587,7 @@ class _StatsRow extends StatelessWidget {
             icon: Icons.access_time_rounded,
             iconColor: AppColors.primary,
             label: etaText,
-            sublabel: 'ETA',
+            sublabel: etaSublabel,
           )),
           const _Divider(),
           Expanded(child: _StatCell(

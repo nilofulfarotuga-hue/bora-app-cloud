@@ -7,6 +7,8 @@ import 'package:bora_app/models/product_option.dart';
 import 'package:bora_app/services/entrega_semanal.dart';
 import 'package:bora_app/stores/cart_store.dart';
 import 'package:bora_app/widgets/camisola3d/camisola3d.dart';
+import 'package:bora_app/widgets/entrega_semanal_seletor.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// O que o servidor (`entrega_semanal_opcoes`) responde para as duas lojas.
@@ -193,6 +195,51 @@ void main() {
     await carrinho('guarda-fc-loja');
     expect(await e.prepararAntesDeCriar('guarda-fc-loja'), 'entrega_semanal_sem_escolha');
     expect(await e.prepararAntesDeCriar('outra-loja'), isNull, reason: 'loja normal não muda');
+  });
+
+  group('web-publicada-2 (Danilo 13/12): janelas em vez de minutos', () {
+    test('carrinho: a janela escolhida, o levantar ou a rápida; sem escolha nada', () async {
+      await carrinho('guarda-fc-loja');
+      expect(e.textoChegada('guarda-fc-loja'), isNull, reason: 'sem escolha não promete nada');
+      await e.escolher('guarda-fc-loja', const EscolhaSemanal.terca(data: '2026-12-15', janelaId: 'manha'));
+      expect(e.textoChegada('guarda-fc-loja'), 'Terça 15/12, Manhã 09:00–13:00');
+      await e.escolher('guarda-fc-loja', const EscolhaSemanal.levantar());
+      expect(e.textoChegada('guarda-fc-loja'), 'Levantar na loja do clube — Estádio Municipal da Guarda');
+      await e.escolher('guarda-fc-loja', const EscolhaSemanal.rapida());
+      expect(e.textoChegada('guarda-fc-loja'), 'Entrega rápida até 1 hora');
+      await carrinho('boom');
+      expect(e.textoChegada('boom'), isNull, reason: 'loja normal fica com a promessa de sempre');
+    });
+
+    test('topo da loja: "Todos os dias 9–22h" nos ovos, "À terça" no Guarda FC', () async {
+      await carrinho('ovos-frescos-guarda');
+      await carrinho('guarda-fc-loja');
+      await carrinho('boom');
+      expect(e.textoJanelasDaLoja('ovos-frescos-guarda'), 'Todos os dias 9–22h');
+      expect(e.textoJanelasDaLoja('guarda-fc-loja'), 'À terça');
+      expect(e.textoJanelasDaLoja('boom'), isNull);
+    });
+
+    testWidgets('o widget troca a promessa pela janela só nas lojas semanais', (t) async {
+      await t.runAsync(() async {
+        await e.verificarLoja('guarda-fc-loja');
+        await e.verificarLoja('boom');
+      });
+      Widget app(String loja, {bool cartao = false}) => MaterialApp(
+            home: Scaffold(
+              body: ChegadaEntregaSemanal(lojaId: loja, cartao: cartao, senao: const Text('Chega em 40–55 min')),
+            ),
+          );
+      await t.pumpWidget(app('boom'));
+      expect(find.text('Chega em 40–55 min'), findsOneWidget);
+      await t.pumpWidget(app('guarda-fc-loja'));
+      expect(find.text('Chega em 40–55 min'), findsNothing, reason: 'nunca a promessa de minutos');
+      await t.runAsync(() => e.escolher('guarda-fc-loja', const EscolhaSemanal.terca(data: '2026-12-15', janelaId: 'tarde')));
+      await t.pump();
+      expect(find.text('Terça 15/12, Tarde 14:00–18:00'), findsOneWidget);
+      await t.pumpWidget(app('guarda-fc-loja', cartao: true));
+      expect(find.byKey(const Key('chegada_semanal_carrinho')), findsOneWidget);
+    });
   });
 
   test('loja normal: nada muda', () async {

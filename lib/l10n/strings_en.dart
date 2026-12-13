@@ -1280,12 +1280,16 @@ const Map<String, String> kStringsEn = <String, String>{
       'By confirming, you make a booking with an obligation to pay for a specific date. There is no right of withdrawal for services on a set date; the cancellation rules shown above apply (Decree-Law 24/2014, art. 17).',
   'Ao confirmar, pedes uma corrida com obrigação de pagar. O serviço começa de imediato com o teu acordo, pelo que não há direito de livre resolução (DL 24/2014).':
       'By confirming, you request a ride with an obligation to pay. The service starts immediately with your agreement, so there is no right of withdrawal (Decree-Law 24/2014).',
+  'Ao domingo':
+      'On Sundays',
   'Ao domingo à tarde dizemos-te o que vem na semana.':
       'On Sunday afternoon we tell you what is coming up in the week.',
   'Ao rejeitar, o cliente é avisado e a Bora devolve-lhe os {0} do pré-pagamento.':
       'If you reject it, the customer is notified and Bora refunds their {0} prepayment.',
   'Ao rejeitar, o cliente é avisado.':
       'If you reject it, the customer is notified.',
+  'Ao sábado':
+      'On Saturdays',
   'Apagar':
       'Delete',
   'Apagar conta':
@@ -3318,6 +3322,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Fast delivery',
   'Entrega rápida (até 1 hora)':
       'Fast delivery (within 1 hour)',
+  'Entrega rápida até 1 hora':
+      'Fast delivery within 1 hour',
   'Entrega terça':
       'Tuesday delivery',
   'Entrega todos os dias':
@@ -4998,6 +5004,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Hours per visit',
   'Horas por visita (mínimo 1 h)':
       'Hours per visit (minimum 1 h)',
+  'Horário':
+      'Hours',
   'Horário de cada dia (domingo incluído)':
       'Hours for each day (Sunday included)',
   'Horário de pico':
@@ -8668,6 +8676,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'No more gift cards can be sold today. Try again tomorrow.',
   'Por hora':
       'Per hour',
+  'Por marcação':
+      'By appointment',
   'Por pagar':
       'Not paid yet',
   'Por tamanho':
@@ -11540,6 +11550,8 @@ const Map<String, String> kStringsEn = <String, String>{
       '{0} ✓ · {1}',
   '{0}% gostaram ({1})':
       '{0}% liked it ({1})',
+  '{0}, {1} {2}–{3}':
+      '{0}, {1} {2}–{3}',
   '{0}-{1} min':
       '{0}-{1} min',
   '{0}. O prémio fica guardado e abre sozinho quando os tiveres.':
@@ -11602,6 +11614,16 @@ const Map<String, String> kStringsEn = <String, String>{
       'Looking for a driver',
   'À procura de profissional':
       'Looking for a professional',
+  'À quarta':
+      'On Wednesdays',
+  'À quinta':
+      'On Thursdays',
+  'À segunda':
+      'On Mondays',
+  'À sexta':
+      'On Fridays',
+  'À terça':
+      'On Tuesdays',
   'À {0}.ª compra':
       'On purchase no. {0}',
   'À {0}.ª compra: {1}':

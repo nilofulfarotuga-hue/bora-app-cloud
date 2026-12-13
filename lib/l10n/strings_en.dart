@@ -820,6 +820,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Accept pickup orders (Takeaway)',
   'Aceitar reservas de mesa':
       'Accept table reservations',
+  'Aceitar rota':
+      'Accept route',
   'Aceitar tudo':
       'Accept all',
   'Aceitar — um produto só chega mais tarde':
@@ -1046,6 +1048,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'No settlements yet.',
   'Ainda não há casas de festa por aqui.':
       'There are no party venues around here yet.',
+  'Ainda não há encomendas para a próxima entrega.':
+      'No orders yet for the next delivery.',
   'Ainda não há entregas concluídas.':
       'No completed deliveries yet.',
   'Ainda não há mensagens.':
@@ -2320,6 +2324,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Settings',
   'Confirma a tua identidade para ativar o login com biometria':
       'Confirm your identity to turn on biometric sign-in',
+  'Confirma as opções antes de adicionar.':
+      'Check the options before adding.',
   'Confirma depois de ver o trabalho. Se algo não estiver bem, pede para refazer.':
       'Confirm after checking the work. If something is not right, ask for it to be redone.',
   'Confirma na app MB WAY':
@@ -3330,6 +3336,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Deliveries',
   'Entregas concluídas':
       'Completed deliveries',
+  'Entregas da semana':
+      'This week\'s deliveries',
   'Entregas e corridas':
       'Deliveries and rides',
   'Entregas rápidas\ne seguras':
@@ -6520,6 +6528,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Could not open. Check your internet and try again.',
   'Não foi possível abrir. Verifica a ligação e tenta de novo.':
       'Couldn\'t open. Check your connection and try again.',
+  'Não foi possível aceitar a rota.':
+      'Could not accept the route.',
   'Não foi possível aceitar este pedido.':
       'Couldn\'t accept this order.',
   'Não foi possível aceitar o pedido — #{0}.':
@@ -7808,6 +7818,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Other document',
   'Outro estafeta ficou com este pedido primeiro.':
       'Another courier took this order first.',
+  'Outro estafeta já ficou com esta rota.':
+      'Another courier already took this route.',
   'Outro motivo':
       'Another reason',
   'Outro motivo: {0}':
@@ -8502,6 +8514,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Allow',
   'Permitir levantamento no carro (Curbside)':
       'Allow curbside pickup',
+  'Personalizar em 3D':
+      'Customise in 3D',
   'Perto de {0}':
       'Near {0}',
   'Período (dias)':
@@ -9448,6 +9462,10 @@ const Map<String, String> kStringsEn = <String, String>{
       'Resume',
   'Rever':
       'Review',
+  'Rota da semana':
+      'Route of the week',
+  'Rota tua. Os pedidos aparecem na tua lista.':
+      'The route is yours. The orders show up in your list.',
   'Rua e número':
       'Street and number',
   'Rua e número da porta':
@@ -11266,6 +11284,8 @@ const Map<String, String> kStringsEn = <String, String>{
       '{0} and {1}',
   '{0} em {1}\n{2}':
       '{0} at {1}\n{2}',
+  '{0} encomendas para preparar':
+      '{0} orders to prepare',
   '{0} entrega concluída':
       '{0} delivery completed',
   '{0} entregas':
@@ -11352,6 +11372,8 @@ const Map<String, String> kStringsEn = <String, String>{
       '{0} orders this month',
   '{0} pedidos nos últimos {1} dias':
       '{0} orders in the last {1} days',
+  '{0} pedidos · {1}':
+      '{0} orders · {1}',
   '{0} pendente':
       '{0} pending',
   '{0} pessoas':
@@ -11434,6 +11456,8 @@ const Map<String, String> kStringsEn = <String, String>{
       '{0} · {1}',
   '{0} · {1}\nEstado: {2}':
       '{0} · {1}\nStatus: {2}',
+  '{0} · {1} ({2}–{3})':
+      '{0} · {1} ({2}–{3})',
   '{0} · {1} avaliações':
       '{0} · {1} reviews',
   '{0} · {1}/semana':

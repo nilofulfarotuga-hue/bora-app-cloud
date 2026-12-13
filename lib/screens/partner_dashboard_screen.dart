@@ -35,6 +35,7 @@ import '../services/pedido_origem_service.dart';
 import '../widgets/web_push_card.dart';
 import '../widgets/partner/painel_avaliacoes_e_funil.dart';
 import 'partner/partner_saude_loja_screen.dart';
+import '../widgets/partner/partner_entregas_semanais_atalho.dart';
 import '../widgets/partner/partner_agendados_atalho.dart';
 import '../widgets/partner/cartao_modo_ocupado.dart';
 import '../widgets/partner/mais_tempo_chips.dart';
@@ -1446,6 +1447,8 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
                 ),
                 // Agendar pedidos (C5, 29/10/2026): só aparece com o interruptor ligado.
                 PartnerAgendadosAtalho(restaurant: widget.restaurant),
+                // Loja semanal (13/12/2026): encomendas da terça, por janela.
+                PartnerEntregasSemanaisAtalho(restaurant: widget.restaurant),
           ],
               // 18/11/2026 (adendo 2, Farmácia da Sé): receitas e pedidos especiais
               // presos no topo do separador Pedidos — sempre à vista, sem puxar o ecrã.

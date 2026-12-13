@@ -1,0 +1,227 @@
+// Loja semanal de terça (missão loja-semanal-terca-2026-12-13 + adendo 1).
+// Contas do texto da missão (B9): camisola 23,49 · com nome e número 33,49 ·
+// rápida 26,99 · ovos 14,90 + 3,49 = 18,39. E a escolha obrigatória no carrinho.
+import 'package:bora_app/models/cart_item.dart';
+import 'package:bora_app/models/order_service_type.dart';
+import 'package:bora_app/models/product_option.dart';
+import 'package:bora_app/services/entrega_semanal.dart';
+import 'package:bora_app/stores/cart_store.dart';
+import 'package:bora_app/widgets/camisola3d/camisola3d.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+/// O que o servidor (`entrega_semanal_opcoes`) responde para as duas lojas.
+Map<String, dynamic> opcoes({required bool rapida}) => {
+      'ligado': true,
+      'taxa_entrega': 2.5,
+      'taxa_servico': 0.99,
+      'corte_texto': 'Encomendas até domingo às 23:59',
+      'datas': [
+        {
+          'data': '2026-12-15',
+          'rotulo': 'terça-feira, 15 de dezembro',
+          'janelas': [
+            {'id': 'manha', 'nome': 'Manhã', 'inicio': '09:00', 'fim': '13:00'},
+            {'id': 'tarde', 'nome': 'Tarde', 'inicio': '14:00', 'fim': '18:00'},
+            {'id': 'noite', 'nome': 'Noite', 'inicio': '19:00', 'fim': '22:00'},
+          ],
+        },
+      ],
+      'rapida': {'disponivel': rapida, 'taxa': rapida ? 6.0 : 0},
+    };
+
+final marcacoes = <Map<String, dynamic>>[];
+
+Future<Object?> servidor(String fn, Map<String, dynamic> p) async {
+  switch (fn) {
+    case 'entrega_semanal_opcoes':
+      final rid = p['p_restaurant_id'];
+      if (rid == 'guarda-fc-loja') return opcoes(rapida: true);
+      if (rid == 'ovos-frescos-guarda') return opcoes(rapida: false);
+      return {'ligado': false};
+    case 'client_preparar_entrega_semanal':
+      marcacoes.add(p);
+      if (p['p_modo'] == 'rapida' && p['p_restaurant_id'] != 'guarda-fc-loja') {
+        return {'ok': false, 'error': 'rapida_desligada'};
+      }
+      if (p['p_modo'] == 'terca' && p['p_data'] != '2026-12-15') {
+        return {'ok': false, 'error': 'data_fora_do_prazo'};
+      }
+      return {'ok': true};
+  }
+  return null;
+}
+
+Future<CartStore> carrinho(String loja) async {
+  final c = CartStore();
+  c.configureSession(
+    serviceType: OrderServiceType.restaurant,
+    isPartnerStore: true,
+    vendorName: loja,
+    vendorRestaurantId: loja,
+    distanceKm: 3,
+  );
+  await EntregaSemanalEstado.instance.verificarLoja(loja);
+  return c;
+}
+
+String eur(double v) => v.toStringAsFixed(2);
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  final e = EntregaSemanalEstado.instance;
+
+  setUp(() {
+    e.repor();
+    e.chamarParaTeste = servidor;
+    marcacoes.clear();
+  });
+  tearDown(e.repor);
+
+  test('lê as opções do servidor (datas, janelas, taxas, rápida)', () {
+    final o = OpcoesSemanal.fromJson(opcoes(rapida: true));
+    expect(o.ligado, isTrue);
+    expect(o.taxaEntrega, 2.5);
+    expect(o.taxaServico, 0.99);
+    expect(o.datas.single.janelas.map((j) => j.rotulo),
+        ['Manhã (09:00–13:00)', 'Tarde (14:00–18:00)', 'Noite (19:00–22:00)']);
+    expect(o.rapidaDisponivel, isTrue);
+    expect(o.taxaRapida, 6.0);
+    expect(OpcoesSemanal.fromJson({'ligado': false}).ligado, isFalse);
+    expect(OpcoesSemanal.fromJson(null).ligado, isFalse, reason: 'sem servidor = loja normal');
+  });
+
+  test('camisola 20,00 € à terça: 20,00 + 2,50 + 0,99 = 23,49 €', () async {
+    final c = await carrinho('guarda-fc-loja');
+    c.addItem(CartItem(productId: 'gfc-camisola-principal-2026-27', name: 'Camisola', price: 20, quantity: 1));
+    expect(c.entregaSemanal, isTrue);
+    expect(c.entregaSemanalEmFalta, isTrue, reason: 'tem de escolher dia e janela');
+    expect(await e.escolher('guarda-fc-loja', const EscolhaSemanal.terca(data: '2026-12-15', janelaId: 'tarde')), isNull);
+    expect(c.entregaSemanalEmFalta, isFalse);
+    final b = c.pricingBreakdown;
+    expect(eur(b.subtotal), '20.00');
+    expect(eur(b.deliveryFee), '2.50');
+    expect(eur(b.serviceFee), '0.99');
+    expect(b.bagFee, 0);
+    expect(b.platformCommission, 0);
+    expect(eur(b.customerTotal), '23.49');
+    expect(e.rotuloEntrega('guarda-fc-loja'), 'Entrega terça');
+    expect(marcacoes.last, containsPair('p_janela', 'tarde'));
+  });
+
+  test('camisola com nome e número (+5 + 5): 33,49 €', () async {
+    final c = await carrinho('guarda-fc-loja');
+    c.addItem(CartItem(
+      productId: 'gfc-camisola-principal-2026-27',
+      name: 'Camisola',
+      price: 30,
+      basePrice: 20,
+      quantity: 1,
+      selectedOptions: const [
+        SelectedOption(group: 'Tamanho', items: ['M']),
+        SelectedOption(group: 'Nome', items: ['Com nome'], texto: 'SILVA'),
+        SelectedOption(group: 'Número', items: ['Com número'], texto: '10'),
+      ],
+    ));
+    await e.escolher('guarda-fc-loja', const EscolhaSemanal.terca(data: '2026-12-15', janelaId: 'manha'));
+    expect(eur(c.pricingBreakdown.customerTotal), '33.49');
+  });
+
+  test('entrega rápida da Guarda FC: 20,00 + 6,00 + 0,99 = 26,99 €', () async {
+    final c = await carrinho('guarda-fc-loja');
+    c.addItem(CartItem(productId: 'gfc-camisola-principal-2026-27', name: 'Camisola', price: 20, quantity: 1));
+    expect(await e.escolher('guarda-fc-loja', const EscolhaSemanal.rapida()), isNull);
+    expect(eur(c.pricingBreakdown.deliveryFee), '6.00');
+    expect(eur(c.pricingBreakdown.customerTotal), '26.99');
+    expect(e.rotuloEntrega('guarda-fc-loja'), 'Entrega rápida');
+  });
+
+  test('ovos 60 (14,90 €): 14,90 + 3,49 = 18,39 € e sem entrega rápida', () async {
+    final c = await carrinho('ovos-frescos-guarda');
+    c.addItem(CartItem(productId: 'ovos-l-caixa-60', name: 'Ovos 60', price: 14.90, quantity: 1));
+    expect(e.opcoesDe('ovos-frescos-guarda')!.rapidaDisponivel, isFalse);
+    expect(await e.escolher('ovos-frescos-guarda', const EscolhaSemanal.rapida()), 'rapida_desligada');
+    await e.escolher('ovos-frescos-guarda', const EscolhaSemanal.terca(data: '2026-12-15', janelaId: 'noite'));
+    final b = c.pricingBreakdown;
+    expect(eur(b.deliveryFee + b.serviceFee), '3.49');
+    expect(eur(b.customerTotal), '18.39');
+  });
+
+  test('passou o corte: a escolha cai e o carrinho volta a pedir dia', () async {
+    final c = await carrinho('guarda-fc-loja');
+    c.addItem(CartItem(productId: 'gfc-camisola-principal-2026-27', name: 'Camisola', price: 20, quantity: 1));
+    expect(await e.escolher('guarda-fc-loja', const EscolhaSemanal.terca(data: '2026-12-08', janelaId: 'manha')),
+        'data_fora_do_prazo');
+    expect(c.entregaSemanalEmFalta, isTrue);
+    expect(EntregaSemanalEstado.mensagem('data_fora_do_prazo'), 'Essa terça já fechou. Escolha a próxima.');
+  });
+
+  test('sem escolha, criar o pedido para com o erro certo', () async {
+    await carrinho('guarda-fc-loja');
+    expect(await e.prepararAntesDeCriar('guarda-fc-loja'), 'entrega_semanal_sem_escolha');
+    expect(await e.prepararAntesDeCriar('outra-loja'), isNull, reason: 'loja normal não muda');
+  });
+
+  test('loja normal: nada muda', () async {
+    final c = await carrinho('boom');
+    expect(c.entregaSemanal, isFalse);
+    expect(c.entregaSemanalEmFalta, isFalse);
+  });
+
+  group('opção com texto (nome/número da camisola)', () {
+    const nome = ProductOptionGroup(
+        id: 'n', productId: 'p', name: 'Nome', inputTipo: 'texto', inputMaxLen: 12, items: []);
+    const numero = ProductOptionGroup(
+        id: 'u', productId: 'p', name: 'Número', inputTipo: 'numero', inputMin: 1, inputMax: 99, items: []);
+
+    test('nome: só letras, até 12', () {
+      expect(nome.textoValido('Silva'), isTrue);
+      expect(nome.textoValido('JOÃO'), isTrue);
+      expect(nome.textoValido('ABCDEFGHIJKLM'), isFalse);
+      expect(nome.textoValido('R2D2'), isFalse);
+      expect(nome.textoValido(''), isFalse);
+    });
+
+    test('número: 1 a 99', () {
+      expect(numero.textoValido('10'), isTrue);
+      expect(numero.textoValido('0'), isFalse);
+      expect(numero.textoValido('100'), isFalse);
+      expect(numero.textoValido('7a'), isFalse);
+    });
+
+    test('o texto vai no pedido e muda a linha do carrinho', () {
+      const o = SelectedOption(group: 'Nome', items: ['Com nome'], texto: 'SILVA');
+      expect(o.toJson()['texto'], 'SILVA');
+      expect(o.resumo, contains('«SILVA»'));
+      final a = CartItem(productId: 'p', name: 'C', price: 25, quantity: 1, selectedOptions: const [o]);
+      final b = CartItem(productId: 'p', name: 'C', price: 25, quantity: 1,
+          selectedOptions: const [SelectedOption(group: 'Nome', items: ['Com nome'], texto: 'COSTA')]);
+      expect(a.lineKey == b.lineKey, isFalse, reason: 'SILVA e COSTA são camisolas diferentes');
+    });
+  });
+
+  group('camisola 3D', () {
+    test('lê a mensagem "adicionar" da página', () {
+      final e3 = Camisola3dEscolha.daMensagem(
+          {'tipo': 'camisola3d_adicionar', 'tamanho': 'm', 'nome': 'silva', 'numero': 10})!;
+      expect(e3.tamanho, 'M');
+      expect(e3.nome, 'SILVA');
+      expect(e3.numero, 10);
+      final sem = Camisola3dEscolha.daMensagem({'tipo': 'camisola3d_adicionar', 'tamanho': 'XL', 'nome': null})!;
+      expect(sem.nome, isNull);
+      expect(sem.numero, isNull);
+      expect(Camisola3dEscolha.daMensagem({'tipo': 'camisola3d_adicionar', 'tamanho': 'XXXL'}), isNull);
+      expect(Camisola3dEscolha.daMensagem({'tipo': 'camisola3d_pronta'}), isNull);
+    });
+
+    test('abre a página com os valores da ficha', () {
+      final c = caminhoCamisola3d(tamanho: 'M', nome: 'SILVA', numero: 10);
+      expect(c, startsWith('camisola3d/index.html?'));
+      final q = Uri.parse(c).queryParameters;
+      expect(q['tamanho'], 'M');
+      expect(q['nome'], 'SILVA');
+      expect(q['numero'], '10');
+      expect(q['preco'], '20.00');
+      expect(q['extra_nome'], '5.00');
+    });
+  });
+}

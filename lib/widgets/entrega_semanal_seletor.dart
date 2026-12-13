@@ -81,10 +81,16 @@ class _EntregaSemanalNoCarrinhoState extends State<EntregaSemanalNoCarrinho> {
             ]),
             const SizedBox(height: 4),
             Text(
-              '{0} · entrega {1}'.trArgs([
-                (o.modoDiario ? 'Entrega todos os dias' : 'Entrega à terça').tr,
-                eur(o.taxaEntrega),
-              ]),
+              // 13/12/2026 (Danilo, ovos): entrega a 0 € diz "Entrega grátis".
+              o.taxaEntrega <= 0
+                  ? '{0} · {1}'.trArgs([
+                      (o.modoDiario ? 'Entrega todos os dias' : 'Entrega à terça').tr,
+                      'Entrega grátis'.tr,
+                    ])
+                  : '{0} · entrega {1}'.trArgs([
+                      (o.modoDiario ? 'Entrega todos os dias' : 'Entrega à terça').tr,
+                      eur(o.taxaEntrega),
+                    ]),
               style: TextStyle(color: context.tema.textoSecundario, fontSize: 13),
             ),
             if (o.corteTexto.isNotEmpty)

@@ -11076,6 +11076,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'average earnings',
   'gorjeta +{0}':
       'tip +{0}',
+  'grátis':
+      'free',
   'hoje':
       'today',
   'inclui +{0} de dívida anterior':

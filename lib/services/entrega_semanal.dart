@@ -199,12 +199,22 @@ class EntregaSemanalEstado extends ChangeNotifier {
     return e?.rapida == true ? o.taxaRapida : o.taxaEntrega;
   }
 
-  /// "Entrega terça" / "Entrega" (diário) / "Entrega rápida" / "Levantar na loja".
+  /// "Entrega terça" / "Entrega" (diário) / "Entrega grátis" (taxa a 0 €) /
+  /// "Entrega rápida" / "Levantar na loja".
   String rotuloEntrega(String? lojaId) {
     final e = escolhaDe(lojaId);
     if (e?.levantar == true) return 'Levantar na loja';
     if (e?.rapida == true) return 'Entrega rápida';
-    return opcoesDe(lojaId)?.modoDiario == true ? 'Entrega' : 'Entrega terça';
+    final o = opcoesDe(lojaId);
+    if (o != null && o.ligado && o.taxaEntrega <= 0) return 'Entrega grátis';
+    return o?.modoDiario == true ? 'Entrega' : 'Entrega terça';
+  }
+
+  /// Taxa de entrega normal da loja semanal/diária (para o cartão do topo da
+  /// loja); `null` se a loja não é semanal ou ainda não se sabe.
+  double? taxaEntregaDaLoja(String? lojaId) {
+    final o = opcoesDe(lojaId);
+    return o != null && o.ligado ? o.taxaEntrega : null;
   }
 
   /// Pergunta ao servidor se a loja é semanal (uma vez; [forcar] relê).

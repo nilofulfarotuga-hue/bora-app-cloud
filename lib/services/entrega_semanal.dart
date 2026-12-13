@@ -16,6 +16,8 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../l10n/tr.dart';
+
 /// Uma janela de entrega num dia (horas de Lisboa, como o servidor as manda).
 class JanelaSemanal {
   const JanelaSemanal({
@@ -199,12 +201,72 @@ class EntregaSemanalEstado extends ChangeNotifier {
     return e?.rapida == true ? o.taxaRapida : o.taxaEntrega;
   }
 
-  /// "Entrega terça" / "Entrega" (diário) / "Entrega rápida" / "Levantar na loja".
+  /// "Entrega terça" / "Entrega" (diário) / "Entrega grátis" (taxa a 0 €) /
+  /// "Entrega rápida" / "Levantar na loja".
   String rotuloEntrega(String? lojaId) {
     final e = escolhaDe(lojaId);
     if (e?.levantar == true) return 'Levantar na loja';
     if (e?.rapida == true) return 'Entrega rápida';
-    return opcoesDe(lojaId)?.modoDiario == true ? 'Entrega' : 'Entrega terça';
+    final o = opcoesDe(lojaId);
+    if (o != null && o.ligado && o.taxaEntrega <= 0) return 'Entrega grátis';
+    return o?.modoDiario == true ? 'Entrega' : 'Entrega terça';
+  }
+
+  /// Taxa de entrega normal da loja semanal/diária (para o cartão do topo da
+  /// loja); `null` se a loja não é semanal ou ainda não se sabe.
+  double? taxaEntregaDaLoja(String? lojaId) {
+    final o = opcoesDe(lojaId);
+    return o != null && o.ligado ? o.taxaEntrega : null;
+  }
+
+  static const _dias = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'];
+  static const _aoDia = ['À segunda', 'À terça', 'À quarta', 'À quinta', 'À sexta', 'Ao sábado', 'Ao domingo'];
+
+  static int? _hora(String hhmm) => int.tryParse(hhmm.split(':').first);
+
+  /// O que o carrinho e o pagamento mostram numa loja semanal/diária em vez
+  /// da promessa de minutos (Danilo, 13/12/2026): a janela escolhida
+  /// ("Segunda 14/12, Manhã 10:00–12:00"), o texto do levantamento ou
+  /// "Entrega rápida até 1 hora". `null` = loja normal ou ainda sem escolha.
+  String? textoChegada(String? lojaId) {
+    final o = opcoesDe(lojaId);
+    if (o == null || !o.ligado) return null;
+    final e = escolhaDe(lojaId);
+    if (e == null) return null;
+    if (e.levantar) return o.levantarTexto.isEmpty ? 'Levantar na loja'.tr : o.levantarTexto;
+    if (e.rapida) return 'Entrega rápida até 1 hora'.tr;
+    final d = DateTime.tryParse(e.data ?? '');
+    if (d == null) return null;
+    final dia = '${_dias[d.weekday - 1].tr} ${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}';
+    final js = o.datas.where((x) => x.data == e.data).expand((x) => x.janelas).where((j) => j.id == e.janelaId);
+    if (js.isEmpty) return dia;
+    final j = js.first;
+    return '{0}, {1} {2}–{3}'.trArgs([dia, j.nome, j.inicio, j.fim]);
+  }
+
+  /// O tempo do topo da loja semanal/diária, em vez do "40-55 min":
+  /// "Todos os dias 10–20h" (ovos), "À terça" (Guarda FC).
+  /// `null` = loja normal.
+  String? textoJanelasDaLoja(String? lojaId) {
+    final o = opcoesDe(lojaId);
+    if (o == null || !o.ligado) return null;
+    final dias = <int>{};
+    int? de, ate;
+    for (final d in o.datas) {
+      final dt = DateTime.tryParse(d.data);
+      if (dt != null) dias.add(dt.weekday);
+      for (final j in d.janelas) {
+        final i = _hora(j.inicio), f = _hora(j.fim);
+        if (i != null && (de == null || i < de)) de = i;
+        if (f != null && (ate == null || f > ate)) ate = f;
+      }
+    }
+    final horas = de != null && ate != null ? ' $de–${ate}h' : '';
+    if (o.modoDiario || dias.length == 7) return '${'Todos os dias'.tr}$horas';
+    if (dias.isEmpty) return 'Por marcação'.tr;
+    final ord = dias.toList()..sort();
+    if (ord.length == 1) return _aoDia[ord.first - 1].tr;
+    return ord.map((x) => _dias[x - 1].tr).join(', ');
   }
 
   /// Pergunta ao servidor se a loja é semanal (uma vez; [forcar] relê).

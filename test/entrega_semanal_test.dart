@@ -7,14 +7,16 @@ import 'package:bora_app/models/product_option.dart';
 import 'package:bora_app/services/entrega_semanal.dart';
 import 'package:bora_app/stores/cart_store.dart';
 import 'package:bora_app/widgets/camisola3d/camisola3d.dart';
+import 'package:bora_app/widgets/entrega_semanal_seletor.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// O que o servidor (`entrega_semanal_opcoes`) responde para as duas lojas.
-Map<String, dynamic> opcoes({required bool rapida, bool diario = false, bool levantar = false}) => {
+Map<String, dynamic> opcoes({required bool rapida, bool diario = false, bool levantar = false, double taxaEntrega = 2.5}) => {
       'ligado': true,
       'modo_diario': diario,
       'levantar': {'disponivel': levantar, 'texto': 'Levantar na loja do clube — Estádio Municipal da Guarda'},
-      'taxa_entrega': 2.5,
+      'taxa_entrega': taxaEntrega,
       'taxa_servico': 0.99,
       'corte_texto': 'Encomendas até domingo às 23:59',
       'datas': [
@@ -38,7 +40,7 @@ Future<Object?> servidor(String fn, Map<String, dynamic> p) async {
     case 'entrega_semanal_opcoes':
       final rid = p['p_restaurant_id'];
       if (rid == 'guarda-fc-loja') return opcoes(rapida: true, levantar: true);
-      if (rid == 'ovos-frescos-guarda') return opcoes(rapida: false, diario: true);
+      if (rid == 'ovos-frescos-guarda') return opcoes(rapida: false, diario: true, taxaEntrega: 0);
       return {'ligado': false};
     case 'client_preparar_entrega_semanal':
       marcacoes.add(p);
@@ -140,18 +142,18 @@ void main() {
     expect(e.rotuloEntrega('guarda-fc-loja'), 'Entrega rápida');
   });
 
-  test('ovos 60 (14,90 €): 14,90 + 3,49 = 18,39 € e sem entrega rápida', () async {
+  test('ovos 60 (14,90 €): entrega grátis, 14,90 + 0,99 = 15,89 € e sem entrega rápida', () async {
     final c = await carrinho('ovos-frescos-guarda');
     c.addItem(CartItem(productId: 'ovos-l-caixa-60', name: 'Ovos 60', price: 14.90, quantity: 1));
     expect(e.opcoesDe('ovos-frescos-guarda')!.rapidaDisponivel, isFalse);
     expect(await e.escolher('ovos-frescos-guarda', const EscolhaSemanal.rapida()), 'rapida_desligada');
     await e.escolher('ovos-frescos-guarda', const EscolhaSemanal.terca(data: '2026-12-15', janelaId: 'noite'));
     final b = c.pricingBreakdown;
-    expect(eur(b.deliveryFee + b.serviceFee), '3.49');
-    expect(eur(b.customerTotal), '18.39');
+    expect(eur(b.deliveryFee + b.serviceFee), '0.99');
+    expect(eur(b.customerTotal), '15.89');
   });
 
-  test('adendo 2 · ovos todos os dias: 2 caixas de 60 = 29,80 + 2,50 + 0,99 = 33,29 €', () async {
+  test('ovos todos os dias, entrega grátis (Danilo 13/12 21:06): 2 caixas de 60 = 29,80 + 0,99 = 30,79 €', () async {
     final c = await carrinho('ovos-frescos-guarda');
     c.addItem(CartItem(productId: 'ovos-l-caixa-60', name: 'Ovos 60', price: 14.90, quantity: 2));
     final o = e.opcoesDe('ovos-frescos-guarda')!;
@@ -161,8 +163,10 @@ void main() {
     expect(c.agendamentoDisponivel, isFalse, reason: 'sem "Entregar agora / Agendar"');
     expect(await e.escolher('ovos-frescos-guarda', const EscolhaSemanal.levantar()), 'levantar_desligado');
     await e.escolher('ovos-frescos-guarda', const EscolhaSemanal.terca(data: '2026-12-15', janelaId: 'manha'));
-    expect(e.rotuloEntrega('ovos-frescos-guarda'), 'Entrega');
-    expect(eur(c.pricingBreakdown.customerTotal), '33.29');
+    expect(e.rotuloEntrega('ovos-frescos-guarda'), 'Entrega grátis');
+    expect(e.taxaEntregaDaLoja('ovos-frescos-guarda'), 0);
+    expect(c.pricingBreakdown.deliveryFee, 0);
+    expect(eur(c.pricingBreakdown.customerTotal), '30.79');
   });
 
   test('adendo 2 · Guarda FC: levantar no estádio = 20,00 + 0,99 = 20,99 €', () async {
@@ -191,6 +195,51 @@ void main() {
     await carrinho('guarda-fc-loja');
     expect(await e.prepararAntesDeCriar('guarda-fc-loja'), 'entrega_semanal_sem_escolha');
     expect(await e.prepararAntesDeCriar('outra-loja'), isNull, reason: 'loja normal não muda');
+  });
+
+  group('web-publicada-2 (Danilo 13/12): janelas em vez de minutos', () {
+    test('carrinho: a janela escolhida, o levantar ou a rápida; sem escolha nada', () async {
+      await carrinho('guarda-fc-loja');
+      expect(e.textoChegada('guarda-fc-loja'), isNull, reason: 'sem escolha não promete nada');
+      await e.escolher('guarda-fc-loja', const EscolhaSemanal.terca(data: '2026-12-15', janelaId: 'manha'));
+      expect(e.textoChegada('guarda-fc-loja'), 'Terça 15/12, Manhã 09:00–13:00');
+      await e.escolher('guarda-fc-loja', const EscolhaSemanal.levantar());
+      expect(e.textoChegada('guarda-fc-loja'), 'Levantar na loja do clube — Estádio Municipal da Guarda');
+      await e.escolher('guarda-fc-loja', const EscolhaSemanal.rapida());
+      expect(e.textoChegada('guarda-fc-loja'), 'Entrega rápida até 1 hora');
+      await carrinho('boom');
+      expect(e.textoChegada('boom'), isNull, reason: 'loja normal fica com a promessa de sempre');
+    });
+
+    test('topo da loja: "Todos os dias 9–22h" nos ovos, "À terça" no Guarda FC', () async {
+      await carrinho('ovos-frescos-guarda');
+      await carrinho('guarda-fc-loja');
+      await carrinho('boom');
+      expect(e.textoJanelasDaLoja('ovos-frescos-guarda'), 'Todos os dias 9–22h');
+      expect(e.textoJanelasDaLoja('guarda-fc-loja'), 'À terça');
+      expect(e.textoJanelasDaLoja('boom'), isNull);
+    });
+
+    testWidgets('o widget troca a promessa pela janela só nas lojas semanais', (t) async {
+      await t.runAsync(() async {
+        await e.verificarLoja('guarda-fc-loja');
+        await e.verificarLoja('boom');
+      });
+      Widget app(String loja, {bool cartao = false}) => MaterialApp(
+            home: Scaffold(
+              body: ChegadaEntregaSemanal(lojaId: loja, cartao: cartao, senao: const Text('Chega em 40–55 min')),
+            ),
+          );
+      await t.pumpWidget(app('boom'));
+      expect(find.text('Chega em 40–55 min'), findsOneWidget);
+      await t.pumpWidget(app('guarda-fc-loja'));
+      expect(find.text('Chega em 40–55 min'), findsNothing, reason: 'nunca a promessa de minutos');
+      await t.runAsync(() => e.escolher('guarda-fc-loja', const EscolhaSemanal.terca(data: '2026-12-15', janelaId: 'tarde')));
+      await t.pump();
+      expect(find.text('Terça 15/12, Tarde 14:00–18:00'), findsOneWidget);
+      await t.pumpWidget(app('guarda-fc-loja', cartao: true));
+      expect(find.byKey(const Key('chegada_semanal_carrinho')), findsOneWidget);
+    });
   });
 
   test('loja normal: nada muda', () async {

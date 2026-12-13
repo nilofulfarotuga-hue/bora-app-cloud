@@ -124,9 +124,15 @@ class CartScreen extends StatelessWidget {
                       // promessa não ocupa espaço.
                       if (caraNova) {
                         if (index == 0) {
-                          return ChegadaPrometidaCarrinho(
-                            restaurantId: cartStore.vendorRestaurantId,
-                            cliente: cartStore.deliveryLocation,
+                          // Loja semanal/diária: a janela escolhida em
+                          // vez dos minutos (Danilo, 13/12/2026).
+                          return ChegadaEntregaSemanal(
+                            lojaId: cartStore.vendorRestaurantId,
+                            cartao: true,
+                            senao: ChegadaPrometidaCarrinho(
+                              restaurantId: cartStore.vendorRestaurantId,
+                              cliente: cartStore.deliveryLocation,
+                            ),
                           );
                         }
                         index -= 1;
@@ -829,9 +835,12 @@ class _CheckoutPanelState extends State<_CheckoutPanel> {
                     if (!cartStore.isTakeaway &&
                         !AgendarPedidoEstado.instance
                             .escolhaPara(cartStore.vendorRestaurantId))
-                      LinhaPromessaEntrega(
-                        restaurantId: cartStore.vendorRestaurantId,
-                        cliente: cartStore.deliveryLocation,
+                      ChegadaEntregaSemanal(
+                        lojaId: cartStore.vendorRestaurantId,
+                        senao: LinhaPromessaEntrega(
+                          restaurantId: cartStore.vendorRestaurantId,
+                          cliente: cartStore.deliveryLocation,
+                        ),
                       ),
                     _SummaryRow(
                       label: taxaPorConfirmar

@@ -7,6 +7,7 @@ import '../../config/app_colors.dart';
 import '../../models/partner_product.dart';
 import '../../models/restaurant_model.dart';
 import '../../screens/store_products_screen.dart';
+import '../../services/entrega_semanal.dart';
 import '../../services/pricing_service.dart';
 import '../../services/remote_fees_service.dart';
 import '../../stores/cart_store.dart';
@@ -243,21 +244,29 @@ class MarketStoreTab extends StatelessWidget {
           // nota-90 · B15: com os TEMPOS JUSTOS ligados o tempo é a promessa
           // do servidor (a mesma das listas, do carrinho e do checkout);
           // desligados (de fábrica) `promessa` vem a null e fica o de sempre.
-          child: PromessaEntregaDaLoja(
+          // 13/12/2026 (Danilo, ovos): numa loja semanal/diária a taxa vem da
+          // configuração dela (entrega_semanal_opcoes), não da conta por km.
+          child: ListenableBuilder(
+           listenable: EntregaSemanalEstado.instance,
+           builder: (context, _) => PromessaEntregaDaLoja(
             restaurantId: restaurant.id,
             cliente: cartStore.deliveryLocation,
             builder: (context, promessa) => _StatsRow(
               avgRating: restaurant.avgRating,
               ratingsCount: restaurant.ratingsCount,
               // 26/10 (item 4): loja fechada nunca mostra tempo de entrega.
+              // 13/12/2026 (Danilo): loja semanal/diária mostra as janelas
+              // ("Todos os dias 10–20h", "À terça"), nunca minutos.
               etaText: restaurant.fechadaParaCliente
                   ? restaurant.faixaFechada
-                  : promessa != null
+                  : EntregaSemanalEstado.instance.textoJanelasDaLoja(restaurant.id) ??
+                  (promessa != null
                       ? '{0}-{1} min'.trArgs([promessa.deMin, promessa.ateMin])
-                      : _etaText(cartStore.distanceKm),
-              feeText:
-                  eur(PricingService.estimatedDeliveryFee(distanceKm: cartStore.distanceKm, isPartner: isPartnerStore)),
+                      : _etaText(cartStore.distanceKm)),
+              etaSublabel: EntregaSemanalEstado.instance.eSemanal(restaurant.id) ? 'Horário'.tr : 'ETA',
+              feeText: _taxaEntregaTexto(cartStore, gratis: 'Grátis'.tr),
             ),
+           ),
           ),
         ),
 
@@ -351,8 +360,7 @@ class MarketStoreTab extends StatelessWidget {
         // ── Rodapé ────────────────────────────────────────────────────────
         SliverToBoxAdapter(
           child: _Footer(
-            feeLabel:
-                eur(PricingService.estimatedDeliveryFee(distanceKm: cartStore.distanceKm, isPartner: isPartnerStore)),
+            feeLabel: _taxaEntregaTexto(cartStore, gratis: 'grátis'.tr),
             // Loja sem contrato: a taxa de serviço é a parcela fixa que desceu
             // de 2,50 € para 0,99 €. Numa loja parceira continua a ser 5%
             // dentro do preço — daí ficar `null` e manter-se a frase antiga.
@@ -370,6 +378,15 @@ class MarketStoreTab extends StatelessWidget {
         const SliverToBoxAdapter(child: SizedBox(height: 24)),
       ],
     );
+  }
+
+  /// Taxa de entrega a mostrar na loja: a da configuração semanal/diária
+  /// quando a loja a tem ([gratis] quando é 0 €), senão a conta por km.
+  String _taxaEntregaTexto(CartStore cartStore, {required String gratis}) {
+    final semanal = EntregaSemanalEstado.instance.taxaEntregaDaLoja(restaurant.id);
+    if (semanal != null) return semanal <= 0 ? gratis : eur(semanal);
+    return eur(PricingService.estimatedDeliveryFee(
+        distanceKm: cartStore.distanceKm, isPartner: isPartnerStore));
   }
 
   void _openProducts(BuildContext context, String? category) {
@@ -530,12 +547,14 @@ class _StatsRow extends StatelessWidget {
     required this.avgRating,
     required this.ratingsCount,
     required this.etaText,
+    this.etaSublabel = 'ETA',
     required this.feeText,
   });
 
   final double? avgRating;
   final int ratingsCount;
   final String etaText;
+  final String etaSublabel;
 
   /// Taxa de entrega calculada (fonte: PricingService) — nunca hardcoded.
   final String feeText;
@@ -568,7 +587,7 @@ class _StatsRow extends StatelessWidget {
             icon: Icons.access_time_rounded,
             iconColor: AppColors.primary,
             label: etaText,
-            sublabel: 'ETA',
+            sublabel: etaSublabel,
           )),
           const _Divider(),
           Expanded(child: _StatCell(

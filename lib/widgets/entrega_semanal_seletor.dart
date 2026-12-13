@@ -31,6 +31,8 @@ class _EntregaSemanalNoCarrinhoState extends State<EntregaSemanalNoCarrinho> {
     final erro = await EntregaSemanalEstado.instance.escolher(lojaId, e);
     if (!mounted) return;
     setState(() => _aMarcar = false);
+    // Levantar na loja = sem estafeta: a gorjeta sai (13/12/2026).
+    if (erro == null && e.levantar) context.read<CartStore>().setTipCents(0);
     if (erro != null) {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()

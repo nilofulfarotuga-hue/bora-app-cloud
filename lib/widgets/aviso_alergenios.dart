@@ -21,15 +21,29 @@ bool alergeniosEmFalta(List<String>? allergens) =>
 /// não aparece no menu carregado conta como "sem informação".
 bool carrinhoComAlergeniosEmFalta(
   Iterable<String> idsDosArtigos,
-  Map<String, List<String>> alergeniosPorProduto,
-) =>
-    idsDosArtigos.any((id) => alergeniosEmFalta(alergeniosPorProduto[id]));
+  Map<String, List<String>> alergeniosPorProduto, {
+  Set<String> semComida = const {},
+}) =>
+    idsDosArtigos.any((id) =>
+        !semComida.contains(id) && alergeniosEmFalta(alergeniosPorProduto[id]));
+
+/// Categorias de produto que não são comida: nunca pedem os 14 alergénios
+/// (13/12/2026, Danilo: as camisolas do Guarda FC mostravam o aviso).
+/// Comparação sem maiúsculas.
+const Set<String> kCategoriasProdutoSemAlergenios = {'camisolas'};
+
+bool categoriaSemAlergenios(String categoria) =>
+    kCategoriasProdutoSemAlergenios.contains(categoria.trim().toLowerCase());
 
 class AvisoAlergenios extends StatelessWidget {
-  const AvisoAlergenios({super.key, this.noCarrinho = false});
+  const AvisoAlergenios({super.key, this.noCarrinho = false, this.produtos = false});
 
   /// No carrinho junta uma segunda frase (há pratos sem a lista).
   final bool noCarrinho;
+
+  /// Loja que não vende pratos (ex.: os ovos): diz "produtos" em vez de
+  /// "pratos" (13/12/2026).
+  final bool produtos;
 
   @override
   Widget build(BuildContext context) {
@@ -62,7 +76,9 @@ class AvisoAlergenios extends StatelessWidget {
                 if (noCarrinho) ...[
                   const SizedBox(height: 2),
                   Text(
-                    'Há pratos sem a lista dos 14 alergénios. Se tens alergias ou intolerâncias, confirma com a loja antes de pagar.'.tr,
+                    produtos
+                        ? 'Há produtos sem a lista dos 14 alergénios. Se tens alergias ou intolerâncias, confirma com a loja antes de pagar.'.tr
+                        : 'Há pratos sem a lista dos 14 alergénios. Se tens alergias ou intolerâncias, confirma com a loja antes de pagar.'.tr,
                     style: TextStyle(
                       fontSize: 12,
                       color: context.tema.textoSecundario,

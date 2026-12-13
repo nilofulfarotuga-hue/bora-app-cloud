@@ -56,6 +56,7 @@ import 'screens/admin/admin_agentes_email_screen.dart';
 import 'screens/admin/admin_decisoes_screen.dart';
 import 'screens/admin/admin_caixa_guardados_screen.dart';
 import 'screens/admin/admin_motores_screen.dart';
+import 'screens/admin/admin_entregas_semanais_screen.dart';
 import 'screens/admin/admin_autorizacoes_screen.dart';
 import 'screens/admin/admin_sentinela_screen.dart';
 import 'screens/admin/admin_licoes_robos_screen.dart';
@@ -1292,6 +1293,8 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
           '/admin/decisoes': (_) => const AdminDecisoesScreen(),
           // Missão sistema-conteudo-14-11 (bloco 5.3) — Caixa de guardados + "Correr agora" do agente de segunda.
           '/admin/caixa-guardados': (_) => const AdminCaixaGuardadosScreen(),
+          // Missão loja-semanal-terca-2026-12-13 — os avisos (push/Telegram) das entregas semanais apontam para aqui.
+          '/admin/entregas-semanais': (_) => const AdminEntregasSemanaisScreen(),
           // Missão tvde-conformidade-lei-59-2026 — avisos de conformidade/queixas/SOS apontam para aqui.
           '/admin/tvde-conformidade': (_) => const AdminTvdeConformidadeScreen(),
           // 5G — métricas detalhadas das propostas IA

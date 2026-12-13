@@ -1,0 +1,17 @@
+{
+ "A entrega rápida não está disponível agora.": "Fast delivery is not available right now.",
+ "Entrega rápida (até 1 hora)": "Fast delivery (within 1 hour)",
+ "Entrega à terça": "Tuesday delivery",
+ "Escolha o dia e a hora da entrega.": "Choose the delivery day and time.",
+ "Escolhe um número de {0} a {1}": "Choose a number from {0} to {1}",
+ "Essa janela já não existe. Escolha outra.": "That time slot no longer exists. Choose another.",
+ "Essa terça já fechou. Escolha a próxima.": "That Tuesday is already closed. Choose the next one.",
+ "Nome (até {0} letras)": "Name (up to {0} letters)",
+ "Número ({0} a {1})": "Number ({0} to {1})",
+ "Quando quer receber?": "When would you like it?",
+ "Só letras, até {0}": "Letters only, up to {0}",
+ "{0} ({1}–{2})": "{0} ({1}–{2})",
+ "{0} · entrega {1}": "{0} · delivery {1}",
+ "Entrega terça": "Tuesday delivery",
+ "Entrega rápida": "Fast delivery"
+}

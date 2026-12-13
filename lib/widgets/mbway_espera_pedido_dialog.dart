@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../config/app_colors.dart';
 import '../l10n/tr.dart';
+import '../config/bora_tema.dart';
 
 /// Quanto tempo a janela espera pelo MB WAY de um pedido.
 ///
@@ -365,8 +366,8 @@ class _MbwayEsperaPedidoDialogState extends State<MbwayEsperaPedidoDialog> {
               'Tens ainda {0} para aprovar'
                   .trArgs([mbwayTempoRestante(_secondsLeft)]),
               key: const Key('mbway_segundos'),
-              style: const TextStyle(
-                color: AppColors.textSecondary,
+              style: TextStyle(
+                color: context.tema.textoSecundario,
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
               ),

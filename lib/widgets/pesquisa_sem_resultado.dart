@@ -17,6 +17,7 @@ import '../l10n/tr.dart';
 import '../screens/client/assistant/amigo_bora_entrada.dart' show abrirAmigo;
 import '../screens/farmacia/prescricao_enviar_screen.dart';
 import '../services/assistant_service.dart';
+import '../config/bora_tema.dart';
 
 /// A farmácia parceira a quem se pode pedir o que não está no catálogo.
 class FarmaciaDaPesquisa {
@@ -99,15 +100,15 @@ class PesquisaSemResultado extends StatelessWidget {
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       padding: const EdgeInsets.fromLTRB(32, 40, 32, 32),
       children: [
-        Icon(Icons.search_off_rounded, size: 64, color: Colors.grey.shade300),
+        Icon(Icons.search_off_rounded, size: 64, color: context.tema.pedra300),
         const SizedBox(height: 16),
         Text(
           aqui ? 'Não encontrei "{0}" aqui.'.trArgs([t]) : 'Não encontrei "{0}".'.trArgs([t]),
           textAlign: TextAlign.center,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.w700,
-            color: AppColors.textPrimary,
+            color: context.tema.texto,
           ),
         ),
         if (f != null) ...[
@@ -135,7 +136,7 @@ class PesquisaSemResultado extends StatelessWidget {
           Text(
             'A farmácia confirma se tem e o preço. Só pagas depois de confirmar.'.tr,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+            style: TextStyle(fontSize: 13, color: context.tema.textoSecundario),
           ),
         ],
         ValueListenableBuilder<bool>(
@@ -148,7 +149,7 @@ class PesquisaSemResultado extends StatelessWidget {
                 child: Text(
                   'Experimenta outra palavra.'.tr,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+                  style: TextStyle(fontSize: 13, color: context.tema.textoSecundario),
                 ),
               );
             }
@@ -170,7 +171,7 @@ class PesquisaSemResultado extends StatelessWidget {
                 Text(
                   'O Amigo procura noutras lojas ou trata disso num Favor.'.tr,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+                  style: TextStyle(fontSize: 13, color: context.tema.textoSecundario),
                 ),
                 const SizedBox(height: 20),
                 FilledButton.icon(

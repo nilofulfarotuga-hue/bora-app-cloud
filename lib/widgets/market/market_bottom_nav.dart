@@ -4,6 +4,7 @@ import '../../config/app_colors.dart';
 
 
 import '../../l10n/tr.dart';
+import '../../config/bora_tema.dart';
 class MarketBottomNav extends StatelessWidget {
   const MarketBottomNav({
     super.key,
@@ -20,8 +21,8 @@ class MarketBottomNav extends StatelessWidget {
       currentIndex: selectedIndex,
       onTap: onTap,
       selectedItemColor: AppColors.primary,
-      unselectedItemColor: AppColors.textSecondary,
-      backgroundColor: Colors.white,
+      unselectedItemColor: context.tema.textoSecundario,
+      backgroundColor: context.tema.superficie,
       elevation: 8,
       selectedLabelStyle:
           const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),

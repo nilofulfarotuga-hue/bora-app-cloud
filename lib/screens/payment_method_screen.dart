@@ -11,6 +11,7 @@ import '../auth/auth_store.dart';
 import '../config/app_spacing.dart';
 import '../config/business_rules.dart' show BRTokens;
 import '../models/order_model.dart';
+import '../services/entrega_semanal.dart';
 import '../services/pricing_service.dart';
 import '../stores/cart_store.dart';
 import '../stores/order_store.dart';
@@ -884,7 +885,9 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen>
                         // "Ir buscar" não tem entrega — nem linha a 0.
                         if (!isErrand && !cartStore.isTakeaway)
                           _SummaryRow(
-                          label: cartStore.entregaGratis &&
+                          label: resumo.rotuloEntrega != null
+                              ? resumo.rotuloEntrega!.tr
+                              : cartStore.entregaGratis &&
                                   baseDeliveryFee <= 0
                               ? 'Entrega grátis'.tr
                               : 'Entrega'.tr,
@@ -892,6 +895,7 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen>
                           // Entrega grátis (23/10/2026): preço normal riscado.
                           riscado: cartStore.entregaRiscada,
                           subtitle: () {
+                            if (cartStore.entregaSemanal) return null;
                             if (cartStore.entregaGratis) {
                               // Loja parceira: só a taxa base sai (28/10/2026).
                               return baseDeliveryFee > 0
@@ -1340,6 +1344,14 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen>
         return 'A hora escolhida já não está livre. Volta ao carrinho e escolhe outra.'.tr;
       case 'scheduled_orders_disabled':
         return 'Os pedidos agendados não estão disponíveis agora.'.tr;
+      // Entrega semanal (13/12/2026).
+      case 'entrega_semanal_sem_escolha':
+      case 'data_fora_do_prazo':
+      case 'janela_invalida':
+      case 'janela_fechada':
+      case 'rapida_desligada':
+      case 'levantar_desligado':
+        return EntregaSemanalEstado.mensagem(cart.erroAgendamento).tr;
       default:
         return 'Não foi possível marcar a hora do pedido. Verifica a ligação e tenta de novo.'.tr;
     }

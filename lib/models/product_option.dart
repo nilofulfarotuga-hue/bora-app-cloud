@@ -53,6 +53,15 @@ class ProductOptionGroup {
   final int sortOrder;
   final List<ProductOptionItem> items;
 
+  /// Opções com texto (13/12/2026, camisola do Guarda FC): 'texto' (nome até
+  /// [inputMaxLen] letras) ou 'numero' (entre [inputMin] e [inputMax]). Ao
+  /// escolher o item do grupo, a ficha pede o texto ao cliente; vai em
+  /// [SelectedOption.texto]. `null` = grupo normal.
+  final String? inputTipo;
+  final int? inputMaxLen;
+  final int? inputMin;
+  final int? inputMax;
+
   const ProductOptionGroup({
     required this.id,
     required this.productId,
@@ -63,9 +72,30 @@ class ProductOptionGroup {
     this.maxChoices = 1,
     this.sortOrder = 0,
     this.items = const [],
+    this.inputTipo,
+    this.inputMaxLen,
+    this.inputMin,
+    this.inputMax,
   });
 
   bool get isMulti => maxChoices > 1;
+
+  bool get pedeTexto => inputTipo == 'texto' || inputTipo == 'numero';
+
+  /// O texto escrito serve? (nome: só letras, até [inputMaxLen]; número: no intervalo).
+  bool textoValido(String? t) {
+    final v = (t ?? '').trim();
+    if (inputTipo == 'numero') {
+      final n = int.tryParse(v);
+      return n != null && n >= (inputMin ?? 0) && n <= (inputMax ?? 999);
+    }
+    if (inputTipo == 'texto') {
+      return v.isNotEmpty &&
+          v.length <= (inputMaxLen ?? 12) &&
+          RegExp(r"^[A-Za-zÀ-ÖØ-öø-ÿ .'-]+$").hasMatch(v);
+    }
+    return true;
+  }
 
   factory ProductOptionGroup.fromMap(Map<String, dynamic> m) {
     final raw = (m['product_option_items'] as List?) ?? const [];
@@ -84,6 +114,10 @@ class ProductOptionGroup {
       maxChoices: m['max_choices'] as int? ?? 1,
       sortOrder: m['sort_order'] as int? ?? 0,
       items: items,
+      inputTipo: m['input_tipo'] as String?,
+      inputMaxLen: m['input_max_len'] as int?,
+      inputMin: m['input_min'] as int?,
+      inputMax: m['input_max'] as int?,
     );
   }
 }
@@ -94,14 +128,27 @@ class SelectedOption {
   final String group;
   final List<String> items;
 
-  const SelectedOption({required this.group, required this.items});
+  /// O que o cliente escreveu (nome/número da camisola), quando o grupo pede
+  /// texto. `null` nos grupos normais.
+  final String? texto;
 
-  Map<String, dynamic> toJson() => {'group': group, 'items': items};
+  const SelectedOption({required this.group, required this.items, this.texto});
+
+  Map<String, dynamic> toJson() => {
+        'group': group,
+        'items': items,
+        if (texto != null && texto!.isNotEmpty) 'texto': texto,
+      };
+
+  /// "Tamanho: M" / "Nome: Com nome «SILVA»" — a linha que os ecrãs mostram.
+  String get resumo =>
+      '$group: ${items.join(', ')}${texto != null && texto!.isNotEmpty ? ' «$texto»' : ''}';
 
   factory SelectedOption.fromJson(Map<String, dynamic> m) => SelectedOption(
         group: (m['group'] as String?) ?? '',
         items: ((m['items'] as List?) ?? const [])
             .map((e) => e.toString())
             .toList(),
+        texto: m['texto']?.toString(),
       );
 }

@@ -17,6 +17,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../config/app_colors.dart';
+import '../config/bora_tema.dart';
 import '../l10n/tr.dart';
 import '../models/restaurant_model.dart';
 import '../services/agendar_pedido.dart';
@@ -112,15 +113,15 @@ class AvisoLojaFechadaCarrinho extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.schedule, color: AppColors.primaryDark, size: 20),
+          Icon(Icons.schedule, color: context.tema.marcaTexto, size: 20),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               texto,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
-                color: AppColors.textPrimary,
+                color: context.tema.texto,
               ),
             ),
           ),
@@ -293,16 +294,18 @@ class _AgendarPedidoSeletorState extends State<AgendarPedidoSeletor> {
       margin: const EdgeInsets.only(top: 8, bottom: 8),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        // Adendo 2 (13/12/2026): cores do tema — com AppColors.surface fixo a
+        // caixa ficava branca no modo escuro e o título (do tema) invisível.
+        color: context.tema.superficie,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.divider),
+        border: Border.all(color: context.tema.divisor),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             'Quando queres receber?'.tr,
-            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+            style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: context.tema.texto),
           ),
           const SizedBox(height: 8),
           SegmentedButton<bool>(
@@ -329,10 +332,10 @@ class _AgendarPedidoSeletorState extends State<AgendarPedidoSeletor> {
             Text(
               'Loja fechada: agenda para quando abrir'.tr,
               key: const Key('agendar-fechada'),
-              style: const TextStyle(
+              style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.textPrimary),
+                  color: context.tema.texto),
             ),
           ],
           if (_agendar) ...[
@@ -366,11 +369,11 @@ class _AgendarPedidoSeletorState extends State<AgendarPedidoSeletor> {
               const SizedBox(height: 8),
               if (_aCarregar)
                 Text('A carregar horários…'.tr,
-                    style: const TextStyle(fontSize: 12, color: AppColors.textSecondary))
+                    style: TextStyle(fontSize: 12, color: context.tema.textoSecundario))
               else if (_janelas.isEmpty)
                 Text('Sem horários livres neste dia.'.tr,
                     key: const Key('agendar-sem-janelas'),
-                    style: const TextStyle(fontSize: 13, color: AppColors.textSecondary))
+                    style: TextStyle(fontSize: 13, color: context.tema.textoSecundario))
               else
                 Wrap(
                   key: const Key('agendar-janelas'),
@@ -392,20 +395,20 @@ class _AgendarPedidoSeletorState extends State<AgendarPedidoSeletor> {
               Text(
                 textoAgendadoPara(escolha),
                 key: const Key('agendar-resumo'),
-                style: const TextStyle(
-                    fontWeight: FontWeight.w700, color: AppColors.primaryDark),
+                style: TextStyle(
+                    fontWeight: FontWeight.w700, color: context.tema.marcaTexto),
               ),
               const SizedBox(height: 2),
               Text(
                 'Podes cancelar sem custo até 1 h antes.'.tr,
                 key: const Key('agendar-cancelar'),
-                style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                style: TextStyle(fontSize: 12, color: context.tema.textoSecundario),
               ),
             ] else if (dias.isNotEmpty)
               Text(
                 'Escolhe uma hora para continuar.'.tr,
                 key: const Key('agendar-falta'),
-                style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                style: TextStyle(fontSize: 12, color: context.tema.textoSecundario),
               ),
           ],
         ],

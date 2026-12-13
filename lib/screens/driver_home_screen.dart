@@ -13,6 +13,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' show Supabase;
 
 import '../auth/auth_store.dart';
 import '../config/app_colors.dart';
+import '../widgets/rota_semanal_oferta_card.dart';
 import '../widgets/order_edit/driver_order_edit_notice.dart';
 import '../services/compra_rascunho_service.dart';
 import '../services/fila_estafeta.dart';
@@ -1228,6 +1229,8 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
               Expanded(
                 child: ListView(
                   children: [
+                    // Missão loja-semanal-terca (13/12/2026): rotas da terça oferecidas.
+                    RotaSemanalOfertaCard(ativo: canInteractWithOrders),
                     if (highlightedOrder != null) ...[
                       _DriverOrderAlertCard(
                         key: ValueKey(highlightedOrder.id),

@@ -12,6 +12,7 @@ import '../models/order_model.dart';
 import '../services/interruptores_app.dart';
 import '../services/presente_service.dart';
 import '../utils/origem_partilha.dart';
+import '../config/bora_tema.dart';
 
 /// "É um presente" — o cartão do ecrã de pagamento (nota-90 · B14).
 ///
@@ -125,7 +126,7 @@ class _PresenteCheckoutCartaoState extends State<PresenteCheckoutCartao> {
       child: Container(
         key: const Key('presente_cartao'),
         decoration: BoxDecoration(
-          color: AppColors.card,
+          color: context.tema.superficie,
           borderRadius: BorderRadius.circular(Radii.lg),
           boxShadow: AppColors.shadowCard,
         ),
@@ -151,8 +152,8 @@ class _PresenteCheckoutCartaoState extends State<PresenteCheckoutCartao> {
                       Text(
                         'Quem recebe segue a entrega por um link, sem instalar nada.'
                             .tr,
-                        style: const TextStyle(
-                            fontSize: 12, color: AppColors.textSecondary),
+                        style: TextStyle(
+                            fontSize: 12, color: context.tema.textoSecundario),
                       ),
                     ],
                   ),
@@ -211,8 +212,8 @@ class _PresenteCheckoutCartaoState extends State<PresenteCheckoutCartao> {
               Text(
                 'Depois de pagares, partilhas o link com quem recebe. É lá que aparece o código para dar ao estafeta.'
                     .tr,
-                style: const TextStyle(
-                    fontSize: 12, color: AppColors.textSecondary),
+                style: TextStyle(
+                    fontSize: 12, color: context.tema.textoSecundario),
               ),
             ],
           ],

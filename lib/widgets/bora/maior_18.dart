@@ -11,6 +11,7 @@
 import 'package:flutter/material.dart';
 
 import '../../l10n/tr.dart';
+import '../../config/bora_tema.dart';
 
 /// Etiqueta "+18" no canto da foto. Fundo preto, texto branco, como nas apps
 /// de referência. [small] para miniaturas de 64 px.
@@ -110,7 +111,7 @@ class Maior18Linha extends StatelessWidget {
             style: TextStyle(
               fontSize: 13,
               height: 1.35,
-              color: Colors.grey.shade800,
+              color: context.tema.pedra700,
               fontWeight: FontWeight.w600,
             ),
           ),

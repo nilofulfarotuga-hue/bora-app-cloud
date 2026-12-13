@@ -1,0 +1,16 @@
+{
+ "Camisola": "Shirt",
+ "nome": "name",
+ "número": "number",
+ "As camisolas personalizadas chegam em 2 a 4 semanas.": "Personalised shirts arrive in 2 to 4 weeks.",
+ "Tens 14 dias para devolver, exceto camisolas personalizadas com nome ou número.": "You have 14 days to return it, except for shirts personalised with a name or number.",
+ "Indisponível de momento": "Unavailable right now",
+ "Camisola principal": "Home shirt",
+ "Camisola de guarda-redes": "Goalkeeper shirt",
+ "Personalização: nome +{0}, número +{1}": "Personalisation: name +{0}, number +{1}",
+ "Nome nas costas": "Name on the back",
+ "Só letras, até 12.": "Letters only, up to 12.",
+ "Número": "Number",
+ "De 0 a 99.": "From 0 to 99.",
+ "Nome até 12 letras (+{0}) e número de 0 a 99 (+{1}). Podes pôr só um dos dois. Camisola com nome e número: {2}.": "Name up to 12 letters (+{0}) and number from 0 to 99 (+{1}). You can add just one of them. Shirt with name and number: {2}."
+}

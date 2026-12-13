@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../config/app_colors.dart';
+import '../../config/bora_tema.dart';
 import '../../models/cart_item.dart';
 import '../../models/partner_product.dart';
 import '../../screens/product_detail_screen.dart';
@@ -42,11 +43,13 @@ class MarketProductCard extends StatelessWidget {
 
   static const double _cardWidth = 160;
   static const double _imageHeight = 120;
-  static const TextStyle _estiloPreco = TextStyle(
-    fontSize: 13,
-    fontWeight: FontWeight.bold,
-    color: AppColors.textPrimary,
-  );
+  // Adendo 2 (13/12/2026): a cor vem do tema. Com AppColors.textPrimary fixo
+  // o preço ficava preto no cartão escuro (modo escuro, todos os mercados).
+  static TextStyle _estiloPreco(BuildContext context) => TextStyle(
+        fontSize: 13,
+        fontWeight: FontWeight.bold,
+        color: context.tema.texto,
+      );
 
   void _handleAdd(BuildContext context) {
     final lojaStore = context.read<RestaurantStore>();
@@ -142,12 +145,12 @@ class MarketProductCard extends StatelessWidget {
                           restaurantId: restaurantId,
                           productId: product.id,
                           isPartnerStore: isPartnerStore,
-                          estiloPreco: _estiloPreco,
+                          estiloPreco: _estiloPreco(context),
                           semPromocao: WeightPriceText(
                             displayPrice: PricingService.applyMarkup(
                                 product.price, isPartnerStore),
                             soldByWeight: product.soldByWeight,
-                            style: _estiloPreco,
+                            style: _estiloPreco(context),
                           ),
                         ),
                       ),

@@ -40,6 +40,10 @@ dependencies:
   google_maps_flutter: ^2.6.0
   latlong2: ^0.9.0
   url_launcher: ^6.2.5
+  # 13/12/2026 (loja-semanal-terca, adendo 1 A6): "Personalizar em 3D" da camisola
+  # do Guarda FC abre a página web/camisola3d/ numa WebView no Android/iPhone
+  # (na web é um iframe, sem pacote). Versão FIXA: o pubspec.lock é gitignored.
+  webview_flutter: 4.14.1
   # 28/11/2026 (adendo do Danilo): telemóvel de qualquer país, validado pelo
   # país escolhido (dados do libphonenumber). Dart puro, só depende de `meta`.
   # Versão fixa de 01/09/2026 (as 9.1/9.2 saíram a 25-26/11, cedo demais).

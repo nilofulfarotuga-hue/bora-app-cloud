@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -26,6 +27,7 @@ import '../widgets/bora/weight_price_text.dart';
 import '../widgets/deposito_volta_nota.dart';
 import '../widgets/etiquetas_dieta_chips.dart';
 import '../widgets/preco_com_promocao.dart';
+import 'camisola_gfc_ficha.dart';
 import 'cart_screen.dart';
 
 import '../l10n/tr.dart';
@@ -61,6 +63,13 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   List<ProductOptionGroup> _groups = const [];
   final Map<String, Set<String>> _sel = {};
 
+  /// Opções com texto (13/12/2026, camisola): o que o cliente escreve por grupo.
+  final Map<String, TextEditingController> _textos = {};
+  TextEditingController _textoDe(ProductOptionGroup g) =>
+      _textos.putIfAbsent(g.id, () => TextEditingController()..addListener(() {
+            if (mounted) setState(() {});
+          }));
+
   // Promoções com preço riscado (adendo 5 · item 4): o preço de catálogo que o
   // servidor cobra é o promocional quando há promoção ativa; senão product.price.
   final PromocoesLoja _promocoes = PromocoesLoja.instance;
@@ -74,6 +83,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   @override
   void dispose() {
     _promocoes.removeListener(_aoMudarPromocoes);
+    for (final c in _textos.values) {
+      c.dispose();
+    }
     super.dispose();
   }
 
@@ -96,7 +108,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   Future<dynamic> _lerGrupos(bool comDeposito) => Supabase.instance.client
       .from('product_option_groups')
       .select(
-          'id,product_id,name,description,is_required,min_choices,max_choices,sort_order,product_option_items(id,name,price_add,is_available,sort_order${comDeposito ? ',deposit_units' : ''})')
+          'id,product_id,name,description,is_required,min_choices,max_choices,sort_order,input_tipo,input_max_len,input_min,input_max,product_option_items(id,name,price_add,is_available,sort_order${comDeposito ? ',deposit_units' : ''})')
       .eq('product_id', widget.product.id)
       .order('sort_order');
 
@@ -124,7 +136,10 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
   // ── Option-group helpers ───────────────────────────────────────────────────
   int _selCount(ProductOptionGroup g) => _sel[g.id]?.length ?? 0;
-  bool get _requiredOk => _groups.every((g) => _selCount(g) >= g.minChoices);
+  bool get _requiredOk => _groups.every((g) =>
+      _selCount(g) >= g.minChoices &&
+      // Grupo com texto escolhido: o nome/número tem de estar bem escrito.
+      (!g.pedeTexto || _selCount(g) == 0 || g.textoValido(_textos[g.id]?.text)));
   double get _optionsPrice {
     double sum = 0;
     for (final g in _groups) {
@@ -155,7 +170,10 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     if (!it.isAvailable) return;
     final set = _sel.putIfAbsent(g.id, () => <String>{});
     setState(() {
-      if (g.maxChoices <= 1) {
+      if (g.pedeTexto && !g.isRequired && set.contains(it.id)) {
+        // Nome/número opcional: tocar outra vez tira a personalização.
+        set.remove(it.id);
+      } else if (g.maxChoices <= 1) {
         set
           ..clear()
           ..add(it.id);
@@ -247,7 +265,14 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       final names =
           g.items.where((it) => ids.contains(it.id)).map((it) => it.name).toList();
       if (names.isNotEmpty) {
-        selected.add(SelectedOption(group: g.name, items: names));
+        final t = g.pedeTexto ? _textos[g.id]?.text.trim() : null;
+        selected.add(SelectedOption(
+          group: g.name,
+          items: names,
+          texto: t == null || t.isEmpty
+              ? null
+              : (g.inputTipo == 'texto' ? t.toUpperCase() : t),
+        ));
       }
     }
     // T1 (2026-06-11): exibido = cobrado. O create_order soma o price_add das
@@ -271,6 +296,11 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Adendo 2 (13/12/2026): a camisola do Guarda FC tem a ficha da loja do
+    // clube (3D, kit, tamanho, nome e número).
+    if (eCamisolaGfc(widget.product.id)) {
+      return CamisolaGfcFicha(product: widget.product, isPartnerStore: widget.isPartnerStore);
+    }
     final cartStore = context.watch<CartStore>();
     final rawVariants =
         context.watch<RestaurantStore>().variantsForProduct(widget.product.id);
@@ -698,7 +728,42 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
           ),
           const SizedBox(height: 4),
           ...g.items.map((it) => _buildOptionRow(g, it)),
+          if (g.pedeTexto && count > 0) _campoTexto(g),
         ],
+      ),
+    );
+  }
+
+  /// Campo do nome (até N letras, maiúsculas) ou do número (ex.: 1 a 99).
+  Widget _campoTexto(ProductOptionGroup g) {
+    final numero = g.inputTipo == 'numero';
+    final ctrl = _textoDe(g);
+    final escrito = ctrl.text.trim();
+    final erro = escrito.isNotEmpty && !g.textoValido(escrito);
+    return Padding(
+      padding: const EdgeInsets.only(top: 4, bottom: 8),
+      child: TextField(
+        key: Key('opcao_texto_${g.id}'),
+        controller: ctrl,
+        keyboardType: numero ? TextInputType.number : TextInputType.name,
+        textCapitalization: TextCapitalization.characters,
+        maxLength: numero ? '${g.inputMax ?? 99}'.length : (g.inputMaxLen ?? 12),
+        inputFormatters: [
+          if (numero) FilteringTextInputFormatter.digitsOnly,
+          if (!numero) _MaiusculasFormatter(),
+        ],
+        decoration: InputDecoration(
+          labelText: numero
+              ? 'Número ({0} a {1})'.trArgs([g.inputMin ?? 0, g.inputMax ?? 99])
+              : 'Nome (até {0} letras)'.trArgs([g.inputMaxLen ?? 12]),
+          errorText: erro
+              ? (numero
+                  ? 'Escolhe um número de {0} a {1}'.trArgs([g.inputMin ?? 0, g.inputMax ?? 99])
+                  : 'Só letras, até {0}'.trArgs([g.inputMaxLen ?? 12]))
+              : null,
+          border: const OutlineInputBorder(),
+          isDense: true,
+        ),
       ),
     );
   }
@@ -1021,4 +1086,11 @@ class _CartBadge extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Põe o nome em maiúsculas enquanto se escreve (como fica na camisola).
+class _MaiusculasFormatter extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) =>
+      newValue.copyWith(text: newValue.text.toUpperCase());
 }

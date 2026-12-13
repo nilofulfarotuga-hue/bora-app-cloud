@@ -7,6 +7,7 @@ import '../l10n/tr.dart';
 import '../models/order_service_type.dart';
 import '../services/fatura_nif_service.dart';
 import '../utils/nif_pt.dart';
+import '../config/bora_tema.dart';
 
 /// Estado da "fatura com NIF" do ecrã de pagamento (28/10/2026).
 ///
@@ -118,7 +119,7 @@ class FaturaNifCard extends StatelessWidget {
             : null;
         return Container(
           decoration: BoxDecoration(
-            color: AppColors.card,
+            color: context.tema.superficie,
             borderRadius: BorderRadius.circular(Radii.lg),
             boxShadow: AppColors.shadowCard,
           ),

@@ -1,0 +1,9 @@
+{
+ "Rota da semana": "Route of the week",
+ "{0} pedidos · {1}": "{0} orders · {1}",
+ "{0} · {1} ({2}–{3})": "{0} · {1} ({2}–{3})",
+ "Aceitar rota": "Accept route",
+ "Rota tua. Os pedidos aparecem na tua lista.": "The route is yours. The orders show up in your list.",
+ "Outro estafeta já ficou com esta rota.": "Another courier already took this route.",
+ "Não foi possível aceitar a rota.": "Could not accept the route."
+}

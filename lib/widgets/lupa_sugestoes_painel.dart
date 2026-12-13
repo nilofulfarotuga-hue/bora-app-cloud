@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../config/app_colors.dart';
+import '../config/bora_tema.dart';
 import '../l10n/tr.dart';
 import '../utils/lupa_sugestoes.dart';
 import '../utils/pesquisa_lupa.dart';
@@ -124,23 +124,23 @@ class _LupaSugestoesPainelState extends State<LupaSugestoesPainel> {
             key: ValueKey('sugestao-${s.tipo.name}-${s.ref ?? s.texto}'),
             dense: true,
             leading: Icon(_icone(s.tipo),
-                size: 20, color: AppColors.textSecondary),
+                size: 20, color: context.tema.textoSecundario),
             title: Text(
               s.texto,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(fontSize: 15),
             ),
-            trailing: const Icon(Icons.north_west,
-                size: 16, color: AppColors.textSecondary),
+            trailing: Icon(Icons.north_west,
+                size: 16, color: context.tema.textoSecundario),
             onTap: () => widget.aoEscolher(s),
           ),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
           child: Text(
             'Escreve mais letras para ver todos os produtos.'.tr,
-            style: const TextStyle(
-                fontSize: 13, color: AppColors.textSecondary),
+            style: TextStyle(
+                fontSize: 13, color: context.tema.textoSecundario),
           ),
         ),
       ],

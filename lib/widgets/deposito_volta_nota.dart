@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../l10n/tr.dart';
 import '../models/partner_product.dart' show kCentimosPorEmbalagemVolta;
 import '../utils/euros.dart';
+import '../config/bora_tema.dart';
 
 /// DEPÓSITO VOLTA (09/11/2026) — o depósito português das latas e garrafas
 /// de plástico até 3 L: 0,10 € por embalagem, devolvido nas máquinas Volta.
@@ -81,7 +82,7 @@ class DepositoVoltaNota extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (unidades <= 0) return const SizedBox.shrink();
-    final cor = Colors.grey.shade600;
+    final cor = context.tema.pedra600;
     final Widget nota = compacta
         ? FittedBox(
             fit: BoxFit.scaleDown,

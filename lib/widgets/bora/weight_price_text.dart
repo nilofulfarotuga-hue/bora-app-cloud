@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../l10n/tr.dart';
 import '../../services/weight_portions.dart';
 import '../../utils/euros.dart';
+import '../../config/bora_tema.dart';
 
 /// Preço de um produto no cartão/lista. Produto normal: "€1,14". Produto ao
 /// peso: "desde €1,14" (a porção de 200 g) e, por baixo, em pequeno, o preço
@@ -48,7 +49,7 @@ class WeightPriceText extends StatelessWidget {
         TextStyle(
           fontSize: (style?.fontSize ?? 13) - 2,
           fontWeight: FontWeight.w400,
-          color: Colors.grey.shade600,
+          color: context.tema.pedra600,
         );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

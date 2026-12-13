@@ -66,8 +66,20 @@ class CartItem {
 
   /// Opções para exibição: com preço quando o servidor as gravou (histórico
   /// de pedidos), senão as escolhas locais (carrinho pré-checkout).
-  List<SelectedOption> get displayOptions =>
-      selectedOptionsPriced.isNotEmpty ? selectedOptionsPriced : selectedOptions;
+  List<SelectedOption> get displayOptions {
+    if (selectedOptionsPriced.isEmpty) return selectedOptions;
+    // 13/12/2026: o servidor grava os preços sem o texto escrito (nome/número
+    // da camisola); junta-se o texto das escolhas, pelo nome do grupo.
+    final textos = {
+      for (final o in selectedOptions)
+        if (o.texto != null && o.texto!.isNotEmpty) o.group: o.texto,
+    };
+    if (textos.isEmpty) return selectedOptionsPriced;
+    return [
+      for (final o in selectedOptionsPriced)
+        SelectedOption(group: o.group, items: o.items, texto: textos[o.group] ?? o.texto),
+    ];
+  }
 
   /// Missão maiores-18 (07/10/2026): produto para maiores de 18 (tabaco ou
   /// álcool). Copiado de `PartnerProduct.ageRestricted` ao adicionar; serve
@@ -157,7 +169,7 @@ class CartItem {
   /// the previous name-based merge behaviour unchanged.
   String get lineKey => selectedOptions.isEmpty
       ? name
-      : '$name|${selectedOptions.map((o) => '${o.group}=${o.items.join(",")}').join(';')}';
+      : '$name|${selectedOptions.map((o) => '${o.group}=${o.items.join(",")}${o.texto != null ? '[${o.texto}]' : ''}').join(';')}';
 
   Map<String, dynamic> toJson() => {
         'productId': productId,

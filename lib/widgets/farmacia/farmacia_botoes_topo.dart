@@ -10,6 +10,7 @@ import '../../screens/farmacia/farmacia_pedidos_screen.dart';
 import '../../screens/farmacia/prescricao_enviar_screen.dart';
 import '../../services/prescricao_service.dart';
 import 'lembrete_mensal_sheet.dart';
+import '../../config/bora_tema.dart';
 
 class FarmaciaBotoesTopo extends StatefulWidget {
   const FarmaciaBotoesTopo({
@@ -112,7 +113,7 @@ class _FarmaciaBotoesTopoState extends State<FarmaciaBotoesTopo> {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
     );
     return Container(
-      color: Colors.white,
+      color: context.tema.superficie,
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 2),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         SizedBox(

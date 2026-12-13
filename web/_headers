@@ -30,3 +30,8 @@
 
 /firebase-config.js
   Cache-Control: no-cache
+
+# [loja-semanal-terca 2026-12-13] Página estática da camisola 3D (WebView/iframe):
+# ficheiros sem hash no nome, por isso revalidar sempre.
+/camisola3d/*
+  Cache-Control: no-cache

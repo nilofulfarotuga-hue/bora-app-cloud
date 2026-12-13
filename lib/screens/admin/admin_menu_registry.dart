@@ -19,6 +19,7 @@ import 'admin_robo_glovo_screen.dart';
 import 'admin_robo_glovo_restaurantes_screen.dart';
 import 'admin_porteiro_screen.dart';
 import 'admin_caixa_guardados_screen.dart';
+import 'admin_entregas_semanais_screen.dart';
 import 'admin_pedidos_agendados_screen.dart';
 import 'admin_acerto_unificado_screen.dart';
 import 'admin_menu_sub_screen.dart';
@@ -954,6 +955,17 @@ List<AdminMenuSection> adminMenuSections() => [
       color: Colors.green,
       builder: () => const AdminCaminhoCasaScreen(),
       keywords: const ['caminho', 'casa', 'destino', 'estafeta', 'entregador', 'despacho', 'sentido', 'preferencia', 'voltar'],
+      badge: 'novo',
+    ),
+    // 13/12/2026 (loja-semanal-terca): lojas com entrega à terça por janela + entrega rápida.
+    AdminMenuItem(
+      id: 'entregas_semanais',
+      title: 'Entregas semanais (terça)',
+      subtitle: 'Lojas com entrega num dia fixo por janela (Guarda FC, ovos): pedidos por terça e janela, atribuir a rota, marcar entregue, mudar janelas, corte, taxas e tabela do entregador, ligar e desligar, exportar CSV',
+      icon: Icons.event_repeat,
+      color: Colors.green,
+      builder: () => const AdminEntregasSemanaisScreen(),
+      keywords: const ['entrega semanal', 'semanal', 'terca', 'terça', 'janela', 'rota', 'guarda fc', 'camisola', 'ovos', 'corte', 'entrega rapida', 'exportar'],
       badge: 'novo',
     ),
     // 06/12/2026 (nota-90 B26): pedidos à espera do estafeta ("Fico com este").

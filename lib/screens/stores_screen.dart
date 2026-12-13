@@ -413,7 +413,21 @@ class _StoresScreenState extends State<StoresScreen>
 /// Abre o negócio com o layout de mercado/loja (categorias ou grelha de
 /// produtos). Top-level para ser reutilizada pelo router `openBusiness`, que
 /// atende também as secções onde a loja entra por `extra_categories`.
+/// Abre a loja: prepara o carrinho ([prepararRetail]) e empurra o ecrã.
 Future<void> openRetailBusiness(
+  BuildContext context,
+  RestaurantModel business,
+  RetailStore store,
+) async {
+  final ecra = await prepararRetail(context, business, store);
+  if (ecra == null || !context.mounted) return;
+  Navigator.push(context, MaterialPageRoute(builder: (_) => ecra));
+}
+
+/// Adendo 2 (13/12/2026): a parte de abrir uma loja que não empurra ecrã —
+/// diálogo "Carrinho activo", `configureSession` e o ecrã (categorias com capa,
+/// logótipo e nome, ou grelha). A MESMA para a lista e para o link da loja.
+Future<Widget?> prepararRetail(
   BuildContext context,
   RestaurantModel business,
   RetailStore store,
@@ -457,8 +471,8 @@ Future<void> openRetailBusiness(
         ],
       ),
     );
-    if (confirm != true) return;
-    if (!context.mounted) return;
+    if (confirm != true) return null;
+    if (!context.mounted) return null;
     cart.clearCart();
   }
 
@@ -493,22 +507,17 @@ Future<void> openRetailBusiness(
   final isLargeStore = business.category == BusinessCategory.supermarket ||
       business.category == BusinessCategory.store;
 
-  Navigator.push(
-    context,
-    MaterialPageRoute(
-      builder: (_) => isLargeStore
-          ? StoreCategoriesScreen(
-              restaurantId: business.id,
-              storeName: store.name,
-              isPartnerStore: business.isPartner,
-            )
-          : StoreProductsScreen(
-              restaurantId: business.id,
-              storeName: store.name,
-              isPartnerStore: business.isPartner,
-            ),
-    ),
-  );
+  return isLargeStore
+      ? StoreCategoriesScreen(
+          restaurantId: business.id,
+          storeName: store.name,
+          isPartnerStore: business.isPartner,
+        )
+      : StoreProductsScreen(
+          restaurantId: business.id,
+          storeName: store.name,
+          isPartnerStore: business.isPartner,
+        );
 }
 
 class _StoreTile extends StatelessWidget {

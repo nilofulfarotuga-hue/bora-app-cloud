@@ -7,6 +7,7 @@ import '../../config/app_colors.dart';
 import '../../screens/impressao/impressao_enviar_screen.dart';
 import '../../screens/impressao/personalizados_screen.dart';
 import '../../services/impressao_service.dart';
+import '../../config/bora_tema.dart';
 
 class ImpressaoBotoesTopo extends StatefulWidget {
   const ImpressaoBotoesTopo({super.key, required this.restaurantId, required this.storeName, this.service});
@@ -52,14 +53,14 @@ class _ImpressaoBotoesTopoState extends State<ImpressaoBotoesTopo> {
                   const SizedBox(height: 6),
                   Text(titulo, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
                   const SizedBox(height: 2),
-                  Text(sub, style: const TextStyle(color: AppColors.textSecondary, fontSize: 12), maxLines: 2),
+                  Text(sub, style: TextStyle(color: context.tema.textoSecundario, fontSize: 12), maxLines: 2),
                 ]),
               ),
             ),
           ),
         );
     return Container(
-      color: Colors.white,
+      color: context.tema.superficie,
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
       child: Row(children: [
         cartao(

@@ -12,6 +12,7 @@ import 'weight_price_text.dart';
 
 import '../../l10n/tr.dart';
 import 'foto_rede.dart';
+import '../../config/bora_tema.dart';
 
 /// Card grande de produto Bora — imagem preenche 62% do card, nome + preço
 /// + botão "+" em baixo. Design consistente para grelhas 2 colunas (aspect 3:4).
@@ -68,7 +69,7 @@ class BoraProductCard extends StatelessWidget {
     final avisoFechada = context.watch<CartStore>().avisoLojaFechada;
 
     return Material(
-      color: Colors.white,
+      color: context.tema.superficie,
       borderRadius: BorderRadius.circular(16),
       elevation: 1,
       shadowColor: Colors.black.withValues(alpha: 0.08),
@@ -194,7 +195,7 @@ class BoraProductCard extends StatelessWidget {
                                 ],
                                 color: hasPrice
                                     ? AppColors.primary
-                                    : Colors.grey.shade500,
+                                    : context.tema.pedra500,
                               ),
                             ),
                           ),
@@ -219,7 +220,7 @@ class BoraProductCard extends StatelessWidget {
                             decoration: BoxDecoration(
                               color: (hasPrice && !comingSoon && !fechada)
                                   ? AppColors.primary
-                                  : Colors.grey.shade300,
+                                  : context.tema.pedra300,
                               borderRadius: BorderRadius.circular(10),
                             ),
                             child: const Icon(

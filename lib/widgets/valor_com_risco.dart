@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../config/app_colors.dart';
 import '../utils/euros.dart';
+import '../config/bora_tema.dart';
 
 /// Valor com o preço antigo RISCADO ao lado — o gesto que a Uber e a Glovo
 /// usam quando uma taxa desce (ordem do Danilo, 2026-09-08).
@@ -54,9 +55,9 @@ class ValorComRisco extends StatelessWidget {
           style: base.copyWith(
             fontSize: tamanhoRiscado,
             fontWeight: FontWeight.w500,
-            color: AppColors.textSecondary,
+            color: context.tema.textoSecundario,
             decoration: TextDecoration.lineThrough,
-            decorationColor: AppColors.textSecondary,
+            decorationColor: context.tema.textoSecundario,
           ),
         ),
         const SizedBox(width: 6),

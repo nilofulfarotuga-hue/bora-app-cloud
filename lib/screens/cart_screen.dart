@@ -19,6 +19,7 @@ import '../widgets/bora/bora.dart';
 import '../widgets/bora/maior_18.dart';
 import '../widgets/bora/peso_variavel_nota.dart';
 import '../widgets/agendar_pedido_seletor.dart';
+import '../widgets/entrega_semanal_seletor.dart';
 import '../widgets/aviso_alergenios.dart';
 import '../widgets/takeaway/curbside_inputs.dart';
 import '../widgets/tip_selector.dart';
@@ -143,7 +144,7 @@ class CartScreen extends StatelessWidget {
                         // T1 (2026-06-11): cliente vê as opções escolhidas
                         // (toppings) — o preço da linha já as inclui.
                         options: WeightPortions.optionsWithoutWeight(item)
-                            .map((o) => '${o.group}: ${o.items.join(', ')}')
+                            .map((o) => o.resumo)
                             .toList(),
                         onDecrease: () => cartStore.decreaseQuantity(item),
                         onIncrease: () => cartStore.increaseQuantity(item),
@@ -366,6 +367,23 @@ class _CheckoutPanelState extends State<_CheckoutPanel> {
       ..showSnackBar(SnackBar(content: Text('Escolhe a hora da entrega'.tr)));
   }
 
+  /// Entrega semanal (13/12/2026): o cartão "Quando quer receber?".
+  final GlobalKey _semanalKey = GlobalKey();
+
+  void _mostrarEntregaSemanalEmFalta() {
+    final alvo = _semanalKey.currentContext;
+    if (alvo != null) {
+      unawaited(Scrollable.ensureVisible(
+        alvo,
+        duration: const Duration(milliseconds: 300),
+        alignment: 0.1,
+      ));
+    }
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text('Escolha o dia e a hora da entrega.'.tr)));
+  }
+
   /// 27/11/2026: loja fechada sem como marcar a hora (agendamento desligado
   /// ou loja sem janelas). Diz quando abre — nunca um botão mudo.
   void _mostrarLojaFechadaSemHora() {
@@ -557,8 +575,11 @@ class _CheckoutPanelState extends State<_CheckoutPanel> {
                     // R5 — switch só aparece quando o cliente NÃO chegou via
                     // RestaurantOptionsScreen. Vindo dessa tela, a modalidade está
                     // bloqueada (cliente volta atrás para trocar). Evita UX ambíguo.
+                    // Adendo 2 (13/12/2026): nas lojas semanais/diárias não há
+                    // "Ir buscar" genérico (o levantamento é do seletor da loja).
                     if (cartStore.isPartnerStore &&
-                        !cartStore.serviceTypeLockedByOptions)
+                        !cartStore.serviceTypeLockedByOptions &&
+                        !cartStore.lojaSemanal)
                       SwitchListTile.adaptive(
                         value: cartStore.isTakeaway,
                         onChanged: cartStore.items.isEmpty
@@ -584,6 +605,8 @@ class _CheckoutPanelState extends State<_CheckoutPanel> {
                     // cart_screen → sempre editável (isLocked=false).
                     if (cartStore.isTakeaway)
                       _CurbsideForCart(cartStore: cartStore),
+                    // Entrega semanal: taxa fixa, sem suplemento de apartamento.
+                    if (!cartStore.entregaSemanal)
                     SwitchListTile.adaptive(
                       value: apartmentEnabled,
                       onChanged: cartStore.items.isEmpty || cartStore.isTakeaway
@@ -600,6 +623,11 @@ class _CheckoutPanelState extends State<_CheckoutPanel> {
                     KeyedSubtree(
                       key: _agendarKey,
                       child: const AgendarPedidoNoCarrinho(),
+                    ),
+                    // Entrega semanal (13/12/2026): terça + janela ou rápida.
+                    KeyedSubtree(
+                      key: _semanalKey,
+                      child: const EntregaSemanalNoCarrinho(),
                     ),
                     const SizedBox(height: Spacing.sm),
                     CustomerNoteField(
@@ -625,7 +653,9 @@ class _CheckoutPanelState extends State<_CheckoutPanel> {
                         riscado: cartStore.taxaServicoRiscada,
                       ),
                     _SummaryRow(
-                      label: cartStore.isTakeaway
+                      label: resumo.rotuloEntrega != null
+                          ? resumo.rotuloEntrega!.tr
+                          : cartStore.isTakeaway
                           ? 'Entrega (takeaway)'.tr
                           : cartStore.entregaGratis && baseDeliveryFee <= 0
                               ? 'Entrega grátis'.tr
@@ -637,7 +667,7 @@ class _CheckoutPanelState extends State<_CheckoutPanel> {
                           ? null
                           : cartStore.entregaRiscada,
                       subtitle: () {
-                        if (cartStore.isTakeaway) return null;
+                        if (cartStore.isTakeaway || cartStore.entregaSemanal) return null;
                         if (cartStore.entregaGratis) {
                           // Loja parceira: só a taxa base sai (28/10/2026).
                           return baseDeliveryFee > 0
@@ -895,6 +925,8 @@ class _CheckoutPanelState extends State<_CheckoutPanel> {
               // "Agendar" e diz "Escolhe a hora da entrega".
               onPressed: cartStore.items.isEmpty || _aAbrirPagamento
                   ? null
+                  : cartStore.entregaSemanalEmFalta
+                  ? _mostrarEntregaSemanalEmFalta
                   : cartStore.agendamentoEmFalta
                   ? _mostrarAgendamentoEmFalta
                   : cartStore.fechadaSemHora

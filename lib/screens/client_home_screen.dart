@@ -53,6 +53,8 @@ import 'carry_groceries_screen.dart';
 import 'client/carwash/carwash_service_screen.dart';
 import 'client/loja_online/loja_online_screen.dart';
 import '../services/loja_online_service.dart';
+import '../services/link_carrinho.dart' show kLojaGuardaFc;
+import '../utils/business_opener.dart';
 import '../utils/inicio_vivo.dart';
 import '../utils/selos_novo.dart';
 import 'client/casa/casa_categoria_screen.dart';
@@ -687,6 +689,11 @@ class _ClientHomeScreenState extends State<ClientHomeScreen>
   }
 
   Widget _buildCategoryGrid(BuildContext context) {
+    // Guarda FC (13/12/2026, pedido do Danilo): quadrado próprio que abre a
+    // loja do clube. Só aparece a quem o servidor deixa ver a loja (hoje está
+    // escondida com so_lista_permissao: o catálogo não a traz a mais ninguém).
+    final lojaGfc = context.select<RestaurantStore, RestaurantModel?>(
+        (s) => s.restaurantById(kLojaGuardaFc));
     final tiles = <_TileData>[
       _TileData(
         label: 'Restaurantes',
@@ -741,6 +748,15 @@ class _ClientHomeScreenState extends State<ClientHomeScreen>
           );
         }),
       ),
+      if (lojaGfc != null)
+        _TileData(
+          label: 'Guarda FC',
+          gradient: AppColors.tileGuardaFc,
+          imageAsset: 'assets/categories/cat_guarda_fc.png',
+          onTap: () => _navigateWithAddressGuard(
+              () => openBusiness(
+                  context, context.read<RestaurantStore>(), lojaGfc)),
+        ),
       _TileData(
         label: 'Enviar\nEncomenda',
         gradient: AppColors.tileSendPackage,

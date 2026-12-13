@@ -1479,8 +1479,13 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
               final id = Uri.decodeComponent(
                   name.substring(par.$1.length).split(RegExp(r'[?#]')).first);
               if (id.isNotEmpty) {
+                final q = name.indexOf('?');
                 return MaterialPageRoute<void>(
-                  builder: (_) => DeepLinkStoreScreen(tipo: par.$2, id: id),
+                  builder: (_) => DeepLinkStoreScreen(
+                      tipo: par.$2,
+                      id: id,
+                      // 13/12/2026: ?add=…&tam=… (carrinho) e &demo=… .
+                      query: q < 0 ? null : name.substring(q + 1)),
                   settings: settings,
                 );
               }

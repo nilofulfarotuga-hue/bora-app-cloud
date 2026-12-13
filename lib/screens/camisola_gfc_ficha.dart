@@ -20,6 +20,7 @@ import '../l10n/tr.dart';
 import '../models/cart_item.dart';
 import '../models/partner_product.dart';
 import '../models/product_option.dart';
+import '../services/link_carrinho.dart';
 import '../services/pricing_service.dart';
 import '../stores/cart_store.dart';
 import '../stores/restaurant_store.dart';
@@ -31,8 +32,8 @@ import '../widgets/camisola3d/camisola3d_vista_io.dart'
     if (dart.library.js_interop) '../widgets/camisola3d/camisola3d_vista_web.dart';
 
 /// Os dois kits da loja do clube (ids dos produtos no servidor).
-const kGfcCamisolaPrincipal = 'gfc-camisola-principal-2026-27';
-const kGfcCamisolaGr = 'gfc-camisola-gr-2026-27';
+const kGfcCamisolaPrincipal = kGfcKitPrincipal;
+const kGfcCamisolaGr = kGfcKitGr;
 
 /// Produto que abre esta ficha em vez da ficha normal.
 bool eCamisolaGfc(String productId) =>

@@ -6,10 +6,12 @@ import 'package:bora_app/models/order_service_type.dart';
 import 'package:bora_app/models/product_option.dart';
 import 'package:bora_app/services/entrega_semanal.dart';
 import 'package:bora_app/stores/cart_store.dart';
+import 'package:bora_app/widgets/aviso_alergenios.dart';
 import 'package:bora_app/widgets/camisola3d/camisola3d.dart';
 import 'package:bora_app/widgets/entrega_semanal_seletor.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
 
 /// O que o servidor (`entrega_semanal_opcoes`) responde para as duas lojas.
 Map<String, dynamic> opcoes({required bool rapida, bool diario = false, bool levantar = false, double taxaEntrega = 2.5}) => {
@@ -239,6 +241,44 @@ void main() {
       expect(find.text('Terça 15/12, Tarde 14:00–18:00'), findsOneWidget);
       await t.pumpWidget(app('guarda-fc-loja', cartao: true));
       expect(find.byKey(const Key('chegada_semanal_carrinho')), findsOneWidget);
+    });
+  });
+
+  group('achados da prova 2 (Claude.ai 13/12)', () {
+    test('camisolas não pedem alergénios; ovos sim; o resto como sempre', () {
+      expect(categoriaSemAlergenios('Camisolas'), isTrue);
+      expect(categoriaSemAlergenios('Ovos'), isFalse);
+      expect(carrinhoComAlergeniosEmFalta(['gfc-1'], {'gfc-1': []}, semComida: {'gfc-1'}), isFalse);
+      expect(carrinhoComAlergeniosEmFalta(['ovos-60'], {'ovos-60': []}), isTrue);
+      expect(carrinhoComAlergeniosEmFalta(['gfc-1', 'prato'], {'gfc-1': [], 'prato': []}, semComida: {'gfc-1'}),
+          isTrue, reason: 'um prato sem lista continua a pedir o aviso');
+    });
+
+    testWidgets('nos ovos o aviso diz "produtos", nos restaurantes "pratos"', (t) async {
+      await t.pumpWidget(const MaterialApp(
+          home: Scaffold(body: Column(children: [
+        AvisoAlergenios(noCarrinho: true, produtos: true),
+        AvisoAlergenios(noCarrinho: true),
+      ]))));
+      expect(find.textContaining('Há produtos sem a lista'), findsOneWidget);
+      expect(find.textContaining('Há pratos sem a lista'), findsOneWidget);
+    });
+
+    testWidgets('escolher "Levantar na loja" tira a gorjeta (não há estafeta)', (t) async {
+      final c = await t.runAsync(() => carrinho('guarda-fc-loja'));
+      c!.addItem(CartItem(productId: 'gfc-camisola-principal-2026-27', name: 'Camisola', price: 20, quantity: 1));
+      c.setTipCents(200);
+      await t.pumpWidget(ChangeNotifierProvider<CartStore>.value(
+        value: c,
+        child: const MaterialApp(home: Scaffold(body: SingleChildScrollView(child: EntregaSemanalNoCarrinho()))),
+      ));
+      await t.pump();
+      await t.ensureVisible(find.byKey(const Key('entrega_semanal_levantar')));
+      await t.tap(find.byKey(const Key('entrega_semanal_levantar')));
+      await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await t.pump();
+      expect(e.escolhaDe('guarda-fc-loja')?.levantar, isTrue);
+      expect(c.tipCents, 0);
     });
   });
 

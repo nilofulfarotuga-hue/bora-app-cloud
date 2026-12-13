@@ -5026,6 +5026,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Hmm… let me see.',
   'Há pratos sem a lista dos 14 alergénios. Se tens alergias ou intolerâncias, confirma com a loja antes de pagar.':
       'Some dishes do not list the 14 allergens. If you have allergies or intolerances, check with the store before paying.',
+  'Há produtos sem a lista dos 14 alergénios. Se tens alergias ou intolerâncias, confirma com a loja antes de pagar.':
+      'Some products don\'t have the list of the 14 allergens. If you have allergies or intolerances, check with the shop before paying.',
   'Há uma categoria nova à tua espera':
       'A new category is waiting for you',
   'Há uma proposta à espera do cliente.':

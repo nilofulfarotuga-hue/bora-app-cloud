@@ -7,6 +7,8 @@ import '../config/app_spacing.dart';
 import '../models/order_service_type.dart';
 import '../models/restaurant_model.dart' show kFestasPrateleiraEncomenda;
 import '../models/order_model.dart' show PaymentMethod;
+import '../models/partner_product.dart';
+import '../services/entrega_semanal.dart';
 import '../services/tip_service.dart';
 import '../services/wallet_service.dart';
 import '../services/weight_portions.dart';
@@ -68,18 +70,22 @@ class CartScreen extends StatelessWidget {
     // os 14 alergénios preenchidos → "contacta a loja antes de pagar".
     final lojaId = cartStore.vendorRestaurantId;
     final caraNova = context.tema.ehCaraNova;
+    final produtosDaLoja = lojaId == null
+        ? const <PartnerProduct>[]
+        : Provider.of<RestaurantStore>(context, listen: false)
+            .partnerProductsForRestaurant(lojaId);
     final avisoAlergenios = cartStore.isPartnerStore &&
         cartStore.items.isNotEmpty &&
         carrinhoComAlergeniosEmFalta(
           cartStore.items.map((i) => i.productId),
-          {
-            if (lojaId != null)
-              for (final p in Provider.of<RestaurantStore>(context,
-                      listen: false)
-                  .partnerProductsForRestaurant(lojaId))
-                p.id: p.allergens,
+          {for (final p in produtosDaLoja) p.id: p.allergens},
+          // 13/12/2026 (Danilo): camisolas não são comida — sem aviso.
+          semComida: {
+            for (final p in produtosDaLoja)
+              if (categoriaSemAlergenios(p.category)) p.id,
           },
         );
+
 
     return Scaffold(
       backgroundColor: context.tema.fundo,
@@ -96,9 +102,12 @@ class CartScreen extends StatelessWidget {
               child: PremioCarrinhoBanner(),
             ),
           if (avisoAlergenios)
-            const Padding(
-              padding: EdgeInsets.fromLTRB(Spacing.lg, Spacing.md, Spacing.lg, 0),
-              child: AvisoAlergenios(noCarrinho: true),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(Spacing.lg, Spacing.md, Spacing.lg, 0),
+              // Ovos (loja semanal): "produtos", não "pratos" (13/12/2026).
+              child: cartStore.lojaSemanal
+                  ? const AvisoAlergenios(noCarrinho: true, produtos: true)
+                  : const AvisoAlergenios(noCarrinho: true),
             ),
           Expanded(
             child: cartStore.items.isEmpty
@@ -539,6 +548,11 @@ class _CheckoutPanelState extends State<_CheckoutPanel> {
     // pagar" já a mostra. Pago todo com saldo → continua à parte, como antes.
     final restoSemGorjeta =
         totalToPay - walletAppliedEur - premioCartaoLoja + settlementEur;
+    // Com "Levantar na loja" não há estafeta: sem gorjeta (13/12/2026).
+    final semEstafeta = EntregaSemanalEstado.instance
+            .escolhaDe(cartStore.vendorRestaurantId)
+            ?.levantar ==
+        true;
     final gorjetaJunto = _gorjetaLigada && _gorjetaJunto;
     final gorjetaVaiJunto = TipService.vaiJuntoDaCompra(
         junto: gorjetaJunto, restoAPagarEur: restoSemGorjeta);
@@ -763,7 +777,7 @@ class _CheckoutPanelState extends State<_CheckoutPanel> {
                     // `cart_add_more_strip` no painel admin.
                     const JuntarMaisTira(),
                     const SizedBox(height: Spacing.md),
-                    if (_gorjetaLigada) ...[
+                    if (_gorjetaLigada && !semEstafeta) ...[
                       TipSelector(
                         initialCents: cartStore.tipCents,
                         enabled: cartStore.items.isNotEmpty,
@@ -775,7 +789,7 @@ class _CheckoutPanelState extends State<_CheckoutPanel> {
                             fontSize: 12, color: context.tema.textoSecundario),
                       ),
                     ],
-                    if (_gorjetaLigada && cartStore.tipCents > 0)
+                    if (_gorjetaLigada && !semEstafeta && cartStore.tipCents > 0)
                       _SummaryRow(
                           label: 'Gorjeta'.tr,
                           value: cartStore.tipEur,

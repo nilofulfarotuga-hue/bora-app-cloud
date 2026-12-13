@@ -322,6 +322,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'The difference goes back to the customer\'s card.',
   'A diferença volta à carteira Bora do cliente.':
       'The difference goes back to the customer\'s Bora wallet.',
+  'A entrega rápida não está disponível agora.':
+      'Fast delivery is not available right now.',
   'A entregar à Bora':
       'To hand over to Bora',
   'A entregar à Bora: {0}':
@@ -3296,6 +3298,14 @@ const Map<String, String> kStringsEn = <String, String>{
       'Delivery started',
   'Entrega não disponível. Máximo {0} km.':
       'Delivery not available. Maximum {0} km.',
+  'Entrega rápida':
+      'Fast delivery',
+  'Entrega rápida (até 1 hora)':
+      'Fast delivery (within 1 hour)',
+  'Entrega terça':
+      'Tuesday delivery',
+  'Entrega à terça':
+      'Tuesday delivery',
   'Entrega — ver o que cobrar':
       'Delivery — see what to collect',
   'Entrega:':
@@ -3476,6 +3486,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Error: {0}',
   'Escolha a hora.':
       'Choose the time.',
+  'Escolha o dia e a hora da entrega.':
+      'Choose the delivery day and time.',
   'Escolha o método de pagamento':
       'Choose the payment method',
   'Escolha o serviço. O preço já inclui a recolha e a entrega.':
@@ -3586,6 +3598,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Choose a limit between €1 and €200 per person.',
   'Escolhe um mercado para veres os produtos e os preços.':
       'Choose a supermarket to see the products and prices.',
+  'Escolhe um número de {0} a {1}':
+      'Choose a number from {0} to {1}',
   'Escolhe um prazo entre 5 minutos e 12 horas.':
       'Choose a deadline between 5 minutes and 12 hours.',
   'Escolhe um produto':
@@ -3828,6 +3842,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'That time is too soon. Book at least {0} minutes in advance.',
   'Essa hora já passou. Escolha outra.':
       'That time has already passed. Choose another one.',
+  'Essa janela já não existe. Escolha outra.':
+      'That time slot no longer exists. Choose another.',
   'Essa mesa acabou de ser reservada. Escolha outra.':
       'That table was just reserved. Choose another.',
   'Essa mesa já está ocupada nesse turno. Escolhe outra.':
@@ -3840,6 +3856,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'That password is too common. Choose another one, with letters and numbers.',
   'Essa profissional já não está disponível — escolhe outra.':
       'That professional is no longer available — choose another one.',
+  'Essa terça já fechou. Escolha a próxima.':
+      'That Tuesday is already closed. Choose the next one.',
   'Essas horas já passaram.':
       'Those hours have already passed.',
   'Esse NIF não é válido. Confirme os 9 dígitos.':
@@ -6146,6 +6164,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'No-shows',
   'Nome':
       'Name',
+  'Nome (até {0} letras)':
+      'Name (up to {0} letters)',
   'Nome (opcional)':
       'Name (optional)',
   'Nome completo':
@@ -6954,6 +6974,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Ordering illegal items or weapons is not allowed.\nPrescription medicine? Attach a photo of the prescription — the courier doesn\'t need to stop at your place.',
   'Não, só um recado':
       'No, just an errand',
+  'Número ({0} a {1})':
+      'Number ({0} to {1})',
   'Número / Identificação':
       'Number / Identification',
   'Número MB WAY':
@@ -8992,6 +9014,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'When you request a home job, you follow everything here.',
   'Quando precisas?':
       'When do you need it?',
+  'Quando quer receber?':
+      'When would you like it?',
   'Quando queres receber?':
       'When do you want it?',
   'Quando queres?':
@@ -9976,6 +10000,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Only approved couriers can use this.',
   'Só ganhar':
       'Just earn',
+  'Só letras, até {0}':
+      'Letters only, up to {0}',
   'Só medicamentos não sujeitos a receita (OTC) devem ser vendidos aqui.':
       'Only non-prescription (OTC) medicines should be sold here.',
   'Só na Guarda':
@@ -11140,6 +11166,8 @@ const Map<String, String> kStringsEn = <String, String>{
       '{0} (held)',
   '{0} ({1} semana(s))':
       '{0} ({1} week(s))',
+  '{0} ({1}–{2})':
+      '{0} ({1}–{2})',
   '{0} + {1} €/km acima de 4 km ({2} € por {3} km extra).':
       '{0} + €{1}/km above 4 km (€{2} for {3} extra km).',
   '{0} + {1} €/km acima de 4 km.':
@@ -11388,6 +11416,8 @@ const Map<String, String> kStringsEn = <String, String>{
       '{0} · Store health',
   '{0} · até {1}':
       '{0} · until {1}',
+  '{0} · entrega {1}':
+      '{0} · delivery {1}',
   '{0} · já os tens':
       '{0} · you have them',
   '{0} · mudar':

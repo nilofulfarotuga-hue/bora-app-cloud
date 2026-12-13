@@ -2330,7 +2330,7 @@ class _PartnerOrderCardState extends State<_PartnerOrderCard>
                       padding: const EdgeInsets.only(left: 14, top: 1),
                       child: Text(
                         item.displayOptions
-                            .map((o) => '${o.group}: ${o.items.join(', ')}')
+                            .map((o) => o.resumo)
                             .join('\n'),
                         style: TextStyle(
                           fontSize: 12,

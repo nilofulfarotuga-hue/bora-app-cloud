@@ -1233,8 +1233,7 @@ class _ItemsCard extends StatelessWidget {
                             padding: const EdgeInsets.only(top: 2),
                             child: Text(
                               item.displayOptions
-                                  .map((o) =>
-                                      '${o.group}: ${o.items.join(', ')}')
+                                  .map((o) => o.resumo)
                                   .join('\n'),
                               style: TextStyle(
                                 fontSize: 12,

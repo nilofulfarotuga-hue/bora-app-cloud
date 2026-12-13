@@ -884,7 +884,9 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen>
                         // "Ir buscar" não tem entrega — nem linha a 0.
                         if (!isErrand && !cartStore.isTakeaway)
                           _SummaryRow(
-                          label: cartStore.entregaGratis &&
+                          label: resumo.rotuloEntrega != null
+                              ? resumo.rotuloEntrega!.tr
+                              : cartStore.entregaGratis &&
                                   baseDeliveryFee <= 0
                               ? 'Entrega grátis'.tr
                               : 'Entrega'.tr,
@@ -892,6 +894,7 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen>
                           // Entrega grátis (23/10/2026): preço normal riscado.
                           riscado: cartStore.entregaRiscada,
                           subtitle: () {
+                            if (cartStore.entregaSemanal) return null;
                             if (cartStore.entregaGratis) {
                               // Loja parceira: só a taxa base sai (28/10/2026).
                               return baseDeliveryFee > 0
@@ -1340,6 +1343,15 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen>
         return 'A hora escolhida já não está livre. Volta ao carrinho e escolhe outra.'.tr;
       case 'scheduled_orders_disabled':
         return 'Os pedidos agendados não estão disponíveis agora.'.tr;
+      // Entrega semanal (13/12/2026).
+      case 'entrega_semanal_sem_escolha':
+        return 'Escolha o dia e a hora da entrega.'.tr;
+      case 'data_fora_do_prazo':
+        return 'Essa terça já fechou. Escolha a próxima.'.tr;
+      case 'janela_invalida':
+        return 'Essa janela já não existe. Escolha outra.'.tr;
+      case 'rapida_desligada':
+        return 'A entrega rápida não está disponível agora.'.tr;
       default:
         return 'Não foi possível marcar a hora do pedido. Verifica a ligação e tenta de novo.'.tr;
     }

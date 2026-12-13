@@ -14,6 +14,7 @@ import '../config/business_rules.dart' show BRTokens;
 import '../services/agendar_pedido_service.dart';
 import '../services/assistant_service.dart';
 import '../services/checkin_premios_service.dart';
+import '../services/entrega_semanal.dart';
 import '../services/maps_service.dart';
 import '../services/pricing_service.dart';
 import '../services/remote_fees_service.dart';
@@ -176,6 +177,13 @@ class CartStore extends ChangeNotifier {
     // Agendar pedidos (C5, 29/10/2026): se a configuração ou a escolha mudar, o
     // carrinho refaz-se (botões, aviso de "escolhe uma hora").
     AgendarPedidoEstado.instance.addListener(_aoMudarAgendamento);
+    // Entrega semanal (13/12/2026): opções/escolha mudaram → o quote e o botão refazem-se.
+    EntregaSemanalEstado.instance.addListener(_aoMudarSemanal);
+  }
+
+  void _aoMudarSemanal() {
+    if (_libertado) return;
+    notifyListeners();
   }
 
   void _aoMudarAgendamento() {
@@ -548,7 +556,21 @@ class CartStore extends ChangeNotifier {
   /// sai do `isPartner` (30/10/2026).
   bool get lojaAgendavel =>
       _lojaPodeAgendar &&
+      !entregaSemanal &&
       AgendarPedidoEstado.instance.lojaTemJanelas(_vendorRestaurantId) == true;
+
+  /// ENTREGA SEMANAL (missão loja-semanal-terca-2026-12-13): a loja junta as
+  /// encomendas e entrega à terça numa janela (ou na rápida). Quem diz é o
+  /// servidor (`entrega_semanal_opcoes`). O agendamento normal não se mostra.
+  bool get entregaSemanal =>
+      (_serviceType == OrderServiceType.restaurant ||
+          _serviceType == OrderServiceType.storeShopping) &&
+      EntregaSemanalEstado.instance.eSemanal(_vendorRestaurantId);
+
+  /// Falta escolher a terça + janela (ou a rápida): o "Finalizar" espera.
+  bool get entregaSemanalEmFalta =>
+      entregaSemanal &&
+      EntregaSemanalEstado.instance.escolhaDe(_vendorRestaurantId) == null;
 
   /// Interruptor ligado E loja que aceita agendamento (e não é encomenda de
   /// festa, que marca o dia no ecrã dela).
@@ -688,6 +710,20 @@ class CartStore extends ChangeNotifier {
       isPartnerStore: _isPartnerStore,
       apartmentDelivery: _apartmentDelivery,
     );
+    // Entrega semanal (13/12/2026): espelho do bloco final do
+    // `pricing_calculate_loja` — preço de balcão, entrega fixa (terça ou
+    // rápida), taxa de serviço fixa, sem saco. Só a conta antes do quote.
+    if (entregaSemanal) {
+      final e = EntregaSemanalEstado.instance;
+      return OrderPricingBreakdown(
+        distanceKm: base.distanceKm,
+        subtotal: base.subtotal,
+        deliveryFee: e.taxaEntregaDe(_vendorRestaurantId),
+        serviceFee: e.opcoesDe(_vendorRestaurantId)?.taxaServico ?? 0,
+        platformCommission: 0,
+        driverEarnings: 0,
+      );
+    }
     // IR BUSCAR (takeaway) — 04/10/2026. O `PricingService` (zona protegida)
     // não tem ramo para takeaway e cai no de recurso: 2,50 € de entrega que o
     // servidor NUNCA cobra. Espelho do ramo takeaway do `create_order` /
@@ -1040,6 +1076,9 @@ class CartStore extends ChangeNotifier {
       // o cliente ver de onde vem a diferença.
       descontoPremio: eFavor ? 0 : checkinDesconto,
       descontoCartaoLoja: eFavor ? 0 : cartaoFidelidadeDesconto,
+      rotuloEntrega: entregaSemanal
+          ? EntregaSemanalEstado.instance.rotuloEntrega(_vendorRestaurantId)
+          : null,
     );
   }
 
@@ -1063,6 +1102,11 @@ class CartStore extends ChangeNotifier {
       // ecra mostrava 16,68 EUR num pedido de 15,29 EUR (Goola, 14/10).
       if (_vendorRestaurantId != null) 'restaurant_id': _vendorRestaurantId,
       if (_vendorName != null) 'vendor_name': _vendorName,
+      // Entrega semanal: o servidor lê o modo da marcação; isto só muda a
+      // chave da cache para o total refazer-se ao trocar terça ↔ rápida.
+      if (entregaSemanal)
+        'entrega_semanal_modo':
+            EntregaSemanalEstado.instance.escolhaDe(_vendorRestaurantId)?.modo ?? 'terca',
       'items': _items.map((i) => i.toJson()).toList(),
       // SEM ISTO O SERVIDOR CALCULA O SUBTOTAL A ZERO (2026-09-08).
       // `quote_order_pricing` só soma o carrinho a partir de `product_lines`;
@@ -1317,6 +1361,12 @@ class CartStore extends ChangeNotifier {
     // Agendar pedidos (C5 + 30/10): a configuração pode ainda não ter sido
     // lida, e quem diz se esta loja tem janelas é o servidor.
     _verificarAgendamento();
+    // Entrega semanal (13/12/2026): pergunta ao servidor se a loja é semanal.
+    if (vendorRestaurantId != null &&
+        (serviceType == OrderServiceType.restaurant ||
+            serviceType == OrderServiceType.storeShopping)) {
+      unawaited(EntregaSemanalEstado.instance.verificarLoja(vendorRestaurantId));
+    }
     // Minimo/taxa proprios desta loja, se os tiver. Falhar aqui nunca trava o
     // carrinho: sem leitura, fica o valor global (ou taxa nenhuma).
     if (vendorRestaurantId != null) {
@@ -1724,6 +1774,13 @@ class CartStore extends ChangeNotifier {
   /// Marca a hora no servidor antes de criar o pedido. false = não criar (a
   /// hora escolhida não ficou marcada; o pedido nasceria "para agora").
   Future<bool> _prepararAgendamento() async {
+    // Entrega semanal (13/12/2026): a terça/janela (ou rápida) volta a ficar
+    // marcada no servidor antes de o pedido nascer; sem ela não há pedido.
+    if (entregaSemanal) {
+      _erroAgendamento = await EntregaSemanalEstado.instance
+          .prepararAntesDeCriar(_vendorRestaurantId);
+      return _erroAgendamento == null;
+    }
     // 27/11/2026: a encomenda de festa marca o dia no ecrã dela
     // (festas_set_schedule); uma janela escolhida antes não segue com ela.
     if (carrinhoEncomendaFesta) AgendarPedidoEstado.instance.limpar();
@@ -1936,6 +1993,7 @@ class CartStore extends ChangeNotifier {
   void limparDepoisDoPedido() {
     // Revisão 15/11 (achado 3): a hora marcada já seguiu no pedido.
     AgendarPedidoEstado.instance.limpar();
+    EntregaSemanalEstado.instance.limpar(_vendorRestaurantId);
     _festasQuando = null;
     _packagePhotoUrl = null;
     _groceriesPhotoUrl = null;
@@ -2047,6 +2105,7 @@ class CartStore extends ChangeNotifier {
     _libertado = true;
     _retratoTimer?.cancel();
     AgendarPedidoEstado.instance.removeListener(_aoMudarAgendamento);
+    EntregaSemanalEstado.instance.removeListener(_aoMudarSemanal);
     super.dispose();
   }
 }
@@ -2067,7 +2126,12 @@ class ResumoDoCarrinho {
     this.depositoUnidades = 0,
     this.depositoCents = 0,
     this.embalagemDaLoja = false,
+    this.rotuloEntrega,
   });
+
+  /// Entrega semanal (13/12/2026): nome da linha da entrega ("Entrega terça"
+  /// ou "Entrega rápida"). `null` = o nome de sempre.
+  final String? rotuloEntrega;
 
   /// Embalagem da loja (23/11/2026): `true` = o [saco] é a "Embalagem" da
   /// loja (100 % da loja, valor por escalão), não o saco normal.

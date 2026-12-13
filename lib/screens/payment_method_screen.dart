@@ -11,6 +11,7 @@ import '../auth/auth_store.dart';
 import '../config/app_spacing.dart';
 import '../config/business_rules.dart' show BRTokens;
 import '../models/order_model.dart';
+import '../services/entrega_semanal.dart';
 import '../services/pricing_service.dart';
 import '../stores/cart_store.dart';
 import '../stores/order_store.dart';
@@ -1345,13 +1346,12 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen>
         return 'Os pedidos agendados não estão disponíveis agora.'.tr;
       // Entrega semanal (13/12/2026).
       case 'entrega_semanal_sem_escolha':
-        return 'Escolha o dia e a hora da entrega.'.tr;
       case 'data_fora_do_prazo':
-        return 'Essa terça já fechou. Escolha a próxima.'.tr;
       case 'janela_invalida':
-        return 'Essa janela já não existe. Escolha outra.'.tr;
+      case 'janela_fechada':
       case 'rapida_desligada':
-        return 'A entrega rápida não está disponível agora.'.tr;
+      case 'levantar_desligado':
+        return EntregaSemanalEstado.mensagem(cart.erroAgendamento).tr;
       default:
         return 'Não foi possível marcar a hora do pedido. Verifica a ligação e tenta de novo.'.tr;
     }

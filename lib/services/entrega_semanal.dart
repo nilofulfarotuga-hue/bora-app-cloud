@@ -79,6 +79,9 @@ class OpcoesSemanal {
     this.datas = const [],
     this.rapidaDisponivel = false,
     this.taxaRapida = 0,
+    this.modoDiario = false,
+    this.levantarDisponivel = false,
+    this.levantarTexto = '',
   });
 
   final bool ligado;
@@ -89,12 +92,22 @@ class OpcoesSemanal {
   final bool rapidaDisponivel;
   final double taxaRapida;
 
+  /// Adendo 2: entrega todos os dias (ovos) em vez de um dia fixo.
+  final bool modoDiario;
+
+  /// Adendo 2: "Levantar na loja do clube" (Guarda FC), sem taxa de entrega.
+  final bool levantarDisponivel;
+
+  /// O texto vem do servidor (`levantar_texto`), para mudar sem publicar.
+  final String levantarTexto;
+
   static const desligada = OpcoesSemanal(ligado: false);
 
   factory OpcoesSemanal.fromJson(Object? raw) {
     if (raw is! Map || raw['ligado'] != true) return desligada;
     double n(Object? v) => (v as num?)?.toDouble() ?? 0;
     final rap = raw['rapida'];
+    final lev = raw['levantar'];
     return OpcoesSemanal(
       ligado: true,
       taxaEntrega: n(raw['taxa_entrega']),
@@ -106,34 +119,48 @@ class OpcoesSemanal {
           .toList(),
       rapidaDisponivel: rap is Map && rap['disponivel'] == true,
       taxaRapida: rap is Map ? n(rap['taxa']) : 0,
+      modoDiario: raw['modo_diario'] == true,
+      levantarDisponivel: lev is Map && lev['disponivel'] == true,
+      levantarTexto: lev is Map ? (lev['texto']?.toString() ?? '') : '',
     );
   }
 }
 
-/// A escolha do cliente: terça + data + janela, ou rápida.
+/// A escolha do cliente: dia + janela (terça ou, no modo diário, qualquer dia),
+/// a entrega rápida, ou levantar na loja (adendo 2).
 class EscolhaSemanal {
   const EscolhaSemanal.terca({required this.data, required this.janelaId})
-      : rapida = false;
+      : rapida = false,
+        levantar = false;
   const EscolhaSemanal.rapida()
       : rapida = true,
+        levantar = false,
+        data = null,
+        janelaId = null;
+  const EscolhaSemanal.levantar()
+      : rapida = false,
+        levantar = true,
         data = null,
         janelaId = null;
 
   final bool rapida;
+  final bool levantar;
   final String? data;
   final String? janelaId;
 
-  String get modo => rapida ? 'rapida' : 'terca';
+  /// O modo que o servidor conhece ('terca' = dia + janela, também no diário).
+  String get modo => rapida ? 'rapida' : (levantar ? 'levantar' : 'terca');
 
   @override
   bool operator ==(Object other) =>
       other is EscolhaSemanal &&
       other.rapida == rapida &&
+      other.levantar == levantar &&
       other.data == data &&
       other.janelaId == janelaId;
 
   @override
-  int get hashCode => Object.hash(rapida, data, janelaId);
+  int get hashCode => Object.hash(rapida, levantar, data, janelaId);
 }
 
 typedef ChamarRpcSemanal = Future<Object?> Function(String fn, Map<String, dynamic> params);
@@ -167,12 +194,18 @@ class EntregaSemanalEstado extends ChangeNotifier {
   double taxaEntregaDe(String? lojaId) {
     final o = opcoesDe(lojaId);
     if (o == null || !o.ligado) return 0;
-    return escolhaDe(lojaId)?.rapida == true ? o.taxaRapida : o.taxaEntrega;
+    final e = escolhaDe(lojaId);
+    if (e?.levantar == true) return 0;
+    return e?.rapida == true ? o.taxaRapida : o.taxaEntrega;
   }
 
-  /// "Entrega terça" / "Entrega rápida".
-  String rotuloEntrega(String? lojaId) =>
-      escolhaDe(lojaId)?.rapida == true ? 'Entrega rápida' : 'Entrega terça';
+  /// "Entrega terça" / "Entrega" (diário) / "Entrega rápida" / "Levantar na loja".
+  String rotuloEntrega(String? lojaId) {
+    final e = escolhaDe(lojaId);
+    if (e?.levantar == true) return 'Levantar na loja';
+    if (e?.rapida == true) return 'Entrega rápida';
+    return opcoesDe(lojaId)?.modoDiario == true ? 'Entrega' : 'Entrega terça';
+  }
 
   /// Pergunta ao servidor se a loja é semanal (uma vez; [forcar] relê).
   Future<void> verificarLoja(String? lojaId, {bool forcar = false}) async {
@@ -198,6 +231,7 @@ class EntregaSemanalEstado extends ChangeNotifier {
   static bool _escolhaValida(OpcoesSemanal o, EscolhaSemanal e) {
     if (!o.ligado) return false;
     if (e.rapida) return o.rapidaDisponivel;
+    if (e.levantar) return o.levantarDisponivel;
     final d = o.datas.where((x) => x.data == e.data);
     return d.isNotEmpty && d.first.janelas.any((j) => j.id == e.janelaId);
   }
@@ -237,7 +271,11 @@ class EntregaSemanalEstado extends ChangeNotifier {
     final e = escolhaDe(lojaId);
     if (e == null) return 'entrega_semanal_sem_escolha';
     final erro = await _marcar(lojaId!, e);
-    if (erro == 'data_fora_do_prazo' || erro == 'janela_invalida' || erro == 'rapida_desligada') {
+    if (erro == 'data_fora_do_prazo' ||
+        erro == 'janela_invalida' ||
+        erro == 'janela_fechada' ||
+        erro == 'rapida_desligada' ||
+        erro == 'levantar_desligado') {
       _escolhas.remove(lojaId);
       notifyListeners();
       unawaited(verificarLoja(lojaId, forcar: true));
@@ -265,9 +303,13 @@ class EntregaSemanalEstado extends ChangeNotifier {
       case 'entrega_semanal_sem_escolha':
         return 'Escolha o dia e a hora da entrega.';
       case 'data_fora_do_prazo':
-        return 'Essa terça já fechou. Escolha a próxima.';
+        return 'Esse dia já fechou. Escolha o próximo.';
       case 'janela_invalida':
         return 'Essa janela já não existe. Escolha outra.';
+      case 'janela_fechada':
+        return 'Essa janela já fechou. Escolha outra.';
+      case 'levantar_desligado':
+        return 'O levantamento não está disponível nesta loja.';
       case 'rapida_desligada':
         return 'A entrega rápida não está disponível agora.';
       case 'sem_sessao':

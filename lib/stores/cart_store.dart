@@ -562,6 +562,11 @@ class CartStore extends ChangeNotifier {
   /// ENTREGA SEMANAL (missão loja-semanal-terca-2026-12-13): a loja junta as
   /// encomendas e entrega à terça numa janela (ou na rápida). Quem diz é o
   /// servidor (`entrega_semanal_opcoes`). O agendamento normal não se mostra.
+  /// A loja é semanal/diária (seja qual for o modo do carrinho). Adendo 2: aqui
+  /// não aparece o "Ir buscar" genérico — o levantamento, quando existe, é uma
+  /// opção do próprio seletor da loja.
+  bool get lojaSemanal => EntregaSemanalEstado.instance.eSemanal(_vendorRestaurantId);
+
   bool get entregaSemanal =>
       (_serviceType == OrderServiceType.restaurant ||
           _serviceType == OrderServiceType.storeShopping) &&

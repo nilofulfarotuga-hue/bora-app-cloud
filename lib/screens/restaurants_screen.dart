@@ -260,7 +260,24 @@ class _NoResults extends StatelessWidget {
 /// Abre o negócio com o layout de restaurante (cardápio / ecrã de opções).
 /// Top-level para poder ser reutilizada pelo router `openBusiness`, que atende
 /// também as secções onde a loja entra por `extra_categories`.
+/// Abre o restaurante: prepara o carrinho ([prepararRestaurante]) e empurra o ecrã.
 Future<void> openRestaurantBusiness(
+  BuildContext context,
+  RestaurantStore restaurantStore,
+  RestaurantModel business, {
+  bool reservationsOnly = false,
+}) async {
+  final ecra = await prepararRestaurante(context, restaurantStore, business,
+      reservationsOnly: reservationsOnly);
+  if (ecra == null || !context.mounted) return;
+  Navigator.push(context, MaterialPageRoute(builder: (_) => ecra));
+}
+
+/// Adendo 2 (13/12/2026): a parte de abrir um restaurante que não empurra
+/// ecrã — diálogo "Carrinho activo", `configureSession` e o ecrã certo. É a
+/// MESMA função para a lista de lojas e para o link da loja (anúncios,
+/// WhatsApp, QR). Devolve null se o cliente disse "Voltar" ou não dá para abrir.
+Future<Widget?> prepararRestaurante(
   BuildContext context,
   RestaurantStore restaurantStore,
   RestaurantModel business, {
@@ -290,7 +307,7 @@ Future<void> openRestaurantBusiness(
         duration: const Duration(seconds: 4),
       ),
     );
-    return;
+    return null;
   }
 
   // BUG #6 (2026-05-13) — se há carrinho activo de OUTRA loja, pedir
@@ -321,8 +338,8 @@ Future<void> openRestaurantBusiness(
         ],
       ),
     );
-    if (confirm != true) return;
-    if (!context.mounted) return;
+    if (confirm != true) return null;
+    if (!context.mounted) return null;
     cart.clearCart();
   }
 
@@ -371,19 +388,13 @@ Future<void> openRestaurantBusiness(
     // "Em breve": a reserva cobra — não deixar entrar no fluxo.
     if (business.comingSoon) {
       showComingSoonBlockedSnackBar(context, reserva: true);
-      return;
+      return null;
     }
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => ReservationAvailabilityScreen(
-          restaurantId: business.id,
-          restaurantName: business.name,
-          restaurantPhotoUrl: business.photoUrl,
-        ),
-      ),
+    return ReservationAvailabilityScreen(
+      restaurantId: business.id,
+      restaurantName: business.name,
+      restaurantPhotoUrl: business.photoUrl,
     );
-    return;
   }
 
   // BUG #9+10 (2026-05-13) + D1/D2 (2026-05-14) — mostra ecrã de opções
@@ -396,21 +407,16 @@ Future<void> openRestaurantBusiness(
   // serviços activados (Entrega sempre + Ir buscar/Reservar se ligados).
   final showOptions = business.isPartner;
 
-  Navigator.push(
-    context,
-    MaterialPageRoute(
-      builder: (_) => showOptions
-          ? RestaurantOptionsScreen(
-              business: business,
-              restaurant: restaurant,
-              restaurantId: business.id,
-            )
-          : RestaurantMenuScreen(
-              restaurant: restaurant,
-              restaurantId: business.id,
-            ),
-    ),
-  );
+  return showOptions
+      ? RestaurantOptionsScreen(
+          business: business,
+          restaurant: restaurant,
+          restaurantId: business.id,
+        )
+      : RestaurantMenuScreen(
+          restaurant: restaurant,
+          restaurantId: business.id,
+        );
 }
 
 class _EmptyState extends StatelessWidget {

@@ -20,18 +20,35 @@ Future<void> openBusiness(
   RestaurantModel business, {
   bool reservationsOnly = false,
 }) async {
+  final ecra = await prepararNegocio(context, restaurantStore, business,
+      reservationsOnly: reservationsOnly);
+  if (ecra == null || !context.mounted) return;
+  Navigator.push(context, MaterialPageRoute(builder: (_) => ecra));
+}
+
+/// O mesmo que [openBusiness] sem empurrar o ecrã: pergunta "Carrinho activo"
+/// se houver carrinho de outra loja, configura o carrinho para ESTA loja e
+/// devolve o ecrã a mostrar (null = o cliente disse "Voltar"). O link da loja
+/// (`DeepLinkStoreScreen`) usa esta — adendo 2, 13/12/2026: os ovos entraram
+/// no carrinho da Boom porque o link saltava estes passos.
+Future<Widget?> prepararNegocio(
+  BuildContext context,
+  RestaurantStore restaurantStore,
+  RestaurantModel business, {
+  bool reservationsOnly = false,
+}) async {
   final retailStore = BusinessMapper.buildRetailStore(
     restaurantStore: restaurantStore,
     business: business,
   );
   if (retailStore == null) {
     // Categoria principal = restaurant → fluxo de restaurante.
-    return openRestaurantBusiness(
+    return prepararRestaurante(
       context,
       restaurantStore,
       business,
       reservationsOnly: reservationsOnly,
     );
   }
-  return openRetailBusiness(context, business, retailStore);
+  return prepararRetail(context, business, retailStore);
 }

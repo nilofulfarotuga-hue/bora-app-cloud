@@ -575,8 +575,11 @@ class _CheckoutPanelState extends State<_CheckoutPanel> {
                     // R5 — switch só aparece quando o cliente NÃO chegou via
                     // RestaurantOptionsScreen. Vindo dessa tela, a modalidade está
                     // bloqueada (cliente volta atrás para trocar). Evita UX ambíguo.
+                    // Adendo 2 (13/12/2026): nas lojas semanais/diárias não há
+                    // "Ir buscar" genérico (o levantamento é do seletor da loja).
                     if (cartStore.isPartnerStore &&
-                        !cartStore.serviceTypeLockedByOptions)
+                        !cartStore.serviceTypeLockedByOptions &&
+                        !cartStore.lojaSemanal)
                       SwitchListTile.adaptive(
                         value: cartStore.isTakeaway,
                         onChanged: cartStore.items.isEmpty

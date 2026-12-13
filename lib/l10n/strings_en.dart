@@ -3310,6 +3310,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Fast delivery (within 1 hour)',
   'Entrega terça':
       'Tuesday delivery',
+  'Entrega todos os dias':
+      'Delivery every day',
   'Entrega à terça':
       'Tuesday delivery',
   'Entrega — ver o que cobrar':
@@ -3850,6 +3852,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'That time is too soon. Book at least {0} minutes in advance.',
   'Essa hora já passou. Escolha outra.':
       'That time has already passed. Choose another one.',
+  'Essa janela já fechou. Escolha outra.':
+      'That time slot is already closed. Choose another.',
   'Essa janela já não existe. Escolha outra.':
       'That time slot no longer exists. Choose another.',
   'Essa mesa acabou de ser reservada. Escolha outra.':
@@ -3880,6 +3884,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'That destination is too far away.',
   'Esse dia ainda não se pode marcar.':
       'That day can\'t be scheduled yet.',
+  'Esse dia já fechou. Escolha o próximo.':
+      'That day is already closed. Choose the next one.',
   'Esse email não parece certo.':
       'That email doesn\'t look right.',
   'Esse número de telemóvel não foi aceite pelo MB WAY. Confirma se é o número que tens na app MB WAY.':
@@ -5458,6 +5464,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Claim now: {0} (your streak goes back to day 1)',
   'Levantar já':
       'Cash out now',
+  'Levantar na loja':
+      'Pick up at the store',
   'Levantar {0}':
       'Cash out {0}',
   'Levantar {0}?':
@@ -6890,6 +6898,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Not available — refunded',
   'Não há horas livres para sugerir neste dia.':
       'There are no free times to suggest on this day.',
+  'Não há janelas livres nos próximos dias.':
+      'No free time slots in the next few days.',
   'Não há ligação à internet para pedir o pagamento MB WAY.':
       'There is no internet connection to request the MB WAY payment.',
   'Não há mercados abertos de momento. Tenta mais tarde.':
@@ -7238,6 +7248,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'The group hasn\'t been closed yet.',
   'O levantamento imediato não está disponível agora.':
       'Instant cash out is not available right now.',
+  'O levantamento não está disponível nesta loja.':
+      'Pickup is not available at this store.',
   'O link antigo deixa de funcionar. Quem o tiver já não consegue usar o cartão com ele.':
       'The old link stops working. Anyone who has it will no longer be able to use the card with it.',
   'O mais barato':
@@ -9784,6 +9796,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'No automatic suggestions right now.',
   'Sem talões neste período.':
       'No receipts in this period.',
+  'Sem taxa de entrega':
+      'No delivery fee',
   'Sem taxa de entrega em pedidos a partir de {0}.':
       'No delivery fee on orders from {0}.',
   'Sem taxa de entrega. Recebes aviso quando estiver pronto.':

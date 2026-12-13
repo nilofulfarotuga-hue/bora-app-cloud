@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../config/app_colors.dart';
+import '../config/bora_tema.dart';
 import '../l10n/tr.dart';
 import '../services/entrega_semanal.dart';
 import '../stores/cart_store.dart';
@@ -33,7 +34,11 @@ class _EntregaSemanalNoCarrinhoState extends State<EntregaSemanalNoCarrinho> {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(SnackBar(content: Text(EntregaSemanalEstado.mensagem(erro).tr)));
-      if (erro == 'data_fora_do_prazo' || erro == 'janela_invalida' || erro == 'rapida_desligada') {
+      if (erro == 'data_fora_do_prazo' ||
+          erro == 'janela_invalida' ||
+          erro == 'janela_fechada' ||
+          erro == 'rapida_desligada' ||
+          erro == 'levantar_desligado') {
         await EntregaSemanalEstado.instance.verificarLoja(lojaId, forcar: true);
       }
     }
@@ -55,7 +60,7 @@ class _EntregaSemanalNoCarrinhoState extends State<EntregaSemanalNoCarrinho> {
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
         side: BorderSide(
-          color: esc == null ? AppColors.primary : Colors.black12,
+          color: esc == null ? AppColors.primary : context.tema.divisor,
           width: esc == null ? 1.5 : 1,
         ),
       ),
@@ -69,7 +74,7 @@ class _EntregaSemanalNoCarrinhoState extends State<EntregaSemanalNoCarrinho> {
               const SizedBox(width: 8),
               Expanded(
                 child: Text('Quando quer receber?'.tr,
-                    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+                    style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16, color: context.tema.texto)),
               ),
               if (_aMarcar)
                 const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
@@ -77,22 +82,22 @@ class _EntregaSemanalNoCarrinhoState extends State<EntregaSemanalNoCarrinho> {
             const SizedBox(height: 4),
             Text(
               '{0} · entrega {1}'.trArgs([
-                'Entrega à terça'.tr,
+                (o.modoDiario ? 'Entrega todos os dias' : 'Entrega à terça').tr,
                 eur(o.taxaEntrega),
               ]),
-              style: const TextStyle(color: Colors.black54, fontSize: 13),
+              style: TextStyle(color: context.tema.textoSecundario, fontSize: 13),
             ),
             if (o.corteTexto.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 2),
                 child: Text(o.corteTexto,
-                    style: const TextStyle(color: Colors.black45, fontSize: 12)),
+                    style: TextStyle(color: context.tema.textoSuave, fontSize: 12)),
               ),
             for (final d in o.datas) ...[
               const SizedBox(height: 10),
               Text(_capital(d.rotulo),
                   key: Key('entrega_semanal_data_${d.data}'),
-                  style: const TextStyle(fontWeight: FontWeight.w600)),
+                  style: TextStyle(fontWeight: FontWeight.w600, color: context.tema.texto)),
               const SizedBox(height: 6),
               Wrap(
                 spacing: 8,
@@ -102,8 +107,8 @@ class _EntregaSemanalNoCarrinhoState extends State<EntregaSemanalNoCarrinho> {
                     ChoiceChip(
                       key: Key('entrega_semanal_${d.data}_${j.id}'),
                       label: Text('{0} ({1}–{2})'.trArgs([j.nome, j.inicio, j.fim])),
-                      selected: esc != null && !esc.rapida && esc.data == d.data && esc.janelaId == j.id,
-                      selectedColor: AppColors.primaryLight,
+                      selected: esc != null && esc.modo == 'terca' && esc.data == d.data && esc.janelaId == j.id,
+                      selectedColor: context.tema.marcaSuave,
                       onSelected: _aMarcar
                           ? null
                           : (_) => _escolher(id, EscolhaSemanal.terca(data: d.data, janelaId: j.id)),
@@ -111,29 +116,30 @@ class _EntregaSemanalNoCarrinhoState extends State<EntregaSemanalNoCarrinho> {
                 ],
               ),
             ],
-            if (o.rapidaDisponivel) ...[
-              const Divider(height: 24),
-              InkWell(
-                key: const Key('entrega_semanal_rapida'),
-                borderRadius: BorderRadius.circular(10),
-                onTap: _aMarcar ? null : () => _escolher(id, const EscolhaSemanal.rapida()),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 6),
-                  child: Row(children: [
-                    Icon(
-                      esc?.rapida == true ? Icons.radio_button_checked : Icons.radio_button_off,
-                      color: esc?.rapida == true ? AppColors.primary : Colors.black38,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text('Entrega rápida (até 1 hora)'.tr,
-                          style: const TextStyle(fontWeight: FontWeight.w600)),
-                    ),
-                    Text(eur(o.taxaRapida), style: const TextStyle(fontWeight: FontWeight.w600)),
-                  ]),
-                ),
+            if (o.datas.isEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: Text('Não há janelas livres nos próximos dias.'.tr,
+                    style: TextStyle(color: context.tema.textoSecundario, fontSize: 13)),
               ),
-            ],
+            if (o.rapidaDisponivel || o.levantarDisponivel) const Divider(height: 24),
+            if (o.rapidaDisponivel)
+              _linhaOpcao(
+                key: const Key('entrega_semanal_rapida'),
+                marcada: esc?.rapida == true,
+                titulo: 'Entrega rápida (até 1 hora)'.tr,
+                valor: eur(o.taxaRapida),
+                onTap: () => _escolher(id, const EscolhaSemanal.rapida()),
+              ),
+            // Adendo 2: Levantar na loja do clube (o texto vem do servidor).
+            if (o.levantarDisponivel)
+              _linhaOpcao(
+                key: const Key('entrega_semanal_levantar'),
+                marcada: esc?.levantar == true,
+                titulo: o.levantarTexto.isEmpty ? 'Levantar na loja'.tr : o.levantarTexto,
+                valor: 'Sem taxa de entrega'.tr,
+                onTap: () => _escolher(id, const EscolhaSemanal.levantar()),
+              ),
             if (esc == null)
               Padding(
                 padding: const EdgeInsets.only(top: 8),
@@ -145,6 +151,34 @@ class _EntregaSemanalNoCarrinhoState extends State<EntregaSemanalNoCarrinho> {
       ),
     );
   }
+
+  Widget _linhaOpcao({
+    required Key key,
+    required bool marcada,
+    required String titulo,
+    required String valor,
+    required VoidCallback onTap,
+  }) =>
+      InkWell(
+        key: key,
+        borderRadius: BorderRadius.circular(10),
+        onTap: _aMarcar ? null : onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Row(children: [
+            Icon(
+              marcada ? Icons.radio_button_checked : Icons.radio_button_off,
+              color: marcada ? AppColors.primary : context.tema.textoSuave,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(titulo,
+                  style: TextStyle(fontWeight: FontWeight.w600, color: context.tema.texto)),
+            ),
+            Text(valor, style: TextStyle(fontWeight: FontWeight.w600, color: context.tema.texto)),
+          ]),
+        ),
+      );
 
   static String _capital(String s) => s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
 }

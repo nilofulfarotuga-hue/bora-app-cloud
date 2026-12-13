@@ -5,11 +5,13 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../config/app_spacing.dart';
 import '../config/bora_tema.dart';
 import '../services/destino_pendente.dart';
+import '../services/loja_colunas.dart';
+import '../stores/restaurant_store.dart';
+import '../utils/business_opener.dart';
 import '../stores/services_store.dart';
 import 'client/pedido_grupo/pedido_grupo_entrar_screen.dart';
 import 'client/services/provider_detail_screen.dart';
 import 'client_login_screen.dart';
-import 'market/market_store_screen.dart';
 
 import '../l10n/tr.dart';
 
@@ -117,29 +119,47 @@ class _DeepLinkStoreScreenState extends State<DeepLinkStoreScreen> {
       return ProviderDetailScreen(provider: p);
     }
 
-    // Loja: o MarketStoreScreen só precisa de id, nome e se é parceiro —
-    // não é preciso construir o modelo inteiro.
-    final linha = await Supabase.instance.client
-        .from('restaurants')
-        .select('id, name, is_partner, approval_status')
-        .eq('id', widget.id)
-        .maybeSingle();
-
-    if (linha == null) {
-      // baresi 03/12: uma loja escondida (so_lista_permissao) não vem para
-      // quem está fora da lista — o servidor diz quais são, sem mostrar mais
-      // nada delas. Em vez de "não encontrámos", pede-se que entre na conta.
-      if (await _escondidaParaMim(widget.id)) return _lojaFechada();
-      return _naoEncontrado('Não encontrámos esta loja.'.tr);
+    // Loja. Adendo 2 (13/12/2026): o link abre a loja pelo MESMO caminho da
+    // lista de lojas (`prepararNegocio`): pergunta "Carrinho activo" se houver
+    // carrinho de outra loja, configura o carrinho para esta loja e mostra o
+    // mesmo ecrã (categorias com capa, logótipo e nome; restaurante pelo menu).
+    // Antes ia direto ao MarketStoreScreen sem `configureSession` e os ovos
+    // entraram no carrinho da Boom (takeaway, janelas e embalagem da Boom).
+    final restaurantStore = context.read<RestaurantStore>();
+    var loja = restaurantStore.restaurantById(widget.id);
+    if (loja == null) {
+      final sb = Supabase.instance.client;
+      final linha = await sb
+          .from('restaurants')
+          .select(LojaColunas.doModeloAgora(sb))
+          .eq('id', widget.id)
+          .maybeSingle();
+      if (linha == null) {
+        // baresi 03/12: uma loja escondida (so_lista_permissao) não vem para
+        // quem está fora da lista — o servidor diz quais são, sem mostrar mais
+        // nada delas. Em vez de "não encontrámos", pede-se que entre na conta.
+        if (await _escondidaParaMim(widget.id)) return _lojaFechada();
+        return _naoEncontrado('Não encontrámos esta loja.'.tr);
+      }
+      if (linha['approval_status'] != 'approved') {
+        return _naoEncontrado('Não encontrámos esta loja.'.tr);
+      }
+      loja = RestaurantStore.lojaDaLinha(linha);
     }
-    if (linha['approval_status'] != 'approved') {
-      return _naoEncontrado('Não encontrámos esta loja.'.tr);
-    }
-    return MarketStoreScreen(
-      restaurantId: widget.id,
-      storeName: (linha['name'] ?? 'Loja').toString(),
-      isPartnerStore: linha['is_partner'] == true,
-    );
+    if (!mounted) return const SizedBox.shrink();
+    final ecra = await prepararNegocio(context, restaurantStore, loja);
+    if (ecra != null) return ecra;
+    // "Voltar" no diálogo do carrinho: fica onde estava.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final nav = Navigator.of(context);
+      if (nav.canPop()) {
+        nav.pop();
+      } else {
+        nav.popUntil((r) => r.isFirst);
+      }
+    });
+    return const Scaffold(body: SizedBox.shrink());
   }
 
   Future<bool> _escondidaParaMim(String id) async {

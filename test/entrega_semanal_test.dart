@@ -10,8 +10,10 @@ import 'package:bora_app/widgets/camisola3d/camisola3d.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// O que o servidor (`entrega_semanal_opcoes`) responde para as duas lojas.
-Map<String, dynamic> opcoes({required bool rapida}) => {
+Map<String, dynamic> opcoes({required bool rapida, bool diario = false, bool levantar = false}) => {
       'ligado': true,
+      'modo_diario': diario,
+      'levantar': {'disponivel': levantar, 'texto': 'Levantar na loja do clube — Estádio Municipal da Guarda'},
       'taxa_entrega': 2.5,
       'taxa_servico': 0.99,
       'corte_texto': 'Encomendas até domingo às 23:59',
@@ -35,13 +37,16 @@ Future<Object?> servidor(String fn, Map<String, dynamic> p) async {
   switch (fn) {
     case 'entrega_semanal_opcoes':
       final rid = p['p_restaurant_id'];
-      if (rid == 'guarda-fc-loja') return opcoes(rapida: true);
-      if (rid == 'ovos-frescos-guarda') return opcoes(rapida: false);
+      if (rid == 'guarda-fc-loja') return opcoes(rapida: true, levantar: true);
+      if (rid == 'ovos-frescos-guarda') return opcoes(rapida: false, diario: true);
       return {'ligado': false};
     case 'client_preparar_entrega_semanal':
       marcacoes.add(p);
       if (p['p_modo'] == 'rapida' && p['p_restaurant_id'] != 'guarda-fc-loja') {
         return {'ok': false, 'error': 'rapida_desligada'};
+      }
+      if (p['p_modo'] == 'levantar' && p['p_restaurant_id'] != 'guarda-fc-loja') {
+        return {'ok': false, 'error': 'levantar_desligado'};
       }
       if (p['p_modo'] == 'terca' && p['p_data'] != '2026-12-15') {
         return {'ok': false, 'error': 'data_fora_do_prazo'};
@@ -146,13 +151,40 @@ void main() {
     expect(eur(b.customerTotal), '18.39');
   });
 
+  test('adendo 2 · ovos todos os dias: 2 caixas de 60 = 29,80 + 2,50 + 0,99 = 33,29 €', () async {
+    final c = await carrinho('ovos-frescos-guarda');
+    c.addItem(CartItem(productId: 'ovos-l-caixa-60', name: 'Ovos 60', price: 14.90, quantity: 2));
+    final o = e.opcoesDe('ovos-frescos-guarda')!;
+    expect(o.modoDiario, isTrue);
+    expect(o.levantarDisponivel, isFalse, reason: 'nos ovos não há ir buscar');
+    expect(c.lojaSemanal, isTrue, reason: 'sem o "Ir buscar" genérico no carrinho');
+    expect(c.agendamentoDisponivel, isFalse, reason: 'sem "Entregar agora / Agendar"');
+    expect(await e.escolher('ovos-frescos-guarda', const EscolhaSemanal.levantar()), 'levantar_desligado');
+    await e.escolher('ovos-frescos-guarda', const EscolhaSemanal.terca(data: '2026-12-15', janelaId: 'manha'));
+    expect(e.rotuloEntrega('ovos-frescos-guarda'), 'Entrega');
+    expect(eur(c.pricingBreakdown.customerTotal), '33.29');
+  });
+
+  test('adendo 2 · Guarda FC: levantar no estádio = 20,00 + 0,99 = 20,99 €', () async {
+    final c = await carrinho('guarda-fc-loja');
+    c.addItem(CartItem(productId: 'gfc-camisola-principal-2026-27', name: 'Camisola', price: 20, quantity: 1));
+    final o = e.opcoesDe('guarda-fc-loja')!;
+    expect(o.levantarDisponivel, isTrue);
+    expect(o.levantarTexto, contains('Estádio Municipal da Guarda'));
+    expect(await e.escolher('guarda-fc-loja', const EscolhaSemanal.levantar()), isNull);
+    expect(marcacoes.last, containsPair('p_modo', 'levantar'));
+    expect(c.pricingBreakdown.deliveryFee, 0);
+    expect(eur(c.pricingBreakdown.customerTotal), '20.99');
+    expect(e.rotuloEntrega('guarda-fc-loja'), 'Levantar na loja');
+  });
+
   test('passou o corte: a escolha cai e o carrinho volta a pedir dia', () async {
     final c = await carrinho('guarda-fc-loja');
     c.addItem(CartItem(productId: 'gfc-camisola-principal-2026-27', name: 'Camisola', price: 20, quantity: 1));
     expect(await e.escolher('guarda-fc-loja', const EscolhaSemanal.terca(data: '2026-12-08', janelaId: 'manha')),
         'data_fora_do_prazo');
     expect(c.entregaSemanalEmFalta, isTrue);
-    expect(EntregaSemanalEstado.mensagem('data_fora_do_prazo'), 'Essa terça já fechou. Escolha a próxima.');
+    expect(EntregaSemanalEstado.mensagem('data_fora_do_prazo'), 'Esse dia já fechou. Escolha o próximo.');
   });
 
   test('sem escolha, criar o pedido para com o erro certo', () async {

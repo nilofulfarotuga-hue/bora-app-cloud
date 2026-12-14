@@ -6,6 +6,7 @@ import 'dart:io';
 
 import 'package:bora_app/models/cart_item.dart';
 import 'package:bora_app/models/order_service_type.dart';
+import 'package:bora_app/services/link_carrinho.dart';
 import 'package:bora_app/stores/cart_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
@@ -30,6 +31,8 @@ CartStore lojaGfc() => CartStore()
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  linkAgrupado();
 
   test('o mesmo link aberto 3 vezes deixa quantidade 1, não 3', () {
     final cart = lojaGfc();
@@ -73,5 +76,58 @@ void main() {
     expect(corpo, isNot(contains('cart.addItem(')));
     // O pedido do site passa pelo mesmo caminho.
     expect(src.substring(fim), contains('_encherCarrinho(loja, pedido.link)'));
+  });
+}
+
+// 14/12/2026 05:48: o Danilo pôs 2 camisolas no site (M GUARDA 10 e M SILVA 7)
+// e na app só entrou a SILVA 7 — o Flutter agrupa os parâmetros repetidos.
+void linkAgrupado() {
+  const linhaALinha =
+      'add=gfc-camisola-principal-2026-27&kit=principal&tam=M&nome=GUARDA&num=10&qtd=1'
+      '&add=gfc-camisola-principal-2026-27&kit=principal&tam=M&nome=SILVA&num=7&qtd=1&demo=abc12345';
+
+  /// O que o Flutter faz à rota (app.dart, didPushRouteInformation).
+  String comoOFlutter(String q) {
+    final uri = Uri.parse('/loja/guarda-fc-loja?$q');
+    return Uri.decodeComponent(
+        Uri(path: uri.path, queryParameters: uri.queryParametersAll).toString());
+  }
+
+  void confere(LinkCarrinho l) {
+    expect(l.linhas, hasLength(2));
+    expect([l.linhas[0].tam, l.linhas[0].nome, l.linhas[0].num, l.linhas[0].qtd], ['M', 'GUARDA', '10', '1']);
+    expect([l.linhas[1].tam, l.linhas[1].nome, l.linhas[1].num, l.linhas[1].qtd], ['M', 'SILVA', '7', '1']);
+    expect(l.linhas.map((x) => x.kit), ['principal', 'principal']);
+    expect(l.chaveDemo, 'abc12345');
+  }
+
+  group('link agrupado pelo Flutter', () {
+    test('a rota que o Flutter refaz junta os parâmetros pelo nome', () {
+      final agrupado = comoOFlutter(linhaALinha);
+      expect(agrupado, contains('add=gfc-camisola-principal-2026-27&add=gfc-camisola-principal-2026-27'));
+    });
+
+    test('as 2 camisolas entram, cada uma com o seu nome e número', () {
+      confere(LinkCarrinho.ler(comoOFlutter(linhaALinha)));
+    });
+
+    test('o link linha a linha continua a ler-se como antes', () {
+      confere(LinkCarrinho.ler(linhaALinha));
+    });
+
+    test('agrupado com nome e número vazios numa linha: as posições batem', () {
+      const q = 'add=a&add=b&kit=principal&kit=principal&tam=M&tam=L'
+          '&nome=&nome=SILVA&num=&num=7&qtd=1&qtd=2';
+      final l = LinkCarrinho.ler(q);
+      expect(l.linhas.map((x) => x.productId), ['a', 'b']);
+      expect([l.linhas[0].tam, l.linhas[0].nome, l.linhas[0].num, l.linhas[0].qtd], ['M', '', '', '1']);
+      expect([l.linhas[1].tam, l.linhas[1].nome, l.linhas[1].num, l.linhas[1].qtd], ['L', 'SILVA', '7', '2']);
+    });
+
+    test('add seguidos sem campos repetidos: nada muda (campos vão para a linha de cima)', () {
+      final l = LinkCarrinho.ler('add=a&add=b&tam=M');
+      expect(l.linhas[0].tam, isNull);
+      expect(l.linhas[1].tam, 'M');
+    });
   });
 }

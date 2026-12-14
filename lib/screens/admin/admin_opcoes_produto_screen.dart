@@ -163,6 +163,34 @@ class _AdminOpcoesProdutoScreenState extends State<AdminOpcoesProdutoScreen> {
     }
   }
 
+  /// 14/12/2026 (estafeta-nao-se-engana, B4): setas ↑/↓ trocam a ordem de dois
+  /// grupos do mesmo produto (`sort_order`). É a ordem que o cliente vê na ficha
+  /// e o estafeta vê na lista de compras (passos 1, 2, 3…), como no quiosque.
+  Future<void> _mover(Map<String, dynamic> g, bool subir) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final res = await Supabase.instance.client.rpc('admin_opcao_grupo_mover',
+          params: {'p_group_id': g['id'], 'p_subir': subir});
+      final m = (res is Map) ? res : const {};
+      if (m['ok'] != true) {
+        messenger.showSnackBar(SnackBar(
+            content: Text(m['erro']?.toString() ?? 'Não consegui mudar a ordem.')));
+      }
+      await _load();
+    } catch (e) {
+      debugPrint('[AdminOpcoesProduto] mover: $e');
+      messenger.showSnackBar(
+          const SnackBar(content: Text('Não consegui mudar a ordem.')));
+    }
+  }
+
+  /// Lugar do grupo dentro do produto (0 = primeiro) e quantos grupos tem.
+  (int, int) _lugar(Map<String, dynamic> g) {
+    final doProduto =
+        _grupos.where((x) => x['product_id'] == g['product_id']).toList();
+    return (doProduto.indexWhere((x) => x['id'] == g['id']), doProduto.length);
+  }
+
   @override
   Widget build(BuildContext context) {
     final f = _filtro.toLowerCase();
@@ -217,8 +245,33 @@ class _AdminOpcoesProdutoScreenState extends State<AdminOpcoesProdutoScreen> {
                             final itens = ((g['itens'] as List?) ?? const [])
                                 .map((e) => Map<String, dynamic>.from(e as Map))
                                 .toList();
+                            final (lugar, total) = _lugar(g);
                             return ExpansionTile(
-                              title: Text('${g['produto']} — ${g['name']}'),
+                              key: Key('grupo_${g['id']}'),
+                              leading: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  IconButton(
+                                    key: Key('grupo_subir_${g['id']}'),
+                                    tooltip: 'Subir (aparece antes)',
+                                    visualDensity: VisualDensity.compact,
+                                    icon: const Icon(Icons.arrow_upward),
+                                    onPressed:
+                                        lugar <= 0 ? null : () => _mover(g, true),
+                                  ),
+                                  IconButton(
+                                    key: Key('grupo_descer_${g['id']}'),
+                                    tooltip: 'Descer (aparece depois)',
+                                    visualDensity: VisualDensity.compact,
+                                    icon: const Icon(Icons.arrow_downward),
+                                    onPressed: lugar < 0 || lugar >= total - 1
+                                        ? null
+                                        : () => _mover(g, false),
+                                  ),
+                                ],
+                              ),
+                              title: Text(
+                                  '${g['produto']} — ${lugar >= 0 ? '${lugar + 1}. ' : ''}${g['name']}'),
                               subtitle: Text(
                                   '${g['is_required'] == true ? 'Obrigatório' : 'Opcional'} · '
                                   'escolher ${g['min_choices'] ?? 0} a ${g['max_choices'] ?? '—'} · '

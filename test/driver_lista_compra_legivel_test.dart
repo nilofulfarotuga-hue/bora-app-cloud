@@ -428,10 +428,10 @@ void main() {
       ]) {
         expect(find.textContaining(linha), findsOneWidget, reason: linha);
       }
-      final opcoes = t
-          .widget<Text>(find.descendant(
-              of: find.byType(DriverItemOptions), matching: find.byType(Text)))
-          .data!;
+      final opcoesW = t.widget<Text>(find.descendant(
+          of: find.byType(DriverItemOptions), matching: find.byType(Text)));
+      // 14/12/2026: Text.rich (cores) — o texto inteiro vem do TextSpan.
+      final opcoes = opcoesW.data ?? opcoesW.textSpan!.toPlainText();
       expect(opcoes.split('\n'), hasLength(7));
       _semCortes(t);
       expect(_fundo(t, find.byType(DriverItemOptions)),

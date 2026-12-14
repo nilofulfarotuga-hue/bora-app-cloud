@@ -202,35 +202,74 @@ def marcar_lembrete(lead_id):
 AVISADOS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "_atrasos_avisados.json")
 
 
+# 14/12/2026 (missao robo-agendado-sem-atraso): mesma regra da VPS (vps/whatsapp-bora/cerebro/vigia_atrasos.py,
+# funcao escolher). Copiada e nao importada: o ficheiro da VPS nao vive nesta pasta e a janela la e de 24 h.
+# Antes contava-se so desde created_at: a 14/12 as 12:28 quase saiu "esta a demorar" a uma cliente dos Ovos Fulfaro
+# com o pedido agendado para 16/12 as 14:00.
+EM_ANDAMENTO = ("created", "preparing", "readyForPickup", "callingDriver", "driverAccepted", "pickedUp", "onTheWay")
+JANELA_ATRASOS_H = 6        # pedidos mais velhos do que isto nao se vigiam (conta-se da hora marcada nos agendados)
+MARGEM_AGENDADO_MIN = 10    # agendado: atrasado so 10 min depois da hora marcada
+
+
+def _data(v):
+    if not v:
+        return None
+    try:
+        t = datetime.datetime.fromisoformat(str(v).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return t if t.tzinfo else t.replace(tzinfo=datetime.timezone.utc)
+
+
+def escolher_atrasados(rows, media_min, agora):
+    """Dos pedidos lidos, os que estao atrasados agora. Funcao pura (testada sem rede)."""
+    out = []
+    for o in rows or []:
+        if o.get("status") not in EM_ANDAMENTO:
+            continue
+        criado = _data(o.get("created_at"))
+        if criado is None or not o.get("id"):
+            continue
+        marcado = _data(o.get("scheduled_for"))
+        referencia = marcado or criado
+        if (agora - referencia).total_seconds() > JANELA_ATRASOS_H * 3600:
+            continue
+        if marcado:
+            atrasado = agora > marcado + datetime.timedelta(minutes=MARGEM_AGENDADO_MIN)
+        else:
+            atrasado = (agora - criado).total_seconds() / 60 > media_min
+        if atrasado:
+            o = dict(o)
+            o["minutos"] = round((agora - referencia).total_seconds() / 60)
+            out.append(o)
+    return out
+
+
 def pedidos_atrasados(media_min):
-    """Pedidos activos ha mais tempo do que a media real -> avisar o cliente (um aviso por pedido)."""
+    """Pedidos em andamento ha mais tempo do que a media real (agendados: 10 min depois da hora marcada)
+    -> avisar o cliente (um aviso por pedido)."""
     try:
         avisados = set(json.load(open(AVISADOS, encoding="utf-8")))
     except Exception:
         avisados = set()
-    out = []
+    agora = _agora()
     try:
         # 08/12/2026: so pedidos das ultimas 6 h e a andar (antes entravam pedidos rejeitados/parados de ha semanas e,
         # na VPS, o ficheiro de avisados perdia-se: 573 avisos em 30 dias, 9 seguidos ao mesmo numero a 04/12).
-        desde = (_agora() - datetime.timedelta(hours=6)).isoformat()
-        rows = supa.select("orders", select="id,status,created_at,client_phone,vendor_name,assigned_driver_id",
-                           status="not.in.(delivered,cancelled,rejected,refunded)", is_test_order="not.is.true",
-                           created_at="gte." + desde, order="created_at.asc", limit="50")
+        # 14/12/2026: agendados entram pela hora marcada (feitos ha dias, com a hora a chegar agora).
+        desde = (agora - datetime.timedelta(hours=JANELA_ATRASOS_H)).isoformat()
+        rows = supa.select("orders", select="id,status,created_at,scheduled_for,client_phone,vendor_name,assigned_driver_id",
+                           status="in.(%s)" % ",".join(EM_ANDAMENTO), is_test_order="not.is.true",
+                           order="created_at.asc", limit="50",
+                           **{"or": "(created_at.gte.%s,scheduled_for.gte.%s)" % (desde, desde)})
     except Exception:
         rows = []
-    agora = _agora()
-    for o in rows:
+    out = []
+    for o in escolher_atrasados(rows, media_min, agora):
         if o["id"] in avisados or not o.get("client_phone"):
             continue
-        try:
-            criado = datetime.datetime.fromisoformat(o["created_at"].replace("Z", "+00:00"))
-        except Exception:
-            continue
-        minutos = (agora - criado).total_seconds() / 60
-        if minutos > media_min:
-            o["minutos"] = round(minutos)
-            out.append(o)
-            avisados.add(o["id"])
+        out.append(o)
+        avisados.add(o["id"])
     try:
         json.dump(sorted(avisados), open(AVISADOS, "w", encoding="utf-8"))
     except OSError:

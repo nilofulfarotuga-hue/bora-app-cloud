@@ -49,6 +49,18 @@
 // catalogo). Nenhum codigo daqui mexe num preco para a soma bater: tirarLinhasRepetidas so tira uma
 // linha repetida inteira ou deixa o aviso. (2) as linhas de deposito reconhecem-se com a mesma
 // regra do servidor (eDeposito = public._talao_e_deposito), para nunca sair uma como "repetida".
+//
+// v17 (missao estafeta-nao-se-engana, 14/12/2026 — pedido be861155: pediu Pantene 225 ml, o talao
+// diz PANT.CH A.CASP.500): alertas_tamanho. Para cada artigo do pedido com tamanho com numero
+// (public.tamanho_do_produto) e que nao e ao peso, o mesmo modelo que le o talao diz qual e a
+// linha e o tamanho impresso; a comparacao e em codigo (tamanho_talao.ts). Grava em
+// receipt_parsed.alertas_tamanho e devolve na resposta. Modos novos no corpo (modo):
+//   'tamanho_antes'   — a app, depois de subir a foto e ANTES de fechar o talao: le a foto
+//                       (photo_path) e devolve so os alertas; nao grava nada. So o estafeta do pedido.
+//   'tamanho_escolha' — a escolha do estafeta ('trocar' | 'fica') vai para order_lifecycle_errors
+//                       (component 'talao_tamanho'); 'fica' manda uma linha ao Telegram do admin.
+//   'tamanho_prova'   — servidor/admin: compara as linhas JA gravadas do talao; nao grava nada.
+// Nao mexe no total do talao, no acerto nem em nenhum valor (finalizar_talao_nao_parceiro intacto).
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { exigirCallerOk, secretKey } from '../_shared/keys.ts'
@@ -57,6 +69,10 @@ import { avisarNifDoTalao, escolherNifCliente, limparNif, verificarNifDoTalao } 
 import { conferirLoja, tirarLinhasRepetidas, type ConferenciaLoja } from './talao_regras.ts'
 import { httpDasTentativas, pedirIa } from '../_shared/ia_visao.ts'
 import { detetarMime } from '../_shared/documentos_robo.ts'
+import { utilizadorDoPedido, chamadaDoServidor } from '../_shared/chaves.ts'
+import {
+  alertasTamanho, itensParaComparar, pedidoAoModelo, type AlertaTamanho, type ItemTamanho, type Ligacao,
+} from './tamanho_talao.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -80,8 +96,9 @@ Deno.serve(async (req) => {
   const serviceKey = secretKey()!
 
   let orderId: string
+  let body: Record<string, unknown> = {}
   try {
-    const body = await req.json()
+    body = await req.json()
     orderId = String(body.order_id ?? '')
   } catch {
     return json({ ok: false, error: 'invalid_json' }, 400)
@@ -90,10 +107,16 @@ Deno.serve(async (req) => {
 
   const supabase = createClient(supabaseUrl, serviceKey)
 
-  // Kill-switch (Fase 1.C)
+  // Kill-switch (Fase 1.C) — desliga também o alarme de tamanho (v17).
   const settings = await loadSettings(supabase)
   if (settings.ocrEnabled === false) {
     return json({ ok: false, reason: 'ocr_disabled' })
+  }
+
+  // v17 (14/12/2026): modos do alarme de tamanho (não leem nem gravam o talão do pedido).
+  const modo = typeof body.modo === 'string' ? body.modo : ''
+  if (modo === 'tamanho_antes' || modo === 'tamanho_escolha' || modo === 'tamanho_prova') {
+    return await modoTamanho(req, supabase, orderId, modo, body)
   }
 
   const { data: receipt, error: recErr } = await supabase
@@ -186,6 +209,17 @@ Deno.serve(async (req) => {
   const lojaCheck = looksLikeReceipt
     ? await conferirLojaDoPedido(supabase, orderId, parsed?.store ?? null)
     : null
+
+  // v17: o tamanho de cada artigo do pedido contra o tamanho impresso no talão (nunca lança).
+  let alertasTam: AlertaTamanho[] = []
+  let escolhaTam: unknown = null
+  if (looksLikeReceipt && parsed && parsed.lines.length > 0) {
+    alertasTam = await calcularAlertasTamanho(supabase, orderId, parsed.lines)
+    if (alertasTam.length > 0) {
+      escolhaTam = await ultimaEscolhaTamanho(supabase, orderId)
+      console.log('[ocr-receipt] alertas_tamanho:', JSON.stringify(alertasTam))
+    }
+  }
   const lojaFlagged = lojaCheck?.ok === false && !!lojaCheck.outra_loja_conhecida
   if (lojaCheck?.ok === false) console.log('[ocr-receipt] loja nao bate:', JSON.stringify(lojaCheck))
 
@@ -210,7 +244,10 @@ Deno.serve(async (req) => {
   // volta-deposito-kfc-2026-11-09); aqui só se lê e grava.
   await supabase.from('order_receipts_v2').update({
     receipt_parsed: parsed
-      ? { ...parsed, buyer_nif: buyerNifFinal, nif_check: nifCheck, store_check: lojaCheck, lines_check: linhasCheck }
+      ? {
+          ...parsed, buyer_nif: buyerNifFinal, nif_check: nifCheck, store_check: lojaCheck, lines_check: linhasCheck,
+          alertas_tamanho: alertasTam, escolha_tamanho: escolhaTam,
+        }
       : parsed,
     receipt_parsed_total_cents: parsedTotal,
     receipt_parsed_store: parsed?.store ?? null,
@@ -266,8 +303,177 @@ Deno.serve(async (req) => {
     store_check: lojaCheck,
     lines_check: linhasCheck,
     conferencia,
+    alertas_tamanho: alertasTam,
+    escolha_tamanho: escolhaTam,
   })
 })
+
+// ── v17 (14/12/2026): alarme de tamanho ────────────────────────────────────────────
+
+/** O utilizador da chamada é o estafeta deste pedido (ou é o servidor). */
+async function estafetaDoPedido(req: Request, supabase: any, orderId: string): Promise<string | null | 'servidor'> {
+  if (await chamadaDoServidor(req)) return 'servidor'
+  const u = await utilizadorDoPedido(req)
+  if (!u) return null
+  const { data: o } = await supabase.from('orders')
+    .select('driver_id, assigned_driver_id, helper_driver_id').eq('id', orderId).maybeSingle()
+  if (!o) return null
+  const ids = [o.driver_id, o.assigned_driver_id, o.helper_driver_id].map((x: unknown) => String(x ?? ''))
+  return ids.includes(u.id) ? u.id : null
+}
+
+async function modoTamanho(req: Request, supabase: any, orderId: string, modo: string, body: Record<string, unknown>):
+  Promise<Response> {
+  if (modo === 'tamanho_prova') {
+    const servidor = await chamadaDoServidor(req)
+    const u = servidor ? null : await utilizadorDoPedido(req)
+    if (!servidor && u?.app_metadata?.role !== 'admin') return json({ ok: false, error: 'forbidden' }, 403)
+    const { data: rec } = await supabase.from('order_receipts_v2')
+      .select('receipt_parsed').eq('order_id', orderId).maybeSingle()
+    const linhas = Array.isArray(rec?.receipt_parsed?.lines) ? rec.receipt_parsed.lines : []
+    const alertas = await calcularAlertasTamanho(supabase, orderId, linhas)
+    return json({ ok: true, modo, linhas: linhas.length, alertas_tamanho: alertas })
+  }
+
+  const quem = await estafetaDoPedido(req, supabase, orderId)
+  if (!quem) return json({ ok: false, error: 'forbidden' }, 403)
+
+  if (modo === 'tamanho_escolha') {
+    const escolha = body.escolha === 'fica' ? 'fica' : body.escolha === 'trocar' ? 'trocar' : null
+    if (!escolha) return json({ ok: false, error: 'escolha invalida' }, 400)
+    const alertas = Array.isArray(body.alertas) ? (body.alertas as unknown[]).slice(0, 20) : []
+    const driverId = quem === 'servidor' ? null : quem
+    const { error } = await supabase.from('order_lifecycle_errors').insert({
+      order_id: orderId,
+      component: 'talao_tamanho',
+      error_message: escolha === 'fica'
+        ? 'Talão com tamanho diferente do pedido: o estafeta deixou ficar assim'
+        : 'Talão com tamanho diferente do pedido: o estafeta vai trocar',
+      context: { escolha, alertas, driver_id: driverId, em: new Date().toISOString() },
+    })
+    if (error) return json({ ok: false, error: error.message }, 500)
+    if (escolha === 'fica') {
+      try {
+        const linhas = alertas.map((a: any) => `${a?.item ?? '?'}: pedido ${a?.pedido ?? '?'}, talão ${a?.talao ?? '?'}`)
+        await supabase.rpc('_telegram_admin', {
+          p_text: `Troca de tamanho NÃO feita (pedido ${orderId.slice(0, 8)}): ${linhas.join('; ')}`,
+        })
+      } catch (e) {
+        console.error('[ocr-receipt] telegram admin:', e)
+      }
+    }
+    return json({ ok: true, modo, escolha })
+  }
+
+  // tamanho_antes: lê a foto acabada de subir, antes de fechar o talão. Não grava nada.
+  const itens = await itensDoPedido(supabase, orderId)
+  if (itensParaComparar(itens).length === 0) return json({ ok: true, modo, alertas_tamanho: [], lido: false })
+  const path = String(body.photo_path ?? '').replace(/^receipts\//, '')
+  if (!path || !path.includes(orderId)) return json({ ok: false, error: 'photo_path invalido' }, 400)
+  const dl = await supabase.storage.from('receipts').download(path)
+  if (dl.error || !dl.data) return json({ ok: false, reason: 'storage_download_error' })
+  const bytes = new Uint8Array(await dl.data.arrayBuffer())
+  const lido = await lerTalao(base64Encode(bytes), detetarMime(bytes) ?? 'image/jpeg', MODELO_TALAO_LEVE)
+  if (lido.erro || !lido.parsed || lido.parsed.lines.length === 0) {
+    return json({ ok: true, modo, alertas_tamanho: [], lido: false })
+  }
+  const alertas = await calcularAlertasTamanho(supabase, orderId, lido.parsed.lines, itens)
+  return json({ ok: true, modo, alertas_tamanho: alertas, lido: true })
+}
+
+/** Os artigos do pedido com o tamanho do servidor (public.tamanho_do_produto) e a marca de ao peso. */
+async function itensDoPedido(supabase: any, orderId: string): Promise<ItemTamanho[]> {
+  try {
+    const { data: o } = await supabase.from('orders').select('items').eq('id', orderId).maybeSingle()
+    const itens: any[] = Array.isArray(o?.items) ? o.items : []
+    const ids = [...new Set(itens.map((it) => String(it?.productId ?? '')).filter((x) => x))]
+    const prods = new Map<string, any>()
+    if (ids.length > 0) {
+      const { data: ps } = await supabase.from('products').select('id, name, variable_weight').in('id', ids)
+      for (const p of ps ?? []) prods.set(String(p.id), p)
+    }
+    const out: ItemTamanho[] = []
+    for (let i = 0; i < itens.length; i++) {
+      const it = itens[i] ?? {}
+      const pid = String(it.productId ?? '')
+      const p = prods.get(pid)
+      const nome = String(p?.name ?? it.name ?? '')
+      let tamanho: string | null = null
+      try {
+        const { data: t } = await supabase.rpc('tamanho_do_produto', { p: nome })
+        tamanho = typeof t === 'string' && t.length > 0 ? t : null
+      } catch (_e) { tamanho = null }
+      const base = typeof it.basePrice === 'number' ? it.basePrice : (typeof it.price === 'number' ? it.price : null)
+      out.push({
+        i,
+        product_id: pid,
+        nome: String(it.name ?? nome),
+        tamanho,
+        ao_peso: p?.variable_weight === true,
+        qty: typeof it.quantity === 'number' ? it.quantity : Number(it.quantity ?? 1) || 1,
+        base_cents: base != null ? Math.round(base * 100) : null,
+      })
+    }
+    return out
+  } catch (e) {
+    console.error('[ocr-receipt] itens do pedido:', e)
+    return []
+  }
+}
+
+/** O mesmo modelo que lê o talão liga cada artigo à sua linha e diz o tamanho impresso. */
+async function ligarItensAoTalao(itens: ItemTamanho[], linhas: { name: string }[]): Promise<Ligacao[]> {
+  const instrucoes =
+    'Recebes os artigos de um pedido de supermercado/loja (com o tamanho pedido) e as linhas de um ' +
+    'talão de compra, abreviadas como as caixas as imprimem (ex.: "PANT.CH A.CASP.500" = Pantene Champô ' +
+    'Anticaspa 500). Para cada artigo, diz qual é a linha do talão desse artigo (copia o texto da linha ' +
+    'tal e qual) e o tamanho impresso NESSA linha (só o número e a unidade como estão: "500", "50CL", ' +
+    '"1KG"). Se a linha não mostra tamanho, ou o artigo não está no talão, usa null. Não adivinhes. ' +
+    'Devolve JSON ESTRITO: {"ligacoes":[{"i":number,"linha":string|null,"tamanho_talao":string|null}]}.'
+  const resposta = await pedirIa({
+    robo: 'edge-ocr-talao',
+    prioridade: 3,
+    sistema: instrucoes,
+    texto: pedidoAoModelo(itens, linhas),
+    json: true,
+    privado: true,
+    maxTokens: 1024,
+    modeloClaude: MODELO_TALAO_LEVE,
+    timeoutClaudeMs: 30_000,
+    prazoMs: 40_000,
+  })
+  if (!resposta.ok) return []
+  const l = (resposta.json as any)?.ligacoes
+  return Array.isArray(l) ? l.slice(0, 100) : []
+}
+
+/** Alertas de tamanho para estas linhas do talão. Nunca lança: em erro devolve []. */
+async function calcularAlertasTamanho(
+  supabase: any, orderId: string, linhas: ParsedLine[], itensJa?: ItemTamanho[],
+): Promise<AlertaTamanho[]> {
+  try {
+    const itens = itensJa ?? await itensDoPedido(supabase, orderId)
+    if (itensParaComparar(itens).length === 0 || linhas.length === 0) return []
+    const ligacoes = await ligarItensAoTalao(itens, linhas)
+    return alertasTamanho(itens, ligacoes, linhas)
+  } catch (e) {
+    console.error('[ocr-receipt] alertas tamanho:', e)
+    return []
+  }
+}
+
+/** A última escolha do estafeta (modo tamanho_escolha) para este pedido, se houver. */
+async function ultimaEscolhaTamanho(supabase: any, orderId: string): Promise<unknown> {
+  try {
+    const { data } = await supabase.from('order_lifecycle_errors')
+      .select('context, occurred_at').eq('order_id', orderId).eq('component', 'talao_tamanho')
+      .order('occurred_at', { ascending: false }).limit(1)
+    const c = Array.isArray(data) && data[0]?.context
+    return c ? { escolha: c.escolha ?? null, driver_id: c.driver_id ?? null, em: data[0].occurred_at } : null
+  } catch (_e) {
+    return null
+  }
+}
 
 /**
  * v15: a loja lida no talão contra a loja do pedido. Nunca lança (um erro aqui não pode

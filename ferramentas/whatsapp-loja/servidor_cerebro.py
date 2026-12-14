@@ -48,7 +48,11 @@ from cerebro import agente, fichas, manual, modelos, supa, tarefas, telegram, ve
 LOG = os.path.join(BASE, "atendimento-log.jsonl")
 AUDIOS = os.path.join(BASE, "audios")
 IMAGENS = os.path.join(BASE, "imagens")
-VERSAO = "v4-voz-cerebro-2026-12-08"
+VERSAO = "v5-sempre-ligado-2026-12-14"
+# 14/12/2026 (whatsapp-sempre-ligado, H): o numero do proprio Danilo (o mesmo de cerebro/provas.TESTE). O que vai para
+# ele (lembretes das 09:30, cartoes) nunca fica 'porta-muda': sai pela porta viva ou, se a extensao estiver calada,
+# pelo Telegram. A trava do anonimato vale so para clientes (ordem dele de 12/11), nunca para o proprio dono.
+DONO = "351931992662"
 PORT = int(os.environ.get("CEREBRO_PORT", "8790"))
 PORTA = os.environ.get("CEREBRO_PORTA", "pc-extensao")
 FLAG_ENVIO_DESLIGADO = os.path.join(BASE, "ENVIO_DESLIGADO")
@@ -91,6 +95,12 @@ _saida_lock = threading.Lock()
 _ultimo_envio = 0.0
 
 
+def para_o_dono(numero):
+    """True se o numero e o do proprio Danilo (com ou sem 351)."""
+    n = re.sub(r"\D", "", str(numero or ""))
+    return len(n) >= 9 and n[-9:] == DONO[-9:]
+
+
 def emitir(numero, texto, motivo):
     if not texto:
         return None
@@ -98,7 +108,8 @@ def emitir(numero, texto, motivo):
     # folha de verdades -- so o caminho do modelo passava. Foi por aqui que saiu, as 07:40,
     # "ja passei ao Danilo". Uma frase PRONTA com o nome do dono e um bug do codigo:
     # recusa-se e avisa-se, em vez de remendar o texto e criar frankensteins.
-    if verdades.RE_DONO.search(texto or ""):
+    # 14/12: para o proprio dono (lembretes) a trava nao vale -- a 11/12 um cartao do suporte para ele foi cancelado.
+    if verdades.RE_DONO.search(texto or "") and not para_o_dono(numero):
         registar({"evento": "anonimato-bloqueou-saida", "numero": numero, "motivo": motivo,
                   "texto": texto[:300]})
         try:
@@ -131,6 +142,30 @@ def emitir(numero, texto, motivo):
 MARCA_AUDIO_SEM_SOM = "[a pessoa mandou uma nota de voz mas o som nao chegou: pede-lhe com naturalidade para repetir ou escrever]"
 MARCA_AUDIO_DESLIGADO = "[a pessoa mandou uma nota de voz, mas as notas de voz estao desligadas: pede-lhe com naturalidade para escrever]"
 MARCA_DESCONHECIDA = "[mensagem sem texto que nao consegui ler (nota de voz, ficheiro ou figurinha): pede-lhe com naturalidade para escrever]"
+# 14/12: video e documento ja nao vao como "nao consegui ler" (13/12: o vendedor de motas mandou fotos e um video)
+MARCA_VIDEO = "[a pessoa mandou um video (nao o consigo ver): responde ao resto da conversa; se o video for a pergunta, pede-lhe com naturalidade para escrever o que precisa]"
+MARCA_DOCUMENTO = "[a pessoa mandou um documento/ficheiro: diz que o recebeste e, se for preciso, pede-lhe para escrever o que precisa]"
+
+
+def nome_valido(nome):
+    """14/12 (D): o nome guardado so entra se for de um CONTACTO. Nunca o titulo de um grupo, nunca o '~nome' do perfil
+    de quem nao esta guardado, nunca so algarismos. A 13/12 o 351933232885 ficou 'Brasileiros na Guarda' (o grupo que
+    estava aberto) e o Danilo recebeu 'amigo Brasileiros'."""
+    n = (nome or "").strip()
+    if not n or n.startswith("~") or not re.search(r"[A-Za-zÀ-ÿ]", n):
+        return False
+    return not RE_NOME_DE_GRUPO.search(n)
+
+
+RE_NOME_DE_GRUPO = re.compile(r"\b(grupo|group|comunidade|community|condom[ií]nio|fam[ií]lia|amigos|brasileiros|portugueses|"
+                              r"vizinhos|turma|equipa|team|clube|associa[çc][ãa]o|an[uú]ncios|classificados|vendas|compra e venda)\b", re.I)
+
+
+def nome_do_evento(ev):
+    """O nome guardado so vale se a extensao (v10+) o confirmou: titulo da linha = cabecalho da conversa aberta, nao e
+    grupo. Extensoes antigas nao mandam `nome_confirmado` -> fica o numero."""
+    nome = ev.get("nome_guardado")
+    return nome.strip()[:80] if ev.get("nome_confirmado") and nome_valido(nome) else None
 _motivos = {}                    # id da fila -> motivo (para saber se uma falha de entrega era de uma prova)
 
 
@@ -250,6 +285,10 @@ def _entrega_falhou(numero, texto, erro, msg_id=None):
         return
     registar({"evento": "entrega-falhou", "numero": numero, "texto": texto[:200], "erro": erro, "msg_id": msg_id, "prova": prova})
     if prova:
+        return
+    if para_o_dono(numero):
+        # 14/12 (H): para o Danilo, o texto inteiro vai pelo Telegram (e o lembrete fica dado como enviado)
+        ao_dono_por_telegram(texto, _motivos.get(str(msg_id or ""), ""), msg_id)
         return
     vps = bool(supa.definicao("vps_emparelhada", False))
     if vps and PORTA != "vps-baileys":
@@ -421,6 +460,10 @@ def receber(ev):
             return {"ok": True, "acao": "saida-propria"}
         return _danilo_respondeu(numero, ev.get("texto") or "")
     tipo = ev.get("tipo") or "texto"
+    nome = nome_do_evento(ev)
+    if ev.get("nome_guardado") and not nome:
+        registar({"evento": "nome-recusado", "numero": numero, "nome": str(ev.get("nome_guardado"))[:80],
+                  "confirmado": bool(ev.get("nome_confirmado"))})
     pedaco = {"msg_id": msg_id, "tipo": tipo, "texto": ev.get("texto") or "", "ts": ev.get("ts")}
     if tipo == "audio":
         # adendo 2 (08/12): interruptor "Responder audios" do painel (whatsapp_settings.wa_responder_audios)
@@ -432,7 +475,7 @@ def receber(ev):
         pedaco["imagem"] = _guardar_media(ev.get("imagem_b64"), ev.get("mime") or "image/jpeg", IMAGENS, numero)
     _ultima_entrada[numero] = time.time()
     registar({"evento": "entrada", "numero": numero, "msg_id": msg_id, "tipo": tipo, "texto": (ev.get("texto") or "")[:300],
-              "nome_guardado": ev.get("nome_guardado")})
+              "nome_guardado": nome, "contexto": len(ev.get("contexto") or [])})
     if envio_desligado():
         # regra de arranque: nao se calcula nada para mensagens reais; fica registado
         try:
@@ -444,11 +487,15 @@ def receber(ev):
     with _buffer_lock:
         b = _buffer.get(numero)
         if not b:
-            b = {"pedacos": [], "nome_guardado": ev.get("nome_guardado"), "timer": None}
+            b = {"pedacos": [], "nome_guardado": nome, "timer": None, "contexto": None}
             _buffer[numero] = b
         b["pedacos"].append(pedaco)
-        if ev.get("nome_guardado"):
-            b["nome_guardado"] = ev["nome_guardado"]
+        if nome:
+            b["nome_guardado"] = nome
+        # 14/12 (F): as ultimas mensagens visiveis da conversa (as duas direcoes, tambem as que o Danilo ou outra
+        # sessao mandaram a mao). Fica a mais recente.
+        if isinstance(ev.get("contexto"), list) and ev["contexto"]:
+            b["contexto"] = ev["contexto"][-20:]
         if b["timer"]:
             b["timer"].cancel()
         janela = JANELA_AUDIO_S if any(p.get("tipo") == "audio" for p in b["pedacos"]) else JANELA_S
@@ -469,7 +516,7 @@ def _evento_de(numero, b):
     # 08/12 (chamada-4): o aviso de chamada perdida vai como sinal proprio, nunca como "mensagem que nao consegui ler"
     chamadas = [p for p in pedacos if p["tipo"] == "chamada_perdida"]
     pedacos = [p for p in pedacos if p["tipo"] != "chamada_perdida"] or []
-    return {"numero": numero, "porta": PORTA, "nome_guardado": b.get("nome_guardado"),
+    return {"numero": numero, "porta": PORTA, "nome_guardado": b.get("nome_guardado"), "contexto": b.get("contexto"),
             "chamada_perdida": bool(chamadas), "msg_id_chamada": chamadas[-1]["msg_id"] if chamadas else None,
             "msg_ids": [p["msg_id"] for p in pedacos] or [p["msg_id"] for p in chamadas],
             # adendo 2 (08/12): nada e saltado em silencio. Nota de voz sem som captado e mensagem que a extensao nao
@@ -477,7 +524,9 @@ def _evento_de(numero, b):
             "textos": [p["texto"] for p in pedacos if p["tipo"] == "texto"]
                       + [MARCA_AUDIO_DESLIGADO if p.get("desligado") else MARCA_AUDIO_SEM_SOM
                          for p in pedacos if p["tipo"] == "audio" and not p.get("audio")]
-                      + [MARCA_DESCONHECIDA for p in pedacos if p["tipo"] == "desconhecido"],
+                      + [MARCA_DESCONHECIDA for p in pedacos if p["tipo"] == "desconhecido"]
+                      + [MARCA_VIDEO for p in pedacos if p["tipo"] == "video"]
+                      + [MARCA_DOCUMENTO for p in pedacos if p["tipo"] == "documento"],
             "audios": [p["audio"] for p in pedacos if p.get("audio")],
             "imagens": [p["imagem"] for p in pedacos if p.get("imagem")],
             "ts": (pedacos or chamadas)[-1].get("ts")}
@@ -535,8 +584,9 @@ def censo(d):
     registar({"evento": "censo-inicio", "numero": numero, "mensagens": len(msgs)})
     f = fichas.carregar(numero)
     f.pop("_nova", None)
-    if d.get("nome_guardado") and not f.get("nome"):
-        f["nome"], f["nome_fonte"] = d["nome_guardado"][:80], "contacto_guardado"
+    nome = nome_do_evento(d)
+    if nome and not f.get("nome"):
+        f["nome"], f["nome_fonte"] = nome, "contacto_guardado"
     fichas.cruzar_supabase(f)
     entradas = [m for m in msgs if (m.get("dir") == "entrada") and (m.get("texto") or "").strip()]
     for m in entradas[-6:]:
@@ -598,15 +648,7 @@ def _cron():
                 threading.Thread(target=auto_revisao, daemon=True).start()
             # FILA PARTILHADA (02/09 noite): o que a outra porta nao conseguiu entregar sai por esta
             if not envio_desligado():
-                for s in supa.select("whatsapp_saida", select="id,numero,texto,motivo", porta_destino="eq." + PORTA, estado="eq.pendente", order="created_at.asc", limit="10"):
-                    mid = emitir_e_registar(s["numero"], s["texto"], "fila-partilhada:" + (s.get("motivo") or ""))
-                    # se a trava do anonimato a recusou, `emitir` devolve None. Marcar como `emitida`
-                    # era mentir ao registo -- fica `cancelada-anonimato`, com o motivo a' vista.
-                    novo = {"estado": "emitida" if mid else "cancelada-anonimato",
-                            "emitida_em": datetime.datetime.now(datetime.timezone.utc).isoformat()}
-                    supa.update("whatsapp_saida", novo, id="eq." + str(s["id"]))
-                    registar({"evento": "fila-partilhada-emitida" if mid else "fila-partilhada-travada",
-                              "numero": s["numero"], "id": s["id"]})
+                drenar_fila_partilhada()
             # PORTA MUDA (04/09): a extensao pede /pendentes de 2 em 2 s. Se ha mensagens na fila e ninguem
             # as vem buscar ha mais de 90 s, a porta morreu (o separador do WhatsApp Web fechou-se as 05:30 de
             # hoje e ninguem deu por isso). Isto e o mesmo buraco da falha F, visto do outro lado: o cerebro
@@ -622,6 +664,87 @@ def _cron():
         except Exception as e:  # noqa: BLE001
             registar({"evento": "cron-erro", "erro": str(e)[:200]})
         time.sleep(20)
+
+
+def porta_viva(agora=None):
+    """A porta desta maquina veio buscar a fila ha menos de EXT_CALADA_S (a extensao no PC, o Baileys na VPS)."""
+    return extensao_calada_s(agora) < EXT_CALADA_S
+
+
+def _agora_iso():
+    return datetime.datetime.now(datetime.timezone.utc).isoformat()
+
+
+def _reservar(linha):
+    """Fica com a linha de whatsapp_saida so se ainda estiver pendente (as duas portas podem ler a mesma)."""
+    try:
+        return bool(supa.update("whatsapp_saida", {"estado": "a-enviar-" + PORTA}, id="eq." + str(linha["id"]), estado="eq.pendente"))
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def marcar_lembretes(motivo):
+    """Lembrete das 09:30 entregue (motivo '...lembrete-danilo:...:ids=1,2'): os itens ficam enviados no painel, como
+    a pista da VPS fazia -- senao o diario do dia seguinte repetia-os."""
+    m = re.search(r"lembrete-danilo.*?ids=([0-9,]+)", str(motivo or ""))
+    if not m:
+        return False
+    try:
+        supa.update("lembretes_danilo", {"enviado_em": _agora_iso()}, id="in.(%s)" % m.group(1).strip(","), enviado_em="is.null")
+        return True
+    except Exception as e:  # noqa: BLE001
+        registar({"evento": "lembretes-marcar-erro", "erro": str(e)[:160]})
+        return False
+
+
+def ao_dono_por_telegram(texto, motivo, msg_id=None):
+    """H (14/12): o que era para o Danilo e a porta do WhatsApp nao pode entregar vai pelo Telegram, inteiro.
+    Nunca fica 'porta-muda'. Devolve True se o Telegram aceitou."""
+    ok = avisar("WhatsApp da Bora (a porta do WhatsApp esta parada, vai por aqui):\n\n" + (texto or "")[:3300])
+    registar({"evento": "dono-por-telegram", "motivo": motivo, "ok": ok})
+    if msg_id:
+        try:
+            supa.update("whatsapp_messages", {"entrega_estado": "telegram" if ok else "falhou",
+                                              "entrega_erro": None if ok else "porta do WhatsApp parada e o Telegram falhou"},
+                        msg_id="eq." + str(msg_id))
+        except Exception:  # noqa: BLE001
+            pass
+    if ok:
+        marcar_lembretes(motivo)
+    return ok
+
+
+def drenar_fila_partilhada():
+    """whatsapp_saida -> fila desta porta.
+    14/12 (H): com a VPS por emparelhar (whatsapp_settings.vps_emparelhada=false) o cerebro da VPS NAO pega em nada
+    (a porta Baileys nao entrega: os lembretes de 09 a 13/12 morreram la como 'porta-muda') e o PC pega tambem nas
+    linhas que nasceram para 'vps-baileys'. O que e para o Danilo, com a porta calada, vai pelo Telegram."""
+    vps_ok = supa.definicao("vps_emparelhada", False) is True
+    if PORTA == "vps-baileys" and not vps_ok:
+        return 0
+    portas = [PORTA] + (["vps-baileys"] if PORTA != "vps-baileys" and not vps_ok else [])
+    n = 0
+    for porta in portas:
+        for s in supa.select("whatsapp_saida", select="id,numero,texto,motivo", porta_destino="eq." + porta,
+                             estado="eq.pendente", order="created_at.asc", limit="10"):
+            if not _reservar(s):
+                continue
+            motivo = "fila-partilhada:" + (s.get("motivo") or "")
+            if para_o_dono(s.get("numero")) and not porta_viva():
+                ok = ao_dono_por_telegram(s.get("texto"), motivo)
+                supa.update("whatsapp_saida", {"estado": "emitida-telegram" if ok else "pendente",
+                                               "emitida_em": _agora_iso() if ok else None}, id="eq." + str(s["id"]))
+                n += 1 if ok else 0
+                continue
+            mid = emitir_e_registar(s["numero"], s["texto"], motivo)
+            # se a trava do anonimato a recusou, `emitir` devolve None. Marcar como `emitida`
+            # era mentir ao registo -- fica `cancelada-anonimato`, com o motivo a' vista.
+            supa.update("whatsapp_saida", {"estado": "emitida" if mid else "cancelada-anonimato", "emitida_em": _agora_iso()},
+                        id="eq." + str(s["id"]))
+            registar({"evento": "fila-partilhada-emitida" if mid else "fila-partilhada-travada",
+                      "numero": s["numero"], "id": s["id"], "porta_destino": porta})
+            n += 1 if mid else 0
+    return n
 
 
 _avisou_falhas = 0.0
@@ -723,10 +846,20 @@ def porta_muda(agora):
         n, item = len(_saida), (_saida[0] if _saida else None)
     if not n or envio_desligado():
         return
-    parada = agora - (_ultimo_pendentes or 0)
+    # 14/12: sem a porta ter vindo uma unica vez desde o arranque conta-se desde o arranque (antes dava 1796808642 s)
+    parada = agora - (_ultimo_pendentes or _arranque)
     if parada < 90:
         return
     registar({"evento": "porta-muda", "em_fila": n, "sem_pendentes_ha_s": round(parada), "porta": PORTA})
+    # 14/12 (H): o que e para o proprio Danilo nunca fica 'porta-muda' -- sai ja pelo Telegram
+    with _saida_lock:
+        do_dono = [it for it in _saida if para_o_dono(it.get("numero"))]
+        _saida[:] = [it for it in _saida if not para_o_dono(it.get("numero"))]
+        n = len(_saida)
+    for it in do_dono:
+        ao_dono_por_telegram(it.get("texto"), _motivos.get(str(it.get("id")), it.get("motivo")), it.get("id"))
+    if not n:
+        return
     vps = bool(supa.definicao("vps_emparelhada", False)) and PORTA != "vps-baileys"
     # 08/12/2026: a fila ja nao se deita fora (a 06-07/12 tres avisos perderam-se assim). Se a VPS estiver
     # emparelhada passa para la; senao fica a espera que o separador volte, com o prazo de `_expirou`.
@@ -858,7 +991,7 @@ class H(BaseHTTPRequestHandler):
             # na CRIACAO; uma mensagem escrita antes da correccao ja estava na fila e passava por
             # baixo dela. Aqui e' a ultima porta antes de sair mesmo. Nao se apaga nem se marca como
             # enviada: fica `cancelada-anonimato` com o motivo, para se poder auditar.
-            if verdades.RE_DONO.search(item.get("texto") or ""):
+            if verdades.RE_DONO.search(item.get("texto") or "") and not para_o_dono(item.get("numero")):
                 registar({"evento": "anonimato-travou-no-envio", "numero": item.get("numero"),
                           "motivo": item.get("motivo"), "texto": (item.get("texto") or "")[:300]})
                 try:
@@ -916,6 +1049,8 @@ class H(BaseHTTPRequestHandler):
                     registar({"evento": "enviado-registo-erro", "erro": str(e)[:160]})
                 if not ok:
                     _entrega_falhou(numero, d.get("texto") or "", d.get("erro"), d.get("id"))
+                else:
+                    marcar_lembretes(_motivos.get(str(d.get("id") or ""), ""))
                 return self._json(200, {"ok": True})
             if self.path.startswith("/comando_resultado"):
                 with _cmd_lock:
@@ -934,6 +1069,16 @@ class H(BaseHTTPRequestHandler):
                     return self._json(400, {"erro": "numero e texto obrigatorios"})
                 mid = emitir_e_registar(numero, d["texto"].strip(), "manual:" + str(d.get("motivo") or "admin"))
                 return self._json(200, {"ok": bool(mid), "id": mid})
+            if self.path.startswith("/e2e"):
+                # 14/12 (A): o guardiao do Chrome (PowerShell, sem chave do Supabase) regista aqui o que fez
+                linha = {"fluxo": "whatsapp-sempre-ligado", "passo": str(d.get("passo") or "pc")[:60],
+                         "estado": str(d.get("estado") or "ok")[:30], "detalhe": str(d.get("detalhe") or "")[:1000], "device": "pc"}
+                registar(dict(linha, evento="e2e"))
+                try:
+                    supa.insert("e2e_log", linha, devolve=False)
+                    return self._json(200, {"ok": True})
+                except Exception as e:  # noqa: BLE001
+                    return self._json(200, {"ok": False, "erro": str(e)[:160]})
             if self.path.startswith("/emparelhada"):
                 supa.definir("vps_emparelhada", bool(d.get("ligada")))
                 registar({"evento": "vps-emparelhada", "ligada": bool(d.get("ligada")), "porta": d.get("porta"), "motivo": d.get("motivo")})

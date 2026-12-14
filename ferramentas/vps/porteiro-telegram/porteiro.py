@@ -394,13 +394,28 @@ def enviar_media(chat, ficheiros, legenda):
 
 # ───────────────────────────── a porta ─────────────────────────────
 
+MAX_FOTOS = 3   # 14/12/2026 (whatsapp-sempre-ligado, G): a 13/12 chegaram 13 fotos de um vendedor de motas de uma vez
+
+
+def limitar_fotos(texto, ficheiros, cru=None):
+    """No maximo MAX_FOTOS anexos por mensagem ao Danilo; o resto vira "+N fotos" no texto. Um sendMediaGroup
+    reencaminhado tal e qual (cru) com mais de MAX_FOTOS deixa de ir cru: vai pelos ficheiros ja cortados."""
+    ficheiros = list(ficheiros or [])
+    if len(ficheiros) <= MAX_FOTOS:
+        return texto, ficheiros, cru
+    mais = len(ficheiros) - MAX_FOTOS
+    sufixo = "+%d fotos" % mais
+    texto = ((texto or "").rstrip() + (" " if texto else "") + sufixo) if sufixo not in (texto or "") else texto
+    return texto, ficheiros[:MAX_FOTOS], None
+
+
 def telegram_danilo(texto, nivel=None, origem="desconhecido", ficheiros=None, cru=None, sem_corte=False, ensaio=False):
     """O unico caminho para o chat do Danilo. ficheiros=[(nome, bytes)]. cru=(metodo, ctype, corpo) reencaminha um
     pedido original da API tal e qual (espelho). ensaio=True decide tudo e NAO envia nem grava (prova sem incomodar).
     Nunca levanta; devolve dict com o que aconteceu."""
     texto = (texto or "").strip()
     origem = re.sub(r"[^\w.\-:]", "", str(origem or "desconhecido"))[:60] or "desconhecido"
-    ficheiros = ficheiros or []
+    texto, ficheiros, cru = limitar_fotos(texto, ficheiros, cru)
     if not texto and not ficheiros and not cru:
         return {"ok": False, "porque": "texto vazio"}
     n, porque = decidir_nivel(texto, nivel, origem)
@@ -725,10 +740,17 @@ def vigiar_entrada():
     while True:
         espera = 10
         try:
-            linhas = _supa("GET", "porteiro_entrada?select=id,origem,nivel,texto&tratado_em=is.null&order=id.asc&limit=10") or []
+            try:
+                linhas = _supa("GET", "porteiro_entrada?select=id,origem,nivel,texto,anexos&tratado_em=is.null&order=id.asc&limit=10") or []
+            except urllib.error.HTTPError as e:
+                if e.code != 400:      # coluna anexos ainda por criar (migracao 20261214081500): le sem ela
+                    raise
+                linhas = _supa("GET", "porteiro_entrada?select=id,origem,nivel,texto&tratado_em=is.null&order=id.asc&limit=10") or []
             falhas = 0
             for x in linhas:
-                r = telegram_danilo(x.get("texto"), x.get("nivel"), x.get("origem") or "notify-admin-urgent")
+                # 14/12 (G): ate 3 fotos por linha ({nome, b64}); limitar_fotos garante o "+N fotos"
+                fich = _ficheiros_json([a for a in (x.get("anexos") or []) if isinstance(a, dict)])
+                r = telegram_danilo(x.get("texto"), x.get("nivel"), x.get("origem") or "notify-admin-urgent", ficheiros=fich)
                 _supa("PATCH", "porteiro_entrada?id=eq.%d&tratado_em=is.null" % int(x["id"]),
                       {"tratado_em": agora().isoformat(), "resultado": {k: r.get(k) for k in ("ok", "nivel", "destino", "ids_texto", "duplicado", "erro")}})
         except urllib.error.HTTPError as e:

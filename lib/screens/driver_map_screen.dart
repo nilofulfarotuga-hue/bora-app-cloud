@@ -86,6 +86,10 @@ import '../widgets/presente_pedido.dart';
 import '../utils/premio_checkin_linha.dart';
 import '../widgets/bora/bora_bottom_action_bar.dart';
 import '../services/definicoes_cache.dart';
+import '../services/tamanho_produto.dart';
+import '../services/talao_tamanho_service.dart';
+import '../services/codigo_barras_service.dart';
+import '../widgets/driver_tamanho_produto.dart';
 
 // BUG 29: Google sobrepunha o nome da rua mais próxima (ex: "Alexandre
 // Herculano") perto do marker do dropoff, fazendo crer ao estafeta que a
@@ -3814,6 +3818,23 @@ class _ShoppingListSheetContentState extends State<_ShoppingListSheetContent> {
   /// (zero storage extra); 1 query ao abrir o sheet, best-effort.
   final Map<String, String> _photoUrls = <String, String>{};
 
+  /// 14/12/2026 (estafeta-nao-se-engana): tamanho e outros tamanhos de cada
+  /// produto, lidos UMA vez da RPC `estafeta_info_itens`. `null` = ainda não
+  /// chegou ou falhou: a linha usa a regra em Dart ([tamanhoDoNome]).
+  Map<String, InfoItemEstafeta>? _infoItens;
+
+  /// 14/12/2026 (B2): ordem dos grupos de opções do catálogo por produto
+  /// (`product_option_groups.sort_order`), para seguir a ordem do quiosque.
+  final Map<String, Map<String, int>> _ordemGrupos =
+      <String, Map<String, int>>{};
+
+  /// 14/12/2026 (B5): interruptor `estafeta_codigo_barras_ativo`.
+  bool _codigoBarrasAtivo = false;
+
+  /// 14/12/2026 (B3): foto do talão cujo aviso de tamanho já foi respondido
+  /// com "Fica assim" (não volta a perguntar na mesma foto).
+  String? _tamanhoRespondidoPara;
+
   /// 31/10/2026 (peso variável): productIds ao quilo (products.variable_weight)
   /// e os ajustes já gravados no servidor (repõe o estado ao reabrir a lista).
   final Set<String> _pesoVariavel = <String>{};
@@ -3875,6 +3896,13 @@ class _ShoppingListSheetContentState extends State<_ShoppingListSheetContent> {
       unawaited(_carregarRascunho());
     }
     _loadProductPhotos();
+    unawaited(_loadInfoItens());
+    unawaited(_loadOrdemGrupos());
+    if (!_isPartnerStore) {
+      unawaited(CodigoBarrasService.ativo().then((v) {
+        if (mounted && v) setState(() => _codigoBarrasAtivo = true);
+      }));
+    }
     if (!_isPartnerStore) _loadAjustesPeso();
     if (_precisaSaco) unawaited(_carregarSaco());
     if (_items.any(_ehPremio)) unawaited(_loadPremiosCusto());
@@ -4204,6 +4232,191 @@ class _ShoppingListSheetContentState extends State<_ShoppingListSheetContent> {
       // Best-effort: sem foto a lista continua funcional.
       debugPrint('[ShoppingList] _loadProductPhotos: $e');
     }
+  }
+
+  /// 14/12/2026: tamanho e outros tamanhos (RPC `estafeta_info_itens`).
+  Future<void> _loadInfoItens() async {
+    final info = await EstafetaInfoItensService.buscar(widget.order.id);
+    if (!mounted || info == null) return;
+    setState(() {
+      _infoItens = info;
+      for (final e in info.entries) {
+        final foto = e.value.foto ?? '';
+        if (foto.isNotEmpty) _photoUrls.putIfAbsent(e.key, () => foto);
+      }
+    });
+  }
+
+  /// 14/12/2026 (B2): a ordem dos grupos do catálogo, lida uma vez.
+  Future<void> _loadOrdemGrupos() async {
+    final ids = _items
+        .where((i) => i.selectedOptions.isNotEmpty ||
+            i.selectedOptionsPriced.isNotEmpty)
+        .map((i) => i.productId)
+        .where((id) => id.isNotEmpty && !id.contains(' '))
+        .toSet()
+        .toList();
+    if (ids.isEmpty) return;
+    try {
+      final rows = await Supabase.instance.client
+          .from('product_option_groups')
+          .select('product_id, name, sort_order')
+          .inFilter('product_id', ids);
+      if (!mounted) return;
+      setState(() {
+        for (final r in rows as List) {
+          final m = Map<String, dynamic>.from(r as Map);
+          final pid = m['product_id'] as String? ?? '';
+          final nome = m['name'] as String? ?? '';
+          if (pid.isEmpty || nome.isEmpty) continue;
+          (_ordemGrupos[pid] ??= <String, int>{})
+              .putIfAbsent(nome, () => (m['sort_order'] as num?)?.toInt() ?? 0);
+        }
+      });
+    } catch (e) {
+      // Sem a ordem do catálogo fica a ordem do checkout.
+      debugPrint('[ShoppingList] _loadOrdemGrupos: $e');
+    }
+  }
+
+  /// O tamanho que a linha mostra (servidor ou regra em Dart).
+  String? _tamanhoDe(CartItem item) =>
+      tamanhoDaLinha(item, _infoItens?[item.productId]);
+
+  /// 14/12/2026: "Comprado" num produto com tamanho pede confirmação de um
+  /// toque ("Pegaste o de 225 ml?"). Produtos ao peso continuam com o lápis.
+  Future<void> _marcarComprado(CartItem item) async {
+    final tamanho = _tamanhoDe(item);
+    if (tamanho != null &&
+        !_temPesoVariavel(item) &&
+        !_isExtraItem(item) &&
+        !_ehPremio(item)) {
+      final r = await ConfirmarTamanhoDialogo.perguntar(
+        context,
+        tamanho: tamanho,
+        nome: item.name,
+        mostrarLerCodigo: _codigoBarrasAtivo,
+      );
+      if (!mounted) return;
+      if (r == RespostaTamanho.voltar) return;
+      if (r == RespostaTamanho.lerCodigo) {
+        final certo = await _lerCodigoBarras(item);
+        if (!mounted || !certo) return;
+      }
+    }
+    setState(() {
+      item.purchaseStatus = 'bought';
+    });
+    _guardarProgresso();
+  }
+
+  /// 14/12/2026 (B5, desligado por defeito): escreve os números do código de
+  /// barras; o servidor guarda a leitura e diz se é de outro produto.
+  /// Devolve `false` quando o código é de outro produto (não marca).
+  Future<bool> _lerCodigoBarras(CartItem item) async {
+    final ctrl = TextEditingController();
+    final ean = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('Ler código de barras'.tr),
+        content: TextField(
+          key: const Key('ean_campo'),
+          controller: ctrl,
+          autofocus: true,
+          keyboardType: TextInputType.number,
+          maxLength: 14,
+          decoration: InputDecoration(
+            hintText: 'Os números por baixo das barras'.tr,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: Text('Não, voltar'.tr),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(ctx).pop(ctrl.text.trim()),
+            child: Text('Confirmar'.tr),
+          ),
+        ],
+      ),
+    );
+    ctrl.dispose();
+    if (!mounted || ean == null || ean.isEmpty) return true;
+    if (!CodigoBarrasService.eanValido(ean)) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('Esse código não é válido. Confirma os números.'.tr)));
+      return false;
+    }
+    final r = await CodigoBarrasService.registar(
+        orderId: widget.order.id, productId: item.productId, ean: ean);
+    if (!mounted) return false;
+    if (r.produtoErrado) {
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          key: const Key('ean_produto_errado'),
+          backgroundColor: const Color(0xFFFEF2F2),
+          title: Text('Este não é o produto do pedido'.tr,
+              style: const TextStyle(
+                  color: Color(0xFF991B1B), fontWeight: FontWeight.w900)),
+          content: Text('Esse código é de: {0}'.trArgs([r.outroProduto])),
+          actions: [
+            ElevatedButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: Text('Vou trocar'.tr),
+            ),
+          ],
+        ),
+      );
+      return false;
+    }
+    return true;
+  }
+
+  /// 14/12/2026 (B3): há algum produto com tamanho com número (não ao peso)?
+  /// Só nesse caso vale a pena o robô ler o talão antes de fechar.
+  bool get _temTamanhoParaConferir => _items.any((i) {
+        if (i.purchaseStatus != 'bought') return false;
+        if (_temPesoVariavel(i) || _isExtraItem(i) || _ehPremio(i)) {
+          return false;
+        }
+        final t = _tamanhoDe(i);
+        return t != null && RegExp(r'\d').hasMatch(t);
+      });
+
+  /// 14/12/2026 (B3): depois de subir a foto e antes de fechar o talão, o
+  /// robô compara o tamanho impresso com o do pedido. Devolve `true` para
+  /// seguir com o fecho, `false` quando o estafeta vai trocar.
+  Future<bool> _conferirTamanhoNoTalao(String storagePath) async {
+    if (!_temTamanhoParaConferir) return true;
+    if (_tamanhoRespondidoPara == storagePath) return true;
+    final alertas = await TalaoTamanhoService.antesDeFechar(
+        orderId: widget.order.id, photoPath: storagePath);
+    if (!mounted) return false;
+    if (alertas.isEmpty) {
+      // Repetir o fecho com a mesma foto (ligação lenta) não volta a esperar.
+      _tamanhoRespondidoPara = storagePath;
+      return true;
+    }
+    final fica = await AvisoTamanhoTalaoDialogo.perguntar(
+      context,
+      [for (final a in alertas) (a.item, a.pedido, a.talao)],
+    );
+    unawaited(TalaoTamanhoService.guardarEscolha(
+        orderId: widget.order.id, fica: fica, alertas: alertas));
+    if (!mounted) return false;
+    if (fica) {
+      _tamanhoRespondidoPara = storagePath;
+      return true;
+    }
+    // Vai trocar: a próxima confirmação pede a foto do talão novo.
+    setState(() {
+      _talaoPendente = null;
+      _talaoNoServidor = false;
+      _erroConfirmar = 'Troca o produto na caixa e tira foto do talão novo.'.tr;
+    });
+    return false;
   }
 
   /// Amplia a foto — o visualizador comum de ecrã inteiro (08/10/2026).
@@ -4679,10 +4892,12 @@ class _ShoppingListSheetContentState extends State<_ShoppingListSheetContent> {
                                       child: ClipRRect(
                                         borderRadius:
                                             BorderRadius.circular(8),
+                                        // 14/12/2026: 44 → 72 px, para
+                                        // comparar com a prateleira.
                                         child: Image.network(
                                           photoUrl,
-                                          width: 44,
-                                          height: 44,
+                                          width: 72,
+                                          height: 72,
                                           fit: BoxFit.cover,
                                           errorBuilder: (_, __, ___) =>
                                               const SizedBox.shrink(),
@@ -4708,6 +4923,9 @@ class _ShoppingListSheetContentState extends State<_ShoppingListSheetContent> {
                                       DriverLinhaCompraTexto(
                                         item: item,
                                         riscado: isUnavailable,
+                                        info: _infoItens?[item.productId],
+                                        ordemGrupos:
+                                            _ordemGrupos[item.productId],
                                       ),
                                       // Quantidade × preço unitário de balcão.
                                       if (item.quantity > 1 && !_ehPremio(item))
@@ -4855,12 +5073,9 @@ class _ShoppingListSheetContentState extends State<_ShoppingListSheetContent> {
                                       constraints:
                                           const BoxConstraints(minHeight: 40),
                                       child: ElevatedButton.icon(
-                                        onPressed: () {
-                                          setState(() {
-                                            item.purchaseStatus = 'bought';
-                                          });
-                                          _guardarProgresso();
-                                        },
+                                        // 14/12/2026: com tamanho pede
+                                        // "Pegaste o de 225 ml?" antes.
+                                        onPressed: () => _marcarComprado(item),
                                         icon: const Icon(Icons.check, size: 16),
                                         label: const Text('Comprado',
                                             style: TextStyle(fontSize: 13)),
@@ -5521,6 +5736,14 @@ class _ShoppingListSheetContentState extends State<_ShoppingListSheetContent> {
                               _fotoTalaoPath = storagePath;
                               _guardarProgresso();
                             }
+
+                            // 14/12/2026 (estafeta-nao-se-engana, B3): o
+                            // tamanho do talão contra o do pedido, ANTES de
+                            // fechar ("O talão mostra 500 ml e o pedido era
+                            // 225 ml"). Só lê e avisa; falhou = segue.
+                            final seguir =
+                                await _conferirTamanhoNoTalao(storagePath);
+                            if (!mounted || !seguir) return;
 
                             // 2026-09-13 — UMA SÓ função no servidor para TODO
                             // o não-parceiro (mercado, restaurante, loja,

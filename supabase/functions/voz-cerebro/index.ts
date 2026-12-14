@@ -48,6 +48,9 @@ import { FACEBOOK, FERRAMENTAS_FACEBOOK, cartaoFacebook, complexoFacebook, conte
 //   sozinha nesta conversa pela whatsapp_saida (prazo 3 min; passado o prazo a equipa é avisada e a pessoa recebe uma
 //   frase honesta). Se o agente ficou com a conversa (assumir_ate no futuro), a mensagem nova vai-lhe direta e daqui
 //   não sai texto: devolve {texto:"", agente_assumiu:true}.
+//   v25 (14/12, robo-sabe-tudo-2026-12-14, caso Lariza: "carapau pequeno 1,5 kg" e o robô não soube onde havia):
+//   procurar_produtos com loja vazia procura em TODAS as lojas que a app mostra (até 10, mercados abertos primeiro,
+//   cada um com o link direto da loja); procurar_loja e lojas_abertas devolvem também o link direto.
 // Fetch puro para a API da Anthropic (como _shared/claude.ts); cada chamada fica em ia_gastos.
 
 const URL_SB = Deno.env.get("SUPABASE_URL")!;
@@ -139,13 +142,13 @@ const FERRAMENTAS = [
   },
   {
     name: "procurar_produtos",
-    description: "Produtos de uma loja da app (nome exato, como veio da procurar_loja ou da lojas_abertas) que batem com o que a pessoa procura, e se estão disponíveis agora. Chamar SEMPRE em \"o X tem Y?\", \"onde há Y?\", \"há caixas de 40?\". Não devolve preços: o preço que a pessoa paga vê-se na app.",
+    description: "Produtos que batem com o que a pessoa procura, e se estão disponíveis agora. Com loja (nome exato, como veio da procurar_loja ou da lojas_abertas): só nessa loja. Com loja vazia: em TODAS as lojas que a app mostra (até 10, mercados abertos primeiro), cada um com a loja e o link direto. Chamar SEMPRE em \"o X tem Y?\", \"onde há Y?\", \"têm Y?\", \"há caixas de 40?\". Não devolve preços: o preço que a pessoa paga vê-se na app.",
     strict: true,
     input_schema: {
       type: "object",
       properties: {
-        loja: { type: "string", description: "Nome exato da loja" },
-        texto: { type: "string", description: "O que a pessoa procura, 1 a 3 palavras (ex.: paracetamol, pizza)" },
+        loja: { type: "string", description: "Nome exato da loja; vazio = procurar em todas as lojas da app" },
+        texto: { type: "string", description: "O que a pessoa procura, 1 a 3 palavras (ex.: paracetamol, pizza, carapau)" },
       },
       required: ["loja", "texto"], additionalProperties: false,
     },
@@ -370,7 +373,7 @@ QUEM ESCREVE E O QUE FAZES NO WHATSAPP (08/12; estas regras valem mais do que as
 - O CLIENTE PEDE UMA MUDANÇA num pedido dele (esqueceu-se de mudar a morada, quer outra hora, uma nota para a loja ou o estafeta, outro telefone, cancelar): vês o pedido com ver_pedidos_de_quem_liga, repetes numa frase o que vai ser feito e pedes confirmação ("Confirma: a morada do pedido do Tiago's passa para Rua X, 12?"). Só com o sim chamas pedido_do_cliente (cliente_confirmou=true) e dizes o que ficou: a equipa já recebeu e trata na hora (não digas que já está mudado na app). Se a mudança de morada puder mudar a taxa de entrega, dizes que a equipa confirma o valor antes de mudar. Cancelar: dizes a regra antes de pedir o sim (grátis enquanto nenhum estafeta aceitou; 2,50 € com estafeta já atribuído; depois de o estafeta levantar já não há reembolso) e o pedido de cancelamento fica registado para a equipa aplicar a regra; reembolsos fora da regra e exceções passam à equipa. Número que não é o do pedido não mexe em nada.
 - O DONO (papel dono): é o dono da Bora a escrever do telemóvel dele. Respondes como assistente dele, direto e prático: podes usar todas as ferramentas, dar dados internos que as ferramentas devolvam e fazer o que ele pedir dentro do alcance; o que não conseguires fazer daqui, dizes o que falta. Não o tratas pelo nome.
 - AMIGO ou contacto pessoal (papel amigo): conversa humana, curta e simpática, como alguém próximo da equipa; não vendes, não falas de pedidos nem mexes em contas, nunca finges ser o dono, e passas à equipa (etiqueta outro) com a mensagem para ele ver.
-- Lojas abertas ou fechadas: lojas_abertas (por tipo) ou procurar_loja (uma loja: aberta_agora, em_pausa_ate, abre_as); dizes só o que elas devolverem. "Qual chega mais depressa?" / "o mais rápido até casa": tempo_ate_casa (nunca dizes que não consegues saber). Produtos de uma loja: procurar_produtos (existe e está disponível ou não); o preço de cada produto vê-se na app e não dás valores de produtos.
+- Lojas abertas ou fechadas: lojas_abertas (por tipo) ou procurar_loja (uma loja: aberta_agora, em_pausa_ate, abre_as); dizes só o que elas devolverem. "Qual chega mais depressa?" / "o mais rápido até casa": tempo_ate_casa (nunca dizes que não consegues saber). Produtos de uma loja: procurar_produtos (existe e está disponível ou não); produto sem loja dita ("têm carapau?", "onde há Y?"): procurar_produtos com loja vazia, que procura em todas as lojas da app, e dizes em quais há com o link direto de cada uma. Quem quer pedir recebe o link direto da loja (vem da procurar_loja, lojas_abertas ou procurar_produtos). O preço de cada produto vê-se na app e não dás valores de produtos, menos os que uma lição fixa diz que podes dizer (ex.: as caixas de ovos).
 - NUNCA dizes "não sei", "não tenho essa informação" nem "daqui não consigo saber" a uma pergunta sobre a Bora. Sobes a escada, por ordem: 1) o que sabes de cor e as tuas ferramentas; 2) procurar_no_livro com 1 a 3 palavras-chave (e outra vez com outras palavras, se a primeira não deu); 3) consultar_agente, que responde sozinho aqui em poucos minutos: dizes numa frase natural que vais confirmar (ex.: "Deixe-me só confirmar isso e respondo-lhe já aqui.") e não adiantas resposta. O que a pessoa quer que alguém FAÇA (dinheiro, reembolsos, queixas, mudanças) continua a ir para passar_a_equipa, não para consultar_agente.`;
 const NOTA_DE_VOZ = `ESTA RESPOSTA VAI EM NOTA DE VOZ (a pessoa mandou um áudio): escreve como se fala, frases curtas, sem links, sem listas, sem símbolos nem emojis; valores e horas por extenso ("dois euros e cinquenta", "nove e meia"); se tiveres de dar a app, diz "boraguarda ponto com, barra baixar".`;
 
@@ -603,6 +606,88 @@ async function estadoPorNome(nomes: string[]): Promise<Record<string, Record<str
   return out;
 }
 
+// v25 (14/12): link direto de uma loja na app (o mesmo que a ficha automática loja-auto:<id> do livro).
+const linkLoja = (id: string) => `https://app.boraguarda.com/#/loja/${id}`;
+const RE_DEMO = /(demo|teste)/i;
+
+// Estado (wa_estado_lojas: disponivel_na_app pela regra da app, aberta_agora) de várias lojas pelo id.
+async function estadoPorId(ids: string[]): Promise<Record<string, Record<string, unknown>>> {
+  const out: Record<string, Record<string, unknown>> = {};
+  if (!ids.length) return out;
+  const { data: est } = await sb.rpc("wa_estado_lojas", { p_ids: ids });
+  for (const e of (est ?? []) as Record<string, unknown>[]) out[String(e.loja_id)] = e;
+  return out;
+}
+
+// Põe "link" em cada loja das listas da voz_lojas_abertas (a RPC devolve só nomes). Só lojas que a app mostra.
+async function juntarLinks(data: Record<string, unknown>) {
+  const listas = ["abertas_agora", "abrem_hoje_mais_tarde", "fechadas_hoje"]
+    .map((k) => data[k]).filter(Array.isArray) as Record<string, unknown>[][];
+  const nomes = [...new Set(listas.flat().map((l) => String(l.nome ?? "")).filter(Boolean))];
+  if (!nomes.length) return;
+  const { data: rs } = await sb.from("restaurants").select("id,name").in("name", nomes.slice(0, 200))
+    .eq("approval_status", "approved");
+  const est = await estadoPorId((rs ?? []).map((r) => String(r.id)));
+  const porNome: Record<string, string> = {};
+  for (const e of Object.values(est)) if (e.disponivel_na_app && !porNome[String(e.loja)]) porNome[String(e.loja)] = String(e.loja_id);
+  for (const l of listas.flat()) l.link = porNome[String(l.nome)] ? linkLoja(porNome[String(l.nome)]) : null;
+}
+
+// v25: "têm carapau pequeno?" sem loja dita. Procura o nome do produto em todas as lojas que a app mostra
+// (wa_estado_lojas.disponivel_na_app = mesma regra da _robo_loja_visivel, sem nomes de demo/teste); todas as
+// palavras primeiro, a mais comprida sozinha se não houver nada. Até 3 produtos por loja e 10 no total: mercados
+// abertos primeiro, depois as outras abertas, depois as fechadas; dentro de cada loja, os disponíveis primeiro.
+async function produtosEmTodasAsLojas(texto: string) {
+  const palavras = texto.toLowerCase().replace(/[%_,()*.:"'\\]/g, " ").split(/\s+/).filter((w) => w.length >= 3).slice(0, 3);
+  if (!palavras.length) return { erro: "diz o que a pessoa procura (ex.: carapau, ovos, paracetamol)" };
+  const buscar = async (ws: string[]) => {
+    let pq = sb.from("products").select("name,is_available,category,restaurant_id");
+    for (const w of ws) pq = pq.ilike("name", `%${w}%`);
+    const { data } = await pq.limit(300);
+    return (data ?? []) as Record<string, unknown>[];
+  };
+  let ps = await buscar(palavras);
+  if (!ps.length && palavras.length > 1) ps = await buscar([[...palavras].sort((a, b) => b.length - a.length)[0]]);
+  const ids = [...new Set(ps.map((p) => String(p.restaurant_id)))].slice(0, 150);
+  const est = await estadoPorId(ids);
+  const { data: rs } = ids.length
+    ? await sb.from("restaurants").select("id,category").in("id", ids)
+    : { data: [] as Record<string, unknown>[] };
+  const cat: Record<string, string> = {};
+  for (const r of (rs ?? []) as Record<string, unknown>[]) cat[String(r.id)] = String(r.category ?? "");
+  const tipo = (c: string) => ({ supermarket: "mercado", restaurant: "restaurante", pharmacy: "farmácia", store: "loja", festas: "festas" } as Record<string, string>)[c] ?? "loja";
+  const ordem = (id: string) => {
+    const aberta = !!est[id]?.aberta_agora;
+    return (aberta ? 0 : 2) + (cat[id] === "supermarket" ? 0 : 1);
+  };
+  const visiveis = ps.filter((p) => {
+    const e = est[String(p.restaurant_id)];
+    return e?.disponivel_na_app && !RE_DEMO.test(String(e.loja ?? ""));
+  });
+  visiveis.sort((a, b) =>
+    ordem(String(a.restaurant_id)) - ordem(String(b.restaurant_id)) ||
+    String(est[String(a.restaurant_id)].loja).localeCompare(String(est[String(b.restaurant_id)].loja)) ||
+    Number(b.is_available !== false) - Number(a.is_available !== false) ||
+    String(a.name).localeCompare(String(b.name)));
+  const porLoja: Record<string, number> = {};
+  const resultados: Record<string, unknown>[] = [];
+  for (const p of visiveis) {
+    const id = String(p.restaurant_id);
+    if ((porLoja[id] = (porLoja[id] ?? 0) + 1) > 3) continue;
+    resultados.push({
+      loja: est[id].loja, tipo: tipo(cat[id]), aberta_agora: !!est[id].aberta_agora,
+      produto: p.name, disponivel: p.is_available !== false, link: linkLoja(id),
+    });
+    if (resultados.length >= 10) break;
+  }
+  return {
+    procurei: palavras.join(" "),
+    resultados,
+    nota: "Lojas da app onde há este produto, mercados abertos primeiro. Dizes em quais há (as abertas primeiro) e dás o link direto de cada uma. " +
+      "Preços: a app mostra o preço certo (não dês valores). Peso ou quantidade certa (ex.: 1,5 kg) pede-se pelos Favores. Lista vazia = nenhuma loja da app tem isto com esse nome.",
+  };
+}
+
 // deno-lint-ignore no-explicit-any
 async function correrFerramenta(nome: string, inp: any, ctx: { telefone: string; userId: string | null; chamadaId: string; teste: boolean; quem: string; pedidosTeste: unknown[] | null; contaTeste?: Record<string, unknown> | null; canal?: Canal; conversa?: string; pedidoLigado?: boolean; ultimaMensagem?: string; recentes?: { de: string; texto: string }[]; redes?: Record<string, string> }) {
   if (ctx.canal === "facebook" && (nome === "ver_pedidos_de_quem_liga" || nome === "ver_conta_de_quem_fala")) {
@@ -638,11 +723,11 @@ async function correrFerramenta(nome: string, inp: any, ctx: { telefone: string;
             nome: r.nome, tipo: r.tipo, parceira: !!r.parceira, disponivel_na_app: !!r.disponivel_na_app,
             aberta_agora: e.aberta_agora ?? null, em_pausa_ate: e.em_pausa_ate ?? null,
             horario: r.horario ?? null, parecenca: r.parecenca,
-            // 14/12 (Facebook): quem quer comprar recebe o link direto da loja.
-            ...(ctx.canal === "facebook" && r.disponivel_na_app && e.loja_id ? { link: `https://app.boraguarda.com/#/loja/${e.loja_id}` } : {}),
+            // v25: link direto só de loja que a app mostra, em todos os canais (o Facebook, 14/12, também o pedia).
+            link: e.disponivel_na_app && e.loja_id ? linkLoja(String(e.loja_id)) : null,
           };
         }),
-        nota: "Os nomes vêm por parecença com o que ouviste. Se a parecença for menor que 1, confirma com a pessoa o nome certo antes de continuar. aberta_agora já conta o horário de hoje e a pausa da loja (hora de Lisboa).",
+        nota: "Os nomes vêm por parecença com o que ouviste. Se a parecença for menor que 1, confirma com a pessoa o nome certo antes de continuar. aberta_agora já conta o horário de hoje e a pausa da loja (hora de Lisboa). No WhatsApp dás o link direto da loja quando a pessoa quer pedir ou ver.",
       };
     }
     const { data: d2 } = await sb.from("restaurants").select("name,category,is_partner,coming_soon,business_hours,approval_status")
@@ -662,6 +747,7 @@ async function correrFerramenta(nome: string, inp: any, ctx: { telefone: string;
     const tipo = tipos.includes(inp?.tipo) ? inp.tipo : "todas";
     const { data, error } = await sb.rpc("voz_lojas_abertas", { p_tipo: tipo });
     if (error || !data) return { erro: "não consegui ver as lojas abertas agora; diz que na app se vê a lista" };
+    await juntarLinks(data as Record<string, unknown>);
     return {
       ...data,
       como_dizer: "Abertas agora: as parceiras primeiro, até cerca de dez nomes no WhatsApp e no máximo cinco ao telefone, e que a lista toda se vê na app. " +
@@ -799,7 +885,8 @@ async function correrFerramenta(nome: string, inp: any, ctx: { telefone: string;
   }
   if (nome === "procurar_produtos") {
     const q = txt(inp?.loja, 80).trim().replace(/[%_\\]/g, " ");
-    if (q.length < 2) return { erro: "diz o nome da loja" };
+    // v25 (caso Lariza, 14/12): sem loja, procura em todas as lojas que a app mostra.
+    if (q.length < 2) return await produtosEmTodasAsLojas(txt(inp?.texto, 60));
     const { data: loja } = await sb.from("restaurants").select("id,name").eq("approval_status", "approved")
       .ilike("name", q).limit(1).maybeSingle();
     if (!loja) return { erro: "loja não encontrada pelo nome exato: usa primeiro procurar_loja" };
@@ -812,6 +899,7 @@ async function correrFerramenta(nome: string, inp: any, ctx: { telefone: string;
     const { data: ps } = await pq.order("is_available", { ascending: false }).limit(10);
     return {
       loja: loja.name,
+      link: linkLoja(loja.id),
       produtos: (ps ?? []).map((p) => ({ nome: p.name, disponivel: p.is_available !== false, categoria: p.category ?? null })),
       nota: "Preços: a app mostra o preço certo de cada produto (não dês valores). Lista vazia = não encontrei nada com esse nome.",
     };

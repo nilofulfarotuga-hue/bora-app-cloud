@@ -722,6 +722,10 @@ const Map<String, String> kStringsEn = <String, String>{
       'The {0} is larger than 10 MB. Please take another photo.',
   'ASSIM O CLIENTE VÊ O CARTÃO':
       'THIS IS HOW CUSTOMERS SEE THE CARD',
+  'ATENÇÃO: nesta loja há outros tamanhos ({0}). Leva o de {1}.':
+      'WARNING: this store has other sizes ({0}). Take the {1} one.',
+  'ATENÇÃO: nesta loja há outros tamanhos ({0}). Leva o {1}.':
+      'WARNING: this store has other sizes ({0}). Take the {1} one.',
   'Aberta':
       'Open',
   'Aberto':
@@ -3896,6 +3900,10 @@ const Map<String, String> kStringsEn = <String, String>{
       'That code doesn\'t exist. Check it with the person who sent it.',
   'Esse código não existe. Confere-o com quem to enviou. Tentativas que te restam: {0}.':
       'That code doesn\'t exist. Check it with the person who sent it. Attempts left: {0}.',
+  'Esse código não é válido. Confirma os números.':
+      'That code is not valid. Check the numbers.',
+  'Esse código é de: {0}':
+      'That code belongs to: {0}',
   'Esse código é o teu: não dá para te convidares a ti.':
       'That code is yours: you can\'t invite yourself.',
   'Esse destino fica demasiado longe.':
@@ -4148,6 +4156,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'This month',
   'Este mês já não há mais prémios de {0} dias. Fica disponível a {1}.':
       'There are no more {0}-day prizes this month. It becomes available on {1}.',
+  'Este não é o produto do pedido':
+      'This is not the product in the order',
   'Este ofício ainda não foi aprovado pela equipa Bora.':
       'This trade has not been approved by the Bora team yet.',
   'Este ofício não existe ou já não está disponível.':
@@ -4648,6 +4658,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Go Online on Home to receive offers.',
   'Fica a volta garantida. Quando acabares, carregas em "Chamar a volta".':
       'Your return is guaranteed. When you\'re done, tap "Call the return".',
+  'Fica assim':
+      'Keep it',
   'Fica atento ao telemóvel: se o preço na loja for diferente, o estafeta vai pedir a tua aprovação e tens 3 minutos para responder.':
       'Keep an eye on your phone: if the price at the shop is different, the courier will ask for your approval and you will have 3 minutes to answer.',
   'Fica guardada no separador Reservas, em baixo.':
@@ -5480,6 +5492,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'We read the code you copied on the invite page. If it isn\'t yours, delete it.',
   'Lemos {0} produtos. Confirma a lista e toca em "Comparar preços".':
       'We read {0} products. Check the list and tap "Compare prices".',
+  'Ler código de barras':
+      'Scan barcode',
   'Leva os produtos (estão incluídos).':
       'Bring the products (they\'re included).',
   'Leva ~{0} € em dinheiro para a compra. O estafeta confirma o valor exato no talão.':
@@ -7040,6 +7054,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Ordering illegal items or weapons is not allowed.\nPrescription medicine? Attach a photo of the prescription — the courier doesn\'t need to stop at your place.',
   'Não, só um recado':
       'No, just an errand',
+  'Não, voltar':
+      'No, go back',
   'Número':
       'Number',
   'Número ({0} a {1})':
@@ -7542,6 +7558,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Your delivery code',
   'O seu telemóvel':
       'Your mobile number',
+  'O talão mostra {0} e o pedido era {1}. Volta à caixa e troca antes de sair.':
+      'The receipt shows {0} and the order was {1}. Go back to the till and swap it before you leave.',
   'O telemóvel de quem recebe não é válido, por isso o presente não ficou guardado.':
       'The recipient\'s mobile number isn\'t valid, so the gift wasn\'t saved.',
   'O telemóvel não deixou o Bora usar a câmara. Abre as Definições do telemóvel, vai a Apps, Bora, Permissões, e ativa a Câmara (e as Fotos). Depois tenta outra vez.':
@@ -7816,6 +7834,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'My jobs',
   'Os números da tua loja':
       'Your store\'s numbers',
+  'Os números por baixo das barras':
+      'The numbers under the bars',
   'Os pagamentos desta loja abrem em breve.':
       'Payments for this store open soon.',
   'Os pagamentos no cartão estão desativados de momento.':
@@ -8530,6 +8550,10 @@ const Map<String, String> kStringsEn = <String, String>{
       'You asked for {0} bags.',
   'Pediste {0} vezes':
       'Ordered {0} times',
+  'Pegaste o de {0}?':
+      'Did you take the {0} one?',
+  'Pegaste o {0}?':
+      'Did you take the {0} one?',
   'Pela tabela a diferença seria {0}; cada mudança para mais longe tem o mínimo de {1}.':
       'By the fare table the difference would be {0}; each change to somewhere farther has a minimum of {1}.',
   'Pellets: máximo {0} sacos por Favor.':
@@ -9962,6 +9986,10 @@ const Map<String, String> kStringsEn = <String, String>{
       'Yes, there is a purchase',
   'Sim, novo pedido':
       'Yes, new order',
+  'Sim, é o de {0}':
+      'Yes, it\'s the {0} one',
+  'Sim, é o {0}':
+      'Yes, it\'s the {0} one',
   'Sistema em configuração. Contacta WhatsApp/Email.':
       'System being set up. Get in touch on WhatsApp/Email.',
   'Slots disponíveis ({0})':
@@ -10160,6 +10188,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Home size',
   'Tamanho da letra':
       'Text size',
+  'Tamanho errado no talão':
+      'Wrong size on the receipt',
   'Tamanho inválido no link: {0}.':
       'Invalid size in the link: {0}.',
   'Tarefas':
@@ -10578,6 +10608,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Sort out',
   'Tratar do favor':
       'Handle the errand',
+  'Troca o produto na caixa e tira foto do talão novo.':
+      'Swap the product at the till and take a photo of the new receipt.',
   'Trocar':
       'Switch',
   'Trocar cartão':
@@ -10940,6 +10972,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Alarm volume',
   'Vou esperar no carro':
       'I will wait in the car',
+  'Vou trocar':
+      'I\'ll swap it',
   'Válida por 12 horas após a compra — depois disso perdes a volta.':
       'Valid for 12 hours after purchase — after that you lose the return trip.',
   'Válido Segunda a Sexta. Aos fins de semana (sábado e domingo) as corridas não são cobertas pelo plano — paga-se a tarifa normal.':

@@ -54,27 +54,82 @@ List<CartItem> copyOrderItemsForDriverSheet(List<CartItem> items) {
 /// grátis (`selected_options` — "Sem cebola", "Sem molho") E os extras pagos
 /// (`selected_options_priced` — "Chicken McNuggets 4 (+€2.30)"), juntos.
 ///
-/// Não usa [CartItem.displayOptions]: esse getter devolve SÓ a lista com
-/// preço quando ela existe (é o que o histórico do cliente e o painel do
-/// parceiro querem) — mas se o servidor gravar em `selected_options_priced`
-/// apenas os grupos pagos, as escolhas grátis desapareciam do ecrã do
-/// estafeta. Regra da junção: um grupo que está nas duas listas entra UMA
-/// vez, na versão com preço (a do servidor, que diz o que foi cobrado); os
-/// grupos que só existem nas escolhas locais entram a seguir, pela ordem do
-/// checkout. A porção ao peso ([WeightPortions.kGroupName]) sai porque já vai
-/// no nome ([WeightPortions.displayName]).
-List<SelectedOption> optionsForDriver(CartItem item) {
+/// Não usa [CartItem.displayOptions] sozinho: esse getter devolve SÓ a lista
+/// com preço quando ela existe — se o servidor gravar em
+/// `selected_options_priced` apenas os grupos pagos, as escolhas grátis
+/// desapareciam do ecrã do estafeta. Regra da junção: um grupo que está nas
+/// duas listas entra UMA vez, na versão com preço (a do servidor, que diz o
+/// que foi cobrado). A porção ao peso ([WeightPortions.kGroupName]) sai porque
+/// já vai no nome ([WeightPortions.displayName]).
+///
+/// ORDEM (missão estafeta-nao-se-engana, 14/12/2026 — KFC: "a sequência vem
+/// ao contrário da máquina"): antes saíam primeiro os grupos pagos e depois os
+/// grátis, baralhado. Agora segue a ordem do quiosque:
+///   1. o grupo do tamanho (nome com "Tamanho") vai sempre em primeiro;
+///   2. com [ordemGrupos] (`product_option_groups.sort_order` deste produto,
+///      nome do grupo → ordem) segue o catálogo; os grupos que não estão no
+///      catálogo vão para o fim;
+///   3. sem catálogo (ou para desempatar) fica a ordem do checkout
+///      (`selected_options`, que o ecrã do produto grava pela ordem dos
+///      grupos), e os grupos que só existem na lista com preço a seguir.
+List<SelectedOption> optionsForDriver(
+  CartItem item, {
+  Map<String, int>? ordemGrupos,
+}) {
   // 13/12/2026 (camisola): a versão com preço do servidor não traz o nome/
   // número escrito; [CartItem.displayOptions] junta-o pelo nome do grupo.
   final priced = item.selectedOptionsPriced.isEmpty
       ? const <SelectedOption>[]
       : item.displayOptions;
-  final pricedGroups = priced.map((o) => o.group).toSet();
-  return [
-    ...priced,
-    ...item.selectedOptions.where((o) => !pricedGroups.contains(o.group)),
-  ].where((o) => o.group != WeightPortions.kGroupName).toList();
+  final pricedPorGrupo = <String, SelectedOption>{
+    for (final o in priced) o.group: o,
+  };
+  // Ordem do checkout: as escolhas locais primeiro, depois os só-pagos.
+  final juntos = <SelectedOption>[];
+  final vistos = <String>{};
+  for (final o in item.selectedOptions) {
+    if (!vistos.add(o.group)) continue;
+    juntos.add(pricedPorGrupo[o.group] ?? o);
+  }
+  for (final o in priced) {
+    if (vistos.add(o.group)) juntos.add(o);
+  }
+  final semPeso = juntos
+      .where((o) => o.group != WeightPortions.kGroupName)
+      .toList();
+  final posCheckout = <String, int>{
+    for (var i = 0; i < semPeso.length; i++) semPeso[i].group: i,
+  };
+  int chave(SelectedOption o) {
+    if (ehGrupoTamanho(o.group)) return -1;
+    final cat = ordemGrupos?[o.group];
+    if (ordemGrupos != null && ordemGrupos.isNotEmpty) {
+      return cat ?? (1 << 20);
+    }
+    return 0;
+  }
+
+  semPeso.sort((a, b) {
+    final c = chave(a).compareTo(chave(b));
+    if (c != 0) return c;
+    return posCheckout[a.group]!.compareTo(posCheckout[b.group]!);
+  });
+  return semPeso;
 }
+
+/// O grupo do tamanho do menu ("Tamanho", "Selecione o Tamanho").
+bool ehGrupoTamanho(String grupo) => grupo.toLowerCase().contains('tamanho');
+
+/// "Sem pickles", "Sem cebola" — remoções, a vermelho.
+bool ehRemocao(String escolha) =>
+    RegExp(r'^\s*sem\b', caseSensitive: false).hasMatch(escolha);
+
+/// "Não", "Não, obrigado" — o estafeta tem de carregar em "não" nesse ecrã do
+/// quiosque: aparece em cinzento pequeno.
+bool ehRespostaNao(String escolha) => RegExp(
+      r'^\s*n[aã]o(\s*,?\s*obrigad[oa])?\s*[.!]?\s*$',
+      caseSensitive: false,
+    ).hasMatch(escolha);
 
 /// 14/11/2026 (B.6b): na lista do estafeta a opção diz só o que é ("Média
 /// (18 peças)"); o preço já está somado no preço de balcão da linha, à
@@ -82,37 +137,73 @@ List<SelectedOption> optionsForDriver(CartItem item) {
 String semPrecoDaOpcao(String item) =>
     item.replaceFirst(RegExp(r' \(\+[^()]*\)$'), '');
 
-/// Linhas com as escolhas do cliente por baixo do nome do produto: tamanho,
-/// bebida, acompanhamento, complementos, molhos e remoções — as grátis e as
-/// pagas, cada grupo uma só vez (ver [optionsForDriver]). Produtos sem
-/// opções (pedidos antigos) não mostram nada.
+/// Linhas com as escolhas do cliente por baixo do nome do produto, pela ordem
+/// do quiosque (ver [optionsForDriver]): com 2 ou mais grupos cada um é um
+/// passo numerado ("1. Selecione o Tamanho: Médio", "2. Acompanhamento: …").
+/// O tamanho vai a negrito, as remoções ("Sem …") a vermelho e as respostas
+/// "Não"/"Não, obrigado" em cinzento pequeno. Produtos sem opções (pedidos
+/// antigos) não mostram nada.
 class DriverItemOptions extends StatelessWidget {
-  const DriverItemOptions({super.key, required this.item});
+  const DriverItemOptions({super.key, required this.item, this.ordemGrupos});
 
   final CartItem item;
 
+  /// `product_option_groups.sort_order` deste produto (nome → ordem).
+  final Map<String, int>? ordemGrupos;
+
+  static const Color _vermelho = Color(0xFFB91C1C);
+
   @override
   Widget build(BuildContext context) {
-    final options = optionsForDriver(item);
+    final options = optionsForDriver(item, ordemGrupos: ordemGrupos);
     if (options.isEmpty) return const SizedBox.shrink();
+    final numerar = options.length > 1;
+    final base = TextStyle(
+      fontSize: 13,
+      height: 1.35,
+      color: Colors.grey.shade800,
+    );
     // 04/12/2026 (compra-estafeta-legivel): uma opção por linha, com o nome do
-    // grupo, sempre por inteiro (sem maxLines nem "…") e em letra que se lê ao
-    // balcão (13, cinzento escuro). Continua UM só Text: os testes de regressão
-    // contam cada grupo uma vez dentro dele.
+    // grupo, sempre por inteiro (sem maxLines nem "…"). Continua UM só Text
+    // (agora Text.rich, para as cores): os testes de regressão contam cada
+    // grupo uma vez dentro dele.
+    final spans = <InlineSpan>[];
+    for (var i = 0; i < options.length; i++) {
+      final o = options[i];
+      if (i > 0) spans.add(const TextSpan(text: '\n'));
+      final tamanho = ehGrupoTamanho(o.group);
+      spans.add(TextSpan(
+        text: '${numerar ? '${i + 1}. ' : ''}${o.group}: ',
+        style: TextStyle(
+          fontWeight: tamanho ? FontWeight.w800 : FontWeight.w600,
+          color: Colors.grey.shade900,
+        ),
+      ));
+      for (var j = 0; j < o.items.length; j++) {
+        final escolha = semPrecoDaOpcao(o.items[j]);
+        if (j > 0) spans.add(const TextSpan(text: ', '));
+        TextStyle? estilo;
+        if (ehRemocao(escolha)) {
+          estilo = const TextStyle(
+              color: _vermelho, fontWeight: FontWeight.w700);
+        } else if (ehRespostaNao(escolha)) {
+          estilo = TextStyle(fontSize: 12, color: Colors.grey.shade500);
+        } else if (tamanho) {
+          estilo = const TextStyle(
+              fontWeight: FontWeight.w800, color: Colors.black);
+        }
+        spans.add(TextSpan(text: escolha, style: estilo));
+      }
+      if ((o.texto ?? '').isNotEmpty) {
+        spans.add(TextSpan(text: ' «${o.texto}»'));
+      }
+    }
     return Padding(
       padding: const EdgeInsets.only(top: 3),
-      child: Text(
-        options
-            .map((o) =>
-                '${o.group}: ${o.items.map(semPrecoDaOpcao).join(', ')}'
-                '${(o.texto ?? '').isEmpty ? '' : ' «${o.texto}»'}')
-            .join('\n'),
+      child: Text.rich(
+        TextSpan(children: spans),
         softWrap: true,
-        style: TextStyle(
-          fontSize: 13,
-          height: 1.35,
-          color: Colors.grey.shade800,
-        ),
+        style: base,
       ),
     );
   }

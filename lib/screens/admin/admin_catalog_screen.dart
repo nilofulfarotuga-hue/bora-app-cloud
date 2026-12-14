@@ -7,6 +7,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../config/app_colors.dart';
 import '../../config/app_spacing.dart';
 import '../../services/loja_colunas.dart';
+import '../../services/tamanho_produto.dart';
+import '../../widgets/admin/admin_tamanho_produto_dialog.dart';
 import '../../widgets/bora/bora_screen_app_bar.dart';
 import 'admin_product_prices_dialog.dart';
 import 'admin_product_variable_weight_dialog.dart';
@@ -546,7 +548,10 @@ class _AdminCatalogProductsScreenState extends State<_AdminCatalogProductsScreen
                                 decoration: available ? null : TextDecoration.lineThrough)),
                         subtitle: Text(
                             '${_priceLabel(p)} · ${p['taxonomy_section'] ?? p['category_root'] ?? p['category'] ?? "—"}'
-                            '${p['variable_weight'] == true ? ' · Peso variável' : ''}'),
+                            '${p['variable_weight'] == true ? ' · Peso variável' : ''}'
+                            // 14/12/2026 (estafeta-nao-se-engana, B4): o tamanho
+                            // que o estafeta vê em grande na lista de compras.
+                            '${tamanhoDoNome(p['name']?.toString()) == null ? '' : ' · Tamanho: ${tamanhoDoNome(p['name']?.toString())}'}'),
                         trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                           IconButton(
                             icon: Icon(available ? Icons.toggle_on : Icons.toggle_off,
@@ -581,6 +586,12 @@ class _AdminCatalogProductsScreenState extends State<_AdminCatalogProductsScreen
                                     ? AppColors.primary
                                     : AppColors.textSubtle),
                             onPressed: () => _editVariableWeight(p),
+                          ),
+                          IconButton(
+                            tooltip: 'Tamanho detectado (e outros tamanhos na loja)',
+                            visualDensity: VisualDensity.compact,
+                            icon: const Icon(Icons.straighten),
+                            onPressed: () => AdminTamanhoProdutoDialog.abrir(context, p),
                           ),
                           IconButton(
                             tooltip: 'Resetar foto',

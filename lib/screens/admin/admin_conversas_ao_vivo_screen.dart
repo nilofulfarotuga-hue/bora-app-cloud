@@ -22,8 +22,10 @@ import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 
 import '../../config/app_colors.dart';
 import '../../services/admin_conversas_service.dart';
+import '../../services/admin_redes_bora_service.dart';
 import '../../utils/hora_lisboa.dart';
 import '../../widgets/bora/bora_screen_app_bar.dart';
+import 'admin_redes_bora_painel.dart';
 import 'admin_suporte_conversas_screen.dart' show rotaConversaSuporte;
 
 /// Rota da lista (menu e avisos).
@@ -157,10 +159,14 @@ class AdminConversasAoVivoScreen extends StatefulWidget {
   const AdminConversasAoVivoScreen({
     super.key,
     this.servico = const AdminConversasService(),
+    this.redes = const AdminRedesBoraService(),
     this.aoVivo = true,
   });
 
   final AdminConversasService servico;
+
+  /// O separador "Facebook e Instagram" (robô da página, missão robo-facebook-2026-12-14).
+  final AdminRedesBoraService redes;
 
   /// Tempo real + relógio de 10 s (os testes desligam).
   final bool aoVivo;
@@ -177,6 +183,7 @@ class _AdminConversasAoVivoScreenState
     (kOrigemSuporteApp, 'Suporte da app'),
     (kOrigemAmigo, 'Amigo Bora'),
     (kOrigemWhatsappLoja, 'Lojas no WhatsApp'),
+    (kOrigemRedesBora, 'Facebook e Instagram'),
   ];
 
   List<ConversaAoVivo> _linhas = const [];
@@ -223,6 +230,8 @@ class _AdminConversasAoVivoScreenState
   /// Só a resposta do pedido mais recente conta (filtros trocados a meio,
   /// relógio e tempo real ao mesmo tempo).
   Future<void> _carregar() async {
+    // O separador do Facebook tem a lista dele (PainelRedesBora).
+    if (_origem == kOrigemRedesBora) return;
     final pedido = ++_pedido;
     try {
       final linhas = await widget.servico
@@ -309,20 +318,27 @@ class _AdminConversasAoVivoScreenState
               ],
             ),
           ),
-          SwitchListTile(
-            key: const ValueKey('filtro_so_espera'),
-            dense: true,
-            title: const Text('Só à espera da equipa'),
-            subtitle: Text(_soEspera
-                ? 'Mensagens não lidas ou cliente que pediu uma pessoa'
-                : '${_linhas.length} conversas · $aEsperar à espera da equipa'),
-            value: _soEspera,
-            onChanged: (v) => _mudarFiltro(origem: _origem, soEspera: v),
-          ),
-          if (_erro != null && _linhas.isNotEmpty)
-            _FaixaErro(texto: _erro!, onTentar: _carregar),
-          const Divider(height: 1),
-          Expanded(child: _corpo()),
+          if (_origem == kOrigemRedesBora)
+            Expanded(
+              child:
+                  PainelRedesBora(servico: widget.redes, aoVivo: widget.aoVivo),
+            )
+          else ...[
+            SwitchListTile(
+              key: const ValueKey('filtro_so_espera'),
+              dense: true,
+              title: const Text('Só à espera da equipa'),
+              subtitle: Text(_soEspera
+                  ? 'Mensagens não lidas ou cliente que pediu uma pessoa'
+                  : '${_linhas.length} conversas · $aEsperar à espera da equipa'),
+              value: _soEspera,
+              onChanged: (v) => _mudarFiltro(origem: _origem, soEspera: v),
+            ),
+            if (_erro != null && _linhas.isNotEmpty)
+              _FaixaErro(texto: _erro!, onTentar: _carregar),
+            const Divider(height: 1),
+            Expanded(child: _corpo()),
+          ],
         ],
       ),
     );

@@ -1221,11 +1221,11 @@ List<AdminMenuSection> adminMenuSections() => [
     AdminMenuItem(
       id: 'clientes_conversas_ao_vivo',
       title: 'Conversas ao vivo (robôs)',
-      subtitle: 'Ver ao vivo, numa lista só, as conversas do suporte, do Amigo Bora e das lojas no WhatsApp; assumir, responder e devolver ao robô',
+      subtitle: 'Ver ao vivo, numa lista só, as conversas do suporte, do Amigo Bora, das lojas no WhatsApp e do Facebook e Instagram da página; assumir, responder e devolver ao robô; ligar/desligar o robô do Facebook',
       icon: Icons.forum,
       color: Colors.green,
       builder: () => const AdminConversasAoVivoScreen(),
-      keywords: const ['conversas', 'ao vivo', 'robôs', 'robo', 'amigo', 'whatsapp', 'lojas', 'suporte', 'assumir', 'responder', 'equipa', 'não lidas'],
+      keywords: const ['conversas', 'ao vivo', 'robôs', 'robo', 'amigo', 'whatsapp', 'lojas', 'suporte', 'assumir', 'responder', 'equipa', 'não lidas', 'facebook', 'instagram', 'messenger', 'comentários', 'grupos'],
     ),
     // 25/11/2026 (atendente-voz-2026-11-25): quem liga para a Bora é atendido por um assistente virtual.
     AdminMenuItem(

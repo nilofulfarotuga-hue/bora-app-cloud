@@ -372,8 +372,11 @@ void main() {
     test('as ferramentas do pedido só entram ao telefone e com o interruptor ligado', () {
       expect(voz, contains('const pedidoLigado = !wa && await pedidoPorTelefoneLigado();'));
       // 08/12/2026 (whatsapp-bora-sabe-tudo): o WhatsApp tem a sua própria lista, sem as ferramentas do pedido.
-      expect(voz, contains('const tools = pedidoLigado ? [...FERRAMENTAS, ...FERRAMENTAS_PEDIDO]\n'
+      // 14/12/2026 (robo-facebook-2026-12-14): o Facebook tem a sua lista, à frente de tudo, também sem as do pedido.
+      expect(voz, contains('const tools = fb ? [...FERRAMENTAS.filter((f) => !FORA_DO_FACEBOOK.has(f.name)), ...FERRAMENTAS_FACEBOOK]\n'
+          '    : pedidoLigado ? [...FERRAMENTAS, ...FERRAMENTAS_PEDIDO]\n'
           '    : wa ? [...FERRAMENTAS.filter((f) => f.name !== "terminar_chamada"), ...FERRAMENTAS_WHATSAPP] : FERRAMENTAS;'));
+      expect(voz, contains('contexto = fb ? contextoFacebook('));
       expect('FERRAMENTAS_PEDIDO]'.allMatches(voz).length, 1);
       expect(voz, contains('.eq("key", "feature_pedido_telefone")'));
       expect(voz, contains('pedidoLigado ? PEDIDO_POR_TELEFONE : ""'));

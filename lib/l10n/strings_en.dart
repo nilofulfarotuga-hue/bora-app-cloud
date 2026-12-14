@@ -5974,6 +5974,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Show this code to the courier on delivery',
   'Mostrar estafeta no mapa e calcular rotas em tempo real.':
       'Show the courier on the map and calculate routes in real time.',
+  'Mostrar ou esconder os detalhes do pagamento':
+      'Show or hide the payment details',
   'Mostrar palavra-passe':
       'Show password',
   'Mostrar sobre outras apps':

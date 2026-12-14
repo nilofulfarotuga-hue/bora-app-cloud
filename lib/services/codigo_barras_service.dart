@@ -19,6 +19,7 @@ import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'definicoes_cache.dart';
+import 'interruptores_app.dart';
 
 /// Resultado de uma leitura.
 @immutable
@@ -36,7 +37,7 @@ class LeituraEan {
 class CodigoBarrasService {
   CodigoBarrasService._();
 
-  static const String chaveInterruptor = 'estafeta_codigo_barras_ativo';
+  static const String chaveInterruptor = InterruptoresApp.codigoBarrasEstafeta;
 
   /// EAN-8, UPC-A (12), EAN-13 ou GTIN-14, só algarismos, com o dígito de
   /// controlo certo.

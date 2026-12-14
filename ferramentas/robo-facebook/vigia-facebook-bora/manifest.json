@@ -1,0 +1,28 @@
+{
+  "manifest_version": 3,
+  "name": "Vigia Facebook Bora",
+  "version": "1.0",
+  "description": "Robô da página Bora App Guarda (14/12/2026): lê a caixa de entrada do Business Suite num separador só dele e responde pelo cérebro da Bora (127.0.0.1:8793). Nunca abre o WhatsApp.",
+  "content_scripts": [
+    {
+      "matches": [
+        "https://business.facebook.com/latest/inbox/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "host_permissions": [
+    "http://127.0.0.1:8793/*",
+    "https://business.facebook.com/*"
+  ],
+  "permissions": [
+    "alarms",
+    "tabs"
+  ]
+}

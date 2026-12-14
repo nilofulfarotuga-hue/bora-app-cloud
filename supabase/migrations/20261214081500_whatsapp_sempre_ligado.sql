@@ -34,8 +34,8 @@ $function$;
 comment on function public.whatsapp_saida_porta_viva() is
   'whatsapp-sempre-ligado 14/12/2026: com a VPS por emparelhar, o que nasce para vps-baileys vai para a porta do PC (nunca porta-muda).';
 
-drop trigger if exists trg_whatsapp_saida_porta_viva on public.whatsapp_saida;
-create trigger trg_whatsapp_saida_porta_viva
+-- Aplicada em producao pela Claude.ai a 14/12/2026 08:16 (MCP), com "create or replace trigger": o repo fica igual.
+create or replace trigger trg_whatsapp_saida_porta_viva
   before insert on public.whatsapp_saida
   for each row execute function public.whatsapp_saida_porta_viva();
 

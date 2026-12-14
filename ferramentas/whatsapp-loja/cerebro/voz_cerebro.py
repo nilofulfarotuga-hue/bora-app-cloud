@@ -17,7 +17,7 @@ import time
 import urllib.error
 import urllib.request
 
-from . import supa
+from . import propaganda, supa
 
 TIMEOUT_S = 90
 MAX_MENSAGENS = 16
@@ -92,16 +92,97 @@ def historico(numero, horas=48):
     return juntas
 
 
-def responder(numero, msg, nome_guardado=None, teste=False, registar=None):
+MAX_ECRA = 20
+_MARCA_TIPO = {"audio": "[nota de voz]", "imagem": "[imagem]", "video": "[vídeo]", "documento": "[documento]",
+               "chamada_perdida": "[chamada perdida]"}
+
+
+def conversa_do_ecra(contexto, msg_ids=None):
+    """14/12 (F): as ultimas mensagens VISIVEIS da conversa no WhatsApp (as duas direcoes, tambem o que o Danilo ou
+    outra sessao mandaram a mao -- a 12/12 mandou-se um video de oferta a A3 e o robo, sem isso, perguntou "com quem
+    estou a falar"). Devolve [[papel, texto]] a comecar num user; o que a Bora mandou ANTES da primeira mensagem da
+    pessoa entra como nota no inicio, em vez de se perder. As mensagens desta vez (msg_ids) ficam de fora: vao em `msg`."""
+    ids = set(msg_ids or [])
+    linhas = []
+    for m in (contexto or [])[-MAX_ECRA:]:
+        if not isinstance(m, dict) or (m.get("id") and m.get("id") in ids):
+            continue
+        t = (m.get("texto") or "").strip()
+        marca = _MARCA_TIPO.get(m.get("tipo") or "")
+        if marca:
+            t = (marca + " " + t).strip()
+        if not t:
+            continue
+        papel = "assistant" if m.get("dir") in ("saida", "saida-danilo") else "user"
+        linhas.append([papel, t[:1500]])
+    juntas = []
+    for papel, t in linhas:
+        if juntas and juntas[-1][0] == papel:
+            juntas[-1][1] += "\n" + t
+        else:
+            juntas.append([papel, t])
+    antes = []
+    while juntas and juntas[0][0] == "assistant":
+        antes.append(juntas.pop(0)[1])
+    if antes:
+        nota = "[antes disto, a Bora tinha mandado a esta pessoa: " + " / ".join(antes)[:1500] + "]"
+        if juntas:
+            juntas[0][1] = nota + "\n" + juntas[0][1]
+        else:
+            juntas.append(["user", nota])
+    return juntas
+
+
+RE_QUEM_E = re.compile(r"[^.!?\n]*(com quem (estou|estamos) a falar|quem (é|fala|está a falar)\s*\?|de que loja (é|fala|está))[^.!?\n]*[.!?]?", re.I)
+
+
+def conhecida(ficha, conversa):
+    """Ja sabemos quem e: a ficha tem nome provado, notas ou papel, ou ja ha mensagens nossas na conversa."""
+    f = ficha or {}
+    if (f.get("nome") and f.get("nome_fonte") in ("disse", "supabase", "danilo", "contacto_guardado")) or f.get("notas"):
+        return True
+    if f.get("papel") not in (None, "", "desconhecido"):
+        return True
+    return any(p == "assistant" or str(t).startswith("[antes disto") for p, t in conversa or [])
+
+
+def nota_da_ficha(ficha):
+    """Uma linha interna com o que a ficha sabe (nome provado, papel, notas). Vazia se nao sabe nada."""
+    f = ficha or {}
+    partes = []
+    if f.get("nome") and f.get("nome_fonte") in ("disse", "supabase", "danilo", "contacto_guardado"):
+        partes.append("nome: " + str(f["nome"])[:60])
+    if f.get("papel") not in (None, "", "desconhecido"):
+        partes.append("papel: " + str(f["papel"]))
+    if f.get("notas"):
+        partes.append("notas: " + re.sub(r"\s+", " ", str(f["notas"]))[:500])
+    return ("[dados internos da ficha, nao sao da pessoa: " + "; ".join(partes) + "]") if partes else ""
+
+
+def sem_pergunta_quem(texto):
+    """Tira a pergunta "com quem estou a falar / de que loja e" de uma resposta a quem ja conhecemos."""
+    t = RE_QUEM_E.sub("", texto or "").strip()
+    return re.sub(r"\s{2,}", " ", t).strip()
+
+
+def responder(numero, msg, nome_guardado=None, teste=False, registar=None, contexto=None, ficha=None, msg_ids=None,
+              imagens=None):
     """Devolve a decisao no formato do agente: {acao, textos, modelo, ferramentas, caminho, segundos, escalado}.
     None se a Edge nao respondeu (quem chama decide o que dizer)."""
     registar = registar or (lambda o: None)
     t0 = time.time()
-    conversa = historico(numero)
+    ecra = conversa_do_ecra(contexto, msg_ids)
+    conversa = ecra or historico(numero)
+    ja_conhecida = conhecida(ficha, conversa)
+    extra = nota_da_ficha(ficha)
+    if ja_conhecida:
+        extra = (extra + "\n" if extra else "") + ("[ja conhecemos esta pessoa (ficha ou conversa acima): responde ao assunto e "
+                                                   "nao perguntes com quem estas a falar nem de que loja e]")
+    novo = (msg + ("\n" + extra if extra else "")).strip()
     if conversa and conversa[-1][0] == "user":
-        conversa[-1][1] += "\n" + msg
+        conversa[-1][1] += "\n" + novo
     else:
-        conversa.append(["user", msg])
+        conversa.append(["user", novo])
     conversa = conversa[-MAX_MENSAGENS:]
     while conversa and conversa[0][0] != "user":
         conversa.pop(0)
@@ -122,6 +203,16 @@ def responder(numero, msg, nome_guardado=None, teste=False, registar=None):
             dados["quem"] = quem
     except Exception as e:  # noqa: BLE001 -- sem isto a Edge identifica sozinha
         registar({"evento": "wa-quem-fala-erro", "numero": numero, "erro": str(e)[:160]})
+        quem = {}
+    # 14/12 (G): venda/publicidade de alguem de fora da Bora -> uma frase educada e uma linha ao Danilo (ate 3 fotos)
+    papel = (quem or {}).get("papel") or ((ficha or {}).get("papel") if ficha else None)
+    if propaganda.e_propaganda(msg, len(imagens or []), papel, ficha):
+        propaganda.avisar_danilo(supa, numero, ficha, msg, imagens, teste=teste, registar=registar)
+        registar({"evento": "propaganda", "numero": numero, "fotos": len(imagens or [])})
+        return {"acao": "responder", "textos": [propaganda.RESPOSTA], "modelo": "propaganda", "ferramentas": [],
+                "caminho": "propaganda", "segundos": round(time.time() - t0, 1), "escalado": False}
+    if ecra:
+        registar({"evento": "contexto-do-ecra", "numero": numero, "mensagens": len(ecra), "conhecida": ja_conhecida})
     corpo = json.dumps({"op": "responder", "dados": dados}, ensure_ascii=False).encode("utf-8")
     req = urllib.request.Request(supa.URL + "/functions/v1/voz-cerebro", data=corpo, method="POST", headers={
         "Content-Type": "application/json", "Authorization": "Bearer " + supa.KEY, "apikey": supa.KEY})
@@ -141,6 +232,10 @@ def responder(numero, msg, nome_guardado=None, teste=False, registar=None):
         return {"acao": "aguardar", "textos": [], "modelo": "agente", "ferramentas": [], "caminho": "agente-assumiu",
                 "segundos": round(time.time() - t0, 1), "escalado": False}
     texto = limpar(j.get("texto") or "")
+    if ja_conhecida and RE_QUEM_E.search(texto):
+        # 14/12 (F): a A3 (grafica ja em conversa, video mandado a 12/12) ouviu "Com quem estou a falar?"
+        registar({"evento": "pergunta-quem-tirada", "numero": numero, "texto": texto[:200]})
+        texto = sem_pergunta_quem(texto) or "Diga-me, por favor, em que posso ajudar."
     if not texto:
         registar({"evento": "voz-cerebro-vazio", "numero": numero, "resposta": str(j)[:300]})
         return None

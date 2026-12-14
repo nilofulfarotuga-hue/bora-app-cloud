@@ -8,12 +8,18 @@
  *     Agora: UMA tranca para varrer/despachar/comandos; "enviado" so com a BOLHA visivel nesta conversa
  *     (texto igual, visto), reenvio ate 3 vezes sem duplicar, e comandos remotos do cerebro (ler uma
  *     conversa) para auditar sem abrir uma segunda sessao do WhatsApp Web.
+ * v10a 2026-12-14 (whatsapp-sempre-ligado): "Usar aqui" quando nenhum outro separador da vigia bate ha 2 min;
+ *     pesquisa da lista presa ha mais de 2 min sem ninguem a escrever -> limpa-se; envio SEMPRE com a conversa
+ *     confirmada pelo numero (cabecalho/composer, ou aberta pelo link send?phone=), com a tranca do abrir ao Enter;
+ *     o nome guardado so vai ao cerebro se o titulo da linha for o da conversa aberta e nao for grupo nem '~nome';
+ *     cada evento leva as ultimas 20 mensagens visiveis (as duas direcoes); notas de voz, videos e documentos
+ *     reconhecidos por mais sinais.
  */
 (function () {
   if (window.__vigiaBora) { console.log('[VigiaBora] ja ativa'); return; }
   window.__vigiaBora = true;
 
-  const VERSION = 'v9z-2026-12-08-notif-ligacoes';
+  const VERSION = 'v10a-2026-12-14-sempre-ligado';
   const ARRANQUE = Date.now();          // so e "nova" a mensagem que o WhatsApp diz que esta por ler, ou que chegou depois do arranque
   const marca = (k, v) => { try { document.documentElement.setAttribute('data-vigia-' + k, String(v)); } catch {} };
   marca('bora', VERSION);
@@ -202,10 +208,12 @@
       const dir = (proprio || incerta) ? 'saida' : 'entrada';
       const texto = (m.querySelector('.copyable-text span.selectable-text, .selectable-text')?.innerText || pre?.innerText || '').trim();
       const audio = pareceAudio(m);
-      const img = !!m.querySelector('img[src^="blob:"]') && !audio;
+      const video = !audio && pareceVideo(m);
+      const img = !!m.querySelector('img[src^="blob:"]') && !audio && !video;
       // v9j (adendo 2, 08/12): mensagem sem texto que nao se reconhece NUNCA e saltada em silencio (as notas de voz
       // eram: 0 audios da porta do PC em 30 dias). Vai como 'desconhecido' e fica no log.
-      let tipo = audio ? 'audio' : (img ? 'imagem' : (texto ? 'texto' : 'desconhecido'));
+      let tipo = audio ? 'audio' : (video ? 'video' : (img ? 'imagem' : (texto ? 'texto' : 'desconhecido')));
+      if (tipo === 'desconhecido' && pareceDocumento(m)) tipo = 'documento';
       // v9y (08/12, chamada-4): o aviso de chamada perdida/nao atendida chega como bolha sem .selectable-text
       // (icones=tail-in) e ia como 'desconhecido' -> o robo respondia "Nao consegui abrir essa mensagem".
       if (tipo === 'desconhecido' && pareceChamadaPerdida(m)) tipo = 'chamada_perdida';
@@ -231,11 +239,30 @@
     return { b64, mime: b.type || 'application/octet-stream', bytes: b.size };
   }
   // v9j: nota de voz / audio reconhecido por varios sinais (o WhatsApp Web muda os nomes dos icones).
-  const RE_ROTULO_AUDIO = /(mensagem de voz|nota de voz|voice message|reproduzir|play (audio|voice|message)|[áa]udio|ptt)/i;
+  // v10a (14/12): as notas de voz de 13/12 (whatsapp_messages 2296, 2303-2305) chegaram como 'desconhecido'. Mais
+  // sinais: data-testid, botao de tocar/velocidade (1x/1,5x/2x), forma de onda (canvas/svg com muitas barras).
+  const RE_ROTULO_AUDIO = /(mensagem de voz|nota de voz|[áa]udio de voz|voice (message|note)|reproduzir|play (audio|voice|message)|[áa]udio|ptt)/i;
   function pareceAudio(m) {
-    if (m.querySelector('audio, [data-icon*="audio"], [data-icon*="ptt"], [data-icon*="voice"], [data-icon*="mic"]')) return true;
+    if (m.querySelector('audio, [data-icon*="audio"], [data-icon*="ptt"], [data-icon*="voice"], [data-icon*="mic"], [data-testid*="audio"], [data-testid*="ptt"], [data-testid*="voice"]')) return true;
     if ([...m.querySelectorAll('[aria-label], [title]')].some(x => RE_ROTULO_AUDIO.test(x.getAttribute('aria-label') || x.getAttribute('title') || ''))) return true;
-    return !!m.querySelector('[role="slider"]') && /\b\d{1,2}:\d{2}\b/.test(m.innerText || '');
+    const duracao = /(^|[^\d:])\d{1,2}:\d{2}(?![\d:])/.test(m.innerText || '');
+    if (m.querySelector('[role="slider"]') && duracao) return true;
+    const velocidade = [...m.querySelectorAll('button, [role="button"]')].some(b => /^\s*(1|1[.,]5|2)\s?[x×]\s*$/.test(b.innerText || ''));
+    const onda = !!m.querySelector('canvas') || [...m.querySelectorAll('svg')].some(v => v.querySelectorAll('rect, path').length >= 20);
+    return duracao && (velocidade || onda) && !!botaoTocar(m);
+  }
+  const RE_ROTULO_VIDEO = /(v[íi]deo|video)/i;
+  function pareceVideo(m) {
+    if (m.querySelector('video, [data-icon*="video"], [data-icon*="media-play"], [data-testid*="video"]')) return true;
+    return [...m.querySelectorAll('[aria-label], [title]')].some(x => RE_ROTULO_VIDEO.test(x.getAttribute('aria-label') || x.getAttribute('title') || ''));
+  }
+  function pareceDocumento(m) {
+    if (m.querySelector('[data-icon*="document"], [data-icon*="doc-"], [data-icon*="pdf"], [data-testid*="document"]')) return true;
+    return /\.(pdf|docx?|xlsx?|pptx?|zip|txt|csv)\b/i.test(m.innerText || '');
+  }
+  // v10a (F): as ultimas mensagens visiveis, sem os elementos, para o cerebro ler a conversa como o Danilo a ve
+  function contextoVisivel(msgs) {
+    return (msgs || []).slice(-20).map(m => ({ id: m.id, dir: m.dir, tipo: m.tipo, texto: (m.texto || '').slice(0, 600), ts: m.ts }));
   }
   // v9y: bolha de chamada perdida / nao atendida (PT-BR "Ligação de voz perdida", PT-PT "Chamada de voz perdida", EN "Missed voice call")
   const RE_CHAMADA_PERDIDA = /((liga[çc][ãa]o|chamada) (de )?(voz|v[íi]deo)( perdida| n[ãa]o atendida)?|(liga[çc][ãa]o|chamada) perdida|n[ãa]o atendida|missed (voice |video )?call|ligar de volta|call back)/i;
@@ -327,29 +354,25 @@
     await espera(400);
     return await esperarContexto(4000);
   }
+  // v10a (14/12): o NUMERO que se le no ecra da conversa aberta (composer "para +351 ..." ou cabecalho com o numero).
+  // Nada do mapa titulo->numero: isto e o que confirma o numero antes do Enter.
+  function numeroDoEcra(c) {
+    c = c || contextoAberto();
+    if (!c || c.grupo) return '';
+    const alvo = alvoDoComposer();
+    if (alvo && ehNumero(alvo)) return soDigitos(alvo);
+    return ehNumero(c.titulo) ? soDigitos(c.titulo) : '';
+  }
+  // v10a (14/12): ja nao escreve na pesquisa da lista (uma pesquisa deixada escrita esvaziava a lista e a vigia deixava
+  // de ver conversas novas). So abre a linha cujo titulo E o numero, e so devolve true com o numero confirmado no
+  // ecra. Contactos guardados com nome abrem-se pelo link send?phone= (despachar).
   async function abrirPorNumero(numero) {
-    const row = linhas().find(r => soDigitos(tituloDaLinha(r)) === numero || numerosGuardados.get(tituloDaLinha(r)) === numero);
-    if (row) { await abrir(row); const c = await esperarContexto(4000); if (c && c.numero === numero) return true; }
-    const busca = document.querySelector('#side div[contenteditable="true"]');
-    if (!busca) return false;
-    busca.focus();
-    document.execCommand('selectAll', false, null);
-    document.execCommand('insertText', false, '+' + numero.replace(/^(\d{3})(\d{3})(\d{3})(\d{3})$/, '$1 $2 $3 $4'));
-    await espera(1500);
-    const cand = linhas()[0];
-    if (cand) { await abrir(cand); }
-    busca.focus(); document.execCommand('selectAll', false, null); document.execCommand('delete', false, null);
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-    await espera(400);
-    let c = await esperarContexto(4000);
-    // v9e (08/12): contacto guardado com nome que nunca escreveu desde o arranque -> o numero ainda nao esta no
-    // mapa; le-se no painel de info (so assim um aviso proativo chega a um cliente guardado com nome).
-    if (c && !c.numero && !c.grupo && c.titulo) {
-      const n = await numeroPeloPainel(c.titulo);
-      c = contextoAberto() || c;
-      if (n && !c.numero) c = { ...c, numero: n };
-    }
-    return !!(c && c.numero === numero);
+    if (numeroDoEcra() === numero) return true;
+    const row = linhas().find(r => soDigitos(tituloDaLinha(r)) === numero);
+    if (!row) return false;
+    await abrir(row);
+    const c = await esperarContexto(4000);
+    return !!(c && numeroDoEcra(c) === numero);
   }
 
   // --- enviar (so o que vem da fila do cerebro) -----------------------------
@@ -371,9 +394,17 @@
     if (ENVIO_DESLIGADO) { log('ENVIO DESLIGADO: NAO envio para', numeroEsperado); return { ok: false, erro: 'envio desligado' }; }
     // v9i: conversa aberta pelo link /send?phone= -> o link ja garante o numero; aqui confirma-se que continua a
     // ser a MESMA conversa (titulo igual) do principio ao fim do envio.
-    const certa = c => !!c && (tituloConfiado ? c.titulo === tituloConfiado : (c.numero === numeroEsperado && !c.grupo));
-    const cAberta = contextoAberto();
-    if (!certa(cAberta)) { log('ABORTAR: conversa aberta nao e', numeroEsperado); return { ok: false, erro: 'conversa aberta nao e a certa' }; }
+    // v10a (14/12): a conversa certa = o titulo confirmado na abertura (link ou numero no ecra) E, se o ecra mostrar um
+    // numero, esse numero. Um cabecalho que se esta a redesenhar (titulo vazio por um instante) nao e "a conversa mudou":
+    // espera-se ate 2 s (de 09 a 13/12 houve 6 falhas 'conversa mudou antes de enviar' com a conversa certa aberta).
+    const tituloAlvo = tituloConfiado || (numeroDoEcra() === numeroEsperado ? tituloAberto() : '');
+    const certa = c => !!c && !c.grupo && !!tituloAlvo && c.titulo === tituloAlvo && (!numeroDoEcra(c) || numeroDoEcra(c) === numeroEsperado);
+    const aindaCerta = async () => {
+      for (let i = 0; i < 8; i++) { const c = contextoAberto(); if (c && c.titulo) return certa(c) ? c : null; await espera(250); }
+      return null;
+    };
+    const cAberta = await aindaCerta();
+    if (!cAberta) { log('ABORTAR: conversa aberta nao e', numeroEsperado); return { ok: false, erro: 'conversa aberta nao e a certa' }; }
     // a bolha de uma tentativa anterior apareceu tarde? entao ja esta enviada -- nunca duplicar
     const tardia = antesOriginal ? bolhaDoTexto(cAberta, texto, antesOriginal) : null;
     if (tardia) { enviadas.add(tardia.id); guardaSet(KEY_ENVIADAS, enviadas); return { ok: true, msg_id: tardia.id, estado: tardia.estado || 'visto', tardia: true }; }
@@ -391,10 +422,10 @@
     }
     await espera(Math.min(2500, 600 + texto.length * 15));
     // a conversa ainda e a certa? (a varredura ja nao corre ao mesmo tempo, mas o WhatsApp pode mudar sozinho)
-    const cAntesDeEnviar = contextoAberto();
-    if (!certa(cAntesDeEnviar)) {
+    const cAntesDeEnviar = await aindaCerta();
+    if (!cAntesDeEnviar) {
       try { document.execCommand('selectAll', false, null); document.execCommand('delete', false, null); } catch {}
-      log('ABORTAR antes do clique: a conversa mudou para', cAntesDeEnviar && cAntesDeEnviar.titulo);
+      log('ABORTAR antes do clique: a conversa mudou para', tituloAberto());
       return { ok: false, erro: 'conversa mudou antes de enviar' };
     }
     const btn = botaoEnviar();
@@ -413,8 +444,8 @@
     let bolha = null; const t0 = Date.now();
     while (Date.now() - t0 < 5000 && !bolha) {
       await espera(400);
-      const agora = contextoAberto();
-      if (!certa(agora)) return { ok: false, erro: 'conversa mudou depois do clique' };
+      const agora = await aindaCerta();
+      if (!agora) return { ok: false, erro: 'conversa mudou depois do clique' };
       bolha = bolhaDoTexto(agora, texto, antes);
     }
     if (!bolha) return { ok: false, erro: 'sem bolha em 5 s', composer_vazio: !(c.innerText || '').trim() };
@@ -449,6 +480,10 @@
         let ctx = await esperarContexto(6000);
         if (!ctx) { log('sem contexto, salto', titulo); saltadas.set(titulo, Date.now()); continue; }
         if (ehGrupo(ctx)) { log('GRUPO, nunca:', titulo); saltadas.set(titulo, Date.now()); continue; }
+        // v10a (D): a conversa aberta tem de ser a da linha clicada. A 13/12 o 351933232885 ficou com o nome do grupo
+        // "Brasileiros na Guarda", que era o que estava aberto. Se o cabecalho nao bate com a linha, tenta-se de novo
+        // no proximo ciclo (sem marcar nada como visto).
+        if (ctx.titulo && titulo && ctx.titulo !== titulo) { log('abriu outra conversa (linha', titulo, 'cabecalho', ctx.titulo + ') -> salto este ciclo'); continue; }
         if (!ctx.numero) {
           const n = await numeroPeloPainel(titulo);
           ctx = contextoAberto() || ctx;
@@ -457,7 +492,9 @@
         }
         const numero = ctx.numero;
         if (numero === OWN) continue;
-        const nomeGuardado = ehNumero(titulo) ? null : titulo;
+        // v10a (D): so um nome de CONTACTO: titulo da linha = cabecalho, nao e numero, nao e '~nome' de perfil, nao e grupo
+        const nomeConfirmado = !!(titulo && ctx.titulo === titulo && !ehNumero(titulo) && !/^~/.test(titulo) && !ctx.grupo);
+        const nomeGuardado = nomeConfirmado ? titulo : null;
         const msgs = mensagensAbertas(ctx);
         const porVer = msgs.filter(m => !handled.has(m.id));
         const limite = ARRANQUE - 15 * 60 * 1000;
@@ -473,9 +510,13 @@
         for (const m of saidasDanilo) {
           try { await bg({ tipo: 'evento', evento: { numero, msg_id: m.id, dir: 'saida-danilo', tipo: 'texto', texto: m.texto, ts: m.ts } }); } catch {}
         }
+        const contexto = contextoVisivel(msgs);
         for (const m of entradas) {
-          const ev = { numero, msg_id: m.id, dir: 'entrada', tipo: m.tipo, texto: m.texto, ts: m.ts, nome_guardado: nomeGuardado, grupo: false };
-          if (m.tipo === 'audio') { const a = await apanharAudio(m.el); if (a) { ev.audio_b64 = a.b64; ev.mime = a.mime; log('nota de voz apanhada', m.id, a.bytes + ' bytes', a.mime); } else log('nota de voz SEM som apanhado (vai com marca)', m.id); }
+          const ev = { numero, msg_id: m.id, dir: 'entrada', tipo: m.tipo, texto: m.texto, ts: m.ts, nome_guardado: nomeGuardado,
+                       nome_confirmado: nomeConfirmado, grupo: false, contexto };
+          // v10a (E): bolha sem texto mas com botao de tocar -> tenta-se apanhar como nota de voz antes de desistir
+          if (m.tipo === 'desconhecido' && botaoTocar(m.el)) { const a = await apanharAudio(m.el); if (a) { m.tipo = ev.tipo = 'audio'; ev.audio_b64 = a.b64; ev.mime = a.mime; log('desconhecido era nota de voz', m.id, a.bytes + ' bytes'); } }
+          if (m.tipo === 'audio' && !ev.audio_b64) { const a = await apanharAudio(m.el); if (a) { ev.audio_b64 = a.b64; ev.mime = a.mime; log('nota de voz apanhada', m.id, a.bytes + ' bytes', a.mime); } else log('nota de voz SEM som apanhado (vai com marca)', m.id); }
           if (m.tipo === 'imagem') { const im = await apanharImagem(m.el); if (im) { ev.imagem_b64 = im.b64; ev.mime = im.mime; } }
           try { const r = await bg({ tipo: 'evento', evento: ev }); log('evento', numero, m.tipo, '->', r && r.acao); }
           catch (e) { log('cerebro offline?', e.message); handled.delete(m.id); }
@@ -504,7 +545,7 @@
         }
         for (tent = res.ok ? 2 : 1; tent <= 3 && !res.ok; tent++) {
           const aberto = await abrirPorNumero(numero);
-          if (!aberto && tent === 1) {
+          if (!aberto) {
             // v9g (ordem do Danilo 08/12 13:00): a pesquisa nao abriu a conversa certa (contacto guardado com nome,
             // ou numero que nunca escreveu) -> abre-se pelo link oficial no MESMO separador. O envio fica guardado
             // no localStorage para sobreviver ao recarregar da pagina; o arranque retoma-o (retomarPendente).
@@ -514,9 +555,8 @@
             location.href = 'https://web.whatsapp.com/send?phone=' + numero;
             return;
           }
-          if (!aberto) { res = { ok: false, erro: 'nao consegui abrir a conversa' }; await espera(1500); continue; }
           if (!antesOriginal) antesOriginal = new Set(mensagensAbertas(contextoAberto()).filter(m => m.dir === 'saida').map(m => m.id));
-          res = await enviar(item.texto, numero, tent > 1 ? antesOriginal : null);
+          res = await enviar(item.texto, numero, tent > 1 ? antesOriginal : null, tituloAberto());
           if (!res.ok) { log('sem bolha, tentativa', tent, JSON.stringify(res)); await espera(1500); }
         }
         const dados = { id: item.id, numero, texto: item.texto, ok: !!res.ok, msg_id: res.msg_id || null, estado: res.estado || null, tentativas: Math.min(tent - 1, 3), erro: res.ok ? null : (res.erro || 'sem bolha') };
@@ -584,10 +624,12 @@
         }
         if (!ctx) res = { ok: false, erro: 'link: a conversa nao abriu (numero sem WhatsApp?)' };
         else if (invalido) res = { ok: false, erro: 'link: numero sem WhatsApp' };
-        else if (ctx.grupo || ctx.numero !== numero) res = { ok: false, erro: 'link: abriu outra conversa' };
+        else if (ctx.grupo || ctx.numero !== numero || (numeroDoEcra(ctx) && numeroDoEcra(ctx) !== numero)) res = { ok: false, erro: 'link: abriu outra conversa' };
         else {
           await espera(1500);
-          res = await enviar(item.texto, numero, null, ctx.titulo);
+          // v10a: um reenvio cujo texto ja esta nas ultimas bolhas enviadas desta conversa ja tinha saido -> nao duplica
+          const ja = /reenvio/.test(item.motivo || '') ? mensagensAbertas(contextoAberto()).filter(m => m.dir === 'saida').slice(-6).reverse().find(m => mesmoTexto(m.texto, item.texto)) : null;
+          res = ja ? { ok: true, msg_id: ja.id, estado: ja.estado || 'visto', ja_estava: true } : await enviar(item.texto, numero, null, ctx.titulo);
         }
       } catch (e) { res = { ok: false, erro: 'link: ' + (e && e.message) }; }
       finally { ocupada = false; }
@@ -978,6 +1020,64 @@
     }, 5000);
   }
 
+  // --- sempre ligado (v10a, 14/12/2026) ---------------------------------------------------------------------------
+  // 1) BATIDA: o separador que serve o robo (lista de conversas carregada) escreve de 10 em 10 s no localStorage (que e
+  //    partilhado pelos separadores de web.whatsapp.com).
+  // 2) "USAR AQUI": se esta pagina mostra "O WhatsApp esta aberto noutra janela" e nenhum OUTRO separador da vigia bateu
+  //    nos ultimos 2 min, a outra janela morreu ou adormeceu: carrega-se em "Usar aqui".
+  // 3) PESQUISA PRESA: texto na pesquisa da lista ha mais de 2 min, sem ninguem a escrever -> limpa-se (a 14/12 uma
+  //    pesquisa esquecida esvaziou a lista e a vigia deixou de ver as conversas novas).
+  const LS_BATIDA = 'bora_vigia_batida_v10';
+  const INSTANCIA = Math.random().toString(36).slice(2, 10);
+  const BATIDA_MORTA_MS = 2 * 60 * 1000;
+  const PESQUISA_PRESA_MS = 2 * 60 * 1000;
+  const RE_OUTRA_JANELA = /(o whatsapp est[aá] aberto (noutra|em outra|numa outra) janela|whatsapp is open in another window)/i;
+  const RE_USAR_AQUI = /^(usar aqui|use here)$/i;
+  let ultimaTecla = 0, pesquisaDesde = 0;
+  document.addEventListener('keydown', (e) => { if (e.isTrusted) ultimaTecla = Date.now(); }, true);
+  document.addEventListener('input', (e) => { if (e.isTrusted) ultimaTecla = Date.now(); }, true);
+
+  function bater() {
+    if (!document.querySelector('#pane-side')) return false;
+    try { localStorage.setItem(LS_BATIDA, JSON.stringify({ id: INSTANCIA, t: Date.now(), v: VERSION })); } catch {}
+    return true;
+  }
+  function outroSeparadorVivo(agora) {
+    const b = lerJson(LS_BATIDA);
+    return !!(b && b.id !== INSTANCIA && (agora || Date.now()) - Number(b.t || 0) < BATIDA_MORTA_MS);
+  }
+  function usarAqui() {
+    if (document.querySelector('#pane-side')) return false;
+    if (!RE_OUTRA_JANELA.test((document.body && document.body.innerText) || '')) return false;
+    if (outroSeparadorVivo()) return false;
+    const b = [...document.querySelectorAll('button, [role="button"]')].find((x) => RE_USAR_AQUI.test(((x.innerText || x.getAttribute('aria-label') || '') + '').trim()));
+    if (!b) return false;
+    log('"O WhatsApp esta aberto noutra janela" e nenhum outro separador bate ha 2 min -> Usar aqui');
+    b.click();
+    return true;
+  }
+  function caixaPesquisa() {
+    return document.querySelector('#side div[contenteditable="true"], #side input[type="text"], #side input[role="textbox"]');
+  }
+  function textoPesquisa(c) { return c ? ((c.value !== undefined && c.tagName === 'INPUT') ? c.value : (c.innerText || '')).trim() : ''; }
+  function limparPesquisa(agora) {
+    agora = agora || Date.now();
+    const c = caixaPesquisa();
+    const t = textoPesquisa(c);
+    if (!t) { pesquisaDesde = 0; return false; }
+    if (!pesquisaDesde) pesquisaDesde = agora;
+    if (agora - pesquisaDesde < PESQUISA_PRESA_MS || agora - ultimaTecla < PESQUISA_PRESA_MS || ocupada) return false;
+    if (c.tagName === 'INPUT') { c.value = ''; c.dispatchEvent(new Event('input', { bubbles: true })); }
+    else { try { c.focus(); document.execCommand('selectAll', false, null); document.execCommand('delete', false, null); } catch {} }
+    const x = document.querySelector('#side [aria-label="Cancelar pesquisa"], #side [aria-label="Limpar pesquisa"], #side [aria-label="Cancel search"], #side [data-icon="x-alt"], #side [data-icon="search-cancel"]');
+    if (x) { try { (x.closest('button,[role="button"]') || x).click(); } catch {} }
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    pesquisaDesde = 0;
+    log('pesquisa da lista presa ha mais de 2 min ("' + t.slice(0, 20) + '") -> limpa');
+    return true;
+  }
+  function sempreLigado() { bater(); usarAqui(); limparPesquisa(); }
+
   // --- compasso do service worker (v9o) ----------------------------------------------------------------------------
   const _ultimo = {};
   function talvez(nome, ms, fn) { const a = Date.now(); if (a - (_ultimo[nome] || 0) >= ms) { _ultimo[nome] = a; try { fn(); } catch (_) {} } }
@@ -994,6 +1094,7 @@
       talvez('comandos', COMANDOS_MS, comandos);
       talvez('cfgch', 15000, configChamadas);
       talvez('versao', 60000, verificarVersao);
+      talvez('sempre', 10000, sempreLigado);
       try { p.postMessage({ ok: 1 }); } catch (_) {}           // a resposta mantem o service worker acordado
     });
     p.onDisconnect.addListener(() => {
@@ -1003,6 +1104,7 @@
   }
 
   // --- arranque -------------------------------------------------------------
+  setTimeout(() => { try { sempreLigado(); } catch (_) {} }, 5000);
   (async () => {
     let s = null;
     try { s = await bg({ tipo: 'saude' }); log('cerebro:', JSON.stringify(s)); }
@@ -1025,6 +1127,7 @@
     setInterval(configChamadas, 15000);
     ligarRelogio();
     setInterval(vigiarChamadas, 700);
+    setInterval(sempreLigado, 10000);
     // janela da chamada aberta pelo WhatsApp: a pagina ja serviu o microfone falso antes de este script chegar
     if (Date.now() - Number(sessionStorage.getItem('bora_vigia_mic') || 0) < 120000) ligarPonte();
     if (s && s.pedir_censo) { setTimeout(censo, 8000); }
@@ -1032,5 +1135,8 @@
     if (alvo) new MutationObserver(() => { clearTimeout(window.__vigiaObs); window.__vigiaObs = setTimeout(varrer, 1200); }).observe(alvo, { childList: true, subtree: true, characterData: true });
   })();
   window.__vigiaBoraVarrer = varrer;
+  window.__vigiaBoraTeste = { usarAqui, limparPesquisa, bater, outroSeparadorVivo, contextoAberto, numeroDoEcra, mensagensAbertas,
+                              contextoVisivel, pareceAudio, enviar, despachar, varrer, retomarPendente,
+                              _set: (k, v) => { if (k === 'ultimaTecla') ultimaTecla = v; if (k === 'pesquisaDesde') pesquisaDesde = v; if (k === 'ocupada') ocupada = v; } };
   window.__vigiaBoraCenso = censo;
 })();

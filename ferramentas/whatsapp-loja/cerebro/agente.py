@@ -905,7 +905,10 @@ def atender(evento, registar=None, modo_prova=False, emitir=None):
         from . import voz_cerebro
         # 08/12: provas pelo /evento (msg_id "prova-...") tambem vao como teste -- sem isso o cartao da equipa saia URGENTE
         prova = modo_prova or any(str(m or "").startswith("prova") for m in (evento.get("msg_ids") or []))
-        r = voz_cerebro.responder(numero, msg, evento.get("nome_guardado"), teste=prova, registar=registar)
+        # 14/12 (F, G): as ultimas mensagens visiveis da conversa, a ficha e as fotos (para a propaganda de terceiros)
+        r = voz_cerebro.responder(numero, msg, evento.get("nome_guardado"), teste=prova, registar=registar,
+                                  contexto=evento.get("contexto"), ficha=f, msg_ids=evento.get("msg_ids"),
+                                  imagens=evento.get("imagens"))
         fio.anotar_troca(f, "entrada", msg)
         if r is None:
             # A Edge nao respondeu: a pessoa sabe que foi lida e a equipa sabe na hora.

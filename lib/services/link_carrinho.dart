@@ -79,7 +79,17 @@ class LinkCarrinho {
 
   bool get vazio => linhas.isEmpty;
 
+  static const _campos = {'kit', 'tam', 'nome', 'num', 'qtd'};
+
   /// Lê a parte depois do `?` (com ou sem o `?`), pela ordem em que vem.
+  ///
+  /// 14/12/2026 (2 camisolas, só entrou a última): o Flutter refaz a rota que
+  /// chega com a app aberta (App Link no Android, troca do # na web, `/l/`)
+  /// com `Uri(queryParameters: uri.queryParametersAll)` e AGRUPA os
+  /// parâmetros pelo nome: `add=A&add=B&kit=a&kit=b&tam=M&tam=M…`. Nessa
+  /// forma (vários `add` seguidos e campos repetidos) os campos vão por
+  /// posição: o 1.º `kit` com o 1.º `add`, o 2.º com o 2.º. O site manda
+  /// sempre as 6 chaves em cada linha, por isso as posições batem.
   static LinkCarrinho ler(String? query) {
     final linhas = <LinhaDoLink>[];
     String? demo;
@@ -88,17 +98,35 @@ class LinkCarrinho {
     var q = query ?? '';
     final i = q.indexOf('?');
     if (i >= 0) q = q.substring(i + 1);
-    LinhaDoLink? atual;
+
+    final pares = <(String, String)>[];
     for (final par in q.split('&')) {
       if (par.isEmpty) continue;
       final eq = par.indexOf('=');
       final chave = (eq < 0 ? par : par.substring(0, eq)).trim().toLowerCase();
-      String valor;
       try {
-        valor = eq < 0 ? '' : Uri.decodeQueryComponent(par.substring(eq + 1)).trim();
+        pares.add((chave, eq < 0 ? '' : Uri.decodeQueryComponent(par.substring(eq + 1)).trim()));
       } catch (_) {
         continue;
       }
+    }
+
+    var addsSeguidos = false;
+    for (var k = 0; k + 1 < pares.length; k++) {
+      if (pares[k].$1 == 'add' && pares[k + 1].$1 == 'add') addsSeguidos = true;
+    }
+    final vezes = <String, int>{};
+    for (final (chave, _) in pares) {
+      if (_campos.contains(chave)) vezes[chave] = (vezes[chave] ?? 0) + 1;
+    }
+    final agrupado = addsSeguidos && vezes.values.any((n) => n > 1);
+
+    // Cada `add` tem uma posição (mesmo os vazios e os cortados, para as
+    // posições dos campos agrupados baterem certo).
+    final porPosicao = <LinhaDoLink?>[];
+    final usados = <String, int>{};
+    LinhaDoLink? atual;
+    for (final (chave, valor) in pares) {
       switch (chave) {
         case 'add':
           if (valor.isEmpty) {
@@ -110,20 +138,32 @@ class LinkCarrinho {
             atual = LinhaDoLink(valor);
             linhas.add(atual);
           }
+          porPosicao.add(atual);
         case 'demo':
           if (valor.isNotEmpty) demo = valor;
         case 'checkout':
           if (valor.isNotEmpty) checkout = valor;
-        case 'kit':
-          atual?.kit = valor;
-        case 'tam':
-          atual?.tam = valor;
-        case 'nome':
-          atual?.nome = valor;
-        case 'num':
-          atual?.num = valor;
-        case 'qtd':
-          atual?.qtd = valor;
+        default:
+          if (!_campos.contains(chave)) break;
+          LinhaDoLink? alvo = atual;
+          if (agrupado) {
+            final n = usados[chave] ?? 0;
+            usados[chave] = n + 1;
+            alvo = n < porPosicao.length ? porPosicao[n] : null;
+          }
+          if (alvo == null) break;
+          switch (chave) {
+            case 'kit':
+              alvo.kit = valor;
+            case 'tam':
+              alvo.tam = valor;
+            case 'nome':
+              alvo.nome = valor;
+            case 'num':
+              alvo.num = valor;
+            case 'qtd':
+              alvo.qtd = valor;
+          }
       }
     }
     return LinkCarrinho(linhas, chaveDemo: demo, cortadas: cortadas, codigoCheckout: checkout);

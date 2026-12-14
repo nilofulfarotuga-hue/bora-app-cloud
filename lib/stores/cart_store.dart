@@ -1604,6 +1604,22 @@ class CartStore extends ChangeNotifier {
     _saveCart();
   }
 
+  /// Link do site / link que enche o carrinho (14/12/2026, Claude.ai: "quem
+  /// vem do site tem de ficar com o carrinho EXATAMENTE como o deixou no
+  /// site"): o que já lá estava desta loja sai e entram só as linhas do link.
+  /// Sem linhas válidas não se mexe em nada (um link estragado não esvazia o
+  /// carrinho de ninguém). Loja fechada: não troca (o addItem também trava).
+  void trocarItensPelosDoLink(List<CartItem> itens) {
+    if (itens.isEmpty || lojaFechada) return;
+    for (final antigo in List<CartItem>.of(_items)) {
+      _soltarPremio(antigo);
+    }
+    _items.clear();
+    for (final item in itens) {
+      addItem(item);
+    }
+  }
+
   void removeItem(CartItem item) {
     _items.removeWhere((i) => i.lineKey == item.lineKey);
     _soltarPremio(item);

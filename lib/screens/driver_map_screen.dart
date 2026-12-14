@@ -15,6 +15,7 @@ import '../widgets/saco_ou_embalagem.dart';
 import '../services/talao_pendente_service.dart';
 import '../services/compra_rascunho_service.dart';
 import '../services/saco_viagem_service.dart';
+import '../services/ativos_estafeta_service.dart';
 import '../services/fila_estafeta.dart';
 import '../services/weight_portions.dart';
 
@@ -251,6 +252,7 @@ class _DriverMapScreenState extends State<DriverMapScreen> {
   Set<String> _idsEmEspera = <String>{};
   Set<String> _idsAtivosAntes = <String>{};
   bool _avisoProximoAberto = false;
+  String? _ultimoAvisadoId;
 
   /// Só avisa quando um pedido ativo SAIU (entregue/cancelado) e um da fila
   /// abriu — não quando o servidor só corrige qual é o em curso.
@@ -274,6 +276,10 @@ class _DriverMapScreenState extends State<DriverMapScreen> {
   /// "Próximo pedido" — com som e vibração, um toque para abrir.
   Future<void> _avisarProximo(OrderModel o) async {
     if (_avisoProximoAberto) return;
+    // [14/12/2026] O mesmo pedido avisa-se uma vez só (o fecho do mapa e o
+    // painel de baixo podem pedir o aviso ao mesmo tempo).
+    if (_ultimoAvisadoId == o.id) return;
+    _ultimoAvisadoId = o.id;
     _avisoProximoAberto = true;
     unawaited(HapticFeedback.heavyImpact());
     unawaited(SystemSound.play(SystemSoundType.alert));
@@ -340,6 +346,43 @@ class _DriverMapScreenState extends State<DriverMapScreen> {
   /// espera que fechem) e se houver ecrã por baixo (nunca a pilha vazia).
   void _fecharSeSemEntregas() {
     if (!mounted || _fechouSozinho || !_teveEntregas || !_semEntregas) return;
+    final rota = ModalRoute.of(context);
+    if (rota != null && !rota.isCurrent) {
+      _fecharTimer?.cancel();
+      _fecharTimer = Timer(
+          const Duration(milliseconds: 300), _fecharSeSemEntregas);
+      return;
+    }
+    final nav = Navigator.of(context);
+    if (!nav.canPop()) return;
+    if (_aConfirmarNaBase) return;
+    _aConfirmarNaBase = true;
+    unawaited(_confirmarNaBaseEFechar());
+  }
+
+  /// [14/12/2026 pedido-seguinte-aparece] Antes de fechar, a BASE diz se o
+  /// estafeta ainda tem pedidos (o Favor do Divan, atribuído pelo admin,
+  /// tinha sumido da memória da app). Se tiver: fica no mapa e abre o
+  /// seguinte com o aviso "Próximo pedido". Só sem nenhum é que fecha.
+  bool _aConfirmarNaBase = false;
+
+  Future<void> _confirmarNaBaseEFechar() async {
+    List<OrderModel> ativos = const [];
+    try {
+      ativos = await AtivosEstafetaService.confirmar(
+          context.read<OrderStore>(), _driverStore.currentDriverId);
+    } finally {
+      _aConfirmarNaBase = false;
+    }
+    if (!mounted || _fechouSozinho) return;
+    if (ativos.isNotEmpty) {
+      final fila = FilaEstafeta.doEstafeta(ativos);
+      final proximo = fila.ativos.isNotEmpty ? fila.ativos.first : ativos.first;
+      setState(() {});
+      unawaited(_avisarProximo(proximo));
+      return;
+    }
+    if (!_semEntregas) return;
     final rota = ModalRoute.of(context);
     if (rota != null && !rota.isCurrent) {
       _fecharTimer?.cancel();

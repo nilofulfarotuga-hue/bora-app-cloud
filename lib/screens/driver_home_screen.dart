@@ -16,6 +16,7 @@ import '../config/app_colors.dart';
 import '../widgets/rota_semanal_oferta_card.dart';
 import '../widgets/order_edit/driver_order_edit_notice.dart';
 import '../services/compra_rascunho_service.dart';
+import '../services/ativos_estafeta_service.dart';
 import '../services/fila_estafeta.dart';
 import '../widgets/fila_estafeta_widgets.dart';
 import '../services/viagem_service.dart';
@@ -963,6 +964,35 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
     if (!mounted) return;
     context.read<DriverStore>().loadTokenBalance();
     _startIdleLocationTracking();
+    WidgetsBinding.instance
+        .addPostFrameCallback((_) => _confirmarAtivosNaBase());
+  }
+
+  /// [14/12/2026 pedido-seguinte-aparece] Nunca "À espera de pedidos" com
+  /// pedidos atribuídos: quando o início fica parado (e ao voltar do mapa),
+  /// a BASE diz se o estafeta ainda tem pedidos. Se tiver, carrega-os e abre
+  /// o mapa com eles. Só com o início à vista (o mapa por cima trata de si).
+  bool _paradoAntes = false;
+  bool _aConfirmarAtivos = false;
+
+  Future<void> _confirmarAtivosNaBase() async {
+    if (!mounted || _aConfirmarAtivos) return;
+    final rota = ModalRoute.of(context);
+    if (rota != null && !rota.isCurrent) return;
+    final store = _orderStore ?? context.read<OrderStore>();
+    final driverId = context.read<DriverStore>().currentDriverId;
+    if (store.myOrders.isNotEmpty) return;
+    _aConfirmarAtivos = true;
+    List<OrderModel> ativos = const [];
+    try {
+      ativos = await AtivosEstafetaService.confirmar(store, driverId);
+    } finally {
+      _aConfirmarAtivos = false;
+    }
+    if (!mounted || ativos.isEmpty) return;
+    final agora = ModalRoute.of(context);
+    if (agora != null && !agora.isCurrent) return;
+    unawaited(_navigateToMap());
   }
 
   // Bloco F (10/11/2026): o "Mudar modo" (TROCA DE MODO NAO E SAIR,
@@ -1038,6 +1068,12 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
     // Idle map mode — no active orders, no incoming offers.
     // Shows a full-screen map like Uber/Glovo. Reverts automatically when
     // orders appear because availableOrders / myOrders are watched above.
+    final parado = myOrders.isEmpty && availableOrders.isEmpty;
+    if (parado && !_paradoAntes) {
+      WidgetsBinding.instance
+          .addPostFrameCallback((_) => _confirmarAtivosNaBase());
+    }
+    _paradoAntes = parado;
     if (myOrders.isEmpty && availableOrders.isEmpty) {
       return _buildIdleMapScaffold(
         context,

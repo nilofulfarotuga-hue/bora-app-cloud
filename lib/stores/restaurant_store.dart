@@ -630,6 +630,80 @@ class RestaurantStore extends ChangeNotifier {
     }
   }
 
+  // ─── Loja escondida aberta pela demonstração (14/12/2026) ───────────────
+  // O arranque lê lojas e produtos ANTES de o link ligar a chave
+  // (`VitrineDemo.ligar`): a loja escondida (so_lista_permissao) nunca entrava
+  // na lista — o ecrã da loja ficava com a roda a girar para sempre e o
+  // carrinho sem os produtos (aviso de alergénios nas camisolas). O link
+  // junta-a aqui, já lida com a chave, e ela fica até a app fechar (a lista
+  // de lojas e a de produtos, quando recomeçam, voltam a juntá-la).
+  final Map<String, RestaurantModel> _lojasDaDemo = {};
+
+  void juntarLojaDaDemo(RestaurantModel loja) {
+    if (loja.id.isEmpty) return;
+    _lojasDaDemo[loja.id] = loja;
+    _juntarLojasDaDemo();
+    notifyListeners();
+  }
+
+  void _juntarLojasDaDemo() {
+    for (final loja in _lojasDaDemo.values) {
+      if (!_restaurants.any((r) => r.id == loja.id)) _restaurants.add(loja);
+    }
+  }
+
+  // ─── Produtos do carrinho que ainda não estão na loja (14/12/2026) ──────
+  // O aviso de alergénios do carrinho só decide depois de saber o que é cada
+  // artigo (categoria e alergénios). Os que faltam pedem-se um a um, uma vez.
+  final Set<String> _produtosPedidos = {};
+  int _produtosRespondidos = 0;
+
+  /// Muda sempre que chega a resposta de um produto pedido pelo carrinho.
+  int get produtosRespondidos => _produtosRespondidos;
+
+  /// Ainda à espera de saber o que é este artigo (nem na loja, nem pedido e
+  /// respondido)?
+  bool produtoPorDecidir(String restaurantId, String productId) {
+    final lista = _productsByRestaurant[restaurantId];
+    if (lista != null && lista.any((p) => p.id == productId)) return false;
+    return !_produtosPedidos.contains(productId) ||
+        _produtosEmPedido.contains(productId);
+  }
+
+  final Set<String> _produtosEmPedido = {};
+
+  /// Pede ao servidor os artigos do carrinho que ainda não estão na loja e
+  /// junta-os à lista dela. Cada um só se pede uma vez.
+  Future<void> garantirProdutosDoCarrinho(
+      String restaurantId, Iterable<String> productIds) async {
+    if (restaurantId.isEmpty) return;
+    final faltam = [
+      for (final id in productIds.toSet())
+        if (!_produtosPedidos.contains(id) &&
+            !(_productsByRestaurant[restaurantId]?.any((p) => p.id == id) ??
+                false))
+          id,
+    ];
+    if (faltam.isEmpty) return;
+    _produtosPedidos.addAll(faltam);
+    _produtosEmPedido.addAll(faltam);
+    await Future.wait(faltam.map((id) async {
+      final p = await (buscarProdutoParaTeste?.call(id) ?? fetchProductById(id));
+      _produtosEmPedido.remove(id);
+      if (p != null && p.restaurantId == restaurantId) {
+        final lista = _productsByRestaurant.putIfAbsent(
+            restaurantId, () => <PartnerProduct>[]);
+        if (!lista.any((x) => x.id == p.id)) lista.add(p);
+      }
+      _produtosRespondidos++;
+      notifyListeners();
+    }));
+  }
+
+  /// Só para testes: faz de servidor no [garantirProdutosDoCarrinho].
+  @visibleForTesting
+  Future<PartnerProduct?> Function(String productId)? buscarProdutoParaTeste;
+
   /// Um produto pelo id, com a mesma projecção e o mesmo parse do catálogo.
   /// Usado pelas faixas da home e pela pesquisa global (05/10) para abrir a
   /// loja já com o produto aberto. Null se não existir ou falhar a rede.
@@ -952,6 +1026,7 @@ class RestaurantStore extends ChangeNotifier {
       for (final record in response) {
         _restaurants.add(_restaurantFromRecord(record as Map<String, dynamic>));
       }
+      _juntarLojasDaDemo();
 
       _restaurantsLoadedOnce = true;
       _restaurantsLoading = false;
@@ -1174,6 +1249,11 @@ class RestaurantStore extends ChangeNotifier {
       // nova tentativa retomava mais à frente e saltava produtos.
       _storeCursor.clear();
       notifyListeners();
+      // 14/12/2026: a lista acabou de recomeçar sem os produtos das lojas da
+      // demonstração que já estavam abertas; voltam a carregar (com a chave).
+      for (final id in _lojasDaDemo.keys) {
+        unawaited(loadFullStoreProducts(id));
+      }
       debugPrint(
           'RestaurantStore: loaded products for ${_productsByRestaurant.length} restaurants');
     } catch (e) {

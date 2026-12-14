@@ -10,6 +10,7 @@ O texto transcrito entra na conversa como se fosse texto escrito; o bot responde
 import base64
 import json
 import os
+import re
 import subprocess
 import tempfile
 import urllib.request
@@ -142,6 +143,18 @@ def transcrever(caminho, idioma="pt"):
     return "", None, erros
 
 
+def limpar_descricao(t):
+    """Sem markdown (o cliente nunca ve '**'), espacos normais; uma frase partida a meio ('A imagem e uma **') e
+    cortada ate a ultima frase completa."""
+    t = re.sub(r"[*_#`]+", "", t or "")
+    t = re.sub(r"\s+", " ", t).strip()
+    if t and t[-1] not in ".!?…\"'»)":
+        corte = max(t.rfind(". "), t.rfind("! "), t.rfind("? "))
+        if corte > 20:
+            t = t[:corte + 1]
+    return t
+
+
 def ver_imagem(caminho, contexto=""):
     """O que esta na foto, com o contexto da ficha. Devolve (descricao, erro)."""
     key = supa.ENV.get("GEMINI_API_KEY") or ""
@@ -150,17 +163,25 @@ def ver_imagem(caminho, contexto=""):
     ext = os.path.splitext(caminho)[1].lower()
     mime = {"png": "image/png", "webp": "image/webp"}.get(ext.strip("."), "image/jpeg")
     corpo = {"contents": [{"role": "user", "parts": [
-        {"text": "Es o atendimento do Bora (delivery na Guarda). Descreve esta imagem em 2-3 frases uteis para responder ao cliente: "
-                 "e um talao/comprovativo? uma foto de produto ou de loja? um print de erro da app? uma reclamacao? Contexto: " + (contexto or "")[:400]},
+        {"text": "Es o atendimento do Bora (delivery na Guarda). Descreve esta imagem em 2 a 4 frases completas, em texto simples "
+                 "(sem markdown, sem asteriscos), uteis para responder: e um talao/comprovativo? uma foto de produto ou de loja? "
+                 "um print de erro da app? uma reclamacao? publicidade de alguem a vender? Le o texto que estiver escrito. "
+                 "Contexto: " + (contexto or "")[:400]},
         {"inline_data": {"mime_type": mime, "data": base64.b64encode(open(caminho, "rb").read()).decode()}}]}],
-        "generationConfig": {"temperature": 0.1, "maxOutputTokens": 250}}
+        # 14/12: com 250 o modelo (que pensa antes de escrever) gastava quase tudo a pensar e a descricao saia
+        # cortada ("A imagem é uma **", whatsapp_messages 2297).
+        "generationConfig": {"temperature": 0.1, "maxOutputTokens": 2048}}
     try:
         req = urllib.request.Request("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:generateContent?key=" + key,
                                      data=json.dumps(corpo).encode(), headers={"Content-Type": "application/json"})
         with urllib.request.urlopen(req, timeout=60) as r:
             d = json.loads(r.read())
-        parts = (d.get("candidates") or [{}])[0].get("content", {}).get("parts", [])
-        return "".join(p.get("text", "") for p in parts).strip(), None
+        cand = (d.get("candidates") or [{}])[0]
+        parts = cand.get("content", {}).get("parts", [])
+        texto = limpar_descricao("".join(p.get("text", "") for p in parts if not p.get("thought")))
+        if cand.get("finishReason") == "MAX_TOKENS" and texto:
+            texto = texto.rstrip(" ,;:") + "…"
+        return texto, (None if texto else "descricao vazia (%s)" % cand.get("finishReason"))
     except Exception as e:  # noqa: BLE001
         return "", "%s: %s" % (type(e).__name__, str(e)[:120])
 

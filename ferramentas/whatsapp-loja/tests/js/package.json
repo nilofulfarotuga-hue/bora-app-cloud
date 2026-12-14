@@ -1,0 +1,7 @@
+{
+  "name": "vigia-whatsapp-bora-testes",
+  "private": true,
+  "description": "Provas da extensao Vigia WhatsApp Bora com uma pagina falsa (jsdom). Correr: npm install && node --test",
+  "scripts": { "test": "node --test" },
+  "devDependencies": { "jsdom": "^26.1.0" }
+}

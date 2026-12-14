@@ -20,6 +20,7 @@ import 'package:bora_app/screens/cart_screen.dart';
 import 'package:bora_app/screens/client_login_screen.dart';
 import 'package:bora_app/services/agendar_pedido.dart';
 import 'package:bora_app/services/agendar_pedido_service.dart';
+import 'package:bora_app/services/checkout_site.dart';
 import 'package:bora_app/stores/cart_store.dart';
 import 'package:bora_app/stores/restaurant_store.dart';
 import 'package:bora_app/widgets/bora/bora_accent_button.dart';
@@ -122,7 +123,8 @@ Future<AuthStore> _visitante(WidgetTester t) async {
 }
 
 Future<void> _abrirCarrinho(
-    WidgetTester t, CartStore cart, AuthStore auth) async {
+    WidgetTester t, CartStore cart, AuthStore auth,
+    {Widget home = const CartScreen()}) async {
   t.view.physicalSize = const Size(390 * 3, 844 * 3);
   t.view.devicePixelRatio = 3;
   addTearDown(t.view.resetPhysicalSize);
@@ -133,7 +135,7 @@ Future<void> _abrirCarrinho(
       ChangeNotifierProvider<CartStore>.value(value: cart),
       ChangeNotifierProvider<RestaurantStore>(create: (_) => RestaurantStore()),
     ],
-    child: const MaterialApp(home: CartScreen()),
+    child: MaterialApp(home: home),
   ));
   // O SDK do Supabase acaba as respostas fora do relógio falso do teste.
   for (var i = 0; i < 10; i++) {
@@ -229,6 +231,41 @@ void main() {
     expect(find.text('Escolhe a hora da entrega'), findsOneWidget);
     expect(find.byType(ClientLoginScreen), findsNothing,
         reason: 'sem hora escolhida não segue para conta nem pagamento');
+
+    await _arrumar(t);
+  });
+
+  testWidgets(
+      'Site do clube (14/12/2026) — o carrinho do pedido do site segue '
+      'sozinho para "Entrar ou criar conta", com o email do site já escrito',
+      (t) async {
+    addTearDown(CheckoutSite.instance.repor);
+    await t.runAsync(
+        () => AgendarPedidoEstado.instance.carregarConfig(forcar: true));
+    final auth = await _visitante(t);
+    final cart = await _carrinho(t);
+    CheckoutSite.instance.guardar(
+        'auchan-guarda',
+        const ContactoDoSite(
+            nome: 'Ana Silva',
+            email: 'ana@exemplo.pt',
+            telefone: '912345678',
+            morada: 'Rua do Estádio 1, Guarda',
+            codigoPostal: '6300-000'));
+    await _abrirCarrinho(t, cart, auth,
+        home: const CartScreen(finalizarAoAbrir: true));
+    await t.pump(const Duration(milliseconds: 600)); // animação da rota
+
+    expect(find.byType(ClientLoginScreen), findsOneWidget,
+        reason: 'sem tocar em nada: o Finalizar carregou-se sozinho');
+    for (var i = 0; i < 5; i++) {
+      await t
+          .runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
+      await t.pump();
+    }
+    expect(find.text('ana@exemplo.pt'), findsOneWidget,
+        reason: 'o email que a pessoa escreveu no site');
+    expect(_pedidos.where((p) => p.contains('create_order')), isEmpty);
 
     await _arrumar(t);
   });

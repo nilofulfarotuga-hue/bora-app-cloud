@@ -1,0 +1,13 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "pt.boraapp.bora",
+      "sha256_cert_fingerprints": [
+        "4B:76:7B:94:2F:1A:9A:55:06:73:CF:58:18:0A:1E:5A:11:B9:BD:10:B0:3D:A3:11:9F:DF:FA:08:9F:DB:B7:80",
+        "9E:DC:FC:81:E9:B5:58:D3:E9:C1:D4:B2:9B:78:DF:B1:AD:57:FA:88:76:24:E4:5F:E0:E0:57:1F:37:10:44:1C"
+      ]
+    }
+  }
+]

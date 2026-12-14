@@ -28,5 +28,16 @@
 	<array>
 		<string>merchant.pt.boraapp.bora</string>
 	</array>
+	<!-- Universal Links (2026-12-14, link do site do Guarda FC). O link
+	     https://app.boraguarda.com/l/loja/<id>?add=... abre a app instalada
+	     em vez do Safari. O iOS confere o dominio em
+	     https://app.boraguarda.com/.well-known/apple-app-site-association
+	     (web/.well-known/, servido como JSON pelo _headers). A capacidade
+	     Associated Domains liga-se no App ID e o perfil renova-se sozinho no
+	     CI (.github/scripts/ios_perfil.py). -->
+	<key>com.apple.developer.associated-domains</key>
+	<array>
+		<string>applinks:app.boraguarda.com</string>
+	</array>
 </dict>
 </plist>

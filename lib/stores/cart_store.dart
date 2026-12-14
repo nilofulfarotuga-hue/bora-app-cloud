@@ -1484,6 +1484,18 @@ class CartStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// 14/12/2026 (checkout do site): a morada que a pessoa escreveu no site
+  /// do clube passa a ser a do pedido. O pino antigo (GPS ou morada guardada
+  /// de outra rua) sai, para o "Falta só isto" abrir com a rua já escrita e
+  /// a pessoa só confirmar onde é a porta.
+  void usarMoradaDoSite({required String street, required String postalCode}) {
+    _dropoffStreet = street;
+    if (postalCode.isNotEmpty) _dropoffPostalCode = postalCode;
+    _deliveryLocation = null;
+    _recalculateDistance();
+    notifyListeners();
+  }
+
   void setApartmentDelivery(bool value) {
     if (_apartmentDelivery == value) return;
     _apartmentDelivery = value;

@@ -35,3 +35,15 @@
 # ficheiros sem hash no nome, por isso revalidar sempre.
 /camisola3d/*
   Cache-Control: no-cache
+
+# [14/12/2026] Links que abrem a app instalada (link do site do Guarda FC).
+# A Apple e o Android só aceitam estes ficheiros como JSON; sem isto o
+# Cloudflare servia o index.html (200, text/html) e o link abria sempre o
+# navegador. O apple-app-site-association não tem extensão: o tipo vem daqui.
+/.well-known/apple-app-site-association
+  Content-Type: application/json
+  Cache-Control: max-age=3600
+
+/.well-known/assetlinks.json
+  Content-Type: application/json
+  Cache-Control: max-age=3600

@@ -4,7 +4,9 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../config/app_spacing.dart';
 import '../config/bora_tema.dart';
+import '../services/checkout_site.dart';
 import '../services/destino_pendente.dart';
+import '../services/entrega_semanal.dart';
 import '../models/product_option.dart';
 import '../models/restaurant_model.dart';
 import '../services/link_carrinho.dart';
@@ -167,9 +169,17 @@ class _DeepLinkStoreScreenState extends State<DeepLinkStoreScreen> {
     if (!mounted) return const SizedBox.shrink();
     final ecra = await prepararNegocio(context, restaurantStore, loja);
     if (ecra != null) {
-      if (!_link.vazio && !_linkAplicado && mounted) {
+      final codigo = _link.codigoCheckout;
+      if (codigo != null && !_linkAplicado && mounted) {
+        // 14/12/2026: pedido feito no site do clube → carrinho, contacto e
+        // morada já preenchidos, e segue logo para o pagamento.
         _linkAplicado = true;
-        final r = await _encherCarrinho(loja);
+        final r = await _abrirPedidoDoSite(loja, codigo);
+        WidgetsBinding.instance.addPostFrameCallback(
+            (_) => _abrirCarrinho(r, finalizar: r.itens.isNotEmpty));
+      } else if (!_link.vazio && !_linkAplicado && mounted) {
+        _linkAplicado = true;
+        final r = await _encherCarrinho(loja, _link);
         WidgetsBinding.instance.addPostFrameCallback((_) => _abrirCarrinho(r));
       }
       return ecra;
@@ -189,12 +199,12 @@ class _DeepLinkStoreScreenState extends State<DeepLinkStoreScreen> {
 
   /// Põe no carrinho o que o link pede, com produtos e opções lidos do
   /// servidor (o preço nunca vem do link).
-  Future<ResultadoLink> _encherCarrinho(RestaurantModel loja) async {
+  Future<ResultadoLink> _encherCarrinho(RestaurantModel loja, LinkCarrinho link) async {
     final restaurantStore = context.read<RestaurantStore>();
     final cart = context.read<CartStore>();
     final ids = <String>{
-      for (final l in _link.linhas) l.productId,
-      if (_link.linhas.any((l) => l.kit != null)) ...[kGfcKitPrincipal, kGfcKitGr],
+      for (final l in link.linhas) l.productId,
+      if (link.linhas.any((l) => l.kit != null)) ...[kGfcKitPrincipal, kGfcKitGr],
     };
     try {
       final produtos = [
@@ -214,7 +224,7 @@ class _DeepLinkStoreScreenState extends State<DeepLinkStoreScreen> {
           grupos.putIfAbsent(g.productId, () => []).add(g);
         }
       }
-      final r = montarItensDoLink(_link,
+      final r = montarItensDoLink(link,
           produtos: produtos, grupos: grupos, isPartnerStore: loja.isPartner);
       if (r.itens.isNotEmpty && cart.lojaFechada) {
         return ResultadoLink(const [], [...r.avisos, cart.avisoLojaFechada]);
@@ -230,13 +240,47 @@ class _DeepLinkStoreScreenState extends State<DeepLinkStoreScreen> {
     }
   }
 
-  /// Abre o carrinho por cima da loja e mostra os avisos do link.
-  void _abrirCarrinho(ResultadoLink r) {
+  /// O pedido do site (código de uso único): as linhas validadas no servidor
+  /// entram no carrinho pelo mesmo caminho do link (preço sempre da loja), o
+  /// contacto fica para pré-preencher a conta, a morada passa a ser a do
+  /// pedido e a entrega escolhida no site marca-se se ainda valer.
+  Future<ResultadoLink> _abrirPedidoDoSite(RestaurantModel loja, String codigo) async {
+    final cart = context.read<CartStore>();
+    final PedidoDoSite pedido;
+    try {
+      pedido = await CheckoutSite.instance.ler(codigo);
+    } on ErroCheckoutSite catch (e) {
+      return ResultadoLink(const [], [CheckoutSite.mensagem(e.codigo).tr]);
+    }
+    if (!mounted) return const ResultadoLink([], []);
+    if (pedido.lojaId != loja.id) {
+      return ResultadoLink(const [], [CheckoutSite.mensagem('erro').tr]);
+    }
+    final r = await _encherCarrinho(loja, pedido.link);
+    if (!mounted || r.itens.isEmpty) return r;
+    CheckoutSite.instance.guardar(loja.id, pedido.contacto);
+    final c = pedido.contacto;
+    if (c != null && c.morada.isNotEmpty) {
+      cart.usarMoradaDoSite(street: c.morada, postalCode: c.codigoPostal);
+    }
+    final entrega = pedido.entrega;
+    if (entrega != null) {
+      final semanal = EntregaSemanalEstado.instance;
+      await semanal.verificarLoja(loja.id);
+      if (semanal.eSemanal(loja.id)) await semanal.escolher(loja.id, entrega);
+    }
+    return r;
+  }
+
+  /// Abre o carrinho por cima da loja e mostra os avisos do link. Com
+  /// [finalizar] (pedido do site) o carrinho segue sozinho para o pagamento.
+  void _abrirCarrinho(ResultadoLink r, {bool finalizar = false}) {
     if (!mounted) return;
     final nav = Navigator.of(context);
     final messenger = ScaffoldMessenger.maybeOf(context);
     if (r.itens.isNotEmpty) {
-      nav.push(MaterialPageRoute<void>(builder: (_) => const CartScreen()));
+      nav.push(MaterialPageRoute<void>(
+          builder: (_) => CartScreen(finalizarAoAbrir: finalizar)));
     }
     if (r.avisos.isNotEmpty && messenger != null) {
       messenger.showSnackBar(SnackBar(

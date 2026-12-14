@@ -94,6 +94,40 @@ void main() {
   });
   tearDown(e.repor);
 
+  group('visitante sem conta (link do site, 14/12/2026)', () {
+    test('escolhe a janela sem sessão: fica no carrinho, o servidor não é chamado', () async {
+      e.temSessaoParaTeste = () => false;
+      final c = await carrinho('guarda-fc-loja');
+      c.addItem(CartItem(productId: 'gfc-camisola-principal-2026-27', name: 'Camisola', price: 30, quantity: 1));
+      expect(c.entregaSemanalEmFalta, isTrue);
+      expect(await e.escolher('guarda-fc-loja', const EscolhaSemanal.terca(data: '2026-12-15', janelaId: 'tarde')), isNull);
+      expect(c.entregaSemanalEmFalta, isFalse, reason: 'o Finalizar já não pede a janela');
+      expect(marcacoes, isEmpty, reason: 'sem sessão o servidor devolvia sem_sessao');
+      expect(e.textoChegada('guarda-fc-loja'), contains('Tarde'));
+    });
+
+    test('sem sessão, uma janela que a loja não oferece não fica guardada', () async {
+      e.temSessaoParaTeste = () => false;
+      await carrinho('guarda-fc-loja');
+      expect(await e.escolher('guarda-fc-loja', const EscolhaSemanal.terca(data: '2026-12-22', janelaId: 'tarde')),
+          'janela_invalida');
+      expect(e.escolhaDe('guarda-fc-loja'), isNull);
+    });
+
+    test('depois de entrar, a escolha guardada marca-se no servidor antes do pagamento', () async {
+      var sessao = false;
+      e.temSessaoParaTeste = () => sessao;
+      await carrinho('ovos-frescos-guarda');
+      expect(await e.escolher('ovos-frescos-guarda', const EscolhaSemanal.terca(data: '2026-12-15', janelaId: 'manha')), isNull);
+      expect(marcacoes, isEmpty);
+      sessao = true; // entrou na conta no "Finalizar pedido"
+      expect(await e.prepararAntesDeCriar('ovos-frescos-guarda'), isNull);
+      expect(marcacoes.single, containsPair('p_janela', 'manha'));
+      expect(marcacoes.single, containsPair('p_data', '2026-12-15'));
+      expect(e.escolhaDe('ovos-frescos-guarda'), isNotNull, reason: 'a janela continua escolhida');
+    });
+  });
+
   test('lê as opções do servidor (datas, janelas, taxas, rápida)', () {
     final o = OpcoesSemanal.fromJson(opcoes(rapida: true));
     expect(o.ligado, isTrue);

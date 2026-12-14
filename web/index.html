@@ -2,6 +2,18 @@
 <html lang="pt-PT">
 <head>
   <base href="$FLUTTER_BASE_HREF">
+  <!-- 14/12/2026 (link do site do Guarda FC): os links sem # que abrem a app
+       instalada (Universal Links / App Links) são https://app.boraguarda.com/l/<rota>?<query>.
+       Sem a app, o navegador cai aqui e segue para a rota de sempre, /#/<rota>?<query>
+       (os links antigos com # continuam a funcionar). Corre antes de tudo. -->
+  <script>
+    (function () {
+      var p = location.pathname;
+      if (p.indexOf('/l/') === 0 && p.length > 3) {
+        location.replace('/#/' + p.slice(3) + location.search);
+      }
+    })();
+  </script>
 
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
@@ -104,6 +116,11 @@
       window.boraBuildCommit = COMMIT;
       if (COMMIT.indexOf('__BORA') === 0) return; // build local, sem carimbo
       var escondidoDesde = 0;
+      // 14/12/2026 (link do site do Guarda FC numa 1.ª visita): no arranque o
+      // Flutter põe o endereço em "/" por um instante antes da rota do link;
+      // um recarregar nesse instante perdia a loja e o carrinho do link.
+      // Guarda-se o endereço com que a página abriu e recarrega-se esse.
+      var enderecoInicial = window.location.href;
 
       function verificar() {
         fetch('versao.json?nc=' + new Date().getTime(), { cache: 'no-store' })
@@ -137,7 +154,13 @@
             } catch (e) {}
             Promise.all(limpezas)
               .catch(function () {})
-              .then(function () { window.location.reload(); });
+              .then(function () {
+                var h = window.location.hash;
+                if ((h === '' || h === '#' || h === '#/') && enderecoInicial !== window.location.href) {
+                  try { history.replaceState(null, '', enderecoInicial); } catch (e) {}
+                }
+                window.location.reload();
+              });
           })
           .catch(function () {});
       }

@@ -37,7 +37,36 @@ class LinhaDoLink {
 }
 
 class LinkCarrinho {
-  LinkCarrinho(this.linhas, {this.chaveDemo, this.cortadas = 0});
+  LinkCarrinho(this.linhas, {this.chaveDemo, this.cortadas = 0, this.codigoCheckout});
+
+  /// 14/12/2026: `checkout=<código>` — o pedido feito no site (carrinho +
+  /// contacto) guardado no servidor (ver services/checkout_site.dart).
+  final String? codigoCheckout;
+
+  /// As linhas que o servidor validou (`site_checkout_ler`), no formato do
+  /// link: [{"add","kit","tam","nome","num","qtd"}].
+  static LinkCarrinho deItens(Object? itens) {
+    final linhas = <LinhaDoLink>[];
+    if (itens is List) {
+      for (final e in itens) {
+        if (e is! Map || linhas.length >= maxLinhas) continue;
+        final id = (e['add'] ?? '').toString().trim();
+        if (id.isEmpty) continue;
+        String? t(String k) {
+          final v = e[k]?.toString().trim();
+          return v == null || v.isEmpty ? null : v;
+        }
+
+        linhas.add(LinhaDoLink(id)
+          ..kit = t('kit')
+          ..tam = t('tam')
+          ..nome = t('nome')
+          ..num = t('num')
+          ..qtd = t('qtd'));
+      }
+    }
+    return LinkCarrinho(linhas);
+  }
 
   static const int maxLinhas = 10;
   static const int maxQtd = 10;
@@ -54,6 +83,7 @@ class LinkCarrinho {
   static LinkCarrinho ler(String? query) {
     final linhas = <LinhaDoLink>[];
     String? demo;
+    String? checkout;
     var cortadas = 0;
     var q = query ?? '';
     final i = q.indexOf('?');
@@ -82,6 +112,8 @@ class LinkCarrinho {
           }
         case 'demo':
           if (valor.isNotEmpty) demo = valor;
+        case 'checkout':
+          if (valor.isNotEmpty) checkout = valor;
         case 'kit':
           atual?.kit = valor;
         case 'tam':
@@ -94,7 +126,7 @@ class LinkCarrinho {
           atual?.qtd = valor;
       }
     }
-    return LinkCarrinho(linhas, chaveDemo: demo, cortadas: cortadas);
+    return LinkCarrinho(linhas, chaveDemo: demo, cortadas: cortadas, codigoCheckout: checkout);
   }
 }
 

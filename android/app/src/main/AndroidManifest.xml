@@ -147,6 +147,19 @@
                 <category android:name="android.intent.category.BROWSABLE"/>
                 <data android:scheme="pt.boraapp.bora" android:host="convite"/>
             </intent-filter>
+            <!-- 14/12/2026 (link do site do Guarda FC): App Links. O link
+                 https://app.boraguarda.com/l/loja/<id>?add=… abre a app instalada
+                 (com a sessão da pessoa) em vez do Chrome. O Android confirma o
+                 domínio em https://app.boraguarda.com/.well-known/assetlinks.json
+                 (impressão digital da chave de assinatura da Play). O Flutter
+                 entrega o link como rota /l/loja/<id>?… e o onGenerateRoute
+                 abre a loja (main.dart). Sem a app, a web segue para /#/loja/… -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="https" android:host="app.boraguarda.com" android:pathPrefix="/l/"/>
+            </intent-filter>
         </activity>
         <!-- flutter_foreground_task v8.17 — service DEVE ser declarado manualmente
              aqui (o próprio package SÓ declara receivers — RebootReceiver,

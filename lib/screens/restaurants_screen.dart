@@ -1,3 +1,5 @@
+import 'dart:async' show unawaited;
+
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
@@ -32,6 +34,7 @@ import 'restaurant_menu_screen.dart';
 import 'restaurant_options_screen.dart';
 
 import '../l10n/tr.dart';
+import '../services/entrega_semanal.dart';
 import '../utils/euros.dart';
 import '../config/bora_tema.dart';
 import '../utils/promessa_entrega.dart';
@@ -688,12 +691,18 @@ class _MetaRow extends StatelessWidget {
     // nota-90 · B15: com os TEMPOS JUSTOS ligados o tempo do cartão é a promessa
     // do servidor (a mesma da página da loja, do carrinho e do checkout);
     // desligados (de fábrica) `promessa` vem a null e o tempo é o de sempre.
-    return ModoOcupadoLigado(
-      builder: (context, ocupadoLigado) => PromessaEntregaDaLoja(
-        restaurantId: business.id,
-        cliente: context.watch<CartStore>().deliveryLocation,
-        builder: (context, promessa) =>
-            _corpo(context, ocupadoLigado, promessa),
+    // 13/12/2026: lojas semanais/diárias (ovos, Guarda FC) mostram as
+    // janelas e a taxa da configuração delas — uma chamada para a lista toda.
+    unawaited(EntregaSemanalEstado.instance.carregarResumo());
+    return ListenableBuilder(
+      listenable: EntregaSemanalEstado.instance,
+      builder: (context, _) => ModoOcupadoLigado(
+        builder: (context, ocupadoLigado) => PromessaEntregaDaLoja(
+          restaurantId: business.id,
+          cliente: context.watch<CartStore>().deliveryLocation,
+          builder: (context, promessa) =>
+              _corpo(context, ocupadoLigado, promessa),
+        ),
       ),
     );
   }
@@ -723,6 +732,7 @@ class _MetaRow extends StatelessWidget {
     // a cache da store não a tem.
     final rating = store.avgRatingFor(business.id) ?? business.avgRating;
 
+    final semanal = EntregaSemanalEstado.instance.resumoDe(business.id);
     final chips = <Widget>[];
     // 26/10 (item 4): loja fechada nunca mostra tempo de entrega.
     if (business.fechadaParaCliente) {
@@ -730,6 +740,12 @@ class _MetaRow extends StatelessWidget {
         context: context,
         icon: Icons.schedule,
         label: business.faixaFechada,
+      ));
+    } else if (semanal != null) {
+      chips.add(_metaChip(
+        context: context,
+        icon: Icons.schedule,
+        label: semanal.textoHorario,
       ));
     } else if (window != null) {
       chips.add(_metaChip(
@@ -745,7 +761,13 @@ class _MetaRow extends StatelessWidget {
         label: '${distanceKm.toStringAsFixed(1)} km',
       ));
     }
-    if (fee != null) {
+    if (semanal != null) {
+      chips.add(_metaChip(
+        context: context,
+        icon: Icons.delivery_dining,
+        label: semanal.textoTaxa,
+      ));
+    } else if (fee != null) {
       chips.add(_metaChip(
         context: context,
         icon: Icons.delivery_dining,

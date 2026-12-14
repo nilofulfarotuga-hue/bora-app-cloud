@@ -9,6 +9,7 @@ import '../config/ios_launch_flags.dart';
 import '../models/business_view_models.dart';
 import '../models/order_service_type.dart';
 import '../models/restaurant_model.dart';
+import '../services/entrega_semanal.dart';
 import '../services/registo_pesquisa.dart';
 import '../stores/cart_store.dart';
 import '../stores/restaurant_store.dart';
@@ -680,13 +681,18 @@ class _StoreTile extends StatelessWidget {
                     // Expanded (era Text + Spacer): com a distância ao lado, o
                     // texto encolhe em vez de rebentar a linha em ecrãs estreitos.
                     Expanded(
-                      child: Text(
-                        'Estafeta entrega rápida'.tr,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: context.tema.pedra700,
+                      // 13/12/2026: loja semanal/diária → "Entrega grátis ·
+                      // Todos os dias 10–20h" / "Entrega 2,50 € · À terça".
+                      child: ListenableBuilder(
+                        listenable: EntregaSemanalEstado.instance,
+                        builder: (context, _) => Text(
+                          _rodapeEntrega(entry.business.id),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: context.tema.pedra700,
+                          ),
                         ),
                       ),
                     ),
@@ -804,4 +810,12 @@ class _StoreEntry {
   /// Secção onde esta entrada está a ser mostrada (pode diferir da categoria
   /// principal do negócio quando vem de `extra_categories`).
   final BusinessCategory section;
+}
+
+/// O rodapé do cartão da loja: o de sempre, ou o resumo da entrega
+/// semanal/diária quando a loja a tem (13/12/2026).
+String _rodapeEntrega(String lojaId) {
+  EntregaSemanalEstado.instance.carregarResumo();
+  final r = EntregaSemanalEstado.instance.resumoDe(lojaId);
+  return r?.textoRodape ?? 'Estafeta entrega rápida'.tr;
 }

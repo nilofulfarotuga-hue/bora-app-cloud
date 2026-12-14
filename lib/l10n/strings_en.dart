@@ -3328,6 +3328,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Tuesday delivery',
   'Entrega todos os dias':
       'Delivery every day',
+  'Entrega {0}':
+      'Delivery {0}',
   'Entrega à terça':
       'Tuesday delivery',
   'Entrega — ver o que cobrar':

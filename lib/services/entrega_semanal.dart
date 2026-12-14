@@ -17,6 +17,7 @@ import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../l10n/tr.dart';
+import '../utils/euros.dart';
 
 /// Uma janela de entrega num dia (horas de Lisboa, como o servidor as manda).
 class JanelaSemanal {
@@ -130,6 +131,56 @@ class OpcoesSemanal {
 
 /// A escolha do cliente: dia + janela (terça ou, no modo diário, qualquer dia),
 /// a entrega rápida, ou levantar na loja (adendo 2).
+/// O que os cartões das listas precisam de saber de uma loja semanal/diária
+/// (`entrega_semanal_lojas_resumo`).
+class ResumoSemanal {
+  const ResumoSemanal({
+    required this.lojaId,
+    required this.taxaEntrega,
+    required this.modoDiario,
+    required this.dias,
+    this.de,
+    this.ate,
+  });
+
+  final String lojaId;
+  final double taxaEntrega;
+  final bool modoDiario;
+  final Set<int> dias;
+  final int? de;
+  final int? ate;
+
+  static ResumoSemanal? fromJson(Object? raw) {
+    if (raw is! Map) return null;
+    final id = raw['restaurant_id']?.toString() ?? '';
+    if (id.isEmpty) return null;
+    int? h(Object? v) => int.tryParse((v?.toString() ?? '').split(':').first);
+    return ResumoSemanal(
+      lojaId: id,
+      taxaEntrega: (raw['taxa_entrega'] as num?)?.toDouble() ?? 0,
+      modoDiario: raw['modo_diario'] == true,
+      dias: {for (final d in (raw['dias'] as List? ?? const [])) if (d is num) d.toInt()},
+      de: h(raw['de']),
+      ate: h(raw['ate']),
+    );
+  }
+
+  /// "Todos os dias 10–20h" (ovos) / "À terça" (Guarda FC).
+  String get textoHorario =>
+      EntregaSemanalEstado.textoHorario(dias: dias, diario: modoDiario, de: de, ate: ate);
+
+  bool get entregaGratis => taxaEntrega <= 0;
+
+  /// O chip da taxa no cartão dos Restaurantes: nunca a taxa do estafeta.
+  String get textoTaxa => entregaGratis ? 'Entrega grátis'.tr : eur(taxaEntrega);
+
+  /// O rodapé do cartão em Supermercados/Lojas, em vez de "Estafeta entrega rápida".
+  String get textoRodape => '{0} · {1}'.trArgs([
+        entregaGratis ? 'Entrega grátis'.tr : 'Entrega {0}'.trArgs([eur(taxaEntrega)]),
+        textoHorario,
+      ]);
+}
+
 class EscolhaSemanal {
   const EscolhaSemanal.terca({required this.data, required this.janelaId})
       : rapida = false,
@@ -187,6 +238,12 @@ class EntregaSemanalEstado extends ChangeNotifier {
 
   /// `null` = ainda não se sabe (não lido).
   OpcoesSemanal? opcoesDe(String? lojaId) => lojaId == null ? null : _opcoes[lojaId];
+
+  /// 13/12/2026 (Danilo): pedido de loja semanal/diária com janela marcada —
+  /// a hora é a do cliente: o parceiro não escolhe "Quando chamamos o
+  /// estafeta?" e o acompanhamento não mostra o "Fica pronto" da loja.
+  bool horaDoCliente(String? lojaId, DateTime? agendadoPara) =>
+      agendadoPara != null && (eSemanal(lojaId) || resumoDe(lojaId) != null);
 
   bool eSemanal(String? lojaId) => opcoesDe(lojaId)?.ligado == true;
 
@@ -249,7 +306,7 @@ class EntregaSemanalEstado extends ChangeNotifier {
   /// `null` = loja normal.
   String? textoJanelasDaLoja(String? lojaId) {
     final o = opcoesDe(lojaId);
-    if (o == null || !o.ligado) return null;
+    if (o == null || !o.ligado) return resumoDe(lojaId)?.textoHorario;
     final dias = <int>{};
     int? de, ate;
     for (final d in o.datas) {
@@ -261,13 +318,53 @@ class EntregaSemanalEstado extends ChangeNotifier {
         if (f != null && (ate == null || f > ate)) ate = f;
       }
     }
+    return textoHorario(dias: dias, diario: o.modoDiario, de: de, ate: ate);
+  }
+
+  /// "Todos os dias 10–20h" / "À terça" / "Terça, Sexta" / "Por marcação".
+  static String textoHorario({required Set<int> dias, required bool diario, int? de, int? ate}) {
     final horas = de != null && ate != null ? ' $de–${ate}h' : '';
-    if (o.modoDiario || dias.length == 7) return '${'Todos os dias'.tr}$horas';
+    if (diario || dias.length == 7) return '${'Todos os dias'.tr}$horas';
     if (dias.isEmpty) return 'Por marcação'.tr;
     final ord = dias.toList()..sort();
     if (ord.length == 1) return _aoDia[ord.first - 1].tr;
     return ord.map((x) => _dias[x - 1].tr).join(', ');
   }
+
+  // ── Cartões das listas (13/12/2026, ~22:50): UMA chamada para todas ──────
+  final Map<String, ResumoSemanal> _resumo = {};
+  DateTime? _resumoLidoEm;
+  bool _resumoALer = false;
+
+  /// O resumo da loja para os cartões das listas; `null` = loja normal (ou
+  /// ainda não se sabe).
+  ResumoSemanal? resumoDe(String? lojaId) => lojaId == null ? null : _resumo[lojaId];
+
+  /// Lê o resumo das lojas semanais/diárias (`entrega_semanal_lojas_resumo`).
+  /// Uma vez por sessão; se falhar tenta outra vez passado um minuto.
+  Future<void> carregarResumo() async {
+    final lido = _resumoLidoEm;
+    if (_resumoALer || _resumoOk) return;
+    if (lido != null && DateTime.now().difference(lido) < const Duration(minutes: 1)) return;
+    _resumoALer = true;
+    try {
+      final r = await _rpc('entrega_semanal_lojas_resumo', const {});
+      if (r is List) {
+        _resumo
+          ..clear()
+          ..addEntries(r.map(ResumoSemanal.fromJson).whereType<ResumoSemanal>().map((x) => MapEntry(x.lojaId, x)));
+        _resumoOk = true;
+      }
+    } catch (e) {
+      debugPrint('[EntregaSemanal] resumo das listas falhou: $e');
+    } finally {
+      _resumoLidoEm = DateTime.now();
+      _resumoALer = false;
+      notifyListeners();
+    }
+  }
+
+  bool _resumoOk = false;
 
   /// Pergunta ao servidor se a loja é semanal (uma vez; [forcar] relê).
   Future<void> verificarLoja(String? lojaId, {bool forcar = false}) async {
@@ -356,6 +453,10 @@ class EntregaSemanalEstado extends ChangeNotifier {
     _opcoes.clear();
     _escolhas.clear();
     _aLer.clear();
+    _resumo.clear();
+    _resumoLidoEm = null;
+    _resumoALer = false;
+    _resumoOk = false;
     chamarParaTeste = null;
   }
 

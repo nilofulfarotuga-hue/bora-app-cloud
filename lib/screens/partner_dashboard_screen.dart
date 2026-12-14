@@ -20,6 +20,7 @@ import 'chat_screen.dart';
 import '../stores/order_store.dart';
 import '../stores/partner_product_store.dart';
 import '../stores/restaurant_store.dart';
+import '../services/entrega_semanal.dart';
 import '../services/notification_service.dart';
 import '../services/partner_fatura_service.dart';
 import '../widgets/notification_bell.dart';
@@ -991,11 +992,21 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
   Future<void> _aceitarLojaNaoComida(
       OrderModel order, RestaurantModel loja) async {
     final orderStore = context.read<OrderStore>();
-    final escolha = await escolherQuandoChamarEstafeta(
-      context,
-      loja: loja,
-      pedidoPara: order.scheduledFor,
-    );
+    // 13/12/2026 (Danilo): nas lojas de entrega semanal/diária (ovos, Guarda
+    // FC) a hora já é a janela que o cliente escolheu — aceita-se para essa
+    // hora, sem perguntar "Quando chamamos o estafeta?".
+    final semanal = EntregaSemanalEstado.instance;
+    await semanal.verificarLoja(loja.id);
+    if (!mounted) return;
+    final janela = order.scheduledFor;
+    final escolha = janela != null && semanal.horaDoCliente(loja.id, janela)
+        ? EscolhaChamada.instante(
+            janela.isBefore(DateTime.now()) ? DateTime.now() : janela)
+        : await escolherQuandoChamarEstafeta(
+            context,
+            loja: loja,
+            pedidoPara: order.scheduledFor,
+          );
     if (escolha == null || !mounted) return;
     final instante = escolha.instante;
     var accepted = false;

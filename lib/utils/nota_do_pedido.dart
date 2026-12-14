@@ -24,6 +24,12 @@ class NotaDoPedido {
   static bool perguntaTalheres(OrderServiceType tipo) =>
       tipo == OrderServiceType.restaurant || tipo == OrderServiceType.takeaway;
 
+  /// 13/12/2026 (Danilo): lojas que não são de comida (ovos, camisolas,
+  /// farmácias, lojas) e lojas de entrega semanal nunca levam "SEM TALHERES".
+  static bool perguntaTalheresNaLoja(OrderServiceType tipo,
+          {required bool lojaNaoComida, required bool lojaSemanal}) =>
+      perguntaTalheres(tipo) && !lojaNaoComida && !lojaSemanal;
+
   /// As notas que se oferecem para o troco: só as MAIORES que o total.
   /// Sem nenhuma, não há pergunta.
   static List<int> notasParaTroco(double total) =>

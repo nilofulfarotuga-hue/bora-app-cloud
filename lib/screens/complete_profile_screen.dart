@@ -13,6 +13,7 @@ import '../widgets/bora/bora_primary_button.dart';
 import '../widgets/terms_gate.dart';
 import 'client/falta_so_isto_screen.dart';
 import 'client_login_screen.dart';
+import '../services/checkout_site.dart';
 
 /// Ecrã de completar contacto do cliente — nome e telemóvel.
 ///
@@ -53,8 +54,15 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
   void initState() {
     super.initState();
     final client = context.read<AuthStore>().currentClient;
-    _nameController = TextEditingController(text: client?.name ?? '');
-    _phoneController = TextEditingController(text: client?.phone ?? '');
+    // 14/12/2026: o que a pessoa escreveu no site do clube preenche o que
+    // faltar na conta.
+    final doSite = CheckoutSite.instance.contacto;
+    final nome = client?.name ?? '';
+    final tel = client?.phone ?? '';
+    _nameController = TextEditingController(
+        text: nome.trim().isEmpty ? (doSite?.nome ?? '') : nome);
+    _phoneController = TextEditingController(
+        text: tel.trim().isEmpty ? (doSite?.telefone ?? '') : tel);
   }
 
   @override

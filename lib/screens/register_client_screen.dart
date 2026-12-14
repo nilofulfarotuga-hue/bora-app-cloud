@@ -22,6 +22,7 @@ import 'client_login_screen.dart';
 import 'welcome_address_screen.dart';
 
 import '../l10n/tr.dart';
+import '../services/checkout_site.dart';
 
 /// Sessão 2026-05-26 — refactor signup cliente alinhado com Uber/Glovo:
 /// - Foto opcional REMOVIDA (causa de Activity recreation crash em Samsung A36).
@@ -66,7 +67,10 @@ class _RegisterClientScreenState extends State<RegisterClientScreen> {
   @override
   void initState() {
     super.initState();
-    _restoreDraft().then((_) => _prepararConvite());
+    _restoreDraft().then((_) {
+      _usarContactoDoSite();
+      _prepararConvite();
+    });
   }
 
   /// nota-90 A2: quem chegou por um link de convite já traz o código (web, ou
@@ -153,6 +157,18 @@ class _RegisterClientScreenState extends State<RegisterClientScreen> {
       if (email.isNotEmpty) _emailController.text = email;
       if (phone.isNotEmpty) _phoneController.text = phone;
       if (referral.isNotEmpty) _referralCodeController.text = referral;
+    });
+  }
+
+  /// 14/12/2026: quem fez o pedido no site do clube já escreveu nome, email e
+  /// telemóvel lá — entram aqui (são mais recentes do que um rascunho antigo).
+  void _usarContactoDoSite() {
+    final c = CheckoutSite.instance.contacto;
+    if (c == null || !mounted) return;
+    setState(() {
+      if (c.nome.isNotEmpty) _nameController.text = c.nome;
+      if (c.email.isNotEmpty) _emailController.text = c.email;
+      if (c.telefone.isNotEmpty) _phoneController.text = c.telefone;
     });
   }
 

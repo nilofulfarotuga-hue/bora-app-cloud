@@ -4134,6 +4134,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'This group has already been paid.',
   'Este já é o prémio maior: só dá para levantar.':
       'This is already the biggest prize: you can only claim it.',
+  'Este link do site já foi usado ou expirou. Volta ao site e carrega outra vez em "Pagar na Bora".':
+      'This link from the website was already used or has expired. Go back to the website and tap "Pagar na Bora" again.',
   'Este lugar já tem o máximo de destaques nessas datas. Escolhe outras datas ou outro lugar.':
       'This spot already has the maximum number of features on those dates. Choose other dates or another spot.',
   'Este mapa está desligado neste momento.':
@@ -6042,6 +6044,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Change the day',
   'Mudar quando fica pronto':
       'Change ready time',
+  'Muitas tentativas seguidas. Espera um minuto e tenta outra vez.':
+      'Too many attempts in a row. Wait a minute and try again.',
   'Muito grande':
       'Extra large',
   'Muito trabalho? Pausa a loja uns minutos.':
@@ -6550,6 +6554,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'The map could not be opened.',
   'Não foi possível abrir o pagamento. Tenta outra vez.':
       'Couldn\'t open the payment. Please try again.',
+  'Não foi possível abrir o pedido do site.':
+      'Couldn\'t open the order from the website.',
   'Não foi possível abrir o reagendamento.':
       'Rescheduling could not be opened.',
   'Não foi possível abrir o recibo. Tenta de novo.':
@@ -9746,6 +9752,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'No connection to the server: {0}',
   'Sem ligação. Tenta novamente.':
       'No connection. Try again.',
+  'Sem ligação. Verifica a internet e abre o link outra vez.':
+      'No connection. Check your internet and open the link again.',
   'Sem ligação. Verifica a internet e tenta outra vez.':
       'No connection. Check the internet and try again.',
   'Sem ligação: a lista pode estar desatualizada.':

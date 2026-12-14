@@ -8,6 +8,7 @@ import '../models/order_service_type.dart';
 import '../models/restaurant_model.dart' show kFestasPrateleiraEncomenda;
 import '../models/order_model.dart' show PaymentMethod;
 import '../models/partner_product.dart';
+import '../services/checkout_site.dart';
 import '../services/entrega_semanal.dart';
 import '../services/tip_service.dart';
 import '../services/wallet_service.dart';
@@ -43,7 +44,12 @@ import '../widgets/cara_nova/cara_nova.dart';
 import '../services/agendar_pedido_service.dart';
 
 class CartScreen extends StatelessWidget {
-  const CartScreen({super.key});
+  const CartScreen({super.key, this.finalizarAoAbrir = false});
+
+  /// 14/12/2026 (pedido feito no site do clube): o carrinho abre e carrega
+  /// logo no "Finalizar pedido" uma vez — contacto, morada e janela já vêm
+  /// preenchidos, a pessoa só confirma e chega ao pagamento.
+  final bool finalizarAoAbrir;
 
   // 07/12/2026 (fecho-tudo, bloco A): a cara nova do cliente pendura-se por
   // cima do ecrã de sempre (só com `feature_cara_nova_cliente` e o visual v2).
@@ -188,6 +194,7 @@ class CartScreen extends StatelessWidget {
               resumo: resumo,
               apartmentEnabled: apartmentEnabled,
               totalToPay: totalToPay,
+              finalizarAoAbrir: finalizarAoAbrir,
             ),
           ),
         ],
@@ -346,8 +353,10 @@ class _CheckoutPanel extends StatefulWidget {
     required this.resumo,
     required this.apartmentEnabled,
     required this.totalToPay,
+    this.finalizarAoAbrir = false,
   });
 
+  final bool finalizarAoAbrir;
   final CartStore cartStore;
   final dynamic pricing;
   final ResumoDoCarrinho resumo;
@@ -366,6 +375,13 @@ class _CheckoutPanelState extends State<_CheckoutPanel> {
   /// toque até o ecrã de pagamento fechar. Antes, dois toques rápidos abriam
   /// dois ecrãs de pagamento (há um await de contacto antes do push).
   bool _aAbrirPagamento = false;
+
+  /// O "Finalizar pedido" tal como está agora (guardado em cada build) — o
+  /// pedido do site carrega nele sozinho uma vez, ao abrir.
+  VoidCallback? _acaoFinalizar;
+
+  VoidCallback? _guardarAcaoFinalizar(VoidCallback? acao) =>
+      _acaoFinalizar = acao;
 
   /// [G4 · 01/11/2026] O cartão "Agendar" — o "Finalizar" rola até ele quando
   /// falta escolher a hora (antes ficava cinzento sem dizer porquê).
@@ -461,6 +477,13 @@ class _CheckoutPanelState extends State<_CheckoutPanel> {
     _cart.addListener(_pedirQuoteComPausa);
     unawaited(_cart.quoteOrderPricing());
     _loadWallet();
+    if (widget.finalizarAoAbrir) {
+      // Pedido do site: um só toque automático, depois do 1.º desenho (com
+      // a janela por escolher, o mesmo botão leva ao cartão e diz o que falta).
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _acaoFinalizar?.call();
+      });
+    }
     TipService.ligada().then((v) {
       if (!mounted) return;
       // Desligada: nenhuma gorjeta escondida fica a somar no total.
@@ -951,7 +974,7 @@ class _CheckoutPanelState extends State<_CheckoutPanel> {
               // [G4 · 01/11/2026] Agendamento por escolher já não deixa o
               // botão cinzento e mudo: fica ativo, rola até ao cartão
               // "Agendar" e diz "Escolhe a hora da entrega".
-              onPressed: cartStore.items.isEmpty || _aAbrirPagamento
+              onPressed: _guardarAcaoFinalizar(cartStore.items.isEmpty || _aAbrirPagamento
                   ? null
                   : cartStore.entregaSemanalEmFalta
                   ? _mostrarEntregaSemanalEmFalta
@@ -1070,6 +1093,7 @@ class _CheckoutPanelState extends State<_CheckoutPanel> {
                       // 26/10 (item 5): o que se escreveu na nota no ecrã de
                       // pagamento volta ao campo do carrinho.
                       if (mounted) _nota.text = cartStore.notaCliente;
+                      if (confirmed == true) CheckoutSite.instance.limpar();
                       if (confirmed == true && context.mounted) {
                         await _tratarGorjetaDoCheckout(tipCents);
                       }
@@ -1087,7 +1111,7 @@ class _CheckoutPanelState extends State<_CheckoutPanel> {
                           ),
                         );
                       }
-                    }),
+                    })),
             ),
           ],
         ),

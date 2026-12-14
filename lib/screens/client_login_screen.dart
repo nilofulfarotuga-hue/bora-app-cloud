@@ -22,6 +22,7 @@ import 'register_client_screen.dart';
 import 'role_choice_screen.dart';
 
 import '../l10n/tr.dart';
+import '../services/checkout_site.dart';
 
 /// A barra de topo de quem chega aqui a meio de uma compra ("Entrar ou criar
 /// conta" + seta de voltar). Fundo claro, por isso o texto e a seta têm de ser
@@ -156,7 +157,15 @@ class _ClientLoginScreenState extends State<ClientLoginScreen> {
   /// L1 — pré-preenche o campo de email com o último login bem-sucedido.
   Future<void> _prefillLastEmail() async {
     final remembered = await LoginPrefs.lastEmail('client');
-    if (remembered == null || !mounted) return;
+    if (!mounted) return;
+    if (remembered == null) {
+      // 14/12/2026: pedido feito no site do clube → o email que lá escreveu.
+      final doSite = CheckoutSite.instance.contacto?.email ?? '';
+      if (doSite.isNotEmpty && _emailController.text.isEmpty) {
+        setState(() => _emailController.text = doSite);
+      }
+      return;
+    }
     setState(() {
       _emailController.text = remembered;
       _prefilledFromMemory = true;

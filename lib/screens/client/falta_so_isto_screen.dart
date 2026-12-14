@@ -22,6 +22,7 @@ import '../../utils/telefone_internacional.dart';
 import '../../widgets/address_autocomplete_field.dart';
 import '../../widgets/bora/bora_primary_button.dart';
 import '../../widgets/campo_telefone_internacional.dart';
+import '../../services/checkout_site.dart';
 
 /// Passo "Falta só isto" (28/11/2026, ordem do Danilo 09:38): "o cliente pode
 /// entrar no aplicativo sem telefone, sem morada, mas quando ele for fazer o
@@ -80,6 +81,10 @@ class _FaltaSoIstoScreenState extends State<FaltaSoIstoScreen> {
     super.initState();
     final cliente = context.read<AuthStore>().currentClient;
     _telCtrl.text = cliente?.phone ?? '';
+    // 14/12/2026: telemóvel do pedido feito no site do clube.
+    if (_telCtrl.text.trim().isEmpty) {
+      _telCtrl.text = CheckoutSite.instance.contacto?.telefone ?? '';
+    }
     final cart = context.read<CartStore>();
     if (cart.dropoffStreet.trim().isNotEmpty) _ruaCtrl.text = cart.dropoffStreet;
     if (cart.deliveryLocation != null) {

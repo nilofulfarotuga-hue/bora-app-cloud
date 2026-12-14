@@ -1,4 +1,9 @@
 import 'dart:async' show Timer, unawaited;
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart' show ValueListenable;
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
+import 'package:flutter/rendering.dart' show RenderProxyBox;
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -101,103 +106,370 @@ class CartScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: context.tema.fundo,
       appBar: BoraScreenAppBar(title: 'Carrinho'.tr),
-      body: Column(
-        children: [
-          // nota-90 B13: pedido em grupo (não ocupa espaço com o interruptor desligado).
-          const PedidoGrupoFaixa(),
+      // 14/12/2026 (Danilo, carrinho-cartao-arrastar): o cartão do pagamento
+      // abre como antes (~62% do ecrã), mas arrasta-se para baixo até ficar
+      // só a pega, o total e o "Finalizar pedido" — a lista de produtos fica
+      // à vista para o cliente conferir o pedido — e volta a subir.
+      body: _CarrinhoComCartao(
+        corpo: (espacoEmBaixo, alturaDoCartao) => Column(
+          children: [
+            // nota-90 B13: pedido em grupo (não ocupa espaço com o interruptor desligado).
+            const PedidoGrupoFaixa(),
 
-          // Prémio do check-in (21/10/2026): aparece para aplicar na loja certa.
-          if (cartStore.items.isNotEmpty)
-            const Padding(
-              padding: EdgeInsets.fromLTRB(Spacing.lg, Spacing.md, Spacing.lg, 0),
-              child: PremioCarrinhoBanner(),
-            ),
-          if (avisoAlergenios)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(Spacing.lg, Spacing.md, Spacing.lg, 0),
-              // Ovos (loja semanal): "produtos", não "pratos" (13/12/2026).
-              child: cartStore.lojaSemanal
-                  ? const AvisoAlergenios(noCarrinho: true, produtos: true)
-                  : const AvisoAlergenios(noCarrinho: true),
-            ),
-          Expanded(
-            child: cartStore.items.isEmpty
-                ? const _EmptyCart()
-                : ListView.separated(
-                    padding: const EdgeInsets.fromLTRB(
-                      Spacing.lg,
-                      Spacing.md,
-                      Spacing.lg,
-                      Spacing.lg,
-                    ),
-                    // Missão maiores-18: aviso persistente no topo da lista
-                    // quando há tabaco/álcool — o estafeta pede documento.
-                    itemCount: cartStore.items.length +
-                        (cartStore.hasAgeRestricted ? 1 : 0) +
-                        (caraNova ? 1 : 0),
-                    separatorBuilder: (_, __) =>
-                        const SizedBox(height: Spacing.sm),
-                    itemBuilder: (context, index) {
-                      // Cara nova (07/12/2026): "Chega entre as 12:35 e as
-                      // 12:45" — a promessa da loja (tempos justos, B15) —
-                      // no topo da lista, a rolar com os pratos. Sem
-                      // promessa não ocupa espaço.
-                      if (caraNova) {
-                        if (index == 0) {
-                          // Loja semanal/diária: a janela escolhida em
-                          // vez dos minutos (Danilo, 13/12/2026).
-                          return ChegadaEntregaSemanal(
-                            lojaId: cartStore.vendorRestaurantId,
-                            cartao: true,
-                            senao: ChegadaPrometidaCarrinho(
-                              restaurantId: cartStore.vendorRestaurantId,
-                              cliente: cartStore.deliveryLocation,
-                            ),
-                          );
+            // Prémio do check-in (21/10/2026): aparece para aplicar na loja certa.
+            if (cartStore.items.isNotEmpty)
+              const Padding(
+                padding: EdgeInsets.fromLTRB(Spacing.lg, Spacing.md, Spacing.lg, 0),
+                child: PremioCarrinhoBanner(),
+              ),
+            if (avisoAlergenios)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(Spacing.lg, Spacing.md, Spacing.lg, 0),
+                // Ovos (loja semanal): "produtos", não "pratos" (13/12/2026).
+                child: cartStore.lojaSemanal
+                    ? const AvisoAlergenios(noCarrinho: true, produtos: true)
+                    : const AvisoAlergenios(noCarrinho: true),
+              ),
+            Expanded(
+              child: cartStore.items.isEmpty
+                  // Carrinho vazio: a frase fica por cima do cartão, como antes.
+                  ? ValueListenableBuilder<double>(
+                      valueListenable: alturaDoCartao,
+                      builder: (_, altura, filho) => Padding(
+                        padding: EdgeInsets.only(bottom: altura),
+                        child: filho,
+                      ),
+                      child: const _EmptyCart(),
+                    )
+                  : ListView.separated(
+                      key: const Key('carrinho_lista_produtos'),
+                      // O último produto nunca fica escondido atrás do cartão
+                      // em baixo: a lista ganha em baixo a altura dele.
+                      padding: EdgeInsets.fromLTRB(
+                        Spacing.lg,
+                        Spacing.md,
+                        Spacing.lg,
+                        Spacing.lg + espacoEmBaixo,
+                      ),
+                      // Missão maiores-18: aviso persistente no topo da lista
+                      // quando há tabaco/álcool — o estafeta pede documento.
+                      itemCount: cartStore.items.length +
+                          (cartStore.hasAgeRestricted ? 1 : 0) +
+                          (caraNova ? 1 : 0),
+                      separatorBuilder: (_, __) =>
+                          const SizedBox(height: Spacing.sm),
+                      itemBuilder: (context, index) {
+                        // Cara nova (07/12/2026): "Chega entre as 12:35 e as
+                        // 12:45" — a promessa da loja (tempos justos, B15) —
+                        // no topo da lista, a rolar com os pratos. Sem
+                        // promessa não ocupa espaço.
+                        if (caraNova) {
+                          if (index == 0) {
+                            // Loja semanal/diária: a janela escolhida em
+                            // vez dos minutos (Danilo, 13/12/2026).
+                            return ChegadaEntregaSemanal(
+                              lojaId: cartStore.vendorRestaurantId,
+                              cartao: true,
+                              senao: ChegadaPrometidaCarrinho(
+                                restaurantId: cartStore.vendorRestaurantId,
+                                cliente: cartStore.deliveryLocation,
+                              ),
+                            );
+                          }
+                          index -= 1;
                         }
-                        index -= 1;
-                      }
-                      if (cartStore.hasAgeRestricted) {
-                        if (index == 0) return const Maior18Aviso();
-                        index -= 1;
-                      }
-                      final item = cartStore.items[index];
-                      return _CartItemTile(
-                        // Ao peso: "Abóbora Cabotiá — 500 g (meio quilo)".
-                        name: WeightPortions.displayName(item),
-                        price: item.price,
-                        quantity: item.quantity,
-                        // T1 (2026-06-11): cliente vê as opções escolhidas
-                        // (toppings) — o preço da linha já as inclui.
-                        options: WeightPortions.optionsWithoutWeight(item)
-                            .map((o) => o.resumo)
-                            .toList(),
-                        onDecrease: () => cartStore.decreaseQuantity(item),
-                        onIncrease: () => cartStore.increaseQuantity(item),
-                        onRemove: () => cartStore.removeItem(item),
-                        variableWeight: item.variableWeight,
-                        depositUnits: item.depositUnits,
-                      );
-                    },
-                  ),
-          ),
-          // Painel de checkout limitado a ~62% do ecrã: a lista de itens
-          // (Expanded, acima) mantém sempre espaço para rolar, e dentro do
-          // painel o resumo de preços rola enquanto o botão fica pinado.
-          ConstrainedBox(
-            constraints: BoxConstraints(
-              maxHeight: MediaQuery.of(context).size.height * 0.62,
+                        if (cartStore.hasAgeRestricted) {
+                          if (index == 0) return const Maior18Aviso();
+                          index -= 1;
+                        }
+                        final item = cartStore.items[index];
+                        return _CartItemTile(
+                          // Ao peso: "Abóbora Cabotiá — 500 g (meio quilo)".
+                          name: WeightPortions.displayName(item),
+                          price: item.price,
+                          quantity: item.quantity,
+                          // T1 (2026-06-11): cliente vê as opções escolhidas
+                          // (toppings) — o preço da linha já as inclui.
+                          options: WeightPortions.optionsWithoutWeight(item)
+                              .map((o) => o.resumo)
+                              .toList(),
+                          onDecrease: () => cartStore.decreaseQuantity(item),
+                          onIncrease: () => cartStore.increaseQuantity(item),
+                          onRemove: () => cartStore.removeItem(item),
+                          variableWeight: item.variableWeight,
+                          depositUnits: item.depositUnits,
+                        );
+                      },
+                    ),
             ),
-            child: _CheckoutPanel(
-              cartStore: cartStore,
-              pricing: pricing,
-              resumo: resumo,
-              apartmentEnabled: apartmentEnabled,
-              totalToPay: totalToPay,
-              finalizarAoAbrir: finalizarAoAbrir,
-            ),
+          ],
+        ),
+        // Dentro do cartão o resumo de preços rola; a pega, o total e o botão
+        // ficam sempre à vista (padrão Uber Eats / Glovo).
+        cartao: (ligacao) => _CheckoutPanel(
+          cartStore: cartStore,
+          pricing: pricing,
+          resumo: resumo,
+          apartmentEnabled: apartmentEnabled,
+          totalToPay: totalToPay,
+          finalizarAoAbrir: finalizarAoAbrir,
+          ligacao: ligacao,
+        ),
+      ),
+    );
+  }
+}
+
+/// Altura da pega do cartão (a barrinha cinzenta e o espaço à volta, onde se
+/// toca e se arrasta).
+const double _kPegaAltura = 28;
+
+/// Quanto o cartão abre ao entrar no carrinho: ~62% do ecrã, como antes.
+const double _kCartaoAberto = 0.62;
+
+/// Até onde o cartão sobe quando há muitas opções: ~90% do espaço.
+const double _kCartaoMaximo = 0.9;
+
+/// 14/12/2026 (Danilo): o carrinho com o cartão do pagamento por cima, que se
+/// arrasta (padrão do `order_tracking_screen.dart`: DraggableScrollableSheet
+/// com encaixe). Três posições: em baixo (pega + total + botão), aberto
+/// (~62% do ecrã) e cheio (~90%). [corpo] recebe o espaço que a lista tem de
+/// deixar em baixo (a altura do cartão em baixo) e a altura viva do cartão.
+class _CarrinhoComCartao extends StatefulWidget {
+  const _CarrinhoComCartao({required this.corpo, required this.cartao});
+
+  final Widget Function(double espacoEmBaixo, ValueListenable<double> alturaDoCartao)
+      corpo;
+  final Widget Function(_CarrinhoComCartaoState ligacao) cartao;
+
+  @override
+  State<_CarrinhoComCartao> createState() => _CarrinhoComCartaoState();
+}
+
+class _CarrinhoComCartaoState extends State<_CarrinhoComCartao> {
+  final DraggableScrollableController controlador =
+      DraggableScrollableController();
+
+  /// Altura do cartão agora, em píxeis (para o carrinho vazio).
+  final ValueNotifier<double> _alturaDoCartao = ValueNotifier<double>(0);
+
+  /// Medidas do que está no cartão (chegam depois do 1.º desenho). Até lá,
+  /// uma estimativa: total (≈32) + espaço + botão (≈56) + margens.
+  double _rodape = 140;
+  double? _conteudo;
+
+  // As posições de encaixe, em fração do espaço do ecrã (do último desenho).
+  double _minimo = 0.2;
+  double _aberto = _kCartaoAberto;
+  double _maximo = _kCartaoMaximo;
+  List<double>? _encaixes;
+
+  @override
+  void initState() {
+    super.initState();
+    controlador.addListener(_mudouAltura);
+  }
+
+  @override
+  void dispose() {
+    controlador.removeListener(_mudouAltura);
+    controlador.dispose();
+    _alturaDoCartao.dispose();
+    super.dispose();
+  }
+
+  void _mudouAltura() {
+    if (controlador.isAttached) _alturaDoCartao.value = controlador.pixels;
+  }
+
+  /// O cartão está (quase) todo em baixo?
+  bool get emBaixo =>
+      !controlador.isAttached || controlador.size <= _minimo + 0.01;
+
+  void medirRodape(double altura) {
+    if ((altura - _rodape).abs() < 0.5 || !mounted) return;
+    setState(() => _rodape = altura);
+  }
+
+  void medirConteudo(double altura) {
+    if (_conteudo != null && (altura - _conteudo!).abs() < 0.5) return;
+    if (!mounted) return;
+    setState(() => _conteudo = altura);
+  }
+
+  Future<void> _irPara(double alvo) async {
+    if (!controlador.isAttached) return;
+    final destino = alvo.clamp(_minimo, _maximo);
+    if ((controlador.size - destino).abs() < 0.005) return;
+    await controlador.animateTo(destino,
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeOutCubic);
+  }
+
+  /// Sobe o cartão (se estiver mais baixo) antes de levar o cliente a um
+  /// campo lá dentro. [tudo] = até ao máximo (ex.: a nota, com o teclado).
+  Future<void> abrir({bool tudo = false}) async {
+    final alvo = tudo ? _maximo : _aberto;
+    if (!controlador.isAttached || controlador.size >= alvo - 0.005) return;
+    await _irPara(alvo);
+  }
+
+  /// Toque na pega: em baixo ↔ aberto (para quem não sabe arrastar).
+  void alternar() => unawaited(_irPara(emBaixo ? _aberto : _minimo));
+
+  /// Arrastar pela pega (dedo ou rato).
+  void arrastar(DragUpdateDetails d) {
+    if (!controlador.isAttached) return;
+    final novo = controlador.size - controlador.pixelsToSize(d.primaryDelta ?? 0);
+    controlador.jumpTo(novo.clamp(_minimo, _maximo));
+  }
+
+  /// Largou a pega: encaixa na posição mais perto (ou na seguinte, se
+  /// largou com velocidade).
+  void largar(DragEndDetails d) {
+    if (!controlador.isAttached) return;
+    final atual = controlador.size;
+    final pontos = <double>[_minimo, ...?_encaixes, _maximo];
+    final v = d.primaryVelocity ?? 0; // > 0 = para baixo
+    double alvo;
+    if (v > 400) {
+      alvo = pontos.lastWhere((p) => p < atual - 0.001, orElse: () => _minimo);
+    } else if (v < -400) {
+      alvo = pontos.firstWhere((p) => p > atual + 0.001, orElse: () => _maximo);
+    } else {
+      alvo = pontos.reduce(
+          (a, b) => (a - atual).abs() <= (b - atual).abs() ? a : b);
+    }
+    unawaited(_irPara(alvo));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final alturaDoEcra = MediaQuery.sizeOf(context).height;
+    return LayoutBuilder(builder: (context, limites) {
+      final espaco = limites.maxHeight;
+      if (!espaco.isFinite || espaco <= 0) return const SizedBox.shrink();
+      // Em baixo: pega + total + botão (com os 16 px além da barra do
+      // sistema, contrato BoraBottomActionBar — vêm medidos no rodapé).
+      final emBaixoPx = _kPegaAltura + _rodape;
+      final cheioPx =
+          _conteudo == null ? double.infinity : emBaixoPx + _conteudo!;
+      final minimo = (emBaixoPx / espaco).clamp(0.0, 1.0);
+      final maximo = (math.min(espaco * _kCartaoMaximo, cheioPx) / espaco)
+          .clamp(minimo, 1.0);
+      final aberto = (alturaDoEcra * _kCartaoAberto / espaco).clamp(minimo, maximo);
+      final encaixes = (aberto - minimo > 0.01 && maximo - aberto > 0.01)
+          ? <double>[aberto]
+          : null;
+      // A mesma lista enquanto não muda: uma lista nova a cada desenho
+      // obrigava o cartão a voltar a encaixar a meio de um arrasto.
+      if (encaixes == null) {
+        _encaixes = null;
+      } else if (_encaixes == null || (_encaixes!.first - aberto).abs() > 0.0001) {
+        _encaixes = encaixes;
+      }
+      _minimo = minimo;
+      _aberto = aberto;
+      _maximo = maximo;
+      return Stack(
+        children: [
+          Positioned.fill(child: widget.corpo(emBaixoPx, _alturaDoCartao)),
+          DraggableScrollableSheet(
+            key: const Key('carrinho_cartao_pagamento'),
+            controller: controlador,
+            initialChildSize: aberto,
+            minChildSize: minimo,
+            maxChildSize: maximo,
+            snap: true,
+            snapSizes: _encaixes,
+            builder: (context, rolagem) {
+              _rolagem = rolagem;
+              if (!controlador.isAttached) {
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (mounted) _mudouAltura();
+                });
+              }
+              return widget.cartao(this);
+            },
           ),
         ],
+      );
+    });
+  }
+
+  /// O controlador de rolagem que o cartão dá ao conteúdo de dentro: rolar o
+  /// conteúdo para baixo, já no início, também baixa o cartão.
+  ScrollController? _rolagem;
+  ScrollController get rolagem => _rolagem!;
+}
+
+/// Mede a altura do filho a cada desenho e avisa quando muda.
+class _MedeAltura extends SingleChildRenderObjectWidget {
+  const _MedeAltura({required this.aoMudar, required Widget super.child});
+
+  final ValueChanged<double> aoMudar;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderMedeAltura(aoMudar);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderMedeAltura renderObject) {
+    renderObject.aoMudar = aoMudar;
+  }
+}
+
+class _RenderMedeAltura extends RenderProxyBox {
+  _RenderMedeAltura(this.aoMudar);
+
+  ValueChanged<double> aoMudar;
+  double? _ultima;
+
+  @override
+  void performLayout() {
+    super.performLayout();
+    final altura = size.height;
+    if (_ultima == altura) return;
+    _ultima = altura;
+    WidgetsBinding.instance.addPostFrameCallback((_) => aoMudar(altura));
+  }
+}
+
+/// A pega do cartão: barrinha cinzenta 40×4 (cor neutra do tema, em claro e
+/// escuro — nada de laranja). Toca para abrir/baixar; arrasta com o dedo ou
+/// com o rato (o arrasto da pega não depende do ScrollBehavior).
+class _PegaDoCartao extends StatelessWidget {
+  const _PegaDoCartao({required this.ligacao});
+
+  final _CarrinhoComCartaoState ligacao;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: 'Mostrar ou esconder os detalhes do pagamento'.tr,
+      excludeSemantics: true,
+      onTap: ligacao.alternar,
+      child: GestureDetector(
+        key: const Key('carrinho_pega_cartao'),
+        behavior: HitTestBehavior.opaque,
+        onTap: ligacao.alternar,
+        onVerticalDragUpdate: ligacao.arrastar,
+        onVerticalDragEnd: ligacao.largar,
+        child: SizedBox(
+          height: _kPegaAltura,
+          width: double.infinity,
+          child: Center(
+            child: Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: context.tema.divisorForte,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -354,9 +626,14 @@ class _CheckoutPanel extends StatefulWidget {
     required this.apartmentEnabled,
     required this.totalToPay,
     this.finalizarAoAbrir = false,
+    required this.ligacao,
   });
 
   final bool finalizarAoAbrir;
+
+  /// O cartão arrastável onde este painel vive (14/12/2026): dá a rolagem do
+  /// conteúdo, mede o rodapé e sobe o cartão antes de levar a um campo.
+  final _CarrinhoComCartaoState ligacao;
   final CartStore cartStore;
   final dynamic pricing;
   final ResumoDoCarrinho resumo;
@@ -390,14 +667,7 @@ class _CheckoutPanelState extends State<_CheckoutPanel> {
   /// "Finalizar" com o agendamento por escolher: leva o cliente ao cartão e
   /// diz-lhe o que falta (PADRAO 1.2 — botão nunca mudo).
   void _mostrarAgendamentoEmFalta() {
-    final alvo = _agendarKey.currentContext;
-    if (alvo != null) {
-      unawaited(Scrollable.ensureVisible(
-        alvo,
-        duration: const Duration(milliseconds: 300),
-        alignment: 0.1,
-      ));
-    }
+    unawaited(_levarAte(_agendarKey));
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text('Escolhe a hora da entrega'.tr)));
@@ -407,17 +677,41 @@ class _CheckoutPanelState extends State<_CheckoutPanel> {
   final GlobalKey _semanalKey = GlobalKey();
 
   void _mostrarEntregaSemanalEmFalta() {
-    final alvo = _semanalKey.currentContext;
-    if (alvo != null) {
-      unawaited(Scrollable.ensureVisible(
-        alvo,
-        duration: const Duration(milliseconds: 300),
-        alignment: 0.1,
-      ));
-    }
+    unawaited(_levarAte(_semanalKey));
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text('Escolha o dia e a hora da entrega.'.tr)));
+  }
+
+  /// 14/12/2026: leva o cliente a um campo dentro do cartão. Com o cartão em
+  /// baixo, primeiro sobe-o e só depois rola até ao campo.
+  Future<void> _levarAte(GlobalKey chave, {bool tudo = false}) async {
+    await widget.ligacao.abrir(tudo: tudo);
+    final alvo = chave.currentContext;
+    if (!mounted || alvo == null || !alvo.mounted) return;
+    await Scrollable.ensureVisible(
+      alvo,
+      duration: const Duration(milliseconds: 300),
+      alignment: 0.1,
+    );
+  }
+
+  /// A nota para a loja/estafeta: ao escrever, o cartão sobe e o campo fica
+  /// à vista por cima do teclado.
+  final GlobalKey _notaKey = GlobalKey();
+
+  void _notaFocada(bool focada) {
+    if (!focada) return;
+    unawaited(_levarAte(_notaKey, tudo: true).then((_) {
+      // O teclado acaba de abrir depois do cartão subir: confirma de novo.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final alvo = _notaKey.currentContext;
+        if (mounted && alvo != null && alvo.mounted) {
+          unawaited(Scrollable.ensureVisible(alvo,
+              duration: const Duration(milliseconds: 200), alignment: 0.1));
+        }
+      });
+    }));
   }
 
   /// 27/11/2026: loja fechada sem como marcar a hora (agendamento desligado
@@ -592,14 +886,15 @@ class _CheckoutPanelState extends State<_CheckoutPanel> {
     // com o padding do MediaQuery consumido por um SafeArea acima, o
     // "Finalizar pedido" podia colar na navbar de 3 botões. Regra nova: 16 px
     // ALÉM do `viewPadding` do sistema, sempre (contrato BoraBottomActionBar).
+    //
+    // 14/12/2026 (cartão arrastável): a pega em cima, o resumo a rolar no
+    // meio e, fixos em baixo, o total e o botão — à vista em qualquer posição
+    // do cartão. Os 16 px além do `viewPadding` vão no rodapé (medido: é a
+    // altura do cartão em baixo).
+    final ligacao = widget.ligacao;
     return Container(
         width: double.infinity,
-        padding: EdgeInsets.fromLTRB(
-          Spacing.xl,
-          Spacing.xl,
-          Spacing.xl,
-          Spacing.lg + MediaQuery.of(context).viewPadding.bottom,
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: Spacing.xl),
         decoration: BoxDecoration(
           color: context.tema.superficie,
           borderRadius: BorderRadius.vertical(top: Radius.circular(context.tema.raioXl)),
@@ -610,13 +905,30 @@ class _CheckoutPanelState extends State<_CheckoutPanel> {
           // quando uma caixa com cor o tapa).
           type: MaterialType.transparency,
           child: Column(
-          mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Resumo/opções rolam; o botão "Finalizar pedido" fica pinado
-            // abaixo (padrão Uber Eats / Glovo) — sempre visível.
-            Flexible(
-              child: SingleChildScrollView(
+            _PegaDoCartao(ligacao: ligacao),
+            // Resumo/opções rolam; o total e o botão "Finalizar pedido" ficam
+            // pinados abaixo (padrão Uber Eats / Glovo) — sempre visíveis.
+            // Rolar para baixo já no início baixa o cartão (a rolagem é a do
+            // cartão). No computador o rato também arrasta.
+            Expanded(
+              child: ScrollConfiguration(
+                behavior: ScrollConfiguration.of(context).copyWith(
+                  dragDevices: {
+                    PointerDeviceKind.touch,
+                    PointerDeviceKind.mouse,
+                    PointerDeviceKind.stylus,
+                    PointerDeviceKind.invertedStylus,
+                    PointerDeviceKind.trackpad,
+                  },
+                ),
+                child: SingleChildScrollView(
+                key: const Key('carrinho_cartao_rolagem'),
+                controller: ligacao.rolagem,
+                physics: const ClampingScrollPhysics(),
+                child: _MedeAltura(
+                aoMudar: ligacao.medirConteudo,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -678,10 +990,16 @@ class _CheckoutPanelState extends State<_CheckoutPanel> {
                       child: const EntregaSemanalNoCarrinho(),
                     ),
                     const SizedBox(height: Spacing.sm),
-                    CustomerNoteField(
-                      controller: _nota,
-                      title: 'Nota para a loja ou o estafeta (opcional)',
-                      hint: 'Ex.: sem cebola; tocar no 2.º esquerdo',
+                    Focus(
+                      onFocusChange: _notaFocada,
+                      child: KeyedSubtree(
+                        key: _notaKey,
+                        child: CustomerNoteField(
+                          controller: _nota,
+                          title: 'Nota para a loja ou o estafeta (opcional)',
+                          hint: 'Ex.: sem cebola; tocar no 2.º esquerdo',
+                        ),
+                      ),
                     ),
                     const SizedBox(height: Spacing.md),
                     _SummaryRow(label: 'Subtotal'.tr, value: resumo.subtotal),
@@ -884,15 +1202,6 @@ class _CheckoutPanelState extends State<_CheckoutPanel> {
                           cliente: cartStore.deliveryLocation,
                         ),
                       ),
-                    _SummaryRow(
-                      label: taxaPorConfirmar
-                          ? 'Total sem a taxa de serviço'.tr
-                          : _useWalletBalance && walletAppliedCents > 0
-                              ? 'Total a pagar (após saldo)'.tr
-                              : 'Total a pagar'.tr,
-                      value: totalAPagarMostrado,
-                      isStrong: true,
-                    ),
                     if (isWalletBlocked) ...[
                       const SizedBox(height: Spacing.md),
                       Container(
@@ -925,11 +1234,35 @@ class _CheckoutPanelState extends State<_CheckoutPanel> {
                         ),
                       ),
                     ],
+                    const SizedBox(height: Spacing.sm),
                   ],
                 ),
+                ),
+              ),
               ),
             ),
-            const SizedBox(height: Spacing.lg),
+            // Rodapé fixo: total + botão (a altura dele é a do cartão em baixo).
+            _MedeAltura(
+              aoMudar: ligacao.medirRodape,
+              child: Padding(
+              padding: EdgeInsets.only(
+                top: Spacing.xs,
+                bottom: Spacing.lg + MediaQuery.of(context).viewPadding.bottom,
+              ),
+              child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _SummaryRow(
+                  label: taxaPorConfirmar
+                      ? 'Total sem a taxa de serviço'.tr
+                      : _useWalletBalance && walletAppliedCents > 0
+                          ? 'Total a pagar (após saldo)'.tr
+                          : 'Total a pagar'.tr,
+                  value: totalAPagarMostrado,
+                  isStrong: true,
+                ),
+            const SizedBox(height: Spacing.md),
             // "Em breve": se por alguma via o item chegou ao carrinho, o
             // Finalizar fica bloqueado com a mesma mensagem. O servidor
             // rejeita na mesma (STORE_COMING_SOON).
@@ -1112,6 +1445,10 @@ class _CheckoutPanelState extends State<_CheckoutPanel> {
                         );
                       }
                     })),
+            ),
+              ],
+              ),
+              ),
             ),
           ],
         ),

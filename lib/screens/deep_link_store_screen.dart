@@ -5,11 +5,17 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../config/app_spacing.dart';
 import '../config/bora_tema.dart';
 import '../services/destino_pendente.dart';
+import '../models/product_option.dart';
+import '../models/restaurant_model.dart';
+import '../services/link_carrinho.dart';
 import '../services/loja_colunas.dart';
+import '../services/vitrine_demo.dart';
+import '../stores/cart_store.dart';
 import '../stores/restaurant_store.dart';
 import '../utils/business_opener.dart';
 import '../stores/services_store.dart';
 import 'client/pedido_grupo/pedido_grupo_entrar_screen.dart';
+import 'cart_screen.dart';
 import 'client/services/provider_detail_screen.dart';
 import 'client_login_screen.dart';
 
@@ -88,11 +94,17 @@ class LojaEscondidaAviso extends StatelessWidget {
 /// em marcar/pedir é que é encaminhado para o registo — e aí o destino fica
 /// guardado em [DestinoPendente] para voltar aqui e não à home.
 class DeepLinkStoreScreen extends StatefulWidget {
-  const DeepLinkStoreScreen({super.key, required this.tipo, required this.id});
+  const DeepLinkStoreScreen(
+      {super.key, required this.tipo, required this.id, this.query});
 
   /// 'loja' (restaurants) ou 'servico' (service_providers).
   final String tipo;
   final String id;
+
+  /// 13/12/2026 (Guarda FC): o que vem depois do `?` no link da loja —
+  /// produtos para o carrinho (`add`, `kit`, `tam`, `nome`, `num`, `qtd`) e a
+  /// chave da demonstração (`demo`). Ver `services/link_carrinho.dart`.
+  final String? query;
 
   static const String prefixoLoja = '/loja/';
   static const String prefixoServico = '/servico/';
@@ -103,10 +115,16 @@ class DeepLinkStoreScreen extends StatefulWidget {
 
 class _DeepLinkStoreScreenState extends State<DeepLinkStoreScreen> {
   late Future<Widget> _destino;
+  late final LinkCarrinho _link = LinkCarrinho.ler(widget.query);
+
+  /// O carrinho do link só se enche uma vez (o login volta a carregar a loja).
+  bool _linkAplicado = false;
 
   @override
   void initState() {
     super.initState();
+    final demo = _link.chaveDemo;
+    if (widget.tipo == 'loja' && demo != null) VitrineDemo.ligar(demo);
     _destino = _carregar();
   }
 
@@ -148,7 +166,14 @@ class _DeepLinkStoreScreenState extends State<DeepLinkStoreScreen> {
     }
     if (!mounted) return const SizedBox.shrink();
     final ecra = await prepararNegocio(context, restaurantStore, loja);
-    if (ecra != null) return ecra;
+    if (ecra != null) {
+      if (!_link.vazio && !_linkAplicado && mounted) {
+        _linkAplicado = true;
+        final r = await _encherCarrinho(loja);
+        WidgetsBinding.instance.addPostFrameCallback((_) => _abrirCarrinho(r));
+      }
+      return ecra;
+    }
     // "Voltar" no diálogo do carrinho: fica onde estava.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -160,6 +185,65 @@ class _DeepLinkStoreScreenState extends State<DeepLinkStoreScreen> {
       }
     });
     return const Scaffold(body: SizedBox.shrink());
+  }
+
+  /// Põe no carrinho o que o link pede, com produtos e opções lidos do
+  /// servidor (o preço nunca vem do link).
+  Future<ResultadoLink> _encherCarrinho(RestaurantModel loja) async {
+    final restaurantStore = context.read<RestaurantStore>();
+    final cart = context.read<CartStore>();
+    final ids = <String>{
+      for (final l in _link.linhas) l.productId,
+      if (_link.linhas.any((l) => l.kit != null)) ...[kGfcKitPrincipal, kGfcKitGr],
+    };
+    try {
+      final produtos = [
+        for (final p in await Future.wait(ids.map(restaurantStore.fetchProductById)))
+          if (p != null && p.restaurantId == loja.id) p,
+      ];
+      final grupos = <String, List<ProductOptionGroup>>{};
+      if (produtos.isNotEmpty) {
+        final res = await Supabase.instance.client
+            .from('product_option_groups')
+            .select(
+                'id,product_id,name,description,is_required,min_choices,max_choices,sort_order,input_tipo,input_max_len,input_min,input_max,product_option_items(id,name,price_add,is_available,sort_order)')
+            .inFilter('product_id', [for (final p in produtos) p.id])
+            .order('sort_order');
+        for (final e in res as List) {
+          final g = ProductOptionGroup.fromMap(e as Map<String, dynamic>);
+          grupos.putIfAbsent(g.productId, () => []).add(g);
+        }
+      }
+      final r = montarItensDoLink(_link,
+          produtos: produtos, grupos: grupos, isPartnerStore: loja.isPartner);
+      if (r.itens.isNotEmpty && cart.lojaFechada) {
+        return ResultadoLink(const [], [...r.avisos, cart.avisoLojaFechada]);
+      }
+      for (final item in r.itens) {
+        cart.addItem(item);
+      }
+      return r;
+    } catch (e) {
+      debugPrint('DeepLinkStoreScreen._encherCarrinho: $e');
+      return ResultadoLink(
+          const [], ['Não foi possível pôr os produtos do link no carrinho.'.tr]);
+    }
+  }
+
+  /// Abre o carrinho por cima da loja e mostra os avisos do link.
+  void _abrirCarrinho(ResultadoLink r) {
+    if (!mounted) return;
+    final nav = Navigator.of(context);
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    if (r.itens.isNotEmpty) {
+      nav.push(MaterialPageRoute<void>(builder: (_) => const CartScreen()));
+    }
+    if (r.avisos.isNotEmpty && messenger != null) {
+      messenger.showSnackBar(SnackBar(
+        duration: const Duration(seconds: 8),
+        content: Text(r.avisos.join('\n')),
+      ));
+    }
   }
 
   Future<bool> _escondidaParaMim(String id) async {

@@ -118,6 +118,12 @@ class AppColors {
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
+  // Guarda FC (13/12/2026) — vermelho do clube (quadrado com o emblema).
+  static const LinearGradient tileGuardaFc = LinearGradient(
+    colors: [Color(0xFFB91C1C), Color(0xFFEF4444)],
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+  );
   // Festas (2026-08-25) — rosa festivo (bolo + balões; sem laranja para
   // respeitar a regra "1 elemento laranja por ecrã").
   static const LinearGradient tileFestas = LinearGradient(

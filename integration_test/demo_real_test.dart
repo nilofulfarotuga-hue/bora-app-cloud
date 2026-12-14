@@ -189,6 +189,31 @@ Future<void> _foto(WidgetTester t, String nome) async {
   await _bombear(t, segundos: _pausa.toDouble());
 }
 
+/// LOJA SEMANAL/DIÁRIA (13/12/2026): nas lojas com `entrega_semanal` (os
+/// ovos estão em Supermercados desde 13/12 22:36) o "Finalizar" só segue
+/// depois de escolher o dia e a janela — sem isto o carrinho mostrava "Escolha
+/// o dia e a hora da entrega." e o ecrã de pagamento nunca abria (corrida
+/// 49182072992, 14/12 00:24). Escolhe a primeira janela livre ou, sem janelas,
+/// a entrega rápida. Nas outras lojas o cartão não existe e nada muda.
+Future<void> _escolherEntregaSemanal(WidgetTester t) async {
+  final cartao = find.byKey(const Key('entrega_semanal_cartao'));
+  if (!await _esperar(t, cartao, segundos: 4)) return;
+  final janela = find.byWidgetPredicate((w) {
+    final k = w.key;
+    return k is ValueKey<String> &&
+        RegExp(r'^entrega_semanal_\d{4}-\d{2}-\d{2}_').hasMatch(k.value);
+  });
+  final rapida = find.byKey(const Key('entrega_semanal_rapida'));
+  if (await _esperar(t, janela, segundos: 8)) {
+    debugPrint('[arnes] loja semanal: escolhe a primeira janela');
+    await _tocar(t, janela);
+  } else if (rapida.evaluate().isNotEmpty) {
+    debugPrint('[arnes] loja semanal sem janelas: escolhe a entrega rápida');
+    await _tocar(t, rapida);
+  }
+  await _bombear(t, segundos: 2);
+}
+
 Finder _id(String identificador) =>
     find.bySemanticsIdentifier(identificador);
 
@@ -562,6 +587,7 @@ void main() {
 
       final finalizar = find.text('Finalizar pedido');
       await _exigir(t, finalizar, 'ecra-do-carrinho', segundos: 25);
+      await _escolherEntregaSemanal(t);
       await _foto(t, '06-loja-carrinho');
       await _tocar(t, finalizar);
 

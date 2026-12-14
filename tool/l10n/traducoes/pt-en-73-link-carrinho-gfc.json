@@ -1,0 +1,13 @@
+{
+  "O link tem mais de {0} produtos: só entraram os primeiros.": "The link has more than {0} products: only the first ones were added.",
+  "Kit inválido no link: {0} (ignorado).": "Invalid kit in the link: {0} (ignored).",
+  "Este produto do link não existe nesta loja: {0}.": "This product from the link doesn't exist in this shop: {0}.",
+  "{0} está esgotado.": "{0} is sold out.",
+  "Quantidade inválida no link: {0} (fica 1).": "Invalid quantity in the link: {0} (set to 1).",
+  "{0} tem opções para escolher: abre-o na loja.": "{0} has options to choose: open it in the shop.",
+  "Falta o tamanho de {0} no link.": "The link is missing the size of {0}.",
+  "Tamanho inválido no link: {0}.": "Invalid size in the link: {0}.",
+  "Nome inválido no link: {0} (ignorado).": "Invalid name in the link: {0} (ignored).",
+  "Número inválido no link: {0} (ignorado).": "Invalid number in the link: {0} (ignored).",
+  "Não foi possível pôr os produtos do link no carrinho.": "Couldn't add the products from the link to the cart."
+}

@@ -4200,6 +4200,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'This dish is not from your store.',
   'Este prestador ainda não tem serviços.':
       'This provider has no services yet.',
+  'Este produto do link não existe nesta loja: {0}.':
+      'This product from the link doesn\'t exist in this shop: {0}.',
   'Este produto já não está disponível.':
       'This product is no longer available.',
   'Este profissional já não está livre nessa hora. Escolhe outro orçamento.':
@@ -4470,6 +4472,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Your contact details are needed to finish',
   'Falta o seu telemóvel.':
       'Your mobile number is missing.',
+  'Falta o tamanho de {0} no link.':
+      'The link is missing the size of {0}.',
   'Falta o teu nome.':
       'Your name is missing.',
   'Falta o teu telemóvel: o estafeta precisa dele para te contactar. Põe-no e tenta de novo.':
@@ -5446,6 +5450,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'You are already a courier. Turn "{0}" on or off in the "What do you want to accept?" box on your work screen.',
   'KPIs de reservas e cobertos':
       'Reservation and covers KPIs',
+  'Kit inválido no link: {0} (ignorado).':
+      'Invalid kit in the link: {0} (ignored).',
   'Km extra':
       'Extra km',
   'Largura do rolo':
@@ -6228,6 +6234,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Plan name',
   'Nome do produto':
       'Product name',
+  'Nome inválido no link: {0} (ignorado).':
+      'Invalid name in the link: {0} (ignored).',
   'Nome na fatura (opcional)':
       'Name on the invoice (optional)',
   'Nome na fatura: {0}':
@@ -6874,6 +6882,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'The MB WAY payment could not be requested.',
   'Não foi possível pesquisar agora. Verifica a ligação.':
       'Search is not available right now. Check your connection.',
+  'Não foi possível pôr os produtos do link no carrinho.':
+      'Couldn\'t add the products from the link to the cart.',
   'Não foi possível registar a decisão. Tente outra vez.':
       'Couldn\'t save the decision. Please try again.',
   'Não foi possível registar a verificação. Tenta de novo.':
@@ -7054,6 +7064,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Certificate number',
   'Número do documento (opcional)':
       'Document number (optional)',
+  'Número inválido no link: {0} (ignorado).':
+      'Invalid number in the link: {0} (ignored).',
   'Número inválido para o país escolhido. Confirma o indicativo e o número.':
       'Invalid number for the chosen country. Check the country code and the number.',
   'O Amigo Bora esquece o que sabe sobre ti e só volta a aprender com o que fizeres daqui para a frente. Os teus pedidos ficam.':
@@ -7282,6 +7294,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Pickup is not available at this store.',
   'O link antigo deixa de funcionar. Quem o tiver já não consegue usar o cartão com ele.':
       'The old link stops working. Anyone who has it will no longer be able to use the card with it.',
+  'O link tem mais de {0} produtos: só entraram os primeiros.':
+      'The link has more than {0} products: only the first ones were added.',
   'O mais barato':
       'The cheapest',
   'O mapa dos pedidos mostra o que está perto de ti, e sem a localização não conseguimos saber o que te fica à mão.\n\nPodes ligar a localização nas definições do telemóvel e voltar aqui.':
@@ -9096,6 +9110,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'How many bags did you use to pack the products?',
   'Quantidade':
       'Quantity',
+  'Quantidade inválida no link: {0} (fica 1).':
+      'Invalid quantity in the link: {0} (set to 1).',
   'Quanto mais forte a cor, mais pedidos de loja nesta hora nos últimos 30 dias. A zona é a da loja onde se recolhe.':
       'The stronger the colour, the more store orders at this hour in the last 30 days. The area is the one of the store where you pick up.',
   'Quanto mais vezes, mais barato fica cada hora.':
@@ -10134,6 +10150,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Home size',
   'Tamanho da letra':
       'Text size',
+  'Tamanho inválido no link: {0}.':
+      'Invalid size in the link: {0}.',
   'Tarefas':
       'Tasks',
   'Taxa base grátis; pagas só os km a mais':
@@ -11358,6 +11376,8 @@ const Map<String, String> kStringsEn = <String, String>{
       '{0} stars',
   '{0} está a caminho':
       '{0} is on the way',
+  '{0} está esgotado.':
+      '{0} is sold out.',
   '{0} está quase a chegar':
       '{0} is almost there',
   '{0} está sob análise':
@@ -11470,6 +11490,8 @@ const Map<String, String> kStringsEn = <String, String>{
       '{0} weeks',
   '{0} só chega às {1}. À espera da resposta do cliente — o pedido fica guardado até lá.':
       '{0} only arrives at {1}. Waiting for the customer\'s reply — the order is held until then.',
+  '{0} tem opções para escolher: abre-o na loja.':
+      '{0} has options to choose: open it in the shop.',
   '{0} tokens':
       '{0} tokens',
   '{0} tokens ({1})':

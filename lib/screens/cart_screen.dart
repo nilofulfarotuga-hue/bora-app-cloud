@@ -70,6 +70,11 @@ class CartScreen extends StatelessWidget {
     // os 14 alergénios preenchidos → "contacta a loja antes de pagar".
     final lojaId = cartStore.vendorRestaurantId;
     final caraNova = context.tema.ehCaraNova;
+    // 14/12/2026: quem chega pelo link do site vê o carrinho antes de os
+    // produtos da loja carregarem; sem isto o aviso nunca se recalculava e
+    // as camisolas apareciam como pratos sem alergénios (visitante).
+    context.select<RestaurantStore, int>((s) =>
+        lojaId == null ? 0 : s.partnerProductsForRestaurant(lojaId).length);
     final produtosDaLoja = lojaId == null
         ? const <PartnerProduct>[]
         : Provider.of<RestaurantStore>(context, listen: false)
@@ -977,6 +982,26 @@ class _CheckoutPanelState extends State<_CheckoutPanel> {
                         if (cartStore.agendamentoEmFalta) {
                           _mostrarAgendamentoEmFalta();
                           return;
+                        }
+                        // 14/12/2026 (link do Guarda FC sem conta): a janela
+                        // que o visitante escolheu ficou só no carrinho; já
+                        // com a conta marca-se no servidor e segue direto
+                        // para o pagamento.
+                        if (cartStore.lojaSemanal) {
+                          final erro = await EntregaSemanalEstado.instance
+                              .prepararAntesDeCriar(cartStore.vendorRestaurantId);
+                          if (!context.mounted) return;
+                          if (erro != null) {
+                            ScaffoldMessenger.of(context)
+                              ..hideCurrentSnackBar()
+                              ..showSnackBar(SnackBar(
+                                  content: Text(
+                                      EntregaSemanalEstado.mensagem(erro).tr)));
+                            if (cartStore.entregaSemanalEmFalta) {
+                              _mostrarEntregaSemanalEmFalta();
+                            }
+                            return;
+                          }
                         }
                       }
 

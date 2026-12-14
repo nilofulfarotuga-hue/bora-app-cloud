@@ -395,10 +395,30 @@ class EntregaSemanalEstado extends ChangeNotifier {
     return d.isNotEmpty && d.first.janelas.any((j) => j.id == e.janelaId);
   }
 
+  /// Só para testes: diz se há sessão (sem isto lê o Supabase).
+  @visibleForTesting
+  bool Function()? temSessaoParaTeste;
+
+  bool get _temSessao =>
+      temSessaoParaTeste?.call() ??
+      (chamarParaTeste != null || Supabase.instance.client.auth.currentSession != null);
+
   /// Marca a escolha no servidor. Devolve `null` se ficou marcada, ou o código
   /// do erro (`data_fora_do_prazo`, `janela_invalida`, `rapida_desligada`,
   /// `sem_sessao`, `rede`…).
+  ///
+  /// 14/12/2026 (link do Guarda FC sem conta): o visitante não tem sessão e o
+  /// servidor não marca nada (`sem_sessao`). A escolha fica guardada só no
+  /// carrinho, se for uma das que a loja oferece; o "Finalizar pedido" pede a
+  /// conta e marca-a no servidor ([prepararAntesDeCriar]) antes do pagamento.
   Future<String?> escolher(String lojaId, EscolhaSemanal escolha) async {
+    if (!_temSessao) {
+      final o = opcoesDe(lojaId);
+      if (o == null || !_escolhaValida(o, escolha)) return 'janela_invalida';
+      _escolhas[lojaId] = escolha;
+      notifyListeners();
+      return null;
+    }
     final erro = await _marcar(lojaId, escolha);
     if (erro == null) {
       _escolhas[lojaId] = escolha;
@@ -458,6 +478,7 @@ class EntregaSemanalEstado extends ChangeNotifier {
     _resumoALer = false;
     _resumoOk = false;
     chamarParaTeste = null;
+    temSessaoParaTeste = null;
   }
 
   /// Frase para o cliente a partir do código de erro.

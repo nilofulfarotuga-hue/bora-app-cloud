@@ -19,6 +19,7 @@ import 'utils/portao_releitura.dart';
 import 'services/foreground_service.dart';
 import 'services/incoming_job_alert.dart';
 import 'services/convite_service.dart';
+import 'services/link_universal.dart';
 import 'services/interruptores_app.dart';
 import 'services/notification_service.dart';
 import 'services/pedido_ecra_bloqueado.dart';
@@ -962,6 +963,29 @@ Future<void> main() async {
       plataforma: defaultTargetPlatform,
       temConta: () => Supabase.instance.client.auth.currentUser != null,
     );
+    // 14/12/2026: https://app.boraguarda.com/l/loja/<id>?… (site do Guarda FC)
+    // abre a app instalada na mesma rota dos links /#/loja/<id>?… — com a
+    // sessão que a pessoa já tem. Ver services/link_universal.dart. Só no
+    // iPhone: lá o FlutterDeepLinkingEnabled está desligado (Info.plist); no
+    // Android o Flutter já entrega o link como rota (onGenerateRoute tira o /l).
+    if (defaultTargetPlatform == TargetPlatform.iOS) {
+      ouvirLinksDaApp(
+        fonte: FonteLinksApp(),
+        abrir: (rota) {
+          void tentar(int n) {
+            final nav = NotificationService.navigatorKey.currentState;
+            if (nav != null) {
+              unawaited(nav.pushNamed(rota));
+            } else if (n < 30) {
+              Future<void>.delayed(
+                  const Duration(milliseconds: 300), () => tentar(n + 1));
+            }
+          }
+
+          WidgetsBinding.instance.addPostFrameCallback((_) => tentar(0));
+        },
+      );
+    }
   }
   if (Supabase.instance.client.auth.currentUser != null) {
     unawaited(ConviteEntrada.instance.aplicarPendente());
@@ -1467,7 +1491,13 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
           // redirectTo, pelo que a rota chega suja
           // (`/redefinir-palavra-passe#access_token=…` ou `…?code=…`).
           // O ecrã lê o token de `Uri.base` — aqui só é preciso reconhecê-la.
-          final name = settings.name ?? '';
+          var name = settings.name ?? '';
+          // 14/12/2026: link sem # que abre a app instalada,
+          // https://app.boraguarda.com/l/loja/<id>?… — no Android o Flutter
+          // entrega-o como rota /l/loja/<id>?…; é a mesma rota sem o /l.
+          if (name.startsWith(kPrefixoLinkApp)) {
+            name = name.substring(kPrefixoLinkApp.length - 1);
+          }
           // Links vindos de fora (site, QR, WhatsApp) para uma ficha concreta:
           //   /#/loja/{restaurant_id}      /#/servico/{service_provider_id}
           // URLs CANÓNICAS — o bora-site aponta para aqui. Não renomear.

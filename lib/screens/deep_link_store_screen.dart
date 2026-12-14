@@ -165,6 +165,10 @@ class _DeepLinkStoreScreenState extends State<DeepLinkStoreScreen> {
         return _naoEncontrado('Não encontrámos esta loja.'.tr);
       }
       loja = RestaurantStore.lojaDaLinha(linha);
+      // 14/12/2026: loja escondida aberta com a chave da demonstração — o
+      // arranque leu a lista sem a chave e ela não estava lá (roda a girar
+      // para sempre no ecrã da loja, produtos nunca carregavam).
+      if (VitrineDemo.chave != null) restaurantStore.juntarLojaDaDemo(loja);
     }
     if (!mounted) return const SizedBox.shrink();
     final ecra = await prepararNegocio(context, restaurantStore, loja);

@@ -79,14 +79,31 @@ class CartScreen extends StatelessWidget {
     // 14/12/2026: quem chega pelo link do site vê o carrinho antes de os
     // produtos da loja carregarem; sem isto o aviso nunca se recalculava e
     // as camisolas apareciam como pratos sem alergénios (visitante).
-    context.select<RestaurantStore, int>((s) =>
-        lojaId == null ? 0 : s.partnerProductsForRestaurant(lojaId).length);
+    context.select<RestaurantStore, (int, int)>((s) => (
+          lojaId == null ? 0 : s.partnerProductsForRestaurant(lojaId).length,
+          s.produtosRespondidos,
+        ));
+    final lojasStore = Provider.of<RestaurantStore>(context, listen: false);
     final produtosDaLoja = lojaId == null
         ? const <PartnerProduct>[]
-        : Provider.of<RestaurantStore>(context, listen: false)
-            .partnerProductsForRestaurant(lojaId);
+        : lojasStore.partnerProductsForRestaurant(lojaId);
+    // O aviso só decide depois de saber o que é cada artigo: os que ainda
+    // não estão na loja pedem-se ao servidor (loja escondida da demonstração,
+    // carrinho aberto antes de a loja carregar) — 14/12/2026.
+    final idsPorDecidir = lojaId == null || !cartStore.isPartnerStore
+        ? const <String>[]
+        : [
+            for (final i in cartStore.items)
+              if (lojasStore.produtoPorDecidir(lojaId, i.productId))
+                i.productId,
+          ];
+    if (idsPorDecidir.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(
+          lojasStore.garantirProdutosDoCarrinho(lojaId!, idsPorDecidir)));
+    }
     final avisoAlergenios = cartStore.isPartnerStore &&
         cartStore.items.isNotEmpty &&
+        idsPorDecidir.isEmpty &&
         carrinhoComAlergeniosEmFalta(
           cartStore.items.map((i) => i.productId),
           {for (final p in produtosDaLoja) p.id: p.allergens},

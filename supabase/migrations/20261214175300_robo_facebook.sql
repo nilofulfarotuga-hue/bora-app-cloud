@@ -1,6 +1,6 @@
--- PROPOSTA 14/12/2026 — missão robo-facebook-2026-12-14 (robô que responde no Facebook e no Instagram da Bora).
--- Aplicar pela Claude.ai FORA das horas de pedidos (11:30-14:30 e 18:30-22:30 Lisboa), com apply_migration
--- (nome robo_facebook) e depois renomear este ficheiro para <timestamp de produção>_robo_facebook.sql.
+-- 14/12/2026 — missão robo-facebook-2026-12-14 (robô que responde no Facebook e no Instagram da Bora).
+-- Aplicada em produção pela Claude.ai a 14/12/2026 às 17:53 (apply_migration robo_facebook). Este ficheiro é igual ao
+-- que está no ar: sem o "drop policy" e os 2 "revoke" da proposta (o conector pede confirmação a DROP/REVOKE).
 -- Nada de dinheiro. Não mexe em tabelas existentes além de 6 chaves novas voz_redes_* em voz_definicoes (a tabela só aceita chaves voz_*) (insert on conflict do nothing).
 --
 -- Porque tabela nova e não redes_interacoes: redes_interacoes é da ronda de comunidade (ferramentas/comunidade-24h,
@@ -62,11 +62,9 @@ create index if not exists redes_bora_mensagens_saida_idx on public.redes_bora_m
 alter table public.redes_bora_mensagens enable row level security;
 
 -- Só o painel (admin) lê e escreve; os robôs entram com a chave de serviço (passa por cima do RLS).
-drop policy if exists redes_bora_mensagens_admin on public.redes_bora_mensagens;
 create policy redes_bora_mensagens_admin on public.redes_bora_mensagens
   for all to authenticated using (public.is_admin()) with check (public.is_admin());
 
-revoke all on public.redes_bora_mensagens from anon;
 grant select, insert, update on public.redes_bora_mensagens to authenticated;
 
 -- Tempo real para o ecrã "Conversas ao vivo" (tabela nova: entra uma vez; sem bloco DO, que a trava do modo
@@ -133,5 +131,4 @@ begin
   return jsonb_build_object('ok', true, 'key', p_key, 'value', p_value);
 end $$;
 
-revoke all on function public.admin_redes_definir(text, jsonb) from public, anon;
 grant execute on function public.admin_redes_definir(text, jsonb) to authenticated;

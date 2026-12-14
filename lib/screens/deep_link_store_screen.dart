@@ -229,9 +229,9 @@ class _DeepLinkStoreScreenState extends State<DeepLinkStoreScreen> {
       if (r.itens.isNotEmpty && cart.lojaFechada) {
         return ResultadoLink(const [], [...r.avisos, cart.avisoLojaFechada]);
       }
-      for (final item in r.itens) {
-        cart.addItem(item);
-      }
+      // O carrinho fica igual ao link: o que lá estava desta loja sai antes
+      // (antes somava — a mesma camisola ficava com quantidade 3).
+      cart.trocarItensPelosDoLink(r.itens);
       return r;
     } catch (e) {
       debugPrint('DeepLinkStoreScreen._encherCarrinho: $e');

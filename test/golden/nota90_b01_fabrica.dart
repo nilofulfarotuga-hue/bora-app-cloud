@@ -449,6 +449,19 @@ Future<void> _servidorResponde(WidgetTester tester) async {
   await tester.pump(const Duration(milliseconds: 400));
 }
 
+/// Grava a foto do que está no ecrã AGORA em [ficheiro] (para uma 2.ª foto
+/// dentro de `depoisDaFoto`, ex.: o cartão do carrinho em baixo).
+Future<void> gravaFotoAtualB01(WidgetTester tester, File ficheiro) async {
+  final boundary =
+      _chaveFoto.currentContext!.findRenderObject() as RenderRepaintBoundary;
+  await tester.runAsync(() async {
+    final image = await boundary.toImage();
+    final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+    if (!ficheiro.parent.existsSync()) ficheiro.parent.createSync(recursive: true);
+    ficheiro.writeAsBytesSync(bytes!.buffer.asUint8List());
+  });
+}
+
 /// Monta [ecra] com [tema], deixa o servidor de brincar responder e grava a
 /// foto em `test/golden/_fotos/nota90_b01_<nome>_<sufixo>.png`.
 ///
@@ -466,8 +479,12 @@ Future<List<Object>> fotografaEcraB01(
   required String sufixo,
   String prefixo = 'nota90_b01_',
   Future<void> Function(WidgetTester tester)? depoisDaFoto,
+  Size tamanho = kEcra,
+  Future<CartStore> Function()? carrinho,
 }) async {
-  tester.view.physicalSize = kEcra;
+  // 14/12/2026 (carrinho-cartao-arrastar): [tamanho] e [carrinho] opcionais —
+  // por omissão é tudo como antes (390×844 e o carrinho da Tasca da Sé).
+  tester.view.physicalSize = tamanho;
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
@@ -495,9 +512,11 @@ Future<List<Object>> fotografaEcraB01(
     await Future<void>.delayed(const Duration(milliseconds: 60));
     return a;
   }))!;
-  final carrinho = ecra.carrinhoCheio
-      ? (await tester.runAsync(_carrinhoCheio))!
-      : _carrinhoVazio();
+  final carrinhoDoEcra = carrinho != null
+      ? (await tester.runAsync(carrinho))!
+      : ecra.carrinhoCheio
+          ? (await tester.runAsync(_carrinhoCheio))!
+          : _carrinhoVazio();
   await tester.runAsync(() => sessao.setRole(ecra.papel));
   final pedidos = OrderStore(driverStore: estafetas)
     ..updateAuthStore(conta)
@@ -511,7 +530,7 @@ Future<List<Object>> fotografaEcraB01(
       providers: [
         ChangeNotifierProvider<SessionStore>.value(value: sessao),
         ChangeNotifierProvider<AuthStore>.value(value: conta),
-        ChangeNotifierProvider<CartStore>.value(value: carrinho),
+        ChangeNotifierProvider<CartStore>.value(value: carrinhoDoEcra),
         ChangeNotifierProvider<FavoriteStore>(create: (_) => FavoriteStore()),
         ChangeNotifierProvider<DriverStore>.value(value: estafetas),
         ChangeNotifierProvider<RestaurantStore>.value(value: lojas),

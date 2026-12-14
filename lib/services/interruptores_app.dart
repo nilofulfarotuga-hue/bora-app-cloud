@@ -245,6 +245,9 @@ class InterruptoresApp {
   // pedido, e só vale por cima do visual v2. Nasce DESLIGADO: sem resposta do
   // servidor os ecrãs ficam como estão.
   static const caraNovaCliente = 'feature_cara_nova_cliente';
+  // 14/12/2026 (estafeta-nao-se-engana, B5): botão "Ler código de barras" na
+  // lista de compras do estafeta. Nasce DESLIGADO; não mexe em nenhum valor.
+  static const codigoBarrasEstafeta = 'estafeta_codigo_barras_ativo';
   // Os números da garantia de pontualidade (B15) que a faixa "Chega a horas
   // ou ganhas 1 €" da cara nova mostra. Só se LEEM: quem paga é o servidor.
   static const garantiaTokens = 'garantia_pontualidade_tokens';
@@ -319,6 +322,7 @@ class InterruptoresApp {
     menuTarefasAdmin: false,
     moedaGuarda: false,
     caraNovaCliente: false,
+    codigoBarrasEstafeta: false,
     garantiaTokens: 200,
     garantiaAtrasoMin: 15,
   };

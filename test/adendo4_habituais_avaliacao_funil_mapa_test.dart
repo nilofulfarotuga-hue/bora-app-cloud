@@ -514,6 +514,8 @@ void main() {
         InterruptoresApp.menuTarefasAdmin,
         // 07/12/2026 (fecho-tudo, bloco A): cara nova do cliente (nasce desligado).
         InterruptoresApp.caraNovaCliente,
+        // 14/12/2026 (estafeta-nao-se-engana, B5): código de barras do estafeta.
+        InterruptoresApp.codigoBarrasEstafeta,
       };
       expect(kInterruptoresApp, doCodigo);
     });

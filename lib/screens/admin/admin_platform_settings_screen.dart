@@ -1410,6 +1410,9 @@ const Set<String> kInterruptoresApp = <String>{
   // 07/12/2026 (fecho-tudo, bloco A): cara nova do app do cliente (Início,
   // Loja, Carrinho e Acompanhar o pedido). Só o visual; nada de dinheiro.
   'feature_cara_nova_cliente',
+  // 14/12/2026 (estafeta-nao-se-engana, B5): "Ler código de barras" na lista de
+  // compras do estafeta. Começa desligado; não mexe em nenhum valor.
+  'estafeta_codigo_barras_ativo',
 };
 
 /// [nota-90 B0.1 · 05/12/2026] Explicação em PT-BR dos dois interruptores do

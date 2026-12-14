@@ -14,9 +14,11 @@
 import 'package:flutter/material.dart';
 
 import '../models/cart_item.dart';
+import '../services/tamanho_produto.dart';
 import '../services/weight_portions.dart';
 import '../utils/premio_checkin_linha.dart';
 import 'driver_item_options.dart';
+import 'driver_tamanho_produto.dart';
 import '../l10n/tr.dart';
 
 /// O nome de uma linha partido para o balcão: o nome base em cima e cada
@@ -55,14 +57,35 @@ NomeCompra partirNomeCompra(String nome) {
   return NomeCompra(semExtras, extras);
 }
 
+/// O tamanho que a linha mostra: o do servidor (`estafeta_info_itens`) e,
+/// sem ele, o tirado do nome em Dart ([tamanhoDoNome], a mesma regra).
+String? tamanhoDaLinha(CartItem item, InfoItemEstafeta? info) =>
+    info != null ? info.tamanho : tamanhoDoNome(item.name);
+
+/// O tamanho escolhido no menu ("Selecione o Tamanho: Médio (Medium)") como
+/// palavra P/M/G ("MÉDIO"), para a etiqueta grande dos restaurantes.
+String? tamanhoDoMenu(CartItem item) {
+  for (final o in optionsForDriver(item)) {
+    if (!ehGrupoTamanho(o.group)) continue;
+    for (final e in o.items) {
+      final l = letraPmg(e);
+      if (l != null) return palavraPmg(l);
+    }
+  }
+  return null;
+}
+
 /// O texto de uma linha da lista: "1×" à frente e grande, o nome inteiro (sem
-/// corte, quebra em quantas linhas precisar), a etiqueta PRÉMIO, os extras do
-/// nome e as opções escolhidas, cada um na sua linha.
+/// corte, quebra em quantas linhas precisar), a etiqueta PRÉMIO, a etiqueta
+/// grande do tamanho (14/12/2026), a faixa "há outros tamanhos", os extras do
+/// nome e as opções escolhidas pela ordem do quiosque.
 class DriverLinhaCompraTexto extends StatelessWidget {
   const DriverLinhaCompraTexto({
     super.key,
     required this.item,
     this.riscado = false,
+    this.info,
+    this.ordemGrupos,
   });
 
   final CartItem item;
@@ -70,21 +93,30 @@ class DriverLinhaCompraTexto extends StatelessWidget {
   /// "Não há": o nome fica riscado e cinzento.
   final bool riscado;
 
+  /// Tamanho e outros tamanhos vindos do servidor; `null` = regra em Dart.
+  final InfoItemEstafeta? info;
+
+  /// Ordem dos grupos do catálogo deste produto (nome → sort_order).
+  final Map<String, int>? ordemGrupos;
+
   @override
   Widget build(BuildContext context) {
     final premio = ehLinhaPremioCheckin(item.name, productId: item.productId);
     final nome = partirNomeCompra(WeightPortions.displayName(item));
     final corNome = riscado ? Colors.grey : Colors.black87;
+    final tamanho = tamanhoDaLinha(item, info) ?? tamanhoDoMenu(item);
+    final outros = info?.outrosTamanhos ?? const <String>[];
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        // 14/12/2026: a quantidade grande à esquerda ("2×").
         Text(
           '${item.quantity}×',
           key: Key('qtd_${item.productId}'),
           style: TextStyle(
-            fontSize: 17,
-            fontWeight: FontWeight.w800,
-            height: 1.2,
+            fontSize: 24,
+            fontWeight: FontWeight.w900,
+            height: 1.05,
             color: riscado ? Colors.grey : const Color(0xFF16A34A),
           ),
         ),
@@ -114,6 +146,14 @@ class DriverLinhaCompraTexto extends StatelessWidget {
                   decoration: riscado ? TextDecoration.lineThrough : null,
                 ),
               ),
+              if (tamanho != null)
+                EtiquetaTamanho(
+                  key: Key('tamanho_${item.productId}'),
+                  tamanho: tamanho,
+                  riscado: riscado,
+                ),
+              if (tamanho != null && outros.isNotEmpty && !riscado)
+                FaixaOutrosTamanhos(tamanho: tamanho, outros: outros),
               for (final extra in nome.extras)
                 Padding(
                   padding: const EdgeInsets.only(top: 1),
@@ -127,7 +167,7 @@ class DriverLinhaCompraTexto extends StatelessWidget {
                     ),
                   ),
                 ),
-              DriverItemOptions(item: item),
+              DriverItemOptions(item: item, ordemGrupos: ordemGrupos),
             ],
           ),
         ),

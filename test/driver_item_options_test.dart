@@ -217,7 +217,8 @@ void main() {
       of: find.byType(DriverItemOptions),
       matching: find.byType(Text),
     ));
-    final dados = textoOpcoes.data!;
+    // 14/12/2026: Text.rich (cores) — o texto inteiro vem do TextSpan.
+    final dados = textoOpcoes.data ?? textoOpcoes.textSpan!.toPlainText();
     for (final grupo in [
       'Tamanho:',
       'Bebida:',
@@ -330,7 +331,8 @@ void main() {
 
   test('optionsForDriver junta as escolhas grátis com os extras pagos: um '
       'grupo que está nas duas listas entra UMA vez (na versão com preço), '
-      'os só-grátis entram a seguir, a porção ao peso sai', () {
+      'pela ordem do checkout (14/12/2026: já não vão os pagos à frente), a '
+      'porção ao peso sai', () {
     final item = CartItem(
       productId: '5a4f2567-c7ce-40a6-b720-67cd19317894',
       name: 'McMenu Big Mac',
@@ -351,10 +353,12 @@ void main() {
       ],
     );
 
+    // 14/12/2026 (estafeta-nao-se-engana, KFC "vem ao contrário"): a ordem é
+    // a do checkout (a do ecrã do produto), não "pagos primeiro".
     final opts = optionsForDriver(item);
-    expect(opts.map((o) => o.group), ['Complemento', 'Molho', 'Sem Big Mac']);
-    expect(opts[0].items, ['Chicken McNuggets 4 (+2,30 €)']); // com preço
-    expect(opts[1].items, ['Sem molho']);
+    expect(opts.map((o) => o.group), ['Molho', 'Complemento', 'Sem Big Mac']);
+    expect(opts[1].items, ['Chicken McNuggets 4 (+2,30 €)']); // com preço
+    expect(opts[0].items, ['Sem molho']);
     expect(opts[2].items, ['Sem pickles', 'Sem cebola']);
 
     // O que o getter partilhado faz (e por isso não serve ao estafeta):
@@ -444,14 +448,14 @@ void main() {
 
       // Cada grupo UMA vez — o "Complemento" que está nas duas listas não se
       // repete, e o nome puro (sem preço) não aparece uma 2.ª vez.
-      final dados = tester
-          .widget<Text>(
-            find.descendant(
-              of: find.byType(DriverItemOptions),
-              matching: find.byType(Text),
-            ),
-          )
-          .data!;
+      final textoW = tester.widget<Text>(
+        find.descendant(
+          of: find.byType(DriverItemOptions),
+          matching: find.byType(Text),
+        ),
+      );
+      // 14/12/2026: Text.rich (cores) — o texto inteiro vem do TextSpan.
+      final dados = textoW.data ?? textoW.textSpan!.toPlainText();
       for (final grupo in [
         'Tamanho:',
         'Bebida:',
@@ -475,4 +479,157 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  // ── 14/12/2026 (estafeta-nao-se-engana, B2): a ordem do quiosque ────────
+
+  CartItem boxMealKfc() => CartItem(
+        productId: 'kfc-box-meal-coronel',
+        name: 'Box Meal Coronel',
+        price: 11.50,
+        // Como o servidor grava: os pagos numa lista, os grátis noutra.
+        selectedOptions: const [
+          SelectedOption(group: 'Escolha o Molho', items: ['DIP Barbecue']),
+          SelectedOption(
+              group: 'Escolha o acompanhamento',
+              items: ['Kentucky Fries BBQ Bacon']),
+          SelectedOption(
+              group: 'Escolha a Sanduíche',
+              items: ['Coronel Double Zinger (Picante)']),
+          SelectedOption(group: 'Escolhe o Complemento', items: ['2 Hotwings']),
+          SelectedOption(
+              group: 'Desejas adicionar talheres ao pedido?',
+              items: ['Não, obrigado']),
+        ],
+        selectedOptionsPriced: const [
+          SelectedOption(
+              group: 'Escolha a Bebida', items: ['Sumol Ananás Lata 33cl']),
+          SelectedOption(
+              group: 'Ainda tem espaço?', items: ['Extra 4 Hot Wings (+2,50 €)']),
+        ],
+      );
+
+  const ordemKfc = <String, int>{
+    'Escolha a Sanduíche': 0,
+    'Escolha os Ingredientes Extra (não se fazem trocas de ingredientes)': 1,
+    'Escolha o acompanhamento': 2,
+    'Escolha a Bebida': 3,
+    'Escolhe o Complemento': 4,
+    'Escolha o Molho': 5,
+    'Ainda tem espaço?': 6,
+    'Pretende uma sobremesa?': 7,
+    'Desejas adicionar talheres ao pedido?': 8,
+  };
+
+  test('B2: com a ordem do catálogo, a Box Meal sai pela ordem do quiosque', () {
+    final opts = optionsForDriver(boxMealKfc(), ordemGrupos: ordemKfc);
+    expect(opts.map((o) => o.group), [
+      'Escolha a Sanduíche',
+      'Escolha o acompanhamento',
+      'Escolha a Bebida',
+      'Escolhe o Complemento',
+      'Escolha o Molho',
+      'Ainda tem espaço?',
+      'Desejas adicionar talheres ao pedido?',
+    ]);
+    // Cada grupo uma vez e, nos que têm preço, a versão com preço.
+    expect(opts.where((o) => o.group == 'Ainda tem espaço?').single.items,
+        ['Extra 4 Hot Wings (+2,50 €)']);
+  });
+
+  test('B2: grupos que não estão no catálogo vão para o fim; o Tamanho vai '
+      'sempre em primeiro', () {
+    final item = CartItem(
+      productId: 'mc-menu',
+      name: 'McMenu Big Mac',
+      price: 9.0,
+      selectedOptions: const [
+        SelectedOption(group: 'Grupo antigo', items: ['X']),
+        SelectedOption(group: 'Selecione a sua bebida', items: ['Coca-Cola']),
+        SelectedOption(group: 'Selecione o Tamanho', items: ['Médio (Medium)']),
+        SelectedOption(group: 'Selecione o seu acompanhamento', items: ['Batata']),
+      ],
+    );
+    final opts = optionsForDriver(item, ordemGrupos: const {
+      'Selecione o seu acompanhamento': 2,
+      'Selecione a sua bebida': 3,
+      'Selecione o Tamanho': 9, // mesmo mal arrumado no catálogo, vai à frente
+    });
+    expect(opts.map((o) => o.group), [
+      'Selecione o Tamanho',
+      'Selecione o seu acompanhamento',
+      'Selecione a sua bebida',
+      'Grupo antigo',
+    ]);
+    // Sem catálogo: Tamanho à frente e o resto pela ordem do checkout.
+    expect(optionsForDriver(item).map((o) => o.group), [
+      'Selecione o Tamanho',
+      'Grupo antigo',
+      'Selecione a sua bebida',
+      'Selecione o seu acompanhamento',
+    ]);
+  });
+
+  testWidgets('B2: passos numerados, remoções a vermelho e "Não, obrigado" '
+      'em cinzento pequeno', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: DriverItemOptions(item: boxMealKfc(), ordemGrupos: ordemKfc),
+      ),
+    ));
+    final t = tester.widget<Text>(find.descendant(
+        of: find.byType(DriverItemOptions), matching: find.byType(Text)));
+    final linhas = t.textSpan!.toPlainText().split('\n');
+    expect(linhas, [
+      '1. Escolha a Sanduíche: Coronel Double Zinger (Picante)',
+      '2. Escolha o acompanhamento: Kentucky Fries BBQ Bacon',
+      '3. Escolha a Bebida: Sumol Ananás Lata 33cl',
+      '4. Escolhe o Complemento: 2 Hotwings',
+      '5. Escolha o Molho: DIP Barbecue',
+      '6. Ainda tem espaço?: Extra 4 Hot Wings',
+      '7. Desejas adicionar talheres ao pedido?: Não, obrigado',
+    ]);
+    TextStyle? estiloDe(String texto) {
+      TextStyle? achado;
+      t.textSpan!.visitChildren((s) {
+        if (s is TextSpan && s.text == texto) achado = s.style;
+        return achado == null;
+      });
+      return achado;
+    }
+
+    expect(estiloDe('Não, obrigado')!.fontSize, 12);
+    expect(estiloDe('Não, obrigado')!.color, Colors.grey.shade500);
+    expect(ehRemocao('Sem pickles'), isTrue);
+    expect(ehRemocao('Semente'), isFalse);
+    expect(ehRespostaNao('Não'), isTrue);
+    expect(ehRespostaNao('Não, obrigado'), isTrue);
+    expect(ehRespostaNao('Não sei'), isFalse);
+  });
+
+  testWidgets('B2: remoção "Sem …" a vermelho e um só grupo sem número',
+      (tester) async {
+    final item = CartItem(
+      productId: 'bk-whopper',
+      name: 'Whopper',
+      price: 6.0,
+      selectedOptions: const [
+        SelectedOption(
+            group: 'Remover ingredientes Whopper®',
+            items: ['Sem cebola', 'Sem picles']),
+      ],
+    );
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(body: DriverItemOptions(item: item)),
+    ));
+    final t = tester.widget<Text>(find.descendant(
+        of: find.byType(DriverItemOptions), matching: find.byType(Text)));
+    expect(t.textSpan!.toPlainText(),
+        'Remover ingredientes Whopper®: Sem cebola, Sem picles');
+    TextStyle? cebola;
+    t.textSpan!.visitChildren((s) {
+      if (s is TextSpan && s.text == 'Sem cebola') cebola = s.style;
+      return cebola == null;
+    });
+    expect(cebola!.color, const Color(0xFFB91C1C));
+  });
 }

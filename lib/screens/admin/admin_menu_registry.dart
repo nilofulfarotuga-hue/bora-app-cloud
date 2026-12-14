@@ -10,6 +10,7 @@ import 'admin_order_edits_screen.dart';
 import 'admin_pesquisas_sem_resultado_screen.dart';
 import 'admin_lupa_sugestoes_screen.dart';
 import 'admin_ajustes_peso_screen.dart';
+import 'admin_trocas_tamanho_screen.dart';
 import 'admin_filas_estafetas_screen.dart';
 import 'admin_viagens_estafetas_screen.dart';
 import 'admin_favor_diferencas_screen.dart';
@@ -449,6 +450,17 @@ List<AdminMenuSection> adminMenuSections() => [
       color: Colors.teal,
       builder: () => const AdminAjustesPesoScreen(),
       keywords: const ['peso', 'peso variavel', 'balanca', 'quilo', 'kg', 'ajuste', 'etiqueta', 'diferenca', 'mercado', 'nao parceiro', 'continente', 'auchan', 'estafeta', 'csv'],
+    ),
+    // 14/12/2026 (estafeta-nao-se-engana, B4): talão com outro tamanho do que o
+    // cliente pediu (pediu 225 ml, veio 500 ml) e o que o estafeta escolheu.
+    AdminMenuItem(
+      id: 'operacao_trocas_tamanho',
+      title: 'Trocas de tamanho',
+      subtitle: 'Ver os pedidos em que o talão veio com outro tamanho do que o cliente pediu (ex.: 225 ml e veio 500 ml), se o estafeta trocou ou deixou ficar, e a diferença de preço; exportar',
+      icon: Icons.straighten,
+      color: Colors.teal,
+      builder: () => const AdminTrocasTamanhoScreen(),
+      keywords: const ['tamanho', 'troca', 'trocar', 'ml', 'litro', 'talao', 'errado', 'produto errado', 'estafeta', 'mercado', 'nao parceiro', 'intermarche', 'csv'],
     ),
     // 03/12/2026 (missão viagem-varios-pedidos): a viagem de cada entregador
     // com 2–3 pedidos — paragens por ordem, letras, reordenar, sem código.

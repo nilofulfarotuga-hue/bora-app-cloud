@@ -1,0 +1,19 @@
+{
+  "Esse código não é válido. Confirma os números.": "That code is not valid. Check the numbers.",
+  "Esse código é de: {0}": "That code belongs to: {0}",
+  "Este não é o produto do pedido": "This is not the product in the order",
+  "Ler código de barras": "Scan barcode",
+  "Não, voltar": "No, go back",
+  "Os números por baixo das barras": "The numbers under the bars",
+  "Vou trocar": "I'll swap it",
+  "ATENÇÃO: nesta loja há outros tamanhos ({0}). Leva o de {1}.": "WARNING: this store has other sizes ({0}). Take the {1} one.",
+  "ATENÇÃO: nesta loja há outros tamanhos ({0}). Leva o {1}.": "WARNING: this store has other sizes ({0}). Take the {1} one.",
+  "Fica assim": "Keep it",
+  "O talão mostra {0} e o pedido era {1}. Volta à caixa e troca antes de sair.": "The receipt shows {0} and the order was {1}. Go back to the till and swap it before you leave.",
+  "Pegaste o de {0}?": "Did you take the {0} one?",
+  "Pegaste o {0}?": "Did you take the {0} one?",
+  "Sim, é o de {0}": "Yes, it's the {0} one",
+  "Sim, é o {0}": "Yes, it's the {0} one",
+  "Tamanho errado no talão": "Wrong size on the receipt",
+  "Troca o produto na caixa e tira foto do talão novo.": "Swap the product at the till and take a photo of the new receipt."
+}

@@ -1112,6 +1112,18 @@ ThemeData _fazTemaDados(BoraTema t) {
     onSurface: t.texto,
     error: t.erro,
     onError: t.escuro ? const Color(0xFF2A0D0B) : Colors.white,
+    // erros-visitante-2026-12-15: sem isto, o copyWith herdava os "containers"
+    // do ColorScheme.light() de fábrica — turquesa (0xFF03DAC6) e roxo
+    // (0xFF6200EE) — e os botões "Agendar" e "Jantar" (SegmentedButton) e os
+    // IconButton.filledTonal saíam turquesa. Cores da marca: verde e laranja.
+    primaryContainer: t.marcaLavada,
+    onPrimaryContainer: t.marcaTexto,
+    secondaryContainer: t.marcaLavada,
+    onSecondaryContainer: t.marcaTexto,
+    tertiary: t.destaque,
+    onTertiary: t.sobreDestaque,
+    tertiaryContainer: t.marcaLavada,
+    onTertiaryContainer: t.marcaTexto,
   );
   OutlineInputBorder contorno(Color cor, [double largura = 1]) =>
       OutlineInputBorder(
@@ -1192,6 +1204,10 @@ ThemeData _fazTemaDados(BoraTema t) {
       hintStyle: TextStyle(color: t.textoSuave),
       prefixIconColor: t.marcaTexto,
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+      // Avisos de campo com mais de uma linha (erros-visitante-2026-12-15:
+      // "Telemóvel inválido… (ex.: 9…" saía cortado em Criar conta).
+      errorMaxLines: 3,
+      helperMaxLines: 3,
     ),
     cardTheme: CardThemeData(
       elevation: t.escuro ? 0 : 1,

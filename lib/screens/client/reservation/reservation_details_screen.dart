@@ -293,7 +293,7 @@ class _ReservationDetailsScreenState extends State<ReservationDetailsScreen> {
       case 'seated':               return 'Sentado'.tr;
       case 'completed':            return 'Concluída'.tr;
       case 'no_show':              return 'Não compareceu'.tr;
-      case 'cancelled_by_client':  return 'Cancelada por si'.tr;
+      case 'cancelled_by_client':  return 'Cancelada por ti'.tr;
       case 'cancelled_by_partner': return 'Cancelada pelo restaurante'.tr;
       case 'cancelled_by_admin':   return 'Cancelada pela Bora'.tr;
       case 'cancelled_refunded':   return 'Cancelada (reembolso)'.tr;

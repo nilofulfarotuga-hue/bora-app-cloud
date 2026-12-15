@@ -181,7 +181,7 @@ class _ReservationPaymentMethodSheetState
               ),
               _OptionTile(
                 title: 'MBWay'.tr,
-                subtitle: 'Receba uma notificação e confirme no MBWay.'.tr,
+                subtitle: 'Recebe uma notificação e confirma no MB Way.'.tr,
                 icon: Icons.phone_iphone,
                 value: ReservationPaymentMethod.mbway,
                 groupValue: _selected,

@@ -51,11 +51,15 @@ class _SendPackageFormScreenState extends State<SendPackageFormScreen> {
     });
   }
 
-  static const _fallbackAddress = 'Guarda, Portugal';
+  /// GPS falhou: o campo fica VAZIO com esta ajuda por baixo
+  /// (erros-visitante-2026-12-15). Antes escrevia "Guarda, Portugal" no
+  /// campo — uma morada sem coordenadas que o "Continuar" recusava — e o que a
+  /// pessoa escrevia colava-se a seguir ("Guarda, Portugalzzzqqq").
+  String? _ajudaRecolha;
 
   /// Obtém a localização atual via GPS e preenche o campo de recolha.
-  /// Se GPS ou reverse geocoding falharem, usa [_fallbackAddress].
-  /// Corre em background — não bloqueia a UI, nunca mostra erro.
+  /// Se o GPS falhar, o campo fica vazio para escrever (nunca uma morada
+  /// inventada). Corre em background — não bloqueia a UI, nunca mostra erro.
   Future<void> _prefillPickupFromGps() async {
     setState(() => _loadingLocation = true);
 
@@ -71,15 +75,19 @@ class _SendPackageFormScreenState extends State<SendPackageFormScreen> {
         if (!mounted) return;
         setState(() {
           _pickupLocation = coords;
-          _pickupController.text = (address != null && address.isNotEmpty)
-              ? address
-              : _fallbackAddress;
+          if (address != null && address.isNotEmpty) {
+            _pickupController.text = address;
+          } else {
+            _ajudaRecolha = 'Escreve a morada de recolha.'.tr;
+          }
         });
       } else {
-        setState(() => _pickupController.text = _fallbackAddress);
+        setState(() => _ajudaRecolha = 'Liga a localização ou escreve a morada de recolha.'.tr);
       }
     } catch (_) {
-      if (mounted) setState(() => _pickupController.text = _fallbackAddress);
+      if (mounted) {
+        setState(() => _ajudaRecolha = 'Liga a localização ou escreve a morada de recolha.'.tr);
+      }
     } finally {
       if (mounted) setState(() => _loadingLocation = false);
     }
@@ -198,6 +206,12 @@ class _SendPackageFormScreenState extends State<SendPackageFormScreen> {
                   controller: _pickupController,
                   labelText: 'Pesquisar morada de recolha'.tr,
                   prefixIcon: const Icon(Icons.my_location_outlined),
+                  helperText: _ajudaRecolha,
+                  // Sem coordenadas o "Continuar" barra: "Usar esta morada"
+                  // procura-a no mapa e, se não a achar, diz aqui (nunca a
+                  // oferece para depois a recusar).
+                  exigirCoordenadas: true,
+                  onChanged: (_) => setState(() => _pickupLocation = null),
                   onSelected: (address, coords) {
                     setState(() => _pickupLocation = coords);
                   },
@@ -224,6 +238,8 @@ class _SendPackageFormScreenState extends State<SendPackageFormScreen> {
               controller: _dropoffController,
               labelText: 'Pesquisar morada de entrega'.tr,
               prefixIcon: const Icon(Icons.location_on_outlined),
+              exigirCoordenadas: true,
+              onChanged: (_) => setState(() => _dropoffLocation = null),
               onSelected: (address, coords) {
                 setState(() => _dropoffLocation = coords);
               },

@@ -47,6 +47,10 @@ class AppTheme {
       colorScheme: const ColorScheme.light(
         primary: primaryColor,
         secondary: secondaryColor,
+        // Botões de escolha (SegmentedButton, filledTonal) nas cores da marca,
+        // nunca no turquesa de fábrica (erros-visitante-2026-12-15).
+        secondaryContainer: primaryWash,
+        onSecondaryContainer: primaryDark,
         surface: background,
         onPrimary: Colors.white,
         onSecondary: Colors.white,
@@ -104,6 +108,10 @@ class AppTheme {
         ),
       ),
       inputDecorationTheme: const InputDecorationTheme(
+        // Avisos de campo com mais de uma linha (erros-visitante-2026-12-15:
+        // o do telemóvel saía cortado em Criar conta).
+        errorMaxLines: 3,
+        helperMaxLines: 3,
         filled: true,
         fillColor: Color(0xFFFFFFFF),
         border: OutlineInputBorder(

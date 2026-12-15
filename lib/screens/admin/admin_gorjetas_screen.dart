@@ -198,6 +198,35 @@ String textoReembolsoGorjeta(Map<String, dynamic> l) {
 }
 
 /// Cartão com os totais do período.
+/// Texto (PT-BR) do limite da gorjeta no painel (missão erros-visitante-2026-12-15).
+/// [cents] null = a chave `tip_max_cents` não existe no servidor (vale 5000).
+String textoGorjetaMaxima(int? cents) {
+  final c = cents ?? 5000;
+  final eur = (c / 100).toStringAsFixed(2).replaceAll('.', ',');
+  return 'Gorjeta máxima: $eur € por gorjeta'
+      '${cents == null ? ' (valor padrão; a chave tip_max_cents não existe)' : ''}.';
+}
+
+/// O limite da gorjeta, visível no painel: o app do cliente trava o campo
+/// "Outro valor" neste número e o servidor recusa acima dele (mesma chave,
+/// `platform_settings.tip_max_cents`).
+class LinhaGorjetaMaxima extends StatelessWidget {
+  const LinhaGorjetaMaxima({super.key, required this.cents});
+  final int? cents;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      key: const Key('gorjeta-maxima'),
+      leading: const Icon(Icons.price_check),
+      title: Text(textoGorjetaMaxima(cents)),
+      subtitle: const Text(
+          'O app do cliente não deixa escrever mais do que isto e o servidor recusa '
+          'acima disso (chave tip_max_cents). Para mudar: Configurações da plataforma.'),
+    );
+  }
+}
+
 class CartaoTotaisGorjetas extends StatelessWidget {
   const CartaoTotaisGorjetas({super.key, required this.totais});
 
@@ -299,6 +328,7 @@ class _AdminGorjetasScreenState extends State<AdminGorjetasScreen> {
   List<Map<String, dynamic>> _linhas = const [];
   bool? _ligada;
   bool? _junto;
+  int? _maxCents;
   bool _aMudar = false;
   String? _aReembolsar;
 
@@ -319,8 +349,12 @@ class _AdminGorjetasScreenState extends State<AdminGorjetasScreen> {
       // null = a chave ainda não existe no servidor.
       final junto =
           await _sb.rpc('get_setting', params: {'p_key': kChaveGorjetaJunto});
+      // null = a chave ainda não existe (o servidor usa 5000).
+      final maximo =
+          await _sb.rpc('get_setting', params: {'p_key': 'tip_max_cents'});
       if (!mounted) return;
       setState(() {
+        _maxCents = maximo == null ? null : int.tryParse('$maximo');
         _linhas = List<Map<String, dynamic>>.from(res as List);
         _ligada = flag?.toString() == 'true';
         _junto = junto == null ? null : junto.toString() == 'true';
@@ -498,6 +532,7 @@ class _AdminGorjetasScreenState extends State<AdminGorjetasScreen> {
                                 'servidor ($kChaveGorjetaJunto): falta aplicar a '
                                 'migração do servidor.'),
                       ),
+                      LinhaGorjetaMaxima(cents: _maxCents),
                       CartaoTotaisGorjetas(totais: totais),
                       if (_linhas.isEmpty)
                         const Padding(

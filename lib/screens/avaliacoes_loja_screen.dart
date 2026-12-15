@@ -13,6 +13,7 @@ import '../widgets/bora/bora_primary_button.dart';
 import '../widgets/bora/bora_screen_app_bar.dart';
 import '../widgets/bora/lista_estado.dart';
 import '../widgets/private_bucket_image.dart';
+import 'client_login_screen.dart';
 
 /// Nota com uma casa decimal, com vírgula em português ("4,6").
 String notaComUmaCasa(double nota) {
@@ -35,6 +36,7 @@ class AvaliacoesLojaScreen extends StatefulWidget {
     required this.restaurantId,
     required this.restaurantName,
     this.store,
+    this.pedirConta,
   });
 
   final String restaurantId;
@@ -43,6 +45,10 @@ class AvaliacoesLojaScreen extends StatefulWidget {
   /// Só para testes: uma store já montada com uma porta de brincar.
   @visibleForTesting
   final AvaliacoesLojaStore? store;
+
+  /// Abre "Entrar ou criar conta" e devolve se entrou. Só os testes o trocam.
+  @visibleForTesting
+  final Future<bool> Function(BuildContext context)? pedirConta;
 
   @override
   State<AvaliacoesLojaScreen> createState() => _AvaliacoesLojaScreenState();
@@ -63,6 +69,24 @@ class _AvaliacoesLojaScreenState extends State<AvaliacoesLojaScreen> {
   void dispose() {
     _store.dispose();
     super.dispose();
+  }
+
+  Future<void> _entrarNaConta() async {
+    final pedir = widget.pedirConta;
+    final bool entrou;
+    if (pedir != null) {
+      entrou = await pedir(context);
+    } else {
+      final navegador = Navigator.of(context);
+      entrou = await navegador.push<bool>(
+            MaterialPageRoute<bool>(
+              fullscreenDialog: true,
+              builder: (_) => const ClientLoginScreen(voltarAoChamador: true),
+            ),
+          ) ==
+          true;
+    }
+    if (entrou && mounted) await _store.carregar();
   }
 
   Future<void> _denunciar(AvaliacaoLoja a) async {
@@ -102,6 +126,30 @@ class _AvaliacoesLojaScreenState extends State<AvaliacoesLojaScreen> {
                         .tr
                     : 'Não foi possível carregar as avaliações. Tenta outra vez.'
                         .tr,
+              );
+            case EstadoAvaliacoesLoja.precisaConta:
+              return Center(
+                key: const Key('avaliacoes-precisa-conta'),
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      BoraEmptyPlaceholder(
+                        icon: Icons.lock_outline_rounded,
+                        title: 'Entra na tua conta para ler as avaliações.'.tr,
+                        message:
+                            'As avaliações são de clientes que já pediram aqui; mostramo-las a quem tem conta.'
+                                .tr,
+                      ),
+                      const SizedBox(height: 16),
+                      BoraPrimaryButton(
+                        label: 'Entrar ou criar conta'.tr,
+                        onPressed: _entrarNaConta,
+                      ),
+                    ],
+                  ),
+                ),
               );
             case EstadoAvaliacoesLoja.desligado:
               return BoraEmptyPlaceholder(

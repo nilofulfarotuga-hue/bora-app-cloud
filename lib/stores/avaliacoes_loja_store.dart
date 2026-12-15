@@ -5,9 +5,14 @@ import 'package:flutter/foundation.dart';
 import '../models/avaliacao_loja.dart';
 import '../services/avaliacoes_loja_service.dart';
 import '../services/interruptores_app.dart';
+import '../utils/falha_servidor.dart';
 
 /// Em que ponto está a página de avaliações de uma loja.
-enum EstadoAvaliacoesLoja { aCarregar, pronto, desligado, erro }
+///
+/// [precisaConta]: o visitante sem conta não lê avaliações (o servidor fecha-as
+/// de propósito); o ecrã pede-lhe para entrar em vez de mostrar um erro de rede
+/// que nunca passava com "Tentar outra vez" (erros-visitante-2026-12-15).
+enum EstadoAvaliacoesLoja { aCarregar, pronto, desligado, erro, precisaConta }
 
 /// Porquê falhou a leitura (o ecrã escolhe a frase).
 enum ErroAvaliacoesLoja { tempo, falha }
@@ -106,8 +111,15 @@ class AvaliacoesLojaStore extends ChangeNotifier {
     } catch (e) {
       debugPrint('[AvaliacoesLojaStore] $e');
       if (geracao != _geracao) return;
-      _erro = ErroAvaliacoesLoja.falha;
-      _estado = EstadoAvaliacoesLoja.erro;
+      if (classificarFalha(e) == FalhaServidor.semPermissao) {
+        // `avaliacoes_loja_cliente` está fechada a quem não entrou, de
+        // propósito (migração 20261205154249): o servidor responde 401/42501.
+        // Isso não é falta de rede — "Tentar outra vez" nunca resultava.
+        _estado = EstadoAvaliacoesLoja.precisaConta;
+      } else {
+        _erro = ErroAvaliacoesLoja.falha;
+        _estado = EstadoAvaliacoesLoja.erro;
+      }
     }
     _avisar();
   }

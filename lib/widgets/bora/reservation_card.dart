@@ -284,7 +284,7 @@ class _StatusBadge extends StatelessWidget {
       case 'seated':               return 'Sentado';
       case 'completed':            return 'Concluída';
       case 'no_show':              return 'Não compareceu';
-      case 'cancelled_by_client':  return 'Cancelada por si';
+      case 'cancelled_by_client':  return 'Cancelada por ti';
       case 'cancelled_by_partner': return 'Cancelada pelo restaurante';
       case 'cancelled_by_admin':   return 'Cancelada pela Bora';
       case 'cancelled_refunded':   return 'Cancelada (reembolso)';

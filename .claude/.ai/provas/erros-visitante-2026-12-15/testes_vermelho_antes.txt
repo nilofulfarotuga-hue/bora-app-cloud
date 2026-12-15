@@ -1,0 +1,441 @@
+00:00 +0: loading test/erros_visitante_limpeza_test.dart
+test/erros_visitante_limpeza_test.dart:23:8: Error: Error when reading 'lib/utils/falha_servidor.dart': No such file or directory
+import 'package:bora_app/utils/falha_servidor.dart';
+       ^
+test/erros_visitante_limpeza_test.dart:32:9: Error: Type 'FalhaServidor' not found.
+  final FalhaServidor falha;
+        ^^^^^^^^^^^^^
+test/erros_visitante_limpeza_test.dart:57:36: Error: Type 'FalhaServidor' not found.
+Future<void> _abre(WidgetTester t, FalhaServidor falha) async {
+                                   ^^^^^^^^^^^^^
+test/erros_visitante_limpeza_test.dart:32:9: Error: 'FalhaServidor' isn't a type.
+  final FalhaServidor falha;
+        ^^^^^^^^^^^^^
+test/erros_visitante_limpeza_test.dart:52:5: Error: The setter 'ultimaFalhaOrcamento' isn't defined for the type '_SemPreco'.
+ - '_SemPreco' is from 'test/erros_visitante_limpeza_test.dart'.
+Try correcting the name to the name of an existing setter, or defining a setter or field named 'ultimaFalhaOrcamento'.
+    ultimaFalhaOrcamento = falha;
+    ^^^^^^^^^^^^^^^^^^^^
+test/erros_visitante_limpeza_test.dart:57:36: Error: 'FalhaServidor' isn't a type.
+Future<void> _abre(WidgetTester t, FalhaServidor falha) async {
+                                   ^^^^^^^^^^^^^
+test/erros_visitante_limpeza_test.dart:96:14: Error: Method not found: 'classificarFalha'.
+      expect(classificarFalha(e), FalhaServidor.semPermissao);
+             ^^^^^^^^^^^^^^^^
+test/erros_visitante_limpeza_test.dart:96:35: Error: Undefined name 'FalhaServidor'.
+      expect(classificarFalha(e), FalhaServidor.semPermissao);
+                                  ^^^^^^^^^^^^^
+test/erros_visitante_limpeza_test.dart:101:14: Error: Method not found: 'classificarFalha'.
+      expect(classificarFalha(e), FalhaServidor.semPermissao);
+             ^^^^^^^^^^^^^^^^
+test/erros_visitante_limpeza_test.dart:101:35: Error: Undefined name 'FalhaServidor'.
+      expect(classificarFalha(e), FalhaServidor.semPermissao);
+                                  ^^^^^^^^^^^^^
+test/erros_visitante_limpeza_test.dart:105:14: Error: Method not found: 'classificarFalha'.
+      expect(classificarFalha(TimeoutException('x')), FalhaServidor.semRede);
+             ^^^^^^^^^^^^^^^^
+test/erros_visitante_limpeza_test.dart:105:55: Error: Undefined name 'FalhaServidor'.
+      expect(classificarFalha(TimeoutException('x')), FalhaServidor.semRede);
+                                                      ^^^^^^^^^^^^^
+test/erros_visitante_limpeza_test.dart:107:11: Error: Method not found: 'classificarFalha'.
+          classificarFalha(Exception(
+          ^^^^^^^^^^^^^^^^
+test/erros_visitante_limpeza_test.dart:109:11: Error: Undefined name 'FalhaServidor'.
+          FalhaServidor.semRede);
+          ^^^^^^^^^^^^^
+test/erros_visitante_limpeza_test.dart:114:14: Error: Method not found: 'classificarFalha'.
+      expect(classificarFalha(e), FalhaServidor.outra);
+             ^^^^^^^^^^^^^^^^
+test/erros_visitante_limpeza_test.dart:114:35: Error: Undefined name 'FalhaServidor'.
+      expect(classificarFalha(e), FalhaServidor.outra);
+                                  ^^^^^^^^^^^^^
+test/erros_visitante_limpeza_test.dart:120:45: Error: Undefined name 'FalhaServidor'.
+      final f = mensagemSemOrcamentoLimpeza(FalhaServidor.semPermissao);
+                                            ^^^^^^^^^^^^^
+test/erros_visitante_limpeza_test.dart:120:17: Error: Method not found: 'mensagemSemOrcamentoLimpeza'.
+      final f = mensagemSemOrcamentoLimpeza(FalhaServidor.semPermissao);
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+test/erros_visitante_limpeza_test.dart:126:42: Error: Undefined name 'FalhaServidor'.
+      expect(mensagemSemOrcamentoLimpeza(FalhaServidor.semRede),
+                                         ^^^^^^^^^^^^^
+test/erros_visitante_limpeza_test.dart:126:14: Error: Method not found: 'mensagemSemOrcamentoLimpeza'.
+      expect(mensagemSemOrcamentoLimpeza(FalhaServidor.semRede),
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+test/erros_visitante_limpeza_test.dart:131:45: Error: Undefined name 'FalhaServidor'.
+      final f = mensagemSemOrcamentoLimpeza(FalhaServidor.outra);
+                                            ^^^^^^^^^^^^^
+test/erros_visitante_limpeza_test.dart:131:17: Error: Method not found: 'mensagemSemOrcamentoLimpeza'.
+      final f = mensagemSemOrcamentoLimpeza(FalhaServidor.outra);
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+test/erros_visitante_limpeza_test.dart:139:20: Error: Undefined name 'FalhaServidor'.
+    await _abre(t, FalhaServidor.semPermissao);
+                   ^^^^^^^^^^^^^
+test/erros_visitante_limpeza_test.dart:153:20: Error: Undefined name 'FalhaServidor'.
+    await _abre(t, FalhaServidor.semRede);
+                   ^^^^^^^^^^^^^
+00:00 +0 -1: loading test/erros_visitante_limpeza_test.dart [E]
+  Failed to load "test/erros_visitante_limpeza_test.dart":
+  Compilation failed for testPath=test/erros_visitante_limpeza_test.dart: test/erros_visitante_limpeza_test.dart:23:8: Error: Error when reading 'lib/utils/falha_servidor.dart': No such file or directory
+  import 'package:bora_app/utils/falha_servidor.dart';
+         ^
+  test/erros_visitante_limpeza_test.dart:32:9: Error: Type 'FalhaServidor' not found.
+    final FalhaServidor falha;
+          ^^^^^^^^^^^^^
+  test/erros_visitante_limpeza_test.dart:57:36: Error: Type 'FalhaServidor' not found.
+  Future<void> _abre(WidgetTester t, FalhaServidor falha) async {
+                                     ^^^^^^^^^^^^^
+  test/erros_visitante_limpeza_test.dart:32:9: Error: 'FalhaServidor' isn't a type.
+    final FalhaServidor falha;
+          ^^^^^^^^^^^^^
+  test/erros_visitante_limpeza_test.dart:52:5: Error: The setter 'ultimaFalhaOrcamento' isn't defined for the type '_SemPreco'.
+   - '_SemPreco' is from 'test/erros_visitante_limpeza_test.dart'.
+  Try correcting the name to the name of an existing setter, or defining a setter or field named 'ultimaFalhaOrcamento'.
+      ultimaFalhaOrcamento = falha;
+      ^^^^^^^^^^^^^^^^^^^^
+  test/erros_visitante_limpeza_test.dart:57:36: Error: 'FalhaServidor' isn't a type.
+  Future<void> _abre(WidgetTester t, FalhaServidor falha) async {
+                                     ^^^^^^^^^^^^^
+  test/erros_visitante_limpeza_test.dart:96:14: Error: Method not found: 'classificarFalha'.
+        expect(classificarFalha(e), FalhaServidor.semPermissao);
+               ^^^^^^^^^^^^^^^^
+  test/erros_visitante_limpeza_test.dart:96:35: Error: Undefined name 'FalhaServidor'.
+        expect(classificarFalha(e), FalhaServidor.semPermissao);
+                                    ^^^^^^^^^^^^^
+  test/erros_visitante_limpeza_test.dart:101:14: Error: Method not found: 'classificarFalha'.
+        expect(classificarFalha(e), FalhaServidor.semPermissao);
+               ^^^^^^^^^^^^^^^^
+  test/erros_visitante_limpeza_test.dart:101:35: Error: Undefined name 'FalhaServidor'.
+        expect(classificarFalha(e), FalhaServidor.semPermissao);
+                                    ^^^^^^^^^^^^^
+  test/erros_visitante_limpeza_test.dart:105:14: Error: Method not found: 'classificarFalha'.
+        expect(classificarFalha(TimeoutException('x')), FalhaServidor.semRede);
+               ^^^^^^^^^^^^^^^^
+  test/erros_visitante_limpeza_test.dart:105:55: Error: Undefined name 'FalhaServidor'.
+        expect(classificarFalha(TimeoutException('x')), FalhaServidor.semRede);
+                                                        ^^^^^^^^^^^^^
+  test/erros_visitante_limpeza_test.dart:107:11: Error: Method not found: 'classificarFalha'.
+            classificarFalha(Exception(
+            ^^^^^^^^^^^^^^^^
+  test/erros_visitante_limpeza_test.dart:109:11: Error: Undefined name 'FalhaServidor'.
+            FalhaServidor.semRede);
+            ^^^^^^^^^^^^^
+  test/erros_visitante_limpeza_test.dart:114:14: Error: Method not found: 'classificarFalha'.
+        expect(classificarFalha(e), FalhaServidor.outra);
+               ^^^^^^^^^^^^^^^^
+  test/erros_visitante_limpeza_test.dart:114:35: Error: Undefined name 'FalhaServidor'.
+        expect(classificarFalha(e), FalhaServidor.outra);
+                                    ^^^^^^^^^^^^^
+  test/erros_visitante_limpeza_test.dart:120:45: Error: Undefined name 'FalhaServidor'.
+        final f = mensagemSemOrcamentoLimpeza(FalhaServidor.semPermissao);
+                                              ^^^^^^^^^^^^^
+  test/erros_visitante_limpeza_test.dart:120:17: Error: Method not found: 'mensagemSemOrcamentoLimpeza'.
+        final f = mensagemSemOrcamentoLimpeza(FalhaServidor.semPermissao);
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  test/erros_visitante_limpeza_test.dart:126:42: Error: Undefined name 'FalhaServidor'.
+        expect(mensagemSemOrcamentoLimpeza(FalhaServidor.semRede),
+                                           ^^^^^^^^^^^^^
+  test/erros_visitante_limpeza_test.dart:126:14: Error: Method not found: 'mensagemSemOrcamentoLimpeza'.
+        expect(mensagemSemOrcamentoLimpeza(FalhaServidor.semRede),
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  test/erros_visitante_limpeza_test.dart:131:45: Error: Undefined name 'FalhaServidor'.
+        final f = mensagemSemOrcamentoLimpeza(FalhaServidor.outra);
+                                              ^^^^^^^^^^^^^
+  test/erros_visitante_limpeza_test.dart:131:17: Error: Method not found: 'mensagemSemOrcamentoLimpeza'.
+        final f = mensagemSemOrcamentoLimpeza(FalhaServidor.outra);
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  test/erros_visitante_limpeza_test.dart:139:20: Error: Undefined name 'FalhaServidor'.
+      await _abre(t, FalhaServidor.semPermissao);
+                     ^^^^^^^^^^^^^
+  test/erros_visitante_limpeza_test.dart:153:20: Error: Undefined name 'FalhaServidor'.
+      await _abre(t, FalhaServidor.semRede);
+                     ^^^^^^^^^^^^^
+  .
+  Error: The Dart compiler exited unexpectedly.
+  package:flutter_tools/src/base/common.dart 34:3  throwToolExit
+  package:flutter_tools/src/compile.dart 939:11    DefaultResidentCompiler._compile.<fn>
+  dart:async/zone_root.dart 48:47                  _rootRunUnary
+  dart:async/zone.dart 733:19                      _CustomZone.runUnary
+  dart:async/future_impl.dart 948:45               Future._propagateToListeners.handleValueCallback
+  dart:async/future_impl.dart 977:13               Future._propagateToListeners
+  dart:async/future_impl.dart 862:9                Future._propagateToListeners
+  dart:async/future_impl.dart 720:5                Future._completeWithValue
+  dart:async/future_impl.dart 804:7                Future._asyncCompleteWithValue.<fn>
+  dart:async/zone_root.dart 35:13                  _rootRun
+  dart:async/zone.dart 726:19                      _CustomZone.run
+  dart:async/zone.dart 625:7                       _CustomZone.runGuarded
+  dart:async/zone.dart 666:23                      _CustomZone.bindCallbackGuarded.<fn>
+  dart:async/schedule_microtask.dart 40:35         _microtaskLoop
+  dart:async/schedule_microtask.dart 49:5          _startMicrotaskLoop
+  dart:isolate-patch/isolate_patch.dart 127:13     _runPendingImmediateCallback
+  dart:isolate-patch/isolate_patch.dart 194:5      _RawReceivePort._handleMessage
+  
+test/erros_visitante_reserva_mesa_test.dart:66:7: Error: No named parameter with the name 'servidor'.
+      servidor: s.call,
+      ^^^^^^^^
+lib/screens/client/reservation/free_reservation_screen.dart:25:9: Context: Found this candidate, but the arguments don't match.
+  const FreeReservationScreen({
+        ^^^^^^^^^^^^^^^^^^^^^
+00:00 +0 -2: loading test/erros_visitante_reserva_mesa_test.dart [E]
+  Failed to load "test/erros_visitante_reserva_mesa_test.dart":
+  Compilation failed for testPath=test/erros_visitante_reserva_mesa_test.dart: test/erros_visitante_reserva_mesa_test.dart:66:7: Error: No named parameter with the name 'servidor'.
+        servidor: s.call,
+        ^^^^^^^^
+  lib/screens/client/reservation/free_reservation_screen.dart:25:9: Context: Found this candidate, but the arguments don't match.
+    const FreeReservationScreen({
+          ^^^^^^^^^^^^^^^^^^^^^
+  .
+00:00 +0 -2: loading test/erros_visitante_limpeza_test.dart [E]
+  Error: The Dart compiler exited unexpectedly.
+  package:flutter_tools/src/base/common.dart 34:3  throwToolExit
+  package:flutter_tools/src/compile.dart 939:11    DefaultResidentCompiler._compile.<fn>
+  dart:async/zone_root.dart 48:47                  _rootRunUnary
+  dart:async/zone.dart 733:19                      _CustomZone.runUnary
+  dart:async/future_impl.dart 948:45               Future._propagateToListeners.handleValueCallback
+  dart:async/future_impl.dart 977:13               Future._propagateToListeners
+  dart:async/future_impl.dart 862:9                Future._propagateToListeners
+  dart:async/future_impl.dart 720:5                Future._completeWithValue
+  dart:async/future_impl.dart 804:7                Future._asyncCompleteWithValue.<fn>
+  dart:async/zone_root.dart 35:13                  _rootRun
+  dart:async/zone.dart 726:19                      _CustomZone.run
+  dart:async/zone.dart 625:7                       _CustomZone.runGuarded
+  dart:async/zone.dart 666:23                      _CustomZone.bindCallbackGuarded.<fn>
+  dart:async/schedule_microtask.dart 40:35         _microtaskLoop
+  dart:async/schedule_microtask.dart 49:5          _startMicrotaskLoop
+  dart:isolate-patch/isolate_patch.dart 127:13     _runPendingImmediateCallback
+  dart:isolate-patch/isolate_patch.dart 194:5      _RawReceivePort._handleMessage
+  
+test/erros_visitante_avaliacoes_test.dart:79:7: Error: No named parameter with the name 'pedirConta'.
+      pedirConta: pedirConta,
+      ^^^^^^^^^^
+lib/screens/avaliacoes_loja_screen.dart:33:9: Context: Found this candidate, but the arguments don't match.
+  const AvaliacoesLojaScreen({
+        ^^^^^^^^^^^^^^^^^^^^
+00:00 +0 -3: loading test/erros_visitante_avaliacoes_test.dart [E]
+  Failed to load "test/erros_visitante_avaliacoes_test.dart":
+  Compilation failed for testPath=test/erros_visitante_avaliacoes_test.dart: test/erros_visitante_avaliacoes_test.dart:79:7: Error: No named parameter with the name 'pedirConta'.
+        pedirConta: pedirConta,
+        ^^^^^^^^^^
+  lib/screens/avaliacoes_loja_screen.dart:33:9: Context: Found this candidate, but the arguments don't match.
+    const AvaliacoesLojaScreen({
+          ^^^^^^^^^^^^^^^^^^^^
+  .
+00:00 +0 -3: loading test/erros_visitante_limpeza_test.dart [E]
+  Error: The Dart compiler exited unexpectedly.
+  package:flutter_tools/src/base/common.dart 34:3  throwToolExit
+  package:flutter_tools/src/compile.dart 939:11    DefaultResidentCompiler._compile.<fn>
+  dart:async/zone_root.dart 48:47                  _rootRunUnary
+  dart:async/zone.dart 733:19                      _CustomZone.runUnary
+  dart:async/future_impl.dart 948:45               Future._propagateToListeners.handleValueCallback
+  dart:async/future_impl.dart 977:13               Future._propagateToListeners
+  dart:async/future_impl.dart 862:9                Future._propagateToListeners
+  dart:async/future_impl.dart 720:5                Future._completeWithValue
+  dart:async/future_impl.dart 804:7                Future._asyncCompleteWithValue.<fn>
+  dart:async/zone_root.dart 35:13                  _rootRun
+  dart:async/zone.dart 726:19                      _CustomZone.run
+  dart:async/zone.dart 625:7                       _CustomZone.runGuarded
+  dart:async/zone.dart 666:23                      _CustomZone.bindCallbackGuarded.<fn>
+  dart:async/schedule_microtask.dart 40:35         _microtaskLoop
+  dart:async/schedule_microtask.dart 49:5          _startMicrotaskLoop
+  dart:isolate-patch/isolate_patch.dart 127:13     _runPendingImmediateCallback
+  dart:isolate-patch/isolate_patch.dart 194:5      _RawReceivePort._handleMessage
+  
+test/erros_visitante_gorjeta_limite_test.dart:26:9: Error: No named parameter with the name 'lerMaximo'.
+        lerMaximo: () async => maximo,
+        ^^^^^^^^^
+lib/widgets/tip_selector.dart:11:9: Context: Found this candidate, but the arguments don't match.
+  const TipSelector({
+        ^^^^^^^^^^^
+test/erros_visitante_gorjeta_limite_test.dart:67:23: Error: Member not found: 'maximoPorDefeitoCents'.
+    expect(TipService.maximoPorDefeitoCents, 5000);
+                      ^^^^^^^^^^^^^^^^^^^^^
+test/erros_visitante_gorjeta_limite_test.dart:68:23: Error: Member not found: 'TipService.lerMaximoCents'.
+    expect(TipService.lerMaximoCents(5000), 5000);
+                      ^^^^^^^^^^^^^^
+test/erros_visitante_gorjeta_limite_test.dart:69:23: Error: Member not found: 'TipService.lerMaximoCents'.
+    expect(TipService.lerMaximoCents('3000'), 3000);
+                      ^^^^^^^^^^^^^^
+test/erros_visitante_gorjeta_limite_test.dart:70:23: Error: Member not found: 'TipService.lerMaximoCents'.
+    expect(TipService.lerMaximoCents(null), 5000);
+                      ^^^^^^^^^^^^^^
+test/erros_visitante_gorjeta_limite_test.dart:71:23: Error: Member not found: 'TipService.lerMaximoCents'.
+    expect(TipService.lerMaximoCents('lixo'), 5000);
+                      ^^^^^^^^^^^^^^
+test/erros_visitante_gorjeta_limite_test.dart:72:23: Error: Member not found: 'TipService.lerMaximoCents'.
+    expect(TipService.lerMaximoCents(0), 5000);
+                      ^^^^^^^^^^^^^^
+test/erros_visitante_gorjeta_limite_test.dart:77:28: Error: Method not found: 'LinhaGorjetaMaxima'.
+      home: Scaffold(body: LinhaGorjetaMaxima(cents: 5000)),
+                           ^^^^^^^^^^^^^^^^^^
+test/erros_visitante_gorjeta_limite_test.dart:80:12: Error: Method not found: 'textoGorjetaMaxima'.
+    expect(textoGorjetaMaxima(null), contains('valor padrão'));
+           ^^^^^^^^^^^^^^^^^^
+00:00 +0 -4: loading test/erros_visitante_gorjeta_limite_test.dart [E]
+  Failed to load "test/erros_visitante_gorjeta_limite_test.dart":
+  Compilation failed for testPath=test/erros_visitante_gorjeta_limite_test.dart: test/erros_visitante_gorjeta_limite_test.dart:26:9: Error: No named parameter with the name 'lerMaximo'.
+          lerMaximo: () async => maximo,
+          ^^^^^^^^^
+  lib/widgets/tip_selector.dart:11:9: Context: Found this candidate, but the arguments don't match.
+    const TipSelector({
+          ^^^^^^^^^^^
+  test/erros_visitante_gorjeta_limite_test.dart:67:23: Error: Member not found: 'maximoPorDefeitoCents'.
+      expect(TipService.maximoPorDefeitoCents, 5000);
+                        ^^^^^^^^^^^^^^^^^^^^^
+  test/erros_visitante_gorjeta_limite_test.dart:68:23: Error: Member not found: 'TipService.lerMaximoCents'.
+      expect(TipService.lerMaximoCents(5000), 5000);
+                        ^^^^^^^^^^^^^^
+  test/erros_visitante_gorjeta_limite_test.dart:69:23: Error: Member not found: 'TipService.lerMaximoCents'.
+      expect(TipService.lerMaximoCents('3000'), 3000);
+                        ^^^^^^^^^^^^^^
+  test/erros_visitante_gorjeta_limite_test.dart:70:23: Error: Member not found: 'TipService.lerMaximoCents'.
+      expect(TipService.lerMaximoCents(null), 5000);
+                        ^^^^^^^^^^^^^^
+  test/erros_visitante_gorjeta_limite_test.dart:71:23: Error: Member not found: 'TipService.lerMaximoCents'.
+      expect(TipService.lerMaximoCents('lixo'), 5000);
+                        ^^^^^^^^^^^^^^
+  test/erros_visitante_gorjeta_limite_test.dart:72:23: Error: Member not found: 'TipService.lerMaximoCents'.
+      expect(TipService.lerMaximoCents(0), 5000);
+                        ^^^^^^^^^^^^^^
+  test/erros_visitante_gorjeta_limite_test.dart:77:28: Error: Method not found: 'LinhaGorjetaMaxima'.
+        home: Scaffold(body: LinhaGorjetaMaxima(cents: 5000)),
+                             ^^^^^^^^^^^^^^^^^^
+  test/erros_visitante_gorjeta_limite_test.dart:80:12: Error: Method not found: 'textoGorjetaMaxima'.
+      expect(textoGorjetaMaxima(null), contains('valor padrão'));
+             ^^^^^^^^^^^^^^^^^^
+  .
+00:00 +0 -4: loading test/erros_visitante_limpeza_test.dart [E]
+  Error: The Dart compiler exited unexpectedly.
+  package:flutter_tools/src/base/common.dart 34:3  throwToolExit
+  package:flutter_tools/src/compile.dart 939:11    DefaultResidentCompiler._compile.<fn>
+  dart:async/zone_root.dart 48:47                  _rootRunUnary
+  dart:async/zone.dart 733:19                      _CustomZone.runUnary
+  dart:async/future_impl.dart 948:45               Future._propagateToListeners.handleValueCallback
+  dart:async/future_impl.dart 977:13               Future._propagateToListeners
+  dart:async/future_impl.dart 862:9                Future._propagateToListeners
+  dart:async/future_impl.dart 720:5                Future._completeWithValue
+  dart:async/future_impl.dart 804:7                Future._asyncCompleteWithValue.<fn>
+  dart:async/zone_root.dart 35:13                  _rootRun
+  dart:async/zone.dart 726:19                      _CustomZone.run
+  dart:async/zone.dart 625:7                       _CustomZone.runGuarded
+  dart:async/zone.dart 666:23                      _CustomZone.bindCallbackGuarded.<fn>
+  dart:async/schedule_microtask.dart 40:35         _microtaskLoop
+  dart:async/schedule_microtask.dart 49:5          _startMicrotaskLoop
+  dart:isolate-patch/isolate_patch.dart 127:13     _runPendingImmediateCallback
+  dart:isolate-patch/isolate_patch.dart 194:5      _RawReceivePort._handleMessage
+  
+00:00 +0 -4: test/erros_visitante_pequenas_test.dart: Enviar encomenda — sem morada inventada não escreve "Guarda, Portugal" no campo de recolha
+00:00 +0 -5: test/erros_visitante_pequenas_test.dart: Enviar encomenda — sem morada inventada não escreve "Guarda, Portugal" no campo de recolha [E]
+  Expected: false
+    Actual: <true>
+  a morada inventada era oferecida e depois recusada
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test/erros_visitante_pequenas_test.dart 38:7        main.<fn>.<fn>
+  
+00:00 +0 -5: test/erros_visitante_pequenas_test.dart: Enviar encomenda — sem morada inventada recolha e entrega só aceitam morada escolhida da lista (com coordenadas)
+00:00 +0 -6: test/erros_visitante_pequenas_test.dart: Enviar encomenda — sem morada inventada recolha e entrega só aceitam morada escolhida da lista (com coordenadas) [E]
+  Expected: <2>
+    Actual: <0>
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test/erros_visitante_pequenas_test.dart 43:7        main.<fn>.<fn>
+  
+00:00 +0 -6: test/erros_visitante_pequenas_test.dart: Aviso do telemóvel não fica cortado o aviso é comprido (precisa de mais de uma linha)
+00:00 +1 -6: test/erros_visitante_pequenas_test.dart: Aviso do telemóvel não fica cortado tema v1 (AppTheme): avisos de campo com várias linhas
+00:00 +1 -7: test/erros_visitante_pequenas_test.dart: Aviso do telemóvel não fica cortado tema v1 (AppTheme): avisos de campo com várias linhas [E]
+  Expected: not null
+    Actual: <null>
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test/erros_visitante_pequenas_test.dart 62:9        main.<fn>.<fn>
+  
+00:00 +1 -7: test/erros_visitante_pequenas_test.dart: Aviso do telemóvel não fica cortado tema v2 claro: avisos de campo com várias linhas
+00:00 +1 -8: test/erros_visitante_pequenas_test.dart: Aviso do telemóvel não fica cortado tema v2 claro: avisos de campo com várias linhas [E]
+  Expected: not null
+    Actual: <null>
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test/erros_visitante_pequenas_test.dart 62:9        main.<fn>.<fn>
+  
+00:00 +1 -8: test/erros_visitante_pequenas_test.dart: Aviso do telemóvel não fica cortado tema v2 escuro: avisos de campo com várias linhas
+00:00 +1 -9: test/erros_visitante_pequenas_test.dart: Aviso do telemóvel não fica cortado tema v2 escuro: avisos de campo com várias linhas [E]
+  Expected: not null
+    Actual: <null>
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test/erros_visitante_pequenas_test.dart 62:9        main.<fn>.<fn>
+  
+00:00 +1 -9: test/erros_visitante_pequenas_test.dart: Aviso do telemóvel não fica cortado em Criar conta o aviso aparece inteiro, sem reticências
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+Expected: false
+  Actual: <true>
+o aviso não pode ser cortado
+
+When the exception was thrown, this was the stack:
+#4      main.<anonymous closure>.<anonymous closure> (file://test/erros_visitante_pequenas_test.dart:91:7)
+<asynchronous suspension>
+#5      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#6      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1682:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+This was caught by the test expectation on the following line:
+  file://test/erros_visitante_pequenas_test.dart line 91
+The test description was:
+  em Criar conta o aviso aparece inteiro, sem reticências
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:00 +1 -10: test/erros_visitante_pequenas_test.dart: Aviso do telemóvel não fica cortado em Criar conta o aviso aparece inteiro, sem reticências [E]
+  Test failed. See exception logs above.
+  The test description was: em Criar conta o aviso aparece inteiro, sem reticências
+  
+00:00 +1 -10: test/erros_visitante_pequenas_test.dart: Botões de escolha nas cores da marca, nunca turquesa tema v1 (AppTheme): secondaryContainer não é o turquesa de fábrica
+00:00 +2 -10: test/erros_visitante_pequenas_test.dart: Botões de escolha nas cores da marca, nunca turquesa tema v2 claro: secondaryContainer não é o turquesa de fábrica
+00:00 +2 -11: test/erros_visitante_pequenas_test.dart: Botões de escolha nas cores da marca, nunca turquesa tema v2 claro: secondaryContainer não é o turquesa de fábrica [E]
+  Expected: not Color:<Color(alpha: 1.0000, red: 0.0118, green: 0.8549, blue: 0.7765, colorSpace: ColorSpace.sRGB)>
+    Actual: Color:<Color(alpha: 1.0000, red: 0.0118, green: 0.8549, blue: 0.7765, colorSpace: ColorSpace.sRGB)>
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test/erros_visitante_pequenas_test.dart 103:9       main.<fn>.<fn>
+  
+00:00 +2 -11: test/erros_visitante_pequenas_test.dart: Botões de escolha nas cores da marca, nunca turquesa tema v2 escuro: secondaryContainer não é o turquesa de fábrica
+00:00 +2 -12: test/erros_visitante_pequenas_test.dart: Botões de escolha nas cores da marca, nunca turquesa tema v2 escuro: secondaryContainer não é o turquesa de fábrica [E]
+  Expected: not Color:<Color(alpha: 1.0000, red: 0.0118, green: 0.8549, blue: 0.7765, colorSpace: ColorSpace.sRGB)>
+    Actual: Color:<Color(alpha: 1.0000, red: 0.0118, green: 0.8549, blue: 0.7765, colorSpace: ColorSpace.sRGB)>
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test/erros_visitante_pequenas_test.dart 103:9       main.<fn>.<fn>
+  
+00:00 +2 -12: test/erros_visitante_pequenas_test.dart: Visitante sem 401 em destaques e aviso +18 destaques_ativos aberta a anon
+00:00 +2 -13: test/erros_visitante_pequenas_test.dart: Visitante sem 401 em destaques e aviso +18 destaques_ativos aberta a anon [E]
+  Expected: an object with length of <1>
+    Actual: []
+     Which: has length of <0>
+  a migração da missão tem de existir uma vez
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test/erros_visitante_pequenas_test.dart 29:3        _migracaoDaMissao
+  test/erros_visitante_pequenas_test.dart 113:21      main.<fn>.<fn>
+  
+00:00 +2 -13: test/erros_visitante_pequenas_test.dart: Visitante sem 401 em destaques e aviso +18 texto_pede_maior_18 aberta a anon
+00:00 +2 -14: test/erros_visitante_pequenas_test.dart: Visitante sem 401 em destaques e aviso +18 texto_pede_maior_18 aberta a anon [E]
+  Expected: an object with length of <1>
+    Actual: []
+     Which: has length of <0>
+  a migração da missão tem de existir uma vez
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test/erros_visitante_pequenas_test.dart 29:3        _migracaoDaMissao
+  test/erros_visitante_pequenas_test.dart 113:21      main.<fn>.<fn>
+  
+00:00 +2 -14: Some tests failed.

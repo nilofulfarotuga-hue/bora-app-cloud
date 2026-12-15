@@ -1,0 +1,31 @@
+Vigia SEM a guarda, VPS por emparelhar (PORTA_EMPARELHADA_FORCAR=false): ficheiros criados -> AVISOU REINICIOU (reiniciou e avisou)
+
+COM a guarda:
+----------------------------------------------------------------------
+Ran 11 tests in 8.284s
+
+OK
+(sem /nao/existe nesta máquina: ensaio só com os dois vigias de ensaio)
+ENSAIO OK — sem emparelhar: 0 reinícios e 0 avisos; emparelhada: o vigia trabalha como sempre.
+
+voz-cerebro, texto ANTES (deno test sem_dono_test.ts contra prompt.ts/index.ts da base):
+nenhum texto que a assistente lê diz o nome de quem gere a Bora ... ok (575µs)
+a regra cobre o caso em que a pessoa escreve o nome ... FAILED (1ms)
+a regra está na lista fechada do que nunca se diz (vale para telefone, WhatsApp e Facebook) ... FAILED (2ms)
+no WhatsApp, o amigo ou contacto pessoal não ouve 'para ele ver' ... FAILED (279µs)
+FAILED | 1 passed | 3 failed (7ms)
+error: Test failed
+
+voz-cerebro, texto DEPOIS:
+comentario simples vai pelo motor simples (Haiku) ... ok (2ms)
+dinheiro, queixa, parceiro e trabalho vao pelo motor complexo (Sonnet) ... ok (141µs)
+comentarios sao publicos, mensagens privadas nao ... ok (57µs)
+regras do Danilo estao no bloco FACEBOOK ... ok (139µs)
+contexto leva os factos, o grupo e diz que o comentario e publico ... ok (196µs)
+cartao do Telegram leva a resposta pronta e o sitio ... ok (163µs)
+ferramentas do Facebook sao estritas e completas ... ok (207µs)
+nenhum texto que a assistente lê diz o nome de quem gere a Bora ... ok (3ms)
+a regra cobre o caso em que a pessoa escreve o nome ... ok (139µs)
+a regra está na lista fechada do que nunca se diz (vale para telefone, WhatsApp e Facebook) ... ok (58µs)
+no WhatsApp, o amigo ou contacto pessoal não ouve 'para ele ver' ... ok (46µs)
+ok | 11 passed | 0 failed (96ms)

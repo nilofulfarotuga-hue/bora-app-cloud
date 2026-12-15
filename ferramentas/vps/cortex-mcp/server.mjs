@@ -119,10 +119,13 @@ function quemDoCliente(c) {
 // Agentes de fora: leem tudo menos páginas privadas, escrevem só despacho, propostas e a caixa; nunca aprovam nem
 // mexem em dinheiro. A Claude.ai e o ChatGPT ficam como estavam ('full').
 const QUEM_FORA = new Set(['muse', 'dipsy', 'gemini', 'externo']);
+// 15/12 (bloco 10, ponto 7): credencial própria do Dipsy (dsh no PC), escopo 'fora' como o Muse; chega pelo ambiente.
+const credencialDipsy = () => lerAmbiente('CORTEX_TOKEN_DIPSY');
 function quemDoToken(tok) {
   if (!tok) return null;
   if (TOKEN && tok === TOKEN) return 'admin';
   if (TOKEN_HERMES && tok === TOKEN_HERMES) return 'hermes';
+  if (credencialDipsy() && tok === credencialDipsy()) return 'dipsy';
   const t = tokens.get(tok); if (!t || t.exp <= now()) return null;
   return t.client_id ? (quemDoCliente(clients.get(t.client_id)) || 'externo') : 'legado';   // legado = token anterior a 15/12
 }
@@ -141,7 +144,7 @@ const HERMES_TOOLS = new Set(['cortex_buscar', 'cortex_ler', 'cortex_listar', 'c
 // Allow-list dos agentes de fora (bloco 8): nunca cortex_aprovar_proposta, cortex_rejeitar_proposta, cortex_escrever,
 // cortex_nova_ordem nem cortex_reporte_rever.
 const FORA_TOOLS = new Set(['cortex_buscar', 'cortex_ler', 'cortex_listar', 'cortex_debt', 'cortex_reportar', 'cortex_propor',
-  'despacho_criar', 'despacho_ver', 'despacho_meus', 'skill_listar', 'skill_ler']);
+  'despacho_criar', 'despacho_ver', 'despacho_meus', 'skill_listar', 'skill_ler', 'motor_mudar', 'motor_ver']);
 // Páginas privadas (saúde, dinheiro pessoal) que os de fora não leem.
 const PRIVADO = /(^|[\/\s_-])(pessoal|privad[oa]|saude|saúde|medic|financeiro-pessoal|04-financeiro|banco|irs)([\/\s_.-]|$)|\[PESSOAL\]/i;
 function ePrivado(p, t) { const fm = frontmatter(t || ''); return PRIVADO.test(relPath(p)) || PRIVADO.test(fm.id || '') || /^(pessoal|privad)/i.test(fm.zona || '') || fm.privado === 'true'; }
@@ -357,6 +360,8 @@ const TOOL_DEFS = [
   { name: 'despacho_ver', description: 'Estado e resultado de uma tarefa do despacho que tu pediste (pelo id).', inputSchema: { type: 'object', properties: { id: { type: 'integer' } }, required: ['id'] } },
   { name: 'despacho_meus', description: 'As tuas tarefas no despacho (as últimas 20), com estado; abertas=true só as que ainda não acabaram.', inputSchema: { type: 'object', properties: { abertas: { type: 'boolean' } } } },
   { name: 'skill_listar', description: 'Lista as skills: as de cargo de cada agente (agente-<nome>) e as gerais do Bora, com a descrição.', inputSchema: { type: 'object', properties: { filtro: { type: 'string' } } } },
+  { name: 'motor_mudar', description: 'Muda o motor de IA de um alvo quando o Danilo o pede ("muda para Opus/Sonnet/Haiku/Fable/automático"). alvo: hermes, dipsy, muse ou robos; motor: auto, haiku, sonnet, opus ou fable. Grava em ia_motor_escolhido; o Motor Bora aplica em até 60 s. Fable fica gravado mas os robôs usam Opus (Fable nunca na API).', inputSchema: { type: 'object', properties: { alvo: { type: 'string', enum: ['hermes', 'dipsy', 'muse', 'robos'] }, motor: { type: 'string', enum: ['auto', 'haiku', 'sonnet', 'opus', 'fable'] } }, required: ['alvo', 'motor'] } },
+  { name: 'motor_ver', description: 'Mostra o motor escolhido para cada alvo (hermes, dipsy, muse, robos).', inputSchema: { type: 'object', properties: {} } },
   { name: 'skill_ler', description: 'Lê uma skill pelo nome (ex.: agente-designer ou cartaz-parceiro). Sem ficheiro devolve o SKILL.md e a lista das referências; com ficheiro devolve essa referência.', inputSchema: { type: 'object', properties: { nome: { type: 'string' }, ficheiro: { type: 'string' } }, required: ['nome'] } },
 ];
 
@@ -367,10 +372,10 @@ const supaBase = () => lerAmbiente('SUPABASE_URL').replace(/\/$/, '');
 const SKILLS_AGENTES = process.env.CORTEX_SKILLS_AGENTES || '/skills-agentes';
 const SKILLS_GERAIS = process.env.CORTEX_SKILLS_GERAIS || '/brain/.claude/skills';
 const NOME_OK = /^[a-z0-9][a-z0-9_.-]{0,80}$/i;
-async function supa(caminho, metodo = 'GET', corpo) {
+async function supa(caminho, metodo = 'GET', corpo, prefer = 'return=representation') {
   const credencial = lerAmbiente('SUPABASE_SERVICE_ROLE_KEY');
   if (!supaBase() || !credencial) throw new Error('despacho por ligar: falta o ambiente do Supabase no cortex-mcp');
-  const r = await fetch(supaBase() + '/rest/v1/' + caminho, { method: metodo, headers: { apikey: credencial, Authorization: 'Bearer ' + credencial, 'Content-Type': 'application/json', Prefer: 'return=representation' }, body: corpo === undefined ? undefined : JSON.stringify(corpo) });
+  const r = await fetch(supaBase() + '/rest/v1/' + caminho, { method: metodo, headers: { apikey: credencial, Authorization: 'Bearer ' + credencial, 'Content-Type': 'application/json', Prefer: prefer }, body: corpo === undefined ? undefined : JSON.stringify(corpo) });
   const t = await r.text(); if (!r.ok) throw new Error('supabase ' + r.status + ': ' + t.slice(0, 200));
   return t ? JSON.parse(t) : [];
 }
@@ -382,11 +387,26 @@ async function t_despacho_criar(a, quem) {
   const ag = await supa('agentes_estado?select=agente,arquivado&agente=eq.' + encodeURIComponent(para));
   if (!ag.length) return { error: `agente '${para}' não existe (ver skill_listar)` };
   const conversa = `${quem}:${rand(6)}`;
-  const linha = { origem: 'agente', para, tipo: a.tipo === 'pergunta' ? 'pergunta' : 'tarefa', titulo: (`[${quem}] ` + titulo).slice(0, 200), tarefa: (`Pedido de ${quem} pela ponte do Córtex (15/12). Responde no resultado desta linha; não fales com o Danilo.\n\n` + tarefa).slice(0, 8000), prioridade: Math.max(1, Math.min(80, parseInt(a.prioridade || 50, 10) || 50)), estado: 'aberta', conversa_id: conversa };
+  // bloco 10 (15/12 17:22): a migração de 17:18 alargou despacho_origem_check; a origem passa a ser o cliente
+  const linha = { origem: ORIGENS_CLIENTE.has(quem) ? quem : 'agente', para, tipo: a.tipo === 'pergunta' ? 'pergunta' : 'tarefa', titulo: (`[${quem}] ` + titulo).slice(0, 200), tarefa: (`Pedido de ${quem} pela ponte do Córtex (15/12). Responde no resultado desta linha; não fales com o Danilo.\n\n` + tarefa).slice(0, 8000), prioridade: Math.max(1, Math.min(80, parseInt(a.prioridade || 50, 10) || 50)), estado: 'aberta', conversa_id: conversa };
   const r = await supa('despacho', 'POST', linha);
   logWrite(quem, `despacho_criar ${r[0] && r[0].id} para=${para}`);
   return { id: r[0] && r[0].id, para, estado: 'aberta', conversa_id: conversa, nota: 'segue com despacho_ver(id); o Emerson pega de 2 em 2 minutos' };
 }
+const ORIGENS_CLIENTE = new Set(['muse', 'dipsy', 'chatgpt', 'gemini', 'claude-code']);
+// bloco 9 C: trocar o motor por voz. O Danilo diz ao Muse "muda para Opus" e o Muse chama isto; o Motor Bora lê a
+// tabela ia_motor_escolhido (cache de 60 s). Fable nunca na API (regra de 15/12): fica gravado, o motor usa Opus.
+const ALVOS_MOTOR = new Set(['hermes', 'dipsy', 'muse', 'robos']);
+const MOTORES = new Set(['auto', 'haiku', 'sonnet', 'opus', 'fable']);
+async function t_motor_mudar(a, quem) {
+  const alvo = String(a.alvo || '').toLowerCase().trim(); const motor = String(a.motor || '').toLowerCase().trim();
+  if (!ALVOS_MOTOR.has(alvo) || !MOTORES.has(motor)) return { error: 'alvo: hermes|dipsy|muse|robos; motor: auto|haiku|sonnet|opus|fable' };
+  const r = await supa('ia_motor_escolhido?on_conflict=alvo', 'POST', [{ alvo, motor, quem: String(quem || '?').slice(0, 40), quando: new Date().toISOString() }],
+    'resolution=merge-duplicates,return=representation');
+  logWrite(quem, `motor_mudar ${alvo}=${motor}`);
+  return { ok: true, alvo, motor, gravado: r[0] || null, nota: 'o Motor Bora aplica no máximo em 60 s' };
+}
+async function t_motor_ver() { return { motores: await supa('ia_motor_escolhido?select=alvo,motor,quem,quando&order=alvo') }; }
 const COLS_VER = 'id,para,tipo,titulo,estado,resultado,prova,created_at,terminada_em,conversa_id';
 async function t_despacho_ver(a, quem, scope) {
   const id = parseInt(a.id, 10); if (!id) return { error: 'id inválido' };
@@ -431,6 +451,8 @@ async function dispatchAsync(name, a, who, scope) {
     case 'despacho_meus': return t_despacho_meus(a, who);
     case 'skill_listar': return t_skill_listar(a);
     case 'skill_ler': return t_skill_ler(a);
+    case 'motor_mudar': return t_motor_mudar(a, who);
+    case 'motor_ver': return t_motor_ver();
     default: { const out = dispatch(name, a, who); return scope === 'fora' ? semPrivadas(name, out) : out; }
   }
 }
@@ -551,6 +573,25 @@ button{width:100%;margin-top:12px;padding:11px;border:0;border-radius:8px;backgr
       return json(res, 200, { access_token: at, token_type: 'Bearer', expires_in: ACCESS_TTL, scope: 'cortex' }, { 'cache-control': 'no-store' });
     }
     return json(res, 400, { error: 'unsupported_grant_type' });
+  }
+
+  // --- Bloco 9 E (15/12/2026): resposta às licenças pelo botão do Telegram do Danilo ---
+  // O botão "Permitir"/"Negar" é uma ligação assinada (HMAC com um segredo que só a VPS tem): quem tem a ligação é
+  // quem recebeu a mensagem no chat dele. Só muda licenças ainda pendentes; a resposta fica na linha.
+  if (req.method === 'GET' && p === '/licenca') {
+    const id = parseInt(u.searchParams.get('id') || '', 10); const r = u.searchParams.get('r'); const s = u.searchParams.get('s') || '';
+    const segredo = lerAmbiente('LICENCAS_SEGREDO');
+    const pagina = (titulo, texto) => { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' }); res.end(`<!doctype html><html lang="pt"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Licença</title><style>body{font-family:system-ui,sans-serif;background:#0b0f0c;color:#d7ffe4;display:flex;min-height:100vh;align-items:center;justify-content:center;margin:0}div{max-width:420px;padding:28px;border:1px solid #1e3a29;border-radius:14px;background:#111a14}h1{color:#16A34A;font-size:20px}</style></head><body><div><h1>${titulo}</h1><p>${texto}</p></div></body></html>`); };
+    const esperado = segredo ? b64url(crypto.createHmac('sha256', segredo).update(`${id}:${r}`).digest()).slice(0, 32) : '';
+    if (!id || !['sim', 'nao'].includes(r) || !segredo || s.length !== esperado.length || !crypto.timingSafeEqual(Buffer.from(s), Buffer.from(esperado)))
+      return pagina('Ligação inválida', 'Esta ligação não é válida. Nada foi mudado.');
+    try {
+      const estado = r === 'sim' ? 'permitida' : 'negada';
+      const out = await supa(`licencas?id=eq.${id}&estado=eq.pendente`, 'PATCH', { estado, respondida_em: new Date().toISOString(), resposta_nota: 'resposta do Danilo pelo botão do Telegram' });
+      if (!out.length) { const atual = await supa(`licencas?select=estado&id=eq.${id}`); return pagina('Já estava respondida', `A licença ${id} já estava ${(atual[0] && atual[0].estado) || 'fechada'}. Nada foi mudado.`); }
+      logWrite('danilo', `licenca ${id} ${estado}`);
+      return pagina(r === 'sim' ? 'Permitido' : 'Negado', `Gravado: licença ${id} ${estado}. Podes fechar esta página.`);
+    } catch (e) { return pagina('Não gravei', 'Houve um erro a gravar. Tenta outra vez daqui a um minuto.'); }
   }
 
   // --- MCP (requer bearer estático OU token OAuth) ---

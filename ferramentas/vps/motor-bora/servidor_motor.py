@@ -29,8 +29,9 @@ BINDS = [b.strip() for b in os.environ.get("MOTOR_BINDS", "127.0.0.1").split(","
 # So deixa conversar e ler o estado; nada de /pausar, /simular, /autoteste.
 BINDS_FECHADOS = [b.strip() for b in os.environ.get("MOTOR_BINDS_FECHADOS", "").split(",") if b.strip()]
 PORTEIRO_ENV = os.environ.get("PORTEIRO_ENV", "/opt/segredos/porteiro.env")
-CAMINHOS_FECHADOS = {"GET": ("/porteiro", "/v1/models", "/models", "/saude", "/health"),
-                     "POST": ("/v1/chat/completions", "/chat/completions")}
+# 15/12 (bloco 9 C): o Dipsy pode ver e mudar o SEU motor (/motor, alvo forcado a dipsy)
+CAMINHOS_FECHADOS = {"GET": ("/porteiro", "/v1/models", "/models", "/saude", "/health", "/motor"),
+                     "POST": ("/v1/chat/completions", "/chat/completions", "/motor")}
 
 
 def _ler_senha():
@@ -229,6 +230,8 @@ class H(BaseHTTPRequestHandler):
             return self._json(200, {k: {"timeout": v.get("timeout"), "orcamento": v.get("orcamento"), "candidatos": ["%s:%s" % x for x in R.ordem.get(k, [])]} for k, v in C.PERFIS.items()})
         if p == "/porteiro":
             return self._json(200, R.porteiro.estado())
+        if p == "/motor":                                    # 15/12 (bloco 9 C): motor escolhido por alvo
+            return self._json(200, R.porteiro.motores())
         if p in ("/v1/models", "/models"):
             agora = int(time.time())
             data = [{"id": "perfil:" + k, "object": "model", "created": agora, "owned_by": "motor-bora", "context_length": 131072, "max_model_len": 131072} for k in C.PERFIS]
@@ -273,6 +276,12 @@ class H(BaseHTTPRequestHandler):
                     self.wfile.write(body)
                     return
                 return self._json(200, r)
+            if p == "/motor":
+                # 15/12 (bloco 9 C): /motor no Telegram do Emerson (rede interna) e do Dipsy (porta com senha: so o dipsy)
+                com_senha = getattr(self.server, "com_token", False)
+                alvo = "dipsy" if com_senha else d.get("alvo")
+                quem = "dipsy" if com_senha else (d.get("quem") or "hermes")
+                return self._json(200, R.porteiro.motor_gravar(alvo, d.get("motor"), quem))
             if p == "/porteiro/simular":
                 # so para provas: muda a MEMORIA do porteiro, nada na Console. Um reinicio repoe tudo.
                 if "sem_saldo" in d:

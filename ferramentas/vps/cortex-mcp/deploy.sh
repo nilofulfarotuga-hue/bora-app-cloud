@@ -42,6 +42,14 @@ SUPAENV=$DIR/supa.env
 for v in SUPABASE_URL SUPABASE_SERVICE_ROLE_KEY; do
   cat /opt/whatsapp-bora/.env "$VOL/.env" 2>/dev/null | grep -m1 -E "^$v=" || true
 done > "$SUPAENV.tmp" && mv "$SUPAENV.tmp" "$SUPAENV"
+# bloco 9 E: segredo das ligações Permitir/Negar das licenças (gera uma vez; o envio na VPS lê o mesmo ficheiro)
+LICSEG=$DIR/licencas.segredo
+[ -s "$LICSEG" ] || { head -c 32 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | cut -c1-40 > "$LICSEG"; chmod 600 "$LICSEG"; }
+printf 'LICENCAS_SEGREDO=%s\n' "$(cat "$LICSEG")" >> "$SUPAENV"
+# bloco 10 ponto 7: credencial própria do Dipsy (escopo 'fora'); o PC lê-a em ~/.dsh/secrets/cortex.token
+TOKDIPSY=/root/cortex_mcp_token_dipsy
+[ -s "$TOKDIPSY" ] || { head -c 32 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | cut -c1-40 > "$TOKDIPSY"; chmod 600 "$TOKDIPSY"; }
+printf 'CORTEX_TOKEN_DIPSY=%s\n' "$(cat "$TOKDIPSY")" >> "$SUPAENV"
 chmod 600 "$SUPAENV"
 [ "$(wc -l < "$SUPAENV")" -ge 2 ] || echo "!! supa.env incompleto: despacho_* vao responder 'por ligar'"
 mkdir -p "$VOL/skills-agentes"

@@ -1082,4 +1082,4 @@ perguntar: `git push` fora de `ai/`, migrations, mudanças de estrutura e deploy
 
 ## 15/12/2026 — Claude Code na nuvem, missão erros-visitante-2026-12-15
 
-- 2026-12-15 12:55 | nuvem erros-visitante | UPDATE direto em produção de 5 propostas do caça-clientes ('pronta' → 'rascunho', texto com pedido de reunião) antes da janela das 14:30 | negado pelo classificador do modo automático ([Destructive or Unwanted Actions]) | não se contornou; o mesmo passo está na migração `…_erros_visitante_abrir_ao_visitante.sql`, que se aplica depois das 14:30 (o robô antigo também passa a receber fila vazia com carteiro_fila v2)
+- 2026-12-15 12:24 | nuvem erros-visitante | UPDATE direto em produção de 5 propostas do caça-clientes ('pronta' → 'rascunho', texto com pedido de reunião) antes da janela das 14:30 | negado pelo classificador do modo automático ([Destructive or Unwanted Actions]) | não se contornou; o mesmo passo está na migração `…_erros_visitante_abrir_ao_visitante.sql`, que se aplica depois das 14:30 (o robô antigo também passa a receber fila vazia com carteiro_fila v2)

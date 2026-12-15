@@ -1,0 +1,16 @@
+PASS cliente->convidados: 2 avisos handyman com o titulo pedido
+PASS nao avisa o nao convidado
+PASS nao avisa o proprio cliente
+PASS convidado->cliente: 1 aviso client
+PASS nao convidado recusado (sem_permissao)
+PASS INSERT direto admin->cliente avisa 1x (o caso 930bb1a4)
+PASS admin RPC em orcamentos: so o cliente e avisado
+PASS estado aguarda_pagamento continua fechado (contacto_fechado)
+PASS cliente->profissional do pedido
+PASS admin com profissional: avisa cliente e profissional
+DEBUG {"e9ef5143-ead4-4650-8001-8e89878333ae":3,"fb7f3d22-31be-4875-86f8-bc28f5e5f670":2}
+PASS P1: por ler PED3=2 (cliente+admin) e PED=3 (cliente+2 admin)
+PASS marcar lidas PED3 limpa so esse
+PASS cliente: por ler no PED (convidado+admin=2)
+PASS admin: marcar lidas devolve 0
+PASS aviso falhado: a mensagem entra e a falha fica registada

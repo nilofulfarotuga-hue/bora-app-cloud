@@ -776,6 +776,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Open settings',
   'Abrir chat':
       'Open chat',
+  'Abrir mensagens':
+      'Open messages',
   'Abrir o WhatsApp da Bora':
       'Open Bora on WhatsApp',
   'Abrir o grupo':
@@ -2500,6 +2502,10 @@ const Map<String, String> kStringsEn = <String, String>{
       'Continue: on day {0} you swap it for {1}',
   'Continuas com entrega grátis até {0} e não voltas a pagar.':
       'You keep free delivery until {0} and won\'t be charged again.',
+  'Conversa com o cliente':
+      'Conversation with the customer',
+  'Conversa sobre o pedido':
+      'Conversation about the request',
   'Conversa, comida, mercado, Favores… o que quiseres.':
       'Chat, food, groceries, Favours… whatever you need.',
   'Converter':
@@ -8764,6 +8770,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'You can request it until {0}.',
   'Podes sair da fila a qualquer momento.':
       'You can leave the queue at any time.',
+  'Podes tirar dúvidas aos profissionais convidados e falar com a Equipa Bora antes de escolheres um orçamento.':
+      'You can ask the invited professionals questions and talk to the Bora Team before you choose a quote.',
   'Podes usar este saldo para pagar os teus pedidos na Bora. Não dá para o levantar em dinheiro.':
       'You can use this balance to pay for your Bora orders. It can\'t be withdrawn as cash.',
   'Polpa de tomate':

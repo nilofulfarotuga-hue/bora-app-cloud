@@ -189,6 +189,7 @@ class CasaStore extends ChangeNotifier {
       _pedidos = _ordenar(lista);
       _pedidosCarregados = true;
       _pedidosFalharam = false;
+      unawaited(carregarPorLer());
       // casa_meus_pedidos devolve o pedido inteiro (o mesmo JSON do
       // casa_pedido): o aberto passa a ser o da lista, comparado por ID.
       final aberto = _aberto;
@@ -664,6 +665,49 @@ class CasaStore extends ChangeNotifier {
 
   bool _mensagensFalharam = false;
   bool get mensagensFalharam => _mensagensFalharam;
+
+  /// Mensagens do outro lado ainda por ler, por pedido (casa_mensagens_por_ler).
+  Map<String, int> _porLer = const {};
+  int porLer(String pedidoId) => _porLer[pedidoId] ?? 0;
+  int get totalPorLer => _porLer.values.fold(0, (a, b) => a + b);
+
+  /// Relê o sinal de "mensagens por ler". Nunca rebenta (um servidor sem a
+  /// função nova só deixa o sinal a zero).
+  Future<void> carregarPorLer() async {
+    if (_semRede) return;
+    try {
+      final res = await _rpc('casa_mensagens_por_ler').timeout(kAcaoTimeout);
+      final m = res is Map ? res : const {};
+      _porLer = {
+        for (final e in m.entries)
+          '${e.key}': e.value is num
+              ? (e.value as num).round()
+              : int.tryParse('${e.value}') ?? 0,
+      };
+      notifyListeners();
+    } catch (e) {
+      debugPrint('CasaStore.carregarPorLer => $e');
+    }
+  }
+
+  /// Chat aberto: relê o sinal e marca como lido o que veio do outro lado.
+  Future<void> lerEMarcar(String pedidoId) async {
+    await carregarPorLer();
+    await marcarLidas(pedidoId);
+  }
+
+  /// Marca como lidas as mensagens do outro lado (chat aberto). Nunca rebenta.
+  Future<void> marcarLidas(String pedidoId) async {
+    if (_semRede || porLer(pedidoId) == 0) return;
+    _porLer = {..._porLer}..remove(pedidoId);
+    notifyListeners();
+    try {
+      await _rpc('casa_marcar_mensagens_lidas', {'p_pedido_id': pedidoId})
+          .timeout(kAcaoTimeout);
+    } catch (e) {
+      debugPrint('CasaStore.marcarLidas => $e');
+    }
+  }
 
   /// casa_mensagens. Nunca rebenta.
   Future<void> carregarMensagens(String pedidoId) async {

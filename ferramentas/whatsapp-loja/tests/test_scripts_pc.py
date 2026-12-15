@@ -91,7 +91,7 @@ class Instalador(unittest.TestCase):
         a = self.arvore()
         self.assertTrue(any(k.startswith("servidor_cerebro.py.bak-") for k in a), a.keys())
         self.assertTrue(any(k.startswith(os.path.join("vigia-whatsapp-bora", "content.js.bak-")) for k in a))
-        for rel in ("servidor_cerebro.py", "cerebro/propaganda.py", "vigia-whatsapp-bora/background_v9i.js", "vigia-whatsapp-bora/manifest.json"):
+        for rel in ("servidor_cerebro.py", "cerebro/propaganda.py", "vigia-whatsapp-bora/background_v9j.js", "vigia-whatsapp-bora/manifest.json"):
             self.assertEqual(open(os.path.join(self.viva, rel), "rb").read(), open(os.path.join(LOJA, rel), "rb").read(), rel)
         # 2.a vez: tudo igual, nada copiado
         rc, out = correr("instalar-sempre-ligado.ps1", "-SoCopiar", "-Destino", self.viva)

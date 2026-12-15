@@ -144,7 +144,7 @@ const HERMES_TOOLS = new Set(['cortex_buscar', 'cortex_ler', 'cortex_listar', 'c
 // Allow-list dos agentes de fora (bloco 8): nunca cortex_aprovar_proposta, cortex_rejeitar_proposta, cortex_escrever,
 // cortex_nova_ordem nem cortex_reporte_rever.
 const FORA_TOOLS = new Set(['cortex_buscar', 'cortex_ler', 'cortex_listar', 'cortex_debt', 'cortex_reportar', 'cortex_propor',
-  'despacho_criar', 'despacho_ver', 'despacho_meus', 'skill_listar', 'skill_ler', 'motor_mudar', 'motor_ver']);
+  'despacho_criar', 'despacho_ver', 'despacho_meus', 'skill_listar', 'skill_ler', 'motor_mudar', 'motor_ver', 'pedir_ao_claude']);
 // Páginas privadas (saúde, dinheiro pessoal) que os de fora não leem.
 const PRIVADO = /(^|[\/\s_-])(pessoal|privad[oa]|saude|saúde|medic|financeiro-pessoal|04-financeiro|banco|irs)([\/\s_.-]|$)|\[PESSOAL\]/i;
 function ePrivado(p, t) { const fm = frontmatter(t || ''); return PRIVADO.test(relPath(p)) || PRIVADO.test(fm.id || '') || /^(pessoal|privad)/i.test(fm.zona || '') || fm.privado === 'true'; }
@@ -361,6 +361,7 @@ const TOOL_DEFS = [
   { name: 'despacho_meus', description: 'As tuas tarefas no despacho (as últimas 20), com estado; abertas=true só as que ainda não acabaram.', inputSchema: { type: 'object', properties: { abertas: { type: 'boolean' } } } },
   { name: 'skill_listar', description: 'Lista as skills: as de cargo de cada agente (agente-<nome>) e as gerais do Bora, com a descrição.', inputSchema: { type: 'object', properties: { filtro: { type: 'string' } } } },
   { name: 'motor_mudar', description: 'Muda o motor de IA de um alvo quando o Danilo o pede ("muda para Opus/Sonnet/Haiku/Fable/automático"). alvo: hermes, dipsy, muse ou robos; motor: auto, haiku, sonnet, opus ou fable. Grava em ia_motor_escolhido; o Motor Bora aplica em até 60 s. Fable fica gravado mas os robôs usam Opus (Fable nunca na API).', inputSchema: { type: 'object', properties: { alvo: { type: 'string', enum: ['hermes', 'dipsy', 'muse', 'robos'] }, motor: { type: 'string', enum: ['auto', 'haiku', 'sonnet', 'opus', 'fable'] } }, required: ['alvo', 'motor'] } },
+  { name: 'pedir_ao_claude', description: 'Pede uma resposta ao Claude (Anthropic) pelo Motor Bora da Bora, quando precisas de escrever, analisar ou decidir com o Claude em vez do teu próprio motor. motor opcional: auto (por defeito, escolhe Haiku, Sonnet ou Opus pela dificuldade, ou o que o Danilo escolheu com motor_mudar), haiku, sonnet ou opus. Tem teto por dia (agentes_estado); nada de dados pessoais de clientes nem segredos na pergunta.', inputSchema: { type: 'object', properties: { pergunta: { type: 'string' }, motor: { type: 'string', enum: ['auto', 'haiku', 'sonnet', 'opus'] } }, required: ['pergunta'] } },
   { name: 'motor_ver', description: 'Mostra o motor escolhido para cada alvo (hermes, dipsy, muse, robos).', inputSchema: { type: 'object', properties: {} } },
   { name: 'skill_ler', description: 'Lê uma skill pelo nome (ex.: agente-designer ou cartaz-parceiro). Sem ficheiro devolve o SKILL.md e a lista das referências; com ficheiro devolve essa referência.', inputSchema: { type: 'object', properties: { nome: { type: 'string' }, ficheiro: { type: 'string' } }, required: ['nome'] } },
 ];
@@ -405,6 +406,42 @@ async function t_motor_mudar(a, quem) {
     'resolution=merge-duplicates,return=representation');
   logWrite(quem, `motor_mudar ${alvo}=${motor}`);
   return { ok: true, alvo, motor, gravado: r[0] || null, nota: 'o Motor Bora aplica no máximo em 60 s' };
+}
+// bloco 12 (15/12 18:30): o cérebro do Muse é da Meta e não se troca; quando precisa do Claude, pede aqui. Vai ao
+// Motor Bora com o perfil do alvo (claude-muse / claude-dipsy), que segue ia_motor_escolhido (auto por defeito) ou o
+// motor pedido; fica em ia_gastos como robo cortex-muse / cortex-dipsy; teto do dia = agentes_estado.teto_dia_eur.
+const MOTOR_URL = () => (lerAmbiente('CORTEX_MOTOR_URL') || 'http://172.16.1.1:8792').replace(/\/$/, '');
+function inicioDoDiaLisboa() {
+  const agora = new Date();
+  const dia = agora.toLocaleDateString('sv-SE', { timeZone: 'Europe/Lisbon' });                // AAAA-MM-DD
+  const off = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Lisbon', timeZoneName: 'shortOffset' })
+    .formatToParts(agora).find((p) => p.type === 'timeZoneName').value.replace('GMT', '') || '+0';
+  const h = parseInt(off, 10) || 0;
+  return `${dia}T00:00:00${h >= 0 ? '+' : '-'}${String(Math.abs(h)).padStart(2, '0')}:00`;
+}
+async function t_pedir_ao_claude(a, quem) {
+  const pergunta = String(a.pergunta || '').trim(); const motor = String(a.motor || '').toLowerCase().trim();
+  if (!pergunta) return { error: 'pergunta vazia' };
+  if (motor && !['auto', 'haiku', 'sonnet', 'opus'].includes(motor)) return { error: 'motor: auto, haiku, sonnet ou opus' };
+  const alvo = quem === 'dipsy' ? 'dipsy' : 'muse';
+  const robo = 'cortex-' + alvo;
+  const est = await supa(`agentes_estado?select=teto_dia_eur,ligado&agente=eq.${alvo}`);
+  const teto = Number((est[0] && est[0].teto_dia_eur) || 0.5);
+  if (est[0] && est[0].ligado === false) return { refused: `o ${alvo} está desligado no painel (agentes_estado)` };
+  const gastos = await supa(`ia_gastos?select=custo_usd&robo=eq.${robo}&quando=gte.${encodeURIComponent(inicioDoDiaLisboa())}`);
+  const gastoHoje = gastos.reduce((s, g) => s + Number(g.custo_usd || 0), 0);
+  // o teto é em euros e o gasto em dólares: comparar o número em dólares é o lado seguro (1 USD < 1 EUR)
+  if (gastoHoje >= teto) return { refused: `teto do dia do ${alvo} atingido (${gastoHoje.toFixed(4)} USD de ${teto} EUR). Volta amanhã ou pede à Claude.ai.` };
+  const r = await fetch(MOTOR_URL() + '/v1/chat/completions', {
+    method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Motor-Origem': robo + (motor ? '|' + motor : '') },
+    body: JSON.stringify({ model: 'perfil:claude-' + alvo, messages: [{ role: 'user', content: pergunta.slice(0, 20000) }], max_tokens: 2000 }),
+  });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) return { error: 'Motor Bora respondeu ' + r.status + ': ' + JSON.stringify(d).slice(0, 200) };
+  const m = d.motor || {};
+  logWrite(quem, `pedir_ao_claude ${robo} ${m.modelo || '?'}`);
+  return { resposta: ((d.choices || [])[0] || {}).message?.content || '', motor: m.fornecedor === 'claude' ? m.modelo : `${m.fornecedor || '?'}:${m.modelo || '?'} (o Claude não estava disponível)`,
+    porque: (m.porteiro || {}).porque || '', gasto_hoje_usd_antes: Number(gastoHoje.toFixed(5)), teto_dia_eur: teto };
 }
 async function t_motor_ver() { return { motores: await supa('ia_motor_escolhido?select=alvo,motor,quem,quando&order=alvo') }; }
 const COLS_VER = 'id,para,tipo,titulo,estado,resultado,prova,created_at,terminada_em,conversa_id';
@@ -453,6 +490,7 @@ async function dispatchAsync(name, a, who, scope) {
     case 'skill_ler': return t_skill_ler(a);
     case 'motor_mudar': return t_motor_mudar(a, who);
     case 'motor_ver': return t_motor_ver();
+    case 'pedir_ao_claude': return t_pedir_ao_claude(a, who);
     default: { const out = dispatch(name, a, who); return scope === 'fora' ? semPrivadas(name, out) : out; }
   }
 }

@@ -102,6 +102,7 @@ PERFIS_CLAUDE = {
     "claude-so-ronda":    (3, "claude-haiku-5-5"),
     # 01/11/2026: o Dipsy (PC, pela Tailscale com X-Porteiro-Token) e o Opus a pedido
     "claude-dipsy":       (3, "claude-haiku-5-5"),     # 04/12: Dipsy -> Haiku (regra do Danilo)
+    "claude-muse":        (3, "claude-haiku-5-5"),     # 15/12 (bloco 12): o Muse pelo Cortex (pedir_ao_claude)
     "claude-opus":        (1, "claude-opus-5-5"),
 }
 # 04/12/2026: classe de cada perfil (o resto e "interno")
@@ -113,7 +114,7 @@ HAIKU, SONNET, OPUS = "claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5"
 # preciso, o Haiku com 5 tokens) marca o pedido micro/baixo/medio/alto e o degrau escolhe o motor; se falhar, sobe
 # UM degrau (nunca repete o mesmo). So para as classes interno e conversa: "pessoas" (atendimento) e "jai" seguem as
 # regras proprias. Opus em auto tem teto de 0,50 USD/dia; Fable nunca na API (fica Opus).
-ALVO_POR_PERFIL = {"claude-dipsy": "dipsy", "claude-cliente": "robos"}          # o resto e o Hermes
+ALVO_POR_PERFIL = {"claude-dipsy": "dipsy", "claude-cliente": "robos", "claude-muse": "muse"}   # o resto e o Hermes
 DEGRAUS = (("micro", HAIKU, "low"), ("baixo", HAIKU, "high"), ("medio", SONNET, "low"), ("alto", OPUS, "medium"))
 MOTOR_FIXO = {"haiku": (HAIKU, "low"), "sonnet": (SONNET, "low"), "opus": (OPUS, "medium"), "fable": (OPUS, "medium")}
 OPUS_AUTO_TETO_USD = 0.50
@@ -725,15 +726,16 @@ class Porteiro:
             i = 2
         return i, "classificador: %s%s" % (nome or "?", " (+regra dificil)" if dificil else "")
 
-    def plano_de_motores(self, perfil, mensagens, modelo, origem=""):
-        """-> ([(modelo, esforco)], nota, degrau) ou None quando o perfil segue a regra antiga (pessoas, jai, travao)."""
+    def plano_de_motores(self, perfil, mensagens, modelo, origem="", escolha_pedido=None):
+        """-> ([(modelo, esforco)], nota, degrau) ou None quando o perfil segue a regra antiga (pessoas, jai, travao).
+        escolha_pedido (bloco 12): motor pedido so para este pedido (pedir_ao_claude do Cortex); senao a tabela."""
         classe = classe_de(perfil)
         if classe not in ("interno", "conversa"):
             return None
         if self.travao(classe) or self.racao()[2]:
             return None                                   # travao da hora ou racao passada: fica o Haiku de sempre
         alvo = ALVO_POR_PERFIL.get(perfil, "hermes")
-        escolha = self.motor_escolhido(alvo)
+        escolha = escolha_pedido if escolha_pedido in ("auto",) + tuple(MOTOR_FIXO) else self.motor_escolhido(alvo)
         opus_cheio = self.por_modelo_hoje.get(OPUS, 0.0) >= OPUS_AUTO_TETO_USD
         if escolha in MOTOR_FIXO:
             m, e = MOTOR_FIXO[escolha]
@@ -782,7 +784,11 @@ class Porteiro:
         # 04/12/2026: o interno vai no Haiku; so quando o Haiku falha 2 vezes NESTE pedido sobe uma vez ao Sonnet
         # (nunca com a racao do dia passada nem com o travao da hora puxado).
         modelo_antigo = modelo                             # o que a regra de 04/12 teria usado (conta do poupado)
-        plano = self.plano_de_motores(perfil, mensagens, modelo, origem)
+        # bloco 12: "cortex-muse|sonnet" = motor pedido so para este pedido; no livro fica robo "cortex-muse"
+        escolha_pedido = None
+        if origem and "|" in origem:
+            origem, escolha_pedido = origem.split("|", 1)
+        plano = self.plano_de_motores(perfil, mensagens, modelo, origem, escolha_pedido)
         if plano:
             passos, nota_auto, degrau = plano
         else:

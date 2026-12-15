@@ -81,10 +81,88 @@ def e_derivada_do_fiscal(linha):
 
 
 def modelo_do_emerson(linha):
-    if linha.get("origem") in ("danilo-telegram", "claude-ai") and \
-            COMPLEXA.search("%s %s" % (linha.get("titulo") or "", linha.get("tarefa") or "")):
+    # 15/12/2026 (organograma-agentes, bloco 3): o Emerson so reparte -> Haiku (combo ronda) sempre. Eram 31 tarefas
+    # "complexas" em 7 dias no Sonnet (claude-so-decisao, ~25 USD). Sonnet so quando a Claude.ai o pede na tarefa,
+    # com motivo escrito: "[MOTOR: sonnet - <motivo>]". A conversa com o Danilo no Telegram nao passa por aqui.
+    if linha.get("origem") == "claude-ai" and re.search(r"\[MOTOR:\s*sonnet\b[^\]]*\w", linha.get("tarefa") or "", re.I):
         return "agentes"
     return "ronda"
+
+
+# 15/12/2026 (organograma-agentes, bloco 4): causa-raiz das 32 falhas de 7 dias. 23 eram reconferencias do Fiscal
+# ("Fiscal: a tarefa X falhou a conferencia 3 vezes") que voltavam ao Emerson e iam parar a um agente qualquer
+# (cobrador, torre, gestor-em-dia...) sem a tarefa original, sem a base e fora da area; 4 eram ideias do radar
+# (trabalho de PC/codigo) entregues a torre. Agora: o Fiscal responde a Claude.ai (e2e_log precisa-claude-ai), as
+# ideias do radar vao a Claude.ai (quem-decide-o-que: "ideias do radar decide a Claude.ai"), e o "para" vazio ou
+# "emerson" reparte por tabela (listas da alma), sem modelo.
+RADAR_AUTO = re.compile(r"^\s*radar auto\b", re.I)
+MODO_SUBSTITUTO = "/opt/data/rotinas/.modo-substituto"
+
+
+def modo_substituto_ligado():
+    """O relogio da VPS liga isto quando a Claude.ai esta sem limite (bloco 5). So entao o Emerson fala ao Danilo."""
+    return os.path.exists(MODO_SUBSTITUTO)
+
+
+MUSE_SEM_LIMITE = "/opt/data/rotinas/.muse-sem-limite"   # a Claude.ai (ou o Muse) cria-a; apaga-se quando ele volta
+TECNICOS = ("engenheiro", "lancamentos", "arquiteto-sites")
+BRACOS_DO_MUSE = ("redes", "designer")
+
+
+def nota_de_modo(agente):
+    """Bloco 5: o que muda no pedido quando um chefe esta sem limite. '' quando tudo esta normal."""
+    notas = []
+    if modo_substituto_ligado():
+        if agente in TECNICOS:
+            notas.append("[MODO SUBSTITUTO: o Claude Code esta sem limite] So consertos pequenos (OpenCode GLM/Qwen do "
+                         "plano Go quando existir); publicar ESPERA pela volta do Claude Code.")
+        if agente == "emerson":
+            notas.append("[MODO SUBSTITUTO: a Claude.ai esta sem limite] Respondes so com o que esta escrito no livro "
+                         "quem-decide-o-que (no /opt/data/CADERNO-COMUM.md); o resto fica a espera dela.")
+    if os.path.exists(MUSE_SEM_LIMITE) and agente in BRACOS_DO_MUSE:
+        notas.append("[MUSE SEM LIMITE] Publicas so o calendario ja aprovado; nada de pecas nem campanhas novas.")
+    return ("\n".join(notas) + "\n\n") if notas else ""
+
+
+def para_claude_ai(passo, detalhe, despacho_id=None):
+    """Encaminha a Claude.ai pelo e2e_log (porta unica, portaria-danilo). Devolve True se gravou."""
+    r = rest("e2e_log", "POST", {"fluxo": "emerson-encaminha", "passo": passo[:120], "estado": "precisa-claude-ai",
+                                 "detalhe": detalhe[:3800], "device": "vps-emerson",
+                                 "run_id": ("despacho-%s" % despacho_id) if despacho_id else None})
+    registar(evento="para-claude-ai", passo=passo, despacho=despacho_id, gravou=r is not None)
+    return r is not None
+
+
+def escolher_por_tabela(pedido):
+    """So as listas CHAMA-ME/NAO ME CHAMES das almas, sem modelo. None se nao houver vencedor claro."""
+    pp = D.palavras(pedido)
+    pontos = {}
+    for b, (chama, nao) in D.cartazes().items():
+        pontos[b] = sum(len(pp & D.palavras(l)) for l in chama) - sum(len(pp & D.palavras(l)) for l in nao)
+    if not pontos:
+        return None
+    ordem = sorted(pontos.items(), key=lambda kv: kv[1], reverse=True)
+    if ordem[0][1] >= 2 and (len(ordem) < 2 or ordem[0][1] > ordem[1][1]):
+        return ordem[0][0]
+    return None
+
+
+def substituto_se_preciso(agente, vivos):
+    """Bloco 5: 3 falhas seguidas do agente -> faz o substituto (agentes_estado.substituto), com a pasta de substituto.
+    Devolve (agente_que_faz, nota_para_o_pedido)."""
+    r = rest("agentes_corridas?select=ok&agente=eq.%s&order=quando.desc&limit=3" % agente) or []
+    if len(r) < 3 or any(x.get("ok") for x in r):
+        return agente, ""
+    e = rest("agentes_estado?select=substituto&agente=eq." + agente) or []
+    sub = re.split(r"[\s(]", ((e[0].get("substituto") if e else "") or "").strip() + " ")[0]
+    if not sub or sub not in vivos or sub == agente:
+        return agente, ""
+    registar(evento="substituto", agente=agente, substituto=sub, porque="3 falhas seguidas")
+    nota = ("[SUBSTITUTO] Fazes isto no lugar do %s (3 falhas seguidas). Antes de agir le as skills dele em "
+            "/opt/data/skills-agentes/%s/. So fazes o que esta autorizado no livro quem-decide-o-que; em dinheiro, "
+            "pedidos ou dados pessoais nao improvisas: paras e escreves PRECISA DO AUTORIZO ou explicas o que falta.\n\n"
+            % (agente, agente))
+    return sub, nota
 
 
 def precisa_de_fiscal(linha):
@@ -350,6 +428,15 @@ def tratar(linha):
     ja_avisado = False
 
     vivos = agentes_vivos()
+    if RADAR_AUTO.search(titulo or "") and not derivada:
+        ok_ca = para_claude_ai("radar-%d" % id_, "Ideia do radar que chegou ao Emerson (despacho %d): %s\n\n%s"
+                               % (id_, titulo, (tarefa or "")[:3000]), id_)
+        tocar(id_, {"estado": "cancelada" if ok_ca else "falhou", "terminada_em": "now()",
+                    "resultado": ("Ideia do radar: decide a Claude.ai (livro quem-decide-o-que). Nao e trabalho dos "
+                                  "agentes da VPS. Encaminhada pelo e2e_log, fluxo emerson-encaminha, passo radar-%d."
+                                  % id_) if ok_ca else "Nao consegui gravar no e2e_log para a Claude.ai.",
+                    "prova": "e2e_log emerson-encaminha radar-%d" % id_})
+        return "cancelada" if ok_ca else "falhou"
     if tipo == "campanha":
         subs = planear(tarefa, titulo, vivos)
         if not subs:
@@ -359,6 +446,10 @@ def tratar(linha):
         if para and para not in vivos:
             est_p, subst_p = D.estado_agente(para)
             para = subst_p if (est_p == "arquivado" and subst_p in vivos) else None
+        if not para:
+            # 15/12: reparte por tabela, sem modelo; sem vencedor claro faz o proprio Emerson (Haiku)
+            para = escolher_por_tabela("%s %s" % (titulo or "", tarefa or "")) or "emerson"
+            registar(evento="tabela", id=id_, para=para)
         subs = [{"agente": para, "tarefa": tarefa, "estado": "aberta", "prova": None}]
     tocar(id_, {"subtarefas": subs})
 
@@ -384,6 +475,15 @@ def tratar(linha):
             elif est_a != "ativo":
                 s["estado"], s["prova"] = "saltada", "agente %s: %s" % (s["agente"], est_a)
                 continue
+            if s["agente"] != "emerson":
+                quem_faz, nota_sub = substituto_se_preciso(s["agente"], vivos)
+                if quem_faz != s["agente"]:
+                    s["substituiu"] = s["agente"]
+                    s["agente"], pedido = quem_faz, nota_sub + pedido
+            nota_m = nota_de_modo(s["agente"])
+            if nota_m:
+                pedido = nota_m + pedido
+                registar(evento="nota-de-modo", id=id_, agente=s["agente"], nota=nota_m[:120])
             t1 = time.time()
             ok, saida, rc = D.invocar(s["agente"], pedido)
             ms = int((time.time() - t1) * 1000)
@@ -454,11 +554,12 @@ def tratar(linha):
             estado = "falhou"
             resultado = (resultado + "\n[FISCAL] 3.a conferencia falhada: " + nota_fiscal)[:4000]
             provas.append("fiscal: FALHOU 3 vezes")
-            rest("despacho", "POST", {"origem": "evento", "para": "emerson", "tipo": "tarefa", "prioridade": 90,
-                                      "titulo": ("Fiscal: a tarefa %d falhou a conferencia 3 vezes" % id_)[:200],
-                                      "tarefa": "A tarefa %d (%s) nao passou no fiscal 3 vezes. Ultima nota do fiscal: %s\n"
-                                                "Decide: fazes tu, passas a outro agente ou explicas ao Danilo o que falta."
-                                                % (id_, titulo[:120], nota_fiscal[:600])})
+            # 15/12 (organograma-agentes, bloco 4): o Fiscal responde a Claude.ai, nunca ao Emerson. Sem tarefa nova
+            # (era a origem de 23 das 32 falhas: ia a um agente qualquer sem a base nem a tarefa original).
+            para_claude_ai("fiscal-%d" % id_, "A tarefa %d (%s, para %s) nao passou no fiscal 3 vezes. Ultima nota do "
+                           "fiscal: %s\n\nResultado de quem fez: %s" % (id_, titulo[:120], linha.get("para") or "?",
+                                                                     nota_fiscal[:800], resultado[:1500]), id_)
+            ja_avisado = True
             gravar_auditoria(id_, {"auditada": False, "auditoria_nota": nota_fiscal[:1000],
                                    "auditoria_tentativas": vezes + 1})
         else:
@@ -506,7 +607,11 @@ def tratar(linha):
         else:
             dep = prefixo_departamento([s.get("agente") for s in subs])
             quem_agente = ", ".join(sorted({s.get("agente") or "?" for s in subs})) or "?"
-            avisar("[%s] %s: %s" % (dep, quem_agente, alerta[:500]))
+            if modo_substituto_ligado():
+                avisar("[%s] %s: %s" % (dep, quem_agente, alerta[:500]))
+            else:
+                # 15/12 (portaria-danilo): o Danilo so fala com a Claude.ai; o alerta vai-lhe pelo e2e_log
+                para_claude_ai("alerta-%d" % id_, "[%s] %s: %s" % (dep, quem_agente, alerta[:1500]), id_)
             registar(evento="avisou-alerta", id=id_, alerta=alerta[:120])
     elif pedido_autorizo:
         # o unico "preciso de ti" que sobra: dinheiro ou apagar (hermes-diretor-2026-11-20)
@@ -517,7 +622,11 @@ def tratar(linha):
         dep = prefixo_departamento([s.get("agente") for s in subs])
         cabeca = "[%s] Tarefa %d (%s), pedida por %s: %s." % (dep, id_, tipo, quem, titulo)
         corpo_aviso = "Estado: %s. %d passo(s)." % (estado, len(subs))
-        avisar(cabeca + chr(10) + corpo_aviso + chr(10) + resultado[:600])
+        if origem == "danilo-telegram" or modo_substituto_ligado():
+            avisar(cabeca + chr(10) + corpo_aviso + chr(10) + resultado[:600])
+        else:
+            # 15/12 (portaria-danilo): avisos automaticos e falhas de tarefas da Claude.ai voltam a ela, nao ao Danilo
+            para_claude_ai("tarefa-%d" % id_, cabeca + chr(10) + corpo_aviso + chr(10) + resultado[:2000], id_)
     else:
         # pedido por outro agente ou pela Claude.ai e correu bem: quem pediu le no despacho; o Danilo nao e incomodado
         registar(evento="aviso-calado", id=id_, porque="pedida por %s, estado %s" % (quem, estado))

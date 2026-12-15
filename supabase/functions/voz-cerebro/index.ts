@@ -3,6 +3,7 @@ import { secretKey } from "../_shared/keys.ts";
 import { chamadaDoServidor } from "../_shared/chaves.ts";
 import { PROMPT_FIXO } from "./prompt.ts";
 import { FACEBOOK, FERRAMENTAS_FACEBOOK, cartaoFacebook, complexoFacebook, contextoFacebook } from "./facebook.ts";
+import { MOTOR_DIFICIL, MOTOR_SIMPLES, conversaDificil, motorDaConversa } from "./motor.ts";
 
 // voz-cerebro (25/11/2026, missão atendente-voz-2026-11-25, bloco B3): o cérebro do atendente de voz.
 // A central na VPS (Pipecat) só trata do som: ouve (Groq Whisper), manda o texto aqui, fala a resposta
@@ -1044,7 +1045,8 @@ Deno.serve(async (req: Request) => {
       if (!wa) await sb.from("chamadas_voz").update({ revisto_ia_em: new Date().toISOString(), revisao_ia: { nota: null, correu_bem: "chamada sem conversa", falhas: [] } }).eq("id", chamadaId);
       return json({ ok: true, curta: true, nota: null, correu_bem: "conversa sem respostas da assistente", falhas: [] });
     }
-    const modelo = "claude-opus-5-5";
+    // 15/12 (organograma-agentes, bloco 3): a revisão é diagnóstico -> Sonnet; Opus nunca por defeito nos robôs.
+    const modelo = MOTOR_DIFICIL;
     const t0 = Date.now();
     const r = await pedirClaude({
       model: modelo, max_tokens: 3000, output_config: { effort: "medium" },
@@ -1099,7 +1101,7 @@ Deno.serve(async (req: Request) => {
   if (op === "aquecer") {
     // 27/11/2026: a central chama isto ao atender, enquanto a saudação toca. Põe as ferramentas e o prompt
     // fixo na cache do Claude (5 min), para a 1.ª resposta da chamada não pagar o arranque a frio (~2 s).
-    const modelo = String(def.voz_motor || "claude-opus-5-5");
+    const modelo = String(def.voz_motor || MOTOR_SIMPLES);
     const t0 = Date.now();
     const corpo = {
       model: modelo, max_tokens: 16, output_config: { effort: "low" },
@@ -1118,7 +1120,7 @@ Deno.serve(async (req: Request) => {
   // Motor: Opus; Sonnet se o teto do dia passou (config) ou se o Opus falhar.
   const { data: gasto } = await sb.rpc("voz_gasto_hoje_usd");
   const passouDia = Number(gasto ?? 0) * 0.95 >= Number(def.voz_opus_teto_dia_eur ?? 5);
-  let principal = String(passouDia ? def.voz_motor_reserva : def.voz_motor) || "claude-opus-5-5";
+  let principal = String(passouDia ? def.voz_motor_reserva : def.voz_motor) || MOTOR_SIMPLES;
   let reserva = String(def.voz_motor_reserva ?? "claude-sonnet-5-5");
 
   const canal: Canal = d.canal === "whatsapp" ? "whatsapp" : d.canal === "facebook" ? "facebook" : "telefone";
@@ -1184,6 +1186,9 @@ Deno.serve(async (req: Request) => {
     principal = String((complexo ? def.voz_redes_motor_complexo : def.voz_redes_motor_simples) ?? "") ||
       (complexo ? "claude-sonnet-5-5" : "claude-haiku-5-5");
     reserva = principal === "claude-sonnet-5-5" ? "claude-haiku-5-5" : "claude-sonnet-5-5";
+  } else {
+    // 15/12 (organograma-agentes, bloco 3): telefone e WhatsApp em Haiku; Sonnet só em reclamação, dinheiro ou zanga.
+    ({ principal, reserva } = motorDaConversa(conversaDificil(d, mensagens), passouDia));
   }
   // v23 (adendo 1, escada c): o agente ficou com esta conversa (respondeu e pediu uns minutos). A mensagem nova
   // vai-lhe direta como nova consulta e daqui não sai texto (a porta do PC lê agente_assumiu e fica calada).

@@ -34,6 +34,8 @@ const Map<String, String> kStringsEn = <String, String>{
       ' (more to load)',
   ' (pausa {0}–{1})':
       ' (break {0}–{1})',
+  ' ({0} km de estrada)':
+      ' ({0} km by road)',
   ' Chega por volta das {0}{1}:{2}.':
       ' Arrives around {0}{1}:{2}.',
   ' até às {0}':
@@ -310,6 +312,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'The description must have between 1 and 600 characters.',
   'A descrição tem de ter no máximo 600 letras.':
       'The description can have at most 600 characters.',
+  'A deslocação soma-se ao orçamento que escolheres e vai inteira para o profissional.':
+      'The travel fee is added to the quote you choose and goes entirely to the professional.',
   'A despensa da semana numa só entrega.':
       'The week\'s pantry in a single delivery.',
   'A diferença foi cobrada no cartão com que pagaste.':
@@ -1042,6 +1046,10 @@ const Map<String, String> kStringsEn = <String, String>{
       'We don\'t do cleanings that far from Guarda yet.',
   'Ainda não fazemos recolha nessa zona.':
       'We do not pick up in that area yet.',
+  'Ainda não fazemos serviços de Casa a mais de {0} km da Guarda.':
+      'We don\'t do Home services more than {0} km from Guarda yet.',
+  'Ainda não fazemos serviços de Casa tão longe da Guarda.':
+      'We don\'t do Home services that far from Guarda yet.',
   'Ainda não fizeste nenhuma encomenda.':
       'You have not placed any orders yet.',
   'Ainda não fizeste pedidos':
@@ -2882,6 +2890,14 @@ const Map<String, String> kStringsEn = <String, String>{
       'Turn off the coupon?',
   'Desligar o som':
       'Turn sound off',
+  'Deslocação':
+      'Travel fee',
+  'Deslocação ({0} km de estrada)':
+      'Travel fee ({0} km by road)',
+  'Deslocação do cliente: {0} — soma-se ao teu orçamento e é toda tua.':
+      'Customer\'s travel fee: {0} — added to your quote and all yours.',
+  'Deslocação do cliente: {0}{1}. Soma-se ao teu preço e é toda tua, sem comissão. Não a ponhas no preço.':
+      'Customer\'s travel fee: {0}{1}. It is added to your price and is all yours, no commission. Don\'t include it in your price.',
   'Desmarcado.':
       'Removed.',
   'Desmarcar':
@@ -10086,6 +10102,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Sound',
   'Soma dos itens':
       'Sum of items',
+  'Soma-se ao orçamento que escolheres e vai inteira para o profissional.':
+      'Added to the quote you choose; it goes entirely to the professional.',
   'Sopas':
       'Soups',
   'Sopas e pratos quentes para aquecer':
@@ -11480,6 +11498,8 @@ const Map<String, String> kStringsEn = <String, String>{
       '{0} days',
   '{0} dias úteis':
       '{0} working days',
+  '{0} do trabalho + {1} de deslocação':
+      '{0} for the work + {1} travel fee',
   '{0} e {1}':
       '{0} and {1}',
   '{0} em {1}\n{2}':
@@ -11800,6 +11820,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'It\'s a gift',
   'É um presente. Entrega a {0} e pede-lhe o código.':
       'It\'s a gift. Deliver to {0} and ask them for the code.',
+  'É um preço fechado. O cliente paga {0} + {1} de deslocação = {2}; a deslocação é toda tua.':
+      'It\'s a fixed price. The customer pays {0} + {1} travel fee = {2}; the travel fee is all yours.',
   'É um preço fechado: se o cliente aceitar, o trabalho é teu por este valor.':
       'It\'s a fixed price: if the customer accepts, the job is yours at this amount.',
   '× {0}':

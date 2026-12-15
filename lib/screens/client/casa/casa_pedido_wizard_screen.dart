@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart' as ll;
@@ -37,13 +39,19 @@ import 'casa_widgets.dart';
 /// tem tecto de tempo e frase clara quando é recusada, e a localização é um
 /// presente (AutoAddress nunca lança nem bloqueia).
 class CasaPedidoWizardScreen extends StatefulWidget {
-  const CasaPedidoWizardScreen({super.key, required this.servico, this.agora});
+  const CasaPedidoWizardScreen(
+      {super.key, required this.servico, this.agora, this.coordsIniciais});
 
   final CasaServico servico;
 
   /// Relógio do ecrã — só os testes o trocam.
   @visibleForTesting
   final DateTime Function()? agora;
+
+  /// Coordenadas da morada já conhecidas (só os testes as dão; na app vêm da
+  /// morada guardada, do GPS ou da morada escolhida).
+  @visibleForTesting
+  final ll.LatLng? coordsIniciais;
 
   @override
   State<CasaPedidoWizardScreen> createState() => _CasaPedidoWizardScreenState();
@@ -77,6 +85,12 @@ class _CasaPedidoWizardScreenState extends State<CasaPedidoWizardScreen> {
   double? _lng;
   bool _aLocalizar = false;
 
+  /// casa-deslocacao (15/12/2026): a taxa de deslocação da morada escolhida,
+  /// como o servidor a calcula (`casa_travel_fee`, mesmo esquema da limpeza).
+  /// Só para mostrar e somar ao total indicativo; o servidor recalcula ao criar.
+  CasaDeslocacao _deslocacao = CasaDeslocacao.zero;
+  int _pedidoDeslocacao = 0;
+
   // Passo 3 — pagamento
   String? _metodo;
 
@@ -105,10 +119,16 @@ class _CasaPedidoWizardScreenState extends State<CasaPedidoWizardScreen> {
       _ancorasPerguntas[p.id] = GlobalKey();
       if (!p.escolha) _textos[p.id] = TextEditingController();
     }
+    final c = widget.coordsIniciais;
+    if (c != null) {
+      _lat = c.latitude;
+      _lng = c.longitude;
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _ajustarMetodo();
       _preencherMoradaSozinho();
+      if (c != null) unawaited(_atualizarDeslocacao());
     });
   }
 
@@ -129,7 +149,30 @@ class _CasaPedidoWizardScreenState extends State<CasaPedidoWizardScreen> {
 
   CasaConfig get _config => context.read<CasaStore>().config;
 
-  int get _totalCents => casaTotalEstimadoCents(_servico, _quantidade) ?? 0;
+  /// Preço do serviço (sem deslocação); null no orçamento.
+  int? get _precoCents => casaTotalEstimadoCents(_servico, _quantidade);
+
+  /// Total indicativo COM a deslocação (é este que decide o limite do dinheiro,
+  /// como no servidor).
+  int get _totalCents => (_precoCents ?? 0) + _deslocacao.feeCents;
+
+  /// Pede ao servidor a deslocação da morada atual. Nunca trava: sem
+  /// coordenadas fica a zero; uma resposta atrasada de uma morada antiga é
+  /// ignorada (contador de pedidos).
+  Future<void> _atualizarDeslocacao() async {
+    final lat = _lat, lng = _lng;
+    final n = ++_pedidoDeslocacao;
+    if (lat == null || lng == null) {
+      if (_deslocacao.feeCents != 0 || _deslocacao.foraDaArea) {
+        setState(() => _deslocacao = CasaDeslocacao.zero);
+      }
+      return;
+    }
+    final d = await context.read<CasaStore>().deslocacao(lat, lng);
+    if (!mounted || n != _pedidoDeslocacao) return;
+    setState(() => _deslocacao = d);
+    _ajustarMetodo();
+  }
 
   /// Mantém um método válido: se a quantidade passar o limite do dinheiro e
   /// o dinheiro estava escolhido, troca para o primeiro que sobrar (ou nenhum).
@@ -179,6 +222,7 @@ class _CasaPedidoWizardScreenState extends State<CasaPedidoWizardScreen> {
         _lng = s.coords?.longitude;
       }
     });
+    unawaited(_atualizarDeslocacao());
   }
 
   void _aoEscolherMorada(String morada, ll.LatLng? coords) {
@@ -193,6 +237,7 @@ class _CasaPedidoWizardScreenState extends State<CasaPedidoWizardScreen> {
         _postalCtrl.text = m.codigoPostal;
       }
     });
+    unawaited(_atualizarDeslocacao());
   }
 
   /// A rua que vai ao servidor: se o campo ficou com a linha inteira do Google
@@ -279,8 +324,15 @@ class _CasaPedidoWizardScreenState extends State<CasaPedidoWizardScreen> {
       return;
     }
     if (_passo < 2) {
+      // Ao sair de "Quando e onde" confirma-se a deslocação da morada final
+      // (a resposta chega e redesenha o resumo; sem rede fica a zero).
+      if (_passo == 1) unawaited(_atualizarDeslocacao());
       setState(() => _passo += 1);
       _irAoTopo();
+      return;
+    }
+    if (_deslocacao.foraDaArea) {
+      _snack(casaForaDaAreaTexto(_deslocacao.maxKm));
       return;
     }
     await _confirmar();
@@ -837,6 +889,7 @@ class _CasaPedidoWizardScreenState extends State<CasaPedidoWizardScreen> {
               setState(() {
                 _lat = null;
                 _lng = null;
+                _deslocacao = CasaDeslocacao.zero;
               });
             }
           },
@@ -918,15 +971,57 @@ class _CasaPedidoWizardScreenState extends State<CasaPedidoWizardScreen> {
                 CasaLinhaResumo('Fotos'.tr, '${_fotos.length}'),
               if (!_orcamento) ...[
                 const Divider(height: Spacing.lg),
+                if (_deslocacao.feeCents > 0) ...[
+                  CasaLinhaResumo('Serviço'.tr, casaEuro(_precoCents ?? 0)),
+                  CasaLinhaResumo(
+                    casaDeslocacaoRotulo(_deslocacao.distanciaKm),
+                    '+ ${casaEuro(_deslocacao.feeCents)}',
+                    key: const Key('casa_resumo_deslocacao'),
+                  ),
+                ],
                 CasaLinhaResumo(
                   'Total (indicativo)'.tr,
                   casaEuro(_totalCents),
                   forte: true,
                 ),
+              ] else if (_deslocacao.feeCents > 0) ...[
+                const Divider(height: Spacing.lg),
+                CasaLinhaResumo(
+                  casaDeslocacaoRotulo(_deslocacao.distanciaKm),
+                  casaEuro(_deslocacao.feeCents),
+                  key: const Key('casa_resumo_deslocacao'),
+                ),
               ],
             ],
           ),
         ),
+        if (_deslocacao.foraDaArea) ...[
+          const SizedBox(height: Spacing.lg),
+          CasaCartao(
+            key: const Key('casa_fora_da_area'),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.warning_amber_rounded, color: context.tema.erro),
+                const SizedBox(width: Spacing.md),
+                Expanded(
+                  child: Text(
+                    casaForaDaAreaTexto(_deslocacao.maxKm),
+                    style: TextStyle(
+                        color: context.tema.texto, fontWeight: FontWeight.w600),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ] else if (_orcamento && _deslocacao.feeCents > 0) ...[
+          const SizedBox(height: Spacing.md),
+          Text(
+            'A deslocação soma-se ao orçamento que escolheres e vai inteira para o profissional.'.tr,
+            key: const Key('casa_resumo_deslocacao_nota'),
+            style: TextStyle(color: context.tema.textoSecundario, fontSize: 13),
+          ),
+        ],
         const SizedBox(height: Spacing.lg),
         if (_orcamento)
           CasaCartao(

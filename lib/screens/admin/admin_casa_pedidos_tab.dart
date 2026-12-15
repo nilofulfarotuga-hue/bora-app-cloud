@@ -572,6 +572,14 @@ class _AdminCasaPedidoScreenState extends State<AdminCasaPedidoScreen> {
           CasaLinha('Estado do pagamento',
               casaPagamentoStatusPtBr(p['payment_status']?.toString())),
           CasaLinha('Preço', casaEuroAdmin(p['preco_cents'])),
+          // casa-deslocacao (15/12/2026): taxa de deslocação pela estrada (mesmo
+          // esquema da limpeza); já dentro do total e vai inteira ao profissional.
+          if (casaInt(p['deslocacao_cents']) > 0)
+            CasaLinha(
+                p['deslocacao_km'] == null
+                    ? 'Deslocação (vai inteira ao profissional)'
+                    : 'Deslocação (${casaDouble(p['deslocacao_km']).toStringAsFixed(1).replaceAll('.', ',')} km de estrada, vai inteira ao profissional)',
+                casaEuroAdmin(p['deslocacao_cents'])),
           CasaLinha('Extras', casaEuroAdmin(p['extras_cents'])),
           CasaLinha('Total do cliente', casaEuroAdmin(p['total_cents'])),
           CasaLinha('Ganho do profissional', casaEuroAdmin(p['ganho_cents'])),

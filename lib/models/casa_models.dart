@@ -533,6 +533,14 @@ class CasaPedido {
   final int precoCents;
   final int extrasCents;
   final int totalCents;
+
+  /// casa-deslocacao (15/12/2026): taxa de deslocação pela estrada, já dentro de
+  /// [totalCents]; vai inteira para o profissional (sem comissão da Bora).
+  /// Pedidos antigos (antes da regra) ficam a 0.
+  final int deslocacaoCents;
+
+  /// Km de estrada do centro da Guarda à morada, como o servidor os mediu.
+  final double? deslocacaoKm;
   final int? ganhoCents;
   final int? comissaoCents;
   final bool isTest;
@@ -582,6 +590,8 @@ class CasaPedido {
     this.precoCents = 0,
     this.extrasCents = 0,
     this.totalCents = 0,
+    this.deslocacaoCents = 0,
+    this.deslocacaoKm,
     this.ganhoCents,
     this.comissaoCents,
     this.isTest = false,
@@ -651,6 +661,8 @@ class CasaPedido {
       precoCents: _int(m['preco_cents']),
       extrasCents: _int(m['extras_cents']),
       totalCents: _int(m['total_cents']),
+      deslocacaoCents: _int(m['deslocacao_cents']),
+      deslocacaoKm: _dblOuNulo(m['deslocacao_km']),
       ganhoCents: _intOuNulo(m['ganho_cents']),
       comissaoCents: _intOuNulo(m['comissao_cents']),
       isTest: m['is_test'] == true,
@@ -702,6 +714,12 @@ class CasaOferta {
   final int duracaoMin;
   final int? ganhoCents;
   final int totalCents;
+
+  /// casa-deslocacao (15/12/2026): a deslocação do pedido, que vai inteira para
+  /// quem fizer o trabalho (já dentro de [ganhoCents] na oferta de preço fixo;
+  /// no convite a orçar soma-se ao preço que o profissional escrever).
+  final int deslocacaoCents;
+  final double? deslocacaoKm;
   final DateTime? expiraEm;
   final List<String> fotos;
   final int orcamentosRecebidos;
@@ -723,6 +741,8 @@ class CasaOferta {
     this.duracaoMin = 60,
     this.ganhoCents,
     this.totalCents = 0,
+    this.deslocacaoCents = 0,
+    this.deslocacaoKm,
     this.expiraEm,
     this.fotos = const [],
     this.orcamentosRecebidos = 0,
@@ -747,6 +767,8 @@ class CasaOferta {
         duracaoMin: _int(m['duracao_min'] ?? 60),
         ganhoCents: _intOuNulo(m['ganho_cents']),
         totalCents: _int(m['total_cents']),
+        deslocacaoCents: _int(m['deslocacao_cents']),
+        deslocacaoKm: _dblOuNulo(m['deslocacao_km']),
         expiraEm: _data(m['expira_em']),
         fotos: (m['fotos'] is List)
             ? (m['fotos'] as List).map((e) => e.toString()).toList()
@@ -754,6 +776,49 @@ class CasaOferta {
         orcamentosRecebidos: _int(m['orcamentos_recebidos']),
         jaOrcei: m['ja_orcei'] == true,
       );
+}
+
+/// Taxa de deslocação de uma morada (RPC `casa_travel_fee`, 15/12/2026):
+/// o mesmo esquema da limpeza, com as chaves `casa_travel_*` do servidor.
+/// O número vem SEMPRE do servidor; a app só o mostra e soma.
+class CasaDeslocacao {
+  const CasaDeslocacao({
+    required this.feeCents,
+    this.distanciaKm,
+    this.foraDaArea = false,
+    this.maxKm,
+  });
+
+  /// Cêntimos a somar ao pedido (0 até ao 1.º escalão, ou fora da área).
+  final int feeCents;
+
+  /// Km de estrada do centro da Guarda à morada (null sem coordenadas).
+  final double? distanciaKm;
+
+  /// Acima do máximo: não se aceita o pedido.
+  final bool foraDaArea;
+
+  /// O máximo que o servidor aceita, em km (para a frase ao cliente).
+  final double? maxKm;
+
+  /// Sem coordenadas (ou servidor sem a regra): nada se cobra, nada trava.
+  static const zero = CasaDeslocacao(feeCents: 0);
+
+  factory CasaDeslocacao.fromJson(Map<String, dynamic> m) => CasaDeslocacao(
+        feeCents: _int(m['travel_fee_cents']),
+        distanciaKm: _dblOuNulo(m['distance_km']),
+        foraDaArea: m['out_of_area'] == true,
+        maxKm: _dblOuNulo(m['max_distance_km']),
+      );
+}
+
+/// "23,8 km" — km como o servidor os devolve (uma casa decimal, vírgula);
+/// sem casa decimal quando é redondo ("32").
+String casaKmTexto(double km) {
+  final t = km == km.roundToDouble()
+      ? km.toStringAsFixed(0)
+      : km.toStringAsFixed(1);
+  return t.replaceAll('.', ',');
 }
 
 class CasaOficioDoProfissional {

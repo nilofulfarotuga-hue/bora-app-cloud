@@ -1,0 +1,35 @@
+PASS centro: 0 km → 0 €
+PASS 12 km → 8,00 €
+PASS Rochoso 23,8 km → 24,00 € (15 + 9×1)
+PASS 40 km → fora da área, 0 €
+PASS sem coordenadas → 0 €, não trava
+PASS 6 chaves casa_travel_* criadas (as da limpeza ficam de fora)
+PASS chave casa_travel_tier2_base_cents a 20 € → Rochoso 29,00 €
+PASS torneira 40 € + 24 € = 64 € em dinheiro passa o limite de 40 € → dinheiro_acima_do_limite
+PASS torneira no Rochoso (cartão): preço 40, deslocação 24, total 64, 23,8 km, aguarda_pagamento
+PASS valor retido = 64 € → vai à procura
+PASS oferta ao profissional diz "ganhas 58,00 €" (40 − 15% + 24 de deslocação)
+PASS casa_minhas_ofertas: ganho 5800, deslocacao_cents 2400, total 6400
+PASS _casa_pedido_json devolve deslocacao_cents e km
+PASS quadros no centro (dinheiro): 25 € total, deslocação 0, procura
+PASS oferta no centro diz "ganhas 21,25 €" (25 − 15%), como antes
+PASS 40 km → fora_da_area (não cria pedido)
+PASS pedido de orçamento no Rochoso: estado orcamentos, preço 0, deslocação 24, total 24
+PASS convite a orçar leva deslocacao_cents 2400 (o profissional vê que ela se soma)
+PASS aceitar 150 € + 24 € em dinheiro → dinheiro_acima_do_limite
+PASS aceitar 150 € (cartão): total 174 € = 150 + 24, aguarda_pagamento
+PASS valor retido 174 € → aceite
+PASS aviso ao profissional: "ganhas 151,50 €" (150 − 15% + 24)
+PASS confirmado: comissão 22,50 € (15% de 150, SEM deslocação), ganho 151,50 €
+PASS painel (vista admin): deslocacao_cents 2400, ganho 15150, comissão 2250
+PASS exportação de ganhos leva deslocacao_cents
+PASS aceitar 10 € em dinheiro no Rochoso: total 34 €, aceite
+PASS aviso: "ganhas 32,50 €" (10 − 1,50 + 24)
+PASS desistir: orcamentos, preço 0, total = deslocação 24 €
+PASS pedido antigo (deslocação 0): comissão 12,00 € de 80 €, ganho 68,00 € — igual a antes
+PASS _casa_confirmar trocada
+PASS _casa_proxima_oferta trocada
+PASS casa_pagamento_confirmado trocada
+PASS casa_desistir trocada
+
+33/33 verificações passaram

@@ -122,6 +122,28 @@ def _servico_da_pergunta(msg):
     return None, None, None
 
 
+def sem_nome_do_dono(msg, texto):
+    """15/12: resposta do cerebro com o nome do dono ("... Ja deixei a sua mensagem ao Danilo"). A trava do emitir
+    recusava-a inteira e a pessoa ficava sem resposta nenhuma (15/12, 08:43). Aqui tira-se a FRASE que fala do dono,
+    nunca a palavra (remendar a palavra dava frankensteins). Se nao sobrar uma resposta de jeito, vai a frase segura.
+    Devolve (texto, motivo ou None)."""
+    t = (texto or "").strip()
+    if not RE_DONO.search(t):
+        return t, None
+    if not RE_QUEM_MANDA.search(msg or ""):
+        linhas = []
+        for linha in t.split("\n"):
+            frases = re.split(r"(?<=[.!?…])\s+", linha)
+            limpas = [f for f in frases if not RE_DONO.search(f)]
+            if limpas or not linha.strip():
+                linhas.append(" ".join(limpas))
+        resto = re.sub(r"\n{3,}", "\n\n", "\n".join(linhas)).strip()
+        sem_saudacao = re.sub(r"^\s*(ol[áa]|oi|bom dia|boa tarde|boa noite)\b[^.!?\n]*[.!?]?\s*", "", resto, flags=re.I)
+        if len(sem_saudacao) >= 25:
+            return resto, "nome-do-dono:frase-tirada"
+    return verificar_saida(msg, t)
+
+
 def verificar_saida(msg, texto):
     """A ULTIMA porta antes do cliente. Devolve (texto, motivo_da_correccao ou None).
     Ordem: dono (sempre) -> urgencia -> contradiz a folha -> nega coisa que nao esta na folha."""

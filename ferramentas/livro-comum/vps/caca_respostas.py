@@ -22,10 +22,17 @@ FECHAR = ('preço', 'preco', 'quanto custa', 'quanto fica', 'quanto cobram', 'qu
           'tenho interesse', 'temos interesse', 'podem passar', 'vamos fazer', 'aceitamos')
 ASSINATURA = re.compile(r'^(enviado (do|a partir do) |sent from |obter o outlook|get outlook|yahoo mail|--\s*$)', re.I)
 FACTOS = ('A Bora App — Guarda faz sites para negócios (desenho, textos com o negócio, ligação segura, versão para '
-          'telemóvel, livro de reclamações e Google), trata da presença online por avença mensal (publicações, ficha do '
+          'telemóvel e Google), trata da presença online por avença mensal (publicações, ficha do '
           'Google, respostas), e tem um Secretário Virtual que responde no WhatsApp do negócio e marca na agenda. '
-          'A maquete enviada é só uma pré-visualização; o site a sério faz-se com o negócio. Preços e prazos: só depois '
-          'de uma conversa curta (o responsável liga).')
+          'A maquete enviada é só uma pré-visualização; o site a sério faz-se com o negócio. Preços e prazos: enviamos '
+          'por escrito, neste email, quando o negócio pedir.')
+# 15/12/2026 (erros-visitante-2026-12-15): regras do Danilo — contacto SÓ por escrito (nunca reunião, chamada,
+# telefonema nem visita), nunca leis nem coimas, nunca o nome do Danilo. A mesma lista do carteiro e da base
+# de dados (public._caca_texto_proibido).
+PROIBIDO_RE = re.compile(
+    r"reuni[aã]o|reunir|\bconvers(a|ar|armos|amos)\b|telefon|\bchamada|\bligar\b|\bligamos\b|"
+    r"\bliguem\b|liga[- ]vos|ligar[- ]vos|passamos a[ií]|passar a[ií]|visit[aá]-?los|\bencontro\b|"
+    r"\blei\b|\bleis\b|\blegal|ilegal|coima|\bmultas?\b|livro de reclama|obrigat[oó]rio por|\bdanilo\b", re.I)
 
 
 def _vistos():
@@ -72,14 +79,17 @@ def valida_auto(texto):
         erros.append('mais de 90 palavras')
     if re.search(r'\bvocê\b|\bcelular\b', texto, re.I):
         erros.append('português do Brasil')
+    if PROIBIDO_RE.search(texto):
+        erros.append('pede reunião/telefonema ou fala de lei/coima/Danilo')
     return erros
 
 
 def rascunhar(motor, nome, corpo, classe):
     sistema = ('Escreves em nome da «Bora App — Guarda», em português de Portugal, trata por «vocês», no máximo 70 '
                'palavras, sem assinatura. Usa SÓ estes factos: %s Nunca digas preços, valores, percentagens nem prazos; '
-               'nunca prometas nada. Se perguntarem preço ou quiserem avançar, propõe uma chamada curta e pede o melhor '
-               'número e hora.' % FACTOS)
+               'nunca prometas nada. O contacto é só por escrito: nunca proponhas reunião, chamada, telefonema nem visita, '
+               'e nunca fales de leis, obrigações legais nem coimas. Se perguntarem preço ou quiserem avançar, diz que '
+               'enviamos tudo por escrito neste email.' % FACTOS)
     pedido = 'O negócio %s respondeu ao nosso email (classe: %s):\n%s\n\nEscreve a resposta.' % (nome, classe, corpo[:1500])
     return motor(sistema, pedido, 300).strip()
 

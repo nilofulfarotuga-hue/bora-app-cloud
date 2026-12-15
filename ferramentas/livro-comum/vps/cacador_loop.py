@@ -27,11 +27,15 @@ OVERPASS = ('https://overpass-api.de/api/interpreter', 'https://overpass.kumi.sy
             'https://maps.mail.ru/osm/tools/overpass/api/interpreter')
 
 # (nome no OSM, admin_level, país) — municípios PT são admin_level 7; no Brasil 8.
-ZONAS = [('Viseu', 7, 'PT'), ('Coimbra', 7, 'PT'), ('Aveiro', 7, 'PT'), ('Braga', 7, 'PT'), ('Leiria', 7, 'PT'),
+# 15/12/2026 (erros-visitante-2026-12-15): regra do Danilo — começar pela Guarda. A rotação arranca no
+# concelho da Guarda e nos vizinhos; Lisboa e o resto do país só depois.
+ZONAS = [('Guarda', 7, 'PT'), ('Seia', 7, 'PT'), ('Gouveia', 7, 'PT'), ('Celorico da Beira', 7, 'PT'), ('Pinhel', 7, 'PT'), ('Trancoso', 7, 'PT'),
+         ('Sabugal', 7, 'PT'), ('Manteigas', 7, 'PT'), ('Belmonte', 7, 'PT'), ('Fornos de Algodres', 7, 'PT'),
+         ('Viseu', 7, 'PT'), ('Coimbra', 7, 'PT'), ('Aveiro', 7, 'PT'), ('Braga', 7, 'PT'), ('Leiria', 7, 'PT'),
          ('Évora', 7, 'PT'), ('Faro', 7, 'PT'), ('Castelo Branco', 7, 'PT'), ('Covilhã', 7, 'PT'),
          ('Viana do Castelo', 7, 'PT'), ('Vila Real', 7, 'PT'), ('Bragança', 7, 'PT'), ('Santarém', 7, 'PT'),
          ('Setúbal', 7, 'PT'), ('Portimão', 7, 'PT'), ('Lagos', 7, 'PT'), ('Funchal', 7, 'PT'),
-         ('Ponta Delgada', 7, 'PT'), ('Porto', 7, 'PT'), ('Lisboa', 7, 'PT'), ('Seia', 7, 'PT'), ('Gouveia', 7, 'PT'),
+         ('Ponta Delgada', 7, 'PT'), ('Porto', 7, 'PT'), ('Lisboa', 7, 'PT'),
          ('Florianópolis', 8, 'BR'), ('Curitiba', 8, 'BR')]
 # chave → (filtro Overpass, categoria em português, cliente_tipo)
 NICHOS = {

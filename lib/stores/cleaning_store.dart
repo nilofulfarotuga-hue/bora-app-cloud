@@ -5,6 +5,7 @@ import 'package:uuid/uuid.dart';
 import '../models/falha_de_acao.dart';
 import '../models/cleaning_models.dart';
 import '../services/definicoes_cache.dart';
+import '../utils/falha_servidor.dart';
 
 /// LIMPEZA — store reativo do cliente. Camada read-only: preço e transições
 /// passam SEMPRE por RPC no backend (cleaning_quote / create_cleaning_booking).
@@ -120,7 +121,13 @@ class CleaningStore extends ChangeNotifier {
   // ORÇAMENTO + PROFISSIONAIS DISPONÍVEIS (wizard)
   // ══════════════════════════════════════════════════════════════════════════
 
-  /// Orçamento server-side. null em erro.
+  /// Porque falhou o último [quote] (null = não falhou). O ecrã escolhe a
+  /// frase por aqui: sem permissão nunca é "verifica a ligação"
+  /// (erros-visitante-2026-12-15).
+  FalhaServidor? ultimaFalhaOrcamento;
+
+  /// Orçamento server-side. null em erro (o motivo fica em
+  /// [ultimaFalhaOrcamento]).
   ///
   /// 19/11/2026: com a morada da limpeza vai a `cleaning_quote_at`, que soma a
   /// taxa de deslocação (km de ESTRADA ao centro da Guarda, calculados no
@@ -139,6 +146,7 @@ class CleaningStore extends ChangeNotifier {
     double? lng,
     int teamSize = 1,
   }) async {
+    ultimaFalhaOrcamento = null;
     final params = <String, dynamic>{
       'p_cleaning_type': cleaningType,
       'p_pricing_mode': pricingMode,
@@ -159,6 +167,7 @@ class CleaningStore extends ChangeNotifier {
         return CleaningQuote.fromJson(_asMap(res));
       } catch (e) {
         debugPrint('CleaningStore.quote (cleaning_quote_team) error => $e');
+        ultimaFalhaOrcamento = classificarFalha(e);
         return null;
       }
     }
@@ -171,7 +180,10 @@ class CleaningStore extends ChangeNotifier {
       return CleaningQuote.fromJson(_asMap(res));
     } catch (e) {
       debugPrint('CleaningStore.quote (cleaning_quote_at) error => $e');
-      if (lat != null && lng != null) return null;
+      if (lat != null && lng != null) {
+        ultimaFalhaOrcamento = classificarFalha(e);
+        return null;
+      }
     }
     try {
       final res =
@@ -179,6 +191,7 @@ class CleaningStore extends ChangeNotifier {
       return CleaningQuote.fromJson(_asMap(res));
     } catch (e) {
       debugPrint('CleaningStore.quote error => $e');
+      ultimaFalhaOrcamento = classificarFalha(e);
       return null;
     }
   }

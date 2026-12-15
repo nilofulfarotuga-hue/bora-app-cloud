@@ -109,6 +109,35 @@ class TipService {
     return ok ? cents : 0;
   }
 
+  /// Gorjeta máxima por defeito, em cêntimos — o MESMO valor que o servidor
+  /// usa quando a chave não existe (`COALESCE(get_setting('tip_max_cents'),
+  /// 5000)` em `client_preparar_gorjeta_checkout` e `tip_registar_dinheiro`).
+  static const int maximoPorDefeitoCents = 5000;
+
+  /// Gorjeta máxima em cêntimos, lida de onde o servidor a lê
+  /// (`platform_settings.tip_max_cents` por `get_setting`; muda-se no painel
+  /// admin, em Configurações). Nunca lança: sem resposta usa
+  /// [maximoPorDefeitoCents] (missão erros-visitante-2026-12-15 — o ecrã
+  /// aceitava 999999 € e o servidor travava em 50 €).
+  static Future<int> maximoCents({SupabaseClient? cliente}) async {
+    try {
+      final res = await (cliente ?? _sb)
+          .rpc('get_setting', params: {'p_key': 'tip_max_cents'})
+          .timeout(const Duration(seconds: 8));
+      return lerMaximoCents(res);
+    } catch (e) {
+      debugPrint('[TipService] tip_max_cents => $e');
+      return maximoPorDefeitoCents;
+    }
+  }
+
+  /// Converte a resposta do `get_setting('tip_max_cents')` (número ou texto)
+  /// em cêntimos; vazio, zero ou lixo dá [maximoPorDefeitoCents].
+  static int lerMaximoCents(Object? valor) {
+    final n = valor is num ? valor.round() : int.tryParse('${valor ?? ''}'.trim());
+    return (n == null || n <= 0) ? maximoPorDefeitoCents : n;
+  }
+
   /// A gorjeta está ligada? Em erro, responde que não (não se mostra o que
   /// não se consegue cobrar).
   static Future<bool> ligada() async {

@@ -1,0 +1,7 @@
+flutter test (bateria inteira, nuvem, 15/12/2026): 6580 passaram, 1 falhou.
+O que falhou: l10n_json_em_dia_test (traduções escritas à mão no .dart). Corrigido: pares passaram para tool/l10n/traducoes/pt-en-77-erros-visitante.json e o dicionário foi gerado com gerar_dicionario.py --write.
+Depois: l10n_json_em_dia_test + l10n_cobertura_test -> 14 passaram, 0 falharam.
+flutter analyze: 0 erros; nos ficheiros mexidos só 1 info antigo (free_reservation_screen, concatenação que já existia).
+Juiz anti_trapaca.py: CLEAN. zonas_diff.py --base HEAD: nenhuma zona protegida.
+
+Vermelho antes: testes_vermelho_antes.txt (os testes novos contra o código antigo: 14 falham, só 2 pré-condições passam).

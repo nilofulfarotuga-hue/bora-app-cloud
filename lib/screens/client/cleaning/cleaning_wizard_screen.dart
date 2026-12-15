@@ -18,6 +18,7 @@ import '../../../widgets/card_mandate_notice.dart';
 import '../../../models/cleaning_models.dart';
 import '../../../stores/cart_store.dart';
 import '../../../stores/cleaning_store.dart';
+import '../../../utils/falha_servidor.dart';
 import '../../../utils/hora_lisboa.dart';
 import '../../../widgets/bora/bora.dart';
 import '../../../widgets/checkout_legal_notice.dart';
@@ -110,6 +111,10 @@ class _CleaningWizardScreenState extends State<CleaningWizardScreen> {
   String _recurrence = 'single';
   CleaningQuote? _quote;
   bool _quoteLoading = false;
+
+  /// Porque falhou o último preço (null = não falhou). Escolhe a frase:
+  /// sem permissão nunca culpa a ligação (erros-visitante-2026-12-15).
+  FalhaServidor? _quoteFalha;
 
   /// Equipa (19/11/2026): quantas profissionais. Só no modo "Por horas";
   /// o máximo vem de `cleaning_max_professionals`.
@@ -275,7 +280,8 @@ class _CleaningWizardScreenState extends State<CleaningWizardScreen> {
     final seq = ++_quoteSeq;
     setState(() => _quoteLoading = true);
     final coords = _addrCoords;
-    final quote = await context.read<CleaningStore>().quote(
+    final store = context.read<CleaningStore>();
+    final quote = await store.quote(
           cleaningType: _cleaningType,
           pricingMode: _pricingMode,
           homeSize: _pricingMode == 'fixed' ? _homeSize : null,
@@ -289,6 +295,9 @@ class _CleaningWizardScreenState extends State<CleaningWizardScreen> {
     if (!mounted || seq != _quoteSeq) return;
     setState(() {
       _quote = quote;
+      _quoteFalha = quote == null
+          ? (store.ultimaFalhaOrcamento ?? FalhaServidor.outra)
+          : null;
       _quoteLoading = false;
     });
   }
@@ -369,7 +378,7 @@ class _CleaningWizardScreenState extends State<CleaningWizardScreen> {
   Future<void> _avancarPasso() async {
     if (_step == 0) {
       if (_quote == null) {
-        _snack('Sem orçamento — verifica a ligação e tenta de novo.'.tr);
+        _snack(mensagemSemOrcamentoLimpeza(_quoteFalha));
         return;
       }
       setState(() => _step = 1);
@@ -396,7 +405,7 @@ class _CleaningWizardScreenState extends State<CleaningWizardScreen> {
       if (semCoords || _quote == null || _quoteLoading) await _refreshQuote();
       if (!mounted) return;
       if (_quote == null) {
-        _snack('Sem orçamento — verifica a ligação e tenta de novo.'.tr);
+        _snack(mensagemSemOrcamentoLimpeza(_quoteFalha));
         return;
       }
       if (_quote!.outOfArea) {
@@ -816,7 +825,12 @@ class _CleaningWizardScreenState extends State<CleaningWizardScreen> {
             ),
           ),
         const SizedBox(height: Spacing.xl),
-        _QuoteCard(quote: _quote, loading: _quoteLoading),
+        _QuoteCard(
+          quote: _quote,
+          loading: _quoteLoading,
+          falha: _quoteFalha,
+          onRetry: _refreshQuote,
+        ),
         if (_mostraExtras) ...[
           const SizedBox(height: Spacing.lg),
           EscolhaExtrasLimpeza(
@@ -1338,10 +1352,35 @@ class _StepHeader extends StatelessWidget {
   }
 }
 
+/// A frase de quando não há preço da limpeza (erros-visitante-2026-12-15).
+/// Só a falta de rede fala na ligação; a recusa por permissão diz o que
+/// fazer (entrar na conta) e o resto pede para tentar de novo.
+String mensagemSemOrcamentoLimpeza(FalhaServidor? falha) {
+  switch (falha) {
+    case FalhaServidor.semRede:
+      return 'Sem orçamento — verifica a ligação e tenta de novo.'.tr;
+    case FalhaServidor.semPermissao:
+      return 'Para ver o preço, entra ou cria conta.'.tr;
+    case FalhaServidor.outra:
+    case null:
+      return 'Não foi possível calcular o preço. Tenta de novo.'.tr;
+  }
+}
+
 class _QuoteCard extends StatelessWidget {
-  const _QuoteCard({required this.quote, required this.loading});
+  const _QuoteCard({
+    required this.quote,
+    required this.loading,
+    this.falha,
+    this.onRetry,
+  });
   final CleaningQuote? quote;
   final bool loading;
+
+  /// Porque falhou o preço; com isto e sem preço o cartão deixa de rodar para
+  /// sempre e diz o que se passa (erros-visitante-2026-12-15).
+  final FalhaServidor? falha;
+  final VoidCallback? onRetry;
 
   @override
   Widget build(BuildContext context) {
@@ -1353,7 +1392,23 @@ class _QuoteCard extends StatelessWidget {
         color: context.tema.marcaLavada,
         borderRadius: BorderRadius.circular(context.tema.raioLg),
       ),
-      child: loading || q == null
+      child: !loading && q == null && falha != null
+          ? Column(
+              key: const Key('limpeza-sem-preco'),
+              children: [
+                Text(
+                  mensagemSemOrcamentoLimpeza(falha),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 14, color: context.tema.texto),
+                ),
+                if (onRetry != null)
+                  TextButton(
+                    onPressed: onRetry,
+                    child: Text('Tentar de novo'.tr),
+                  ),
+              ],
+            )
+          : loading || q == null
           ? const Center(
               child: SizedBox(
                 width: 22,

@@ -56,12 +56,23 @@ class BloqueioService {
     }
   }
 
+  /// Só para testes: troca a ida ao servidor de bloquear/desbloquear.
+  @visibleForTesting
+  static Future<bool> Function(String ref, {required bool bloquear})?
+      servidorParaTestes;
+
   static bool estaBloqueado(String? ref) =>
       ref != null && ref.isNotEmpty && _bloqueados.contains(ref);
 
   /// Bloqueia. Devolve `true` quando ficou mesmo gravado.
   static Future<bool> bloquear(String ref,
       {String? etiqueta, String? motivo}) async {
+    final teste = servidorParaTestes;
+    if (teste != null) {
+      final ok = await teste(ref, bloquear: true);
+      if (ok) _bloqueados.add(ref);
+      return ok;
+    }
     final uid = Supabase.instance.client.auth.currentUser?.id;
     if (uid == null || ref.isEmpty) return false;
     try {
@@ -81,6 +92,12 @@ class BloqueioService {
 
   /// Retira o bloqueio. Devolve `true` quando ficou mesmo retirado.
   static Future<bool> desbloquear(String ref) async {
+    final teste = servidorParaTestes;
+    if (teste != null) {
+      final ok = await teste(ref, bloquear: false);
+      if (ok) _bloqueados.remove(ref);
+      return ok;
+    }
     final uid = Supabase.instance.client.auth.currentUser?.id;
     if (uid == null || ref.isEmpty) return false;
     try {

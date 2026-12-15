@@ -26,7 +26,8 @@
 --
 -- Voltar atrás: revoke execute … from anon nas 5 funções; recriar carteiro_fila(text, boolean)
 -- a partir de 20261026090843_caca_clientes_lingua_e_seguimento_final.sql (corpo igual, sem os
--- filtros) e grant a anon; update prospect_propostas set estado = 'pronta' where estado = 'reescrever'.
+-- filtros) e grant a anon; as propostas que esta migração passou a 'rascunho' (atualizado_em de 15/12/2026,
+-- texto proibido) podem voltar a 'pronta' — mas não se deve: o texto é o que o Danilo proibiu.
 
 grant execute on function public.cleaning_quote(text, text, text, integer, text, text) to anon;
 grant execute on function public.cleaning_quote_at(text, text, text, integer, text, text, double precision, double precision) to anon;
@@ -120,9 +121,10 @@ end $function$;
 revoke all on function public.carteiro_fila(text, boolean, integer) from public;
 grant execute on function public.carteiro_fila(text, boolean, integer) to anon, authenticated, service_role;
 
--- As propostas por enviar com texto proibido voltam ao redator (o prospect volta a "amostra pronta").
+-- As propostas por enviar com texto proibido voltam a rascunho (o estado 'reescrever' não existe
+-- no CHECK da tabela) e o prospect volta a "amostra pronta": o redator_fila volta a escrevê-lo.
 with m as (
-  update public.prospect_propostas r set estado = 'reescrever', atualizado_em = now()
+  update public.prospect_propostas r set estado = 'rascunho', atualizado_em = now()
    where r.estado = 'pronta' and r.canal = 'email'
      and public._caca_texto_proibido(coalesce(r.assunto, '') || ' ' || coalesce(r.texto, ''))
   returning r.prospect_id)

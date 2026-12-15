@@ -507,3 +507,18 @@ CasaMoradaPartida casaPartirMorada(String linha) {
     codigoPostal: '',
   );
 }
+
+// ── deslocação (casa-deslocacao, 15/12/2026 — o mesmo esquema da limpeza) ──
+
+/// Linha da taxa de deslocação: "Deslocação (23,8 km de estrada)". O número
+/// vem SEMPRE do servidor; sem km, só "Deslocação".
+String casaDeslocacaoRotulo(double? km) => km == null
+    ? 'Deslocação'.tr
+    : 'Deslocação ({0} km de estrada)'.trArgs([casaKmTexto(km)]);
+
+/// "Ainda não fazemos serviços de Casa a mais de 32 km da Guarda." — o máximo
+/// vem do servidor (`max_distance_km`); sem ele, frase sem número.
+String casaForaDaAreaTexto(double? maxKm) => maxKm == null
+    ? 'Ainda não fazemos serviços de Casa tão longe da Guarda.'.tr
+    : 'Ainda não fazemos serviços de Casa a mais de {0} km da Guarda.'
+        .trArgs([casaKmTexto(maxKm)]);

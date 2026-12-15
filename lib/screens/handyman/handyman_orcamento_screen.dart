@@ -71,8 +71,13 @@ class _HandymanOrcamentoScreenState extends State<HandymanOrcamentoScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text('Enviar orçamento de {0}?'.trArgs([casaEuro(cents)])),
-        content: Text(
-            'É um preço fechado: se o cliente aceitar, o trabalho é teu por este valor.'.tr),
+        content: Text(widget.oferta.deslocacaoCents > 0
+            ? 'É um preço fechado. O cliente paga {0} + {1} de deslocação = {2}; a deslocação é toda tua.'.trArgs([
+                casaEuro(cents),
+                casaEuro(widget.oferta.deslocacaoCents),
+                casaEuro(cents + widget.oferta.deslocacaoCents),
+              ])
+            : 'É um preço fechado: se o cliente aceitar, o trabalho é teu por este valor.'.tr),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, false),
@@ -265,6 +270,29 @@ class _HandymanOrcamentoScreenState extends State<HandymanOrcamentoScreen> {
                   casaTextoComissao(perfil.comissaoPct, perfil.semComissaoAte),
                   style: TextStyle(
                       color: context.tema.textoSecundario, fontSize: 12.5),
+                ),
+              ],
+              // casa-deslocacao (15/12/2026): a deslocação já está no pedido,
+              // soma-se ao preço que o profissional escrever e não se tira.
+              if (o.deslocacaoCents > 0) ...[
+                const SizedBox(height: Spacing.sm),
+                CasaCaixa(
+                  key: const Key('casa_orcamento_deslocacao'),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(Icons.directions_car_outlined,
+                          color: context.tema.marcaTexto),
+                      const SizedBox(width: Spacing.md),
+                      Expanded(
+                        child: Text(
+                          casaDeslocacaoDoOrcamentoTexto(
+                              o.deslocacaoCents, o.deslocacaoKm),
+                          style: TextStyle(color: context.tema.texto),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ],
               const SizedBox(height: Spacing.md),

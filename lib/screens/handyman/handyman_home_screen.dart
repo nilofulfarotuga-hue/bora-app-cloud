@@ -944,6 +944,14 @@ class CasaOfertaCartao extends StatelessWidget {
                   ? 'Ganhas (estimado para {0})'.trArgs([casaDuracaoTexto(o.duracaoMin)])
                   : 'Ganhas'.tr,
             ),
+            // casa-deslocacao (15/12/2026): a deslocação vai inteira para ti.
+            if (o.deslocacaoCents > 0)
+              Text(
+                casaIncluiDeslocacaoTexto(o.deslocacaoCents),
+                key: const Key('casa_oferta_deslocacao'),
+                style: TextStyle(
+                    color: context.tema.textoSecundario, fontSize: 12.5),
+              ),
             const SizedBox(height: Spacing.sm),
           ],
           if (o.convite)
@@ -956,6 +964,16 @@ class CasaOfertaCartao extends StatelessWidget {
                 key: const Key('casa_oferta_convite'),
                 style: const TextStyle(
                     fontWeight: FontWeight.w700, color: AppColors.primaryDark),
+              ),
+            ),
+          if (o.convite && o.deslocacaoCents > 0)
+            Padding(
+              padding: const EdgeInsets.only(bottom: Spacing.sm),
+              child: Text(
+                'Deslocação do cliente: {0} — soma-se ao teu orçamento e é toda tua.'.trArgs([casaEuro(o.deslocacaoCents)]),
+                key: const Key('casa_oferta_convite_deslocacao'),
+                style: TextStyle(
+                    color: context.tema.textoSecundario, fontSize: 12.5),
               ),
             ),
           if (zona.isNotEmpty)

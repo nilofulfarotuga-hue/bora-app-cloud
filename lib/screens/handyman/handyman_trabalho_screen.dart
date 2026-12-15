@@ -303,6 +303,14 @@ class _HandymanTrabalhoScreenState extends State<HandymanTrabalhoScreen> {
                           color: AppColors.primaryDark)),
                   const SizedBox(height: Spacing.sm),
                   CasaGanhoGrande(cents: p.ganhoCents ?? 0),
+                  // casa-deslocacao (15/12/2026): já dentro do ganho, sem comissão.
+                  if (p.deslocacaoCents > 0)
+                    Text(
+                      casaIncluiDeslocacaoTexto(p.deslocacaoCents),
+                      key: const Key('casa_trabalho_deslocacao'),
+                      style: TextStyle(
+                          color: context.tema.textoSecundario, fontSize: 12.5),
+                    ),
                   if (p.paymentMethod == 'cash' && p.totalCents > 0)
                     Text(
                       'A cobrar ao cliente em dinheiro: {0}'.trArgs([casaEuro(p.totalCents)]),

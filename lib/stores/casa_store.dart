@@ -22,7 +22,8 @@ class CasaStore extends ChangeNotifier {
   CasaStore()
       : _semRede = false,
         _rpcDeTeste = null,
-        _uidDeTeste = null;
+        _uidDeTeste = null,
+        _deslocacaoDeTeste = null;
 
   /// Store sem rede, só para testes de ecrã: começa já com dados e nenhuma
   /// leitura sai para o servidor.
@@ -32,9 +33,11 @@ class CasaStore extends ChangeNotifier {
     List<CasaPedido> pedidos = const [],
     Map<String, List<CasaMensagem>> mensagens = const {},
     String? novoAte,
+    CasaDeslocacao? deslocacao,
   })  : _semRede = true,
         _rpcDeTeste = null,
-        _uidDeTeste = null {
+        _uidDeTeste = null,
+        _deslocacaoDeTeste = deslocacao {
     _config = config;
     _novoAte = novoAte;
     _configCarregada = true;
@@ -54,12 +57,16 @@ class CasaStore extends ChangeNotifier {
     String uid = 'u-cliente-teste',
   })  : _semRede = false,
         _rpcDeTeste = rpc,
-        _uidDeTeste = uid {
+        _uidDeTeste = uid,
+        _deslocacaoDeTeste = null {
     _config = config;
     _configCarregada = true;
   }
 
   final bool _semRede;
+
+  /// Só nos testes sem rede: a deslocação que o "servidor" devolveria.
+  final CasaDeslocacao? _deslocacaoDeTeste;
   final Future<dynamic> Function(String fn, Map<String, dynamic> params)?
       _rpcDeTeste;
   final String? _uidDeTeste;
@@ -105,6 +112,24 @@ class CasaStore extends ChangeNotifier {
 
   /// A última leitura falhou (fica a config anterior, ou a vazia).
   bool get configFalhou => _configFalhou;
+
+  /// Taxa de deslocação da morada (RPC `casa_travel_fee`, 15/12/2026): o mesmo
+  /// esquema da limpeza. Só para MOSTRAR antes de confirmar — o servidor volta
+  /// a calcular em `casa_criar_pedido` e é ele que soma ao total. Sem
+  /// coordenadas, sem rede ou com erro devolve [CasaDeslocacao.zero]: a
+  /// localização nunca trava o pedido (o servidor recusa se for mesmo longe).
+  Future<CasaDeslocacao> deslocacao(double? lat, double? lng) async {
+    if (lat == null || lng == null) return CasaDeslocacao.zero;
+    if (_semRede) return _deslocacaoDeTeste ?? CasaDeslocacao.zero;
+    try {
+      final res = await _rpc('casa_travel_fee', {'p_lat': lat, 'p_lng': lng})
+          .timeout(kAcaoTimeout);
+      return CasaDeslocacao.fromJson(_asMap(res));
+    } catch (e) {
+      debugPrint('CasaStore.deslocacao => $e');
+      return CasaDeslocacao.zero;
+    }
+  }
 
   /// Lê casa_config. Nunca rebenta: em erro fica a config anterior (ou
   /// [CasaConfig.vazia], que esconde a categoria).
@@ -927,6 +952,10 @@ String casaMensagemDeErro(Object erro, {int? maxCashCents}) {
   }
   if (tem('antecedencia_minima')) {
     return 'Escolhe uma hora com mais antecedência.'.tr;
+  }
+  // casa-deslocacao (15/12/2026): acima do máximo de km de estrada à Guarda.
+  if (tem('fora_da_area')) {
+    return 'Ainda não fazemos serviços de Casa tão longe da Guarda.'.tr;
   }
   if (tem('morada_em_falta')) {
     return 'Falta a morada. Escreve a rua e a localidade.'.tr;

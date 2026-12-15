@@ -147,8 +147,11 @@ class _CasaPedidoScreenState extends State<CasaPedidoScreen>
 
   Future<void> _aceitarOrcamento(CasaOrcamento o) async {
     final config = _store.config;
-    var metodo =
-        casaMetodoPorDefeito(totalCents: o.precoCents, config: config);
+    // casa-deslocacao (15/12/2026): o cliente paga o orçamento + a deslocação
+    // do pedido (o servidor soma o mesmo em casa_aceitar_orcamento).
+    final desloc = (_store.aberto ?? widget.pedido).deslocacaoCents;
+    final total = o.precoCents + desloc;
+    var metodo = casaMetodoPorDefeito(totalCents: total, config: config);
     // Regra 1.2: o botão nunca fica mudo — sem método possível, o toque diz
     // porquê (hoje: dinheiro acima do limite e cartão/MB Way por ligar).
     String? aviso;
@@ -165,13 +168,22 @@ class _CasaPedidoScreenState extends State<CasaPedidoScreen>
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                'Aceitar o orçamento de {0}'.trArgs([casaEuro(o.precoCents)]),
+                'Aceitar o orçamento de {0}'.trArgs([casaEuro(total)]),
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w800,
                   color: context.tema.texto,
                 ),
               ),
+              if (desloc > 0) ...[
+                const SizedBox(height: Spacing.xs),
+                Text(
+                  '{0} do trabalho + {1} de deslocação'.trArgs(
+                      [casaEuro(o.precoCents), casaEuro(desloc)]),
+                  key: const Key('casa_aceitar_orcamento_deslocacao'),
+                  style: TextStyle(color: context.tema.textoSecundario),
+                ),
+              ],
               const SizedBox(height: Spacing.sm),
               Text(
                 'Escolhe como vais pagar. Os outros orçamentos ficam recusados.'.tr,
@@ -179,7 +191,7 @@ class _CasaPedidoScreenState extends State<CasaPedidoScreen>
               ),
               const SizedBox(height: Spacing.lg),
               CasaEscolhaPagamento(
-                totalCents: o.precoCents,
+                totalCents: total,
                 config: config,
                 metodo: metodo,
                 onEscolher: (m) => setSheet(() {
@@ -983,6 +995,7 @@ class _SecaoOrcamentos extends StatelessWidget {
         for (final o in lista) ...[
           _CartaoOrcamento(
             orcamento: o,
+            deslocacaoCents: pedido.deslocacaoCents,
             maisBarato: o.id == maisBarato,
             podeAceitar: podeAceitar && casaOrcamentoAceitavel(o, agora),
             ocupado: ocupado,
@@ -1002,10 +1015,15 @@ class _CartaoOrcamento extends StatelessWidget {
     required this.podeAceitar,
     required this.ocupado,
     required this.onAceitar,
+    this.deslocacaoCents = 0,
   });
 
   final CasaOrcamento orcamento;
   final bool maisBarato;
+
+  /// Deslocação do pedido (casa-deslocacao, 15/12/2026): o valor grande é o
+  /// que o cliente paga — orçamento do trabalho + deslocação.
+  final int deslocacaoCents;
   final bool podeAceitar;
   final bool ocupado;
   final VoidCallback onAceitar;
@@ -1036,7 +1054,7 @@ class _CartaoOrcamento extends StatelessWidget {
             Row(
               children: [
                 Text(
-                  casaEuro(o.precoCents),
+                  casaEuro(o.precoCents + deslocacaoCents),
                   style: TextStyle(
                     fontSize: 22,
                     fontWeight: FontWeight.w800,
@@ -1072,6 +1090,14 @@ class _CartaoOrcamento extends StatelessWidget {
                   ),
               ],
             ),
+            if (deslocacaoCents > 0)
+              Text(
+                '{0} do trabalho + {1} de deslocação'.trArgs(
+                    [casaEuro(o.precoCents), casaEuro(deslocacaoCents)]),
+                key: const Key('casa_orcamento_deslocacao'),
+                style: TextStyle(
+                    color: context.tema.textoSecundario, fontSize: 12.5),
+              ),
             const SizedBox(height: Spacing.sm),
             // O que o profissional escreveu (inclui, materiais, prazo): é
             // texto dele, por isso vai sem .tr.
@@ -1286,10 +1312,25 @@ class _CartaoDetalhes extends StatelessWidget {
             CasaLinhaResumo('Pagamento'.tr, _metodo(p.paymentMethod)),
             if (p.precoCents > 0)
               CasaLinhaResumo('Preço'.tr, casaEuro(p.precoCents)),
+            // casa-deslocacao (15/12/2026): já dentro do total; vai inteira
+            // para o profissional.
+            if (p.deslocacaoCents > 0)
+              CasaLinhaResumo(casaDeslocacaoRotulo(p.deslocacaoKm),
+                  '+ ${casaEuro(p.deslocacaoCents)}',
+                  key: const Key('casa_pedido_deslocacao')),
             if (p.extrasCents > 0)
               CasaLinhaResumo('Extras aceites'.tr, '+ ${casaEuro(p.extrasCents)}'),
             if (p.totalCents > 0)
               CasaLinhaResumo('Total'.tr, casaEuro(p.totalCents), forte: true),
+          ] else if (p.deslocacaoCents > 0) ...[
+            const Divider(height: Spacing.lg),
+            CasaLinhaResumo(casaDeslocacaoRotulo(p.deslocacaoKm),
+                casaEuro(p.deslocacaoCents),
+                key: const Key('casa_pedido_deslocacao')),
+            Text(
+              'Soma-se ao orçamento que escolheres e vai inteira para o profissional.'.tr,
+              style: TextStyle(color: context.tema.textoSecundario, fontSize: 12.5),
+            ),
           ],
           if (p.garantiaAte != null)
             CasaLinhaResumo('Garantia até'.tr, casaQuandoTexto(p.garantiaAte!)),

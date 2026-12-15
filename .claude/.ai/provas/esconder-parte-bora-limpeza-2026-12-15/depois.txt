@@ -1,0 +1,30 @@
+DEPOIS da migração (aplicada 15/12/2026 16:34 Lisboa, versão no servidor 20261215163442).
+
+Chamadas com set local role anon / authenticated (o que a app e o visitante veem):
+ anon cleaning_quote('standard','hourly',null,3,'single','client')
+  {"base_cents":3600,"total_cents":3600,"duration_min":180,"products_fee_cents":0,"type_surcharge_cents":0,"recurring_discount_cents":0}
+ anon cleaning_quote('deep','fixed','t2',null,'weekly','cleaner')
+  {"base_cents":4500,"total_cents":5970,"duration_min":240,"products_fee_cents":300,"type_surcharge_cents":1800,"recurring_discount_cents":630}
+ anon cleaning_quote_at('standard','hourly',null,3,'single','client',40.5373,-7.2676)
+  {"base_cents":3600,"out_of_area":false,"total_cents":3600,"duration_min":180,"max_distance_km":32,"travel_fee_cents":0,"products_fee_cents":0,"travel_distance_km":0,"type_surcharge_cents":0,"recurring_discount_cents":0}
+ authenticated cleaning_quote_team(... 4 h, biweekly, cleaner, 40.55,-7.24, 2)
+  {"shares":[{"slot":1,"share_cents":4470,"products_cents":150,"travel_fee_cents":0},{"slot":2,"share_cents":4470,"products_cents":150,"travel_fee_cents":0}],"team_size":2,"base_cents":4800,"total_cents":8940,...,"recurring_discount_cents":480}
+ authenticated cleaning_quote_team(... 3 h, single, client, 1)
+  {"shares":[{"slot":1,"share_cents":3600,"products_cents":0,"travel_fee_cents":0}],"team_size":1,"total_cents":3600,...}
+ Em todas: tem bora_fee/cleaner_earnings = false. Totais iguais aos de antes.
+
+Conta interna (só servidor) devolve o mesmo de antes, campo a campo:
+ _cleaning_quote_team_calc(... 2): bora_fee 1296 (648+648), cleaner_earnings 7644 (3822+3822), total 8940
+ _cleaning_quote_calc('deep','fixed','t2',null,'weekly','cleaner'): bora_fee 851, cleaner_earnings 5119, total 5970
+
+Permissões (has_function_privilege):
+ _cleaning_quote_calc / _at_calc / _team_calc / _sem_parte_bora: anon false, authenticated false
+ cleaning_quote, cleaning_quote_at: anon true, authenticated true (como antes)
+ cleaning_quote_team: anon false, authenticated true (como antes)
+ create_cleaning_booking, antes_equipa_20261119, generate_recurring_bookings: chamam as internas
+
+Reserva de ensaio DESFEITA (mesmo pedido que antes, bloco DO que acaba em RAISE EXCEPTION):
+ slot 1: share 4470, total 8940, bora_fee 648, cleaner_earnings 3822, products 150, discount 480, travel 0
+ slot 2: share 4470, total 0,    bora_fee 648, cleaner_earnings 3822, products 150, discount 480, travel 0
+ = IGUAL ao antes. Reservas de ensaio gravadas depois: 0.
+generate_recurring_bookings() corrido num bloco desfeito: sem erro (0 reservas a gerar agora).

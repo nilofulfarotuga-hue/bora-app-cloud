@@ -1,0 +1,17 @@
+ANTES da migração (15/12/2026 ~16:20 Lisboa), funções públicas antigas, chamadas como postgres.
+
+cleaning_quote('standard','hourly',null,3,'single','client')
+ {"base_cents":3600,"total_cents":3600,"duration_min":180,"bora_fee_cents":540,"products_fee_cents":0,"type_surcharge_cents":0,"cleaner_earnings_cents":3060,"recurring_discount_cents":0}
+cleaning_quote('deep','fixed','t2',null,'weekly','cleaner')
+ {"base_cents":4500,"total_cents":5970,"duration_min":240,"bora_fee_cents":851,"products_fee_cents":300,"type_surcharge_cents":1800,"cleaner_earnings_cents":5119,"recurring_discount_cents":630}
+cleaning_quote_at('standard','hourly',null,3,'single','client',40.5373,-7.2676)
+ {"base_cents":3600,"out_of_area":false,"total_cents":3600,"duration_min":180,"bora_fee_cents":540,"max_distance_km":32,"travel_fee_cents":0,"products_fee_cents":0,"travel_distance_km":0,"type_surcharge_cents":0,"cleaner_earnings_cents":3060,"recurring_discount_cents":0}
+cleaning_quote_team(...,40.5373,-7.2676,1)
+ {"shares":[{"slot":1,"share_cents":3600,"bora_fee_cents":540,"products_cents":0,"travel_fee_cents":0,"cleaner_earnings_cents":3060}],"team_size":1,"base_cents":3600,"out_of_area":false,"total_cents":3600,"duration_min":180,"bora_fee_cents":540,"max_distance_km":32,"travel_fee_cents":0,"per_pro_work_cents":3600,"products_fee_cents":0,"travel_distance_km":0,"type_surcharge_cents":0,"cleaner_earnings_cents":3060,"recurring_discount_cents":0}
+cleaning_quote_team('standard','hourly',null,4,'biweekly','cleaner',40.55,-7.24,2)
+ {"shares":[{"slot":1,"share_cents":4470,"bora_fee_cents":648,"products_cents":150,"travel_fee_cents":0,"cleaner_earnings_cents":3822},{"slot":2,"share_cents":4470,"bora_fee_cents":648,"products_cents":150,"travel_fee_cents":0,"cleaner_earnings_cents":3822}],"team_size":2,"base_cents":4800,"out_of_area":false,"total_cents":8940,"duration_min":240,"bora_fee_cents":1296,"max_distance_km":32,"team_work_cents":8640,"travel_fee_cents":0,"per_pro_work_cents":4320,"products_fee_cents":300,"travel_distance_km":6.9,"per_pro_total_cents":4320,"type_surcharge_cents":0,"team_travel_fee_cents":0,"cleaner_earnings_cents":7644,"recurring_discount_cents":480}
+
+Reserva de ensaio DESFEITA (bloco DO que acaba em RAISE EXCEPTION, nada fica gravado), conta de teste
+e2e_client_b, dinheiro, equipa de 2, 4 h, quinzenal, produtos da profissional, Guarda (40.55,-7.24):
+ slot 1: share 4470, total 8940, bora_fee 648, cleaner_earnings 3822, products 150, discount 480, travel 0
+ slot 2: share 4470, total 0,    bora_fee 648, cleaner_earnings 3822, products 150, discount 480, travel 0

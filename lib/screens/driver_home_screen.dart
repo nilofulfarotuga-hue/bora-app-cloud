@@ -29,6 +29,7 @@ import '../widgets/cancel_blocked_pickup_sheet.dart';
 import '../widgets/payments/loja_pagamento.dart';
 import '../widgets/payments/conta_curta_dinheiro_texto.dart';
 import '../utils/conta_curta_dinheiro.dart' show avisoCodigoPagoOnline;
+import '../utils/estafeta_ve_total.dart';
 import '../utils/favor_passos.dart';
 import '../widgets/favor_passos_card.dart';
 import '../widgets/bora/bora_bottom_action_bar.dart';
@@ -189,6 +190,11 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
     // M1 08/11/2026: fotos de talão que ficaram no telemóvel (sem rede ou app
     // fechada) sobem sozinhas — já e de 60 em 60 s. Idempotente.
     TalaoPendenteService.iniciarReenvioAutomatico();
+    // 15/12/2026 (estafeta-sem-total): lê o interruptor do painel; ligado,
+    // redesenha com o total do cliente (desligado por defeito).
+    unawaited(carregarEstafetaVeTotalCliente().then((ve) {
+      if (ve && mounted) setState(() {});
+    }));
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
 
@@ -1340,8 +1346,15 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                         (order) => ListTile(
                           contentPadding: EdgeInsets.zero,
                           title: Text(order.serviceType.label.tr),
+                          // 15/12/2026 (estafeta-sem-total): loja + km, sem o
+                          // total do cliente.
                           subtitle: Text(
-                            '{0} • {1} km'.trArgs([eur(order.total), order.distanceKm.toStringAsFixed(1)]),
+                            '{0} • {1} km'.trArgs([
+                              (order.vendorName?.trim().isNotEmpty ?? false)
+                                  ? order.vendorName!.trim()
+                                  : order.serviceType.label.tr,
+                              order.distanceKm.toStringAsFixed(1),
+                            ]),
                           ),
                           trailing: Text(
                             "+${eur(order.driverEarnings)}",
@@ -2040,13 +2053,15 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                       label: 'Serviço'.tr,
                       value: order.serviceType.label.tr,
                     ),
-                    _InfoChip(
-                      icon: Icons.euro,
-                      label: 'Pedido'.tr,
-                      // 28/10/2026 (C3): o total do pedido (talão quando há),
-                      // o mesmo "Total" da conta curta abaixo.
-                      value: eur(order.finalTotal ?? order.total),
-                    ),
+                    // 15/12/2026 (estafeta-sem-total): sem o total do
+                    // cliente; "Pagamento" diz só o meio (Dinheiro / Pago na
+                    // app). Volta com o interruptor `estafeta_ve_total_cliente`.
+                    if (estafetaVeTotalCliente())
+                      _InfoChip(
+                        icon: Icons.euro,
+                        label: 'Pedido'.tr,
+                        value: eur(order.finalTotal ?? order.total),
+                      ),
                     _InfoChip(
                       icon: Icons.payments,
                       label: 'Ganhos'.tr,
@@ -2181,8 +2196,11 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                             order.lojaPagamento == LojaPagamento.pagarLoja
                                 ? 'Pagaste {0} à loja na recolha'.trArgs(
                                     [eur(order.finalPurchaseValue ?? order.lojaPagarValor)])
-                                : order.finalTotal != null
-                                    ? 'Compra realizada · Valor: {0}'.trArgs([eur(order.finalTotal!)])
+                                // 15/12/2026 (estafeta-sem-total): o que ELE
+                                // pagou na loja (talão), nunca o total do
+                                // cliente (final_total).
+                                : order.finalPurchaseValue != null
+                                    ? 'Compra realizada · Pagaste {0} na loja'.trArgs([eur(order.finalPurchaseValue!)])
                                     : 'Compra realizada'.tr,
                             style: TextStyle(
                               color: context.tema.sucessoTexto,
@@ -3613,7 +3631,10 @@ class _DriverOrderAlertCardState extends State<_DriverOrderAlertCard>
                     const SizedBox(height: 8),
                     LojaDinheiroResumo(order: order),
                     // 28/10/2026 (C3): parte já paga com saldo/tokens.
-                    ContaCurtaDinheiroTexto(order: order),
+                    // 15/12/2026 (estafeta-sem-total): na oferta, o RECEBER só
+                    // depois de aceitar (salvo com o interruptor ligado).
+                    if (estafetaVeTotalCliente())
+                      ContaCurtaDinheiroTexto(order: order),
                     // [Bloco 6 · 04/10] Loja não-parceira (ex.: encomendada por
                     // telefone pela Bora): o estafeta paga ao balcão o preço
                     // da LOJA (sem os 15%). Só leitura — nada de preços muda.
@@ -3836,14 +3857,18 @@ class _AvailableOrderCardState extends State<_AvailableOrderCard> {
               spacing: 12,
               runSpacing: 8,
               children: [
-                // Regra do ganho grande: o valor do cliente só em
-                // pagamento a dinheiro (é o que o estafeta recebe à porta).
-                if (order.paymentMethod == PaymentMethod.cash)
-                _InfoChip(
-                  icon: Icons.euro,
-                  label: 'Total'.tr,
-                  value: eur(order.total),
-                ),
+                // 15/12/2026 (estafeta-sem-total): na oferta o valor do
+                // cliente já não aparece, nem em dinheiro — o chip
+                // "Pagamento" abaixo diz "Dinheiro" (para levar troco) e o
+                // valor a receber só aparece depois de aceitar, como na Uber.
+                // Volta com o interruptor `estafeta_ve_total_cliente`.
+                if (order.paymentMethod == PaymentMethod.cash &&
+                    estafetaVeTotalCliente())
+                  _InfoChip(
+                    icon: Icons.euro,
+                    label: 'Total'.tr,
+                    value: eur(order.total),
+                  ),
                 _InfoChip(
                   icon: Icons.storefront,
                   label: 'Restaurante'.tr,
@@ -3879,7 +3904,10 @@ class _AvailableOrderCardState extends State<_AvailableOrderCard> {
               child: LojaDinheiroResumo(order: order),
             ),
             // 28/10/2026 (C3): parte já paga com saldo/tokens.
-            ContaCurtaDinheiroTexto(order: order),
+            // 15/12/2026 (estafeta-sem-total): na oferta, o RECEBER só depois
+            // de aceitar (salvo com o interruptor ligado).
+            if (estafetaVeTotalCliente())
+              ContaCurtaDinheiroTexto(order: order),
             // Favor (08/10): a rota toda, nunca o pickup_address herdado.
             if (order.serviceType == OrderServiceType.errand) ...[
               const SizedBox(height: 8),

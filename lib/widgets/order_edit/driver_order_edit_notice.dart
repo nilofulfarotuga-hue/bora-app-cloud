@@ -5,6 +5,7 @@ import '../../models/order_edit.dart';
 import '../../models/order_model.dart';
 import '../../services/order_edit_service.dart';
 import '../../utils/conta_curta_dinheiro.dart';
+import '../../utils/estafeta_ve_total.dart';
 import '../../l10n/tr.dart';
 
 /// Estafeta: a loja parceira mudou a lista do pedido que ele leva (PT-PT).
@@ -52,7 +53,9 @@ class _DriverOrderEditNoticeState extends State<DriverOrderEditNotice> {
             .join('\n');
         // 28/10/2026 (C3): com saldo/tokens, a conta curta diz de onde vem o
         // valor (a mesma linha dos cartões e da faixa laranja).
-        final curta = contaCurtaDinheiro(order);
+        // 15/12/2026 (estafeta-sem-total): sem o total do cliente.
+        final curta =
+            contaCurtaDinheiro(order, comTotal: estafetaVeTotalCliente());
         final cobrar = order.paymentMethod == PaymentMethod.cash
             ? '\nCobra {0} € na entrega.{1}'.trArgs([order.totalToCollectCash.toStringAsFixed(2).replaceAll('.', ','), curta != null ? '\n$curta' : ''])
             : '';

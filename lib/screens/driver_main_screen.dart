@@ -518,9 +518,11 @@ class _PedidosEstafetaCorpoState extends State<PedidosEstafetaCorpo> {
                         title: Text(historico[i].serviceType.label.tr),
                         // Regra do ganho grande: o valor do cliente só em
                         // pequeno e só quando ele pagou em dinheiro.
+                        // 15/12/2026 (estafeta-sem-total): é o que o estafeta
+                        // RECEBEU à porta (cash_total_due), não o total.
                         subtitle: Text(
                           '${dataHoraLisboa(quando(historico[i]).toIso8601String())} • ${historico[i].distanceKm.toStringAsFixed(1)} km'
-                          '${historico[i].paymentMethod == PaymentMethod.cash ? ' • ${'dinheiro {0}'.trArgs([eur(historico[i].total)])}' : ''}'
+                          '${historico[i].paymentMethod == PaymentMethod.cash ? ' • ${'dinheiro {0}'.trArgs([eur(historico[i].totalToCollectCash)])}' : ''}'
                           // Caixa 71 B3.4 (15/11): a gorjeta do cliente aparece no pedido entregue.
                           '${historico[i].tipCents > 0 ? ' • ${'gorjeta +{0}'.trArgs([eur(historico[i].tipCents / 100)])}' : ''}',
                         ),

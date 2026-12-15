@@ -114,6 +114,30 @@ Se não contribui para o lançamento ou para a receita → não se faz agora. Um
 - Cada bloco regista no `e2e_log` o motor usado.
 - Tarefa repetitiva vira script sem modelo. Servidores MCP que a missão não usa ficam desligados.
 
+### 2.4 ORQUESTRADOR DE CÓDIGO: PORTARIA, ORGANOGRAMA E MOTOR DE CADA SUBAGENTE (15/12/2026)
+
+Missão `organograma-agentes-2026-12-15`, acréscimo da Claude.ai (15:45) e bloco 9 B.
+- **Ler primeiro**: livro `portaria-danilo` (o Danilo fala só com a Claude.ai; código → Claude Code; propaganda →
+  Muse; operação → Hermes pelo despacho; dinheiro → botão dele) e `organograma-agentes-2026-12-15`; os cargos dos
+  agentes do Hermes estão em `.claude/skills/agentes/ORGANOGRAMA.md`.
+- **Repartir o código** pelos subagentes de `.claude/agents/` e `.claude/skills/agentes/`: **uma escrita de cada vez**
+  (dois subagentes nunca editam ao mesmo tempo), e **revisão por um segundo subagente** com contexto limpo antes de
+  publicar.
+- **Agent teams** experimentais NÃO se ligam por defeito (gastam o limite partilhado com a Claude.ai); só numa missão
+  grande e com o motivo escrito no e2e_log.
+- **Motor de cada subagente** (conta Claude, não API; nada de proxy nem router, é contra os termos): escolhe-se pelo
+  campo `model` do Agent tool / do agente e pelo esforço:
+
+  | Trabalho | model | esforço |
+  |---|---|---|
+  | Explorar, procurar ficheiros, ler e resumir, comandos mecânicos (`Explore`, `executor-haiku`) | haiku | baixo |
+  | Código normal, testes, skills e textos com fonte (`general-purpose`, ofícios) | sonnet | médio |
+  | Plano de missão grande, revisão difícil, segurança, dinheiro, dispatch, zonas protegidas | opus | alto |
+  | Fable | só missão grande de arquitetura/design, com motivo escrito | — |
+
+- Subagentes recusados pelo classificador: não se repete o pedido; regista-se em `docs/TRANCAS.md` e a sessão
+  principal faz ou deixa à Claude.ai (aconteceu a 15/12 com 2 dos 5 escritores de skills).
+
 ---
 
 ## 3. ESTADO DO SISTEMA — vive fora deste ficheiro

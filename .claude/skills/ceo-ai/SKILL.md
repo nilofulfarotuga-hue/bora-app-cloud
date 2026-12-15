@@ -6,8 +6,8 @@ description: >
   "vale a pena?", vários problemas ao mesmo tempo, ou um erro a decidir se é agora ou depois.
 metadata:
   versao: 3.0
-  execucoes: 18
-  sucessos: 18
+  execucoes: 19
+  sucessos: 19
   falhas: 0
   ultima_execucao: 2026-12-15
   criada_por: pre-telemetria (rollout 2026-07-10)

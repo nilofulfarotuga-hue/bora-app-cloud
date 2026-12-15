@@ -31,6 +31,7 @@ $FICHEIROS = @(
   'cerebro/voz_cerebro.py',
   'cerebro/propaganda.py',
   'cerebro/transcricao.py',
+  'cerebro/tarefas.py',
   'vigia-whatsapp-bora/manifest.json',
   'vigia-whatsapp-bora/background_v9i.js',
   'vigia-whatsapp-bora/content.js',
@@ -40,6 +41,7 @@ $FICHEIROS = @(
 $ANTES = @{
   'servidor_cerebro.py' = '1a40ad6138d132208531f056fd9f75e536b5ead09aeec12e9047bc0a5bdcab1c'
   'guardiao-chrome.ps1' = '906e0327f4fdfc7b31792acdaa3da0ad6f54af7054e552ece61d9da366c3840d'
+  'cerebro/tarefas.py' = 'bdf780281c1e96f71c270f95e148361c4b07985b7a20411ad91b6ac66ff532fb'
   'cerebro/agente.py' = 'd00478b4441658cc516c6cb5325f923034d93e1351602909571a6db573f548a7'
   'cerebro/voz_cerebro.py' = '2fbd58dc7b0379b5fb40ff452b6495c5297d2116483c426209a7e3959cb368a5'
   'cerebro/propaganda.py' = 'novo'

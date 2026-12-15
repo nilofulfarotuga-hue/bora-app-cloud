@@ -37,6 +37,7 @@ Escrever PT-PT no tom do brand-brain. Passar SEMPRE pelo filtro:
 `referencias/stop-slop/SKILL.md` (regras + quick checks; scoring ≥35/50) adaptado a PT-PT
 (sem travessão decorativo, sem "não é X, é Y", sem tríades metronómicas, voz ativa, "tu").
 Disclaimer de ganhos onde a regra manda.
+Última passagem, obrigatória: skill `texto-humano-bora` (exemplos reais do Bora + `scripts/verificar.py`, que tem de dar "limpo").
 
 ### 5. Artes via MCP nano-banana
 Para cada conceito: gerar com `mcp__nano-banana__gemini_generate_image` (aspect ratio via

@@ -51,6 +51,7 @@ Texto inteiro em `ferramentas/vps/social/VOZ-HUMANA.md` (VPS: `/opt/data/social/
 4. No máximo 1 emoji por legenda.
 5. Stories com bastidores (saco a sair da loja, mota/carrinha, balcão, rua da Guarda).
 6. Nunca Ouro e Prata; parceiros só os ativos (`coming_soon=false`), confirmados na base antes de cada peça; nada de barbearia sem barbearia ativa.
+0. Antes de agendar, o texto passa pela skill `texto-humano-bora` (`scripts/verificar.py` "limpo" e lido em voz alta).
 7. Toda a peça passa pelo juiz com visão antes de sair (nada cortado, imagem = legenda, nada em branco, legível a 200 px).
 Grupos: Facebook em nome da página do Bora; perfil pessoal do Danilo só com o "sim" dele, grupo a grupo, nesse dia.
 WhatsApp: só "Marketing, vendas e propaganda Guarda" e o estado, sempre pelo WhatsApp da Bora 937 501 673 (Chrome pessoal 5b260cdd).

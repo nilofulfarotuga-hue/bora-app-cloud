@@ -4,6 +4,7 @@ import '../../config/app_colors.dart';
 import '../../utils/search_text.dart' show normalizarPesquisa;
 
 import 'admin_apple_pay_screen.dart';
+import 'admin_leads_negocios_screen.dart';
 import 'admin_levantar_ja_screen.dart';
 import 'admin_horarios_especiais_screen.dart';
 import 'admin_order_edits_screen.dart';
@@ -2184,6 +2185,16 @@ List<AdminMenuSection> adminMenuSections() => [
       color: const Color(0xFF0E7490),
       builder: () => const AdminCacaClientesScreen(),
       keywords: const ['caca', 'caça', 'clientes', 'prospect', 'carteiro', 'email', 'seguimento', 'vendedor', 'proposta', 'enviar', 'csv', 'interruptor'],
+    ),
+    // [Leads de negócios · 15/12] negócios da Guarda por nicho (Google Maps), separados do carteiro: nada é enviado.
+    AdminMenuItem(
+      id: 'robos_leads_negocios',
+      title: 'Leads de negócios',
+      subtitle: 'Negócios da Guarda por nicho, com telefone, nota e quem não tem site; anotar, mudar o estado e exportar (nada é enviado daqui)',
+      icon: Icons.storefront_rounded,
+      color: AppColors.primary,
+      builder: () => const AdminLeadsNegociosScreen(),
+      keywords: const ['leads', 'negocios', 'negócios', 'apify', 'google maps', 'sem site', 'nicho', 'prospect', 'csv'],
     ),
     // [Secretário Virtual · 04/10] venda do assistente de WhatsApp a negócios de Portugal.
     AdminMenuItem(

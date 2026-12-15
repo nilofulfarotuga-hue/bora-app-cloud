@@ -16,9 +16,13 @@ class SupaFalsa:
         return {}
 
     def insert(self, tabela, linhas, devolve=True):
-        if any("poupado_usd" in l for l in linhas):
+        if len({tuple(sorted(l)) for l in linhas}) > 1:
+            raise Exception("PGRST102 All object keys must match")
+        if self.sem_colunas and any("poupado_usd" in l for l in linhas):
             raise Exception("PGRST204 Could not find the 'poupado_usd' column")
         self.inseridos += linhas
+
+    sem_colunas = True
 
 
 def http_falso(respostas):
@@ -90,4 +94,15 @@ pou = [l for l in linhas if "poupado_usd" in l]
 n = p.sincronizar()
 conf("poupado gravado e sync sem colunas", pou and pou[0]["poupado_usd"] > 0 and n == len(linhas) and s.inseridos,
      "poupado=%s, sincronizadas=%s" % (pou and pou[0]["poupado_usd"], n))
+# 8 lote misto (linha auto + linha sem auto + classificacao), com as colunas ja criadas: tem de sincronizar tudo
+p, s, ped = porteiro({"hermes": "auto"}, {"classe": "medio"})
+s.sem_colunas = False
+pedir(p, "que horas sao?", perfil="claude-so-decisao")
+pedir(p, "o cliente fez uma reclamacao: " + "x" * 400)
+pedir(p, "ola", perfil="claude-cliente")
+n_linhas = sum(1 for _ in open(p.livro_path, encoding="utf-8"))
+n = p.sincronizar()
+conf("lote misto sincroniza (PGRST102)", n == n_linhas and len(s.inseridos) == n_linhas and
+     len({tuple(sorted(l)) for l in s.inseridos}) == 1 and any(l.get("poupado_usd") is not None for l in s.inseridos),
+     "linhas=%d sincronizadas=%d" % (n_linhas, n))
 print("TUDO OK" if ok else "HA FALHAS")

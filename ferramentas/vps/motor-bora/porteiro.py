@@ -934,6 +934,12 @@ class Porteiro:
         extra = ("auto_degrau", "poupado_usd")
         if getattr(self, "_sem_colunas_auto", False):
             lote = [{k: v for k, v in l.items() if k not in extra} for l in lote]
+        # 15/12 18:30: o PostgREST recusa lotes com chaves diferentes (PGRST102 "All object keys must match"):
+        # todas as linhas levam as mesmas chaves, as que faltam vao a nulo
+        chaves = set()
+        for l in lote:
+            chaves.update(l.keys())
+        lote = [{k: l.get(k) for k in sorted(chaves)} for l in lote]
         try:
             try:
                 self.supa.insert("ia_gastos", lote, devolve=False)

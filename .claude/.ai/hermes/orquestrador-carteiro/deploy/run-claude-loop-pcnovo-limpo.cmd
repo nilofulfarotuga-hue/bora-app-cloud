@@ -42,12 +42,23 @@ set "LIVELOG=%PROJ%\.claude\bora-live.log"
 
 if not exist "%TASKFILE%" ( echo [loop-limpo] ERRO: tarefa vazia ^(taskfile ausente^) & exit /b 5 )
 
-set "GUARD=Estas a correr como EXECUTOR de um loop autonomo do Bora (headless, sem canal com o Danilo). Faz a tarefa toda sozinho, decisoes REVERSIVEIS por conta propria. NUNCA facas git commit nem git push (a menos que a tarefa peca explicitamente). Se a tarefa comecar com [PROPOSE-ONLY], prepara tudo mas NAO apliques nem facas commit - devolve a proposta e para. PARA e responde SO com uma linha 'CONFIRMACAO NECESSARIA: <o que>' se a tarefa tocar Lista Vermelha (Stripe/pagamentos/payouts/pricing/dispatch_engine/finalizePurchase/bora_tokens/RLS de orders-wallets-ledger/migrations destrutivas/force-push/disparos em massa/builds de producao). Nunca imprimas segredos. No fim devolve RESULTADO conciso PT-BR: o que fizeste + ficheiros tocados."
+set "GUARD=Estas a correr como EXECUTOR de um loop autonomo do Bora (headless, sem canal com o Danilo). Faz a tarefa toda sozinho, decisoes REVERSIVEIS por conta propria. NUNCA facas git commit nem git push (a menos que a tarefa peca explicitamente). Se a tarefa comecar com [PROPOSE-ONLY], prepara tudo mas NAO apliques nem facas commit - devolve a proposta e para. PARA e responde SO com uma linha 'CONFIRMACAO NECESSARIA: <o que>' se a tarefa tocar Lista Vermelha (Stripe/pagamentos/payouts/pricing/dispatch_engine/finalizePurchase/bora_tokens/RLS de orders-wallets-ledger/migrations destrutivas/force-push/disparos em massa/builds de producao). Nunca imprimas segredos. No fim devolve RESULTADO conciso PT-BR: o que fizeste + ficheiros tocados. LOGIN NO NAVEGADOR (regra fixa do Danilo, 13/09/2026): quando precisares de um site ou painel onde nao ha sessao, ou nao conseguires abrir/entrar em alguma janela, nao tentes senhas nem pecas token a ninguem - abre a pagina de login no proprio Chrome do PC (perfil boraappbora, o das sessoes pagas), avisa o Danilo pelo Telegram numa linha ('abri o login do X, entra tu', via bash orquestracao/ponte-telegram.sh --so-texto) e continua quando a sessao existir. Fica gravada no Chrome e serve para sempre. Uma vez por site, nunca mais."
 
 cd /d "%PROJ%" || ( echo [loop-limpo] ERRO: projeto nao encontrado & exit /b 3 )
 
-echo [%date% %time%] ==== executor-limpo :: arranque ==== >> "%LIVELOG%"
-"%CLAUDE_EXE%" -p --append-system-prompt "%GUARD%" --output-format stream-json --verbose --model sonnet --dangerously-skip-permissions --max-turns 150 --max-budget-usd 25 < "%TASKFILE%" 2>&1 | powershell -NoProfile -ExecutionPolicy Bypass -File "%PARSER%" "%LIVELOG%"
+REM --- MOTOR POR TAREFA (2026-09-07, ordem redes-hoje-07-09) -----------------
+REM  Este lancador "limpo" tinha sonnet cravado; as ordens fixas do relogio do dia
+REM  pedem [MODELO: OPUS]. Repoe-se a deteccao que o run-claude-loop.cmd ja fazia.
+set "MODEL=--model sonnet"
+findstr /I /C:"[MODELO: OPUS]" "%TASKFILE%" >NUL 2>&1 && set "MODEL=--model opus"
+REM --- NAVEGADOR (2026-09-07) -----------------------------------------------
+REM  CAUSA MEDIDA: sem --chrome o executor headless responde "SEM-NAVEGADOR";
+REM  com --chrome ganha as 20 ferramentas mcp__claude-in-chrome__*. Sem isto, o
+REM  carteiro acordava uma sessao que nunca conseguia publicar num grupo.
+REM  Nao e' um MCP a instalar: e a integracao Claude in Chrome, que so liga se
+REM  a bandeira for passada. Reverter = apagar --chrome (ha .bak-chrome-2026-09-07).
+echo [%date% %time%] ==== executor-limpo :: arranque (com --chrome) ==== >> "%LIVELOG%"
+"%CLAUDE_EXE%" -p --chrome --append-system-prompt "%GUARD%" --output-format stream-json --verbose %MODEL% --dangerously-skip-permissions --max-turns 150 --max-budget-usd 25 < "%TASKFILE%" 2>&1 | powershell -NoProfile -ExecutionPolicy Bypass -File "%PARSER%" "%LIVELOG%" -RcDeLogin
 set "RC=%ERRORLEVEL%"
 echo [%date% %time%] ==== executor-limpo :: fim rc=%RC% ==== >> "%LIVELOG%"
 exit /b %RC%

@@ -23,30 +23,34 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $VERSAO_SERVIDOR = 'v5-sempre-ligado-2026-12-14'
-$VERSAO_EXTENSAO = 'v10a-2026-12-14-sempre-ligado'
+$VERSAO_EXTENSAO = 'v10c-2026-12-15-caixa'
 $FICHEIROS = @(
   'servidor_cerebro.py',
   'guardiao-chrome.ps1',
   'cerebro/agente.py',
   'cerebro/voz_cerebro.py',
   'cerebro/propaganda.py',
+  'cerebro/verdades.py',
   'cerebro/transcricao.py',
+  'cerebro/tarefas.py',
   'vigia-whatsapp-bora/manifest.json',
-  'vigia-whatsapp-bora/background_v9i.js',
+  'vigia-whatsapp-bora/background_v9j.js',
   'vigia-whatsapp-bora/content.js',
   'vigia-whatsapp-bora/audio_pagina.js'
 )
 # sha256 sem \r (o git do PC pode ter posto CRLF) da versao de que a missao partiu; 'novo' = nao existia
 $ANTES = @{
-  'servidor_cerebro.py' = '1a40ad6138d132208531f056fd9f75e536b5ead09aeec12e9047bc0a5bdcab1c'
+  'servidor_cerebro.py' = 'fb5158815168ed039abb10a2edc683d59b86b496fbfc49a342c21a1220fd6fd4'
   'guardiao-chrome.ps1' = '906e0327f4fdfc7b31792acdaa3da0ad6f54af7054e552ece61d9da366c3840d'
+  'cerebro/tarefas.py' = 'bdf780281c1e96f71c270f95e148361c4b07985b7a20411ad91b6ac66ff532fb'
   'cerebro/agente.py' = 'd00478b4441658cc516c6cb5325f923034d93e1351602909571a6db573f548a7'
   'cerebro/voz_cerebro.py' = '2fbd58dc7b0379b5fb40ff452b6495c5297d2116483c426209a7e3959cb368a5'
   'cerebro/propaganda.py' = 'novo'
+  'cerebro/verdades.py' = 'aff0cd569bc951705488f10295b213e7f26a675bd530ec6229244907b1e31b40'
   'cerebro/transcricao.py' = '61ed1a705d848cf97cda6b9bf1c2f048c2fd787973acc92a4e784dcbfc20c19e'
-  'vigia-whatsapp-bora/manifest.json' = '99465dd4ae4d08ea29c7054ca545baa026291204d92f6016e0691e3af53bb18c'
-  'vigia-whatsapp-bora/background_v9i.js' = 'novo'
-  'vigia-whatsapp-bora/content.js' = '6d711045862b1a68cc63964a87c7c6894846df36f981bd48bcf28f492c665043'
+  'vigia-whatsapp-bora/manifest.json' = '529a96209140b1c57c92e44c47b0cf5aacee06f75cdeb057bc871f097884e2cf'
+  'vigia-whatsapp-bora/background_v9j.js' = 'novo'
+  'vigia-whatsapp-bora/content.js' = '65016e599eff97f6852fb99122085fc7ef82c55232316165258aca96b3ffb1e9'
   'vigia-whatsapp-bora/audio_pagina.js' = '1bea12693d21f626f9f792b0fa09c00c4eb54c8f461dddec0f32c29ef5a10dc4'
 }
 $carimbo = Get-Date -Format 'yyyyMMdd-HHmmss'

@@ -44,8 +44,22 @@ gancho em fundo verde do segundo 0 ao 3 → voz nivelada e música que baixa qua
   ecrã da app), montá-las por cima rende mais: é esse o B-roll do playbook.
 - Não deteta frases repetidas nem enganos: ver no `legendas.json` e cortar antes.
 
-## Gráficos animados: HyperFrames (opcional)
-Confirmado na fonte a 15/12/2026 (github.com/heygen-com/hyperframes e npm 0.10.45): Apache-2.0, sem custo por vídeo, Node ≥ 22.19 +
-FFmpeg; desenha no Chrome invisível do próprio PC, sem GPU nem chave. **Não** usar `hyperframes cloud render`, avatares
-nem vozes HeyGen (são serviços de fora). Só vale a pena para títulos animados, mapas e gráficos: para cortar e legendar,
-o programa de cima chega. Precisa de ~2 GB livres.
+## Título e legendas animados: HyperFrames (`--animado`)
+Instalado a 15/12/2026 em `C:/BoraLocal/ferramentas/hyperframes` (npm 0.10.45, por projeto, Apache-2.0, telemetria
+desligada). Desenha no Chrome invisível do próprio PC, sem GPU, sem chave e sem custo. O ffmpeg continua a cortar,
+mudar de plano e misturar o som; o HyperFrames só desenha o texto, em fundo transparente (`camada-<formato>.mov`), e o
+ffmpeg põe-no por cima.
+```
+python .claude/skills/editar-video/scripts/editar.py bruto.mp4 --pasta C:/BoraLocal/_entregas/<nome> \
+  --gancho "Frase curta e clara" --musica fundo.mp3 --legendas <pasta>/legendas.json --animado
+```
+- Título em caixa verde #16A34A que entra a crescer (0,1 s a 2,8 s); legendas em blocos curtos com a palavra dita a
+  laranja #F97316 (o único laranja do ecrã); em 9:16 a legenda fica 672 px acima do fundo (fora dos botões).
+- A palavra acende pelo tempo do whisper (`palavras` no `legendas.json`). Se corrigires o texto, mantém o mesmo número
+  de palavras no bloco, senão o tempo reparte-se pelo número de letras.
+- Medido: 15 s de vídeo = ~45 s de render da camada, com ~300 MB livres (`--low-memory-mode`, 1 processo). Recusa
+  abaixo de 400 MB livres. Só `animar.py` sozinho: `python animar.py --legendas ... --duracao 14.8 --saida camada.mov`.
+- Fonte Inter vem do Google Fonts no momento do render; sem rede cai para Segoe UI.
+- **Não** usar `hyperframes cloud render`, `publish`/`share`, avatares nem vozes HeyGen (são serviços de fora, enviam o vídeo).
+- Verificar como no passo de cima: folha de fotogramas e olhar. Já se viu a palavra acesa colar-se às vizinhas quando crescia;
+  por isso só muda de cor.

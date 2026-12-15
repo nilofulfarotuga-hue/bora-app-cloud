@@ -167,6 +167,13 @@ Skills deste fluxo: `protocolo-missao-bora` (formato e fecho de missão), `falar
 `trocar-chaves-servidor` (trocar uma chave sem partir nada), `painel-admin-limpo` (paridade e
 regras do painel), `distribuir-trabalho` (motores grátis por dentro).
 
+**Três passos que não se saltam** (Agent Skills, decididos a 04/10/2026, ligados aqui a 15/12/2026):
+- Missão que passa de uma sessão → `ESPEC.md` em `.claude/.ai/provas/<run_id>/` no Bloco 0 (`protocolo-missao-bora` §2).
+- Antes de publicar site, app, Edge Function ou tabela → as 4 perguntas do fiscal de segurança, com prova
+  (`protocolo-missao-bora` §9); auditoria funda: `auditoria-seguranca-bora`.
+- Erro sem causa à vista → `diagnosing-bugs`: reproduzir, localizar, reduzir, corrigir a causa, deixar teste. Depois do
+  caminho feliz, `testar-forcando-erro`.
+
 **Decision Brain** (decisões não triviais: o que construir, prioridade, vale a pena?):
 `.claude/.ai/knowledge/permanente/procedural/decision-brain.md` (8 critérios, 0–16), 3 linhas de
 saída na ordem/decisão.

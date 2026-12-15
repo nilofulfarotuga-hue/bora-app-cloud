@@ -87,7 +87,7 @@ def agrupar(palavras, max_p=4, max_c=24, max_s=1.8):
         if (len(b) == 1 and b[0]["i"] - ant[-1]["f"] < 0.35 and not re.search(r"[.!?]$", ant[-1]["t"])
                 and len(" ".join(x["t"] for x in ant + b)) <= max_c + 8):
             blocos[k - 1:k + 1] = [ant + b]
-    out = [{"i": b[0]["i"], "f": b[-1]["f"], "texto": " ".join(x["t"] for x in b)} for b in blocos]
+    out = [{"i": b[0]["i"], "f": b[-1]["f"], "texto": " ".join(x["t"] for x in b), "palavras": b} for b in blocos]
     for a, b in zip(out, out[1:]):  # sem piscar entre blocos seguidos, sem sobrepor
         a["f"] = b["i"] if b["i"] - a["f"] < 0.35 else a["f"]
     return out
@@ -197,6 +197,8 @@ def main():
     p.add_argument("--fps", type=int, default=30)
     p.add_argument("--legendas", help="legendas.json ja revisto (nao volta a transcrever)")
     p.add_argument("--sem-cortes", action="store_true")
+    p.add_argument("--animado", action="store_true",
+                   help="titulo e legendas animados com o HyperFrames (script animar.py) em vez das legendas simples")
     a = p.parse_args()
 
     formatos = [f for f in a.formatos.split(",") if f]
@@ -231,8 +233,20 @@ def main():
     for fm in formatos:
         w, h = TAMANHOS[fm]
         ass = os.path.join(a.pasta, "legendas-%s.ass" % fm)
-        escrever_ass(ass, blocos, a.gancho, w, h, a.fonte, meta["dur"])
+        if a.animado:  # o corte e o som continuam aqui; o texto vem da camada do HyperFrames
+            escrever_ass(ass, [], "", w, h, a.fonte, meta["dur"])
+        else:
+            escrever_ass(ass, blocos, a.gancho, w, h, a.fonte, meta["dur"])
         s = exportar(cortado, meta, fm, cenas, ass, a.musica, a.volume_musica, a.pasta, a.fps)
+        if a.animado:
+            import animar
+            camada = animar.render(blocos, a.gancho, w, h, meta["dur"], os.path.join(a.pasta, "camada-%s.mov" % fm))
+            base = os.path.join(a.pasta, "base-%s.mp4" % fm)
+            os.replace(s, base)
+            run(["ffmpeg", "-hide_banner", "-y", "-i", os.path.abspath(base), "-i", os.path.abspath(camada),
+                 "-filter_complex", "[0:v][1:v]overlay=0:0:format=auto,format=yuv420p[v]", "-map", "[v]", "-map", "0:a",
+                 "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-threads", "4", "-c:a", "copy",
+                 "-movflags", "+faststart", os.path.abspath(s)])
         i = info(s)
         if (i["w"], i["h"]) != (w, h) or abs(i["dur"] - meta["dur"]) > 0.3 or not i["audio"]:
             sys.exit("ERRO: %s saiu mal: %s (esperado %dx%d, %.2f s)" % (s, i, w, h, meta["dur"]))

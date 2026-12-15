@@ -18,6 +18,8 @@ Vem do estudo da Anthropic (400 mil sessões do Claude Code): quem tem mais suce
 3. **Limites**: o que não pode mudar, o que está fora do âmbito, zonas protegidas (dinheiro, dispatch, RLS), motor e porta, prazo, tom.
 4. **O que é PRONTO**: como se prova que acabou. Um teste que passa, um SELECT, uma página pública vista, as 3 plataformas (Android, iPhone, web). Sem isto o agente não consegue verificar o próprio trabalho.
 
+Pedido que não cabe numa sessão: mandar criar o `ESPEC.md` da missão (objetivo, quem usa, fronteiras, decisões) e lê-lo no arranque de cada sessão. Se acaba em publicação, o PRONTO inclui as 4 perguntas do fiscal de segurança. Se é um erro a corrigir, o PRONTO é o teste que falhava e passou (`diagnosing-bugs`).
+
 ## Como escrever
 - Calmo e claro. NADA de "⚠️ MODO PROTECÇÃO TOTAL", "CRÍTICO", "OBRIGATÓRIO" em maiúsculas: os modelos atuais levam o grito a sério demais e travam (provado no loop a 05/08: o cabeçalho pintava todas as ordens de vermelho). No lugar de "CRÍTICO: tens de usar X", escrever "usa X quando…".
 - Dizer o que mexe e porquê; erro encontrado pelo caminho é reportado, não corrigido em silêncio.

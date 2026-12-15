@@ -551,6 +551,15 @@ def _processar(numero):
     # mensagens de prova (msg_id "prova-...") saem com motivo "prova:..." (falhas nao vao ao Telegram)
     prova = any(str(m or "").startswith("prova") for m in (evento.get("msg_ids") or []))
     motivo = ("prova:" if prova else "") + str(dec.get("acao"))
+    # 15/12: uma resposta com o nome do dono era travada no emitir e a linha ficava "por enviar" para sempre, sem motivo
+    if dec.get("textos") and not para_o_dono(numero):
+        msg_dele, limpos = " ".join(evento.get("textos") or []), []
+        for t in dec["textos"]:
+            novo, porque = verdades.sem_nome_do_dono(msg_dele, t)
+            if porque:
+                registar({"evento": "anonimato-corrigiu-resposta", "numero": numero, "motivo": porque, "antes": t[:300], "depois": novo[:300]})
+            limpos.append(novo)
+        dec["textos"] = limpos
     if prova:
         dec["caminho"] = (dec.get("caminho") or "") + ":prova"   # fica na decisao da linha em whatsapp_messages
     ids = [emitir(numero, t, motivo) for t in (dec.get("textos") or [])] if dec.get("acao") in ("responder", "escalar") else []

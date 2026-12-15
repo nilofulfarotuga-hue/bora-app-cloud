@@ -70,11 +70,11 @@ test('B: a pagina que serve o robo bate no localStorage', async () => {
   assert.ok(p.w.__vigiaBoraTeste.bater());
   const b = JSON.parse(p.w.localStorage.getItem('bora_vigia_batida_v10'));
   assert.ok(Date.now() - b.t < 2000);
-  assert.match(b.v, /^v10a/);
+  assert.match(b.v, /^v10c/);
   p.parar();
 });
 
-test('B: service worker v9i abre o WhatsApp Web numa janela propria se nao houver separador (1 vez em 3 min)', async () => {
+test('B: service worker v9j abre o WhatsApp Web numa janela propria se nao houver separador (1 vez em 3 min)', async () => {
   const criadas = [], alarmes = [];
   let ouvirAlarme = null, separadores = [];
   const chrome = {
@@ -84,7 +84,7 @@ test('B: service worker v9i abre o WhatsApp Web numa janela propria se nao houve
     alarms: { create: (n, o) => alarmes.push([n, o]), onAlarm: { addListener: (f) => { ouvirAlarme = f; } } },
   };
   const ctx = { chrome, fetch: async () => ({ json: async () => ({}) }), AbortController, setTimeout, clearTimeout, setInterval, clearInterval, console, btoa, atob, Date };
-  vm.runInNewContext(fs.readFileSync(path.join(EXT, 'background_v9i.js'), 'utf8'), ctx);
+  vm.runInNewContext(fs.readFileSync(path.join(EXT, 'background_v9j.js'), 'utf8'), ctx);
   assert.ok(alarmes.some(([n, o]) => n === 'vigia-separador-whatsapp' && o.periodInMinutes === 1), 'alarme de 1 em 1 min');
   ouvirAlarme({ name: 'vigia-separador-whatsapp' });
   await esperar(20);
@@ -99,8 +99,8 @@ test('B: service worker v9i abre o WhatsApp Web numa janela propria se nao houve
   await esperar(20);
   assert.strictEqual(criadas.length, 1, 'com separador aberto nao abre nada');
   const m = JSON.parse(fs.readFileSync(path.join(EXT, 'manifest.json'), 'utf8'));
-  assert.strictEqual(m.background.service_worker, 'background_v9i.js');
-  assert.deepStrictEqual(JSON.parse(JSON.stringify(m.permissions)), ['alarms']);
+  assert.strictEqual(m.background.service_worker, 'background_v9j.js');
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(m.permissions)), ['alarms', 'storage']);
   assert.ok(m.host_permissions.includes('https://web.whatsapp.com/*'));
 });
 
@@ -249,5 +249,85 @@ test('E: audio_pagina apanha a nota de voz pelo createObjectURL (uma so entrega)
     assert.strictEqual(recebidos.length, 1, via + ': uma entrega');
     assert.strictEqual(recebidos[0].bytes.byteLength, 800);
     assert.match(recebidos[0].mime, /^audio\/ogg/);
+  }
+});
+
+// ----------------------------------------------------------------------------------------- v10b (15/12): a dica do cabecalho
+const DICA = 'clique aqui para ver os detalhes do contacto';
+
+test('v10b: a dica "clique aqui..." aparece no cabecalho a meio do envio -> envia na mesma, uma vez', async () => {
+  const p = paginaDeEnvio('Danilo');
+  const span = p.doc.querySelector('#main header span[title]');
+  // como a 15/12 09:31: o nome perde o title e a dica passa a ser o unico span[title]
+  setTimeout(() => { span.removeAttribute('title'); span.setAttribute('dir', 'auto'); span.insertAdjacentHTML('afterend', `<span title="${DICA}">${DICA}</span>`); }, 400);
+  const r = await p.w.__vigiaBoraTeste.enviar('Olá teste', NUM, null, 'Danilo');
+  assert.strictEqual(r.ok, true, JSON.stringify(r));
+  assert.strictEqual(p.doc.querySelectorAll('[data-id^="enviada"]').length, 1);
+  p.parar();
+});
+
+test('v10b: num grupo sem title no nome, a dica e os participantes nao sao o nome', async () => {
+  const p = criarPagina(`<div id="pane-side"></div><div id="main"><header><span dir="auto">Marketing Guarda</span><span title="clique aqui para ver os detalhes do grupo">clique aqui para ver os detalhes do grupo</span></header></div>`);
+  assert.strictEqual(p.w.__vigiaBoraTeste.contextoAberto().titulo, 'Marketing Guarda');
+  p.doc.querySelector('#main header').innerHTML = '<span dir="auto">Marketing Guarda</span><span title="Ana, Bruno, +351 912 000 111">Ana, Bruno, +351 912 000 111</span>';
+  assert.strictEqual(p.w.__vigiaBoraTeste.contextoAberto().titulo, 'Marketing Guarda');
+  p.parar();
+});
+
+test('v10b: a dica guardada como nome de um numero sai do mapa e nunca da numero a uma conversa', async () => {
+  const p = criarPagina(`<div id="pane-side"></div><div id="main"><header><span title="${DICA}">${DICA}</span></header></div>`,
+    { localStorage: { bora_vigia_numeros_v9b: { [DICA]: '351900000001', Rita: NUM } } });
+  assert.deepStrictEqual(JSON.parse(p.w.localStorage.getItem('bora_vigia_numeros_v9b')), { Rita: NUM });
+  const c = p.w.__vigiaBoraTeste.contextoAberto();
+  assert.strictEqual(c.titulo, ''); assert.strictEqual(c.numero, '');
+  p.parar();
+});
+
+test('v10b: separador aberto mas morto -> recarrega um, uma vez em 3 min; vivo -> nao mexe', async () => {
+  async function correr(responde) {
+    let ouvir = null; const recargas = [], guardado = {};
+    const chrome = {
+      runtime: { lastError: null, onMessage: { addListener() {} }, onConnect: { addListener() {} }, onStartup: { addListener() {} }, onInstalled: { addListener() {} }, reload() {} },
+      tabs: { query: (q, cb) => cb([{ id: 7 }]), update: (id, o, cb) => cb && cb(), sendMessage: (id, m, cb) => cb(responde ? { ok: true } : undefined), reload: (id, o, cb) => { recargas.push(id); cb && cb(); } },
+      windows: { create() { throw new Error('nao devia abrir outra janela'); } },
+      storage: { session: { get: async () => guardado, set: async (o) => Object.assign(guardado, o) } },
+      alarms: { create() {}, onAlarm: { addListener: (f) => { ouvir = f; } } },
+    };
+    const rapido = (f, ms) => setTimeout(f, ms >= 20000 ? 5 : ms);
+    vm.runInNewContext(fs.readFileSync(path.join(EXT, 'background_v9j.js'), 'utf8'),
+      { chrome, fetch: async () => ({ json: async () => ({}) }), AbortController, setTimeout: rapido, clearTimeout, setInterval, clearInterval, console, btoa, atob, Date });
+    ouvir({ name: 'vigia-separador-whatsapp' }); await esperar(60);
+    ouvir({ name: 'vigia-separador-whatsapp' }); await esperar(60);
+    return recargas;
+  }
+  assert.deepStrictEqual(await correr(false), [7]);
+  assert.deepStrictEqual(await correr(true), []);
+});
+
+test('v10c: um rascunho antigo na caixa nunca sai; sai so o texto novo', async () => {
+  const p = paginaDeEnvio();
+  p.doc.querySelector('footer div[contenteditable="true"]').textContent = 'Lembretes de hoje, rascunho antigo';
+  const r = await p.w.__vigiaBoraTeste.enviar('Olá teste 😊', NUM, null, null);
+  assert.strictEqual(r.ok, true, JSON.stringify(r));
+  assert.strictEqual(p.doc.querySelector('[data-id="enviada1"] .selectable-text').textContent, 'Olá teste 😊');
+  p.parar();
+});
+
+test('v10c: se a caixa nao limpar, ou o texto la ficar diferente, aborta sem enviar nada', async () => {
+  for (const modo of ['nao-limpa', 'escreve-mal']) {
+    const p = paginaDeEnvio();
+    const c = p.doc.querySelector('footer div[contenteditable="true"]');
+    if (modo === 'nao-limpa') c.textContent = 'rascunho teimoso';
+    const orig = p.doc.execCommand;
+    p.doc.execCommand = (cmd, u, v) => {
+      if (modo === 'nao-limpa' && cmd === 'delete') return false;
+      if (modo === 'escreve-mal' && cmd === 'insertText') return orig(cmd, u, 'outro texto ' + v);
+      return orig(cmd, u, v);
+    };
+    p.w.DataTransfer = function () { return { setData() {} }; }; p.w.ClipboardEvent = p.w.Event;
+    const r = await p.w.__vigiaBoraTeste.enviar('Olá teste', NUM, null, null);
+    assert.strictEqual(r.ok, false);
+    assert.strictEqual(p.doc.querySelectorAll('[data-id^="enviada"]').length, 0, modo);
+    p.parar();
   }
 });

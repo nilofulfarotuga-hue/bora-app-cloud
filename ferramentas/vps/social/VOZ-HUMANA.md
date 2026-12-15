@@ -26,6 +26,9 @@
 7. **Toda a peça passa pelo juiz com visão antes de sair:** nada cortado nem sobreposto, a imagem é o que a legenda
    diz, nenhum dia ou valor em branco, legível a 200 px, uma pessoa por plano. Peça chumbada não sai.
 
+**Antes de publicar:** passar o texto pela skill `texto-humano-bora` (`.claude/skills/texto-humano-bora/`: vícios de texto de
+IA, 16 exemplos reais que saíram e um verificador, `scripts/verificar.py "texto"`, que tem de dar "limpo").
+
 ## Exemplos (bons)
 
 - "Na Boom! fazem, nós levamos. Pedes na app, vês o preço logo e chega-te quentinho a casa. 👉 link"

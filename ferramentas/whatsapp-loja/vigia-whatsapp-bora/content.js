@@ -14,12 +14,17 @@
  *     o nome guardado so vai ao cerebro se o titulo da linha for o da conversa aberta e nao for grupo nem '~nome';
  *     cada evento leva as ultimas 20 mensagens visiveis (as duas direcoes); notas de voz, videos e documentos
  *     reconhecidos por mais sinais.
+ * v10b 2026-12-15: a dica "clique aqui para ver os detalhes do contacto/grupo" que o WhatsApp passou a pôr no cabecalho
+ *     (desde 12/12) era lida como se fosse o nome da conversa: "conversa mudou antes de enviar". Nunca mais conta como
+ *     titulo, e sai do mapa titulo->numero. Responde ao ping do service worker (separador aberto mas morto).
+ * v10c 2026-12-15: um envio abortado deixava o texto como rascunho e o envio seguinte mandava o rascunho antigo em vez do
+ *     texto novo (prova das 11:50). A caixa limpa-se antes, e so se carrega em Enviar se la estiver exatamente o texto.
  */
 (function () {
   if (window.__vigiaBora) { console.log('[VigiaBora] ja ativa'); return; }
   window.__vigiaBora = true;
 
-  const VERSION = 'v10a-2026-12-14-sempre-ligado';
+  const VERSION = 'v10c-2026-12-15-caixa';
   const ARRANQUE = Date.now();          // so e "nova" a mensagem que o WhatsApp diz que esta por ler, ou que chegou depois do arranque
   const marca = (k, v) => { try { document.documentElement.setAttribute('data-vigia-' + k, String(v)); } catch {} };
   marca('bora', VERSION);
@@ -63,6 +68,18 @@
   const handled = setDe(KEY_HANDLED);
   const enviadas = setDe(KEY_ENVIADAS);
   const numerosGuardados = mapaDe(KEY_NUMEROS);
+  // v10b (15/12): a dica do cabecalho nao e um nome. A 14/12 ficou guardada no mapa titulo->numero: qualquer conversa que
+  // mostrasse a dica podia passar por esse numero. Limpa-se no arranque.
+  const RE_DICA = /^(clique|clica|carregue|carrega|toque|toca|selecione|seleciona|prima|click|tap|select)\b.*\b(aqui|here)\b.*\b(detalhes|dados|info|informa[çc][õo]es|details)\b/i;
+  const ehDica = t => RE_DICA.test((t || '').trim());
+
+  {
+    let sujos = 0;
+    for (const k of [...numerosGuardados.keys()]) if (ehDica(k)) { numerosGuardados.delete(k); sujos++; }
+    if (sujos) { guardaMapa(KEY_NUMEROS, numerosGuardados); log('mapa titulo->numero: tirada a dica do cabecalho que estava guardada como nome'); }
+  }
+  // v10b: o service worker pergunta de minuto a minuto se ha alguem vivo neste separador
+  try { chrome.runtime.onMessage.addListener((m, _s, responder) => { if (m && m.tipo === 'ping') responder({ ok: true, versao: VERSION }); }); } catch (_) {}
 
   // --- cerebro (pelo service worker: sem CSP/CORS da pagina) --------------
   function bg(msg) {
@@ -107,15 +124,20 @@
     const m = (c.getAttribute('aria-label') || '').match(/para\s+(.*)$/i);
     return m ? m[1].trim() : null;
   }
+  const RE_SELO = /^(conta comercial|conta empresarial|business account|official business account|conta oficial)/i;
+  const textoDoSpan = x => (x.getAttribute('title') || x.textContent || '').trim();
+  // v10b: o NOME e o primeiro texto do cabecalho que nao seja o selo nem a dica. Num grupo o nome nao traz title e o
+  // primeiro span[title] era a lista de participantes ou a dica.
+  function elementoTitulo(h) {
+    return [...h.querySelectorAll('span[title], span[dir="auto"]')].find(x => { const t = textoDoSpan(x); return t && !RE_SELO.test(t) && !ehDica(t); }) || null;
+  }
   function tituloAberto() {
     const h = document.querySelector('#main header');
     if (!h) return '';
     // v9h (08/12): contas WhatsApp Business tem no cabecalho um selo "Conta comercial" (span[title]) antes do
     // nome; esse selo nao e o titulo (e clicar nele nao abre o painel de info).
-    const selo = /^(conta comercial|conta empresarial|business account|official business account|conta oficial)/i;
-    const s = [...h.querySelectorAll('span[title]')].find(x => !selo.test((x.getAttribute('title') || '').trim()))
-      || h.querySelector('span[dir="auto"]');
-    return s ? (s.getAttribute('title') || s.textContent || '').trim() : '';
+    const s = elementoTitulo(h);
+    return s ? textoDoSpan(s) : '';
   }
   // NESTE BUILD (02/09/2026) o data-id e so um hexadecimal sem JID e as classes sao ofuscadas. O que e
   // fiavel: o carimbo [hora, data] REMETENTE: das mensagens, o icone de visto nas saidas, o destinatario
@@ -127,7 +149,7 @@
     const ls = (h.innerText || '').split('\n').map(s => s.trim()).filter(Boolean);
     const sub = ls.slice(1).join(' | ');
     const grupo = !!h.querySelector('[data-icon*="group"], [data-icon*="community"]')
-      || /info do grupo|dados do grupo|group info|participantes|participants|membros|members|comunidade|community/i.test(sub)
+      || /info do grupo|dados do grupo|detalhes do grupo|group info|participantes|participants|membros|members|comunidade|community/i.test(sub)
       || ls.slice(1).some(l => /(^|, )(você|you)(,|$)/i.test(l) || (l.split(',').length >= 3 && !/\d{3}\s?\d{3}\s?\d{3}/.test(l)));
     const alvo = alvoDoComposer();
     let numero = (alvo && ehNumero(alvo)) ? soDigitos(alvo) : (ehNumero(titulo) ? soDigitos(titulo) : '');
@@ -155,7 +177,7 @@
     const antes = (document.body.innerText || '');
     // v9h: clicar no NOME (nao no selo "Conta comercial", que so mostra uma dica)
     ([...h.querySelectorAll('span[title]')].find(x => (x.getAttribute('title') || '').trim() === titulo)
-      || [...h.querySelectorAll('span[title]')].find(x => !/^(conta comercial|conta empresarial|business account|official business account|conta oficial)/i.test((x.getAttribute('title') || '').trim()))
+      || elementoTitulo(h)
       || h).click();
     await espera(900);
     let numero = ''; let ehGrupoPainel = false;
@@ -389,6 +411,18 @@
   function bolhaDoTexto(ctx, texto, antes) {
     return mensagensAbertas(ctx).filter(m => m.dir === 'saida' && !antes.has(m.id) && mesmoTexto(m.texto, texto)).slice(-1)[0] || null;
   }
+  // v10c: so letras e algarismos (os emojis sao imagens na caixa e os espacos mudam com as linhas)
+  const soLetras = t => (t || '').normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+  const caixaTem = (c, texto) => soLetras(c.innerText) === soLetras(texto) && (!!soLetras(texto) || !!(c.innerText || '').trim() || !!c.querySelector('img'));
+  // o editor do WhatsApp so da pela selecao um instante depois: selecionar e apagar de seguida nao apagava nada
+  async function limparCaixa(c) {
+    for (let i = 0; i < 4; i++) {
+      if (!(c.innerText || '').trim() && !c.querySelector('img')) return true;
+      c.focus(); document.execCommand('selectAll', false, null); await espera(150);
+      document.execCommand('delete', false, null); await espera(200);
+    }
+    return !(c.innerText || '').trim() && !c.querySelector('img');
+  }
   // Devolve {ok, msg_id, estado, erro}. ok SO quando a bolha com este texto apareceu NESTA conversa.
   async function enviar(texto, numeroEsperado, antesOriginal, tituloConfiado) {
     if (ENVIO_DESLIGADO) { log('ENVIO DESLIGADO: NAO envio para', numeroEsperado); return { ok: false, erro: 'envio desligado' }; }
@@ -411,11 +445,13 @@
     const antes = new Set(mensagensAbertas(cAberta).filter(m => m.dir === 'saida').map(m => m.id));
     const c = document.querySelector('footer div[contenteditable="true"]');
     if (!c) return { ok: false, erro: 'sem composer' };
+    if ((c.innerText || '').trim()) log('havia um rascunho na caixa de escrever: limpo antes de escrever');
+    if (!(await limparCaixa(c))) { log('ABORTAR: a caixa de escrever nao ficou limpa'); return { ok: false, erro: 'rascunho antigo na caixa' }; }
     c.focus();
-    try { const r = document.createRange(); r.selectNodeContents(c); const s = getSelection(); s.removeAllRanges(); s.addRange(r); } catch {}
     document.execCommand('insertText', false, texto);
     await espera(300);
-    if (!(c.innerText || '').trim()) {
+    if (!caixaTem(c, texto)) {
+      await limparCaixa(c); c.focus();
       const dt = new DataTransfer(); dt.setData('text/plain', texto);
       c.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
       await espera(200);
@@ -424,9 +460,14 @@
     // a conversa ainda e a certa? (a varredura ja nao corre ao mesmo tempo, mas o WhatsApp pode mudar sozinho)
     const cAntesDeEnviar = await aindaCerta();
     if (!cAntesDeEnviar) {
-      try { document.execCommand('selectAll', false, null); document.execCommand('delete', false, null); } catch {}
+      try { if (c.isConnected) await limparCaixa(c); } catch {}
       log('ABORTAR antes do clique: a conversa mudou para', tituloAberto());
       return { ok: false, erro: 'conversa mudou antes de enviar' };
+    }
+    if (!c.isConnected || !caixaTem(c, texto)) {
+      try { if (c.isConnected) await limparCaixa(c); } catch {}
+      log('ABORTAR antes do clique: a caixa nao tem exatamente o texto a enviar');
+      return { ok: false, erro: 'a caixa nao tem o texto certo' };
     }
     const btn = botaoEnviar();
     if (btn) btn.click();
@@ -823,6 +864,11 @@
               await espera(1500);
               resultado.voltou_as_conversas = !!document.querySelector('#pane-side');
             }
+          } else if (cmd.tipo === 'cabecalho') {
+            // v10b: SO LER a forma do cabecalho da conversa aberta (o WhatsApp muda-o sem avisar). Nao le mensagens.
+            const h = document.querySelector('#main header');
+            resultado = { id: cmd.id, ok: !!h, versao: VERSION, aberta: contextoAberto(),
+                          spans: h ? [...h.querySelectorAll('span[title], span[dir="auto"]')].slice(0, 12).map(x => ({ title: (x.getAttribute('title') || '').slice(0, 60), dir: x.getAttribute('dir'), texto: (x.textContent || '').slice(0, 60) })) : [] };
           } else if (cmd.tipo === 'estado') {
             const rows = linhas();
             resultado = { id: cmd.id, ok: true, versao: VERSION, linhas: rows.length, nao_lidas: rows.filter(temNaoLida).map(tituloDaLinha), aberta: contextoAberto(), saltadas: [...saltadas.keys()] };

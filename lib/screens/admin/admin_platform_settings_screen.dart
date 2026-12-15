@@ -1413,6 +1413,10 @@ const Set<String> kInterruptoresApp = <String>{
   // 14/12/2026 (estafeta-nao-se-engana, B5): "Ler código de barras" na lista de
   // compras do estafeta. Começa desligado; não mexe em nenhum valor.
   'estafeta_codigo_barras_ativo',
+  // 15/12/2026 (partilha-no-inicio): "Partilha o teu link e ganha" no topo da
+  // tela inicial do cliente, no lugar da faixa "Chega a horas". Só o que
+  // aparece; valores do convite e da garantia não mudam.
+  'feature_convite_no_topo',
 };
 
 /// [nota-90 B0.1 · 05/12/2026] Explicação em PT-BR dos dois interruptores do

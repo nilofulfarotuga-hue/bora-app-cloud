@@ -8,18 +8,25 @@
 // Cobre as superfícies APERTADAS, que são onde um texto mais comprido dói:
 //   · o ecrã de escolha de perfil (a primeira coisa que se vê);
 //   · a grelha de categorias da home, a 4 colunas, nas 3 larguras;
-//   · o painel de privacidade, que é modal e tapa tudo.
+//   · o painel de privacidade, que é modal e tapa tudo;
+//   · a faixa "Partilha o teu link e ganha 5 €" do Início (15/12/2026), nas 3
+//     larguras e com a letra grande.
 import 'dart:io';
 
 import 'package:bora_app/config/app_colors.dart';
 import 'package:bora_app/config/app_spacing.dart';
+import 'package:bora_app/config/bora_tema.dart';
 import 'package:bora_app/l10n/bora_lang.dart';
 import 'package:bora_app/l10n/tr.dart';
+import 'package:bora_app/models/convite.dart';
 import 'package:bora_app/screens/role_screen.dart';
+import 'package:bora_app/services/convite_service.dart';
 import 'package:bora_app/stores/consent_store.dart';
 import 'package:bora_app/widgets/bora/bora_tile_card.dart';
 import 'package:bora_app/widgets/consent_banner.dart';
+import 'package:bora_app/widgets/home/faixa_partilha_convite.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -79,6 +86,61 @@ class _GrelhaEn extends StatelessWidget {
   }
 }
 
+/// O convite como está no servidor (5 € e 5 €, mínimo de 10 €).
+class _ApiConvite implements ConviteApi {
+  static const _regras = ConviteRegras(
+      ativo: true,
+      premioConvidaCents: 500,
+      premioAmigoCents: 500,
+      minimoCents: 1000);
+
+  @override
+  Future<ConviteRegras> regras() async => _regras;
+
+  @override
+  Future<ConviteEstado> meuEstado({String? aparelho}) =>
+      throw UnimplementedError();
+
+  @override
+  Future<ResultadoConvite> aplicar(String codigo,
+          {String? aparelho,
+          OrigemConvite origem = OrigemConvite.codigo}) async =>
+      ResultadoConvite.erro;
+}
+
+/// A faixa do convite como o Início a mostra (cara nova), com a letra à escala
+/// [escala] (letra grande do telemóvel).
+class _FaixaConviteEn extends StatelessWidget {
+  const _FaixaConviteEn(this.tema, this.escala);
+
+  final BoraTema tema;
+  final double escala;
+
+  @override
+  Widget build(BuildContext context) {
+    return Theme(
+      data: temaDados(tema),
+      child: MediaQuery(
+        data: MediaQuery.of(context)
+            .copyWith(textScaler: TextScaler.linear(escala)),
+        child: Scaffold(
+          body: SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(Spacing.lg),
+              child: FaixaPartilhaConvite(
+                temConta: true,
+                entrada: ConviteEntrada(
+                    api: _ApiConvite(), ligado: () async => true),
+                partilhar: (m, a, o) async {},
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 const _larguras = <(String, Size)>[
   ('360', Size(360, 800)),
   ('390', Size(390, 844)),
@@ -92,6 +154,12 @@ void main() {
     SharedPreferences.setMockInitialValues(<String, Object>{});
     await carregaFonteInter();
     await carregaFontesSdk();
+    // Os títulos da cara nova (faixa do convite) são em Space Grotesk.
+    final grotesk =
+        File('assets/fonts/SpaceGrotesk-VariableFont.ttf').readAsBytesSync();
+    await (FontLoader('SpaceGrotesk')
+          ..addFont(Future.value(ByteData.view(grotesk.buffer))))
+        .load();
   });
 
   setUp(() => BoraLang.notifier.value = AppLang.en);
@@ -145,6 +213,29 @@ void main() {
     }
     expect(find.textContaining('…'), findsNothing);
   });
+
+  for (final larg in [('320', kTamanhos.first.$2), ..._larguras]) {
+    for (final (nomeEscala, escala) in const [('normal', 1.0), ('grande', 1.6)]) {
+      for (final (nomeTema, tema) in [
+        ('claro', BoraTema.caraNovaClaro),
+        ('escuro', BoraTema.caraNovaEscuro),
+      ]) {
+        testWidgets(
+            'faixa "Share your link" cabe a ${larg.$1}px, letra $nomeEscala, $nomeTema',
+            (tester) async {
+          await fotografaTela(
+            tester,
+            nome: 'en_faixa_convite_${nomeTema}_$nomeEscala',
+            tela: _FaixaConviteEn(tema, escala),
+            tamanho: larg,
+          );
+          expect(find.text('Share my link'), findsOneWidget);
+          expect(find.text('Share your link and get 5\u00A0€.'),
+              findsOneWidget);
+        });
+      }
+    }
+  }
 
   testWidgets('painel de privacidade em EN não estoura no ecrã pequeno',
       (tester) async {

@@ -516,6 +516,8 @@ void main() {
         InterruptoresApp.caraNovaCliente,
         // 14/12/2026 (estafeta-nao-se-engana, B5): código de barras do estafeta.
         InterruptoresApp.codigoBarrasEstafeta,
+        // 15/12/2026 (partilha-no-inicio): convite no topo do Início.
+        InterruptoresApp.conviteNoTopo,
       };
       expect(kInterruptoresApp, doCodigo);
     });

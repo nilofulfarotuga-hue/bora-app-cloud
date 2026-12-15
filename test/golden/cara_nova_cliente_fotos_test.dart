@@ -19,6 +19,8 @@
 import 'dart:io';
 
 import 'package:bora_app/config/bora_tema.dart';
+import 'package:bora_app/l10n/bora_lang.dart';
+import 'package:bora_app/models/convite.dart';
 import 'package:bora_app/models/business_view_models.dart';
 import 'package:bora_app/models/order_model.dart';
 import 'package:bora_app/screens/cart_screen.dart';
@@ -27,6 +29,7 @@ import 'package:bora_app/screens/order_tracking_screen.dart';
 import 'package:bora_app/screens/payment_method_screen.dart';
 import 'package:bora_app/screens/product_detail_screen.dart';
 import 'package:bora_app/screens/restaurant_menu_screen.dart';
+import 'package:bora_app/services/convite_service.dart';
 import 'package:bora_app/services/interruptores_app.dart';
 import 'package:bora_app/services/promessa_entrega_service.dart';
 import 'package:bora_app/stores/cart_store.dart';
@@ -43,8 +46,11 @@ const _loja = 'tasca-da-se';
 
 /// Os interruptores com que se fotografa: cara nova, tempos justos, garantia
 /// e pedido em grupo ligados (os números da garantia são os do painel).
-Map<String, Object?> _ligados({bool caraNova = true}) => {
+/// 15/12/2026 (partilha-no-inicio): também o convite no topo do Início.
+Map<String, Object?> _ligados({bool caraNova = true, bool conviteNoTopo = true}) => {
       InterruptoresApp.caraNovaCliente: caraNova,
+      InterruptoresApp.conviteNoTopo: conviteNoTopo,
+      InterruptoresApp.conviteLink: true,
       InterruptoresApp.temposJustos: true,
       InterruptoresApp.garantiaPontualidade: true,
       InterruptoresApp.garantiaTokens: 200,
@@ -58,6 +64,39 @@ Future<void> _carregaSpaceGrotesk() async {
   final loader = FontLoader('SpaceGrotesk')
     ..addFont(Future.value(ByteData.view(data.buffer)));
   await loader.load();
+}
+
+/// O convite por link como está no servidor a 15/12/2026 (5 € e 5 €, mínimo
+/// de 10 €). Servidor falso: nada sai daqui.
+class _ApiConvite implements ConviteApi {
+  static const _regras = ConviteRegras(
+    ativo: true,
+    premioConvidaCents: 500,
+    premioAmigoCents: 500,
+    minimoCents: 1000,
+    validadeDias: 30,
+  );
+
+  @override
+  Future<ConviteRegras> regras() async => _regras;
+
+  @override
+  Future<ConviteEstado> meuEstado({String? aparelho}) async =>
+      const ConviteEstado(
+        codigo: 'BORA-ANA-1A2B',
+        amigosEntraram: 0,
+        primeirosPedidos: 0,
+        aEspera: 0,
+        naoContaram: 0,
+        tokensGanhos: 0,
+        regras: _regras,
+      );
+
+  @override
+  Future<ResultadoConvite> aplicar(String codigo,
+          {String? aparelho,
+          OrigemConvite origem = OrigemConvite.codigo}) async =>
+      ResultadoConvite.erro;
 }
 
 const _laranjas = <int>{0xFFF97316, 0xFFEA580C};
@@ -129,6 +168,7 @@ final _acompanhar = EcraB01(
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  final conviteDeSempre = ConviteEntrada.instance;
   setUpAll(() async {
     await preparaFabricaB01();
     await _carregaSpaceGrotesk();
@@ -136,6 +176,8 @@ void main() {
 
   setUp(() {
     InterruptoresApp.instance.definirParaTeste(_ligados());
+    ConviteEntrada.instance =
+        ConviteEntrada(api: _ApiConvite(), ligado: () async => true);
     PromessaEntregaService.instance.esquecer();
     PromessaEntregaService.instance.leitorDeLojas = (lat, lng) async => [
           {'restaurant_id': _loja, 'de_min': 35, 'ate_min': 45, 'fonte': 'teste'},
@@ -155,6 +197,8 @@ void main() {
   });
 
   tearDown(() {
+    ConviteEntrada.instance = conviteDeSempre;
+    BoraLang.notifier.value = AppLang.pt;
     respostasExtraB01.clear();
     PromessaEntregaService.instance.esquecer();
     InterruptoresApp.instance.esquecer();
@@ -208,12 +252,67 @@ void main() {
         expect(depois, antes,
             reason: 'mesmas categorias, mesma ordem, mesmas imagens');
         expect(depois.first, startsWith('Restaurantes|'));
+        // 15/12/2026 (partilha-no-inicio): no sítio da "Chega a horas" vai
+        // o convite com o botão que abre logo a partilha.
+        await tester.scrollUntilVisible(
+            find.byKey(const Key('faixa_partilha_convite_botao')), 200,
+            scrollable: find.byType(Scrollable).first);
+        // A faixa inteira a meio da foto (sem arrastar: o arrasto tem inércia).
+        await Scrollable.ensureVisible(
+            tester.element(find.byKey(const Key('faixa_partilha_convite'))),
+            alignment: 0.45);
+        for (var i = 0; i < 6; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+        expect(find.text('Partilha o teu link e ganha 5\u00A0€.'), findsOneWidget);
+        expect(find.text('Partilhar o meu link'), findsOneWidget);
+        expect(find.byKey(const Key('faixa_garantia_pontualidade')),
+            findsNothing);
+        expect(find.text('Chega a horas ou ganhas 1 €.'), findsNothing);
+        expect(find.byKey(const ValueKey('convite-faixa')), findsNothing,
+            reason: 'o convite não aparece duas vezes');
+        await gravaFotoAtualB01(tester,
+            File('$kPastaFotos/cara_nova_01_inicio_convite_$visual.png'));
+        expect(_laranjasForaDe(null), isEmpty,
+            reason: 'no Início não há laranja sólido fora do botão principal');
+      });
+    });
+
+    testWidgets('Início ($visual): convite no topo desligado → volta a garantia',
+        (tester) async {
+      InterruptoresApp.instance
+          .definirParaTeste(_ligados(conviteNoTopo: false));
+      await foto(tester, _inicio, visual, prefixo: 'cara_nova_sem_convite_topo_',
+          confere: (tester) async {
         await tester.scrollUntilVisible(
             find.byKey(const Key('faixa_garantia_pontualidade')), 200,
             scrollable: find.byType(Scrollable).first);
         expect(find.text('Chega a horas ou ganhas 1 €.'), findsOneWidget);
-        expect(_laranjasForaDe(null), isEmpty,
-            reason: 'no Início não há laranja sólido fora do botão principal');
+        expect(find.byKey(const Key('faixa_partilha_convite')), findsNothing);
+        expect(find.byKey(const ValueKey('convite-faixa')), findsOneWidget,
+            reason: 'a linha pequena do convite fica como estava');
+      });
+    });
+
+    testWidgets('Início em EN ($visual): o convite cabe sem estourar',
+        (tester) async {
+      BoraLang.notifier.value = AppLang.en;
+      await foto(tester, _inicio, visual, prefixo: 'cara_nova_en_',
+          confere: (tester) async {
+        await tester.scrollUntilVisible(
+            find.byKey(const Key('faixa_partilha_convite_botao')), 200,
+            scrollable: find.byType(Scrollable).first);
+        // A faixa inteira a meio da foto (sem arrastar: o arrasto tem inércia).
+        await Scrollable.ensureVisible(
+            tester.element(find.byKey(const Key('faixa_partilha_convite'))),
+            alignment: 0.45);
+        for (var i = 0; i < 6; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+        expect(find.text('Share your link and get 5\u00A0€.'), findsOneWidget);
+        expect(find.text('Share my link'), findsOneWidget);
+        await gravaFotoAtualB01(tester,
+            File('$kPastaFotos/cara_nova_en_01_inicio_convite_$visual.png'));
       });
     });
 

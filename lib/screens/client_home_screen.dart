@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../auth/auth_store.dart';
+import '../services/interruptores_app.dart';
 import '../config/app_colors.dart';
 import '../config/bora_tema.dart';
 import '../config/app_spacing.dart';
@@ -42,6 +43,7 @@ import '../widgets/home/meus_habituais.dart';
 import '../models/destaque_bora.dart';
 import '../widgets/destaque_bora_faixa.dart';
 import '../widgets/home/convite_amigos_faixa.dart';
+import '../widgets/home/faixa_partilha_convite.dart';
 import '../services/ferramentas_service.dart';
 import 'ferramentas_screen.dart';
 import '../widgets/home/receita_do_dia_card.dart';
@@ -126,6 +128,10 @@ class _ClientHomeScreenState extends State<ClientHomeScreen>
     // Ferramentas (09/12/2026): o ladrilho só aparece com alguma das três
     // ligada no painel (a mesma regra da antiga faixa).
     unawaited(_carregarFerramentas());
+    // Partilha no início (15/12/2026): o convite no lugar da faixa
+    // "Chega a horas". Primeiro desenho com o último valor conhecido, depois
+    // confirma-se no servidor (sem piscar).
+    unawaited(_carregarConviteNoTopo());
     // BUG #5 (2026-05-12) — observa lifecycle para re-checar pedidos avaliáveis
     // quando app volta ao foreground (não precisa reabrir manualmente).
     WidgetsBinding.instance.addObserver(this);
@@ -191,6 +197,17 @@ class _ClientHomeScreenState extends State<ClientHomeScreen>
   }
 
   bool _ferramentasLigadas = false;
+
+  /// `feature_convite_no_topo` (15/12/2026): com a cara nova, o convite
+  /// "Partilha o teu link e ganha" fica no sítio da faixa "Chega a horas".
+  bool _conviteNoTopo =
+      InterruptoresApp.instance.ligadoAgora(InterruptoresApp.conviteNoTopo);
+
+  Future<void> _carregarConviteNoTopo() async {
+    final v =
+        await InterruptoresApp.instance.ligado(InterruptoresApp.conviteNoTopo);
+    if (mounted && v != _conviteNoTopo) setState(() => _conviteNoTopo = v);
+  }
 
   Future<void> _carregarFerramentas() async {
     final e = await FerramentasService().estado();
@@ -621,7 +638,19 @@ class _ClientHomeScreenState extends State<ClientHomeScreen>
           // Cara nova (07/12/2026): "Chega a horas ou ganhas 1 €" logo a
           // seguir às categorias. Só com os tempos justos e a garantia de
           // pontualidade ligados (B15); sem eles não ocupa espaço.
-          if (context.tema.ehCaraNova) const FaixaGarantiaPontualidade(),
+          // 15/12/2026 (partilha-no-inicio, pedido do Danilo): com
+          // `feature_convite_no_topo` ligado, no mesmo sítio vai o convite
+          // "Partilha o teu link e ganha 5 €". Sem conta ou com o convite
+          // desligado fica vazio (não volta a garantia, para não piscar).
+          if (context.tema.ehCaraNova)
+            if (_conviteNoTopo)
+              FaixaPartilhaConvite(
+                key: ValueKey('convite-topo-${authStore.userId ?? ''}'
+                    '-${_temContaParaConvite(authStore)}'),
+                temConta: _temContaParaConvite(authStore),
+              )
+            else
+              const FaixaGarantiaPontualidade(),
         ];
       case SeccaoInicio.receita:
         // Bora Todo Dia (15/10): receita do dia; some sozinha se o
@@ -644,10 +673,13 @@ class _ClientHomeScreenState extends State<ClientHomeScreen>
             key: ValueKey('lista-barata-${authStore.userId ?? ''}'),
           ),
           // nota-90 A2 (05/12/2026): "Convida um amigo". Some sozinha
-          // com o convite por link desligado no painel.
-          ConviteAmigosFaixa(
-            key: ValueKey('convite-${authStore.userId ?? ''}'),
-          ),
+          // com o convite por link desligado no painel. Desde 15/12/2026
+          // some também quando o convite já está no topo (cara nova com
+          // `feature_convite_no_topo`), para não aparecer duas vezes.
+          if (!(context.tema.ehCaraNova && _conviteNoTopo))
+            ConviteAmigosFaixa(
+              key: ValueKey('convite-${authStore.userId ?? ''}'),
+            ),
           // Ferramentas: desde 09/12/2026 é um ladrilho 3D na grelha das
           // categorias (ver tileFerramentas), já não uma faixa aqui.
         ];
@@ -687,6 +719,11 @@ class _ClientHomeScreenState extends State<ClientHomeScreen>
         return [HomeFeedSections(sessaoId: authStore.userId)];
     }
   }
+
+  /// Cliente com conta aberta: nem visitante nem a sessão de convidado
+  /// (`guest@bora.com`), que não têm link de convite.
+  static bool _temContaParaConvite(AuthStore a) =>
+      a.userId != null && !a.isGuestSession && !a.isVisitante;
 
   Widget _buildCategoryGrid(BuildContext context) {
     // Guarda FC (13/12/2026, pedido do Danilo): quadrado próprio que abre a

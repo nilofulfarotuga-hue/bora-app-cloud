@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -359,16 +361,28 @@ class _HandymanTrabalhoScreenState extends State<HandymanTrabalhoScreen> {
                       children: [
                         OutlinedButton.icon(
                           key: const Key('casa_trabalho_chat'),
-                          onPressed: () => Navigator.push(
-                            context,
-                            MaterialPageRoute<void>(
-                              builder: (_) => HandymanChatScreen(
-                                pedidoId: p.id,
-                                titulo: p.cliente?.nome ?? '',
+                          onPressed: () async {
+                            final store = context.read<HandymanStore>();
+                            await Navigator.push(
+                              context,
+                              MaterialPageRoute<void>(
+                                builder: (_) => HandymanChatScreen(
+                                  pedidoId: p.id,
+                                  titulo: p.cliente?.nome ?? '',
+                                ),
                               ),
-                            ),
+                            );
+                            unawaited(store.carregarPorLer());
+                          },
+                          icon: Badge(
+                            isLabelVisible: context
+                                    .watch<HandymanStore>()
+                                    .porLer(p.id) >
+                                0,
+                            label: Text(
+                                '${context.watch<HandymanStore>().porLer(p.id)}'),
+                            child: const Icon(Icons.chat_bubble_outline),
                           ),
-                          icon: const Icon(Icons.chat_bubble_outline),
                           label: Text('Mensagens'.tr),
                         ),
                         if ((p.cliente?.phone ?? '').isNotEmpty)

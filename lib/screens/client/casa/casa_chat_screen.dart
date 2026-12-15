@@ -54,8 +54,11 @@ class _CasaChatScreenState extends State<CasaChatScreen> {
     super.initState();
     _store = context.read<CasaStore>();
     _store.ouvirMensagens(widget.pedidoId);
+    unawaited(_store.lerEMarcar(widget.pedidoId));
     _releitura = Timer.periodic(const Duration(seconds: 15), (_) {
-      if (mounted) _store.carregarMensagens(widget.pedidoId);
+      if (!mounted) return;
+      _store.carregarMensagens(widget.pedidoId);
+      unawaited(_store.lerEMarcar(widget.pedidoId));
     });
   }
 
@@ -117,6 +120,8 @@ class _CasaChatScreenState extends State<CasaChatScreen> {
     if (mensagens.length != _vistas) {
       _vistas = mensagens.length;
       _irAoFim();
+      // Chega mensagem com o chat aberto: já está lida.
+      unawaited(_store.lerEMarcar(widget.pedidoId));
     }
     final telefone = widget.telefone;
 
@@ -183,7 +188,7 @@ class _CasaChatScreenState extends State<CasaChatScreen> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    Text('Bora',
+                                    Text('Equipa Bora'.tr,
                                         style: TextStyle(
                                             fontSize: 11,
                                             fontWeight: FontWeight.w800,

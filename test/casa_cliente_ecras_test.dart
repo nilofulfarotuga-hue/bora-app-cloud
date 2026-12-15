@@ -135,7 +135,7 @@ void main() {
   });
 
   group('Acompanhamento do pedido', () {
-    testWidgets('à espera de orçamentos: compara e aceita; sem chat',
+    testWidgets('à espera de orçamentos: compara e aceita; chat aberto, sem telefone',
         (tester) async {
       final p = _pedido({
         'modo': 'orcamento',
@@ -168,7 +168,9 @@ void main() {
       expect(find.text('60,00 €'), findsOneWidget);
       expect(find.text('Mais barato'), findsOneWidget);
       expect(find.text('Com seguro'), findsOneWidget);
-      expect(find.text('Mensagens'), findsNothing);
+      // casa-chat-aviso (15/12/2026): o chat abre já na fase dos orçamentos.
+      expect(find.byKey(const Key('casa_cliente_chat_orcamentos')), findsOneWidget);
+      expect(find.text('Ligar'), findsNothing);
       expect(find.text('Cancelar pedido'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });

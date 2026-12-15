@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -83,6 +85,7 @@ class _CasaPedidoScreenState extends State<CasaPedidoScreen>
       if (!mounted) return;
       _store.abrirPedido(widget.pedido);
       _store.refreshTracked();
+      unawaited(_store.carregarPorLer());
       // Pago na app e cancelado/sem profissional com o pagamento ainda retido: pede a devolução
       // (o servidor decide quanto e nunca devolve duas vezes).
       if (casaPrecisaDeDevolucao(widget.pedido)) {
@@ -481,20 +484,24 @@ class _CasaPedidoScreenState extends State<CasaPedidoScreen>
     _snack('Não consegui abrir o telefone. O número é {0}.'.trArgs([telefone]));
   }
 
-  void _abrirChat(CasaPedido p) {
+  Future<void> _abrirChat(CasaPedido p) async {
     final prof = p.profissional;
-    Navigator.push(
+    await Navigator.push(
       context,
       MaterialPageRoute(
         builder: (_) => CasaChatScreen(
           pedidoId: p.id,
+          // Sem profissional ainda (orçamentos): a conversa é com quem foi convidado.
           titulo: (prof?.nome.isNotEmpty ?? false)
               ? prof!.nome
-              : 'O teu profissional'.tr,
+              : prof == null
+                  ? 'Conversa sobre o pedido'.tr
+                  : 'O teu profissional'.tr,
           telefone: prof?.phone,
         ),
       ),
     );
+    if (mounted) unawaited(_store.carregarPorLer());
   }
 
   // ── UI ───────────────────────────────────────────────────────────────────
@@ -558,10 +565,18 @@ class _CasaPedidoScreenState extends State<CasaPedidoScreen>
               ),
               const SizedBox(height: Spacing.lg),
             ],
+            if (p.estado == CasaEstado.orcamentos && p.profissional == null) ...[
+              _CartaoConversaOrcamentos(
+                porLer: store.porLer(p.id),
+                onChat: () => _abrirChat(p),
+              ),
+              const SizedBox(height: Spacing.lg),
+            ],
             if (p.profissional != null && !fim) ...[
               _CartaoProfissional(
                 pedido: p,
                 podeContactar: acoes.contactar,
+                porLer: store.porLer(p.id),
                 onChat: () => _abrirChat(p),
                 onLigar: _ligar,
               ),
@@ -1097,12 +1112,14 @@ class _CartaoProfissional extends StatelessWidget {
   const _CartaoProfissional({
     required this.pedido,
     required this.podeContactar,
+    required this.porLer,
     required this.onChat,
     required this.onLigar,
   });
 
   final CasaPedido pedido;
   final bool podeContactar;
+  final int porLer;
   final VoidCallback onChat;
   final ValueChanged<String> onLigar;
 
@@ -1122,8 +1139,13 @@ class _CartaoProfissional extends StatelessWidget {
               children: [
                 Expanded(
                   child: OutlinedButton.icon(
+                    key: const Key('casa_cliente_chat'),
                     onPressed: onChat,
-                    icon: const Icon(Icons.chat_bubble_outline),
+                    icon: Badge(
+                      isLabelVisible: porLer > 0,
+                      label: Text('$porLer'),
+                      child: const Icon(Icons.chat_bubble_outline),
+                    ),
                     label: Text('Mensagens'.tr),
                   ),
                 ),
@@ -1145,6 +1167,42 @@ class _CartaoProfissional extends StatelessWidget {
               style:
                   TextStyle(color: context.tema.textoSecundario, fontSize: 13),
             ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Chat aberto já na fase dos orçamentos (ainda sem profissional escolhido):
+/// perguntas aos convidados e mensagens da Equipa Bora. Sem telefone.
+class _CartaoConversaOrcamentos extends StatelessWidget {
+  const _CartaoConversaOrcamentos({required this.porLer, required this.onChat});
+
+  final int porLer;
+  final VoidCallback onChat;
+
+  @override
+  Widget build(BuildContext context) {
+    return CasaCartao(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          CasaTituloSecao('Mensagens'.tr),
+          Text(
+            'Podes tirar dúvidas aos profissionais convidados e falar com a Equipa Bora antes de escolheres um orçamento.'.tr,
+            style: TextStyle(color: context.tema.textoSecundario, fontSize: 13),
+          ),
+          const SizedBox(height: Spacing.md),
+          OutlinedButton.icon(
+            key: const Key('casa_cliente_chat_orcamentos'),
+            onPressed: onChat,
+            icon: Badge(
+              isLabelVisible: porLer > 0,
+              label: Text('$porLer'),
+              child: const Icon(Icons.chat_bubble_outline),
+            ),
+            label: Text('Abrir mensagens'.tr),
+          ),
         ],
       ),
     );

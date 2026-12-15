@@ -248,6 +248,12 @@ class InterruptoresApp {
   // 14/12/2026 (estafeta-nao-se-engana, B5): botão "Ler código de barras" na
   // lista de compras do estafeta. Nasce DESLIGADO; não mexe em nenhum valor.
   static const codigoBarrasEstafeta = 'estafeta_codigo_barras_ativo';
+  // 15/12/2026 (partilha-no-inicio): "Partilha o teu link e ganha" no topo do
+  // Início da cara nova, no lugar da faixa "Chega a horas ou ganhas 1 €".
+  // Só muda o que se mostra; o convite e a garantia continuam no servidor.
+  // Recurso LIGADO (pedido do Danilo); desligado no painel volta a faixa da
+  // garantia e o convite fica só na linha pequena mais abaixo.
+  static const conviteNoTopo = 'feature_convite_no_topo';
   // Os números da garantia de pontualidade (B15) que a faixa "Chega a horas
   // ou ganhas 1 €" da cara nova mostra. Só se LEEM: quem paga é o servidor.
   static const garantiaTokens = 'garantia_pontualidade_tokens';
@@ -323,6 +329,7 @@ class InterruptoresApp {
     moedaGuarda: false,
     caraNovaCliente: false,
     codigoBarrasEstafeta: false,
+    conviteNoTopo: true,
     garantiaTokens: 200,
     garantiaAtrasoMin: 15,
   };

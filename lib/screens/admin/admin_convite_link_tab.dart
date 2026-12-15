@@ -25,6 +25,10 @@ import '_admin_rpc_errors.dart';
 
 const String kChaveConviteLink = 'feature_convite_link';
 
+/// 15/12/2026 (partilha-no-inicio): o convite no topo da página inicial do
+/// cliente, no lugar da faixa "Chega a horas". Só muda o que se mostra.
+const String kChaveConviteNoTopo = 'feature_convite_no_topo';
+
 /// Um valor de dinheiro ou teto do programa de convites.
 class ValorConvite {
   const ValorConvite(this.chave, this.rotulo, this.explicacao,
@@ -174,6 +178,7 @@ class AdminConviteLinkTab extends StatefulWidget {
     this.carregarFunil,
     this.carregarDefinicoes,
     this.gravarInterruptor,
+    this.gravarInterruptorTopo,
     this.gravarValor,
     this.reavaliar,
     this.aprovar,
@@ -189,6 +194,9 @@ class AdminConviteLinkTab extends StatefulWidget {
 
   /// Por omissão, `admin_update_setting`.
   final Future<void> Function(bool ligado)? gravarInterruptor;
+
+  /// Por omissão, `admin_update_setting` de [kChaveConviteNoTopo].
+  final Future<void> Function(bool ligado)? gravarInterruptorTopo;
 
   /// Por omissão, `admin_update_money_setting` (pede motivo e audita).
   final Future<void> Function(String chave, int valor, String motivo)?
@@ -240,6 +248,7 @@ class _AdminConviteLinkTabState extends State<AdminConviteLinkTab> {
 
   Future<Map<String, dynamic>> _lerDefinicoes() => lerDefinicoesPublicas([
         kChaveConviteLink,
+        kChaveConviteNoTopo,
         for (final v in kValoresConvite) v.chave,
       ]).timeout(_espera);
 
@@ -294,6 +303,18 @@ class _AdminConviteLinkTabState extends State<AdminConviteLinkTab> {
         return ligado
             ? 'Convite por link ligado.'
             : 'Convite por link desligado.';
+      });
+
+  Future<void> _mudarInterruptorTopo(bool ligado) => _fazer(() async {
+        final gravar = widget.gravarInterruptorTopo ??
+            (bool v) => _sb.rpc('admin_update_setting', params: {
+                  'p_key': kChaveConviteNoTopo,
+                  'p_value': v,
+                }).timeout(_espera);
+        await gravar(ligado);
+        return ligado
+            ? 'Convite no topo da página inicial ligado.'
+            : 'Convite no topo da página inicial desligado: volta a faixa "Chega a horas".';
       });
 
   Future<void> _editar(ValorConvite v) async {
@@ -557,6 +578,11 @@ class _AdminConviteLinkTabState extends State<AdminConviteLinkTab> {
         .toList();
     final ligado = _definicoes[kChaveConviteLink] == true ||
         '${_definicoes[kChaveConviteLink]}' == 'true';
+    // Sem valor lido fica como na app: ligado (recurso do interruptor).
+    final noTopoValor = _definicoes[kChaveConviteNoTopo];
+    final noTopo = noTopoValor == null ||
+        noTopoValor == true ||
+        '$noTopoValor' == 'true';
 
     return RefreshIndicator(
       onRefresh: _carregar,
@@ -586,6 +612,16 @@ class _AdminConviteLinkTabState extends State<AdminConviteLinkTab> {
               title: const Text('Convite por link'),
               subtitle: const Text(
                   'Ligado: o cliente vê o link pessoal, os botões de partilhar e o convite entra sozinho ao criar a conta. Desligado: fica só o código de sempre. Os tetos e as travas contra fraude valem nos dois casos.'),
+            ),
+            SwitchListTile(
+              key: const ValueKey('convite-admin-interruptor-topo'),
+              contentPadding: EdgeInsets.zero,
+              value: noTopo,
+              onChanged: _gravando ? null : _mudarInterruptorTopo,
+              title: const Text(
+                  "Mostrar 'Partilha o teu link e ganha' no topo da página inicial (no lugar da faixa 'Chega a horas')"),
+              subtitle: const Text(
+                  "Ligado: logo depois das categorias, o cliente com conta vê a faixa escura com o botão 'Partilhar o meu link', que abre direto o compartilhamento do celular (WhatsApp, SMS…) com a mensagem e o link pessoal. Desligado: volta a faixa 'Chega a horas ou ganhas 1 €' e o convite fica só na linha pequena mais abaixo. Só muda o que aparece na tela: valores, prêmios e a garantia de pontualidade continuam iguais no servidor. Precisa do 'Convite por link' ligado para aparecer."),
             ),
           ]),
           _cartao([

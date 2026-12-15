@@ -5136,6 +5136,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Enter the new password.',
   'Indica a palavra-passe.':
       'Enter the password.',
+  'Indica e ganha':
+      'Refer and earn',
   'Indica o email da tua conta Bora. Enviamos-te uma ligação para definires uma palavra-passe nova.':
       'Enter the email of your Bora account. We will send you a link to set a new password.',
   'Indica o email.':
@@ -6904,6 +6906,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'The MB WAY payment could not be requested.',
   'Não foi possível pesquisar agora. Verifica a ligação.':
       'Search is not available right now. Check your connection.',
+  'Não foi possível preparar o teu link. Tenta outra vez.':
+      'We couldn\'t prepare your link. Please try again.',
   'Não foi possível pôr os produtos do link no carrinho.':
       'Couldn\'t add the products from the link to the cart.',
   'Não foi possível registar a decisão. Tente outra vez.':
@@ -8274,6 +8278,10 @@ const Map<String, String> kStringsEn = <String, String>{
       'Share your code with friends.',
   'Partilha o teu link com amigos.':
       'Share your link with friends.',
+  'Partilha o teu link e ganha Bora Tokens.':
+      'Share your link and get Bora Tokens.',
+  'Partilha o teu link e ganha {0}.':
+      'Share your link and get {0}.',
   'Partilhar':
       'Share',
   'Partilhar a minha localização com o estafeta enquanto ele chega':
@@ -8284,6 +8292,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Share the link',
   'Partilhar o link do grupo':
       'Share the group link',
+  'Partilhar o meu link':
+      'Share my link',
   'Partilhar o seguimento':
       'Share tracking',
   'Partilhar viagem':
@@ -9110,6 +9120,10 @@ const Map<String, String> kStringsEn = <String, String>{
       'When your friend receives their 1st order (of {0} or more), you both get Bora Tokens.',
   'Quando o teu amigo receber o 1.º pedido (de {0} ou mais), tu ganhas {1} Bora Tokens (≈{2}) e ele ganha {3} (≈{4}).':
       'When your friend receives their 1st order (of {0} or more), you earn {1} Bora Tokens (≈{2}) and your friend earns {3} (≈{4}).',
+  'Quando o teu amigo receber o 1.º pedido (de {1} ou mais), tu ganhas {0} em Bora Tokens e ele ganha {2}.':
+      'When your friend receives their 1st order ({1} or more), you get {0} in Bora Tokens and they get {2}.',
+  'Quando o teu amigo receber o 1.º pedido (de {1} ou mais), tu ganhas {0} em Bora Tokens e ele também.':
+      'When your friend receives their 1st order ({1} or more), you get {0} in Bora Tokens and so do they.',
   'Quando o teu amigo receber o 1.º pedido, os dois recebem Bora Tokens.':
       'When your friend receives their 1st order, you both get Bora Tokens.',
   'Quando pagares com cartão, guardamo-lo aqui para o pagamento seguinte ser só um toque.':

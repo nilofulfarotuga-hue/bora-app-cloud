@@ -1776,6 +1776,8 @@ class OrderStore extends ChangeNotifier {
       _driverLocationService.stopTracking();
       order.pickupWarningIssued = false;
     }
+    // [14/12/2026] Entregou: o seguinte vem da base, nunca da memória só.
+    if (advanced) pedirLeituraAtivos();
     return advanced;
   }
 
@@ -1814,6 +1816,8 @@ class OrderStore extends ChangeNotifier {
       }
       _lastDeliveredAt = DateTime.now();
       notifyListeners();
+      // [14/12/2026] Entregou: o seguinte vem da base, nunca da memória só.
+      pedirLeituraAtivos();
       return const DeliveryPinResult(ok: true);
     }
     return DeliveryPinResult(
@@ -2646,7 +2650,11 @@ class OrderStore extends ChangeNotifier {
     _driverActiveIds.clear();
 
     _religarGeral.cancelar();
+    _versaoPedido.clear();
     debugPrint('[OrderStore] driverId=$driverId');
+    // [14/12/2026 pedido-seguinte] Os streams podem não trazer um pedido
+    // atribuído pelo admin (NULL → estafeta): a base diz quais são os ativos.
+    pedirLeituraAtivos();
 
     // ── 1. Pending-offer stream ────────────────────────────────────────────
     debugPrint(
@@ -2748,7 +2756,7 @@ class OrderStore extends ChangeNotifier {
           (rows) {
             debugPrint(
                 '[OrderStore] orders received=${rows.length} (active stream, driverId=$driverId)');
-            _mergeDriverRows(rows, _driverActiveIds);
+            aoEmitirAtivosDoStream(rows);
           },
           onError: (Object e) {
             debugPrint(
@@ -2774,44 +2782,213 @@ class OrderStore extends ChangeNotifier {
               event: PostgresChangeEvent.update,
               schema: 'public',
               table: 'orders',
-              callback: (payload) {
-                final rec = payload.newRecord;
-                if (rec.isEmpty) return;
-                final assignedId = rec['assigned_driver_id'] as String?;
-                final orderId = rec['id'] as String?;
-                if (orderId == null) return;
-                if (assignedId == driverId) {
-                  debugPrint(
-                      '[OrderStore] active notify: assigned→$driverId order=$orderId');
-                  _mergeDriverRows([rec], _driverActiveIds);
-
-                  // BUG #5 (2026-05-13) — quando pedido chega a estado
-                  // terminal via Realtime (delivered/cancelled/rejected),
-                  // libertar activeAssignments local. Sem isto,
-                  // driver_store.toggleAvailability bloqueia o toggle
-                  // offline porque activeAssignments fica stale.
-                  // finishOrder local já trata o caso síncrono — este
-                  // path cobre updates externos (admin, trigger, outro
-                  // device).
-                  final status = rec['status'] as String?;
-                  const terminal = {'delivered', 'cancelled', 'rejected'};
-                  if (status != null && terminal.contains(status)) {
-                    _driverStore.releaseOrderForDriver(driverId, orderId);
-                    _driverStore.stopTracking(orderId);
-                  }
-                } else if (_driverActiveIds.contains(orderId)) {
-                  debugPrint(
-                      '[OrderStore] active notify: assignment removed order=$orderId');
-                  _driverActiveIds.remove(orderId);
-                  _orders.removeWhere((o) => o.id == orderId);
-                  // BUG #5 (2026-05-13) — assignment_driver_id foi anulado
-                  // server-side; libertar a assignment local também.
-                  _driverStore.releaseOrderForDriver(driverId, orderId);
-                  _driverStore.stopTracking(orderId);
-                  notifyListeners();
-                }
-              },
+              callback: (payload) =>
+                  aoMudarPedidoAtribuido(payload.newRecord, driverId),
             )..subscribe();
+  }
+
+  // ── Pedidos ativos do estafeta (14/12/2026, pedido-seguinte-aparece) ─────
+  //
+  // O caso real: o Danilo tinha 2 pedidos (Isabel, Continente, e o Favor do
+  // Divan, atribuído pelo admin). Entregou o da Isabel e a app voltou ao
+  // "À espera de pedidos": o Favor tinha sumido da memória da app. Causa: o
+  // canal 4 juntava UMA linha com `_mergeDriverRows`, que tira todos os
+  // pedidos do conjunto e deixa só essa — cada UPDATE de um pedido apagava os
+  // outros; e o stream 3 (que não vê a passagem NULL → estafeta) partilhava o
+  // mesmo conjunto. Agora o canal 4 só atualiza/junta aquele pedido e a lista
+  // dos ativos é confirmada na base (uma leitura, no máximo de 500 em 500 ms).
+
+  /// Estados em que o pedido é do estafeta e ainda não acabou.
+  static const List<OrderStatus> _estadosAtivosEstafeta = [
+    OrderStatus.driverAccepted,
+    OrderStatus.pickedUp,
+    OrderStatus.onTheWay,
+  ];
+
+  /// Intervalo mínimo entre leituras automáticas dos ativos à base.
+  @visibleForTesting
+  static Duration intervaloLeituraAtivos = const Duration(milliseconds: 500);
+
+  Timer? _leituraAtivosTimer;
+  Future<List<OrderModel>>? _leituraAtivosEmCurso;
+
+  /// Quando cada pedido foi mexido pelo tempo real (contador, não relógio):
+  /// uma leitura à base que começou ANTES não o apaga.
+  final Map<String, int> _versaoPedido = {};
+  int _contadorVersao = 0;
+
+  /// Canal 4 (`driver_active_notify_<id>`): um UPDATE de um pedido de
+  /// `orders`. Atualiza ou junta SÓ esse pedido — nunca apaga os outros.
+  @visibleForTesting
+  void aoMudarPedidoAtribuido(Map<String, dynamic> rec, String driverId) {
+    if (rec.isEmpty) return;
+    final assignedId = rec['assigned_driver_id'] as String?;
+    final orderId = rec['id'] as String?;
+    if (orderId == null) return;
+    if (assignedId == driverId) {
+      debugPrint(
+          '[OrderStore] active notify: assigned→$driverId order=$orderId');
+      _upsertDriverRow(rec);
+
+      // BUG #5 (2026-05-13) — quando pedido chega a estado
+      // terminal via Realtime (delivered/cancelled/rejected),
+      // libertar activeAssignments local. Sem isto,
+      // driver_store.toggleAvailability bloqueia o toggle
+      // offline porque activeAssignments fica stale.
+      // finishOrder local já trata o caso síncrono — este
+      // path cobre updates externos (admin, trigger, outro
+      // device).
+      final status = rec['status'] as String?;
+      const terminal = {'delivered', 'cancelled', 'rejected'};
+      if (status != null && terminal.contains(status)) {
+        _driverStore.releaseOrderForDriver(driverId, orderId);
+        _driverStore.stopTracking(orderId);
+      }
+      pedirLeituraAtivos();
+    } else if (_driverActiveIds.contains(orderId) ||
+        _orders.any((o) => o.id == orderId && o.assignedDriverId == driverId)) {
+      debugPrint(
+          '[OrderStore] active notify: assignment removed order=$orderId');
+      _driverActiveIds.remove(orderId);
+      _orders.removeWhere((o) => o.id == orderId);
+      // BUG #5 (2026-05-13) — assignment_driver_id foi anulado
+      // server-side; libertar a assignment local também.
+      _driverStore.releaseOrderForDriver(driverId, orderId);
+      _driverStore.stopTracking(orderId);
+      notifyListeners();
+      pedirLeituraAtivos();
+    }
+  }
+
+  /// Stream 3 (`assigned_driver_id = estafeta`): emissão completa do stream.
+  /// Tem o seu próprio conjunto — não apaga o que o canal 4 juntou.
+  @visibleForTesting
+  void aoEmitirAtivosDoStream(List<Map<String, dynamic>> rows) {
+    _mergeDriverRows(rows, _driverActiveIds);
+    for (final r in rows) {
+      final id = r['id']?.toString();
+      if (id != null) _versaoPedido[id] = ++_contadorVersao;
+    }
+    pedirLeituraAtivos();
+  }
+
+  /// Atualiza ou junta UM pedido em [_orders], sem mexer nos outros.
+  void _upsertDriverRow(Map<String, dynamic> rec) {
+    final order = OrderModel.fromSupabase(rec);
+    final idx = _orders.indexWhere((o) => o.id == order.id);
+    if (idx >= 0) {
+      _orders[idx] = order;
+    } else {
+      _orders.add(order);
+    }
+    _versaoPedido[order.id] = ++_contadorVersao;
+    _handleSoundForCurrentDriver();
+    notifyListeners();
+  }
+
+  /// Pede uma leitura dos ativos à base, no máximo uma por
+  /// [intervaloLeituraAtivos] (os pedidos seguidos juntam-se numa só).
+  void pedirLeituraAtivos() {
+    if (_leituraAtivosTimer?.isActive ?? false) return;
+    _leituraAtivosTimer = Timer(intervaloLeituraAtivos, () {
+      unawaited(recarregarAtivosDoEstafeta());
+    });
+  }
+
+  /// Lê JÁ da base os pedidos ativos deste estafeta e põe a memória da app
+  /// igual. Devolve [myOrders] depois da leitura (sem rede: o que já havia).
+  Future<List<OrderModel>> recarregarAtivosDoEstafeta() async {
+    final emCurso = _leituraAtivosEmCurso;
+    if (emCurso != null) {
+      try {
+        await emCurso;
+      } catch (_) {}
+    }
+    final leitura = _lerAtivosDaBase();
+    _leituraAtivosEmCurso = leitura;
+    try {
+      return await leitura;
+    } finally {
+      if (identical(_leituraAtivosEmCurso, leitura)) {
+        _leituraAtivosEmCurso = null;
+      }
+    }
+  }
+
+  static int _ordemEstado(OrderStatus s) {
+    switch (s) {
+      case OrderStatus.driverAccepted:
+        return 1;
+      case OrderStatus.pickedUp:
+        return 2;
+      case OrderStatus.onTheWay:
+        return 3;
+      case OrderStatus.delivered:
+      case OrderStatus.cancelled:
+      case OrderStatus.rejected:
+        return 9;
+      default:
+        return 0;
+    }
+  }
+
+  Future<List<OrderModel>> _lerAtivosDaBase() async {
+    final driverId = _currentDriverId;
+    if (driverId.isEmpty || driverId == 'driver-main') return myOrders;
+    final inicio = _contadorVersao;
+    final antes = myOrders.map((o) => o.id).toSet();
+    List<dynamic> rows;
+    try {
+      rows = await supabase
+          .from('orders')
+          .select()
+          .eq('assigned_driver_id', driverId)
+          .inFilter('status',
+              [for (final s in _estadosAtivosEstafeta) s.name])
+          .timeout(const Duration(seconds: 8));
+    } catch (e) {
+      debugPrint('[OrderStore] leitura dos ativos falhou: $e');
+      return myOrders;
+    }
+    // Mudou de conta a meio: esta resposta já não é deste estafeta.
+    if (driverId != _currentDriverId) return myOrders;
+
+    var mudou = false;
+    final vistos = <String>{};
+    for (final raw in rows) {
+      if (raw is! Map) continue;
+      final order = OrderModel.fromSupabase(Map<String, dynamic>.from(raw));
+      if (order.assignedDriverId != driverId ||
+          !_estadosAtivosEstafeta.contains(order.status)) {
+        continue;
+      }
+      vistos.add(order.id);
+      final idx = _orders.indexWhere((o) => o.id == order.id);
+      if (idx < 0) {
+        _orders.add(order);
+        mudou = true;
+        debugPrint('[OrderStore] ativo que faltava na app: ${order.id}');
+        continue;
+      }
+      // Um pedido não anda para trás: se a app já o tem mais à frente
+      // (ex.: entregue há instantes), esta leitura é velha para ele.
+      final local = _orders[idx];
+      if (_ordemEstado(order.status) < _ordemEstado(local.status)) continue;
+      if (local.status != order.status) mudou = true;
+      _orders[idx] = order;
+    }
+    // Ativos na app que a base já não tem como ativos deste estafeta (e que o
+    // tempo real não mexeu depois de a leitura começar) saem.
+    final antesDoRemove = _orders.length;
+    _orders.removeWhere((o) =>
+        antes.contains(o.id) &&
+        !vistos.contains(o.id) &&
+        (_versaoPedido[o.id] ?? 0) <= inicio &&
+        o.assignedDriverId == driverId &&
+        _estadosAtivosEstafeta.contains(o.status));
+    if (_orders.length != antesDoRemove) mudou = true;
+    if (mudou || rows.isNotEmpty) notifyListeners();
+    return myOrders;
   }
 
   void _scheduleDriverReconnect() {
@@ -2892,6 +3069,8 @@ class OrderStore extends ChangeNotifier {
   @override
   void dispose() {
     _religarGeral.cancelar();
+    _leituraAtivosTimer?.cancel();
+    _leituraAtivosTimer = null;
     _ordersSubscription?.cancel();
     _driverOffersSubscription?.cancel();
     _driverActiveSubscription?.cancel();

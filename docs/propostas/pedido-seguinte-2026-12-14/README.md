@@ -1,5 +1,8 @@
 # Pedido seguinte aparece — remendo B1 do `order_store.dart` (14/12/2026)
 
+> **Aplicado a 15/12/2026** no ramo `ai/2026-12-15-order-store-ativos` (com autorização do Danilo). Testes de unidade 5/5 verdes; 63 ficheiros de testes do estafeta (1083 testes) verdes.
+
+
 Missão `pedido-seguinte-aparece-2026-12-14`. A rede de segurança (B2) já está no ramo
 `ai/2026-12-14-pedido-seguinte`: o mapa e o início perguntam à base antes de mostrarem
 "À espera de pedidos". Falta a correção da raiz (B1), dentro de `lib/stores/order_store.dart`,

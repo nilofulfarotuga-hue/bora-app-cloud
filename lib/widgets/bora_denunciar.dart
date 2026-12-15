@@ -163,8 +163,10 @@ Future<void> mostrarFolhaDenuncia(
                       : await BloqueioService.bloquear(refDoOutro,
                           etiqueta: sobreQuem);
                   if (folha.mounted) Navigator.of(folha).pop();
-                  onMudou?.call();
+                  // 15/12/2026: o servidor pode demorar e a pessoa já ter saído do
+                  // chat; redesenhar um ecrã fechado rebentava (autoteste Android).
                   if (!context.mounted) return;
+                  onMudou?.call();
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
                       content: Text(
@@ -217,6 +219,7 @@ class BarraBloqueado extends StatelessWidget {
           TextButton(
             onPressed: () async {
               await BloqueioService.desbloquear(refDoOutro);
+              if (!context.mounted) return;
               onMudou?.call();
             },
             child: Text('Desbloquear'.tr),

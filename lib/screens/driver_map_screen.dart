@@ -2866,13 +2866,14 @@ class _BottomPanelState extends State<_BottomPanel> {
                         // BUG-UI (2026-05-20) — label curto + ellipsis evita
                         // overflow em ecrãs pequenos (esp. multi-stop com
                         // Row partilhada com botão "Ligar").
-                        label: const Flexible(
-                          child: Text(
-                            'Chat',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            softWrap: false,
-                          ),
+                        // 16/12/2026: sem Flexible aqui — o OutlinedButton.icon
+                        // já põe o label dentro de um Flexible; dois seguidos
+                        // dão "Competing ParentDataWidgets" no teste do iPhone.
+                        label: const Text(
+                          'Chat',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          softWrap: false,
                         ),
                       ),
                     ),

@@ -13,8 +13,8 @@
 --          (ovos, farmácias, festas — preço fixo, igual à app); supermercados não-parceiros
 --          continuam fora do link (o valor final só se sabe com o talão: vão a dinheiro ou pela app);
 --        - mensagens SMS de pedidos do canal whatsapp nascem 'apagada' (o aviso vai pelo WhatsApp).
---   5. orders.platform = 'whatsapp' para os pedidos nascidos na conversa (o gatilho que já existe
---      passa a respeitar a marca da transação 'bora.canal' e os links pagos do canal whatsapp).
+--   5. Etiqueta "WhatsApp" de cada pedido pela tabela que já existe (order_origem, 29/10): o filtro
+--      "Origem" da lista de pedidos do painel e o cartão do parceiro passam a mostrá-los.
 --   6. vendas_wa_criar_pedido: pedido a DINHEIRO pelo MESMO create_order da app, em nome da conta
 --      (como a cotação oficial do B38 faz), com agendamento pelo mesmo app.agendar_para.
 --   7. vendas_wa_lojas: as lojas que a app mostra a todos (aprovadas, ativas, sem "em breve",
@@ -293,33 +293,20 @@ create or replace trigger trg_pedido_telefone_msg_canal
   before insert on public.pedido_telefone_mensagens
   for each row execute function public._pedido_telefone_msg_canal();
 
--- ════════════════════════════════════════════════════════════════════════════
--- 5. orders.platform = 'whatsapp' para os pedidos da conversa
--- ════════════════════════════════════════════════════════════════════════════
-create or replace function public._orders_marca_plataforma()
-returns trigger
-language plpgsql
+-- Etiqueta de origem (public.order_origem, 29/10/2026): lida pelo filtro "Origem" da lista de pedidos do
+-- painel e pela etiqueta "WhatsApp" + telefone no cartão do parceiro.
+create or replace function public._vendas_wa_marcar_origem(p_order_id text, p_telefone text)
+returns void
+language sql
 security definer
 set search_path to 'public'
 as $$
-begin
-  -- 16/12 (vendas-whatsapp): pedido feito na conversa do WhatsApp.
-  if coalesce(current_setting('bora.canal', true), '') = 'whatsapp' then
-    new.platform := 'whatsapp';
-    return new;
-  end if;
-  if new.platform is null and new.payment_intent_id is not null
-     and exists (select 1 from public.pedidos_telefone p
-                  where p.payment_intent_id = new.payment_intent_id and p.canal = 'whatsapp') then
-    new.platform := 'whatsapp';
-    return new;
-  end if;
-  if new.platform is null and new.user_id is not null then
-    select u.platform into new.platform from public.users u where u.id = new.user_id;
-  end if;
-  return new;
-end;
+  insert into public.order_origem (order_id, origem, client_phone, tenant_slug)
+  select p_order_id, 'whatsapp', p_telefone, 'bora'
+   where p_order_id is not null
+     and not exists (select 1 from public.order_origem o where o.order_id = p_order_id);
 $$;
+revoke all on function public._vendas_wa_marcar_origem(text, text) from public, anon, authenticated;
 
 -- ════════════════════════════════════════════════════════════════════════════
 -- 6. Pedido a DINHEIRO pela conversa: o mesmo create_order da app, em nome da conta.
@@ -349,15 +336,17 @@ begin
     end if;
     perform set_config('app.agendar_para', p_agendar_para::text, true);
   end if;
-  perform set_config('bora.canal', 'whatsapp', true);
   -- Fala pela conta do cliente só durante esta chamada (igual à _b38_cotacao_oficial).
   perform set_config('request.jwt.claims', jsonb_build_object('sub', p_user, 'role', 'authenticated')::text, true);
   perform set_config('request.jwt.claim.sub', p_user::text, true);
   v_res := public.create_order(p_entrada - 'user_id');
   perform set_config('request.jwt.claims', coalesce(v_claims, ''), true);
   perform set_config('request.jwt.claim.sub', coalesce(v_sub, ''), true);
-  perform set_config('bora.canal', '', true);
   perform set_config('app.agendar_para', '', true);
+  -- Etiqueta "WhatsApp" no painel (filtro Origem) e no cartão do parceiro: a mesma order_origem de sempre.
+  if coalesce(v_res->>'order_id', '') <> '' then
+    perform public._vendas_wa_marcar_origem(v_res->>'order_id', p_entrada->>'client_phone');
+  end if;
   return coalesce(v_res, '{}'::jsonb) || jsonb_build_object('ok', coalesce(v_res->>'order_id', '') <> '');
 end;
 $$;
@@ -462,6 +451,7 @@ begin
       update public.vendas_whatsapp_pedidos
          set order_id = r.order_id, estado = 'pago', ultimo_aviso = 'criado', atualizado_em = now()
        where id = r.id;
+      perform public._vendas_wa_marcar_origem(r.order_id, '+' || r.numero);
       perform public._vendas_wa_avisar(r.numero, 'Pagamento recebido ✅ O teu pedido já está feito. Vou avisando por aqui.', 'pago', r.teste);
       v_n := v_n + 1;
     elsif r.pt_estado in ('expirado', 'cancelado') then
@@ -532,7 +522,7 @@ begin
     update public.vendas_whatsapp_conversas
        set lembrete_em = now(), atualizado_em = now()
      where numero = r.numero;
-    perform public._vendas_wa_avisar(r.numero, 'Guardei o teu carrinho, queres continuar?' || E'\n' || '1 Sim  2 Não', 'lembrete', r.teste);
+    perform public._vendas_wa_avisar(r.numero, 'Guardei o teu carrinho, queres continuar?' || E'\n' || '1 Sim · 2 Não', 'lembrete', r.teste);
     v_n := v_n + 1;
   end loop;
 
@@ -588,7 +578,6 @@ grant execute on function public.admin_vendas_whatsapp_resumo(integer) to authen
 --   select cron.unschedule('vendas-whatsapp-ronda');
 --   update platform_settings set value = 'false' where key = 'vendas_whatsapp_ligado';
 --   pedido_telefone_montar: voltar a criar a de 20261207144225 (secção 2);
---   _orders_marca_plataforma: voltar ao corpo de 3 linhas (só users.platform);
 --   tirar o gatilho trg_pedido_telefone_msg_canal de pedido_telefone_mensagens;
 --   As tabelas vendas_whatsapp_* e as colunas novas podem ficar (não mudam nada sozinhas).
 -- ════════════════════════════════════════════════════════════════════════════

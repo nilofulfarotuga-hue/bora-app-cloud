@@ -10,6 +10,7 @@ import 'package:provider/provider.dart';
 
 import '../../config/app_colors.dart';
 import '../../config/app_spacing.dart';
+import '../../config/bora_tema.dart';
 import '../../l10n/bora_lang.dart';
 import '../../l10n/tr.dart';
 import '../../models/inicio_vivo.dart';
@@ -154,6 +155,9 @@ class CartaoAtalhosInicio extends StatelessWidget {
     if (cartao.atalhos.isEmpty) return const SizedBox.shrink();
     // A altura dos botões cresce com o tamanho de letra do telemóvel.
     final altura = MediaQuery.textScalerOf(context).scale(20) + 16;
+    // 16/12/2026 (titulos-escuro): título e linha estão direto sobre o fundo
+    // da página; na cara nova seguem a cor de texto do tema (lê-se em escuro).
+    final tema = context.tema;
     return Padding(
       padding: const EdgeInsets.only(bottom: Spacing.md),
       child: Column(
@@ -168,10 +172,10 @@ class CartaoAtalhosInicio extends StatelessWidget {
                   cartao.titulo,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w800,
-                    color: AppColors.textPrimary,
+                    color: tema.ehCaraNova ? tema.texto : AppColors.textPrimary,
                   ),
                 ),
               ),
@@ -182,7 +186,11 @@ class CartaoAtalhosInicio extends StatelessWidget {
             cartao.subtitulo,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+            style: TextStyle(
+                fontSize: 12,
+                color: tema.ehCaraNova
+                    ? tema.textoSecundario
+                    : AppColors.textSecondary),
           ),
           const SizedBox(height: Spacing.sm),
           SizedBox(
@@ -320,10 +328,13 @@ class ParaTiInicio extends StatelessWidget {
         children: [
           Text(
             'Para ti'.tr,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w800,
-              color: AppColors.textPrimary,
+              // 16/12/2026 (titulos-escuro): direto sobre o fundo da página.
+              color: context.tema.ehCaraNova
+                  ? context.tema.texto
+                  : AppColors.textPrimary,
             ),
           ),
           const SizedBox(height: Spacing.xs),

@@ -35,6 +35,7 @@ import 'package:bora_app/services/promessa_entrega_service.dart';
 import 'package:bora_app/stores/cart_store.dart';
 import 'package:bora_app/widgets/bora/bora.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
@@ -315,6 +316,90 @@ void main() {
             File('$kPastaFotos/cara_nova_en_01_inicio_convite_$visual.png'));
       });
     });
+
+    // 16/12/2026 (titulos-escuro): os títulos das faixas do Início (Pede outra
+    // vez, Os mais pedidos, Novidades, cozinhas, Todas as lojas) estão direto
+    // sobre o fundo da página. Em escuro eram letra escura em fundo escuro.
+    // Agora cada título e o "Ver tudo" têm contraste de pelo menos 4,5 contra o
+    // fundo do ecrã, em claro e em escuro, em PT e em EN.
+    for (final lingua in [AppLang.pt, AppLang.en]) {
+      final en = lingua == AppLang.en;
+      testWidgets(
+          'Início ${en ? 'em EN ' : ''}($visual): títulos das faixas lêem-se '
+          '(contraste ≥ 4,5)', (tester) async {
+        BoraLang.notifier.value = lingua;
+        final novidades = en ? 'New on Bora' : 'Novidades';
+        final verTudo = en ? 'See all' : 'Ver tudo';
+        final titulos = en
+            ? const [
+                'Order again',
+                'Most ordered in Guarda',
+                'Popular in Guarda',
+                'New on Bora',
+                'All stores',
+                'For you',
+              ]
+            : const [
+                'Pede outra vez',
+                'Os mais pedidos da Guarda',
+                'Populares na Guarda',
+                'Novidades',
+                'Todas as lojas',
+                'Para ti',
+              ];
+        await foto(tester, _inicio, visual,
+            prefixo: en ? 'cara_nova_en_' : 'cara_nova_',
+            confere: (tester) async {
+          await tester.scrollUntilVisible(find.text(novidades), 200,
+              scrollable: find.byType(Scrollable).first);
+          await Scrollable.ensureVisible(tester.element(find.text(novidades)),
+              alignment: 0.3);
+          for (var i = 0; i < 6; i++) {
+            await tester.pump(const Duration(milliseconds: 100));
+          }
+          final tema = BoraTema.of(tester.element(find.text(novidades)));
+          expect(tema.ehCaraNova, isTrue,
+              reason: 'o Início fotografado é o da cara nova');
+          expect(tema.escuro, visual == 'escuro');
+          final vistos = <String>[];
+          for (final t in [...titulos, verTudo]) {
+            for (final e in find.text(t).evaluate()) {
+              final p = tester.renderObject<RenderParagraph>(
+                  find.descendant(
+                      of: find.byWidget(e.widget),
+                      matching: find.byType(RichText)));
+              final cor = p.text.style?.color;
+              expect(cor, isNotNull, reason: '"$t" sem cor');
+              final r = razaoDeContraste(cor!, tema.fundo);
+              expect(r, greaterThanOrEqualTo(4.5),
+                  reason: '"$t" ($visual) = ${r.toStringAsFixed(2)}:1 contra '
+                      'o fundo da página');
+              vistos.add('$t ${r.toStringAsFixed(1)}');
+            }
+          }
+          // O "Ver tudo" (só nas faixas das cozinhas, que estes dados não
+          // têm) é um TextButton: a cor dele é a dos TextButton do tema.
+          final corVerTudo = Theme.of(tester.element(find.text(novidades)))
+              .textButtonTheme
+              .style
+              ?.foregroundColor
+              ?.resolve(<WidgetState>{});
+          expect(corVerTudo, isNotNull);
+          expect(razaoDeContraste(corVerTudo!, tema.fundo),
+              greaterThanOrEqualTo(4.5),
+              reason: '"$verTudo" ($visual) tem de se ler sobre o fundo');
+          expect(vistos.where((v) => v.startsWith('$novidades ')),
+              isNotEmpty,
+              reason: 'o título "$novidades" tem de estar no ecrã');
+          // ignore: avoid_print
+          print('titulos-escuro ($visual, ${en ? 'en' : 'pt'}): $vistos');
+          await gravaFotoAtualB01(
+              tester,
+              File('$kPastaFotos/cara_nova_${en ? 'en_' : ''}'
+                  '01_inicio_titulos_$visual.png'));
+        });
+      });
+    }
 
     testWidgets('Loja ($visual): só "Ver carrinho" é laranja; "+" abre a ficha',
         (tester) async {

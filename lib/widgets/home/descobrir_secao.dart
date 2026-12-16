@@ -15,6 +15,7 @@ import 'package:provider/provider.dart';
 
 import '../../config/app_colors.dart';
 import '../../config/app_spacing.dart';
+import '../../config/bora_tema.dart';
 import '../../l10n/tr.dart';
 import '../../models/descobrir.dart';
 import '../../models/restaurant_model.dart';
@@ -145,10 +146,13 @@ class _DescobrirSecaoState extends State<DescobrirSecao> {
             const SizedBox(height: Spacing.md),
             Text(
               'Listas prontas de mercado'.tr,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w700,
-                color: AppColors.textSecondary,
+                // 16/12/2026 (titulos-escuro): direto sobre o fundo da página.
+                color: context.tema.ehCaraNova
+                    ? context.tema.textoSecundario
+                    : AppColors.textSecondary,
               ),
             ),
             const SizedBox(height: Spacing.sm),

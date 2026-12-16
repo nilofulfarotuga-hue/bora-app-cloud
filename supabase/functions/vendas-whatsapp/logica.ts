@@ -111,6 +111,15 @@ export function eVontadeDeComprar(texto: string): boolean {
     && !/\b(trabalhar|estafeta|parceir|emprego|vaga|inscrever|registar a (minha )?loja)\b/.test(t);
 }
 
+/** "quero ir ao mercado", "farmácia", "comida": pede só a categoria (não um produto). */
+export function soPedeCategoria(texto: string): boolean {
+  const itens = itensDaLista(texto);
+  if (itens.length === 0) return categoriaPorPalavras(texto) !== null;
+  if (itens.length > 1) return false;
+  const so = semAcentos(quantidadeETexto(itens[0]).texto.toLowerCase());
+  return /^(ir |ir ao |ao |a |uma |um |o )?(mercado|supermercado|comida|farmacia|lojas?|servicos?|limpeza|recados?|fazer compras|compras|algo|alguma coisa)$/.test(so);
+}
+
 /** Itens de uma lista: "pão, leite e 6 ovos" / uma linha por item. */
 export function itensDaLista(texto: string): string[] {
   let t = limparEntrada(texto)

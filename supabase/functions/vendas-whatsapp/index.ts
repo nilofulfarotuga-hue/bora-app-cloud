@@ -511,8 +511,10 @@ async function tratarItem(ctx: Ctx, item: Obj, prefixo: string | null): Promise<
       `Não encontrei isso${onde}. Diz-me outro nome, ou pede por Favores na app (o estafeta compra onde houver).`]));
     return;
   }
-  const primeiro = achados[0];
-  const embalagem = L.numeroEEmbalagem(item.numeroNoTexto, primeiro.name);
+  // "60 ovos": se UM dos resultados tem o 60 na embalagem, é esse (a pesquisa nem sempre o põe em 1.º).
+  const daEmbalagem = achados.filter((a) => L.numeroEEmbalagem(item.numeroNoTexto, a.name));
+  const primeiro = daEmbalagem.length >= 1 ? daEmbalagem[0] : achados[0];
+  const embalagem = daEmbalagem.length >= 1;
   const nomeBate = L.semAcentos(primeiro.name.toLowerCase()).includes(L.semAcentos(String(item.texto).toLowerCase()));
   const claro = embalagem
     || (primeiro.confidence === 'alta' && (achados.length === 1 || nomeBate && Number(primeiro.score) - Number(achados[1].score) >= 0.03));
@@ -877,10 +879,8 @@ async function guiao(ctx: Ctx, papel: string | null): Promise<boolean> {
       if (L.eSaudacao(texto)) { await abertura(ctx, conv.cadastro?.conta ? conv.cadastro.nome : null); return true; }
       if (!L.eVontadeDeComprar(texto)) return false;
       recomecar(conv);
-      const itens = L.itensDaLista(texto);
-      const so = itens.length === 1 ? L.quantidadeETexto(itens[0]).texto : '';
       const cat = L.categoriaPorPalavras(texto);
-      if (!itens.length || (cat && so.split(/\s+/).length <= 2 && /^(ir ao |ao |a |uma |um |o |a )?(mercado|supermercado|comida|farm[aá]cia|lojas?|servi[cç]os?|limpeza|recados?|fazer compras|compras)$/i.test(so))) {
+      if (L.soPedeCategoria(texto)) {
         if (cat) { await mostrarLojas(ctx, cat); return true; }
         await abertura(ctx, conv.cadastro?.conta ? conv.cadastro.nome : null);
         return true;
@@ -892,7 +892,9 @@ async function guiao(ctx: Ctx, papel: string | null): Promise<boolean> {
     case 'categoria': {
       const lista: L.Opcao[] = conv.opcoes?.lista ?? L.CATEGORIAS;
       const op = L.escolherOpcao(texto, lista);
-      const valor = op?.valor ?? L.categoriaPorPalavras(texto);
+      // "quero 60 ovos" com o menu à frente: são produtos, não a categoria (vai direto ao produto).
+      const soCategoria = !L.eVontadeDeComprar(texto) || L.soPedeCategoria(texto);
+      const valor = op?.valor ?? (soCategoria ? L.categoriaPorPalavras(texto) : null);
       if (valor === 'repetir' && conv.opcoes?.ultimo) {
         const ult = conv.opcoes.ultimo;
         conv.loja_id = ult.loja_id;

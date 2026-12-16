@@ -37,6 +37,13 @@ Deno.test('lista de compras: vírgulas, "e", linhas e bullets', () => {
   assertEquals(L.itensDaLista('quero 60 ovos'), ['60 ovos']);
 });
 
+Deno.test('pede só a categoria vs. produtos', () => {
+  assert(L.soPedeCategoria('quero ir ao mercado'));
+  assert(L.soPedeCategoria('farmácia'));
+  assert(!L.soPedeCategoria('quero 60 ovos'));
+  assert(!L.soPedeCategoria('preciso de pão e leite'));
+});
+
 Deno.test('quantidade e embalagem', () => {
   assertEquals(L.quantidadeETexto('6 ovos'), { qtd: 6, numeroNoTexto: 6, texto: 'ovos' });
   assertEquals(L.quantidadeETexto('dois pães'), { qtd: 2, numeroNoTexto: 2, texto: 'pães' });

@@ -376,6 +376,7 @@ Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
       'driverEarnings': driverEarnings,
       'dropoffAddress': dropoffAddress,
       'lojaLinha': lojaLinha,
+      'paymentMethod': data['paymentMethod']?.toString() ?? '',
       'offerExpiresAt': data['offerExpiresAt']?.toString() ?? '',
       'ts': DateTime.now().millisecondsSinceEpoch,
     }));
@@ -473,7 +474,6 @@ Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
       styleInformation: BigTextStyleInformation(
         textosNotificacaoOferta(
           vendorName: vendorName,
-          total: total,
           distanceKm: distanceKm,
           driverEarnings: driverEarnings,
           lojaLinha: lojaLinha,
@@ -497,7 +497,6 @@ Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
       '🛵 Novo pedido — €$driverEarnings',
       textosNotificacaoOferta(
         vendorName: vendorName,
-        total: total,
         distanceKm: distanceKm,
         driverEarnings: driverEarnings,
         lojaLinha: lojaLinha,
@@ -553,6 +552,7 @@ Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
         'distanceKm': distanceKm,
         'driverEarnings': driverEarnings,
         'dropoffAddress': dropoffAddress,
+        'paymentMethod': data['paymentMethod']?.toString() ?? '',
         // [07/10] prazo da oferta: o gate distingue oferta nova do mesmo pedido.
         if ((data['offerExpiresAt']?.toString() ?? '').isNotEmpty)
           'expiresAt': data['offerExpiresAt'].toString(),
@@ -1456,9 +1456,11 @@ Future<void> cancelPartnerOrderNotification(String orderId) async {
 /// "Fazes a compra") vem PRONTA do servidor (notify-driver, campo `lojaLinha`)
 /// — a app não a calcula. Sem ela (servidor antigo, pedido sem loja) fica o
 /// texto de sempre. Pura, para o teste.
+///
+/// 15/12/2026 (estafeta-sem-total, decisão do Danilo): o total do cliente
+/// saiu do texto — o estafeta vê o que GANHA, a loja e a distância.
 ({String grande, String corpo}) textosNotificacaoOferta({
   required String vendorName,
-  required String total,
   required String distanceKm,
   required String driverEarnings,
   String lojaLinha = '',
@@ -1466,8 +1468,8 @@ Future<void> cancelPartnerOrderNotification(String orderId) async {
   if (lojaLinha.trim().isEmpty) {
     return (
       grande:
-          '$vendorName\n💰 €$total  •  📍 ${distanceKm}km\n✅ Ganho: €$driverEarnings',
-      corpo: '$vendorName • €$total • ${distanceKm}km',
+          '$vendorName\n📍 ${distanceKm}km\n✅ Ganho: €$driverEarnings',
+      corpo: '$vendorName • Ganhas €$driverEarnings • ${distanceKm}km',
     );
   }
   return (
@@ -1481,7 +1483,6 @@ Future<void> cancelPartnerOrderNotification(String orderId) async {
 Future<void> postWakeActivityNotification({
   required String orderId,
   required String vendorName,
-  required String total,
   required String distanceKm,
   required String driverEarnings,
   String lojaLinha = '',
@@ -1532,7 +1533,6 @@ Future<void> postWakeActivityNotification({
       '🛵 Novo pedido — €$driverEarnings',
       textosNotificacaoOferta(
         vendorName: vendorName,
-        total: total,
         distanceKm: distanceKm,
         driverEarnings: driverEarnings,
         lojaLinha: lojaLinha,
@@ -3401,6 +3401,7 @@ class NotificationService {
       driverEarnings: data['driverEarnings']?.toString() ?? '0.00',
       dropoffAddress: data['dropoffAddress']?.toString() ?? '',
       offerExpiresAt: data['expiresAt']?.toString(),
+      paymentMethod: data['paymentMethod']?.toString() ?? '',
     );
   }
 
@@ -3540,6 +3541,7 @@ class NotificationService {
           driverEarnings: data['driverEarnings']?.toString() ?? '0.00',
           dropoffAddress: data['dropoffAddress']?.toString() ?? '',
           offerExpiresAt: data['offerExpiresAt']?.toString(),
+          paymentMethod: data['paymentMethod']?.toString() ?? '',
         );
       } catch (e) {
         debugPrint('[BORA-OFFER] rehydrate error: $e');
@@ -3616,9 +3618,11 @@ class NotificationService {
   Future<void> showDriverOfferOverlay({
     required String orderId,
     String vendorName = 'Novo pedido',
-    String total = '0.00',
     String distanceKm = '0',
     String driverEarnings = '0.00',
+    // 15/12/2026 (estafeta-sem-total): o total do cliente já não vai para a
+    // sobreposição; vai só o meio de pagamento (etiqueta "Dinheiro").
+    String paymentMethod = '',
   }) async {
     if (kIsWeb) return;
     // Dedup cross-path (FCM ↔ realtime ↔ FGS polling) — janela 10s.
@@ -3634,7 +3638,8 @@ class NotificationService {
     _lastShownOfferAt = now;
     final payload = <String, dynamic>{
       'orderId': orderId, 'vendorName': vendorName,
-      'total': total, 'distanceKm': distanceKm, 'driverEarnings': driverEarnings,
+      'distanceKm': distanceKm, 'driverEarnings': driverEarnings,
+      'paymentMethod': paymentMethod,
     };
     try {
       final granted = await fow.FlutterOverlayWindow.isPermissionGranted();
@@ -3852,15 +3857,16 @@ class NotificationService {
     });
   }
 
+  // 15/12/2026 (estafeta-sem-total): o aviso aos estafetas já não leva o
+  // total do cliente (hoje ninguém chama esta função; fica certa se voltar).
   Future<void> notifyDriversNewOrder({
     required String orderId,
     required String vendorName,
-    required double total,
   }) async {
     await _post('notify-drivers', {
       'orderId': orderId,
       'title': 'Novo pedido disponível',
-      'body': '$vendorName • €${total.toStringAsFixed(2)}',
+      'body': vendorName,
     });
   }
 

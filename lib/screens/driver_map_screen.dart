@@ -81,6 +81,7 @@ import '../widgets/bora_foto_ecra_inteiro.dart';
 import '../widgets/favor_passos_card.dart';
 import '../widgets/payments/conta_curta_dinheiro_texto.dart';
 import '../utils/conta_curta_dinheiro.dart' show avisoCodigoPagoOnline;
+import '../utils/estafeta_ve_total.dart';
 import '../widgets/substituicao_seletor.dart';
 import '../widgets/presente_pedido.dart';
 import '../utils/premio_checkin_linha.dart';
@@ -2566,17 +2567,18 @@ class _BottomPanelState extends State<_BottomPanel> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceAround,
                   children: [
-                    _InfoItem(
-                      icon: Icons.receipt_long_outlined,
-                      label: 'Pedido',
-                      // FAVOR-ESTAFETA (27/09): depois do talão o valor do pedido é o
-                      // total (compra + taxa), não só a taxa (price).
-                      // 28/10/2026 (C3): "Pedido" é o TOTAL do pedido; o que
-                      // se cobra em dinheiro vai à parte, em "Receber" (com
-                      // saldo/tokens o cash_total_due é menor que o total).
-                      value:
-                          eur(focusOrder.finalTotal ?? focusOrder.total),
-                    ),
+                    // 15/12/2026 (estafeta-sem-total, decisão do Danilo): o
+                    // estafeta não vê quanto o cliente pagou (padrão Uber
+                    // Eats/Glovo). Ficam Receber (só dinheiro), Ganhos,
+                    // Distância e Tokens. Volta só com o interruptor
+                    // `estafeta_ve_total_cliente` do painel.
+                    if (estafetaVeTotalCliente())
+                      _InfoItem(
+                        icon: Icons.receipt_long_outlined,
+                        label: 'Pedido',
+                        value:
+                            eur(focusOrder.finalTotal ?? focusOrder.total),
+                      ),
                     // Favor: só no passo da entrega e sem o dinheiro de casa
                     // (as mesmas regras da faixa laranja, abaixo).
                     if (focusOrder.paymentMethod == PaymentMethod.cash &&
@@ -2864,9 +2866,9 @@ class _BottomPanelState extends State<_BottomPanel> {
                         // BUG-UI (2026-05-20) — label curto + ellipsis evita
                         // overflow em ecrãs pequenos (esp. multi-stop com
                         // Row partilhada com botão "Ligar").
-                        // 16/12/2026: o OutlinedButton.icon já põe o label num
-                        // Flexible; um 2.º Flexible rebentava (Competing
-                        // ParentDataWidgets) na varredura do iPhone.
+                        // 16/12/2026: sem Flexible aqui — o OutlinedButton.icon
+                        // já põe o label dentro de um Flexible; dois seguidos
+                        // dão "Competing ParentDataWidgets" no teste do iPhone.
                         label: const Text(
                           'Chat',
                           maxLines: 1,
@@ -3525,7 +3527,12 @@ class _FinalizedBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final finalTotal = order.finalTotal ?? 0;
+    // 15/12/2026 (estafeta-sem-total): o valor é o que o ESTAFETA pagou na
+    // loja (talão, final_purchase_value), nunca o total do cliente
+    // (final_total = compra + taxas). Com o interruptor ligado, o de antes.
+    final valor = estafetaVeTotalCliente()
+        ? order.finalTotal
+        : order.finalPurchaseValue;
     final isCash = order.paymentMethod == PaymentMethod.cash;
 
     if (isCash) {
@@ -3549,7 +3556,10 @@ class _FinalizedBanner extends StatelessWidget {
               color: Colors.green.shade700, size: 18),
           const SizedBox(width: 8),
           Text(
-            'Compra finalizada: ${eur(finalTotal)}',
+            valor == null
+                ? 'Compra finalizada'.tr
+                : 'Compra finalizada: {0}'.trArgs([eur(valor)]),
+            key: const Key('estafeta_compra_finalizada'),
             style: TextStyle(
               color: Colors.green.shade700,
               fontWeight: FontWeight.w600,
@@ -5374,33 +5384,43 @@ class _ShoppingListSheetContentState extends State<_ShoppingListSheetContent> {
                 // Estafeta cobra ao cliente TOTAL = produtos + sacos +
                 // adicionados + taxa serviço + entrega.
                 // F2: a linha "Sacos" vive AQUI (conta do cliente), não na caixa.
-                // 23/11/2026: "Embalagem" quando o valor é a da loja (servidor).
-                SacoOuEmbalagem(
-                  restaurantId: order.restaurantId,
-                  bagFee: _bagFee,
-                  builder: (context, embalagem) => _SummaryRow(
-                      label: embalagem ? 'Embalagem' : 'Sacos',
-                      value: _bagFee),
-                ),
-                if (ajustePesoCliente != 0)
+                // 15/12/2026 (estafeta-sem-total): a conta do cliente (sacos,
+                // taxa de serviço, entrega, o que pagou com saldo/tokens) já
+                // não aparece ao estafeta — fica só o que ele RECEBE à porta.
+                // Volta com o interruptor `estafeta_ve_total_cliente`.
+                if (estafetaVeTotalCliente()) ...[
+                  // 23/11/2026: "Embalagem" quando o valor é a da loja (servidor).
+                  SacoOuEmbalagem(
+                    restaurantId: order.restaurantId,
+                    bagFee: _bagFee,
+                    builder: (context, embalagem) => _SummaryRow(
+                        label: embalagem ? 'Embalagem' : 'Sacos',
+                        value: _bagFee),
+                  ),
+                  if (ajustePesoCliente != 0)
+                    _SummaryRow(
+                        label: 'Ajuste de peso', value: ajustePesoCliente),
+                  // Depósito Volta (09/11/2026): linha à parte, valor do servidor.
+                  if (order.depositoVoltaTotal > 0)
+                    _SummaryRow(
+                        label: 'Depósito Volta',
+                        value: order.depositoVoltaTotal),
                   _SummaryRow(
-                      label: 'Ajuste de peso', value: ajustePesoCliente),
-                // Depósito Volta (09/11/2026): linha à parte, valor do servidor.
-                if (order.depositoVoltaTotal > 0)
-                  _SummaryRow(
-                      label: 'Depósito Volta',
-                      value: order.depositoVoltaTotal),
-                _SummaryRow(
-                    label: 'Taxa de serviço', value: order.serviceFee),
-                _SummaryRow(label: 'Entrega', value: order.deliveryFee),
-                // 28/10/2026 (C3): o que o cliente já pagou com saldo/tokens/
-                // crédito de menu sai do que ele paga à porta (antes esta
-                // previsão mostrava o total bruto).
-                if (order.jaPagoSemDinheiro > 0)
-                  _SummaryRow(
-                      label: 'Já pago com saldo/tokens',
-                      value: order.jaPagoSemDinheiro,
-                      color: Colors.green.shade700),
+                      label: 'Taxa de serviço', value: order.serviceFee),
+                  _SummaryRow(label: 'Entrega', value: order.deliveryFee),
+                  // 28/10/2026 (C3): o que o cliente já pagou com saldo/tokens/
+                  // crédito de menu sai do que ele paga à porta (antes esta
+                  // previsão mostrava o total bruto).
+                  if (order.jaPagoSemDinheiro > 0)
+                    _SummaryRow(
+                        label: 'Já pago com saldo/tokens',
+                        value: order.jaPagoSemDinheiro,
+                        color: Colors.green.shade700),
+                ] else if (order.jaPagoSemDinheiro > 0)
+                  Text(
+                    'Parte já paga na app'.tr,
+                    style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
+                  ),
                 const Divider(height: 12),
                 Builder(builder: (_) {
                   // B4: o cliente paga preços COM markup — usar o total do

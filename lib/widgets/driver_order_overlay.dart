@@ -75,7 +75,7 @@ class _DriverOrderOverlay extends StatefulWidget {
 class _DriverOrderOverlayState extends State<_DriverOrderOverlay> {
   String? _orderId;
   String _vendorName = 'Novo pedido'.tr;
-  double _total = 0;
+  bool _emDinheiro = false;
   String _distanceKm = '0';
   double _driverEarnings = 0;
 
@@ -121,7 +121,9 @@ class _DriverOrderOverlayState extends State<_DriverOrderOverlay> {
         _vendorName = (data['vendorName']?.toString() ?? _vendorName).isEmpty
             ? _vendorName
             : data['vendorName'].toString();
-        _total = double.tryParse(data['total']?.toString() ?? '') ?? _total;
+        // 15/12/2026 (estafeta-sem-total): só o MEIO de pagamento, nunca o
+        // total do cliente (o 'total' que ainda viaje no payload é ignorado).
+        _emDinheiro = data['paymentMethod']?.toString() == 'cash';
         _distanceKm = data['distanceKm']?.toString() ?? _distanceKm;
         _driverEarnings =
             double.tryParse(data['driverEarnings']?.toString() ?? '') ??
@@ -242,24 +244,33 @@ class _DriverOrderOverlayState extends State<_DriverOrderOverlay> {
                       overflow: TextOverflow.ellipsis,
                     ),
                     const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        _Chip(
-                          icon: Icons.euro_rounded,
-                          label: eur(_total),
+                    // 15/12/2026 (estafeta-sem-total, decisão do Danilo): o
+                    // total do cliente saiu da oferta. O grande é o que ele
+                    // GANHA; em dinheiro só a etiqueta "Dinheiro" (sem valor),
+                    // para saber que precisa de troco.
+                    if (_driverEarnings > 0)
+                      Text(
+                        'Ganhas {0}'.trArgs([eur(_driverEarnings)]),
+                        key: const Key('overlay_oferta_ganho'),
+                        style: const TextStyle(
+                          fontSize: 26,
+                          fontWeight: FontWeight.w900,
                           color: _kBoraGreen,
                         ),
-                        const SizedBox(width: 8),
+                      ),
+                    const SizedBox(height: 6),
+                    Row(
+                      children: [
                         _Chip(
                           icon: Icons.directions_bike_rounded,
                           label: '${_distanceKm}km',
                           color: _kBoraOrange,
                         ),
-                        if (_driverEarnings > 0) ...[
+                        if (_emDinheiro) ...[
                           const SizedBox(width: 8),
                           _Chip(
                             icon: Icons.payments_rounded,
-                            label: 'Ganhas {0}'.trArgs([eur(_driverEarnings)]),
+                            label: 'Dinheiro'.tr,
                             color: _kBoraGreenDark,
                           ),
                         ],

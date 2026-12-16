@@ -27,7 +27,8 @@ void main() {
       "'COBRA {0} AO CLIENTE'.trArgs([eur(amount)])",
       "'PAGAR \${eur(amount)} AO ESTABELECIMENTO'",
       "'inclui +\${eur(debtEur)} de dívida anterior'",
-      "'Compra finalizada: \${eur(finalTotal)}'",
+      // 15/12/2026 (estafeta-sem-total): o valor é o do talão, não o total.
+      "'Compra finalizada: {0}'.trArgs([eur(valor)])",
       "'+\${eur(focusOrder.driverEarnings)}'",
       "'(\${eur(BRBags.MARKET_BAG_FEE)} por saco)'",
     ]) {

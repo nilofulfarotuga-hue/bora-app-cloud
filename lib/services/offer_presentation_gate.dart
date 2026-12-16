@@ -256,6 +256,9 @@ class OfferPresentationGate {
     String dropoffAddress = '',
     bool fromBgIsolate = false,
     String? offerExpiresAt,
+    // 15/12/2026 (estafeta-sem-total): só o meio ('cash', 'card'…) para a
+    // sobreposição pôr a etiqueta "Dinheiro"; o [total] já não se mostra.
+    String paymentMethod = '',
   }) async {
     if (orderId.isEmpty) return;
     final exp = normExp(offerExpiresAt);
@@ -311,10 +314,10 @@ class OfferPresentationGate {
           await _showOverlay(
             orderId: orderId,
             vendorName: vendorName,
-            total: total,
             distanceKm: distanceKm,
             driverEarnings: driverEarnings,
             dropoffAddress: dropoffAddress,
+            paymentMethod: paymentMethod,
           );
           break;
       }
@@ -370,10 +373,10 @@ class OfferPresentationGate {
   static Future<void> _showOverlay({
     required String orderId,
     required String vendorName,
-    required String total,
     required String distanceKm,
     required String driverEarnings,
     required String dropoffAddress,
+    required String paymentMethod,
   }) async {
     debugPrint('[GATE] BG → SOBREPOSIÇÃO para order=$orderId');
     // Marca em SP para bg handler FCM saber que overlay já está activa.
@@ -385,9 +388,9 @@ class OfferPresentationGate {
     await NotificationService.instance.showDriverOfferOverlay(
       orderId: orderId,
       vendorName: vendorName,
-      total: total,
       distanceKm: distanceKm,
       driverEarnings: driverEarnings,
+      paymentMethod: paymentMethod,
     );
   }
 }

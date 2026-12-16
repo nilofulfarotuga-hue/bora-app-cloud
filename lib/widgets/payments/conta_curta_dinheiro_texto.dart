@@ -3,10 +3,13 @@ import 'package:flutter/material.dart';
 import '../../config/app_colors.dart';
 import '../../models/order_model.dart';
 import '../../utils/conta_curta_dinheiro.dart';
+import '../../utils/estafeta_ve_total.dart';
 
 /// 28/10/2026 (missao-geral, C3): a linha "Total · já pago com saldo/tokens ·
 /// RECEBER" por baixo do valor a cobrar, nos cartões e painéis do estafeta.
 /// Some sozinha quando não há nada pago antes ou não é dinheiro.
+/// 15/12/2026 (estafeta-sem-total): sem o total do cliente — "Parte já paga
+/// na app · RECEBER X €", salvo com o interruptor `estafeta_ve_total_cliente`.
 class ContaCurtaDinheiroTexto extends StatelessWidget {
   const ContaCurtaDinheiroTexto({
     super.key,
@@ -23,7 +26,8 @@ class ContaCurtaDinheiroTexto extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final texto = contaCurtaDinheiro(order);
+    final texto =
+        contaCurtaDinheiro(order, comTotal: estafetaVeTotalCliente());
     // 30/11/2026: pedido misto pede o código — dito por baixo da conta.
     final aviso = avisoCodigoPagoOnline(order);
     if (texto == null && aviso == null) return const SizedBox.shrink();

@@ -85,7 +85,7 @@ void main() {
     test('mercado não-parceiro antes do talão: price − saldo − tokens', () {
       expect(
         contaCurtaDinheiro(_mercado()),
-        'Total 14,35 € · já pago com saldo/tokens 11,04 € · RECEBER 3,31 €',
+        'Parte já paga na app · RECEBER 3,31 €',
       );
     });
 
@@ -93,7 +93,7 @@ void main() {
         () {
       expect(
         contaCurtaDinheiro(_mercado(finalTotal: 16.20, finalizado: true)),
-        'Total 16,20 € · já pago com saldo/tokens 11,04 € · RECEBER 5,16 €',
+        'Parte já paga na app · RECEBER 5,16 €',
       );
     });
 
@@ -108,7 +108,7 @@ void main() {
     test('Favor com compra: total do talão, RECEBER do servidor', () {
       expect(
         contaCurtaDinheiro(_favor()),
-        'Total 26,00 € · já pago com saldo/tokens 5,00 € · RECEBER 21,00 €',
+        'Parte já paga na app · RECEBER 21,00 €',
       );
     });
 
@@ -130,6 +130,23 @@ void main() {
     test('dívida anterior: aparece na linha e o RECEBER inclui-a', () {
       expect(
         contaCurtaDinheiro(_mercado(divida: 250)),
+        'Parte já paga na app · dívida anterior 2,50 € · RECEBER 5,81 €',
+      );
+    });
+
+    // 15/12/2026 (estafeta-sem-total): o total do cliente e o que ele pagou
+    // com saldo/tokens já não aparecem ao estafeta. Só com o interruptor
+    // `estafeta_ve_total_cliente` ligado volta a linha antiga.
+    test('sem o interruptor: nunca o total nem o valor do saldo/tokens', () {
+      final t = contaCurtaDinheiro(_mercado(divida: 250))!;
+      expect(t, isNot(contains('14,35')));
+      expect(t, isNot(contains('11,04')));
+      expect(t, isNot(contains('Total')));
+    });
+
+    test('com o interruptor ligado: a linha antiga, com o total', () {
+      expect(
+        contaCurtaDinheiro(_mercado(divida: 250), comTotal: true),
         'Total 14,35 € · já pago com saldo/tokens 11,04 € · '
         'dívida anterior 2,50 € · RECEBER 5,81 €',
       );
@@ -138,7 +155,7 @@ void main() {
     test('crédito de menu também conta como já pago', () {
       expect(
         contaCurtaDinheiro(_mercado(saldo: 0, tokens: 0, credito: 200)),
-        'Total 14,35 € · já pago com saldo/tokens 2,00 € · RECEBER 12,35 €',
+        'Parte já paga na app · RECEBER 12,35 €',
       );
     });
 
@@ -206,7 +223,7 @@ void main() {
       expect(find.byKey(const Key('conta_curta_dinheiro')), findsOneWidget);
       expect(
         find.text(
-            'Total 14,35 € · já pago com saldo/tokens 11,04 € · RECEBER 3,31 €'),
+            'Parte já paga na app · RECEBER 3,31 €'),
         findsOneWidget,
       );
     });
@@ -225,7 +242,7 @@ void main() {
       expect(find.text('Cobrar à cliente: 21,00 €'), findsOneWidget);
       expect(
         find.text(
-            'Total 26,00 € · já pago com saldo/tokens 5,00 € · RECEBER 21,00 €'),
+            'Parte já paga na app · RECEBER 21,00 €'),
         findsOneWidget,
       );
     });

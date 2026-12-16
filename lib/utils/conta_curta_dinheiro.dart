@@ -8,6 +8,15 @@
 //   "Total 14,35 € · já pago com saldo/tokens 11,04 € · RECEBER 3,31 €"
 //
 // Só apresentação: nenhuma conta de preço muda aqui.
+//
+// 15/12/2026 (estafeta-sem-total, decisão do Danilo): o estafeta deixa de ver
+// o total do cliente e quanto ele pagou com saldo/tokens. A linha passa a ser
+//
+//   "Parte já paga na app · RECEBER 3,31 €"
+//
+// (com a dívida anterior no meio quando há — é do próprio cliente, a cobrar).
+// A linha antiga só volta com o interruptor `estafeta_ve_total_cliente`.
+import '../l10n/tr.dart';
 import '../models/order_model.dart';
 import 'euros.dart';
 import 'favor_passos.dart' show favorComDinheiroDeCasa;
@@ -24,17 +33,26 @@ double _totalDoPedido(OrderModel o) => o.finalTotal ?? o.total;
 /// RECEBER é sempre [OrderModel.totalToCollectCash] — o mesmo número da faixa
 /// laranja — que já inclui a dívida anterior; quando há dívida, ela aparece
 /// na linha para a conta bater.
-String? contaCurtaDinheiro(OrderModel o) {
+///
+/// [comTotal] (interruptor `estafeta_ve_total_cliente`, desligado por
+/// defeito) devolve a linha antiga, com o total e o que já foi pago.
+String? contaCurtaDinheiro(OrderModel o, {bool comTotal = false}) {
   if (o.paymentMethod != PaymentMethod.cash) return null;
   if (favorComDinheiroDeCasa(o)) return null;
   final jaPago = o.jaPagoSemDinheiro;
   if (jaPago <= 0) return null;
+  final divida = o.debtCollectedCents > 0
+      ? 'dívida anterior {0}'.trArgs([eur(o.debtCollectedCents / 100.0)])
+      : null;
+  final receber = 'RECEBER {0}'.trArgs([eur(o.totalToCollectCash)]);
   final partes = <String>[
-    'Total ${eur(_totalDoPedido(o))}',
-    'já pago com saldo/tokens ${eur(jaPago)}',
-    if (o.debtCollectedCents > 0)
-      'dívida anterior ${eur(o.debtCollectedCents / 100.0)}',
-    'RECEBER ${eur(o.totalToCollectCash)}',
+    if (comTotal) ...[
+      'Total ${eur(_totalDoPedido(o))}',
+      'já pago com saldo/tokens ${eur(jaPago)}',
+    ] else
+      'Parte já paga na app'.tr,
+    if (divida != null) divida,
+    receber,
   ];
   return partes.join(' · ');
 }

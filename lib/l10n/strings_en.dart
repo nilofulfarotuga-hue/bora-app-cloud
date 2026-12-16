@@ -2310,10 +2310,16 @@ const Map<String, String> kStringsEn = <String, String>{
       'Itemised purchase',
   'Compra estimada na loja':
       'Estimated purchase',
+  'Compra finalizada':
+      'Purchase completed',
+  'Compra finalizada: {0}':
+      'Purchase completed: {0}',
   'Compra maior autorizada. O estafeta vai prosseguir.':
       'Larger purchase authorised. The courier will carry on.',
   'Compra realizada':
       'Purchase made',
+  'Compra realizada · Pagaste {0} na loja':
+      'Purchase made · You paid {0} at the store',
   'Compra realizada · Valor: {0}':
       'Purchase made · Amount: {0}',
   'Compra registada em {0}':
@@ -8366,6 +8372,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Bora\'s share',
   'Parte da Bora {0} sobre {1} de vendas · fica para ti {2}':
       'Bora\'s share {0} of {1} in sales · you keep {2}',
+  'Parte já paga na app':
+      'Part already paid in the app',
   'Partilha o teu código com amigos.':
       'Share your code with friends.',
   'Partilha o teu link com amigos.':
@@ -9330,6 +9338,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Thursday',
   'Quinzenal':
       'Every two weeks',
+  'RECEBER {0}':
+      'COLLECT {0}',
   'Raio de serviço: {0} km':
       'Service radius: {0} km',
   'Reagendada':
@@ -11246,6 +11256,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'from the restaurant',
   'domingo':
       'Sunday',
+  'dívida anterior {0}':
+      'previous debt {0}',
   'em dinheiro':
       'in cash',
   'entrega':

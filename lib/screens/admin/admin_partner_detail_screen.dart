@@ -1804,9 +1804,63 @@ class _AdminPartnerDetailScreenState extends State<AdminPartnerDetailScreen>
             onToggleCurbside: (v) => _setAdminCurbsideEnabled(v),
             onPrepMinutesChanged: (m) => _setAdminPrepMinutes(m),
           ),
+          const SizedBox(height: 16),
+          // 16/12/2026 (Ovos Fulfaro): a loja entrega ela mesma, sem entregador.
+          Card(
+            child: SwitchListTile(
+              key: const ValueKey('admin-entrega-propria'),
+              value: _restaurant?['entrega_propria'] as bool? ?? false,
+              onChanged: (v) => _setAdminEntregaPropria(v),
+              title: const Text('Entrega própria (sem estafeta)',
+                  style: TextStyle(fontWeight: FontWeight.w700)),
+              subtitle: const Text(
+                  'A loja entrega ela mesma, dentro dos horários dela. Nenhum caminho chama '
+                  'entregador; o dono marca "A caminho" e "Entregue" na tela Entregas próprias.'),
+            ),
+          ),
         ],
       ),
     );
+  }
+
+  // ─── Entrega própria (16/12/2026) ────────────────────────────────────────
+  Future<void> _setAdminEntregaPropria(bool ligar) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(ligar ? 'Ligar entrega própria?' : 'Desligar entrega própria?'),
+        content: Text(ligar
+            ? 'Os pedidos desta loja deixam de chamar entregador: a loja entrega e marca '
+                '"A caminho" e "Entregue". Pedidos já em andamento também ficam sem entregador.'
+            : 'A loja volta ao normal: os pedidos passam a chamar entregador.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
+          FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(ligar ? 'Ligar' : 'Desligar')),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    try {
+      await Supabase.instance.client
+          .from('restaurants')
+          .update({'entrega_propria': ligar})
+          .eq('id', widget.restaurantId);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(ligar
+              ? 'Entrega própria LIGADA: esta loja não chama entregador.'
+              : 'Entrega própria desligada.'),
+        ));
+      }
+      _loadAll();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('Erro: $e')));
+      }
+    }
   }
 
   // ─── Loja Online/Offline (manual, independente da aprovação) ────────────

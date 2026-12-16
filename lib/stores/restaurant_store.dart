@@ -2412,6 +2412,8 @@ class RestaurantStore extends ChangeNotifier {
       curbsideEnabled: data['curbside_enabled'] as bool? ?? false,
       takeawayDefaultPrepMinutes:
           (data['takeaway_default_prep_minutes'] as num?)?.toInt() ?? 15,
+      // 16/12/2026 entrega própria (Ovos Fulfaro): a loja entrega ela própria.
+      entregaPropria: data['entrega_propria'] as bool? ?? false,
       businessHours: BusinessHours.fromJson(data['business_hours']),
       avgRating: (data['avg_rating'] as num?)?.toDouble(),
       ratingsCount: (data['ratings_count'] as num?)?.toInt() ?? 0,

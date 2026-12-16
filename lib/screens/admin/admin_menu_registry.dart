@@ -23,6 +23,7 @@ import 'admin_porteiro_screen.dart';
 import 'admin_caixa_guardados_screen.dart';
 import 'admin_entregas_semanais_screen.dart';
 import 'admin_pedidos_agendados_screen.dart';
+import 'admin_entregas_proprias_screen.dart';
 import 'admin_acerto_unificado_screen.dart';
 import 'admin_menu_sub_screen.dart';
 import 'admin_acertos_semana_screen.dart';
@@ -2001,6 +2002,16 @@ List<AdminMenuSection> adminMenuSections() => [
       color: Colors.blueGrey,
       builder: () => const AdminPedidosAgendadosScreen(),
       keywords: const ['agendar', 'agendado', 'agendados', 'pedidos', 'janela', 'loja fechada', 'horario', 'interruptor', 'estafeta'],
+    ),
+    // [16/12/2026 · Ovos Fulfaro] Entregas próprias: lojas que entregam elas mesmas, por horário, sem entregador.
+    AdminMenuItem(
+      id: 'sistema_entregas_proprias',
+      title: 'Entregas próprias',
+      subtitle: 'Lojas que entregam elas mesmas (Ovos Fulfaro): hoje e amanhã por horário, rota no Google Maps, "A caminho" e "Entregue"',
+      icon: Icons.local_shipping_outlined,
+      color: Colors.blueGrey,
+      builder: () => const AdminEntregasPropriasScreen(),
+      keywords: const ['entrega propria', 'entregas proprias', 'ovos', 'fulfaro', 'horario', 'sem estafeta', 'sem entregador', 'rota', 'a caminho', 'entregue'],
     ),
     AdminMenuItem(
       id: 'sistema_historico_de_accoes',

@@ -1,0 +1,47 @@
+PASS UPDATE para callingDriver fica em preparing
+PASS o despacho nunca foi chamado para o pedido dos Ovos
+PASS fica registado em order_lifecycle_errors (entrega_propria_guarda)
+PASS dar um estafeta ao pedido (reatribuição, oferta) fica a NULL
+PASS pedido novo já a chamar estafeta nasce em created
+PASS partner_mark_ready (marcar pronto → chamar estafeta) → entrega_propria
+PASS partner_chamar_estafeta (ecrã Chamar estafeta) → entrega_propria
+PASS admin_chamar_estafeta_ja → loja_entrega_propria
+PASS agendados_nao_parceiros_despachar não mexe nos Ovos
+PASS Boom! Burger: callingDriver passa e o despacho é chamado
+PASS Boom! Burger: onTheWay sem estafeta continua proibido (guarda intacto)
+PASS estranho não marca (forbidden)
+PASS dono: a_caminho → onTheWay sem estafeta
+PASS UM push ao cliente, assinado Bora: "A tua encomenda de ovos está a caminho." (e o gatilho geral não duplica)
+PASS o outro pedido da mesma janela (ovo-15) fica em preparing e sem nenhum push
+PASS dono envia a posição do telemóvel → orders.driver_lat/lng
+PASS a posição não deu estafeta ao pedido nem mudou o estado
+PASS posição para o pedido que ainda não saiu → estado_invalido (o outro cliente não vê mapa a mexer)
+PASS estranho não envia posição (forbidden)
+PASS coordenada impossível é recusada
+PASS passados 90 min a partilha expira (expirou) e a posição não muda
+PASS o sininho dentro da app recebeu o mesmo aviso
+PASS dono: entregue → delivered, dinheiro fica pago, delivered_at preenchido
+PASS depois de "Entregue" a posição já não entra (estado_invalido)
+PASS entregue outra vez é idempotente
+PASS histórico: 2 linhas no admin_audit_log (a_caminho, entregue) pelo dono
+PASS pago na app sem confirmação não avança (pagamento_por_confirmar)
+PASS admin: entregue direto de preparing → delivered
+PASS loja sem entrega própria não usa este caminho (nao_e_entrega_propria)
+PASS às 13:00 (mais de 30 min antes das 14h) não envia
+PASS às 13:40 envia 1 aviso da tarde
+PASS texto: "Ovos Fulfaro — Tarde 14h–16h: 2 entregas: Rua dos Amores B1, Rua do Comércio 5"
+PASS Telegram ao Danilo pela fila do porteiro
+PASS push à loja (notify-partner) com o mesmo texto
+PASS 5 minutos depois não repete
+PASS manhã sem pedidos: nada
+PASS noite: 1 entrega (o do cartão) com a rua certa
+PASS o cron ficou agendado de 5 em 5 min
+PASS admin_entregas_proprias: loja com 3 horários
+PASS pedido das 14h com janela Tarde 14:00–16:00, cliente, telefone, morada e quanto cobrar
+PASS o pedido novo de amanhã (10:30) entra com janela Manhã
+PASS avisos de hoje aparecem
+PASS estranho vê tudo vazio
+PASS o dono da loja vê a sua loja (para a app do parceiro)
+PASS 6 definições antigas guardadas em bkp_fn_entrega_propria_20261216
+
+45/45 verificações passaram

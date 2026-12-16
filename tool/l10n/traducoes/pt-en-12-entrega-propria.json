@@ -1,0 +1,16 @@
+{
+  "Entrega entre as {0}h e as {1}h": "Delivery between {0}h and {1}h",
+  "Pedido recebido": "Order received",
+  "A loja vai entregar": "The shop will deliver",
+  "O teu pedido saiu para entrega": "Your order is out for delivery",
+  "A loja já saiu com o teu pedido.": "The shop is already on the way with your order.",
+  "A própria loja faz a entrega dentro deste horário.": "The shop itself delivers within this time slot.",
+  "Entregas pela própria loja: {0}. Escolhe a hora no carrinho.": "Delivered by the shop itself: {0}. Choose the time in the cart.",
+  "Pedido entregue.": "Order delivered.",
+  "O pagamento na app ainda não está confirmado.": "The in-app payment is not confirmed yet.",
+  "Não foi possível marcar. Tente outra vez.": "Couldn't update the order. Please try again.",
+  "A caminho": "On the way",
+  "{0}, {1}": "{0}, {1}",
+  "A caminho — o cliente foi avisado. Sem localização, não vê o mapa a mexer.": "On the way — the customer was notified. Without location, they won't see the map moving.",
+  "A caminho — o cliente foi avisado e vê a tua posição no mapa.": "On the way — the customer was notified and sees your position on the map."
+}

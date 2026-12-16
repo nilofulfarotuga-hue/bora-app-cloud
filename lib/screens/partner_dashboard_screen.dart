@@ -20,6 +20,7 @@ import 'chat_screen.dart';
 import '../stores/order_store.dart';
 import '../stores/partner_product_store.dart';
 import '../stores/restaurant_store.dart';
+import '../services/entrega_propria_localizacao.dart';
 import '../services/entrega_semanal.dart';
 import '../services/notification_service.dart';
 import '../services/partner_fatura_service.dart';
@@ -1441,6 +1442,8 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
                 const SizedBox(height: 12),
                 // Bloco F: "Gerir produtos" deixou de ser botão — é o
                 // separador "Menu" da barra de baixo.
+                // 16/12/2026: a loja de entrega própria nunca chama estafeta.
+                if (!widget.restaurant.entregaPropria)
                 _ActionButton(
                   icon: Icons.local_shipping_outlined,
                   label: 'Chamar estafeta'.tr,
@@ -2801,8 +2804,123 @@ class _PartnerOrderCardState extends State<_PartnerOrderCard>
     }
   }
 
+  // ─── Entrega própria (16/12/2026, Ovos Fulfaro) ──────────────────────────
+
+  /// A loja entrega ela própria: em vez de "Chamar estafeta já", o dono marca
+  /// "A caminho" e depois "Entregue" (RPC `entrega_propria_marcar`). Em
+  /// dinheiro, "Entregue" deixa também o pagamento como recebido (servidor).
+  Future<void> _marcarEntregaPropria(OrderModel order, String acao) async {
+    final orderId = order.id;
+    if (_chamandobusy[orderId] == true) return;
+    setState(() => _chamandobusy[orderId] = true);
+    try {
+      final r = await Supabase.instance.client.rpc('entrega_propria_marcar',
+          params: {'p_order_id': orderId, 'p_acao': acao});
+      final ok = r is Map && r['ok'] == true;
+      // Posição ao vivo (adendo 16/12): só deste pedido; pára ao "Entregue".
+      var semGps = false;
+      if (ok && acao == 'a_caminho') {
+        semGps = !await EntregaPropriaLocalizacao.instance.iniciar(orderId);
+      } else if (ok) {
+        EntregaPropriaLocalizacao.instance.parar(orderId);
+      }
+      if (!mounted) return;
+      final erro = r is Map ? '${r['error'] ?? ''}' : '';
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(ok
+            ? (acao == 'entregue'
+                ? 'Pedido entregue.'.tr
+                : semGps
+                    ? 'A caminho — o cliente foi avisado. Sem localização, não vê o mapa a mexer.'.tr
+                    : 'A caminho — o cliente foi avisado e vê a tua posição no mapa.'.tr)
+            : erro == 'pagamento_por_confirmar'
+                ? 'O pagamento na app ainda não está confirmado.'.tr
+                : 'Não foi possível marcar. Tente outra vez.'.tr),
+        backgroundColor: ok ? null : context.tema.erroTexto,
+      ));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(_semDetalhe(e, 'Não foi possível marcar. Tente outra vez.'.tr)),
+        backgroundColor: context.tema.erroTexto,
+      ));
+    } finally {
+      if (mounted) setState(() => _chamandobusy.remove(orderId));
+    }
+  }
+
+  Widget _botaoEntregaPropria(OrderModel order, bool busy,
+      {required String acao, required String texto, required IconData icone, required String idSemantico}) {
+    return SizedBox(
+      width: double.infinity,
+      child: Semantics(
+        identifier: idSemantico,
+        child: ElevatedButton.icon(
+          onPressed: busy ? null : () => _marcarEntregaPropria(order, acao),
+          icon: busy
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                )
+              : Icon(icone),
+          label: Text(busy ? 'A marcar...'.tr : texto),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: context.tema.destaque2,
+            foregroundColor: context.tema.sobreDestaque2,
+            minimumSize: const Size(double.infinity, 48),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBotaoEntregaPropria(OrderModel order, bool busy) {
+    switch (order.status) {
+      case OrderStatus.preparing:
+        return _botaoEntregaPropria(order, busy,
+            acao: 'a_caminho',
+            texto: 'A caminho'.tr,
+            icone: Icons.local_shipping_outlined,
+            idSemantico: 'btn_entrega_propria_a_caminho');
+      case OrderStatus.callingDriver:
+      case OrderStatus.driverAccepted:
+      case OrderStatus.pickedUp:
+      case OrderStatus.onTheWay:
+        return _botaoEntregaPropria(order, busy,
+            acao: 'entregue',
+            texto: 'Entregue'.tr,
+            icone: Icons.check_circle_outline,
+            idSemantico: 'btn_entrega_propria_entregue');
+      case OrderStatus.delivered:
+        return SizedBox(
+          width: double.infinity,
+          child: ElevatedButton.icon(
+            onPressed: null,
+            icon: const Icon(Icons.check_circle),
+            label: Text('Entregue ✓'.tr),
+            style: ElevatedButton.styleFrom(
+              disabledBackgroundColor: context.tema.marca,
+              disabledForegroundColor: context.tema.sobreMarca,
+              minimumSize: const Size(double.infinity, 48),
+            ),
+          ),
+        );
+      case OrderStatus.created:
+      case OrderStatus.readyForPickup:
+      case OrderStatus.rejected:
+      case OrderStatus.cancelled:
+        return const SizedBox.shrink();
+    }
+  }
+
   Widget _buildBotaoEstafeta(OrderModel order) {
     final busy = _chamandobusy[order.id] == true;
+
+    // 16/12/2026 entrega própria (Ovos Fulfaro): nunca se chama estafeta.
+    if (widget.loja?.entregaPropria ?? false) {
+      return _buildBotaoEntregaPropria(order, busy);
+    }
 
     switch (order.status) {
       case OrderStatus.preparing:

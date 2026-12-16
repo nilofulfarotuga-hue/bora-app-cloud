@@ -207,6 +207,33 @@ class AdminCasaPedidoScreen extends StatefulWidget {
 class _AdminCasaPedidoScreenState extends State<AdminCasaPedidoScreen> {
   late Future<Map<String, dynamic>> _future = _load();
   bool _busy = false;
+  final _msgCtrl = TextEditingController();
+  bool _aEnviarMsg = false;
+
+  @override
+  void dispose() {
+    _msgCtrl.dispose();
+    super.dispose();
+  }
+
+  /// Escreve no chat do pedido como Equipa Bora (casa_enviar_mensagem, papel admin).
+  /// O aviso à cliente (e ao profissional, se já houver) sai do trigger do servidor.
+  Future<void> _enviarMensagem() async {
+    final texto = _msgCtrl.text.trim();
+    if (texto.isEmpty || _aEnviarMsg) return;
+    setState(() => _aEnviarMsg = true);
+    final ok = await casaExecutar(
+        context,
+        () => _rpc('casa_enviar_mensagem',
+            {'p_pedido_id': widget.id, 'p_texto': texto}),
+        'Mensagem enviada. A cliente recebe um aviso.');
+    if (!mounted) return;
+    setState(() => _aEnviarMsg = false);
+    if (ok) {
+      _msgCtrl.clear();
+      await _refresh();
+    }
+  }
 
   ChamarRpcPainel get _rpc => casaRpc(widget.rpc);
 
@@ -545,6 +572,14 @@ class _AdminCasaPedidoScreenState extends State<AdminCasaPedidoScreen> {
           CasaLinha('Estado do pagamento',
               casaPagamentoStatusPtBr(p['payment_status']?.toString())),
           CasaLinha('Preço', casaEuroAdmin(p['preco_cents'])),
+          // casa-deslocacao (15/12/2026): taxa de deslocação pela estrada (mesmo
+          // esquema da limpeza); já dentro do total e vai inteira ao profissional.
+          if (casaInt(p['deslocacao_cents']) > 0)
+            CasaLinha(
+                p['deslocacao_km'] == null
+                    ? 'Deslocação (vai inteira ao profissional)'
+                    : 'Deslocação (${casaDouble(p['deslocacao_km']).toStringAsFixed(1).replaceAll('.', ',')} km de estrada, vai inteira ao profissional)',
+                casaEuroAdmin(p['deslocacao_cents'])),
           CasaLinha('Extras', casaEuroAdmin(p['extras_cents'])),
           CasaLinha('Total do cliente', casaEuroAdmin(p['total_cents'])),
           CasaLinha('Ganho do profissional', casaEuroAdmin(p['ganho_cents'])),
@@ -636,6 +671,34 @@ class _AdminCasaPedidoScreenState extends State<AdminCasaPedidoScreen> {
               subtitle: Text('${casaPapelPtBr(m['sender_role']?.toString())} · '
                   '${casaDataHora(m['created_at'])}'),
             ),
+          const SizedBox(height: Spacing.sm),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: TextField(
+                  key: const Key('admin_casa_msg_campo'),
+                  controller: _msgCtrl,
+                  minLines: 1,
+                  maxLines: 4,
+                  maxLength: 2000,
+                  decoration: const InputDecoration(
+                    labelText: 'Escrever como Equipe Bora',
+                    helperText: 'A cliente (e o profissional do pedido) recebem um aviso no celular.',
+                    counterText: '',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+              ),
+              const SizedBox(width: Spacing.sm),
+              FilledButton.icon(
+                key: const Key('admin_casa_msg_enviar'),
+                onPressed: _aEnviarMsg ? null : _enviarMensagem,
+                icon: const Icon(Icons.send),
+                label: const Text('Enviar'),
+              ),
+            ],
+          ),
 
           CasaSeccao('Histórico de estados (${eventos.length})'),
           if (eventos.isEmpty) const CasaVazio('Sem histórico.'),

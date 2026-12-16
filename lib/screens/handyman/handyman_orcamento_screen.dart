@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -8,6 +10,7 @@ import '../../models/casa_models.dart';
 import '../../stores/handyman_store.dart';
 import '../../widgets/bora/bora.dart';
 import 'casa_profissional_ui.dart';
+import 'handyman_chat_screen.dart';
 
 /// CASA — o orçamento para um convite (`casa_enviar_orcamento`): preço fechado
 /// (euros → cêntimos), o que inclui, materiais (incluídos ou não), prazo e
@@ -68,8 +71,13 @@ class _HandymanOrcamentoScreenState extends State<HandymanOrcamentoScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text('Enviar orçamento de {0}?'.trArgs([casaEuro(cents)])),
-        content: Text(
-            'É um preço fechado: se o cliente aceitar, o trabalho é teu por este valor.'.tr),
+        content: Text(widget.oferta.deslocacaoCents > 0
+            ? 'É um preço fechado. O cliente paga {0} + {1} de deslocação = {2}; a deslocação é toda tua.'.trArgs([
+                casaEuro(cents),
+                casaEuro(widget.oferta.deslocacaoCents),
+                casaEuro(cents + widget.oferta.deslocacaoCents),
+              ])
+            : 'É um preço fechado: se o cliente aceitar, o trabalho é teu por este valor.'.tr),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, false),
@@ -146,6 +154,33 @@ class _HandymanOrcamentoScreenState extends State<HandymanOrcamentoScreen> {
           padding: EdgeInsets.fromLTRB(Spacing.lg, Spacing.lg, Spacing.lg,
               BoraBottomActionBar.folgaInferior(context)),
           children: [
+            // Chat aberto já na fase dos orçamentos: dúvidas ao cliente antes de orçar.
+            Align(
+              alignment: Alignment.centerLeft,
+              child: OutlinedButton.icon(
+                key: const Key('casa_orcamento_chat'),
+                onPressed: () async {
+                  final s = context.read<HandymanStore>();
+                  await Navigator.push(
+                    context,
+                    MaterialPageRoute<void>(
+                      builder: (_) => HandymanChatScreen(
+                        pedidoId: o.pedidoId,
+                        titulo: 'Conversa com o cliente'.tr,
+                      ),
+                    ),
+                  );
+                  unawaited(s.carregarPorLer());
+                },
+                icon: Badge(
+                  isLabelVisible: store.porLer(o.pedidoId) > 0,
+                  label: Text('${store.porLer(o.pedidoId)}'),
+                  child: const Icon(Icons.chat_bubble_outline),
+                ),
+                label: Text('Mensagens'.tr),
+              ),
+            ),
+            const SizedBox(height: Spacing.md),
             CasaCaixa(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -235,6 +270,29 @@ class _HandymanOrcamentoScreenState extends State<HandymanOrcamentoScreen> {
                   casaTextoComissao(perfil.comissaoPct, perfil.semComissaoAte),
                   style: TextStyle(
                       color: context.tema.textoSecundario, fontSize: 12.5),
+                ),
+              ],
+              // casa-deslocacao (15/12/2026): a deslocação já está no pedido,
+              // soma-se ao preço que o profissional escrever e não se tira.
+              if (o.deslocacaoCents > 0) ...[
+                const SizedBox(height: Spacing.sm),
+                CasaCaixa(
+                  key: const Key('casa_orcamento_deslocacao'),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(Icons.directions_car_outlined,
+                          color: context.tema.marcaTexto),
+                      const SizedBox(width: Spacing.md),
+                      Expanded(
+                        child: Text(
+                          casaDeslocacaoDoOrcamentoTexto(
+                              o.deslocacaoCents, o.deslocacaoKm),
+                          style: TextStyle(color: context.tema.texto),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ],
               const SizedBox(height: Spacing.md),

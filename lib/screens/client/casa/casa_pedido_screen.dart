@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -83,6 +85,7 @@ class _CasaPedidoScreenState extends State<CasaPedidoScreen>
       if (!mounted) return;
       _store.abrirPedido(widget.pedido);
       _store.refreshTracked();
+      unawaited(_store.carregarPorLer());
       // Pago na app e cancelado/sem profissional com o pagamento ainda retido: pede a devolução
       // (o servidor decide quanto e nunca devolve duas vezes).
       if (casaPrecisaDeDevolucao(widget.pedido)) {
@@ -144,8 +147,11 @@ class _CasaPedidoScreenState extends State<CasaPedidoScreen>
 
   Future<void> _aceitarOrcamento(CasaOrcamento o) async {
     final config = _store.config;
-    var metodo =
-        casaMetodoPorDefeito(totalCents: o.precoCents, config: config);
+    // casa-deslocacao (15/12/2026): o cliente paga o orçamento + a deslocação
+    // do pedido (o servidor soma o mesmo em casa_aceitar_orcamento).
+    final desloc = (_store.aberto ?? widget.pedido).deslocacaoCents;
+    final total = o.precoCents + desloc;
+    var metodo = casaMetodoPorDefeito(totalCents: total, config: config);
     // Regra 1.2: o botão nunca fica mudo — sem método possível, o toque diz
     // porquê (hoje: dinheiro acima do limite e cartão/MB Way por ligar).
     String? aviso;
@@ -162,13 +168,22 @@ class _CasaPedidoScreenState extends State<CasaPedidoScreen>
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                'Aceitar o orçamento de {0}'.trArgs([casaEuro(o.precoCents)]),
+                'Aceitar o orçamento de {0}'.trArgs([casaEuro(total)]),
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w800,
                   color: context.tema.texto,
                 ),
               ),
+              if (desloc > 0) ...[
+                const SizedBox(height: Spacing.xs),
+                Text(
+                  '{0} do trabalho + {1} de deslocação'.trArgs(
+                      [casaEuro(o.precoCents), casaEuro(desloc)]),
+                  key: const Key('casa_aceitar_orcamento_deslocacao'),
+                  style: TextStyle(color: context.tema.textoSecundario),
+                ),
+              ],
               const SizedBox(height: Spacing.sm),
               Text(
                 'Escolhe como vais pagar. Os outros orçamentos ficam recusados.'.tr,
@@ -176,7 +191,7 @@ class _CasaPedidoScreenState extends State<CasaPedidoScreen>
               ),
               const SizedBox(height: Spacing.lg),
               CasaEscolhaPagamento(
-                totalCents: o.precoCents,
+                totalCents: total,
                 config: config,
                 metodo: metodo,
                 onEscolher: (m) => setSheet(() {
@@ -481,20 +496,24 @@ class _CasaPedidoScreenState extends State<CasaPedidoScreen>
     _snack('Não consegui abrir o telefone. O número é {0}.'.trArgs([telefone]));
   }
 
-  void _abrirChat(CasaPedido p) {
+  Future<void> _abrirChat(CasaPedido p) async {
     final prof = p.profissional;
-    Navigator.push(
+    await Navigator.push(
       context,
       MaterialPageRoute(
         builder: (_) => CasaChatScreen(
           pedidoId: p.id,
+          // Sem profissional ainda (orçamentos): a conversa é com quem foi convidado.
           titulo: (prof?.nome.isNotEmpty ?? false)
               ? prof!.nome
-              : 'O teu profissional'.tr,
+              : prof == null
+                  ? 'Conversa sobre o pedido'.tr
+                  : 'O teu profissional'.tr,
           telefone: prof?.phone,
         ),
       ),
     );
+    if (mounted) unawaited(_store.carregarPorLer());
   }
 
   // ── UI ───────────────────────────────────────────────────────────────────
@@ -558,10 +577,18 @@ class _CasaPedidoScreenState extends State<CasaPedidoScreen>
               ),
               const SizedBox(height: Spacing.lg),
             ],
+            if (p.estado == CasaEstado.orcamentos && p.profissional == null) ...[
+              _CartaoConversaOrcamentos(
+                porLer: store.porLer(p.id),
+                onChat: () => _abrirChat(p),
+              ),
+              const SizedBox(height: Spacing.lg),
+            ],
             if (p.profissional != null && !fim) ...[
               _CartaoProfissional(
                 pedido: p,
                 podeContactar: acoes.contactar,
+                porLer: store.porLer(p.id),
                 onChat: () => _abrirChat(p),
                 onLigar: _ligar,
               ),
@@ -968,6 +995,7 @@ class _SecaoOrcamentos extends StatelessWidget {
         for (final o in lista) ...[
           _CartaoOrcamento(
             orcamento: o,
+            deslocacaoCents: pedido.deslocacaoCents,
             maisBarato: o.id == maisBarato,
             podeAceitar: podeAceitar && casaOrcamentoAceitavel(o, agora),
             ocupado: ocupado,
@@ -987,10 +1015,15 @@ class _CartaoOrcamento extends StatelessWidget {
     required this.podeAceitar,
     required this.ocupado,
     required this.onAceitar,
+    this.deslocacaoCents = 0,
   });
 
   final CasaOrcamento orcamento;
   final bool maisBarato;
+
+  /// Deslocação do pedido (casa-deslocacao, 15/12/2026): o valor grande é o
+  /// que o cliente paga — orçamento do trabalho + deslocação.
+  final int deslocacaoCents;
   final bool podeAceitar;
   final bool ocupado;
   final VoidCallback onAceitar;
@@ -1021,7 +1054,7 @@ class _CartaoOrcamento extends StatelessWidget {
             Row(
               children: [
                 Text(
-                  casaEuro(o.precoCents),
+                  casaEuro(o.precoCents + deslocacaoCents),
                   style: TextStyle(
                     fontSize: 22,
                     fontWeight: FontWeight.w800,
@@ -1057,6 +1090,14 @@ class _CartaoOrcamento extends StatelessWidget {
                   ),
               ],
             ),
+            if (deslocacaoCents > 0)
+              Text(
+                '{0} do trabalho + {1} de deslocação'.trArgs(
+                    [casaEuro(o.precoCents), casaEuro(deslocacaoCents)]),
+                key: const Key('casa_orcamento_deslocacao'),
+                style: TextStyle(
+                    color: context.tema.textoSecundario, fontSize: 12.5),
+              ),
             const SizedBox(height: Spacing.sm),
             // O que o profissional escreveu (inclui, materiais, prazo): é
             // texto dele, por isso vai sem .tr.
@@ -1097,12 +1138,14 @@ class _CartaoProfissional extends StatelessWidget {
   const _CartaoProfissional({
     required this.pedido,
     required this.podeContactar,
+    required this.porLer,
     required this.onChat,
     required this.onLigar,
   });
 
   final CasaPedido pedido;
   final bool podeContactar;
+  final int porLer;
   final VoidCallback onChat;
   final ValueChanged<String> onLigar;
 
@@ -1122,8 +1165,13 @@ class _CartaoProfissional extends StatelessWidget {
               children: [
                 Expanded(
                   child: OutlinedButton.icon(
+                    key: const Key('casa_cliente_chat'),
                     onPressed: onChat,
-                    icon: const Icon(Icons.chat_bubble_outline),
+                    icon: Badge(
+                      isLabelVisible: porLer > 0,
+                      label: Text('$porLer'),
+                      child: const Icon(Icons.chat_bubble_outline),
+                    ),
                     label: Text('Mensagens'.tr),
                   ),
                 ),
@@ -1145,6 +1193,42 @@ class _CartaoProfissional extends StatelessWidget {
               style:
                   TextStyle(color: context.tema.textoSecundario, fontSize: 13),
             ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Chat aberto já na fase dos orçamentos (ainda sem profissional escolhido):
+/// perguntas aos convidados e mensagens da Equipa Bora. Sem telefone.
+class _CartaoConversaOrcamentos extends StatelessWidget {
+  const _CartaoConversaOrcamentos({required this.porLer, required this.onChat});
+
+  final int porLer;
+  final VoidCallback onChat;
+
+  @override
+  Widget build(BuildContext context) {
+    return CasaCartao(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          CasaTituloSecao('Mensagens'.tr),
+          Text(
+            'Podes tirar dúvidas aos profissionais convidados e falar com a Equipa Bora antes de escolheres um orçamento.'.tr,
+            style: TextStyle(color: context.tema.textoSecundario, fontSize: 13),
+          ),
+          const SizedBox(height: Spacing.md),
+          OutlinedButton.icon(
+            key: const Key('casa_cliente_chat_orcamentos'),
+            onPressed: onChat,
+            icon: Badge(
+              isLabelVisible: porLer > 0,
+              label: Text('$porLer'),
+              child: const Icon(Icons.chat_bubble_outline),
+            ),
+            label: Text('Abrir mensagens'.tr),
+          ),
         ],
       ),
     );
@@ -1228,10 +1312,25 @@ class _CartaoDetalhes extends StatelessWidget {
             CasaLinhaResumo('Pagamento'.tr, _metodo(p.paymentMethod)),
             if (p.precoCents > 0)
               CasaLinhaResumo('Preço'.tr, casaEuro(p.precoCents)),
+            // casa-deslocacao (15/12/2026): já dentro do total; vai inteira
+            // para o profissional.
+            if (p.deslocacaoCents > 0)
+              CasaLinhaResumo(casaDeslocacaoRotulo(p.deslocacaoKm),
+                  '+ ${casaEuro(p.deslocacaoCents)}',
+                  key: const Key('casa_pedido_deslocacao')),
             if (p.extrasCents > 0)
               CasaLinhaResumo('Extras aceites'.tr, '+ ${casaEuro(p.extrasCents)}'),
             if (p.totalCents > 0)
               CasaLinhaResumo('Total'.tr, casaEuro(p.totalCents), forte: true),
+          ] else if (p.deslocacaoCents > 0) ...[
+            const Divider(height: Spacing.lg),
+            CasaLinhaResumo(casaDeslocacaoRotulo(p.deslocacaoKm),
+                casaEuro(p.deslocacaoCents),
+                key: const Key('casa_pedido_deslocacao')),
+            Text(
+              'Soma-se ao orçamento que escolheres e vai inteira para o profissional.'.tr,
+              style: TextStyle(color: context.tema.textoSecundario, fontSize: 12.5),
+            ),
           ],
           if (p.garantiaAte != null)
             CasaLinhaResumo('Garantia até'.tr, casaQuandoTexto(p.garantiaAte!)),

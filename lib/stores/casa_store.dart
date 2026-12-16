@@ -22,7 +22,8 @@ class CasaStore extends ChangeNotifier {
   CasaStore()
       : _semRede = false,
         _rpcDeTeste = null,
-        _uidDeTeste = null;
+        _uidDeTeste = null,
+        _deslocacaoDeTeste = null;
 
   /// Store sem rede, só para testes de ecrã: começa já com dados e nenhuma
   /// leitura sai para o servidor.
@@ -32,9 +33,11 @@ class CasaStore extends ChangeNotifier {
     List<CasaPedido> pedidos = const [],
     Map<String, List<CasaMensagem>> mensagens = const {},
     String? novoAte,
+    CasaDeslocacao? deslocacao,
   })  : _semRede = true,
         _rpcDeTeste = null,
-        _uidDeTeste = null {
+        _uidDeTeste = null,
+        _deslocacaoDeTeste = deslocacao {
     _config = config;
     _novoAte = novoAte;
     _configCarregada = true;
@@ -54,12 +57,16 @@ class CasaStore extends ChangeNotifier {
     String uid = 'u-cliente-teste',
   })  : _semRede = false,
         _rpcDeTeste = rpc,
-        _uidDeTeste = uid {
+        _uidDeTeste = uid,
+        _deslocacaoDeTeste = null {
     _config = config;
     _configCarregada = true;
   }
 
   final bool _semRede;
+
+  /// Só nos testes sem rede: a deslocação que o "servidor" devolveria.
+  final CasaDeslocacao? _deslocacaoDeTeste;
   final Future<dynamic> Function(String fn, Map<String, dynamic> params)?
       _rpcDeTeste;
   final String? _uidDeTeste;
@@ -105,6 +112,24 @@ class CasaStore extends ChangeNotifier {
 
   /// A última leitura falhou (fica a config anterior, ou a vazia).
   bool get configFalhou => _configFalhou;
+
+  /// Taxa de deslocação da morada (RPC `casa_travel_fee`, 15/12/2026): o mesmo
+  /// esquema da limpeza. Só para MOSTRAR antes de confirmar — o servidor volta
+  /// a calcular em `casa_criar_pedido` e é ele que soma ao total. Sem
+  /// coordenadas, sem rede ou com erro devolve [CasaDeslocacao.zero]: a
+  /// localização nunca trava o pedido (o servidor recusa se for mesmo longe).
+  Future<CasaDeslocacao> deslocacao(double? lat, double? lng) async {
+    if (lat == null || lng == null) return CasaDeslocacao.zero;
+    if (_semRede) return _deslocacaoDeTeste ?? CasaDeslocacao.zero;
+    try {
+      final res = await _rpc('casa_travel_fee', {'p_lat': lat, 'p_lng': lng})
+          .timeout(kAcaoTimeout);
+      return CasaDeslocacao.fromJson(_asMap(res));
+    } catch (e) {
+      debugPrint('CasaStore.deslocacao => $e');
+      return CasaDeslocacao.zero;
+    }
+  }
 
   /// Lê casa_config. Nunca rebenta: em erro fica a config anterior (ou
   /// [CasaConfig.vazia], que esconde a categoria).
@@ -189,6 +214,7 @@ class CasaStore extends ChangeNotifier {
       _pedidos = _ordenar(lista);
       _pedidosCarregados = true;
       _pedidosFalharam = false;
+      unawaited(carregarPorLer());
       // casa_meus_pedidos devolve o pedido inteiro (o mesmo JSON do
       // casa_pedido): o aberto passa a ser o da lista, comparado por ID.
       final aberto = _aberto;
@@ -665,6 +691,49 @@ class CasaStore extends ChangeNotifier {
   bool _mensagensFalharam = false;
   bool get mensagensFalharam => _mensagensFalharam;
 
+  /// Mensagens do outro lado ainda por ler, por pedido (casa_mensagens_por_ler).
+  Map<String, int> _porLer = const {};
+  int porLer(String pedidoId) => _porLer[pedidoId] ?? 0;
+  int get totalPorLer => _porLer.values.fold(0, (a, b) => a + b);
+
+  /// Relê o sinal de "mensagens por ler". Nunca rebenta (um servidor sem a
+  /// função nova só deixa o sinal a zero).
+  Future<void> carregarPorLer() async {
+    if (_semRede) return;
+    try {
+      final res = await _rpc('casa_mensagens_por_ler').timeout(kAcaoTimeout);
+      final m = res is Map ? res : const {};
+      _porLer = {
+        for (final e in m.entries)
+          '${e.key}': e.value is num
+              ? (e.value as num).round()
+              : int.tryParse('${e.value}') ?? 0,
+      };
+      notifyListeners();
+    } catch (e) {
+      debugPrint('CasaStore.carregarPorLer => $e');
+    }
+  }
+
+  /// Chat aberto: relê o sinal e marca como lido o que veio do outro lado.
+  Future<void> lerEMarcar(String pedidoId) async {
+    await carregarPorLer();
+    await marcarLidas(pedidoId);
+  }
+
+  /// Marca como lidas as mensagens do outro lado (chat aberto). Nunca rebenta.
+  Future<void> marcarLidas(String pedidoId) async {
+    if (_semRede || porLer(pedidoId) == 0) return;
+    _porLer = {..._porLer}..remove(pedidoId);
+    notifyListeners();
+    try {
+      await _rpc('casa_marcar_mensagens_lidas', {'p_pedido_id': pedidoId})
+          .timeout(kAcaoTimeout);
+    } catch (e) {
+      debugPrint('CasaStore.marcarLidas => $e');
+    }
+  }
+
   /// casa_mensagens. Nunca rebenta.
   Future<void> carregarMensagens(String pedidoId) async {
     if (_semRede) return;
@@ -883,6 +952,10 @@ String casaMensagemDeErro(Object erro, {int? maxCashCents}) {
   }
   if (tem('antecedencia_minima')) {
     return 'Escolhe uma hora com mais antecedência.'.tr;
+  }
+  // casa-deslocacao (15/12/2026): acima do máximo de km de estrada à Guarda.
+  if (tem('fora_da_area')) {
+    return 'Ainda não fazemos serviços de Casa tão longe da Guarda.'.tr;
   }
   if (tem('morada_em_falta')) {
     return 'Falta a morada. Escreve a rua e a localidade.'.tr;

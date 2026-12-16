@@ -46,6 +46,8 @@ String casaGrupoDefinicao(String key) {
       key.contains('comissao')) {
     return 'proposta';
   }
+  // casa-deslocacao (15/12/2026): taxa de deslocação, o mesmo esquema da limpeza.
+  if (key.startsWith('casa_travel_')) return 'deslocacao';
   return 'tempos';
 }
 
@@ -320,6 +322,8 @@ class _AdminCasaDefinicoesTabState extends State<AdminCasaDefinicoesTab> {
             defs.where((d) => casaGrupoDefinicao('${d['key']}') == 'proposta');
         final tempos =
             defs.where((d) => casaGrupoDefinicao('${d['key']}') == 'tempos');
+        final deslocacao = defs
+            .where((d) => casaGrupoDefinicao('${d['key']}') == 'deslocacao');
         // null = a chave ainda não existe no servidor (entra com o "autorizo").
         bool? pagamentoApp;
         for (final d in defs) {
@@ -419,6 +423,22 @@ class _AdminCasaDefinicoesTabState extends State<AdminCasaDefinicoesTab> {
                 const CasaVazio('Sem chaves de comissão no servidor.'),
               for (final d in proposta)
                 _linhaDefinicao(d, proposta: !dados.valores.autorizado),
+
+              const CasaSeccao('Deslocação (mesmo esquema da limpeza)'),
+              const Padding(
+                padding: EdgeInsets.only(bottom: Spacing.xs),
+                child: Text(
+                  'Km de ESTRADA desde o centro da Guarda. Até o 1.º limite não cobra; '
+                  'depois a taxa fixa; depois a base mais o valor por km; acima do máximo '
+                  'não aceita o pedido. O valor vai inteiro para o profissional, sem '
+                  'comissão da Bora. Chaves separadas das da limpeza (cleaning_travel_*).',
+                  style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                ),
+              ),
+              if (deslocacao.isEmpty)
+                const CasaVazio(
+                    'As chaves casa_travel_* ainda não existem no servidor (entram com a migração casa-deslocacao).'),
+              for (final d in deslocacao) _linhaDefinicao(d),
 
               const CasaSeccao('Tempos e limites'),
               if (tempos.isEmpty) const CasaVazio('Sem outras configurações.'),

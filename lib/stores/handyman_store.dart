@@ -337,6 +337,7 @@ class HandymanStore extends ChangeNotifier {
 
   Future<void> refreshAll() async {
     await Future.wait([loadOffers(), loadJobs()]);
+    unawaited(carregarPorLer());
   }
 
   /// O mesmo nome do store do cliente: relê o que está a acompanhar.
@@ -574,6 +575,42 @@ class HandymanStore extends ChangeNotifier {
     final res = await _rpc('casa_mensagens', {'p_pedido_id': pedidoId})
         .timeout(kAcaoTimeout);
     return _listaDeMapas(res);
+  }
+
+  /// Mensagens do outro lado ainda por ler, por pedido (casa_mensagens_por_ler).
+  Map<String, int> _porLer = const {};
+  int porLer(String pedidoId) => _porLer[pedidoId] ?? 0;
+  int get totalPorLer => _porLer.values.fold(0, (a, b) => a + b);
+
+  /// Relê o sinal de "mensagens por ler". Nunca rebenta.
+  Future<void> carregarPorLer() async {
+    try {
+      final res = await _rpc('casa_mensagens_por_ler').timeout(kAcaoTimeout);
+      final m = res is Map ? res : const {};
+      _porLer = {
+        for (final e in m.entries)
+          '${e.key}': e.value is num
+              ? (e.value as num).round()
+              : int.tryParse('${e.value}') ?? 0,
+      };
+      notifyListeners();
+    } catch (e) {
+      debugPrint('HandymanStore.carregarPorLer => $e');
+    }
+  }
+
+  /// Chat aberto: marca como lido o que veio do outro lado e atualiza o sinal.
+  Future<void> lerEMarcar(String pedidoId) async {
+    await carregarPorLer();
+    if (porLer(pedidoId) == 0) return;
+    _porLer = {..._porLer}..remove(pedidoId);
+    notifyListeners();
+    try {
+      await _rpc('casa_marcar_mensagens_lidas', {'p_pedido_id': pedidoId})
+          .timeout(kAcaoTimeout);
+    } catch (e) {
+      debugPrint('HandymanStore.lerEMarcar => $e');
+    }
   }
 
   Future<bool> enviarMensagem(String pedidoId, String texto) => _chamar(

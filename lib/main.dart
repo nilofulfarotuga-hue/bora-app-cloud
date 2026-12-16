@@ -124,6 +124,7 @@ import 'screens/admin/admin_partners_screen.dart';
 import 'screens/admin/admin_send_notification_screen.dart';
 import 'screens/restaurant_ratings_list_screen.dart';
 import 'screens/cleaner/cleaner_home_screen.dart';
+import 'screens/casa_aviso_destino.dart';
 import 'screens/handyman/handyman_home_screen.dart';
 import 'screens/shared/comprovativo_atividade_screen.dart';
 import 'screens/washer/washer_home_screen.dart';
@@ -657,6 +658,14 @@ Future<void> main() async {
   NotificationService.abrirTrabalho = (categoria, bookingId) {
     final nav = NotificationService.navigatorKey.currentState;
     if (nav == null) return;
+    // [15/12/2026 · casa-chat-aviso] Aviso da Casa com id de pedido (nova
+    // mensagem, estado…): abre o PEDIDO do lado de quem tocou, não só a casa
+    // do profissional (o cliente caía lá).
+    final ctxCasa = NotificationService.navigatorKey.currentContext;
+    if (categoria == 'casa' && bookingId.isNotEmpty && ctxCasa != null) {
+      unawaited(abrirCasaPeloAviso(ctxCasa, bookingId));
+      return;
+    }
     nav.push(MaterialPageRoute<void>(
       builder: (_) => switch (categoria) {
         'limpeza' => const CleanerHomeScreen(),

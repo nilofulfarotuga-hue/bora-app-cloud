@@ -56,6 +56,7 @@ class _HandymanChatScreenState extends State<HandymanChatScreen> {
         _carregou = true;
         _erro = null;
       });
+      unawaited(store.lerEMarcar(widget.pedidoId));
     } catch (e) {
       if (!mounted) return;
       setState(() {

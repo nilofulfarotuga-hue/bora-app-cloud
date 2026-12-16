@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -301,6 +303,14 @@ class _HandymanTrabalhoScreenState extends State<HandymanTrabalhoScreen> {
                           color: AppColors.primaryDark)),
                   const SizedBox(height: Spacing.sm),
                   CasaGanhoGrande(cents: p.ganhoCents ?? 0),
+                  // casa-deslocacao (15/12/2026): já dentro do ganho, sem comissão.
+                  if (p.deslocacaoCents > 0)
+                    Text(
+                      casaIncluiDeslocacaoTexto(p.deslocacaoCents),
+                      key: const Key('casa_trabalho_deslocacao'),
+                      style: TextStyle(
+                          color: context.tema.textoSecundario, fontSize: 12.5),
+                    ),
                   if (p.paymentMethod == 'cash' && p.totalCents > 0)
                     Text(
                       'A cobrar ao cliente em dinheiro: {0}'.trArgs([casaEuro(p.totalCents)]),
@@ -359,16 +369,28 @@ class _HandymanTrabalhoScreenState extends State<HandymanTrabalhoScreen> {
                       children: [
                         OutlinedButton.icon(
                           key: const Key('casa_trabalho_chat'),
-                          onPressed: () => Navigator.push(
-                            context,
-                            MaterialPageRoute<void>(
-                              builder: (_) => HandymanChatScreen(
-                                pedidoId: p.id,
-                                titulo: p.cliente?.nome ?? '',
+                          onPressed: () async {
+                            final store = context.read<HandymanStore>();
+                            await Navigator.push(
+                              context,
+                              MaterialPageRoute<void>(
+                                builder: (_) => HandymanChatScreen(
+                                  pedidoId: p.id,
+                                  titulo: p.cliente?.nome ?? '',
+                                ),
                               ),
-                            ),
+                            );
+                            unawaited(store.carregarPorLer());
+                          },
+                          icon: Badge(
+                            isLabelVisible: context
+                                    .watch<HandymanStore>()
+                                    .porLer(p.id) >
+                                0,
+                            label: Text(
+                                '${context.watch<HandymanStore>().porLer(p.id)}'),
+                            child: const Icon(Icons.chat_bubble_outline),
                           ),
-                          icon: const Icon(Icons.chat_bubble_outline),
                           label: Text('Mensagens'.tr),
                         ),
                         if ((p.cliente?.phone ?? '').isNotEmpty)

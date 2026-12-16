@@ -29,6 +29,20 @@ String casaDistanciaTexto(double? km) => km == null
     ? ''
     : 'a {0} km'.trArgs([km.toStringAsFixed(1).replaceAll('.', ',')]);
 
+/// "inclui 24,00 € de deslocação" — ao lado de um ganho que já leva a
+/// deslocação dentro (casa-deslocacao, 15/12/2026). Vazio quando é 0.
+String casaIncluiDeslocacaoTexto(int deslocacaoCents) => deslocacaoCents <= 0
+    ? ''
+    : 'inclui {0} de deslocação'.trArgs([casaEuro(deslocacaoCents)]);
+
+/// A caixa da deslocação no ecrã do orçamento: o valor já está no pedido,
+/// soma-se ao preço que o profissional escrever e não se tira.
+String casaDeslocacaoDoOrcamentoTexto(int deslocacaoCents, double? km) {
+  final kmTexto = km == null ? '' : ' ({0} km de estrada)'.trArgs([casaKmTexto(km)]);
+  return 'Deslocação do cliente: {0}{1}. Soma-se ao teu preço e é toda tua, sem comissão. Não a ponhas no preço.'
+      .trArgs([casaEuro(deslocacaoCents), kmTexto]);
+}
+
 /// O serviço do catálogo com este id ou, sem id, com este nome.
 CasaServico? casaServicoDe(CasaConfig c, {String? id, String? nome}) {
   for (final s in c.servicos) {

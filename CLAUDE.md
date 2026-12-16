@@ -55,6 +55,11 @@ Scripts em `.claude/juiz/`. Ver `.claude/juiz/README.md`.
   (`AdminRobotSuggestionsScreen`). Kill switch `robot_b_enabled=false`. Detalhe em
   `docs/fase5/ENVELOPE_SEGURANCA.md`.
 - Tabela completa de esquadrões por tipo de tarefa: ficheiro de detalhe, secção "Regras de despacho".
+- Motor de cada subagente (15/12/2026, `ceo-ai` §2.4): Explore/buscas/mecânico = `haiku`; código normal =
+  `sonnet`; plano, revisão difícil, dinheiro, dispatch, segurança = `opus`; Fable só arquitetura/design grande com
+  motivo escrito. Uma escrita de cada vez; revisão por um 2.º subagente antes de publicar; agent teams só com
+  motivo escrito. Nunca proxy nem router na conta. O CEO-AI lê `portaria-danilo` e
+  `organograma-agentes-2026-12-15`; cargos dos agentes do Hermes em `.claude/skills/agentes/ORGANOGRAMA.md`.
 
 ## 5. Produção (resumo de `regras-operacao-agentes`, 16/09)
 

@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 
 import '../../config/app_colors.dart';
 import '../../models/hermes_diretor_model.dart';
+import '../../models/organograma_agentes_model.dart';
 import '../../stores/agentes_hermes_store.dart';
 import '../../utils/hora_lisboa.dart';
 import '_admin_rpc_errors.dart';
@@ -95,6 +96,7 @@ class _AdminAgentesTabState extends State<AdminAgentesTab> {
             if (_store.naoLigado) const FaixaNaoLigado(detalhe: 'Falta a tabela dos agentes (agentes_estado).'),
             if (_store.erro != null) ErroLeitura(humanizeAdminRpcError(_store.erro!)),
             if (!_store.naoLigado && _store.erro == null) ...[
+              _faixaModoSubstituto(),
               _resumo(),
               const SizedBox(height: 8),
               if (_store.arquivarEmFalta)
@@ -130,6 +132,31 @@ class _AdminAgentesTabState extends State<AdminAgentesTab> {
         ],
       );
 
+  /// Missão organograma-agentes-2026-12-15 (bloco 6): o modo substituto à vista (o relógio da VPS liga-o quando a
+  /// Claude.ai fica 3 h sem ronda entre as 08h e as 21h; desliga sozinho quando ela volta).
+  Widget _faixaModoSubstituto() {
+    if (_store.organograma == null) return const SizedBox.shrink();
+    final ms = _store.modoSubstituto;
+    final cor = ms.ligado ? AppColors.accent : AppColors.primary;
+    final texto = ms.ligado
+        ? 'Modo substituto LIGADO${ms.desde == null ? '' : ' desde ${dataHoraLisboa(ms.desde!.toIso8601String())}'}: '
+            'a Claude.ai está sem limite. O Danilo fala com o Muse ou com o Hermes; o Hermes só responde pelo livro '
+            'quem-decide-o-que e o código espera.'
+        : 'Modo substituto desligado: a Claude.ai está a responder (ronda nas últimas 3 h).';
+    return Card(
+      key: const ValueKey('agentes-modo-substituto'),
+      color: cor.withValues(alpha: 0.08),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Row(children: [
+          Icon(ms.ligado ? Icons.swap_horiz : Icons.check_circle_outline, color: cor),
+          const SizedBox(width: 8),
+          Expanded(child: Text(texto, style: const TextStyle(fontSize: 13))),
+        ]),
+      ),
+    );
+  }
+
   Widget _resumo() {
     final porEstado = {
       for (final e in EstadoAgente.values) e: _store.agentes.where((a) => a.estado == e).length,
@@ -162,6 +189,8 @@ class _AdminAgentesTabState extends State<AdminAgentesTab> {
     final cor = _cor(estado);
     final ocupado = _store.aGravar.contains(a.agente);
     final aud = _store.auditoriaPorAgente[a.agente];
+    final cargo = kOrganograma[a.agente];
+    final m = _store.organograma == null ? null : (_store.metricas[a.agente] ?? const MetricasAgente());
     return Card(
       key: ValueKey('agente-${a.agente}'),
       child: Padding(
@@ -179,17 +208,30 @@ class _AdminAgentesTabState extends State<AdminAgentesTab> {
               style: const TextStyle(fontSize: 13),
             ),
           ],
+          if (cargo != null) ...[
+            const SizedBox(height: 4),
+            Text('Cargo: ${cargo.cargo} · Chefe: ${cargo.chefe}',
+                key: ValueKey('agente-cargo-${a.agente}'), style: const TextStyle(fontSize: 12)),
+            Text('Motor: ${cargo.motor}', style: const TextStyle(fontSize: 12, color: AppColors.textSubtle)),
+          ],
           const SizedBox(height: 6),
           Wrap(spacing: 18, runSpacing: 4, children: [
             _kv('Auditadas (24 h)', _store.auditoriaLigada ? _textoAuditoria(aud) : 'ainda não ligado'),
             _kv('Última corrida', a.ultimaCorrida == null ? '—' : dataHoraLisboa(a.ultimaCorrida!.toIso8601String())),
             if (a.cadenciaMin != null) _kv('Cadência', 'a cada ${a.cadenciaMin} min'),
             if (a.tetoDiaEur != null) _kv('Teto por dia', euros(a.tetoDiaEur)),
+            if (m != null) ...[
+              _kv('Gasto hoje', euros(m.gastoHojeEur)),
+              _kv('Corridas (7 dias)', '${m.corridas7d}'),
+              _kv('Falhas (7 dias)', '${m.falhas7d}'),
+              _kv('Conclusão', m.taxaConclusao == null ? '—' : '${m.taxaConclusao} %'),
+            ],
           ]),
           if ((a.substituto ?? '').isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 4),
-              child: Text('Quem faz o trabalho dele agora: ${a.substituto}', style: const TextStyle(fontSize: 12)),
+              child: Text('Substituto (se passar o teto ou falhar 3 vezes seguidas): ${a.substituto}',
+                  style: const TextStyle(fontSize: 12)),
             ),
           if ((a.erro ?? '').isNotEmpty)
             Padding(

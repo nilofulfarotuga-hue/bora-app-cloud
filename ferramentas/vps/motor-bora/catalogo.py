@@ -175,6 +175,8 @@ PERFIS["claude-so-ronda"] = dict(PERFIS["raciocinio"], modo="cadeia", candidatos
 # 01/11/2026 (missao infra-claude-tudo): o Dipsy do PC (pela Tailscale) e o Opus a pedido. Claude primeiro;
 # sem credito ou com erro desce a mesma rotacao gratis viva, do melhor para o pior. "Nunca ficar sem."
 PERFIS["claude-dipsy"] = dict(PERFIS["raciocinio"], modo="cadeia", max_tokens=64000, candidatos=_com_resto("raciocinio"))
+# 15/12/2026 (organograma-agentes, bloco 12): o Muse (Meta) pede ao Claude pela ferramenta pedir_ao_claude do Cortex
+PERFIS["claude-muse"] = dict(PERFIS["raciocinio"], modo="cadeia", max_tokens=8000, candidatos=_com_resto("raciocinio"))
 PERFIS["claude-opus"] = dict(PERFIS["raciocinio"], modo="cadeia", max_tokens=64000, candidatos=_com_resto("raciocinio"))
 
 

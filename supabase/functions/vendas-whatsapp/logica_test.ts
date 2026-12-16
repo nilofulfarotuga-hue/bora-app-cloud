@@ -1,0 +1,92 @@
+// deno test supabase/functions/vendas-whatsapp/logica_test.ts
+import { assert, assertEquals } from 'https://deno.land/std@0.224.0/assert/mod.ts';
+import * as L from './logica.ts';
+
+Deno.test('número da resposta: só o número, a palavra ou "o 2"', () => {
+  assertEquals(L.numeroDaResposta('2'), 2);
+  assertEquals(L.numeroDaResposta(' 3. '), 3);
+  assertEquals(L.numeroDaResposta('o 4'), 4);
+  assertEquals(L.numeroDaResposta('dois'), 2);
+  assertEquals(L.numeroDaResposta('a primeira'), 1);
+  assertEquals(L.numeroDaResposta('quero 2 pães'), null);
+});
+
+Deno.test('escolher opção pelo número ou pela palavra', () => {
+  assertEquals(L.escolherOpcao('1', L.CATEGORIAS)?.valor, 'supermarket');
+  assertEquals(L.escolherOpcao('farmácia', L.CATEGORIAS)?.valor, 'pharmacy');
+  assertEquals(L.escolherOpcao('Ovos', L.CATEGORIAS)?.valor, 'ovos');
+  assertEquals(L.escolherOpcao('9', L.CATEGORIAS), null);
+});
+
+Deno.test('vontade de comprar vs. assuntos da equipa e perguntas', () => {
+  assert(L.eVontadeDeComprar('quero 60 ovos'));
+  assert(L.eVontadeDeComprar('preciso de pão e leite'));
+  assert(L.eVontadeDeComprar('[áudio transcrito] queria encomendar uma pizza'));
+  assert(!L.eVontadeDeComprar('o meu pedido não chegou'));
+  assert(!L.eVontadeDeComprar('quero falar com uma pessoa'));
+  assert(!L.eVontadeDeComprar('a que horas abre o continente?'));
+  assert(!L.eVontadeDeComprar('quero trabalhar como estafeta'));
+  assert(L.eSaudacao('Olá!'));
+  assert(L.eSaudacao('boa tarde'));
+  assert(!L.eSaudacao('olá quero ovos'));
+});
+
+Deno.test('lista de compras: vírgulas, "e", linhas e bullets', () => {
+  assertEquals(L.itensDaLista('quero pão, leite e 6 ovos'), ['pão', 'leite', '6 ovos']);
+  assertEquals(L.itensDaLista('- arroz\n- 2 massas\n• azeite'), ['arroz', '2 massas', 'azeite']);
+  assertEquals(L.itensDaLista('quero 60 ovos'), ['60 ovos']);
+});
+
+Deno.test('quantidade e embalagem', () => {
+  assertEquals(L.quantidadeETexto('6 ovos'), { qtd: 6, numeroNoTexto: 6, texto: 'ovos' });
+  assertEquals(L.quantidadeETexto('dois pães'), { qtd: 2, numeroNoTexto: 2, texto: 'pães' });
+  assertEquals(L.quantidadeETexto('leite x3'), { qtd: 3, numeroNoTexto: 3, texto: 'leite' });
+  assertEquals(L.quantidadeETexto('pão').qtd, null);
+  assert(L.numeroEEmbalagem(60, 'Ovos grandes (classe L) — 60 ovos'));
+  assert(!L.numeroEEmbalagem(6, 'Ovos grandes (classe L) — 60 ovos'));
+  assert(!L.numeroEEmbalagem(2, 'Leite meio gordo 1L'));
+});
+
+Deno.test('dados do cadastro', () => {
+  assertEquals(L.telefoneE164('931 992 662'), '+351931992662');
+  assertEquals(L.telefoneE164('+33 6 12 34 56 78'), '+33612345678');
+  assertEquals(L.telefoneE164('0034612345678'), '+34612345678');
+  assertEquals(L.codigoPostal('Rua Batalha Reis 12, 6300-668 Guarda'), '6300-668');
+  assertEquals(L.codigoPostal('Rua X 3 6300668'), '6300-668');
+  assertEquals(L.codigoPostal('Rua X 3'), null);
+  assertEquals(L.emailValido('Ana@Mail.pt '), 'ana@mail.pt');
+  assertEquals(L.nifValido('123456789'), '123456789');
+  assertEquals(L.nifValido('123456780'), null);
+  assertEquals(L.nomeValido('o meu nome é ana silva'), 'Ana Silva');
+  assertEquals(L.nomeValido('912345678'), null);
+});
+
+Deno.test('euros e preço da app', () => {
+  assertEquals(L.euros(1589), '15,89 €');
+  assertEquals(L.eurosDeNumero(14.9), '14,90 €');
+  assertEquals(L.precoApp(1.85, false, 0.15), 2.13);
+  assertEquals(L.precoApp(14.9, true, 0.15), 14.9);
+});
+
+Deno.test('tipo do pedido igual à app (pedidos reais de 45 dias)', () => {
+  assertEquals(L.tipoDoPedido('store', true), { service_type: 'restaurant', order_type: 'partnerRestaurant' });
+  assertEquals(L.tipoDoPedido('restaurant', false), { service_type: 'restaurant', order_type: 'nonPartnerPurchase' });
+  assertEquals(L.tipoDoPedido('supermarket', false), { service_type: 'storeShopping', order_type: 'nonPartnerPurchase' });
+  assert(L.lojaComLink('store', true));
+  assert(L.lojaComLink('restaurant', false));
+  assert(!L.lojaComLink('supermarket', false));
+});
+
+Deno.test('máximo 3 linhas e opções numa linha', () => {
+  assertEquals(L.tresLinhas(['a', '', 'b', 'c', 'd']), 'a\nb\nd');
+  assertEquals(L.listaNumerada(L.CATEGORIAS.slice(0, 3)), '1 Mercado · 2 Comida · 3 Farmácia');
+});
+
+Deno.test('hora pedida em Lisboa', () => {
+  const agora = new Date('2026-12-16T10:00:00Z');
+  const h = L.horaPedida('às 19:30', agora)!;
+  assertEquals(L.horaTexto(h), '19:30');
+  const m = L.horaPedida('amanhã 12h', agora)!;
+  assertEquals(m.toISOString(), '2026-12-17T12:00:00.000Z');
+  assertEquals(L.horaPedida('logo', agora), null);
+});

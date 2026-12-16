@@ -193,6 +193,10 @@ class InterruptoresApp {
   // um familiar). Nasce DESLIGADO. A app não o usa: quem o lê é a atendente de
   // voz (voz-cerebro) e a base; fica aqui para o painel o listar com os outros.
   static const pedidoTelefone = 'feature_pedido_telefone';
+  // 16/12/2026 (vendas-whatsapp): o robô do WhatsApp da loja vende pela
+  // conversa (lojas, carrinho, conta, dinheiro ou link de pagamento). Nasce
+  // DESLIGADO: só os números de vendas_whatsapp_numeros_teste compram.
+  static const vendasWhatsapp = 'vendas_whatsapp_ligado';
   // nota-90 B16 (06/12/2026): página "Saúde da loja" na app do parceiro
   // (números, comparação com o período anterior, 3 conselhos, CSV/PDF). Nasce
   // DESLIGADA: a função dela só existe depois da migração do bloco.

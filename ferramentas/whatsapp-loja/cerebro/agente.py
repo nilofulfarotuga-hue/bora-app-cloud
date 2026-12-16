@@ -905,6 +905,18 @@ def atender(evento, registar=None, modo_prova=False, emitir=None):
         from . import voz_cerebro
         # 08/12: provas pelo /evento (msg_id "prova-...") tambem vao como teste -- sem isso o cartao da equipa saia URGENTE
         prova = modo_prova or any(str(m or "").startswith("prova") for m in (evento.get("msg_ids") or []))
+        # 16/12 (missao vendas-whatsapp): primeiro a venda pela conversa (guiao de vendedor na Edge vendas-whatsapp).
+        # Se nao for venda (ou a Edge falhar), segue para o cerebro de sempre logo abaixo.
+        from . import vendas
+        rv = vendas.tratar(numero, msg, f.get("papel"), evento.get("nome_guardado"), teste=prova, registar=registar)
+        if rv:
+            fio.anotar_troca(f, "entrada", msg)
+            fio.anotar_troca(f, "saida", " ".join(rv["textos"]))
+            fichas.marcar_cumprimento(f)
+            f["ultima_resposta_bot_em"] = fichas.agora()
+            fichas.guardar(f)
+            dec.update(rv)
+            return dec
         # 14/12 (F, G): as ultimas mensagens visiveis da conversa, a ficha e as fotos (para a propaganda de terceiros)
         r = voz_cerebro.responder(numero, msg, evento.get("nome_guardado"), teste=prova, registar=registar,
                                   contexto=evento.get("contexto"), ficha=f, msg_ids=evento.get("msg_ids"),

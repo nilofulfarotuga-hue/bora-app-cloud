@@ -228,6 +228,19 @@ export function horaPedida(texto: string, agora: Date): Date | null {
   return new Date(alvo.getTime() + desvioMs);
 }
 
+/** Janela de entrega semanal em poucas palavras: "Hoje 14–16h", "Amanhã 10–12h", "Sex 18/12 18–20h". */
+export function rotuloJanela(data: string, inicio: string, fim: string, agora: Date): string {
+  const hoje = agora.toLocaleDateString('sv-SE', { timeZone: 'Europe/Lisbon' });   // AAAA-MM-DD
+  const amanha = new Date(agora.getTime() + 86_400_000).toLocaleDateString('sv-SE', { timeZone: 'Europe/Lisbon' });
+  const h = (s: string) => String(s).slice(0, 5).replace(/:00$/, '');
+  const horas = `${h(inicio)}–${h(fim)}h`;
+  if (data === hoje) return `Hoje ${horas}`;
+  if (data === amanha) return `Amanhã ${horas}`;
+  const d = new Date(`${data}T12:00:00Z`);
+  const dia = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'][d.getUTCDay()];
+  return `${dia} ${data.slice(8, 10)}/${data.slice(5, 7)} ${horas}`;
+}
+
 export function horaTexto(d: Date): string {
   return d.toLocaleTimeString('pt-PT', { timeZone: 'Europe/Lisbon', hour: '2-digit', minute: '2-digit' });
 }

@@ -640,8 +640,51 @@ async function tratarMorada(ctx: Ctx): Promise<boolean> {
 }
 
 // ── Pagamento ────────────────────────────────────────────────────────────────
-async function perguntarQuando(ctx: Ctx): Promise<void> {
+/** Lojas de entrega semanal (ovos): o cliente escolhe o dia e a janela, como na app. */
+async function opcoesSemanal(admin: Sb, lojaId: string): Promise<L.Opcao[] | null> {
+  const { data: semanal } = await admin.rpc('_e_loja_semanal', { p_rid: lojaId });
+  if (semanal !== true) return null;
+  const { data: o } = await admin.rpc('entrega_semanal_opcoes', { p_restaurant_id: lojaId });
+  if (!o?.ligado) return null;
+  const lista: L.Opcao[] = [];
+  if (o.rapida?.disponivel) lista.push({ n: 1, rotulo: `Entrega rápida (+${L.eurosDeNumero(o.rapida.taxa)})`, valor: JSON.stringify({ modo: 'rapida' }) });
+  for (const d of (o.datas ?? []) as Obj[]) {
+    for (const j of (d.janelas ?? []) as Obj[]) {
+      if (lista.length >= 6) break;
+      const rotulo = L.rotuloJanela(String(d.data), String(j.inicio), String(j.fim), new Date());
+      lista.push({ n: lista.length + 1, rotulo, valor: JSON.stringify({ modo: 'terca', data: d.data, janela: j.id, rotulo }) });
+    }
+  }
+  if (o.levantar?.disponivel && lista.length < 6) lista.push({ n: lista.length + 1, rotulo: 'Levantar na loja', valor: JSON.stringify({ modo: 'levantar' }) });
+  return lista.length ? lista : null;
+}
+
+/** Grava a escolha da entrega semanal antes de o pedido nascer (a base exige-a). */
+async function prepararSemanal(ctx: Ctx): Promise<boolean> {
+  const { admin, conv } = ctx;
+  if (!conv.quando || !conv.quando.startsWith('{')) return true;
+  const q = JSON.parse(conv.quando);
+  const { data, error } = await admin.rpc('vendas_wa_preparar_entrega_semanal', {
+    p_user: conv.user_id, p_restaurant_id: conv.loja_id, p_modo: q.modo, p_data: q.data ?? null, p_janela: q.janela ?? null,
+  });
+  if (error || data?.ok === false) {
+    console.error('[vendas-whatsapp] entrega semanal:', error?.message ?? data?.error);
+    conv.quando = null;
+    await perguntarQuando(ctx, 'Essa hora de entrega já fechou. Escolhe outra:');
+    return false;
+  }
+  return true;
+}
+
+async function perguntarQuando(ctx: Ctx, prefixo: string | null = null): Promise<void> {
   const e = ctx.conv.loja_id ? await estadoDaLoja(ctx.admin, ctx.conv.loja_id) : null;
+  const semanal = ctx.conv.loja_id ? await opcoesSemanal(ctx.admin, ctx.conv.loja_id) : null;
+  if (semanal) {
+    ctx.conv.passo = 'janela';
+    ctx.conv.opcoes = { tipo: 'janelas', lista: semanal };
+    ctx.saidas.push(L.tresLinhas([prefixo ?? '', 'Quando entregamos?', L.listaNumerada(semanal)]));
+    return;
+  }
   ctx.conv.passo = 'quando';
   if (e && !e.aberta) {
     ctx.conv.opcoes = { fechada: true, abre_as: e.abre_as ?? null };
@@ -704,6 +747,7 @@ async function fecharDinheiro(ctx: Ctx): Promise<void> {
   const { admin, conv } = ctx;
   const l = await loja(admin, conv.loja_id!);
   if (!l || !conv.user_id || !conv.morada?.lat) { ctx.saidas.push('Falta-me um dado para fechar. Escreve "quero" para recomeçar.'); recomecar(conv); return; }
+  if (!(await prepararSemanal(ctx))) return;
   const destino: [number, number] = [Number(conv.morada.lat), Number(conv.morada.lng)];
   const km = await distancia(admin, l, destino, true);
   const entrada = entradaBase(conv, l, destino, km, 'cash');
@@ -748,6 +792,7 @@ async function fecharLink(ctx: Ctx, metodo: 'cartao' | 'mbway'): Promise<void> {
   const { admin, conv } = ctx;
   const l = await loja(admin, conv.loja_id!);
   if (!l || !conv.user_id || !conv.morada?.lat) { ctx.saidas.push('Falta-me um dado para fechar. Escreve "quero" para recomeçar.'); recomecar(conv); return; }
+  if (!(await prepararSemanal(ctx))) return;
   const destino: [number, number] = [Number(conv.morada.lat), Number(conv.morada.lng)];
   const km = await kmEstrada(admin, [Number(l.lat), Number(l.lng)], destino);
   const { data: m, error: mErr } = await admin.rpc('pedido_telefone_montar', {
@@ -800,7 +845,7 @@ async function fecharLink(ctx: Ctx, metodo: 'cartao' | 'mbway'): Promise<void> {
 // ── O guião ──────────────────────────────────────────────────────────────────
 const PASSOS_ATIVOS = ['categoria', 'loja', 'produtos', 'escolher_produto', 'quantidade', 'mais', 'sugestao', 'resumo',
   'mudar', 'tirar', 'cad_nome', 'cad_morada', 'cad_cp', 'cad_contacto', 'cad_outro_tel', 'cad_email', 'cad_nif',
-  'quando', 'marcar_hora', 'pagamento'];
+  'quando', 'janela', 'marcar_hora', 'pagamento'];
 
 /** Volta a fazer a pergunta do passo em que a pessoa estava (depois do lembrete). */
 async function repetirPergunta(ctx: Ctx): Promise<void> {
@@ -808,7 +853,7 @@ async function repetirPergunta(ctx: Ctx): Promise<void> {
   if (c.passo.startsWith('cad_')) { c.passo = 'cad'; perguntaCadastro(ctx); return; }
   if (c.passo === 'resumo' || c.passo === 'sugestao' || c.passo === 'mais') return await resumo(ctx);
   if (c.passo === 'pagamento') return perguntarPagamento(ctx);
-  if (c.passo === 'quando' || c.passo === 'marcar_hora') return perguntarQuando(ctx);
+  if (c.passo === 'quando' || c.passo === 'janela' || c.passo === 'marcar_hora') return await perguntarQuando(ctx);
   if (c.loja_id) return escolherLoja(ctx, c.loja_id);
   return abertura(ctx, null);
 }
@@ -1123,6 +1168,17 @@ async function guiao(ctx: Ctx, papel: string | null): Promise<boolean> {
         return true;
       }
       ctx.saidas.push('Entregar já ou marcar hora?\n1 Já · 2 Marcar');
+      return true;
+    }
+
+    case 'janela': {
+      const lista: L.Opcao[] = conv.opcoes?.lista ?? [];
+      const op = L.escolherOpcao(texto, lista);
+      if (!op) { ctx.saidas.push(`Quando entregamos? ${L.listaNumerada(lista)}`); return true; }
+      const q = JSON.parse(op.valor);
+      conv.quando = op.valor;
+      conv.agendar_para = null;
+      await perguntarPagamento(ctx, q.rotulo ? `Fica para ${q.rotulo} 👍` : null);
       return true;
     }
 

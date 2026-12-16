@@ -89,6 +89,13 @@ Deno.test('máximo 3 linhas e opções numa linha', () => {
   assertEquals(L.listaNumerada(L.CATEGORIAS.slice(0, 3)), '1 Mercado · 2 Comida · 3 Farmácia');
 });
 
+Deno.test('janelas da entrega semanal', () => {
+  const agora = new Date('2026-12-16T11:00:00Z');
+  assertEquals(L.rotuloJanela('2026-12-16', '14:00', '16:00', agora), 'Hoje 14–16h');
+  assertEquals(L.rotuloJanela('2026-12-17', '10:00', '12:00', agora), 'Amanhã 10–12h');
+  assertEquals(L.rotuloJanela('2026-12-18', '18:30', '20:00', agora), 'Sex 18/12 18:30–20h');
+});
+
 Deno.test('hora pedida em Lisboa', () => {
   const agora = new Date('2026-12-16T10:00:00Z');
   const h = L.horaPedida('às 19:30', agora)!;

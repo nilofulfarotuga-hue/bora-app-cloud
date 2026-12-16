@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../config/app_colors.dart';
 import '../../config/app_spacing.dart';
+import '../../config/bora_tema.dart';
 import '../../config/ios_launch_flags.dart';
 import '../../l10n/tr.dart';
 import '../../models/restaurant_model.dart';
@@ -465,15 +466,19 @@ class _Titulo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // 16/12/2026 (titulos-escuro): na cara nova o título está direto sobre o
+    // fundo da página, que em escuro é escuro — usa a cor de texto do tema.
+    // No desenho antigo fica a cor de sempre.
+    final tema = context.tema;
     return Row(
       children: [
         Expanded(
           child: Text(
             texto,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w800,
-              color: AppColors.textPrimary,
+              color: tema.ehCaraNova ? tema.texto : AppColors.textPrimary,
             ),
           ),
         ),

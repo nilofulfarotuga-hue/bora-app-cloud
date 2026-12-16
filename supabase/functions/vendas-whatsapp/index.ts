@@ -308,6 +308,21 @@ async function criarConta(ctx: Ctx): Promise<{ user_id: string } | { erro: strin
 }
 
 // ── Cotação e pedido ─────────────────────────────────────────────────────────
+const EMAIL_COTACAO = 'cotacao-whatsapp@boraapp.test';
+let idCotacao: string | null = null;
+/** Conta técnica (de teste, sem pedidos, nunca compra) só para cotar antes de a pessoa ter conta. */
+async function contaDeCotacao(admin: Sb): Promise<string | null> {
+  if (idCotacao) return idCotacao;
+  const { data } = await admin.from('users').select('id').eq('email', EMAIL_COTACAO).maybeSingle();
+  if (data?.id) return (idCotacao = String(data.id));
+  const { data: c, error } = await admin.auth.admin.createUser({
+    email: EMAIL_COTACAO, email_confirm: true,
+    user_metadata: { bora_name: 'Cotação WhatsApp (técnica)', bora_role: 'client', origem: 'whatsapp-cotacao' },
+  });
+  if (error || !c?.user?.id) { console.error('[vendas-whatsapp] conta de cotação:', error?.message); return null; }
+  return (idCotacao = String(c.user.id));
+}
+
 function entradaBase(conv: Conversa, l: Loja, destino: [number, number], km: number, metodo: string): Obj {
   const tipo = L.tipoDoPedido(l.category, l.is_partner);
   const m = conv.morada ?? {};
@@ -348,9 +363,12 @@ async function cotar(ctx: Ctx, l: Loja): Promise<Obj | null> {
   const destino: [number, number] = temMorada ? [Number(conv.morada!.lat), Number(conv.morada!.lng)] : GUARDA;
   const km = await distancia(admin, l, destino, temMorada);
   const entrada = entradaBase(conv, l, destino, km, 'cash');
-  const { data, error } = conv.user_id
-    ? await admin.rpc('_b38_cotacao_oficial', { p_user: conv.user_id, p_entrada: entrada })
-    : await admin.rpc('quote_order_pricing', { p_input: entrada });
+  // A quote_order_pricing exige uma conta (AUTH_REQUIRED). Sem conta ainda (antes do cadastro), cota-se em
+  // nome de uma conta técnica SEM pedidos — igual a um cliente novo; depois do cadastro volta a cotar-se
+  // com a conta verdadeira (cad_fim).
+  const quem = conv.user_id ?? await contaDeCotacao(admin);
+  if (!quem) return null;
+  const { data, error } = await admin.rpc('_b38_cotacao_oficial', { p_user: quem, p_entrada: entrada });
   if (error || !data || data.erro_cotacao) {
     console.error('[vendas-whatsapp] cotar:', error?.message ?? data?.erro_cotacao);
     return null;

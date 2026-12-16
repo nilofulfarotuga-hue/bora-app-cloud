@@ -15,6 +15,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/credito_claude_model.dart' show EstadoCreditoClaude;
 import '../models/hermes_diretor_model.dart';
+import '../models/organograma_agentes_model.dart';
 import '../services/admin_audit_service.dart';
 import '../utils/hora_lisboa.dart';
 import '../utils/ofertas_em_palavras.dart' show servidorAindaSemIsto;
@@ -93,10 +94,64 @@ class AgentesFonteSupabase implements AgentesFonte {
   }
 }
 
+/// Missão organograma-agentes-2026-12-15 (bloco 6): corridas de 7 dias e o modo substituto.
+/// Fonte à parte para não obrigar os testes antigos (que implementam [AgentesFonte]) a mudar.
+abstract class OrganogramaFonte {
+  /// Linhas de agentes_corridas dos últimos 7 dias: {agente, ok, quando, custo_eur}.
+  Future<List<Map<String, dynamic>>> corridas7d();
+
+  /// Última linha real (não simulada) do e2e_log, fluxo modo-substituto; nula se não houver.
+  Future<Map<String, dynamic>?> ultimoModoSubstituto();
+}
+
+class OrganogramaFonteSupabase implements OrganogramaFonte {
+  SupabaseClient get _c => Supabase.instance.client;
+
+  @override
+  Future<List<Map<String, dynamic>>> corridas7d() async {
+    final desde = DateTime.now().toUtc().subtract(const Duration(days: 7)).toIso8601String();
+    final out = <Map<String, dynamic>>[];
+    for (var de = 0; de < 20000; de += 1000) {
+      final p = await _c
+          .from('agentes_corridas')
+          .select('id, agente, ok, quando, custo_eur')
+          .gte('quando', desde)
+          .order('id', ascending: true)
+          .range(de, de + 999);
+      out.addAll(List<Map<String, dynamic>>.from(p));
+      if (p.length < 1000) break;
+    }
+    return out;
+  }
+
+  @override
+  Future<Map<String, dynamic>?> ultimoModoSubstituto() async {
+    final r = await _c
+        .from('e2e_log')
+        .select('passo, detalhe, created_at')
+        .eq('fluxo', 'modo-substituto')
+        .not('detalhe', 'ilike', '%[SIMULACAO%')
+        .order('created_at', ascending: false)
+        .limit(1);
+    return r.isEmpty ? null : Map<String, dynamic>.from(r.first);
+  }
+}
+
 class AgentesHermesStore extends HermesStoreBase {
-  AgentesHermesStore({AgentesFonte? fonte}) : fonte = fonte ?? AgentesFonteSupabase();
+  AgentesHermesStore({AgentesFonte? fonte, OrganogramaFonte? organograma})
+      : fonte = fonte ?? AgentesFonteSupabase(),
+        organograma = organograma ?? (fonte == null ? OrganogramaFonteSupabase() : null);
 
   final AgentesFonte fonte;
+
+  /// Nula nos testes antigos (fonte falsa sem organograma): a aba mostra o resto como antes.
+  final OrganogramaFonte? organograma;
+
+  /// Corridas, falhas e gasto de hoje por agente (bloco 6).
+  Map<String, MetricasAgente> metricas = {};
+
+  /// Modo substituto (a Claude.ai sem limite), lido do e2e_log.
+  ModoSubstituto modoSubstituto = const ModoSubstituto(ligado: false);
 
   List<AgenteEstado> agentes = [];
   Map<String, AuditoriaAgente> auditoriaPorAgente = {};
@@ -159,6 +214,19 @@ class AgentesHermesStore extends HermesStoreBase {
       gastoHermesMesUsd = await fonte.gastoMesHermesUsd();
     } catch (_) {
       gastoHermesMesUsd = null;
+    }
+    final org = organograma;
+    if (org != null) {
+      try {
+        metricas = metricasDasCorridas(await org.corridas7d(), DateTime.now().toUtc());
+      } catch (_) {
+        metricas = {};
+      }
+      try {
+        modoSubstituto = ModoSubstituto.daLinha(await org.ultimoModoSubstituto());
+      } catch (_) {
+        modoSubstituto = const ModoSubstituto(ligado: false);
+      }
     }
     carregando = false;
     notifyListeners();

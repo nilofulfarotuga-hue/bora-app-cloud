@@ -57,6 +57,7 @@ import collections
 import datetime
 import json
 import os
+import re
 import threading
 import time
 import urllib.error
@@ -101,11 +102,29 @@ PERFIS_CLAUDE = {
     "claude-so-ronda":    (3, "claude-haiku-5-5"),
     # 01/11/2026: o Dipsy (PC, pela Tailscale com X-Porteiro-Token) e o Opus a pedido
     "claude-dipsy":       (3, "claude-haiku-5-5"),     # 04/12: Dipsy -> Haiku (regra do Danilo)
+    "claude-muse":        (3, "claude-haiku-5-5"),     # 15/12 (bloco 12): o Muse pelo Cortex (pedir_ao_claude)
     "claude-opus":        (1, "claude-opus-5-5"),
 }
 # 04/12/2026: classe de cada perfil (o resto e "interno")
 CLASSE_PERFIL = {"claude-cliente": "pessoas", "claude-so-decisao": "conversa", "claude-opus": "jai"}
 HAIKU, SONNET, OPUS = "claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5"
+
+# 15/12/2026 (missao organograma-agentes, blocos 9 A e C): motor escolhido por comando (tabela ia_motor_escolhido:
+# /motor no Telegram, motor_mudar no Cortex) e motor automatico. Em "auto" um classificador barato (regras e, se for
+# preciso, o Haiku com 5 tokens) marca o pedido micro/baixo/medio/alto e o degrau escolhe o motor; se falhar, sobe
+# UM degrau (nunca repete o mesmo). So para as classes interno e conversa: "pessoas" (atendimento) e "jai" seguem as
+# regras proprias. Opus em auto tem teto de 0,50 USD/dia; Fable nunca na API (fica Opus).
+ALVO_POR_PERFIL = {"claude-dipsy": "dipsy", "claude-cliente": "robos", "claude-muse": "muse"}   # o resto e o Hermes
+DEGRAUS = (("micro", HAIKU, "low"), ("baixo", HAIKU, "high"), ("medio", SONNET, "low"), ("alto", OPUS, "medium"))
+MOTOR_FIXO = {"haiku": (HAIKU, "low"), "sonnet": (SONNET, "low"), "opus": (OPUS, "medium"), "fable": (OPUS, "medium")}
+OPUS_AUTO_TETO_USD = 0.50
+MOTOR_CACHE_S = 60
+RE_DIFICIL = re.compile(r"reclam|queix|reembols|dinheiro|pagament|zangad|diagnost|causa.raiz|seguran|migra[cç]|"
+                        r"\bsql\b|negoci|vender|proposta comercial|arquitet", re.I)
+CLASSIFICADOR = ("Classifica a dificuldade do pedido para escolher o modelo de IA. Responde SO uma palavra: micro "
+                 "(resposta curta e obvia), baixo (tarefa simples com alguns passos), medio (escrever para pessoas, "
+                 "negociar, diagnosticar, varios passos com decisao) ou alto (decisao rara, cara ou arriscada, "
+                 "arquitetura).")
 RACAO_DIA_USD = 6.50                    # ia_racao.racao_dia_usd (04/12); a RPC ia_claude_pode manda quando responde
 TRAVAO_INTERNO_USD_HORA = 1.0           # B4: interno acima de 1 USD numa hora -> Haiku ate ao fim da hora
 TRAVAO_INTERNO_SONNET_HORA = 40         # ... ou 40 chamadas Sonnet do interno numa hora
@@ -633,6 +652,103 @@ class Porteiro:
                 elif cl == "conversa":
                     self.hora_conversa_usd += linha["custo_usd"]
 
+    # ---------- 15/12/2026 (blocos 9 A e C): motor escolhido e motor automatico
+    def motor_escolhido(self, alvo):
+        """'auto' | 'haiku' | 'sonnet' | 'opus' | 'fable' para o alvo (tabela ia_motor_escolhido, cache 60 s).
+        Sem base ou sem linha: 'auto' (o default que a Claude.ai gravou a 15/12)."""
+        agora = time.time()
+        cache = getattr(self, "_motores", None)
+        if cache is None or agora - getattr(self, "_motores_lido", 0) > MOTOR_CACHE_S:
+            try:
+                linhas = self.supa.select("ia_motor_escolhido", select="alvo,motor") if self.supa else []
+                cache = {l["alvo"]: l["motor"] for l in (linhas or []) if l.get("alvo")}
+            except Exception as e:  # noqa: BLE001
+                self.registar({"evento": "motor-escolhido-erro", "erro": str(e)[:160]})
+                cache = cache or {}
+            self._motores, self._motores_lido = cache, agora
+        return (cache or {}).get(alvo) or "auto"
+
+    def motor_gravar(self, alvo, motor, quem):
+        """/motor no Telegram do Emerson e do Dipsy (bloco 9 C): grava ia_motor_escolhido e limpa a cache."""
+        alvo, motor = str(alvo or "").strip().lower(), str(motor or "").strip().lower()
+        if alvo not in ("hermes", "dipsy", "muse", "robos") or motor not in ("auto",) + tuple(MOTOR_FIXO):
+            return {"ok": False, "erro": "alvo hermes|dipsy|muse|robos e motor auto|haiku|sonnet|opus|fable"}
+        if not self.supa:
+            return {"ok": False, "erro": "sem base"}
+        linha = {"alvo": alvo, "motor": motor, "quem": str(quem or "?")[:40], "quando": _agora().isoformat(timespec="seconds")}
+        self.supa.upsert("ia_motor_escolhido", linha, "alvo")
+        self._motores_lido = 0
+        self.registar({"evento": "motor-escolhido", **linha})
+        return {"ok": True, **linha}
+
+    def motores(self):
+        self._motores_lido = 0
+        return {a: self.motor_escolhido(a) for a in ("hermes", "dipsy", "muse", "robos")}
+
+    def classificar(self, mensagens, origem=""):
+        """-> indice em DEGRAUS. Regras primeiro (sem gastar); se nao chegarem, o Haiku com 5 tokens."""
+        ultimo = ""
+        for m in reversed(mensagens or []):
+            if m.get("role") == "user":
+                ultimo = _texto_de(m.get("content"))
+                break
+        dificil = bool(RE_DIFICIL.search(ultimo))
+        if len(ultimo) < 300 and not dificil:
+            return 0, "regra: pedido curto e simples"
+        # o mesmo pedido volta a cada volta de ferramentas: classifica-se uma vez so
+        cache = self.__dict__.setdefault("_classes", collections.OrderedDict())
+        chave = hash(ultimo)
+        if chave in cache:
+            return cache[chave][0], cache[chave][1] + " (cache)"
+        i, porque = self._classificar_haiku(ultimo, dificil)
+        cache[chave] = (i, porque)
+        while len(cache) > 300:
+            cache.popitem(last=False)
+        return i, porque
+
+    def _classificar_haiku(self, ultimo, dificil):
+        corpo = {"model": HAIKU, "max_tokens": 5, "thinking": {"type": "disabled"}, "output_config": {"effort": "low"},
+                 "system": CLASSIFICADOR, "messages": [{"role": "user", "content": ultimo[-3000:] or "ok"}]}
+        t0 = time.time()
+        st, d, _ = self.http(corpo, 30)
+        nome = ""
+        if st == 200 and isinstance(d, dict):
+            nome = " ".join(b.get("text") or "" for b in (d.get("content") or []) if b.get("type") == "text").strip().lower()
+            u = d.get("usage") or {}
+            ent, sai = int(u.get("input_tokens") or 0), int(u.get("output_tokens") or 0)
+            ce, cl = int(u.get("cache_creation_input_tokens") or 0), int(u.get("cache_read_input_tokens") or 0)
+            self._livro({"quando": _agora().isoformat(timespec="seconds"), "maquina": "vps", "robo": "motor-auto-classificar",
+                         "perfil": "auto-classificar", "prioridade": 3, "modelo": HAIKU, "tokens_entrada": ent, "tokens_saida": sai,
+                         "tokens_cache_escrita": ce, "tokens_cache_leitura": cl, "custo_usd": custo_usd(HAIKU, ent, sai, ce, cl),
+                         "ms": int((time.time() - t0) * 1000), "ok": True})
+        i = next((k for k, (n, _, _) in enumerate(DEGRAUS) if nome.startswith(n[:4])), 1)
+        if dificil and i < 2:
+            i = 2
+        return i, "classificador: %s%s" % (nome or "?", " (+regra dificil)" if dificil else "")
+
+    def plano_de_motores(self, perfil, mensagens, modelo, origem="", escolha_pedido=None):
+        """-> ([(modelo, esforco)], nota, degrau) ou None quando o perfil segue a regra antiga (pessoas, jai, travao).
+        escolha_pedido (bloco 12): motor pedido so para este pedido (pedir_ao_claude do Cortex); senao a tabela."""
+        classe = classe_de(perfil)
+        if classe not in ("interno", "conversa"):
+            return None
+        if self.travao(classe) or self.racao()[2]:
+            return None                                   # travao da hora ou racao passada: fica o Haiku de sempre
+        alvo = ALVO_POR_PERFIL.get(perfil, "hermes")
+        escolha = escolha_pedido if escolha_pedido in ("auto",) + tuple(MOTOR_FIXO) else self.motor_escolhido(alvo)
+        opus_cheio = self.por_modelo_hoje.get(OPUS, 0.0) >= OPUS_AUTO_TETO_USD
+        if escolha in MOTOR_FIXO:
+            m, e = MOTOR_FIXO[escolha]
+            nota = "motor escolhido para %s: %s%s" % (alvo, escolha, " (Fable nunca na API -> Opus)" if escolha == "fable" else "")
+            return [(m, e)], nota, escolha
+        i, porque = self.classificar(mensagens, origem)
+        if i == 3 and opus_cheio:
+            i, porque = 2, porque + "; Opus do dia no teto (%.2f USD) -> Sonnet" % OPUS_AUTO_TETO_USD
+        plano = [(DEGRAUS[i][1], DEGRAUS[i][2])]
+        if i + 1 < len(DEGRAUS) and not (i + 1 == 3 and opus_cheio):
+            plano.append((DEGRAUS[i + 1][1], DEGRAUS[i + 1][2]))      # sobe UM degrau se falhar
+        return plano, "auto (%s): %s -> %s" % (alvo, porque, DEGRAUS[i][0]), DEGRAUS[i][0]
+
     def tentar(self, perfil, mensagens, tools=None, max_tokens=None, origem="", modelo_pedido=None):
         """-> (resposta_openai | None, info). None = vai para a rotacao gratis (sem erro para ninguem)."""
         pode, motivo, modelo, pr = self.decidir(perfil, modelo_pedido)
@@ -644,9 +760,9 @@ class Porteiro:
         comum = "" if perfil in PERFIS_SEM_COMUM else self.contexto_comum(pr, perfil)
         if comum:   # bloco comum PRIMEIRO e com a sua propria marca de cache (o resto do system varia por pessoa)
             system = [{"type": "text", "text": comum, "cache_control": {"type": "ephemeral"}}] + (system or [])
-        def corpo_para(m):
+        def corpo_para(m, esforco=None):
             c = {"model": m, "max_tokens": max(int(max_tokens or MAX_TOKENS_POR_PERFIL.get(perfil, 0)), 1024), "messages": msgs,
-                 "output_config": {"effort": ESFORCO_POR_PERFIL.get(perfil, "low")}}
+                 "output_config": {"effort": esforco or ESFORCO_POR_PERFIL.get(perfil, "low")}}
             # sem raciocinio visivel: respostas rapidas e sem blocos thinking para repor (Sonnet 5.5 nao aceita
             # "disabled": usa "between_tools"; Haiku 5.5 aceita "disabled" com effort ate high). O Opus 5.5 nao
             # deixa desligar o raciocinio (400 com qualquer "thinking" que nao seja adaptive): vai sem o campo.
@@ -667,13 +783,24 @@ class Porteiro:
 
         # 04/12/2026: o interno vai no Haiku; so quando o Haiku falha 2 vezes NESTE pedido sobe uma vez ao Sonnet
         # (nunca com a racao do dia passada nem com o travao da hora puxado).
-        modelos = [modelo]
-        if classe_de(perfil) == "interno" and modelo == HAIKU and not self.travao("interno") and not self.racao()[2]:
-            modelos = [HAIKU, HAIKU, SONNET]
+        modelo_antigo = modelo                             # o que a regra de 04/12 teria usado (conta do poupado)
+        # bloco 12: "cortex-muse|sonnet" = motor pedido so para este pedido; no livro fica robo "cortex-muse"
+        escolha_pedido = None
+        if origem and "|" in origem:
+            origem, escolha_pedido = origem.split("|", 1)
+        plano = self.plano_de_motores(perfil, mensagens, modelo, origem, escolha_pedido)
+        if plano:
+            passos, nota_auto, degrau = plano
+        else:
+            modelos = [modelo]
+            if classe_de(perfil) == "interno" and modelo == HAIKU and not self.travao("interno") and not self.racao()[2]:
+                modelos = [HAIKU, HAIKU, SONNET]
+            passos, nota_auto, degrau = [(m_, None) for m_ in modelos], None, None
+        modelos = [m_ for m_, _ in passos]
         t0 = time.time()
         espera = TIMEOUT_POR_PERFIL.get(perfil, TIMEOUT_S)
-        for vez, modelo in enumerate(modelos):
-            corpo = corpo_para(modelo)
+        for vez, (modelo, esforco) in enumerate(passos):
+            corpo = corpo_para(modelo, esforco)
             st, d, h = self.http(corpo, espera)
             erro_txt = json.dumps((d or {}).get("error") or (d or {}).get("_erro") or "", ensure_ascii=False)[:300]
             if st == 400 and "thinking" in erro_txt.lower() and _tem_thinking(corpo["messages"]):
@@ -693,8 +820,11 @@ class Porteiro:
                                "status": st, "seguinte": modelos[vez + 1], "erro": ("resposta vazia" if vazia else erro_txt)[:160]})
         if len(modelos) > 1:
             info["modelo"] = modelo
-            if modelo == SONNET:
+            if modelo == SONNET and not plano:
                 info["porque"] = "interno: o Haiku falhou 2 vezes neste pedido -> Sonnet"
+        if plano:
+            info["modelo"] = modelo
+            info["porque"] = nota_auto + ("; falhou e subiu um degrau para %s" % modelo if (modelo, esforco) != passos[0] else "")
         ms = int((time.time() - t0) * 1000)
         if st == 200 and isinstance(d, dict) and d.get("stop_reason") != "refusal" and (d.get("content") is not None):
             r = para_openai(d, modelo)
@@ -711,6 +841,11 @@ class Porteiro:
                          "tokens_entrada": int((d.get("usage") or {}).get("input_tokens") or 0), "tokens_saida": u["completion_tokens"],
                          "tokens_cache_escrita": u["cache_creation_input_tokens"], "tokens_cache_leitura": u["cache_read_input_tokens"],
                          "custo_usd": u["custo_usd"], "ms": ms, "ok": True}
+                if plano:
+                    # o poupado: o que este pedido teria custado no motor da regra antiga menos o que custou
+                    antes = custo_usd(modelo_antigo, linha["tokens_entrada"], linha["tokens_saida"],
+                                      linha["tokens_cache_escrita"], linha["tokens_cache_leitura"])
+                    linha.update(auto_degrau=degrau, poupado_usd=round(antes - u["custo_usd"], 6))
                 self._livro(linha)
                 info.update(ms=ms, custo_usd=u["custo_usd"], cache_leitura=u["cache_read_input_tokens"], cache_escrita=u["cache_creation_input_tokens"])
                 self.ultimas.append(dict(info, quando=linha["quando"]))
@@ -801,8 +936,25 @@ class Porteiro:
                 pass
         if not lote:
             return 0
+        # 15/12: auto_degrau/poupado_usd (motor automatico) so vao se as colunas existirem; senao o resto segue igual
+        extra = ("auto_degrau", "poupado_usd")
+        if getattr(self, "_sem_colunas_auto", False):
+            lote = [{k: v for k, v in l.items() if k not in extra} for l in lote]
+        # 15/12 18:30: o PostgREST recusa lotes com chaves diferentes (PGRST102 "All object keys must match"):
+        # todas as linhas levam as mesmas chaves, as que faltam vao a nulo
+        chaves = set()
+        for l in lote:
+            chaves.update(l.keys())
+        lote = [{k: l.get(k) for k in sorted(chaves)} for l in lote]
         try:
-            self.supa.insert("ia_gastos", lote, devolve=False)
+            try:
+                self.supa.insert("ia_gastos", lote, devolve=False)
+            except Exception as e1:  # noqa: BLE001
+                if not any(k in str(e1) for k in extra + ("PGRST204",)):
+                    raise
+                self._sem_colunas_auto = True
+                self.registar({"evento": "ia-gastos-sem-colunas-auto", "erro": str(e1)[:160]})
+                self.supa.insert("ia_gastos", [{k: v for k, v in l.items() if k not in extra} for l in lote], devolve=False)
         except Exception as e:  # noqa: BLE001
             agora = time.time()
             if agora - getattr(self, "_ultimo_aviso_sync", 0) > 3600:

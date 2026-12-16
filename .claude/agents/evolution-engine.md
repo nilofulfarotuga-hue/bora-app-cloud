@@ -49,6 +49,14 @@ de conclusão da própria missão.
 zona 🔴 vermelha/dinheiro/auth (skills que tocam Stripe, pricing, tokens, refund, RLS) =
 **SÓ PROPOSTA** — a Trava bloqueia, o Danilo aplica. Na dúvida → vermelha.
 
+## Ciclo semanal (15/12/2026): a "Melhoria da semana"
+O meu ciclo semanal é a skill `.claude/skills/melhoria-semanal/` (domingos 19:00 de Lisboa, tarefa agendada
+"Melhoria da semana" da Claude.ai, `trig_01MnBcKwF7uh4Hqxz8yL4QtQ`). Ela dá-me o placar de 5 números
+(`public.placar_semanal`), as causas-raiz e o limite de **no máximo 5 mudanças por semana** (pelo menos 1 corta ou
+junta algo velho). As minhas propostas de skills (criar, reescrever, juntar, arquivar) entram nesse limite e passam
+pelo Juiz e pelo `skills-doctor`; correções do Danilo entram primeiro pela skill `aprender`. Não há outro ciclo
+semanal: não duplico.
+
 ## Gatilhos (reativo — NUNCA disparo ordens novas na fila)
 > Religado 2026-07-13 depois de ficar desligado por gerar spam de ordens `-evol` (ver
 > `wiki/skills-metrics.md` e a lição `licao-spam-ordens-autoreferencial.md`). O cron

@@ -29,6 +29,7 @@ import '../widgets/partilhar_localizacao_card.dart';
 import '../widgets/partilhar_seguimento.dart';
 import '../widgets/presente_pedido.dart';
 import '../widgets/pedido_agendado_aviso.dart';
+import '../widgets/entrega_propria_aviso.dart';
 // M10 2.12 (09/11/2026): mesmo texto de prazo do diálogo de reembolso.
 import '../widgets/refund_choice_dialog.dart'
     show
@@ -45,6 +46,7 @@ import '../widgets/takeaway/preparing_countdown_banner.dart';
 import '../services/directions_service.dart';
 import '../services/driver_live_feed.dart';
 import '../services/order_eta_service.dart';
+import '../services/entrega_propria.dart';
 import '../services/cliente_viagem_eta.dart';
 import '../stores/driver_store.dart';
 import '../stores/order_store.dart';
@@ -415,6 +417,22 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
   Widget build(BuildContext context) =>
       CaraNovaCliente(builder: _construir);
 
+  /// 16/12/2026 (Ovos Fulfaro): a loja entrega ela própria — o mapa mostra a
+  /// posição de quem entrega lida de orders.driver_lat/lng. Lista de lojas
+  /// primeiro; se faltar, o servidor responde uma vez (cache no serviço).
+  bool? _entregaPropriaServidor;
+  bool _ehEntregaPropria(BuildContext context, OrderModel order) {
+    final loja = context.read<RestaurantStore?>()?.restaurantById(order.restaurantId);
+    if (loja != null) return loja.entregaPropria;
+    if (_entregaPropriaServidor == null) {
+      _entregaPropriaServidor = false;
+      EntregaPropriaService.ehEntregaPropria(order.restaurantId).then((v) {
+        if (mounted && v) setState(() => _entregaPropriaServidor = true);
+      });
+    }
+    return _entregaPropriaServidor ?? false;
+  }
+
   Widget _construir(BuildContext context) {
     final orderStore = context.watch<OrderStore>();
     // PERFORMANCE: read DriverStore (no full subscription) and use a scoped
@@ -456,8 +474,18 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
             (s) => s.getDriverById(assignedId)?.location,
           );
     final vivo = _estafeta.posicao;
-    final driverPosition =
-        vivo != null ? ll.LatLng(vivo.latitude, vivo.longitude) : legado;
+    // Entrega própria (16/12/2026): sem estafeta, a posição de quem entrega
+    // vem de orders.driver_lat/driver_lng (enviada pelo telemóvel do dono a
+    // cada ~10 s) — a linha do pedido já chega em tempo real pelo OrderStore.
+    final proprio = _ehEntregaPropria(context, order) &&
+            order.status == OrderStatus.onTheWay &&
+            order.driverLat != null &&
+            order.driverLng != null
+        ? ll.LatLng(order.driverLat!, order.driverLng!)
+        : null;
+    final driverPosition = vivo != null
+        ? ll.LatLng(vivo.latitude, vivo.longitude)
+        : (proprio ?? legado);
     final target = _resolveTarget(order);
     _partilha ??= PartilharLocalizacaoController(orderId: order.id);
 
@@ -764,6 +792,23 @@ class _BottomCardState extends State<_BottomCard> {
           ?.belongsTo(BusinessCategory.festas) ??
       false;
 
+  /// 16/12/2026 (Ovos Fulfaro): a loja entrega ela própria. Vem da lista de
+  /// lojas já carregada; se a loja não estiver na lista, o servidor responde
+  /// uma vez ([_entregaPropriaServidor]) e o ecrã redesenha.
+  bool _ehEntregaPropria(BuildContext context, OrderModel order) {
+    final loja = context.read<RestaurantStore?>()?.restaurantById(order.restaurantId);
+    if (loja != null) return loja.entregaPropria;
+    if (_entregaPropriaServidor == null) {
+      _entregaPropriaServidor = false;
+      EntregaPropriaService.ehEntregaPropria(order.restaurantId).then((v) {
+        if (mounted && v) setState(() => _entregaPropriaServidor = true);
+      });
+    }
+    return _entregaPropriaServidor ?? false;
+  }
+
+  bool? _entregaPropriaServidor;
+
   /// 14/11/2026 (farmácias): o cartão "um produto só chega às HH:MM" só se liga
   /// em farmácias. Loja desconhecida conta como possível farmácia (não esconde
   /// o aviso a quem tem de responder).
@@ -883,7 +928,11 @@ class _BottomCardState extends State<_BottomCard> {
                           Text(
                             // Agendado (30/10): "Pedido agendado" enquanto
                             // espera pela hora, nunca "À procura de estafeta".
-                            tituloDoSeguimento(order, DateTime.now()),
+                            // Entrega própria (16/12): a loja entrega ela
+                            // própria — "O teu pedido saiu para entrega".
+                            _ehEntregaPropria(context, order)
+                                ? tituloEntregaPropria(order)
+                                : tituloDoSeguimento(order, DateTime.now()),
                             style: theme.textTheme.titleLarge?.copyWith(
                               fontWeight: FontWeight.w800,
                               letterSpacing: -0.3,
@@ -927,7 +976,12 @@ class _BottomCardState extends State<_BottomCard> {
                 // lojas não parceiras — "Agendado para sáb 01/11, 10:00–10:30".
                 if (order.scheduledFor != null && !_ehDeFestas(context, order)) ...[
                   const SizedBox(height: 14),
-                  AvisoPedidoAgendado(order: order),
+                  // Entrega própria (16/12/2026, Ovos Fulfaro): "Entrega entre
+                  // as 14h e as 16h", nunca hora exata nem "estafeta".
+                  if (_ehEntregaPropria(context, order))
+                    AvisoEntregaPropria(order: order)
+                  else
+                    AvisoPedidoAgendado(order: order),
                 ],
                 // ── Cartão só reservado, por cobrar (30/11/2026) ───────────
                 if (mostraAvisoCartaoReservado(order)) ...[

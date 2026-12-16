@@ -356,6 +356,7 @@ class RestaurantModel {
     this.takeawayEnabled = false,
     this.curbsideEnabled = false,
     this.takeawayDefaultPrepMinutes = 15,
+    this.entregaPropria = false,
     this.businessHours = const BusinessHours(),
     this.avgRating,
     this.ratingsCount = 0,
@@ -395,6 +396,11 @@ class RestaurantModel {
   /// BR §14.9 — restaurante aceita pedidos takeaway (cliente levanta no balcão).
   /// Default false. Partner toggles no dashboard.
   final bool takeawayEnabled;
+
+  /// `restaurants.entrega_propria` (16/12/2026, Ovos Fulfaro): a loja entrega
+  /// ela própria, dentro de horários (10h–12h, 14h–16h, 18h–20h). Nunca se
+  /// chama estafeta; o dono marca "a caminho" e "entregue". Ligado no painel.
+  final bool entregaPropria;
 
   /// BR §14.9b — restaurante suporta curbside (cliente espera no carro).
   /// Default false. Só efectivo se takeawayEnabled=true.
@@ -796,6 +802,7 @@ class RestaurantModel {
     bool? takeawayEnabled,
     bool? curbsideEnabled,
     int? takeawayDefaultPrepMinutes,
+    bool? entregaPropria,
     BusinessHours? businessHours,
     double? avgRating,
     int? ratingsCount,
@@ -823,6 +830,7 @@ class RestaurantModel {
       curbsideEnabled: curbsideEnabled ?? this.curbsideEnabled,
       takeawayDefaultPrepMinutes:
           takeawayDefaultPrepMinutes ?? this.takeawayDefaultPrepMinutes,
+      entregaPropria: entregaPropria ?? this.entregaPropria,
       businessHours: businessHours ?? this.businessHours,
       avgRating: avgRating ?? this.avgRating,
       ratingsCount: ratingsCount ?? this.ratingsCount,

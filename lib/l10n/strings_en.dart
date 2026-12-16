@@ -246,6 +246,10 @@ const Map<String, String> kStringsEn = <String, String>{
       'Heading home',
   'A caminho do armazém':
       'On its way to the warehouse',
+  'A caminho — o cliente foi avisado e vê a tua posição no mapa.':
+      'On the way — the customer was notified and sees your position on the map.',
+  'A caminho — o cliente foi avisado. Sem localização, não vê o mapa a mexer.':
+      'On the way — the customer was notified. Without location, they won\'t see the map moving.',
   'A cancelar…':
       'Cancelling…',
   'A candidatura foi recusada. Contacta o suporte para mais informação.':
@@ -440,6 +444,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'The store is closed right now. Try again when it opens.',
   'A loja fatura os produtos e a Bora o resto, as duas com o seu NIF.':
       'The store invoices the products and Bora the rest, both with your tax number.',
+  'A loja já saiu com o teu pedido.':
+      'The shop is already on the way with your order.',
   'A loja não aceitou':
       'The store didn\'t accept it',
   'A loja não conseguiu fazer':
@@ -452,6 +458,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'The store needed a little more time. Thanks for your patience.',
   'A loja quer acrescentar ao teu pedido':
       'The store wants to add to your order',
+  'A loja vai entregar':
+      'The shop will deliver',
   'A mais para o cliente':
       'Extra for the customer',
   'A marcar...':
@@ -560,6 +568,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'The professional has another cleaning next: she can\'t stay longer today.',
   'A profissional tem outra limpeza às {0}: dá no máximo +{1} h.':
       'The professional has another cleaning at {0}: at most +{1} h.',
+  'A própria loja faz a entrega dentro deste horário.':
+      'The shop itself delivers within this time slot.',
   'A quantidade tem de ser entre 1 e 20.':
       'The quantity must be between 1 and 20.',
   'A que escolheres fica na equipa; as outras vagas vão para as primeiras disponíveis.':
@@ -3352,6 +3362,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Apartment delivery — bonus +€1',
   'Entrega em curso':
       'Delivery in progress',
+  'Entrega entre as {0}h e as {1}h':
+      'Delivery between {0}h and {1}h',
   'Entrega grátis':
       'Free delivery',
   'Entrega grátis a partir de {0}':
@@ -3406,6 +3418,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'This week\'s deliveries',
   'Entregas e corridas':
       'Deliveries and rides',
+  'Entregas pela própria loja: {0}. Escolhe a hora no carrinho.':
+      'Delivered by the shop itself: {0}. Choose the time in the cart.',
   'Entregas rápidas\ne seguras':
       'Fast and safe\ndeliveries',
   'Entregas rápidas em Portugal':
@@ -6944,6 +6958,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'We couldn\'t mark this order as a gift. The order is going ahead as normal.',
   'Não foi possível marcar. Tenta outra vez.':
       'Couldn\'t schedule it. Try again.',
+  'Não foi possível marcar. Tente outra vez.':
+      'Couldn\'t update the order. Please try again.',
   'Não foi possível montar o carrinho agora. Tenta outra vez.':
       'Could not build the cart right now. Please try again.',
   'Não foi possível mudar a pausa. Tenta de novo.':
@@ -7462,6 +7478,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'The payment was declined in the MB WAY app.',
   'O pagamento foi recusado. Não te foi cobrado nada. Tenta outra vez ou escolhe outro método.':
       'The payment was declined. You were not charged. Try again or choose another method.',
+  'O pagamento na app ainda não está confirmado.':
+      'The in-app payment is not confirmed yet.',
   'O pagamento não ficou confirmado. Podes trocar o cartão.':
       'The payment wasn\'t confirmed. You can change your card.',
   'O pagamento não foi concluído':
@@ -7680,6 +7698,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Your request',
   'O teu pedido MB WAY anterior ainda está ativo. Abrimos os teus pedidos.':
       'Your previous MB WAY order is still active. We opened your orders.',
+  'O teu pedido saiu para entrega':
+      'Your order is out for delivery',
   'O teu polegar ajuda os outros clientes a escolher.':
       'Your thumbs help other customers choose.',
   'O teu profissional':
@@ -8496,6 +8516,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Group order',
   'Pedido entregue':
       'Order delivered',
+  'Pedido entregue.':
+      'Order delivered.',
   'Pedido enviado ({0}). Aparece depois de o Bora aprovar.':
       'Request sent ({0}). It goes live after Bora approves it.',
   'Pedido enviado ao cliente. Espera que ele aceite.':
@@ -11732,6 +11754,8 @@ const Map<String, String> kStringsEn = <String, String>{
       '{0} ✓ · {1}',
   '{0}% gostaram ({1})':
       '{0}% liked it ({1})',
+  '{0}, {1}':
+      '{0}, {1}',
   '{0}, {1} {2}–{3}':
       '{0}, {1} {2}–{3}',
   '{0}-{1} min':

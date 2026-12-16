@@ -1,0 +1,40 @@
+diff --git a/supabase/functions/notify-client/index.ts b/supabase/functions/notify-client/index.ts
+index 56c09aea..a7da21ad 100644
+--- a/supabase/functions/notify-client/index.ts
++++ b/supabase/functions/notify-client/index.ts
+@@ -159,6 +159,9 @@ Deno.serve(async (req) => {
+       payload.vendorName as string | undefined,
+       payload.driverName as string | undefined,
+       payload.etaMinutes as number | undefined,
++      // 16/12/2026 entrega própria (Ovos Fulfaro): a loja entrega ela própria,
++      // nunca "estafeta a caminho". Vem do gatilho fn_push_cliente_fase_pedido.
++      payload.entregaPropria === true,
+     )
+     if (msg) {
+       title = title ?? msg.title
+@@ -309,9 +312,25 @@ function statusMessage(
+   vendorNamePayload?: string,
+   driverName?: string,
+   etaMinutes?: number,
++  entregaPropria = false,
+ ): { title: string; body: string } | null {
+   const isTakeaway = orderCtx?.service_type === 'takeaway'
+   const vendor = (orderCtx?.vendor_name ?? vendorNamePayload ?? '').trim()
++  // Entrega própria (16/12/2026): o dono da loja leva o pedido; sem estafeta no texto.
++  if (entregaPropria) {
++    // Assina Bora, sem o nome de quem entrega (adendo do Danilo 16/12/2026 11:13).
++    const produto = /ovo/i.test(vendor) ? 'ovos' : (vendor || 'a loja')
++    switch (status) {
++      case 'onTheWay':
++        return { title: 'Bora', body: `A tua encomenda de ${produto} está a caminho.` }
++      case 'delivered':
++        return { title: 'Bora', body: `A tua encomenda de ${produto} foi entregue. Obrigado!` }
++      case 'callingDriver':
++      case 'driverAccepted':
++      case 'pickedUp':
++        return null
++    }
++  }
+   const driver = (driverName ?? '').trim()
+   const pickupCode = (orderCtx?.takeaway_pickup_code ?? '').trim()
+   const prepMin = orderCtx?.takeaway_prep_minutes ?? 0

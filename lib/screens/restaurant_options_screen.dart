@@ -10,6 +10,7 @@ import '../stores/cart_store.dart';
 import '../widgets/bora/bora_screen_app_bar.dart';
 import '../widgets/bora/bora_tile_card.dart';
 import '../widgets/bora/coming_soon.dart';
+import '../widgets/entrega_propria_aviso.dart';
 import 'client/reservation/reservation_availability_screen.dart';
 import 'restaurant_menu_screen.dart';
 
@@ -84,6 +85,9 @@ class RestaurantOptionsScreen extends StatelessWidget {
           // cardápio continuam navegáveis — só não fecham pedido.
           if (business.comingSoon)
             ComingSoonBanner(text: business.comingSoonLabel),
+          // Entrega própria (16/12/2026, Ovos Fulfaro): a loja entrega ela
+          // própria nos horários dela — o cliente escolhe a hora no carrinho.
+          if (business.entregaPropria) const FaixaEntregaPropriaLoja(),
           Expanded(
             child: ListView(
         padding: const EdgeInsets.all(Spacing.lg),

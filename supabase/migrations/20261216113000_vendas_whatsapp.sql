@@ -288,8 +288,8 @@ begin
 end;
 $$;
 revoke all on function public._pedido_telefone_msg_canal() from public, anon, authenticated;
-drop trigger if exists trg_pedido_telefone_msg_canal on public.pedido_telefone_mensagens;
-create trigger trg_pedido_telefone_msg_canal
+
+create or replace trigger trg_pedido_telefone_msg_canal
   before insert on public.pedido_telefone_mensagens
   for each row execute function public._pedido_telefone_msg_canal();
 
@@ -589,6 +589,6 @@ grant execute on function public.admin_vendas_whatsapp_resumo(integer) to authen
 --   update platform_settings set value = 'false' where key = 'vendas_whatsapp_ligado';
 --   pedido_telefone_montar: voltar a criar a de 20261207144225 (secção 2);
 --   _orders_marca_plataforma: voltar ao corpo de 3 linhas (só users.platform);
---   drop trigger trg_pedido_telefone_msg_canal on pedido_telefone_mensagens;
+--   tirar o gatilho trg_pedido_telefone_msg_canal de pedido_telefone_mensagens;
 --   As tabelas vendas_whatsapp_* e as colunas novas podem ficar (não mudam nada sozinhas).
 -- ════════════════════════════════════════════════════════════════════════════

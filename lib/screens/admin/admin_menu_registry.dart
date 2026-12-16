@@ -79,6 +79,7 @@ import 'admin_ferramentas_screen.dart';
 import 'admin_prato_cidade_screen.dart';
 import 'admin_plano_casa_screen.dart';
 import 'admin_pedidos_telefone_screen.dart';
+import 'admin_vendas_whatsapp_screen.dart';
 import 'admin_tvde_chats_screen.dart';
 import 'admin_bora_motorista_fechado_screen.dart';
 import 'admin_connect_payments_screen.dart';
@@ -1300,6 +1301,16 @@ List<AdminMenuSection> adminMenuSections() => [
       color: Colors.green,
       builder: () => const AdminPedidosTelefoneScreen(),
       keywords: const ['pedido por telefone', 'telefone', 'ligação', 'link de pagamento', 'familiar', 'filho', 'sem app', 'idoso', 'voz', 'atendente'],
+    ),
+    // 16/12/2026 (vendas-whatsapp): o robô do WhatsApp vende pela conversa.
+    AdminMenuItem(
+      id: 'clientes_vendas_whatsapp',
+      title: 'Vendas pelo WhatsApp',
+      subtitle: 'Compras feitas na conversa do WhatsApp da loja (lojas, carrinho, conta nova, dinheiro ou link de cartão/MB Way): ligar/desligar, compras, conversas em curso, contas criadas, estrelas e exportar CSV',
+      icon: Icons.chat,
+      color: Colors.green,
+      builder: () => const AdminVendasWhatsappScreen(),
+      keywords: const ['whatsapp', 'vendas', 'robô', 'robo', 'conversa', 'comprar pelo whatsapp', 'sem app', 'idoso', 'conta criada', 'origem'],
     ),
     AdminMenuItem(
       id: 'clientes_reclamacoes',

@@ -1397,6 +1397,9 @@ const Set<String> kInterruptoresApp = <String>{
   // nota-90 B38 (06/12/2026): pedido por telefone pago por link. Os valores são
   // sempre os da cotação oficial; o interruptor só liga/desliga o caminho.
   'feature_pedido_telefone',
+  // 16/12/2026 (vendas-whatsapp): o robô do WhatsApp vende pela conversa. Os
+  // valores são os da app; o interruptor só liga/desliga (testes compram sempre).
+  'vendas_whatsapp_ligado',
   'feature_saude_loja', // 06/12/2026 (nota-90 B16): página "Saúde da loja" do parceiro
   'feature_menu_ia_descricoes', // 06/12/2026 (nota-90 B17): IA de menu (parceiro aprova)
   'feature_talao_cozinha', // 06/12/2026 (nota-90 B19): talão de cozinha do parceiro

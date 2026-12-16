@@ -1,0 +1,295 @@
+// supabase/functions/vendas-whatsapp/logica.ts
+// Partes puras do guião de venda pelo WhatsApp (missão vendas-whatsapp-2026-12-16, adendo do
+// Danilo 16/12 10:15). Sem rede nem base: testadas em logica_test.ts.
+//
+// Regras de escrita (Danilo): no máximo 3 linhas curtas por mensagem, UMA pergunta, opções
+// numeradas (máximo 6) que se respondem só com o número — mas aceita-se também a palavra,
+// texto livre e áudio transcrito; nunca repetir o que o cliente disse; no máximo 1 emoji.
+
+export interface Opcao { n: number; rotulo: string; valor: string }
+
+export const CATEGORIAS: Opcao[] = [
+  { n: 1, rotulo: 'Mercado', valor: 'supermarket' },
+  { n: 2, rotulo: 'Comida', valor: 'restaurant' },
+  { n: 3, rotulo: 'Farmácia', valor: 'pharmacy' },
+  { n: 4, rotulo: 'Ovos frescos', valor: 'ovos' },
+  { n: 5, rotulo: 'Lojas', valor: 'store' },
+  { n: 6, rotulo: 'Serviços (limpeza, recados…)', valor: 'servicos' },
+];
+
+// Palavras que levam a uma categoria quando a pessoa escreve em vez do número.
+const PALAVRAS_CATEGORIA: Array<[RegExp, string]> = [
+  [/\b(mercado|supermercado|super|continente|pingo|lidl|mercadona|auchan|intermarch)/, 'supermarket'],
+  [/\b(comida|restaurante|jantar|almo[cç]o|pizza|hamb[uú]rguer|burger|sushi|kebab|a[cç]a[ií])/, 'restaurant'],
+  [/\b(farm[aá]cia|rem[eé]dio|medicamento|wells)/, 'pharmacy'],
+  [/\bovos?\b/, 'ovos'],
+  [/\b(lojas?|roupa|bricolage|animais|worten|zippy|kiwoko|leroy)/, 'store'],
+  [/\b(servi[cç]os?|limpeza|recados?|favor(es)?)/, 'servicos'],
+];
+
+export function semAcentos(s: string): string {
+  return s.normalize('NFD').replace(/[̀-ͯ]/g, '');
+}
+
+export function limparEntrada(texto: string): string {
+  // O PC junta "[áudio transcrito] ..." e "[imagem: ...]": fica só o que a pessoa disse/mostrou.
+  return String(texto ?? '')
+    .replace(/\[áudio transcrito\]\s*/gi, '')
+    .replace(/\[imagem:\s*([^\]]*)\]/gi, '$1')
+    .replace(/\s+\n/g, '\n')
+    .trim();
+}
+
+const NUMEROS_ESCRITOS: Record<string, number> = {
+  um: 1, uma: 1, dois: 2, duas: 2, tres: 3, quatro: 4, cinco: 5, seis: 6, sete: 7, oito: 8,
+  nove: 9, dez: 10, onze: 11, doze: 12, primeiro: 1, primeira: 1, segundo: 2, segunda: 2,
+  terceiro: 3, terceira: 3, quarto: 4, quarta: 4, quinto: 5, quinta: 5, sexto: 6, sexta: 6,
+};
+
+/** Número de opção quando a resposta é SÓ isso ("2", "2.", "o 2", "opção 2", "dois"). */
+export function numeroDaResposta(texto: string): number | null {
+  const t = semAcentos(limparEntrada(texto).toLowerCase()).replace(/[.!?,;:)]+$/g, '').trim();
+  let m = t.match(/^(?:o|a|opcao|opção|numero|n\.?º?)?\s*(\d{1,2})$/);
+  if (m) return Number(m[1]);
+  m = t.match(/^(?:o|a)?\s*([a-z]+)$/);
+  if (m && NUMEROS_ESCRITOS[m[1]] !== undefined) return NUMEROS_ESCRITOS[m[1]];
+  return null;
+}
+
+/** Escolhe uma opção pelo número OU pela palavra (sem acentos, contida no rótulo ou o rótulo contido). */
+export function escolherOpcao(texto: string, opcoes: Opcao[]): Opcao | null {
+  const n = numeroDaResposta(texto);
+  if (n !== null) return opcoes.find((o) => o.n === n) ?? null;
+  const t = semAcentos(limparEntrada(texto).toLowerCase()).trim();
+  if (t.length < 2) return null;
+  const achadas = opcoes.filter((o) => {
+    const r = semAcentos(o.rotulo.toLowerCase());
+    return r.includes(t) || (t.length >= 4 && t.includes(r.split(' (')[0]));
+  });
+  return achadas.length === 1 ? achadas[0] : null;
+}
+
+export function categoriaPorPalavras(texto: string): string | null {
+  const t = semAcentos(limparEntrada(texto).toLowerCase());
+  for (const [re, cat] of PALAVRAS_CATEGORIA) if (re.test(t)) return cat;
+  return null;
+}
+
+export function eSim(texto: string): boolean {
+  const t = semAcentos(limparEntrada(texto).toLowerCase()).replace(/[.!]+$/, '').trim();
+  return /^(1|sim|s|ok|okay|pode ser|claro|confirmo|confirmado|isso|certo|bora|vamos|quero|esta bem|ta bem|ta|yes|👍)$/.test(t);
+}
+
+export function eNao(texto: string): boolean {
+  const t = semAcentos(limparEntrada(texto).toLowerCase()).replace(/[.!]+$/, '').trim();
+  return /^(2|nao|n|nao obrigad[oa]|nada|mais nada|so isso|e so|e so isso|chega|esta bom|ta bom|nao quero|no)$/.test(t);
+}
+
+export function eSaudacao(texto: string): boolean {
+  const t = semAcentos(limparEntrada(texto).toLowerCase()).replace(/[!.?,🙂😊👋]+/g, '').trim();
+  return /^(ola|oi|ola bom dia|ola boa tarde|ola boa noite|bom dia|boa tarde|boa noite|boas|hello|hi|hey|e ai|epa|ola tudo bem|oi tudo bem|tudo bem|bom dia tudo bem|boa tarde tudo bem)$/.test(t);
+}
+
+export function eSair(texto: string): boolean {
+  const t = semAcentos(limparEntrada(texto).toLowerCase()).trim();
+  return /^(cancelar|cancela|sair|parar|para|esquece|deixa|deixa estar|desisto|ja nao quero|afinal nao)$/.test(t);
+}
+
+/** Quer falar com uma pessoa ou é um problema com um pedido: a venda larga, o robô de sempre responde. */
+export function eAssuntoDeEquipa(texto: string): boolean {
+  const t = semAcentos(limparEntrada(texto).toLowerCase());
+  return /\b(falar com (alguem|uma pessoa|o responsavel|humano)|pessoa real|reclama|reclamacao|problema|nao chegou|atrasad|onde esta (o|a) (meu|minha)|estafeta|reembolso|devolu|cobrad|cobraram|errad|faltou|falta(m)? (um|uma|o|a)|cancelar (o|a) (meu|minha)? ?pedido|fatura do pedido)\b/.test(t);
+}
+
+/** "quero 60 ovos", "preciso de pão", "queria encomendar" — vontade de comprar. */
+export function eVontadeDeComprar(texto: string): boolean {
+  const t = semAcentos(limparEntrada(texto).toLowerCase());
+  if (eAssuntoDeEquipa(t)) return false;
+  // Perguntas de informação ("a que horas abre?", "entregam em Gouveia?") ficam para o cérebro de sempre.
+  if (/\b(horario|que horas|quanto tempo|demora|entregam em|onde fica|abre|fecha|aberto|aberta)\b/.test(t)) return false;
+  return /\b(quero|queria|queriamos|preciso|precisava|precisamos|encomendar|encomenda|comprar|compra(s)?|pedir|fazer (um )?pedido|manda(-me|m)?|mandem|traz(er|em)?|tens|vendem|vendes)\b/.test(t)
+    && !/\b(trabalhar|estafeta|parceir|emprego|vaga|inscrever|registar a (minha )?loja)\b/.test(t);
+}
+
+/** "quero ir ao mercado", "farmácia", "comida": pede só a categoria (não um produto). */
+export function soPedeCategoria(texto: string): boolean {
+  const itens = itensDaLista(texto);
+  if (itens.length === 0) return categoriaPorPalavras(texto) !== null;
+  if (itens.length > 1) return false;
+  const so = semAcentos(quantidadeETexto(itens[0]).texto.toLowerCase());
+  return /^(ir |ir ao |ao |a |uma |um |o )?(mercado|supermercado|comida|farmacia|lojas?|servicos?|limpeza|recados?|fazer compras|compras|algo|alguma coisa)$/.test(so);
+}
+
+/** Itens de uma lista: "pão, leite e 6 ovos" / uma linha por item. */
+export function itensDaLista(texto: string): string[] {
+  let t = limparEntrada(texto)
+    .replace(/^(ol[aá]|oi|bom dia|boa tarde|boa noite)[,!. ]+/i, '')
+    .replace(/^(eu )?(quero|queria|preciso( de)?|precisava( de)?|manda(-me)?|traz(-me)?|tens|t[eê]m|h[aá])\s+/i, '');
+  t = t.replace(/\b(por favor|se faz favor|pf|obrigad[oa])\b/gi, ' ');
+  const partes = t.split(/\n|;|,|\s+e\s+(?=\d|um |uma |dois |duas |[a-zà-ú]{3,})/i)
+    .map((s) => s.replace(/^\s*(?:[-•*]|\d+[.)])\s+/, '').trim())
+    .map((s) => s.replace(/[.!?]+$/, '').trim())
+    .filter((s) => s.length >= 2);
+  return partes.slice(0, 15);
+}
+
+/** Separa a quantidade do produto: "6 ovos" → {qtd 6, texto "ovos"}; "dois pães" → 2. */
+export function quantidadeETexto(item: string): { qtd: number | null; numeroNoTexto: number | null; texto: string } {
+  const t = item.trim();
+  let m = t.match(/^(\d{1,3})\s*(x|un|unid(ades)?|uni)?\s+(.+)$/i);
+  if (m) return { qtd: Number(m[1]), numeroNoTexto: Number(m[1]), texto: m[4].replace(/^(de|do|da|dos|das)\s+/i, '').trim() };
+  m = t.match(/^([a-zçãéê]+)\s+(.+)$/i);
+  if (m) {
+    const n = NUMEROS_ESCRITOS[semAcentos(m[1].toLowerCase())];
+    if (n !== undefined && !/^(primeir|segund|terceir|quart|quint|sext)/.test(semAcentos(m[1].toLowerCase()))) {
+      return { qtd: n, numeroNoTexto: n, texto: m[2].replace(/^(de|do|da|dos|das)\s+/i, '').trim() };
+    }
+  }
+  m = t.match(/^(.+?)\s+(x\s*)?(\d{1,2})$/i);
+  if (m) return { qtd: Number(m[3]), numeroNoTexto: Number(m[3]), texto: m[1].trim() };
+  return { qtd: null, numeroNoTexto: null, texto: t.replace(/^(de|do|da|dos|das|um|uma|uns|umas)\s+/i, '').trim() };
+}
+
+/** "60 ovos" e o produto "Ovos grandes — 60 ovos": o número é a embalagem, a quantidade é 1. */
+export function numeroEEmbalagem(numero: number | null, nomeProduto: string): boolean {
+  if (numero === null || numero < 2) return false;
+  return new RegExp(`(^|[^\\d,.])${numero}([^\\d,.]|$)`).test(nomeProduto);
+}
+
+export function euros(cents: number): string {
+  const v = Math.round(Number(cents) || 0) / 100;
+  return v.toFixed(2).replace('.', ',') + ' €';
+}
+
+export function eurosDeNumero(v: number | string | null | undefined): string {
+  return euros(Math.round(Number(v ?? 0) * 100));
+}
+
+/** Opções numa linha só (como o Danilo escreveu): "1 Mercado · 2 Comida · 3 Farmácia". */
+export function listaNumerada(opcoes: Opcao[]): string {
+  return opcoes.map((o) => `${o.n} ${o.rotulo}`).join(' · ');
+}
+
+/** Telefone em E.164; +351 por defeito para 9 dígitos portugueses; qualquer país com indicativo. */
+export function telefoneE164(t: string): string | null {
+  const d = String(t ?? '').replace(/[^\d+]/g, '').replace(/^00/, '+');
+  if (/^\+\d{8,15}$/.test(d)) return d;
+  if (/^9\d{8}$/.test(d) || /^2\d{8}$/.test(d)) return '+351' + d;
+  if (/^351\d{9}$/.test(d)) return '+' + d;
+  if (/^\d{10,15}$/.test(d)) return '+' + d;
+  return null;
+}
+
+export function codigoPostal(texto: string): string | null {
+  const m = String(texto ?? '').match(/\b(\d{4})\s*-\s*(\d{3})\b|\b(\d{4})(\d{3})\b/);
+  if (!m) return null;
+  return m[1] ? `${m[1]}-${m[2]}` : `${m[3]}-${m[4]}`;
+}
+
+export function emailValido(t: string): string | null {
+  const e = String(t ?? '').trim().toLowerCase();
+  return /^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(e) && e.length <= 120 ? e : null;
+}
+
+export function nifValido(t: string): string | null {
+  const d = String(t ?? '').replace(/\D/g, '');
+  if (!/^[125689]\d{8}$/.test(d)) return null;
+  let soma = 0;
+  for (let i = 0; i < 8; i++) soma += Number(d[i]) * (9 - i);
+  const resto = soma % 11;
+  const control = resto < 2 ? 0 : 11 - resto;
+  return control === Number(d[8]) ? d : null;
+}
+
+export function nomeValido(t: string): string | null {
+  const n = limparEntrada(t).replace(/^(o meu nome e|o meu nome é|chamo-me|sou o|sou a|sou|eu sou)\s+/i, '')
+    .replace(/[.!]+$/, '').trim();
+  if (n.length < 2 || n.length > 60 || /\d{3,}/.test(n) || /@/.test(n)) return null;
+  return n.split(/\s+/).map((p) => p.charAt(0).toUpperCase() + p.slice(1)).join(' ');
+}
+
+export function primeiroNome(n: string | null | undefined): string {
+  return String(n ?? '').trim().split(/\s+/)[0] ?? '';
+}
+
+/** Hora pedida: "19:30", "19h", "às 8", "amanhã 12h". Devolve ISO em Lisboa ou null. */
+export function horaPedida(texto: string, agora: Date): Date | null {
+  const t = semAcentos(limparEntrada(texto).toLowerCase());
+  const m = t.match(/(\d{1,2})\s*(?:h|:|horas?)\s*(\d{2})?|as\s+(\d{1,2})(?::(\d{2}))?/);
+  if (!m) return null;
+  const h = Number(m[1] ?? m[3]);
+  const min = Number(m[2] ?? m[4] ?? 0);
+  if (h > 23 || min > 59) return null;
+  const lisboa = new Date(agora.toLocaleString('en-US', { timeZone: 'Europe/Lisbon' }));
+  const desvioMs = agora.getTime() - lisboa.getTime();
+  const alvo = new Date(lisboa);
+  alvo.setHours(h, min, 0, 0);
+  if (/amanha/.test(t) || alvo.getTime() <= lisboa.getTime()) alvo.setDate(alvo.getDate() + 1);
+  return new Date(alvo.getTime() + desvioMs);
+}
+
+/** Janela de entrega semanal em poucas palavras: "Hoje 14–16h", "Amanhã 10–12h", "Sex 18/12 18–20h". */
+export function rotuloJanela(data: string, inicio: string, fim: string, agora: Date): string {
+  const hoje = agora.toLocaleDateString('sv-SE', { timeZone: 'Europe/Lisbon' });   // AAAA-MM-DD
+  const amanha = new Date(agora.getTime() + 86_400_000).toLocaleDateString('sv-SE', { timeZone: 'Europe/Lisbon' });
+  const h = (s: string) => String(s).slice(0, 5).replace(/:00$/, '');
+  const horas = `${h(inicio)}–${h(fim)}h`;
+  if (data === hoje) return `Hoje ${horas}`;
+  if (data === amanha) return `Amanhã ${horas}`;
+  const d = new Date(`${data}T12:00:00Z`);
+  const dia = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'][d.getUTCDay()];
+  return `${dia} ${data.slice(8, 10)}/${data.slice(5, 7)} ${horas}`;
+}
+
+export function horaTexto(d: Date): string {
+  return d.toLocaleTimeString('pt-PT', { timeZone: 'Europe/Lisbon', hour: '2-digit', minute: '2-digit' });
+}
+
+/** Tipo de pedido como a app o faz (lido dos pedidos reais de 45 dias, 16/12/2026). */
+export function tipoDoPedido(categoria: string, parceira: boolean): { service_type: string; order_type: string } {
+  if (parceira) return { service_type: 'restaurant', order_type: 'partnerRestaurant' };
+  if (categoria === 'restaurant') return { service_type: 'restaurant', order_type: 'nonPartnerPurchase' };
+  return { service_type: 'storeShopping', order_type: 'nonPartnerPurchase' };
+}
+
+/** O link de cartão/MB Way (pedido por telefone) serve restaurantes e lojas parceiras de preço fixo. */
+export function lojaComLink(categoria: string, parceira: boolean): boolean {
+  return categoria === 'restaurant' || (parceira && ['store', 'pharmacy', 'festas'].includes(categoria));
+}
+
+export function kmLinhaReta(a: [number, number], b: [number, number]): number {
+  const R = 6371;
+  const dLat = (b[0] - a[0]) * Math.PI / 180;
+  const dLng = (b[1] - a[1]) * Math.PI / 180;
+  const x = Math.sin(dLat / 2) ** 2 +
+    Math.cos(a[0] * Math.PI / 180) * Math.cos(b[0] * Math.PI / 180) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(x));
+}
+
+/** No máximo 3 linhas: corta o que passar (a pergunta fica sempre na última). */
+export function tresLinhas(linhas: string[]): string {
+  const l = linhas.map((s) => s.trim()).filter(Boolean);
+  if (l.length <= 3) return l.join('\n');
+  return [...l.slice(0, 2), l[l.length - 1]].join('\n');
+}
+
+export interface ItemCarrinho {
+  product_id: string;
+  nome: string;
+  qtd: number;
+  preco: number;        // preço que a app mostra (display_price)
+  preco_base: number;   // products.price
+}
+
+export function linhaDoItem(i: ItemCarrinho): string {
+  return `${i.qtd}x ${i.nome} · ${eurosDeNumero(i.preco * i.qtd)}`;
+}
+
+/** O preço que a app mostra (igual à assistant_search_products): parceira = preço; não-parceira = +margem. */
+export function precoApp(preco: number, parceira: boolean, margem: number): number {
+  return parceira ? Math.round(preco * 100) / 100 : Math.round(preco * (1 + margem) * 100) / 100;
+}
+
+export function subtotalCarrinho(c: ItemCarrinho[]): number {
+  return Math.round(c.reduce((s, i) => s + i.preco * i.qtd, 0) * 100) / 100;
+}

@@ -518,6 +518,8 @@ void main() {
         InterruptoresApp.codigoBarrasEstafeta,
         // 15/12/2026 (partilha-no-inicio): convite no topo do Início.
         InterruptoresApp.conviteNoTopo,
+        // 16/12/2026 (vendas-whatsapp): robô de vendas pelo WhatsApp (nasce desligado).
+        InterruptoresApp.vendasWhatsapp,
       };
       expect(kInterruptoresApp, doCodigo);
     });

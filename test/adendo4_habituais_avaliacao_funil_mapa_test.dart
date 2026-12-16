@@ -518,6 +518,8 @@ void main() {
         InterruptoresApp.codigoBarrasEstafeta,
         // 15/12/2026 (partilha-no-inicio): convite no topo do Início.
         InterruptoresApp.conviteNoTopo,
+        // 15/12/2026 (estafeta-sem-total): o estafeta vê o total do cliente?
+        InterruptoresApp.estafetaVeTotalCliente,
         // 16/12/2026 (vendas-whatsapp): robô de vendas pelo WhatsApp (nasce desligado).
         InterruptoresApp.vendasWhatsapp,
       };

@@ -124,7 +124,6 @@ void main() {
     test('notificação: a frase vem pronta do servidor e aparece no aviso', () {
       final t = textosNotificacaoOferta(
         vendorName: 'Boom! Burger',
-        total: '19.71',
         distanceKm: '1.8',
         driverEarnings: '4.24',
         lojaLinha: 'Pagas 13,80 € na loja · Cobras 19,71 €',
@@ -324,10 +323,15 @@ void main() {
       final p = _pedido(estado: null, servico: OrderServiceType.errand);
       expect(FaixaDinheiroEstafeta.conteudo(p), isNull);
     });
-    test('sem a frase do servidor, a notificação fica como era', () {
+    // 15/12/2026 (estafeta-sem-total): sem a frase do servidor o aviso diz o
+    // que o estafeta GANHA — o total do cliente já não aparece.
+    test('sem a frase do servidor, a notificação diz o ganho e não o total',
+        () {
       final t = textosNotificacaoOferta(
-          vendorName: 'Loja', total: '9.00', distanceKm: '2', driverEarnings: '4.00');
-      expect(t.corpo, 'Loja • €9.00 • 2km');
+          vendorName: 'Loja', distanceKm: '2', driverEarnings: '4.00');
+      expect(t.corpo, 'Loja • Ganhas €4.00 • 2km');
+      expect(t.grande, 'Loja\n📍 2km\n✅ Ganho: €4.00');
+      expect(t.grande, isNot(contains('💰')));
     });
   });
 }

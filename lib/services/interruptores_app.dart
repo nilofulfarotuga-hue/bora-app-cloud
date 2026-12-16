@@ -258,6 +258,11 @@ class InterruptoresApp {
   // Recurso LIGADO (pedido do Danilo); desligado no painel volta a faixa da
   // garantia e o convite fica só na linha pequena mais abaixo.
   static const conviteNoTopo = 'feature_convite_no_topo';
+  // 15/12/2026 (estafeta-sem-total): o estafeta vê quanto o cliente pagou?
+  // Padrão Uber Eats/Glovo: NÃO — vê o que ganha, e dinheiro só quando tem de
+  // o receber à porta ou pagar na loja. Nasce DESLIGADO: sem resposta do
+  // servidor fica escondido. Só apresentação; nenhuma conta muda.
+  static const estafetaVeTotalCliente = 'estafeta_ve_total_cliente';
   // Os números da garantia de pontualidade (B15) que a faixa "Chega a horas
   // ou ganhas 1 €" da cara nova mostra. Só se LEEM: quem paga é o servidor.
   static const garantiaTokens = 'garantia_pontualidade_tokens';
@@ -334,6 +339,7 @@ class InterruptoresApp {
     caraNovaCliente: false,
     codigoBarrasEstafeta: false,
     conviteNoTopo: true,
+    estafetaVeTotalCliente: false,
     garantiaTokens: 200,
     garantiaAtrasoMin: 15,
   };

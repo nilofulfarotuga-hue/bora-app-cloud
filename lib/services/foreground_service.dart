@@ -478,7 +478,7 @@ class _BoraTaskHandler extends TaskHandler {
         '?status=eq.callingDriver'
         '&current_driver_offer_id=eq.$driverId'
         '&assigned_driver_id=is.null'
-        '&select=id,vendor_name,price,distance_km,driver_earnings,driver_offer_expires_at'
+        '&select=id,vendor_name,payment_method,distance_km,driver_earnings,driver_offer_expires_at'
         '&limit=1',
       );
       debugPrint('[FGS_POLL] GET $url/rest/v1/orders?driverId=$driverId');
@@ -508,7 +508,9 @@ class _BoraTaskHandler extends TaskHandler {
         'type': 'new_order_offer',
         'orderId': orderId,
         'vendorName': order['vendor_name']?.toString() ?? 'Pedido',
-        'total': (order['price'] ?? 0).toString(),
+        // 15/12/2026 (estafeta-sem-total): o total do cliente já não viaja
+        // para a oferta; só o meio de pagamento (etiqueta "Dinheiro").
+        'paymentMethod': order['payment_method']?.toString() ?? '',
         'distanceKm': (order['distance_km'] ?? 0).toString(),
         'driverEarnings': (order['driver_earnings'] ?? 0).toString(),
         // [ronda 04/10 · #4] o cartão conta até à hora do servidor.
@@ -715,7 +717,6 @@ class _BoraTaskHandler extends TaskHandler {
       await postWakeActivityNotification(
         orderId: payload['orderId']?.toString() ?? '',
         vendorName: payload['vendorName']?.toString() ?? 'Novo pedido',
-        total: payload['total']?.toString() ?? '0.00',
         distanceKm: payload['distanceKm']?.toString() ?? '0',
         driverEarnings: payload['driverEarnings']?.toString() ?? '0.00',
         // pagar-na-loja (10/11/2026): frase do dinheiro pronta do servidor.
@@ -773,9 +774,11 @@ class _BoraTaskHandler extends TaskHandler {
       await fow.FlutterOverlayWindow.shareData(<String, dynamic>{
         'orderId': payload['orderId']?.toString() ?? '',
         'vendorName': payload['vendorName']?.toString() ?? 'Novo pedido',
-        'total': payload['total']?.toString() ?? '0.00',
+        // 15/12/2026 (estafeta-sem-total): sem o total do cliente; só o meio
+        // de pagamento, para a etiqueta "Dinheiro".
         'distanceKm': payload['distanceKm']?.toString() ?? '0',
         'driverEarnings': payload['driverEarnings']?.toString() ?? '0.00',
+        'paymentMethod': payload['paymentMethod']?.toString() ?? '',
         if (payload['expiresAt'] != null)
           'expiresAt': payload['expiresAt'].toString(),
         if (payload['timeoutSeconds'] != null)

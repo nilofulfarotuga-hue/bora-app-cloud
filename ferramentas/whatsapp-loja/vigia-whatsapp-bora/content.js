@@ -24,7 +24,7 @@
   if (window.__vigiaBora) { console.log('[VigiaBora] ja ativa'); return; }
   window.__vigiaBora = true;
 
-  const VERSION = 'v11b-2026-12-17-voz2';
+  const VERSION = 'v11j-2026-12-17-clique';
   const ARRANQUE = Date.now();          // so e "nova" a mensagem que o WhatsApp diz que esta por ler, ou que chegou depois do arranque
   const marca = (k, v) => { try { document.documentElement.setAttribute('data-vigia-' + k, String(v)); } catch {} };
   marca('bora', VERSION);
@@ -582,13 +582,21 @@
   // arrastar-e-largar do WhatsApp Web (DataTransfer com o File), aparece a pre-visualizacao, clica-se Enviar e
   // confirma-se a bolha nova NESTA conversa. Uma tentativa so: se falhar, o servidor manda o texto 30 s depois.
   function ficheiroDeB64(b64, mime, nome) { return new File([deB64(b64)], nome, { type: mime || 'audio/ogg' }); }
+  // v11e: o botao de enviar da pre-visualizacao (fora do rodape da conversa), onde quer que o WhatsApp o desenhe
   function botaoEnviarMedia() {
-    const raizes = [...document.querySelectorAll('[role="dialog"], [data-animate-modal-body], [data-animate-modal-popup]')];
-    for (const r of raizes.length ? raizes : [document]) {
-      const b = r.querySelector('[aria-label="Enviar"], [aria-label="Send"], [data-icon="send"], [data-icon="wds-ic-send-filled"]');
-      if (b && !b.closest('footer')) return b.closest('button,[role="button"]') || b;
-    }
-    return null;
+    const cands = [...document.querySelectorAll('[aria-label="Enviar"], [aria-label="Send"], [data-icon="send"], [data-icon="wds-ic-send-filled"], [data-icon="send-light"], [aria-label*="Enviar"]')]
+      .filter(b => !b.closest('#main footer') && visivel(b.closest('button,[role="button"]') || b));
+    const b = cands[0];
+    return b ? (b.closest('button,[role="button"]') || b) : null;
+  }
+  function sinaisPreview(nomeFicheiro) {
+    const txt = document.body.innerText || '';
+    return {
+      ficheiro: txt.includes(nomeFicheiro),
+      dialogos: document.querySelectorAll('[role="dialog"], [data-animate-modal-body], [data-animate-modal-popup]').length,
+      enviar: [...document.querySelectorAll('[aria-label]')].map(rotuloDe).filter(t => /enviar|send/i.test(t)).slice(0, 6),
+      icones: [...document.querySelectorAll('[data-icon*="send"]')].map(x => x.getAttribute('data-icon')).slice(0, 6),
+    };
   }
   async function enviarAudio(item, numeroEsperado, tituloConfiado) {
     if (ENVIO_DESLIGADO) return { ok: false, erro: 'envio desligado' };
@@ -601,11 +609,74 @@
     if (!alvo) return { ok: false, erro: 'audio: sem painel da conversa' };
     let f;
     try { f = ficheiroDeB64(item.audio_b64, item.mime || 'audio/ogg', 'nota-de-voz.ogg'); } catch (e) { return { ok: false, erro: 'audio: ficheiro invalido ' + e.message }; }
-    const dt = new DataTransfer(); dt.items.add(f);
-    for (const tipo of ['dragenter', 'dragover', 'drop']) alvo.dispatchEvent(new DragEvent(tipo, { bubbles: true, cancelable: true, dataTransfer: dt }));
-    let btn = null; const t0 = Date.now();
-    while (Date.now() - t0 < 8000 && !(btn = botaoEnviarMedia())) await espera(300);
-    if (!btn) { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); return { ok: false, erro: 'audio: sem pre-visualizacao do ficheiro em 8 s' }; }
+    // v11f: o ficheiro e largado pelo MUNDO DA PAGINA (audio_pagina.js), por ordem drop -> paste -> input; aqui so se
+    // espera a pre-visualizacao (ate 7 s cada) e se clica Enviar. Nunca se clica em "Documento" (janela do Windows).
+    const diag = [];
+    const fechar = () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    const esperarPreview = async (ms) => {
+      let b = null; const t = Date.now();
+      while (Date.now() - t < ms && !(b = botaoEnviarMedia())) await espera(300);
+      if (!b) diag.push('sinais=' + JSON.stringify(sinaisPreview('nota-de-voz.ogg')));
+      return b;
+    };
+    const largarNaPagina = (via) => new Promise((resolve) => {
+      const fim = setTimeout(() => { window.removeEventListener('message', ouvir); resolve(['sem resposta da pagina']); }, 3000);
+      function ouvir(e) { if (e.source !== window || !e.data || e.data.__vigia !== 'ficheiro-largado') return; clearTimeout(fim); window.removeEventListener('message', ouvir); resolve(e.data.feito || []); }
+      window.addEventListener('message', ouvir);
+      window.postMessage({ __vigia: 'largar-ficheiro', via, bytes: deB64(item.audio_b64).buffer, mime: item.mime || 'audio/ogg', nome: 'nota-de-voz.ogg' }, '*');
+    });
+    let btn = null, via = '';
+    // v11g: primeiro o arrasto VERDADEIRO pelo depurador (service worker), com o .ogg que o servidor gravou no disco
+    if (item.audio_path) {
+      const r = alvo.getBoundingClientRect();
+      const resp = await new Promise((ok) => {
+        try {
+          chrome.runtime.sendMessage({ tipo: 'largar_cdp', caminho: item.audio_path, x: r.left + r.width / 2, y: r.top + r.height / 2 },
+            (x) => { void chrome.runtime.lastError; ok(x || { ok: false, erro: 'sem resposta do worker' }); });
+        } catch (e) { ok({ ok: false, erro: e.message }); }
+      });
+      diag.push('cdp=' + JSON.stringify(resp).slice(0, 160));
+      btn = await esperarPreview(9000);
+      if (btn) via = 'cdp';
+      if (!btn) {
+        // v11h: o arrasto nao pegou (separador escondido) -> menu Anexar + ficheiro no input pelo depurador
+        const btnAnexar = [...document.querySelectorAll('footer button, footer [role="button"], #main button, #main [role="button"]')]
+          .find(b => /^(anexar|attach|adicionar|\+)$/i.test(rotuloDe(b).trim()) || b.querySelector('[data-icon="plus-rounded"], [data-icon="clip"], [data-icon="attach-menu-plus"], [data-icon="plus"]'));
+        if (btnAnexar) {
+          // v11j: clique VERDADEIRO pelo depurador (os eventos sinteticos nao abriam o menu)
+          const r0 = btnAnexar.getBoundingClientRect();
+          const rc = await new Promise((ok) => { try { chrome.runtime.sendMessage({ tipo: 'clicar_cdp', x: r0.left + r0.width / 2, y: r0.top + r0.height / 2 }, (x) => { void chrome.runtime.lastError; ok(x || { ok: false }); }); } catch (e) { ok({ ok: false, erro: e.message }); } });
+          diag.push('clique=' + JSON.stringify(rc).slice(0, 80));
+          await espera(1200);
+          diag.push('menu=' + [...document.querySelectorAll('[role="application"] li, [role="menu"] li, ul li [role="button"], [data-animate-dropdown-item]')].map(x => (x.innerText || '').trim()).filter(Boolean).slice(0, 8).join('/'));
+        }
+        const resp2 = await new Promise((ok) => {
+          try {
+            chrome.runtime.sendMessage({ tipo: 'input_cdp', caminho: item.audio_path },
+              (x) => { void chrome.runtime.lastError; ok(x || { ok: false, erro: 'sem resposta do worker' }); });
+          } catch (e) { ok({ ok: false, erro: e.message }); }
+        });
+        diag.push('anexar=' + !!btnAnexar + ' input_cdp=' + JSON.stringify(resp2).slice(0, 220));
+        btn = await esperarPreview(10000);
+        if (btn) via = 'input_cdp';
+      }
+      if (!btn) { log('audio v11h: sem pre-visualizacao;', diag.join(' ')); return { ok: false, erro: ('audio: sem pre-visualizacao (' + diag.join(' ') + ')').slice(0, 190) }; }
+    }
+    if (!btn) for (via of ['drop', 'paste', 'input']) {
+      if (via === 'input') {
+        // abre o menu Anexar para o input accept="*" existir
+        const btnAnexar = [...document.querySelectorAll('footer button, footer [role="button"], #main button, #main [role="button"]')]
+          .find(b => /^(anexar|attach|adicionar|\+)$/i.test(rotuloDe(b).trim()) || b.querySelector('[data-icon="plus-rounded"], [data-icon="clip"], [data-icon="attach-menu-plus"], [data-icon="plus"]'));
+        if (btnAnexar) { btnAnexar.click(); await espera(800); }
+      }
+      const feito = await largarNaPagina(via);
+      diag.push(via + '=' + JSON.stringify(feito));
+      btn = await esperarPreview(7000);
+      if (btn) break;
+      fechar(); await espera(300);
+    }
+    if (!btn) { fechar(); log('audio: sem pre-visualizacao; diagnostico:', diag.join(' ')); return { ok: false, erro: ('audio: sem pre-visualizacao do ficheiro (' + diag.join(' ') + ')').slice(0, 190) }; }
+    log('audio: pre-visualizacao aberta via', via, diag.join(' '));
     if (!certa(contextoAberto())) { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); return { ok: false, erro: 'audio: conversa mudou antes de enviar' }; }
     btn.click();
     let bolha = null; const t1 = Date.now();

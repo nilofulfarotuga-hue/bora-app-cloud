@@ -166,7 +166,7 @@ def sem_pergunta_quem(texto):
 
 
 def responder(numero, msg, nome_guardado=None, teste=False, registar=None, contexto=None, ficha=None, msg_ids=None,
-              imagens=None):
+              imagens=None, voz=False):
     """Devolve a decisao no formato do agente: {acao, textos, modelo, ferramentas, caminho, segundos, escalado}.
     None se a Edge nao respondeu (quem chama decide o que dizer)."""
     registar = registar or (lambda o: None)
@@ -191,6 +191,8 @@ def responder(numero, msg, nome_guardado=None, teste=False, registar=None, conte
              "conversa": ("%s:%s" % (tenant, numero)) if tenant else numero, "teste": bool(teste)}
     if nome_guardado:
         dados["push_name"] = nome_guardado
+    if voz:
+        dados["voz"] = True          # 17/12 (4b): a Edge escreve para ser OUVIDO (bloco NOTA_DE_VOZ)
     # Adendo 1 (08/12): quem fala. O nome guardado no telemovel so chega por aqui (a base nao o tem): guardado com
     # nome e sem conta Bora = amigo / contacto pessoal do dono (conversa humana, nao vende, nao mexe em contas).
     try:

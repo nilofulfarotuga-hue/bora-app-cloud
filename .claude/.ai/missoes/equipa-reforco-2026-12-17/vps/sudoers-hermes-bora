@@ -1,0 +1,12 @@
+# /etc/sudoers.d/hermes-bora — equipa-reforco-2026-12-17 (bloco 1b)
+# Lista FECHADA: o utilizador hermes-exec (uid 10000 = o "hermes" do contentor do Hermes) só pode reiniciar e ver
+# o estado dos serviços da Bora. Nada mais de root. Quem chama é /usr/local/bin/bora-servico-porta (ForceCommand).
+Defaults:hermes-exec !requiretty
+hermes-exec ALL=(root) NOPASSWD: /usr/bin/systemctl restart porteiro.service, \
+    /usr/bin/systemctl status porteiro.service --no-pager -n 15, \
+    /usr/bin/systemctl restart orq-campainha.service, \
+    /usr/bin/systemctl status orq-campainha.service --no-pager -n 15, \
+    /usr/bin/systemctl restart whatsapp-bora.service, \
+    /usr/bin/systemctl status whatsapp-bora.service --no-pager -n 15, \
+    /usr/bin/tail -n 5 /root/emerson-fila.log, \
+    /usr/local/bin/emerson-fila.sh

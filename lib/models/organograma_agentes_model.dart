@@ -24,7 +24,10 @@ const Map<String, CargoAgente> kOrganograma = {
   'mercados': CargoAgente('Catálogo não-parceiro, talão, peso variável', 'Emerson', 'Haiku'),
   'gestor-servicos': CargoAgente('Limpeza, lavagem, reservas, Casa & Manutenção', 'Emerson', 'Haiku'),
   'vendedor': CargoAgente('Prospeção de parceiros', 'Emerson', 'Haiku → Sonnet a escrever para vender'),
-  'cobrador': CargoAgente('Financeiro: fecho semanal, custos, contabilista', 'Claude.ai', 'Haiku (contas em SQL)'),
+  'cobrador': CargoAgente('Fecho semanal dos prestadores e cobranças', 'Claude.ai', 'Haiku (contas em SQL)'),
+  // 17/12/2026 (missão equipa-reforco, bloco 2): agente novo
+  'financeiro': CargoAgente('Financeiro: contabilista, fecho mensal, faturas de compra, custos e IA, pagamentos estranhos',
+      'Emerson', 'Haiku (contas em SQL); Sonnet só para escrever ao contabilista'),
   'burocracia': CargoAgente('Apoios, papelada e prazos oficiais', 'cobrador', 'Haiku'),
   'crescimento': CargoAgente('Números do negócio e metas dos 30 dias', 'Claude.ai', 'Haiku'),
   'fiscal': CargoAgente('Auditor independente + risco/fraude', 'Claude.ai', 'Haiku'),

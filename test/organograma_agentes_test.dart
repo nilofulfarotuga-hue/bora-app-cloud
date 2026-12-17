@@ -26,8 +26,9 @@ void main() {
     expect(ModoSubstituto.daLinha({'passo': 'ligou', 'detalhe': 'x [SIMULACAO sem-ronda]'}).ligado, isFalse);
   });
 
-  test('organograma cobre os 25 agentes da missão e nenhum motor é Opus por defeito', () {
-    expect(kOrganograma.length, 25);
+  test('organograma cobre os 26 agentes (25 da missão + financeiro de 17/12) e nenhum motor é Opus por defeito', () {
+    expect(kOrganograma.length, 26);
+    expect(kOrganograma.containsKey('financeiro'), isTrue);
     expect(kOrganograma['fiscal']!.chefe, 'Claude.ai');
     expect(kOrganograma.values.any((c) => c.motor.toLowerCase().contains('opus')), isFalse);
   });

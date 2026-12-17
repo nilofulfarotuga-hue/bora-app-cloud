@@ -13,6 +13,7 @@ import '../../config/app_colors.dart';
 import '../../widgets/bora/bora_screen_app_bar.dart';
 import '../../utils/hora_lisboa.dart';
 import '../../services/admin_export_service.dart';
+import '../../widgets/admin/audio_mensagem_whatsapp.dart';
 import '_admin_rpc_errors.dart';
 import 'admin_whatsapp_robo.dart';
 
@@ -529,7 +530,7 @@ class _ConversaScreenState extends State<_ConversaScreen> {
   Future<List<Map<String, dynamic>>> _load() async {
     final rows = await Supabase.instance.client
         .from('whatsapp_messages')
-        .select('id, direcao, tipo, texto, transcricao, modelo, decisao, enviada, entrega_estado, entrega_tentativas, entrega_erro, latencia_ms, created_at, porta')
+        .select('id, direcao, tipo, texto, transcricao, media_url, modelo, decisao, enviada, entrega_estado, entrega_tentativas, entrega_erro, latencia_ms, created_at, porta')
         .eq('numero', widget.contato['numero'])
         .order('created_at', ascending: true)
         .limit(300);
@@ -607,7 +608,13 @@ class _ConversaScreenState extends State<_ConversaScreen> {
             itemBuilder: (_, i) {
               final r = rows[i];
               final saida = r['direcao'] == 'saida';
-              final texto = (r['texto'] ?? r['transcricao'] ?? '').toString();
+              // 17/12/2026 (equipa-reforco, bloco 7): áudio ouve-se aqui e a transcrição fica ao lado; uma resposta
+              // que saiu em nota de voz mostra o selo "resposta em áudio".
+              final ehAudio = r['tipo'] == 'audio';
+              final transcricao = (r['transcricao'] ?? '').toString().trim();
+              final texto = ehAudio && transcricao.isNotEmpty && !saida
+                  ? transcricao
+                  : (r['texto'] ?? r['transcricao'] ?? '').toString();
               // "entregue" = visto REAL lido pela extensão na conversa (falha F, 02/09): nunca "mandei para a extensão"
               final entrega = r['enviada'] == true
                   ? 'entregue (${r['entrega_estado'] ?? 'visto'})'
@@ -629,7 +636,14 @@ class _ConversaScreenState extends State<_ConversaScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(texto),
+                      if (ehAudio)
+                        AudioMensagemWhatsapp(
+                          key: Key('wa_audio_${r['id']}'),
+                          mediaUrl: r['media_url']?.toString(),
+                          saida: saida,
+                          transcricao: saida ? null : (transcricao.isEmpty ? null : transcricao),
+                        ),
+                      if (!ehAudio || saida || transcricao.isEmpty) Text(texto),
                       const SizedBox(height: 4),
                       Text(meta, style: const TextStyle(fontSize: 11, color: AppColors.textSubtle)),
                       if (saida && r['enviada'] != true && r['entrega_estado'] != 'reenviada')

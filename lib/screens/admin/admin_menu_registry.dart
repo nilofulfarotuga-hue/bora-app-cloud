@@ -216,6 +216,7 @@ import 'admin_pedidos_a_espera_screen.dart';
 import 'admin_agenda_estafetas_screen.dart';
 import 'admin_bora_mais_screen.dart';
 import 'admin_destaque_bora_screen.dart';
+import 'admin_contabilidade_screen.dart';
 
 /// Registo ÚNICO do menu do painel admin (PT-BR).
 ///
@@ -661,6 +662,17 @@ List<AdminMenuSection> adminMenuSections() => [
       ),
       keywords: const ['mais', 'dinheiro', 'outros'],
       filhos: [
+    // 17/12/2026 (missão equipa-reforco, bloco 7): o caderno do agente financeiro (robô da contabilidade).
+    // Fica em "Mais dinheiro": a secção de dinheiro tem no máximo 5 entradas (ronda 04/10).
+    AdminMenuItem(
+      id: 'dinheiro_contabilidade',
+      title: 'Contabilidade',
+      subtitle: 'Caderno do contabilista: decisões, pedidos do Hugo em aberto, faturas de compra do mês e o rascunho do próximo fecho mensal (nada é enviado daqui)',
+      icon: Icons.menu_book_outlined,
+      color: AppColors.primary,
+      builder: () => const AdminContabilidadeScreen(),
+      keywords: const ['contabilidade', 'contabilista', 'hugo', 'fecho', 'mensal', 'faturas', 'compra', 'iva', 'fiscal', 'financeiro', 'caderno', 'ovos'],
+    ),
     // nota-90 B30 (06/12/2026): "Levantar já" dos entregadores (fila de 24 h).
     AdminMenuItem(
       id: 'dinheiro_levantar_ja',

@@ -411,6 +411,11 @@ def planear(tarefa, titulo, vivos):
         return []
 
 
+PREFIXO_PEDIDO = ("[Regras fixas 17/12/2026: responde SEMPRE em portugues de Portugal (nunca em ingles, mesmo que a tarefa ou o erro "
+                  "venham em ingles). Se o evento for falso alarme ou ja estiver tratado, a PRIMEIRA linha da resposta e exatamente "
+                  "SEM-ACAO: seguida da prova numa frase.]\n\n")
+
+
 def tocar(id_, campos):
     return rest("despacho?id=eq.%d" % id_, "PATCH", campos)
 
@@ -485,7 +490,8 @@ def tratar(linha):
                 pedido = nota_m + pedido
                 registar(evento="nota-de-modo", id=id_, agente=s["agente"], nota=nota_m[:120])
             t1 = time.time()
-            ok, saida, rc = D.invocar(s["agente"], pedido)
+            # 17/12 (equipa-reforco 1c/1d): a lingua e o estado "sem-acao" vao no proprio pedido, para todos os agentes
+            ok, saida, rc = D.invocar(s["agente"], PREFIXO_PEDIDO + pedido)
             ms = int((time.time() - t1) * 1000)
             D.guardar_corrida(s["agente"], "emerson", pedido, ok, ms,
                               saida if ok else "", None if ok else saida[:1000],
@@ -495,7 +501,13 @@ def tratar(linha):
             r = D.despachar(pedido, 1, origem="emerson")
             ok = bool(r.get("resposta")) and not r.get("desligado")
             saida, bot, ms = r.get("resposta", ""), r.get("bot"), r.get("ms", 0)
-        s["estado"] = "feita" if ok else "falhou"
+        # 17/12/2026 (equipa-reforco, bloco 1d): evento que era falso alarme ou ja estava tratado -> o agente
+        # comeca a resposta por "SEM-ACAO:" e a subtarefa fica "sem-acao" (nao e falha, nao e feita).
+        # 09:30: SEM-ACAO so conta a abrir uma linha (primeiros 400 caracteres) e nunca depois de NAO (despacho 2786)
+        sem_acao = bool(ok) and bool(re.search(r"(?m)^[^\wÀ-ÿ]{0,6}SEM[- _]A[CÇ][AÃ]O\b", (saida or "")[:400], re.I)) \
+            and not re.search(r"(?mi)^[^\wÀ-ÿ]{0,6}N[AÃ]O\s+SEM[- _]A[CÇ][AÃ]O", (saida or "")[:400])
+        s["estado"] = "sem-acao" if sem_acao else ("feita" if ok else "falhou")
+        registar(evento="sem-acao-check", id=id_, agente=bot, ok=bool(ok), sem_acao=sem_acao, inicio=repr((saida or "")[:40]))
         s["agente"] = bot
         s["prova"] = "agentes_corridas: %s, %d ms" % (bot, ms) if bot else "sem agente"
         s["resposta"] = (saida or "")[:1200]
@@ -517,6 +529,8 @@ def tratar(linha):
         estado = "a-espera-do-pc"      # nao falhou; esta a espera. Sao coisas diferentes.
     elif falhou:
         estado = "falhou"
+    elif subs and all(s.get("estado") in ("sem-acao", "saltada") for s in subs)             and any(s.get("estado") == "sem-acao" for s in subs):
+        estado = "sem-acao"           # 17/12: falso alarme / ja tratado. Sem fiscal, sem aviso, sem contar como falha.
     else:
         estado = "feita"
 
@@ -565,7 +579,7 @@ def tratar(linha):
         else:
             provas.append(("fiscal: sem veredicto (%s)" % (nota_fiscal or ""))[:160])   # fiscal em baixo nao trava a casa
     tocar(id_, {"estado": estado, "resultado": resultado,
-                "prova": " | ".join(provas)[:2000], "terminada_em": "now()"})
+                "prova": " | ".join(provas)[:2000], "terminada_em": "now()"})   # 17/12: a base aceita "sem-acao" (migracao aplicada pela Claude.ai 08:2x)
     registar(evento="fechou", id=id_, estado=estado, seg=int(time.time() - t0),
              subtarefas=len(subs))
 

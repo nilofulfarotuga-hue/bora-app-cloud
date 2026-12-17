@@ -24,7 +24,7 @@
   if (window.__vigiaBora) { console.log('[VigiaBora] ja ativa'); return; }
   window.__vigiaBora = true;
 
-  const VERSION = 'v10c-2026-12-15-caixa';
+  const VERSION = 'v11b-2026-12-17-voz2';
   const ARRANQUE = Date.now();          // so e "nova" a mensagem que o WhatsApp diz que esta por ler, ou que chegou depois do arranque
   const marca = (k, v) => { try { document.documentElement.setAttribute('data-vigia-' + k, String(v)); } catch {} };
   marca('bora', VERSION);
@@ -305,7 +305,86 @@
     for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000));
     return btoa(s);
   }
-  async function apanharAudio(el) {
+  // v11a (17/12/2026): os ganchos do mundo da pagina estao vivos, e que caminho o WhatsApp usou nas ultimas notas?
+  function pingAudioPagina() {
+    return new Promise((resolve) => {
+      const fim = setTimeout(() => { window.removeEventListener('message', ouvir); resolve(null); }, 800);
+      function ouvir(e) { if (e.source !== window || !e.data || e.data.__vigia !== 'pong-audio') return; clearTimeout(fim); window.removeEventListener('message', ouvir); resolve(e.data); }
+      window.addEventListener('message', ouvir);
+      window.postMessage({ __vigia: 'ping-audio' }, '*');
+    });
+  }
+  // v11a: o ultimo blob de audio que a pagina criou nos ultimos N segundos (rede de seguranca quando a nota ja tinha
+  // sido descarregada/tocada antes de a captura ser armada)
+  function ultimoAudioPagina(ms) {
+    return new Promise((resolve) => {
+      const fim = setTimeout(() => { window.removeEventListener('message', ouvir); resolve(null); }, 1500);
+      function ouvir(e) { if (e.source !== window || !e.data || e.data.__vigia !== 'ultimo-audio') return; clearTimeout(fim); window.removeEventListener('message', ouvir); resolve(e.data.bytes ? e.data : null); }
+      window.addEventListener('message', ouvir);
+      window.postMessage({ __vigia: 'pedir-ultimo-audio', ms: ms || 20000 }, '*');
+    });
+  }
+  // v11b: blobs de audio criados pela pagina nos ultimos minutos (a nota de voz e decifrada ao desenhar a bolha).
+  function audiosRecentesPagina(ms) {
+    return new Promise((resolve) => {
+      const fim = setTimeout(() => { window.removeEventListener('message', ouvir); resolve([]); }, 2500);
+      function ouvir(e) { if (e.source !== window || !e.data || e.data.__vigia !== 'audios-recentes') return; clearTimeout(fim); window.removeEventListener('message', ouvir); resolve(e.data.lista || []); }
+      window.addEventListener('message', ouvir);
+      window.postMessage({ __vigia: 'pedir-audios-recentes', ms: ms || 900000 }, '*');
+    });
+  }
+  const LS_AUDIOS_USADOS = 'vigia_audios_usados';
+  const chaveAudio = (b) => { const u = new Uint8Array(b.bytes, 0, Math.min(256, b.bytes.byteLength)); let h = 0; for (const x of u) h = (h * 31 + x) >>> 0; return b.size + ':' + h; };
+  async function duracaoDoAudio(buf) {
+    try {
+      const AC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+      const ctx = AC ? new AC(1, 48000, 48000) : new (window.AudioContext || window.webkitAudioContext)();
+      const ab = await ctx.decodeAudioData(buf.slice(0));
+      try { if (ctx.close) ctx.close(); } catch {}
+      return ab.duration;
+    } catch (e) { return null; }
+  }
+  function duracaoDaBolha(el) {
+    const m = (el.innerText || '').match(/(?:^|\s)(\d{1,2}):(\d{2})(?:\s|$)/);
+    return m ? parseInt(m[1], 10) * 60 + parseInt(m[2], 10) : null;
+  }
+  // Escolhe, entre os blobs recentes ainda nao usados, o que tem a duracao da bolha (tolerancia 1,5 s). Se a bolha nao
+  // disser a duracao e houver um so candidato, e esse. Marca-se como usado para a bolha seguinte nao o repetir.
+  async function apanharPorRecentes(el, forcar) {
+    const lista = await audiosRecentesPagina(900000);
+    if (!lista.length) { log('recentes: a pagina nao tem blobs de audio recentes'); return null; }
+    const usados = setDe(LS_AUDIOS_USADOS);
+    const cands = lista.filter(b => b.bytes && b.bytes.byteLength > 500 && (forcar || !usados.has(chaveAudio(b))));
+    const dBolha = duracaoDaBolha(el);
+    const medidos = [];
+    for (const b of cands) medidos.push({ b, dur: await duracaoDoAudio(b.bytes) });
+    log('recentes:', lista.length, 'blobs, candidatos', cands.length, 'bolha', dBolha, 's, duracoes', JSON.stringify(medidos.map(m => m.dur === null ? null : Math.round(m.dur * 10) / 10)));
+    let escolha = null;
+    if (dBolha !== null) {
+      const perto = medidos.filter(m => m.dur !== null && Math.abs(m.dur - dBolha) <= 1.5).sort((x, y) => Math.abs(x.dur - dBolha) - Math.abs(y.dur - dBolha) || y.b.quando - x.b.quando);
+      escolha = perto[0] || null;
+    }
+    if (!escolha && medidos.length === 1) escolha = medidos[0];
+    if (!escolha) return null;
+    usados.add(chaveAudio(escolha.b)); guardaSet(LS_AUDIOS_USADOS, usados, 200);
+    return { b64: bytesParaBase64(escolha.b.bytes), mime: escolha.b.mime || 'audio/ogg', bytes: escolha.b.bytes.byteLength, via: 'recentes', dur: escolha.dur };
+  }
+  async function apanharAudio(el, forcar) {
+    const diag = await pingAudioPagina();
+    const r = await apanharPorRecentes(el, forcar);
+    if (r) { log('nota de voz apanhada pelos blobs recentes', r.bytes, 'bytes', r.dur !== null ? Math.round(r.dur) + ' s' : ''); return r; }
+    const a = await apanharAudio1(el);
+    if (a) return a;
+    const u = await ultimoAudioPagina(25000);
+    if (u && u.bytes && u.bytes.byteLength > 500) {
+      log('nota de voz: apanhada pelo ultimo blob da pagina', u.bytes.byteLength, 'bytes', u.mime || '', 'ha', u.idade_ms, 'ms');
+      return { b64: bytesParaBase64(u.bytes), mime: u.mime || 'audio/ogg', bytes: u.bytes.byteLength };
+    }
+    log('nota de voz SEM som: ganchos=' + JSON.stringify(diag) + ' botao=' + !!(el.querySelector("[aria-label='Reproduzir mensagem de voz'], [aria-label='Play voice message']") || botaoTocar(el))
+        + ' audios no DOM=' + document.querySelectorAll('audio').length + ' icones=' + [...el.querySelectorAll('[data-icon]')].map(x => x.getAttribute('data-icon')).join(',').slice(0, 120));
+    return null;
+  }
+  async function apanharAudio1(el) {
     const botao = el.querySelector("[aria-label='Reproduzir mensagem de voz'], [aria-label='Play voice message']")?.closest('button,[role="button"]')
       || el.querySelector("[aria-label='Reproduzir mensagem de voz'], [aria-label='Play voice message']") || botaoTocar(el);
     if (botao) {
@@ -499,6 +578,57 @@
     return { ok: bolha.estado !== 'relogio', msg_id: bolha.id, estado: bolha.estado || 'visto', erro: bolha.estado === 'relogio' ? 'ficou de relogio 20 s' : null };
   }
 
+  // v11a (17/12/2026, equipa-reforco 4b): NOTA DE VOZ DE RESPOSTA. O ficheiro OGG/Opus entra pela porta do
+  // arrastar-e-largar do WhatsApp Web (DataTransfer com o File), aparece a pre-visualizacao, clica-se Enviar e
+  // confirma-se a bolha nova NESTA conversa. Uma tentativa so: se falhar, o servidor manda o texto 30 s depois.
+  function ficheiroDeB64(b64, mime, nome) { return new File([deB64(b64)], nome, { type: mime || 'audio/ogg' }); }
+  function botaoEnviarMedia() {
+    const raizes = [...document.querySelectorAll('[role="dialog"], [data-animate-modal-body], [data-animate-modal-popup]')];
+    for (const r of raizes.length ? raizes : [document]) {
+      const b = r.querySelector('[aria-label="Enviar"], [aria-label="Send"], [data-icon="send"], [data-icon="wds-ic-send-filled"]');
+      if (b && !b.closest('footer')) return b.closest('button,[role="button"]') || b;
+    }
+    return null;
+  }
+  async function enviarAudio(item, numeroEsperado, tituloConfiado) {
+    if (ENVIO_DESLIGADO) return { ok: false, erro: 'envio desligado' };
+    const tituloAlvo = tituloConfiado || (numeroDoEcra() === numeroEsperado ? tituloAberto() : '');
+    const certa = c => !!c && !c.grupo && !!tituloAlvo && c.titulo === tituloAlvo && (!numeroDoEcra(c) || numeroDoEcra(c) === numeroEsperado);
+    const c0 = contextoAberto();
+    if (!certa(c0)) return { ok: false, erro: 'audio: conversa aberta nao e a certa' };
+    const antes = new Set(mensagensAbertas(c0).map(m => m.id));
+    const alvo = document.querySelector('#main');
+    if (!alvo) return { ok: false, erro: 'audio: sem painel da conversa' };
+    let f;
+    try { f = ficheiroDeB64(item.audio_b64, item.mime || 'audio/ogg', 'nota-de-voz.ogg'); } catch (e) { return { ok: false, erro: 'audio: ficheiro invalido ' + e.message }; }
+    const dt = new DataTransfer(); dt.items.add(f);
+    for (const tipo of ['dragenter', 'dragover', 'drop']) alvo.dispatchEvent(new DragEvent(tipo, { bubbles: true, cancelable: true, dataTransfer: dt }));
+    let btn = null; const t0 = Date.now();
+    while (Date.now() - t0 < 8000 && !(btn = botaoEnviarMedia())) await espera(300);
+    if (!btn) { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); return { ok: false, erro: 'audio: sem pre-visualizacao do ficheiro em 8 s' }; }
+    if (!certa(contextoAberto())) { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); return { ok: false, erro: 'audio: conversa mudou antes de enviar' }; }
+    btn.click();
+    let bolha = null; const t1 = Date.now();
+    while (Date.now() - t1 < 12000 && !bolha) {
+      await espera(500);
+      const c = contextoAberto(); if (!certa(c)) return { ok: false, erro: 'audio: conversa mudou depois do clique' };
+      bolha = mensagensAbertas(c).filter(m => m.dir === 'saida' && !antes.has(m.id)).slice(-1)[0] || null;
+    }
+    if (!bolha) return { ok: false, erro: 'audio: sem bolha em 12 s' };
+    enviadas.add(bolha.id); guardaSet(KEY_ENVIADAS, enviadas);
+    log('nota de voz enviada', numeroEsperado.slice(-3), 'bolha', bolha.id, bolha.tipo, bolha.estado || '');
+    return { ok: true, msg_id: bolha.id, estado: bolha.estado || 'visto', tipo: bolha.tipo };
+  }
+  // v11a (4c): um grupo aberto fecha-se antes de se ir a conversa certa (Escape fecha a conversa no WhatsApp Web)
+  async function fecharGrupoSeAberto() {
+    const c = contextoAberto();
+    if (!c || !c.grupo) return false;
+    log('grupo aberto (' + (c.titulo || '?') + '): fecho antes de enviar');
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await espera(700);
+    return true;
+  }
+
   // --- tranca unica ----------------------------------------------------------
   // v9: varredura, despacho e comandos partilham UMA tranca. A 02/09 21:08 a varredura abriu um grupo no
   // segundo em que o despacho escrevia a resposta -- a resposta perdeu-se e o cerebro achou que saiu.
@@ -584,7 +714,9 @@
           const ja = mensagensAbertas(contextoAberto()).filter(m => m.dir === 'saida').slice(-6).reverse().find(m => mesmoTexto(m.texto, item.texto));
           if (ja) { res = { ok: true, msg_id: ja.id, estado: ja.estado || 'visto', ja_estava: true }; tent = 1; log('reenvio: o texto ja estava na conversa, nao envio outra vez'); }
         }
-        for (tent = res.ok ? 2 : 1; tent <= 3 && !res.ok; tent++) {
+        const ehAudio = item.tipo === 'audio' && !!item.audio_b64;
+        await fecharGrupoSeAberto();
+        for (tent = res.ok ? 2 : 1; tent <= (ehAudio ? 1 : 3) && !res.ok; tent++) {
           const aberto = await abrirPorNumero(numero);
           if (!aberto) {
             // v9g (ordem do Danilo 08/12 13:00): a pesquisa nao abriu a conversa certa (contacto guardado com nome,
@@ -597,10 +729,10 @@
             return;
           }
           if (!antesOriginal) antesOriginal = new Set(mensagensAbertas(contextoAberto()).filter(m => m.dir === 'saida').map(m => m.id));
-          res = await enviar(item.texto, numero, tent > 1 ? antesOriginal : null, tituloAberto());
+          res = ehAudio ? await enviarAudio(item, numero, tituloAberto()) : await enviar(item.texto, numero, tent > 1 ? antesOriginal : null, tituloAberto());
           if (!res.ok) { log('sem bolha, tentativa', tent, JSON.stringify(res)); await espera(1500); }
         }
-        const dados = { id: item.id, numero, texto: item.texto, ok: !!res.ok, msg_id: res.msg_id || null, estado: res.estado || null, tentativas: Math.min(tent - 1, 3), erro: res.ok ? null : (res.erro || 'sem bolha') };
+        const dados = { id: item.id, numero, texto: item.texto, tipo: item.tipo || 'texto', ok: !!res.ok, msg_id: res.msg_id || null, estado: res.estado || null, tentativas: Math.min(tent - 1, 3), erro: res.ok ? null : (res.erro || 'sem bolha') };
         try { await bg({ tipo: 'enviado', dados }); } catch {}
         localStorage.removeItem(LS_EM_ENVIO); itemAtual = null;
         log('enviado', numero, res.ok, res.estado || res.erro, 'tent=' + dados.tentativas, item.motivo, res.ja_estava ? '(ja estava)' : '');
@@ -670,7 +802,8 @@
           await espera(1500);
           // v10a: um reenvio cujo texto ja esta nas ultimas bolhas enviadas desta conversa ja tinha saido -> nao duplica
           const ja = /reenvio/.test(item.motivo || '') ? mensagensAbertas(contextoAberto()).filter(m => m.dir === 'saida').slice(-6).reverse().find(m => mesmoTexto(m.texto, item.texto)) : null;
-          res = ja ? { ok: true, msg_id: ja.id, estado: ja.estado || 'visto', ja_estava: true } : await enviar(item.texto, numero, null, ctx.titulo);
+          res = ja ? { ok: true, msg_id: ja.id, estado: ja.estado || 'visto', ja_estava: true }
+              : (item.tipo === 'audio' && item.audio_b64) ? await enviarAudio(item, numero, ctx.titulo) : await enviar(item.texto, numero, null, ctx.titulo);
         }
       } catch (e) { res = { ok: false, erro: 'link: ' + (e && e.message) }; }
       finally { ocupada = false; }
@@ -713,6 +846,19 @@
               await espera(2000);                        // as bolhas entram uns segundos depois do cabecalho
               const msgs = mensagensAbertas(ctx).slice(-(cmd.n || 8)).map(m => ({ id: m.id, dir: m.dir, incerta: m.incerta, rem: m.rem, texto: (m.texto || '').slice(0, 300), tipo: m.tipo, ts: m.ts, estado: m.estado }));
               resultado = { id: cmd.id, ok: true, contexto: { titulo: ctx.titulo, grupo: ctx.grupo, numero: ctx.numero }, mensagens: msgs };
+            }
+          } else if (cmd.tipo === 'testar_audio') {
+            // v11a (17/12): capta as ultimas N notas de voz recebidas deste numero e devolve os bytes AQUI (nada vai ao
+            // cerebro, ninguem recebe resposta). Prova da captura e transcricao das notas que ficaram por ouvir.
+            const numero = soDigitos(cmd.numero || '');
+            const ctx = numero && (await abrirPorNumero(numero)) ? contextoAberto() : null;
+            if (!ctx) resultado.erro = 'nao abriu';
+            else {
+              await espera(2000);
+              const audios = mensagensAbertas(ctx).filter(m => m.dir === 'entrada' && (m.tipo === 'audio' || (m.tipo === 'desconhecido' && botaoTocar(m.el)))).slice(-(cmd.n || 1));
+              const notas = [];
+              for (const m of audios) { const a = await apanharAudio(m.el, true); notas.push({ id: m.id, ts: m.ts, tipo: m.tipo, dur_bolha: duracaoDaBolha(m.el), bytes: a ? a.bytes : 0, mime: a ? a.mime : null, via: a ? a.via : null, audio_b64: a ? a.b64 : null }); }
+              resultado = { id: cmd.id, ok: notas.some(n => n.bytes > 0), versao: VERSION, total: audios.length, notas, ganchos: await pingAudioPagina() };
             }
           } else if (cmd.tipo === 'reprocessar_audios') {
             // v9k: volta a ler as ultimas N notas de voz recebidas deste numero (que antes chegaram sem som) e entrega-as

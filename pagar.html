@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Pagar o pedido — Bora</title>
+<!--
+  nota-90 B38 (06/12/2026, NÃO PUBLICADO): a página do link de pagamento do pedido feito por TELEFONE.
+  Quem paga (quem ligou ou um familiar) abre o link que chegou por SMS, vê o restaurante, os pratos e o
+  total que a atendente leu, e paga com o Payment Element da Stripe. Sem conta e sem app.
+
+  - O código (64 letras 0-9a-f) é a única chave. A página nunca mostra a morada nem o telemóvel.
+  - O resumo vem de pedido_telefone_ver (RPC aberta a anon, só leitura).
+  - O pagamento vem da Edge pedido-telefone (acao "pagar"): o valor é sempre o da base, nunca desta página.
+  - O pedido só nasce quando a Stripe confirma (stripe-webhook → finalize-order-from-intent, o caminho de
+    sempre). Esta página só mostra o estado.
+-->
+<script src="https://js.stripe.com/v3/"></script>
+<style>
+  :root { --verde:#16A34A; --laranja:#F97316; --texto:#111827; --cinza:#6B7280; --borda:#E5E7EB; }
+  * { box-sizing:border-box; }
+  body {
+    margin:0; padding:24px 20px 32px; max-width:520px; margin-inline:auto;
+    font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+    color:var(--texto); background:#fff;
+  }
+  .marca { font-size:20px; font-weight:800; color:var(--verde); letter-spacing:-.5px; }
+  h1 { font-size:18px; font-weight:700; margin:16px 0 4px; }
+  .sub { font-size:14px; color:var(--cinza); margin:0 0 16px; line-height:1.45; }
+  .cartao { border:1px solid var(--borda); border-radius:12px; padding:14px 16px; margin-bottom:18px; }
+  .linha { display:flex; justify-content:space-between; gap:12px; font-size:15px; padding:4px 0; }
+  .total { border-top:1px solid var(--borda); margin-top:8px; padding-top:10px; font-weight:700; font-size:17px; }
+  #elemento-pagamento { margin-bottom:18px; }
+  button {
+    width:100%; padding:15px; font-size:16px; font-weight:600; color:#fff; background:var(--verde);
+    border:0; border-radius:12px; cursor:pointer; font-family:inherit;
+  }
+  button:disabled { opacity:.6; cursor:default; }
+  #erro { display:none; margin-top:14px; padding:12px 14px; border-radius:10px; background:#FEF2F2; color:#B91C1C; font-size:14px; line-height:1.45; }
+  .estado { text-align:center; padding:36px 0; color:var(--cinza); font-size:15px; line-height:1.5; }
+  .estado.ok { color:var(--verde); font-weight:600; }
+  .seguro { margin-top:18px; text-align:center; font-size:12px; color:var(--cinza); }
+  .spin { width:26px; height:26px; margin:0 auto 14px; border-radius:50%; border:3px solid var(--borda); border-top-color:var(--verde); animation:g .8s linear infinite; }
+  @keyframes g { to { transform:rotate(360deg); } }
+</style>
+</head>
+<body>
+<span class="marca">Bora</span>
+
+<div id="estado" class="estado"><div class="spin"></div>A abrir o pedido…</div>
+
+<div id="pedido" style="display:none">
+  <h1 id="titulo">Pedido</h1>
+  <p class="sub" id="subtitulo"></p>
+  <div class="cartao">
+    <div id="itens"></div>
+    <div class="linha total"><span>Total</span><span id="total"></span></div>
+  </div>
+  <p class="sub" id="nota"></p>
+  <button id="abrir" type="button" style="display:none">Pagar</button>
+  <form id="formulario" style="display:none">
+    <div id="elemento-pagamento"></div>
+    <button id="botao" type="submit">Pagar</button>
+  </form>
+  <div id="erro"></div>
+  <p class="seguro">Pagamento processado pela Stripe. O Bora nunca vê os dados do cartão.</p>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var URL_SB = 'https://ojykpzwqrtusfeakzrna.supabase.co';
+  var CHAVE = 'sb_publishable_ylfhSuS2D_JoKmtFY-x6-A_DlOgHhVP';
+  var ORIGEM = window.location.origin;
+
+  var q = new URLSearchParams(window.location.search);
+  var codigo = (q.get('c') || '').trim();
+  var regresso = q.get('payment_intent_client_secret');
+
+  var $ = function (id) { return document.getElementById(id); };
+  function texto(el, t) { $(el).textContent = t; }
+  function estado(t, ok, spin) {
+    var e = $('estado');
+    e.style.display = 'block';
+    e.className = 'estado' + (ok ? ' ok' : '');
+    e.innerHTML = '';
+    if (spin) { var s = document.createElement('div'); s.className = 'spin'; e.appendChild(s); }
+    e.appendChild(document.createTextNode(t));
+  }
+  function erro(t) { var e = $('erro'); e.textContent = t; e.style.display = 'block'; }
+
+  if (!/^[0-9a-f]{64}$/.test(codigo)) { estado('Este link não é válido. Confirma a mensagem que recebeste.'); return; }
+
+  function rpc(nome, corpo) {
+    return fetch(URL_SB + '/rest/v1/rpc/' + nome, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: CHAVE, Authorization: 'Bearer ' + CHAVE },
+      body: JSON.stringify(corpo)
+    }).then(function (r) { return r.json(); });
+  }
+  function edge(corpo) {
+    return fetch(URL_SB + '/functions/v1/pedido-telefone', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: CHAVE },
+      body: JSON.stringify(corpo)
+    }).then(function (r) { return r.json(); });
+  }
+
+  function mostrarResumo(p) {
+    $('estado').style.display = 'none';
+    $('pedido').style.display = 'block';
+    texto('titulo', 'Pedido ' + (p.loja ? 'de ' + p.loja : ''));
+    texto('subtitulo', (p.para ? 'Pedido feito por telefone por ' + p.para + '. ' : 'Pedido feito por telefone. ') + (p.estado_texto || ''));
+    var lista = $('itens');
+    lista.innerHTML = '';
+    (p.itens || []).forEach(function (i) {
+      var l = document.createElement('div');
+      l.className = 'linha';
+      var a = document.createElement('span'); a.textContent = i.quantidade + ' × ' + i.nome;
+      l.appendChild(a);
+      lista.appendChild(l);
+    });
+    texto('total', p.total_texto || '');
+    texto('nota', p.pode_pagar
+      ? 'O total já inclui a entrega. O pedido só segue para o restaurante depois de pago. Link válido até às ' + (p.expira_hora || '') + '.'
+      : '');
+    $('abrir').style.display = p.pode_pagar ? 'block' : 'none';
+  }
+
+  var vigia = null;
+  function vigiar() {
+    if (vigia) return;
+    vigia = setInterval(function () {
+      rpc('pedido_telefone_ver', { p_codigo: codigo }).then(function (p) {
+        if (!p || !p.ok) return;
+        if (p.estado !== 'por_pagar' && p.estado !== 'a_pagar') {
+          clearInterval(vigia); vigia = null;
+          mostrarResumo(p);
+          $('formulario').style.display = 'none';
+          estado(p.estado_texto || 'Feito.', p.estado === 'pago' || p.estado === 'entregue');
+        }
+      }).catch(function () {});
+    }, 5000);
+  }
+
+  function carregar() {
+    return rpc('pedido_telefone_ver', { p_codigo: codigo }).then(function (p) {
+      if (!p || !p.ok) { estado('Este link não é válido ou já foi apagado.'); return null; }
+      mostrarResumo(p);
+      if (!p.pode_pagar) { estado(p.estado_texto || 'Este link já não está ativo.', p.estado === 'pago' || p.estado === 'entregue'); if (p.estado === 'pago') vigiar(); }
+      return p;
+    }).catch(function () { estado('Sem ligação. Tenta outra vez daqui a pouco.'); return null; });
+  }
+
+  // Regresso do 3-D Secure: a Stripe devolve-nos aqui com o client_secret na barra.
+  if (regresso) {
+    history.replaceState(null, '', window.location.pathname + '?c=' + codigo);
+    estado('A confirmar o pagamento…', false, true);
+    carregar().then(function () {
+      estado('A confirmar o pagamento… Se já pagaste, isto atualiza sozinho.', false, true);
+      vigiar();
+    });
+    return;
+  }
+
+  var stripe = null, elements = null;
+  carregar();
+
+  $('abrir').addEventListener('click', function () {
+    var b = $('abrir');
+    b.disabled = true; b.textContent = 'A preparar o pagamento…';
+    $('erro').style.display = 'none';
+    if (typeof Stripe !== 'function') { erro('Não foi possível carregar o pagamento seguro. Verifica a ligação e tenta outra vez.'); b.disabled = false; b.textContent = 'Pagar'; return; }
+    edge({ acao: 'pagar', codigo: codigo }).then(function (r) {
+      if (r && r.pago) { b.style.display = 'none'; estado('Pagamento já feito. Obrigado!', true); vigiar(); return; }
+      if (!r || !r.ok || !r.clientSecret) {
+        b.disabled = false; b.textContent = 'Pagar';
+        if (r && r.erro === 'preco_mudou') { erro('O preço do restaurante mudou desde a chamada, por isso este link foi cancelado. Liga outra vez para a Bora.'); carregar(); return; }
+        if (r && (r.erro === 'expirado' || /^estado_/.test(r.erro || ''))) { carregar(); return; }
+        if (r && r.erro === 'a_preparar') { erro('O pagamento está a ser preparado noutro ecrã. Espera um minuto e tenta outra vez.'); return; }
+        erro('Não foi possível abrir o pagamento agora. Tenta outra vez daqui a um minuto.');
+        return;
+      }
+      b.style.display = 'none';
+      stripe = Stripe(r.publishable_key, { locale: 'pt' });
+      elements = stripe.elements({
+        clientSecret: r.clientSecret, locale: 'pt',
+        appearance: { theme: 'stripe', variables: { colorPrimary: '#16A34A', colorText: '#111827', borderRadius: '10px' } }
+      });
+      var el = elements.create('payment', { layout: 'tabs' });
+      el.mount('#elemento-pagamento');
+      $('formulario').style.display = 'block';
+      el.on('loaderror', function () { erro('Não foi possível carregar o formulário de pagamento. Recarrega a página.'); });
+    }).catch(function () {
+      b.disabled = false; b.textContent = 'Pagar';
+      erro('Sem ligação. Tenta outra vez daqui a pouco.');
+    });
+  });
+
+  $('formulario').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    if (!stripe || !elements) return;
+    var botao = $('botao');
+    botao.disabled = true; botao.textContent = 'A processar…';
+    $('erro').style.display = 'none';
+    stripe.confirmPayment({
+      elements: elements,
+      redirect: 'if_required',
+      confirmParams: { return_url: ORIGEM + '/pagar.html?c=' + codigo }
+    }).then(function (res) {
+      if (res.error) {
+        erro(res.error.message || 'O pagamento não foi aceite.');
+        botao.disabled = false; botao.textContent = 'Pagar';
+        return;
+      }
+      var pi = res.paymentIntent;
+      if (pi && (pi.status === 'succeeded' || pi.status === 'processing')) {
+        $('formulario').style.display = 'none';
+        estado('Pagamento feito. Obrigado! O pedido segue agora para o restaurante.', true);
+        vigiar();
+      } else {
+        erro('O pagamento não foi concluído.');
+        botao.disabled = false; botao.textContent = 'Pagar';
+      }
+    });
+  });
+})();
+</script>
+</body>
+</html>

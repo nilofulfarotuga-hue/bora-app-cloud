@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Camisola Guarda FC — 3D</title>
+<!--
+  Palco 3D da ficha da camisola do Guarda FC dentro da app Bora (adendo 2, 13/12/2026).
+  Só a camisola a rodar e os botões Frente / Costas / 3D, como no site do clube (loja.html).
+  O formulário (kit, tamanho, nome, número, quantidade) é da app, em Flutter.
+  A app manda o estado: WebView -> window.boraAtualizar({kit,nome,numero});
+  iframe -> postMessage({tipo:'camisola3d_estado',kit,nome,numero}).
+  Parametros iniciais: ?kit=principal|gr&nome=SILVA&numero=7
+-->
+<style>
+  @font-face {
+    font-family: "Inter";
+    src: local("Inter"), url("/assets/assets/fonts/Inter-VariableFont.ttf") format("truetype");
+    font-weight: 100 900;
+    font-display: swap;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; }
+  body {
+    font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    background: radial-gradient(120% 90% at 50% 20%, #ffffff 0%, #EEF2F5 70%, #E4E9EE 100%);
+    -webkit-tap-highlight-color: transparent;
+    touch-action: none;
+  }
+  #camisola { position: absolute; inset: 0; }
+  .dica { position: absolute; top: 10px; left: 0; right: 0; text-align: center; font-size: 12px; color: #6B7280; pointer-events: none; }
+  .vistas {
+    position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%);
+    display: flex; gap: 6px; background: rgba(255,255,255,.9); padding: 4px; border-radius: 999px;
+    box-shadow: 0 1px 4px rgba(0,0,0,.08);
+  }
+  .vistas button {
+    border: 0; background: transparent; font: inherit; font-size: 13px; font-weight: 600;
+    color: #6B7280; padding: 6px 14px; border-radius: 999px; cursor: pointer;
+  }
+  .vistas button.on { background: #111827; color: #fff; }
+  .sem3d { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; text-align: center; padding: 24px; color: #6B7280; font-size: 14px; }
+  .sem3d.on { display: flex; }
+</style>
+</head>
+<body>
+  <div id="camisola" aria-label="Camisola em 3D"></div>
+  <div class="dica">Arrasta para rodar</div>
+  <div class="sem3d" id="sem3d">A pré-visualização 3D não está disponível neste aparelho.</div>
+  <div class="vistas" role="group" aria-label="Vista">
+    <button type="button" data-vista="front">Frente</button>
+    <button type="button" data-vista="back">Costas</button>
+    <button type="button" data-vista="three-quarter" class="on">3D</button>
+  </div>
+  <script src="camisola3d.js" id="c3d-js"></script>
+  <script>
+  (function () {
+    'use strict';
+    function limparNome(v) {
+      return String(v || '').toUpperCase().replace(/[^A-ZÀ-Ý .'-]/g, '').slice(0, 12);
+    }
+    function limparNumero(v) {
+      var s = String(v == null ? '' : v).replace(/\D/g, '').slice(0, 2);
+      return s === '' ? '' : String(parseInt(s, 10));
+    }
+    function lerKit(v) { return v === 'gr' ? 'gr' : 'principal'; }
+    function enviar(obj) {
+      try { if (window.BoraCamisola && window.BoraCamisola.postMessage) window.BoraCamisola.postMessage(JSON.stringify(obj)); } catch (e) {}
+      try { if (window.parent && window.parent !== window) window.parent.postMessage(obj, '*'); } catch (e) {}
+    }
+
+    var q;
+    try { q = new URLSearchParams(location.search); } catch (e) { q = { get: function () { return null; } }; }
+    var atual = { kit: lerKit(q.get('kit')), nome: limparNome(q.get('nome')), numero: limparNumero(q.get('numero')) };
+    var jersey = null;
+
+    function marcar(v) {
+      Array.prototype.forEach.call(document.querySelectorAll('.vistas button'), function (b) {
+        b.classList.toggle('on', b.getAttribute('data-vista') === v);
+      });
+    }
+    var vista = 'three-quarter';
+    function mudarVista(v) {
+      vista = v; marcar(v);
+      if (jersey) { try { jersey.view(v); } catch (e) {} }
+    }
+
+    var base = './';
+    try { base = new URL('./', document.getElementById('c3d-js').src).href; } catch (e) {}
+    try {
+      if (!window.Camisola3D || typeof window.Camisola3D.mountJersey !== 'function') throw new Error('Camisola3D em falta');
+      var inicial = (atual.nome || atual.numero) ? 'back' : 'three-quarter';
+      jersey = window.Camisola3D.mountJersey(document.getElementById('camisola'), {
+        kit: atual.kit, name: atual.nome, number: atual.numero,
+        autoRotate: inicial !== 'back', interactive: true, view: inicial, base: base
+      });
+      vista = inicial; marcar(inicial);
+    } catch (e) {
+      jersey = null;
+      document.getElementById('sem3d').classList.add('on');
+    }
+
+    var timer = null;
+    function atualizar(d) {
+      if (!d) return;
+      var novo = {
+        kit: lerKit(d.kit),
+        nome: limparNome(d.nome),
+        numero: limparNumero(d.numero)
+      };
+      var mudouTexto = novo.nome !== atual.nome || novo.numero !== atual.numero;
+      atual = novo;
+      clearTimeout(timer);
+      timer = setTimeout(function () {
+        if (!jersey) return;
+        try {
+          var p = jersey.update({ kit: atual.kit, name: atual.nome, number: atual.numero });
+          if (p && p.catch) p.catch(function () {});
+        } catch (e) {}
+      }, 120);
+      /* quem escreve nome ou número quer ver as costas */
+      if (mudouTexto && (atual.nome || atual.numero) && vista !== 'back') mudarVista('back');
+    }
+    window.boraAtualizar = atualizar;
+    window.addEventListener('message', function (ev) {
+      if (ev.source !== window.parent) return;
+      var d = ev.data;
+      if (d && d.tipo === 'camisola3d_estado') atualizar(d);
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('.vistas button'), function (b) {
+      b.addEventListener('click', function () { mudarVista(b.getAttribute('data-vista')); });
+    });
+    enviar({ tipo: 'camisola3d_pronta' });
+  })();
+  </script>
+</body>
+</html>

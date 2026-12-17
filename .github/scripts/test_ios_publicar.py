@@ -472,3 +472,53 @@ class FicheirosDoRepo(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class GetRepeteQuandoAAppleNaoResponde(unittest.TestCase):
+    """09/12/2026 (corrida 614): um timeout da Apple no primeiro GET deitava o
+    script abaixo com o IPA ja enviado. O GET repete ate 3 vezes."""
+
+    def _correr(self, respostas):
+        import requests as rq
+        chamadas = []
+
+        class Resp:
+            def __init__(self, codigo):
+                self.status_code = codigo
+                self.text = ""
+
+            def json(self):
+                return {"data": []}
+
+        def falso_get(url, headers=None, params=None, timeout=None):
+            chamadas.append(url)
+            r = respostas[len(chamadas) - 1]
+            if isinstance(r, Exception):
+                raise r
+            return Resp(r)
+
+        velhos = (ip.requests.get, ip.time.sleep, ip._h)
+        ip.requests.get, ip.time.sleep, ip._h = falso_get, (lambda s: None), (lambda: {})
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                return ip.get("/v1/builds"), len(chamadas), rq
+        finally:
+            ip.requests.get, ip.time.sleep, ip._h = velhos
+
+    def test_timeout_depois_responde(self):
+        import requests as rq
+        (c, _), n, _ = self._correr([rq.exceptions.ReadTimeout(), 200])
+        self.assertEqual((c, n), (200, 2))
+
+    def test_500_depois_responde(self):
+        (c, _), n, _ = self._correr([500, 502, 200])
+        self.assertEqual((c, n), (200, 3))
+
+    def test_desiste_ao_terceiro_timeout(self):
+        import requests as rq
+        with self.assertRaises(rq.exceptions.ReadTimeout):
+            self._correr([rq.exceptions.ReadTimeout()] * 3)
+
+    def test_4xx_nao_repete(self):
+        (c, _), n, _ = self._correr([404])
+        self.assertEqual((c, n), (404, 1))

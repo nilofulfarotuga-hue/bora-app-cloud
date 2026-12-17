@@ -93,7 +93,24 @@ def _resp(r):
 
 
 def get(path, **params):
-    return _resp(requests.get(BASE + path, headers=_h(), params=params, timeout=60))
+    # 09/12/2026 (corrida 614): a Apple deu 500 e depois nao respondeu em 60 s
+    # ao primeiro GET; o script caiu com o IPA ja enviado e a versao ficou por
+    # submeter. Um GET nao muda nada, por isso repete-se ate 3 vezes quando a
+    # Apple nao responde ou devolve 5xx. POST e PATCH ficam como estavam.
+    for tentativa in range(3):
+        try:
+            c, j = _resp(requests.get(BASE + path, headers=_h(), params=params, timeout=60))
+        except (requests.exceptions.Timeout, requests.exceptions.ConnectionError) as e:
+            if tentativa == 2:
+                raise
+            print(f"  GET {path}: a Apple nao respondeu ({type(e).__name__}); nova tentativa em {20 * (tentativa + 1)} s")
+            time.sleep(20 * (tentativa + 1))
+            continue
+        if c >= 500 and tentativa < 2:
+            print(f"  GET {path}: {c} da Apple; nova tentativa em {20 * (tentativa + 1)} s")
+            time.sleep(20 * (tentativa + 1))
+            continue
+        return c, j
 
 
 # A Apple da no maximo 200 linhas por pagina e a app ja passou das 40 versoes.

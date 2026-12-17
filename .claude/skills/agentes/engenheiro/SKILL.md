@@ -53,3 +53,16 @@ Substitui arquiteto-sites e lancamentos: lê `agentes/arquiteto-sites/` e `agent
 
 ## Ao acordar
 Ler `/opt/data/CADERNO-COMUM.md` (regras-do-danilo, quem-decide-o-que, bora-numa-pagina, portaria-danilo).
+
+## Navegador com vídeo (17/12/2026, missão equipa-reforco, bloco 6)
+
+Toda a tarefa que precise de navegador corre SÓ por esta ferramenta, que grava vídeo da sessão inteira:
+
+```
+/opt/data/bin/navegar --despacho <número da tarefa> --url https://endereco [--passos JSON] [--max 120]
+```
+
+- `--passos` é uma lista JSON por ordem: `{"acao":"clicar","texto":"Entrar"}`, `{"acao":"clicar","seletor":"button.x"}`, `{"acao":"escrever","seletor":"input[name=q]","texto":"ovos"}`, `{"acao":"tecla","tecla":"Enter"}`, `{"acao":"esperar","ms":2000}`, `{"acao":"ir","url":"https://..."}`, `{"acao":"captura"}`, `{"acao":"ler"}`.
+- Devolve uma linha JSON com `ok`, `video`, `titulo`, `url_final`, `texto`, `capturas` e `erros`. Põe o caminho do vídeo na resposta.
+- O vídeo fica em `/opt/data/videos/<tarefa>-<hora>.webm`; ao fechar a tarefa o emerson.py envia-o para o Storage (balde `hermes-videos`) e junta a ligação à prova. Vídeos com mais de 7 dias apagam-se às 04:17.
+- Nunca outro navegador, nunca contas com senha, nunca pagamentos.

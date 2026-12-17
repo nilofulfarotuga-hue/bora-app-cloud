@@ -1,0 +1,3 @@
+#!/bin/sh
+# Navegador com video para os agentes (17/12/2026, equipa-reforco b6). Uso: navegar --despacho N --url URL [--passos JSON]
+PLAYWRIGHT_BROWSERS_PATH=/opt/data/navegador/ms-playwright exec node /opt/data/navegador/gravar.mjs "$@"

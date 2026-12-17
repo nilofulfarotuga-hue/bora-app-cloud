@@ -135,12 +135,46 @@ def emitir(numero, texto, motivo, audio=None):
     if len(_motivos) > 2000:
         for k in list(_motivos)[:1000]:
             _motivos.pop(k, None)
+    if item["tipo"] == "audio" and item.get("audio_path"):
+        # 17/12 (4b): a nota de voz tenta primeiro a Baileys da VPS (PTT verdadeiro); so se falhar vai a extensao
+        with _saida_lock:
+            _emitidos.append((numero, _norm(texto)))
+            del _emitidos[:-300]
+        registar({"evento": "saida-voz-vps", "numero": numero, "texto": texto[:300], "motivo": motivo, "id": item["id"]})
+        threading.Thread(target=_voz_pela_vps, args=(item,), daemon=True).start()
+        return item["id"]
     with _saida_lock:
         _saida.append(item)
         _emitidos.append((numero, _norm(texto)))
         del _emitidos[:-300]
     registar({"evento": "saida-em-fila", "numero": numero, "texto": texto[:300], "motivo": motivo, "tipo": item["tipo"]})
     return item["id"]
+
+
+def _voz_pela_vps(item):
+    """17/12 (4b): fio a parte. ok -> /enviado deste servidor (mesmo registo que a extensao); senao -> fila da extensao."""
+    from cerebro import voz_wa
+    r = voz_wa.enviar_pela_vps(item["numero"], item["audio_path"], item["id"])
+    registar({"evento": "voz-vps", "id": item["id"], "numero": item["numero"], "ok": bool(r.get("ok")),
+              "erro": r.get("erro"), "msg_id": r.get("msg_id"), "estado_vps": r.get("ultimo") or r.get("estado")})
+    if r.get("ok"):
+        try:
+            import urllib.request
+            corpo = json.dumps({"id": item["id"], "numero": item["numero"], "ok": True, "estado": "a-caminho",
+                                "msg_id": r.get("msg_id"), "tentativas": 1, "texto": item["texto"]}).encode()
+            urllib.request.urlopen(urllib.request.Request("http://127.0.0.1:8790/enviado", data=corpo, method="POST",
+                                                          headers={"Content-Type": "application/json"}), timeout=10).read()
+        except Exception as e:  # noqa: BLE001
+            registar({"evento": "voz-vps-registo-erro", "id": item["id"], "erro": str(e)[:160]})
+        return
+    # a extensao nao consegue mandar audio (v11g-v11j provadas): vai logo o texto, sem trazer a janela para a frente
+    item = dict(item, tipo="texto")
+    for k in ("audio_b64", "mime", "audio_path"):
+        item.pop(k, None)
+    with _saida_lock:
+        _saida.append(item)
+    registar({"evento": "saida-em-fila", "numero": item["numero"], "texto": item["texto"][:300],
+              "motivo": "voz-vps-falhou:" + str(r.get("erro"))[:60], "tipo": item["tipo"]})
 
 
 MARCA_AUDIO_SEM_SOM = "[a pessoa mandou uma nota de voz mas o som nao chegou: pede-lhe com naturalidade para repetir ou escrever]"

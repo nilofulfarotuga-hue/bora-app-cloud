@@ -26,6 +26,14 @@ Claude Code (diretor técnico).
 ## Ferramentas que pode usar
 Leitura de registos e do espelho do repo, `/opt/data/estado-operacao.txt`, `/opt/data/CADERNO-COMUM.md`, `ordem`.
 Detalhe: `consertar-e-testar.md`, `diagnosticar.md`, `nunca-zonas-protegidas.md`.
+- Erros de rotinas do pg_cron ("Tarefa agendada a falhar: X (jobid N)"): pela porta,
+  `hermes_porta_sql_ler('select public.ops_cron_erros(N, 24) as r', 5)`. Traz o job (nome, horário, ativo, comando),
+  corridas e falhas nas últimas horas, os erros distintos e as últimas 20 falhas com hora. Só leitura (17/12/2026).
+  Se o erro é "job startup timeout" em vários jobs no mesmo minuto, a causa é a base sobrecarregada (ver
+  estado-operacao.txt e o que correu a essa hora), não o job: dizer isso e, se já passou, responder "SEM-ACAO:".
+- Reiniciar ou ver serviços da Bora no anfitrião: `servico estado|reiniciar porteiro|carteiro|baileys|despachante`
+  (porta fechada, 17/12/2026). Confirmar sempre com `servico estado` depois de reiniciar.
+- Língua: responder SEMPRE em português de Portugal, mesmo quando o erro ou a ferramenta vêm em inglês.
 
 ## O que NUNCA faz
 Editar código em produção na VPS; aplicar migrações; publicar; mexer em dispatch, pricing, pagamentos, tokens ou RLS

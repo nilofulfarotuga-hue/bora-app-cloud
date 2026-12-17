@@ -101,7 +101,9 @@ def para_o_dono(numero):
     return len(n) >= 9 and n[-9:] == DONO[-9:]
 
 
-def emitir(numero, texto, motivo):
+def emitir(numero, texto, motivo, audio=None):
+    """audio (17/12/2026, equipa-reforco 4b): {"b64","mime","caminho"} -> o item vai como nota de voz; o texto fica
+    como legenda (e e o que sai se a extensao nao conseguir enviar o audio)."""
     if not texto:
         return None
     # PORTA UNICA DO ANONIMATO (04/09): a vigia e os avisos proactivos NAO passavam pela
@@ -126,7 +128,9 @@ def emitir(numero, texto, motivo):
         registar({"evento": "numero-de-prova-ignorado", "numero": numero, "motivo": motivo, "texto": texto[:300]})
         return None
     item = {"id": str(uuid.uuid4()), "numero": numero, "texto": texto, "motivo": motivo,
-            "criada": datetime.datetime.now().isoformat(timespec="seconds")}
+            "criada": datetime.datetime.now().isoformat(timespec="seconds"), "tipo": "texto"}
+    if audio and audio.get("b64"):
+        item.update(tipo="audio", audio_b64=audio["b64"], mime=audio.get("mime") or "audio/ogg", audio_path=audio.get("caminho"))
     _motivos[item["id"]] = str(motivo or "")
     if len(_motivos) > 2000:
         for k in list(_motivos)[:1000]:
@@ -135,7 +139,7 @@ def emitir(numero, texto, motivo):
         _saida.append(item)
         _emitidos.append((numero, _norm(texto)))
         del _emitidos[:-300]
-    registar({"evento": "saida-em-fila", "numero": numero, "texto": texto[:300], "motivo": motivo})
+    registar({"evento": "saida-em-fila", "numero": numero, "texto": texto[:300], "motivo": motivo, "tipo": item["tipo"]})
     return item["id"]
 
 
@@ -238,17 +242,49 @@ def ja_avisado(numero, motivo, horas=6):
         return False
 
 
-def emitir_e_registar(numero, texto, motivo, modelo=None):
+# 17/12/2026 (equipa-reforco 4d): em 14/12 o robo disse 8 vezes ao mesmo numero "as notas de voz e os ficheiros nao abrem
+# aqui, escreva". A 3.a vez em 24 h sai UMA frase a passar a equipa (e uma tarefa + aviso ao Telegram); depois silencio.
+_RE_NAO_ABRE = re.compile(r"n[aã]o (consigo|consegui|conseguimos) (abrir|ouvir|ver)|n[aã]o abre[m]? aqui|tamb[eé]m n[aã]o abre", re.I)
+_nao_abre = {}          # numero -> [time.time() de cada "nao abre" que saiu]
+NAO_ABRE_TEXTO_EQUIPA = "Já passei as suas mensagens à equipa, que as vê no telemóvel e responde aqui assim que possível."
+
+
+def _sem_repetir_nao_abre(numero, textos):
+    if not any(_RE_NAO_ABRE.search(t or "") for t in textos):
+        return textos
+    agora = time.time()
+    hist = [t for t in _nao_abre.get(numero, []) if agora - t < 24 * 3600]
+    hist.append(agora)
+    _nao_abre[numero] = hist
+    if len(hist) <= 2:
+        return textos
+    registar({"evento": "nao-abre-repetido", "numero": numero, "vezes_24h": len(hist), "saida": "equipa" if len(hist) == 3 else "silencio"})
+    if len(hist) == 3:
+        try:
+            tarefas.criar(numero, "danilo: 3 mensagens desta pessoa em 24 h nao abrem aqui (notas de voz/ficheiros): ve no telemovel e responde-lhe", 30, "media-repetida")
+        except Exception:  # noqa: BLE001
+            pass
+        avisar("WhatsApp da loja — o %s mandou pela 3.ª vez em 24 h coisas que o robô não abre (notas de voz ou ficheiros). "
+               "Disse-lhe que a equipa vê no telemóvel e responde aqui; não volto a repetir. Vê no WhatsApp." % numero)
+        return [NAO_ABRE_TEXTO_EQUIPA]
+    return []
+
+
+def emitir_e_registar(numero, texto, motivo, modelo=None, audio=None):
     """Poe na fila E escreve a linha em whatsapp_messages com msg_id = id da fila: e por esse id que o
-    /enviado marca a entrega (a v2 procurava pelo texto -- virgulas e parenteses partem o filtro)."""
+    /enviado marca a entrega (a v2 procurava pelo texto -- virgulas e parenteses partem o filtro).
+    audio (17/12): {"b64","mime","caminho"} -> sai como nota de voz (o texto e a legenda/reserva)."""
     numero = com_indicativo(numero)
     if not numero_real(numero):
         registar({"evento": "numero-de-prova-ignorado", "numero": numero, "motivo": motivo})
         return None
-    mid = emitir(numero, texto, motivo)
+    mid = emitir(numero, texto, motivo, audio=audio)
     if mid:
         try:
-            supa.insert("whatsapp_messages", {"msg_id": mid, "numero": numero, "direcao": "saida", "porta": PORTA, "tipo": "texto",
+            from cerebro import media_storage
+            supa.insert("whatsapp_messages", {"msg_id": mid, "numero": numero, "direcao": "saida", "porta": PORTA,
+                                              "tipo": "audio" if audio else "texto",
+                                              "media_url": (media_storage.subir((audio or {}).get("caminho"), "audio/ogg") or (audio or {}).get("caminho")) if audio else None,
                                               "texto": texto, "decisao": motivo, "modelo": modelo or motivo.split(":")[0], "enviada": False}, devolve=False)
         except Exception as e:  # noqa: BLE001
             registar({"evento": "registo-saida-erro", "numero": numero, "erro": str(e)[:160]})
@@ -562,8 +598,27 @@ def _processar(numero):
         dec["textos"] = limpos
     if prova:
         dec["caminho"] = (dec.get("caminho") or "") + ":prova"   # fica na decisao da linha em whatsapp_messages
-    ids = [emitir(numero, t, motivo) for t in (dec.get("textos") or [])] if dec.get("acao") in ("responder", "escalar") else []
-    agente.registar_mensagens(evento, dec, enviada=False, porta=PORTA, ids_saida=ids)
+    responde = dec.get("acao") in ("responder", "escalar")
+    if responde and dec.get("textos") and not para_o_dono(numero):
+        dec["textos"] = _sem_repetir_nao_abre(numero, dec["textos"])        # 17/12 (4d)
+    # 17/12 (equipa-reforco 4b): a pessoa mandou nota de voz -> a resposta sai em nota de voz (a Edge ja escreveu para
+    # ser ouvida). Voz feita na VPS (voz_wa). Se falhar, sai o texto. Interruptor: whatsapp_settings.wa_responder_em_audio.
+    audios_saida = [None] * len(dec.get("textos") or [])
+    if responde and dec.get("voz") and dec.get("textos") and supa.definicao("wa_responder_em_audio", True) is not False:
+        from cerebro import voz_wa
+        for i, t in enumerate(dec["textos"]):
+            dados, info = voz_wa.sintetizar(t)
+            if dados:
+                b64 = base64.b64encode(dados).decode()
+                caminho = _guardar_media(b64, "audio/ogg", os.path.join(AUDIOS, "saida"), numero)
+                audios_saida[i] = {"b64": b64, "mime": "audio/ogg", "caminho": caminho}
+                registar({"evento": "voz-saida", "numero": numero, "nivel": info.get("nivel"), "bytes": len(dados),
+                          "s": info.get("s"), "demorou_s": info.get("demorou_pc_s"), "ficheiro": caminho})
+            else:
+                registar({"evento": "voz-saida-falhou", "numero": numero, "erro": str(info)[:300], "sai": "texto"})
+    ids = [emitir(numero, t, motivo, audio=audios_saida[i]) for i, t in enumerate(dec.get("textos") or [])] if responde else []
+    agente.registar_mensagens(evento, dec, enviada=False, porta=PORTA, ids_saida=ids,
+                              audios_saida=[a.get("caminho") if a else None for a in audios_saida])
     return dec
 
 
@@ -571,7 +626,10 @@ def _danilo_respondeu(numero, texto):
     """O Danilo respondeu a mao: guarda o tom como exemplo e cala o bot 2 h neste contacto."""
     f = fichas.carregar(numero)
     f.pop("_nova", None)
-    ate = (datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=2)).isoformat(timespec="seconds")
+    # 17/12/2026 (equipa-reforco, incidente 07:56 com o 351962727757): 2 h nao chegavam -- o cliente respondeu ao Danilo
+    # as 23:06, a pausa acabou as 00:03 e o robo contradisse-o de manha. Passa a 24 h, e enquanto pausado a mensagem
+    # da pessoa vai ao Danilo pelo Telegram (agente.atender).
+    ate = (datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=24)).isoformat(timespec="seconds")
     f["bot_pausado"], f["bot_pausado_ate"], f["bot_pausado_por"] = True, ate, "danilo respondeu à mão"
     fichas.guardar(f)
     if texto and len(texto) > 12:
@@ -1076,8 +1134,19 @@ class H(BaseHTTPRequestHandler):
                 numero = fichas.so_digitos(d.get("numero"))
                 if not numero or not (d.get("texto") or "").strip():
                     return self._json(400, {"erro": "numero e texto obrigatorios"})
-                mid = emitir_e_registar(numero, d["texto"].strip(), "manual:" + str(d.get("motivo") or "admin"))
-                return self._json(200, {"ok": bool(mid), "id": mid})
+                audio = None
+                if d.get("voz"):
+                    # 17/12 (equipa-reforco 4b): prova da nota de voz de resposta sem esperar por um audio de cliente
+                    from cerebro import voz_wa
+                    dados, info = voz_wa.sintetizar(d["texto"].strip())
+                    if dados:
+                        b64 = base64.b64encode(dados).decode()
+                        audio = {"b64": b64, "mime": "audio/ogg", "caminho": _guardar_media(b64, "audio/ogg", os.path.join(AUDIOS, "saida"), numero), "info": info}
+                        registar({"evento": "voz-saida", "numero": numero, "nivel": info.get("nivel"), "bytes": len(dados), "s": info.get("s"), "manual": True})
+                    else:
+                        registar({"evento": "voz-saida-falhou", "numero": numero, "erro": str(info)[:300], "manual": True})
+                mid = emitir_e_registar(numero, d["texto"].strip(), "manual:" + str(d.get("motivo") or "admin"), audio=audio)
+                return self._json(200, {"ok": bool(mid), "id": mid, "voz": bool(audio), "voz_info": (audio or {}).get("info")})
             if self.path.startswith("/e2e"):
                 # 14/12 (A): o guardiao do Chrome (PowerShell, sem chave do Supabase) regista aqui o que fez
                 linha = {"fluxo": "whatsapp-sempre-ligado", "passo": str(d.get("passo") or "pc")[:60],
@@ -1088,6 +1157,15 @@ class H(BaseHTTPRequestHandler):
                     return self._json(200, {"ok": True})
                 except Exception as e:  # noqa: BLE001
                     return self._json(200, {"ok": False, "erro": str(e)[:160]})
+            if self.path.startswith("/transcrever"):
+                # 17/12 (equipa-reforco 4a): so local. {audio_b64, mime} -> {texto, motor, erros}. Nada vai ao cerebro.
+                from cerebro import transcricao
+                caminho = _guardar_media(d.get("audio_b64"), d.get("mime") or "audio/ogg", os.path.join(AUDIOS, "prova"), "transcrever")
+                if not caminho:
+                    return self._json(400, {"erro": "audio_b64 em falta"})
+                txt, motor, erros = transcricao.transcrever(caminho)
+                registar({"evento": "transcrever-local", "ficheiro": caminho, "motor": motor, "chars": len(txt or ""), "erros": erros})
+                return self._json(200, {"texto": txt, "motor": motor, "erros": erros, "ficheiro": caminho})
             if self.path.startswith("/emparelhada"):
                 supa.definir("vps_emparelhada", bool(d.get("ligada")))
                 registar({"evento": "vps-emparelhada", "ligada": bool(d.get("ligada")), "porta": d.get("porta"), "motivo": d.get("motivo")})

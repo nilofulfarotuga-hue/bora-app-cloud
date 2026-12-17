@@ -1,0 +1,12 @@
+#!/bin/sh
+# servico - ver o estado ou reiniciar um serviço da Bora no anfitrião da VPS, por uma porta fechada (sem root solto).
+# Missão equipa-reforco-2026-12-17. O anfitrião só aceita estas duas ações e estes quatro nomes:
+#   servico estado porteiro      servico reiniciar porteiro      (Telegram do Danilo)
+#   servico estado carteiro      servico reiniciar carteiro      (campainha + carteiro das ordens)
+#   servico estado baileys       servico reiniciar baileys       (WhatsApp da loja na VPS)
+#   servico estado despachante   servico reiniciar despachante   (fila do despacho, emerson.py; reiniciar = puxar a fila ja)
+# Depois de reiniciar, confirma SEMPRE com "servico estado <nome>" e poe a saida na prova.
+[ $# -eq 2 ] || { echo 'uso: servico <estado|reiniciar> <porteiro|carteiro|baileys|despachante>' >&2; exit 2; }
+exec ssh -i /opt/data/.ssh/id_ed25519 -o BatchMode=yes -o ConnectTimeout=15 \
+  -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile=/opt/data/.ssh/known_hosts \
+  hermes-exec@172.16.1.1 "$1 $2"

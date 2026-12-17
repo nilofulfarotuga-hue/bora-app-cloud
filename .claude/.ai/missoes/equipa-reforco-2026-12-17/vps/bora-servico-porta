@@ -1,0 +1,40 @@
+#!/bin/sh
+# bora-servico-porta — porta FECHADA para o Hermes (utilizador hermes-exec) ver o estado e reiniciar só os
+# serviços da Bora no anfitrião da VPS. Entra por ssh com chave e ForceCommand (sshd_config.d/70-hermes-exec.conf);
+# o que precisa de root passa pelo sudo com a lista fechada de /etc/sudoers.d/hermes-bora. Mais nada de root.
+# Missão equipa-reforco-2026-12-17 (bloco 1b): o Emerson falhava os despachos 2759, 2761 e 2763 por não poder reiniciar.
+#
+# Uso (o que chega pelo ssh): "<estado|reiniciar> <porteiro|carteiro|baileys|despachante>"
+set -u
+cmd="${SSH_ORIGINAL_COMMAND:-$*}"
+acao=$(printf '%s' "$cmd" | awk '{print $1}')
+alvo=$(printf '%s' "$cmd" | awk '{print $2}')
+logger -t bora-servico "hermes-exec pediu: $cmd"
+
+case "$alvo" in
+  porteiro)    unit=porteiro.service ;;        # Telegram do Danilo (python3 /opt/data/voz/porteiro.py --servir)
+  carteiro)    unit=orq-campainha.service ;;   # campainha -> /root/orquestracao/carteiro.sh (fila de ordens)
+  baileys)     unit=whatsapp-bora.service ;;   # WhatsApp da loja na VPS (node /root/whatsapp-bora/ligar.js)
+  despachante) unit=emerson-fila ;;            # não é serviço: cron */2 min -> /usr/local/bin/emerson-fila.sh
+  *) echo "servico desconhecido: '$alvo'. Aceites: porteiro, carteiro, baileys, despachante"; exit 2 ;;
+esac
+
+case "$acao" in
+  estado)
+    if [ "$unit" = emerson-fila ]; then
+      echo "despachante = fila do despacho (emerson.py), corre de 2 em 2 min pelo cron do anfitriao"
+      pgrep -af "rotinas/emerson.py" | grep -v pgrep | head -3 || echo "nenhum processo emerson.py neste instante"
+      echo "--- ultimas 5 linhas de /root/emerson-fila.log:"
+      sudo /usr/bin/tail -n 5 /root/emerson-fila.log
+    else
+      sudo /usr/bin/systemctl status "$unit" --no-pager -n 15 2>&1 | head -40
+    fi ;;
+  reiniciar)
+    if [ "$unit" = emerson-fila ]; then
+      sudo /usr/local/bin/emerson-fila.sh
+      echo "despachante: fila puxada agora (se o cron ja estava a correr, a tranca deixou-o seguir). Saida em /root/emerson-fila.log"
+    else
+      sudo /usr/bin/systemctl restart "$unit" && echo "reiniciado $unit" && sleep 2 && /usr/bin/systemctl is-active "$unit"
+    fi ;;
+  *) echo "acao desconhecida: '$acao'. Aceites: estado, reiniciar"; exit 2 ;;
+esac

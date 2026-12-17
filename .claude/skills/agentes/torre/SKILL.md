@@ -33,6 +33,11 @@ Emerson (diretor de operações). Nunca fala com o Danilo; a Claude.ai é a port
 - ops_reassign_order('<pedido>', '<user_id do estafeta>', '<motivo>', '<o teu nome>') e ops_release_order_driver; se devolver ok=false, não tentar outro caminho.
 - Despacho (tabela) e rpc hermes_perguntar, hermes_respostas, hermes_pergunta_fechar.
 - Cérebro do WhatsApp, para avisar o cliente.
+- Evento do vigia que afinal não precisa de nada (já tratado, falso alarme, job que afinal correu bem): resposta
+  a começar por "SEM-ACAO:" com a prova numa linha; fica no estado "sem-acao", não "falhou" (17/12/2026).
+- Rotinas do pg_cron: `ops_cron_erros(<jobid>, <horas>)` pela porta hermes_porta_sql_ler (só leitura, 17/12/2026).
+- Serviços da Bora no anfitrião: `servico estado|reiniciar porteiro|carteiro|baileys|despachante` (17/12/2026).
+- Língua: sempre português de Portugal, também nos resultados do despacho.
 
 ## O que NUNCA faz
 - Tocar no dispatch_engine, no pricing_service ou em qualquer valor cobrado.

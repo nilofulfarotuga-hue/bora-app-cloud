@@ -216,6 +216,7 @@ import 'admin_pedidos_a_espera_screen.dart';
 import 'admin_agenda_estafetas_screen.dart';
 import 'admin_bora_mais_screen.dart';
 import 'admin_destaque_bora_screen.dart';
+import 'admin_contabilidade_screen.dart';
 
 /// Registo ÚNICO do menu do painel admin (PT-BR).
 ///
@@ -615,6 +616,16 @@ List<AdminMenuSection> adminMenuSections() => [
       builder: () => const AdminAcertosSemanaScreen(),
       keywords: const ['acertos', 'bora', 'deve', 'dinheiro', 'lugar', 'marcar', 'paga', 'pago', 'quem', 'recibos', 'toque', 'csv'],
       badge: 'acertos',
+    ),
+    // 17/12/2026 (missão equipa-reforco, bloco 7): o caderno do agente financeiro (robô da contabilidade)
+    AdminMenuItem(
+      id: 'dinheiro_contabilidade',
+      title: 'Contabilidade',
+      subtitle: 'Caderno do contabilista: decisões, pedidos do Hugo em aberto, faturas de compra do mês e o rascunho do próximo fecho mensal (nada é enviado daqui)',
+      icon: Icons.menu_book_outlined,
+      color: AppColors.primary,
+      builder: () => const AdminContabilidadeScreen(),
+      keywords: const ['contabilidade', 'contabilista', 'hugo', 'fecho', 'mensal', 'faturas', 'compra', 'iva', 'fiscal', 'financeiro', 'caderno', 'ovos'],
     ),
     AdminMenuItem(
       id: 'dinheiro_contas_claras',

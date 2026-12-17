@@ -814,6 +814,9 @@ CHAMADA_PERDIDA_INTERVALO_S = 30 * 60
 _CHAMADA_PERDIDA_EM = {}   # numero -> time.time() da ultima resposta a chamada perdida (reserva da ficha)
 
 
+_PAUSADO_AVISADO_EM = {}   # numero -> time.time() do ultimo aviso ao Danilo com o bot pausado (17/12)
+
+
 def atender(evento, registar=None, modo_prova=False, emitir=None):
     """evento = {numero, msg_ids:[], textos:[], audios:[caminhos], imagens:[caminhos], nome_guardado, porta, grupo}
     Devolve decisao = {acao, textos, motivo, modelo, tarefas, ficha, transcricoes, segundos}."""
@@ -883,6 +886,8 @@ def atender(evento, registar=None, modo_prova=False, emitir=None):
     if not msg:
         dec.update(acao="ignorar", motivo="sem conteudo")
         return dec
+    # 17/12/2026 (equipa-reforco 4b): mandou nota de voz -> a resposta sai em nota de voz (o servidor sintetiza)
+    dec["voz"] = bool(evento.get("audios"))
 
     # 3. identidade e portao deterministico
     lingua_ = identidade.lingua(msg, f.get("lingua"))
@@ -896,6 +901,13 @@ def atender(evento, registar=None, modo_prova=False, emitir=None):
     if fichas.pausado(f):
         fichas.guardar(f)
         dec.update(acao="silencio-pausado", motivo="bot pausado/assumido pelo Danilo neste contacto")
+        # 17/12/2026 (equipa-reforco): a conversa e do Danilo -> a mensagem da pessoa vai-lhe ao Telegram (uma vez por
+        # 10 min por numero), em vez de ficar em silencio e ele nao saber que lhe responderam.
+        if not modo_prova and time.time() - _PAUSADO_AVISADO_EM.get(numero, 0) > 600:
+            _PAUSADO_AVISADO_EM[numero] = time.time()
+            threading.Thread(target=telegram.enviar, args=(
+                "WhatsApp da loja — o %s respondeu-te na conversa que tu assumiste (o robô fica calado): \"%s\". Responde-lhe tu por aqui."
+                % (numero, msg[:400]), registar), daemon=True).start()
         return dec
 
     # 08/12/2026 (missao whatsapp-bora-sabe-tudo): TODA a mensagem vai ao cerebro unico (Edge voz-cerebro, Claude com
@@ -907,6 +919,18 @@ def atender(evento, registar=None, modo_prova=False, emitir=None):
         prova = modo_prova or any(str(m or "").startswith("prova") for m in (evento.get("msg_ids") or []))
         # 16/12 (missao vendas-whatsapp): primeiro a venda pela conversa (guiao de vendedor na Edge vendas-whatsapp).
         # Se nao for venda (ou a Edge falhar), segue para o cerebro de sempre logo abaixo.
+        # 17/12/2026 (equipa-reforco, bloco 3): estafeta a escrever ou a mandar audio -> apoio-estafeta (perfil do Hermes,
+        # Haiku, chefe Emerson), nunca o atendimento normal. Se o apoio nao responder, segue o caminho de sempre.
+        from . import apoio_estafeta
+        ra = apoio_estafeta.tratar(numero, msg, f, voz=bool(dec.get("voz")), teste=prova, registar=registar)
+        if ra:
+            fio.anotar_troca(f, "entrada", msg)
+            fio.anotar_troca(f, "saida", " ".join(ra["textos"]))
+            fichas.marcar_cumprimento(f)
+            f["ultima_resposta_bot_em"] = fichas.agora()
+            fichas.guardar(f)
+            dec.update({k: v for k, v in ra.items() if k != "factos"})
+            return dec
         from . import vendas
         rv = vendas.tratar(numero, msg, f.get("papel"), evento.get("nome_guardado"), teste=prova, registar=registar)
         if rv:
@@ -920,7 +944,7 @@ def atender(evento, registar=None, modo_prova=False, emitir=None):
         # 14/12 (F, G): as ultimas mensagens visiveis da conversa, a ficha e as fotos (para a propaganda de terceiros)
         r = voz_cerebro.responder(numero, msg, evento.get("nome_guardado"), teste=prova, registar=registar,
                                   contexto=evento.get("contexto"), ficha=f, msg_ids=evento.get("msg_ids"),
-                                  imagens=evento.get("imagens"))
+                                  imagens=evento.get("imagens"), voz=bool(dec.get("voz")))
         fio.anotar_troca(f, "entrada", msg)
         if r is None:
             # A Edge nao respondeu: a pessoa sabe que foi lida e a equipa sabe na hora.
@@ -1213,7 +1237,7 @@ def atender(evento, registar=None, modo_prova=False, emitir=None):
     return dec
 
 
-def registar_mensagens(evento, dec, enviada=False, porta="pc-extensao", ids_saida=None):
+def registar_mensagens(evento, dec, enviada=False, porta="pc-extensao", ids_saida=None, audios_saida=None):
     """Tudo vai para whatsapp_messages (entrada e saida). Nunca rebenta.
     ids_saida: ids da fila de saida, um por texto -- e por eles que o /enviado marca a entrega real."""
     numero = fichas.so_digitos(evento.get("numero"))
@@ -1229,15 +1253,20 @@ def registar_mensagens(evento, dec, enviada=False, porta="pc-extensao", ids_said
     if evento.get("chamada_perdida"):
         linhas.append({"msg_id": evento.get("msg_id_chamada"), "numero": numero, "direcao": "entrada", "porta": porta,
                        "tipo": "chamada_perdida", "texto": "[chamada de WhatsApp perdida]", "ts_whatsapp": evento.get("ts")})
+    from . import media_storage
     for tr in dec.get("transcricoes") or []:
+        # 17/12 (equipa-reforco 7): a nota de voz vai para o Storage para o painel a ouvir; sem Storage fica o caminho local
         linhas.append({"numero": numero, "direcao": "entrada", "porta": porta, "tipo": "audio", "transcricao": tr.get("texto"),
-                       "modelo": tr.get("motor"), "media_url": tr.get("ficheiro")})
+                       "modelo": tr.get("motor"), "media_url": media_storage.subir(tr.get("ficheiro"), "audio/ogg") or tr.get("ficheiro")})
     for d in dec.get("descricoes") or []:
         linhas.append({"numero": numero, "direcao": "entrada", "porta": porta, "tipo": "imagem", "texto": d.get("descricao"),
                        "media_url": d.get("ficheiro")})
+    audios_saida = audios_saida or []
     for i, t in enumerate(dec.get("textos") or []):
+        audio_i = audios_saida[i] if i < len(audios_saida) else None
         linhas.append({"msg_id": ids_saida[i] if i < len(ids_saida) and ids_saida[i] else None,
-                       "numero": numero, "direcao": "saida", "porta": porta, "tipo": "texto", "texto": t, "modelo": dec.get("modelo"),
+                       "numero": numero, "direcao": "saida", "porta": porta, "tipo": "audio" if audio_i else "texto",
+                       "media_url": (media_storage.subir(audio_i, "audio/ogg") or audio_i) if audio_i else None, "texto": t, "modelo": dec.get("modelo"),
                        "ferramentas": dec.get("ferramentas"), "latencia_ms": int((dec.get("segundos") or 0) * 1000),
                        "decisao": (dec.get("acao") or "") + ("" if not dec.get("caminho") else ":" + dec["caminho"]), "enviada": enviada,
                        "enviada_em": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds") if enviada else None})

@@ -92,8 +92,29 @@ def _resp(r):
         return r.status_code, {"raw": r.text[:500]}
 
 
+# Corrida 48186990484 (09/12/2026): o IPA subiu, mas a Apple nao respondeu em
+# 60 s ao primeiro GET de esperar_build() e a corrida morreu sem submeter. Um
+# GET so le, por isso pode repetir-se sem medo: espera e tenta outra vez.
+# (POST/PATCH nao se repetem aqui: um "sem resposta" pode ja ter criado algo.)
+GET_TENTATIVAS = 4
+GET_ESPERAS = (15, 30, 60)
+
+
 def get(path, **params):
-    return _resp(requests.get(BASE + path, headers=_h(), params=params, timeout=60))
+    for tentativa in range(1, GET_TENTATIVAS + 1):
+        try:
+            return _resp(requests.get(BASE + path, headers=_h(), params=params,
+                                      timeout=90))
+        except (requests.exceptions.Timeout,
+                requests.exceptions.ConnectionError) as e:
+            if tentativa == GET_TENTATIVAS:
+                raise
+            espera = GET_ESPERAS[min(tentativa, len(GET_ESPERAS)) - 1]
+            print("::warning::a Apple nao respondeu a GET %s (%s, tentativa %d/%d);"
+                  " volto a tentar daqui a %d s" % (path.split("?")[0],
+                                                    type(e).__name__, tentativa,
+                                                    GET_TENTATIVAS, espera))
+            time.sleep(espera)
 
 
 # A Apple da no maximo 200 linhas por pagina e a app ja passou das 40 versoes.

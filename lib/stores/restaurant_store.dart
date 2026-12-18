@@ -852,7 +852,8 @@ class RestaurantStore extends ChangeNotifier {
     return orders
         .where(
           (order) =>
-              order.status == OrderStatus.created ||
+              (order.status == OrderStatus.created &&
+                  order.lojaPodeVer) || // 18/12: por pagar não aparece à loja
               order.status == OrderStatus.preparing ||
               order.status == OrderStatus.callingDriver,
         )

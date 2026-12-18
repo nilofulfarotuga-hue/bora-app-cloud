@@ -1,0 +1,116 @@
+{
+  "falhas": 0,
+  "total": 22,
+  "res": [
+    {
+      "nome": "ANTES (erro reproduzido): MB WAY pending já tocou a loja",
+      "ok": true,
+      "extra": "{\"push\":1,\"chamadas\":1,\"pings\":1,\"adminPush\":1,\"adminTelegram\":1}"
+    },
+    {
+      "nome": "migração aplica sem erro",
+      "ok": true,
+      "extra": ""
+    },
+    {
+      "nome": "backup das 2 funções antigas guardado",
+      "ok": true,
+      "extra": ""
+    },
+    {
+      "nome": "backup tem a versão antiga (sem _loja_pode_ser_avisada)",
+      "ok": true,
+      "extra": ""
+    },
+    {
+      "nome": "(a) MB WAY pending: 0 push, 0 chamada, 0 ping, 0 aviso admin (push+Telegram)",
+      "ok": true,
+      "extra": "{\"push\":0,\"chamadas\":0,\"pings\":0,\"adminPush\":0,\"adminTelegram\":0}"
+    },
+    {
+      "nome": "(a) estado requires_action: continua calado",
+      "ok": true,
+      "extra": "{\"push\":0,\"chamadas\":0,\"pings\":0,\"adminPush\":0,\"adminTelegram\":0}"
+    },
+    {
+      "nome": "(a) estado processing: continua calado",
+      "ok": true,
+      "extra": "{\"push\":0,\"chamadas\":0,\"pings\":0,\"adminPush\":0,\"adminTelegram\":0}"
+    },
+    {
+      "nome": "(a) estado failed: continua calado",
+      "ok": true,
+      "extra": "{\"push\":0,\"chamadas\":0,\"pings\":0,\"adminPush\":0,\"adminTelegram\":0}"
+    },
+    {
+      "nome": "(a) estado cancelled_no_charge: continua calado",
+      "ok": true,
+      "extra": "{\"push\":0,\"chamadas\":0,\"pings\":0,\"adminPush\":0,\"adminTelegram\":0}"
+    },
+    {
+      "nome": "(b) MB WAY pending -> paid: push da loja sai no ciclo seguinte (1 push, 1 ping, 1 chamada)",
+      "ok": true,
+      "extra": "{\"push\":1,\"chamadas\":1,\"pings\":1,\"adminPush\":1,\"adminTelegram\":1}"
+    },
+    {
+      "nome": "(b) aviso do admin: 1 push + 1 Telegram, só agora",
+      "ok": true,
+      "extra": "{\"push\":1,\"chamadas\":1,\"pings\":1,\"adminPush\":1,\"adminTelegram\":1}"
+    },
+    {
+      "nome": "(b) paid <-> authorized não repete o aviso do admin",
+      "ok": true,
+      "extra": "{\"push\":1,\"chamadas\":1,\"pings\":1,\"adminPush\":1,\"adminTelegram\":1}"
+    },
+    {
+      "nome": "cartão pending: calado",
+      "ok": true,
+      "extra": "{\"push\":0,\"chamadas\":0,\"pings\":0,\"adminPush\":0,\"adminTelegram\":0}"
+    },
+    {
+      "nome": "cartão failed -> authorized (reservado): toca 1 vez e admin 1 vez",
+      "ok": true,
+      "extra": "{\"push\":1,\"chamadas\":0,\"pings\":1,\"adminPush\":1,\"adminTelegram\":1}"
+    },
+    {
+      "nome": "(c) dinheiro pending: push + chamada + ping + admin push e Telegram logo",
+      "ok": true,
+      "extra": "{\"push\":1,\"chamadas\":1,\"pings\":1,\"adminPush\":1,\"adminTelegram\":1}"
+    },
+    {
+      "nome": "(c) dinheiro depois marcado pago: admin não é avisado outra vez",
+      "ok": true,
+      "extra": "{\"push\":1,\"chamadas\":1,\"pings\":1,\"adminPush\":1,\"adminTelegram\":1}"
+    },
+    {
+      "nome": "nasce pago: admin avisado 1 vez na criação e nunca mais",
+      "ok": true,
+      "extra": "{\"push\":0,\"chamadas\":0,\"pings\":0,\"adminPush\":1,\"adminTelegram\":1}"
+    },
+    {
+      "nome": "order_by_phone MB WAY pending: nenhum aviso",
+      "ok": true,
+      "extra": "{\"push\":0,\"chamadas\":0,\"pings\":0,\"adminPush\":0,\"adminTelegram\":0}"
+    },
+    {
+      "nome": "order_by_phone ao pagar: push admin sim, Telegram suprimido (como antes)",
+      "ok": true,
+      "extra": "{\"push\":0,\"chamadas\":0,\"pings\":0,\"adminPush\":1,\"adminTelegram\":0}"
+    },
+    {
+      "nome": "cancelado antes de pagar: sem aviso ao admin",
+      "ok": true,
+      "extra": "{\"push\":0,\"chamadas\":0,\"pings\":0,\"adminPush\":0,\"adminTelegram\":0}"
+    },
+    {
+      "nome": "ritmo igual: segundo ciclo imediato não repete o push (limite de 4 s)",
+      "ok": true,
+      "extra": "{\"push\":1,\"chamadas\":0,\"pings\":1,\"adminPush\":1,\"adminTelegram\":1}"
+    },
+    {
+      "nome": "_loja_pode_ser_avisada fechada a anon/authenticated, aberta ao service_role",
+      "ok": true,
+      "extra": "{\"a\":false,\"b\":false,\"c\":true}"
+    }
+  ]
+}

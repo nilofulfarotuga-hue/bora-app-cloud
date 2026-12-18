@@ -16,6 +16,17 @@ import '../../utils/hora_lisboa.dart'
 import '../../utils/hora_lisboa_ext.dart';
 import '../../utils/euros.dart';
 
+/// 18/12/2026 (aviso-loja-so-apos-pagamento): pedido novo com MB WAY/cartão ainda por pagar. A loja só o vê depois de a
+/// Stripe aprovar; o painel mostra-o com o selo "Aguardando pagamento". A dinheiro nunca espera.
+bool pedidoAguardaPagamentoDaLoja(Map<String, dynamic> o) {
+  final metodo = (o['payment_method'] as String? ?? 'cash').toLowerCase();
+  if (metodo == 'cash' || metodo == 'dinheiro') return false;
+  final estado = (o['payment_status'] as String? ?? '').toLowerCase();
+  return (o['status'] as String? ?? '') == 'created' &&
+      estado != 'paid' &&
+      estado != 'authorized';
+}
+
 class AdminOrdersScreen extends StatefulWidget {
   const AdminOrdersScreen({super.key});
 
@@ -783,6 +794,31 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
                                             if (o['is_test_order'] == true) ...[
                                               const SizedBox(width: 6),
                                               const TestOrderBadge(compact: true),
+                                              const SizedBox(width: 6),
+                                            ],
+                                            // 18/12/2026: MB WAY/cartão por pagar — a loja ainda não vê este pedido.
+                                            if (pedidoAguardaPagamentoDaLoja(o)) ...[
+                                              Container(
+                                                key: const Key(
+                                                    'selo_aguarda_pagamento'),
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                        horizontal: 8,
+                                                        vertical: 3),
+                                                decoration: BoxDecoration(
+                                                  color: Colors.amber
+                                                      .withValues(alpha: 0.2),
+                                                  borderRadius:
+                                                      BorderRadius.circular(20),
+                                                ),
+                                                child: const Text(
+                                                  'Aguardando pagamento',
+                                                  style: TextStyle(
+                                                      fontSize: 11,
+                                                      fontWeight: FontWeight.w700,
+                                                      color: Color(0xFF8A5A00)),
+                                                ),
+                                              ),
                                               const SizedBox(width: 6),
                                             ],
                                             Container(

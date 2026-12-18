@@ -511,7 +511,11 @@ class _PartnerEarningsSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final orderStore = context.watch<OrderStore>();
     final theme = Theme.of(context);
-    final orders = orderStore.partnerOrdersForRestaurant(restaurant.name);
+    // 18/12/2026: pedido novo por pagar não aparece à loja.
+    final orders = orderStore
+        .partnerOrdersForRestaurant(restaurant.name)
+        .where((o) => !o.aguardaPagamentoParaLoja)
+        .toList();
 
     if (orders.isEmpty) {
       return Column(

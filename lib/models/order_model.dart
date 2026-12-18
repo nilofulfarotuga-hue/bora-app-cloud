@@ -544,6 +544,17 @@ class OrderModel {
   /// True se este pedido inclui cobrança de dívida prévia da wallet do cliente.
   bool get hasCashDebt => debtCollectedCents > 0;
 
+  /// Regra do Danilo (18/12/2026): a loja só vê, ouve e aceita o pedido DEPOIS de a Stripe aprovar o pagamento.
+  /// A dinheiro continua como estava; MB WAY/cartão só com `paid` ('authorized' = cartão reservado, já conta
+  /// como pago em [fromSupabase]). Espelha `_loja_pode_ser_avisada` (SQL) e `lojaPodeSerAvisada` (Edge).
+  bool get lojaPodeVer =>
+      paymentMethod == PaymentMethod.cash ||
+      paymentStatus == PaymentStatus.paid;
+
+  /// Pedido novo ainda por pagar: o admin vê-o com o selo "À espera de pagamento"; a loja não.
+  bool get aguardaPagamentoParaLoja =>
+      status == OrderStatus.created && !lojaPodeVer;
+
   /// Total com a dívida anterior incluída, para os ecrãs do cliente e do
   /// painel quando [debtCollectedCents] > 0 (13/10). Só leitura — não muda o
   /// que se cobra.

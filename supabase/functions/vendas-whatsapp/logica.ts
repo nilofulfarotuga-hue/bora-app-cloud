@@ -85,6 +85,16 @@ export function eNao(texto: string): boolean {
   return /^(2|nao|n|nao obrigad[oa]|nada|mais nada|so isso|e so|e so isso|chega|esta bom|ta bom|nao quero|no)$/.test(t);
 }
 
+/** "É tudo", "só isso", "pode fechar": acabou de escolher, quer o resumo. (Prova de 20/12/2026: "É tudo" foi procurado
+ *  como se fosse um produto e a pessoa não conseguia fechar a compra.) */
+export function eFecharPedido(texto: string): boolean {
+  const t = semAcentos(limparEntrada(texto).toLowerCase()).replace(/[.!,🙂😊👍🙏]+/g, '').replace(/\s+/g, ' ').trim()
+    .replace(/^(nao|ok|pronto|sim|por agora|para ja|por mim)\s+/, '').replace(/\s+(obrigad[oa]|por favor|por agora|para ja|por hoje|mesmo)$/, '');
+  return /^((e|era|esta|ta|acho que e|ja e) )?(so )?(tudo|so isso|isso|so|so isto|isto|(quero |preciso de )?mais nada|nada mais)$/.test(t)
+    || /^((e )?(pode|podes|quero|queria|vamos|podemos) )?(fechar|fecha|finalizar|finaliza|concluir|terminar|acabar|pagar|encomendar)( (o |a |ja o )?(pedido|encomenda|compra|conta))?$/.test(t)
+    || /^(esta|ta) (feito|completo|bom assim)$/.test(t);
+}
+
 export function eSaudacao(texto: string): boolean {
   const t = semAcentos(limparEntrada(texto).toLowerCase()).replace(/[!.?,🙂😊👋]+/g, '').trim();
   return /^(ola|oi|ola bom dia|ola boa tarde|ola boa noite|bom dia|boa tarde|boa noite|boas|hello|hi|hey|e ai|epa|ola tudo bem|oi tudo bem|tudo bem|bom dia tudo bem|boa tarde tudo bem)$/.test(t);

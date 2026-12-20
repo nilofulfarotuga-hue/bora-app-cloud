@@ -113,3 +113,12 @@ Deno.test('"quero fazer um pedido" abre o menu, não procura um produto chamado 
   assert(!L.soPedeCategoria('quero encomendar uma pizza'));
   assert(!L.soPedeCategoria('quero comprar pão e leite'));
 });
+
+Deno.test('"é tudo" fecha o pedido; um produto não', () => {
+  for (const t of ['É tudo', 'e tudo', 'só isso', 'É só isso.', 'não, é tudo', 'mais nada', 'Pode fechar', 'fechar', 'fechar o pedido', 'é só', 'é tudo obrigado', 'quero pagar', 'está feito', 'não quero mais nada']) {
+    assert(L.eFecharPedido(t), t);
+  }
+  for (const t of ['2', 'sim', 'ovos', 'quero pão', 'tudo bem', 'queijo', 'isso não', 'Duplicou', 'pão de forma', 'quero encomendar uma pizza']) {
+    assert(!L.eFecharPedido(t), t);
+  }
+});

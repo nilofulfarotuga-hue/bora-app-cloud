@@ -508,7 +508,9 @@ async function tratarItem(ctx: Ctx, item: Obj, prefixo: string | null): Promise<
     }
     conv.passo = conv.carrinho.length ? 'mais' : 'produtos';
     ctx.saidas.push(L.tresLinhas([prefixo ?? '',
-      `Não encontrei isso${onde}. Diz-me outro nome, ou pede por Favores na app (o estafeta compra onde houver).`]));
+      `Não encontrei "${String(item.texto).slice(0, 40)}"${onde}. ${conv.carrinho.length
+        ? 'Diz-me outro nome, ou escreve "fechar" para acabarmos o pedido.'
+        : 'Diz-me outro nome, ou escreve "falar com alguém" e passo à equipa.'}`]));
     return;
   }
   // "60 ovos": se UM dos resultados tem o 60 na embalagem, é esse (a pesquisa nem sempre o põe em 1.º).
@@ -912,6 +914,13 @@ async function guiao(ctx: Ctx, papel: string | null): Promise<boolean> {
     }
   }
   if (!ctx.teste && papel && PAPEIS_SEM_VENDA.includes(papel) && !conv.user_id) return false;
+
+  // Com o carrinho feito, "é tudo" fecha em qualquer ponto da escolha de produtos.
+  if (conv.carrinho.length && ['mais', 'produtos', 'escolher_produto'].includes(conv.passo) && L.eFecharPedido(texto)) {
+    if (conv.passo === 'mais' && await sugerir(ctx)) return true;
+    await resumo(ctx);
+    return true;
+  }
 
   switch (conv.passo) {
     case 'inicio':

@@ -24,7 +24,7 @@
   if (window.__vigiaBora) { console.log('[VigiaBora] ja ativa'); return; }
   window.__vigiaBora = true;
 
-  const VERSION = 'v11j-2026-12-17-clique';
+  const VERSION = 'v11k-2026-12-20-emoji';
   const ARRANQUE = Date.now();          // so e "nova" a mensagem que o WhatsApp diz que esta por ler, ou que chegou depois do arranque
   const marca = (k, v) => { try { document.documentElement.setAttribute('data-vigia-' + k, String(v)); } catch {} };
   marca('bora', VERSION);
@@ -486,7 +486,10 @@
   // ("app:• Parceiros"); a comparacao falhava, a entrega dava "sem bolha" e o texto saia 3 vezes. Compara-se sem
   // espaco nenhum.
   const semEspacos = t => norm(t).replace(/\s+/g, '');
-  const mesmoTexto = (bolha, texto) => { const a = semEspacos(bolha), b = semEspacos(texto); return a === b || (b.length > 50 && a.startsWith(b.slice(0, 50))); };
+  // v11k (20/12/2026): na bolha os emojis sao imagens e o texto lido vem sem eles ("Olá Teste!  O que precisas"): todas as
+  // mensagens com emoji davam "sem bolha em 5 s" e saiam duas vezes. Compara-se tambem so por letras e algarismos.
+  const mesmoInicio = (a, b) => !!b && (a === b || (b.length > 50 && a.startsWith(b.slice(0, 50))));
+  const mesmoTexto = (bolha, texto) => mesmoInicio(semEspacos(bolha), semEspacos(texto)) || mesmoInicio(soLetras(bolha), soLetras(texto));
   function bolhaDoTexto(ctx, texto, antes) {
     return mensagensAbertas(ctx).filter(m => m.dir === 'saida' && !antes.has(m.id) && mesmoTexto(m.texto, texto)).slice(-1)[0] || null;
   }

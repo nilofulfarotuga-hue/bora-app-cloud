@@ -11,6 +11,7 @@
 | github.com/pbakaus/impeccable | Apache-2.0 | impeccable |
 | github.com/Panniantong/Agent-Reach | MIT | agent-reach |
 | github.com/browser-use/browser-use | MIT | browser-use |
+| github.com/mankidev/antialgorithm | MIT | antialgorithm |
 | Skills partilhadas pela Claude.ai (ramo `skills-partilhadas-2026-10-23`) | Apache-2.0 (LICENSE.txt em cada pasta) | cancel-unsubscribe, canvas-design, file-form, financial-calculator, frontend-design, mcp-builder, paint, return-refund, skill-creator, theme-factory, web-artifacts-builder |
 
 Os direitos de autor pertencem aos autores de cada origem. Texto das licenças: MIT

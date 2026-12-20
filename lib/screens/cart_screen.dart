@@ -15,6 +15,7 @@ import '../models/order_model.dart' show PaymentMethod;
 import '../models/partner_product.dart';
 import '../services/checkout_site.dart';
 import '../services/entrega_semanal.dart';
+import '../services/opcoes_obrigatorias.dart';
 import '../services/tip_service.dart';
 import '../services/wallet_service.dart';
 import '../services/weight_portions.dart';
@@ -1333,6 +1334,23 @@ class _CheckoutPanelState extends State<_CheckoutPanel> {
                   : cartStore.fechadaSemHora
                   ? _mostrarLojaFechadaSemHora
                   : () => _comTravaPagamento(() async {
+                      // 20/12/2026 (escolhas obrigatórias): antes de pagar,
+                      // cada linha volta a ser conferida contra os grupos
+                      // obrigatórios do produto. Falta alguma → não segue
+                      // e diz o que falta (caso do Menu McCrispy sem bebida).
+                      final falta = await OpcoesObrigatorias.primeiraFalta(
+                          cartStore.items);
+                      if (!context.mounted) return;
+                      if (falta != null) {
+                        ScaffoldMessenger.of(context)
+                          ..hideCurrentSnackBar()
+                          ..showSnackBar(SnackBar(
+                            key: const Key('snack-falta-escolher'),
+                            content: Text('${falta.mensagem} (${falta.produto})'),
+                            duration: const Duration(seconds: 5),
+                          ));
+                        return;
+                      }
                       // 27/11/2026 (regra 6): o convidado que entra na conta
                       // a meio do pedido volta a ler o agendamento e as
                       // janelas desta loja; o carrinho mantém-se.

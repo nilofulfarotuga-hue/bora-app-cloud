@@ -11,6 +11,7 @@ import '../models/secao_loja.dart';
 import '../utils/image_proxy.dart';
 import '../services/foreground_service.dart';
 import '../services/loja_colunas.dart';
+import '../services/opcoes_obrigatorias.dart';
 
 class RestaurantStore extends ChangeNotifier {
   final supabase = Supabase.instance.client;
@@ -1217,6 +1218,8 @@ class RestaurantStore extends ChangeNotifier {
       _requiredOptionProductIds
         ..clear()
         ..addAll(obrigatorios);
+      // 20/12/2026: o carrinho recusa linhas destes produtos sem escolhas.
+      OpcoesObrigatorias.registar(obrigatorios);
       _comOpcoesProductIds
         ..clear()
         ..addAll(comOpcoes)

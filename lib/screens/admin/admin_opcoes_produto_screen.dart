@@ -76,6 +76,11 @@ class _AdminOpcoesProdutoScreenState extends State<AdminOpcoesProdutoScreen> {
   bool _loading = false;
   String _filtro = '';
 
+  /// 20/12/2026 (escolhas obrigatórias): produtos disponíveis que parecem
+  /// menu/combo e não têm nenhum grupo de escolha (o cliente podia pedir o
+  /// menu sem bebida nem acompanhamento).
+  List<Map<String, dynamic>> _semGrupos = const [];
+
   Future<void> _load() async {
     final loja = _loja;
     if (loja == null) return;
@@ -83,7 +88,18 @@ class _AdminOpcoesProdutoScreenState extends State<AdminOpcoesProdutoScreen> {
     try {
       final res = await Supabase.instance.client
           .rpc('admin_opcoes_loja', params: {'p_restaurant_id': loja});
+      List<Map<String, dynamic>> sem = const [];
+      try {
+        final r2 = await Supabase.instance.client.rpc('admin_menus_sem_grupos');
+        sem = ((r2 as List?) ?? const [])
+            .map((e) => Map<String, dynamic>.from(e as Map))
+            .where((m) => m['restaurant_id'] == loja)
+            .toList();
+      } catch (e) {
+        debugPrint('[AdminOpcoesProduto] menus sem grupos: $e');
+      }
       if (!mounted) return;
+      _semGrupos = sem;
       setState(() {
         _grupos = ((res as List?) ?? const [])
             .map((e) => Map<String, dynamic>.from(e as Map))
@@ -184,6 +200,103 @@ class _AdminOpcoesProdutoScreenState extends State<AdminOpcoesProdutoScreen> {
     }
   }
 
+  Future<void> _esconderMenu(Map<String, dynamic> m) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final res = await Supabase.instance.client.rpc('admin_menu_esconder',
+          params: {'p_product_id': m['product_id']});
+      final r = (res is Map) ? res : const {};
+      messenger.showSnackBar(SnackBar(
+          content: Text(r['ok'] == true
+              ? 'Produto escondido da loja.'
+              : (r['erro']?.toString() ?? 'Não consegui esconder.'))));
+      await _load();
+    } catch (e) {
+      debugPrint('[AdminOpcoesProduto] esconder: $e');
+      messenger.showSnackBar(
+          const SnackBar(content: Text('Não consegui esconder.')));
+    }
+  }
+
+  /// Copia os grupos de outro produto da mesma loja (o que já tem grupos).
+  Future<void> _copiarGrupos(Map<String, dynamic> m) async {
+    final comGrupos = <String, String>{};
+    for (final g in _grupos) {
+      comGrupos['${g['product_id']}'] = '${g['produto']}';
+    }
+    if (comGrupos.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Esta loja não tem outro produto com grupos.')));
+      return;
+    }
+    final origem = await showDialog<String>(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        title: Text('Copiar grupos para "${m['produto']}" de…'),
+        children: [
+          for (final e in comGrupos.entries)
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(ctx, e.key),
+              child: Text(e.value),
+            ),
+        ],
+      ),
+    );
+    if (origem == null || !mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final res = await Supabase.instance.client.rpc('admin_menu_copiar_grupos',
+          params: {'p_destino': m['product_id'], 'p_origem': origem});
+      final r = (res is Map) ? res : const {};
+      messenger.showSnackBar(SnackBar(
+          content: Text(r['ok'] == true
+              ? 'Grupos copiados (${r['grupos']}).'
+              : (r['erro']?.toString() ?? 'Não consegui copiar.'))));
+      await _load();
+    } catch (e) {
+      debugPrint('[AdminOpcoesProduto] copiar: $e');
+      messenger.showSnackBar(
+          const SnackBar(content: Text('Não consegui copiar.')));
+    }
+  }
+
+  Widget _avisoSemGrupos() {
+    return Container(
+      key: const Key('menus_sem_grupos'),
+      margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Colors.red.shade50,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: Colors.red.shade200),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(
+          '${_semGrupos.length} menu(s)/combo(s) disponíveis SEM escolhas '
+          '(bebida, acompanhamento). O cliente pode pedir sem escolher nada. '
+          'Esconda o produto ou copie os grupos de outro menu desta loja.',
+          style: const TextStyle(fontWeight: FontWeight.w600),
+        ),
+        for (final m in _semGrupos)
+          ListTile(
+            key: Key('sem_grupos_${m['product_id']}'),
+            dense: true,
+            contentPadding: EdgeInsets.zero,
+            title: Text('${m['produto']}'),
+            subtitle: Text('€${((m['preco'] as num?) ?? 0).toStringAsFixed(2)}'),
+            trailing: Wrap(spacing: 4, children: [
+              TextButton(
+                  onPressed: () => _copiarGrupos(m),
+                  child: const Text('Copiar grupos')),
+              TextButton(
+                  onPressed: () => _esconderMenu(m),
+                  child: const Text('Esconder')),
+            ]),
+          ),
+      ]),
+    );
+  }
+
   /// Lugar do grupo dentro do produto (0 = primeiro) e quantos grupos tem.
   (int, int) _lugar(Map<String, dynamic> g) {
     final doProduto =
@@ -222,6 +335,7 @@ class _AdminOpcoesProdutoScreenState extends State<AdminOpcoesProdutoScreen> {
             },
           ),
         ),
+        if (_loja != null && _semGrupos.isNotEmpty) _avisoSemGrupos(),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
           child: TextField(

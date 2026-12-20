@@ -3612,6 +3612,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Pick the address from one of the suggestions, so we know where it is.',
   'Escolhe agora. Guardamos a tua escolha para a próxima vez.':
       'Choose now. We will remember your choice for next time.',
+  'Escolhe as opções de {0} antes de juntar.':
+      'Choose the options for {0} before adding.',
   'Escolhe as opções de {0} na loja.':
       'Choose the options for {0} in the store.',
   'Escolhe até {0}':
@@ -4530,6 +4532,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Tell us where the car is (street and number).',
   'Falta enviar':
       'Still to send',
+  'Falta escolher opções em: {0}. Abre o menu e escolhe.':
+      'Choices are missing for: {0}. Open the menu and choose.',
   'Falta guardar o cartão para o plano começar. Não cobramos nada agora.':
       'Save your card so the plan can start. We don\'t charge anything now.',
   'Falta o destino: escreve para onde vais ou escolhe uma das tuas moradas.':

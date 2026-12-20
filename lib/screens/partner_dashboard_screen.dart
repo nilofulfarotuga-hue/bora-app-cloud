@@ -935,8 +935,7 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
     final createdIds = orders
         .where((order) =>
             order.status == OrderStatus.created &&
-            !(order.paymentMethod == PaymentMethod.mbway &&
-              order.paymentStatus == PaymentStatus.pending))
+            order.lojaPodeVer) // 18/12: toque/alerta só depois de pago (dinheiro toca logo)
         .map((order) => order.id)
         .toSet();
 
@@ -1063,8 +1062,11 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
     final availableProducts =
         products.where((product) => product.isAvailable).length;
 
-    final partnerOrders =
-        orderStore.partnerOrdersForRestaurant(widget.restaurant.name);
+    // 18/12/2026: pedido novo com MB WAY/cartão por pagar não aparece à loja (nem o botão Aceitar).
+    final partnerOrders = orderStore
+        .partnerOrdersForRestaurant(widget.restaurant.name)
+        .where((o) => !o.aguardaPagamentoParaLoja)
+        .toList();
 
     // BUG-UI-04 (2026-05-20) — split active vs. history so the dashboard
     // doesn't accumulate every delivered/cancelled/rejected order forever.

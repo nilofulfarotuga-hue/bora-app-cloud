@@ -48,7 +48,7 @@ from cerebro import agente, fichas, manual, modelos, supa, tarefas, telegram, ve
 LOG = os.path.join(BASE, "atendimento-log.jsonl")
 AUDIOS = os.path.join(BASE, "audios")
 IMAGENS = os.path.join(BASE, "imagens")
-VERSAO = "v5-sempre-ligado-2026-12-14"
+VERSAO = "v6-vigia-2-minutos-2026-12-20"
 # 14/12/2026 (whatsapp-sempre-ligado, H): o numero do proprio Danilo (o mesmo de cerebro/provas.TESTE). O que vai para
 # ele (lembretes das 09:30, cartoes) nunca fica 'porta-muda': sai pela porta viva ou, se a extensao estiver calada,
 # pelo Telegram. A trava do anonimato vale so para clientes (ordem dele de 12/11), nunca para o proprio dono.
@@ -572,7 +572,11 @@ def receber(ev):
     _ultima_entrada[numero] = time.time()
     registar({"evento": "entrada", "numero": numero, "msg_id": msg_id, "tipo": tipo, "texto": (ev.get("texto") or "")[:300],
               "nome_guardado": nome, "contexto": len(ev.get("contexto") or [])})
+    if tipo != "chamada_perdida" and numero and numero != agente.OWN:
+        espera_entrada(numero, pedaco)                          # 20/12 (A4): o relogio dos 2 minutos comeca aqui
     if envio_desligado():
+        with _espera_lock:
+            _espera.pop(numero, None)
         # regra de arranque: nao se calcula nada para mensagens reais; fica registado
         try:
             supa.insert("whatsapp_messages", {"msg_id": msg_id, "numero": numero, "direcao": "entrada", "porta": PORTA, "tipo": tipo,
@@ -633,7 +637,13 @@ def _processar(numero):
         b = _buffer.pop(numero, None)
     if not b:
         return
-    evento = _evento_de(numero, b)
+    return _decidir_e_enviar(numero, _evento_de(numero, b))
+
+
+def _decidir_e_enviar(numero, evento):
+    """O cerebro decide, a resposta vai para a fila e fica tudo registado. Separado de `_processar` a 20/12 para o vigia
+    poder voltar a passar uma mensagem que ficou a espera (evento["repetida"])."""
+    evento["vigiado"] = True                                    # o aviso da conversa assumida sai do vigia dos 2 minutos
     try:
         dec = agente.atender(evento, registar, emitir=emitir)
     except Exception as e:  # noqa: BLE001
@@ -677,6 +687,7 @@ def _processar(numero):
             else:
                 registar({"evento": "voz-saida-falhou", "numero": numero, "erro": str(info)[:300], "sai": "texto"})
     ids = [emitir(numero, t, motivo, audio=audios_saida[i]) for i, t in enumerate(dec.get("textos") or [])] if responde else []
+    espera_decidida(numero, dec, ids, evento)
     agente.registar_mensagens(evento, dec, enviada=False, porta=PORTA, ids_saida=ids,
                               audios_saida=[a.get("caminho") if a else None for a in audios_saida])
     return dec
@@ -691,6 +702,8 @@ def _danilo_respondeu(numero, texto):
     # da pessoa vai ao Danilo pelo Telegram (agente.atender).
     ate = (datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=24)).isoformat(timespec="seconds")
     f["bot_pausado"], f["bot_pausado_ate"], f["bot_pausado_por"] = True, ate, "danilo respondeu à mão"
+    f["extra"] = dict(f.get("extra") or {}, mao={"texto": (texto or "")[:300], "em": time.time()})
+    espera_respondida(numero, a_mao=True)
     fichas.guardar(f)
     if texto and len(texto) > 12:
         manual.registar_correcao("exemplo de tom do Danilo (para " + numero[-3:] + "): \"" + texto[:200] + "\"", "danilo-a-mao")
@@ -700,6 +713,248 @@ def _danilo_respondeu(numero, texto):
     # guarda a diferenca como licao; a revisao diaria propoe 1 regra de tom. Em thread: nunca atrasa nada.
     threading.Thread(target=agente.sombra_do_danilo, args=(numero, texto, registar), daemon=True).start()
     return {"ok": True, "acao": "bot-pausado-2h"}
+
+
+# --- VIGIA DOS 2 MINUTOS (20/12/2026, whatsapp-definitivo, A1 + A4) ------------------------------------------------
+# Tres maneiras de perder uma resposta sem ninguem dar por isso, todas vistas no registo:
+#   1. o /pendentes tirava a mensagem da fila e a extensao ja tinha desistido do pedido aos 6 s (16/12 20:21);
+#   2. alguem respondia a mao e o robo calava-se 24 h, mesmo que a pessoa ficasse a espera (19/12, 6 mensagens);
+#   3. a extensao nao conseguia ler o numero de um contacto guardado e saltava a conversa (20/12, um estafeta).
+ALARME_S = 120            # ordem do Danilo: 2 minutos sem resposta enviada -> Telegram
+ASSUMIR_S = 300           # conversa respondida a mao e ninguem volta -> o robo nao deixa a pessoa a falar sozinha
+PRESO_S = 420             # o cerebro nao acabou (a soma dos prazos dele e < 5 min): tenta-se outra vez, uma vez
+EM_VOO_S = 150            # entregue a extensao e sem /enviado: volta a fila (ela confirma no ecra antes de repetir)
+CLIENTE_DESISTIU_S = 5.0  # a extensao larga o pedido aos 6 s; se demoramos isto, ja ninguem esta a ouvir
+TXT_EQUIPA = "Obrigado pela mensagem. Já a passei à equipa, que lhe responde por aqui assim que possível."
+RE_ABERTURA = re.compile(r"(em que|como) (te |o |a |lhe )?(posso|podemos|possa) ajudar|^\W*(ol[aá]|oi|bom dia|boa tarde|boa noite)\W*$|diga\W*$", re.I)
+_em_voo = {}              # id -> {"item", "t"}: entregue a extensao, a espera do /enviado
+_espera = {}              # numero -> {"desde", "estado", "texto", "b", "avisou", "tentou", "prova"}
+_espera_lock = threading.Lock()
+_avisos_vigia = {}        # chave -> quando se avisou pelo Telegram
+ACAO_SEM_ESPERA = ("ignorar", "ignorar-grupo", "silencio", "silencio-entregue", "silencio-missao")
+
+
+def _aviso_vigia(chave, texto, cada_s=600, prova=False):
+    agora = time.time()
+    registar({"evento": "vigia-alarme", "chave": chave, "texto": texto[:400], "prova": bool(prova)})
+    if prova or agora - _avisos_vigia.get(chave, 0) < cada_s:
+        return False
+    _avisos_vigia[chave] = agora
+    threading.Thread(target=avisar, args=(texto,), daemon=True).start()
+    return True
+
+
+def espera_entrada(numero, pedaco):
+    """Chegou mensagem de uma pessoa: o relogio comeca aqui e so para quando a resposta aparecer no ecra."""
+    with _espera_lock:
+        e = _espera.setdefault(numero, {"desde": time.time(), "avisou": False, "tentou": False})
+        e["estado"] = "a-processar"
+        e["prova"] = str(pedaco.get("msg_id") or "").startswith("prova")
+        e["texto"] = ((pedaco.get("texto") or "") or "[%s]" % pedaco.get("tipo"))[:300]
+
+
+def espera_decidida(numero, dec, ids, b):
+    """O cerebro decidiu. `ids`: o que foi para a fila (None = travado a saida)."""
+    acao = dec.get("acao") or ""
+    with _espera_lock:
+        e = _espera.get(numero)
+        if not e:
+            return
+        if acao == "silencio-pausado":
+            if all(agente.RE_ACK.match(t or "") for t in (b.get("textos") or ["x"])) and not b.get("audios") and not b.get("imagens"):
+                _espera.pop(numero, None)            # "ok obrigado" numa conversa da equipa: nao ha nada por responder
+            else:
+                e.update(estado="pausado", b=b)
+        elif acao in ACAO_SEM_ESPERA:
+            _espera.pop(numero, None)
+        elif acao == "aguardar":
+            e.update(estado="agente")
+        elif any(ids):
+            e.update(estado="na-fila")
+        elif any((b.get("msg_ids") or [])) and (not numero_real(numero) or envio_desligado()):
+            _espera.pop(numero, None)                # numero de prova ou envio desligado: nao ha ecra onde confirmar
+        else:
+            e.update(estado="nao-saiu")
+
+
+def espera_respondida(numero, a_mao=False):
+    with _espera_lock:
+        e = _espera.get(numero)
+        if not e:
+            return
+        if e["estado"] == "a-processar" and not a_mao:
+            e.update(desde=time.time(), avisou=False)          # saiu a resposta anterior; a pessoa ja escreveu outra vez
+        else:
+            _espera.pop(numero, None)
+
+
+def conferir_em_voo(agora):
+    """Mensagens que a extensao levou e nunca confirmou: voltam a fila como reenvio (ela procura o texto no ecra e so
+    envia se la nao estiver). A segunda vez sem confirmacao conta como falha: Telegram."""
+    for mid, v in list(_em_voo.items()):
+        if agora - v["t"] < EM_VOO_S or _em_voo.pop(mid, None) is None:
+            continue
+        item = v["item"]
+        if item.get("voltas"):
+            registar({"evento": "em-voo-perdida", "id": mid, "numero": item["numero"]})
+            try:
+                supa.update("whatsapp_messages", {"entrega_estado": "falhou", "entrega_erro": "a extensao levou e nao confirmou (2 vezes)"}, msg_id="eq." + mid)
+            except Exception:  # noqa: BLE001
+                pass
+            _reenviados[(item["numero"], _norm(item["texto"]))] = agora
+            _entrega_falhou(item["numero"], item["texto"], "a extensão levou a mensagem duas vezes e não confirmou", mid)
+            continue
+        if _ultima_entrada.get(item["numero"], 0) > v["t"]:
+            registar({"evento": "em-voo-ultrapassada", "id": mid, "numero": item["numero"]})     # ha mensagem nova: vale a resposta a essa
+            continue
+        _devolver_a_fila(item, "sem-confirmacao")
+
+
+def _devolver_a_fila(item, porque):
+    m = str(item.get("motivo") or "")
+    if "reenvio" not in m:
+        item["motivo"] = ("prova:" if "prova" in m else "") + "reenvio:" + porque
+    item["voltas"] = int(item.get("voltas") or 0) + 1
+    with _saida_lock:
+        if not any(x.get("id") == item.get("id") for x in _saida):
+            _saida.insert(0, item)
+    registar({"evento": "volta-a-fila", "id": item.get("id"), "numero": item.get("numero"), "porque": porque})
+
+
+def vigia_sem_resposta(agora):
+    with _espera_lock:
+        lista = [(n, dict(e)) for n, e in _espera.items()]
+    for numero, e in lista:
+        idade, estado = agora - e["desde"], e["estado"]
+        limite = 600 if estado == "agente" else ALARME_S
+        if idade < limite:
+            continue
+        minutos = max(2, round(idade / 60))
+        if estado == "pausado":
+            f = fichas.carregar(numero)
+            so_dele = bool(f.get("assumido_por_danilo"))
+            if not e["avisou"]:
+                _aviso_vigia("espera:" + numero, "WhatsApp da Bora — %s está à espera de resposta há %d minutos numa conversa respondida à mão: \"%s\". %s" % (
+                    numero, minutos, e.get("texto") or "", "Assumiste esta conversa, por isso o robô não responde." if so_dele
+                    else "Se ninguém responder nos próximos minutos, respondo eu."), prova=e.get("prova"))
+                _marcar(numero, avisou=True)
+            if so_dele:
+                if idade > 3600:
+                    espera_respondida(numero, a_mao=True)
+            elif idade > ASSUMIR_S:
+                _assumir_conversa(numero, e, f)
+            continue
+        if not e["avisou"]:
+            _aviso_vigia("espera:" + numero, "WhatsApp da Bora — %s está há %d minutos sem resposta (%s): \"%s\". Estou a tentar outra vez." % (
+                numero, minutos, {"na-fila": "a resposta está escrita mas ainda não apareceu no ecrã", "agente": "o agente ainda não respondeu",
+                                  "nao-saiu": "a resposta foi travada à saída"}.get(estado, "o cérebro ainda não decidiu"), e.get("texto") or ""), prova=e.get("prova"))
+            _marcar(numero, avisou=True)
+        if estado == "nao-saiu" and not e["tentou"]:
+            _marcar(numero, tentou=True, estado="na-fila")
+            emitir_e_registar(numero, TXT_EQUIPA, ("prova:" if e.get("prova") else "") + "vigia:resposta-travada")
+        elif estado == "a-processar" and idade > PRESO_S and not e["tentou"]:
+            _marcar(numero, tentou=True, estado="na-fila")
+            emitir_e_registar(numero, TXT_EQUIPA, ("prova:" if e.get("prova") else "") + "vigia:cerebro-preso")
+        elif idade > 1800:
+            espera_respondida(numero, a_mao=True)              # ja avisado e tentado: nao fica eterno na memoria
+
+
+def _marcar(numero, **k):
+    with _espera_lock:
+        if numero in _espera:
+            _espera[numero].update(k)
+
+
+def _assumir_conversa(numero, e, f):
+    """Ninguem da equipa voltou. Se o que se escreveu a mao foi so um "em que posso ajudar?", o robo retoma a conversa
+    inteira. Se foi um assunto tratado por uma pessoa, NAO o discute (17/12: contradisse a equipa sobre uma boleia):
+    diz que a mensagem ficou entregue, uma vez, e continua calado."""
+    extra = dict(f.get("extra") or {})
+    mao = str((extra.get("mao") or {}).get("texto") or "")
+    if e.get("b") and RE_ABERTURA.search(mao) and len(mao) < 90:
+        f.update(bot_pausado=False, bot_pausado_ate=None, bot_pausado_por=None)
+        f.pop("_nova", None)
+        fichas.guardar(f)
+        registar({"evento": "vigia-retoma", "numero": numero, "mao": mao[:120]})
+        _marcar(numero, estado="a-processar", tentou=True)
+        threading.Thread(target=_decidir_e_enviar, args=(numero, dict(e["b"], repetida=True)), daemon=True).start()
+        return
+    if time.time() - float(extra.get("vigia_neutro_em") or 0) < 6 * 3600:
+        espera_respondida(numero, a_mao=True)                  # ja lhe dissemos hoje; o Danilo ja foi avisado outra vez
+        return
+    extra["vigia_neutro_em"] = time.time()
+    f["extra"] = extra
+    f.pop("_nova", None)
+    fichas.guardar(f)
+    _marcar(numero, estado="na-fila")
+    emitir_e_registar(numero, TXT_EQUIPA, ("prova:" if e.get("prova") else "") + "vigia:conversa-da-equipa")
+
+
+RE_SALTO = re.compile(r"sem (?:numero \(.*?\)|contexto), salto(?: 30 min)?\s+(.+)$")
+
+
+def conversa_saltada(linha):
+    """A extensao saltou uma conversa por ler porque nao conseguiu ler o numero. Grupos nao interessam; uma pessoa, sim."""
+    m = RE_SALTO.search(linha or "")
+    nome = (m.group(1).strip() if m else "")
+    if not nome or RE_NOME_DE_GRUPO.search(nome) or re.match(r"(muse|meta|whatsapp)\b", nome, re.I) or nome.count(",") >= 2:
+        return False
+    _aviso_vigia("saltada:" + nome, "WhatsApp da Bora — há uma mensagem por ler de \"%s\" que o robô não consegue abrir (não lê o número "
+                                    "desse contacto). Abre essa conversa no telemóvel e responde." % nome[:60], cada_s=6 * 3600)
+    return True
+
+
+def recuperar_ao_arrancar():
+    """Reinicio do servidor: a fila vivia so na memoria. Volta a fila o que ficou escrito e por enviar na ultima meia hora,
+    se for a ultima mensagem da conversa; e a entrada que ficou sem decisao passa outra vez pelo cerebro."""
+    limite = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(minutes=30)).isoformat()
+    n = 0
+    try:
+        rows = supa.select("whatsapp_messages", select="msg_id,numero,texto,tipo,decisao,direcao,enviada,entrega_estado,porta", created_at="gte." + limite,
+                           order="created_at.desc", limit="200")
+        vistos = set()
+        for r in rows:
+            if r["numero"] in vistos:
+                continue
+            vistos.add(r["numero"])
+            if r.get("direcao") == "saida" and not r.get("enviada") and not r.get("entrega_estado") and r.get("porta") == PORTA \
+                    and r.get("msg_id") and r.get("texto") and "prova" not in str(r.get("decisao") or "") and numero_real(r["numero"]):
+                item = {"id": r["msg_id"], "numero": r["numero"], "texto": r["texto"], "motivo": "reenvio:arranque", "tipo": "texto",
+                        "criada": datetime.datetime.now().isoformat(timespec="seconds")}
+                _motivos[item["id"]] = item["motivo"]
+                _devolver_a_fila(item, "arranque")
+                n += 1
+    except Exception as e:  # noqa: BLE001
+        registar({"evento": "recuperar-erro", "erro": str(e)[:200]})
+    por_decidir = {}
+    try:
+        with open(LOG, "rb") as fh:
+            fh.seek(max(0, os.path.getsize(LOG) - 400000))
+            linhas = fh.read().decode("utf-8", "replace").splitlines()[1:]
+        corte = (datetime.datetime.now() - datetime.timedelta(minutes=10)).isoformat()
+        for ln in linhas:
+            if '"numero"' not in ln:
+                continue
+            try:
+                d = json.loads(ln)
+            except ValueError:
+                continue
+            if d.get("ts", "") < corte:
+                continue
+            if d.get("evento") == "entrada" and not str(d.get("msg_id") or "").startswith("prova"):
+                por_decidir.setdefault(d["numero"], []).append(d)
+            elif d.get("evento") in ("decisao", "danilo-respondeu", "agente-erro"):
+                por_decidir.pop(d.get("numero"), None)
+    except OSError:
+        pass
+    for numero, ents in por_decidir.items():
+        for d in ents:
+            p = {"msg_id": d.get("msg_id"), "tipo": d.get("tipo") or "texto", "texto": d.get("texto") or "", "ts": None}
+            espera_entrada(numero, p)
+            with _buffer_lock:
+                _buffer.setdefault(numero, {"pedacos": [], "nome_guardado": d.get("nome_guardado"), "timer": None, "contexto": None})["pedacos"].append(p)
+        threading.Timer(5, _processar, args=(numero,)).start()
+    registar({"evento": "recuperado", "por_enviar": n, "por_decidir": len(por_decidir)})
 
 
 # --- censo (fichas a partir do historico, sem responder) ---------------------
@@ -783,6 +1038,8 @@ def _cron():
             porta_muda(agora)
             vigia_extensao(agora)
             vigiar_entregas_falhadas(agora)
+            conferir_em_voo(agora)
+            vigia_sem_resposta(agora)
             # VAGA ABERTA (02/09 noite): o Danilo abre a vaga no painel; o bot avisa a lista de espera pela ordem
             if agora - ultimo_vaga > 300:
                 ultimo_vaga = agora
@@ -1093,15 +1350,15 @@ class H(BaseHTTPRequestHandler):
             return self._json(200, {"ok": True, "servico": "cerebro-whatsapp", "versao": VERSAO, "porta": PORTA,
                                     "envio_desligado": envio_desligado(), "envio_ligado_supabase": supa.definicao("envio_ligado"),
                                     "cadeia": modelos.estado(), "ollama": modelos.ollama_vivo(), "pedir_censo": pedir,
-                                    "em_buffer": len(_buffer), "em_fila": len(_saida),
+                                    "em_buffer": len(_buffer), "em_fila": len(_saida), "em_voo": len(_em_voo), "a_espera": len(_espera),
                                     "extensao_versao": versao_extensao_no_disco(), "extensao_calada_s": extensao_calada_s()})
         if self.path.startswith("/chamadas_config"):
             # adendo 2 (08/12): o que a extensao precisa para atender as chamadas de voz do WhatsApp
             return self._json(200, chamadas_config())
         if self.path.startswith("/pendentes"):
             global _ultimo_envio, _ultimo_pendentes
-            _ultimo_pendentes = time.time()          # a porta esta viva: e ela que vem buscar a fila
-            bater_ponto()                            # 18/12: cada porta carimba o seu sinal (pc_visto_em / vps_visto_em)
+            _ultimo_pendentes = chegou = time.time() # a porta esta viva: e ela que vem buscar a fila
+            threading.Thread(target=bater_ponto, daemon=True).start()   # 18/12: cada porta carimba o seu sinal (20/12: sem a fazer esperar)
             if envio_desligado():
                 with _saida_lock:
                     _saida.clear()
@@ -1136,6 +1393,13 @@ class H(BaseHTTPRequestHandler):
                 except Exception:
                     pass
                 return self._json(200, {"mensagens": []})
+            # 20/12 (A1): a extensao desiste do pedido aos 6 s. Se ja la vamos, a mensagem caia no vazio: fica na fila.
+            if time.time() - chegou > CLIENTE_DESISTIU_S:
+                with _saida_lock:
+                    _saida.insert(0, item)
+                registar({"evento": "pedido-desistido", "id": item.get("id"), "numero": item.get("numero"), "s": round(time.time() - chegou, 1)})
+                return self._json(200, {"mensagens": []})
+            _em_voo[item["id"]] = {"item": item, "t": time.time()}
             return self._json(200, {"mensagens": [item]})
         if self.path.startswith("/lembretes"):
             return self._json(200, {"lembretes": []})
@@ -1175,6 +1439,13 @@ class H(BaseHTTPRequestHandler):
                         supa.update("whatsapp_messages", patch, numero="eq." + numero, texto="eq." + (d.get("texto") or ""), enviada="is.false", direcao="eq.saida")
                 except Exception as e:  # noqa: BLE001
                     registar({"evento": "enviado-registo-erro", "erro": str(e)[:160]})
+                if d.get("id"):
+                    _em_voo.pop(str(d.get("id")), None)
+                    if ok:
+                        with _saida_lock:                       # confirmou tarde e ja tinha voltado a fila: nao se repete
+                            _saida[:] = [x for x in _saida if x.get("id") != d.get("id")]
+                if ok:
+                    espera_respondida(numero)
                 if not ok:
                     _entrega_falhou(numero, d.get("texto") or "", d.get("erro"), d.get("id"))
                 else:
@@ -1272,6 +1543,7 @@ class H(BaseHTTPRequestHandler):
                 # a extensao manda para aqui o que escreve na consola: a consola do browser nao se ve
                 # daqui, e um erro de arranque da vigia ficava invisivel (02/09).
                 registar({"evento": "extensao", "versao": d.get("versao"), "linha": str(d.get("linha") or "")[:300]})
+                conversa_saltada(str(d.get("linha") or ""))
                 return self._json(200, {"ok": True})
             if self.path.startswith("/correcao"):
                 ok = manual.registar_correcao((d.get("texto") or "").strip())
@@ -1340,6 +1612,7 @@ def main():
         threading.Thread(target=aquecedor, daemon=True).start()
     else:
         registar({"evento": "aquecedor-desligado", "motivo": "ordem do Danilo 17/09: modelo so carrega quando chamado"})
+    recuperar_ao_arrancar()
     threading.Thread(target=_cron, daemon=True).start()
     tarefas.Vigia(emitir_e_registar, avisar, registar).start()
     print("CEREBRO_ONLINE v2 http://127.0.0.1:%d" % PORT, flush=True)

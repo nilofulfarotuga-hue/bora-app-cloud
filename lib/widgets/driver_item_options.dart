@@ -11,6 +11,7 @@
 // existe) — [optionsForDriver] junta as escolhas grátis e os extras pagos.
 import 'package:flutter/material.dart';
 
+import '../l10n/tr.dart';
 import '../models/cart_item.dart';
 import '../models/product_option.dart';
 import '../services/tamanho_menu.dart';
@@ -132,11 +133,11 @@ String? avisoTamanhoMenu(CartItem item, {Map<String, int>? ordemGrupos}) {
     if (!ehGrupoTamanho(o.group) || o.items.isEmpty) continue;
     switch (tamanhoDoTexto(o.items.first)) {
       case TamanhoMenu.grande:
-        return 'GRANDE: bebida e batata grandes';
+        return 'GRANDE: bebida e batata grandes'.tr;
       case TamanhoMenu.medio:
-        return 'MÉDIO: bebida e batata médias';
+        return 'MÉDIO: bebida e batata médias'.tr;
       case TamanhoMenu.pequeno:
-        return 'PEQUENO: bebida e batata pequenas';
+        return 'PEQUENO: bebida e batata pequenas'.tr;
       case null:
         return null;
     }

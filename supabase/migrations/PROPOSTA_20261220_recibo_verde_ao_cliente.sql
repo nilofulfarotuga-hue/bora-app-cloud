@@ -138,7 +138,11 @@ RETURNS jsonb
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path TO 'public' AS $$
 DECLARE v_ini date := make_date(p_ano, p_mes, 1); v_fim date := (make_date(p_ano, p_mes, 1) + interval '1 month')::date; v_out jsonb;
 BEGIN
-  IF NOT public.is_admin() THEN RAISE EXCEPTION 'sem_permissao' USING ERRCODE = '42501'; END IF;
+  -- revisão do Juiz 20/12: a Edge fecho-mensal-contabilista chama com a chave de serviço (auth.uid() vazio);
+  -- aceita-a como as irmãs do fecho mensal (20260929120000_fecho_mensal.sql) e a ligação direta como postgres.
+  IF NOT (public.is_admin() OR coalesce(auth.jwt()->>'role','') = 'service_role' OR session_user = 'postgres') THEN
+    RAISE EXCEPTION 'sem_permissao' USING ERRCODE = '42501';
+  END IF;
   WITH serv AS (
     SELECT 'limpeza'::text categoria, c.user_id prestador, c.name nome, b.id booking_id, b.total_cents::int total,
            (b.total_cents - COALESCE(b.cleaner_earnings_cents, b.total_cents))::int comissao
@@ -165,4 +169,4 @@ BEGIN
   RETURN jsonb_build_object('ano', p_ano, 'mes', p_mes, 'prestadores', v_out);
 END $$;
 REVOKE ALL ON FUNCTION public.admin_recibos_cliente_mes(int, int) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.admin_recibos_cliente_mes(int, int) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.admin_recibos_cliente_mes(int, int) TO authenticated, service_role;

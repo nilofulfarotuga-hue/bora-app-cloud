@@ -183,22 +183,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       } else if (set.length < g.maxChoices) {
         set.add(it.id);
       }
-      // 20/12/2026 (fecho-20-12, bloco 2): o tamanho do menu manda. Mudou o tamanho →
-      // tira as escolhas (bebida, acompanhamento) que já não são desse tamanho.
-      if (ehGrupoDoTamanho(g)) _limparEscolhasForaDoTamanho();
     });
-  }
-
-  void _limparEscolhasForaDoTamanho() {
-    final t = tamanhoEscolhido(_groups, _sel);
-    if (t == null) return;
-    for (final og in _groups) {
-      if (ehGrupoDoTamanho(og)) continue;
-      final ids = _sel[og.id];
-      if (ids == null || ids.isEmpty) continue;
-      final ok = itensVisiveis(og, t).map((i) => i.id).toSet();
-      ids.removeWhere((id) => !ok.contains(id));
-    }
   }
 
   String _groupHint(ProductOptionGroup g) {
@@ -743,8 +728,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             ],
           ),
           const SizedBox(height: 4),
-          ...itensVisiveis(g, tamanhoEscolhido(_groups, _sel))
-              .map((it) => _buildOptionRow(g, it)),
+          ...g.items.map((it) => _buildOptionRow(g, it)),
           if (g.pedeTexto && count > 0) _campoTexto(g),
         ],
       ),
@@ -812,7 +796,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             const SizedBox(width: 12),
             Expanded(
               child: Text(
-                it.name,
+                // 20/12 (fecho-20-12, bloco 2): num menu com tamanho a bebida mostra-se sem tamanho;
+                // o tamanho do menu vale para bebida e batata.
+                !ehGrupoDoTamanho(g) && temGrupoDoTamanho(_groups) ? nomeSemTamanho(it.name) : it.name,
                 style: TextStyle(
                   fontSize: 14.5,
                   color: it.isAvailable

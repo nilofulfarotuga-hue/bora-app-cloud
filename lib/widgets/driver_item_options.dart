@@ -185,6 +185,9 @@ class DriverItemOptions extends StatelessWidget {
   Widget build(BuildContext context) {
     final options = optionsForDriver(item, ordemGrupos: ordemGrupos);
     if (options.isEmpty) return const SizedBox.shrink();
+    // 20/12 (fecho-20-12, bloco 2): num menu com tamanho, a bebida e o acompanhamento aparecem sem
+    // tamanho ("Coca-Cola", não "Coca-Cola Média" num menu Grande); a faixa do tamanho diz o resto.
+    final menuComTamanho = avisoTamanhoMenu(item, ordemGrupos: ordemGrupos) != null;
     final numerar = options.length > 1;
     final base = TextStyle(
       fontSize: 13,
@@ -208,7 +211,8 @@ class DriverItemOptions extends StatelessWidget {
         ),
       ));
       for (var j = 0; j < o.items.length; j++) {
-        final escolha = semPrecoDaOpcao(o.items[j]);
+        final escolhaCrua = semPrecoDaOpcao(o.items[j]);
+        final escolha = menuComTamanho && !tamanho ? nomeSemTamanho(escolhaCrua) : escolhaCrua;
         if (j > 0) spans.add(const TextSpan(text: ', '));
         TextStyle? estilo;
         if (ehRemocao(escolha)) {

@@ -146,7 +146,9 @@ class DriverLinhaCompraTexto extends StatelessWidget {
                   decoration: riscado ? TextDecoration.lineThrough : null,
                 ),
               ),
-              if (tamanho != null)
+              // 20/12 (revisão do #193): num menu a faixa "GRANDE: bebida e batata grandes" já diz o
+              // tamanho; o selo M/G repetia-o.
+              if (tamanho != null && avisoTamanhoMenu(item, ordemGrupos: ordemGrupos) == null)
                 EtiquetaTamanho(
                   key: Key('tamanho_${item.productId}'),
                   tamanho: tamanho,

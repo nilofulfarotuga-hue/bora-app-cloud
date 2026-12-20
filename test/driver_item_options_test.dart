@@ -200,7 +200,9 @@ void main() {
 
     expect(find.text('McMenu Big Mac × 1'), findsOneWidget);
     expect(find.textContaining('Tamanho: Médio'), findsOneWidget);
-    expect(find.textContaining('Bebida: Coca-Cola Média'), findsOneWidget);
+    // 20/12/2026 (fecho-20-12): num menu com tamanho a bebida vai sem tamanho; o tamanho do menu manda.
+    expect(find.textContaining('Bebida: Coca-Cola'), findsOneWidget);
+    expect(find.textContaining('Coca-Cola Média'), findsNothing);
     expect(find.textContaining('Acompanhamento: Batata'), findsOneWidget);
     expect(find.textContaining('Molho: Sem molho'), findsOneWidget);
     expect(
@@ -437,7 +439,9 @@ void main() {
       );
       // As escolhas grátis que displayOptions escondia.
       expect(find.textContaining('Tamanho: Médio'), findsOneWidget);
-      expect(find.textContaining('Bebida: Coca-Cola Média'), findsOneWidget);
+      // 20/12/2026 (fecho-20-12): num menu com tamanho a bebida vai sem tamanho; o tamanho do menu manda.
+    expect(find.textContaining('Bebida: Coca-Cola'), findsOneWidget);
+    expect(find.textContaining('Coca-Cola Média'), findsNothing);
       expect(find.textContaining('Acompanhamento: Batata'), findsOneWidget);
       expect(find.textContaining('Molho: Sem molho'), findsOneWidget);
       expect(find.textContaining('Ketchup: Sem ketchup'), findsOneWidget);

@@ -1,6 +1,6 @@
 // Tamanho do menu manda em tudo (Danilo, 20/12/2026, missão fecho-20-12, bloco 2):
 // menu GRANDE = bebida e batata grandes; menu MÉDIO = tudo médio; sem mistura.
-// Provas: pedido da4dd1ab (McMenu McChicken Médio com "Fanta Laranja Zero Grande") e
+// Provas: pedido da71450d (McMenu McChicken Médio com "Fanta Laranja Zero Grande") e
 // c5a69e82 (McMenu Big Mac Grande com "Fuze Tea Médio").
 //
 // Só ecrã: não mexe em preços nem na conta do servidor. Vale para McMenu e menus iguais
@@ -10,7 +10,7 @@ import '../models/product_option.dart';
 enum TamanhoMenu { pequeno, medio, grande }
 
 final RegExp _reTamanho = RegExp(
-  r'\b(pequen[oa]|small|m[eé]di[oa]|medium|grande|large)\b',
+  r'\b(pequen[oa]s?|small|m[eé]di[oa]s?|medium|grandes?|large)\b',
   caseSensitive: false,
 );
 
@@ -40,14 +40,20 @@ TamanhoMenu? tamanhoEscolhido(List<ProductOptionGroup> grupos, Map<String, Set<S
   return null;
 }
 
-/// As opções a mostrar no grupo [g] dado o tamanho escolhido: fora do grupo do tamanho, só as do
-/// tamanho escolhido e as que não trazem tamanho no nome (o tamanho segue o menu). Defensivo: sem
-/// tamanho escolhido, ou se o filtro esvaziasse o grupo, mostra tudo.
-List<ProductOptionItem> itensVisiveis(ProductOptionGroup g, TamanhoMenu? escolhido) {
-  if (escolhido == null || ehGrupoDoTamanho(g)) return g.items;
-  final f = g.items.where((it) {
-    final t = tamanhoDoTexto(it.name);
-    return t == null || t == escolhido;
-  }).toList();
-  return f.isEmpty ? g.items : f;
+/// Correção do Juiz (20/12/2026, revisão do #193): NUNCA se esconde nenhuma bebida. No catálogo real a
+/// palavra de tamanho no nome da bebida ("Coca-Cola Média", "Fuze Tea … Médio") é só a bebida base e há
+/// erros ("Fanta Laranja Zero Grande" nos McMenus e "… Média" no Share Box): filtrar por ela tirava a
+/// Coca-Cola, o Sumol e o Fuze Tea do menu Grande. Quem manda é o grupo do tamanho (o +1,57 € do Grande
+/// paga bebida e batata grandes); a bebida mostra-se sem tamanho ([nomeSemTamanho]).
+List<ProductOptionItem> itensVisiveis(ProductOptionGroup g, TamanhoMenu? escolhido) => g.items;
+
+/// O produto é um menu com grupo de tamanho ("Selecione o Tamanho" com Médio/Grande).
+bool temGrupoDoTamanho(List<ProductOptionGroup> grupos) =>
+    grupos.any((g) => ehGrupoDoTamanho(g) && g.items.any((i) => tamanhoDoTexto(i.name) != null));
+
+/// "Coca-Cola Zero Média" → "Coca-Cola Zero"; "Fuze Tea Pêssego Hibisco Zero Açúcar Médio" → "Fuze Tea Pêssego
+/// Hibisco Zero Açúcar"; "Batata" fica igual. Nunca devolve texto vazio.
+String nomeSemTamanho(String nome) {
+  final s = nome.replaceAll(_reTamanho, ' ').replaceAll(RegExp(r'\(\s*\)'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
+  return s.isEmpty ? nome : s;
 }

@@ -5358,7 +5358,7 @@ class _ShoppingListSheetContentState extends State<_ShoppingListSheetContent> {
                 Padding(
                   padding: const EdgeInsets.only(top: 2),
                   child: Text(
-                    '+ o saco para viagem que pedires ao balcão (entra no talão '
+                    'Já conta o saco para viagem que pedires ao balcão (entra no talão '
                     'e no teu reembolso)',
                     key: const Key('saco_viagem_na_caixa'),
                     style: TextStyle(fontSize: 12, color: Colors.grey.shade700),

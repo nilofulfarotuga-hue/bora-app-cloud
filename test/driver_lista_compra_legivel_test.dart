@@ -424,10 +424,12 @@ void main() {
         'Sem Big Mac®: Sem Pickles, Sem Queijo, Sem Cebola',
         'Deseja adicionar Ketchup?: Sem Ketchup',
         'Deseja adicionar um molho?: Molho Batatas',
-        'Selecione a sua bebida: Coca-Cola Média',
+        // 20/12/2026 (fecho-20-12): num menu com tamanho a bebida vai sem tamanho.
+        'Selecione a sua bebida: Coca-Cola',
       ]) {
         expect(find.textContaining(linha), findsOneWidget, reason: linha);
       }
+      expect(find.textContaining('Coca-Cola Média'), findsNothing);
       final opcoesW = t.widget<Text>(find.descendant(
           of: find.byType(DriverItemOptions), matching: find.byType(Text)));
       // 14/12/2026: Text.rich (cores) — o texto inteiro vem do TextSpan.

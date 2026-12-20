@@ -57,11 +57,13 @@ def _variantes(numero):
     return sorted({n, v9, "351" + v9})
 
 
-def historico(numero, horas=48):
-    """Mensagens anteriores (sem a nova), em papeis user/assistant, seguidas iguais juntas, a comecar num user."""
+def historico(numero, horas=48, prova=False):
+    """20/12: os ensaios (porta=prova) nao entram numa conversa real; num ensaio, o que la respondemos conta como dito --
+    sem isso o cerebro via so as perguntas e voltava a responder a todas ("preso na resposta anterior").
+    Mensagens anteriores (sem a nova), em papeis user/assistant, seguidas iguais juntas, a comecar num user."""
     desde = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=horas)).isoformat()
     try:
-        rows = supa.select("whatsapp_messages", select="direcao,texto,transcricao,tipo,decisao,enviada,created_at",
+        rows = supa.select("whatsapp_messages", select="direcao,texto,transcricao,tipo,decisao,enviada,porta,created_at",
                            numero="in.(%s)" % ",".join(_variantes(numero)), created_at="gte." + desde,
                            order="created_at.desc", limit="60")
     except Exception:
@@ -69,6 +71,9 @@ def historico(numero, horas=48):
     linhas = []
     for r in reversed(rows):
         dec = r.get("decisao") or ""
+        e_prova = r.get("porta") == "prova"
+        if e_prova and not prova:
+            continue
         if dec in ("historico", "silencio-missao") or dec.startswith("cron:"):
             continue
         if r.get("direcao") == "entrada":
@@ -77,7 +82,7 @@ def historico(numero, horas=48):
                 t = "🎤 " + r["transcricao"].strip()
             if t:
                 linhas.append(["user", t])
-        elif r.get("direcao") == "saida" and r.get("enviada"):
+        elif r.get("direcao") == "saida" and (r.get("enviada") or e_prova):
             t = (r.get("texto") or "").strip()
             if t:
                 linhas.append(["assistant", t])
@@ -186,7 +191,7 @@ def responder(numero, msg, nome_guardado=None, teste=False, registar=None, conte
     registar = registar or (lambda o: None)
     t0 = time.time()
     ecra = conversa_do_ecra(contexto, msg_ids)
-    conversa = ecra or historico(numero)
+    conversa = ecra or historico(numero, prova=teste)
     ja_conhecida = conhecida(ficha, conversa)
     extra = nota_da_ficha(ficha)
     if ja_conhecida:
@@ -214,7 +219,9 @@ def responder(numero, msg, nome_guardado=None, teste=False, registar=None, conte
     # nome e sem conta Bora = amigo / contacto pessoal do dono (conversa humana, nao vende, nao mexe em contas).
     try:
         quem = supa.rpc("wa_quem_fala", {"p_tel": numero}) or {}
-        if nome_guardado and quem.get("papel") == "desconhecido" and not any(c.isdigit() for c in nome_guardado):
+        # 20/12 20:38 (Claude.ai): guardado com nome NAO chega para ser pessoal; so a ficha marcada pessoal no painel.
+        f_ = ficha or {}
+        if nome_guardado and quem.get("papel") == "desconhecido" and (f_.get("papel") == "pessoal" or f_.get("tipo_conversa") == "pessoal-danilo"):
             quem = {"papel": "amigo", "nome": nome_guardado.split()[0],
                     "nota": "Contacto guardado no telemovel de quem gere o numero, sem conta Bora: contacto pessoal. "
                             "Conversa humana e curta, nao vendes, nao mexes em contas, e a equipa e avisada."}

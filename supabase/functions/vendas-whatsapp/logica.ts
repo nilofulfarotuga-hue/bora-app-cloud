@@ -91,7 +91,7 @@ export function eFecharPedido(texto: string): boolean {
   const t = semAcentos(limparEntrada(texto).toLowerCase()).replace(/[.!,🙂😊👍🙏]+/g, '').replace(/\s+/g, ' ').trim()
     .replace(/^(nao|ok|pronto|sim|por agora|para ja|por mim)\s+/, '').replace(/\s+(obrigad[oa]|por favor|por agora|para ja|por hoje|mesmo)$/, '');
   return /^((e|era|esta|ta|acho que e|ja e) )?(so )?(tudo|so isso|isso|so|so isto|isto|(quero |preciso de )?mais nada|nada mais)$/.test(t)
-    || /^((e )?(pode|podes|quero|queria|vamos|podemos) )?(fechar|fecha|finalizar|finaliza|concluir|terminar|acabar|pagar|encomendar)( (o |a |ja o )?(pedido|encomenda|compra|conta))?$/.test(t)
+    || /^((e )?(pode|podes|quero|queria|vamos|podemos) )?(fechar|fecha|fechamos|fechemos|finalizar|finaliza|concluir|terminar|acabar|pagar|encomendar)( (o |a |ja o )?(pedido|encomenda|compra|conta))?$/.test(t)
     || /^(esta|ta) (feito|completo|bom assim)$/.test(t);
 }
 
@@ -146,6 +146,14 @@ export function eSair(texto: string): boolean {
 export function eAssuntoDeEquipa(texto: string): boolean {
   const t = semAcentos(limparEntrada(texto).toLowerCase());
   return /\b(falar com (alguem|uma pessoa|o responsavel|humano)|pessoa real|reclama|reclamacao|problema|nao chegou|atrasad|onde esta (o|a) (meu|minha)|estafeta|reembolso|devolu|cobrad|cobraram|errad|faltou|falta(m)? (um|uma|o|a)|cancelar (o|a) (meu|minha)? ?pedido|fatura do pedido)\b/.test(t);
+}
+
+/** Reclamação ou dinheiro mal cobrado: vai sempre para uma pessoa da equipa (regra do Danilo). */
+export function eQueixa(texto: string): boolean {
+  const t = semAcentos(limparEntrada(texto).toLowerCase());
+  return /\b(reclama\w*|reembols\w*|devolvam|devolucao|cobraram|cobrad[oa]|enganaram|pessim[oa]|horrivel|vergonha|inadmissivel|burla)\b/.test(t)
+    || /\b(veio|vieram|chegou|chegaram|entregaram|mandaram|trouxeram|estava|pedido)\b.*\b(errad[oa]s?|trocad[oa]s?|fri[oa]s?|abert[oa]s?|estragad[oa]s?|partid[oa]s?|podres?|incomplet[oa]s?)\b/.test(t)
+    || /\b(faltou|faltaram|faltava|nao chegou|nunca chegou|ainda nao chegou|nao veio|nao vieram|muito atrasad[oa])\b/.test(t);
 }
 
 /** "quero 60 ovos", "preciso de pão", "queria encomendar" — vontade de comprar. */
@@ -225,6 +233,46 @@ export function listaNumerada(opcoes: Opcao[]): string {
   return opcoes.map((o) => `${o.n} ${o.rotulo}`).join(' · ');
 }
 
+/** "Mercado, Comida ou Farmácia": as opções ditas numa frase, sem números (o Danilo quer conversa, não menus). */
+export function emFrase(partes: string[], ultimo = 'ou'): string {
+  const p = partes.filter(Boolean);
+  return p.length <= 1 ? p.join('') : `${p.slice(0, -1).join(', ')} ${ultimo} ${p[p.length - 1]}`;
+}
+
+/** Os produtos, um por linha. */
+export function emPontos(opcoes: Opcao[]): string {
+  return opcoes.map((o) => `• ${o.rotulo}`).join('\n');
+}
+
+const DIAS_LONGOS: Record<string, string> = { dom: 'domingo', seg: 'segunda', ter: 'terça', qua: 'quarta', qui: 'quinta', sex: 'sexta', sab: 'sábado' };
+
+/** As janelas numa frase: "amanhã ou terça (22/12), das 10 às 12h, das 14 às 16h ou das 18 às 20h". */
+export function janelasEmFrase(opcoes: Opcao[]): string {
+  const dias = new Map<string, string[]>();
+  for (const o of opcoes) {
+    const m = o.rotulo.match(/^(.*?)\s+(\d{1,2}(?::\d{2})?)\s*[–-]\s*(\d{1,2}(?::\d{2})?)h?$/);
+    if (!m) return emFrase(opcoes.map((x) => x.rotulo));
+    const [d, data] = m[1].split(' ');
+    const curto = semAcentos(d.toLowerCase());
+    const dia = data ? `${DIAS_LONGOS[curto] ?? d} (${data})` : d.toLowerCase();
+    dias.set(dia, [...(dias.get(dia) ?? []), `das ${m[2]} às ${m[3]}h`]);
+  }
+  const grupos = new Map<string, string[]>();
+  for (const [dia, horas] of dias) grupos.set(emFrase(horas), [...(grupos.get(emFrase(horas)) ?? []), dia]);
+  return [...grupos].map(([horas, ds]) => `${emFrase(ds)}, ${horas}`).join('; ou ');
+}
+
+/** Para comparar duas mensagens nossas (sem acentos, emojis nem pontuação). */
+export function paraComparar(t: string): string {
+  return semAcentos(String(t ?? '').toLowerCase()).replace(/[^a-z0-9]+/g, ' ').trim();
+}
+
+/** 20/12 (Claude.ai): nunca a mesma frase duas vezes seguidas. Tira o que já foi dito agora ou na vez anterior. */
+export function tirarRepetidas(saidas: string[], antes: string[]): string[] {
+  const ditas = new Set(antes);
+  return saidas.filter((s) => { const k = paraComparar(s); if (ditas.has(k)) return false; ditas.add(k); return true; });
+}
+
 /** Telefone em E.164; +351 por defeito para 9 dígitos portugueses; qualquer país com indicativo. */
 export function telefoneE164(t: string): string | null {
   const d = String(t ?? '').replace(/[^\d+]/g, '').replace(/^00/, '+');
@@ -255,6 +303,43 @@ export function nifValido(t: string): string | null {
   const control = resto < 2 ? 0 : 11 - resto;
   return control === Number(d[8]) ? d : null;
 }
+
+/** Link de pagamento sem ".html" (a página redirecionava) e sempre com o código em minúsculas. */
+export function linkDePagar(url: string): string {
+  return String(url ?? '').replace('/pagar.html?', '/pagar?');
+}
+
+/** "Não, é na Rua X 3, 6300-123" → a morada; "o nome é Ana Silva" → o nome; "a morada" / "o nome" → só qual dos dois. */
+export function correcaoDosDados(texto: string): { campo: 'morada' | 'nome' | null; valor: string | null } {
+  const t = limparEntrada(texto).replace(/^(n[aã]o|errad[oa]|est[aá] mal)\b[\s,.;:!-]*/i, '').trim();
+  const s = semAcentos(t.toLowerCase());
+  if (codigoPostal(t) || /\b(rua|avenida|av|travessa|largo|praca|bairro|estrada|urbanizacao|quinta|lote)\b.*\d/.test(s)) {
+    return { campo: 'morada', valor: t.replace(/^(a morada (certa )?)?([eé]|fica)?\s*(na|no|em|para a|para o)?\s+(?=\S)/i, '').trim() };
+  }
+  const n = t.match(/\b(?:o (?:meu )?nome (?:certo )?(?:é|e)|chamo-me|sou o|sou a|em nome d[eoa])\s+(.+)$/i);
+  if (n && nomeValido(n[1])) return { campo: 'nome', valor: nomeValido(n[1]) };
+  if (/\bmorada|endereco|\brua\b/.test(s)) return { campo: 'morada', valor: null };
+  if (/\bnome\b/.test(s)) return { campo: 'nome', valor: null };
+  return { campo: null, valor: null };
+}
+
+/** "quero mudar a morada", "tenho outra morada": é a morada, não um produto nem conversa. */
+export function querMudarMorada(texto: string): boolean {
+  const t = semAcentos(limparEntrada(texto).toLowerCase());
+  return /\b(mudar|trocar|alterar|atualizar|corrigir)\b.*\b(morada|endereco)\b|\b(outra|nova|minha nova) (morada|endereco)\b|\b(morada|endereco) (nova|errada|mudou)\b|\bmudei de casa\b/.test(t);
+}
+
+/** Respostas a "hmm", "ok", "espera": nunca a mesma duas vezes seguidas. */
+export const FRASES_CALMA_COM_CARRINHO = [
+  'Com calma 🙂 Diz-me mais um produto, ou escreve "fechar" para acabarmos o pedido.',
+  'Estou aqui 🙂 Queres juntar mais alguma coisa, ou fechamos?',
+  'Sem pressa. Quando quiseres, diz "fechar" e eu faço as contas.',
+];
+export const FRASES_CALMA_SEM_CARRINHO = [
+  'Com calma 🙂 Quando souberes o que queres, é só dizer.',
+  'Estou por aqui 🙂 Podes dizer-me o que procuras, por exemplo "ovos" ou "pizza".',
+  'Sem pressa. Quando quiseres, diz-me o que te apetece.',
+];
 
 export function nomeValido(t: string): string | null {
   const n = limparEntrada(t).replace(/^(o meu nome e|o meu nome é|chamo-me|sou o|sou a|sou|eu sou)\s+/i, '')

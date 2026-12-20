@@ -24,7 +24,7 @@
   if (window.__vigiaBora) { console.log('[VigiaBora] ja ativa'); return; }
   window.__vigiaBora = true;
 
-  const VERSION = 'v12b-2026-12-20-pessoa-nao-e-grupo';
+  const VERSION = 'v12c-2026-12-20-linhas-certas';
   const ARRANQUE = Date.now();          // so e "nova" a mensagem que o WhatsApp diz que esta por ler, ou que chegou depois do arranque
   const marca = (k, v) => { try { document.documentElement.setAttribute('data-vigia-' + k, String(v)); } catch {} };
   marca('bora', VERSION);
@@ -497,6 +497,32 @@
   // v10c: so letras e algarismos (os emojis sao imagens na caixa e os espacos mudam com as linhas)
   const soLetras = t => (t || '').normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
   const caixaTem = (c, texto) => soLetras(c.innerText) === soLetras(texto) && (!!soLetras(texto) || !!(c.innerText || '').trim() || !!c.querySelector('img'));
+  // v12c (20/12/2026): o insertText com o texto inteiro perdia as mudancas de linha e o link de pagamento saiu colado a
+  // palavra seguinte ("...2f46Assim"): no iPhone do Danilo abriu "Este link nao e valido". Escreve-se linha a linha e
+  // confere-se que as linhas la estao; se nao, cola-se; em ultimo caso vai tudo numa linha, mas com espaco pelo meio.
+  const linhasComTexto = t => (t || '').split(/\r?\n/).map(soLetras).filter(Boolean);
+  const temLinhas = (lido, texto) => { const l = linhasComTexto(lido), e = linhasComTexto(texto); return l.length === e.length && l.every((x, i) => x === e[i]); };
+  async function escreverNaCaixa(c, texto) {
+    const certo = () => caixaTem(c, texto) && temLinhas(c.innerText, texto);
+    c.focus();
+    const ls = texto.split(/\r?\n/);
+    for (let i = 0; i < ls.length; i++) {
+      if (i) { document.execCommand('insertLineBreak', false, null); await espera(60); }
+      if (ls[i]) { document.execCommand('insertText', false, ls[i]); await espera(60); }
+    }
+    await espera(300);
+    if (certo()) return 'linhas';
+    await limparCaixa(c); c.focus();
+    const dt = new DataTransfer(); dt.setData('text/plain', texto);
+    c.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+    await espera(300);
+    if (certo()) { log('escrito por colagem (linha a linha nao ficou)'); return 'colado'; }
+    await limparCaixa(c); c.focus();
+    document.execCommand('insertText', false, texto.replace(/\s*\r?\n\s*/g, '  '));
+    await espera(300);
+    log('as mudancas de linha nao entraram: vai numa linha so, com espacos');
+    return 'uma-linha';
+  }
   // o editor do WhatsApp so da pela selecao um instante depois: selecionar e apagar de seguida nao apagava nada
   async function limparCaixa(c) {
     for (let i = 0; i < 4; i++) {
@@ -537,15 +563,7 @@
     if (!c) return { ok: false, erro: 'sem composer' };
     if ((c.innerText || '').trim()) log('havia um rascunho na caixa de escrever: limpo antes de escrever');
     if (!(await limparCaixa(c))) { log('ABORTAR: a caixa de escrever nao ficou limpa'); return { ok: false, erro: 'rascunho antigo na caixa' }; }
-    c.focus();
-    document.execCommand('insertText', false, texto);
-    await espera(300);
-    if (!caixaTem(c, texto)) {
-      await limparCaixa(c); c.focus();
-      const dt = new DataTransfer(); dt.setData('text/plain', texto);
-      c.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
-      await espera(200);
-    }
+    await escreverNaCaixa(c, texto);
     await espera(Math.min(2500, 600 + texto.length * 15));
     // a conversa ainda e a certa? (a varredura ja nao corre ao mesmo tempo, mas o WhatsApp pode mudar sozinho)
     const cAntesDeEnviar = await aindaCerta();

@@ -69,7 +69,7 @@ Deno.serve(async (req) => {
     const { data: u } = await admin.auth.admin.getUserById(recibo.user_id)
     destino = u?.user?.email ?? ''
   }
-  if (!destino || /@(driver\.)?bora\.app$/i.test(destino)) {
+  if (!destino || /@((driver\.)?bora\.app|(whatsapp|telefone)\.boraguarda\.com)$/i.test(destino)) {
     return fim('sem_email', destino ? 'email_interno' : 'sem_email', { email: destino || null, user_id: recibo.user_id })
   }
 

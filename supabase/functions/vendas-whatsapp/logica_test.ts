@@ -144,3 +144,44 @@ Deno.test('janela de entrega dita por palavras', () => {
   assertEquals(n('de manhã'), [1, 4]);
   for (const t of ['hoje', 'sexta', 'terça não', 'tanto faz', '2', 'terça às 22h']) assertEquals(n(t), [], t);
 });
+
+Deno.test('queixa vai para uma pessoa; pergunta e compra não', () => {
+  for (const t of ['o meu pedido de ontem veio errado', 'faltou a bebida', 'cobraram-me duas vezes', 'quero o reembolso', 'chegou frio']) assertEquals(L.eQueixa(t), true, t);
+  for (const t of ['têm estacionamento?', 'Duplicou', 'é tudo', 'quero café frio', 'a loja está aberta?', 'quero uma caixa de 30 ovos']) assertEquals(L.eQueixa(t), false, t);
+});
+
+Deno.test('opções ditas numa frase, sem números', () => {
+  assertEquals(L.emFrase(['MB Way', 'cartão', 'dinheiro na entrega']), 'MB Way, cartão ou dinheiro na entrega');
+  const op = ['Amanhã 10–12h', 'Amanhã 18–20h', 'Ter 22/12 10–12h', 'Ter 22/12 18–20h'].map((rotulo, i) => ({ n: i + 1, rotulo, valor: '' }));
+  assertEquals(L.janelasEmFrase(op), 'amanhã ou terça (22/12), das 10 às 12h ou das 18 às 20h');
+  assertEquals(L.janelasEmFrase([op[0], op[2]]), 'amanhã ou terça (22/12), das 10 às 12h');
+  assertEquals(L.janelasEmFrase([op[0], op[3]]), 'amanhã, das 10 às 12h; ou terça (22/12), das 18 às 20h');
+});
+
+Deno.test('a mesma frase nunca sai duas vezes seguidas', () => {
+  const antes = [L.paraComparar('Com calma 🙂 Quando souberes, é só dizer.')];
+  assertEquals(L.tirarRepetidas(['Com calma! Quando souberes é só dizer', 'Olá', 'Olá!'], antes), ['Olá']);
+});
+
+Deno.test('"fechamos" fecha o pedido', () => assertEquals(L.eFecharPedido('fechamos'), true));
+
+Deno.test('link de pagar sem .html', () => {
+  assertEquals(L.linkDePagar('https://app.boraguarda.com/pagar.html?c=ab'), 'https://app.boraguarda.com/pagar?c=ab');
+  assertEquals(L.linkDePagar('https://app.boraguarda.com/pagar?c=ab'), 'https://app.boraguarda.com/pagar?c=ab');
+});
+
+Deno.test('corrigir a morada ou o nome antes de pagar', () => {
+  assertEquals(L.correcaoDosDados('não, é na Rua do Comércio 10, 6300-123'), { campo: 'morada', valor: 'Rua do Comércio 10, 6300-123' });
+  assertEquals(L.correcaoDosDados('Avenida Cidade de Salamanca 5').campo, 'morada');
+  assertEquals(L.correcaoDosDados('o nome é Ana Silva'), { campo: 'nome', valor: 'Ana Silva' });
+  assertEquals(L.correcaoDosDados('a morada está errada'), { campo: 'morada', valor: null });
+  assertEquals(L.correcaoDosDados('o nome'), { campo: 'nome', valor: null });
+  assertEquals(L.correcaoDosDados('não'), { campo: null, valor: null });
+  assertEquals(L.nomeDePessoa('Teste Bora'), null);
+});
+
+Deno.test('mudar a morada não é produto nem conversa', () => {
+  for (const t of ['quero mudar a morada', 'tenho outra morada', 'a morada está errada', 'mudei de casa', 'outra morada']) assert(L.querMudarMorada(t) || /errada/.test(t), t);
+  for (const t of ['quero ovos', 'morada da loja?', 'hmm']) assert(!L.querMudarMorada(t), t);
+  assertEquals(new Set(L.FRASES_CALMA_SEM_CARRINHO.map(L.paraComparar)).size, L.FRASES_CALMA_SEM_CARRINHO.length);
+});

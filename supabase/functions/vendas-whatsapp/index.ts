@@ -73,6 +73,7 @@ interface Ctx {
   teste: boolean;
   nomeGuardado: string | null;
   saidas: string[];
+  motivo?: string;            // 'queixa' = vai para uma pessoa da equipa
 }
 
 // ── Definições (60 s em memória) ─────────────────────────────────────────────
@@ -98,6 +99,7 @@ function recomecar(c: Conversa): void {
   Object.assign(c, {
     passo: 'inicio', categoria: null, loja_id: null, carrinho: [], opcoes: null, quando: null,
     agendar_para: null, pagamento: null, cotacao: null, sugestao_feita: false, lembrete_em: null,
+    cadastro: { ...c.cadastro, _dados_ok: undefined },   // cada pedido volta a confirmar morada e nome
   });
 }
 
@@ -412,7 +414,9 @@ async function abertura(ctx: Ctx, nomeDaConta: string | null): Promise<void> {
   ctx.conv.passo = 'categoria';
   ctx.conv.opcoes = { tipo: 'categorias', lista: opcoes, ultimo: ult };
   const ola = nome ? `Olá ${L.primeiroNome(nome)}! 👋 O que precisas hoje?` : 'Olá! 👋 Aqui é a Bora, entregas na Guarda.\nO que precisas hoje?';
-  ctx.saidas.push(`${ola}\n${L.listaNumerada(opcoes)}`);
+  ctx.saidas.push(ult
+    ? `${ola} Queres repetir o último pedido (${ult.loja}) ou outra coisa?`
+    : `${ola} Diz-me por palavras tuas: "uma pizza", "pão e leite", "30 ovos"…`);
 }
 
 async function mostrarLojas(ctx: Ctx, categoria: string, pagina = 0): Promise<void> {
@@ -427,7 +431,7 @@ async function mostrarLojas(ctx: Ctx, categoria: string, pagina = 0): Promise<vo
   const lojas = await lojasVisiveis(admin, categoria);
   if (!lojas.length) {
     recomecar(conv);
-    ctx.saidas.push('De momento não temos lojas dessas na app. Queres outra coisa?\n' + L.listaNumerada(L.CATEGORIAS));
+    ctx.saidas.push('De momento não temos lojas dessas. Temos mercado, comida, farmácia e ovos frescos. O que te apetece?');
     conv.passo = 'categoria';
     conv.opcoes = { tipo: 'categorias', lista: L.CATEGORIAS };
     return;
@@ -441,7 +445,8 @@ async function mostrarLojas(ctx: Ctx, categoria: string, pagina = 0): Promise<vo
   if (lojas.length > 6 && inicio + 5 < lojas.length) lista.push({ n: lista.length + 1, rotulo: 'Ver mais', valor: '__mais' });
   conv.passo = 'loja';
   conv.opcoes = { tipo: 'lojas', lista, pagina, categoria };
-  ctx.saidas.push(`Temos: ${L.listaNumerada(lista)}\nQual?`);
+  const temMais = lista.some((o) => o.valor === '__mais');
+  ctx.saidas.push(`Temos ${L.emFrase(lista.filter((o) => o.valor !== '__mais').map((o) => o.rotulo), 'e')}.\nDe qual queres?${temMais ? ' Há mais, é só dizeres "ver mais".' : ''}`);
 }
 
 async function escolherLoja(ctx: Ctx, lojaId: string): Promise<void> {
@@ -473,7 +478,7 @@ function mostrarOpcoesProduto(ctx: Ctx, achados: Achado[], item: Obj | null, cab
   }));
   ctx.conv.passo = 'escolher_produto';
   ctx.conv.opcoes = { ...(ctx.conv.opcoes ?? {}), tipo: 'produtos', lista, achados: achados.slice(0, 3), item };
-  ctx.saidas.push(L.tresLinhas([cabeca ?? '', L.listaNumerada(lista), 'Qual?']));
+  ctx.saidas.push(L.tresLinhas([cabeca ?? (lista.length > 1 ? 'Encontrei isto:' : ''), L.emPontos(lista), lista.length > 1 ? 'Qual queres?' : 'É este?']));
 }
 
 async function perguntarMais(ctx: Ctx, prefixo: string | null): Promise<void> {
@@ -485,7 +490,7 @@ async function perguntarMais(ctx: Ctx, prefixo: string | null): Promise<void> {
   }
   ctx.conv.passo = 'mais';
   ctx.conv.opcoes = null;
-  ctx.saidas.push(L.tresLinhas([prefixo ?? '', 'Mais alguma coisa? (ou "não" para fechar)']));
+  ctx.saidas.push(L.tresLinhas([prefixo ?? '', 'Mais alguma coisa, ou fechamos?']));
 }
 
 function juntar(ctx: Ctx, a: Achado, qtd: number): string {
@@ -549,7 +554,7 @@ async function respostaSoltaSemProduto(ctx: Ctx, texto: string): Promise<boolean
   }
   if (!L.eSim(texto) && !L.eNao(texto) && L.numeroDaResposta(texto) === null) return false;
   ctx.saidas.push(conv.passo === 'escolher_produto' && lista.length
-    ? `Qual? Responde com o número 🙂\n${L.listaNumerada(lista)}`
+    ? `Qual destes queres?\n${L.emPontos(lista)}`
     : 'Diz-me o nome do que queres, pode ser lista ou áudio 🎤');
   return true;
 }
@@ -581,7 +586,7 @@ async function sugerir(ctx: Ctx): Promise<boolean> {
     if (!a) continue;
     conv.passo = 'sugestao';
     conv.opcoes = { tipo: 'sugestao', produto: a };
-    ctx.saidas.push(`${p.is_on_sale ? 'Está em promoção' : 'Muito pedido'}: ${a.name} por ${L.eurosDeNumero(a.display_price)}. Juntamos?\n1 Sim · 2 Não`);
+    ctx.saidas.push(`${p.is_on_sale ? 'Está em promoção' : 'Muito pedido'}: ${a.name} por ${L.eurosDeNumero(a.display_price)}. Juntamos?`);
     return true;
   }
   return false;
@@ -592,7 +597,7 @@ async function resumo(ctx: Ctx): Promise<void> {
   const l = conv.loja_id ? await loja(admin, conv.loja_id) : null;
   if (!l || !conv.carrinho.length) {
     recomecar(conv);
-    ctx.saidas.push('O carrinho ficou vazio. O que precisas?\n' + L.listaNumerada(L.CATEGORIAS));
+    ctx.saidas.push('O carrinho ficou vazio. O que queres pedir?');
     conv.passo = 'categoria';
     conv.opcoes = { tipo: 'categorias', lista: L.CATEGORIAS };
     return;
@@ -604,7 +609,9 @@ async function resumo(ctx: Ctx): Promise<void> {
   }
   conv.cotacao = q;
   conv.passo = 'resumo';
-  conv.opcoes = null;
+  // Com conta: a morada guardada e o nome vão no resumo, e o "sim" confirma tudo de uma vez.
+  const dados = conv.user_id && conv.morada?.lat && L.nomeDePessoa(conv.cadastro?.nome) ? assinaturaDados(conv) : null;
+  conv.opcoes = dados ? { dados } : null;
   const itens = conv.carrinho.length <= 3
     ? conv.carrinho.map(L.linhaDoItem).join('; ')
     : `${conv.carrinho.reduce((s, i) => s + i.qtd, 0)} produtos · ${L.eurosDeNumero(L.subtotalCarrinho(conv.carrinho))}`;
@@ -615,7 +622,34 @@ async function resumo(ctx: Ctx): Promise<void> {
   if (Number(q.bag_fee) > 0) extras.push(`Sacos ${L.eurosDeNumero(q.bag_fee)}`);
   if (Number(q.deposit_cents) > 0) extras.push(`Depósito Volta ${L.euros(Number(q.deposit_cents))}`);
   extras.push(`Total ${L.eurosDeNumero(totalDaCotacao(q))}${q.service_type === 'storeShopping' ? ' (o final é o do talão)' : ''}`);
-  ctx.saidas.push(`O teu pedido (${l.name}): ${itens}\n${extras.join(' · ')}\nConfirmas? 1 Sim · 2 Mudar algo`);
+  ctx.saidas.push(`O teu pedido (${l.name}): ${itens}\n${extras.join(' · ')}\n${dados ? `Entregamos em ${conv.morada!.texto}, em nome de ${conv.cadastro.nome}. Está tudo certo` : 'Posso avançar'}, ou queres mudar alguma coisa?`);
+}
+
+// ── Morada e nome confirmados ────────────────────────────────────────────────
+const assinaturaDados = (c: Conversa): string => `${c.cadastro?.nome ?? ''}|${c.morada?.texto ?? ''}`;
+
+/**
+ * 20/12/2026 (Danilo no 931): pagou-se sem ninguém ter confirmado para onde ia nem em nome de quem. Nada chega ao
+ * pagamento sem isto: nome de pessoa (nunca "Teste" nem "Cliente"), morada com coordenadas, e os dois confirmados.
+ */
+function dadosConfirmados(ctx: Ctx): boolean {
+  const { conv } = ctx;
+  if (!L.nomeDePessoa(conv.cadastro?.nome)) {
+    conv.cadastro.nome = null;
+    conv.passo = 'cad_nome';
+    ctx.saidas.push('Em que nome fica a entrega?');
+    return false;
+  }
+  if (!conv.morada?.lat) {
+    conv.passo = 'cad_morada';
+    ctx.saidas.push('Para onde levamos? Diz-me a rua, o número e o código postal.');
+    return false;
+  }
+  if (conv.cadastro._dados_ok === assinaturaDados(conv)) return true;
+  conv.passo = 'confirmar_dados';
+  conv.opcoes = null;
+  ctx.saidas.push(`Entregamos em ${conv.morada.texto}, em nome de ${conv.cadastro.nome}. Está certo?`);
+  return false;
 }
 
 // ── Cadastro (só na 1.ª compra, uma pergunta de cada vez) ────────────────────
@@ -623,15 +657,16 @@ function perguntaCadastro(ctx: Ctx): void {
   const { conv } = ctx;
   const cad = conv.cadastro;
   if (cad.conta) {
-    // Cliente com conta nunca volta a responder ao cadastro: só falta a morada se não houver nenhuma.
+    // Cliente com conta nunca volta a responder ao cadastro: só o nome ou a morada, se não houver.
+    if (!L.nomeDePessoa(cad.nome)) { cad.nome = null; conv.passo = 'cad_nome'; ctx.saidas.push('Em que nome fica a entrega?'); return; }
     if (!conv.morada?.lat) { conv.passo = 'cad_morada'; ctx.saidas.push('A morada: rua, número e código postal?'); return; }
     conv.passo = 'cad_fim';
     return;
   }
   if (!cad.nome) { conv.passo = 'cad_nome'; ctx.saidas.push('O teu nome?'); return; }
   if (!conv.morada?.lat) { conv.passo = 'cad_morada'; ctx.saidas.push('A morada: rua, número e código postal?'); return; }
-  if (!cad.telefone_ok) { conv.passo = 'cad_contacto'; ctx.saidas.push('Este número é o teu contacto?\n1 Sim · 2 Outro'); return; }
-  if (cad.email === undefined) { conv.passo = 'cad_email'; ctx.saidas.push('Email para receberes a fatura? (opcional, escreve "não" para saltar)'); return; }
+  if (!cad.telefone_ok) { conv.passo = 'cad_contacto'; ctx.saidas.push('Uso este número como teu contacto, ou preferes outro?'); return; }
+  if (cad.email === undefined) { conv.passo = 'cad_email'; ctx.saidas.push('Queres receber o resumo do pedido por email? Se sim, escreve-o. Se não, diz "não".'); return; }
   conv.passo = 'cad_fim';
 }
 
@@ -699,22 +734,23 @@ async function prepararSemanal(ctx: Ctx): Promise<boolean> {
 }
 
 async function perguntarQuando(ctx: Ctx, prefixo: string | null = null): Promise<void> {
+  if (!dadosConfirmados(ctx)) return;
   const e = ctx.conv.loja_id ? await estadoDaLoja(ctx.admin, ctx.conv.loja_id) : null;
   const semanal = ctx.conv.loja_id ? await opcoesSemanal(ctx.admin, ctx.conv.loja_id) : null;
   if (semanal) {
     ctx.conv.passo = 'janela';
     ctx.conv.opcoes = { tipo: 'janelas', lista: semanal };
-    ctx.saidas.push(L.tresLinhas([prefixo ?? '', 'Quando entregamos?', L.listaNumerada(semanal)]));
+    ctx.saidas.push(L.tresLinhas([prefixo ?? '', `Quando queres receber? Pode ser ${L.janelasEmFrase(semanal)}.`]));
     return;
   }
   ctx.conv.passo = 'quando';
   if (e && !e.aberta) {
     ctx.conv.opcoes = { fechada: true, abre_as: e.abre_as ?? null };
-    ctx.saidas.push(`A ${e.nome} está fechada agora${e.abre_as ? ` e abre às ${String(e.abre_as).slice(0, 5)}` : ''}.\nMarcamos uma hora?\n1 Sim · 2 Não, fica para outra vez`);
+    ctx.saidas.push(`A ${e.nome} está fechada agora${e.abre_as ? ` e abre às ${String(e.abre_as).slice(0, 5)}` : ''}.\nQueres marcar uma hora?`);
     return;
   }
   ctx.conv.opcoes = null;
-  ctx.saidas.push('Entregar já ou marcar hora?\n1 Já · 2 Marcar');
+  ctx.saidas.push('Queres já, ou preferes marcar uma hora?');
 }
 
 async function opcoesPagamento(ctx: Ctx): Promise<L.Opcao[]> {
@@ -750,14 +786,17 @@ async function linhaDeSaldo(ctx: Ctx): Promise<string | null> {
   return partes.length ? `Tens ${partes.join(' e ')} na Bora (usam-se na app).` : null;
 }
 
+const formasDePagar = (ops: L.Opcao[]) => L.emFrase(ops.map((o) => /^MB/.test(o.rotulo) ? o.rotulo : o.rotulo[0].toLowerCase() + o.rotulo.slice(1)));
+
 async function perguntarPagamento(ctx: Ctx, prefixo: string | null = null): Promise<void> {
+  if (!dadosConfirmados(ctx)) return;
   const ops = await opcoesPagamento(ctx);
   ctx.conv.passo = 'pagamento';
   ctx.conv.opcoes = { tipo: 'pagamento', lista: ops };
   const saldo = await linhaDeSaldo(ctx);
   const total = ctx.conv.cotacao ? `Total ${L.eurosDeNumero(totalDaCotacao(ctx.conv.cotacao))}. ` : '';
   // Máximo 3 linhas: [saldo] · [prefixo + total + pergunta] · [opções].
-  ctx.saidas.push(L.tresLinhas([saldo ?? '', `${prefixo ? prefixo + ' ' : ''}${total}Como preferes pagar?`, L.listaNumerada(ops)]));
+  ctx.saidas.push(L.tresLinhas([saldo ?? '', `${prefixo ? prefixo + ' ' : ''}${total}Como preferes pagar: ${formasDePagar(ops)}?`]));
 }
 
 async function avisarEquipa(admin: Sb, teste: boolean, texto: string): Promise<void> {
@@ -786,7 +825,7 @@ async function fecharDinheiro(ctx: Ctx): Promise<void> {
       return;
     }
     if (/clos|fechad|schedule|agend/i.test(msg)) {
-      ctx.saidas.push('A loja não aceita pedidos para essa hora. Queres marcar outra?\n1 Sim · 2 Não');
+      ctx.saidas.push('A loja não aceita pedidos para essa hora. Queres marcar outra?');
       conv.passo = 'quando';
       conv.opcoes = { fechada: true };
       return;
@@ -857,16 +896,17 @@ async function fecharLink(ctx: Ctx, metodo: 'cartao' | 'mbway'): Promise<void> {
     conta_criada: conv.cadastro?.conta_criada === true, teste: ctx.teste,
   }).select('id').single();
   conv.pedido_id = v?.id ?? null;
+  const link = L.linkDePagar(String(f.url));
   const minutos = Number(await cfg(admin, 'pedido_telefone_link_minutos') ?? 120);
   recomecar(conv);
   conv.passo = 'a_pagar';
-  conv.opcoes = { link: f.url };
-  ctx.saidas.push(`Aqui está o link para pagares ${L.euros(Number(c.cobrar_cents))} (vale ${minutos >= 60 ? Math.round(minutos / 60) + ' h' : minutos + ' min'}):\n${f.url}\nAssim que entrar, aviso-te ✅`);
+  conv.opcoes = { link };
+  ctx.saidas.push(`Aqui está o link para pagares ${L.euros(Number(c.cobrar_cents))} (vale ${minutos >= 60 ? Math.round(minutos / 60) + ' h' : minutos + ' min'}). Assim que entrar, aviso-te ✅ \n${link}`);
 }
 
 // ── O guião ──────────────────────────────────────────────────────────────────
 const PASSOS_ATIVOS = ['categoria', 'loja', 'produtos', 'escolher_produto', 'quantidade', 'mais', 'sugestao', 'resumo',
-  'mudar', 'tirar', 'cad_nome', 'cad_morada', 'cad_cp', 'cad_contacto', 'cad_outro_tel', 'cad_email', 'cad_nif',
+  'mudar', 'tirar', 'confirmar_dados', 'cad_nome', 'cad_morada', 'cad_cp', 'cad_contacto', 'cad_outro_tel', 'cad_email', 'cad_nif',
   'quando', 'janela', 'marcar_hora', 'pagamento'];
 
 /** Volta a fazer a pergunta do passo em que a pessoa estava (depois do lembrete). */
@@ -874,8 +914,8 @@ async function repetirPergunta(ctx: Ctx): Promise<void> {
   const c = ctx.conv;
   if (c.passo.startsWith('cad_')) { c.passo = 'cad'; perguntaCadastro(ctx); return; }
   if (c.passo === 'resumo' || c.passo === 'sugestao' || c.passo === 'mais') return await resumo(ctx);
-  if (c.passo === 'pagamento') return perguntarPagamento(ctx);
-  if (c.passo === 'quando' || c.passo === 'janela' || c.passo === 'marcar_hora') return await perguntarQuando(ctx);
+  if (c.passo === 'pagamento' || c.passo === 'confirmar_dados' && c.quando) return perguntarPagamento(ctx);
+  if (c.passo === 'confirmar_dados' || c.passo === 'quando' || c.passo === 'janela' || c.passo === 'marcar_hora') return await perguntarQuando(ctx);
   if (c.loja_id) return escolherLoja(ctx, c.loja_id);
   return abertura(ctx, null);
 }
@@ -902,6 +942,47 @@ async function avaliar(ctx: Ctx): Promise<boolean> {
 const PASSOS_DE_ESCOLHA = ['categoria', 'loja', 'produtos', 'escolher_produto', 'quantidade', 'mais', 'sugestao'];
 
 const carrinhoEmTexto = (c: L.ItemCarrinho[]) => c.map((i) => `${i.qtd}x ${i.nome}, ${L.eurosDeNumero(i.preco * i.qtd)}`).join('; ');
+
+const MUDANCAS: L.Opcao[] = [
+  { n: 1, rotulo: 'Juntar produtos', valor: 'juntar' }, { n: 2, rotulo: 'Tirar um produto', valor: 'tirar' },
+  { n: 3, rotulo: 'Trocar a morada', valor: 'morada' }, { n: 4, rotulo: 'Cancelar tudo', valor: 'cancelar' },
+  { n: 5, rotulo: 'Trocar o nome', valor: 'nome' },
+];
+
+function perguntarMudanca(ctx: Ctx): void {
+  ctx.conv.passo = 'mudar';
+  ctx.conv.opcoes = { lista: MUDANCAS };
+  ctx.saidas.push('O que queres mudar? Posso juntar ou tirar produtos, trocar a morada ou o nome, ou cancelar.');
+}
+
+/** A mesma pergunta por outras palavras: nunca se diz a mesma frase duas vezes seguidas. */
+function outraForma(ctx: Ctx): string {
+  const c = ctx.conv;
+  const lista = (c.opcoes?.lista ?? []) as L.Opcao[];
+  switch (c.passo) {
+    case 'categoria': return 'Diz-me só o que queres comer ou comprar, e eu procuro. Por exemplo: "hambúrguer", "leite e pão" ou "30 ovos".';
+    case 'loja': return 'Diz-me o nome da loja, ou então o que te apetece e eu procuro.';
+    case 'produtos': return 'Diz-me o nome de um produto e eu procuro. Se preferires uma pessoa, escreve "falar com alguém".';
+    case 'escolher_produto': return `Diz-me o nome do que preferes${lista.length > 1 ? ', ou "o primeiro"' : ''}. Se não é nada disto, escreve outro produto.`;
+    case 'quantidade': return 'Quantas unidades ponho? Basta o número.';
+    case 'mais': return `Para já tens ${carrinhoEmTexto(c.carrinho)}. Junto mais alguma coisa ou fecho o pedido?`;
+    case 'sugestao': return 'Junto esse, ou seguimos sem ele?';
+    case 'resumo': return `Está assim: ${carrinhoEmTexto(c.carrinho)}${c.cotacao ? `, total ${L.eurosDeNumero(totalDaCotacao(c.cotacao))}` : ''}. Está certo?`;
+    case 'mudar': return 'Diz-me por exemplo "tira os ovos", "junta leite", "outra morada" ou "cancelar".';
+    case 'tirar': return 'Diz-me o nome do produto que queres tirar.';
+    case 'confirmar_dados': return `A entrega fica em ${c.morada?.texto ?? 'que morada'}, em nome de ${c.cadastro?.nome ?? 'quem'}? Se não, escreve já o certo.`;
+    case 'cad_nome': return 'Só me falta o teu nome, para a entrega.';
+    case 'cad_morada': case 'cad_cp': return 'Escreve a morada completa, por favor. Por exemplo: Rua do Comércio 10, 6300-123.';
+    case 'cad_contacto': case 'cad_outro_tel': return 'A que número ligamos se for preciso?';
+    case 'cad_email': return 'Se quiseres o resumo do pedido por email, escreve-o. Se não, diz "não".';
+    case 'cad_nif': return 'Escreve os 9 números do NIF, ou "não" para seguir sem ele.';
+    case 'quando': return 'É para agora ou para mais tarde?';
+    case 'janela': return 'Diz-me o dia e a altura. Por exemplo: "amanhã de manhã" ou "ao fim do dia".';
+    case 'marcar_hora': return 'A que horas queres receber? Por exemplo 19:30, ou amanhã 12h.';
+    case 'pagamento': return `Falta só o pagamento. Diz-me: ${formasDePagar(lista)}.`;
+    default: return 'Diz-me por outras palavras, por favor 🙂';
+  }
+}
 
 /** Muda a quantidade (ou tira, com 0) e volta à pergunta certa. */
 async function mudarQuantidade(ctx: Ctx, item: L.ItemCarrinho, qtd: number): Promise<void> {
@@ -971,11 +1052,10 @@ async function tratarIntencao(ctx: Ctx, i: Intencao): Promise<boolean | null> {
       if (aEscolher) {
         conv.passo = 'mais';
         conv.opcoes = null;
-        ctx.saidas.push(`Desculpa, a mensagem saiu-te repetida 🙏\nNo carrinho só tens ${carrinhoEmTexto(conv.carrinho)}.\nQueres juntar mais alguma coisa? (ou "não" para fechar)`);
+        ctx.saidas.push(`Desculpa, a mensagem saiu-te repetida 🙏\nNo carrinho só tens ${carrinhoEmTexto(conv.carrinho)}.\nQueres juntar mais alguma coisa, ou fechamos?`);
         return true;
       }
-      ctx.saidas.push(`Desculpa, a mensagem saiu-te repetida 🙏\nNo pedido só tens ${carrinhoEmTexto(conv.carrinho)}.`);
-      await repetirPergunta(ctx);
+      ctx.saidas.push(`Desculpa, a mensagem saiu-te repetida 🙏\n${conv.passo === 'resumo' ? '' : `No pedido só tens ${carrinhoEmTexto(conv.carrinho)}.\n`}${outraForma(ctx)}`);
       return true;
 
     case 'quantidade': {
@@ -991,7 +1071,7 @@ async function tratarIntencao(ctx: Ctx, i: Intencao): Promise<boolean | null> {
       const lista = conv.carrinho.map((x, k) => ({ n: k + 1, rotulo: `${x.qtd}x ${x.nome}`, valor: x.product_id })).slice(0, 6);
       conv.passo = 'tirar';
       conv.opcoes = { lista, qtd: i.quantidade };
-      ctx.saidas.push(`De qual queres mudar a quantidade? ${L.listaNumerada(lista)}`);
+      ctx.saidas.push(`De qual queres mudar a quantidade?\n${L.emPontos(lista)}`);
       return true;
     }
 
@@ -1002,7 +1082,7 @@ async function tratarIntencao(ctx: Ctx, i: Intencao): Promise<boolean | null> {
       const lista = conv.carrinho.map((x, k) => ({ n: k + 1, rotulo: `${x.qtd}x ${x.nome}`, valor: x.product_id })).slice(0, 6);
       conv.passo = 'tirar';
       conv.opcoes = { lista };
-      ctx.saidas.push(`Qual tiro? ${L.listaNumerada(lista)}`);
+      ctx.saidas.push(`Qual tiro?\n${L.emPontos(lista)}`);
       return true;
     }
 
@@ -1018,13 +1098,20 @@ async function tratarIntencao(ctx: Ctx, i: Intencao): Promise<boolean | null> {
 
     case 'conversa':
       if (L.eSaudacao(texto)) return conv.passo === 'categoria' ? null : (await repetirPergunta(ctx), true);
-      ctx.saidas.push(conv.carrinho.length
-        ? 'Com calma 🙂 Diz-me mais um produto, ou escreve "fechar" para acabarmos o pedido.'
-        : 'Com calma 🙂 Quando souberes o que queres, é só dizer.');
+      {
+        // 20/12 20:38 (Claude.ai): "hmm" duas vezes dava "Com calma 🙂" duas vezes. Roda as frases.
+        const frases = conv.carrinho.length ? L.FRASES_CALMA_COM_CARRINHO : L.FRASES_CALMA_SEM_CARRINHO;
+        const n = (Number(conv.cadastro._calma ?? -1) + 1) % frases.length;
+        conv.cadastro._calma = n;
+        ctx.saidas.push(frases[n]);
+      }
       return true;
 
-    case 'pergunta':
     case 'queixa':
+      ctx.motivo = 'queixa';
+      return false;
+
+    case 'pergunta':
     case 'pessoa':
       return false;                                    // o cérebro de sempre responde e o carrinho fica guardado
   }
@@ -1040,6 +1127,7 @@ async function guiao(ctx: Ctx, papel: string | null): Promise<boolean> {
 
   if (!PASSOS_ATIVOS.includes(conv.passo) && await avaliar(ctx)) return true;
 
+  if (L.eQueixa(texto)) { ctx.motivo = 'queixa'; return false; }   // reclamação: uma pessoa da equipa
   if (L.eAssuntoDeEquipa(texto)) return false;   // problema com um pedido / falar com pessoa: o cérebro de sempre
 
   if (PASSOS_ATIVOS.includes(conv.passo) && L.eSair(texto)) {
@@ -1061,11 +1149,23 @@ async function guiao(ctx: Ctx, papel: string | null): Promise<boolean> {
     if (c?.user_id) {
       if (!ctx.teste && c.papel && PAPEIS_SEM_VENDA.includes(String(c.papel))) return false;
       conv.user_id = String(c.user_id);
-      conv.cadastro = { ...conv.cadastro, nome: conv.cadastro.nome ?? c.nome ?? null, conta: true };
+      conv.cadastro = { ...conv.cadastro, nome: L.nomeDePessoa(conv.cadastro.nome) ?? L.nomeDePessoa(c.nome), conta: true };
       if (!conv.morada) conv.morada = await moradaGuardada(admin, conv.user_id);
     }
   }
   if (!ctx.teste && papel && PAPEIS_SEM_VENDA.includes(papel) && !conv.user_id) return false;
+
+  // 20/12 20:38: "quero mudar a morada" com o carrinho vazio dava "Com calma". A morada trata-se aqui.
+  if (L.querMudarMorada(texto) && !conv.passo.startsWith('cad_') && conv.passo !== 'confirmar_dados') {
+    if (conv.carrinho.length) { conv.morada = null; conv.passo = 'cad_morada'; ctx.saidas.push('Qual é a morada nova? Rua, número e código postal.'); return true; }
+    const { data: emCurso } = await admin.from('vendas_whatsapp_pedidos').select('id')
+      .eq('numero', ctx.numero).in('estado', ['criado', 'a_pagar', 'pago']).gt('criado_em', new Date(Date.now() - 6 * 3600_000).toISOString()).limit(1);
+    if ((emCurso ?? []).length) { ctx.motivo = 'queixa'; return false; }   // é sobre um pedido a caminho: vai a uma pessoa
+    conv.passo = 'cad_morada';
+    conv.opcoes = { so_morada: true };
+    ctx.saidas.push('Claro 🙂 Diz-me a morada nova (rua, número e código postal) e fica guardada para os próximos pedidos.');
+    return true;
+  }
 
   // 20/12/2026: texto livre passa primeiro pela intenção, em todos os passos. Só 'produto' chega à pesquisa.
   const comprarSolto = ['inicio', 'fim'].includes(conv.passo) && L.eVontadeDeComprar(texto) && !L.soPedeCategoria(texto);
@@ -1085,8 +1185,14 @@ async function guiao(ctx: Ctx, papel: string | null): Promise<boolean> {
     case 'inicio':
     case 'fim':
     case 'a_pagar': {
-      if (conv.passo === 'a_pagar' && conv.opcoes?.link && !L.eVontadeDeComprar(texto) && !L.eSaudacao(texto)) {
-        ctx.saidas.push(`Assim que o pagamento entrar, aviso-te ✅\nO link é este: ${conv.opcoes.link}`);
+      if (conv.passo === 'a_pagar' && L.eSair(texto)) {
+        recomecar(conv);
+        ctx.saidas.push('Sem problema. Não pagues o link, que ele deixa de valer sozinho. Quando quiseres, é só escrever 🙂');
+        return true;
+      }
+      // Só fala do link a quem fala do pagamento: qualquer outra pergunta tem a sua própria resposta.
+      if (conv.passo === 'a_pagar' && conv.opcoes?.link && /\b(link|pag\w*|mb ?way|multibanco|cart[aã]o|abre|abrir)\b/i.test(texto)) {
+        ctx.saidas.push(`Podes pagar por aqui: ${conv.opcoes.link}\nAssim que o pagamento entrar, aviso-te ✅`);
         return true;
       }
       if (L.eSaudacao(texto)) { await abertura(ctx, conv.cadastro?.conta ? conv.cadastro.nome : null); return true; }
@@ -1108,7 +1214,8 @@ async function guiao(ctx: Ctx, papel: string | null): Promise<boolean> {
       // "quero 60 ovos" com o menu à frente: são produtos, não a categoria (vai direto ao produto).
       const soCategoria = !L.eVontadeDeComprar(texto) || L.soPedeCategoria(texto);
       const valor = op?.valor ?? (soCategoria ? L.categoriaPorPalavras(texto) : null);
-      if (valor === 'repetir' && conv.opcoes?.ultimo) {
+      if (!op && conv.opcoes?.ultimo && (L.eNao(texto) || /\boutra\b/i.test(texto))) { ctx.saidas.push('Claro. O que te apetece?'); return true; }
+      if ((valor === 'repetir' || !op && L.eSim(texto)) && conv.opcoes?.ultimo) {
         const ult = conv.opcoes.ultimo;
         conv.loja_id = ult.loja_id;
         conv.carrinho = [];
@@ -1124,7 +1231,7 @@ async function guiao(ctx: Ctx, papel: string | null): Promise<boolean> {
       }
       if (valor) { await mostrarLojas(ctx, valor); return true; }
       if (L.eVontadeDeComprar(texto) || texto.length > 3 && L.numeroDaResposta(texto) === null) { await tratarLista(ctx, texto); return true; }
-      ctx.saidas.push('Responde só com o número 🙂\n' + L.listaNumerada(lista));
+      ctx.saidas.push(outraForma(ctx));
       return true;
     }
 
@@ -1137,7 +1244,7 @@ async function guiao(ctx: Ctx, papel: string | null): Promise<boolean> {
         L.semAcentos(String(l.nome).toLowerCase()).includes(L.semAcentos(texto.toLowerCase())) && texto.length >= 3);
       if (outra) { await escolherLoja(ctx, outra.loja_id); return true; }
       if (L.numeroDaResposta(texto) === null && texto.length > 3) { await tratarLista(ctx, texto); return true; }
-      ctx.saidas.push(`Qual? ${L.listaNumerada(lista)}`);
+      ctx.saidas.push(`De qual queres? Temos ${L.emFrase(lista.filter((o) => o.valor !== '__mais').map((o) => o.rotulo), 'e')}.`);
       return true;
     }
 
@@ -1174,7 +1281,7 @@ async function guiao(ctx: Ctx, papel: string | null): Promise<boolean> {
     }
 
     case 'quantidade': {
-      const n = L.numeroDaResposta(texto) ?? L.quantidadeETexto(texto).qtd;
+      const n = L.numeroDaResposta(texto.replace(/^\s*(s[oó]|apenas|quero|queria|mete|p[oõ]e)\s+/i, '')) ?? L.quantidadeETexto(texto).qtd;
       const a = conv.opcoes?.produto as Achado | undefined;
       if (!a) { conv.passo = 'produtos'; ctx.saidas.push('Diz o que queres, pode ser lista ou áudio 🎤'); return true; }
       if (!n || n < 1 || n > 20) { ctx.saidas.push('Quantos? (um número de 1 a 20)'); return true; }
@@ -1204,6 +1311,7 @@ async function guiao(ctx: Ctx, papel: string | null): Promise<boolean> {
     case 'resumo': {
       const op = L.numeroDaResposta(texto);
       if (op === 1 || L.eSim(texto)) {
+        if (conv.opcoes?.dados) conv.cadastro._dados_ok = conv.opcoes.dados;
         if (!conv.user_id || !conv.morada?.lat) {
           perguntaCadastro(ctx);
           const passoAgora = conv.passo as string;   // perguntaCadastro mudou-o
@@ -1220,12 +1328,12 @@ async function guiao(ctx: Ctx, papel: string | null): Promise<boolean> {
       }
       if (op === 2 || /mudar|alterar|trocar/i.test(texto)) {
         conv.passo = 'mudar';
-        ctx.saidas.push('O que queres mudar?\n1 Juntar produtos · 2 Tirar um produto · 3 Morada · 4 Cancelar tudo');
+        perguntarMudanca(ctx);
         return true;
       }
       if (L.eNao(texto)) {
         conv.passo = 'mudar';
-        ctx.saidas.push('O que queres mudar?\n1 Juntar produtos · 2 Tirar um produto · 3 Morada · 4 Cancelar tudo');
+        perguntarMudanca(ctx);
         return true;
       }
       if (L.numeroDaResposta(texto) !== null) { await resumo(ctx); return true; }
@@ -1234,18 +1342,19 @@ async function guiao(ctx: Ctx, papel: string | null): Promise<boolean> {
     }
 
     case 'mudar': {
-      const op = L.numeroDaResposta(texto);
+      const op = L.escolherOpcao(texto, MUDANCAS)?.n ?? (/morada|endere[cç]o|\brua\b/i.test(texto) ? 3 : /\bjuntar|acrescentar|p[oô]r mais/i.test(texto) ? 1 : /\btirar|remover/i.test(texto) ? 2 : /\bnome\b/i.test(texto) ? 5 : null);
       if (op === 1) { conv.passo = 'produtos'; ctx.saidas.push('Diz o que queres juntar 🙂'); return true; }
       if (op === 2) {
         const lista = conv.carrinho.map((i, k) => ({ n: k + 1, rotulo: `${i.qtd}x ${i.nome}`, valor: i.product_id })).slice(0, 6);
         conv.passo = 'tirar';
         conv.opcoes = { lista };
-        ctx.saidas.push(`Qual tiro? ${L.listaNumerada(lista)}`);
+        ctx.saidas.push(`Qual tiro?\n${L.emPontos(lista)}`);
         return true;
       }
       if (op === 3) { conv.morada = null; conv.passo = 'cad_morada'; ctx.saidas.push('A morada: rua, número e código postal?'); return true; }
+      if (op === 5) { conv.cadastro.nome = null; conv.passo = 'cad_nome'; ctx.saidas.push('Em que nome fica a entrega?'); return true; }
       if (op === 4) { recomecar(conv); ctx.saidas.push('Combinado, larguei o carrinho. Quando quiseres, é só escrever 🙂'); return true; }
-      ctx.saidas.push('Responde com o número: 1 Juntar · 2 Tirar · 3 Morada · 4 Cancelar');
+      ctx.saidas.push(outraForma(ctx));
       return true;
     }
 
@@ -1259,28 +1368,56 @@ async function guiao(ctx: Ctx, papel: string | null): Promise<boolean> {
     }
 
     case 'cad_nome': {
-      const n = L.nomeValido(texto);
+      const n = L.nomeDePessoa(L.nomeValido(texto));
       if (!n) { ctx.saidas.push('Só o teu nome, por favor 🙂'); return true; }
       conv.cadastro.nome = n;
       perguntaCadastro(ctx);
+      break;
+    }
+
+    case 'confirmar_dados': {
+      if (L.eSim(texto)) {
+        conv.cadastro._dados_ok = assinaturaDados(conv);
+        if (conv.quando) await perguntarPagamento(ctx);
+        else await perguntarQuando(ctx);
+        return true;
+      }
+      const c = L.correcaoDosDados(texto);
+      if (c.campo === 'nome') {
+        if (c.valor && L.nomeDePessoa(c.valor)) { conv.cadastro.nome = c.valor; conv.passo = 'cad_fim'; break; }
+        conv.passo = 'cad_nome';
+        ctx.saidas.push('Em que nome fica a entrega?');
+        return true;
+      }
+      if (c.campo === 'morada') {
+        conv.passo = 'cad_morada';
+        conv.cadastro.morada_texto = null;
+        if (!c.valor) { ctx.saidas.push('Qual é a morada certa? Rua, número e código postal.'); return true; }
+        ctx.texto = c.valor;
+        return await guiao(ctx, papel);
+      }
+      ctx.saidas.push(L.eNao(texto) ? 'O que está errado, a morada ou o nome? Escreve já o certo.' : outraForma(ctx));
       return true;
     }
 
     case 'cad_morada':
     case 'cad_cp': {
       if (!(await tratarMorada(ctx))) return true;
+      const soMorada = !conv.carrinho.length;
       if (conv.user_id && conv.cadastro?.conta) {
         // Cliente com conta a mudar a morada: guarda e volta ao resumo com a entrega certa.
         await admin.from('client_addresses').insert({
           user_id: conv.user_id, label: 'WhatsApp', address: conv.morada!.texto, street: conv.morada!.rua ?? conv.morada!.texto,
           city: conv.morada!.cidade ?? 'Guarda', postal_code: conv.morada!.codigo_postal, lat: conv.morada!.lat, lng: conv.morada!.lng,
-          is_default: false,
+          is_default: soMorada,
         });
+        if (soMorada) { recomecar(conv); ctx.saidas.push(`Guardei a morada nova: ${conv.morada!.texto} ✅ Queres pedir alguma coisa?`); return true; }
         await resumo(ctx);
         return true;
       }
+      if (soMorada) { recomecar(conv); ctx.saidas.push(`Guardei a morada: ${conv.morada!.texto} ✅ O que queres pedir?`); return true; }
       perguntaCadastro(ctx);
-      return true;
+      break;
     }
 
     case 'cad_contacto': {
@@ -1289,7 +1426,7 @@ async function guiao(ctx: Ctx, papel: string | null): Promise<boolean> {
       else {
         const t = L.telefoneE164(texto);
         if (t) { conv.cadastro.telefone = t; conv.cadastro.telefone_ok = true; perguntaCadastro(ctx); }
-        else { ctx.saidas.push('Este número é o teu contacto?\n1 Sim · 2 Outro'); return true; }
+        else { ctx.saidas.push('Uso este número como teu contacto, ou preferes outro?'); return true; }
       }
       break;
     }
@@ -1333,10 +1470,10 @@ async function guiao(ctx: Ctx, papel: string | null): Promise<boolean> {
         if (op === 2 || L.eNao(texto)) { recomecar(conv); ctx.saidas.push('Combinado, fica para outra vez 🙂'); return true; }
         const h = L.horaPedida(texto, new Date());
         if (h) { conv.passo = 'marcar_hora'; return guiao(ctx, papel); }
-        ctx.saidas.push('Marcamos uma hora?\n1 Sim · 2 Não');
+        ctx.saidas.push('Queres que marque para outra hora? Diz-me qual (ex.: 19:30 ou amanhã 12h).');
         return true;
       }
-      if (op === 1 || /^j[aá]\b|agora/i.test(texto)) { conv.quando = 'ja'; conv.agendar_para = null; await perguntarPagamento(ctx); return true; }
+      if (op === 1 || /\b(ja|agora|mais rapido|hoje mesmo)\b/.test(L.semAcentos(texto.toLowerCase()))) { conv.quando = 'ja'; conv.agendar_para = null; await perguntarPagamento(ctx); return true; }
       if (op === 2 || /marcar|mais tarde|logo|amanh/i.test(texto)) {
         const h = L.horaPedida(texto, new Date());
         if (h) { conv.passo = 'marcar_hora'; return guiao(ctx, papel); }
@@ -1344,17 +1481,23 @@ async function guiao(ctx: Ctx, papel: string | null): Promise<boolean> {
         ctx.saidas.push('Para que hora? (ex.: 19:30 ou amanhã 12h)');
         return true;
       }
-      ctx.saidas.push('Entregar já ou marcar hora?\n1 Já · 2 Marcar');
+      ctx.saidas.push('Queres já, ou preferes marcar uma hora?');
       return true;
     }
 
     case 'janela': {
       const lista: L.Opcao[] = conv.opcoes?.lista ?? [];
-      const certas = L.janelasPorPalavras(texto, lista, new Date());
-      // "terça" serve para 3 janelas: mostra só essas (com os mesmos números). "segunda" aqui é o dia, nunca a opção 2.
-      if (certas.length > 1) { ctx.saidas.push(`A que horas te dá jeito?\n${L.listaNumerada(certas)}`); return true; }
+      // "terça" e a seguir "de manhã": a segunda resposta junta-se à primeira; se não bater, vale a lista toda.
+      const antes = L.janelasPorPalavras(texto, (conv.opcoes?.certas ?? []) as L.Opcao[], new Date());
+      const certas = antes.length ? antes : L.janelasPorPalavras(texto, lista, new Date());
+      // "terça" serve para 3 janelas: diz só essas. "segunda" aqui é o dia, nunca a opção 2.
+      if (certas.length > 1) {
+        conv.opcoes = { ...conv.opcoes, certas };
+        ctx.saidas.push(`Pode ser ${L.janelasEmFrase(certas)}. Qual te dá mais jeito?`);
+        return true;
+      }
       const op = certas[0] ?? L.escolherOpcao(/\b(segunda|ter[cç]a|quarta|quinta|sexta)\b/i.test(texto) ? '' : texto, lista);
-      if (!op) { ctx.saidas.push(`Quando entregamos? ${L.listaNumerada(lista)}`); return true; }
+      if (!op) { ctx.saidas.push(outraForma(ctx)); return true; }
       const q = JSON.parse(op.valor);
       conv.quando = op.valor;
       conv.agendar_para = null;
@@ -1387,10 +1530,10 @@ async function guiao(ctx: Ctx, papel: string | null): Promise<boolean> {
       if (!op && /mb ?way/i.test(texto)) op = lista.find((o) => o.valor === 'mbway') ?? null;
       if (!op && /cart[aã]o/i.test(texto)) op = lista.find((o) => o.valor === 'cartao' || o.valor === 'app') ?? null;
       if (!op && /dinheiro|cash|na entrega/i.test(texto)) op = lista.find((o) => o.valor === 'dinheiro') ?? null;
-      if (!op) { ctx.saidas.push(`Como preferes pagar? ${L.listaNumerada(lista)}`); return true; }
+      if (!op) { ctx.saidas.push(`Como preferes pagar: ${formasDePagar(lista)}?`); return true; }
       if (op.valor === 'dinheiro') { await fecharDinheiro(ctx); return true; }
       if (op.valor === 'app') {
-        ctx.saidas.push(`Com cartão ou MB Way pedes na app Bora 👉 ${LINK_APP} (entras com este número).\nOu escolhe 1 para pagar em dinheiro na entrega.`);
+        ctx.saidas.push(`Com cartão ou MB Way pedes na app Bora 👉 ${LINK_APP} (entras com este número).${lista.some((o) => o.valor === 'dinheiro') ? '\nOu pagas em dinheiro na entrega, é só dizeres "dinheiro".' : ''}`);
         return true;
       }
       await fecharLink(ctx, op.valor as 'cartao' | 'mbway');
@@ -1416,7 +1559,8 @@ async function guiao(ctx: Ctx, papel: string | null): Promise<boolean> {
     // A morada pode ter mudado a entrega: volta a cotar antes de perguntar o pagamento.
     const l = await loja(admin, conv.loja_id!);
     if (l) conv.cotacao = await cotar(ctx, l) ?? conv.cotacao;
-    await perguntarQuando(ctx);
+    if (conv.quando) await perguntarPagamento(ctx);
+    else await perguntarQuando(ctx);
   }
   return true;
 }
@@ -1445,11 +1589,20 @@ async function acaoMensagem(admin: Sb, b: Obj): Promise<Response> {
     await avisarEquipa(admin, teste, `Venda pelo WhatsApp deu erro (${numero}): ${String(e).slice(0, 300)}`);
     return json({ ok: false, tratou: false, erro: 'erro_interno' });
   }
+  let textos = ctx.saidas;
   if (tratou) {
+    // Nunca a mesma frase duas vezes seguidas, também aqui (não só no envio): diz de outra forma; à terceira, outra ajuda.
+    const dito = conv.cadastro._dito as { t?: string[]; em?: number } | undefined;
+    const antes = dito && Date.now() - Number(dito.em ?? 0) < 3600_000 ? dito.t ?? [] : [];
+    textos = L.tirarRepetidas(ctx.saidas, antes);
+    if (!textos.length) textos = L.tirarRepetidas([outraForma(ctx)], antes);
+    if (!textos.length) textos = L.tirarRepetidas(['Acho que não nos estamos a entender 🙂 Queres que passe a uma pessoa da equipa? Escreve "falar com alguém".'], antes);
+    if (!textos.length) tratou = false;                // o cérebro de sempre desempata
+    else conv.cadastro = { ...conv.cadastro, _dito: { t: textos.map(L.paraComparar), em: Date.now() } };
     conv.lembrete_em = null;
     await guardarConversa(admin, conv);
   }
-  return json({ ok: true, tratou, textos: ctx.saidas, passo: conv.passo, teste });
+  return json({ ok: true, tratou, textos, passo: conv.passo, teste, motivo: ctx.motivo });
 }
 
 Deno.serve(async (req: Request) => {

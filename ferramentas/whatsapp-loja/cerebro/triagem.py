@@ -9,7 +9,10 @@ Cinco casos:
   cliente / estafeta / parceiro -> devolve None: segue o caminho de sempre (vendas, apoio-estafeta, voz-cerebro);
   prestador (limpeza, lavagem, servicos, Casa) -> pessoa da equipa: uma frase a quem escreveu + Telegram. Se a mensagem
       for claramente uma compra, segue a venda como qualquer cliente;
-  pessoal (contacto do dono) -> "vou passar a mensagem" uma vez + Telegram com o texto, e mais nada;
+  pessoal (marcado pessoal no painel, ou pede para falar com o Danilo por assunto dele) -> "vou passar a mensagem"
+      uma vez + Telegram com o texto. Uma compra ou uma queixa sai sempre do silencio. (20/12 20:38, Claude.ai: um
+      numero desconhecido guardado com nome ficou "pessoal" e calou "quero ovos" e "faltou uma coisa no meu pedido".
+      Guardado com nome NAO e pessoal: o telemovel e o da Bora e guarda clientes);
   desconhecido, primeiro contacto, sem dizer ao que vem -> uma pergunta curta com os quatro caminhos.
 """
 import re
@@ -103,11 +106,23 @@ def procurar_prestador(numero):
 
 
 def e_pessoal(quem, ficha):
-    """'sim' = marcado pessoal no painel; 'talvez' = so guardado no telemovel com nome e sem conta Bora; '' = nao."""
-    if (quem or {}).get("papel") != "amigo":
+    """'sim' so quando esta marcado pessoal no painel (lista de contactos pessoais). Guardado com nome nao chega."""
+    if (quem or {}).get("papel") not in ("amigo", "desconhecido", None):
         return ""
     f = ficha or {}
-    return "sim" if (f.get("papel") == "pessoal" or f.get("tipo_conversa") == "pessoal-danilo") else "talvez"
+    return "sim" if (f.get("papel") == "pessoal" or f.get("tipo_conversa") == "pessoal-danilo") else ""
+
+
+RE_DONO = re.compile(r"\b(falar|conversar|mensagem|recado) (com|para|ao) (o )?danilo\b|\b(e|es|sou) (o|a) (amig[oa]|irm[aã]o?|prim[oa]|mae|pai|tio|tia) do danilo\b|\bdanilo,? (sou|e) eu\b")
+RE_QUEIXA = re.compile(r"reclam|reembols|devolvam|cobraram|enganaram|pessim|horrivel|vergonha|inadmiss|"
+                       r"\b(veio|vieram|chegou|chegaram|entregaram|mandaram|trouxeram|pedido)\b.*\b(errad|trocad|fri[oa]|abert|estragad|partid|incomplet)|"
+                       r"\b(falt(ou|aram|a)|nao (chegou|veio|vieram)|nunca chegou)\b")
+
+
+def sai_do_silencio(msg):
+    """Compra ou queixa: nunca fica calada, nem num contacto pessoal."""
+    t = _limpo(msg)
+    return quer_comprar(msg) or bool(RE_QUEIXA.search(t)) or bool(re.search(r"\b(quero|queria|preciso) (de )?(\w+ )?(ovos|comida|pizza|mercado|farmacia|entrega)\b", t))
 
 
 def decidir(numero, msg, ficha, quem, prestador, nome_guardado=None, agora=None):
@@ -140,8 +155,8 @@ def decidir(numero, msg, ficha, quem, prestador, nome_guardado=None, agora=None)
                                 prestador.get("nome") or numero, " e ".join(prestador.get("areas") or [prestador.get("area") or "?"]),
                                 numero, prestador.get("estado") or "?", _para_telegram(msg))}
 
-    pessoal = e_pessoal(quem, ficha)
-    if pessoal and not (pessoal == "talvez" and quer_comprar(msg)):
+    pessoal = e_pessoal(quem, ficha) or ("dono" if RE_DONO.search(_limpo(msg)) else "")
+    if pessoal and not sai_do_silencio(msg):
         ja = bool(tri.get("pessoal_em"))
         if not ja:
             guardar(pessoal_em=agora)
@@ -149,7 +164,7 @@ def decidir(numero, msg, ficha, quem, prestador, nome_guardado=None, agora=None)
                 "telegram": "WhatsApp da Bora — mensagem pessoal para ti, de %s (%s): \"%s\"" % (
                     nome_guardado or ficha.get("nome") or "um contacto teu", numero, _para_telegram(msg))}
 
-    if papel != "desconhecido" or prestador:
+    if papel not in ("desconhecido", "amigo") or prestador:
         return None
 
     perguntado = float(tri.get("perguntado_em") or 0)

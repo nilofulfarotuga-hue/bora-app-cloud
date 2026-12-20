@@ -23,3 +23,13 @@ assert.equal(ja([s1, e1], T, true)?.id, 'a', 'num reenvio, estar na conversa che
 assert.equal(ja([e1], T, true), null);
 assert.equal(ja([], T, false), null);
 console.log('jaNaConversa: 5 ok');
+
+// v12c: as mudancas de linha tem de entrar na caixa (o link de pagamento saiu colado a palavra seguinte)
+const lc = ['const soLetras =', 'const linhasComTexto =', 'const temLinhas ='].map((i) => src.split(/\r?\n/).find((l) => l.trim().startsWith(i)));
+const temLinhas = new Function(lc.join('\n') + '\nreturn temLinhas;')();
+const P = 'Aqui está o link (vale 2 h). Assim que entrar, aviso-te ✅ \nhttps://app.boraguarda.com/pagar?c=ab12';
+assert(temLinhas('Aqui está o link (vale 2 h). Assim que entrar, aviso-te \nhttps://app.boraguarda.com/pagar?c=ab12', P));
+assert(!temLinhas('Aqui está o link (vale 2 h). Assim que entrar, aviso-te https://app.boraguarda.com/pagar?c=ab12', P), 'linha perdida');
+assert(temLinhas('Olá\n\nTudo bem?', 'Olá\nTudo bem?'), 'linhas vazias nao contam');
+assert(temLinhas('Só uma linha', 'Só uma linha ✅'));
+console.log('temLinhas: 4 ok');

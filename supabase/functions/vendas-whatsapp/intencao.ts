@@ -44,6 +44,7 @@ const PERGUNTA_DO_PASSO: Record<string, string> = {
   resumo: 'se confirma o resumo do pedido',
   mudar: 'o que quer mudar no pedido',
   tirar: 'que produto do carrinho quer tirar',
+  confirmar_dados: 'se a morada e o nome da entrega estão certos (pode corrigir)',
   cad_nome: 'o nome da pessoa',
   cad_morada: 'a morada de entrega',
   cad_cp: 'o código postal',
@@ -86,6 +87,7 @@ export function respondeSozinha(passo: string, texto: string, opcoes: L.Opcao[],
   switch (passo) {
     case 'categoria': return L.soPedeCategoria(texto);
     case 'quantidade': return /^\s*\d{1,2}\s*(un\w*|caixas?|embalagens?)?\s*$/i.test(texto);
+    case 'confirmar_dados': return L.eSim(texto) || L.eNao(texto) || L.correcaoDosDados(texto).campo !== null;
     case 'cad_morada': case 'cad_cp': return L.codigoPostal(texto) !== null;
     case 'cad_contacto': case 'cad_outro_tel': return L.telefoneE164(texto) !== null;
     case 'cad_email': return L.emailValido(texto) !== null;

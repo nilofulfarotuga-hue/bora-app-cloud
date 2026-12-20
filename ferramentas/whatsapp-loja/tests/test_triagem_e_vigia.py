@@ -81,6 +81,21 @@ class A2_Triagem(unittest.TestCase):
     def test_contacto_guardado_que_quer_comprar_segue_para_a_venda(self):
         self.assertIsNone(self.decidir("quero encomendar 60 ovos", quem="amigo", nome_guardado="Maria Cliente"))
 
+    def test_desconhecido_guardado_com_nome_nunca_e_pessoal(self):
+        # 20/12 20:38: 351900000662 guardado como 'Cliente Ensaio' disse 'Olá' e ficou pessoal; tudo o resto calado
+        t = self.decidir("Olá", quem="amigo", nome_guardado="Cliente Ensaio")
+        self.assertEqual(t["tipo"], "pergunta")
+        self.assertIn("pedido", t["textos"][0])
+
+    def test_compra_ou_queixa_sai_do_silencio_mesmo_pessoal(self):
+        f = {"extra": {}, "papel": "pessoal"}
+        for m in ("quero ovos", "faltou uma coisa no meu pedido", "quero encomendar uma pizza"):
+            self.assertIsNone(self.decidir(m, quem="amigo", ficha=f, nome_guardado="Ana"), m)
+
+    def test_quem_pede_o_danilo_e_pessoal(self):
+        t = self.decidir("Boa noite, queria falar com o Danilo")
+        self.assertEqual(t["tipo"], "pessoal")
+
     def test_procura_compara_os_nove_digitos(self):
         pedidos = []
 
@@ -294,6 +309,25 @@ class A1_NuncaRepetir(BaseVigia):
     def test_reenvio_passa_porque_a_extensao_confere_no_ecra(self):
         S._sem_repetir(CLIENTE, "Olá", "responder")
         self.assertEqual(S._sem_repetir(CLIENTE, "Olá", "reenvio:sem bolha"), "Olá")
+
+
+class A3_QueixaEHistorico(unittest.TestCase):
+    def test_queixa_vai_para_a_equipa(self):
+        from cerebro import vendas
+        for t in ("o meu pedido de ontem veio errado", "faltou a bebida", "cobraram-me duas vezes", "isto é uma vergonha", "quero o reembolso"):
+            self.assertTrue(vendas.queixa("351900000001", t), t)
+        for t in ("vocês têm estacionamento?", "é tudo", "Duplicou", "a entrega é até que horas?", "quero café frio", "a loja está aberta?"):
+            self.assertFalse(vendas.queixa("351900000001", t), t)
+
+    def test_ensaios_fora_da_conversa_real_e_contam_no_ensaio(self):
+        from unittest import mock
+        from cerebro import voz_cerebro as v
+        linhas = [{"direcao": "saida", "texto": "Até às 20h", "enviada": False, "porta": "prova"},
+                  {"direcao": "entrada", "texto": "até que horas?", "porta": "prova"},
+                  {"direcao": "entrada", "texto": "Olá", "porta": "pc-extensao"}]
+        with mock.patch.object(v.supa, "select", return_value=linhas):
+            self.assertEqual(v.historico("351900000001"), [["user", "Olá"]])
+            self.assertEqual(v.historico("351900000001", prova=True), [["user", "Olá\naté que horas?"], ["assistant", "Até às 20h"]])
 
 
 class A3_VendeAqui(unittest.TestCase):

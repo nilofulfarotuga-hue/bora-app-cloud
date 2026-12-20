@@ -821,8 +821,9 @@ def _triar(numero, msg, f, evento, prova, registar):
         quem = supa.rpc("wa_quem_fala", {"p_tel": numero}) or {}
         prestador = triagem.procurar_prestador(numero)
         nome = evento.get("nome_guardado")
-        if nome and quem.get("papel") == "desconhecido" and not any(c.isdigit() for c in nome):
-            quem = {"papel": "amigo", "nome": nome.split()[0]}       # guardado no telemovel com nome e sem conta Bora
+        # 20/12 20:38: guardado com nome ja nao e "amigo" (o telemovel e o da Bora e guarda clientes). So o painel marca pessoal.
+        if nome and quem.get("papel") == "desconhecido" and triagem.e_pessoal(quem, f) == "sim":
+            quem = {"papel": "amigo", "nome": nome.split()[0]}
         t = triagem.decidir(numero, msg, f, quem, prestador, nome)
     except Exception as e:  # noqa: BLE001
         registar({"evento": "triagem-erro", "numero": numero, "erro": "%s: %s" % (type(e).__name__, str(e)[:200])})
@@ -984,6 +985,26 @@ def atender(evento, registar=None, modo_prova=False, emitir=None):
             f["ultima_resposta_bot_em"] = fichas.agora()
             fichas.guardar(f)
             dec.update(rv)
+            return dec
+        if vendas.queixa(numero, msg):
+            # 20/12 (Claude.ai): uma queixa leva desculpa e vai para uma pessoa, com aviso no Telegram
+            extra_q = f.get("extra") if isinstance(f.get("extra"), dict) else {}
+            ja = time.time() - float(extra_q.get("queixa_em") or 0) < 3600
+            extra_q["queixa_em"] = time.time()
+            f["extra"] = extra_q
+            aviso = "WhatsApp da Bora — QUEIXA de %s (%s): \"%s\". Já pedi desculpa e disse que uma pessoa responde ali." % (
+                numero, f.get("nome") or "sem nome", msg[:400])
+            registar({"evento": "queixa", "numero": numero, "texto": msg[:200], "telegram": not prova})
+            if not prova:
+                threading.Thread(target=telegram.enviar, args=(aviso, registar), daemon=True).start()
+            t_q = vendas.TXT_QUEIXA_2 if ja else vendas.TXT_QUEIXA
+            fio.anotar_troca(f, "entrada", msg)
+            fio.anotar_troca(f, "saida", t_q)
+            fichas.marcar_cumprimento(f)
+            f["ultima_resposta_bot_em"] = fichas.agora()
+            fichas.guardar(f)
+            dec.update(acao="escalar", textos=[t_q], modelo="queixa-para-a-equipa", ferramentas=[], caminho="queixa",
+                       motivo="queixa", danilo_avisado=not prova, segundos=round(time.time() - t0, 1), escalado=True)
             return dec
         # 14/12 (F, G): as ultimas mensagens visiveis da conversa, a ficha e as fotos (para a propaganda de terceiros)
         r = voz_cerebro.responder(numero, msg, evento.get("nome_guardado"), teste=prova, registar=registar,

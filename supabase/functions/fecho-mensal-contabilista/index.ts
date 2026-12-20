@@ -51,7 +51,7 @@ import { chamarFuncao } from '../_shared/chamadas.ts'
 import { corsHeaders } from '../_shared/cors.ts'
 import {
   BUCKET_RECIBOS, caminhosParaAssinar, htmlSecaoRecibos, mesesDeRecibos, secaoParaRegisto, secaoRecibos,
-  textoSecaoRecibos, VALIDADE_LINK_S,
+  textoSecaoRecibos, VALIDADE_LINK_S, secaoIntermediario, htmlSecaoIntermediario, textoSecaoIntermediario,
 } from './logica.ts'
 
 const ADMIN_EMAIL = 'boraappbora@gmail.com'
@@ -176,8 +176,13 @@ Deno.serve(async (req) => {
     }
     secoesRecibos.push(secaoRecibos(m, rvErr ? null : rv, links, rvErr ? rvErr.message : null, dryRun))
   }
-  const blocoRecibos = secoesRecibos.map((s, i) => htmlSecaoRecibos(s, 9 + i)).join('')
-  const textoRecibos = secoesRecibos.map(textoSecaoRecibos).join('\n\n')
+  // v4 (20/12/2026, fecho-20-12, bloco 6): Casa, Limpeza e Lavagem = intermediário. Parágrafo fixo + por prestador o total dos
+  // serviços e a comissão a faturar. Sem a migração aplicada, segue só o parágrafo (nunca trava o fecho).
+  const { data: interm, error: intermErr } = await supabase.rpc('admin_recibos_cliente_mes', { p_ano: ano, p_mes: mes })
+  const secaoInterm = secaoIntermediario(ano, mes, intermErr ? null : interm, intermErr ? intermErr.message : null)
+  const blocoRecibos = secoesRecibos.map((s, i) => htmlSecaoRecibos(s, 9 + i)).join('') +
+    htmlSecaoIntermediario(secaoInterm, 9 + secoesRecibos.length)
+  const textoRecibos = [...secoesRecibos.map(textoSecaoRecibos), textoSecaoIntermediario(secaoInterm)].join('\n\n')
 
   const resumo = montarResumo(ano, mes, fecho, prest, stripeRes, e4 ? null : completo)
   resumo.recibos_verdes = secoesRecibos.map(secaoParaRegisto)

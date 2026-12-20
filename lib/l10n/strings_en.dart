@@ -10146,6 +10146,20 @@ const Map<String, String> kStringsEn = <String, String>{
       'I am a Customer',
   'Sou Estafeta':
       'I am a Courier',
+  'Passa o recibo verde ao cliente':
+      'Issue the green receipt to the customer',
+  'Tu prestas o serviço, por isso és tu que passas o recibo ao cliente, pelo valor total. O Bora só fica com a comissão.':
+      'You provide the service, so you issue the receipt to the customer for the full amount. Bora only keeps the commission.',
+  'Anexar recibo':
+      'Attach receipt',
+  'Só se aceita PDF ou foto (JPG ou PNG).':
+      'Only PDF or photo (JPG or PNG) files are accepted.',
+  'O ficheiro tem mais de 10 MB. Escolhe um PDF ou uma foto mais pequena.':
+      'The file is over 10 MB. Choose a smaller PDF or photo.',
+  'O ficheiro do recibo não chegou. Escolhe-o outra vez e volta a enviar.':
+      'The receipt file did not arrive. Choose it again and resend.',
+  'Não foi possível enviar. Verifica a internet e tenta outra vez.':
+      'Could not send. Check your internet and try again.',
   'Quero trabalhar no Bora':
       'I want to work at Bora',
   'Entregas, corridas, limpeza, lavagem ou Casa e manutenção':

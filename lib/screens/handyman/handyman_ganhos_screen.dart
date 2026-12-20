@@ -9,6 +9,7 @@ import '../../models/casa_models.dart';
 import '../../stores/handyman_store.dart';
 import '../../utils/hora_lisboa.dart';
 import '../../widgets/bora/bora.dart';
+import '../../widgets/passa_recibo_ao_cliente.dart';
 import '../../widgets/recibo_verde_secao.dart';
 import 'casa_profissional_ui.dart';
 
@@ -49,7 +50,10 @@ class _HandymanGanhosScreenState extends State<HandymanGanhosScreen> {
                 ganhos: store.ganhos,
                 perfil: store.perfil,
                 // Missão 12 (15/11/2026): recibo verde do mês passado.
-                topo: const ReciboVerdeSecao(),
+                topo: const Column(children: [
+                  PassaReciboAoCliente(),
+                  ReciboVerdeSecao(),
+                ]),
               ),
             ),
     );

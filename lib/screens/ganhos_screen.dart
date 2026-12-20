@@ -12,6 +12,7 @@ import '../widgets/extrato_prestador_section.dart';
 import '../widgets/ganhos_semana_resumo.dart';
 import '../widgets/gorjetas_recebidas_section.dart';
 import '../widgets/levantar_ja_cartao.dart';
+import '../widgets/passa_recibo_ao_cliente.dart';
 import '../widgets/recibo_verde_secao.dart';
 // M10 2.14 iii (09/11/2026): preços no formato de Portugal ("2,50 €"),
 // só a forma de mostrar — os valores são os mesmos.
@@ -502,6 +503,9 @@ class _GanhosScreenState extends State<GanhosScreen> {
             ],
             // Missão 12 (15/11/2026): recibo verde do mês passado. O servidor
             // decide se aparece; quando não há nada a fazer, não ocupa lugar.
+            // 20/12/2026 (fecho-20-12, bloco 6): Limpeza/Lavagem/Casa passam o recibo verde ao
+            // CLIENTE (modelo intermediário). Escondido quando não há serviços por tratar.
+            const PassaReciboAoCliente(),
             const ReciboVerdeSecao(),
             const SizedBox(height: 16),
             _historico(),

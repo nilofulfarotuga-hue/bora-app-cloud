@@ -252,7 +252,10 @@ _avisou_porta_muda = 0.0
 _emitidos = []          # (numero, texto normalizado) das ultimas 300 saidas do proprio cerebro
 # 08/12/2026 16:57: sem espaco nenhum -- a extensao le "app:\n\n• Parceiros" como "app:• Parceiros"; com espacos o texto
 # do proprio bot nao era reconhecido, contava como "o Danilo respondeu a mao" e pausava o bot 2 h.
-_norm = lambda t: re.sub(r"\s+", "", (t or "").lower())[:200]
+# 18/12 (ordem 32669 lento-e-calou): agora so letras e digitos -- o WhatsApp Web devolve o texto do bot sem emojis e
+# sem quebras ("Ola Teste! 👋 ...?<nl>1 Mercado" volta como "Ola Teste!  ...?1 Mercado"), nao batia, pausou o bot 2 h
+# e a 2.a mensagem ficou calada (silencio-pausado).
+_norm = lambda t: re.sub(r"[\W_]+", "", (t or "").lower())[:200]
 
 
 def com_indicativo(numero):
@@ -414,7 +417,10 @@ _vistos_lock = threading.Lock()
 
 _ultimo_ponto = 0.0
 _vps_visto = (0.0, False)
-VPS_MUDA_S = 300          # 5 minutos sem sinal da VPS = o PC assume
+_pc_visto = (0.0, False)
+VPS_MUDA_S = 300          # 5 minutos sem sinal da VPS
+PC_MUDO_S = 300           # 18/12: 5 minutos sem sinal do PC = a VPS passa a iniciar conversa
+ATRASO_VPS_S = 90         # 18/12: a VPS so pega numa mensagem de entrada 90 s depois, se o PC nao a tiver trancado
 
 
 def bater_ponto():
@@ -426,7 +432,7 @@ def bater_ponto():
         return
     _ultimo_ponto = agora
     try:
-        supa.definir("vps_visto_em", datetime.datetime.now(datetime.timezone.utc).isoformat())
+        supa.definir("vps_visto_em" if PORTA == "vps-baileys" else "pc_visto_em", datetime.datetime.now(datetime.timezone.utc).isoformat())
     except Exception:  # noqa: BLE001
         pass
 
@@ -434,9 +440,10 @@ def bater_ponto():
 def sou_a_porta_principal():
     """Quem pode INICIAR conversa. A VPS manda; o PC so fala sozinho quando a VPS esta calada ha
     mais de 5 minutos. Sem isto, as duas portas mandam o mesmo lembrete ao mesmo cliente."""
-    if PORTA == "vps-baileys":
+    # 18/12: PC primeiro, VPS de reserva (ordem do Danilo). A VPS so inicia conversa se o PC estiver calado ha 5 min.
+    if PORTA == "pc-extensao":
         return True
-    return not vps_a_servir()
+    return not pc_a_servir()
 
 
 def numero_real(numero):
@@ -455,25 +462,37 @@ def vps_a_servir():
     agora = time.time()
     if agora - _vps_visto[0] < 20:
         return _vps_visto[1]
-    viva = False
-    try:
-        v = supa.definicao("vps_visto_em")
-        if v:
-            t = datetime.datetime.fromisoformat(str(v).replace("Z", "+00:00"))
-            viva = (datetime.datetime.now(datetime.timezone.utc) - t).total_seconds() < VPS_MUDA_S
-    except Exception:  # noqa: BLE001
-        viva = False
+    viva = _sinal_recente("vps_visto_em", VPS_MUDA_S)
     _vps_visto = (agora, viva)
     return viva
 
 
+def pc_a_servir():
+    """18/12: True se o PC (extensao a ir buscar a fila) deu sinal ha menos de 5 minutos."""
+    global _pc_visto
+    agora = time.time()
+    if agora - _pc_visto[0] < 20:
+        return _pc_visto[1]
+    viva = _sinal_recente("pc_visto_em", PC_MUDO_S)
+    _pc_visto = (agora, viva)
+    return viva
+
+
+def _sinal_recente(chave, limite_s):
+    try:
+        v = supa.definicao(chave)
+        if v:
+            t = datetime.datetime.fromisoformat(str(v).replace("Z", "+00:00"))
+            return (datetime.datetime.now(datetime.timezone.utc) - t).total_seconds() < limite_s
+    except Exception:  # noqa: BLE001
+        pass
+    return False
+
+
 def tranca(msg_id):
     """True se esta porta ficou com a mensagem; False se ja foi vista (aqui ou pela outra porta)."""
-    if PORTA == "pc-extensao" and vps_a_servir():
-        # A porta principal e a VPS. O PC fica de reserva: nem sequer pega na mensagem, para
-        # nunca haver duas respostas a mesma pessoa (a tranca por msg_id e a segunda rede).
-        registar({"evento": "em-reserva", "msg_id": msg_id, "porta": PORTA})
-        return False
+    # 18/12: o PC e a porta principal e tranca logo; a VPS so chega aqui 90 s depois (ver `receber`). A tranca por
+    # msg_id garante que so uma das duas responde.
     if not msg_id:
         return True
     with _vistos_lock:
@@ -522,6 +541,13 @@ def receber(ev):
     if ev.get("grupo") or "@g.us" in str(msg_id or ""):
         registar({"evento": "ignorar-grupo", "msg_id": msg_id})
         return {"ok": True, "acao": "ignorar-grupo"}
+    if PORTA == "vps-baileys" and (ev.get("dir") or "entrada") != "saida-danilo" and not ev.get("_depois_da_espera")             and not str(msg_id or "").startswith("prova") and not ev.get("sem_espera"):
+        # 18/12: PC primeiro. A VPS espera 90 s; se o PC tiver pegado na mensagem (tranca no banco) ja-vista, senao responde ela.
+        registar({"evento": "vps-espera-pc", "numero": numero, "msg_id": msg_id, "segundos": ATRASO_VPS_S})
+        t = threading.Timer(ATRASO_VPS_S, receber, args=(dict(ev, _depois_da_espera=True),))
+        t.daemon = True
+        t.start()
+        return {"ok": True, "acao": "espera-pc", "segundos": ATRASO_VPS_S}
     if not tranca(msg_id):
         return {"ok": True, "acao": "ja-vista"}
     if (ev.get("dir") or "entrada") == "saida-danilo":
@@ -824,6 +850,8 @@ def drenar_fila_partilhada():
     if PORTA == "vps-baileys" and not vps_ok:
         return 0
     portas = [PORTA] + (["vps-baileys"] if PORTA != "vps-baileys" and not vps_ok else [])
+    if PORTA == "vps-baileys" and not pc_a_servir():
+        portas.append("pc-extensao")       # 18/12: PC calado ha 5 min -> a VPS pega tambem no que era para o PC
     n = 0
     for porta in portas:
         for s in supa.select("whatsapp_saida", select="id,numero,texto,motivo", porta_destino="eq." + porta,
@@ -1073,8 +1101,7 @@ class H(BaseHTTPRequestHandler):
         if self.path.startswith("/pendentes"):
             global _ultimo_envio, _ultimo_pendentes
             _ultimo_pendentes = time.time()          # a porta esta viva: e ela que vem buscar a fila
-            if PORTA == "vps-baileys":
-                bater_ponto()                        # o PC ve por aqui que a porta principal esta de pe
+            bater_ponto()                            # 18/12: cada porta carimba o seu sinal (pc_visto_em / vps_visto_em)
             if envio_desligado():
                 with _saida_lock:
                     _saida.clear()

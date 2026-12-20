@@ -781,7 +781,7 @@ void main() {
     // desenhado é a prova de que a correcção pegou no aparelho.
     await _voltarAoInicio(t);
     if (await _sairEVoltarAosPerfis(t)) {
-      final portaEstafeta = find.text('Sou Estafeta');
+      final portaEstafeta = find.text('Quero trabalhar no Bora');
       if (await _esperar(t, portaEstafeta, segundos: 20)) {
         await _tocar(t, portaEstafeta);
         if (await _esperar(t, _id('fld_email'), segundos: 25)) {

@@ -3,7 +3,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../config/app_colors.dart';
+import 'package:provider/provider.dart';
+
 import '../screens/cart_screen.dart';
+import '../l10n/tr.dart';
+import '../stores/cart_store.dart';
 
 /// Confirmação compacta e não-bloqueante de "adicionado ao carrinho"
 /// (padrão Uber Eats / Glovo).
@@ -39,6 +43,26 @@ void showAddedToCartSnack(
   VoidCallback? onView,
 }) {
   final messenger = ScaffoldMessenger.of(context);
+  // 20/12/2026: o carrinho recusou a linha por faltarem escolhas obrigatórias
+  // (menu sem bebida/acompanhamento): nunca dizer "no carrinho" quando não
+  // entrou. Diz o que fazer.
+  String? recusado;
+  try {
+    recusado =
+        Provider.of<CartStore>(context, listen: false).ultimaRecusaPorEscolha;
+  } catch (_) {
+    recusado = null; // sem CartStore no contexto (testes de ecrã soltos)
+  }
+  if (recusado != null) {
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        key: const Key('snack-escolhe-opcoes'),
+        content: Text('Escolhe as opções de {0} antes de juntar.'.trArgs([recusado])),
+        duration: const Duration(seconds: 4),
+      ));
+    return;
+  }
   // Capturado ANTES de qualquer navegação: o "Ver" continua a funcionar mesmo
   // depois de a ficha do produto se fechar (o widget que chamou já não existe,
   // mas o NavigatorState continua vivo).

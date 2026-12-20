@@ -45,3 +45,24 @@ direto no carrinho e o Goola Açaí pôr o açaí sem acompanhamentos.
    produto sem opções → entra direto. Captura das duas coisas.
 
 Teste de unidade do resumo: `test/resumo_opcoes_test.dart`.
+
+
+## Rede de segurança (20/12/2026, caso do Menu McCrispy do Rodrigo sem bebida)
+
+Além do "+" abrir a ficha, há 3 camadas que nunca deixam passar um produto com grupo obrigatório sem escolhas:
+
+1. **Carrinho:** `CartStore.addItem` devolve `bool` e recusa a linha sem escolhas se o produto tem grupo
+   obrigatório (`OpcoesObrigatorias.exigeEscolha`, preenchido pelo `RestaurantStore` ao carregar a loja).
+   `showAddedToCartSnack` não diz "no carrinho" quando foi recusado.
+2. **Checkout:** `cart_screen.dart` chama `OpcoesObrigatorias.primeiraFalta(items)` antes de pagar
+   ("Falta escolher: <grupo>"). Falha de rede = deixa passar (o servidor decide).
+3. **Servidor:** `create_order` chama `_validar_escolhas_obrigatorias` (erro `ESCOLHA_OBRIGATORIA: Falta
+   escolher: <grupo> (<produto>)`). Salta com `payment_already_confirmed` para nunca haver "pago sem pedido".
+   O robô do WhatsApp só vende produtos SEM grupos; o Amigo Bora deixa os artigos com opções para o cliente
+   escolher na loja.
+
+Grupo obrigatório = `is_required` OU `min_choices >= 1`, e pelo menos 1 opção disponível; pede
+`max(min_choices, 1)` escolhas. Loja nova: nenhum menu/combo sem grupos. O painel admin (Opções de produto)
+mostra os menus sem grupos com "Esconder" e "Copiar grupos"; `test/menus_sem_grupos_banco_test.dart` falha se
+houver algum (precisa de `BORA_SUPABASE_URL` e `BORA_SUPABASE_SERVICE_KEY`).
+Teste: `test/escolhas_obrigatorias_test.dart` (inclui a lista de TODOS os ficheiros que chamam `addItem`).

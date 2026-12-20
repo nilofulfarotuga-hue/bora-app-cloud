@@ -67,8 +67,7 @@ Future<bool> encherCarrinhoDaLista(
   var metidos = 0;
   for (final item in itens) {
     try {
-      cart.addItem(item);
-      metidos++;
+      if (cart.addItem(item)) metidos++;
     } catch (e) {
       debugPrint('[Descobrir] artigo ignorado ${item.productId}: $e');
     }

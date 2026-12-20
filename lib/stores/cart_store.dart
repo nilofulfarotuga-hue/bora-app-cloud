@@ -16,6 +16,7 @@ import '../services/assistant_service.dart';
 import '../services/checkin_premios_service.dart';
 import '../services/entrega_semanal.dart';
 import '../services/maps_service.dart';
+import '../services/opcoes_obrigatorias.dart';
 import '../services/pricing_service.dart';
 import '../services/remote_fees_service.dart';
 import '../services/small_order_fee.dart';
@@ -1549,7 +1550,15 @@ class CartStore extends ChangeNotifier {
     }
   }
 
-  void addItem(CartItem item) {
+  /// Nome da última linha que o [addItem] recusou por faltarem escolhas
+  /// obrigatórias (null se a última foi aceite). Quem chama pode avisar.
+  String? ultimaRecusaPorEscolha;
+
+  /// Devolve `true` se a linha entrou no carrinho. Recusa (e devolve `false`)
+  /// quando a loja está fechada ou o produto tem grupo obrigatório e a linha
+  /// vem sem nenhuma escolha (20/12/2026, caso do Menu McCrispy sem bebida).
+  bool addItem(CartItem item) {
+    ultimaRecusaPorEscolha = null;
     // B1 (2026-06-11): a conclusão de 2026-05-21 ("preços na DB já incluem o
     // markup") estava ERRADA — provado pelo pedido real 80ba3a2e (Continente
     // cnt-4603911: DB €1,55 = preço BASE do site; backend cobrou 1,55×1,15).
@@ -1576,7 +1585,19 @@ class CartStore extends ChangeNotifier {
       debugPrint(
         'CartStore.addItem: BLOQUEADO — "$_vendorName" está fechada.',
       );
-      return;
+      return false;
+    }
+
+    // 20/12/2026 (escolhas obrigatórias): menu/produto com grupo obrigatório
+    // nunca entra sem escolhas, venha o pedido de onde vier (lupa, favoritos,
+    // pedir de novo, Amigo Bora, links). A ficha é que junta, com as escolhas.
+    if (item.selectedOptions.isEmpty &&
+        OpcoesObrigatorias.exigeEscolha(item.productId)) {
+      debugPrint(
+        'CartStore.addItem: RECUSADO — "${item.name}" tem escolhas obrigatórias.',
+      );
+      ultimaRecusaPorEscolha = item.name;
+      return false;
     }
 
     final cartItem = item;
@@ -1589,7 +1610,7 @@ class CartStore extends ChangeNotifier {
       _items.add(cartItem);
       notifyListeners();
       _saveCart();
-      return;
+      return true;
     }
 
     final index = _items.indexWhere((i) => i.lineKey == cartItem.lineKey);
@@ -1602,6 +1623,7 @@ class CartStore extends ChangeNotifier {
 
     notifyListeners();
     _saveCart();
+    return true;
   }
 
   /// Link do site / link que enche o carrinho (14/12/2026, Claude.ai: "quem

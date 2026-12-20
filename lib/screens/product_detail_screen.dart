@@ -12,6 +12,7 @@ import '../models/cart_item.dart';
 import '../models/partner_product.dart';
 import '../models/product_option.dart';
 import '../models/product_variant.dart';
+import '../services/opcoes_obrigatorias.dart';
 import '../services/prato_visitas_service.dart';
 import '../services/pricing_service.dart';
 import '../services/promocoes_service.dart';
@@ -137,7 +138,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   // ── Option-group helpers ───────────────────────────────────────────────────
   int _selCount(ProductOptionGroup g) => _sel[g.id]?.length ?? 0;
   bool get _requiredOk => _groups.every((g) =>
-      _selCount(g) >= g.minChoices &&
+      // 20/12/2026: grupo obrigatório pede pelo menos 1 escolha, mesmo com
+      // min_choices = 0 na base.
+      _selCount(g) >= OpcoesObrigatorias.minimoExigido(g) &&
       // Grupo com texto escolhido: o nome/número tem de estar bem escrito.
       (!g.pedeTexto || _selCount(g) == 0 || g.textoValido(_textos[g.id]?.text)));
   double get _optionsPrice {
@@ -674,7 +677,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   // ── Option-group card ──────────────────────────────────────────────────────
   Widget _buildGroupCard(ProductOptionGroup g) {
     final count = _selCount(g);
-    final satisfied = count >= g.minChoices;
+    final satisfied = count >= OpcoesObrigatorias.minimoExigido(g);
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(

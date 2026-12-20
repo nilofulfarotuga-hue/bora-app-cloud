@@ -28,7 +28,7 @@ const PALAVRAS_CATEGORIA: Array<[RegExp, string]> = [
 ];
 
 export function semAcentos(s: string): string {
-  return s.normalize('NFD').replace(/[̀-ͯ]/g, '');
+  return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 }
 
 export function limparEntrada(texto: string): string {
@@ -93,6 +93,43 @@ export function eFecharPedido(texto: string): boolean {
   return /^((e|era|esta|ta|acho que e|ja e) )?(so )?(tudo|so isso|isso|so|so isto|isto|(quero |preciso de )?mais nada|nada mais)$/.test(t)
     || /^((e )?(pode|podes|quero|queria|vamos|podemos) )?(fechar|fecha|finalizar|finaliza|concluir|terminar|acabar|pagar|encomendar)( (o |a |ja o )?(pedido|encomenda|compra|conta))?$/.test(t)
     || /^(esta|ta) (feito|completo|bom assim)$/.test(t);
+}
+
+/** "Duplicou", "veio repetido", "mandaste duas vezes": a queixa é da NOSSA mensagem. Dinheiro ou pedido repetido não é isto. */
+export function eMensagemRepetida(texto: string): boolean {
+  const t = semAcentos(limparEntrada(texto).toLowerCase());
+  if (t.length > 90 || /cobr|pag|cartao|mb ?way|encomenda|pedido|quero|queria|preciso/.test(t)) return false;
+  return /\b(duplic\w*|repetid[oa]s?|repetiste|repetiu|repetiram|(duas|2|tres|3) vezes|mesma (mensagem|frase|coisa))\b/.test(t);
+}
+
+/** "afinal quero 2", "só 1", "muda para 3": o número final do produto que já está no carrinho. Um número sozinho não é isto. */
+export function novaQuantidade(texto: string): number | null {
+  const t = semAcentos(limparEntrada(texto).toLowerCase()).replace(/[.!?,]+/g, ' ').replace(/\s+/g, ' ').trim();
+  const m = t.match(/^(?:nao )?(?:(?:afinal|e|sao|era|eram|quero|queria|mete|poe|muda|mudar|troca|para|so|apenas|fica|ficam|com) )+(\d{1,2}|[a-z]+)(?: so| apenas| caixas?| unidades?)?$/);
+  if (!m) return null;
+  const n = /^\d/.test(m[1]) ? Number(m[1]) : NUMEROS_ESCRITOS[m[1]];
+  return n !== undefined && n >= 1 && n <= 20 && !/^(primeir|segund|terceir|quart|quint|sext)/.test(m[1]) ? n : null;
+}
+
+/** O item do carrinho de que a pessoa fala ("os ovos"). Um só item no carrinho: é esse, se não disse outro nome. */
+export function itemDoCarrinho(alvo: string | null, carrinho: ItemCarrinho[]): ItemCarrinho | null {
+  const palavras = semAcentos(String(alvo ?? '').toLowerCase()).split(/[^a-z0-9]+/)
+    .filter((p) => p.length >= 3 && !/^(dos|das|uma|uns|umas|isso|esse|essa|caixas?|produtos?)$/.test(p)).map((p) => p.replace(/s$/, ''));
+  if (!palavras.length) return carrinho.length === 1 ? carrinho[0] : null;
+  const pontos = carrinho.map((i) => {
+    const n = semAcentos(i.nome.toLowerCase());
+    return palavras.filter((p) => n.includes(p)).length;
+  });
+  const max = Math.max(0, ...pontos);
+  return max > 0 && pontos.filter((p) => p === max).length === 1 ? carrinho[pontos.indexOf(max)] : null;
+}
+
+/** O nome só se usa se for de uma pessoa. "Teste Bora" é o nome da conta de provas: a 20/12 saiu "Olá Teste!". */
+export function nomeDePessoa(n: string | null | undefined): string | null {
+  const s = String(n ?? '').trim();
+  const p = semAcentos(primeiroNome(s).toLowerCase());
+  if (p.length < 2 || /[\d@_]/.test(p) || !/^[a-z'’-]+$/.test(p)) return null;
+  return /^(teste?s?|testing|demo|cliente|client|user|utilizador|usuario|conta|bora|admin|administrador|loja|parceiro|estafeta|sem|nome|desconhecido|anonimo|convidado|guest|null|undefined|whatsapp|wa)$/.test(p) ? null : s;
 }
 
 export function eSaudacao(texto: string): boolean {

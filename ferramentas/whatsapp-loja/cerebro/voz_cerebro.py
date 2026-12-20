@@ -151,7 +151,9 @@ def nota_da_ficha(ficha):
     f = ficha or {}
     partes = []
     if f.get("nome") and f.get("nome_fonte") in ("disse", "supabase", "danilo", "contacto_guardado"):
-        partes.append("nome: " + str(f["nome"])[:60])
+        from . import fichas
+        if fichas.nome_de_pessoa(f["nome"]):
+            partes.append("nome: " + str(f["nome"])[:60])
     if f.get("papel") not in (None, "", "desconhecido"):
         partes.append("papel: " + str(f["papel"]))
     if f.get("notas"):
@@ -189,7 +191,8 @@ def responder(numero, msg, nome_guardado=None, teste=False, registar=None, conte
     tenant = _tenant_bora()
     dados = {"canal": "whatsapp", "telefone": numero, "mensagens": [{"role": p, "content": t} for p, t in conversa],
              "conversa": ("%s:%s" % (tenant, numero)) if tenant else numero, "teste": bool(teste)}
-    if nome_guardado:
+    from . import fichas
+    if fichas.nome_de_pessoa(nome_guardado):
         dados["push_name"] = nome_guardado
     if voz:
         dados["voz"] = True          # 17/12 (4b): a Edge escreve para ser OUVIDO (bloco NOTA_DE_VOZ)
@@ -202,6 +205,8 @@ def responder(numero, msg, nome_guardado=None, teste=False, registar=None, conte
                     "nota": "Contacto guardado no telemovel de quem gere o numero, sem conta Bora: contacto pessoal. "
                             "Conversa humana e curta, nao vendes, nao mexes em contas, e a equipa e avisada."}
         if quem:
+            if quem.get("nome") and not fichas.nome_de_pessoa(quem["nome"]):
+                quem = {k: v for k, v in quem.items() if k != "nome"}
             dados["quem"] = quem
     except Exception as e:  # noqa: BLE001 -- sem isto a Edge identifica sozinha
         registar({"evento": "wa-quem-fala-erro", "numero": numero, "erro": str(e)[:160]})

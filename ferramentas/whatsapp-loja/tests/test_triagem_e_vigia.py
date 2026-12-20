@@ -4,6 +4,7 @@ Sem rede: Supabase, Telegram e Edge sao falsos.  python -m unittest discover -s 
 import os
 import sys
 import time
+import json
 import unittest
 from unittest import mock
 
@@ -263,6 +264,44 @@ class A1_Decisao(unittest.TestCase):
                                       {"acao": "responder", "caminho": "voz-cerebro", "textos": ["Olá"]}, ids_saida=["s1"])
         self.assertEqual(linhas[0]["decisao"], "silencio-pausado")
         self.assertEqual([ln["direcao"] for ln in linhas], ["entrada", "saida"])
+
+
+class A1_NuncaRepetir(BaseVigia):
+    def setUp(self):
+        super().setUp()
+        S._ultima_saida.clear()
+        S._ultima_entrada.clear()
+        S.supa.um.return_value = None
+
+    def test_mesma_frase_sem_a_pessoa_escrever_nao_sai(self):
+        self.assertEqual(S._sem_repetir(CLIENTE, "Juntei 1x Ovos ✅", "responder"), "Juntei 1x Ovos ✅")
+        self.assertIsNone(S._sem_repetir(CLIENTE, "Juntei 1x Ovos ✅", "responder"))
+
+    def test_se_a_pessoa_escreveu_recebe_outra_frase(self):
+        t = "Não encontrei isso na Ovos Fulfaro."
+        S._sem_repetir(CLIENTE, t, "responder")
+        S._ultima_entrada[CLIENTE] = S.time.time() + 1
+        self.assertEqual(S._sem_repetir(CLIENTE, t, "responder"), S.TXT_NAO_PERCEBI)
+        S._ultima_entrada[CLIENTE] = S.time.time() + 2
+        self.assertEqual(S._sem_repetir(CLIENTE, "Outra coisa", "responder"), "Outra coisa")
+        self.assertEqual(S._sem_repetir(CLIENTE, t, "responder"), t)
+
+    def test_depois_de_reiniciar_le_a_ultima_da_base(self):
+        S.supa.um.return_value = {"texto": "Olá! O que precisas?", "created_at": S.datetime.datetime.now(S.datetime.timezone.utc).isoformat()}
+        self.assertIsNone(S._sem_repetir(CLIENTE, "Olá! O que precisas?", "responder"))
+
+    def test_reenvio_passa_porque_a_extensao_confere_no_ecra(self):
+        S._sem_repetir(CLIENTE, "Olá", "responder")
+        self.assertEqual(S._sem_repetir(CLIENTE, "Olá", "reenvio:sem bolha"), "Olá")
+
+
+class A2_Nome(unittest.TestCase):
+    def test_so_nome_de_pessoa(self):
+        from cerebro import fichas
+        for n in ("Teste Bora", "teste", "Cliente", "user123", "351931992662", "", None):
+            self.assertIsNone(fichas.nome_de_pessoa(n), n)
+        for n in ("Fátima Ricardo", "Danilo", "José"):
+            self.assertEqual(fichas.nome_de_pessoa(n), n)
 
 
 if __name__ == "__main__":

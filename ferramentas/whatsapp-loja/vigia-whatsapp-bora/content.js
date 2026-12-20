@@ -24,7 +24,7 @@
   if (window.__vigiaBora) { console.log('[VigiaBora] ja ativa'); return; }
   window.__vigiaBora = true;
 
-  const VERSION = 'v11k-2026-12-20-emoji';
+  const VERSION = 'v12a-2026-12-20-sem-repetir';
   const ARRANQUE = Date.now();          // so e "nova" a mensagem que o WhatsApp diz que esta por ler, ou que chegou depois do arranque
   const marca = (k, v) => { try { document.documentElement.setAttribute('data-vigia-' + k, String(v)); } catch {} };
   marca('bora', VERSION);
@@ -505,6 +505,13 @@
     }
     return !(c.innerText || '').trim() && !c.querySelector('img');
   }
+  // v12a (20/12/2026, ordem da Claude.ai: nunca a mesma frase duas vezes seguidas ao mesmo numero). Antes de QUALQUER
+  // envio le-se a conversa: se a ultima bolha e nossa e ja diz isto, nao se envia. Num reenvio basta estar nas ultimas 6.
+  function jaNaConversa(mensagens, texto, reenvio) {
+    const ultima = mensagens[mensagens.length - 1];
+    if (ultima && ultima.dir === 'saida' && mesmoTexto(ultima.texto, texto)) return ultima;
+    return reenvio ? mensagens.filter(m => m.dir === 'saida').slice(-6).reverse().find(m => mesmoTexto(m.texto, texto)) || null : null;
+  }
   // Devolve {ok, msg_id, estado, erro}. ok SO quando a bolha com este texto apareceu NESTA conversa.
   async function enviar(texto, numeroEsperado, antesOriginal, tituloConfiado) {
     if (ENVIO_DESLIGADO) { log('ENVIO DESLIGADO: NAO envio para', numeroEsperado); return { ok: false, erro: 'envio desligado' }; }
@@ -571,7 +578,16 @@
       if (!agora) return { ok: false, erro: 'conversa mudou depois do clique' };
       bolha = bolhaDoTexto(agora, texto, antes);
     }
-    if (!bolha) return { ok: false, erro: 'sem bolha em 5 s', composer_vazio: !(c.innerText || '').trim() };
+    // v12a: a caixa tinha exatamente este texto, clicou-se Enviar e ela ficou vazia: se nasceu uma bolha nossa nesta
+    // conversa, e esta, mesmo que o texto se leia de outra maneira. Espera-se por ela ate 12 s antes de dizer que falhou.
+    while (!bolha && !(c.innerText || '').trim() && Date.now() - t0 < 12000) {
+      const agora = await aindaCerta();
+      if (!agora) return { ok: false, erro: 'conversa mudou depois do clique' };
+      bolha = bolhaDoTexto(agora, texto, antes) || mensagensAbertas(agora).filter(m => m.dir === 'saida' && !antes.has(m.id)).slice(-1)[0] || null;
+      if (bolha && !mesmoTexto(bolha.texto, texto)) log('bolha nova com o texto lido de outra maneira: dou por enviada', JSON.stringify((bolha.texto || '').slice(0, 80)));
+      if (!bolha) await espera(600);
+    }
+    if (!bolha) return { ok: false, erro: 'sem bolha em 12 s', composer_vazio: !(c.innerText || '').trim() };
     while (bolha.estado === 'relogio' && Date.now() - t0 < 20000) {
       await espera(1000);
       const agora = contextoAberto(); if (!certa(agora)) break;
@@ -802,11 +818,13 @@
             location.href = 'https://web.whatsapp.com/send?phone=' + numero;
             return;
           }
+          const ja = jaNaConversa(mensagensAbertas(contextoAberto()), item.texto, tent > 1 || /reenvio/.test(item.motivo || ''));
+          if (ja) { res = { ok: true, msg_id: ja.id, estado: ja.estado || 'visto', ja_estava: true }; log('o texto ja esta na conversa, nao envio outra vez'); continue; }
           if (!antesOriginal) antesOriginal = new Set(mensagensAbertas(contextoAberto()).filter(m => m.dir === 'saida').map(m => m.id));
           res = ehAudio ? await enviarAudio(item, numero, tituloAberto()) : await enviar(item.texto, numero, tent > 1 ? antesOriginal : null, tituloAberto());
           if (!res.ok) { log('sem bolha, tentativa', tent, JSON.stringify(res)); await espera(1500); }
         }
-        const dados = { id: item.id, numero, texto: item.texto, tipo: item.tipo || 'texto', ok: !!res.ok, msg_id: res.msg_id || null, estado: res.estado || null, tentativas: Math.min(tent - 1, 3), erro: res.ok ? null : (res.erro || 'sem bolha') };
+        const dados = { id: item.id, numero, texto: item.texto, tipo: item.tipo || 'texto', ok: !!res.ok, msg_id: res.msg_id || null, estado: res.estado || null, tentativas: Math.min(tent - 1, 3), ja_estava: !!res.ja_estava, erro: res.ok ? null : (res.erro || 'sem bolha') };
         try { await bg({ tipo: 'enviado', dados }); } catch {}
         localStorage.removeItem(LS_EM_ENVIO); itemAtual = null;
         log('enviado', numero, res.ok, res.estado || res.erro, 'tent=' + dados.tentativas, item.motivo, res.ja_estava ? '(ja estava)' : '');
@@ -875,14 +893,14 @@
         else {
           await espera(1500);
           // v10a: um reenvio cujo texto ja esta nas ultimas bolhas enviadas desta conversa ja tinha saido -> nao duplica
-          const ja = /reenvio/.test(item.motivo || '') ? mensagensAbertas(contextoAberto()).filter(m => m.dir === 'saida').slice(-6).reverse().find(m => mesmoTexto(m.texto, item.texto)) : null;
+          const ja = jaNaConversa(mensagensAbertas(contextoAberto()), item.texto, /reenvio/.test(item.motivo || ''));
           res = ja ? { ok: true, msg_id: ja.id, estado: ja.estado || 'visto', ja_estava: true }
               : (item.tipo === 'audio' && item.audio_b64) ? await enviarAudio(item, numero, ctx.titulo) : await enviar(item.texto, numero, null, ctx.titulo);
         }
       } catch (e) { res = { ok: false, erro: 'link: ' + (e && e.message) }; }
       finally { ocupada = false; }
     }
-    const dados = { id: item.id, numero, texto: item.texto, ok: !!res.ok, msg_id: res.msg_id || null, estado: res.estado || null, tentativas: 1, erro: res.ok ? null : (res.erro || 'sem bolha') };
+    const dados = { id: item.id, numero, texto: item.texto, ok: !!res.ok, msg_id: res.msg_id || null, estado: res.estado || null, tentativas: 1, ja_estava: !!res.ja_estava, erro: res.ok ? null : (res.erro || 'sem bolha') };
     try { await bg({ tipo: 'enviado', dados }); } catch {}
     log('enviado pelo link', numero.slice(0, 5) + '***' + numero.slice(-3), res.ok, res.estado || res.erro, item.motivo);
   }

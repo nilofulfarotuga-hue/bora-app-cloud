@@ -23,6 +23,7 @@ import { corsHeaders } from '../_shared/cors.ts';
 import { secretKey } from '../_shared/keys.ts';
 import { chamadaDoServidor } from '../_shared/chaves.ts';
 import * as L from './logica.ts';
+import { entender, type Intencao, respondeSozinha } from './intencao.ts';
 
 const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? '';
 const LINK_APP = 'boraguarda.com/baixar';
@@ -404,7 +405,8 @@ async function ultimoPedido(admin: Sb, userId: string | null): Promise<Obj | nul
   return { loja_id: o.restaurant_id, loja: e.nome, itens: o.items };
 }
 
-async function abertura(ctx: Ctx, nome: string | null): Promise<void> {
+async function abertura(ctx: Ctx, nomeDaConta: string | null): Promise<void> {
+  const nome = L.nomeDePessoa(nomeDaConta);
   const ult = await ultimoPedido(ctx.admin, ctx.conv.user_id);
   const opcoes = menuInicial(ctx.conv, ult);
   ctx.conv.passo = 'categoria';
@@ -879,8 +881,129 @@ async function avaliar(ctx: Ctx): Promise<boolean> {
   return true;
 }
 
+const PASSOS_DE_ESCOLHA = ['categoria', 'loja', 'produtos', 'escolher_produto', 'quantidade', 'mais', 'sugestao'];
+
+const carrinhoEmTexto = (c: L.ItemCarrinho[]) => c.map((i) => `${i.qtd}x ${i.nome}, ${L.eurosDeNumero(i.preco * i.qtd)}`).join('; ');
+
+/** Muda a quantidade (ou tira, com 0) e volta à pergunta certa. */
+async function mudarQuantidade(ctx: Ctx, item: L.ItemCarrinho, qtd: number): Promise<void> {
+  const { conv } = ctx;
+  if (qtd === 0) conv.carrinho = conv.carrinho.filter((x) => x.product_id !== item.product_id);
+  else item.qtd = qtd;
+  const feito = qtd === 0 ? `Tirei ${item.nome} ✅` : `Ficou ${L.linhaDoItem(item)} ✅`;
+  if (conv.carrinho.length && PASSOS_DE_ESCOLHA.includes(conv.passo)) {
+    conv.opcoes = null;
+    return await perguntarMais(ctx, feito);
+  }
+  ctx.saidas.push(feito);
+  await resumo(ctx);
+}
+
+/**
+ * O que fazer com cada intenção. true = respondido · false = é para o cérebro de sempre (perguntas, queixas, pessoa) ·
+ * null = segue o guião (é mesmo a resposta ao que se perguntou).
+ */
+async function tratarIntencao(ctx: Ctx, i: Intencao): Promise<boolean | null> {
+  const { conv, texto } = ctx;
+  const aEscolher = PASSOS_DE_ESCOLHA.includes(conv.passo);
+  switch (i.intencao) {
+    case 'sim': case 'nao':
+      ctx.texto = i.intencao === 'sim' ? 'sim' : 'não';
+      return null;
+
+    case 'resposta':
+      // Nestes passos o guião já teria reconhecido a resposta: o que sobra não é produto, não se pesquisa.
+      if (['mais', 'sugestao', 'resumo'].includes(conv.passo)) return await tratarIntencao(ctx, { ...i, intencao: 'conversa' });
+      return null;
+
+    case 'produto':
+      if (!PASSOS_ATIVOS.includes(conv.passo)) recomecar(conv);
+      if (conv.passo === 'loja') return null;         // pode ser o nome de uma loja: o guião confere primeiro
+      await tratarLista(ctx, i.produtos ?? texto);
+      return true;
+
+    case 'fechar':
+      if (conv.carrinho.length && aEscolher) {
+        if (conv.passo === 'mais' && await sugerir(ctx)) return true;
+        await resumo(ctx);
+        return true;
+      }
+      if (!conv.carrinho.length) { ctx.saidas.push('Ainda não tens nada no carrinho 🙂 O que queres pedir?'); return true; }
+      if (conv.passo === 'resumo') { ctx.texto = 'sim'; return await guiao(ctx, null); }
+      ctx.saidas.push('Estamos quase 🙂');
+      await repetirPergunta(ctx);
+      return true;
+
+    case 'repetida':
+      if (!conv.carrinho.length) {
+        ctx.saidas.push('Desculpa, a mensagem saiu-te repetida 🙏 Não mudou nada no pedido. O que queres pedir?');
+        return true;
+      }
+      if (aEscolher) {
+        conv.passo = 'mais';
+        conv.opcoes = null;
+        ctx.saidas.push(`Desculpa, a mensagem saiu-te repetida 🙏\nNo carrinho só tens ${carrinhoEmTexto(conv.carrinho)}.\nQueres juntar mais alguma coisa? (ou "não" para fechar)`);
+        return true;
+      }
+      ctx.saidas.push(`Desculpa, a mensagem saiu-te repetida 🙏\nNo pedido só tens ${carrinhoEmTexto(conv.carrinho)}.`);
+      await repetirPergunta(ctx);
+      return true;
+
+    case 'quantidade': {
+      if (conv.passo === 'quantidade') {              // "só uma" quando se perguntou "Quantos?"
+        if (!i.quantidade) return null;
+        ctx.texto = String(i.quantidade);
+        return null;
+      }
+      if (!conv.carrinho.length) return null;
+      const item = L.itemDoCarrinho(i.alvo, conv.carrinho);
+      if (item && i.quantidade !== null) { await mudarQuantidade(ctx, item, i.quantidade); return true; }
+      if (item) { ctx.saidas.push(`Quantos queres de ${item.nome}? Escreve assim: "quero 2".`); if (aEscolher) conv.passo = 'mais'; return true; }
+      const lista = conv.carrinho.map((x, k) => ({ n: k + 1, rotulo: `${x.qtd}x ${x.nome}`, valor: x.product_id })).slice(0, 6);
+      conv.passo = 'tirar';
+      conv.opcoes = { lista, qtd: i.quantidade };
+      ctx.saidas.push(`De qual queres mudar a quantidade? ${L.listaNumerada(lista)}`);
+      return true;
+    }
+
+    case 'tirar': {
+      if (!conv.carrinho.length) { ctx.saidas.push('O carrinho ainda está vazio 🙂 O que queres pedir?'); return true; }
+      const item = L.itemDoCarrinho(i.alvo, conv.carrinho);
+      if (item) { await mudarQuantidade(ctx, item, 0); return true; }
+      const lista = conv.carrinho.map((x, k) => ({ n: k + 1, rotulo: `${x.qtd}x ${x.nome}`, valor: x.product_id })).slice(0, 6);
+      conv.passo = 'tirar';
+      conv.opcoes = { lista };
+      ctx.saidas.push(`Qual tiro? ${L.listaNumerada(lista)}`);
+      return true;
+    }
+
+    case 'carrinho':
+      if (!conv.carrinho.length) { ctx.saidas.push('O carrinho ainda está vazio 🙂 O que queres pedir?'); return true; }
+      await resumo(ctx);
+      return true;
+
+    case 'cancelar':
+      recomecar(conv);
+      ctx.saidas.push('Combinado, larguei o carrinho. Quando quiseres, é só escrever 🙂');
+      return true;
+
+    case 'conversa':
+      if (L.eSaudacao(texto)) return conv.passo === 'categoria' ? null : (await repetirPergunta(ctx), true);
+      ctx.saidas.push(conv.carrinho.length
+        ? 'Com calma 🙂 Diz-me mais um produto, ou escreve "fechar" para acabarmos o pedido.'
+        : 'Com calma 🙂 Quando souberes o que queres, é só dizer.');
+      return true;
+
+    case 'pergunta':
+    case 'queixa':
+    case 'pessoa':
+      return false;                                    // o cérebro de sempre responde e o carrinho fica guardado
+  }
+}
+
 async function guiao(ctx: Ctx, papel: string | null): Promise<boolean> {
-  const { admin, conv, texto } = ctx;
+  const { admin, conv } = ctx;
+  let texto = ctx.texto;
   const ativo = PASSOS_ATIVOS.includes(conv.passo);
 
   // Conversa parada há mais de 3 h: recomeça.
@@ -915,11 +1038,18 @@ async function guiao(ctx: Ctx, papel: string | null): Promise<boolean> {
   }
   if (!ctx.teste && papel && PAPEIS_SEM_VENDA.includes(papel) && !conv.user_id) return false;
 
-  // Com o carrinho feito, "é tudo" fecha em qualquer ponto da escolha de produtos.
-  if (conv.carrinho.length && ['mais', 'produtos', 'escolher_produto'].includes(conv.passo) && L.eFecharPedido(texto)) {
-    if (conv.passo === 'mais' && await sugerir(ctx)) return true;
-    await resumo(ctx);
-    return true;
+  // 20/12/2026: texto livre passa primeiro pela intenção, em todos os passos. Só 'produto' chega à pesquisa.
+  const comprarSolto = ['inicio', 'fim'].includes(conv.passo) && L.eVontadeDeComprar(texto) && !L.soPedeCategoria(texto);
+  if ((PASSOS_ATIVOS.includes(conv.passo) || comprarSolto) && !respondeSozinha(conv.passo, texto, conv.opcoes?.lista ?? [])) {
+    const i = await entender(texto, {
+      passo: conv.passo, carrinho: conv.carrinho,
+      loja: conv.loja_id ? (await estadoDaLoja(admin, conv.loja_id))?.nome ?? null : null,
+      opcoes: ((conv.opcoes?.lista ?? []) as L.Opcao[]).map((o) => o.rotulo),
+    });
+    console.log(`[vendas-whatsapp] intenção ${i ? `${i.intencao} (${i.fonte})` : 'sem cérebro'} no passo ${conv.passo}`);
+    const feito = i ? await tratarIntencao(ctx, i) : null;
+    if (feito !== null) return feito;
+    texto = ctx.texto;
   }
 
   switch (conv.passo) {
@@ -1063,6 +1193,11 @@ async function guiao(ctx: Ctx, papel: string | null): Promise<boolean> {
         ctx.saidas.push('O que queres mudar?\n1 Juntar produtos · 2 Tirar um produto · 3 Morada · 4 Cancelar tudo');
         return true;
       }
+      if (L.eNao(texto)) {
+        conv.passo = 'mudar';
+        ctx.saidas.push('O que queres mudar?\n1 Juntar produtos · 2 Tirar um produto · 3 Morada · 4 Cancelar tudo');
+        return true;
+      }
       await tratarLista(ctx, texto);
       return true;
     }
@@ -1085,6 +1220,8 @@ async function guiao(ctx: Ctx, papel: string | null): Promise<boolean> {
 
     case 'tirar': {
       const op = L.escolherOpcao(texto, conv.opcoes?.lista ?? []);
+      const mudado = op ? conv.carrinho.find((i) => i.product_id === op.valor) : undefined;
+      if (mudado && conv.opcoes?.qtd) { await mudarQuantidade(ctx, mudado, Number(conv.opcoes.qtd)); return true; }
       if (op) conv.carrinho = conv.carrinho.filter((i) => i.product_id !== op.valor);
       await resumo(ctx);
       return true;

@@ -16,7 +16,7 @@ import re
 import time
 import unicodedata
 
-from . import supa
+from . import fichas, supa
 
 # tabela -> o que se diz a equipa. A ordem e a prioridade.
 PRESTADORES = (("cleaners", "limpeza"), ("washers", "lavagem de carros"),
@@ -130,6 +130,7 @@ def decidir(numero, msg, ficha, quem, prestador, nome_guardado=None, agora=None)
     if prestador and not quer_comprar(msg):
         # nos servicos com marcacao o nome e o do negocio ("BeUnique"), nao o da pessoa
         primeiro = (ficha.get("nome") or "" if prestador.get("tabela") == "service_providers" else prestador.get("nome") or ficha.get("nome") or "").split(" ")[0]
+        primeiro = primeiro if fichas.nome_de_pessoa(primeiro) else ""
         calar = agora - float(tri.get("prestador_em") or 0) < REPETIR_PRESTADOR_S
         if not calar:
             guardar(prestador_em=agora)

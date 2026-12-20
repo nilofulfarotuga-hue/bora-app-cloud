@@ -48,7 +48,7 @@ from cerebro import agente, fichas, manual, modelos, supa, tarefas, telegram, ve
 LOG = os.path.join(BASE, "atendimento-log.jsonl")
 AUDIOS = os.path.join(BASE, "audios")
 IMAGENS = os.path.join(BASE, "imagens")
-VERSAO = "v6-vigia-2-minutos-2026-12-20"
+VERSAO = "v7-sem-repetir-2026-12-20"
 # 14/12/2026 (whatsapp-sempre-ligado, H): o numero do proprio Danilo (o mesmo de cerebro/provas.TESTE). O que vai para
 # ele (lembretes das 09:30, cartoes) nunca fica 'porta-muda': sai pela porta viva ou, se a extensao estiver calada,
 # pelo Telegram. A trava do anonimato vale so para clientes (ordem dele de 12/11), nunca para o proprio dono.
@@ -99,6 +99,36 @@ def para_o_dono(numero):
     """True se o numero e o do proprio Danilo (com ou sem 351)."""
     n = re.sub(r"\D", "", str(numero or ""))
     return len(n) >= 9 and n[-9:] == DONO[-9:]
+
+
+TXT_NAO_PERCEBI = "Acho que não te percebi bem 🙂 Diz-me por outras palavras, ou escreve \"falar com alguém\" e passo à equipa."
+_ultima_saida = {}        # numero -> (texto normalizado, quando) da ultima mensagem que pusemos na fila
+
+
+def _sem_repetir(numero, texto, motivo):
+    """20/12 (ordem da Claude.ai): nunca a mesma frase duas vezes seguidas ao mesmo numero. Um reenvio passa: a extensao le
+    as bolhas da conversa antes de escrever. Se a pessoa escreveu entretanto, recebe outra frase em vez de silencio."""
+    if "reenvio" in str(motivo or ""):
+        return texto
+    agora, n = time.time(), _norm(texto)
+    antes = _ultima_saida.get(numero)
+    if antes is None:                                         # arranque: le a ultima saida da base
+        try:
+            r = supa.um("whatsapp_messages", select="texto,created_at", numero="eq." + numero, direcao="eq.saida", order="id.desc",
+                        created_at="gte." + (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=1)).isoformat())
+            antes = (_norm(r.get("texto")), datetime.datetime.fromisoformat(r["created_at"]).timestamp()) if r else ("", 0)
+        except Exception:  # noqa: BLE001
+            antes = ("", 0)
+    if n and antes[0] == n and agora - antes[1] < 3600:
+        registar({"evento": "repeticao-travada", "numero": numero, "motivo": motivo, "texto": texto[:160]})
+        if _ultima_entrada.get(numero, 0) <= antes[1] or n == _norm(TXT_NAO_PERCEBI):
+            _ultima_saida[numero] = antes
+            if n == _norm(TXT_NAO_PERCEBI):
+                _aviso_vigia("repete:" + numero, "WhatsApp da Bora — não estou a perceber o que %s quer e já lho disse. Vê tu a conversa." % numero)
+            return None
+        texto = TXT_NAO_PERCEBI
+    _ultima_saida[numero] = (_norm(texto), agora)
+    return texto
 
 
 def emitir(numero, texto, motivo, audio=None):
@@ -315,6 +345,7 @@ def emitir_e_registar(numero, texto, motivo, modelo=None, audio=None):
     if not numero_real(numero):
         registar({"evento": "numero-de-prova-ignorado", "numero": numero, "motivo": motivo})
         return None
+    texto = _sem_repetir(numero, texto, motivo)
     mid = emitir(numero, texto, motivo, audio=audio)
     if mid:
         try:
@@ -675,6 +706,8 @@ def _decidir_e_enviar(numero, evento):
     responde = dec.get("acao") in ("responder", "escalar")
     if responde and dec.get("textos") and not para_o_dono(numero):
         dec["textos"] = _sem_repetir_nao_abre(numero, dec["textos"])        # 17/12 (4d)
+    if responde and dec.get("textos") and numero_real(numero):
+        dec["textos"] = [t for t in (_sem_repetir(numero, t, motivo) for t in dec["textos"]) if t]
     # 17/12 (equipa-reforco 4b): a pessoa mandou nota de voz -> a resposta sai em nota de voz (a Edge ja escreveu para
     # ser ouvida). Voz feita na VPS (voz_wa). Se falhar, sai o texto. Interruptor: whatsapp_settings.wa_responder_em_audio.
     audios_saida = [None] * len(dec.get("textos") or [])
@@ -796,7 +829,7 @@ def espera_respondida(numero, a_mao=False):
 def confirmar_pela_conversa(numero, texto, msg_id=None):
     """20/12 19:48: a extensao disse "sem bolha em 5 s", a mensagem tinha saido, a pessoa ate respondeu, e na base ficou
     "falhou". A bolha lida mais tarde na conversa e a prova: marca-se como enviada e cancela-se o reenvio."""
-    n = _norm(texto)
+    n, achou = _norm(texto), False
     try:
         desde = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=2)).isoformat()
         rows = supa.select("whatsapp_messages", select="msg_id,texto", numero="eq." + numero, direcao="eq.saida", enviada="is.false",
@@ -812,10 +845,10 @@ def confirmar_pela_conversa(numero, texto, msg_id=None):
                     _saida[:] = [x for x in _saida if not (x.get("numero") == numero and _norm(x.get("texto")) == t)]
                 espera_respondida(numero)
                 registar({"evento": "confirmada-pela-conversa", "id": r["msg_id"], "numero": numero})
-                return True
+                achou = True
     except Exception as e:  # noqa: BLE001
         registar({"evento": "confirmar-erro", "erro": str(e)[:160]})
-    return False
+    return achou
 
 
 def conferir_em_voo(agora):
@@ -1476,6 +1509,8 @@ class H(BaseHTTPRequestHandler):
                             _saida[:] = [x for x in _saida if x.get("id") != d.get("id")]
                 if ok:
                     espera_respondida(numero)
+                    if d.get("ja_estava") and d.get("texto"):      # o reenvio encontrou a 1.a no ecra: essa tambem saiu
+                        confirmar_pela_conversa(numero, d["texto"], d.get("msg_id"))
                 if not ok:
                     _entrega_falhou(numero, d.get("texto") or "", d.get("erro"), d.get("id"))
                 else:

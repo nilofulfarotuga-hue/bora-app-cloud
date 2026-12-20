@@ -24,7 +24,7 @@
   if (window.__vigiaBora) { console.log('[VigiaBora] ja ativa'); return; }
   window.__vigiaBora = true;
 
-  const VERSION = 'v12a-2026-12-20-sem-repetir';
+  const VERSION = 'v12b-2026-12-20-pessoa-nao-e-grupo';
   const ARRANQUE = Date.now();          // so e "nova" a mensagem que o WhatsApp diz que esta por ler, ou que chegou depois do arranque
   const marca = (k, v) => { try { document.documentElement.setAttribute('data-vigia-' + k, String(v)); } catch {} };
   marca('bora', VERSION);
@@ -42,6 +42,7 @@
   let itemAtual = null;
   const KEY_HANDLED = 'bora_vigia_handled_v7';
   const KEY_ENVIADAS = 'bora_vigia_enviadas_v7';
+  const KEY_GRUPOS = 'bora_vigia_grupos_v12b';   // titulos que o CABECALHO confirmou serem grupos
   const KEY_CENSO = 'bora_vigia_censo_v7e';
   const KEY_NUMEROS = 'bora_vigia_numeros_v9b';  // titulo guardado -> numero (lido no painel de info; v9b: nunca de um grupo)
   const logRemoto = (linha) => { try { chrome.runtime.sendMessage({ tipo: 'log', linha: String(linha).slice(0, 300), versao: VERSION }, () => { void chrome.runtime.lastError; }); } catch {} };
@@ -207,7 +208,7 @@
     const btnFechar = document.querySelector('[data-icon="x"], [aria-label="Fechar"], [aria-label="Close"]');
     if (btnFechar) { try { btnFechar.closest('button,[role="button"]')?.click(); } catch {} }
     await espera(500);
-    if (ehGrupoPainel) { saltadas.set(titulo, Date.now()); log('painel diz GRUPO, nunca:', titulo); return ''; }
+    if (ehGrupoPainel) { marcarGrupo(titulo); log('painel diz GRUPO, nunca:', titulo); return ''; }
     if (numero) { numerosGuardados.set(titulo, numero); guardaMapa(KEY_NUMEROS, numerosGuardados); log('numero lido no painel para', titulo, '->', numero.slice(0, 5) + '***' + numero.slice(-3)); }
     else log('painel de info sem numero para', titulo);
     return numero;
@@ -723,7 +724,12 @@
   // v9: varredura, despacho e comandos partilham UMA tranca. A 02/09 21:08 a varredura abriu um grupo no
   // segundo em que o despacho escrevia a resposta -- a resposta perdeu-se e o cerebro achou que saiu.
   let ocupada = false;
-  const saltadas = new Map();   // titulo -> ts: linhas sem numero/grupo nao se reabrem durante 30 min
+  const saltadas = new Map();   // titulo -> ate quando (ms) a linha nao se reabre
+  const saltar = (titulo, min) => saltadas.set(titulo, Date.now() + min * 60 * 1000);
+  // v12b (20/12): so o cabecalho decide o que e grupo. Antes a linha "Nome: texto" bastava, e "Morada: Rua X" (ou a nossa
+  // "O teu pedido (Ovos Fulfaro): 1x...") calava a pessoa 30 min: perdeu-se a Mara a 19/12 e o teste do 931 a 20/12.
+  const grupos = new Set(); try { for (const t of JSON.parse(localStorage.getItem(KEY_GRUPOS) || '[]')) grupos.add(t); } catch {}
+  function marcarGrupo(titulo) { if (!titulo) return; grupos.add(titulo); guardaSet(KEY_GRUPOS, grupos, 300); }
 
   // --- varredura: mensagens novas -> eventos ---------------------------------
   async function varrer() {
@@ -733,14 +739,12 @@
       const candidatas = rows.filter(r => temNaoLida(r) && !/^(WhatsApp|Meta AI)$/i.test(tituloDaLinha(r)));
       for (const row of candidatas) {
         const titulo = tituloDaLinha(row);
-        const salto = saltadas.get(titulo);
-        if (salto && Date.now() - salto < 30 * 60 * 1000) continue;
-        if (linhaPareceGrupo(row)) { log('GRUPO (pela linha), nunca:', titulo); saltadas.set(titulo, Date.now()); continue; }
+        if (grupos.has(titulo) || (saltadas.get(titulo) || 0) > Date.now()) continue;
         const naoLidas = nNaoLidas(row);
         await abrir(row);
         let ctx = await esperarContexto(6000);
-        if (!ctx) { log('sem contexto, salto', titulo); saltadas.set(titulo, Date.now()); continue; }
-        if (ehGrupo(ctx)) { log('GRUPO, nunca:', titulo); saltadas.set(titulo, Date.now()); continue; }
+        if (!ctx) { log('sem contexto, salto 2 min', titulo); saltar(titulo, 2); continue; }
+        if (ehGrupo(ctx)) { log('GRUPO, nunca:', titulo); if (ctx.titulo === titulo) marcarGrupo(titulo); else saltar(titulo, 2); continue; }
         // v10a (D): a conversa aberta tem de ser a da linha clicada. A 13/12 o 351933232885 ficou com o nome do grupo
         // "Brasileiros na Guarda", que era o que estava aberto. Se o cabecalho nao bate com a linha, tenta-se de novo
         // no proximo ciclo (sem marcar nada como visto).
@@ -748,7 +752,7 @@
         if (!ctx.numero) {
           const n = await numeroPeloPainel(titulo);
           ctx = contextoAberto() || ctx;
-          if (!n) { log('sem numero (grupo ou contacto sem numero legivel), salto 30 min', titulo); saltadas.set(titulo, Date.now()); continue; }
+          if (!n) { log('sem numero (grupo ou contacto sem numero legivel), salto 10 min', titulo); saltar(titulo, 10); continue; }
           if (!ctx.numero) ctx = { ...ctx, numero: n };   // v9l: numero conhecido (mapa ou painel) mesmo quando o cabecalho de uma conta comercial nao o mostra
         }
         const numero = ctx.numero;

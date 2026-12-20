@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Vigia WhatsApp Bora",
-  "version": "4.1",
+  "version": "4.2",
   "description": "Atendimento do Bora no WhatsApp Web (v11k, 20/12/2026: emojis na confirmacao do envio; v11j, 17/12/2026: clique verdadeiro no Anexar; separador a frente antes do arrasto; nota de voz pelo depurador do Chrome, arrasto ou input de anexo; v11a: captura de audio, grupos fechados antes de enviar; v10c: sempre ligado).",
   "content_scripts": [
     {

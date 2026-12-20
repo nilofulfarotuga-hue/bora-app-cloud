@@ -160,6 +160,12 @@ permissão, RAM (portão 400 MB leve / 800 MB para compilar — medir com
 `(Get-CimInstance Win32_PerfFormattedData_PerfOS_Memory).AvailableMBytes`), ferramenta que pode
 não existir (`gh`, Java certo, Flutter do CI ≠ Flutter do PC). Previsão de falha → muda a
 abordagem antes de agir. **Duas falhas iguais → muda de abordagem; nunca uma terceira igual.**
+**Push de ensaio no arranque (melhoria da semana, 20/12/2026):** antes do bloco 1, `git push --dry-run origin
+HEAD:refs/heads/ai/<data>-<nome>`. Se der 403 ("Permission denied", credencial que só lê — aconteceu em 7
+missões do PC entre 15 e 18/12, sempre descoberto só no fim), a rota fica decidida JÁ: o trabalho segue, o
+remendo vai no fim para o livro (`patch-<missão>`, gzip+base64 com md5) e regista-se UMA linha
+`precisa-claude-ai` com o caminho do remendo — não uma por bloco. Diz-se no primeiro relatório que não haverá
+publicação a partir desta máquina.
 **Emulador (regra do Danilo, 15/10/2026):** antes de abrir um emulador, **≥ 3 GB disponíveis**
 (medido como acima). Abaixo disso não se abre — regista-se no e2e_log e segue-se. Um emulador
 de cada vez, sempre `emulator -avd emdia35 -no-snapshot-save` (AVD de 2 GB); fechá-lo no fim.

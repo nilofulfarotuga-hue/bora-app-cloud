@@ -61,8 +61,9 @@ LIVRO_FORA = re.compile(r"pessoal|moradia|paa|financiamento|apoios|jai|danilo|sa
 FERRAMENTAS_LEITURA = [
     "Read", "Grep", "Glob",
     "mcp__supabase_leitura__execute_sql", "mcp__supabase_leitura__list_tables",
+    "WebSearch",   # ADENDO 3 (20/12): factos de fora da Bora (estradas, feriados, horarios publicos); so pesquisa, nunca abre paginas
 ]
-FERRAMENTAS_PROIBIDAS = ["Edit", "Write", "MultiEdit", "NotebookEdit", "Bash", "WebFetch", "WebSearch", "Agent", "Task"]
+FERRAMENTAS_PROIBIDAS = ["Edit", "Write", "MultiEdit", "NotebookEdit", "Bash", "WebFetch", "Agent", "Task"]
 
 
 def log(**o):

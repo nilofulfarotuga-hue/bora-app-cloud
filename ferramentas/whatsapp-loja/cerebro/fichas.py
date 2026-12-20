@@ -25,6 +25,20 @@ CAMPOS_TABELA = ("a_espera_de", "ultimas_trocas", "extra",      # 02/09 noite: f
                  "ultima_msg_em", "ultima_resposta_bot_em")
 
 
+NAO_E_NOME = {"teste", "testes", "test", "testing", "demo", "cliente", "client", "user", "utilizador", "usuario", "conta", "bora",
+              "admin", "administrador", "loja", "parceiro", "estafeta", "sem", "nome", "desconhecido", "anonimo", "convidado",
+              "guest", "null", "undefined", "whatsapp", "wa"}
+
+
+def nome_de_pessoa(nome):
+    """O nome, se for de uma pessoa; senao None (20/12: a conta de provas chama-se "Teste Bora" e saiu "Ola Teste!").
+    Igual a nomeDePessoa da Edge vendas-whatsapp (logica.ts)."""
+    import unicodedata
+    s = str(nome or "").strip()
+    p = "".join(c for c in unicodedata.normalize("NFD", s.lower()) if not unicodedata.combining(c)).split(" ")[0]
+    return s if len(p) >= 2 and re.fullmatch(r"[a-z'’-]+", p) and p not in NAO_E_NOME else None
+
+
 def so_digitos(s):
     return re.sub(r"\D", "", str(s or ""))
 

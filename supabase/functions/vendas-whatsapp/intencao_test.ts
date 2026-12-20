@@ -55,3 +55,13 @@ Deno.test('nome: só o de uma pessoa', () => {
   for (const n of ['Teste Bora', 'teste', 'Cliente', 'user123', '351931992662', 'Bora App', '', null]) assertEquals(L.nomeDePessoa(n), null, String(n));
   for (const n of ['Fátima Ricardo', 'Danilo', 'José', 'Ana-Rita']) assertEquals(L.nomeDePessoa(n), n);
 });
+
+Deno.test('resposta por palavras liga à opção mostrada', async () => {
+  const c = { ...ctx('janela'), opcoes: ['1 Amanhã 10–12h', '6 Ter 22/12 18–20h'] };
+  let pedido = '';
+  const i = await entender('terça às 18h', c, (_s, p) => { pedido = p; return Promise.resolve('{"intencao":"resposta","opcao":6}'); });
+  assert(pedido.includes('6 Ter 22/12 18–20h'));
+  assertEquals(i?.opcao, 6);
+  assertEquals(conferir({ intencao: 'resposta', opcao: null }, 'x')?.opcao, null);
+  assertEquals(conferir({ intencao: 'produto', opcao: 2 }, 'x')?.opcao, null);
+});

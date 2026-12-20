@@ -911,10 +911,17 @@ async function tratarIntencao(ctx: Ctx, i: Intencao): Promise<boolean | null> {
       ctx.texto = i.intencao === 'sim' ? 'sim' : 'não';
       return null;
 
-    case 'resposta':
+    case 'resposta': {
+      // "terça às 18h" com as janelas à frente: vale o número dessa opção (só se foi mesmo mostrada).
+      const lista = (conv.opcoes?.lista ?? []) as L.Opcao[];
+      if (i.opcao && lista.some((o) => o.n === i.opcao)) {
+        ctx.texto = String(i.opcao);
+        return null;
+      }
       // Nestes passos o guião já teria reconhecido a resposta: o que sobra não é produto, não se pesquisa.
       if (['mais', 'sugestao', 'resumo'].includes(conv.passo)) return await tratarIntencao(ctx, { ...i, intencao: 'conversa' });
       return null;
+    }
 
     case 'produto':
       if (!PASSOS_ATIVOS.includes(conv.passo)) recomecar(conv);
@@ -1044,7 +1051,7 @@ async function guiao(ctx: Ctx, papel: string | null): Promise<boolean> {
     const i = await entender(texto, {
       passo: conv.passo, carrinho: conv.carrinho,
       loja: conv.loja_id ? (await estadoDaLoja(admin, conv.loja_id))?.nome ?? null : null,
-      opcoes: ((conv.opcoes?.lista ?? []) as L.Opcao[]).map((o) => o.rotulo),
+      opcoes: ((conv.opcoes?.lista ?? []) as L.Opcao[]).map((o) => `${o.n} ${o.rotulo}`),
     });
     console.log(`[vendas-whatsapp] intenção ${i ? `${i.intencao} (${i.fonte})` : 'sem cérebro'} no passo ${conv.passo}`);
     const feito = i ? await tratarIntencao(ctx, i) : null;

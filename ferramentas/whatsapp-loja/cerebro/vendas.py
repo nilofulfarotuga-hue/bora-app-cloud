@@ -16,12 +16,23 @@ import urllib.request
 from . import supa
 
 TIMEOUT_S = 25
+# 20/12: em que ponto ficou a venda de cada numero (para o voz_cerebro responder a duvida e voltar ao pedido)
+_ULTIMO = {}
+_A_MEIO = {"categoria", "loja", "produtos", "escolher_produto", "quantidade", "mais", "sugestao", "resumo", "mudar", "tirar",
+           "cad_nome", "cad_morada", "cad_cp", "cad_contacto", "cad_outro_tel", "cad_email", "cad_nif", "quando", "janela",
+           "marcar_hora", "pagamento"}
+
+
+def ponto(numero):
+    """None = a venda pela conversa nao esta ligada para este numero; "a_meio" = ha uma compra aberta; "ligada"."""
+    return _ULTIMO.get(str(numero))
 
 
 def tratar(numero, msg, papel=None, nome_guardado=None, teste=False, registar=None):
     """Devolve a decisao no formato do agente, ou None quando nao e venda (ou a Edge nao respondeu)."""
     registar = registar or (lambda o: None)
     t0 = time.time()
+    _ULTIMO.pop(str(numero), None)
     corpo = json.dumps({"acao": "mensagem", "numero": numero, "texto": msg, "papel": papel,
                         "nome_guardado": nome_guardado, "teste": bool(teste)}, ensure_ascii=False).encode("utf-8")
     req = urllib.request.Request(supa.URL + "/functions/v1/vendas-whatsapp", data=corpo, method="POST", headers={
@@ -37,6 +48,8 @@ def tratar(numero, msg, papel=None, nome_guardado=None, teste=False, registar=No
     except Exception as e:  # noqa: BLE001
         registar({"evento": "vendas-erro", "numero": numero, "erro": "%s: %s" % (type(e).__name__, str(e)[:200])})
         return None
+    if j.get("ok") and j.get("motivo") != "desligado":
+        _ULTIMO[str(numero)] = "a_meio" if j.get("passo") in _A_MEIO else "ligada"
     if not j.get("tratou") or not j.get("textos"):
         return None
     registar({"evento": "vendas", "numero": numero, "passo": j.get("passo"), "teste": j.get("teste"),

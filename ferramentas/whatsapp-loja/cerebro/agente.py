@@ -988,7 +988,7 @@ def atender(evento, registar=None, modo_prova=False, emitir=None):
         # 14/12 (F, G): as ultimas mensagens visiveis da conversa, a ficha e as fotos (para a propaganda de terceiros)
         r = voz_cerebro.responder(numero, msg, evento.get("nome_guardado"), teste=prova, registar=registar,
                                   contexto=evento.get("contexto"), ficha=f, msg_ids=evento.get("msg_ids"),
-                                  imagens=evento.get("imagens"), voz=bool(dec.get("voz")))
+                                  imagens=evento.get("imagens"), voz=bool(dec.get("voz")), venda=vendas.ponto(numero))
         fio.anotar_troca(f, "entrada", msg)
         if r is None:
             # A Edge nao respondeu: a pessoa sabe que foi lida e a equipa sabe na hora.

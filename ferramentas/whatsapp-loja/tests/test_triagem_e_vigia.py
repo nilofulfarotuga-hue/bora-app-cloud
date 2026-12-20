@@ -295,6 +295,18 @@ class A1_NuncaRepetir(BaseVigia):
         self.assertEqual(S._sem_repetir(CLIENTE, "Olá", "reenvio:sem bolha"), "Olá")
 
 
+class A3_VendeAqui(unittest.TestCase):
+    def test_link_da_loja_nao_sai(self):
+        from cerebro import voz_cerebro as v
+        r = "A entrega é até às 20:00.\n\nPara encomendar, faça o pedido na app: https://app.boraguarda.com/#/loja/ovos-frescos-guarda"
+        t = v.vender_aqui(r, "a entrega é até que horas?")
+        self.assertNotIn("boraguarda", t)
+        self.assertIn("até às 20:00", t)
+        self.assertIn(v.PEDE_AQUI, t)
+        self.assertEqual(v.vender_aqui(r, "manda-me o link da loja"), r)
+        self.assertEqual(v.vender_aqui("Até às 20:00.", "que horas?"), "Até às 20:00.")
+
+
 class A2_Nome(unittest.TestCase):
     def test_so_nome_de_pessoa(self):
         from cerebro import fichas

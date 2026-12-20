@@ -167,8 +167,20 @@ def sem_pergunta_quem(texto):
     return re.sub(r"\s{2,}", " ", t).strip()
 
 
+_RE_LINK_LOJA = re.compile(r"[^.!?\n]*(?:https?://)?app\.boraguarda\.com/#/loja/[\w-]+[^.!?\n]*[.!?]?", re.I)
+PEDE_AQUI = "Se quiseres pedir, escreve-me aqui o que queres e eu trato disso."
+
+
+def vender_aqui(texto, msg):
+    """20/12: com a venda pela conversa ligada, o link da loja nao sai como resposta (so a quem pede o link ou a app)."""
+    if re.search(r"\b(link|app|aplica[cç][aã]o|site)\b", msg or "", re.I) or not _RE_LINK_LOJA.search(texto or ""):
+        return texto
+    t = _RE_LINK_LOJA.sub("", texto)
+    return (re.sub(r"\n{3,}", "\n\n", t).strip() + "\n" + PEDE_AQUI).strip()
+
+
 def responder(numero, msg, nome_guardado=None, teste=False, registar=None, contexto=None, ficha=None, msg_ids=None,
-              imagens=None, voz=False):
+              imagens=None, voz=False, venda=None):
     """Devolve a decisao no formato do agente: {acao, textos, modelo, ferramentas, caminho, segundos, escalado}.
     None se a Edge nao respondeu (quem chama decide o que dizer)."""
     registar = registar or (lambda o: None)
@@ -194,6 +206,8 @@ def responder(numero, msg, nome_guardado=None, teste=False, registar=None, conte
     from . import fichas
     if fichas.nome_de_pessoa(nome_guardado):
         dados["push_name"] = nome_guardado
+    if venda:
+        dados["venda_aqui"] = venda  # 20/12: os pedidos fazem-se nesta conversa (bloco VENDA_NO_WHATSAPP da Edge)
     if voz:
         dados["voz"] = True          # 17/12 (4b): a Edge escreve para ser OUVIDO (bloco NOTA_DE_VOZ)
     # Adendo 1 (08/12): quem fala. O nome guardado no telemovel so chega por aqui (a base nao o tem): guardado com
@@ -243,6 +257,8 @@ def responder(numero, msg, nome_guardado=None, teste=False, registar=None, conte
         # 14/12 (F): a A3 (grafica ja em conversa, video mandado a 12/12) ouviu "Com quem estou a falar?"
         registar({"evento": "pergunta-quem-tirada", "numero": numero, "texto": texto[:200]})
         texto = sem_pergunta_quem(texto) or "Diga-me, por favor, em que posso ajudar."
+    if venda:
+        texto = vender_aqui(texto, msg)
     if not texto:
         registar({"evento": "voz-cerebro-vazio", "numero": numero, "resposta": str(j)[:300]})
         return None

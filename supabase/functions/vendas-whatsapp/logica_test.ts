@@ -104,3 +104,12 @@ Deno.test('hora pedida em Lisboa', () => {
   assertEquals(m.toISOString(), '2026-12-17T12:00:00.000Z');
   assertEquals(L.horaPedida('logo', agora), null);
 });
+
+Deno.test('"quero fazer um pedido" abre o menu, não procura um produto chamado "pedido"', () => {
+  for (const t of ['Quero fazer um pedido', 'queria fazer uma encomenda', 'quero encomendar', 'quero comprar']) {
+    assert(L.eVontadeDeComprar(t), t);
+    assert(L.soPedeCategoria(t), t);
+  }
+  assert(!L.soPedeCategoria('quero encomendar uma pizza'));
+  assert(!L.soPedeCategoria('quero comprar pão e leite'));
+});

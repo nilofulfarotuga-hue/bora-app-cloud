@@ -58,7 +58,7 @@ class A2_Triagem(unittest.TestCase):
             self.assertIsNone(self.decidir(m), m)
 
     def test_resposta_a_pergunta_vira_frase_inteira(self):
-        for resposta, frase in (("1", "pedido"), ("para trabalhar", "trabalhar"), ("3", "loja"), ("outro assunto", "outro"), ("Fazer um pedido", "pedido")):
+        for resposta, frase in (("1", "compras"), ("para trabalhar", "trabalhar"), ("3", "loja"), ("outro assunto", "outro"), ("Fazer um pedido", "compras")):
             self.decidir("Olá")
             t = self.decidir(resposta, ficha=self.f)
             self.assertIn(frase, t["msg"], resposta)
@@ -241,6 +241,17 @@ class A1_EmVoo(BaseVigia):
         S._ultima_entrada[CLIENTE] = time.time() - 10
         S.conferir_em_voo(time.time())
         self.assertEqual(S._saida, [])
+
+
+class A1_FalhouFalso(BaseVigia):
+    def test_bolha_lida_mais_tarde_vale_como_enviada(self):
+        S.supa.select.return_value = [{"msg_id": "m7", "texto": "Olá Teste! 👋 O que precisas?\n1 Mercado"}]
+        self.assertTrue(S.confirmar_pela_conversa(CLIENTE, "Olá Teste!  O que precisas?1 Mercado", "WA1"))
+        patch = S.supa.update.call_args[0][1]
+        self.assertEqual((patch["enviada"], patch["entrega_estado"], patch["msg_id_saida"]), (True, "visto", "WA1"))
+        S.supa.update.reset_mock()
+        self.assertFalse(S.confirmar_pela_conversa(CLIENTE, "Outra coisa qualquer", "WA2"))
+        S.supa.update.assert_not_called()
 
 
 class A1_Decisao(unittest.TestCase):

@@ -77,7 +77,7 @@ def escolha(msg):
     return None
 
 
-FRASE_DA_ESCOLHA = {"pedido": "Quero fazer um pedido", "trabalho": "Quero trabalhar com a Bora",
+FRASE_DA_ESCOLHA = {"pedido": "Quero fazer compras", "trabalho": "Quero trabalhar com a Bora",
                     "loja": "Quero pôr a minha loja na Bora", "outro": "É outro assunto, quero falar com a equipa"}
 
 
@@ -128,7 +128,8 @@ def decidir(numero, msg, ficha, quem, prestador, nome_guardado=None, agora=None)
         return None
 
     if prestador and not quer_comprar(msg):
-        primeiro = (prestador.get("nome") or ficha.get("nome") or "").split(" ")[0]
+        # nos servicos com marcacao o nome e o do negocio ("BeUnique"), nao o da pessoa
+        primeiro = (ficha.get("nome") or "" if prestador.get("tabela") == "service_providers" else prestador.get("nome") or ficha.get("nome") or "").split(" ")[0]
         calar = agora - float(tri.get("prestador_em") or 0) < REPETIR_PRESTADOR_S
         if not calar:
             guardar(prestador_em=agora)

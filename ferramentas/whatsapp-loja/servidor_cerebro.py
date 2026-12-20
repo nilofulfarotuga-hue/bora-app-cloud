@@ -353,6 +353,9 @@ def _entrega_falhou(numero, texto, erro, msg_id=None):
             if _ultima_entrada.get(numero, 0) > desde:
                 registar({"evento": "reenvio-cancelado", "numero": numero, "motivo": "a pessoa escreveu outra vez", "texto": texto[:120]})
                 return
+            if _confirmadas.get(chave, 0) > desde:
+                registar({"evento": "reenvio-cancelado", "numero": numero, "motivo": "a bolha ja foi lida na conversa", "texto": texto[:120]})
+                return
             emitir_e_registar(numero, texto, motivo)
         threading.Timer(30, _reenviar).start()
         return
@@ -553,6 +556,7 @@ def receber(ev):
     if (ev.get("dir") or "entrada") == "saida-danilo":
         if _e_texto_proprio(numero, ev.get("texto") or ""):
             registar({"evento": "saida-propria-ignorada", "numero": numero, "texto": (ev.get("texto") or "")[:120]})
+            confirmar_pela_conversa(numero, ev.get("texto") or "", msg_id)
             return {"ok": True, "acao": "saida-propria"}
         return _danilo_respondeu(numero, ev.get("texto") or "")
     tipo = ev.get("tipo") or "texto"
@@ -730,6 +734,7 @@ RE_ABERTURA = re.compile(r"(em que|como) (te |o |a |lhe )?(posso|podemos|possa) 
 _em_voo = {}              # id -> {"item", "t"}: entregue a extensao, a espera do /enviado
 _espera = {}              # numero -> {"desde", "estado", "texto", "b", "avisou", "tentou", "prova"}
 _espera_lock = threading.Lock()
+_confirmadas = {}         # (numero, texto normalizado) -> quando a bolha foi lida na conversa
 _avisos_vigia = {}        # chave -> quando se avisou pelo Telegram
 ACAO_SEM_ESPERA = ("ignorar", "ignorar-grupo", "silencio", "silencio-entregue", "silencio-missao")
 
@@ -786,6 +791,31 @@ def espera_respondida(numero, a_mao=False):
             e.update(desde=time.time(), avisou=False)          # saiu a resposta anterior; a pessoa ja escreveu outra vez
         else:
             _espera.pop(numero, None)
+
+
+def confirmar_pela_conversa(numero, texto, msg_id=None):
+    """20/12 19:48: a extensao disse "sem bolha em 5 s", a mensagem tinha saido, a pessoa ate respondeu, e na base ficou
+    "falhou". A bolha lida mais tarde na conversa e a prova: marca-se como enviada e cancela-se o reenvio."""
+    n = _norm(texto)
+    try:
+        desde = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=2)).isoformat()
+        rows = supa.select("whatsapp_messages", select="msg_id,texto", numero="eq." + numero, direcao="eq.saida", enviada="is.false",
+                           created_at="gte." + desde, order="created_at.desc", limit="10")
+        for r in rows:
+            t = _norm(r.get("texto"))
+            if r.get("msg_id") and t and (t == n or (len(t) > 50 and len(n) > 50 and t[:50] == n[:50])):
+                supa.update("whatsapp_messages", {"enviada": True, "enviada_em": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+                                                  "entrega_estado": "visto", "entrega_erro": None, "msg_id_saida": msg_id}, msg_id="eq." + str(r["msg_id"]))
+                _em_voo.pop(str(r["msg_id"]), None)
+                _confirmadas[(numero, t)] = time.time()
+                with _saida_lock:
+                    _saida[:] = [x for x in _saida if not (x.get("numero") == numero and _norm(x.get("texto")) == t)]
+                espera_respondida(numero)
+                registar({"evento": "confirmada-pela-conversa", "id": r["msg_id"], "numero": numero})
+                return True
+    except Exception as e:  # noqa: BLE001
+        registar({"evento": "confirmar-erro", "erro": str(e)[:160]})
+    return False
 
 
 def conferir_em_voo(agora):

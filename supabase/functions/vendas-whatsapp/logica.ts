@@ -117,7 +117,7 @@ export function soPedeCategoria(texto: string): boolean {
   if (itens.length === 0) return categoriaPorPalavras(texto) !== null;
   if (itens.length > 1) return false;
   const so = semAcentos(quantidadeETexto(itens[0]).texto.toLowerCase());
-  return /^(ir |ir ao |ao |a |uma |um |o )?(mercado|supermercado|comida|farmacia|lojas?|servicos?|limpeza|recados?|fazer compras|compras|algo|alguma coisa)$/.test(so);
+  return /^(ir |ir ao |ao |a |uma |um |o )?(mercado|supermercado|comida|farmacia|lojas?|servicos?|limpeza|recados?|fazer compras|compras|algo|alguma coisa|(fazer )?(um |uma )?(pedido|encomenda)|encomendar|comprar)$/.test(so);
 }
 
 /** Itens de uma lista: "pão, leite e 6 ovos" / uma linha por item. */

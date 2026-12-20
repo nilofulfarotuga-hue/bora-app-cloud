@@ -19,7 +19,7 @@ import urllib.request
 
 from . import propaganda, supa
 
-TIMEOUT_S = 90
+TIMEOUT_S = 55   # ADENDO 3 (20/12): resposta em menos de 60 s
 MAX_MENSAGENS = 16
 _tenant = {"id": None, "t": 0.0}
 
@@ -49,6 +49,42 @@ def _tenant_bora():
     except Exception:
         pass
     return _tenant["id"]
+
+
+RE_NAO_SABE = re.compile(r"n[ãa]o tenho (essa|esta|a) informa|n[ãa]o sei\b|n[ãa]o consigo saber|n[ãa]o percebi|"
+                         r"n[ãa]o tenho (a )?certeza|informa[çc][ãa]o confirmada|n[ãa]o tenho como saber|pode repetir", re.I)
+
+
+def pedir_ao_agente(numero, pergunta, ja_disse, teste=False):
+    """ADENDO 3 (20/12): o 3.o degrau. Poe a pergunta na fila wa_consultas_agente (o agente do PC, com livro, base so de
+    leitura e pesquisa na web, responde na mesma conversa). Uma consulta aberta por conversa. Devolve True se ficou pedida."""
+    if teste:
+        return True
+    try:
+        conversa = "%s:%s" % (_tenant_bora(), numero)
+        aberta = supa.select("wa_consultas_agente", select="id", conversa="eq." + conversa, estado="in.(pendente,a_tratar)",
+                             prazo_ate="gt." + time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), limit="1")
+        if aberta:
+            return True
+        supa.insert("wa_consultas_agente", {"canal": "whatsapp", "conversa": conversa, "numero": numero, "teste": False,
+                                            "pergunta": (pergunta or "")[:1200] + "\n(o robô já tentou: %s)" % (ja_disse or "")[:600],
+                                            "contexto": [{"de": "origem", "texto": "voz_cerebro.py: resposta sem certeza"}]},
+                    devolve=False)
+        return True
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def sem_nao_sei(textos):
+    """Tira as frases "nao tenho essa informacao"/"nao sei". Devolve (textos_limpos, tinha_nao_sei)."""
+    tinha, out = False, []
+    for t in textos or []:
+        frases = re.split(r"(?<=[.!?])\s+", t)
+        boas = [f for f in frases if not RE_NAO_SABE.search(f)]
+        tinha = tinha or len(boas) != len(frases)
+        if boas:
+            out.append(" ".join(boas))
+    return out, tinha
 
 
 def _variantes(numero):

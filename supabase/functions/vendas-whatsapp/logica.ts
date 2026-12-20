@@ -44,6 +44,8 @@ const NUMEROS_ESCRITOS: Record<string, number> = {
   um: 1, uma: 1, dois: 2, duas: 2, tres: 3, quatro: 4, cinco: 5, seis: 6, sete: 7, oito: 8,
   nove: 9, dez: 10, onze: 11, doze: 12, primeiro: 1, primeira: 1, segundo: 2, segunda: 2,
   terceiro: 3, terceira: 3, quarto: 4, quarta: 4, quinto: 5, quinta: 5, sexto: 6, sexta: 6,
+  // 20/12 (banco de frases, áudio transcrito): "trinta ovos", "sessenta ovos", "uma dúzia"
+  vinte: 20, trinta: 30, quarenta: 40, cinquenta: 50, sessenta: 60, duzia: 12,
 };
 
 /** Número de opção quando a resposta é SÓ isso ("2", "2.", "o 2", "opção 2", "dois"). */
@@ -105,7 +107,7 @@ export function eMensagemRepetida(texto: string): boolean {
 /** "afinal quero 2", "só 1", "muda para 3": o número final do produto que já está no carrinho. Um número sozinho não é isto. */
 export function novaQuantidade(texto: string): number | null {
   const t = semAcentos(limparEntrada(texto).toLowerCase()).replace(/[.!?,]+/g, ' ').replace(/\s+/g, ' ').trim();
-  const m = t.match(/^(?:nao )?(?:(?:afinal|e|sao|era|eram|quero|queria|mete|poe|muda|mudar|troca|para|so|apenas|fica|ficam|com) )+(\d{1,2}|[a-z]+)(?: so| apenas| caixas?| unidades?)?$/);
+  const m = t.match(/^(?:nao )?(?:(?:afinal|e|sao|era|eram|quero|queria|mete|poe|muda|mudar|troca|para|so|apenas|fica|ficam|com|espera|desculpa|ups|nao) )+(\d{1,2}|[a-z]+)(?: so| apenas| caixas?| unidades?)?$/);
   if (!m) return null;
   const n = /^\d/.test(m[1]) ? Number(m[1]) : NUMEROS_ESCRITOS[m[1]];
   return n !== undefined && n >= 1 && n <= 20 && !/^(primeir|segund|terceir|quart|quint|sext)/.test(m[1]) ? n : null;
@@ -145,12 +147,15 @@ export function eSair(texto: string): boolean {
 /** Quer falar com uma pessoa ou é um problema com um pedido: a venda larga, o robô de sempre responde. */
 export function eAssuntoDeEquipa(texto: string): boolean {
   const t = semAcentos(limparEntrada(texto).toLowerCase());
+  if (/\b(falar com (ele|ela|o dono|o gerente|o patrao|o chefe|a gerencia)|e pessoal|assunto pessoal|(sou|e) (amig[oa]|familia|familiar|irma[o]?|mae|pai|primo|prima) d[oa]|amigo do responsavel)\b/.test(t)) return true;
   return /\b(falar com (alguem|uma pessoa|o responsavel|humano)|pessoa real|reclama|reclamacao|problema|nao chegou|atrasad|onde esta (o|a) (meu|minha)|estafeta|reembolso|devolu|cobrad|cobraram|errad|faltou|falta(m)? (um|uma|o|a)|cancelar (o|a) (meu|minha)? ?pedido|fatura do pedido)\b/.test(t);
 }
 
 /** Reclamação ou dinheiro mal cobrado: vai sempre para uma pessoa da equipa (regra do Danilo). */
 export function eQueixa(texto: string): boolean {
   const t = semAcentos(limparEntrada(texto).toLowerCase());
+  if (/\b((estou|ainda estou|ja estou) a espera|a espera (ha|desde)|demora(r)? (tanto|muito)|tanto tempo)\b/.test(t)) return true;
+  if (/\b(dinheiro de volta|devolver o (meu )?dinheiro|devolvam o (meu )?dinheiro|cobraram (duas|2) vezes|pagu?ei (duas|2) vezes)\b/.test(t)) return true;
   return /\b(reclama\w*|reembols\w*|devolvam|devolucao|cobraram|cobrad[oa]|enganaram|pessim[oa]|horrivel|vergonha|inadmissivel|burla)\b/.test(t)
     || /\b(veio|vieram|chegou|chegaram|entregaram|mandaram|trouxeram|estava|pedido)\b.*\b(errad[oa]s?|trocad[oa]s?|fri[oa]s?|abert[oa]s?|estragad[oa]s?|partid[oa]s?|podres?|incomplet[oa]s?)\b/.test(t)
     || /\b(faltou|faltaram|faltava|nao chegou|nunca chegou|ainda nao chegou|nao veio|nao vieram|muito atrasad[oa])\b/.test(t);
@@ -181,6 +186,12 @@ export function itensDaLista(texto: string): string[] {
     .replace(/^(ol[aá]|oi|bom dia|boa tarde|boa noite)[,!. ]+/i, '')
     .replace(/^(eu )?(quero|queria|preciso( de)?|precisava( de)?|manda(-me)?|traz(-me)?|tens|t[eê]m|h[aá])\s+/i, '');
   t = t.replace(/\b(por favor|se faz favor|pf|obrigad[oa])\b/gi, ' ');
+  // 20/12 (banco de frases): "olá outra vez, afinal quero sim, 30 ovos", "queria encomendar ovos para amanhã de manhã"
+  for (let k = 0; k < 4; k++) {
+    t = t.replace(/^\s*(ol[aá]|oi|outra vez|ent[aã]o|afinal|sim|pronto|ok|n[aã]o[, ]+[eé] isso|deixa estar|mete( antes)?|p[oõ]e|antes|encomendar|fazer uma encomenda( de)?|pedir|eu|quero|queria|manda(-me)?)[,!. ]+/i, '');
+  }
+  t = t.replace(/\s+(para|pra|at[eé])\s+(hoje|amanh[aã]|logo|j[aá]|agora|segunda|ter[cç]a|quarta|quinta|sexta|s[aá]bado|domingo|o fim de semana)\b.*$/i, '')
+    .replace(/\s+(hoje|amanh[aã])( de manh[aã]| [aà] tarde| [aà] noite| ao fim do dia)?\s*$/i, '');
   const partes = t.split(/\n|;|,|\s+e\s+(?=\d|um |uma |dois |duas |[a-zà-ú]{3,})/i)
     .map((s) => s.replace(/^\s*(?:[-•*]|\d+[.)])\s+/, '').trim())
     .map((s) => s.replace(/[.!?]+$/, '').trim())
@@ -327,6 +338,93 @@ export function correcaoDosDados(texto: string): { campo: 'morada' | 'nome' | nu
 export function querMudarMorada(texto: string): boolean {
   const t = semAcentos(limparEntrada(texto).toLowerCase());
   return /\b(mudar|trocar|alterar|atualizar|corrigir)\b.*\b(morada|endereco)\b|\b(outra|nova|minha nova) (morada|endereco)\b|\b(morada|endereco) (nova|errada|mudou)\b|\bmudei de casa\b/.test(t);
+}
+
+/** "Já está pago", "já paguei", "o pagamento entrou?": nunca se acredita, confere-se (ADENDO 2, 20/12). */
+export function eJaPago(texto: string): boolean {
+  const t = semAcentos(limparEntrada(texto).toLowerCase());
+  return /\b(ja (esta |ta |foi |ficou )?pag[oa]s?|ja paguei|paguei( ja)?|ja fiz o pagamento|fiz o pagamento|pagamento (feito|efetuado|enviado|concluido)|ja transferi|transferi|ja mandei o (dinheiro|mb ?way)|(recebeste|receberam|entrou|chegou) o pagamento|ja (esta|ta) tudo pago|(esta|ta) pago)\b/.test(t)
+    && !/\b(nao|ainda nao) (paguei|esta pago|consegui)\b/.test(t);
+}
+
+/** "Trocar o modo de pagamento", "prefiro pagar em dinheiro", "afinal pago com cartão". */
+export function eTrocarPagamento(texto: string): boolean {
+  const t = semAcentos(limparEntrada(texto).toLowerCase());
+  return /\b(troc|mud|alter)\w*( (a|o|de))? (forma|modo|metodo|meio|tipo)( de)? pag/.test(t)
+    || /\b(outra|outro) (forma|modo|maneira|metodo|meio)( de pag\w*)?\b/.test(t)
+    || /\b(prefiro|quero|vou|posso|afinal|antes) (pagar )?(em|com|na|no|por) (dinheiro|cartao|mb ?way|multibanco|entrega|maos)\b/.test(t)
+    || /\bpag(ar|o)\b.*\b(em dinheiro|na entrega|com cartao|por cartao|com mb ?way|por mb ?way|em maos)\b/.test(t);
+}
+
+export function formaDePagar(texto: string): 'mbway' | 'cartao' | 'dinheiro' | null {
+  const t = semAcentos(limparEntrada(texto).toLowerCase());
+  if (/\bmb ?way\b|\bmbw\b/.test(t)) return 'mbway';
+  if (/\bcartao|cartão|\bvisa\b|mastercard|multibanco|debito|credito\b/.test(t)) return 'cartao';
+  if (/\bdinheiro|cash|na entrega|em maos|notas\b|trocos\b/.test(t)) return 'dinheiro';
+  return null;
+}
+
+/** O que se sabe do último pedido desta conversa, lido da base (nunca da palavra do cliente). */
+export interface EstadoPagamento {
+  existe: boolean;
+  dinheiro?: boolean;
+  pago?: boolean;
+  a_decorrer?: boolean;
+  caducou?: boolean;
+  total_cents?: number | null;
+}
+
+const OUTRA_FORMA = 'cartão, MB Way ou dinheiro na entrega';
+
+/** "Já está pago": a resposta depende só do estado real do pagamento (ADENDO 2, 20/12). */
+export function respostaJaPago(e: EstadoPagamento, vez = 0): string {
+  const total = e.total_cents ? euros(e.total_cents) : null;
+  if (!e.existe) return vez % 2 === 0 ? 'Não encontro nenhum pagamento por fazer nesta conversa 🙂 Queres fazer um pedido?'
+    : 'Confirmei outra vez e continuo sem ver nenhum pagamento nem pedido neste número. Se pagaste noutro sítio, manda-me o comprovativo e uma pessoa da equipa confirma.';
+  if (e.pago) return `Recebemos o pagamento${total ? ` de ${total}` : ''} ✅ O pedido já seguiu para a loja. Vou avisando por aqui.`;
+  if (e.dinheiro) return `Este pedido é para pagar${total ? ` ${total}` : ''} em dinheiro na entrega, por isso não há nada a pagar antes 🙂`;
+  if (e.a_decorrer) return 'O pagamento ainda está a ser confirmado pelo banco. Assim que entrar, aviso-te aqui ✅';
+  if (e.caducou) return `Esse link já não vale e não recebemos nenhum pagamento por ele. Queres que faça um novo, ou preferes pagar de outra forma (${OUTRA_FORMA})?`;
+  return `Ainda não recebemos o pagamento. Queres que te mande o link outra vez, ou preferes pagar de outra forma (${OUTRA_FORMA})?`;
+}
+
+/** O link não abre, não chegou, ou pede-o outra vez. */
+export function eProblemaComLink(texto: string): boolean {
+  const t = semAcentos(limparEntrada(texto).toLowerCase());
+  return /\b(link|ligacao|pagina)\b.*\b(nao (abre|funciona|da|carrega|entra|esta a dar)|invalid\w*|erro|em branco|expir\w*)\b/.test(t)
+    || /\bnao (recebi|chegou|tenho|vejo) o link\b|\b(manda|envia|reenvia|repete)(-me)? (o|outra vez o|de novo o) link\b|\bo link outra vez\b|\bonde (esta|pago)\b/.test(t);
+}
+
+/** O fragmento parece mesmo um produto (curto, sem perguntas, horas, pagamento ou conversa). Fora disto, nunca
+ * se diz "Não encontrei X": a mensagem sobe ao super cérebro (ADENDO 3). */
+export function pareceProduto(texto: string): boolean {
+  const t = semAcentos(limparEntrada(texto).toLowerCase()).trim();
+  if (!t || t.includes('?') || t.split(/\s+/).length > 5) return false;
+  // pelo menos uma palavra a sério ("os de", "só" não são produto)
+  if (!t.split(/[^a-z0-9]+/).some((w) => w.length >= 3 && !/^(os|as|de|do|da|dos|das|um|uma|uns|umas|so|com|sem|mais|tambem|que)$/.test(w))) return false;
+  return !/\b(pag\w*|pago|mb ?way|cartao|dinheiro|amanha|hoje|manha|tarde|noite|sabado|domingo|segunda|terca|cedo|possivel|horas?|dia|semana|fatura|nif|email|loja|restaurante|app|conta|que|qual|quais|vendem|vendes|tem|tens|mota|carro|candidat\w*|document\w*|alguem|aqui|isso|isto|nada|vez|afinal|deixa|estar|tira|tirar|custo|cobram|preco|quanto|como|quem|onde|quando|porque|posso|pode|fazem|mandam|preciso|encomend\w*|pedido|bora|entreg\w*|trabalh\w*|sim|nao|ja|obrigad\w*|ate|saber|perguntar|quero|queria|estou|esta|tenho|total|link|morada|rua|telefone|numero|nome)\b/.test(t);
+}
+
+/** "tira os de 30", "remove o pão" → o que tirar. */
+export function tirarDoTexto(texto: string): string | null {
+  const m = semAcentos(limparEntrada(texto).toLowerCase()).match(/^(tira|tirar|retira|remove|sem)\s+(o |a |os |as )?(.+)$/);
+  return m ? m[3].trim() : null;
+}
+
+export function eDesistir(texto: string): boolean {
+  return /\b(ja nao quero( nada| o pedido| a encomenda)?|nao quero nada|desisto|esquece( isso| o pedido)?)\b/.test(semAcentos(limparEntrada(texto).toLowerCase()))
+    && !/\bmais nada\b/.test(semAcentos(texto.toLowerCase()));
+}
+
+export function perguntaOTotal(texto: string): boolean {
+  return /\b(quanto (fica|e|da|custa|vai ficar)( tudo| no total| o total| ao todo)?|qual (e )?o total|o total)\b/.test(semAcentos(limparEntrada(texto).toLowerCase()));
+}
+
+/** "hmm", "ya", "ok", "👍", "kkk": conversa, nunca nome de produto (o banco de frases apanhou "Não encontrei hmm"). */
+export function eConversaCurta(texto: string): boolean {
+  const t = semAcentos(limparEntrada(texto).toLowerCase()).replace(/[!.?,;:]+/g, ' ').trim();
+  if (!t || !/[a-z0-9]/.test(t)) return true;                     // só emojis ou sinais
+  return /^(h+m+|hum+|uhm+|ok+|okay|okey|ya+|yah|sim sim|ta bem|esta bem|certo|espera( ai| um pouco| la)?|um momento|ja vejo|deixa ver|deixa-me ver|kk+|ah+|ah+ ok|aha+|lol|boa|fixe|top|obg|obrigad[oa]|thanks|ty)$/.test(t);
 }
 
 /** Respostas a "hmm", "ok", "espera": nunca a mesma duas vezes seguidas. */

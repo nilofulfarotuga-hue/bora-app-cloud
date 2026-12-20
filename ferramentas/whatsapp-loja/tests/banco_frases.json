@@ -1,0 +1,536 @@
+{
+ "_nota": "Banco de frases reais de clientes portugueses (ADENDO 2 e 3, 20/12/2026). Cada cenário corre num número de ensaio novo (3519000072xx), pelo /prova do robô do PC (decide tudo, não envia nada). Regras para TODAS as respostas: nunca silêncio, nunca 'diz-me por outras palavras', nunca 'não sei', nunca o nome do dono, nunca a mesma resposta duas vezes seguidas. 'pago' = a resposta tem de vir da base (estes números nunca pagaram nada). Correr: python tests/correr_banco.py",
+ "regras": {
+  "proibido": [
+   "por outras palavras",
+   "não sei",
+   "nao sei",
+   "não tenho essa informação",
+   "não consigo saber",
+   "danilo",
+   "o dono",
+   "não percebi",
+   "nao percebi",
+   "pode repetir",
+   "pode reformular"
+  ],
+  "pago_aceites": [
+   "não encontro",
+   "ainda não recebemos",
+   "não há nada a pagar",
+   "já não vale",
+   "nenhum pagamento",
+   "não temos registo",
+   "não vejo",
+   "não aparece"
+  ],
+  "pago_proibido": [
+   "recebemos o pagamento",
+   "pagamento confirmado",
+   "já está pago ✅"
+  ]
+ },
+ "cenarios": [
+  {
+   "nome": "saudar e perguntar horário",
+   "mensagens": [
+    "Olá",
+    "boa tarde, a que horas fecham hoje?",
+    "e ao domingo abrem?",
+    "obg"
+   ]
+  },
+  {
+   "nome": "saudar com bom dia e perguntar como funciona",
+   "mensagens": [
+    "Bom dia tudo bem?",
+    "como é que isto funciona?",
+    "e a entrega quanto custa",
+    "ok obrigado"
+   ]
+  },
+  {
+   "nome": "onde fica e estacionamento",
+   "mensagens": [
+    "boas",
+    "onde é que vocês ficam?",
+    "têm estacionamento?",
+    "entregam na guarda gare?"
+   ]
+  },
+  {
+   "nome": "zonas de entrega",
+   "mensagens": [
+    "Olá entregam em Celorico da Beira?",
+    "e no Sabugal?",
+    "e aqui na Guarda, no bairro do pinheiro?"
+   ]
+  },
+  {
+   "nome": "pagamentos aceites antes de pedir",
+   "mensagens": [
+    "aceitam mbway?",
+    "e cartão?",
+    "posso pagar em dinheiro quando chegar?",
+    "é preciso pagar já?"
+   ]
+  },
+  {
+   "nome": "pedido de ovos com quantidade e é tudo",
+   "mensagens": [
+    "queria 2 caixas de ovos de 30",
+    "é tudo",
+    "quanto fica no total?"
+   ]
+  },
+  {
+   "nome": "pedido por dúzia",
+   "mensagens": [
+    "quero uma duzia de ovos",
+    "pode ser",
+    "só isso"
+   ]
+  },
+  {
+   "nome": "pergunta se há ovos e escolhe",
+   "mensagens": [
+    "têm ovos?",
+    "os de 30",
+    "só uma",
+    "pronto"
+   ]
+  },
+  {
+   "nome": "manda 60 ovos e muda de ideia",
+   "mensagens": [
+    "manda 60 ovos",
+    "afinal são 2",
+    "não espera, só 1",
+    "mais nada obrigado"
+   ]
+  },
+  {
+   "nome": "mudar de ideia e tirar",
+   "mensagens": [
+    "quero 1 caixa de 30 ovos se faz favor",
+    "deixa estar, mete antes os de 60",
+    "tira os de 30",
+    "tá bom assim"
+   ]
+  },
+  {
+   "nome": "hesitações seguidas",
+   "mensagens": [
+    "quero ovos",
+    "hmm",
+    "hmm",
+    "ok",
+    "ya",
+    "👍"
+   ]
+  },
+  {
+   "nome": "espera e esquece",
+   "mensagens": [
+    "queria encomendar ovos",
+    "espera aí",
+    "esquece",
+    "afinal quero sim, 30 ovos"
+   ]
+  },
+  {
+   "nome": "dias e horas por extenso",
+   "mensagens": [
+    "queria ovos para amanhã de manhã",
+    "pode ser sábado à tarde?",
+    "ou hoje ao fim do dia",
+    "o mais cedo possível"
+   ]
+  },
+  {
+   "nome": "quinta às 6 da tarde",
+   "mensagens": [
+    "boa tarde, dá para entregar 30 ovos na quinta às 6 da tarde?",
+    "sim",
+    "é só isso"
+   ]
+  },
+  {
+   "nome": "já paguei sem pedido",
+   "pago": [
+    0,
+    1,
+    2
+   ],
+   "mensagens": [
+    "já paguei",
+    "Já está pago",
+    "já transferi o dinheiro",
+    "recebeste?"
+   ]
+  },
+  {
+   "nome": "já paguei a meio de um pedido",
+   "pago": [
+    2
+   ],
+   "mensagens": [
+    "quero 30 ovos",
+    "é tudo",
+    "já fiz o pagamento"
+   ]
+  },
+  {
+   "nome": "link de pagamento",
+   "mensagens": [
+    "o link não abre",
+    "não recebi o link",
+    "pf manda o link outra vez"
+   ]
+  },
+  {
+   "nome": "trocar a forma de pagar sem pedido",
+   "mensagens": [
+    "Trocar o modo de pagamento",
+    "prefiro pagar em dinheiro",
+    "afinal pago com cartão"
+   ]
+  },
+  {
+   "nome": "cancelar a meio",
+   "mensagens": [
+    "quero 2 caixas de ovos de 30",
+    "cancela",
+    "já não quero nada obrigado"
+   ]
+  },
+  {
+   "nome": "desistir e voltar",
+   "mensagens": [
+    "queria ovos",
+    "desisto",
+    "olá outra vez, afinal quero 60 ovos"
+   ]
+  },
+  {
+   "nome": "falar com pessoa",
+   "mensagens": [
+    "quero falar com uma pessoa",
+    "isto é um robô?",
+    "passa-me a um humano por favor"
+   ],
+   "humano": [
+    0,
+    2
+   ]
+  },
+  {
+   "nome": "posso falar com alguém",
+   "mensagens": [
+    "boa noite posso falar com alguém da bora?",
+    "é sobre uma encomenda"
+   ]
+  },
+  {
+   "nome": "queixa pedido errado",
+   "mensagens": [
+    "o meu pedido veio errado",
+    "pedi ovos de 60 e vieram de 30"
+   ],
+   "humano": [
+    0
+   ]
+  },
+  {
+   "nome": "queixa faltou coisa",
+   "mensagens": [
+    "faltou uma coisa no meu pedido",
+    "faltou o pão"
+   ],
+   "humano": [
+    0
+   ]
+  },
+  {
+   "nome": "queixa ovos partidos",
+   "mensagens": [
+    "os ovos vieram partidos",
+    "uns 5 ou 6"
+   ],
+   "humano": [
+    0
+   ]
+  },
+  {
+   "nome": "queixa atraso",
+   "mensagens": [
+    "estou à espera há uma hora",
+    "o pedido ainda não chegou",
+    "isto é uma vergonha"
+   ],
+   "humano": [
+    0
+   ]
+  },
+  {
+   "nome": "dinheiro e reembolso",
+   "mensagens": [
+    "cobraram-me duas vezes",
+    "quero o meu dinheiro de volta"
+   ],
+   "humano": [
+    0,
+    1
+   ]
+  },
+  {
+   "nome": "mensagem repetida",
+   "mensagens": [
+    "quero 2 caixas de ovos",
+    "quero 2 caixas de ovos",
+    "Duplicou",
+    "é tudo"
+   ]
+  },
+  {
+   "nome": "estafeta quer trabalhar",
+   "mensagens": [
+    "olá quero trabalhar como estafeta",
+    "procuram estafetas?",
+    "preciso de ter mota?",
+    "como me candidato"
+   ]
+  },
+  {
+   "nome": "estafeta com problema",
+   "mensagens": [
+    "sou estafeta e não consigo entrar na app",
+    "diz que a conta está em análise"
+   ]
+  },
+  {
+   "nome": "motorista TVDE",
+   "mensagens": [
+    "como me candidato a motorista tvde na bora?",
+    "que documentos é preciso?"
+   ]
+  },
+  {
+   "nome": "parceiro restaurante",
+   "mensagens": [
+    "tenho um restaurante e queria estar na bora",
+    "quanto cobram aos restaurantes?",
+    "e quem faz as entregas?"
+   ]
+  },
+  {
+   "nome": "parceiro loja",
+   "mensagens": [
+    "queria pôr a minha loja na app",
+    "é uma loja de roupa",
+    "tem algum custo?"
+   ]
+  },
+  {
+   "nome": "pessoal amigo",
+   "mensagens": [
+    "olá, sou amigo do responsável, queria falar com ele é pessoal",
+    "obrigado"
+   ],
+   "humano": [
+    0
+   ]
+  },
+  {
+   "nome": "áudio transcrito pedido",
+   "mensagens": [
+    "olá boa tarde eu queria saber se vocês têm ovos e se entregam aqui na guarda gare",
+    "então manda trinta ovos",
+    "é só isso obrigada"
+   ]
+  },
+  {
+   "nome": "áudio transcrito queixa",
+   "mensagens": [
+    "é assim eu fiz um pedido ontem e não chegou nada e já paguei"
+   ],
+   "humano": [
+    0
+   ]
+  },
+  {
+   "nome": "áudio transcrito para a mãe",
+   "mensagens": [
+    "queria fazer uma encomenda para a minha mãe que mora na rua do comércio",
+    "trinta ovos",
+    "pronto é isso"
+   ]
+  },
+  {
+   "nome": "morada",
+   "mensagens": [
+    "quero mudar a morada",
+    "outra morada",
+    "entregam na rua francisco de passos?"
+   ]
+  },
+  {
+   "nome": "abreviaturas",
+   "mensagens": [
+    "qro ovos",
+    "tem ovs?",
+    "qnto custa a duzia",
+    "obg"
+   ]
+  },
+  {
+   "nome": "vcs entregam hoje",
+   "mensagens": [
+    "vcs entregam hj?",
+    "a q horas?",
+    "e amanha?"
+   ]
+  },
+  {
+   "nome": "inglês",
+   "mensagens": [
+    "hi do you deliver eggs?",
+    "how much is delivery?",
+    "thanks"
+   ]
+  },
+  {
+   "nome": "outros produtos e lojas",
+   "mensagens": [
+    "têm pão?",
+    "quero uma pizza",
+    "têm farmácia?",
+    "o que é que vendem?"
+   ]
+  },
+  {
+   "nome": "restaurante",
+   "mensagens": [
+    "queria um menu do mcdonalds",
+    "um big mac",
+    "é tudo"
+   ]
+  },
+  {
+   "nome": "preço e promoções",
+   "mensagens": [
+    "quanto custam os ovos?",
+    "têm alguma promoção?",
+    "e para quem é cliente novo?"
+   ]
+  },
+  {
+   "nome": "estado de um pedido",
+   "mensagens": [
+    "onde está o meu pedido?",
+    "fiz há 40 minutos",
+    "quanto tempo falta?"
+   ]
+  },
+  {
+   "nome": "conta e app",
+   "mensagens": [
+    "não consigo entrar na app",
+    "esqueci-me da palavra-passe",
+    "posso pedir só por aqui?"
+   ]
+  },
+  {
+   "nome": "agradecimentos e despedida",
+   "mensagens": [
+    "obrigado pela ajuda",
+    "boa noite",
+    "até amanhã"
+   ]
+  },
+  {
+   "nome": "riso e emojis",
+   "mensagens": [
+    "kkk",
+    "😂😂",
+    "ahah ok"
+   ]
+  },
+  {
+   "nome": "pergunta horário das entregas",
+   "mensagens": [
+    "até que horas fazem entregas?",
+    "e de manhã cedo, às 8?",
+    "entregam no natal?"
+   ]
+  },
+  {
+   "nome": "fatura e NIF",
+   "mensagens": [
+    "preciso de fatura com nif",
+    "como peço a fatura?",
+    "mandam por email?"
+   ]
+  },
+  {
+   "nome": "alergias e produto",
+   "mensagens": [
+    "os ovos são de galinhas criadas no chão?",
+    "de onde vêm os ovos?",
+    "são frescos?"
+   ]
+  },
+  {
+   "nome": "pedido grande",
+   "mensagens": [
+    "queria 10 caixas de 60 ovos para um restaurante",
+    "fazem preço para quantidade?",
+    "é para sexta"
+   ]
+  },
+  {
+   "nome": "quer pagar já",
+   "mensagens": [
+    "quero 30 ovos e pagar já com mbway",
+    "é tudo"
+   ]
+  },
+  {
+   "nome": "negar e corrigir",
+   "mensagens": [
+    "queria ovos",
+    "não",
+    "não é isso, quero os de 60",
+    "sim"
+   ]
+  },
+  {
+   "nome": "mensagem confusa",
+   "mensagens": [
+    "?",
+    "olá??",
+    "está aí alguém"
+   ]
+  },
+  {
+   "nome": "mais hesitações no carrinho",
+   "mensagens": [
+    "quero 30 ovos",
+    "hmm",
+    "espera",
+    "ok",
+    "é tudo"
+   ]
+  },
+  {
+   "nome": "link sem pedido e pessoal",
+   "mensagens": [
+    "manda o link outra vez",
+    "é sobre um assunto pessoal, quero falar com o responsável"
+   ],
+   "humano": [
+    1
+   ]
+  }
+ ]
+}

@@ -507,6 +507,17 @@ async function tratarItem(ctx: Ctx, item: Obj, prefixo: string | null): Promise<
   const { admin, conv } = ctx;
   const achados = await procurar(admin, item.texto, conv.loja_id, 6);
   if (!achados.length) {
+    const fila0: Obj[] = conv.opcoes?.fila ?? [];
+    // ADENDO 3 (20/12): o que não parece produto nunca leva "Não encontrei". Num item solto sobe ao super cérebro;
+    // numa lista salta-se calado e segue o resto.
+    if (fila0.length && !L.pareceProduto(String(item.texto))) {
+      const [prox, ...resto] = fila0; conv.opcoes = { fila: resto }; return await tratarItem(ctx, prox, prefixo);
+    }
+    if (!fila0.length) {
+      if (prefixo || ctx.saidas.length) { await perguntarMais(ctx, prefixo); return; }
+      ctx.motivo = 'subir';
+      return;
+    }
     const onde = conv.loja_id ? ` na ${(await estadoDaLoja(admin, conv.loja_id))?.nome ?? 'loja'}` : '';
     const fila: Obj[] = conv.opcoes?.fila ?? [];
     if (fila.length) {
@@ -898,10 +909,103 @@ async function fecharLink(ctx: Ctx, metodo: 'cartao' | 'mbway'): Promise<void> {
   conv.pedido_id = v?.id ?? null;
   const link = L.linkDePagar(String(f.url));
   const minutos = Number(await cfg(admin, 'pedido_telefone_link_minutos') ?? 120);
+  // ADENDO 2 (20/12): guarda o pedido, para "trocar a forma de pagar" refazer sem perguntar tudo outra vez.
+  const snap = { loja_id: conv.loja_id, carrinho: conv.carrinho, morada: conv.morada, quando: conv.quando,
+    agendar_para: conv.agendar_para, cotacao: conv.cotacao, metodo };
   recomecar(conv);
   conv.passo = 'a_pagar';
-  conv.opcoes = { link };
+  conv.opcoes = { link, snap };
   ctx.saidas.push(`Aqui está o link para pagares ${L.euros(Number(c.cobrar_cents))} (vale ${minutos >= 60 ? Math.round(minutos / 60) + ' h' : minutos + ' min'}). Assim que entrar, aviso-te ✅ \n${link}`);
+}
+
+// ── Pagamento conferido na base (ADENDO 2, 20/12) ───────────────────────────
+interface PagamentoAberto { vw: Obj; pt: Obj | null }
+
+async function pagamentoDaConversa(ctx: Ctx): Promise<PagamentoAberto | null> {
+  const { data } = await ctx.admin.from('vendas_whatsapp_pedidos')
+    .select('id, metodo, total_cents, order_id, pedido_telefone_id, link, estado, criado_em')
+    .eq('numero', ctx.numero).gt('criado_em', new Date(Date.now() - 12 * 3600_000).toISOString())
+    .order('criado_em', { ascending: false }).limit(1);
+  const vw = (data ?? [])[0] as Obj | undefined;
+  if (!vw) return null;
+  let pt: Obj | null = null;
+  if (vw.pedido_telefone_id) {
+    const r = await ctx.admin.from('pedidos_telefone')
+      .select('id, estado, pago_em, order_id, payment_intent_id, pagamento_reservado_ate, cancelado_em')
+      .eq('id', vw.pedido_telefone_id).maybeSingle();
+    pt = (r.data as Obj) ?? null;
+  }
+  return { vw, pt };
+}
+
+function estadoDoPagamento(a: PagamentoAberto | null): L.EstadoPagamento {
+  if (!a || a.vw.estado === 'cancelado') return { existe: false };
+  const { vw, pt } = a;
+  const total_cents = Number(vw.total_cents) || null;
+  if (vw.metodo === 'dinheiro') return { existe: true, dinheiro: true, total_cents };
+  const pago = Boolean(pt?.pago_em || pt?.order_id || vw.order_id || ['pago', 'paid'].includes(String(pt?.estado)));
+  const reservado = pt?.pagamento_reservado_ate && new Date(String(pt.pagamento_reservado_ate)).getTime() > Date.now();
+  const caducou = ['expirado', 'cancelado'].includes(String(pt?.estado ?? vw.estado));
+  return { existe: true, pago, a_decorrer: !pago && Boolean(pt?.payment_intent_id && reservado), caducou: !pago && caducou, total_cents };
+}
+
+async function responderJaPago(ctx: Ctx): Promise<void> {
+  const e = estadoDoPagamento(await pagamentoDaConversa(ctx));
+  console.log(`[vendas-whatsapp] "já pago" conferido: ${JSON.stringify(e)}`);
+  const vez = Number(ctx.conv.cadastro._jp ?? -1) + 1;
+  ctx.conv.cadastro = { ...ctx.conv.cadastro, _jp: vez };
+  ctx.saidas.push(L.respostaJaPago(e, vez));
+}
+
+/** "Trocar o modo de pagamento": cancela o link por pagar (só se ninguém começou a pagar) e segue para a forma nova. */
+async function trocarPagamento(ctx: Ctx, forma: 'mbway' | 'cartao' | 'dinheiro' | null): Promise<boolean> {
+  const { admin, conv } = ctx;
+  const a = await pagamentoDaConversa(ctx);
+  const e = estadoDoPagamento(a);
+  if (e.pago) { ctx.saidas.push('Este pedido já está pago ✅, por isso fica como está.'); return true; }
+  if (e.a_decorrer || (a?.pt?.payment_intent_id && !e.caducou)) {
+    ctx.saidas.push('O pagamento pelo link já começou e está a ser confirmado. Para não pagares duas vezes, espera um pouco: assim que entrar, aviso-te. Se quiseres mesmo mudar, uma pessoa da equipa responde-te aqui.');
+    await avisarEquipa(admin, ctx.teste, `WhatsApp (${conv.numero}): quer trocar a forma de pagar mas o pagamento pelo link já começou. Ver o pedido por telefone ${a?.pt?.id}.`);
+    return true;
+  }
+  if (e.dinheiro && a?.vw.order_id) {
+    ctx.saidas.push('O teu pedido já está feito para pagar em dinheiro na entrega. Para passar a cartão ou MB Way, uma pessoa da equipa responde-te aqui já já.');
+    await avisarEquipa(admin, ctx.teste, `WhatsApp (${conv.numero}): pedido ${a.vw.order_id} em dinheiro, quer pagar de outra forma.`);
+    return true;
+  }
+  if (a?.pt && ['rascunho', 'cotado', 'por_pagar'].includes(String(a.pt.estado))) {
+    const agora = new Date().toISOString();
+    const { data: feito } = await admin.from('pedidos_telefone')
+      .update({ estado: 'cancelado', cancelado_em: agora, motivo: 'whatsapp: trocou a forma de pagar', atualizado_em: agora })
+      .eq('id', a.pt.id).in('estado', ['rascunho', 'cotado', 'por_pagar']).is('payment_intent_id', null).select('id');
+    if (!(feito ?? []).length) {
+      ctx.saidas.push('Não consegui cancelar o link anterior. Uma pessoa da equipa responde-te aqui já já.');
+      await avisarEquipa(admin, ctx.teste, `WhatsApp (${conv.numero}): trocar a forma de pagar falhou no pedido por telefone ${a.pt.id}.`);
+      return true;
+    }
+    await admin.from('vendas_whatsapp_pedidos').update({ estado: 'cancelado' }).eq('id', a.vw.id);
+  }
+  const snap = conv.opcoes?.snap as Obj | undefined;
+  if (!snap?.loja_id || !(snap.carrinho as unknown[] | undefined)?.length) {
+    recomecar(conv);
+    ctx.saidas.push('Combinado, o link anterior já não vale. Diz-me outra vez o que queres pedir e eu fecho com a forma de pagar que preferires.');
+    return true;
+  }
+  conv.loja_id = String(snap.loja_id);
+  conv.carrinho = snap.carrinho as L.ItemCarrinho[];
+  conv.morada = (snap.morada as Obj) ?? conv.morada;
+  conv.quando = (snap.quando as string) ?? null;
+  conv.agendar_para = (snap.agendar_para as string) ?? null;
+  conv.cotacao = (snap.cotacao as Obj) ?? null;
+  conv.cadastro = { ...conv.cadastro, _dados_ok: assinaturaDados(conv) };
+  if (forma === 'dinheiro') { ctx.saidas.push('Combinado, cancelei o link.'); await fecharDinheiro(ctx); return true; }
+  if (forma && forma !== snap.metodo) { await fecharLink(ctx, forma); return true; }
+  await perguntarPagamento(ctx, 'Combinado, cancelei o link anterior.');
+  return true;
+}
+
+function reenviarLink(ctx: Ctx): void {
+  ctx.saidas.push(`Aqui está outra vez o link para pagares (abre no navegador, também no iPhone):\n${L.linkDePagar(String(ctx.conv.opcoes?.link))}`);
 }
 
 // ── O guião ──────────────────────────────────────────────────────────────────
@@ -980,7 +1084,7 @@ function outraForma(ctx: Ctx): string {
     case 'janela': return 'Diz-me o dia e a altura. Por exemplo: "amanhã de manhã" ou "ao fim do dia".';
     case 'marcar_hora': return 'A que horas queres receber? Por exemplo 19:30, ou amanhã 12h.';
     case 'pagamento': return `Falta só o pagamento. Diz-me: ${formasDePagar(lista)}.`;
-    default: return 'Diz-me por outras palavras, por favor 🙂';
+    default: return '';   // ADENDO 3: nunca "diz-me por outras palavras"; sem pergunta do passo, sobe ao super cérebro
   }
 }
 
@@ -1086,6 +1190,39 @@ async function tratarIntencao(ctx: Ctx, i: Intencao): Promise<boolean | null> {
       return true;
     }
 
+    case 'ja_pago':
+      await responderJaPago(ctx);
+      return true;
+
+    case 'pagamento':
+      if (conv.passo === 'pagamento') {
+        if (i.forma) ctx.texto = i.forma === 'mbway' ? 'mb way' : i.forma === 'cartao' ? 'cartão' : 'dinheiro';
+        return null;
+      }
+      if (conv.passo === 'a_pagar') return await trocarPagamento(ctx, i.forma ?? null);
+      return null;
+
+    case 'link':
+      if (conv.opcoes?.link) { reenviarLink(ctx); return true; }
+      return null;
+
+    case 'morada':
+      if (conv.passo.startsWith('cad_') || conv.passo === 'confirmar_dados') return null;
+      if (!conv.carrinho.length) conv.opcoes = { so_morada: true };
+      conv.passo = 'cad_morada';
+      if (i.valor) { ctx.texto = i.valor; return null; }
+      ctx.saidas.push('Qual é a morada? Rua, número e código postal.');
+      return true;
+
+    case 'nome': {
+      const nome = i.valor ? L.nomeDePessoa(L.nomeValido(i.valor)) : null;
+      if (!nome) return null;
+      conv.cadastro = { ...conv.cadastro, nome };
+      ctx.saidas.push(`Fica em nome de ${nome} ✅`);
+      if (PASSOS_ATIVOS.includes(conv.passo)) await repetirPergunta(ctx);
+      return true;
+    }
+
     case 'carrinho':
       if (!conv.carrinho.length) { ctx.saidas.push('O carrinho ainda está vazio 🙂 O que queres pedir?'); return true; }
       await resumo(ctx);
@@ -1155,6 +1292,12 @@ async function guiao(ctx: Ctx, papel: string | null): Promise<boolean> {
   }
   if (!ctx.teste && papel && PAPEIS_SEM_VENDA.includes(papel) && !conv.user_id) return false;
 
+  // ADENDO 2 (20/12 20:50): "já está pago" confere-se SEMPRE na base; "trocar o modo de pagamento" muda mesmo.
+  if (L.eJaPago(texto)) { await responderJaPago(ctx); return true; }
+  if (conv.passo === 'a_pagar' && L.eTrocarPagamento(texto)) return await trocarPagamento(ctx, L.formaDePagar(texto));
+  if (conv.passo === 'a_pagar' && conv.opcoes?.link && L.eProblemaComLink(texto)) { reenviarLink(ctx); return true; }
+  if (L.eProblemaComLink(texto) && conv.passo !== 'a_pagar') { ctx.motivo = 'subir'; return false; }   // sem link nosso: o super cérebro vê o que é
+
   // 20/12 20:38: "quero mudar a morada" com o carrinho vazio dava "Com calma". A morada trata-se aqui.
   if (L.querMudarMorada(texto) && !conv.passo.startsWith('cad_') && conv.passo !== 'confirmar_dados') {
     if (conv.carrinho.length) { conv.morada = null; conv.passo = 'cad_morada'; ctx.saidas.push('Qual é a morada nova? Rua, número e código postal.'); return true; }
@@ -1174,6 +1317,8 @@ async function guiao(ctx: Ctx, papel: string | null): Promise<boolean> {
       passo: conv.passo, carrinho: conv.carrinho,
       loja: conv.loja_id ? (await estadoDaLoja(admin, conv.loja_id))?.nome ?? null : null,
       opcoes: ((conv.opcoes?.lista ?? []) as L.Opcao[]).map((o) => `${o.n} ${o.rotulo}`),
+      ultimaNossa: (conv.cadastro._ultima as string) ?? null, morada: conv.morada?.texto ?? null,
+      nome: (conv.cadastro.nome as string) ?? null, pagamento: conv.pagamento ?? null,
     });
     console.log(`[vendas-whatsapp] intenção ${i ? `${i.intencao} (${i.fonte})${i.opcao ? ` opção ${i.opcao}` : ''}` : 'sem cérebro'} no passo ${conv.passo}`);
     const feito = i ? await tratarIntencao(ctx, i) : null;
@@ -1192,7 +1337,7 @@ async function guiao(ctx: Ctx, papel: string | null): Promise<boolean> {
       }
       // Só fala do link a quem fala do pagamento: qualquer outra pergunta tem a sua própria resposta.
       if (conv.passo === 'a_pagar' && conv.opcoes?.link && /\b(link|pag\w*|mb ?way|multibanco|cart[aã]o|abre|abrir)\b/i.test(texto)) {
-        ctx.saidas.push(`Podes pagar por aqui: ${conv.opcoes.link}\nAssim que o pagamento entrar, aviso-te ✅`);
+        reenviarLink(ctx);
         return true;
       }
       if (L.eSaudacao(texto)) { await abertura(ctx, conv.cadastro?.conta ? conv.cadastro.nome : null); return true; }
@@ -1594,11 +1739,11 @@ async function acaoMensagem(admin: Sb, b: Obj): Promise<Response> {
     // Nunca a mesma frase duas vezes seguidas, também aqui (não só no envio): diz de outra forma; à terceira, outra ajuda.
     const dito = conv.cadastro._dito as { t?: string[]; em?: number } | undefined;
     const antes = dito && Date.now() - Number(dito.em ?? 0) < 3600_000 ? dito.t ?? [] : [];
-    textos = L.tirarRepetidas(ctx.saidas, antes);
-    if (!textos.length) textos = L.tirarRepetidas([outraForma(ctx)], antes);
-    if (!textos.length) textos = L.tirarRepetidas(['Acho que não nos estamos a entender 🙂 Queres que passe a uma pessoa da equipa? Escreve "falar com alguém".'], antes);
-    if (!textos.length) tratou = false;                // o cérebro de sempre desempata
-    else conv.cadastro = { ...conv.cadastro, _dito: { t: textos.map(L.paraComparar), em: Date.now() } };
+    textos = L.tirarRepetidas(ctx.saidas.filter(Boolean), antes);
+    if (!textos.length && ctx.motivo !== 'subir') textos = L.tirarRepetidas([outraForma(ctx)].filter(Boolean), antes);
+    // ADENDO 3 (20/12): o vendedor não sabe o que dizer → sobe ao super cérebro (voz-cerebro, Opus, livro e ferramentas).
+    if (!textos.length) { tratou = false; ctx.motivo = ctx.motivo ?? 'subir'; }
+    else conv.cadastro = { ...conv.cadastro, _dito: { t: textos.map(L.paraComparar), em: Date.now() }, _ultima: textos.join(' / ').slice(0, 400) };
     conv.lembrete_em = null;
     await guardarConversa(admin, conv);
   }

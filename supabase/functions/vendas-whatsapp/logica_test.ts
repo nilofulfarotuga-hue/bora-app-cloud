@@ -185,3 +185,27 @@ Deno.test('mudar a morada não é produto nem conversa', () => {
   for (const t of ['quero ovos', 'morada da loja?', 'hmm']) assert(!L.querMudarMorada(t), t);
   assertEquals(new Set(L.FRASES_CALMA_SEM_CARRINHO.map(L.paraComparar)).size, L.FRASES_CALMA_SEM_CARRINHO.length);
 });
+
+// ADENDO 2 (20/12 20:50): "já está pago" nunca se acredita; trocar a forma de pagar reconhece-se.
+Deno.test('já pago: reconhece e nunca acredita', () => {
+  for (const t of ['Já está pago', 'ja paguei', 'já fiz o pagamento', 'Paguei já', 'recebeste o pagamento?', 'ta pago', 'já transferi']) {
+    assertEquals(L.eJaPago(t), true, t);
+  }
+  for (const t of ['ainda não paguei', 'quero pagar', 'como pago?', 'pago em dinheiro']) assertEquals(L.eJaPago(t), false, t);
+  assertEquals(L.respostaJaPago({ existe: true }).startsWith('Ainda não recebemos o pagamento'), true);
+  assertEquals(L.respostaJaPago({ existe: true, pago: true, total_cents: 889 }), 'Recebemos o pagamento de 8,89 € ✅ O pedido já seguiu para a loja. Vou avisando por aqui.');
+  assertEquals(L.respostaJaPago({ existe: false }).includes('Não encontro'), true);
+  assertEquals(L.respostaJaPago({ existe: true, caducou: true }).includes('já não vale'), true);
+  assertEquals(L.respostaJaPago({ existe: true, dinheiro: true }).includes('dinheiro na entrega'), true);
+});
+
+Deno.test('trocar a forma de pagar', () => {
+  for (const t of ['Trocar o modo de pagamento', 'quero mudar a forma de pagamento', 'prefiro pagar em dinheiro', 'afinal pago com cartão',
+    'posso pagar com mbway?', 'outra forma de pagar', 'pago na entrega em dinheiro']) assertEquals(L.eTrocarPagamento(t), true, t);
+  assertEquals(L.formaDePagar('prefiro pagar em dinheiro'), 'dinheiro');
+  assertEquals(L.formaDePagar('afinal mb way'), 'mbway');
+  assertEquals(L.formaDePagar('com cartão'), 'cartao');
+  assertEquals(L.formaDePagar('Trocar o modo de pagamento'), null);
+  assertEquals(L.eProblemaComLink('o link não abre'), true);
+  assertEquals(L.eProblemaComLink('manda-me o link outra vez'), true);
+});

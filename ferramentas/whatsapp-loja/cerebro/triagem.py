@@ -58,12 +58,17 @@ def quer_comprar(msg):
     return bool(RE_COMPRA_CLARA.search(t)) and not RE_TRABALHO.search(t) and not RE_LOJA.search(t)
 
 
+# 20/12 (banco de frases): "o link não abre", "a que horas fecham?" ja trazem o assunto
+RE_ASSUNTO = re.compile(r"\b(link|pag\w*|pago|morada|hor[aá]rio|que horas|entreg\w*|pre[cç]o|quanto (custa|e|fica)|abert[oa]|fecha\w*|"
+                        r"estacionamento|onde (fica|ficam|e que)|app|conta|fatura|robo|rob[oô]|humano|pessoa|espera|pedido|encomenda|partid\w*|errad\w*)\b")
+
+
 def diz_ao_que_vem(msg):
     """True se a mensagem ja traz o assunto: perguntar outra vez seria parvo. Um texto comprido tambem vai ao cerebro."""
     t = _limpo(msg)
     if not t or t.startswith("["):            # marcas do servidor (audio sem som, ficheiro): o cerebro sabe pedir
         return bool(t)
-    return len(t) > 120 or any(r.search(t) for r in (RE_COMPRA, RE_TRABALHO, RE_LOJA, RE_PROBLEMA))
+    return len(t) > 120 or any(r.search(t) for r in (RE_COMPRA, RE_TRABALHO, RE_LOJA, RE_PROBLEMA, RE_ASSUNTO))
 
 
 def escolha(msg):
@@ -116,7 +121,7 @@ def e_pessoal(quem, ficha):
 RE_DONO = re.compile(r"\b(falar|conversar|mensagem|recado) (com|para|ao) (o )?danilo\b|\b(e|es|sou) (o|a) (amig[oa]|irm[aã]o?|prim[oa]|mae|pai|tio|tia) do danilo\b|\bdanilo,? (sou|e) eu\b")
 RE_QUEIXA = re.compile(r"reclam|reembols|devolvam|cobraram|enganaram|pessim|horrivel|vergonha|inadmiss|"
                        r"\b(veio|vieram|chegou|chegaram|entregaram|mandaram|trouxeram|pedido)\b.*\b(errad|trocad|fri[oa]|abert|estragad|partid|incomplet)|"
-                       r"\b(falt(ou|aram|a)|nao (chegou|veio|vieram)|nunca chegou)\b")
+                       r"(estou|ainda estou|ja estou) a espera|a espera (ha|desde)|demor\w* (tanto|muito)|tanto tempo|\b(falt(ou|aram|a)|nao (chegou|veio|vieram)|nunca chegou)\b")
 
 
 def sai_do_silencio(msg):
@@ -174,7 +179,7 @@ def decidir(numero, msg, ficha, quem, prestador, nome_guardado=None, agora=None)
         return {"tipo": "escolha:" + e, "textos": [], "telegram": None, "msg": FRASE_DA_ESCOLHA[e]} if e else None
 
     primeiro_contacto = not perguntado and not ficha.get("ultima_resposta_bot_em")
-    if primeiro_contacto and not diz_ao_que_vem(msg):
+    if primeiro_contacto and not diz_ao_que_vem(msg) and not sai_do_silencio(msg):
         guardar(perguntado_em=agora)
         return {"tipo": "pergunta", "textos": ["Olá! Aqui é a Bora.\n" + TXT_PERGUNTA], "telegram": None}
     return None

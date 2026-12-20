@@ -1,4 +1,6 @@
 // @ts-nocheck
+// v41 (20/12/2026, missão fecho-20-12): pedido novo por pagar (cartão/MB WAY sem paid/authorized) não toca na loja:
+//   devolve {ok:false, reason:'aguarda_pagamento'}. Dinheiro toca logo. Resto igual à v40.
 // v30 (07/12/2026, missão fecho-tudo-2026-12-07, bloco E2): a chamada da loja toca SÓ nos
 //   aparelhos da loja. Caso: o telemóvel do Danilo entrou a 28/10 com a conta do dono da
 //   Boom! Burger e ficou inscrito; a 07/12 tocava a chamada do parceiro. Agora os destinos são
@@ -38,6 +40,7 @@ import { secretKey } from '../_shared/keys.ts'
 import { chamadaDoServidor, respostaAoPing, tokenBearer, utilizadorDoPedido } from '../_shared/chaves.ts'
 import { alertaCriticoAtivo, somAps, somDoAvisoAoParceiro, type Aparelho, type Som } from '../_shared/sons.ts'
 import { contasDaLojaParaChamar, tokenEstaNoutraConta } from '../_shared/contas_da_loja.ts'
+import { lojaPodeSerAvisada } from '../_shared/pagamento_loja.ts'
 
 // v29: kinds que chegam aqui e que a tabela de _shared/sons.ts ainda não conhece.
 // 'personalizado_novo' é um pedido novo à loja (irmão de 'impressao_nova'); a app já o trata assim.
@@ -71,7 +74,7 @@ Deno.serve(async (req) => {
   const supabaseUrl = Deno.env.get('SUPABASE_URL')!
   const serviceKey = secretKey()!
   const anonKey = Deno.env.get('SUPABASE_ANON_KEY') ?? ''
-  console.log('[notify-partner] v30 INVOKED')
+  console.log('[notify-partner] v41 INVOKED')
   const servidor = await chamadaDoServidor(req)
   if (servidor) {
     const pong = await respostaAoPing(req, corsHeaders)
@@ -104,7 +107,7 @@ Deno.serve(async (req) => {
   let order = null
   if (orderId) {
     const { data } = await supabase.from('orders')
-      .select('id, user_id, restaurant_id, customer_name, price, scheduled_for, ready_at_promised, distance_km')
+      .select('id, user_id, restaurant_id, customer_name, price, scheduled_for, ready_at_promised, distance_km, payment_method, payment_status')
       .eq('id', String(orderId)).maybeSingle()
     order = data
   }
@@ -124,6 +127,13 @@ Deno.serve(async (req) => {
     }
   }
   if (!autorizado) return json({ ok: false, reason: 'forbidden' }, 403)
+
+  // v41 (20/12/2026, missão fecho-20-12, bloco 1): a loja só recebe o pedido novo DEPOIS de a Stripe aprovar o
+  // pagamento (a dinheiro continua como estava). O order_store.dart chama isto logo ao criar pedidos a cartão/MB WAY.
+  if (kind === 'new_order' && order && !lojaPodeSerAvisada(order)) {
+    console.log('[notify-partner] v41 pedido por pagar, não avisa a loja:', order.id, order.payment_method, order.payment_status)
+    return json({ ok: false, reason: 'aguarda_pagamento' })
+  }
 
   if (!firebaseProjectId || !firebaseServiceAcct) {
     return json({ ok: false, reason: 'firebase_not_configured' })

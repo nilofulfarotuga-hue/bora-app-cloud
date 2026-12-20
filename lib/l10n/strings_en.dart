@@ -10146,6 +10146,12 @@ const Map<String, String> kStringsEn = <String, String>{
       'I am a Customer',
   'Sou Estafeta':
       'I am a Courier',
+  'Quero trabalhar no Bora':
+      'I want to work at Bora',
+  'Entregas, corridas, limpeza, lavagem ou Casa e manutenção':
+      'Deliveries, rides, cleaning, car washing or Home & repairs',
+  'Entregas, limpeza, lavagem ou Casa e manutenção':
+      'Deliveries, cleaning, car washing or Home & repairs',
   'Sou Parceiro':
       'I am a Partner',
   'Sou o Amigo Bora. Sei o que há na Guarda e o que costumas pedir. Pergunta-me o que quiseres.':

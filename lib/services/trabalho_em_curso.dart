@@ -114,6 +114,7 @@ class TrabalhoEmCurso {
   String? get tabela => switch (categoria) {
         'limpeza' => 'cleaning_bookings',
         'lavagem' => 'carwash_bookings',
+        'casa' => 'casa_pedidos',
         _ => null,
       };
 

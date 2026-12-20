@@ -289,6 +289,7 @@ class A1_NuncaRepetir(BaseVigia):
     def test_depois_de_reiniciar_le_a_ultima_da_base(self):
         S.supa.um.return_value = {"texto": "Olá! O que precisas?", "created_at": S.datetime.datetime.now(S.datetime.timezone.utc).isoformat()}
         self.assertIsNone(S._sem_repetir(CLIENTE, "Olá! O que precisas?", "responder"))
+        self.assertEqual(S.supa.um.call_args.kwargs["porta"], "neq.prova")   # os ensaios nao contam
 
     def test_reenvio_passa_porque_a_extensao_confere_no_ecra(self):
         S._sem_repetir(CLIENTE, "Olá", "responder")

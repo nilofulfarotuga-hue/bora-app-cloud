@@ -115,6 +115,7 @@ def _sem_repetir(numero, texto, motivo):
     if antes is None:                                         # arranque: le a ultima saida da base
         try:
             r = supa.um("whatsapp_messages", select="texto,created_at", numero="eq." + numero, direcao="eq.saida", order="id.desc",
+                        porta="neq.prova",            # um ensaio (/prova) nunca saiu: nao conta como dito
                         created_at="gte." + (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=1)).isoformat())
             antes = (_norm(r.get("texto")), datetime.datetime.fromisoformat(r["created_at"]).timestamp()) if r else ("", 0)
         except Exception:  # noqa: BLE001

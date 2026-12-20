@@ -536,6 +536,24 @@ async function tratarItem(ctx: Ctx, item: Obj, prefixo: string | null): Promise<
   mostrarOpcoesProduto(ctx, achados, item, prefixo);
 }
 
+/** "sim", "não" ou um número solto quando se esperava o nome de um produto: nunca vai para a pesquisa. */
+async function respostaSoltaSemProduto(ctx: Ctx, texto: string): Promise<boolean> {
+  const { conv } = ctx;
+  const lista = (conv.opcoes?.lista ?? []) as L.Opcao[];
+  if (L.eNao(texto) && L.numeroDaResposta(texto) === null) {
+    if (conv.carrinho.length) { await perguntarMais(ctx, null); return true; }
+    conv.passo = 'produtos';
+    conv.opcoes = null;
+    ctx.saidas.push('Está bem 🙂 Diz-me o nome do que procuras.');
+    return true;
+  }
+  if (!L.eSim(texto) && !L.eNao(texto) && L.numeroDaResposta(texto) === null) return false;
+  ctx.saidas.push(conv.passo === 'escolher_produto' && lista.length
+    ? `Qual? Responde com o número 🙂\n${L.listaNumerada(lista)}`
+    : 'Diz-me o nome do que queres, pode ser lista ou áudio 🎤');
+  return true;
+}
+
 async function tratarLista(ctx: Ctx, texto: string, prefixo: string | null = null): Promise<void> {
   const itens = L.itensDaLista(texto).map((s) => L.quantidadeETexto(s)).filter((i) => i.texto.length >= 2);
   if (!itens.length) {
@@ -912,6 +930,10 @@ async function tratarIntencao(ctx: Ctx, i: Intencao): Promise<boolean | null> {
       return null;
 
     case 'resposta': {
+      // "quero 2 caixas de 30 ovos" no menu das categorias é um produto com quantidade, não é a opção "Ovos frescos".
+      if (conv.passo === 'categoria' && L.eVontadeDeComprar(texto) && !L.soPedeCategoria(texto)) {
+        return await tratarIntencao(ctx, { ...i, intencao: 'produto', produtos: texto });
+      }
       // "terça às 18h" com as janelas à frente: vale o número dessa opção (só se foi mesmo mostrada).
       const lista = (conv.opcoes?.lista ?? []) as L.Opcao[];
       if (i.opcao && lista.some((o) => o.n === i.opcao)) {
@@ -1120,6 +1142,7 @@ async function guiao(ctx: Ctx, papel: string | null): Promise<boolean> {
     }
 
     case 'produtos': {
+      if (await respostaSoltaSemProduto(ctx, texto)) return true;
       await tratarLista(ctx, texto);
       return true;
     }
@@ -1128,7 +1151,7 @@ async function guiao(ctx: Ctx, papel: string | null): Promise<boolean> {
       const lista: L.Opcao[] = conv.opcoes?.lista ?? [];
       const op = L.escolherOpcao(texto, lista);
       if (!op) {
-        if (L.numeroDaResposta(texto) !== null) { ctx.saidas.push(`Qual? ${L.listaNumerada(lista)}`); return true; }
+        if (await respostaSoltaSemProduto(ctx, texto)) return true;
         await tratarLista(ctx, texto);
         return true;
       }
@@ -1205,6 +1228,7 @@ async function guiao(ctx: Ctx, papel: string | null): Promise<boolean> {
         ctx.saidas.push('O que queres mudar?\n1 Juntar produtos · 2 Tirar um produto · 3 Morada · 4 Cancelar tudo');
         return true;
       }
+      if (L.numeroDaResposta(texto) !== null) { await resumo(ctx); return true; }
       await tratarLista(ctx, texto);
       return true;
     }

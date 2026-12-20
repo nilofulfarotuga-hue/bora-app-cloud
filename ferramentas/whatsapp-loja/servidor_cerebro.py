@@ -1681,6 +1681,9 @@ def main():
     recuperar_ao_arrancar()
     threading.Thread(target=_cron, daemon=True).start()
     tarefas.Vigia(emitir_e_registar, avisar, registar).start()
+    # fase B (20/12): mensagens que chegam pela API oficial da Meta -> o mesmo cerebro
+    from cerebro import cloud_api
+    threading.Thread(target=cloud_api.fio, args=(registar,), daemon=True).start()
     print("CEREBRO_ONLINE v2 http://127.0.0.1:%d" % PORT, flush=True)
     srv.serve_forever()
 

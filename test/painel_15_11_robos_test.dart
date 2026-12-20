@@ -77,6 +77,15 @@ void main() {
     expect(src, isNot(contains("'p_sessao'")));
   });
 
+  group('WhatsApp da loja: contador da API oficial (fase B 20/12)', () {
+    test('abaixo de 800 só conta; aos 800 avisa; aos 1000 diz que pode cobrar', () {
+      expect(textoContadorCloudApi(0), 'API oficial da Meta: 0 de 1000 mensagens grátis neste mês');
+      expect(textoContadorCloudApi(799), isNot(contains('perto')));
+      expect(textoContadorCloudApi(800), endsWith('perto do limite'));
+      expect(textoContadorCloudApi(1000), contains('LIMITE PASSADO'));
+    });
+  });
+
   group('WhatsApp da loja: barra do envio', () {
     test('desligado diz desde quando (dia de Lisboa) e o motivo guardado', () {
       final t = textoBarraEnvioWhatsapp(

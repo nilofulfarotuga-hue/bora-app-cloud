@@ -13,6 +13,7 @@ import 'package:flutter/material.dart';
 
 import '../models/cart_item.dart';
 import '../models/product_option.dart';
+import '../services/tamanho_menu.dart';
 import '../services/weight_portions.dart';
 
 /// Cópia defensiva dos items do pedido para a lista de compras do estafeta:
@@ -117,6 +118,32 @@ List<SelectedOption> optionsForDriver(
   return semPeso;
 }
 
+/// 20/12/2026 (fecho-20-12, bloco 2): o tamanho do menu, bem visível em cada linha do estafeta.
+/// "GRANDE: bebida e batata grandes" / "MÉDIO: bebida e batata médias". `null` quando o item não
+/// é um menu (sem grupo de tamanho com palavra de tamanho, ou sem bebida/acompanhamento).
+String? avisoTamanhoMenu(CartItem item, {Map<String, int>? ordemGrupos}) {
+  final opts = optionsForDriver(item, ordemGrupos: ordemGrupos);
+  final eMenu = opts.any((o) {
+    final g = o.group.toLowerCase();
+    return g.contains('bebida') || g.contains('acompanhamento');
+  });
+  if (!eMenu) return null;
+  for (final o in opts) {
+    if (!ehGrupoTamanho(o.group) || o.items.isEmpty) continue;
+    switch (tamanhoDoTexto(o.items.first)) {
+      case TamanhoMenu.grande:
+        return 'GRANDE: bebida e batata grandes';
+      case TamanhoMenu.medio:
+        return 'MÉDIO: bebida e batata médias';
+      case TamanhoMenu.pequeno:
+        return 'PEQUENO: bebida e batata pequenas';
+      case null:
+        return null;
+    }
+  }
+  return null;
+}
+
 /// O grupo do tamanho do menu ("Tamanho", "Selecione o Tamanho").
 bool ehGrupoTamanho(String grupo) => grupo.toLowerCase().contains('tamanho');
 
@@ -204,6 +231,37 @@ class DriverItemOptions extends StatelessWidget {
         TextSpan(children: spans),
         softWrap: true,
         style: base,
+      ),
+    );
+  }
+}
+
+/// Faixa bem visível com o tamanho do menu ("GRANDE: bebida e batata grandes"). Widget à parte
+/// (fora de [DriverItemOptions], cujos testes contam um só Text). Nada se não for um menu.
+class AvisoTamanhoMenu extends StatelessWidget {
+  const AvisoTamanhoMenu({super.key, required this.item, this.ordemGrupos});
+
+  final CartItem item;
+  final Map<String, int>? ordemGrupos;
+
+  @override
+  Widget build(BuildContext context) {
+    final aviso = avisoTamanhoMenu(item, ordemGrupos: ordemGrupos);
+    if (aviso == null) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 3),
+      child: Container(
+        key: const Key('aviso_tamanho_menu'),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+        decoration: BoxDecoration(
+          color: const Color(0xFFFEF3C7),
+          borderRadius: BorderRadius.circular(6),
+        ),
+        child: Text(
+          aviso,
+          style: const TextStyle(
+              fontSize: 13, fontWeight: FontWeight.w900, color: Colors.black),
+        ),
       ),
     );
   }

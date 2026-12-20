@@ -167,6 +167,7 @@ class DriverLinhaCompraTexto extends StatelessWidget {
                     ),
                   ),
                 ),
+              AvisoTamanhoMenu(item: item, ordemGrupos: ordemGrupos),
               DriverItemOptions(item: item, ordemGrupos: ordemGrupos),
             ],
           ),

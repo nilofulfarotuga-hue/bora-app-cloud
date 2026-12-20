@@ -90,6 +90,7 @@ export function respondeSozinha(passo: string, texto: string, opcoes: L.Opcao[],
     case 'cad_contacto': case 'cad_outro_tel': return L.telefoneE164(texto) !== null;
     case 'cad_email': return L.emailValido(texto) !== null;
     case 'cad_nif': return L.nifValido(texto) !== null;
+    case 'janela': return L.janelasPorPalavras(texto, opcoes, agora).length > 0;
     case 'quando': case 'marcar_hora': return L.horaPedida(texto, agora) !== null;
     case 'pagamento': return /mb ?way|cart[aã]o|dinheiro|cash|na entrega/i.test(texto);
     default: return false;
@@ -118,7 +119,7 @@ export function conferir(j: any, texto: string): Intencao | null {
     return s && s.toLowerCase() !== 'null' ? s : null;
   };
   const q = Number(j?.quantidade);
-  const o = Number(j?.opcao);
+  const o = parseInt(String(j?.opcao ?? ''), 10);
   return {
     intencao: nome,
     produtos: nome === 'produto' ? (limpo(j?.produtos) ?? texto) : null,

@@ -122,3 +122,25 @@ Deno.test('"é tudo" fecha o pedido; um produto não', () => {
     assert(!L.eFecharPedido(t), t);
   }
 });
+
+Deno.test('caixas de ovos: procura ovos, não caixas', () => {
+  assertEquals(L.quantidadeETexto('uma caixa de 30 ovos'), { qtd: 1, numeroNoTexto: 30, texto: 'ovos', caixas: 1 });
+  assertEquals(L.quantidadeETexto('2 tabuleiros de 60 ovos'), { qtd: 2, numeroNoTexto: 60, texto: 'ovos', caixas: 2 });
+  assertEquals(L.quantidadeETexto('caixa de 30 ovos'), { qtd: 1, numeroNoTexto: 30, texto: 'ovos', caixas: 1 });
+  assertEquals(L.quantidadeETexto('caixa de bombons'), { qtd: null, numeroNoTexto: null, texto: 'caixa de bombons' });
+});
+
+Deno.test('janela de entrega dita por palavras', () => {
+  const dom = new Date('2026-12-20T20:15:00Z');
+  const op = ['Amanhã 10–12h', 'Amanhã 14–16h', 'Amanhã 18–20h', 'Ter 22/12 10–12h', 'Ter 22/12 14–16h', 'Ter 22/12 18–20h']
+    .map((rotulo, i) => ({ n: i + 1, rotulo, valor: '' }));
+  const n = (t: string) => L.janelasPorPalavras(t, op, dom).map((o) => o.n);
+  assertEquals(n('terça às 18h'), [6]);
+  assertEquals(n('terça de manhã'), [4]);
+  assertEquals(n('amanhã à tarde'), [2]);
+  assertEquals(n('amanhã de manhã'), [1]);
+  assertEquals(n('segunda às 19h'), [3]);
+  assertEquals(n('terça'), [4, 5, 6]);
+  assertEquals(n('de manhã'), [1, 4]);
+  for (const t of ['hoje', 'sexta', 'terça não', 'tanto faz', '2', 'terça às 22h']) assertEquals(n(t), [], t);
+});

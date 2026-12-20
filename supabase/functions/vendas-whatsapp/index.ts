@@ -523,7 +523,7 @@ async function tratarItem(ctx: Ctx, item: Obj, prefixo: string | null): Promise<
   const claro = embalagem
     || (primeiro.confidence === 'alta' && (achados.length === 1 || nomeBate && Number(primeiro.score) - Number(achados[1].score) >= 0.03));
   if (claro && (!conv.loja_id || conv.loja_id === primeiro.restaurant_id)) {
-    const qtd = embalagem ? 1 : item.qtd;
+    const qtd = embalagem ? (item.caixas ?? 1) : item.qtd;
     if (qtd && qtd >= 1 && qtd <= 20) {
       return perguntarMais(ctx, L.tresLinhas([prefixo ?? '', juntar(ctx, primeiro, qtd)]));
     }
@@ -1053,7 +1053,7 @@ async function guiao(ctx: Ctx, papel: string | null): Promise<boolean> {
       loja: conv.loja_id ? (await estadoDaLoja(admin, conv.loja_id))?.nome ?? null : null,
       opcoes: ((conv.opcoes?.lista ?? []) as L.Opcao[]).map((o) => `${o.n} ${o.rotulo}`),
     });
-    console.log(`[vendas-whatsapp] intenção ${i ? `${i.intencao} (${i.fonte})` : 'sem cérebro'} no passo ${conv.passo}`);
+    console.log(`[vendas-whatsapp] intenção ${i ? `${i.intencao} (${i.fonte})${i.opcao ? ` opção ${i.opcao}` : ''}` : 'sem cérebro'} no passo ${conv.passo}`);
     const feito = i ? await tratarIntencao(ctx, i) : null;
     if (feito !== null) return feito;
     texto = ctx.texto;
@@ -1143,7 +1143,7 @@ async function guiao(ctx: Ctx, papel: string | null): Promise<boolean> {
       const item = conv.opcoes?.item as Obj | null;
       const qtd = item?.qtd && !L.numeroEEmbalagem(item.numeroNoTexto, a.name) ? item.qtd : null;
       if (qtd) { await perguntarMais(ctx, juntar(ctx, a, qtd)); return true; }
-      if (L.numeroEEmbalagem(item?.numeroNoTexto ?? null, a.name)) { await perguntarMais(ctx, juntar(ctx, a, 1)); return true; }
+      if (L.numeroEEmbalagem(item?.numeroNoTexto ?? null, a.name)) { await perguntarMais(ctx, juntar(ctx, a, item?.caixas ?? 1)); return true; }
       conv.passo = 'quantidade';
       conv.opcoes = { ...(conv.opcoes ?? {}), produto: a };
       ctx.saidas.push(`${a.name} · ${L.eurosDeNumero(a.display_price)}\nQuantos?`);
@@ -1326,7 +1326,10 @@ async function guiao(ctx: Ctx, papel: string | null): Promise<boolean> {
 
     case 'janela': {
       const lista: L.Opcao[] = conv.opcoes?.lista ?? [];
-      const op = L.escolherOpcao(texto, lista);
+      const certas = L.janelasPorPalavras(texto, lista, new Date());
+      // "terça" serve para 3 janelas: mostra só essas (com os mesmos números). "segunda" aqui é o dia, nunca a opção 2.
+      if (certas.length > 1) { ctx.saidas.push(`A que horas te dá jeito?\n${L.listaNumerada(certas)}`); return true; }
+      const op = certas[0] ?? L.escolherOpcao(/\b(segunda|ter[cç]a|quarta|quinta|sexta)\b/i.test(texto) ? '' : texto, lista);
       if (!op) { ctx.saidas.push(`Quando entregamos? ${L.listaNumerada(lista)}`); return true; }
       const q = JSON.parse(op.valor);
       conv.quando = op.valor;

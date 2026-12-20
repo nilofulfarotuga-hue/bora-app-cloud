@@ -181,7 +181,15 @@ export function itensDaLista(texto: string): string[] {
 }
 
 /** Separa a quantidade do produto: "6 ovos" → {qtd 6, texto "ovos"}; "dois pães" → 2. */
-export function quantidadeETexto(item: string): { qtd: number | null; numeroNoTexto: number | null; texto: string } {
+/** "uma caixa de 30 ovos", "2 tabuleiros de 60": N embalagens de um tamanho. Procura-se "ovos", nunca "caixa". */
+const RE_EMBALAGEM = /^(?:(\d{1,2}|[a-zçãéê]+)\s+)?(?:caixas?|tabuleiros?|embalage(?:m|ns)|pacotes?|packs?)\s+(?:de|com)\s+(\d{1,3})\s+(.+)$/i;
+
+export function quantidadeETexto(item: string): { qtd: number | null; numeroNoTexto: number | null; texto: string; caixas?: number } {
+  const e = item.trim().match(RE_EMBALAGEM);
+  if (e) {
+    const caixas = !e[1] ? 1 : /^\d/.test(e[1]) ? Number(e[1]) : NUMEROS_ESCRITOS[semAcentos(e[1].toLowerCase())];
+    if (caixas && caixas <= 20) return { qtd: caixas, numeroNoTexto: Number(e[2]), texto: e[3].replace(/^(de|do|da|dos|das)\s+/i, '').trim(), caixas };
+  }
   const t = item.trim();
   let m = t.match(/^(\d{1,3})\s*(x|un|unid(ades)?|uni)?\s+(.+)$/i);
   if (m) return { qtd: Number(m[1]), numeroNoTexto: Number(m[1]), texto: m[4].replace(/^(de|do|da|dos|das)\s+/i, '').trim() };
@@ -339,4 +347,30 @@ export function precoApp(preco: number, parceira: boolean, margem: number): numb
 
 export function subtotalCarrinho(c: ItemCarrinho[]): number {
   return Math.round(c.reduce((s, i) => s + i.preco * i.qtd, 0) * 100) / 100;
+}
+
+const DIAS_CURTOS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sab'];
+
+/** "terça às 18h", "amanhã de manhã" -> as janelas mostradas que batem certo (vazio = não falou de
+ *  dia nem de hora, ou não há nenhuma). Os rótulos são os de
+ *  rotuloJanela: "Amanhã 10–12h", "Ter 22/12 18–20h". */
+export function janelasPorPalavras(texto: string, opcoes: Opcao[], agora: Date): Opcao[] {
+  const t = semAcentos(limparEntrada(texto).toLowerCase());
+  if (/\b(nao|nunca|menos|excepto|exceto)\b/.test(t)) return [];
+  const diaDe = (mais: number) =>
+    DIAS_CURTOS[new Date(new Date(agora.getTime() + mais * 864e5).toLocaleDateString('sv-SE', { timeZone: 'Europe/Lisbon' }) + 'T12:00:00Z').getUTCDay()];
+  const semana = t.match(/\b(domingo|segunda|terca|quarta|quinta|sexta|sabado)\b/);
+  const dia = semana ? semana[1].slice(0, 3) : /\bhoje\b/.test(t) ? diaDe(0) : /\bamanha\b/.test(t) ? diaDe(1) : null;
+  const h = t.match(/\b(\d{1,2})\s*(?:h|:|horas?)/) ?? t.match(/\b(?:as|pelas)\s+(\d{1,2})\b/);
+  const hora = h ? Number(h[1]) : null;
+  const parte = /\b(de|pela|a) manha\b|\bmanha cedo\b/.test(t) ? [0, 13] : /\btarde\b/.test(t) ? [13, 18] : /\b(noite|fim do dia)\b/.test(t) ? [18, 24] : null;
+  if (!dia && hora === null && !parte) return [];
+  return opcoes.filter((o) => {
+    const r = semAcentos(o.rotulo.toLowerCase());
+    const m = r.match(/(\d{1,2})(?::\d{2})?\s*[–-]\s*(\d{1,2})/);
+    if (!m) return false;
+    const dela = r.startsWith('hoje') ? diaDe(0) : r.startsWith('amanha') ? diaDe(1) : r.slice(0, 3);
+    const [ini, fim] = [Number(m[1]), Number(m[2])];
+    return (!dia || dela === dia) && (hora === null || (hora >= ini && hora < fim)) && (!parte || (ini >= parte[0] && ini < parte[1]));
+  });
 }

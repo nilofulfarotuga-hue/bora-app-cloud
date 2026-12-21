@@ -19,7 +19,7 @@ import urllib.request
 
 from . import propaganda, supa
 
-TIMEOUT_S = 90
+TIMEOUT_S = 55   # ADENDO 3 (20/12): resposta em menos de 60 s
 MAX_MENSAGENS = 16
 _tenant = {"id": None, "t": 0.0}
 
@@ -51,17 +51,55 @@ def _tenant_bora():
     return _tenant["id"]
 
 
+RE_NAO_SABE = re.compile(r"n[ãa]o tenho (essa|esta|a) informa|n[ãa]o sei\b|n[ãa]o consigo saber|n[ãa]o percebi|"
+                         r"n[ãa]o tenho (a )?certeza|informa[çc][ãa]o confirmada|n[ãa]o tenho como saber|pode repetir", re.I)
+
+
+def pedir_ao_agente(numero, pergunta, ja_disse, teste=False):
+    """ADENDO 3 (20/12): o 3.o degrau. Poe a pergunta na fila wa_consultas_agente (o agente do PC, com livro, base so de
+    leitura e pesquisa na web, responde na mesma conversa). Uma consulta aberta por conversa. Devolve True se ficou pedida."""
+    if teste:
+        return True
+    try:
+        conversa = "%s:%s" % (_tenant_bora(), numero)
+        aberta = supa.select("wa_consultas_agente", select="id", conversa="eq." + conversa, estado="in.(pendente,a_tratar)",
+                             prazo_ate="gt." + time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), limit="1")
+        if aberta:
+            return True
+        supa.insert("wa_consultas_agente", {"canal": "whatsapp", "conversa": conversa, "numero": numero, "teste": False,
+                                            "pergunta": (pergunta or "")[:1200] + "\n(o robô já tentou: %s)" % (ja_disse or "")[:600],
+                                            "contexto": [{"de": "origem", "texto": "voz_cerebro.py: resposta sem certeza"}]},
+                    devolve=False)
+        return True
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def sem_nao_sei(textos):
+    """Tira as frases "nao tenho essa informacao"/"nao sei". Devolve (textos_limpos, tinha_nao_sei)."""
+    tinha, out = False, []
+    for t in textos or []:
+        frases = re.split(r"(?<=[.!?])\s+", t)
+        boas = [f for f in frases if not RE_NAO_SABE.search(f)]
+        tinha = tinha or len(boas) != len(frases)
+        if boas:
+            out.append(" ".join(boas))
+    return out, tinha
+
+
 def _variantes(numero):
     n = "".join(c for c in str(numero or "") if c.isdigit())
     v9 = n[-9:]
     return sorted({n, v9, "351" + v9})
 
 
-def historico(numero, horas=48):
-    """Mensagens anteriores (sem a nova), em papeis user/assistant, seguidas iguais juntas, a comecar num user."""
+def historico(numero, horas=48, prova=False):
+    """20/12: os ensaios (porta=prova) nao entram numa conversa real; num ensaio, o que la respondemos conta como dito --
+    sem isso o cerebro via so as perguntas e voltava a responder a todas ("preso na resposta anterior").
+    Mensagens anteriores (sem a nova), em papeis user/assistant, seguidas iguais juntas, a comecar num user."""
     desde = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=horas)).isoformat()
     try:
-        rows = supa.select("whatsapp_messages", select="direcao,texto,transcricao,tipo,decisao,enviada,created_at",
+        rows = supa.select("whatsapp_messages", select="direcao,texto,transcricao,tipo,decisao,enviada,porta,created_at",
                            numero="in.(%s)" % ",".join(_variantes(numero)), created_at="gte." + desde,
                            order="created_at.desc", limit="60")
     except Exception:
@@ -69,6 +107,9 @@ def historico(numero, horas=48):
     linhas = []
     for r in reversed(rows):
         dec = r.get("decisao") or ""
+        e_prova = r.get("porta") == "prova"
+        if e_prova and not prova:
+            continue
         if dec in ("historico", "silencio-missao") or dec.startswith("cron:"):
             continue
         if r.get("direcao") == "entrada":
@@ -77,7 +118,7 @@ def historico(numero, horas=48):
                 t = "🎤 " + r["transcricao"].strip()
             if t:
                 linhas.append(["user", t])
-        elif r.get("direcao") == "saida" and r.get("enviada"):
+        elif r.get("direcao") == "saida" and (r.get("enviada") or e_prova):
             t = (r.get("texto") or "").strip()
             if t:
                 linhas.append(["assistant", t])
@@ -151,7 +192,9 @@ def nota_da_ficha(ficha):
     f = ficha or {}
     partes = []
     if f.get("nome") and f.get("nome_fonte") in ("disse", "supabase", "danilo", "contacto_guardado"):
-        partes.append("nome: " + str(f["nome"])[:60])
+        from . import fichas
+        if fichas.nome_de_pessoa(f["nome"]):
+            partes.append("nome: " + str(f["nome"])[:60])
     if f.get("papel") not in (None, "", "desconhecido"):
         partes.append("papel: " + str(f["papel"]))
     if f.get("notas"):
@@ -165,14 +208,26 @@ def sem_pergunta_quem(texto):
     return re.sub(r"\s{2,}", " ", t).strip()
 
 
+_RE_LINK_LOJA = re.compile(r"[^.!?\n]*(?:https?://)?app\.boraguarda\.com/#/loja/[\w-]+[^.!?\n]*[.!?]?", re.I)
+PEDE_AQUI = "Se quiseres pedir, escreve-me aqui o que queres e eu trato disso."
+
+
+def vender_aqui(texto, msg):
+    """20/12: com a venda pela conversa ligada, o link da loja nao sai como resposta (so a quem pede o link ou a app)."""
+    if re.search(r"\b(link|app|aplica[cç][aã]o|site)\b", msg or "", re.I) or not _RE_LINK_LOJA.search(texto or ""):
+        return texto
+    t = _RE_LINK_LOJA.sub("", texto)
+    return (re.sub(r"\n{3,}", "\n\n", t).strip() + "\n" + PEDE_AQUI).strip()
+
+
 def responder(numero, msg, nome_guardado=None, teste=False, registar=None, contexto=None, ficha=None, msg_ids=None,
-              imagens=None, voz=False):
+              imagens=None, voz=False, venda=None):
     """Devolve a decisao no formato do agente: {acao, textos, modelo, ferramentas, caminho, segundos, escalado}.
     None se a Edge nao respondeu (quem chama decide o que dizer)."""
     registar = registar or (lambda o: None)
     t0 = time.time()
     ecra = conversa_do_ecra(contexto, msg_ids)
-    conversa = ecra or historico(numero)
+    conversa = ecra or historico(numero, prova=teste)
     ja_conhecida = conhecida(ficha, conversa)
     extra = nota_da_ficha(ficha)
     if ja_conhecida:
@@ -189,19 +244,26 @@ def responder(numero, msg, nome_guardado=None, teste=False, registar=None, conte
     tenant = _tenant_bora()
     dados = {"canal": "whatsapp", "telefone": numero, "mensagens": [{"role": p, "content": t} for p, t in conversa],
              "conversa": ("%s:%s" % (tenant, numero)) if tenant else numero, "teste": bool(teste)}
-    if nome_guardado:
+    from . import fichas
+    if fichas.nome_de_pessoa(nome_guardado):
         dados["push_name"] = nome_guardado
+    if venda:
+        dados["venda_aqui"] = venda  # 20/12: os pedidos fazem-se nesta conversa (bloco VENDA_NO_WHATSAPP da Edge)
     if voz:
         dados["voz"] = True          # 17/12 (4b): a Edge escreve para ser OUVIDO (bloco NOTA_DE_VOZ)
     # Adendo 1 (08/12): quem fala. O nome guardado no telemovel so chega por aqui (a base nao o tem): guardado com
     # nome e sem conta Bora = amigo / contacto pessoal do dono (conversa humana, nao vende, nao mexe em contas).
     try:
         quem = supa.rpc("wa_quem_fala", {"p_tel": numero}) or {}
-        if nome_guardado and quem.get("papel") == "desconhecido" and not any(c.isdigit() for c in nome_guardado):
+        # 20/12 20:38 (Claude.ai): guardado com nome NAO chega para ser pessoal; so a ficha marcada pessoal no painel.
+        f_ = ficha or {}
+        if nome_guardado and quem.get("papel") == "desconhecido" and (f_.get("papel") == "pessoal" or f_.get("tipo_conversa") == "pessoal-danilo"):
             quem = {"papel": "amigo", "nome": nome_guardado.split()[0],
                     "nota": "Contacto guardado no telemovel de quem gere o numero, sem conta Bora: contacto pessoal. "
                             "Conversa humana e curta, nao vendes, nao mexes em contas, e a equipa e avisada."}
         if quem:
+            if quem.get("nome") and not fichas.nome_de_pessoa(quem["nome"]):
+                quem = {k: v for k, v in quem.items() if k != "nome"}
             dados["quem"] = quem
     except Exception as e:  # noqa: BLE001 -- sem isto a Edge identifica sozinha
         registar({"evento": "wa-quem-fala-erro", "numero": numero, "erro": str(e)[:160]})
@@ -238,6 +300,8 @@ def responder(numero, msg, nome_guardado=None, teste=False, registar=None, conte
         # 14/12 (F): a A3 (grafica ja em conversa, video mandado a 12/12) ouviu "Com quem estou a falar?"
         registar({"evento": "pergunta-quem-tirada", "numero": numero, "texto": texto[:200]})
         texto = sem_pergunta_quem(texto) or "Diga-me, por favor, em que posso ajudar."
+    if venda:
+        texto = vender_aqui(texto, msg)
     if not texto:
         registar({"evento": "voz-cerebro-vazio", "numero": numero, "resposta": str(j)[:300]})
         return None

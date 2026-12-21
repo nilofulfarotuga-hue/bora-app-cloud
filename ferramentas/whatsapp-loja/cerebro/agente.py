@@ -814,7 +814,56 @@ CHAMADA_PERDIDA_INTERVALO_S = 30 * 60
 _CHAMADA_PERDIDA_EM = {}   # numero -> time.time() da ultima resposta a chamada perdida (reserva da ficha)
 
 
+def _triar(numero, msg, f, evento, prova, registar):
+    """Devolve (mensagem, decisao ou None). Nunca rebenta o atendimento: se a base falhar, segue o caminho de sempre."""
+    from . import triagem
+    try:
+        quem = supa.rpc("wa_quem_fala", {"p_tel": numero}) or {}
+        prestador = triagem.procurar_prestador(numero)
+        nome = evento.get("nome_guardado")
+        # 20/12 20:38: guardado com nome ja nao e "amigo" (o telemovel e o da Bora e guarda clientes). So o painel marca pessoal.
+        if nome and quem.get("papel") == "desconhecido" and triagem.e_pessoal(quem, f) == "sim":
+            quem = {"papel": "amigo", "nome": nome.split()[0]}
+        t = triagem.decidir(numero, msg, f, quem, prestador, nome)
+    except Exception as e:  # noqa: BLE001
+        registar({"evento": "triagem-erro", "numero": numero, "erro": "%s: %s" % (type(e).__name__, str(e)[:200])})
+        return msg, None
+    if prestador:
+        f["papel_detalhe"] = dict(f.get("papel_detalhe") or {}, prestador=prestador.get("areas"), prestador_id=prestador.get("id"))
+        if f.get("papel") in (None, "", "desconhecido", "cliente"):
+            f["papel"] = "prestador"
+        if prestador.get("nome") and not f.get("nome"):
+            f["nome"], f["nome_fonte"] = prestador["nome"], "supabase"
+    registar({"evento": "triagem", "numero": numero, "papel": quem.get("papel"), "prestador": (prestador or {}).get("areas"),
+              "tipo": t["tipo"] if t else "segue"})
+    if not t:
+        return msg, None
+    if t.get("telegram") and not prova:
+        threading.Thread(target=telegram.enviar, args=(t["telegram"], registar), daemon=True).start()
+    if t.get("msg"):                                     # escolheu "2": segue como se tivesse escrito a frase inteira
+        return t["msg"], None
+    return msg, {"acao": "responder" if t["textos"] else "silencio-entregue", "textos": t["textos"], "modelo": "triagem",
+                 "ferramentas": [], "caminho": "triagem:" + t["tipo"], "motivo": "triagem: " + t["tipo"], "escalado": bool(t.get("telegram"))}
+
+
 _PAUSADO_AVISADO_EM = {}   # numero -> time.time() do ultimo aviso ao Danilo com o bot pausado (17/12)
+
+
+UM_MOMENTO = "Um momento, vou confirmar isso 🙂"
+_CANDIDATAS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "logs", "banco_candidatas.jsonl")
+
+
+def _candidata_do_banco(msg, r, ponto, registar):
+    """ADENDO 3: o que subiu ao super cerebro e teve resposta fica como candidata ao banco de frases (sem o numero).
+    O teste do banco (tests/correr_banco.py) corre tambem estas frases antes de publicar."""
+    try:
+        os.makedirs(os.path.dirname(_CANDIDATAS), exist_ok=True)
+        with open(_CANDIDATAS, "a", encoding="utf-8") as fh:
+            fh.write(json.dumps({"em": time.strftime("%Y-%m-%dT%H:%M:%S"), "ponto": ponto, "msg": msg[:300],
+                                 "resposta": " ".join(r.get("textos") or [])[:600], "caminho": r.get("caminho")},
+                                ensure_ascii=False) + "\n")
+    except Exception as e:  # noqa: BLE001
+        registar({"evento": "candidata-erro", "erro": str(e)[:200]})
 
 
 def atender(evento, registar=None, modo_prova=False, emitir=None):
@@ -903,7 +952,9 @@ def atender(evento, registar=None, modo_prova=False, emitir=None):
         dec.update(acao="silencio-pausado", motivo="bot pausado/assumido pelo Danilo neste contacto")
         # 17/12/2026 (equipa-reforco): a conversa e do Danilo -> a mensagem da pessoa vai-lhe ao Telegram (uma vez por
         # 10 min por numero), em vez de ficar em silencio e ele nao saber que lhe responderam.
-        if not modo_prova and time.time() - _PAUSADO_AVISADO_EM.get(numero, 0) > 600:
+        # 20/12/2026 (whatsapp-definitivo, A4): com `vigiado` (servidor com o vigia dos 2 minutos) o aviso sai de la, so se
+        # ninguem responder entretanto. Antes saia logo e a seguir ficava tudo calado 24 h: 6 mensagens perdidas a 19/12.
+        if not modo_prova and not evento.get("vigiado") and time.time() - _PAUSADO_AVISADO_EM.get(numero, 0) > 600:
             _PAUSADO_AVISADO_EM[numero] = time.time()
             threading.Thread(target=telegram.enviar, args=(
                 "WhatsApp da loja — o %s respondeu-te na conversa que tu assumiste (o robô fica calado): \"%s\". Responde-lhe tu por aqui."
@@ -921,6 +972,17 @@ def atender(evento, registar=None, modo_prova=False, emitir=None):
         # Se nao for venda (ou a Edge falhar), segue para o cerebro de sempre logo abaixo.
         # 17/12/2026 (equipa-reforco, bloco 3): estafeta a escrever ou a mandar audio -> apoio-estafeta (perfil do Hermes,
         # Haiku, chefe Emerson), nunca o atendimento normal. Se o apoio nao responder, segue o caminho de sempre.
+        # 20/12/2026 (whatsapp-definitivo, A2): antes de qualquer resposta, saber quem escreve.
+        msg, dt = _triar(numero, msg, f, evento, prova, registar)
+        if dt:
+            fio.anotar_troca(f, "entrada", msg)
+            if dt["textos"]:
+                fio.anotar_troca(f, "saida", " ".join(dt["textos"]))
+                fichas.marcar_cumprimento(f)
+                f["ultima_resposta_bot_em"] = fichas.agora()
+            fichas.guardar(f)
+            dec.update(dt, segundos=round(time.time() - t0, 1))
+            return dec
         from . import apoio_estafeta
         ra = apoio_estafeta.tratar(numero, msg, f, voz=bool(dec.get("voz")), teste=prova, registar=registar)
         if ra:
@@ -941,10 +1003,64 @@ def atender(evento, registar=None, modo_prova=False, emitir=None):
             fichas.guardar(f)
             dec.update(rv)
             return dec
-        # 14/12 (F, G): as ultimas mensagens visiveis da conversa, a ficha e as fotos (para a propaganda de terceiros)
-        r = voz_cerebro.responder(numero, msg, evento.get("nome_guardado"), teste=prova, registar=registar,
-                                  contexto=evento.get("contexto"), ficha=f, msg_ids=evento.get("msg_ids"),
-                                  imagens=evento.get("imagens"), voz=bool(dec.get("voz")))
+        if vendas.queixa(numero, msg):
+            # 20/12 (Claude.ai): uma queixa leva desculpa e vai para uma pessoa, com aviso no Telegram
+            extra_q = f.get("extra") if isinstance(f.get("extra"), dict) else {}
+            ja = time.time() - float(extra_q.get("queixa_em") or 0) < 3600
+            extra_q["queixa_n"] = (int(extra_q.get("queixa_n") or 0) + 1) if ja else 0
+            extra_q["queixa_em"] = time.time()
+            f["extra"] = extra_q
+            aviso = "WhatsApp da Bora — QUEIXA de %s (%s): \"%s\". Já pedi desculpa e disse que uma pessoa responde ali." % (
+                numero, f.get("nome") or "sem nome", msg[:400])
+            registar({"evento": "queixa", "numero": numero, "texto": msg[:200], "telegram": not prova})
+            if not prova:
+                threading.Thread(target=telegram.enviar, args=(aviso, registar), daemon=True).start()
+            # nunca a mesma frase duas vezes seguidas (banco de frases 20/12)
+            t_q = [vendas.TXT_QUEIXA, vendas.TXT_QUEIXA_2, vendas.TXT_QUEIXA_3][min(extra_q["queixa_n"], 2) if extra_q["queixa_n"] < 3 else 1 + extra_q["queixa_n"] % 2]
+            fio.anotar_troca(f, "entrada", msg)
+            fio.anotar_troca(f, "saida", t_q)
+            fichas.marcar_cumprimento(f)
+            f["ultima_resposta_bot_em"] = fichas.agora()
+            fichas.guardar(f)
+            dec.update(acao="escalar", textos=[t_q], modelo="queixa-para-a-equipa", ferramentas=[], caminho="queixa",
+                       motivo="queixa", danilo_avisado=not prova, segundos=round(time.time() - t0, 1), escalado=True)
+            return dec
+        # ADENDO 3 (20/12): escada de resposta. O super cerebro (voz-cerebro: Opus, livro, ferramentas da base e, no fim,
+        # o agente do PC com pesquisa) pode demorar: passados 6 s sem resposta, a pessoa recebe UMA vez "Um momento,
+        # vou confirmar isso" (no maximo uma vez em 10 min por conversa).
+        _pronto = threading.Event()
+        _extra_m = f.get("extra") if isinstance(f.get("extra"), dict) else {}
+
+        def _um_momento():
+            if _pronto.wait(6) or not emitir or time.time() - float(_extra_m.get("um_momento_em") or 0) < 600:
+                return
+            _extra_m["um_momento_em"] = time.time()
+            f["extra"] = _extra_m
+            try:
+                emitir(numero, UM_MOMENTO, "interino-escada")
+                registar({"evento": "um-momento", "numero": numero})
+            except Exception as e:  # noqa: BLE001
+                registar({"evento": "um-momento-erro", "erro": str(e)[:200]})
+
+        threading.Thread(target=_um_momento, daemon=True).start()
+        try:
+            # 14/12 (F, G): as ultimas mensagens visiveis da conversa, a ficha e as fotos (para a propaganda de terceiros)
+            r = voz_cerebro.responder(numero, msg, evento.get("nome_guardado"), teste=prova, registar=registar,
+                                      contexto=evento.get("contexto"), ficha=f, msg_ids=evento.get("msg_ids"),
+                                      imagens=evento.get("imagens"), voz=bool(dec.get("voz")), venda=vendas.ponto(numero))
+        finally:
+            _pronto.set()
+        # 3.o degrau: o super cerebro nao teve a certeza -> o agente do PC pesquisa e responde aqui; nunca "nao sei".
+        if r and r.get("textos"):
+            limpos, nao_sabia = voz_cerebro.sem_nao_sei(r["textos"])
+            if nao_sabia and voz_cerebro.pedir_ao_agente(numero, msg, " ".join(r["textos"]), teste=prova):
+                ja_avisei = time.time() - float(_extra_m.get("um_momento_em") or 0) < 120
+                fecho = ("Já estou a confirmar isso e respondo-te aqui daqui a pouco." if ja_avisei else
+                         "Sobre isso, vou confirmar e respondo-te aqui daqui a pouco 🙂" if limpos else UM_MOMENTO + " Respondo-te aqui daqui a pouco.")
+                r = dict(r, textos=limpos + [fecho], caminho=str(r.get("caminho") or "voz-cerebro") + "+agente")
+                registar({"evento": "subiu-ao-agente", "numero": numero, "msg": msg[:200]})
+        if r and r.get("textos") and vendas.subiu(numero) and not prova:
+            _candidata_do_banco(msg, r, vendas.ponto(numero), registar)
         fio.anotar_troca(f, "entrada", msg)
         if r is None:
             # A Edge nao respondeu: a pessoa sabe que foi lida e a equipa sabe na hora.
@@ -1244,22 +1360,25 @@ def registar_mensagens(evento, dec, enviada=False, porta="pc-extensao", ids_said
     linhas = []
     ids = evento.get("msg_ids") or []
     ids_saida = ids_saida or []
+    # 20/12/2026 (A1): a linha de entrada diz o que se decidiu. Sem isto um silencio de proposito (conversa assumida) e uma
+    # mensagem perdida eram iguais na base.
+    decisao = ((dec.get("acao") or "") + ((":" + dec["caminho"]) if dec.get("caminho") else "")) or None
     for i, t in enumerate(evento.get("textos") or []):
         linhas.append({"msg_id": ids[i] if i < len(ids) else None, "numero": numero, "direcao": "entrada", "porta": porta,
                        # adendo 2: as marcas do servidor ("[a pessoa mandou uma nota de voz..." / "[mensagem sem texto...")
                        "tipo": ("audio" if (t or "").startswith("[a pessoa mandou uma nota de voz")
                                 else "desconhecido" if (t or "").startswith("[mensagem sem texto") else "texto"),
-                       "texto": (t or "")[:2000], "ts_whatsapp": evento.get("ts")})
+                       "texto": (t or "")[:2000], "ts_whatsapp": evento.get("ts"), "decisao": decisao})
     if evento.get("chamada_perdida"):
         linhas.append({"msg_id": evento.get("msg_id_chamada"), "numero": numero, "direcao": "entrada", "porta": porta,
-                       "tipo": "chamada_perdida", "texto": "[chamada de WhatsApp perdida]", "ts_whatsapp": evento.get("ts")})
+                       "tipo": "chamada_perdida", "texto": "[chamada de WhatsApp perdida]", "ts_whatsapp": evento.get("ts"), "decisao": decisao})
     from . import media_storage
     for tr in dec.get("transcricoes") or []:
         # 17/12 (equipa-reforco 7): a nota de voz vai para o Storage para o painel a ouvir; sem Storage fica o caminho local
-        linhas.append({"numero": numero, "direcao": "entrada", "porta": porta, "tipo": "audio", "transcricao": tr.get("texto"),
+        linhas.append({"numero": numero, "direcao": "entrada", "porta": porta, "tipo": "audio", "transcricao": tr.get("texto"), "decisao": decisao,
                        "modelo": tr.get("motor"), "media_url": media_storage.subir(tr.get("ficheiro"), "audio/ogg") or tr.get("ficheiro")})
     for d in dec.get("descricoes") or []:
-        linhas.append({"numero": numero, "direcao": "entrada", "porta": porta, "tipo": "imagem", "texto": d.get("descricao"),
+        linhas.append({"numero": numero, "direcao": "entrada", "porta": porta, "tipo": "imagem", "texto": d.get("descricao"), "decisao": decisao,
                        "media_url": d.get("ficheiro")})
     audios_saida = audios_saida or []
     for i, t in enumerate(dec.get("textos") or []):
@@ -1270,6 +1389,8 @@ def registar_mensagens(evento, dec, enviada=False, porta="pc-extensao", ids_said
                        "ferramentas": dec.get("ferramentas"), "latencia_ms": int((dec.get("segundos") or 0) * 1000),
                        "decisao": (dec.get("acao") or "") + ("" if not dec.get("caminho") else ":" + dec["caminho"]), "enviada": enviada,
                        "enviada_em": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds") if enviada else None})
+    if evento.get("repetida"):                       # o vigia voltou a passar a mensagem: a entrada ja esta na base
+        linhas = [ln for ln in linhas if ln["direcao"] == "saida"]
     for ln in linhas:
         try:
             supa.insert("whatsapp_messages", ln, devolve=False)

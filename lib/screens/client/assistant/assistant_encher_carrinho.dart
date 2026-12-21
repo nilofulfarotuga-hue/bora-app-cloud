@@ -82,14 +82,18 @@ Future<bool> encherCarrinhoDaProposta(
         : PricingService.applyMarkup(base, loja.isPartner);
     if (price <= 0) continue;
     try {
-      cart.addItem(CartItem(
+      final entrou = cart.addItem(CartItem(
         productId: it.productId,
         name: it.name,
         price: price,
         basePrice: base,
         quantity: it.quantity,
       ));
-      metidos++;
+      if (entrou) {
+        metidos++;
+      } else if (cart.ultimaRecusaPorEscolha != null) {
+        paraEscolher.add(it.name);
+      }
     } catch (e) {
       debugPrint('[Assistente] item ignorado ${it.productId}: $e');
     }

@@ -58,3 +58,16 @@ voz nunca masculina crua; achados Mercadona/TVDE ficam com ela).
 
 ## Bloco 8 — Fecho
 - Digest `digest-2026-12-17-equipa-reforco`; push do PC dá 403 → remendo em `patch-equipa-reforco-2026-12-17` (gzip+base64).
+
+## Tarde de 17/12 (ordem do Danilo: "faz tudo o que falta")
+- Publicação: sessão na nuvem aplicou o remendo do livro e abriu o pedido 188; o publicar-pedido.mjs publica nas 3.
+- Nota de voz (4b), quatro vias da extensão provadas e falhadas: v11g arrasto pelo depurador com a página escondida,
+  v11i o mesmo com a página à frente (visibilityState hidden → visible), v11h ficheiro no input de anexo (só existia
+  image/*), v11j clique verdadeiro no Anexar (o menu não abriu). Caminho que fica: a Baileys da VPS em modo SO_VOZ
+  (`vps/patch_ligar_so_voz.py`, `vps/voz_fila.py`): não lê mensagens, não avisa "emparelhada", só manda PTT verdadeiro
+  da fila. O servidor do PC (`pc/patch_voz_pela_vps.py`) tenta a VPS primeiro; não ligada → sai logo o texto (sem
+  trazer a janela para a frente). Sessão antiga terminada no telemóvel (401) guardada em auth-terminada-401-20261217.
+  Falta o Danilo ligar o aparelho no telemóvel da Bora (código no Telegram ou QR no ecrã do PC); a prova corre sozinha.
+- Grupo do contabilista: o WhatsApp pessoal é uma conta Business no perfil d9e862e0 e já está aberto noutro separador;
+  ler obrigava a tirar-lhe a sessão ("Usar aqui") e o classificador recusou. Fica para a ronda da Claude.ai.
+- Bloco 6: `ferramentas/vps/navegador/` (gravar.mjs, navegar, limpar_videos.sh) + emerson.py v5; prova real despacho 2791.

@@ -378,6 +378,11 @@ QUEM ESCREVE E O QUE FAZES NO WHATSAPP (08/12; estas regras valem mais do que as
 - NUNCA dizes "não sei", "não tenho essa informação" nem "daqui não consigo saber" a uma pergunta sobre a Bora. Sobes a escada, por ordem: 1) o que sabes de cor e as tuas ferramentas; 2) procurar_no_livro com 1 a 3 palavras-chave (e outra vez com outras palavras, se a primeira não deu); 3) consultar_agente, que responde sozinho aqui em poucos minutos: dizes numa frase natural que vais confirmar (ex.: "Deixe-me só confirmar isso e respondo-lhe já aqui.") e não adiantas resposta. O que a pessoa quer que alguém FAÇA (dinheiro, reembolsos, queixas, mudanças) continua a ir para passar_a_equipa, não para consultar_agente.`;
 const NOTA_DE_VOZ = `ESTA RESPOSTA VAI EM NOTA DE VOZ (a pessoa mandou um áudio): escreve como se fala, frases curtas, sem links, sem listas, sem símbolos nem emojis; valores e horas por extenso ("dois euros e cinquenta", "nove e meia"); se tiveres de dar a app, diz "boraguarda ponto com, barra baixar".`;
 
+// 20/12 (whatsapp-definitivo): com a venda pela conversa ligada (vendas-whatsapp), a pergunta chega aqui a meio ou antes
+// de uma compra. Só entra quando o PC manda dados.venda_aqui ("ligada" ou "a_meio").
+const VENDA_NO_WHATSAPP = `PEDIDOS NESTA CONVERSA (ligado; vale mais do que a regra "encomendas fazem-se na app"): aqui no WhatsApp a Bora REGISTA encomendas. A pessoa escreve o que quer e o vendedor da Bora, nesta mesma conversa, junta os produtos, pede a morada e fecha o pedido. Por isso nunca dizes que não consegues registar encomendas, nunca mandas fazer o pedido na app e não mandas o link da app nem de uma loja (só se a pessoa pedir o link ou a app). Tu não fechas pedidos: respondes só à pergunta, por tu e em 1 ou 2 frases; se fizer sentido, acabas a dizer que é só escrever aqui o que quer.`;
+const VENDA_A_MEIO = "Há um pedido A MEIO nesta conversa: responde à pergunta e diz que pode continuar o pedido aqui. Não refaças o carrinho, não perguntes quantidades nem tamanhos e não digas totais.";
+
 // deno-lint-ignore no-explicit-any
 function sistema(licoes: string, contexto?: string, canal: Canal = "telefone"): any[] {
   // deno-lint-ignore no-explicit-any
@@ -1174,6 +1179,8 @@ Deno.serve(async (req: Request) => {
     `Pedidos dos últimos 14 dias deste número: ${JSON.stringify(d.pedidos ?? []).slice(0, 3000)}`,
     `E-mail de suporte: ${txt(def.voz_email_suporte ?? "suporte@boraguarda.com", 80)}.`,
     wa && d.voz ? NOTA_DE_VOZ : "",
+    wa && d.venda_aqui ? VENDA_NO_WHATSAPP : "",
+    wa && d.venda_aqui === "a_meio" ? VENDA_A_MEIO : "",
     pedidoLigado ? PEDIDO_POR_TELEFONE : "",
   ].filter(Boolean).join("\n");
 

@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Vigia WhatsApp Bora",
-  "version": "3.1",
-  "description": "Atendimento do Bora no WhatsApp Web (v11a, 17/12/2026: nota de voz de resposta, captura de audio com diagnostico, grupos fechados antes de enviar; v10c: sempre ligado (alarme abre o separador, Usar aqui, pesquisa presa), envio confirmado pelo numero, nomes nunca de grupos, contexto da conversa.",
+  "version": "4.3",
+  "description": "Atendimento do Bora no WhatsApp Web (v11k, 20/12/2026: emojis na confirmacao do envio; v11j, 17/12/2026: clique verdadeiro no Anexar; separador a frente antes do arrasto; nota de voz pelo depurador do Chrome, arrasto ou input de anexo; v11a: captura de audio, grupos fechados antes de enviar; v10c: sempre ligado).",
   "content_scripts": [
     {
       "matches": [
@@ -37,7 +37,7 @@
     }
   ],
   "background": {
-    "service_worker": "background_v9j.js"
+    "service_worker": "background_v11j.js"
   },
   "host_permissions": [
     "http://127.0.0.1:8790/*",
@@ -45,6 +45,7 @@
   ],
   "permissions": [
     "alarms",
-    "storage"
+    "storage",
+    "debugger"
   ]
 }

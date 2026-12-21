@@ -52,6 +52,31 @@ def sintetizar(texto, timeout=75):
     return dados, info
 
 
+
+def enviar_pela_vps(numero, caminho, id_, espera=25):
+    """17/12: nota de voz verdadeira (PTT) pela Baileys da VPS em modo SO_VOZ. Devolve o dict do voz_fila.py."""
+    if not os.path.isfile(CHAVE):
+        return {"ok": False, "erro": "sem chave ssh da VPS neste PC"}
+    try:
+        with open(caminho, "rb") as f:
+            dados = f.read()
+    except OSError as e:
+        return {"ok": False, "erro": "ficheiro: %s" % str(e)[:120]}
+    try:
+        r = subprocess.run([SSH, "-i", CHAVE, "-o", "BatchMode=yes", "-o", "ConnectTimeout=15",
+                            "-o", "StrictHostKeyChecking=accept-new", VPS,
+                            "python3 /root/whatsapp-bora/voz_fila.py enviar %s %s %d" % (
+                                "".join(c for c in str(numero) if c.isdigit()),
+                                "".join(c for c in str(id_) if c.isalnum() or c == "-"), int(espera))],
+                           input=dados, capture_output=True, timeout=espera + 30, creationflags=_SEM_JANELA)
+    except Exception as e:  # noqa: BLE001
+        return {"ok": False, "erro": "ssh: %s" % str(e)[:160]}
+    saida = (r.stdout or b"").decode("utf-8", "replace").strip().splitlines()
+    try:
+        return json.loads(saida[-1]) if saida else {"ok": False, "erro": "sem resposta (rc %s)" % r.returncode}
+    except ValueError:
+        return {"ok": False, "erro": "resposta estranha: " + saida[-1][:120]}
+
 if __name__ == "__main__":
     import sys
     d, i = sintetizar(" ".join(sys.argv[1:]) or "Olá, aqui é a Bora.")

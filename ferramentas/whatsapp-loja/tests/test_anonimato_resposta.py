@@ -37,7 +37,7 @@ class SemNomeDoDono(unittest.TestCase):
              mock.patch.object(S.agente, "atender", return_value={"acao": "responder", "textos": [CASO]}), \
              mock.patch.object(S.agente, "registar_mensagens", side_effect=lambda e, d, **k: linhas.append((d["textos"], k["ids_saida"]))), \
              mock.patch.object(S, "registar"), \
-             mock.patch.object(S, "emitir", side_effect=lambda n, t, m: saidas.append(t) or "id1"):
+             mock.patch.object(S, "emitir", side_effect=lambda n, t, m, audio=None: saidas.append(t) or "id1"):
             S._processar(numero)
         return saidas, linhas
 

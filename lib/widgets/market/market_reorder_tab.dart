@@ -117,6 +117,17 @@ class MarketReorderTab extends StatelessWidget {
 
       navigator.push(MaterialPageRoute(builder: (_) => const CartScreen()));
 
+      if (ReorderService.ficaramSemEscolhas.isNotEmpty) {
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(
+              'Falta escolher opções em: {0}. Abre o menu e escolhe.'
+                  .trArgs([ReorderService.ficaramSemEscolhas.join(', ')]),
+            ),
+            duration: const Duration(seconds: 6),
+          ),
+        );
+      }
       if (changed.isNotEmpty) {
         messenger.showSnackBar(
           SnackBar(

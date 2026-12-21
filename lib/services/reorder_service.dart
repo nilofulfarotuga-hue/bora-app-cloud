@@ -43,6 +43,10 @@ class ReorderService {
   /// Applies the order to the cart. Returns the list of item names whose
   /// current price differs from the historical price (partner store only);
   /// caller can show a toast warning the user.
+  /// Artigos da última repetição que ficaram de fora porque o pedido antigo
+  /// não tinha as escolhas obrigatórias (20/12/2026). Os ecrãs avisam.
+  static List<String> ficaramSemEscolhas = const [];
+
   static List<String> applyTo({
     required CartStore cart,
     required OrderModel order,
@@ -73,6 +77,7 @@ class ReorderService {
     );
 
     final changedPrices = <String>[];
+    final semEscolhas = <String>[];
 
     List<PartnerProduct>? liveProducts;
     if (order.isPartnerStore &&
@@ -113,7 +118,7 @@ class ReorderService {
         basePrice = it.price;
         currentPrice = PricingService.applyMarkup(it.price, false);
       }
-      cart.addItem(CartItem(
+      final entrou = cart.addItem(CartItem(
         productId: it.productId,
         name: it.name,
         price: currentPrice,
@@ -123,7 +128,11 @@ class ReorderService {
         // espera): sem elas um menu repetia-se sem bebida nem acompanhamento.
         selectedOptions: it.selectedOptions,
       ));
+      if (!entrou && cart.ultimaRecusaPorEscolha != null) {
+        semEscolhas.add(it.name);
+      }
     }
+    ficaramSemEscolhas = semEscolhas;
     return changedPrices;
   }
 

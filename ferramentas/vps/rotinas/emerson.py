@@ -413,7 +413,43 @@ def planear(tarefa, titulo, vivos):
 
 PREFIXO_PEDIDO = ("[Regras fixas 17/12/2026: responde SEMPRE em portugues de Portugal (nunca em ingles, mesmo que a tarefa ou o erro "
                   "venham em ingles). Se o evento for falso alarme ou ja estiver tratado, a PRIMEIRA linha da resposta e exatamente "
-                  "SEM-ACAO: seguida da prova numa frase.]\n\n")
+                  "SEM-ACAO: seguida da prova numa frase. Tarefa que precise de navegador: SO com a ferramenta `/opt/data/bin/navegar --despacho <numero da tarefa> --url <endereco> [--passos JSON]` (grava video da sessao; nunca outro navegador).]\n\n")
+
+
+VIDEOS = "/opt/data/videos"
+BALDE_VIDEOS = "hermes-videos"
+
+
+def videos_da_tarefa(id_, desde):
+    """17/12 (equipa-reforco b6): videos do navegador gravados durante a tarefa -> Storage e prova."""
+    out = []
+    try:
+        nomes = sorted(n for n in os.listdir(VIDEOS) if n.startswith("%d-" % id_) and n.endswith(".webm"))
+    except OSError:
+        return out
+    url, chave = D._supa()
+    for n in nomes:
+        caminho = os.path.join(VIDEOS, n)
+        try:
+            if os.path.getmtime(caminho) < desde - 5:
+                continue
+        except OSError:
+            continue
+        ligacao = "vps:" + caminho
+        if url and chave:
+            try:
+                with open(caminho, "rb") as f:
+                    dados = f.read()
+                req = urllib.request.Request("%s/storage/v1/object/%s/%s" % (url, BALDE_VIDEOS, n), data=dados, method="POST",
+                                             headers={"Authorization": "Bearer " + chave, "apikey": chave,
+                                                      "Content-Type": "video/webm", "x-upsert": "true"})
+                urllib.request.urlopen(req, timeout=90).read()
+                ligacao = "storage:%s/%s" % (BALDE_VIDEOS, n)
+            except Exception as e:  # noqa: BLE001
+                registar(evento="video-upload-falhou", id=id_, ficheiro=n, erro=str(e)[:200])
+        registar(evento="video-na-prova", id=id_, ficheiro=n, ligacao=ligacao)
+        out.append("video: " + ligacao)
+    return out
 
 
 def tocar(id_, campos):
@@ -491,7 +527,7 @@ def tratar(linha):
                 registar(evento="nota-de-modo", id=id_, agente=s["agente"], nota=nota_m[:120])
             t1 = time.time()
             # 17/12 (equipa-reforco 1c/1d): a lingua e o estado "sem-acao" vao no proprio pedido, para todos os agentes
-            ok, saida, rc = D.invocar(s["agente"], PREFIXO_PEDIDO + pedido)
+            ok, saida, rc = D.invocar(s["agente"], PREFIXO_PEDIDO + ("[Tarefa %d do despacho]\n" % id_) + pedido)
             ms = int((time.time() - t1) * 1000)
             D.guardar_corrida(s["agente"], "emerson", pedido, ok, ms,
                               saida if ok else "", None if ok else saida[:1000],
@@ -578,6 +614,7 @@ def tratar(linha):
                                    "auditoria_tentativas": vezes + 1})
         else:
             provas.append(("fiscal: sem veredicto (%s)" % (nota_fiscal or ""))[:160])   # fiscal em baixo nao trava a casa
+    provas.extend(videos_da_tarefa(id_, t0))   # 17/12 (b6): video do navegador na prova
     tocar(id_, {"estado": estado, "resultado": resultado,
                 "prova": " | ".join(provas)[:2000], "terminada_em": "now()"})   # 17/12: a base aceita "sem-acao" (migracao aplicada pela Claude.ai 08:2x)
     registar(evento="fechou", id=id_, estado=estado, seg=int(time.time() - t0),

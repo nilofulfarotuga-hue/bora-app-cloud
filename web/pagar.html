@@ -7,10 +7,11 @@
 <meta name="referrer" content="no-referrer">
 <title>Pagar o pedido — Bora</title>
 <!--
-  nota-90 B38 (06/12/2026, NÃO PUBLICADO): a página do link de pagamento do pedido feito por TELEFONE.
-  Quem paga (quem ligou ou um familiar) abre o link que chegou por SMS, vê o restaurante, os pratos e o
+  nota-90 B38 (06/12/2026): a página do link de pagamento do pedido feito por TELEFONE ou pelo WHATSAPP.
+  Quem paga (quem pediu ou um familiar) abre o link que chegou por mensagem, vê o restaurante, os pratos e o
   total que a atendente leu, e paga com o Payment Element da Stripe. Sem conta e sem app.
 
+  - 20/12/2026: no iPhone o link deu "não é válido" porque saiu colado à palavra seguinte da mensagem. Agora o código aceita-se em maiúsculas ou minúsculas, em qualquer parâmetro, no # ou no caminho.
   - O código (64 letras 0-9a-f) é a única chave. A página nunca mostra a morada nem o telemóvel.
   - O resumo vem de pedido_telefone_ver (RPC aberta a anon, só leitura).
   - O pagamento vem da Edge pedido-telefone (acao "pagar"): o valor é sempre o da base, nunca desta página.
@@ -76,7 +77,20 @@
   var ORIGEM = window.location.origin;
 
   var q = new URLSearchParams(window.location.search);
-  var codigo = (q.get('c') || '').trim();
+  // O código vem em ?c=, mas o navegador de uma app pode mexer no endereço: procura-se em todo o lado, sem ligar a
+  // maiúsculas, espaços ou letras invisíveis metidas pelo meio. O client_secret da Stripe nunca tem 64 seguidas.
+  function lerCodigo() {
+    var partes = [q.get('c'), q.get('C'), window.location.hash, window.location.search, window.location.pathname];
+    for (var i = 0; i < partes.length; i++) {
+      var t = String(partes[i] || '');
+      try { t = decodeURIComponent(t); } catch (_) { /* fica como veio */ }
+      // Sem exigir que acabe ali: a 20/12 o link saiu colado à palavra seguinte ("…2f46Assim que entrar").
+      var m = t.replace(/[\s\u00AD\u200B-\u200F\u2060\uFEFF]/g, '').toLowerCase().match(/(^|[^0-9a-f])([0-9a-f]{64})/);
+      if (m) return m[2];
+    }
+    return '';
+  }
+  var codigo = lerCodigo();
   var regresso = q.get('payment_intent_client_secret');
 
   var $ = function (id) { return document.getElementById(id); };
@@ -91,7 +105,7 @@
   }
   function erro(t) { var e = $('erro'); e.textContent = t; e.style.display = 'block'; }
 
-  if (!/^[0-9a-f]{64}$/.test(codigo)) { estado('Este link não é válido. Confirma a mensagem que recebeste.'); return; }
+  if (!codigo) { estado('O link chegou incompleto. Abre-o outra vez a partir da mensagem, ou responde-nos por lá e mandamos um novo.'); return; }
 
   function rpc(nome, corpo) {
     return fetch(URL_SB + '/rest/v1/rpc/' + nome, {
@@ -108,11 +122,16 @@
     }).then(function (r) { return r.json(); });
   }
 
+  var destino = 'a loja';
   function mostrarResumo(p) {
     $('estado').style.display = 'none';
     $('pedido').style.display = 'block';
     texto('titulo', 'Pedido ' + (p.loja ? 'de ' + p.loja : ''));
-    texto('subtitulo', (p.para ? 'Pedido feito por telefone por ' + p.para + '. ' : 'Pedido feito por telefone. ') + (p.estado_texto || ''));
+    // p.canal e p.tipo_loja só vêm da base nova; sem eles a frase fica neutra, nunca errada.
+    var como = p.canal === 'whatsapp' ? ' pelo WhatsApp' : p.canal === 'telefone' ? ' por telefone' : '';
+    var quem = p.para && !/^(teste?s?|cliente|demo|bora|utilizador|conta)$/i.test(p.para) ? ' por ' + p.para : '';
+    texto('subtitulo', (como || quem ? 'Pedido feito' + como + quem + '. ' : '') + (p.estado_texto || ''));
+    destino = p.tipo_loja === 'restaurant' ? 'o restaurante' : 'a loja';
     var lista = $('itens');
     lista.innerHTML = '';
     (p.itens || []).forEach(function (i) {
@@ -124,7 +143,7 @@
     });
     texto('total', p.total_texto || '');
     texto('nota', p.pode_pagar
-      ? 'O total já inclui a entrega. O pedido só segue para o restaurante depois de pago. Link válido até às ' + (p.expira_hora || '') + '.'
+      ? 'O total já inclui a entrega. O pedido só segue para ' + destino + ' depois de pago. Link válido até às ' + (p.expira_hora || '') + '.'
       : '');
     $('abrir').style.display = p.pode_pagar ? 'block' : 'none';
   }
@@ -156,7 +175,7 @@
 
   // Regresso do 3-D Secure: a Stripe devolve-nos aqui com o client_secret na barra.
   if (regresso) {
-    history.replaceState(null, '', window.location.pathname + '?c=' + codigo);
+    history.replaceState(null, '', '/pagar?c=' + codigo);
     estado('A confirmar o pagamento…', false, true);
     carregar().then(function () {
       estado('A confirmar o pagamento… Se já pagaste, isto atualiza sozinho.', false, true);
@@ -177,7 +196,7 @@
       if (r && r.pago) { b.style.display = 'none'; estado('Pagamento já feito. Obrigado!', true); vigiar(); return; }
       if (!r || !r.ok || !r.clientSecret) {
         b.disabled = false; b.textContent = 'Pagar';
-        if (r && r.erro === 'preco_mudou') { erro('O preço do restaurante mudou desde a chamada, por isso este link foi cancelado. Liga outra vez para a Bora.'); carregar(); return; }
+        if (r && r.erro === 'preco_mudou') { erro('O preço mudou desde que pediste, por isso este link foi cancelado. Fala connosco outra vez e mandamos um novo.'); carregar(); return; }
         if (r && (r.erro === 'expirado' || /^estado_/.test(r.erro || ''))) { carregar(); return; }
         if (r && r.erro === 'a_preparar') { erro('O pagamento está a ser preparado noutro ecrã. Espera um minuto e tenta outra vez.'); return; }
         erro('Não foi possível abrir o pagamento agora. Tenta outra vez daqui a um minuto.');
@@ -208,7 +227,7 @@
     stripe.confirmPayment({
       elements: elements,
       redirect: 'if_required',
-      confirmParams: { return_url: ORIGEM + '/pagar.html?c=' + codigo }
+      confirmParams: { return_url: ORIGEM + '/pagar?c=' + codigo }
     }).then(function (res) {
       if (res.error) {
         erro(res.error.message || 'O pagamento não foi aceite.');
@@ -218,7 +237,7 @@
       var pi = res.paymentIntent;
       if (pi && (pi.status === 'succeeded' || pi.status === 'processing')) {
         $('formulario').style.display = 'none';
-        estado('Pagamento feito. Obrigado! O pedido segue agora para o restaurante.', true);
+        estado('Pagamento feito. Obrigado! O pedido segue agora para ' + destino + '.', true);
         vigiar();
       } else {
         erro('O pagamento não foi concluído.');

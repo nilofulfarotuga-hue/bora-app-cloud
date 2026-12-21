@@ -24,7 +24,7 @@
   if (window.__vigiaBora) { console.log('[VigiaBora] ja ativa'); return; }
   window.__vigiaBora = true;
 
-  const VERSION = 'v11b-2026-12-17-voz2';
+  const VERSION = 'v12c-2026-12-20-linhas-certas';
   const ARRANQUE = Date.now();          // so e "nova" a mensagem que o WhatsApp diz que esta por ler, ou que chegou depois do arranque
   const marca = (k, v) => { try { document.documentElement.setAttribute('data-vigia-' + k, String(v)); } catch {} };
   marca('bora', VERSION);
@@ -42,6 +42,7 @@
   let itemAtual = null;
   const KEY_HANDLED = 'bora_vigia_handled_v7';
   const KEY_ENVIADAS = 'bora_vigia_enviadas_v7';
+  const KEY_GRUPOS = 'bora_vigia_grupos_v12b';   // titulos que o CABECALHO confirmou serem grupos
   const KEY_CENSO = 'bora_vigia_censo_v7e';
   const KEY_NUMEROS = 'bora_vigia_numeros_v9b';  // titulo guardado -> numero (lido no painel de info; v9b: nunca de um grupo)
   const logRemoto = (linha) => { try { chrome.runtime.sendMessage({ tipo: 'log', linha: String(linha).slice(0, 300), versao: VERSION }, () => { void chrome.runtime.lastError; }); } catch {} };
@@ -207,7 +208,7 @@
     const btnFechar = document.querySelector('[data-icon="x"], [aria-label="Fechar"], [aria-label="Close"]');
     if (btnFechar) { try { btnFechar.closest('button,[role="button"]')?.click(); } catch {} }
     await espera(500);
-    if (ehGrupoPainel) { saltadas.set(titulo, Date.now()); log('painel diz GRUPO, nunca:', titulo); return ''; }
+    if (ehGrupoPainel) { marcarGrupo(titulo); log('painel diz GRUPO, nunca:', titulo); return ''; }
     if (numero) { numerosGuardados.set(titulo, numero); guardaMapa(KEY_NUMEROS, numerosGuardados); log('numero lido no painel para', titulo, '->', numero.slice(0, 5) + '***' + numero.slice(-3)); }
     else log('painel de info sem numero para', titulo);
     return numero;
@@ -486,13 +487,42 @@
   // ("app:• Parceiros"); a comparacao falhava, a entrega dava "sem bolha" e o texto saia 3 vezes. Compara-se sem
   // espaco nenhum.
   const semEspacos = t => norm(t).replace(/\s+/g, '');
-  const mesmoTexto = (bolha, texto) => { const a = semEspacos(bolha), b = semEspacos(texto); return a === b || (b.length > 50 && a.startsWith(b.slice(0, 50))); };
+  // v11k (20/12/2026): na bolha os emojis sao imagens e o texto lido vem sem eles ("Olá Teste!  O que precisas"): todas as
+  // mensagens com emoji davam "sem bolha em 5 s" e saiam duas vezes. Compara-se tambem so por letras e algarismos.
+  const mesmoInicio = (a, b) => !!b && (a === b || (b.length > 50 && a.startsWith(b.slice(0, 50))));
+  const mesmoTexto = (bolha, texto) => mesmoInicio(semEspacos(bolha), semEspacos(texto)) || mesmoInicio(soLetras(bolha), soLetras(texto));
   function bolhaDoTexto(ctx, texto, antes) {
     return mensagensAbertas(ctx).filter(m => m.dir === 'saida' && !antes.has(m.id) && mesmoTexto(m.texto, texto)).slice(-1)[0] || null;
   }
   // v10c: so letras e algarismos (os emojis sao imagens na caixa e os espacos mudam com as linhas)
   const soLetras = t => (t || '').normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
   const caixaTem = (c, texto) => soLetras(c.innerText) === soLetras(texto) && (!!soLetras(texto) || !!(c.innerText || '').trim() || !!c.querySelector('img'));
+  // v12c (20/12/2026): o insertText com o texto inteiro perdia as mudancas de linha e o link de pagamento saiu colado a
+  // palavra seguinte ("...2f46Assim"): no iPhone do Danilo abriu "Este link nao e valido". Escreve-se linha a linha e
+  // confere-se que as linhas la estao; se nao, cola-se; em ultimo caso vai tudo numa linha, mas com espaco pelo meio.
+  const linhasComTexto = t => (t || '').split(/\r?\n/).map(soLetras).filter(Boolean);
+  const temLinhas = (lido, texto) => { const l = linhasComTexto(lido), e = linhasComTexto(texto); return l.length === e.length && l.every((x, i) => x === e[i]); };
+  async function escreverNaCaixa(c, texto) {
+    const certo = () => caixaTem(c, texto) && temLinhas(c.innerText, texto);
+    c.focus();
+    const ls = texto.split(/\r?\n/);
+    for (let i = 0; i < ls.length; i++) {
+      if (i) { document.execCommand('insertLineBreak', false, null); await espera(60); }
+      if (ls[i]) { document.execCommand('insertText', false, ls[i]); await espera(60); }
+    }
+    await espera(300);
+    if (certo()) return 'linhas';
+    await limparCaixa(c); c.focus();
+    const dt = new DataTransfer(); dt.setData('text/plain', texto);
+    c.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+    await espera(300);
+    if (certo()) { log('escrito por colagem (linha a linha nao ficou)'); return 'colado'; }
+    await limparCaixa(c); c.focus();
+    document.execCommand('insertText', false, texto.replace(/\s*\r?\n\s*/g, '  '));
+    await espera(300);
+    log('as mudancas de linha nao entraram: vai numa linha so, com espacos');
+    return 'uma-linha';
+  }
   // o editor do WhatsApp so da pela selecao um instante depois: selecionar e apagar de seguida nao apagava nada
   async function limparCaixa(c) {
     for (let i = 0; i < 4; i++) {
@@ -501,6 +531,13 @@
       document.execCommand('delete', false, null); await espera(200);
     }
     return !(c.innerText || '').trim() && !c.querySelector('img');
+  }
+  // v12a (20/12/2026, ordem da Claude.ai: nunca a mesma frase duas vezes seguidas ao mesmo numero). Antes de QUALQUER
+  // envio le-se a conversa: se a ultima bolha e nossa e ja diz isto, nao se envia. Num reenvio basta estar nas ultimas 6.
+  function jaNaConversa(mensagens, texto, reenvio) {
+    const ultima = mensagens[mensagens.length - 1];
+    if (ultima && ultima.dir === 'saida' && mesmoTexto(ultima.texto, texto)) return ultima;
+    return reenvio ? mensagens.filter(m => m.dir === 'saida').slice(-6).reverse().find(m => mesmoTexto(m.texto, texto)) || null : null;
   }
   // Devolve {ok, msg_id, estado, erro}. ok SO quando a bolha com este texto apareceu NESTA conversa.
   async function enviar(texto, numeroEsperado, antesOriginal, tituloConfiado) {
@@ -526,15 +563,7 @@
     if (!c) return { ok: false, erro: 'sem composer' };
     if ((c.innerText || '').trim()) log('havia um rascunho na caixa de escrever: limpo antes de escrever');
     if (!(await limparCaixa(c))) { log('ABORTAR: a caixa de escrever nao ficou limpa'); return { ok: false, erro: 'rascunho antigo na caixa' }; }
-    c.focus();
-    document.execCommand('insertText', false, texto);
-    await espera(300);
-    if (!caixaTem(c, texto)) {
-      await limparCaixa(c); c.focus();
-      const dt = new DataTransfer(); dt.setData('text/plain', texto);
-      c.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
-      await espera(200);
-    }
+    await escreverNaCaixa(c, texto);
     await espera(Math.min(2500, 600 + texto.length * 15));
     // a conversa ainda e a certa? (a varredura ja nao corre ao mesmo tempo, mas o WhatsApp pode mudar sozinho)
     const cAntesDeEnviar = await aindaCerta();
@@ -568,7 +597,16 @@
       if (!agora) return { ok: false, erro: 'conversa mudou depois do clique' };
       bolha = bolhaDoTexto(agora, texto, antes);
     }
-    if (!bolha) return { ok: false, erro: 'sem bolha em 5 s', composer_vazio: !(c.innerText || '').trim() };
+    // v12a: a caixa tinha exatamente este texto, clicou-se Enviar e ela ficou vazia: se nasceu uma bolha nossa nesta
+    // conversa, e esta, mesmo que o texto se leia de outra maneira. Espera-se por ela ate 12 s antes de dizer que falhou.
+    while (!bolha && !(c.innerText || '').trim() && Date.now() - t0 < 12000) {
+      const agora = await aindaCerta();
+      if (!agora) return { ok: false, erro: 'conversa mudou depois do clique' };
+      bolha = bolhaDoTexto(agora, texto, antes) || mensagensAbertas(agora).filter(m => m.dir === 'saida' && !antes.has(m.id)).slice(-1)[0] || null;
+      if (bolha && !mesmoTexto(bolha.texto, texto)) log('bolha nova com o texto lido de outra maneira: dou por enviada', JSON.stringify((bolha.texto || '').slice(0, 80)));
+      if (!bolha) await espera(600);
+    }
+    if (!bolha) return { ok: false, erro: 'sem bolha em 12 s', composer_vazio: !(c.innerText || '').trim() };
     while (bolha.estado === 'relogio' && Date.now() - t0 < 20000) {
       await espera(1000);
       const agora = contextoAberto(); if (!certa(agora)) break;
@@ -582,13 +620,21 @@
   // arrastar-e-largar do WhatsApp Web (DataTransfer com o File), aparece a pre-visualizacao, clica-se Enviar e
   // confirma-se a bolha nova NESTA conversa. Uma tentativa so: se falhar, o servidor manda o texto 30 s depois.
   function ficheiroDeB64(b64, mime, nome) { return new File([deB64(b64)], nome, { type: mime || 'audio/ogg' }); }
+  // v11e: o botao de enviar da pre-visualizacao (fora do rodape da conversa), onde quer que o WhatsApp o desenhe
   function botaoEnviarMedia() {
-    const raizes = [...document.querySelectorAll('[role="dialog"], [data-animate-modal-body], [data-animate-modal-popup]')];
-    for (const r of raizes.length ? raizes : [document]) {
-      const b = r.querySelector('[aria-label="Enviar"], [aria-label="Send"], [data-icon="send"], [data-icon="wds-ic-send-filled"]');
-      if (b && !b.closest('footer')) return b.closest('button,[role="button"]') || b;
-    }
-    return null;
+    const cands = [...document.querySelectorAll('[aria-label="Enviar"], [aria-label="Send"], [data-icon="send"], [data-icon="wds-ic-send-filled"], [data-icon="send-light"], [aria-label*="Enviar"]')]
+      .filter(b => !b.closest('#main footer') && visivel(b.closest('button,[role="button"]') || b));
+    const b = cands[0];
+    return b ? (b.closest('button,[role="button"]') || b) : null;
+  }
+  function sinaisPreview(nomeFicheiro) {
+    const txt = document.body.innerText || '';
+    return {
+      ficheiro: txt.includes(nomeFicheiro),
+      dialogos: document.querySelectorAll('[role="dialog"], [data-animate-modal-body], [data-animate-modal-popup]').length,
+      enviar: [...document.querySelectorAll('[aria-label]')].map(rotuloDe).filter(t => /enviar|send/i.test(t)).slice(0, 6),
+      icones: [...document.querySelectorAll('[data-icon*="send"]')].map(x => x.getAttribute('data-icon')).slice(0, 6),
+    };
   }
   async function enviarAudio(item, numeroEsperado, tituloConfiado) {
     if (ENVIO_DESLIGADO) return { ok: false, erro: 'envio desligado' };
@@ -601,11 +647,74 @@
     if (!alvo) return { ok: false, erro: 'audio: sem painel da conversa' };
     let f;
     try { f = ficheiroDeB64(item.audio_b64, item.mime || 'audio/ogg', 'nota-de-voz.ogg'); } catch (e) { return { ok: false, erro: 'audio: ficheiro invalido ' + e.message }; }
-    const dt = new DataTransfer(); dt.items.add(f);
-    for (const tipo of ['dragenter', 'dragover', 'drop']) alvo.dispatchEvent(new DragEvent(tipo, { bubbles: true, cancelable: true, dataTransfer: dt }));
-    let btn = null; const t0 = Date.now();
-    while (Date.now() - t0 < 8000 && !(btn = botaoEnviarMedia())) await espera(300);
-    if (!btn) { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); return { ok: false, erro: 'audio: sem pre-visualizacao do ficheiro em 8 s' }; }
+    // v11f: o ficheiro e largado pelo MUNDO DA PAGINA (audio_pagina.js), por ordem drop -> paste -> input; aqui so se
+    // espera a pre-visualizacao (ate 7 s cada) e se clica Enviar. Nunca se clica em "Documento" (janela do Windows).
+    const diag = [];
+    const fechar = () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    const esperarPreview = async (ms) => {
+      let b = null; const t = Date.now();
+      while (Date.now() - t < ms && !(b = botaoEnviarMedia())) await espera(300);
+      if (!b) diag.push('sinais=' + JSON.stringify(sinaisPreview('nota-de-voz.ogg')));
+      return b;
+    };
+    const largarNaPagina = (via) => new Promise((resolve) => {
+      const fim = setTimeout(() => { window.removeEventListener('message', ouvir); resolve(['sem resposta da pagina']); }, 3000);
+      function ouvir(e) { if (e.source !== window || !e.data || e.data.__vigia !== 'ficheiro-largado') return; clearTimeout(fim); window.removeEventListener('message', ouvir); resolve(e.data.feito || []); }
+      window.addEventListener('message', ouvir);
+      window.postMessage({ __vigia: 'largar-ficheiro', via, bytes: deB64(item.audio_b64).buffer, mime: item.mime || 'audio/ogg', nome: 'nota-de-voz.ogg' }, '*');
+    });
+    let btn = null, via = '';
+    // v11g: primeiro o arrasto VERDADEIRO pelo depurador (service worker), com o .ogg que o servidor gravou no disco
+    if (item.audio_path) {
+      const r = alvo.getBoundingClientRect();
+      const resp = await new Promise((ok) => {
+        try {
+          chrome.runtime.sendMessage({ tipo: 'largar_cdp', caminho: item.audio_path, x: r.left + r.width / 2, y: r.top + r.height / 2 },
+            (x) => { void chrome.runtime.lastError; ok(x || { ok: false, erro: 'sem resposta do worker' }); });
+        } catch (e) { ok({ ok: false, erro: e.message }); }
+      });
+      diag.push('cdp=' + JSON.stringify(resp).slice(0, 160));
+      btn = await esperarPreview(9000);
+      if (btn) via = 'cdp';
+      if (!btn) {
+        // v11h: o arrasto nao pegou (separador escondido) -> menu Anexar + ficheiro no input pelo depurador
+        const btnAnexar = [...document.querySelectorAll('footer button, footer [role="button"], #main button, #main [role="button"]')]
+          .find(b => /^(anexar|attach|adicionar|\+)$/i.test(rotuloDe(b).trim()) || b.querySelector('[data-icon="plus-rounded"], [data-icon="clip"], [data-icon="attach-menu-plus"], [data-icon="plus"]'));
+        if (btnAnexar) {
+          // v11j: clique VERDADEIRO pelo depurador (os eventos sinteticos nao abriam o menu)
+          const r0 = btnAnexar.getBoundingClientRect();
+          const rc = await new Promise((ok) => { try { chrome.runtime.sendMessage({ tipo: 'clicar_cdp', x: r0.left + r0.width / 2, y: r0.top + r0.height / 2 }, (x) => { void chrome.runtime.lastError; ok(x || { ok: false }); }); } catch (e) { ok({ ok: false, erro: e.message }); } });
+          diag.push('clique=' + JSON.stringify(rc).slice(0, 80));
+          await espera(1200);
+          diag.push('menu=' + [...document.querySelectorAll('[role="application"] li, [role="menu"] li, ul li [role="button"], [data-animate-dropdown-item]')].map(x => (x.innerText || '').trim()).filter(Boolean).slice(0, 8).join('/'));
+        }
+        const resp2 = await new Promise((ok) => {
+          try {
+            chrome.runtime.sendMessage({ tipo: 'input_cdp', caminho: item.audio_path },
+              (x) => { void chrome.runtime.lastError; ok(x || { ok: false, erro: 'sem resposta do worker' }); });
+          } catch (e) { ok({ ok: false, erro: e.message }); }
+        });
+        diag.push('anexar=' + !!btnAnexar + ' input_cdp=' + JSON.stringify(resp2).slice(0, 220));
+        btn = await esperarPreview(10000);
+        if (btn) via = 'input_cdp';
+      }
+      if (!btn) { log('audio v11h: sem pre-visualizacao;', diag.join(' ')); return { ok: false, erro: ('audio: sem pre-visualizacao (' + diag.join(' ') + ')').slice(0, 190) }; }
+    }
+    if (!btn) for (via of ['drop', 'paste', 'input']) {
+      if (via === 'input') {
+        // abre o menu Anexar para o input accept="*" existir
+        const btnAnexar = [...document.querySelectorAll('footer button, footer [role="button"], #main button, #main [role="button"]')]
+          .find(b => /^(anexar|attach|adicionar|\+)$/i.test(rotuloDe(b).trim()) || b.querySelector('[data-icon="plus-rounded"], [data-icon="clip"], [data-icon="attach-menu-plus"], [data-icon="plus"]'));
+        if (btnAnexar) { btnAnexar.click(); await espera(800); }
+      }
+      const feito = await largarNaPagina(via);
+      diag.push(via + '=' + JSON.stringify(feito));
+      btn = await esperarPreview(7000);
+      if (btn) break;
+      fechar(); await espera(300);
+    }
+    if (!btn) { fechar(); log('audio: sem pre-visualizacao; diagnostico:', diag.join(' ')); return { ok: false, erro: ('audio: sem pre-visualizacao do ficheiro (' + diag.join(' ') + ')').slice(0, 190) }; }
+    log('audio: pre-visualizacao aberta via', via, diag.join(' '));
     if (!certa(contextoAberto())) { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); return { ok: false, erro: 'audio: conversa mudou antes de enviar' }; }
     btn.click();
     let bolha = null; const t1 = Date.now();
@@ -633,7 +742,12 @@
   // v9: varredura, despacho e comandos partilham UMA tranca. A 02/09 21:08 a varredura abriu um grupo no
   // segundo em que o despacho escrevia a resposta -- a resposta perdeu-se e o cerebro achou que saiu.
   let ocupada = false;
-  const saltadas = new Map();   // titulo -> ts: linhas sem numero/grupo nao se reabrem durante 30 min
+  const saltadas = new Map();   // titulo -> ate quando (ms) a linha nao se reabre
+  const saltar = (titulo, min) => saltadas.set(titulo, Date.now() + min * 60 * 1000);
+  // v12b (20/12): so o cabecalho decide o que e grupo. Antes a linha "Nome: texto" bastava, e "Morada: Rua X" (ou a nossa
+  // "O teu pedido (Ovos Fulfaro): 1x...") calava a pessoa 30 min: perdeu-se a Mara a 19/12 e o teste do 931 a 20/12.
+  const grupos = new Set(); try { for (const t of JSON.parse(localStorage.getItem(KEY_GRUPOS) || '[]')) grupos.add(t); } catch {}
+  function marcarGrupo(titulo) { if (!titulo) return; grupos.add(titulo); guardaSet(KEY_GRUPOS, grupos, 300); }
 
   // --- varredura: mensagens novas -> eventos ---------------------------------
   async function varrer() {
@@ -643,14 +757,12 @@
       const candidatas = rows.filter(r => temNaoLida(r) && !/^(WhatsApp|Meta AI)$/i.test(tituloDaLinha(r)));
       for (const row of candidatas) {
         const titulo = tituloDaLinha(row);
-        const salto = saltadas.get(titulo);
-        if (salto && Date.now() - salto < 30 * 60 * 1000) continue;
-        if (linhaPareceGrupo(row)) { log('GRUPO (pela linha), nunca:', titulo); saltadas.set(titulo, Date.now()); continue; }
+        if (grupos.has(titulo) || (saltadas.get(titulo) || 0) > Date.now()) continue;
         const naoLidas = nNaoLidas(row);
         await abrir(row);
         let ctx = await esperarContexto(6000);
-        if (!ctx) { log('sem contexto, salto', titulo); saltadas.set(titulo, Date.now()); continue; }
-        if (ehGrupo(ctx)) { log('GRUPO, nunca:', titulo); saltadas.set(titulo, Date.now()); continue; }
+        if (!ctx) { log('sem contexto, salto 2 min', titulo); saltar(titulo, 2); continue; }
+        if (ehGrupo(ctx)) { log('GRUPO, nunca:', titulo); if (ctx.titulo === titulo) marcarGrupo(titulo); else saltar(titulo, 2); continue; }
         // v10a (D): a conversa aberta tem de ser a da linha clicada. A 13/12 o 351933232885 ficou com o nome do grupo
         // "Brasileiros na Guarda", que era o que estava aberto. Se o cabecalho nao bate com a linha, tenta-se de novo
         // no proximo ciclo (sem marcar nada como visto).
@@ -658,7 +770,7 @@
         if (!ctx.numero) {
           const n = await numeroPeloPainel(titulo);
           ctx = contextoAberto() || ctx;
-          if (!n) { log('sem numero (grupo ou contacto sem numero legivel), salto 30 min', titulo); saltadas.set(titulo, Date.now()); continue; }
+          if (!n) { log('sem numero (grupo ou contacto sem numero legivel), salto 10 min', titulo); saltar(titulo, 10); continue; }
           if (!ctx.numero) ctx = { ...ctx, numero: n };   // v9l: numero conhecido (mapa ou painel) mesmo quando o cabecalho de uma conta comercial nao o mostra
         }
         const numero = ctx.numero;
@@ -728,11 +840,13 @@
             location.href = 'https://web.whatsapp.com/send?phone=' + numero;
             return;
           }
+          const ja = jaNaConversa(mensagensAbertas(contextoAberto()), item.texto, tent > 1 || /reenvio/.test(item.motivo || ''));
+          if (ja) { res = { ok: true, msg_id: ja.id, estado: ja.estado || 'visto', ja_estava: true }; log('o texto ja esta na conversa, nao envio outra vez'); continue; }
           if (!antesOriginal) antesOriginal = new Set(mensagensAbertas(contextoAberto()).filter(m => m.dir === 'saida').map(m => m.id));
           res = ehAudio ? await enviarAudio(item, numero, tituloAberto()) : await enviar(item.texto, numero, tent > 1 ? antesOriginal : null, tituloAberto());
           if (!res.ok) { log('sem bolha, tentativa', tent, JSON.stringify(res)); await espera(1500); }
         }
-        const dados = { id: item.id, numero, texto: item.texto, tipo: item.tipo || 'texto', ok: !!res.ok, msg_id: res.msg_id || null, estado: res.estado || null, tentativas: Math.min(tent - 1, 3), erro: res.ok ? null : (res.erro || 'sem bolha') };
+        const dados = { id: item.id, numero, texto: item.texto, tipo: item.tipo || 'texto', ok: !!res.ok, msg_id: res.msg_id || null, estado: res.estado || null, tentativas: Math.min(tent - 1, 3), ja_estava: !!res.ja_estava, erro: res.ok ? null : (res.erro || 'sem bolha') };
         try { await bg({ tipo: 'enviado', dados }); } catch {}
         localStorage.removeItem(LS_EM_ENVIO); itemAtual = null;
         log('enviado', numero, res.ok, res.estado || res.erro, 'tent=' + dados.tentativas, item.motivo, res.ja_estava ? '(ja estava)' : '');
@@ -801,14 +915,14 @@
         else {
           await espera(1500);
           // v10a: um reenvio cujo texto ja esta nas ultimas bolhas enviadas desta conversa ja tinha saido -> nao duplica
-          const ja = /reenvio/.test(item.motivo || '') ? mensagensAbertas(contextoAberto()).filter(m => m.dir === 'saida').slice(-6).reverse().find(m => mesmoTexto(m.texto, item.texto)) : null;
+          const ja = jaNaConversa(mensagensAbertas(contextoAberto()), item.texto, /reenvio/.test(item.motivo || ''));
           res = ja ? { ok: true, msg_id: ja.id, estado: ja.estado || 'visto', ja_estava: true }
               : (item.tipo === 'audio' && item.audio_b64) ? await enviarAudio(item, numero, ctx.titulo) : await enviar(item.texto, numero, null, ctx.titulo);
         }
       } catch (e) { res = { ok: false, erro: 'link: ' + (e && e.message) }; }
       finally { ocupada = false; }
     }
-    const dados = { id: item.id, numero, texto: item.texto, ok: !!res.ok, msg_id: res.msg_id || null, estado: res.estado || null, tentativas: 1, erro: res.ok ? null : (res.erro || 'sem bolha') };
+    const dados = { id: item.id, numero, texto: item.texto, ok: !!res.ok, msg_id: res.msg_id || null, estado: res.estado || null, tentativas: 1, ja_estava: !!res.ja_estava, erro: res.ok ? null : (res.erro || 'sem bolha') };
     try { await bg({ tipo: 'enviado', dados }); } catch {}
     log('enviado pelo link', numero.slice(0, 5) + '***' + numero.slice(-3), res.ok, res.estado || res.erro, item.motivo);
   }

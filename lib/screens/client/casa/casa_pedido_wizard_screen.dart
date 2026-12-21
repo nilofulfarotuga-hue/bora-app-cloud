@@ -19,6 +19,8 @@ import '../../../widgets/address_autocomplete_field.dart';
 import '../../../widgets/auto_address_hint.dart';
 import '../../../widgets/bora/bora.dart';
 import '../../../widgets/checkout_legal_notice.dart';
+import '../../../widgets/fatura_nif_card.dart';
+import '../../../widgets/recibo_do_servico.dart';
 import '../../complete_profile_screen.dart' show garantirContactoDoCliente;
 import 'casa_meus_pedidos_screen.dart';
 import 'casa_pagamento_flow.dart';
@@ -142,8 +144,12 @@ class _CasaPedidoWizardScreenState extends State<CasaPedidoWizardScreen> {
     _cidadeCtrl.dispose();
     _postalCtrl.dispose();
     _scroll.dispose();
+    _faturaNif.dispose();
     super.dispose();
   }
+
+  // "Queres fatura com NIF?" (21/12/2026): fica gravado NESTE pedido.
+  final _faturaNif = FaturaNifController();
 
   DateTime _agora() => widget.agora?.call() ?? DateTime.now();
 
@@ -380,6 +386,11 @@ class _CasaPedidoWizardScreenState extends State<CasaPedidoWizardScreen> {
     final store = context.read<CasaStore>();
     final quando = _quando;
     if (quando == null) return;
+    if (_faturaNif.nifPorCorrigir) {
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('NIF inválido. Confere os 9 dígitos.'.tr)));
+      return;
+    }
     // 28/11/2026 (Danilo): sem telemóvel não há pedido. A morada já vem
     // deste assistente; aqui só se garante o telemóvel ("Falta só isto").
     final contactoOk =
@@ -401,6 +412,7 @@ class _CasaPedidoWizardScreenState extends State<CasaPedidoWizardScreen> {
         metodoPagamento: _orcamento ? 'cash' : (_metodo ?? 'cash'),
         chave: _chave,
       );
+      FaturaNifDoServico.gravar(_faturaNif, 'casa', pedido.id).ignore();
       if (!mounted) return;
 
       // Fotos depois do pedido (precisam do id). Uma que falhe não estraga o
@@ -1056,6 +1068,8 @@ class _CasaPedidoWizardScreenState extends State<CasaPedidoWizardScreen> {
             style: TextStyle(color: context.tema.textoSuave, fontSize: 12),
           ),
         ],
+        const SizedBox(height: Spacing.lg),
+        FaturaNifDoServico(controller: _faturaNif),
       ],
     );
   }

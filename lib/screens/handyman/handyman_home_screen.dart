@@ -8,6 +8,7 @@ import '../../l10n/tr.dart';
 import '../../models/casa_models.dart';
 import '../../services/papeis_de_trabalho.dart';
 import '../../services/push_token_service.dart';
+import '../prestador_autorizacao_screen.dart';
 import '../../services/roles_service.dart';
 import '../../stores/handyman_store.dart';
 import '../../utils/hora_lisboa.dart';
@@ -76,6 +77,8 @@ class _HandymanHomeScreenState extends State<HandymanHomeScreen> {
     // Quem é aprovado com a app já aberta fica com o aparelho registado
     // (o mesmo que a limpeza e a lavagem fazem).
     PushTokenService.registerForRole('handyman').ignore();
+    // Modelo intermediário (21/12): sem autorização não há trabalhos novos.
+    PrestadorAutorizacaoScreen.verificar(context);
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
       final s = context.read<HandymanStore>();

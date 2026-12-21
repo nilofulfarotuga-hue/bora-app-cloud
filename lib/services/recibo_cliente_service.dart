@@ -18,6 +18,9 @@ class ReciboClientePendente {
     required this.descricao,
     required this.clienteNome,
     this.clienteNif,
+    this.concluidoEm,
+    this.prazo,
+    this.valorPorConfirmar = false,
   });
 
   /// 'limpeza' | 'lavagem' | 'casa'
@@ -29,6 +32,21 @@ class ReciboClientePendente {
 
   /// null = consumidor final.
   final String? clienteNif;
+
+  /// Dia do serviço (data a pôr no recibo).
+  final DateTime? concluidoEm;
+
+  /// Último dia para passar o recibo: 5.º dia útil a seguir ao serviço (art. 36.º CIVA), dado pelo
+  /// servidor (`_recibo_dia_util`). null = servidor antigo.
+  final DateTime? prazo;
+
+  /// Serviços com desconto, tokens, check-in ou plano, em que o prestador ganha mais do que o cliente
+  /// pagou: o valor do recibo ainda não está decidido (missão recibo-ao-cliente-2026-12-21). A app
+  /// não mostra valor nem deixa anexar: a equipa confirma.
+  final bool valorPorConfirmar;
+
+  static DateTime? _data(Object? v) =>
+      v == null ? null : DateTime.tryParse(v.toString())?.toLocal();
 
   factory ReciboClientePendente.fromJson(Map<String, dynamic> j) =>
       ReciboClientePendente(
@@ -42,14 +60,53 @@ class ReciboClientePendente {
         clienteNif: ((j['cliente_nif'] ?? '').toString().trim().isEmpty)
             ? null
             : j['cliente_nif'].toString().trim(),
+        concluidoEm: _data(j['concluido_em']),
+        prazo: _data(j['prazo']),
+        valorPorConfirmar: j['valor_por_confirmar'] == true,
       );
 
   /// "NIF 123456789" ou "Consumidor final" (o cliente não deu NIF).
   String get textoNif =>
       clienteNif == null ? 'Consumidor final' : 'NIF $clienteNif';
 
-  String get textoValor =>
-      '${(valorTotalCents / 100).toStringAsFixed(2).replaceAll('.', ',')} €';
+  /// "25,00" (para copiar para o Portal).
+  String get valorSemMoeda =>
+      (valorTotalCents / 100).toStringAsFixed(2).replaceAll('.', ',');
+
+  String get textoValor => valorPorConfirmar ? 'Valor por confirmar' : '$valorSemMoeda €';
+
+  static String dataCurta(DateTime d) =>
+      '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
+
+  /// "12/01/2027" ou null.
+  String? get textoPrazo => prazo == null ? null : dataCurta(prazo!);
+
+  String? get textoDataServico => concluidoEm == null ? null : dataCurta(concluidoEm!);
+
+  /// O prazo já passou (dia de hoje depois do prazo).
+  bool atrasado(DateTime hoje) =>
+      prazo != null && DateTime(hoje.year, hoje.month, hoje.day).isAfter(prazo!);
+}
+
+/// Recibo já anexado a um serviço, como o cliente o vê no detalhe (`servico_recibo_cliente`).
+class ReciboDoServico {
+  const ReciboDoServico({required this.pdfPath, this.anexadoEm, this.valorTotalCents});
+
+  final String pdfPath;
+  final DateTime? anexadoEm;
+  final int? valorTotalCents;
+
+  /// null quando o servidor diz que ainda não há recibo ({tem:false}) ou a resposta é estranha.
+  static ReciboDoServico? fromJson(Object? res) {
+    if (res is! Map || res['tem'] != true) return null;
+    final p = (res['pdf_path'] ?? '').toString();
+    if (p.isEmpty) return null;
+    return ReciboDoServico(
+      pdfPath: p,
+      anexadoEm: ReciboClientePendente._data(res['anexado_em']),
+      valorTotalCents: (res['valor_total_cents'] as num?)?.toInt(),
+    );
+  }
 }
 
 class ReciboClienteService {
@@ -95,6 +152,15 @@ class ReciboClienteService {
     try {
       final sb = Supabase.instance.client;
       if (sb.auth.currentUser == null) return const [];
+      try {
+        // v2 (21/12): prazo, nome do cliente da conta e valor por confirmar.
+        final res = await sb
+            .rpc('prestador_recibos_cliente_pendentes_v2')
+            .timeout(const Duration(seconds: 10));
+        return lerLista(res);
+      } on PostgrestException catch (e) {
+        if (e.code != 'PGRST202') rethrow;
+      }
       final res = await sb
           .rpc('prestador_recibos_cliente_pendentes')
           .timeout(const Duration(seconds: 10));
@@ -104,6 +170,58 @@ class ReciboClienteService {
       return const [];
     }
   }
+
+  // ── Lado do cliente (missão recibo-ao-cliente-2026-12-21, blocos 4 e 5) ──
+
+  /// Grava "fatura com NIF" (ou consumidor final: [nif] null) NAQUELE serviço, logo depois de ele
+  /// ser criado. Assim, mudar o perfil mais tarde não muda serviços antigos. Nunca lança: o serviço
+  /// já está marcado; sem a função no servidor (migração por aplicar) fica como antes.
+  static Future<bool> gravarNifDoServico({
+    required String categoria,
+    required String bookingId,
+    String? nif,
+    String? nome,
+    Future<dynamic> Function(Map<String, dynamic> params)? gravar,
+  }) async {
+    try {
+      await (gravar ??
+          (p) => Supabase.instance.client
+              .rpc('cliente_servico_fatura_gravar', params: p)
+              .timeout(const Duration(seconds: 10)))({
+        'p_categoria': categoria,
+        'p_booking_id': bookingId,
+        'p_nif': nif,
+        'p_nome': nome,
+      });
+      return true;
+    } catch (e) {
+      debugPrint('ReciboClienteService.gravarNifDoServico => $e');
+      return false;
+    }
+  }
+
+  /// O recibo que o profissional passou neste serviço (null = ainda não há, ou sem acesso).
+  /// Só o cliente do serviço, o profissional e o admin o leem (o servidor confere).
+  static Future<ReciboDoServico?> reciboDoServico(String categoria, String bookingId) async {
+    try {
+      final sb = Supabase.instance.client;
+      if (sb.auth.currentUser == null) return null;
+      final res = await sb.rpc('servico_recibo_cliente', params: {
+        'p_categoria': categoria,
+        'p_booking_id': bookingId,
+      }).timeout(const Duration(seconds: 10));
+      return ReciboDoServico.fromJson(res);
+    } catch (e) {
+      debugPrint('ReciboClienteService.reciboDoServico => $e');
+      return null;
+    }
+  }
+
+  /// Ligação de 10 minutos ao ficheiro (o armazenamento só a dá a quem pode ler).
+  static Future<String> ligacaoDoFicheiro(String pdfPath) => Supabase.instance.client.storage
+      .from(bucket)
+      .createSignedUrl(pdfPath, 600)
+      .timeout(const Duration(seconds: 15));
 
   static String mensagemDoErro(Object e) {
     final t = e.toString();

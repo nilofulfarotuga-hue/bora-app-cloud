@@ -1,4 +1,5 @@
 import '../../services/push_token_service.dart';
+import '../prestador_autorizacao_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
@@ -59,6 +60,8 @@ class _WasherHomeScreenState extends State<WasherHomeScreen> {
     // nesse intervalo nao toca a ninguem. O portao de autenticacao
     // no main.dart apanha o arranque; isto apanha o meio da sessao.
     PushTokenService.registerForRole('washer').ignore();
+    // Modelo intermediário (21/12): sem autorização não há trabalhos novos.
+    PrestadorAutorizacaoScreen.verificar(context);
 
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final s = context.read<WasherStore>();

@@ -11,6 +11,7 @@ import '../../../stores/cleaning_store.dart';
 import '../../../utils/hora_lisboa.dart';
 import '../../../widgets/bora/bora.dart';
 import '../../../widgets/cleaning_chat_button.dart';
+import '../../../widgets/recibo_do_servico.dart';
 import '../../../widgets/limpeza_qualidade/fotos_e_garantia_cliente.dart';
 import '../../../widgets/limpeza_qualidade/tempo_extra_cliente.dart';
 import '../../../widgets/selo_serie_limpeza.dart';
@@ -633,6 +634,10 @@ class _CleaningTrackingScreenState extends State<CleaningTrackingScreen> {
                 style: TextStyle(color: context.tema.textoSuave, fontSize: 12),
               ),
             ],
+            // Recibo que a profissional passou (modelo intermediário, 21/12/2026).
+            if (b.status == CleaningStatus.completed)
+              ReciboDoServicoCartao(
+                  key: ValueKey('recibo-limpeza-${b.id}'), categoria: 'limpeza', bookingId: b.id),
             if (b.status == CleaningStatus.completed && !_rated)
               BoraPrimaryButton(
                 label: 'Avaliar a profissional'.tr,

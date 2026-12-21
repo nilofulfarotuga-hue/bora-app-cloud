@@ -1,4 +1,5 @@
 import '../../services/push_token_service.dart';
+import '../prestador_autorizacao_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -63,6 +64,8 @@ class _CleanerHomeScreenState extends State<CleanerHomeScreen> {
     // nesse intervalo nao toca a ninguem. O portao de autenticacao
     // no main.dart apanha o arranque; isto apanha o meio da sessao.
     PushTokenService.registerForRole('cleaner').ignore();
+    // Modelo intermediário (21/12): sem autorização não há trabalhos novos.
+    PrestadorAutorizacaoScreen.verificar(context);
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) context.read<CleanerStore>().loadProfile();

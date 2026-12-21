@@ -12,6 +12,7 @@ import '../../../stores/carwash_store.dart';
 import '../../../utils/euros.dart';
 import '../../../widgets/bora/bora_bottom_action_bar.dart';
 import '../../../widgets/bora_foto_ecra_inteiro.dart';
+import '../../../widgets/recibo_do_servico.dart';
 import '../../shared/carwash_chat_screen.dart';
 import 'carwash_payment_flow.dart';
 
@@ -200,6 +201,10 @@ class _CarwashTrackingScreenState extends State<CarwashTrackingScreen>
             _EstadoCabecalho(booking: b, washerName: _washerName),
             const SizedBox(height: Spacing.lg),
             _BarraEstados(status: b.status),
+            // Recibo que o lavador passou (modelo intermediário, 21/12/2026).
+            if (b.status == CarwashStatus.completed)
+              ReciboDoServicoCartao(
+                  key: ValueKey('recibo-lavagem-${b.id}'), categoria: 'lavagem', bookingId: b.id),
             const SizedBox(height: Spacing.xl),
 
             if (b.washerId != null && b.status.isActive) ...[

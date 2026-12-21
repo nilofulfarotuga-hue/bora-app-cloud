@@ -11,6 +11,7 @@ import '../../../models/casa_models.dart';
 import '../../../stores/casa_store.dart';
 import '../../../widgets/bora/bora.dart';
 import '../../../widgets/checkout_legal_notice.dart';
+import '../../../widgets/recibo_do_servico.dart';
 import 'casa_chat_screen.dart';
 import 'casa_meus_pedidos_screen.dart';
 import 'casa_pagamento_flow.dart';
@@ -618,6 +619,10 @@ class _CasaPedidoScreenState extends State<CasaPedidoScreen>
               ),
               const SizedBox(height: Spacing.md),
             ],
+            // Recibo que o profissional passou (modelo intermediário, 21/12/2026).
+            if (p.estado == CasaEstado.concluido || p.estado == CasaEstado.confirmado)
+              ReciboDoServicoCartao(
+                  key: ValueKey('recibo-casa-${p.id}'), categoria: 'casa', bookingId: p.id),
             if (acoes.avaliar) ...[
               BoraPrimaryButton(
                 label: 'Avaliar o profissional'.tr,

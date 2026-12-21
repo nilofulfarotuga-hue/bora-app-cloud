@@ -23,6 +23,8 @@ import '../../../utils/telefone_internacional.dart';
 import '../../complete_profile_screen.dart' show garantirContactoDoCliente;
 import '../../../widgets/address_autocomplete_field.dart';
 import '../../../widgets/checkout_legal_notice.dart';
+import '../../../widgets/fatura_nif_card.dart';
+import '../../../widgets/recibo_do_servico.dart';
 import 'carwash_payment_flow.dart';
 import 'carwash_tracking_screen.dart';
 
@@ -160,6 +162,9 @@ class _CarwashRequestScreenState extends State<CarwashRequestScreen> {
   XFile? _clientPhoto;
   bool _submitting = false;
 
+  // "Queres fatura com NIF?" (21/12/2026): fica gravado NESTA lavagem.
+  final _faturaNif = FaturaNifController();
+
   @override
   void dispose() {
     _addressCtrl.dispose();
@@ -169,6 +174,7 @@ class _CarwashRequestScreenState extends State<CarwashRequestScreen> {
     _pickupNotesCtrl.dispose();
     _phoneCtrl.dispose();
     _scrollCtrl.dispose();
+    _faturaNif.dispose();
     super.dispose();
   }
 
@@ -303,6 +309,10 @@ class _CarwashRequestScreenState extends State<CarwashRequestScreen> {
       return;
     }
     if (!(_formKey.currentState?.validate() ?? false)) return;
+    if (_faturaNif.nifPorCorrigir) {
+      _softInfo('NIF inválido. Confere os 9 dígitos.'.tr);
+      return;
+    }
     // 28/11/2026 (Danilo): sem telemóvel válido não há pedido. Se o número
     // escrito aqui não se percebe, garante-se o do perfil (qualquer país,
     // passo "Falta só isto") — o servidor usa esse quando o daqui não vale.
@@ -336,6 +346,7 @@ class _CarwashRequestScreenState extends State<CarwashRequestScreen> {
         checkinValeId: _descontoPremio > 0 ? _premio?.valeId : null,
       );
       if (booking == null || !mounted) return;
+      FaturaNifDoServico.gravar(_faturaNif, 'lavagem', booking.id).ignore();
 
       // Foto do cliente é opcional: se falhar o upload, o pedido segue na mesma.
       if (_clientPhoto != null) {
@@ -770,6 +781,8 @@ class _CarwashRequestScreenState extends State<CarwashRequestScreen> {
               Text('Recolha e entrega incluídas. Sem taxas por cima.'.tr,
                   style: TextStyle(fontSize: 12, color: context.tema.textoSuave)),
             ],
+            const SizedBox(height: Spacing.lg),
+            FaturaNifDoServico(controller: _faturaNif),
           ],
         ),
       ),

@@ -249,7 +249,7 @@ class _RegisterClientScreenState extends State<RegisterClientScreen> {
                     if (v == null || v.trim().isEmpty) {
                       return 'Indica o teu email.'.tr;
                     }
-                    if (!v.contains('@')) return 'Email inválido.'.tr;
+                    if (!emailBemFormado(v)) return 'Email inválido.'.tr;
                     return null;
                   },
                 ),

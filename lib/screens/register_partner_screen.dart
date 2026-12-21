@@ -21,6 +21,7 @@ import '../widgets/address_autocomplete_field.dart';
 import '../widgets/legal_fields_section.dart';
 import '../widgets/terms_link_text.dart';
 import 'pending_approval_screen.dart';
+import '../utils/contact_validators.dart';
 
 class RegisterPartnerScreen extends StatefulWidget {
   const RegisterPartnerScreen({super.key, this.aoSubmeter});
@@ -352,8 +353,7 @@ class _RegisterPartnerScreenState extends State<RegisterPartnerScreen> {
     // Já autenticado: email vem da conta existente e não pede senha de novo
     // (ver _alreadyAuthenticated em initState).
     if (!_alreadyAuthenticated) {
-      if (_emailController.text.trim().isEmpty ||
-          !_emailController.text.contains('@')) {
+      if (!emailBemFormado(_emailController.text)) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Email inválido')),
         );

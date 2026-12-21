@@ -8,7 +8,10 @@ Danilo, 21/12/2026. Substitui todas as anteriores. Onde outra skill, página ou 
    Intermarché: Uber Eats. Base = maior valor cujo x 1,15 não passa o preço da plataforma.
 3. Nunca baixar: nenhum robô baixa um preço. Plataforma ou talão mais barato, fica como está.
 4. Só subir: para o preço da plataforma, ou para o do talão quando no balcão se paga mais do que a base (o talão manda).
-5. Talão mais barato só muda o preço que o estafeta vê (`preco_balcao_real`).
+5. Prateleira do estafeta (Danilo, 21/12/2026 09:56), em todas as não-parceiras: o estafeta vê o preço da prateleira
+   (`preco_balcao_real`; vazio = igual ao `price`), nunca o da plataforma. O robô do talão corrige-o para cima e para
+   baixo (`_balcao_real_aceita`). O cliente não baixa. Quem sobe `price` por preço de plataforma deixa a prateleira
+   guardada (trigger `trg_products_zzzz_robo_nao_baixa`, que também impede robôs de baixar `price`).
 6. Tamanho diferente (24 ovos por 18) nunca muda preço.
 7. Subida acima de 50% fica por confirmar.
 8. Robô que lê zero produtos ou falha todas as páginas é erro e avisa; nunca "ok".

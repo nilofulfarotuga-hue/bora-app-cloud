@@ -1,5 +1,5 @@
 ---
-tema: indice-cerebro · escopo: projeto · estado: atual · atualizado: 2026-10-11
+tema: indice-cerebro · escopo: projeto · estado: atual · atualizado: 2026-12-21
 ---
 
 # 🧠 CÉREBRO DO BORA — Índice
@@ -38,7 +38,7 @@ knowledge/
 | Tema | Ficheiro | Quando ler |
 |---|---|---|
 | Regras de negócio (ponteiro p/ canónico 192KB) | `permanente/semantica/business-rules.md` | pricing, tokens, fees, dispatch, refund, cancelamento |
-| Pricing / tokens / comissões (resumo) | `permanente/semantica/pricing.md` | qualquer cálculo de dinheiro (só leitura) |
+| Pricing / tokens / comissões (resumo) + REGRA ÚNICA preços não-parceiros (21/12/2026) | `permanente/semantica/pricing.md` | qualquer cálculo de dinheiro (só leitura); preço de catálogo, robôs de preços, Glovo/Uber |
 | DNA — filosofia de decisão do Danilo | `permanente/semantica/dna.md` | dúvida de "como o dono decidiria" |
 | 🔴 Zonas protegidas (a Trava, Fase 1) | `permanente/semantica/zonas-protegidas.md` | **antes de editar código/DB** |
 | Backend map (tabelas/RPCs/edge fns/triggers/RLS) | `permanente/semantica/backend-map.md` | mexer no Supabase; "o que existe" |

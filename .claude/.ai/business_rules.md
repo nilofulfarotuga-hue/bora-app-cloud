@@ -46,10 +46,18 @@
 | Tipo de pedido | Taxa de serviço (cliente paga) | Fonte |
 |---|---|---|
 | **Parceiro** (restaurant + storeShopping com `is_partner_store=true`) | **5% × subtotal** | `client_service_fee_pct = 0.05` |
-| **Não-parceiro** (restaurant + storeShopping com `is_partner_store=false`) | **€2,50 FIXO** (não percentagem) | `delivery_base_fee_cents = 250` |
+| **Não-parceiro** (restaurant + storeShopping com `is_partner_store=false`) | **€0,99 fixo** (regra única 21/12/2026) — ~~€2,50 FIXO~~ *estado: superado (pela regra única de preços, 2026-12-21)* | `non_partner_service_fee_cents = 99` (lido por SELECT a 2026-12-21) |
 | **Logística** (carryGroceries / sendPackage) | Incluída no `packageFee` (sem taxa separada) | — |
 
 > ⚠️ Confundir parceiro vs não-parceiro = erro grave. Verificar SEMPRE `is_partner_store`.
+> A entrega €2,50 até 4 km (§2.1, `delivery_base_fee_cents = 250`) é outra taxa e continua válida.
+
+#### 2.2.0 REGRA ÚNICA dos preços não-parceiros (Danilo, 21/12/2026 09:32/09:34) — estado: atual
+Fonte: página `regra-unica-precos-nao-parceiros` do livro; cópia em `.claude/skills/agentes/mercados/regra-unica-precos.md`; resumo no Cérebro em `knowledge/permanente/semantica/pricing.md`.
+- REGRA ÚNICA: products.price é a base SEM margem e NUNCA leva a margem; o cliente vê base×1,15 (`non_partner_markup_pct = 0.15`); taxa de serviço €0,99.
+- Referência: Glovo da Guarda (Continente, Auchan, McDonald's, Burger King) ou Uber Eats (Intermarché); base = maior valor cujo ×1,15 não passa o preço da plataforma.
+- Robô de preços NUNCA baixa um preço: só sobe (plataforma, ou talão mais caro que a base). Subida >50% fica por confirmar. Tamanho diferente nunca muda preço.
+- Já não valem: 21% (×0,8261), 18% (08/09), taxa de serviço €2,50, "20 cêntimos abaixo da Glovo" (05/09), "preço puro do site oficial" (§27.2.1 e §27.7).
 
 ### 2.2.1 Pagamento ao Estafeta (driver_earnings)
 
@@ -1209,12 +1217,12 @@ Ficheiros críticos que NÃO devem ser editados sem análise prévia:
 A partir desta sessão, **TODAS as lojas Bora (mercados + non-grocery)** seguem este pipeline ordenado para construir o catálogo:
 
 1. **Produtos + imagens** — fonte primária: **Glovo Guarda** da loja (scrape Playwright + intercept `page.on('response')` JSON). Imagens vêm do CDN Glovo (`glovo.dhmedia.io/image/...`).
-2. **Preço** — fonte primária: **site oficial da loja** (Product-Show + JSON-LD para SFCC; `__NEXT_DATA__` para Next.js; DOM scrape como fallback).
-3. **Fallback de preço:** se o site oficial não tem preço do produto (variantes, sem stock, etc.) → usar **preço Glovo ÷ 1.15** (sistema aplica +15% em runtime via `pricing_calculate`). Marcar `source='glovo_guarda'` ou `'<loja>_glovo_fallback_<data>'`.
+2. ~~**Preço** — fonte primária: **site oficial da loja** (Product-Show + JSON-LD para SFCC; `__NEXT_DATA__` para Next.js; DOM scrape como fallback).~~ **estado: superado (pela regra única de preços, 2026-12-21, §2.2.0)** — referência é a Glovo/Uber Eats da Guarda.
+3. ~~**Fallback de preço:** se o site oficial não tem preço do produto (variantes, sem stock, etc.) → usar **preço Glovo ÷ 1.15** (sistema aplica +15% em runtime via `pricing_calculate`). Marcar `source='glovo_guarda'` ou `'<loja>_glovo_fallback_<data>'`.~~ **estado: superado (pela regra única, 2026-12-21, §2.2.0)** — o preço da plataforma deixa de ser fallback e passa a ser a referência.
 4. **NUNCA deixar produto sem preço.** Se nenhuma das duas fontes tem preço → **DELETE** o produto (não importar). Não criar entradas `is_available=false`/`price=NULL` que nunca serão vendidas — poluem o catálogo.
 5. **Dedup obrigatório por nome normalizado** (lowercase + sem acentos + sem pontuação + sem espaços extra) antes de cada INSERT.
 6. **Imagens com watermark Glovo/Uber NÃO permitidas** — Glovo CDN serve imagens limpas dos packshots oficiais; verificar antes de aceitar.
-7. **NUNCA puxar PREÇO de Glovo como fonte primária.** Glovo aplica markup próprio — usar só nome+imagem+categoria como fonte. Glovo só entra na coluna de preço quando é fallback explícito (regra 3) e o número é dividido por 1.15.
+7. ~~**NUNCA puxar PREÇO de Glovo como fonte primária.** Glovo aplica markup próprio — usar só nome+imagem+categoria como fonte. Glovo só entra na coluna de preço quando é fallback explícito (regra 3) e o número é dividido por 1.15.~~ **estado: superado (pela regra única de preços dos não-parceiros, 2026-12-21, §2.2.0)**.
 - Cascata canónica de imagens (tentar por ordem, parar no primeiro hit válido):
   1. **L1** — site oficial do próprio mercado (CDN do mercado).
   2. **L2** — biblioteca partilhada de outros mercados (Mercadona primeiro, depois os restantes), match por `(nome_normalizado, marca, unidade)`.
@@ -1251,7 +1259,7 @@ Brief autónoma 2026-05-19 adicionou 5 lojas Bora non-partner em categorias nova
 
 #### Regras específicas
 
-- **Preço sempre PURO do site oficial.** 15% markup aplicado em runtime por `pricing_calculate` (já existente em §27/§2.4). NUNCA guardar preço com markup embutido.
+- ~~**Preço sempre PURO do site oficial.**~~ **estado: superado (pela regra única de preços dos não-parceiros, 2026-12-21, §2.2.0; a coluna "Fonte preços" da tabela acima também)**. Continua válido: 15% markup em runtime por `pricing_calculate`; NUNCA guardar preço com markup embutido.
 - **Imagens** vêm prioritariamente do site oficial (L1), depois Glovo CDN (L2), depois Uber Eats CDN (L3), depois Mercadona (L4 só para produtos genéricos), depois `photo_url=NULL + needs_photo=true`. NUNCA imagens com watermark Glovo/Uber Eats.
 - **Sem produtos prescrição médica** em Wells (apenas OTC). Wells separa com badge — filtrar no scrape.
 - **Variantes obrigatórias** em Zippy (`product_variants` para tamanhos 3M…12A) e Worten (cor/capacidade).
@@ -1263,7 +1271,7 @@ Brief autónoma 2026-05-19 adicionou 5 lojas Bora non-partner em categorias nova
 
 1. **A** — robots.txt compliance + URLs Glovo Guarda + Uber Eats Guarda
 2. **B** — Scrape produtos Glovo + Uber Eats (dedup fuzzy ≥85%, manter Glovo em conflito)
-3. **C** — Scrape preços do site oficial — produtos sem preço ficam `is_available=false`, `needs_review=true`
+3. **C** — ~~Scrape preços do site oficial~~ *estado: superado (pela regra única, 2026-12-21, §2.2.0: preço pela Glovo/Uber Eats da Guarda)* — produtos sem preço ficam `is_available=false`, `needs_review=true`
 4. **D** — INSERT/UPSERT em `products` via MCP Supabase
 5. **E** — Verificar UI Flutter (`MarketStoreScreen` é reutilizável; `BusinessCategory` já tem `pharmacy|store`)
 6. **F** — pg_cron weekly refresh agendado

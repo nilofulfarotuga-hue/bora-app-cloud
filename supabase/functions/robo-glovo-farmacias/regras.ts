@@ -234,3 +234,22 @@ export function tipoImagem(b: Uint8Array): { ext: string; type: string } | null 
 export function parseGlovo(text: string): unknown {
   return JSON.parse(text.replace(/([:\[,]\s*)(-?\d{16,})(?=\s*[,\]}])/g, '$1"$2"'))
 }
+
+/**
+ * Que fazer com uma leitura (missão robo-precos-2026-12-21):
+ * - 'vazia'   → zero produtos: erro e aviso;
+ * - 'cheia'   → cobertura ≥ mínimo: aplica tudo (incluindo esconder o que saiu da Glovo);
+ * - 'parcial' → cobertura baixa mas leitura inteira e sem falhas (a Glovo mostra menos): só os vistos;
+ * - 'abortar' → cobertura baixa com falhas ou leitura a meio: não aplica nada.
+ */
+export function modoDaLeitura(
+  nLidos: number,
+  cobertura: number,
+  nFalhas: number,
+  lidaInteira: boolean,
+  minimo: number,
+): 'vazia' | 'cheia' | 'parcial' | 'abortar' {
+  if (nLidos <= 0) return 'vazia'
+  if (cobertura >= minimo) return 'cheia'
+  return nFalhas === 0 && lidaInteira ? 'parcial' : 'abortar'
+}

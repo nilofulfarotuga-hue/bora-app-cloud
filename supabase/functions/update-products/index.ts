@@ -97,7 +97,8 @@ async function updateMercadona(): Promise<{ inserted: number; updated: number; e
             is_on_sale: false,
           };
 
-          const { error } = await supabase.from('products').upsert(row, { onConflict: 'id' });
+          // 21/12 (regra única de preços): o que já existe não se toca — este atualizador nunca baixa preços.
+          const { error } = await supabase.from('products').upsert(row, { onConflict: 'id', ignoreDuplicates: true });
           if (error) { errors++; } else { updated++; }
         }
       }
@@ -304,6 +305,7 @@ async function updateSfccMarket(
   let inserted = 0;
   let updated = 0;
   let failed = 0;
+  let paginasFalhadas = 0; // só páginas do site (o "failed" também conta gravações falhadas)
   let errorMsg: string | null = null;
 
   try {
@@ -318,6 +320,7 @@ async function updateSfccMarket(
         scraped = byPid.size;
       } catch (e) {
         failed++;
+        paginasFalhadas++;
         console.error(`page ${p} failed`, e);
       }
       if (p < pages - 1) await new Promise((r) => setTimeout(r, sleepMs));
@@ -367,11 +370,13 @@ async function updateSfccMarket(
     }
 
     const cap = Math.min(toUpdate.length, maxUpdates);
+    // 21/12 (regra única de preços, missão robo-precos-2026-12-21): o preço de um produto que já existe
+    // NÃO se muda aqui. Este atualizador escrevia o preço do site por cima (e baixava). Os preços sobem
+    // só pela função única do servidor (robo_precos_aplicar), a partir da Glovo/Uber ou do talão.
     for (let i = 0; i < cap; i++) {
       const u = toUpdate[i];
       const { error } = await supabase.from('products').update({
         name: u.name,
-        price: u.price,
         photo_url: u.photo_url,
         category: u.category,
         brand_low: u.brand_low,
@@ -381,6 +386,16 @@ async function updateSfccMarket(
     }
   } catch (e) {
     errorMsg = String(e instanceof Error ? e.message : e);
+  }
+  // Leu zero, ou falharam todas as páginas = ERRO com aviso, nunca "ok" (antes gravava ok sem ler nada).
+  if (!errorMsg && (scraped === 0 || paginasFalhadas >= pages)) {
+    errorMsg = scraped === 0 ? `leu zero produtos (${paginasFalhadas} de ${pages} páginas falharam)` : `falharam todas as ${pages} páginas`;
+  }
+  if (errorMsg) {
+    const { error: avisoErr } = await supabase.rpc('robo_glovo_avisar', {
+      p_texto: `⚠️ Atualizador de produtos — ${marketKey}: ${errorMsg.slice(0, 200)}. Nenhum preço foi mudado.`,
+    });
+    if (avisoErr) console.error('aviso telegram falhou:', avisoErr.message);
   }
 
   const durationMs = Date.now() - started;
@@ -439,11 +454,10 @@ async function updateCrossMatch(market: string): Promise<{ message: string }> {
 
     if (mercProducts?.length) {
       const merc = mercProducts[0];
-      const priceDiff = Math.abs(product.price - merc.price) / (merc.price || 1);
 
       const updates: Record<string, unknown> = {};
       if (!product.photo_url && merc.photo_url) updates.photo_url = merc.photo_url;
-      if (priceDiff > 0.1) updates.price = merc.price;
+      // 21/12: nunca copiar o preço da Mercadona (baixava preços de outra loja). Só a foto.
 
       if (Object.keys(updates).length) {
         await supabase.from('products').update(updates).eq('id', product.id);

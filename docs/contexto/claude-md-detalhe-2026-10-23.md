@@ -523,7 +523,7 @@ Referências de mercado: **Glovo, Uber Eats, iFood, Uber, Bolt, Helpling**. Regr
 ## 5. REGRAS DE DINHEIRO (resumo — detalhe no cap. 03)
 
 - **PARCEIRO** (só restaurantes): 10% comissão visível + 5% markup oculto + 5% taxa serviço. Estafeta €3,80 + €0,20/km.
-- **NÃO-PARCEIRO**: preço base + 15% fixo incluído; fee €2,50 fixo. Estafeta €3,80 + €0,20/km + €0,80 + 30% lucro líquido Bora. **TODOS os mercados são não-parceiros.**
+- **NÃO-PARCEIRO**: base sem margem, o cliente vê base × 1,15; taxa de serviço €0,99 (ver a regra única de preços, `.claude/skills/agentes/mercados/regra-unica-precos.md`, 21/12/2026). Estafeta €3,80 + €0,20/km + €0,80 + 30% lucro líquido Bora. **TODOS os mercados são não-parceiros.**
 - Entrega €2,50 até 4km, +€0,50/km. Cash máx €40. Sacos: restaurante €0,30, mercado €0,10/saco.
 - Tokens: cliente ROUND(preço×3) mín 1; estafeta +40 normal / +50 parceiro.
 - Refund p/ wallet: split **80% saldo livre + 20% tokens (60d)**, configurável em `platform_settings`.

@@ -102,7 +102,7 @@ Não existem ficheiros `SKILL.md` no projeto. O conceito de "orquestrador" aplic
 | Driver rate per km | €0.20/km |
 | Comissão platform (partner) | 20% do subtotal |
 | Markup non-partner | 15% do subtotal |
-| Taxa compra non-partner | €2.50 |
+| Taxa de serviço non-partner | €0,99 (regra única de preços, `.claude/skills/agentes/mercados/regra-unica-precos.md`, 21/12/2026) |
 | Bónus shopping driver | €0.80 (store shopping: shopper+deliverer) |
 | Package base fee | €6.00 (até 4 km) |
 | Package extra per km | €0.50/km |

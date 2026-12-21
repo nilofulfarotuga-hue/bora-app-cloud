@@ -12,7 +12,12 @@
 // - não pisa o que a farmácia mudou à mão no painel (preço, esgotado);
 // - nunca mexe em fotos de produtos que já existem (ex.: CAUDALIE VINOHYDRA corrigida à mão);
 // - produto novo entra com a foto da Glovo copiada para o Storage (nunca a foto-marcador);
-// - leitura com menos de 80% dos produtos conhecidos = não aplica nada e avisa no Telegram;
+// - leitura com menos de 80% dos produtos conhecidos = não esconde nada e avisa no Telegram. Se a
+//   leitura foi COMPLETA (todas as categorias, zero falhas), é a Glovo que mostra menos produtos (o
+//   catálogo das farmácias foi cortado a 10/12): modo PARCIAL — atualiza só os que a Glovo mostra
+//   (preço e esgotado), não mexe nos outros nem insere novos (missão robo-precos-2026-12-21);
+//   com falhas continua a não aplicar nada; leitura vazia = erro;
+// - ENSAIO (robo_glovo_config.ensaio): conta tudo e não grava nada;
 // - cada corrida fica registada (robo_glovo_corridas) com contagens e exemplos.
 //
 // Só o servidor (service role) pode chamar.
@@ -27,6 +32,7 @@ import {
   type Estado,
   limparNome,
   MARCADORES_MD5,
+  modoDaLeitura,
   normNome,
   tipoImagem,
 } from './regras.ts'
@@ -96,7 +102,20 @@ async function aplicar(sb: SupabaseClient, c: any, L: Loja, prog: Progresso, t0:
     falhas: falhas.length,
   }
 
-  if (cobertura < COBERTURA_MIN) {
+  const nome = NOME_LOJA[c.loja] ?? c.loja
+  const modo = modoDaLeitura(nLidos, cobertura, falhas.length, (prog.i ?? 0) >= (prog.fila?.length ?? 1), COBERTURA_MIN)
+  if (modo === 'vazia') {
+    const msg = 'A leitura da Glovo trouxe zero produtos. Nada foi mudado.'
+    await gravar(sb, c.id, { ...base, estado: 'erro', erro: msg, terminada_em: new Date().toISOString(), lock_ate: null,
+      progresso: { fase: 'feito', pedidos: prog.pedidos, falhas: falhas.slice(0, 30) } })
+    await avisar(sb, `⚠️ Robô Glovo — ${nome}: ${msg}`)
+    return { erro: msg, ...base }
+  }
+  // parcial: leitura inteira e sem falhas, mas a Glovo mostra menos de 80% do que conhecemos
+  const parcial = modo === 'parcial'
+  const { data: cfgRobo } = await sb.from('robo_glovo_config').select('ensaio').eq('id', 1).maybeSingle()
+  const ensaio = cfgRobo?.ensaio === true // sem a coluna (SQL por aplicar) continua como hoje
+  if (modo === 'abortar') {
     const msg = `Leitura da Glovo com ${base.cobertura}% dos produtos (mínimo 80%): ${vistos.length} de ${conhecidos}. Nada foi mudado.`
     await gravar(sb, c.id, {
       ...base,
@@ -111,7 +130,8 @@ async function aplicar(sb: SupabaseClient, c: any, L: Loja, prog: Progresso, t0:
   }
 
   const agora = new Date().toISOString()
-  const semFalhas = falhas.length === 0
+  // em parcial, semFalhas=false: quem a Glovo não mostra fica como está (não se esconde)
+  const semFalhas = falhas.length === 0 && !parcial
   const updates: { id: string; upd: Record<string, unknown> }[] = []
   const estados: Estado[] = []
   const conta = { preco: 0, esgotou: 0, voltou: 0, desapareceu: 0, mao: 0, suspeitos: 0 }
@@ -143,6 +163,20 @@ async function aplicar(sb: SupabaseClient, c: any, L: Loja, prog: Progresso, t0:
     estados.push(d.estado)
   }
 
+  if (ensaio) {
+    const r = {
+      ...base, estado: 'ensaio', ensaio: true, mudou_preco: conta.preco, esgotou: conta.esgotou + conta.desapareceu,
+      voltou: conta.voltou, novos: 0, mao: conta.mao, suspeitos: conta.suspeitos, erro: null,
+      exemplos: { ...ex, desapareceram: conta.desapareceu, parcial, nada_gravado: true },
+      terminada_em: new Date().toISOString(), lock_ate: null,
+      progresso: { fase: 'feito', pedidos: prog.pedidos, falhas: falhas.slice(0, 30) },
+    }
+    await gravar(sb, c.id, r)
+    await avisar(sb, `🧪 Robô Glovo — ${nome} (ENSAIO${parcial ? ', modo parcial' : ''}, nada gravado): li ${nLidos}, cobertura ${base.cobertura}%. ` +
+      `Mudariam de preço ${conta.preco}, esgotariam ${conta.esgotou + conta.desapareceu}, voltariam ${conta.voltou}, saltos acima de 50% ${conta.suspeitos}.`)
+    return r
+  }
+
   // grava as mudanças (de 10 em 10)
   let erros = 0
   for (let i = 0; i < updates.length; i += 10) {
@@ -158,7 +192,8 @@ async function aplicar(sb: SupabaseClient, c: any, L: Loja, prog: Progresso, t0:
   // produtos novos
   const ids = new Set(db.map((p) => p.id))
   const nomes = new Set(db.map((p) => normNome(p.name)))
-  const novos = Object.entries(lidos).filter(([gid]) => !ids.has(pre + gid) && !estMap.get(pre + gid)?.ignorar)
+  // em parcial não se inserem novos: o catálogo da Glovo está cortado, espera-se por uma leitura cheia
+  const novos = parcial ? [] : Object.entries(lidos).filter(([gid]) => !ids.has(pre + gid) && !estMap.get(pre + gid)?.ignorar)
   let novosFeitos = 0
   let novosDeixados = 0
   const ignorar: Estado[] = []
@@ -230,7 +265,7 @@ async function aplicar(sb: SupabaseClient, c: any, L: Loja, prog: Progresso, t0:
 
   const resumo = {
     ...base,
-    estado: 'ok',
+    estado: parcial ? 'parcial' : 'ok',
     mudou_preco: conta.preco,
     esgotou: conta.esgotou + conta.desapareceu,
     voltou: conta.voltou,
@@ -238,12 +273,16 @@ async function aplicar(sb: SupabaseClient, c: any, L: Loja, prog: Progresso, t0:
     mao: conta.mao,
     suspeitos: conta.suspeitos,
     erro: erros ? `${erros} produtos não gravaram` : novosDeixados ? `${novosDeixados} produtos novos ficaram para a próxima` : null,
-    exemplos: { ...ex, desapareceram: conta.desapareceu, novos_ignorados: ignorar.filter((x) => x.ignorar).length },
+    exemplos: { ...ex, desapareceram: conta.desapareceu, novos_ignorados: ignorar.filter((x) => x.ignorar).length, parcial },
     terminada_em: new Date().toISOString(),
     lock_ate: null,
     progresso: { fase: 'feito', pedidos: prog.pedidos, falhas: falhas.slice(0, 30) },
   }
   await gravar(sb, c.id, resumo)
+  if (parcial) {
+    await avisar(sb, `ℹ️ Robô Glovo — ${nome}: a Glovo mostra só ${vistos.length} dos ${conhecidos} produtos (${base.cobertura}%), leitura sem falhas. ` +
+      `Atualizei só esses (${conta.preco} preços, ${conta.esgotou} esgotados, ${conta.voltou} voltaram); os outros ficam como estão.`)
+  }
   if (conta.suspeitos || erros) {
     await avisar(sb, `⚠️ Robô Glovo — ${NOME_LOJA[c.loja] ?? c.loja}: ${conta.suspeitos} preços com salto acima de 50% não aplicados, ${erros} erros a gravar. Ver no painel (Farmácias › Robô Glovo).`)
   }

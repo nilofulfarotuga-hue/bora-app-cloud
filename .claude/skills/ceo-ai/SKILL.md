@@ -153,16 +153,17 @@ Antes de dizer "pronto" ou "falta", confirma com SELECT ou com o endereço no ar
 
 ## 4. MERCADOS (não-parceiro)
 
-Pipeline e fontes: `.claude/skills/ceo-ai/references/FONTES_DADOS_MERCADOS.md`. Regra: preço
-exato do site oficial da loja, local da Guarda, sem markup embutido (o 15% aplica-se em runtime
-por `pricing_calculate`); produto sem preço não entra; dedup por nome normalizado.
+Pipeline e fontes: `.claude/skills/ceo-ai/references/FONTES_DADOS_MERCADOS.md`. Preço: ver a regra
+única de preços (`.claude/skills/agentes/mercados/regra-unica-precos.md`, 21/12/2026) — base sem margem,
+o cliente vê base × 1,15 igual à Glovo (Intermarché: Uber), nunca baixar; produto sem preço não entra;
+dedup por nome normalizado.
 
 ## 5. BUSINESS RULES (resumo — a fonte é o livro `business-rules` e `docs/contexto/03-regras-de-negocio.md`)
 
 Em conflito entre este resumo e a fonte, **vale a fonte**; não se muda nenhum valor daqui (§1.6).
 - Entrega €2,50 até 4 km + €0,50/km · Dinheiro máx. €40 · Saco restaurante €0,30, mercado €0,10/saco
 - Parceiro (restaurantes): 10% comissão visível + 5% markup oculto + 5% taxa de serviço ao cliente
-- Não-parceiro: preço base + 15% · taxa €2,50 · estafeta €3,80 + €0,20/km + €0,80 + 30% do lucro líquido
+- Não-parceiro: cliente vê base × 1,15 · taxa de serviço €0,99 (regra única de preços, 21/12/2026) · estafeta €3,80 + €0,20/km + €0,80 + 30% do lucro líquido
 - Tokens: ver `regras-do-danilo` §8 (o cliente usa metade do valor dos tokens que tem)
 - Dispatch: `current_driver_offer_id` = fonte de verdade · fluxo
   `created→preparing→callingDriver→driverAccepted→pickedUp→onTheWay→delivered`

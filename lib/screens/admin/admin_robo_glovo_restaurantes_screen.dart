@@ -9,9 +9,10 @@ import '../../widgets/bora/bora_screen_app_bar.dart';
 
 /// Robô Glovo dos restaurantes (PT-BR) — missão robo-glovo-mcdonalds-2026-12-01.
 ///
-/// Toda segunda-feira às 06:30 (Lisboa) o servidor lê a loja do restaurante no Glovo (hoje:
-/// McDonald's da Guarda) e deixa o catálogo do Bora igual: preço de balcão = preço do Glovo ÷ 1,15
-/// (no McDonald's o preço só sobe), produto que saiu do Glovo fica escondido, e produto novo só entra
+/// Toda segunda-feira à tarde (Lisboa; até 21/12 era 06:30, com a loja fechada) o servidor lê a loja do
+/// restaurante no Glovo (McDonald's e Burger King da Guarda) e deixa o catálogo do Bora igual: preço de
+/// balcão pela regra única de 21/12 (função do servidor `robo_precos_aplicar`; só sobe, nunca baixa),
+/// produto que saiu do Glovo fica escondido, e produto novo só entra
 /// se existir no balcão (nome no site oficial da marca). O que não entra sozinho fica em
 /// "Por confirmar", com os botões Aprovar e Ignorar.
 ///
@@ -162,9 +163,10 @@ class _AdminRoboGlovoRestaurantesScreenState extends State<AdminRoboGlovoRestaur
                     onChanged: (v) => setState(() => _loja = v),
                   ),
                 Text(
-                  'Toda segunda-feira às 06:30 (hora de Lisboa) o servidor lê a loja do ${loja['nome']} no Glovo '
-                  '(${loja['glovo_slug']}) e deixa o catálogo do Bora igual. Preço de balcão = preço do Glovo ÷ '
-                  '${'${loja['divisor']}'.replaceAll('.', ',')}${loja['so_sobe'] == true ? ' (o preço só sobe, nunca baixa)' : ''}. '
+                  'Toda segunda-feira às ${loja['agenda_hora'] ?? 15}:30 (hora de Lisboa, com a loja aberta) o servidor lê a loja '
+                  'do ${loja['nome']} no Glovo (${loja['glovo_slug']}) e deixa o catálogo do Bora igual. Preço de balcão = o maior '
+                  'valor que, com os 15%, não passa o preço do Glovo (o preço só sobe, nunca baixa; subida acima de 50% fica '
+                  'por confirmar em Robôs de preços). '
                   'Produto que saiu do Glovo fica escondido. Produto novo só entra se existir no balcão '
                   '(nome no site oficial ${loja['site_base'] ?? ''}); senão fica em "Por confirmar". '
                   'Preço mudado à mão no painel não é trocado. No fim chega um resumo no Telegram.',
@@ -184,7 +186,7 @@ class _AdminRoboGlovoRestaurantesScreenState extends State<AdminRoboGlovoRestaur
                     key: const Key('robo_rest_ligado'),
                     title: Text(ligado ? 'Robô ligado' : 'Robô desligado'),
                     subtitle: Text(ligado
-                        ? 'Lê o Glovo uma vez por semana (segunda, 06:30).'
+                        ? 'Lê o Glovo uma vez por semana (segunda à tarde).'
                         : 'Não lê o Glovo. O catálogo fica como está.'),
                     value: ligado,
                     onChanged: _ocupado

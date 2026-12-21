@@ -19,6 +19,7 @@ import 'admin_farmacias_screen.dart';
 import 'admin_impressao_screen.dart';
 import 'admin_robo_glovo_screen.dart';
 import 'admin_robo_glovo_restaurantes_screen.dart';
+import 'admin_robos_precos_screen.dart';
 import 'admin_porteiro_screen.dart';
 import 'admin_caixa_guardados_screen.dart';
 import 'admin_entregas_semanais_screen.dart';
@@ -1788,11 +1789,21 @@ List<AdminMenuSection> adminMenuSections() => [
     AdminMenuItem(
       id: 'parceiros_robo_glovo_restaurantes',
       title: 'Robô Glovo — Restaurantes',
-      subtitle: 'McDonald\'s igual ao Glovo toda segunda 06:30: preços (só sobem), produtos que saíram, novos por confirmar (Aprovar/Ignorar) e atualizar agora',
+      subtitle: 'McDonald\'s e Burger King iguais ao Glovo toda segunda à tarde: preços (só sobem), produtos que saíram, novos por confirmar (Aprovar/Ignorar) e atualizar agora',
       icon: Icons.fastfood,
       color: Colors.green,
       builder: () => const AdminRoboGlovoRestaurantesScreen(),
       keywords: const ['robo', 'robô', 'glovo', 'mcdonalds', 'mcdonald', 'restaurante', 'catalogo', 'catálogo', 'preco', 'preço', 'por confirmar', 'burger king', 'kfc'],
+    ),
+    // 21/12/2026 (robo-precos-2026-12-21): um quadro para todos os robôs que leem preços nas plataformas.
+    AdminMenuItem(
+      id: 'parceiros_robos_precos',
+      title: 'Robôs de preços',
+      subtitle: 'Continente, Auchan, Intermarché, McDonald\'s, Burger King e farmácias: última leitura boa, lidos, subidos, por confirmar, erro; ligar/desligar, ensaio e atualizar agora',
+      icon: Icons.price_change,
+      color: Colors.green,
+      builder: () => const AdminRobosPrecosScreen(),
+      keywords: const ['robo', 'robô', 'preco', 'preço', 'glovo', 'uber', 'continente', 'auchan', 'intermarche', 'intermarché', 'burger king', 'mcdonalds', 'ensaio', 'alarme'],
     ),
     AdminMenuItem(
       id: 'pedidos_receita',

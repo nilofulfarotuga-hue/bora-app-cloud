@@ -1,6 +1,6 @@
 ---
 name: weekly-market-prices
-description: "Atualização semanal de preços de mercado: verifica os pg_cron de preços, corre o update do Continente e gera o relatório de diferenças. Só o Continente."
+description: "PARADA desde 21/12/2026 (não correr): lia o continente.pt, que bloqueia robôs, e baixava preços. A regra dos preços está em agentes/mercados/regra-unica-precos.md."
 metadata:
   type: data
   category: market
@@ -16,6 +16,9 @@ metadata:
 ---
 
 # Weekly Market Prices
+
+> **PARADA a 21/12/2026. Não correr.** O continente.pt bloqueia robôs desde 23/11 e este método baixava preços, contra a ordem do
+> Danilo. Vale `.claude/skills/agentes/mercados/regra-unica-precos.md`. O texto abaixo é só arquivo.
 
 Gere o ciclo semanal de **preços** de mercado. Não inventa scraping novo — orquestra o
 método **confirmado** para o Continente e reporta. **Preço só de fonte oficial da loja.**

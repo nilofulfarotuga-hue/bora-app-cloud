@@ -26,14 +26,15 @@ zero duplicados — **sem nunca aplicar markup na DB** (o 15% é runtime via `pr
 
 ## Limites — MUST / MUST NOT
 - ✅ MUST: sincronizar **só categorias estáveis** — nunca promos/sazonais.
-- ✅ MUST: preço **puro** do site oficial; markup 15% só em runtime. Nunca escrever markup na DB.
+- ✅ MUST: preço pela regra única (`.claude/skills/agentes/mercados/regra-unica-precos.md`): igual à Glovo (Intermarché: Uber), nunca baixar.
+  Guarda-se a base sem margem; markup 15% só em runtime. Nunca escrever markup na DB.
 - ✅ MUST: dedup por nome normalizado; produto sem preço não entra (não importar `is_available=false` órfão).
 - ❌ MUST NOT: confundir mercado com parceiro; aplicar markup na DB.
 - ❌ Zonas protegidas → `zonas-protegidas.md`.
 
 ## Ferramentas
 - Skills: `market-data-sync`, `market-data-cleaner`, `dedupe-market-products`, `weekly-market-prices`
-  (só Continente confirmado), `category-mapper-v2`, `taxonomy-mapper`, `sync-market-photos`,
+  (parada desde 21/12/2026), `category-mapper-v2`, `taxonomy-mapper`, `sync-market-photos`,
   `storeshopping-v2-debugger`.
 - MCP Supabase (SELECT/correção de catálogo com backup).
 

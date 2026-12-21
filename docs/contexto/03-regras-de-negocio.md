@@ -8,10 +8,12 @@
 |---|---|---|
 | Aplica-se a | **Só restaurantes** | Restaurantes sem acordo + **TODOS os mercados** |
 | Comissão | 10% visível + 5% markup oculto nos produtos + 5% taxa serviço cliente | Preço base + 15% fixo (incluído no preço) |
-| Fee cliente | — | €2,50 fixo |
+| Fee cliente | — | €0,99 taxa de serviço (desde 08/09/2026) |
 | Estafeta | €3,80 + €0,20/km | €3,80 + €0,20/km + €0,80 + 30% do lucro líquido Bora |
 
 Mercados não-parceiros: Continente, Lidl, Auchan, Pingo Doce, Mercadona, Intermarché. **Confundir as duas colunas = erro grave.**
+
+Preços do não-parceiro: `.claude/skills/agentes/mercados/regra-unica-precos.md` (21/12/2026: igual à Glovo, Intermarché igual à Uber, nunca baixar, só subir).
 
 ## Valores gerais
 

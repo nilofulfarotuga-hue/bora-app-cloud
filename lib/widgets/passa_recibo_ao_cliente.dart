@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../config/app_colors.dart';
 import '../l10n/tr.dart';
 import '../services/recibo_cliente_service.dart';
+import 'como_passar_recibo.dart';
 
 /// "Passa o recibo verde ao cliente" — depois de cada serviço concluído de Casa e manutenção,
 /// Limpeza ou Lavagem (modelo intermediário, Danilo 20/12/2026). Mostra, por serviço, o nome do
@@ -100,10 +101,38 @@ class _PassaReciboAoClienteState extends State<PassaReciboAoCliente> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('${s.clienteNome} · ${s.textoValor}',
+                        Text('${s.clienteNome} · ${s.textoValor.tr}',
                             style: const TextStyle(fontWeight: FontWeight.w700)),
                         Text('${s.textoNif.tr} · ${s.descricao}',
                             style: const TextStyle(fontSize: 12.5)),
+                        if (s.textoPrazo != null)
+                          Text(
+                            (s.atrasado(DateTime.now())
+                                    ? 'Prazo passou a {0}: passa-o hoje.'
+                                    : 'Passa até {0}.')
+                                .trArgs([s.textoPrazo!]),
+                            key: Key('prazo_${s.bookingId}'),
+                            style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                                color: s.atrasado(DateTime.now())
+                                    ? Theme.of(context).colorScheme.error
+                                    : const Color(0xFFB45309)),
+                          ),
+                        if (s.valorPorConfirmar)
+                          Text('A equipa vai confirmar o valor deste recibo. Espera pela mensagem.'.tr,
+                              key: Key('valor_por_confirmar_${s.bookingId}'),
+                              style: const TextStyle(fontSize: 12.5))
+                        else
+                          TextButton(
+                            key: Key('como_passo_${s.bookingId}'),
+                            style: TextButton.styleFrom(
+                                padding: EdgeInsets.zero,
+                                minimumSize: const Size(0, 32),
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+                            onPressed: () => ComoPassarRecibo.mostrar(context, s),
+                            child: Text('Como passo?'.tr),
+                          ),
                       ],
                     ),
                   ),
@@ -115,7 +144,7 @@ class _PassaReciboAoClienteState extends State<PassaReciboAoCliente> {
                           child: CircularProgressIndicator(strokeWidth: 2))
                       : OutlinedButton(
                           key: Key('anexar_recibo_${s.bookingId}'),
-                          onPressed: _aEnviar == null ? () => _anexar(s) : null,
+                          onPressed: _aEnviar == null && !s.valorPorConfirmar ? () => _anexar(s) : null,
                           child: Text('Anexar recibo'.tr),
                         ),
                 ],

@@ -1,4 +1,5 @@
 import '../../services/push_token_service.dart';
+import '../prestador_autorizacao_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
@@ -59,6 +60,8 @@ class _WasherHomeScreenState extends State<WasherHomeScreen> {
     // nesse intervalo nao toca a ninguem. O portao de autenticacao
     // no main.dart apanha o arranque; isto apanha o meio da sessao.
     PushTokenService.registerForRole('washer').ignore();
+    // Modelo intermediário (21/12): sem autorização não há trabalhos novos.
+    PrestadorAutorizacaoScreen.verificar(context);
 
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final s = context.read<WasherStore>();
@@ -249,6 +252,8 @@ class _WasherHomeScreenState extends State<WasherHomeScreen> {
         child: ListView(
           padding: const EdgeInsets.all(Spacing.lg),
           children: [
+            // [21/12/2026] recibo-ao-cliente: ainda não autorizou a Bora a cobrar por ele → "Autorizar".
+            const AutorizacaoEmFaltaFaixa(margem: EdgeInsets.only(bottom: Spacing.md)),
             // [10/10/2026] O que pode calar a oferta de lavagem (volume do
             // alarme, canal, "Não incomodar"…) + "Corrigir". Só com a conta
             // aprovada (antes disso não há ofertas).

@@ -9,6 +9,7 @@ import '../../widgets/admin/admin_fecho_contabilista_section.dart';
 import '../../widgets/bora/bora_screen_app_bar.dart';
 import '_admin_rpc_errors.dart';
 import 'admin_order_detail_screen.dart';
+import 'admin_prestadores_recibo_section.dart';
 import 'admin_recibos_cliente_section.dart';
 import 'admin_recibos_verdes_section.dart';
 import 'faturas_bora_semana.dart';
@@ -626,6 +627,9 @@ class _AdminFechoMensalScreenState extends State<AdminFechoMensalScreen> {
       // 20/12/2026 (fecho-20-12, bloco 6): intermediário — recibos dos prestadores aos clientes e comissão a faturar.
       _secao('Casa, Limpeza e Lavagem (intermediário)', [
         AdminRecibosClienteSection(ano: _ano, mes: _mes),
+        // 21/12/2026 (recibo-ao-cliente, bloco 6): autorização de cada prestador e recibos no prazo.
+        const Divider(),
+        const AdminPrestadoresReciboSection(),
       ]),
       _secao('Pedidos no prejuízo', [
         for (final p in _lista(f['pedidos_no_prejuizo']))

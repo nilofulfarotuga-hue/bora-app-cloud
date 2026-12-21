@@ -1,4 +1,5 @@
 import '../../services/push_token_service.dart';
+import '../prestador_autorizacao_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -63,6 +64,8 @@ class _CleanerHomeScreenState extends State<CleanerHomeScreen> {
     // nesse intervalo nao toca a ninguem. O portao de autenticacao
     // no main.dart apanha o arranque; isto apanha o meio da sessao.
     PushTokenService.registerForRole('cleaner').ignore();
+    // Modelo intermediário (21/12): sem autorização não há trabalhos novos.
+    PrestadorAutorizacaoScreen.verificar(context);
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) context.read<CleanerStore>().loadProfile();
@@ -306,6 +309,8 @@ class _PanelView extends StatelessWidget {
       child: ListView(
         padding: const EdgeInsets.all(Spacing.lg),
         children: [
+          // [21/12/2026] recibo-ao-cliente: ainda não autorizou a Bora a cobrar por ele → "Autorizar".
+          const AutorizacaoEmFaltaFaixa(margem: EdgeInsets.only(bottom: Spacing.md)),
           // [10/10/2026] O que pode calar a oferta de limpeza (volume do
           // alarme, canal, "Não incomodar"…) + "Corrigir". Só se ela estiver
           // a receber limpezas.

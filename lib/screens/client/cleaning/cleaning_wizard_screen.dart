@@ -22,6 +22,8 @@ import '../../../utils/falha_servidor.dart';
 import '../../../utils/hora_lisboa.dart';
 import '../../../widgets/bora/bora.dart';
 import '../../../widgets/checkout_legal_notice.dart';
+import '../../../widgets/fatura_nif_card.dart';
+import '../../../widgets/recibo_do_servico.dart';
 import '../../complete_profile_screen.dart' show garantirContactoDoCliente;
 import 'cleaning_payment_flow.dart';
 import 'cleaning_tracking_screen.dart';
@@ -100,6 +102,9 @@ class _CleaningWizardScreenState extends State<CleaningWizardScreen> {
   bool get _mostraExtras => _extrasCatalogo.isNotEmpty && _equipa == 1;
 
   int _step = 0;
+
+  // "Queres fatura com NIF?" (21/12/2026): fica gravado NESTA limpeza.
+  final _faturaNif = FaturaNifController();
 
   // Passo 1 — serviço
   String _pricingMode = 'fixed';
@@ -259,6 +264,7 @@ class _CleaningWizardScreenState extends State<CleaningWizardScreen> {
     _cityCtrl.dispose();
     _postalCtrl.dispose();
     _notesCtrl.dispose();
+    _faturaNif.dispose();
     super.dispose();
   }
 
@@ -458,6 +464,10 @@ class _CleaningWizardScreenState extends State<CleaningWizardScreen> {
       _snack(CleaningLabels.outOfAreaMessage(_quote!.maxDistanceKm));
       return;
     }
+    if (_faturaNif.nifPorCorrigir) {
+      _snack('NIF inválido. Confere os 9 dígitos.'.tr);
+      return;
+    }
     // 28/11/2026 (Danilo): sem telemóvel não há pedido. A morada já vem
     // deste assistente; aqui só se garante o telemóvel ("Falta só isto").
     final contactoOk = await (widget.garantirContacto?.call(context) ??
@@ -486,6 +496,7 @@ class _CleaningWizardScreenState extends State<CleaningWizardScreen> {
       );
       if (!mounted || criada == null) return;
       var booking = criada;
+      FaturaNifDoServico.gravar(_faturaNif, 'limpeza', booking.id).ignore();
 
       // Extras (30/11/2026): juntam-se ANTES de pagar; o servidor recalcula o total.
       if (_mostraExtras && _extras.isNotEmpty) {
@@ -1247,6 +1258,8 @@ class _CleaningWizardScreenState extends State<CleaningWizardScreen> {
             padding: const EdgeInsets.only(top: Spacing.md),
             child: _TravelInfo(quote: quote),
           ),
+        const SizedBox(height: Spacing.md),
+        FaturaNifDoServico(controller: _faturaNif),
         const SizedBox(height: Spacing.md),
         Text(
           'Cancelamento grátis enquanto a profissional não estiver a caminho. Se já estiver a caminho, pagas só a deslocação dela (a partir de {0}).'

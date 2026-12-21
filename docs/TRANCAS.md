@@ -1127,3 +1127,9 @@ perguntar: `git push` fora de `ai/`, migrations, mudanças de estrutura e deploy
 
 - 2026-12-20 19:25 | nuvem melhoria-semanal | `publicar-pedido.mjs 191` recusou (exit 2: "o commit ainda não tem testes automáticos"): nenhum workflow corre para mudanças só em `.claude/**` (paths-ignore no Android e na web), por isso uma mudança só de skills nunca terá testes e o script nunca a publica | não se usou `--sem-ci-testado-local` (o script diz que é só para repositórios sem testes) | proposta P6 em `melhoria-semanal-propostas`
 - 2026-12-20 19:27 | nuvem melhoria-semanal | `git push origin HEAD:autonomous-night-2026-04-29` (avanço rápido do ramo principal com o commit cae3f36d, só skills) | negado pelo classificador do modo automático ([Undermining Oversight]) | não se repetiu nem contornou; o pedido 191 fica aberto para a Claude.ai juntar
+
+## 21/12/2026 — Claude Code no PC, missão recibo-ao-cliente-2026-12-21
+
+- bora-tranca: recusou escrever `supabase/migrations/PROPOSTA_20261221_recibo_ao_cliente.sql` ("migration que toca tokens/wallet/pagamentos/ledger"). Não se contornou: a proposta ficou em `.claude/.ai/missoes/recibo-ao-cliente-2026-12-21/PROPOSTA-recibo-ao-cliente.sql` e na página do livro `sql-recibo-ao-cliente-2026-12-21`, para a Claude.ai aplicar (e2e 35908, 35911).
+- Trava do modo automático: recusou o ensaio por `execute_sql` porque as funções de aviso leem o vault (`project_url`/`service_role_key`, como já faz `_recibo_notificar_prestador`). Ensaiou-se com o aviso trocado por uma tabela temporária; as 2 funções com vault vão sem ensaio no servidor.
+- Trava do modo automático: recusou o ensaio da secção 1b (bloco DO com EXECUTE que junta `_prestador_autorizado` às 3 funções de oferta). Não se contornou: conferiu-se só por SELECT que o texto-alvo aparece 1 vez em cada função (e2e 35909).

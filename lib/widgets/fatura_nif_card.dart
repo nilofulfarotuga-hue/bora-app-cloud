@@ -98,21 +98,29 @@ class FaturaNifCard extends StatelessWidget {
   const FaturaNifCard({
     super.key,
     required this.controller,
-    required this.serviceType,
-    required this.lojaParceira,
+    this.serviceType,
+    this.lojaParceira = false,
+    this.titulo,
+    this.explicacao,
   });
 
   final FaturaNifController controller;
-  final OrderServiceType serviceType;
+  final OrderServiceType? serviceType;
   final bool lojaParceira;
+
+  /// Casa, Limpeza e Lavagem (21/12/2026): "Queres fatura com NIF?" e quem passa o recibo é o
+  /// profissional, não a Bora.
+  final String? titulo;
+  final String? explicacao;
 
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
       listenable: controller,
       builder: (context, _) {
-        final texto = FaturaNifController.textoExplicativo(
-            serviceType, lojaParceira);
+        final texto = explicacao ??
+            FaturaNifController.textoExplicativo(
+                serviceType ?? OrderServiceType.restaurant, lojaParceira);
         final noveDigitos = controller.nifLimpo.length == 9;
         final erro = controller.ligado && noveDigitos && !controller.nifValido
             ? 'NIF inválido. Confere os 9 dígitos.'.tr
@@ -139,7 +147,7 @@ class FaturaNifCard extends StatelessWidget {
                 contentPadding: EdgeInsets.zero,
                 activeThumbColor: AppColors.primary,
                 title: Text(
-                  'Quero fatura com NIF'.tr,
+                  titulo ?? 'Quero fatura com NIF'.tr,
                   style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
                 subtitle: Text(

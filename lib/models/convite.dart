@@ -91,8 +91,19 @@ abstract final class CodigoConvite {
   /// que a pessoa tenha copiado.
   static final RegExp _gerado = RegExp(r'^BORA-[A-Z]{1,4}-[A-Z0-9]{4}$');
 
+  /// Códigos dos panfletos (21/12/2026). A página do QR copia-os com a forma
+  /// que as versões antigas da app já aceitam; aqui mostra-se o código do papel.
+  static const Map<String, String> _panfletos = {
+    'BORA-UM-5EUR': 'BORA1',
+    'BORA-DOIS-5EUR': 'BORA2',
+    'BORA-TRES-5EUR': 'BORA3',
+  };
+
   static String? daAreaDeTransferencia(String? texto) {
     final c = (texto ?? '').trim().toUpperCase();
+    final panfleto = _panfletos[c];
+    if (panfleto != null) return panfleto;
+    if (_panfletos.containsValue(c)) return c;
     return _gerado.hasMatch(c) ? c : null;
   }
 }

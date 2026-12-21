@@ -212,8 +212,12 @@ BEGIN
       RETURN jsonb_build_object('ok', false, 'error', 'ja_nao_sobe', 'preco_atual', v_preco);
     END IF;
     UPDATE products SET price = v_u.new_base,
-                        preco_balcao_real = coalesce(preco_balcao_real, v_preco)
+                        preco_balcao_real = coalesce(preco_balcao_real, v_preco),
+                        preco_balcao_real_em = case when preco_balcao_real is null then now() else preco_balcao_real_em end
      WHERE id = v_u.product_id AND price::numeric = v_preco;
+    IF NOT FOUND THEN   -- o preço mudou entretanto: fica pendente, ninguém aprova às cegas
+      RETURN jsonb_build_object('ok', false, 'error', 'preco_mudou_entretanto', 'preco_atual', v_preco);
+    END IF;
     UPDATE robo_glovo_estado SET ultimo_preco_robo = v_u.new_base WHERE product_id = v_u.product_id;
     UPDATE catalog_price_updates SET status='approved', decided_at=now(), decided_by=auth.uid()::text
       WHERE id = p_update_id;

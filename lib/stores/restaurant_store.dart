@@ -8,10 +8,12 @@ import '../models/partner_product.dart';
 import '../models/product_variant.dart';
 import '../models/restaurant_model.dart';
 import '../models/secao_loja.dart';
+import '../utils/hora_lisboa.dart';
 import '../utils/image_proxy.dart';
 import '../services/foreground_service.dart';
 import '../services/loja_colunas.dart';
 import '../services/opcoes_obrigatorias.dart';
+import '../services/prato_do_dia.dart';
 
 class RestaurantStore extends ChangeNotifier {
   final supabase = Supabase.instance.client;
@@ -174,9 +176,13 @@ class RestaurantStore extends ChangeNotifier {
     return nomes.length < 2 ? '' : nomes.join(' · ');
   }
 
+  /// Com [onlyAvailable] (o menu do cliente) também saem os pratos que não
+  /// são do dia de hoje em Lisboa (`products.dias_semana`, prato do dia,
+  /// 21/12/2026): o prato do dia muda sozinho. [dia] (1..7) só para testes.
   List<PartnerProduct> partnerProductsForRestaurant(
     String restaurantId, {
     bool onlyAvailable = false,
+    int? dia,
   }) {
     final products = List<PartnerProduct>.of(
       _productsByRestaurant[restaurantId] ?? const <PartnerProduct>[],
@@ -184,9 +190,21 @@ class RestaurantStore extends ChangeNotifier {
     if (!onlyAvailable) {
       return List.unmodifiable(products);
     }
+    final hoje = dia ?? paredeLisboa(DateTime.now()).weekday;
     return List.unmodifiable(
-      products.where((product) => product.isAvailable),
+      products.where(
+        (product) => product.isAvailable && product.disponivelNoDia(hoje),
+      ),
     );
+  }
+
+  /// Para testes: põe produtos na memória de uma loja sem ir ao Supabase.
+  @visibleForTesting
+  void definirProdutosParaTeste(
+    String restaurantId,
+    List<PartnerProduct> produtos,
+  ) {
+    _productsByRestaurant[restaurantId] = List.of(produtos);
   }
 
   // ─── Catálogo de mercados/lojas: full-load on-demand (B5 + hotfix 2026-06-12)
@@ -609,7 +627,7 @@ class RestaurantStore extends ChangeNotifier {
       'id,restaurant_id,name,description,price,price_low,'
       'photo_url,is_available,category,category_root,is_popular,is_on_sale,'
       'discount_price,allergens,sold_by_weight,diet_tags,'
-      'variable_weight';
+      'variable_weight,dias_semana';
 
   /// Depósito Volta (09/11/2026): `products.deposit_units` só existe depois
   /// da migração do servidor, e pedir uma coluna que não existe faz o
@@ -752,6 +770,13 @@ class RestaurantStore extends ChangeNotifier {
             ?.map((e) => e.toString())
             .toList() ??
         const <String>[];
+    // Prato do dia (21/12/2026): o carrinho também precisa de saber os dias.
+    // Só quando a linha traz a coluna: uma consulta sem ela (pesquisa, RPC)
+    // não pode apagar os dias que já se sabiam.
+    final dias = data.containsKey('dias_semana')
+        ? diasDaLinha(data)
+        : PratoDoDia.diasDe(productId);
+    if (data.containsKey('dias_semana')) PratoDoDia.lembrar(productId, dias);
     return PartnerProduct(
       id: productId,
       restaurantId: restaurantId,
@@ -778,6 +803,7 @@ class RestaurantStore extends ChangeNotifier {
       // 31/10/2026: produto ao quilo de mercado não-parceiro (preço aproximado).
       variableWeight: pesoVariavelDaLinha(data),
       depositUnits: unidadesDepositoDaLinha(data),
+      diasSemana: dias,
     );
   }
 
@@ -1422,7 +1448,9 @@ class RestaurantStore extends ChangeNotifier {
             dietTags: etiquetasDeLinha(data['diet_tags']),
             variableWeight: pesoVariavelDaLinha(data),
             depositUnits: unidadesDepositoDaLinha(data),
+            diasSemana: diasDaLinha(data),
           );
+          PratoDoDia.lembrar(productId, product.diasSemana);
           final list = _productsByRestaurant.putIfAbsent(
               restaurantId, () => <PartnerProduct>[]);
           final exists = list.any((p) => p.id == product.id);
@@ -1484,7 +1512,11 @@ class RestaurantStore extends ChangeNotifier {
             depositUnits: data.containsKey('deposit_units')
                 ? unidadesDepositoDaLinha(data)
                 : list[index].depositUnits,
+            diasSemana: data.containsKey('dias_semana')
+                ? diasDaLinha(data)
+                : list[index].diasSemana,
           );
+          PratoDoDia.lembrar(productId, list[index].diasSemana);
           _trocarNasSecoes(restaurantId, list[index]);
           notifyListeners();
         },
@@ -1782,6 +1814,7 @@ class RestaurantStore extends ChangeNotifier {
       dietTags: current.dietTags,
       variableWeight: current.variableWeight,
       depositUnits: current.depositUnits,
+      diasSemana: current.diasSemana,
     );
     if (soldByWeight) _requiredOptionProductIds.add(productId);
     notifyListeners();
@@ -1810,6 +1843,36 @@ class RestaurantStore extends ChangeNotifier {
     }
     aplicarEtiquetasLocalmente(
         restaurantId: restaurantId, productId: productId, etiquetas: limpas);
+    return true;
+  }
+
+  /// Prato do dia (21/12/2026): grava os dias da semana em que o produto se
+  /// pede (1 = segunda … 7 = domingo; vazio = todos os dias) e espelha-os na
+  /// lista local. Só mexe em `dias_semana` — nunca em preço nem nome.
+  /// Devolve false se o servidor recusar (a lista local fica como estava).
+  Future<bool> guardarDiasDoProduto({
+    required String restaurantId,
+    required String productId,
+    required List<int> dias,
+  }) async {
+    final limpos = diasDaLinha({'dias_semana': dias});
+    try {
+      await supabase.from('products').update({
+        'dias_semana': limpos.isEmpty ? null : limpos,
+      }).eq('id', productId);
+    } catch (e) {
+      debugPrint('RestaurantStore: guardarDiasDoProduto => $e');
+      return false;
+    }
+    final list = _productsByRestaurant[restaurantId];
+    if (list != null) {
+      final index = list.indexWhere((item) => item.id == productId);
+      if (index != -1) {
+        list[index] = list[index].copyWith(diasSemana: limpos);
+        PratoDoDia.lembrar(productId, limpos);
+        notifyListeners();
+      }
+    }
     return true;
   }
 

@@ -17,6 +17,7 @@ import '../services/checkin_premios_service.dart';
 import '../services/entrega_semanal.dart';
 import '../services/maps_service.dart';
 import '../services/opcoes_obrigatorias.dart';
+import '../services/prato_do_dia.dart';
 import '../services/pricing_service.dart';
 import '../services/remote_fees_service.dart';
 import '../services/small_order_fee.dart';
@@ -1554,11 +1555,16 @@ class CartStore extends ChangeNotifier {
   /// obrigatórias (null se a última foi aceite). Quem chama pode avisar.
   String? ultimaRecusaPorEscolha;
 
+  /// Aviso da última linha que o [addItem] recusou por não ser prato de hoje
+  /// (null se a última foi aceite). Ver `PratoDoDia`.
+  String? ultimaRecusaPorDia;
+
   /// Devolve `true` se a linha entrou no carrinho. Recusa (e devolve `false`)
   /// quando a loja está fechada ou o produto tem grupo obrigatório e a linha
   /// vem sem nenhuma escolha (20/12/2026, caso do Menu McCrispy sem bebida).
   bool addItem(CartItem item) {
     ultimaRecusaPorEscolha = null;
+    ultimaRecusaPorDia = null;
     // B1 (2026-06-11): a conclusão de 2026-05-21 ("preços na DB já incluem o
     // markup") estava ERRADA — provado pelo pedido real 80ba3a2e (Continente
     // cnt-4603911: DB €1,55 = preço BASE do site; backend cobrou 1,55×1,15).
@@ -1597,6 +1603,17 @@ class CartStore extends ChangeNotifier {
         'CartStore.addItem: RECUSADO — "${item.name}" tem escolhas obrigatórias.',
       );
       ultimaRecusaPorEscolha = item.name;
+      return false;
+    }
+
+    // 21/12/2026 (prato do dia): produto com dias da semana só entra no dia
+    // certo, pela hora de Lisboa. Quem chama pode mostrar
+    // `PratoDoDia.mensagem(productId)` (ver [ultimaRecusaPorDia]).
+    if (PratoDoDia.foraDoDia(item.productId, dia: diaDaEntrega)) {
+      debugPrint(
+        'CartStore.addItem: RECUSADO — "${item.name}" não é prato de hoje.',
+      );
+      ultimaRecusaPorDia = PratoDoDia.mensagem(item.productId);
       return false;
     }
 
@@ -1826,9 +1843,49 @@ class CartStore extends ChangeNotifier {
   /// por isso. O ecrã de pagamento mostra a frase certa.
   String? get erroAgendamento => _erroAgendamento;
 
+  /// Código do [erroAgendamento] quando um prato não é do dia da entrega.
+  static const String kErroPratoForaDoDia = 'prato_fora_do_dia';
+  String? _avisoPratoForaDoDia;
+
+  /// A frase do último bloqueio por prato do dia ("Rancho · Este prato só se
+  /// pede à segunda.").
+  String? get avisoPratoForaDoDia => _avisoPratoForaDoDia;
+
+  /// O dia (1..7, Lisboa) em que o pedido vai ser entregue: o da janela
+  /// agendada para esta loja, se houver, senão hoje.
+  int get diaDaEntrega {
+    final e = AgendarPedidoEstado.instance;
+    if (agendamentoDisponivel && e.escolhaPara(_vendorRestaurantId)) {
+      return e.escolha!.inicio.weekday;
+    }
+    return paredeLisboa(DateTime.now()).weekday;
+  }
+
+  /// Primeira linha do carrinho que não se pede no [diaDaEntrega], já como
+  /// frase para o cliente; `null` se está tudo certo.
+  String? get pratoForaDoDiaDaEntrega {
+    final dia = diaDaEntrega;
+    for (final i in _items) {
+      if (PratoDoDia.foraDoDia(i.productId, dia: dia)) {
+        return '${i.name} · ${PratoDoDia.mensagem(i.productId)}';
+      }
+    }
+    return null;
+  }
+
   /// Marca a hora no servidor antes de criar o pedido. false = não criar (a
   /// hora escolhida não ficou marcada; o pedido nasceria "para agora").
   Future<bool> _prepararAgendamento() async {
+    // Prato do dia (21/12/2026): conta o dia da ENTREGA — o da janela
+    // agendada, se o cliente escolheu uma, senão hoje (Lisboa). Um carrinho
+    // cheio ontem com o prato de ontem não passa.
+    final foraDoDia = pratoForaDoDiaDaEntrega;
+    if (foraDoDia != null) {
+      _erroAgendamento = kErroPratoForaDoDia;
+      _avisoPratoForaDoDia = foraDoDia;
+      debugPrint('CartStore: $foraDoDia — pedido NÃO criado');
+      return false;
+    }
     // Entrega semanal (13/12/2026): a terça/janela (ou rápida) volta a ficar
     // marcada no servidor antes de o pedido nascer; sem ela não há pedido.
     if (entregaSemanal) {

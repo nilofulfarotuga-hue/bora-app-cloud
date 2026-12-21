@@ -1356,6 +1356,9 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen>
     switch (cart.erroAgendamento) {
       case null:
         return null;
+      case CartStore.kErroPratoForaDoDia:
+        // Prato do dia (21/12/2026): frase já feita pelo carrinho, com o nome.
+        return cart.avisoPratoForaDoDia;
       case 'schedule_window_invalid':
         return 'A hora escolhida já não está livre. Volta ao carrinho e escolhe outra.'.tr;
       case 'scheduled_orders_disabled':

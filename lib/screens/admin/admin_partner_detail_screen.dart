@@ -15,11 +15,13 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../config/app_colors.dart';
 import '../../config/app_spacing.dart';
+import '../../models/partner_product.dart' show diasDaLinha, kDiasSemanaCurtos;
 import '../../models/restaurant_model.dart';
 import '../../stores/restaurant_store.dart';
 import '../../widgets/admin/admin_dados_fiscais_card.dart';
 import '../../widgets/admin/admin_user_roles_sheet.dart';
 import '../../widgets/bora/bora_primary_button.dart';
+import '../../widgets/dias_semana_seletor.dart';
 import '../../widgets/pausa_do_dia_editor.dart';
 import '../../widgets/private_bucket_image.dart';
 import '_admin_partner_edit_dialog.dart';
@@ -2439,10 +2441,71 @@ class _PartnerCatalogTabState extends State<_PartnerCatalogTab> {
   String? _error;
   List<Map<String, dynamic>> _products = const [];
 
+  /// Prato do dia (21/12/2026): dias da semana por produto (só os que têm).
+  Map<String, List<int>> _diasPorProduto = const {};
+
   @override
   void initState() {
     super.initState();
     _load();
+  }
+
+  /// Lê os dias da semana da loja (RPC só de admin). Uma falha aqui não
+  /// esconde o catálogo: fica sem dias e diz-se no log.
+  Future<Map<String, List<int>>> _carregarDias() async {
+    try {
+      final res = await Supabase.instance.client.rpc(
+        'admin_products_dias_semana',
+        params: {'p_restaurant_id': widget.partnerId},
+      );
+      return {
+        for (final r in (res as List))
+          '${(r as Map)['id']}': diasDaLinha(r.cast<String, dynamic>()),
+      };
+    } catch (e) {
+      debugPrint('admin catálogo: dias da semana => $e');
+      return const {};
+    }
+  }
+
+  /// Editar os dias em que o produto se pede (PT-BR). Nenhum dia marcado =
+  /// todos os dias.
+  Future<void> _editDiasSemana(String productId, String nome) async {
+    var dias = List<int>.of(_diasPorProduto[productId] ?? const []);
+    final salvar = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setLocal) => AlertDialog(
+          title: Text('Dias da semana — $nome'),
+          content: DiasSemanaSeletor(
+            dias: dias,
+            titulo: 'Dias em que o prato pode ser pedido',
+            ajuda: 'Prato do dia: o app do cliente só mostra o prato nesses '
+                'dias (hora de Lisboa). Nenhum dia marcado = todos os dias.',
+            aoMudar: (v) => setLocal(() => dias = v),
+          ),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: const Text('Cancelar')),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Salvar'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (salvar != true) return;
+    try {
+      await Supabase.instance.client.rpc('admin_set_product_dias_semana',
+          params: {'p_product_id': productId, 'p_dias': dias});
+      await _load();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Erro ao salvar os dias: $e')));
+    }
   }
 
   Future<void> _load() async {
@@ -2461,11 +2524,13 @@ class _PartnerCatalogTabState extends State<_PartnerCatalogTab> {
           'p_offset': 0,
         },
       );
+      final dias = await _carregarDias();
       if (!mounted) return;
       setState(() {
         _products = (res as List)
             .map((e) => (e as Map).cast<String, dynamic>())
             .toList();
+        _diasPorProduto = dias;
         _loading = false;
       });
     } catch (e) {
@@ -2653,6 +2718,7 @@ class _PartnerCatalogTabState extends State<_PartnerCatalogTab> {
                         ((p['price'] as num?) ?? 0).toDouble();
                     final popular =
                         (p['is_popular'] as bool?) ?? false;
+                    final dias = _diasPorProduto[id] ?? const <int>[];
                     return Card(
                       child: ListTile(
                         title: Text(p['name'] as String? ?? '—'),
@@ -2661,6 +2727,33 @@ class _PartnerCatalogTabState extends State<_PartnerCatalogTab> {
                             Expanded(
                               child: Text(
                                   'Categoria: ${p['category'] ?? '—'}'),
+                            ),
+                            // Prato do dia (21/12/2026): dias da semana.
+                            InkWell(
+                              key: Key('admin-dias-$id'),
+                              onTap: () => _editDiasSemana(
+                                  id, (p['name'] as String?) ?? '—'),
+                              borderRadius: BorderRadius.circular(4),
+                              child: Padding(
+                                padding: const EdgeInsets.all(4),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Icon(Icons.calendar_today,
+                                        size: 14, color: Colors.blueGrey),
+                                    const SizedBox(width: 3),
+                                    Text(
+                                      dias.isEmpty
+                                          ? 'Todos os dias'
+                                          : dias
+                                              .map((d) =>
+                                                  kDiasSemanaCurtos[d - 1])
+                                              .join(' · '),
+                                      style: const TextStyle(fontSize: 11),
+                                    ),
+                                  ],
+                                ),
+                              ),
                             ),
                             InkWell(
                               onTap: () => _editCategory(

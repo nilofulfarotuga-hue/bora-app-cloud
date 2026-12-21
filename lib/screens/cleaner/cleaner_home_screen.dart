@@ -309,6 +309,8 @@ class _PanelView extends StatelessWidget {
       child: ListView(
         padding: const EdgeInsets.all(Spacing.lg),
         children: [
+          // [21/12/2026] recibo-ao-cliente: ainda não autorizou a Bora a cobrar por ele → "Autorizar".
+          const AutorizacaoEmFaltaFaixa(margem: EdgeInsets.only(bottom: Spacing.md)),
           // [10/10/2026] O que pode calar a oferta de limpeza (volume do
           // alarme, canal, "Não incomodar"…) + "Corrigir". Só se ela estiver
           // a receber limpezas.

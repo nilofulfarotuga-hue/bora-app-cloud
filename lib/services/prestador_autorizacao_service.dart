@@ -4,18 +4,23 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 /// MODELO INTERMEDIÁRIO (missão recibo-ao-cliente-2026-12-21): em Casa, Limpeza e Lavagem a Bora só
 /// pode cobrar em nome do prestador se ele a AUTORIZAR (AT, processo 30780, pontos 23 a 27). O
 /// servidor guarda quem autorizou, a versão do texto, a data e a hora (`prestador_autorizacoes`).
-/// Sem autorização não recebe trabalhos novos; os já aceites e os pagamentos seguem normalmente.
+/// Com o interruptor do painel ligado, sem autorização não recebe trabalhos novos; os já aceites e os
+/// pagamentos seguem normalmente.
 class PrestadorAutorizacaoEstado {
   const PrestadorAutorizacaoEstado({
     required this.mostrar,
     required this.versao,
     required this.textoCompleto,
+    this.exigir = false,
     this.autorizado = false,
     this.aceiteEm,
   });
 
-  /// true = o interruptor do painel está ligado e esta pessoa ainda não autorizou a versão atual.
+  /// true = prestador aprovado que ainda não autorizou a versão atual (com ou sem o interruptor ligado).
   final bool mostrar;
+
+  /// true = o interruptor do painel está ligado: sem autorizar, não recebe trabalhos novos.
+  final bool exigir;
   final String versao;
   final String textoCompleto;
   final bool autorizado;
@@ -26,6 +31,7 @@ class PrestadorAutorizacaoEstado {
         mostrar: j['mostrar'] == true,
         versao: (j['versao'] ?? '').toString(),
         textoCompleto: (j['texto_completo'] ?? '').toString(),
+        exigir: j['exigir'] == true,
         autorizado: j['autorizado'] == true,
         aceiteEm: j['aceite_em'] == null
             ? null

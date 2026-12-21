@@ -101,7 +101,7 @@ class _PassaReciboAoClienteState extends State<PassaReciboAoCliente> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('${s.clienteNome} · ${s.textoValor}',
+                        Text('${s.clienteNome} · ${s.textoValor.tr}',
                             style: const TextStyle(fontWeight: FontWeight.w700)),
                         Text('${s.textoNif.tr} · ${s.descricao}',
                             style: const TextStyle(fontSize: 12.5)),
@@ -116,8 +116,8 @@ class _PassaReciboAoClienteState extends State<PassaReciboAoCliente> {
                                 fontSize: 12.5,
                                 fontWeight: FontWeight.w700,
                                 color: s.atrasado(DateTime.now())
-                                    ? Colors.red
-                                    : const Color(0xFFF97316)),
+                                    ? Theme.of(context).colorScheme.error
+                                    : const Color(0xFFB45309)),
                           ),
                         if (s.valorPorConfirmar)
                           Text('A equipa vai confirmar o valor deste recibo. Espera pela mensagem.'.tr,

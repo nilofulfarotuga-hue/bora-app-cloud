@@ -1,5 +1,7 @@
 // Missão recibo-ao-cliente-2026-12-21 — autorização do prestador, avisos com prazo, passo a passo,
 // NIF no serviço, recibo ao cliente e painel admin. O servidor é trocado por funções de brincar.
+import 'dart:io';
+
 import 'package:bora_app/screens/admin/admin_prestadores_recibo_section.dart';
 import 'package:bora_app/screens/prestador_autorizacao_screen.dart';
 import 'package:bora_app/services/prestador_autorizacao_service.dart';
@@ -104,6 +106,75 @@ void main() {
       expect(find.text('início do prestador'), findsOneWidget);
     });
 
+    testWidgets('depois de "Agora não": a faixa fica no topo com "Autorizar" e some ao autorizar',
+        (tester) async {
+      var autorizado = false;
+      Future<PrestadorAutorizacaoEstado?> ler() async => autorizado
+          ? const PrestadorAutorizacaoEstado(mostrar: false, versao: 'v1', textoCompleto: '')
+          : const PrestadorAutorizacaoEstado(
+              mostrar: true, exigir: true, versao: 'v1', textoCompleto: 't');
+      await tester.pumpWidget(MaterialApp(
+          home: Scaffold(
+              body: AutorizacaoEmFaltaFaixa(
+                  lerEstado: ler, aceitar: (v) async => autorizado = true))));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('autorizacao_em_falta')), findsOneWidget);
+      expect(find.textContaining('não recebes trabalhos novos'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('autorizacao_faixa_autorizar')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('autorizacao_autorizo')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('autorizacao_em_falta')), findsNothing);
+    });
+
+    testWidgets('"Agora não" vale só para a conta que o carregou', (tester) async {
+      Future<void> abrir(String uid) async {
+        await tester.pumpWidget(MaterialApp(
+          key: UniqueKey(),
+          home: Builder(builder: (ctx) {
+            PrestadorAutorizacaoScreen.verificar(ctx, lerEstado: () async => _estado, uid: uid);
+            return const Scaffold(body: Text('início'));
+          }),
+        ));
+        await tester.pumpAndSettle();
+      }
+
+      await abrir('conta-a');
+      await tester.tap(find.byKey(const Key('autorizacao_agora_nao')));
+      await tester.pumpAndSettle();
+      await abrir('conta-a');
+      expect(find.byKey(const Key('prestador_autorizacao')), findsNothing);
+      await abrir('conta-b');
+      expect(find.byKey(const Key('prestador_autorizacao')), findsOneWidget);
+    });
+
+    testWidgets('interruptor desligado: o "Agora não" não promete o que não acontece', (tester) async {
+      await tester.pumpWidget(const MaterialApp(home: PrestadorAutorizacaoScreen(estado: _estado)));
+      expect(find.text('Agora não'), findsOneWidget);
+      await tester.pumpWidget(const MaterialApp(
+          home: PrestadorAutorizacaoScreen(
+              key: ValueKey('ligado'),
+              estado: PrestadorAutorizacaoEstado(
+                  mostrar: true, exigir: true, versao: 'v1', textoCompleto: 't'))));
+      expect(find.text('Agora não (não recebes trabalhos novos)'), findsOneWidget);
+    });
+
+    testWidgets('modo escuro: o texto do ecrã não fica branco em fundo branco', (tester) async {
+      await tester.pumpWidget(MaterialApp(
+          theme: ThemeData.dark(), home: const PrestadorAutorizacaoScreen(estado: _estado)));
+      final fundo = tester.widget<Scaffold>(find.byKey(const Key('prestador_autorizacao'))).backgroundColor;
+      expect(fundo, isNot(Colors.white));
+    });
+
+    test('o SQL proposto nasce com a exigência DESLIGADA e mostra o ecrã a quem não autorizou', () {
+      final sql = File('.claude/.ai/missoes/recibo-ao-cliente-2026-12-21/PROPOSTA-recibo-ao-cliente.sql')
+          .readAsStringSync();
+      expect(sql, contains('exigir         boolean NOT NULL DEFAULT false'));
+      expect(sql, contains("VALUES (1, false, 'v1-2026-12-21'"));
+      expect(sql, isNot(contains("'mostrar', COALESCE(d.exigir, false) AND a.id IS NULL")));
+    });
+
     test('lê o estado do servidor', () {
       final e = PrestadorAutorizacaoEstado.fromJson({
         'mostrar': false,
@@ -111,8 +182,10 @@ void main() {
         'texto_completo': 't',
         'autorizado': true,
         'aceite_em': '2026-12-21T08:16:43Z',
+        'exigir': true,
       });
       expect(e.mostrar, isFalse);
+      expect(e.exigir, isTrue);
       expect(e.autorizado, isTrue);
       expect(e.aceiteEm, isNotNull);
     });
@@ -133,6 +206,7 @@ void main() {
       expect(find.byKey(const Key('recibo_linha_comissao')), findsOneWidget);
       expect(find.textContaining('deixa em branco (consumidor final)'), findsOneWidget);
       expect(find.textContaining('regime de isenção'), findsOneWidget);
+      expect(find.textContaining('este total já inclui o IVA'), findsOneWidget);
     });
 
     testWidgets('copiar o valor total põe "25,00" na área de transferência', (tester) async {
@@ -247,6 +321,7 @@ void main() {
           'versao': 'v1-2026-12-21',
           'prestadores': [
             {
+              'user_id': 'u-ana',
               'nome': 'Ana',
               'categorias': ['limpeza'],
               'autorizado_em': null,
@@ -257,6 +332,7 @@ void main() {
               'recibos': [],
             },
             {
+              'user_id': 'u-rui',
               'nome': 'Rui',
               'categorias': ['casa', 'lavagem'],
               'autorizado_em': '2026-12-21T08:16:43Z',
@@ -310,6 +386,32 @@ void main() {
       await tester.tap(find.byKey(const Key('abrir_u2/casa-b1.pdf')));
       await tester.pumpAndSettle();
       expect(acoes, ['avisar', 'exigir:false', 'abrir:u2/casa-b1.pdf']);
+    });
+
+    testWidgets('dois prestadores com o mesmo nome não partem a lista', (tester) async {
+      Map<String, dynamic> p(String id) => {'user_id': id, 'nome': 'Prestador', 'categorias': ['casa']};
+      await tester.pumpWidget(MaterialApp(
+          home: Scaffold(
+              body: SingleChildScrollView(
+                  child: AdminPrestadoresReciboSection(
+                      carregar: () async => {
+                            'exigir': false,
+                            'versao': 'v1',
+                            'prestadores': [p('a'), p('b')],
+                          })))));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.textContaining('Prestador · Casa'), findsNWidgets(2));
+    });
+
+    testWidgets('sem rede é diferente de migração por aplicar', (tester) async {
+      await tester.pumpWidget(MaterialApp(
+          home: Scaffold(
+              body: AdminPrestadoresReciboSection(
+                  carregar: () async => throw Exception('SocketException: sem rede')))));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('prestadores_recibo_sem_ligacao')), findsOneWidget);
+      expect(find.byKey(const Key('prestadores_recibo_indisponivel')), findsNothing);
     });
 
     testWidgets('servidor sem a função → aviso', (tester) async {

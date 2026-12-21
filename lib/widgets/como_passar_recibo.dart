@@ -40,6 +40,7 @@ class ComoPassarRecibo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = servico;
+    var n = 0;
     return Padding(
       key: const Key('como_passar_recibo'),
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
@@ -52,11 +53,11 @@ class ComoPassarRecibo extends StatelessWidget {
             const SizedBox(height: 6),
             Text('Prazo: até {0}.'.trArgs([s.textoPrazo!]),
                 key: const Key('recibo_prazo'),
-                style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFFF97316))),
+                style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFFB45309))),
           ],
           const SizedBox(height: 12),
           _Passo(
-            n: 1,
+            n: ++n,
             texto: 'Abre o Portal das Finanças: Faturas e Recibos → Emitir → Fatura-Recibo.'.tr,
             acao: OutlinedButton.icon(
               key: const Key('abrir_portal'),
@@ -67,19 +68,23 @@ class ComoPassarRecibo extends StatelessWidget {
             ),
           ),
           if (s.textoDataServico != null)
-            _Passo(n: 2, texto: 'Data do serviço'.tr, valor: s.textoDataServico!),
+            _Passo(n: ++n, texto: 'Data do serviço'.tr, valor: s.textoDataServico!),
           s.clienteNif == null
-              ? _Passo(n: 3, texto: 'NIF do cliente: deixa em branco (consumidor final).'.tr)
-              : _Passo(n: 3, texto: 'NIF do cliente'.tr, valor: s.clienteNif!),
-          _Passo(n: 4, texto: 'Descrição'.tr, valor: s.descricao),
-          _Passo(n: 5, texto: 'Valor total (€)'.tr, valor: s.valorSemMoeda),
+              ? _Passo(n: ++n, texto: 'NIF do cliente: deixa em branco (consumidor final).'.tr)
+              : _Passo(n: ++n, texto: 'NIF do cliente'.tr, valor: s.clienteNif!),
+          _Passo(n: ++n, texto: 'Descrição'.tr, valor: s.descricao),
           _Passo(
-            n: 6,
+              key: const Key('passo_valor'),
+              n: ++n,
+              texto: 'Total do recibo, o que o cliente pagou (€)'.tr,
+              valor: s.valorSemMoeda),
+          _Passo(
+            n: ++n,
             texto:
-                'IVA: se estás isento, escolhe "IVA – regime de isenção" (art. 53.º). Se não sabes o teu regime, confirma no Portal antes de emitir.'
+                'IVA: se estás isento, escolhe "IVA – regime de isenção" (art. 53.º) e o valor base é este total. Se cobras IVA, este total já inclui o IVA: põe no Portal o valor sem IVA, de forma que o total do recibo dê este valor. Se não sabes o teu regime, confirma no Portal antes de emitir.'
                     .tr,
           ),
-          _Passo(n: 7, texto: 'Emite, guarda o PDF e carrega em "Anexar recibo".'.tr),
+          _Passo(n: ++n, texto: 'Emite, guarda o PDF e carrega em "Anexar recibo".'.tr),
           const SizedBox(height: 8),
           Container(
             padding: const EdgeInsets.all(12),
@@ -90,7 +95,7 @@ class ComoPassarRecibo extends StatelessWidget {
             child: Text(
               'Declaras o valor total. A comissão da Bora vem na fatura que te passamos.'.tr,
               key: const Key('recibo_linha_comissao'),
-              style: const TextStyle(fontWeight: FontWeight.w600),
+              style: const TextStyle(fontWeight: FontWeight.w600, color: Color(0xFF166534)),
             ),
           ),
         ],
@@ -100,7 +105,7 @@ class ComoPassarRecibo extends StatelessWidget {
 }
 
 class _Passo extends StatelessWidget {
-  const _Passo({required this.n, required this.texto, this.valor, this.acao});
+  const _Passo({super.key, required this.n, required this.texto, this.valor, this.acao});
 
   final int n;
   final String texto;

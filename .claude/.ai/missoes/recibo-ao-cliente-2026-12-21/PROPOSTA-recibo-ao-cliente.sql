@@ -6,6 +6,10 @@
 -- CREATE OR REPLACE de funções que já existem. Não mexe em preços, comissões, ganhos nem Stripe; os avisos nunca
 -- travam o fecho de um serviço (gatilhos com EXCEPTION que só regista).
 -- Autorização do Danilo (21/12 08:59): avisos, pedido de NIF, autorização do prestador, envio do recibo ao cliente.
+-- ORDEM (revisão do Juiz, 21/12): a exigência da autorização NASCE DESLIGADA. Depois de aplicar: 1) a app mostra
+-- o ecrã e a faixa "Autorizar" a todos os prestadores aprovados; 2) painel → "Avisar por notificação";
+-- 3) só quando a maioria tiver autorizado, ligar "Exigir a autorização" no painel (fecho mensal). Ligar logo
+-- parava todas as ofertas de Limpeza, Lavagem e Casa, porque ainda ninguém autorizou.
 
 -- =====================================================================================================
 -- 0. Base: serviços concluídos das 3 categorias, com o valor a confirmar marcado
@@ -80,14 +84,14 @@ REVOKE ALL ON FUNCTION public._recibo_cliente_push(uuid, text, text, text, text)
 -- =====================================================================================================
 CREATE TABLE IF NOT EXISTS public.prestador_autorizacao_definicoes (
   id             smallint PRIMARY KEY DEFAULT 1 CHECK (id = 1),
-  exigir         boolean NOT NULL DEFAULT true,
+  exigir         boolean NOT NULL DEFAULT false,   -- nasce DESLIGADO (revisão do Juiz 21/12)
   versao         text NOT NULL,
   texto_completo text NOT NULL,
   atualizado_em  timestamptz NOT NULL DEFAULT now(),
   atualizado_por uuid
 );
 ALTER TABLE public.prestador_autorizacao_definicoes ENABLE ROW LEVEL SECURITY;   -- só por funções
-INSERT INTO public.prestador_autorizacao_definicoes (id, exigir, versao, texto_completo) VALUES (1, true, 'v1-2026-12-21',
+INSERT INTO public.prestador_autorizacao_definicoes (id, exigir, versao, texto_completo) VALUES (1, false, 'v1-2026-12-21',
 'Autorização de intermediação — Bora (versão v1, 21/12/2026)
 
 1. O serviço é teu. Tu prestas o serviço ao cliente, em teu nome, e passas-lhe a fatura-recibo pelo valor total do serviço, até ao 5.º dia útil seguinte (art. 36.º do Código do IVA). Se o cliente pedir fatura com NIF, o NIF dele vai no recibo; se não pedir, é consumidor final.
@@ -143,7 +147,10 @@ BEGIN
     'exigir', COALESCE(d.exigir, false), 'versao', d.versao, 'texto_completo', d.texto_completo,
     'autorizado', a.id IS NOT NULL, 'aceite_em', a.aceite_em,
     'categorias', to_jsonb(public._prestador_categorias(v_uid)),
-    'mostrar', COALESCE(d.exigir, false) AND a.id IS NULL);
+    -- O ecrã aparece a todo o prestador aprovado que ainda não autorizou, com o interruptor ligado ou
+    -- desligado: assim todos autorizam ANTES de o painel passar a exigir (senão ninguém recebia trabalhos).
+    'mostrar', d.versao IS NOT NULL AND a.id IS NULL
+               AND cardinality(COALESCE(public._prestador_categorias(v_uid), '{}'::text[])) > 0);
 END $$;
 REVOKE ALL ON FUNCTION public.prestador_autorizacao_estado() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.prestador_autorizacao_estado() TO authenticated;
@@ -175,9 +182,11 @@ BEGIN
              SELECT user_id FROM cleaners WHERE approval_status = 'approved'
              UNION SELECT user_id FROM washers WHERE approval_status = 'approved'
              UNION SELECT user_id FROM casa_profissionais WHERE approval_status = 'approved') u
-           WHERE u.user_id IS NOT NULL AND NOT public._prestador_autorizado(u.user_id) LOOP
+           WHERE u.user_id IS NOT NULL
+             AND NOT EXISTS (SELECT 1 FROM prestador_autorizacoes a JOIN prestador_autorizacao_definicoes d
+                              ON d.id = 1 AND a.versao = d.versao WHERE a.user_id = u.user_id) LOOP
     PERFORM public._recibo_cliente_push(r.user_id, 'prestador_autorizacao', 'Autoriza a Bora a cobrar por ti',
-      'Abre a app e carrega em Autorizo para continuares a receber trabalhos. Os que já aceitaste seguem normalmente.',
+      'Abre a app e carrega em Autorizo. Os trabalhos que já aceitaste seguem normalmente.',
       'autorizacao');
     n := n + 1;
   END LOOP;
@@ -527,7 +536,9 @@ GRANT EXECUTE ON FUNCTION public.admin_prestadores_recibo_estado() TO authentica
 --   Recibo: antes {tem:false}; depois de anexar o cliente vê o pdf_path e pode ler o ficheiro; intruso → sem_permissao
 --   e não lê o ficheiro; mudar o NIF depois do recibo → recibo_ja_passado; email iria (gmail, verdadeiro).
 --   Prazos: concluído sáb 19/12 → 28/12; dom 20/12 → 28/12; qua 23/12 → 31/12 (25/12 e 1/1 feriados).
---   Painel: 10 prestadores aprovados, exigir=true; avisar → 9 notificações (os que não autorizaram).
+--   Painel: 10 prestadores aprovados; avisar → 9 notificações (os que não autorizaram).
+--   Ensaio 6 (depois da revisão do Juiz): exigir nasce false; mostrar=true para aprovado sem autorizar com
+--   exigir=false; _prestador_autorizado=true com exigir=false; avisar conta os não autorizados com exigir=false.
 --   cron 'recibo-cliente-lembretes' '0 9,10 * * *'; lembretes de hoje: 0 (nenhum serviço desde 20/12 no 3.º dia).
 --   Nota: no ensaio o admin_prestadores_recibo_estado deixou o "intruso" ver porque o MCP liga como postgres
 --   (session_user='postgres'); pela app (authenticator) só is_admin() passa.

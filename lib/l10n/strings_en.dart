@@ -1036,6 +1036,10 @@ const Map<String, String> kStringsEn = <String, String>{
       'Nobody has added dishes to this group yet.',
   'Ainda não':
       'Not yet',
+  'Ainda não autorizaste a Bora a cobrar por ti.':
+      'You haven\'t authorised Bora to collect payment for you yet.',
+  'Ainda não autorizaste a Bora a cobrar por ti. Enquanto não autorizares, não recebes trabalhos novos.':
+      'You haven\'t authorised Bora to collect payment for you yet. Until you do, you won\'t get new jobs.',
   'Ainda não chegou nenhum orçamento. Avisamos-te assim que chegar — até {0} profissionais podem responder.':
       'No quotes yet. We will let you know as soon as one arrives — up to {0} professionals can reply.',
   'Ainda não começámos a procurar motorista — estamos à espera da confirmação do pagamento. Se já confirmaste, aparece dentro de momentos.':
@@ -5176,8 +5180,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'UNAVAILABLE',
   'IVA incluído no preço.':
       'VAT included in the price.',
-  'IVA: se estás isento, escolhe "IVA – regime de isenção" (art. 53.º). Se não sabes o teu regime, confirma no Portal antes de emitir.':
-      'VAT: if you are exempt, choose "IVA – regime de isenção" (art. 53.º). If you don\'t know your regime, check it on the Portal before issuing.',
+  'IVA: se estás isento, escolhe "IVA – regime de isenção" (art. 53.º) e o valor base é este total. Se cobras IVA, este total já inclui o IVA: põe no Portal o valor sem IVA, de forma que o total do recibo dê este valor. Se não sabes o teu regime, confirma no Portal antes de emitir.':
+      'VAT: if you are exempt, choose "IVA – regime de isenção" (art. 53.º) and the base amount is this total. If you charge VAT, this total already includes VAT: enter the amount without VAT on the Portal, so that the receipt total matches this amount. If you don\'t know your regime, check it on the Portal before issuing.',
   'Ida + volta com desconto. Poupas €{0} face a duas corridas separadas.':
       'Round trip with a discount. You save €{0} compared to two separate rides.',
   'Ida + volta por €{0}':
@@ -10764,6 +10768,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Total before',
   'Total do pedido':
       'Order total',
+  'Total do recibo, o que o cliente pagou (€)':
+      'Receipt total, what the customer paid (€)',
   'Total em cada supermercado':
       'Total at each supermarket',
   'Total estimado':
@@ -11010,10 +11016,10 @@ const Map<String, String> kStringsEn = <String, String>{
       'Estimate — the final amount is calculated by Bora when you confirm.',
   'Valor inválido':
       'Invalid amount',
+  'Valor por confirmar':
+      'Amount to be confirmed',
   'Valor reservado no teu cartão. Só é cobrado quando o pedido avançar; se cancelares antes, não pagas nada.':
       'Amount held on your card. It is only charged when the order moves forward; if you cancel before that, you pay nothing.',
-  'Valor total (€)':
-      'Total amount (€)',
   'Vamos buscar o carro e entregamos lavado.':
       'We pick up the car and bring it back washed.',
   'Vamos pedir juntos de {0} no Bora? Junta o que queres aqui: {1}':

@@ -252,6 +252,8 @@ class _WasherHomeScreenState extends State<WasherHomeScreen> {
         child: ListView(
           padding: const EdgeInsets.all(Spacing.lg),
           children: [
+            // [21/12/2026] recibo-ao-cliente: ainda não autorizou a Bora a cobrar por ele → "Autorizar".
+            const AutorizacaoEmFaltaFaixa(margem: EdgeInsets.only(bottom: Spacing.md)),
             // [10/10/2026] O que pode calar a oferta de lavagem (volume do
             // alarme, canal, "Não incomodar"…) + "Corrigir". Só com a conta
             // aprovada (antes disso não há ofertas).

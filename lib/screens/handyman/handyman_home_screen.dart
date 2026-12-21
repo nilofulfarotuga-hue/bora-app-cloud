@@ -544,6 +544,8 @@ class _Painel extends StatelessWidget {
         padding: EdgeInsets.fromLTRB(Spacing.lg, Spacing.lg, Spacing.lg,
             BoraBottomActionBar.folgaInferior(context)),
         children: [
+          // [21/12/2026] recibo-ao-cliente: ainda não autorizou a Bora a cobrar por ele → "Autorizar".
+          const AutorizacaoEmFaltaFaixa(margem: EdgeInsets.only(bottom: Spacing.md)),
           // [10/11/2026] Faltam dados para as Finanças (DAC7) — aviso, não bloqueia.
           const AvisoDadosFiscaisEmFalta(
               papel: 'casa', semComprovativo: true,

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../config/app_colors.dart';
 import '../l10n/tr.dart';
@@ -7,7 +8,10 @@ import '../services/prestador_autorizacao_service.dart';
 /// "Autoriza a Bora a cobrar por ti" — ecrã inteiro que aparece ao abrir o lado de prestador (Casa,
 /// Limpeza, Lavagem) enquanto a pessoa não autorizou a versão atual do texto (missão
 /// recibo-ao-cliente-2026-12-21, bloco 1). Um toque em "Autorizo" grava pessoa, versão, data e hora
-/// no servidor. "Agora não" deixa ver os trabalhos já aceites; trabalhos novos só depois de autorizar.
+/// no servidor. "Agora não" deixa ver os trabalhos já aceites; com o interruptor do painel ligado,
+/// trabalhos novos só depois de autorizar. Enquanto não autorizar, a [AutorizacaoEmFaltaFaixa] fica no
+/// topo dos 3 ecrãs de prestador com o botão "Autorizar" (o ecrã inteiro só aparece 1 vez por conta).
+
 class PrestadorAutorizacaoScreen extends StatefulWidget {
   const PrestadorAutorizacaoScreen({super.key, required this.estado, this.aceitar});
 
@@ -16,26 +20,47 @@ class PrestadorAutorizacaoScreen extends StatefulWidget {
   /// Para os testes.
   final Future<void> Function(String versao)? aceitar;
 
-  /// Não volta a aparecer na mesma sessão depois de "Agora não".
-  static bool _adiadoNestaSessao = false;
+  /// Conta que carregou em "Agora não": o ecrã inteiro não volta a abrir sozinho para ela nesta
+  /// execução da app (fica a faixa). Outra conta no mesmo aparelho vê-o na mesma.
+  static String? _adiadoPara;
   static bool _aVerificar = false;
+
+  /// Muda quando alguém autoriza, para a faixa desaparecer logo.
+  static final ValueNotifier<int> mudou = ValueNotifier<int>(0);
+
+  static String _uidAtual() {
+    try {
+      return Supabase.instance.client.auth.currentUser?.id ?? '';
+    } catch (_) {
+      return '';
+    }
+  }
+
+  /// Abre o ecrã; devolve true se a pessoa autorizou.
+  static Future<bool> abrir(BuildContext context, PrestadorAutorizacaoEstado e,
+      {Future<void> Function(String versao)? aceitar}) async {
+    final r = await Navigator.of(context).push<bool>(MaterialPageRoute(
+      fullscreenDialog: true,
+      builder: (_) => PrestadorAutorizacaoScreen(estado: e, aceitar: aceitar),
+    ));
+    if (r == true) mudou.value++;
+    return r == true;
+  }
 
   /// Chamado no arranque dos 3 ecrãs de prestador. Nunca lança: sem servidor/rede não mostra nada.
   static void verificar(
     BuildContext context, {
     Future<PrestadorAutorizacaoEstado?> Function()? lerEstado,
+    String? uid,
   }) {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
-      if (_adiadoNestaSessao || _aVerificar) return;
+      final u = uid ?? _uidAtual();
+      if (_adiadoPara == u || _aVerificar) return;
       _aVerificar = true;
       try {
         final e = await (lerEstado ?? PrestadorAutorizacaoService.estado)();
         if (e == null || !e.mostrar || !context.mounted) return;
-        final r = await Navigator.of(context).push<bool>(MaterialPageRoute(
-          fullscreenDialog: true,
-          builder: (_) => PrestadorAutorizacaoScreen(estado: e),
-        ));
-        if (r != true) _adiadoNestaSessao = true;
+        if (!await abrir(context, e)) _adiadoPara = u;
       } catch (e) {
         debugPrint('PrestadorAutorizacaoScreen.verificar => $e');
       } finally {
@@ -46,7 +71,7 @@ class PrestadorAutorizacaoScreen extends StatefulWidget {
 
   @visibleForTesting
   static void repor() {
-    _adiadoNestaSessao = false;
+    _adiadoPara = null;
     _aVerificar = false;
   }
 
@@ -108,7 +133,6 @@ class _PrestadorAutorizacaoScreenState extends State<PrestadorAutorizacaoScreen>
       canPop: !_aGravar,
       child: Scaffold(
         key: const Key('prestador_autorizacao'),
-        backgroundColor: Colors.white,
         body: SafeArea(
           child: Column(
             children: [
@@ -166,7 +190,9 @@ class _PrestadorAutorizacaoScreenState extends State<PrestadorAutorizacaoScreen>
                         padding: const EdgeInsets.only(bottom: 8),
                         child: Text(_erro!,
                             key: const Key('autorizacao_erro'),
-                            style: const TextStyle(color: Colors.red, fontWeight: FontWeight.w600)),
+                            style: TextStyle(
+                                color: Theme.of(context).colorScheme.error,
+                                fontWeight: FontWeight.w600)),
                       ),
                     SizedBox(
                       height: 56,
@@ -189,14 +215,99 @@ class _PrestadorAutorizacaoScreenState extends State<PrestadorAutorizacaoScreen>
                     TextButton(
                       key: const Key('autorizacao_agora_nao'),
                       onPressed: _aGravar ? null : () => Navigator.of(context).pop(false),
-                      child: Text('Agora não (não recebes trabalhos novos)'.tr,
-                          style: const TextStyle(color: Colors.black54)),
+                      child: Text(
+                          widget.estado.exigir
+                              ? 'Agora não (não recebes trabalhos novos)'.tr
+                              : 'Agora não'.tr,
+                          style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
                     ),
                   ],
                 ),
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Faixa no topo dos ecrãs de prestador enquanto a pessoa não autorizou: nunca fica sem caminho para
+/// autorizar depois de "Agora não". Volta a ler o estado quando a app regressa ao ecrã.
+/// Sem servidor/rede/sessão → não mostra nada.
+class AutorizacaoEmFaltaFaixa extends StatefulWidget {
+  const AutorizacaoEmFaltaFaixa({super.key, this.margem = EdgeInsets.zero, this.lerEstado, this.aceitar});
+
+  final EdgeInsets margem;
+
+  /// Para os testes.
+  final Future<PrestadorAutorizacaoEstado?> Function()? lerEstado;
+  final Future<void> Function(String versao)? aceitar;
+
+  @override
+  State<AutorizacaoEmFaltaFaixa> createState() => _AutorizacaoEmFaltaFaixaState();
+}
+
+class _AutorizacaoEmFaltaFaixaState extends State<AutorizacaoEmFaltaFaixa>
+    with WidgetsBindingObserver {
+  PrestadorAutorizacaoEstado? _estado;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    PrestadorAutorizacaoScreen.mudou.addListener(_ler);
+    _ler();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    PrestadorAutorizacaoScreen.mudou.removeListener(_ler);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _ler();
+  }
+
+  Future<void> _ler() async {
+    final e = await (widget.lerEstado ?? PrestadorAutorizacaoService.estado)();
+    if (mounted) setState(() => _estado = e);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final e = _estado;
+    if (e == null || !e.mostrar) return const SizedBox.shrink();
+    final cs = Theme.of(context).colorScheme;
+    return Padding(
+      padding: widget.margem,
+      child: Card(
+        key: const Key('autorizacao_em_falta'),
+        margin: EdgeInsets.zero,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
+          child: Row(children: [
+            const Icon(Icons.handshake_outlined, color: Color(0xFFB45309)),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                e.exigir
+                    ? 'Ainda não autorizaste a Bora a cobrar por ti. Enquanto não autorizares, não recebes trabalhos novos.'.tr
+                    : 'Ainda não autorizaste a Bora a cobrar por ti.'.tr,
+                style: TextStyle(fontSize: 13.5, height: 1.3, color: cs.onSurface),
+              ),
+            ),
+            const SizedBox(width: 8),
+            FilledButton(
+              key: const Key('autorizacao_faixa_autorizar'),
+              style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
+              onPressed: () => PrestadorAutorizacaoScreen.abrir(context, e, aceitar: widget.aceitar),
+              child: Text('Autorizar'.tr),
+            ),
+          ]),
         ),
       ),
     );

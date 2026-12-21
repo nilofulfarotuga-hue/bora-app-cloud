@@ -11,6 +11,7 @@ import '../../services/recibo_cliente_service.dart';
 /// Lido de `admin_prestadores_recibo_estado()`; nada é calculado aqui. Servidor sem a função → aviso.
 class PrestadorReciboEstado {
   const PrestadorReciboEstado({
+    this.userId = '',
     required this.nome,
     required this.categorias,
     this.autorizadoEm,
@@ -22,6 +23,7 @@ class PrestadorReciboEstado {
     this.recibos = const [],
   });
 
+  final String userId;
   final String nome;
   final List<String> categorias;
   final DateTime? autorizadoEm;
@@ -47,6 +49,7 @@ class PrestadorReciboEstado {
     final linhas = (res['prestadores'] is List ? res['prestadores'] as List : const [])
         .whereType<Map>()
         .map((m) => PrestadorReciboEstado(
+              userId: (m['user_id'] ?? '').toString(),
               nome: (m['nome'] ?? 'Prestador').toString(),
               categorias: (m['categorias'] is List ? m['categorias'] as List : const [])
                   .map((e) => e.toString())
@@ -96,6 +99,7 @@ class AdminPrestadoresReciboSection extends StatefulWidget {
 class _AdminPrestadoresReciboSectionState extends State<AdminPrestadoresReciboSection> {
   ({bool exigir, String versao, List<PrestadorReciboEstado> linhas})? _dados;
   bool _indisponivel = false;
+  bool _semLigacao = false;
   bool _ocupado = false;
   String? _mensagem;
 
@@ -108,14 +112,24 @@ class _AdminPrestadoresReciboSectionState extends State<AdminPrestadoresReciboSe
   Future<void> _carregar() async {
     try {
       final res = await (widget.carregar?.call() ??
-          Supabase.instance.client.rpc('admin_prestadores_recibo_estado'));
+              Supabase.instance.client.rpc('admin_prestadores_recibo_estado'))
+          .timeout(const Duration(seconds: 15));
       if (!mounted) return;
       setState(() {
         _dados = PrestadorReciboEstado.ler(res);
         _indisponivel = false;
+        _semLigacao = false;
       });
-    } catch (_) {
-      if (mounted) setState(() => _indisponivel = true);
+    } catch (e) {
+      // Só "função não existe" quer dizer migração por aplicar; o resto é rede/servidor.
+      final t = e.toString();
+      final semFuncao = t.contains('PGRST202') || t.contains('Could not find the function');
+      if (mounted) {
+        setState(() {
+          _indisponivel = semFuncao;
+          _semLigacao = !semFuncao;
+        });
+      }
     }
   }
 
@@ -125,7 +139,7 @@ class _AdminPrestadoresReciboSectionState extends State<AdminPrestadoresReciboSe
       _mensagem = null;
     });
     try {
-      final r = await f();
+      final r = await f().timeout(const Duration(seconds: 15));
       final avisados = r is Map ? r['avisados'] : null;
       _mensagem = avisados == null ? ok : '$ok ($avisados prestadores)';
       await _carregar();
@@ -158,6 +172,16 @@ class _AdminPrestadoresReciboSectionState extends State<AdminPrestadoresReciboSe
           'Autorização dos prestadores ainda não disponível no servidor (migração recibo_ao_cliente por aplicar).',
           key: Key('prestadores_recibo_indisponivel'),
           style: TextStyle(color: Color(0xFFB45309), fontSize: 12.5));
+    }
+    if (_semLigacao && _dados == null) {
+      return Row(children: [
+        const Expanded(
+          child: Text('Não deu para carregar a autorização dos prestadores (rede ou servidor).',
+              key: Key('prestadores_recibo_sem_ligacao'),
+              style: TextStyle(color: Color(0xFFB45309), fontSize: 12.5)),
+        ),
+        TextButton(onPressed: _carregar, child: const Text('Tentar de novo')),
+      ]);
     }
     final d = _dados;
     if (d == null) return const SizedBox.shrink();
@@ -204,9 +228,9 @@ class _AdminPrestadoresReciboSectionState extends State<AdminPrestadoresReciboSe
         if (_mensagem != null)
           Text(_mensagem!, key: const Key('prestadores_recibo_mensagem'),
               style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
-        for (final l in d.linhas)
+        for (final (i, l) in d.linhas.indexed)
           ExpansionTile(
-            key: Key('prestador_${l.nome}'),
+            key: ValueKey('prestador_${l.userId.isEmpty ? i : l.userId}'),
             tilePadding: EdgeInsets.zero,
             title: Text('${l.nome} · ${l.categorias.map(PrestadorReciboEstado.categoriaPt).join(', ')}'),
             subtitle: Text(

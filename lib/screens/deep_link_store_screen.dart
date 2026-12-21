@@ -18,6 +18,7 @@ import '../utils/business_opener.dart';
 import '../stores/services_store.dart';
 import 'client/pedido_grupo/pedido_grupo_entrar_screen.dart';
 import 'cart_screen.dart';
+import 'client/reservation/reservation_availability_screen.dart';
 import 'client/services/provider_detail_screen.dart';
 import 'client_login_screen.dart';
 
@@ -185,6 +186,20 @@ class _DeepLinkStoreScreenState extends State<DeepLinkStoreScreen> {
         _linkAplicado = true;
         final r = await _encherCarrinho(loja, _link);
         WidgetsBinding.instance.addPostFrameCallback((_) => _abrirCarrinho(r));
+      } else if (!_linkAplicado &&
+          linkAbreReserva(
+            pedido: _link.reservar,
+            parceira: loja.isPartner,
+            reservasLigadas: loja.reservationsEnabled,
+            emBreve: loja.comingSoon,
+            demonstracao: VitrineDemo.chave != null,
+          )) {
+        // 21/12/2026 (sites dos parceiros): o botão "Reservar mesa" do site
+        // abre a reserva por cima da loja; "voltar" fica na loja.
+        _linkAplicado = true;
+        final daReserva = loja;
+        WidgetsBinding.instance
+            .addPostFrameCallback((_) => _abrirReserva(daReserva));
       }
       return ecra;
     }
@@ -274,6 +289,17 @@ class _DeepLinkStoreScreenState extends State<DeepLinkStoreScreen> {
       if (semanal.eSemanal(loja.id)) await semanal.escolher(loja.id, entrega);
     }
     return r;
+  }
+
+  void _abrirReserva(RestaurantModel loja) {
+    if (!mounted) return;
+    Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => ReservationAvailabilityScreen(
+        restaurantId: loja.id,
+        restaurantName: loja.name,
+        restaurantPhotoUrl: loja.photoUrl,
+      ),
+    ));
   }
 
   /// Abre o carrinho por cima da loja e mostra os avisos do link. Com

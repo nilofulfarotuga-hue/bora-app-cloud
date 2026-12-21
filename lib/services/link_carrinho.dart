@@ -10,6 +10,8 @@
 //   guarda-redes, seja qual for o `add` das duas.
 // - `tam` é obrigatório nos produtos com tamanho; `nome`, `num` e `qtd` são
 //   opcionais (`qtd` de 1 a 10, por defeito 1).
+// - `reservar=1`: abre logo a reserva de mesa da loja (21/12/2026, sites dos
+//   parceiros). Loja sem reservas ligadas: fica no ecrã da loja.
 // - `demo=<chave>`: demonstração de uma loja escondida (ver VitrineDemo).
 // - O PREÇO É SEMPRE O DO SERVIDOR (produto + opções carregados da loja);
 //   nada do link mexe no preço. Valores inválidos são ignorados com aviso.
@@ -37,7 +39,11 @@ class LinhaDoLink {
 }
 
 class LinkCarrinho {
-  LinkCarrinho(this.linhas, {this.chaveDemo, this.cortadas = 0, this.codigoCheckout});
+  LinkCarrinho(this.linhas,
+      {this.chaveDemo, this.cortadas = 0, this.codigoCheckout, this.reservar = false});
+
+  /// 21/12/2026: `reservar=1` — o botão "Reservar mesa" do site do parceiro.
+  final bool reservar;
 
   /// 14/12/2026: `checkout=<código>` — o pedido feito no site (carrinho +
   /// contacto) guardado no servidor (ver services/checkout_site.dart).
@@ -94,6 +100,7 @@ class LinkCarrinho {
     final linhas = <LinhaDoLink>[];
     String? demo;
     String? checkout;
+    var reservar = false;
     var cortadas = 0;
     var q = query ?? '';
     final i = q.indexOf('?');
@@ -143,6 +150,8 @@ class LinkCarrinho {
           if (valor.isNotEmpty) demo = valor;
         case 'checkout':
           if (valor.isNotEmpty) checkout = valor;
+        case 'reservar':
+          reservar = valor == '1';
         default:
           if (!_campos.contains(chave)) break;
           LinhaDoLink? alvo = atual;
@@ -166,7 +175,8 @@ class LinkCarrinho {
           }
       }
     }
-    return LinkCarrinho(linhas, chaveDemo: demo, cortadas: cortadas, codigoCheckout: checkout);
+    return LinkCarrinho(linhas,
+        chaveDemo: demo, cortadas: cortadas, codigoCheckout: checkout, reservar: reservar);
   }
 }
 
@@ -285,3 +295,14 @@ ResultadoLink montarItensDoLink(
   }
   return ResultadoLink(itens, avisos);
 }
+
+/// O link `reservar=1` abre mesmo a reserva? Só com as reservas ligadas; numa
+/// loja "Abre em breve" só com a chave da demonstração (é para o dono ver).
+bool linkAbreReserva({
+  required bool pedido,
+  required bool parceira,
+  required bool reservasLigadas,
+  required bool emBreve,
+  required bool demonstracao,
+}) =>
+    pedido && parceira && reservasLigadas && (!emBreve || demonstracao);

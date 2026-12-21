@@ -2,7 +2,8 @@
 //
 // Mantém o catálogo de um restaurante não-parceiro (hoje: McDonald's da Guarda) igual ao do Glovo,
 // só com produtos que existem no balcão. Corre só no servidor: o pg_cron chama esta função
-// (segunda 06:30 de Lisboa) e o "Atualizar agora" do painel também. A configuração de cada loja
+// (segunda 15:30 de Lisboa, com a loja aberta; a 21/12 passou das 06:30 porque o menu vinha vazio com a
+// loja fechada) e o "Atualizar agora" do painel também. A configuração de cada loja
 // está em robo_glovo_rest_config (loja do Glovo, site oficial, divisor do preço): para pôr o
 // Burger King ou o KFC basta uma linha nova.
 //
@@ -15,7 +16,10 @@
 //   aplicar → preço (só sobe, divisor), esgotado/saiu, produtos novos (só com prova no balcão)
 //
 // Regras (detalhe e testes em regras.ts / regras_test.ts):
-// - preço Bora = round(preço Glovo / divisor; 2); no McDonald's só sobe; salto > 50% não se aplica;
+// - preço: decide-o o servidor, numa função só para todas as fontes (robo_precos_aplicar, regra única de
+//   21/12): base = o maior valor cujo ×1,15 não passa a Glovo; nunca baixa; > 50% fica por confirmar;
+// - menu do Glovo vazio = tenta outra vez 20 minutos depois (até 3 vezes) antes de dar erro;
+// - ENSAIO (robo_glovo_rest_config.ensaio): a 1.ª corrida só conta, não grava nada;
 // - não pisa o que foi mudado à mão no painel (preço, à venda);
 // - saiu do Glovo ou esgotado: is_available=false com removal_reason; só volta o que o robô escondeu;
 // - produto novo só entra se o nome existir no site oficial; senão vai para "por confirmar";
@@ -32,6 +36,8 @@ const ORCAMENTO_MS = 100_000
 const COBERTURA_MIN = 0.8
 const MAX_NOVOS = 15 // mais do que isto de uma vez = algo mudou no Glovo; vão para "por confirmar"
 const MAX_429 = 6
+const MENU_TENTATIVAS = 3 // menu vazio: 3 tentativas …
+const MENU_ESPERA_MIN = 20 // … de 20 em 20 minutos (o relógio mata a corrida aos 90)
 const BUCKET = 'product-images'
 const INTERVALO_MS = 1_500
 const UA_GLOVO =
@@ -42,6 +48,7 @@ type Cfg = {
   loja: string
   nome: string
   ligado: boolean
+  ensaio?: boolean // 21/12: a 1.ª corrida de cada loja só conta, não grava
   glovo_store_id: string
   glovo_address_id: string
   glovo_slug: string
@@ -71,6 +78,7 @@ type Prog = {
   falhas?: { s: string; st: number }[]
   pedidos?: number
   r429?: number
+  tentativasMenu?: number
   site?: { paginas: string[]; i: number; lidas: number; recusadas: number; titulos: [string, string][]; nota?: string }
 }
 
@@ -288,7 +296,15 @@ async function faseGlovo(sb: SupabaseClient, c: Cfg, prog: Prog, t0: number, cor
       const sc = String(s?.name ?? '').trim()
       if (p && !c.seccoes_excluir.includes(sc)) fila.push({ p, sc })
     }
-    if (!fila.length) throw new Error('menu do Glovo sem secções')
+    if (!fila.length) {
+      // 21/12: com a loja fechada o Glovo devolve o menu vazio. Tenta outra vez mais tarde antes do erro.
+      prog.tentativasMenu = (prog.tentativasMenu ?? 0) + 1
+      if (prog.tentativasMenu >= MENU_TENTATIVAS) {
+        throw new Error(`menu do Glovo sem secções (${prog.tentativasMenu} tentativas, de ${MENU_ESPERA_MIN} em ${MENU_ESPERA_MIN} minutos)`)
+      }
+      await gravar(sb, corridaId, { progresso: prog, lock_ate: new Date(Date.now() + MENU_ESPERA_MIN * 60_000).toISOString() })
+      return 'pausa'
+    }
     Object.assign(prog, { fila, i: 0, lidos: [], falhas: [], r429: 0 })
   }
   while (prog.i! < prog.fila!.length) {
@@ -417,6 +433,9 @@ async function faseAplicar(sb: SupabaseClient, c: Cfg, corrida: any, prog: Prog)
   }
 
   const semFalhas = falhas.length === 0
+  // 1.ª corrida de cada loja = ENSAIO: conta tudo, não grava nada (nem preços, nem esgotados, nem novos)
+  const ensaio = !!c.ensaio
+  const paraServidor: { id: string; plataforma: number; nome: string }[] = []
   const updates: { id: string; upd: Record<string, unknown> }[] = []
   const estados: R.Estado[] = []
   const conta = { preco: 0, esgotou: 0, voltou: 0, desapareceu: 0, mao: 0, suspeitos: 0, naoBaixou: 0 }
@@ -437,10 +456,7 @@ async function faseAplicar(sb: SupabaseClient, c: Cfg, corrida: any, prog: Prog)
       conta.naoBaixou++
       ex.nao_baixou.push({ id: p.id, nome: p.name, base: Number(p.price), daria: d.precoNovo })
     }
-    if (d.precoMudou) {
-      conta.preco++
-      ex.precos.push({ id: p.id, nome: p.name, de: Number(p.price), para: d.upd.price })
-    }
+    if (d.sobe && g && g.p !== null) paraServidor.push({ id: p.id, plataforma: g.p, nome: g.nome })
     if (d.upd.is_available === false) {
       if (d.conta === 'desapareceu') conta.desapareceu++
       else conta.esgotou++
@@ -453,6 +469,39 @@ async function faseAplicar(sb: SupabaseClient, c: Cfg, corrida: any, prog: Prog)
     if (Object.keys(d.upd).length) updates.push({ id: p.id, upd: d.upd })
     // só guarda estado de quem está ligado ao Glovo ou já tinha estado (os escondidos antes ficam de fora)
     if (g || estMap.has(p.id) || d.conta === 'desapareceu') estados.push(d.estado)
+  }
+
+  // Preços: a função única do servidor (regra única 21/12) — só sobe, cópia antes, > 50% por confirmar,
+  // registo em catalog_price_updates com a fonte. Em ensaio só conta.
+  let precos: any = { subiram: 0, por_confirmar: 0, aplicados: [], exemplos: [] }
+  if (paraServidor.length) {
+    const { data, error } = await sb.rpc('robo_precos_aplicar', {
+      p_fonte: 'glovo', p_loja: c.loja, p_itens: paraServidor, p_ensaio: ensaio, p_corrida: corrida.id,
+    })
+    if (error) throw new Error('robo_precos_aplicar: ' + error.message)
+    precos = data
+  }
+  const aplicados = new Map<string, number>((precos.aplicados ?? []).map((a: any) => [String(a.id), Number(a.para)]))
+  for (const e of estados) if (aplicados.has(e.product_id)) e.ultimo_preco_robo = aplicados.get(e.product_id)!
+  conta.preco = aplicados.size
+  for (const x of precos.exemplos ?? []) ex.precos.push({ id: x.id, nome: x.nome, de: Number(x.de), para: Number(x.para) })
+
+  if (ensaio) {
+    await gravar(sb, corrida.id, {
+      ...base, estado: 'ensaio', ensaio: true, mudou_preco: 0, suspeitos: conta.suspeitos, mao: conta.mao,
+      esgotou: conta.esgotou + conta.desapareceu, voltou: conta.voltou,
+      exemplos: { ...ex, mais_baratos_na_glovo: conta.naoBaixou, nada_gravado: true, site: siteInfo },
+      terminada_em: new Date().toISOString(), lock_ate: null,
+      progresso: { fase: 'feito', pedidos: prog.pedidos, falhas: falhas.slice(0, 30) },
+    })
+    await avisar(
+      sb,
+      `🧪 Robô Glovo — ${c.nome} (ENSAIO, nada gravado): li ${grupos.size} produtos, cobertura ${base.cobertura}%. ` +
+        `Subiriam ${precos.subiram ?? 0}${precos.media_subida_pct != null ? ` (média ${precos.media_subida_pct}%, máximo ${precos.max_subida_pct}%)` : ''}, ` +
+        `por confirmar ${precos.por_confirmar ?? 0}, mais baratos no Glovo (não baixa) ${conta.naoBaixou}, ` +
+        `esgotariam ${conta.esgotou + conta.desapareceu}, voltariam ${conta.voltou}. Para ligar a sério: painel › Robôs de preços.`,
+    )
+    return
   }
 
   let erros = 0
@@ -514,6 +563,7 @@ async function faseAplicar(sb: SupabaseClient, c: Cfg, corrida: any, prog: Prog)
     ...base,
     estado: 'ok',
     mudou_preco: conta.preco,
+    por_confirmar: precos.por_confirmar ?? 0,
     esgotou: conta.esgotou + conta.desapareceu,
     voltou: conta.voltou,
     novos: novosFeitos + aprovados.length,
@@ -538,7 +588,7 @@ async function faseAplicar(sb: SupabaseClient, c: Cfg, corrida: any, prog: Prog)
     `Preços subidos ${subiram.length}${nomes(subiram)}\n` +
     `Por confirmar ${pcNomes.length}${nomes(pcNomes)}`
   if (conta.naoBaixou) txt += `\nMais baratos no Glovo (não baixei, só sobe): ${conta.naoBaixou}`
-  if (conta.suspeitos) txt += `\n⚠️ Saltos acima de 50% não aplicados: ${ex.suspeitos.map((x) => x.nome).join(', ')}`
+  if (conta.suspeitos) txt += `\n⚠️ Saltos acima de 50% por confirmar no painel: ${ex.suspeitos.map((x) => x.nome).join(', ')}`
   if (erros) txt += `\n⚠️ ${erros} produtos não gravaram`
   if (siteInfo.nota) txt += `\nSite oficial: ${siteInfo.nota}; usei a lista guardada (${titulos.length} nomes).`
   txt += `\nVer no painel: Parceiros › Robô Glovo — Restaurantes.`

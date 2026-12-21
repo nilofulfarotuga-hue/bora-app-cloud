@@ -25,11 +25,17 @@ const CFG = {
 const AGORA = '2026-12-01T17:00:00Z'
 const g = (p: number, o = false): Grupo => ({ chave: 'x', nome: 'X', ids: ['1'], p, o, img: null, secs: ['Sanduíches e McMenu'], combo: false })
 
-Deno.test('divisor 1,15: preço de balcão igual ao do catálogo (convenção de 23/10)', () => {
+Deno.test('divisor 1,15: o maior preço de balcão cujo ×1,15 não passa a Glovo (regra única 21/12)', () => {
   assertEquals(precoBora(7.9, 1.15), 6.87) // McMenu Big Mac
   assertEquals(precoBora(13, 1.15), 11.3) // McMenu Big Arch
   assertEquals(precoBora(1.7, 1.15), 1.48) // Água 0,33
   assertEquals(precoBora(2.3, 1.15), 2)
+  assertEquals(precoBora(6.4, 1.15), 5.56) // 5,57 × 1,15 = 6,41: passava a Glovo em 1 cêntimo
+  for (let c = 1; c <= 6000; c++) {
+    const b = Math.round(precoBora(c / 100, 1.15) * 100)
+    assert(Math.floor((b * 115 + 50) / 100) <= c, `Glovo ${c / 100}: base ${b / 100} passa a Glovo`)
+    assert(Math.floor(((b + 1) * 115 + 50) / 100) > c, `Glovo ${c / 100}: base ${b / 100} não é a maior`)
+  }
 })
 
 Deno.test('preço só sobe: Glovo mais barato não baixa, só regista', () => {
@@ -40,19 +46,29 @@ Deno.test('preço só sobe: Glovo mais barato não baixa, só regista', () => {
   assertEquals(d.precoNovo, 5.65)
 })
 
-Deno.test('preço sobe: aplica o novo preço de balcão', () => {
+Deno.test('preço sobe: vai para o servidor (robo_precos_aplicar), não se grava aqui', () => {
   const p = { id: 'mcd-2', name: 'Double Cheeseburger', price: 5.48, is_available: true }
   const d = decidir(p, null, g(6.4), true, 'mcdonalds-guarda', AGORA, '01/12/2026', CFG)
-  assertEquals(d.upd.price, 5.57)
-  assert(d.precoMudou)
-  assertEquals(d.estado.ultimo_preco_robo, 5.57)
+  assert(d.sobe)
+  assertEquals(d.precoNovo, 5.56)
+  assertEquals(d.upd.price, undefined)
+  assertEquals(d.estado.ultimo_preco_robo, 5.48) // só muda quando o servidor aplicar
 })
 
-Deno.test('salto acima de 50% não se aplica (vai para o Telegram)', () => {
+Deno.test('salto acima de 50%: marcado suspeito e o servidor deixa-o por confirmar', () => {
   const p = { id: 'mcd-3', name: 'Ketchup', price: 0.09, is_available: true }
   const d = decidir(p, null, g(0.3), true, 'mcdonalds-guarda', AGORA, '01/12/2026', CFG)
   assertEquals(d.upd, {})
   assert(d.suspeito)
+  assert(d.sobe)
+})
+
+Deno.test('nunca baixa, mesmo numa loja com so_sobe desligado', () => {
+  const p = { id: 'bk-1', name: 'Whopper', price: 6, is_available: true }
+  const d = decidir(p, null, g(5), true, 'burgerking-guarda', AGORA, '21/12/2026', { ...CFG, so_sobe: false })
+  assertEquals(d.upd, {})
+  assert(d.naoBaixou)
+  assert(!d.sobe)
 })
 
 Deno.test('preço mudado à mão no painel não se pisa', () => {

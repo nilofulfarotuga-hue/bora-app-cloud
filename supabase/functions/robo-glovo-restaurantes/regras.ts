@@ -65,6 +65,8 @@ export type Decisao = {
   estado: Estado
   conta: 'preco' | 'esgotou' | 'voltou' | 'desapareceu' | null
   precoMudou: boolean
+  /** O preço do Glovo dá uma base acima da nossa: vai para o servidor (robo_precos_aplicar), que decide. */
+  sobe: boolean
   naoBaixou: boolean // a Glovo está mais barata: não baixa (só sobe), só regista
   precoNovo: number | null // o preço que a Glovo daria (para o registo)
   maoPreco: boolean
@@ -79,11 +81,18 @@ export function cents(v: unknown): number | null {
   return Math.round(n * 100)
 }
 
-/** Preço de balcão a partir do preço da Glovo: round(Glovo / divisor; 2). */
+/**
+ * Preço de balcão a partir do preço da Glovo (regra única de 21/12): o MAIOR valor cujo ×divisor,
+ * arredondado ao cêntimo, não passa o preço da Glovo. Igual a public.preco_base_da_plataforma.
+ * (Antes era round(Glovo / divisor; 2), que às vezes punha o cliente 1 cêntimo acima da Glovo.)
+ */
 export function precoBora(glovo: number, divisor: number): number {
   if (!(divisor > 0)) throw new Error('divisor inválido')
-  // + EPSILON para 7,90/1,15 = 6,8695… dar 6,87 e não 6,86 por erro de vírgula flutuante
-  return Math.round((glovo / divisor) * 100 + Number.EPSILON * 100) / 100
+  const c = Math.round(glovo * 100)
+  const m = Math.round(divisor * 100)
+  let b = Math.floor((c * 100) / m)
+  if (Math.floor(((b + 1) * m + 50) / 100) <= c) b += 1 // round(x, 2) do Postgres: 0,5 para cima
+  return b / 100
 }
 
 /** Nome limpo da Glovo: tira o sufixo da taxa de depósito (" - Dep. volta NS*") e espaços a mais. */
@@ -191,8 +200,9 @@ export function casar(db: Produto[], estados: Map<string, Estado>, grupos: Map<s
  * Decide o que muda num produto que já existe.
  * - Primeira vez (sem estado): o que está na base conta como o último que o robô pôs.
  * - Preço mudado à mão no painel (base ≠ último do robô): não se pisa.
- * - Só sobe: preço novo mais baixo não se aplica, só se regista.
- * - Salto acima de salto_max: não se aplica, vai para o Telegram.
+ * - O preço já não se grava aqui: quando a base da Glovo fica acima da nossa, d.sobe = true e o
+ *   index.ts manda-o ao servidor (robo_precos_aplicar), que só sobe, guarda cópia e põe saltos
+ *   acima de 50% em "por confirmar". Mais barato na Glovo = não baixa, só se regista.
  * - Esgotado/saiu da Glovo: is_available=false com removal_reason; só volta o que o robô escondeu.
  */
 export function decidir(
@@ -209,7 +219,7 @@ export function decidir(
     ? { ...e }
     : { product_id: p.id, loja, glovo_id: g?.ids[0] ?? '', ultimo_preco_robo: p.price, ultimo_disp_robo: p.is_available, robo_esgotou: false }
   const d: Decisao = {
-    upd: {}, estado: est, conta: null, precoMudou: false, naoBaixou: false, precoNovo: null,
+    upd: {}, estado: est, conta: null, precoMudou: false, sobe: false, naoBaixou: false, precoNovo: null,
     maoPreco: false, maoDisp: false, suspeito: false,
   }
   if (est.ignorar) return d
@@ -225,15 +235,11 @@ export function decidir(
     const novo = g.p === null ? null : cents(precoBora(g.p, cfg.divisor))
     d.precoNovo = novo === null ? null : novo / 100
     if (novo !== null && base !== null && novo !== base && !d.maoPreco) {
-      if (cfg.so_sobe && novo < base) {
-        d.naoBaixou = true
-      } else if (Math.abs(novo - base) / Math.max(base, 1) > cfg.salto_max) {
-        d.suspeito = true
+      if (novo < base) {
+        d.naoBaixou = true // nunca baixa (regra única, 21/12), seja qual for o so_sobe da loja
       } else {
-        d.upd.price = novo / 100
-        est.ultimo_preco_robo = novo / 100
-        d.precoMudou = true
-        d.conta = 'preco'
+        d.sobe = true
+        d.suspeito = (novo - base) / Math.max(base, 1) > cfg.salto_max // o servidor deixa-o por confirmar
       }
     }
     if (!d.maoDisp) {

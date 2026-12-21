@@ -1,6 +1,6 @@
 // deno test supabase/functions/robo-glovo-farmacias/regras_test.ts
 import { assert, assertEquals } from 'jsr:@std/assert@1'
-import { categoriaDe, decidir, eMedicamento, type Estado, limparNome, parseGlovo, precoBalcao, tipoImagem } from './regras.ts'
+import { categoriaDe, decidir, eMedicamento, type Estado, limparNome, modoDaLeitura, parseGlovo, precoBalcao, tipoImagem } from './regras.ts'
 
 const AGORA = '2026-11-17T07:30:00.000Z'
 const prod = (over: Record<string, unknown> = {}) => ({ id: 'fse-1', name: 'NUXE X', price: '20.00', is_available: true, ...over })
@@ -94,4 +94,19 @@ Deno.test('tipo da imagem pelos primeiros bytes', () => {
   assertEquals(tipoImagem(new Uint8Array([0xff, 0xd8, 0xff, 0xe0]))?.ext, 'jpg')
   assertEquals(tipoImagem(new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0, 0, 0, 0, 0]))?.ext, 'png')
   assertEquals(tipoImagem(new Uint8Array([1, 2, 3, 4])), null)
+})
+
+Deno.test('modo da leitura: vazia é erro; cheia aplica; cortada pela Glovo é parcial; com falhas aborta', () => {
+  assertEquals(modoDaLeitura(0, 0, 0, true, 0.8), 'vazia')
+  assertEquals(modoDaLeitura(900, 0.95, 2, true, 0.8), 'cheia')
+  // Teixeira a 21/12: 284 lidos, 50,2% dos conhecidos, 0 falhas, todas as categorias
+  assertEquals(modoDaLeitura(284, 0.502, 0, true, 0.8), 'parcial')
+  assertEquals(modoDaLeitura(284, 0.502, 1, true, 0.8), 'abortar')
+  assertEquals(modoDaLeitura(284, 0.502, 0, false, 0.8), 'abortar')
+})
+
+Deno.test('parcial = semFalhas falso: produto que a Glovo não mostra fica como está', () => {
+  const p = { id: 'fte-1', name: 'Creme X', price: 10, is_available: true }
+  const d = decidir(p, null, null, false, 'farmacia-teixeira-guarda', '1', '2026-12-21T10:00:00Z')
+  assertEquals(d.upd, {})
 })

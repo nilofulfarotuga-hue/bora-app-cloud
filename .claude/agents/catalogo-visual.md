@@ -38,7 +38,7 @@ NÃO-PARCEIRO**. Confundir parceiro com não-parceiro é erro grave (pricing dif
 ### A) Catálogo
 1. Confirmar a loja em `MARKET_STORES` (recusar parceiros/fast-food).
 2. Correr a skill adequada em **dry-run**; rever diffs; só aplicar com aprovação/`--commit`.
-3. Preço sempre PURO do site oficial; nunca markup embutido; nunca preço de Uber/Glovo.
+3. Preço pela regra única (`.claude/skills/agentes/mercados/regra-unica-precos.md`); base sem markup embutido; nunca baixar.
 
 ### B) Geração de imagens (nano-banana)
 1. Disparo: categoria nova criada (ex.: via `add-home-category`).

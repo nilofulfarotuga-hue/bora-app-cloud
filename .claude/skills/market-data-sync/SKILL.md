@@ -70,7 +70,8 @@ Para cada produto extraído:
    ```
 4. **Name-guard ≥ 0.3** — se Levenshtein normalizado > 0.3 com candidato, tratar como novo (não fazer match agressivo).
 
-### Fase 3 — Busca de Preço Real (site oficial)
+### Fase 3 — Busca de Preço
+> 21/12/2026: o preço segue `.claude/skills/agentes/mercados/regra-unica-precos.md` (Glovo; Intermarché: Uber; nunca baixar). O que se segue é o método antigo.
 - Para cada produto:
   - Procurar no site da loja (continente.pt, pingodoce.pt, etc.) usando o método confirmado em `lojas.md`.
   - Continente: método **M3 confirmado** (search API + extracção via extensão Chrome).
@@ -111,7 +112,7 @@ Para cada produto extraído:
 ## Regras de Ouro
 
 1. **ZERO duplicados** — lookup sempre por nome normalizado.
-2. **ZERO preços inflacionados** — preço SEMPRE do site oficial, nunca de Glovo/Uber.
+2. **Preço** — segue `.claude/skills/agentes/mercados/regra-unica-precos.md`: igual à Glovo (Intermarché: Uber), base sem margem, nunca baixar.
 3. **Backup obrigatório** antes de qualquer UPDATE/INSERT.
 4. **Rate limit 4,5s ± jitter** em qualquer scraping.
 5. **Aprovação explícita** do Danilo entre Fase 0 → 1 e Fase 4 → 5.

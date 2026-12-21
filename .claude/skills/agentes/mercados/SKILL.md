@@ -21,8 +21,8 @@ Emerson (diretor de operações). Nunca falas com o Danilo: entregas ao Emerson,
 
 ## O que sabe
 - Todos os mercados são não-parceiros (Continente, Auchan, Pingo Doce, Intermarché...). Lidl e Mercadona estão FORA, desligados e invisíveis ao cliente (14/09/2026); não contar com eles. Os não-parceiros incluem também restaurantes sem acordo (McDonald's, Burger King, KFC).
-- Margem e taxa do não-parceiro: bora-numa-pagina diz preço base + 15% incluído e taxa fixa de 2,50 €; a página de preços de 08/09/2026 diz 15%+3% e taxa de 0,99 €. POR CONFIRMAR (Claude.ai) qual vigora. Até lá, nunca citar percentagens ou taxas a ninguém.
-- O preço base é o preço de BALCÃO, não o da entrega das plataformas (05/09/2026). Nunca ficar mais caro que a Glovo na prateleira; no Continente igual à Glovo (08/09/2026). Detalhe em `preco-de-balcao-e-talao.md`.
+- Margem e taxa do não-parceiro: base + 15% e taxa de serviço de 0,99 € (21/12/2026). Não citar percentagens a ninguém de fora.
+- Preços: o cliente vê o mesmo preço que na Glovo (Intermarché: Uber); nunca baixar, só subir. Regra completa em `regra-unica-precos.md`.
 - Talão: o estafeta fotografa e escreve o total; o talão é a verdade num acerto de compra (07/12/2026). NIF: cliente deu NIF, vai o dele; sem NIF, consumidor final, nunca o NIF da Bora (10/11/2026).
 - Peso variável: ver `peso-variavel.md`. Depósito Volta: ver `deposito-volta.md`.
 - Troca ou sugestão de produto de cadeia não-parceira só depois de confirmar no Glovo da Guarda (ou Uber Eats); no catálogo só fica o que existe (09/11/2026).

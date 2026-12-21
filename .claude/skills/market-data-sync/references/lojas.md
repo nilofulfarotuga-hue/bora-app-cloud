@@ -72,7 +72,7 @@ URL Glovo: `https://glovoapp.com/pt/pt/guarda/<source_store_id>/`
 
 | Tipo | Exemplos | Notas |
 |------|----------|-------|
-| Supermercado | Continente, Pingo Doce, Auchan, Lidl, Mercadona, Intermarché | Preço sempre do site oficial |
+| Supermercado | Continente, Pingo Doce, Auchan, Lidl, Mercadona, Intermarché | Preço pela regra única (Glovo; Intermarché: Uber; nunca baixar) |
 | Farmácia | Wells, Holon, Sá da Bandeira | Preço do site oficial (se existir) ou manual |
 | Restaurante | Pizzarias, kebabs, locais | Preço do menu oficial / app própria / manual |
 

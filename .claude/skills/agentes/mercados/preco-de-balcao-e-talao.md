@@ -3,14 +3,12 @@
 Skill do agente mercados. Fontes: livro-areas-precos-catalogo-nao-parceiro, livro-areas-talao-nao-parceiro, erros-aprendidos (28/10, 05/11, 10/11, 14/11, 07/12, 25/10/2026). Tudo aqui é dinheiro: tu lês e preparas, nunca aplicas.
 
 ## Preço de balcão
-- O preço base de uma loja não-parceira é o preço de BALCÃO (ir lá e comprar, ou levantar no restaurante), não o preço de entrega das plataformas (05/09/2026).
-- Regra comercial: nunca ficar mais caro que a Glovo; no Continente, igual à Glovo (08/09/2026). O piso é o custo de balcão: nunca vender abaixo do custo.
-- Fontes válidas de preço: site oficial da loja e a loja da Guarda.
-- Taxa e margem do não-parceiro: POR CONFIRMAR (Claude.ai). bora-numa-pagina: base + 15% e taxa 2,50 €; página de preços de 08/09/2026: 15%+3% e taxa 0,99 €.
+- Vale a regra de `regra-unica-precos.md` (21/12/2026): igual à Glovo (Intermarché: Uber), nunca baixar, só subir; o talão mais caro manda.
+- Restaurantes sem Glovo nem Uber: preço dos canais do próprio restaurante ou do talão (04/10/2026).
 - Não-parceiro cobra-se EXATAMENTE o preço da app (sem margem extra na pré-autorização): `non_partner_payment_buffer_multiplier = 1.0` desde 25/10/2026.
 
 ## Robô do talão
-- Talão MAIS CARO que o nosso preço: o robô corrige sozinho. Talão MAIS BARATO: nunca aplica, fica pendente à espera da decisão do Danilo (05/09/2026).
+- Talão MAIS CARO que o nosso preço: o robô corrige sozinho. Talão MAIS BARATO: o preço do cliente não muda; só o preço que o estafeta vê (28/11/2026). Tamanho diferente: não muda nada (21/12/2026).
 - O lucro de um pedido não-parceiro usa o valor do TALÃO (`driver_typed_total_cents`), nunca o preço da app (05/11/2026).
 - O estafeta fotografa o talão, escreve o total e segue direto para a morada. O estafeta recebe de volta o que pagou (o total escrito do talão); o cliente paga sempre o preço da app (25/10/2026).
 - Loja sem talão: o estafeta escreve quanto pagou de facto; a diferença é lucro da Bora.

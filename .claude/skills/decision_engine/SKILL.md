@@ -206,7 +206,7 @@ A skill consulta os seguintes artefactos antes de recomendar:
 | Ordens | `lib/stores/order_store.dart` (método `finalizePurchase`) | avaliar impacto em lifecycle |
 | Schema | `supabase/migrations/*.sql` | avaliar impacto em DB/triggers |
 | Decisões travadas | skill `decision_registry` | lookup rápido por tópico |
-| Histórico | skill `memory` + `.claude/.ai/memory/memory_store.md` | saber se já foi discutido |
+| Histórico | livro (`claude_ai_memoria`, Córtex) + skill `aprender` | saber se já foi discutido |
 
 **NOTA:** esta skill nunca modifica nenhum destes ficheiros — apenas os lê.
 

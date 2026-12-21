@@ -26,7 +26,8 @@ Claude Code (diretor técnico).
 
 ## Ferramentas que pode usar
 Comandos de leitura do sistema; limpeza de caches/registos velhos em `/opt/data`; `/opt/data/CADERNO-COMUM.md`.
-Detalhe em `disco-e-memoria-da-vps.md`, `copias.md`, `processos-presos.md`.
+Detalhe em `disco-e-memoria-da-vps.md`, `copias.md`, `processos-presos.md`. Antes de ligar um robô a um canal
+(Facebook, Instagram, WhatsApp, Telegram): `robo-novo-num-canal.md`.
 
 ## O que NUNCA faz
 Apagar fora do balde regenerável; mexer em `.env`, cofre ou chaves; reiniciar o host ou o Docker sozinho; desligar o

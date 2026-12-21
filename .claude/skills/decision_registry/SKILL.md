@@ -11,7 +11,7 @@ protection_mode: read-only
 # DECISION REGISTRY — LOCKED DECISIONS LOOKUP
 
 ## ROLE
-Indexed lookup of every locked decision in the Bora project. Complement to `memory` (which is append-only and chronological) — registry is queryable by topic.
+Indexed lookup of every locked decision in the Bora project. Complement to the livro (`erros-aprendidos`, Córtex; skill `aprender`), which is chronological — registry is queryable by topic. (A skill `memory` foi arquivada a 20/12/2026: o `memory_store.md` não era escrito desde abril.)
 
 Always consulted BEFORE proposing changes to dispatch, payment, tokens, SLA, or any business rule.
 
@@ -242,7 +242,7 @@ A skill consulta (nunca modifica) os seguintes artefactos:
 | `supabase/functions/dispatch-engine/index.ts` | Confirmar que constantes vivas correspondem ao registry |
 | `lib/services/pricing_service.dart` | Confirmar que pricing code corresponde a BR §2, §5 |
 | `lib/dispatch/driver_capacity_service.dart` | Confirmar que batching respeita BR §6.4 |
-| skill `memory` + `.claude/.ai/memory/memory_store.md` | Histórico de quando cada decisão foi travada |
+| livro (`claude_ai_memoria`, Córtex) + skill `aprender` | Histórico de quando cada decisão foi travada |
 | skill `decision_engine` | Avalia impacto antes de qualquer proposta que toque área do registry |
 
 **NOTA:** Quando BR v2 é actualizada, este registry deve ser regenerado na mesma PR. Nunca ficar atrasado — se o registry diverge da BR v2, a BR vence e o registry é corrigido.
@@ -257,7 +257,7 @@ A skill consulta (nunca modifica) os seguintes artefactos:
 >
 > **Glovo** usa "Runbook Catalog" — catálogo numerado de decisões operacionais e incidentes passados, consultado antes de qualquer mudança.
 >
-> **Bora App equivalente:** `decision_registry` (este ficheiro) + `business_rules.md` v2 + skill `memory` (histórico). Single source of truth = BR v2; registry indexa por tópico; memory mantém histórico cronológico. Três artefactos, função equivalente aos três gigantes, sem overhead de equipa dedicada.
+> **Bora App equivalente:** `decision_registry` (este ficheiro) + `business_rules.md` v2 + livro/Córtex (histórico). Single source of truth = BR v2; registry indexa por tópico; o livro mantém histórico cronológico. Três artefactos, função equivalente aos três gigantes, sem overhead de equipa dedicada.
 
 ---
 
@@ -283,7 +283,7 @@ Esta tabela é regenerada quando `business_rules.md` é actualizada. Procediment
 1. Product owner actualiza `business_rules.md`
 2. Bump de versão da BR
 3. Skill `decision_registry` é actualizada para reflectir (mesma PR)
-4. `memory` recebe append do diff resumido
+4. o livro (Córtex / `erros-aprendidos` pela skill `aprender`) recebe o diff resumido
 
 ---
 

@@ -15,6 +15,18 @@ select * from public.placar_semanal order by semana desc limit 2;
 | reclamações | `livro_reclamacoes_registo` (recebida_em) + `support_tickets` + `support_escalations` criados na semana | menos |
 | tempo de entrega | média e mediana de `delivered_at - created_at` em minutos, pedidos entregues sem `is_test_order` e abaixo de 6 h | menos |
 
+**Despacho falhado lê-se sempre com as passagens à Claude.ai** (conferência de 20/12/2026): desde 15/12 o Emerson
+já não marca "falhou" quando o fiscal chumba 3 vezes ou quando a tarefa não é para ele; escreve `e2e_log` fluxo
+`emerson-encaminha`, estado `precisa-claude-ai`. Na semana 14-20/12 o despacho falhado desceu de 50 para 18, mas
+houve 53 passagens à Claude.ai por aí (34 tarefas que não eram do Emerson, 10 ideias do radar, 9 chumbadas 3 vezes
+pelo fiscal). Ao lado do número 2 escreve-se sempre:
+
+```sql
+set statement_timeout = '8s';
+select count(*) from e2e_log where fluxo = 'emerson-encaminha' and estado = 'precisa-claude-ai'
+  and created_at >= :ini and created_at < :fim;
+```
+
 Consultas de reserva (se a vista ainda não existir), uma de cada vez e com limite de tempo (nunca `count(*)` sem
 filtro de data, regra de 13/12):
 

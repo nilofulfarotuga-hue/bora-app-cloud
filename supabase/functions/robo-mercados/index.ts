@@ -80,7 +80,7 @@ async function aplicar(sb: SupabaseClient, c: any, cfg: Cfg, prog: Progresso) {
   for (let i = 0; i < lig.itens.length; i += LOTE_RPC) {
     const lote = lig.itens.slice(i, i + LOTE_RPC).map(({ id, plataforma, nome }) => ({ id, plataforma, nome }))
     const { data, error } = await sb.rpc('robo_precos_aplicar', {
-      p_fonte: 'glovo', p_loja: cfg.loja, p_itens: lote, p_ensaio: !!c.ensaio, p_corrida: null,
+      p_fonte: 'glovo', p_loja: cfg.loja, p_itens: lote, p_ensaio: !!c.ensaio, p_corrida: c.id,
     })
     if (error) throw new Error('robo_precos_aplicar: ' + error.message)
     const r = data as any
@@ -166,23 +166,20 @@ function json(o: unknown, status = 200) {
   return new Response(JSON.stringify(o), { status, headers: { 'Content-Type': 'application/json' } })
 }
 
-Deno.serve(async (req) => {
-  const url = Deno.env.get('SUPABASE_URL') ?? ''
-  const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
-  const auth = req.headers.get('Authorization') ?? ''
-  if (!serviceKey || auth !== `Bearer ${serviceKey}`) return json({ erro: 'só o servidor' }, 403)
-  const sb = createClient(url, serviceKey, { auth: { persistSession: false } })
-  const corpo = await req.json().catch(() => ({}))
+// Quem chama (cron pelo _order_edit_http) espera só 5 s: responde logo e trabalha em segundo plano
+// (o mesmo caminho do robo-glovo-restaurantes).
+declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void } | undefined
 
+async function trabalhar(sb: SupabaseClient, corpo: any): Promise<unknown> {
   let q = sb.from('robo_glovo_corridas').select('*').eq('estado', 'a_ler').order('id').limit(1)
   if (corpo?.corrida_id) q = sb.from('robo_glovo_corridas').select('*').eq('estado', 'a_ler').eq('id', corpo.corrida_id).limit(1)
   const { data: linhas, error } = await q
-  if (error) return json({ erro: error.message }, 500)
+  if (error) return { erro: error.message }
   const c = linhas?.[0]
-  if (!c) return json({ nada: 'sem corridas por fazer' })
+  if (!c) return { nada: 'sem corridas por fazer' }
 
   const { data: cfg } = await sb.from('robo_mercados_config').select('*').eq('loja', c.loja).maybeSingle()
-  if (!cfg || cfg.fonte !== 'glovo') return json({ nada: 'loja sem leitura pela Glovo: ' + c.loja })
+  if (!cfg || cfg.fonte !== 'glovo') return { nada: 'loja sem leitura pela Glovo: ' + c.loja }
 
   // tranca: uma chamada de cada vez por corrida
   const agora = new Date().toISOString()
@@ -192,15 +189,33 @@ Deno.serve(async (req) => {
     .eq('id', c.id)
     .or(`lock_ate.is.null,lock_ate.lt."${agora}"`)
     .select('id')
-  if (!tranca?.length) return json({ ocupada: c.id })
+  if (!tranca?.length) return { ocupada: c.id }
 
   try {
     const r = await passo(sb, c, cfg as Cfg)
-    return json({ corrida: c.id, loja: c.loja, ...r })
+    return { corrida: c.id, loja: c.loja, ...r }
   } catch (e) {
     const msg = String(e instanceof Error ? e.message : e).slice(0, 400)
     await gravar(sb, c.id, { estado: 'erro', erro: msg, terminada_em: new Date().toISOString(), lock_ate: null }).catch(() => {})
     await avisar(sb, `⚠️ Robô de preços — ${cfg.nome}: parou com erro. ${msg.slice(0, 200)}`)
-    return json({ corrida: c.id, erro: msg }, 500)
+    return { corrida: c.id, erro: msg }
   }
+}
+
+Deno.serve(async (req) => {
+  const url = Deno.env.get('SUPABASE_URL') ?? ''
+  const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
+  const auth = req.headers.get('Authorization') ?? ''
+  if (!serviceKey || auth !== `Bearer ${serviceKey}`) return json({ erro: 'só o servidor' }, 403)
+  const sb = createClient(url, serviceKey, { auth: { persistSession: false } })
+  const corpo = await req.json().catch(() => ({}))
+  const trabalho = trabalhar(sb, corpo)
+    .then((r) => console.log('robo-mercados', JSON.stringify(r)))
+    .catch((e) => console.error('robo-mercados:', String(e)))
+  if (typeof EdgeRuntime !== 'undefined' && EdgeRuntime?.waitUntil) {
+    EdgeRuntime.waitUntil(trabalho)
+    return json({ aceite: true }, 202)
+  }
+  await trabalho
+  return json({ feito: true })
 })

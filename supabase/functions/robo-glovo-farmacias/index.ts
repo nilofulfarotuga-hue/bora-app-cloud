@@ -114,7 +114,7 @@ async function aplicar(sb: SupabaseClient, c: any, L: Loja, prog: Progresso, t0:
   // parcial: leitura inteira e sem falhas, mas a Glovo mostra menos de 80% do que conhecemos
   const parcial = modo === 'parcial'
   const { data: cfgRobo } = await sb.from('robo_glovo_config').select('ensaio').eq('id', 1).maybeSingle()
-  const ensaio = cfgRobo?.ensaio !== false
+  const ensaio = cfgRobo?.ensaio === true // sem a coluna (SQL por aplicar) continua como hoje
   if (modo === 'abortar') {
     const msg = `Leitura da Glovo com ${base.cobertura}% dos produtos (mínimo 80%): ${vistos.length} de ${conhecidos}. Nada foi mudado.`
     await gravar(sb, c.id, {

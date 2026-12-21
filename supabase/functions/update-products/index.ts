@@ -305,6 +305,7 @@ async function updateSfccMarket(
   let inserted = 0;
   let updated = 0;
   let failed = 0;
+  let paginasFalhadas = 0; // só páginas do site (o "failed" também conta gravações falhadas)
   let errorMsg: string | null = null;
 
   try {
@@ -319,6 +320,7 @@ async function updateSfccMarket(
         scraped = byPid.size;
       } catch (e) {
         failed++;
+        paginasFalhadas++;
         console.error(`page ${p} failed`, e);
       }
       if (p < pages - 1) await new Promise((r) => setTimeout(r, sleepMs));
@@ -386,8 +388,8 @@ async function updateSfccMarket(
     errorMsg = String(e instanceof Error ? e.message : e);
   }
   // Leu zero, ou falharam todas as páginas = ERRO com aviso, nunca "ok" (antes gravava ok sem ler nada).
-  if (!errorMsg && (scraped === 0 || failed >= pages)) {
-    errorMsg = scraped === 0 ? `leu zero produtos (${failed} de ${pages} páginas falharam)` : `falharam todas as ${pages} páginas`;
+  if (!errorMsg && (scraped === 0 || paginasFalhadas >= pages)) {
+    errorMsg = scraped === 0 ? `leu zero produtos (${paginasFalhadas} de ${pages} páginas falharam)` : `falharam todas as ${pages} páginas`;
   }
   if (errorMsg) {
     const { error: avisoErr } = await supabase.rpc('robo_glovo_avisar', {

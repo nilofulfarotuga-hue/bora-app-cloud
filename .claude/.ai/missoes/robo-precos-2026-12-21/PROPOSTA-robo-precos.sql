@@ -23,7 +23,9 @@ alter table public.robo_glovo_corridas drop constraint if exists robo_glovo_corr
 alter table public.robo_glovo_corridas add constraint robo_glovo_corridas_estado_check
   check (estado = any (array['a_correr', 'em_curso', 'a_ler', 'ok', 'parcial', 'ensaio', 'abortada', 'erro']));
 alter table public.robo_glovo_rest_config add column if not exists ensaio boolean not null default true;
-alter table public.robo_glovo_config add column if not exists ensaio boolean not null default true;
+-- Farmácias (parceiras, regra própria) continuam a gravar como hoje: o código novo só as torna mais cuidadosas
+-- (modo parcial: não esconde nem insere). O interruptor de ensaio fica no painel, desligado.
+alter table public.robo_glovo_config add column if not exists ensaio boolean not null default false;
 
 -- ============ 2. Lojas dos mercados (Glovo) e do Intermarché (Uber, lido pelo Chrome do PC) ============
 create table if not exists public.robo_mercados_config (
@@ -182,6 +184,63 @@ end $f$;
 revoke all on function public.robo_precos_aplicar(text, text, jsonb, boolean, bigint) from public, anon, authenticated;
 revoke all on function public.preco_base_da_plataforma(numeric, numeric) from public, anon;
 
+-- Aprovar um "por confirmar" vindo da Glovo/Uber (Juiz 21/12): sobe o preço do cliente mas NÃO apaga a
+-- prateleira do estafeta (o que se paga no balcão não muda por a Glovo ser mais cara: fica o preço antigo,
+-- como faz o travão trg_products_zzzz_robo_nao_baixa nas subidas automáticas), e nos restaurantes regista o
+-- preço como do robô, para ele não o tratar como "mudado à mão". Talão e extras: exatamente como antes.
+create or replace function public.admin_approve_catalog_price_update(p_update_id uuid)
+returns jsonb language plpgsql security definer set search_path to 'public' as $function$
+DECLARE v_u record; v_preco numeric;
+BEGIN
+  PERFORM public._admin_op_guard();
+  SELECT * INTO v_u FROM catalog_price_updates WHERE id = p_update_id FOR UPDATE;
+  IF v_u.id IS NULL THEN RETURN jsonb_build_object('ok', false, 'error', 'not_found'); END IF;
+  IF v_u.status <> 'pending' THEN
+    RETURN jsonb_build_object('ok', false, 'error', 'nao_esta_pendente', 'status', v_u.status);
+  END IF;
+  -- 09/11/2026 (pendencias C3): linha de EXTRA (opção do menu) nunca mexe no preço do produto.
+  IF v_u.option_item_id IS NOT NULL THEN
+    RETURN jsonb_build_object('ok', false, 'error', 'extra_corrige_se_nas_opcoes',
+      'option_item_id', v_u.option_item_id, 'preco_balcao', v_u.new_base);
+  END IF;
+  SELECT price INTO v_preco FROM products WHERE id = v_u.product_id;
+  IF coalesce(v_u.fonte, '') IN ('glovo', 'uber') THEN
+    -- regra única: o robô nunca baixa; um "por confirmar" mais baixo que o preço de hoje já não serve
+    IF v_preco IS NOT NULL AND v_u.new_base <= v_preco THEN
+      UPDATE catalog_price_updates SET status='rejected', decided_at=now(), decided_by=auth.uid()::text
+        WHERE id = p_update_id;
+      RETURN jsonb_build_object('ok', false, 'error', 'ja_nao_sobe', 'preco_atual', v_preco);
+    END IF;
+    UPDATE products SET price = v_u.new_base,
+                        preco_balcao_real = coalesce(preco_balcao_real, v_preco)
+     WHERE id = v_u.product_id AND price::numeric = v_preco;
+    UPDATE robo_glovo_estado SET ultimo_preco_robo = v_u.new_base WHERE product_id = v_u.product_id;
+    UPDATE catalog_price_updates SET status='approved', decided_at=now(), decided_by=auth.uid()::text
+      WHERE id = p_update_id;
+    PERFORM public.log_admin_action('catalog_price_approved', 'product', v_u.product_id,
+      jsonb_build_object('de', v_preco, 'para', v_u.new_base, 'fonte', v_u.fonte, 'update_id', p_update_id));
+    RETURN jsonb_build_object('ok', true, 'preco_novo', v_u.new_base, 'fonte', v_u.fonte);
+  END IF;
+  IF v_preco IS NOT NULL AND v_u.new_base < v_preco THEN
+    -- 28/11/2026: mais barato → só o estafeta vê o valor novo; o cliente continua a pagar o mesmo
+    UPDATE products SET preco_balcao_real = v_u.new_base, preco_balcao_real_em = now(),
+                        preco_balcao_real_fonte = v_u.receipt_id
+     WHERE id = v_u.product_id;
+    UPDATE catalog_price_updates SET status='estafeta', decided_at=now(), decided_by=auth.uid()::text
+      WHERE id = p_update_id;
+    PERFORM public.log_admin_action('catalog_price_estafeta', 'product', v_u.product_id,
+      jsonb_build_object('balcao_real', v_u.new_base, 'preco_cliente_base', v_preco, 'update_id', p_update_id));
+    RETURN jsonb_build_object('ok', true, 'so_estafeta', true, 'balcao_real', v_u.new_base);
+  END IF;
+  UPDATE products SET price = v_u.new_base, preco_balcao_real = NULL, preco_balcao_real_em = now()
+   WHERE id = v_u.product_id;
+  UPDATE catalog_price_updates SET status='approved', decided_at=now(), decided_by=auth.uid()::text
+    WHERE id = p_update_id;
+  PERFORM public.log_admin_action('catalog_price_approved', 'product', v_u.product_id,
+    jsonb_build_object('de', v_u.old_base, 'para', v_u.new_base, 'update_id', p_update_id));
+  RETURN jsonb_build_object('ok', true, 'preco_novo', v_u.new_base);
+END $function$;
+
 -- ============ 5. Motor dos mercados no Glovo (Edge robo-mercados) ============
 create or replace function public._robo_mercados_chamar(p_corpo jsonb default '{}'::jsonb)
 returns void language plpgsql security definer set search_path to 'public' as $f$
@@ -252,6 +311,13 @@ begin
     return jsonb_build_object('ok', false, 'corrida', v_id, 'erro', v_txt);
   end if;
   v_res := public.robo_precos_aplicar('uber', p_loja, p_itens, v_cfg.ensaio, v_id);
+  if coalesce((v_res->>'ligados')::int, 0) = 0 then
+    -- leu coisas mas nenhuma ligou a um produto nosso (ou nenhuma tinha preço): é erro, não leitura boa
+    v_txt := 'li ' || v_n || ' produtos mas nenhum ligou a um produto da Bora' || coalesce(' (' || left(p_nota, 200) || ')', '');
+    update public.robo_glovo_corridas set estado = 'erro', erro = v_txt, terminada_em = now() where id = v_id;
+    perform public._telegram_admin('⚠️ Robô de preços — ' || v_cfg.nome || ' (Uber): ' || v_txt || '. Nada foi mudado.');
+    return jsonb_build_object('ok', false, 'corrida', v_id, 'erro', v_txt);
+  end if;
   select count(*) into v_conh from public.products where restaurant_id::text = p_loja and is_available;
   update public.robo_glovo_corridas
      set estado = case when v_cfg.ensaio then 'ensaio' else 'ok' end, terminada_em = now(), conhecidos = v_conh,

@@ -17,6 +17,18 @@ import '../../widgets/admin/audio_mensagem_whatsapp.dart';
 import '_admin_rpc_errors.dart';
 import 'admin_whatsapp_robo.dart';
 
+/// Fase B (20/12/2026): API oficial da Meta. As 1000 primeiras mensagens de serviço do mês são grátis; aos 800 a
+/// barra fica laranja (o porteiro também avisa). Mensagens de marketing são pagas e não saem sem autorização.
+const int limiteGratisCloudApi = 1000;
+const int alarmeCloudApi = 800;
+
+String textoContadorCloudApi(int enviadas) {
+  final base = 'API oficial da Meta: $enviadas de $limiteGratisCloudApi mensagens grátis neste mês';
+  if (enviadas >= limiteGratisCloudApi) return '$base — LIMITE PASSADO: as próximas podem ser cobradas';
+  if (enviadas >= alarmeCloudApi) return '$base — perto do limite';
+  return base;
+}
+
 /// "13/09" (dia de Lisboa) de um instante; null sem data.
 String? diaMesLisboa(Object? iso) {
   final d = DateTime.tryParse('${iso ?? ''}');
@@ -55,6 +67,7 @@ class _AdminWhatsappScreenState extends State<AdminWhatsappScreen>
   // 08/12/2026 (missão whatsapp-bora-sabe-tudo): quem é cada número (cliente, parceiro e loja, contato pessoal, dono).
   Map<String, dynamic> _quem = {};
   bool? _envioLigado;
+  int? _usoCloud;
   Object? _desligadoEm;
   Object? _motivoDesligado;
   List<Map<String, dynamic>> _contatos = [];
@@ -103,6 +116,19 @@ class _AdminWhatsappScreenState extends State<AdminWhatsappScreen>
           .not('ferramentas', 'is', null)
           .order('created_at', ascending: false)
           .limit(150);
+      int? usoCloud;
+      try {
+        final agora = DateTime.now().toUtc();
+        usoCloud = await _supabase
+            .from('whatsapp_messages')
+            .count(CountOption.exact)
+            .eq('porta', 'cloud-api')
+            .eq('direcao', 'saida')
+            .eq('enviada', true)
+            .gte('created_at', DateTime.utc(agora.year, agora.month).toIso8601String());
+      } catch (_) {
+        // sem contador: o resto abre na mesma
+      }
       Map<String, dynamic> quem = {};
       try {
         final numeros = c.take(150).map((r) => '${r['numero']}').toList();
@@ -113,6 +139,7 @@ class _AdminWhatsappScreenState extends State<AdminWhatsappScreen>
       }
       setState(() {
         _quem = quem;
+        _usoCloud = usoCloud;
         _envioLigado = defs.containsKey('envio_ligado') ? defs['envio_ligado'] == true : null;
         _desligadoEm = defs['envio_desligado_em'];
         _motivoDesligado = defs['envio_desligado_motivo'];
@@ -293,6 +320,7 @@ class _AdminWhatsappScreenState extends State<AdminWhatsappScreen>
       body: Column(
         children: [
           _barraEnvio(),
+          if (_usoCloud != null) _barraCloudApi(_usoCloud!),
           if (_erro != null)
             Padding(
               padding: const EdgeInsets.all(12),
@@ -336,6 +364,18 @@ class _AdminWhatsappScreenState extends State<AdminWhatsappScreen>
           Switch(value: ligado, onChanged: _envioLigado == null ? null : _mudarEnvio),
         ],
       ),
+    );
+  }
+
+  Widget _barraCloudApi(int n) {
+    final alarme = n >= alarmeCloudApi;
+    return Container(
+      key: const Key('whatsapp_contador_cloud_api'),
+      width: double.infinity,
+      color: alarme ? AppColors.accent.withValues(alpha: 0.14) : AppColors.primary.withValues(alpha: 0.05),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      child: Text(textoContadorCloudApi(n),
+          style: TextStyle(fontWeight: alarme ? FontWeight.w700 : FontWeight.w500, color: alarme ? AppColors.accent : null)),
     );
   }
 
@@ -622,7 +662,8 @@ class _ConversaScreenState extends State<_ConversaScreen> {
                       ? 'FALHOU a entrega${r['entrega_erro'] != null ? ' · ${r['entrega_erro']}' : ''}'
                       : 'NÃO entregue');
               final meta = '${dataHoraLisboa(r['created_at'])}'
-                  '${saida ? ' · modelo: ${r['modelo'] ?? 'bot'} · ${r['latencia_ms'] ?? 0} ms · $entrega' : ' · ${r['tipo']}'}';
+                  '${saida ? ' · modelo: ${r['modelo'] ?? 'bot'} · ${r['latencia_ms'] ?? 0} ms · $entrega' : ' · ${r['tipo']}'}'
+                  '${r['porta'] == 'cloud-api' ? ' · API oficial' : ''}';
               return Align(
                 alignment: saida ? Alignment.centerRight : Alignment.centerLeft,
                 child: Container(

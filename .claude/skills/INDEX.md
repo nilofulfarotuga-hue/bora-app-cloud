@@ -38,7 +38,7 @@
 | **sync-market-photos** | data | Dar foto a produtos de mercado (needs_photo) reutilizando fotos donor (Mercadona) por search_normalized. DB-interno, zero scraping/preço. |
 | **weekly-market-prices** | data | Orquestrar update semanal de preços; só Continente (Product-Show+JSON-LD, 3.5s/req). Nunca Uber/Glovo. Dry-run default. |
 | **dedupe-market-products** | data | Dedupe por search_normalized+loja; soft-delete (is_available=false) do menos completo. Backup CSV. Nunca hard delete/parceiros. |
-| **market-data-sync** | data | Sincronizar catálogo de qualquer loja (Glovo/Uber → site oficial); UPDATE/INSERT sem duplicados. |
+| **market-data-sync** | data | Sincronizar catálogo de qualquer loja (Glovo/Uber; preço pela regra única); UPDATE/INSERT sem duplicados. |
 | **market-data-cleaner** | data | Limpar catálogo por mercado (sem imagem/marca/preço; tradução ES→PT; soft-delete). |
 | **category-mapper-v2** | data | Reclassificar produtos em 22 categorias canónicas (keywords PT+ES+EN+FR, dry-run). |
 | **taxonomy-mapper** | data | Classificar produtos em 18 secções canónicas Bora (popular `products.taxonomy_section`). |

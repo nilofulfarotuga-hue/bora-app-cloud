@@ -37,8 +37,8 @@ mão ao cêntimo, e apontar quem paga a diferença quando não bate.
 1. Listar no diff tudo o que cheira a dinheiro: `cents`, `fee`, `pct`, `commission`, `markup`,
    `earnings`, `token`, `wallet`, `refund`, `payout`, `settlement`, `discount`, `price`.
 2. Para cada um: qual é a regra, onde está escrita, e que valor dá num exemplo concreto
-   (parceiro: 10% visível + 5% no preço + 5% serviço; não-parceiro: balcão + 15%, taxa 2,50 € até
-   4 km e +0,50 €/km; estafeta 3,80 € + 0,20 €/km, mais 0,80 € + 30% do lucro no não-parceiro;
+   (parceiro: 10% visível + 5% no preço + 5% serviço; não-parceiro: base × 1,15 e taxa de serviço 0,99 €
+   (regra única de preços, 21/12/2026); entrega 2,50 € até 4 km e +0,50 €/km; estafeta 3,80 € + 0,20 €/km, mais 0,80 € + 30% do lucro no não-parceiro;
    tokens ROUND(preço × 3), 1 token = 0,005 €, uso até metade do valor dos tokens; dinheiro até
    40 €; reembolso: escolha do cliente, Carteira = 100% saldo livre ou estorno total).
 3. Seguir o dinheiro de ponta a ponta: o que o cliente paga = loja + estafeta + Bora, sem cêntimo

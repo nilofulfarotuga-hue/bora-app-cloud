@@ -7,7 +7,8 @@
 ## Parceiro vs Não-parceiro
 - **Restaurantes**: podem ser **parceiro** (modelo 10+5+5%) ou **não-parceiro** (preço base + 15% markup).
 - **Mercados / Lojas / Farmácias scraped**: SEMPRE **não-parceiro** (`is_partner=false`, `user_=NULL`),
-  markup 15% aplicado em runtime por `pricing_calculate`. Preço guardado é sempre **puro**.
+  markup 15% aplicado em runtime por `pricing_calculate`. Preço guardado é sempre a **base sem margem**;
+  taxa de serviço €0,99. Ver a regra única de preços (`.claude/skills/agentes/mercados/regra-unica-precos.md`, 21/12/2026).
 
 ## Comissão parceiro 10+5+5% (Batch D ✅)
 - **10%** `partner_visible_commission_pct` (0.10) → `partner_commission_visible` — parceiro paga no settlement.

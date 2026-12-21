@@ -1,5 +1,5 @@
 ---
-tema: decisoes · escopo: projeto · estado: atual · atualizado: 2026-07-06
+tema: decisoes · escopo: projeto · estado: atual · atualizado: 2026-12-21
 id: decisoes
 tipo: decisao
 origem: [_arquivo/MEMORY_pre_cerebro_2026-07-01.md, .claude/.ai/business_rules.md]
@@ -56,14 +56,20 @@ confianca: auto
 
 > Regra de negócio de dados, NÃO tocar pricing_service. O markup ×1.15 é aplicado em runtime; a DB guarda preço-base.
 
-- **Continente:** preço Glovo direto ×**0,85** (`price_source = glovo_minus15`; fatura provou markup Glovo ~15%). **estado: atual.**
-- **Auchan:** "mesmo preço que loja" — NÃO subtrair 15%. **estado: atual.**
-- **Wells (farmácia):** preço Glovo direto, SEM markup (≠ Continente). **estado: atual.**
-- **McDonald's:** quiosque = preço EXATO; não-âncora = Glovo ×**0,8261** (NUNCA ÷1,15). **estado: atual.**
-- **Fast-food (opções/price_add):** ×**0,8261** (Danilo manteve apesar de base BK/KFC=0,718). **estado: atual.**
+- **REGRA ÚNICA dos não-parceiros (Danilo, 21/12/2026 09:32/09:34/09:56) — estado: atual.**
+  `products.price` = base sem margem; cliente vê base×1,15 = preço Glovo da Guarda (Continente,
+  Auchan, McDonald's, Burger King) ou Uber Eats (Intermarché); base = maior valor cujo ×1,15 não
+  passa a plataforma; nunca baixar, só subir; taxa de serviço €0,99. Fonte: página
+  `regra-unica-precos-nao-parceiros` do livro. Detalhe em `semantica/pricing.md`. Os fatores
+  abaixo marcados superados ficam só como história.
+- ~~**Continente:** preço Glovo direto ×**0,85** (`price_source = glovo_minus15`; fatura provou markup Glovo ~15%).~~ **estado: superado (pela regra única, 2026-12-21)** — agora base = maior valor cujo ×1,15 ≤ Glovo.
+- ~~**Auchan:** "mesmo preço que loja" — NÃO subtrair 15%.~~ **estado: superado (pela regra única, 2026-12-21)** — referência Glovo.
+- **Wells (farmácia):** preço Glovo direto, SEM markup (≠ Continente). **estado: atual** (não revisto a 2026-12-21: a regra única só fala de farmácias PARCEIRAS, que seguem a Glovo nos dois sentidos; Wells é não-parceira em §27.7 — por confirmar).
+- ~~**McDonald's:** quiosque = preço EXATO; não-âncora = Glovo ×**0,8261** (NUNCA ÷1,15).~~ **estado: superado (pela regra única, 2026-12-21)** — ×0,8261 é a margem de 21%, que já não vale; referência Glovo ÷1,15.
+- ~~**Fast-food (opções/price_add):** ×**0,8261** (Danilo manteve apesar de base BK/KFC=0,718).~~ **estado: superado (pela regra única, 2026-12-21)**.
 - **Açaí (parceiro):** preço REAL (sem markup). **estado: atual.**
-- **Restaurantes Glovo (KFC/BK) e 4 lojas retail (Kiwoko/Leroy/Worten/Zippy):** ÷**1,15** (cliente = preço Glovo). **estado: atual.**
-- **Pingo Doce / Intermarché / Uber:** PD sem markup (Glovo Lisboa); Uber ×0,85. **estado: atual.**
+- **Restaurantes Glovo (KFC/BK) e 4 lojas retail (Kiwoko/Leroy/Worten/Zippy):** ÷**1,15** (cliente = preço Glovo). **estado: atual** (coerente com a regra única).
+- ~~**Pingo Doce / Intermarché / Uber:** PD sem markup (Glovo Lisboa); Uber ×0,85.~~ **estado: superado (pela regra única, 2026-12-21)** — Intermarché: Uber Eats, base ÷1,15; Pingo Doce sem preço online corrige-se pelos talões.
 - **⚠️ Gap conhecido (DECISÃO PRICING B, Danilo):** `product_detail_screen` NÃO aplica ×1.15 non-partner → fast-food via detalhe fica ~15% mais barato que a intenção da Fase 2. Gap conhecido, **ADIADO**. **estado: atual.**
 
 ### Convenções de catálogo

@@ -80,6 +80,7 @@ _[CM]=CLAUDE.md · [BR]=business_rules.md_
 - [BR] Buffer cartão/MBWay: payment_buffer_total = fees_total + round(estimativa × errand_buffer_multiplier) (errand_buffer_multiplier=1.2). NUNCA ×1.15 (C4).
 - [BR] Preços NUNCA partilhados — cada mercado guarda o seu preço real, actualizado na mesma operação do scraper.
 - [BR] 4. NUNCA deixar produto sem preço. Se nenhuma das duas fontes tem preço → DELETE o produto (não importar). Não criar entradas is_available=false/price=NULL que nunca serão vendidas — poluem o catálogo.
-- [BR] 7. NUNCA puxar PREÇO de Glovo como fonte primária. Glovo aplica markup próprio — usar só nome+imagem+categoria como fonte. Glovo só entra na coluna de preço quando é fallback explícito (regra 3) e o número é dividido por 1.15.
-- [BR] Preço sempre PURO do site oficial. 15% markup aplicado em runtime por pricing_calculate (já existente em §27/§2.4). NUNCA guardar preço com markup embutido.
+- [BR] ~~7. NUNCA puxar PREÇO de Glovo como fonte primária. Glovo aplica markup próprio — usar só nome+imagem+categoria como fonte. Glovo só entra na coluna de preço quando é fallback explícito (regra 3) e o número é dividido por 1.15.~~ **estado: superado (pela regra única de preços dos não-parceiros, 2026-12-21)** — ver `semantica/pricing.md`.
+- [BR] ~~Preço sempre PURO do site oficial.~~ **estado: superado (pela regra única, 2026-12-21)**. Continua válido: 15% markup em runtime; NUNCA guardar preço com markup embutido.
+- [BR] REGRA ÚNICA (2026-12-21, `estado: atual`): products.price = base SEM margem; cliente vê base×1,15 = preço Glovo (Continente/Auchan/McDonald's/BK) ou Uber Eats (Intermarché) da Guarda; taxa de serviço €0,99; NUNCA baixar, só subir; >50% por confirmar. Detalhe em `semantica/pricing.md`.
 - _(+10 nao couberam no teto desta seccao)_

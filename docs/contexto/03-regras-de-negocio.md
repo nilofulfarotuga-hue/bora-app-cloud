@@ -7,7 +7,7 @@
 | | PARCEIRO | NÃO-PARCEIRO |
 |---|---|---|
 | Aplica-se a | **Só restaurantes** | Restaurantes sem acordo + **TODOS os mercados** |
-| Comissão | 10% visível + 5% markup oculto nos produtos + 5% taxa serviço cliente | Preço base + 15% fixo (incluído no preço) |
+| Comissão | 10% visível + 5% markup oculto nos produtos + 5% taxa serviço cliente | `products.price` é a base sem margem; o cliente vê base × 1,15 |
 | Fee cliente | — | €0,99 taxa de serviço (desde 08/09/2026) |
 | Estafeta | €3,80 + €0,20/km | €3,80 + €0,20/km + €0,80 + 30% do lucro líquido Bora |
 

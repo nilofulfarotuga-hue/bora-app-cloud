@@ -511,7 +511,7 @@ async function faseAplicar(sb: SupabaseClient, c: Cfg, corrida: any, prog: Prog)
     for (const r of res) if (r.error) erros++
   }
   for (let i = 0; i < estados.length; i += 500) {
-    const { error } = await sb.from('robo_glovo_estado').upsert(estados.slice(i, i + 500), { onConflict: 'product_id' })
+    const { error } = await sb.from('robo_glovo_estado').upsert(estados.slice(i, i + 500).map(R.comIgnorar), { onConflict: 'product_id' })
     if (error) throw new Error('estado: ' + error.message)
   }
 

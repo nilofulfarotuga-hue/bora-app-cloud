@@ -27,6 +27,7 @@ import { crypto as stdCrypto } from 'jsr:@std/crypto@1'
 import { encodeHex } from 'jsr:@std/encoding@1/hex'
 import {
   categoriaDe,
+  comIgnorar,
   decidir,
   eMedicamento,
   type Estado,
@@ -185,7 +186,7 @@ async function aplicar(sb: SupabaseClient, c: any, L: Loja, prog: Progresso, t0:
     for (const r of res) if (r.error) erros++
   }
   for (let i = 0; i < estados.length; i += 500) {
-    const { error } = await sb.from('robo_glovo_estado').upsert(estados.slice(i, i + 500), { onConflict: 'product_id' })
+    const { error } = await sb.from('robo_glovo_estado').upsert(estados.slice(i, i + 500).map(comIgnorar), { onConflict: 'product_id' })
     if (error) throw new Error('estado: ' + error.message)
   }
 

@@ -64,13 +64,16 @@ foreach ($rel in $FICHEIROS) {
 Passo 'pc-instalar-copiar' 'ok' ("{0} de {1} ficheiros {2} para {3}" -f $mudados, $FICHEIROS.Count, $(if ($Ensaio) { 'por copiar' } else { 'copiados' }), $Destino)
 
 # 2. chaves (so se ve se existem; o valor nunca se mostra)
-$env1 = Join-Path (Split-Path -Parent $Destino) 'whatsapp-loja\cerebro\.env'
-$temChave = (Test-Path -LiteralPath $env1) -and ((Get-Content -LiteralPath $env1 -Raw) -match 'SUPABASE_SERVICE_ROLE_KEY\s*=')
+# 21/12/2026 (fecho-tudo): pergunta-se ao proprio nucleo.py, que procura em varios .env (o do robo do WhatsApp nao tem a
+# chave: ela vem do backend\.env do bora_app). Antes so se olhava para um ficheiro e o instalador parava com exit 4.
+$pastaNucleo = $(if ($Ensaio) { $Origem } else { $Destino })
+$py = "import sys; sys.path.insert(0, sys.argv[1]); import nucleo; e = nucleo._ler_env(); print('sim' if e.get('SUPABASE_SERVICE_ROLE_KEY') and e.get('SUPABASE_URL') else 'nao')"
+$temChave = ((& python -I -c $py $pastaNucleo 2>$null) -join '').Trim() -eq 'sim'
 if (-not $temChave) {
-  Passo 'pc-instalar-chaves' 'falhou' ("sem SUPABASE_SERVICE_ROLE_KEY em {0} (o robo do WhatsApp usa o mesmo ficheiro)" -f $env1)
+  Passo 'pc-instalar-chaves' 'falhou' 'o nucleo.py nao encontrou SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY em nenhum dos .env que conhece'
   if (-not $Ensaio) { exit 4 }
 } else {
-  Passo 'pc-instalar-chaves' 'ok' ("chaves do Supabase lidas do .env do robo do WhatsApp ({0})" -f $env1)
+  Passo 'pc-instalar-chaves' 'ok' 'chaves do Supabase encontradas pelo nucleo.py (o valor nunca se mostra)'
 }
 
 # 3. tarefa CerebroFacebookBora
@@ -80,7 +83,8 @@ if ($Ensaio) {
 } else {
   $acao = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument ('-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "{0}"' -f $guardiao)
   $t1 = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) -RepetitionInterval (New-TimeSpan -Minutes 2) -RepetitionDuration (New-TimeSpan -Days 3650)
-  $t2 = New-ScheduledTaskTrigger -AtLogOn
+  # 21/12/2026: -AtLogOn sem utilizador e de 'qualquer utilizador' e o Windows recusa sem administrador (Acesso negado).
+  $t2 = New-ScheduledTaskTrigger -AtLogOn -User ("{0}\{1}" -f $env:USERDOMAIN, $env:USERNAME)
   $cfg = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Minutes 1)
   Register-ScheduledTask -TaskName 'CerebroFacebookBora' -Action $acao -Trigger @($t1, $t2) -Settings $cfg -Force | Out-Null
   $tk = Get-ScheduledTask -TaskName 'CerebroFacebookBora'

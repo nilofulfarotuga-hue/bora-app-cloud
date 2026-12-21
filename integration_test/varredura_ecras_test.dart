@@ -465,7 +465,7 @@ void main() {
     if (!await _sair(t)) {
       falhados.add('cliente: não consegui terminar sessão');
     }
-    final souEstafeta = find.text('Sou Estafeta');
+    final souEstafeta = find.text('Quero trabalhar no Bora');
     if (await _esperar(t, souEstafeta, segundos: 20)) {
       await _tocar(t, souEstafeta);
       await _bombear(t, segundos: 3);
@@ -500,7 +500,7 @@ void main() {
       if (r2 != null) falhados.add(r2);
       await _voltarAoInicio(t);
     } else {
-      falhados.add('não cheguei ao botão "Sou Estafeta"');
+      falhados.add('não cheguei ao botão "Quero trabalhar no Bora"');
     }
 
     // ══ PERFIL 3: PARCEIRO ══════════════════════════════════════════════

@@ -4649,7 +4649,16 @@ class _ShoppingListSheetContentState extends State<_ShoppingListSheetContent> {
 
     // F2 (2026-08-16): o saco do Bora NÃO passa na caixa da loja — sai do
     // total do estafeta (fica só na conta do CLIENTE, clientAdjustedTotal).
-    final adjustedTotal = boughtTotal + addedFinalTotal;
+    // 20/12/2026 (fecho-20-12, bloco 2; talões 9eb40659 e c5a69e82): o total estimado na caixa
+    // soma TUDO o que passa no balcão — as opções pagas já vão em `caixaDaLinha`
+    // (`selected_options_priced.price_add`), e agora também o saco para viagem do restaurante
+    // (passa na caixa) e o depósito Volta (com o acerto do talão). Só ecrã.
+    final sacoNaCaixa = _precisaSaco ? _bagFee : 0.0;
+    final voltaNaCaixa = (order.depositCents + order.depositAjusteCents) / 100.0;
+    final adjustedTotal = boughtTotal +
+        addedFinalTotal +
+        sacoNaCaixa +
+        (voltaNaCaixa > 0 ? voltaNaCaixa : 0.0);
     // 25/10/2026 (Danilo): loja não-parceira = o cliente paga exatamente o
     // preço da app, sem margem. Se a caixa sair mais barata ou mais cara, a
     // diferença é da Bora — o estafeta não vê nada sobre reembolso ao cliente.
@@ -5305,8 +5314,8 @@ class _ShoppingListSheetContentState extends State<_ShoppingListSheetContent> {
               ],
               const SizedBox(height: 12),
               // ── Totals breakdown ──
-              // F2 (2026-08-16): sem linha "Sacos" aqui — o saco é do Bora,
-              // não passa na caixa da loja (aparece na conta do cliente).
+              // F2 (2026-08-16): sem linha "Sacos" aqui. 20/12/2026: o saco para viagem do
+              // restaurante e o depósito Volta entram no total estimado (passam na caixa).
               _SummaryRow(
                   label: 'Subtotal comprado', value: boughtTotal),
               if (addedFinalTotal > 0) ...[
@@ -5349,7 +5358,7 @@ class _ShoppingListSheetContentState extends State<_ShoppingListSheetContent> {
                 Padding(
                   padding: const EdgeInsets.only(top: 2),
                   child: Text(
-                    '+ o saco para viagem que pedires ao balcão (entra no talão '
+                    'Já conta o saco para viagem que pedires ao balcão (entra no talão '
                     'e no teu reembolso)',
                     key: const Key('saco_viagem_na_caixa'),
                     style: TextStyle(fontSize: 12, color: Colors.grey.shade700),

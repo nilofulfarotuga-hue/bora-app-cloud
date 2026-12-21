@@ -16,6 +16,7 @@ import '../services/opcoes_obrigatorias.dart';
 import '../services/prato_visitas_service.dart';
 import '../services/pricing_service.dart';
 import '../services/promocoes_service.dart';
+import '../services/tamanho_menu.dart';
 import '../stores/cart_store.dart';
 import '../stores/restaurant_store.dart';
 import '../utils/cart_feedback.dart';
@@ -798,7 +799,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             const SizedBox(width: 12),
             Expanded(
               child: Text(
-                it.name,
+                // 20/12 (fecho-20-12, bloco 2): num menu com tamanho a bebida mostra-se sem tamanho;
+                // o tamanho do menu vale para bebida e batata.
+                !ehGrupoDoTamanho(g) && temGrupoDoTamanho(_groups) ? nomeSemTamanho(it.name) : it.name,
                 style: TextStyle(
                   fontSize: 14.5,
                   color: it.isAvailable

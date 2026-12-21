@@ -223,3 +223,115 @@ export function secaoParaRegisto(s: SecaoRecibos) {
     })),
   }
 }
+
+// ── Casa, Limpeza e Lavagem: MODELO INTERMEDIÁRIO (Danilo, 20/12/2026; AT, processo 30780) ─────────────────────────
+// O prestador passa o recibo verde ao CLIENTE pelo total do serviço; a Bora só fatura a comissão ao prestador
+// (o contabilista, no fim do mês). Os números vêm de admin_recibos_cliente_mes (PROPOSTA_20261220_recibo_verde_ao_cliente.sql);
+// aqui só se desenha. Sem a migração aplicada, a secção leva o parágrafo fixo e diz que o detalhe não está disponível.
+export const PARAGRAFO_INTERMEDIARIO =
+  'Casa, Limpeza e Lavagem funcionam como intermediário: o prestador passa o recibo verde ao cliente pelo total; ' +
+  'a Bora só fatura a comissão ao prestador'
+
+export type PrestadorIntermediario = {
+  prestador_user_id?: string
+  nome: string
+  categoria: string
+  servicos: number
+  total_cents: number
+  comissao_a_faturar_cents: number
+  recibos_anexados: number
+  recibos_em_falta: number
+}
+
+export type SecaoIntermediario = {
+  ano: number
+  mes: number
+  erro: string | null
+  linhas: PrestadorIntermediario[]
+  totais: { prestadores: number; total_cents: number; comissao_cents: number; recibos_em_falta: number }
+}
+
+const NOME_CATEGORIA: Record<string, string> = { limpeza: 'Limpeza', lavagem: 'Lavagem do carro', casa: 'Casa e manutenção' }
+
+function eurCents(c: number): string {
+  return (c / 100).toFixed(2).replace('.', ',') + ' €'
+}
+
+export function secaoIntermediario(
+  ano: number,
+  mes: number,
+  res: { prestadores?: PrestadorIntermediario[] } | null | undefined,
+  erro: string | null,
+): SecaoIntermediario {
+  const linhas = erro ? [] : [...(res?.prestadores ?? [])]
+    .map((p) => ({
+      ...p,
+      servicos: Number(p.servicos) || 0,
+      total_cents: Number(p.total_cents) || 0,
+      comissao_a_faturar_cents: Number(p.comissao_a_faturar_cents) || 0,
+      recibos_anexados: Number(p.recibos_anexados) || 0,
+      recibos_em_falta: Number(p.recibos_em_falta) || 0,
+    }))
+    .sort((a, b) => a.nome.localeCompare(b.nome, 'pt'))
+  return {
+    ano,
+    mes,
+    erro,
+    linhas,
+    totais: {
+      prestadores: linhas.length,
+      total_cents: linhas.reduce((a, l) => a + l.total_cents, 0),
+      comissao_cents: linhas.reduce((a, l) => a + l.comissao_a_faturar_cents, 0),
+      recibos_em_falta: linhas.reduce((a, l) => a + l.recibos_em_falta, 0),
+    },
+  }
+}
+
+function tituloIntermediario(s: SecaoIntermediario): string {
+  return 'Casa, Limpeza e Lavagem (intermediário) — ' + (NOMES_MES[s.mes] ?? '') + ' de ' + s.ano
+}
+
+export function htmlSecaoIntermediario(s: SecaoIntermediario, numero: number): string {
+  const td = 'padding:5px 6px;border-bottom:1px solid #f1f1f1'
+  const cab = '<h3 style="margin:16px 0 6px">' + numero + '. ' + esc(tituloIntermediario(s)) + '</h3>' +
+    '<p style="font-size:13px">' + esc(PARAGRAFO_INTERMEDIARIO) + '.</p>'
+  if (s.erro) {
+    return cab + '<p style="font-size:13px;color:#B45309">O detalhe por prestador não está disponível (' +
+      esc(String(s.erro).slice(0, 160)) + '). Veja no painel /admin/fecho-mensal.</p>'
+  }
+  if (!s.linhas.length) return cab + '<p style="font-size:13px">Nenhum serviço destas categorias neste mês.</p>'
+  const linhas = s.linhas.map((l) =>
+    '<tr><td style="' + td + '">' + esc(l.nome) + ' <span style="color:#666">(' + esc(NOME_CATEGORIA[l.categoria] ?? l.categoria) +
+    ')</span></td><td style="' + td + ';text-align:right">' + l.servicos + '</td><td style="' + td +
+    ';text-align:right">' + eurCents(l.total_cents) + '</td><td style="' + td + ';text-align:right;font-weight:700">' +
+    eurCents(l.comissao_a_faturar_cents) + '</td><td style="' + td + '">' +
+    (l.recibos_em_falta > 0
+      ? '<span style="color:#B45309;font-weight:700">' + l.recibos_em_falta + ' em falta</span>'
+      : 'todos anexados') + '</td></tr>').join('')
+  return cab +
+    '<table style="width:100%;border-collapse:collapse;font-size:13px">' +
+    '<tr style="color:#666"><td style="' + td + '">Prestador</td><td style="' + td + ';text-align:right">Serviços</td>' +
+    '<td style="' + td + ';text-align:right">Total dos serviços</td><td style="' + td + ';text-align:right">Comissão a faturar</td>' +
+    '<td style="' + td + '">Recibos ao cliente</td></tr>' + linhas + '</table>' +
+    '<p style="font-size:12px;color:#555">Total dos serviços: ' + eurCents(s.totais.total_cents) +
+    ' · comissão a faturar aos prestadores: ' + eurCents(s.totais.comissao_cents) + '.</p>'
+}
+
+export function textoSecaoIntermediario(s: SecaoIntermediario): string {
+  const out: string[] = [tituloIntermediario(s) + ':', PARAGRAFO_INTERMEDIARIO + '.']
+  if (s.erro) {
+    out.push('O detalhe por prestador não está disponível (' + String(s.erro).slice(0, 160) + '). Veja no painel /admin/fecho-mensal.')
+    return out.join(NL)
+  }
+  if (!s.linhas.length) {
+    out.push('Nenhum serviço destas categorias neste mês.')
+    return out.join(NL)
+  }
+  for (const l of s.linhas) {
+    out.push('- ' + l.nome + ' (' + (NOME_CATEGORIA[l.categoria] ?? l.categoria) + '): ' + l.servicos + ' serviços, total ' +
+      eurCents(l.total_cents) + ', comissão a faturar ' + eurCents(l.comissao_a_faturar_cents) +
+      (l.recibos_em_falta > 0 ? ' · ' + l.recibos_em_falta + ' recibos ao cliente em falta' : ''))
+  }
+  out.push('Total dos serviços ' + eurCents(s.totais.total_cents) + ' · comissão a faturar ' + eurCents(s.totais.comissao_cents))
+  return out.join(NL)
+}

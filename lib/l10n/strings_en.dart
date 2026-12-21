@@ -1280,6 +1280,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Attach PDF or photo',
   'Anexar o recibo de {0}':
       'Attach the receipt for {0}',
+  'Anexar recibo':
+      'Attach receipt',
   'Ano Novo':
       'New Year\'s Day',
   'Antecedência mínima: {0} h.':
@@ -3426,8 +3428,12 @@ const Map<String, String> kStringsEn = <String, String>{
       'Fast deliveries in Portugal',
   'Entregas, corridas, limpeza, lavagem ou Casa':
       'Deliveries, rides, cleaning, car wash or Home',
+  'Entregas, corridas, limpeza, lavagem ou Casa e manutenção':
+      'Deliveries, rides, cleaning, car washing or Home & repairs',
   'Entregas, limpeza, lavagem ou Casa':
       'Deliveries, cleaning, car wash or Home',
+  'Entregas, limpeza, lavagem ou Casa e manutenção':
+      'Deliveries, cleaning, car washing or Home & repairs',
   'Entregaste {0} à Bora a {1}':
       'You paid {0} to Bora on {1}',
   'Entregue':
@@ -4868,6 +4874,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Upcoming',
   'GPS desligado. Ativa a localização para veres a tua posição.':
       'GPS is off. Turn on location to see your position.',
+  'GRANDE: bebida e batata grandes':
+      'LARGE: large drink and large fries',
   'Galeria':
       'Gallery',
   'Ganha com trabalhos de casa':
@@ -6150,6 +6158,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Highly viewed, rarely ordered',
   'Muitos pedidos? Avisa os clientes de que vai demorar mais. Volta ao normal sozinho ao fim de 2 horas.':
       'Lots of orders? Let customers know it will take longer. It goes back to normal on its own after 2 hours.',
+  'MÉDIO: bebida e batata médias':
+      'MEDIUM: medium drink and medium fries',
   'Máx. cobertos (opcional)':
       'Max covers (optional)',
   'Máx. reservas (opcional)':
@@ -6846,6 +6856,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Could not send. Please try again.',
   'Não foi possível enviar. Tente outra vez.':
       'It could not be sent. Please try again.',
+  'Não foi possível enviar. Verifica a internet e tenta outra vez.':
+      'Could not send. Check your internet and try again.',
   'Não foi possível enviar. Verifica a ligação e tenta de novo.':
       'Couldn\'t send. Check your connection and try again.',
   'Não foi possível enviar. Verifica a ligação e tenta outra vez.':
@@ -7402,6 +7414,10 @@ const Map<String, String> kStringsEn = <String, String>{
       'The courier sees the photo before accepting. It avoids surprises in size/weight.',
   'O fecho é feito todas as segundas-feiras.':
       'Settlement is done every Monday.',
+  'O ficheiro do recibo não chegou. Escolhe-o outra vez e volta a enviar.':
+      'The receipt file did not arrive. Choose it again and resend.',
+  'O ficheiro tem mais de 10 MB. Escolhe um PDF ou uma foto mais pequena.':
+      'The file is over 10 MB. Choose a smaller PDF or photo.',
   'O fim tem de ser depois do início.':
       'The end has to be after the start.',
   'O grupo ainda não foi fechado.':
@@ -8028,6 +8044,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'STOP AT HOME',
   'PASSO {0} DE {1}':
       'STEP {0} OF {1}',
+  'PEQUENO: bebida e batata pequenas':
+      'SMALL: small drink and small fries',
   'PRÉMIO':
       'REWARD',
   'PT50 0000 0000 0000 0000 0000 0':
@@ -8410,6 +8428,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'It goes over this group\'s limit per person.',
   'Passa o recibo a {0}{1}':
       'Issue the receipt to {0}{1}',
+  'Passa o recibo verde ao cliente':
+      'Issue the green receipt to the customer',
   'Passa o recibo à Bora, NIF {0}':
       'Issue the receipt to Bora, NIF {0}',
   'Passa por outro sítio a caminho — €{0} por parada. A parada não está incluída no plano.{1}':
@@ -9334,6 +9354,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'I want this one',
   'Quero fatura com NIF':
       'I want an invoice with my tax number',
+  'Quero trabalhar no Bora':
+      'I want to work at Bora',
   'Qui':
       'Thu',
   'Quinta':
@@ -10284,6 +10306,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Outside only (exterior rinse).',
   'Só quem abriu o grupo pode fazer isto.':
       'Only the person who opened the group can do this.',
+  'Só se aceita PDF ou foto (JPG ou PNG).':
+      'Only PDF or photo (JPG or PNG) files are accepted.',
   'Só se sugere outra hora nas reservas grátis.':
       'Another time can only be suggested for free reservations.',
   'Só um pedido entregue de mercado, loja ou restaurante, com artigos, serve de cabaz.':
@@ -10756,6 +10780,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Switch profile',
   'Trocar por um parecido':
       'Swap it for a similar one',
+  'Tu prestas o serviço, por isso és tu que passas o recibo ao cliente, pelo valor total. O Bora só fica com a comissão.':
+      'You provide the service, so you issue the receipt to the customer for the full amount. Bora only keeps the commission.',
   'Tu: {0}':
       'You: {0}',
   'Tudo no {0}':

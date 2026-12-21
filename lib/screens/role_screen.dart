@@ -85,11 +85,13 @@ class RoleScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: Spacing.md),
                   _PortaDoPerfil(
-                    rotulo: 'Sou Estafeta'.tr,
+                    rotulo: 'Quero trabalhar no Bora'.tr,
                     // 04/11/2026: sem corridas com o Bora Motorista fechado.
+                    // 20/12/2026 (fecho-20-12, bloco 3; decisão do Danilo 20/12): "Quero trabalhar
+                    // no Bora" — estafeta é só uma das atividades da mesma conta.
                     paraQuem: (TvdeVisibilidade.aberto
-                            ? 'Entregar, fazer corridas, limpezas ou lavagens'
-                            : 'Entregar, fazer limpezas ou lavagens')
+                            ? 'Entregas, corridas, limpeza, lavagem ou Casa e manutenção'
+                            : 'Entregas, limpeza, lavagem ou Casa e manutenção')
                         .tr,
                     icone: Icons.delivery_dining,
                     cor: context.tema.destaque,

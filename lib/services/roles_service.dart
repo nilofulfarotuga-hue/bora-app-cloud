@@ -61,6 +61,37 @@ class RolesSummary {
   Map<String, dynamic>? get dadosJaConhecidos =>
       driverProfile ?? cleanerProfile ?? washerProfile ?? handymanProfile;
 
+  /// 20/12/2026 (fecho-20-12, bloco 3): `my_roles_summary` nunca trouxe a Casa (só estafeta,
+  /// limpeza e lavagem), por isso a Casa dizia "Candidatar-me" e não aparecia em "Ir trabalhar
+  /// em" mesmo com `casa_profissionais` aprovado. A fonte da Casa é `casa_meu_perfil`
+  /// (`{perfil:{approval_status, name, ...}}`); isto junta-a ao resumo. Sem perfil → igual.
+  RolesSummary comCasa(Map<String, dynamic>? casaMeuPerfil) {
+    final p = casaMeuPerfil?['perfil'];
+    if (p is! Map) return this;
+    final perfil = p.cast<String, dynamic>();
+    final estado = perfil['approval_status']?.toString() ?? 'pending';
+    return RolesSummary(
+      hasDriver: hasDriver,
+      driverStatus: driverStatus,
+      hasCleaner: hasCleaner,
+      cleanerStatus: cleanerStatus,
+      hasWasher: hasWasher,
+      washerStatus: washerStatus,
+      driverProfile: driverProfile,
+      cleanerProfile: cleanerProfile,
+      washerProfile: washerProfile,
+      hasHandyman: true,
+      handymanStatus: estado,
+      handymanProfile: {
+        'name': perfil['name'],
+        'phone': perfil['phone'],
+        'email': perfil['email'],
+        'nif': perfil['nif'],
+        'photo_url': perfil['photo_url'],
+      },
+    );
+  }
+
   factory RolesSummary.fromJson(Map<String, dynamic> j) => RolesSummary(
         hasDriver: j['has_driver'] == true,
         driverStatus: j['driver_status'] as String?,
@@ -158,13 +189,28 @@ class RolesService {
     return TrabalhoPendente.nenhum;
   }
 
+  /// `casa_meu_perfil` → null se não for profissional da Casa ou se falhar (nunca lança).
+  static Future<Map<String, dynamic>?> _casaMeuPerfil() async {
+    try {
+      final res = await Supabase.instance.client
+          .rpc('casa_meu_perfil')
+          .timeout(const Duration(seconds: 8));
+      return res is Map ? res.cast<String, dynamic>() : null;
+    } catch (e) {
+      debugPrint('RolesService.casaMeuPerfil error => $e');
+      return null;
+    }
+  }
+
   /// Nunca lança: sem rede/sessão devolve o resumo vazio.
   static Future<RolesSummary> mySummary() async {
     if (!_temSessao) return RolesSummary.empty();
     try {
       final res = await Supabase.instance.client.rpc('my_roles_summary');
       if (res is Map) {
-        return RolesSummary.fromJson(res.cast<String, dynamic>());
+        final r = RolesSummary.fromJson(res.cast<String, dynamic>());
+        if (r.handymanStatus != null) return r;
+        return r.comCasa(await _casaMeuPerfil());
       }
       return RolesSummary.empty();
     } catch (e) {

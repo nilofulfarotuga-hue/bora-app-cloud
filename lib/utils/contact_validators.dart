@@ -26,6 +26,17 @@ String? validarNomeCliente(String? valor) {
   return null;
 }
 
+/// Email que o fornecedor consegue entregar, só para REGISTOS (nunca no login,
+/// para não trancar contas antigas). Recusa ponto no início, no fim ou repetido
+/// antes e depois do @ — caso real 21/12/2026: "nome.@gmail.com" passou no
+/// registo e a conta nunca recebeu recibos nem recuperação de palavra-passe.
+bool emailBemFormado(String? valor) {
+  final email = (valor ?? '').trim();
+  if (!RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]{2,}$').hasMatch(email)) return false;
+  return email.split('@').every((parte) =>
+      !parte.startsWith('.') && !parte.endsWith('.') && !parte.contains('..'));
+}
+
 /// Telemóvel português: 9 dígitos a começar por 9.
 ///
 /// Aceita também o indicativo internacional (`+351`, `00351` ou `351`) e

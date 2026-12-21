@@ -25,6 +25,7 @@ import 'driver_pending_screen.dart';
 import 'prestador/como_o_bora_decide_screen.dart';
 import 'shared/comprovativo_atividade_screen.dart';
 import '../l10n/tr.dart';
+import '../utils/contact_validators.dart';
 import '../widgets/regras_atividade_cartao.dart' show CaeNecessarioInfo;
 
 class DriverSignupScreen extends StatefulWidget {
@@ -749,9 +750,7 @@ class _DriverSignupScreenState extends State<DriverSignupScreen> {
                             if (v == null || v.trim().isEmpty) {
                               return 'Obrigatório'.tr;
                             }
-                            final t = v.trim();
-                            if (!RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]{2,}$')
-                                .hasMatch(t)) {
+                            if (!emailBemFormado(v)) {
                               return 'Email inválido'.tr;
                             }
                             return null;

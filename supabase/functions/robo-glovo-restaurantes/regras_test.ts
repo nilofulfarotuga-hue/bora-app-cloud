@@ -12,6 +12,7 @@ import {
   type Grupo,
   precoBora,
   provadoNoBalcao,
+  comIgnorar,
   titulosDoHtml,
 } from './regras.ts'
 
@@ -153,4 +154,10 @@ Deno.test('secção do Glovo → categoria; meta e desconhecida', () => {
 Deno.test('títulos do site oficial com o contexto da página', () => {
   const html = '<h2>Sandu&#237;ches Happy Meal</h2><h3>Cheeseburger</h3><img alt="Logo">'
   assertEquals(titulosDoHtml(html, 'happy meal'), ['happy meal › Sanduíches Happy Meal', 'happy meal › Cheeseburger', 'happy meal › Logo'])
+})
+
+Deno.test('estado de produto novo leva sempre ignorar (NOT NULL na base)', () => {
+  const novo = comIgnorar({ product_id: 'x-1', loja: 'l', glovo_id: '1', ultimo_preco_robo: 1, ultimo_disp_robo: true, robo_esgotou: false } as never)
+  assertEquals([novo.ignorar, novo.motivo_ignorar], [false, null])
+  assertEquals(comIgnorar({ ...novo, ignorar: true, motivo_ignorar: 'm' }).ignorar, true)
 })

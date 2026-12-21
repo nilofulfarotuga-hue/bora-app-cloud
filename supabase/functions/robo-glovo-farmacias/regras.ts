@@ -253,3 +253,11 @@ export function modoDaLeitura(
   if (cobertura >= minimo) return 'cheia'
   return nFalhas === 0 && lidaInteira ? 'parcial' : 'abortar'
 }
+
+/**
+ * Um lote de upsert com linhas de chaves diferentes grava null nas que faltam, e `ignorar` é NOT NULL
+ * (21/12/2026: o McDonald's parou aqui por causa de um produto novo sem estado).
+ */
+export function comIgnorar(e: Estado): Estado {
+  return { ...e, ignorar: e.ignorar ?? false, motivo_ignorar: e.motivo_ignorar ?? null }
+}

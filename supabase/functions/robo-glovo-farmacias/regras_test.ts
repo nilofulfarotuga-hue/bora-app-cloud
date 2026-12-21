@@ -1,6 +1,6 @@
 // deno test supabase/functions/robo-glovo-farmacias/regras_test.ts
 import { assert, assertEquals } from 'jsr:@std/assert@1'
-import { categoriaDe, decidir, eMedicamento, type Estado, limparNome, modoDaLeitura, parseGlovo, precoBalcao, tipoImagem } from './regras.ts'
+import { categoriaDe, decidir, eMedicamento, type Estado, limparNome, modoDaLeitura, parseGlovo, precoBalcao, tipoImagem, comIgnorar } from './regras.ts'
 
 const AGORA = '2026-11-17T07:30:00.000Z'
 const prod = (over: Record<string, unknown> = {}) => ({ id: 'fse-1', name: 'NUXE X', price: '20.00', is_available: true, ...over })
@@ -109,4 +109,10 @@ Deno.test('parcial = semFalhas falso: produto que a Glovo não mostra fica como 
   const p = { id: 'fte-1', name: 'Creme X', price: 10, is_available: true }
   const d = decidir(p, null, null, false, 'farmacia-teixeira-guarda', '1', '2026-12-21T10:00:00Z')
   assertEquals(d.upd, {})
+})
+
+Deno.test('estado de produto novo leva sempre ignorar (NOT NULL na base)', () => {
+  const novo = comIgnorar({ product_id: 'x-1', loja: 'l', glovo_id: '1', ultimo_preco_robo: 1, ultimo_disp_robo: true, robo_esgotou: false } as never)
+  assertEquals([novo.ignorar, novo.motivo_ignorar], [false, null])
+  assertEquals(comIgnorar({ ...novo, ignorar: true, motivo_ignorar: 'm' }).ignorar, true)
 })

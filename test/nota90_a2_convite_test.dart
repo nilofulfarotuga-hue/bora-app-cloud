@@ -79,6 +79,10 @@ void main() {
     test('área de transferência: só o formato que a Bora gera', () {
       expect(CodigoConvite.daAreaDeTransferencia('bora-ana-1a2b\n'),
           'BORA-ANA-1A2B');
+      // panfletos (21/12/2026): a página copia a forma longa, a app mostra BORA2
+      expect(CodigoConvite.daAreaDeTransferencia('BORA-DOIS-5EUR'), 'BORA2');
+      expect(CodigoConvite.daAreaDeTransferencia('bora2'), 'BORA2');
+      expect(CodigoConvite.daAreaDeTransferencia('BORA9'), isNull);
       expect(CodigoConvite.daAreaDeTransferencia('BEMVINDO'), isNull);
       expect(
           CodigoConvite.daAreaDeTransferencia('a minha palavra-passe'), isNull);

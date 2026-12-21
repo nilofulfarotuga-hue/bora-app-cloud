@@ -24,6 +24,7 @@ class PartnerProduct {
     this.dietTags = const [],
     this.variableWeight = false,
     this.depositUnits = 0,
+    this.diasSemana = const [],
   });
 
   final String id;
@@ -93,6 +94,16 @@ class PartnerProduct {
   /// servidor. Default 0 — a coluna pode ainda não existir numa base antiga.
   final int depositUnits;
 
+  /// `products.dias_semana` (21/12/2026, prato do dia): os dias em que o
+  /// produto se pede, 1 = segunda … 7 = domingo (como `DateTime.weekday`).
+  /// Vazio = todos os dias (o normal). Ver [disponivelNoDia] e [diasDaLinha].
+  final List<int> diasSemana;
+
+  /// O produto pede-se no dia [weekday] (1 = segunda … 7 = domingo)?
+  /// Quem chama passa o dia de Lisboa (`paredeLisboa(DateTime.now()).weekday`).
+  bool disponivelNoDia(int weekday) =>
+      diasSemana.isEmpty || diasSemana.contains(weekday);
+
   PartnerProduct copyWith({
     String? name,
     String? description,
@@ -114,6 +125,7 @@ class PartnerProduct {
     List<String>? dietTags,
     bool? variableWeight,
     int? depositUnits,
+    List<int>? diasSemana,
   }) {
     return PartnerProduct(
       id: id,
@@ -138,9 +150,35 @@ class PartnerProduct {
       dietTags: dietTags ?? this.dietTags,
       variableWeight: variableWeight ?? this.variableWeight,
       depositUnits: depositUnits ?? this.depositUnits,
+      diasSemana: diasSemana ?? this.diasSemana,
     );
   }
 }
+
+/// `products.dias_semana` lido de uma linha do banco. Sem a chave, null,
+/// vazio ou com valores fora de 1..7 → lista vazia (= todos os dias):
+/// nunca esconde um produto antigo por engano.
+List<int> diasDaLinha(Map<String, dynamic> row) {
+  final v = row['dias_semana'];
+  if (v is! List) return const [];
+  final dias = <int>{
+    for (final d in v)
+      if (d is num && d >= 1 && d <= 7) d.toInt(),
+  }.toList()
+    ..sort();
+  return dias;
+}
+
+/// Nomes curtos dos dias, 1 = segunda … 7 = domingo (PT-PT).
+const List<String> kDiasSemanaCurtos = [
+  'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom',
+];
+
+/// Nomes por extenso (chaves do dicionário PT→EN), para o aviso ao cliente
+/// ("Este prato só se pede à terça.").
+const List<String> kDiasSemanaNomes = [
+  'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado', 'domingo',
+];
 
 /// `products.variable_weight` lido de uma linha do banco (ou de uma RPC).
 /// Sem a chave, ou com null, dá false — nunca parte um produto antigo.

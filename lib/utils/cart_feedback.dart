@@ -47,11 +47,24 @@ void showAddedToCartSnack(
   // (menu sem bebida/acompanhamento): nunca dizer "no carrinho" quando não
   // entrou. Diz o que fazer.
   String? recusado;
+  String? foraDoDia;
   try {
-    recusado =
-        Provider.of<CartStore>(context, listen: false).ultimaRecusaPorEscolha;
+    final cart = Provider.of<CartStore>(context, listen: false);
+    recusado = cart.ultimaRecusaPorEscolha;
+    foraDoDia = cart.ultimaRecusaPorDia;
   } catch (_) {
     recusado = null; // sem CartStore no contexto (testes de ecrã soltos)
+  }
+  // 21/12/2026 (prato do dia): o prato não é de hoje — dizer quando é.
+  if (foraDoDia != null) {
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        key: const Key('snack-prato-fora-do-dia'),
+        content: Text(foraDoDia),
+        duration: const Duration(seconds: 4),
+      ));
+    return;
   }
   if (recusado != null) {
     messenger

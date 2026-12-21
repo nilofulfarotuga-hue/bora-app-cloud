@@ -20,6 +20,7 @@ import '../services/weight_portions.dart';
 import '../stores/partner_product_store.dart';
 import '../stores/restaurant_store.dart';
 import '../widgets/descricao_ia_cartao.dart';
+import '../widgets/dias_semana_seletor.dart';
 import '../widgets/etiquetas_menu_editor.dart';
 import '../widgets/promocao_parceiro_form.dart';
 
@@ -83,6 +84,10 @@ class _AddProductScreenState extends State<AddProductScreen> {
   int _versaoEtiquetas = 0;
   // Parte 5 (rodada 2) — farmácia: produto exige receita médica.
   bool _requiresPrescription = false;
+  // Prato do dia (21/12/2026): dias em que o prato se pede (vazio = todos).
+  // `_diasSemanaInicial` serve para só gravar se o dono mexeu.
+  List<int> _diasSemana = const [];
+  List<int> _diasSemanaInicial = const [];
 
   File? _selectedImage;
   String? _existingImageUrl;
@@ -121,6 +126,8 @@ class _AddProductScreenState extends State<AddProductScreen> {
       _selectedAllergens.addAll(product.allergens);
       _dietTags = List<String>.of(product.dietTags);
       _dietTagsInicial = List<String>.of(product.dietTags);
+      _diasSemana = List<int>.of(product.diasSemana);
+      _diasSemanaInicial = List<int>.of(product.diasSemana);
       if (product.photoUrl.trim().isNotEmpty) {
         _existingImageUrl = product.photoUrl;
       }
@@ -360,6 +367,21 @@ class _AddProductScreenState extends State<AddProductScreen> {
           ScaffoldMessenger.of(context).showSnackBar(SnackBar(
               content: Text(
                   'O produto ficou guardado, mas não foi possível guardar as etiquetas.'.tr)));
+        }
+      }
+      // Prato do dia (21/12/2026): só grava se o dono mexeu nos dias. Uma
+      // falha aqui não desfaz o produto: avisa-se.
+      if (widget.restaurant.category == BusinessCategory.restaurant &&
+          !listEquals(_diasSemana, _diasSemanaInicial)) {
+        final ok = await restaurantStore.guardarDiasDoProduto(
+          restaurantId: widget.restaurant.id,
+          productId: savedProductId,
+          dias: _diasSemana,
+        );
+        if (!ok && mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+              content: Text(
+                  'O produto ficou guardado, mas não foi possível guardar os dias da semana.')));
         }
       }
     } catch (error) {
@@ -1052,6 +1074,16 @@ class _AddProductScreenState extends State<AddProductScreen> {
                     value: _isAvailable,
                     onChanged: (value) => setState(() => _isAvailable = value),
                   ),
+                  // Prato do dia (21/12/2026): o dono troca a ementa sozinho —
+                  // marca os dias e a app mostra o prato só nesses dias.
+                  if (widget.restaurant.category ==
+                      BusinessCategory.restaurant) ...[
+                    const SizedBox(height: 8),
+                    DiasSemanaSeletor(
+                      dias: _diasSemana,
+                      aoMudar: (v) => setState(() => _diasSemana = v),
+                    ),
+                  ],
                   // Promoção com preço riscado (adendo 5 · item 4): só com o
                   // interruptor ligado no painel, num produto já criado e que
                   // não seja vendido ao peso. Tem os seus próprios botões.

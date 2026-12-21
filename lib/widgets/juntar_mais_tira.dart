@@ -113,10 +113,12 @@ class _JuntarMaisTiraState extends State<JuntarMaisTira> {
     if (!precisa || lojaId == null) return const SizedBox.shrink();
     final store = context.watch<RestaurantStore>();
     final noCarrinho = {for (final i in cart.items) i.productId};
+    // Prato do dia (21/12/2026): nunca sugerir um prato de outro dia.
+    final dia = cart.diaDaEntrega;
     final sugestoes = produtosParaJuntarMais(
       store
           .partnerProductsForRestaurant(lojaId)
-          .where((p) => !noCarrinho.contains(p.id)),
+          .where((p) => !noCarrinho.contains(p.id) && p.disponivelNoDia(dia)),
     );
     if (sugestoes.isEmpty) return const SizedBox.shrink();
     return Padding(

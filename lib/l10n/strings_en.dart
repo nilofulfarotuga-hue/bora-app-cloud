@@ -4320,8 +4320,16 @@ const Map<String, String> kStringsEn = <String, String>{
       'This order has tobacco or alcohol. Ask the customer for an ID before handing it over.',
   'Este prato já não está no menu da loja.':
       'This dish is no longer on the store\'s menu.',
+  'Este prato não está disponível hoje.':
+      'This dish isn\'t available today.',
   'Este prato não é da tua loja.':
       'This dish is not from your store.',
+  'Este prato só se pede ao {0}.':
+      'This dish can only be ordered on {0}.',
+  'Este prato só se pede nestes dias: {0}.':
+      'This dish can only be ordered on: {0}.',
+  'Este prato só se pede à {0}.':
+      'This dish can only be ordered on {0}.',
   'Este prestador ainda não tem serviços.':
       'This provider has no services yet.',
   'Este produto do link não existe nesta loja: {0}.':

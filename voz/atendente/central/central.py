@@ -4,7 +4,7 @@ Fala o protocolo AudioSocket do Asterisk (TCP, áudio slin 8 kHz mono, 20 ms por
   ouvir  -> deteção de fala (webrtcvad) -> Groq whisper-large-v3-turbo (pt)
   pensar -> Edge Function voz-cerebro (Claude Opus 5.5; ferramentas e regras lá dentro)
   falar  -> voz da Bora (Edge whatsapp-voz: Google, a mesma das notas de voz do WhatsApp) -> slin 8 kHz
-            (recurso, só se ela falhar: voz local Piper, Gemini Kore, edge-tts Raquel)
+            (recurso, só se ela falhar: Gemini Kore, edge-tts Raquel, e só no fim a voz local Piper)
 e grava tudo pela Edge voz-ferramentas (chamada, falas, áudio no bucket privado, resumo, push).
 
 Porquê sem Pipecat: o Pipecat não tem transporte AudioSocket nativo e a VPS tem 1 CPU e pouca RAM;
@@ -19,6 +19,7 @@ modelos separados por vírgula, por ordem de preferência), VOZ_GEMINI_VOZ.
 import array
 import asyncio
 import base64
+import contextvars
 import io
 import math
 import json
@@ -296,6 +297,10 @@ async def local_pcm(texto: str) -> bytes:
 # A MESMA voz humana das notas de voz do WhatsApp, pedida à Edge whatsapp-voz (a chave da Google fica lá; aqui só vai
 # a senha da central). Vem em contínuo, já em PCM 8 kHz. É a 1.ª de todas; as outras só servem se ela falhar.
 BORA_PAUSA = {"ate": 0.0}
+# Ao arrancar só se pedem as frases fixas aos modelos com a voz aprovada (ficam guardadas na Edge); não se gasta o
+# limite diário dos de reserva, que faz falta às chamadas.
+BORA_CERTOS = ["gemini-3.8-flash-lite-tts", "gemini-3.8-flash-tts"]
+A_AQUECER: contextvars.ContextVar = contextvars.ContextVar("a_aquecer", default=False)
 
 
 def bora_ativa() -> bool:
@@ -309,7 +314,7 @@ async def bora_pcm(texto: str, saida: asyncio.Queue | None = None) -> bytes:
     try:
         async with httpx.AsyncClient(timeout=httpx.Timeout(10, connect=3)) as c:
             async with c.stream("POST", f"{FN}/whatsapp-voz", headers={"x-voz-token": _env("VOZ_SENHA")},
-                                json={"acao": "fluxo", "texto": texto}) as r:
+                                json={"acao": "fluxo", "texto": texto, **({"modelos": BORA_CERTOS} if A_AQUECER.get() else {})}) as r:
                 if r.status_code != 200:
                     raise RuntimeError(f"voz da Bora {r.status_code} {(await r.aread())[:200]!r}")
                 async for b in r.aiter_bytes():
@@ -335,12 +340,10 @@ async def bora_pcm(texto: str, saida: asyncio.Queue | None = None) -> bytes:
     return bytes(tudo[:len(tudo) // 2 * 2])
 
 
-# ─── Escolha da voz (22/12/2026): voz da Bora → voz local → Gemini (se tiver crédito) → Microsoft ──────────────────
+# ─── Escolha da voz (22/12/2026): voz da Bora → Gemini (se tiver crédito) → Microsoft → voz local ──────────────────
 # A MESMA voz do princípio ao fim da chamada: a 1.ª frase de cada chamada fixa o motor (MOTOR_CHAMADA, por
 # chamada) e as seguintes usam esse; só se ele falhar se passa ao seguinte (antes isso do que silêncio).
 # A cache guarda cada frase por motor, para nunca misturar vozes.
-import contextvars  # noqa: E402
-
 MOTOR_CHAMADA: contextvars.ContextVar = contextvars.ContextVar("motor_chamada", default=None)
 
 
@@ -355,11 +358,11 @@ def motores_voz() -> list[str]:
     ordem = []
     if bora_ativa():
         ordem.append("bora")
-    if local_ativo():
-        ordem.append("local")
     if _gemini_livre():
         ordem.append("gemini")
-    ordem.append("microsoft")
+    ordem.append("microsoft")                     # Raquel, voz de gente e grátis: antes da local, que soa a robô
+    if local_ativo():
+        ordem.append("local")
     fixo = MOTOR_CHAMADA.get()
     if fixo in ordem and ordem[0] != "bora":      # a voz da Bora volta mal possa, mesmo que uma frase tenha falhado
         ordem.remove(fixo)
@@ -1234,6 +1237,7 @@ async def vigia_diario():
 
 async def aquecer_frases():
     """Deixa em cache as frases curtas que se repetem (a voz da Microsoft falha ao acaso)."""
+    A_AQUECER.set(True)
     voz, frases = "pt-PT-RaquelNeural", [MSG_OCUPADO, MSG_DESLIGADO, "Peço desculpa, não percebi bem. Pode repetir, por favor?"]
     try:
         defs = (await edge("voz-ferramentas", "config", {})).get("definicoes", {})

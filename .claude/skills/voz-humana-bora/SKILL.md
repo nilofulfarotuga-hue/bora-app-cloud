@@ -47,4 +47,4 @@ Quem já a usa: `ferramentas/whatsapp-loja/cerebro/voz_wa.py` (notas de voz) e `
    `RESERVA`, `local`, `piper` ou `microsoft`, não está feito.
 3. Só depois pedir-lhe que ligue ou ouça.
 
-As vozes antigas (Piper, Microsoft) ficam só para não haver silêncio se a Google falhar.
+Quando a Google esgota, as chamadas saem com a Raquel da Microsoft (grátis, voz de gente). O Piper, que soa a robô, é o último recurso.

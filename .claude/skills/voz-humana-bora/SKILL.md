@@ -18,10 +18,13 @@ Ordem do Danilo (22/12/2026): todos os áudios da Bora saem com voz de gente. El
 
 ## O limite (medido a 22/12/2026)
 
-A chave atual está no plano grátis da Google: 10 pedidos por dia por modelo, 20 ao todo, para mensagens e chamadas juntas.
-Cada frase de uma chamada é um pedido e o arranque da central gasta uns 10. Esgotado, sai a voz de reserva (de robô).
-Sem plano pago não chega para clientes. Ligar o pagamento é decisão do Danilo; de preferência num projeto só para a voz,
-porque ligar a faturação ao projeto atual acaba com o grátis dos outros robôs. Antes de testar, contar os pedidos.
+É grátis, com limite: a Google dá 10 pedidos por dia e 3 por minuto a cada modelo. A Edge roda 4 modelos, até 40 pedidos por
+dia para mensagens e chamadas juntas (o limite dos 2 antigos não foi medido, supõe-se igual). Cada frase nova de uma chamada é um pedido.
+
+- 1.º os dois 3.8, com a voz aprovada; esgotados, os dois antigos (3.1 e 2.5), com a voz Kore: humana, mas não é a aprovada.
+- Frases curtas e sem números (saudação, "deixe-me ver") ficam guardadas em `whatsapp-audios/frases-voz/` e não gastam outra vez.
+- Só com os 4 esgotados sai a reserva de robô. Antes de testar, contar os pedidos: os testes gastam o dia dos clientes.
+- Não pagar: o Danilo quer grátis. Plano pago só com o "sim" dele. Nunca várias contas ou projetos para fugir ao limite.
 
 ## Como usar
 

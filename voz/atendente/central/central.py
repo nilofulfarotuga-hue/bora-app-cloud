@@ -3,8 +3,8 @@
 Fala o protocolo AudioSocket do Asterisk (TCP, áudio slin 8 kHz mono, 20 ms por pacote):
   ouvir  -> deteção de fala (webrtcvad) -> Groq whisper-large-v3-turbo (pt)
   pensar -> Edge Function voz-cerebro (Claude Opus 5.5; ferramentas e regras lá dentro)
-  falar  -> voz da Google (Gemini TTS, pt-PT, sempre a mesma voz feminina) -> ffmpeg -> slin 8 kHz
-            (recurso: edge-tts pt-PT Raquel, também feminina; nunca muda para voz de homem)
+  falar  -> voz da Bora (Edge whatsapp-voz: Google, a mesma das notas de voz do WhatsApp) -> slin 8 kHz
+            (recurso, só se ela falhar: voz local Piper, Gemini Kore, edge-tts Raquel)
 e grava tudo pela Edge voz-ferramentas (chamada, falas, áudio no bucket privado, resumo, push).
 
 Porquê sem Pipecat: o Pipecat não tem transporte AudioSocket nativo e a VPS tem 1 CPU e pouca RAM;
@@ -292,7 +292,50 @@ async def local_pcm(texto: str) -> bytes:
     return pcm
 
 
-# ─── Escolha da voz (07/12/2026): voz local → Gemini (se tiver crédito) → Microsoft ────────────────────────────────
+# ─── A voz da Bora (22/12/2026, ordem do Danilo: "tem que pôr a voz do Google, a mesma das mensagens") ──────────────
+# A MESMA voz humana das notas de voz do WhatsApp, pedida à Edge whatsapp-voz (a chave da Google fica lá; aqui só vai
+# a senha da central). Vem em contínuo, já em PCM 8 kHz. É a 1.ª de todas; as outras só servem se ela falhar.
+BORA_PAUSA = {"ate": 0.0}
+
+
+def bora_ativa() -> bool:
+    return _env("VOZ_BORA", "1") != "0" and bool(_env("VOZ_SENHA")) and BORA_PAUSA["ate"] <= time.monotonic()
+
+
+async def bora_pcm(texto: str, saida: asyncio.Queue | None = None) -> bytes:
+    """Som da frase com a voz da Bora. Com `saida`, vai pondo na fila blocos de 100 ms mal chegam."""
+    tudo, pronto = bytearray(), bytearray()
+    bloco = PACOTE * 5
+    try:
+        async with httpx.AsyncClient(timeout=httpx.Timeout(10, connect=3)) as c:
+            async with c.stream("POST", f"{FN}/whatsapp-voz", headers={"x-voz-token": _env("VOZ_SENHA")},
+                                json={"acao": "fluxo", "texto": texto}) as r:
+                if r.status_code != 200:
+                    raise RuntimeError(f"voz da Bora {r.status_code} {(await r.aread())[:200]!r}")
+                async for b in r.aiter_bytes():
+                    tudo.extend(b)
+                    if saida is None:
+                        continue
+                    pronto.extend(b)
+                    m = len(pronto) // bloco * bloco
+                    if m:
+                        await saida.put(bytes(pronto[:m]))
+                        del pronto[:m]
+    except Exception as e:
+        if not tudo:
+            BORA_PAUSA["ate"] = time.monotonic() + 15
+            raise SemSomAinda(repr(e)[:250]) from e
+        raise
+    if len(tudo) < PACOTE:
+        BORA_PAUSA["ate"] = time.monotonic() + 15
+        raise SemSomAinda("voz da Bora sem áudio")
+    resto = len(pronto) // 2 * 2
+    if saida is not None and resto:
+        await saida.put(bytes(pronto[:resto]))
+    return bytes(tudo[:len(tudo) // 2 * 2])
+
+
+# ─── Escolha da voz (22/12/2026): voz da Bora → voz local → Gemini (se tiver crédito) → Microsoft ──────────────────
 # A MESMA voz do princípio ao fim da chamada: a 1.ª frase de cada chamada fixa o motor (MOTOR_CHAMADA, por
 # chamada) e as seguintes usam esse; só se ele falhar se passa ao seguinte (antes isso do que silêncio).
 # A cache guarda cada frase por motor, para nunca misturar vozes.
@@ -310,19 +353,23 @@ def _gemini_livre() -> bool:
 
 def motores_voz() -> list[str]:
     ordem = []
+    if bora_ativa():
+        ordem.append("bora")
     if local_ativo():
         ordem.append("local")
     if _gemini_livre():
         ordem.append("gemini")
     ordem.append("microsoft")
     fixo = MOTOR_CHAMADA.get()
-    if fixo in ordem:
+    if fixo in ordem and ordem[0] != "bora":      # a voz da Bora volta mal possa, mesmo que uma frase tenha falhado
         ordem.remove(fixo)
         ordem.insert(0, fixo)
     return ordem
 
 
 def motor_da_voz() -> str:
+    if bora_ativa():
+        return "bora"
     return MOTOR_CHAMADA.get() or motores_voz()[0]
 
 
@@ -332,6 +379,8 @@ def em_cache(voz: str, texto: str) -> bytes | None:
 
 
 async def _sintetizar(motor: str, texto: str, voz: str) -> bytes:
+    if motor == "bora":
+        return await asyncio.wait_for(bora_pcm(texto), 6 + len(texto) / 12)
     if motor == "gemini":
         agora = time.monotonic()
         for modelo in [m for m in GEMINI_MODELOS if GEMINI_PAUSA.get(m, 0) <= agora][:3]:
@@ -447,6 +496,22 @@ async def falar_fluxo(frase: str, voz: str, saida: asyncio.Queue):
     """Enche a fila com o som da frase aos pedaços e acaba com None. Mesma voz e mesma rotação de
     modelos do falar_pcm; se a Google falhar toda antes de sair som, usa a voz de reserva inteira."""
     try:
+        if motor_da_voz() == "bora":
+            try:
+                pcm = await asyncio.wait_for(bora_pcm(frase, saida), 8 + len(frase) / 10)
+                if len(frase) < 200:
+                    cache_tts[f"bora|{voz}|{frase}"] = pcm
+                return
+            except SemSomAinda as e:         # ainda não saiu som: faz-se a frase com a voz seguinte
+                LOG.warning("voz da Bora falhou, esta frase sai com a reserva: %s", e)
+                try:
+                    await saida.put(await falar_pcm(frase, voz))
+                except Exception as e2:  # noqa: BLE001
+                    LOG.warning("frase sem voz: %s", e2)
+                return
+            except Exception as e:  # noqa: BLE001 — já tinha saído som: não se repete a frase
+                LOG.warning("voz da Bora parou a meio: %r", e)
+                return
         agora = time.monotonic()
         livres = [m for m in GEMINI_MODELOS if GEMINI_PAUSA.get(m, 0) <= agora]
         for modelo in livres[:3]:
@@ -666,8 +731,8 @@ async def pipeline_voz(fila_txt: asyncio.Queue, fila_audio: asyncio.Queue, voz: 
                 if not frase.strip():
                     continue                        # era só "Certo.": a ponte já o disse
         primeira = False
-        # A frase faz-se inteira com a voz desta chamada; o fluxo da Gemini só se usa quando ela é a voz em serviço.
-        if em_cache(voz, frase) is not None or motor_da_voz() != "gemini":
+        # A frase faz-se inteira com a voz desta chamada; o fluxo só se usa com a voz da Bora ou da Gemini.
+        if em_cache(voz, frase) is not None or motor_da_voz() not in ("bora", "gemini"):
             try:
                 pcm = await falar_pcm(frase, voz)
             except Exception as e:  # noqa: BLE001 — uma frase sem voz não derruba a chamada

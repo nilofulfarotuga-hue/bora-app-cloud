@@ -8,6 +8,10 @@
 // Texto até 900 caracteres. Se um modelo falha tenta o seguinte; se todos falham responde 502 e quem chama usa a reserva.
 const G = 'https://generativelanguage.googleapis.com/v1beta';
 const MODELOS = ['gemini-3.8-flash-lite-tts', 'gemini-3.8-flash-tts'];
+// Reserva humana (22/12): no plano grátis cada modelo dá 10 pedidos por dia. Os dois modelos antigos somam mais 20, mas não têm
+// a voz VOZ: falam com a Kore, também feminina. Antes ela do que a voz de robô.
+const ANTIGOS = ['gemini-3.1-flash-tts-preview', 'gemini-2.5-flash-preview-tts'];
+const VOZ_ANTIGA = 'Kore';
 const VOZ = 'pt-pt-assistant-1'; // rapariga portuguesa, 23 anos, atendimento, calorosa
 const ESTILO = 'Português de Portugal, sotaque europeu natural. Uma rapariga simpática do atendimento a falar ao telefone com um cliente conhecido: calorosa, descontraída, ritmo de conversa, com pausas naturais. Nunca soa a leitura.';
 
@@ -82,18 +86,72 @@ export function redutor() {
   };
 }
 
+/** O pedido certo para cada geração de modelos. */
+function pedido(modelo: string, texto: string, voz: string, estilo: string, fluxo: boolean): { url: string; corpo: unknown } {
+  if (ANTIGOS.includes(modelo)) {
+    return {
+      url: `${G}/models/${modelo}:${fluxo ? 'streamGenerateContent?alt=sse' : 'generateContent'}`,
+      corpo: { contents: [{ parts: [{ text: texto }] }], generationConfig: { responseModalities: ['AUDIO'],
+        speechConfig: { languageCode: 'pt-PT', voiceConfig: { prebuiltVoiceConfig: { voiceName: VOZ_ANTIGA } } } } },
+    };
+  }
+  return {
+    url: `${G}/interactions`,
+    corpo: {
+      model: modelo, ...(fluxo ? { stream: true } : {}),
+      input: [{ type: 'user_input', content: [{ type: 'text', text: texto, annotations: [{ type: 'speech_metadata', style: estilo }] }] }],
+      response_format: fluxo ? { type: 'audio', mime_type: 'audio/l16', sample_rate: 24000 } : { type: 'audio', mime_type: 'audio/wav' },
+      generation_config: { speech_config: [{ voice: voz }] },
+    },
+  };
+}
+const b64 = (t: string) => Uint8Array.from(atob(t), (c) => c.charCodeAt(0));
+/** PCM 24 kHz -> WAV (os modelos antigos mandam o som sem cabeçalho). */
+function comCabecalho(pcm: Uint8Array): Uint8Array {
+  const v = new DataView(new ArrayBuffer(44 + pcm.length));
+  const t = (o: number, x: string) => [...x].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  t(0, 'RIFF'); v.setUint32(4, 36 + pcm.length, true); t(8, 'WAVEfmt '); v.setUint32(16, 16, true);
+  v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 24000, true); v.setUint32(28, 48000, true);
+  v.setUint16(32, 2, true); v.setUint16(34, 16, true); t(36, 'data'); v.setUint32(40, pcm.length, true);
+  const u = new Uint8Array(v.buffer);
+  u.set(pcm, 44);
+  return u;
+}
+function paraB64(u: Uint8Array): string {
+  let x = '';
+  for (let i = 0; i < u.length; i += 8192) x += String.fromCharCode(...u.subarray(i, i + 8192));
+  return btoa(x);
+}
+
+// Frases fixas das chamadas (saudação, "deixe-me ver"...) repetem-se: guardam-se e não gastam outro pedido.
+// Só frases curtas e sem números, para não guardar dados de clientes.
+async function caminhoGuardado(texto: string, voz: string, estilo: string): Promise<string | null> {
+  if (texto.length > 140 || /\d/.test(texto)) return null;
+  const h = [...await resumo(`${voz}|${estilo}|${texto}`)].map((b) => b.toString(16).padStart(2, '0')).join('');
+  return `whatsapp-audios/frases-voz/${h}.pcm`;
+}
+async function guardada(caminho: string): Promise<Uint8Array | null> {
+  const k = chavesServidor()[0];
+  const r = await fetch(`${Deno.env.get('SUPABASE_URL')}/storage/v1/object/${caminho}`,
+    { headers: { apikey: k, Authorization: `Bearer ${k}` }, signal: AbortSignal.timeout(1500) }).catch(() => null);
+  if (!r?.ok) { await r?.body?.cancel(); return null; }
+  return new Uint8Array(await r.arrayBuffer());
+}
+async function guardarFrase(caminho: string, partes: Uint8Array[]) {
+  const k = chavesServidor()[0];
+  await fetch(`${Deno.env.get('SUPABASE_URL')}/storage/v1/object/${caminho}`, {
+    method: 'POST', headers: { apikey: k, Authorization: `Bearer ${k}`, 'Content-Type': 'audio/wav', 'x-upsert': 'true' },
+    body: new Blob(partes as BlobPart[]),
+  }).then((r) => r.body?.cancel()).catch(() => {});
+}
+
 /** Abre o fluxo num modelo e espera pelo 1.º pedaço de som. Lança se falhar antes de sair som. */
 async function abrirFluxo(modelo: string, texto: string, voz: string, estilo: string, chaveG: string) {
   const corte = new AbortController();
   const relogio = setTimeout(() => corte.abort(), 3000);
-  const r = await fetch(`${G}/interactions`, {
-    method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': chaveG }, signal: corte.signal,
-    body: JSON.stringify({
-      model: modelo, stream: true,
-      input: [{ type: 'user_input', content: [{ type: 'text', text: texto, annotations: [{ type: 'speech_metadata', style: estilo }] }] }],
-      response_format: { type: 'audio', mime_type: 'audio/l16', sample_rate: 24000 },
-      generation_config: { speech_config: [{ voice: voz }] },
-    }),
+  const q = pedido(modelo, texto, voz, estilo, true);
+  const r = await fetch(q.url, {
+    method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': chaveG }, signal: corte.signal, body: JSON.stringify(q.corpo),
   });
   if (!r.ok || !r.body) { clearTimeout(relogio); throw new Error(`${r.status} ${(await r.text()).slice(0, 160)}`); }
   const leitor = r.body.pipeThrough(new TextDecoderStream()).getReader();
@@ -114,10 +172,11 @@ async function abrirFluxo(modelo: string, texto: string, voz: string, estilo: st
         let j: any;
         try { j = JSON.parse(linha.slice(5)); } catch { continue; }
         if (j?.error) throw new Error(String(j.error.message ?? 'erro').slice(0, 160));
-        const d = j?.delta;                                    // só os pedaços: o evento final pode repetir o som todo
-        if (d?.type === 'audio' && typeof d.data === 'string') {
-          mime = String(d.mime_type ?? mime);
-          const som = reduzir(Uint8Array.from(atob(d.data), (c) => c.charCodeAt(0)));
+        // novos: j.delta (o evento final pode repetir o som todo, por isso só os pedaços); antigos: candidates[].content.parts[]
+        const d = j?.delta?.type === 'audio' ? j.delta.data : j?.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
+        if (typeof d === 'string') {
+          mime = String(j?.delta?.mime_type ?? mime);
+          const som = reduzir(b64(d));
           if (som.length) yield som;
         }
       }
@@ -167,11 +226,16 @@ Deno.serve(async (req: Request) => {
   if (!texto) return json(400, { ok: false, erro: 'falta texto' });
   const voz = String(d.voz ?? VOZ);
   const estilo = String(d.estilo ?? ESTILO).slice(0, 600);
-  const modelos: string[] = Array.isArray(d.modelos) ? d.modelos.filter((m: string) => MODELOS.includes(m)) : MODELOS;
+  const modelos: string[] = Array.isArray(d.modelos) ? d.modelos.filter((m: string) => [...MODELOS, ...ANTIGOS].includes(m)) : [...MODELOS, ...ANTIGOS];
   const falhas: string[] = [];
 
   if (d.acao === 'fluxo' || d.acao === 'medir') {
     const t0 = Date.now();
+    const caminho = await caminhoGuardado(texto, voz, estilo);
+    const feita = caminho && d.acao === 'fluxo' ? await guardada(caminho) : null;
+    if (feita?.length) {
+      return new Response(feita as BodyInit, { status: 200, headers: { 'Content-Type': 'application/octet-stream', 'x-voz-modelo': 'guardada', 'x-voz-ms': String(Date.now() - t0) } });
+    }
     for (const modelo of modelos) {
       try {
         const f = await abrirFluxo(modelo, texto, voz, estilo, chaveG);
@@ -182,12 +246,15 @@ Deno.serve(async (req: Request) => {
           for await (const p of f.it) { bytes += p.length; n++; }
           return json(200, { ok: true, modelo, voz, primeiro_ms: primeiroMs, total_ms: Date.now() - t0, bytes, pedacos: n, segundos: bytes / 16000, mime: f.mime(), falhas });
         }
+        const partes = caminho && MODELOS.includes(modelo) ? [f.primeiro] : null;   // só se guarda a voz certa
         const corpo = new ReadableStream<Uint8Array>({
           start(c) { c.enqueue(f.primeiro); },
           async pull(c) {
             try {
               const p = await f.it.next();
-              if (p.done) c.close(); else c.enqueue(p.value);
+              if (!p.done) { partes?.push(p.value); c.enqueue(p.value); return; }
+              if (partes && caminho) await guardarFrase(caminho, partes);
+              c.close();
             } catch (e) { c.error(e); }
           },
           cancel() { f.parar(); },
@@ -203,19 +270,13 @@ Deno.serve(async (req: Request) => {
   for (const modelo of modelos) {
     const t0 = Date.now();
     try {
-      const r = await fetch(`${G}/interactions`, {
-        method: 'POST', headers: cab, signal: AbortSignal.timeout(20000),
-        body: JSON.stringify({
-          model: modelo,
-          input: [{ type: 'user_input', content: [{ type: 'text', text: texto, annotations: [{ type: 'speech_metadata', style: estilo }] }] }],
-          response_format: { type: 'audio', mime_type: 'audio/wav' },
-          generation_config: { speech_config: [{ voice: voz }] },
-        }),
-      });
+      const q = pedido(modelo, texto, voz, estilo, false);
+      const r = await fetch(q.url, { method: 'POST', headers: cab, signal: AbortSignal.timeout(20000), body: JSON.stringify(q.corpo) });
       const j = await r.json().catch(() => ({}));
       const a = r.ok ? acharAudio(j) : null;
       if (!a) { falhas.push(`${modelo}: ${r.status} ${String(j?.error?.message ?? 'sem áudio').slice(0, 160)}`); continue; }
-      const base = { ok: true, modelo, voz, dito: texto, ms: Date.now() - t0, bytes: Math.floor(a.data.length * 0.75), mime: a.mime, falhas };
+      if (ANTIGOS.includes(modelo)) a.data = paraB64(comCabecalho(b64(a.data)));
+      const base = { ok: true, modelo, voz: ANTIGOS.includes(modelo) ? VOZ_ANTIGA : voz, dito: texto, ms: Date.now() - t0, bytes: Math.floor(a.data.length * 0.75), mime: a.mime, falhas };
       if (!d.guardar) return json(200, { ...base, audio_b64: a.data });
       const nome = `provas-voz/${String(d.guardar).replace(/[^a-z0-9-]/gi, '')}.wav`;
       const bin = Uint8Array.from(atob(a.data), (c) => c.charCodeAt(0));

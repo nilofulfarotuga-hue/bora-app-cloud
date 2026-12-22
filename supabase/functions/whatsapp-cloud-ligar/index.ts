@@ -1,11 +1,14 @@
 // whatsapp-cloud-ligar (22/12/2026): inscreve a app Bora Atendimento na conta de mensagens (WABA), liga as chamadas e diz o estado.
 // Sem a inscrição a Meta não manda as mensagens ao whatsapp-cloud-webhook. Só o servidor a chama (chave secreta).
 // POST {acao:'ver'} só lê. POST {acao:'inscrever'} inscreve. Só no número de teste da Meta: {acao:'registar', pin} regista-o
-// (o PIN vem do cofre, vault wa_teste_pin) e {acao:'chamadas'} liga as chamadas.
-// Nunca devolve nem regista a chave nem o PIN. A conta é fixa: não aceita outra vinda de fora.
+// (o PIN vem do cofre, vault wa_teste_pin), {acao:'chamadas'} liga as chamadas, {acao:'sip'} manda-as para o Asterisk da VPS
+// (TLS 5061, SDES) e {acao:'sip-desligar'} volta atrás.
+// Nunca devolve nem regista a chave, o PIN nem a senha SIP. A conta e o servidor são fixos: não aceita outros vindos de fora.
 const GRAPH = 'https://graph.facebook.com/v23.0';
 const WABA = '1209566364972058';
 const NUMERO_DE_TESTE = '1619766457879570';
+const SERVIDOR_SIP = 'srv1786862.hstgr.cloud';
+const SO_TESTE = ['registar', 'chamadas', 'sip', 'sip-desligar'];
 
 function json(status: number, corpo: unknown) {
   return new Response(JSON.stringify(corpo), { status, headers: { 'Content-Type': 'application/json' } });
@@ -48,17 +51,20 @@ Deno.serve(async (req: Request) => {
     const e = j?.error;
     return { estado: r.status, corpo: e ? { codigo: e.code, sub: e.error_subcode, mensagem: String(e.message ?? '').slice(0, 200), detalhe: String(e.error_data?.details ?? e.error_user_msg ?? '').slice(0, 300) } : j };
   };
-  if ((acao === 'chamadas' || acao === 'registar') && phone !== NUMERO_DE_TESTE) return json(409, { ok: false, erro: 'só no número de teste' });
+  if (SO_TESTE.includes(acao) && phone !== NUMERO_DE_TESTE) return json(409, { ok: false, erro: 'só no número de teste' });
   const inscrever = acao === 'inscrever' ? await chamar(`${WABA}/subscribed_apps`, 'POST') : null;
-  let registar = null;
+  let mudanca = null;
   if (acao === 'registar') {
     if (!/^\d{6}$/.test(String(pin ?? ''))) return json(400, { ok: false, erro: 'falta o pin' });
-    registar = await chamar(`${phone}/register`, 'POST', { messaging_product: 'whatsapp', pin: String(pin) });
+    mudanca = await chamar(`${phone}/register`, 'POST', { messaging_product: 'whatsapp', pin: String(pin) });
+  } else if (acao === 'chamadas') {
+    mudanca = await chamar(`${phone}/settings`, 'POST', { calling: { status: 'ENABLED', call_icon_visibility: 'DEFAULT' } });
+  } else if (acao === 'sip') {
+    mudanca = await chamar(`${phone}/settings`, 'POST', { calling: { status: 'ENABLED', srtp_key_exchange_protocol: 'SDES', sip: { status: 'ENABLED', servers: [{ hostname: SERVIDOR_SIP, port: 5061 }] } } });
+  } else if (acao === 'sip-desligar') {
+    mudanca = await chamar(`${phone}/settings`, 'POST', { calling: { status: 'ENABLED', sip: { status: 'DISABLED' } } });
   }
-  const chamadas = acao === 'chamadas' ? await chamar(`${phone}/settings`, 'POST', { calling: { status: 'ENABLED', call_icon_visibility: 'DEFAULT' } }) : null;
-  const inscritas = await chamar(`${WABA}/subscribed_apps`);
   const numero = await chamar(`${phone}?fields=display_phone_number,verified_name,platform_type,account_mode,status,messaging_limit_tier`);
   const definicoes = await chamar(`${phone}/settings`);
-  const permissoes = await chamar('me/permissions');
-  return json(200, { ok: true, inscrever, registar, chamadas, inscritas, numero, definicoes, permissoes });
+  return json(200, { ok: true, inscrever, mudanca, numero, definicoes });
 });

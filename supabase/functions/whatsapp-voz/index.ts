@@ -145,6 +145,42 @@ async function guardarFrase(caminho: string, partes: Uint8Array[]) {
   }).then((r) => r.body?.cancel()).catch(() => {});
 }
 
+// Modelos sem pedidos grátis (22/12): perguntar a cada um só para ouvir "não" custava 3 a 4 s em cada frase da chamada.
+// Quando a Google responde 429, o modelo fica de lado até à hora que ela diz. Guarda-se em voz_definicoes para valer
+// também nas cópias novas desta função; se a base não responder, vale só a memória.
+const ESGOTADOS: Record<string, number> = {};
+let esgotadosLidos = 0;
+const linhaEsgotados = () => `${Deno.env.get('SUPABASE_URL')}/rest/v1/voz_definicoes?key=eq.voz_tts_esgotados`;
+async function lerEsgotados() {
+  if (Date.now() - esgotadosLidos < 60_000) return;
+  esgotadosLidos = Date.now();
+  const k = chavesServidor()[0];
+  const r = await fetch(`${linhaEsgotados()}&select=value`, { headers: { apikey: k, Authorization: `Bearer ${k}` }, signal: AbortSignal.timeout(800) }).catch(() => null);
+  const l = r?.ok ? await r.json().catch(() => []) : [];
+  for (const [m, ate] of Object.entries(l?.[0]?.value ?? {})) if (Number(ate) > (ESGOTADOS[m] ?? 0)) ESGOTADOS[m] = Number(ate);
+}
+/** Até quando o modelo está sem pedidos, lido da resposta 429 da Google ("retry in 13h20m44s", "retryDelay": "35s", PerDay). */
+export function ateQuando(erro: string, agora: number): number {
+  const m = /retry in (?:(\d+)h)?(?:(\d+)m(?!s))?(?:([\d.]+)s)?/i.exec(erro);
+  const espera = m ? (Number(m[1] ?? 0) * 3600 + Number(m[2] ?? 0) * 60 + Number(m[3] ?? 0)) * 1000 : 0;
+  if (/PerDay|per day/i.test(erro)) {
+    if (espera > 600_000) return agora + Math.min(espera, 86_400_000);
+    const d = new Date(agora);                          // o dia da Google acaba à meia-noite da Califórnia: 8h UTC no inverno
+    d.setUTCHours(8, 5, 0, 0);
+    return d.getTime() > agora ? d.getTime() : d.getTime() + 86_400_000;
+  }
+  return agora + Math.max(5_000, Math.min(espera || 60_000, 86_400_000));
+}
+async function marcarEsgotado(modelo: string, erro: string) {
+  ESGOTADOS[modelo] = ateQuando(erro, Date.now());
+  if (ESGOTADOS[modelo] - Date.now() < 120_000) return; // limite do minuto: a memória chega
+  const k = chavesServidor()[0];
+  await fetch(linhaEsgotados(), {
+    method: 'PATCH', headers: { apikey: k, Authorization: `Bearer ${k}`, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+    body: JSON.stringify({ value: ESGOTADOS, updated_at: new Date().toISOString() }), signal: AbortSignal.timeout(1500),
+  }).then((r) => r.body?.cancel()).catch(() => {});
+}
+
 /** Abre o fluxo num modelo e espera pelo 1.º pedaço de som. Lança se falhar antes de sair som. */
 async function abrirFluxo(modelo: string, texto: string, voz: string, estilo: string, chaveG: string) {
   const corte = new AbortController();
@@ -153,7 +189,11 @@ async function abrirFluxo(modelo: string, texto: string, voz: string, estilo: st
   const r = await fetch(q.url, {
     method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': chaveG }, signal: corte.signal, body: JSON.stringify(q.corpo),
   });
-  if (!r.ok || !r.body) { clearTimeout(relogio); throw new Error(`${r.status} ${(await r.text()).slice(0, 160)}`); }
+  if (!r.ok || !r.body) { clearTimeout(relogio); 
+    const t = await r.text();
+    if (r.status === 429) await marcarEsgotado(modelo, t);
+    throw new Error(`${r.status} ${t.slice(0, 160)}`);
+  }
   const leitor = r.body.pipeThrough(new TextDecoderStream()).getReader();
   let resto = '';
   let mime = '';
@@ -226,8 +266,10 @@ Deno.serve(async (req: Request) => {
   if (!texto) return json(400, { ok: false, erro: 'falta texto' });
   const voz = String(d.voz ?? VOZ);
   const estilo = String(d.estilo ?? ESTILO).slice(0, 600);
-  const modelos: string[] = Array.isArray(d.modelos) ? d.modelos.filter((m: string) => [...MODELOS, ...ANTIGOS].includes(m)) : [...MODELOS, ...ANTIGOS];
-  const falhas: string[] = [];
+  const pedidos: string[] = Array.isArray(d.modelos) ? d.modelos.filter((m: string) => [...MODELOS, ...ANTIGOS].includes(m)) : [...MODELOS, ...ANTIGOS];
+  await lerEsgotados();
+  const modelos = pedidos.filter((m) => (ESGOTADOS[m] ?? 0) <= Date.now());
+  const falhas: string[] = pedidos.filter((m) => !modelos.includes(m)).map((m) => `${m}: 429 sem pedidos até ${new Date(ESGOTADOS[m]).toISOString()}`);
 
   if (d.acao === 'fluxo' || d.acao === 'medir') {
     const t0 = Date.now();
@@ -274,6 +316,7 @@ Deno.serve(async (req: Request) => {
       const r = await fetch(q.url, { method: 'POST', headers: cab, signal: AbortSignal.timeout(20000), body: JSON.stringify(q.corpo) });
       const j = await r.json().catch(() => ({}));
       const a = r.ok ? acharAudio(j) : null;
+      if (r.status === 429) await marcarEsgotado(modelo, JSON.stringify(j));
       if (!a) { falhas.push(`${modelo}: ${r.status} ${String(j?.error?.message ?? 'sem áudio').slice(0, 160)}`); continue; }
       if (ANTIGOS.includes(modelo)) a.data = paraB64(comCabecalho(b64(a.data)));
       const base = { ok: true, modelo, voz: ANTIGOS.includes(modelo) ? VOZ_ANTIGA : voz, dito: texto, ms: Date.now() - t0, bytes: Math.floor(a.data.length * 0.75), mime: a.mime, falhas };

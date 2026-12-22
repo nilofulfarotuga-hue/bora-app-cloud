@@ -16,6 +16,13 @@ Ordem do Danilo (22/12/2026): todos os áudios da Bora saem com voz de gente. El
   lá, e muda em todo o lado. A chave da Google vive na Edge; nunca se copia para outro sítio.
 - Para experimentar outra: `{"acao":"vozes","lingua":"pt-PT"}` dá a lista. Só o Danilo escolhe.
 
+## O limite (medido a 22/12/2026)
+
+A chave atual está no plano grátis da Google: 10 pedidos por dia por modelo, 20 ao todo, para mensagens e chamadas juntas.
+Cada frase de uma chamada é um pedido e o arranque da central gasta uns 10. Esgotado, sai a voz de reserva (de robô).
+Sem plano pago não chega para clientes. Ligar o pagamento é decisão do Danilo; de preferência num projeto só para a voz,
+porque ligar a faturação ao projeto atual acaba com o grátis dos outros robôs. Antes de testar, contar os pedidos.
+
 ## Como usar
 
 | Para quê | Pedido | O que volta |

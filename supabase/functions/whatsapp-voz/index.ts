@@ -151,9 +151,12 @@ async function guardarFrase(caminho: string, partes: Uint8Array[]) {
 const ESGOTADOS: Record<string, number> = {};
 let esgotadosLidos = 0;
 const linhaEsgotados = () => `${Deno.env.get('SUPABASE_URL')}/rest/v1/voz_definicoes?key=eq.voz_tts_esgotados`;
-async function lerEsgotados() {
-  if (Date.now() - esgotadosLidos < 60_000) return;
-  esgotadosLidos = Date.now();
+let aLer: Promise<void> | null = null; // pedidos ao mesmo tempo esperam todos pela mesma leitura
+function lerEsgotados(): Promise<void> {
+  if (!aLer || Date.now() - esgotadosLidos > 60_000) { esgotadosLidos = Date.now(); aLer = buscarEsgotados(); }
+  return aLer;
+}
+async function buscarEsgotados() {
   const k = chavesServidor()[0];
   const r = await fetch(`${linhaEsgotados()}&select=value`, { headers: { apikey: k, Authorization: `Bearer ${k}` }, signal: AbortSignal.timeout(800) }).catch(() => null);
   const l = r?.ok ? await r.json().catch(() => []) : [];

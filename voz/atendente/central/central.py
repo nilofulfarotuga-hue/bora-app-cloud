@@ -480,12 +480,21 @@ async def gemini_fluxo(texto: str, modelo: str, saida: asyncio.Queue) -> bytes:
     return bytes(tudo)
 
 
+# 22/12/2026: a Raquel falha por períodos do lado da Microsoft (a do Brasil responde na mesma altura). Quando falha, fica
+# 10 min de lado e fala a Francisca, também feminina e de gente: antes ela do que a voz local, que soa a robô.
+VOZ_MS_RESERVA = _env("VOZ_MS_RESERVA", "pt-BR-FranciscaNeural")
+MS_PAUSA: dict[str, float] = {}
+
+
 async def microsoft_pcm(texto: str, voz: str) -> bytes:
     mp3 = b""
-    for _ in (1, 2):  # sempre a mesma voz (feminina): nunca troca para a do Duarte
-        mp3 = await edge_rapido(texto, voz)
+    vozes = [v for v in (voz, VOZ_MS_RESERVA) if MS_PAUSA.get(v, 0) <= time.monotonic()] or [voz, VOZ_MS_RESERVA]
+    for v in vozes:
+        mp3 = await edge_rapido(texto, v)
         if mp3:
             break
+        MS_PAUSA[v] = time.monotonic() + 600
+        LOG.warning("voz Microsoft %s sem som, 10 min de lado", v)
     if not mp3:
         raise RuntimeError("voz sem áudio depois de várias tentativas")
     p = await asyncio.create_subprocess_exec(

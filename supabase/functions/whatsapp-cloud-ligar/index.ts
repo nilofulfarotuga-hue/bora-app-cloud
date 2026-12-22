@@ -1,9 +1,10 @@
-// whatsapp-cloud-ligar (22/12/2026): inscreve a app Bora Atendimento na conta de mensagens (WABA) e diz o estado.
-// Sem esta inscrição a Meta não manda as mensagens ao whatsapp-cloud-webhook. Só o servidor a chama (chave secreta).
-// POST {acao:'ver'} só lê. POST {acao:'inscrever'} inscreve (pode repetir-se sem estragar nada).
+// whatsapp-cloud-ligar (22/12/2026): inscreve a app Bora Atendimento na conta de mensagens (WABA), liga as chamadas e diz o estado.
+// Sem a inscrição a Meta não manda as mensagens ao whatsapp-cloud-webhook. Só o servidor a chama (chave secreta).
+// POST {acao:'ver'} só lê. POST {acao:'inscrever'} inscreve. POST {acao:'chamadas'} liga as chamadas, só no número de teste da Meta.
 // Nunca devolve nem regista a chave. A conta é fixa: não aceita outra vinda de fora.
 const GRAPH = 'https://graph.facebook.com/v23.0';
 const WABA = '1209566364972058';
+const NUMERO_DE_TESTE = '1619766457879570';
 
 function json(status: number, corpo: unknown) {
   return new Response(JSON.stringify(corpo), { status, headers: { 'Content-Type': 'application/json' } });
@@ -37,14 +38,23 @@ Deno.serve(async (req: Request) => {
   const token = (Deno.env.get('WA_CLOUD_TOKEN') ?? '').trim();
   const phone = (Deno.env.get('WA_CLOUD_PHONE_ID') ?? '').trim();
   if (!token || !phone) return json(503, { ok: false, erro: 'faltam segredos' });
-  const chamar = async (caminho: string, method = 'GET') => {
-    const r = await fetch(`${GRAPH}/${caminho}`, { method, headers: { Authorization: `Bearer ${token}` } });
+  const chamar = async (caminho: string, method = 'GET', corpo?: unknown) => {
+    const r = await fetch(`${GRAPH}/${caminho}`, {
+      method, headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: corpo ? JSON.stringify(corpo) : undefined,
+    });
     const j = await r.json().catch(() => ({}));
     const e = j?.error;
-    return { estado: r.status, corpo: e ? { codigo: e.code, sub: e.error_subcode, mensagem: String(e.message ?? '').slice(0, 200) } : j };
+    return { estado: r.status, corpo: e ? { codigo: e.code, sub: e.error_subcode, mensagem: String(e.message ?? '').slice(0, 200), detalhe: String(e.error_data?.details ?? '').slice(0, 300) } : j };
   };
   const inscrever = acao === 'inscrever' ? await chamar(`${WABA}/subscribed_apps`, 'POST') : null;
+  let chamadas = null;
+  if (acao === 'chamadas') {
+    if (phone !== NUMERO_DE_TESTE) return json(409, { ok: false, erro: 'só no número de teste' });
+    chamadas = await chamar(`${phone}/settings`, 'POST', { calling: { status: 'ENABLED', call_icon_visibility: 'DEFAULT' } });
+  }
   const inscritas = await chamar(`${WABA}/subscribed_apps`);
-  const numero = await chamar(`${phone}?fields=display_phone_number,verified_name,platform_type,webhook_configuration`);
-  return json(200, { ok: true, inscrever, inscritas, numero });
+  const numero = await chamar(`${phone}?fields=display_phone_number,verified_name,platform_type,account_mode,status,messaging_limit_tier`);
+  const definicoes = await chamar(`${phone}/settings`);
+  return json(200, { ok: true, inscrever, chamadas, inscritas, numero, definicoes });
 });

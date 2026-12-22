@@ -3,13 +3,17 @@
 
 Quando a pessoa manda uma nota de voz, a resposta sai em voz. A voz é feita na VPS (/opt/data/voz/falar_wa.py:
 Gemini Kore pt-PT, a do atendente de telefone -> edge-tts Raquel -> Piper tugão), pedida por ssh com a chave do PC.
+22/12/2026 (ordem do Danilo: "tem que ser voz de um humano"): PRIMEIRO a voz humana da Google (Gemini 3.8 TTS, voz portuguesa
+pt-pt-assistant-1), feita na Edge whatsapp-voz (a chave da Google fica la). So se falhar vai a VPS, como antes.
 Devolve (bytes_ogg, info) ou (None, erro). Nunca rebenta: se a voz falhar, quem chama manda o texto.
 """
 import base64
 import json
 import os
+import shutil
 import subprocess
 import time
+import urllib.request
 
 VPS = "root@srv1786862.hstgr.cloud"
 CHAVE = os.path.join(os.path.expanduser("~"), ".ssh", "id_ed25519_vps")
@@ -18,7 +22,68 @@ LIMITE_CHARS = 900          # uma nota de voz curta; o cérebro já escreve curt
 _SEM_JANELA = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 
+_OPUS = ["-hide_banner", "-loglevel", "error", "-i", "pipe:0", "-ac", "1", "-ar", "48000", "-c:a", "libopus",
+         "-b:a", "32k", "-application", "voip", "-f", "ogg", "pipe:1"]
+
+
+def _para_opus(wav, timeout=25):
+    """WAV -> OGG/Opus (o formato das notas de voz). ffmpeg deste PC; se nao houver, o da VPS."""
+    tentativas = []
+    ff = shutil.which("ffmpeg")
+    if ff:
+        tentativas.append([ff] + _OPUS)
+    if os.path.isfile(CHAVE):
+        tentativas.append([SSH, "-i", CHAVE, "-o", "BatchMode=yes", "-o", "ConnectTimeout=15",
+                           "-o", "StrictHostKeyChecking=accept-new", VPS, "ffmpeg " + " ".join(_OPUS)])
+    erro = "sem ffmpeg"
+    for cmd in tentativas:
+        try:
+            r = subprocess.run(cmd, input=wav, capture_output=True, timeout=timeout, creationflags=_SEM_JANELA)
+            if r.returncode == 0 and r.stdout[:4] == b"OggS" and len(r.stdout) > 500:
+                return r.stdout, None
+            erro = "ffmpeg rc %s: %s" % (r.returncode, (r.stderr or b"").decode("utf-8", "replace")[-120:])
+        except Exception as e:  # noqa: BLE001
+            erro = "ffmpeg: %s" % str(e)[:120]
+    return None, erro
+
+
+def _google(texto, timeout=45):
+    """Voz humana da Google pela Edge whatsapp-voz. Devolve (ogg, info) ou (None, erro)."""
+    t0 = time.time()
+    try:
+        from cerebro import supa
+        voz = supa.definicao("wa_voz_google", None)
+        corpo = {"acao": "falar", "texto": texto}
+        if isinstance(voz, str) and voz:
+            corpo["voz"] = voz
+        req = urllib.request.Request(supa.URL + "/functions/v1/whatsapp-voz", data=json.dumps(corpo).encode("utf-8"),
+                                     method="POST", headers={"Content-Type": "application/json", "apikey": supa.KEY})
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            j = json.loads(r.read().decode("utf-8"))
+        ogg, erro = _para_opus(base64.b64decode(j["audio_b64"]))
+        if not ogg:
+            return None, erro
+        t = round(time.time() - t0, 1)
+        return ogg, {"nivel": "google:%s:%s" % (j.get("modelo"), j.get("voz")), "demorou_pc_s": t}
+    except Exception as e:  # noqa: BLE001
+        return None, "google: %s: %s" % (type(e).__name__, str(e)[:160])
+
+
 def sintetizar(texto, timeout=75):
+    limpo = " ".join((texto or "").split())[:LIMITE_CHARS]
+    if not limpo:
+        return None, "texto vazio"
+    dados, info = _google(limpo)
+    if dados:
+        return dados, info
+    dados, info2 = _sintetizar_vps(texto, timeout)
+    if dados and isinstance(info2, dict):
+        info2["nivel"] = "RESERVA %s | %s" % (info2.get("nivel"), str(info)[:200])
+        return dados, info2
+    return dados, "%s | %s" % (info, info2)
+
+
+def _sintetizar_vps(texto, timeout=75):
     texto = " ".join((texto or "").split())[:LIMITE_CHARS]
     if not texto:
         return None, "texto vazio"

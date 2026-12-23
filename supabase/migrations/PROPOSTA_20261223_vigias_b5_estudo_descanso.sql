@@ -29,11 +29,12 @@ create table if not exists public.robo_estudos (
   quem_decidiu   text,
   decidido_em    timestamptz,
   aberto_em      timestamptz not null default now(),
+  semana_lisboa  date not null default (date_trunc('week', now() at time zone 'Europe/Lisbon'))::date,  -- a segunda-feira (Lisboa) da semana em que abriu
   fechado_em     timestamptz,
   licao_id       bigint
 );
-comment on table public.robo_estudos is 'Estudo de um robô (vigias-painel-2026-12-23 B5): vídeo + motivo medido + teste antes/depois + decisão do chefe. Máx. 1 por robô por semana. Aprovado → licoes_robos.';
-create unique index if not exists robo_estudos_um_por_semana on public.robo_estudos (robo, date_trunc('week', aberto_em at time zone 'Europe/Lisbon'));
+comment on table public.robo_estudos is 'Estudo de um robô (vigias-painel-2026-12-23 B5): vídeo + motivo medido + teste antes/depois + decisão do chefe. Máx. 1 por robô por semana (semana_lisboa). Aprovado → licoes_robos.';
+create unique index if not exists robo_estudos_um_por_semana on public.robo_estudos (robo, semana_lisboa);
 create index if not exists robo_estudos_abertos_idx on public.robo_estudos (robo) where fechado_em is null;
 alter table public.robo_estudos enable row level security;
 drop policy if exists robo_estudos_admin on public.robo_estudos;
@@ -301,7 +302,12 @@ begin
     v_n := v_n + 1;
     v_lista := v_lista || E'\n• #' || r.id || ' ' || r.prioridade || ' ' || r.area || ' (' || r.estado || ', ' || round(r.horas) || ' h, chefe ' || coalesce(r.chefe, '?') || case when r.espera_danilo then ', espera o Danilo' else '' end || '): ' || left(r.titulo, 90);
   end loop;
-  select count(*) into v_rev from jsonb_array_elements(public.admin_predio_estado()->'andares') a, jsonb_array_elements(a->'lugares') l where l->>'estado_cena' = 'em-revisao';
+  begin
+    -- precisa de sessão de admin; do relógio (sem sessão) fica -1 e a tarefa diz "não contado"
+    select count(*) into v_rev from jsonb_array_elements(public.admin_predio_estado()->'andares') a, jsonb_array_elements(a->'lugares') l where l->>'estado_cena' = 'em-revisao';
+  exception when others then
+    v_rev := -1;
+  end;
   if v_n > 0 then
     insert into public.despacho (origem, para, tipo, prioridade, titulo, tarefa)
     values ('relogio', 'claude-ai', 'pergunta', 70, 'Fiscal dos Erros: ' || v_n || ' caso(s) fora do prazo',

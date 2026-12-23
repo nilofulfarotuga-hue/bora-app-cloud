@@ -246,7 +246,10 @@ begin
          jsonb_build_object('area', 'painel', 'prioridade', 'P2', 'assinatura', 'painel:erro:' || r.rota, 'rota', r.rota, 'amostra', r.amostra, 'vezes', r.c, 'origem', 'debug_crash_logs'), 120) is not null
     then n := n + 1; end if;
   end loop;
-  -- (b) número do painel ≠ SELECT de conferência (entregues hoje, hora de Lisboa, sem demonstração)
+  -- (b) número do painel ≠ SELECT de conferência (entregues hoje, hora de Lisboa, sem demonstração).
+  --     Só com sessão de admin (a função do painel exige-a): corre quando o Danilo abre o Hoje (admin_painel_hoje chama
+  --     este vigia); do relógio, sem sessão, salta sem alarme falso.
+  if coalesce(public.is_admin(), false) then
   begin
     v_metrics := public.admin_dashboard_metrics_v2();
     v_painel := coalesce((v_metrics->'entregas'->>'entregues_hoje')::int, -1);
@@ -266,6 +269,7 @@ begin
          jsonb_build_object('area', 'painel', 'prioridade', 'P1', 'assinatura', 'painel:rpc-falhou', 'erro', left(sqlerrm, 300)), 60) is not null
     then n := n + 1; end if;
   end;
+  end if;
   perform public._vigia_ronda('vigia-painel', v_ini, n, 'erros do painel web, número do painel vs conferência');
   return n;
 end $$;

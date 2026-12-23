@@ -20,7 +20,7 @@ values ('feature_admin_painel_novo', 'false'::jsonb, 'Painel de empresa grande (
 on conflict (key) do nothing;
 
 create or replace function public.admin_painel_hoje()
-returns jsonb language plpgsql stable security definer set search_path = public, pg_temp as $$
+returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
 declare
   v jsonb; m jsonb;
   v_agora timestamptz := now();
@@ -80,6 +80,13 @@ begin
                                  'entregas', (select count(*) from public.orders o where o.status = 'delivered' and o.delivered_at >= w.ini and o.delivered_at < w.ini + interval '7 days' and (v_demo or not public.is_demo_order(o)))) order by w.ini), '[]'::jsonb)
                             from (select (date_trunc('week', (v_dia_ini at time zone 'Europe/Lisbon')) - (n || ' weeks')::interval) at time zone 'Europe/Lisbon' as ini from generate_series(11, 0, -1) n) w)))
   into v;
+  -- o vigia do painel compara o número do painel com a conferência sempre que o Danilo abre o Hoje (precisa de sessão
+  -- de admin; do relógio salta). Um erro aqui nunca estraga o Hoje.
+  begin
+    perform public._sentinela_det_vigia_painel();
+  exception when others then
+    null;
+  end;
   return v;
 end $$;
 revoke all on function public.admin_painel_hoje() from public, anon;

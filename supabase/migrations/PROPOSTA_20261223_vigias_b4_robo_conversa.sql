@@ -37,7 +37,7 @@ create or replace function public.admin_robo_perguntar(p_agente text, p_pergunta
 returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
 declare
   v_admin record;
-  q text := lower(translate(coalesce(p_pergunta, ''), 'áàâãéêíóôõúçÁÀÂÃÉÊÍÓÔÕÚÇ', 'aaaaeeiooouc AAAAEEIOOOUC'));
+  q text := lower(translate(coalesce(p_pergunta, ''), 'áàâãéêíóôõúçÁÀÂÃÉÊÍÓÔÕÚÇ', 'aaaaeeiooooucAAAAEEIOOOUC'));
   a public.agentes_estado%rowtype;
   v_nome text; v_resp text := ''; v_tarefa bigint; v_abrir text; v_abrir_params jsonb; v_sabe boolean := true;
   v_estado jsonb; v_lugar jsonb; r record; v_loja record; v_n integer;
@@ -78,7 +78,7 @@ begin
     if q ~ '\m(contas?|acertos?|dinheiro|pagamentos?)\M' then
       v_abrir := '/admin/acertos-semana';
       select id, name into v_loja from public.restaurants
-       where q like '%' || lower(translate(split_part(name, ' ', 1), 'áàâãéêíóôõúçÁÀÂÃÉÊÍÓÔÕÚÇ', 'aaaaeeiooouc AAAAEEIOOOUC')) || '%'
+       where q like '%' || lower(translate(split_part(name, ' ', 1), 'áàâãéêíóôõúçÁÀÂÃÉÊÍÓÔÕÚÇ', 'aaaaeeiooooucAAAAEEIOOOUC')) || '%'
          and length(split_part(name, ' ', 1)) >= 4 and is_partner limit 1;
       if v_loja.id is not null then
         v_abrir_params := jsonb_build_object('filtro', 'partner', 'loja_id', v_loja.id, 'loja', v_loja.name);
@@ -132,10 +132,10 @@ begin
 
   -- QUANTO CUSTOU
   if q ~ '\m(quanto|cust|gast|dolar|euro)\M' then
-    select coalesce(sum(custo_eur), 0), count(*) into r from public.agentes_corridas where agente = p_agente and quando > now() - interval '7 days';
-    v_resp := v_nome || ' custou ' || replace(round(r.coalesce::numeric, 2)::text, '.', ',') || ' € em ' || r.count || ' corrida(s) nos últimos 7 dias';
-    select coalesce(sum(custo_usd), 0), count(*) into r from public.ia_gastos where robo = coalesce(a.sinal_chave, a.agente) and quando > now() - interval '7 days';
-    if r.count > 0 then v_resp := v_resp || ' e ' || round(r.coalesce::numeric, 2) || ' $ de IA em ' || r.count || ' pedido(s)'; end if;
+    select coalesce(sum(custo_eur), 0) as total, count(*) as n into r from public.agentes_corridas where agente = p_agente and quando > now() - interval '7 days';
+    v_resp := v_nome || ' custou ' || replace(round(r.total::numeric, 2)::text, '.', ',') || ' € em ' || r.n || ' corrida(s) nos últimos 7 dias';
+    select coalesce(sum(custo_usd), 0) as total, count(*) as n into r from public.ia_gastos where robo = coalesce(a.sinal_chave, a.agente) and quando > now() - interval '7 days';
+    if r.n > 0 then v_resp := v_resp || ' e ' || round(r.total::numeric, 2) || ' $ de IA em ' || r.n || ' pedido(s)'; end if;
     v_resp := v_resp || '. Teto por dia: ' || coalesce(replace(a.teto_dia_eur::text, '.', ','), 'sem teto') || ' €.';
     return jsonb_build_object('sabe', true, 'resposta', v_resp);
   end if;

@@ -308,7 +308,7 @@ String classificarPerguntaAoRobo(String pergunta) {
 
 String _semAcentos(String s) {
   const de = 'áàâãéêíóôõúçÁÀÂÃÉÊÍÓÔÕÚÇ';
-  const para = 'aaaaeeiooouc AAAAEEIOOOUC';
+  const para = 'aaaaeeiooooucAAAAEEIOOOUC';
   final b = StringBuffer();
   for (final ch in s.split('')) {
     final i = de.indexOf(ch);

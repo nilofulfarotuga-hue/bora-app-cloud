@@ -525,6 +525,22 @@ class HandymanStore extends ChangeNotifier {
     return r.ok;
   }
 
+  /// Conclui só [feitos]; o resto da visita fica marcado para [restoEm]
+  /// (`casa_concluir_trabalhos`). A foto e os estados são validados lá.
+  Future<bool> concluirTrabalhos(
+      String pedidoId, List<String> feitos, DateTime? restoEm) async {
+    final r = await _chamar('casa_concluir_trabalhos', {
+      'p_pedido_id': pedidoId,
+      'p_feitos': feitos,
+      'p_resto_em': restoEm?.toUtc().toIso8601String(),
+    });
+    if (r.ok) {
+      final m = _mapaOuNulo(r.dados);
+      if (m != null && m['id'] != null) _substituir(CasaPedido.fromJson(m));
+    }
+    return r.ok;
+  }
+
   /// Foto do trabalho: balde `casa-fotos`, `<uid>/<pedido_id>/<tipo>_<ms>.<ext>`
   /// (a extensão é a do tipo real — PNG/WebP não sobem como `.jpg`, C14), e
   /// depois `casa_adicionar_foto`. Tipos do profissional: antes|depois|extra.
@@ -923,6 +939,9 @@ String casaErroTexto(Object erro) {
   }
   if (raw.contains('foto_depois_em_falta')) {
     return 'Tira pelo menos uma foto de como ficou antes de concluir.'.tr;
+  }
+  if (raw.contains('data_do_resto_invalida')) {
+    return 'Escolhe um dia e uma hora que ainda não passaram.'.tr;
   }
   if (raw.contains('limite_fotos')) {
     return 'Já chegaste ao limite de fotos deste trabalho.'.tr;

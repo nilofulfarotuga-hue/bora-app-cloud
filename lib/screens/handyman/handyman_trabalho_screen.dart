@@ -70,7 +70,8 @@ class _HandymanTrabalhoScreenState extends State<HandymanTrabalhoScreen> {
     final store = context.read<HandymanStore>();
     final visita = p.visita;
     if (para == 'concluido' && visita != null) {
-      if (!await casaConfirmarVisita(context, visita) || !mounted) return;
+      await _concluirVisita(p, visita);
+      return;
     } else if (para == 'concluido') {
       final dinheiro = p.paymentMethod == 'cash';
       final ok = await showDialog<bool>(
@@ -105,17 +106,33 @@ class _HandymanTrabalhoScreenState extends State<HandymanTrabalhoScreen> {
       return;
     }
     if (para == 'concluido') {
-      // A conta que vale é a que o servidor fechou.
-      final conta = store.trabalhoPorId(p.id)?.visita ?? visita;
-      if (conta != null) {
-        await casaMostrarTotalVisita(context, conta);
-        if (!mounted) return;
-      }
       await _avaliar(p.id, depoisDeConcluir: true);
       if (!mounted) return;
       // FIM DO TRABALHO — volta sozinho ao ecrã de onde veio (regra 1.24).
       if (Navigator.canPop(context)) Navigator.pop(context);
     }
+  }
+
+  /// Vários trabalhos na mesma casa: fecham só os que ele marcar.
+  Future<void> _concluirVisita(CasaPedido p, CasaVisita visita) async {
+    final store = context.read<HandymanStore>();
+    final fecho = await casaConfirmarVisita(context, visita);
+    if (fecho == null || !mounted) return;
+    setState(() => _aAgir = true);
+    final ok = await store.concluirTrabalhos(
+        p.id, fecho.feitos.toList(), fecho.restoEm);
+    if (!mounted) return;
+    setState(() => _aAgir = false);
+    if (!ok) {
+      _snack(store.lastError ?? casaErroTexto(''));
+      return;
+    }
+    await casaMostrarTotalVisita(context, visita.so(fecho.feitos));
+    if (!mounted) return;
+    await _avaliar(fecho.feitos.contains(p.id) ? p.id : fecho.feitos.first,
+        depoisDeConcluir: true);
+    if (!mounted) return;
+    if (Navigator.canPop(context)) Navigator.pop(context); // regra 1.24
   }
 
   Future<void> _tirarFoto(CasaPedido p, String tipo) async {
@@ -368,7 +385,7 @@ class _HandymanTrabalhoScreenState extends State<HandymanTrabalhoScreen> {
                     CasaVisitaConta(visita: p.visita!),
                     if (p.estado.ativo)
                       Text(
-                        'Conclui só quando acabares todos: fecham juntos.'.tr,
+                        'Ao concluir, marcas os que acabaste. O resto fica para outro dia.'.tr,
                         style: TextStyle(
                             color: context.tema.textoSecundario,
                             fontSize: 12.5),

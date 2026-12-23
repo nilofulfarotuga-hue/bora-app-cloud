@@ -554,19 +554,41 @@ class CasaVisita {
         aReceberCents: _int(m['a_receber_cents']),
         pagoNaAppCents: _int(m['pago_na_app_cents']),
       );
+
+  /// A conta só dos trabalhos em [ids] (os que o profissional acabou).
+  CasaVisita so(Set<String> ids) {
+    final feitos = itens.where((i) => ids.contains(i.id)).toList();
+    final total = feitos.fold(0, (t, i) => t + i.totalCents);
+    final dinheiro = feitos
+        .where((i) => i.emDinheiro)
+        .fold(0, (t, i) => t + i.totalCents);
+    return CasaVisita(
+      itens: feitos,
+      totalCents: total,
+      aReceberCents: dinheiro,
+      pagoNaAppCents: total - dinheiro,
+    );
+  }
 }
 
 class CasaVisitaItem {
   final String id;
   final String nome;
   final int totalCents;
+  final bool emDinheiro;
 
-  const CasaVisitaItem({required this.id, this.nome = '', this.totalCents = 0});
+  const CasaVisitaItem({
+    required this.id,
+    this.nome = '',
+    this.totalCents = 0,
+    this.emDinheiro = false,
+  });
 
   factory CasaVisitaItem.fromJson(Map<String, dynamic> m) => CasaVisitaItem(
         id: _str(m['id']),
         nome: _str(m['nome']),
         totalCents: _int(m['total_cents']),
+        emDinheiro: m['em_dinheiro'] == true,
       );
 }
 

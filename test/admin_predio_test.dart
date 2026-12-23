@@ -259,6 +259,10 @@ void main() {
     expect(p.lugares.where((l) => l.fase != 'saiu').length, greaterThanOrEqualTo(79)); // os 79 da cena + nada perdido
     expect(p.lugar('torre')!.estado, EstadoLugar.aTrabalhar); // corrida aberta há 3 min
     expect(p.lugar('torre')!.nome, 'Vigia dos Pedidos');
+    expect(p.lugar('torre')!.estadoCena, 'a-trabalhar'); // B5: a cena deriva do estado em reserva
+    expect(p.lugar('fiscal')!.estadoCena, 'a-dormir');
+    expect(p.lugar('fiscal')!.motivoDormir, startsWith('sem trabalho há'));
+    expect(p.lugar('flutter-reviewer')!.estadoCena, 'a-chegar');
     expect(p.lugar('emerson')!.estado, EstadoLugar.aTrabalhar); // sinal há 3 min (< 6 min)
     expect(p.lugar('fiscal')!.estado, EstadoLugar.semTrabalho); // 9 dias sem corrida
     expect(p.lugar('agenda')!.estado, EstadoLugar.desligado); // arquivada → saiu

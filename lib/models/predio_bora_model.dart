@@ -110,7 +110,7 @@ class TarefaLugar {
 
 /// Um lugar do prédio: quem é, onde está, o que está a fazer.
 class LugarPredio {
-  const LugarPredio({
+  LugarPredio({
     required this.agente,
     required this.nome,
     required this.andar,
@@ -135,12 +135,43 @@ class LugarPredio {
     this.custo7dUsd = 0,
     this.sinais24h = 0,
     this.tarefa,
-  });
+    String? estadoCena,
+    this.motivoDormir,
+    this.diasDormir,
+    this.estudo,
+    this.casosAbertos = 0,
+  }) : estadoCena = estadoCena ?? cenaDoEstado(estado, fase);
 
   final String agente, nome;
   final int andar;
   final EstadoLugar estado;
   final String? chefe, papel, computador, substituto, fonteSinal, horario, notaSinal;
+
+  /// vigias-painel B5: o que a cena 3D desenha (a-trabalhar, no-sofa, a-estudar, a-dormir, em-revisao, a-chegar).
+  /// Vem do servidor (v3); em reserva deriva do estado ([cenaDoEstado]).
+  final String estadoCena;
+  final String? motivoDormir;
+  final int? diasDormir;
+  final Map<String, dynamic>? estudo;
+  final int casosAbertos;
+
+  bool get emRevisao => estadoCena == 'em-revisao';
+
+  static const Map<String, String> rotulosCena = {
+    'a-trabalhar': 'à mesa, a trabalhar', 'no-sofa': 'no sofá, livre', 'a-estudar': 'no sofá, a estudar',
+    'a-dormir': 'no quarto, a dormir', 'em-revisao': 'a dormir há 14 dias: em revisão', 'a-chegar': 'a chegar (RH)',
+  };
+  String get cenaTexto => rotulosCena[estadoCena] ?? estadoCena;
+
+  /// Sem servidor v3: a cena a partir do estado (ninguém dorme por estar só ligado; livre = sofá).
+  static String cenaDoEstado(EstadoLugar e, String fase) {
+    if (fase == 'vaga' || fase == 'entrevista' || fase == 'estagio') return 'a-chegar';
+    return switch (e) {
+      EstadoLugar.aTrabalhar => 'a-trabalhar',
+      EstadoLugar.livre => 'no-sofa',
+      _ => 'a-dormir',
+    };
+  }
   final String fase;
   final bool salaAcesa, ligado;
   final DateTime? ultimoSinal;
@@ -181,12 +212,18 @@ class LugarPredio {
       custo7dUsd: d(j['custo_7d_usd']),
       sinais24h: i(j['sinais_24h']),
       tarefa: TarefaLugar.deJson(j['tarefa']),
+      estadoCena: j['estado_cena']?.toString(),
+      motivoDormir: j['motivo_dormir']?.toString(),
+      diasDormir: j['dias_dormir'] == null ? null : i(j['dias_dormir']),
+      estudo: j['estudo'] is Map ? Map<String, dynamic>.from(j['estudo'] as Map) : null,
+      casosAbertos: i(j['casos_abertos']),
     );
   }
 
   /// O mesmo formato que a RPC devolve (é o que vai à cena 3D por postMessage).
   Map<String, Object?> paraJson() => {
         'agente': agente, 'nome': nome, 'chefe': chefe, 'papel': papel, 'fase': fase, 'estado': estado.chave,
+        'estado_cena': estadoCena, 'motivo_dormir': motivoDormir, 'dias_dormir': diasDormir, 'em_revisao': emRevisao, 'estudo': estudo, 'casos_abertos': casosAbertos,
         'sala_acesa': salaAcesa, 'ultimo_sinal': ultimoSinal?.toIso8601String(), 'fonte_sinal': fonteSinal, 'horario': horario,
         'nota_sinal': notaSinal, 'ligado': ligado, 'computador': computador, 'substituto': substituto, 'teto_dia_eur': tetoDiaEur,
         'corridas_7d': corridas7d, 'falhas_7d': falhas7d, 'chumbos_fiscal_7d': chumbosFiscal7d, 'na_fila': naFila,
@@ -389,6 +426,13 @@ class PredioBora {
         chumbosFiscal7d: chumbos[k.agente] ?? 0,
         naFila: naFila[k.agente] ?? 0,
         custo7dEur: custo7d[k.agente] ?? 0,
+        motivoDormir: switch (estado) {
+          EstadoLugar.desligado => fase == 'saiu' ? 'saiu da empresa' : 'desligado',
+          EstadoLugar.semSinal => 'nunca deu sinal${k.nota != null ? ': ${k.nota}' : ''}',
+          EstadoLugar.parado || EstadoLugar.semTrabalho => 'sem trabalho há ${ultimo == null ? '?' : agora.difference(ultimo).inDays} dias',
+          _ => null,
+        },
+        diasDormir: ultimo == null ? null : agora.difference(ultimo).inDays,
         tarefa: t == null
             ? null
             : TarefaLugar.deJson({

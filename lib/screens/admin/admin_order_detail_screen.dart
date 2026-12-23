@@ -20,6 +20,8 @@ import '../../widgets/admin/admin_talao_pedido_section.dart';
 import '../../widgets/admin/admin_lista_compras_estafeta_section.dart';
 import '../../widgets/admin/admin_pago_loja_section.dart';
 import '../../widgets/admin/admin_ofertas_do_pedido_section.dart';
+import '../../widgets/admin/entrega_propria_acoes.dart';
+import '../../services/entrega_propria.dart';
 import '../../utils/conta_do_dinheiro_admin.dart';
 import '../../utils/deposito_volta_admin.dart'
     show DepositoVoltaPedido, eurosDeCentimos;
@@ -157,6 +159,9 @@ class _AdminOrderDetailScreenState extends State<AdminOrderDetailScreen>
       } catch (e) {
         debugPrint('[AdminOrderDetail] pedido_morada_trocada: $e');
       }
+      // 23/12/2026: a loja entrega ela própria (Ovos Fulfaro)? Sem entregador.
+      final propria = await EntregaPropriaService.ehEntregaPropria(
+          data['restaurant_id']?.toString());
       // 09/11/2026 — Depósito Volta: consulta À PARTE e tolerante. Se as
       // colunas ainda não existirem no servidor, só o cartão fica escondido
       // (pô-las no select de cima partia o ecrã inteiro).
@@ -175,6 +180,7 @@ class _AdminOrderDetailScreenState extends State<AdminOrderDetailScreen>
       if (!mounted) return;
       setState(() {
         _order = Map<String, dynamic>.from(data);
+        _order!['_entrega_propria'] = propria;
         if (ageCheck != null) _order!['_age_check'] = ageCheck;
         if (troca != null) _order!['_morada_trocada'] = troca;
         if (deposito != null) _order!['_deposito_volta'] = deposito;
@@ -356,8 +362,12 @@ class _SummaryTab extends StatelessWidget {
               padding: const EdgeInsets.all(12),
               child: Column(children: [
                 _row(Icons.person_outline, 'Cliente', order['user_id']),
-                _row(Icons.two_wheeler, 'Entregador',
-                    order['assigned_driver_id'] ?? '—'),
+                _row(
+                    Icons.two_wheeler,
+                    'Entregador',
+                    _entregaPropria
+                        ? 'Nenhum — a própria loja entrega'
+                        : order['assigned_driver_id'] ?? '—'),
                 // [Escolher estafeta 16/09] Reserva antes de o pedido estar
                 // pronto: vira oferta ao entregador quando a loja marcar pronto.
                 if (order['preassigned_driver_id'] != null)
@@ -419,8 +429,9 @@ class _SummaryTab extends StatelessWidget {
                       _fmtScheduled(order['scheduled_for'])),
                   // 03/12/2026 (pedido-agendado-pronto): a hora marcada é a
                   // entrega ao cliente; a loja tem de ter pronto antes.
-                  if (DateTime.tryParse('${order['scheduled_for'] ?? ''}') !=
-                      null)
+                  if (!_entregaPropria &&
+                      DateTime.tryParse('${order['scheduled_for'] ?? ''}') !=
+                          null)
                     Padding(
                       padding: const EdgeInsets.only(left: 30, bottom: 6),
                       child: HorasPedidoAgendado(
@@ -437,8 +448,9 @@ class _SummaryTab extends StatelessWidget {
                             fontWeight: FontWeight.w700),
                       ),
                     ),
-                  if (DateTime.tryParse('${order['scheduled_for'] ?? ''}') !=
-                      null)
+                  if (!_entregaPropria &&
+                      DateTime.tryParse('${order['scheduled_for'] ?? ''}') !=
+                          null)
                     Padding(
                       padding: const EdgeInsets.only(left: 30, bottom: 6),
                       child: LembreteLojaAdmin(orderId: '${order['id']}'),
@@ -534,6 +546,18 @@ class _SummaryTab extends StatelessWidget {
           const SizedBox(height: 24),
           Text('Acções', style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 8),
+          if (_entregaPropria) ...[
+            Text(textoEntregaPropriaPainel(entregaPropriaDoPedido(order)),
+                style: const TextStyle(
+                    fontWeight: FontWeight.w700, color: AppColors.primaryDark)),
+            const SizedBox(height: 8),
+            BotoesEntregaPropria(
+              key: ValueKey('ep-detalhe-${order['id']}'),
+              pedido: entregaPropriaDoPedido(order),
+              onMudou: onReassigned,
+            ),
+            const SizedBox(height: 8),
+          ],
           _ActionButton(
             icon: Icons.cancel,
             label: 'Cancelar pedido',
@@ -544,6 +568,7 @@ class _SummaryTab extends StatelessWidget {
           // 04/11/2026: o entregador esqueceu o código (PIN) — fecha com motivo
           // e fica no log de auditoria. Só aparece em pedidos recolhidos
           // (pickedUp) ou a caminho (onTheWay) — o próprio botão decide.
+          if (!_entregaPropria)
           AdminEntregueSemCodigoButton(
             orderId: order['id'] as String,
             status: order['status'] as String? ?? '',
@@ -572,12 +597,14 @@ class _SummaryTab extends StatelessWidget {
           ],
           // [10/10] Quem foi chamado: cada oferta deste pedido — fase, se
           // estava online, toque entregue ao FCM e desfecho.
-          const SizedBox(height: 24),
-          // [09/11 M10] + botão "Forçar chamada" enquanto procura entregador.
-          AdminOfertasDoPedidoSection(
-            pedidoRef: order['id'] as String,
-            mostrarForcarChamada: order['status'] == 'callingDriver',
-          ),
+          if (!_entregaPropria) ...[
+            const SizedBox(height: 24),
+            // [09/11 M10] + botão "Forçar chamada" enquanto procura entregador.
+            AdminOfertasDoPedidoSection(
+              pedidoRef: order['id'] as String,
+              mostrarForcarChamada: order['status'] == 'callingDriver',
+            ),
+          ],
         ],
       ),
     );
@@ -586,7 +613,10 @@ class _SummaryTab extends StatelessWidget {
   /// [Escolher estafeta 16/09] Também ANTES de o pedido estar pronto
   /// (pré-atribuição: vira oferta quando a loja marcar pronto). Só não em
   /// pedidos terminais nem em takeaway (não leva entregador).
+  bool get _entregaPropria => order['_entrega_propria'] == true;
+
   bool get _canReassign {
+    if (_entregaPropria) return false;
     final status = order['status'] as String? ?? '';
     if ((order['service_type'] as String? ?? '') == 'takeaway') return false;
     return const [
@@ -600,6 +630,7 @@ class _SummaryTab extends StatelessWidget {
   }
 
   bool get _canRelease {
+    if (_entregaPropria) return false;
     final status = order['status'] as String? ?? '';
     final temAlguem = order['assigned_driver_id'] != null ||
         order['preassigned_driver_id'] != null;

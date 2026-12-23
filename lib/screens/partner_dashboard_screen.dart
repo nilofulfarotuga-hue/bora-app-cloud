@@ -20,6 +20,7 @@ import 'chat_screen.dart';
 import '../stores/order_store.dart';
 import '../stores/partner_product_store.dart';
 import '../stores/restaurant_store.dart';
+import '../services/entrega_propria.dart';
 import '../services/entrega_propria_localizacao.dart';
 import '../services/entrega_semanal.dart';
 import '../services/notification_service.dart';
@@ -2259,6 +2260,7 @@ class _PartnerOrderCardState extends State<_PartnerOrderCard>
         // pagar-na-loja (10/11/2026): em cada pedido com entrega, como o
         // estafeta paga (em dinheiro na recolha, ou já pago pela app).
         if (!order.isTakeaway &&
+            !(widget.loja?.entregaPropria ?? false) &&
             AvisoPagamentoEstafeta.texto(order) != null) ...[
           const SizedBox(height: 8),
           AvisoPagamentoEstafeta(order: order),
@@ -2277,7 +2279,21 @@ class _PartnerOrderCardState extends State<_PartnerOrderCard>
             // 03/12/2026: a regra da hora de PRONTO é só dos restaurantes com
             // entrega. Lojas que não são de comida (festas, farmácias, lojas)
             // e levantamentos ficam com a linha de antes (dia e hora).
-            child: (widget.loja?.lojaNaoComida ?? false) || order.isTakeaway
+            // 23/12/2026: entrega própria — o dia e o horário escolhido.
+            child: (widget.loja?.entregaPropria ?? false)
+                ? Text(
+                    '{0}, {1}'.trArgs([
+                      '${horaLisboa(order.scheduledFor!).day.toString().padLeft(2, '0')}/'
+                          '${horaLisboa(order.scheduledFor!).month.toString().padLeft(2, '0')}',
+                      textoEntregaEntre(janelaEntregaPropriaDe(order.scheduledFor!)),
+                    ]),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13,
+                      color: Color(0xFF9D174D),
+                    ),
+                  )
+                : (widget.loja?.lojaNaoComida ?? false) || order.isTakeaway
                 ? Text(
                     // app-15-11: dia e hora de Lisboa, não os do aparelho.
                     '📅 Encomenda para {0}/{1} às {2}:{3}{4}'.trArgs([horaLisboa(order.scheduledFor!).day.toString().padLeft(2, '0'), horaLisboa(order.scheduledFor!).month.toString().padLeft(2, '0'), horaLisboa(order.scheduledFor!).hour.toString().padLeft(2, '0'), horaLisboa(order.scheduledFor!).minute.toString().padLeft(2, '0'), order.prepTimeMinutes != null ? ' · aceite (${order.prepTimeMinutes} min)' : '']),
@@ -2455,7 +2471,9 @@ class _PartnerOrderCardState extends State<_PartnerOrderCard>
         // C6 (29/10/2026): "Fica pronto às…" num pedido de entrega já aceite. Só se
         // desenha com o interruptor do modo ocupado ligado. 17/11/2026: nas lojas
         // que não são de comida é "Mudar quando fica pronto" (até 14 dias), sempre.
-        if (order.status == OrderStatus.preparing && !order.isTakeaway)
+        if (order.status == OrderStatus.preparing &&
+            !order.isTakeaway &&
+            !(widget.loja?.entregaPropria ?? false))
           BotaoFicaProntoAs(
             orderId: order.id,
             atual: order.readyAtPromised,

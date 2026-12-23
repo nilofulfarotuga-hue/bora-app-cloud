@@ -496,9 +496,11 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
           order.status == OrderStatus.onTheWay && assignedId != null;
       // Só o legado encaixa a câmara a partir do build; com o canal vivo a
       // câmara acompanha por amostra (em `_aceitarAmostra`).
-      if (vivo == null && legado != null && target != null) {
-        _updateRoute(legado, target);
-        _fitCamera(legado, target);
+      // 23/12: a entrega própria também (posição vem na linha do pedido).
+      final semCanal = proprio ?? legado;
+      if (vivo == null && semCanal != null && target != null) {
+        _updateRoute(semCanal, target);
+        _fitCamera(semCanal, target);
       }
     });
 

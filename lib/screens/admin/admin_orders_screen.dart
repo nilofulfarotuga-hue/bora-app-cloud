@@ -8,6 +8,7 @@ import '../../widgets/horas_pedido_agendado.dart';
 import '../../widgets/origem_whatsapp_chip.dart';
 import '../../services/admin_export_service.dart';
 import '../../services/pedido_origem_service.dart';
+import '../../widgets/admin/entrega_propria_acoes.dart';
 import '../../widgets/admin/test_order_badge.dart';
 import '_admin_cancel_order_dialog.dart';
 import 'admin_order_detail_screen.dart';
@@ -55,6 +56,22 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
   // linha "Origem" (a lista fica igual ao que era). Pedido sem linha = "App".
   String _origemFiltro = kFiltroOrigemTodas;
   Map<String, PedidoOrigem>? _origens;
+  // 23/12/2026: lojas que entregam elas próprias (Ovos Fulfaro) — nos pedidos
+  // delas não há entregador: mostra-se "Entregar para …".
+  Set<String> _lojasEntregaPropria = const {};
+
+  Future<Set<String>> _lerLojasEntregaPropria() async {
+    try {
+      final r = await Supabase.instance.client
+          .from('restaurants')
+          .select('id')
+          .eq('entrega_propria', true);
+      return {for (final l in r) '${l['id']}'};
+    } catch (e) {
+      debugPrint('[AdminOrders] entrega_propria: $e');
+      return _lojasEntregaPropria;
+    }
+  }
 
   // Bulk cancel state
   final Set<String> _selectedIds = {};
@@ -133,7 +150,10 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
           // 17/11/2026: "Pronto em" (hora prometida pela loja)
           'ready_at_promised, '
           // 03/12/2026: distância para a hora de PRONTO dos agendados
-          'distance_km');
+          'distance_km, '
+          // 23/12/2026: botões da entrega própria
+          'restaurant_id, dropoff_address, dropoff_lat, dropoff_lng, '
+          'cash_total_due, customer_total');
       var query = _statusFilter == 'all' ? base : base.eq('status', _statusFilter);
       if (_paymentFilter != 'all') {
         // 'mixed' covers any order with wallet OR tokens applied.
@@ -190,8 +210,10 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
       // sempre foi: sem linha "Origem" e sem filtro.
       final origens = await carregarOrigensPedidos(
           lista.map((o) => o['id']?.toString() ?? ''));
+      final proprias = await _lerLojasEntregaPropria();
       if (mounted) {
         setState(() {
+          _lojasEntregaPropria = proprias;
           _orders = lista;
           _origens = origens;
           _loading = false;
@@ -748,6 +770,8 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
                                 final isCancelable =
                                     _cancelableStatuses.contains(status);
                                 final id = o['id'] as String? ?? '';
+                                final propria = _lojasEntregaPropria
+                                    .contains('${o['restaurant_id']}');
                                 final isSelected = _selectedIds.contains(id);
                                 return Card(
                                   color: isSelected
@@ -854,7 +878,24 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
                                         _PaymentBreakdownBadges(order: o),
                                         // 10/11 pagar-na-loja: quanto o entregador
                                         // paga à loja na retirada.
-                                        if (o['loja_pagamento_estado'] ==
+                                        if (propria) ...[
+                                          Padding(
+                                            padding: const EdgeInsets.only(
+                                                top: 4, bottom: 6),
+                                            child: Text(
+                                              '${o['customer_name'] ?? 'Cliente'} · ${textoEntregaPropriaPainel(entregaPropriaDoPedido(o))}',
+                                              style: const TextStyle(
+                                                  color: AppColors.primaryDark,
+                                                  fontSize: 12.5,
+                                                  fontWeight: FontWeight.w700),
+                                            ),
+                                          ),
+                                          BotoesEntregaPropria(
+                                            key: ValueKey('ep-lista-$id'),
+                                            pedido: entregaPropriaDoPedido(o),
+                                            onMudou: _load,
+                                          ),
+                                        ] else if (o['loja_pagamento_estado'] ==
                                             'pagar_loja')
                                           Padding(
                                             padding: const EdgeInsets.only(
@@ -903,7 +944,8 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
                                         // 03/12/2026 (pedido-agendado-pronto):
                                         // a hora marcada é a entrega ao cliente;
                                         // mostra também a hora de ter PRONTO.
-                                        if (DateTime.tryParse(
+                                        if (!propria &&
+                                            DateTime.tryParse(
                                                 '${o['scheduled_for'] ?? ''}') !=
                                             null)
                                           Padding(
@@ -928,7 +970,8 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
                                         // 17/11/2026: "Pronto em" — hora que a
                                         // loja prometeu (o entregador é chamado
                                         // 8 min antes).
-                                        if (o['ready_at_promised'] != null)
+                                        if (!propria &&
+                                            o['ready_at_promised'] != null)
                                           Padding(
                                             padding: const EdgeInsets.only(
                                                 top: 2),

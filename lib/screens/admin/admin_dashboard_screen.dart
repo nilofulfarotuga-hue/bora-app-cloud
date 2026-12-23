@@ -12,6 +12,7 @@ import '../../services/auth_admin_service.dart';
 import '../../services/interruptores_app.dart';
 import '../../widgets/admin/alerta_livro_reclamacoes_card.dart';
 import '../../widgets/admin/encomendas_telefone_aguardar_card.dart';
+import '../../widgets/admin/entrega_propria_acoes.dart';
 import '../../widgets/admin_closed_partners_card.dart';
 import '../../widgets/admin_realtime_metrics_card.dart';
 import '../../widgets/bora/bora_primary_button.dart';
@@ -266,6 +267,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
               return ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
+                  const EntregasPropriasHojeCard(),
                   const EncomendasTelefoneAguardarCard(),
                   const SizedBox(height: 40),
                   const Icon(Icons.error_outline,
@@ -309,6 +311,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
             return ListView(
               padding: const EdgeInsets.all(16),
               children: [
+                // 23/12: entregas que o próprio Danilo faz hoje (Ovos Fulfaro).
+                const EntregasPropriasHojeCard(),
                 // 17/11: encomendas por telefone à espera — acima de tudo.
                 const EncomendasTelefoneAguardarCard(),
                 // [fechar-tudo-2026-11-10 · E2e] prazo de 15 dias úteis.

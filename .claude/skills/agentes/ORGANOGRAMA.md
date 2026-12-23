@@ -53,6 +53,7 @@ a ração total é 6,50 USD/dia com 50% reservado aos robôs que falam com pesso
 | loja-online | Loja Online do Bora e Mimo Patudo | Claude.ai | Haiku | 0,05 | vendedor-servicos |
 | estudio | liga o Bora Studio ao organograma (PC) | Claude.ai | Haiku | 0,05 | designer |
 | batedor | radar de IA (domingos 10 h) | Claude.ai | Haiku | 0,05 | crescimento |
+| contratador | RH: vaga com motivo medido, entrevista de 20 provas, skills, estágio em sombra, recomenda (a Claude.ai aprova) — vaga por preencher (23/12/2026, predio-bora) | Claude.ai | Haiku (contas em SQL) | 0,05 | Claude.ai |
 
 Arquivados (sem pasta nova): agenda, assinaturas, critico, escriba, gestor-clientes, qualidade. Trader desligado.
 
@@ -67,3 +68,5 @@ Nunca improvisa em dinheiro, pedidos ou dados pessoais.
 - Repo: `.claude/skills/agentes/<agente>/SKILL.md` + ficheiros de referência (uma skill por ficheiro).
 - VPS: `/opt/data/skills-agentes/<agente>/` (mesmo texto) e a alma `/opt/data/profiles/<agente>/SOUL.md`
   aponta para lá e para `/opt/data/CADERNO-COMUM.md`.
+
+Prédio (23/12/2026, missão predio-bora): andar, chefe de andar, fonte do sinal e fase (vaga/entrevista/estagio/contratado/suspenso/saiu) vivem em `agentes_estado` (migração b1) e no painel `/admin/predio`; a lista dos andares está na página `predio-bora-2026-12-23` do livro e em `lib/models/predio_bora_model.dart`.

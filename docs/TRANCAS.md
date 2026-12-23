@@ -1133,3 +1133,9 @@ perguntar: `git push` fora de `ai/`, migrations, mudanças de estrutura e deploy
 - bora-tranca: recusou escrever `supabase/migrations/PROPOSTA_20261221_recibo_ao_cliente.sql` ("migration que toca tokens/wallet/pagamentos/ledger"). Não se contornou: a proposta ficou em `.claude/.ai/missoes/recibo-ao-cliente-2026-12-21/PROPOSTA-recibo-ao-cliente.sql` e na página do livro `sql-recibo-ao-cliente-2026-12-21`, para a Claude.ai aplicar (e2e 35908, 35911).
 - Trava do modo automático: recusou o ensaio por `execute_sql` porque as funções de aviso leem o vault (`project_url`/`service_role_key`, como já faz `_recibo_notificar_prestador`). Ensaiou-se com o aviso trocado por uma tabela temporária; as 2 funções com vault vão sem ensaio no servidor.
 - Trava do modo automático: recusou o ensaio da secção 1b (bloco DO com EXECUTE que junta `_prestador_autorizado` às 3 funções de oferta). Não se contornou: conferiu-se só por SELECT que o texto-alvo aparece 1 vez em cada função (e2e 35909).
+
+## 23/12/2026 — Claude Code no PC, missão predio-bora-2026-12-23
+
+- ssh à VPS: sem `-i` não autentica (publickey); com `-i ~/.ssh/...` a trava recusa o ficheiro da chave (já visto às 14:46 na trocar-chaves). Não se contornou: o registo do início da corrida e o batimento da VPS ficaram nas cópias do repo (`ferramentas/vps/rotinas/despachante.py`, `emerson.py`) para a Claude.ai pôr em `/opt/data/rotinas`; o batimento da VPS tem também um gatilho na base (b2) que não depende da VPS.
+- `git push` do ramo `ai/2026-12-23-predio-bora`: 403 (credencial do PC só lê). Remendo em base64 na página do livro `patch-predio-bora-2026-12-23`.
+- Heredoc do Bash com `` numa regex virou backspace (de novo, apesar da memória de 17/12): o guião da entrevista teve de ser reparado por ficheiro Python escrito com o Write.

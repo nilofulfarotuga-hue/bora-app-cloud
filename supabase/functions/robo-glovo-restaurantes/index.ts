@@ -30,6 +30,7 @@
 // Só o servidor (service role) pode chamar. Responde logo e trabalha em segundo plano.
 
 import { createClient, type SupabaseClient } from 'jsr:@supabase/supabase-js@2'
+import { chamadaDoServidor } from '../_shared/chaves.ts'
 import * as R from './regras.ts'
 
 const ORCAMENTO_MS = 100_000
@@ -670,8 +671,8 @@ declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void } | undefined
 Deno.serve(async (req) => {
   const url = Deno.env.get('SUPABASE_URL') ?? ''
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
-  const auth = req.headers.get('Authorization') ?? ''
-  if (!serviceKey || auth !== `Bearer ${serviceKey}`) {
+  // 23/12/2026: qualquer chave secreta do servidor (nova ou legada confirmada), não só a "default"
+  if (!(await chamadaDoServidor(req))) {
     return new Response(JSON.stringify({ erro: 'só o servidor' }), { status: 403, headers: { 'Content-Type': 'application/json' } })
   }
   const sb = createClient(url, serviceKey, { auth: { persistSession: false } })

@@ -4,6 +4,7 @@
 // dia pelo pg_cron (impressoes-limpeza). Molde: prescricoes-limpeza (11/11).
 // Só o servidor (service role) pode chamar. Idempotente. Nunca escreve caminhos nos logs.
 import { createClient } from 'jsr:@supabase/supabase-js@2'
+import { chamadaDoServidor } from '../_shared/chaves.ts'
 
 const json = (b: unknown, status = 200) =>
   new Response(JSON.stringify(b), { status, headers: { 'Content-Type': 'application/json' } })
@@ -11,8 +12,8 @@ const json = (b: unknown, status = 200) =>
 Deno.serve(async (req) => {
   const url = Deno.env.get('SUPABASE_URL') ?? ''
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
-  const auth = req.headers.get('Authorization') ?? ''
-  if (!serviceKey || auth !== `Bearer ${serviceKey}`) {
+  // 23/12/2026: qualquer chave secreta do servidor (nova ou legada confirmada), não só a "default"
+  if (!(await chamadaDoServidor(req))) {
     return json({ ok: false, error: 'forbidden' }, 403)
   }
   const sb = createClient(url, serviceKey, { auth: { persistSession: false } })

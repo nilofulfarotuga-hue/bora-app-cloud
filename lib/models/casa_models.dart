@@ -510,6 +510,28 @@ class CasaOrcamento {
       );
 }
 
+/// Trabalho que o cliente acrescentou a um pedido (é um pedido ligado).
+class CasaAcrescentado {
+  final String id;
+  final String servicoNome;
+  final CasaEstado estado;
+  final int totalCents;
+
+  const CasaAcrescentado({
+    required this.id,
+    this.servicoNome = '',
+    this.estado = CasaEstado.procura,
+    this.totalCents = 0,
+  });
+
+  factory CasaAcrescentado.fromJson(Map<String, dynamic> m) => CasaAcrescentado(
+        id: _str(m['id']),
+        servicoNome: _str(m['servico_nome']),
+        estado: CasaEstado.fromDb(m['estado']?.toString()),
+        totalCents: _int(m['total_cents']),
+      );
+}
+
 class CasaPedido {
   final String id;
   final String? servicoId;
@@ -561,6 +583,13 @@ class CasaPedido {
   final DateTime? refazerPedidoEm;
   final DateTime? garantiaAte;
   final bool podeContactar;
+
+  /// 23/12/2026: trabalho acrescentado a outro pedido (a mesma visita).
+  final String? pedidoOrigemId;
+
+  /// O servidor deixa acrescentar mais um trabalho a este pedido.
+  final bool podeAcrescentar;
+  final List<CasaAcrescentado> acrescentados;
   final List<CasaFoto> fotos;
   final List<CasaExtra> extras;
   final List<CasaOrcamento> orcamentos;
@@ -612,6 +641,9 @@ class CasaPedido {
     this.refazerPedidoEm,
     this.garantiaAte,
     this.podeContactar = false,
+    this.pedidoOrigemId,
+    this.podeAcrescentar = false,
+    this.acrescentados = const [],
     this.fotos = const [],
     this.extras = const [],
     this.orcamentos = const [],
@@ -683,6 +715,10 @@ class CasaPedido {
       refazerPedidoEm: _data(m['refazer_pedido_em']),
       garantiaAte: _data(m['garantia_ate']),
       podeContactar: m['pode_contactar'] == true,
+      pedidoOrigemId: m['pedido_origem_id']?.toString(),
+      podeAcrescentar: m['pode_acrescentar'] == true,
+      acrescentados:
+          _lista(m['acrescentados']).map(CasaAcrescentado.fromJson).toList(),
       fotos: _lista(m['fotos']).map(CasaFoto.fromJson).toList(),
       extras: _lista(m['extras']).map(CasaExtra.fromJson).toList(),
       orcamentos: _lista(m['orcamentos']).map(CasaOrcamento.fromJson).toList(),

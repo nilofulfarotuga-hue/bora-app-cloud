@@ -13,6 +13,7 @@ import '../widgets/bora_support_fab.dart';
 import '../widgets/bora/bora_screen_app_bar.dart';
 import 'client/assistant/assistant_chat_screen.dart';
 import 'order_details_screen.dart';
+import 'servico_aviso_destino.dart';
 import 'shared/comprovativo_atividade_screen.dart';
 import 'shared/documentos_em_falta_screen.dart';
 
@@ -117,8 +118,25 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       await _load();
       return;
     }
+    // [23/12/2026] Casa, limpeza, lavagem e marcações não são `orders`: abrem
+    // o acompanhamento, onde estão as mensagens e o telefone.
+    final relacionado = n['related_id']?.toString() ?? '';
+    final categoria = categoriaDoAviso(n['kind']?.toString());
+    if (categoria != null) {
+      final abriu = await abrirServicoDoSino(context, categoria, relacionado);
+      if (!mounted) return;
+      if (abriu) {
+        await _load();
+        return;
+      }
+    }
     final order = await _orderFor(n['related_id'] as String?);
     if (!mounted) return;
+    // O recibo de um serviço (`recibo_cliente`) não diz a categoria no tipo.
+    if (order == null && n['kind'] == 'recibo_cliente') {
+      await abrirServicoDoSino(context, null, relacionado);
+      if (!mounted) return;
+    }
     if (order != null) {
       await Navigator.push(
         context,

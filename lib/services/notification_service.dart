@@ -1821,6 +1821,9 @@ void _abrirTrabalhoDoPush(RemoteMessage msg) {
 /// A marca "já respondida" só fica quando o servidor responde (é o gancho /
 /// o store que a põem) — um aceite perdido não cala a repetição do toque.
 bool _accaoTrabalhoAFrioEntregue = false;
+
+/// O toque a frio num aviso de serviço abre uma vez por processo.
+bool _avisoServicoAFrioEntregue = false;
 Future<void> _entregarAccaoTrabalho(
     String categoria, String bookingId, String accao) async {
   if (bookingId.isEmpty) return;
@@ -3026,6 +3029,28 @@ class NotificationService {
           unawaited(Future<void>.delayed(const Duration(seconds: 1), () {
             NotificationService.abrirTrabalho?.call(categoria, bookingId);
           }));
+        }
+        // [23/12/2026] App morta + toque em "Nova mensagem" ou mudança de
+        // estado (casa/limpeza/lavagem): o toque só vem aqui e perdia-se.
+        final categoriaEstado = switch (data['type']) {
+          'cleaning_status' => 'limpeza',
+          'carwash_status' => 'lavagem',
+          'casa_status' => 'casa',
+          _ => null,
+        };
+        final idEstado = data['bookingId']?.toString() ?? '';
+        if (categoriaEstado != null &&
+            idEstado.isNotEmpty &&
+            !_avisoServicoAFrioEntregue) {
+          _avisoServicoAFrioEntregue = true;
+          unawaited(abrirComprovativoQuandoHouverNavegador(
+            pronto: () =>
+                navigatorKey.currentContext != null &&
+                NotificationService.abrirTrabalho != null,
+            abrir: () => NotificationService.abrirTrabalho
+                ?.call(categoriaEstado, idEstado),
+            recurso: () => openInboxFromNotification(),
+          ));
         }
         // [17/10/2026] App morta + toque na mensagem do painel (ex.:
         // compensação de cancelamento): abre o ecrã de notificações.

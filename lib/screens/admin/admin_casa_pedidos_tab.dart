@@ -506,6 +506,10 @@ class _AdminCasaPedidoScreenState extends State<AdminCasaPedidoScreen> {
             CasaEtiqueta(casaModoPtBr(p['modo']?.toString()),
                 cor: AppColors.textSecondary),
             if (isTest) const CasaEtiqueta('TESTE', cor: AppColors.info),
+            if (p['pedido_origem_id'] != null)
+              CasaEtiqueta(
+                  'ACRESCENTADO AO PEDIDO #${p['pedido_origem_id'].toString().split('-').first}',
+                  cor: AppColors.info),
           ]),
           const SizedBox(height: Spacing.md),
           Wrap(spacing: Spacing.sm, runSpacing: Spacing.sm, children: [

@@ -908,6 +908,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Added',
   'Acrescentar ao pedido':
       'Add to order',
+  'Acrescentar outro trabalho':
+      'Add another job',
   'Acrescentar produto':
       'Add product',
   'Activa a localização nas definições para fazer pedidos':
@@ -3814,6 +3816,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Choose another method',
   'Escolher outro método':
       'Choose another payment method',
+  'Escolher outro trabalho':
+      'Choose another job',
   'Escolher profissional':
       'Choose professional',
   'Escolher regras e ligar':
@@ -4338,6 +4342,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'This product is no longer available.',
   'Este profissional já não está livre nessa hora. Escolhe outro orçamento.':
       'This professional is no longer free at that time. Choose another quote.',
+  'Este profissional não tem mais trabalhos de preço certo. Faz um pedido novo na Casa.':
+      'This professional has no other fixed-price jobs. Place a new Home request.',
   'Este prémio já expirou.':
       'This prize has expired.',
   'Este prémio já foi levantado.':
@@ -4482,6 +4488,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Expired',
   'Expirou a {0}':
       'Expired on {0}',
+  'Explica o que é preciso (opcional)':
+      'Explain what\'s needed (optional)',
   'Explora os restaurantes e lojas disponíveis na tua área.':
       'Explore the restaurants and stores available in your area.',
   'Exportar CSV':
@@ -4614,6 +4622,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Your mobile number is missing: the courier needs it to contact you. Add it and try again.',
   'Falta pagar o que acrescentaste':
       'Pay for what you added',
+  'Falta pagar o trabalho acrescentado. Abre-o para pagar.':
+      'The added job still needs payment. Open it to pay.',
   'Falta pagar {0} € da compra do teu Favor. Enviámos um pedido MB Way: aprova-o na app MB Way, tens poucos minutos.':
       '{0} € of your Favour purchase is still to pay. We sent an MB Way request: approve it in the MB Way app, you have a few minutes.',
   'Falta pagar {0} € da compra do teu Favor: o estafeta comprou acima do orçado. O pedido MB Way expirou.':
@@ -5532,6 +5542,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'You already have a reservation at this restaurant for this shift.',
   'Já tenho conta?':
       'Already have an account?',
+  'Já tenho todo o material':
+      'I already have all the materials',
   'Já tens 4 marcações nesse dia.':
       'You already have 4 slots on that day.',
   'Já tens 60 dias especiais marcados. Apaga algum antes.':
@@ -7586,6 +7598,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'The request only goes to professionals once paid. If you do not pay within 30 minutes, it is cancelled and you pay nothing.',
   'O pedido vai para cancelamento e o suporte trata do resto. Não entregues os artigos +18 ao cliente.':
       'The order goes to cancellation and support handles the rest. Do not hand the 18+ items to the customer.',
+  'O pedido vai primeiro ao mesmo profissional. Se ele não puder, procuramos outro.':
+      'The request goes to the same professional first. If they can\'t do it, we\'ll find someone else.',
   'O pedido volta a seguir já, sem esperar. O cliente é avisado.':
       'The order resumes right away, without waiting. The customer is notified.',
   'O pedido volta a ser oferecido a outro profissional. Desistir muitas vezes conta na tua avaliação.':
@@ -7688,6 +7702,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'What do you need?',
   'O que pretende fazer?':
       'What would you like to do?',
+  'O que queres acrescentar?':
+      'What would you like to add?',
   'O que queres pedir hoje?':
       'What do you want to order today?',
   'O que sei de ti':
@@ -8622,6 +8638,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Order sent to the store',
   'Pedido enviado!':
       'Request sent!',
+  'Pedido enviado. Avisamos-te quando for aceite.':
+      'Request sent. We\'ll let you know when it\'s accepted.',
   'Pedido fechado. Obrigado!':
       'Order closed. Thank you!',
   'Pedido feito! Estamos a procurar um profissional para ti.':
@@ -8698,6 +8716,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Request the guarantee',
   'Pedir ao cliente':
       'Ask the customer',
+  'Pedir com obrigação de pagar · {0}':
+      'Order with obligation to pay · {0}',
   'Pedir comida, compras e serviços':
       'Order food, shopping and services',
   'Pedir como Favor':
@@ -9004,6 +9024,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'You need 1 order',
   'Precisas de conta Bora':
       'You need a Bora account',
+  'Precisas de mais alguma coisa?':
+      'Need anything else?',
   'Precisas de {0} pedidos':
       'You need {0} orders',
   'Preciso de ajuda':
@@ -10186,6 +10208,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Transport service (driver)',
   'Serviços':
       'Services',
+  'Serviços em curso':
+      'Services in progress',
   'Serás o próximo: o motorista está a terminar uma viagem perto de ti e segue logo para a tua recolha.':
       'You are next: the driver is finishing a trip near you and will head straight to your pickup.',
   'Sessão biométrica expirada. Entra com a palavra-passe.':

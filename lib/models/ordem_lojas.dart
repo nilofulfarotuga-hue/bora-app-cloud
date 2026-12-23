@@ -9,13 +9,20 @@ enum OrdemLojas {
   maisRapido('mais_rapido'),
   maisBarato('mais_barato'),
   melhorNota('melhor_nota'),
-  maisPedidos('mais_pedidos');
+  maisPedidos('mais_pedidos'),
+
+  /// parceiros-primeiro (23/12/2026, pedido do Danilo): só na lista de
+  /// Restaurantes, e é a ordem de abertura dela enquanto o cliente não escolher
+  /// outra. Parceiros do Bora à frente (o "em primeiro" do painel no topo até à
+  /// data, os outros a rodar um lugar por dia); não-parceiros por distância.
+  /// Nas outras listas vale "mais perto".
+  recomendadas('recomendadas');
 
   const OrdemLojas(this.chave);
 
   final String chave;
 
-  /// A ordem de uma chave guardada; null se não for nenhuma das cinco.
+  /// A ordem de uma chave guardada; null se não for nenhuma das conhecidas.
   static OrdemLojas? daChave(Object? bruto) {
     if (bruto is! String) return null;
     for (final o in OrdemLojas.values) {

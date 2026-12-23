@@ -8448,6 +8448,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Stop series',
   'Parceiro':
       'Partner',
+  'Parceiros do Bora primeiro':
+      'Bora partners first',
   'Parecida com as que pedes':
       'Similar to the ones you order from',
   'Parecido — confirma':
@@ -9564,6 +9566,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Pickup: {0}',
   'Recolher pedido':
       'Pick up order',
+  'Recomendadas':
+      'Recommended',
   'Recorrência':
       'Recurrence',
   'Recorrência cancelada.':

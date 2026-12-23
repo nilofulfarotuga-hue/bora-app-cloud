@@ -127,7 +127,7 @@ returns text language sql immutable as $$
   select case p_area
     when 'cliente' then 'atendimento' when 'estafeta' then 'torre' when 'loja' then 'gestor-parceiros'
     when 'limpeza' then 'gestor-servicos' when 'montagem' then 'gestor-servicos' when 'dinheiro' then 'financeiro'
-    when 'painel' then 'dono-do-painel' when 'servidor' then 'zelador' else 'emerson' end
+    when 'painel' then 'engenheiro' when 'servidor' then 'zelador' else 'emerson' end
 $$;
 
 -- 3. Somar um evento ao caso (cria, soma ou reabre). Devolve o id do caso. Abre a tarefa P0/P1 (1 por caso aberto).
@@ -176,7 +176,7 @@ begin
       select estado into v_desp_estado from public.despacho where id = c.despacho_id;
     end if;
     if c.despacho_id is null or v_desp_estado in ('feita', 'falhou', 'cancelada', 'sem-acao') then
-      if v_nova or v_reaberto or v_desp_estado in ('falhou', 'sem-acao') then
+      if v_nova or v_reaberto then   -- nunca por repetição: o que falhou sobe à Claude em sentinela_casos_escalar
         begin
           insert into public.despacho (origem, para, tipo, prioridade, titulo, tarefa)
           values ('evento', c.chefe, 'tarefa', case when c.prioridade = 'P0' then 95 else 85 end,
@@ -232,7 +232,8 @@ begin
      where estado not in ('fechado', 'ignorado')
   loop
     if exists (select 1 from public.sentinela_casos c where c.id = r.id
-                and c.ultima_vez < now() - (case when r.frequente then interval '48 hours' else interval '7 days' end)) then
+                and c.ultima_vez < now() - (case when c.tipo = 'pedido_parado' then interval '24 hours'  -- o pedido já acabou
+                                                 when r.frequente then interval '48 hours' else interval '7 days' end)) then
       update public.sentinela_casos set estado = 'fechado', fechado_em = now(), fechado_por = 'fecho-automatico', atualizado_em = now() where id = r.id;
       update public.sentinela_eventos set tratado_em = now(), tratado_por = 'fecho-automatico' where caso_id = r.id and tratado_em is null;
       n := n + 1;
@@ -329,6 +330,10 @@ begin
   return jsonb_build_object('eventos_migrados', n, 'casos', (select count(*) from public.sentinela_casos), 'historico_fechado', v_hist,
                             'por_estado', (select jsonb_object_agg(estado, qt) from (select estado, count(*) as qt from public.sentinela_casos group by estado) s));
 end $$;
+
+-- Só o relógio (dono da base) chama estas: criam tarefas e fecham casos.
+revoke all on function public.sentinela_casos_fechar_automatico(), public.sentinela_casos_escalar(),
+  public.sentinela_casos_resumo_diario(), public.sentinela_casos_migrar() from public, anon, authenticated;
 
 -- 9. O painel: lista e ações (ver, manda consertar, ignorar com motivo, reabrir).
 create or replace function public.admin_casos_listar(p_area text default null, p_estado text default 'abertos', p_limite integer default 200)

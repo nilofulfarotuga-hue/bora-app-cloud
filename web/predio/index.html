@@ -81,7 +81,7 @@ const title=t=>(t||'').replace(/^\[.*?\]\s*/,'').replace(/^Ronda de .*/,'Ronda d
 const C={W:'#35e07a',L:'#5cc8ff',P:'#b9a6ff',O:'#b9a6ff',C:'#ffe45c'};
 function look(id,o={}){const p=D.lug[AG(id)];if(!p)return{s:'C',l:'Ainda não está no registo'};
  const e2=p.estado_cena||'',E=p.estado,u2=p.ultimo_sinal||undefined,k={s:E==='a-trabalhar'?'W':E==='livre'?'L':E==='candidato'||E==='vaga'?'C':E==='desligado'||E==='sem-sinal'?'O':'P',u:u2,t:title(p.tarefa?.titulo),n:p.corridas_7d||p.sinais_24h||0,un:'',bad:p.chumbos_fiscal_7d,motivo:p.motivo_dormir,estudo:p.estudo,cena:e2};
- k.l=k.s==='W'?'A trabalhar':k.s==='L'?'Livre':k.s==='C'?'A chegar':'A dormir';return k}
+ if(e2==='a-dormir'||e2==='em-revisao')k.s=k.s==='O'?'O':'P';k.l=k.s==='W'?'A trabalhar':k.s==='L'?'Livre':k.s==='C'?'A chegar':'A dormir';return k}
 
 const TV={dir:'automacao',tec:'ferramentas_ia',mkt:'crescer_redes',loj:'marketing_apps',lab:'ganhar_dinheiro_ia'},tvOf=k=>{const i=F.findIndex(f=>f.k===k),l=Object.values(D.lug).find(l=>l.estudo&&F[i].p.some(p=>AG(p[0])===l.agente));return l&&{t:l.estudo.video_titulo||l.estudo.titulo||l.estudo.video||'Vídeo em estudo'}};
 const place=b=>b.o.fora?'fora':b.o.pat&&'WL'.includes(b.v.s)?'pat':b.v.s==='W'?'sit':b.v.s==='L'||b.v.s==='C'?'sofa':'bed';

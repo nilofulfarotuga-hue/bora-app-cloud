@@ -87,7 +87,7 @@ begin
   end if;
   with lug as (
     select pl.*, coalesce(ae.papel_prevencao, false) as papel_prevencao, ae.nota,
-           (ae.nota ilike '%ordem do danilo%' or ae.papel ilike '%ordem do danilo%' or ae.papel ilike '%parado por ordem%' or ae.papel ilike '%silenciado%') as parado_por_ordem
+           (concat_ws(' ', ae.nota, ae.papel) ~* '(parad[oa]|silenciad[oa]) por ordem') as parado_por_ordem
       from public.predio_lugares pl join public.agentes_estado ae on ae.agente = pl.agente
   ),
   s_corridas as (
@@ -119,7 +119,7 @@ begin
            (array_agg(e.fluxo order by e.created_at desc))[1] as ultimo_fluxo
     from lug l
     join lateral (select e.created_at, e.estado, e.fluxo from public.e2e_log e
-                  where e.created_at > v_agora - interval '30 days' and e.fluxo ~* l.sinal_chave) e on true
+                  where e.created_at > v_agora - interval '8 days' and e.fluxo ~* l.sinal_chave) e on true
     where l.fonte_sinal = 'e2e_log' group by l.agente
   ),
   s_gastos as (
@@ -135,7 +135,7 @@ begin
            count(*) filter (where r.status = 'failed' and r.start_time > v_agora - interval '24 hours') as erros_7d
     from lug l
     join cron.job j on j.jobname like l.sinal_chave || '%'
-    join cron.job_run_details r on r.jobid = j.jobid and r.start_time > v_agora - interval '2 days'
+    join cron.job_run_details r on r.jobid = j.jobid and r.runid > (select max(runid) - 25000 from cron.job_run_details)
     where l.fonte_sinal = 'cron' group by l.agente
   ),
   s_radar as (

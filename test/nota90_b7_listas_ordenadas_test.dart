@@ -231,6 +231,9 @@ void main() {
     InterruptoresApp.instance.esquecer();
     LojasMaisPedidas.esquecer();
     _servidorTemMaisPedidas = true;
+    for (final l in _lojas) {
+      l['is_partner'] = true;
+    }
     _definicoes
       ..clear()
       ..addAll({
@@ -245,7 +248,9 @@ void main() {
   });
 
   group('lista de restaurantes', () {
-    testWidgets('abre por "mais perto": abertas primeiro, sem morada no fim',
+    // parceiros-primeiro 23/12: a lista de Restaurantes passou a abrir em
+    // "Recomendadas" (parceiros_primeiro_test.dart); "mais perto" é escolhido.
+    testWidgets('"mais perto": abertas primeiro, sem morada no fim',
         (t) async {
       await _montar(t, const RestaurantsScreen());
       await _esperar(
@@ -253,6 +258,7 @@ void main() {
       await _esperar(t, () => find.text('Tasca Perto').evaluate().isNotEmpty);
 
       expect(find.text('Ordenar'), findsOneWidget);
+      await _escolher(t, 'mais_perto');
       expect(_deCimaParaBaixo(t, _restaurantes), [
         'Tasca Perto',
         'Cantinho do Meio',
@@ -307,18 +313,23 @@ void main() {
       await _arrumar(t);
     });
 
+    // parceiros-primeiro 23/12: nos Restaurantes, sem escolha do cliente,
+    // passou a valer "Recomendadas"; a ordem padrão do painel continua a valer
+    // nas outras listas (mercados, lojas, farmácias).
     testWidgets('sem escolha do cliente vale a ordem padrão do painel admin',
         (t) async {
       (_definicoes['discovery_filters']! as Map)['default_sort'] =
-          'melhor_nota';
-      await _montar(t, const RestaurantsScreen());
+          'mais_pedidos';
+      const mercados = ['Mercado Longe', 'Mercado Perto'];
+      await _montar(
+          t, const StoresScreen(initialCategory: BusinessCategory.supermarket));
       await _esperar(
           t, () => find.byKey(const Key('chip_ordenar')).evaluate().isNotEmpty);
       await _esperar(t,
-          () => _deCimaParaBaixo(t, _restaurantes).firstOrNull == 'Adega Longe');
+          () => _deCimaParaBaixo(t, mercados).firstOrNull == 'Mercado Longe');
 
-      expect(_deCimaParaBaixo(t, _restaurantes).take(2),
-          ['Adega Longe', 'Tasca Perto']);
+      // Por "mais perto" seria Perto, Longe; por pedidos o Longe é o 1.º.
+      expect(_deCimaParaBaixo(t, mercados), ['Mercado Longe', 'Mercado Perto']);
       await _arrumar(t);
     });
 
@@ -506,6 +517,123 @@ void main() {
       expect(find.text('Avaliação'), findsOneWidget);
       expect(_deCimaParaBaixo(t, mercados), ['Mercado Longe', 'Mercado Perto']);
       expect(find.byKey(const Key('loja_distancia')), findsNothing);
+      await _arrumar(t);
+    });
+  });
+
+  // parceiros-primeiro (23/12/2026): a lista de Restaurantes abre em
+  // "Recomendadas". A regra fina (data, rotação por dia de Lisboa) está provada
+  // sem ecrã em parceiros_primeiro_test.dart; aqui prova-se que o ecrã a usa.
+  group('parceiros primeiro (Restaurantes)', () {
+    void tascaNaoParceira() {
+      // A Tasca Perto é a aberta mais perto do cliente; deixa de ser parceira.
+      _lojas.firstWhere((l) => l['id'] == 'r-perto')['is_partner'] = false;
+    }
+
+    testWidgets(
+        'abre em "Recomendadas": a loja do painel no topo, parceiros antes do '
+        'não-parceiro mais perto, fechada no fim', (t) async {
+      tascaNaoParceira();
+      _definicoes['restaurante_em_primeiro'] = {
+        'loja': 'r-longe',
+        'ate': '2099-12-31',
+      };
+      await _montar(t, const RestaurantsScreen());
+      await _esperar(
+          t, () => find.byKey(const Key('chip_ordenar')).evaluate().isNotEmpty);
+      await _esperar(t,
+          () => _deCimaParaBaixo(t, _restaurantes).firstOrNull == 'Adega Longe');
+
+      final ordem = _deCimaParaBaixo(t, _restaurantes);
+      expect(ordem.first, 'Adega Longe', reason: 'a loja em primeiro do painel');
+      // Os outros dois parceiros abertos rodam por dia: a ordem entre eles muda.
+      expect(ordem.sublist(1, 3).toSet(), {'Cantinho do Meio', 'Bica Sem Morada'});
+      expect(ordem[3], 'Tasca Perto', reason: 'não-parceiro depois dos parceiros');
+      expect(ordem.last, 'Bar Fechado', reason: 'fechada nunca à frente');
+      await _arrumar(t);
+    });
+
+    testWidgets('data do painel já passou: a loja deixa de estar fixa no topo',
+        (t) async {
+      tascaNaoParceira();
+      _definicoes['restaurante_em_primeiro'] = {
+        'loja': 'r-longe',
+        'ate': '2020-01-01',
+      };
+      await _montar(t, const RestaurantsScreen());
+      await _esperar(
+          t, () => find.byKey(const Key('chip_ordenar')).evaluate().isNotEmpty);
+      await _esperar(t, () => find.text('Tasca Perto').evaluate().isNotEmpty);
+      await t.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 300)));
+      await t.pump();
+
+      final ordem = _deCimaParaBaixo(t, _restaurantes);
+      expect(ordem.take(3).toSet(),
+          {'Adega Longe', 'Cantinho do Meio', 'Bica Sem Morada'});
+      expect(ordem[3], 'Tasca Perto');
+      expect(ordem.last, 'Bar Fechado');
+      await _arrumar(t);
+    });
+
+    testWidgets('a escolha do cliente manda: "Mais perto" sem parceiros à frente',
+        (t) async {
+      tascaNaoParceira();
+      _definicoes['restaurante_em_primeiro'] = {
+        'loja': 'r-longe',
+        'ate': '2099-12-31',
+      };
+      await _montar(t, const RestaurantsScreen());
+      await _esperar(
+          t, () => find.byKey(const Key('chip_ordenar')).evaluate().isNotEmpty);
+      await _esperar(t,
+          () => _deCimaParaBaixo(t, _restaurantes).firstOrNull == 'Adega Longe');
+
+      await t.tap(find.byKey(const Key('chip_ordenar')));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 500));
+      expect(find.byKey(const Key('ordem_recomendadas')), findsOneWidget);
+      expect(find.text('Parceiros do Bora primeiro'), findsOneWidget);
+      await t.tap(find.byKey(const Key('ordem_mais_perto')));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 500));
+
+      expect(_deCimaParaBaixo(t, _restaurantes), [
+        'Tasca Perto', // não-parceira, mas a mais perto
+        'Cantinho do Meio',
+        'Adega Longe',
+        'Bica Sem Morada',
+        'Bar Fechado',
+      ]);
+      await _arrumar(t);
+    });
+
+    testWidgets(
+        'mercados ficam iguais: sem "Recomendadas" na folha, e uma escolha '
+        '"recomendadas" guardada vale a ordem do painel', (t) async {
+      SharedPreferences.setMockInitialValues(
+          {OrdemLojasGuardada.chave: 'recomendadas'});
+      // Painel com "mais pedidos": por "mais perto" seria Perto, Longe.
+      (_definicoes['discovery_filters']! as Map)['default_sort'] =
+          'mais_pedidos';
+      const mercados = ['Mercado Longe', 'Mercado Perto'];
+      await _montar(
+          t, const StoresScreen(initialCategory: BusinessCategory.supermarket));
+      await _esperar(
+          t, () => find.byKey(const Key('chip_ordenar')).evaluate().isNotEmpty);
+      await _esperar(t, () => find.text('Mercado Perto').evaluate().isNotEmpty);
+      await t.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 300)));
+      await t.pump();
+
+      expect(_deCimaParaBaixo(t, mercados), ['Mercado Longe', 'Mercado Perto'],
+          reason: '"recomendadas" guardada = sem escolha: vale o painel');
+      await t.tap(find.byKey(const Key('chip_ordenar')));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 500));
+      expect(find.text('Ordenar por'), findsOneWidget);
+      expect(find.byKey(const Key('ordem_recomendadas')), findsNothing);
+      expect(find.text('Recomendadas'), findsNothing);
       await _arrumar(t);
     });
   });

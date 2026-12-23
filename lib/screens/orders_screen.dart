@@ -27,6 +27,7 @@ import 'wallet_history_screen.dart';
 
 import '../l10n/tr.dart';
 import '../widgets/confirmar_substituir_carrinho.dart';
+import '../widgets/servicos_em_curso.dart';
 import '../utils/conta_curta_dinheiro.dart';
 import '../utils/euros.dart';
 
@@ -164,7 +165,10 @@ class _OrdersScreenState extends State<OrdersScreen> {
       backgroundColor: context.tema.fundo,
       floatingActionButton: const BoraSupportFab(),
       appBar: BoraScreenAppBar(title: 'Pedidos'.tr),
-      body: showInitialLoader
+      body: Column(children: [
+        const ServicosEmCurso(),
+        Expanded(
+          child: showInitialLoader
           ? const SkeletonLista(comFoto: false)
           : RefreshIndicator(
               onRefresh: () => store.loadOrders(force: true),
@@ -267,6 +271,8 @@ class _OrdersScreenState extends State<OrdersScreen> {
                       },
                     ),
             ),
+        ),
+      ]),
     );
   }
 }

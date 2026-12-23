@@ -535,6 +535,40 @@ class CasaStore extends ChangeNotifier {
         'p_aceitar': aceitar,
       });
 
+  /// O que dá para acrescentar a este pedido: só o que o profissional dele faz.
+  Future<List<CasaServico>> servicosParaAcrescentar(String pedidoId) async {
+    _semRedeFalha();
+    final res = await _rpc(
+            'casa_servicos_para_acrescentar', {'p_pedido_id': pedidoId})
+        .timeout(kAcaoTimeout);
+    return _lista(res).map(CasaServico.fromJson).toList();
+  }
+
+  /// Acrescenta um trabalho ao pedido (23/12/2026). Nasce um pedido ligado, com
+  /// o preço do servidor, que vai primeiro ao mesmo profissional. [chave] é uma
+  /// por folha aberta: um segundo toque não cria outro.
+  Future<CasaPedido> acrescentarServico({
+    required String pedidoId,
+    required CasaServico servico,
+    required double quantidade,
+    required String descricao,
+    required Map<String, dynamic> respostas,
+    required String metodo,
+    required String chave,
+  }) async {
+    _semRedeFalha();
+    final res = await _rpc('casa_acrescentar_servico', {
+      'p_pedido_id': pedidoId,
+      'p_servico_id': servico.id,
+      'p_quantidade': quantidade,
+      'p_descricao': descricao,
+      'p_respostas': respostas,
+      'p_payment_method': metodo,
+      'p_idempotency_key': chave,
+    }).timeout(kAcaoTimeout);
+    return CasaPedido.fromJson(_asMap(res));
+  }
+
   Future<CasaPedido> confirmarConclusao(String pedidoId) =>
       _acaoQueDevolvePedido(
           'casa_confirmar_conclusao', {'p_pedido_id': pedidoId});

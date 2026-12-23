@@ -28,7 +28,7 @@ Desde 02/10/2026 as zonas da secção 6 também estão trancadas por código no 
 
 ## 1. LISTA FECHADA — categoria nova ou papel novo
 
-Uma categoria só está **lançada** quando os dezanove pontos abaixo estão feitos. Se faltar um,
+Uma categoria só está **lançada** quando os pontos abaixo estão feitos. Se faltar um,
 não está lançada — está a meio, e diz-se que está a meio.
 
 Esta lista existe porque em Agosto lançámos três categorias e **todas** falharam em pontos
@@ -526,6 +526,21 @@ com o tipo de loja em `oficio` (compatível, nunca recusa sozinho — é o Danil
 > e não lia os códigos; a tabela da limpeza tinha o 81290, que já não existe na CAE-Rev.4; e havia
 > estafetas aprovados só com o CIRS 1519, que a AT diz ser residual. "Sem o CAE certo, ninguém é
 > aprovado." Missão cae-cadastro-2026-12-08.
+
+### 1.30 O cliente fala com o profissional, vê o telefone e acrescenta serviços
+
+Lista completa e forma de provar na skill `falar-com-o-profissional`. Em resumo: mensagens nos
+dois sentidos, com aviso; tocar no aviso (telemóvel e sino, app aberta, em fundo e morta) abre o
+pedido certo do lado certo (`lib/screens/servico_aviso_destino.dart`); botão Ligar com número
+verdadeiro, lido com a conta do CLIENTE; o serviço em curso aparece no separador Pedidos
+(`lib/widgets/servicos_em_curso.dart`); dá para acrescentar outro trabalho ao pedido aceite.
+Categoria nova = mais um caso em cada um destes dois ficheiros.
+
+> **Cicatriz (23/12/2026, cliente da Casa com o Danilo ao lado):** o profissional mandou mensagem,
+> ela tocou no sino e nada abriu, porque o sino só procurava em `orders`. O chat e o telefone
+> existiam, escondidos em Casa → Os meus pedidos. Na varredura: na limpeza e na lavagem o aviso
+> levava o cliente ao ecrã do profissional; na lavagem o botão Ligar não tinha número (a RLS de
+> `washers` só deixa ler a própria linha) e as mensagens não avisavam ninguém.
 
 
 ## 2. ONDE CADA COISA VIVE — A REGRA DOS GÉMEOS

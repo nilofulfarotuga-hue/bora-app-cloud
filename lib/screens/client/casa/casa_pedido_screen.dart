@@ -12,6 +12,7 @@ import '../../../stores/casa_store.dart';
 import '../../../widgets/bora/bora.dart';
 import '../../../widgets/checkout_legal_notice.dart';
 import '../../../widgets/recibo_do_servico.dart';
+import 'casa_acrescentar_sheet.dart';
 import 'casa_chat_screen.dart';
 import 'casa_meus_pedidos_screen.dart';
 import 'casa_pagamento_flow.dart';
@@ -497,6 +498,25 @@ class _CasaPedidoScreenState extends State<CasaPedidoScreen>
     _snack('Não consegui abrir o telefone. O número é {0}.'.trArgs([telefone]));
   }
 
+  /// "Acrescentar outro trabalho" (23/12/2026): a folha cria o pedido ligado;
+  /// em cartão/MB Way cobra já, como no assistente.
+  Future<void> _acrescentar() async {
+    final novo = await abrirCasaAcrescentar(context, _pedido);
+    if (novo == null || !mounted) return;
+    var seguiu = true;
+    if (casaPorPagarNaApp(novo)) {
+      seguiu = false;
+      await _comTrava(() async {
+        seguiu = await CasaPagamentoFlow.pagar(context, _store, novo);
+      });
+      if (!mounted) return;
+    }
+    await _store.refreshTracked();
+    _snack(seguiu
+        ? 'Pedido enviado. Avisamos-te quando for aceite.'.tr
+        : 'Falta pagar o trabalho acrescentado. Abre-o para pagar.'.tr);
+  }
+
   Future<void> _abrirChat(CasaPedido p) async {
     final prof = p.profissional;
     await Navigator.push(
@@ -592,6 +612,15 @@ class _CasaPedidoScreenState extends State<CasaPedidoScreen>
                 porLer: store.porLer(p.id),
                 onChat: () => _abrirChat(p),
                 onLigar: _ligar,
+              ),
+              const SizedBox(height: Spacing.lg),
+            ],
+            if (p.podeAcrescentar || p.acrescentados.isNotEmpty) ...[
+              CasaCartaoAcrescentar(
+                pedido: p,
+                onAcrescentar:
+                    p.podeAcrescentar && !_acaoEmCurso ? _acrescentar : null,
+                onAbrir: (id) => abrirCasaPedidoPorId(context, id),
               ),
               const SizedBox(height: Spacing.lg),
             ],

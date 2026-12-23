@@ -59,11 +59,12 @@ class _CarwashTrackingScreenState extends State<CarwashTrackingScreen>
     final b = context.read<CarwashStore>().tracked;
     if (b?.washerId == null) return;
     try {
-      final row = await Supabase.instance.client
-          .from('washers')
-          .select('name, phone')
-          .eq('id', b!.washerId!)
-          .maybeSingle();
+      // 23/12/2026: a leitura direta de `washers` vinha sempre vazia (a RLS só
+      // deixa ler a própria linha) e o botão Ligar ficava sem número.
+      final res = await Supabase.instance.client.rpc(
+          'carwash_contacto_lavador',
+          params: {'p_booking_id': b!.id});
+      final row = res is Map ? Map<String, dynamic>.from(res) : null;
       if (row != null && mounted) {
         setState(() {
           _washerName = (row['name'] ?? '').toString();
@@ -210,14 +211,17 @@ class _CarwashTrackingScreenState extends State<CarwashTrackingScreen>
             if (b.washerId != null && b.status.isActive) ...[
               Row(
                 children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: () => _call(_washerPhone),
-                      icon: const Icon(Icons.phone),
-                      label: Text('Ligar'.tr),
+                  // Sem número não há botão: um botão mudo é pior.
+                  if (_washerPhone.isNotEmpty) ...[
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () => _call(_washerPhone),
+                        icon: const Icon(Icons.phone),
+                        label: Text('Ligar'.tr),
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: Spacing.md),
+                    const SizedBox(width: Spacing.md),
+                  ],
                   Expanded(
                     child: OutlinedButton.icon(
                       onPressed: () => Navigator.push(

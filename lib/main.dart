@@ -125,6 +125,7 @@ import 'screens/admin/admin_send_notification_screen.dart';
 import 'screens/restaurant_ratings_list_screen.dart';
 import 'screens/cleaner/cleaner_home_screen.dart';
 import 'screens/casa_aviso_destino.dart';
+import 'screens/servico_aviso_destino.dart';
 import 'screens/handyman/handyman_home_screen.dart';
 import 'screens/shared/comprovativo_atividade_screen.dart';
 import 'screens/washer/washer_home_screen.dart';
@@ -664,6 +665,14 @@ Future<void> main() async {
     final ctxCasa = NotificationService.navigatorKey.currentContext;
     if (categoria == 'casa' && bookingId.isNotEmpty && ctxCasa != null) {
       unawaited(abrirCasaPeloAviso(ctxCasa, bookingId));
+      return;
+    }
+    // [23/12/2026] Limpeza e lavagem: o mesmo — o cliente vai ao pedido dele
+    // (mensagens e telefone), não à casa do profissional.
+    if ((categoria == 'limpeza' || categoria == 'lavagem') &&
+        bookingId.isNotEmpty &&
+        ctxCasa != null) {
+      unawaited(abrirServicoDoPush(ctxCasa, categoria, bookingId));
       return;
     }
     nav.push(MaterialPageRoute<void>(

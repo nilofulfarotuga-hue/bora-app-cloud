@@ -532,6 +532,44 @@ class CasaAcrescentado {
       );
 }
 
+/// 23/12/2026 (Danilo): os trabalhos do mesmo profissional na mesma casa são
+/// UMA visita — um toque em cada passo e um total a receber, discriminado.
+/// Só vem do servidor quando há dois ou mais; as somas são as do servidor.
+class CasaVisita {
+  final List<CasaVisitaItem> itens;
+  final int totalCents;
+  final int aReceberCents;
+  final int pagoNaAppCents;
+
+  const CasaVisita({
+    this.itens = const [],
+    this.totalCents = 0,
+    this.aReceberCents = 0,
+    this.pagoNaAppCents = 0,
+  });
+
+  factory CasaVisita.fromJson(Map<String, dynamic> m) => CasaVisita(
+        itens: _lista(m['itens']).map(CasaVisitaItem.fromJson).toList(),
+        totalCents: _int(m['total_cents']),
+        aReceberCents: _int(m['a_receber_cents']),
+        pagoNaAppCents: _int(m['pago_na_app_cents']),
+      );
+}
+
+class CasaVisitaItem {
+  final String id;
+  final String nome;
+  final int totalCents;
+
+  const CasaVisitaItem({required this.id, this.nome = '', this.totalCents = 0});
+
+  factory CasaVisitaItem.fromJson(Map<String, dynamic> m) => CasaVisitaItem(
+        id: _str(m['id']),
+        nome: _str(m['nome']),
+        totalCents: _int(m['total_cents']),
+      );
+}
+
 class CasaPedido {
   final String id;
   final String? servicoId;
@@ -590,6 +628,9 @@ class CasaPedido {
   /// O servidor deixa acrescentar mais um trabalho a este pedido.
   final bool podeAcrescentar;
   final List<CasaAcrescentado> acrescentados;
+
+  /// Os trabalhos desta visita (null = só este).
+  final CasaVisita? visita;
   final List<CasaFoto> fotos;
   final List<CasaExtra> extras;
   final List<CasaOrcamento> orcamentos;
@@ -644,6 +685,7 @@ class CasaPedido {
     this.pedidoOrigemId,
     this.podeAcrescentar = false,
     this.acrescentados = const [],
+    this.visita,
     this.fotos = const [],
     this.extras = const [],
     this.orcamentos = const [],
@@ -719,6 +761,9 @@ class CasaPedido {
       podeAcrescentar: m['pode_acrescentar'] == true,
       acrescentados:
           _lista(m['acrescentados']).map(CasaAcrescentado.fromJson).toList(),
+      visita: m['visita'] is Map
+          ? CasaVisita.fromJson(Map<String, dynamic>.from(m['visita']))
+          : null,
       fotos: _lista(m['fotos']).map(CasaFoto.fromJson).toList(),
       extras: _lista(m['extras']).map(CasaExtra.fromJson).toList(),
       orcamentos: _lista(m['orcamentos']).map(CasaOrcamento.fromJson).toList(),

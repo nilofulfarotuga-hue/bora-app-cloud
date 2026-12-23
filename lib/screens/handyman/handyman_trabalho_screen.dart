@@ -14,6 +14,7 @@ import '../../widgets/bora/bora.dart';
 import '../../widgets/botao_rota.dart';
 import 'casa_camara.dart';
 import 'casa_profissional_ui.dart';
+import 'casa_visita_ui.dart';
 import 'handyman_chat_screen.dart';
 
 /// CASA — o trabalho aceite, do lado do profissional. Morada completa e rota
@@ -58,7 +59,10 @@ class _HandymanTrabalhoScreenState extends State<HandymanTrabalhoScreen> {
   Future<void> _avancar(CasaPedido p, String para) async {
     if (_aAgir) return;
     final store = context.read<HandymanStore>();
-    if (para == 'concluido') {
+    final visita = p.visita;
+    if (para == 'concluido' && visita != null) {
+      if (!await casaConfirmarVisita(context, visita) || !mounted) return;
+    } else if (para == 'concluido') {
       final dinheiro = p.paymentMethod == 'cash';
       final ok = await showDialog<bool>(
         context: context,
@@ -88,6 +92,12 @@ class _HandymanTrabalhoScreenState extends State<HandymanTrabalhoScreen> {
       return;
     }
     if (para == 'concluido') {
+      // A conta que vale é a que o servidor fechou.
+      final conta = store.trabalhoPorId(p.id)?.visita ?? visita;
+      if (conta != null) {
+        await casaMostrarTotalVisita(context, conta);
+        if (!mounted) return;
+      }
       await _avaliar(p.id, depoisDeConcluir: true);
       if (!mounted) return;
       // FIM DO TRABALHO — volta sozinho ao ecrã de onde veio (regra 1.24).
@@ -311,7 +321,9 @@ class _HandymanTrabalhoScreenState extends State<HandymanTrabalhoScreen> {
                       style: TextStyle(
                           color: context.tema.textoSecundario, fontSize: 12.5),
                     ),
-                  if (p.paymentMethod == 'cash' && p.totalCents > 0)
+                  if (p.visita == null &&
+                      p.paymentMethod == 'cash' &&
+                      p.totalCents > 0)
                     Text(
                       'A cobrar ao cliente em dinheiro: {0}'.trArgs([casaEuro(p.totalCents)]),
                       key: const Key('casa_trabalho_cobrar'),
@@ -331,6 +343,27 @@ class _HandymanTrabalhoScreenState extends State<HandymanTrabalhoScreen> {
                 ],
               ),
             ),
+
+            // ── A visita: todos os trabalhos desta casa ──────────────────
+            if (p.visita != null) ...[
+              CasaSeccao('Trabalhos nesta casa'.tr),
+              CasaCaixa(
+                child: Column(
+                  key: const Key('casa_trabalho_visita'),
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    CasaVisitaConta(visita: p.visita!),
+                    if (p.estado.ativo)
+                      Text(
+                        'Conclui só quando acabares todos: fecham juntos.'.tr,
+                        style: TextStyle(
+                            color: context.tema.textoSecundario,
+                            fontSize: 12.5),
+                      ),
+                  ],
+                ),
+              ),
+            ],
 
             // ── Morada e rota ────────────────────────────────────────────
             CasaSeccao('Morada'.tr),

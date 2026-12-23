@@ -105,7 +105,9 @@ bool motivoAreaParceiroOk(String? motivo) =>
 
 /// Minutos de preparo que o parceiro escolhe ao aceitar uma entrega (app do
 /// parceiro, _kTempoPreparacao). O servidor aceita de 5 a 120.
-const List<int> kMinutosPreparoEntrega = <int>[10, 15, 20, 25, 30, 40, 45, 60];
+const List<int> kMinutosPreparoEntrega = <int>[
+  5, 10, 15, 20, 25, 30, 40, 45, 50, 60, 75, 90, 120,
+];
 
 /// Os únicos minutos que admin_loja_retirada aceita (igual ao app do parceiro).
 const List<int> kMinutosPreparoRetirada = <int>[3, 5, 10, 15, 20, 30, 45, 60];

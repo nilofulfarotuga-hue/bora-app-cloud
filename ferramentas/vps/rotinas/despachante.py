@@ -111,12 +111,12 @@ def _supa():
     return (e.get("SUPABASE_URL") or "").rstrip("/"), e.get("SUPABASE_SERVICE_ROLE_KEY") or ""
 
 
-def _rest(caminho, metodo="GET", corpo=None):
+def _rest(caminho, metodo="GET", corpo=None, prefer="return=minimal"):
     url, chave = _supa()
     if not url or not chave:
         return None
     h = {"apikey": chave, "Authorization": "Bearer " + chave,
-         "Content-Type": "application/json", "Prefer": "return=minimal"}
+         "Content-Type": "application/json", "Prefer": prefer}
     dados = json.dumps(corpo).encode() if corpo is not None else None
     req = urllib.request.Request(url + "/rest/v1/" + caminho, data=dados, headers=h, method=metodo)
     try:
@@ -160,6 +160,46 @@ def esta_ligado(bot):
     return estado_agente(bot)[0] == "ativo"
 
 
+# 23/12/2026 (predio-bora, bloco 2): a corrida passa a ter INICIO. `invocar` abre a linha em agentes_corridas
+# (ok = null, resultado "a correr") antes de chamar o bot e guarda o id aqui; `guardar_corrida` fecha essa linha
+# (PATCH) em vez de abrir outra. O painel /admin/predio le ok IS NULL e quando < 30 min como "a trabalhar".
+# Se o processo morrer a meio, a linha fica aberta: o painel deixa de a contar passados 30 min (sem sinal).
+_CORRIDA_ABERTA = {}   # bot -> id da linha aberta em agentes_corridas
+
+
+def abrir_corrida(bot, origem, pedido, despacho_id=None, conversa_id=None, modelo="perfil:raciocinio"):
+    """Regista o inicio: uma linha com ok=null. Devolve o id (ou None; nunca rebenta quem chama)."""
+    linha = {"agente": bot, "origem": origem, "pedido": (pedido or "")[:2000], "ok": None,
+             "resultado": "a correr", "modelo": modelo}
+    if conversa_id:
+        linha["conversa_id"] = conversa_id
+    if despacho_id:
+        try:
+            linha["despacho_id"] = int(despacho_id)
+        except (TypeError, ValueError):
+            pass
+    try:
+        r = _rest("agentes_corridas?select=id", "POST", linha, prefer="return=representation")
+        cid = (r or [{}])[0].get("id") if isinstance(r, list) else None
+    except Exception:  # noqa: BLE001
+        cid = None
+    if cid:
+        _CORRIDA_ABERTA[bot] = cid
+    bater_vps()
+    return cid
+
+
+def bater_vps():
+    """Batimento da VPS em maquinas (parado desde 07/09/2026): quem corre o despachante e a VPS, logo esta viva."""
+    import datetime
+    try:
+        _rest("maquinas?nome=eq.vps", "PATCH",
+              {"ultima_vez": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+               "nota": "Hostinger srv1786862 - sinal dado pelo despachante.py (abrir_corrida) e pelo gatilho das corridas"})
+    except Exception:  # noqa: BLE001
+        pass
+
+
 def guardar_corrida(bot, origem, pedido, ok, ms, resultado, erro=None,
                     conversa_id=None, despacho_id=None, modelo="perfil:raciocinio"):
     linha = {"agente": bot, "origem": origem, "pedido": (pedido or "")[:2000], "ok": ok,
@@ -169,6 +209,12 @@ def guardar_corrida(bot, origem, pedido, ok, ms, resultado, erro=None,
         linha["conversa_id"] = conversa_id
     if despacho_id:
         linha["despacho_id"] = despacho_id
+    cid = _CORRIDA_ABERTA.pop(bot, None)
+    if cid:
+        # fecha a corrida aberta pelo invocar (mesma linha: inicio em `quando`, fim agora em ms)
+        r = _rest("agentes_corridas?id=eq.%s" % cid, "PATCH", linha)
+        if r is not None:
+            return
     _rest("agentes_corridas", "POST", linha)
 
 
@@ -312,6 +358,10 @@ def invocar(bot, pedido, tecto=TECTO_RONDA):
     cmd = ["docker", "exec", "-u", "hermes", "-e", "HOME=/opt/data",
            "-e", "EMERSON_MODELO=" + (os.environ.get("EMERSON_MODELO") or "ronda"), CONTAINER,
            "sh", "-lc", guiao, "_", bot, pedido]
+    # 23/12 (predio-bora): o inicio fica registado antes de o bot correr (ok=null); guardar_corrida fecha-o.
+    abrir_corrida(bot, os.environ.get("EMERSON_ORIGEM") or "despachante", pedido,
+                  despacho_id=os.environ.get("EMERSON_DESPACHO_ID") or None,
+                  conversa_id=os.environ.get("EMERSON_CONVERSA_ID") or None)
     try:
         r = subprocess.run(cmd, capture_output=True, text=True, timeout=tecto)
         saida = (r.stdout or "").strip() or (r.stderr or "").strip()

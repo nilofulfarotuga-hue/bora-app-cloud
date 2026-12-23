@@ -49,9 +49,15 @@ class PedidosAtrasadosTest(unittest.TestCase):
                  "vendor_name": "Ovos Fulfaro"}]
         self.assertEqual(self._correr(rows), [])
 
-    def test_agendado_com_hora_passada_ha_15_min_avisa(self):
-        rows = [{"id": "agendado-passou", "status": "created", "created_at": _ha(2 * 24 * 60),
+    def test_agendado_dentro_da_janela_nao_avisa(self):
+        # 23/12/2026: scheduled_for e o inicio da janela (14-16h); 15 min depois ainda esta dentro dela.
+        rows = [{"id": "agendado-na-janela", "status": "created", "created_at": _ha(2 * 24 * 60),
                  "scheduled_for": _ha(15), "client_phone": "351910000002", "vendor_name": "Ovos Fulfaro"}]
+        self.assertEqual(self._correr(rows), [])
+
+    def test_agendado_depois_do_fim_da_janela_avisa(self):
+        rows = [{"id": "agendado-passou", "status": "created", "created_at": _ha(2 * 24 * 60),
+                 "scheduled_for": _ha(135), "client_phone": "351910000002", "vendor_name": "Ovos Fulfaro"}]
         self.assertEqual(self._correr(rows), ["agendado-passou"])
 
     def test_pedido_normal_acima_da_media_avisa(self):

@@ -25,7 +25,8 @@ from cerebro import supa
 EM_ANDAMENTO = ("created", "preparing", "readyForPickup", "callingDriver", "driverAccepted", "pickedUp", "onTheWay")
 JANELA_H = 24               # pedidos mais velhos do que isto nao se vigiam
 PORTA_VIVA_S = 600          # sem sinal da VPS ha mais de 10 min = porta muda
-MARGEM_AGENDADO_MIN = 10    # agendado: atrasado so 10 min depois da hora marcada
+JANELA_AGENDADO_MIN = 120  # 23/12/2026: scheduled_for e o INICIO da janela escolhida (ex. 14-16h): so conta atraso depois do fim dela
+MARGEM_AGENDADO_MIN = 10 + JANELA_AGENDADO_MIN  # agendado: atrasado so 10 min depois do FIM da janela
 TABELA = "whatsapp_avisos_atraso"
 MOTIVO = "cron:atraso-pedido"
 TEXTO_CLIENTE = ("Olá! O seu pedido está a demorar mais do que o normal — peço desculpa. Estamos a tratar dele e "
@@ -155,11 +156,12 @@ def _provas_sem_rede():
         {"id": "e-cancelado", "status": "cancelled", "created_at": h(60)},
         {"id": "f-velho", "status": "preparing", "created_at": h(25 * 60)},
         {"id": "g-agendado-futuro", "status": "created", "created_at": h(180), "scheduled_for": h(-30)},
-        {"id": "h-agendado-passou", "status": "created", "created_at": h(180), "scheduled_for": h(15)},
+        {"id": "h-agendado-na-janela", "status": "created", "created_at": h(180), "scheduled_for": h(15)},
+        {"id": "h2-agendado-passou-janela", "status": "created", "created_at": h(300), "scheduled_for": h(135)},
         {"id": "i-estado-novo", "status": "inventado", "created_at": h(60)},
     ]
     ids = [o["id"] for o in escolher(rows, 45, agora)]
-    assert ids == ["a-atrasado", "h-agendado-passou"], ids
+    assert ids == ["a-atrasado", "h2-agendado-passou-janela"], ids
     return ids
 
 

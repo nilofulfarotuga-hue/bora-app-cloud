@@ -208,7 +208,8 @@ AVISADOS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "_atrasos_av
 # com o pedido agendado para 16/12 as 14:00.
 EM_ANDAMENTO = ("created", "preparing", "readyForPickup", "callingDriver", "driverAccepted", "pickedUp", "onTheWay")
 JANELA_ATRASOS_H = 6        # pedidos mais velhos do que isto nao se vigiam (conta-se da hora marcada nos agendados)
-MARGEM_AGENDADO_MIN = 10    # agendado: atrasado so 10 min depois da hora marcada
+JANELA_AGENDADO_MIN = 120  # 23/12/2026: scheduled_for e o INICIO da janela escolhida (ex. 14-16h): so conta atraso depois do fim dela
+MARGEM_AGENDADO_MIN = 10 + JANELA_AGENDADO_MIN  # agendado: atrasado so 10 min depois do FIM da janela
 
 
 def _data(v):

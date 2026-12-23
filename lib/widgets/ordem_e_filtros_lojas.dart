@@ -5,6 +5,7 @@ import 'package:latlong2/latlong.dart';
 
 import '../models/ordem_lojas.dart';
 import '../models/restaurant_model.dart';
+import '../services/definicoes_publicas.dart';
 import '../services/interruptores_app.dart';
 import '../services/lojas_mais_pedidas.dart';
 import '../services/ordem_lojas_guardada.dart';
@@ -37,6 +38,20 @@ mixin OrdemEFiltrosLojas<T extends StatefulWidget> on State<T> {
   OrdemLojas? _escolhaDoCliente;
   Map<String, int> _posicaoPedidos = const <String, int>{};
   bool _modoOcupadoLigado = false;
+
+  /// parceiros-primeiro (23/12/2026): a lista que liga "Recomendadas" (só a
+  /// de Restaurantes, fora de "Reservar Mesa") devolve true. As outras ficam
+  /// como estavam.
+  bool get comRecomendadas => false;
+
+  /// A loja que o painel pôs em primeiro (`restaurante_em_primeiro`); só se
+  /// lê nas listas com [comRecomendadas].
+  RestauranteEmPrimeiro? _emPrimeiro;
+
+  /// A loja que fica no topo de "Recomendadas" agora, ou null (sem loja no
+  /// painel, ou a data já passou).
+  String? restauranteEmPrimeiroAgora([DateTime? agora]) =>
+      _emPrimeiro?.lojaEm(agora ?? DateTime.now());
 
   /// nota-90 · B15 (06/12/2026): a morada para a qual já se pediram as
   /// promessas de entrega (TEMPOS JUSTOS), para "Mais rápido" ordenar pelo
@@ -87,6 +102,12 @@ mixin OrdemEFiltrosLojas<T extends StatefulWidget> on State<T> {
     LojasMaisPedidas.carregar().then((m) {
       if (mounted && m.isNotEmpty) setState(() => _posicaoPedidos = m);
     });
+    if (comRecomendadas) {
+      lerDefinicoesPublicas(const ['restaurante_em_primeiro']).then((m) {
+        final v = RestauranteEmPrimeiro.fromJson(m['restaurante_em_primeiro']);
+        if (mounted && v != null) setState(() => _emPrimeiro = v);
+      });
+    }
   }
 
   /// A ordem em uso: escolha do cliente, senão a do painel, senão "mais perto".
@@ -94,6 +115,7 @@ mixin OrdemEFiltrosLojas<T extends StatefulWidget> on State<T> {
         escolha: _escolhaDoCliente,
         padrao: cfgFiltros.ordemPadrao,
         temPedidos: _posicaoPedidos.isNotEmpty,
+        comRecomendadas: comRecomendadas,
       );
 
   /// Há algum filtro ativo que o admin mantém ligado?
@@ -112,7 +134,10 @@ mixin OrdemEFiltrosLojas<T extends StatefulWidget> on State<T> {
     final escolhida = await mostrarFolhaOrdenarLojas(
       context,
       atual: ordemAtual,
-      opcoes: opcoesDeOrdem(temPedidos: _posicaoPedidos.isNotEmpty),
+      opcoes: opcoesDeOrdem(
+        temPedidos: _posicaoPedidos.isNotEmpty,
+        comRecomendadas: comRecomendadas,
+      ),
     );
     if (escolhida == null || !mounted) return;
     setState(() => _escolhaDoCliente = escolhida);

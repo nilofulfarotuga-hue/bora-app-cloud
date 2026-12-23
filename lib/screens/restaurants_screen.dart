@@ -68,6 +68,11 @@ class _RestaurantsScreenState extends State<RestaurantsScreen>
 
   bool get reservationsOnly => widget.reservationsOnly;
 
+  /// parceiros-primeiro (23/12/2026): a lista de Restaurantes abre em
+  /// "Recomendadas" (parceiros à frente). "Reservar Mesa" fica como estava.
+  @override
+  bool get comRecomendadas => !reservationsOnly;
+
   // Filtros rápidos (29/10/2026): "Aberto agora", "Ir buscar", "Entrega grátis".
   // Só aparecem os que o admin ligou em "Filtros de Descoberta". Desde
   // 05/12/2026 (nota-90 B7) vivem em [OrdemEFiltrosLojas], com o botão
@@ -139,6 +144,14 @@ class _RestaurantsScreenState extends State<RestaurantsScreen>
               cliente: cliente,
               nota: restaurantStore.avgRatingFor(l.id),
             ),
+            emPrimeiro: restauranteEmPrimeiroAgora(),
+            // A roda dos parceiros conta com todos, antes da pesquisa e dos
+            // filtros: o lugar de cada um não salta quando o cliente filtra.
+            roda: [
+              for (final b in restaurantStore.restaurants)
+                if (b.isPartner && b.belongsTo(BusinessCategory.restaurant))
+                  b.id,
+            ],
           )
         : filtradas;
 

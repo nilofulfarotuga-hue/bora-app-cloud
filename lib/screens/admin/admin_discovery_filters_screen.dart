@@ -59,8 +59,10 @@ class _AdminDiscoveryFiltersScreenState
           _takeaway = (v['takeaway_enabled'] as bool?) ?? false;
           _freeDelivery = (v['free_delivery_enabled'] as bool?) ?? false;
           _dietary = (v['dietary_enabled'] as bool?) ?? false;
-          _ordemPadrao =
-              OrdemLojas.daChave(v['default_sort']) ?? OrdemLojas.maisPerto;
+          final padrao = OrdemLojas.daChave(v['default_sort']);
+          _ordemPadrao = padrao == null || padrao == OrdemLojas.recomendadas
+              ? OrdemLojas.maisPerto
+              : padrao;
           _tags = ((v['dietary_tags'] as List?) ?? const [])
               .map((e) => e.toString())
               .toList();
@@ -226,10 +228,11 @@ class _AdminDiscoveryFiltersScreenState
                             ),
                             const SizedBox(height: 4),
                             const Text(
-                              'Como as listas de restaurantes, mercados, lojas e '
-                              'farmácias aparecem para quem ainda não tocou no '
-                              'botão "Ordenar". Lojas abertas vêm sempre antes '
-                              'das fechadas.',
+                              'Como as listas de mercados, lojas e farmácias '
+                              'aparecem para quem ainda não tocou no botão '
+                              '"Ordenar". Lojas abertas vêm sempre antes das '
+                              'fechadas. A lista de Restaurantes abre em '
+                              '"Recomendadas" (cartão Restaurante em primeiro).',
                               style: TextStyle(
                                   color: AppColors.textSecondary, fontSize: 13),
                             ),
@@ -243,11 +246,14 @@ class _AdminDiscoveryFiltersScreenState
                                 isDense: true,
                               ),
                               items: [
+                                // "Recomendadas" é só da lista de
+                                // Restaurantes (cartão abaixo): não é padrão.
                                 for (final o in OrdemLojas.values)
-                                  DropdownMenuItem(
-                                    value: o,
-                                    child: Text(rotuloOrdemAdmin(o)),
-                                  ),
+                                  if (o != OrdemLojas.recomendadas)
+                                    DropdownMenuItem(
+                                      value: o,
+                                      child: Text(rotuloOrdemAdmin(o)),
+                                    ),
                               ],
                               onChanged: (o) {
                                 if (o != null) setState(() => _ordemPadrao = o);
@@ -267,6 +273,8 @@ class _AdminDiscoveryFiltersScreenState
                         ),
                       ),
                     ),
+                    const SizedBox(height: 12),
+                    const CartaoRestauranteEmPrimeiro(),
                     const SizedBox(height: 12),
                     const Text(
                       'Os filtros "Aberto agora", "Ir buscar" e "Entrega grátis" '
@@ -311,6 +319,8 @@ String rotuloOrdemAdmin(OrdemLojas ordem) {
       return 'Melhor nota (média das avaliações)';
     case OrdemLojas.maisPedidos:
       return 'Mais pedidos (entregues nos últimos 90 dias)';
+    case OrdemLojas.recomendadas:
+      return 'Recomendadas (só Restaurantes: parceiros primeiro)';
   }
 }
 
@@ -332,3 +342,283 @@ Map<String, dynamic> valorFiltrosDeDescoberta({
       'dietary_tags': etiquetasDieta,
       'default_sort': ordemPadrao.chave,
     };
+
+/// O JSON de `platform_settings.restaurante_em_primeiro` (parceiros-primeiro,
+/// 23/12/2026). É o mesmo que a app lê em `RestauranteEmPrimeiro.fromJson`.
+/// [loja] null = limpar (ninguém fixo no topo; os parceiros só rodam).
+Map<String, dynamic> valorRestauranteEmPrimeiro({
+  required String? loja,
+  required DateTime? ate,
+}) => <String, dynamic>{
+  'loja': loja,
+  'ate': loja == null || ate == null
+      ? null
+      : '${ate.year.toString().padLeft(4, '0')}-'
+            '${ate.month.toString().padLeft(2, '0')}-'
+            '${ate.day.toString().padLeft(2, '0')}',
+};
+
+/// Cartão "Restaurante em primeiro": na lista de Restaurantes da app do
+/// cliente (ordem "Recomendadas"), os parceiros vêm à frente; esta loja fica no
+/// topo até ao dia escolhido e depois roda com os outros parceiros.
+class CartaoRestauranteEmPrimeiro extends StatefulWidget {
+  const CartaoRestauranteEmPrimeiro({super.key});
+
+  @override
+  State<CartaoRestauranteEmPrimeiro> createState() =>
+      _CartaoRestauranteEmPrimeiroState();
+}
+
+class _CartaoRestauranteEmPrimeiroState
+    extends State<CartaoRestauranteEmPrimeiro> {
+  static const _chave = 'restaurante_em_primeiro';
+
+  List<(String, String)> _parceiros = const [];
+  String? _loja;
+  DateTime? _ate;
+  bool _carregando = true;
+  bool _gravando = false;
+  String? _erro;
+
+  @override
+  void initState() {
+    super.initState();
+    _carregar();
+  }
+
+  Future<void> _carregar() async {
+    final sb = Supabase.instance.client;
+    try {
+      final linhas = await sb
+          .from('restaurants')
+          .select('id, name')
+          .eq('is_partner', true)
+          // Só os que aparecem na lista de Restaurantes do cliente.
+          .or('category.eq.restaurant,extra_categories.cs.{restaurant}')
+          .order('name');
+      final res = await sb
+          .from('platform_settings')
+          .select('value')
+          .eq('key', _chave)
+          .maybeSingle();
+      final v = (res?['value'] as Map?) ?? const {};
+      final ate = v['ate'] is String
+          ? DateTime.tryParse(v['ate'] as String)
+          : null;
+      if (!mounted) return;
+      setState(() {
+        _parceiros = [
+          for (final l in (linhas as List).cast<Map<String, dynamic>>())
+            (l['id'].toString(), (l['name'] ?? l['id']).toString()),
+        ];
+        final loja = v['loja'];
+        _loja = loja is String && _parceiros.any((p) => p.$1 == loja)
+            ? loja
+            : null;
+        _ate = _loja == null ? null : ate;
+        _erro = res == null
+            ? 'A configuração "$_chave" ainda não existe no servidor: '
+                  'salvar dá erro até ela ser criada.'
+            : null;
+      });
+    } catch (e) {
+      if (mounted) setState(() => _erro = 'Erro ao carregar: $e');
+    } finally {
+      if (mounted) setState(() => _carregando = false);
+    }
+  }
+
+  Future<void> _gravar({required bool limpar}) async {
+    setState(() => _gravando = true);
+    try {
+      await Supabase.instance.client.rpc(
+        'admin_update_setting',
+        params: {
+          'p_key': _chave,
+          'p_value': valorRestauranteEmPrimeiro(
+            loja: limpar ? null : _loja,
+            ate: limpar ? null : _ate,
+          ),
+        },
+      );
+      if (!mounted) return;
+      if (limpar) {
+        setState(() {
+          _loja = null;
+          _ate = null;
+        });
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            limpar
+                ? 'Nenhum restaurante fixo no topo: os parceiros só rodam.'
+                : 'Restaurante em primeiro salvo.',
+          ),
+          backgroundColor: AppColors.primary,
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Erro: $e'), backgroundColor: AppColors.error),
+      );
+    } finally {
+      if (mounted) setState(() => _gravando = false);
+    }
+  }
+
+  DateTime get _hoje {
+    final h = DateTime.now();
+    return DateTime(h.year, h.month, h.day);
+  }
+
+  /// A data gravada já passou: a loja deixou de estar fixa no topo.
+  bool get _vencida => _ate != null && _ate!.isBefore(_hoje);
+
+  Future<void> _escolherData() async {
+    final primeiro = _hoje;
+    final ultimo = primeiro.add(const Duration(days: 366));
+    final atual = _ate;
+    final d = await showDatePicker(
+      context: context,
+      // Data gravada fora dos limites (já passou, ou posta por SQL muito à
+      // frente) não pode ser a inicial: o calendário recusa-a.
+      initialDate: atual != null &&
+              !atual.isBefore(primeiro) &&
+              !atual.isAfter(ultimo)
+          ? atual
+          : primeiro.add(const Duration(days: 14)),
+      firstDate: primeiro,
+      lastDate: ultimo,
+      helpText: 'Fica em primeiro até o dia',
+    );
+    if (d != null && mounted) setState(() => _ate = d);
+  }
+
+  String _dataTexto(DateTime d) =>
+      '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      key: const Key('cartao_restaurante_em_primeiro'),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: _carregando
+            ? const Center(child: CircularProgressIndicator())
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Restaurante em primeiro',
+                    style: TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 4),
+                  const Text(
+                    'Na lista de Restaurantes do app do cliente (ordem '
+                    '"Recomendadas", a de abertura), os parceiros vêm antes '
+                    'dos não-parceiros. O restaurante escolhido aqui fica no '
+                    'topo até o fim do dia escolhido (horário de Lisboa); '
+                    'depois disso, todos os parceiros giram um lugar por dia. '
+                    'Lojas fechadas ficam sempre depois das abertas. Se o '
+                    'cliente escolher outra ordem no botão "Ordenar", vale a '
+                    'escolha dele. Só funciona com o botão "Ordenar" ligado '
+                    '(chave feature_ordenar_lojas).',
+                    style: TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 13,
+                    ),
+                  ),
+                  if (_erro != null) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      _erro!,
+                      style: const TextStyle(
+                        color: AppColors.error,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ],
+                  if (_vencida) ...[
+                    const SizedBox(height: 8),
+                    const Text(
+                      'A data salva já passou: este restaurante não está mais '
+                      'fixo no topo (gira com os outros parceiros). Escolha '
+                      'uma nova data ou toque em Limpar.',
+                      key: Key('em_primeiro_vencida'),
+                      style: TextStyle(color: AppColors.error, fontSize: 13),
+                    ),
+                  ],
+                  const SizedBox(height: 12),
+                  DropdownButtonFormField<String?>(
+                    key: const Key('em_primeiro_loja'),
+                    initialValue: _loja,
+                    isExpanded: true,
+                    decoration: const InputDecoration(
+                      labelText: 'Restaurante parceiro',
+                      border: OutlineInputBorder(),
+                      isDense: true,
+                    ),
+                    items: [
+                      const DropdownMenuItem<String?>(
+                        value: null,
+                        child: Text('Nenhum (só girar)'),
+                      ),
+                      for (final p in _parceiros)
+                        DropdownMenuItem<String?>(
+                          value: p.$1,
+                          child: Text(p.$2, overflow: TextOverflow.ellipsis),
+                        ),
+                    ],
+                    onChanged: (v) => setState(() => _loja = v),
+                  ),
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                    key: const Key('em_primeiro_data'),
+                    onPressed: _loja == null ? null : _escolherData,
+                    icon: const Icon(Icons.event),
+                    label: Text(
+                      _ate == null
+                          ? 'Escolher até que dia'
+                          : 'Até ${_dataTexto(_ate!)} (inclusive)',
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: FilledButton.icon(
+                          key: const Key('em_primeiro_salvar'),
+                          style: FilledButton.styleFrom(
+                            backgroundColor: AppColors.primary,
+                          ),
+                          onPressed: _gravando ||
+                                  _loja == null ||
+                                  _ate == null ||
+                                  _vencida
+                              ? null
+                              : () => _gravar(limpar: false),
+                          icon: const Icon(Icons.save),
+                          label: const Text('Salvar'),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          key: const Key('em_primeiro_limpar'),
+                          onPressed: _gravando
+                              ? null
+                              : () => _gravar(limpar: true),
+                          icon: const Icon(Icons.clear),
+                          label: const Text('Limpar'),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+      ),
+    );
+  }
+}

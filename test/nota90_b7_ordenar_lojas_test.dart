@@ -395,9 +395,18 @@ void main() {
           OrdemLojas.maisPerto);
     });
 
+    // parceiros-primeiro 23/12: o enum ganhou "recomendadas", que só entra na
+    // folha da lista de Restaurantes (provado em parceiros_primeiro_test.dart);
+    // nas outras listas continuam estas 5.
     test('opções da folha: as 5, ou 4 quando o servidor não deu a contagem',
         () {
-      expect(opcoesDeOrdem(temPedidos: true), OrdemLojas.values);
+      expect(opcoesDeOrdem(temPedidos: true), [
+        OrdemLojas.maisPerto,
+        OrdemLojas.maisRapido,
+        OrdemLojas.maisBarato,
+        OrdemLojas.melhorNota,
+        OrdemLojas.maisPedidos,
+      ]);
       expect(opcoesDeOrdem(temPedidos: true).length, 5);
       expect(opcoesDeOrdem(temPedidos: false),
           isNot(contains(OrdemLojas.maisPedidos)));
@@ -411,6 +420,7 @@ void main() {
         'mais_barato',
         'melhor_nota',
         'mais_pedidos',
+        'recomendadas',
       ]);
       for (final o in OrdemLojas.values) {
         expect(OrdemLojas.daChave(o.chave), o);
@@ -483,7 +493,8 @@ void main() {
 
     test('cada ordem tem nome próprio no painel, com explicação', () {
       final nomes = OrdemLojas.values.map(rotuloOrdemAdmin).toList();
-      expect(nomes.toSet().length, 5);
+      // parceiros-primeiro 23/12: são 6 com "Recomendadas"; todas diferentes.
+      expect(nomes.toSet().length, OrdemLojas.values.length);
       for (final n in nomes) {
         expect(n, contains('('), reason: 'termo explicado entre parênteses');
       }

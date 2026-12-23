@@ -18,6 +18,8 @@ String rotuloOrdemLojas(OrdemLojas ordem) {
       return 'Melhor nota'.tr;
     case OrdemLojas.maisPedidos:
       return 'Mais pedidos'.tr;
+    case OrdemLojas.recomendadas:
+      return 'Recomendadas'.tr;
   }
 }
 
@@ -34,6 +36,8 @@ String explicacaoOrdemLojas(OrdemLojas ordem) {
       return 'As mais bem avaliadas por quem já pediu'.tr;
     case OrdemLojas.maisPedidos:
       return 'As que a Guarda mais pede'.tr;
+    case OrdemLojas.recomendadas:
+      return 'Parceiros do Bora primeiro'.tr;
   }
 }
 
@@ -50,6 +54,8 @@ IconData _iconeOrdemLojas(OrdemLojas ordem) {
       return Icons.star_outline_rounded;
     case OrdemLojas.maisPedidos:
       return Icons.local_fire_department_outlined;
+    case OrdemLojas.recomendadas:
+      return Icons.handshake_outlined;
   }
 }
 

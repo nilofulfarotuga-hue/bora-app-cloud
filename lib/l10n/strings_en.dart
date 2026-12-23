@@ -814,6 +814,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'They finish in half the time. The price per hour is the same.',
   'Acabaram de chegar ao Bora':
       'Just arrived on Bora',
+  'Acabaste os {0} trabalhos?':
+      'Have you finished all {0} jobs?',
   'Aceder como parceiro':
       'Sign in as a partner',
   'Aceita o pagamento na app MB WAY':
@@ -2368,6 +2370,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Proof of self-employment',
   'Conclua o pedido atual para receber novas entregas.':
       'Finish the current order to receive new deliveries.',
+  'Conclui só quando acabares todos: fecham juntos.':
+      'Complete only when you\'ve finished them all: they close together.',
   'Concluir':
       'Finish',
   'Concluir entrega':
@@ -4816,6 +4820,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'What day will it be ready?',
   'Fica pronto às…':
       'Ready at…',
+  'Ficam todos concluídos de uma vez.':
+      'They will all be completed at once.',
   'Ficar offline':
       'Stay offline',
   'Ficar sem ele':
@@ -5474,6 +5480,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Already included in the total to collect: {0} for the destination change.',
   'Já está tudo guardado.':
       'Everything is already saved.',
+  'Já está tudo pago na app':
+      'Everything is already paid in the app',
   'Já falta pouco para a hora marcada.':
       'It\'s too close to the booked time.',
   'Já fiz a ida — chamar a volta':
@@ -5508,6 +5516,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Already given',
   'Já pago com saldo/tokens':
       'Already paid with balance/tokens',
+  'Já pago na app':
+      'Already paid in the app',
   'Já pago na app — não cobres nada.':
       'Already paid in the app — don\'t collect anything.',
   'Já pago pela app — não cobres nada ao estafeta. Recebes no fecho semanal.':
@@ -9490,6 +9500,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'You get a request in the MB WAY app',
   'Recebe uma notificação e confirma no MB Way.':
       'You will get a notification; confirm it in MB Way.',
+  'Recebe {0} em dinheiro':
+      'Collect {0} in cash',
   'Recebe {0} em dinheiro da cliente':
       'Collect {0} in cash from the customer',
   'Recebemos o teu relato. Vamos analisar e responder-te.':
@@ -10800,6 +10812,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Total to pay (after balance)',
   'Total a pagar na caixa: {0}':
       'Total to pay at the till: {0}',
+  'Total a receber em dinheiro':
+      'Total to collect in cash',
   'Total antes':
       'Total before',
   'Total do pedido':
@@ -10858,6 +10872,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Jobs of the week',
   'Trabalhos desta semana':
       'This week\'s jobs',
+  'Trabalhos nesta casa':
+      'Jobs at this home',
   'Trabalhos, um a um':
       'Jobs, one by one',
   'Tradutor Bora':

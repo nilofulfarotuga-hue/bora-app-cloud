@@ -17,6 +17,7 @@
 // Não mexe em produtos, preços nem lojas: só recolhe dados. Quem monta os nichos é o gerar_nicho.py.
 // ============================================================================
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
+import { chamadaDoServidor } from '../_shared/chaves.ts';
 
 const CJ = 'https://developers.cjdropshipping.com/api2.0/v1';
 const SB_URL = Deno.env.get('SUPABASE_URL')!;
@@ -165,7 +166,8 @@ async function trabalhar(body: any) {
 
 Deno.serve(async (req) => {
   if (req.method !== 'POST') return resp(405, { erro: 'metodo' });
-  if (req.headers.get('Authorization') !== `Bearer ${SRK}`) return resp(403, { erro: 'so_servidor' });
+  // 23/12/2026: qualquer chave secreta do servidor (nova ou legada confirmada), não só a "default"
+  if (!(await chamadaDoServidor(req))) return resp(403, { erro: 'so_servidor' });
   const body = await req.json().catch(() => ({}));
   const acao = String(body?.acao ?? '');
   if (acao === 'estado') {

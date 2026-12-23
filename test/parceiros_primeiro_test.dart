@@ -87,7 +87,7 @@ void main() {
         _d('nao-parceiro-aberto', km: 9),
       ], emPrimeiro: _painel.lojaEm(_hoje), agora: _hoje);
       expect(r.first, 'nao-parceiro-aberto');
-      expect(r.skip(1).toSet(), {_mileu, 'parceiro-fechado'});
+      expect(r.sublist(1).toSet(), {_mileu, 'parceiro-fechado'});
     });
 
     test('entre as fechadas também os parceiros vêm primeiro', () {

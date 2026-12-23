@@ -23,6 +23,7 @@
 // Só o servidor (service role) pode chamar.
 
 import { createClient, type SupabaseClient } from 'jsr:@supabase/supabase-js@2'
+import { chamadaDoServidor } from '../_shared/chaves.ts'
 import { crypto as stdCrypto } from 'jsr:@std/crypto@1'
 import { encodeHex } from 'jsr:@std/encoding@1/hex'
 import {
@@ -341,8 +342,8 @@ function json(o: unknown, status = 200) {
 Deno.serve(async (req) => {
   const url = Deno.env.get('SUPABASE_URL') ?? ''
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
-  const auth = req.headers.get('Authorization') ?? ''
-  if (!serviceKey || auth !== `Bearer ${serviceKey}`) return json({ erro: 'só o servidor' }, 403)
+  // 23/12/2026: qualquer chave secreta do servidor (nova ou legada confirmada), não só a "default"
+  if (!(await chamadaDoServidor(req))) return json({ erro: 'só o servidor' }, 403)
   const sb = createClient(url, serviceKey, { auth: { persistSession: false } })
   const corpo = await req.json().catch(() => ({}))
 

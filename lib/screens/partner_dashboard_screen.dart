@@ -868,7 +868,7 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
 
   /// A5 (04/10/2026) — "Fica pronto em quanto tempo?" ao aceitar um pedido
   /// normal (entrega). Devolve os minutos escolhidos ou null se fechar.
-  static const List<int> _kTempoPreparacao = [10, 15, 20, 25, 30, 40, 45, 60];
+  static const List<int> _kTempoPreparacao = [5, 10, 15, 20, 25, 30, 40, 45, 50, 60, 75, 90, 120];
 
   Future<int?> _escolherTempoPreparacao(int padrao) {
     return showModalBottomSheet<int>(

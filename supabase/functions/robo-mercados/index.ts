@@ -14,6 +14,7 @@
 // (estado a_ler) e o relógio robo-mercados-tick chama esta função de minuto a minuto até acabar.
 
 import { createClient, type SupabaseClient } from 'jsr:@supabase/supabase-js@2'
+import { chamadaDoServidor } from '../_shared/chaves.ts'
 import { ligar, type ProdutoBora } from './regras.ts'
 import { caminhoMenu, glovo, lerCategoria, type Loja, montarFila, type Progresso } from './leitura.ts'
 
@@ -205,8 +206,8 @@ async function trabalhar(sb: SupabaseClient, corpo: any): Promise<unknown> {
 Deno.serve(async (req) => {
   const url = Deno.env.get('SUPABASE_URL') ?? ''
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
-  const auth = req.headers.get('Authorization') ?? ''
-  if (!serviceKey || auth !== `Bearer ${serviceKey}`) return json({ erro: 'só o servidor' }, 403)
+  // 23/12/2026: qualquer chave secreta do servidor (nova ou legada confirmada), não só a "default"
+  if (!(await chamadaDoServidor(req))) return json({ erro: 'só o servidor' }, 403)
   const sb = createClient(url, serviceKey, { auth: { persistSession: false } })
   const corpo = await req.json().catch(() => ({}))
   const trabalho = trabalhar(sb, corpo)

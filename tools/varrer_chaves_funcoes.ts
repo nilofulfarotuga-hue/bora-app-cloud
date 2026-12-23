@@ -38,6 +38,12 @@ const PADROES: { nome: string; re: RegExp }[] = [
     nome: 'compara com a variável de ambiente (ao contrário)',
     re: /(Deno\.env\.get\(\s*['"]SUPABASE_SERVICE_ROLE_KEY['"]\s*\)|serviceKey|SERVICE_KEY|SUPABASE_SERVICE_ROLE_KEY|serviceRoleKey)\s*===?\s*(token|bearer)\b/,
   },
+  {
+    // 23/12/2026: 7 funções (robôs, limpezas, cj-api) comparavam `auth !== \`Bearer ${serviceKey}\`` e o
+    // varredor não as via: só aceitavam a chave "default" e iam falhar caladas na troca da chave.
+    nome: 'compara o cabeçalho com `Bearer ${chave}`',
+    re: /[!=]==?\s*`Bearer \$\{[^}`]+\}`|`Bearer \$\{[^}`]+\}`\s*[!=]==?/,
+  },
   { nome: 'lê o papel do JWT à mão', re: /\b(jwtRole|decodeJwtRole|roleFromJwt|lerPayload|jwtServiceRoleVerificadoPelaPorta)\s*\(/ },
   { nome: 'parte o JWT à mão', re: /\.split\(\s*['"]\.['"]\s*\)\s*\[\s*1\s*\]/ },
   { nome: 'descodifica parte do JWT', re: /atob\([^)]*\b(parts|partes)\s*\[\s*1\s*\]/ },

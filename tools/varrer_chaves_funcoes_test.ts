@@ -9,6 +9,9 @@ Deno.test('apanha os padroes que partiram producao', () => {
     "  const role = jwtRole(req.headers.get('authorization') ?? '');",
     "    const payload = JSON.parse(atob(token.split('.')[1]))",
     '    Uint8Array.from(atob(parts[1].replace(/-/g, "+")), (c) => c.charCodeAt(0))',
+    '  if (!serviceKey || auth !== `Bearer ${serviceKey}`) {',
+    "  if (req.headers.get('Authorization') !== `Bearer ${SRK}`) return resp(403, { erro: 'so_servidor' });",
+    '  if (`Bearer ${serviceKey}` === auth) return true',
   ];
   for (const c of casos) {
     if (varrerTexto('f', 'f/index.ts', c).length === 0) throw new Error('nao apanhou: ' + c);
@@ -22,6 +25,7 @@ Deno.test('nao apanha o que e legitimo', () => {
     '    const raw = atob(body.fileBase64)',
     "  // antigo: token === Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') (comentario nao conta)",
     '    if (e.fcm_token && !alvos.some((a) => a.token === e.fcm_token)) {',
+    "    headers: { Authorization: `Bearer ${SRK}`, 'Content-Type': 'application/json' },",
   ];
   for (const c of casos) {
     const a = varrerTexto('f', 'f/index.ts', c);

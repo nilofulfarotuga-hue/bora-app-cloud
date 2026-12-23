@@ -585,7 +585,10 @@ void main() {
       expect(inicialEntrega, 20);
       final (comExtra, inicialExtra) =
           opcoesDeMinutos(retirada: false, padraoDaLoja: 35);
-      expect(comExtra, <int>[10, 15, 20, 25, 30, 35, 40, 45, 60]);
+      // 23/12/2026 (Danilo): a loja escolhe de 5 a 120 min; o 35 da loja entra no sítio.
+      expect(comExtra, <int>[
+        5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 60, 75, 90, 120, //
+      ]);
       expect(inicialExtra, 35);
       expect(opcoesDeMinutos(retirada: false, padraoDaLoja: 200).$2, 15,
           reason: 'fora de 5 a 120 o servidor recusa');

@@ -4,6 +4,9 @@ import '../../config/app_colors.dart';
 import '../../utils/search_text.dart' show normalizarPesquisa;
 
 import 'admin_apple_pay_screen.dart';
+import 'admin_casos_screen.dart';
+import 'admin_ficha_screen.dart' show AdminFichasEscolherScreen;
+import 'admin_painel_novo_screen.dart';
 import 'admin_leads_negocios_screen.dart';
 import 'admin_levantar_ja_screen.dart';
 import 'admin_horarios_especiais_screen.dart';
@@ -2121,6 +2124,38 @@ List<AdminMenuSection> adminMenuSections() => [
       builder: () => const AdminSkillSuggestionsScreen(),
       keywords: const ['habilidades', 'novas', 'pelo', 'propostas', 'robo', 'semanal', 'skills', 'sugestoes'],
       badge: 'skills',
+    ),
+    // [vigias-painel · 23/12] casos do vigia (avisos juntos por assinatura, P0-P3, chefe, fecho automático) e o painel
+    // de empresa grande (6 áreas, Hoje, fichas), que o interruptor feature_admin_painel_novo põe à frente.
+    AdminMenuItem(
+      id: 'robos_casos_do_vigia',
+      title: 'Casos do vigia',
+      subtitle: 'Os avisos do vigia juntos por caso: área, prioridade P0 a P3, chefe, tarefa, história; manda consertar, ignorar com motivo, reabrir',
+      icon: Icons.report_gmailerrorred_outlined,
+      color: AppColors.error,
+      builder: () => const AdminCasosScreen(),
+      keywords: const ['casos', 'vigia', 'sentinela', 'erros', 'avisos', 'p0', 'p1', 'prioridade', 'consertar', 'ignorar'],
+      badge: 'novo',
+    ),
+    AdminMenuItem(
+      id: 'robos_painel_novo',
+      title: 'Painel de empresa grande',
+      subtitle: 'Hoje, Pedidos, Pessoas e Lojas, Dinheiro, Robôs, Definições: até 8 entradas por área, o resto na pesquisa; fichas de estafeta e loja',
+      icon: Icons.dashboard_customize_outlined,
+      color: AppColors.primary,
+      builder: () => const AdminPainelNovoScreen(),
+      keywords: const ['painel', 'novo', 'areas', 'hoje', 'fichas', 'empresa grande', 'menu'],
+      badge: 'novo',
+    ),
+    AdminMenuItem(
+      id: 'pessoas_fichas',
+      title: 'Fichas de estafeta e de loja',
+      subtitle: 'Num ecrã só: entregas por semana, tempo médio, recusas, cancelamentos com motivo, avaliação, acertos (só leitura), documentos e casos',
+      icon: Icons.badge_outlined,
+      color: AppColors.info,
+      builder: () => const AdminFichasEscolherScreen(),
+      keywords: const ['ficha', 'estafeta', 'loja', 'parceiro', 'entregas por semana', 'graficos', 'acertos', 'documentos'],
+      badge: 'novo',
     ),
     // [Prédio da Bora · 23/12] a empresa vista como um prédio: andares, salas acesas, RH (predio-bora-2026-12-23).
     AdminMenuItem(

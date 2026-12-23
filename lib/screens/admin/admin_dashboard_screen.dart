@@ -23,6 +23,7 @@ import 'admin_menu_accordion.dart';
 import 'admin_menu_registry.dart';
 import 'admin_menu_tarefas.dart';
 import 'admin_notifications_inbox_screen.dart';
+import 'admin_painel_novo_screen.dart';
 
 /// Painel Admin (PT-BR, só o Danilo usa) — o que ele vê ao abrir.
 ///
@@ -66,6 +67,13 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
   /// `feature_admin_menu_tarefas` (nasce desligado: menu de sempre).
   bool _menuTarefas =
       InterruptoresApp.instance.ligadoAgora(InterruptoresApp.menuTarefasAdmin);
+
+  /// vigias-painel-2026-12-23 (B3): painel de empresa grande, atrás do
+  /// interruptor `feature_admin_painel_novo` (nasce desligado). "Voltar ao
+  /// painel de sempre" só nesta sessão; o interruptor continua como está.
+  bool _painelNovo =
+      InterruptoresApp.instance.ligadoAgora(InterruptoresApp.painelNovoAdmin);
+  bool _painelNovoRecusadoNestaSessao = false;
 
   @override
   void initState() {
@@ -150,6 +158,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
     final v = await InterruptoresApp.instance
         .ligado(InterruptoresApp.menuTarefasAdmin);
     if (mounted && v != _menuTarefas) setState(() => _menuTarefas = v);
+    final n = await InterruptoresApp.instance
+        .ligado(InterruptoresApp.painelNovoAdmin);
+    if (mounted && n != _painelNovo) setState(() => _painelNovo = n);
   }
 
   Future<void> _loadFavoritos() async {
@@ -218,6 +229,14 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
     if (!_isAuthorized) {
       return AdminAcessoNegado(
         emailAtual: Supabase.instance.client.auth.currentUser?.email,
+      );
+    }
+
+    if (_painelNovo && !_painelNovoRecusadoNestaSessao) {
+      return AdminPainelNovoScreen(
+        avisosPorLer: _unreadNotificationsCount,
+        aoVoltarAoPainelDeSempre: () =>
+            setState(() => _painelNovoRecusadoNestaSessao = true),
       );
     }
 

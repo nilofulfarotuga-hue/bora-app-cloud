@@ -238,6 +238,12 @@ class InterruptoresApp {
   // Pedidos, Pessoas, Lojas, Dinheiro, Marketing, Robôs, Definições) e o ecrã
   // "Hoje". Nasce DESLIGADO: sem resposta do servidor o menu fica o de sempre.
   static const menuTarefasAdmin = 'feature_admin_menu_tarefas';
+  // vigias-painel-2026-12-23 (B3): PAINEL DE EMPRESA GRANDE — 6 áreas fixas
+  // (Hoje, Pedidos, Pessoas e Lojas, Dinheiro, Robôs, Definições), no máximo 8
+  // entradas por área, o resto em "Ver tudo" e na pesquisa; Hoje com o que
+  // precisa do Danilo, pedidos ao vivo, casos e gráficos. Nasce DESLIGADO: sem
+  // resposta do servidor o painel fica o de sempre. Nenhuma entrada se perde.
+  static const painelNovoAdmin = 'feature_admin_painel_novo';
   // nota-90 B36 (06/12/2026, DINHEIRO): MOEDA DA GUARDA — os tokens também ao
   // balcão das lojas parceiras que aderirem (o cliente mostra o código que
   // muda, a loja regista a compra). As contas são do servidor; na app o
@@ -335,6 +341,7 @@ class InterruptoresApp {
     assistenteParceiroIa: false,
     destaqueBora: false,
     menuTarefasAdmin: false,
+    painelNovoAdmin: false,
     moedaGuarda: false,
     caraNovaCliente: false,
     codigoBarrasEstafeta: false,

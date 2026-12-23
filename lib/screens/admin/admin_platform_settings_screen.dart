@@ -1413,6 +1413,7 @@ const Set<String> kInterruptoresApp = <String>{
   'feature_assistente_parceiro_ia', // 06/12/2026 (nota-90 B23): assistente do parceiro (IA)
   'feature_destaque_bora', // 06/12/2026 (nota-90 B18): Destaque Bora (anúncios dos parceiros)
   'feature_admin_menu_tarefas', // 06/12/2026 (nota-90 B41): menu do painel por tarefas + tela "Hoje"
+  'feature_admin_painel_novo', // 23/12/2026 (vigias-painel B3): painel de empresa grande (6 áreas, Hoje, fichas, casos)
   // 07/12/2026 (fecho-tudo, bloco A): cara nova do app do cliente (Início,
   // Loja, Carrinho e Acompanhar o pedido). Só o visual; nada de dinheiro.
   'feature_cara_nova_cliente',

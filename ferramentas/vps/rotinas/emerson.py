@@ -463,6 +463,10 @@ def tratar(linha):
     t0 = time.time()
     tocar(id_, {"estado": "executando", "iniciada_em": "now()", "conversa_id": conversa})
     os.environ["EMERSON_MODELO"] = modelo_do_emerson(linha)       # 04/12: lido pelo despachante.invocar
+    # 23/12 (predio-bora, bloco 2): o despachante abre a corrida com o id do despacho (registo do inicio)
+    os.environ["EMERSON_DESPACHO_ID"] = str(id_)
+    os.environ["EMERSON_CONVERSA_ID"] = conversa
+    os.environ["EMERSON_ORIGEM"] = "emerson"
     derivada = e_derivada_do_fiscal(linha)
     registar(evento="pegou", id=id_, origem=origem, tipo=tipo, titulo=titulo,
              modelo_emerson=os.environ["EMERSON_MODELO"], derivada_do_fiscal=derivada)

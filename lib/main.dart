@@ -57,6 +57,7 @@ import 'screens/admin/admin_agentes_email_screen.dart';
 import 'screens/admin/admin_decisoes_screen.dart';
 import 'screens/admin/admin_caixa_guardados_screen.dart';
 import 'screens/admin/admin_motores_screen.dart';
+import 'screens/admin/admin_predio_screen.dart';
 import 'screens/admin/admin_entregas_semanais_screen.dart';
 import 'screens/admin/admin_autorizacoes_screen.dart';
 import 'screens/admin/admin_sentinela_screen.dart';
@@ -1325,6 +1326,8 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
           '/admin/agentes-email': (_) => const AdminAgentesEmailScreen(),
           // Missão 02/09/2026 (noite) — Motores: o roteador Motor Bora (quota, latência, pausar)
           '/admin/motores': (_) => const AdminMotoresScreen(),
+          // Missão predio-bora-2026-12-23 — o prédio dos agentes (andares, salas acesas, RH).
+          '/admin/predio': (_) => const AdminPredioScreen(),
           // Missão hermes-diretor-2026-11-20 (B10) — o Danilo vê e manda no Hermes (o robô diretor):
           // autorizações (o Hermes manda o link /admin/autorizacoes/<id>, tratado no onGenerateRoute),
           // sentinela (o vigia) e lições dos robôs.

@@ -120,6 +120,7 @@ import 'admin_caca_clientes_screen.dart';
 import 'admin_assistentes_screen.dart';
 import 'admin_assistente_screen.dart';
 import 'admin_motores_screen.dart';
+import 'admin_predio_screen.dart';
 import 'admin_autorizacoes_screen.dart';
 import 'admin_sentinela_screen.dart';
 import 'admin_licoes_robos_screen.dart';
@@ -2120,6 +2121,16 @@ List<AdminMenuSection> adminMenuSections() => [
       builder: () => const AdminSkillSuggestionsScreen(),
       keywords: const ['habilidades', 'novas', 'pelo', 'propostas', 'robo', 'semanal', 'skills', 'sugestoes'],
       badge: 'skills',
+    ),
+    // [Prédio da Bora · 23/12] a empresa vista como um prédio: andares, salas acesas, RH (predio-bora-2026-12-23).
+    AdminMenuItem(
+      id: 'robos_predio_da_bora',
+      title: 'Prédio da Bora',
+      subtitle: 'A empresa de lado: um andar por departamento, quem está a trabalhar agora, chefes, substitutos, RH e o caminho de cada tarefa',
+      icon: Icons.apartment_outlined,
+      color: AppColors.primary,
+      builder: () => const AdminPredioScreen(),
+      keywords: const ['predio', 'prédio', 'andares', 'agentes', 'organograma', 'quem trabalha', 'rh', 'contratador', 'elevador', 'salas'],
     ),
     AdminMenuItem(
       id: 'robos_motores_e_agentes',

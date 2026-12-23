@@ -7,13 +7,19 @@
 /// fim de 90 minutos (segurança) ou quando o servidor diz que já não está a
 /// caminho. A permissão de localização pede-se só aqui, no primeiro
 /// "A caminho" — nunca antes. Nada disto chama estafeta nem mexe em dinheiro.
+///
+/// 23/12/2026: ao abrir o Google Maps a app ia para fundo e o Android cortava o
+/// GPS — o cliente via o carro parado. Enquanto houver um pedido a caminho fica
+/// ligado o serviço de localização em primeiro plano (o mesmo do estafeta).
 library;
 
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'localizacao_online.dart';
 import 'location_service.dart';
 
 class EntregaPropriaLocalizacao extends ChangeNotifier {
@@ -34,6 +40,36 @@ class EntregaPropriaLocalizacao extends ChangeNotifier {
   final Map<String, _Partilha> _ativas = {};
 
   /// Pedidos cuja posição está a ser partilhada agora.
+  StreamSubscription<Position>? _gps;
+  Position? _ultima;
+  bool _aLigarGps = false;
+
+  Future<void> _ligarGps() async {
+    if (kIsWeb || posicaoParaTestes != null || _gps != null || _aLigarGps) return;
+    _aLigarGps = true;
+    try {
+      final definicoes = await LocalizacaoOnline.definicoes(
+        titulo: 'Entrega a caminho',
+        texto: 'O cliente está a ver a tua posição no mapa.',
+      );
+      if (_ativas.isEmpty) return; // entregue entretanto
+      _gps = Geolocator.getPositionStream(locationSettings: definicoes).listen(
+        (p) => _ultima = p,
+        onError: (Object e) => debugPrint('[EntregaPropriaLocalizacao] gps: $e'),
+      );
+    } catch (e) {
+      debugPrint('[EntregaPropriaLocalizacao] ligar gps: $e');
+    } finally {
+      _aLigarGps = false;
+    }
+  }
+
+  void _desligarGps() {
+    unawaited(_gps?.cancel());
+    _gps = null;
+    _ultima = null;
+  }
+
   Set<String> get aPartilhar => _ativas.keys.toSet();
   bool partilha(String orderId) => _ativas.containsKey(orderId);
 
@@ -47,7 +83,10 @@ class EntregaPropriaLocalizacao extends ChangeNotifier {
     final partilha = _Partilha(inicio: DateTime.now());
     _ativas[orderId] = partilha;
     notifyListeners();
+    unawaited(_ligarGps());
     await _enviar(orderId, p);
+    // O servidor pode ter dito que já não vale (entregue, 90 min).
+    if (_ativas[orderId] != partilha) return false;
     partilha.timer = Timer.periodic(intervalo, (_) => _tick(orderId));
     return true;
   }
@@ -57,6 +96,7 @@ class EntregaPropriaLocalizacao extends ChangeNotifier {
     final p = _ativas.remove(orderId);
     if (p == null) return;
     p.timer?.cancel();
+    if (_ativas.isEmpty) _desligarGps();
     notifyListeners();
   }
 
@@ -88,6 +128,10 @@ class EntregaPropriaLocalizacao extends ChangeNotifier {
 
   Future<({double lat, double lng})?> _posicao() async {
     if (posicaoParaTestes != null) return posicaoParaTestes!();
+    final u = _ultima;
+    if (u != null && DateTime.now().difference(u.timestamp).inSeconds < 45) {
+      return (lat: u.latitude, lng: u.longitude);
+    }
     try {
       final l = await LocationService.getCurrentLocation();
       if (l == null) return null;

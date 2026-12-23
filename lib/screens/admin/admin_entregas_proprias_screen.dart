@@ -15,6 +15,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../config/app_colors.dart';
 import '../../services/entrega_propria_localizacao.dart';
 import '../../utils/hora_lisboa_ext.dart';
+import '../../widgets/admin/entrega_propria_acoes.dart';
 import '_admin_rpc_errors.dart';
 
 // ─── Porta para o servidor (os testes trocam-na) ──────────────────────────────
@@ -291,7 +292,6 @@ class _AdminEntregasPropriasScreenState extends State<AdminEntregasPropriasScree
   String? _hoje;
   bool _carregando = true;
   String? _erro;
-  final Set<String> _ocupados = {};
 
   DateTime _agora() => (widget.relogio ?? DateTime.now)();
 
@@ -333,69 +333,6 @@ class _AdminEntregasPropriasScreenState extends State<AdminEntregasPropriasScree
       });
     }
   }
-
-  Future<void> _marcar(EntregaPropriaPedido p, String acao) async {
-    if (_ocupados.contains(p.id)) return;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(acao == 'entregue' ? 'Marcar como entregue?' : 'Marcar como a caminho?'),
-        content: Text(acao == 'entregue'
-            ? 'Pedido de ${p.customerName.isEmpty ? 'cliente' : p.customerName} (${p.dropoffAddress}). '
-                '${p.paymentMethod == 'cash' ? 'O pagamento em dinheiro fica como recebido.' : ''}'
-            : 'Só este cliente recebe o aviso "A tua encomenda de ovos está a caminho" e passa a ver '
-                'a posição deste aparelho no mapa até marcar "Entregue" (máximo 90 min). '
-                'Na primeira vez o navegador/telemóvel pede permissão de localização.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
-          FilledButton(
-              key: const ValueKey('ep-confirmar'),
-              onPressed: () => Navigator.pop(ctx, true),
-              child: Text(acao == 'entregue' ? 'Entregue' : 'A caminho')),
-        ],
-      ),
-    );
-    if (ok != true || !mounted) return;
-    setState(() => _ocupados.add(p.id));
-    try {
-      final r = await _api.marcar(p.id, acao);
-      if (!mounted) return;
-      final sucesso = r['ok'] == true;
-      // Posição ao vivo (adendo 16/12): começa só para este pedido; pára no "Entregue".
-      var semGps = false;
-      if (sucesso && acao == 'a_caminho') {
-        semGps = !await EntregaPropriaLocalizacao.instance.iniciar(p.id);
-      } else if (sucesso) {
-        EntregaPropriaLocalizacao.instance.parar(p.id);
-      }
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(sucesso
-            ? (acao == 'entregue'
-                ? 'Entregue ✓'
-                : semGps
-                    ? 'A caminho — o cliente foi avisado. Sem localização, ele não vê o mapa a mexer.'
-                    : 'A caminho — o cliente foi avisado e vê a posição deste aparelho no mapa.')
-            : 'Não deu: ${_erroPtBr('${r['error'] ?? ''}')}'),
-      ));
-      if (sucesso) await _carregar();
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Erro: ${humanizeAdminRpcError(e)}')));
-    } finally {
-      if (mounted) setState(() => _ocupados.remove(p.id));
-    }
-  }
-
-  String _erroPtBr(String e) => switch (e) {
-        'pagamento_por_confirmar' => 'o pagamento na app ainda não está confirmado',
-        'nao_e_entrega_propria' => 'esta loja não é de entrega própria',
-        'estado_invalido' => 'o pedido já não está neste estado',
-        'ja_entregue' => 'já estava entregue',
-        'forbidden' => 'sem permissão',
-        _ => e.isEmpty ? 'tente outra vez' : e,
-      };
 
   Future<void> _abrir(Uri? u) async {
     if (u == null) return;
@@ -524,7 +461,6 @@ class _AdminEntregasPropriasScreenState extends State<AdminEntregasPropriasScree
   }
 
   Widget _cartao(EntregaPropriaPedido p) {
-    final ocupado = _ocupados.contains(p.id);
     final cor = p.entregue
         ? AppColors.success
         : p.aCaminho
@@ -615,26 +551,8 @@ class _AdminEntregasPropriasScreenState extends State<AdminEntregasPropriasScree
             ),
             if (p.pendente) ...[
               const SizedBox(height: 8),
-              Row(children: [
-                if (!p.aCaminho)
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      key: Key('ep-a-caminho-${p.id}'),
-                      onPressed: ocupado ? null : () => _marcar(p, 'a_caminho'),
-                      icon: const Icon(Icons.local_shipping_outlined),
-                      label: const Text('A caminho'),
-                    ),
-                  ),
-                if (!p.aCaminho) const SizedBox(width: 8),
-                Expanded(
-                  child: FilledButton.icon(
-                    key: Key('ep-entregue-${p.id}'),
-                    onPressed: ocupado ? null : () => _marcar(p, 'entregue'),
-                    icon: const Icon(Icons.check_circle_outline),
-                    label: const Text('Entregue'),
-                  ),
-                ),
-              ]),
+              BotoesEntregaPropria(
+                  key: ValueKey('ep-botoes-${p.id}'), pedido: p, api: _api, onMudou: _carregar),
             ] else if (p.entregue && p.deliveredAt != null)
               Padding(
                 padding: const EdgeInsets.only(top: 6),

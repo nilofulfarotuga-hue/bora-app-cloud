@@ -1,4 +1,4 @@
--- 23/12/2026 (Danilo, 21:01): ver no painel, ao vivo, os serviços a decorrer (casa, limpeza, lavagem) e onde está o
+-- 23/12/2026 (Danilo, 21:01; autorizado 21:09 e 21:12): ver no painel, ao vivo, os serviços a decorrer (casa, limpeza, lavagem) e onde está o
 -- profissional. Guarda-se só a ÚLTIMA posição, só entre "A caminho" e o fim do trabalho; apaga-se quando já não há trabalho.
 CREATE TABLE IF NOT EXISTS public.servico_posicoes (
   user_id uuid PRIMARY KEY,

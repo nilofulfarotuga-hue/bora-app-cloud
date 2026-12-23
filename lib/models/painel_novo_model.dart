@@ -298,7 +298,7 @@ String classificarPerguntaAoRobo(String pergunta) {
   if (tem(r'\b(mostra|mostrar|abre|abrir|ver)\b') && tem(r'\b(contas?|acertos?|dinheiro|pagamentos?|pedidos?|entregas?|predio|robos?|agentes?|casos?|erros?|avisos?|vigia|estafetas?|entregadores?|lojas?|parceiros?|restaurantes?)\b')) {
     return 'abrir';
   }
-  if (tem(r'\b(porque|por que|porquê|parad[oa]|dorm|desligad|sem sinal|nao trabalhas)\b')) return 'parado';
+  if (tem(r'\b(porque|por que|porqu|parad|dorm|desligad|sem sinal|nao trabalhas)')) return 'parado';
   if (tem(r'\b(falh|erro|errad|correu mal|chumb)')) return 'falhou';
   if (tem(r'\b(quanto|cust|gast|dolar|euro)')) return 'custo';
   if (tem(r'\b(quem es|quem e|o que fazes|o que faz|qual e o teu|teu papel|cargo)\b')) return 'quem';
@@ -308,7 +308,7 @@ String classificarPerguntaAoRobo(String pergunta) {
 
 String _semAcentos(String s) {
   const de = 'áàâãéêíóôõúçÁÀÂÃÉÊÍÓÔÕÚÇ';
-  const para = 'aaaaeeiooooucAAAAEEIOOOUC';
+  const para = 'aaaaeeioooucAAAAEEIOOOUC';
   final b = StringBuffer();
   for (final ch in s.split('')) {
     final i = de.indexOf(ch);

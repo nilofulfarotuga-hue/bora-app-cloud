@@ -327,7 +327,7 @@ begin
   get diagnostics v_hist = row_count;
   perform public.sentinela_casos_fechar_automatico();
   return jsonb_build_object('eventos_migrados', n, 'casos', (select count(*) from public.sentinela_casos), 'historico_fechado', v_hist,
-                            'por_estado', (select jsonb_object_agg(estado, n) from (select estado, count(*) as n from public.sentinela_casos group by estado) s));
+                            'por_estado', (select jsonb_object_agg(estado, qt) from (select estado, count(*) as qt from public.sentinela_casos group by estado) s));
 end $$;
 
 -- 9. O painel: lista e ações (ver, manda consertar, ignorar com motivo, reabrir).

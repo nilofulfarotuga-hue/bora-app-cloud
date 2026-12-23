@@ -15,6 +15,7 @@ import '../../stores/predio_store.dart';
 import '../../utils/hora_lisboa.dart';
 import '../../widgets/bora/bora_screen_app_bar.dart';
 import '../../widgets/predio3d/predio3d.dart';
+import '../../widgets/admin/robo_conversa.dart';
 import '_admin_rpc_errors.dart';
 import '_hermes_widgets.dart';
 
@@ -156,6 +157,9 @@ class _AdminPredioScreenState extends State<AdminPredioScreen> {
         await _mudarFase(l, 'contratado');
       case 'seguir':
         if (l.tarefa != null) await _seguirTrabalho(l.tarefa!.id);
+      case 'falar':
+        // vigias-painel B4: falar com o robô (responde pelo registo; ordem = tarefa no despacho).
+        await abrirConversaComRobo(context, agente: l.agente, nome: l.nome, contexto: contextoDoRobo(l.paraJson()));
     }
   }
 
@@ -298,6 +302,8 @@ class _Totais extends StatelessWidget {
       chip('parados', t['parados'], AppColors.warning),
       chip('sem sinal', t['sem_sinal'], AppColors.error),
       chip('desligados', t['desligados'], AppColors.textSubtle),
+      if ((t['em_revisao'] ?? 0) > 0) chip('em revisão (14 dias a dormir)', t['em_revisao'], AppColors.error),
+      if ((t['a_estudar'] ?? 0) > 0) chip('a estudar', t['a_estudar'], AppColors.info),
       if ((t['vagas'] ?? 0) + (t['em_entrevista'] ?? 0) + (t['em_estagio'] ?? 0) > 0)
         chip('RH: ${t['vagas'] ?? 0} vaga, ${t['em_entrevista'] ?? 0} entrevista, ${t['em_estagio'] ?? 0} estágio', null, AppColors.accent),
     ]);
@@ -512,6 +518,7 @@ class _SalaSheet extends StatelessWidget {
           const SizedBox(height: 4),
           Text('${kAndaresNomes[l.andar] ?? 'Andar ${l.andar}'} · andar ${l.andar} · ${l.agente} · fase: ${l.fase}', style: const TextStyle(fontSize: 12, color: AppColors.textSubtle)),
           const Divider(height: 20),
+          linha('Na cena', '${l.cenaTexto}${l.motivoDormir != null ? ' · ${l.motivoDormir}' : ''}${l.estudo != null ? ' · a estudar: ${l.estudo!['video'] ?? l.estudo!['motivo'] ?? ''}' : ''}'),
           linha('Cargo', l.papel),
           linha('Chefe', chefe?.nome ?? l.chefe),
           linha('Onde corre', l.computador),
@@ -556,6 +563,7 @@ class _SalaSheet extends StatelessWidget {
             if (l.fase == 'estagio')
               OutlinedButton.icon(onPressed: () => Navigator.pop(ctx, 'contratar'), icon: const Icon(Icons.verified_outlined, size: 18), label: const Text('Contratar')),
             if (t != null) TextButton.icon(onPressed: () => Navigator.pop(ctx, 'seguir'), icon: const Icon(Icons.route_outlined, size: 18), label: const Text('Seguir este trabalho')),
+            FilledButton.icon(key: const Key('sala-falar'), onPressed: () => Navigator.pop(ctx, 'falar'), icon: const Icon(Icons.chat_bubble_outline, size: 18), label: const Text('Falar com o robô')),
           ]),
           const SizedBox(height: 8),
           const Text('Dinheiro, preços e banir não se mexem aqui: é do Danilo. Contratar de vez é a Claude.ai que aprova, com a recomendação do contratador.',

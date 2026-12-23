@@ -11,6 +11,7 @@ import '../models/falha_de_acao.dart';
 import '../services/driver_foto_upload.dart' show prepararFotoParaEnvio;
 import '../services/incoming_job_alert.dart';
 import '../services/oferta_trabalho_aviso.dart';
+import '../services/servico_localizacao.dart';
 
 /// CASA E MANUTENÇÃO — store do PROFISSIONAL (papel técnico `handyman`).
 ///
@@ -34,6 +35,20 @@ class HandymanStore extends ChangeNotifier {
   HandymanStore()
       : _rpcDeTeste = null,
         _uidDeTeste = null;
+
+  /// 23/12/2026: a posição ao vivo liga e desliga com o trabalho, em todos os
+  /// caminhos que mudam a lista (ação, tempo real, releitura, sair da conta).
+  @override
+  void notifyListeners() {
+    super.notifyListeners();
+    ServicoLocalizacao.instance.atualizar('casa',
+        aDecorrer: !_deTeste &&
+            _trabalhos.any((p) => const {
+                  CasaEstado.aCaminho,
+                  CasaEstado.chegou,
+                  CasaEstado.emCurso,
+                }.contains(p.estado)));
+  }
 
   /// SÓ PARA TESTES: o "servidor" é uma função (sem Supabase, sem tempo real
   /// nem Storage). Serve para provar o fluxo inteiro com um servidor falso.

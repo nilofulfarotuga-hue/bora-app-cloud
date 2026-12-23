@@ -9,6 +9,7 @@ import '../../config/bora_tema.dart';
 import '../../config/app_spacing.dart';
 import '../../l10n/tr.dart';
 import '../../models/casa_models.dart';
+import '../../services/servico_localizacao.dart';
 import '../../stores/handyman_store.dart';
 import '../../widgets/bora/bora.dart';
 import '../../widgets/botao_rota.dart';
@@ -49,7 +50,15 @@ class _HandymanTrabalhoScreenState extends State<HandymanTrabalhoScreen> {
       final s = context.read<HandymanStore>();
       if (!s.configCarregada) s.loadConfig().ignore();
       await s.pedido(widget.pedidoId);
-      if (mounted) setState(() => _carregou = true);
+      if (!mounted) return;
+      setState(() => _carregou = true);
+      // Trabalho já a decorrer (a app foi atualizada a meio, por exemplo).
+      final e = s.trabalhoPorId(widget.pedidoId)?.estado;
+      if (e == CasaEstado.aCaminho ||
+          e == CasaEstado.chegou ||
+          e == CasaEstado.emCurso) {
+        await ServicoLocalizacao.instance.pedir(context);
+      }
     });
   }
 
@@ -89,6 +98,10 @@ class _HandymanTrabalhoScreenState extends State<HandymanTrabalhoScreen> {
     setState(() => _aAgir = false);
     if (!ok) {
       _snack(store.lastError ?? casaErroTexto(''));
+      return;
+    }
+    if (para == 'a_caminho') {
+      await ServicoLocalizacao.instance.pedir(context);
       return;
     }
     if (para == 'concluido') {

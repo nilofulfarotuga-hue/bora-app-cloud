@@ -344,6 +344,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Sending…',
   'A equipa Bora está a rever os teus dados e cada ofício. Avisamos-te assim que estiver aprovado.':
       'The Bora team is reviewing your details and each trade. We\'ll let you know as soon as you\'re approved.',
+  'A equipa Bora vê a tua posição até acabares o trabalho.':
+      'The Bora team can see your location until you finish the job.',
   'A equipa de {0}':
       '{0}\'s team',
   'A equipa está desligada de momento.':
@@ -688,6 +690,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Your pharmacy',
   'A tua hora mais forte é às {0}h. Garante a loja aberta e a equipa pronta a essa hora.':
       'Your busiest hour is {0}:00. Make sure the store is open and the team is ready at that time.',
+  'A tua localização durante o trabalho':
+      'Your location during the job',
   'A tua loja':
       'Your store',
   'A tua loja ainda não tem fotos. Junta uma foto da loja antes de pedir destaque.':
@@ -2914,6 +2918,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Description',
   'Descrição com IA':
       'AI description',
+  'Desde que carregas em "A caminho" até acabares o trabalho, a equipa Bora vê onde estás, mesmo com a app minimizada ou o ecrã desligado. Serve para te ajudar e para acompanhar o pedido. Quando acabas, para. Se recusares, podes trabalhar na mesma.':
+      'From when you tap "On my way" until you finish the job, the Bora team can see where you are, even with the app minimised or the screen off. It helps us support you and follow the order. It stops when you finish. You can still work if you decline.',
   'Desistir':
       'Give up',
   'Desistir da corrida?':
@@ -10858,6 +10864,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Work on something else',
   'Trabalho':
       'Work',
+  'Trabalho a decorrer':
+      'Job in progress',
   'Trabalho aceite — está nos teus trabalhos.':
       'Job accepted — it\'s in your jobs.',
   'Trabalho concluído':

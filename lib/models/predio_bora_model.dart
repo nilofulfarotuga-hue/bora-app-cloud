@@ -1,14 +1,16 @@
-// Missão predio-bora-2026-12-23 (bloco 3) — o prédio dos agentes no painel admin (/admin/predio).
+// Missão predio-bora-2026-12-23 (bloco 3; mudança do Danilo 23/12 16:13: prédio em 3D, robôs que andam, nomes de
+// 2 ou 3 palavras, 79 lugares) — o prédio dos agentes no painel admin (/admin/predio).
 //
-// A verdade vem da RPC `admin_predio_estado()` (migração b2): um lugar por agente com o estado em palavras.
-// Enquanto a RPC não existir no servidor, a store calcula o mesmo a partir de agentes_estado + agentes_corridas +
-// despacho + maquinas, com os andares desta tabela (espelho da página predio-bora-2026-12-23 do livro).
-// Regra do conselho de 23/12: nunca animar uma sala por o agente estar só ligado — "a trabalhar" é só com despacho em
-// `executando` ou corrida aberta (ok nulo) há menos de 30 minutos.
+// A verdade vem da RPC `admin_predio_estado()` (migração b2 v2). Enquanto a RPC não existir no servidor, a store calcula
+// o possível a partir de agentes_estado + agentes_corridas + despacho + maquinas, com os 79 lugares de
+// predio_lugares_const.dart (os robôs do relógio e das Edge ficam "sem sinal" nesse modo: só a função do servidor lê o
+// cron e o ia_gastos). Regras do Danilo: ninguém dorme; só trabalha à mesa com luz verde quem tem tarefa a correr ou
+// sinal há menos de 6 minutos; robô livre anda pela sala; desligado fica de pé, apagado.
 
 import '../utils/hora_lisboa.dart';
+import 'predio_lugares_const.dart';
 
-/// Andar de cada lugar (o primeiro de cada andar é o chefe do andar). Mudar aqui e na migração b1 ao mesmo tempo.
+/// Nome de cada andar (10 Direção … 0 Casa das máquinas). Mudar aqui e na migração b1 ao mesmo tempo.
 const Map<int, String> kAndaresNomes = {
   10: 'Direção',
   9: 'Auditoria e segurança',
@@ -23,22 +25,7 @@ const Map<int, String> kAndaresNomes = {
   0: 'Casa das máquinas',
 };
 
-/// agente → (andar, chefe). Só para o modo de reserva, quando as colunas ainda não existem no servidor.
-const Map<String, (int, String)> kAndarReserva = {
-  'claude-ai': (10, 'danilo'), 'emerson': (10, 'claude-ai'), 'dipsy': (10, 'claude-ai'),
-  'fiscal': (9, 'claude-ai'), 'seguranca': (9, 'fiscal'),
-  'financeiro': (8, 'claude-ai'), 'cobrador': (8, 'financeiro'), 'crescimento': (8, 'financeiro'), 'burocracia': (8, 'financeiro'),
-  'claude-code': (7, 'claude-ai'), 'engenheiro': (7, 'claude-code'), 'lancamentos': (7, 'claude-code'), 'zelador': (7, 'claude-code'),
-  'muse': (6, 'claude-ai'), 'redes': (6, 'muse'), 'designer': (6, 'muse'),
-  'gestor-parceiros': (5, 'emerson'), 'vendedor': (5, 'gestor-parceiros'), 'mercados': (5, 'gestor-parceiros'), 'loja-online': (5, 'gestor-parceiros'),
-  'torre': (4, 'emerson'), 'apoio-estafeta': (4, 'torre'), 'gestor-servicos': (4, 'torre'), 'recrutador': (4, 'torre'),
-  'atendimento': (3, 'emerson'),
-  'batedor': (2, 'claude-ai'), 'arquiteto-sites': (2, 'claude-ai'), 'vendedor-servicos': (2, 'claude-ai'), 'gestor-em-dia': (2, 'claude-ai'),
-  'estudio': (2, 'claude-ai'), 'trader': (2, 'claude-ai'),
-};
-
 /// Skills de cada agente do Hermes: os ficheiros da pasta `.claude/skills/agentes/<agente>/` (listados a 23/12/2026).
-/// O painel não lê o repositório; esta lista é o espelho. Quem acrescenta um ficheiro à pasta acrescenta aqui.
 const Map<String, List<String>> kSkillsAgente = {
   'emerson': ['repartir-por-tabela', 'cobrar-resultados', 'o-que-nao-faz'],
   'fiscal': ['prova-independente', 'responder-a-claude-ai', 'risco-e-fraude'],
@@ -46,16 +33,16 @@ const Map<String, List<String>> kSkillsAgente = {
   'contratador': ['vaga-com-motivo', 'entrevista-20-provas', 'estagio-e-saida'],
 };
 
-/// Estado de um lugar, em palavras simples (PT-BR no painel).
+/// Estado de um lugar, em palavras simples (PT-BR no painel). As chaves são as da RPC e da cena 3D.
 enum EstadoLugar {
-  aTrabalhar('a-trabalhar', 'Trabalhando agora'),
-  acabouHaPouco('acabou-ha-pouco', 'Acabou há pouco'),
-  aEspera('a-espera', 'À espera'),
+  aTrabalhar('a-trabalhar', 'À mesa, a trabalhar'),
+  livre('livre', 'Livre, a andar pela sala'),
   parado('parado', 'Parado (+24 h)'),
   semTrabalho('sem-trabalho', 'Sem trabalho (+7 dias)'),
-  desligado('desligado', 'Desligado'),
+  desligado('desligado', 'Desligado, de pé'),
   semSinal('sem-sinal', 'Sem sinal'),
-  vaga('vaga', 'Vaga');
+  vaga('vaga', 'Vaga'),
+  candidato('candidato', 'Candidato');
 
   const EstadoLugar(this.chave, this.rotulo);
   final String chave;
@@ -64,43 +51,33 @@ enum EstadoLugar {
   static EstadoLugar daChave(Object? v) =>
       EstadoLugar.values.firstWhere((e) => e.chave == '$v', orElse: () => EstadoLugar.semSinal);
 
-  /// Calcula o estado com as mesmas regras da função do servidor (admin_predio_estado).
+  /// As mesmas regras da função do servidor (admin_predio_estado, v2).
   static EstadoLugar calcular({
     required String fase,
     required bool ligado,
     required bool arquivado,
     required String fonteSinal,
-    required bool aTrabalharAgora,
+    required bool tarefaACorrer,
     required DateTime? ultimoSinal,
     required DateTime agora,
+    String? horario,
   }) {
     if (fase == 'saiu' || fase == 'suspenso') return EstadoLugar.desligado;
     if (fase == 'vaga') return EstadoLugar.vaga;
-    if (aTrabalharAgora) return EstadoLugar.aTrabalhar;
+    if (fase == 'entrevista' || fase == 'estagio') return EstadoLugar.candidato;
+    final idade = ultimoSinal == null ? null : agora.difference(ultimoSinal);
+    if (tarefaACorrer || (idade != null && idade < const Duration(minutes: 6))) return EstadoLugar.aTrabalhar;
     if (fonteSinal == 'corridas' && (arquivado || !ligado)) return EstadoLugar.desligado;
-    if (ultimoSinal == null) return EstadoLugar.semSinal;
-    final idade = agora.difference(ultimoSinal);
-    if (idade < const Duration(minutes: 15)) return EstadoLugar.acabouHaPouco;
-    if (idade < const Duration(hours: 24)) return EstadoLugar.aEspera;
+    if (idade == null) return horario != null ? EstadoLugar.livre : EstadoLugar.semSinal;
+    if (idade < const Duration(hours: 24)) return EstadoLugar.livre;
     if (idade < const Duration(days: 7)) return EstadoLugar.parado;
-    return EstadoLugar.semTrabalho;
+    return horario != null ? EstadoLugar.livre : EstadoLugar.semTrabalho;
   }
 }
 
 /// A última (ou atual) tarefa de um lugar, vinda do despacho.
 class TarefaLugar {
-  const TarefaLugar({
-    required this.id,
-    this.titulo,
-    this.estado,
-    this.resultado,
-    this.prova,
-    this.origem,
-    this.inicio,
-    this.fim,
-    this.auditada,
-    this.auditoriaNota,
-  });
+  const TarefaLugar({required this.id, this.titulo, this.estado, this.resultado, this.prova, this.origem, this.inicio, this.fim, this.auditada, this.auditoriaNota});
 
   final int id;
   final String? titulo, estado, resultado, prova, origem, auditoriaNota;
@@ -124,9 +101,14 @@ class TarefaLugar {
       auditoriaNota: j['auditoria_nota']?.toString(),
     );
   }
+
+  Map<String, Object?> paraJson() => {
+        'id': id, 'titulo': titulo, 'estado': estado, 'resultado': resultado, 'prova': prova, 'origem': origem,
+        'inicio': inicio?.toIso8601String(), 'fim': fim?.toIso8601String(), 'auditada': auditada, 'auditoria_nota': auditoriaNota,
+      };
 }
 
-/// Um lugar do prédio (uma sala): quem é, onde está, o que está a fazer.
+/// Um lugar do prédio: quem é, onde está, o que está a fazer.
 class LugarPredio {
   const LugarPredio({
     required this.agente,
@@ -139,6 +121,8 @@ class LugarPredio {
     this.salaAcesa = false,
     this.ultimoSinal,
     this.fonteSinal = 'corridas',
+    this.horario,
+    this.notaSinal,
     this.ligado = true,
     this.computador,
     this.substituto,
@@ -156,7 +140,7 @@ class LugarPredio {
   final String agente, nome;
   final int andar;
   final EstadoLugar estado;
-  final String? chefe, papel, computador, substituto, fonteSinal;
+  final String? chefe, papel, computador, substituto, fonteSinal, horario, notaSinal;
   final String fase;
   final bool salaAcesa, ligado;
   final DateTime? ultimoSinal;
@@ -166,8 +150,8 @@ class LugarPredio {
   final TarefaLugar? tarefa;
 
   List<String> get skills => kSkillsAgente[agente] ?? const [];
-
   String get ultimoSinalTexto => ultimoSinal == null ? 'nunca' : dataHoraLisboa(ultimoSinal!.toIso8601String());
+  bool get ePessoaDoHermes => fonteSinal == 'corridas';
 
   factory LugarPredio.deJson(Map j, int andar) {
     double d(Object? v) => num.tryParse('${v ?? 0}')?.toDouble() ?? 0;
@@ -183,6 +167,8 @@ class LugarPredio {
       salaAcesa: j['sala_acesa'] == true,
       ultimoSinal: DateTime.tryParse('${j['ultimo_sinal'] ?? ''}'),
       fonteSinal: j['fonte_sinal']?.toString(),
+      horario: j['horario']?.toString(),
+      notaSinal: j['nota_sinal']?.toString(),
       ligado: j['ligado'] != false,
       computador: j['computador']?.toString(),
       substituto: j['substituto']?.toString(),
@@ -197,9 +183,18 @@ class LugarPredio {
       tarefa: TarefaLugar.deJson(j['tarefa']),
     );
   }
+
+  /// O mesmo formato que a RPC devolve (é o que vai à cena 3D por postMessage).
+  Map<String, Object?> paraJson() => {
+        'agente': agente, 'nome': nome, 'chefe': chefe, 'papel': papel, 'fase': fase, 'estado': estado.chave,
+        'sala_acesa': salaAcesa, 'ultimo_sinal': ultimoSinal?.toIso8601String(), 'fonte_sinal': fonteSinal, 'horario': horario,
+        'nota_sinal': notaSinal, 'ligado': ligado, 'computador': computador, 'substituto': substituto, 'teto_dia_eur': tetoDiaEur,
+        'corridas_7d': corridas7d, 'falhas_7d': falhas7d, 'chumbos_fiscal_7d': chumbosFiscal7d, 'na_fila': naFila,
+        'custo_7d_eur': custo7dEur, 'custo_7d_usd': custo7dUsd, 'sinais_24h': sinais24h, 'tarefa': tarefa?.paraJson(),
+      };
 }
 
-/// Um andar: nome, se está aceso (trabalho nas últimas 24 h) e as salas.
+/// Um andar: nome, se está aceso (trabalho nas últimas 24 h) e os lugares.
 class AndarPredio {
   const AndarPredio({required this.andar, required this.nome, required this.lugares, this.acesa = false, this.aTrabalhar = false});
 
@@ -211,12 +206,44 @@ class AndarPredio {
   LugarPredio? get chefe => lugares.isEmpty ? null : lugares.first;
 }
 
+/// Um trabalho recente do despacho (separador "Trabalhos" e vista "Segue um trabalho").
+class TrabalhoRecente {
+  const TrabalhoRecente({required this.id, this.titulo, this.origem, this.para, this.estado, this.criada, this.fim, this.passos = const [], this.fiscal});
+  final int id;
+  final String? titulo, origem, para, estado, fiscal;
+  final DateTime? criada, fim;
+  final List<String> passos;
+
+  static TrabalhoRecente? deJson(Object? j) {
+    if (j is! Map) return null;
+    final id = int.tryParse('${j['id']}');
+    if (id == null) return null;
+    return TrabalhoRecente(
+      id: id,
+      titulo: j['titulo']?.toString(),
+      origem: j['origem']?.toString(),
+      para: j['para']?.toString(),
+      estado: j['estado']?.toString(),
+      criada: DateTime.tryParse('${j['criada'] ?? ''}'),
+      fim: DateTime.tryParse('${j['fim'] ?? ''}'),
+      passos: [for (final p in (j['passos'] as List? ?? const [])) '$p'],
+      fiscal: j['fiscal']?.toString(),
+    );
+  }
+
+  Map<String, Object?> paraJson() => {
+        'id': id, 'titulo': titulo, 'origem': origem, 'para': para, 'estado': estado, 'criada': criada?.toIso8601String(),
+        'fim': fim?.toIso8601String(), 'passos': passos, 'fiscal': fiscal,
+      };
+}
+
 /// O prédio inteiro, como vem da RPC (ou do cálculo de reserva).
 class PredioBora {
-  const PredioBora({required this.andares, required this.totais, this.lidoEm, this.modoReserva = false});
+  const PredioBora({required this.andares, required this.totais, this.trabalhos = const [], this.lidoEm, this.modoReserva = false});
 
   final List<AndarPredio> andares;
   final Map<String, int> totais;
+  final List<TrabalhoRecente> trabalhos;
   final DateTime? lidoEm;
 
   /// true quando foi calculado no painel por a RPC ainda não existir no servidor.
@@ -230,6 +257,18 @@ class PredioBora {
     }
     return null;
   }
+
+  /// O que vai à cena 3D por postMessage (o mesmo formato da RPC).
+  Map<String, Object?> paraCena() => {
+        'lido_em': lidoEm?.toIso8601String(),
+        'modo_reserva': modoReserva,
+        'andares': [
+          for (final a in andares)
+            {'andar': a.andar, 'nome': a.nome, 'acesa': a.acesa, 'a_trabalhar': a.aTrabalhar, 'lugares': [for (final l in a.lugares) l.paraJson()]},
+        ],
+        'totais': totais,
+        'trabalhos': [for (final t in trabalhos) t.paraJson()],
+      };
 
   factory PredioBora.deJson(Object? raw) {
     final j = raw is Map ? raw : const {};
@@ -248,11 +287,17 @@ class PredioBora {
     andares.sort((a, b) => b.andar.compareTo(a.andar));
     final t = <String, int>{};
     (j['totais'] as Map? ?? const {}).forEach((k, v) => t['$k'] = int.tryParse('$v') ?? 0);
-    return PredioBora(andares: andares, totais: t, lidoEm: DateTime.tryParse('${j['lido_em'] ?? ''}'));
+    return PredioBora(
+      andares: andares,
+      totais: t,
+      trabalhos: [for (final x in (j['trabalhos'] as List? ?? const [])) if (TrabalhoRecente.deJson(x) != null) TrabalhoRecente.deJson(x)!],
+      lidoEm: DateTime.tryParse('${j['lido_em'] ?? ''}'),
+      modoReserva: j['modo_reserva'] == true,
+    );
   }
 
-  /// Modo de reserva: monta o prédio a partir das tabelas que já existem (agentes_estado, agentes_corridas, despacho,
-  /// maquinas) com as mesmas regras da função do servidor. Só para quando a RPC ainda não foi aplicada.
+  /// Modo de reserva: os 79 lugares de kLugares79, com o sinal que as tabelas já existentes dão (agentes_estado,
+  /// agentes_corridas, despacho, maquinas). Robôs do relógio/Edge/e2e_log ficam sem sinal até a RPC existir.
   factory PredioBora.deReserva({
     required List<Map<String, dynamic>> agentes,
     required List<Map<String, dynamic>> corridas,
@@ -260,7 +305,6 @@ class PredioBora {
     required List<Map<String, dynamic>> maquinas,
     required DateTime agora,
   }) {
-    // sinais por agente
     final ultimaCorrida = <String, DateTime>{};
     final corridaAberta = <String, bool>{};
     final corridas7d = <String, int>{};
@@ -282,95 +326,104 @@ class PredioBora {
     final ultimaTarefa = <String, Map<String, dynamic>>{};
     final chumbos = <String, int>{};
     final naFila = <String, int>{};
+    final recentes = <TrabalhoRecente>[];
     for (final d in despachos) {
       final a = '${d['para'] ?? ''}';
       if (a.isEmpty) continue;
-      if (d['estado'] == 'executando') executando[a] = true;
+      final ini = DateTime.tryParse('${d['iniciada_em'] ?? ''}');
+      if (d['estado'] == 'executando' && ini != null && agora.difference(ini) < const Duration(minutes: 30)) executando[a] = true;
       if (const ['aberta', 'a-espera-do-danilo', 'a-espera-do-pc'].contains(d['estado'])) naFila[a] = (naFila[a] ?? 0) + 1;
       final auditadaEm = DateTime.tryParse('${d['auditada_em'] ?? ''}');
-      if (d['auditada'] == false && auditadaEm != null && agora.difference(auditadaEm) < const Duration(days: 7)) {
-        chumbos[a] = (chumbos[a] ?? 0) + 1;
-      }
+      if (d['auditada'] == false && auditadaEm != null && agora.difference(auditadaEm) < const Duration(days: 7)) chumbos[a] = (chumbos[a] ?? 0) + 1;
       final quando = DateTime.tryParse('${d['terminada_em'] ?? d['iniciada_em'] ?? d['created_at'] ?? ''}');
       final atual = ultimaTarefa[a];
       final atualQuando = atual == null ? null : DateTime.tryParse('${atual['terminada_em'] ?? atual['iniciada_em'] ?? atual['created_at'] ?? ''}');
       if (atual == null || (quando != null && (atualQuando == null || quando.isAfter(atualQuando)))) ultimaTarefa[a] = d;
+      if (recentes.length < 14) {
+        recentes.add(TrabalhoRecente(
+          id: int.tryParse('${d['id']}') ?? 0, titulo: d['titulo']?.toString(), origem: d['origem']?.toString(), para: a,
+          estado: d['estado']?.toString(), criada: DateTime.tryParse('${d['created_at'] ?? ''}'), fim: DateTime.tryParse('${d['terminada_em'] ?? ''}'),
+          fiscal: d['auditoria_nota'] == null ? null : '${d['auditoria_nota']}'.substring(0, '${d['auditoria_nota']}'.length.clamp(0, 17)),
+        ));
+      }
     }
     final maq = <String, DateTime?>{for (final m in maquinas) '${m['nome']}': DateTime.tryParse('${m['ultima_vez'] ?? ''}')};
+    final porAgente = <String, Map<String, dynamic>>{for (final a in agentes) '${a['agente']}': a};
 
     final porAndar = <int, List<LugarPredio>>{};
-    for (final a in agentes) {
-      final nome = '${a['agente']}';
-      final reserva = kAndarReserva[nome];
-      final andar = int.tryParse('${a['andar'] ?? ''}') ?? reserva?.$1 ?? _andarDoDepartamento('${a['departamento'] ?? ''}');
-      final arquivado = a['arquivado'] == true;
-      final fase = '${a['fase'] ?? (arquivado ? 'saiu' : 'contratado')}';
-      final fonte = '${a['fonte_sinal'] ?? 'corridas'}';
-      final chave = '${a['sinal_chave'] ?? nome}';
-      final ultimoSinal = switch (fonte) {
-        'maquina' => maq[chave],
-        _ => _maisRecente([ultimaCorrida[nome], DateTime.tryParse('${a['ultima_corrida'] ?? ''}')]),
+    final vistos = <String>{};
+    void poe(LugarConst k, Map<String, dynamic>? a) {
+      vistos.add(k.agente);
+      final arquivado = a?['arquivado'] == true;
+      final fase = '${a?['fase'] ?? (arquivado ? 'saiu' : k.fase)}';
+      final ultimo = switch (k.fonte) {
+        'maquina' => maq[k.chave ?? k.agente],
+        'corridas' => _maisRecente([ultimaCorrida[k.agente], DateTime.tryParse('${a?['ultima_corrida'] ?? ''}')]),
+        _ => null, // e2e_log, cron, ia_gastos, radar: só a função do servidor os lê
       };
-      final aTrabalhar = (executando[nome] ?? false) || (corridaAberta[nome] ?? false);
+      final aCorrer = (executando[k.agente] ?? false) || (corridaAberta[k.agente] ?? false);
       final estado = EstadoLugar.calcular(
-        fase: fase, ligado: a['ligado'] != false, arquivado: arquivado, fonteSinal: fonte,
-        aTrabalharAgora: aTrabalhar, ultimoSinal: ultimoSinal, agora: agora,
+        fase: fase, ligado: a?['ligado'] != false, arquivado: arquivado, fonteSinal: k.fonte,
+        tarefaACorrer: aCorrer, ultimoSinal: ultimo, agora: agora, horario: k.horario,
       );
-      final t = ultimaTarefa[nome];
-      porAndar.putIfAbsent(andar, () => []).add(LugarPredio(
-        agente: nome,
-        nome: '${a['nome_visivel'] ?? nome}',
-        andar: andar,
+      final t = ultimaTarefa[k.agente];
+      porAndar.putIfAbsent(k.andar, () => []).add(LugarPredio(
+        agente: k.agente,
+        nome: '${a?['nome_visivel'] ?? k.nome}',
+        andar: k.andar,
         estado: estado,
-        chefe: a['chefe']?.toString() ?? reserva?.$2,
-        papel: a['papel']?.toString(),
+        chefe: a?['chefe']?.toString() ?? k.chefe,
+        papel: '${a?['papel'] ?? k.papel}',
         fase: fase,
-        salaAcesa: aTrabalhar || (ultimoSinal != null && agora.difference(ultimoSinal) < const Duration(hours: 24)),
-        ultimoSinal: ultimoSinal,
-        fonteSinal: fonte,
-        ligado: a['ligado'] != false,
-        computador: a['computador']?.toString(),
-        substituto: a['substituto']?.toString(),
-        tetoDiaEur: num.tryParse('${a['teto_dia_eur'] ?? ''}')?.toDouble(),
-        corridas7d: corridas7d[nome] ?? 0,
-        falhas7d: falhas7d[nome] ?? 0,
-        chumbosFiscal7d: chumbos[nome] ?? 0,
-        naFila: naFila[nome] ?? 0,
-        custo7dEur: custo7d[nome] ?? 0,
+        salaAcesa: aCorrer || (ultimo != null && agora.difference(ultimo) < const Duration(hours: 24)),
+        ultimoSinal: ultimo,
+        fonteSinal: k.fonte,
+        horario: k.horario,
+        notaSinal: k.nota ?? (k.fonte == 'corridas' || k.fonte == 'maquina' ? null : 'Sinal só com a função do servidor (admin_predio_estado)'),
+        ligado: a?['ligado'] != false,
+        computador: a?['computador']?.toString() ?? k.computador,
+        substituto: a?['substituto']?.toString(),
+        tetoDiaEur: num.tryParse('${a?['teto_dia_eur'] ?? ''}')?.toDouble(),
+        corridas7d: corridas7d[k.agente] ?? 0,
+        falhas7d: falhas7d[k.agente] ?? 0,
+        chumbosFiscal7d: chumbos[k.agente] ?? 0,
+        naFila: naFila[k.agente] ?? 0,
+        custo7dEur: custo7d[k.agente] ?? 0,
         tarefa: t == null
             ? null
             : TarefaLugar.deJson({
                 'id': t['id'], 'titulo': t['titulo'], 'estado': t['estado'], 'resultado': t['resultado'], 'prova': t['prova'],
-                'origem': t['origem'], 'inicio': t['iniciada_em'], 'fim': t['terminada_em'], 'auditada': t['auditada'],
-                'auditoria_nota': t['auditoria_nota'],
+                'origem': t['origem'], 'inicio': t['iniciada_em'], 'fim': t['terminada_em'], 'auditada': t['auditada'], 'auditoria_nota': t['auditoria_nota'],
               }),
       ));
+    }
+    for (final k in kLugares79) {
+      poe(k, porAgente[k.agente]);
+    }
+    // agentes que existem na tabela mas não estão na lista dos 79 (arquivados, antigos): ficam no andar do departamento
+    for (final a in agentes) {
+      final nome = '${a['agente']}';
+      if (vistos.contains(nome)) continue;
+      final andar = int.tryParse('${a['andar'] ?? ''}') ?? _andarDoDepartamento('${a['departamento'] ?? ''}');
+      poe(LugarConst(nome, nome, '${a['nome_visivel'] ?? nome}', '${a['papel'] ?? ''}', andar, '${a['chefe'] ?? 'claude-ai'}', 'corridas', null, null, null,
+          a['arquivado'] == true ? 'saiu' : 'contratado', a['computador']?.toString()), a);
     }
     final andares = <AndarPredio>[];
     for (final n in kAndaresNomes.keys) {
       final ls = List<LugarPredio>.from(porAndar[n] ?? const <LugarPredio>[]);
-      ls.sort((x, y) {
-        final xChefe = ls.any((o) => o.agente == x.chefe) ? 1 : 0;
-        final yChefe = ls.any((o) => o.agente == y.chefe) ? 1 : 0;
-        return xChefe != yChefe ? xChefe.compareTo(yChefe) : x.agente.compareTo(y.agente);
-      });
-      andares.add(AndarPredio(
-        andar: n,
-        nome: kAndaresNomes[n]!,
-        lugares: ls,
-        acesa: ls.any((l) => l.salaAcesa),
-        aTrabalhar: ls.any((l) => l.estado == EstadoLugar.aTrabalhar),
-      ));
+      andares.add(AndarPredio(andar: n, nome: kAndaresNomes[n]!, lugares: ls, acesa: ls.any((l) => l.salaAcesa), aTrabalhar: ls.any((l) => l.estado == EstadoLugar.aTrabalhar)));
     }
     final todos = andares.expand((a) => a.lugares).toList();
     return PredioBora(
       andares: andares,
+      trabalhos: recentes,
       totais: {
         'lugares': todos.where((l) => l.fase != 'saiu').length,
         'a_trabalhar': todos.where((l) => l.estado == EstadoLugar.aTrabalhar).length,
-        'acesas_24h': todos.where((l) => l.salaAcesa).length,
+        'livres': todos.where((l) => l.estado == EstadoLugar.livre).length,
+        'parados': todos.where((l) => l.estado == EstadoLugar.parado || l.estado == EstadoLugar.semTrabalho).length,
         'sem_sinal': todos.where((l) => l.estado == EstadoLugar.semSinal).length,
-        'desligados': todos.where((l) => l.estado == EstadoLugar.desligado).length,
+        'desligados': todos.where((l) => l.estado == EstadoLugar.desligado && l.fase != 'saiu').length,
         'vagas': todos.where((l) => l.fase == 'vaga').length,
         'em_entrevista': todos.where((l) => l.fase == 'entrevista').length,
         'em_estagio': todos.where((l) => l.fase == 'estagio').length,

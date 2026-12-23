@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Prédio da Bora — cena 3D</title>
+<!--
+  Prédio da Bora em 3D dentro do painel admin (missão predio-bora-2026-12-23, mudança do Danilo 23/12 16:13).
+  ESTE FICHEIRO É O LUGAR DA CENA: a Claude.ai substitui-o pela cena three.js 0.149 que já tem pronta
+  (https://claude.ai/artifact/3rA9yW9jCL9WvhVZLmhwm2), com three.min.js ao lado nesta pasta.
+  Contrato com o painel (lib/widgets/predio3d/predio3d_vista_web.dart):
+    1. A cena, quando montada, faz  parent.postMessage({tipo:'predio_pronta'}, '*').
+    2. O painel responde com      {tipo:'predio_dados', dados: <jsonb de admin_predio_estado()>}  e volta a mandar
+       sempre que recarrega (botão Atualizar / de 60 em 60 s). A cena NÃO consulta o Supabase: só lê 'dados'.
+    3. Quando o Danilo toca num robô, a cena faz parent.postMessage({tipo:'predio_toque', agente:'<agente>'}, '*')
+       e o painel abre a ficha com os botões (ligar, desligar, dar tarefa, trocar substituto, estágio, seguir trabalho).
+  Formato de 'dados' (o mesmo que a RPC devolve; ver PROPOSTA_20261223_predio_bora_b2_estado.sql):
+    { lido_em, modo_reserva,
+      andares: [ { andar, nome, acesa, a_trabalhar,
+                   lugares: [ { agente, id_cena, nome, papel, chefe, fase, estado, sala_acesa, ultimo_sinal, fonte_sinal,
+                                horario, nota_sinal, ligado, computador, substituto, teto_dia_eur,
+                                corridas_7d, falhas_7d, chumbos_fiscal_7d, na_fila, custo_7d_eur, custo_7d_usd, sinais_24h,
+                                tarefa: { id, titulo, estado, resultado, prova, origem, inicio, fim, auditada, auditoria_nota } | null } ] } ],
+      totais: { lugares, a_trabalhar, livres, parados, sem_sinal, desligados, vagas, em_entrevista, em_estagio },
+      trabalhos: [ { id, titulo, origem, para, estado, criada, fim, passos: [agente, ...], fiscal } ] }
+    estado ∈ a-trabalhar (à mesa, luz verde: tarefa a correr ou sinal há < 6 min) · livre (anda pela sala: sinal < 24 h)
+           · parado (+24 h) · sem-trabalho (+7 dias) · desligado (de pé, apagado) · sem-sinal · vaga · candidato
+-->
+<style>
+  html, body { height: 100%; margin: 0; background: linear-gradient(#0a2620, #16483c 50%, #d9875a 96%); color: #f7f3e8; font: 15px/1.45 Inter, system-ui, sans-serif; }
+  main { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 24px; }
+  h1 { font-size: 22px; margin: 0 0 6px; } p { margin: 4px 0; color: #b9cdc2; } b { color: #35e07a; }
+  ul { list-style: none; padding: 0; margin: 10px 0 0; max-height: 50vh; overflow: auto; font-size: 13px; }
+  li { padding: 2px 0; }
+</style>
+</head>
+<body>
+<main>
+  <div>
+    <h1>Prédio da Bora</h1>
+    <p id="estado">À espera dos dados do painel…</p>
+    <p>A cena 3D (robôs que andam e trabalham à mesa) é posta aqui pela Claude.ai. A lista e os botões estão ao lado, no painel.</p>
+    <ul id="lista"></ul>
+  </div>
+</main>
+<script>
+(function () {
+  var estado = document.getElementById('estado'), lista = document.getElementById('lista');
+  window.addEventListener('message', function (ev) {
+    var d = ev.data;
+    if (!d || d.tipo !== 'predio_dados' || !d.dados) return;
+    var dados = d.dados, n = 0, verdes = 0, html = '';
+    (dados.andares || []).forEach(function (a) {
+      (a.lugares || []).forEach(function (l) {
+        n++; if (l.estado === 'a-trabalhar') verdes++;
+        html += '<li data-agente="' + l.agente + '"><b>' + (l.estado === 'a-trabalhar' ? '●' : '○') + '</b> ' + a.andar + ' · ' + l.nome + ' — ' + l.estado + '</li>';
+      });
+    });
+    estado.textContent = n + ' lugares recebidos, ' + verdes + ' a trabalhar (lido às ' + (dados.lido_em || '?') + ').';
+    lista.innerHTML = html;
+  });
+  lista.addEventListener('click', function (ev) {
+    var li = ev.target.closest('li'); if (!li) return;
+    parent.postMessage({ tipo: 'predio_toque', agente: li.getAttribute('data-agente') }, '*');
+  });
+  parent.postMessage({ tipo: 'predio_pronta' }, '*');
+})();
+</script>
+</body>
+</html>

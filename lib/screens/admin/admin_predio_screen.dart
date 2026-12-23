@@ -1,10 +1,10 @@
-// Missão predio-bora-2026-12-23 (bloco 3) — /admin/predio: a empresa vista como um prédio de lado (PT-BR).
+// Missão predio-bora-2026-12-23 (bloco 3; mudança do Danilo 23/12 16:13) — /admin/predio (PT-BR).
 //
-// Um andar por departamento (10 Direção … 0 Casa das máquinas), salas acesas só com trabalho nas últimas 24 h,
-// elevador à esquerda que leva ao andar tocado. Ao tocar numa sala: cargo, chefe, tarefa atual ou última, resultado,
-// prova, chumbos do fiscal, custo, substituto e skills, com os botões ligar/desligar, dar tarefa, trocar substituto,
-// mandar para estágio e exportar. Vista "Segue um trabalho": o caminho real de uma tarefa pelos andares.
-// Cabe em 360 px sem andar para o lado (o elevador tem 44 px; as salas quebram linha).
+// A cena 3D (robôs que andam, conversam e trabalham à mesa) é a página web/predio/index.html que a Claude.ai entrega
+// (three.js), mostrada aqui dentro num iframe e alimentada por postMessage com o jsonb de admin_predio_estado().
+// Ao lado (ou por baixo, a 360 px) fica o que é do painel: os totais, a lista da equipa por andar, os trabalhos recentes,
+// o separador de contratação, e a ficha de cada lugar com os botões do Danilo: ligar, desligar, dar tarefa,
+// trocar substituto, mandar para estágio, contratar, seguir este trabalho. Exportar em CSV. Cabe em 360 px.
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
@@ -14,6 +14,7 @@ import '../../models/predio_bora_model.dart';
 import '../../stores/predio_store.dart';
 import '../../utils/hora_lisboa.dart';
 import '../../widgets/bora/bora_screen_app_bar.dart';
+import '../../widgets/predio3d/predio3d.dart';
 import '_admin_rpc_errors.dart';
 import '_hermes_widgets.dart';
 
@@ -29,9 +30,8 @@ class AdminPredioScreen extends StatefulWidget {
 
 class _AdminPredioScreenState extends State<AdminPredioScreen> {
   late final PredioStore _store = widget.store ?? PredioStore();
-  final _scroll = ScrollController();
-  final Map<int, GlobalKey> _chaves = {for (final n in kAndaresNomes.keys) n: GlobalKey()};
-  int? _andarNoElevador;
+  Map<String, Object?>? _dadosCena;
+  PredioBora? _ultimoPredio;
 
   @override
   void initState() {
@@ -41,16 +41,16 @@ class _AdminPredioScreenState extends State<AdminPredioScreen> {
 
   @override
   void dispose() {
-    _scroll.dispose();
     if (widget.store == null) _store.dispose();
     super.dispose();
   }
 
-  Future<void> _elevador(int andar) async {
-    setState(() => _andarNoElevador = andar);
-    final ctx = _chaves[andar]?.currentContext;
-    if (ctx == null) return;
-    await Scrollable.ensureVisible(ctx, duration: const Duration(milliseconds: 450), curve: Curves.easeInOut, alignment: 0.05);
+  Map<String, Object?>? _dados(PredioBora p) {
+    if (!identical(p, _ultimoPredio)) {
+      _ultimoPredio = p;
+      _dadosCena = p.paraCena();
+    }
+    return _dadosCena;
   }
 
   @override
@@ -74,37 +74,26 @@ class _AdminPredioScreenState extends State<AdminPredioScreen> {
             return ListView(padding: const EdgeInsets.all(12), children: [ErroLeitura(humanizeAdminRpcError(_store.erro!))]);
           }
           if (p == null) return const SizedBox.shrink();
-          return Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            _Elevador(andares: p.andares, atual: _andarNoElevador, aoTocar: _elevador),
-            Expanded(
-              child: RefreshIndicator(
-                onRefresh: _store.carregar,
-                child: ListView(
-                  controller: _scroll,
-                  padding: const EdgeInsets.fromLTRB(8, 10, 10, 24),
-                  children: [
-                    _Totais(p),
-                    if (p.modoReserva)
-                      const Padding(
-                        padding: EdgeInsets.only(top: 8),
-                        child: FaixaNaoLigado(
-                            detalhe: 'A função admin_predio_estado ainda não está no servidor. O prédio está a ser calculado aqui, '
-                                'com as mesmas regras; andares e chefes vêm da tabela do painel.'),
-                      ),
-                    if (_store.erro != null) ErroLeitura(humanizeAdminRpcError(_store.erro!)),
-                    const SizedBox(height: 8),
-                    for (final a in p.andares) _Andar(key: _chaves[a.andar], andar: a, aoTocarSala: (l) => _abrirSala(l, p)),
-                    const SizedBox(height: 6),
-                    Text(
-                      'Lido às ${dataHoraLisboa(p.lidoEm?.toIso8601String())} (Lisboa). Sala acesa = trabalho nas últimas 24 h; '
-                      'verde a piscar = a trabalhar agora (despacho em execução ou corrida aberta). Estar só ligado não acende nada.',
-                      style: const TextStyle(fontSize: 12, color: AppColors.textSubtle),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ]);
+          final cena = Predio3dVista(
+            dados: _dados(p),
+            aoTocarAgente: (a) {
+              final l = p.lugar(a);
+              if (l != null) _abrirSala(l, p);
+            },
+          );
+          final painel = _Painel(store: _store, predio: p, aoTocarLugar: (l) => _abrirSala(l, p), aoSeguir: (id) => _seguirTrabalho(id));
+          return LayoutBuilder(builder: (context, c) {
+            if (c.maxWidth >= 900) {
+              return Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Expanded(child: cena),
+                SizedBox(width: 390, child: painel),
+              ]);
+            }
+            return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              SizedBox(height: (c.maxHeight * 0.34).clamp(140.0, 420.0), child: cena),
+              Expanded(child: painel),
+            ]);
+          });
         },
       ),
     );
@@ -138,12 +127,7 @@ class _AdminPredioScreenState extends State<AdminPredioScreen> {
     try {
       final c = await _store.caminho(escolhido);
       if (!mounted) return;
-      await showModalBottomSheet<void>(
-        context: context,
-        isScrollControlled: true,
-        showDragHandle: true,
-        builder: (_) => _CaminhoSheet(c),
-      );
+      await showModalBottomSheet<void>(context: context, isScrollControlled: true, showDragHandle: true, builder: (_) => _CaminhoSheet(c));
     } catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(humanizeAdminRpcError(e))));
     }
@@ -193,14 +177,7 @@ class _AdminPredioScreenState extends State<AdminPredioScreen> {
   Future<String?> _perguntarTexto(String titulo, String rotulo, {String inicial = '', int linhas = 1}) {
     return showDialog<String>(
       context: context,
-      builder: (ctx) => _DialogoTexto(
-        titulo: titulo,
-        rotulo: rotulo,
-        inicial: inicial,
-        linhas: linhas,
-        botao: 'Guardar',
-        aoGuardar: (t) => Navigator.pop(ctx, t),
-      ),
+      builder: (ctx) => _DialogoTexto(titulo: titulo, rotulo: rotulo, inicial: inicial, linhas: linhas, botao: 'Guardar', aoGuardar: (t) => Navigator.pop(ctx, t)),
     );
   }
 
@@ -250,52 +227,51 @@ class _AdminPredioScreenState extends State<AdminPredioScreen> {
 
 Color corDoEstado(EstadoLugar e) => switch (e) {
       EstadoLugar.aTrabalhar => AppColors.primary,
-      EstadoLugar.acabouHaPouco => AppColors.success,
-      EstadoLugar.aEspera => AppColors.warning,
-      EstadoLugar.parado => AppColors.accent,
+      EstadoLugar.livre => AppColors.info,
+      EstadoLugar.parado => AppColors.warning,
       EstadoLugar.semTrabalho => AppColors.textSubtle,
       EstadoLugar.desligado => AppColors.textSubtle,
       EstadoLugar.semSinal => AppColors.error,
-      EstadoLugar.vaga => AppColors.info,
+      EstadoLugar.vaga => AppColors.accent,
+      EstadoLugar.candidato => const Color(0xFFCA8A04),
     };
 
-class _Elevador extends StatelessWidget {
-  const _Elevador({required this.andares, required this.atual, required this.aoTocar});
-  final List<AndarPredio> andares;
-  final int? atual;
-  final void Function(int) aoTocar;
+/// O lado do painel: totais, separadores Equipa / Trabalhos / Contratar.
+class _Painel extends StatelessWidget {
+  const _Painel({required this.store, required this.predio, required this.aoTocarLugar, required this.aoSeguir});
+  final PredioStore store;
+  final PredioBora predio;
+  final void Function(LugarPredio) aoTocarLugar;
+  final void Function(int) aoSeguir;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: 44,
-      color: AppColors.surface2,
-      child: Column(children: [
-        const Padding(padding: EdgeInsets.only(top: 10, bottom: 4), child: Icon(Icons.elevator_outlined, size: 18, color: AppColors.textSubtle)),
+    final p = predio;
+    return DefaultTabController(
+      length: 3,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Padding(padding: const EdgeInsets.fromLTRB(12, 10, 12, 4), child: _Totais(p)),
+        if (p.modoReserva)
+          const Padding(
+            padding: EdgeInsets.fromLTRB(12, 4, 12, 0),
+            child: FaixaNaoLigado(
+                detalhe: 'A função admin_predio_estado ainda não está no servidor: a lista está a ser calculada aqui, com as mesmas regras; os robôs do relógio e das Edge ficam sem sinal até ela existir.'),
+          ),
+        if (store.erro != null) Padding(padding: const EdgeInsets.symmetric(horizontal: 12), child: ErroLeitura(humanizeAdminRpcError(store.erro!))),
+        const TabBar(labelColor: AppColors.textPrimary, tabs: [Tab(text: 'Equipa'), Tab(text: 'Trabalhos'), Tab(text: 'Contratar')]),
         Expanded(
-          child: ListView(
-            padding: EdgeInsets.zero,
-            children: [
-              for (final a in andares)
-                InkWell(
-                  key: Key('elevador-${a.andar}'),
-                  onTap: () => aoTocar(a.andar),
-                  child: Container(
-                    height: 34,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: atual == a.andar ? AppColors.primary : Colors.transparent,
-                      border: Border(bottom: BorderSide(color: AppColors.divider.withValues(alpha: 0.6))),
-                    ),
-                    child: Text('${a.andar}',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w800,
-                          fontSize: 13,
-                          color: atual == a.andar ? Colors.white : (a.acesa ? AppColors.textPrimary : AppColors.textSubtle),
-                        )),
-                  ),
-                ),
-            ],
+          child: TabBarView(children: [
+            _Equipa(p, aoTocar: aoTocarLugar),
+            _Trabalhos(p, aoSeguir: aoSeguir),
+            _Contratar(p, aoTocar: aoTocarLugar),
+          ]),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+          child: Text(
+            'Lido às ${dataHoraLisboa(p.lidoEm?.toIso8601String())} (Lisboa). Verde = à mesa, a trabalhar (tarefa a correr ou sinal há menos de 6 min). '
+            'Azul = livre, a andar pela sala. Apagado = desligado, de pé. Estar só ligado não acende nada.',
+            style: const TextStyle(fontSize: 11, color: AppColors.textSubtle),
           ),
         ),
       ]),
@@ -318,97 +294,143 @@ class _Totais extends StatelessWidget {
     return Wrap(spacing: 6, runSpacing: 6, children: [
       chip('lugares', t['lugares'], AppColors.textSecondary),
       chip('a trabalhar', t['a_trabalhar'], AppColors.primary),
-      chip('acesos 24 h', t['acesas_24h'], AppColors.warning),
+      chip('livres', t['livres'], AppColors.info),
+      chip('parados', t['parados'], AppColors.warning),
       chip('sem sinal', t['sem_sinal'], AppColors.error),
       chip('desligados', t['desligados'], AppColors.textSubtle),
       if ((t['vagas'] ?? 0) + (t['em_entrevista'] ?? 0) + (t['em_estagio'] ?? 0) > 0)
-        chip('RH: ${t['vagas'] ?? 0} vaga, ${t['em_entrevista'] ?? 0} entrevista, ${t['em_estagio'] ?? 0} estágio', null, AppColors.info),
+        chip('RH: ${t['vagas'] ?? 0} vaga, ${t['em_entrevista'] ?? 0} entrevista, ${t['em_estagio'] ?? 0} estágio', null, AppColors.accent),
     ]);
   }
 }
 
-class _Andar extends StatelessWidget {
-  const _Andar({super.key, required this.andar, required this.aoTocarSala});
-  final AndarPredio andar;
-  final void Function(LugarPredio) aoTocarSala;
+class _Equipa extends StatelessWidget {
+  const _Equipa(this.p, {required this.aoTocar});
+  final PredioBora p;
+  final void Function(LugarPredio) aoTocar;
 
   @override
   Widget build(BuildContext context) {
-    final acesa = andar.acesa;
-    return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      decoration: BoxDecoration(
-        color: acesa ? AppColors.surface : AppColors.surface2,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: andar.aTrabalhar ? AppColors.primary : AppColors.divider, width: andar.aTrabalhar ? 1.5 : 1),
-      ),
-      padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Container(
-            width: 26,
-            height: 26,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(color: acesa ? AppColors.textPrimary : AppColors.divider, borderRadius: BorderRadius.circular(6)),
-            child: Text('${andar.andar}', style: TextStyle(color: acesa ? Colors.white : AppColors.textSubtle, fontWeight: FontWeight.w800, fontSize: 12)),
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(4, 4, 4, 16),
+      children: [
+        for (final a in p.andares)
+          ExpansionTile(
+            key: PageStorageKey('andar-${a.andar}'),
+            initiallyExpanded: a.andar >= 3,
+            leading: Container(
+              width: 28,
+              height: 28,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(color: a.acesa ? AppColors.textPrimary : AppColors.divider, borderRadius: BorderRadius.circular(6)),
+              child: Text('${a.andar}', style: TextStyle(color: a.acesa ? Colors.white : AppColors.textSubtle, fontWeight: FontWeight.w800, fontSize: 12)),
+            ),
+            title: Text(a.nome, style: TextStyle(fontWeight: FontWeight.w700, color: a.acesa ? AppColors.textPrimary : AppColors.textSubtle)),
+            subtitle: Text('${a.lugares.length} lugares · ${a.lugares.where((l) => l.estado == EstadoLugar.aTrabalhar).length} à mesa', style: const TextStyle(fontSize: 12)),
+            children: [for (final l in a.lugares) _LinhaLugar(l, chefe: l == a.chefe, aoTocar: () => aoTocar(l))],
           ),
-          const SizedBox(width: 8),
-          Expanded(child: Text(andar.nome, style: TextStyle(fontWeight: FontWeight.w700, color: acesa ? AppColors.textPrimary : AppColors.textSubtle))),
-          Icon(acesa ? Icons.lightbulb : Icons.lightbulb_outline, size: 18, color: acesa ? AppColors.warning : AppColors.textSubtle),
-        ]),
-        const SizedBox(height: 8),
-        if (andar.lugares.isEmpty)
-          const Text('Andar vazio.', style: TextStyle(fontSize: 12, color: AppColors.textSubtle))
-        else
-          Wrap(spacing: 6, runSpacing: 6, children: [
-            for (final l in andar.lugares) _Sala(l, chefe: l == andar.chefe, aoTocar: () => aoTocarSala(l)),
-          ]),
-      ]),
+      ],
     );
   }
 }
 
-class _Sala extends StatelessWidget {
-  const _Sala(this.l, {required this.chefe, required this.aoTocar});
+class _LinhaLugar extends StatelessWidget {
+  const _LinhaLugar(this.l, {required this.chefe, required this.aoTocar});
   final LugarPredio l;
   final bool chefe;
   final VoidCallback aoTocar;
 
   @override
   Widget build(BuildContext context) {
-    final cor = corDoEstado(l.estado);
-    final acesa = l.salaAcesa;
-    return InkWell(
+    return ListTile(
       key: Key('sala-${l.agente}'),
-      borderRadius: BorderRadius.circular(8),
+      dense: true,
       onTap: aoTocar,
-      child: Container(
-        constraints: const BoxConstraints(maxWidth: 150),
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-        decoration: BoxDecoration(
-          color: acesa ? AppColors.warning.withValues(alpha: 0.10) : AppColors.background,
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: l.estado == EstadoLugar.aTrabalhar ? AppColors.primary : AppColors.divider, width: l.estado == EstadoLugar.aTrabalhar ? 1.5 : 1),
-        ),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          _Lampada(cor: cor, pisca: l.estado == EstadoLugar.aTrabalhar),
-          const SizedBox(width: 6),
-          Flexible(
-            child: Text(
-              l.nome,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 12, fontWeight: chefe ? FontWeight.w800 : FontWeight.w500,
-                  color: acesa ? AppColors.textPrimary : AppColors.textSubtle, fontStyle: l.fase == 'contratado' ? FontStyle.normal : FontStyle.italic),
-            ),
-          ),
-          if (chefe) const Padding(padding: EdgeInsets.only(left: 3), child: Icon(Icons.star_rounded, size: 12, color: AppColors.accent)),
-        ]),
+      leading: _Lampada(cor: corDoEstado(l.estado), pisca: l.estado == EstadoLugar.aTrabalhar),
+      title: Row(children: [
+        Flexible(
+            child: Text(l.nome,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontWeight: chefe ? FontWeight.w800 : FontWeight.w600, fontStyle: l.fase == 'contratado' ? FontStyle.normal : FontStyle.italic))),
+        if (chefe) const Padding(padding: EdgeInsets.only(left: 4), child: Icon(Icons.star_rounded, size: 14, color: AppColors.accent)),
+      ]),
+      subtitle: Text(
+        '${l.estado.rotulo}${l.ultimoSinal != null ? ' · ${l.ultimoSinalTexto}' : (l.notaSinal != null ? ' · ${l.notaSinal}' : '')}',
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(fontSize: 12),
       ),
+      trailing: const Icon(Icons.chevron_right, size: 18, color: AppColors.textSubtle),
     );
   }
 }
 
-/// Luz da sala: verde a piscar só quando está mesmo a trabalhar.
+class _Trabalhos extends StatelessWidget {
+  const _Trabalhos(this.p, {required this.aoSeguir});
+  final PredioBora p;
+  final void Function(int) aoSeguir;
+
+  @override
+  Widget build(BuildContext context) {
+    final ts = p.trabalhos.isNotEmpty
+        ? p.trabalhos
+        : [
+            for (final l in p.lugares)
+              if (l.tarefa != null)
+                TrabalhoRecente(id: l.tarefa!.id, titulo: l.tarefa!.titulo, para: l.agente, estado: l.tarefa!.estado, origem: l.tarefa!.origem, criada: l.tarefa!.inicio, fim: l.tarefa!.fim)
+          ];
+    if (ts.isEmpty) return const Padding(padding: EdgeInsets.all(16), child: Text('Sem trabalhos recentes no despacho.', style: TextStyle(color: AppColors.textSubtle)));
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(4, 4, 4, 16),
+      children: [
+        for (final t in ts)
+          ListTile(
+            key: Key('trabalho-${t.id}'),
+            dense: true,
+            onTap: () => aoSeguir(t.id),
+            leading: CircleAvatar(
+              radius: 12,
+              backgroundColor: t.estado == 'executando'
+                  ? AppColors.primary
+                  : (t.estado == 'feita' ? AppColors.success : (t.estado == 'falhou' ? AppColors.error : AppColors.textSubtle)),
+              child: const Icon(Icons.route_outlined, size: 13, color: Colors.white),
+            ),
+            title: Text('#${t.id} ${t.titulo ?? ''}', maxLines: 2, overflow: TextOverflow.ellipsis),
+            subtitle: Text(
+                '${t.origem ?? '?'} → ${t.para ?? '?'}${t.passos.isNotEmpty ? ' → ${t.passos.join(' → ')}' : ''} · ${t.estado ?? '?'} · ${dataHoraLisboa(t.criada?.toIso8601String())}${t.fiscal != null ? ' · ${t.fiscal}' : ''}',
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 12)),
+          ),
+      ],
+    );
+  }
+}
+
+class _Contratar extends StatelessWidget {
+  const _Contratar(this.p, {required this.aoTocar});
+  final PredioBora p;
+  final void Function(LugarPredio) aoTocar;
+
+  @override
+  Widget build(BuildContext context) {
+    final rh = p.lugares.where((l) => l.fase == 'vaga' || l.fase == 'entrevista' || l.fase == 'estagio').toList();
+    final parados = p.lugares.where((l) => l.fase == 'contratado' && (l.estado == EstadoLugar.semTrabalho || l.estado == EstadoLugar.parado) && l.ePessoaDoHermes).toList();
+    return ListView(padding: const EdgeInsets.fromLTRB(12, 8, 12, 16), children: [
+      const Text('Vagas, entrevistas e estágios', style: TextStyle(fontWeight: FontWeight.w800)),
+      const SizedBox(height: 4),
+      const Text('O contratador recomenda; a Claude.ai aprova. Toque no lugar para mandar para estágio ou contratar.', style: TextStyle(fontSize: 12, color: AppColors.textSubtle)),
+      if (rh.isEmpty) const Padding(padding: EdgeInsets.symmetric(vertical: 8), child: Text('Sem vagas nem candidatos.', style: TextStyle(color: AppColors.textSubtle))),
+      for (final l in rh) _LinhaLugar(l, chefe: false, aoTocar: () => aoTocar(l)),
+      const Divider(height: 24),
+      const Text('Parados há mais de um dia (candidatos a juntar ou sair)', style: TextStyle(fontWeight: FontWeight.w800)),
+      if (parados.isEmpty) const Padding(padding: EdgeInsets.symmetric(vertical: 8), child: Text('Ninguém parado.', style: TextStyle(color: AppColors.textSubtle))),
+      for (final l in parados) _LinhaLugar(l, chefe: false, aoTocar: () => aoTocar(l)),
+    ]);
+  }
+}
+
+/// Luz do lugar: verde a piscar só quando está mesmo à mesa a trabalhar.
 class _Lampada extends StatefulWidget {
   const _Lampada({required this.cor, required this.pisca});
   final Color cor;
@@ -445,12 +467,9 @@ class _LampadaState extends State<_Lampada> with SingleTickerProviderStateMixin 
     return AnimatedBuilder(
       animation: _c,
       builder: (_, __) => Container(
-        width: 9,
-        height: 9,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: widget.pisca ? widget.cor.withValues(alpha: 0.4 + 0.6 * _c.value) : widget.cor,
-        ),
+        width: 11,
+        height: 11,
+        decoration: BoxDecoration(shape: BoxShape.circle, color: widget.pisca ? widget.cor.withValues(alpha: 0.4 + 0.6 * _c.value) : widget.cor),
       ),
     );
   }
@@ -475,7 +494,7 @@ class _SalaSheet extends StatelessWidget {
               ]),
             ),
           );
-    final podeLigar = l.fonteSinal == 'corridas' && l.fase != 'saiu';
+    final podeLigar = l.ePessoaDoHermes && l.fase != 'saiu';
     return DraggableScrollableSheet(
       expand: false,
       initialChildSize: 0.75,
@@ -491,19 +510,21 @@ class _SalaSheet extends StatelessWidget {
             EtiquetaHermes(l.estado.rotulo, cor: corDoEstado(l.estado)),
           ]),
           const SizedBox(height: 4),
-          Text('${kAndaresNomes[l.andar] ?? 'Andar ${l.andar}'} · andar ${l.andar} · fase: ${l.fase}', style: const TextStyle(fontSize: 12, color: AppColors.textSubtle)),
+          Text('${kAndaresNomes[l.andar] ?? 'Andar ${l.andar}'} · andar ${l.andar} · ${l.agente} · fase: ${l.fase}', style: const TextStyle(fontSize: 12, color: AppColors.textSubtle)),
           const Divider(height: 20),
           linha('Cargo', l.papel),
           linha('Chefe', chefe?.nome ?? l.chefe),
           linha('Onde corre', l.computador),
-          linha('Último sinal', '${l.ultimoSinalTexto} (${l.fonteSinal})'),
+          linha('Horário', l.horario),
+          linha('Último sinal', '${l.ultimoSinalTexto} (${l.fonteSinal})${l.notaSinal != null ? ' · ${l.notaSinal}' : ''}'),
           linha('Substituto', l.substituto ?? 'ninguém'),
-          linha('Skills', l.skills.isEmpty ? 'pasta .claude/skills/agentes/${l.agente}/ (ver no repositório)' : l.skills.join(', ')),
+          linha('Skills', l.skills.isEmpty ? (l.ePessoaDoHermes ? 'pasta .claude/skills/agentes/${l.agente}/ (ver no repositório)' : null) : l.skills.join(', ')),
           const Divider(height: 20),
           const Text('Trabalho', style: TextStyle(fontWeight: FontWeight.w800)),
           const SizedBox(height: 6),
           if (t == null)
-            const Text('Sem tarefa no despacho nos últimos 30 dias.', style: TextStyle(fontSize: 13, color: AppColors.textSubtle))
+            Text(l.ePessoaDoHermes ? 'Sem tarefa no despacho nos últimos 30 dias.' : 'Robô automático: não recebe tarefas do despacho.',
+                style: const TextStyle(fontSize: 13, color: AppColors.textSubtle))
           else ...[
             linha(t.estado == 'executando' ? 'Tarefa atual' : 'Última tarefa', '#${t.id} ${t.titulo ?? ''} (${t.estado ?? '?'}, de ${t.origem ?? '?'})'),
             linha('Quando', '${dataHoraLisboa(t.inicio?.toIso8601String())} → ${dataHoraLisboa(t.fim?.toIso8601String())}'),
@@ -516,15 +537,18 @@ class _SalaSheet extends StatelessWidget {
             Text('Corridas 7 d: ${l.corridas7d}', style: const TextStyle(fontSize: 12)),
             Text('Falhas 7 d: ${l.falhas7d}', style: TextStyle(fontSize: 12, color: l.falhas7d > 0 ? AppColors.error : AppColors.textPrimary)),
             Text('Chumbos do fiscal 7 d: ${l.chumbosFiscal7d}', style: TextStyle(fontSize: 12, color: l.chumbosFiscal7d > 0 ? AppColors.error : AppColors.textPrimary)),
+            Text('Sinais 24 h: ${l.sinais24h}', style: const TextStyle(fontSize: 12)),
             Text('Na fila: ${l.naFila}', style: const TextStyle(fontSize: 12)),
             Text('Custo 7 d: ${euros(l.custo7dEur)}${l.custo7dUsd > 0 ? ' + ${dolares(l.custo7dUsd)}' : ''}', style: const TextStyle(fontSize: 12)),
             if (l.tetoDiaEur != null) Text('Teto/dia: ${euros(l.tetoDiaEur)}', style: const TextStyle(fontSize: 12)),
           ]),
           const Divider(height: 24),
           Wrap(spacing: 8, runSpacing: 8, children: [
-            if (podeLigar && !l.ligado) FilledButton.icon(onPressed: () => Navigator.pop(ctx, 'ligar'), icon: const Icon(Icons.power_settings_new, size: 18), label: const Text('Ligar')),
-            if (podeLigar && l.ligado) OutlinedButton.icon(onPressed: () => Navigator.pop(ctx, 'desligar'), icon: const Icon(Icons.power_settings_new, size: 18), label: const Text('Desligar')),
-            if (l.fonteSinal == 'corridas' && l.fase == 'contratado')
+            if (podeLigar && !l.ligado)
+              FilledButton.icon(onPressed: () => Navigator.pop(ctx, 'ligar'), icon: const Icon(Icons.power_settings_new, size: 18), label: const Text('Ligar')),
+            if (podeLigar && l.ligado)
+              OutlinedButton.icon(onPressed: () => Navigator.pop(ctx, 'desligar'), icon: const Icon(Icons.power_settings_new, size: 18), label: const Text('Desligar')),
+            if (l.ePessoaDoHermes && l.fase == 'contratado')
               FilledButton.tonalIcon(onPressed: () => Navigator.pop(ctx, 'tarefa'), icon: const Icon(Icons.assignment_outlined, size: 18), label: const Text('Dar tarefa')),
             OutlinedButton.icon(onPressed: () => Navigator.pop(ctx, 'substituto'), icon: const Icon(Icons.swap_horiz, size: 18), label: const Text('Trocar substituto')),
             if (l.fase == 'contratado' || l.fase == 'entrevista')
@@ -573,8 +597,7 @@ class _CaminhoSheet extends StatelessWidget {
           ]),
           const Divider(height: 24),
           if (c.passos.isEmpty)
-            const Text('Sem corridas registadas para esta tarefa (as corridas só começaram a ter início a 23/12/2026).',
-                style: TextStyle(fontSize: 13, color: AppColors.textSubtle)),
+            const Text('Sem corridas registadas para esta tarefa (as corridas só começaram a ter início a 23/12/2026).', style: TextStyle(fontSize: 13, color: AppColors.textSubtle)),
           for (final p in c.passos)
             ListTile(
               dense: true,
@@ -585,11 +608,8 @@ class _CaminhoSheet extends StatelessWidget {
                 child: Text('${p['n'] ?? ''}', style: const TextStyle(fontSize: 11, color: Colors.white)),
               ),
               title: Text('${p['agente']} · ${dataHoraLisboa(p['quando'])}${p['ms'] != null ? ' · ${p['ms']} ms' : ''}'),
-              subtitle: Text(
-                p['aberta'] == true ? 'a correr' : (p['ok'] == true ? '${p['resultado'] ?? 'feito'}' : 'falhou: ${p['erro'] ?? p['resultado'] ?? ''}'),
-                maxLines: 3,
-                overflow: TextOverflow.ellipsis,
-              ),
+              subtitle: Text(p['aberta'] == true ? 'a correr' : (p['ok'] == true ? '${p['resultado'] ?? 'feito'}' : 'falhou: ${p['erro'] ?? p['resultado'] ?? ''}'),
+                  maxLines: 3, overflow: TextOverflow.ellipsis),
             ),
           const Divider(height: 24),
           Text('Resultado: ${d['resultado'] ?? '—'}', style: const TextStyle(fontSize: 13)),
@@ -608,11 +628,10 @@ class _CaminhoSheet extends StatelessWidget {
   }
 }
 
-/// Caixa de texto com o controlador dentro: libertado só quando a caixa sai da árvore (libertá-lo logo a seguir ao
-/// showDialog rebentava com "TextEditingController was used after being disposed" durante a animação de fecho).
+/// Caixa de texto com o controlador dentro: libertado só quando a caixa sai da árvore.
 class _DialogoTexto extends StatefulWidget {
-  const _DialogoTexto({required this.titulo, required this.rotulo, required this.botao, required this.aoGuardar,
-      this.inicial = '', this.dica, this.linhas = 1, this.numerico = false});
+  const _DialogoTexto(
+      {required this.titulo, required this.rotulo, required this.botao, required this.aoGuardar, this.inicial = '', this.dica, this.linhas = 1, this.numerico = false});
   final String titulo, rotulo, botao, inicial;
   final String? dica;
   final int linhas;

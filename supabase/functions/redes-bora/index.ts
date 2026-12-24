@@ -23,7 +23,7 @@ export type Item = { canal: string; id_externo: string; fio: string; autor?: str
 const URL_SB = Deno.env.get('SUPABASE_URL') ?? '';
 function chaves(): string[] {
   let c: string[] = [];
-  try { c = Object.values(JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') ?? '{}')) as string[]; } catch { /* fica vazio */ }
+  try { c = ((d) => [d['backend_2026_12_23'], ...Object.values(d)])(JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') ?? '{}') as Record<string, string>); /* chave de servidor nova primeiro (24/12/2026) */ } catch { /* fica vazio */ }
   c.push(Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '');
   return c.filter((v) => typeof v === 'string' && v.length > 20);
 }

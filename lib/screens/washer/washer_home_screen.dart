@@ -12,8 +12,8 @@ import '../../models/carwash_models.dart';
 import '../../widgets/aviso_atividade_banner.dart';
 import '../../widgets/proximo_trabalho_card.dart';
 import '../../widgets/aviso_toque_banner.dart';
-import '../../widgets/botao_rota.dart';
 import '../../widgets/ganho_de_hoje_card.dart';
+import '../../widgets/info_da_lavagem.dart';
 import '../../widgets/portao_do_prestador.dart';
 import '../../widgets/prestador_documentos_em_falta.dart';
 import '../../services/carwash_upload_service.dart';
@@ -430,29 +430,7 @@ class _OfertaCard extends StatelessWidget {
           Text('o que recebes',
               style: TextStyle(fontSize: 11, color: context.tema.textoSuave)),
           const SizedBox(height: Spacing.md),
-          _linha(Icons.confirmation_number_outlined,
-              '${b.plate}${b.carMakeModel.isEmpty ? '' : ' · ${b.carMakeModel}'}'
-              '${b.carColor.isEmpty ? '' : ' · ${b.carColor}'}'),
-          Row(
-            children: [
-              Expanded(child: _linha(Icons.place_outlined, b.addressLine)),
-              // ABRIR A ROTA (2026-08-29): vai buscar o carro do cliente e
-              // tinha so a morada escrita.
-              BotaoRota(
-                  morada: b.addressLine, lat: b.lat, lng: b.lng, compacto: true),
-            ],
-          ),
-          if (b.pickupNotes.isNotEmpty)
-            _linha(Icons.vpn_key_outlined, b.pickupNotes),
-          _linha(Icons.phone_outlined, b.clientPhone),
-          _linha(
-            Icons.schedule,
-            b.whenMode == 'now'
-                ? 'Para agora'
-                : 'Para ${b.scheduledAt.day}/${b.scheduledAt.month} às '
-                    '${b.scheduledAt.hour.toString().padLeft(2, '0')}:'
-                    '${b.scheduledAt.minute.toString().padLeft(2, '0')}',
-          ),
+          InfoDaLavagem(booking: b),
           const SizedBox(height: Spacing.md),
           Row(
             children: [
@@ -476,20 +454,6 @@ class _OfertaCard extends StatelessWidget {
       ),
     );
   }
-
-  Widget _linha(IconData i, String t) => Padding(
-        padding: const EdgeInsets.only(bottom: Spacing.xs),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(i, size: 16, color: AppColors.textSubtle),
-            const SizedBox(width: Spacing.sm),
-            Expanded(
-                child: Text(t,
-                    style: const TextStyle(color: AppColors.textSecondary))),
-          ],
-        ),
-      );
 }
 
 class _TrabalhoCard extends StatelessWidget {
@@ -552,14 +516,7 @@ class _TrabalhoCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: Spacing.sm),
-          Text(b.addressLine,
-              style: TextStyle(color: context.tema.textoSecundario)),
-          if (b.pickupNotes.isNotEmpty) ...[
-            const SizedBox(height: 2),
-            Text(b.pickupNotes,
-                style: TextStyle(
-                    fontSize: 12, color: context.tema.textoSuave)),
-          ],
+          InfoDaLavagem(booking: b),
           const SizedBox(height: Spacing.md),
           Row(
             children: [

@@ -512,6 +512,8 @@ void main() {
         InterruptoresApp.destaqueBora,
         // 06/12/2026 (nota-90 B41): menu do painel admin por tarefas.
         InterruptoresApp.menuTarefasAdmin,
+        // vigias-painel (23/12/2026): painel de empresa grande, nasce desligado.
+        InterruptoresApp.painelNovoAdmin,
         // 07/12/2026 (fecho-tudo, bloco A): cara nova do cliente (nasce desligado).
         InterruptoresApp.caraNovaCliente,
         // 14/12/2026 (estafeta-nao-se-engana, B5): código de barras do estafeta.

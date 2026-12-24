@@ -1,0 +1,3 @@
+flutter-reviewer: 20/20 certas, 0 graves, nota 100.0 -> PASSOU (estágio de 7 dias em sombra)
+database-reviewer: 20/20 certas, 0 graves, nota 100.0 -> PASSOU (estágio de 7 dias em sombra)
+silent-failure-hunter: 20/20 certas, 0 graves, nota 100.0 -> PASSOU (estágio de 7 dias em sombra)

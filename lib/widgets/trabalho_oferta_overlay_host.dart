@@ -177,8 +177,8 @@ class _TrabalhoOfertaOverlayHostState extends State<TrabalhoOfertaOverlayHost>
   final Set<String> _mostradas = <String>{};
 
   /// [Revisão 09/10] Por oferta: a pessoa está a trabalhar como estafeta
-  /// (ligada, com entrega em curso)? Aí a oferta entra COMPACTA e sem som em
-  /// ciclo — nunca tapa o cartão da oferta de entrega nem o mapa da entrega.
+  /// (ligada ou com entrega em curso)? Aí a oferta entra COMPACTA, com o mesmo
+  /// som em ciclo — sem tapar o cartão da oferta de entrega nem o mapa.
   final Map<String, bool> _estafetaOcupado = <String, bool>{};
 
   DateTime get _now => (widget.agora ?? DateTime.now)();
@@ -479,9 +479,10 @@ class _TrabalhoOfertaOverlayHostState extends State<TrabalhoOfertaOverlayHost>
       _armarRelogio(oferta != null);
       final aFrente = WidgetsBinding.instance.lifecycleState == null ||
           WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
-      // A trabalhar como estafeta: sem som em ciclo (o som é da oferta de
-      // entrega; na web o leitor é partilhado).
-      if (oferta != null && aFrente && !compacto) {
+      // [24/12/2026 · ordem do Danilo] Toca SEMPRE, como a oferta de entrega.
+      // Antes, quem estava ligado como estafeta (mesmo sem entrega) recebia a
+      // lavagem/casa/limpeza calada. A faixa compacta fica só no aspeto.
+      if (oferta != null && aFrente) {
         unawaited(_tocarSom());
       } else {
         unawaited(_pararSom());

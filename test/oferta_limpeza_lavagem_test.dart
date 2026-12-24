@@ -329,7 +329,7 @@ void main() {
     });
 
     testWidgets(
-        'a trabalhar como estafeta: faixa compacta no fundo, sem tapar e sem som',
+        'a trabalhar como estafeta: faixa compacta no fundo, sem tapar e a tocar',
         (tester) async {
       limpeza.debugDefinirOfertas([_limpeza(ganho: 3400)]);
       await tester.pumpWidget(MultiProvider(
@@ -352,7 +352,8 @@ void main() {
       expect(find.byKey(const Key('trabalho_oferta_compacta')), findsOneWidget);
       expect(find.byKey(const Key('trabalho_oferta_cartao')), findsNothing);
       expect(find.text('Nova limpeza · €34,00'), findsOneWidget);
-      expect(somTocou, 0, reason: 'o som em ciclo é da oferta de entrega');
+      expect(somTocou, 1,
+          reason: 'ordem do Danilo 24/12: toca como a entrega, mesmo ligado');
       // O ecrã de baixo continua tocável (não há fundo escuro por cima).
       expect(find.text('mapa da entrega').hitTestable(), findsOneWidget);
     });

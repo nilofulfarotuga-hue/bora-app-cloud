@@ -30,6 +30,7 @@ OrderModel _pedido({
   double? estafetaLat,
   double? estafetaLng,
   DateTime? prontoAs,
+  bool parceiro = false,
 }) =>
     OrderModel(
       id: id,
@@ -44,6 +45,7 @@ OrderModel _pedido({
       driverLat: estafetaLat,
       driverLng: estafetaLng,
       takeawayReadyAt: prontoAs,
+      isPartnerStore: parceiro,
     );
 
 int _minutos(String? eta) {
@@ -93,11 +95,19 @@ void main() {
 
     test('cada estado diz uma coisa diferente e legível', () {
       final textos = {
-        for (final e in OrderStatus.values) tituloDoEstado(_pedido(estado: e)),
+        for (final e in OrderStatus.values)
+          tituloDoEstado(_pedido(estado: e, parceiro: true)),
       };
       expect(textos.length, OrderStatus.values.length,
           reason: 'dois estados com o mesmo texto: o cliente não os distingue');
       expect(textos.every((t) => t.trim().length > 5), isTrue);
+    });
+
+    test('não parceiro: estafeta aceite e compra por fazer diz "a preparar"', () {
+      // Regra do Danilo (24/12/2026): o cliente só sabe do estafeta depois
+      // da compra finalizada.
+      expect(tituloDoEstado(_pedido(estado: OrderStatus.driverAccepted)),
+          tituloDoEstado(_pedido(estado: OrderStatus.preparing)));
     });
 
     test('o tempo nunca é um "5-20 min" fixo: vem da distância e da preparação',

@@ -3,6 +3,8 @@
 // (só leitura), documentos, casos ligados e o botão para a ficha completa que já existe (falar, suspender, editar).
 // Gráficos com fl_chart por semana. Com menos de 5 entregas no período: números e "poucos dados", sem percentagens nem
 // rankings. Lê admin_ficha_estafeta / admin_ficha_loja.
+// Polimento 24/12: semanas sem entregas não desenham linha de tempo médio (era uma reta falsa a zero); cartões com borda
+// cinzenta fina; verde e laranja Bora; PT-BR.
 
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
@@ -15,7 +17,7 @@ import '../../utils/hora_lisboa.dart';
 import '../../widgets/bora/bora_screen_app_bar.dart';
 import '_admin_rpc_errors.dart';
 import '_hermes_widgets.dart';
-import 'admin_casos_screen.dart' show corDaPrioridade;
+import 'admin_casos_screen.dart' show cartaoPainel, corDaPrioridade;
 import 'admin_driver_detail_screen.dart';
 import 'admin_partner_detail_screen.dart';
 
@@ -79,6 +81,7 @@ class _AdminFichaScreenState extends State<AdminFichaScreen> {
             builder: (_) => _estafeta ? AdminDriverDetailScreen(driverId: widget.id) : AdminPartnerDetailScreen(restaurantId: widget.id, initialName: nome))),
         icon: const Icon(Icons.open_in_new, size: 18),
         label: const Text('Ficha completa (falar, suspender, editar)'),
+        style: FilledButton.styleFrom(backgroundColor: AppColors.primary.withValues(alpha: 0.12), foregroundColor: AppColors.primaryDark),
       );
 }
 
@@ -103,7 +106,7 @@ class FichaCorpo extends StatelessWidget {
         Container(
           key: const Key('ficha-poucos-dados'),
           padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(color: AppColors.info.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(10)),
+          decoration: BoxDecoration(color: AppColors.accent.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(10), border: Border.all(color: AppColors.accent.withValues(alpha: 0.3))),
           child: Text('Poucos dados: ${f.totalPeriodo} ${estafeta ? 'entrega(s)' : 'pedido(s)'} em ${f.periodoSemanas} semanas. Mostro os números sem percentagens nem comparações.', style: const TextStyle(fontSize: 12)),
         ),
       const SizedBox(height: 10),
@@ -113,17 +116,17 @@ class FichaCorpo extends StatelessWidget {
         _Numero('Cancelamentos', '$cancel', estafeta ? 'com ele atribuído' : 'cancelados ou recusados'),
         _Numero('Recusas', '$recusas', estafeta ? 'chamadas sem aceitar' : 'pedidos recusados'),
         _Numero('Avaliação', f.avaliacao == null ? '—' : f.avaliacao!.toStringAsFixed(1), '${f.avaliacoes} avaliação(ões)'),
-        _Numero(estafeta ? 'Ganhos' : 'Vendas', eurosDeCents(dinheiro), 'no período, só leitura'),
+        _Numero(estafeta ? 'Ganhos' : 'Vendas', eurosDeCents(dinheiro), 'no período, somente leitura'),
       ]),
       const SizedBox(height: 14),
       _GraficoSemanas(titulo: estafeta ? 'Entregas por semana' : 'Pedidos entregues por semana', semanas: f.semanas, valor: (s) => s.quantos.toDouble(), unidade: ''),
-      _GraficoSemanas(titulo: estafeta ? 'Tempo médio por semana (min)' : 'Minutos até aceitar, por semana', semanas: f.semanas, valor: (s) => s.tempoMin, unidade: ' min', linha: true),
+      _GraficoSemanas(titulo: estafeta ? 'Tempo médio por semana (min)' : 'Minutos até aceitar, por semana', semanas: f.semanas, valor: (s) => s.tempoMin, unidade: ' min', linha: true, semDados: (s) => s.quantos == 0),
       if (botaoFichaCompleta != null) Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: botaoFichaCompleta),
       _Secao('Cancelamentos com motivo (90 dias)', [
         if (f.cancelamentos.isEmpty) const Text('Nenhum.', style: TextStyle(color: AppColors.textSubtle, fontSize: 13)),
         for (final c in f.cancelamentos) Text('• ${dataHoraLisboa(c['quando'])} — ${c['motivo']}${c['quem'] != null ? ' (${c['quem']})' : ''}', style: const TextStyle(fontSize: 13)),
       ]),
-      _Secao('Acertos (só leitura)', [
+      _Secao('Acertos (somente leitura)', [
         if (f.acertos.isEmpty) const Text('Sem acertos registados.', style: TextStyle(color: AppColors.textSubtle, fontSize: 13)),
         for (final a in f.acertos)
           Text('• semana de ${a['semana']}: ${eurosDeCents(a['saldo_cents'])} ${a['direcao'] ?? ''} · ${a['estado'] ?? ''}${a['pago_em'] != null ? ' · pago ${dataHoraLisboa(a['pago_em'])}' : ''}', style: const TextStyle(fontSize: 13)),
@@ -183,12 +186,15 @@ class _Secao extends StatelessWidget {
 
 /// Gráfico de 12 semanas (barras ou linha), fl_chart.
 class _GraficoSemanas extends StatelessWidget {
-  const _GraficoSemanas({required this.titulo, required this.semanas, required this.valor, required this.unidade, this.linha = false});
+  const _GraficoSemanas({required this.titulo, required this.semanas, required this.valor, required this.unidade, this.linha = false, this.semDados});
   final String titulo;
   final List<SemanaFicha> semanas;
   final double Function(SemanaFicha) valor;
   final String unidade;
   final bool linha;
+
+  /// Semana sem dados (ex.: sem entregas): na linha não se desenha ponto nem segmento.
+  final bool Function(SemanaFicha)? semDados;
 
   @override
   Widget build(BuildContext context) {
@@ -207,25 +213,28 @@ class _GraficoSemanas extends StatelessWidget {
       topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
       bottomTitles: AxisTitles(sideTitles: SideTitles(showTitles: true, reservedSize: 20, interval: 1, getTitlesWidget: rotulo)),
     );
-    return Card(
+    final grelha = FlGridData(show: true, drawVerticalLine: false, horizontalInterval: maxY <= 0 ? 1 : maxY / 4, getDrawingHorizontalLine: (_) => const FlLine(color: AppColors.divider, strokeWidth: 1));
+    final comDados = [for (var i = 0; i < semanas.length; i++) semDados == null || !semDados!(semanas[i])];
+    return cartaoPainel(
       margin: const EdgeInsets.only(bottom: 10),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 12, 12, 6),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(titulo, style: const TextStyle(fontWeight: FontWeight.w700)),
+          if (linha && comDados.any((c) => !c)) const Text('Semanas sem entregas ficam em branco.', style: TextStyle(fontSize: 11, color: AppColors.textSubtle)),
           const SizedBox(height: 8),
           SizedBox(
-            height: 120,
+            height: 130,
             child: linha
                 ? LineChart(LineChartData(
-                    minY: 0, maxY: maxY == 0 ? 1 : maxY * 1.2, gridData: const FlGridData(show: false), borderData: FlBorderData(show: false), titlesData: titulos,
-                    lineTouchData: LineTouchData(touchTooltipData: LineTouchTooltipData(getTooltipItems: (s) => [for (final p in s) LineTooltipItem('${p.y.toStringAsFixed(0)}$unidade', const TextStyle(color: Colors.white, fontSize: 11))])),
-                    lineBarsData: [LineChartBarData(spots: [for (var i = 0; i < vals.length; i++) FlSpot(i.toDouble(), vals[i])], isCurved: true, preventCurveOverShooting: true, color: AppColors.accent, barWidth: 2.5, dotData: const FlDotData(show: true), belowBarData: BarAreaData(show: true, color: AppColors.accent.withValues(alpha: 0.12)))],
+                    minY: 0, maxY: maxY == 0 ? 1 : maxY * 1.3, gridData: grelha, borderData: FlBorderData(show: false), titlesData: titulos,
+                    lineTouchData: LineTouchData(touchTooltipData: LineTouchTooltipData(getTooltipColor: (_) => AppColors.textPrimary, getTooltipItems: (s) => [for (final p in s) LineTooltipItem('${p.y.toStringAsFixed(0)}$unidade', const TextStyle(color: Colors.white, fontSize: 11))])),
+                    lineBarsData: [LineChartBarData(spots: [for (var i = 0; i < vals.length; i++) comDados[i] ? FlSpot(i.toDouble(), vals[i]) : FlSpot.nullSpot], isCurved: true, preventCurveOverShooting: true, color: AppColors.accent, barWidth: 2.5, dotData: const FlDotData(show: true), belowBarData: BarAreaData(show: true, color: AppColors.accent.withValues(alpha: 0.10)))],
                   ))
                 : BarChart(BarChartData(
-                    minY: 0, maxY: maxY == 0 ? 1 : maxY * 1.2, gridData: const FlGridData(show: false), borderData: FlBorderData(show: false), titlesData: titulos,
-                    barTouchData: BarTouchData(touchTooltipData: BarTouchTooltipData(getTooltipItem: (g, gi, r, ri) => BarTooltipItem('${r.toY.toStringAsFixed(0)}$unidade', const TextStyle(color: Colors.white, fontSize: 11)))),
-                    barGroups: [for (var i = 0; i < vals.length; i++) BarChartGroupData(x: i, barRods: [BarChartRodData(toY: vals[i], color: AppColors.primary, width: 10, borderRadius: BorderRadius.circular(3))])],
+                    minY: 0, maxY: maxY == 0 ? 1 : maxY * 1.3, gridData: grelha, borderData: FlBorderData(show: false), titlesData: titulos,
+                    barTouchData: BarTouchData(enabled: true, handleBuiltInTouches: false, touchTooltipData: BarTouchTooltipData(getTooltipColor: (_) => Colors.transparent, tooltipPadding: EdgeInsets.zero, tooltipMargin: 2, getTooltipItem: (g, gi, r, ri) => BarTooltipItem('${r.toY.toStringAsFixed(0)}$unidade', const TextStyle(color: AppColors.textSecondary, fontSize: 9, fontWeight: FontWeight.w700)))),
+                    barGroups: [for (var i = 0; i < vals.length; i++) BarChartGroupData(x: i, showingTooltipIndicators: vals[i] > 0 ? const [0] : const [], barRods: [BarChartRodData(toY: vals[i], color: AppColors.primary, width: 12, borderRadius: BorderRadius.circular(3))])],
                   )),
           ),
         ]),

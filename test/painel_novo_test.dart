@@ -1,9 +1,11 @@
 // Missão vigias-painel-2026-12-23 (bloco 3): o painel de empresa grande a 360 e a 1280 px com fonte falsa (sem rede),
 // os casos, a ficha, e a prova de que NENHUMA entrada antiga do menu se perde (todas continuam a abrir pela pesquisa).
-// Capturas em .claude/.ai/missoes/vigias-painel-2026-12-23/capturas/ quando PREDIO_CAPTURAS=1.
+// Capturas em .claude/.ai/missoes/painel-polir-2026-12-24/capturas/ quando PREDIO_CAPTURAS=1 (polimento de 24/12: tema
+// da Bora em vez do tema por omissão, ficha da loja com dados, 360 e 1280 px de cada ecrã).
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:bora_app/config/bora_tema.dart';
 import 'package:bora_app/models/painel_novo_model.dart';
 import 'package:bora_app/screens/admin/admin_casos_screen.dart';
 import 'package:bora_app/screens/admin/admin_ficha_screen.dart';
@@ -70,7 +72,12 @@ class _Fonte implements PainelNovoFonte {
   @override
   Future<Object?> fichaEstafeta(String userId) async => {'id': userId, 'nome': 'Rui Teste', 'tipo': 'estafeta', 'avaliacao': 4.5, 'avaliacoes': 2, 'semanas': [for (var i = 0; i < 12; i++) {'semana': '${i + 1}/10', 'quantos': i == 11 ? 3 : 0, 'tempo_min': 25, 'dinheiro_cents': 1500, 'cancelados': 0, 'recusas': 1}], 'cancelamentos': [], 'acertos': [{'semana': '14/12', 'saldo_cents': 6136, 'direcao': 'a pagar', 'estado': 'pendente'}], 'documentos': {'documento': true, 'iban': false}, 'casos': []};
   @override
-  Future<Object?> fichaLoja(String restaurantId) async => {'id': restaurantId, 'nome': 'Loja Teste', 'tipo': 'loja', 'semanas': []};
+  Future<Object?> fichaLoja(String restaurantId) async => {'id': restaurantId, 'nome': 'Jyosmi Sushi', 'tipo': 'loja', 'subtitulo': 'Sushi · parceira · aberta', 'avaliacao': 4.8, 'avaliacoes': 12,
+        'semanas': [for (var i = 0; i < 12; i++) {'semana': '${i + 1}/10', 'quantos': [3, 5, 0, 4, 6, 2, 0, 7, 5, 4, 6, 8][i], 'tempo_min': [4, 3, 0, 5, 3, 6, 0, 2, 3, 4, 3, 2][i], 'dinheiro_cents': 2200 * [3, 5, 0, 4, 6, 2, 0, 7, 5, 4, 6, 8][i], 'cancelados': i == 5 ? 1 : 0, 'recusas': 0}],
+        'cancelamentos': [{'id': 'p1', 'quando': _agora.toIso8601String(), 'motivo': 'Loja fechou mais cedo', 'quem': 'loja'}],
+        'acertos': [{'semana': '14/12', 'saldo_cents': 18240, 'direcao': 'a pagar à loja', 'estado': 'pendente'}],
+        'documentos': {'dono': true, 'atividade': true, 'iban': true, 'nif': true, 'estado': 'approved', 'horario': true}, 'casos': [],
+        'extra': {'produtos_ativos': 41, 'produtos_sem_preco': 0, 'coming_soon': false}};
   @override
   Future<Object?> roboPerguntar(String agente, String pergunta) async => {'sabe': true, 'resposta': 'ok'};
   @override
@@ -101,13 +108,14 @@ Future<void> _captura(WidgetTester tester, String nome) async {
   await tester.runAsync(() async {
     final img = await boundary.toImage(pixelRatio: 1);
     final bytes = await img.toByteData(format: ui.ImageByteFormat.png);
-    final f = File('.claude/.ai/missoes/vigias-painel-2026-12-23/capturas/$nome.png');
+    final f = File('.claude/.ai/missoes/painel-polir-2026-12-24/capturas/$nome.png');
     await f.parent.create(recursive: true);
     await f.writeAsBytes(bytes!.buffer.asUint8List());
   });
 }
 
-Widget _app(Widget home) => RepaintBoundary(child: MaterialApp(theme: ThemeData(fontFamily: 'Inter', useMaterial3: true), home: home, routes: {'/admin/casos': (_) => const Scaffold(body: Text('rota casos'))}));
+// O tema da Bora (verde, laranja, cinzentos), como na app: o tema por omissão punha roxos nas barras e nos chips.
+Widget _app(Widget home) => RepaintBoundary(child: MaterialApp(debugShowCheckedModeBanner: false, theme: temaDados(BoraTema.v2Claro), home: home, routes: {'/admin/casos': (_) => const Scaffold(body: Text('rota casos'))}));
 
 Future<void> _assentar(WidgetTester t) async {
   for (var i = 0; i < 5; i++) {
@@ -148,14 +156,26 @@ void main() {
     expect(find.byKey(const Key('painel-barra-lateral')), findsNothing);
     expect(find.byKey(const Key('hoje-precisa-casos_p0')), findsOneWidget);
     expect(find.text('2'), findsWidgets); // os 2 casos P0 do JSON
-    expect(find.byKey(const Key('hoje-precisa-acertos')), findsNothing); // zero não aparece em "Precisa de ti"
-    expect(find.textContaining('Jyosmi Sushi · a chamar estafeta'), findsOneWidget);
+    expect(find.byKey(const Key('hoje-precisa-acertos')), findsNothing); // zero não aparece em "Precisa de você"
+    expect(find.text('1 · Precisa de você'), findsOneWidget);
+    expect(find.text('2 · Gráficos'), findsOneWidget); // os gráficos vêm logo a seguir
+    expect(find.text('Ajustes'), findsOneWidget); // cabe numa linha na barra de baixo
+    expect(find.text('Definições'), findsNothing);
+    expect(find.text('Falar com o painel'), findsNothing); // botão redondo, só ícone
+    await _captura(tester, 'painel-360-hoje');
+    // O resto do Hoje fica abaixo dos gráficos: rolar até lá (a lista só constrói o que está à vista).
+    final lista = find.byType(ListView).first;
+    await tester.dragUntilVisible(find.textContaining('Jyosmi Sushi · a chamar estafeta'), lista, const Offset(0, -300));
+    await _assentar(tester);
     expect(find.textContaining('há 7 min'), findsOneWidget);
-    expect(find.text('3'), findsWidgets); // estafetas ligados
+    await tester.dragUntilVisible(find.text('12,34 €'), lista, const Offset(0, -300));
+    await _assentar(tester);
+    expect(find.text('3'), findsWidgets); // entregadores ligados
     expect(find.text('12,34 €'), findsOneWidget); // receita de hoje = 1234 cents
     expect(find.text('396,00 €'), findsOneWidget); // receita da semana
+    await tester.dragUntilVisible(find.byKey(const Key('hoje-caso-area-estafeta')), lista, const Offset(0, -300));
+    await _assentar(tester);
     expect(find.byKey(const Key('hoje-caso-area-estafeta')), findsOneWidget);
-    await _captura(tester, 'painel-360-hoje');
 
     await tester.tap(find.text('Pedidos'));
     await _assentar(tester);
@@ -178,11 +198,14 @@ void main() {
     expect(find.byKey(const Key('painel-barra-lateral')), findsOneWidget);
     expect(find.byKey(const Key('painel-dono-conversa')), findsOneWidget);
     await _captura(tester, 'painel-1280-hoje');
+    await tester.tap(find.text('Pedidos'));
+    await _assentar(tester);
+    await _captura(tester, 'painel-1280-pedidos');
     await tester.tap(find.text('Robôs'));
     await _assentar(tester);
     expect(find.byKey(const ValueKey('caso-11')), findsOneWidget);
     await _captura(tester, 'painel-1280-robos-casos');
-    await tester.tap(find.text('Definições'));
+    await tester.tap(find.text('Ajustes'));
     await _assentar(tester);
     await tester.ensureVisible(find.byKey(const Key('painel-voltar-ao-de-sempre')));
     await tester.tap(find.byKey(const Key('painel-voltar-ao-de-sempre')));
@@ -200,6 +223,8 @@ void main() {
     expect(store.hoje!.modoReserva, isTrue);
     expect(find.textContaining('admin_painel_hoje ainda não está no servidor'), findsOneWidget);
     expect(find.byKey(const Key('hoje-precisa-acertos')), findsOneWidget);
+    await tester.dragUntilVisible(find.text('3,96 €'), find.byType(ListView).first, const Offset(0, -300));
+    await _assentar(tester);
     expect(find.text('3,96 €'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -213,8 +238,9 @@ void main() {
     await tester.pumpWidget(_app(AdminCasosScreen(store: store)));
     await _assentar(tester);
     expect(find.byKey(const ValueKey('caso-11')), findsOneWidget);
-    expect(find.text('P0'), findsWidgets);
-    expect(find.textContaining('à tua espera'), findsWidgets);
+    expect(find.text('Urgente'), findsWidgets); // sem códigos P0/P1 para quem lê
+    expect(find.text('P0'), findsNothing);
+    expect(find.textContaining('à sua espera'), findsWidgets);
     await _captura(tester, 'casos-360');
     await tester.tap(find.byKey(const ValueKey('caso-11')));
     await _assentar(tester);
@@ -223,7 +249,7 @@ void main() {
     await tester.tap(find.byKey(const Key('caso-consertar')));
     await _assentar(tester);
     await tester.enterText(find.byType(TextField).last, 'vai lá');
-    await tester.tap(find.text('Guardar'));
+    await tester.tap(find.text('Salvar'));
     await _assentar(tester);
     expect(fonte.acoes, contains('consertar:11:vai lá'));
     await tester.tap(find.byKey(const ValueKey('caso-12')));
@@ -231,7 +257,7 @@ void main() {
     await tester.tap(find.byKey(const Key('caso-ignorar')));
     await _assentar(tester);
     await tester.enterText(find.byType(TextField).last, 'falso alarme');
-    await tester.tap(find.text('Guardar'));
+    await tester.tap(find.text('Salvar'));
     await _assentar(tester);
     expect(fonte.acoes, contains('ignorar:12:falso alarme'));
     expect(tester.takeException(), isNull);
@@ -255,6 +281,41 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('ficha da loja com 12 semanas: semanas sem pedidos não têm ponto na linha de tempo; capturas a 360 e 1280', (tester) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final ficha = Ficha.deJson(await _Fonte().fichaLoja('r1'), tipo: 'loja');
+    expect(ficha.semanas.length, 12);
+    expect(ficha.semanas.where((s) => s.quantos == 0).length, 2);
+    expect(ficha.poucosDados, isFalse);
+    await tester.pumpWidget(_app(Scaffold(body: FichaCorpo(ficha: ficha))));
+    await _assentar(tester);
+    expect(find.text('Jyosmi Sushi'), findsOneWidget);
+    expect(find.text('Semanas sem entregas ficam em branco.'), findsOneWidget);
+    await _captura(tester, 'ficha-loja-360');
+    tester.view.physicalSize = const Size(1280, 800);
+    await _assentar(tester);
+    await _captura(tester, 'ficha-loja-1280');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a 1280 px: ficha do estafeta e casos (capturas)', (tester) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final ficha = Ficha.deJson(await _Fonte().fichaEstafeta('u1'), tipo: 'estafeta');
+    await tester.pumpWidget(_app(Scaffold(body: FichaCorpo(ficha: ficha))));
+    await _assentar(tester);
+    await _captura(tester, 'ficha-estafeta-1280');
+    final store = PainelNovoStore(fonte: _Fonte());
+    await tester.pumpWidget(_app(AdminCasosScreen(store: store)));
+    await _assentar(tester);
+    expect(find.text('Importante'), findsWidgets);
+    await _captura(tester, 'casos-1280');
+    expect(tester.takeException(), isNull);
+  });
+
   test('o Hoje lê os números tal e qual o JSON (prova de igualdade com o SELECT)', () {
     final h = PainelHoje.deJson(_hojeJson());
     expect(h.receitaHojeCents, 1234);
@@ -263,6 +324,8 @@ void main() {
     expect(h.lojasAbertas, 5);
     expect(h.casosAbertos, 5);
     expect(h.precisaDeTi.length, 1); // o de zero sai
+    expect(h.precisaDeTi.first.titulo, 'Casos urgentes (dinheiro ou pedido em risco)'); // PT-BR, sem P0
+    expect(h.tempoPorSemana.first.semDados, isFalse);
     expect(h.pedidosPorDia.length, 30);
     expect(h.receitaPorSemana.length, 12);
     expect(h.tempoPorSemana.last.valor, 31);

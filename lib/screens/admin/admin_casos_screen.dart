@@ -12,12 +12,25 @@ import '../../widgets/bora/bora_screen_app_bar.dart';
 import '_admin_rpc_errors.dart';
 import '_hermes_widgets.dart';
 
+/// Cores do painel novo: verde Bora, laranja Bora e cinzentos neutros (sem roxos nem azuis do tema por omissão).
+/// Urgente a vermelho (semântico), Importante a laranja, Para ver e Sem pressa a cinzento.
 Color corDaPrioridade(String p) => switch (p) {
       'P0' => AppColors.error,
       'P1' => AppColors.accent,
-      'P2' => AppColors.warning,
+      'P2' => AppColors.textSecondary,
       _ => AppColors.textSubtle,
     };
+
+/// O cartão do painel novo: fundo branco, borda cinzenta fina, sem sombra nem contorno preto.
+Widget cartaoPainel({Key? key, required Widget child, EdgeInsetsGeometry? margin, Color? cor}) => Card(
+      key: key,
+      elevation: 0,
+      color: cor ?? AppColors.surface,
+      margin: margin ?? const EdgeInsets.only(bottom: 6),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: const BorderSide(color: AppColors.divider)),
+      clipBehavior: Clip.antiAlias,
+      child: child,
+    );
 
 class AdminCasosScreen extends StatefulWidget {
   const AdminCasosScreen({super.key, this.store, this.areaInicial, this.comBarra = true});
@@ -59,8 +72,7 @@ class _AdminCasosScreenState extends State<AdminCasosScreen> {
         return RefreshIndicator(
           onRefresh: () => _store.carregarCasos(manterArea: true),
           child: ListView(padding: const EdgeInsets.fromLTRB(12, 8, 12, 24), children: [
-            const Text('Cada caso junta os avisos repetidos do vigia. P0 e P1 já têm tarefa com o chefe do andar; P2 vai no resumo diário; P3 fica aqui.',
-                style: TextStyle(fontSize: 12, color: AppColors.textSubtle)),
+            const Text('Cada caso junta os avisos repetidos do vigia; os urgentes e importantes já têm tarefa com o chefe.', style: TextStyle(fontSize: 12, color: AppColors.textSubtle)),
             const SizedBox(height: 8),
             _totais(r),
             const SizedBox(height: 8),
@@ -95,10 +107,10 @@ class _AdminCasosScreenState extends State<AdminCasosScreen> {
         );
     return Wrap(spacing: 6, runSpacing: 6, children: [
       chip('abertos', t['abertos'], AppColors.textSecondary),
-      chip('P0', t['p0'], AppColors.error),
-      chip('P1', t['p1'], AppColors.accent),
-      chip('com a Claude', t['com_a_claude'], AppColors.info),
-      chip('à tua espera', t['espera_danilo'], AppColors.warning),
+      chip('urgentes', t['p0'], AppColors.error),
+      chip('importantes', t['p1'], AppColors.accent),
+      chip('com a Claude', t['com_a_claude'], AppColors.textSecondary),
+      chip('à sua espera', t['espera_danilo'], AppColors.accent),
       chip('fechados em 7 d', t['fechados_7d'], AppColors.success),
     ]);
   }
@@ -109,34 +121,34 @@ class _AdminCasosScreenState extends State<AdminCasosScreen> {
       SizedBox(
         height: 36,
         child: ListView(scrollDirection: Axis.horizontal, children: [
-          Padding(padding: const EdgeInsets.only(right: 6), child: ChoiceChip(label: const Text('Todas as áreas'), selected: _store.areaCasos == null, onSelected: (_) => _store.carregarCasos(area: null))),
+          Padding(padding: const EdgeInsets.only(right: 6), child: ChoiceChip(label: const Text('Todas as áreas'), selectedColor: AppColors.primary.withValues(alpha: 0.15), selected: _store.areaCasos == null, onSelected: (_) => _store.carregarCasos(area: null))),
           for (final a in CasoVigia.areas.entries)
             Padding(
               padding: const EdgeInsets.only(right: 6),
-              child: ChoiceChip(label: Text('${a.value}${porArea[a.key] != null ? ' (${porArea[a.key]})' : ''}'), selected: _store.areaCasos == a.key, onSelected: (_) => _store.carregarCasos(area: a.key)),
+              child: ChoiceChip(label: Text('${a.value}${porArea[a.key] != null ? ' (${porArea[a.key]})' : ''}'), selectedColor: AppColors.primary.withValues(alpha: 0.15), selected: _store.areaCasos == a.key, onSelected: (_) => _store.carregarCasos(area: a.key)),
             ),
         ]),
       ),
       const SizedBox(height: 6),
       Wrap(spacing: 6, children: [
         for (final e in const [('abertos', 'Abertos'), ('com-a-claude', 'Com a Claude'), ('fechado', 'Fechados'), ('ignorado', 'Ignorados'), ('todos', 'Todos')])
-          ChoiceChip(label: Text(e.$2), selected: _store.estadoCasos == e.$1, onSelected: (_) => _store.carregarCasos(estado: e.$1, manterArea: true)),
+          ChoiceChip(label: Text(e.$2), selectedColor: AppColors.primary.withValues(alpha: 0.15), selected: _store.estadoCasos == e.$1, onSelected: (_) => _store.carregarCasos(estado: e.$1, manterArea: true)),
       ]),
     ]);
   }
 
   Widget _cartao(CasoVigia c) {
     final cor = corDaPrioridade(c.prioridade);
-    return Card(
+    return cartaoPainel(
       key: ValueKey('caso-${c.id}'),
-      color: c.aberto ? null : AppColors.surface2,
+      cor: c.aberto ? AppColors.surface : AppColors.surface2,
       child: ListTile(
         onTap: () => _abrir(c),
-        leading: Container(width: 40, height: 40, alignment: Alignment.center, decoration: BoxDecoration(color: cor.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(8)),
-            child: Text(c.prioridade, style: TextStyle(color: cor, fontWeight: FontWeight.w800))),
+        leading: Container(width: 64, height: 40, alignment: Alignment.center, decoration: BoxDecoration(color: cor.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(8)),
+            child: Text(c.prioridadeTexto, textAlign: TextAlign.center, style: TextStyle(color: cor, fontWeight: FontWeight.w800, fontSize: 11))),
         title: Text(c.titulo, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
         subtitle: Text(
-          '${c.areaTexto} · ${c.vezes}x · ${c.estadoTexto}${c.esperaDanilo ? ' · à tua espera' : ''} · ${dataHoraLisboa(c.ultimaVez?.toIso8601String())}'
+          '${c.areaTexto} · ${c.vezes}x · ${c.estadoTexto}${c.esperaDanilo ? ' · à sua espera' : ''} · ${dataHoraLisboa(c.ultimaVez?.toIso8601String())}'
           '${c.chefe != null ? ' · chefe ${c.chefe}' : ''}',
           maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12),
         ),
@@ -155,7 +167,7 @@ class _AdminCasosScreenState extends State<AdminCasosScreen> {
     if (acao == null || !mounted) return;
     String? motivo;
     if (acao == 'ignorar' || acao == 'consertar' || acao == 'fechar') {
-      motivo = await _pedirTexto(acao == 'ignorar' ? 'Ignorar com motivo' : (acao == 'fechar' ? 'Fechar o caso' : 'Manda consertar'),
+      motivo = await _pedirTexto(acao == 'ignorar' ? 'Ignorar com motivo' : (acao == 'fechar' ? 'Fechar o caso' : 'Mandar consertar'),
           acao == 'ignorar' ? 'Motivo (obrigatório, fica no caso)' : 'Nota para quem conserta (opcional)');
       if (motivo == null || (acao == 'ignorar' && motivo.trim().isEmpty) || !mounted) return;
     }
@@ -196,14 +208,14 @@ class _CasoSheet extends StatelessWidget {
       maxChildSize: 0.95,
       builder: (ctx, sc) => ListView(controller: sc, padding: const EdgeInsets.fromLTRB(16, 0, 16, 24), children: [
         Row(children: [
-          EtiquetaHermes(c.prioridade, cor: corDaPrioridade(c.prioridade)),
+          EtiquetaHermes(c.prioridadeTexto, cor: corDaPrioridade(c.prioridade)),
           const SizedBox(width: 8),
           Expanded(child: Text(c.titulo, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800))),
         ]),
         const SizedBox(height: 4),
-        Text('Caso #${c.id} · ${c.areaTexto} · ${CasoVigia.prioridades[c.prioridade] ?? c.prioridade}', style: const TextStyle(fontSize: 12, color: AppColors.textSubtle)),
+        Text('Caso #${c.id} · ${c.areaTexto} · ${c.prioridadeTexto}: ${CasoVigia.prioridadesDetalhe[c.prioridade] ?? ''}', style: const TextStyle(fontSize: 12, color: AppColors.textSubtle)),
         const Divider(height: 20),
-        linha('Estado', '${c.estadoTexto}${c.esperaDanilo ? ' (dinheiro: à tua espera)' : ''}'),
+        linha('Estado', '${c.estadoTexto}${c.esperaDanilo ? ' (dinheiro: à sua espera)' : ''}'),
         linha('Chefe', c.chefe),
         linha('Vezes', '${c.vezes}${c.pessoasAfetadas > 0 ? ' · ${c.pessoasAfetadas} pessoa(s) afetada(s)' : ''}${c.reabertoVezes > 0 ? ' · reaberto ${c.reabertoVezes}x' : ''}'),
         linha('Primeira vez', dataHoraLisboa(c.primeiraVez?.toIso8601String())),
@@ -223,14 +235,14 @@ class _CasoSheet extends StatelessWidget {
           Padding(padding: const EdgeInsets.only(bottom: 4), child: Text('• ${dataHoraLisboa(h['quando'])} — ${h['titulo']}', style: const TextStyle(fontSize: 12))),
         const Divider(height: 24),
         Wrap(spacing: 8, runSpacing: 8, children: [
-          if (c.aberto) FilledButton.icon(key: const Key('caso-consertar'), onPressed: () => Navigator.pop(ctx, 'consertar'), icon: const Icon(Icons.build_outlined, size: 18), label: const Text('Manda consertar')),
+          if (c.aberto) FilledButton.icon(key: const Key('caso-consertar'), onPressed: () => Navigator.pop(ctx, 'consertar'), icon: const Icon(Icons.build_outlined, size: 18), label: const Text('Mandar consertar')),
           if (c.aberto) OutlinedButton.icon(key: const Key('caso-ignorar'), onPressed: () => Navigator.pop(ctx, 'ignorar'), icon: const Icon(Icons.visibility_off_outlined, size: 18), label: const Text('Ignorar com motivo')),
           if (c.aberto) OutlinedButton.icon(onPressed: () => Navigator.pop(ctx, 'fechar'), icon: const Icon(Icons.check, size: 18), label: const Text('Fechar')),
           if (c.aberto && c.estado != 'em-observacao') TextButton.icon(onPressed: () => Navigator.pop(ctx, 'observar'), icon: const Icon(Icons.remove_red_eye_outlined, size: 18), label: const Text('Em observação')),
           if (!c.aberto) FilledButton.tonalIcon(key: const Key('caso-reabrir'), onPressed: () => Navigator.pop(ctx, 'reabrir'), icon: const Icon(Icons.replay, size: 18), label: const Text('Reabrir')),
         ]),
         const SizedBox(height: 8),
-        const Text('Dinheiro (preços, comissões, devoluções) nunca se mexe daqui: fica à tua espera e a Claude.ai prepara.', style: TextStyle(fontSize: 11, color: AppColors.textSubtle)),
+        const Text('Dinheiro (preços, comissões, devoluções) não se mexe daqui: fica à sua espera e a Claude.ai prepara.', style: TextStyle(fontSize: 11, color: AppColors.textSubtle)),
       ]),
     );
   }
@@ -257,7 +269,7 @@ class _DialogoTextoState extends State<_DialogoTexto> {
         content: TextField(controller: _c, autofocus: true, maxLines: 3, decoration: InputDecoration(labelText: widget.rotulo)),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
-          FilledButton(onPressed: () => Navigator.pop(context, _c.text), child: const Text('Guardar')),
+          FilledButton(onPressed: () => Navigator.pop(context, _c.text), child: const Text('Salvar')),
         ],
       );
 }

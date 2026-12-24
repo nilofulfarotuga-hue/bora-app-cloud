@@ -38,10 +38,25 @@ class PontoDia {
 }
 
 class PontoSemana {
-  const PontoSemana(this.rotulo, this.valor);
+  const PontoSemana(this.rotulo, this.valor, {this.semDados = false});
   final String rotulo;
   final double valor;
+
+  /// Semana sem entregas: o gráfico de tempo não desenha ponto nem linha (uma linha a zero seria falsa).
+  final bool semDados;
 }
+
+/// Títulos PT-BR do "Precisa de você" (o servidor manda os seus; aqui falamos como o painel fala, sem códigos P0/P1).
+const Map<String, String> kTitulosPrecisaDeVoce = {
+  'casos_p0': 'Casos urgentes (dinheiro ou pedido em risco)',
+  'espera_danilo': 'Casos à sua espera (dinheiro)',
+  'acertos': 'Acertos da semana por pagar',
+  'presos': 'Pedidos presos sem entregador',
+  'marcacoes': 'Marcações por confirmar',
+  'retido': 'Dinheiro retido por falta',
+  'autorizacoes': 'Pedidos de autorização do Hermes',
+  'aprovacoes_estafetas': 'Entregadores à espera de aprovação',
+};
 
 /// O ecrã "Hoje" do painel novo.
 class PainelHoje {
@@ -72,7 +87,7 @@ class PainelHoje {
       precisaDeTi: [
         for (final p in listaDe(j['precisa_de_ti']))
           if (inteiroDe(p['quantos']) > 0)
-            PrecisaDeTi(chave: '${p['chave']}', titulo: '${p['titulo']}', quantos: inteiroDe(p['quantos']), rota: p['rota']?.toString(), detalhe: p['detalhe']?.toString()),
+            PrecisaDeTi(chave: '${p['chave']}', titulo: kTitulosPrecisaDeVoce['${p['chave']}'] ?? '${p['titulo']}', quantos: inteiroDe(p['quantos']), rota: p['rota']?.toString(), detalhe: p['detalhe']?.toString()),
       ],
       pedidosAoVivo: [
         for (final p in listaDe(j['pedidos_ao_vivo']))
@@ -86,7 +101,7 @@ class PainelHoje {
       casosPorArea: {for (final e in mapaDe(j['casos_por_area']).entries) e.key: inteiroDe(e.value)},
       pedidosPorDia: [for (final p in listaDe(mapaDe(j['graficos'])['pedidos_por_dia'])) PontoDia('${p['dia']}', inteiroDe(p['entregues']), inteiroDe(p['cancelados']))],
       receitaPorSemana: [for (final p in listaDe(mapaDe(j['graficos'])['receita_por_semana'])) PontoSemana('${p['semana']}', inteiroDe(p['cents']) / 100)],
-      tempoPorSemana: [for (final p in listaDe(mapaDe(j['graficos'])['tempo_por_semana'])) PontoSemana('${p['semana']}', decimalDe(p['minutos']))],
+      tempoPorSemana: [for (final p in listaDe(mapaDe(j['graficos'])['tempo_por_semana'])) PontoSemana('${p['semana']}', decimalDe(p['minutos']), semDados: inteiroDe(p['entregas']) == 0)],
       modoReserva: j['modo_reserva'] == true,
       lidoEm: DateTime.tryParse('${j['lido_em'] ?? ''}'),
     );
@@ -152,9 +167,13 @@ class CasoVigia {
     'cliente': 'Cliente', 'estafeta': 'Estafeta', 'loja': 'Loja', 'limpeza': 'Limpeza e lavagem', 'montagem': 'Montagem e casa',
     'dinheiro': 'Dinheiro', 'painel': 'Painel', 'servidor': 'Servidor', 'robos': 'Robôs',
   };
-  static const Map<String, String> prioridades = {
-    'P0': 'P0 · dinheiro ou pedido em risco', 'P1': 'P1 · alguém impedido', 'P2': 'P2 · funciona mal', 'P3': 'P3 · sem impacto',
+  /// Sem códigos para quem lê: P0 = Urgente, P1 = Importante, P2 = Para ver, P3 = Sem pressa.
+  static const Map<String, String> prioridades = {'P0': 'Urgente', 'P1': 'Importante', 'P2': 'Para ver', 'P3': 'Sem pressa'};
+  static const Map<String, String> prioridadesDetalhe = {
+    'P0': 'dinheiro ou pedido em risco', 'P1': 'alguém impedido', 'P2': 'funciona mal', 'P3': 'sem impacto',
   };
+  static String nomePrioridade(String p) => prioridades[p] ?? p;
+  String get prioridadeTexto => nomePrioridade(prioridade);
   String get estadoTexto => estados[estado] ?? estado;
   String get areaTexto => areas[area] ?? area;
 

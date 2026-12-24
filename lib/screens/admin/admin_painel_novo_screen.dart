@@ -1,12 +1,15 @@
 // Missão vigias-painel-2026-12-23 (bloco 3) — PAINEL DE EMPRESA GRANDE (PT-BR), atrás do interruptor
 // feature_admin_painel_novo. Aproveita admin_menu_tarefas.dart (os grupos por tarefa) em vez de um terceiro menu:
-//  · 6 áreas fixas: Hoje, Pedidos, Pessoas e Lojas, Dinheiro, Robôs, Definições (barra lateral no computador, barra em
+//  · 6 áreas fixas: Hoje, Pedidos, Pessoas e Lojas, Dinheiro, Robôs, Ajustes (barra lateral no computador, barra em
 //    baixo no telemóvel). Marketing entra em Pessoas e Lojas.
+// Polimento 24/12 (painel-polir-2026-12-24): "Ajustes" cabe numa linha a 360 px; botão do robô redondo só com ícone;
+// verde #16A34A, laranja #F97316 e cinzentos (sem roxos do tema por omissão); gráficos logo a seguir a "Precisa de você",
+// barras empilhadas com o total por cima; sem códigos P0/P1 para quem lê; PT-BR.
 //  · cada área abre com no máximo 8 entradas; o resto fica em "Ver tudo" e na pesquisa. Nenhum ecrã antigo se perde: sai da
 //    frente, continua na pesquisa (teste: todas as entradas do registo continuam a abrir pela pesquisa).
-//  · Hoje: 1 Precisa de ti (vazio = "Nada precisa de ti"), 2 pedidos ao vivo com fase e há quanto tempo, 3 estafetas
-//    ligados e lojas abertas, 4 dinheiro de hoje e da semana, 5 casos abertos por área, 6 gráficos (pedidos por dia 30 d,
-//    receita por semana 12, tempo médio de entrega por semana).
+//  · Hoje: 1 Precisa de você (vazio = "Nada precisa de você"), 2 gráficos (pedidos por dia 30 d, receita por semana 12,
+//    tempo médio de entrega por semana), 3 pedidos ao vivo com fase e há quanto tempo, 4 entregadores ligados e lojas
+//    abertas, 5 dinheiro de hoje e da semana, 6 casos abertos por área.
 // Legível a 360 px sem andar para o lado. Hora de Lisboa e sem demonstração vêm do servidor (skill painel-admin-limpo).
 
 import 'package:fl_chart/fl_chart.dart';
@@ -42,7 +45,7 @@ const List<(String, String, IconData)> kAreasPainelNovo = [
   (kAreaPessoasLojas, 'Pessoas e Lojas', Icons.storefront),
   (kAreaDinheiro, 'Dinheiro', Icons.account_balance_wallet_outlined),
   (kAreaRobos, 'Robôs', Icons.smart_toy_outlined),
-  (kAreaDefinicoes, 'Definições', Icons.settings_outlined),
+  (kAreaDefinicoes, 'Ajustes', Icons.settings_outlined),
 ];
 
 /// Grupo de tarefa (admin_menu_tarefas) → área do painel novo. O grupo "hoje" do menu por tarefas vai para Pedidos
@@ -145,7 +148,7 @@ class _AdminPainelNovoScreenState extends State<AdminPainelNovoScreen> {
     Navigator.of(context).push(MaterialPageRoute(
       builder: (_) => Scaffold(
         backgroundColor: AppColors.background,
-        appBar: const BoraScreenAppBar(title: 'Pesquisar um ecrã'),
+        appBar: const BoraScreenAppBar(title: 'Buscar uma tela'),
         body: ListView(padding: const EdgeInsets.all(12), children: [
           AdminMenuAccordion(sections: adminMenuPorTarefas(_secoes), favoritos: const [], onToggleFavorito: (_) {}),
         ]),
@@ -166,14 +169,14 @@ class _AdminPainelNovoScreenState extends State<AdminPainelNovoScreen> {
             extra: areaId == kAreaRobos
                 ? _casosEmbutidos()
                 : (areaId == kAreaDefinicoes && widget.aoVoltarAoPainelDeSempre != null
-                    ? OutlinedButton.icon(key: const Key('painel-voltar-ao-de-sempre'), onPressed: widget.aoVoltarAoPainelDeSempre, icon: const Icon(Icons.undo, size: 18), label: const Text('Voltar ao painel de sempre (só nesta sessão)'))
+                    ? OutlinedButton.icon(key: const Key('painel-voltar-ao-de-sempre'), style: OutlinedButton.styleFrom(foregroundColor: AppColors.textSecondary), onPressed: widget.aoVoltarAoPainelDeSempre, icon: const Icon(Icons.undo, size: 18), label: const Text('Voltar ao painel de sempre (só nesta sessão)'))
                     : null),
             extraTitulo: areaId == kAreaRobos ? 'Casos do vigia' : null,
           );
     final barra = BoraScreenAppBar(
       title: 'Painel · ${kAreasPainelNovo[_area].$2}',
       actions: [
-        IconButton(icon: const Icon(Icons.search), tooltip: 'Pesquisar um ecrã (todos os antigos continuam aqui)', onPressed: _pesquisar),
+        IconButton(icon: const Icon(Icons.search), tooltip: 'Buscar uma tela (todas as antigas continuam aqui)', onPressed: _pesquisar),
         Badge(
           isLabelVisible: widget.avisosPorLer > 0,
           label: Text('${widget.avisosPorLer}'),
@@ -182,11 +185,14 @@ class _AdminPainelNovoScreenState extends State<AdminPainelNovoScreen> {
         IconButton(icon: const Icon(Icons.refresh), tooltip: 'Atualizar', onPressed: _store.carregarHoje),
       ],
     );
-    final fab = FloatingActionButton.extended(
+    // Redondo e só com o ícone: o botão largo tapava os casos por área a 360 px.
+    final fab = FloatingActionButton(
       key: const Key('painel-dono-conversa'),
+      tooltip: 'Falar com o painel',
+      backgroundColor: AppColors.primary,
+      foregroundColor: Colors.white,
       onPressed: () => abrirConversaComRobo(context, agente: 'dono-do-painel', nome: 'Dono do Painel', store: _store),
-      icon: const Icon(Icons.smart_toy_outlined),
-      label: const Text('Falar com o painel'),
+      child: const Icon(Icons.smart_toy_outlined),
     );
     return LayoutBuilder(builder: (context, c) {
       if (c.maxWidth >= 900) {
@@ -197,6 +203,11 @@ class _AdminPainelNovoScreenState extends State<AdminPainelNovoScreen> {
           body: Row(children: [
             NavigationRail(
               key: const Key('painel-barra-lateral'),
+              backgroundColor: AppColors.surface,
+              indicatorColor: AppColors.primary.withValues(alpha: 0.15),
+              selectedIconTheme: const IconThemeData(color: AppColors.primary),
+              selectedLabelTextStyle: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.w700, fontSize: 12),
+              unselectedLabelTextStyle: const TextStyle(color: AppColors.textSecondary, fontSize: 12),
               selectedIndex: _area,
               onDestinationSelected: (i) => setState(() => _area = i),
               labelType: NavigationRailLabelType.all,
@@ -214,6 +225,9 @@ class _AdminPainelNovoScreenState extends State<AdminPainelNovoScreen> {
         body: conteudo,
         bottomNavigationBar: NavigationBar(
           key: const Key('painel-barra-baixo'),
+          backgroundColor: AppColors.surface,
+          indicatorColor: AppColors.primary.withValues(alpha: 0.15),
+          height: 64,
           selectedIndex: _area,
           onDestinationSelected: (i) => setState(() => _area = i),
           labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
@@ -239,11 +253,10 @@ class AreaView extends StatelessWidget {
   Widget build(BuildContext context) {
     final frente = entradasDaFrente(area, todas);
     final resto = todas.where((i) => !frente.contains(i)).toList();
-    return ListView(padding: const EdgeInsets.fromLTRB(12, 8, 12, 88), children: [
+    return ListView(padding: const EdgeInsets.fromLTRB(12, 8, 12, 96), children: [
       for (final i in frente)
-        Card(
+        cartaoPainel(
           key: ValueKey('area-item-${i.id}'),
-          margin: const EdgeInsets.only(bottom: 6),
           child: ListTile(
             leading: CircleAvatar(backgroundColor: i.color.withValues(alpha: 0.12), child: Icon(i.icon, color: i.color, size: 20)),
             title: Text(i.title, style: const TextStyle(fontWeight: FontWeight.w700)),
@@ -255,9 +268,10 @@ class AreaView extends StatelessWidget {
       if (resto.isNotEmpty)
         OutlinedButton.icon(
           key: ValueKey('area-ver-tudo-$area'),
+          style: OutlinedButton.styleFrom(foregroundColor: AppColors.primary, side: const BorderSide(color: AppColors.primary)),
           onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => _VerTudoScreen(titulo: titulo, itens: todas, aoAbrir: aoAbrir))),
           icon: const Icon(Icons.list_alt_outlined, size: 18),
-          label: Text('Ver tudo (${todas.length} ecrãs)'),
+          label: Text('Ver tudo (${todas.length} telas)'),
         ),
       if (extra != null) ...[const SizedBox(height: 12), if (extraTitulo != null) Text(extraTitulo!, style: const TextStyle(fontWeight: FontWeight.w800)), extra!],
     ]);
@@ -316,19 +330,19 @@ class HojeNovoView extends StatelessWidget {
         if (h == null) return const SizedBox.shrink();
         return RefreshIndicator(
           onRefresh: store.carregarHoje,
-          child: ListView(padding: const EdgeInsets.fromLTRB(12, 8, 12, 88), children: [
+          child: ListView(padding: const EdgeInsets.fromLTRB(12, 8, 12, 96), children: [
             Text('Hoje${h.rotuloDia.isNotEmpty ? ' · ${h.rotuloDia}' : ''}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-            const Text('Hora de Lisboa · sem demonstração · só leitura', style: TextStyle(fontSize: 12, color: AppColors.textSubtle)),
+            const Text('Horário de Lisboa · sem dados de demonstração · somente leitura', style: TextStyle(fontSize: 12, color: AppColors.textSubtle)),
             if (h.modoReserva)
               const Padding(padding: EdgeInsets.only(top: 6), child: FaixaNaoLigado(detalhe: 'A função admin_painel_hoje ainda não está no servidor: mostro o que o painel de sempre já tem (sem casos nem gráficos de semanas).')),
             const SizedBox(height: 12),
-            // 1. Precisa de ti
-            const _Titulo('1 · Precisa de ti'),
+            // 1. Precisa de você
+            const _Titulo('1 · Precisa de você'),
             if (h.precisaDeTi.isEmpty)
-              const Card(key: Key('hoje-nada-precisa'), child: ListTile(leading: Icon(Icons.check_circle_outline, color: AppColors.success), title: Text('Nada precisa de ti')))
+              cartaoPainel(key: const Key('hoje-nada-precisa'), child: const ListTile(leading: Icon(Icons.check_circle_outline, color: AppColors.success), title: Text('Nada precisa de você')))
             else
               for (final p in h.precisaDeTi)
-                Card(
+                cartaoPainel(
                   key: ValueKey('hoje-precisa-${p.chave}'),
                   child: ListTile(
                     leading: CircleAvatar(backgroundColor: AppColors.accent.withValues(alpha: 0.15), child: Text('${p.quantos}', style: const TextStyle(color: AppColors.accent, fontWeight: FontWeight.w800))),
@@ -338,10 +352,15 @@ class HojeNovoView extends StatelessWidget {
                     onTap: p.rota == null ? null : () => Navigator.of(context).pushNamed(p.rota!),
                   ),
                 ),
-            // 2. Pedidos ao vivo
-            _Titulo('2 · Pedidos ao vivo (${h.pedidosAoVivo.length})'),
+            // 2. Gráficos (logo a seguir ao que precisa de você: é o que o Danilo quer ver primeiro)
+            const _Titulo('2 · Gráficos'),
+            _GraficoDias(h.pedidosPorDia),
+            _GraficoSemanasSimples(titulo: 'Receita do Bora por semana (12 semanas, €)', pontos: h.receitaPorSemana, unidade: ' €'),
+            _GraficoSemanasSimples(titulo: 'Tempo médio de entrega por semana (min)', pontos: h.tempoPorSemana, unidade: ' min', linha: true),
+            // 3. Pedidos ao vivo
+            _Titulo('3 · Pedidos ao vivo (${h.pedidosAoVivo.length})'),
             if (h.pedidosAoVivo.isEmpty)
-              const Text('Nenhum pedido em curso agora.', style: TextStyle(fontSize: 13, color: AppColors.textSubtle))
+              const Text('Nenhum pedido em andamento agora.', style: TextStyle(fontSize: 13, color: AppColors.textSubtle))
             else
               for (final p in h.pedidosAoVivo)
                 ListTile(
@@ -352,32 +371,27 @@ class HojeNovoView extends StatelessWidget {
                   subtitle: Text('há ${p.minutos} min${p.estafeta != null ? ' · ${p.estafeta}' : ''} · ${p.id.length > 8 ? p.id.substring(0, 8) : p.id}', style: const TextStyle(fontSize: 12)),
                   onTap: () => Navigator.of(context).pushNamed('/admin/pedidos'),
                 ),
-            // 3. Estafetas ligados e lojas abertas
-            const _Titulo('3 · Agora'),
+            // 4. Entregadores ligados e lojas abertas
+            const _Titulo('4 · Agora'),
             Wrap(spacing: 8, runSpacing: 8, children: [
-              _Numero('Estafetas ligados', '${h.estafetasLigados}', 'sinal nos últimos 5 min'),
+              _Numero('Entregadores ligados', '${h.estafetasLigados}', 'sinal nos últimos 5 min'),
               _Numero('Lojas abertas', '${h.lojasAbertas}', 'de ${h.lojasParceiras} parceiras'),
             ]),
-            // 4. Dinheiro
-            const _Titulo('4 · Dinheiro do Bora'),
+            // 5. Dinheiro
+            const _Titulo('5 · Dinheiro do Bora'),
             Wrap(spacing: 8, runSpacing: 8, children: [
               _Numero('Hoje', eurosDeCents(h.receitaHojeCents), 'receita do Bora'),
               _Numero('Esta semana', eurosDeCents(h.receitaSemanaCents), h.rotuloSemana.isEmpty ? 'segunda a domingo' : h.rotuloSemana),
             ]),
-            // 5. Casos por área
-            _Titulo('5 · Casos abertos por área (${h.casosAbertos})'),
+            // 6. Casos por área
+            _Titulo('6 · Casos abertos por área (${h.casosAbertos})'),
             if (h.casosPorArea.isEmpty)
               const Text('Nenhum caso aberto.', style: TextStyle(fontSize: 13, color: AppColors.textSubtle))
             else
               Wrap(spacing: 6, runSpacing: 6, children: [
                 for (final e in h.casosPorArea.entries)
-                  ActionChip(key: ValueKey('hoje-caso-area-${e.key}'), label: Text('${CasoVigia.areas[e.key] ?? e.key}: ${e.value}'), onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => AdminCasosScreen(areaInicial: e.key)))),
+                  ActionChip(key: ValueKey('hoje-caso-area-${e.key}'), backgroundColor: AppColors.surface, side: const BorderSide(color: AppColors.divider), label: Text('${CasoVigia.areas[e.key] ?? e.key}: ${e.value}'), onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => AdminCasosScreen(areaInicial: e.key)))),
               ]),
-            // 6. Gráficos
-            const _Titulo('6 · Gráficos'),
-            _GraficoDias(h.pedidosPorDia),
-            _GraficoSemanasSimples(titulo: 'Receita do Bora por semana (12 semanas, €)', pontos: h.receitaPorSemana, unidade: ' €'),
-            _GraficoSemanasSimples(titulo: 'Tempo médio de entrega por semana (min)', pontos: h.tempoPorSemana, unidade: ' min', linha: true),
             if (h.lidoEm != null) Text('Lido às ${dataHoraLisboa(h.lidoEm!.toIso8601String())} (Lisboa)', style: const TextStyle(fontSize: 11, color: AppColors.textSubtle)),
           ]),
         );
@@ -409,52 +423,80 @@ class _Numero extends StatelessWidget {
       );
 }
 
-/// Pedidos por dia (30 dias): entregues a verde, cancelados a laranja.
+/// Pedidos por dia (30 dias): uma barra por dia, entregues a verde e cancelados a cinzento empilhados, com o total
+/// escrito por cima (a 360 px só de 5 em 5 dias e no último, para os números não se pisarem).
 class _GraficoDias extends StatelessWidget {
   const _GraficoDias(this.pontos);
   final List<PontoDia> pontos;
   @override
   Widget build(BuildContext context) {
     if (pontos.isEmpty) return const SizedBox.shrink();
-    final maxY = pontos.fold<int>(0, (a, p) => [a, p.entregues, p.cancelados].reduce((x, y) => x > y ? x : y)).toDouble();
-    return Card(
-      margin: const EdgeInsets.only(bottom: 10),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 12, 12, 6),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('Pedidos por dia (30 dias): entregues e cancelados', style: TextStyle(fontWeight: FontWeight.w700)),
-          const SizedBox(height: 8),
-          SizedBox(
-            height: 130,
-            child: BarChart(BarChartData(
-              minY: 0, maxY: maxY == 0 ? 1 : maxY * 1.2, gridData: const FlGridData(show: false), borderData: FlBorderData(show: false),
-              titlesData: FlTitlesData(
-                leftTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                bottomTitles: AxisTitles(sideTitles: SideTitles(showTitles: true, reservedSize: 18, interval: 1, getTitlesWidget: (v, m) {
-                  final i = v.toInt();
-                  if (v != v.roundToDouble() || i < 0 || i >= pontos.length || i % 5 != 0) return const SizedBox.shrink();
-                  final d = pontos[i].rotulo;
-                  return Text(d.length >= 10 ? '${d.substring(8, 10)}/${d.substring(5, 7)}' : d, style: const TextStyle(fontSize: 9, color: AppColors.textSubtle));
-                })),
-              ),
-              barGroups: [
-                for (var i = 0; i < pontos.length; i++)
-                  BarChartGroupData(x: i, barsSpace: 1, barRods: [
-                    BarChartRodData(toY: pontos[i].entregues.toDouble(), color: AppColors.primary, width: 4),
-                    BarChartRodData(toY: pontos[i].cancelados.toDouble(), color: AppColors.accent, width: 4),
-                  ]),
-              ],
-            )),
-          ),
-          const Row(children: [
-            Icon(Icons.square, size: 10, color: AppColors.primary), Text(' entregues  ', style: TextStyle(fontSize: 10)),
-            Icon(Icons.square, size: 10, color: AppColors.accent), Text(' cancelados', style: TextStyle(fontSize: 10)),
+    final totais = [for (final p in pontos) p.entregues + p.cancelados];
+    final maxY = totais.fold<int>(0, (a, b) => a > b ? a : b).toDouble();
+    final totalEntregues = pontos.fold<int>(0, (a, p) => a + p.entregues);
+    final totalCancelados = pontos.fold<int>(0, (a, p) => a + p.cancelados);
+    return LayoutBuilder(builder: (context, c) {
+      final todos = c.maxWidth >= 700 || pontos.length <= 14;
+      bool mostraTotal(int i) => totais[i] > 0 && (todos || i % 5 == 0 || i == pontos.length - 1);
+      return cartaoPainel(
+        margin: const EdgeInsets.only(bottom: 10),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 12, 12, 6),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('Pedidos por dia (30 dias)', style: TextStyle(fontWeight: FontWeight.w700)),
+            Text('$totalEntregues entregues · $totalCancelados cancelados', style: const TextStyle(fontSize: 12, color: AppColors.textSubtle)),
+            const SizedBox(height: 8),
+            SizedBox(
+              height: 150,
+              child: BarChart(BarChartData(
+                minY: 0, maxY: maxY == 0 ? 1 : maxY * 1.3,
+                gridData: FlGridData(show: true, drawVerticalLine: false, horizontalInterval: maxY <= 5 ? 1 : (maxY / 4).ceilToDouble(), getDrawingHorizontalLine: (_) => const FlLine(color: AppColors.divider, strokeWidth: 1)),
+                borderData: FlBorderData(show: false),
+                barTouchData: BarTouchData(
+                  enabled: true,
+                  handleBuiltInTouches: false,
+                  touchTooltipData: BarTouchTooltipData(
+                    getTooltipColor: (_) => Colors.transparent,
+                    tooltipPadding: EdgeInsets.zero,
+                    tooltipMargin: 2,
+                    getTooltipItem: (g, gi, r, ri) => BarTooltipItem('${totais[g.x]}', const TextStyle(color: AppColors.textSecondary, fontSize: 9, fontWeight: FontWeight.w700)),
+                  ),
+                ),
+                titlesData: FlTitlesData(
+                  leftTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                  rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                  topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                  bottomTitles: AxisTitles(sideTitles: SideTitles(showTitles: true, reservedSize: 18, interval: 1, getTitlesWidget: (v, m) {
+                    final i = v.toInt();
+                    if (v != v.roundToDouble() || i < 0 || i >= pontos.length || i % 5 != 0) return const SizedBox.shrink();
+                    final d = pontos[i].rotulo;
+                    return Text(d.length >= 10 ? '${d.substring(8, 10)}/${d.substring(5, 7)}' : d, style: const TextStyle(fontSize: 9, color: AppColors.textSubtle));
+                  })),
+                ),
+                barGroups: [
+                  for (var i = 0; i < pontos.length; i++)
+                    BarChartGroupData(x: i, showingTooltipIndicators: mostraTotal(i) ? const [0] : const [], barRods: [
+                      BarChartRodData(
+                        toY: totais[i].toDouble(),
+                        width: todos ? 10 : 6,
+                        borderRadius: BorderRadius.circular(2),
+                        rodStackItems: [
+                          BarChartRodStackItem(0, pontos[i].entregues.toDouble(), AppColors.primary),
+                          BarChartRodStackItem(pontos[i].entregues.toDouble(), totais[i].toDouble(), AppColors.textSubtle),
+                        ],
+                      ),
+                    ]),
+                ],
+              )),
+            ),
+            const Row(children: [
+              Icon(Icons.square, size: 10, color: AppColors.primary), Text(' entregues  ', style: TextStyle(fontSize: 10)),
+              Icon(Icons.square, size: 10, color: AppColors.textSubtle), Text(' cancelados', style: TextStyle(fontSize: 10)),
+            ]),
           ]),
-        ]),
-      ),
-    );
+        ),
+      );
+    });
   }
 }
 
@@ -477,7 +519,9 @@ class _GraficoSemanasSimples extends StatelessWidget {
         return Text(pontos[i].rotulo, style: const TextStyle(fontSize: 9, color: AppColors.textSubtle));
       })),
     );
-    return Card(
+    final grelha = FlGridData(show: true, drawVerticalLine: false, horizontalInterval: maxY <= 0 ? 1 : maxY / 4, getDrawingHorizontalLine: (_) => const FlLine(color: AppColors.divider, strokeWidth: 1));
+    String valorTexto(double v) => unidade.trim() == '€' ? '${v.toStringAsFixed(v == v.roundToDouble() ? 0 : 2).replaceAll('.', ',')} €' : '${v.toStringAsFixed(0)}$unidade';
+    return cartaoPainel(
       margin: const EdgeInsets.only(bottom: 10),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 12, 12, 6),
@@ -485,15 +529,18 @@ class _GraficoSemanasSimples extends StatelessWidget {
           Text(titulo, style: const TextStyle(fontWeight: FontWeight.w700)),
           const SizedBox(height: 8),
           SizedBox(
-            height: 120,
+            height: 130,
             child: linha
                 ? LineChart(LineChartData(
-                    minY: 0, maxY: maxY == 0 ? 1 : maxY * 1.2, gridData: const FlGridData(show: false), borderData: FlBorderData(show: false), titlesData: titulos,
-                    lineBarsData: [LineChartBarData(spots: [for (var i = 0; i < pontos.length; i++) FlSpot(i.toDouble(), pontos[i].valor)], isCurved: true, preventCurveOverShooting: true, color: AppColors.info, barWidth: 2.5, dotData: const FlDotData(show: true))],
+                    minY: 0, maxY: maxY == 0 ? 1 : maxY * 1.3, gridData: grelha, borderData: FlBorderData(show: false), titlesData: titulos,
+                    lineTouchData: LineTouchData(touchTooltipData: LineTouchTooltipData(getTooltipColor: (_) => AppColors.textPrimary, getTooltipItems: (s) => [for (final p in s) LineTooltipItem(valorTexto(p.y), const TextStyle(color: Colors.white, fontSize: 11))])),
+                    // Semana sem entregas: sem ponto nem linha (uma linha a zero seria falsa).
+                    lineBarsData: [LineChartBarData(spots: [for (var i = 0; i < pontos.length; i++) pontos[i].semDados || pontos[i].valor <= 0 ? FlSpot.nullSpot : FlSpot(i.toDouble(), pontos[i].valor)], isCurved: true, preventCurveOverShooting: true, color: AppColors.accent, barWidth: 2.5, dotData: const FlDotData(show: true), belowBarData: BarAreaData(show: true, color: AppColors.accent.withValues(alpha: 0.10)))],
                   ))
                 : BarChart(BarChartData(
-                    minY: 0, maxY: maxY == 0 ? 1 : maxY * 1.2, gridData: const FlGridData(show: false), borderData: FlBorderData(show: false), titlesData: titulos,
-                    barGroups: [for (var i = 0; i < pontos.length; i++) BarChartGroupData(x: i, barRods: [BarChartRodData(toY: pontos[i].valor, color: AppColors.primary, width: 10, borderRadius: BorderRadius.circular(3))])],
+                    minY: 0, maxY: maxY == 0 ? 1 : maxY * 1.3, gridData: grelha, borderData: FlBorderData(show: false), titlesData: titulos,
+                    barTouchData: BarTouchData(enabled: true, handleBuiltInTouches: false, touchTooltipData: BarTouchTooltipData(getTooltipColor: (_) => Colors.transparent, tooltipPadding: EdgeInsets.zero, tooltipMargin: 2, getTooltipItem: (g, gi, r, ri) => BarTooltipItem(valorTexto(r.toY), const TextStyle(color: AppColors.textSecondary, fontSize: 9, fontWeight: FontWeight.w700)))),
+                    barGroups: [for (var i = 0; i < pontos.length; i++) BarChartGroupData(x: i, showingTooltipIndicators: pontos[i].valor > 0 && (pontos.length <= 6 || i % 2 == 1) ? const [0] : const [], barRods: [BarChartRodData(toY: pontos[i].valor, color: AppColors.primary, width: 12, borderRadius: BorderRadius.circular(3))])],
                   )),
           ),
         ]),

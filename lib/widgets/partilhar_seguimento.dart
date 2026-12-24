@@ -21,9 +21,12 @@ String textoPartilhaSeguimento(
   final loja = (order.vendorName ?? '').trim();
   final linhas = <String>[
     loja.isEmpty
-        ? 'O meu pedido Bora ({0}): {1}.'.trArgs([order.orderCode, order.status.label])
+        // 24/12/2026: o estado que o cliente vê (não parceiro antes da
+        // compra = "a preparar"), nunca "estafeta a caminho" antes do tempo.
+        ? 'O meu pedido Bora ({0}): {1}.'
+            .trArgs([order.orderCode, order.clientVisibleStatus.label])
         : 'O meu pedido Bora de {0} ({1}): {2}.'
-            .trArgs([loja, order.orderCode, order.status.label]),
+            .trArgs([loja, order.orderCode, order.clientVisibleStatus.label]),
   ];
   if (minutos != null && minutos > 0) {
     final h = horaLisboa(agora.add(Duration(minutes: minutos)));

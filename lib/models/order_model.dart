@@ -931,6 +931,39 @@ extension OrderModelX on OrderModel {
   /// campo bool `isTakeaway` removido. Fonte de verdade: serviceType.
   bool get isTakeaway => serviceType == OrderServiceType.takeaway;
 
+  /// True quando é o ESTAFETA que faz a compra para o cliente: loja NÃO
+  /// parceira de restaurante ou mercado/loja (`storeShopping`). Favores
+  /// (`errand`, `carryGroceries`, `sendPackage`), takeaway e parceiros ficam
+  /// de fora.
+  bool get driverBuysForClient =>
+      !isPartnerStore &&
+      (serviceType == OrderServiceType.restaurant ||
+          serviceType == OrderServiceType.storeShopping);
+
+  /// Regra única (Danilo, 24/12/2026): em loja não parceira o cliente só
+  /// acompanha o estafeta depois de a compra estar finalizada
+  /// (`is_purchase_finalized`). Até lá, mesmo com o estafeta aceite, o cliente
+  /// vê sempre "Em preparação": sem marcador, rota, câmara, canal de posição,
+  /// hora de chegada do estafeta, nem avisos "estafeta a caminho". O chat com
+  /// o estafeta continua disponível (produto em falta). O painel admin não usa
+  /// esta regra: vê o estafeta sempre.
+  ///
+  /// Só se esconde na fase `driverAccepted` (estafeta aceite, compra por
+  /// fazer). Em `pickedUp`/`onTheWay` o estafeta já leva o pedido: mesmo que
+  /// a bandeira da compra falhe num pedido antigo, o cliente nunca fica sem
+  /// ver quem vem a caminho de casa.
+  bool get clientCanSeeDriver => !(driverBuysForClient &&
+      !isPurchaseFinalized &&
+      status == OrderStatus.driverAccepted);
+
+  /// Estado que o CLIENTE vê: enquanto o estafeta está escondido pela regra
+  /// acima, `driverAccepted` apresenta-se como `preparing`. Os outros estados
+  /// passam tal e qual.
+  OrderStatus get clientVisibleStatus =>
+      (!clientCanSeeDriver && status == OrderStatus.driverAccepted)
+          ? OrderStatus.preparing
+          : status;
+
   /// Human-readable order reference derived from the order UUID (e.g. `#A1B2C3`).
   /// Deterministic — no DB column needed.
   String get orderCode =>

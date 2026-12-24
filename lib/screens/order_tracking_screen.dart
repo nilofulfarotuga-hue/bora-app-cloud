@@ -148,7 +148,10 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
 
   /// [07/10] Abre/troca/fecha o canal do estafeta conforme o pedido.
   void _sincronizarFeed(OrderModel order) {
-    final ativo = order.status.index >= OrderStatus.driverAccepted.index &&
+    // 24/12/2026 (Danilo): loja não parceira só depois da compra finalizada
+    // ([OrderModel.clientCanSeeDriver]) — até lá nem canal nem poll.
+    final ativo = order.clientCanSeeDriver &&
+        order.status.index >= OrderStatus.driverAccepted.index &&
         order.status.index < OrderStatus.delivered.index;
     final id = ativo ? order.assignedDriverId : null;
     if (id == _feedDriverId) return;
@@ -444,7 +447,13 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
 
     _maybeOpenRating(order);
 
-    final assignedId = order.assignedDriverId;
+    // 24/12/2026 (Danilo): em loja NÃO parceira o estafeta só aparece ao
+    // cliente depois de a compra estar finalizada. Até lá este ecrã trata o
+    // pedido como se ainda não houvesse estafeta: sem marcador, rota, câmara,
+    // nome, veículo nem hora de chegada pelo estafeta. O chat com o estafeta
+    // (no cartão de baixo) continua: serve para produto em falta.
+    final verEstafeta = order.clientCanSeeDriver;
+    final assignedId = verEstafeta ? order.assignedDriverId : null;
     final driver =
         assignedId != null ? driverStore.getDriverById(assignedId) : null;
     // BUG #3 + BLOCO 3 — fetch best-effort de nome/veículo/matrícula via
@@ -483,9 +492,11 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
             order.driverLng != null
         ? ll.LatLng(order.driverLat!, order.driverLng!)
         : null;
-    final driverPosition = vivo != null
-        ? ll.LatLng(vivo.latitude, vivo.longitude)
-        : (proprio ?? legado);
+    final driverPosition = !verEstafeta
+        ? null
+        : vivo != null
+            ? ll.LatLng(vivo.latitude, vivo.longitude)
+            : (proprio ?? legado);
     final target = _resolveTarget(order);
     _partilha ??= PartilharLocalizacaoController(orderId: order.id);
 
@@ -739,7 +750,11 @@ class _BottomCardState extends State<_BottomCard> {
   @override
   void didUpdateWidget(covariant _BottomCard oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.order.status != widget.order.status) _lerViagem();
+    if (oldWidget.order.status != widget.order.status ||
+        oldWidget.order.isPurchaseFinalized !=
+            widget.order.isPurchaseFinalized) {
+      _lerViagem();
+    }
   }
 
   @override
@@ -776,7 +791,10 @@ class _BottomCardState extends State<_BottomCard> {
   DateTime? get _etaViagem =>
       ClienteViagemEta.de(widget.order.id)?.etaComParagensAntes;
 
+  /// 24/12/2026 (Danilo): em loja não parceira o cartão do estafeta só
+  /// aparece depois da compra finalizada ([OrderModel.clientCanSeeDriver]).
   bool get _driverAssigned =>
+      widget.order.clientCanSeeDriver &&
       widget.order.status.index >= OrderStatus.driverAccepted.index &&
       widget.order.status != OrderStatus.rejected;
 
@@ -959,11 +977,11 @@ class _BottomCardState extends State<_BottomCard> {
                       width: 12,
                       height: 12,
                       decoration: BoxDecoration(
-                        color: _statusColor(order.status),
+                        color: _statusColor(order.clientVisibleStatus),
                         shape: BoxShape.circle,
                         boxShadow: [
                           BoxShadow(
-                            color: _statusColor(order.status)
+                            color: _statusColor(order.clientVisibleStatus)
                                 .withValues(alpha: 0.4),
                             blurRadius: 8,
                             spreadRadius: 2,
@@ -1065,7 +1083,9 @@ class _BottomCardState extends State<_BottomCard> {
                         driverPos: widget.driverPos,
                         naFase: _naFase(order),
                         etaViagem: _etaViagem)!,
-                    status: order.status,
+                    // Estado que o cliente vê (não parceiro antes da compra
+                    // = "em preparação").
+                    status: order.clientVisibleStatus,
                     serviceType: order.serviceType,
                     vendorName: order.vendorName,
                     // M7 (08/11/2026): paridade com o Bora Motorista.
@@ -1089,7 +1109,7 @@ class _BottomCardState extends State<_BottomCard> {
                   ),
                 // Festas "na hora" aceite com tempo: mostrar o prazo anunciado.
                 if (order.scheduledFor == null &&
-                    order.status == OrderStatus.preparing &&
+                    order.clientVisibleStatus == OrderStatus.preparing &&
                     order.prepTimeMinutes != null &&
                     // 17/11/2026: a loja mudou para uma hora marcada → vale
                     // o "Fica pronto…" de cima, não os minutos do aceite.

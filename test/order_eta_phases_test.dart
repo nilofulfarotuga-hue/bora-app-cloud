@@ -39,8 +39,26 @@ void main() {
       expect(OrderEtaService.label(o), 'Entrega estimada: 30–50 min');
     });
 
-    test('estafeta a caminho da loja soma a deslocação até lá', () {
+    test('estafeta a caminho da loja: antes da compra NÃO soma a deslocação (24/12/2026)', () {
+      // Regra do Danilo (24/12/2026): em loja não parceira o cliente só vê o
+      // estafeta depois da compra finalizada — até lá o intervalo é o mesmo
+      // de "sem estafeta", mesmo com a posição viva dele.
       final o = shoppingOrder(OrderStatus.driverAccepted);
+      final w = OrderEtaService.shoppingWindowMinutes(o, driverPos: driverFar)!;
+      final sem = OrderEtaService.shoppingWindowMinutes(
+          shoppingOrder(OrderStatus.callingDriver))!;
+      expect(w, sem);
+    });
+
+    test('estafeta a caminho da loja soma a deslocação quando a compra já está finalizada', () {
+      final o = OrderModel(
+        total: 20,
+        serviceType: OrderServiceType.storeShopping,
+        status: OrderStatus.driverAccepted,
+        isPurchaseFinalized: true,
+        pickupLocation: store,
+        destination: client,
+      );
       // driverFar→loja ≈ 2,22 km ≈ 4,45 min extra.
       final w = OrderEtaService.shoppingWindowMinutes(o, driverPos: driverFar)!;
       expect(w.$1, 35); // 38,9 → floor5

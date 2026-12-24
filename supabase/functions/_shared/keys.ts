@@ -24,7 +24,8 @@ export const NOME_CHAVE_BACKEND = 'backend-2026-10';
 /** Chave secreta para clientes admin: 'backend-2026-10' → 'default' → variável antiga. */
 export function secretKey(): string {
   const d = lerDicionarioSeguro('SUPABASE_SECRET_KEYS');
-  return d[NOME_CHAVE_BACKEND] ?? d['default'] ?? chaveSecreta();
+  // Fecho das chaves (23/12/2026): chave de servidor nova primeiro.
+  return d['backend_2026_12_23'] ?? d[NOME_CHAVE_BACKEND] ?? d['default'] ?? chaveSecreta();
 }
 
 /** O cabeçalho `apikey` traz uma das chaves secretas conhecidas (comparação em tempo constante). */

@@ -104,14 +104,25 @@ class OrderEtaService {
   /// dessa hora: as paragens antes contam.
   static int? minutesRemaining(OrderModel order,
       {LatLng? driverPos, DateTime? now, DateTime? etaViagem}) {
+    driverPos = _posVisivel(order, driverPos);
     final base = _minutosSemViagem(order, driverPos: driverPos, now: now);
-    if (etaViagem == null || !_comEstafeta(order.status)) return base;
+    if (etaViagem == null || !_comEstafeta(order.clientVisibleStatus)) {
+      return base;
+    }
     final ateViagem =
         etaViagem.difference(now ?? DateTime.now()).inSeconds / 60.0;
     final viagem = _round5(ateViagem);
     if (base == null) return viagem;
     return viagem > base ? viagem : base;
   }
+
+  /// 24/12/2026 (regra do Danilo): em loja não parceira o cliente só vê o
+  /// estafeta depois da compra finalizada ([OrderModel.clientCanSeeDriver]).
+  /// Até lá a posição viva não entra em conta nenhuma deste serviço (só o
+  /// cliente o usa) e o estado conta como "em preparação"
+  /// ([OrderModel.clientVisibleStatus]).
+  static LatLng? _posVisivel(OrderModel order, LatLng? driverPos) =>
+      order.clientCanSeeDriver ? driverPos : null;
 
   static bool _comEstafeta(OrderStatus s) =>
       s == OrderStatus.driverAccepted ||
@@ -144,7 +155,8 @@ class OrderEtaService {
 
   static int? _minutosSemViagem(OrderModel order,
       {LatLng? driverPos, DateTime? now}) {
-    switch (order.status) {
+    driverPos = _posVisivel(order, driverPos);
+    switch (order.clientVisibleStatus) {
       case OrderStatus.delivered:
       case OrderStatus.rejected:
       case OrderStatus.cancelled:
@@ -207,7 +219,7 @@ class OrderEtaService {
   /// não acabou (o "picked up" é o momento "comprei, vou a caminho").
   static bool _shoppingEmCurso(OrderModel order) {
     if (order.serviceType != OrderServiceType.storeShopping) return false;
-    switch (order.status) {
+    switch (order.clientVisibleStatus) {
       case OrderStatus.created:
       case OrderStatus.preparing:
       case OrderStatus.callingDriver:
@@ -227,8 +239,10 @@ class OrderEtaService {
     final pickup = order.pickupLocation;
     final drop = order.destination;
     if (pickup == null || drop == null) return null;
+    driverPos = _posVisivel(order, driverPos);
     final driver = _driverPlausivel(driverPos ?? _driverLatLng(order), pickup);
-    final toStoreMin = (driver != null && order.status == OrderStatus.driverAccepted)
+    final toStoreMin = (driver != null &&
+            order.clientVisibleStatus == OrderStatus.driverAccepted)
         ? (_distance.as(LengthUnit.Kilometer, driver, pickup) / avgSpeedKmh) *
             60
         : 0.0;
@@ -330,7 +344,8 @@ class OrderEtaService {
   /// aceitou e já está a ≤ [raioRecolhaMetros] do restaurante/loja. Só lê
   /// posições — não muda o estado do pedido.
   static bool estafetaNaRecolha(OrderModel order, {LatLng? driverPos}) {
-    if (order.status != OrderStatus.driverAccepted) return false;
+    if (order.clientVisibleStatus != OrderStatus.driverAccepted) return false;
+    driverPos = _posVisivel(order, driverPos);
     final recolha = order.pickupLocation;
     if (driverPos == null || recolha == null) return false;
     return _distance.as(LengthUnit.Meter, driverPos, recolha) <=
@@ -346,6 +361,8 @@ class OrderEtaService {
   }
 
   static LatLng? _driverLatLng(OrderModel order) {
+    // Posição gravada na linha do pedido: também fica escondida até à compra.
+    if (!order.clientCanSeeDriver) return null;
     final lat = order.driverLat;
     final lng = order.driverLng;
     if (lat == null || lng == null) return null;

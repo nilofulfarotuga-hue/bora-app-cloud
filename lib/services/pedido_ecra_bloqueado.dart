@@ -187,7 +187,8 @@ AvisoPedidoVivo? avisoDoPedido(OrderModel o,
     if (t != null && t.isAfter(desde)) desde = t;
   }
   return decidirAvisoDoPedido(
-    estado: o.status,
+    // 24/12/2026 (Danilo): não parceiro antes da compra = "a preparar".
+    estado: o.clientVisibleStatus,
     agora: agora,
     horaPrevista: horaPrevista,
     compras: o.serviceType == OrderServiceType.storeShopping,
@@ -225,7 +226,7 @@ DateTime? horaPrevistaDoPedido(OrderModel o,
   }
   DateTime? hora;
   if (o.serviceType == OrderServiceType.storeShopping &&
-      o.status.index <= OrderStatus.driverAccepted.index) {
+      o.clientVisibleStatus.index <= OrderStatus.driverAccepted.index) {
     final janela = OrderEtaService.shoppingWindowMinutes(o);
     if (janela != null) hora = agora.add(Duration(minutes: janela.$2));
   }

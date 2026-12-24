@@ -1,5 +1,13 @@
 // @ts-nocheck
-// supabase/functions/notify-client/index.ts  v22
+// supabase/functions/notify-client/index.ts  v23
+//
+// v23 (24/12/2026, missão seguir-so-apos-compra, regra do Danilo): em loja NÃO parceira em que
+//   o estafeta faz a compra (restaurant / storeShopping), o cliente só fica a saber do estafeta
+//   depois de a compra estar finalizada (orders.is_purchase_finalized). O push automático de
+//   'driverAccepted' ("Estafeta a caminho…") NÃO sai nesses pedidos: o cliente continua a ver
+//   "Em preparação" e o aviso seguinte é o de 'pickedUp' (já depois da compra). Parceiros,
+//   Favores, takeaway e entrega própria: iguais. Espelho de OrderModel.clientCanSeeDriver e de
+//   public.cliente_ve_estafeta(). Também com título e corpo explícitos (aviso da fila).
 //
 // v22 (05/12/2026, missão sons-bora-2026-12-05): cada aviso ao cliente leva o som do Bora
 //   (tabela em _shared/sons.ts): entregue = 'bora_ja_esta', cancelado = 'bora_cancelado', o
@@ -66,6 +74,8 @@ async function utilizadorPodeAvisar(supabase: any, u: UtilizadorDoPedido | null,
 type OrderContext = {
   service_type: string | null
   vendor_name: string | null
+  is_partner_store: boolean | null
+  is_purchase_finalized: boolean | null
   takeaway_pickup_code: string | null
   takeaway_prep_minutes: number | null
   takeaway_is_curbside: boolean | null
@@ -138,8 +148,8 @@ Deno.serve(async (req) => {
     const { data: orderRow, error: orderErr } = await supabase
       .from('orders')
       .select(
-        'service_type, vendor_name, takeaway_pickup_code, ' +
-        'takeaway_prep_minutes, takeaway_is_curbside, takeaway_curbside_info'
+        'service_type, vendor_name, is_partner_store, is_purchase_finalized, ' +
+        'takeaway_pickup_code, takeaway_prep_minutes, takeaway_is_curbside, takeaway_curbside_info'
       )
       .eq('id', orderId)
       .maybeSingle()
@@ -152,6 +162,14 @@ Deno.serve(async (req) => {
   }
 
   // Mensagem automática via status — só para o fluxo de order (o delivery de sempre).
+  // v23 (24/12/2026): não parceiro com a compra por fazer → o cliente ainda não "tem" estafeta.
+  // Vale para qualquer aviso de 'driverAccepted', mesmo com título/corpo explícitos (ex.: o da
+  // fila "O seu pedido já tem estafeta"). Sem a linha do pedido lida, fecha-se (não se arrisca).
+  if (isOrderPush && status === 'driverAccepted' && !clienteVeEstafeta(orderCtx)) {
+    console.log(`[notify-client v23] driverAccepted escondido ate a compra: pedido=${orderId} cliente=${clientId}`)
+    return json({ ok: true, enviados: 0, falhados: 0, skipped: 'estafeta_escondido_ate_compra' })
+  }
+
   if (isOrderPush && status && (!title || !body)) {
     const msg = statusMessage(
       status,
@@ -298,13 +316,24 @@ Deno.serve(async (req) => {
   const logCtx = notifType === 'reservation_status' ? `reservation=${reservationId}`
               : notifType === 'appointment_status'  ? `appointment=${appointmentId}`
               : `status=${status}`
-  console.log(`[notify-client v22] type=${dataPayload.type} client=${clientId} (${logCtx}) aparelhos=${alvos.length} enviados=${enviados} falhados=${falhados}`)
+  console.log(`[notify-client v23] type=${dataPayload.type} client=${clientId} (${logCtx}) aparelhos=${alvos.length} enviados=${enviados} falhados=${falhados}`)
 
   if (enviados === 0) {
     return json({ ok: false, reason: 'fcm_error', detail: ultimoErro })
   }
   return json({ ok: true, enviados, falhados })
 })
+
+/** Regra única (24/12/2026): o cliente pode saber do estafeta? Falso em loja não parceira
+ *  (restaurant/storeShopping) enquanto o estafeta não finalizar a compra. Sem contexto do
+ *  pedido (linha não lida) responde falso: só é consultado para 'driverAccepted' e aí o
+ *  seguro é não avisar. */
+function clienteVeEstafeta(orderCtx: OrderContext | null): boolean {
+  if (!orderCtx) return false
+  const compraDoEstafeta = orderCtx.is_partner_store !== true &&
+    (orderCtx.service_type === 'restaurant' || orderCtx.service_type === 'storeShopping')
+  return !(compraDoEstafeta && orderCtx.is_purchase_finalized !== true)
+}
 
 function statusMessage(
   status: string,

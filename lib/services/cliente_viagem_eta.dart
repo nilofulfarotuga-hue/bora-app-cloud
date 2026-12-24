@@ -43,6 +43,8 @@ class ViagemDoMeuPedido {
 /// A viagem do estafeta conta para a hora deste pedido: entrega (não Favor)
 /// com estafeta atribuído e ainda por entregar.
 bool viagemContaParaOPedido(OrderModel o) =>
+    // 24/12/2026: não parceiro só depois da compra finalizada.
+    o.clientCanSeeDriver &&
     o.serviceType != OrderServiceType.errand &&
     o.scheduledFor == null &&
     (o.status == OrderStatus.driverAccepted ||

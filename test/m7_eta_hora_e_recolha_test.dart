@@ -17,10 +17,14 @@ void main() {
     OrderEtaService.shoppingMinutesMax = 45;
   });
 
+  // Restaurante PARCEIRO: o cliente vê o estafeta logo ao aceitar. (Em loja
+  // não parceira só depois da compra finalizada — regra do Danilo 24/12/2026,
+  // testada em seguir_so_apos_compra_test.dart.)
   OrderModel pedido(OrderStatus status) => OrderModel(
         total: 20,
         serviceType: OrderServiceType.restaurant,
         status: status,
+        isPartnerStore: true,
         pickupLocation: loja,
         destination: cliente,
       );

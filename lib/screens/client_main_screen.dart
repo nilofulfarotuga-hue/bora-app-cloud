@@ -129,7 +129,10 @@ class _ClientMainScreenState extends State<ClientMainScreen> {
     for (final o in orders) {
       // BUG 6 — incluir cancelled na exclusão (cliente não deve abrir
       // detail de pedido cancelado automaticamente).
-      if (o.status.index >= OrderStatus.driverAccepted.index &&
+      // 24/12/2026 (Danilo): em loja não parceira o estafeta só conta
+      // depois da compra finalizada — até lá o ecrã não salta sozinho
+      // (clientVisibleStatus fica em "preparing").
+      if (o.clientVisibleStatus.index >= OrderStatus.driverAccepted.index &&
           o.status != OrderStatus.delivered &&
           o.status != OrderStatus.rejected &&
           o.status != OrderStatus.cancelled) {

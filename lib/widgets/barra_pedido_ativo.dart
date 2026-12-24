@@ -49,7 +49,9 @@ String tituloDoEstado(OrderModel o, {DateTime? agora}) {
   // Agendado (30/10/2026): à espera da hora marcada, nunca "À procura de
   // estafeta" (o servidor segura o pedido até 30 min antes).
   if (aEsperaDaHoraMarcada(o, agora ?? DateTime.now())) return 'Pedido agendado';
-  return tituloDoEstadoSemPedido(o.status,
+  // 24/12/2026 (Danilo): em loja não parceira, até à compra finalizada o
+  // cliente vê "a preparar", nunca "o estafeta vai às compras".
+  return tituloDoEstadoSemPedido(o.clientVisibleStatus,
       compras: o.serviceType == OrderServiceType.storeShopping);
 }
 
@@ -124,7 +126,7 @@ String? etaDoPedido(OrderModel o,
   }
   if (promessa != null) return textoPromessaDoPedido(promessa.de, promessa.ate);
   if (o.serviceType == OrderServiceType.storeShopping &&
-      o.status.index <= OrderStatus.driverAccepted.index) {
+      o.clientVisibleStatus.index <= OrderStatus.driverAccepted.index) {
     return OrderEtaService.label(o, driverPos: driverPos);
   }
   // A conta (desconto do tempo na fase, mínimo 5, de 5 em 5) é a mesma do

@@ -261,7 +261,15 @@ jobs:
       # apontada ao simulador que acabou de arrancar. É aqui que os erros de
       # iOS do código aparecem pela primeira vez na vida do projeto.
       - name: Preparar a configuração do Xcode
-        run: flutter build ios --config-only --simulator --debug --dart-define-from-file=.dart_defines
+        # 24/12/2026: o CocoaPods levou "429 Too Many Requests" ao descarregar uma peça e o trabalho caiu sem haver
+        # nada partido na app. Tenta até 3 vezes, com pausa; à 3.ª falha o passo fica vermelho como antes.
+        run: |
+          for n in 1 2 3; do
+            if flutter build ios --config-only --simulator --debug --dart-define-from-file=.dart_defines; then exit 0; fi
+            echo "tentativa $n falhou"
+            if [ "$n" -lt 3 ]; then sleep $((n * 90)); fi
+          done
+          exit 1
 
       - name: Destinos elegiveis para o Runner (diagnostico)
         run: |

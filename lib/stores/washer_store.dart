@@ -2,6 +2,7 @@ import 'dart:async';
 
 import '../services/incoming_job_alert.dart';
 import '../services/oferta_trabalho_aviso.dart';
+import '../services/servico_localizacao.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -336,6 +337,20 @@ class WasherStore extends ChangeNotifier {
     final ch = _channel;
     _channel = null;
     if (ch != null) _sb.removeChannel(ch);
+  }
+
+  /// 23/12/2026: a posição ao vivo liga e desliga com o trabalho, em todos os
+  /// caminhos que mudam a lista (ação, tempo real, releitura, sair da conta).
+  @override
+  void notifyListeners() {
+    super.notifyListeners();
+    ServicoLocalizacao.instance.atualizar('lavagem',
+        aDecorrer: _jobs.any((b) => const {
+              CarwashStatus.onTheWay,
+              CarwashStatus.pickedUp,
+              CarwashStatus.inProgress,
+              CarwashStatus.delivering,
+            }.contains(b.status)));
   }
 
   /// SÓ PARA TESTES: põe perfil e ofertas no store sem Supabase.

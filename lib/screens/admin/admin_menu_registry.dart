@@ -364,11 +364,11 @@ List<AdminMenuSection> adminMenuSections() => [
     AdminMenuItem(
       id: 'operacao_pedidos_ao_vivo',
       title: 'Pedidos ao Vivo',
-      subtitle: 'Mapa ao vivo: onde estão os pedidos e os entregadores agora',
+      subtitle: 'Mapa ao vivo: onde estão os pedidos, os entregadores e os profissionais de casa, limpeza e lavagem agora',
       icon: Icons.map,
       color: Colors.teal,
       builder: () => const AdminLiveOrdersMapScreen(),
-      keywords: const ['agora', 'entregadores', 'estao', 'mapa', 'onde', 'pedidos', 'vivo'],
+      keywords: const ['agora', 'casa', 'entregadores', 'estao', 'lavagem', 'limpeza', 'localização', 'mapa', 'onde', 'pedidos', 'profissional', 'serviços', 'vivo'],
     ),
     AdminMenuItem(
       id: 'operacao_pedidos',

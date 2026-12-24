@@ -344,6 +344,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Sending…',
   'A equipa Bora está a rever os teus dados e cada ofício. Avisamos-te assim que estiver aprovado.':
       'The Bora team is reviewing your details and each trade. We\'ll let you know as soon as you\'re approved.',
+  'A equipa Bora vê a tua posição até acabares o trabalho.':
+      'The Bora team can see your location until you finish the job.',
   'A equipa de {0}':
       '{0}\'s team',
   'A equipa está desligada de momento.':
@@ -688,6 +690,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Your pharmacy',
   'A tua hora mais forte é às {0}h. Garante a loja aberta e a equipa pronta a essa hora.':
       'Your busiest hour is {0}:00. Make sure the store is open and the team is ready at that time.',
+  'A tua localização durante o trabalho':
+      'Your location during the job',
   'A tua loja':
       'Your store',
   'A tua loja ainda não tem fotos. Junta uma foto da loja antes de pedir destaque.':
@@ -814,8 +818,6 @@ const Map<String, String> kStringsEn = <String, String>{
       'They finish in half the time. The price per hour is the same.',
   'Acabaram de chegar ao Bora':
       'Just arrived on Bora',
-  'Acabaste os {0} trabalhos?':
-      'Have you finished all {0} jobs?',
   'Aceder como parceiro':
       'Sign in as a partner',
   'Aceita o pagamento na app MB WAY':
@@ -1324,6 +1326,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Usage analytics',
   'Ao 7.º dia seguido ganhas os tokens do Dia 7.':
       'On the 7th day in a row you get the Day 7 tokens.',
+  'Ao concluir, marcas os que acabaste. O resto fica para outro dia.':
+      'When you complete, tick the ones you finished. The rest is left for another day.',
   'Ao confirmar, fazes um pedido de serviço com obrigação de pagar. Tens 14 dias de livre resolução até o serviço começar; depois de iniciado com o teu acordo, não há direito de resolução (DL 24/2014).':
       'By confirming, you place a service request with an obligation to pay. You have 14 days to withdraw until the service starts; once it has started with your agreement, there is no right of withdrawal (Decree-Law 24/2014).',
   'Ao confirmar, fazes uma encomenda com obrigação de pagar. 14 dias de livre resolução, exceto bens perecíveis (comida e bebida), produtos abertos ou personalizados e serviços já prestados (DL 24/2014).':
@@ -2370,8 +2374,6 @@ const Map<String, String> kStringsEn = <String, String>{
       'Proof of self-employment',
   'Conclua o pedido atual para receber novas entregas.':
       'Finish the current order to receive new deliveries.',
-  'Conclui só quando acabares todos: fecham juntos.':
-      'Complete only when you\'ve finished them all: they close together.',
   'Concluir':
       'Finish',
   'Concluir entrega':
@@ -2914,6 +2916,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Description',
   'Descrição com IA':
       'AI description',
+  'Desde que carregas em "A caminho" até acabares o trabalho, a equipa Bora vê onde estás, mesmo com a app minimizada ou o ecrã desligado. Serve para te ajudar e para acompanhar o pedido. Quando acabas, para. Se recusares, podes trabalhar na mesma.':
+      'From when you tap "On my way" until you finish the job, the Bora team can see where you are, even with the app minimised or the screen off. It helps us support you and follow the order. It stops when you finish. You can still work if you decline.',
   'Desistir':
       'Give up',
   'Desistir da corrida?':
@@ -3732,6 +3736,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Choose a day of the week.',
   'Escolhe um dia de hoje em diante.':
       'Choose a day from today onwards.',
+  'Escolhe um dia e uma hora que ainda não passaram.':
+      'Choose a day and time that haven\'t passed yet.',
   'Escolhe um dia nos próximos 60 dias.':
       'Choose a day within the next 60 days.',
   'Escolhe um limite entre 1 € e 200 € por pessoa.':
@@ -3988,6 +3994,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'I forgot my password',
   'Essa hora está demasiado em cima. Marca com pelo menos {0} minutos de antecedência.':
       'That time is too soon. Book at least {0} minutes in advance.',
+  'Essa hora já passou.':
+      'That time has already passed.',
   'Essa hora já passou. Escolha outra.':
       'That time has already passed. Choose another one.',
   'Essa hora já passou. Escolhe outra.':
@@ -4820,8 +4828,6 @@ const Map<String, String> kStringsEn = <String, String>{
       'What day will it be ready?',
   'Fica pronto às…':
       'Ready at…',
-  'Ficam todos concluídos de uma vez.':
-      'They will all be completed at once.',
   'Ficar offline':
       'Stay offline',
   'Ficar sem ele':
@@ -5932,6 +5938,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Set where you\'re heading and you\'ll get orders going that way first. Other orders keep coming as usual.',
   'Marca preferida':
       'Preferred brand',
+  'Marca só os que ficaram prontos.':
+      'Tick only the ones that are done.',
   'Marca-se com pelo menos 12 horas de antecedência.':
       'Book at least 12 hours in advance.',
   'Marca-se com pelo menos {0} horas de antecedência.':
@@ -9380,6 +9388,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Once a courier accepts your order, a chat button appears on the tracking screen so you can write directly to the courier. With partner restaurants you can also talk to the store.',
   'Quando vais estar online?':
       'When will you be online?',
+  'Quando voltas para o resto?':
+      'When will you come back for the rest?',
   'Quantas horas?':
       'How many hours?',
   'Quantas horas? (mín. {0} h)':
@@ -9426,6 +9436,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Which dish should I put on promotion?',
   'Que tamanho tem a casa?':
       'How big is the home?',
+  'Que trabalhos acabaste?':
+      'Which jobs have you finished?',
   'Queijo':
       'Cheese',
   'Queijo ralado':
@@ -10858,6 +10870,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Work on something else',
   'Trabalho':
       'Work',
+  'Trabalho a decorrer':
+      'Job in progress',
   'Trabalho aceite — está nos teus trabalhos.':
       'Job accepted — it\'s in your jobs.',
   'Trabalho concluído':

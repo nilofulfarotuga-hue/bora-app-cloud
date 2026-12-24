@@ -17,6 +17,7 @@ import '../../widgets/ganho_de_hoje_card.dart';
 import '../../widgets/portao_do_prestador.dart';
 import '../../widgets/prestador_documentos_em_falta.dart';
 import '../../services/carwash_upload_service.dart';
+import '../../services/servico_localizacao.dart';
 import '../../stores/washer_store.dart';
 import '../../utils/safe_image_picker.dart';
 import '../prestador/conta_suspensa_screen.dart';
@@ -90,6 +91,7 @@ class _WasherHomeScreenState extends State<WasherHomeScreen> {
     switch (b.status) {
       case CarwashStatus.accepted:
         ok = await store.markOnTheWay(b.id);
+        if (ok && mounted) await ServicoLocalizacao.instance.pedir(context);
       case CarwashStatus.onTheWay:
         // As 4 fotos vivem no ecrã próprio; ele é que chama markPickedUp.
         final feito = await Navigator.push<bool>(

@@ -53,9 +53,18 @@ export function chavesSecretas(): string[] {
 }
 
 /** Chave para clientes admin (salta RLS). Prefere a secreta nova; recurso = o que a plataforma der. */
-export function chaveSecreta(nome = 'default'): string {
+// Fecho das chaves (23/12/2026): a "default" foi vista por um intruso. Chave de servidor nova
+// primeiro; "backend-2026-10" e "default" só como recuo enquanto existirem.
+const ORDEM_CHAVES_FECHO = ['backend_2026_12_23', 'backend-2026-10', 'default'];
+let jaDisseChaveFecho = false;
+export function chaveSecreta(nome?: string): string {
   const d = lerDicionario('SUPABASE_SECRET_KEYS');
-  return d[nome] ?? Object.values(d)[0] ?? Deno.env.get('SUPABASE_SECRET_KEY') ??
+  const escolhida = nome && d[nome] ? nome : (ORDEM_CHAVES_FECHO.find((n) => d[n]) ?? Object.keys(d)[0] ?? '');
+  if (!jaDisseChaveFecho) {
+    jaDisseChaveFecho = true;
+    console.log(`[chaves] servidor=${escolhida || 'nenhuma'} nomes=${Object.keys(d).join(',') || '-'}`);
+  }
+  return (escolhida ? d[escolhida] : undefined) ?? Deno.env.get('SUPABASE_SECRET_KEY') ??
     Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
 }
 

@@ -1144,3 +1144,7 @@ perguntar: `git push` fora de `ai/`, migrations, mudanças de estrutura e deploy
 
 - `git add supabase/functions/notify-client/index.ts`: a trava do modo automático lê a linha PEM do Firebase (que já lá estava, dentro de um `.replace`) como segredo e recusa. Não se contornou: a Edge v23 já está publicada em produção (versão 46, pelo MCP); a alteração do ficheiro ficou no patch `.claude/.ai/missoes/seguir-so-apos-compra-2026-12-24/notify-client-v23.patch` para a Claude.ai juntar ao repo.
 - `git push` do ramo `ai/2026-12-24-seguir-so-apos-compra` (commit 8f7f98ae): 403 com a credencial do PC e com a do GitHub CLI (token sem scopes); `gh api` para criar o ramo recusado pela trava (escrita direta sem revisão). Não se contornou: o patch `0001-seguir-so-apos-compra.patch` (md5 9a38b66ea7a620b058a722348508531b) vai para a página `patch-seguir-so-apos-compra-2026-12-24` do livro, para a Claude.ai aplicar, enviar, abrir o pedido de revisão e publicar nas 3.
+
+## 24/12/2026 — Claude.ai na nuvem, lavagem: informação para o lavador
+
+- `apply_migration` da função só de leitura `carwash_contacto_cliente` (nome do cliente para o lavador atribuído): recusada pela trava do modo automático. Não se contornou. O Danilo deu o "Sim" às 17:08 e a função foi aplicada.

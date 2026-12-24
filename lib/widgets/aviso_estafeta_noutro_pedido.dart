@@ -68,7 +68,10 @@ class _AvisoEstafetaNoutroPedidoState extends State<AvisoEstafetaNoutroPedido> {
     }
   }
 
+  // 24/12/2026 (Danilo): loja não parceira só depois da compra finalizada —
+  // antes disso o cliente nem sabe que há estafeta ([clientCanSeeDriver]).
   bool get _aplicavel =>
+      widget.order.clientCanSeeDriver &&
       widget.order.serviceType != OrderServiceType.errand &&
       (widget.order.status == OrderStatus.driverAccepted ||
           widget.order.status == OrderStatus.pickedUp ||

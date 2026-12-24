@@ -436,7 +436,8 @@ class _OrderCard extends StatelessWidget {
                     const SizedBox(height: Spacing.sm),
                     Row(
                       children: [
-                        _StatusChip(status: order.status),
+                        // 24/12/2026: estado que o cliente vê.
+                        _StatusChip(status: order.clientVisibleStatus),
                         if (hasWalletAdjust) ...[
                           const SizedBox(width: 8),
                           GestureDetector(

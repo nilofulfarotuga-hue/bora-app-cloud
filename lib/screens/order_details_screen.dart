@@ -57,7 +57,10 @@ class OrderDetailsScreen extends StatelessWidget {
       orElse: () => order,
     );
 
-    final hasDriver = liveOrder.assignedDriverId != null &&
+    // 24/12/2026 (Danilo): em loja não parceira o estafeta só aparece ao
+    // cliente depois da compra finalizada ([OrderModel.clientCanSeeDriver]).
+    final hasDriver = liveOrder.clientCanSeeDriver &&
+        liveOrder.assignedDriverId != null &&
         liveOrder.status.index >= OrderStatus.driverAccepted.index;
 
     return Scaffold(
@@ -593,8 +596,11 @@ class _StatusCard extends StatelessWidget {
 
   final OrderModel order;
 
+  /// Estado que o CLIENTE vê (não parceiro antes da compra = "a preparar").
+  OrderStatus get _estado => order.clientVisibleStatus;
+
   Color get _statusColor {
-    switch (order.status) {
+    switch (_estado) {
       case OrderStatus.created:
       case OrderStatus.preparing:
         return Colors.orange;
@@ -615,7 +621,7 @@ class _StatusCard extends StatelessWidget {
   }
 
   IconData get _statusIcon {
-    switch (order.status) {
+    switch (_estado) {
       case OrderStatus.created:
         return Icons.receipt_long_outlined;
       case OrderStatus.preparing:
@@ -671,7 +677,7 @@ class _StatusCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  order.status.label,
+                  _estado.label,
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w700,

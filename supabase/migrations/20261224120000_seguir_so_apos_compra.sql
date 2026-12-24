@@ -106,3 +106,38 @@ BEGIN
     'tempo_estimado', (v_minha->>'tempo_estimado')::boolean,
     'letra', v_minha->'pedidos'->0->>'letra');
 END $function$;
+
+-- 4. (revisão, aplicada em produção como seguir_so_apos_compra_fila_do_meu_pedido_20261224)
+--    A RPC "o estafeta está noutro pedido" também não revela o estafeta antes da compra.
+CREATE OR REPLACE FUNCTION public.cliente_fila_do_meu_pedido(p_order_id text)
+RETURNS jsonb
+LANGUAGE plpgsql
+STABLE SECURITY DEFINER
+SET search_path TO 'public'
+AS $function$
+DECLARE
+  v_o   record;
+  v_uid uuid;
+  v_f   record;
+BEGIN
+  SELECT id, user_id, assigned_driver_id, service_type, status, is_partner_store, is_purchase_finalized
+    INTO v_o FROM public.orders WHERE id = p_order_id;
+  IF NOT FOUND OR v_o.user_id IS DISTINCT FROM auth.uid() THEN
+    RETURN jsonb_build_object('em_espera', false);
+  END IF;
+  IF v_o.service_type = 'errand' OR v_o.status <> 'driverAccepted' THEN
+    RETURN jsonb_build_object('em_espera', false);
+  END IF;
+  -- 24/12/2026: loja não parceira, estafeta aceite e compra por fazer → o cliente não sabe do estafeta.
+  IF NOT public.cliente_ve_estafeta(v_o.is_partner_store, v_o.service_type, v_o.is_purchase_finalized) THEN
+    RETURN jsonb_build_object('em_espera', false, 'motivo', 'estafeta_escondido_ate_compra');
+  END IF;
+  SELECT d.user_id INTO v_uid FROM public.drivers d
+   WHERE d.user_id::text = v_o.assigned_driver_id OR d.id::text = v_o.assigned_driver_id
+   LIMIT 1;
+  IF v_uid IS NULL THEN RETURN jsonb_build_object('em_espera', false); END IF;
+  SELECT f.estado, f.posicao INTO v_f
+    FROM public.fila_do_estafeta(v_uid) f WHERE f.order_id = p_order_id;
+  RETURN jsonb_build_object('em_espera', COALESCE(v_f.estado = 'em_espera', false));
+END;
+$function$;

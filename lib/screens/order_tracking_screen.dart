@@ -781,8 +781,11 @@ class _BottomCardState extends State<_BottomCard> {
   Duration _naFase(OrderModel o) {
     final agora = DateTime.now();
     final f = _fase;
-    if (f == null || f.estado != o.status) {
-      _fase = (estado: o.status, desde: agora);
+    // 24/12/2026: pelo estado VISÍVEL — enquanto o estafeta está escondido o
+    // cliente continua em "a preparar" e o tempo da fase não reinicia.
+    final estado = o.clientVisibleStatus;
+    if (f == null || f.estado != estado) {
+      _fase = (estado: estado, desde: agora);
       return Duration.zero;
     }
     return agora.difference(f.desde);

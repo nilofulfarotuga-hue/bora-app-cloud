@@ -9,6 +9,7 @@
 // Fallback: valores hardcoded (defensive -- DB pode falhar).
 
 import { createClient, SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { chaveSecreta } from './chaves.ts';
 
 export interface CancelFees {
   beforeDispatchEur: number;
@@ -37,7 +38,7 @@ let cachedClient: SupabaseClient | null = null;
 function getAdminClient(): SupabaseClient {
   if (cachedClient) return cachedClient;
   const url = Deno.env.get('SUPABASE_URL') ?? '';
-  const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
+  const serviceKey = chaveSecreta(); // Fecho das chaves (24/12/2026): chave de servidor nova primeiro.
   if (!url || !serviceKey) {
     throw new Error('platform_settings: SUPABASE_URL ou SUPABASE_SERVICE_ROLE_KEY ausentes');
   }

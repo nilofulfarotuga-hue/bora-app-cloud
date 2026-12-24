@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../config/bora_tema.dart';
 import '../models/carwash_models.dart';
@@ -34,14 +35,49 @@ String pagamentoDaLavagem(CarwashBooking b) {
 }
 
 /// Tudo o que quem vai lavar precisa de saber, à vista no cartão.
-class InfoDaLavagem extends StatelessWidget {
+class InfoDaLavagem extends StatefulWidget {
   const InfoDaLavagem({super.key, required this.booking});
 
   final CarwashBooking booking;
 
   @override
+  State<InfoDaLavagem> createState() => _InfoDaLavagemState();
+}
+
+class _InfoDaLavagemState extends State<InfoDaLavagem> {
+  String _cliente = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _lerCliente();
+  }
+
+  @override
+  void didUpdateWidget(InfoDaLavagem old) {
+    super.didUpdateWidget(old);
+    if (old.booking.id != widget.booking.id ||
+        old.booking.status != widget.booking.status) {
+      _lerCliente();
+    }
+  }
+
+  /// O servidor só dá o nome ao lavador atribuído; na oferta fica vazio.
+  Future<void> _lerCliente() async {
+    final id = widget.booking.id;
+    try {
+      final r = await Supabase.instance.client
+          .rpc('carwash_contacto_cliente', params: {'p_booking_id': id});
+      if (!mounted || widget.booking.id != id || r is! Map) return;
+      setState(() => _cliente = (r['name'] ?? '').toString());
+    } catch (e) {
+      debugPrint('InfoDaLavagem.cliente => $e');
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final b = booking;
+    final b = widget.booking;
     final carro = [b.carMakeModel, b.carColor, b.plate]
         .where((t) => t.trim().isNotEmpty)
         .join(' · ');
@@ -49,6 +85,8 @@ class InfoDaLavagem extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _linha(context, Icons.schedule, quandoDaLavagem(b), forte: true),
+        if (_cliente.isNotEmpty)
+          _linha(context, Icons.person_outline, _cliente),
         if (b.clientPhone.isNotEmpty)
           _linha(context, Icons.phone_outlined, b.clientPhone),
         _linha(context, Icons.directions_car_outlined, carro),

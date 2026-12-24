@@ -1147,4 +1147,4 @@ perguntar: `git push` fora de `ai/`, migrations, mudanças de estrutura e deploy
 
 ## 24/12/2026 — Claude.ai na nuvem, lavagem: informação para o lavador
 
-- `apply_migration` da função só de leitura `carwash_contacto_cliente` (nome do cliente para o lavador atribuído): recusada pela trava do modo automático. Não se contornou: o cartão saiu sem o nome; a função fica à espera do sim do Danilo.
+- `apply_migration` da função só de leitura `carwash_contacto_cliente` (nome do cliente para o lavador atribuído): recusada pela trava do modo automático. Não se contornou. O Danilo deu o "Sim" às 17:08 e a função foi aplicada.

@@ -65,7 +65,7 @@ create trigger robo_estudos_aprovado before update on public.robo_estudos for ea
 -- 2. Papéis de prevenção (vigias, fiscais, guardas) não entram em revisão por dormirem.
 alter table public.agentes_estado add column if not exists papel_prevencao boolean not null default false;
 update public.agentes_estado set papel_prevencao = true
- where agente in ('fiscal', 'seguranca', 'cron-saude-chaves', 'cron-vigia-dinheiro', 'cron-vigia-servidor', 'guardiao-ram', 'faxineiro-vps',
+ where agente in ('muse', 'fiscal', 'seguranca', 'cron-saude-chaves', 'cron-vigia-dinheiro', 'cron-vigia-servidor', 'guardiao-ram', 'faxineiro-vps',
                   'vigia-cliente', 'vigia-estafeta', 'vigia-loja', 'vigia-casa', 'vigia-painel', 'fiscal-erros', 'cron-payments-reconciler', 'cron-robos-precos')
     or departamento = 'vigias';
 
@@ -112,14 +112,15 @@ begin
     from public.despacho d where d.created_at > v_agora - interval '30 days'
     order by d.para, (d.estado = 'executando') desc, coalesce(d.terminada_em, d.iniciada_em, d.created_at) desc
   ),
+  e2e_fluxo as materialized (
+    select e.fluxo, max(e.created_at) as ultimo, count(*) filter (where e.created_at > v_agora - interval '24 hours') as s24,
+           count(*) filter (where e.estado in ('erro', 'falhou', 'bloqueado') and e.created_at > v_agora - interval '7 days') as er7
+    from public.e2e_log e where e.created_at > v_agora - interval '8 days' group by e.fluxo
+  ),
   s_e2e as (
-    select l.agente, max(e.created_at) as ultimo,
-           count(*) filter (where e.created_at > v_agora - interval '24 hours') as sinais_24h,
-           count(*) filter (where e.estado in ('erro', 'falhou', 'bloqueado') and e.created_at > v_agora - interval '7 days') as erros_7d,
-           (array_agg(e.fluxo order by e.created_at desc))[1] as ultimo_fluxo
-    from lug l
-    join lateral (select e.created_at, e.estado, e.fluxo from public.e2e_log e
-                  where e.created_at > v_agora - interval '8 days' and e.fluxo ~* l.sinal_chave) e on true
+    select l.agente, max(e.ultimo) as ultimo, sum(e.s24) as sinais_24h, sum(e.er7) as erros_7d,
+           (array_agg(e.fluxo order by e.ultimo desc))[1] as ultimo_fluxo
+    from lug l join e2e_fluxo e on e.fluxo ~* l.sinal_chave
     where l.fonte_sinal = 'e2e_log' group by l.agente
   ),
   s_gastos as (
@@ -129,13 +130,14 @@ begin
     from lug l join public.ia_gastos g on g.robo = l.sinal_chave and g.quando > v_agora - interval '30 days'
     where l.fonte_sinal = 'ia_gastos' group by l.agente
   ),
+  cron_job as materialized (
+    select r.jobid, max(r.start_time) as ultimo, count(*) filter (where r.start_time > v_agora - interval '24 hours') as s24,
+           count(*) filter (where r.status = 'failed' and r.start_time > v_agora - interval '24 hours') as er
+    from cron.job_run_details r where r.runid > (select max(runid) - 25000 from cron.job_run_details) group by r.jobid
+  ),
   s_cron as (
-    select l.agente, max(r.start_time) as ultimo,
-           count(*) filter (where r.start_time > v_agora - interval '24 hours') as sinais_24h,
-           count(*) filter (where r.status = 'failed' and r.start_time > v_agora - interval '24 hours') as erros_7d
-    from lug l
-    join cron.job j on j.jobname like l.sinal_chave || '%'
-    join cron.job_run_details r on r.jobid = j.jobid and r.runid > (select max(runid) - 25000 from cron.job_run_details)
+    select l.agente, max(r.ultimo) as ultimo, sum(r.s24) as sinais_24h, sum(r.er) as erros_7d
+    from lug l join cron.job j on j.jobname like l.sinal_chave || '%' join cron_job r on r.jobid = j.jobid
     where l.fonte_sinal = 'cron' group by l.agente
   ),
   s_radar as (

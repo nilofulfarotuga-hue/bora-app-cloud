@@ -86,6 +86,19 @@ class _Fonte implements PainelNovoFonte {
   Future<String> roboIa(String agente, String contexto, String pergunta) async => 'ia';
 }
 
+/// O servidor passa do tempo nas primeiras [falhas] leituras.
+class _FonteLenta extends _Fonte {
+  _FonteLenta(this.falhas);
+  final int falhas;
+  int leituras = 0;
+  @override
+  Future<Object?> hoje() async {
+    leituras++;
+    if (leituras <= falhas) throw const PostgrestException(message: 'canceling statement due to statement timeout', code: '57014');
+    return _hojeJson();
+  }
+}
+
 Future<void> _carregarFontes() async {
   try {
     final loader = FontLoader('Inter')..addFont(rootBundle.load('assets/fonts/Inter-VariableFont.ttf'));
@@ -124,6 +137,23 @@ Future<void> _assentar(WidgetTester t) async {
 }
 
 void main() {
+  test('Hoje: se a primeira leitura passar do tempo, tenta mais uma vez e mostra os números', () async {
+    final f = _FonteLenta(1);
+    final s = PainelNovoStore(fonte: f);
+    await s.carregarHoje();
+    expect(f.leituras, 2);
+    expect(s.erro, isNull);
+    expect(s.hoje, isNotNull);
+  });
+
+  test('Hoje: se falhar duas vezes, para e mostra o erro', () async {
+    final f = _FonteLenta(5);
+    final s = PainelNovoStore(fonte: f);
+    await s.carregarHoje();
+    expect(f.leituras, 2);
+    expect(s.erro, isNotNull);
+  });
+
   setUpAll(_carregarFontes);
 
   test('nenhuma entrada antiga se perde: todas as do registo estão no painel novo e a pesquisa acha cada uma pelo nome', () {

@@ -68,13 +68,23 @@ class PainelNovoStore extends ChangeNotifier {
   String estadoCasos = 'abertos';
   bool _fechado = false;
 
+  /// A primeira leitura do dia pode passar do tempo do servidor (57014) e a segunda já vem da memória: tenta mais uma vez.
+  Future<Object?> _hojeComNovaTentativa() async {
+    try {
+      return await fonte.hoje();
+    } on PostgrestException catch (e) {
+      if (e.code != '57014') rethrow;
+      return fonte.hoje();
+    }
+  }
+
   Future<void> carregarHoje() async {
     carregando = true;
     erro = null;
     _avisar();
     try {
       try {
-        hoje = PainelHoje.deJson(await fonte.hoje());
+        hoje = PainelHoje.deJson(await _hojeComNovaTentativa());
       } catch (e) {
         if (!funcaoAindaNaoInstalada(e)) rethrow;
         hoje = PainelHoje.deMetricsV2(await fonte.metricsV2());

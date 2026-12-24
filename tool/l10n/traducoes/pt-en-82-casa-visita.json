@@ -1,10 +1,14 @@
 {
  "Já pago na app": "Already paid in the app",
  "Total a receber em dinheiro": "Total to collect in cash",
- "Acabaste os {0} trabalhos?": "Have you finished all {0} jobs?",
- "Ficam todos concluídos de uma vez.": "They will all be completed at once.",
  "Recebe {0} em dinheiro": "Collect {0} in cash",
  "Já está tudo pago na app": "Everything is already paid in the app",
  "Trabalhos nesta casa": "Jobs at this home",
- "Conclui só quando acabares todos: fecham juntos.": "Complete only when you've finished them all: they close together."
+ "Que trabalhos acabaste?": "Which jobs have you finished?",
+ "Marca só os que ficaram prontos.": "Tick only the ones that are done.",
+ "Quando voltas para o resto?": "When will you come back for the rest?",
+ "Escolher dia e hora": "Choose day and time",
+ "Essa hora já passou.": "That time has already passed.",
+ "Ao concluir, marcas os que acabaste. O resto fica para outro dia.": "When you complete, tick the ones you finished. The rest is left for another day.",
+ "Escolhe um dia e uma hora que ainda não passaram.": "Choose a day and time that haven't passed yet."
 }

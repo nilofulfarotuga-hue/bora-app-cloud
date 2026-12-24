@@ -14,6 +14,7 @@ import '../../widgets/admin/test_order_badge.dart';
 import '../../widgets/bora/bora_screen_app_bar.dart';
 import '_admin_cancel_order_dialog.dart';
 import '_admin_rpc_errors.dart';
+import 'admin_servicos_ao_vivo.dart';
 
 /// [15/11/2026 · S1] Estados de cada grupo do mapa, por lista explícita.
 /// Antes "ativos" era "tudo o que não é pendente", e o `readyForPickup`
@@ -121,6 +122,10 @@ class _AdminLiveOrdersMapScreenState extends State<AdminLiveOrdersMapScreen> {
 
   List<Map<String, dynamic>> _orders = const [];
   List<Map<String, dynamic>> _drivers = const [];
+
+  /// 23/12/2026: casa, limpeza e lavagem (`admin_live_servicos`).
+  List<Map<String, dynamic>> _servicos = const [];
+  String? _erroServicos;
   Map<String, dynamic>? _selected;
 
   /// 7-alpha-ADMIN-FILTER: toggle de inclusao de pedidos de teste.
@@ -136,8 +141,11 @@ class _AdminLiveOrdersMapScreenState extends State<AdminLiveOrdersMapScreen> {
   void initState() {
     super.initState();
     _refresh();
-    _pollTimer =
-        Timer.periodic(const Duration(seconds: 5), (_) => _refresh());
+    _refreshServicos();
+    _pollTimer = Timer.periodic(const Duration(seconds: 5), (t) {
+      _refresh();
+      if (t.tick % 3 == 0) _refreshServicos(); // a posição chega a cada 30 s
+    });
   }
 
   @override
@@ -174,6 +182,52 @@ class _AdminLiveOrdersMapScreenState extends State<AdminLiveOrdersMapScreen> {
         _loading = false;
       });
     }
+  }
+
+  /// À parte dos pedidos: se falhar, o mapa das entregas continua.
+  Future<void> _refreshServicos() async {
+    try {
+      final r = await Supabase.instance.client.rpc('admin_live_servicos',
+          params: {'p_include_test': _incluirTeste});
+      if (!mounted) return;
+      setState(() {
+        _servicos = (r as List)
+            .map((e) => (e as Map).cast<String, dynamic>())
+            .toList();
+        _erroServicos = null;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _erroServicos = humanizeAdminRpcError(e));
+    }
+  }
+
+  void _abrirServicos() {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: SizedBox(
+          height: MediaQuery.sizeOf(ctx).height * 0.6,
+          child: _erroServicos != null
+              ? Padding(
+                  padding: const EdgeInsets.all(Spacing.lg),
+                  child: Text('Serviços: $_erroServicos'))
+              : ServicosAoVivoLista(
+                  servicos: _servicos,
+                  agora: DateTime.now(),
+                  onVerNoMapa: (s) {
+                    Navigator.pop(ctx);
+                    final lat = (s['pro_lat'] ?? s['lat']) as num;
+                    final lng = (s['pro_lng'] ?? s['lng']) as num;
+                    _mapController?.animateCamera(CameraUpdate.newLatLngZoom(
+                        gmap.LatLng(lat.toDouble(), lng.toDouble()), 16));
+                  },
+                ),
+        ),
+      ),
+    );
   }
 
   /// [ligados]: já sem repetidos e só com GPS recente
@@ -325,6 +379,7 @@ class _AdminLiveOrdersMapScreenState extends State<AdminLiveOrdersMapScreen> {
                   onChanged: (v) {
                     setState(() => _incluirTeste = v);
                     _refresh();
+                    _refreshServicos();
                   },
                 ),
               ],
@@ -379,9 +434,20 @@ class _AdminLiveOrdersMapScreenState extends State<AdminLiveOrdersMapScreen> {
                 ),
                 const SizedBox(height: 6),
                 const Text(
-                  kLegendaMapaAoVivo,
+                  '$kLegendaMapaAoVivo · $kLegendaServicosAoVivo',
                   style:
                       TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                ),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    key: const Key('abrir_servicos_ao_vivo'),
+                    onPressed: _abrirServicos,
+                    icon: const Icon(Icons.handyman, size: 18),
+                    label: Text(_erroServicos != null
+                        ? 'Serviços: não carregou'
+                        : 'Casa, limpeza e lavagem (${_servicos.length})'),
+                  ),
                 ),
               ],
             ),
@@ -403,7 +469,10 @@ class _AdminLiveOrdersMapScreenState extends State<AdminLiveOrdersMapScreen> {
                         kGuardaCenter.longitude),
                     zoom: 13,
                   ),
-                  markers: _buildMarkers(ligados),
+                  markers: {
+                    ..._buildMarkers(ligados),
+                    ...servicosMarcadores(_servicos, agora: DateTime.now()),
+                  },
                   // BLOCO D (2026-05-18) — overlay heatmap quando activo.
                   circles: _buildHeatmapCircles(),
                   myLocationButtonEnabled: false,

@@ -8,6 +8,7 @@ import '../../config/app_spacing.dart';
 import '../../config/bora_tema.dart';
 import '../../models/cleaning_models.dart';
 import '../../services/roles_service.dart';
+import '../../services/servico_localizacao.dart';
 import '../../services/tvde_visibilidade.dart';
 import '../../stores/cleaner_store.dart';
 import '../../stores/session_store.dart';
@@ -1010,7 +1011,12 @@ class _AgendaCardState extends State<_AgendaCard> {
                         backgroundColor: context.tema.acao),
                     onPressed: _agindo
                         ? null
-                        : () => _safe(context, () => store.markOnTheWay(b.id)),
+                        : () => _safe(context, () async {
+                              await store.markOnTheWay(b.id);
+                              if (context.mounted) {
+                                await ServicoLocalizacao.instance.pedir(context);
+                              }
+                            }),
                     icon: const Icon(Icons.directions_walk, size: 18),
                     label: const Text('A caminho'),
                   ),

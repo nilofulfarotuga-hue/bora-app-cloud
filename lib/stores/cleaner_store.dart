@@ -8,6 +8,7 @@ import '../models/falha_de_acao.dart';
 import '../models/cleaning_models.dart';
 import '../services/incoming_job_alert.dart';
 import '../services/oferta_trabalho_aviso.dart';
+import '../services/servico_localizacao.dart';
 
 /// LIMPEZA — store da PROFISSIONAL. Perfil, ofertas pendentes, agenda,
 /// disponibilidade semanal e ganhos. Transições sempre por RPC.
@@ -453,6 +454,17 @@ class CleanerStore extends ChangeNotifier {
       _sb.removeChannel(_channel!);
       _channel = null;
     }
+  }
+
+  /// 23/12/2026: a posição ao vivo liga e desliga com o trabalho, em todos os
+  /// caminhos que mudam a lista (ação, tempo real, releitura, sair da conta).
+  @override
+  void notifyListeners() {
+    super.notifyListeners();
+    ServicoLocalizacao.instance.atualizar('limpeza',
+        aDecorrer: _agenda.any((b) =>
+            b.status == CleaningStatus.onTheWay ||
+            b.status == CleaningStatus.inProgress));
   }
 
   /// SÓ PARA TESTES: põe ofertas no store sem Supabase.

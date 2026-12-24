@@ -4,6 +4,7 @@ import '../../config/app_spacing.dart';
 import '../../config/bora_tema.dart';
 import '../../l10n/tr.dart';
 import '../../models/casa_models.dart';
+import '../../utils/hora_lisboa.dart';
 
 /// CASA — a conta da visita: cada trabalho com o seu valor e, em baixo, o total
 /// que o profissional recebe do cliente (23/12/2026).
@@ -52,34 +53,120 @@ class CasaVisitaConta extends StatelessWidget {
   }
 }
 
-/// Antes de concluir: fecha todos os trabalhos da casa de uma vez.
-Future<bool> casaConfirmarVisita(BuildContext context, CasaVisita v) async =>
-    await showDialog<bool>(
+/// O que o profissional acabou e, se sobrar, quando volta para o resto.
+typedef CasaVisitaFecho = ({Set<String> feitos, DateTime? restoEm});
+
+/// Antes de concluir: marca os trabalhos que acabou. Só esses fecham e entram
+/// na conta; o resto fica para o dia que combinou com o cliente (23/12/2026: o
+/// profissional fez um de três e os três fecharam juntos).
+Future<CasaVisitaFecho?> casaConfirmarVisita(
+        BuildContext context, CasaVisita v) =>
+    showDialog<CasaVisitaFecho>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        scrollable: true,
-        title: Text('Acabaste os {0} trabalhos?'.trArgs(['${v.itens.length}'])),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text('Ficam todos concluídos de uma vez.'.tr),
-            const SizedBox(height: Spacing.md),
-            CasaVisitaConta(visita: v),
+      builder: (_) => _FecharVisita(visita: v),
+    );
+
+class _FecharVisita extends StatefulWidget {
+  const _FecharVisita({required this.visita});
+  final CasaVisita visita;
+
+  @override
+  State<_FecharVisita> createState() => _FecharVisitaState();
+}
+
+class _FecharVisitaState extends State<_FecharVisita> {
+  // Nada marcado de início: fechar um trabalho é sempre uma escolha.
+  final Set<String> _feitos = {};
+
+  /// Relógio de Lisboa (a hora que se combina com o cliente).
+  DateTime? _resto;
+
+  bool get _sobra => _feitos.length < widget.visita.itens.length;
+
+  Future<void> _escolherQuando() async {
+    final hoje = horaLisboa(DateTime.now());
+    final dia = await showDatePicker(
+      context: context,
+      initialDate: _resto ?? hoje.add(const Duration(days: 1)),
+      firstDate: hoje,
+      lastDate: hoje.add(const Duration(days: 59)),
+    );
+    if (dia == null || !mounted) return;
+    final hora = await showTimePicker(
+      context: context,
+      initialTime: _resto == null
+          ? const TimeOfDay(hour: 10, minute: 0)
+          : TimeOfDay.fromDateTime(_resto!),
+    );
+    if (hora == null || !mounted) return;
+    setState(() => _resto =
+        DateTime(dia.year, dia.month, dia.day, hora.hour, hora.minute));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final r = _resto;
+    final passou =
+        r != null && !instanteDeLisboa(r).isAfter(DateTime.now());
+    final pronto = _feitos.isNotEmpty && (!_sobra || (r != null && !passou));
+    String dois(int n) => n.toString().padLeft(2, '0');
+    return AlertDialog(
+      scrollable: true,
+      title: Text('Que trabalhos acabaste?'.tr),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('Marca só os que ficaram prontos.'.tr),
+          const SizedBox(height: Spacing.sm),
+          for (final i in widget.visita.itens)
+            CheckboxListTile(
+              key: Key('casa_visita_item_${i.id}'),
+              contentPadding: EdgeInsets.zero,
+              controlAffinity: ListTileControlAffinity.leading,
+              value: _feitos.contains(i.id),
+              title: Text(i.nome.isEmpty ? 'Trabalho'.tr : i.nome),
+              subtitle: Text(casaEuro(i.totalCents)),
+              onChanged: (sim) => setState(() =>
+                  sim == true ? _feitos.add(i.id) : _feitos.remove(i.id)),
+            ),
+          if (_feitos.isNotEmpty) ...[
+            CasaVisitaConta(visita: widget.visita.so(_feitos)),
+            if (_sobra) ...[
+              const SizedBox(height: Spacing.sm),
+              Text('Quando voltas para o resto?'.tr),
+              OutlinedButton.icon(
+                key: const Key('casa_visita_quando'),
+                onPressed: _escolherQuando,
+                icon: const Icon(Icons.event),
+                label: Text(r == null
+                    ? 'Escolher dia e hora'.tr
+                    : '${dois(r.day)}/${dois(r.month)} · ${dois(r.hour)}:${dois(r.minute)}'),
+              ),
+              if (passou)
+                Text('Essa hora já passou.'.tr,
+                    style: TextStyle(color: context.tema.erro)),
+            ],
           ],
-        ),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: Text('Ainda não'.tr)),
-          FilledButton(
-              key: const Key('casa_visita_concluir'),
-              onPressed: () => Navigator.pop(ctx, true),
-              child: Text('Concluir'.tr)),
         ],
       ),
-    ) ==
-    true;
+      actions: [
+        TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text('Ainda não'.tr)),
+        FilledButton(
+            key: const Key('casa_visita_concluir'),
+            onPressed: !pronto
+                ? null
+                : () => Navigator.pop(context, (
+                      feitos: {..._feitos},
+                      restoEm: _sobra ? instanteDeLisboa(r!) : null,
+                    )),
+            child: Text('Concluir'.tr)),
+      ],
+    );
+  }
+}
 
 /// Depois de concluir: quanto recebe agora, trabalho a trabalho.
 Future<void> casaMostrarTotalVisita(BuildContext context, CasaVisita v) =>

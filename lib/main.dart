@@ -204,6 +204,9 @@ final RouteObserver<PageRoute<dynamic>> routeObserver =
 String? _currentRouteName;
 final NavigatorObserver crashRouteObserver = _CrashRouteObserver();
 
+// 25/12/2026: no modo escuro o painel admin fica claro (senão não se lê).
+final NavigatorObserver painelSempreClaro = PainelSempreClaro();
+
 // [14/11/2026 estafeta-lento] Última conta vista pelo OrderStore no
 // ProxyProvider: só se recarregam os pedidos quando ela muda.
 final Expando<String> _orderStoreAuthKey = Expando<String>('orderStoreAuthKey');
@@ -1320,7 +1323,11 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
             ),
           ),
         ),
-        navigatorObservers: [routeObserver, crashRouteObserver],
+        navigatorObservers: [
+          routeObserver,
+          crashRouteObserver,
+          painelSempreClaro,
+        ],
         routes: {
           '/role': (_) => const RoleScreen(),
           '/login': (_) => const LoginScreen(),

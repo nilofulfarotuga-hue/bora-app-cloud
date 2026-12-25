@@ -12,6 +12,8 @@ import '../../../stores/casa_store.dart';
 import '../../../widgets/bora/bora.dart';
 import '../../../widgets/checkout_legal_notice.dart';
 import '../../../widgets/recibo_do_servico.dart';
+import '../../../widgets/servicos_acabados.dart';
+import '../avaliar_servico_screen.dart';
 import 'casa_acrescentar_sheet.dart';
 import 'casa_chat_screen.dart';
 import 'casa_meus_pedidos_screen.dart';
@@ -303,59 +305,13 @@ class _CasaPedidoScreenState extends State<CasaPedidoScreen>
   }
 
   Future<void> _avaliar() async {
-    var estrelas = 5;
-    final comentarioCtrl = TextEditingController();
-    final enviar = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialog) => AlertDialog(
-          title: Text('Como correu o trabalho?'.tr),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  for (var i = 1; i <= 5; i++)
-                    IconButton(
-                      tooltip: '{0} estrelas'.trArgs([i]),
-                      onPressed: () => setDialog(() => estrelas = i),
-                      icon: Icon(
-                        i <= estrelas ? Icons.star : Icons.star_border,
-                        color: context.tema.aviso,
-                        size: 30,
-                      ),
-                    ),
-                ],
-              ),
-              TextField(
-                controller: comentarioCtrl,
-                maxLines: 2,
-                maxLength: 500,
-                decoration:
-                    InputDecoration(hintText: 'Comentário (opcional)'.tr),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: Text('Agora não'.tr),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: Text('Enviar'.tr),
-            ),
-          ],
-        ),
-      ),
-    );
-    final comentario = comentarioCtrl.text.trim();
-    if (enviar != true || !mounted) return;
-    await _comTrava(() async {
-      await _store.avaliar(_pedido.id, estrelas, comentario: comentario);
-      _snack('Obrigado pela avaliação!'.tr);
-    });
+    final p = _pedido;
+    final ok = await AvaliarServicoScreen.abrir(context,
+        categoria: 'casa',
+        id: p.id,
+        profissional: p.profissional?.nome ?? '',
+        porConfirmar: p.estado == CasaEstado.concluido);
+    if (ok && mounted) await _store.refreshTracked();
   }
 
   Future<void> _pedirRefazer() async {
@@ -564,6 +520,15 @@ class _CasaPedidoScreenState extends State<CasaPedidoScreen>
               _FaixaPedidoFeito(orcamento: p.modo == CasaModo.orcamento),
               const SizedBox(height: Spacing.lg),
             ],
+            if (acoes.avaliar || p.ratingCliente != null)
+              AvaliarServicoTopo(
+                categoria: 'casa',
+                id: p.id,
+                nota: p.ratingCliente,
+                porConfirmar: p.estado == CasaEstado.concluido,
+                profissional: p.profissional?.nome ?? '',
+                aoAvaliar: _store.refreshTracked,
+              ),
             if (fim) _FaixaFim(pedido: p) else _LinhaDoTempo(pedido: p),
             const SizedBox(height: Spacing.lg),
             if (p.estado == CasaEstado.disputa) ...[
@@ -652,25 +617,6 @@ class _CasaPedidoScreenState extends State<CasaPedidoScreen>
             if (p.estado == CasaEstado.concluido || p.estado == CasaEstado.confirmado)
               ReciboDoServicoCartao(
                   key: ValueKey('recibo-casa-${p.id}'), categoria: 'casa', bookingId: p.id),
-            if (acoes.avaliar) ...[
-              BoraPrimaryButton(
-                label: 'Avaliar o profissional'.tr,
-                icon: Icons.star,
-                loading: _acaoEmCurso,
-                onPressed: _avaliar,
-              ),
-              const SizedBox(height: Spacing.md),
-            ],
-            if (p.ratingCliente != null) ...[
-              Text(
-                'A tua avaliação: {0} de 5'.trArgs([p.ratingCliente]),
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                    color: context.tema.textoSecundario,
-                    fontWeight: FontWeight.w600),
-              ),
-              const SizedBox(height: Spacing.md),
-            ],
             if (casaPorPagarNaApp(p)) ...[
               BoraPrimaryButton(
                 key: const Key('casa_pagar_agora'),

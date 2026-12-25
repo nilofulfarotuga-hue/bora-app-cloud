@@ -8,8 +8,10 @@ import '../models/carwash_models.dart';
 import '../models/cleaning_models.dart';
 import '../stores/carwash_store.dart';
 import '../stores/casa_store.dart';
+import '../stores/servicos_acabados_store.dart';
 import 'casa_aviso_destino.dart';
 import 'cleaner/cleaner_home_screen.dart';
+import 'client/avaliar_servico_screen.dart';
 import 'client/carwash/carwash_tracking_screen.dart';
 import 'client/casa/casa_pedido_screen.dart';
 import 'client/cleaning/cleaning_tracking_screen.dart';
@@ -39,8 +41,15 @@ String? categoriaDoAviso(String? kind) {
 Future<void> abrirServicoDoPush(
     BuildContext context, String categoria, String id) async {
   final nav = Navigator.of(context);
-  if (categoria == 'casa') return abrirCasaPeloAviso(context, id);
-  final aberto = await abrirServicoDoCliente(context, categoria, id);
+  if (categoria == 'casa') {
+    final acabados = context.read<ServicosAcabadosStore?>();
+    await abrirCasaPeloAviso(context, id);
+    // Só traz pedidos do CLIENTE: ao profissional nunca abre estrelas.
+    if (acabados != null) await _pedirNota(nav, acabados, categoria, id);
+    return;
+  }
+  final aberto =
+      await abrirServicoDoCliente(context, categoria, id, pedirNota: true);
   if (aberto || !nav.mounted) return;
   unawaited(nav.push(MaterialPageRoute<void>(
       builder: (_) => categoria == 'limpeza'
@@ -64,16 +73,27 @@ Future<bool> abrirServicoDoSino(
   }
   for (final c in const ['casa', 'limpeza', 'lavagem']) {
     if (!context.mounted) return true;
-    if (await abrirServicoDoCliente(context, c, id)) return true;
+    if (await abrirServicoDoCliente(context, c, id, pedirNota: true)) {
+      return true;
+    }
   }
   return false;
 }
 
 /// Abre o acompanhamento do CLIENTE. false = não existe ou não é dele.
+/// [pedirNota]: vindo de um aviso, com o serviço acabado e por avaliar, abre
+/// também as estrelas por cima (25/12/2026).
 Future<bool> abrirServicoDoCliente(
-    BuildContext context, String categoria, String id) async {
+    BuildContext context, String categoria, String id,
+    {bool pedirNota = false}) async {
   if (id.isEmpty) return false;
+  if (categoria == 'marcacao') {
+    unawaited(Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => const MyAppointmentsScreen())));
+    return true;
+  }
   final nav = Navigator.of(context);
+  final acabados = context.read<ServicosAcabadosStore?>();
   Widget? destino;
   try {
     if (categoria == 'casa') {
@@ -107,5 +127,23 @@ Future<bool> abrirServicoDoCliente(
   if (destino == null || !nav.mounted) return false;
   final ecra = destino;
   unawaited(nav.push(MaterialPageRoute<void>(builder: (_) => ecra)));
+  if (pedirNota && acabados != null) {
+    unawaited(_pedirNota(nav, acabados, categoria, id));
+  }
   return true;
+}
+
+Future<void> _pedirNota(NavigatorState nav, ServicosAcabadosStore acabados,
+    String categoria, String id) async {
+  await acabados.carregar();
+  if (!nav.mounted) return;
+  for (final s in acabados.porAvaliar) {
+    if (s.categoria != categoria || s.id != id) continue;
+    await AvaliarServicoScreen.abrir(nav.context,
+        categoria: categoria,
+        id: id,
+        profissional: s.profissional,
+        porConfirmar: s.porConfirmar);
+    return;
+  }
 }

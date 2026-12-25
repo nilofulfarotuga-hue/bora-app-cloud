@@ -5,6 +5,8 @@
 // separador "Reservas", não viram nada e julgaram a reserva perdida — o
 // separador só lia as mesas de restaurante.
 import 'package:bora_app/models/appointment_model.dart';
+import 'package:bora_app/models/carwash_models.dart';
+import 'package:bora_app/models/casa_models.dart';
 import 'package:bora_app/models/cleaning_models.dart';
 import 'package:bora_app/models/reservation_model.dart';
 import 'package:bora_app/models/tvde_ride.dart';
@@ -142,7 +144,7 @@ void main() {
     ]);
   });
 
-  test('Próximas junta os 4 tipos, da mais perto para a mais longe', () {
+  test('Próximas junta todos os tipos, da mais perto para a mais longe', () {
     final r = juntarReservas(
       agora: _agora,
       mesas: [_mesa('mesa', quando: DateTime.utc(2026, 10, 12, 20))],
@@ -155,8 +157,27 @@ void main() {
       marcacoes: [
         _marcacao('marcacao', quando: DateTime.utc(2026, 10, 10, 15)),
       ],
+      lavagens: [
+        CarwashBooking.fromSupabase(const {
+          'id': 'lavagem',
+          'status': 'accepted',
+          'when_mode': 'later',
+          'scheduled_at': '2026-10-11T15:00:00Z',
+          'payment_method': 'cash',
+        }),
+      ],
+      casas: [
+        CasaPedido.fromJson(const {
+          'id': 'casa',
+          'estado': 'aceite',
+          'servico_nome': 'Montar estante',
+          'scheduled_at': '2026-10-12T10:00:00Z',
+          'payment_method': 'cash',
+        }),
+      ],
     );
-    expect(_ids(r.proximas), ['corrida', 'marcacao', 'limpeza', 'mesa']);
+    expect(_ids(r.proximas),
+        ['corrida', 'marcacao', 'limpeza', 'lavagem', 'casa', 'mesa']);
     expect(r.proximas.map((i) => i.tipo).toSet(), TipoReserva.values.toSet());
   });
 

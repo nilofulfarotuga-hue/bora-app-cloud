@@ -11,6 +11,8 @@
 // entra por argumento ([agora]) para a função ser pura e testável.
 
 import '../models/appointment_model.dart';
+import '../models/carwash_models.dart';
+import '../models/casa_models.dart';
 import '../models/cleaning_models.dart';
 import '../models/reservation_model.dart';
 import '../models/tvde_ride.dart';
@@ -26,8 +28,8 @@ int diasDeDiferencaEmLisboa(DateTime instante, DateTime agora) {
       .inDays;
 }
 
-/// Os quatro tipos de coisa marcada.
-enum TipoReserva { mesa, corrida, limpeza, marcacao }
+/// Os tipos de coisa marcada. A lavagem e a Casa entraram a 25/12/2026.
+enum TipoReserva { mesa, corrida, limpeza, lavagem, casa, marcacao }
 
 /// Em que aba aparece.
 enum GrupoReserva { proximas, passadas, canceladas }
@@ -125,6 +127,8 @@ MinhasReservas juntarReservas({
   Iterable<ReservationModel> mesas = const [],
   Iterable<TvdeRide> corridas = const [],
   Iterable<CleaningBooking> limpezas = const [],
+  Iterable<CarwashBooking> lavagens = const [],
+  Iterable<CasaPedido> casas = const [],
   Iterable<AppointmentModel> marcacoes = const [],
   required DateTime agora,
 }) {
@@ -132,6 +136,11 @@ MinhasReservas juntarReservas({
     for (final r in mesas) _mesa(r, agora),
     ..._corridasUnicas(corridas).map(_corrida),
     for (final b in limpezas) _limpeza(b),
+    // Lavagem "agora" não é marcação: essa vive no separador Pedidos.
+    for (final b in lavagens)
+      if (b.whenMode == 'later') _lavagem(b),
+    for (final p in casas)
+      if (p.scheduledAt != null) _casa(p, p.scheduledAt!),
     for (final a in marcacoes) _marcacao(a, agora),
   ];
 
@@ -305,6 +314,74 @@ EstadoReserva _estadoCorridaViva(TvdeRide c) {
 // ── Limpeza (cleaning_bookings) ───────────────────────────────────────────
 // Mesma divisão do CleaningStore (activeBookings / pastBookings): uma limpeza
 // feita à espera de o cliente confirmar ainda é coisa por fechar.
+PagamentoReserva _pagamentoDoServico(String metodo, String estado) {
+  if (metodo == 'cash') return PagamentoReserva.emDinheiro;
+  if (const {'held', 'released'}.contains(estado)) return PagamentoReserva.pago;
+  if (estado == 'unpaid') return PagamentoReserva.porPagar;
+  return PagamentoReserva.desconhecido;
+}
+
+ItemReserva _lavagem(CarwashBooking b) {
+  final s = b.status;
+  final rua = b.addressStreet.trim();
+  return ItemReserva(
+    tipo: TipoReserva.lavagem,
+    id: b.id,
+    quando: b.scheduledAt,
+    sitio: rua.isEmpty ? null : rua,
+    estado: switch (s) {
+      CarwashStatus.scheduled => EstadoReserva.agendada,
+      CarwashStatus.accepted => EstadoReserva.confirmada,
+      CarwashStatus.onTheWay => EstadoReserva.aCaminho,
+      CarwashStatus.pickedUp ||
+      CarwashStatus.inProgress ||
+      CarwashStatus.delivering =>
+        EstadoReserva.emCurso,
+      CarwashStatus.delivered => EstadoReserva.porConfirmarFim,
+      CarwashStatus.completed => EstadoReserva.concluida,
+      CarwashStatus.cancelled => EstadoReserva.cancelada,
+    },
+    pagamento: _pagamentoDoServico(b.paymentMethod, b.paymentStatus),
+    grupo: switch (s) {
+      CarwashStatus.cancelled => GrupoReserva.canceladas,
+      CarwashStatus.completed => GrupoReserva.passadas,
+      _ => GrupoReserva.proximas,
+    },
+    origem: b,
+  );
+}
+
+ItemReserva _casa(CasaPedido p, DateTime quando) {
+  final nome = p.servicoNome.isEmpty ? p.oficioNome : p.servicoNome;
+  return ItemReserva(
+    tipo: TipoReserva.casa,
+    id: p.id,
+    quando: quando,
+    sitio: nome.isEmpty ? null : nome,
+    estado: switch (p.estado) {
+      CasaEstado.aguardaPagamento => EstadoReserva.aguardaPagamento,
+      CasaEstado.procura || CasaEstado.orcamentos => EstadoReserva.agendada,
+      CasaEstado.aceite => EstadoReserva.confirmada,
+      CasaEstado.aCaminho => EstadoReserva.aCaminho,
+      CasaEstado.chegou ||
+      CasaEstado.emCurso ||
+      CasaEstado.disputa =>
+        EstadoReserva.emCurso,
+      CasaEstado.concluido => EstadoReserva.porConfirmarFim,
+      CasaEstado.confirmado => EstadoReserva.concluida,
+      CasaEstado.cancelado => EstadoReserva.cancelada,
+      CasaEstado.expirado => EstadoReserva.semPrestador,
+    },
+    pagamento: _pagamentoDoServico(p.paymentMethod, p.paymentStatus),
+    grupo: switch (p.estado) {
+      CasaEstado.cancelado || CasaEstado.expirado => GrupoReserva.canceladas,
+      CasaEstado.confirmado => GrupoReserva.passadas,
+      _ => GrupoReserva.proximas,
+    },
+    origem: p,
+  );
+}
+
 ItemReserva _limpeza(CleaningBooking b) {
   final s = b.status;
   final GrupoReserva grupo = s.isCancelled

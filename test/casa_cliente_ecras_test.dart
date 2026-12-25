@@ -211,8 +211,8 @@ void main() {
       expect(find.text('Depois'), findsOneWidget);
       expect(find.text('Cancelar pedido'), findsNothing,
           reason: 'trabalho feito já não se cancela');
-      expect(find.text('Avaliar o profissional'), findsNothing,
-          reason: 'avalia-se depois de confirmar');
+      expect(find.text('Avaliar'), findsOneWidget,
+          reason: '25/12/2026: avalia-se logo que acaba, e avaliar confirma');
       expect(tester.takeException(), isNull);
     });
 
@@ -245,7 +245,7 @@ void main() {
       final store = CasaStore.semRede(config: _config, pedidos: [p]);
       await _montar(tester, store, CasaPedidoScreen(pedido: p));
 
-      expect(find.text('Avaliar o profissional'), findsOneWidget);
+      expect(find.text('Avaliar'), findsOneWidget);
       expect(find.text('Confirmar que está tudo bem'), findsNothing);
       expect(tester.takeException(), isNull);
     });

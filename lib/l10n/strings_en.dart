@@ -376,6 +376,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'The whole tip goes to the courier and is charged separately.',
   'A gorjeta vai toda para o estafeta.':
       'The whole tip goes to the courier.',
+  'A gorjeta é um pagamento à parte e a Bora não fica com nada.':
+      'The tip is a separate payment and Bora keeps nothing.',
   'A guardar...':
       'Saving...',
   'A guardar…':
@@ -642,6 +644,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Your delivery app',
   'A tua avaliação':
       'Your review',
+  'A tua avaliação já ficou guardada.':
+      'Your rating is already saved.',
   'A tua avaliação: {0} de 5':
       'Your rating: {0} out of 5',
   'A tua candidatura está em análise. Avisamos-te assim que estiver decidida.':
@@ -1018,6 +1022,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Still up?',
   'Ainda em análise. Tenta novamente dentro de algum tempo.':
       'Still under review. Try again in a while.',
+  'Ainda estamos a confirmar a gorjeta anterior. Espera um minuto e tenta outra vez.':
+      'We are still confirming your previous tip. Wait a minute and try again.',
   'Ainda estamos a confirmar o pagamento. Vê o estado no ecrã da corrida — se o MB Way passou, ela segue sozinha.':
       'We are still confirming the payment. Check the status on the ride screen — if MB Way went through, it continues on its own.',
   'Ainda estamos a confirmar o teu pagamento. Tenta daqui a um minuto.':
@@ -1340,6 +1346,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'On Sundays',
   'Ao domingo à tarde dizemos-te o que vem na semana.':
       'On Sunday afternoon we tell you what is coming up in the week.',
+  'Ao enviar, confirmas que está tudo certo e o pedido fica fechado.':
+      'By sending, you confirm everything is fine and the order is closed.',
   'Ao rejeitar, o cliente é avisado e a Bora devolve-lhe os {0} do pré-pagamento.':
       'If you reject it, the customer is notified and Bora refunds their {0} prepayment.',
   'Ao rejeitar, o cliente é avisado.':
@@ -1382,6 +1390,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'About you (optional)',
   'Apresente este código no balcão':
       'Show this code at the counter',
+  'Aprova a gorjeta na app MB WAY.':
+      'Approve the tip in the MB WAY app.',
   'Aprova na app MB WAY. Não precisas de voltar a carregar em nada aqui: assim que aprovares, o pedido segue sozinho.':
       'Approve it in the MB WAY app. You don\'t need to tap anything else here: as soon as you approve, your order goes ahead on its own.',
   'Aprova o pagamento na app MB Way. Tens {0} minutos.':
@@ -2254,8 +2264,12 @@ const Map<String, String> kStringsEn = <String, String>{
       'As the purchase is over €40, I will stop by your place to collect the cash. +€2.',
   'Como chegar':
       'Directions',
+  'Como correu a lavagem?':
+      'How was the car wash?',
   'Como correu a limpeza?':
       'How did the cleaning go?',
+  'Como correu a marcação?':
+      'How did your appointment go?',
   'Como correu a semana?':
       'How did the week go?',
   'Como correu com o cliente?':
@@ -2298,6 +2312,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'How to pay {0} to Bora',
   'Como pagas':
       'How you pay',
+  'Como pagas a gorjeta?':
+      'How do you want to pay the tip?',
   'Como pagaste na app, o valor é devolvido automaticamente.':
       'As you paid in the app, the amount is refunded automatically.',
   'Como passo o recibo?':
@@ -2394,6 +2410,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Done — please confirm',
   'Concluído — à espera do cliente':
       'Finished — waiting for the customer',
+  'Concluído, falta confirmar':
+      'Done, waiting for you to confirm',
   'Confere o IBAN: PT seguido de 23 números.':
       'Check the IBAN: PT followed by 23 digits.',
   'Confere o número: 9 dígitos, sem espaços a mais.':
@@ -3540,6 +3558,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Send photo',
   'Enviar foto da lista':
       'Send a photo of the list',
+  'Enviar gorjeta':
+      'Send tip',
   'Enviar ligação':
       'Send link',
   'Enviar o comprovativo de atividade':
@@ -4376,6 +4396,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'This service is no longer available on Bora.',
   'Este serviço já não está disponível. Escolhe outro.':
       'This service is no longer available. Choose another one.',
+  'Este serviço não é da conta com que entraste.':
+      'This service doesn\'t belong to the account you signed in with.',
   'Este tipo de foto ou documento não é aceite aqui.':
       'This type of photo or document is not accepted here.',
   'Este trabalho já mudou de estado. Atualiza a lista.':
@@ -4782,6 +4804,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Close and move everything to the cart',
   'Fechar o mês':
       'Close the month',
+  'Fechar o pedido sem avaliar':
+      'Close the order without rating',
   'Fecho':
       'Closing',
   'Fecho semanal':
@@ -5032,6 +5056,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Tip',
   'Gorjeta (opcional)':
       'Tip (optional)',
+  'Gorjeta {0}':
+      'Tip {0}',
   'Gorjeta {0} · taxa do pagamento −{1} · recebes {2}':
       'Tip {0} · payment fee −{1} · you get {2}',
   'Gorjetas (30 dias)':
@@ -5454,6 +5480,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'You have reached the maximum of {0} stops.',
   'Já avaliaste esta limpeza.':
       'You have already rated this cleaning.',
+  'Já avaliaste este serviço.':
+      'You have already rated this service.',
   'Já avaliaste este trabalho.':
       'You have already rated this job.',
   'Já caducou. Envia o novo.':
@@ -6612,6 +6640,10 @@ const Map<String, String> kStringsEn = <String, String>{
       'We cannot send the email at the moment. Try later or get in touch through customer support.',
   'Não conseguimos falar com o servidor. Verifica a ligação e tenta outra vez.':
       'We couldn\'t reach the server. Check your connection and try again.',
+  'Não conseguimos fechar o pedido. Vê a ligação e tenta outra vez.':
+      'We couldn\'t close the order. Check your connection and try again.',
+  'Não conseguimos guardar a tua avaliação. Vê a ligação e tenta outra vez.':
+      'We couldn\'t save your rating. Check your connection and try again.',
   'Não conseguimos guardar os dados do presente. O teu pedido segue normalmente.':
       'We couldn\'t save the gift details. Your order is going ahead as normal.',
   'Não conseguimos ler a foto. Escreve a lista à mão.':
@@ -8968,6 +9000,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'For now you only do deliveries and rides.',
   'Por agora só fazes entregas.':
       'For now you only do deliveries.',
+  'Por avaliar':
+      'To rate',
   'Por hoje já não é possível vender mais cartões-presente. Tenta amanhã.':
       'No more gift cards can be sold today. Try again tomorrow.',
   'Por hora':
@@ -10386,6 +10420,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Only people who received an order from this store can review it.',
   'Só dá para agradecer pedidos entregues.':
       'You can only thank delivered orders.',
+  'Só dá para avaliar depois de o serviço acabar.':
+      'You can only rate once the service is finished.',
   'Só dá para guardar a porta durante a entrega.':
       'You can only save the door during the delivery.',
   'Só dá para marcar até {0} dias à frente.':
@@ -11470,6 +11506,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Jul',
   'jun':
       'Jun',
+  'lavagens':
+      'car washes',
   'leite meio gordo 1l\n2x arroz agulha 1kg\nbananas':
       'semi-skimmed milk 1l\n2x long-grain rice 1kg\nbananas',
   'limpezas':
@@ -11572,6 +11610,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Tuesday',
   'tokens':
       'tokens',
+  'trabalhos em casa':
+      'home jobs',
   'tu':
       'you',
   'tu entregas à Bora':
@@ -11676,6 +11716,8 @@ const Map<String, String> kStringsEn = <String, String>{
       '{0} credited to the customer.',
   '{0} daqui a {1} dias':
       '{0} in {1} days',
+  '{0} de 5':
+      '{0} of 5',
   '{0} de 5 estrelas':
       '{0} out of 5 stars',
   '{0} de {1}':

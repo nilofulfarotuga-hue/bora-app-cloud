@@ -18,8 +18,11 @@
 // interruptor tips_checkout_junto_pagamento está desligado e nas apps antigas.
 //
 // Ações (POST JSON):
-//   { action:'create', target:'order'|'tvde', id, amountCents, moment:'checkout'|'after',
-//     saved_pm_id?, phone? }      → cartão: cobra já (cartão do pedido/guardado) ou
+//   { action:'create', target:'order'|'tvde'|'lavagem'|'limpeza'|'casa', id, amountCents,
+//     moment:'checkout'|'after', method?, saved_pm_id?, phone? }
+//                                  25/12/2026 — serviços: só depois de acabados; o cliente escolhe
+//                                  o meio (method 'card'|'mbway'), mesmo que tenha pago em dinheiro.
+//                                → cartão: cobra já (cartão do pedido/guardado) ou
 //                                  devolve clientSecret p/ a folha da Stripe;
 //                                  MB Way: envia o pedido ao telemóvel.
 //                                  v2: se o pedido já tem a gorjeta do carrinho (no pagamento
@@ -43,6 +46,7 @@ import Stripe from 'https://esm.sh/stripe@14.21.0?target=deno';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { secretKey } from '../_shared/keys.ts';
 import { chamadaDoServidor } from '../_shared/chaves.ts';
+import { ehServico, lerServico, libertarTentativaAnterior, metodoDoServico } from './servicos.ts';
 import {
   COLUNAS_GORJETA, devolverGorjetasDoPedido, devolverUmaGorjeta, gorjetaJaVaiNoCartao,
   type DestinoGorjeta, type GorjetaParaDevolver,
@@ -259,6 +263,12 @@ Deno.serve(async (req: Request) => {
       if (pi.metadata?.kind !== 'tip' || pi.metadata?.tip_id !== tipId) {
         return json({ error: 'payment_kind_mismatch' }, 400);
       }
+      // Serviços (25/12/2026): MB WAY recusado no telemóvel. Diz-se já que falhou, em vez de esperar 90 s.
+      if (ehServico(tip.target) && tip.method === 'mbway' && pi.status === 'requires_payment_method') {
+        const r = await libertarTentativaAnterior(admin, tip.target, tip.servico_id, user.id,
+          (t) => stripeDaLinha(t).stripe, (idTip, p) => gravarEstado(admin, idTip, p));
+        return json({ status: r === 'livre' ? 'failed' : r === 'already_tipped' ? 'succeeded' : 'pending' });
+      }
       const status = await gravarEstado(admin, tipId, pi);
       return json({ status });
     }
@@ -293,9 +303,10 @@ Deno.serve(async (req: Request) => {
     const ligado = await setting(admin, 'tips_enabled');
     if (ligado !== true && ligado !== 'true') return json({ error: 'tips_disabled' }, 403);
 
-    const target = body?.target === 'tvde' ? 'tvde' : body?.target === 'order' ? 'order' : null;
+    const target: string | null = body?.target === 'tvde' || body?.target === 'order' || ehServico(body?.target)
+      ? body.target : null;
     const id = typeof body?.id === 'string' ? body.id : null;
-    const moment = body?.moment === 'checkout' ? 'checkout' : 'after';
+    const moment = body?.moment === 'checkout' && !ehServico(target) ? 'checkout' : 'after';
     const amountCents = Math.round(Number(body?.amountCents ?? 0));
     const maxCents = Number(await setting(admin, 'tip_max_cents') ?? 5000) || 5000;
     if (!target || !id) return json({ error: 'target_and_id_required' }, 400);
@@ -365,6 +376,19 @@ Deno.serve(async (req: Request) => {
           });
         }
       }
+    } else if (ehServico(target)) {
+      // 25/12/2026: Lavagem, Limpeza e Casa. A conta Stripe é a do serviço se foi pago na app;
+      // em dinheiro não há conta fixa e vale a regra geral dos pagamentos novos.
+      const s = await lerServico(admin, target, id);
+      if (!s) return json({ error: 'service_not_found' }, 404);
+      if (s.cliente !== user.id) return json({ error: 'service_not_yours' }, 403);
+      if (!s.acabado || !s.prestador) return json({ error: 'service_not_finished' }, 400);
+      if (s.prestador === user.id) return json({ error: 'own_service' }, 400);
+      method = metodoDoServico(body?.method, s.metodo);
+      provider = s.prestador;
+      if (s.pi) contaAlvo = contaGravada(s.conta);
+      // Só se reaproveita o cartão de um serviço pago com cartão (o PI de um MB WAY não traz cartão).
+      if (s.metodo === 'card') originalPi = s.pi;
     } else {
       const { data: r } = await admin.from('tvde_rides')
         .select('id, client_id, status, payment_method, payment_intent_id, driver_id')
@@ -387,11 +411,19 @@ Deno.serve(async (req: Request) => {
       ? stripeDaLinha({ stripe_account: contaAlvo })
       : await stripeParaNovoPagamento(admin, { body, kind: 'tip', target, origem: 'charge-tip' });
 
+    // Uma tentativa que o cliente recusou ou largou a meio não o pode impedir de tentar outra vez.
+    if (ehServico(target)) {
+      const antes = await libertarTentativaAnterior(admin, target, id, user.id,
+        (t) => stripeDaLinha(t).stripe, (tipId, pi) => gravarEstado(admin, tipId, pi));
+      if (antes !== 'livre') return json({ error: antes }, 409);
+    }
+
     const { data: tip, error: insErr } = await admin.from('tips').insert({
       stripe_account: conta,
       target,
       order_id: target === 'order' ? id : null,
       tvde_ride_id: target === 'tvde' ? id : null,
+      ...(ehServico(target) ? { servico_id: id } : {}),
       client_user_id: user.id,
       provider_user_id: provider,
       amount_cents: amountCents,
@@ -403,7 +435,7 @@ Deno.serve(async (req: Request) => {
     }
     const tipId = tip.id as string;
     const meta = { kind: 'tip', tip_id: tipId, target, target_id: id, user_id: user.id, provider_user_id: provider, bora_conta: conta };
-    const desc = `Gorjeta Bora (${target === 'tvde' ? 'corrida' : 'pedido'} ${id.slice(0, 8)})`;
+    const desc = `Gorjeta Bora (${target === 'tvde' ? 'corrida' : target === 'order' ? 'pedido' : target} ${id.slice(0, 8)})`;
 
     // MB Way: pedido novo ao telemóvel do cliente.
     if (method === 'mbway') {

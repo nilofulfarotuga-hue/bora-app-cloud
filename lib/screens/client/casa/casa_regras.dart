@@ -310,10 +310,11 @@ class CasaAcoesCliente {
           }.contains(e) &&
           p.extrasPorResponder.isNotEmpty,
       confirmarConclusao: e == CasaEstado.concluido,
-      // Avaliação só de quem pagou, e uma vez.
-      avaliar: e == CasaEstado.confirmado &&
-          p.ratingCliente == null &&
-          casaPedidoPago(p),
+      // Uma vez, com o trabalho acabado. Por confirmar também: avaliar fecha o
+      // pedido (25/12/2026, servico_avaliar).
+      avaliar: p.ratingCliente == null &&
+          (e == CasaEstado.concluido ||
+              (e == CasaEstado.confirmado && casaPedidoPago(p))),
       // Garantia: antes de confirmar, ou depois até garantia_ate.
       refazer: p.refazerPedidoEm == null &&
           (e == CasaEstado.concluido ||

@@ -30,6 +30,12 @@ import 'client/tvde/tvde_ride_tracking_screen.dart';
 import 'client/tvde/tvde_rides_history_screen.dart';
 
 import '../l10n/tr.dart';
+import '../models/carwash_models.dart';
+import '../models/casa_models.dart';
+import '../stores/carwash_store.dart';
+import '../stores/casa_store.dart';
+import 'client/carwash/carwash_tracking_screen.dart';
+import 'client/casa/casa_pedido_screen.dart';
 
 /// Separador "Reservas" do cliente — TUDO o que marcou, num sítio só
 /// (padrão Uber "Atividade" / Glovo "Pedidos").
@@ -122,6 +128,8 @@ class _ClientReservationsScreenState extends State<ClientReservationsScreen>
     final mesas = context.read<ReservationStore>();
     final tvde = context.read<TvdeStore>();
     final limpeza = context.read<CleaningStore>();
+    final lavagem = context.read<CarwashStore?>();
+    final casa = context.read<CasaStore?>();
     final servicos = context.read<ServicesStore>();
 
     // BUG OS-1 (2026-05-17) — esta lista também tem de receber os updates
@@ -157,6 +165,14 @@ class _ClientReservationsScreenState extends State<ClientReservationsScreen>
         // O store não lança: diz pela bandeira.
         await limpeza.loadMyBookings();
         return !limpeza.myBookingsFailed;
+      }),
+      tentar(TipoReserva.lavagem, () async {
+        await lavagem?.loadMyBookings();
+        return true;
+      }),
+      tentar(TipoReserva.casa, () async {
+        await casa?.carregarMeusPedidos();
+        return casa?.pedidosFalharam != true;
       }),
       tentar(TipoReserva.marcacao, () async {
         await servicos.fetchMyAppointments();
@@ -299,6 +315,8 @@ class _ClientReservationsScreenState extends State<ClientReservationsScreen>
           ),
         final TvdeRide c => await _ecraDaCorrida(item, c),
         final CleaningBooking b => CleaningTrackingScreen(booking: b),
+        final CarwashBooking b => _ecraDaLavagem(b),
+        final CasaPedido p => CasaPedidoScreen(pedido: p),
         AppointmentModel() => const MyAppointmentsScreen(),
         _ => null,
       };
@@ -311,6 +329,11 @@ class _ClientReservationsScreenState extends State<ClientReservationsScreen>
     } finally {
       _aAbrir = false;
     }
+  }
+
+  Widget _ecraDaLavagem(CarwashBooking b) {
+    context.read<CarwashStore>().trackBooking(b);
+    return const CarwashTrackingScreen();
   }
 
   /// Corrida marcada ainda à espera → "As minhas reservas" do Motorista.
@@ -346,6 +369,8 @@ class _ClientReservationsScreenState extends State<ClientReservationsScreen>
     final mesas = context.watch<ReservationStore>().myReservations;
     final tvde = context.watch<TvdeStore>();
     final limpezas = context.watch<CleaningStore>().bookings;
+    final lavagens = context.watch<CarwashStore?>()?.bookings;
+    final casas = context.watch<CasaStore?>()?.meusPedidos;
     final marcacoes = context.watch<ServicesStore>().myAppointments;
 
     // A cópia mais fresca de cada corrida vai à frente: a viva vem por
@@ -365,6 +390,8 @@ class _ClientReservationsScreenState extends State<ClientReservationsScreen>
         ],
       ],
       limpezas: limpezas,
+      lavagens: lavagens ?? const [],
+      casas: casas ?? const [],
       marcacoes: marcacoes,
       agora: DateTime.now(),
     );
@@ -826,6 +853,8 @@ IconData _icone(TipoReserva t) => switch (t) {
       TipoReserva.mesa => Icons.restaurant,
       TipoReserva.corrida => Icons.local_taxi,
       TipoReserva.limpeza => Icons.cleaning_services,
+      TipoReserva.lavagem => Icons.local_car_wash_outlined,
+      TipoReserva.casa => Icons.handyman_outlined,
       TipoReserva.marcacao => Icons.content_cut,
     };
 
@@ -833,6 +862,8 @@ String _nomeDoTipo(TipoReserva t) => switch (t) {
       TipoReserva.mesa => 'Mesa'.tr,
       TipoReserva.corrida => 'Corrida marcada'.tr,
       TipoReserva.limpeza => 'Limpeza'.tr,
+      TipoReserva.lavagem => 'Lavagem Auto'.tr,
+      TipoReserva.casa => 'Casa e manutenção'.tr,
       TipoReserva.marcacao => 'Marcação'.tr,
     };
 
@@ -840,6 +871,8 @@ String _nomeNoPlural(TipoReserva t) => switch (t) {
       TipoReserva.mesa => 'mesas'.tr,
       TipoReserva.corrida => 'corridas'.tr,
       TipoReserva.limpeza => 'limpezas'.tr,
+      TipoReserva.lavagem => 'lavagens'.tr,
+      TipoReserva.casa => 'trabalhos em casa'.tr,
       TipoReserva.marcacao => 'marcações'.tr,
     };
 

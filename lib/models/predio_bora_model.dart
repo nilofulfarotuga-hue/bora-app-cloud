@@ -276,7 +276,7 @@ class TrabalhoRecente {
 
 /// O prédio inteiro, como vem da RPC (ou do cálculo de reserva).
 class PredioBora {
-  const PredioBora({required this.andares, required this.totais, this.trabalhos = const [], this.lidoEm, this.modoReserva = false});
+  const PredioBora({required this.andares, required this.totais, this.trabalhos = const [], this.lidoEm, this.modoReserva = false, this.estudos, this.espera});
 
   final List<AndarPredio> andares;
   final Map<String, int> totais;
@@ -285,6 +285,10 @@ class PredioBora {
 
   /// true quando foi calculado no painel por a RPC ainda não existir no servidor.
   final bool modoReserva;
+
+  /// Vídeos do dia (TVs) e pedidos à espera do Danilo (sala dele), tal como vêm da RPC v4. Null = o servidor não mandou:
+  /// a cena mostra "?" em vez de inventar um zero.
+  final List<Object?>? estudos, espera;
 
   Iterable<LugarPredio> get lugares => andares.expand((a) => a.lugares);
 
@@ -305,6 +309,8 @@ class PredioBora {
         ],
         'totais': totais,
         'trabalhos': [for (final t in trabalhos) t.paraJson()],
+        if (estudos != null) 'estudos': estudos,
+        if (espera != null) 'espera': espera,
       };
 
   factory PredioBora.deJson(Object? raw) {
@@ -330,6 +336,8 @@ class PredioBora {
       trabalhos: [for (final x in (j['trabalhos'] as List? ?? const [])) if (TrabalhoRecente.deJson(x) != null) TrabalhoRecente.deJson(x)!],
       lidoEm: DateTime.tryParse('${j['lido_em'] ?? ''}'),
       modoReserva: j['modo_reserva'] == true,
+      estudos: j['estudos'] is List ? List<Object?>.from(j['estudos'] as List) : null,
+      espera: j['espera'] is List ? List<Object?>.from(j['espera'] as List) : null,
     );
   }
 

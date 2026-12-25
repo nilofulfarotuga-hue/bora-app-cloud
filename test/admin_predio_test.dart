@@ -276,6 +276,20 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  test('a cena recebe os estudos e os pedidos à espera; sem eles não inventa zeros', () {
+    final cena = PredioBora.deJson({
+      'andares': const [],
+      'estudos': [{'r': 'seguranca', 't': 'Vídeo', 'a': null}],
+      'espera': [{'f': 'pergunta', 'i': 1, 'q': 'emerson', 'p': 'Posso?', 'ug': true}],
+    }).paraCena();
+    expect((cena['estudos'] as List).single, containsPair('r', 'seguranca'));
+    expect((cena['espera'] as List).single, containsPair('q', 'emerson'));
+    final antiga = PredioBora.deJson({'andares': const []}).paraCena();
+    expect(antiga.containsKey('estudos'), isFalse);
+    expect(antiga.containsKey('espera'), isFalse);
+    expect((PredioBora.deJson({'espera': const []}).paraCena()['espera'] as List), isEmpty);
+  });
+
   test('regras do estado iguais às do servidor (v2: 6 minutos, livre, candidato)', () {
     EstadoLugar e({String fase = 'contratado', bool ligado = true, bool arquivado = false, String fonte = 'corridas', bool correr = false, Duration? idade, String? horario}) =>
         EstadoLugar.calcular(

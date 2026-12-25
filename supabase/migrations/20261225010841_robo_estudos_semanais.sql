@@ -1,11 +1,4 @@
--- Estudos semanais dos agentes do prédio (ordem do Danilo, 24/12/2026 20:16: todas as salas a ver vídeos do seu trabalho).
--- robo_estudo_temas: que vídeos interessam a cada cargo. robo_estudos_tick() (cron de 20 em 20 min):
---   1. segunda-feira: fecha os estudos da semana anterior e abre um por agente, com vídeo ainda não usado;
---   2. recolhe as respostas do Emerson em agentes_corridas e só guarda a lição se a frase citada existir no vídeo;
---   3. se não houver lote a correr, cria o próximo (5 vídeos), fora das horas dos pedidos; máximo 3 tentativas por estudo.
--- Não aplica lições: decisao_chefe continua 'pendente' até a Claude.ai decidir. Não dá acessos novos ao Hermes.
--- Desfazer: select cron.unschedule('robo-estudos-tick'); drop function public.robo_estudos_tick(); drop function public.robo_estudos_abrir();
---   drop table public.robo_estudo_temas; alter table public.robo_estudos drop column frase, drop column despacho_id, drop column tentativas;
+-- Estudos dos agentes com os vídeos do seu trabalho (ordem do Danilo, 24/12/2026). Substituído em parte por robo_estudos_diarios.
 set local lock_timeout = '2s';
 set local statement_timeout = '30s';
 
@@ -19,7 +12,6 @@ create table if not exists public.robo_estudo_temas (
 );
 comment on table public.robo_estudo_temas is 'Que vídeos do radar interessam a cada agente (expressão procurada no título). Usado por robo_estudos_abrir().';
 alter table public.robo_estudo_temas enable row level security;
-drop policy if exists robo_estudo_temas_admin on public.robo_estudo_temas;
 create policy robo_estudo_temas_admin on public.robo_estudo_temas for all to authenticated
   using (coalesce(public.is_admin(), false)) with check (coalesce(public.is_admin(), false));
 revoke all on public.robo_estudo_temas from anon;
@@ -28,11 +20,11 @@ insert into public.robo_estudo_temas (robo, tema_re) select * from (values
 ('emerson','(orquestr|multi.?agent|v[aá]rios agentes)'),('claude-ai','(orquestrar agentes|time de agentes|equipa de agentes|agentes de ia trabalh)'),
 ('dipsy','(deepseek)'),('assistente-danilo','(assistente pessoal|secret[aá]ri|agente pessoal|agente proativo|duet)'),
 ('melhoria-semanal','(loop|self.?improving|melhora sozinh)'),('livro-comum','(second brain|segundo c[eé]rebro|mem[oó]ria)'),
-('fiscal','(\mevals?\M|avaliar agente|testar agente|qualidade|verifica[cç])'),('fiscal-erros','(\mbugs?\M|debug|corrigir erro)'),('seguranca','(seguran[cç]a|hacker|pentest|security)'),
+('fiscal','(evals?\M|avaliar|qualidade|verifica|revis)'),('fiscal-erros','(bugs?\M|erros?\M)'),('seguranca','(seguran[cç]a|hacker|pentest|security)'),
 ('juiz-diario','(prompt|conversa|chatbot)'),('vigia-cliente','(experi[eê]ncia do cliente|avalia[cç][oõ]es|reten[cç][aã]o|crm)'),
 ('vigia-estafeta','(delivery|motoboy|entregas|estafeta)'),('vigia-loja','(restaurante|card[aá]pio)'),('vigia-casa','(limpeza|reservas)'),('vigia-painel','(dashboard|painel)'),
-('financeiro','(contabil|finan[cç]|conciliar)'),('cobrador','(cobran|\mfatura[cç]|\mfaturas?\M)'),('crescimento','(m[eé]trica|primeiros 1000|crescer|growth)'),
-('burocracia','(recibos verdes|impost|\miva\M|\mirs\M|contabil)'),('claude-code','(claude code)'),('engenheiro','(testar app|flutter|maestro|debug|falhas)'),
+('financeiro','(contabil|finan[cç]|conciliar)'),('cobrador','(cobran|fatura[cç]|faturament|faturar)'),('crescimento','(m[eé]trica|primeiros 1000|crescer|growth)'),
+('burocracia','(recibos verdes|impost|iva\M|irs\M|contabil)'),('claude-code','(claude code)'),('engenheiro','(testar app|flutter|maestro|debug|falhas)'),
 ('lancamentos','(play store|app store|publicar.*app|aplicativo)'),('zelador','(vps|docker|servidor)'),('redes','(instagram|shorts|reels)'),
 ('designer','(design|cartaz|carrossel)'),('fabrica-videos','(anima[cç]|personagem|editar v[ií]deo)'),('comunidade-24h','(coment[aá]rio|comunidade)'),
 ('gestor-parceiros','(neg[oó]cios? loca|restaurante|parceir)'),('mercados','(cat[aá]logo|supermercado|card[aá]pio)'),('loja-online','(shopify|aliexpress|dropshipping|loja)'),
@@ -119,3 +111,6 @@ end $$;
 revoke all on function public.robo_estudos_abrir() from public, anon, authenticated;
 revoke all on function public.robo_estudos_tick() from public, anon, authenticated;
 select cron.schedule('robo-estudos-tick', '9-59/20 * * * *', 'select public.robo_estudos_tick();');
+update public.robo_estudo_temas t set tema_re = v.r from (values
+('burocracia','(recibos verdes|impost|\miva\M|\mirs\M|contabil)'),('fiscal','(\mevals?\M|avaliar agente|testar agente|qualidade|verifica[cç])'),
+('fiscal-erros','(\mbugs?\M|debug|corrigir erro)'),('cobrador','(cobran|\mfatura[cç]|\mfaturas?\M)')) v(a, r) where t.robo = v.a;

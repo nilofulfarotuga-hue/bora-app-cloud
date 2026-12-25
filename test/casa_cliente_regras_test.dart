@@ -442,12 +442,12 @@ void main() {
           reason: 'o servidor só aceita a resposta até ao fim do trabalho');
     });
 
-    test('concluído: confirmar e refazer; avaliar ainda não', () {
+    test('concluído: confirmar, refazer e avaliar (avaliar fecha o pedido)', () {
       final a = CasaAcoesCliente.de(_pedido({'estado': 'concluido'}),
           agora: agora);
       expect(a.confirmarConclusao, isTrue);
       expect(a.refazer, isTrue);
-      expect(a.avaliar, isFalse);
+      expect(a.avaliar, isTrue);
     });
 
     test('confirmado e pago em dinheiro: avaliar uma vez', () {

@@ -33,6 +33,7 @@ class _CarwashTrackingScreenState extends State<CarwashTrackingScreen>
   String _washerName = '';
   String _washerPhone = '';
   bool _aPagar = false;
+  bool _aFechar = false;
 
   @override
   void initState() {
@@ -294,9 +295,18 @@ class _CarwashTrackingScreenState extends State<CarwashTrackingScreen>
 
             if (b.status == CarwashStatus.delivered)
               TextButton(
-                onPressed: context.watch<CarwashStore>().busy
+                // Trava própria deste pedido, nunca o busy do store (PADRAO_BORA 3.13).
+                onPressed: _aFechar
                     ? null
-                    : () => _fecharSemAvaliar(b),
+                    : () async {
+                        if (_aFechar) return;
+                        setState(() => _aFechar = true);
+                        try {
+                          await _fecharSemAvaliar(b);
+                        } finally {
+                          if (mounted) setState(() => _aFechar = false);
+                        }
+                      },
                 child: Text('Fechar o pedido sem avaliar'.tr),
               ),
 

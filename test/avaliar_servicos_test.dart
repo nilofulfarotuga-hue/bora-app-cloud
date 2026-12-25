@@ -21,7 +21,9 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Map<String, dynamic> _linha(String categoria, String id,
-        {String estado = 'concluido', int? nota, String quando = '2026-12-24T18:34:00Z'}) =>
+        {String estado = 'concluido',
+        int? nota,
+        String quando = '2026-12-24T18:34:00Z'}) =>
     {
       'categoria': categoria,
       'id': id,
@@ -97,8 +99,9 @@ Future<ServicosAcabadosStore> _store(_Servidor srv) async {
   return s;
 }
 
-Future<void> _montar(WidgetTester tester, ServicosAcabadosStore store,
-    Widget corpo, {CarwashStore? lavagens}) async {
+Future<void> _montar(
+    WidgetTester tester, ServicosAcabadosStore store, Widget corpo,
+    {CarwashStore? lavagens}) async {
   tester.view.physicalSize = const Size(390, 844);
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
@@ -135,8 +138,8 @@ void main() {
             'p_nota': 4,
             'p_comentario': 'bom',
           });
-          await expectLater(store.avaliar(cat, 'x', 5),
-              throwsA(predicate(erroJaAvaliado)));
+          await expectLater(
+              store.avaliar(cat, 'x', 5), throwsA(predicate(erroJaAvaliado)));
           expect(store.procurar(cat, 'x')!.nota, 4);
         });
       }
@@ -166,8 +169,10 @@ void main() {
     });
 
     test('os erros dizem-se por palavras', () {
-      expect(textoErroAvaliar(Exception('ja_avaliado')), contains('Já avaliaste'));
-      expect(textoErroAvaliar(Exception('estado_invalido')), contains('acabar'));
+      expect(
+          textoErroAvaliar(Exception('ja_avaliado')), contains('Já avaliaste'));
+      expect(
+          textoErroAvaliar(Exception('estado_invalido')), contains('acabar'));
       expect(textoErroAvaliar(Exception('x')), contains('tenta outra vez'));
     });
   });
@@ -179,11 +184,13 @@ void main() {
       await _montar(
           tester,
           store,
-          Builder(
-              builder: (c) => TextButton(
-                  onPressed: () => AvaliarServicoScreen.abrir(c,
-                      categoria: 'lavagem', id: 'x', porConfirmar: true),
-                  child: const Text('abrir'))));
+          // Como na app: a página de baixo tem Scaffold, é lá que fica o "Obrigado".
+          Scaffold(
+              body: Builder(
+                  builder: (c) => TextButton(
+                      onPressed: () => AvaliarServicoScreen.abrir(c,
+                          categoria: 'lavagem', id: 'x', porConfirmar: true),
+                      child: const Text('abrir')))));
       await tester.tap(find.text('abrir'));
       await tester.pumpAndSettle();
       expect(find.text('Como correu a lavagem?'), findsOneWidget);
@@ -219,7 +226,8 @@ void main() {
   group('Gorjeta no ecrã de avaliação', () {
     Future<(_Servidor, List<(int, String)>)> abrir(WidgetTester tester,
         {List<bool> respostas = const [true], String pago = 'cash'}) async {
-      final srv = _Servidor([_linha('limpeza', 'x')..['payment_method'] = pago]);
+      final srv =
+          _Servidor([_linha('limpeza', 'x')..['payment_method'] = pago]);
       final cobradas = <(int, String)>[];
       final store = await _store(srv);
       await _montar(
@@ -364,8 +372,7 @@ void main() {
       pedido('p1', '2026-12-24T12:00:00Z'),
       pedido('p2', '2026-12-22T12:00:00Z'),
     ], servicos);
-    expect(
-        linhas.map((l) => l is OrderModel ? l.id : (l as ServicoAcabado).id),
+    expect(linhas.map((l) => l is OrderModel ? l.id : (l as ServicoAcabado).id),
         ['s2', 'p1', 's1', 'p2']);
   });
 

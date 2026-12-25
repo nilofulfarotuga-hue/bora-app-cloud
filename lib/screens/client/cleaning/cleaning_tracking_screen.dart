@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -15,7 +17,10 @@ import '../../../widgets/recibo_do_servico.dart';
 import '../../../widgets/limpeza_qualidade/fotos_e_garantia_cliente.dart';
 import '../../../widgets/limpeza_qualidade/tempo_extra_cliente.dart';
 import '../../../widgets/selo_serie_limpeza.dart';
+import '../../../widgets/servicos_acabados.dart';
+import '../../../stores/servicos_acabados_store.dart';
 import '../../../widgets/ver_nas_minhas_reservas.dart';
+import '../avaliar_servico_screen.dart';
 import 'cleaning_payment_flow.dart';
 
 import '../../../l10n/tr.dart';
@@ -67,7 +72,6 @@ class _CleaningTrackingScreenState extends State<CleaningTrackingScreen> {
   // (os mesmos valores por omissão que o `cancel_cleaning_booking` usa).
   int _cancelDeslocacaoMinCents = 500;
   int _cancelAtrasoMinutos = 15;
-  bool _rated = false;
 
   /// Trava de re-entrada LOCAL deste ecrã (PADRAO_BORA 3.13).
   ///
@@ -108,6 +112,8 @@ class _CleaningTrackingScreenState extends State<CleaningTrackingScreen> {
       if (!mounted) return;
       final store = context.read<CleaningStore>();
       store.trackBooking(widget.booking);
+      // A nota da limpeza não vem na marcação: lê-se na lista dos acabados.
+      unawaited(context.read<ServicosAcabadosStore?>()?.carregar());
       _carregarSerie();
       await _lerRegraCancelamento();
       if (!mounted) return;
@@ -444,74 +450,13 @@ class _CleaningTrackingScreenState extends State<CleaningTrackingScreen> {
   }
 
   Future<void> _askRating() async {
-    if (_rated) return;
-    final store = context.read<CleaningStore>();
-    var stars = 5;
-    final commentCtrl = TextEditingController();
-    final submitted = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) => AlertDialog(
-          title: Text('Como correu a limpeza?'.tr),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  for (var i = 1; i <= 5; i++)
-                    IconButton(
-                      tooltip: '{0} de 5 estrelas'.trArgs(['$i']),
-                      onPressed: () => setDialogState(() => stars = i),
-                      icon: Icon(
-                        i <= stars ? Icons.star : Icons.star_border,
-                        color: context.tema.aviso,
-                        size: 30,
-                      ),
-                    ),
-                ],
-              ),
-              TextField(
-                controller: commentCtrl,
-                maxLines: 2,
-                decoration: InputDecoration(
-                    hintText: 'Comentário (opcional)'.tr),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: Text('Agora não'.tr),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: Text('Enviar'.tr),
-            ),
-          ],
-        ),
-      ),
-    );
-    if (submitted != true || !mounted) return;
-    try {
-      await store.rateCleaner(_booking.id, stars,
-          comment: commentCtrl.text.trim());
-      if (!mounted) return;
-      setState(() => _rated = true);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Obrigado pela avaliação! 💚'.tr)),
-      );
-    } catch (e) {
-      if (!mounted) return;
-      final already = e.toString().contains('already_rated');
-      if (already) setState(() => _rated = true);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-            content: Text(already
-                ? 'Já avaliaste esta limpeza.'.tr
-                : 'Não foi possível enviar a avaliação.')),
-      );
-    }
+    final b = _booking;
+    final ok = await AvaliarServicoScreen.abrir(context,
+        categoria: 'limpeza',
+        id: b.id,
+        profissional: (_cleanerProfile?['name'] as String?) ?? '',
+        porConfirmar: b.status == CleaningStatus.done);
+    if (ok && mounted) await context.read<CleaningStore>().refreshTracked();
   }
 
   // ── UI ────────────────────────────────────────────────────────────────────
@@ -545,6 +490,15 @@ class _CleaningTrackingScreenState extends State<CleaningTrackingScreen> {
               ReservaMarcadaFaixa(titulo: 'Limpeza marcada!'.tr),
               const SizedBox(height: Spacing.lg),
             ],
+            if (b.status == CleaningStatus.done ||
+                b.status == CleaningStatus.completed)
+              AvaliarServicoTopo(
+                categoria: 'limpeza',
+                id: b.id,
+                porConfirmar: b.status == CleaningStatus.done,
+                profissional: (_cleanerProfile?['name'] as String?) ?? '',
+                aoAvaliar: () => context.read<CleaningStore>().refreshTracked(),
+              ),
             if (b.status.isCancelled)
               _CancelledBanner(booking: b)
             else
@@ -638,12 +592,6 @@ class _CleaningTrackingScreenState extends State<CleaningTrackingScreen> {
             if (b.status == CleaningStatus.completed)
               ReciboDoServicoCartao(
                   key: ValueKey('recibo-limpeza-${b.id}'), categoria: 'limpeza', bookingId: b.id),
-            if (b.status == CleaningStatus.completed && !_rated)
-              BoraPrimaryButton(
-                label: 'Avaliar a profissional'.tr,
-                icon: Icons.star,
-                onPressed: _askRating,
-              ),
             if (const [
               CleaningStatus.scheduled,
               CleaningStatus.accepted,

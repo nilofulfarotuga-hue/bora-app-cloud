@@ -27,6 +27,9 @@ import 'wallet_history_screen.dart';
 
 import '../l10n/tr.dart';
 import '../widgets/confirmar_substituir_carrinho.dart';
+import '../models/servico_acabado.dart';
+import '../stores/servicos_acabados_store.dart';
+import '../widgets/servicos_acabados.dart';
 import '../widgets/servicos_em_curso.dart';
 import '../utils/conta_curta_dinheiro.dart';
 import '../utils/euros.dart';
@@ -90,6 +93,21 @@ Future<void> pedirDeNovoPedido(BuildContext context, OrderModel order) async {
   }
 }
 
+/// Pedidos e serviços acabados numa lista só, do mais recente para o mais
+/// antigo. Os pedidos mantêm entre si a ordem que o `OrderStore` lhes deu.
+List<Object> juntarPedidosEServicos(
+    List<OrderModel> pedidos, List<ServicoAcabado> servicos) {
+  final resto = [...servicos]..sort((a, b) => b.quando.compareTo(a.quando));
+  final linhas = <Object>[];
+  for (final p in pedidos) {
+    while (resto.isNotEmpty && resto.first.quando.isAfter(p.createdAt)) {
+      linhas.add(resto.removeAt(0));
+    }
+    linhas.add(p);
+  }
+  return linhas..addAll(resto);
+}
+
 class OrdersScreen extends StatefulWidget {
   const OrdersScreen({super.key});
 
@@ -110,12 +128,14 @@ class _OrdersScreenState extends State<OrdersScreen> {
       if (data.event == AuthChangeEvent.signedIn && mounted) {
         context.read<OrderStore>().loadOrders();
         _loadWallet();
+        unawaited(context.read<ServicosAcabadosStore?>()?.carregar());
       }
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         context.read<OrderStore>().loadOrders();
         _loadWallet();
+        unawaited(context.read<ServicosAcabadosStore?>()?.carregar());
       }
     });
   }
@@ -159,7 +179,13 @@ class _OrdersScreenState extends State<OrdersScreen> {
     final orders = store.ordersForCurrentClient(phone: phone, userId: userId);
     // Loader só quando há fetch activo E ainda nada a mostrar — combinado
     // com o anti-wipe guard em OrderStore evita o "loading infinito".
-    final showInitialLoader = store.isLoading && orders.isEmpty;
+    // Serviços acabados (Lavagem, Limpeza, Casa) na mesma lista dos pedidos de
+    // comida, por data; os que faltam avaliar vão primeiro, em cartão próprio.
+    final acabados = context.watch<ServicosAcabadosStore?>();
+    final porAvaliar = acabados?.porAvaliar ?? const <ServicoAcabado>[];
+    final linhas = juntarPedidosEServicos(
+        orders, acabados?.lista ?? const <ServicoAcabado>[]);
+    final showInitialLoader = store.isLoading && linhas.isEmpty;
 
     return Scaffold(
       backgroundColor: context.tema.fundo,
@@ -171,9 +197,14 @@ class _OrdersScreenState extends State<OrdersScreen> {
           child: showInitialLoader
           ? const SkeletonLista(comFoto: false)
           : RefreshIndicator(
-              onRefresh: () => store.loadOrders(force: true),
+              onRefresh: () async {
+                await Future.wait([
+                  store.loadOrders(force: true),
+                  if (acabados != null) acabados.carregar(),
+                ]);
+              },
               color: context.tema.marca,
-              child: orders.isEmpty
+              child: linhas.isEmpty
                   ? LayoutBuilder(
                       builder: (context, constraints) => SingleChildScrollView(
                         physics: const AlwaysScrollableScrollPhysics(),
@@ -189,11 +220,20 @@ class _OrdersScreenState extends State<OrdersScreen> {
                       physics: const AlwaysScrollableScrollPhysics(),
                       padding: const EdgeInsets.fromLTRB(
                           Spacing.lg, Spacing.md, Spacing.lg, Spacing.xxl),
-                      itemCount: orders.length,
+                      itemCount:
+                          linhas.length + (porAvaliar.isEmpty ? 0 : 1),
                       separatorBuilder: (_, __) =>
                           const SizedBox(height: Spacing.sm),
                       itemBuilder: (context, index) {
-                        final order = orders[index];
+                        if (porAvaliar.isNotEmpty && index == 0) {
+                          return CartoesPorAvaliar(servicos: porAvaliar);
+                        }
+                        final linha =
+                            linhas[porAvaliar.isEmpty ? index : index - 1];
+                        if (linha is ServicoAcabado) {
+                          return ServicoAcabadoCartao(servico: linha);
+                        }
+                        final order = linha as OrderModel;
                         final card = _OrderCard(
                           order: order,
                           walletTxs: _walletByOrder[order.id] ?? const [],

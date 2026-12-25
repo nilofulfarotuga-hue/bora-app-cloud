@@ -207,6 +207,15 @@ String textoGorjetaMaxima(int? cents) {
       '${cents == null ? ' (valor padrão; a chave tip_max_cents não existe)' : ''}.';
 }
 
+/// De que é a gorjeta, por palavras (25/12/2026: entraram os serviços).
+const rotulosAlvoGorjeta = <String, String>{
+  'order': 'Pedido',
+  'tvde': 'Corrida',
+  'lavagem': 'Lavagem',
+  'limpeza': 'Limpeza',
+  'casa': 'Casa',
+};
+
 /// O limite da gorjeta, visível no painel: o app do cliente trava o campo
 /// "Outro valor" neste número e o servidor recusa acima dele (mesma chave,
 /// `platform_settings.tip_max_cents`).
@@ -295,7 +304,7 @@ class LinhaGorjetaAdmin extends StatelessWidget {
         title: Text('${eurGorjeta(l['valor_cents'])} · ${l['cliente_nome']} → '
             '${l['prestador_nome']}'),
         subtitle: Text(
-            '${l['alvo'] == 'tvde' ? 'Corrida' : 'Pedido'} '
+            '${rotulosAlvoGorjeta[l['alvo']] ?? 'Pedido'} '
             '${(l['pedido'] ?? l['corrida'] ?? '').toString().split('-').first}'
             ' · ${rotuloMetodoGorjeta(l['metodo'])}'
             // em dinheiro o método e o estado já o dizem: não repetir
@@ -517,7 +526,8 @@ class _AdminGorjetasScreenState extends State<AdminGorjetasScreen> {
                         onChanged: _aMudar ? null : _mudarLigada,
                         title: const Text('Gorjetas ligadas na app'),
                         subtitle: const Text(
-                            'Checkout, avaliação da entrega e fim da corrida TVDE. '
+                            'Checkout, avaliação da entrega, fim da corrida TVDE e avaliação de '
+                            'lavagem, limpeza e casa. '
                             'Desligado = o cliente não vê a opção.'),
                       ),
                       SwitchListTile(

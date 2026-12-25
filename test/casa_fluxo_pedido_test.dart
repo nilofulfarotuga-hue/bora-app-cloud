@@ -20,6 +20,7 @@ import 'package:bora_app/screens/handyman/casa_profissional_ui.dart';
 import 'package:bora_app/services/oferta_trabalho_aviso.dart';
 import 'package:bora_app/stores/casa_store.dart';
 import 'package:bora_app/stores/handyman_store.dart';
+import 'package:bora_app/stores/servicos_acabados_store.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image_picker/image_picker.dart';
@@ -188,6 +189,19 @@ class _ServidorCasa {
         }
         pedidos[pid]!['rating_cliente'] = a['p_nota'];
         return {'ok': true};
+      // 25/12/2026: a porta única da avaliação (Lavagem, Limpeza e Casa).
+      case 'servico_avaliar':
+        final alvo = pedidos['${a['p_id']}'];
+        if (a['p_categoria'] != 'casa' ||
+            !const {'concluido', 'confirmado'}.contains(alvo?['estado'])) {
+          throw _recusa('estado_invalido');
+        }
+        if (alvo!['rating_cliente'] != null) throw _recusa('ja_avaliado');
+        alvo['estado'] = 'confirmado';
+        alvo['rating_cliente'] = a['p_nota'];
+        return {'ok': true};
+      case 'cliente_servicos_acabados':
+        return const [];
     }
     throw _recusa('funcao_que_o_falso_nao_conhece_$fn');
   }
@@ -287,11 +301,16 @@ class _ServidorCasa {
 }
 
 Future<void> _montarEcra(
-    WidgetTester tester, CasaStore store, Widget ecra) async {
+    WidgetTester tester, CasaStore store, Widget ecra,
+    {ServicosAcabadosStore? acabados}) async {
   await tester.binding.setSurfaceSize(const Size(800, 3200));
   addTearDown(() => tester.binding.setSurfaceSize(null));
-  await tester.pumpWidget(ChangeNotifierProvider<CasaStore>.value(
-    value: store,
+  await tester.pumpWidget(MultiProvider(
+    providers: [
+      ChangeNotifierProvider<CasaStore>.value(value: store),
+      if (acabados != null)
+        ChangeNotifierProvider<ServicosAcabadosStore>.value(value: acabados),
+    ],
     child: MaterialApp(home: ecra),
   ));
   await tester.pump();
@@ -574,7 +593,9 @@ void main() {
       await store.carregarMeusPedidos();
       final inicial = store.meusPedidos.single;
 
-      await _montarEcra(tester, store, CasaPedidoScreen(pedido: inicial));
+      await _montarEcra(tester, store, CasaPedidoScreen(pedido: inicial),
+          acabados: ServicosAcabadosStore(
+              rpc: srv.doCliente, uid: () => 'u-cliente-teste'));
       expect(find.text('Profissional a caminho'), findsWidgets);
       expect(find.text('Confirmar que está tudo bem'), findsNothing);
       expect(find.text('Rui Faz-Tudo'), findsOneWidget);
@@ -598,9 +619,9 @@ void main() {
       expect(srv.nomes, contains('casa_confirmar_conclusao'));
       expect(srv.pedidos[id]!['estado'], 'confirmado');
       expect(find.text('Como correu o trabalho?'), findsOneWidget);
-      await tester.tap(find.widgetWithText(TextButton, 'Enviar'));
+      await tester.tap(find.text('Enviar avaliação'));
       await tester.pumpAndSettle();
-      expect(srv.ultima('casa_avaliar')['p_nota'], 5);
+      expect(srv.ultima('servico_avaliar')['p_nota'], 5);
       expect(srv.pedidos[id]!['rating_cliente'], 5);
       expect(find.text('Confirmar que está tudo bem'), findsNothing);
       expect(tester.takeException(), isNull);

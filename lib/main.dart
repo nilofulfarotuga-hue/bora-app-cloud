@@ -158,6 +158,7 @@ import 'stores/partner_reservas_store.dart';
 import 'stores/reservation_store.dart';
 import 'stores/restaurant_store.dart';
 import 'stores/services_store.dart';
+import 'stores/servicos_acabados_store.dart';
 import 'stores/carwash_store.dart';
 import 'stores/casa_store.dart';
 import 'stores/cleaner_store.dart';
@@ -1164,6 +1165,9 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
         ),
         ChangeNotifierProvider<CleaningChatStore>(
           create: (_) => CleaningChatStore(),
+        ),
+        ChangeNotifierProvider<ServicosAcabadosStore>(
+          create: (_) => ServicosAcabadosStore(),
         ),
         ChangeNotifierProvider<CarwashStore>(
           create: (_) => CarwashStore(),

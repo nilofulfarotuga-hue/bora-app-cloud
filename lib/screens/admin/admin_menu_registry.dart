@@ -41,6 +41,7 @@ import 'admin_businesses_screen.dart';
 import 'admin_cancellation_requests_screen.dart';
 import 'admin_autorizacao_promocoes_screen.dart';
 import 'admin_avaliacoes_lojas_screen.dart';
+import 'admin_avaliacoes_servicos_screen.dart';
 import 'admin_inicio_vivo_screen.dart';
 import 'admin_saude_lojas_screen.dart';
 import 'admin_notificacoes_preferencias_screen.dart';
@@ -1220,6 +1221,16 @@ List<AdminMenuSection> adminMenuSections() => [
       color: Colors.amber,
       builder: () => const AdminRatingsScreen(),
       keywords: const ['avaliacoes', 'baixas', 'casos', 'denuncias', 'problematicos'],
+    ),
+    AdminMenuItem(
+      id: 'clientes_avaliacoes_servicos',
+      title: 'Avaliações dos serviços',
+      subtitle: 'Ver as notas, comentários e gorjetas de lavagem, limpeza, casa e marcações, e mudar as horas do lembrete e do fechamento automático',
+      icon: Icons.reviews_outlined,
+      color: Colors.amber,
+      builder: () => const AdminAvaliacoesServicosScreen(),
+      keywords: const ['avaliacoes', 'servicos', 'lavagem', 'limpeza', 'casa', 'marcacoes', 'estrelas', 'nota', 'comentarios', 'gorjeta', 'lembrete', 'fechar', 'horas'],
+      badge: 'novo',
     ),
     AdminMenuItem(
       id: 'clientes_suporte_tickets',

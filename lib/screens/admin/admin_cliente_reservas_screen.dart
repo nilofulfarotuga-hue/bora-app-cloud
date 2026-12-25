@@ -18,6 +18,10 @@ import '../../models/tvde_ride.dart';
 import '../../utils/hora_lisboa.dart';
 import '../../utils/minhas_reservas.dart';
 import '../../widgets/bora/bora_screen_app_bar.dart';
+import '../../models/carwash_models.dart';
+import '../../models/casa_models.dart';
+import 'admin_carwash_screen.dart';
+import 'admin_casa_pedidos_tab.dart';
 import 'admin_appointments_screen.dart';
 import 'admin_cleaning_bookings_screen.dart';
 import 'admin_reservations_screen.dart';
@@ -115,6 +119,36 @@ class _AdminClienteReservasScreenState
       ];
     });
 
+    final lavagensF = tentar<CarwashBooking>(TipoReserva.lavagem, () async {
+      final rows = await _sb
+          .from('carwash_bookings')
+          .select(kCarwashColunasCliente)
+          .eq('client_user_id', uid)
+          .eq('when_mode', 'later')
+          .order('scheduled_at', ascending: false)
+          .limit(100);
+      return [
+        for (final r in rows)
+          CarwashBooking.fromSupabase(Map<String, dynamic>.from(r)),
+      ];
+    });
+
+    final casasF = tentar<CasaPedido>(TipoReserva.casa, () async {
+      final rows = await _sb
+          .from('casa_pedidos')
+          .select('*, casa_servicos(nome)')
+          .eq('client_user_id', uid)
+          .order('scheduled_at', ascending: false)
+          .limit(100);
+      return [
+        for (final r in rows)
+          CasaPedido.fromJson({
+            ...Map<String, dynamic>.from(r),
+            'servico_nome': (r['casa_servicos'] as Map?)?['nome'],
+          }),
+      ];
+    });
+
     final marcacoesF =
         tentar<AppointmentModel>(TipoReserva.marcacao, () async {
       final rows = await _sb
@@ -136,6 +170,8 @@ class _AdminClienteReservasScreenState
       mesas: await mesasF,
       corridas: await corridasF,
       limpezas: await limpezasF,
+      lavagens: await lavagensF,
+      casas: await casasF,
       marcacoes: await marcacoesF,
       agora: DateTime.now(),
     );
@@ -158,6 +194,8 @@ class _AdminClienteReservasScreenState
           : const AdminTvdeRidesScreen(),
       TipoReserva.limpeza =>
         AdminCleaningBookingsScreen(pesquisaInicial: widget.email),
+      TipoReserva.lavagem => const AdminCarwashScreen(),
+      TipoReserva.casa => AdminCasaPedidoScreen(id: item.id),
       TipoReserva.marcacao => AdminAppointmentsScreen(
           pesquisaInicial: _nomeOuTelefone(item.origem)),
     };
@@ -313,6 +351,8 @@ IconData _iconeBr(TipoReserva t) => switch (t) {
       TipoReserva.mesa => Icons.restaurant,
       TipoReserva.corrida => Icons.local_taxi,
       TipoReserva.limpeza => Icons.cleaning_services,
+      TipoReserva.lavagem => Icons.local_car_wash_outlined,
+      TipoReserva.casa => Icons.handyman_outlined,
       TipoReserva.marcacao => Icons.content_cut,
     };
 
@@ -320,6 +360,8 @@ String _tipoBr(TipoReserva t) => switch (t) {
       TipoReserva.mesa => 'Mesa',
       TipoReserva.corrida => 'Corrida marcada',
       TipoReserva.limpeza => 'Limpeza',
+      TipoReserva.lavagem => 'Lavagem de carro',
+      TipoReserva.casa => 'Casa e manutenção',
       TipoReserva.marcacao => 'Marcação',
     };
 
@@ -359,6 +401,8 @@ String _bruto(ItemReserva item) => switch (item.origem) {
           ? c.status
           : '${c.status} / reserva ${c.reservationStatus}',
       final CleaningBooking b => b.status.name,
+      final CarwashBooking b => b.status.name,
+      final CasaPedido p => p.estado.db,
       final AppointmentModel a => a.status,
       _ => '—',
     };
@@ -368,6 +412,8 @@ String _pagamentoBruto(ItemReserva item) => switch (item.origem) {
         'sinal ${(r.prepaymentCents / 100).toStringAsFixed(2)} €',
       final TvdeRide c => '${c.paymentMethod} ${c.paymentStatus ?? '-'}',
       final CleaningBooking b => '${b.paymentMethod} ${b.paymentStatus}',
+      final CarwashBooking b => '${b.paymentMethod} ${b.paymentStatus}',
+      final CasaPedido p => '${p.paymentMethod} ${p.paymentStatus}',
       final AppointmentModel a =>
         'deposit_status ${a.depositStatus ?? '-'} · '
             'full_payment_status ${a.fullPaymentStatus ?? '-'}',

@@ -6,7 +6,9 @@ import '../../../config/bora_tema.dart';
 import '../../../config/app_spacing.dart';
 import '../../../models/appointment_model.dart';
 import '../../../stores/services_store.dart';
+import '../../../stores/servicos_acabados_store.dart';
 import '../../../widgets/bora/bora_screen_app_bar.dart';
+import '../../../widgets/servicos_acabados.dart';
 import 'booking_flow_screen.dart';
 
 import '../../../l10n/tr.dart';
@@ -41,6 +43,7 @@ class _MyAppointmentsScreenState extends State<MyAppointmentsScreen>
       final store = context.read<ServicesStore>();
       store.fetchMyAppointments();
       store.subscribeMyAppointments();
+      context.read<ServicosAcabadosStore?>()?.carregar();
       final max = await store.fetchRescheduleMaxCount();
       if (mounted) setState(() => _rescheduleMaxCount = max);
     });
@@ -512,6 +515,14 @@ class _AppointmentCard extends StatelessWidget {
                           TextButton.styleFrom(foregroundColor: context.tema.erro),
                     ),
             ),
+          ],
+          if (a.isCompleted) ...[
+            const SizedBox(height: Spacing.sm),
+            AvaliarServicoTopo(
+                categoria: 'marcacao',
+                id: a.id,
+                porConfirmar: false,
+                profissional: providerName),
           ],
           if (onBookAgain != null) ...[
             const SizedBox(height: Spacing.sm),

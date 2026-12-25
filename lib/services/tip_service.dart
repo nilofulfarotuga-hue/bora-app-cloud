@@ -171,7 +171,9 @@ class TipService {
   }
 
   /// Gorjeta por cartão ou MB Way, cobrada à parte.
-  /// [target] = 'order' ou 'tvde'; [moment] = 'checkout' ou 'after'.
+  /// [target] = 'order', 'tvde', 'lavagem', 'limpeza' ou 'casa'; [moment] =
+  /// 'checkout' ou 'after'. [metodo] ('card' ou 'mbway') só nos serviços, onde
+  /// o cliente escolhe; nos outros o servidor usa o meio do pedido.
   /// Com a gorjeta do carrinho já paga junto da compra (30/10), o servidor
   /// responde `note: 'already_exists'` e não cobra nada.
   static Future<TipResult> cobrar({
@@ -179,6 +181,7 @@ class TipService {
     required String id,
     required int cents,
     required String moment,
+    String? metodo,
     SupabaseClient? cliente,
   }) async {
     try {
@@ -188,6 +191,7 @@ class TipService {
         'id': id,
         'amountCents': cents,
         'moment': moment,
+        if (metodo != null) 'method': metodo,
         'stripe_contas_v2': true, // duas contas Stripe (02/11/2026)
       });
       final m = Map<String, dynamic>.from(r.data as Map);
@@ -260,6 +264,12 @@ class TipService {
         return 'Escolhe uma gorjeta entre 0,50 € e 50 €.';
       case 'passa_limite_dinheiro':
         return 'Com a gorjeta passa o limite de pagamento em dinheiro. Dá-a em mão ao estafeta.';
+      case 'phone_required':
+        return 'Falta o teu telemóvel no perfil para o MB WAY. Não pagaste nada a mais.';
+      case 'tip_in_progress':
+        return 'Ainda estamos a confirmar a gorjeta anterior. Espera um minuto e tenta outra vez.';
+      case 'service_not_finished':
+        return 'A gorjeta só se dá depois de o serviço acabar.';
       case 'tips_disabled':
       case 'gorjetas_desligadas':
         return 'As gorjetas estão indisponíveis de momento.';

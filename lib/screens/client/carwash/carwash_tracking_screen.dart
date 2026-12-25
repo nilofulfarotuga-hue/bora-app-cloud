@@ -13,6 +13,7 @@ import '../../../utils/euros.dart';
 import '../../../widgets/bora/bora_bottom_action_bar.dart';
 import '../../../widgets/bora_foto_ecra_inteiro.dart';
 import '../../../widgets/recibo_do_servico.dart';
+import '../../../widgets/servicos_acabados.dart';
 import '../../shared/carwash_chat_screen.dart';
 import 'carwash_payment_flow.dart';
 
@@ -114,49 +115,15 @@ class _CarwashTrackingScreenState extends State<CarwashTrackingScreen>
     ));
   }
 
-  Future<void> _confirmar(CarwashBooking b) async {
-    int estrelas = 5;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setLocal) => AlertDialog(
-          title: Text('Correu tudo bem?'.tr),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text('Confirme para fechar o pedido.'.tr),
-              const SizedBox(height: Spacing.md),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  for (var i = 1; i <= 5; i++)
-                    IconButton(
-                      tooltip: '{0} estrelas'.trArgs([i]),
-                      onPressed: () => setLocal(() => estrelas = i),
-                      icon: Icon(
-                        i <= estrelas ? Icons.star : Icons.star_border,
-                        color: context.tema.aviso,
-                      ),
-                    ),
-                ],
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-                onPressed: () => Navigator.pop(ctx, false),
-                child: Text('Agora não'.tr)),
-            FilledButton(
-                onPressed: () => Navigator.pop(ctx, true),
-                child: Text('Confirmar'.tr)),
-          ],
-        ),
-      ),
-    );
-    if (ok != true || !mounted) return;
-    await context
-        .read<CarwashStore>()
-        .confirmCompletion(b.id, rating: estrelas);
+  /// Fechar sem dar estrelas. Quem quer avaliar usa o botão "Avaliar" do topo.
+  Future<void> _fecharSemAvaliar(CarwashBooking b) async {
+    final ok = await context.read<CarwashStore>().confirmCompletion(b.id);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(ok
+            ? 'Pedido fechado. Obrigado!'.tr
+            : 'Não conseguimos fechar o pedido. Vê a ligação e tenta outra vez.'
+                .tr)));
   }
 
   @override
@@ -199,6 +166,17 @@ class _CarwashTrackingScreenState extends State<CarwashTrackingScreen>
           padding: EdgeInsets.fromLTRB(Spacing.lg, Spacing.lg, Spacing.lg,
               BoraBottomActionBar.folgaInferior(context)),
           children: [
+            if (b.status == CarwashStatus.delivered ||
+                b.status == CarwashStatus.completed)
+              AvaliarServicoTopo(
+                categoria: 'lavagem',
+                id: b.id,
+                nota: b.rating,
+                porConfirmar: b.status == CarwashStatus.delivered,
+                profissional: _washerName,
+                aoAvaliar: () =>
+                    context.read<CarwashStore>().refreshTracked(),
+              ),
             _EstadoCabecalho(booking: b, washerName: _washerName),
             const SizedBox(height: Spacing.lg),
             _BarraEstados(status: b.status),
@@ -315,14 +293,11 @@ class _CarwashTrackingScreenState extends State<CarwashTrackingScreen>
             const SizedBox(height: Spacing.xl),
 
             if (b.status == CarwashStatus.delivered)
-              SizedBox(
-                height: 50,
-                child: FilledButton(
-                  onPressed: () => _confirmar(b),
-                  style:
-                      FilledButton.styleFrom(backgroundColor: context.tema.acao),
-                  child: Text('Está tudo certo — fechar pedido'.tr),
-                ),
+              TextButton(
+                onPressed: context.watch<CarwashStore>().busy
+                    ? null
+                    : () => _fecharSemAvaliar(b),
+                child: Text('Fechar o pedido sem avaliar'.tr),
               ),
 
             if (b.status == CarwashStatus.scheduled ||

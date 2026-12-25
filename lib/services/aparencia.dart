@@ -100,8 +100,23 @@ class Aparencia extends ChangeNotifier {
   /// Tema escuro do `MaterialApp` (`null` = a app não tem escuro agora).
   BoraTema? get escuro => podeEscolher ? BoraTema.v2Escuro : null;
 
+  bool _painelAberto = false;
+
+  /// O painel admin está aberto? (quem avisa é o [PainelSempreClaro]).
+  bool get painelAberto => _painelAberto;
+
+  /// O painel admin tem fundos claros fixos: no modo escuro a letra do tema
+  /// ficava clara em cima de cartões brancos e não se lia (Danilo,
+  /// 25/12/2026). Enquanto o painel está aberto, a app fica no claro; a
+  /// escolha da pessoa não muda e volta quando ela sai do painel.
+  void definirPainelAberto(bool aberto) {
+    if (aberto == _painelAberto) return;
+    _painelAberto = aberto;
+    notifyListeners();
+  }
+
   ThemeMode get modo {
-    if (!podeEscolher) return ThemeMode.light;
+    if (!podeEscolher || _painelAberto) return ThemeMode.light;
     switch (_escolha) {
       case EscolhaAparencia.automatico:
         return ThemeMode.system;
@@ -238,7 +253,51 @@ class Aparencia extends ChangeNotifier {
     _escolha = escolha;
     _letraGrande = letraGrande;
     _tamanho = tamanhoLetra;
+    _painelAberto = false;
     notifyListeners();
+  }
+}
+
+/// Vigia as rotas `/admin…` e avisa a [Aparencia]. Vale para tudo o que se
+/// abre por cima do painel (ecrãs sem nome, janelas, folhas), porque conta
+/// enquanto houver uma rota do painel empilhada.
+class PainelSempreClaro extends NavigatorObserver {
+  final Set<Route<dynamic>> _doPainel = {};
+
+  static bool ehDoPainel(Route<dynamic>? r) {
+    final n = r?.settings.name ?? '';
+    return n == '/admin' || n.startsWith('/admin/') || n.startsWith('/admin?');
+  }
+
+  void _avisar() {
+    // O Navigator chama os observadores a meio de um build (rota inicial do
+    // link): só se mexe no tema quando esse build acaba.
+    WidgetsBinding.instance.addPostFrameCallback(
+        (_) => Aparencia.instance.definirPainelAberto(_doPainel.isNotEmpty));
+    WidgetsBinding.instance.scheduleFrame();
+  }
+
+  void _entra(Route<dynamic>? r) {
+    if (r != null && ehDoPainel(r) && _doPainel.add(r)) _avisar();
+  }
+
+  void _sai(Route<dynamic>? r) {
+    if (r != null && _doPainel.remove(r)) _avisar();
+  }
+
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) =>
+      _entra(route);
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) =>
+      _sai(route);
+  @override
+  void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) =>
+      _sai(route);
+  @override
+  void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) {
+    _entra(newRoute);
+    _sai(oldRoute);
   }
 }
 

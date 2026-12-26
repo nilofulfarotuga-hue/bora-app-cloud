@@ -2,6 +2,7 @@
 // os casos, a ficha, e a prova de que NENHUMA entrada antiga do menu se perde (todas continuam a abrir pela pesquisa).
 // Capturas em .claude/.ai/missoes/painel-polir-2026-12-24/capturas/ quando PREDIO_CAPTURAS=1 (polimento de 24/12: tema
 // da Bora em vez do tema por omissão, ficha da loja com dados, 360 e 1280 px de cada ecrã).
+import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -12,6 +13,7 @@ import 'package:bora_app/screens/admin/admin_ficha_screen.dart';
 import 'package:bora_app/screens/admin/admin_menu_registry.dart';
 import 'package:bora_app/screens/admin/admin_painel_novo_screen.dart';
 import 'package:bora_app/stores/painel_novo_store.dart';
+import 'package:bora_app/widgets/admin/encomendas_telefone_aguardar_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -99,6 +101,16 @@ class _FonteLenta extends _Fonte {
   }
 }
 
+/// Os números só chegam quando o teste manda.
+class _FonteEspera extends _Fonte {
+  final porta = Completer<void>();
+  @override
+  Future<Object?> hoje() async {
+    await porta.future;
+    return _hojeJson();
+  }
+}
+
 Future<void> _carregarFontes() async {
   try {
     final loader = FontLoader('Inter')..addFont(rootBundle.load('assets/fonts/Inter-VariableFont.ttf'));
@@ -180,7 +192,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final store = PainelNovoStore(fonte: _Fonte());
-    await tester.pumpWidget(_app(AdminPainelNovoScreen(store: store, secoes: adminMenuSections())));
+    await tester.pumpWidget(_app(AdminPainelNovoScreen(store: store, secoes: adminMenuSections(), urgentes: const [])));
     await _assentar(tester);
     expect(find.byKey(const Key('painel-barra-baixo')), findsOneWidget);
     expect(find.byKey(const Key('painel-barra-lateral')), findsNothing);
@@ -223,7 +235,7 @@ void main() {
     addTearDown(tester.view.reset);
     var voltou = false;
     final store = PainelNovoStore(fonte: _Fonte());
-    await tester.pumpWidget(_app(AdminPainelNovoScreen(store: store, secoes: adminMenuSections(), aoVoltarAoPainelDeSempre: () => voltou = true)));
+    await tester.pumpWidget(_app(AdminPainelNovoScreen(store: store, secoes: adminMenuSections(), urgentes: const [], aoVoltarAoPainelDeSempre: () => voltou = true)));
     await _assentar(tester);
     expect(find.byKey(const Key('painel-barra-lateral')), findsOneWidget);
     expect(find.byKey(const Key('painel-dono-conversa')), findsOneWidget);
@@ -243,12 +255,59 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('26/12: encomenda por telefone no topo do Hoje, mesmo a carregar, e chama o estafeta dali', (tester) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    expect(kCartoesUrgentesPainel.whereType<EncomendasTelefoneAguardarCard>(), hasLength(1));
+    final chamadas = <String>[];
+    final agora = DateTime.now().toUtc();
+    final cartao = EncomendasTelefoneAguardarCard(
+      som: () {},
+      rpc: (f, p) async {
+        chamadas.add(f);
+        if (f == 'admin_chamar_estafeta_ja') return {'ok': true, 'chamado_as': '18:39'};
+        return {
+          'agora': agora.toIso8601String(),
+          'pedidos': [
+            if (!chamadas.contains('admin_chamar_estafeta_ja'))
+              {'order_id': 'fuku-1', 'loja': 'Fuku Sushi', 'cliente': 'Ana', 'criado_em': agora.toIso8601String(), 'chama_estafeta_as': agora.add(const Duration(minutes: 15)).toIso8601String()},
+          ],
+        };
+      },
+    );
+    final fonte = _FonteEspera();
+    final store = PainelNovoStore(fonte: fonte);
+    addTearDown(store.dispose);
+    await tester.pumpWidget(_app(AdminPainelNovoScreen(store: store, secoes: adminMenuSections(), urgentes: [cartao])));
+    await tester.pump();
+    // Os números ainda não chegaram e o cartão já lá está.
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.text('Fuku Sushi'), findsOneWidget);
+    fonte.porta.complete();
+    await tester.pump();
+    await tester.pump();
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.text('Fuku Sushi'), findsOneWidget);
+    expect(find.text('Encomendei à loja').hitTestable(), findsOneWidget);
+    expect(tester.getTopLeft(find.byType(EncomendasTelefoneAguardarCard)).dy, lessThan(100));
+    await tester.tap(find.text('Chamar estafeta já'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.text('Chamar já'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(chamadas.where((c) => c == 'admin_chamar_estafeta_ja'), hasLength(1));
+    expect(find.text('Fuku Sushi'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('sem a função admin_painel_hoje no servidor: modo de reserva com o que o painel de sempre dá', (tester) async {
     tester.view.physicalSize = const Size(360, 800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final store = PainelNovoStore(fonte: _Fonte(rpcs: false));
-    await tester.pumpWidget(_app(AdminPainelNovoScreen(store: store, secoes: adminMenuSections())));
+    await tester.pumpWidget(_app(AdminPainelNovoScreen(store: store, secoes: adminMenuSections(), urgentes: const [])));
     await _assentar(tester);
     expect(store.hoje!.modoReserva, isTrue);
     expect(find.textContaining('admin_painel_hoje ainda não está no servidor'), findsOneWidget);

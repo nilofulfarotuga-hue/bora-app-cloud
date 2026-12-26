@@ -2052,8 +2052,6 @@ const Map<String, String> kStringsEn = <String, String>{
       'Call return trip',
   'Chamar estafeta':
       'Call courier',
-  'Este pedido é agendado para {0} às {1}. O estafeta é chamado sozinho às {2}.':
-      'This order is scheduled for {0} at {1}. The courier is called automatically at {2}.',
   'Chamar estafeta já':
       'Call courier now',
   'Chamar estafeta por aqui ainda não está disponível. A Bora avisa-te quando abrir.':
@@ -4356,6 +4354,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'This order has 18+ items: you will need to show an ID to the courier.',
   'Este pedido tem tabaco ou bebidas alcoólicas. Pede o documento de identificação ao cliente antes de entregar.':
       'This order has tobacco or alcohol. Ask the customer for an ID before handing it over.',
+  'Este pedido é agendado para {0} às {1}. O estafeta é chamado sozinho às {2}.':
+      'This order is scheduled for {0} at {1}. The courier is called automatically at {2}.',
   'Este prato já não está no menu da loja.':
       'This dish is no longer on the store\'s menu.',
   'Este prato não está disponível hoje.':

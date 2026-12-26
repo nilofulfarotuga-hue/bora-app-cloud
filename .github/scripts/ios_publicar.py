@@ -563,10 +563,9 @@ def aviso_versao_a_venda():
     revisao, corrigido a mao para 247). Agora: le a versao READY_FOR_SALE na
     App Store Connect, tira o numero da build (CFBundleVersion, o mesmo que o
     AppUpdateService compara) e grava-o so se for MAIOR do que o que esta em
-    platform_settings. Nunca baixa o numero. Precisa de SUPABASE_SERVICE_ROLE_KEY."""
-    srk = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "")
-    if not srk:
-        morre("falta SUPABASE_SERVICE_ROLE_KEY")
+    platform_settings. Nunca baixa o numero. Desde 26/12/2026 nao usa chave do
+    servidor: grava pela funcao ci-versao-publicada, com a identidade que o GitHub
+    assina em cada corrida (o workflow precisa de `id-token: write`)."""
     c, j = get("/v1/apps/%s/appStoreVersions" % APP, **{
         "fields[appStoreVersions]": "versionString,appStoreState,build",
         "include": "build", "fields[builds]": "version", "limit": "20"})
@@ -586,22 +585,26 @@ def aviso_versao_a_venda():
         print("nenhuma versao READY_FOR_SALE com build - nada a fazer")
         return 0
     build, nome = max(a_venda)
-    url = ("https://ojykpzwqrtusfeakzrna.supabase.co/rest/v1/platform_settings"
-           "?key=eq.app_latest_version_code_ios")
-    hs = {"apikey": srk, "Authorization": "Bearer " + srk, "Content-Type": "application/json"}
-    r = requests.get(url + "&select=value", headers=hs, timeout=30)
-    if r.status_code != 200 or not r.json():
-        morre("nao consegui ler app_latest_version_code_ios (%s)" % r.status_code)
-    atual = int(str(r.json()[0]["value"]).strip('"') or 0)
-    print("a venda: %s build %s; gravado hoje: %s" % (nome, build, atual))
-    if build <= atual:
-        print("nada a mudar")
+    print("a venda: %s build %s" % (nome, build))
+    pedido, chave = (os.environ.get("ACTIONS_ID_TOKEN_REQUEST_" + n, "") for n in ("URL", "TOKEN"))
+    if not pedido or not chave:
+        morre("falta a identidade do GitHub (id-token: write no workflow)")
+    r = requests.get(pedido + "&audience=bora-versao-publicada",
+                     headers={"Authorization": "Bearer " + chave}, timeout=30)
+    if r.status_code != 200:
+        morre("o GitHub nao deu a identidade (%s)" % r.status_code)
+    r = requests.post("https://ojykpzwqrtusfeakzrna.supabase.co/functions/v1/ci-versao-publicada",
+                      headers={"Authorization": "Bearer " + r.json()["value"]},
+                      json={"plataforma": "ios", "build": build}, timeout=30)
+    # Num ramo de teste a funcao TEM de recusar (403): e' a prova de que so' a producao grava.
+    if os.environ.get("GITHUB_REF") not in ("refs/heads/main", "refs/heads/autonomous-night-2026-04-29"):
+        if r.status_code != 403:
+            morre("ramo de teste devia ser recusado e deu %s: %s" % (r.status_code, r.text[:200]))
+        print("ramo de teste: identidade aceite e gravacao recusada, como deve ser")
         return 0
-    r = requests.patch(url, headers=dict(hs, Prefer="return=representation"),
-                       data=json.dumps({"value": build}), timeout=30)
-    if r.status_code != 200 or int(str(r.json()[0]["value"]).strip('"')) != build:
+    if r.status_code != 200:
         morre("a gravacao nao ficou (%s): %s" % (r.status_code, r.text[:200]))
-    print("app_latest_version_code_ios = %s (lido de volta)" % build)
+    print("app_latest_version_code_ios: %s" % r.text[:200])
     return 0
 
 

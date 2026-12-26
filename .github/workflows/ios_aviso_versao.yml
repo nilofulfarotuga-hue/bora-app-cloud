@@ -8,6 +8,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  id-token: write # identidade assinada para a funcao ci-versao-publicada
 concurrency:
   group: ios-aviso-versao
   cancel-in-progress: true
@@ -24,7 +25,6 @@ jobs:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8_B64: ${{ secrets.ASC_KEY_P8_B64 }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: |
           python3 -m pip install --quiet --disable-pip-version-check pyjwt cryptography requests
           mkdir -p ~/private_keys

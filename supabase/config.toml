@@ -58,6 +58,9 @@ verify_jwt = false
 verify_jwt = false
 [functions.tempo-guarda]
 verify_jwt = false
+# Valida a identidade assinada do GitHub (OIDC) no codigo; ver o index.ts.
+[functions.ci-versao-publicada]
+verify_jwt = false
 
 # nota-90 B14 (06/12/2026, AINDA NÃO PUBLICADAS): cartão-presente. Validam quem chama no código
 # (utilizadorDoPedido / chamadaDoServidor), como create-payment-intent.

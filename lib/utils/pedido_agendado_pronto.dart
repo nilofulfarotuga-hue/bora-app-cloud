@@ -58,6 +58,24 @@ DateTime chamarEstafetaAgendado(DateTime pronto,
         {int antesMin = kChamarAntesDoProntoMin}) =>
     pronto.subtract(Duration(minutes: antesMin));
 
+/// true enquanto ainda é cedo para a loja chamar o estafeta num pedido
+/// agendado (26/12/2026, caso Mileu 9dfa9684). A mesma regra do servidor
+/// (`partner_mark_ready` responde `pedido_agendado`). Sem hora marcada: false.
+bool cedoParaChamarEstafeta({
+  required DateTime? scheduledFor,
+  double? distanciaKm,
+  DateTime? readyAtPromised,
+  required DateTime agora,
+}) {
+  final pronto = horaProntoAgendado(
+    scheduledFor: scheduledFor,
+    distanciaKm: distanciaKm,
+    readyAtPromised: readyAtPromised,
+  );
+  if (pronto == null) return false;
+  return agora.isBefore(chamarEstafetaAgendado(pronto));
+}
+
 String _hhmm(DateTime instante) {
   final l = horaLisboa(instante);
   String dd(int n) => n.toString().padLeft(2, '0');

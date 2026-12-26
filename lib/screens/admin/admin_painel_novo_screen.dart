@@ -20,6 +20,9 @@ import '../../models/painel_novo_model.dart';
 import '../../stores/painel_novo_store.dart';
 import '../../utils/hora_lisboa.dart';
 import '../../widgets/admin/admin_para_que_serve.dart';
+import '../../widgets/admin/alerta_livro_reclamacoes_card.dart';
+import '../../widgets/admin/encomendas_telefone_aguardar_card.dart';
+import '../../widgets/admin/entrega_propria_acoes.dart';
 import '../../widgets/admin/robo_conversa.dart';
 import '../../widgets/bora/bora_screen_app_bar.dart';
 import '_admin_rpc_errors.dart';
@@ -108,8 +111,16 @@ List<AdminMenuItem> painelNovoTodasAsEntradas(List<AdminMenuSection> secoes) =>
 
 // ── o ecrã ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
+/// 26/12/2026 (Danilo: "assim que eu abrir o painel tem que estar lá"): os cartões de ação urgente do painel de sempre,
+/// que o painel novo tinha deixado de fora. Ficam no topo do Hoje, antes dos números, e somem quando não há nada.
+const kCartoesUrgentesPainel = <Widget>[
+  EntregasPropriasHojeCard(),
+  EncomendasTelefoneAguardarCard(),
+  AlertaLivroReclamacoesCard(),
+];
+
 class AdminPainelNovoScreen extends StatefulWidget {
-  const AdminPainelNovoScreen({super.key, this.store, this.secoes, this.aoVoltarAoPainelDeSempre, this.avisosPorLer = 0});
+  const AdminPainelNovoScreen({super.key, this.store, this.secoes, this.aoVoltarAoPainelDeSempre, this.avisosPorLer = 0, this.urgentes = kCartoesUrgentesPainel});
 
   final PainelNovoStore? store;
 
@@ -117,6 +128,9 @@ class AdminPainelNovoScreen extends StatefulWidget {
   final List<AdminMenuSection>? secoes;
   final VoidCallback? aoVoltarAoPainelDeSempre;
   final int avisosPorLer;
+
+  /// Cartões no topo do Hoje (os testes trocam-nos: os verdadeiros ligam ao Supabase).
+  final List<Widget> urgentes;
 
   @override
   State<AdminPainelNovoScreen> createState() => _AdminPainelNovoScreenState();
@@ -160,7 +174,7 @@ class _AdminPainelNovoScreenState extends State<AdminPainelNovoScreen> {
   Widget build(BuildContext context) {
     final areaId = kAreasPainelNovo[_area].$1;
     final conteudo = areaId == kAreaHoje
-        ? HojeNovoView(store: _store, aoIrParaCasos: () => setState(() => _area = 4))
+        ? HojeNovoView(store: _store, urgentes: widget.urgentes, aoIrParaCasos: () => setState(() => _area = 4))
         : AreaView(
             area: areaId,
             titulo: kAreasPainelNovo[_area].$2,
@@ -315,9 +329,10 @@ class _VerTudoScreenState extends State<_VerTudoScreen> {
 // ── HOJE ───────────────────────────────────────────────────────────────────────────────────────────────────────
 
 class HojeNovoView extends StatelessWidget {
-  const HojeNovoView({super.key, required this.store, this.aoIrParaCasos});
+  const HojeNovoView({super.key, required this.store, this.aoIrParaCasos, this.urgentes = const []});
   final PainelNovoStore store;
   final VoidCallback? aoIrParaCasos;
+  final List<Widget> urgentes;
 
   @override
   Widget build(BuildContext context) {
@@ -325,12 +340,15 @@ class HojeNovoView extends StatelessWidget {
       listenable: store,
       builder: (context, _) {
         final h = store.hoje;
-        if (store.carregando && h == null) return const Center(child: CircularProgressIndicator());
-        if (store.erro != null && h == null) return ListView(padding: const EdgeInsets.all(12), children: [ErroLeitura(humanizeAdminRpcError(store.erro!))]);
-        if (h == null) return const SizedBox.shrink();
+        // Uma lista só em todos os estados: os cartões urgentes aparecem mesmo a carregar ou com erro nos números.
         return RefreshIndicator(
           onRefresh: store.carregarHoje,
           child: ListView(padding: const EdgeInsets.fromLTRB(12, 8, 12, 96), children: [
+            ...urgentes,
+            if (h == null) ...[
+              if (store.carregando) const Padding(padding: EdgeInsets.only(top: 80), child: Center(child: CircularProgressIndicator())),
+              if (!store.carregando && store.erro != null) ErroLeitura(humanizeAdminRpcError(store.erro!)),
+            ] else ...[
             Text('Hoje${h.rotuloDia.isNotEmpty ? ' · ${h.rotuloDia}' : ''}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
             const Text('Horário de Lisboa · sem dados de demonstração · somente leitura', style: TextStyle(fontSize: 12, color: AppColors.textSubtle)),
             if (h.modoReserva)
@@ -393,6 +411,7 @@ class HojeNovoView extends StatelessWidget {
                   ActionChip(key: ValueKey('hoje-caso-area-${e.key}'), backgroundColor: AppColors.surface, side: const BorderSide(color: AppColors.divider), label: Text('${CasoVigia.areas[e.key] ?? e.key}: ${e.value}'), onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => AdminCasosScreen(areaInicial: e.key)))),
               ]),
             if (h.lidoEm != null) Text('Lido às ${dataHoraLisboa(h.lidoEm!.toIso8601String())} (Lisboa)', style: const TextStyle(fontSize: 11, color: AppColors.textSubtle)),
+            ],
           ]),
         );
       },

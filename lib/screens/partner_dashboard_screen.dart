@@ -1431,7 +1431,10 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
                         : order.id.toUpperCase();
                     final message = ready
                         ? 'Estafeta a caminho — #{0}'.trArgs([shortId])
-                        : 'Não foi possível chamar o estafeta — #{0}.'.trArgs([shortId]);
+                        : orderStore.lastUpdateError == 'pedido_agendado' &&
+                                order.scheduledFor != null
+                            ? textoPedidoAgendadoAindaNao(order)
+                            : 'Não foi possível chamar o estafeta — #{0}.'.trArgs([shortId]);
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(content: Text(message)),
                     );
@@ -2944,7 +2947,7 @@ class _PartnerOrderCardState extends State<_PartnerOrderCard>
 
     switch (order.status) {
       case OrderStatus.preparing:
-        return SizedBox(
+        final botaoChamar = SizedBox(
           width: double.infinity,
           child: Semantics(
             identifier: 'btn_chamar_estafeta',
@@ -2968,6 +2971,16 @@ class _PartnerOrderCardState extends State<_PartnerOrderCard>
               ),
             ),
           ),
+        );
+        // 26/12/2026 (caso Mileu): agendado de comida só chama na hora.
+        if (order.scheduledFor == null ||
+            (widget.loja?.lojaNaoComida ?? false)) {
+          return botaoChamar;
+        }
+        return BotaoSoNaHoraAgendado(
+          key: ValueKey('chamar_${order.id}'),
+          pedido: order,
+          botao: botaoChamar,
         );
 
       case OrderStatus.callingDriver:

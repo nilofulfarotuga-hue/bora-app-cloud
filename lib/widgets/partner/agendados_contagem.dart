@@ -176,3 +176,91 @@ class _ContagemProntoAgendadoState extends State<ContagemProntoAgendado> {
     );
   }
 }
+
+/// "Este pedido é agendado para 27/12 às 13:00. O estafeta é chamado sozinho
+/// às 12:30." (hora de Lisboa).
+String textoPedidoAgendadoAindaNao(OrderModel o) {
+  String dd(int n) => n.toString().padLeft(2, '0');
+  final e = horaLisboa(o.scheduledFor!);
+  final c = horaLisboa(chamarEstafetaAgendado(prontoLocalDoPedido(o)!));
+  return 'Este pedido é agendado para {0} às {1}. O estafeta é chamado sozinho às {2}.'
+      .trArgs([
+    '${dd(e.day)}/${dd(e.month)}',
+    '${dd(e.hour)}:${dd(e.minute)}',
+    '${dd(c.hour)}:${dd(c.minute)}',
+  ]);
+}
+
+/// 26/12/2026 (caso Mileu): num pedido agendado o botão "Chamar estafeta já"
+/// só aparece quando chega a hora; antes disso mostra o aviso no lugar dele.
+class BotaoSoNaHoraAgendado extends StatefulWidget {
+  const BotaoSoNaHoraAgendado({
+    super.key,
+    required this.pedido,
+    required this.botao,
+    this.agora,
+  });
+  final OrderModel pedido;
+  final Widget botao;
+
+  /// Os testes fixam a hora.
+  final DateTime Function()? agora;
+
+  @override
+  State<BotaoSoNaHoraAgendado> createState() => _BotaoSoNaHoraAgendadoState();
+}
+
+class _BotaoSoNaHoraAgendadoState extends State<BotaoSoNaHoraAgendado> {
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.pedido.scheduledFor == null) return;
+    _timer = Timer.periodic(const Duration(seconds: 20), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final o = widget.pedido;
+    final cedo = cedoParaChamarEstafeta(
+      scheduledFor: o.scheduledFor,
+      distanciaKm: o.distanceKm > 0 ? o.distanceKm : null,
+      readyAtPromised: o.readyAtPromised,
+      agora: (widget.agora ?? DateTime.now)(),
+    );
+    if (!cedo) return widget.botao;
+    const cor = Color(0xFF9D174D);
+    return Container(
+      key: Key('aviso_agendado_${o.id}'),
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: cor.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: cor.withValues(alpha: 0.35)),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.event_note, color: cor, size: 20),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              textoPedidoAgendadoAindaNao(o),
+              style: const TextStyle(
+                  color: cor, fontWeight: FontWeight.w700, fontSize: 14),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

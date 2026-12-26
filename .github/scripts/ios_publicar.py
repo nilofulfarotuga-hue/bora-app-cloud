@@ -596,6 +596,12 @@ def aviso_versao_a_venda():
     r = requests.post("https://ojykpzwqrtusfeakzrna.supabase.co/functions/v1/ci-versao-publicada",
                       headers={"Authorization": "Bearer " + r.json()["value"]},
                       json={"plataforma": "ios", "build": build}, timeout=30)
+    # Num ramo de teste a funcao TEM de recusar (403): e' a prova de que so' a producao grava.
+    if os.environ.get("GITHUB_REF") not in ("refs/heads/main", "refs/heads/autonomous-night-2026-04-29"):
+        if r.status_code != 403:
+            morre("ramo de teste devia ser recusado e deu %s: %s" % (r.status_code, r.text[:200]))
+        print("ramo de teste: identidade aceite e gravacao recusada, como deve ser")
+        return 0
     if r.status_code != 200:
         morre("a gravacao nao ficou (%s): %s" % (r.status_code, r.text[:200]))
     print("app_latest_version_code_ios: %s" % r.text[:200])

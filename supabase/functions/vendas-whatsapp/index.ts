@@ -1235,6 +1235,7 @@ async function tratarIntencao(ctx: Ctx, i: Intencao): Promise<boolean | null> {
 
     case 'conversa':
       if (L.eSaudacao(texto)) return conv.passo === 'categoria' ? null : (await repetirPergunta(ctx), true);
+      if (L.perguntaNaConversa(texto)) return false;   // 22/12: "Você tá ouvindo aí?" -> o cérebro de sempre responde
       {
         // 20/12 20:38 (Claude.ai): "hmm" duas vezes dava "Com calma 🙂" duas vezes. Roda as frases.
         const frases = conv.carrinho.length ? L.FRASES_CALMA_COM_CARRINHO : L.FRASES_CALMA_SEM_CARRINHO;

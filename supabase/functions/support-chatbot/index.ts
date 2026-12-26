@@ -1154,10 +1154,13 @@ Deno.serve(async (req: Request) => {
     });
   }
 
+  // 22/12/2026 (caso da Isabel): a sessão fica aberta semanas. Conversa de outro dia não entra: o robô respondia hoje a um assunto antigo.
+  const conversaDesde = new Date(Date.now() - 24 * 3600_000).toISOString();
   const { data: histRows } = await adminClient
     .from('support_chatbot_messages')
     .select('role, content, tool_name, tool_input, tool_output')
     .eq('session_id', sessionId)
+    .gte('created_at', conversaDesde)
     .order('created_at', { ascending: false })
     .limit(12);
   const history = (histRows ?? []).reverse();
@@ -1166,7 +1169,7 @@ Deno.serve(async (req: Request) => {
   const { data: falasCliente } = await adminClient
     .from('support_chatbot_messages')
     .select('content')
-    .eq('session_id', sessionId).eq('role', 'user')
+    .eq('session_id', sessionId).eq('role', 'user').gte('created_at', conversaDesde)
     .order('created_at', { ascending: true })
     .limit(60);
   const emFoco = pedidoEmFoco(

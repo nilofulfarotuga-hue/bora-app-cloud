@@ -91,7 +91,7 @@ void main() {
     await fotografaTela(tester, nome: 'pedido_agendado_pronto_admin', tamanho: tel, tela: _linhaPainel());
     expect(
         find.text('Entrega ao cliente às 20:00 · Ter PRONTO às 19:45 '
-            '(entregador chamado às 19:30, hora de Lisboa)'),
+            '(entregador chamado às 19:40, hora de Lisboa)'),
         findsOneWidget);
   });
 }

@@ -75,6 +75,7 @@ import 'partner/impressao/parceiro_impressoes_screen.dart' show ImpressaoPedidos
 import '../widgets/partner/farmacia_painel.dart';
 
 import '../widgets/partner/partner_lang_sync.dart';
+import '../utils/pedido_agendado_pronto.dart';
 import '../widgets/horas_pedido_agendado.dart';
 import '../widgets/partner/agendados_contagem.dart';
 import '../widgets/viagem_parceiro_letras.dart';

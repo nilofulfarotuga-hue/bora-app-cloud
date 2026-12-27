@@ -28,10 +28,12 @@ import '../../widgets/bora/bora_screen_app_bar.dart';
 import '_admin_rpc_errors.dart';
 import '_hermes_widgets.dart';
 import 'admin_casos_screen.dart';
+import 'admin_live_orders_map_screen.dart';
 import 'admin_menu_accordion.dart';
 import 'admin_menu_registry.dart';
 import 'admin_menu_tarefas.dart';
 import 'admin_notifications_inbox_screen.dart';
+import 'admin_receitas_screen.dart';
 
 // ── as 6 áreas ─────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -372,11 +374,11 @@ class HojeNovoView extends StatelessWidget {
                 ),
             // 2. Gráficos (logo a seguir ao que precisa de você: é o que o Danilo quer ver primeiro)
             const _Titulo('2 · Gráficos'),
-            _GraficoDias(h.pedidosPorDia),
-            _GraficoSemanasSimples(titulo: 'Receita do Bora por semana (12 semanas, €)', pontos: h.receitaPorSemana, unidade: ' €'),
-            _GraficoSemanasSimples(titulo: 'Tempo médio de entrega por semana (min)', pontos: h.tempoPorSemana, unidade: ' min', linha: true),
+            _Toque(chave: 'hoje-grafico-pedidos', onTap: () => Navigator.of(context).pushNamed('/admin/orders'), child: _GraficoDias(h.pedidosPorDia)),
+            _Toque(chave: 'hoje-grafico-receita', onTap: () => _abrirReceita(context), child: _GraficoSemanasSimples(titulo: 'Receita do Bora por semana (12 semanas, €)', pontos: h.receitaPorSemana, unidade: ' €')),
+            _Toque(chave: 'hoje-grafico-tempo', onTap: () => Navigator.of(context).pushNamed('/admin/orders'), child: _GraficoSemanasSimples(titulo: 'Tempo médio de entrega por semana (min)', pontos: h.tempoPorSemana, unidade: ' min', linha: true)),
             // 3. Pedidos ao vivo
-            _Titulo('3 · Pedidos ao vivo (${h.pedidosAoVivo.length})'),
+            _Toque(chave: 'hoje-mapa-ao-vivo', onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AdminLiveOrdersMapScreen())), child: _Titulo('3 · Pedidos ao vivo (${h.pedidosAoVivo.length})')),
             if (h.pedidosAoVivo.isEmpty)
               const Text('Nenhum pedido em andamento agora.', style: TextStyle(fontSize: 13, color: AppColors.textSubtle))
             else
@@ -387,19 +389,19 @@ class HojeNovoView extends StatelessWidget {
                   leading: const Icon(Icons.delivery_dining, color: AppColors.primary),
                   title: Text('${p.loja ?? p.tipo ?? 'Pedido'} · ${p.faseTexto}', style: const TextStyle(fontWeight: FontWeight.w600)),
                   subtitle: Text('há ${p.minutos} min${p.estafeta != null ? ' · ${p.estafeta}' : ''} · ${p.id.length > 8 ? p.id.substring(0, 8) : p.id}', style: const TextStyle(fontSize: 12)),
-                  onTap: () => Navigator.of(context).pushNamed('/admin/pedidos'),
+                  onTap: () => Navigator.of(context).pushNamed('/admin/orders/${p.id}'),
                 ),
             // 4. Entregadores ligados e lojas abertas
             const _Titulo('4 · Agora'),
             Wrap(spacing: 8, runSpacing: 8, children: [
-              _Numero('Entregadores ligados', '${h.estafetasLigados}', 'sinal nos últimos 5 min'),
-              _Numero('Lojas abertas', '${h.lojasAbertas}', 'de ${h.lojasParceiras} parceiras'),
+              _Numero('Entregadores ligados', '${h.estafetasLigados}', 'sinal nos últimos 5 min', onTap: () => Navigator.of(context).pushNamed('/admin/drivers')),
+              _Numero('Lojas abertas', '${h.lojasAbertas}', 'de ${h.lojasParceiras} parceiras', onTap: () => Navigator.of(context).pushNamed('/admin/parceiros')),
             ]),
             // 5. Dinheiro
             const _Titulo('5 · Dinheiro do Bora'),
             Wrap(spacing: 8, runSpacing: 8, children: [
-              _Numero('Hoje', eurosDeCents(h.receitaHojeCents), 'receita do Bora'),
-              _Numero('Esta semana', eurosDeCents(h.receitaSemanaCents), h.rotuloSemana.isEmpty ? 'segunda a domingo' : h.rotuloSemana),
+              _Numero('Hoje', eurosDeCents(h.receitaHojeCents), 'receita do Bora', onTap: () => _abrirReceita(context)),
+              _Numero('Esta semana', eurosDeCents(h.receitaSemanaCents), h.rotuloSemana.isEmpty ? 'segunda a domingo' : h.rotuloSemana, onTap: () => _abrirReceita(context)),
             ]),
             // 6. Casos por área
             _Titulo('6 · Casos abertos por área (${h.casosAbertos})'),
@@ -419,6 +421,22 @@ class HojeNovoView extends StatelessWidget {
   }
 }
 
+void _abrirReceita(BuildContext context) =>
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AdminReceitasScreen()));
+
+/// 27/12/2026 (Danilo: "tudo clicável"): torna um bloco tocável sem mudar o desenho.
+class _Toque extends StatelessWidget {
+  const _Toque({required this.chave, required this.onTap, required this.child});
+  final String chave;
+  final VoidCallback onTap;
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => MouseRegion(
+        cursor: SystemMouseCursors.click,
+        child: GestureDetector(key: Key(chave), behavior: HitTestBehavior.opaque, onTap: onTap, child: IgnorePointer(child: child)),
+      );
+}
+
 class _Titulo extends StatelessWidget {
   const _Titulo(this.t);
   final String t;
@@ -427,10 +445,11 @@ class _Titulo extends StatelessWidget {
 }
 
 class _Numero extends StatelessWidget {
-  const _Numero(this.rotulo, this.valor, this.nota);
+  const _Numero(this.rotulo, this.valor, this.nota, {required this.onTap});
   final String rotulo, valor, nota;
+  final VoidCallback onTap;
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) => _Toque(chave: 'hoje-numero-$rotulo', onTap: onTap, child: Container(
         width: 160,
         padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(10), border: Border.all(color: AppColors.divider)),
@@ -439,7 +458,7 @@ class _Numero extends StatelessWidget {
           Text(valor, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
           Text(nota, style: const TextStyle(fontSize: 10, color: AppColors.textSubtle)),
         ]),
-      );
+      ));
 }
 
 /// Pedidos por dia (30 dias): uma barra por dia, entregues a verde e cancelados a cinzento empilhados, com o total

@@ -229,6 +229,41 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('27/12: no Hoje, pedido ao vivo, contadores e dinheiro são tocáveis e vão para o sítio certo', (tester) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final idas = <String>[];
+    await tester.pumpWidget(MaterialApp(
+      theme: temaDados(BoraTema.v2Claro),
+      home: AdminPainelNovoScreen(store: PainelNovoStore(fonte: _Fonte()), secoes: adminMenuSections(), urgentes: const []),
+      onGenerateRoute: (r) {
+        idas.add(r.name!);
+        return MaterialPageRoute<void>(settings: r, builder: (_) => const Scaffold(body: Text('destino')));
+      },
+    ));
+    await _assentar(tester);
+
+    Future<void> tocar(Finder alvo, String rota) async {
+      await tester.dragUntilVisible(alvo, find.byType(ListView).first, const Offset(0, -200));
+      await tester.ensureVisible(alvo);
+      await _assentar(tester);
+      await tester.tap(alvo);
+      await _assentar(tester);
+      expect(idas.last, rota);
+      tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+      await _assentar(tester);
+    }
+
+    await tocar(find.byKey(const Key('hoje-grafico-pedidos')), '/admin/orders');
+    await tocar(find.byKey(const Key('hoje-grafico-tempo')), '/admin/orders');
+    await tocar(find.textContaining('Jyosmi Sushi · a chamar estafeta'), '/admin/orders/abc12345-0000');
+    await tocar(find.byKey(const Key('hoje-numero-Entregadores ligados')), '/admin/drivers');
+    await tocar(find.byKey(const Key('hoje-numero-Lojas abertas')), '/admin/parceiros');
+    // Mapa e receitas abrem o ecrã direto; aqui basta que o toque exista.
+    expect(find.byKey(const Key('hoje-numero-Hoje')), findsOneWidget);
+  });
+
   testWidgets('a 1280 px: barra lateral; Robôs traz os casos embutidos; Definições tem o botão de voltar', (tester) async {
     tester.view.physicalSize = const Size(1280, 800);
     tester.view.devicePixelRatio = 1;

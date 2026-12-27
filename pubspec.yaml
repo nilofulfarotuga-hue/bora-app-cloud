@@ -3,7 +3,7 @@ description: Plataforma híbrida de entregas BORA
 
 publish_to: 'none'
 
-version: 1.0.4+887
+version: 1.0.4+888
 
 environment:
   sdk: ">=3.0.0 <4.0.0"

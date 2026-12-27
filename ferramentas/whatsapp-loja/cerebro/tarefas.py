@@ -226,7 +226,9 @@ def _data(v):
 # a que for mais tarde.
 # Regra do Danilo (27/12/2026 20:16): so depois de o pedido ficar pronto e a ENTREGA passar da hora. Enquanto a loja
 # prepara (ou nem aceitou) nunca se escreve ao cliente.
-AINDA_NA_LOJA = ("created", "preparing")
+# O estafeta aceita muitas vezes antes de a comida estar pronta: callingDriver e driverAccepted tambem contam como
+# "ainda na loja". So a recolha (ou a loja marcar pronto) prova que ficou pronto.
+AINDA_NA_LOJA = ("created", "preparing", "callingDriver", "driverAccepted")
 MARGEM_PROMESSA_MIN = 5     # tolerancia depois da hora prometida
 VIAGEM_MIN = 20             # da loja ao cliente, depois de a comida estar pronta
 SEM_HORA_MIN = 60           # sem promessa e sem minutos da loja: nunca antes de 1 h

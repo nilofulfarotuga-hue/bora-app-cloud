@@ -66,7 +66,7 @@ class PedidosAtrasadosTest(unittest.TestCase):
 
     def test_dentro_da_hora_prometida_nao_avisa(self):
         # 27/12: feito ha 40 min, loja com 30 de preparo, prometido ate 65 min
-        p = self._pedido(prep_time_minutes=30, status="driverAccepted")
+        p = self._pedido(prep_time_minutes=30, status="onTheWay")
         self.assertEqual(self._correr([p], 35, [{"order_id": "p", "prometido_ate_mostrado": _ha(-25)}]), [])
 
     def test_passou_da_hora_prometida_avisa(self):
@@ -75,12 +75,12 @@ class PedidosAtrasadosTest(unittest.TestCase):
 
     def test_loja_pediu_mais_tempo_do_que_a_promessa(self):
         # 19/12: loja marcou 60 min e o aviso saia aos 38
-        p = self._pedido(prep_time_minutes=60, status="driverAccepted")
+        p = self._pedido(prep_time_minutes=60, status="onTheWay")
         self.assertEqual(self._correr([p], 35), [])
 
     def test_enquanto_a_loja_prepara_nunca_avisa(self):
         # regra do Danilo, 27/12 20:16: "e so se depois que ficou pronto o pedido e atrasar o tempo de entrega"
-        for estado in ("created", "preparing"):
+        for estado in ("created", "preparing", "callingDriver", "driverAccepted"):
             p = self._pedido(created_at=_ha(200), accepted_at=_ha(199), prep_time_minutes=30, status=estado)
             self.assertEqual(self._correr([p], 35, [{"order_id": "p", "prometido_ate_mostrado": _ha(100)}]), [])
 

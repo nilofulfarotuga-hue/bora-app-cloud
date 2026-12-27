@@ -53,6 +53,53 @@ def vps_viva(agora=None):
         return False
     return ((agora or _agora()) - t).total_seconds() < PORTA_VIVA_S
 
+# 27/12/2026 (missao aviso-atraso-hora-prometida): o robo contava ~35 min desde que o pedido entrou (a media) e pedia
+# desculpa por atraso a clientes ainda dentro da hora prometida na app (27/12: prometido ate 20:25, aviso as 20:01).
+# Agora so ha atraso DEPOIS da hora: a prometida ao cliente (pedido_promessas) ou a hora de pronto da loja + a viagem,
+# a que for mais tarde.
+MARGEM_PROMESSA_MIN = 5     # tolerancia depois da hora prometida
+VIAGEM_MIN = 20             # da loja ao cliente, depois de a comida estar pronta
+SEM_HORA_MIN = 60           # sem promessa e sem minutos da loja: nunca antes de 1 h
+
+
+def limite_do_pedido(o, media_min):
+    """Hora a partir da qual o pedido esta mesmo atrasado."""
+    minutos = lambda n: datetime.timedelta(minutes=n)  # noqa: E731
+    marcado = _data(o.get("scheduled_for"))
+    if marcado:
+        return marcado + minutos(MARGEM_AGENDADO_MIN)
+    horas = []
+    prometido = _data(o.get("prometido_ate"))
+    if prometido:
+        horas.append(prometido + minutos(MARGEM_PROMESSA_MIN))
+    pronto = _data(o.get("ready_at_promised"))
+    aceite = _data(o.get("accepted_at"))
+    if pronto is None and aceite and o.get("prep_time_minutes"):
+        pronto = aceite + minutos(int(o["prep_time_minutes"]))
+    if pronto:
+        horas.append(pronto + minutos(VIAGEM_MIN + MARGEM_PROMESSA_MIN))
+    if horas:
+        return max(horas)
+    return _data(o["created_at"]) + minutos(max(SEM_HORA_MIN, media_min * 1.5))
+
+
+def por_pagar(o):
+    """Cartao/MB WAY ainda por aprovar: a loja nem recebeu o pedido, nao ha atraso nenhum."""
+    return (o.get("status") == "created" and (o.get("payment_method") or "cash") != "cash"
+            and o.get("payment_status") not in ("paid", "authorized"))
+
+
+def juntar_promessas(rows):
+    """Poe em cada pedido a hora prometida que o cliente ve na app. Se a leitura falhar, o erro sobe: sem saber a
+    hora prometida nao se avisa ninguem nesta volta."""
+    ids = [str(o["id"]) for o in rows or [] if o.get("id")]
+    if not ids:
+        return rows or []
+    linhas = supa.select("pedido_promessas", select="order_id,prometido_ate_mostrado,prometido_ate",
+                         order_id="in.(%s)" % ",".join(ids))
+    horas = {str(p["order_id"]): p.get("prometido_ate_mostrado") or p.get("prometido_ate") for p in linhas or []}
+    return [dict(o, prometido_ate=horas.get(str(o["id"]))) for o in rows]
+
 
 def escolher(rows, media_min, agora):
     """Dos pedidos lidos, os que estao atrasados agora. Funcao pura (testada sem rede)."""
@@ -67,11 +114,9 @@ def escolher(rows, media_min, agora):
         referencia = marcado or criado
         if (agora - referencia).total_seconds() > JANELA_H * 3600:
             continue
-        if marcado:
-            atrasado = agora > marcado + datetime.timedelta(minutes=MARGEM_AGENDADO_MIN)
-        else:
-            atrasado = (agora - criado).total_seconds() / 60 > media_min
-        if atrasado:
+        if por_pagar(o):
+            continue
+        if agora > limite_do_pedido(o, media_min):
             o = dict(o)
             o["minutos"] = round((agora - referencia).total_seconds() / 60)
             out.append(o)
@@ -80,10 +125,10 @@ def escolher(rows, media_min, agora):
 
 def candidatos(media_min, agora=None):
     agora = agora or _agora()
-    rows = supa.select("orders", select="id,status,created_at,scheduled_for,client_phone,vendor_name",
+    rows = supa.select("orders", select="id,status,created_at,scheduled_for,accepted_at,prep_time_minutes,ready_at_promised,payment_method,payment_status,client_phone,vendor_name",
                        status="in.(%s)" % ",".join(EM_ANDAMENTO), is_test_order="not.is.true",
                        order="created_at.asc", limit="100")
-    return escolher(rows, media_min, agora)
+    return escolher(juntar_promessas(rows), media_min, agora)
 
 
 def reclamar(o, porta):
@@ -148,7 +193,7 @@ def _provas_sem_rede():
     agora = datetime.datetime(2026, 12, 4, 12, 0, tzinfo=datetime.timezone.utc)
     h = lambda m: (agora - datetime.timedelta(minutes=m)).isoformat()
     rows = [
-        {"id": "a-atrasado", "status": "preparing", "created_at": h(60)},
+        {"id": "a-atrasado", "status": "preparing", "created_at": h(70)},
         {"id": "b-a-tempo", "status": "preparing", "created_at": h(20)},
         {"id": "c-rejeitado", "status": "rejected", "created_at": h(60)},
         {"id": "d-entregue", "status": "delivered", "created_at": h(60)},

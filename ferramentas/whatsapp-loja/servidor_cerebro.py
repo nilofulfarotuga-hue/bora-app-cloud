@@ -1079,8 +1079,8 @@ def _cron():
                         emitir_e_registar(o["client_phone"],
                                "Olá! O seu pedido está a demorar mais do que o normal — peço desculpa. Estamos a tratar dele e "
                                "aviso-o assim que sair. Se preferir, é só dizer.", "cron:atraso-pedido")
-                        avisar("WhatsApp da loja — pedido %s (%s) ha %s min, acima da media (%s). Avisei o cliente." % (
-                            o["id"][:8], o.get("vendor_name"), o.get("minutos"), round(media)))
+                        avisar("WhatsApp da loja — pedido %s (%s) ha %s min, passou da hora prometida. Avisei o cliente." % (
+                            o["id"][:8], o.get("vendor_name"), o.get("minutos")))
             if agora - ultimo_seguimentos > 600:
                 ultimo_seguimentos = agora
                 if not envio_desligado() and sou_a_porta_principal():

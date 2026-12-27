@@ -24,6 +24,7 @@ import '../services/pricing_service.dart';
 import '../services/small_order_fee.dart';
 import '../utils/religar_com_espera.dart';
 import '../utils/loja_fechada_pedido.dart';
+import '../utils/mensagem_cartao.dart';
 import 'driver_store.dart';
 import 'restaurant_store.dart';
 
@@ -729,6 +730,7 @@ class OrderStore extends ChangeNotifier {
       return body;
     } catch (e) {
       debugPrint('[FLOW] startCardPaymentDraft FAILED: $e');
+      if (erroECartaoRecusado(e)) lastCreateOrderError = kCartaoRecusado;
       return null;
     }
   }

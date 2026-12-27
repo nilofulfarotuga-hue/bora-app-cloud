@@ -51,12 +51,12 @@ class PedidosAtrasadosTest(unittest.TestCase):
         self.assertEqual(self._correr(rows), [])
 
     def test_agendado_com_hora_passada_ha_15_min_avisa(self):
-        rows = [{"id": "agendado-passou", "status": "created", "created_at": _ha(2 * 24 * 60),
+        rows = [{"id": "agendado-passou", "status": "onTheWay", "created_at": _ha(2 * 24 * 60),
                  "scheduled_for": _ha(15), "client_phone": "351910000002", "vendor_name": "Ovos Fulfaro"}]
         self.assertEqual(self._correr(rows), ["agendado-passou"])
 
     def test_sem_hora_nenhuma_so_depois_de_uma_hora(self):
-        rows = [{"id": "normal-atrasado", "status": "preparing", "created_at": _ha(70),
+        rows = [{"id": "normal-atrasado", "status": "onTheWay", "created_at": _ha(70),
                  "client_phone": "351910000003", "vendor_name": "Loja"}]
         self.assertEqual(self._correr(rows), ["normal-atrasado"])
 
@@ -75,18 +75,19 @@ class PedidosAtrasadosTest(unittest.TestCase):
 
     def test_loja_pediu_mais_tempo_do_que_a_promessa(self):
         # 19/12: loja marcou 60 min e o aviso saia aos 38
-        p = self._pedido(prep_time_minutes=60)
+        p = self._pedido(prep_time_minutes=60, status="driverAccepted")
         self.assertEqual(self._correr([p], 35), [])
 
-    def test_por_pagar_nao_avisa(self):
-        p = self._pedido(created_at=_ha(90), accepted_at=None, status="created", payment_method="mbway",
-                         payment_status="pending")
-        self.assertEqual(self._correr([p]), [])
+    def test_enquanto_a_loja_prepara_nunca_avisa(self):
+        # regra do Danilo, 27/12 20:16: "e so se depois que ficou pronto o pedido e atrasar o tempo de entrega"
+        for estado in ("created", "preparing"):
+            p = self._pedido(created_at=_ha(200), accepted_at=_ha(199), prep_time_minutes=30, status=estado)
+            self.assertEqual(self._correr([p], 35, [{"order_id": "p", "prometido_ate_mostrado": _ha(100)}]), [])
 
     def test_sem_ler_promessas_nao_avisa(self):
         def falha(t, **k):
             if t == "orders":
-                return [self._pedido(created_at=_ha(200), accepted_at=_ha(199))]
+                return [self._pedido(created_at=_ha(200), accepted_at=_ha(199), status="onTheWay")]
             raise RuntimeError("sem rede")
         with mock.patch.object(tarefas, "AVISADOS", self.avisados), \
                 mock.patch.object(tarefas, "_agora", return_value=AGORA), \

@@ -224,6 +224,9 @@ def _data(v):
 # desculpa por atraso a clientes ainda dentro da hora prometida na app (27/12: prometido ate 20:25, aviso as 20:01).
 # Agora so ha atraso DEPOIS da hora: a prometida ao cliente (pedido_promessas) ou a hora de pronto da loja + a viagem,
 # a que for mais tarde.
+# Regra do Danilo (27/12/2026 20:16): so depois de o pedido ficar pronto e a ENTREGA passar da hora. Enquanto a loja
+# prepara (ou nem aceitou) nunca se escreve ao cliente.
+AINDA_NA_LOJA = ("created", "preparing")
 MARGEM_PROMESSA_MIN = 5     # tolerancia depois da hora prometida
 VIAGEM_MIN = 20             # da loja ao cliente, depois de a comida estar pronta
 SEM_HORA_MIN = 60           # sem promessa e sem minutos da loja: nunca antes de 1 h
@@ -248,12 +251,6 @@ def limite_do_pedido(o, media_min):
     if horas:
         return max(horas)
     return _data(o["created_at"]) + minutos(max(SEM_HORA_MIN, media_min * 1.5))
-
-
-def por_pagar(o):
-    """Cartao/MB WAY ainda por aprovar: a loja nem recebeu o pedido, nao ha atraso nenhum."""
-    return (o.get("status") == "created" and (o.get("payment_method") or "cash") != "cash"
-            and o.get("payment_status") not in ("paid", "authorized"))
 
 
 def juntar_promessas(rows):
@@ -281,7 +278,7 @@ def escolher_atrasados(rows, media_min, agora):
         referencia = marcado or criado
         if (agora - referencia).total_seconds() > JANELA_ATRASOS_H * 3600:
             continue
-        if por_pagar(o):
+        if o.get("status") in AINDA_NA_LOJA:
             continue
         if agora > limite_do_pedido(o, media_min):
             o = dict(o)
@@ -303,7 +300,7 @@ def pedidos_atrasados(media_min):
         # na VPS, o ficheiro de avisados perdia-se: 573 avisos em 30 dias, 9 seguidos ao mesmo numero a 04/12).
         # 14/12/2026: agendados entram pela hora marcada (feitos ha dias, com a hora a chegar agora).
         desde = (agora - datetime.timedelta(hours=JANELA_ATRASOS_H)).isoformat()
-        rows = supa.select("orders", select="id,status,created_at,scheduled_for,accepted_at,prep_time_minutes,ready_at_promised,payment_method,payment_status,client_phone,vendor_name,assigned_driver_id",
+        rows = supa.select("orders", select="id,status,created_at,scheduled_for,accepted_at,prep_time_minutes,ready_at_promised,client_phone,vendor_name,assigned_driver_id",
                            status="in.(%s)" % ",".join(EM_ANDAMENTO), is_test_order="not.is.true",
                            order="created_at.asc", limit="50",
                            **{"or": "(created_at.gte.%s,scheduled_for.gte.%s)" % (desde, desde)})

@@ -57,6 +57,9 @@ def vps_viva(agora=None):
 # desculpa por atraso a clientes ainda dentro da hora prometida na app (27/12: prometido ate 20:25, aviso as 20:01).
 # Agora so ha atraso DEPOIS da hora: a prometida ao cliente (pedido_promessas) ou a hora de pronto da loja + a viagem,
 # a que for mais tarde.
+# Regra do Danilo (27/12/2026 20:16): so depois de o pedido ficar pronto e a ENTREGA passar da hora. Enquanto a loja
+# prepara (ou nem aceitou) nunca se escreve ao cliente.
+AINDA_NA_LOJA = ("created", "preparing")
 MARGEM_PROMESSA_MIN = 5     # tolerancia depois da hora prometida
 VIAGEM_MIN = 20             # da loja ao cliente, depois de a comida estar pronta
 SEM_HORA_MIN = 60           # sem promessa e sem minutos da loja: nunca antes de 1 h
@@ -81,12 +84,6 @@ def limite_do_pedido(o, media_min):
     if horas:
         return max(horas)
     return _data(o["created_at"]) + minutos(max(SEM_HORA_MIN, media_min * 1.5))
-
-
-def por_pagar(o):
-    """Cartao/MB WAY ainda por aprovar: a loja nem recebeu o pedido, nao ha atraso nenhum."""
-    return (o.get("status") == "created" and (o.get("payment_method") or "cash") != "cash"
-            and o.get("payment_status") not in ("paid", "authorized"))
 
 
 def juntar_promessas(rows):
@@ -114,7 +111,7 @@ def escolher(rows, media_min, agora):
         referencia = marcado or criado
         if (agora - referencia).total_seconds() > JANELA_H * 3600:
             continue
-        if por_pagar(o):
+        if o.get("status") in AINDA_NA_LOJA:
             continue
         if agora > limite_do_pedido(o, media_min):
             o = dict(o)
@@ -125,7 +122,7 @@ def escolher(rows, media_min, agora):
 
 def candidatos(media_min, agora=None):
     agora = agora or _agora()
-    rows = supa.select("orders", select="id,status,created_at,scheduled_for,accepted_at,prep_time_minutes,ready_at_promised,payment_method,payment_status,client_phone,vendor_name",
+    rows = supa.select("orders", select="id,status,created_at,scheduled_for,accepted_at,prep_time_minutes,ready_at_promised,client_phone,vendor_name",
                        status="in.(%s)" % ",".join(EM_ANDAMENTO), is_test_order="not.is.true",
                        order="created_at.asc", limit="100")
     return escolher(juntar_promessas(rows), media_min, agora)
@@ -193,14 +190,14 @@ def _provas_sem_rede():
     agora = datetime.datetime(2026, 12, 4, 12, 0, tzinfo=datetime.timezone.utc)
     h = lambda m: (agora - datetime.timedelta(minutes=m)).isoformat()
     rows = [
-        {"id": "a-atrasado", "status": "preparing", "created_at": h(70)},
-        {"id": "b-a-tempo", "status": "preparing", "created_at": h(20)},
+        {"id": "a-atrasado", "status": "onTheWay", "created_at": h(70)},
+        {"id": "b-a-tempo", "status": "onTheWay", "created_at": h(20)},
         {"id": "c-rejeitado", "status": "rejected", "created_at": h(60)},
         {"id": "d-entregue", "status": "delivered", "created_at": h(60)},
         {"id": "e-cancelado", "status": "cancelled", "created_at": h(60)},
         {"id": "f-velho", "status": "preparing", "created_at": h(25 * 60)},
         {"id": "g-agendado-futuro", "status": "created", "created_at": h(180), "scheduled_for": h(-30)},
-        {"id": "h-agendado-passou", "status": "created", "created_at": h(180), "scheduled_for": h(15)},
+        {"id": "h-agendado-passou", "status": "onTheWay", "created_at": h(180), "scheduled_for": h(15)},
         {"id": "i-estado-novo", "status": "inventado", "created_at": h(60)},
     ]
     ids = [o["id"] for o in escolher(rows, 45, agora)]

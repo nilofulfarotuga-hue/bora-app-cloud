@@ -7050,8 +7050,6 @@ const Map<String, String> kStringsEn = <String, String>{
       'The payment could not be started. Try again.',
   'Não foi possível iniciar o pagamento. Tenta outra vez.':
       'Could not start the payment. Try again.',
-  'O teu banco recusou este cartão e não foi cobrado nada. Escolhe outro cartão, MB WAY ou dinheiro.':
-      'Your bank declined this card and nothing was charged. Choose another card, MB WAY or cash.',
   'Não foi possível iniciar o pagamento. Tente novamente.':
       'The payment could not be started. Please try again.',
   'Não foi possível ler a equipa. Puxa para baixo para tentar de novo.':
@@ -7812,6 +7810,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Your bank asks you to confirm the payment of {0}.',
   'O teu banco pede para confirmares um pagamento.':
       'Your bank is asking you to confirm a payment.',
+  'O teu banco recusou este cartão e não foi cobrado nada. Escolhe outro cartão, MB WAY ou dinheiro.':
+      'Your bank declined this card and nothing was charged. Choose another card, MB WAY or cash.',
   'O teu caminho':
       'Your path',
   'O teu carrinho continua aqui: tenta outra vez ou escolhe outro meio de pagamento. Se o pedido antigo ainda aparecer na app MB WAY, recusa-o lá.':

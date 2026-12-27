@@ -17,6 +17,8 @@ import '_admin_rpc_errors.dart';
 
 /// 15/11/2026 (auditoria S6): `admin_bulk_approve_skill_suggestions` ainda não existe no servidor
 /// (está em proposta). Em vez do erro técnico, diz isso e lembra que aprovar uma a uma funciona.
+const bool _aprovarEmLoteInstalado = false;
+
 String mensagemAprovarEmLote(Object erro) {
   final t = erro.toString();
   if (t.contains('PGRST202') || t.contains('Could not find the function')) {
@@ -971,6 +973,9 @@ class _AdminSkillSuggestionsScreenState
               ),
         actions: hasSelection
             ? [
+                // 27/12/2026: admin_bulk_approve_skill_suggestions não existe no
+                // servidor — o botão só dava erro. Religar quando for instalada.
+                if (_aprovarEmLoteInstalado)
                 Builder(builder: (ctx) {
                   final allSafe = _selectedIds.every((id) {
                     final s = _suggestions.firstWhere(

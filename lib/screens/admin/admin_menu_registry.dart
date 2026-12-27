@@ -98,7 +98,6 @@ import 'admin_secretario_screen.dart';
 import 'admin_deleted_accounts_screen.dart';
 import 'admin_depois_entrega_screen.dart';
 import 'admin_descobrir_screen.dart';
-import 'admin_lista_barata_screen.dart';
 import 'admin_menu_ia_screen.dart';
 import 'admin_equipa_lojas_screen.dart';
 import 'admin_discovery_filters_screen.dart';
@@ -1526,17 +1525,9 @@ List<AdminMenuSection> adminMenuSections() => [
       keywords: const ['descobrir', 'colecao', 'colecoes', 'bombar', 'avaliados', 'terra', 'baratos', 'novos', 'frio', 'listas', 'prontas', 'mercado', 'cabaz', 'pequeno-almoco', 'churrasco', 'jantar', 'cliente', 'inicial', 'pagina'],
       badge: 'novo',
     ),
-    // nota-90 B33 (06/12/2026): Lista mais barata da Guarda.
-    AdminMenuItem(
-      id: 'clientes_lista_mais_barata',
-      title: 'Lista mais barata',
-      subtitle: 'O cliente escreve ou fotografa a lista de compras e o app compara Continente, Pingo Doce, Auchan e Mercadona: ver comparações e economia, ligar/desligar, editar lojas, taxa por loja a mais (dinheiro), distância e cotas do dia, baixar planilha',
-      icon: Icons.receipt_long_outlined,
-      color: AppColors.primary,
-      builder: () => const AdminListaBarataScreen(),
-      keywords: const ['lista', 'barata', 'mais barata', 'comparar', 'comparacao', 'supermercado', 'mercado', 'continente', 'pingo', 'auchan', 'mercadona', 'economia', 'poupanca', 'foto', 'taxa', 'csv', 'planilha'],
-      badge: 'novo',
-    ),
+    // 27/12/2026: "Lista mais barata" saiu do menu — as funções admin_lista_barata_*
+    // nunca foram aplicadas no servidor (PROPOSTA_20261206_nota90_b33_*), a tela só dava
+    // erro. Volta quando forem aplicadas (tem taxa: precisa do "autorizo").
     AdminMenuItem(
       id: 'clientes_faixas_da_home',
       title: 'Faixas da home',

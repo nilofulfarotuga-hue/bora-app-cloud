@@ -1471,6 +1471,9 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
           '/admin/parceiros': (_) => const AdminPartnersScreen(),
           '/admin/notificacoes': (_) => const AdminSendNotificationScreen(),
           '/admin/orders': (_) => const AdminOrdersScreen(),
+          // 27/12/2026: o painel novo e o robô do painel mandam '/admin/pedidos';
+          // sem isto abria "Página não encontrada".
+          '/admin/pedidos': (_) => const AdminOrdersScreen(),
           '/admin/robot-suggestions': (_) => const AdminRobotSuggestionsScreen(),
           '/admin/ledger': (_) => const AdminExtratoDonoScreen(),
           // [ronda 04/10/2026 · admin-geral] Avisos que abriam "Página não

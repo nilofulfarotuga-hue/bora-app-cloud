@@ -4354,8 +4354,6 @@ const Map<String, String> kStringsEn = <String, String>{
       'This order has 18+ items: you will need to show an ID to the courier.',
   'Este pedido tem tabaco ou bebidas alcoólicas. Pede o documento de identificação ao cliente antes de entregar.':
       'This order has tobacco or alcohol. Ask the customer for an ID before handing it over.',
-  'Pedido guardado. Avisamos com toque às {0} de {1}.':
-      'Order saved. We will ring you at {0} on {1}.',
   'Este pedido é agendado para {0} às {1}. O estafeta é chamado sozinho às {2}.':
       'This order is scheduled for {0} at {1}. The courier is called automatically at {2}.',
   'Este prato já não está no menu da loja.':
@@ -8704,6 +8702,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Request done: you get {0} by {1}.',
   'Pedido feito: {0} a caminho da tua conta.':
       'Request done: {0} on its way to your account.',
+  'Pedido guardado. Avisamos com toque às {0} de {1}.':
+      'Order saved. We will ring you at {0} on {1}.',
   'Pedido mínimo em euros (opcional)':
       'Minimum order in euros (optional)',
   'Pedido não encontrado. Fecha e tenta de novo.':

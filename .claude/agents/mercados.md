@@ -33,7 +33,7 @@ zero duplicados — **sem nunca aplicar markup na DB** (o 15% é runtime via `pr
 - ❌ Zonas protegidas → `zonas-protegidas.md`.
 
 ## Ferramentas
-- Skills: `market-data-sync`, `market-data-cleaner`, `dedupe-market-products`, `weekly-market-prices`
+- Skills: `market-data-sync`, `market-data-cleaner`, `dedupe-market-products`
   (parada desde 21/12/2026), `category-mapper-v2`, `taxonomy-mapper`, `sync-market-photos`,
   `storeshopping-v2-debugger`.
 - MCP Supabase (SELECT/correção de catálogo com backup).

@@ -1,6 +1,6 @@
 ---
 name: lancar-missao-claude-code
-description: Lançar uma missão de app ou código para o Danilo: vai SEMPRE para a sessão existente "PC do Danilo" em automático (nunca VPS nem cortex_nova_ordem). Também como chegar ao PC quando uma sessão morre.
+description: Lançar uma missão de app ou código para o Danilo: vai SEMPRE para a sessão existente "PC do Danilo" em automático (nunca VPS nem cortex_nova_ordem), uma etapa pequena por sessão, acompanhada até ao fim. Também como chegar ao PC quando uma sessão morre.
 ---
 
 # Lançar missão no Claude Code (caminho certo)
@@ -21,6 +21,28 @@ description: Lançar uma missão de app ou código para o Danilo: vai SEMPRE par
 5. O Enter é bloqueado: pôr o separador à frente e dizer ao Danilo só "carrega Enter".
 6. Vigiar pelo e2e_log (run_id da missão) e aplicar por MCP o que vier bloqueado.
 7. NUNCA mandar missão grande pelo cortex_nova_ordem (loop).
+
+## Tamanho da sessão (corrigido 2 vezes na mesma semana: 25/12 12:32 e 26/12 12:07)
+
+> As missões avaliar-gorjeta-servicos (25/12) e robo-whatsapp-prova-de-vida (26/12, 7 blocos) pararam com a memória
+> cheia minutos depois de arrancar. A linha "limite de leitura" no prompt não chegou.
+
+- **Uma sessão = UMA etapa pequena.** Missão com mais de uma etapa vira várias sessões, uma depois da outra.
+- O prompt já leva os caminhos dos ficheiros e os factos que eu apurei por MCP; a sessão não os vai procurar.
+- Nada de mandar invocar várias skills nem ler ficheiros inteiros (`business_rules.md`, `PADRAO_BORA.md`,
+  `livro-indice`, `erros-aprendidos`): ler só por pesquisa (Grep) e em pedaços (offset/limit).
+- Progresso no `e2e_log` (fluxo = run_id) ao fim de cada passo.
+- Memória cheia = sessão NOVA a partir do último passo gravado; nunca continuar na mesma.
+
+## Acompanhar até ao fim (corrigido 27/12 17:01)
+
+> A taxa acima de 7 km, autorizada a 24/12, ficou 3 dias parada numa sessão do PC bloqueada pela tranca e um pedido de
+> 11 km saiu com o preço antigo. Na mesma semana, 4 missões do PC acabaram em push 403 com o trabalho só em remendo.
+
+- Quem lança a missão vigia o `e2e_log` dela. Estado `bloqueado`, `precisa-claude-ai`, push 403 ou sessão morta:
+  pego eu nela **no mesmo dia** (aplico por MCP, junto o remendo, ou abro a etapa seguinte noutra sessão).
+- Regra de preço ou de dinheiro autorizada pelo Danilo só se dá por feita quando a conta do servidor a prova num
+  pedido real ou num ensaio (SELECT com o valor novo). Antes disso não sai da lista.
 
 ## Chegar ao PC do Danilo
 

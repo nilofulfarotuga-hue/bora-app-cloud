@@ -19,15 +19,15 @@ OrderModel _pedido({DateTime? agendado}) => OrderModel(
     );
 
 void main() {
-  final marcada = DateTime.utc(2026, 12, 27, 13); // pronto 12:45, chama 12:30
+  final marcada = DateTime.utc(2026, 12, 27, 13); // pronto 12:45, chama 12:40
   tearDown(() => BoraLang.notifier.value = AppLang.pt);
 
-  test('cedo até às 12:30, depois já pode; sem hora marcada nunca trava', () {
+  test('cedo até às 12:40, depois já pode; sem hora marcada nunca trava', () {
     bool cedo(DateTime agora, {DateTime? para}) => cedoParaChamarEstafeta(
         scheduledFor: para, distanciaKm: 0.883, agora: agora);
     expect(cedo(DateTime.utc(2026, 12, 26, 13, 34), para: marcada), isTrue);
-    expect(cedo(DateTime.utc(2026, 12, 27, 12, 29), para: marcada), isTrue);
-    expect(cedo(DateTime.utc(2026, 12, 27, 12, 30), para: marcada), isFalse);
+    expect(cedo(DateTime.utc(2026, 12, 27, 12, 39), para: marcada), isTrue);
+    expect(cedo(DateTime.utc(2026, 12, 27, 12, 40), para: marcada), isFalse);
     expect(cedo(DateTime.utc(2026, 12, 26, 13, 34)), isFalse);
   });
 
@@ -47,12 +47,12 @@ void main() {
     expect(find.text('BOTAO'), findsNothing);
     expect(
         find.text('Este pedido é agendado para 27/12 às 13:00. '
-            'O estafeta é chamado sozinho às 12:30.'),
+            'O estafeta é chamado sozinho às 12:40.'),
         findsOneWidget);
   });
 
   testWidgets('na hora, e nos pedidos normais, o botão aparece', (t) async {
-    await abrir(t, _pedido(agendado: marcada), DateTime.utc(2026, 12, 27, 12, 30));
+    await abrir(t, _pedido(agendado: marcada), DateTime.utc(2026, 12, 27, 12, 40));
     expect(find.text('BOTAO'), findsOneWidget);
     await abrir(t, _pedido(), DateTime.utc(2026, 12, 26, 13, 34));
     expect(find.text('BOTAO'), findsOneWidget);

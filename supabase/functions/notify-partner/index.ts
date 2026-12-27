@@ -1,4 +1,6 @@
 // @ts-nocheck
+// v42 (27/12/2026, pedido do Danilo): pedido agendado de restaurante fica guardado e só toca perto da hora
+//   (pedido_agendado_guardado, 60 min antes da entrega). Se a pergunta falhar, toca (melhor cedo do que nunca).
 // v41 (20/12/2026, missão fecho-20-12): pedido novo por pagar (cartão/MB WAY sem paid/authorized) não toca na loja:
 //   devolve {ok:false, reason:'aguarda_pagamento'}. Dinheiro toca logo. Resto igual à v40.
 // v30 (07/12/2026, missão fecho-tudo-2026-12-07, bloco E2): a chamada da loja toca SÓ nos
@@ -133,6 +135,15 @@ Deno.serve(async (req) => {
   if (kind === 'new_order' && order && !lojaPodeSerAvisada(order)) {
     console.log('[notify-partner] v41 pedido por pagar, não avisa a loja:', order.id, order.payment_method, order.payment_status)
     return json({ ok: false, reason: 'aguarda_pagamento' })
+  }
+
+  // v42: agendado guardado — o partner_reavisar_pedidos_por_aceitar toca sozinho quando chega a hora.
+  if (kind === 'new_order' && order?.scheduled_for) {
+    const { data: guardado, error } = await supabase.rpc('pedido_agendado_guardado', { p_order_id: String(orderId) })
+    if (!error && guardado === true) {
+      console.log('[notify-partner] v42 agendado guardado, ainda não toca:', order.id, order.scheduled_for)
+      return json({ ok: false, reason: 'agendado_guardado' })
+    }
   }
 
   if (!firebaseProjectId || !firebaseServiceAcct) {

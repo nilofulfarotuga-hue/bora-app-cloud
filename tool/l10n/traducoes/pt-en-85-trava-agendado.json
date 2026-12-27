@@ -1,3 +1,4 @@
 {
-  "Este pedido é agendado para {0} às {1}. O estafeta é chamado sozinho às {2}.": "This order is scheduled for {0} at {1}. The courier is called automatically at {2}."
+  "Este pedido é agendado para {0} às {1}. O estafeta é chamado sozinho às {2}.": "This order is scheduled for {0} at {1}. The courier is called automatically at {2}.",
+  "Pedido guardado. Avisamos com toque às {0} de {1}.": "Order saved. We will ring you at {0} on {1}."
 }

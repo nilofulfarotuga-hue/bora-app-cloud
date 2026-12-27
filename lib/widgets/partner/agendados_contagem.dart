@@ -19,9 +19,35 @@ DateTime? prontoLocalDoPedido(OrderModel o) => horaProntoAgendado(
       readyAtPromised: o.readyAtPromised,
     );
 
+/// Pedido agendado GUARDADO (27/12/2026, pedido do Danilo): ainda por aceitar e
+/// longe da hora. Vê-se na secção "Agendados" mas não toca; toca 1 hora antes.
+/// Só restaurantes parceiros com entrega do Bora — quem chama passa
+/// [lojaComFluxoProprio] nas lojas que não são de comida, com entrega própria
+/// ou semanal, que continuam a tocar logo.
+bool agendadoGuardado(OrderModel o, DateTime agora,
+        {bool lojaComFluxoProprio = false}) =>
+    !lojaComFluxoProprio &&
+    o.status == OrderStatus.created &&
+    o.scheduledFor != null &&
+    !o.isTakeaway &&
+    o.isPartnerStore &&
+    o.serviceType == OrderServiceType.restaurant &&
+    agora.isBefore(tocaNaLojaEm(o.scheduledFor!));
+
+/// "Pedido guardado. Avisamos com toque às 12:00 de 28/12." (hora de Lisboa).
+String textoPedidoGuardado(OrderModel o) {
+  String dd(int n) => n.toString().padLeft(2, '0');
+  final h = horaLisboa(tocaNaLojaEm(o.scheduledFor!));
+  return 'Pedido guardado. Avisamos com toque às {0} de {1}.'.trArgs([
+    '${dd(h.hour)}:${dd(h.minute)}',
+    '${dd(h.day)}/${dd(h.month)}',
+  ]);
+}
+
 /// Vai para a secção "Agendados": pedido com hora marcada, com entrega (não
 /// é levantamento), já aceite pela loja e ainda não levantado pelo estafeta.
-/// Os que esperam o "aceitar" ficam em cima, com os outros pedidos novos.
+/// Os que já tocam à espera do "aceitar" ficam em cima, com os pedidos novos;
+/// os guardados ([agendadoGuardado]) entram aqui.
 bool vaiParaAgendados(OrderModel o) =>
     o.scheduledFor != null &&
     !o.isTakeaway &&
@@ -34,12 +60,14 @@ bool vaiParaAgendados(OrderModel o) =>
 /// farmácias, lojas) ficam como estavam.
 ({List<OrderModel> agora, List<OrderModel> agendados}) separarAgendados(
     List<OrderModel> pedidos,
-    {bool lojaNaoComida = false}) {
+    {bool lojaNaoComida = false,
+    bool Function(OrderModel)? guardado}) {
   if (lojaNaoComida) return (agora: pedidos, agendados: const <OrderModel>[]);
   final agora = <OrderModel>[];
   final agendados = <OrderModel>[];
   for (final o in pedidos) {
-    (vaiParaAgendados(o) ? agendados : agora).add(o);
+    (vaiParaAgendados(o) || (guardado?.call(o) ?? false) ? agendados : agora)
+        .add(o);
   }
   agendados.sort((a, b) =>
       (prontoLocalDoPedido(a) ?? a.scheduledFor!)
@@ -83,6 +111,41 @@ class CabecalhoAgendados extends StatelessWidget {
                 fontWeight: FontWeight.w800,
                 fontSize: 16,
                 color: Color(0xFF9D174D)),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Faixa do pedido guardado, por cima do cartão.
+class AvisoPedidoGuardado extends StatelessWidget {
+  const AvisoPedidoGuardado({super.key, required this.pedido});
+  final OrderModel pedido;
+
+  @override
+  Widget build(BuildContext context) {
+    const cor = Color(0xFF9D174D);
+    return Container(
+      key: Key('guardado_${pedido.id}'),
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: cor.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: cor.withValues(alpha: 0.35)),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.notifications_paused_outlined, color: cor, size: 18),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              textoPedidoGuardado(pedido),
+              style: const TextStyle(
+                  color: cor, fontWeight: FontWeight.w800, fontSize: 14),
+            ),
           ),
         ],
       ),
@@ -178,7 +241,7 @@ class _ContagemProntoAgendadoState extends State<ContagemProntoAgendado> {
 }
 
 /// "Este pedido é agendado para 27/12 às 13:00. O estafeta é chamado sozinho
-/// às 12:30." (hora de Lisboa).
+/// às 12:40." (hora de Lisboa).
 String textoPedidoAgendadoAindaNao(OrderModel o) {
   String dd(int n) => n.toString().padLeft(2, '0');
   final e = horaLisboa(o.scheduledFor!);

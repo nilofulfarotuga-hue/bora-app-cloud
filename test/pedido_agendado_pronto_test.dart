@@ -1,6 +1,6 @@
 // Missão pedido-agendado-pronto-2026-12-03: a hora marcada é a chegada ao
 // cliente; a loja tem de ter PRONTO = marcada − viagem − 10 min (aos 5 min mais
-// próximos) e o estafeta é chamado 15 min antes do pronto.
+// próximos) e o estafeta é chamado 5 min antes do pronto (27/12/2026).
 import 'package:bora_app/l10n/bora_lang.dart';
 import 'package:bora_app/services/pedido_agendado_pronto_service.dart';
 import 'package:bora_app/utils/pedido_agendado_pronto.dart';
@@ -41,10 +41,10 @@ void main() {
     DateTime? pronto(double? km) =>
         horaProntoAgendado(scheduledFor: entrega, distanciaKm: km);
 
-    test('caso de hoje: 20:00, 2,749 km → pronto 19:45, chamada 19:30', () {
+    test('caso de hoje: 20:00, 2,749 km → pronto 19:45, chamada 19:40', () {
       final p = pronto(2.749)!;
       expect(p, DateTime.utc(2026, 12, 3, 19, 45)); // 19:44 → 19:45
-      expect(chamarEstafetaAgendado(p), DateTime.utc(2026, 12, 3, 19, 30));
+      expect(chamarEstafetaAgendado(p), DateTime.utc(2026, 12, 3, 19, 40));
     });
     test('0,5 km → 19:47 arredonda para 19:45', () {
       expect(pronto(0.5), DateTime.utc(2026, 12, 3, 19, 45));
@@ -110,7 +110,7 @@ void main() {
       expect(
           textoHorasAgendadoPainel(entrega, DateTime.utc(2026, 12, 3, 19, 45)),
           'Entrega ao cliente às 20:00 · Ter PRONTO às 19:45 '
-          '(entregador chamado às 19:30, hora de Lisboa)');
+          '(entregador chamado às 19:40, hora de Lisboa)');
     });
     test('sem hora de pronto: só a entrega', () {
       expect(textoHorasAgendadoLoja(entrega, null),

@@ -75,6 +75,7 @@ import 'partner/impressao/parceiro_impressoes_screen.dart' show ImpressaoPedidos
 import '../widgets/partner/farmacia_painel.dart';
 
 import '../widgets/partner/partner_lang_sync.dart';
+import '../utils/pedido_agendado_pronto.dart';
 import '../widgets/horas_pedido_agendado.dart';
 import '../widgets/partner/agendados_contagem.dart';
 import '../widgets/viagem_parceiro_letras.dart';
@@ -259,6 +260,10 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
   final Set<String> _knownCreatedOrderIds = <String>{};
   final SoundService _soundService = SoundService();
   Timer? _vibrationTimer;
+
+  /// 27/12/2026: acorda o ecrã quando um pedido agendado guardado chega à hora
+  /// de tocar (sem isto só tocava na mudança seguinte da lista).
+  Timer? _guardadosTimer;
   int _pendingReservationsCount = 0;
   final Set<String> _seenPendingReservationIds = <String>{};
   RealtimeChannel? _reservationsChannel;
@@ -664,6 +669,7 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
     _dispatchDecisionChannel?.unsubscribe();
     _dispatchDecisionChannel = null;
     _vibrationTimer?.cancel();
+    _guardadosTimer?.cancel();
     _soundService.dispose();
     super.dispose();
   }
@@ -932,7 +938,33 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
     Navigator.of(context).popUntil((route) => route.isFirst);
   }
 
-  void _handleNewOrders(List<OrderModel> orders) async {
+  /// Pedido agendado ainda guardado (não toca): regra em [agendadoGuardado].
+  bool _guardado(OrderModel o, RestaurantModel loja) => agendadoGuardado(
+        o,
+        DateTime.now(),
+        lojaComFluxoProprio: loja.lojaNaoComida ||
+            loja.entregaPropria ||
+            EntregaSemanalEstado.instance.eSemanal(loja.id),
+      );
+
+  void _acordarNaHoraDoGuardado(
+      List<OrderModel> orders, RestaurantModel loja) {
+    _guardadosTimer?.cancel();
+    _guardadosTimer = null;
+    final horas = [
+      for (final o in orders)
+        if (_guardado(o, loja)) tocaNaLojaEm(o.scheduledFor!)
+    ]..sort();
+    if (horas.isEmpty) return;
+    final falta = horas.first.difference(DateTime.now());
+    _guardadosTimer = Timer(falta + const Duration(seconds: 1), () {
+      if (mounted) setState(() {});
+    });
+  }
+
+  void _handleNewOrders(List<OrderModel> todos, RestaurantModel loja) async {
+    _acordarNaHoraDoGuardado(todos, loja);
+    final orders = todos.where((o) => !_guardado(o, loja)).toList();
     final createdIds = orders
         .where((order) =>
             order.status == OrderStatus.created &&
@@ -1104,7 +1136,7 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      _handleNewOrders(activePartnerOrders);
+      _handleNewOrders(activePartnerOrders, currentRestaurant);
     });
 
     // C3: ganhos do servidor; recarrega quando muda o nº de entregues.
@@ -1937,8 +1969,19 @@ class _OrdersSection extends StatelessWidget {
     // 03/12/2026 (pedido-agendado-pronto, adendo do Danilo): os agendados já
     // aceites vão para a secção "Agendados", pela hora de ter PRONTO, com a
     // contagem. Lojas que não são de comida ficam como estavam.
+    // 27/12/2026: os guardados (por aceitar, ainda longe da hora) também.
+    bool guardado(OrderModel o) => agendadoGuardado(
+          o,
+          DateTime.now(),
+          lojaComFluxoProprio: loja == null ||
+              loja!.lojaNaoComida ||
+              loja!.entregaPropria ||
+              EntregaSemanalEstado.instance.eSemanal(loja!.id),
+        );
     final grupos =
-        separarAgendados(orders, lojaNaoComida: loja?.lojaNaoComida ?? false);
+        separarAgendados(orders,
+            lojaNaoComida: loja?.lojaNaoComida ?? false,
+            guardado: guardado);
     Widget cartao(OrderModel order) => _PartnerOrderCard(
           order: order,
           loja: loja,
@@ -1968,7 +2011,10 @@ class _OrdersSection extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                ContagemProntoAgendado(pedido: order),
+                if (guardado(order))
+                  AvisoPedidoGuardado(pedido: order)
+                else
+                  ContagemProntoAgendado(pedido: order),
                 cartao(order),
               ],
             ),

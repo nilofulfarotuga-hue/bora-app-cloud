@@ -132,11 +132,24 @@ class _AdminDispatchSettingsScreenState
       description:
           'Quantos minutos antes da hora de PRONTO o entregador é chamado nos '
           'pedidos agendados de restaurante parceiro. Ex.: pronto 19:45 → '
-          'chamado às 19:30.',
+          'chamado às 19:40.',
       minValue: 0,
       maxValue: 60,
-      defaultValue: 15,
+      defaultValue: 5,
       icon: Icons.delivery_dining_outlined,
+    ),
+    _DispatchSettingSpec(
+      key: 'pedido_agendado_tocar_loja_minutos',
+      label: 'Pedido agendado: tocar na loja antes da entrega',
+      unit: 'minutos',
+      description:
+          'O pedido agendado de restaurante parceiro fica guardado, sem tocar, '
+          'e só chama a loja para aceitar estes minutos antes da hora marcada. '
+          'Ex.: marcado 13:00 → toca às 12:00.',
+      minValue: 30,
+      maxValue: 720,
+      defaultValue: 60,
+      icon: Icons.notifications_paused_outlined,
     ),
     _DispatchSettingSpec(
       key: 'pedido_agendado_lembrete_preparo_padrao_min',

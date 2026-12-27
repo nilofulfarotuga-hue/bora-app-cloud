@@ -5,7 +5,9 @@
 ///   PRONTO = hora marcada − viagem loja→cliente − 10 min de margem,
 ///            arredondado aos 5 min mais próximos.
 ///   viagem = distância/30 km/h (mínimo 3, máximo 60 min; 10 min sem distância).
-///   O estafeta é chamado 15 min antes da hora de pronto.
+///   O estafeta é chamado 5 min antes da hora de pronto (27/12/2026; eram 15).
+///   A loja só é chamada a aceitar 60 min antes da hora marcada (27/12/2026):
+///   até lá o pedido fica guardado, sem tocar.
 ///   Se a loja prometeu uma hora (`ready_at_promised`), essa manda.
 ///
 /// A conta que manda está no servidor (`pedido_agendado_pronto_em`); esta é a
@@ -19,8 +21,18 @@ import 'hora_lisboa.dart';
 const int kMargemProntoAgendadoMin = 10;
 
 /// Minutos antes da hora de pronto em que o estafeta é chamado
-/// (`dispatch_antecedencia_pronto_agendado_minutos`, 15 de origem).
-const int kChamarAntesDoProntoMin = 15;
+/// (`dispatch_antecedencia_pronto_agendado_minutos`, 5 desde 27/12/2026).
+const int kChamarAntesDoProntoMin = 5;
+
+/// Minutos antes da hora marcada em que o pedido guardado toca na loja
+/// (`pedido_agendado_tocar_loja_minutos`, 60 de origem).
+const int kTocarLojaAntesMin = 60;
+
+/// Hora em que a loja é chamada a aceitar um pedido agendado. A mesma conta do
+/// servidor (`_pedido_agendado_toca_em`).
+DateTime tocaNaLojaEm(DateTime scheduledFor,
+        {int antesMin = kTocarLojaAntesMin}) =>
+    scheduledFor.subtract(Duration(minutes: antesMin));
 
 /// Minutos de viagem loja→cliente: km/30*60, mínimo 3, máximo 60; 10 sem
 /// distância. Conta em metros inteiros para não errar o arredondamento
@@ -53,7 +65,7 @@ DateTime? horaProntoAgendado({
   return DateTime.fromMillisecondsSinceEpoch(arredondado * 1000, isUtc: true);
 }
 
-/// Hora em que o estafeta é chamado: 15 min antes da hora de pronto.
+/// Hora em que o estafeta é chamado: 5 min antes da hora de pronto.
 DateTime chamarEstafetaAgendado(DateTime pronto,
         {int antesMin = kChamarAntesDoProntoMin}) =>
     pronto.subtract(Duration(minutes: antesMin));

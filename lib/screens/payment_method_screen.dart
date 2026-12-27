@@ -950,7 +950,16 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen>
                               return '{0} + {1} €/km acima de 4 km.'.trArgs([base, perKm.toStringAsFixed(2).replaceAll('.', ',')]);
                             }
                             if (extra <= 0) return null;
-                            return '{0} € base + {1} € por {2}km extra'.trArgs([baseFee.toStringAsFixed(2).replaceAll('.', ','), (perKm * extra).toStringAsFixed(2).replaceAll('.', ','), extra.toStringAsFixed(1)]);
+                            // Acima de 7 km o km é mais caro: o extra vem da
+                            // conta inteira, não de €/km × km.
+                            final double valorExtra =
+                                PricingService.calculateBreakdown(
+                                      serviceType: st,
+                                      subtotal: 0,
+                                      distanceKm: d,
+                                    ).deliveryFee -
+                                    baseFee;
+                            return '{0} € base + {1} € por {2}km extra'.trArgs([baseFee.toStringAsFixed(2).replaceAll('.', ','), valorExtra.toStringAsFixed(2).replaceAll('.', ','), extra.toStringAsFixed(1)]);
                           }(),
                         ),
                         // Entrega grátis (28/10/2026): quanto falta, como no carrinho.

@@ -84,6 +84,7 @@ class _AdminPlatformSettingsScreenState extends State<AdminPlatformSettingsScree
             rotulosFavoresRecibos[s.key] ??
             rotulosRecibosVerdes[s.key] ??
             kRotulosDepositoVolta[s.key] ??
+            kRotulosEntregaLonge[s.key] ??
             kRotulosReservaCartao[s.key] ??
             kRotulosVisualV2[s.key];
         // As chaves da limpeza de 23-24/11/2026 foram gravadas com a categoria
@@ -303,6 +304,9 @@ class _AdminPlatformSettingsScreenState extends State<AdminPlatformSettingsScree
     // caminho com motivo e auditoria (_isMoneyKey: "cents" e a lista
     // kChavesDinheiroSemMarca) — mudam o que o cliente paga.
     if (kRotulosDepositoVolta.containsKey(key)) return true;
+    // Entrega longe (27/12/2026): preço por km acima do limite. As três vão
+    // pelo caminho com motivo e auditoria — mudam o que se cobra e se paga.
+    if (kRotulosEntregaLonge.containsKey(key)) return true;
     // Reserva no cartão e alerta de cancelamento por aprovar (30/11/2026).
     // O interruptor vai pelo caminho com motivo e auditoria
     // (kChavesDinheiroSemMarca); os outros são afinações, não são preço.
@@ -816,6 +820,7 @@ class _AdminPlatformSettingsScreenState extends State<AdminPlatformSettingsScree
       final erro = _validaTaxaPedidoPequeno(s.key, parsed) ??
           _validaFavoresRecibos(s.key, parsed) ??
           erroDepositoVolta(s.key, parsed) ??
+          erroEntregaLonge(s.key, parsed) ??
           erroPedirAvaliacaoLoja(s.key, parsed) ??
           erroAlertaMbway(s.key, parsed);
       if (erro != null) {
@@ -944,7 +949,8 @@ class _AdminPlatformSettingsScreenState extends State<AdminPlatformSettingsScree
     // TAXA DE SERVIÇO DO NÃO-PARCEIRO — validação antes de gravar.
     final erroTaxa = _validaTaxaServicoNaoParceiro(s.key, novo) ??
         _validaFavoresRecibos(s.key, novo) ??
-        erroDepositoVolta(s.key, novo);
+        erroDepositoVolta(s.key, novo) ??
+        erroEntregaLonge(s.key, novo);
     if (erroTaxa != null) {
       if (mounted) {
         ScaffoldMessenger.of(context)
@@ -1230,6 +1236,8 @@ const Set<String> kChavesDinheiroSemMarca = <String>{
   // Reserva no cartão (30/11/2026): ligar muda QUANDO o cartão do cliente é
   // cobrado — vai com motivo e fica auditado.
   'cartao_reserva_ligado',
+  // Entrega longe (27/12/2026): o limite em km decide o preço da entrega.
+  'delivery_long_distance_km',
   // Depósito Volta (09/11/2026): ligar/desligar cobra ou deixa de cobrar o
   // depósito a todos os clientes — vai com motivo e fica auditado.
   'volta_deposit_enabled',
@@ -1322,6 +1330,32 @@ const Map<String, String> kRotulosDepositoVolta = <String, String>{
       'Depósito Volta ligado (cobra o depósito ao cliente). Desligado = os '
           'pedidos novos deixam de levar a linha do depósito.',
 };
+
+/// [Entrega longe · 27/12/2026] Lojas e restaurantes: preço por km acima do
+/// limite. Etiqueta PT-BR; estar aqui TORNA a chave editável, pelo diálogo com
+/// motivo e auditoria (_isMoneyKey).
+const Map<String, String> kRotulosEntregaLonge = <String, String>{
+  'delivery_long_distance_km':
+      'Entrega longe: a partir de quantos km vale o preço por km maior (hoje 7). Só lojas e restaurantes. Para desligar, use 9999.',
+  'delivery_long_per_km_cents':
+      'Entrega longe: quanto o cliente paga por cada km acima do limite (centavos; 100 = 1,00 €).',
+  'driver_long_per_km_cents':
+      'Entrega longe: quanto o entregador ganha por cada km acima do limite (centavos; 70 = 0,70 €), no lugar do valor por km normal. O resto fica para a Bora.',
+};
+
+/// Validação das chaves da Entrega longe. O servidor lê-as como número: texto
+/// partiria o preço de todos os pedidos. Devolve o erro (PT-BR) ou `null`.
+String? erroEntregaLonge(String key, Object? valor) {
+  if (!kRotulosEntregaLonge.containsKey(key)) return null;
+  if (key == 'delivery_long_distance_km') {
+    return valor is num && valor >= 4 && valor <= 9999
+        ? null
+        : 'Use um número de km entre 4 e 9999 (7 = acima de 7 km).';
+  }
+  return valor is num && valor == valor.roundToDouble() && valor >= 0 && valor <= 500
+      ? null
+      : 'Use centavos INTEIROS entre 0 e 500 (100 = 1,00 € por km).';
+}
 
 /// Validação das chaves do Depósito Volta. O servidor lê-as com `::int` e
 /// `::boolean`. Devolve a mensagem de erro (PT-BR) ou `null`.

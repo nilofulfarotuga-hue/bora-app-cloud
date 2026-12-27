@@ -60,6 +60,15 @@ class PricingService {
   static const double _driverBasePay = 3.80;
   static const double _driverPerKmRate = 0.2;
 
+  // Entrega longe (Danilo, 24/12 e 27/12/2026) — lojas e restaurantes: cada km
+  // acima de 7 custa 1,00 € ao cliente; 0,70 € para o estafeta (no lugar dos
+  // 0,20 €/km e fora da partilha dos 30%) e 0,30 € para a Bora. Espelho de
+  // `delivery_long_distance_km`, `delivery_long_per_km_cents` e
+  // `driver_long_per_km_cents`: quem cobra é o servidor.
+  static const double _longDistanceKm = 7.0;
+  static const double _longClientPerKm = 1.0;
+  static const double _longDriverPerKm = 0.7;
+
   // Partner commission split: 10% visible (partner pays) + 5% hidden markup
   // (in product prices) + 5% service fee (client pays at checkout) = 20% total.
   static const double _partnerCommissionRate = 0.10;     // visible to partner
@@ -149,6 +158,10 @@ class PricingService {
     final apartmentPlatformBonus =
         apartmentDelivery ? _apartmentPlatformShare : 0.0;
 
+    // Entrega longe: só conta nos ramos de loja/restaurante (não em encomendas).
+    final shortKm = math.min(normalizedDistance, _longDistanceKm);
+    final longKm = normalizedDistance - shortKm;
+
     double deliveryFee = 0;
     double serviceFee = 0;
     double platformCommission = 0;
@@ -169,9 +182,10 @@ class PricingService {
       // Commission split: 10% visible (partner pays) + 5% client service fee
       // + 5% hidden markup (already embedded in product prices via CartStore).
       final extraDistancePartner =
-          math.max(0.0, normalizedDistance - _packageBaseDistanceKm);
+          math.max(0.0, shortKm - _packageBaseDistanceKm);
       deliveryFee = _partnerDeliveryFee +
           (extraDistancePartner * _packageExtraPerKm) +
+          (longKm * _longClientPerKm) +
           apartmentSurcharge;
       serviceFee = _roundCurrency(normalizedSubtotal * _partnerServiceFeeRate);
       platformCommission =
@@ -179,7 +193,8 @@ class PricingService {
           apartmentPlatformBonus;
       // Driver: base + km + apartment + optional stacking bonus (2nd order).
       driverEarnings = _roundCurrency(_driverBasePay +
-          (_driverPerKmRate * normalizedDistance) +
+          (_driverPerKmRate * shortKm) +
+          (_longDriverPerKm * longKm) +
           apartmentDriverBonus +
           (isStackedPartnerBonus ? _partnerStackingBonus : 0.0));
     } else if (isNonPartnerOrder) {
@@ -190,10 +205,11 @@ class PricingService {
       const purchaseFee = _nonPartnerPurchaseFee; // €2.50
 
       final extraDistanceNP =
-          math.max(0.0, normalizedDistance - _packageBaseDistanceKm);
+          math.max(0.0, shortKm - _packageBaseDistanceKm);
       serviceFee = purchaseFee;
       deliveryFee = _partnerDeliveryFee +
           (extraDistanceNP * _packageExtraPerKm) +
+          (longKm * _longClientPerKm) +
           apartmentSurcharge;
       platformCommission = purchaseFee + apartmentPlatformBonus;
 
@@ -203,17 +219,21 @@ class PricingService {
           serviceType == OrderServiceType.storeShopping ? _shoppingDriverBonus : 0.0;
       final driverFixed = _roundCurrency(_driverBasePay +
           shoppingBonus +
-          (_driverPerKmRate * normalizedDistance) +
+          (_driverPerKmRate * shortKm) +
           apartmentDriverBonus);
 
       // Driver shares 30% of Bora net profit.
       // Bora gross = markup (already in prices) + delivery fee + service fee.
       // Bora net  = gross − driver fixed pay (before profit share).
       final boraMarkup = _roundCurrency(normalizedSubtotal * _nonPartnerMarkupRate);
-      final boraGross = boraMarkup + deliveryFee + serviceFee;
+      // Os km acima de 7 ficam fora desta partilha: já se dividem 0,70 / 0,30.
+      final boraGross = boraMarkup +
+          (deliveryFee - longKm * _longClientPerKm) +
+          serviceFee;
       final boraNat = math.max(0.0, boraGross - driverFixed);
-      driverEarnings =
-          _roundCurrency(driverFixed + _roundCurrency(boraNat * _driverProfitShareRate));
+      driverEarnings = _roundCurrency(driverFixed +
+          _roundCurrency(boraNat * _driverProfitShareRate) +
+          (_longDriverPerKm * longKm));
     } else if (isPackageService) {
       // ── LOGISTICS (carryGroceries / sendPackage) ───────────────────────────
       final extraDistance =
@@ -269,14 +289,18 @@ class PricingService {
   }
 
   /// Quick estimate of the delivery fee for a restaurant card preview.
-  /// Matches the breakdown formula: base partner fee + €0.50/km beyond 4 km.
+  /// Matches the breakdown formula: base partner fee + €0.50/km beyond 4 km
+  /// + €1.00/km beyond 7 km.
   static double estimatedDeliveryFee({
     required double distanceKm,
     required bool isPartner,
   }) {
     final d = _sanitizeDistance(distanceKm);
-    final overage = d > 4 ? (d - 4) * 0.5 : 0.0;
-    return _roundCurrency(_partnerDeliveryFee + overage);
+    final shortKm = math.min(d, _longDistanceKm);
+    final overage = shortKm > 4 ? (shortKm - 4) * 0.5 : 0.0;
+    return _roundCurrency(_partnerDeliveryFee +
+        overage +
+        (d - shortKm) * _longClientPerKm);
   }
 
   static double _sanitizeDistance(double distanceKm) {

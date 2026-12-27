@@ -39,7 +39,10 @@
 
 ### 2.1 Taxa de Entrega (cliente paga)
 - Até 4 km: **€2,50**
-- Acima de 4 km: **€2,50 + €0,50 por km adicional**
+- Dos 4 aos 7 km: **€2,50 + €0,50 por km adicional**
+- Acima de 7 km (Danilo, 24/12 e 27/12/2026; só lojas e restaurantes): **€4,00 + €1,00 por cada km acima de 7**. Desse euro,
+  **€0,70 para o estafeta** (no lugar dos €0,20/km e fora dos 30% do lucro) e **€0,30 para a Bora**. 10 km = €7,00; 15 km = €12,00.
+  Chaves `delivery_long_distance_km` (7), `delivery_long_per_km_cents` (100), `driver_long_per_km_cents` (70). No ar no servidor desde 27/12/2026 17:05.
 
 ### 2.2 Taxa de Serviço (CONFIRMADO via MCP — Sessão 2 · 2026-05-03)
 

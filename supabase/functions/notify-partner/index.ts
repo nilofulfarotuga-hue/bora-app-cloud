@@ -1,40 +1,8 @@
 // @ts-nocheck
 // v41 (20/12/2026, missão fecho-20-12): pedido novo por pagar (cartão/MB WAY sem paid/authorized) não toca na loja:
-//   devolve {ok:false, reason:'aguarda_pagamento'}. Dinheiro toca logo. Resto igual à v40.
-// v30 (07/12/2026, missão fecho-tudo-2026-12-07, bloco E2): a chamada da loja toca SÓ nos
-//   aparelhos da loja. Caso: o telemóvel do Danilo entrou a 28/10 com a conta do dono da
-//   Boom! Burger e ficou inscrito; a 07/12 tocava a chamada do parceiro. Agora os destinos são
-//   os aparelhos ativos das contas da loja — as DUAS colunas de dono (user_ e user_id) e a
-//   equipa ativa com permissão de pedidos (restaurant_members, com feature_equipa_lojas ligado).
-//   O token antigo restaurants.fcm_token só serve de recurso se não estiver ativo noutra conta.
-//   No servidor, o gatilho trg_push_token_um_dono desliga o aparelho das contas antigas quando
-//   outra conta entra nele (migração 20261207212736). O resto: igual à v29.
-// v29 (05/12/2026, missão sons-bora-2026-12-05): cada aviso ao parceiro leva o som do Bora
-//   (tabela em _shared/sons.ts) no iPhone que já tem a app nova (app_build gravado). Quem não
-//   tem app_build recebe o 'bora_alert.wav' de sempre. No Android o aviso continua data-only:
-//   é a app que escolhe o canal pelo `type`. Pedido novo (e reaviso): alerta crítico do iPhone
-//   só com o interruptor ios_alerta_critico_ativo ligado. Quem recebe e o resto: igual à v28.
-// v28 (03/12/2026, missão pedido-agendado-pronto-2026-12-03): no aviso de pedido novo de um
-//   pedido AGENDADO, o texto leva as duas horas — "Entrega ao cliente às 20:00 · Ter PRONTO às
-//   19:45". A hora de pronto vem de pedido_agendado_pronto_em (a mesma que chama o estafeta);
-//   se a função ainda não existir no servidor, faz a mesma conta aqui.
-//   Ponto de partida: a v27 que estava no ar (o repo tinha ficado na v24).
-// v27 (17/11/2026, Claude.ai): iPhone recebe 'apns-collapse-id' = id do pedido, para o reaviso de
-//   20 em 20 s (cron parceiro-reaviso-pedido-por-aceitar) substituir o aviso anterior em vez de
-//   empilhar 40 avisos iguais — cada um volta a tocar.
-// v26 (17/11/2026, Claude.ai — caso Farmácia da Sé): o aviso de pedido novo vai para TODOS os
-//   telemóveis ativos da loja (partner_push_tokens ativos), não só para o último que abriu a app.
-//   Causa: a Sé tem 2 iPhones na mesma conta; a v25 mandava só ao mais recente e o outro
-//   só via o pedido ao desbloquear e abrir a app.
-// v24 (04/10/2026, agente parceiro):
-//  - iPhone: o aviso de pedido novo passa a ser um ALERTA com som (apns-push-type
-//    alert, prioridade 10, time-sensitive).
-//  - Android: continua data-only (a app toca o som em ciclo até alguém aceitar),
-//    prioridade alta, ttl 10 min.
-//  - Quem pode pedir: chave de serviço, admin, dono da loja, ou o cliente do pedido
-//    daquela loja.
-//  - Aceita customTitle/customBody (reservas) e restaurant_id/title/body.
-// v21 fix: partner_push_tokens usa 'partner_id' nao 'user_id'
+//   devolve {ok:false, reason:'aguarda_pagamento'}. Dinheiro toca logo. Resto igual à v40 (v30 no código).
+// v30 (07/12/2026): a chamada da loja toca SÓ nos aparelhos da loja (donos user_/user_id + equipa ativa com pedidos).
+// v29: som do Bora por aviso. v28: pedido agendado leva as duas horas. v27: apns-collapse-id. v26: todos os telemóveis da loja.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { secretKey } from '../_shared/keys.ts'
 import { chamadaDoServidor, respostaAoPing, tokenBearer, utilizadorDoPedido } from '../_shared/chaves.ts'
@@ -42,8 +10,6 @@ import { alertaCriticoAtivo, somAps, somDoAvisoAoParceiro, type Aparelho, type S
 import { contasDaLojaParaChamar, tokenEstaNoutraConta } from '../_shared/contas_da_loja.ts'
 import { lojaPodeSerAvisada } from '../_shared/pagamento_loja.ts'
 
-// v29: kinds que chegam aqui e que a tabela de _shared/sons.ts ainda não conhece.
-// 'personalizado_novo' é um pedido novo à loja (irmão de 'impressao_nova'); a app já o trata assim.
 const SOM_LOCAL: Record<string, Som> = { personalizado_novo: 'chamada_parceiro' }
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -53,11 +19,9 @@ const corsHeaders = {
 const json = (body, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
 
-// v28: hora de Lisboa "20:00".
 const horaLisboa = (d: Date) =>
   d.toLocaleTimeString('pt-PT', { timeZone: 'Europe/Lisbon', hour: '2-digit', minute: '2-digit', hour12: false })
 
-// v28: a mesma conta de pedido_agendado_pronto_em, só para quando a função não responde.
 function prontoAgendadoLocal(order): Date | null {
   if (!order?.scheduled_for) return null
   if (order.ready_at_promised) return new Date(order.ready_at_promised)
@@ -74,7 +38,7 @@ Deno.serve(async (req) => {
   const supabaseUrl = Deno.env.get('SUPABASE_URL')!
   const serviceKey = secretKey()!
   const anonKey = Deno.env.get('SUPABASE_ANON_KEY') ?? ''
-  console.log('[notify-partner] v41 INVOKED')
+  console.log('[notify-partner] v42 INVOKED')
   const servidor = await chamadaDoServidor(req)
   if (servidor) {
     const pong = await respostaAoPing(req, corsHeaders)
@@ -128,11 +92,20 @@ Deno.serve(async (req) => {
   }
   if (!autorizado) return json({ ok: false, reason: 'forbidden' }, 403)
 
-  // v41 (20/12/2026, missão fecho-20-12, bloco 1): a loja só recebe o pedido novo DEPOIS de a Stripe aprovar o
-  // pagamento (a dinheiro continua como estava). O order_store.dart chama isto logo ao criar pedidos a cartão/MB WAY.
+  // v41 (bloco 1, fecho-20-12): a loja só recebe o pedido novo DEPOIS de a Stripe aprovar o pagamento (dinheiro toca logo).
   if (kind === 'new_order' && order && !lojaPodeSerAvisada(order)) {
     console.log('[notify-partner] v41 pedido por pagar, não avisa a loja:', order.id, order.payment_method, order.payment_status)
     return json({ ok: false, reason: 'aguarda_pagamento' })
+  }
+
+  // v42 (27/12/2026, pedido do Danilo): agendado de restaurante fica guardado e só toca perto da hora
+  // (o partner_reavisar_pedidos_por_aceitar toca sozinho quando chega). Se a pergunta falhar, toca.
+  if (kind === 'new_order' && order?.scheduled_for) {
+    const { data: guardado, error } = await supabase.rpc('pedido_agendado_guardado', { p_order_id: String(orderId) })
+    if (!error && guardado === true) {
+      console.log('[notify-partner] v42 agendado guardado, ainda não toca:', order.id, order.scheduled_for)
+      return json({ ok: false, reason: 'agendado_guardado' })
+    }
   }
 
   if (!firebaseProjectId || !firebaseServiceAcct) {
@@ -145,7 +118,6 @@ Deno.serve(async (req) => {
 
   const destinos: { token: string; rowId: string | null; aparelho: Aparelho | null }[] = []
   const vistos = new Set<string>()
-  // v30: as contas da loja (dono pelas duas colunas + equipa ativa com pedidos).
   const contasDaLoja = await contasDaLojaParaChamar(supabase, restaurantId, restaurant)
   if (contasDaLoja.length > 0) {
     const { data: pushRows } = await supabase.from('partner_push_tokens')
@@ -157,16 +129,14 @@ Deno.serve(async (req) => {
     }
   }
   if (restaurant?.fcm_token && !vistos.has(restaurant.fcm_token)) {
-    // v30: o token antigo só se o aparelho não estiver agora noutra conta.
     if (destinos.length === 0 && !(await tokenEstaNoutraConta(supabase, restaurant.fcm_token, contasDaLoja))) {
-      // v29: token antigo da loja = app antiga, salvo se o mesmo token tiver app_build gravado.
       const { data: ap } = await supabase.from('partner_push_tokens')
         .select('platform, app_build').eq('fcm_token', restaurant.fcm_token).not('app_build', 'is', null).limit(1)
       destinos.push({ token: restaurant.fcm_token, rowId: null, aparelho: ap?.[0] ?? null })
     }
   }
   if (destinos.length === 0) {
-    console.log('[notify-partner] v30 no fcm token found for restaurant', restaurantId)
+    console.log('[notify-partner] v41 no fcm token found for restaurant', restaurantId)
     return json({ ok: false, reason: 'no_fcm_token' })
   }
   let accessToken: string
@@ -176,11 +146,9 @@ Deno.serve(async (req) => {
   }
 
   const isNew = kind === 'new_order'
-  // v29: o som deste aviso e, só no pedido novo, o alerta crítico (interruptor, nasce desligado).
   const som: Som = SOM_LOCAL[String(kind)] ?? somDoAvisoAoParceiro(kind)
   const critico = isNew && await alertaCriticoAtivo(supabase)
 
-  // v28: pedido agendado — as duas horas no aviso.
   let horasAgendado = ''
   if (isNew && order?.scheduled_for) {
     let pronto: Date | null = null
@@ -237,7 +205,7 @@ Deno.serve(async (req) => {
       })
       const fcmBody = await fcmRes.json().catch(() => ({}))
       if (!fcmRes.ok) {
-        console.error(`[notify-partner] v30 FCM error: ${JSON.stringify(fcmBody)}`)
+        console.error(`[notify-partner] v41 FCM error: ${JSON.stringify(fcmBody)}`)
         const errorCode = fcmBody?.error?.details?.[0]?.errorCode ?? ''
         if (errorCode === 'UNREGISTERED' || errorCode === 'INVALID_ARGUMENT') {
           if (d.rowId) await supabase.from('partner_push_tokens').update({ active: false }).eq('id', d.rowId)
@@ -247,13 +215,13 @@ Deno.serve(async (req) => {
       }
       return true
     } catch (e) {
-      console.error('[notify-partner] v30 FCM fetch failed', String(e))
+      console.error('[notify-partner] v41 FCM fetch failed', String(e))
       return false
     }
   }
   const resultados = await Promise.all(destinos.map(enviarPara))
   const enviados = resultados.filter(Boolean).length
-  console.log(`[notify-partner] v30 FCM sent ok ${enviados}/${destinos.length}`)
+  console.log(`[notify-partner] v41 FCM sent ok ${enviados}/${destinos.length}`)
   if (enviados === 0) return json({ ok: false, reason: 'fcm_error', destinos: destinos.length })
   return json({ ok: true, enviados, destinos: destinos.length })
 })

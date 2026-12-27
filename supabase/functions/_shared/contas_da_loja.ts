@@ -1,12 +1,3 @@
-// supabase/functions/_shared/contas_da_loja.ts
-//
-// Missão fecho-tudo-2026-12-07, bloco E2: a chamada de pedido novo da loja toca SÓ nos aparelhos
-// da loja (regra do Danilo, 07/12/2026). Usado pelo notify-partner (v30).
-// Teste sem rede: deno test supabase/functions/_shared/contas_da_loja_test.ts
-
-// v30: contas cujos aparelhos tocam a chamada da loja — o dono (user_ e user_id, as duas
-// colunas que a casa usa) e, com a equipa ligada, quem é membro ATIVO com permissão de pedidos.
-// deno-lint-ignore no-explicit-any
 export async function contasDaLojaParaChamar(supabase: any, restaurantId: string, restaurant: any): Promise<string[]> {
   const contas = new Set<string>()
   for (const c of [restaurant?.user_, restaurant?.user_id]) if (c) contas.add(String(c))
@@ -24,8 +15,6 @@ export async function contasDaLojaParaChamar(supabase: any, restaurantId: string
   return [...contas]
 }
 
-// v30: o token está ativo (agora) numa conta que não é da loja? Então o aparelho já não é da loja.
-// deno-lint-ignore no-explicit-any
 export async function tokenEstaNoutraConta(supabase: any, token: string, contasDaLoja: string[]): Promise<boolean> {
   const fora = (ids: unknown[]) => ids.some((u) => u && !contasDaLoja.includes(String(u)))
   try {

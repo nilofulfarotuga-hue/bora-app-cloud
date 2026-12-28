@@ -14,6 +14,15 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// Ecrãs que um restaurante parceiro usa: todo o texto tem de ter chinês. Um texto
 /// novo aqui sem tradução faz falhar o teste (28/12/2026: faltava o ecrã dos pratos).
 const _ecrasDoParceiro = <String>[
+  'lib/screens/partner/reservations/partner_client_profiles_screen.dart',
+  'lib/screens/partner/reservations/partner_floor_plan_editor_screen.dart',
+  'lib/screens/partner/reservations/partner_pacing_rules_screen.dart',
+  'lib/screens/partner/reservations/partner_reservations_home_screen.dart',
+  'lib/screens/partner/reservations/partner_reservations_screen.dart',
+  'lib/screens/partner/reservations/partner_reservations_stats_screen.dart',
+  'lib/screens/partner/reservations/partner_table_form_screen.dart',
+  'lib/screens/partner/reservations/partner_walk_in_screen.dart',
+  'lib/screens/partner/reservations/sugerir_horario_sheet.dart',
   'lib/models/assistente_parceiro_model.dart',
   'lib/models/saude_loja.dart',
   'lib/screens/add_product_screen.dart',

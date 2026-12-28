@@ -25,6 +25,8 @@ const Map<String, String> kStringsZh = <String, String>{
       '1 个订单',
   '1 pedido entregue':
       '已送达 1 个订单',
+  '1 pessoa':
+      '1 人',
   '1 reserva pendente':
       '1 个待处理订位',
   '1. O cliente mostra o código da app do Bora (muda sozinho).':
@@ -37,6 +39,8 @@ const Map<String, String> kStringsZh = <String, String>{
       '3. 顾客每消费 1 欧元得 {0} 个代币，和 App 里一样。每周结算时你按代币价值支付（每个 {1} €）。',
   '4. Se o cliente usar tokens, cobras menos e o Bora devolve-te esse desconto no acerto semanal.':
       '4. 如果顾客使用代币，你少收的钱由 Bora 在每周结算时还给你。',
+  'A Bora deve-te {0} (settlement semanal).':
+      'Bora 应付你 {0}（每周结算）。',
   'A Bora fecha a semana todas as segundas e transfere após o fecho.':
       'Bora 每周一结算，结算后转账给你。',
   'A Bora usa dados para te entregar o serviço: localização do estafeta, análise de uso da app e notificações de pedidos. Podes aceitar tudo, rejeitar, ou escolher o que preferes.':
@@ -151,6 +155,8 @@ const Map<String, String> kStringsZh = <String, String>{
       '营业中',
   'Aberto':
       '未结',
+  'Abr':
+      '4月',
   'Abre {0}':
       '{0} 开门',
   'Abrir o WhatsApp da Bora':
@@ -217,6 +223,8 @@ const Map<String, String> kStringsZh = <String, String>{
       '添加选项组',
   'Adicionar item':
       '添加选项',
+  'Adicionar mesa':
+      '添加桌子',
   'Adicionar pausa':
       '添加休息时间',
   'Adicionar produto':
@@ -225,6 +233,8 @@ const Map<String, String> kStringsZh = <String, String>{
       '预约日程',
   'Agendados ({0})':
       '预约 ({0})',
+  'Ago':
+      '8月',
   'Agora não':
       '以后再说',
   'Agradecer':
@@ -279,6 +289,8 @@ const Map<String, String> kStringsZh = <String, String>{
       '帮助我们改进 App。',
   'Alergénios':
       '过敏原',
+  'Almoço':
+      '午餐',
   'Amanhã':
       '明天',
   'Amendoins':
@@ -287,6 +299,10 @@ const Map<String, String> kStringsZh = <String, String>{
       '已作废',
   'Análise de uso':
       '使用分析',
+  'Ao rejeitar, o cliente é avisado e a Bora devolve-lhe os {0} do pré-pagamento.':
+      '拒绝以后会通知顾客，Bora 会把 {0} 预付款退还给顾客。',
+  'Ao rejeitar, o cliente é avisado.':
+      '拒绝以后会通知顾客。',
   'Apagar':
       '删除',
   'Apagar conta':
@@ -303,12 +319,16 @@ const Map<String, String> kStringsZh = <String, String>{
       '外观',
   'Apenas levantamento ao balcão.':
       '只在柜台取餐。',
+  'Aprovadas':
+      '已接受',
   'Aprovado':
       '已通过',
   'Aprovado. Os clientes já veem a descrição nova.':
       '已通过，顾客现在能看到新的描述。',
   'Aprovar':
       '通过',
+  'Aprovação':
+      '接受率',
   'As avaliações ainda não estão disponíveis.':
       '评价功能暂时还不能使用。',
   'As avaliações estão a demorar a chegar. Verifica a ligação e tenta outra vez.':
@@ -355,8 +375,16 @@ const Map<String, String> kStringsZh = <String, String>{
       '订单、配送和订位提醒。',
   'Ações rápidas':
       '快捷操作',
+  'Balcão':
+      '吧台',
+  'Bloqueado':
+      '已屏蔽',
   'Bloqueado — faltam dados':
       '已冻结，缺少资料',
+  'Bloqueados':
+      '已屏蔽',
+  'Bloquear':
+      '屏蔽',
   'Bloqueaste esta pessoa. Não vês as mensagens dela nem lhe podes escrever.':
       '你已屏蔽此人。你看不到对方的消息，也不能给对方写消息。',
   'Boa: mais {0}% de pedidos do que no período anterior. Mantém o ritmo.':
@@ -377,6 +405,8 @@ const Map<String, String> kStringsZh = <String, String>{
       '每个接受的订单都可以打印一张厨房小票：菜品、选项和顾客备注，不含价格。',
   'Cada pedido entregue dá um carimbo ao cliente. Ao completar o cartão, o pedido seguinte dele tem o prémio que escolheres, descontado no teu acerto.':
       '每个送达的订单给顾客盖一个章。集满后，下一单可得到你选的奖励，费用从你的结算中扣除。',
+  'Cancelada':
+      '已取消',
   'Cancelado':
       '已取消',
   'Cancelados':
@@ -387,6 +417,8 @@ const Map<String, String> kStringsZh = <String, String>{
       '取消',
   'Cancelar pedido':
       '取消申请',
+  'Capacidade':
+      '座位数',
   'Cartão':
       '银行卡',
   'Cartão de fidelidade':
@@ -417,8 +449,12 @@ const Map<String, String> kStringsZh = <String, String>{
       '和骑手聊天',
   'Chat · {0}':
       '聊天 · {0}',
+  'Chegada marcada':
+      '已标记到店',
   'Chegaste ao limite de {0} perguntas por hoje. Volta amanhã.':
       '你今天的 {0} 个问题已经用完，明天再来吧。',
+  'Chegou':
+      '已到店',
   'Claro':
       '浅色',
   'Cliente':
@@ -439,12 +475,18 @@ const Map<String, String> kStringsZh = <String, String>{
       '顾客在柜台或打电话点了餐？叫一位骑手送过去。',
   'Cliente pode informar matrícula e esperar no carro.':
       '顾客可以填写车牌，在车里等。',
+  'Cliente preferencial':
+      '优先顾客',
   'Cliente vai levantar':
       '顾客自取',
+  'Clientes':
+      '顾客',
   'Clientes novos':
       '新顾客',
   'Clientes que voltaram':
       '回头客',
+  'Cobertos servidos':
+      '接待人数',
   'Cobrar ao cliente':
       '向顾客收取',
   'Colar URL da imagem':
@@ -479,12 +521,22 @@ const Map<String, String> kStringsZh = <String, String>{
       '与之前 {0} 天相比',
   'Completar os dados fiscais':
       '填写税务资料',
+  'Concluída':
+      '已完成',
   'Configura como recebes pelo Bora':
       '设置你怎样通过 Bora 收款',
+  'Configura primeiro a planta da sala.':
+      '请先设置餐厅平面图。',
   'Configura uma vez e recebe as tuas vendas diretamente na tua conta.':
       '只需设置一次，销售款就会直接到你的账户。',
+  'Configurar mesas e zonas':
+      '设置桌子和区域',
+  'Configurações':
+      '设置',
   'Confirma a tua identidade para ativar o login com biometria':
       '请验证身份以开启指纹或面容登录',
+  'Confirmada':
+      '已确认',
   'Confirmar':
       '确认',
   'Confirmar palavra-passe':
@@ -529,8 +581,14 @@ const Map<String, String> kStringsZh = <String, String>{
       '可以随意修改',
   'Credenciais inválidas.':
       '邮箱或密码不正确。',
+  'Cria o primeiro plano para começar a configurar mesas.':
+      '先创建一张平面图，再设置桌子。',
+  'Criar':
+      '创建',
   'Criar cupão':
       '创建优惠券',
+  'Criar plano padrão':
+      '创建标准平面图',
   'Criar resumo':
       '生成概要',
   'Crustáceos':
@@ -573,6 +631,8 @@ const Map<String, String> kStringsZh = <String, String>{
       '请设置 Bora 账户的新密码，至少 6 个字符。',
   'Define as horas de abertura e fecho. Os clientes só conseguem fazer pedidos dentro destas janelas.':
       '设置开门和关门时间。顾客只能在这些时间内下单。',
+  'Define quanto tempo a mesa fica ocupada por tamanho de grupo.':
+      '按人数设置每桌占用多长时间。',
   'Deitar fora':
       '丢弃',
   'Denunciar':
@@ -627,6 +687,10 @@ const Map<String, String> kStringsZh = <String, String>{
       '没有详细信息。',
   'Devolvido ao cliente':
       '退给顾客',
+  'Dez':
+      '12月',
+  'Dia':
+      '日期',
   'Dia da semana':
       '星期',
   'Dia em que a loja está fechada':
@@ -649,6 +713,8 @@ const Map<String, String> kStringsZh = <String, String>{
       '可售',
   'Disponível para venda':
       '可以出售',
+  'Distribuição':
+      '分布',
   'Diz-nos o que está errado. A avaliação fica escondida até a nossa equipa a analisar.':
       '请告诉我们哪里有问题。评价会先隐藏，等我们的团队审核。',
   'Dióxido de enxofre e sulfitos':
@@ -669,12 +735,18 @@ const Map<String, String> kStringsZh = <String, String>{
       '编辑',
   'Editar grupo':
       '编辑选项组',
+  'Editar mesa':
+      '编辑桌子',
   'Editar perfil':
       '编辑资料',
   'Editar produto':
       '编辑菜品',
   'Editar {0}':
       '编辑 {0}',
+  'Eliminar':
+      '删除',
+  'Eliminar mesa?':
+      '删除这张桌子？',
   'Em análise':
       '审核中',
   'Em minutos (3-60). Aparece pré-seleccionado ao aceitar.':
@@ -759,6 +831,8 @@ const Map<String, String> kStringsZh = <String, String>{
       '发送链接',
   'Enviar o comprovativo de atividade':
       '发送营业证明',
+  'Enviar sugestão':
+      '发送建议',
   'Equipa':
       '团队',
   'Equipa Bora':
@@ -805,6 +879,8 @@ const Map<String, String> kStringsZh = <String, String>{
       '请选择 {0} 分钟以后的时间。',
   'Escolhe uma hora que seja daqui a menos de 4 horas.':
       '请选择 4 小时以内的时间。',
+  'Escolhe uma mesa.':
+      '请选择一张桌子。',
   'Escolhe uma morada da lista de sugestões.':
       '请从建议列表中选择地址。',
   'Escolhe uma sugestão para confirmar a morada.':
@@ -813,6 +889,8 @@ const Map<String, String> kStringsZh = <String, String>{
       '从相册选择',
   'Escolher dia e hora':
       '选择日期和时间',
+  'Escolher mesa para {0} {1}':
+      '为 {0} {1} 选择桌子',
   'Escolher regras e ligar':
       '选择规则并开启',
   'Esconder palavra-passe':
@@ -851,6 +929,8 @@ const Map<String, String> kStringsZh = <String, String>{
       '售罄，直到我重新开启',
   'Esgotado só hoje':
       '只在今天售罄',
+  'Esplanada':
+      '露台',
   'Esqueceu-se da palavra-passe?':
       '忘记密码了吗？',
   'Esqueci-me da palavra-passe':
@@ -897,6 +977,8 @@ const Map<String, String> kStringsZh = <String, String>{
       '骑手正在赶来 #{0}',
   'Estafeta chamado':
       '已叫骑手',
+  'Estatísticas':
+      '统计',
   'Este mês':
       '这个月',
   'Este pedido é agendado para {0} às {1}. O estafeta é chamado sozinho às {2}.':
@@ -915,6 +997,12 @@ const Map<String, String> kStringsZh = <String, String>{
       '例如：圣诞节',
   'Ex.: Pizzas, Sobremesas, Bebidas...':
       '例如：寿司、甜点、饮料…',
+  'Ex: 12, A1, T-3':
+      '例如：12、A1、T-3',
+  'Ex: Esplanada de Verão':
+      '例如：夏季露台',
+  'Exception: ':
+      '例外：',
   'Expirado':
       '已过期',
   'Exportar CSV':
@@ -963,6 +1051,8 @@ const Map<String, String> kStringsZh = <String, String>{
       '每周结算',
   'Feito. O cliente foi avisado e recebe a diferença.':
       '完成。已通知顾客，差额会退给顾客。',
+  'Fev':
+      '2月',
   'Fica para ti':
       '归你',
   'Fica para ti (já sem a parte da Bora) — números do servidor':
@@ -983,6 +1073,8 @@ const Map<String, String> kStringsZh = <String, String>{
       '结束：无期限',
   'Fim: {0}':
       '结束：{0}',
+  'Forma':
+      '形状',
   'Foto da loja':
       '店铺照片',
   'Foto de perfil actualizada.':
@@ -999,6 +1091,8 @@ const Map<String, String> kStringsZh = <String, String>{
       '简短标语（可不填）',
   'Frutos de casca rija':
       '坚果',
+  'Futuras':
+      '以后',
   'Galeria':
       '相册',
   'Ganhos':
@@ -1013,12 +1107,18 @@ const Map<String, String> kStringsZh = <String, String>{
       '管理选项',
   'Gerir preferências':
       '管理偏好',
+  'Gestão de reservas, mesas e clientes.':
+      '管理订位、桌子和顾客。',
   'Glúten':
       '麸质',
   'Grande':
       '大',
   'Gravar':
       '保存',
+  'Grupos grandes':
+      '大团体',
+  'Grátis':
+      '免费',
   'Guarda com um início para a promoção começar.':
       '请设置开始时间并保存，促销才会开始。',
   'Guardar':
@@ -1029,12 +1129,16 @@ const Map<String, String> kStringsZh = <String, String>{
       '保存税务资料',
   'Guardar grupo':
       '保存选项组',
+  'Guardar notas':
+      '保存备注',
   'Guardar nova palavra-passe':
       '保存新密码',
   'Guardar produto':
       '保存菜品',
   'Guardar promoção':
       '保存促销',
+  'Histórico':
+      '历史',
   'Histórico ({0})':
       '历史 ({0})',
   'Hoje':
@@ -1051,6 +1155,8 @@ const Map<String, String> kStringsZh = <String, String>{
       '最忙的时段：{0}:00，{1} 个订单',
   'Hora retirada.':
       '时间已取消。',
+  'Hora sugerida':
+      '建议的时间',
   'Horário de pico':
       '高峰时段',
   'Horários de funcionamento':
@@ -1061,8 +1167,14 @@ const Map<String, String> kStringsZh = <String, String>{
       '营业时间已保存。',
   'Há uma proposta à espera do cliente.':
       '有一个修改正在等顾客确认。',
+  'Há {0} dias':
+      '{0} 天前',
+  'Há {0} {1}':
+      '{0} {1}前',
   'IBAN da tua conta bancária':
       '你的银行账户 IBAN',
+  'Identificação (opcional)':
+      '姓名或标识（可选）',
   'Impressora térmica Bluetooth no Android: instale uma app de impressão (por exemplo, RawBT) e escolha-a ao partilhar o ficheiro.':
       '安卓蓝牙热敏打印机：请安装打印 App（例如 RawBT），分享文件时选择它。',
   'Impressão automática, impressora e talão de teste':
@@ -1107,6 +1219,8 @@ const Map<String, String> kStringsZh = <String, String>{
       '不可售',
   'Indisponível temporariamente. Tenta daqui a pouco.':
       '暂时无法使用，请稍后再试。',
+  'Interior':
+      '室内',
   'Introduza um preço válido.':
       '请输入有效的价格。',
   'Início: agora':
@@ -1115,6 +1229,14 @@ const Map<String, String> kStringsZh = <String, String>{
       '开始：{0}',
   'Itens':
       '菜品',
+  'Jan':
+      '1月',
+  'Jantar':
+      '晚餐',
+  'Jul':
+      '7月',
+  'Jun':
+      '6月',
   'Juntar um':
       '加一个',
   'Juntar · {0}':
@@ -1141,6 +1263,8 @@ const Map<String, String> kStringsZh = <String, String>{
       '已转账',
   'Já transferido, por transferir e a entregar à Bora':
       '已转账、待转账和应付给 Bora 的',
+  'KPIs de reservas e cobertos':
+      '订位和用餐人数的数据',
   'Largura do rolo':
       '纸卷宽度',
   'Leite':
@@ -1163,6 +1287,8 @@ const Map<String, String> kStringsZh = <String, String>{
       '打电话给店铺',
   'Ligação inválida':
       '链接无效',
+  'Limita reservas por slot para evitar sobrecargas.':
+      '限制每个时段的订位数量，避免太忙。',
   'Limite de mensagens atingido. Podes contactar via WhatsApp ou Email.':
       '消息数量已达上限。你可以通过 WhatsApp 或邮件联系我们。',
   'Limites: 30 msg/dia · 30 msg/sessão':
@@ -1195,8 +1321,12 @@ const Map<String, String> kStringsZh = <String, String>{
       '净额',
   'MB Way':
       'MB Way',
+  'Mai':
+      '5月',
   'Mais gostado':
       '最受欢迎',
+  'Mais lugares':
+      '增加座位',
   'Mais vendido: {0} ({1} pedidos)':
       '最畅销：{0}（{1} 个订单）',
   'Mais {0} min. Fica pronto às {1} — o estafeta vem mais tarde e o cliente foi avisado.':
@@ -1205,8 +1335,12 @@ const Map<String, String> kStringsZh = <String, String>{
       '给最近几天收到订单的顾客发一条消息，会出现在顾客 App 的通知里。',
   'Mantém o horário da app igual ao da porta: loja aberta na app e fechada à porta gera cancelamentos.':
       'App 里的营业时间要和店里一致：App 显示营业但店门关着，会导致订单取消。',
+  'Mar':
+      '3月',
   'Marca os dias em que fechas ou tens outro horário. Os clientes veem o aviso na loja e no agendamento. Fica guardado logo.':
       '标出你休息或营业时间不同的日子。顾客在店铺页面和预约时会看到提醒。选好后马上保存。',
+  'Marcar chegada':
+      '标记到店',
   'Marcar como Pronto':
       '标记为已做好',
   'Marcar em falta':
@@ -1215,6 +1349,8 @@ const Map<String, String> kStringsZh = <String, String>{
       '全部标为已读',
   'Marcações, serviços, profissionais e financeiro':
       '预约、服务、员工和财务',
+  'Menos lugares':
+      '减少座位',
   'Mensagem':
       '内容',
   'Mensagem ao cliente':
@@ -1223,8 +1359,26 @@ const Map<String, String> kStringsZh = <String, String>{
       '消息已发送给顾客。',
   'Mensagem obrigatória':
       '请填写内容',
+  'Mensagem para o cliente (opcional)':
+      '给顾客留言（可选）',
   'Menu':
       '菜单',
+  'Mesa':
+      '桌子',
+  'Mesa actualizada.':
+      '桌子已更新。',
+  'Mesa criada.':
+      '桌子已创建。',
+  'Mesa libertada (ocupada {0} min).':
+      '桌子已空出（使用了 {0} 分钟）。',
+  'Mesa libertada.':
+      '桌子已空出。',
+  'Mesa {0}':
+      '桌子 {0}',
+  'Mesa {0} ({1})':
+      '桌子 {0}（{1}）',
+  'Mesa {0} será removida.':
+      '桌子 {0} 会被删除。',
   'Mesas e reservas dos clientes':
       '顾客的餐桌和订位',
   'Mexer no menu':
@@ -1259,6 +1413,10 @@ const Map<String, String> kStringsZh = <String, String>{
       '在地图上显示骑手并实时计算路线。',
   'Mostrar palavra-passe':
       '显示密码',
+  'Motivo (opcional)':
+      '原因（可选）',
+  'Motivo do bloqueio':
+      '屏蔽原因',
   'Motivo do cancelamento':
       '取消原因',
   'Motivo: {0}':
@@ -1281,6 +1439,10 @@ const Map<String, String> kStringsZh = <String, String>{
       '看的人多，点的人少',
   'Muitos pedidos? Avisa os clientes de que vai demorar mais. Volta ao normal sozinho ao fim de 2 horas.':
       '订单很多？告诉顾客要等久一点。2 小时后自动恢复正常。',
+  'Máx. cobertos (opcional)':
+      '最多人数（可选）',
+  'Máx. reservas (opcional)':
+      '最多订位数（可选）',
   'Máximo de escolhas':
       '最多选几个',
   'Média por pedido':
@@ -1325,6 +1487,8 @@ const Map<String, String> kStringsZh = <String, String>{
       '地图上：{0}',
   'No máximo {0} dias.':
       '最多 {0} 天。',
+  'No-shows':
+      '未到',
   'Nome':
       '名称',
   'Nome (opcional)':
@@ -1335,18 +1499,30 @@ const Map<String, String> kStringsZh = <String, String>{
       '顾客姓名',
   'Nome do grupo':
       '选项组名称',
+  'Nome do plano':
+      '平面图名称',
   'Nome do produto':
       '菜品名称',
   'Normal':
       '正常',
   'Nota média':
       '平均分',
+  'Notas (opcional)':
+      '备注（可选）',
   'Notas adicionais (opcional)':
       '其他备注（可不填）',
+  'Notas guardadas.':
+      '备注已保存。',
+  'Notas privadas':
+      '内部备注',
   'Notificações':
       '通知',
+  'Nov':
+      '11月',
   'Nova palavra-passe':
       '新密码',
+  'Nova regra de pacing':
+      '新的订位限额规则',
   'Nova reserva de {0}':
       '来自 {0} 的新订位',
   'Novidade':
@@ -1357,8 +1533,18 @@ const Map<String, String> kStringsZh = <String, String>{
       '新选项组',
   'Novo pedido':
       '新订单',
+  'Novo plano':
+      '新平面图',
   'Novo produto para {0}':
       '为 {0} 添加新菜品',
+  'Novo tempo de mesa':
+      '新的用餐时长',
+  'Nunca visitou':
+      '从未来过',
+  'Não':
+      '不',
+  'Não apareceu':
+      '没有来',
   'Não consegui carregar os pedidos agendados. Puxa para atualizar.':
       '无法加载预约订单。请下拉刷新。',
   'Não conseguimos enviar o email neste momento. Tenta mais tarde ou fala connosco pelo apoio ao cliente.':
@@ -1487,12 +1673,22 @@ const Map<String, String> kStringsZh = <String, String>{
       '无法切换身份，请再试一次。',
   'Não foi possível ver o estado da sua loja. Verifique a internet.':
       '无法读取店铺状态，请检查网络。',
+  'Não há horas livres para sugerir neste dia.':
+      '这一天没有可以建议的空闲时间。',
+  'Não há mesas livres para este grupo nesse turno.':
+      '这个时段没有适合这个人数的空桌。',
+  'Não pode fazer reservas':
+      '不能订位',
   'Não podes denunciar a tua própria avaliação.':
       '不能举报自己的评价。',
   'Não recebeste? Vê a pasta de spam antes de pedir outra vez.':
       '没收到？再次申请前请先看看垃圾邮件。',
   'Não tens conta? Criar conta de parceiro':
       '没有账户？注册合作商家账户',
+  'Número / Identificação':
+      '桌号 / 名称',
+  'Número da mesa é obrigatório.':
+      '请填写桌号。',
   'Número de telemóvel':
       '手机号码',
   'O Destaque Bora ainda não está disponível.':
@@ -1515,8 +1711,12 @@ const Map<String, String> kStringsZh = <String, String>{
       '顾客付这个价格，药店收到全额。',
   'O cliente paga menos na entrega.':
       '顾客收货时少付。',
+  'O cliente pediu às {0}, {2} pessoas.':
+      '顾客想订 {0}，{2} 人。',
   'O cliente pediu-te ao balcão ou por telefone? Chama um estafeta para lhe levar a encomenda. O cliente paga em dinheiro os produtos ao teu preço, mais a comissão Bora (10%), a taxa de serviço (5%) e a entrega. Tu ficas com o valor dos produtos.':
       '顾客在柜台或打电话点了餐？叫一位骑手送过去。顾客用现金支付：你的菜品价格，加上 Bora 佣金 (10%)、服务费 (5%) 和配送费。菜品的钱全部归你。',
+  'O cliente recebe um aviso e tem até 30 minutos para aceitar. Sem resposta, a reserva é cancelada e a mesa fica livre.':
+      '顾客会收到通知，有 30 分钟时间接受。如果没有回复，订位会取消，桌子会空出来。',
   'O cliente recebe um aviso para aceitar ou recusar.':
       '顾客会收到提醒，可以接受或拒绝。',
   'O cliente será notificado com este tempo.':
@@ -1605,6 +1805,8 @@ const Map<String, String> kStringsZh = <String, String>{
       '你好！👋 我是 Bora 客服助手。需要什么帮助？\n\n请选择下面的常见问题，或写下你的问题。',
   'Onde':
       '位置',
+  'Ontem':
+      '昨天',
   'Opcional':
       '可选',
   'Opções · {0}':
@@ -1633,10 +1835,14 @@ const Map<String, String> kStringsZh = <String, String>{
       '你的推广',
   'Ou colar URL':
       '或粘贴链接',
+  'Out':
+      '10月',
   'Outro motivo':
       '其他原因',
   'Ovos':
       '蛋类',
+  'Pacing':
+      '订位限额',
   'Padrão':
       '默认',
   'Pagamento':
@@ -1661,6 +1867,8 @@ const Map<String, String> kStringsZh = <String, String>{
       '密码已更改',
   'Para a loja poder abrir ao público, falta:':
       '店铺对外营业前，还缺：',
+  'Para grupos com mais de 12 pessoas, combina mesas no editor da planta antes de sentar.':
+      '超过 12 人的团体，请先在平面图里把桌子拼起来再安排入座。',
   'Para mudar o nome, fala com o suporte':
       '要修改名字，请联系客服',
   'Para pratos do dia. Sem nenhum dia marcado, pede-se todos os dias.':
@@ -1687,6 +1895,8 @@ const Map<String, String> kStringsZh = <String, String>{
       '预约订单：{0}。请开始准备。',
   'Pedido cancelado.':
       '订单已取消。',
+  'Pedido de grupo':
+      '团体订位',
   'Pedido entregue.':
       '订单已送达。',
   'Pedido enviado ({0}). Aparece depois de o Bora aprovar.':
@@ -1723,6 +1933,10 @@ const Map<String, String> kStringsZh = <String, String>{
       '鱼类',
   'Pendente':
       '待处理',
+  'Pendentes':
+      '待处理',
+  'Pendentes, hoje, histórico':
+      '待处理、今天、历史',
   'Percentagem (%)':
       '百分比 (%)',
   'Perder e apagar':
@@ -1749,10 +1963,22 @@ const Map<String, String> kStringsZh = <String, String>{
       '时间段（天）',
   'Período anterior':
       '上一时段',
+  'Período: ':
+      '时间段：',
   'Pesquisar produto…':
       '搜索菜品…',
+  'Pessoas':
+      '人数',
+  'Pessoas {0}-{1} • {2} min':
+      '{0}-{1} 人 • {2} 分钟',
+  'Pessoas: {0} - {1}':
+      '人数：{0} - {1}',
   'Picante':
       '辣',
+  'Plano vazio.\nUsa o + para adicionar mesas.':
+      '平面图是空的。\n点 + 添加桌子。',
+  'Planta de sala':
+      '餐厅平面图',
   'Podes escrever a morada completa à mão.':
       '你可以手动填写完整地址。',
   'Por aceitar — aceita no ecrã principal':
@@ -1771,6 +1997,8 @@ const Map<String, String> kStringsZh = <String, String>{
       '需要更多时间？',
   'Preenche os dados abaixo e toca em "Guardar dados fiscais". A lei (DAC7) obriga a Bora a tê-los.':
       '请填写以下资料，然后点"保存税务资料"。法律 (DAC7) 要求 Bora 保存这些资料。',
+  'Preferências, dietas, alergias...':
+      '喜好、饮食要求、过敏…',
   'Preparação':
       '准备时间',
   'Preparação (min)':
@@ -1795,8 +2023,12 @@ const Map<String, String> kStringsZh = <String, String>{
       '你收到的价格',
   'Privacidade e Cookies':
       '隐私和 Cookies',
+  'Privado':
+      '包间',
   'Problema com a comida':
       '食物有问题',
+  'Procurar por nome ou telefone':
+      '按姓名或电话搜索',
   'Produto':
       '菜品',
   'Produto adicionado com sucesso.':
@@ -1851,6 +2083,8 @@ const Map<String, String> kStringsZh = <String, String>{
       '首页',
   'Qua':
       '周三',
+  'Quadrada':
+      '正方形',
   'Qual foi o prato mais vendido?':
       '哪道菜卖得最好？',
   'Quando a loja abre e fecha':
@@ -1863,6 +2097,8 @@ const Map<String, String> kStringsZh = <String, String>{
       '多长时间',
   'Quanto vou receber esta semana?':
       '这周我会收到多少？',
+  'Quarta':
+      '周三',
   'Quarta-feira':
       '星期三',
   'Que prato devo pôr em promoção?':
@@ -1876,6 +2112,8 @@ const Map<String, String> kStringsZh = <String, String>{
   'Quero trabalhar no Bora':
       '我想在 Bora 工作',
   'Qui':
+      '周四',
+  'Quinta':
       '周四',
   'Quinta-feira':
       '星期四',
@@ -1907,20 +2145,32 @@ const Map<String, String> kStringsZh = <String, String>{
       '取餐时已收现金（骑手付给你的）',
   'Recebido em mão na recolha: {0} (já descontado)':
       '取餐时已收现金：{0}（已扣除）',
+  'Rectangular':
+      '长方形',
   'Recusado':
       '已拒绝',
   'Recusado pela loja':
       '店铺拒单',
+  'Redonda':
+      '圆形',
   'Registar compra':
       '登记消费',
+  'Rejeitadas':
+      '已拒绝',
   'Rejeitado':
       '已拒绝',
   'Rejeitar':
       '拒绝',
+  'Rejeitar reserva':
+      '拒绝订位',
   'Rejeitar tudo':
       '全部拒绝',
   'Remover':
       '删除',
+  'Remover esta regra?':
+      '删除这条规则？',
+  'Remover este tempo?':
+      '删除这个用餐时长？',
   'Remover foto':
       '删除照片',
   'Remover foto de perfil?':
@@ -1929,6 +2179,8 @@ const Map<String, String> kStringsZh = <String, String>{
       '删除休息时间',
   'Requer receita médica':
       '需要医生处方',
+  'Reserva aceite. Cliente foi avisado.':
+      '订位已接受，已通知顾客。',
   'Reservas':
       '订位',
   'Reservas Pro':
@@ -1989,6 +2241,8 @@ const Map<String, String> kStringsZh = <String, String>{
       '周一',
   'Segue o modo do telemóvel':
       '跟随手机设置',
+  'Segunda':
+      '周一',
   'Segunda-feira':
       '星期一',
   'Seleciona os alergénios presentes neste produto (Reg. UE 1169/2011).':
@@ -1999,6 +2253,8 @@ const Map<String, String> kStringsZh = <String, String>{
       '没有分类',
   'Sem dados ainda — o fecho aparece aqui após as primeiras vendas.':
       '还没有数据，有第一笔销售后结算会显示在这里。',
+  'Sem dados no período seleccionado.':
+      '所选时间段没有数据。',
   'Sem dados.':
       '没有资料。',
   'Sem destaque':
@@ -2021,6 +2277,10 @@ const Map<String, String> kStringsZh = <String, String>{
       '没有网络，请再试一次。',
   'Sem mensagens. Seja o primeiro a escrever!':
       '还没有消息，来写第一条吧！',
+  'Sem mesas com capacidade suficiente.':
+      '没有足够大的桌子。',
+  'Sem mesas configuradas':
+      '还没有设置桌子',
   'Sem motivo indicado':
       '没有说明原因',
   'Sem movimentos neste período.':
@@ -2033,12 +2293,28 @@ const Map<String, String> kStringsZh = <String, String>{
       '最近几天没有已送达的订单。',
   'Sem pedidos neste período.':
       '这段时间没有订单。',
+  'Sem perfis para mostrar.':
+      '没有顾客资料。',
   'Sem permissões':
       '没有权限',
+  'Sem planos de sala':
+      '没有平面图',
+  'Sem regras de pacing.':
+      '还没有订位限额规则。',
+  'Sem reservas futuras agendadas.':
+      '没有以后的订位。',
+  'Sem reservas hoje.':
+      '今天没有订位。',
+  'Sem reservas passadas.':
+      '没有过去的订位。',
+  'Sem reservas pendentes.':
+      '没有待处理的订位。',
   'Sem saldo esta semana':
       '本周没有余额',
   'Sem sugestões automáticas neste momento.':
       '目前没有自动建议。',
+  'Sem tempos definidos.':
+      '还没有设置用餐时长。',
   'Sem vendas neste período.':
       '这段时间没有销售。',
   'Semana':
@@ -2055,11 +2331,29 @@ const Map<String, String> kStringsZh = <String, String>{
       '始终浅色',
   'Sempre escuro':
       '始终深色',
+  'Sentada':
+      '已入座',
+  'Sentado na mesa {0}.':
+      '已安排到桌子 {0}。',
+  'Sentados':
+      '已入座',
+  'Sentar':
+      '入座',
+  'Sentar agora':
+      '现在入座',
+  'Sentar cliente sem reserva':
+      '给没预约的顾客安排座位',
+  'Sentar na mesa':
+      '安排到桌子',
   'Sessão biométrica expirada. Entra com a palavra-passe.':
       '指纹或面容登录已过期。请用密码登录。',
   'Sessão terminada.':
       '已退出登录。',
+  'Set':
+      '9月',
   'Sex':
+      '周五',
+  'Sexta':
       '周五',
   'Sexta-feira':
       '星期五',
@@ -2081,10 +2375,18 @@ const Map<String, String> kStringsZh = <String, String>{
       '用 AI 建议',
   'Sugerir descrição com IA':
       '用 AI 建议描述',
+  'Sugerir outro horário':
+      '建议其他时间',
+  'Sugeriste as {0}. À espera da resposta do cliente até às {1}.':
+      '你建议了 {0}。等待顾客在 {1} 之前回复。',
   'Sugestão':
       '建议',
   'Sugestão deitada fora. O prato ficou como estava.':
       '建议已丢弃，菜品保持原样。',
+  'Sugestão enviada ao cliente.':
+      '建议已发给顾客。',
+  'Sugestão enviada. O cliente tem até às {0} para responder.':
+      '建议已发送。顾客要在 {0} 之前回复。',
   'Sugestão por aprovar (os clientes ainda não a veem)':
       '待你通过的建议（顾客还看不到）',
   'Supermercados':
@@ -2133,10 +2435,16 @@ const Map<String, String> kStringsZh = <String, String>{
       '顾客电话',
   'Telemóvel':
       '手机',
+  'Tempo de mesa: {0} min':
+      '用餐时长：{0} 分钟',
   'Tempo de preparação padrão':
       '默认准备时间',
   'Tempo maior do que o normal: a loja está com muitos pedidos.':
       '时间比平时长：店铺订单很多。',
+  'Tempos de mesa':
+      '用餐时长',
+  'Tempos de mesa e pacing':
+      '用餐时长和订位限额',
   'Tenho restaurante, loja ou salão no Bora':
       '我在 Bora 有餐厅、商店或美发店',
   'Tentar de novo':
@@ -2145,10 +2453,14 @@ const Map<String, String> kStringsZh = <String, String>{
       '重试',
   'Ter':
       '周二',
+  'Terminar':
+      '结束',
   'Terminar promoção':
       '结束促销',
   'Terminar sessão':
       '退出登录',
+  'Terça':
+      '周二',
   'Terça-feira':
       '星期二',
   'Ticket médio':
@@ -2175,6 +2487,10 @@ const Map<String, String> kStringsZh = <String, String>{
       '点击打开订位管理',
   'Toca para abrir e aceitar o pedido.':
       '点击打开并接受订单。',
+  'Todos':
+      '全部',
+  'Todos os dias':
+      '每天',
   'Tokens ganhos pelos clientes (pagas): {0}':
       '顾客赚取的代币（你支付）：{0}',
   'Topo da categoria':
@@ -2191,6 +2507,8 @@ const Map<String, String> kStringsZh = <String, String>{
       '之前合计',
   'Total novo':
       '新合计',
+  'Total reservas':
+      '订位总数',
   'Total vendido':
       '销售总额',
   'Total: {0}':
@@ -2223,6 +2541,8 @@ const Map<String, String> kStringsZh = <String, String>{
       '使用其他邮箱',
   'Utilize o email registado para gerir o seu negócio.':
       '请用注册的邮箱管理你的店铺。',
+  'VIP, bloqueios e notas':
+      'VIP、屏蔽和备注',
   'Vai para {0} clientes.':
       '将发给 {0} 位顾客。',
   'Vais perder isto':
@@ -2291,10 +2611,26 @@ const Map<String, String> kStringsZh = <String, String>{
       '有效期',
   'Vê o teu email':
       '请查看你的邮箱',
+  'Walk-in':
+      '没预约的顾客',
+  'Walk-in reservado: {0}%':
+      '给没预约的顾客保留：{0}%',
+  'Walk-ins':
+      '没预约到店',
   'WhatsApp':
       'WhatsApp',
+  'Zona':
+      '区域',
   'a loja paga ao Bora':
       '店铺付给 Bora',
+  'abr':
+      '4月',
+  'ago':
+      '8月',
+  'ano':
+      '年',
+  'anos':
+      '年',
   'até {0}':
       '到 {0} 为止',
   'cartão':
@@ -2307,26 +2643,60 @@ const Map<String, String> kStringsZh = <String, String>{
       '{0} 到 {1}{2}',
   'de desconto':
       '折扣',
+  'dez':
+      '12月',
   'enviado a {0} · usado {1} · pago pela loja {2}':
       '已发给 {0} 人 · 已用 {1} 张 · 店铺承担 {2}',
   'ex: Escolha os Acompanhamentos':
       '例如：选择配菜',
+  'fev':
+      '2月',
+  'jan':
+      '1月',
+  'jul':
+      '7月',
+  'jun':
+      '6月',
+  'mai':
+      '5月',
+  'mar':
+      '3月',
+  'meses':
+      '个月',
+  'mês':
+      '个月',
   'nada a acertar':
       '没有需要结算的',
+  'nov':
+      '11月',
   'o Bora paga à loja':
       'Bora 付给店铺',
+  'out':
+      '10月',
   'pedido mínimo {0}':
       '最低消费 {0}',
   'pedidos':
       '订单',
+  'pessoa':
+      '人',
+  'pessoas':
+      '人',
   'por pagar':
       '待付款',
+  'semana':
+      '周',
+  'semanas':
+      '周',
+  'set':
+      '9月',
   'sobre {0} de vendas':
       '销售额 {0} 的',
   'v1.0 · suporte@boraguarda.com':
       'v1.0 · suporte@boraguarda.com',
   'vistas':
       '浏览',
+  '{0} (a pedida)':
+      '{0}（顾客选的）',
   '{0} ({1} semana(s))':
       '{0}（{1} 周）',
   '{0} Toque para completar.':
@@ -2343,6 +2713,8 @@ const Map<String, String> kStringsZh = <String, String>{
       '{0} 条评价',
   '{0} clientes com carimbos · {1} prémios ganhos · {2} oferecidos':
       '{0} 位顾客有印章 · 已得 {1} 个奖励 · 已送出 {2} 个',
+  '{0} creditados ao cliente.':
+      '已给顾客返还 {0}。',
   '{0} de 5 estrelas':
       '{0} 星（满分 5 星）',
   '{0} de {1}':
@@ -2361,6 +2733,8 @@ const Map<String, String> kStringsZh = <String, String>{
       '{0} 个订单要准备',
   '{0} esgotado':
       '{0} 已售罄',
+  '{0} lugares • {1}':
+      '{0} 个座位 • {1}',
   '{0} marcações':
       '{0} 个预约',
   '{0} min':
@@ -2373,10 +2747,14 @@ const Map<String, String> kStringsZh = <String, String>{
       '{0} 个预约订单在 30 分钟内。请开始准备。',
   '{0} pedidos entregues':
       '已送达 {0} 个订单',
+  '{0} pessoas':
+      '{0} 人',
   '{0} reservas pendentes':
       '{0} 个待处理订位',
   '{0} un.':
       '{0} 份',
+  '{0} visitas • {1} no-shows • {2} cancels':
+      '{0} 次到店 • {1} 次未到 • {2} 次取消',
   '{0} vistas · {1} pedidos':
       '{0} 次浏览 · {1} 个订单',
   '{0} · Saúde da loja':
@@ -2417,6 +2795,8 @@ const Map<String, String> kStringsZh = <String, String>{
       '最近 30 天',
   'Últimos 7 dias':
       '最近 7 天',
+  'Últimos 90 dias':
+      '最近 90 天',
   'Últimos {0} dias, comparados com os {0} dias anteriores':
       '最近 {0} 天，与之前 {0} 天相比',
   '• {0} × {1} — {2}':

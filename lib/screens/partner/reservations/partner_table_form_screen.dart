@@ -205,7 +205,7 @@ class _PartnerTableFormScreenState extends State<PartnerTableFormScreen> {
                             for (final entry in _zonas.entries)
                               DropdownMenuItem(
                                 value: entry.key,
-                                child: Text(entry.value),
+                                child: Text(entry.value.tr),
                               ),
                           ],
                           onChanged: (v) {
@@ -223,7 +223,7 @@ class _PartnerTableFormScreenState extends State<PartnerTableFormScreen> {
                             for (final entry in _shapes.entries)
                               DropdownMenuItem(
                                 value: entry.key,
-                                child: Text(entry.value),
+                                child: Text(entry.value.tr),
                               ),
                           ],
                           onChanged: (v) {

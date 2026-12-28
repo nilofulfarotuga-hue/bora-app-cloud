@@ -28,12 +28,12 @@ import '../../widgets/bora/bora_screen_app_bar.dart';
 import '_admin_rpc_errors.dart';
 import '_hermes_widgets.dart';
 import 'admin_casos_screen.dart';
+import 'admin_extrato_dono_screen.dart';
 import 'admin_live_orders_map_screen.dart';
 import 'admin_menu_accordion.dart';
 import 'admin_menu_registry.dart';
 import 'admin_menu_tarefas.dart';
 import 'admin_notifications_inbox_screen.dart';
-import 'admin_receitas_screen.dart';
 
 // ── as 6 áreas ─────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -421,8 +421,9 @@ class HojeNovoView extends StatelessWidget {
   }
 }
 
+/// Dinheiro do Bora → "Contas claras". (AdminReceitasScreen é a Receita do Dia, de cozinha.)
 void _abrirReceita(BuildContext context) =>
-    Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AdminReceitasScreen()));
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AdminExtratoDonoScreen()));
 
 /// 27/12/2026 (Danilo: "tudo clicável"): torna um bloco tocável sem mudar o desenho.
 class _Toque extends StatelessWidget {

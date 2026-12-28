@@ -9,6 +9,7 @@ import 'dart:ui' as ui;
 import 'package:bora_app/config/bora_tema.dart';
 import 'package:bora_app/models/painel_novo_model.dart';
 import 'package:bora_app/screens/admin/admin_casos_screen.dart';
+import 'package:bora_app/screens/admin/admin_extrato_dono_screen.dart';
 import 'package:bora_app/screens/admin/admin_ficha_screen.dart';
 import 'package:bora_app/screens/admin/admin_menu_registry.dart';
 import 'package:bora_app/screens/admin/admin_painel_novo_screen.dart';
@@ -260,8 +261,19 @@ void main() {
     await tocar(find.textContaining('Jyosmi Sushi · a chamar estafeta'), '/admin/orders/abc12345-0000');
     await tocar(find.byKey(const Key('hoje-numero-Entregadores ligados')), '/admin/drivers');
     await tocar(find.byKey(const Key('hoje-numero-Lojas abertas')), '/admin/parceiros');
-    // Mapa e receitas abrem o ecrã direto; aqui basta que o toque exista.
-    expect(find.byKey(const Key('hoje-numero-Hoje')), findsOneWidget);
+    // Dinheiro abre as Contas claras (a 27/12 abria a Receita do Dia, de cozinha).
+    for (final chave in ['hoje-numero-Hoje', 'hoje-numero-Esta semana', 'hoje-grafico-receita']) {
+      final alvo = find.byKey(Key(chave));
+      final sobe = chave == 'hoje-grafico-receita';
+      await tester.dragUntilVisible(alvo, find.byType(ListView).first, Offset(0, sobe ? 200 : -200));
+      await tester.ensureVisible(alvo);
+      await _assentar(tester);
+      await tester.tap(alvo);
+      await _assentar(tester);
+      expect(find.byType(AdminExtratoDonoScreen), findsOneWidget, reason: chave);
+      tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+      await _assentar(tester);
+    }
   });
 
   testWidgets('a 1280 px: barra lateral; Robôs traz os casos embutidos; Definições tem o botão de voltar', (tester) async {

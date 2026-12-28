@@ -60,12 +60,14 @@ class PricingService {
   static const double _driverBasePay = 3.80;
   static const double _driverPerKmRate = 0.2;
 
-  // Entrega longe (Danilo, 24/12 e 27/12/2026) — lojas e restaurantes: cada km
-  // acima de 7 custa 1,00 € ao cliente; 0,70 € para o estafeta (no lugar dos
-  // 0,20 €/km e fora da partilha dos 30%) e 0,30 € para a Bora. Espelho de
-  // `delivery_long_distance_km`, `delivery_long_per_km_cents` e
+  // Entrega longe (Danilo, 24/12, 27/12 e 28/12/2026) — lojas e restaurantes:
+  // se passa dos 7 km, cada km desde o 4.º custa 1,00 € ao cliente; 0,70 € para
+  // o estafeta (no lugar dos 0,20 €/km e fora da partilha dos 30%) e 0,30 € para
+  // a Bora. Espelho de `delivery_long_distance_km`,
+  // `delivery_long_counts_from_km`, `delivery_long_per_km_cents` e
   // `driver_long_per_km_cents`: quem cobra é o servidor.
   static const double _longDistanceKm = 7.0;
+  static const double _longCountsFromKm = 4.0;
   static const double _longClientPerKm = 1.0;
   static const double _longDriverPerKm = 0.7;
 
@@ -159,7 +161,7 @@ class PricingService {
         apartmentDelivery ? _apartmentPlatformShare : 0.0;
 
     // Entrega longe: só conta nos ramos de loja/restaurante (não em encomendas).
-    final shortKm = math.min(normalizedDistance, _longDistanceKm);
+    final shortKm = _shortKm(normalizedDistance);
     final longKm = normalizedDistance - shortKm;
 
     double deliveryFee = 0;
@@ -226,7 +228,7 @@ class PricingService {
       // Bora gross = markup (already in prices) + delivery fee + service fee.
       // Bora net  = gross − driver fixed pay (before profit share).
       final boraMarkup = _roundCurrency(normalizedSubtotal * _nonPartnerMarkupRate);
-      // Os km acima de 7 ficam fora desta partilha: já se dividem 0,70 / 0,30.
+      // Os km da entrega longe ficam fora desta partilha: já se dividem 0,70 / 0,30.
       final boraGross = boraMarkup +
           (deliveryFee - longKm * _longClientPerKm) +
           serviceFee;
@@ -290,18 +292,22 @@ class PricingService {
 
   /// Quick estimate of the delivery fee for a restaurant card preview.
   /// Matches the breakdown formula: base partner fee + €0.50/km beyond 4 km
-  /// + €1.00/km beyond 7 km.
+  /// (€1.00/km beyond 4 km when the delivery is over 7 km).
   static double estimatedDeliveryFee({
     required double distanceKm,
     required bool isPartner,
   }) {
     final d = _sanitizeDistance(distanceKm);
-    final shortKm = math.min(d, _longDistanceKm);
+    final shortKm = _shortKm(d);
     final overage = shortKm > 4 ? (shortKm - 4) * 0.5 : 0.0;
     return _roundCurrency(_partnerDeliveryFee +
         overage +
         (d - shortKm) * _longClientPerKm);
   }
+
+  /// Km ao preço normal: todos até 7 km; se passar, só os primeiros 4.
+  static double _shortKm(double km) =>
+      km > _longDistanceKm ? _longCountsFromKm : km;
 
   static double _sanitizeDistance(double distanceKm) {
     if (!distanceKm.isFinite || distanceKm <= 0) {

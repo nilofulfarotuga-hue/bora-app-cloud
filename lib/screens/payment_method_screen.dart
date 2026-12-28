@@ -950,7 +950,7 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen>
                               return '{0} + {1} €/km acima de 4 km.'.trArgs([base, perKm.toStringAsFixed(2).replaceAll('.', ',')]);
                             }
                             if (extra <= 0) return null;
-                            // Acima de 7 km o km é mais caro: o extra vem da
+                            // Se passa dos 7 km, o km é mais caro: o extra vem da
                             // conta inteira, não de €/km × km.
                             final double valorExtra =
                                 PricingService.calculateBreakdown(

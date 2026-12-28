@@ -17,7 +17,7 @@ Preços do não-parceiro: `.claude/skills/agentes/mercados/regra-unica-precos.md
 
 ## Valores gerais
 
-- Entrega: €2,50 até 4 km, +€0,50/km até 7 km; acima de 7 km cada km €1,00 (€0,70 estafeta, €0,30 Bora; lojas e restaurantes, 27/12/2026).
+- Entrega: €2,50 até 4 km, +€0,50/km até 7 km; se passar dos 7 km, cada km desde o 4.º €1,00 (€0,70 estafeta, €0,30 Bora; 10 km = €8,50; lojas e restaurantes, 28/12/2026).
 - Cash: máximo €40 por pedido.
 - Sacos: restaurante €0,30 fixo; mercado €0,10/saco.
 - Tokens cliente: `ROUND(preço × 3)`, mínimo 1. Tokens estafeta: +40 normal, +50 pedido parceiro. (Tokens de fidelidade do estafeta ≠ tokens de wallet do cliente — nunca misturar.)

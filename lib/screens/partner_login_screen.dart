@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import '../widgets/language_toggle.dart';
 import '../auth/auth_store.dart';
 import '../config/app_colors.dart';
 import '../config/app_spacing.dart';
@@ -169,6 +170,11 @@ class _PartnerLoginScreenState extends State<PartnerLoginScreen> {
         backgroundColor: context.tema.barraTopo,
         foregroundColor: context.tema.sobreBarraTopo,
         elevation: 0,
+        // 28/12/2026: a escolha do idioma antes de entrar, com chinês.
+        actions: const [
+          LanguageToggle(comChines: true),
+          SizedBox(width: 8),
+        ],
         flexibleSpace: const DecoratedBox(
           decoration: BoxDecoration(gradient: AppColors.headerGradient),
         ),

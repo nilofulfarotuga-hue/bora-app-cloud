@@ -7,8 +7,8 @@ import '../language_toggle.dart';
 /// Idioma do painel do parceiro, gravado POR CONTA (missão
 /// jyosmi-parceiro-2026-12-02: o dono do Jyosmi Sushi fala inglês).
 ///
-/// A escolha vive em `restaurants.partner_lang` ('pt' | 'en') e muda pelo
-/// botão PT/EN da barra do painel ([PartnerLanguageToggle]) ou pelo admin.
+/// A escolha vive em `restaurants.partner_lang` ('pt' | 'en' | 'zh') e muda pelo
+/// botão PT/EN/中文 da barra do painel ([PartnerLanguageToggle]) ou pelo admin.
 /// Ao entrar no painel lê-se a escolha da loja e aplica-se ao aparelho
 /// ([BoraLang.set]), por isso vale no Android, no iPhone e na web, e segue o
 /// parceiro se ele entrar noutro telemóvel. O resto da app continua em
@@ -44,11 +44,11 @@ class _PartnerLangSyncState extends State<PartnerLangSync> {
           .eq('id', widget.restaurantId)
           .maybeSingle();
       final lang = row?['partner_lang'] as String?;
-      if (lang == 'en') {
-        await BoraLang.set(AppLang.en);
-      } else if (lang == 'pt') {
-        await BoraLang.set(AppLang.pt);
-      }
+      if (lang == null) return;
+      // Enquanto a conta só guarda 'pt' | 'en', o 'pt' é também o valor de
+      // origem: não apaga o chinês escolhido neste aparelho.
+      if (lang == 'pt' && BoraLang.current == AppLang.zh) return;
+      await BoraLang.set(AppLang.deCodigo(lang));
     } catch (_) {
       // Sem rede fica o idioma que o aparelho já tinha — nunca bloqueia o painel.
     }
@@ -66,10 +66,11 @@ class PartnerLanguageToggle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return LanguageToggle(
+      comChines: true,
       onChanged: (lang) async {
         try {
           await Supabase.instance.client.rpc('partner_set_lang',
-              params: {'p_lang': lang == AppLang.en ? 'en' : 'pt'});
+              params: {'p_lang': lang.codigo});
         } catch (_) {
           // A troca vale já neste aparelho mesmo que a gravação falhe.
         }

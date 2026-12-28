@@ -67,7 +67,7 @@ class EstafetaIdioma {
   static void sairModoEstafeta() => _devolverIdioma();
 
   static void _forcarPortugues() {
-    if (!BoraLang.isEnglish) return;
+    if (BoraLang.current == AppLang.pt) return;
     _postoDeLado ??= BoraLang.current;
     // Só em memória: as preferências do aparelho guardam a escolha da pessoa.
     BoraLang.notifier.value = AppLang.pt;

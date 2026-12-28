@@ -7,7 +7,23 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// existe no lado do cliente (ordem 2026-09-01) e, desde 02/12/2026 (missão
 /// jyosmi-parceiro), também no painel do parceiro: aí a escolha fica gravada na
 /// conta (`restaurants.partner_lang`, ver `widgets/partner/partner_lang_sync.dart`).
-enum AppLang { pt, en }
+///
+/// `zh` (chinês simplificado, 28/12/2026) existe só na entrada e no painel do
+/// parceiro: a dona do Fuku Sushi fala chinês. O resto da app fica em português.
+enum AppLang {
+  pt,
+  en,
+  zh;
+
+  /// Código guardado no aparelho e em `restaurants.partner_lang`.
+  String get codigo => name;
+
+  static AppLang deCodigo(String? c) => switch (c) {
+        'en' => AppLang.en,
+        'zh' => AppLang.zh,
+        _ => AppLang.pt,
+      };
+}
 
 /// Estado GLOBAL do idioma do cliente.
 ///
@@ -35,8 +51,7 @@ class BoraLang {
   static Future<void> load() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      notifier.value =
-          prefs.getString(prefsKey) == 'en' ? AppLang.en : AppLang.pt;
+      notifier.value = AppLang.deCodigo(prefs.getString(prefsKey));
     } catch (_) {
       // Sem preferências acessíveis a app abre em português — nunca falha aqui.
       notifier.value = AppLang.pt;
@@ -49,7 +64,7 @@ class BoraLang {
     notifier.value = lang;
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(prefsKey, lang == AppLang.en ? 'en' : 'pt');
+      await prefs.setString(prefsKey, lang.codigo);
     } catch (_) {
       // A troca vale para esta sessão mesmo que a gravação falhe.
     }
@@ -60,6 +75,9 @@ class BoraLang {
 
   /// Locale para o `MaterialApp` — manda nos widgets do próprio Flutter
   /// (calendário, `showDatePicker`, menu de copiar/colar).
-  static Locale get locale =>
-      isEnglish ? const Locale('en') : const Locale('pt', 'PT');
+  static Locale get locale => switch (current) {
+        AppLang.en => const Locale('en'),
+        AppLang.zh => const Locale('zh', 'CN'),
+        AppLang.pt => const Locale('pt', 'PT'),
+      };
 }

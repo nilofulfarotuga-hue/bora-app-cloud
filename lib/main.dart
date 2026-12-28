@@ -1289,6 +1289,8 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
           Locale('pt', 'PT'),
           Locale('pt', 'BR'),
           Locale('en'),
+          // 28/12/2026: chinês no painel do parceiro (Fuku Sushi).
+          Locale('zh', 'CN'),
         ],
         // 2026-09-01: segue o alternador PT|EN do cliente. Arranca sempre em
         // PT-PT — `BoraLang.load()` ignora o idioma do aparelho de propósito.

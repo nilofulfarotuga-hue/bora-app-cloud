@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import 'bora_lang.dart';
 import 'strings_en.dart';
+import 'strings_zh.dart';
 
 /// Tradução de texto de interface do app cliente.
 ///
@@ -16,6 +17,8 @@ extension BoraTr on String {
   /// Text('Adicionar ao carrinho'.tr)
   /// ```
   String get tr {
+    // 28/12/2026: chinês só no painel do parceiro; o que faltar fica em português.
+    if (BoraLang.current == AppLang.zh) return kStringsZh[this] ?? this;
     if (!BoraLang.isEnglish) return this;
     final hit = kStringsEn[this];
     if (hit != null) return hit;

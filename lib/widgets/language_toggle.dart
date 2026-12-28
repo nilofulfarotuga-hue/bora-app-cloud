@@ -11,10 +11,19 @@ import '../l10n/bora_lang.dart';
 /// activo a cheio. Não usa laranja de propósito — o acento laranja está
 /// reservado à acção principal de cada ecrã (regra "1 laranja por ecrã").
 class LanguageToggle extends StatelessWidget {
-  const LanguageToggle({super.key, this.onDark = true, this.onChanged});
+  const LanguageToggle({super.key, this.onDark = true, this.onChanged, this.comChines = false});
 
   /// Chamado depois de mudar o idioma (o painel do parceiro grava-o na conta).
   final ValueChanged<AppLang>? onChanged;
+
+  /// Junta o botão "中文" (só na entrada e no painel do parceiro). Com três
+  /// idiomas cada pedaço é um botão; com dois, o toque alterna como sempre.
+  final bool comChines;
+
+  Future<void> _escolher(AppLang l) async {
+    await BoraLang.set(l);
+    onChanged?.call(l);
+  }
 
   /// True quando assenta sobre o header verde (predefinição).
   /// False para fundos claros — ex.: uma linha do ecrã de perfil.
@@ -29,8 +38,10 @@ class LanguageToggle extends StatelessWidget {
         return Semantics(
           // Identificador estável para testes E2E — não muda com o idioma.
           identifier: 'language_toggle',
-          button: true,
-          label: lang == AppLang.en
+          button: !comChines,
+          label: comChines
+              ? null
+              : lang == AppLang.en
               ? 'Language: English. Tap to switch to Portuguese.'
               : 'Idioma: português. Toca para mudar para inglês.',
           child: Padding(
@@ -39,10 +50,12 @@ class LanguageToggle extends StatelessWidget {
               color: Colors.transparent,
               child: InkWell(
                 borderRadius: BorderRadius.circular(999),
-                onTap: () async {
-                  await BoraLang.toggle();
-                  onChanged?.call(BoraLang.current);
-                },
+                onTap: comChines
+                    ? null
+                    : () async {
+                        await BoraLang.toggle();
+                        onChanged?.call(BoraLang.current);
+                      },
                 child: Container(
                   padding: const EdgeInsets.all(2),
                   decoration: BoxDecoration(
@@ -54,16 +67,26 @@ class LanguageToggle extends StatelessWidget {
                     children: [
                       _Seg(
                         text: 'PT',
+                        onTap: comChines ? () => _escolher(AppLang.pt) : null,
                         active: lang == AppLang.pt,
                         base: base,
                         onDark: onDark,
                       ),
                       _Seg(
                         text: 'EN',
+                        onTap: comChines ? () => _escolher(AppLang.en) : null,
                         active: lang == AppLang.en,
                         base: base,
                         onDark: onDark,
                       ),
+                      if (comChines)
+                        _Seg(
+                          text: '中文',
+                          onTap: () => _escolher(AppLang.zh),
+                          active: lang == AppLang.zh,
+                          base: base,
+                          onDark: onDark,
+                        ),
                     ],
                   ),
                 ),
@@ -82,7 +105,10 @@ class _Seg extends StatelessWidget {
     required this.active,
     required this.base,
     required this.onDark,
+    this.onTap,
   });
+
+  final VoidCallback? onTap;
 
   final String text;
   final bool active;
@@ -91,9 +117,10 @@ class _Seg extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedContainer(
+    final pedaco = AnimatedContainer(
       duration: const Duration(milliseconds: 160),
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      padding: EdgeInsets.symmetric(
+          horizontal: 8, vertical: onTap == null ? 3 : 7),
       decoration: BoxDecoration(
         color: active ? base : Colors.transparent,
         borderRadius: BorderRadius.circular(999),
@@ -110,6 +137,12 @@ class _Seg extends StatelessWidget {
               : base.withValues(alpha: 0.85),
         ),
       ),
+    );
+    if (onTap == null) return pedaco;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: pedaco,
     );
   }
 }

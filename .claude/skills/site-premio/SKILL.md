@@ -458,6 +458,40 @@ raiz da maquete. As páginas interiores (fichas, serviços) abrem-se clicando
 de dentro do site, nunca por links soltos na mensagem. Um cliente com três
 links perde-se; com um, entra e explora.
 
+**8.20 VÍDEO NO IPHONE: a causa e a peça pronta (28/12/2026, Danilo: "no Android fica bonito, no iPhone
+não tem o vídeo").** Três causas, e um site tem de resolver as três:
+1. **Endereço `.pages.dev`**: o Safari pede o vídeo aos bocados (`Range`) e ali a resposta vem `200` em vez de
+   `206`, por isso recusa-o. Em `*.boraguarda.com` vem `206` (por isso o Mileu funcionava). Medir com
+   `curl -sD- -o /dev/null -H "Range: bytes=0-1" <url do mp4>`.
+2. **"Reduzir movimento" ligado** (é assim o iPhone do Danilo): nunca parar o filme por causa disso. Toca em
+   silêncio, com botão de parar à vista. Proibido `calm ? parado : go()`.
+3. **Poupança de energia**: o `play()` é recusado. Mostrar um WebP animado do mesmo filme.
+A peça é `componentes/filme.js` (descarrega o mp4 e entrega-o como blob, WebP de reserva ao fim de 2,5 s, nova
+tentativa no 1.º toque). Marcação: `<video id="vd" data-v="..-v.mp4" data-h="..-h.mp4" muted loop playsinline
+preload="none">`, `<img id="pl" data-src="..-v.webp">`, botão, e `filme(vd, botao, pl)`. WebP de reserva:
+`ffmpeg -i f-v.mp4 -vf "fps=6,scale=300:-2" -c:v libwebp_anim -q:v 24 -loop 0 f-v.webp`.
+Prova: `python3 componentes/testa_iphone.py <pasta> <lang>` (servidor sem Range; normal, reduzir, poupança).
+O WebKit do Playwright em Linux NÃO lê mp4: ali só se prova a reserva. Nunca dizer "testado no iPhone" sem o
+dizer; o vídeo a sério confirma-se num iPhone verdadeiro.
+
+**8.21 O QUE UM SITE DE RESTAURANTE PARCEIRO LEVA SEMPRE (28/12/2026, pedido do Danilo).** Logótipo do Bora
+à vista; botão grande "Pedir no site do Bora"; os **selos oficiais** da App Store e do Google Play lado a lado
+(nunca caixas de texto; ficheiros em `sites-parceiros/fuku-sushi/site/assets/` do bora-site); **mapa a sério**
+(iframe `google.com/maps?q=<nome>,<morada>&output=embed`) com Como chegar e Ligar; telefone clicável; horário;
+fotos reais da sala; Livro de Reclamações.
+
+**8.22 PESQUISAR A CASA ANTES DE DESENHAR.** Facebook, Instagram, Google Maps (fotos do dono, horário, nome
+certo) e visitguarda.pt. A v1 do Fuku saiu pobre porque só se olhou para as caixas do Glovo; a casa tinha néon,
+sala e um logótipo com 福 (sorte), e foi daí que nasceu o site. Preços: confirmar nos talões reais
+(`order_receipts_v2`), não no catálogo. Só fotos do dono ou de entidade oficial, nunca as de clientes.
+
+**8.23 CADA SITE TEM UMA IDEIA DA CASA.** Fuku: "Fuku quer dizer sorte" e o néon a acender. Doner: o ano a
+contar com o dedo, de 1390 a 1540, "A Sé demorou 150 anos. O teu kebab é bem mais rápido". Mileu: o sexto F.
+Efeito que segue o dedo funciona no iPhone mesmo com "Reduzir movimento".
+
+**8.24 MODELOS QUE O DANILO APROVOU OU ELOGIOU** (copiar o método, nunca o aspeto): mileu.boraguarda.com e
+doner-kebab-guarda.pages.dev. Por aprovar: fuku-sushi-guarda.pages.dev. Fontes em `bora-site/sites-parceiros/`.
+
 **8.9 Entregar sempre com** favicon, imagem de partilha, sitemap, robots, página 404 — e
 **QR** quando houver parede de loja. O QR usa correcção de erro **M** (nunca menos), com pelo
 menos 500 px de lado na arte A4, e prova-se por leitura do QR **isolado** em várias reduções.

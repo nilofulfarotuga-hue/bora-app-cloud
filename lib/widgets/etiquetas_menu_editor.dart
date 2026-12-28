@@ -134,7 +134,7 @@ class _EtiquetasMenuEditorState extends State<EtiquetasMenuEditor> {
             for (final t in kEtiquetasDieta)
               FilterChip(
                 key: Key('etiqueta_$t'),
-                label: Text(kEtiquetasDietaTexto[t] ?? t,
+                label: Text((kEtiquetasDietaTexto[t] ?? t).tr,
                     style: const TextStyle(fontSize: 13)),
                 selected: _escolhidas.contains(t),
                 onSelected: (sel) {

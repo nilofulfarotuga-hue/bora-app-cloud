@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../config/app_colors.dart';
+import '../l10n/tr.dart';
 import '../models/partner_product.dart';
 
 /// Prato do dia (21/12/2026): os 7 dias da semana como botões. Nenhum
@@ -33,9 +34,9 @@ class DiasSemanaSeletor extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(titulo, style: tema.titleSmall),
+        Text(titulo.tr, style: tema.titleSmall),
         const SizedBox(height: 4),
-        Text(ajuda, style: tema.bodySmall),
+        Text(ajuda.tr, style: tema.bodySmall),
         const SizedBox(height: 8),
         Wrap(
           spacing: 6,
@@ -44,7 +45,7 @@ class DiasSemanaSeletor extends StatelessWidget {
             for (var d = 1; d <= 7; d++)
               FilterChip(
                 key: Key('dia-semana-$d'),
-                label: Text(kDiasSemanaCurtos[d - 1]),
+                label: Text(kDiasSemanaCurtos[d - 1].tr),
                 selected: dias.contains(d),
                 selectedColor: AppColors.primary.withValues(alpha: 0.18),
                 checkmarkColor: AppColors.primary,

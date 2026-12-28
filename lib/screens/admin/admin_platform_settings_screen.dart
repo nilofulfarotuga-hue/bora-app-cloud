@@ -1238,6 +1238,7 @@ const Set<String> kChavesDinheiroSemMarca = <String>{
   'cartao_reserva_ligado',
   // Entrega longe (27/12/2026): o limite em km decide o preço da entrega.
   'delivery_long_distance_km',
+  'delivery_long_counts_from_km',
   // Depósito Volta (09/11/2026): ligar/desligar cobra ou deixa de cobrar o
   // depósito a todos os clientes — vai com motivo e fica auditado.
   'volta_deposit_enabled',
@@ -1337,10 +1338,12 @@ const Map<String, String> kRotulosDepositoVolta = <String, String>{
 const Map<String, String> kRotulosEntregaLonge = <String, String>{
   'delivery_long_distance_km':
       'Entrega longe: a partir de quantos km vale o preço por km maior (hoje 7). Só lojas e restaurantes. Para desligar, use 9999.',
+  'delivery_long_counts_from_km':
+      'Entrega longe: quando passa do limite, a partir de que km se conta o preço maior (hoje 4). Para contar só os km acima do limite, use 7.',
   'delivery_long_per_km_cents':
-      'Entrega longe: quanto o cliente paga por cada km acima do limite (centavos; 100 = 1,00 €).',
+      'Entrega longe: quanto o cliente paga por cada km longe (centavos; 100 = 1,00 €).',
   'driver_long_per_km_cents':
-      'Entrega longe: quanto o entregador ganha por cada km acima do limite (centavos; 70 = 0,70 €), no lugar do valor por km normal. O resto fica para a Bora.',
+      'Entrega longe: quanto o entregador ganha por cada km longe (centavos; 70 = 0,70 €), no lugar do valor por km normal. O resto fica para a Bora.',
 };
 
 /// Validação das chaves da Entrega longe. O servidor lê-as como número: texto
@@ -1351,6 +1354,11 @@ String? erroEntregaLonge(String key, Object? valor) {
     return valor is num && valor >= 4 && valor <= 9999
         ? null
         : 'Use um número de km entre 4 e 9999 (7 = acima de 7 km).';
+  }
+  if (key == 'delivery_long_counts_from_km') {
+    return valor is num && valor >= 4 && valor <= 9999
+        ? null
+        : 'Use um número de km entre 4 e 9999 (4 = conta desde o 4.º km).';
   }
   return valor is num && valor == valor.roundToDouble() && valor >= 0 && valor <= 500
       ? null

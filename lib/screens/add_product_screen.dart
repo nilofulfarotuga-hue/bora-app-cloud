@@ -1008,7 +1008,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
                       children: [
                         for (final entry in kAllergenLabels.entries)
                           FilterChip(
-                            label: Text(entry.value,
+                            label: Text(entry.value.tr,
                                 style: const TextStyle(fontSize: 12)),
                             selected: _selectedAllergens.contains(entry.key),
                             onSelected: (sel) => setState(() {

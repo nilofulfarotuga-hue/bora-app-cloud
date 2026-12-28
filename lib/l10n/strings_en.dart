@@ -1222,6 +1222,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'No receipt yet. It appears here once the courier finishes the purchase.',
   'Ainda sem trabalhos esta semana.':
       'No jobs yet this week.',
+  'Aipo':
+      'Celery',
   'Ajuda':
       'Help',
   'Ajuda a Bora a saber quantos estafetas vai haver. Não te liga sozinho: no dia, ficas online como sempre.':
@@ -1278,6 +1280,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Tomorrow at {0}',
   'Ameaças ou assédio':
       'Threats or harassment',
+  'Amendoins':
+      'Peanuts',
   'Amigo':
       'Amigo',
   'Amigo Bora':
@@ -2698,6 +2702,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Create a plan for my home',
   'Criar resumo':
       'Create summary',
+  'Crustáceos':
+      'Crustaceans',
   'Crédito por items indisponíveis':
       'Credit for unavailable items',
   'Créditos pendentes':
@@ -3066,6 +3072,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Day {0}',
   'Dia {0}: {1}':
       'Day {0}: {1}',
+  'Dias em que se pede':
+      'Days it can be ordered',
   'Dias fechados (feriados, férias)':
       'Closed days (holidays, vacations)',
   'Diferença: {0}':
@@ -3128,6 +3136,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Tell me what you need',
   'Diz-nos o que está errado. A avaliação fica escondida até a nossa equipa a analisar.':
       'Tell us what\'s wrong. The review stays hidden until our team has looked at it.',
+  'Dióxido de enxofre e sulfitos':
+      'Sulphur dioxide and sulphites',
   'Do cliente — pediu fatura':
       'From the customer — asked for an invoice',
   'Do que precisas em casa?':
@@ -4960,6 +4970,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Fraud or scam',
   'Frescura garantida':
       'Freshness guaranteed',
+  'Frutos de casca rija':
+      'Tree nuts',
   'Futuras':
       'Upcoming',
   'GPS desligado. Ativa a localização para veres a tua posição.':
@@ -5052,6 +5064,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Preferences',
   'Gestão de reservas, mesas e clientes.':
       'Manage reservations, tables and customers.',
+  'Glúten':
+      'Gluten',
   'Google Sign-In — em configuração.':
       'Google Sign-In — being set up.',
   'Gorjeta':
@@ -6132,6 +6146,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Saver mode always free',
   'Moeda da Guarda':
       'Guarda Coin',
+  'Moluscos':
+      'Molluscs',
   'Montagem de móveis, pequenas reparações, jardim e mais — feitos por profissionais da tua zona. Estamos quase a abrir.':
       'Furniture assembly, small repairs, garden work and more — done by professionals in your area. We are almost open.',
   'Montar móveis, pendurar e fixar, pequenas reparações, jardim e pequenas mudanças. Tu escolhes os ofícios, os dias e a zona.':
@@ -6172,6 +6188,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Address to be confirmed — call the customer',
   'Moradas':
       'Addresses',
+  'Mostarda':
+      'Mustard',
   'Mostra dados pessoais de alguém':
       'Shows someone\'s personal details',
   'Mostra esta foto na farmácia: número da receita e código de acesso e dispensa.':
@@ -8458,6 +8476,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'To book, confirm you already have all the materials: the pro only brings the tools.',
   'Para pequenas mudanças e transporte de móveis.':
       'For small moves and carrying furniture.',
+  'Para pratos do dia. Sem nenhum dia marcado, pede-se todos os dias.':
+      'For dishes of the day. If no day is selected, it can be ordered every day.',
   'Para quem comprou nos últimos':
       'For people who bought in the last',
   'Para quem é? (opcional)':
@@ -8834,6 +8854,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Did you take the {0} one?',
   'Pegaste o {0}?':
       'Did you take the {0} one?',
+  'Peixe':
+      'Fish',
   'Pela tabela a diferença seria {0}; cada mudança para mais longe tem o mínimo de {1}.':
       'By the fare table the difference would be {0}; each change to somewhere farther has a minimum of {1}.',
   'Pellets: máximo {0} sacos por Favor.':
@@ -10318,6 +10340,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'About order #{0}',
   'Sobremesas':
       'Desserts',
+  'Soja':
+      'Soy',
   'Solicitar entrega':
       'Request delivery',
   'Som':
@@ -10414,6 +10438,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'There are {0} professionals: {1} per hour each. All of them must accept.',
   'Série parada':
       'Series stopped',
+  'Sésamo':
+      'Sesame',
   'Só a profissional vê, e só no dia da limpeza.':
       'Only the professional sees it, and only on the day of the cleaning.',
   'Só as fotos reais da tua loja.':
@@ -10940,6 +10966,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Sort out',
   'Tratar do favor':
       'Handle the errand',
+  'Tremoços':
+      'Lupin',
   'Troca o produto na caixa e tira foto do talão novo.':
       'Swap the product at the till and take a photo of the new receipt.',
   'Trocar':

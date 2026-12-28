@@ -72,14 +72,14 @@ class _PartnerClientProfilesScreenState
     if (diff.inDays < 7) return 'Há {0} dias'.trArgs([diff.inDays]);
     if (diff.inDays < 30) {
       final w = (diff.inDays / 7).floor();
-      return 'Há {0} {1}'.trArgs([w, w == 1 ? "semana" : "semanas"]);
+      return 'Há {0} {1}'.trArgs([w, (w == 1 ? "semana" : "semanas").tr]);
     }
     if (diff.inDays < 365) {
       final m = (diff.inDays / 30).floor();
-      return 'Há {0} {1}'.trArgs([m, m == 1 ? "mês".tr : "meses"]);
+      return 'Há {0} {1}'.trArgs([m, (m == 1 ? "mês" : "meses").tr]);
     }
     final y = (diff.inDays / 365).floor();
-    return 'Há {0} {1}'.trArgs([y, y == 1 ? "ano" : "anos"]);
+    return 'Há {0} {1}'.trArgs([y, (y == 1 ? "ano" : "anos").tr]);
   }
 
   List<ClientRestaurantProfile> _filter(

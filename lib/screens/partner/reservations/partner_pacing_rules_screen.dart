@@ -139,7 +139,7 @@ class _PartnerPacingRulesScreenState extends State<PartnerPacingRulesScreen>
   }
 
   String _dayLabel(int? day) =>
-      day == null ? 'Todos os dias'.tr : _dayNames[day.clamp(0, 6)];
+      day == null ? 'Todos os dias'.tr : _dayNames[day.clamp(0, 6)].tr;
 
   @override
   Widget build(BuildContext context) {
@@ -393,7 +393,7 @@ class _TurnTimeDialogState extends State<_TurnTimeDialog> {
                 for (var i = 0; i < 7; i++)
                   DropdownMenuItem(
                     value: i,
-                    child: Text(_PartnerPacingRulesScreenState._dayNames[i]),
+                    child: Text(_PartnerPacingRulesScreenState._dayNames[i].tr),
                   ),
               ],
               onChanged: (v) => setState(() => _day = v),
@@ -477,7 +477,7 @@ class _PacingRuleDialogState extends State<_PacingRuleDialog> {
                 for (var i = 0; i < 7; i++)
                   DropdownMenuItem(
                     value: i,
-                    child: Text(_PartnerPacingRulesScreenState._dayNames[i]),
+                    child: Text(_PartnerPacingRulesScreenState._dayNames[i].tr),
                   ),
               ],
               onChanged: (v) {

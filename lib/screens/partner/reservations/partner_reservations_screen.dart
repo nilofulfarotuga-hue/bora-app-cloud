@@ -1004,7 +1004,7 @@ class _TablePickerSheet extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.all(16),
             child: Text(
-              'Escolher mesa para {0} {1}'.trArgs([party, party == 1 ? "pessoa" : "pessoas"]),
+              'Escolher mesa para {0} {1}'.trArgs([party, (party == 1 ? "pessoa" : "pessoas").tr]),
               style: const TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w700,

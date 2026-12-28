@@ -768,6 +768,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Open: you can still add dishes.',
   'Abertura':
       'Opening',
+  'Abr':
+      'Apr',
   'Abre a Bora pelo\nícone novo':
       'Open Bora from the\nnew icon',
   'Abre ao entregar':
@@ -996,6 +998,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Schedule and best hours',
   'Agendar limpeza':
       'Book cleaning',
+  'Ago':
+      'Aug',
   'Agora não':
       'Not now',
   'Agora não (não recebes trabalhos novos)':
@@ -3042,6 +3046,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Refunded to the customer',
   'Devolvido ao saldo: {0}':
       'Returned to your balance: {0}',
+  'Dez':
+      'Dec',
   'Dia':
       'Day',
   'Dia da Cidade da Guarda':
@@ -4832,6 +4838,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Everyday tools, free with your Bora account.',
   'Festas':
       'Parties',
+  'Fev':
+      'Feb',
   'Fiambre':
       'Ham',
   'Fica Online no Início para receberes ofertas.':
@@ -5444,6 +5452,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'This is not in any store on the app — a courier will fetch it for you.',
   'Itens':
       'Items',
+  'Jan':
+      'Jan',
   'Janela horária (opcional)':
       'Time window (optional)',
   'Jantar':
@@ -5452,6 +5462,10 @@ const Map<String, String> kStringsEn = <String, String>{
       'Dinner at home',
   'Jantar rápido':
       'Quick dinner',
+  'Jul':
+      'Jul',
+  'Jun':
+      'Jun',
   'Junta-te ao Bora App e ganhamos os dois €5!\n\nUsa o meu código: {0}\n\nFaz o teu primeiro pedido na app Bora — entrega em Guarda.':
       'Join Bora App and we both get €5!\n\nUse my code: {0}\n\nPlace your first order in the Bora app — delivery in Guarda.',
   'Juntar':
@@ -5910,6 +5924,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'MBWay',
   'MELHORAR':
       'IMPROVE',
+  'Mai':
+      'May',
   'Mais':
       'More',
   'Mais alguma coisa? (opcional)':
@@ -5970,6 +5986,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Keep the app\'s opening hours the same as your door\'s: open in the app but closed at the door leads to cancellations.',
   'Mapa das zonas com mais pedidos agora':
       'Map of the areas with the most orders right now',
+  'Mar':
+      'Mar',
   'Marca e modelo (ex.: Renault Clio)':
       'Make and model (e.g. Renault Clio)',
   'Marca e modelo (opcional)':
@@ -6528,6 +6546,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Notifications',
   'Notificações ativadas neste aparelho.':
       'Notifications turned on on this device.',
+  'Nov':
+      'Nov',
   'Nova\ncategoria':
       'New\ncategory',
   'Nova categoria':
@@ -8158,6 +8178,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Home services rates are still being approved. Try again later.',
   'Ou colar URL':
       'Or paste URL',
+  'Out':
+      'Oct',
   'Outra hora':
       'Another time',
   'Outras':
@@ -9394,6 +9416,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Put everything in the {0} cart',
   'Qua':
       'Wed',
+  'Quadrada':
+      'Square',
   'Qual foi o prato mais vendido?':
       'What was the best-selling dish?',
   'Qualquer disponível':
@@ -9680,6 +9704,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Recurrence cancelled.',
   'Recorrência cancelada. Devolvemos {0} à tua Carteira Bora, podes usar já.':
       'Recurrence cancelled. We returned {0} to your Bora Wallet, you can use it right away.',
+  'Rectangular':
+      'Rectangular',
   'Recusada':
       'Declined',
   'Recusada (reembolso)':
@@ -9700,6 +9726,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Decline the suggested time?',
   'Recusar este trabalho?':
       'Decline this job?',
+  'Redonda':
+      'Round',
   'Reembolsado':
       'Refunded',
   'Reembolso 100% se cancelares até 2h antes.':
@@ -10304,6 +10332,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Invalid session after refresh. Sign out and sign in again.',
   'Sessão terminada.':
       'Session ended.',
+  'Set':
+      'Sep',
   'Sex':
       'Fri',
   'Sexta':
@@ -11420,6 +11450,10 @@ const Map<String, String> kStringsEn = <String, String>{
       'Aug',
   'amanhã':
       'tomorrow',
+  'ano':
+      'year',
+  'anos':
+      'years',
   'ao almoço':
       'at lunch',
   'ao domingo':
@@ -11558,6 +11592,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'less than 1 min',
   'mesas':
       'tables',
+  'meses':
+      'months',
   'mostrar a tua posição em tempo real ao cliente e à central durante as entregas;':
       'show your position in real time to the customer and to dispatch during deliveries;',
   'mostrar a tua posição em tempo real ao cliente e à central durante entregas e corridas;':
@@ -11604,6 +11640,10 @@ const Map<String, String> kStringsEn = <String, String>{
       'order {0}',
   'pedidos':
       'orders',
+  'pessoa':
+      'person',
+  'pessoas':
+      'people',
   'por pagar':
       'unpaid',
   'por {0}':
@@ -11626,6 +11666,10 @@ const Map<String, String> kStringsEn = <String, String>{
       'no time set',
   'sem nome':
       'unnamed',
+  'semana':
+      'week',
+  'semanas':
+      'weeks',
   'set':
       'Sep',
   'sexta':

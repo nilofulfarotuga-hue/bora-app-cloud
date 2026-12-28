@@ -6,6 +6,7 @@ import 'package:bora_app/l10n/strings_en.dart';
 import 'package:bora_app/l10n/strings_zh.dart';
 import 'package:bora_app/l10n/tr.dart';
 import 'package:bora_app/widgets/language_toggle.dart';
+import 'package:bora_app/widgets/partner/partner_lang_sync.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -61,6 +62,17 @@ void main() {
     await tester.tap(find.text('PT'));
     await tester.pumpAndSettle();
     expect(BoraLang.current, AppLang.pt);
+  });
+
+  testWidgets('no painel, o menu de idioma muda para chinês', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+        home: Scaffold(appBar: AppBar(actions: const [PartnerLanguageToggle()]))));
+    await tester.tap(find.text('PT'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('中文'));
+    await tester.pumpAndSettle();
+    expect(BoraLang.current, AppLang.zh);
+    expect(find.text('中文'), findsOneWidget);
   });
 
   testWidgets('na app do cliente continua só PT e EN', (tester) async {

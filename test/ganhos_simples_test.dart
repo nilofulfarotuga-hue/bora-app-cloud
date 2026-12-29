@@ -54,6 +54,7 @@ Map<String, dynamic> _semana3011() => {
           },
       ],
       'bora_mbway': '931992662',
+      'bora_iban': 'PT50 0000 0000 0000 0000 0000 0',
     };
 
 Map<String, dynamic> _extrato({String direcao = 'bora_pays_driver', num net = 44.25}) => {
@@ -132,12 +133,12 @@ void main() {
       expect(find.text('−89,50 €'), findsOneWidget);
     });
 
-    testWidgets('quando a pessoa deve: frase com o MB Way da Bora',
+    testWidgets('quando a pessoa deve: frase com o IBAN da Bora',
         (tester) async {
       await tester.pumpWidget(_app(GanhosSemanaResumo(
           dadosDeTeste: _semana3011(),
           extratoDeTeste: _extrato(direcao: 'driver_pays_bora', net: -12.0))));
-      expect(find.text('Deves 12,00 € à Bora — MB Way 931 992 662'),
+      expect(find.text('Deves 12,00 € à Bora — IBAN PT50 0000 0000 0000 0000 0000 0'),
           findsOneWidget);
     });
 

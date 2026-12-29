@@ -526,7 +526,6 @@
  "Pago": "已付",
  "Pago no mês": "本月已付",
  "Pago online": "已在线付款",
- "Pague por MB Way para {0}": "请用 MB Way 付款到 {0}",
  "Palavra-passe": "密码",
  "Palavra-passe alterada": "密码已更改",
  "Para a loja poder abrir ao público, falta:": "店铺对外营业前，还缺：",
@@ -1402,5 +1401,6 @@
  "Nov": "11月",
  "nov": "11月",
  "Dez": "12月",
- "dez": "12月"
+ "dez": "12月",
+ "Pague por transferência para o IBAN {0}": "请通过银行转账付款到 IBAN {0}"
 }

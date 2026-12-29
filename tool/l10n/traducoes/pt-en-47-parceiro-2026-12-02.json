@@ -560,7 +560,6 @@
  "Pago no mês": "Paid this month",
  "Pago online": "Paid online",
  "Pago pela Stripe ✅ a {0}": "Paid via Stripe ✅ on {0}",
- "Pague por MB Way para {0}": "Pay by MB Way to {0}",
  "Para a loja poder abrir ao público, falta:": "For the store to open to the public, you still need:",
  "Para grupos com mais de 12 pessoas, combina mesas no editor da planta antes de sentar.": "For groups of more than 12 people, combine tables in the floor plan editor before seating.",
  "Para: {0}": "For: {0}",
@@ -829,5 +828,6 @@
  "Últimos 90 dias": "Last 90 days",
  "• {0} × {1} — {2}": "• {0} × {1} — {2}",
  "🔔 Novo pedido!": "🔔 New order!",
- "🔥 Produto em destaque": "🔥 Featured product"
+ "🔥 Produto em destaque": "🔥 Featured product",
+ "Pague por transferência para o IBAN {0}": "Pay by bank transfer to IBAN {0}"
 }

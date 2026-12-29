@@ -80,8 +80,8 @@ class _PartnerWeeklyCloseoutCardState extends State<PartnerWeeklyCloseoutCard> {
     // Antes lia-se "a entregar à Bora" sem número nenhum. Best-effort: se
     // falhar, o cartão aparece na mesma (o recibo por email leva o número).
     try {
-      final mb = await Supabase.instance.client.rpc('bora_mbway_para_cobranca');
-      mapa['bora_mbway'] = (mb as String?) ?? '';
+      final iban = await Supabase.instance.client.rpc('bora_iban_para_cobranca');
+      mapa['bora_iban'] = (iban as String?) ?? '';
     } catch (_) {/* sem número; o resto do cartão continua útil */}
     return mapa;
   }
@@ -187,11 +187,11 @@ class _PartnerWeeklyCloseoutCardState extends State<PartnerWeeklyCloseoutCard> {
                         fontWeight: FontWeight.w800,
                         color: netColor)),
                 if (direction.endsWith('_pays_bora') &&
-                    ((data['bora_mbway'] as String?) ?? '').isNotEmpty)
+                    ((data['bora_iban'] as String?) ?? '').isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.only(top: Spacing.xxs),
                     child: Text(
-                      'Pague por MB Way para {0}'.trArgs([data['bora_mbway']]),
+                      'Pague por transferência para o IBAN {0}'.trArgs([data['bora_iban']]),
                       style: const TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,

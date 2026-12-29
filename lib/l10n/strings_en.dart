@@ -2640,6 +2640,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Copied.',
   'Copiar':
       'Copy',
+  'Copiar IBAN':
+      'Copy IBAN',
   'Copiar NIF':
       'Copy NIF',
   'Copiar Seg para dias úteis':
@@ -3026,8 +3028,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Details unavailable.',
   'Detergente da loiça':
       'Washing-up liquid',
-  'Deves {0} à Bora — MB Way {1}':
-      'You owe {0} to Bora — MB WAY {1}',
+  'Deves {0} à Bora — IBAN {1}':
+      'You owe {0} to Bora — IBAN {1}',
   'Deves à Bora':
       'You owe Bora',
   'Devolvemos {0}':
@@ -3218,8 +3220,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Edit product',
   'Editar {0}':
       'Edit {0}',
-  'Ele deve {0} à Bora — MB Way {1}':
-      'He owes {0} to Bora — MB WAY {1}',
+  'Ele deve {0} à Bora — IBAN {1}':
+      'He owes {0} to Bora — IBAN {1}',
   'Ele entregou {0} à Bora a {1}':
       'He paid {0} to Bora on {1}',
   'Eles criam conta na Bora pelo teu link.':
@@ -3532,8 +3534,6 @@ const Map<String, String> kStringsEn = <String, String>{
       'Send the link to the recipient: it shows the delivery status and the code to give the courier.',
   'Envia o teu preço':
       'Send your price',
-  'Envia por MB Way para o número da Bora. Depois carrega em "Já paguei" e a nossa equipa confirma.':
-      'Send it by MB WAY to Bora\'s number. Then tap "I\'ve paid" and our team confirms.',
   'Enviada pelo correio':
       'Sent by post',
   'Enviado pelo correio':
@@ -5252,10 +5252,14 @@ const Map<String, String> kStringsEn = <String, String>{
       '{0} days ago',
   'Há {0} {1}':
       '{0} {1} ago',
+  'IBAN copiado.':
+      'IBAN copied.',
   'IBAN da tua conta bancária':
       'IBAN of your bank account',
   'IBAN para receberes':
       'IBAN to get paid',
+  'IBAN: {0}':
+      'IBAN: {0}',
   'INDISPONÍVEL':
       'UNAVAILABLE',
   'IVA incluído no preço.':
@@ -5918,8 +5922,6 @@ const Map<String, String> kStringsEn = <String, String>{
       'MB Way to receive: {0}',
   'MB Way — brevemente':
       'MB Way — coming soon',
-  'MB Way: {0}':
-      'MB WAY: {0}',
   'MBWay':
       'MBWay',
   'MELHORAR':
@@ -7134,6 +7136,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Couldn\'t update the order. Please try again.',
   'Não foi possível montar o carrinho agora. Tenta outra vez.':
       'Could not build the cart right now. Please try again.',
+  'Não foi possível mostrar o IBAN. Fecha e tenta outra vez, ou fala connosco no Suporte.':
+      'We couldn\'t show the IBAN. Close and try again, or contact us in Support.',
   'Não foi possível mudar a pausa. Tenta de novo.':
       'Couldn\'t change the pause. Try again.',
   'Não foi possível mudar o destino.':
@@ -7334,8 +7338,6 @@ const Map<String, String> kStringsEn = <String, String>{
       'Invalid MBWay number (9 digits).',
   'Número MBWay para receber pagamentos (opcional)':
       'MB WAY number to receive payments (optional)',
-  'Número copiado.':
-      'Number copied.',
   'Número da apólice':
       'Policy number',
   'Número da mesa é obrigatório.':
@@ -8236,6 +8238,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Pay at the till and take a photo of the receipt.',
   'Paga na caixa e tira foto do talão. Valor estimado: {0}':
       'Pay at the till and take a photo of the receipt. Estimated amount: {0}',
+  'Paga por transferência para o IBAN da Bora. Depois carrega em "Já paguei" e a nossa equipa confirma.':
+      'Pay by bank transfer to Bora\'s IBAN. Then tap "I\'ve paid" and our team confirms.',
   'Paga, a preparar':
       'Paid, being prepared',
   'Pagamento':
@@ -8434,8 +8438,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Pay by credit or debit card.',
   'Pague diretamente ao parceiro ao levantar.':
       'Pay the partner directly when you pick it up.',
-  'Pague por MB Way para {0}':
-      'Pay by MB Way to {0}',
+  'Pague por transferência para o IBAN {0}':
+      'Pay by bank transfer to IBAN {0}',
   'Painel Admin':
       'Admin Panel',
   'Painel do estafeta':

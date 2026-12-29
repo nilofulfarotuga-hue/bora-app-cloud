@@ -33,6 +33,7 @@ import '../services/payment_service.dart';
 import '../services/stripe_contas.dart';
 import '../services/tip_service.dart';
 import '../utils/hora_lisboa.dart';
+import '../utils/mensagem_cartao.dart';
 import '../utils/mensagem_mbway.dart';
 import '../utils/nota_do_pedido.dart';
 import '../widgets/bora/bora_screen_app_bar.dart';
@@ -1772,7 +1773,9 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen>
                 // 27/11/2026: loja fechada (o travão da app diz porquê).
                 ((orderStore.lastCreateOrderError ?? '').contains('STORE_CLOSED')
                     ? _mensagemLojaFechada(cartStore)
-                    : 'Não foi possível iniciar o pagamento. Tente novamente.'.tr))));
+                    : orderStore.lastCreateOrderError == kCartaoRecusado
+                        ? mensagemCartaoRecusado
+                        : 'Não foi possível iniciar o pagamento. Tente novamente.'.tr))));
         return;
       }
 

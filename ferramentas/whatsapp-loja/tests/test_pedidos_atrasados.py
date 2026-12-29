@@ -32,12 +32,13 @@ class PedidosAtrasadosTest(unittest.TestCase):
         if os.path.exists(self.avisados):
             os.remove(self.avisados)
 
-    def _correr(self, rows, media_min=45):
+    def _correr(self, rows, media_min=45, promessas=()):
         with mock.patch.object(tarefas, "AVISADOS", self.avisados), \
                 mock.patch.object(tarefas, "_agora", return_value=AGORA), \
-                mock.patch.object(tarefas.supa, "select", return_value=rows) as sel:
+                mock.patch.object(tarefas.supa, "select",
+                                  side_effect=lambda t, **k: rows if t == "orders" else list(promessas)) as sel:
             out = tarefas.pedidos_atrasados(media_min)
-        params = sel.call_args.kwargs
+        params = sel.call_args_list[0].kwargs
         self.assertIn("scheduled_for", params["select"])
         self.assertIn("scheduled_for.gte.", params["or"])
         return [o["id"] for o in out]
@@ -50,14 +51,48 @@ class PedidosAtrasadosTest(unittest.TestCase):
         self.assertEqual(self._correr(rows), [])
 
     def test_agendado_com_hora_passada_ha_15_min_avisa(self):
-        rows = [{"id": "agendado-passou", "status": "created", "created_at": _ha(2 * 24 * 60),
+        rows = [{"id": "agendado-passou", "status": "onTheWay", "created_at": _ha(2 * 24 * 60),
                  "scheduled_for": _ha(15), "client_phone": "351910000002", "vendor_name": "Ovos Fulfaro"}]
         self.assertEqual(self._correr(rows), ["agendado-passou"])
 
-    def test_pedido_normal_acima_da_media_avisa(self):
-        rows = [{"id": "normal-atrasado", "status": "preparing", "created_at": _ha(60),
+    def test_sem_hora_nenhuma_so_depois_de_uma_hora(self):
+        rows = [{"id": "normal-atrasado", "status": "onTheWay", "created_at": _ha(70),
                  "client_phone": "351910000003", "vendor_name": "Loja"}]
         self.assertEqual(self._correr(rows), ["normal-atrasado"])
+
+    def _pedido(self, **k):
+        return dict({"id": "p", "status": "preparing", "created_at": _ha(40), "accepted_at": _ha(39),
+                     "client_phone": "351910000004", "vendor_name": "Loja"}, **k)
+
+    def test_dentro_da_hora_prometida_nao_avisa(self):
+        # 27/12: feito ha 40 min, loja com 30 de preparo, prometido ate 65 min
+        p = self._pedido(prep_time_minutes=30, status="onTheWay")
+        self.assertEqual(self._correr([p], 35, [{"order_id": "p", "prometido_ate_mostrado": _ha(-25)}]), [])
+
+    def test_passou_da_hora_prometida_avisa(self):
+        p = self._pedido(created_at=_ha(75), accepted_at=_ha(74), prep_time_minutes=30, status="onTheWay")
+        self.assertEqual(self._correr([p], 35, [{"order_id": "p", "prometido_ate_mostrado": _ha(6)}]), ["p"])
+
+    def test_loja_pediu_mais_tempo_do_que_a_promessa(self):
+        # 19/12: loja marcou 60 min e o aviso saia aos 38
+        p = self._pedido(prep_time_minutes=60, status="onTheWay")
+        self.assertEqual(self._correr([p], 35), [])
+
+    def test_enquanto_a_loja_prepara_nunca_avisa(self):
+        # regra do Danilo, 27/12 20:16: "e so se depois que ficou pronto o pedido e atrasar o tempo de entrega"
+        for estado in ("created", "preparing", "callingDriver", "driverAccepted"):
+            p = self._pedido(created_at=_ha(200), accepted_at=_ha(199), prep_time_minutes=30, status=estado)
+            self.assertEqual(self._correr([p], 35, [{"order_id": "p", "prometido_ate_mostrado": _ha(100)}]), [])
+
+    def test_sem_ler_promessas_nao_avisa(self):
+        def falha(t, **k):
+            if t == "orders":
+                return [self._pedido(created_at=_ha(200), accepted_at=_ha(199), status="onTheWay")]
+            raise RuntimeError("sem rede")
+        with mock.patch.object(tarefas, "AVISADOS", self.avisados), \
+                mock.patch.object(tarefas, "_agora", return_value=AGORA), \
+                mock.patch.object(tarefas.supa, "select", side_effect=falha):
+            self.assertEqual(tarefas.pedidos_atrasados(45), [])
 
 
 if __name__ == "__main__":

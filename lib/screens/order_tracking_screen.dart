@@ -1109,6 +1109,8 @@ class _BottomCardState extends State<_BottomCard> {
                   AvisoPromessaPedido(
                     orderId: order.id,
                     entregue: order.status == OrderStatus.delivered,
+                    versao:
+                        '${order.status.name}|${order.prepTimeMinutes}|${order.readyAtPromised?.toIso8601String()}',
                   ),
                 // Festas "na hora" aceite com tempo: mostrar o prazo anunciado.
                 if (order.scheduledFor == null &&

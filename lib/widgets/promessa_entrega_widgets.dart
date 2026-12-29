@@ -109,13 +109,17 @@ class LinhaPromessaEntrega extends StatelessWidget {
 /// Sem promessa gravada (interruptor desligado, pedido antigo, agendado) não
 /// desenha nada.
 class AvisoPromessaPedido extends StatefulWidget {
-  const AvisoPromessaPedido({super.key, required this.orderId, required this.entregue});
+  const AvisoPromessaPedido({super.key, required this.orderId, required this.entregue, this.versao});
 
   final String orderId;
 
   /// O pedido já foi entregue? Depois da entrega a hora prometida deixa de
   /// interessar: fica só a compensação, se houve.
   final bool entregue;
+
+  /// Muda quando a loja aceita ou mexe nos minutos: a hora prometida lê-se outra
+  /// vez (27/12/2026: a hora de chegada passou a contar com o preparo da loja).
+  final String? versao;
 
   @override
   State<AvisoPromessaPedido> createState() => _AvisoPromessaPedidoState();
@@ -135,7 +139,11 @@ class _AvisoPromessaPedidoState extends State<AvisoPromessaPedido> {
   void didUpdateWidget(AvisoPromessaPedido antigo) {
     super.didUpdateWidget(antigo);
     // Outro pedido, ou acabou de ser entregue: volta a ler (pode haver compensação).
-    if (antigo.orderId != widget.orderId || antigo.entregue != widget.entregue) _ler();
+    if (antigo.orderId != widget.orderId ||
+        antigo.entregue != widget.entregue ||
+        antigo.versao != widget.versao) {
+      _ler();
+    }
   }
 
   Future<void> _ler() async {
